@@ -288,8 +288,8 @@ const theme_notes: Partial<Record<EventKey, string>> = {
 	a: 'notice, progress, new lane, progress — every effect in turn',
 	i: 'the choice list △ □ ○ ✕, its plate fading from line to line · the triangle breathes · date card · waiting ring · a faint scan band',
 	p: 'clue analysis: the reticle closes, SYNC % counts, the red bar grows and turns blue — RECONSTRUCT · the board dims to scan mode',
-	r: 'a fact is stamped in two weights beside a blue chip · the reconstruction timeline scrubs past its yellow ticks across the area',
-	n: 'the board freezes grey · the red wall of orders grows from the left, cracks under each hit and shatters · SOFTWARE INSTABILITY',
+	r: 'scan mode spreads from the centre · the panel analyses each clue of the new lane, then RECONSTRUCT · the timeline plays, rewinds and plays through, the replayed figure with it · the padlock opens · scan mode is left',
+	n: 'the order is stamped and the board freezes grey · the red wall of orders cuts in, takes two crashes, cracks from the palm and shatters · colour returns, the objective is stamped · SOFTWARE INSTABILITY',
 }
 
 const run_board_theme_rk800_data = {

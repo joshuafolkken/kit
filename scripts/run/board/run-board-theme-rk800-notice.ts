@@ -78,24 +78,8 @@ const SHARDS = {
 	fall_gain: 0.4,
 }
 
-// NOTICE's first second, in the header's left block: the order stamped two letters a tick, then the
-// two choices as the source lays them out — IGNORE over OBEY, label then symbol — the plate on OBEY,
-// fading up to IGNORE, which pulses once.
-const PROMPT = {
-	pace: 2,
-	x: 2,
-	list_after: 4,
-	hold: 10,
-	fade: 4,
-	pulse_from: 16,
-	pulse_ticks: 2,
-	label_w: 8,
-	obey: 'OBEY ✕',
-	ignore: 'IGNORE ○',
-	order_seed: 4,
-	obey_seed: 5,
-	ignore_seed: 6,
-}
+// NOTICE's first second, in the header's left block: the order stamped two letters a tick.
+const PROMPT = { pace: 2, x: 2, order_seed: 4 }
 
 // NOTICE in the header's first row: the machine gauges as analysis bars that step up at each hit.
 const GAUGES = {

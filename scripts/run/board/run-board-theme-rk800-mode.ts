@@ -9,8 +9,9 @@ import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 // exit 405.00 s; the same order in video JASyd9kQqnM (The Hostage), 138.63 s and 142.7 s.
 //
 // Entry, in board ticks from the first changed frame: nothing drawn for the camera's whip (ticks 0
-// to 2); at tick 3 a rectangle about a third of the width at the character turns steel grey, and
-// rectangles switch outward from it, each blown out pale cyan-white as it switches, then settled;
+// to 2); at tick 3 a rectangle about a third of the width at the centre — the character stands
+// there, seen from behind — turns steel grey, and rectangles switch outward from it, each a
+// translucent pane of pale cyan-white over the room as it switches, then settled;
 // the glow covers 53, 37, 21 and 5 hundredths of the frame at ticks 3 to 6, the far edge last; done
 // at tick 7. Held: no grid, no scan lines, no grain, no pulse. What stands for a clue — the new
 // lane's row — keeps its colour. Exit: colour returns block by block from the far side to the near
@@ -22,7 +23,8 @@ import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 
 const { restyle } = run_board_theme_host_grid
 const { RGB, STAMP } = run_board_theme_rk800_data
-const { ink, on } = run_board_theme_rk800_parts
+const { ink, mix, on } = run_board_theme_rk800_parts
+const PAIR = 2
 
 const BLOCKS = { cols: 6, rows: 4, row_weight: 1.5, far_bias: 0.01 }
 
@@ -108,7 +110,7 @@ function leaving_of(row: Channel): number {
 function mode_of(draw: ThemeDraw): Mode {
 	const { api, s, tick } = draw
 	const { w, h } = api.layout
-	const center = block_at({ w, h }, s.row.span.x, s.row.span.y)
+	const center = block_at({ w, h }, Math.floor(w / PAIR), Math.floor(h / PAIR))
 
 	return { ranks: ranks_of(center), w, h, age: tick - s.row.start, leaving: leaving_of(s.row) }
 }
@@ -136,14 +138,24 @@ function phase_at(mode: Mode, x: number, y: number): Phase {
 	return mode.leaving >= 0 ? leaving_phase(rank, mode.leaving) : entering_phase(rank, mode.age)
 }
 
-const STYLES: Readonly<Record<Exclude<Phase, 'plain'>, string>> = {
-	glow: on(GLOW.top, GLOW.ground),
-	settled: ink(RGB.deep),
-	band: on(RGB.white, RGB.cyan),
+// A switching block is a translucent pane over the board's own cells, never a painted block: the
+// ground mixed a little toward the glow, the text further, so the text is the brightest thing in
+// it. Blocks differ in strength, as the frames' rectangles do (near white, pale cyan, mid blue).
+// Chosen until measured: the strengths and the ground's share of one.
+const STRENGTH = { high: 1, mid: 0.7, low: 0.45 }
+const PANE = { strengths: Object.values(STRENGTH), ground: 0.3 }
+
+// The pane's style on block `index`: the glow at the block's own strength.
+function pane_style(index: number): string {
+	const strength = PANE.strengths[index % PANE.strengths.length] ?? 1
+
+	return on(mix(RGB.text, GLOW.top, strength), mix(RGB.night, GLOW.ground, strength * PANE.ground))
 }
 
-function styled(cell: Cell, phase: Phase): string {
-	return phase === 'plain' ? cell[1] : STYLES[phase]
+function styled(cell: Cell, phase: Phase, index: number): string {
+	if (phase === 'plain') return cell[1]
+
+	return phase === 'settled' ? ink(RGB.deep) : pane_style(index)
 }
 
 // The board in scan mode: every cell but the new lane's row takes its block's look.
@@ -153,7 +165,7 @@ function scan_mode(draw: ThemeDraw, mode: Mode): void {
 	restyle(
 		draw.grid,
 		(_, __, y) => y !== kept,
-		(x, y, cell) => styled(cell, phase_at(mode, x, y)),
+		(x, y, cell) => styled(cell, phase_at(mode, x, y), block_at(mode, x, y)),
 	)
 }
 

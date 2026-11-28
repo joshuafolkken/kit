@@ -230,7 +230,7 @@ const RK800: Palette = {
 	notice: {
 		ms: NOTICE_MS,
 		call: CALL,
-		// No bed: the scene's held tones are music. The opening and the ending lose it with it.
+		// No bed: the scene's held tones are music.
 		bed: { peak: 0, from_gain: 1 },
 		peak: PEAK,
 		close: SILENT,
@@ -254,6 +254,22 @@ const RK800: Palette = {
 	vanish: compound(0.1, [0, 1, CHIME_C]),
 	opening_cues: OPENING_CUES,
 	ending_cues: ENDING_CUES,
+	// The OPENING's and the ENDING's bed, as it was while NOTICE shared it: a swelling hum under
+	// soft thumps. Source unconfirmed — pending measurement on the menu's video.
+	part_bed: {
+		peak: 0.08,
+		from_gain: 0.5,
+		drone: { wave: 'sine', hz: 151, to_hz: 215 },
+		pulse: {
+			wave: 'sine',
+			hz: 86,
+			to_hz: 108,
+			ms: 180,
+			every_ms: 2000,
+			to_every_ms: 700,
+			jitter: 0.2,
+		},
+	},
 }
 
 const run_board_sound_palettes_rk800 = {

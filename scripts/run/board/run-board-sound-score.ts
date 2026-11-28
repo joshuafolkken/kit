@@ -81,6 +81,8 @@ interface Palette {
 	opening_cues?: ReadonlyArray<Cue>
 	// The ENDING's, the same way.
 	ending_cues?: ReadonlyArray<Cue>
+	// The OPENING's and the ENDING's bed where it is not the NOTICE's.
+	part_bed?: Bed
 }
 
 // A one-shot sound at its time on an event's or a part's time line.
@@ -241,9 +243,15 @@ function progress_track(palette: Palette, end: Sound, letters: number): Array<nu
 
 // A part's track, as long as the part: the opening's quiet bed, its cues, then the board appearing; the
 // ending's sinking bed, its cues, then the board gone, each ending with the part.
+function part_bed_of(palette: Palette, is_opening: boolean): Bed {
+	const own = palette.part_bed ?? palette.notice.bed
+
+	return is_opening ? own : sinking(own)
+}
+
 function part_track(palette: Palette, name: PartName, ms: number): Array<number> {
 	const is_opening = name === 'opening'
-	const bed = is_opening ? palette.notice.bed : sinking(palette.notice.bed)
+	const bed = part_bed_of(palette, is_opening)
 	const last = is_opening ? palette.appear : palette.vanish
 	const cues = cues_within(is_opening ? palette.opening_cues : palette.ending_cues, ms)
 
