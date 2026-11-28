@@ -34,7 +34,7 @@ import { run_board_theme_rk800_trail } from './run-board-theme-rk800-trail'
 
 const { repeated } = run_board_theme_host_grid
 const { PAIR, clear_pane, put_in, share_of } = run_board_theme_draw
-const { ANALYSIS, RGB, STAMP } = run_board_theme_rk800_data
+const { ANALYSIS, PANEL, RGB, STAMP } = run_board_theme_rk800_data
 const { COLLECTING, FINISH, PROCESSING, bar, finished_head, readout, reticle, running_head } =
 	run_board_theme_rk800_analysis.parts
 const { tally_end, tally_line, tally_row } = run_board_theme_rk800_analysis.parts
@@ -89,23 +89,43 @@ function card_spot(view: View, index: number): Point {
 	return { x: index === 1 ? Math.floor(stage.right / PAIR) : 1, y }
 }
 
-// The cards of the clues read, each built two letters a tick from its reading: the blue mark, the
+// Clue `index`'s card at `at`, built two letters a tick from its reading: the blue mark, the
 // heading bold and its line thin. A card with no room for `CARD_ROWS.least` letters is left out.
-function cards(view: View): void {
+function card_at(view: View, index: number, at: Point): void {
 	const { stage, scrub } = view
+	const card = view.cards[index]
+	const room = stage.right - at.x - CARD_ROWS.text_x
 
-	for (const [index, card] of view.cards.slice(0, scrub.found).entries()) {
-		const at = card_spot(view, index)
-		const room = stage.right - at.x - CARD_ROWS.text_x
+	if (card === undefined || room < CARD_ROWS.least) return
+	const shown = Math.max(0, Math.ceil(read_age(scrub, index) * STAMP.pace))
+	const title = card.title.slice(0, Math.min(shown, room))
+	const line = card.line.slice(0, Math.max(0, shown - title.length))
 
-		if (room < CARD_ROWS.least) continue
-		const shown = Math.max(0, Math.ceil(read_age(scrub, index) * STAMP.pace))
-		const title = card.title.slice(0, Math.min(shown, room))
-		const line = card.line.slice(0, Math.max(0, shown - title.length))
+	put_in(stage.pane, at, '△', on(RGB.white, RGB.blue))
+	duo(stage.pane, { x: at.x + CARD_ROWS.text_x, y: at.y }, [title, line], RGB.blue)
+}
 
-		put_in(stage.pane, at, '△', on(RGB.white, RGB.blue))
-		duo(stage.pane, { x: at.x + CARD_ROWS.text_x, y: at.y }, [title, line], RGB.blue)
+// The cards of the clues read, each where it stands through the analysis.
+function cards(view: View): void {
+	for (let index = 0; index < view.scrub.found; index++) {
+		card_at(view, index, card_spot(view, index))
 	}
+}
+
+// The rows the reconstruction's figure and padlock stand up from the panel's last, left to the
+// last clue's card: one on a panel of the usual height or taller, none on a shorter one.
+function kept_rows(stage: Stage): number {
+	return stage.bottom + 1 >= PANEL.rows ? 1 : 0
+}
+
+// The last clue's card kept through the reconstruction, on the panel's last row with the row to
+// itself: it goes on typing where it had not finished, then stands until the view closes. A
+// shorter panel has no row for it.
+function kept_card(view: View): void {
+	const { stage } = view
+
+	if (kept_rows(stage) === 0) return
+	card_at(view, view.cards.length - 1, { x: 1, y: stage.bottom })
 }
 
 // The tally of the clues read over its bar: red while any is unread, blue once all are.
@@ -202,7 +222,7 @@ function figure(view: View): void {
 	const rows = figure_rows(view, false)
 	const travel = Math.max(0, stage.right - 1 - (rows[0]?.length ?? 0))
 	const x = 1 + Math.round((scrub.head / Math.max(1, scrub.width - 1)) * travel)
-	const at = { x, y: stage.bottom - PAIR }
+	const at = { x, y: stage.bottom - PAIR - kept_rows(stage) }
 
 	if (scrub.is_rewinding) trails(view, at)
 	lay(stage.pane, at, rows, bold(RGB.white))
@@ -231,7 +251,7 @@ function tutorial(stage: Stage, scrub: Scrub): void {
 // clear, its ink easing from white to blue.
 function padlock(stage: Stage, row: Channel): void {
 	const x = Math.floor(stage.right / PAIR) - 1
-	const y = stage.bottom - PAIR - PAIR
+	const y = stage.bottom - PAIR - PAIR - kept_rows(stage)
 	const [back, shackle] = row.cooled >= LOCK.open ? [1, LOCK.swung] : [0, LOCK.half]
 	const style = bold(mix(RGB.white, RGB.blue, share_of(row.cooled, LOCK.open, LOCK.blue)))
 
@@ -241,8 +261,8 @@ function padlock(stage: Stage, row: Channel): void {
 }
 
 // The reconstruction: its plate and ring — yellow and quick while the lane types — the tutorial,
-// which stands on past the completion so it can be read, the replayed figure, and the padlock at
-// its completion.
+// which stands on past the completion so it can be read, the replayed figure, the padlock at its
+// completion, and the last clue's card kept under them.
 function replaying(view: View): void {
 	const { stage, scrub, draw } = view
 	const is_open = !scrub.is_done
@@ -257,6 +277,7 @@ function replaying(view: View): void {
 	tutorial(stage, scrub)
 	figure(view)
 	padlock(stage, draw.s.row)
+	kept_card(view)
 }
 
 // Whether the panel has reached the reconstruction: its first clue is confirmed.
