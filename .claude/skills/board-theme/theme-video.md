@@ -14,7 +14,8 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - Prefer no-commentary gameplay; for sound, effect-only uploads. A fan compilation with voice and
   music measures badly.
 - A fan-made re-design of the work's sounds or UI is not the original: skip it.
-- `yt-dlp`: 480p to survey; 720p or more only for a section studied closely; audio separately.
+- `yt-dlp`: an SDR stream (HDR gives wrong colors); 480p to survey; 720p or more only for a section
+  studied closely; audio separately.
 - Keep videos, frames and clips under `.josh/tmp/scratch/<work>-video/`, never in the repository.
   Delete them when the work is done.
 
@@ -30,10 +31,9 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
   they find transitions a 5 s sample misses.
 - One read-only survey agent per video, in parallel. Each returns a timed list of UI moments, the
   transitions worth frame-by-frame study, and what it could not read.
-- Run the surveys in the background on a light model and keep replies short: the user is not kept
-  waiting on a survey.
+- Run the surveys in the background on a light model, replies short: the user does not wait.
 - An agent's time can be wrong: confirm it on a full-size frame before using it.
-- A scene recalled from memory: confirm it on a frame before recommending it.
+- A scene recalled from memory: confirm it on a frame first.
 - A notice shown 2 to 3 s: survey one frame a second; a 5 s sample misses it.
 - Measure where the effect shows: a color change cannot be read in a dark scene.
 

@@ -37,7 +37,7 @@ line separately.
 | Tier | When | Required |
 |---|---|---|
 | IDLE | Nothing happens | A rich panel that always moves; quiet whole-screen effects, at least one (→ "IDLE") |
-| PROGRESS | Header row 3's progress changes; most frequent, modest | Typing, the panel's reaction, and a slight whole-screen touch tied to the event |
+| PROGRESS | Header row 3's progress changes; most frequent, modest | Typing, the panel's reaction, and the scene's own whole-screen touch, where it has one |
 | ROW | A row changes (a lane added); medium | The WHOLE of THROUGHPUT and USAGE as a scene of the work, plus a whole-screen effect; clearly richer than PROGRESS; runs until the row has typed through |
 | NOTICE | Header row 2's notice; rare, the maximum | The whole screen and the header's effect areas (left three columns, pinned right column, row 1's CPU / MEM / SWAP), plainly apart from the other two |
 
@@ -45,8 +45,8 @@ line separately.
   recommended all three areas together — everything but the notice message.
 - A whole-screen flash or wash over the header, or the clocks' digits and colors changing, does not
   count. (nixie, trace and flux use none of the areas yet.)
-- NOTICE has acts: something before the main effect (a choice, a call) and something after it (a new
-  state, a stamp), not one idea alone.
+- NOTICE's acts before and after the main effect (a choice, a call; a new state, a stamp): those the
+  original's scene has, no others ([fidelity](theme-fidelity.md)).
 - Every effect comes from the work's own screens: none the work lacks, none from a picture shown
   once.
 - OPENING, ENDING: the work is recognised at one glance; its menus, selection and chapter screens go
@@ -55,12 +55,10 @@ line separately.
   player met often and remembers, reproduced as `SKILL.md` → "2. Measure the original" states.
 - NOTICE: the work's single most decisive scene, reproduced realistically. A ROW need not show
   success.
-- `rk800` missed both: ROW drew a red wavy inset from a lung scan on one clue card (The Hostage
-  5:33), unrecognised; PROGRESS drew rippling red level bars the work lacks.
 - Play the three side by side and check the steps between them.
 - A mark or blink on a row repeats while the row types, not once at its start.
-- Give the work one prop and grow it across the three events (PROGRESS a glimpse, ROW nearly there,
-  NOTICE complete at the peak). What has settled stays settled; settled is bright, moving is dim, the
+- A prop the original itself carries across the three events grows across them (PROGRESS a glimpse,
+  ROW nearly there, NOTICE complete at the peak). What has settled stays settled; settled is bright, moving is dim, the
   moment of settling flashes white.
 - Priority is NOTICE > ROW > PROGRESS. A higher event switches at once; the same tier restarts its
   effect; a lower one shows its text only.
@@ -103,8 +101,8 @@ line separately.
 
 - Panel: rich and always moving — pages that turn, a readout, a mark — on two or three different
   periods (every few seconds).
-- Screen: quiet effects wherever possible. At least one; more when they are calm, easy to notice and
-  start on different ticks. Each may keep running through events where it does not clash, else it
+- Screen: quiet effects the original has. At least one; more only where it has them, calm, easy to
+  notice and starting on different ticks. Each may keep running through events where it does not clash, else it
   stops.
 - The mark tones `human`, `idle`, `info` (`ThemeColors`; the body color where not given) come from
   the palette: idle clearly dimmer than body, info a quiet tint between rule and body, human the one
