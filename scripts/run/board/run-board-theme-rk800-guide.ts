@@ -9,9 +9,9 @@ import type { Scrub } from './run-board-theme-rk800-scrub'
 // the scene while a clue of the reconstruction is looked for and confirmed.
 //
 // Source (video JASyd9kQqnM, The Hostage):
-// - the tutorial's two lines at the upper right, some words bold: USE L2 OR R2 TO REVIEW THE
-//   RECONSTRUCTION (226 to 228 s), REWIND TO SEARCH FOR A NEW CLUE (361 to 364 s), USE THE RIGHT
-//   STICK TO MOVE THE CAMERA (229 to 236 s, 364 to 367 s);
+// - the tutorial's two lines at the upper right, some words bold: REWIND TO SEARCH FOR A NEW CLUE
+//   (361 to 364 s), USE THE RIGHT STICK TO MOVE THE CAMERA (229 to 236 s, 364 to 367 s) — the
+//   panel shows them; USE L2 OR R2 TO REVIEW THE RECONSTRUCTION (226 to 228 s) is left out;
 // - a clue's marker over the figure while the head stands on its stretch — a small triangle over a
 //   bracketed △ — turning into a blue plate as the clue is confirmed (229.3 to 230.7 s, 367 to
 //   369 s);
@@ -32,17 +32,8 @@ const { bold, ink, on } = run_board_theme_rk800_parts
 type Run = readonly [text: string, is_bold: boolean]
 type Hint = ReadonlyArray<ReadonlyArray<Run>>
 
-const HINTS: Record<'review' | 'rewind' | 'camera', Hint> = {
-	review: [
-		[
-			['USE ', false],
-			['L2', true],
-			[' OR ', false],
-			['R2', true],
-			[' TO REVIEW', false],
-		],
-		[['THE RECONSTRUCTION', true]],
-	],
+// The panel's two (`run-board-theme-rk800-recon.ts`); the area shows none.
+const HINTS: Record<'rewind' | 'camera', Hint> = {
 	rewind: [
 		[
 			['REWIND', true],
@@ -178,14 +169,10 @@ function dots(scrub: Scrub, tick: number): void {
 	}
 }
 
-// The view's own parts over the figure: the tutorial while the head plays on, the confirmed clue's
-// card and the marker; a pane a row short keeps the marker alone.
+// The view's own parts over the figure: the confirmed clue's card and the marker; a pane a row
+// short keeps the marker alone.
 function overlay(scrub: Scrub): void {
-	const { pane, share } = scrub
-	const is_tall = pane.box.h >= PANEL.rows
-
-	if (is_tall && share < MOMENTS.analysed) hint(pane, { right: pane.box.w - 1, y: 0 }, HINTS.review)
-	if (is_tall) fact(scrub)
+	if (scrub.pane.box.h >= PANEL.rows) fact(scrub)
 	marker(scrub)
 }
 
