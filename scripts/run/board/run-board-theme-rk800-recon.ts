@@ -51,8 +51,9 @@ const { steps } = run_board_theme_rk800_trail
 // the tally's row on a panel of the usual height, where it stands a cell past the tally
 // (`card_spot`); `least` is the letters of its title a card needs room for to be drawn at all.
 const CARD_ROWS = { top: 1, low: 5, text_x: 2, least: 6 }
-// The ticks a tutorial message stands at the least, to be read: a second and a half.
-const HINT_STAY = 30
+// The ticks a tutorial message stands at the least, to be read: 1.35 s, so a page of the usual
+// length holds both.
+const HINT_STAY = 27
 // The figure: the share of the panel's width it may take, and the cells a field's frame adds to
 // its text; where its earlier places stand is `run-board-theme-rk800-trail.ts` → `steps`.
 const FIGURE = { share: 0.6, pad: 4 }
