@@ -4,7 +4,7 @@
 
 const ORDER = {
 	word: 'DON’T',
-	tail: 'MOVE',
+	tail: 'MERGE',
 	tail_x: 6,
 	glitch: 'OB7?X5NZ',
 	beat: 3,
@@ -12,8 +12,8 @@ const ORDER = {
 	when_salt: 1,
 	where_salt: 2,
 	what_salt: 3,
-	clear_w: 12,
-	stripes: 9,
+	clear_w: 13,
+	stripes: 10,
 	thin: 0.45,
 	stripe_dark: 0.5,
 }
@@ -32,11 +32,29 @@ const ORDERS = {
 	prompt_glow: 0.25,
 }
 
-// The cracks start at the first of the four quickening hits and creep on through the held stillness,
-// reaching by the peak as far as they did before; then the wall in shards drifting down.
+// The scene's moments on the board, shared by the picture and the sounds
+// (`run-board-sound-palettes-rk800.ts`). Source: video v9C24l-zNEs, 197.50 s (the freeze, tick 0)
+// to the shatter at 218.12 s — 20.6 s in the board's four to its peak: the order and the
+// proportions of the silences kept, the silences alone compressed. In ticks from the NOTICE's start:
+// the wall cutting in (202.67 s), the stutter (207.85 s), crash one (209.07 s), crash two's lead-in
+// (212.54 s), crash two (212.92 s), the cracks' last second (217.06 s on). In ticks from the peak:
+// colour returning at its real distance from the shatter (219.56 s), then the objective (225.46 s).
+const ACTS = {
+	wall: 11,
+	stutter: 13,
+	crash_one: 29,
+	lead: 40,
+	crash_two: 48,
+	cracks: 59,
+	colour: 29,
+	objective: 45,
+}
+
+// The cracks radiate from the palm after the second crash and creep on to the peak, reaching as far
+// as they did before; then the wall in shards drifting down.
 const CRACKS = {
-	from: 20,
-	pace: 0.72,
+	from: ACTS.cracks - ACTS.wall,
+	pace: 1.37,
 	rays: 11,
 	short: 0.5,
 	wide: 2.2,
@@ -60,24 +78,9 @@ const SHARDS = {
 	fall_gain: 0.4,
 }
 
-// NOTICE's first second, in the header's left block: the order stamped two letters a tick, then the
-// two choices as the source lays them out — IGNORE over OBEY, label then symbol — the plate on OBEY,
-// fading up to IGNORE, which pulses once.
-const PROMPT = {
-	pace: 2,
-	x: 2,
-	list_after: 4,
-	hold: 10,
-	fade: 4,
-	pulse_from: 16,
-	pulse_ticks: 2,
-	label_w: 8,
-	obey: 'OBEY ✕',
-	ignore: 'IGNORE ○',
-	order_seed: 4,
-	obey_seed: 5,
-	ignore_seed: 6,
-}
+// NOTICE's first second, in the header's left block: the order stamped two letters a tick, the wall's
+// own two words (`ORDER`).
+const PROMPT = { pace: 2, x: 2, order_seed: 4 }
 
 // NOTICE in the header's first row: the machine gauges as analysis bars that step up at each hit.
 const GAUGES = {
@@ -102,7 +105,7 @@ const ODDS = {
 	label: 'PROBABILITY',
 	sub: 'OF SUCCESS',
 	label_x: 8,
-	who: 'DEVIANT',
+	who: 'DIVERGED',
 	rising: 'STABILIZING',
 	falling: 'DESTABILIZING',
 }
@@ -110,12 +113,13 @@ const ODDS = {
 // The header's blocks give way to the board again, column by column, well before the notice ends.
 const HEAD = { fade_from: 70, fade_ticks: 20, salt: 86 }
 
-// The peak: color returns as a ring growing from the wall's middle, its edge white.
-const RETURN = { ticks: 10, wide: 2.2, edge: 1.5 }
+// After the peak the board stays grey until color returns, `from` ticks on, as a ring growing from
+// the wall's middle, its edge white.
+const RETURN = { from: ACTS.colour, ticks: 10, wide: 2.2, edge: 1.5 }
 
 // The afterglow: the objective stamped across the data in two spaced lines, three letters a tick.
 const OBJECTIVE = {
-	from: 12,
+	from: ACTS.objective,
 	until: 100,
 	pace: 3,
 	chip_x: 1,
@@ -128,6 +132,7 @@ const OBJECTIVE = {
 }
 
 const run_board_theme_rk800_notice = {
+	ACTS,
 	CRACKS,
 	GAUGES,
 	HEAD,

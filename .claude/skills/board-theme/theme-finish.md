@@ -1,0 +1,45 @@
+# Finishing a theme: wording, reading, placing
+
+Read from `SKILL.md` → "1. Pick the subject" and [fidelity](theme-fidelity.md) → "Three stages"
+(stage 2). The user's rules (2026-11-28, 2026-11-29), decided on rk800.
+
+## Wording
+
+- Build and propose with the original's own names and wording — its title, its coined proper names
+  (a company, a term of its world), its signature phrase. Replace none of them on your own; hold
+  back no proposal because of them (the user's decisions, 2026-11-27 and 2026-11-29).
+- With every proposal and every built look → list the places that will need replacing (title,
+  coined names, signature phrase), each with where it shows.
+- The replacements are the user's: the user directs each one and replaces them all before the theme
+  is final. The finished theme carries none unreplaced, unless the user decided so for that item. A
+  model or designation used as the theme's name and model line, and a real place name, may stay —
+  the user decides per theme. (rk800: the title `DETROIT / BECOME HUMAN`, `CYBERLIFE`,
+  `SOFTWARE INSTABILITY` and `DEVIANT` replaced; `RK800 ANDROID` and the theme key kept.)
+- A word or short phrase of the original that is ordinary language, not coined → it may stay.
+- Replace the words, keep the form: letter-spacing, the notice's shape and mark (`▲`), the phrase
+  pattern (`BECOME <X>`), the length where placement depends on it.
+- Wording that names something the board does not have (a controller stick, a camera, chapters, a
+  story) → the board's own terms.
+- Listing a theme's on-screen strings → search the letter-spaced forms too (`D E T R O I T`); a plain
+  search misses them.
+
+## Reading
+
+- Text is shown only as long as it can be read: a message that is shown stays whole on screen for
+  about 1.35 s (27 ticks) at the least. The scene's time cannot hold that → show fewer messages or
+  none, never a flash.
+- A caption replaced before it can be read → shown whole at once, or dropped.
+- A part keeps its place and its style across a page turn inside one effect: no jump to another row,
+  no redraw in another style right after it arrived.
+- Never draw a clipped shape: an outline is drawn whole or not at all.
+
+## Placing
+
+- A wordmark under a logo is centred on it: choose its length with the same parity as the logo's
+  width.
+
+## Working
+
+- Before proposing something to fill empty space → look at what the original shows in that same
+  screen space; label every proposal "in the original" or "invented".
+- Each look change is its own checkpoint, so one can be reverted alone.

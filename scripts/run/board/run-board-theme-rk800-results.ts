@@ -7,7 +7,7 @@ import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
 
 // The rk800 theme's results screen, the ENDING's middle: on the OPENING's ice-white light bars, a
-// thin rule and the board's name as a large thin spaced title at the upper left, MISSION SUCCESSFUL
+// thin rule and the board's name as a large thin spaced title at the upper left, BACKLOG CLEARED
 // typed under it as its status line; under them the run's own numbers, each a large numeral in blue
 // over a small bold caption and a thin line, entering one after another, each joined to the one
 // before by a right-angle connector with a `+`; a `·` closes the last line.

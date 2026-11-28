@@ -21,7 +21,7 @@ and write "unchecked by ear". The user listens and adjusts.
 
 | Event | Sounds |
 |---|---|
-| PROGRESS | Quiet: typing, and a typed end if the theme has one. No start sound |
+| PROGRESS | Quiet. A reproduced scene: its own sounds, action by action. Else typing, and a typed end if the theme has one. No start sound |
 | ROW | Typing, plus a start, a sound while it types (on the screen's beats: a digit settling, a frame closing, a blink) and a typed end |
 | NOTICE | Call → typing → a bed rising in pitch and pace to the peak → the peak → a sound on each blink, the bed between → a close. Something sounds until the effect ends |
 | OPENING | Typing and a typed end where it types; a bed elsewhere; one sound as the board appears |
@@ -33,18 +33,19 @@ and write "unchecked by ear". The user listens and adjusts.
 
 ## The original's sound
 
-The user's split (2026-11-27):
+The user's rules (2026-11-27, 11-28); study stage ([fidelity](theme-fidelity.md) → "Three stages"):
 
 | Kind | Rule |
 |---|---|
-| Sound effect (a beep, a click, a ping, an alarm, static, a hum) | Imitate with high fidelity from measured values: partials, length, envelope, order |
+| Sound effect (a beep, a click, a ping, an alarm, static, a hum) | Reproduce as it is, fidelity first, from measured partials, length, envelope, order; even a few notes |
 | Music (a melody, a theme's rhythm, a cue from the score) | Never copy. Make a melody from the original's motif with a small change |
 
-- A sound effect is reproduced as it is, even one of a few notes and a few seconds.
-- For every effect on screen, find the sound that stands for it in the original and make it. You
-  decide which ones the theme adopts.
+- An effect reproducing a scene: check every sound the original plays in it; use them where
+  possible, action by action (cursor landing, gauge filling, completion), not a generic palette.
 - Measure from clips: [from video](theme-video.md) → "Sound".
 - The package ships the sounds.
+- Finish stage: the user listens and rearranges to taste. Measured values are the start, not the
+  finished sound; change a value only as the user directs.
 
 ## Loudness
 

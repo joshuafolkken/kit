@@ -1,184 +1,248 @@
 import { run_board_theme_draw, type Pane, type ThemeDraw } from './run-board-theme-draw'
-import { run_board_theme_host_grid } from './run-board-theme-host-grid'
-import type { Cell, Channel } from './run-board-theme-host-types'
-import { run_board_theme_rk800_break } from './run-board-theme-rk800-break'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
+import type { Channel } from './run-board-theme-host-types'
+import { run_board_theme_rk800_clues, type Card } from './run-board-theme-rk800-clues'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 
-// The rk800 theme's reconstruction scrub, a ROW's moving parts. The timeline's head first rewinds
-// to the left end, then plays forward as the lane types; each yellow tick lights as the head passes
-// it. Over the timeline the new lane's row stands as dotted line-art and turns solid behind the
-// head. A thin white line crosses the whole board at the head's column. For the event the board
-// sinks into a dark scan blue, the lanes alone bright; every rule flashes blue once as it ends.
+// The rk800 theme's reconstruction timeline, a ROW's moving parts, on the area's last three rows.
+// The head plays forward to the yellow stretch at the track's end and waits on it until the clue
+// there is confirmed; a second stretch then shows at the track's start, the head rewinds to it and
+// waits until that clue is confirmed as the lane has typed. The moments are
+// `run-board-theme-rk800-clues.ts` → `MOMENTS`; the board's scan mode round the view is
+// `run-board-theme-rk800-mode.ts`.
+//
+// Source (video JASyd9kQqnM, The Hostage), 226 to 237 s and 354 to 372 s:
+// - the track, white as far as the head has played and grey ahead; a clue's stretch a cluster of
+//   yellow dashes, solid blue once the clue is confirmed (231.5 s beside 233.5 s; 370.3 s);
+// - the head a thin line through the track with its time code under it, yellow on a yellow stretch
+//   and blue on a blue one (229 s, 231.5 s, 233.5 s);
+// - L2 and R2 in brackets, a small triangle over each, the one of the head's direction a blue plate
+//   (229 s; 362 to 366 s);
+// - RECONSTRUCT INCOMPLETE over the track's left end, blue RECONSTRUCT COMPLETED at the completion
+//   (233.5 s, 370.3 s); EVENTS ANALYZED over its right end with its count 0/1, 1/2, then blue 2/2
+//   (360 to 370 s); Exit beside its ring at the lower right once a clue is confirmed (360 s on).
+// Mapping: the time code counts the lane's typing, in seconds and thousandths.
 
-const { code_points, is_rule, restyle } = run_board_theme_host_grid
 const { PAIR, data_pane, put_in, share_of } = run_board_theme_draw
+const { TICK_MS } = run_board_theme_host_state
 const { RGB, STAMP, TIMELINE } = run_board_theme_rk800_data
-const { bold, ink, mix, on } = run_board_theme_rk800_parts
-const { is_kept_row } = run_board_theme_rk800_break
+const { bold, ink, on } = run_board_theme_rk800_parts
+const { MOMENTS, STRETCHES, clue_times, fields_of, lead_ticks } = run_board_theme_rk800_clues
 
-// The scrub at a tick: the area's pane, the track's width, the head's cell on it, whether the head
-// still rewinds and whether the lane has typed.
+// The scrub at a tick: the area's pane, the track's width and the head's cell on it; how far the
+// lane's typing has played (`share`, 0 to 1) over how many ticks (`span`); the lane's clues, the
+// shares each is read at and how many are; how many of the reconstruction's two clues are confirmed
+// and the ticks since the latest was.
 interface Scrub {
 	pane: Pane
 	width: number
 	head: number
 	is_rewinding: boolean
 	is_done: boolean
+	share: number
+	span: number
+	cards: ReadonlyArray<Card>
+	times: ReadonlyArray<number>
+	found: number
+	confirmed: number
+	since: number
 }
 
-// The track's styles behind the head and ahead of it.
-const PLAYED = { tick: bold(RGB.yellow), line: bold(RGB.white) }
-const AHEAD = { tick: ink(mix(RGB.yellow, RGB.night, TIMELINE.unlit)), line: ink(RGB.plate) }
-// The line-art's row and the hints' row, counted up from the timeline's.
-const ART_UP = 3
+// A cell of the track: its glyph and its style.
+type Look = readonly [string, string]
 
-// How far the head has played: from the left end once the rewind is over, to the right as the lane types.
+const EVENTS = STRETCHES.length
+const SECOND_MS = 1000
+const CODE = { seconds: 2, rest: 3 }
+const LABEL = { events: 'EVENTS ANALYZED', exit: '○ Exit', over: '▾' }
+// The stops of the head: the middle of each stretch.
+const STOPS = STRETCHES.map(({ from, until }) => (from + until) / PAIR)
+
+// How far the lane's typing has played: from its first ticks' end to its last letter.
 function play_share(row: Channel): number {
 	if (!row.is_typing) return 1
 
-	return share_of(row.length, STAMP.rewind, Math.max(1, row.total - STAMP.rewind))
+	const lead = lead_ticks(row.total)
+
+	return share_of(row.length, lead, Math.max(1, row.total - lead))
 }
 
-function scrub_of(draw: ThemeDraw, count: string): Scrub {
-	const { s, tick } = draw
+// Where on the track the head stands once the typing has played `share`: forward to the first
+// stretch, waiting there, then back to the second.
+function head_share(share: number): number {
+	const [end = 1, start = 0] = STOPS
+
+	if (share < MOMENTS.analysed) return (share / MOMENTS.analysed) * end
+
+	return end + (start - end) * share_of(share, MOMENTS.first, MOMENTS.back - MOMENTS.first)
+}
+
+// The head's cell on a track `width` wide once the typing has played `share`.
+function head_cell(share: number, width: number): number {
+	return Math.round(head_share(share) * (width - 1))
+}
+
+// The farthest cell the head plays to on a track `width` wide: where it waits before it rewinds.
+function far_cell(width: number): number {
+	return head_cell(MOMENTS.analysed, width)
+}
+
+// The clues read of those read at `times` once the typing has played `share`.
+function found_of(share: number, times: ReadonlyArray<number>): number {
+	return share >= 1 ? times.length : times.filter((at) => share >= at).length
+}
+
+// The ticks since clue `index` was read: under 0 while it is unread, endless once the lane has typed.
+function read_age(scrub: Scrub, index: number): number {
+	const at = scrub.times[index] ?? 1
+
+	return scrub.is_done ? Infinity : (scrub.share - at) * scrub.span
+}
+
+// The reconstruction's clues confirmed, and the ticks since the latest was; -1 before the first.
+function confirmed_of(row: Channel, share: number, span: number): [number, number] {
+	if (!row.is_typing) return [EVENTS, row.cooled]
+	if (share < MOMENTS.first) return [0, -1]
+
+	return [1, (share - MOMENTS.first) * span]
+}
+
+// The row's own words: the event's text, the layout's where a state carries none.
+function row_words(draw: ThemeDraw): string {
+	return draw.s.row.text === '' ? draw.api.layout.row_text : draw.s.row.text
+}
+
+// What the lane's typing has reached: its clues read and the reconstruction's confirmed.
+type Reached = Pick<Scrub, 'share' | 'span' | 'cards' | 'times' | 'found' | 'confirmed' | 'since'>
+
+function reached_of(draw: ThemeDraw): Reached {
+	const { row } = draw.s
+	const share = play_share(row)
+	const span = Math.max(1, row.total - lead_ticks(row.total))
+	const cards = fields_of(row_words(draw))
+	const times = clue_times(cards.length)
+	const [confirmed, since] = confirmed_of(row, share, span)
+
+	return { share, span, cards, times, found: found_of(share, times), confirmed, since }
+}
+
+function scrub_of(draw: ThemeDraw): Scrub {
+	const { row } = draw.s
 	const pane = data_pane(draw)
-	const taken = TIMELINE.track_x + TIMELINE.box_w + count.length + TIMELINE.tail + PAIR
+	const taken = TIMELINE.track_x + TIMELINE.box_w + TIMELINE.tail + PAIR
 	const width = Math.max(TIMELINE.min, pane.box.w - taken)
-	const age = tick - s.row.start
-	const is_rewinding = s.row.is_typing && age < STAMP.rewind
-	const share = is_rewinding ? 1 - age / STAMP.rewind : play_share(s.row)
-	const head = Math.round(share * (width - 1))
+	const reached = reached_of(draw)
+	const { share } = reached
+	const is_rewinding = row.is_typing && share >= MOMENTS.first && share < MOMENTS.back
+	const head = head_cell(share, width)
 
-	return { pane, width, head, is_rewinding, is_done: !s.row.is_typing }
+	return { ...reached, pane, width, head, is_rewinding, is_done: !row.is_typing }
 }
 
-// The cells from one yellow tick to the next on a track `width` wide.
-function tick_every(width: number): number {
-	return Math.max(PAIR, Math.floor(width / (TIMELINE.ticks + 1)))
+// The stretch cell `index` of the track lies on: 0 the first, 1 the second, -1 none.
+function stretch_at(index: number, width: number): number {
+	const at = index / Math.max(1, width - 1)
+
+	return STRETCHES.findIndex(({ from, until }) => at >= from && at <= until)
 }
 
-// The yellow ticks stand evenly along the track.
-function is_tick(index: number, width: number): boolean {
-	return index > 0 && index % tick_every(width) === 0
+// A stretch's look: yellow dashes while its clue is open, solid blue once confirmed; none for a
+// stretch not yet shown — the second shows as the first is confirmed.
+function stretch_look(which: number, confirmed: number): Look | undefined {
+	if (which < 0 || which > confirmed) return undefined
+
+	return which < confirmed ? ['━', bold(RGB.blue)] : ['╍', bold(RGB.yellow)]
 }
 
-// A cell of the track: the scrub head, a yellow tick, the line — lit where the head has played.
-function track_cell(index: number, scrub: Scrub): readonly [string, string] {
-	if (index === scrub.head) return ['●', PLAYED.line]
-	const inks = !scrub.is_rewinding && index < scrub.head ? PLAYED : AHEAD
+// A cell of the track: the head, a stretch's, or the line — white where the head has played.
+function track_cell(index: number, scrub: Scrub): Look {
+	const stretch = stretch_look(stretch_at(index, scrub.width), scrub.confirmed)
 
-	return is_tick(index, scrub.width) ? ['┃', inks.tick] : ['━', inks.line]
+	if (index === scrub.head) return ['┃', (stretch ?? ['', bold(RGB.white)])[1]]
+	if (stretch !== undefined) return stretch
+
+	return ['━', index < scrub.head ? bold(RGB.white) : ink(RGB.plate)]
 }
 
-// The timeline on the pane's last row: L2, the track, R2 and the count of lanes typed.
-function timeline(scrub: Scrub, count: string): void {
-	const { pane, width, is_done } = scrub
-	const y = pane.box.h - 1
-	const end = TIMELINE.track_x + width + 1
+// How far the lane's typing stands at the head, in milliseconds.
+function head_ms(scrub: Scrub): number {
+	return Math.round((scrub.head / Math.max(1, scrub.width - 1)) * scrub.span * TICK_MS)
+}
 
-	put_in(pane, { x: 1, y }, ' L2 ', on(RGB.white, RGB.blue))
+// The head's time code: how far the lane's typing stands at the head, in seconds and thousandths.
+function time_code(scrub: Scrub): string {
+	const ms = head_ms(scrub)
+	const seconds = String(Math.floor(ms / SECOND_MS)).padStart(CODE.seconds, '0')
+
+	return `${seconds}:${String(ms % SECOND_MS).padStart(CODE.rest, '0')}`
+}
+
+// Over the track: how the reconstruction stands at its left end, the count of its clues at its
+// right; both blue once complete.
+function status(scrub: Scrub, y: number): void {
+	const { pane, width, confirmed, is_done } = scrub
+	const count = `${String(confirmed)}/${String(Math.min(EVENTS, confirmed + 1))}`
+	const x = TIMELINE.track_x + width - LABEL.events.length - count.length - 1
+	const [words, style] = is_done ? [STAMP.closed, bold(RGB.blue)] : [STAMP.open, ink(RGB.text)]
+
+	put_in(pane, { x: TIMELINE.track_x, y }, words, style)
+	put_in(pane, { x, y }, LABEL.events, ink(is_done ? RGB.blue : RGB.soft))
+	put_in(pane, { x: x + LABEL.events.length + 1, y }, count, is_done ? style : bold(RGB.white))
+}
+
+// A key at column `x`: in brackets under its small triangle, a blue plate while it is held.
+function key(scrub: Scrub, at: { x: number; y: number }, name: string, is_held: boolean): void {
+	const [text, style] = is_held
+		? [` ${name} `, on(RGB.white, RGB.blue)]
+		: [`[${name}]`, ink(RGB.white)]
+
+	put_in(scrub.pane, { x: at.x + 1, y: at.y - 1 }, LABEL.over, ink(RGB.white))
+	put_in(scrub.pane, at, text, style)
+}
+
+// Under the track: the head's time code in the head's ink, and Exit once a clue is confirmed.
+function under(scrub: Scrub, y: number): void {
+	const { pane, head, confirmed } = scrub
+	const [, style] = track_cell(head, scrub)
+	const x = Math.max(TIMELINE.track_x, TIMELINE.track_x + head - CODE.seconds)
+
+	put_in(pane, { x, y }, time_code(scrub), style)
+
+	if (confirmed > 0) {
+		put_in(pane, { x: pane.box.w - LABEL.exit.length - 1, y }, LABEL.exit, ink(RGB.soft))
+	}
+}
+
+// The timeline on the pane's last three rows: the status and the count; L2, the track and R2 — L2
+// held while the head rewinds, R2 while it plays; the time code.
+function timeline(scrub: Scrub): void {
+	const { pane, width, is_rewinding, share } = scrub
+	const y = pane.box.h - PAIR
+	const is_playing = share < MOMENTS.analysed
+
+	status(scrub, y - 1)
+	key(scrub, { x: 1, y }, 'L2', is_rewinding)
 
 	for (let index = 0; index < width; index++) {
 		put_in(pane, { x: TIMELINE.track_x + index, y }, ...track_cell(index, scrub))
 	}
 
-	put_in(pane, { x: end, y }, ' R2 ', on(RGB.white, is_done ? RGB.blue : RGB.plate))
-	put_in(pane, { x: end + TIMELINE.box_w + 1, y }, count, bold(RGB.white))
-}
-
-function is_blank(cells: ReadonlyArray<string>, at: number): boolean {
-	return (cells[at] ?? ' ') === ' '
-}
-
-// A field's outline: a dot at each end of it, dashes between.
-function outline_glyph(cells: ReadonlyArray<string>, index: number): string {
-	if (is_blank(cells, index)) return ' '
-
-	return is_blank(cells, index - 1) || is_blank(cells, index + 1) ? '·' : '╌'
-}
-
-// The new lane's row over the track, column for column: dotted outlines of its fields, solid behind
-// the head; a blue marker at each edge of the area.
-function lane_art(draw: ThemeDraw, scrub: Scrub): void {
-	const { pane, width, head, is_rewinding } = scrub
-	const cells = code_points(draw.api.layout.row_text).slice(0, width)
-	const outline = cells.map((_, index) => outline_glyph(cells, index)).join('')
-	const solid = cells.slice(0, is_rewinding ? 0 : head + 1).join('')
-	const y = pane.box.h - ART_UP
-	const x = TIMELINE.track_x
-
-	put_in(pane, { x, y }, outline, ink(mix(RGB.soft, RGB.night, STAMP.outline)))
-	put_in(pane, { x, y }, solid, ink(RGB.text))
-	put_in(pane, { x: 0, y }, '▌', bold(RGB.blue))
-	put_in(pane, { x: pane.box.w - 1, y }, '▐', bold(RGB.blue))
-}
-
-// Between the line-art and the timeline: the rewind's hint, and a key prompt in the middle.
-function hints(draw: ThemeDraw, scrub: Scrub): void {
-	const { pane, is_rewinding } = scrub
-	const y = pane.box.h - PAIR
-	const is_lit = draw.tick % STAMP.prompt_beat >= STAMP.prompt_lit
-	const ground = mix(RGB.blue, RGB.white, is_lit ? STAMP.prompt_glow : 0)
-
-	if (is_rewinding) put_in(pane, { x: TIMELINE.track_x, y }, STAMP.hint, ink(RGB.soft))
-	put_in(pane, { x: Math.floor(pane.box.w / PAIR) - 1, y }, ' △ ', on(RGB.white, ground))
-}
-
-// A cell the line crosses: a line where it is empty, else its own glyph in white.
-function line_cell(cell: Cell): Cell {
-	return cell[0] === ' ' ? ['│', ink(RGB.white)] : [cell[0], bold(RGB.white)]
-}
-
-// The line's column on row `y`: a kept row's cells are recolored only, never drawn on.
-function cross_row(draw: ThemeDraw, y: number, x: number): void {
-	const row = draw.grid[y]
-	const cell = row?.[x]
-
-	if (!row || !cell) return
-	row[x] = is_kept_row(draw.api.layout, y) ? [cell[0], bold(RGB.white)] : line_cell(cell)
-}
-
-// The thin white line down the whole board at the head's column, while the lane types.
-function scan_line(draw: ThemeDraw, scrub: Scrub): void {
-	if (scrub.is_done) return
-	const x = scrub.pane.box.x + TIMELINE.track_x + scrub.head
-
-	for (const y of draw.grid.keys()) cross_row(draw, y, x)
-}
-
-// How deep the board has sunk: easing in as the lane starts, back out once the rules have flashed.
-function sink_share(row: Channel, tick: number): number {
-	if (row.is_typing) return share_of(tick, row.start, STAMP.ease)
-
-	return 1 - share_of(row.cooled, STAMP.flash, STAMP.tail - STAMP.flash)
-}
-
-// The whole board but the lanes' rows sinks into the dark scan blue; the tick the lane has typed,
-// every rule flashes blue.
-function sink(draw: ThemeDraw): void {
-	const { api, grid, s, tick } = draw
-	const deep = ink(mix(RGB.text, RGB.deep, sink_share(s.row, tick)))
-	const is_flash = !s.row.is_typing && s.row.cooled < STAMP.flash
-	const rule = is_flash ? bold(RGB.blue) : deep
-	const lanes = api.layout.lane_rows
-
-	restyle(
-		grid,
-		(_, __, y) => !lanes.includes(y),
-		(_, __, cell) => (is_rule(cell) ? rule : deep),
-	)
+	key(scrub, { x: TIMELINE.track_x + width + 1, y }, 'R2', is_playing)
+	under(scrub, y + 1)
 }
 
 const run_board_theme_rk800_scrub = {
-	hints,
-	lane_art,
-	outline_glyph,
+	EVENTS,
+	far_cell,
+	found_of,
+	head_ms,
+	head_share,
 	play_share,
-	scan_line,
+	read_age,
 	scrub_of,
-	sink,
-	tick_every,
+	stretch_at,
+	time_code,
 	timeline,
 	track_cell,
 }
