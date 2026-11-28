@@ -15,6 +15,7 @@ opening line, typing voice, typed end, sound score) and a module the theme host 
 | [Sound](theme-sound.md) | Deciding and building its sounds |
 | [From video](theme-video.md) | Finding and measuring the original's look and sound |
 | [Fidelity](theme-fidelity.md) | The three stages; a scene; auditing; the closing list |
+| [Finishing](theme-finish.md) | The finish stage: wording, reading time, placing, working |
 | [Wiring](theme-wiring.md) | Placing the look by kit's layout and checking it |
 | [Split](theme-split.md), [render cost](render-cost.md) | Filing |
 
@@ -35,7 +36,7 @@ bases of the real board's shape check it. No throwaway JS demo.
 
 - Candidates: #8384.
 - Decide every item of [what a theme carries](theme-rules.md) → "Checklist" before asking for approval.
-- Names of the work may be written as text on the board (the user's decision, 2026-11-27). No asset
+- Names of the work as text on the board → [finishing](theme-finish.md) → "Wording". No asset
   file and no recorded sound of the work in the repository (#8365, [sound](theme-sound.md)).
 - A logo: an exact copy of the work's logo in the repository is the user's call per theme — ask. A
   plain mark drawn in characters needs no asking.
