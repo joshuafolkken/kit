@@ -65,8 +65,10 @@ function grid_lines(scrub: Scrub): void {
 	if (rows >= PAIR) lines(scrub.pane, rows)
 }
 
-// The nodes, over the drifting dots: a bare one on each line at row `GRID.level` — a single cell
-// of the line, so a part of the view over it hides it whole — and one with its number at the foot of the
+// The nodes, over the drifting dots: a bare one at row `GRID.level` on the vertical and on the
+// rising diagonal — a single cell of the line, so a part of the view over it hides it whole; the
+// falling diagonal has none, its cells under that row being the boxes' — and one with its number
+// at the foot of the
 // vertical and of the rising diagonal, left of the boxes, where no other part of the view stands.
 function grid_nodes(scrub: Scrub): void {
 	const { pane } = scrub
@@ -76,7 +78,7 @@ function grid_nodes(scrub: Scrub): void {
 
 	if (rows < PAIR) return
 
-	for (const x of [post, rise + rows - 1 - GRID.level, column(pane, GRID.fall) + GRID.level]) {
+	for (const x of [post, rise + rows - 1 - GRID.level]) {
 		put_in(pane, { x, y: GRID.level }, '•', NODE)
 	}
 

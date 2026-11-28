@@ -198,24 +198,31 @@ function confirm_head(field: Field, scrub: Scrub): number {
 	return heads.find((head) => built(field, { ...scrub, head }) === PAIR) ?? scrub.head
 }
 
-// The column a caption's words end before: two short of where the marker of the clue at the
-// track's end stands, so the words never run under it; the pane's last column where none can.
-function caption_end(scrub: Scrub): number {
-	return (marker_x(scrub, 0) ?? scrub.pane.box.w) - PAIR
-}
-
-// A clue's caption: its card's line thin and its heading bold on the first row — the heading cut
-// to end before column `end` — and the head's time at its confirmation under them, in blue.
-function clue_pieces(card: Card, code: string, end: number): [Piece, Piece, Piece] {
+// A labelled clue's caption: its card's line thin and its heading bold on the first row, and the
+// head's time at its confirmation under them, in blue.
+function clue_pieces(card: Card, code: string): [Piece, Piece, Piece] {
 	const x = STAMP.text_x
-	const lead = card.line === '' ? 0 : card.line.length + 1
-	const title = card.title.slice(0, Math.max(0, end - x - lead))
+	const lead = card.line.length + 1
 
 	return [
 		{ at: { x, y: 0 }, text: card.line, after: 0, style: ink(RGB.soft) },
-		{ at: { x: x + lead, y: 0 }, text: title, after: lead, style: bold(RGB.white) },
-		{ at: { x, y: 1 }, text: code, after: lead + title.length, style: ink(RGB.blue) },
+		{ at: { x: x + lead, y: 0 }, text: card.title, after: lead, style: bold(RGB.white) },
+		{ at: { x, y: 1 }, text: code, after: lead + card.title.length, style: ink(RGB.blue) },
 	]
+}
+
+// The labelled clue confirmed latest: the last box standing solid whose card has a line — the
+// lane's number, its state. The title's box has none and gets no caption.
+function captioned(scrub: Scrub): [Field, Card] | undefined {
+	const solid = fields_in(scrub).filter((each) => built(each, scrub) === PAIR)
+
+	for (const field of solid.toReversed()) {
+		const card = scrub.cards.find((each) => each.line !== '' && each.title.startsWith(field.text))
+
+		if (card !== undefined) return [field, card]
+	}
+
+	return undefined
 }
 
 // The thin rule from a caption's end across the area; the marker, drawn after it, breaks it a
@@ -227,15 +234,16 @@ function caption_rule(scrub: Scrub, from: number): void {
 	put_in(pane, { x: from, y: 0 }, CAPTION.rule.repeat(cells), CAPTION_RULE)
 }
 
-// The caption of the clue confirmed latest as the head plays on: of the last box standing solid,
-// whole from the tick it stood — its words, its time and the rule from where its words end.
+// The caption of the labelled clue confirmed latest as the head plays on, whole from the tick its
+// box stood — its words, its time and the rule from where its words end. It stays as the title's
+// box stands, until the rewind.
 function clue_caption(scrub: Scrub): void {
-	const field = fields_in(scrub).findLast((each) => built(each, scrub) === PAIR)
-	const card = scrub.cards.find((each) => field !== undefined && each.title.startsWith(field.text))
+	const found = captioned(scrub)
 
-	if (field === undefined || card === undefined) return
+	if (found === undefined) return
+	const [field, card] = found
 	const head = confirm_head(field, scrub)
-	const pieces = clue_pieces(card, time_code({ ...scrub, head }), caption_end(scrub))
+	const pieces = clue_pieces(card, time_code({ ...scrub, head }))
 	const [, value] = pieces
 
 	typed(scrub.pane, Infinity, pieces)
