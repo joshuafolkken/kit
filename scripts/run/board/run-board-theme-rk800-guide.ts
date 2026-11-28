@@ -1,9 +1,10 @@
 import { run_board_theme_draw, type Pane } from './run-board-theme-draw'
-import { run_board_theme_rk800_clues } from './run-board-theme-rk800-clues'
+import type { Point } from './run-board-theme-host-types'
+import { run_board_theme_rk800_clues, type Card } from './run-board-theme-rk800-clues'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
-import { run_board_theme_rk800_mesh } from './run-board-theme-rk800-mesh'
+import { run_board_theme_rk800_mesh, type Field } from './run-board-theme-rk800-mesh'
 import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
-import type { Scrub } from './run-board-theme-rk800-scrub'
+import { run_board_theme_rk800_scrub, type Scrub } from './run-board-theme-rk800-scrub'
 
 // The rk800 theme's reconstruction view over its figure and its timeline: what the game lays on
 // the scene while a clue of the reconstruction is looked for and confirmed.
@@ -17,16 +18,22 @@ import type { Scrub } from './run-board-theme-rk800-scrub'
 //   369 s);
 // - the confirmed clue's card at the upper left, a lock beside two lines in two weights (232.5 to
 //   236 s; 361 s);
+// - a found clue's caption: white words, the key ones bold, a lock left of them (233 to 235 s); at
+//   the upper left with a small blue time under it and a thin line across the screen at its level
+//   (361 to 364 s). Mapping: each of the lane's clues as its box stands solid — its label thin and
+//   its value bold, the words of its card (`run-board-theme-rk800-clues.ts`), over the head's time
+//   then;
 // - small blue dots drifting over the scene (363 s, 370 s).
 // Left out: the controller's line-art under the tutorial — five rows of it do not fit the area.
 // Chosen: the card's words, the lock's glyph, the ticks the blue plate stays, the card's delay, and
 // the dots' count, places and pace (their direction was not measured).
 
-const { PAIR, put_in } = run_board_theme_draw
+const { BLANK, PAIR, put_in } = run_board_theme_draw
 const { MOMENTS } = run_board_theme_rk800_clues
 const { PANEL, RGB, STAMP } = run_board_theme_rk800_data
-const { fields_in, mesh_rows } = run_board_theme_rk800_mesh
-const { bold, ink, on } = run_board_theme_rk800_parts
+const { built, fields_in, mesh_rows } = run_board_theme_rk800_mesh
+const { bold, ink, mix, on } = run_board_theme_rk800_parts
+const { head_cell, time_code } = run_board_theme_rk800_scrub
 
 // A tutorial line: a run of words, the bold ones marked.
 type Run = readonly [text: string, is_bold: boolean]
@@ -60,6 +67,35 @@ const HINTS: Record<'rewind' | 'camera', Hint> = {
 const MARKER = { hold: 12, over: '▾', open: '[△]', held: ' △ ' }
 const FACT = { lag: 10, lock: '▣', lock_x: 1 }
 const DOTS = { count: 3, pace: 6, step_x: 23, step_y: 2, rows_kept: 3 }
+// A clue's caption: the ticks back its typing is counted — more than its longest takes — its
+// rule's glyph, and how far the rule's ink is taken to the night.
+const CAPTION = { most: 40, rule: '─', dim: 0.4 }
+const CAPTION_RULE = ink(mix(RGB.steel, RGB.night, CAPTION.dim))
+
+// A caption's piece: where it stands, its words, the letters typed before it starts, its style.
+interface Piece {
+	at: Point
+	text: string
+	after: number
+	style: string
+}
+
+// The card of the clue confirmed first: A NEW LANE over JOINED THE RUN.
+const FACT_PIECES: ReadonlyArray<Piece> = [
+	{ at: { x: STAMP.text_x, y: 0 }, text: STAMP.lead, after: 0, style: ink(RGB.soft) },
+	{
+		at: { x: STAMP.text_x, y: 1 },
+		text: STAMP.bold,
+		after: STAMP.bold_after,
+		style: bold(RGB.white),
+	},
+	{
+		at: { x: STAMP.thin_x, y: 1 },
+		text: STAMP.thin,
+		after: STAMP.thin_after,
+		style: ink(RGB.soft),
+	},
+]
 
 // A clue's marker: which of the reconstruction's clues, and whether it is confirmed.
 interface Marker {
@@ -127,31 +163,97 @@ function marker(scrub: Scrub): void {
 	put_in(scrub.pane, { x, y }, ...(found.is_blue ? MARKER_LOOK.held : MARKER_LOOK.open))
 }
 
-// The confirmed clue's card as far as it has typed: `shown` letters across its two lines.
-function fact_lines(pane: Pane, shown: number): void {
-	const x = STAMP.text_x
+// A caption as far as it has typed — `shown` letters across its pieces — beside its lock. Each
+// piece first clears the cells it will take and one each side, so no drifting dot shows in it.
+function typed(pane: Pane, shown: number, pieces: ReadonlyArray<Piece>): void {
+	for (const { at, text, after, style } of pieces) {
+		put_in(pane, { x: at.x - 1, y: at.y }, ' '.repeat(text.length + PAIR), BLANK[1])
+		put_in(pane, at, text.slice(0, Math.max(0, shown - after)), style)
+	}
 
 	put_in(pane, { x: FACT.lock_x, y: 0 }, FACT.lock, bold(RGB.blue))
-	put_in(pane, { x, y: 0 }, STAMP.lead.slice(0, shown), ink(RGB.soft))
-	put_in(
-		pane,
-		{ x, y: 1 },
-		STAMP.bold.slice(0, Math.max(0, shown - STAMP.bold_after)),
-		bold(RGB.white),
-	)
-	put_in(
-		pane,
-		{ x: STAMP.thin_x, y: 1 },
-		STAMP.thin.slice(0, Math.max(0, shown - STAMP.thin_after)),
-		ink(RGB.soft),
-	)
 }
 
 // The card of the clue confirmed first, typed two letters a tick a moment after its marker turned.
 function fact(scrub: Scrub): void {
 	const age = scrub.is_done ? Infinity : scrub.since - FACT.lag
 
-	if (scrub.confirmed > 0 && age >= 0) fact_lines(scrub.pane, age * STAMP.pace)
+	if (scrub.confirmed > 0 && age >= 0) typed(scrub.pane, age * STAMP.pace, FACT_PIECES)
+}
+
+// The first cell of the track at which a box stands solid: where the head confirmed its clue.
+function confirm_head(field: Field, scrub: Scrub): number {
+	const heads = Array.from({ length: scrub.head + 1 }, (_, head) => head)
+
+	return heads.find((head) => built(field, { ...scrub, head }) === PAIR) ?? scrub.head
+}
+
+// The head's cell `back` ticks ago, from the share the typing had then: a tick is one letter of
+// the scrub's span.
+function head_at(scrub: Scrub, back: number): number {
+	return head_cell(scrub.share - back / scrub.span, scrub.width)
+}
+
+// The ticks since the head came to cell `head`, counted back as far as a caption takes to type.
+function ticks_since(scrub: Scrub, head: number): number {
+	let ticks = 0
+
+	while (ticks < CAPTION.most && head_at(scrub, ticks + 1) >= head) ticks += 1
+
+	return ticks
+}
+
+// The column a caption's words end before: two short of where the marker of the clue at the
+// track's end stands, so the words never run under it; the pane's last column where none can.
+function caption_end(scrub: Scrub): number {
+	return (marker_x(scrub, 0) ?? scrub.pane.box.w) - PAIR
+}
+
+// A clue's caption: its card's line thin and its heading bold on the first row — the heading cut
+// to end before column `end` — and the head's time at its confirmation under them, in blue.
+function clue_pieces(card: Card, code: string, end: number): [Piece, Piece, Piece] {
+	const x = STAMP.text_x
+	const lead = card.line === '' ? 0 : card.line.length + 1
+	const title = card.title.slice(0, Math.max(0, end - x - lead))
+
+	return [
+		{ at: { x, y: 0 }, text: card.line, after: 0, style: ink(RGB.soft) },
+		{ at: { x: x + lead, y: 0 }, text: title, after: lead, style: bold(RGB.white) },
+		{ at: { x, y: 1 }, text: code, after: lead + title.length, style: ink(RGB.blue) },
+	]
+}
+
+// The column of the marker's small triangle on the caption's row; none where no marker shows.
+function marker_column(scrub: Scrub): number {
+	const found = marker_of(scrub)
+	const x = found === undefined ? undefined : marker_x(scrub, found.event)
+
+	return x === undefined ? -Infinity : x + 1
+}
+
+// The thin rule from a caption's end across the area, broken a cell each side of the marker.
+function caption_rule(scrub: Scrub, from: number): void {
+	const { pane } = scrub
+	const marked = marker_column(scrub)
+
+	for (let x = from; x < pane.box.w - 1; x++) {
+		if (Math.abs(x - marked) > 1) put_in(pane, { x, y: 0 }, CAPTION.rule, CAPTION_RULE)
+	}
+}
+
+// The caption of the clue confirmed latest as the head plays on: of the last box standing solid,
+// typed two letters a tick from the tick it stood, the rule drawn whole from where its words end.
+function clue_caption(scrub: Scrub): void {
+	const field = fields_in(scrub).findLast((each) => built(each, scrub) === PAIR)
+	const card = scrub.cards.find((each) => field !== undefined && each.title.startsWith(field.text))
+
+	if (field === undefined || card === undefined) return
+	const head = confirm_head(field, scrub)
+	const pieces = clue_pieces(card, time_code({ ...scrub, head }), caption_end(scrub))
+	const [, value] = pieces
+
+	typed(scrub.pane, ticks_since(scrub, head) * STAMP.pace, pieces)
+	caption_rule(scrub, value.at.x + value.text.length + 1)
 }
 
 // The blue dots, drawn first: each drifts a cell left every `pace` ticks over the rows above the
@@ -169,10 +271,19 @@ function dots(scrub: Scrub, tick: number): void {
 	}
 }
 
-// The view's own parts over the figure: the confirmed clue's card and the marker; a pane a row
-// short keeps the marker alone.
+// Whether the head still plays on to the track's end, or waits there: no clue of the
+// reconstruction is confirmed and the rewind has not begun.
+function is_playing(scrub: Scrub): boolean {
+	return !scrub.is_done && scrub.share < MOMENTS.first
+}
+
+// The view's own parts over the figure: the latest clue's caption while the head plays on, then
+// the confirmed clue's card, and the marker; a pane a row short keeps the marker alone.
 function overlay(scrub: Scrub): void {
-	if (scrub.pane.box.h >= PANEL.rows) fact(scrub)
+	const is_tall = scrub.pane.box.h >= PANEL.rows
+
+	if (is_tall && is_playing(scrub)) clue_caption(scrub)
+	if (is_tall) fact(scrub)
 	marker(scrub)
 }
 
