@@ -99,9 +99,6 @@ const CHIME_B = partials(2400, 1000, [9625, 1], [7084, 0.8])
 const CHIME_C = partials(1500, 650, [9173, 1], [12_037, 0.44])
 const BODY = partials(560, 300, [883, 1], [581, 0.7], [9600, 0.12], [11_800, 0.1])
 const TAIL = partials(300, 150, [12_900, 1], [10_500, 0.8])
-const BLIP_FIRST = partials(100, 60, [431, 1], [646, 0.64], [861, 0.51])
-const BLIP_SECOND = partials(120, 70, [452, 1], [366, 0.8], [1744, 0.63])
-const BLIP_THIRD = partials(90, 50, [388, 1], [474, 0.89])
 const HIT = partials(300, 150, [172, 1], [258, 1])
 // The crunch's noise near 2.2–2.6 kHz as a cluster of partials: the shared noise is white, unfiltered.
 const CRUNCH = partials(190, 80, [237, 1], [2200, 0.3], [2390, 0.3], [2600, 0.3])
@@ -112,8 +109,6 @@ const CLUSTER = partials(20, 10, [754, 1], [830, 1], [904, 1])
 const BREATH: Sound = { peak: 1, layers: [[hiss(150, 90, 9)]] }
 // The menu cursor's move: unconfirmed on the source, a short soft low click.
 const CLICK = partials(40, 20, [180, 1], [240, 0.5])
-// A ROW's soft thump.
-const THUMP = partials(160, 96, [97, 1])
 // A screen change's boom, 60–110 Hz dying over a second.
 const SCREEN_BOOM = partials(1000, 450, [60, 1], [85, 0.8], [110, 0.6])
 // The low swell, four seconds: 215 Hz sinking toward 194 and 151.
@@ -141,13 +136,6 @@ const INSTABILITY_DOWN = compound(
 	[920, 0.7, PING],
 	[1200, 0.1, TAIL],
 )
-// UI sound five: two close partials over a low one, fading into a high shimmer. Where the shimmer
-// starts inside it is this theme's choice.
-const UI_FIVE = compound(
-	1,
-	[0, 1, partials(1400, 600, [2907, 1], [3015, 0.9], [86, 0.6])],
-	[500, 0.2, partials(900, 450, [9500, 1], [10_150, 0.8], [10_800, 0.8])],
-)
 // UI sound two: four high partials settling to two lower ones. Where it settles inside it is this
 // theme's choice.
 const UI_TWO = compound(
@@ -162,9 +150,6 @@ function menu_pad(ms: number): Sound {
 }
 
 const run_board_sound_palettes_rk800_voice = {
-	BLIP_FIRST,
-	BLIP_SECOND,
-	BLIP_THIRD,
 	BOOM,
 	BURST,
 	CHIME_A,
@@ -179,13 +164,12 @@ const run_board_sound_palettes_rk800_voice = {
 	PING,
 	SCREEN_BOOM,
 	SPARKLE,
-	THUMP,
 	TICK,
-	UI_FIVE,
 	UI_TWO,
 	compound,
 	menu_pad,
 	partials,
+	shaped,
 	swell,
 }
 

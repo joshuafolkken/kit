@@ -7,19 +7,25 @@ import { run_board_theme_rk800_mesh } from './run-board-theme-rk800-mesh'
 import { run_board_theme_rk800_parts, type Stage } from './run-board-theme-rk800-parts'
 import { run_board_theme_rk800_replay, type ClueInks } from './run-board-theme-rk800-replay'
 import { run_board_theme_rk800_scrub, type Scrub } from './run-board-theme-rk800-scrub'
+import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
 
 // The rk800 theme's ROW: the reconstruction view. THROUGHPUT and USAGE left of the panel go dark;
 // a fact is stamped in two weights beside a blue chip, wiped in from the left, over the scrub's
 // moving parts (`run-board-theme-rk800-scrub.ts`) and under the replayed figure and its clue cards
 // (`run-board-theme-rk800-replay.ts`). The panel keeps its plate and ring; a blue chip marks the
-// new lane.
+// new lane; a padlock opens in it as the reconstruction completes.
+//
+// Source (video JASyd9kQqnM, The Hostage): the stamped fact 285 s; the reconstruction — its
+// timeline, L2 / R2 and RECONSTRUCT COMPLETE — 358–372 s; the padlock 370 s. The lane's chip:
+// source unconfirmed.
 
 const { cell_at, put, repeated } = run_board_theme_host_grid
 const { active, finished } = run_board_theme_host_state
-const { PAIR, clear_pane, put_in } = run_board_theme_draw
+const { PAIR, clear_pane, put_in, share_of } = run_board_theme_draw
 const { PANEL, RGB, STAMP } = run_board_theme_rk800_data
-const { boxes, ghosts, inset, mesh, scan_image } = run_board_theme_rk800_mesh
-const { bold, ink, on, plate, ring, stage_of } = run_board_theme_rk800_parts
+const { boxes, ghosts, mesh } = run_board_theme_rk800_mesh
+const { bold, ink, mix, on, plate, ring, stage_of } = run_board_theme_rk800_parts
+const { LOCK } = run_board_theme_rk800_tables
 const { BRIGHT, FLASH, clues, dim_pane, tally } = run_board_theme_rk800_replay
 // The controller hint's line between its two boxes.
 const HINT = { line_x: 5, line_w: 4 }
@@ -68,17 +74,21 @@ function controller(stage: Stage, scrub: Scrub): void {
 	put_in(pane, { x: HINT.line_x + HINT.line_w, y: 1 }, ' R2 ', on(RGB.white, right))
 }
 
-// The scan image built up over the panel's body, row by row as the head plays.
-function build_up(draw: ThemeDraw, stage: Stage, scrub: Scrub): void {
+// The padlock in the middle of the panel's body once the lane has typed: its shackle half open,
+// then swung clear, its ink easing from white to blue.
+function padlock(stage: Stage, row: Channel): void {
 	const { pane, right, bottom, body } = stage
-	const frame = { x: 1, y: body, w: Math.max(0, right - PAIR), h: bottom - body }
-	const share = scrub.is_done ? 1 : scrub.head / Math.max(1, scrub.width - 1)
+	const x = Math.floor(right / PAIR) - 1
+	const [back, shackle] = row.cooled >= LOCK.open ? [1, LOCK.swung] : [0, LOCK.half]
+	const style = bold(mix(RGB.white, RGB.blue, share_of(row.cooled, LOCK.open, LOCK.blue)))
 
-	scan_image(pane, frame, { cols: frame.w, rows: Math.ceil(share * frame.h) }, draw.tick)
+	if (row.is_typing || body + PAIR >= bottom) return
+	put_in(pane, { x: x - back, y: body + 1 }, shackle, style)
+	put_in(pane, { x, y: body + PAIR }, LOCK.body, style)
 }
 
 // The panel through a reconstruction: its plate, its ring — yellow and quick while the lane types —
-// the controller hint, the scan image building up, and how the reconstruction stands.
+// the controller hint, the padlock at its completion, and how the reconstruction stands.
 function panel(draw: ThemeDraw, scrub: Scrub): void {
 	const stage = stage_of(draw)
 	const { pane, right, bottom } = stage
@@ -94,7 +104,7 @@ function panel(draw: ThemeDraw, scrub: Scrub): void {
 		is_open ? RGB.yellow : RGB.blue,
 	)
 	controller(stage, scrub)
-	build_up(draw, stage, scrub)
+	padlock(stage, draw.s.row)
 	put_in(pane, { x: 1, y: bottom }, status, ink(color))
 }
 
@@ -127,8 +137,7 @@ function moving(draw: ThemeDraw, scrub: Scrub, count: string): void {
 }
 
 // The area as the reconstruction view: the scrub's parts over the scan mesh, then what settles —
-// the fact, the clue cards and the lane's wireframe fields, white the moment the lane has typed —
-// and the scan inset.
+// the fact, the clue cards and the lane's wireframe fields, white the moment the lane has typed.
 function area(draw: ThemeDraw, scrub: Scrub, count: string): void {
 	const { cooled, start } = draw.s.row
 	const inks = scrub.is_done && cooled < STAMP.flash ? FLASH : BRIGHT
@@ -137,7 +146,6 @@ function area(draw: ThemeDraw, scrub: Scrub, count: string): void {
 	fact(scrub.pane, Math.max(0, draw.tick - start) * STAMP.pace, inks)
 	clues(draw, scrub, inks)
 	boxes(draw, scrub, inks)
-	inset(draw, scrub)
 	tally(draw, scrub)
 }
 

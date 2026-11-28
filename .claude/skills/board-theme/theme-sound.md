@@ -33,16 +33,15 @@ and write "unchecked by ear". The user listens and adjusts.
 
 ## The original's sound
 
-The user's split (2026-11-27):
+The user's rules (2026-11-27, 11-28):
 
 | Kind | Rule |
 |---|---|
-| Sound effect (a beep, a click, a ping, an alarm, static, a hum) | Imitate with high fidelity from measured values: partials, length, envelope, order |
+| Sound effect (a beep, a click, a ping, an alarm, static, a hum) | Reproduce as it is, fidelity first, from measured partials, length, envelope, order; even a few notes |
 | Music (a melody, a theme's rhythm, a cue from the score) | Never copy. Make a melody from the original's motif with a small change |
 
-- A sound effect is reproduced as it is, even one of a few notes and a few seconds.
-- For every effect on screen, find the sound that stands for it in the original and make it. You
-  decide which ones the theme adopts.
+- An effect reproducing a scene: check every sound the original plays in it; use them wherever
+  possible, action by action (cursor landing, gauge filling, completion), not a generic palette.
 - Measure from clips: [from video](theme-video.md) → "Sound".
 - The package ships the sounds.
 

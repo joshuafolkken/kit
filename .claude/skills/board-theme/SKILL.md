@@ -41,15 +41,18 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 
 ## 2. Measure the original
 
-- Reproduce first, then add one touch (`principles.md` → "reproduce-first").
+- Reproduce the original faithfully, stricter than `principles.md` → "reproduce-first": invent no
+  element, shape, motion, value or sound. A degraded copy is not acceptable.
+- An addition of our own → ask the user first, with the scene's time link.
+- Not invention: the board's own data in the original's layout; drawing in characters.
 - Find and read the original yourself from video: [from video](theme-video.md). Do not ask the user
   for timestamps or screenshots.
 - Write down colors (hex), characters, speeds and the order of motion. Keep only the numbers.
 - What you could not confirm on a frame is written "unconfirmed", never filled from memory.
-- Copy the text, order, colors and layout an image shows as they are. Report what you filled in from
-  memory or invention.
+- Copy the text, order, colors and layout an image shows as they are.
 - A terminal draws no true curve: line characters are smooth but thin, blocks bold but square — let
   the user compare both.
+- A picture unreadable as the original at the board's size is dropped, not approximated.
 
 ## 3. Build it in kit
 
@@ -60,6 +63,7 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 - Decide yourself how what you found maps to IDLE / PROGRESS / ROW / NOTICE / OPENING / ENDING and
   the ground look, and build. The user reviews the result, not a menu of options.
 - Keep the board's paces (a letter every 50 ms, a spinner frame every 80 ms).
+- Name each part's source in its code comment: [from video](theme-video.md) → "Catalogue".
 - Place every part by kit's layout and check it on real bases: [wiring](theme-wiring.md).
 - Sound: decide it by waveform values ([sound](theme-sound.md)).
 
@@ -72,8 +76,8 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
   motion: check places on a text capture and say which parts you checked.
 - Take fixes as "the theme's key and the event's key". When an instruction reads two ways, say how
   you read it and go on.
-- Report every departure from the original or the brief, and every invented word or value. Report
-  additions nobody asked for apart and ask whether to keep them.
+- Report every departure from the original or the brief and every value chosen to fill a
+  measurement gap; list an addition already built apart.
 - Before a change the user "may revert", keep a copy of the current version under another name.
 
 ## 5. File the Issue once the user decides

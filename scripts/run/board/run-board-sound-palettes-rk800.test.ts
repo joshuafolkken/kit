@@ -15,7 +15,7 @@ import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
 const { RK800, RK800_VOICES } = run_board_sound_palettes_rk800
 const { loudest, score_of } = run_board_sound_score
 const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
-const { MENU, STAMP, TIMELINE } = run_board_theme_rk800_data
+const { MENU, STAMP } = run_board_theme_rk800_data
 const { CARD_AT, RESULTS } = run_board_theme_rk800_tables
 const MS_PER_SECOND = 1000
 const LETTER_MS = 50
@@ -23,7 +23,9 @@ const LETTERS = 40
 const PART_MS = 6000
 // The afterglow's pad, very quiet; the end's ring past the letters; the typed end's ping.
 const AFTERGLOW_PEAK = 0.02
-const RING_MS = 1900
+const RING_MS = STAMP.tail * TICK_MS
+const PROGRESS_RING_MS = 1000
+const GAUGE_STEPS = 19
 const TYPED_MS = 90
 const PRECISION = 6
 // The host's NOTICE on screen, one tick fewer than its peak and tail.
@@ -77,26 +79,20 @@ describe('run_board_sound_palettes_rk800 NOTICE', () => {
 })
 
 describe('run_board_sound_palettes_rk800 ROW', () => {
-	it('beats once a timeline tick, in order, while the head plays', () => {
+	it('sounds the stamped fact from the start, then once a clue card, in order', () => {
 		const times = beats_of(LETTERS).map(({ at_ms }) => at_ms)
+		const [first, ...cards] = times
 
-		expect(times).toHaveLength(TIMELINE.ticks)
-		expect(times).toStrictEqual(times.toSorted((left, right) => left - right))
-		expect(times.every((at) => at > STAMP.rewind * TICK_MS && at < LETTERS * TICK_MS)).toBe(true)
-	})
-
-	it('beats louder on the ticks a clue card hangs from', () => {
-		const beats = beats_of(LETTERS)
-		const top = Math.max(...beats.map(({ sound }) => sound.peak))
-		const cards = beats.filter(({ sound }) => sound.peak === top)
-
+		expect(first).toBe(0)
 		expect(cards).toHaveLength(Object.keys(CARD_AT).length)
+		expect(times).toStrictEqual(times.toSorted((left, right) => left - right))
+		expect(cards.every((at) => at > STAMP.rewind * TICK_MS && at < LETTERS * TICK_MS)).toBe(true)
 	})
 
-	it('holds every beat at the rewind’s end when nothing plays past it', () => {
-		const times = beats_of(STAMP.rewind).map(({ at_ms }) => at_ms)
+	it('holds every card’s beat at the rewind’s end when nothing plays past it', () => {
+		const [, ...cards] = beats_of(STAMP.rewind).map(({ at_ms }) => at_ms)
 
-		expect(new Set(times)).toStrictEqual(new Set([STAMP.rewind * TICK_MS]))
+		expect(new Set(cards)).toStrictEqual(new Set([STAMP.rewind * TICK_MS]))
 	})
 
 	it('rings its end past the letters', () => {
@@ -106,6 +102,26 @@ describe('run_board_sound_palettes_rk800 ROW', () => {
 
 		expect(RK800.row.ring_ms).toBe(RING_MS)
 		expect(tracks.map(({ ms }) => ms)).toStrictEqual([LETTERS * TICK_MS + RING_MS])
+	})
+})
+
+describe('run_board_sound_palettes_rk800 PROGRESS', () => {
+	it('enters the scan at the start, lands the reticle, steps the gauge with the bar and prompts after the line', () => {
+		const times = (RK800.progress_cues?.(LETTERS) ?? []).map(({ at_ms }) => at_ms)
+
+		expect(times).toHaveLength(GAUGE_STEPS + 3)
+		expect(times[0]).toBe(0)
+		expect(times[1]).toBeGreaterThan(0)
+		expect(times[GAUGE_STEPS + 1]).toBe(LETTERS * TICK_MS)
+		expect(times.at(-1)).toBeGreaterThan(LETTERS * TICK_MS)
+	})
+
+	it('rings analysis complete past the letters', () => {
+		const tracks = written()
+
+		score_of({ ...RK800, name: 'deviant-progress-test' }).progress(LETTERS)
+
+		expect(tracks.map(({ ms }) => ms)).toStrictEqual([LETTERS * TICK_MS + PROGRESS_RING_MS])
 	})
 })
 
