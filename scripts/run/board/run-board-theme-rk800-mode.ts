@@ -106,9 +106,12 @@ function block_at(mode: Pick<Mode, 'w' | 'h'>, x: number, y: number): number {
 	return row * COLS + col
 }
 
+// The ticks the reconstruction view stands once the lane has typed: the tail short of the exit.
+const VIEW_STAY = STAMP.tail - EXIT.ticks
+
 // How long before its end a ROW leaves the mode: the exit's ticks counted back from the tail's end.
 function leaving_of(row: Channel): number {
-	return row.is_typing ? -1 : row.cooled - (STAMP.tail - EXIT.ticks)
+	return row.is_typing ? -1 : row.cooled - VIEW_STAY
 }
 
 function mode_of(draw: ThemeDraw): Mode {
@@ -173,6 +176,7 @@ const run_board_theme_rk800_mode = {
 	SETTLED,
 	TONE,
 	VIEW,
+	VIEW_STAY,
 	block_at,
 	is_leaving,
 	level_at,

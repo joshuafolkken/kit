@@ -5,6 +5,7 @@ import { run_board_theme_rk800_analysis, type Reading } from './run-board-theme-
 import { run_board_theme_rk800_clues, type Card } from './run-board-theme-rk800-clues'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_guide } from './run-board-theme-rk800-guide'
+import { run_board_theme_rk800_mode } from './run-board-theme-rk800-mode'
 import { run_board_theme_rk800_objective } from './run-board-theme-rk800-objective'
 import { run_board_theme_rk800_parts, type Stage } from './run-board-theme-rk800-parts'
 import { run_board_theme_rk800_scrub, type Scrub } from './run-board-theme-rk800-scrub'
@@ -43,12 +44,15 @@ const { HINTS, hint } = run_board_theme_rk800_guide
 const { is_standing, objective } = run_board_theme_rk800_objective
 const { read_age } = run_board_theme_rk800_scrub
 const { LOCK } = run_board_theme_rk800_tables
+const { VIEW_STAY } = run_board_theme_rk800_mode
 const { steps } = run_board_theme_rk800_trail
 
 // Where the cards stand: the first two on the row under the head, the third under the readout —
 // the tally's row on a panel of the usual height, where it stands a cell past the tally
 // (`card_spot`); `least` is the letters of its title a card needs room for to be drawn at all.
 const CARD_ROWS = { top: 1, low: 5, text_x: 2, least: 6 }
+// The ticks a tutorial message stands at the least, to be read: a second and a half.
+const HINT_STAY = 30
 // The figure: the share of the panel's width it may take, and the cells a field's frame adds to
 // its text; where its earlier places stand is `run-board-theme-rk800-trail.ts` → `steps`.
 const FIGURE = { share: 0.6, pad: 4 }
@@ -203,11 +207,23 @@ function figure(view: View): void {
 	lay(stage.pane, at, rows, bold(RGB.white))
 }
 
-// The tutorial's lines under the head: to rewind until the head is back, then to pan the lane.
-function tutorial(stage: Stage, scrub: Scrub): void {
-	const lines = scrub.share < MOMENTS.back ? HINTS.rewind : HINTS.camera
+// The ticks the reconstruction's page has stood and those it stands in all: from its first clue
+// confirmed, through the rest of the lane's typing, to the view's close.
+function page_ticks(scrub: Scrub): { age: number; life: number } {
+	const typed = (1 - MOMENTS.first) * scrub.span
 
-	hint(stage.pane, { right: stage.right, y: 1 }, lines)
+	return { age: scrub.is_done ? typed + scrub.since : scrub.since, life: typed + VIEW_STAY }
+}
+
+// The tutorial's lines under the head, each standing `HINT_STAY` ticks at the least: to rewind,
+// through the head's rewind and on; then to pan the lane, where the page stands long enough for
+// both — a shorter page keeps to the first.
+function tutorial(stage: Stage, scrub: Scrub): void {
+	const { age, life } = page_ticks(scrub)
+	const turn = Math.max(HINT_STAY, (MOMENTS.back - MOMENTS.first) * scrub.span)
+	const is_second = life - turn >= HINT_STAY && age >= turn
+
+	hint(stage.pane, { right: stage.right, y: 1 }, is_second ? HINTS.camera : HINTS.rewind)
 }
 
 // The padlock over the still figure once the lane has typed: its shackle half open, then swung
@@ -224,7 +240,8 @@ function padlock(stage: Stage, row: Channel): void {
 }
 
 // The reconstruction: its plate and ring — yellow and quick while the lane types — the tutorial,
-// the replayed figure, and the padlock at its completion.
+// which stands on past the completion so it can be read, the replayed figure, and the padlock at
+// its completion.
 function replaying(view: View): void {
 	const { stage, scrub, draw } = view
 	const is_open = !scrub.is_done
@@ -236,7 +253,7 @@ function replaying(view: View): void {
 		draw.tick * (is_open ? PAIR : 1),
 		is_open ? RGB.yellow : RGB.blue,
 	)
-	if (is_open) tutorial(stage, scrub)
+	tutorial(stage, scrub)
 	figure(view)
 	padlock(stage, draw.s.row)
 }
