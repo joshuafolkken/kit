@@ -148,13 +148,18 @@ function readout(stage: Stage, reading: Reading, phase: Phase): void {
 	put_in(pane, { x, y: body + PAIR }, rule, ink(phase.color))
 }
 
+// The tally's row: the one over the bar.
+function tally_row(stage: Stage): number {
+	return stage.bottom - 1
+}
+
 // The tally over the bar: `count` in the analysis's color beside its words, `faded` to the night.
 function tally_line(stage: Stage, count: string, accent: string, faded: number): void {
-	const { pane, bottom } = stage
+	const { pane } = stage
 	const soft = ink(mix(RGB.soft, RGB.night, faded))
 
 	if (faded >= 1) return
-	const y = bottom - 1
+	const y = tally_row(stage)
 
 	put_in(pane, { x: 1, y }, '▪', soft)
 	put_in(pane, { x: ANALYSIS.tally_x, y }, count, bold(mix(accent, RGB.night, faded)))
@@ -250,6 +255,7 @@ const parts = {
 	reticle,
 	running_head,
 	tally_line,
+	tally_row,
 }
 
 const run_board_theme_rk800_analysis = {

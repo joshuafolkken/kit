@@ -36,7 +36,7 @@ const { PAIR, clear_pane, put_in, share_of } = run_board_theme_draw
 const { ANALYSIS, RGB, STAMP } = run_board_theme_rk800_data
 const { COLLECTING, FINISH, PROCESSING, bar, finished_head, readout, reticle, running_head } =
 	run_board_theme_rk800_analysis.parts
-const { tally_line } = run_board_theme_rk800_analysis.parts
+const { tally_line, tally_row } = run_board_theme_rk800_analysis.parts
 const { bold, duo, mix, on, plate, ring, stage_of } = run_board_theme_rk800_parts
 const { CLUE_LAND: LAND, MOMENTS } = run_board_theme_rk800_clues
 const { HINTS, hint } = run_board_theme_rk800_guide
@@ -45,7 +45,8 @@ const { read_age } = run_board_theme_rk800_scrub
 const { LOCK } = run_board_theme_rk800_tables
 const { steps } = run_board_theme_rk800_trail
 
-// Where the cards stand: the first two on the row under the head, the third under the readout.
+// Where the cards stand: the first two on the row under the head, the third under the readout —
+// the tally's row on a panel of the usual height, where it is not drawn (`cards`).
 const CARD_ROWS = { top: 1, low: 5, text_x: 2 }
 // The figure: the share of the panel's width it may take, and the cells a field's frame adds to
 // its text; where its earlier places stand is `run-board-theme-rk800-trail.ts` → `steps`.
@@ -75,12 +76,15 @@ function card_spot(stage: Stage, index: number): Point {
 }
 
 // The cards of the clues read, each built two letters a tick from its reading: the blue mark, the
-// heading bold and its line thin.
+// heading bold and its line thin. A card whose spot is the tally's row is left out: the tally
+// stands there for as long as the cards do.
 function cards(view: View): void {
 	const { stage, scrub } = view
 
 	for (const [index, card] of view.cards.slice(0, scrub.found).entries()) {
 		const at = card_spot(stage, index)
+
+		if (at.y === tally_row(stage)) continue
 		const shown = Math.max(0, Math.ceil(read_age(scrub, index) * STAMP.pace))
 		const title = card.title.slice(0, Math.min(shown, stage.right - at.x - CARD_ROWS.text_x))
 		const line = card.line.slice(0, Math.max(0, shown - title.length))
