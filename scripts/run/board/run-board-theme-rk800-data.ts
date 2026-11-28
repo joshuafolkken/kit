@@ -29,8 +29,8 @@ const RGB = {
 	wall_dark: '58;6;6',
 	wall_bright: '150;22;12',
 	wash: '52;6;8',
-	// The dark scan blue the board sinks into through a reconstruction.
-	deep: '40;62;80',
+	// measured: the room settled in scan mode, its average (video GHgSKxaCq1Q, 400 s and 533 s)
+	deep: '65;75;91',
 	ice_dim: '196;222;236',
 	ice_bright: '246;251;254',
 }
@@ -139,7 +139,9 @@ const SCAN_MODE = {
 
 // ROW: the stamped fact wiped in two letters a tick, and the reconstruction timeline across the area.
 const STAMP = {
-	tail: 30,
+	// After the lane has typed: the padlock, the reconstruction closing, then scan mode left over the
+	// last thirteen ticks (`run-board-theme-rk800-mode.ts`).
+	tail: 40,
 	pace: 2,
 	chip_x: 1,
 	text_x: 3,
@@ -156,10 +158,9 @@ const STAMP = {
 	blink_lit: 4,
 	open: 'RECONSTRUCT INCOMPLETE',
 	closed: 'RECONSTRUCT COMPLETE',
-	// The head rewinds for this long before it plays; the board sinks and rises over `ease` ticks;
-	// every rule flashes for `flash` ticks as the lane has typed.
+	// The head rewinds for this long before it plays; the settled parts stand white for `flash` ticks
+	// as the lane has typed.
 	rewind: 12,
-	ease: 6,
 	flash: 4,
 	hint: '◀◀ REWIND',
 	outline: 0.5,

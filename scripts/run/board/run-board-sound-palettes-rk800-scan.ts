@@ -13,10 +13,8 @@ import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 const { compound, partials, shaped, swell } = run_board_sound_palettes_rk800_voice
 const { beep, hiss } = run_board_sound_voice
 
-// The loudest of these sounds on a track, and each sound's measured level under it: the scan
-// entering's glint (14.76 kHz, -33 dB) is 0 dB.
-const TOP = 0.11
-const LEVEL = {
+// Each sound's measured level: the scan entering's glint (14.76 kHz, -33 dB) is 0 dB.
+const MEASURED = {
 	scan_enter: 1,
 	reticle: 0.63,
 	prompt: 0.56,
@@ -26,6 +24,24 @@ const LEVEL = {
 	found: 0.126,
 	gauge: 0.112,
 	stamp: 0.089,
+}
+// An event's sounds keep their measured levels beside one another, the event's loudest at its
+// track's peak: PROGRESS's, scan enter, at 0.09; ROW's, the scan mode's boom, at 0.11. Chosen: the
+// boom beside the reconstruction's high sounds — measured it is some 24 dB over recon exit (video
+// JASyd9kQqnM, 138.63 s beside 236.56 s), which leaves them unheard; recon exit sits at 0.09.
+const PROGRESS_TOP = 0.09
+const ROW_TOP = 0.11
+const ROW_HIGH = 0.09 / MEASURED.exit
+const LEVEL = {
+	scan_enter: PROGRESS_TOP * MEASURED.scan_enter,
+	reticle: PROGRESS_TOP * MEASURED.reticle,
+	prompt: PROGRESS_TOP * MEASURED.prompt,
+	complete: PROGRESS_TOP * MEASURED.complete,
+	gauge: PROGRESS_TOP * MEASURED.gauge,
+	exit: ROW_HIGH * MEASURED.exit,
+	padlock: ROW_HIGH * MEASURED.padlock,
+	found: ROW_HIGH * MEASURED.found,
+	stamp: ROW_HIGH * MEASURED.stamp,
 }
 
 function from_decibels(decibels: number): number {
@@ -59,7 +75,7 @@ function land_gain(share: number): number {
 // Reticle land (216.62 s; the same at 330.69, 334.47, 343.94, 347.12): a click, the chord swelling
 // and cut off, a small echo after it. The echo's length was not measured: the plateau's stands in.
 const RETICLE_LAND = compound(
-	TOP * LEVEL.reticle,
+	LEVEL.reticle,
 	[0, 0.35, CLICK],
 	[0, 1, shaped(105, CHORD, land_gain)],
 	[155, 0.13, partials(33, 16, ...CHORD)],
@@ -90,7 +106,7 @@ function gauge_step(index: number): Sound {
 		[1206, gauge_level(GAUGE_DB.low, share)],
 	)
 
-	return { ...step, peak: TOP * LEVEL.gauge * gauge_level(GAUGE_DB.high, share) }
+	return { ...step, peak: LEVEL.gauge * gauge_level(GAUGE_DB.high, share) }
 }
 
 const GAUGE_STEPS = GAUGE_HZ.map((_, index) => gauge_step(index))
@@ -100,7 +116,7 @@ const GAUGE_STEPS = GAUGE_HZ.map((_, index) => gauge_step(index))
 // take are left out: laying them into this take would be a figure the source does not play. The
 // second pip's level is the first's: its own was not measured.
 const ANALYSIS_COMPLETE = compound(
-	TOP * LEVEL.complete,
+	LEVEL.complete,
 	[0, 0.35, partials(60, 30, [7427, 1])],
 	[40, 0.45, partials(840, 400, [13_840, 1])],
 	[230, 1, partials(130, 65, [7610, 1])],
@@ -113,7 +129,7 @@ const ANALYSIS_COMPLETE = compound(
 // spacing and strengths were not measured, so one glissando sounds, at the level of the weakest
 // measured line, and the 6550 Hz line is left out.
 const RECONSTRUCT_PROMPT = compound(
-	TOP * LEVEL.prompt,
+	LEVEL.prompt,
 	[0, 1, partials(80, 40, [6638, 1], [4288, 0.28], [3327, 0.14])],
 	[0, 0.45, glide(10_200, 10_425, 60)],
 	[80, 0.32, partials(500, 250, [4340, 1], [3760, 0.63], [9790, 0.71])],
@@ -131,7 +147,7 @@ function boom_gain(share: number): number {
 // Chosen: the boom's level beside the sparkles (it shares its band with the music) and the noise's
 // level.
 const SCAN_ENTER = compound(
-	TOP * LEVEL.scan_enter,
+	LEVEL.scan_enter,
 	[
 		0,
 		1,
@@ -156,7 +172,7 @@ const SCAN_ENTER = compound(
 // spacing closing, and noise at the end. Chosen: the clicks' and the noise's levels.
 const STAMP_CLICKS = [88, 160, 216, 261, 330, 411]
 const STAMP_TEXT = compound(
-	TOP * LEVEL.stamp,
+	LEVEL.stamp,
 	[0, 1, partials(140, 70, [8493, 1])],
 	[150, 0.6, partials(110, 55, [8820, 1])],
 	...STAMP_CLICKS.map((at_ms) => [at_ms, 0.5, CLICK] as const),
@@ -167,7 +183,7 @@ const STAMP_TEXT = compound(
 // 2864 Hz dying away. The low partials (43 / 161 / 291 / 334 Hz) overlap the music and are
 // left out. Chosen: the noise's length and level.
 const RECON_FOUND = compound(
-	TOP * LEVEL.found,
+	LEVEL.found,
 	[0, 0.8, CLICK],
 	[60, 0.2, { peak: 1, layers: [[hiss(120, 60, 17)]] }],
 	[200, 1, CLICK],
@@ -178,7 +194,7 @@ const RECON_FOUND = compound(
 // rising a little over 7380 Hz, a chirp 4.9 → 7.0 kHz, 7.6 kHz, then
 // 13.4–13.8 kHz. Chosen: the click's, the chirp's and the last line's levels.
 const PADLOCK_OPEN = compound(
-	TOP * LEVEL.padlock,
+	LEVEL.padlock,
 	[0, 0.5, CLICK],
 	[0, 1, glide(11_380, 11_531, 60)],
 	[0, 0.34, partials(60, 30, [7380, 1])],
@@ -191,14 +207,74 @@ const PADLOCK_OPEN = compound(
 // dots. Chosen: the steps' level but the last, and the dots' moments.
 const EXIT_HZ = [9586, 8951, 8311, 7671, 7032, 6238, 5435, 4241]
 const RECON_EXIT = compound(
-	TOP * LEVEL.exit,
+	LEVEL.exit,
 	[0, 1, partials(90, 45, [14_127, 1])],
 	...EXIT_HZ.map((hz, index) => [40 + index * 25, 0.28, partials(25, 12, [hz, 1])] as const),
 	[300, 0.7, partials(45, 22, [9633, 1])],
 	[360, 0.7, partials(60, 30, [8752, 1])],
 )
 
+// A gain through `points` (share, gain), straight between them.
+function through(points: ReadonlyArray<readonly [number, number]>): (share: number) => number {
+	return (share) => {
+		const next = points.findIndex(([at]) => at >= share)
+		const [to_at, to_gain] = points[Math.max(next, 0)] ?? [1, 0]
+		const [from_at, from_gain] = points[next - 1] ?? [0, 0]
+
+		return from_gain + ((to_gain - from_gain) * (share - from_at)) / (to_at - from_at || 1)
+	}
+}
+
+// The scan mode's low partials (video GHgSKxaCq1Q, 399.40 s and 532.30 s): 86–108 Hz the strongest.
+const MODE_BOOM = [
+	[86, 1],
+	[108, 1],
+	[129, 0.83],
+	[280, 0.62],
+	[538, 0.43],
+] as const
+
+// Scan mode entered (video GHgSKxaCq1Q, 399.40 s and 532.30 s; JASyd9kQqnM, 138.63 s): a broadband
+// click a fiftieth of a second in, some 35 dB under the boom, and the boom — a first peak, a dip, a
+// second a fifth of a second later some 4 dB under it, gone by six tenths.
+const MODE_ENTER = compound(
+	ROW_TOP,
+	[20, 0.02, CLICK],
+	[
+		0,
+		1,
+		shaped(
+			600,
+			MODE_BOOM,
+			through([
+				[0.083, 1],
+				[0.25, 0.2],
+				[0.417, 0.63],
+				[1, 0],
+			]),
+		),
+	],
+)
+
+// Scan mode left (video GHgSKxaCq1Q, 405.00 s): the 86 Hz boom from a tenth of a second on, rising
+// to its peak at 0.35 s and cut by 0.45 s, as loud as the entry's.
+const MODE_EXIT = compound(ROW_TOP, [
+	100,
+	1,
+	shaped(
+		350,
+		[[86, 1]],
+		through([
+			[0.15, 0.7],
+			[0.71, 1],
+			[1, 0],
+		]),
+	),
+])
+
 const run_board_sound_palettes_rk800_scan = {
+	MODE_ENTER,
+	MODE_EXIT,
 	ANALYSIS_COMPLETE,
 	GAUGE_STEPS,
 	PADLOCK_OPEN,

@@ -71,6 +71,9 @@ interface Palette {
 	// past them, in place of ending with them.
 	progress_cues?: (letters: number) => ReadonlyArray<Cue>
 	progress_ring_ms?: number
+	// True where a PROGRESS's cues are its whole sound: the typing trill stays off while its text types
+	// (`run-board-theme-demo-sound.ts`).
+	progress_untrilled?: boolean
 	appear: Sound
 	vanish: Sound
 	// One-shot sounds the OPENING plays on its way, each from its time since the start
@@ -98,6 +101,8 @@ interface Score {
 	notice: () => string | undefined
 	row: (letters: number) => string | undefined
 	progress: (letters: number) => string | undefined
+	// Whether the typing trill sounds while a PROGRESS types (`Palette.progress_untrilled`).
+	is_progress_trilled: boolean
 	part: (name: PartName, ms: number) => string | undefined
 	// The opening's last sound alone — the board appearing — closing an opening a key skipped.
 	appear: () => string | undefined
@@ -285,6 +290,7 @@ function score_of(palette: Palette): Score {
 		notice: () => track_wav(`${name}-notice`, '', () => notice_track(palette)),
 		row: (letters) => track_wav(`${name}-row`, String(letters), () => row_track(palette, letters)),
 		progress: (letters) => progress_wav(palette, letters),
+		is_progress_trilled: palette.progress_untrilled !== true,
 		part: (part, ms) =>
 			track_wav(`${name}-${part}`, String(ms), () => part_track(palette, part, ms)),
 		appear: () => track_wav(`${name}-appear`, '', () => laid([placed(palette.appear, 0)], 0)),

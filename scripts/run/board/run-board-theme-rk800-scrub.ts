@@ -8,10 +8,10 @@ import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 // The rk800 theme's reconstruction scrub, a ROW's moving parts. The timeline's head first rewinds
 // to the left end, then plays forward as the lane types; each yellow tick lights as the head passes
 // it. Over the timeline the new lane's row stands as dotted line-art and turns solid behind the
-// head. A thin white line crosses the whole board at the head's column. For the event the board
-// sinks into a dark scan blue, the lanes alone bright; every rule flashes blue once as it ends.
+// head. A thin white line crosses the whole board at the head's column. The board's scan mode
+// round it is `run-board-theme-rk800-mode.ts`.
 
-const { code_points, is_rule, restyle } = run_board_theme_host_grid
+const { code_points } = run_board_theme_host_grid
 const { PAIR, data_pane, put_in, share_of } = run_board_theme_draw
 const { RGB, STAMP, TIMELINE } = run_board_theme_rk800_data
 const { bold, ink, mix, on } = run_board_theme_rk800_parts
@@ -147,29 +147,6 @@ function scan_line(draw: ThemeDraw, scrub: Scrub): void {
 	for (const y of draw.grid.keys()) cross_row(draw, y, x)
 }
 
-// How deep the board has sunk: easing in as the lane starts, back out once the rules have flashed.
-function sink_share(row: Channel, tick: number): number {
-	if (row.is_typing) return share_of(tick, row.start, STAMP.ease)
-
-	return 1 - share_of(row.cooled, STAMP.flash, STAMP.tail - STAMP.flash)
-}
-
-// The whole board but the lanes' rows sinks into the dark scan blue; the tick the lane has typed,
-// every rule flashes blue.
-function sink(draw: ThemeDraw): void {
-	const { api, grid, s, tick } = draw
-	const deep = ink(mix(RGB.text, RGB.deep, sink_share(s.row, tick)))
-	const is_flash = !s.row.is_typing && s.row.cooled < STAMP.flash
-	const rule = is_flash ? bold(RGB.blue) : deep
-	const lanes = api.layout.lane_rows
-
-	restyle(
-		grid,
-		(_, __, y) => !lanes.includes(y),
-		(_, __, cell) => (is_rule(cell) ? rule : deep),
-	)
-}
-
 const run_board_theme_rk800_scrub = {
 	hints,
 	lane_art,
@@ -177,7 +154,6 @@ const run_board_theme_rk800_scrub = {
 	play_share,
 	scan_line,
 	scrub_of,
-	sink,
 	tick_every,
 	timeline,
 	track_cell,

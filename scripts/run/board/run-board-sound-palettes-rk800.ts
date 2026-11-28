@@ -5,6 +5,7 @@ import { run_board_sound_score, type Cue, type Palette } from './run-board-sound
 import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
+import { run_board_theme_rk800_mode } from './run-board-theme-rk800-mode'
 import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
 
 // The rk800 board's palette: the sounds of `run-board-sound-palettes-rk800-voice.ts` — a glass
@@ -22,9 +23,12 @@ const { sound_samples } = run_board_sound_voice
 const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
 const { OPEN, MENU, SCAN_MODE, STAMP, TIMELINE, WALL } = run_board_theme_rk800_data
 const { CARD_AT, ENTER, LOCK, RESULTS } = run_board_theme_rk800_tables
+const { EXIT, VIEW } = run_board_theme_rk800_mode
 const {
 	ANALYSIS_COMPLETE,
 	GAUGE_STEPS,
+	MODE_ENTER,
+	MODE_EXIT,
 	PADLOCK_OPEN,
 	RECON_EXIT,
 	RECON_FOUND,
@@ -148,17 +152,21 @@ function row_beats(letters: number): Array<Cue> {
 		sound: RECON_FOUND,
 	}))
 
-	return [{ at_ms: 0, sound: STAMP_TEXT }, ...cards]
+	return [{ at_ms: VIEW.from * TICK_MS, sound: STAMP_TEXT }, ...cards]
 }
 
-// ROW's end from the tick the lane has typed: the padlock opening as its shackle swings clear, and
-// recon exit ending as the board is back from the scan blue — the ROW's tail. Each keeps its level.
+// ROW's end from the tick the lane has typed, in the game's order: the padlock opening as its
+// shackle swings clear; recon exit ending as the reconstruction view closes; then scan mode left —
+// its boom — over the ROW's last ticks (`run-board-theme-rk800-mode.ts` → `EXIT`). Each keeps its
+// level.
 const ROW_RING_MS = STAMP.tail * TICK_MS
+const LEAVE_MS = (STAMP.tail - EXIT.ticks) * TICK_MS
 const EXIT_MS = 420
 const ROW_END = compound(
-	RECON_EXIT.peak,
-	[LOCK.open * TICK_MS, PADLOCK_OPEN.peak / RECON_EXIT.peak, PADLOCK_OPEN],
-	[ROW_RING_MS - EXIT_MS, 1, RECON_EXIT],
+	MODE_EXIT.peak,
+	[LOCK.open * TICK_MS, PADLOCK_OPEN.peak / MODE_EXIT.peak, PADLOCK_OPEN],
+	[LEAVE_MS - EXIT_MS, RECON_EXIT.peak / MODE_EXIT.peak, RECON_EXIT],
+	[LEAVE_MS, 1, MODE_EXIT],
 )
 
 // The OPENING's moments (`run-board-theme-rk800-opening.ts`): the menu's ice, its first bar, the
@@ -218,9 +226,8 @@ const RK800: Palette = {
 		close: CLOSE,
 	},
 	row: {
-		// Silent until the mode's own entry sound is built: pending measurement (video GHgSKxaCq1Q,
-		// 399.40 s). The sound once here, scan enter, belongs to the clue analysis.
-		start: { peak: 0, layers: [] },
+		// Scan mode entered: its click and boom, from the camera's whip (video GHgSKxaCq1Q, 399.40 s).
+		start: MODE_ENTER,
 		// No bed while it types: its sounds fall on the screen's own beats.
 		during: { peak: 0, from_gain: 1 },
 		beats: row_beats,
@@ -230,6 +237,8 @@ const RK800: Palette = {
 	progress_end: ANALYSIS_COMPLETE,
 	progress_cues,
 	progress_ring_ms: PROGRESS_RING_MS,
+	// The analysis has no per-letter blip: the gauge's steps are its sound (video JASyd9kQqnM, 217 s).
+	progress_untrilled: true,
 	appear: compound(0.1, [0, 1, swell(2200, [237, 1], [323, 0.7])]),
 	vanish: compound(0.1, [0, 1, CHIME_C]),
 	opening_cues: OPENING_CUES,
