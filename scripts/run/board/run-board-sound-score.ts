@@ -60,7 +60,10 @@ interface Palette {
 		end: Sound
 		// One-shot sounds on the beats a ROW of `letters` shows as it types, each from its time since
 		// the start; a beat past the typing is left out.
-		beats?: (letters: number) => ReadonlyArray<Cue>
+		beats?: (letters: number, text: string) => ReadonlyArray<Cue>
+		// What of the row's own words the beats are laid out by, as the track's key beside its
+		// letters; left out where they follow the letters alone.
+		words_key?: (text: string) => string
 		// The end sound starts as the letters finish and rings this long past them, in place of ending
 		// with them.
 		ring_ms?: number
@@ -101,7 +104,8 @@ interface Placed {
 // The WAV each event and part plays from its start.
 interface Score {
 	notice: () => string | undefined
-	row: (letters: number) => string | undefined
+	// `text`: the row's own plain words, for a palette whose beats are laid out by them.
+	row: (letters: number, text?: string) => string | undefined
 	progress: (letters: number) => string | undefined
 	// Whether the typing trill sounds while a PROGRESS types (`Palette.progress_untrilled`).
 	is_progress_trilled: boolean
@@ -217,12 +221,12 @@ function letters_ms(letters: number): number {
 
 // A ROW's track over the letters typing, as long as they: its start, its bed, its beats, and its end
 // ending as they finish — or, for a row that rings, starting as they finish and ringing on.
-function row_track(palette: Palette, letters: number): Array<number> {
+function row_track(palette: Palette, letters: number, text: string): Array<number> {
 	const { row } = palette
 	const typing_ms = letters_ms(letters)
 	const { ring_ms } = row
 	const end = ring_ms === undefined ? ending_at(row.end, typing_ms) : placed(row.end, typing_ms)
-	const beats = cues_within(row.beats?.(letters), typing_ms)
+	const beats = cues_within(row.beats?.(letters, text), typing_ms)
 
 	return fitted(
 		[placed(row.start, 0), bed_part(row.during, 0, typing_ms), ...beats, end],
@@ -291,12 +295,20 @@ function progress_wav(palette: Palette, letters: number): string | undefined {
 	)
 }
 
+// A ROW's WAV, keyed by its letters and by what of its words its beats are laid out by.
+function row_wav(palette: Palette, letters: number, text: string): string | undefined {
+	const words = palette.row.words_key?.(text)
+	const key = words === undefined ? String(letters) : `${String(letters)}-${words}`
+
+	return track_wav(`${palette.name}-row`, key, () => row_track(palette, letters, text))
+}
+
 function score_of(palette: Palette): Score {
 	const { name } = palette
 
 	return {
 		notice: () => track_wav(`${name}-notice`, '', () => notice_track(palette)),
-		row: (letters) => track_wav(`${name}-row`, String(letters), () => row_track(palette, letters)),
+		row: (letters, text = '') => row_wav(palette, letters, text),
 		progress: (letters) => progress_wav(palette, letters),
 		is_progress_trilled: palette.progress_untrilled !== true,
 		part: (part, ms) =>

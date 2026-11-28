@@ -2,26 +2,30 @@ import { run_board_theme_draw, type Pane, type ThemeDraw } from './run-board-the
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import type { Channel, Point } from './run-board-theme-host-types'
 import { run_board_theme_rk800_analysis, type Reading } from './run-board-theme-rk800-analysis'
+import { run_board_theme_rk800_clues, type Card } from './run-board-theme-rk800-clues'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
+import { run_board_theme_rk800_guide } from './run-board-theme-rk800-guide'
+import { run_board_theme_rk800_objective } from './run-board-theme-rk800-objective'
 import { run_board_theme_rk800_parts, type Stage } from './run-board-theme-rk800-parts'
-import { run_board_theme_rk800_replay, type Card } from './run-board-theme-rk800-replay'
 import { run_board_theme_rk800_scrub, type Scrub } from './run-board-theme-rk800-scrub'
 import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
 
-// The rk800 theme's panel through a ROW: the investigation in the game's order, one scene (video
-// JASyd9kQqnM, The Hostage, 214 to 237 s), drawn with PROGRESS's own parts
+// The rk800 theme's panel through a ROW: first the objective's menu
+// (`run-board-theme-rk800-objective.ts`), then the investigation in the game's order (video
+// JASyd9kQqnM, The Hostage, 214 to 237 s and 354 to 372 s), drawn with PROGRESS's own parts
 // (`run-board-theme-rk800-analysis.ts`).
 // 1. The clue analysis, once per clue of the new lane (its number, its state, its title): the
 //    reticle comes onto the clue (215 to 216.6 s), HOLD △ TO ANALYZE (217 s), the gauge fills
 //    under COLLECTING DATA (217.15 to 218.35 s), the tally "n/m CLUES TO ANALYZE" steps over its
-//    red bar and the clue's card builds — a blue mark, a bold heading, a thin line (218.4 s).
+//    red bar and the clue's card builds — a blue △ plate, a bold blue heading, a thin line
+//    (218.4 s, 222.6 s).
 // 2. The tally full: PROCESSING DATA, the bar blue, the RECONSTRUCT prompt (223.78 s).
 // 3. The reconstruction (225.35 s on): the replayed figure — the lane's fields as thin white
-//    outlines, the board's own data in the figure's place — moves with the timeline's head, back
-//    fast as it rewinds and forward as it plays, its earlier places left as dimmer outlines where
-//    the game's figure stands doubled; USE L2 OR R2 TO REVIEW THE RECONSTRUCTION over it (226 to
-//    229 s). At the completion the figure stands still and the padlock opens over it, white, then
-//    blue (369.5 to 371 s).
+//    outlines, the board's own data in the figure's place — moves with the timeline's head, its
+//    earlier places left as dimmer outlines where the game's figure stands doubled; the tutorial's
+//    lines at the upper right, REWIND TO SEARCH FOR A NEW CLUE as the head rewinds (361 to 364 s),
+//    then USE THE RIGHT STICK TO MOVE THE CAMERA (364 to 367 s). At the completion the figure
+//    stands still and the padlock opens over it, white, then blue (369.5 to 371 s).
 //
 // Chosen, the source not giving them: the share of a clue's time the reticle takes to reach it,
 // where the cards stand in the panel, the figure's width and how far apart its earlier places are.
@@ -32,10 +36,12 @@ const { ANALYSIS, RGB, STAMP } = run_board_theme_rk800_data
 const { COLLECTING, FINISH, PROCESSING, bar, finished_head, readout, reticle, running_head } =
 	run_board_theme_rk800_analysis.parts
 const { tally_line } = run_board_theme_rk800_analysis.parts
-const { bold, duo, ink, mix, plate, ring, stage_of } = run_board_theme_rk800_parts
-const { fields_of } = run_board_theme_rk800_replay
+const { bold, duo, ink, mix, on, plate, ring, stage_of } = run_board_theme_rk800_parts
+const { CLUE_LAND: LAND, MOMENTS } = run_board_theme_rk800_clues
+const { HINTS, hint } = run_board_theme_rk800_guide
+const { is_standing, objective } = run_board_theme_rk800_objective
 const { read_age } = run_board_theme_rk800_scrub
-const { CARD_AT, CLUE_LAND: LAND, LOCK, REPLAY } = run_board_theme_rk800_tables
+const { LOCK } = run_board_theme_rk800_tables
 
 // Where the cards stand: the first two on the row under the head, the third under the readout.
 const CARD_ROWS = { top: 1, low: 5, text_x: 2 }
@@ -49,18 +55,6 @@ const FIGURE = {
 	dim: 0.35,
 	fade: 0.15,
 }
-// The tutorial's two lines over the figure: each a run of words, the bold ones marked.
-type Run = readonly [text: string, is_bold: boolean]
-const REVIEW: ReadonlyArray<ReadonlyArray<Run>> = [
-	[
-		['USE ', false],
-		['L2', true],
-		[' OR ', false],
-		['R2', true],
-		[' TO REVIEW', false],
-	],
-	[['THE RECONSTRUCTION', true]],
-]
 
 // The panel at a tick: its stage, the scrub, the lane's clues and the frame being drawn.
 interface View {
@@ -72,9 +66,8 @@ interface View {
 
 // How far the clue being analysed is through its time: from the clue before it to its own reading.
 function clue_share(scrub: Scrub): number {
-	const times = Object.values(CARD_AT)
-	const from = times[scrub.found - 1] ?? 0
-	const until = times[scrub.found] ?? 1
+	const from = scrub.times[scrub.found - 1] ?? 0
+	const until = scrub.times[scrub.found] ?? 1
 
 	return share_of(scrub.share, from, until - from)
 }
@@ -97,8 +90,8 @@ function cards(view: View): void {
 		const title = card.title.slice(0, Math.min(shown, stage.right - at.x - CARD_ROWS.text_x))
 		const line = card.line.slice(0, Math.max(0, shown - title.length))
 
-		put_in(stage.pane, at, '▌', bold(RGB.blue))
-		duo(stage.pane, { x: at.x + CARD_ROWS.text_x, y: at.y }, [title, line], RGB.white)
+		put_in(stage.pane, at, '△', on(RGB.white, RGB.blue))
+		duo(stage.pane, { x: at.x + CARD_ROWS.text_x, y: at.y }, [title, line], RGB.blue)
 	}
 }
 
@@ -206,19 +199,11 @@ function figure(view: View): void {
 	lay(stage.pane, at, rows, bold(RGB.white))
 }
 
-// One line of the tutorial, flush right, each word in its weight.
-function tutorial_line(stage: Stage, y: number, line: ReadonlyArray<Run>): void {
-	let x = stage.right - line.reduce((sum, [text]) => sum + text.length, 0)
+// The tutorial's lines under the head: to rewind until the head is back, then to move the camera.
+function tutorial(stage: Stage, scrub: Scrub): void {
+	const lines = scrub.share < MOMENTS.back ? HINTS.rewind : HINTS.camera
 
-	for (const [text, is_bold] of line) {
-		put_in(stage.pane, { x, y }, text, is_bold ? bold(RGB.white) : ink(RGB.soft))
-		x += text.length
-	}
-}
-
-// The tutorial's lines under the head.
-function tutorial(stage: Stage): void {
-	for (const [index, line] of REVIEW.entries()) tutorial_line(stage, index + 1, line)
+	hint(stage.pane, { right: stage.right, y: 1 }, lines)
 }
 
 // The padlock over the still figure once the lane has typed: its shackle half open, then swung
@@ -247,25 +232,33 @@ function replaying(view: View): void {
 		draw.tick * (is_open ? PAIR : 1),
 		is_open ? RGB.yellow : RGB.blue,
 	)
-	if (is_open) tutorial(stage)
+	if (is_open) tutorial(stage, scrub)
 	figure(view)
 	padlock(stage, draw.s.row)
 }
 
-// Whether the panel has reached the reconstruction: the head rewinds or plays the track through.
+// Whether the panel has reached the reconstruction: its first clue is confirmed.
 function is_replaying(scrub: Scrub, clues: number): boolean {
-	return scrub.is_done || scrub.share >= REPLAY.from || clues === 0
+	return scrub.is_done || scrub.share >= MOMENTS.first || clues === 0
 }
 
-// The panel through a ROW: the clue analysis, the prompt, then the reconstruction.
+// The investigation: the clue analysis, the prompt, then the reconstruction.
+function investigation(view: View): void {
+	const { scrub } = view
+	const clues = view.cards.length
+
+	if (is_replaying(scrub, clues)) replaying(view)
+	else if (scrub.found < clues) analysing(view)
+	else prompting(view)
+}
+
+// The panel through a ROW: the objective's menu, then the investigation.
 function panel(draw: ThemeDraw, scrub: Scrub): void {
 	const stage = stage_of(draw)
-	const view: View = { stage, scrub, cards: fields_of(draw), draw }
 
 	clear_pane(stage.pane)
-	if (is_replaying(scrub, view.cards.length)) replaying(view)
-	else if (scrub.found < view.cards.length) analysing(view)
-	else prompting(view)
+	if (is_standing(draw)) objective(draw, stage, scrub.cards)
+	else investigation({ stage, scrub, cards: scrub.cards, draw })
 }
 
 const run_board_theme_rk800_recon = { clue_share, figure_rows, is_replaying, panel }

@@ -31,7 +31,7 @@ const { bar_width, bold, duo, ink, mix, on, plate, ring, stage_of } = run_board_
 const PHASES = { grow: 4, sync: 11, done: 11 }
 // The completion, in ticks since the line typed: the count fades, then the key box shows,
 // RECONSTRUCT types a letter a tick and the marker slides in. The key's sign is this theme's choice.
-const FINISH = { fade: 4, key: ' △ ', word: 'RECONSTRUCT', word_x: 5, slide: 8, marker_back: 3 }
+const FINISH = { fade: 4, key: ' □ ', word: 'RECONSTRUCT', word_x: 5, slide: 8, marker_back: 3 }
 
 // The readout's label at a moment: its two words, its color and how much of its underline shows.
 interface Phase {
@@ -118,8 +118,8 @@ function reticle(pane: Pane, center: Point, share: number, tick: number): void {
 	const [top, low] = [center.y - 1, center.y + 1]
 
 	put_in(pane, { x: left, y: top }, '⌜', bold(RGB.yellow))
-	put_in(pane, { x: right, y: top }, '⌝', bold(RGB.blue))
-	put_in(pane, { x: left, y: low }, '⌞', bold(RGB.blue))
+	put_in(pane, { x: right, y: top }, '⌝', bold(RGB.yellow))
+	put_in(pane, { x: left, y: low }, '⌞', bold(RGB.yellow))
 	put_in(pane, { x: right, y: low }, '⌟', bold(RGB.yellow))
 	put_in(pane, center, share < 1 ? '·' : '+', bold(RGB.white))
 }

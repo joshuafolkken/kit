@@ -5,7 +5,9 @@ import { run_board_sound_palettes_rk800_wall } from './run-board-sound-palettes-
 import type { Cue, Palette } from './run-board-sound-score'
 import type { Sound } from './run-board-sound-voice'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
+import { run_board_theme_rk800_clues } from './run-board-theme-rk800-clues'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
+import { run_board_theme_rk800_guide } from './run-board-theme-rk800-guide'
 import { run_board_theme_rk800_mode } from './run-board-theme-rk800-mode'
 import { run_board_theme_rk800_notice } from './run-board-theme-rk800-notice'
 import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
@@ -21,8 +23,10 @@ import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
 
 const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
 const { OPEN, MENU, SCAN_MODE, STAMP } = run_board_theme_rk800_data
-const { CARD_AT, CLUE_LAND, ENTER, LOCK, RESULTS } = run_board_theme_rk800_tables
-const { EXIT, VIEW } = run_board_theme_rk800_mode
+const { ENTER, LOCK, RESULTS } = run_board_theme_rk800_tables
+const { CLUE_LAND, MOMENTS, clue_times, fields_of, lead_ticks } = run_board_theme_rk800_clues
+const { FACT } = run_board_theme_rk800_guide
+const { EXIT } = run_board_theme_rk800_mode
 const {
 	ANALYSIS_COMPLETE,
 	GAUGE_STEPS,
@@ -30,6 +34,7 @@ const {
 	MODE_EXIT,
 	PADLOCK_OPEN,
 	RECON_EXIT,
+	RECON_FOUND,
 	RECONSTRUCT_PROMPT,
 	RETICLE_LAND,
 	SCAN_ENTER,
@@ -139,19 +144,21 @@ function progress_cues(letters: number): Array<Cue> {
 }
 
 // ROW's beats, the investigation action by action as the panel shows it
-// (`run-board-theme-rk800-recon.ts`): the stamped fact's sound as it wipes in; then for each clue
-// the reticle landing, the gauge's steps over the gauge's fill, and analysis complete as its card
-// appears; the RECONSTRUCT prompt as its word starts typing after the last. The sounds are
-// PROGRESS's own at PROGRESS's levels, which lie under ROW's top. A tick of the timeline passed is
-// silent, as in the source. The moments are shares of the lane's typing
+// (`run-board-theme-rk800-recon.ts`), for as many clues as the row's own words give — the picture
+// reads the same table (`run-board-theme-rk800-clues.ts`): for each clue the reticle landing, the
+// gauge's steps over the gauge's fill, and analysis complete as its card appears; the RECONSTRUCT
+// prompt as its word starts typing after the last; then, in the reconstruction, recon found as the
+// first clue's marker turns blue (232.01 s) and the card's typing after it (232.5 s; 361 s). The
+// second clue's recon found opens `ROW_END`, as the lane has typed (368.85 s). The objective's
+// menu before them is silent, as measured. The sounds are PROGRESS's own at PROGRESS's levels,
+// which lie under ROW's top. The moments are shares of the lane's typing
 // (`run-board-theme-rk800-scrub.ts` → `play_share`).
-const CLUE_TIMES = [0, ...Object.values(CARD_AT)]
 
 // The moment the lane's typing of `letters` has played `share`.
 function play_ms(letters: number, share: number): number {
-	const played = Math.max(0, letters - STAMP.rewind)
+	const lead = lead_ticks(letters)
 
-	return Math.round((STAMP.rewind + played * share) * TICK_MS)
+	return Math.round((lead + Math.max(0, letters - lead) * share) * TICK_MS)
 }
 
 // One clue's sounds, from the moment its analysis starts until it is read.
@@ -169,26 +176,36 @@ function clue_cues(from_ms: number, until_ms: number): Array<Cue> {
 	]
 }
 
-function row_beats(letters: number): Array<Cue> {
-	const times = CLUE_TIMES.map((share) => play_ms(letters, share))
+// How many clues the row's own words give.
+function clues_in(text: string): number {
+	return fields_of(text).length
+}
+
+function row_beats(letters: number, text: string): Array<Cue> {
+	const times = [0, ...clue_times(clues_in(text))].map((share) => play_ms(letters, share))
 	const clues = times.slice(1).flatMap((until_ms, index) => clue_cues(times[index] ?? 0, until_ms))
+	const found_ms = play_ms(letters, MOMENTS.first)
+	// A row that gives no clue goes straight to the reconstruction, with no prompt.
+	const prompt = { at_ms: (times.at(-1) ?? 0) + PROMPT_LAG_MS, sound: RECONSTRUCT_PROMPT }
 
 	return [
-		{ at_ms: VIEW.from * TICK_MS, sound: STAMP_TEXT },
 		...clues,
-		{ at_ms: (times.at(-1) ?? 0) + PROMPT_LAG_MS, sound: RECONSTRUCT_PROMPT },
+		...(clues.length > 0 ? [prompt] : []),
+		{ at_ms: found_ms, sound: RECON_FOUND },
+		{ at_ms: found_ms + FACT.lag * TICK_MS, sound: STAMP_TEXT },
 	]
 }
 
-// ROW's end from the tick the lane has typed, in the game's order: the padlock opening as its
-// shackle swings clear; recon exit ending as the reconstruction view closes; then scan mode left —
-// its boom — over the ROW's last ticks (`run-board-theme-rk800-mode.ts` → `EXIT`). Each keeps its
-// level.
+// ROW's end from the tick the lane has typed, in the game's order: recon found as the second
+// clue's marker turns blue; the padlock opening as its shackle swings clear; recon exit ending as
+// the reconstruction view closes; then scan mode left — its boom — over the ROW's last ticks
+// (`run-board-theme-rk800-mode.ts` → `EXIT`). Each keeps its level.
 const ROW_RING_MS = STAMP.tail * TICK_MS
 const LEAVE_MS = (STAMP.tail - EXIT.ticks) * TICK_MS
 const EXIT_MS = 420
 const ROW_END = compound(
 	MODE_EXIT.peak,
+	[0, RECON_FOUND.peak / MODE_EXIT.peak, RECON_FOUND],
 	[LOCK.open * TICK_MS, PADLOCK_OPEN.peak / MODE_EXIT.peak, PADLOCK_OPEN],
 	[LEAVE_MS - EXIT_MS, RECON_EXIT.peak / MODE_EXIT.peak, RECON_EXIT],
 	[LEAVE_MS, 1, MODE_EXIT],
@@ -242,6 +259,7 @@ const RK800: Palette = {
 		// No bed while it types: its sounds fall on the screen's own beats.
 		during: { peak: 0, from_gain: 1 },
 		beats: row_beats,
+		words_key: (text) => String(clues_in(text)),
 		end: ROW_END,
 		ring_ms: ROW_RING_MS,
 	},

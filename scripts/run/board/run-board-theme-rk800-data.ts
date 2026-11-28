@@ -157,7 +157,8 @@ const STAMP = {
 	rule_after: 8,
 	rule_w: 16,
 	open: 'RECONSTRUCT INCOMPLETE',
-	closed: 'RECONSTRUCT COMPLETE',
+	// As the frame writes it (video JASyd9kQqnM, 233.5 s and 370.3 s).
+	closed: 'RECONSTRUCT COMPLETED',
 	// The replay starts this long after the ROW does, once the board has entered scan mode; the
 	// settled parts stand white for `flash` ticks as the lane has typed.
 	rewind: 12,

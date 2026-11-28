@@ -236,10 +236,17 @@ const MODE_BOOM = [
 
 // Scan mode entered (video GHgSKxaCq1Q, 399.40 s and 532.30 s; JASyd9kQqnM, 138.63 s): a broadband
 // click a fiftieth of a second in, some 35 dB under the boom, and the boom — a first peak, a dip, a
-// second a fifth of a second later some 4 dB under it, gone by six tenths.
+// second a fifth of a second later some 4 dB under it, gone by six tenths. Round it (532.329 s): a
+// short pip of 161, 420, 1583 and 2078 Hz a twentieth of a second before the boom, some 18 dB under
+// it, and a hiss swelling after the entry and gone by 1.3 s, 28 dB under the boom. The track starts
+// with the event, so the pip sounds as the boom starts — a twentieth late. Chosen: the pip's length
+// and its partials' strengths (equal), and the hiss's curve; the hiss is white, its measured band
+// (2 to 8 kHz) not kept.
 const MODE_ENTER = compound(
 	ROW_TOP,
 	[20, 0.02, CLICK],
+	[0, 0.126, partials(40, 20, [161, 1], [420, 1], [1583, 1], [2078, 1])],
+	[50, 0.04, { peak: 1, layers: [[hiss(1250, 800, 19)]] }],
 	[
 		0,
 		1,

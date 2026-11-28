@@ -47,6 +47,11 @@ function on(color: string, ground: string): string {
 	return `${fg(color)}${BOLD}${bg(ground)}`
 }
 
+// Thin letters on a ground of their own.
+function thin_on(color: string, ground: string): string {
+	return `${fg(color)}${bg(ground)}`
+}
+
 function stage_of(draw: ThemeDraw): Stage {
 	const pane = panel_pane(draw)
 	const { w, h } = pane.box
@@ -195,6 +200,7 @@ const run_board_theme_rk800_parts = {
 	ring,
 	ring_glyph,
 	stage_of,
+	thin_on,
 	triangle,
 }
 
