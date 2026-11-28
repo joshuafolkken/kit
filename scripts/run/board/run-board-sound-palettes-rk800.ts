@@ -1,27 +1,26 @@
 import { run_board_sound_palettes_extra } from './run-board-sound-palettes-extra'
 import { run_board_sound_palettes_rk800_scan } from './run-board-sound-palettes-rk800-scan'
 import { run_board_sound_palettes_rk800_voice } from './run-board-sound-palettes-rk800-voice'
-import { run_board_sound_score, type Cue, type Palette } from './run-board-sound-score'
-import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
+import { run_board_sound_palettes_rk800_wall } from './run-board-sound-palettes-rk800-wall'
+import type { Cue, Palette } from './run-board-sound-score'
+import type { Sound } from './run-board-sound-voice'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_mode } from './run-board-theme-rk800-mode'
+import { run_board_theme_rk800_notice } from './run-board-theme-rk800-notice'
 import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
 
-// The rk800 board's palette: the sounds of `run-board-sound-palettes-rk800-voice.ts` — a glass
-// tick and ping, three chimes, a low body, hums and swells, the wall's thud, crunch and shatter, a
-// UI sound — and the investigation's own of `run-board-sound-palettes-rk800-scan.ts` for PROGRESS
-// and ROW, laid on each event's own time line inside the one sound its slot of the palette holds
+// The rk800 board's palette: the menus' sounds of `run-board-sound-palettes-rk800-voice.ts` for
+// the OPENING and the ENDING, the investigation's own of `run-board-sound-palettes-rk800-scan.ts`
+// for PROGRESS and ROW and the wall scene's of `run-board-sound-palettes-rk800-wall.ts` for NOTICE,
+// laid on each event's own time line inside the one sound its slot of the palette holds
 // (`run-board-sound-score.ts`), each part at its moment on the screen and its level; the cues and
 // the beats are timed from the theme's own tables.
-
-const { scaled } = run_board_sound_score
-const { sound_samples } = run_board_sound_voice
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
 const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
-const { OPEN, MENU, SCAN_MODE, STAMP, TIMELINE, WALL } = run_board_theme_rk800_data
+const { OPEN, MENU, SCAN_MODE, STAMP, TIMELINE } = run_board_theme_rk800_data
 const { CARD_AT, ENTER, LOCK, RESULTS } = run_board_theme_rk800_tables
 const { EXIT, VIEW } = run_board_theme_rk800_mode
 const {
@@ -38,20 +37,12 @@ const {
 	STAMP_TEXT,
 } = run_board_sound_palettes_rk800_scan
 const {
-	BOOM,
-	BURST,
-	CHIME_A,
 	CHIME_B,
 	CHIME_C,
 	CLICK,
-	CRUNCH,
-	HIT,
-	INSTABILITY_DOWN,
-	INSTABILITY_UP,
 	LOW_SWELL,
 	PING,
 	SCREEN_BOOM,
-	SPARKLE,
 	TICK,
 	UI_TWO,
 	compound,
@@ -59,60 +50,70 @@ const {
 	partials,
 	swell,
 } = run_board_sound_palettes_rk800_voice
+const {
+	COLOUR,
+	CRACKLE_BEFORE_MS,
+	CRACKLE_GRAIN,
+	CRASH_ONE,
+	CRASH_TWO,
+	FREEZE,
+	LEAD,
+	LEVEL: WALL_LEVEL,
+	OBJECTIVE,
+	SHATTER,
+	STUTTER,
+} = run_board_sound_palettes_rk800_wall
+const { ACTS } = run_board_theme_rk800_notice
 
-// A NOTICE on screen and the afterglow from its peak to its end, as the score times them.
+// A NOTICE on screen, as the score times it.
 const NOTICE_MS = (PEAK_TICKS + NOTICE_END - 1) * TICK_MS
-const AFTERGLOW_MS = NOTICE_MS - PEAK_TICKS * TICK_MS
-// The wall starts this long into a NOTICE: an act changes, and the instability rises.
-const WALL_MS = WALL.from * TICK_MS
 
 // The typing trill's letter: a quiet blip of the scanner's family; the opening's typed end: the
 // glass tick over the ping.
 const RK800_LETTER: Sound = { ...partials(20, 10, [646, 1], [861, 0.8]), peak: 0.1 }
 const RK800_END = compound(0.09, [0, 0.8, TICK], [0, 1, PING])
 
-// NOTICE's call, the whole of its four seconds to the peak: the cursor moving to its second choice
-// and the pulse on it; as the wall starts — the act changes — the screen's boom and the instability
-// rising, as `∧ SOFTWARE INSTABILITY` shows; the wall's eight hits at their ticks
-// (`run-board-theme-rk800-data.ts` → `HITS`, a board tick each from the wall's start) — a triple
-// tap, a single, four quickening, the last two with the crunch — then nothing until the peak.
-const CALL = compound(
-	0.16,
-	[500, 0.25, CLICK],
-	[800, 0.5, PING],
-	[WALL_MS, 0.6, SCREEN_BOOM],
-	[WALL_MS, 1, INSTABILITY_UP],
-	[1100, 0.45, HIT],
-	[1250, 0.45, HIT],
-	[1400, 0.5, HIT],
-	[1700, 0.55, HIT],
-	[2000, 0.55, HIT],
-	[2200, 0.55, HIT],
-	[2350, 0.6, HIT],
-	[2350, 0.45, CRUNCH],
-	[2450, 0.6, HIT],
-	[2450, 0.45, CRUNCH],
-)
+// NOTICE's sounds are the wall scene's own in its order (`run-board-sound-palettes-rk800-wall.ts`),
+// each at its moment of `ACTS` (`run-board-theme-rk800-notice.ts`), which the picture reads too.
+// The shatter, the scene's loudest, is the track's peak; every other sound keeps its measured level
+// under it. To the peak: the freeze's thud, the stutter, crash one and its crack, crash two with
+// its lead-in and its crack, and the cracks' last five grains. The wall cutting in is silent, as in
+// the scene; no bed, no blink sound and no close: the scene has no pulse, riser or held tone.
+const NOTICE_PEAK = 0.22
+const FREEZE_MS = 80
 
-// The peak: the shatter — a bright burst, the boom and its sparkle — the chime as the probability
-// flips two ticks on, and the screen's boom just after the shatter as the act changes.
-const PEAK = compound(
-	0.22,
-	[0, 1, BURST],
-	[30, 0.9, BOOM],
-	[30, 0.25, SPARKLE],
-	[100, 0.45, CHIME_A],
-	[150, 0.5, SCREEN_BOOM],
-)
-
-// The close: the instability falling at its measured spacing, quiet, ending as the NOTICE ends — so
-// starting `NOTE.fall_lead` ticks before, as `∨ SOFTWARE INSTABILITY` shows.
-const CLOSE = compound(0.08, [0, 1, INSTABILITY_DOWN])
-
-// The afterglow's bed from the peak: the menu pad, very quiet, under the blinks to the NOTICE's end.
-function afterglow(): Array<number> {
-	return scaled(sound_samples(menu_pad(AFTERGLOW_MS)), 0.02)
+function at_tick(tick: number): number {
+	return tick * TICK_MS
 }
+
+// Chosen: the freeze's thud beside the rest — its low band is not on the scale of the others.
+const THUD = 0.6
+const CALL = compound(
+	NOTICE_PEAK * THUD,
+	[FREEZE_MS, 1, FREEZE],
+	[at_tick(ACTS.stutter), WALL_LEVEL.stutter / THUD, STUTTER],
+	[at_tick(ACTS.crash_one), WALL_LEVEL.crack / THUD, CRASH_ONE],
+	[at_tick(ACTS.lead), WALL_LEVEL.lead / THUD, LEAD],
+	[at_tick(ACTS.crash_two), WALL_LEVEL.crack / THUD, CRASH_TWO],
+	...CRACKLE_BEFORE_MS.map(
+		(before) => [PEAK_TICKS * TICK_MS - before, WALL_LEVEL.crackle / THUD, CRACKLE_GRAIN] as const,
+	),
+)
+const PEAK = compound(NOTICE_PEAK, [0, 1, SHATTER])
+const SILENT: Sound = { peak: 0, layers: [] }
+
+// After the peak: colour returning at its real distance from the shatter, and the objective's beep
+// as the board stamps its objective.
+const NOTICE_CUES: ReadonlyArray<Cue> = [
+	{
+		at_ms: at_tick(PEAK_TICKS + ACTS.colour),
+		sound: { ...COLOUR, peak: NOTICE_PEAK * COLOUR.peak },
+	},
+	{
+		at_ms: at_tick(PEAK_TICKS + ACTS.objective),
+		sound: { ...OBJECTIVE, peak: NOTICE_PEAK * OBJECTIVE.peak },
+	},
+]
 
 // PROGRESS's cues, the clue analysis action by action: scan enter as the line starts and the board
 // eases into its analysis, the reticle landing once it has, the gauge's steps — step k as the bar
@@ -204,26 +205,12 @@ const RK800: Palette = {
 	name: 'deviant',
 	notice: {
 		ms: NOTICE_MS,
-		after_peak: afterglow,
 		call: CALL,
-		// The swelling hum, rising to the peak, under soft thumps that quicken and rise.
-		bed: {
-			peak: 0.08,
-			from_gain: 0.5,
-			drone: { wave: 'sine', hz: 151, to_hz: 215 },
-			pulse: {
-				wave: 'sine',
-				hz: 86,
-				to_hz: 108,
-				ms: 180,
-				every_ms: 2000,
-				to_every_ms: 700,
-				jitter: 0.2,
-			},
-		},
+		// No bed: the scene's held tones are music. The opening and the ending lose it with it.
+		bed: { peak: 0, from_gain: 1 },
 		peak: PEAK,
-		blink: compound(0.14, [0, 1, PING]),
-		close: CLOSE,
+		close: SILENT,
+		cues: NOTICE_CUES,
 	},
 	row: {
 		// Scan mode entered: its click and boom, from the camera's whip (video GHgSKxaCq1Q, 399.40 s).

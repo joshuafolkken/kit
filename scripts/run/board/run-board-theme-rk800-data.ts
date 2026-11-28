@@ -1,4 +1,7 @@
 import type { EventKey, ThemeColors } from './run-board-theme-host-types'
+import { run_board_theme_rk800_notice } from './run-board-theme-rk800-notice'
+
+const { ACTS } = run_board_theme_rk800_notice
 
 // The rk800 theme's tables: the Detroit screens' colors — those marked "measured" were read from
 // frame pixels — and the places, paces and odds of each part, as the confirmed design draws them.
@@ -171,19 +174,17 @@ const STAMP = {
 const TIMELINE = { box_w: 4, track_x: 6, min: 8, ticks: 9, tail: 2, unlit: 0.6 }
 
 // NOTICE: the red wall of orders — its hits, its squares and grid, the order text and the key prompts.
-// The wall starts a second into the notice, after the order's prompt, and builds for three; its
-// hits, cracks and later parts are timed in ticks of that build. The hits keep the measured rhythm —
-// a triple tap, a pause, a single, a pause, four quickening — all in the build's first half; the
-// rest is held still until the shatter (`run-board-sound-palettes-rk800.ts` → `CALL` sounds them).
-const HITS = { tap: 2, tap_two: 5, tap_three: 8, single: 14, run: 20, run_two: 24, run_three: 27 }
-const LAST_HIT = 29
+// The wall cuts in after the freeze and builds to the peak; its hits, cracks and later parts are
+// timed in ticks of that build. Its hits are the scene's two crashes, each with a burst of red
+// fragments (`run-board-theme-rk800-notice.ts` → `ACTS`: video v9C24l-zNEs, 209.07 s and 212.92 s).
+const WALL_BUILD = 69
 const WALL = {
-	from: 20,
-	build: 60,
+	from: ACTS.wall,
+	build: WALL_BUILD,
 	drain: 40,
 	drain_over: 1.2,
 	drain_edge: 6,
-	hits: [...Object.values(HITS), LAST_HIT],
+	hits: [ACTS.crash_one - ACTS.wall, ACTS.crash_two - ACTS.wall],
 	hit_ticks: 2,
 	hit_glyphs: '▓▒░ ',
 	hit_dark: 0.45,

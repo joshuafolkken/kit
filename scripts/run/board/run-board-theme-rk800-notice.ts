@@ -32,11 +32,29 @@ const ORDERS = {
 	prompt_glow: 0.25,
 }
 
-// The cracks start at the first of the four quickening hits and creep on through the held stillness,
-// reaching by the peak as far as they did before; then the wall in shards drifting down.
+// The scene's moments on the board, shared by the picture and the sounds
+// (`run-board-sound-palettes-rk800.ts`). Source: video v9C24l-zNEs, 197.50 s (the freeze, tick 0)
+// to the shatter at 218.12 s — 20.6 s in the board's four to its peak: the order and the
+// proportions of the silences kept, the silences alone compressed. In ticks from the NOTICE's start:
+// the wall cutting in (202.67 s), the stutter (207.85 s), crash one (209.07 s), crash two's lead-in
+// (212.54 s), crash two (212.92 s), the cracks' last second (217.06 s on). In ticks from the peak:
+// colour returning at its real distance from the shatter (219.56 s), then the objective (225.46 s).
+const ACTS = {
+	wall: 11,
+	stutter: 13,
+	crash_one: 29,
+	lead: 40,
+	crash_two: 48,
+	cracks: 59,
+	colour: 29,
+	objective: 45,
+}
+
+// The cracks radiate from the palm after the second crash and creep on to the peak, reaching as far
+// as they did before; then the wall in shards drifting down.
 const CRACKS = {
-	from: 20,
-	pace: 0.72,
+	from: ACTS.cracks - ACTS.wall,
+	pace: 1.37,
 	rays: 11,
 	short: 0.5,
 	wide: 2.2,
@@ -110,12 +128,13 @@ const ODDS = {
 // The header's blocks give way to the board again, column by column, well before the notice ends.
 const HEAD = { fade_from: 70, fade_ticks: 20, salt: 86 }
 
-// The peak: color returns as a ring growing from the wall's middle, its edge white.
-const RETURN = { ticks: 10, wide: 2.2, edge: 1.5 }
+// After the peak the board stays grey until color returns, `from` ticks on, as a ring growing from
+// the wall's middle, its edge white.
+const RETURN = { from: ACTS.colour, ticks: 10, wide: 2.2, edge: 1.5 }
 
 // The afterglow: the objective stamped across the data in two spaced lines, three letters a tick.
 const OBJECTIVE = {
-	from: 12,
+	from: ACTS.objective,
 	until: 100,
 	pace: 3,
 	chip_x: 1,
@@ -128,6 +147,7 @@ const OBJECTIVE = {
 }
 
 const run_board_theme_rk800_notice = {
+	ACTS,
 	CRACKS,
 	GAUGES,
 	HEAD,

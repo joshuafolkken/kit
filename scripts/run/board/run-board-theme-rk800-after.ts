@@ -28,9 +28,11 @@ function reach_of(center: Point, x: number, y: number): number {
 function color_return(draw: ThemeDraw, since: number): void {
 	const { layout } = draw.api
 
-	if (since >= RETURN.ticks) return
+	const passed = Math.max(0, since - RETURN.from)
+
+	if (passed >= RETURN.ticks) return
 	const center = center_of(layout)
-	const radius = (since / RETURN.ticks) * Math.hypot(layout.w / RETURN.wide, layout.h)
+	const radius = (passed / RETURN.ticks) * Math.hypot(layout.w / RETURN.wide, layout.h)
 	const [grey, edge] = [ink(RGB.grey), bold(RGB.white)]
 
 	restyle(

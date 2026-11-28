@@ -284,6 +284,7 @@ const run_board_sound_palettes_rk800_scan = {
 	RETICLE_LAND,
 	SCAN_ENTER,
 	STAMP_TEXT,
+	through,
 }
 
 export { run_board_sound_palettes_rk800_scan }
