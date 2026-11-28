@@ -8,7 +8,7 @@
   3. Analyze requirements → **scope assessment per `split-assessment.md` → "The question"**, exactly
      as `kickoff new` does.
   4. **Record the plan** — written to a file in the session language (`JOSH_SESSION_LANG`, default
-     `ja`), then `pnpm josh issue:plan <N> --body-file .josh/tmp/plan.md --title "<title>" --planned`, which
+     `ja`), then `pnpm josh issue:plan <N> --body-file <path> --title "<title>" --planned` (`<path>`: `scratch:path`), which
      records it, applies `run:planned` and sends the `planning` Telegram (`docs/josh-commands-backlog.md`
      → "`josh issue:plan`"). A target named in front of the reference adds `--repo <owner/name>`; from
      another repository's checkout that applies `plan:unverified` instead, until re-planned in the target.
@@ -61,8 +61,8 @@ Shared by `kickoff new` with several deliverables and `kickoff #N` with two or m
    <kind> — <reason>" ...] [--origin <owner/repo#N>]`, capturing `<E>`; check a hand-edited epic with
    `pnpm josh epic:check <E>`. `--notify` sends the split path's `planning` Telegram — the epic's URL,
    every child's URL and the `backlogrun` line (`docs/josh-commands-backlog.md` → "`josh epic`").
-3. Record every child's plan with `pnpm josh issue:plan <N> --body-file .josh/tmp/plan.md --planned
-   --no-notify`, then `pnpm josh issue:file --publish <E>`. Split children remain unpublished until this
+3. Record every child's plan with `pnpm josh issue:plan <N> --body-file <path> --planned
+   --no-notify` (one `<path>` per child), then `pnpm josh issue:file --publish <E>`. Split children remain unpublished until this
    command verifies all plans and native dependency links. A failed or interrupted preparation is resumed
    on the same issue numbers; retry publication after repairing the missing step, never refile.
 4. Present `pnpm josh backlogrun <E> --only`, then **stop**.

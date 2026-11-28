@@ -87,7 +87,8 @@ condition to evaluate.** **An entry point that applies a different condition is 
 is the non-closing home for the split rationale.
 
 **Each split child is filed with the `route:split` label** —
-`pnpm josh issue:file "<sub-title>" --body-file .josh/tmp/body.md --route split` — and judged like any
+`pnpm josh issue:file "<sub-title>" --body-file <path> --route split` (`<path>` from
+`pnpm josh scratch:path body.md`) — and judged like any
 filing (`kickoff.md` → "Words typed after `new`").
 It is created unpublished. Record every child's plan with `issue:plan --planned --no-notify`,
 create/promote the epic and register its native dependencies, then run

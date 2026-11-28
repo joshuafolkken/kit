@@ -403,9 +403,9 @@ Detail: `docs/maintainers/josh-commands-run-rationale.md` → "`josh run:cut` in
 Park a lane child for a decision or an escalation, or clear the park.
 
 ```bash
-pnpm josh run:park 1839 --body-file .josh/tmp/park-1839.md --outcome "pnpm josh lane:launch 1839"   # options, tiers and a recommendation; then needs-decision, the record, run:release
-pnpm josh run:park 1839 --clear                                                                     # remove needs-decision and the record
-pnpm josh run:park 1839 --escalate "needs a stronger model"                                         # josh.worker.escalate only: run:stalled with the reason, resumed one profile up
+pnpm josh run:park 1839 --body-file <path> --outcome "pnpm josh lane:launch 1839"   # options, tiers and a recommendation; then needs-decision, the record, run:release
+pnpm josh run:park 1839 --clear                                                     # remove needs-decision and the record
+pnpm josh run:park 1839 --escalate "needs a stronger model"                         # josh.worker.escalate only: run:stalled with the reason, resumed one profile up
 ```
 
 <!-- /usage -->
@@ -445,7 +445,7 @@ A released park prints `backlogrun-park.md` → "park and continue" after the re
 Stop for a defect in another package in one call: stash, file the upstream issue, backlink it on the finder, send the confirmation.
 
 ```bash
-pnpm josh upstream:interrupt 2304 "<root-cause title>" --repo joshuafolkken/kit --body-file .josh/tmp/body.md
+pnpm josh upstream:interrupt 2304 "<root-cause title>" --repo joshuafolkken/kit --body-file <path>
 ```
 
 **Options:**
@@ -782,10 +782,10 @@ The flush is residual: a run's lines ride its own commit, so it commits only a l
 Ship a change in one call: gate, commit/push/PR, the CI-wait merge and the report bookkeeping, stopping at the first failed step.
 
 ```bash
-pnpm josh ship "<title> #<N>" --body-file .josh/tmp/evidence.md
-pnpm josh ship "<title> #<N>" --review                            # both review rounds inside the ship
-pnpm josh ship --detach "<title> #<N>"                            # hand the ship to a supervisor; on `launched` and `cost --cut` `under`, wait one `ship:wait` chunk
-pnpm josh ship --log <N>                                          # a detached ship's log
+pnpm josh ship "<title> #<N>" --body-file <path>
+pnpm josh ship "<title> #<N>" --review             # both review rounds inside the ship
+pnpm josh ship --detach "<title> #<N>"             # hand the ship to a supervisor; on `launched` and `cost --cut` `under`, wait one `ship:wait` chunk
+pnpm josh ship --log <N>                           # a detached ship's log
 ```
 
 **Options:**

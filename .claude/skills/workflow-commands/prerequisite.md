@@ -44,7 +44,8 @@ open), then `pnpm josh run:pause <M> --for <the release Issue>` as for a prerequ
 so the observation row carries no `route:` label (`observation-filing.md`):
 
 ```bash
-pnpm josh issue:file "<title>" --body-file .josh/tmp/body.md --route tier-a
+pnpm josh scratch:path body.md   # → <path>
+pnpm josh issue:file "<title>" --body-file <path> --route tier-a
 ```
 
 If the size check requires a split, use `--route split --label route:tier-a` instead.

@@ -159,7 +159,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh doc:section` | `<file> <heading>` | automation | none | Print one section of a markdown document, for a `file.md` → "Heading" reference |
 | `josh edit:files` | `<plan-path \| ->` | automation | none | Apply several content-addressed edits from a plan in one call |
 | `josh effect:audit` | `[--days <N>] [--draft <issue>]` | automation | network, files | List closed run-time-shortening issues with their expected effect, follow-up measurement and result |
-| `josh epic` | `<title> <issue...> --rationale-file .josh/tmp/split/rationale.md[--ordered \| --chain <chain>...] [--order-reason "<chain>: <kind> — <reason>"...]` | automation | network | Create an epic issue from its child issue numbers |
+| `josh epic` | `<title> <issue...> --rationale-file <path> [--ordered \| --chain <chain>...] [--order-reason "<chain>: <kind> — <reason>"...]` | automation | network | Create an epic issue from its child issue numbers |
 | `josh epic:audit` | `<epic>` | automation | network | Audit an epic's children against each other for contradictions |
 | `josh epic:bundle` | `<issue> [--apply]` | automation | network | Say whether a newly filed issue belongs with ones already in the backlog |
 | `josh epic:check` | `<epic>` | automation | network | Check an epic issue against the tracking requirements |
@@ -268,6 +268,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh run:tidy` | — | automation | git, network, files | Close merged lanes and drop stashes whose issues are all merged |
 | `josh run:wake` | `[options]` | automation | processes, notifications | Wake the next session of a cut backlogrun from outside the conversation |
 | `josh run:watcher:guard` | — | automation | none | Guard: exits non-zero when lane children are in-flight but the watcher has not pinged recently |
+| `josh scratch:path` | `<name>` | automation | files | Print a fresh path of its own for a working file a session passes to a *-file argument |
 | `josh scratch:run` | `<path> [args…]` | automation | files, processes | Run a scratch script that may write only to the scratch directory, with no network or child |
 | `josh ship` | `"<title> #<N>" [<follow-up-N> ...] [--cite <N>] [--review [--unpinned-ok "<reason>"]] [--detach] [--body-file <path>] [--notify-message <text> \| --notify-message-file <path>] \| --log <N>` | automation | git, network | Ship a change in one call: gate, commit/push/PR, the CI-wait merge and the report bookkeeping, stopping at the first failed step |
 | `josh ship:evidence` | `<N> [--fresh] -- <command...>` | automation | files, processes | Run a command and append its invocation and output tail to the ship body draft’s live-evidence section (exits with the command’s code) |

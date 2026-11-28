@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto'
-import { appendFileSync, mkdirSync, mkdtempSync } from 'node:fs'
+import { appendFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import type { AgentEnvironment } from '#scripts/agent/agent-provider'
 import { agent_session_environment } from '#scripts/josh/agent-session-environment'
 import { cli_body } from '#scripts/josh/cli-body'
 import { durable_state } from '#scripts/josh/durable-state'
+import { scratch_path } from '#scripts/scratch/scratch-path'
 import { run_handoff_args, type WorkflowHandoff } from './run-handoff-args'
 import { run_handoff_retrospective } from './run-handoff-retrospective'
 
@@ -20,7 +21,6 @@ const FIELD_SEPARATOR = '\t'
 const ROW_SEPARATOR = '\n'
 const DIGEST_ALGORITHM = 'sha256'
 // Under the ignored scratch root (`.gitignore` → `.josh/tmp/`), one fresh directory per call.
-const BRIEF_ROOT = path.join('.josh', 'tmp')
 const BRIEF_DIRECTORY_PREFIX = 'handoff-brief-'
 const BRIEF_NAME = 'brief.md'
 
@@ -134,15 +134,9 @@ function append_ledger(target: string, text: string): void {
 	appendFileSync(target, text)
 }
 
-// A fresh brief path under `cwd`, relative to it; the directory is made, so no two calls share one.
+// A fresh brief path under `cwd`, relative to it — the one fresh-path maker `scratch:path` uses too.
 function brief_path(cwd: string): string {
-	const root = path.join(cwd, BRIEF_ROOT)
-
-	mkdirSync(root, { recursive: true })
-
-	const directory = mkdtempSync(path.join(root, BRIEF_DIRECTORY_PREFIX))
-
-	return path.relative(cwd, path.join(directory, BRIEF_NAME))
+	return scratch_path.fresh(cwd, BRIEF_DIRECTORY_PREFIX, BRIEF_NAME)
 }
 
 const run_handoff_brief = { append_ledger, brief_of, brief_path, digest_of, ledger_path, record }

@@ -123,7 +123,7 @@ Before filing: say whether an issue like this exists and which epic it belongs t
 ```bash
 pnpm josh issue:scout "Stop the gate re-running after every edit"
 pnpm josh issue:scout "<title>" --body "parent: #1246"
-pnpm josh issue:scout "<title>" --body-file .josh/tmp/draft.md
+pnpm josh issue:scout "<title>" --body-file <path>
 ```
 
 **Options:**
@@ -144,11 +144,11 @@ Duplicates are scored by title token overlap: ≥2 significant shared words and 
 File an Issue: filing cap, fold, one pass naming each refusal (lint, Origin, auto-ok, start condition, WIP cap, scout), labels, epic:bundle.
 
 ```bash
-pnpm josh issue:file "<title>" --body-file .josh/tmp/body.md
-pnpm josh issue:file "<title>" --body-file .josh/tmp/body.md --route tier-a --repo joshuafolkken/kit
-pnpm josh issue:file "<title>" --body-file .josh/tmp/body.md --distinct 2801,2795
-pnpm josh issue:file --batch .josh/tmp/deferred --route tier-a
-pnpm josh issue:file --batch .josh/tmp/deferred.md --route tier-a
+pnpm josh issue:file "<title>" --body-file <path>
+pnpm josh issue:file "<title>" --body-file <path> --route tier-a --repo joshuafolkken/kit
+pnpm josh issue:file "<title>" --body-file <path> --distinct 2801,2795
+pnpm josh issue:file --batch <dir> --route tier-a
+pnpm josh issue:file --batch <path> --route tier-a
 ```
 
 **Options:**
@@ -289,8 +289,8 @@ A number that resolves to nothing or a failed read is named on stderr rather tha
 Post one comment to an issue from a file, so no shell expands the body.
 
 ```bash
-pnpm josh issue:comment 2304 --body-file .josh/tmp/park.md   # the body from a file — no shell evaluates it
-pnpm josh issue:comment 2304 --body "a short note"           # inline, for a body with no backticks or $
+pnpm josh issue:comment 2304 --body-file <path>      # the body from a file — no shell evaluates it
+pnpm josh issue:comment 2304 --body "a short note"   # inline, for a body with no backticks or $
 ```
 
 **Options:**
@@ -316,7 +316,7 @@ Detail: `docs/maintainers/josh-commands-backlog-rationale.md` → "`josh issue:c
 Replace an issue's body with a file that passes issue:lint.
 
 ```bash
-pnpm josh issue:body 6982 --body-file .josh/tmp/issue-6982-body.md
+pnpm josh issue:body 6982 --body-file <path>
 ```
 
 **Options:**
@@ -353,7 +353,7 @@ The one path that moves the `- 取り込むブランチ:` row after `run:handoff
 Record a plan: normalize the title, fill a blank body or comment, apply run:planned.
 
 ```bash
-pnpm josh issue:plan 4134 --body-file .josh/tmp/plan.md --title "Add issue:plan" --planned   # kickoff's three writes
+pnpm josh issue:plan 4134 --body-file <path> --title "Add issue:plan" --planned   # kickoff's three writes
 ```
 
 **Options:**
@@ -423,7 +423,7 @@ pnpm josh plan:scaffold 123 scripts/a.ts scripts/b.ts   # the files this plan to
 Exit an issue whose declared close condition holds: post the verdict, close it as not planned, release the hold.
 
 ```bash
-pnpm josh issue:premise-unmet 7249 --evidence-file .josh/tmp/premise-unmet.md   # comment, not-planned close, release — in that order
+pnpm josh issue:premise-unmet 7249 --evidence-file <path>   # comment, not-planned close, release — in that order
 ```
 
 **Options:**
@@ -441,7 +441,7 @@ A body declaring `- 人の判断: 要` is refused with nothing written: park it 
 Exit an issue whose work is already merged: post the evidence, apply already-done, close it when a cited PR is merged or a cited commit is on main, release the hold.
 
 ```bash
-pnpm josh issue:already-done 4130 --evidence-file .josh/tmp/already-done.md   # comment, label, close on a merged PR or a commit on main, release — in that order
+pnpm josh issue:already-done 4130 --evidence-file <path>   # comment, label, close on a merged PR or a commit on main, release — in that order
 ```
 
 **Options:**
@@ -459,8 +459,8 @@ See `issue-comments.md` → "When the work turns out to be already merged". Step
 Complete a measurement-only issue: post the result, label it measured, close it, release the hold.
 
 ```bash
-pnpm josh issue:measured 4452 --evidence-file .josh/tmp/measured.md           # comment, label, close, release — in that order
-pnpm josh issue:measured 4452 --unmet --evidence-file .josh/tmp/measured.md   # the measurement fell short of the expected effect: measured:unmet as well
+pnpm josh issue:measured 4452 --evidence-file <path>           # comment, label, close, release — in that order
+pnpm josh issue:measured 4452 --unmet --evidence-file <path>   # the measurement fell short of the expected effect: measured:unmet as well
 ```
 
 **Options:**
@@ -500,7 +500,7 @@ Rows come from the npm registry. A top lead of 15%+ is `clear` (Tier A), else `c
 Check an issue body file for the template's required headings.
 
 ```bash
-pnpm josh issue:lint .josh/tmp/issue-body.md
+pnpm josh issue:lint <path>
 ```
 
 <!-- /usage -->
@@ -761,18 +761,18 @@ Track an epic's children and pick what an unattended run takes next.
 Create an epic issue from its child issue numbers.
 
 ```bash
-pnpm josh epic "Epic: split the parser work" 101 102 103 --rationale-file .josh/tmp/split/rationale.md
-pnpm josh epic "Epic: staged rollout" A B --rationale-file .josh/tmp/split/rationale.md--ordered --order-reason "#A -> #B: unverifiable in one pass — B ships the flag A adds once A runs live"
-pnpm josh epic "Epic: ..." A B C --rationale-file .josh/tmp/split/rationale.md--chain "#A -> #C" --chain "#B -> #C" --order-reason "#A -> #C: <kind> — …" --order-reason "#B -> #C: <kind> — …"   # a join
-pnpm josh epic "Epic: ..." A B --rationale-file .josh/tmp/split/rationale.md--chain "#A -> #B" --order-reason "#A -> #B: waits on another — #B also waits on the upstream release"                # why B waits on A
-pnpm josh epic --promote 858 101 102 103 --rationale-file -                                                                                                                                       # turn an existing issue into an epic, the rationale on stdin
-pnpm josh epic --add 893 894                                                                                                                                                                      # track #894, declaring no order for it
-pnpm josh epic --add 893 894 --before 891 --order-reason "<chain>: <reason>"                                                                                                                      # #894 must finish before #891
-pnpm josh epic --add 893 894 --after 890 --order-reason "<chain>: <reason>"                                                                                                                       # #894 starts once #890 is done
-pnpm josh epic --add 893 894 --decision-file .josh/tmp/why.md                                                                                                                                     # …and record why, in one call
-pnpm josh epic --reconcile 2184                                                                                                                                                                   # rewrite the body to match the recorded blocked-by, and record any order the body declared
-pnpm josh epic --decide 893 894 --decision-file .josh/tmp/why.md
-pnpm josh epic --untrack 893 894                                                                                                                                                                  # remove a child row and its connected orders
+pnpm josh epic "Epic: split the parser work" 101 102 103 --rationale-file <path>                                                                                             # <path> from scratch:path rationale.md
+pnpm josh epic "Epic: staged rollout" A B --rationale-file <path> --ordered --order-reason "#A -> #B: unverifiable in one pass — B ships the flag A adds once A runs live"
+pnpm josh epic "Epic: ..." A B C --rationale-file <path> --chain "#A -> #C" --chain "#B -> #C" --order-reason "#A -> #C: <kind> — …" --order-reason "#B -> #C: <kind> — …"   # a join
+pnpm josh epic "Epic: ..." A B --rationale-file <path> --chain "#A -> #B" --order-reason "#A -> #B: waits on another — #B also waits on the upstream release"                # why B waits on A
+pnpm josh epic --promote 858 101 102 103 --rationale-file -                                                                                                                  # turn an existing issue into an epic, the rationale on stdin
+pnpm josh epic --add 893 894                                                                                                                                                 # track #894, declaring no order for it
+pnpm josh epic --add 893 894 --before 891 --order-reason "<chain>: <reason>"                                                                                                 # #894 must finish before #891
+pnpm josh epic --add 893 894 --after 890 --order-reason "<chain>: <reason>"                                                                                                  # #894 starts once #890 is done
+pnpm josh epic --add 893 894 --decision-file <path>                                                                                                                          # …and record why, in one call
+pnpm josh epic --reconcile 2184                                                                                                                                              # rewrite the body to match the recorded blocked-by, and record any order the body declared
+pnpm josh epic --decide 893 894 --decision-file <path>
+pnpm josh epic --untrack 893 894                                                                                                                                             # remove a child row and its connected orders
 ```
 
 **Options:**

@@ -4,18 +4,19 @@
 
 ### 安全な書き方
 
-**本文をファイルに書いて、パスで渡す。** `*-file` に渡す本文や計画メモは `.josh/tmp/` に書く（ignore 済みなのでコミットに混ざらない）。作業ツリー内で git-ignore されていない本文ファイル（`scratchpad/` など）は、`cli_body` で読む `*-file` が拒否する（`scripts/josh/cli-body.ts`）。
+**本文をファイルに書いて、パスで渡す。** `*-file` に渡す本文や計画メモ → `pnpm josh scratch:path <name>` が印字する `<path>` に書く（`scripts/scratch/scratch-path.ts`）。手順書の `<path>` はこの印字したパス。作業ツリー内で git-ignore されていない本文ファイル（`scratchpad/` など）は、`cli_body` で読む `*-file` が拒否する（`scripts/josh/cli-body.ts`）。
 
 `run:handoff` の子 → プロンプトが名指す子ごとのディレクトリ（`scripts/run/handoff/run-handoff-launch.ts` → `scratch_directory`）。
 
 ```bash
-pnpm josh issue:comment <N> --body-file .josh/tmp/comment.md
-pnpm josh issue:body <N> --body-file .josh/tmp/body.md
-pnpm josh followup "<title> #<N>" --notify-message-file .josh/tmp/notify.md
-pnpm josh notify --task-type confirmation --issue-url "<url>" --body-file .josh/tmp/notify.md --recommended "<choice>"
+pnpm josh scratch:path comment.md   # → <path>
+pnpm josh issue:comment <N> --body-file <path>
+pnpm josh issue:body <N> --body-file <path>
+pnpm josh followup "<title> #<N>" --notify-message-file <path>
+pnpm josh notify --task-type confirmation --issue-url "<url>" --body-file <path> --recommended "<choice>"
 ```
 
-PR コメントも `pnpm josh issue:comment <N> --body-file .josh/tmp/comment.md` で投稿する（REST では PR コメントは issue コメント）。`gh issue comment` / `gh pr comment` は使わない。
+PR コメントも `pnpm josh issue:comment <N> --body-file <path>` で投稿する（REST では PR コメントは issue コメント）。`gh issue comment` / `gh pr comment` は使わない。
 
 ### コメント投稿は `pnpm josh issue:comment` の 1 綴りだけ（joshuafolkken/kit#2304）
 
