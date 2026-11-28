@@ -78,6 +78,16 @@ function head_share(share: number): number {
 	return end + (start - end) * share_of(share, MOMENTS.first, MOMENTS.back - MOMENTS.first)
 }
 
+// The head's cell on a track `width` wide once the typing has played `share`.
+function head_cell(share: number, width: number): number {
+	return Math.round(head_share(share) * (width - 1))
+}
+
+// The farthest cell the head plays to on a track `width` wide: where it waits before it rewinds.
+function far_cell(width: number): number {
+	return head_cell(MOMENTS.analysed, width)
+}
+
 // The clues read of those read at `times` once the typing has played `share`.
 function found_of(share: number, times: ReadonlyArray<number>): number {
 	return share >= 1 ? times.length : times.filter((at) => share >= at).length
@@ -125,7 +135,7 @@ function scrub_of(draw: ThemeDraw): Scrub {
 	const reached = reached_of(draw)
 	const { share } = reached
 	const is_rewinding = row.is_typing && share >= MOMENTS.first && share < MOMENTS.back
-	const head = Math.round(head_share(share) * (width - 1))
+	const head = head_cell(share, width)
 
 	return { ...reached, pane, width, head, is_rewinding, is_done: !row.is_typing }
 }
@@ -219,6 +229,7 @@ function timeline(scrub: Scrub): void {
 
 const run_board_theme_rk800_scrub = {
 	EVENTS,
+	far_cell,
 	found_of,
 	head_share,
 	play_share,

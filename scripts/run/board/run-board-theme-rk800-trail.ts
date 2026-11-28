@@ -19,7 +19,7 @@ import type { Scrub } from './run-board-theme-rk800-scrub'
 const { cell_at, code_points, repeated } = run_board_theme_host_grid
 const { PAIR, is_drawn, put_in } = run_board_theme_draw
 const { RGB } = run_board_theme_rk800_data
-const { FRAME, fields_in, head_x, mesh_rows } = run_board_theme_rk800_mesh
+const { FRAME, fields_in, mesh_rows, sweep_x } = run_board_theme_rk800_mesh
 const { ink, mix } = run_board_theme_rk800_parts
 
 // How many earlier places stand and how far apart — wide apart behind a rewind — and how far the
@@ -62,7 +62,7 @@ function steps(is_rewinding: boolean): Array<Step> {
 
 // Whether the head is passing a box: crossing it, or as far past it as its text takes to fade in.
 function is_passing(field: Field, scrub: Scrub): boolean {
-	const x = head_x(scrub)
+	const x = sweep_x(scrub)
 	const end = field.x + field.w
 	const [from, until] = scrub.is_rewinding
 		? [field.x - FRAME.fade, end]

@@ -2,13 +2,15 @@ import { run_board_theme_draw, type Pane } from './run-board-theme-draw'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
-import type { Scrub } from './run-board-theme-rk800-scrub'
+import { run_board_theme_rk800_scrub, type Scrub } from './run-board-theme-rk800-scrub'
 
 // The rk800 theme's reconstruction of the lane itself, in the open part of a ROW's area over the
 // timeline: the board's own data as the replayed wireframe. The new lane's fields as wireframe
-// boxes: a dim dotted shape with its text faint in it, then dashed edges as the head crosses a box,
-// then solid edges and the field's text fading in; the head rewinding takes them apart again, and
-// the completion stands them all. The afterimages over them: `run-board-theme-rk800-trail.ts`.
+// boxes: a dim dotted shape with its text faint in it, then dashed edges and the text brighter as
+// the head crosses a box, then solid edges and the text easing to bold white; the head rewinding
+// takes them apart again, and the completion stands them all. The head's place among the boxes is
+// `sweep_x`: its travel to its farthest cell is spread over the boxes, so the last one stands solid
+// as the head gets there. The afterimages over them: `run-board-theme-rk800-trail.ts`.
 //
 // Source (video JASyd9kQqnM, The Hostage): the replayed figure, a thin white outline that builds
 // and comes apart with the timeline's head, 226 to 237 s and 354 to 372 s.
@@ -17,6 +19,7 @@ const { repeated } = run_board_theme_host_grid
 const { PAIR, clamped, put_in } = run_board_theme_draw
 const { RGB, TIMELINE } = run_board_theme_rk800_data
 const { bold, ink, mix } = run_board_theme_rk800_parts
+const { far_cell } = run_board_theme_rk800_scrub
 
 // The boxes: the column they start on (right of the confirmed clue's card) and their rows, counted
 // up from the pane's last.
@@ -33,13 +36,26 @@ interface ClueInks {
 }
 
 const BRIGHT: ClueInks = { title: bold(RGB.white), line: ink(RGB.soft) }
-// A box the head has not reached: how far its outline (the dots' ink) and its text (white) are
-// taken to the night, so it stands dimmer than the dashed box and the solid one.
-const FAINT = { line: 0.4, text: 0.7 }
-const UNBUILT: ClueInks = {
-	title: ink(mix(RGB.white, RGB.night, FAINT.text)),
-	line: ink(mix(RGB.steel, RGB.night, FAINT.line)),
+// How far a box not yet solid is taken to the night: the outline (the dots' ink) and the text
+// (white) of one the head has not reached, and the text of one the head is crossing — so a box's
+// text reads faint, then brighter, then bold white.
+const FAINT = { line: 0.4, text: 0.7, crossing: 0.35 }
+const CROSSING_TEXT = mix(RGB.white, RGB.night, FAINT.crossing)
+
+// A box not yet solid: the glyph of its edges and its styles.
+interface Sketch {
+	edge: string
+	inks: ClueInks
 }
+
+const UNBUILT: Sketch = {
+	edge: '┈',
+	inks: {
+		title: ink(mix(RGB.white, RGB.night, FAINT.text)),
+		line: ink(mix(RGB.steel, RGB.night, FAINT.line)),
+	},
+}
+const CROSSED: Sketch = { edge: '╌', inks: { title: ink(CROSSING_TEXT), line: DOTS } }
 
 // A field's box in the mesh: its text and its columns.
 interface Field {
@@ -77,20 +93,39 @@ function fields_in(scrub: Scrub): Array<Field> {
 	return fields
 }
 
+// The column past the last box at which its text stands bold: the mesh's end.
+function mesh_end(scrub: Scrub): number {
+	const last = fields_in(scrub).at(-1)
+
+	return last === undefined ? MESH.left : last.x + last.w + FRAME.fade
+}
+
+// The head's place among the boxes: its own column as far as the first box, and from there its
+// travel to its farthest cell spread over the boxes where they run on past that cell — so every
+// box is passed in turn and the last stands solid, its text bold, as the head gets there.
+function sweep_x(scrub: Scrub): number {
+	const x = head_x(scrub)
+	const reach = Math.max(1, TIMELINE.track_x + far_cell(scrub.width) - MESH.left)
+	const stretch = Math.max(1, (mesh_end(scrub) - MESH.left) / reach)
+
+	return x <= MESH.left ? x : Math.round(MESH.left + (x - MESH.left) * stretch)
+}
+
 // How far a box is built: 0 its dim dotted shape, 1 dashed as the head crosses it, 2 solid behind the head.
 function built(field: Field, scrub: Scrub): number {
-	const x = head_x(scrub)
+	const x = sweep_x(scrub)
 
 	if (scrub.is_done || x >= field.x + field.w) return PAIR
 
 	return x >= field.x ? 1 : 0
 }
 
-// The field's text in its box's top edge, fading in behind the head; the edge itself until then.
+// The field's text in its box's top edge, easing behind the head from the ink it had while the
+// head crossed it to the box's own.
 function box_top(scrub: Scrub, field: Field, inks: ClueInks): void {
 	const [y] = mesh_rows(scrub.pane)
-	const shown = scrub.is_done ? 1 : clamped((head_x(scrub) - field.x - field.w) / FRAME.fade)
-	const style = shown >= 1 ? inks.title : ink(mix(RGB.night, RGB.white, shown))
+	const shown = scrub.is_done ? 1 : clamped((sweep_x(scrub) - field.x - field.w) / FRAME.fade)
+	const style = shown >= 1 ? inks.title : ink(mix(CROSSING_TEXT, RGB.white, shown))
 
 	put_in(scrub.pane, { x: field.x, y }, `┌ ${field.text} ┐`, inks.line)
 	put_in(scrub.pane, { x: field.x + PAIR, y }, field.text, style)
@@ -107,13 +142,13 @@ function sketch(scrub: Scrub, field: Field, edge: string, style: string): void {
 	}
 }
 
-// A box the head has not reached, or has rewound past: its shape dotted and dim, its text faint
-// where it will stand.
-function unbuilt(scrub: Scrub, field: Field): void {
+// A box not yet solid — one the head has not reached or has rewound past, dotted and dim, or one
+// the head is crossing, dashed: its shape, and its text where it will stand.
+function sketched(scrub: Scrub, field: Field, look: Sketch): void {
 	const [y] = mesh_rows(scrub.pane)
 
-	sketch(scrub, field, repeated('┈', field.w - PAIR), UNBUILT.line)
-	put_in(scrub.pane, { x: field.x + 1, y }, ` ${field.text} `, UNBUILT.title)
+	sketch(scrub, field, repeated(look.edge, field.w - PAIR), look.inks.line)
+	put_in(scrub.pane, { x: field.x + 1, y }, ` ${field.text} `, look.inks.title)
 }
 
 // A box the head is past: solid edges round its text.
@@ -136,12 +171,12 @@ function box(scrub: Scrub, field: Field, inks: ClueInks): void {
 		}
 
 		case 1: {
-			sketch(scrub, field, repeated('╌', field.w - PAIR), DOTS)
+			sketched(scrub, field, CROSSED)
 			break
 		}
 
 		default: {
-			unbuilt(scrub, field)
+			sketched(scrub, field, UNBUILT)
 		}
 	}
 }
@@ -150,7 +185,7 @@ function boxes(scrub: Scrub): void {
 	for (const field of fields_in(scrub)) box(scrub, field, BRIGHT)
 }
 
-const run_board_theme_rk800_mesh = { FRAME, boxes, built, fields_in, head_x, mesh_rows }
+const run_board_theme_rk800_mesh = { FRAME, boxes, built, fields_in, mesh_rows, sweep_x }
 
 export { run_board_theme_rk800_mesh }
 export type { Field }
