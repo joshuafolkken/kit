@@ -150,14 +150,14 @@ function scored(keys: KeyReading, shown: Shown): Scored {
 	}
 
 	return {
-		event: (kind, letters) => {
-			ranked(score()?.[kind](letters), kind)
+		event: (kind, letters, text) => {
+			ranked(score()?.[kind](letters, text), kind)
 		},
 		part: (name, ms) => {
 			ranked(score()?.part(name, ms), name)
 		},
 		flush,
-		warm_event: (kind, letters) => score()?.[kind](letters),
+		warm_event: (kind, letters, text) => score()?.[kind](letters, text),
 		warm_part: (name, ms) => score()?.part(name, ms),
 		delay_ms: () => (is_sounding(keys) ? run_board_sound_latency.delay_ms() : 0),
 	}

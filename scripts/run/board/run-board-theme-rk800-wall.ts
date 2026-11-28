@@ -223,6 +223,7 @@ function wall_wash(layout: ThemeLayout, x: number, age: number): string {
 
 const run_board_theme_rk800_wall = {
 	build,
+	freeze,
 	glitched,
 	grid_glyph,
 	hits_passed,

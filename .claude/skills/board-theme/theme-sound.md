@@ -2,15 +2,15 @@
 
 Read from `SKILL.md` and [what a theme carries](theme-rules.md). You cannot hear: decide sounds by
 waveform values (pitch, length, peak, order), check the play calls' count and timing and the values,
-and write "unchecked by ear". The user listens and adjusts.
+and write "unchecked by ear".
 
 ## Rules
 
 - Showiness by ear follows the screen: PROGRESS < ROW < NOTICE in the number, length and loudness of
   sounds.
-- Every theme has its own sounds; never reuse another theme's. No theme sounds too (its look stays).
-- A notice plays its theme's call only — never the shared cue on top of it.
-- Typing and the other sounds may overlap.
+- Every theme has its own sounds, never another theme's. No theme sounds too.
+- A notice plays its theme's call only, never the shared cue on top of it.
+- Typing and other sounds may overlap.
 - Each sound plays at a fixed moment on the event's timeline; a one-time sound plays once however
   many frames are skipped.
 - The sound switch (`s`) silences every sound.
@@ -21,7 +21,7 @@ and write "unchecked by ear". The user listens and adjusts.
 
 | Event | Sounds |
 |---|---|
-| PROGRESS | Quiet: typing, and a typed end if the theme has one. No start sound |
+| PROGRESS | Quiet. A reproduced scene: its own sounds, action by action. Else typing and a typed end, no start sound |
 | ROW | Typing, plus a start, a sound while it types (on the screen's beats: a digit settling, a frame closing, a blink) and a typed end |
 | NOTICE | Call → typing → a bed rising in pitch and pace to the peak → the peak → a sound on each blink, the bed between → a close. Something sounds until the effect ends |
 | OPENING | Typing and a typed end where it types; a bed elsewhere; one sound as the board appears |
@@ -33,22 +33,21 @@ and write "unchecked by ear". The user listens and adjusts.
 
 ## The original's sound
 
-The user's split (2026-11-27):
+The user's rules (2026-11-27, 11-28); study stage ([fidelity](theme-fidelity.md)):
 
 | Kind | Rule |
 |---|---|
-| Sound effect (a beep, a click, a ping, an alarm, static, a hum) | Imitate with high fidelity from measured values: partials, length, envelope, order |
+| Sound effect (a beep, a click, a ping, an alarm, static, a hum) | Reproduce as it is, from measured partials, length, envelope, order; even a few notes |
 | Music (a melody, a theme's rhythm, a cue from the score) | Never copy. Make a melody from the original's motif with a small change |
 
-- A sound effect is reproduced as it is, even one of a few notes and a few seconds.
-- For every effect on screen, find the sound that stands for it in the original and make it. You
-  decide which ones the theme adopts.
+- An effect reproducing a scene: check every sound the original plays in it; use them wherever
+  possible, action by action (cursor landing, gauge filling, completion), not a generic palette.
 - Measure from clips: [from video](theme-video.md) → "Sound".
 - The package ships the sounds.
 
 ## Loudness
 
-- Take the teletype typing's peak (~0.14 of full scale) as the reference.
+- Reference: the teletype typing's peak (~0.14 of full scale).
 - NOTICE's peak is the loudest (~0.22), still not sudden; the call ~0.16; ROW's sounds ~0.11;
   PROGRESS's typed end ~0.09.
 
