@@ -1,5 +1,6 @@
 import { run_board_theme_draw, type Pane } from './run-board-theme-draw'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
+import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_mode } from './run-board-theme-rk800-mode'
 import { run_board_theme_rk800_scrub, type Scrub } from './run-board-theme-rk800-scrub'
 
@@ -7,19 +8,24 @@ import { run_board_theme_rk800_scrub, type Scrub } from './run-board-theme-rk800
 // translucent pane over the area's own cells — their ground and their text mixed toward the
 // band's colour, as scan mode's panes are (`run-board-theme-rk800-mode.ts` → `pane_style`) — so a
 // band tints what it passes and moves or overwrites no glyph.
+// - The rewind's band: only while the head rewinds, a thin pale band runs right to left with it.
 // - The completion's sweep: as the reconstruction completes, a band of the confirmed clues' blue
 //   crosses the area once, left to right.
 //
-// Source (video JASyd9kQqnM, The Hostage): the view turning blue at the completion, 369.5 to
-// 371 s. Chosen, the source showing a fade and no band: the sweep itself, its width and its ticks.
+// Source (video JASyd9kQqnM, The Hostage): the scene smearing as it rewinds, 362 to 366 s; the
+// view turning blue at the completion, 369.5 to 371 s. Chosen, the source showing a smear and a
+// fade and no band: both bands, their widths, the rewind's colour and the sweep's ticks.
 
 const { restyle } = run_board_theme_host_grid
-const { share_of } = run_board_theme_draw
-const { pane_style } = run_board_theme_rk800_mode
-const { EVENTS, event_rgb } = run_board_theme_rk800_scrub
+const { PAIR, share_of } = run_board_theme_draw
+const { TIMELINE } = run_board_theme_rk800_data
+const { TONE, pane_style } = run_board_theme_rk800_mode
+const { EVENTS, event_rgb, is_confirming } = run_board_theme_rk800_scrub
 
 // The completion's sweep: the ticks it takes from the tick after the completion, and its columns.
 const SWEEP = { ticks: 9, band: 8 }
+// The rewind's band: its columns and its colour, the pale level of scan mode's flash.
+const REWIND = { band: 3, tone: TONE.p }
 
 // A band of light `width` columns wide from column `from` of the pane, over all its rows.
 function band(pane: Pane, from: number, width: number, tone: string): void {
@@ -44,11 +50,22 @@ function sweep(scrub: Scrub): void {
 	band(pane, front - SWEEP.band, SWEEP.band, event_rgb(scrub, EVENTS - 1))
 }
 
+// The rewind's band, on the head's column and one each side, from the tick after the first clue
+// is confirmed — that tick is the confirmation's white — until the head is back.
+function rewind_band(scrub: Scrub): void {
+	const from = TIMELINE.track_x + scrub.head - Math.floor(REWIND.band / PAIR)
+
+	if (scrub.is_rewinding && !is_confirming(scrub, 0)) {
+		band(scrub.pane, from, REWIND.band, REWIND.tone)
+	}
+}
+
 // The view's bands of light at this tick.
 function lights(scrub: Scrub): void {
+	rewind_band(scrub)
 	sweep(scrub)
 }
 
-const run_board_theme_rk800_light = { SWEEP, lights }
+const run_board_theme_rk800_light = { REWIND, SWEEP, lights }
 
 export { run_board_theme_rk800_light }
