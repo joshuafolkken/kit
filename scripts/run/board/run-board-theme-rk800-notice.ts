@@ -4,7 +4,7 @@
 
 const ORDER = {
 	word: 'DON’T',
-	tail: 'MOVE',
+	tail: 'MERGE',
 	tail_x: 6,
 	glitch: 'OB7?X5NZ',
 	beat: 3,
@@ -12,8 +12,8 @@ const ORDER = {
 	when_salt: 1,
 	where_salt: 2,
 	what_salt: 3,
-	clear_w: 12,
-	stripes: 9,
+	clear_w: 13,
+	stripes: 10,
 	thin: 0.45,
 	stripe_dark: 0.5,
 }
@@ -78,8 +78,9 @@ const SHARDS = {
 	fall_gain: 0.4,
 }
 
-// NOTICE's first second, in the header's left block: the order stamped two letters a tick.
-const PROMPT = { pace: 2, x: 2, order_seed: 4 }
+// NOTICE's first second, in the header's left block: the order stamped two letters a tick, its own
+// second word after the wall's first.
+const PROMPT = { pace: 2, x: 2, order_seed: 4, tail: 'MOVE' }
 
 // NOTICE in the header's first row: the machine gauges as analysis bars that step up at each hit.
 const GAUGES = {

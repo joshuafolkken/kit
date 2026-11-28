@@ -109,7 +109,7 @@ const BAR = { min: 8, max: 34, margin: 12 }
 // PROGRESS: the clue analysis — the reticle, the readout beside it, the tally and how long it lingers.
 const ANALYSIS = {
 	tail: 30,
-	hold: 'HOLD △ TO ANALYZE',
+	hold: 'HOLD ▽ TO INSPECT',
 	hold_back: 19,
 	reticle_x: 8,
 	open: 5,
@@ -122,7 +122,7 @@ const ANALYSIS = {
 	rule_w: 16,
 	tally_x: 3,
 	tally_gap: 4,
-	tally: 'CLUES TO ANALYZE',
+	tally: 'CHANGES TO INSPECT',
 }
 
 // PROGRESS on the board: its text eases to grey-blue while the line types, and small reticle

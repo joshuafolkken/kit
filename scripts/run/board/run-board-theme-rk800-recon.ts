@@ -199,7 +199,7 @@ function figure(view: View): void {
 	lay(stage.pane, at, rows, bold(RGB.white))
 }
 
-// The tutorial's lines under the head: to rewind until the head is back, then to move the camera.
+// The tutorial's lines under the head: to rewind until the head is back, then to pan the lane.
 function tutorial(stage: Stage, scrub: Scrub): void {
 	const lines = scrub.share < MOMENTS.back ? HINTS.rewind : HINTS.camera
 

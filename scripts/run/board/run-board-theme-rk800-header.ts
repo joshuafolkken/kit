@@ -71,7 +71,7 @@ function order_prompt(draw: ThemeDraw, age: number): void {
 	const pane = block_pane(draw.grid, draw.api.layout.head_left, WALL.header_rows)
 	const shown = age * PROMPT.pace
 	const word = word_of(ORDER.word, draw, age, PROMPT.order_seed).slice(0, shown)
-	const tail = ORDER.tail.slice(0, Math.max(0, shown - ORDER.tail_x))
+	const tail = PROMPT.tail.slice(0, Math.max(0, shown - ORDER.tail_x))
 
 	duo(pane, { x: PROMPT.x, y: 0 }, [word, tail], RGB.order)
 }

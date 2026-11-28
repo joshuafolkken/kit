@@ -9,7 +9,7 @@ import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
 // The rk800 theme's menus. Their entrance, wherever a menu shows: the items enter one after
 // another as bare steel-blue bars, their labels fade in, the bars fade away, and last the cursor
 // plate fades in on the first item. The idle panel's pages in their turn. And its second page,
-// CHAPTERS: one plate per lane the board runs — the selected one dark steel blue, the others lighter — stepping down to the right
+// LANES: one plate per lane the board runs — the selected one dark steel blue, the others lighter — stepping down to the right
 // on thin right-angle lines, a slanted tile over each, the board's time under the selected one.
 
 const { BOLD, bg, fg } = run_board_theme_host_grid
@@ -30,13 +30,13 @@ interface Page {
 }
 
 const CHAPTERS = {
-	title: 'C H A P T E R S',
+	title: 'L A N E S',
 	max: 3,
 	tile: '◢████◤',
 	step: 6,
 	plate_w: 4,
-	dot_x: 18,
-	cross_x: 21,
+	dot_x: 12,
+	cross_x: 15,
 }
 const NUMBER = /^\d{3,6}/u
 const WIRE = ink(RGB.plate)
@@ -222,7 +222,7 @@ function chapter_item(draw: ThemeDraw, stage: Stage, page: ChapterPage, index: n
 	else selected_plate(draw, stage, chapter, plate_share(index, since, count) ?? 0)
 }
 
-// The CHAPTERS page, `age` ticks after it turned up: its thin title with its small ornaments, and
+// The LANES page, `age` ticks after it turned up: its thin title with its small ornaments, and
 // the plates.
 function chapters_page(draw: ThemeDraw, stage: Stage, age: number): void {
 	const { pane } = stage

@@ -50,18 +50,18 @@ const HINTS: Record<'review' | 'rewind' | 'camera', Hint> = {
 		],
 		[
 			['FOR A ', false],
-			['NEW CLUE', true],
+			['NEW FINDING', true],
 		],
 	],
 	camera: [
 		[
 			['USE THE ', false],
-			['RIGHT STICK', true],
+			['TIMELINE', true],
 		],
 		[
 			['TO ', false],
-			['MOVE', true],
-			[' THE CAMERA', false],
+			['PAN', true],
+			[' THE LANE', false],
 		],
 	],
 }
