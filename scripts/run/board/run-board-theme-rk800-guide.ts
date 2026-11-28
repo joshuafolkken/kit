@@ -33,7 +33,7 @@ const { MOMENTS } = run_board_theme_rk800_clues
 const { PANEL, RGB, STAMP } = run_board_theme_rk800_data
 const { built, fields_in, mesh_rows } = run_board_theme_rk800_mesh
 const { bold, ink, mix, on } = run_board_theme_rk800_parts
-const { head_cell, time_code } = run_board_theme_rk800_scrub
+const { time_code } = run_board_theme_rk800_scrub
 
 // A tutorial line: a run of words, the bold ones marked.
 type Run = readonly [text: string, is_bold: boolean]
@@ -67,9 +67,8 @@ const HINTS: Record<'rewind' | 'camera', Hint> = {
 const MARKER = { hold: 12, over: '▾', open: '[△]', held: ' △ ' }
 const FACT = { lag: 10, lock: '▣', lock_x: 1 }
 const DOTS = { count: 3, pace: 6, step_x: 23, step_y: 2, rows_kept: 3 }
-// A clue's caption: the ticks back its typing is counted — more than its longest takes — its
-// rule's glyph, and how far the rule's ink is taken to the night.
-const CAPTION = { most: 40, rule: '─', dim: 0.4 }
+// A clue's caption: its rule's glyph, and how far the rule's ink is taken to the night.
+const CAPTION = { rule: '─', dim: 0.4 }
 const CAPTION_RULE = ink(mix(RGB.steel, RGB.night, CAPTION.dim))
 
 // A caption's piece: where it stands, its words, the letters typed before it starts, its style.
@@ -173,7 +172,8 @@ function marker(scrub: Scrub): void {
 	put_in(scrub.pane, { x, y }, ...(found.is_blue ? MARKER_LOOK.held : MARKER_LOOK.open))
 }
 
-// A caption as far as it has typed — `shown` letters across its pieces — beside its lock. Each
+// A caption as far as it has typed — `shown` letters across its pieces, all of them where that
+// is endless — beside its lock. Each
 // piece first clears the cells it will take and one each side, so no drifting dot shows in it.
 function typed(pane: Pane, shown: number, pieces: ReadonlyArray<Piece>): void {
 	for (const { at, text, after, style } of pieces) {
@@ -196,21 +196,6 @@ function confirm_head(field: Field, scrub: Scrub): number {
 	const heads = Array.from({ length: scrub.head + 1 }, (_, head) => head)
 
 	return heads.find((head) => built(field, { ...scrub, head }) === PAIR) ?? scrub.head
-}
-
-// The head's cell `back` ticks ago, from the share the typing had then: a tick is one letter of
-// the scrub's span.
-function head_at(scrub: Scrub, back: number): number {
-	return head_cell(scrub.share - back / scrub.span, scrub.width)
-}
-
-// The ticks since the head came to cell `head`, counted back as far as a caption takes to type.
-function ticks_since(scrub: Scrub, head: number): number {
-	let ticks = 0
-
-	while (ticks < CAPTION.most && head_at(scrub, ticks + 1) >= head) ticks += 1
-
-	return ticks
 }
 
 // The column a caption's words end before: two short of where the marker of the clue at the
@@ -243,7 +228,7 @@ function caption_rule(scrub: Scrub, from: number): void {
 }
 
 // The caption of the clue confirmed latest as the head plays on: of the last box standing solid,
-// typed two letters a tick from the tick it stood, the rule drawn whole from where its words end.
+// whole from the tick it stood — its words, its time and the rule from where its words end.
 function clue_caption(scrub: Scrub): void {
 	const field = fields_in(scrub).findLast((each) => built(each, scrub) === PAIR)
 	const card = scrub.cards.find((each) => field !== undefined && each.title.startsWith(field.text))
@@ -253,7 +238,7 @@ function clue_caption(scrub: Scrub): void {
 	const pieces = clue_pieces(card, time_code({ ...scrub, head }), caption_end(scrub))
 	const [, value] = pieces
 
-	typed(scrub.pane, ticks_since(scrub, head) * STAMP.pace, pieces)
+	typed(scrub.pane, Infinity, pieces)
 	caption_rule(scrub, value.at.x + value.text.length + 1)
 }
 
