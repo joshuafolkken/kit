@@ -78,9 +78,9 @@ const SHARDS = {
 	fall_gain: 0.4,
 }
 
-// NOTICE's first second, in the header's left block: the order stamped two letters a tick, its own
-// second word after the wall's first.
-const PROMPT = { pace: 2, x: 2, order_seed: 4, tail: 'MOVE' }
+// NOTICE's first second, in the header's left block: the order stamped two letters a tick, the wall's
+// own two words (`ORDER`).
+const PROMPT = { pace: 2, x: 2, order_seed: 4 }
 
 // NOTICE in the header's first row: the machine gauges as analysis bars that step up at each hit.
 const GAUGES = {
@@ -105,7 +105,7 @@ const ODDS = {
 	label: 'PROBABILITY',
 	sub: 'OF SUCCESS',
 	label_x: 8,
-	who: 'DEVIANT',
+	who: 'DIVERGED',
 	rising: 'STABILIZING',
 	falling: 'DESTABILIZING',
 }
