@@ -66,6 +66,11 @@ interface Palette {
 		ring_ms?: number
 	}
 	progress_end?: Sound
+	// One-shot sounds a PROGRESS of `letters` plays on its way, each from its time since the start;
+	// with `progress_ring_ms` the typed end starts as the letters finish and the track runs that long
+	// past them, in place of ending with them.
+	progress_cues?: (letters: number) => ReadonlyArray<Cue>
+	progress_ring_ms?: number
 	appear: Sound
 	vanish: Sound
 	// One-shot sounds the OPENING plays on its way, each from its time since the start
@@ -218,11 +223,15 @@ function row_track(palette: Palette, letters: number): Array<number> {
 	)
 }
 
-// A PROGRESS's track over the letters typing, as long as they: its typed end ending as they finish.
-function progress_track(end: Sound, letters: number): Array<number> {
+// A PROGRESS's track over the letters typing, as long as they: its typed end ending as they finish —
+// or, for one that rings, starting as they finish and ringing on — and its cues on the way.
+function progress_track(palette: Palette, end: Sound, letters: number): Array<number> {
 	const typing_ms = letters_ms(letters)
+	const ring_ms = palette.progress_ring_ms
+	const last = ring_ms === undefined ? ending_at(end, typing_ms) : placed(end, typing_ms)
+	const ms = typing_ms + (ring_ms ?? 0)
 
-	return fitted([ending_at(end, typing_ms)], typing_ms)
+	return fitted([...cues_within(palette.progress_cues?.(letters), ms), last], ms)
 }
 
 // A part's track, as long as the part: the opening's quiet bed, its cues, then the board appearing; the
@@ -264,7 +273,9 @@ function progress_wav(palette: Palette, letters: number): string | undefined {
 
 	if (end === undefined) return undefined
 
-	return track_wav(`${palette.name}-progress`, String(letters), () => progress_track(end, letters))
+	return track_wav(`${palette.name}-progress`, String(letters), () =>
+		progress_track(palette, end, letters),
+	)
 }
 
 function score_of(palette: Palette): Score {

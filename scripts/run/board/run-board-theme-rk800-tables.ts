@@ -70,6 +70,11 @@ const ENTER = { step: 2, pause: 2, fade: 4 }
 // ROW's clue cards: where along the timeline their ticks stand.
 const CARD_AT = { first: 0.3, second: 0.55, third: 0.85 }
 
-const run_board_theme_rk800_tables = { CARD_AT, ENTER, LED, NOTE, RESULTS }
+// ROW's padlock (video JASyd9kQqnM, 370 s): white and half open the tick the lane has typed, blue
+// and fully open within the measured 20 to 30 ticks. Its glyphs, the tick its shackle swings clear
+// and the ticks its ink takes to blue are this theme's choice; a ROW's sounds read `open` too.
+const LOCK = { open: 8, blue: 14, half: '┌─╴', swung: '┌┐', body: '▐█▌' }
+
+const run_board_theme_rk800_tables = { CARD_AT, ENTER, LED, LOCK, NOTE, RESULTS }
 
 export { run_board_theme_rk800_tables }

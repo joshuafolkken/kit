@@ -1,4 +1,5 @@
 import { run_board_sound_palettes_extra } from './run-board-sound-palettes-extra'
+import { run_board_sound_palettes_rk800_scan } from './run-board-sound-palettes-rk800-scan'
 import { run_board_sound_palettes_rk800_voice } from './run-board-sound-palettes-rk800-voice'
 import { run_board_sound_score, type Cue, type Palette } from './run-board-sound-score'
 import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
@@ -7,10 +8,11 @@ import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
 
 // The rk800 board's palette: the sounds of `run-board-sound-palettes-rk800-voice.ts` — a glass
-// tick and ping, three chimes, a low body, the scanner's three blips, hums and swells, a soft thump,
-// the wall's thud, crunch and shatter, the two UI sounds — laid on each event's own time line inside
-// the one sound its slot of the palette holds (`run-board-sound-score.ts`), each part at its moment
-// on the screen and its level; the cues and a ROW's beats are timed from the theme's own tables.
+// tick and ping, three chimes, a low body, hums and swells, the wall's thud, crunch and shatter, a
+// UI sound — and the investigation's own of `run-board-sound-palettes-rk800-scan.ts` for PROGRESS
+// and ROW, laid on each event's own time line inside the one sound its slot of the palette holds
+// (`run-board-sound-score.ts`), each part at its moment on the screen and its level; the cues and
+// the beats are timed from the theme's own tables.
 
 const { scaled } = run_board_sound_score
 const { sound_samples } = run_board_sound_voice
@@ -18,12 +20,20 @@ const { sound_samples } = run_board_sound_voice
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
 const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
-const { OPEN, MENU, STAMP, TIMELINE, WALL } = run_board_theme_rk800_data
-const { CARD_AT, ENTER, RESULTS } = run_board_theme_rk800_tables
+const { OPEN, MENU, SCAN_MODE, STAMP, TIMELINE, WALL } = run_board_theme_rk800_data
+const { CARD_AT, ENTER, LOCK, RESULTS } = run_board_theme_rk800_tables
 const {
-	BLIP_FIRST,
-	BLIP_SECOND,
-	BLIP_THIRD,
+	ANALYSIS_COMPLETE,
+	GAUGE_STEPS,
+	PADLOCK_OPEN,
+	RECON_EXIT,
+	RECON_FOUND,
+	RECONSTRUCT_PROMPT,
+	RETICLE_LAND,
+	SCAN_ENTER,
+	STAMP_TEXT,
+} = run_board_sound_palettes_rk800_scan
+const {
 	BOOM,
 	BURST,
 	CHIME_A,
@@ -38,9 +48,7 @@ const {
 	PING,
 	SCREEN_BOOM,
 	SPARKLE,
-	THUMP,
 	TICK,
-	UI_FIVE,
 	UI_TWO,
 	compound,
 	menu_pad,
@@ -54,8 +62,8 @@ const AFTERGLOW_MS = NOTICE_MS - PEAK_TICKS * TICK_MS
 // The wall starts this long into a NOTICE: an act changes, and the instability rises.
 const WALL_MS = WALL.from * TICK_MS
 
-// The typing trill's letter: a quiet blip of the scanner's family; the typed end: analysis complete,
-// the glass tick over the ping.
+// The typing trill's letter: a quiet blip of the scanner's family; the opening's typed end: the
+// glass tick over the ping.
 const RK800_LETTER: Sound = { ...partials(20, 10, [646, 1], [861, 0.8]), peak: 0.1 }
 const RK800_END = compound(0.09, [0, 0.8, TICK], [0, 1, PING])
 
@@ -102,26 +110,56 @@ function afterglow(): Array<number> {
 	return scaled(sound_samples(menu_pad(AFTERGLOW_MS)), 0.02)
 }
 
-// ROW's beats: a soft thump as the timeline's head passes each yellow tick, louder and under a glass
-// tick on those a clue card hangs from. The head plays from the rewind's end to the last letter
+// PROGRESS's cues, the clue analysis action by action: scan enter as the line starts and the board
+// eases into its analysis, the reticle landing once it has, the gauge's steps — step k as the bar
+// reaches k of them — and the RECONSTRUCT prompt as its word starts typing, `FINISH.fade` ticks
+// after the line (`run-board-theme-rk800-analysis.ts`). The typed end is analysis complete, ringing
+// past the letters.
+const LAND_MS = SCAN_MODE.ease_in * TICK_MS
+const PROMPT_LAG_MS = 4 * TICK_MS
+const PROGRESS_RING_MS = 1000
+
+function progress_cues(letters: number): Array<Cue> {
+	const typing_ms = Math.max(1, letters) * TICK_MS
+	const steps = GAUGE_STEPS.map((sound, index) => ({
+		at_ms: Math.round((typing_ms * (index + 1)) / GAUGE_STEPS.length),
+		sound,
+	}))
+
+	return [
+		{ at_ms: 0, sound: SCAN_ENTER },
+		{ at_ms: LAND_MS, sound: RETICLE_LAND },
+		...steps,
+		{ at_ms: typing_ms + PROMPT_LAG_MS, sound: RECONSTRUCT_PROMPT },
+	]
+}
+
+// ROW's beats, the reconstruction action by action: the stamped fact's sound as it wipes in, and
+// recon found as the timeline's head passes each tick a clue card hangs from; a plain tick passed
+// is silent, as in the source. The head plays from the rewind's end to the last letter
 // (`run-board-theme-rk800-scrub.ts` → `play_share`), the ticks even along its track.
-const BEAT = compound(0.05, [0, 1, THUMP])
-const CARD_BEAT = compound(0.09, [0, 1, THUMP], [0, 0.4, TICK])
 const TICK_PLACES = TIMELINE.ticks + 1
-const CARD_TICKS = new Set(Object.values(CARD_AT).map((place) => Math.round(place * TICK_PLACES)))
+const CARD_TICKS = Object.values(CARD_AT).map((place) => Math.round(place * TICK_PLACES))
 
 function row_beats(letters: number): Array<Cue> {
 	const played = Math.max(0, letters - STAMP.rewind)
+	const cards = CARD_TICKS.map((tick) => ({
+		at_ms: Math.round((STAMP.rewind + (played * tick) / TICK_PLACES) * TICK_MS),
+		sound: RECON_FOUND,
+	}))
 
-	return Array.from({ length: TIMELINE.ticks }, (_, index) => {
-		const typed = STAMP.rewind + (played * (index + 1)) / TICK_PLACES
-
-		return {
-			at_ms: Math.round(typed * TICK_MS),
-			sound: CARD_TICKS.has(index + 1) ? CARD_BEAT : BEAT,
-		}
-	})
+	return [{ at_ms: 0, sound: STAMP_TEXT }, ...cards]
 }
+
+// ROW's end from the tick the lane has typed: the padlock opening as its shackle swings clear, and
+// recon exit ending as the board is back from the scan blue — the ROW's tail. Each keeps its level.
+const ROW_RING_MS = STAMP.tail * TICK_MS
+const EXIT_MS = 420
+const ROW_END = compound(
+	RECON_EXIT.peak,
+	[LOCK.open * TICK_MS, PADLOCK_OPEN.peak / RECON_EXIT.peak, PADLOCK_OPEN],
+	[ROW_RING_MS - EXIT_MS, 1, RECON_EXIT],
+)
 
 // The OPENING's moments (`run-board-theme-rk800-opening.ts`): the menu's ice, its first bar, the
 // cursor plate, the menu sliding away, the chapter card and the light bars lifting.
@@ -180,16 +218,18 @@ const RK800: Palette = {
 		close: CLOSE,
 	},
 	row: {
-		start: compound(0.09, [0, 1, BLIP_FIRST], [350, 0.9, BLIP_SECOND], [620, 0.8, BLIP_THIRD]),
-		// No bed while it types: the thumps fall on the screen's own beats.
+		// Silent until the mode's own entry sound is built: pending measurement (video GHgSKxaCq1Q,
+		// 399.40 s). The sound once here, scan enter, belongs to the clue analysis.
+		start: { peak: 0, layers: [] },
+		// No bed while it types: its sounds fall on the screen's own beats.
 		during: { peak: 0, from_gain: 1 },
 		beats: row_beats,
-		// The lane has typed: chime A ringing its whole decay, and UI sound five, quiet, as
-		// `▣ PATH UNLOCKED` shows.
-		end: compound(0.11, [0, 1, CHIME_A], [0, 0.35, UI_FIVE]),
-		ring_ms: 1900,
+		end: ROW_END,
+		ring_ms: ROW_RING_MS,
 	},
-	progress_end: RK800_END,
+	progress_end: ANALYSIS_COMPLETE,
+	progress_cues,
+	progress_ring_ms: PROGRESS_RING_MS,
 	appear: compound(0.1, [0, 1, swell(2200, [237, 1], [323, 0.7])]),
 	vanish: compound(0.1, [0, 1, CHIME_C]),
 	opening_cues: OPENING_CUES,

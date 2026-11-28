@@ -77,4 +77,10 @@ describe('run_board_theme_rk800_stamp.stamp', () => {
 	it('reads the reconstruction open while the lane types', () => {
 		expect(screen_text(stamped_at(EVENT_START))).toContain(STAMP.open)
 	})
+
+	it('opens the padlock in the panel only once the lane has typed', () => {
+		expect(screen_text(stamped_at(EVENT_START))).not.toContain('▐█▌')
+		expect(screen_text(stamped_at(LONG_AFTER))).toContain('▐█▌')
+		expect(screen_text(stamped_at(LONG_AFTER))).toContain('┌┐')
+	})
 })

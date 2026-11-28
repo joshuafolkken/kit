@@ -5,9 +5,9 @@ import { run_board_theme_rk800_replay } from './run-board-theme-rk800-replay'
 import { run_board_theme_rk800_scrub, type Scrub } from './run-board-theme-rk800-scrub'
 
 // joshuafolkken/kit#9096: the rk800 theme's reconstruction of the lane — the scan mesh, the
-// fields' wireframe boxes, the ghosts and the scan inset.
+// fields' wireframe boxes and the ghosts.
 
-const { boxes, built, ghosts, inset, mesh, scan_image, vein } = run_board_theme_rk800_mesh
+const { boxes, built, ghosts, mesh } = run_board_theme_rk800_mesh
 const { BRIGHT } = run_board_theme_rk800_replay
 const { scrub_of } = run_board_theme_rk800_scrub
 const { HOST, draw_at, row_text } = run_board_theme_rk800_fixture
@@ -41,17 +41,6 @@ describe('run_board_theme_rk800_mesh.built', () => {
 	})
 })
 
-describe('run_board_theme_rk800_mesh.vein', () => {
-	it('is brightest on the vein and dark far from it', () => {
-		const size = { w: 12, h: 4 }
-		const levels = [0, 1, 2, 3].map((py) => vein(0, py, size))
-
-		expect(levels.every((level) => level >= 0 && level <= 1)).toBe(true)
-		expect(Math.max(...levels)).toBeGreaterThan(0)
-		expect(vein(0, 40, size)).toBe(0)
-	})
-})
-
 describe('run_board_theme_rk800_mesh drawing', () => {
 	it('dots the mesh on blank cells right of the stamp, never over a drawn part', () => {
 		const scrub = scrub_of(draw_at('r', PLAYING), COUNT)
@@ -77,25 +66,5 @@ describe('run_board_theme_rk800_mesh drawing', () => {
 
 		ghosts(draw, scrub_of(draw, COUNT))
 		expect(draw.grid).toStrictEqual(before)
-	})
-})
-
-describe('run_board_theme_rk800_mesh scan inset', () => {
-	it('reveals the scan inset between its bracket corners once typed', () => {
-		const draw = draw_at('r', TYPED)
-		const scrub = scrub_of(draw, COUNT)
-
-		inset(draw, scrub)
-		expect(pane_row(scrub, MESH_TOP)).toMatch(/⌜▀{12}/u)
-		expect(pane_row(scrub, MESH_TOP + 1)).toMatch(/▀{12}⌟/u)
-	})
-
-	it('reveals only the shown columns of the scan image', () => {
-		const draw = draw_at('r', TYPED)
-		const scrub = scrub_of(draw, COUNT)
-
-		scan_image(scrub.pane, { x: 0, y: 0, w: 12, h: 2 }, { cols: 3, rows: 1 }, 0)
-		expect(pane_row(scrub, 0).slice(0, 4)).toMatch(/^▀{3}[^▀]/u)
-		expect(pane_row(scrub, 1)).not.toContain('▀')
 	})
 })

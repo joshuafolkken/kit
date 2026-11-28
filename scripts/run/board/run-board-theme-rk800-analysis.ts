@@ -11,26 +11,19 @@ import { run_board_theme_rk800_parts, type Stage } from './run-board-theme-rk800
 // dark track; once the line has typed the bar is blue, the count fades and RECONSTRUCT types beside
 // a key box. On the board the text eases to grey-blue while the line types — scan mode — and small
 // reticle brackets hop over the data.
+//
+// Source (video JASyd9kQqnM, The Hostage): the clue analysis — the percent, its label, the steady
+// red bar on its dark track and the "n/m CLUES TO ANALYZE" tally — 219 s; the reticle and the
+// RECONSTRUCT action prompt 348 s. The plate, the hold hint, the subject line, scan mode's dim and
+// the hopping brackets: source unconfirmed.
 
 const { repeated, restyle } = run_board_theme_host_grid
 const { hash } = run_board_theme_host_hash
 const { active, finished } = run_board_theme_host_state
 const { PAIR, clear_pane, data_pane, put_in, share_of, typed_share } = run_board_theme_draw
 const { ANALYSIS, PANEL, RGB, SCAN_MODE } = run_board_theme_rk800_data
-// The level bars: how far from the panel's right edge they stand, their count and height, the
-// eighths of a cell a block glyph steps by, their ripple's pace and floor; and the header's places.
-const LEVELS = {
-	back: 9,
-	bars: 5,
-	rows: 3,
-	steps: 8,
-	glyphs: ' ▁▂▃▄▅▆▇█',
-	pace: 2,
-	low: 0.3,
-	salt: 97,
-	text_x: 3,
-	chip_w: 5,
-}
+// The subject line's places: where its text starts, and the cells its chip and margins take.
+const SUBJECT = { text_x: 3, chip_w: 5 }
 const { bar_width, bold, duo, ink, mix, on, plate, ring, stage_of } = run_board_theme_rk800_parts
 // The readout's label through the analysis, timed on the source's frames in ticks of the line's
 // typing: SYNC IN PROGRESS while its underline grows and is held, SYNC DONE as long again, then
@@ -110,42 +103,11 @@ function head(stage: Stage, progress: Channel, tick: number): void {
 function subject(stage: Stage, progress: Channel): void {
 	const { pane, right, body } = stage
 	const [first = '', ...rest] = progress.text.trim().split(' ')
-	const thin = rest.join(' ').slice(0, Math.max(0, right - first.length - LEVELS.chip_w))
+	const thin = rest.join(' ').slice(0, Math.max(0, right - first.length - SUBJECT.chip_w))
 
 	if (first === '' || body !== PANEL.body) return
 	put_in(pane, { x: 1, y: 1 }, '▌', bold(RGB.blue))
-	duo(pane, { x: LEVELS.text_x, y: 1 }, [first, thin], RGB.white)
-}
-
-// How high bar `index` stands, in eighths of a cell: rippling while the line types, settled after.
-function level_of(index: number, reading: Reading, tick: number): number {
-	const top = LEVELS.rows * LEVELS.steps
-	const settled = (index + PAIR) / (LEVELS.bars + PAIR)
-	const ripple = hash(Math.floor(tick / LEVELS.pace), index, LEVELS.salt)
-
-	return Math.round(top * (reading.is_done ? settled : ripple * (LEVELS.low + reading.share)))
-}
-
-// One level bar, three rows tall, in block eighths.
-function level_bar(stage: Stage, index: number, level: number, style: string): void {
-	const x = stage.right - LEVELS.back + index
-
-	for (let row = 0; row < LEVELS.rows; row++) {
-		const over = level - (LEVELS.rows - 1 - row) * LEVELS.steps
-		const glyph = LEVELS.glyphs.charAt(Math.max(0, Math.min(LEVELS.steps, over)))
-
-		put_in(stage.pane, { x, y: stage.body + row }, glyph, style)
-	}
-}
-
-// The level bars beside the readout, where the panel has all its rows.
-function level_bars(stage: Stage, reading: Reading, tick: number): void {
-	if (stage.body !== PANEL.body) return
-	const style = reading.is_done ? bold(RGB.cyan) : ink(RGB.soft)
-
-	for (let index = 0; index < LEVELS.bars; index++) {
-		level_bar(stage, index, level_of(index, reading, tick), style)
-	}
+	duo(pane, { x: SUBJECT.text_x, y: 1 }, [first, thin], RGB.white)
 }
 
 // The reticle round `center`: four corners closing in as the line types, shaking until it has.
@@ -225,7 +187,6 @@ function analysis(draw: ThemeDraw): void {
 	clear_pane(stage.pane)
 	head(stage, s.progress, tick)
 	subject(stage, s.progress)
-	level_bars(stage, reading, tick)
 	reticle(stage.pane, { x: ANALYSIS.reticle_x, y: stage.body + 1 }, reading.share, tick)
 	readout(stage, reading, phase_of(s.progress, tick))
 	foot(stage, reading, s.progress)

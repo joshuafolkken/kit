@@ -1,7 +1,6 @@
 import { run_board_theme_draw, type Pane, type ThemeDraw } from './run-board-theme-draw'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
-import { run_board_theme_host_hash } from './run-board-theme-host-hash'
-import type { Box, Point } from './run-board-theme-host-types'
+import type { Point } from './run-board-theme-host-types'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 import { run_board_theme_rk800_replay, type ClueInks } from './run-board-theme-rk800-replay'
@@ -12,39 +11,25 @@ import type { Scrub } from './run-board-theme-rk800-scrub'
 // bright wave at the timeline head's column and the nodes it has passed a little brighter. The new
 // lane's fields as wireframe boxes in the mesh: corner dots, then dashed edges as the head crosses
 // a box, then solid edges and the field's text fading in. Two dim copies of the lane's row offset
-// from its outline, sliding onto it at the head. And a small scan image between bracket corners —
-// a branching, vein-like texture in dark red to white half blocks, computed, revealed column by
-// column under a passing scan line — once the second clue card has appeared.
+// from its outline, sliding onto it at the head.
+//
+// Source (video JASyd9kQqnM, The Hostage): the reconstruction 358–372 s, its wireframe figure and
+// timeline at 361 / 367 / 370 s. The mesh, the ghosts and the fields' boxes as drawn here: source
+// unconfirmed.
 
-const { bg, cell_at, code_points, fg, repeated } = run_board_theme_host_grid
-const { hash } = run_board_theme_host_hash
+const { cell_at, code_points, repeated } = run_board_theme_host_grid
 const { PAIR, clamped, put_in } = run_board_theme_draw
-const { PANEL, RGB, TIMELINE } = run_board_theme_rk800_data
+const { RGB, TIMELINE } = run_board_theme_rk800_data
 const { bold, ink, mix } = run_board_theme_rk800_parts
-const { card_columns, fields_of, is_passed } = run_board_theme_rk800_replay
+const { fields_of } = run_board_theme_rk800_replay
 
 // The mesh: the column it starts on (right of the stamp), its pitch, and how wide the wave is.
-const MESH = { left: 22, pitch: 4, wave: 2, rows: 2, up: 5 }
+const MESH = { left: 22, pitch: 4, wave: 2, up: 5 }
 // A field's box: the cells its frame adds to its text, the gap to the next, the columns its text
 // takes to fade in behind the head.
 const FRAME = { pad: 4, gap: 1, fade: 4, least: 2 }
 // The ghosts: how far off the outline they start, and how dim they are.
 const GHOST = { off: 3, dim: 0.6, art_up: 3 }
-// The scan image inset: its size, how far from the area's right edge it stands, the rows a pane
-// must have for it, and the ticks its scan line takes a column.
-const INSET = { w: 12, back: 15, line_pace: 2 }
-// The scan image's texture: a vein swaying along the image, a branch leaving it past the split.
-const VEIN = {
-	sway: 0.8,
-	swing: 0.3,
-	split: 0.45,
-	slope: 0.45,
-	thin: 1.1,
-	grain: 0.25,
-	hot: 0.7,
-	line: 0.4,
-	salt: 96,
-}
 const WAVE = bold(RGB.cyan)
 const PASSED = ink(mix(RGB.steel, RGB.soft, 1 / PAIR))
 const AHEAD = ink(mix(RGB.steel, RGB.night, 1 / PAIR))
@@ -120,17 +105,10 @@ function ghosts(draw: ThemeDraw, scrub: Scrub): void {
 	for (const [index, ch] of cells.entries()) ghost_pair(scrub, index, ch)
 }
 
-// Whether the scan inset shows: on a pane with all its rows, once the second clue card has appeared.
-function has_inset(draw: ThemeDraw, scrub: Scrub): boolean {
-	const [, second] = card_columns(scrub, fields_of(draw).length)
-
-	return scrub.pane.box.h >= PANEL.rows && second !== undefined && is_passed(scrub, second)
-}
-
 // The lane's fields laid side by side in the mesh, each box as wide as its text; a text that would
-// run into the inset's place is cut, and a box with no room is left out.
+// run past the area's right edge is cut, and a box with no room is left out.
 function fields_in(draw: ThemeDraw, scrub: Scrub): Array<Field> {
-	const limit = scrub.pane.box.w - INSET.back - 1
+	const limit = scrub.pane.box.w - 1
 	const fields: Array<Field> = []
 	let x = MESH.left
 
@@ -194,70 +172,6 @@ function boxes(draw: ThemeDraw, scrub: Scrub, inks: ClueInks): void {
 	for (const field of fields_in(draw, scrub)) box(scrub, field, inks)
 }
 
-// How bright the vein is at a pixel of an image `size` pixels: on the vein or its branch, grainy.
-function vein(px: number, py: number, size: { w: number; h: number }): number {
-	const mid = size.h / PAIR + Math.sin(px * VEIN.sway + 1) * size.h * VEIN.swing
-	const past = Math.max(0, px - size.w * VEIN.split)
-	const near = Math.min(
-		Math.abs(py - mid),
-		Math.abs(py - mid - past * VEIN.slope) + (past > 0 ? 0 : size.h),
-	)
-	const grain = 1 - VEIN.grain * hash(px, py, VEIN.salt)
-
-	return clamped(1 - near / VEIN.thin) * grain
-}
-
-// A pixel's color: dark red up to bright red, white where the vein is hottest.
-function vein_rgb(level: number): string {
-	if (level > VEIN.hot) return mix(RGB.red, RGB.white, (level - VEIN.hot) / (1 - VEIN.hot))
-
-	return mix(RGB.wall_dark, RGB.red, level / VEIN.hot)
-}
-
-// A cell's two pixels as a half block's style: the upper its foreground, the lower its background.
-function pixel_pair(at: Point, size: { w: number; h: number }, lift: number): string {
-	const top = vein_rgb(clamped(vein(at.x, at.y * PAIR, size) + lift))
-	const low = vein_rgb(clamped(vein(at.x, at.y * PAIR + 1, size) + lift))
-
-	return `${fg(top)}${bg(low)}`
-}
-
-// The scan image in `area` of the pane, two pixels a cell in half blocks, as far as `shown` of its
-// columns and rows are revealed, a scan line passing along it.
-function scan_image(
-	pane: Pane,
-	area: Box,
-	shown: { cols: number; rows: number },
-	tick: number,
-): void {
-	const size = { w: area.w, h: area.h * PAIR }
-	const line = Math.floor(tick / INSET.line_pace) % Math.max(1, area.w)
-	const lifts = Array.from({ length: Math.min(area.w, shown.cols) }, (_, x) =>
-		x === line ? VEIN.line : 0,
-	)
-
-	for (let y = 0; y < Math.min(area.h, shown.rows); y++) {
-		for (const [x, lift] of lifts.entries()) {
-			put_in(pane, { x: area.x + x, y: area.y + y }, '▀', pixel_pair({ x, y }, size, lift))
-		}
-	}
-}
-
-// The scan inset at the mesh's right end, between bracket corners, revealed as the head moves on
-// from the second card's tick.
-function inset(draw: ThemeDraw, scrub: Scrub): void {
-	const { pane } = scrub
-	const [top, low] = mesh_rows(pane)
-	const x = pane.box.w - INSET.back + 1
-	const second = card_columns(scrub, fields_of(draw).length)[1] ?? 0
-	const cols = scrub.is_done ? INSET.w : head_x(scrub) - second
-
-	if (!has_inset(draw, scrub)) return
-	put_in(pane, { x: x - 1, y: top }, '⌜', ink(RGB.soft))
-	put_in(pane, { x: x + INSET.w, y: low }, '⌟', ink(RGB.soft))
-	scan_image(pane, { x, y: top, w: INSET.w, h: MESH.rows }, { cols, rows: MESH.rows }, draw.tick)
-}
-
-const run_board_theme_rk800_mesh = { boxes, built, ghosts, inset, mesh, scan_image, vein }
+const run_board_theme_rk800_mesh = { boxes, built, ghosts, mesh }
 
 export { run_board_theme_rk800_mesh }
