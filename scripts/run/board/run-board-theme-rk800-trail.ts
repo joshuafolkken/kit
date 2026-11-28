@@ -16,7 +16,7 @@ import type { Scrub } from './run-board-theme-rk800-scrub'
 // 354 to 372 s. Chosen, the source not giving them: how far apart the places stand, and the rise
 // of the area's.
 
-const { cell_at, repeated } = run_board_theme_host_grid
+const { cell_at, code_points, repeated } = run_board_theme_host_grid
 const { PAIR, is_drawn, put_in } = run_board_theme_draw
 const { RGB } = run_board_theme_rk800_data
 const { FRAME, fields_in, head_x, mesh_rows } = run_board_theme_rk800_mesh
@@ -100,7 +100,7 @@ function lay_row(over: Over, at: Point, text: string, style: string): void {
 
 	if (row === undefined) return
 
-	for (const [index, glyph] of [...text].entries()) {
+	for (const [index, glyph] of code_points(text).entries()) {
 		const x = at.x + index
 
 		if (is_free(row, x)) put_in(over.pane, { x, y: at.y }, glyph, style)
