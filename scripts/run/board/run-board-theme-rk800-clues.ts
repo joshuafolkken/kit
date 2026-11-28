@@ -57,8 +57,9 @@ function fields_of(row_text: string): Array<Card> {
 	return cards.filter((each) => each.title !== '')
 }
 
-// The moments, in shares of the lane's typing: the clue analysis runs until `analysed`, the head
-// playing on to the track's end; the clue there is confirmed at `first`; the head is back at the
+// The moments, in shares of the lane's typing: the head plays on to the track's end until
+// `analysed` — the clues are all read before it, by `CLUES_READ`; the clue there is confirmed at
+// `first`; the head is back at the
 // track's start by `back`, and the clue there is confirmed as the lane has typed.
 const MOMENTS = { analysed: 0.6, first: 0.75, back: 0.83 }
 // Before the investigation the objective's menu stands in the panel
@@ -82,9 +83,13 @@ const STRETCHES = [
 	{ from: 0.03, until: 0.2 },
 ] as const
 
-// The share of the typing at which each of `count` clues is read, evenly up to `analysed`.
+// The share of the typing by which the last clue is read: ahead of `analysed`, so its card stands
+// long enough to be read before the reconstruction takes the panel at `first`. Chosen.
+const CLUES_READ = 0.45
+
+// The share of the typing at which each of `count` clues is read, evenly up to `CLUES_READ`.
 function clue_times(count: number): Array<number> {
-	return Array.from({ length: count }, (_, index) => (MOMENTS.analysed * (index + 1)) / count)
+	return Array.from({ length: count }, (_, index) => (CLUES_READ * (index + 1)) / count)
 }
 
 const run_board_theme_rk800_clues = {
