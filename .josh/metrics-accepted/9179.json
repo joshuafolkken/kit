@@ -1,0 +1,8 @@
+{
+	"reason": "principles.md gains the no-filing handoff brief lines and the list-numbering rule (#9179)",
+	"date": "2026-11-28",
+	"growth": {
+		"ai_cost.on_demand_bytes": 1298,
+		"rules.lines": 4
+	}
+}
