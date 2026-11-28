@@ -36,7 +36,7 @@ const { PAIR, clear_pane, put_in, share_of } = run_board_theme_draw
 const { ANALYSIS, RGB, STAMP } = run_board_theme_rk800_data
 const { COLLECTING, FINISH, PROCESSING, bar, finished_head, readout, reticle, running_head } =
 	run_board_theme_rk800_analysis.parts
-const { tally_line, tally_row } = run_board_theme_rk800_analysis.parts
+const { tally_end, tally_line, tally_row } = run_board_theme_rk800_analysis.parts
 const { bold, duo, mix, on, plate, ring, stage_of } = run_board_theme_rk800_parts
 const { CLUE_LAND: LAND, MOMENTS } = run_board_theme_rk800_clues
 const { HINTS, hint } = run_board_theme_rk800_guide
@@ -46,8 +46,9 @@ const { LOCK } = run_board_theme_rk800_tables
 const { steps } = run_board_theme_rk800_trail
 
 // Where the cards stand: the first two on the row under the head, the third under the readout —
-// the tally's row on a panel of the usual height, where it is not drawn (`cards`).
-const CARD_ROWS = { top: 1, low: 5, text_x: 2 }
+// the tally's row on a panel of the usual height, where it stands a cell past the tally
+// (`card_spot`); `least` is the letters of its title a card needs room for to be drawn at all.
+const CARD_ROWS = { top: 1, low: 5, text_x: 2, least: 6 }
 // The figure: the share of the panel's width it may take, and the cells a field's frame adds to
 // its text; where its earlier places stand is `run-board-theme-rk800-trail.ts` → `steps`.
 const FIGURE = { share: 0.6, pad: 4 }
@@ -68,25 +69,33 @@ function clue_share(scrub: Scrub): number {
 	return share_of(scrub.share, from, until - from)
 }
 
-// Where clue `index`'s card stands in the panel.
-function card_spot(stage: Stage, index: number): Point {
-	const x = index === 1 ? Math.floor(stage.right / PAIR) : 1
+// The tally's count: the clues read of the lane's.
+function tally_count(view: View): string {
+	return `${String(view.scrub.found)}/${String(Math.max(1, view.cards.length))}`
+}
 
-	return { x, y: index < PAIR ? CARD_ROWS.top : CARD_ROWS.low }
+// Where clue `index`'s card stands in the panel; on the tally's row, a cell past the tally.
+function card_spot(view: View, index: number): Point {
+	const { stage } = view
+	const y = index < PAIR ? CARD_ROWS.top : CARD_ROWS.low
+
+	if (y === tally_row(stage)) return { x: tally_end(tally_count(view)) + 1, y }
+
+	return { x: index === 1 ? Math.floor(stage.right / PAIR) : 1, y }
 }
 
 // The cards of the clues read, each built two letters a tick from its reading: the blue mark, the
-// heading bold and its line thin. A card whose spot is the tally's row is left out: the tally
-// stands there for as long as the cards do.
+// heading bold and its line thin. A card with no room for `CARD_ROWS.least` letters is left out.
 function cards(view: View): void {
 	const { stage, scrub } = view
 
 	for (const [index, card] of view.cards.slice(0, scrub.found).entries()) {
-		const at = card_spot(stage, index)
+		const at = card_spot(view, index)
+		const room = stage.right - at.x - CARD_ROWS.text_x
 
-		if (at.y === tally_row(stage)) continue
+		if (room < CARD_ROWS.least) continue
 		const shown = Math.max(0, Math.ceil(read_age(scrub, index) * STAMP.pace))
-		const title = card.title.slice(0, Math.min(shown, stage.right - at.x - CARD_ROWS.text_x))
+		const title = card.title.slice(0, Math.min(shown, room))
 		const line = card.line.slice(0, Math.max(0, shown - title.length))
 
 		put_in(stage.pane, at, '△', on(RGB.white, RGB.blue))
@@ -105,7 +114,7 @@ function foot(view: View): void {
 		accent: is_done ? RGB.blue : RGB.red,
 	}
 
-	tally_line(stage, `${String(scrub.found)}/${String(total)}`, reading.accent, 0)
+	tally_line(stage, tally_count(view), reading.accent, 0)
 	bar(stage, reading)
 }
 
