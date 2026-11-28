@@ -231,7 +231,6 @@ const run_board_theme_rk800_scrub = {
 	EVENTS,
 	far_cell,
 	found_of,
-	head_cell,
 	head_share,
 	play_share,
 	read_age,
