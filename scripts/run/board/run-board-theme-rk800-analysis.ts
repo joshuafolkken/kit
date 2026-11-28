@@ -72,9 +72,10 @@ function running_head(stage: Stage, is_done: boolean, tick: number): void {
 	ring(pane, { x: right - 1, y: 0 }, is_done ? tick : tick * PAIR, is_done ? RGB.blue : RGB.yellow)
 }
 
-// The head once the count has faded, `since` ticks on: a small key box, RECONSTRUCT typed a letter
-// a tick, then a small blue marker sliding in from the right to the word's end.
-function finished_head(stage: Stage, since: number, tick: number): void {
+// The prompt once the count has faded, `since` ticks on: a small key box, RECONSTRUCT typed a
+// letter a tick, then a small blue marker sliding in from the right to the word's end, where it
+// stays.
+function finish_prompt(stage: Stage, since: number): void {
 	const { pane, right } = stage
 	const typed = FINISH.word.slice(0, Math.max(0, since))
 	const from = right - FINISH.marker_back
@@ -87,8 +88,12 @@ function finished_head(stage: Stage, since: number, tick: number): void {
 	if (slid > 0) {
 		put_in(pane, { x: Math.round(from - slid * (from - to)), y: 0 }, '▌', bold(RGB.blue))
 	}
+}
 
-	ring(pane, { x: right - 1, y: 0 }, tick, RGB.blue)
+// The head once the count has faded: the prompt and the ring.
+function finished_head(stage: Stage, since: number, tick: number): void {
+	finish_prompt(stage, since)
+	ring(stage.pane, { x: stage.right - 1, y: 0 }, tick, RGB.blue)
 }
 
 function head(stage: Stage, progress: Channel, tick: number): void {
@@ -260,6 +265,7 @@ const parts = {
 	FINISH,
 	PROCESSING,
 	bar,
+	finish_prompt,
 	finished_head,
 	readout,
 	reticle,

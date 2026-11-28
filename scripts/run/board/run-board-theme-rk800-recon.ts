@@ -37,8 +37,8 @@ const { PAIR, clear_pane, put_in, share_of } = run_board_theme_draw
 const { ANALYSIS, PANEL, RGB, STAMP } = run_board_theme_rk800_data
 const { COLLECTING, FINISH, PROCESSING, bar, finished_head, readout, reticle, running_head } =
 	run_board_theme_rk800_analysis.parts
-const { tally_end, tally_line, tally_row } = run_board_theme_rk800_analysis.parts
-const { bold, duo, mix, on, plate, ring, stage_of } = run_board_theme_rk800_parts
+const { finish_prompt, tally_end, tally_line, tally_row } = run_board_theme_rk800_analysis.parts
+const { bold, duo, mix, on, ring, stage_of } = run_board_theme_rk800_parts
 const { CLUE_LAND: LAND, MOMENTS } = run_board_theme_rk800_clues
 const { HINTS, hint } = run_board_theme_rk800_guide
 const { is_standing, objective } = run_board_theme_rk800_objective
@@ -159,13 +159,21 @@ function analysing(view: View): void {
 	foot(view)
 }
 
+// The ticks since the RECONSTRUCT prompt began to type: from the last clue's reading, once its
+// count has faded; endless for a row that gives no clue, whose prompt stands whole.
+function prompt_since(view: View): number {
+	const last = view.cards.length - 1
+
+	return last < 0 ? Infinity : Math.floor(read_age(view.scrub, last) - FINISH.fade)
+}
+
 // Every clue read: the readout processed, the bar blue, then the RECONSTRUCT prompt typing.
 function prompting(view: View): void {
-	const { stage, scrub, draw } = view
-	const since = read_age(scrub, view.cards.length - 1) - FINISH.fade
+	const { stage, draw } = view
+	const since = prompt_since(view)
 
 	if (since < 0) running_head(stage, true, draw.tick)
-	else finished_head(stage, Math.floor(since), draw.tick)
+	else finished_head(stage, since, draw.tick)
 	reticle(stage.pane, { x: ANALYSIS.reticle_x, y: stage.body + 1 }, 1, draw.tick)
 	readout(stage, { share: 1, is_done: true, accent: RGB.blue }, PROCESSING)
 	cards(view)
@@ -260,14 +268,16 @@ function padlock(stage: Stage, row: Channel): void {
 	put_in(stage.pane, { x, y: y + 1 }, LOCK.body, style)
 }
 
-// The reconstruction: its plate and ring — yellow and quick while the lane types — the tutorial,
-// which stands on past the completion so it can be read, the replayed figure, the padlock at its
-// completion, and the last clue's card kept under them.
+// The reconstruction: the prompt as it stood when the page turned — its word typing on and its
+// marker sliding in where they had not finished, the marker then staying at the word's end — and
+// the ring, yellow and quick while the lane types; the tutorial, which stands on past the
+// completion so it can be read, the replayed figure, the padlock at its completion, and the last
+// clue's card kept under them.
 function replaying(view: View): void {
 	const { stage, scrub, draw } = view
 	const is_open = !scrub.is_done
 
-	plate(stage.pane, { x: 1, y: 0 }, 'RECONSTRUCT', RGB.plate)
+	finish_prompt(stage, prompt_since(view))
 	ring(
 		stage.pane,
 		{ x: stage.right - 1, y: 0 },
