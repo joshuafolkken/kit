@@ -5,18 +5,25 @@
 // never a silent rebuild. The `wip/` branch itself is never deleted here.
 
 import { git_ancestor } from '#scripts/git/git-ancestor'
+import { get_exit_code, has_timed_out } from '#scripts/git/git-execa-error'
 import { git_spawn } from '#scripts/git/git-spawn'
+import { git_stash } from '#scripts/git/stash/git-stash'
 import { issue_body_adopt_branch, type AdoptBranch } from '#scripts/issue/issue-body-adopt-branch'
+import { issue_cite } from '#scripts/issue/issue-cite'
+import { GIT_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import type { EntryRequest } from './run-entry-children'
 import { run_entry_sync, type EntryStop } from './run-entry-sync'
 
 const REASON = 'the Issue names a wip branch the lane could not take in — see the run:entry output'
 const RECOMMENDED =
 	'Make the named commit reachable on its branch here (or fix the row), then resume'
+const RECOMMENDED_CONFLICT = 'Merge the named commit by hand, resolving the conflict, then resume'
+const RECOMMENDED_FAILED = 'Fix the git failure the run:entry output reports, then resume'
 const HEAD = 'HEAD'
+const TAIL_LINES = 3
 
-function stop_of(note: string): EntryStop {
-	return { report: `(adopt branch: ${note})`, notice: { reason: REASON, recommended: RECOMMENDED } }
+function stop_of(note: string, recommended: string = RECOMMENDED): EntryStop {
+	return { report: `(adopt branch: ${note})`, notice: { reason: REASON, recommended } }
 }
 
 const { is_ancestor, succeeds } = git_ancestor
@@ -34,21 +41,65 @@ async function has_branch(branch: string): Promise<boolean> {
 	}
 }
 
-// The row's commit merged — not the branch's tip, which may have moved on; a conflict is aborted. Never a
-// fast-forward: the wip tip may be a `WIP checkpoint:` commit, which the ship refuses as the lane's tip.
-async function merged(row: AdoptBranch): Promise<EntryStop | undefined> {
+// joshuafolkken/kit#9178: the merge commit's message cites the Issue. A lane branch's `commit-msg` hook
+// refuses a message without `#N`, and git's default `Merge commit '<sha>'` has none — every take-in
+// failed there while the report said "conflicted".
+function merge_message(row: AdoptBranch, issue_number: string): string {
+	return `Take in ${row.sha} from ${row.branch} ${issue_cite.plain_for('github', issue_number)}`
+}
+
+function output_of(error: unknown, stream: 'stderr' | 'stdout'): string {
+	if (typeof error !== 'object' || error === null) return ''
+
+	const value: unknown = Reflect.get(error, stream)
+
+	return typeof value === 'string' ? value : ''
+}
+
+// What git (or a hook it ran) said last, and how it ended — a timeout says so, as a killed git prints
+// nothing of its own.
+function failure_of(error: unknown): string {
+	if (has_timed_out(error)) return `timed out after ${String(GIT_TIMEOUT_MS)}ms`
+
+	const lines = `${output_of(error, 'stdout')}\n${output_of(error, 'stderr')}`
+		.split('\n')
+		.map((line) => line.trim())
+		.filter((line) => line !== '')
+
+	return `exited with code ${String(get_exit_code(error) ?? 'unknown')}: ${lines.slice(-TAIL_LINES).join(' / ')}`
+}
+
+// Only unmerged paths make a conflict; any other failure is reported as git's own output, never as a
+// conflict to resolve by hand. Either way a merge left in progress is aborted.
+async function failed(row: AdoptBranch, error: unknown): Promise<EntryStop> {
+	const conflicted = await git_stash.unmerged_paths()
+
+	await succeeds(['merge', '--abort'])
+	const subject = `merging ${row.sha} from ${row.branch}`
+
+	if (conflicted.length === 0) {
+		return stop_of(`${subject} ${failure_of(error)}; aborted`, RECOMMENDED_FAILED)
+	}
+
+	return stop_of(
+		`${subject} conflicted in ${conflicted.join(', ')}; aborted — merge it by hand`,
+		RECOMMENDED_CONFLICT,
+	)
+}
+
+// The row's commit merged — not the branch's tip, which may have moved on. Never a fast-forward: the
+// wip tip may be a `WIP checkpoint:` commit, which the ship refuses as the lane's tip.
+async function merged(row: AdoptBranch, issue_number: string): Promise<EntryStop | undefined> {
 	try {
-		await git_spawn.read(['merge', '--no-ff', '--no-edit', row.sha])
+		await git_spawn.read(['merge', '--no-ff', '-m', merge_message(row, issue_number), row.sha])
 
 		return undefined
-	} catch {
-		await succeeds(['merge', '--abort'])
-
-		return stop_of(`merging ${row.sha} from ${row.branch} conflicted; aborted — merge it by hand`)
+	} catch (error) {
+		return await failed(row, error)
 	}
 }
 
-async function adopted(row: AdoptBranch): Promise<EntryStop | undefined> {
+async function adopted(row: AdoptBranch, issue_number: string): Promise<EntryStop | undefined> {
 	if (await is_ancestor(row.sha, HEAD)) return undefined
 
 	if (!(await has_branch(row.branch))) {
@@ -59,7 +110,7 @@ async function adopted(row: AdoptBranch): Promise<EntryStop | undefined> {
 		return stop_of(`${row.sha} is not on ${row.branch}`)
 	}
 
-	return await merged(row)
+	return await merged(row, issue_number)
 }
 
 // The entry's stop when the row cannot be taken in or the body cannot be read; `undefined` without a row
@@ -69,7 +120,7 @@ async function adopt(issue_number: string): Promise<EntryStop | undefined> {
 
 	if (present.kind === 'malformed') return stop_of(present.note)
 
-	return present.kind === 'row' ? await adopted(present.row) : undefined
+	return present.kind === 'row' ? await adopted(present.row, issue_number) : undefined
 }
 
 // The entry's synchronization: the tree synchronized with main, then the row's branch taken in.

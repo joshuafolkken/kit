@@ -1,9 +1,10 @@
 import { existsSync } from 'node:fs'
-import { writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { git_gh_issue_read } from '#scripts/gh/git-gh-issue-read'
 import { git_ancestor } from '#scripts/git/git-ancestor'
 import { git_fixture_workspace, type FixtureWorkspace } from '#scripts/git/git-fixture-workspace'
+import { git_spawn } from '#scripts/git/git-spawn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_entry_adopt_branch } from './run-entry-adopt-branch'
 
@@ -33,6 +34,8 @@ const ISSUE = '1'
 const WIP_BRANCH = 'wip/x'
 const SHARED_FILE = 'shared.txt'
 const IDENTITY_EMAIL = 'fixture@example.test'
+const HOOK_MODE = 0o755
+const HOOK_REFUSAL = 'commit-msg hook refused the message'
 
 const { git, MAIN_BRANCH } = git_fixture_workspace
 
@@ -110,6 +113,7 @@ beforeEach(async () => {
 }, TIMEOUT_MS)
 
 afterEach(async () => {
+	vi.restoreAllMocks()
 	vi.unstubAllEnvs()
 	await git_fixture_workspace.close_workspace(fixture)
 })
@@ -220,7 +224,7 @@ describe('run_entry_adopt_branch.adopt — merge shape', () => {
 	)
 
 	it(
-		'aborts a conflicting merge and stops',
+		'aborts a conflicting merge and stops naming the conflicted path',
 		async () => {
 			await git(fixture.root, ['switch', '-c', WIP_BRANCH])
 			const adopted = await commit_file(SHARED_FILE, 'wip\n')
@@ -230,9 +234,103 @@ describe('run_entry_adopt_branch.adopt — merge shape', () => {
 
 			give_body(row_of(adopted))
 
-			await expect(run_entry_adopt_branch.adopt(ISSUE)).resolves.toHaveProperty('report')
+			const stop = await run_entry_adopt_branch.adopt(ISSUE)
+
+			expect(stop?.report).toContain(`conflicted in ${SHARED_FILE}`)
+			expect(stop?.notice.recommended).toContain('by hand')
 			expect(existsSync(path.join(fixture.root, '.git', 'MERGE_HEAD'))).toBe(false)
 			expect(await head()).toBe(before)
+		},
+		TIMEOUT_MS,
+	)
+})
+
+// joshuafolkken/kit#9178: a lane tree is a linked worktree on an `<N>-…` branch whose `commit-msg` hook
+// refuses a message without `#N`; git's default merge message failed there and was reported as a conflict.
+async function install_commit_message_hook(script: string): Promise<void> {
+	const hook = path.join(fixture.root, '.git', 'hooks', 'commit-msg')
+
+	await mkdir(path.dirname(hook), { recursive: true })
+	await writeFile(hook, `#!/bin/sh\n${script}\n`, { mode: HOOK_MODE })
+}
+
+async function open_lane_tree(): Promise<string> {
+	const lane = path.join(fixture.workspace, 'lane')
+
+	await git(fixture.root, ['worktree', 'add', '-b', `${ISSUE}-lane`, lane, 'main'])
+	process.chdir(lane)
+
+	return lane
+}
+
+describe('run_entry_adopt_branch.adopt — a lane tree with hooks', () => {
+	it(
+		'takes the commit in from a linked lane tree whose commit-msg hook needs the Issue number',
+		async () => {
+			const { adopted } = await make_wip()
+
+			await install_commit_message_hook(`grep -q '#${ISSUE}\\b' "$1" || exit 1`)
+			const lane = await open_lane_tree()
+
+			give_body(row_of(adopted))
+
+			await expect(run_entry_adopt_branch.adopt(ISSUE)).resolves.toBeUndefined()
+			expect(await git(lane, ['rev-parse', 'HEAD^2'])).toBe(adopted)
+		},
+		TIMEOUT_MS,
+	)
+
+	it(
+		'reports a failure that is not a conflict as git output and exit code, then aborts',
+		async () => {
+			const { adopted } = await make_wip()
+
+			give_body(row_of(adopted))
+			await install_commit_message_hook(`echo '${HOOK_REFUSAL}' >&2; exit 1`)
+			const lane = await open_lane_tree()
+			const before = await git(lane, ['rev-parse', 'HEAD'])
+			const stop = JSON.stringify(await run_entry_adopt_branch.adopt(ISSUE))
+
+			expect(stop).toMatch(new RegExp(`exited with code 1: .*${HOOK_REFUSAL}`, 'u'))
+			expect(stop).not.toMatch(/by hand|conflict/u)
+			expect(await git(lane, ['rev-parse', 'HEAD'])).toBe(before)
+			await expect(git(lane, ['rev-parse', '--verify', '--quiet', 'MERGE_HEAD'])).rejects.toThrow()
+		},
+		TIMEOUT_MS,
+	)
+})
+
+// Only the merge is made to fail; every other git call runs for real.
+function fail_merge_with(rejection: unknown): void {
+	const original = git_spawn.read
+
+	vi.spyOn(git_spawn, 'read').mockImplementation(async (arguments_, timeout_ms) => {
+		if (arguments_[0] === 'merge') throw rejection
+
+		return await original(arguments_, timeout_ms)
+	})
+}
+
+describe('run_entry_adopt_branch.adopt — how a failed merge is described', () => {
+	it.each([
+		{ rejection: { timedOut: true }, said: 'timed out after' },
+		{ rejection: 'not an execa error', said: 'exited with code unknown: ' },
+		{
+			rejection: { exitCode: 2, stdout: 0, stderr: 'git said this' },
+			said: 'code 2: git said this',
+		},
+	])(
+		'reports $said',
+		async ({ rejection, said }) => {
+			const { adopted } = await make_wip()
+
+			give_body(row_of(adopted))
+			fail_merge_with(rejection)
+
+			const stop = await run_entry_adopt_branch.adopt(ISSUE)
+
+			expect(stop?.report).toContain(said)
+			expect(stop?.notice.recommended).not.toContain('by hand')
 		},
 		TIMEOUT_MS,
 	)
