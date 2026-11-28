@@ -74,6 +74,16 @@ const DOCUMENT_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	'scratch:path': {
+		script: 'scripts/scratch/scratch-path-cli.ts',
+		description:
+			'Print a fresh path of its own for a working file a session passes to a *-file argument',
+		category: 'AI tools',
+		reference: ['<name>', 'automation', ['files']],
+		usage: {
+			examples: [{ arguments: 'comment.md', note: 'write the file there, then pass that path' }],
+		},
+	},
 	'read:files': {
 		script: 'scripts/document/read-files-cli.ts',
 		description: 'Read several files in one call so edit targets fold into one turn',

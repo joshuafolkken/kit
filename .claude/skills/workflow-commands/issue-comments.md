@@ -61,7 +61,8 @@ order, stopping at a failed comment or label; a failed close leaves the labelled
 still releases the hold:
 
 ```bash
-pnpm josh issue:already-done <N> --evidence-file .josh/tmp/evidence.md
+pnpm josh scratch:path evidence.md   # → <path>
+pnpm josh issue:already-done <N> --evidence-file <path>
 ```
 
 **The evidence file names the merging pull request or commit and, per acceptance criterion, the
@@ -78,7 +79,7 @@ one this run still owes.
 ## When a declared close condition holds
 
 The body's `## 背景` declares `- 中止条件:` and the run's finding meets it → before any commit, run
-`pnpm josh issue:premise-unmet <N> --evidence-file .josh/tmp/premise-unmet.md` with the measured
+`pnpm josh issue:premise-unmet <N> --evidence-file <path>` with the measured
 values and the reason (refusals: `scripts/issue/issue-premise-unmet-cli.ts`).
 
 With no declared line, a judgement that the work is not worth doing still parks. `- 人の判断: 要` →
@@ -87,7 +88,7 @@ refused; park with the findings, options and recommendation (`backlogrun-park.md
 ## A measurement-only Issue
 
 **Every criterion is a measurement, so no pull request closes it** → `pnpm josh issue:measured <N>
---evidence-file .josh/tmp/evidence.md` (per criterion, the result and its run), never a bare comment: an OPEN child is
+--evidence-file <path>` (per criterion, the result and its run), never a bare comment: an OPEN child is
 parked `run:stalled`. Invoking `fullrun` / `backlogrun` authorizes this close. `docs/josh-commands-backlog.md` → "`josh issue:measured`".
 
 It closes whichever way the result lands → criteria record the result, never branch on it

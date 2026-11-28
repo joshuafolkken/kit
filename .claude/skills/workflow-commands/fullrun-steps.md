@@ -10,7 +10,7 @@ File Issues with `pnpm josh issue:file` (it applies the classification labels); 
 1. **`in-progress` is already on the Issue** — `run:entry` applied it once the tree was held and the
    budget allowed the run, and `run:release <N>` takes it back off.
 2. Read the Issue and its comments off `run:entry`'s `run:prep` report (`issue-comments.md`).
-3. **Record the agreed plan** with `pnpm josh issue:plan <N> --body-file .josh/tmp/plan.md`, adding
+3. **Record the agreed plan** with `pnpm josh issue:plan <N> --body-file <path>` (`<path>`: `scratch:path`), adding
    `--title "<title>"` when the title is not in English or can be phrased more clearly (the plan goes
    into the body when it is blank and its author has write access, otherwise into a comment; its
    `### 影響を受ける既存の利用者` section is drafted with `pnpm josh plan:consumers` — `kickoff.md` step 4).
@@ -48,7 +48,7 @@ refusal, (3); a hand-off child ends, the label lifted (`run-handoff-release.ts`)
 (`run:hold --adopt`) for its claim; before its reads it stashes pre-existing changes, synchronizes
 as every entry does, pops the stash and switches a primary checkout to the issue's branch, and a failed step stops with the stash kept, naming it
 (`scripts/run/entry/run-entry-sync.ts`); every later stop releases with `run:release <N>`. (4) Record the
-agreed plan in the session language: `pnpm josh issue:plan <N> --body-file .josh/tmp/plan.md` (its consumers
+agreed plan in the session language: `pnpm josh issue:plan <N> --body-file <path>` (its consumers
 section as in `kickoff.md` step 4). (5) On (3)'s `latest: required` run
 `pnpm josh latest:if-required` and load the `dependency-update` skill; on `skip` neither runs
 (`latest-gate.md` is the single source). (6) Implement. (7) Run round 1 of the verification chain (`chain-rule.md` → "Run the review-to-merge

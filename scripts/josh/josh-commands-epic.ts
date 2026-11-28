@@ -22,21 +22,21 @@ const EPIC_COMMANDS: Record<string, CommandEntry> = {
 		usage: {
 			examples: [
 				{
-					arguments:
-						'"Epic: split the parser work" 101 102 103 --rationale-file .josh/tmp/split/rationale.md',
+					arguments: '"Epic: split the parser work" 101 102 103 --rationale-file <path>',
+					note: '<path> from scratch:path rationale.md',
 				},
 				{
 					arguments:
-						'"Epic: staged rollout" A B --rationale-file .josh/tmp/split/rationale.md--ordered --order-reason "#A -> #B: unverifiable in one pass — B ships the flag A adds once A runs live"',
+						'"Epic: staged rollout" A B --rationale-file <path> --ordered --order-reason "#A -> #B: unverifiable in one pass — B ships the flag A adds once A runs live"',
 				},
 				{
 					arguments:
-						'"Epic: ..." A B C --rationale-file .josh/tmp/split/rationale.md--chain "#A -> #C" --chain "#B -> #C" --order-reason "#A -> #C: <kind> — …" --order-reason "#B -> #C: <kind> — …"',
+						'"Epic: ..." A B C --rationale-file <path> --chain "#A -> #C" --chain "#B -> #C" --order-reason "#A -> #C: <kind> — …" --order-reason "#B -> #C: <kind> — …"',
 					note: 'a join',
 				},
 				{
 					arguments:
-						'"Epic: ..." A B --rationale-file .josh/tmp/split/rationale.md--chain "#A -> #B" --order-reason "#A -> #B: waits on another — #B also waits on the upstream release"',
+						'"Epic: ..." A B --rationale-file <path> --chain "#A -> #B" --order-reason "#A -> #B: waits on another — #B also waits on the upstream release"',
 					note: 'why B waits on A',
 				},
 				{
@@ -53,14 +53,14 @@ const EPIC_COMMANDS: Record<string, CommandEntry> = {
 					note: '#894 starts once #890 is done',
 				},
 				{
-					arguments: '--add 893 894 --decision-file .josh/tmp/why.md',
+					arguments: '--add 893 894 --decision-file <path>',
 					note: '…and record why, in one call',
 				},
 				{
 					arguments: '--reconcile 2184',
 					note: 'rewrite the body to match the recorded blocked-by, and record any order the body declared',
 				},
-				{ arguments: '--decide 893 894 --decision-file .josh/tmp/why.md' },
+				{ arguments: '--decide 893 894 --decision-file <path>' },
 				{ arguments: '--untrack 893 894', note: 'remove a child row and its connected orders' },
 			],
 			flags: [
