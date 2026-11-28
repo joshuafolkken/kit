@@ -33,9 +33,10 @@ import { run_board_theme_rk800_watch } from './run-board-theme-rk800-watch'
 // PROGRESS: the clue analysis in the panel and on the rules; the board eases into scan mode,
 // brackets hop over the data.
 // ROW: the board enters scan mode, panes of light spreading from its centre; the reconstruction
-// view takes THROUGHPUT and USAGE — the stamped fact, the lane's wireframe, the timeline whose head
-// plays, rewinds and plays through — while the panel plays the investigation in its order: each
-// clue analysed, RECONSTRUCT, the replayed figure, the padlock. The board leaves scan mode.
+// view takes THROUGHPUT and USAGE — each clue's pin, then its caption, over the timeline whose
+// head plays to the first and rewinds to the second — while the panel plays the investigation in
+// its order: each clue analysed, RECONSTRUCT, the padlock. Time stops for the rest of the board —
+// its rings stand still — until the view closes and the board leaves scan mode.
 // NOTICE: the wall scene in its order (video v9C24l-zNEs, 191 to 226 s). The order is stamped in
 // the header and the board freezes grey at once; the red wall of orders cuts in, takes two
 // crashes, each with a burst of red fragments, cracks from the palm and shatters at the peak;
@@ -52,13 +53,13 @@ const { after } = run_board_theme_rk800_after
 const { analysis, hopping_brackets, is_analyzing, scan_mode } = run_board_theme_rk800_analysis
 const { close, open } = run_board_theme_rk800_header
 const { glitch, rule_glints, scan_tint } = run_board_theme_rk800_idle
-const { SPINNER, leds } = run_board_theme_rk800_led
+const { SPINNER, leds, still_rings } = run_board_theme_rk800_led
 const { link } = run_board_theme_rk800_link
 const { note } = run_board_theme_rk800_note
 const { idle } = run_board_theme_rk800_panel
 const { ink, mix } = run_board_theme_rk800_parts
 const { rule_bar, rule_inks } = run_board_theme_rk800_rules
-const { is_stamping, stamp } = run_board_theme_rk800_stamp
+const { held_since, is_stamping, stamp } = run_board_theme_rk800_stamp
 const { build, freeze, hits_passed, wall_age, wall_wash } = run_board_theme_rk800_wall
 const { watch } = run_board_theme_rk800_watch
 
@@ -151,7 +152,9 @@ function notice_acts(draw: ThemeDraw, age: number): void {
 function rk800(draw: ThemeDraw): void {
 	const { grid, s, tick } = draw
 	const age = wall_age(s, tick)
+	const held = age < 0 ? held_since(draw) : undefined
 
+	if (held !== undefined) still_rings(draw, held)
 	leds(draw)
 	rule_inks(draw)
 	if (age < 0) board(draw)

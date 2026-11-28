@@ -83,6 +83,14 @@ function stamp(draw: ThemeDraw): void {
 	if (mode.age >= VIEW.from && !is_leaving(mode)) view(draw, mode.age)
 }
 
-const run_board_theme_rk800_stamp = { is_stamping, stamp }
+// The tick time stopped at for the rest of the board: a ROW's first, from then until its
+// reconstruction view closes; none outside that.
+function held_since(draw: ThemeDraw): number | undefined {
+	const is_held = is_stamping(draw.s) && !is_leaving(mode_of(draw))
+
+	return is_held ? draw.s.row.start : undefined
+}
+
+const run_board_theme_rk800_stamp = { held_since, is_stamping, stamp }
 
 export { run_board_theme_rk800_stamp }
