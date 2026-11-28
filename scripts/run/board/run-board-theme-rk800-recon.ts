@@ -1,16 +1,15 @@
-import { run_board_theme_draw, type Pane, type ThemeDraw } from './run-board-theme-draw'
+import { run_board_theme_draw, type ThemeDraw } from './run-board-theme-draw'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
-import type { Channel, Point } from './run-board-theme-host-types'
+import type { Point } from './run-board-theme-host-types'
 import { run_board_theme_rk800_analysis, type Reading } from './run-board-theme-rk800-analysis'
 import { run_board_theme_rk800_clues, type Card } from './run-board-theme-rk800-clues'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_guide } from './run-board-theme-rk800-guide'
+import { run_board_theme_rk800_lock } from './run-board-theme-rk800-lock'
 import { run_board_theme_rk800_mode } from './run-board-theme-rk800-mode'
 import { run_board_theme_rk800_objective } from './run-board-theme-rk800-objective'
 import { run_board_theme_rk800_parts, type Stage } from './run-board-theme-rk800-parts'
 import { run_board_theme_rk800_scrub, type Scrub } from './run-board-theme-rk800-scrub'
-import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
-import { run_board_theme_rk800_trail } from './run-board-theme-rk800-trail'
 
 // The rk800 theme's panel through a ROW: first the objective's menu
 // (`run-board-theme-rk800-objective.ts`), then the investigation in the game's order (video
@@ -22,15 +21,15 @@ import { run_board_theme_rk800_trail } from './run-board-theme-rk800-trail'
 //    red bar and the clue's card builds — a blue △ plate, a bold blue heading, a thin line
 //    (218.4 s, 222.6 s).
 // 2. The tally full: PROCESSING DATA, the bar blue, the RECONSTRUCT prompt (223.78 s).
-// 3. The reconstruction (225.35 s on): the replayed figure — the lane's fields as thin white
-//    outlines, the board's own data in the figure's place — moves with the timeline's head, its
-//    earlier places left as dimmer outlines where the game's figure stands doubled; the tutorial's
-//    lines at the upper right, REWIND TO SEARCH FOR A NEW CLUE as the head rewinds (361 to 364 s),
-//    then USE THE RIGHT STICK TO MOVE THE CAMERA (364 to 367 s). At the completion the figure
-//    stands still and the padlock opens over it, white, then blue (369.5 to 371 s).
+// 3. The reconstruction (225.35 s on): the tutorial's lines at the upper right, REWIND TO SEARCH
+//    FOR A NEW CLUE as the head rewinds (361 to 364 s), then USE THE RIGHT STICK TO MOVE THE
+//    CAMERA (364 to 367 s); at the page's centre the padlock, drawn through the rewind and
+//    opening blue at the completion (369.5 to 371 s; `run-board-theme-rk800-lock.ts`).
+// Left out: the replayed figure — a human figure does not read in the panel's rows, and boxes in
+// its place were a shell.
 //
 // Chosen, the source not giving them: the share of a clue's time the reticle takes to reach it,
-// where the cards stand in the panel, the figure's width and how far apart its earlier places are.
+// and where the cards stand in the panel.
 
 const { repeated } = run_board_theme_host_grid
 const { BLANK, PAIR, clear_pane, put_in, share_of } = run_board_theme_draw
@@ -38,14 +37,13 @@ const { ANALYSIS, PANEL, RGB, STAMP } = run_board_theme_rk800_data
 const { COLLECTING, FINISH, PROCESSING, bar, finished_head, readout, reticle, running_head } =
 	run_board_theme_rk800_analysis.parts
 const { finish_prompt, tally_line } = run_board_theme_rk800_analysis.parts
-const { bold, duo, mix, on, ring, stage_of } = run_board_theme_rk800_parts
+const { duo, on, ring, stage_of } = run_board_theme_rk800_parts
 const { CLUE_LAND: LAND, MOMENTS } = run_board_theme_rk800_clues
 const { HINTS, hint } = run_board_theme_rk800_guide
+const { padlock } = run_board_theme_rk800_lock
 const { is_standing, objective } = run_board_theme_rk800_objective
 const { read_age } = run_board_theme_rk800_scrub
-const { LOCK } = run_board_theme_rk800_tables
 const { VIEW_STAY } = run_board_theme_rk800_mode
-const { steps } = run_board_theme_rk800_trail
 
 // Where the cards stand: the first two on the row under the head, the third under the readout;
 // on a panel of the usual height or taller the last clue's card stands on the panel's last row
@@ -55,9 +53,6 @@ const CARD_ROWS = { top: 1, low: 5, text_x: 2, least: 6 }
 // The ticks a tutorial message stands at the least, to be read: 1.35 s, so a page of the usual
 // length holds both.
 const HINT_STAY = 27
-// The figure: the share of the panel's width it may take, and the cells a field's frame adds to
-// its text; where its earlier places stand is `run-board-theme-rk800-trail.ts` → `steps`.
-const FIGURE = { share: 0.6, pad: 4 }
 
 // The panel at a tick: its stage, the scrub, the lane's clues and the frame being drawn.
 interface View {
@@ -112,8 +107,8 @@ function card_at(view: View, index: number, at: Point): void {
 	duo(pane, { x: at.x + CARD_ROWS.text_x, y: at.y }, words, RGB.blue)
 }
 
-// The rows the reconstruction's figure and padlock stand up from the panel's last, left to the
-// last clue's card: one on a panel of the usual height or taller, none on a shorter one.
+// The rows at the panel's foot left to the last clue's card: one on a panel of the usual height
+// or taller, none on a shorter one.
 function kept_rows(stage: Stage): number {
 	return stage.bottom + 1 >= PANEL.rows ? 1 : 0
 }
@@ -198,64 +193,6 @@ function prompting(view: View): void {
 	foot(view)
 }
 
-// The lane's fields the figure's boxes are sized by, cut so the figure keeps to its share of the
-// panel.
-function figure_texts(view: View): Array<string> {
-	let room = Math.floor(view.stage.right * FIGURE.share)
-	const texts: Array<string> = []
-
-	for (const { title } of view.cards) {
-		const text = title.slice(0, Math.max(0, room - FIGURE.pad))
-
-		if (text !== '') texts.push(text)
-		room -= text.length + FIGURE.pad
-	}
-
-	return texts
-}
-
-// The figure's three rows: the lane's fields side by side as empty boxes, each as wide as its
-// field's text would make it — a moving shape, the stand-in for the game's line-art figure; the
-// words themselves stand in the area's boxes and on the panel's last row.
-function figure_rows(view: View): Array<string> {
-	const widths = figure_texts(view).map((text) => text.length + PAIR)
-	const inners = widths.map((width) => repeated('─', width))
-
-	return [
-		inners.map((inner) => `┌${inner}┐`).join(''),
-		widths.map((width) => `│${repeated(' ', width)}│`).join(''),
-		inners.map((inner) => `└${inner}┘`).join(''),
-	]
-}
-
-// The figure's rows at column `x`; a place left of the panel is not drawn.
-function lay(pane: Pane, at: Point, rows: ReadonlyArray<string>, style: string): void {
-	for (const [index, row] of rows.entries()) put_in(pane, { x: at.x, y: at.y + index }, row, style)
-}
-
-// The figure's earlier places behind it, the farthest first and dimmest: to its right, drawn
-// while the head rewinds alone — the page shows no head playing on.
-function trails(view: View, at: Point): void {
-	const rows = figure_rows(view)
-
-	for (const { shift, style } of steps()) {
-		lay(view.stage.pane, { x: at.x + shift, y: at.y }, rows, style)
-	}
-}
-
-// The replayed figure where the head stands on its track, its earlier places behind it as dimmer
-// outlines; none once it stands still.
-function figure(view: View): void {
-	const { stage, scrub } = view
-	const rows = figure_rows(view)
-	const travel = Math.max(0, stage.right - 1 - (rows[0]?.length ?? 0))
-	const x = 1 + Math.round((scrub.head / Math.max(1, scrub.width - 1)) * travel)
-	const at = { x, y: stage.bottom - PAIR - kept_rows(stage) }
-
-	if (scrub.is_rewinding) trails(view, at)
-	lay(stage.pane, at, rows, bold(RGB.white))
-}
-
 // The ticks the reconstruction's page has stood and those it stands in all: from its first clue
 // confirmed, through the rest of the lane's typing, to the view's close.
 function page_ticks(scrub: Scrub): { age: number; life: number } {
@@ -275,24 +212,11 @@ function tutorial(stage: Stage, scrub: Scrub): void {
 	hint(stage.pane, { right: stage.right, y: 1 }, is_second ? HINTS.camera : HINTS.rewind)
 }
 
-// The padlock over the still figure once the lane has typed: its shackle half open, then swung
-// clear, its ink easing from white to blue.
-function padlock(stage: Stage, row: Channel): void {
-	const x = Math.floor(stage.right / PAIR) - 1
-	const y = stage.bottom - PAIR - PAIR - kept_rows(stage)
-	const [back, shackle] = row.cooled >= LOCK.open ? [1, LOCK.swung] : [0, LOCK.half]
-	const style = bold(mix(RGB.white, RGB.blue, share_of(row.cooled, LOCK.open, LOCK.blue)))
-
-	if (row.is_typing) return
-	put_in(stage.pane, { x: x - back, y }, shackle, style)
-	put_in(stage.pane, { x, y: y + 1 }, LOCK.body, style)
-}
-
 // The reconstruction: the prompt as it stood when the page turned — its word typing on and its
 // marker sliding in where they had not finished, the marker then staying at the word's end — and
 // the ring, yellow and quick while the lane types; the tutorial, which stands on past the
-// completion so it can be read, the replayed figure, the padlock at its completion, and the last
-// clue's card kept under them.
+// completion so it can be read, the padlock at the page's centre
+// (`run-board-theme-rk800-lock.ts`), and the last clue's card kept under them.
 function replaying(view: View): void {
 	const { stage, scrub, draw } = view
 	const is_open = !scrub.is_done
@@ -305,8 +229,7 @@ function replaying(view: View): void {
 		is_open ? RGB.yellow : RGB.blue,
 	)
 	tutorial(stage, scrub)
-	figure(view)
-	padlock(stage, draw.s.row)
+	padlock(stage, scrub, kept_rows(stage))
 	kept_card(view)
 }
 
@@ -334,6 +257,6 @@ function panel(draw: ThemeDraw, scrub: Scrub): void {
 	else investigation({ stage, scrub, cards: scrub.cards, draw })
 }
 
-const run_board_theme_rk800_recon = { clue_share, figure_rows, is_replaying, panel }
+const run_board_theme_rk800_recon = { clue_share, is_replaying, panel }
 
 export { run_board_theme_rk800_recon }

@@ -61,10 +61,10 @@ const ENTER = { step: 2, pause: 2, fade: 4 }
 
 // ROW's moments and clues are `run-board-theme-rk800-clues.ts`.
 
-// ROW's padlock (video JASyd9kQqnM, 370 s): white and half open the tick the lane has typed, blue
-// and fully open within the measured 20 to 30 ticks. Its glyphs, the tick its shackle swings clear
-// and the ticks its ink takes to blue are this theme's choice; a ROW's sounds read `open` too.
-const LOCK = { open: 8, blue: 14, half: '┌─╴', swung: '┌┐', body: '▐█▌' }
+// ROW's padlock (video JASyd9kQqnM, 370 s; `run-board-theme-rk800-lock.ts`): the ticks after the
+// lane has typed at which its shackle lifts clear — this theme's choice, inside the measured 20 to
+// 30 ticks the game's takes to stand open and blue; a ROW's sounds read `open` too.
+const LOCK = { open: 8 }
 
 const run_board_theme_rk800_tables = {
 	ENTER,

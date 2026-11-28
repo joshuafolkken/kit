@@ -64,6 +64,12 @@ const HINTS: Record<'rewind' | 'camera', Hint> = {
 	],
 }
 
+function line_width(line: Line): number {
+	return line.reduce((sum, [text]) => sum + text.length, 0)
+}
+
+// The widest of the tutorial's lines, in cells.
+const HINT_W = Math.max(...Object.values(HINTS).flatMap((lines) => lines.map(line_width)))
 // The ticks after the first clue's confirmation its stamp sounds
 // (`run-board-sound-palettes-rk800.ts`).
 const FACT = { lag: 10 }
@@ -97,10 +103,6 @@ const JOINED: ReadonlyArray<Line> = [
 		[` ${STAMP.thin}`, false],
 	],
 ]
-
-function line_width(line: Line): number {
-	return line.reduce((sum, [text]) => sum + text.length, 0)
-}
 
 // A line's words from `at` on, each in its weight.
 function runs_at(pane: Pane, at: Point, line: Line): void {
@@ -274,7 +276,7 @@ function overlay(scrub: Scrub): void {
 	pin(scrub)
 }
 
-const run_board_theme_rk800_guide = { FACT, HINTS, PIN, dots, hint, overlay, pinned }
+const run_board_theme_rk800_guide = { FACT, HINTS, HINT_W, PIN, dots, hint, overlay, pinned }
 
 export { run_board_theme_rk800_guide }
 export type { Hint }
