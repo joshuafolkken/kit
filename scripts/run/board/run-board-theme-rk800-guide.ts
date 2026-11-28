@@ -20,9 +20,9 @@ import { run_board_theme_rk800_scrub, type Scrub } from './run-board-theme-rk800
 //   236 s; 361 s);
 // - a found clue's caption: white words, the key ones bold, a lock left of them (233 to 235 s); at
 //   the upper left with a small blue time under it and a thin line across the screen at its level
-//   (361 to 364 s). Mapping: each of the lane's clues as its box stands solid — its label thin and
-//   its value bold, the words of its card (`run-board-theme-rk800-clues.ts`), over the head's time
-//   then;
+//   (361 to 364 s). Mapping: each labelled clue of the lane as its box stands solid — the line of
+//   its card (`run-board-theme-rk800-clues.ts`) over the head's time then; its value stands in the
+//   box alone;
 // - small blue dots drifting over the scene (363 s, 370 s).
 // Left out: the controller's line-art under the tutorial — five rows of it do not fit the area.
 // Chosen: the card's words, the lock's glyph, the ticks the blue plate stays, the card's delay, and
@@ -198,16 +198,14 @@ function confirm_head(field: Field, scrub: Scrub): number {
 	return heads.find((head) => built(field, { ...scrub, head }) === PAIR) ?? scrub.head
 }
 
-// A labelled clue's caption: its card's line thin and its heading bold on the first row, and the
-// head's time at its confirmation under them, in blue.
-function clue_pieces(card: Card, code: string): [Piece, Piece, Piece] {
+// A labelled clue's caption: its card's line on the first row and the head's time at its
+// confirmation under it, in blue. Its value is not repeated — the box under it carries it.
+function clue_pieces(card: Card, code: string): [Piece, Piece] {
 	const x = STAMP.text_x
-	const lead = card.line.length + 1
 
 	return [
 		{ at: { x, y: 0 }, text: card.line, after: 0, style: ink(RGB.soft) },
-		{ at: { x: x + lead, y: 0 }, text: card.title, after: lead, style: bold(RGB.white) },
-		{ at: { x, y: 1 }, text: code, after: lead + card.title.length, style: ink(RGB.blue) },
+		{ at: { x, y: 1 }, text: code, after: card.line.length, style: ink(RGB.blue) },
 	]
 }
 
@@ -244,10 +242,10 @@ function clue_caption(scrub: Scrub): void {
 	const [field, card] = found
 	const head = confirm_head(field, scrub)
 	const pieces = clue_pieces(card, time_code({ ...scrub, head }))
-	const [, value] = pieces
+	const [label] = pieces
 
 	typed(scrub.pane, Infinity, pieces)
-	caption_rule(scrub, value.at.x + value.text.length + 1)
+	caption_rule(scrub, label.at.x + label.text.length + 1)
 }
 
 // The blue dots, drawn first: each drifts a cell left every `pace` ticks over the rows above the
