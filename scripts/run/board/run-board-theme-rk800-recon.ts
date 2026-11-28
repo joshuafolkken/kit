@@ -184,8 +184,8 @@ function lay(pane: Pane, at: Point, rows: ReadonlyArray<string>, style: string):
 	for (const [index, row] of rows.entries()) put_in(pane, { x: at.x, y: at.y + index }, row, style)
 }
 
-// The figure's earlier places behind it, the farthest first and dimmest: to its right while the
-// head rewinds, to its left while it plays.
+// The figure's earlier places behind it, the farthest first and dimmest: to its right, drawn
+// while the head rewinds alone — the page shows no head playing on.
 function trails(view: View, at: Point): void {
 	const rows = figure_rows(view, true)
 
@@ -203,7 +203,7 @@ function figure(view: View): void {
 	const x = 1 + Math.round((scrub.head / Math.max(1, scrub.width - 1)) * travel)
 	const at = { x, y: stage.bottom - PAIR }
 
-	if (!scrub.is_done) trails(view, at)
+	if (scrub.is_rewinding) trails(view, at)
 	lay(stage.pane, at, rows, bold(RGB.white))
 }
 
