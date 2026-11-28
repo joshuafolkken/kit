@@ -1,5 +1,6 @@
 import { run_board_theme_draw, type Pane } from './run-board-theme-draw'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
+import { run_board_theme_rk800_clues } from './run-board-theme-rk800-clues'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 import { run_board_theme_rk800_scrub, type Scrub } from './run-board-theme-rk800-scrub'
@@ -17,6 +18,7 @@ import { run_board_theme_rk800_scrub, type Scrub } from './run-board-theme-rk800
 
 const { repeated } = run_board_theme_host_grid
 const { PAIR, clamped, put_in } = run_board_theme_draw
+const { is_title } = run_board_theme_rk800_clues
 const { RGB, TIMELINE } = run_board_theme_rk800_data
 const { bold, ink, mix } = run_board_theme_rk800_parts
 const { far_cell } = run_board_theme_rk800_scrub
@@ -57,11 +59,13 @@ const UNBUILT: Sketch = {
 }
 const CROSSED: Sketch = { edge: '╌', inks: { title: ink(CROSSING_TEXT), line: DOTS } }
 
-// A field's box in the mesh: its text and its columns.
+// A field's box in the mesh: its text and its columns; `is_bare` where the box keeps its text's
+// width but shows none of it — the title's, whose words stand on the panel's last row alone.
 interface Field {
 	text: string
 	x: number
 	w: number
+	is_bare: boolean
 }
 
 // The boxes' two rows, counted up from the pane's last.
@@ -83,11 +87,12 @@ function fields_in(scrub: Scrub): Array<Field> {
 	const fields: Array<Field> = []
 	let x = MESH.left
 
-	for (const { title } of scrub.cards) {
-		const text = title.slice(0, Math.max(0, limit - x - FRAME.pad))
+	for (const card of scrub.cards) {
+		const text = card.title.slice(0, Math.max(0, limit - x - FRAME.pad))
+		const width = text.length + FRAME.pad
 
-		if (text.length >= FRAME.least) fields.push({ text, x, w: text.length + FRAME.pad })
-		x += text.length + FRAME.pad + FRAME.gap
+		if (text.length >= FRAME.least) fields.push({ text, x, w: width, is_bare: is_title(card) })
+		x += width + FRAME.gap
 	}
 
 	return fields
@@ -127,8 +132,8 @@ function box_top(scrub: Scrub, field: Field, inks: ClueInks): void {
 	const shown = scrub.is_done ? 1 : clamped((sweep_x(scrub) - field.x - field.w) / FRAME.fade)
 	const style = shown >= 1 ? inks.title : ink(mix(CROSSING_TEXT, RGB.white, shown))
 
-	put_in(scrub.pane, { x: field.x, y }, `┌ ${field.text} ┐`, inks.line)
-	put_in(scrub.pane, { x: field.x + PAIR, y }, field.text, style)
+	put_in(scrub.pane, { x: field.x, y }, `┌${repeated('─', field.w - PAIR)}┐`, inks.line)
+	if (!field.is_bare) put_in(scrub.pane, { x: field.x + 1, y }, ` ${field.text} `, style)
 }
 
 // A box not yet solid, on both its rows: its corner dots and `edge` between them.
@@ -148,7 +153,7 @@ function sketched(scrub: Scrub, field: Field, look: Sketch): void {
 	const [y] = mesh_rows(scrub.pane)
 
 	sketch(scrub, field, repeated(look.edge, field.w - PAIR), look.inks.line)
-	put_in(scrub.pane, { x: field.x + 1, y }, ` ${field.text} `, look.inks.title)
+	if (!field.is_bare) put_in(scrub.pane, { x: field.x + 1, y }, ` ${field.text} `, look.inks.title)
 }
 
 // A box the head is past: solid edges round its text.

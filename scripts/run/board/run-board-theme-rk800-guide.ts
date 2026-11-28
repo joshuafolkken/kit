@@ -215,9 +215,9 @@ function captioned(scrub: Scrub): [Field, Card] | undefined {
 	const solid = fields_in(scrub).filter((each) => built(each, scrub) === PAIR)
 
 	for (const field of solid.toReversed()) {
-		const card = scrub.cards.find((each) => each.line !== '' && each.title.startsWith(field.text))
+		const card = scrub.cards.find((each) => each.title.startsWith(field.text))
 
-		if (card !== undefined) return [field, card]
+		if (card !== undefined && !field.is_bare) return [field, card]
 	}
 
 	return undefined

@@ -83,6 +83,11 @@ const STRETCHES = [
 	{ from: 0.03, until: 0.2 },
 ] as const
 
+// Whether a clue's card is the lane's title: the one with no line under its heading.
+function is_title(card: Card): boolean {
+	return card.line === ''
+}
+
 // The share of the typing by which the last clue is read: ahead of `analysed`, so its card stands
 // long enough to be read before the reconstruction takes the panel at `first`. Chosen.
 const CLUES_READ = 0.45
@@ -98,6 +103,7 @@ const run_board_theme_rk800_clues = {
 	STRETCHES,
 	clue_times,
 	fields_of,
+	is_title,
 	lead_ticks,
 }
 
