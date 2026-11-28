@@ -224,6 +224,15 @@ describe('cli_body.read_file_or_stdin — where a body file may sit', () => {
 			'write it to the path `pnpm josh scratch:path body.md` prints instead',
 		)
 	})
+
+	it('names `<name>` for a body file name `scratch:path` would refuse', () => {
+		const directory = path.dirname(repository.write(UNIGNORED_DIRECTORY, DONE))
+		const target = path.join(directory, 'my notes.md')
+
+		writeFileSync(target, DONE)
+
+		expect(() => cli_body.read_file_or_stdin(target)).toThrow('`pnpm josh scratch:path <name>`')
+	})
 })
 
 describe('cli_body.read_result — the read that does not throw', () => {

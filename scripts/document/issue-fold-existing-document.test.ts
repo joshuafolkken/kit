@@ -41,7 +41,8 @@ describe('existing issue fold procedure', () => {
 	})
 
 	it('documents complete-draft input and the ordinary filing fallback', () => {
-		expect(REFERENCE).toContain('--body-file .josh/tmp/draft.md')
+		// The draft sits at the path `scratch:path` prints, not a fixed shared name (#9168).
+		expect(REFERENCE).toContain('"<title>" --body-file <path>')
 		expect(REFERENCE).toContain('`separate` returns to the ordinary filing path')
 	})
 })

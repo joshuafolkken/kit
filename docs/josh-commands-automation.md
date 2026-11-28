@@ -615,7 +615,7 @@ The merge refuses an open checkbox neither ticked nor marked (`マージ後の�
 Fold duplicates into a target: untrack, close as not planned; a failed write lists the writes done.
 
 ```bash
-pnpm josh issue:consolidate 6559 6567 6568 --body-file .josh/tmp/body.md --demote
+pnpm josh issue:consolidate 6559 6567 6568 --body-file <path> --demote
 ```
 
 **Options:**
@@ -649,7 +649,7 @@ Follow-up git workflow.
 ```bash
 pnpm josh followup "PR title #N"                                                 # merges (default)
 pnpm josh followup "PR title #N" --notify-message "Implemented X:\n- change 1"
-pnpm josh followup "PR title #N" --notify-message-file .josh/tmp/completion.md
+pnpm josh followup "PR title #N" --notify-message-file <path>
 pnpm josh followup "PR title #N" --ai-review-ignore-reason "false positive"
 pnpm josh followup "PR title #N" --no-merge                                      # do the work, leave the PR open
 ```
@@ -687,7 +687,7 @@ Send Telegram notification.
 
 ```bash
 pnpm josh notify --task-type planning --issue-url "https://..." --body="- bullet 1\n- bullet 2"
-pnpm josh notify --task-type confirmation --issue-url "https://..." --body-file .josh/tmp/r.md --recommended "Go" --alternative "Wait"
+pnpm josh notify --task-type confirmation --issue-url "https://..." --body-file <path> --recommended "Go" --alternative "Wait"
 ```
 
 **Options:**

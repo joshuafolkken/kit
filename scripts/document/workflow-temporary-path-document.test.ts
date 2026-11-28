@@ -17,9 +17,9 @@ const PRINTED_PATH_SOURCES = ['brief-path`', 'scratch:path']
 // name ending in `.md`, no `<placeholder>` in it (joshuafolkken/kit#9168).
 const TEMP_RUN = /\.josh\/tmp\/[\w./-]+/gu
 const MARKDOWN_END = /\.md\.*$/u
+// `docs/josh-commands-*.md` are generated from `scripts/josh/josh-commands-*.ts`, so reading them
+// checks the usage examples `josh help` prints as well.
 const PROSE_DIRECTORIES = [DIRECTORY, 'docs', 'prompts/collaboration-workflow']
-// `docs/josh-commands-*.md` and the catalog are generated from `scripts/josh/josh-commands-*.ts`.
-const GENERATED_DOCUMENT = /^docs\/josh-command/u
 const BODY_NAME = '.josh/tmp/body.md'
 // Sentences another document test still quotes whole; each goes when its pinning test is reworded.
 const PINNED: ReadonlyArray<[string, string]> = [
@@ -53,7 +53,6 @@ function fixed_names_in(text: string): Array<string> {
 
 function fixed_names(): Array<[string, string]> {
 	return PROSE_DIRECTORIES.flatMap((directory) => markdown_files(directory))
-		.filter((file) => !GENERATED_DOCUMENT.test(file))
 		.flatMap((file) =>
 			fixed_names_in(readFileSync(file, 'utf8')).map((name): [string, string] => [file, name]),
 		)

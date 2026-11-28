@@ -123,7 +123,7 @@ Before filing: say whether an issue like this exists and which epic it belongs t
 ```bash
 pnpm josh issue:scout "Stop the gate re-running after every edit"
 pnpm josh issue:scout "<title>" --body "parent: #1246"
-pnpm josh issue:scout "<title>" --body-file .josh/tmp/draft.md
+pnpm josh issue:scout "<title>" --body-file <path>
 ```
 
 **Options:**
@@ -144,11 +144,11 @@ Duplicates are scored by title token overlap: ≥2 significant shared words and 
 File an Issue: filing cap, fold, one pass naming each refusal (lint, Origin, auto-ok, start condition, WIP cap, scout), labels, epic:bundle.
 
 ```bash
-pnpm josh issue:file "<title>" --body-file .josh/tmp/body.md
-pnpm josh issue:file "<title>" --body-file .josh/tmp/body.md --route tier-a --repo joshuafolkken/kit
-pnpm josh issue:file "<title>" --body-file .josh/tmp/body.md --distinct 2801,2795
+pnpm josh issue:file "<title>" --body-file <path>
+pnpm josh issue:file "<title>" --body-file <path> --route tier-a --repo joshuafolkken/kit
+pnpm josh issue:file "<title>" --body-file <path> --distinct 2801,2795
 pnpm josh issue:file --batch .josh/tmp/deferred --route tier-a
-pnpm josh issue:file --batch .josh/tmp/deferred.md --route tier-a
+pnpm josh issue:file --batch <path> --route tier-a
 ```
 
 **Options:**
@@ -289,8 +289,8 @@ A number that resolves to nothing or a failed read is named on stderr rather tha
 Post one comment to an issue from a file, so no shell expands the body.
 
 ```bash
-pnpm josh issue:comment 2304 --body-file .josh/tmp/park.md   # the body from a file — no shell evaluates it
-pnpm josh issue:comment 2304 --body "a short note"           # inline, for a body with no backticks or $
+pnpm josh issue:comment 2304 --body-file <path>      # the body from a file — no shell evaluates it
+pnpm josh issue:comment 2304 --body "a short note"   # inline, for a body with no backticks or $
 ```
 
 **Options:**
@@ -316,7 +316,7 @@ Detail: `docs/maintainers/josh-commands-backlog-rationale.md` → "`josh issue:c
 Replace an issue's body with a file that passes issue:lint.
 
 ```bash
-pnpm josh issue:body 6982 --body-file .josh/tmp/issue-6982-body.md
+pnpm josh issue:body 6982 --body-file <path>
 ```
 
 **Options:**
@@ -353,7 +353,7 @@ The one path that moves the `- 取り込むブランチ:` row after `run:handoff
 Record a plan: normalize the title, fill a blank body or comment, apply run:planned.
 
 ```bash
-pnpm josh issue:plan 4134 --body-file .josh/tmp/plan.md --title "Add issue:plan" --planned   # kickoff's three writes
+pnpm josh issue:plan 4134 --body-file <path> --title "Add issue:plan" --planned   # kickoff's three writes
 ```
 
 **Options:**
@@ -423,7 +423,7 @@ pnpm josh plan:scaffold 123 scripts/a.ts scripts/b.ts   # the files this plan to
 Exit an issue whose declared close condition holds: post the verdict, close it as not planned, release the hold.
 
 ```bash
-pnpm josh issue:premise-unmet 7249 --evidence-file .josh/tmp/premise-unmet.md   # comment, not-planned close, release — in that order
+pnpm josh issue:premise-unmet 7249 --evidence-file <path>   # comment, not-planned close, release — in that order
 ```
 
 **Options:**
@@ -441,7 +441,7 @@ A body declaring `- 人の判断: 要` is refused with nothing written: park it 
 Exit an issue whose work is already merged: post the evidence, apply already-done, close it when a cited PR is merged or a cited commit is on main, release the hold.
 
 ```bash
-pnpm josh issue:already-done 4130 --evidence-file .josh/tmp/already-done.md   # comment, label, close on a merged PR or a commit on main, release — in that order
+pnpm josh issue:already-done 4130 --evidence-file <path>   # comment, label, close on a merged PR or a commit on main, release — in that order
 ```
 
 **Options:**
@@ -459,8 +459,8 @@ See `issue-comments.md` → "When the work turns out to be already merged". Step
 Complete a measurement-only issue: post the result, label it measured, close it, release the hold.
 
 ```bash
-pnpm josh issue:measured 4452 --evidence-file .josh/tmp/measured.md           # comment, label, close, release — in that order
-pnpm josh issue:measured 4452 --unmet --evidence-file .josh/tmp/measured.md   # the measurement fell short of the expected effect: measured:unmet as well
+pnpm josh issue:measured 4452 --evidence-file <path>           # comment, label, close, release — in that order
+pnpm josh issue:measured 4452 --unmet --evidence-file <path>   # the measurement fell short of the expected effect: measured:unmet as well
 ```
 
 **Options:**
@@ -500,7 +500,7 @@ Rows come from the npm registry. A top lead of 15%+ is `clear` (Tier A), else `c
 Check an issue body file for the template's required headings.
 
 ```bash
-pnpm josh issue:lint .josh/tmp/issue-body.md
+pnpm josh issue:lint <path>
 ```
 
 <!-- /usage -->
