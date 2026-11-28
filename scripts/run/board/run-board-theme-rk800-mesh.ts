@@ -7,32 +7,27 @@ import { run_board_theme_rk800_replay, type ClueInks } from './run-board-theme-r
 import type { Scrub } from './run-board-theme-rk800-scrub'
 
 // The rk800 theme's reconstruction of the lane itself, in the open part of a ROW's area between
-// the stamp and the timeline. A dotted scan mesh, its alternate row offset by half a pitch, with a
-// bright wave at the timeline head's column and the nodes it has passed a little brighter. The new
-// lane's fields as wireframe boxes in the mesh: corner dots, then dashed edges as the head crosses
-// a box, then solid edges and the field's text fading in. Two dim copies of the lane's row offset
-// from its outline, sliding onto it at the head.
+// the stamp and the timeline: the board's own data as the replayed wireframe. The new lane's fields
+// as wireframe boxes: corner dots, then dashed edges as the head crosses a box, then solid edges
+// and the field's text fading in; the head rewinding takes them apart again. Two dim copies of the
+// lane's row offset from its outline, sliding onto it at the head.
 //
-// Source (video JASyd9kQqnM, The Hostage): the reconstruction 358–372 s, its wireframe figure and
-// timeline at 361 / 367 / 370 s. The mesh, the ghosts and the fields' boxes as drawn here: source
-// unconfirmed.
+// Source (video JASyd9kQqnM, The Hostage): the replayed figure, a thin white outline that moves
+// with the timeline's head and stands doubled where its poses overlap, 226 to 237 s and 354 to 372 s.
 
 const { cell_at, code_points, repeated } = run_board_theme_host_grid
 const { PAIR, clamped, put_in } = run_board_theme_draw
 const { RGB, TIMELINE } = run_board_theme_rk800_data
-const { bold, ink, mix } = run_board_theme_rk800_parts
+const { ink, mix } = run_board_theme_rk800_parts
 const { fields_of } = run_board_theme_rk800_replay
 
-// The mesh: the column it starts on (right of the stamp), its pitch, and how wide the wave is.
-const MESH = { left: 22, pitch: 4, wave: 2, up: 5 }
+// The boxes: the column they start on (right of the stamp) and their rows, counted up from the last.
+const MESH = { left: 22, up: 5 }
 // A field's box: the cells its frame adds to its text, the gap to the next, the columns its text
 // takes to fade in behind the head.
 const FRAME = { pad: 4, gap: 1, fade: 4, least: 2 }
 // The ghosts: how far off the outline they start, and how dim they are.
 const GHOST = { off: 3, dim: 0.6, art_up: 3 }
-const WAVE = bold(RGB.cyan)
-const PASSED = ink(mix(RGB.steel, RGB.soft, 1 / PAIR))
-const AHEAD = ink(mix(RGB.steel, RGB.night, 1 / PAIR))
 const DOTS = ink(RGB.steel)
 
 // A field's box in the mesh: its text and its columns.
@@ -49,37 +44,16 @@ function put_free(pane: Pane, at: Point, ch: string, style: string): void {
 	if (here[0] === ' ') put_in(pane, at, ch, style)
 }
 
-// The mesh's two rows, counted up from the pane's last.
+// The boxes' two rows, counted up from the pane's last.
 function mesh_rows(pane: Pane): [number, number] {
 	const top = pane.box.h - MESH.up
 
 	return [top, top + 1]
 }
 
-// The head's column in the pane; left of everything while it rewinds, so what it has built unbuilds.
+// The head's column in the pane.
 function head_x(scrub: Scrub): number {
 	return TIMELINE.track_x + scrub.head
-}
-
-// A node's style by where it lies from the head: the wave on it, passed, or still ahead.
-function node_ink(x: number, scrub: Scrub): string {
-	if (Math.abs(x - head_x(scrub)) <= MESH.wave) return WAVE
-	const is_behind = scrub.is_done || (!scrub.is_rewinding && x < head_x(scrub))
-
-	return is_behind ? PASSED : AHEAD
-}
-
-// The dotted mesh over the area's blank cells right of the stamp.
-function mesh(scrub: Scrub): void {
-	const { pane } = scrub
-
-	for (const [index, y] of mesh_rows(pane).entries()) {
-		const from = MESH.left + (index % PAIR) * (MESH.pitch / PAIR)
-
-		for (let x = from; x < pane.box.w - 1; x += MESH.pitch) {
-			put_free(pane, { x, y }, '·', node_ink(x, scrub))
-		}
-	}
 }
 
 // One letter of the lane's row as its two ghosts: over and under the outline, closing in on it the
@@ -124,7 +98,7 @@ function fields_in(draw: ThemeDraw, scrub: Scrub): Array<Field> {
 
 // How far a box is built: 0 its corner dots, 1 dashed as the head crosses it, 2 solid behind the head.
 function built(field: Field, scrub: Scrub): number {
-	const x = scrub.is_rewinding ? -1 : head_x(scrub)
+	const x = head_x(scrub)
 
 	if (scrub.is_done || x >= field.x + field.w) return PAIR
 
@@ -172,6 +146,6 @@ function boxes(draw: ThemeDraw, scrub: Scrub, inks: ClueInks): void {
 	for (const field of fields_in(draw, scrub)) box(scrub, field, inks)
 }
 
-const run_board_theme_rk800_mesh = { boxes, built, ghosts, mesh }
+const run_board_theme_rk800_mesh = { boxes, built, ghosts }
 
 export { run_board_theme_rk800_mesh }

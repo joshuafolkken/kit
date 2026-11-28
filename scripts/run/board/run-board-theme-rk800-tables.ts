@@ -67,14 +67,34 @@ const RESULTS = {
 // A menu's entrance: the ticks between its items' bars, the pause before their labels, and a fade.
 const ENTER = { step: 2, pause: 2, fade: 4 }
 
-// ROW's clue cards: where along the timeline their ticks stand.
-const CARD_AT = { first: 0.3, second: 0.55, third: 0.85 }
+// ROW's clues: how far through the lane's typing each is read — the panel's analysis fills until
+// then, and its card appears — and where along the timeline its card hangs.
+const CARD_AT = { first: 0.2, second: 0.4, third: 0.6 }
+const CARD_X = { first: 0.3, second: 0.55, third: 0.85 }
+// The share of a clue's time the reticle takes to come onto it; the gauge fills over the rest. Chosen.
+const CLUE_LAND = 0.25
+
+// ROW's replay, in shares of the lane's typing (video JASyd9kQqnM, The Hostage, in its order): the
+// head plays on while the clues are analysed, as far as `reach` of the track; from `from` it rewinds
+// to the left end (362 to 366 s), and from `back` it plays the whole track through to the
+// completion (366 to 370 s). Chosen: the three shares.
+const REPLAY = { from: 0.75, back: 0.83, reach: 0.9 }
 
 // ROW's padlock (video JASyd9kQqnM, 370 s): white and half open the tick the lane has typed, blue
 // and fully open within the measured 20 to 30 ticks. Its glyphs, the tick its shackle swings clear
 // and the ticks its ink takes to blue are this theme's choice; a ROW's sounds read `open` too.
 const LOCK = { open: 8, blue: 14, half: '┌─╴', swung: '┌┐', body: '▐█▌' }
 
-const run_board_theme_rk800_tables = { CARD_AT, ENTER, LED, LOCK, NOTE, RESULTS }
+const run_board_theme_rk800_tables = {
+	CARD_AT,
+	CARD_X,
+	CLUE_LAND,
+	ENTER,
+	LED,
+	LOCK,
+	NOTE,
+	REPLAY,
+	RESULTS,
+}
 
 export { run_board_theme_rk800_tables }

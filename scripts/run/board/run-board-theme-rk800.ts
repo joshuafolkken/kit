@@ -112,9 +112,16 @@ function resting(draw: ThemeDraw): void {
 	glitch(draw)
 }
 
+// ROW: the panel stays as it rests — part of the room scan mode is entered and left over — under
+// the reconstruction view.
+function reconstructing(draw: ThemeDraw): void {
+	idle(draw, panel_look(draw.s, -1, 0))
+	stamp(draw)
+}
+
 // The board while no notice plays: a lane's reconstruction over a line's analysis, else at rest.
 function board(draw: ThemeDraw): void {
-	if (is_stamping(draw.s)) stamp(draw)
+	if (is_stamping(draw.s)) reconstructing(draw)
 	else if (is_analyzing(draw.s)) analyzing(draw)
 	else resting(draw)
 }

@@ -156,20 +156,13 @@ const STAMP = {
 	thin_after: 16,
 	rule_after: 8,
 	rule_w: 16,
-	chip_back: 2,
-	blink: 8,
-	blink_lit: 4,
 	open: 'RECONSTRUCT INCOMPLETE',
 	closed: 'RECONSTRUCT COMPLETE',
-	// The head rewinds for this long before it plays; the settled parts stand white for `flash` ticks
-	// as the lane has typed.
+	// The replay starts this long after the ROW does, once the board has entered scan mode; the
+	// settled parts stand white for `flash` ticks as the lane has typed.
 	rewind: 12,
 	flash: 4,
-	hint: '◀◀ REWIND',
 	outline: 0.5,
-	prompt_beat: 8,
-	prompt_lit: 4,
-	prompt_glow: 0.25,
 }
 const TIMELINE = { box_w: 4, track_x: 6, min: 8, ticks: 9, tail: 2, unlit: 0.6 }
 

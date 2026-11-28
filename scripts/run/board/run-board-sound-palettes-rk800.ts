@@ -20,8 +20,8 @@ import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
 const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
-const { OPEN, MENU, SCAN_MODE, STAMP, TIMELINE } = run_board_theme_rk800_data
-const { CARD_AT, ENTER, LOCK, RESULTS } = run_board_theme_rk800_tables
+const { OPEN, MENU, SCAN_MODE, STAMP } = run_board_theme_rk800_data
+const { CARD_AT, CLUE_LAND, ENTER, LOCK, RESULTS } = run_board_theme_rk800_tables
 const { EXIT, VIEW } = run_board_theme_rk800_mode
 const {
 	ANALYSIS_COMPLETE,
@@ -30,7 +30,6 @@ const {
 	MODE_EXIT,
 	PADLOCK_OPEN,
 	RECON_EXIT,
-	RECON_FOUND,
 	RECONSTRUCT_PROMPT,
 	RETICLE_LAND,
 	SCAN_ENTER,
@@ -139,21 +138,46 @@ function progress_cues(letters: number): Array<Cue> {
 	]
 }
 
-// ROW's beats, the reconstruction action by action: the stamped fact's sound as it wipes in, and
-// recon found as the timeline's head passes each tick a clue card hangs from; a plain tick passed
-// is silent, as in the source. The head plays from the rewind's end to the last letter
-// (`run-board-theme-rk800-scrub.ts` → `play_share`), the ticks even along its track.
-const TICK_PLACES = TIMELINE.ticks + 1
-const CARD_TICKS = Object.values(CARD_AT).map((place) => Math.round(place * TICK_PLACES))
+// ROW's beats, the investigation action by action as the panel shows it
+// (`run-board-theme-rk800-recon.ts`): the stamped fact's sound as it wipes in; then for each clue
+// the reticle landing, the gauge's steps over the gauge's fill, and analysis complete as its card
+// appears; the RECONSTRUCT prompt as its word starts typing after the last. The sounds are
+// PROGRESS's own at PROGRESS's levels, which lie under ROW's top. A tick of the timeline passed is
+// silent, as in the source. The moments are shares of the lane's typing
+// (`run-board-theme-rk800-scrub.ts` → `play_share`).
+const CLUE_TIMES = [0, ...Object.values(CARD_AT)]
 
-function row_beats(letters: number): Array<Cue> {
+// The moment the lane's typing of `letters` has played `share`.
+function play_ms(letters: number, share: number): number {
 	const played = Math.max(0, letters - STAMP.rewind)
-	const cards = CARD_TICKS.map((tick) => ({
-		at_ms: Math.round((STAMP.rewind + (played * tick) / TICK_PLACES) * TICK_MS),
-		sound: RECON_FOUND,
+
+	return Math.round((STAMP.rewind + played * share) * TICK_MS)
+}
+
+// One clue's sounds, from the moment its analysis starts until it is read.
+function clue_cues(from_ms: number, until_ms: number): Array<Cue> {
+	const land_ms = from_ms + (until_ms - from_ms) * CLUE_LAND
+	const steps = GAUGE_STEPS.map((sound, index) => ({
+		at_ms: Math.round(land_ms + ((until_ms - land_ms) * (index + 1)) / GAUGE_STEPS.length),
+		sound,
 	}))
 
-	return [{ at_ms: VIEW.from * TICK_MS, sound: STAMP_TEXT }, ...cards]
+	return [
+		{ at_ms: Math.round(land_ms), sound: RETICLE_LAND },
+		...steps,
+		{ at_ms: until_ms, sound: ANALYSIS_COMPLETE },
+	]
+}
+
+function row_beats(letters: number): Array<Cue> {
+	const times = CLUE_TIMES.map((share) => play_ms(letters, share))
+	const clues = times.slice(1).flatMap((until_ms, index) => clue_cues(times[index] ?? 0, until_ms))
+
+	return [
+		{ at_ms: VIEW.from * TICK_MS, sound: STAMP_TEXT },
+		...clues,
+		{ at_ms: (times.at(-1) ?? 0) + PROMPT_LAG_MS, sound: RECONSTRUCT_PROMPT },
+	]
 }
 
 // ROW's end from the tick the lane has typed, in the game's order: the padlock opening as its

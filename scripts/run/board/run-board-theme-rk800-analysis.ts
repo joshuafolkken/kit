@@ -148,19 +148,25 @@ function readout(stage: Stage, reading: Reading, phase: Phase): void {
 	put_in(pane, { x, y: body + PAIR }, rule, ink(phase.color))
 }
 
-// The clues read of those the board has written, over the bar; it fades once the line has typed.
-function tally(stage: Stage, reading: Reading, progress: Channel): void {
+// The tally over the bar: `count` in the analysis's color beside its words, `faded` to the night.
+function tally_line(stage: Stage, count: string, accent: string, faded: number): void {
 	const { pane, bottom } = stage
-	const count = `${String(finished(progress))}/${String(progress.index + 1)}`
-	const faded = reading.is_done ? share_of(progress.cooled, 0, FINISH.fade) : 0
 	const soft = ink(mix(RGB.soft, RGB.night, faded))
 
 	if (faded >= 1) return
 	const y = bottom - 1
 
 	put_in(pane, { x: 1, y }, '▪', soft)
-	put_in(pane, { x: ANALYSIS.tally_x, y }, count, bold(mix(reading.accent, RGB.night, faded)))
+	put_in(pane, { x: ANALYSIS.tally_x, y }, count, bold(mix(accent, RGB.night, faded)))
 	put_in(pane, { x: ANALYSIS.tally_gap + count.length, y }, ANALYSIS.tally, soft)
+}
+
+// The clues read of those the board has written, over the bar; it fades once the line has typed.
+function tally(stage: Stage, reading: Reading, progress: Channel): void {
+	const count = `${String(finished(progress))}/${String(progress.index + 1)}`
+	const faded = reading.is_done ? share_of(progress.cooled, 0, FINISH.fade) : 0
+
+	tally_line(stage, count, reading.accent, faded)
 }
 
 // The bar on the panel's last row: bright over its dark track, blue once the line has typed.
@@ -233,8 +239,22 @@ function hopping_brackets(draw: ThemeDraw): void {
 	for (let index = 0; index < SCAN_MODE.brackets; index++) bracket(pane, beat, index)
 }
 
+// The analysis's parts a ROW's panel draws too (`run-board-theme-rk800-recon.ts`).
+const parts = {
+	COLLECTING,
+	FINISH,
+	PROCESSING,
+	bar,
+	finished_head,
+	readout,
+	reticle,
+	running_head,
+	tally_line,
+}
+
 const run_board_theme_rk800_analysis = {
 	analysis,
+	parts,
 	hopping_brackets,
 	is_analyzing,
 	scan_mode,
@@ -242,3 +262,4 @@ const run_board_theme_rk800_analysis = {
 }
 
 export { run_board_theme_rk800_analysis }
+export type { Reading }

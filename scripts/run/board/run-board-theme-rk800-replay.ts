@@ -28,8 +28,8 @@ const CARDS = {
 	count: 'EVENTS ANALYZED',
 	settle: 0.55,
 }
-// Where the cards' ticks stand; a ROW's sounds read it too.
-const { CARD_AT } = run_board_theme_rk800_tables
+// Where the cards' ticks stand.
+const { CARD_X } = run_board_theme_rk800_tables
 const MARK = /^[A-Z]{2}$/u
 // What stands between a lane's number and its title: its priority and its kind's marker.
 const LEAD = /^\s*(?:P\d\s+)?(?:(?:\*\*|BG)\s+)?/u
@@ -90,7 +90,7 @@ function cards_of(draw: ThemeDraw, pane: Pane): Array<Card> {
 // The pane's columns of the ticks the cards hang from, left to right.
 function card_columns(scrub: Scrub, count: number): Array<number> {
 	const every = tick_every(scrub.width)
-	const places = Object.values(CARD_AT).slice(0, count)
+	const places = Object.values(CARD_X).slice(0, count)
 
 	return places.map((place) => TIMELINE.track_x + Math.round((scrub.width * place) / every) * every)
 }
@@ -117,11 +117,6 @@ function card(pane: Pane, spot: { x: number; room: number }, content: Card, inks
 	put_in(pane, { x: x + CARDS.text_x, y: 1 }, (lines[1] ?? '').slice(0, room), inks.line)
 }
 
-// Whether the head has passed the tick at pane column `x`.
-function is_passed(scrub: Scrub, x: number): boolean {
-	return scrub.is_done || (!scrub.is_rewinding && scrub.head >= x - TIMELINE.track_x)
-}
-
 // The count of events analyzed, by the hints' row's right end.
 function events_count(pane: Pane, shown: number, total: number): void {
 	const count = `${String(shown)}/${String(total)}`
@@ -132,12 +127,12 @@ function events_count(pane: Pane, shown: number, total: number): void {
 	put_in(pane, { x: x + CARDS.count.length + 1, y }, count, bold(RGB.white))
 }
 
-// The cards whose ticks the head has passed, one after another.
+// The cards of the clues read so far, one after another.
 function clues(draw: ThemeDraw, scrub: Scrub, inks: ClueInks): void {
 	const { pane } = scrub
 	const cards = cards_of(draw, pane)
 	const columns = card_columns(scrub, cards.length)
-	const shown = columns.filter((x) => is_passed(scrub, x))
+	const shown = columns.slice(0, scrub.found)
 
 	for (const [index, x] of shown.entries()) {
 		const room = (columns[index + 1] ?? pane.box.w) - x - CARDS.text_x - 1
@@ -150,9 +145,8 @@ function clues(draw: ThemeDraw, scrub: Scrub, inks: ClueInks): void {
 // pane shows no card.
 function tally(draw: ThemeDraw, scrub: Scrub): void {
 	const total = cards_of(draw, scrub.pane).length
-	const shown = card_columns(scrub, total).filter((x) => is_passed(scrub, x)).length
 
-	if (total > 0) events_count(scrub.pane, shown, total)
+	if (total > 0) events_count(scrub.pane, Math.min(total, scrub.found), total)
 }
 
 // The area dimmed: what still moved is dim under what has settled, drawn over it after.
@@ -175,10 +169,9 @@ const run_board_theme_rk800_replay = {
 	clues,
 	dim_pane,
 	fields_of,
-	is_passed,
 	tally,
 	wrapped,
 }
 
 export { run_board_theme_rk800_replay }
-export type { ClueInks }
+export type { Card, ClueInks }
