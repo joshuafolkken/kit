@@ -80,3 +80,16 @@ describe('no-filing finish', () => {
 		expect(read_unwrapped(document)).toContain('"consult-vs-execute"')
 	})
 })
+
+// joshuafolkken/kit#9179: a handoff brief listed unstarted items and its Issue rebuilt the decided work.
+describe('no-filing handoff brief', () => {
+	it.each([
+		'そのブランチを実装を変えずに取り込み、後回しのテスト・gate・レビューを通すことだけ',
+		'未着手の項目（不具合・改善案・点検の残り）は brief に入れず、返信で一覧にして',
+		'ブランチの挙動（描画・音・文言・文書の文）は確定時のコミットのまま',
+		'赤いテストはテストを実装に合わせ、挙動を変えないと通らない指摘は止めて人に聞く',
+		'手を入れる前の出力（盤のテーマならゴールデンのリプレイ）を記録し、PR の時点でそれと一致する',
+	])('keeps the brief to landing the branch unchanged: %s', (requirement) => {
+		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+})

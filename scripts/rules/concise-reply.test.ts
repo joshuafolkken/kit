@@ -74,6 +74,16 @@ describe('concise_reply.build_reason', () => {
 		expect(concise_reply.build_reason(OVER)).toContain(SECTION_HEADING)
 	})
 
+	// joshuafolkken/kit#9179: the rewrite asks for numbered lists, so a person answers by number.
+	it.each([
+		'1 件ごとに番号を振る',
+		'同じ一覧を再び示すときは番号を変えず',
+		'消えた件の番号は詰めない',
+		'ユーザーは番号で答えられる',
+	])('carries the list-numbering rule into the rewrite: %s', (rule) => {
+		expect(concise_reply.build_reason(OVER)).toContain(rule)
+	})
+
 	it('still names the section when principles.md cannot be read', () => {
 		const reason = concise_reply.build_reason(OVER, make_directory('concise-reply-'))
 
