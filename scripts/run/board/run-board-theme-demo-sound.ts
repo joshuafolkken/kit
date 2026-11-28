@@ -1,4 +1,5 @@
 import type { CueName } from './run-board-sound-cues'
+import { run_board_theme_defs } from './run-board-theme-defs'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { Channel } from './run-board-theme-host-types'
 import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
@@ -10,7 +11,9 @@ import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
 // demo mode the trill follows the same three places on the timeline of the board's own events.
 
 const { TICK_MS, state_of } = run_board_theme_host_state
+const { THEME_DEFS } = run_board_theme_defs
 const TYPED_CHANNELS = ['notice_text', 'progress', 'row'] as const
+const UNTRILLED_PROGRESS = ['notice_text', 'row'] as const
 
 // Whether a frame's text types and how long it still types.
 interface Typing {
@@ -29,6 +32,14 @@ function left_ticks(channels: ReadonlyArray<Channel>): number {
 	return Math.max(0, ...lefts)
 }
 
+// The channels whose typing trills in the theme `run` shows: all three, but a PROGRESS whose theme's
+// score sounds it whole (`run-board-sound-score.ts` → `Palette.progress_untrilled`).
+function trilled_channels(run: ThemeRun): ReadonlyArray<(typeof TYPED_CHANNELS)[number]> {
+	if (run.value === '') return TYPED_CHANNELS
+
+	return THEME_DEFS[run.value].score.is_progress_trilled ? TYPED_CHANNELS : UNTRILLED_PROGRESS
+}
+
 // The typing the theme's frame shows at `at_ms`, of the timeline it draws — demo mode's, else the
 // board's events'; silent while a part plays — its own sound is the opening's
 // (`run-board-theme-sound.ts`) — or before a theme is built.
@@ -38,7 +49,7 @@ function shown_typing(run: ThemeRun, at_ms: number): Typing {
 	if (layout === undefined || run.part !== undefined) return SILENT
 	const tick = run_board_theme_run.tick_at(run, at_ms)
 	const state = state_of(layout, run_board_theme_run.timeline_at(run, tick), tick)
-	const left = left_ticks(TYPED_CHANNELS.map((name) => state[name]))
+	const left = left_ticks(trilled_channels(run).map((name) => state[name]))
 
 	return { is_on: left > 0, left_ms: left * TICK_MS }
 }

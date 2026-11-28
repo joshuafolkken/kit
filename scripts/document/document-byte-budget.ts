@@ -60,6 +60,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// The gate's golden replay check (joshuafolkken/kit#8766) crossed the 4096 block.
 	{ path: '.claude/skills/board-theme/SKILL.md', bytes: 8192 },
 	{ path: '.claude/skills/board-theme/render-cost.md', bytes: 4096 },
+	// Reproducing the original: one scene an event, the audit and its closing list.
+	{ path: '.claude/skills/board-theme/theme-fidelity.md', bytes: 4096 },
 	// The theme rules, sound and wiring split out of SKILL.md (joshuafolkken/kit#8917).
 	{ path: '.claude/skills/board-theme/theme-rules.md', bytes: 8192 },
 	{ path: '.claude/skills/board-theme/theme-sound.md', bytes: 4096 },

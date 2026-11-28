@@ -1,0 +1,55 @@
+# Reproducing the original
+
+Read from `SKILL.md` → "2. Measure the original". The user's rules (2026-11-28); where an older rule
+of [what a theme carries](theme-rules.md) collides with these, these win.
+
+## One event, one scene
+
+- An event reproduces ONE continuous scene of the original with its sounds — entry → action →
+  completion — never a collage of parts from separate scenes. (rk800's ROW was assembled from three
+  scenes; the user did not recognise it.)
+- A mode the original enters and leaves inside the scene (scan, investigation, focus) → show its
+  entry and its exit, each over the whole screen, as the original does.
+- A screen-wide colour or light effect → the board's own cells carry it as a translucent pane
+  (background and text colour mixed toward the effect's colour), never opaque blocks or glyphs
+  over the text (`scripts/run/board/run-board-theme-rk800-mode.ts`).
+- A prop grown across the events, a whole-screen touch, an act before or after the main effect, a
+  second quiet effect → only where the original has it at that moment. Thickness comes from the
+  scene reproduced at length and in detail, never from added acts.
+- A scene longer than its event → keep the order and the proportions of the gaps; compress only the
+  silences between sounds, never a sound. The event's fixed moments (NOTICE's peak and end) stay.
+
+## Auditing a theme
+
+1. Inventory every drawn part and every sound: what, where in the code, which event, its source.
+2. Class each:
+
+| Class | Meaning | Do |
+|---|---|---|
+| Reproduced | Confirmed on a frame or a measurement | Keep; name the source |
+| Mapping | The board's data in the original's layout, or the original in characters | Keep; name the source |
+| Invented | No source | Change into what the original shows at that moment |
+| Degraded | Sourced, unreadable as the original | The same |
+
+- The original shows nothing there → remove the part; never substitute another idea.
+- A removed part must not leave its area thin → the same scene's other elements take the space, at
+  the original's density and motion (ROW's area: [rules](theme-rules.md) → "Events and showiness").
+- A measurement not yet made → leave the part, list it "pending measurement".
+- Wanted but unsourced → ask, never add.
+
+## Sound
+
+- The original is silent for an action (rk800: a tick passed, the wall appearing) → no sound.
+- A scene with no per-letter sound → its event's typing trill is off (`Palette.progress_untrilled`).
+- Levels: keep the measured relative levels between one scene's sounds; scale the event's track to
+  that event's level ([sound](theme-sound.md) → "Loudness"), so PROGRESS < ROW < NOTICE holds.
+
+## The closing list
+
+After changing a theme, end the reply with:
+
+1. A table, one row per changed part: scene / event → the part before → class → what it is now and
+   the original moment it reproduces (a time link) → files.
+2. The parts left alone, each with its source.
+3. The parts pending measurement.
+4. The parts undecided, each with why.
