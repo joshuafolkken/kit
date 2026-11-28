@@ -152,6 +152,15 @@ const MARKER_LOOK = {
 	held: [MARKER.held, on(RGB.white, RGB.blue)],
 } as const
 
+// The cells round a marker with its plate at `at`, cleared: a cell each side of the plate and of
+// the small triangle over it, so a rule or a line under it stops short of it.
+function clear_round(pane: Pane, at: Point): void {
+	const plate = MARKER.open.length
+
+	put_in(pane, { x: at.x, y: at.y - 1 }, ' '.repeat(plate), BLANK[1])
+	put_in(pane, { x: at.x - 1, y: at.y }, ' '.repeat(plate + PAIR), BLANK[1])
+}
+
 function marker(scrub: Scrub): void {
 	const found = marker_of(scrub)
 	const x = found === undefined ? undefined : marker_x(scrub, found.event)
@@ -159,6 +168,7 @@ function marker(scrub: Scrub): void {
 	if (found === undefined || x === undefined) return
 	const y = mesh_rows(scrub.pane)[0] - 1
 
+	clear_round(scrub.pane, { x, y })
 	put_in(scrub.pane, { x: x + 1, y: y - 1 }, MARKER.over, ink(RGB.white))
 	put_in(scrub.pane, { x, y }, ...(found.is_blue ? MARKER_LOOK.held : MARKER_LOOK.open))
 }
@@ -223,22 +233,13 @@ function clue_pieces(card: Card, code: string, end: number): [Piece, Piece, Piec
 	]
 }
 
-// The column of the marker's small triangle on the caption's row; none where no marker shows.
-function marker_column(scrub: Scrub): number {
-	const found = marker_of(scrub)
-	const x = found === undefined ? undefined : marker_x(scrub, found.event)
-
-	return x === undefined ? -Infinity : x + 1
-}
-
-// The thin rule from a caption's end across the area, broken a cell each side of the marker.
+// The thin rule from a caption's end across the area; the marker, drawn after it, breaks it a
+// cell each side (`clear_round`).
 function caption_rule(scrub: Scrub, from: number): void {
 	const { pane } = scrub
-	const marked = marker_column(scrub)
+	const cells = Math.max(0, pane.box.w - 1 - from)
 
-	for (let x = from; x < pane.box.w - 1; x++) {
-		if (Math.abs(x - marked) > 1) put_in(pane, { x, y: 0 }, CAPTION.rule, CAPTION_RULE)
-	}
+	put_in(pane, { x: from, y: 0 }, CAPTION.rule.repeat(cells), CAPTION_RULE)
 }
 
 // The caption of the clue confirmed latest as the head plays on: of the last box standing solid,

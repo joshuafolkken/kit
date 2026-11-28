@@ -3,6 +3,7 @@ import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
+import { run_board_theme_rk800_grid } from './run-board-theme-rk800-grid'
 import { run_board_theme_rk800_guide } from './run-board-theme-rk800-guide'
 import { run_board_theme_rk800_mesh } from './run-board-theme-rk800-mesh'
 import { run_board_theme_rk800_mode } from './run-board-theme-rk800-mode'
@@ -25,6 +26,7 @@ const { restyle } = run_board_theme_host_grid
 const { active } = run_board_theme_host_state
 const { clear_pane, data_pane, share_of } = run_board_theme_draw
 const { RGB, STAMP } = run_board_theme_rk800_data
+const { grid_lines, grid_nodes } = run_board_theme_rk800_grid
 const { dots, overlay } = run_board_theme_rk800_guide
 const { boxes } = run_board_theme_rk800_mesh
 const { ink, mix } = run_board_theme_rk800_parts
@@ -36,11 +38,14 @@ function is_stamping(state: ThemeState): boolean {
 	return active(state.row, STAMP.tail)
 }
 
-// The area as the reconstruction view: the dots under everything, the lane's wireframe, the
-// view's parts over it, and the timeline.
+// The area as the reconstruction view: the faint grid (`run-board-theme-rk800-grid.ts`) — its
+// lines, the dots over them, its nodes over the dots — under everything, the lane's wireframe,
+// the view's parts over it, and the timeline.
 function area(draw: ThemeDraw, scrub: Scrub): void {
 	clear_pane(scrub.pane)
+	grid_lines(scrub)
 	dots(scrub, draw.tick)
+	grid_nodes(scrub)
 	boxes(scrub)
 	overlay(scrub)
 	timeline(scrub)

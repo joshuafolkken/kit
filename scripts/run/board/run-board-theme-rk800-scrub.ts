@@ -165,9 +165,14 @@ function track_cell(index: number, scrub: Scrub): Look {
 	return ['━', index < scrub.head ? bold(RGB.white) : ink(RGB.plate)]
 }
 
+// How far the lane's typing stands at the head, in milliseconds.
+function head_ms(scrub: Scrub): number {
+	return Math.round((scrub.head / Math.max(1, scrub.width - 1)) * scrub.span * TICK_MS)
+}
+
 // The head's time code: how far the lane's typing stands at the head, in seconds and thousandths.
 function time_code(scrub: Scrub): string {
-	const ms = Math.round((scrub.head / Math.max(1, scrub.width - 1)) * scrub.span * TICK_MS)
+	const ms = head_ms(scrub)
 	const seconds = String(Math.floor(ms / SECOND_MS)).padStart(CODE.seconds, '0')
 
 	return `${seconds}:${String(ms % SECOND_MS).padStart(CODE.rest, '0')}`
@@ -232,6 +237,7 @@ const run_board_theme_rk800_scrub = {
 	far_cell,
 	found_of,
 	head_cell,
+	head_ms,
 	head_share,
 	play_share,
 	read_age,
