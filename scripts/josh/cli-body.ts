@@ -3,7 +3,6 @@ import path from 'node:path'
 import { git_location_environment } from '#scripts/git/git-location-environment'
 import { git_spawn_sync } from '#scripts/git/git-spawn-sync'
 import { error_text } from '#scripts/lib/error-message'
-import { JOSH_TMP_DIRECTORY } from '#scripts/lib/josh-temporary-directory'
 import { stdin_text } from '#scripts/lib/stdin-text'
 
 type BodyRead = { text: string } | { problem: string }
@@ -69,7 +68,7 @@ function read_body_file(raw_path: string): string {
 
 	if (stats.isFile() && is_unignored_in_tree(resolved)) {
 		throw new Error(
-			`Body file in the work tree and not git-ignored: ${resolved} — write it to ${JOSH_TMP_DIRECTORY}/${path.basename(resolved)} instead.`,
+			`Body file in the work tree and not git-ignored: ${resolved} — write it to the path \`pnpm josh scratch:path ${path.basename(resolved)}\` prints instead.`,
 		)
 	}
 

@@ -218,9 +218,10 @@ describe('cli_body.read_file_or_stdin — where a body file may sit', () => {
 		expect(cli_body.read_file_or_stdin(write_body('outside.md', DONE))).toBe(DONE)
 	})
 
-	it('refuses a body in the work tree that git does not ignore, naming `.josh/tmp/`', () => {
+	// joshuafolkken/kit#9168: a fixed `.josh/tmp/<name>` is shared by every session of the checkout.
+	it('refuses a body in the work tree that git does not ignore, naming `scratch:path`', () => {
 		expect(() => cli_body.read_file_or_stdin(repository.write(UNIGNORED_DIRECTORY, DONE))).toThrow(
-			'write it to .josh/tmp/body.md instead',
+			'write it to the path `pnpm josh scratch:path body.md` prints instead',
 		)
 	})
 })
