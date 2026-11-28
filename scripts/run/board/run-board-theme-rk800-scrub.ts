@@ -223,7 +223,8 @@ function key(scrub: Scrub, at: { x: number; y: number }, name: string, is_held: 
 	put_in(scrub.pane, at, text, style)
 }
 
-// Under the track: the head's time code in the head's ink, and Exit once a clue is confirmed.
+// Under the track: the head's time code in the head's ink, and Exit from the tick after the first
+// clue is confirmed — on that tick the head's code still stands at the track's end, against it.
 function under(scrub: Scrub, y: number): void {
 	const { pane, head, confirmed } = scrub
 	const [, style] = track_cell(head, scrub)
@@ -231,7 +232,7 @@ function under(scrub: Scrub, y: number): void {
 
 	put_in(pane, { x, y }, time_code(scrub), style)
 
-	if (confirmed > 0) {
+	if (confirmed > 0 && !is_confirming(scrub, 0)) {
 		put_in(pane, { x: pane.box.w - LABEL.exit.length - 1, y }, LABEL.exit, ink(RGB.soft))
 	}
 }

@@ -69,7 +69,8 @@ function line_width(line: Line): number {
 }
 
 // The widest of the tutorial's lines, in cells.
-const HINT_W = Math.max(...Object.values(HINTS).flatMap((lines) => lines.map(line_width)))
+const HINT_LINES = Object.values(HINTS).flat()
+const HINT_W = Math.max(...HINT_LINES.map((line) => line_width(line)))
 // The ticks after the first clue's confirmation its stamp sounds
 // (`run-board-sound-palettes-rk800.ts`).
 const FACT = { lag: 10 }
@@ -238,7 +239,7 @@ function caption(pane: Pane, shown: Caption): void {
 function rule(scrub: Scrub, left: Caption | undefined, right: Caption | undefined): void {
 	const { pane } = scrub
 	const from = left === undefined ? 1 : first_end(left) + 1
-	const until = right === undefined ? pane.box.w - 1 : right.x - 1
+	const until = (right === undefined ? pane.box.w : right.x) - 1
 	const style = ink(mix(event_rgb(scrub, 0), RGB.night, CAPTION.dim))
 
 	put_in(pane, { x: from, y: 0 }, CAPTION.rule.repeat(Math.max(0, until - from)), style)
