@@ -94,28 +94,34 @@ function is_free(row: ReadonlyArray<Cell>, x: number): boolean {
 	return row[x] !== undefined && cells.every((cell) => !is_held(cell))
 }
 
-// An outline's row at `at`, on the free cells of the rows over the boxes alone.
-function lay_row(over: Over, at: Point, text: string, style: string): void {
+// An outline's row: where it starts and its glyphs.
+type Edge = readonly [at: Point, text: string]
+
+// Whether an outline's row fits whole: every cell of it free. A row on the boxes' own rows stands
+// behind them and is not asked.
+function fits(over: Over, [at, text]: Edge): boolean {
 	const row = over.rows[at.y]
 
-	if (row === undefined) return
-
-	for (const [index, glyph] of code_points(text).entries()) {
-		const x = at.x + index
-
-		if (is_free(row, x)) put_in(over.pane, { x, y: at.y }, glyph, style)
-	}
+	return row === undefined || code_points(text).every((_, index) => is_free(row, at.x + index))
 }
 
 // A box's earlier place: its bare outline `step` behind it, a row higher each step up to the
-// pane's first; the part of it on the boxes' own rows is not drawn.
+// pane's first — drawn whole or not at all, so none stands cut by a part of the view or by the
+// pane's edge; the row of it on the boxes' own rows is not drawn.
 function echo(over: Over, field: Field, step: Step): void {
 	const inner = repeated('─', field.w - PAIR)
 	const y = over.rows.length - Math.min(step.rank, over.rows.length)
 	const x = field.x + step.shift
+	const edges: ReadonlyArray<Edge> = [
+		[{ x, y }, `┌${inner}┐`],
+		[{ x, y: y + 1 }, `└${inner}┘`],
+	]
 
-	lay_row(over, { x, y }, `┌${inner}┐`, step.style)
-	lay_row(over, { x, y: y + 1 }, `└${inner}┘`, step.style)
+	if (edges.some((edge) => !fits(over, edge))) return
+
+	for (const [at, text] of edges) {
+		if (over.rows[at.y] !== undefined) put_in(over.pane, at, text, step.style)
+	}
 }
 
 // The afterimages of the boxes the head is passing, drawn after the view's own parts and never
