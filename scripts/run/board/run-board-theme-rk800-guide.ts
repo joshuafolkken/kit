@@ -119,9 +119,11 @@ function marker_x(scrub: Scrub, event: number): number | undefined {
 	return field === undefined ? undefined : field.x + Math.floor(field.w / PAIR) - 1
 }
 
-function marker_look(is_blue: boolean): readonly [string, string] {
-	return is_blue ? [MARKER.held, on(RGB.white, RGB.blue)] : [MARKER.open, bold(RGB.white)]
-}
+// The marker's plate and its style: open while the head waits, a blue plate once confirmed.
+const MARKER_LOOK = {
+	open: [MARKER.open, bold(RGB.white)],
+	held: [MARKER.held, on(RGB.white, RGB.blue)],
+} as const
 
 function marker(scrub: Scrub): void {
 	const found = marker_of(scrub)
@@ -131,7 +133,7 @@ function marker(scrub: Scrub): void {
 	const y = mesh_rows(scrub.pane)[0] - 1
 
 	put_in(scrub.pane, { x: x + 1, y: y - 1 }, MARKER.over, ink(RGB.white))
-	put_in(scrub.pane, { x, y }, ...marker_look(found.is_blue))
+	put_in(scrub.pane, { x, y }, ...(found.is_blue ? MARKER_LOOK.held : MARKER_LOOK.open))
 }
 
 // The confirmed clue's card as far as it has typed: `shown` letters across its two lines.

@@ -67,7 +67,7 @@ const LEVELS = [
 ]
 const ENTRY = { from: 2, done: 7 }
 // The tick of the exit the bright front stands on each block; the room's colour is back after it.
-const FRONT_AT = [...'23454', ...'23654', ...'23654'].map(Number)
+const FRONT_AT = ['23454', '23654', '23654'].flatMap((row) => Array.from(row, Number))
 // Measured from pixels: a flash's levels, and the settled grey of the room's light parts.
 const TONE: Record<Exclude<Level, 'r' | 'g'>, string> = {
 	w: '184;197;206',
