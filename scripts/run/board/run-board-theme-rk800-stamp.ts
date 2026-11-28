@@ -5,6 +5,7 @@ import type { ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_grid } from './run-board-theme-rk800-grid'
 import { run_board_theme_rk800_guide } from './run-board-theme-rk800-guide'
+import { run_board_theme_rk800_light } from './run-board-theme-rk800-light'
 import { run_board_theme_rk800_mode } from './run-board-theme-rk800-mode'
 import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 import { run_board_theme_rk800_recon } from './run-board-theme-rk800-recon'
@@ -27,6 +28,7 @@ const { clear_pane, data_pane, share_of } = run_board_theme_draw
 const { RGB, STAMP } = run_board_theme_rk800_data
 const { grid_lines, grid_nodes } = run_board_theme_rk800_grid
 const { dots, overlay } = run_board_theme_rk800_guide
+const { lights } = run_board_theme_rk800_light
 const { ink, mix } = run_board_theme_rk800_parts
 const { panel } = run_board_theme_rk800_recon
 const { scrub_of, timeline } = run_board_theme_rk800_scrub
@@ -38,7 +40,8 @@ function is_stamping(state: ThemeState): boolean {
 
 // The area as the reconstruction view: the faint grid (`run-board-theme-rk800-grid.ts`) — its
 // lines, the dots over them, its nodes over the dots — under everything, the clues' captions and
-// pin over it, and the timeline.
+// pin over it, the timeline, and the bands of light over them all
+// (`run-board-theme-rk800-light.ts`).
 function area(draw: ThemeDraw, scrub: Scrub): void {
 	clear_pane(scrub.pane)
 	grid_lines(scrub)
@@ -46,6 +49,7 @@ function area(draw: ThemeDraw, scrub: Scrub): void {
 	grid_nodes(scrub)
 	overlay(scrub)
 	timeline(scrub)
+	lights(scrub)
 }
 
 // The view fading in where it stands, as the menu does: one ink easing from the settled room's to

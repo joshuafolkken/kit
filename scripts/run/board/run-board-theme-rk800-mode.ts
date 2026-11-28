@@ -181,6 +181,7 @@ const run_board_theme_rk800_mode = {
 	is_leaving,
 	level_at,
 	mode_of,
+	pane_style,
 	scan_mode,
 }
 

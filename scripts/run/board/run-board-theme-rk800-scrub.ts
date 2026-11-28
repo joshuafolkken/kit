@@ -58,6 +58,7 @@ const CODE = { seconds: 2, rest: 3 }
 // The decimals the ticks since a confirmation keep: worked out from shares, they are rounded
 // clear of the arithmetic's dust, so the tick after a confirmation counts a whole 1.
 const SINCE_PLACES = 6
+const EVENT_RGB = { open: RGB.yellow, flash: RGB.white, held: RGB.blue }
 const LABEL = { events: 'EVENTS ANALYZED', exit: '○ Exit', over: '▾' }
 // The stops of the head: the middle of each stretch.
 const STOPS = STRETCHES.map(({ from, until }) => (from + until) / PAIR)
@@ -117,6 +118,17 @@ function is_confirming(scrub: Pick<Scrub, 'confirmed' | 'since'>, event: number)
 	return event === scrub.confirmed - 1 && scrub.since >= 0 && scrub.since < 1
 }
 
+// A clue's colour, the one source for every part of the view that shows a clue's state — its
+// stretch of the track, its pin, its caption's mark, dot, time and rule, the count and the status
+// at the completion, the panel's padlock: yellow while it is open, white on the tick it is
+// confirmed, blue from then on (video JASyd9kQqnM: yellow 231.5 s, blue 233.5 s and 370.3 s). The
+// one-tick white is this theme's rule for a part settling.
+function event_rgb(scrub: Pick<Scrub, 'confirmed' | 'since'>, event: number): string {
+	if (event >= scrub.confirmed) return EVENT_RGB.open
+
+	return is_confirming(scrub, event) ? EVENT_RGB.flash : EVENT_RGB.held
+}
+
 // The row's own words: the event's text, the layout's where a state carries none.
 function row_words(draw: ThemeDraw): string {
 	return draw.s.row.text === '' ? draw.api.layout.row_text : draw.s.row.text
@@ -156,17 +168,17 @@ function stretch_at(index: number, width: number): number {
 	return STRETCHES.findIndex(({ from, until }) => at >= from && at <= until)
 }
 
-// A stretch's look: yellow dashes while its clue is open, solid blue once confirmed; none for a
-// stretch not yet shown — the second shows as the first is confirmed.
-function stretch_look(which: number, confirmed: number): Look | undefined {
-	if (which < 0 || which > confirmed) return undefined
+// A stretch's look: dashes while its clue is open, solid once confirmed, in its clue's colour
+// (`event_rgb`); none for a stretch not yet shown — the second shows as the first is confirmed.
+function stretch_look(which: number, scrub: Scrub): Look | undefined {
+	if (which < 0 || which > scrub.confirmed) return undefined
 
-	return which < confirmed ? ['━', bold(RGB.blue)] : ['╍', bold(RGB.yellow)]
+	return [which < scrub.confirmed ? '━' : '╍', bold(event_rgb(scrub, which))]
 }
 
 // A cell of the track: the head, a stretch's, or the line — white where the head has played.
 function track_cell(index: number, scrub: Scrub): Look {
-	const stretch = stretch_look(stretch_at(index, scrub.width), scrub.confirmed)
+	const stretch = stretch_look(stretch_at(index, scrub.width), scrub)
 
 	if (index === scrub.head) return ['┃', (stretch ?? ['', bold(RGB.white)])[1]]
 	if (stretch !== undefined) return stretch
@@ -188,15 +200,16 @@ function time_code(scrub: Scrub): string {
 }
 
 // Over the track: how the reconstruction stands at its left end, the count of its clues at its
-// right; both blue once complete.
+// right; both in the last clue's colour once complete — white on that tick, then blue.
 function status(scrub: Scrub, y: number): void {
 	const { pane, width, confirmed, is_done } = scrub
 	const count = `${String(confirmed)}/${String(Math.min(EVENTS, confirmed + 1))}`
 	const x = TIMELINE.track_x + width - LABEL.events.length - count.length - 1
-	const [words, style] = is_done ? [STAMP.closed, bold(RGB.blue)] : [STAMP.open, ink(RGB.text)]
+	const settled = event_rgb(scrub, EVENTS - 1)
+	const [words, style] = is_done ? [STAMP.closed, bold(settled)] : [STAMP.open, ink(RGB.text)]
 
 	put_in(pane, { x: TIMELINE.track_x, y }, words, style)
-	put_in(pane, { x, y }, LABEL.events, ink(is_done ? RGB.blue : RGB.soft))
+	put_in(pane, { x, y }, LABEL.events, ink(is_done ? settled : RGB.soft))
 	put_in(pane, { x: x + LABEL.events.length + 1, y }, count, is_done ? style : bold(RGB.white))
 }
 
@@ -243,6 +256,7 @@ function timeline(scrub: Scrub): void {
 
 const run_board_theme_rk800_scrub = {
 	EVENTS,
+	event_rgb,
 	found_of,
 	head_ms,
 	head_share,
