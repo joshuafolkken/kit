@@ -10,7 +10,7 @@ const NOTE = {
 	gap: 1,
 	min_x: 20,
 	fall_lead: 30,
-	words: 'SOFTWARE INSTABILITY',
+	words: 'PIPELINE INSTABILITY',
 	up: '∧',
 }
 

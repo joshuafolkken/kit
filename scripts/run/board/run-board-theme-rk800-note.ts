@@ -6,7 +6,7 @@ import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
 
-// The rk800 theme's small notice: `SOFTWARE INSTABILITY ∧` — SOFTWARE thin, INSTABILITY bold, a
+// The rk800 theme's small notice: `PIPELINE INSTABILITY ∧` — PIPELINE thin, INSTABILITY bold, a
 // pale chevron after the words — on the THROUGHPUT rule, left of the level, fading in over a few
 // ticks, held two seconds, fading out. It shows once, over a NOTICE's last ticks and on past its
 // end, as the game shows it once a decisive moment is settled (video JASyd9kQqnM, 1442 s); the

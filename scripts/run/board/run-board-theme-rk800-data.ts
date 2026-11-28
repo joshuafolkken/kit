@@ -82,7 +82,7 @@ const MODEL = {
 	x: 3,
 	name: 'RK800',
 	kind: 'ANDROID',
-	mark: 'SOFTWARE INSTABILITY ▲',
+	mark: 'PIPELINE INSTABILITY ▲',
 	mark_back: 24,
 	blink: 6,
 	blink_lit: 3,
@@ -246,7 +246,7 @@ const OPEN = {
 	bar_salt: 5,
 }
 const MENU = {
-	words: ['CONTINUE', 'NEW STORY', 'CHAPTERS', 'OPTIONS', 'EXTRAS'],
+	words: ['CONTINUE', 'NEW RUN', 'LANES', 'OPTIONS', 'FINDINGS'],
 	top: 0.22,
 	triangle_back: 4,
 	title: 'D E T R O I T',
@@ -290,7 +290,7 @@ const theme_notes: Partial<Record<EventKey, string>> = {
 	i: 'the choice list △ □ ○ ✕, its plate fading from line to line · the triangle breathes · date card · waiting ring · a faint scan band',
 	p: 'clue analysis: the reticle closes, SYNC % counts, the red bar grows and turns blue — RECONSTRUCT · the board dims to scan mode',
 	r: 'scan mode spreads from the centre · the panel analyses each clue of the new lane, then RECONSTRUCT · the timeline plays, rewinds and plays through, the replayed figure with it · the padlock opens · scan mode is left',
-	n: 'the order is stamped and the board freezes grey · the red wall of orders cuts in, takes two crashes, cracks from the palm and shatters · colour returns, the objective is stamped · SOFTWARE INSTABILITY',
+	n: 'the order is stamped and the board freezes grey · the red wall of orders cuts in, takes two crashes, cracks from the palm and shatters · colour returns, the objective is stamped · PIPELINE INSTABILITY',
 }
 
 const run_board_theme_rk800_data = {

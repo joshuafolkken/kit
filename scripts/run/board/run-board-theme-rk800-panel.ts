@@ -9,7 +9,7 @@ import { run_board_theme_rk800_status, type StatusLook } from './run-board-theme
 // the choice list whose cursor plate fades from line to line, the chapters
 // (`run-board-theme-rk800-menu.ts`) and the status (`run-board-theme-rk800-status.ts`), whose
 // readout takes the triangle's place; each page turns up by the menus' entrance. Through a NOTICE
-// the panel shows the status page, and after its peak the model line carries SOFTWARE INSTABILITY.
+// the panel shows the status page, and after its peak the model line carries PIPELINE INSTABILITY.
 
 const { bar_style, chapters_page, entrance, entrance_ticks, has_entered, page_of, plate_share } =
 	run_board_theme_rk800_menu
