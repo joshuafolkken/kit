@@ -9,6 +9,7 @@ import { run_board_theme_rk800_objective } from './run-board-theme-rk800-objecti
 import { run_board_theme_rk800_parts, type Stage } from './run-board-theme-rk800-parts'
 import { run_board_theme_rk800_scrub, type Scrub } from './run-board-theme-rk800-scrub'
 import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
+import { run_board_theme_rk800_trail } from './run-board-theme-rk800-trail'
 
 // The rk800 theme's panel through a ROW: first the objective's menu
 // (`run-board-theme-rk800-objective.ts`), then the investigation in the game's order (video
@@ -36,25 +37,19 @@ const { ANALYSIS, RGB, STAMP } = run_board_theme_rk800_data
 const { COLLECTING, FINISH, PROCESSING, bar, finished_head, readout, reticle, running_head } =
 	run_board_theme_rk800_analysis.parts
 const { tally_line } = run_board_theme_rk800_analysis.parts
-const { bold, duo, ink, mix, on, plate, ring, stage_of } = run_board_theme_rk800_parts
+const { bold, duo, mix, on, plate, ring, stage_of } = run_board_theme_rk800_parts
 const { CLUE_LAND: LAND, MOMENTS } = run_board_theme_rk800_clues
 const { HINTS, hint } = run_board_theme_rk800_guide
 const { is_standing, objective } = run_board_theme_rk800_objective
 const { read_age } = run_board_theme_rk800_scrub
 const { LOCK } = run_board_theme_rk800_tables
+const { steps } = run_board_theme_rk800_trail
 
 // Where the cards stand: the first two on the row under the head, the third under the readout.
 const CARD_ROWS = { top: 1, low: 5, text_x: 2 }
-// The figure: the share of the panel's width it may take, the cells a field's frame adds to its
-// text, its rows, and how far off its earlier places stand — wide apart behind a rewind.
-const FIGURE = {
-	share: 0.6,
-	pad: 4,
-	back: { count: 4, step: 3 },
-	on: { count: 2, step: -2 },
-	dim: 0.35,
-	fade: 0.15,
-}
+// The figure: the share of the panel's width it may take, and the cells a field's frame adds to
+// its text; where its earlier places stand is `run-board-theme-rk800-trail.ts` → `steps`.
+const FIGURE = { share: 0.6, pad: 4 }
 
 // The panel at a tick: its stage, the scrub, the lane's clues and the frame being drawn.
 interface View {
@@ -175,14 +170,10 @@ function lay(pane: Pane, at: Point, rows: ReadonlyArray<string>, style: string):
 // The figure's earlier places behind it, the farthest first and dimmest: to its right while the
 // head rewinds, to its left while it plays.
 function trails(view: View, at: Point): void {
-	const { count, step } = view.scrub.is_rewinding ? FIGURE.back : FIGURE.on
 	const rows = figure_rows(view, true)
 
-	for (let index = 0; index < count; index++) {
-		const dim = 1 - FIGURE.dim - index * FIGURE.fade
-		const x = at.x + (count - index) * step
-
-		lay(view.stage.pane, { x, y: at.y }, rows, ink(mix(RGB.white, RGB.night, dim)))
+	for (const { shift, style } of steps(view.scrub.is_rewinding)) {
+		lay(view.stage.pane, { x: at.x + shift, y: at.y }, rows, style)
 	}
 }
 

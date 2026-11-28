@@ -9,6 +9,7 @@ import { run_board_theme_rk800_mode } from './run-board-theme-rk800-mode'
 import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 import { run_board_theme_rk800_recon } from './run-board-theme-rk800-recon'
 import { run_board_theme_rk800_scrub, type Scrub } from './run-board-theme-rk800-scrub'
+import { run_board_theme_rk800_trail } from './run-board-theme-rk800-trail'
 
 // The rk800 theme's ROW: the investigation of the new lane. The board enters scan mode
 // (`run-board-theme-rk800-mode.ts`); THROUGHPUT and USAGE left of the panel become the
@@ -30,6 +31,7 @@ const { boxes } = run_board_theme_rk800_mesh
 const { ink, mix } = run_board_theme_rk800_parts
 const { panel } = run_board_theme_rk800_recon
 const { scrub_of, timeline } = run_board_theme_rk800_scrub
+const { afterimages } = run_board_theme_rk800_trail
 const { SETTLED, VIEW, is_leaving, mode_of, scan_mode } = run_board_theme_rk800_mode
 
 function is_stamping(state: ThemeState): boolean {
@@ -37,12 +39,14 @@ function is_stamping(state: ThemeState): boolean {
 }
 
 // The area as the reconstruction view: the dots under everything, the lane's wireframe, the
-// view's parts over it, and the timeline.
+// view's parts over it, the boxes' afterimages (`run-board-theme-rk800-trail.ts`) in the cells
+// those leave free, and the timeline.
 function area(draw: ThemeDraw, scrub: Scrub): void {
 	clear_pane(scrub.pane)
 	dots(scrub, draw.tick)
 	boxes(scrub)
 	overlay(scrub)
+	afterimages(scrub)
 	timeline(scrub)
 }
 

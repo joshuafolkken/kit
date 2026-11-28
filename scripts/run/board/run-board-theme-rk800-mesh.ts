@@ -6,8 +6,9 @@ import type { Scrub } from './run-board-theme-rk800-scrub'
 
 // The rk800 theme's reconstruction of the lane itself, in the open part of a ROW's area over the
 // timeline: the board's own data as the replayed wireframe. The new lane's fields as wireframe
-// boxes: corner dots, then dashed edges as the head crosses a box, then solid edges and the field's
-// text fading in; the head rewinding takes them apart again, and the completion stands them all.
+// boxes: a dim dotted shape with its text faint in it, then dashed edges as the head crosses a box,
+// then solid edges and the field's text fading in; the head rewinding takes them apart again, and
+// the completion stands them all. The afterimages over them: `run-board-theme-rk800-trail.ts`.
 //
 // Source (video JASyd9kQqnM, The Hostage): the replayed figure, a thin white outline that builds
 // and comes apart with the timeline's head, 226 to 237 s and 354 to 372 s.
@@ -32,6 +33,13 @@ interface ClueInks {
 }
 
 const BRIGHT: ClueInks = { title: bold(RGB.white), line: ink(RGB.soft) }
+// A box the head has not reached: how far its outline (the dots' ink) and its text (white) are
+// taken to the night, so it stands dimmer than the dashed box and the solid one.
+const FAINT = { line: 0.4, text: 0.7 }
+const UNBUILT: ClueInks = {
+	title: ink(mix(RGB.white, RGB.night, FAINT.text)),
+	line: ink(mix(RGB.steel, RGB.night, FAINT.line)),
+}
 
 // A field's box in the mesh: its text and its columns.
 interface Field {
@@ -69,7 +77,7 @@ function fields_in(scrub: Scrub): Array<Field> {
 	return fields
 }
 
-// How far a box is built: 0 its corner dots, 1 dashed as the head crosses it, 2 solid behind the head.
+// How far a box is built: 0 its dim dotted shape, 1 dashed as the head crosses it, 2 solid behind the head.
 function built(field: Field, scrub: Scrub): number {
 	const x = head_x(scrub)
 
@@ -88,38 +96,61 @@ function box_top(scrub: Scrub, field: Field, inks: ClueInks): void {
 	put_in(scrub.pane, { x: field.x + PAIR, y }, field.text, style)
 }
 
-// A box not yet solid: its corner dots, and dashed edges between them once the head is crossing it.
-function sketch(scrub: Scrub, field: Field, edge: string): void {
+// A box not yet solid, on both its rows: its corner dots and `edge` between them.
+function sketch(scrub: Scrub, field: Field, edge: string, style: string): void {
 	const end = field.x + field.w - 1
 
 	for (const y of mesh_rows(scrub.pane)) {
-		put_in(scrub.pane, { x: field.x, y }, '·', DOTS)
-		put_in(scrub.pane, { x: field.x + 1, y }, edge, DOTS)
-		put_in(scrub.pane, { x: end, y }, '·', DOTS)
+		put_in(scrub.pane, { x: field.x, y }, '·', style)
+		put_in(scrub.pane, { x: field.x + 1, y }, edge, style)
+		put_in(scrub.pane, { x: end, y }, '·', style)
 	}
 }
 
-// A field's wireframe box at its stage: corner dots, dashed edges, then solid edges round its text.
-function box(scrub: Scrub, field: Field, inks: ClueInks): void {
+// A box the head has not reached, or has rewound past: its shape dotted and dim, its text faint
+// where it will stand.
+function unbuilt(scrub: Scrub, field: Field): void {
+	const [y] = mesh_rows(scrub.pane)
+
+	sketch(scrub, field, repeated('┈', field.w - PAIR), UNBUILT.line)
+	put_in(scrub.pane, { x: field.x + 1, y }, ` ${field.text} `, UNBUILT.title)
+}
+
+// A box the head is past: solid edges round its text.
+function solid(scrub: Scrub, field: Field, inks: ClueInks): void {
 	const [, low] = mesh_rows(scrub.pane)
-	const stage = built(field, scrub)
-	const inner = field.w - PAIR
-
-	if (stage < PAIR) {
-		sketch(scrub, field, stage === 1 ? repeated('╌', inner) : '')
-
-		return
-	}
 
 	box_top(scrub, field, inks)
-	put_in(scrub.pane, { x: field.x, y: low }, `└${repeated('─', inner)}┘`, inks.line)
+	put_in(scrub.pane, { x: field.x, y: low }, `└${repeated('─', field.w - PAIR)}┘`, inks.line)
+}
+
+// A field's wireframe box at its stage: its dim dotted shape, dashed edges, then solid edges round
+// its text.
+function box(scrub: Scrub, field: Field, inks: ClueInks): void {
+	const stage = built(field, scrub)
+
+	switch (stage) {
+		case PAIR: {
+			solid(scrub, field, inks)
+			break
+		}
+
+		case 1: {
+			sketch(scrub, field, repeated('╌', field.w - PAIR), DOTS)
+			break
+		}
+
+		default: {
+			unbuilt(scrub, field)
+		}
+	}
 }
 
 function boxes(scrub: Scrub): void {
 	for (const field of fields_in(scrub)) box(scrub, field, BRIGHT)
 }
 
-const run_board_theme_rk800_mesh = { boxes, built, fields_in, mesh_rows }
+const run_board_theme_rk800_mesh = { FRAME, boxes, built, fields_in, head_x, mesh_rows }
 
 export { run_board_theme_rk800_mesh }
 export type { Field }
