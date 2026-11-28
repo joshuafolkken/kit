@@ -14,19 +14,19 @@ opening line, typing voice, typed end, sound score) and a module the theme host 
 | [What a theme carries](theme-rules.md) | Deciding a theme's items, events, places, timing, names |
 | [Sound](theme-sound.md) | Deciding and building its sounds |
 | [From video](theme-video.md) | Finding and measuring the original's look and sound |
-| [Fidelity](theme-fidelity.md) | Reproducing a scene; auditing a theme; the closing list |
+| [Fidelity](theme-fidelity.md) | The three stages; a scene; auditing; the closing list |
 | [Wiring](theme-wiring.md) | Placing the look by kit's layout and checking it |
 | [Split](theme-split.md), [render cost](render-cost.md) | Filing |
 
-The order: the theme is built directly in kit → the live board's demo mode shows it (`/`, the theme's
-key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No throwaway JS demo.
+The order: the theme is built directly in kit → the live board's demo mode shows it (step 4) →
+bases of the real board's shape check it. No throwaway JS demo.
 
 ## 0. Show the change
 
 - Before proposing or filing a look change, unasked:
   - It moves → the live board's demo mode, in the work tree that holds the change (step 4).
   - It does not move → a `printf` command in the reply that prints the frame before and after the
-    change, for the user to paste into a terminal — you cannot see the screen.
+    change, for the user to paste into a terminal: you cannot see the screen.
 - Base the `printf` on a real colored frame, taken afresh for each proposal, never a hand-drawn board:
   `FORCE_COLOR=3 pnpm josh run:board --once --theme <theme> > .josh/tmp/scratch/<theme>-frame.ans`.
 - Skip it for a fix that only restores the existing look.
@@ -42,18 +42,18 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 
 ## 2. Measure the original
 
-- Reproduce the original faithfully, stricter than `principles.md` → "reproduce-first": invent no
-  element, shape, motion, value or sound. A degraded copy is not acceptable.
-- An addition of our own → ask the user first, with the scene's time link.
-- Not invention: the board's own data in the original's layout; drawing in characters.
+- The study stage ([fidelity](theme-fidelity.md) → "Three stages"): reproduce the original
+  faithfully, stricter than `principles.md` → "reproduce-first": invent no element, shape, motion,
+  value or sound. A degraded copy is not acceptable.
+- An addition of our own → none: such touches are the user's, in the finish stage.
 - Find and read the original yourself from video: [from video](theme-video.md). Do not ask the user
   for timestamps or screenshots.
 - Write down colors (hex), characters, speeds and the order of motion. Keep only the numbers.
 - What you could not confirm on a frame is written "unconfirmed", never filled from memory.
 - Copy the text, order, colors and layout an image shows as they are.
-- A terminal draws no true curve: line characters are smooth but thin, blocks bold but square — let
+- A terminal draws no true curve: line characters are smooth but thin, blocks bold but square; let
   the user compare both.
-- A picture unreadable as the original at the board's size is dropped, not approximated.
+
 ## 3. Build it in kit
 
 - A no-filing request → the `producer`: one request starts it; requests arriving while it builds go
@@ -69,7 +69,7 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 
 ## 4. Show it
 
-- Every reply: the one view command alone in its code block, no trailing comment —
+- Every reply: the one view command alone in its code block, no trailing comment:
   `cd <work tree> && pnpm josh run:board --theme <value>`; then `/`, the theme's key and
   `s` `a` `d` `w` `q` `e`.
 - Write "behavior checked, look unchecked"; for sounds, "unchecked by ear". You see neither color nor
@@ -82,9 +82,12 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 
 ## 5. File the Issue once the user decides
 
-- Only after the user says to file it (`kickoff new`). The brief carries the decided numbers and the
-  existing behavior that must not change, and lists the items kept as in the original apart from the
-  items changed on purpose.
+- Only after the finish stage, when the user says to file it (`kickoff new`). The Issue describes
+  the theme as it then is: an homage with the user's own design. Scope: the branch taken in
+  unchanged, plus tests, gate and review.
+- Found but not started in the session → out of the brief; list it in the reply for the user.
+- The brief carries the decided numbers and the existing behavior that must not change, and lists
+  the items kept as in the original apart from the items changed on purpose.
 - **The Issue body names the work tree or commit that holds the look**, never a later comment
   (#8354). Write: colors, characters, speeds and odds follow
   that code; what it lacks (disable conditions, simultaneous typing, existing behavior) follows the
@@ -117,16 +120,14 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 - Keep investigation and implementation in separate pieces of work; finish the implementation first.
 - Never let two pieces of work touch the same file at once; files apart may go in parallel. The agent
   that built a theme also takes its fixes.
-- While the look is being tuned, tests and the gate wait for the finish:
-  `prompts/collaboration-workflow/principles.md` → "consult-vs-execute".
+- While the look is being tuned, tests and the gate wait for the finish ("consult-vs-execute").
 - Two defects of one shape → stop fixing one at a time; find that shape in every theme's code.
 - Read a request no wider than it is: fixing a value shown as `--` changes no effect.
-- A request on look, effects or sound that holds for every theme → write it into this skill in the
-  same work, unasked; say in the reply what was added.
-- A request for one theme, clearly a rule for all → the same. Ask only where it collides with a
-  rule of the user's or may not be general.
+- A request on look, effects or sound that holds for every theme, or for one theme but clearly a
+  rule for all → write it into this skill in the same work, unasked; say in the reply what was
+  added. Ask only where it collides with a rule of the user's or may not be general.
 
 ## Examples
 
-Built from a JS demo, before themes were built in kit directly: trace (epic #8357), wopr typing
-(epic #8377); the demo-vs-implementation comparison is a comment on #8354.
+From a JS demo: trace (epic #8357), wopr typing (epic #8377);
+demo-vs-implementation comparison: a comment on #8354.

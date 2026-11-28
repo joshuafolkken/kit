@@ -2,14 +2,14 @@
 
 Read from `SKILL.md` and [what a theme carries](theme-rules.md). You cannot hear: decide sounds by
 waveform values (pitch, length, peak, order), check the play calls' count and timing and the values,
-and write "unchecked by ear". The user listens and adjusts.
+and write "unchecked by ear".
 
 ## Rules
 
 - Showiness by ear follows the screen: PROGRESS < ROW < NOTICE in the number, length and loudness of
   sounds.
 - Every theme has its own sounds, never another theme's. No theme sounds too.
-- A notice plays its theme's call only — never the shared cue on top of it.
+- A notice plays its theme's call only, never the shared cue on top of it.
 - Typing and other sounds may overlap.
 - Each sound plays at a fixed moment on the event's timeline; a one-time sound plays once however
   many frames are skipped.
@@ -33,11 +33,11 @@ and write "unchecked by ear". The user listens and adjusts.
 
 ## The original's sound
 
-The user's rules (2026-11-27, 11-28):
+The user's rules (2026-11-27, 11-28); study stage ([fidelity](theme-fidelity.md)):
 
 | Kind | Rule |
 |---|---|
-| Sound effect (a beep, a click, a ping, an alarm, static, a hum) | Reproduce as it is, fidelity first, from measured partials, length, envelope, order; even a few notes |
+| Sound effect (a beep, a click, a ping, an alarm, static, a hum) | Reproduce as it is, from measured partials, length, envelope, order; even a few notes |
 | Music (a melody, a theme's rhythm, a cue from the score) | Never copy. Make a melody from the original's motif with a small change |
 
 - An effect reproducing a scene: check every sound the original plays in it; use them wherever

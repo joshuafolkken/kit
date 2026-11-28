@@ -31,8 +31,8 @@ Read from `SKILL.md` → "1. Pick the subject". The themes already in kit
 
 ## Events and showiness
 
-The user's rules (2026-11-27, 2026-11-28); the seven released themes predate them and are brought in
-line separately.
+The user's rules (2026-11-27, 2026-11-28); the seven released themes predate them, aligned
+separately. Reproduction is the study stage's goal ([fidelity](theme-fidelity.md) → "Three stages").
 
 | Tier | When | Required |
 |---|---|---|
@@ -46,7 +46,7 @@ line separately.
 - A whole-screen flash or wash over the header, or the clocks' digits and colors changing, does not
   count. (nixie, trace and flux use none of the areas yet.)
 - NOTICE's acts before and after the main effect (a choice, a call; a new state, a stamp): those the
-  original's scene has, no others ([fidelity](theme-fidelity.md)).
+  original's scene has, no others.
 - Every effect comes from the work's own screens: none the work lacks, none from a picture shown
   once.
 - OPENING, ENDING: the work is recognised at one glance; its menus, selection and chapter screens go

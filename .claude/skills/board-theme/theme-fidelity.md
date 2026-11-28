@@ -3,6 +3,17 @@
 Read from `SKILL.md` → "2. Measure the original". The user's rules (2026-11-28); where an older rule
 of [what a theme carries](theme-rules.md) collides with these, these win.
 
+## Three stages
+
+A theme is an homage: recognisable at a glance as inspired by the work, with the user's own touches.
+A faithful reproduction is a working step, never the finished theme.
+
+| Stage | Do |
+|---|---|
+| 1. Study | In the work tree, measure the original on video and bring look and sound as close as possible. Add no invention of your own — else the result comes out unlike the work. Everything below is this stage's method |
+| 2. Finish | The user adds touches that differ from the original: on-screen wording, sounds, effects. List the parts still verbatim (the original's wording; a sound matched value for value to one measured effect) for the user to replace. Propose nothing unasked; add only what the user directs |
+| 3. Land | File the Issue only after stage 2: `SKILL.md` → "5." |
+
 ## One event, one scene
 
 - An event reproduces ONE continuous scene of the original with its sounds — entry → action →
@@ -27,15 +38,16 @@ of [what a theme carries](theme-rules.md) collides with these, these win.
 | Class | Meaning | Do |
 |---|---|---|
 | Reproduced | Confirmed on a frame or a measurement | Keep; name the source |
-| Mapping | The board's data in the original's layout, or the original in characters | Keep; name the source |
+| Mapping (not invention) | The board's data in the original's layout, or the original in characters | Keep; name the source |
 | Invented | No source | Change into what the original shows at that moment |
 | Degraded | Sourced, unreadable as the original | The same |
 
+- A picture unreadable as the original at the board's size → dropped, not approximated.
 - The original shows nothing there → remove the part; never substitute another idea.
 - A removed part must not leave its area thin → the same scene's other elements take the space, at
   the original's density and motion (ROW's area: [rules](theme-rules.md) → "Events and showiness").
 - A measurement not yet made → leave the part, list it "pending measurement".
-- Wanted but unsourced → ask, never add.
+- Wanted but unsourced → never add; it waits for the finish stage.
 
 ## Sound
 
