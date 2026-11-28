@@ -44,6 +44,7 @@ A faithful reproduction is a working step, never the finished theme.
 
 - A picture unreadable as the original at the board's size → dropped, not approximated.
 - The original shows nothing there → remove the part; never substitute another idea.
+- A part emptied of its content (a box without its text) → remove or replace it; keep no shell.
 - A removed part must not leave its area thin → the same scene's other elements take the space, at
   the original's density and motion (ROW's area: [rules](theme-rules.md) → "Events and showiness").
 - A measurement not yet made → leave the part, list it "pending measurement".
