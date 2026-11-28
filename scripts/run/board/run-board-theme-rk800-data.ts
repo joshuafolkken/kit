@@ -86,8 +86,8 @@ const MODEL = {
 	mark_back: 24,
 	blink: 6,
 	blink_lit: 3,
-	brand: 'JOSHLIFE',
-	brand_back: 9,
+	brand: 'CYBERLANE',
+	brand_back: 10,
 	board: 'josh-rk800',
 }
 
