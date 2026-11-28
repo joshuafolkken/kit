@@ -147,7 +147,7 @@ File an Issue: filing cap, fold, one pass naming each refusal (lint, Origin, aut
 pnpm josh issue:file "<title>" --body-file <path>
 pnpm josh issue:file "<title>" --body-file <path> --route tier-a --repo joshuafolkken/kit
 pnpm josh issue:file "<title>" --body-file <path> --distinct 2801,2795
-pnpm josh issue:file --batch .josh/tmp/deferred --route tier-a
+pnpm josh issue:file --batch <dir> --route tier-a
 pnpm josh issue:file --batch <path> --route tier-a
 ```
 

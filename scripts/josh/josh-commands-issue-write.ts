@@ -297,7 +297,7 @@ const ISSUE_WRITE_COMMANDS: Record<string, CommandEntry> = {
 				{ arguments: '"<title>" --body-file <path>' },
 				{ arguments: '"<title>" --body-file <path> --route tier-a --repo joshuafolkken/kit' },
 				{ arguments: '"<title>" --body-file <path> --distinct 2801,2795' },
-				{ arguments: '--batch .josh/tmp/deferred --route tier-a' },
+				{ arguments: '--batch <dir> --route tier-a' },
 				{ arguments: '--batch <path> --route tier-a' },
 			],
 			flags: [
