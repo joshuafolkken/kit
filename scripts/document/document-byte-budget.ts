@@ -66,12 +66,15 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: '.claude/skills/board-theme/theme-fidelity.md', bytes: 4096 },
 	// The finish stage's rules: wording, reading time, placing, working (the user's, 2026-11-29).
 	{ path: '.claude/skills/board-theme/theme-finish.md', bytes: 4096 },
-	// The theme rules, sound and wiring split out of SKILL.md (joshuafolkken/kit#8917).
-	{ path: '.claude/skills/board-theme/theme-rules.md', bytes: 8192 },
-	{ path: '.claude/skills/board-theme/theme-sound.md', bytes: 4096 },
+	// The theme rules, sound and wiring split out of SKILL.md (joshuafolkken/kit#8917). The rules,
+	// the sound and the video file each crossed a block when the sentences shortened to make room
+	// for the session's rules went back to their wording: the user authorised raising the skill's
+	// ceilings rather than trimming (2026-11-29, as relayed to the producing agent).
+	{ path: '.claude/skills/board-theme/theme-rules.md', bytes: 12_288 },
+	{ path: '.claude/skills/board-theme/theme-sound.md', bytes: 8192 },
 	{ path: '.claude/skills/board-theme/theme-split.md', bytes: 4096 },
 	// Building a theme from a gameplay video (joshuafolkken/kit#9096).
-	{ path: '.claude/skills/board-theme/theme-video.md', bytes: 4096 },
+	{ path: '.claude/skills/board-theme/theme-video.md', bytes: 8192 },
 	{ path: '.claude/skills/board-theme/theme-wiring.md', bytes: 4096 },
 	{ path: '.claude/skills/dependency-update/SKILL.md', bytes: 4096 },
 	{ path: '.claude/skills/epic-commands/SKILL.md', bytes: 8192 },

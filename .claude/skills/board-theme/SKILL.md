@@ -19,15 +19,15 @@ opening line, typing voice, typed end, sound score) and a module the theme host 
 | [Wiring](theme-wiring.md) | Placing the look by kit's layout and checking it |
 | [Split](theme-split.md), [render cost](render-cost.md) | Filing |
 
-The order: the theme is built directly in kit → the live board's demo mode shows it (step 4) →
-bases of the real board's shape check it. No throwaway JS demo.
+The order: the theme is built directly in kit → the live board's demo mode shows it (`/`, the theme's
+key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No throwaway JS demo.
 
 ## 0. Show the change
 
 - Before proposing or filing a look change, unasked:
   - It moves → the live board's demo mode, in the work tree that holds the change (step 4).
   - It does not move → a `printf` command in the reply that prints the frame before and after the
-    change, for the user to paste into a terminal: you cannot see the screen.
+    change, for the user to paste into a terminal — you cannot see the screen.
 - Base the `printf` on a real colored frame, taken afresh for each proposal, never a hand-drawn board:
   `FORCE_COLOR=3 pnpm josh run:board --once --theme <theme> > .josh/tmp/scratch/<theme>-frame.ans`.
 - Skip it for a fix that only restores the existing look.
@@ -51,8 +51,9 @@ bases of the real board's shape check it. No throwaway JS demo.
   for timestamps or screenshots.
 - Write down colors (hex), characters, speeds and the order of motion. Keep only the numbers.
 - What you could not confirm on a frame is written "unconfirmed", never filled from memory.
-- Copy the text, order, colors and layout an image shows as they are.
-- A terminal draws no true curve: line characters are smooth but thin, blocks bold but square; let
+- Copy the text, order, colors and layout an image shows as they are. Report what you filled in from
+  memory or invention.
+- A terminal draws no true curve: line characters are smooth but thin, blocks bold but square — let
   the user compare both.
 
 ## 3. Build it in kit
@@ -70,7 +71,7 @@ bases of the real board's shape check it. No throwaway JS demo.
 
 ## 4. Show it
 
-- Every reply: the one view command alone in its code block, no trailing comment:
+- Every reply: the one view command alone in its code block, no trailing comment —
   `cd <work tree> && pnpm josh run:board --theme <value>`; then `/`, the theme's key and
   `s` `a` `d` `w` `q` `e`.
 - Write "behavior checked, look unchecked"; for sounds, "unchecked by ear". You see neither color nor
@@ -89,15 +90,15 @@ bases of the real board's shape check it. No throwaway JS demo.
 - Found but not started in the session → out of the brief; list it in the reply for the user.
 - The brief carries the decided numbers and the existing behavior that must not change, and lists
   the items kept as in the original apart from the items changed on purpose.
-- **The Issue body names the work tree or commit that holds the look**, never a later comment
-  (#8354). Write: colors, characters, speeds and odds follow
+- **The Issue body names the work tree or commit that holds the look**, never a later comment — #8354
+  started implementing before a comment was read. Write: colors, characters, speeds and odds follow
   that code; what it lacks (disable conditions, simultaneous typing, existing behavior) follows the
   body.
 - Write the render-cost conditions in the body and the acceptance criteria — a light look on one
   base proves nothing: [render cost](render-cost.md) → "When filing".
 - The body names the functions to read, the rejected variants (not implemented), the built look's
   shortcuts (the real behavior wins), and which element takes which color (rules, text inside the
-  rules, the waiting mark, gauges) (#8390).
+  rules, the waiting mark, gauges) — numbers without the assignment caused #8354's two misses (#8390).
 - **Write in the body and the acceptance criteria that the new effect leaves the existing themes'
   look unchanged** (#8376).
 - A look approved or changed → record its golden replay in that PR: `docs/josh-commands-board.md` →
@@ -110,25 +111,37 @@ bases of the real board's shape check it. No throwaway JS demo.
 ## 6. After the first merge
 
 - **Compare the implementation's commit with the work tree or commit the Issue named**, comment the
-  matches and the differences on the Issue, and file each difference as a fix Issue
-  (#8390, #8391).
+  matches and the differences on the Issue, and file each difference as a fix Issue — #8354's
+  comparison caught three (#8390, #8391).
 - Comment the real board's `--timing` values on the Issue once every effect child has merged:
   [render cost](render-cost.md) → "After every effect child has merged".
 
 ## Working rules
 
-- Gather the points the user finds by eye and hand them over as one piece of work in one brief. Record on the Issue only the decisions that stay as the spec.
+- Gather the points the user finds by eye and hand them over as one piece of work, in one brief that
+  holds everything. Record on the Issue only the decisions that stay as the spec.
 - Keep investigation and implementation in separate pieces of work; finish the implementation first.
 - Never let two pieces of work touch the same file at once; files apart may go in parallel. The agent
   that built a theme also takes its fixes.
-- While the look is being tuned, tests and the gate wait for the finish ("consult-vs-execute").
+- While the look is being tuned, tests and the gate wait for the finish:
+  `prompts/collaboration-workflow/principles.md` → "consult-vs-execute".
 - Two defects of one shape → stop fixing one at a time; find that shape in every theme's code.
 - Read a request no wider than it is: fixing a value shown as `--` changes no effect.
-- A request on look, effects or sound that holds for every theme, or for one theme but clearly a
-  rule for all → write it into this skill in the same work, unasked; say in the reply what was
-  added. Ask only where it collides with a rule of the user's or may not be general.
+- A request on look, effects or sound that holds for every theme → write it into this skill in the
+  same work, unasked; say in the reply what was added.
+- A request for one theme, clearly a rule for all → the same. Ask only where it collides with a
+  rule of the user's or may not be general.
+- A rule added to this skill → trim or merge no existing sentence to make room; put it in the file
+  it belongs to. That file at its byte ceiling → split the rules into a new file read on demand (its
+  row in the "Read | When" table), or raise the ceiling by the smallest step — the user's standing
+  permission (2026-11-29); report which.
 
 ## Examples
 
-From a JS demo: trace (epic #8357), wopr typing (epic #8377);
-demo-vs-implementation comparison: a comment on #8354.
+Built from a JS demo, before themes were built in kit directly:
+
+- trace: epic #8357; demo code in its children's comments, #8352–#8370.
+- wopr typing effect: epic #8377 (#8375, #8376); demo code:
+  https://github.com/joshuafolkken/kit/issues/8376#issuecomment-7039783569
+- Demo-vs-implementation comparison:
+  https://github.com/joshuafolkken/kit/issues/8354#issuecomment-7039850496

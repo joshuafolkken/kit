@@ -31,7 +31,8 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
   they find transitions a 5 s sample misses.
 - One read-only survey agent per video, in parallel. Each returns a timed list of UI moments, the
   transitions worth frame-by-frame study, and what it could not read.
-- Run the surveys in the background on a light model, replies short: the user does not wait.
+- Run the surveys in the background on a light model and keep replies short: the user is not kept
+  waiting on a survey.
 - An agent's time can be wrong: confirm it on a full-size frame before using it.
 - A scene recalled from memory: confirm it on a frame first.
 - A notice shown 2 to 3 s: survey one frame a second; a 5 s sample misses it.

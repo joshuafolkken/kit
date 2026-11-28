@@ -1,7 +1,7 @@
 # What a theme carries
 
-Read from `SKILL.md` → "1. Pick the subject". Kit's themes (`run-board-theme-<value>-*.ts`) are
-the examples.
+Read from `SKILL.md` → "1. Pick the subject". Decide every item below before asking for approval. The
+themes already in kit (`run-board-theme-<value>-*.ts`) are the examples.
 
 ## Checklist
 
@@ -16,13 +16,13 @@ the examples.
 | OPENING, ENDING | How the board appears and goes |
 | Sound | Every item of [sound](theme-sound.md) → "What a new theme decides" |
 | Weight | A NOTICE frame's bytes ([render cost](render-cost.md) → "Frame weight") |
-| Source check | Where each color, text and number comes from |
+| Source check | Where each color, text and number comes from; write "unconfirmed" for what you could not check |
 
 ## Names and launch
 
-- The board name is `josh-<value>`; the value, also the launch value, is one short word naming the
-  work's device or computer.
-- The work's full title and short names are aliases (`THEME_ALIASES`); the board holds the value only.
+- The board name is `josh-<value>`; the value is one short word naming the work's device or computer.
+- The launch value is the board name after `josh-`. The work's full title and short names are aliases
+  (`THEME_ALIASES`); the board holds the value only.
 - Capitals: a work whose original screen is all capitals (a machine's view, a command room) draws in
   capitals; one with mixed case (subtitles, a PC screen) draws text as written. The board name follows.
 - Gauge labels the theme draws itself may be capitals regardless. Two-letter marks (`BD`, `OK`) and
@@ -31,8 +31,8 @@ the examples.
 
 ## Events and showiness
 
-The user's rules (2026-11-27 to 29); the seven released themes predate them, aligned
-separately. Reproduction is the study stage's goal ([fidelity](theme-fidelity.md) → "Three stages").
+The user's rules (2026-11-27, 2026-11-28, 2026-11-29); the seven released themes predate them and
+are brought in line separately. Reproduction is the study stage's goal ([fidelity](theme-fidelity.md) → "Three stages").
 
 | Tier | When | Required |
 |---|---|---|
@@ -42,9 +42,9 @@ separately. Reproduction is the study stage's goal ([fidelity](theme-fidelity.md
 | NOTICE | Header row 2's notice; rare, the maximum | The whole screen and the header's effect areas (left three columns, pinned right column, row 1's CPU / MEM / SWAP), plainly apart from the other two |
 
 - NOTICE's header: its effect areas carry the theme's own content for at least half of the NOTICE;
-  recommended: all three together — everything but the notice message.
+  recommended all three areas together — everything but the notice message.
 - A whole-screen flash or wash over the header, or the clocks' digits and colors changing, does not
-  count. (nixie, trace, flux: none of the areas yet.)
+  count. (nixie, trace and flux use none of the areas yet.)
 - NOTICE's acts before and after the main effect (a choice, a call; a new state, a stamp): those the
   original's scene has, no others.
 - Every effect comes from the work's own screens: none the work lacks, none from a picture shown
@@ -55,18 +55,18 @@ separately. Reproduction is the study stage's goal ([fidelity](theme-fidelity.md
   player met often and remembers, reproduced as `SKILL.md` → "2. Measure the original" states.
 - NOTICE: the work's single most decisive scene, reproduced realistically. A ROW need not show
   success.
-- Play the three side by side; check the steps between them.
+- Play the three side by side and check the steps between them.
 - A mark or blink on a row repeats while the row types, not once at its start.
 - In an effect's area the effect comes first: evoke the work, an homage made with respect. Lane
   data → use it where it betters the effect; it need not be shown.
-- A prop the original carries across the three events grows across them (PROGRESS a glimpse, ROW
-  nearly there, NOTICE complete at the peak). Settled stays settled: bright; moving is dim; the
+- A prop the original itself carries across the three events grows across them (PROGRESS a glimpse,
+  ROW nearly there, NOTICE complete at the peak). What has settled stays settled; settled is bright, moving is dim, the
   moment of settling flashes white.
 - Priority is NOTICE > ROW > PROGRESS. A higher event switches at once; the same tier restarts its
   effect; a lower one shows its text only.
 - PROGRESS's area effects are rate-limited by one constant (default: every progress).
 - The notice line keeps the notice color after its event; the progress line eases back to the base
-  color once typed through.
+  color after typing through.
 
 ## Where to draw
 
@@ -77,12 +77,12 @@ separately. Reproduction is the study stage's goal ([fidelity](theme-fidelity.md
 | The whole screen (color, flash, glitch, rain) | During an event; in IDLE quiet effects only |
 | The header's effect areas | NOTICE (→ "Events and showiness") |
 | Header row 2's notice text and row 3's progress text | Recolor only; draw nothing over them |
-| The free seat rows under LANES | Never (one exception: rk800's falling wall shards) |
+| The free seat rows under LANES | Never (rk800's falling wall shards are the one exception) |
 
 - Show one piece of information in one place, in one effect too.
 - Draw no human figure in a few rows — it reads as a stick figure; stand a shape in the work's
   line-art instead.
-- The notice text may carry a typing effect; it stays readable.
+- The notice text itself may carry a typing effect; it stays readable.
 
 ## Timing
 
@@ -94,18 +94,19 @@ separately. Reproduction is the study stage's goal ([fidelity](theme-fidelity.md
 | 10 s | — | Back to the normal display |
 
 - A work whose after-peak does not fit may lengthen its NOTICE (`lasts: { n }` on its module). The
-  four-second peak, its spark and the three blinks stay. A last line to read types fast,
+  peak at four seconds, the peak's spark and the three blinks stay. A last line to read types fast,
   then holds.
 - PROGRESS and ROW end shortly after typing through; do not stretch them.
-- Frames follow elapsed time; a late frame is skipped, never drawn.
+- Frames follow elapsed time; a late frame is skipped, never drawn later.
 
 ## IDLE
 
 - Panel: rich and always moving — pages that turn, a readout, a mark — on two or three different
   periods (every few seconds).
 - Screen: quiet effects the original has. At least one; more only where it has them, calm, easy to
-  notice and starting on different ticks. Each may keep running through events where it does not clash, else
+  notice and starting on different ticks. Each may keep running through events where it does not clash, else it
   stops.
+- Text has color roles even at rest: rule marks, headings and numbers each in their own.
 - The mark tones `human`, `idle`, `info` (`ThemeColors`; the body color where not given) come from
   the palette: idle clearly dimmer than body, info a quiet tint between rule and body, human the one
   mild accent.
@@ -124,7 +125,7 @@ separately. Reproduction is the study stage's goal ([fidelity](theme-fidelity.md
 
 - Every theme spins: at kit's places (header row 3's code column, each running lane's first cell),
   kit's period and ten frames, in the work's glyphs. Effects may hide it; it never covers a two-letter
-  mark nor shows on a row a ROW has not opened yet. Redraws must not wipe it.
+  mark; it never shows on a row a ROW has not opened yet. Redraws must not wipe it.
 - The header clocks' colons blink in every theme; an effect's own cells are left alone.
 - The level readout is the theme's own; it ends on the rule's right edge, the rule's line fills its
   left. A theme with a value shows the real alert level normally and its effect's value during events.
