@@ -33,11 +33,11 @@ import { run_board_theme_rk800_trail } from './run-board-theme-rk800-trail'
 // where the cards stand in the panel, the figure's width and how far apart its earlier places are.
 
 const { repeated } = run_board_theme_host_grid
-const { PAIR, clear_pane, put_in, share_of } = run_board_theme_draw
+const { BLANK, PAIR, clear_pane, put_in, share_of } = run_board_theme_draw
 const { ANALYSIS, PANEL, RGB, STAMP } = run_board_theme_rk800_data
 const { COLLECTING, FINISH, PROCESSING, bar, finished_head, readout, reticle, running_head } =
 	run_board_theme_rk800_analysis.parts
-const { finish_prompt, tally_end, tally_line, tally_row } = run_board_theme_rk800_analysis.parts
+const { finish_prompt, tally_line } = run_board_theme_rk800_analysis.parts
 const { bold, duo, mix, on, ring, stage_of } = run_board_theme_rk800_parts
 const { CLUE_LAND: LAND, MOMENTS } = run_board_theme_rk800_clues
 const { HINTS, hint } = run_board_theme_rk800_guide
@@ -47,9 +47,10 @@ const { LOCK } = run_board_theme_rk800_tables
 const { VIEW_STAY } = run_board_theme_rk800_mode
 const { steps } = run_board_theme_rk800_trail
 
-// Where the cards stand: the first two on the row under the head, the third under the readout —
-// the tally's row on a panel of the usual height, where it stands a cell past the tally
-// (`card_spot`); `least` is the letters of its title a card needs room for to be drawn at all.
+// Where the cards stand: the first two on the row under the head, the third under the readout;
+// on a panel of the usual height or taller the last clue's card stands on the panel's last row
+// instead, through the analysis and the reconstruction alike (`kept_card`). `least` is the letters
+// of its title a card needs room for to be drawn at all.
 const CARD_ROWS = { top: 1, low: 5, text_x: 2, least: 6 }
 // The ticks a tutorial message stands at the least, to be read: 1.35 s, so a page of the usual
 // length holds both.
@@ -74,42 +75,41 @@ function clue_share(scrub: Scrub): number {
 	return share_of(scrub.share, from, until - from)
 }
 
-// The tally's count: the clues read of the lane's.
-function tally_count(view: View): string {
-	return `${String(view.scrub.found)}/${String(Math.max(1, view.cards.length))}`
+// Where clue `index`'s card stands in the panel through the analysis.
+function card_spot(stage: Stage, index: number): Point {
+	const x = index === 1 ? Math.floor(stage.right / PAIR) : 1
+
+	return { x, y: index < PAIR ? CARD_ROWS.top : CARD_ROWS.low }
 }
 
-// Where clue `index`'s card stands in the panel; on the tally's row, a cell past the tally.
-function card_spot(view: View, index: number): Point {
-	const { stage } = view
-	const y = index < PAIR ? CARD_ROWS.top : CARD_ROWS.low
+// As much of clue `index`'s heading and line as has typed, two letters a tick from its reading,
+// the heading cut to `room` letters; none for a clue the row does not give.
+function card_words(view: View, index: number, room: number): [string, string] | undefined {
+	const card = view.cards[index]
 
-	if (y === tally_row(stage)) return { x: tally_end(tally_count(view)) + 1, y }
+	if (card === undefined) return undefined
+	const shown = Math.max(0, Math.ceil(read_age(view.scrub, index) * STAMP.pace))
+	const title = card.title.slice(0, Math.min(shown, room))
 
-	return { x: index === 1 ? Math.floor(stage.right / PAIR) : 1, y }
+	return [title, card.line.slice(0, Math.max(0, shown - title.length))]
 }
 
 // Clue `index`'s card at `at`, built two letters a tick from its reading: the blue mark, the
-// heading bold and its line thin. A card with no room for `CARD_ROWS.least` letters is left out.
+// heading bold and its line thin, on cells it clears first — its own, the gap in it and one past
+// its end — so it reads apart from what stood there. A card with no room for `CARD_ROWS.least`
+// letters is left out.
 function card_at(view: View, index: number, at: Point): void {
-	const { stage, scrub } = view
-	const card = view.cards[index]
-	const room = stage.right - at.x - CARD_ROWS.text_x
+	const { pane, right } = view.stage
+	const room = right - at.x - CARD_ROWS.text_x
+	const words = card_words(view, index, room)
 
-	if (card === undefined || room < CARD_ROWS.least) return
-	const shown = Math.max(0, Math.ceil(read_age(scrub, index) * STAMP.pace))
-	const title = card.title.slice(0, Math.min(shown, room))
-	const line = card.line.slice(0, Math.max(0, shown - title.length))
+	if (words === undefined || room < CARD_ROWS.least) return
+	const [title, line] = words
+	const cells = CARD_ROWS.text_x + title.length + (line === '' ? 0 : line.length + 1) + 1
 
-	put_in(stage.pane, at, '△', on(RGB.white, RGB.blue))
-	duo(stage.pane, { x: at.x + CARD_ROWS.text_x, y: at.y }, [title, line], RGB.blue)
-}
-
-// The cards of the clues read, each where it stands through the analysis.
-function cards(view: View): void {
-	for (let index = 0; index < view.scrub.found; index++) {
-		card_at(view, index, card_spot(view, index))
-	}
+	put_in(pane, at, repeated(' ', cells), BLANK[1])
+	put_in(pane, at, '△', on(RGB.white, RGB.blue))
+	duo(pane, { x: at.x + CARD_ROWS.text_x, y: at.y }, words, RGB.blue)
 }
 
 // The rows the reconstruction's figure and padlock stand up from the panel's last, left to the
@@ -118,17 +118,34 @@ function kept_rows(stage: Stage): number {
 	return stage.bottom + 1 >= PANEL.rows ? 1 : 0
 }
 
-// The last clue's card kept through the reconstruction, on the panel's last row with the row to
-// itself: it goes on typing where it had not finished, then stands until the view closes. A
-// shorter panel has no row for it.
-function kept_card(view: View): void {
-	const { stage } = view
-
-	if (kept_rows(stage) === 0) return
-	card_at(view, view.cards.length - 1, { x: 1, y: stage.bottom })
+// Whether clue `index`'s card is the kept one: the last clue's, where the panel has its row.
+function is_kept(view: View, index: number): boolean {
+	return kept_rows(view.stage) > 0 && index === view.cards.length - 1
 }
 
-// The tally of the clues read over its bar: red while any is unread, blue once all are.
+// The cards of the clues read, each where it stands through the analysis; the kept one is
+// `kept_card`'s.
+function cards(view: View): void {
+	for (let index = 0; index < view.scrub.found; index++) {
+		if (!is_kept(view, index)) card_at(view, index, card_spot(view.stage, index))
+	}
+}
+
+// The last clue's card, on the panel's last row from its reading until the view closes: through
+// the analysis it types over the tally's bar from the left, the bar standing on to its right
+// until the text reaches it; through the reconstruction it has the row to itself, typing on where
+// it had not finished. One spot on both pages, so it does not move as the page turns. A shorter
+// panel has no row for it and keeps its card where the analysis has it.
+function kept_card(view: View): void {
+	const { stage, scrub } = view
+	const last = view.cards.length - 1
+
+	if (kept_rows(stage) === 0 || scrub.found <= last) return
+	card_at(view, last, { x: 1, y: stage.bottom })
+}
+
+// The tally of the clues read over its bar: red while any is unread, blue once all are — then
+// the last clue's card types over the bar.
 function foot(view: View): void {
 	const { stage, scrub } = view
 	const total = Math.max(1, view.cards.length)
@@ -139,8 +156,9 @@ function foot(view: View): void {
 		accent: is_done ? RGB.blue : RGB.red,
 	}
 
-	tally_line(stage, tally_count(view), reading.accent, 0)
+	tally_line(stage, `${String(scrub.found)}/${String(total)}`, reading.accent, 0)
 	bar(stage, reading)
+	kept_card(view)
 }
 
 // A clue under analysis: the reticle coming onto it from the panel's middle, then closing as the

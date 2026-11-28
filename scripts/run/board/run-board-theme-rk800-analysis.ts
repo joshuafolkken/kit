@@ -153,32 +153,17 @@ function readout(stage: Stage, reading: Reading, phase: Phase): void {
 	put_in(pane, { x, y: body + PAIR }, rule, ink(phase.color))
 }
 
-// The tally's row: the one over the bar.
-function tally_row(stage: Stage): number {
-	return stage.bottom - 1
-}
-
-// The column the tally's words start on, after its `count`.
-function tally_words_x(count: string): number {
-	return ANALYSIS.tally_gap + count.length
-}
-
-// The first column past the tally with `count`.
-function tally_end(count: string): number {
-	return tally_words_x(count) + ANALYSIS.tally.length
-}
-
 // The tally over the bar: `count` in the analysis's color beside its words, `faded` to the night.
 function tally_line(stage: Stage, count: string, accent: string, faded: number): void {
-	const { pane } = stage
+	const { pane, bottom } = stage
 	const soft = ink(mix(RGB.soft, RGB.night, faded))
 
 	if (faded >= 1) return
-	const y = tally_row(stage)
+	const y = bottom - 1
 
 	put_in(pane, { x: 1, y }, '▪', soft)
 	put_in(pane, { x: ANALYSIS.tally_x, y }, count, bold(mix(accent, RGB.night, faded)))
-	put_in(pane, { x: tally_words_x(count), y }, ANALYSIS.tally, soft)
+	put_in(pane, { x: ANALYSIS.tally_gap + count.length, y }, ANALYSIS.tally, soft)
 }
 
 // The clues read of those the board has written, over the bar; it fades once the line has typed.
@@ -270,9 +255,7 @@ const parts = {
 	readout,
 	reticle,
 	running_head,
-	tally_end,
 	tally_line,
-	tally_row,
 }
 
 const run_board_theme_rk800_analysis = {
