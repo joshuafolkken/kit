@@ -15,6 +15,8 @@ const UNKNOWN_NAME = 'not-a-command'
 const FILE_FLAG_SUFFIX = '-file'
 const STDIN = '-'
 const JOSH_TMP = '.josh/tmp/'
+// The placeholder for a per-session path minted by `pnpm josh scratch:path`.
+const PATH_PLACEHOLDER = '<path>'
 
 // The value after each `--<name>-file` token of one example's arguments.
 function file_flag_values(arguments_text: string): Array<string> {
@@ -78,11 +80,11 @@ describe('command entry usage', () => {
 		expect(empty).toEqual([])
 	})
 
-	it('writes every example body file under .josh/tmp/', () => {
+	it('writes every example body file to a scratch:path placeholder or under .josh/tmp/', () => {
 		const misplaced = Object.values(COMMAND_MAP)
 			.flatMap((entry) => entry.usage.examples)
 			.flatMap((example) => file_flag_values(example.arguments))
-			.filter((path) => path !== STDIN && !path.startsWith(JOSH_TMP))
+			.filter((path) => path !== STDIN && path !== PATH_PLACEHOLDER && !path.startsWith(JOSH_TMP))
 
 		expect(misplaced).toEqual([])
 	})
