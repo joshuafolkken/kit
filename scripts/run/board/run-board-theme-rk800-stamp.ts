@@ -31,7 +31,7 @@ const { boxes } = run_board_theme_rk800_mesh
 const { ink, mix } = run_board_theme_rk800_parts
 const { panel } = run_board_theme_rk800_recon
 const { scrub_of, timeline } = run_board_theme_rk800_scrub
-const { afterimages } = run_board_theme_rk800_trail
+const { arrivals } = run_board_theme_rk800_trail
 const { SETTLED, VIEW, is_leaving, mode_of, scan_mode } = run_board_theme_rk800_mode
 
 function is_stamping(state: ThemeState): boolean {
@@ -39,14 +39,14 @@ function is_stamping(state: ThemeState): boolean {
 }
 
 // The area as the reconstruction view: the dots under everything, the lane's wireframe, the
-// view's parts over it, the boxes' afterimages (`run-board-theme-rk800-trail.ts`) in the cells
-// those leave free, and the timeline.
+// view's parts over it, the boxes sliding to their places (`run-board-theme-rk800-trail.ts`) in
+// the cells those leave free, and the timeline.
 function area(draw: ThemeDraw, scrub: Scrub): void {
 	clear_pane(scrub.pane)
 	dots(scrub, draw.tick)
 	boxes(scrub)
 	overlay(scrub)
-	afterimages(scrub)
+	arrivals(scrub)
 	timeline(scrub)
 }
 

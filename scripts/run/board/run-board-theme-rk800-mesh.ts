@@ -10,7 +10,8 @@ import { run_board_theme_rk800_scrub, type Scrub } from './run-board-theme-rk800
 // the head crosses a box, then solid edges and the text easing to bold white; the head rewinding
 // takes them apart again, and the completion stands them all. The head's place among the boxes is
 // `sweep_x`: its travel to its farthest cell is spread over the boxes, so the last one stands solid
-// as the head gets there. The afterimages over them: `run-board-theme-rk800-trail.ts`.
+// as the head gets there. Each box slides to its place over the ticks before it stands solid:
+// `run-board-theme-rk800-trail.ts`.
 //
 // Source (video JASyd9kQqnM, The Hostage): the replayed figure, a thin white outline that builds
 // and comes apart with the timeline's head, 226 to 237 s and 354 to 372 s.
@@ -56,6 +57,9 @@ const UNBUILT: Sketch = {
 	},
 }
 const CROSSED: Sketch = { edge: '╌', inks: { title: ink(CROSSING_TEXT), line: DOTS } }
+// A box sliding to its place (`run-board-theme-rk800-trail.ts`): the solid box's edges, its text
+// in the ink the solid box's eases from.
+const ARRIVING: ClueInks = { title: ink(CROSSING_TEXT), line: BRIGHT.line }
 
 // A field's box in the mesh: its text and its columns.
 interface Field {
@@ -185,7 +189,7 @@ function boxes(scrub: Scrub): void {
 	for (const field of fields_in(scrub)) box(scrub, field, BRIGHT)
 }
 
-const run_board_theme_rk800_mesh = { FRAME, boxes, built, fields_in, mesh_rows, sweep_x }
+const run_board_theme_rk800_mesh = { ARRIVING, boxes, built, fields_in, mesh_rows }
 
 export { run_board_theme_rk800_mesh }
 export type { Field }

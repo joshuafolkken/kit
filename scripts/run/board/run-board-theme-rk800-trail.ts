@@ -10,29 +10,36 @@ import { run_board_theme_rk800_scrub, type Scrub } from './run-board-theme-rk800
 // moves, left as dimmer outlines.
 // - The panel's replayed figure (`run-board-theme-rk800-recon.ts`) stands its earlier places by
 //   `steps` while the head rewinds.
-// - In the area (`afterimages`) a box the head has just passed lets its outline go: it drifts away
-//   along the head's way and up into the open rows over the boxes, dimmer each tick, and is gone
-//   after `DRIFT.life` ticks. How long ago the head passed a box is read from the scrub alone —
-//   the head's places over the last ticks, each worked out from the share the typing had then.
+// - In the area (`arrivals`) each box of the lane comes to its place the same way: over the ticks
+//   before it stands solid it slides in from the upper left through the open rows over the boxes,
+//   its earlier places behind it by the same `steps`, and drops onto its mark; as the head rewinds
+//   past it, it leaves the way it came. How far a box is from its place is read from the scrub
+//   alone — the box's stage a few ticks on and a few ticks back, each worked out from the share
+//   the typing has then.
 //
 // Source (video JASyd9kQqnM, The Hostage): the replayed figure standing doubled, 226 to 237 s and
 // 354 to 372 s. Chosen, the source not giving them: how far apart the places stand, and the
-// drift, rise and life of the area's.
+// area's slide — its ticks and how much faster than the panel's it is.
 
 const { cell_at, code_points, repeated } = run_board_theme_host_grid
 const { PAIR, is_drawn, put_in } = run_board_theme_draw
 const { RGB } = run_board_theme_rk800_data
-const { fields_in, mesh_rows, sweep_x } = run_board_theme_rk800_mesh
+const { ARRIVING, built, fields_in, mesh_rows } = run_board_theme_rk800_mesh
 const { ink, mix } = run_board_theme_rk800_parts
 const { head_cell } = run_board_theme_rk800_scrub
 
 // The figure's earlier places behind a rewind: how many stand and how far apart, and how far the
 // nearest is taken to the night, each farther one that much more.
 const TRAIL = { count: 4, step: 3, dim: 0.35, fade: 0.15 }
-// A box's afterimage in the area: the ticks it lives, the columns it drifts a tick, and the ticks
-// it takes to rise a row.
-const DRIFT = { life: 8, step: 2, rise: 3 }
-// The drifting dots' glyph: an afterimage passes over one.
+// The columns a tick the panel's figure slides behind a rewind on the usual board — 14 columns
+// over the rewind's 8 ticks. Measured on the demo's row.
+const PANEL_PACE = 1.75
+// A box's slide in the area: how much faster than the panel's figure it goes, the ticks it takes,
+// and the rows over its place it comes through.
+const SLIDE = { ratio: 1.7, ticks: 4, rise: 2 }
+// The columns a box slides a tick.
+const SLIDE_STEP = Math.round(PANEL_PACE * SLIDE.ratio)
+// The drifting dots' glyph: a sliding box passes over one.
 const SPECK = '·'
 
 // An earlier place: how many steps back it is (1 the nearest), its columns from the place now, and
@@ -43,18 +50,11 @@ interface Step {
 	style: string
 }
 
-// The rows over the boxes as they stood before any afterimage, and the pane they are drawn in.
+// The rows over the boxes as they stand before a box slides through them, and the pane they are
+// drawn in.
 interface Over {
 	pane: Pane
 	rows: ReadonlyArray<ReadonlyArray<Cell>>
-}
-
-// A box's afterimage: the ticks since the head passed the box, and which way it went — 1 on past
-// the box's end, -1 back past its start.
-interface Echo {
-	field: Field
-	age: number
-	way: number
 }
 
 // The figure's earlier places behind a rewind, to its right, the farthest first and dimmest.
@@ -69,35 +69,33 @@ function steps(): Array<Step> {
 	})
 }
 
-// The head's place among the boxes over the last ticks, the latest first: each from the share
-// the typing had that many ticks ago — a tick is one letter of the scrub's span.
-function places(scrub: Scrub): Array<number> {
-	return Array.from({ length: DRIFT.life + 1 }, (_, back) => {
-		const head = head_cell(scrub.share - back / scrub.span, scrub.width)
+// Whether a box stands solid `ticks` from now — back where under 0: its stage at the head's place
+// then, worked out from the share the typing has then. A tick is one letter of the scrub's span.
+function is_solid_at(field: Field, scrub: Scrub, ticks: number): boolean {
+	const head = head_cell(scrub.share + ticks / scrub.span, scrub.width)
 
-		return sweep_x({ ...scrub, head })
-	})
+	return built(field, { ...scrub, head }) === PAIR
 }
 
-// Which way the head passed a box between two of its places: 1 on past its end — the box stands
-// solid — -1 back past its start — the box is taken apart — 0 neither.
-function passed(field: Field, from: number, to: number): number {
-	const end = field.x + field.w
+// How many ticks a box is from its place — until it lands, or since the head rewound past it; 0
+// where it stands, and where it is not on its way.
+function away(field: Field, scrub: Scrub): number {
+	if (is_solid_at(field, scrub, 0)) return 0
 
-	if (from < end && to >= end) return 1
-
-	return from >= field.x && to < field.x ? -1 : 0
-}
-
-// A box's afterimage, from the latest time the head passed it within the afterimage's life.
-function echo_of(field: Field, at: ReadonlyArray<number>): Echo | undefined {
-	for (let age = 0; age < DRIFT.life; age++) {
-		const way = passed(field, at[age + 1] ?? 0, at[age] ?? 0)
-
-		if (way !== 0) return { field, age, way }
+	for (let ticks = 1; ticks <= SLIDE.ticks; ticks++) {
+		if ([ticks, -ticks].some((at) => is_solid_at(field, scrub, at))) return ticks
 	}
 
-	return undefined
+	return 0
+}
+
+// Where a box `ticks` from its place stands, counted from that place: a row over it for the last
+// tick, and before that in the rows over the boxes, `SLIDE_STEP` columns farther left each tick.
+// It comes in along the top and drops, so it never crosses a box standing to its left.
+function offset(ticks: number): Point {
+	if (ticks <= 1) return { x: 0, y: -1 }
+
+	return { x: -SLIDE_STEP * (ticks - 1), y: -SLIDE.rise }
 }
 
 // The pane's rows over the boxes, each short of the pane's last column as the boxes are.
@@ -116,7 +114,8 @@ function is_held(cell: Cell | undefined): boolean {
 	return cell !== undefined && is_drawn(cell) && cell[0] !== SPECK
 }
 
-// Whether an afterimage may take the cell: no drawn part on it or beside it.
+// Whether a sliding box or an earlier place of one may take the cell: no drawn part on it or
+// beside it.
 function is_free(row: ReadonlyArray<Cell>, x: number): boolean {
 	const cells = [row[x - 1], row[x], row[x + 1]]
 
@@ -134,43 +133,78 @@ function fits(over: Over, [at, text]: Edge): boolean {
 	return row === undefined || code_points(text).every((_, index) => is_free(row, at.x + index))
 }
 
-// A box's afterimage at its age: its bare outline `DRIFT.step` columns farther along the head's
-// way each tick, a row higher every `DRIFT.rise` ticks up to the pane's first, its ink nearer the
-// night each tick — drawn whole or not at all on a tick, so none stands cut by a part of the view
-// or by the pane's edge; the row of it on the boxes' own rows is not drawn.
-function echo(over: Over, { field, age, way }: Echo): void {
-	const inner = repeated('─', field.w - PAIR)
-	const lift = Math.min(over.rows.length, 1 + Math.floor(age / DRIFT.rise))
-	const [x, y] = [field.x + way * DRIFT.step * (age + 1), over.rows.length - lift]
-	const style = ink(mix(RGB.white, RGB.night, (age + 1) / (DRIFT.life + 1)))
-	const edges: ReadonlyArray<Edge> = [
-		[{ x, y }, `┌${inner}┐`],
-		[{ x, y: y + 1 }, `└${inner}┘`],
+// The two rows of a box `width` wide with its corner at `at`: bare, or with `text` in its top edge.
+function outline(at: Point, width: number, text?: string): [Edge, Edge] {
+	const inner = repeated('─', width - PAIR)
+	const top = text === undefined ? `┌${inner}┐` : `┌ ${text} ┐`
+
+	return [
+		[at, top],
+		[{ x: at.x, y: at.y + 1 }, `└${inner}┘`],
 	]
+}
 
-	if (edges.some((edge) => !fits(over, edge))) return
+// The corner of a box `ticks` from its place, in the pane.
+function corner(over: Over, field: Field, ticks: number): Point {
+	const { x, y } = offset(ticks)
 
+	return { x: field.x + x, y: over.rows.length + y }
+}
+
+// Whether a box's way is clear as far out as `ticks`: at every place from the one over its own
+// out to that one its outline fits whole. A way a part of the view stands in is cut short there —
+// the box shows from the nearer places on.
+function is_clear(over: Over, field: Field, ticks: number): boolean {
+	return Array.from({ length: ticks }, (_, index) => corner(over, field, index + 1)).every((at) =>
+		outline(at, field.w).every((edge) => fits(over, edge)),
+	)
+}
+
+// An outline's rows over the boxes; a row of it on the boxes' own rows is not drawn.
+function lay_over(over: Over, edges: ReadonlyArray<Edge>, style: string): void {
 	for (const [at, text] of edges) {
 		if (over.rows[at.y] !== undefined) put_in(over.pane, at, text, style)
 	}
 }
 
-// The afterimages of the boxes the head passed within their life, the oldest drawn first, after
-// the view's own parts and never over one; none once the lane has typed.
-function afterimages(scrub: Scrub): void {
-	const [top] = mesh_rows(scrub.pane)
-	const over: Over = { pane: scrub.pane, rows: rows_over(scrub.pane, top) }
-	const at = places(scrub)
-	const echoes = fields_in(scrub)
-		.map((field) => echo_of(field, at))
-		.filter((each) => each !== undefined)
-		.toSorted((one, other) => other.age - one.age)
+// A sliding box's earlier places behind it, to its left, by the figure's own `steps` — each drawn
+// whole or not at all, so none stands cut by a part of the view or by the pane's edge.
+function trail(over: Over, field: Field, at: Point): void {
+	for (const { shift, style } of steps()) {
+		const edges = outline({ x: at.x - shift, y: at.y }, field.w)
 
-	if (scrub.is_done) return
-	for (const each of echoes) echo(over, each)
+		if (edges.every((edge) => fits(over, edge))) lay_over(over, edges, style)
+	}
 }
 
-const run_board_theme_rk800_trail = { DRIFT, afterimages, echo_of, steps }
+// A box `ticks` from its place, where its way is clear: its earlier places, then the box itself,
+// its text in the ink it has as the head crosses it — its lower row over its own mark for the
+// last tick.
+function sliding(over: Over, field: Field, ticks: number): void {
+	const at = corner(over, field, ticks)
+	const [top, low] = outline(at, field.w, field.text)
+
+	if (!is_clear(over, field, ticks)) return
+	trail(over, field, at)
+	put_in(over.pane, ...top, ARRIVING.line)
+	put_in(over.pane, { x: at.x + PAIR, y: at.y }, field.text, ARRIVING.title)
+	put_in(over.pane, ...low, ARRIVING.line)
+}
+
+// The boxes on their way to their places or from them, each against the view as it stands when
+// its turn comes — after the view's own parts and never over one, nor over a box before it; none
+// once the lane has typed.
+function arrivals(scrub: Scrub): void {
+	const [top] = mesh_rows(scrub.pane)
+
+	for (const field of fields_in(scrub)) {
+		const ticks = away(field, scrub)
+
+		if (ticks > 0) sliding({ pane: scrub.pane, rows: rows_over(scrub.pane, top) }, field, ticks)
+	}
+}
+
+const run_board_theme_rk800_trail = { SLIDE, SLIDE_STEP, arrivals, away, offset, steps }
 
 export { run_board_theme_rk800_trail }
 export type { Step }
