@@ -236,7 +236,7 @@ function lay(pane: Pane, at: Point, rows: ReadonlyArray<string>, style: string):
 function trails(view: View, at: Point): void {
 	const rows = figure_rows(view, true)
 
-	for (const { shift, style } of steps(view.scrub.is_rewinding)) {
+	for (const { shift, style } of steps()) {
 		lay(view.stage.pane, { x: at.x + shift, y: at.y }, rows, style)
 	}
 }
