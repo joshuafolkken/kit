@@ -55,6 +55,9 @@ type Look = readonly [string, string]
 const EVENTS = STRETCHES.length
 const SECOND_MS = 1000
 const CODE = { seconds: 2, rest: 3 }
+// The decimals the ticks since a confirmation keep: worked out from shares, they are rounded
+// clear of the arithmetic's dust, so the tick after a confirmation counts a whole 1.
+const SINCE_PLACES = 6
 const LABEL = { events: 'EVENTS ANALYZED', exit: '○ Exit', over: '▾' }
 // The stops of the head: the middle of each stretch.
 const STOPS = STRETCHES.map(({ from, until }) => (from + until) / PAIR)
@@ -83,9 +86,10 @@ function head_cell(share: number, width: number): number {
 	return Math.round(head_share(share) * (width - 1))
 }
 
-// The farthest cell the head plays to on a track `width` wide: where it waits before it rewinds.
-function far_cell(width: number): number {
-	return head_cell(MOMENTS.analysed, width)
+// The cell of a track `width` wide the head waits on for clue `event` of the reconstruction: the
+// middle of its stretch, where the clue is confirmed.
+function stop_cell(event: number, width: number): number {
+	return Math.round((STOPS[event] ?? 0) * (width - 1))
 }
 
 // The clues read of those read at `times` once the typing has played `share`.
@@ -105,7 +109,12 @@ function confirmed_of(row: Channel, share: number, span: number): [number, numbe
 	if (!row.is_typing) return [EVENTS, row.cooled]
 	if (share < MOMENTS.first) return [0, -1]
 
-	return [1, (share - MOMENTS.first) * span]
+	return [1, Number(((share - MOMENTS.first) * span).toFixed(SINCE_PLACES))]
+}
+
+// Whether clue `event` of the reconstruction is confirmed on this very tick.
+function is_confirming(scrub: Pick<Scrub, 'confirmed' | 'since'>, event: number): boolean {
+	return event === scrub.confirmed - 1 && scrub.since >= 0 && scrub.since < 1
 }
 
 // The row's own words: the event's text, the layout's where a state carries none.
@@ -234,13 +243,14 @@ function timeline(scrub: Scrub): void {
 
 const run_board_theme_rk800_scrub = {
 	EVENTS,
-	far_cell,
 	found_of,
 	head_ms,
 	head_share,
+	is_confirming,
 	play_share,
 	read_age,
 	scrub_of,
+	stop_cell,
 	stretch_at,
 	time_code,
 	timeline,

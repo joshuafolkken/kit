@@ -140,7 +140,8 @@ const SCAN_MODE = {
 	salt_y: 62,
 }
 
-// ROW: the stamped fact wiped in two letters a tick, and the reconstruction timeline across the area.
+// ROW: the second clue's caption, a card's pace of two letters a tick, and the reconstruction
+// timeline across the area.
 const STAMP = {
 	// After the lane has typed: the padlock, the reconstruction closing, then scan mode left over the
 	// last thirteen ticks (`run-board-theme-rk800-mode.ts`).
@@ -150,10 +151,7 @@ const STAMP = {
 	text_x: 3,
 	lead: 'A NEW LANE',
 	bold: 'JOINED',
-	bold_after: 10,
 	thin: 'THE RUN',
-	thin_x: 10,
-	thin_after: 16,
 	rule_after: 8,
 	rule_w: 16,
 	open: 'RECONSTRUCT INCOMPLETE',

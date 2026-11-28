@@ -57,6 +57,11 @@ function fields_of(row_text: string): Array<Card> {
 	return cards.filter((each) => each.title !== '')
 }
 
+// The clue that carries the lane's number, where the row gives one.
+function lane_card(cards: ReadonlyArray<Card>): Card | undefined {
+	return cards.find((each) => each.line === LABEL.lane)
+}
+
 // The moments, in shares of the lane's typing: the head plays on to the track's end until
 // `analysed` — the clues are all read before it, by `CLUES_READ`; the clue there is confirmed at
 // `first`; the head is back at the
@@ -104,6 +109,7 @@ const run_board_theme_rk800_clues = {
 	clue_times,
 	fields_of,
 	is_title,
+	lane_card,
 	lead_ticks,
 }
 

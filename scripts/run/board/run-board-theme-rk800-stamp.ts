@@ -5,7 +5,6 @@ import type { ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_grid } from './run-board-theme-rk800-grid'
 import { run_board_theme_rk800_guide } from './run-board-theme-rk800-guide'
-import { run_board_theme_rk800_mesh } from './run-board-theme-rk800-mesh'
 import { run_board_theme_rk800_mode } from './run-board-theme-rk800-mode'
 import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 import { run_board_theme_rk800_recon } from './run-board-theme-rk800-recon'
@@ -13,9 +12,9 @@ import { run_board_theme_rk800_scrub, type Scrub } from './run-board-theme-rk800
 
 // The rk800 theme's ROW: the investigation of the new lane. The board enters scan mode
 // (`run-board-theme-rk800-mode.ts`); THROUGHPUT and USAGE left of the panel become the
-// reconstruction view — the lane's wireframe (`run-board-theme-rk800-mesh.ts`), the tutorial, the
-// clue's marker and card and the drifting dots over it (`run-board-theme-rk800-guide.ts`), and the
-// timeline under it (`run-board-theme-rk800-scrub.ts`); the panel shows the objective's menu, then
+// reconstruction view — the faint grid (`run-board-theme-rk800-grid.ts`), the drifting dots and
+// each clue's pin, then its caption, over it (`run-board-theme-rk800-guide.ts`), and the timeline
+// under them (`run-board-theme-rk800-scrub.ts`); the panel shows the objective's menu, then
 // the investigation in its order (`run-board-theme-rk800-recon.ts`); as the ROW ends the view
 // closes and the board leaves scan mode.
 //
@@ -28,7 +27,6 @@ const { clear_pane, data_pane, share_of } = run_board_theme_draw
 const { RGB, STAMP } = run_board_theme_rk800_data
 const { grid_lines, grid_nodes } = run_board_theme_rk800_grid
 const { dots, overlay } = run_board_theme_rk800_guide
-const { boxes } = run_board_theme_rk800_mesh
 const { ink, mix } = run_board_theme_rk800_parts
 const { panel } = run_board_theme_rk800_recon
 const { scrub_of, timeline } = run_board_theme_rk800_scrub
@@ -39,14 +37,13 @@ function is_stamping(state: ThemeState): boolean {
 }
 
 // The area as the reconstruction view: the faint grid (`run-board-theme-rk800-grid.ts`) — its
-// lines, the dots over them, its nodes over the dots — under everything, the lane's wireframe,
-// the view's parts over it, and the timeline.
+// lines, the dots over them, its nodes over the dots — under everything, the clues' captions and
+// pin over it, and the timeline.
 function area(draw: ThemeDraw, scrub: Scrub): void {
 	clear_pane(scrub.pane)
 	grid_lines(scrub)
 	dots(scrub, draw.tick)
 	grid_nodes(scrub)
-	boxes(scrub)
 	overlay(scrub)
 	timeline(scrub)
 }

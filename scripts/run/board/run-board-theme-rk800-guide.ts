@@ -1,43 +1,43 @@
 import { run_board_theme_draw, type Pane } from './run-board-theme-draw'
 import type { Point } from './run-board-theme-host-types'
-import { run_board_theme_rk800_clues, type Card } from './run-board-theme-rk800-clues'
+import { run_board_theme_rk800_clues } from './run-board-theme-rk800-clues'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
-import { run_board_theme_rk800_mesh, type Field } from './run-board-theme-rk800-mesh'
 import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 import { run_board_theme_rk800_scrub, type Scrub } from './run-board-theme-rk800-scrub'
 
-// The rk800 theme's reconstruction view over its figure and its timeline: what the game lays on
-// the scene while a clue of the reconstruction is looked for and confirmed.
+// The rk800 theme's reconstruction view over its timeline: what the game lays on the scene as each
+// of the reconstruction's two clues is looked for and confirmed — a pin, then a caption.
 //
 // Source (video JASyd9kQqnM, The Hostage):
 // - the tutorial's two lines at the upper right, some words bold: REWIND TO SEARCH FOR A NEW CLUE
 //   (361 to 364 s), USE THE RIGHT STICK TO MOVE THE CAMERA (229 to 236 s, 364 to 367 s) — the
 //   panel shows them; USE L2 OR R2 TO REVIEW THE RECONSTRUCTION (226 to 228 s) is left out;
-// - a clue's marker over the figure while the head stands on its stretch — a small triangle over a
-//   bracketed △ — turning into a blue plate as the clue is confirmed (229.3 to 230.7 s, 367 to
-//   369 s);
-// - the confirmed clue's card at the upper left, a lock beside two lines in two weights (232.5 to
-//   236 s; 361 s);
-// - a found clue's caption: white words, the key ones bold, a lock left of them (233 to 235 s); at
-//   the upper left with a small blue time under it and a thin line across the screen at its level
-//   (361 to 364 s). Mapping: each labelled clue of the lane as its box stands solid — the line of
-//   its card (`run-board-theme-rk800-clues.ts`) over the head's time then; its value stands in the
-//   box alone;
+// - a clue's pin, anchored on the clue while the head is near the track's yellow stretch: a square
+//   of corner brackets round an outlined triangle, a small inverted triangle in the gap of its top
+//   edge (229.3 to 231 s, 360 s);
+// - the clue confirmed: the pin goes and a caption stands where it was — an unlocked padlock left
+//   of white words, the key ones bold, a small solid blue dot beside them (233 to 235 s);
+// - the next clue's caption at the upper left, a small blue time under it and a thin line across
+//   the screen at its level (361 to 364 s);
 // - small blue dots drifting over the scene (363 s, 370 s).
+// Mapping: the first clue's caption is the one place the lane's own data stands in the area — its
+// number over its clue card's words (`run-board-theme-rk800-clues.ts`); a caption's time is the
+// timeline's own code at the cell its clue was confirmed on.
 // Left out: the controller's line-art under the tutorial — five rows of it do not fit the area.
-// Chosen: the card's words, the lock's glyph, the ticks the blue plate stays, the card's delay, and
-// the dots' count, places and pace (their direction was not measured).
+// Chosen: the pin's glyphs and how near the head brings it up; the captions' words, mark and dot
+// glyphs and places — the first at the right, where its pin stood, the second at the upper left —
+// and the dots' count, places and pace (their direction was not measured).
 
 const { BLANK, PAIR, put_in } = run_board_theme_draw
-const { MOMENTS } = run_board_theme_rk800_clues
-const { PANEL, RGB, STAMP } = run_board_theme_rk800_data
-const { built, fields_in, mesh_rows } = run_board_theme_rk800_mesh
+const { lane_card } = run_board_theme_rk800_clues
+const { PANEL, RGB, STAMP, TIMELINE } = run_board_theme_rk800_data
 const { bold, ink, mix, on } = run_board_theme_rk800_parts
-const { time_code } = run_board_theme_rk800_scrub
+const { EVENTS, is_confirming, stop_cell, time_code } = run_board_theme_rk800_scrub
 
-// A tutorial line: a run of words, the bold ones marked.
+// A run of words in one weight, a line of them, and a tutorial's lines.
 type Run = readonly [text: string, is_bold: boolean]
-type Hint = ReadonlyArray<ReadonlyArray<Run>>
+type Line = ReadonlyArray<Run>
+type Hint = ReadonlyArray<Line>
 
 // The panel's two (`run-board-theme-rk800-recon.ts`); the area shows none.
 const HINTS: Record<'rewind' | 'camera', Hint> = {
@@ -64,47 +64,46 @@ const HINTS: Record<'rewind' | 'camera', Hint> = {
 	],
 }
 
-const MARKER = { hold: 12, over: '▾', open: '[△]', held: ' △ ' }
-const FACT = { lag: 10, lock: '▣', lock_x: 1 }
+// The ticks after the first clue's confirmation its stamp sounds
+// (`run-board-sound-palettes-rk800.ts`).
+const FACT = { lag: 10 }
+// A clue's pin on the area's first rows: its rows, the cells of the track from its clue's stop
+// within which the head brings it up, and the rows under it the timeline keeps.
+const PIN = { rows: ['┏━ ▼ ━┓', '┃  △  ┃', '┗━   ━┛'], near: 6, kept: 3 }
+const PIN_W = PIN.rows[0]?.length ?? 0
+const PIN_INKS = { open: bold(RGB.white), flash: on(RGB.white, RGB.blue) }
 const DOTS = { count: 3, pace: 6, step_x: 23, step_y: 2, rows_kept: 3 }
-// A clue's caption: its rule's glyph, and how far the rule's ink is taken to the night.
-const CAPTION = { rule: '─', dim: 0.4 }
+// A caption: its mark and dot, its rule's glyph and how far the rule's ink is taken to the night,
+// and the fewest cells of rule that must lie between two captions for the right one to stand.
+const CAPTION = { mark: '▣', dot: '●', rule: '─', dim: 0.4, least: 4 }
 const CAPTION_RULE = ink(mix(RGB.steel, RGB.night, CAPTION.dim))
+const CAPTION_INK = ink(RGB.blue)
+// The cells from a caption's mark to its words.
+const TEXT_IN = STAMP.text_x - STAMP.chip_x
 
-// A caption's piece: where it stands, its words, the letters typed before it starts, its style.
-interface Piece {
-	at: Point
-	text: string
-	after: number
-	style: string
+// A caption: its mark's column, its lines and its time.
+interface Caption {
+	x: number
+	lines: ReadonlyArray<Line>
+	code: string
 }
 
-// The card of the clue confirmed first: A NEW LANE over JOINED THE RUN.
-const FACT_PIECES: ReadonlyArray<Piece> = [
-	{ at: { x: STAMP.text_x, y: 0 }, text: STAMP.lead, after: 0, style: ink(RGB.soft) },
-	{
-		at: { x: STAMP.text_x, y: 1 },
-		text: STAMP.bold,
-		after: STAMP.bold_after,
-		style: bold(RGB.white),
-	},
-	{
-		at: { x: STAMP.thin_x, y: 1 },
-		text: STAMP.thin,
-		after: STAMP.thin_after,
-		style: ink(RGB.soft),
-	},
+// The second clue's: A NEW LANE over JOINED THE RUN.
+const JOINED: ReadonlyArray<Line> = [
+	[[STAMP.lead, false]],
+	[
+		[STAMP.bold, true],
+		[` ${STAMP.thin}`, false],
+	],
 ]
 
-// A clue's marker: which of the reconstruction's clues, and whether it is confirmed.
-interface Marker {
-	event: number
-	is_blue: boolean
+function line_width(line: Line): number {
+	return line.reduce((sum, [text]) => sum + text.length, 0)
 }
 
-// One line of the tutorial, ending at column `right`, each word in its weight.
-function hint_line(pane: Pane, at: { right: number; y: number }, line: ReadonlyArray<Run>): void {
-	let x = at.right - line.reduce((sum, [text]) => sum + text.length, 0)
+// A line's words from `at` on, each in its weight.
+function runs_at(pane: Pane, at: Point, line: Line): void {
+	let { x } = at
 
 	for (const [text, is_bold] of line) {
 		put_in(pane, { x, y: at.y }, text, is_bold ? bold(RGB.white) : ink(RGB.soft))
@@ -114,138 +113,136 @@ function hint_line(pane: Pane, at: { right: number; y: number }, line: ReadonlyA
 
 // The tutorial's lines, flush right from row `y` down.
 function hint(pane: Pane, at: { right: number; y: number }, lines: Hint): void {
-	for (const [index, line] of lines.entries()) hint_line(pane, { ...at, y: at.y + index }, line)
-}
-
-// The clue the head waits on: 0 at the track's end, 1 at its start, -1 while it moves.
-function waiting_on(scrub: Scrub): number {
-	if (scrub.is_done || scrub.share < MOMENTS.analysed) return -1
-	if (scrub.share < MOMENTS.first) return 0
-
-	return scrub.share >= MOMENTS.back ? 1 : -1
-}
-
-// The marker to show: the clue just confirmed, blue, or the one the head waits on.
-function marker_of(scrub: Scrub): Marker | undefined {
-	if (scrub.confirmed > 0 && scrub.since < MARKER.hold) {
-		return { event: scrub.confirmed - 1, is_blue: true }
+	for (const [index, line] of lines.entries()) {
+		runs_at(pane, { x: at.right - line_width(line), y: at.y + index }, line)
 	}
-
-	const event = waiting_on(scrub)
-
-	return event < 0 ? undefined : { event, is_blue: false }
 }
 
-// The marker over the figure: over its last field for the clue at the track's end, over its first
-// for the one at the track's start.
-function marker_x(scrub: Scrub, event: number): number | undefined {
-	const fields = fields_in(scrub)
-	const field = event === 0 ? fields.at(-1) : fields[0]
+// The clue whose pin stands: the one confirmed on this tick, or the one still open once the head
+// is within `PIN.near` cells of its stop.
+function pinned(scrub: Scrub): number | undefined {
+	const open = scrub.confirmed
 
-	return field === undefined ? undefined : field.x + Math.floor(field.w / PAIR) - 1
+	if (is_confirming(scrub, open - 1)) return open - 1
+	if (open >= EVENTS) return undefined
+
+	return Math.abs(scrub.head - stop_cell(open, scrub.width)) <= PIN.near ? open : undefined
 }
 
-// The marker's plate and its style: open while the head waits, a blue plate once confirmed.
-const MARKER_LOOK = {
-	open: [MARKER.open, bold(RGB.white)],
-	held: [MARKER.held, on(RGB.white, RGB.blue)],
-} as const
+// The pin's first column: centred over its clue's stop on the track, kept a cell inside the
+// pane; none where the pane has no room for the whole pin over the timeline.
+function pin_x(scrub: Scrub, event: number): number | undefined {
+	const { w, h } = scrub.pane.box
+	const most = w - PIN_W - PAIR
 
-// The cells round a marker with its plate at `at`, cleared: a cell each side of the plate and of
-// the small triangle over it, so a rule or a line under it stops short of it.
-function clear_round(pane: Pane, at: Point): void {
-	const plate = MARKER.open.length
+	if (h < PIN.rows.length + PIN.kept || most < 1) return undefined
+	const x = TIMELINE.track_x + stop_cell(event, scrub.width) - Math.floor(PIN_W / PAIR)
 
-	put_in(pane, { x: at.x, y: at.y - 1 }, ' '.repeat(plate), BLANK[1])
-	put_in(pane, { x: at.x - 1, y: at.y }, ' '.repeat(plate + PAIR), BLANK[1])
+	return Math.min(Math.max(1, x), most)
 }
 
-function marker(scrub: Scrub): void {
-	const found = marker_of(scrub)
-	const x = found === undefined ? undefined : marker_x(scrub, found.event)
-
-	if (found === undefined || x === undefined) return
-	const y = mesh_rows(scrub.pane)[0] - 1
-
-	clear_round(scrub.pane, { x, y })
-	put_in(scrub.pane, { x: x + 1, y: y - 1 }, MARKER.over, ink(RGB.white))
-	put_in(scrub.pane, { x, y }, ...(found.is_blue ? MARKER_LOOK.held : MARKER_LOOK.open))
-}
-
-// A caption as far as it has typed — `shown` letters across its pieces, all of them where that
-// is endless — beside its lock. Each
-// piece first clears the cells it will take and one each side, so no drifting dot shows in it.
-function typed(pane: Pane, shown: number, pieces: ReadonlyArray<Piece>): void {
-	for (const { at, text, after, style } of pieces) {
-		put_in(pane, { x: at.x - 1, y: at.y }, ' '.repeat(text.length + PAIR), BLANK[1])
-		put_in(pane, at, text.slice(0, Math.max(0, shown - after)), style)
+// The pin's rows at column `x` in `style`: whole on cells it clears first, with one each side —
+// so a caption's rule stops short of it.
+function pin_at(pane: Pane, x: number, style: string): void {
+	for (const [y, row] of PIN.rows.entries()) {
+		put_in(pane, { x: x - 1, y }, ' '.repeat(PIN_W + PAIR), BLANK[1])
+		put_in(pane, { x, y }, row, style)
 	}
-
-	put_in(pane, { x: FACT.lock_x, y: 0 }, FACT.lock, bold(RGB.blue))
 }
 
-// The card of the clue confirmed first, typed two letters a tick a moment after its marker turned.
-function fact(scrub: Scrub): void {
-	const age = scrub.is_done ? Infinity : scrub.since - FACT.lag
+// The pin over its clue's stretch, flashing on the tick its clue is confirmed, after which it is
+// gone.
+function pin(scrub: Scrub): void {
+	const event = pinned(scrub)
 
-	if (scrub.confirmed > 0 && age >= 0) typed(scrub.pane, age * STAMP.pace, FACT_PIECES)
+	if (event === undefined) return
+	const x = pin_x(scrub, event)
+	const style = is_confirming(scrub, event) ? PIN_INKS.flash : PIN_INKS.open
+
+	if (x !== undefined) pin_at(scrub.pane, x, style)
 }
 
-// The first cell of the track at which a box stands solid: where the head confirmed its clue.
-function confirm_head(field: Field, scrub: Scrub): number {
-	const heads = Array.from({ length: scrub.head + 1 }, (_, head) => head)
+// The cells a caption takes: from its mark to the end of its widest line, its first line counted
+// with the dot after it.
+function caption_width(lines: ReadonlyArray<Line>): number {
+	const [first = []] = lines
 
-	return heads.find((head) => built(field, { ...scrub, head }) === PAIR) ?? scrub.head
+	return TEXT_IN + Math.max(line_width(first) + PAIR, ...lines.map((line) => line_width(line)))
 }
 
-// A labelled clue's caption: its card's line on the first row and the head's time at its
-// confirmation under it, in blue. Its value is not repeated — the box under it carries it.
-function clue_pieces(card: Card, code: string): [Piece, Piece] {
-	const x = STAMP.text_x
+// The column past a caption's first line and its dot: where its rule may start.
+function first_end(shown: Caption): number {
+	return shown.x + TEXT_IN + line_width(shown.lines[0] ?? []) + PAIR
+}
 
-	return [
-		{ at: { x, y: 0 }, text: card.line, after: 0, style: ink(RGB.soft) },
-		{ at: { x, y: 1 }, text: code, after: card.line.length, style: ink(RGB.blue) },
+// The timeline's code at the cell clue `event` is confirmed on.
+function code_at(scrub: Scrub, event: number): string {
+	return time_code({ ...scrub, head: stop_cell(event, scrub.width) })
+}
+
+// Whether clue `event`'s caption stands: from the tick after its confirmation.
+function has_stood(scrub: Scrub, event: number): boolean {
+	return event < scrub.confirmed && !is_confirming(scrub, event)
+}
+
+// The first clue's caption, at the area's right end where its pin stood: the lane's number, bold,
+// and its clue card's words. None for a row that gives no number, or where the area is too narrow
+// for it beside the second clue's.
+function lane_caption(scrub: Scrub): Caption | undefined {
+	const card = lane_card(scrub.cards)
+
+	if (card === undefined || !has_stood(scrub, 0)) return undefined
+	const lines: ReadonlyArray<Line> = [
+		[
+			[card.title, true],
+			[` ${card.line}`, false],
+		],
 	]
+	const x = scrub.pane.box.w - 1 - caption_width(lines)
+	const room = x - 1 - (STAMP.chip_x + caption_width(JOINED))
+
+	return room < CAPTION.least ? undefined : { x, lines, code: code_at(scrub, 0) }
 }
 
-// The labelled clue confirmed latest: the last box standing solid whose card has a line — the
-// lane's number, its state. The title's box has none and gets no caption.
-function captioned(scrub: Scrub): [Field, Card] | undefined {
-	const solid = fields_in(scrub).filter((each) => built(each, scrub) === PAIR)
+// The second clue's caption, at the upper left.
+function joined_caption(scrub: Scrub): Caption | undefined {
+	if (!has_stood(scrub, 1)) return undefined
 
-	for (const field of solid.toReversed()) {
-		const card = scrub.cards.find((each) => each.title.startsWith(field.text))
-
-		if (card !== undefined && !field.is_bare) return [field, card]
-	}
-
-	return undefined
+	return { x: STAMP.chip_x, lines: JOINED, code: code_at(scrub, 1) }
 }
 
-// The thin rule from a caption's end across the area; the marker, drawn after it, breaks it a
-// cell each side (`clear_round`).
-function caption_rule(scrub: Scrub, from: number): void {
+// A caption, whole at once on cells it clears first, with one each side: its mark, its lines, the
+// dot after its first line and its time under its last.
+function caption(pane: Pane, shown: Caption): void {
+	const { x, lines, code } = shown
+	const blank = ' '.repeat(caption_width(lines) + PAIR)
+
+	for (let y = 0; y <= lines.length; y++) put_in(pane, { x: x - 1, y }, blank, BLANK[1])
+	for (const [y, line] of lines.entries()) runs_at(pane, { x: x + TEXT_IN, y }, line)
+
+	put_in(pane, { x, y: 0 }, CAPTION.mark, bold(RGB.blue))
+	put_in(pane, { x: first_end(shown) - 1, y: 0 }, CAPTION.dot, CAPTION_INK)
+	put_in(pane, { x: x + TEXT_IN, y: lines.length }, code, CAPTION_INK)
+}
+
+// The thin rule at the captions' level, across the cells they leave: from the area's left or the
+// left caption's first line, to the right caption or the area's right.
+function rule(scrub: Scrub, left: Caption | undefined, right: Caption | undefined): void {
 	const { pane } = scrub
-	const cells = Math.max(0, pane.box.w - 1 - from)
+	const from = left === undefined ? 1 : first_end(left) + 1
+	const until = right === undefined ? pane.box.w - 1 : right.x - 1
 
-	put_in(pane, { x: from, y: 0 }, CAPTION.rule.repeat(cells), CAPTION_RULE)
+	put_in(pane, { x: from, y: 0 }, CAPTION.rule.repeat(Math.max(0, until - from)), CAPTION_RULE)
 }
 
-// The caption of the labelled clue confirmed latest as the head plays on, whole from the tick its
-// box stood — its words, its time and the rule from where its words end. It stays as the title's
-// box stands, until the rewind.
-function clue_caption(scrub: Scrub): void {
-	const found = captioned(scrub)
+// The captions standing and the rule between them; none before the first clue is confirmed.
+function captions(scrub: Scrub): void {
+	const [left, right] = [joined_caption(scrub), lane_caption(scrub)]
+	const standing = [left, right].filter((each) => each !== undefined)
 
-	if (found === undefined) return
-	const [field, card] = found
-	const head = confirm_head(field, scrub)
-	const pieces = clue_pieces(card, time_code({ ...scrub, head }))
-	const [label] = pieces
+	for (const each of standing) caption(scrub.pane, each)
 
-	typed(scrub.pane, Infinity, pieces)
-	caption_rule(scrub, label.at.x + label.text.length + 1)
+	if (standing.length > 0) rule(scrub, left, right)
 }
 
 // The blue dots, drawn first: each drifts a cell left every `pace` ticks over the rows above the
@@ -263,23 +260,14 @@ function dots(scrub: Scrub, tick: number): void {
 	}
 }
 
-// Whether the head still plays on to the track's end, or waits there: no clue of the
-// reconstruction is confirmed and the rewind has not begun.
-function is_playing(scrub: Scrub): boolean {
-	return !scrub.is_done && scrub.share < MOMENTS.first
-}
-
-// The view's own parts over the figure: the latest clue's caption while the head plays on, then
-// the confirmed clue's card, and the marker; a pane a row short keeps the marker alone.
+// The view's own parts over the grid: the captions of the clues confirmed and their rule, then the
+// pin, which breaks the rule where it stands; a pane a row short keeps the pin alone.
 function overlay(scrub: Scrub): void {
-	const is_tall = scrub.pane.box.h >= PANEL.rows
-
-	if (is_tall && is_playing(scrub)) clue_caption(scrub)
-	if (is_tall) fact(scrub)
-	marker(scrub)
+	if (scrub.pane.box.h >= PANEL.rows) captions(scrub)
+	pin(scrub)
 }
 
-const run_board_theme_rk800_guide = { FACT, HINTS, MARKER, dots, hint, marker_of, overlay }
+const run_board_theme_rk800_guide = { FACT, HINTS, PIN, dots, hint, overlay, pinned }
 
 export { run_board_theme_rk800_guide }
 export type { Hint }
