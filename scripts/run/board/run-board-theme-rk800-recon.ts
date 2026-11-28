@@ -198,8 +198,8 @@ function prompting(view: View): void {
 	foot(view)
 }
 
-// The figure's three rows: the lane's fields side by side, each a box round its text, cut so the
-// figure keeps to its share of the panel; the boxes empty where `is_bare`.
+// The lane's fields the figure's boxes are sized by, cut so the figure keeps to its share of the
+// panel.
 function figure_texts(view: View): Array<string> {
 	let room = Math.floor(view.stage.right * FIGURE.share)
 	const texts: Array<string> = []
@@ -214,14 +214,16 @@ function figure_texts(view: View): Array<string> {
 	return texts
 }
 
-function figure_rows(view: View, is_bare: boolean): Array<string> {
-	const texts = figure_texts(view)
-	const inners = texts.map((text) => repeated('─', text.length + PAIR))
-	const shown = texts.map((text) => (is_bare ? repeated(' ', text.length) : text))
+// The figure's three rows: the lane's fields side by side as empty boxes, each as wide as its
+// field's text would make it — a moving shape, the stand-in for the game's line-art figure; the
+// words themselves stand in the area's boxes and on the panel's last row.
+function figure_rows(view: View): Array<string> {
+	const widths = figure_texts(view).map((text) => text.length + PAIR)
+	const inners = widths.map((width) => repeated('─', width))
 
 	return [
 		inners.map((inner) => `┌${inner}┐`).join(''),
-		shown.map((text) => `│ ${text} │`).join(''),
+		widths.map((width) => `│${repeated(' ', width)}│`).join(''),
 		inners.map((inner) => `└${inner}┘`).join(''),
 	]
 }
@@ -234,7 +236,7 @@ function lay(pane: Pane, at: Point, rows: ReadonlyArray<string>, style: string):
 // The figure's earlier places behind it, the farthest first and dimmest: to its right, drawn
 // while the head rewinds alone — the page shows no head playing on.
 function trails(view: View, at: Point): void {
-	const rows = figure_rows(view, true)
+	const rows = figure_rows(view)
 
 	for (const { shift, style } of steps()) {
 		lay(view.stage.pane, { x: at.x + shift, y: at.y }, rows, style)
@@ -245,7 +247,7 @@ function trails(view: View, at: Point): void {
 // outlines; none once it stands still.
 function figure(view: View): void {
 	const { stage, scrub } = view
-	const rows = figure_rows(view, false)
+	const rows = figure_rows(view)
 	const travel = Math.max(0, stage.right - 1 - (rows[0]?.length ?? 0))
 	const x = 1 + Math.round((scrub.head / Math.max(1, scrub.width - 1)) * travel)
 	const at = { x, y: stage.bottom - PAIR - kept_rows(stage) }
