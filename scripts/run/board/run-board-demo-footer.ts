@@ -122,8 +122,9 @@ function wrapped(items: ReadonlyArray<string>, room: number): Array<Array<string
 	return rows
 }
 
+// Text faint; none holding nothing but a click's marks, so a clickable row draws as the plain one.
 function dim(text: string): string {
-	return text === '' ? '' : run_board_faint.faint(text)
+	return run_board_hit_mark.unmarked(text) === '' ? text : run_board_faint.faint(text)
 }
 
 // A keys row faint, those of `chosen` it holds lit, left to right — the second row may hold both a

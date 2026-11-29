@@ -210,7 +210,9 @@ describe('run_board_demo_footer.rows_of in a narrow pane', () => {
 
 describe('run_board_demo_footer.rows_of clickable', () => {
 	// A letter's work is named by its key in capitals, and typed in lower case.
+	// Colors on, so a row ending on a lit key still draws as the plain one, no empty faint span after it.
 	it.each([PANE_COLUMNS, NARROW])('acts on each key as typed at %i columns', (columns) => {
+		vi.stubEnv('FORCE_COLOR', '3')
 		const run = demo_run('trace')
 		const rows = run_board_demo_footer.rows_of(run, columns, true) ?? []
 		const starts = rows.map((_, index) => index + 1)
