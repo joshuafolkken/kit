@@ -31,6 +31,10 @@ interface Served {
 	url: string
 }
 
+interface Unbound {
+	failure: string
+}
+
 interface Asset {
 	module: string
 	type: string
@@ -59,9 +63,11 @@ const ASSETS: ReadonlyMap<string, Asset> = new Map([
 	['/addon-webgl.js', { module: '@xterm/addon-webgl/lib/addon-webgl.js', type: SCRIPT }],
 ])
 const REQUIRE = createRequire(import.meta.url)
-// The longest side a browser may ask for, and the longest chunk of keys taken from one message.
+const UNBOUND_NOTICE = 'josh run:board: cannot serve on'
+// The longest side a browser may ask for, and the longest input taken from one message — a paste or a
+// burst of the terminal's own reports fits; the board reads the bytes as they are.
 const MAX_SIDE = 1000
-const MAX_KEYS = 64
+const MAX_KEYS = 4096
 const side = z.number().int().min(1).max(MAX_SIDE)
 const message_schema = z.discriminatedUnion('type', [
 	z.object({ type: z.literal('key'), data: z.string().max(MAX_KEYS) }),
@@ -179,10 +185,10 @@ function in_color(): void {
 	for (const name of COLOR_OFF) Reflect.deleteProperty(process.env, name)
 }
 
-// Rejects where the port cannot be bound.
-async function listening(server: Server, options: ServeOptions): Promise<number> {
-	return await new Promise<number>((resolve, reject) => {
-		server.once('error', reject)
+// The port bound, or why it could not be: taken by another program, or an address this machine lacks.
+async function listening(server: Server, options: ServeOptions): Promise<number | Error> {
+	return await new Promise<number | Error>((resolve) => {
+		server.once('error', resolve)
 		server.listen(options.port, options.host, () => {
 			const { port } = server.address() as AddressInfo
 
@@ -200,13 +206,16 @@ async function sockets_on(server: Server, hub: Hub): Promise<void> {
 			is_own_origin(origin, req.headers.host),
 	})
 
+	// The socket server repeats the HTTP server's errors, which `listening` answers.
+	sockets.on('error', ignore)
 	sockets.on('connection', (socket) => {
 		seat(hub, socket)
 	})
 }
 
-// The board's surface and the address a browser opens, once the port is bound.
-async function start(options: ServeOptions): Promise<Served> {
+// The board's surface and the address a browser opens, once the port is bound; where it cannot be,
+// the line that says why.
+async function start(options: ServeOptions): Promise<Served | Unbound> {
 	const size = run_board_frame_loop.DEFAULT_SIZE
 	const hub = run_board_serve_hub.hub_of(await run_board_serve_mirror.mirror_of(size), size)
 	const server = createServer((request, response) => {
@@ -215,7 +224,9 @@ async function start(options: ServeOptions): Promise<Served> {
 
 	await sockets_on(server, hub)
 	const port = await listening(server, options)
+	const address = `${options.host}:${String(options.port)}`
 
+	if (port instanceof Error) return { failure: `${UNBOUND_NOTICE} ${address}: ${port.message}` }
 	in_color()
 
 	return { surface: surface_of(hub), url: `http://${options.host}:${String(port)}/` }

@@ -15,11 +15,10 @@ import { run_board_gather_record } from './run-board-gather-record'
 import { run_board_gather_thread } from './run-board-gather-thread'
 import { run_board_heap } from './run-board-heap'
 import { run_board_live } from './run-board-live'
-import { run_board_look, type BoardLook, type LookChoice } from './run-board-look'
+import { run_board_look, type BoardLook } from './run-board-look'
 import { run_board_output_hold } from './run-board-output-hold'
 import { run_board_saved_state } from './run-board-saved-state'
 import { run_board_screen } from './run-board-screen'
-import { run_board_serve } from './run-board-serve'
 import { run_board_serve_option } from './run-board-serve-option'
 import { run_board_sound_option } from './run-board-sound-option'
 import { run_board_sound_player } from './run-board-sound-player'
@@ -45,7 +44,6 @@ const { SIGHUP_EXIT_CODE, SIGINT_EXIT_CODE, SIGTERM_EXIT_CODE } = run_board_exit
 const { FRAME_FLAG, FRAME_USAGE } = run_board_frame_preview
 const USAGE = `Usage: josh run:board [--once | --chat [--fresh] | --every <minutes> | ${FRAME_USAGE} | ${run_board_serve_option.SERVE_USAGE}] [--theme ${run_board_theme.THEMES.join('|')}] [--icons emoji|letters|shapes] [--sound on|off] [--timing]`
 const DISABLED_NOTICE = `\`${run_progress.DISABLED_KEY}=${run_progress.DISABLED_VALUE}\` is set, so no progress is pushed.`
-const SERVED_NOTICE = 'run:board is served at'
 const { FRESH_STATE, tick } = run_board_tick
 const { CHAT_KEY, fresh } = run_board_frame_store
 
@@ -350,17 +348,6 @@ function is_refused(flag: string, rest: ReadonlyArray<string>): boolean {
 	return (rest.length > 0 && !is_fresh_chat(flag, rest)) || !FLAGS.has(flag)
 }
 
-// The look of a served board carries the browsers it is drawn on, the address said once its port is
-// bound — before the board holds this terminal's output (`run-board-output-hold.ts`).
-async function served_look(choice: LookChoice): Promise<BoardLook> {
-	if (choice.serve === undefined) return choice.look
-	const { surface, url } = await run_board_serve.start(choice.serve)
-
-	process.stdout.write(`${SERVED_NOTICE} ${url}\n`)
-
-	return { ...choice.look, surface }
-}
-
 async function run(given: ReadonlyArray<string>, ports?: BoardPorts): Promise<number> {
 	const { argv, is_timing } = run_board_timing.split(given)
 	const choice = run_board_look.choice_of(argv)
@@ -373,9 +360,9 @@ async function run(given: ReadonlyArray<string>, ports?: BoardPorts): Promise<nu
 	if (answered !== undefined) return answered
 	if (is_refused(flag, rest)) return refuse()
 
-	await draw(flag, chat_ports(flag, rest, ports), await served_look(choice), is_timing)
-
-	return SUCCESS_EXIT_CODE
+	return await run_board_look.draw_chosen(choice, async (look) => {
+		await draw(flag, chat_ports(flag, rest, ports), look, is_timing)
+	})
 }
 
 const run_board_cli = { DISABLED_NOTICE, LIVE_PORTS, USAGE, leaving, live_ports, run }

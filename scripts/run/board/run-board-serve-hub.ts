@@ -58,7 +58,7 @@ interface Hub {
 const KIBIBYTE = 1024
 const MAX_QUEUED_BYTES = KIBIBYTE * KIBIBYTE
 // The one control message: the size the board is drawn at from here on.
-const SIZE_KIND = 'size'
+const SIZE_KIND = 'size' as const
 const ENCODER = new TextEncoder()
 
 function sized(size: TerminalSize): string {

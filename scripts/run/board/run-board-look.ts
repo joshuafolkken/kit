@@ -1,5 +1,5 @@
 import { run_board_icons, type Icons } from './run-board-icons'
-import type { Surface } from './run-board-serve'
+import { run_board_serve, type Surface } from './run-board-serve'
 import { run_board_serve_option, type ServeOptions } from './run-board-serve-option'
 import { run_board_sound_option } from './run-board-sound-option'
 import { run_board_theme, type Theme } from './run-board-theme'
@@ -31,6 +31,9 @@ const CHAT_FLAG = '--chat'
 const EVERY_FLAG = '--every'
 const PASSED_ON_FLAGS: ReadonlySet<string> = new Set([CHAT_FLAG, EVERY_FLAG])
 const REFUSED: Refused = { refusal: '' }
+const SUCCESS_EXIT_CODE = 0
+const FAILURE_EXIT_CODE = 1
+const SERVED_NOTICE = 'run:board is served at'
 
 // `--chat` and `--every` never take the theme or the icons, so a `JOSH_BOARD_THEME` or a
 // `JOSH_BOARD_ICONS` naming none never refuses them.
@@ -71,7 +74,38 @@ function choice_of(argv: ReadonlyArray<string>): LookChoice | Refused {
 	return is_refused ? REFUSED : { ...choice, serve: served.serve }
 }
 
-const run_board_look = { CHAT_FLAG, EVERY_FLAG, choice_of }
+// The look of a served board carries the browsers it is drawn on, the address said once its port is
+// bound — before the board holds this terminal's output (`run-board-output-hold.ts`); none where the
+// port could not be bound, the reason said.
+async function served_look(choice: LookChoice): Promise<BoardLook | undefined> {
+	if (choice.serve === undefined) return choice.look
+	const started = await run_board_serve.start(choice.serve)
+
+	if ('failure' in started) {
+		process.stderr.write(`${started.failure}\n`)
+
+		return undefined
+	}
+
+	process.stdout.write(`${SERVED_NOTICE} ${started.url}\n`)
+
+	return { ...choice.look, surface: started.surface }
+}
+
+// `draw` run with the choice's look, answering the command's exit code.
+async function draw_chosen(
+	choice: LookChoice,
+	draw: (look: BoardLook) => Promise<void>,
+): Promise<number> {
+	const look = await served_look(choice)
+
+	if (look === undefined) return FAILURE_EXIT_CODE
+	await draw(look)
+
+	return SUCCESS_EXIT_CODE
+}
+
+const run_board_look = { CHAT_FLAG, EVERY_FLAG, choice_of, draw_chosen }
 
 export { run_board_look }
 export type { BoardLook, LookChoice }
