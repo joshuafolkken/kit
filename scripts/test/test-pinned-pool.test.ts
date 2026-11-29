@@ -1,5 +1,7 @@
+import { core_weights } from '#scripts/gate/core-weights'
 import { describe, expect, it } from 'vitest'
 import { test_pinned_pool } from './test-pinned-pool'
+import { unit_worker_share } from './unit-worker-share'
 
 const ITEMS = ['a', 'b', 'c', 'd', 'e']
 const LANE_FAILED = 'lane failed'
@@ -58,18 +60,31 @@ async function halted_lane(queue: Iterable<string>): Promise<Array<string>> {
 }
 
 describe('test_pinned_pool.lane_plan', () => {
-	it('opens one lane per worker up to the hunk count and the tree cap', () => {
-		expect(test_pinned_pool.lane_plan(2, 8)).toEqual({ lanes: 2, workers: 4 })
-		expect(test_pinned_pool.lane_plan(20, 8)).toEqual({
+	it('opens lanes only while each lane keeps its main process and tsc inside the claim', () => {
+		expect(test_pinned_pool.lane_plan(2, 8)).toEqual({ lanes: 2, workers: 1 })
+		expect(test_pinned_pool.lane_plan(20, 8)).toEqual({ lanes: 2, workers: 1 })
+		expect(test_pinned_pool.lane_plan(20, 15)).toEqual({
 			lanes: test_pinned_pool.MAX_TREES,
-			workers: 2,
+			workers: 1,
 		})
-		expect(test_pinned_pool.lane_plan(20, 3)).toEqual({ lanes: 3, workers: 1 })
+		expect(test_pinned_pool.lane_plan(1, 8)).toEqual({ lanes: 1, workers: 6 })
 	})
 
-	it('runs a single lane when the budget is one worker or unread', () => {
+	it('runs a single lane when the budget is small or unread', () => {
 		expect(test_pinned_pool.lane_plan(5, 1)).toEqual({ lanes: 1, workers: 1 })
+		expect(test_pinned_pool.lane_plan(5, 3)).toEqual({ lanes: 1, workers: 1 })
 		expect(test_pinned_pool.lane_plan(5)).toEqual({ lanes: 1, workers: 1 })
+	})
+
+	it('keeps lanes × (workers + main + tsc) within the claim wherever a lane fits', () => {
+		const slot = unit_worker_share.MAIN_PROCESS_CORES + core_weights.CORE_WEIGHTS.type_check
+
+		for (const budget of [3, 4, 5, 6, 8, 10, 15, 24, 40]) {
+			const plan = test_pinned_pool.lane_plan(20, budget)
+			const claim = budget + unit_worker_share.MAIN_PROCESS_CORES
+
+			expect(plan.lanes * (plan.workers + slot)).toBeLessThanOrEqual(claim)
+		}
 	})
 })
 

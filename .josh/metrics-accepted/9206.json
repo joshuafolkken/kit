@@ -1,0 +1,7 @@
+{
+	"reason": "lane_plan now counts each lane's vitest main process and tsc in its slot (+4 code lines, no new knob)",
+	"date": "2026-11-29",
+	"growth": {
+		"scripts.code_lines": 4
+	}
+}
