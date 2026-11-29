@@ -10,7 +10,6 @@ import { run_board_mouse } from './run-board-mouse'
 import { run_board_paint } from './run-board-paint'
 import { run_board_repaint } from './run-board-repaint'
 import { run_board_screen, type Joint, type Screen } from './run-board-screen'
-import type { TypingSound } from './run-board-sound-typing'
 import { run_board_spin } from './run-board-spin'
 import type { BoardPorts, BoardState } from './run-board-state'
 import { run_board_theme, type Theme } from './run-board-theme'
@@ -18,7 +17,6 @@ import { run_board_theme_demo_sound } from './run-board-theme-demo-sound'
 import { run_board_theme_keys } from './run-board-theme-keys'
 import { run_board_theme_registry } from './run-board-theme-registry'
 import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
-import { run_board_theme_sound } from './run-board-theme-sound'
 import { run_board_tick } from './run-board-tick'
 import { run_board_tick_draw } from './run-board-tick-draw'
 import { run_board_type_rows, type Typing } from './run-board-type-rows'
@@ -33,7 +31,7 @@ const TRAILING_NEWLINE = /\n$/u
 const REDRAW_WORD = 'redraw'
 const { FRESH_STATE, tick } = run_board_tick
 const { WORDS } = run_board_labels
-const { is_sounding, scored, switched_end, typed_end_of, warm } = run_board_live_sound
+const { trill_of, typed_end_of } = run_board_live_sound
 // The theme a board launched in none draws its base look as, once demo mode switches it to a work: every
 // work reads the same base look back (`run-board-theme-defs.ts` → `BASE_LOOK`).
 const BASE_THEME: Theme = 'wopr'
@@ -122,7 +120,7 @@ function leaver(ports: BoardPorts, screen: Screen, keys: KeyReading, joint: Join
 		has_left = true
 		// Every player the board started ends with it: a detached one plays on otherwise (joshuafolkken/kit#8917),
 		// even where a step fails, and the terminal takes what is left at once (joshuafolkken/kit#9027).
-		run_board_live_sound.leave_with(ports.typing_sound, [
+		const steps = [
 			() => keys.stop?.(),
 			() => {
 				ports.settle?.()
@@ -131,18 +129,27 @@ function leaver(ports: BoardPorts, screen: Screen, keys: KeyReading, joint: Join
 			() => {
 				ports.write(screen.leave)
 			},
-		])
+		]
+
+		run_board_live_sound.leave_with(ports.typing_sound, steps, ports.player)
 	}
 }
 
 // The board themed, its writes through a joint (`run_board_screen.jointed`).
-function themed_joint(
-	board: BoardPorts,
-	theme: Theme | undefined,
-): { ports: BoardPorts; joint: Joint } {
+function themed_joint(board: BoardPorts, theme?: Theme): Pick<Opened, 'ports' | 'joint'> {
 	const joint = run_board_screen.joint_of(board.write)
 
 	return { ports: run_board_theme.themed(run_board_screen.jointed(board, joint), theme), joint }
+}
+
+// The board a theme run draws: in its theme, or the base one where it was launched in none, with the
+// icons of the theme drawn — a board launched in no theme and switched to a work draws that work's
+// default icons, not the emoji of none (`run-board-icons.ts` → `following`).
+function run_joint(board: BoardPorts, theme: Theme | undefined): Pick<Opened, 'ports' | 'joint'> {
+	const drawn = theme ?? BASE_THEME
+	const icons = run_board_icons.following(board.icons, theme, drawn)
+
+	return themed_joint({ ...board, icons }, drawn)
 }
 
 // The theme a theme run shows this moment, none while it shows none; no reader without a run.
@@ -150,57 +157,6 @@ function shown_of(run: ThemeRun | undefined): Shown | undefined {
 	if (run === undefined) return undefined
 
 	return () => (run.value === '' ? undefined : run.value)
-}
-
-// The theme `shown` names, the trill put in its voice each time it changes (Issue 4-4: demo mode's
-// switch), so the trill sounds the theme on screen, not the one launched.
-function voicer(typing: TypingSound, shown: Shown): Shown {
-	const voice = { theme: shown() }
-
-	return () => {
-		const theme = shown()
-
-		if (theme !== undefined && theme !== voice.theme) {
-			typing.revoice?.(run_board_theme_sound.voice_of(theme))
-			warm(theme)
-			voice.theme = theme
-		}
-
-		return theme
-	}
-}
-
-// The trill reaches the draws only of a board a theme run draws, sounds only while a theme is shown and
-// the sound switch is on (joshuafolkken/kit#8250), and in the shown theme's voice; `stop` stays the
-// board's, called as it leaves. `typed_end` sounds, under the same switch, as the opening's line types
-// through (joshuafolkken/kit#8697); an event's and a part's own sounds, the typed end of a ROW or a
-// PROGRESS among them, sound from the shown theme's score (joshuafolkken/kit#8917).
-function trill_of(
-	ports: Pick<BoardPorts, 'typing_sound'>,
-	keys: KeyReading,
-	shown: Shown | undefined,
-	typed_end?: () => void,
-): TypingSound | undefined {
-	const typing = ports.typing_sound
-
-	if (typing === undefined || shown === undefined) return undefined
-
-	const typed = switched_end(keys, typed_end)
-	const voiced = voicer(typing, shown)
-
-	run_board_live_sound.heard(typing)
-	warm(shown())
-
-	return {
-		set: (is_on, left_ms) => {
-			const is_shown = voiced() !== undefined
-
-			typing.set(is_on && is_shown && is_sounding(keys), left_ms)
-		},
-		stop: typing.stop,
-		typed,
-		...scored(keys, shown),
-	}
 }
 
 // The last frame's text a framing wrapped, kept to draw again over a failed tick.
@@ -345,7 +301,7 @@ function live_ports(ports: BoardPorts, keys: KeyReading, theme_run?: ThemeRun): 
 		types_rows: theme_run !== undefined,
 		is_live: true,
 		typing_sound: trill_of(ports, keys, shown, () => {
-			typed_end_of(shown?.())()
+			typed_end_of(shown?.(), ports.player)()
 		}),
 		theme_run,
 	}
@@ -353,16 +309,10 @@ function live_ports(ports: BoardPorts, keys: KeyReading, theme_run?: ThemeRun): 
 
 // The icons the board in no theme draws: no theme's own (emoji) where the launch took its theme's
 // default, the ones named where `--icons` or `JOSH_BOARD_ICONS` named others (joshuafolkken/kit#8917).
-function plain_icons(ports: Pick<BoardPorts, 'icons' | 'theme'>): BoardPorts['icons'] {
-	const { icons, theme } = ports
-
-	return icons === run_board_icons.default_of(theme) ? run_board_icons.default_of(undefined) : icons
-}
-
 // The board in no theme a theme run draws while it shows none: its rows untyped, its frame restyled in
 // no theme.
 function plain_of(ports: BoardPorts): BoardPorts {
-	const icons = plain_icons(ports)
+	const icons = run_board_icons.following(ports.icons, ports.theme, undefined)
 
 	return {
 		...ports,
@@ -413,8 +363,8 @@ interface Opened {
 // Ctrl-C leaving at once.
 function opened(board: BoardPorts, theme: Theme | undefined): Opened {
 	const run = run_board_theme_registry.run_of(theme, board.is_tty ? board_depth(board) : 0)
-	const look = run === undefined ? undefined : (theme ?? BASE_THEME)
-	const joined = themed_joint(run_board_mouse.clickable(board), look)
+	const clickable = run_board_mouse.clickable(board)
+	const joined = run === undefined ? themed_joint(clickable) : run_joint(clickable, theme)
 	const ports = repainted(joined.ports, run)
 
 	return { run, ports, joint: joined.joint, keys: keys_of(ports, run) }

@@ -21,6 +21,7 @@ import type { GithubRateLimit } from './run-board-render-quota-github'
 import type { Repaint } from './run-board-repaint'
 import { run_board_snapshot, type Known, type SnapshotStore } from './run-board-snapshot'
 import type { CueName } from './run-board-sound-cues'
+import type { BoardPlayer } from './run-board-sound-desk'
 import type { Pending } from './run-board-sound-repeat'
 import type { SoundSnapshot } from './run-board-sound-transition'
 import type { TypingSound } from './run-board-sound-typing'
@@ -64,6 +65,10 @@ interface BoardPorts {
 	write_drawn?: ((text: string) => void) | undefined
 	// Settles once the terminal has taken every write (`run-board-write-port.ts`); none never waits.
 	drained?: (() => Promise<void>) | undefined
+	// joshuafolkken/kit#9182: whether the frame about to be written must draw the whole screen, not only
+	// what changed — a browser joined a served board (`run-board-serve-hub.ts`). Asked once per frame,
+	// and asking takes the request; none never asks for one.
+	whole_frame_due?: (() => boolean) | undefined
 	// Every write from here on goes to the terminal at once, past any still queued, as the board leaves
 	// (joshuafolkken/kit#9027); none writes as before.
 	settle?: (() => void) | undefined
@@ -103,6 +108,9 @@ interface BoardPorts {
 	footer?: ReadonlyArray<string> | undefined
 	// The keyboard a live board folds its sections from (`run-board-keys.ts`); none where nobody types.
 	keys?: KeyInput | undefined
+	// joshuafolkken/kit#9182: where the board's sounds are played; none, this machine
+	// (`run-board-sound-desk.ts`).
+	player?: BoardPlayer | undefined
 	// The sections a person folded, read at every redraw; none where the frame folds nothing.
 	folded?: (() => ReadonlySet<SectionKey>) | undefined
 	// When a live board opened: a plan read before it is a saved one, drawn faint (joshuafolkken/kit#8219).
