@@ -1,5 +1,5 @@
 import { lane_capacity } from '#scripts/lane/lane-capacity'
-import { run_board_earlier } from './run-board-earlier'
+import { run_board_earlier_marks } from './run-board-earlier-marks'
 import { run_board_fit } from './run-board-fit'
 import { run_board_fresh } from './run-board-fresh'
 import type { BoardHeader } from './run-board-header'
@@ -70,7 +70,7 @@ function running_fresh(
 	at_ms: number | undefined,
 	header: BoardHeader,
 ): string {
-	return run_board_earlier.is_live(row) ? run_board_fresh.since(text, at_ms, header) : text
+	return run_board_earlier_marks.is_live(row) ? run_board_fresh.since(text, at_ms, header) : text
 }
 
 // A single run a stop ended before its next step (joshuafolkken/kit#7710): its 🏠 row beside a carried

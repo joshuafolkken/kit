@@ -1,30 +1,17 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
-import { run_event_filed, type FiledKind } from '#scripts/run/event/run-event-filed'
+import { run_event_filed } from '#scripts/run/event/run-event-filed'
 import { run_event_kind } from '#scripts/run/event/run-event-kind'
 import { run_event_overrun } from '#scripts/run/event/run-event-overrun'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
 import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_board_ending_reason } from './run-board-ending-reason'
 import { run_board_layout_rows } from './run-board-layout-rows'
+import { run_board_note_filed, type BoardNote } from './run-board-note-filed'
 
 // The board's findings section: what a run filed, what it parked and the
 // one-line observations it left, read off the event stream alone. A run started from the command line
 // says these in no chat a person reads, so the board is where they surface. Nothing is inferred from a
 // conversation log — an event that is not on the stream is not on the board.
-
-type NoteKind = 'filed' | 'park' | 'note'
-
-interface BoardNote {
-	kind: NoteKind
-	at_ms: number
-	// The issue the line is about: the filed Issue, the parked child, or the one a note names.
-	issue: string | undefined
-	text: string
-	// Whose work turned up a filed Issue: the lane child, else the Issue the branch names.
-	found_during?: string | undefined
-	// A filed Issue's classification, which its line leads with.
-	filed_kind?: FiledKind | undefined
-}
 
 const KIND = run_event_kind.EVENT_KIND
 
@@ -118,14 +105,10 @@ function notes_of(
 		.toReversed()
 }
 
-// The issues the run filed in this repository — the rows that lead their title with ✚.
-function filed_numbers(notes: ReadonlyArray<BoardNote>): ReadonlySet<number> {
-	const filed = notes.filter((note) => note.kind === 'filed').map((note) => Number(note.issue))
-
-	return new Set(filed.filter((number) => Number.isSafeInteger(number)))
-}
+const { filed_numbers } = run_board_note_filed
 
 const run_board_notes = { filed_numbers, notes_of }
 
 export { run_board_notes }
-export type { BoardNote, Titles }
+export type { Titles }
+export { type BoardNote } from './run-board-note-filed'

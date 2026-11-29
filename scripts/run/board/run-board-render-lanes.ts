@@ -1,4 +1,4 @@
-import { run_board_earlier } from './run-board-earlier'
+import { run_board_earlier_marks } from './run-board-earlier-marks'
 import { run_board_fit, type PlanLine, type PlanSection, type RowYield } from './run-board-fit'
 import { run_board_header, type BoardHeader } from './run-board-header'
 import { run_board_label_pair } from './run-board-label-pair'
@@ -95,7 +95,7 @@ function lane_cells_of(header: BoardHeader, rows: ReadonlyArray<BoardRow>): Lane
 
 	if (usages === undefined) return undefined
 
-	const running = rows.filter((row) => run_board_earlier.is_live(row)).length
+	const running = rows.filter((row) => run_board_earlier_marks.is_live(row)).length
 
 	return {
 		usages: usages.lanes,
@@ -116,7 +116,7 @@ function number_text(
 
 	if (cells === undefined) return link(number)
 
-	const figure = run_board_earlier.is_live(row) ? cells.usages.get(row.number) : undefined
+	const figure = run_board_earlier_marks.is_live(row) ? cells.usages.get(row.number) : undefined
 	const drawn = column_cells(figure, cells.scale, cells.gauge, cells.limits)
 
 	return `${drawn} ${link(number)}${' '.repeat(cells.number_width - number.length)}`

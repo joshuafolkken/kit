@@ -1,4 +1,4 @@
-import { run_board_earlier } from './run-board-earlier'
+import { run_board_earlier_marks } from './run-board-earlier-marks'
 import { run_board_faint } from './run-board-faint'
 import { run_board_fit, type PlanLine, type YieldStage } from './run-board-fit'
 import { run_board_fresh } from './run-board-fresh'
@@ -229,7 +229,7 @@ function head_text(row: BoardRow, frame: RowFrame): string {
 function drawn_tail(row: BoardRow, frame: RowFrame): Array<string> {
 	const tail = run_board_render_tail.tail_of(row, frame.header, frame.shed)
 
-	return run_board_earlier.earlier_marked(row, tail)
+	return run_board_earlier_marks.earlier_marked(row, tail)
 }
 
 // A row up to what was filed during it: its head, then what it draws after its title.

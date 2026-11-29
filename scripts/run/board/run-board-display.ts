@@ -1,4 +1,5 @@
 import { lane_investigation_switch } from '#scripts/lane/lane-investigation-switch'
+import { run_progress_config } from '#scripts/run/progress/run-progress-config'
 import { run_board_activity, type RunActivity } from './run-board-activity'
 import type { ClosedIssue } from './run-board-closed'
 import { run_board_cue_decision } from './run-board-cue-decision'
@@ -89,7 +90,17 @@ type LocalHeader = Pick<
 	| 'found'
 	| 'scheduler_provider'
 	| 'is_investigation_on'
+	| 'progress_interval_ms'
 >
+
+// Read once: the interval is the environment's or the repository's, which no round changes.
+const progress: { interval_ms?: number } = {}
+
+function progress_interval_ms(): number {
+	progress.interval_ms ??= run_progress_config.configured_interval_ms()
+
+	return progress.interval_ms
+}
 
 function local_header(local: LocalRead): LocalHeader {
 	return {
@@ -108,6 +119,7 @@ function local_header(local: LocalRead): LocalHeader {
 		found: local.found,
 		scheduler_provider: local.scheduler_provider,
 		is_investigation_on: lane_investigation_switch.is_on(),
+		progress_interval_ms: progress_interval_ms(),
 	}
 }
 

@@ -1,9 +1,9 @@
 import type { FiledKind } from '#scripts/run/event/run-event-filed'
-import { run_board_earlier } from './run-board-earlier'
+import { run_board_earlier_marks } from './run-board-earlier-marks'
 import { run_board_kind } from './run-board-kind'
 import { run_board_labels, type Words } from './run-board-labels'
 import type { BoardRow } from './run-board-layout'
-import { run_board_notes, type BoardNote } from './run-board-notes'
+import { run_board_note_filed, type BoardNote } from './run-board-note-filed'
 import { run_board_phases } from './run-board-phases'
 import { run_board_render_notes } from './run-board-render-notes'
 import type { ItemState } from './run-board-status'
@@ -67,7 +67,7 @@ const SETTLED_STATES: LeadWords = [
 		['paused', 'paused'],
 		['stopped', 'stopped'],
 	]),
-	[run_board_earlier.EARLIER_ICON, 'earlier'],
+	[run_board_earlier_marks.EARLIER_ICON, 'earlier'],
 	...states_of([
 		['unknown', 'unknown'],
 		['done', 'done'],
@@ -124,7 +124,7 @@ function filed_legend(
 	rows: ReadonlyArray<BoardRow>,
 	notes: ReadonlyArray<BoardNote>,
 ): Array<string> {
-	const filed = run_board_notes.filed_numbers(notes)
+	const filed = run_board_note_filed.filed_numbers(notes)
 
 	return rows.some((row) => filed.has(row.number)) ? [`${FILED_RUN_MARK} ${WORDS.filed_run}`] : []
 }

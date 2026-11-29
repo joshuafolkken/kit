@@ -1,4 +1,5 @@
 import { lane_state } from '#scripts/lane/lane-state'
+import { run_board_earlier_marks } from './run-board-earlier-marks'
 import { run_board_kind, type RowMarks } from './run-board-kind'
 import type { BoardRow, RowRead } from './run-board-layout'
 import type { ItemStatus } from './run-board-status'
@@ -21,38 +22,7 @@ const NO_EARLIER: EarlierLanes = { lanes: [] }
 // What an unknown lane's row says after its title: it has no record, and keeps its place.
 const UNKNOWN_TAIL = lane_state.NO_STATE_HINT
 
-// The mark an earlier run's lane draws after its title, its phase keeping its place
-// (joshuafolkken/kit#4269, #7098), two columns wide as every row icon is (`run-board-labels.ts`, kept
-// out of it by its size).
-const EARLIER_ICON = '🧳'
-
-// 🧳 over the blanks a tail leads with in place of the finish it draws none of (joshuafolkken/kit#7994),
-// so what follows keeps its column; else one blank before what it leads with, or 🧳 alone.
-function marked_first(first: string): string {
-	if (first === '') return EARLIER_ICON
-	if (first.trim() === '') return `${EARLIER_ICON}${first.slice(EARLIER_ICON.length)}`
-
-	return `${EARLIER_ICON} ${first}`
-}
-
-// An earlier run's row's tail led by 🧳 (`marked_first`); any other row's tail as it is.
-function earlier_marked(row: BoardRow, tail: ReadonlyArray<string>): Array<string> {
-	if (row.is_earlier !== true) return [...tail]
-
-	const [first = '', ...rest] = tail
-
-	return [marked_first(first), ...rest]
-}
-
-// The marks the legend names beside the row leads: 🧳 where an earlier run's lane is drawn.
-function marks_of(rows: ReadonlyArray<BoardRow>): Array<string> {
-	return rows.some((row) => row.is_earlier === true) ? [EARLIER_ICON] : []
-}
-
-// A child working now — this run's, or an earlier run's lane holding a place.
-function is_live(row: BoardRow): boolean {
-	return row.state === 'running'
-}
+const { EARLIER_ICON, earlier_marked, is_live, marks_of } = run_board_earlier_marks
 
 function base_row(
 	number: number,

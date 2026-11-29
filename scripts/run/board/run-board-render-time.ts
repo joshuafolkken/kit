@@ -1,4 +1,4 @@
-import { run_board_earlier } from './run-board-earlier'
+import { run_board_earlier_marks } from './run-board-earlier-marks'
 import type { BoardHeader } from './run-board-header'
 import { run_board_labels } from './run-board-labels'
 import { run_board_lane_time, type LaneTime } from './run-board-lane-time'
@@ -13,7 +13,7 @@ const { span_of } = run_board_labels
 // A running row — an earlier run's lane too — runs until now; a settled one until its recorded end. A
 // child settled from the open listing has none, so it draws no time rather than one that keeps counting.
 function end_of(row: BoardRow, now_ms: number): number | undefined {
-	return run_board_earlier.is_live(row) ? now_ms : row.status?.ended_ms
+	return run_board_earlier_marks.is_live(row) ? now_ms : row.status?.ended_ms
 }
 
 // How long a row has run on a lane up to its end, net of the host's stops. A row whose launch rolled
@@ -46,7 +46,7 @@ function legacy(status: ItemStatus, recorded_ms: number): LaneTime {
 // The time the event that settled the row recorded (joshuafolkken/kit#4481): a settled row draws it
 // rather than counting again, so it keeps its time when its launch lies outside the run's span.
 function recorded(row: BoardRow): LaneTime | undefined {
-	const status = run_board_earlier.is_live(row) ? undefined : row.status
+	const status = run_board_earlier_marks.is_live(row) ? undefined : row.status
 
 	if (status?.elapsed_ms === undefined) return undefined
 

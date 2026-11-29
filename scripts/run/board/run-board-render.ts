@@ -9,7 +9,7 @@ import { run_board_labels } from './run-board-labels'
 import type { BoardLayout, BoardRow, QueuedEntry } from './run-board-layout'
 import { run_board_layout_rows } from './run-board-layout-rows'
 import type { Link } from './run-board-link'
-import { run_board_notes, type BoardNote } from './run-board-notes'
+import { run_board_note_filed, type BoardNote } from './run-board-note-filed'
 import type { PinnedIssue } from './run-board-pinned-graphql'
 import { run_board_priority } from './run-board-priority'
 import { run_board_render_condition } from './run-board-render-condition'
@@ -145,7 +145,7 @@ function frame_of(
 		stops_width: stops_width(header),
 		...WHOLE,
 		columns: size?.columns,
-		filed: run_board_notes.filed_numbers(notes),
+		filed: run_board_note_filed.filed_numbers(notes),
 	}
 }
 

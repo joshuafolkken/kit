@@ -105,6 +105,9 @@ interface BoardHeader
 	read_failed_ms?: number | undefined
 	// Why they failed, drawn beside the failure.
 	read_error?: string | undefined
+	// The `run:progress` interval, read where the display is assembled; a quiet run past it and half
+	// again draws `no heartbeat` (`run-board-standing.ts`).
+	progress_interval_ms?: number | undefined
 	// Whether a plan read is in flight.
 	is_plan_loading: boolean
 	// The machine's gauges, `undefined` before the first sample.
