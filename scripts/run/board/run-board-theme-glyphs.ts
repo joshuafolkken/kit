@@ -2,6 +2,7 @@ import { run_board_escape } from './run-board-escape'
 import { run_board_fit } from './run-board-fit'
 import type { Icons } from './run-board-icons'
 import { run_board_labels, type Paint } from './run-board-labels'
+import { run_board_link_blanks } from './run-board-link-blanks'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 import { run_board_theme_glyph_table, type Glyph } from './run-board-theme-glyph-table'
 import { run_board_theme_tones, type Tone } from './run-board-theme-tones'
@@ -172,16 +173,15 @@ function opened(open: Open, segment: string): Open {
 // joshuafolkken/kit#8649: a cursor move is an escape of its own too, so the spinner glyph after it is drawn.
 function mapped(frame: string, draw: (text: string, open: Open) => string): string {
 	let open = PLAIN
+	const parts = frame.split(run_board_escape.FRAME_ESCAPE)
+	const drawn = parts.map((part) => {
+		if (!run_board_escape.is_escape(part)) return draw(part, open)
+		open = opened(open, part.slice(ESC.length))
 
-	return frame
-		.split(run_board_escape.FRAME_ESCAPE)
-		.map((part) => {
-			if (!run_board_escape.is_escape(part)) return draw(part, open)
-			open = opened(open, part.slice(ESC.length))
+		return part
+	})
 
-			return part
-		})
-		.join('')
+	return run_board_link_blanks.settled(parts, drawn).join('')
 }
 
 // A board in no theme drawing `emoji` is the frame as its sources drew it.
