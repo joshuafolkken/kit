@@ -62,6 +62,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// than trimming it (2026-11-29, as relayed to the producing agent).
 	{ path: '.claude/skills/board-theme/SKILL.md', bytes: 12_288 },
 	{ path: '.claude/skills/board-theme/render-cost.md', bytes: 4096 },
+	// The rules for serving the board to a remote client (the user's, 2026-11-29).
+	{ path: '.claude/skills/board-theme/serve-design.md', bytes: 4096 },
 	// Reproducing the original: one scene an event, the audit and its closing list. Crossed the 4096
 	// block with each stage's scope (work tree only; what lands on main), under the user's standing
 	// permission to raise rather than trim (2026-11-29).
