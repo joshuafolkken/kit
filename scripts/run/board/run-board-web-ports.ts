@@ -49,6 +49,9 @@ interface Page {
 	store: StoreAt
 	// Says the board is not running here, or no longer.
 	notice: (is_shown: boolean) => void
+	// Says the board stopped drawing here, and why, until the page is reloaded — as a terminal board
+	// leaves with the error's stack.
+	stopped: (reason: string) => void
 	// Opens a web address the board's click landed on (`run-board-serve-link.ts` → `board_links`).
 	open: (url: string) => void
 	// Tells the page's buttons what they show (`run-board-serve-controls.ts` → `state`).

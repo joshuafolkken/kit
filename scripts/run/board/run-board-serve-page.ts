@@ -284,6 +284,10 @@ function start_client() {
 		socket_url: (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host,
 		store: { key: STORE_KEY, version: STORE_VERSION },
 		notice: (is_shown) => { notice.hidden = !is_shown },
+		stopped: (reason) => {
+			notice.textContent = 'run:board stopped drawing here: ' + reason + ' — reload the page (details in the console)'
+			notice.hidden = false
+		},
 		open: (url) => board_links.open(url),
 		state: (message) => board_controls.state(message),
 		stats: board_stats,

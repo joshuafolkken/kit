@@ -30,6 +30,8 @@ interface Session {
 	board: WebBoard | undefined
 	rounds: WebRound
 	pressed: Pressed
+	// The board's loop ended by a throw: the notice saying so stays over any reconnect.
+	is_stopped: boolean
 }
 
 // A press of the page's buttons (`run-board-serve-controls.ts`).
@@ -51,17 +53,22 @@ const session: Session = {
 	board: undefined,
 	rounds: run_board_web_round.web_round_of(),
 	pressed: { flip: undefined, show: undefined, toggle: undefined },
+	is_stopped: false,
 }
 
 function failed(cause: unknown): void {
 	console.error('run:board', cause)
 }
 
+// The board's loop ended by a throw: said in the console with its stack and on the page's notice bar,
+// which stays until a reload, as a terminal board leaves with the stack — never a blank screen alone.
 async function watched(board: WebBoard, theme: Theme | undefined): Promise<void> {
 	try {
 		await run_board_live.watch(run_board_web_ports.ports_of(board, theme), theme, failed)
 	} catch (error) {
 		failed(error)
+		session.is_stopped = true
+		board.page.stopped(error instanceof Error ? error.message : String(error))
 	}
 }
 
@@ -95,19 +102,24 @@ function received(page: Page, text: string): void {
 	if (is_said<Pong>(message, PONG_KIND)) page.stats?.pong(message.at)
 }
 
+// The connection's notice, unless the board stopped: that one stays until a reload.
+function noticed(page: Page, is_shown: boolean): void {
+	if (!session.is_stopped) page.notice(is_shown)
+}
+
 function connect(page: Page): void {
 	const socket = new WebSocket(page.socket_url)
 
 	sockets.socket = socket
 	socket.addEventListener('open', () => {
-		page.notice(false)
+		noticed(page, false)
 		send_on({ type: DRAW_KIND })
 	})
 	socket.addEventListener('message', (event) => {
 		if (typeof event.data === 'string') received(page, event.data)
 	})
 	socket.addEventListener('close', () => {
-		page.notice(true)
+		noticed(page, true)
 		setTimeout(() => {
 			connect(page)
 		}, RETRY_MS)

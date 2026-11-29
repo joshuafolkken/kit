@@ -88,6 +88,16 @@ const UNBOUND_NOTICE = 'josh run:board: cannot serve on'
 const RGB_COLOR_LEVEL = '3'
 const FORCE_COLOR = 'FORCE_COLOR'
 const COLOR_OFF = ['NO_COLOR', 'NODE_DISABLE_COLORS']
+// joshuafolkken/kit#9182: a message at the threshold or past it is deflated on its own, so a large
+// round costs a fraction of its text on the way; a smaller one — a gauge, a ping, most diffs — is sent
+// as it is, where deflating would cost more than it saves. No context is kept between messages in
+// either direction, so the server holds no compression state for any socket.
+const DEFLATE_THRESHOLD = 1024
+const DEFLATE = {
+	threshold: DEFLATE_THRESHOLD,
+	serverNoContextTakeover: true,
+	clientNoContextTakeover: true,
+}
 
 // A file this install does not have answers as a path nothing is served on.
 async function asset_reply(asset: Asset): Promise<Reply> {
@@ -188,7 +198,7 @@ async function sockets_on(server: Server, seats: Seats): Promise<void> {
 	const { WebSocketServer: SOCKET_SERVER } = await import('ws')
 	const sockets = new SOCKET_SERVER({
 		server,
-		perMessageDeflate: false,
+		perMessageDeflate: DEFLATE,
 		verifyClient: ({ origin, req }: { origin?: string; req: IncomingMessage }) =>
 			is_own_origin(origin, req.headers.host),
 	})
