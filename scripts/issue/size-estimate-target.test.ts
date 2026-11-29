@@ -27,6 +27,12 @@ describe('size_estimate_target.kind_among', () => {
 		)
 		expect(size_estimate_target.kind_among('waits on another —', ['other_wait'])).toBeUndefined()
 	})
+
+	it('refuses a reason that merely starts with a kind word, with no separator', () => {
+		expect(
+			size_estimate_target.kind_among('分けられないので 1 件にする', ['cannot_split']),
+		).toBeUndefined()
+	})
 })
 
 describe('size_estimate_target.KINDS', () => {
