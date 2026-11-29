@@ -27,6 +27,10 @@ vi.mock('#scripts/git/changed-paths', () => ({
 vi.mock('./related-heavy-tests', () => ({ related_heavy_tests: { exclude_flags: () => [] } }))
 // The selection walks no import graph here; what it selects is `test-related-select.test.ts`.
 vi.mock('./test-pinned-reach')
+// No test names a moved document: the search lists and reads every test, which `test-document-readers.test.ts` covers.
+vi.mock('./test-document-readers', () => ({
+	test_document_readers: { readers_of: vi.fn(async () => new Map()) },
+}))
 vi.mock('./test-related-select', async () => await import('./test-related-select-fixture'))
 vi.mock('./test-unit-guard', () => ({
 	test_unit_guard: { is_running: vi.fn(), run_guarded_vitest: vi.fn() },
@@ -89,15 +93,11 @@ function vitest_arguments(): ReadonlyArray<string> {
 	return mocked_run.mock.calls[0]?.[1] ?? []
 }
 
-function absolute(file: string): string {
-	return path.join(REPOSITORY_ROOT, file)
-}
-
 const WHOLE_BRANCH = [
 	'related',
-	absolute(FIXED_SOURCE),
-	absolute(UNTOUCHED_SOURCE),
-	absolute(BRANCH_TEST),
+	path.resolve(FIXED_SOURCE),
+	path.resolve(UNTOUCHED_SOURCE),
+	path.resolve(BRANCH_TEST),
 	'--run',
 ]
 
@@ -132,8 +132,8 @@ describe('test_related.run_related_tests — since the last green run', () => {
 
 		expect(vitest_arguments()).toEqual([
 			'related',
-			absolute(FIXED_SOURCE),
-			absolute(BRANCH_TEST),
+			path.resolve(FIXED_SOURCE),
+			path.resolve(BRANCH_TEST),
 			'--run',
 		])
 	})
@@ -220,7 +220,7 @@ describe('test_related.run_related_tests — a moved file read through a newer s
 		await test_related.run_related_tests([])
 
 		expect(vitest_arguments()).toEqual(
-			expect.arrayContaining([absolute(document_source), absolute(document_reader)]),
+			expect.arrayContaining([path.resolve(document_source), path.resolve(document_reader)]),
 		)
 	})
 
@@ -233,8 +233,8 @@ describe('test_related.run_related_tests — a moved file read through a newer s
 
 		expect(vitest_arguments()).toEqual([
 			'related',
-			absolute(FIXED_SOURCE),
-			absolute(NAMING_SOURCE),
+			path.resolve(FIXED_SOURCE),
+			path.resolve(NAMING_SOURCE),
 			'--run',
 		])
 	})
@@ -245,7 +245,7 @@ describe('test_related.run_related_tests — a moved file read through a newer s
 
 		await test_related.run_related_tests([])
 
-		expect(vitest_arguments()).toEqual(['related', absolute(FIXED_SOURCE), '--run'])
+		expect(vitest_arguments()).toEqual(['related', path.resolve(FIXED_SOURCE), '--run'])
 	})
 })
 
@@ -257,7 +257,7 @@ describe('test_related.run_related_tests — a test changed since the map', () =
 
 		await test_related.run_related_tests([])
 
-		expect(vitest_arguments()).toEqual(['related', absolute(FIXED_SOURCE), '--run'])
+		expect(vitest_arguments()).toEqual(['related', path.resolve(FIXED_SOURCE), '--run'])
 	})
 
 	// joshuafolkken/kit#4393: the branch's own test runs again on every bare run after a green one.
@@ -270,8 +270,8 @@ describe('test_related.run_related_tests — a test changed since the map', () =
 
 		expect(vitest_arguments()).toEqual([
 			'related',
-			absolute(FIXED_SOURCE),
-			absolute(SCOPE_TEST),
+			path.resolve(FIXED_SOURCE),
+			path.resolve(SCOPE_TEST),
 			'--run',
 		])
 	})
@@ -360,8 +360,8 @@ describe('test_related.run_related_tests — a code module a main sync brought i
 
 		expect(vitest_arguments()).toEqual([
 			'related',
-			absolute(FIXED_SOURCE),
-			absolute(BRANCH_TEST),
+			path.resolve(FIXED_SOURCE),
+			path.resolve(BRANCH_TEST),
 			'--run',
 		])
 	})
@@ -381,7 +381,7 @@ describe('test_related.run_related_tests — a code module a main sync brought i
 
 		await test_related.run_related_tests([])
 
-		expect(vitest_arguments()).toContain(absolute(UNTOUCHED_SOURCE))
+		expect(vitest_arguments()).toContain(path.resolve(UNTOUCHED_SOURCE))
 	})
 })
 
