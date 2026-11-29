@@ -21,6 +21,10 @@ a browser (`run:board --serve`), and later a Mac or phone app.
 - Send only when something changed. Nothing on a timer for its own sake; no frame stream.
 - A value that changes only with the clock (time, ages, countdowns, spinner phases) → send the
   timestamp it derives from; the client computes it.
+- A time on the wire → a UTC instant (epoch ms), never formatted text; the client converts to the
+  viewer's zone and formats it. The current time is never sent; each client uses its own clock.
+  Aggregates bucketed by calendar (throughput) are computed in the server's zone, the same for every
+  viewer.
 - Send fast-changing small data (gauges) apart from slow-changing large data (lanes, issues,
   titles, notes), each only when it changed.
 - The client sends nothing in steady state.
