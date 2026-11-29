@@ -269,7 +269,7 @@ const ENDING_CUES: ReadonlyArray<Cue> = [
 ]
 
 const RK800: Palette = {
-	name: 'deviant',
+	name: 'rk800',
 	notice: {
 		ms: NOTICE_MS,
 		call: CALL,
@@ -320,7 +320,7 @@ const RK800: Palette = {
 
 const run_board_sound_palettes_rk800 = {
 	RK800,
-	RK800_VOICES: run_board_sound_palettes_extra.voices_of('deviant', RK800_LETTER, RK800_END),
+	RK800_VOICES: run_board_sound_palettes_extra.voices_of('rk800', RK800_LETTER, RK800_END),
 }
 
 export { run_board_sound_palettes_rk800 }

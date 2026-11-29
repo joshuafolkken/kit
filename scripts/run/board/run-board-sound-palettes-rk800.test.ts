@@ -66,7 +66,7 @@ afterEach(() => {
 
 describe('run_board_sound_palettes_rk800 NOTICE', () => {
 	it('names the palette and lasts its NOTICE as the host shows it', () => {
-		expect(RK800.name).toBe('deviant')
+		expect(RK800.name).toBe('rk800')
 		expect(RK800.notice.ms).toBe(NOTICE_MS)
 	})
 
@@ -98,7 +98,7 @@ describe('run_board_sound_palettes_rk800 ROW', () => {
 	it('rings its end past the letters', () => {
 		const tracks = written()
 
-		score_of({ ...RK800, name: 'deviant-row-test' }).row(LETTERS)
+		score_of({ ...RK800, name: 'rk800-row-test' }).row(LETTERS)
 
 		expect(RK800.row.ring_ms).toBe(RING_MS)
 		expect(tracks.map(({ ms }) => ms)).toStrictEqual([LETTERS * TICK_MS + RING_MS])
@@ -119,7 +119,7 @@ describe('run_board_sound_palettes_rk800 PROGRESS', () => {
 	it('rings analysis complete past the letters', () => {
 		const tracks = written()
 
-		score_of({ ...RK800, name: 'deviant-progress-test' }).progress(LETTERS)
+		score_of({ ...RK800, name: 'rk800-progress-test' }).progress(LETTERS)
 
 		expect(tracks.map(({ ms }) => ms)).toStrictEqual([LETTERS * TICK_MS + PROGRESS_RING_MS])
 	})
@@ -141,7 +141,7 @@ describe('run_board_sound_palettes_rk800 parts', () => {
 
 	it('lays the NOTICE, the OPENING and the ENDING no longer than they show', () => {
 		const tracks = written()
-		const score = score_of({ ...RK800, name: 'deviant-part-test' })
+		const score = score_of({ ...RK800, name: 'rk800-part-test' })
 
 		score.notice()
 		score.part('opening', PART_MS)
@@ -159,8 +159,8 @@ describe('run_board_sound_palettes_rk800 voices', () => {
 		RK800_VOICES.typed_wav()
 
 		expect(tracks).toStrictEqual([
-			{ name: 'deviant-typing', ms: LETTER_MS * run_board_sound_typing.TRILL_PAIRS },
-			{ name: 'deviant-typed', ms: TYPED_MS },
+			{ name: 'rk800-typing', ms: LETTER_MS * run_board_sound_typing.TRILL_PAIRS },
+			{ name: 'rk800-typed', ms: TYPED_MS },
 		])
 	})
 })
