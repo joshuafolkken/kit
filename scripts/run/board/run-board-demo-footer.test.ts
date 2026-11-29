@@ -55,25 +55,44 @@ function lit_in(run: ThemeRun, columns?: number): Array<string> {
 	return Array.from(rows.join('\n').matchAll(LIT), (match) => match[1] ?? '')
 }
 
-// joshuafolkken/kit#9200: the stat row under the keys, faint, said only where one is given.
-describe('run_board_demo_footer.rows_of stat row', () => {
+// joshuafolkken/kit#9200: the stat row under the keys, faint, given up first in a pane too short for it.
+describe('run_board_demo_footer.with_stat', () => {
 	const STAT = '62 fps · 27 drawn · frame 0.5 ms (max 5.0)'
+	const rows = run_board_demo_footer.rows_of(demo_run('')) ?? []
 
-	it('ends on the stat row, faint, where one is given', () => {
-		const rows = run_board_demo_footer.rows_of(demo_run(''), Infinity, false, STAT) ?? []
+	it('ends on the stat row, faint, where no pane is read', () => {
+		const shown = run_board_demo_footer.with_stat(rows, STAT)
 
-		expect(rows.at(-1)).toBe(run_board_faint.faint(`  ${STAT}`))
-		expect(rows.slice(0, -1)).toStrictEqual(run_board_demo_footer.rows_of(demo_run('')))
+		expect(shown.at(-1)).toBe(run_board_faint.faint(`  ${STAT}`))
+		expect(shown.slice(0, -1)).toStrictEqual(rows)
 	})
 
-	it('ends on the keys where no stat row is given', () => {
+	it('ends on the keys without the stat row', () => {
 		expect(plain_rows('').at(-1)).toBe(KEYS_ROWS[1])
 	})
 
 	it('cuts the stat row to a narrow pane', () => {
-		const rows = run_board_demo_footer.rows_of(demo_run(''), TINY, false, STAT) ?? []
+		const shown = run_board_demo_footer.with_stat(rows, STAT, {
+			rows: rows.length + 1,
+			columns: TINY,
+		})
 
-		expect(run_board_fit.width_of(rows.at(-1) ?? '')).toBe(TINY)
+		expect(run_board_fit.width_of(shown.at(-1) ?? '')).toBe(TINY)
+	})
+
+	it.each([rows.length, rows.length - 1])(
+		'gives the stat row up in a pane of %i rows, keeping the title and keys',
+		(pane_rows) => {
+			const size = { rows: pane_rows, columns: Infinity }
+
+			expect(run_board_demo_footer.with_stat(rows, STAT, size)).toStrictEqual(rows)
+		},
+	)
+
+	it('keeps the stat row in a pane with a row past the footer', () => {
+		const size = { rows: rows.length + 1, columns: Infinity }
+
+		expect(run_board_demo_footer.with_stat(rows, STAT, size)).toHaveLength(rows.length + 1)
 	})
 })
 

@@ -141,15 +141,12 @@ function bounds_of(ports: DrawPorts, now_ms?: number): FrameBounds {
 	const size = ports.size?.()
 	const is_clickable = ports.hits !== undefined
 	const bounds = { size, footer: ports.footer, folded: folded_of(ports), is_clickable }
-	const stat = run_board_timing_frames.live_text(now_ms)
-	const pinned_footer = run_board_demo_footer.rows_of(
-		ports.theme_run,
-		size?.columns,
-		is_clickable,
-		stat,
-	)
+	const rows = run_board_demo_footer.rows_of(ports.theme_run, size?.columns, is_clickable)
 
-	return pinned_footer === undefined ? bounds : { ...bounds, pinned_footer }
+	if (rows === undefined) return bounds
+	const stat = run_board_timing_frames.live_text(now_ms)
+
+	return { ...bounds, pinned_footer: run_board_demo_footer.with_stat(rows, stat, size) }
 }
 
 // A drawn frame, every note it was drawn from — shown or not (joshuafolkken/kit#8117) — and the pane it
