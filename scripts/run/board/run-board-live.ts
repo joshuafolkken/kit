@@ -136,13 +136,20 @@ function leaver(ports: BoardPorts, screen: Screen, keys: KeyReading, joint: Join
 }
 
 // The board themed, its writes through a joint (`run_board_screen.jointed`).
-function themed_joint(
-	board: BoardPorts,
-	theme: Theme | undefined,
-): { ports: BoardPorts; joint: Joint } {
+function themed_joint(board: BoardPorts, theme?: Theme): Pick<Opened, 'ports' | 'joint'> {
 	const joint = run_board_screen.joint_of(board.write)
 
 	return { ports: run_board_theme.themed(run_board_screen.jointed(board, joint), theme), joint }
+}
+
+// The board a theme run draws: in its theme, or the base one where it was launched in none, with the
+// icons of the theme drawn — a board launched in no theme and switched to a work draws that work's
+// default icons, not the emoji of none (`run-board-icons.ts` → `following`).
+function run_joint(board: BoardPorts, theme: Theme | undefined): Pick<Opened, 'ports' | 'joint'> {
+	const drawn = theme ?? BASE_THEME
+	const icons = run_board_icons.following(board.icons, theme, drawn)
+
+	return themed_joint({ ...board, icons }, drawn)
 }
 
 // The theme a theme run shows this moment, none while it shows none; no reader without a run.
@@ -353,16 +360,10 @@ function live_ports(ports: BoardPorts, keys: KeyReading, theme_run?: ThemeRun): 
 
 // The icons the board in no theme draws: no theme's own (emoji) where the launch took its theme's
 // default, the ones named where `--icons` or `JOSH_BOARD_ICONS` named others (joshuafolkken/kit#8917).
-function plain_icons(ports: Pick<BoardPorts, 'icons' | 'theme'>): BoardPorts['icons'] {
-	const { icons, theme } = ports
-
-	return icons === run_board_icons.default_of(theme) ? run_board_icons.default_of(undefined) : icons
-}
-
 // The board in no theme a theme run draws while it shows none: its rows untyped, its frame restyled in
 // no theme.
 function plain_of(ports: BoardPorts): BoardPorts {
-	const icons = plain_icons(ports)
+	const icons = run_board_icons.following(ports.icons, ports.theme, undefined)
 
 	return {
 		...ports,
@@ -413,7 +414,7 @@ interface Opened {
 // Ctrl-C leaving at once.
 function opened(board: BoardPorts, theme: Theme | undefined): Opened {
 	const run = run_board_theme_registry.run_of(theme, board.is_tty ? board_depth(board) : 0)
-	const joined = themed_joint(board, run === undefined ? undefined : (theme ?? BASE_THEME))
+	const joined = run === undefined ? themed_joint(board) : run_joint(board, theme)
 	const ports = repainted(joined.ports, run)
 
 	return { run, ports, joint: joined.joint, keys: keys_of(ports, run) }
