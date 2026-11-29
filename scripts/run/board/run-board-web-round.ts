@@ -1,45 +1,48 @@
 import type { BoardGather, BoardPorts } from './run-board-state'
 import type { WireRound } from './run-board-wire'
 import type { Hello, RoundMessage } from './run-board-wire-message'
-import { run_board_wire_relay, type Ear } from './run-board-wire-relay'
+import { run_board_wire_relay, type Ear, type Follower } from './run-board-wire-relay'
 
-// joshuafolkken/kit#9182: a browser board's rounds (`BoardPorts.gather`): the parts its server sent
-// (`run-board-serve-wire.ts`), the latest of each kept, reassembled at each redraw as a terminal
-// reassembles its own (`run-board-wire-relay.ts` → `received`). The first redraw waits for the first
-// round; every later one takes the latest at once. A `hello` — the socket opened again — starts a
-// joining ear, so a cue decided before it is not sounded.
+// joshuafolkken/kit#9182: a browser board's rounds (`BoardPorts.gather`): the round its server's
+// `hello` carried, each change after it laid over it as a terminal lays its own
+// (`run-board-wire-relay.ts` → `followed`), reassembled at each redraw (`received`). The first redraw
+// waits for the first round; every later one takes the latest at once. A `hello` — the socket opened
+// again — starts a joining ear, so a cue decided before it is not sounded. A change whose count does
+// not follow the last says one was missed: `take` answers false, the page opens its socket again for a
+// whole round, and the board draws the last whole one meanwhile.
 
 interface WebRoundState {
 	ear: Ear
+	follower: Follower
+	// The last whole round, drawn while the follower waits for a snapshot after a gap.
 	wire: WireRound | undefined
 	waiting: Array<() => void>
 }
 
 interface WebRound {
-	take: (message: Hello | RoundMessage) => void
+	take: (message: Hello | RoundMessage) => boolean
 	gather: BoardPorts['gather']
 }
 
-function is_whole(parts: {
-	[Part in keyof WireRound]: WireRound[Part] | undefined
-}): parts is WireRound {
-	return parts.fast !== undefined && parts.slow !== undefined
+function hello_taken(state: WebRoundState, hello: Hello): void {
+	state.ear.is_joining = true
+	state.follower.wire = hello.round
+	state.follower.seq = hello.seq
 }
 
-// The parts a message brings over the last; a first message without both leaves none.
-function joined(wire: WireRound | undefined, message: Partial<WireRound>): WireRound | undefined {
-	// A decoded message carries no part it left out, so a spread keeps the last of each.
-	const { fast, slow } = { ...wire, ...message }
-	const parts = { fast, slow }
-
-	return is_whole(parts) ? parts : wire
-}
-
-function take(state: WebRoundState, message: Hello | RoundMessage): void {
-	if (message.type === 'hello') state.ear.is_joining = true
-	state.wire = joined(state.wire, message)
+// The follower's round, where it holds one, drawn from here on, and every redraw waiting on one let go.
+function settled(state: WebRoundState): void {
+	state.wire = state.follower.wire ?? state.wire
 	if (state.wire === undefined) return
 	for (const resolve of state.waiting.splice(0)) resolve()
+}
+
+function take(state: WebRoundState, message: Hello | RoundMessage): boolean {
+	if (message.type === 'hello') hello_taken(state, message)
+	else if (!run_board_wire_relay.followed(state.follower, message.ops, message.seq)) return false
+	settled(state)
+
+	return true
 }
 
 async function latest_of(state: WebRoundState): Promise<WireRound> {
@@ -58,14 +61,13 @@ async function gather(state: WebRoundState): Promise<BoardGather> {
 function web_round_of(): WebRound {
 	const state: WebRoundState = {
 		ear: run_board_wire_relay.ear_of(true),
+		follower: run_board_wire_relay.follower_of(),
 		wire: undefined,
 		waiting: [],
 	}
 
 	return {
-		take: (message) => {
-			take(state, message)
-		},
+		take: (message) => take(state, message),
 		gather: async () => await gather(state),
 	}
 }

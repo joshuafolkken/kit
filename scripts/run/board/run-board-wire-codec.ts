@@ -1,9 +1,10 @@
 // joshuafolkken/kit#9182: the text a served board's round crosses the socket as
 // (`run-board-wire.ts`), transport only. JSON with what it cannot hold tagged — a `Map` as `{$m}`, a
 // `Set` as `{$s}`, a number JSON has no word for as `{$n}` — and every long string the message repeats
-// said once, in the table on its first line, and named by its place there as `{$k}`. A property that
-// is `undefined` is left out, as `JSON.stringify` leaves it out, so what is decoded is the value with
-// such properties absent. No value the board sends has a key starting `$`.
+// said once, in the tables on its first line, and named by its place there as `{$k}`; a field name it
+// repeats likewise, written `~<place>`. A property that is `undefined` is left out, as
+// `JSON.stringify` leaves it out, so what is decoded is the value with such properties absent. No value
+// the board sends has a key starting `$` or `~`.
 
 // The shortest string worth naming by its place rather than repeating.
 const MIN_KEYED_LENGTH = 8
@@ -12,6 +13,11 @@ const SEEN_ONCE = 1
 const LINE = '\n'
 // A map's entry: its key and its value.
 const ENTRY_LENGTH = 2
+// The shortest field name worth naming by its place, and how a named one is written.
+const MIN_NAMED_KEY_LENGTH = 4
+const RENAMED = '~'
+// A list's index, which JSON hands a replacer as a key.
+const INDEX = /^\d+$/u
 
 type Entries = Array<readonly [unknown, unknown]>
 
@@ -28,32 +34,76 @@ function held(value: unknown): unknown {
 	return value
 }
 
-function counter(counts: Map<string, number>): (key: string, value: unknown) => unknown {
-	return (_key, value) => {
-		if (typeof value === 'string' && value.length >= MIN_KEYED_LENGTH) {
-			counts.set(value, (counts.get(value) ?? 0) + 1)
-		}
+interface Counts {
+	strings: Map<string, number>
+	keys: Map<string, number>
+}
+
+interface Tables {
+	strings: ReadonlyMap<string, number>
+	keys: ReadonlyMap<string, number>
+}
+
+function counted(counts: Map<string, number>, text: string, shortest: number): void {
+	if (text.length >= shortest) counts.set(text, (counts.get(text) ?? 0) + 1)
+}
+
+function counter(counts: Counts): (key: string, value: unknown) => unknown {
+	return (key, value) => {
+		if (typeof value === 'string') counted(counts.strings, value, MIN_KEYED_LENGTH)
+		// A field left out — `undefined` — is no name written.
+		if (value !== undefined && !INDEX.test(key)) counted(counts.keys, key, MIN_NAMED_KEY_LENGTH)
 
 		return held(value)
 	}
 }
 
-function namer(table: ReadonlyMap<string, number>): (key: string, value: unknown) => unknown {
-	return (_key, value) => {
-		const place = typeof value === 'string' ? table.get(value) : undefined
+function is_plain_object(value: unknown): value is Readonly<Record<string, unknown>> {
+	return is_object(value) && Object.getPrototypeOf(value) === Object.prototype
+}
 
-		return place === undefined ? held(value) : { $k: place }
+// An object with each field name the table holds said as `~<place>`.
+function renamed(
+	value: Readonly<Record<string, unknown>>,
+	keys: ReadonlyMap<string, number>,
+): unknown {
+	return Object.fromEntries(
+		Object.entries(value).map(([key, field]) => {
+			const place = keys.get(key)
+
+			return [place === undefined ? key : `${RENAMED}${String(place)}`, field]
+		}),
+	)
+}
+
+function namer(tables: Tables): (key: string, value: unknown) => unknown {
+	return (_key, value) => {
+		const place = typeof value === 'string' ? tables.strings.get(value) : undefined
+
+		if (place !== undefined) return { $k: place }
+		const kept = held(value)
+
+		return is_plain_object(kept) ? renamed(kept, tables.keys) : kept
 	}
 }
 
+function repeated_of(counts: Map<string, number>): Array<string> {
+	return [...counts].filter(([, count]) => count > SEEN_ONCE).map(([text]) => text)
+}
+
+function places_of(texts: ReadonlyArray<string>): Map<string, number> {
+	return new Map(texts.map((text, index) => [text, index]))
+}
+
 function encode(value: unknown): string {
-	const counts = new Map<string, number>()
+	const counts: Counts = { strings: new Map(), keys: new Map() }
 
 	JSON.stringify(value, counter(counts))
-	const repeated = [...counts].filter(([, count]) => count > SEEN_ONCE).map(([text]) => text)
-	const table = new Map(repeated.map((text, index) => [text, index]))
+	const strings = repeated_of(counts.strings)
+	const keys = repeated_of(counts.keys)
+	const tables = { strings: places_of(strings), keys: places_of(keys) }
 
-	return `${JSON.stringify(repeated)}${LINE}${JSON.stringify(value, namer(table))}`
+	return `${JSON.stringify([strings, keys])}${LINE}${JSON.stringify(value, namer(tables))}`
 }
 
 function is_entries(value: unknown): value is Entries {
@@ -83,16 +133,46 @@ function untagged(
 	return typeof $k === 'number' ? table[$k] : value
 }
 
-function reviver(table: ReadonlyArray<unknown>): (key: string, value: unknown) => unknown {
-	return (_key, value) => (is_object(value) && is_tagged(value) ? untagged(value, table) : value)
+// An object with each `~<place>` field name read back as the name the table holds.
+function named(value: Readonly<Record<string, unknown>>, keys: ReadonlyArray<unknown>): unknown {
+	return Object.fromEntries(
+		Object.entries(value).map(([key, field]) => {
+			const name = key.startsWith(RENAMED) ? keys[Number(key.slice(RENAMED.length))] : key
+
+			return [typeof name === 'string' ? name : key, field]
+		}),
+	)
+}
+
+function revived(
+	value: Readonly<Record<string, unknown>>,
+	strings: ReadonlyArray<unknown>,
+	keys: ReadonlyArray<unknown>,
+): unknown {
+	if (is_tagged(value)) return untagged(value, strings)
+
+	return Array.isArray(value) ? value : named(value, keys)
+}
+
+function reviver(
+	strings: ReadonlyArray<unknown>,
+	keys: ReadonlyArray<unknown>,
+): (key: string, value: unknown) => unknown {
+	return (_key, value) => (is_object(value) ? revived(value, strings, keys) : value)
+}
+
+function list_at(tables: unknown, index: number): ReadonlyArray<unknown> {
+	const list: unknown = Array.isArray(tables) ? tables[index] : undefined
+
+	return Array.isArray(list) ? list : []
 }
 
 // The value `encode` was given, read back.
 function decode(text: string): unknown {
 	const at = text.indexOf(LINE)
-	const table: unknown = JSON.parse(text.slice(0, at))
+	const tables: unknown = JSON.parse(text.slice(0, at))
 
-	return JSON.parse(text.slice(at + 1), reviver(Array.isArray(table) ? table : []))
+	return JSON.parse(text.slice(at + 1), reviver(list_at(tables, 0), list_at(tables, 1)))
 }
 
 const run_board_wire_codec = { decode, encode }

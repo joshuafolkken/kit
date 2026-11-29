@@ -27,6 +27,8 @@ a browser (`run:board --serve`), and later a Mac or phone app.
   viewer.
 - Send fast-changing small data (gauges) apart from slow-changing large data (lanes, issues,
   titles, notes), each only when it changed.
+- After a client's first whole snapshot → send only what changed, row by row
+  (`run-board-wire-diff.ts`).
 - The client sends nothing in steady state.
 
 ## One renderer

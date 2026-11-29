@@ -3,29 +3,30 @@ import type { SectionKey } from './run-board-fit'
 import type { Viewer } from './run-board-serve-view'
 import type { BoardGather, BoardPorts } from './run-board-state'
 import type { Theme } from './run-board-theme-defs'
-import type { WireRound } from './run-board-wire'
 import { run_board_wire_codec } from './run-board-wire-codec'
-import { run_board_wire_message, type Hello, type Launch } from './run-board-wire-message'
-import { run_board_wire_relay, type CueCount } from './run-board-wire-relay'
+import {
+	run_board_wire_message,
+	type Hello,
+	type Launch,
+	type RoundMessage,
+} from './run-board-wire-message'
+import { run_board_wire_relay, type CueCount, type Sender } from './run-board-wire-relay'
 
 // joshuafolkken/kit#9182: a served board's rounds sent to the browsers that draw the board themselves.
-// Each round the server reads is projected once (`run-board-wire.ts`) and its two parts encoded once;
-// a part that changed goes to every browser in one message, the same text for each, and a round that
-// changed nothing sends nothing. A browser joining is sent the round as it stands. The server keeps
-// the sockets and nothing of any browser beyond them.
+// Each round the server reads is projected once (`run-board-wire.ts`) and diffed once against the
+// last (`run-board-wire-diff.ts`); what changed goes to every browser in one message, the same text
+// for each, and a round that changed nothing sends nothing. A browser joining is sent the round as it
+// stands. The server keeps the sockets and one previous projection, nothing of any browser.
 
 const { encode } = run_board_wire_codec
 const { HELLO_KIND, ROUND_KIND, WIRE_VERSION } = run_board_wire_message
 
-type Part = keyof WireRound
-
-// What the server holds: the sockets drawing, the cue count, the round's parts as last sent and their
-// texts, and what the launch says.
+// What the server holds: the sockets drawing, the cue count, the one projection last said with its
+// count, and what the launch says — nothing of any one viewer.
 interface WiredState {
 	viewers: Set<Viewer>
 	count: CueCount
-	parts: Partial<WireRound>
-	texts: Partial<Record<Part, string>>
+	sender: Sender
 	launch: Launch
 }
 
@@ -58,31 +59,30 @@ function launch_of(board: BoardPorts, theme: Theme | undefined): Launch {
 	}
 }
 
-// The parts of `wire` whose text differs from the last sent, kept as sent.
-function changed(state: WiredState, wire: WireRound): Partial<WireRound> {
-	const fast = encode(wire.fast)
-	const slow = encode(wire.slow)
-	const is_fast = fast !== state.texts.fast
-	const is_slow = slow !== state.texts.slow
-
-	state.texts = { fast, slow }
-	state.parts = wire
-
-	return { ...(is_fast && { fast: wire.fast }), ...(is_slow && { slow: wire.slow }) }
-}
-
+// One change per round that changed anything: what differs from the last projection, counted, the
+// same text to every viewer; a round that changed nothing sends nothing.
 function round(state: WiredState, gathered: BoardGather): void {
 	const wire = run_board_wire_relay.projected(state.count, gathered, home_tilde.mask)
-	const parts = changed(state, wire)
+	const ops = run_board_wire_relay.change_of(state.sender, wire)
 
-	if (parts.fast === undefined && parts.slow === undefined) return
-	const text = encode({ type: ROUND_KIND, ...parts })
+	if (ops.length === 0) return
+	const message: RoundMessage = { type: ROUND_KIND, seq: state.sender.seq, ops }
+	const text = encode(message)
 
 	for (const viewer of state.viewers) viewer.send(text)
 }
 
+// A joiner is sent the round as it stands and the count it is at, between two rounds — this runs on
+// the server's one thread — so the next change it is sent applies to exactly that round.
 function join(state: WiredState, viewer: Viewer): void {
-	const hello: Hello = { type: HELLO_KIND, version: WIRE_VERSION, ...state.launch, ...state.parts }
+	const { previous, seq } = state.sender
+	const hello: Hello = {
+		type: HELLO_KIND,
+		version: WIRE_VERSION,
+		seq,
+		...state.launch,
+		round: previous,
+	}
 
 	state.viewers.add(viewer)
 	viewer.send(encode(hello))
@@ -92,8 +92,7 @@ function wired_of(board: BoardPorts, theme: Theme | undefined): Wired {
 	const state: WiredState = {
 		viewers: new Set(),
 		count: run_board_wire_relay.count_of(),
-		parts: {},
-		texts: {},
+		sender: run_board_wire_relay.sender_of(),
 		launch: launch_of(board, theme),
 	}
 

@@ -84,9 +84,22 @@ function started(page: Page, hello: Hello): void {
 	void watched(board, theme)
 }
 
+// Which parts a message touches: a hello both, a change those its ops' paths start in.
+function parts_of(message: Hello | RoundMessage): { fast: boolean; slow: boolean } {
+	if (message.type === HELLO_KIND) return { fast: true, slow: true }
+	const heads = new Set(message.ops.map(([path]) => path[0] ?? 'whole'))
+
+	return {
+		fast: heads.has('fast') || heads.has('whole'),
+		slow: heads.has('slow') || heads.has('whole'),
+	}
+}
+
+// A message taken; a change that missed one before it closes the socket, which opens again for a whole
+// round.
 function round_in(page: Page, message: Hello | RoundMessage, bytes: number): void {
-	page.stats?.round(bytes, { fast: message.fast !== undefined, slow: message.slow !== undefined })
-	session.rounds.take(message)
+	page.stats?.round(bytes, parts_of(message))
+	if (!session.rounds.take(message)) sockets.socket?.close()
 }
 
 // One message of the server's: its hello, a round, or the answer to a ping.
