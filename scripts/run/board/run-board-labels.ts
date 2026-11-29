@@ -330,7 +330,10 @@ function bar_of(
 	width: number,
 	color: Paint | undefined = BAR_DONE_COLOR,
 ): string {
-	const filled = total === 0 ? 0 : Math.round((Math.min(done, total) / total) * width)
+	// joshuafolkken/kit#9182: a share read off a clock behind the round's (a browser's) fills nothing,
+	// never a negative count.
+	const share = total === 0 ? 0 : Math.max(0, Math.min(done, total)) / total
+	const filled = Math.round(share * width)
 
 	return (
 		painted(color, BAR_DONE.repeat(filled)) +

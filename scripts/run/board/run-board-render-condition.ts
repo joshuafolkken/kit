@@ -60,14 +60,23 @@ function pr_linked(text: string, pr: number | undefined, header: BoardHeader): s
 	return `${text.slice(0, -String(pr).length)}${header.pull_link(pr)}`
 }
 
-// The wait's issues, else how long a stage has stood, else the wait's own figure.
+// The wait's own figure, else the moment it waits for, in this board's local time.
+function figure_of(reason: RowReason, header: BoardHeader): string {
+	const { at_ms } = reason
+
+	if (at_ms !== undefined) return run_board_labels.day_minute_of(at_ms)
+
+	return pr_linked(reason.value ?? '', reason.pr, header)
+}
+
+// The wait's issues, else how long a stage has stood, else the wait's own figure or moment.
 function value_of(reason: RowReason, header: BoardHeader, width: number): string {
 	const { issues = [], since_ms } = reason
 
 	if (issues.length > 0) return issue_value_of(issues, header, width)
 	if (since_ms !== undefined) return run_board_labels.span_of(header.now_ms - since_ms)
 
-	return pr_linked(reason.value ?? '', reason.pr, header)
+	return figure_of(reason, header)
 }
 
 // The row's reason after its title, `cut` columns given up as `reason_text` gives them, its pull
