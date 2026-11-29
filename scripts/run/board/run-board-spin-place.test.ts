@@ -89,6 +89,23 @@ describe('run_board_spin_place.keyed_of on a row a click’s marks lead', () => 
 
 		expect(event?.text).toBe('all calm')
 	})
+
+	// The header's notice is keyed by its words, a marked issue link among them: the frame knows the row
+	// by that key (`run-board-row-sections.ts` → `known_of`), so the keyed line keeps it mark for mark.
+	it('keeps the marks of the key itself, out of the text and of what follows the end mark', () => {
+		const words = `stop ${link} now`
+		const keyed_row = `${run_board_row_key.keyed('notice', words, words)}${END}${link}`
+		const [row] = run_board_spin_place.keyed_of([keyed_row], '|', [1]).keyed
+
+		expect(row).toStrictEqual({
+			key: run_board_row_key.key_of('notice', words),
+			index: 0,
+			row: 1,
+			text: 'stop v1 now',
+			prefix_columns: 0,
+			suffix: 'v1',
+		})
+	})
 })
 
 describe('run_board_spin_place.can_type', () => {

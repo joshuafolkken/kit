@@ -50,7 +50,11 @@ function starts_of(lines: ReadonlyArray<string>, columns: number): Array<number>
 }
 
 // The keyed row of a split line at `index`, on screen `row`; none for a line with no key. What follows
-// its end mark (joshuafolkken/kit#8607) rides along, drawn whole after the typed text.
+// its end mark (joshuafolkken/kit#8607) rides along, drawn whole after the typed text. A click's marks
+// (`run-board-hit-mark.ts`) are taken out of what is drawn: a keyed row's text is read a column at a
+// time by what types it, and the marks — a link's whole URL among them — are no columns. The key keeps
+// its own: it is the key the frame knows the row by (`run-board-row-sections.ts` → `known_of`), and a
+// row whose key differs from it types again on every redraw.
 function keyed_line(
 	{ key, text, prefix, suffix }: ReturnType<typeof run_board_row_key.split_key>,
 	index: number,
@@ -58,21 +62,21 @@ function keyed_line(
 ): Array<KeyedLine> {
 	if (key === undefined) return []
 
-	const line = { key, index, row, text, prefix_columns: run_board_fit.width_of(prefix) }
+	const { unmarked } = run_board_hit_mark
+	const prefix_columns = run_board_fit.width_of(prefix)
+	const line = { key, index, row, text: unmarked(text), prefix_columns }
 
-	return [suffix === '' ? line : { ...line, suffix }]
+	return [suffix === '' ? line : { ...line, suffix: unmarked(suffix) }]
 }
 
 // Each line with its placeholders drawn as `frame` and its key taken out, and the keyed ones — their
-// placeholders kept, so a typing row draws the spinner's frame of the moment it is written. A click's
-// marks (`run-board-hit-mark.ts`) are taken out first: a keyed row's text is read a column at a time by
-// what types it, and the marks — a link's whole URL among them — are no columns.
+// placeholders kept, so a typing row draws the spinner's frame of the moment it is written.
 function keyed_of(
 	lines: ReadonlyArray<string>,
 	frame: string,
 	starts: ReadonlyArray<number>,
 ): Keyed {
-	const split = lines.map((line) => run_board_row_key.split_key(run_board_hit_mark.unmarked(line)))
+	const split = lines.map((line) => run_board_row_key.split_key(line))
 	const keyed = split.flatMap((line, index) => keyed_line(line, index, starts[index] ?? 1))
 
 	return {
