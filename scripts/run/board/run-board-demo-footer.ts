@@ -1,7 +1,7 @@
 import { run_board_cut_styled } from './run-board-cut-styled'
 import { run_board_demo_keys } from './run-board-demo-keys'
 import { run_board_faint } from './run-board-faint'
-import { run_board_fit } from './run-board-fit'
+import { run_board_fit, type TerminalSize } from './run-board-fit'
 import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
 import { run_board_theme_host_sample, type DemoKey } from './run-board-theme-host-sample'
@@ -12,10 +12,10 @@ import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board
 // selector of the works and what plays on them, with the live board's keys. Under a blank row, one row names the work picked and
 // what plays on it, and the rows after it every key, those two lit: the works' keys on one row, what
 // the other keys play and the exit on the next; either wraps, a key and its name whole, where the pane
-// is narrower. What plays is read off the run: the part playing, else the event demo mode's timeline
+// is narrower; a last faint row, where the pane has room for it, says the board's frame rate and what a
+// frame costs. What plays is read off the run: the part playing, else the event demo mode's timeline
 // holds — IDLE's is empty — while the theme's own frame says it plays. The frame keeps these rows
-// however short the pane
-// (`run-board-pinned-footer.ts`).
+// however short the pane (`run-board-pinned-footer.ts`).
 
 const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, THEME_KEYS } = run_board_demo_keys
 const { THEME_VALUES } = run_board_theme_run
@@ -122,8 +122,9 @@ function wrapped(items: ReadonlyArray<string>, room: number): Array<Array<string
 	return rows
 }
 
+// Text faint; none holding nothing but a click's marks, so a clickable row draws as the plain one.
 function dim(text: string): string {
-	return text === '' ? '' : run_board_faint.faint(text)
+	return run_board_hit_mark.unmarked(text) === '' ? text : run_board_faint.faint(text)
 }
 
 // A keys row faint, those of `chosen` it holds lit, left to right — the second row may hold both a
@@ -177,11 +178,20 @@ function rows_of(
 	const effect = effect_item(run, run.demo)
 	const chosen = [theme_item(run.value), effect].filter((item) => item !== undefined)
 	const title = `${INDENT}${chosen.map((item) => captioned(item)).join(TITLE_GAP)}`
-	const keys = keys_rows(chosen, { columns, is_clickable })
+	const rows = ['', title, ...keys_rows(chosen, { columns, is_clickable })]
 
-	return ['', title, ...keys].map((row) => clipped(row, columns))
+	return rows.map((row) => clipped(row, columns))
 }
 
-const run_board_demo_footer = { rows_of }
+// `rows` and, faint and cut to the pane's width, the stat row `stat` under them — what the board says
+// of its own frames (`run_board_timing_frames.live_text`); given up first where the pane, read as
+// `size`, has no row past `rows` for it, so the title and the keys stay.
+function with_stat(rows: ReadonlyArray<string>, stat: string, size?: TerminalSize): Array<string> {
+	if (size !== undefined && size.rows <= rows.length) return [...rows]
+
+	return [...rows, clipped(dim(`${INDENT}${stat}`), size?.columns ?? Infinity)]
+}
+
+const run_board_demo_footer = { rows_of, with_stat }
 
 export { run_board_demo_footer }

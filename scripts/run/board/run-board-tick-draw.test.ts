@@ -9,14 +9,16 @@ import { run_board_labels } from './run-board-labels'
 import type { BoardLayout, BoardRow } from './run-board-layout'
 import type { CueName } from './run-board-sound-cues'
 import type { BoardPorts, BoardState } from './run-board-state'
-import { run_board_theme_run } from './run-board-theme-run'
+import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
 import { run_board_tick } from './run-board-tick'
 import { run_board_tick_draw } from './run-board-tick-draw'
+import { run_board_timing_frames } from './run-board-timing-frames'
 
 const { LOCAL, START, drawn_from, harness, plan_titled } = run_board_fixture
 const { FRESH_STATE, layout_for } = run_board_tick
 const { bounds_of } = run_board_tick_draw
 const { minute_of } = run_board_labels
+const { live_text } = run_board_timing_frames
 const SIZE = { rows: 15, columns: 80 }
 const FOOTER = ['footer']
 // The bounds of ports that fold nothing and read no click.
@@ -26,6 +28,13 @@ const SECOND = 1000
 // Past the time the header's now line takes to type through.
 const TYPED_MS = 10 * SECOND
 const EPIC = 90
+
+// The demo footer a frame of `SIZE` pins for `theme_run`, its stat row under it.
+function footer_of(theme_run: ThemeRun, is_clickable: boolean): Array<string> {
+	const rows = run_board_demo_footer.rows_of(theme_run, SIZE.columns, is_clickable) ?? []
+
+	return run_board_demo_footer.with_stat(rows, live_text(), SIZE)
+}
 
 function planned(): BoardState {
 	return { ...FRESH_STATE, plan: plan_titled('a'), run_started_ms: LOCAL.started_ms }
@@ -300,9 +309,7 @@ describe('run_board_tick_draw.bounds_of', () => {
 		expect(bounds_of(demo)).toStrictEqual({ size: SIZE, footer: FOOTER, ...UNFOLDED })
 		run_board_theme_run.enter_demo(theme_run)
 
-		expect(bounds_of(demo).pinned_footer).toStrictEqual(
-			run_board_demo_footer.rows_of(theme_run, SIZE.columns),
-		)
+		expect(bounds_of(demo).pinned_footer).toStrictEqual(footer_of(theme_run, false))
 		expect(bounds_of(demo).pinned_footer?.[1]).toBe('  [0] none - [s] IDLE')
 	})
 })
@@ -320,7 +327,7 @@ describe('run_board_tick_draw clicks', () => {
 
 		expect([bounds.is_clickable, bounds.pinned_footer]).toStrictEqual([
 			true,
-			run_board_demo_footer.rows_of(theme_run, SIZE.columns, true),
+			footer_of(theme_run, true),
 		])
 	})
 

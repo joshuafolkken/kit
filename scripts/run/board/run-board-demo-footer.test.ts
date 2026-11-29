@@ -1,6 +1,7 @@
 import { stripVTControlCharacters } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_demo_footer } from './run-board-demo-footer'
+import { run_board_faint } from './run-board-faint'
 import { run_board_fit } from './run-board-fit'
 import { run_board_hit } from './run-board-hit'
 import { run_board_hit_mark } from './run-board-hit-mark'
@@ -53,6 +54,47 @@ function lit_in(run: ThemeRun, columns?: number): Array<string> {
 
 	return Array.from(rows.join('\n').matchAll(LIT), (match) => match[1] ?? '')
 }
+
+// joshuafolkken/kit#9200: the stat row under the keys, faint, given up first in a pane too short for it.
+describe('run_board_demo_footer.with_stat', () => {
+	const STAT = '62 fps · 27 drawn · frame 0.5 ms (max 5.0)'
+	const rows = run_board_demo_footer.rows_of(demo_run('')) ?? []
+
+	it('ends on the stat row, faint, where no pane is read', () => {
+		const shown = run_board_demo_footer.with_stat(rows, STAT)
+
+		expect(shown.at(-1)).toBe(run_board_faint.faint(`  ${STAT}`))
+		expect(shown.slice(0, -1)).toStrictEqual(rows)
+	})
+
+	it('ends on the keys without the stat row', () => {
+		expect(plain_rows('').at(-1)).toBe(KEYS_ROWS[1])
+	})
+
+	it('cuts the stat row to a narrow pane', () => {
+		const shown = run_board_demo_footer.with_stat(rows, STAT, {
+			rows: rows.length + 1,
+			columns: TINY,
+		})
+
+		expect(run_board_fit.width_of(shown.at(-1) ?? '')).toBe(TINY)
+	})
+
+	it.each([rows.length, rows.length - 1])(
+		'gives the stat row up in a pane of %i rows, keeping the title and keys',
+		(pane_rows) => {
+			const size = { rows: pane_rows, columns: Infinity }
+
+			expect(run_board_demo_footer.with_stat(rows, STAT, size)).toStrictEqual(rows)
+		},
+	)
+
+	it('keeps the stat row in a pane with a row past the footer', () => {
+		const size = { rows: rows.length + 1, columns: Infinity }
+
+		expect(run_board_demo_footer.with_stat(rows, STAT, size)).toHaveLength(rows.length + 1)
+	})
+})
 
 // A run in demo mode with the fixture's theme built over the base, so what plays is read off it.
 function built_demo(): ThemeRun {
@@ -187,7 +229,9 @@ describe('run_board_demo_footer.rows_of in a narrow pane', () => {
 
 describe('run_board_demo_footer.rows_of clickable', () => {
 	// A letter's work is named by its key in capitals, and typed in lower case.
+	// Colors on, so a row ending on a lit key still draws as the plain one, no empty faint span after it.
 	it.each([PANE_COLUMNS, NARROW])('acts on each key as typed at %i columns', (columns) => {
+		vi.stubEnv('FORCE_COLOR', '3')
 		const run = demo_run('trace')
 		const rows = run_board_demo_footer.rows_of(run, columns, true) ?? []
 		const starts = rows.map((_, index) => index + 1)
