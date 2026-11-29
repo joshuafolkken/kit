@@ -12,8 +12,8 @@ import {
 // joshuafolkken/kit#3486: a live frame is kept within the terminal, so the header stays at the top;
 // every line is counted by the rows it takes on screen. joshuafolkken/kit#3505: what gives way, and in
 // which order. joshuafolkken/kit#4099: from the frame's bottom up — the footer, the legend, the rows
-// under the notes, the notes, the thanks, then the rows above them: not yet started, parked, waiting
-// on a decision, running — each stage from its oldest.
+// under the notes, the notes, the rows waiting on a decision, then the rest of the rows above them:
+// not yet started, parked, running — each stage from its oldest — and the thanks last of all.
 
 const { ROW_INDENT, fit, height_of, whole } = run_board_fit
 const HEADER = ['state', 'clock']
@@ -172,11 +172,11 @@ describe('run_board_fit.fit order of the rows that stay longest', () => {
 	})
 })
 
-// joshuafolkken/kit#3815: the thanks go after the notes, before any row not yet started.
+// joshuafolkken/kit#3815: the thanks are drawn right above the legend, and give way last of all.
 const THANKS = ['', '  🙏 fish']
 
 describe('run_board_fit.fit thanks', () => {
-	it('drops the footer and the legend before the thanks, and draws them right above the legend', () => {
+	it('drops the footer, the legend and every row before the thanks, drawn right above the legend', () => {
 		const thanks = ['', '  🙏 fish  KittenLab']
 		const parts = parts_of([issues(2)], { thanks, footer: FOOTER })
 		const shown = [...HEADER, '', '  1', '  2']
@@ -184,23 +184,22 @@ describe('run_board_fit.fit thanks', () => {
 		expect(fit_wide(parts, 11)).toStrictEqual([...shown, ...thanks, ...LEGEND, ...FOOTER])
 		expect(fit_wide(parts, 10)).toStrictEqual([...shown, ...thanks, ...LEGEND])
 		expect(fit_wide(parts, 8)).toStrictEqual([...shown, ...thanks])
-		expect(fit_wide(parts, 6)).toStrictEqual(shown)
+		expect(fit_wide(parts, 6)).toStrictEqual([...HEADER, '', more(2), ...thanks])
 	})
 })
 
-// joshuafolkken/kit#5395: the ⛽ usage gauges under the header give way whole, after the thanks and
-// before any plan row.
+// joshuafolkken/kit#5395: the ⛽ usage gauges under the header give way whole, before any plan row and
+// the thanks.
 describe('run_board_fit.fit usage', () => {
-	it('drops the thanks before the usage gauges, and the gauges before any plan row', () => {
+	it('drops the usage gauges before any plan row, and the thanks after every row', () => {
 		const usage = { head: ['', '⛽'], lines: [{ text: '  claude', is_detail: false }] }
 		const parts = parts_of([issues(2)], { usage, thanks: THANKS })
 		const gauges = ['', '⛽', '  claude']
 		const rows = ['', '  1', '  2']
 
 		expect(fit_wide(parts, 10)).toStrictEqual([...HEADER, ...gauges, ...rows, ...THANKS])
-		expect(fit_wide(parts, 8)).toStrictEqual([...HEADER, ...gauges, ...rows])
-		expect(fit_wide(parts, 5)).toStrictEqual([...HEADER, ...rows])
-		expect(fit_wide(parts, 4)).toStrictEqual([...HEADER, '', more(2)])
+		expect(fit_wide(parts, 8)).toStrictEqual([...HEADER, ...rows, ...THANKS])
+		expect(fit_wide(parts, 6)).toStrictEqual([...HEADER, '', more(2), ...THANKS])
 	})
 })
 
@@ -253,21 +252,23 @@ describe('run_board_fit.fit order from the bottom up', () => {
 		expect(fit_wide(CROWDED, 15)).toStrictEqual([...CROWDED_ROWS, more(2), ...notes, ...THANKS])
 	})
 
-	it('cuts the notes oldest first, the plan’s more staying above them, before the thanks', () => {
+	it('cuts the notes oldest first, the plan’s more staying above them, the thanks kept', () => {
 		const plan = [...CROWDED_ROWS, more(2)]
 
 		expect(fit_wide(CROWDED, 14)).toStrictEqual([...plan, '', 'N', '  n1', more(2), ...THANKS])
 		expect(fit_wide(CROWDED, 13)).toStrictEqual([...plan, ...THANKS])
-		expect(fit_wide(CROWDED, 8)).toStrictEqual(plan)
 	})
 
 	it.each([
-		['a row not yet started', 7, ['', '  1', '  2', '  3', more(3)]],
-		['then the parked row', 6, ['', '  1', '  2', more(4)]],
-		['then the row waiting on a decision, before the running row', 5, ['', '  1', more(5)]],
-		['the running row last', 4, ['', more(6)]],
-	])('after the thanks cuts %s', (_, rows, plan) => {
-		expect(fit_wide(CROWDED, rows)).toStrictEqual([...HEADER, ...plan])
+		['the row waiting on a decision, then a row not yet started', 8, ['', '  1', '  3', more(4)]],
+		['then the parked row', 7, ['', '  1', more(5)]],
+		['then the running row', 6, ['', more(6)]],
+	])('after the notes cuts %s, the thanks kept', (_, rows, plan) => {
+		expect(fit_wide(CROWDED, rows)).toStrictEqual([...HEADER, ...plan, ...THANKS])
+	})
+
+	it('cuts the thanks last of all', () => {
+		expect(fit_wide(CROWDED, 4)).toStrictEqual([...HEADER, '', more(6)])
 	})
 })
 
