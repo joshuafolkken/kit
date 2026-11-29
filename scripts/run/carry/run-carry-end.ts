@@ -1,3 +1,6 @@
+import { backlog_drive_adopt } from '#scripts/backlog/backlog-drive-adopt'
+import { issue_cite } from '#scripts/issue/issue-cite'
+import { error_text } from '#scripts/lib/error-message'
 import { run_merge_collect } from '#scripts/run/merge/run-merge-collect'
 import { run_stop_notify } from '#scripts/run/run-stop-notify'
 import { run_carry, type CarryRead } from './run-carry'
@@ -67,7 +70,41 @@ async function end_run(directory: string, request: EndRequest): Promise<CarryRea
 	return read
 }
 
-const run_carry_end = { end_run }
+// The run's own lanes still running, after the merges already landed are recorded so a merged lane is
+// not counted. A failed read fails open: the guard never keeps a finished run carried.
+async function running_lanes(directory: string): Promise<ReadonlyArray<string>> {
+	await run_merge_collect.collect_merged(directory)
+
+	try {
+		const lanes = await backlog_drive_adopt.active_lanes()
+
+		return lanes.map((lane) => lane.issue)
+	} catch (error) {
+		console.error(`run:carry: the running lanes were not read: ${error_text.message_of(error)}`)
+
+		return []
+	}
+}
+
+function running_message(issues: ReadonlyArray<string>): string {
+	const cited = issues.map((issue) => issue_cite.plain_for('program', issue)).join(', ')
+
+	return `run:carry: the run is not ended while its lanes still run (${cited}); wait for them with \`pnpm josh lane:await\`, then end it.`
+}
+
+// **A clean end is refused while the run's own lanes still run** (joshuafolkken/kit#9208): ending it
+// would leave their merges with no run to count them and the board frozen short of them. The message
+// names the lanes; `undefined` means nothing stands in the way. A stop goes through `end_run` and is
+// never refused.
+async function running_refusal(directory: string): Promise<string | undefined> {
+	if (run_carry.read_carry(run_carry.carry_path(directory)).kind !== 'carried') return undefined
+
+	const issues = await running_lanes(directory)
+
+	return issues.length === 0 ? undefined : running_message(issues)
+}
+
+const run_carry_end = { end_run, running_refusal }
 
 export type { EndRequest }
 export { run_carry_end }

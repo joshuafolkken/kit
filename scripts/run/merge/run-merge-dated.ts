@@ -1,5 +1,6 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
+import { run_carry } from '#scripts/run/carry/run-carry'
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import { run_ship_stage } from '#scripts/run/ship/run-ship-stage'
@@ -59,6 +60,33 @@ async function put_on_record(child: string, confirmed_at: Date): Promise<void> {
 	await lane_ledger_write.record_merge(Number(child), at)
 }
 
-const run_merge_dated = { dated, put_on_record }
+async function is_carried_launch(child: string): Promise<boolean> {
+	const cite = issue_cite.plain_for('program', child)
+	const events = await run_event_stream_emit.current_events()
+
+	return events.some((event) => event.kind === KIND.CHILD_LAUNCH && is_own(event, cite))
+}
+
+async function is_watched(directory: string, child: string): Promise<boolean> {
+	const { kind } = run_carry.read_carry(run_carry.carry_path(directory))
+
+	if (kind === 'none') return false
+
+	return kind === 'unreadable' || (await is_carried_launch(child))
+}
+
+// **A lane no carried run launched is put on record by the side that finished it**
+// (joshuafolkken/kit#9208): its backlogrun ended or stopped, or none launched it, so no `run:merge`
+// will — a later run's `run:merge` collects only its own lanes. A lane the carried run launched (or any
+// lane under an unreadable record) is left to that run's `run:merge`, which records the count with it.
+async function put_unwatched_on_record(child: string, confirmed_at: Date): Promise<void> {
+	const directory = await run_carry.repository_directory()
+
+	if (directory === undefined || (await is_watched(directory, child))) return
+
+	await put_on_record(child, confirmed_at)
+}
+
+const run_merge_dated = { dated, put_on_record, put_unwatched_on_record }
 
 export { run_merge_dated }

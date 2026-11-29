@@ -116,6 +116,54 @@ describe('run_board_span.span_of', () => {
 	})
 })
 
+// joshuafolkken/kit#9208: a lane the run launched merges after the run ended, and its ship records it.
+const DISPATCHED: RunEvent = {
+	pos: 4,
+	at: '2026-10-08T09:40:00.000Z',
+	kind: 'child-launch',
+	text: '#9 lane:dispatch',
+}
+const LATE_MERGE: RunEvent = {
+	pos: 5,
+	at: '2026-10-08T10:20:00.000Z',
+	kind: 'merge',
+	text: '#9 merged',
+}
+const LATE_STAGE: RunEvent = { ...LATE_MERGE, pos: 6, kind: 'ship-stage', text: '#9 report done' }
+
+describe('run_board_span.events_of after the run ended', () => {
+	it('keeps the late merge of a lane the run launched, and no other late event', () => {
+		const span = run_board_span.span_of(NONE, ended(FIRST_START, FIRST_END))
+		const stream = [STREAM[0], DISPATCHED, STREAM[1], LATE_MERGE, LATE_STAGE].filter(
+			(entry) => entry !== undefined,
+		)
+
+		expect(span && run_board_span.events_of(stream, span)).toStrictEqual([
+			STREAM[0],
+			DISPATCHED,
+			LATE_MERGE,
+		])
+	})
+
+	it('drops a late merge whose moment cannot be read', () => {
+		const span = run_board_span.span_of(NONE, ended(FIRST_START, FIRST_END))
+		const unreadable: RunEvent = { ...LATE_MERGE, at: 'not a moment' }
+
+		expect(span && run_board_span.events_of([DISPATCHED, unreadable], span)).toStrictEqual([
+			DISPATCHED,
+		])
+	})
+
+	it('keeps a running run’s events as they are, with no end to be late for', () => {
+		const span = run_board_span.span_of({ kind: 'carried', carry: carry(FIRST_START) }, undefined)
+
+		expect(span && run_board_span.events_of([DISPATCHED, LATE_MERGE], span)).toStrictEqual([
+			DISPATCHED,
+			LATE_MERGE,
+		])
+	})
+})
+
 describe('run_board_span.span_of with a launch its parent has not claimed', () => {
 	it('draws the launch as the run while no carry record stands', () => {
 		expect(run_board_span.span_of(NONE, undefined, launch(SECOND_START))).toStrictEqual({

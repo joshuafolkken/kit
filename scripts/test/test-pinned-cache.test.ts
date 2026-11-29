@@ -17,6 +17,9 @@ import { test_unit_guard } from './test-unit-guard'
 // worker budget allows, with the verdicts a serial run gives.
 
 const RUN_TIMEOUT = 240_000
+// The fewest vitest workers whose claim fits two lanes, each carrying a worker, its vitest main process
+// and its `tsc` (joshuafolkken/kit#9206).
+const TWO_LANE_BUDGET = 7
 const CACHE_NAME = 'josh-test-pinned-verdicts.json'
 const {
 	DRIVER_FILE,
@@ -356,7 +359,7 @@ describe('test_pinned.run over parallel trees', () => {
 			const serial = await run_report()
 
 			await drop_cache()
-			share.mockResolvedValue(4)
+			share.mockResolvedValue(TWO_LANE_BUDGET)
 
 			const parallel = await run_report()
 

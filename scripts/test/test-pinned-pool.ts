@@ -5,6 +5,9 @@
 // worker budget the run was admitted on** — at most one lane per worker, each vitest capped to its
 // part of the budget — and never more than `MAX_TREES`, since each lane checks out a whole worktree.
 
+import { core_weights } from '#scripts/gate/core-weights'
+import { unit_worker_share } from './unit-worker-share'
+
 const MAX_TREES = 4
 const UNREAD_BUDGET = 1
 
@@ -13,11 +16,15 @@ interface LanePlan {
 	workers: number
 }
 
-// `budget` is the vitest workers the run may use; an unread one runs a single lane.
+// `budget` is the vitest workers the run may use; an unread one runs a single lane. The claim the run
+// holds is those workers plus one main process, and each lane's slot of it also carries its own vitest
+// main process and its `tsc` (joshuafolkken/kit#9206), so lanes × slot never passes the claim.
 function lane_plan(count: number, budget: number = UNREAD_BUDGET): LanePlan {
-	const lanes = Math.max(1, Math.min(count, budget, MAX_TREES))
+	const claim = budget + unit_worker_share.MAIN_PROCESS_CORES
+	const overhead = unit_worker_share.MAIN_PROCESS_CORES + core_weights.CORE_WEIGHTS.type_check
+	const lanes = Math.max(1, Math.min(count, MAX_TREES, Math.floor(claim / (overhead + 1))))
 
-	return { lanes, workers: Math.max(1, Math.floor(budget / lanes)) }
+	return { lanes, workers: Math.max(1, Math.floor(claim / lanes) - overhead) }
 }
 
 // The item indexes in the order the lanes take them: the costliest first (joshuafolkken/kit#8997), so
