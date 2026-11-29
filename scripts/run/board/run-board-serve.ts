@@ -72,10 +72,13 @@ const UNBOUND_NOTICE = 'josh run:board: cannot serve on'
 // burst of the terminal's own reports fits; the board reads the bytes as they are.
 const MAX_SIDE = 1000
 const MAX_KEYS = 4096
+const PING_KIND = 'ping'
+const PONG_KIND = 'pong'
 const side = z.number().int().min(1).max(MAX_SIDE)
 const message_schema = z.discriminatedUnion('type', [
 	z.object({ type: z.literal('key'), data: z.string().max(MAX_KEYS) }),
 	z.object({ type: z.literal(run_board_serve_hub.SIZE_KIND), columns: side, rows: side }),
+	z.object({ type: z.literal(PING_KIND), at: z.number() }),
 ])
 // The colors xterm.js draws, whatever terminal the server was started from — or none: the board's
 // text is colored by what stdout answers (`run-board-paint.ts`).
@@ -122,13 +125,22 @@ function text_of(data: RawData): string {
 	return Buffer.isBuffer(data) ? data.toString('utf8') : ''
 }
 
-// A message that is neither a key nor a size is dropped.
-function take(hub: Hub, text: string): void {
+type BoardMessage = Exclude<z.infer<typeof message_schema>, { type: typeof PING_KIND }>
+
+function to_board(hub: Hub, message: BoardMessage): void {
+	if (message.type === 'key') hub.key(message.data)
+	else hub.resize({ rows: message.rows, columns: message.columns })
+}
+
+// A message that is none of a key, a size or a ping is dropped. A ping is answered at once with the
+// time it carries, outside the board, so the page's stats can tell the network's part of a lag
+// (`run-board-serve-stats.ts`).
+function take(hub: Hub, text: string, reply: (message: string) => void): void {
 	const message = json_value.parse_with(text, message_schema)
 
 	if (message === undefined) return
-	if (message.type === 'key') hub.key(message.data)
-	else hub.resize({ rows: message.rows, columns: message.columns })
+	if (message.type === PING_KIND) reply(JSON.stringify({ type: PONG_KIND, at: message.at }))
+	else to_board(hub, message)
 }
 
 function seat(hub: Hub, socket: WebSocket): void {
@@ -140,7 +152,9 @@ function seat(hub: Hub, socket: WebSocket): void {
 	})
 
 	socket.on('message', (data) => {
-		take(hub, text_of(data))
+		take(hub, text_of(data), (message) => {
+			if (socket.readyState === socket.OPEN) socket.send(message)
+		})
 	})
 	socket.on('close', leave)
 	socket.on('error', leave)

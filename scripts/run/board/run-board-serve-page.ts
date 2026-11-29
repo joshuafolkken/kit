@@ -4,7 +4,10 @@
 // The socket carries the board's bytes as binary messages and one control message as text — the size
 // the board is drawn at from here on — applied in turn with the bytes around it. The page sends the
 // size its window fits and the keys typed; it never resizes its terminal on its own word, so every
-// viewer draws the board at the size the board has.
+// viewer draws the board at the size the board has. `?stats` in the address shows where a lag comes
+// from (`run-board-serve-stats.ts`).
+
+import { run_board_serve_stats } from './run-board-serve-stats'
 
 const PAGE = `<!doctype html>
 <html lang="en">
@@ -28,6 +31,7 @@ html, body { height: 100%; margin: 0; background: #000; overflow: hidden; }
 <script src="/addon-fit.js"></script>
 <script src="/addon-webgl.js"></script>
 <script src="/addon-unicode11.js"></script>
+<script>${run_board_serve_stats.STATS_SCRIPT}</script>
 <script>
 const RETRY_MS = 1000
 const terminal = new Terminal({
@@ -48,13 +52,19 @@ terminal.loadAddon(new Unicode11Addon.Unicode11Addon())
 terminal.unicode.activeVersion = '11'
 terminal.open(document.getElementById('board'))
 
-// The canvas renderer of the page draws where WebGL is refused or lost.
+// The DOM renderer of the page draws where WebGL is refused or lost; the stats say which draws.
 try {
 	const webgl = new WebglAddon.WebglAddon()
 
-	webgl.onContextLoss(() => webgl.dispose())
+	webgl.onContextLoss(() => {
+		webgl.dispose()
+		board_stats?.renderer('dom (webgl context lost)')
+	})
 	terminal.loadAddon(webgl)
-} catch {}
+	board_stats?.renderer('webgl')
+} catch {
+	board_stats?.renderer('dom (webgl refused)')
+}
 
 function send(message) {
 	if (socket !== undefined && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message))
@@ -66,9 +76,16 @@ function report_size() {
 	if (size !== undefined) send({ type: 'size', columns: size.cols, rows: size.rows })
 }
 
-// Queued behind the bytes already written, so it lands between the frames the board sent it between.
-function resize(message) {
-	terminal.write('', () => terminal.resize(message.columns, message.rows))
+// A size is queued behind the bytes already written, so it lands between the frames the board sent it
+// between; a pong is the stats' own.
+function control(message) {
+	if (message.type === 'pong') board_stats?.pong(message.at)
+	else terminal.write('', () => terminal.resize(message.columns, message.rows))
+}
+
+function typed(data) {
+	board_stats?.key()
+	send({ type: 'key', data })
 }
 
 function connect() {
@@ -79,8 +96,14 @@ function connect() {
 		report_size()
 	})
 	socket.addEventListener('message', (event) => {
-		if (typeof event.data === 'string') resize(JSON.parse(event.data))
-		else terminal.write(new Uint8Array(event.data))
+		if (typeof event.data === 'string') {
+			control(JSON.parse(event.data))
+
+			return
+		}
+
+		board_stats?.message(event.data.byteLength)
+		terminal.write(new Uint8Array(event.data))
 	})
 	// The board ended, or the way to it broke: said over the last frame, which is no longer live.
 	socket.addEventListener('close', () => {
@@ -90,8 +113,9 @@ function connect() {
 }
 
 // Both as they are: what the terminal reports as text, and as bytes (a legacy mouse encoding).
-terminal.onData((data) => send({ type: 'key', data }))
-terminal.onBinary((data) => send({ type: 'key', data }))
+terminal.onData(typed)
+terminal.onBinary(typed)
+board_stats?.attach(terminal, send)
 addEventListener('resize', report_size)
 connect()
 terminal.focus()
