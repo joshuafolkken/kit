@@ -11,7 +11,7 @@ import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board
 // selector of the works and what plays on them, with the live board's keys. Under a blank row, one row names the work picked and
 // what plays on it, and the rows after it every key, those two lit: the works' keys on one row, what
 // the other keys play and the exit on the next; either wraps, a key and its name whole, where the pane
-// is narrower. What plays is read off the run: the part playing, else the event demo mode's timeline
+// is narrower; a last faint row says the board's frame rate and what a frame costs. What plays is read off the run: the part playing, else the event demo mode's timeline
 // holds — IDLE's is empty — while the theme's own frame says it plays. The frame keeps these rows
 // however short the pane
 // (`run-board-pinned-footer.ts`).
@@ -153,15 +153,26 @@ function keys_rows(chosen: ReadonlyArray<string>, columns: number): Array<string
 	return rows.map((row, index) => lit(`${index === 0 ? LEAD : HANGING}${joined(row)}`, chosen))
 }
 
+// The stat row under the keys, faint: none where no stat is given.
+function stat_rows(stat: string | undefined): Array<string> {
+	return stat === undefined ? [] : [dim(`${INDENT}${stat}`)]
+}
+
 // The rows a frame in demo mode ends on, none outside it; `columns` is the pane's width, unbounded where
-// no pane is read.
-function rows_of(run: DemoRun | undefined, columns = Infinity): Array<string> | undefined {
+// no pane is read, and `stat` what the last row says of the board's own frames
+// (`run_board_timing_frames.live_text`).
+function rows_of(
+	run: DemoRun | undefined,
+	columns = Infinity,
+	stat?: string,
+): Array<string> | undefined {
 	if (run?.demo === undefined) return undefined
 	const effect = effect_item(run, run.demo)
 	const chosen = [theme_item(run.value), effect].filter((item) => item !== undefined)
 	const title = `${INDENT}${chosen.map((item) => captioned(item)).join(TITLE_GAP)}`
+	const rows = ['', title, ...keys_rows(chosen, columns), ...stat_rows(stat)]
 
-	return ['', title, ...keys_rows(chosen, columns)].map((row) => clipped(row, columns))
+	return rows.map((row) => clipped(row, columns))
 }
 
 const run_board_demo_footer = { rows_of }

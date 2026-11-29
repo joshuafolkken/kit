@@ -108,7 +108,7 @@ function compose(
 }
 
 // One frame at `at_ms`, timed as a turn where `--timing` times draws; a thin frame draws its decor at
-// the moment the last was drawn at.
+// the moment the last was drawn at. Its span is counted for demo mode's stat row.
 function frame(
 	frame_run: FrameRun,
 	ports: FramePorts,
@@ -128,7 +128,10 @@ function frame(
 		frame_run.before_write?.(at_ms)
 		run_board_timing_frames.framed(compose_ms, write_frame(ports, screen, canvas))
 	})
-	clock.is_thin = ports.now() - at_ms > THIN_AFTER_MS
+	const frame_ms = ports.now() - at_ms
+
+	run_board_timing_frames.spanned(at_ms, frame_ms)
+	clock.is_thin = frame_ms > THIN_AFTER_MS
 	clock.decor_ms = decor_ms
 	clock.last_ms = at_ms
 	frame_run.after_frame?.(at_ms)
