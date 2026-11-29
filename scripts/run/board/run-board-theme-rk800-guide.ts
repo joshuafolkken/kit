@@ -1,5 +1,6 @@
 import { run_board_theme_draw, type Pane } from './run-board-theme-draw'
-import type { Point } from './run-board-theme-host-types'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
+import type { Channel, Point } from './run-board-theme-host-types'
 import { run_board_theme_rk800_clues } from './run-board-theme-rk800-clues'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
@@ -32,7 +33,11 @@ const { BLANK, PAIR, put_in } = run_board_theme_draw
 const { lane_card } = run_board_theme_rk800_clues
 const { PANEL, RGB, STAMP, TIMELINE } = run_board_theme_rk800_data
 const { bold, ink, mix } = run_board_theme_rk800_parts
-const { EVENTS, event_rgb, is_confirming, stop_cell, time_code } = run_board_theme_rk800_scrub
+const { EVENTS, event_rgb, is_confirming, played_of, stop_cell, time_code } =
+	run_board_theme_rk800_scrub
+const { channel } = run_board_theme_host_state
+// A lane timed by its ticks alone reads no span.
+const NO_SPAN = { y: 0, x: 0, end: 0 }
 
 // A run of words in one weight, a line of them, and a tutorial's lines.
 type Run = readonly [text: string, is_bold: boolean]
@@ -71,9 +76,6 @@ function line_width(line: Line): number {
 // The widest of the tutorial's lines, in cells.
 const HINT_LINES = Object.values(HINTS).flat()
 const HINT_W = Math.max(...HINT_LINES.map((line) => line_width(line)))
-// The ticks after the first clue's confirmation its stamp sounds
-// (`run-board-sound-palettes-rk800.ts`).
-const FACT = { lag: 10 }
 // A clue's pin on the area's first rows: its rows, the cells of the track from its clue's stop
 // within which the head brings it up, and the rows under it the timeline keeps.
 // Its brackets and triangle take its clue's colour (`run-board-theme-rk800-scrub.ts` →
@@ -189,8 +191,22 @@ function dress(scrub: Scrub, event: number): Pick<Caption, 'code' | 'rgb'> {
 }
 
 // Whether clue `event`'s caption stands: from the tick after its confirmation.
-function has_stood(scrub: Scrub, event: number): boolean {
+function has_stood(scrub: Pick<Scrub, 'confirmed' | 'since'>, event: number): boolean {
 	return event < scrub.confirmed && !is_confirming(scrub, event)
+}
+
+// A lane of `letters` typing alone from tick 0, at `tick`, as the host times it.
+function lane_at(letters: number, tick: number): Channel {
+	return channel('row', [{ start: 0, text: '', ticks: letters }], { span: NO_SPAN, tick })
+}
+
+// The tick of a ROW of `letters` on which the first clue's caption is first drawn: the first one
+// `has_stood` holds on, as `lane_caption` asks it. The stamp sounds on it
+// (`run-board-sound-palettes-rk800.ts`).
+function caption_tick(letters: number): number {
+	const ticks = Array.from({ length: letters }, (_, tick) => tick)
+
+	return ticks.find((tick) => has_stood(played_of(lane_at(letters, tick)), 0)) ?? 0
 }
 
 // The first clue's caption, at the area's right end where its pin stood: the lane's number, bold,
@@ -277,7 +293,16 @@ function overlay(scrub: Scrub): void {
 	pin(scrub)
 }
 
-const run_board_theme_rk800_guide = { FACT, HINTS, HINT_W, PIN, dots, hint, overlay, pinned }
+const run_board_theme_rk800_guide = {
+	HINTS,
+	HINT_W,
+	PIN,
+	caption_tick,
+	dots,
+	hint,
+	overlay,
+	pinned,
+}
 
 export { run_board_theme_rk800_guide }
 export type { Hint }

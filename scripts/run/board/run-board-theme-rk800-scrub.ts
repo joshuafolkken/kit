@@ -137,15 +137,21 @@ function row_words(draw: ThemeDraw): string {
 // What the lane's typing has reached: its clues read and the reconstruction's confirmed.
 type Reached = Pick<Scrub, 'share' | 'span' | 'cards' | 'times' | 'found' | 'confirmed' | 'since'>
 
-function reached_of(draw: ThemeDraw): Reached {
-	const { row } = draw.s
+// How far the lane's typing `row` has played, and the reconstruction's clues it has confirmed.
+function played_of(row: Channel): Pick<Scrub, 'share' | 'span' | 'confirmed' | 'since'> {
 	const share = play_share(row)
 	const span = Math.max(1, row.total - lead_ticks(row.total))
-	const cards = fields_of(row_words(draw))
-	const times = clue_times(cards.length)
 	const [confirmed, since] = confirmed_of(row, share, span)
 
-	return { share, span, cards, times, found: found_of(share, times), confirmed, since }
+	return { share, span, confirmed, since }
+}
+
+function reached_of(draw: ThemeDraw): Reached {
+	const played = played_of(draw.s.row)
+	const cards = fields_of(row_words(draw))
+	const times = clue_times(cards.length)
+
+	return { ...played, cards, times, found: found_of(played.share, times) }
 }
 
 function scrub_of(draw: ThemeDraw): Scrub {
@@ -263,6 +269,7 @@ const run_board_theme_rk800_scrub = {
 	head_share,
 	is_confirming,
 	play_share,
+	played_of,
 	read_age,
 	scrub_of,
 	stop_cell,

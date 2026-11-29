@@ -27,7 +27,7 @@ const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
 const { OPEN, MENU, SCAN_MODE, STAMP } = run_board_theme_rk800_data
 const { ENTER, LOCK, RESULTS } = run_board_theme_rk800_tables
 const { CLUE_LAND, MOMENTS, clue_times, fields_of, lead_ticks } = run_board_theme_rk800_clues
-const { FACT } = run_board_theme_rk800_guide
+const { caption_tick } = run_board_theme_rk800_guide
 const { EXIT } = run_board_theme_rk800_mode
 const {
 	ANALYSIS_COMPLETE,
@@ -157,8 +157,9 @@ function progress_cues(letters: number): Array<Cue> {
 // reads the same table (`run-board-theme-rk800-clues.ts`): for each clue the reticle landing, the
 // gauge's steps over the gauge's fill, and analysis complete as its card appears; the RECONSTRUCT
 // prompt as its word starts typing after the last; then, in the reconstruction, recon found as the
-// first clue's marker turns blue (232.01 s) and the card's typing after it (232.5 s; 361 s). The
-// second clue's recon found opens `ROW_END`, as the lane has typed (368.85 s). The objective's
+// first clue's marker turns blue (232.01 s) and the stamp's typing on the tick that clue's caption
+// is first drawn (`run-board-theme-rk800-guide.ts` → `caption_tick`; the game's: 232.5 s, 361 s).
+// The second clue's recon found opens `ROW_END`, as the lane has typed (368.85 s). The objective's
 // menu before them is silent, as measured. The sounds are PROGRESS's own at PROGRESS's levels,
 // which lie under ROW's top. The moments are shares of the lane's typing
 // (`run-board-theme-rk800-scrub.ts` → `play_share`).
@@ -209,7 +210,7 @@ function row_beats(letters: number, text: string): Array<Cue> {
 		...clues,
 		...(clues.length > 0 ? [prompt] : []),
 		{ at_ms: found_ms, sound: RECON_FOUND },
-		{ at_ms: found_ms + FACT.lag * TICK_MS, sound: STAMP_TEXT },
+		{ at_ms: caption_tick(letters) * TICK_MS, sound: STAMP_TEXT },
 		// Recon found's low end under its clicks, as measured: flagged for the finish stage.
 		{ at_ms: found_ms, sound: RECON_FOUND_LOW },
 	]
