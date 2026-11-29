@@ -85,7 +85,7 @@ function ending_draw(draw: ThemeDraw): void {
 function ending_of(api: ThemeApi): ThemePart {
 	return {
 		ticks: RESULTS.shut_from + RESULTS.shut_ticks + RESULTS.empty_ticks,
-		note: 'the board freezes grey · the light bars close · the results: MISSION SUCCESSFUL and the run in numbers · the bars go dark · a second of empty screen',
+		note: 'the board freezes grey · the light bars close · the results: BACKLOG CLEARED and the run in numbers · the bars go dark · a second of empty screen',
 		// The status line's letters, typed until its last lands.
 		typing: { spans: [{ from_ms: STATUS_MS.from, to_ms: STATUS_MS.to }], typed_ms: STATUS_MS.to },
 		draw: (grid, tick, state) => {

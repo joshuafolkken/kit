@@ -2,24 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { run_board_theme_rk800_fixture } from './run-board-theme-rk800-fixture'
 import { run_board_theme_rk800_header } from './run-board-theme-rk800-header'
 
-// joshuafolkken/kit#9096: the rk800 theme's NOTICE in the header's borrowed blocks — the order and
-// its two choices, the gauges, the probability.
+// joshuafolkken/kit#9096: the rk800 theme's NOTICE in the header's borrowed blocks — the order, the
+// gauges, the probability.
 
-const { choice_share, close, odds_of, open } = run_board_theme_rk800_header
+const { close, odds_of, open } = run_board_theme_rk800_header
 const { HOST, draw_at, row_text } = run_board_theme_rk800_fixture
-// The demo's NOTICE starts typing on tick 10; a choice's lines, IGNORE over OBEY.
+// The demo's NOTICE starts typing on tick 10.
 const NOTICE_START = 10
-const IGNORE = 0
-const OBEY = 1
 const WALLED_AGE = 30
 const PEAK_AGE = 80
-
-describe('run_board_theme_rk800_header.choice_share', () => {
-	it('lights OBEY once the list shows, then fades the plate up to IGNORE', () => {
-		expect([0, 8, 14].map((age) => choice_share(OBEY, age))).toStrictEqual([0, 1, 0])
-		expect([0, 8, 14].map((age) => choice_share(IGNORE, age))).toStrictEqual([0, 0, 1])
-	})
-})
 
 describe('run_board_theme_rk800_header.odds_of', () => {
 	it('falls through the wall’s build and rises from the peak', () => {
@@ -50,7 +41,7 @@ describe('run_board_theme_rk800_header.close', () => {
 
 		const top = row_text(draw.grid, 0)
 
-		expect(top.slice(0, head_top.x)).toMatch(/MOVE/u)
+		expect(top.slice(0, head_top.x)).toContain('DON’T MERGE')
 		expect(top.slice(head_top.x, head_top.x + head_top.w)).toContain('CPU')
 		expect(top.slice(head_right.x)).toContain(`∨ ${String(odds_of(WALLED_AGE))}%`)
 	})

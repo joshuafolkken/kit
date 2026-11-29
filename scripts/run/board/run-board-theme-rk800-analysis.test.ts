@@ -45,10 +45,10 @@ describe('run_board_theme_rk800_analysis.analysis', () => {
 		analysis(draw)
 
 		expect(panel_text(draw.grid, 0)).toContain('⌜ ANALYZE ⌟')
-		expect(panel_text(draw.grid, 0)).toContain('HOLD △ TO ANALYZE')
+		expect(panel_text(draw.grid, 0)).toContain('HOLD ▽ TO INSPECT')
 		expect(panel_text(draw.grid, 1)).toContain('pnpm josh gate --changed')
 		expect(panel_text(draw.grid, 3)).toContain('SYNC DONE')
-		expect(panel_text(draw.grid, 5)).toContain('CLUES TO ANALYZE')
+		expect(panel_text(draw.grid, 5)).toContain('0/1 CHANGES TO INSPECT')
 	})
 })
 

@@ -18,11 +18,7 @@ const WALL_TICK = START + 40
 
 describe('run_board_theme_rk800.theme', () => {
 	it('names its board and its spinner, and plays an opening and an ending', () => {
-		expect([THEME.name, THEME.board, THEME.spinner]).toStrictEqual([
-			'DETROIT',
-			'josh-rk800',
-			SPINNER,
-		])
+		expect([THEME.name, THEME.board, THEME.spinner]).toStrictEqual(['RK800', 'josh-rk800', SPINNER])
 		expect(THEME.opening?.ticks).toBe(134)
 		expect(THEME.ending).toBeDefined()
 	})
@@ -53,6 +49,6 @@ describe('run_board_theme_rk800.theme', () => {
 
 		THEME.draw(grid, state_at('n', WALL_TICK), WALL_TICK)
 		expect(row_text(grid, LEVEL_ROW)).toContain('STRESS 50%')
-		expect(row_text(grid, 0).slice(0, HOST.layout.head_left.w)).toContain('MOVE')
+		expect(row_text(grid, 0).slice(0, HOST.layout.head_left.w)).toContain('DON’T MERGE')
 	})
 })

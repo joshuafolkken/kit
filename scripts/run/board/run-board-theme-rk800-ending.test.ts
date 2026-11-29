@@ -55,7 +55,7 @@ describe('run_board_theme_rk800_ending.ending_of', () => {
 		expect(grid.flat().every(([, style]) => style === grey)).toBe(true)
 	})
 
-	it('stands MISSION SUCCESSFUL once the bars have closed', () => {
+	it('stands BACKLOG CLEARED once the bars have closed', () => {
 		const tick = RESULTS.status_from + Math.ceil(STATUS_LETTERS / RESULTS.pace)
 
 		expect(screen_text(ending_at(tick))).toContain(`${RESULTS.word} ${RESULTS.rest}`)

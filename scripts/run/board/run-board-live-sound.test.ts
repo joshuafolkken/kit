@@ -109,7 +109,7 @@ describe('run_board_live_sound.scored ranks', () => {
 		)
 
 		expect(files(test)).toStrictEqual([ROW_WAV_FILE])
-		expect(score.row).toHaveBeenCalledWith(LETTERS)
+		expect(score.row).toHaveBeenCalledWith(LETTERS, undefined)
 		expect(test.stop_all).toHaveBeenCalledOnce()
 	})
 

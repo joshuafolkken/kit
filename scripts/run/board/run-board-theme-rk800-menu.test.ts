@@ -114,7 +114,7 @@ describe('run_board_theme_rk800_menu.chapters_page', () => {
 
 		chapters_page(draw, stage_of(draw), HOLD)
 
-		expect(panel_text(draw.grid, 1)).toContain('C H A P T E R S')
+		expect(panel_text(draw.grid, 1)).toContain('L A N E S')
 		expect(panel_text(draw.grid, 2)).toContain(TILE)
 		expect(panel_text(draw.grid, 3)).toContain('#8899')
 	})

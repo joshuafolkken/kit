@@ -242,7 +242,7 @@ describe('run_board_theme_layer sound timing', () => {
 			(mock) => mock.mock.invocationCallOrder.at(-1) ?? 0,
 		)
 
-		expect(trill.event).toHaveBeenCalledWith('notice', 3)
+		expect(trill.event).toHaveBeenCalledWith('notice', 3, 'abc')
 		expect(order).toStrictEqual(order.toSorted((first, second) => first - second))
 	})
 

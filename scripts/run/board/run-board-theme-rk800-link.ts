@@ -7,7 +7,7 @@ import { run_board_theme_rk800_parts, type Stage } from './run-board-theme-rk800
 import { run_board_theme_rk800_rules } from './run-board-theme-rk800-rules'
 
 // The rk800 theme's idle link line: a thin right-angle line in dim steel blue from the panel's
-// selected plate out of its left edge — on the CHAPTERS page to the lane the plate stands for, down
+// selected plate out of its left edge — on the LANES page to the lane the plate stands for, down
 // the panel's side, along the blank row under the area and down the board's left margin; on the
 // choice list to the rule nearest the cursor. It is drawn through blank cells only, a rule's own
 // cell recolored and never redrawn, and stops short of the first text in its way. A small bright
@@ -98,7 +98,7 @@ function rule_path(layout: ThemeLayout, from_y: number, to_y: number): Array<Ste
 	]
 }
 
-// The CHAPTERS page's line: from the selected plate to its lane; none for the board's own plate.
+// The LANES page's line: from the selected plate to its lane; none for the board's own plate.
 function chapter_route(draw: ThemeDraw, stage: Stage, age: number): Route | undefined {
 	const chapters = chapters_of(draw, stage)
 	const since = age - entrance_ticks(chapters.length)

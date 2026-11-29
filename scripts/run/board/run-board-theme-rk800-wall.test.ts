@@ -11,11 +11,13 @@ const { build, glitched, grid_glyph, hits_passed, is_hit, wall_age, wall_wash } 
 const { RGB } = run_board_theme_rk800_data
 const { code_points } = run_board_theme_host_grid
 const { HOST, draw_at, row_text, state_at } = run_board_theme_rk800_fixture
-// The demo's NOTICE starts typing on tick 10; the wall starts twenty ticks in and peaks at eighty.
+// The demo's NOTICE starts typing on tick 10; the wall starts eleven ticks in and peaks at eighty.
+// Its two crashes land eighteen and thirty-seven ticks into its build.
 const START = 10
-const WALL_FROM = 20
+const WALL_FROM = 11
 const PEAK = 80
-const LAST_HIT = 29
+const FIRST_HIT = 18
+const LAST_HIT = 37
 
 describe('run_board_theme_rk800_wall.wall_age', () => {
 	it('counts from the notice’s start, -1 while none plays', () => {
@@ -26,19 +28,17 @@ describe('run_board_theme_rk800_wall.wall_age', () => {
 
 describe('run_board_theme_rk800_wall.is_hit', () => {
 	it('lands each hit for two ticks', () => {
-		expect([1, 2, 3, 4, 5].map((age) => is_hit(age))).toStrictEqual([
-			false,
-			true,
-			true,
-			false,
-			true,
-		])
+		const ages = [FIRST_HIT - 1, FIRST_HIT, FIRST_HIT + 1, FIRST_HIT + 2, LAST_HIT]
+
+		expect(ages.map((age) => is_hit(age))).toStrictEqual([false, true, true, false, true])
 	})
 })
 
 describe('run_board_theme_rk800_wall.hits_passed', () => {
 	it('counts the hits the wall has taken', () => {
-		expect([0, 2, 14, LAST_HIT].map((age) => hits_passed(age))).toStrictEqual([0, 1, 4, 8])
+		const ages = [0, FIRST_HIT, LAST_HIT - 1, LAST_HIT]
+
+		expect(ages.map((age) => hits_passed(age))).toStrictEqual([0, 1, 1, 2])
 	})
 })
 
@@ -87,7 +87,7 @@ describe('run_board_theme_rk800_wall.build', () => {
 			row_text(draw.grid, area_top + 1 + index),
 		)
 
-		expect(drawn.join('\n')).toContain('MOVE')
+		expect(drawn.join('\n')).toContain('MERGE')
 		expect(draw.grid[0]).not.toStrictEqual(HOST.board[0])
 	})
 })

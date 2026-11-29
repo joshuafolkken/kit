@@ -69,7 +69,7 @@ const ITEMS = LABELS.length + 1
 const COUNT = { from: 20, step: 2, pace: 2 }
 // The status line's word by the stress it reads at rest, and through a NOTICE.
 const NOTES = { stable: 'STABLE', unstable: 'UNSTABLE', critical: 'CRITICAL', unstable_from: 30 }
-const NOTICE_NOTES = { lead: 'DEVIANT', alarm: 'DESTABILIZING', after: 'STABILIZING' }
+const NOTICE_NOTES = { lead: 'DIVERGED', alarm: 'DESTABILIZING', after: 'STABILIZING' }
 const REST_LEAD = 'STATUS'
 const CRITICAL_FROM = 70
 // A page shown whole, with no entrance: a NOTICE's.

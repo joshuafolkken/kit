@@ -135,7 +135,7 @@ describe('run_board_theme_rk800_after.after objective layers', () => {
 	)
 
 	it('lets the shards fall over the blanked data pane', () => {
-		const fallen = ground_chars(after_at(OBJECTIVE.from + TYPING)).filter((ch) => ch !== ' ')
+		const fallen = ground_chars(after_at(OBJECTIVE.from + 1)).filter((ch) => ch !== ' ')
 
 		expect(fallen.length).toBeGreaterThan(0)
 	})

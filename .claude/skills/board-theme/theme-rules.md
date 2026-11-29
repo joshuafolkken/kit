@@ -31,13 +31,13 @@ themes already in kit (`run-board-theme-<value>-*.ts`) are the examples.
 
 ## Events and showiness
 
-The user's rules (2026-11-27); the seven released themes predate them and are brought in line
-separately.
+The user's rules (2026-11-27, 2026-11-28, 2026-11-29); the seven released themes predate them and
+are brought in line separately. Reproduction is the study stage's goal ([fidelity](theme-fidelity.md) → "Three stages").
 
 | Tier | When | Required |
 |---|---|---|
 | IDLE | Nothing happens | A rich panel that always moves; quiet whole-screen effects, at least one (→ "IDLE") |
-| PROGRESS | Header row 3's progress changes; most frequent, modest | Typing, the panel's reaction, and a slight whole-screen touch tied to the event (for example a rule effect on every rule) |
+| PROGRESS | Header row 3's progress changes; most frequent, modest | Typing, the panel's reaction, and the scene's own whole-screen touch, where it has one |
 | ROW | A row changes (a lane added); medium | The WHOLE of THROUGHPUT and USAGE as a scene of the work, plus a whole-screen effect; clearly richer than PROGRESS; runs until the row has typed through |
 | NOTICE | Header row 2's notice; rare, the maximum | The whole screen and the header's effect areas (left three columns, pinned right column, row 1's CPU / MEM / SWAP), plainly apart from the other two |
 
@@ -45,17 +45,22 @@ separately.
   recommended all three areas together — everything but the notice message.
 - A whole-screen flash or wash over the header, or the clocks' digits and colors changing, does not
   count. (nixie, trace and flux use none of the areas yet.)
-- NOTICE has acts: something before the main effect (a choice, a call) and something after it (a new
-  state, a stamp), not one idea alone.
-- Every effect is taken from the work's own screens; add no generic effect the work does not have.
-- The work's menus, selection and chapter screens → IDLE (panel pages) and OPENING; its in-play
-  readouts → PROGRESS and ROW; its signature moment → NOTICE.
+- NOTICE's acts before and after the main effect (a choice, a call; a new state, a stamp): those the
+  original's scene has, no others.
+- Every effect comes from the work's own screens: none the work lacks, none from a picture shown
+  once.
+- OPENING, ENDING: the work is recognised at one glance; its menus, selection and chapter screens go
+  here and to IDLE's panel pages.
+- PROGRESS, ROW: recognised at one glance and uplifting: the in-play scenes and sound effects the
+  player met often and remembers, reproduced as `SKILL.md` → "2. Measure the original" states.
+- NOTICE: the work's single most decisive scene, reproduced realistically. A ROW need not show
+  success.
 - Play the three side by side and check the steps between them.
 - A mark or blink on a row repeats while the row types, not once at its start.
-- Keep the best effect off the frequent events. A ROW need not show success; save the climax for
-  NOTICE.
-- Give the work one prop and grow it across the three events (PROGRESS a glimpse, ROW nearly there,
-  NOTICE complete at the peak). What has settled stays settled; settled is bright, moving is dim, the
+- In an effect's area the effect comes first: evoke the work, an homage made with respect. Lane
+  data → use it where it betters the effect; it need not be shown.
+- A prop the original itself carries across the three events grows across them (PROGRESS a glimpse,
+  ROW nearly there, NOTICE complete at the peak). What has settled stays settled; settled is bright, moving is dim, the
   moment of settling flashes white.
 - Priority is NOTICE > ROW > PROGRESS. A higher event switches at once; the same tier restarts its
   effect; a lower one shows its text only.
@@ -74,9 +79,9 @@ separately.
 | Header row 2's notice text and row 3's progress text | Recolor only; draw nothing over them |
 | The free seat rows under LANES | Never (rk800's falling wall shards are the one exception) |
 
-- Show one piece of information in one place.
-- Draw no human figure in a few rows — it reads as a stick figure. Reconstruct the subject itself
-  (the lane, the data) in the work's line-art instead.
+- Show one piece of information in one place, in one effect too.
+- Draw no human figure in a few rows — it reads as a stick figure; stand a shape in the work's
+  line-art instead.
 - The notice text itself may carry a typing effect; it stays readable.
 
 ## Timing
@@ -98,8 +103,8 @@ separately.
 
 - Panel: rich and always moving — pages that turn, a readout, a mark — on two or three different
   periods (every few seconds).
-- Screen: quiet effects wherever possible. At least one; more when they are calm, easy to notice and
-  start on different ticks. Each may keep running through events where it does not clash, else it
+- Screen: quiet effects the original has. At least one; more only where it has them, calm, easy to
+  notice and starting on different ticks. Each may keep running through events where it does not clash, else it
   stops.
 - Text has color roles even at rest: rule marks, headings and numbers each in their own.
 - The mark tones `human`, `idle`, `info` (`ThemeColors`; the body color where not given) come from

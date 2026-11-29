@@ -1,31 +1,46 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_sound_palettes_rk800 } from './run-board-sound-palettes-rk800'
+import { run_board_sound_palettes_rk800_scan } from './run-board-sound-palettes-rk800-scan'
 import { run_board_sound_score, type Cue } from './run-board-sound-score'
 import { run_board_sound_shape } from './run-board-sound-shape'
 import { run_board_sound_typing } from './run-board-sound-typing'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
+import { run_board_theme_rk800_analysis } from './run-board-theme-rk800-analysis'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
+import { run_board_theme_rk800_guide } from './run-board-theme-rk800-guide'
+import { run_board_theme_rk800_notice } from './run-board-theme-rk800-notice'
 import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
 
 // joshuafolkken/kit#9096: the rk800 board's palette — its NOTICE as long as the host shows it with
-// the afterglow from the peak, a ROW's beats on the timeline's ticks and its end ringing past the
-// letters, the OPENING's and ENDING's cues, and its voices. No WAV is written and no sound plays.
+// its cues past the peak, a ROW's beats clue by clue of the row's own words and its end ringing past
+// the letters, the OPENING's and ENDING's cues, and its voices. No WAV is written and no sound plays.
 
 const { RK800, RK800_VOICES } = run_board_sound_palettes_rk800
-const { loudest, score_of } = run_board_sound_score
+const SCAN = run_board_sound_palettes_rk800_scan
+const { score_of } = run_board_sound_score
 const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
-const { MENU, STAMP, TIMELINE } = run_board_theme_rk800_data
-const { CARD_AT, RESULTS } = run_board_theme_rk800_tables
+const { FINISH } = run_board_theme_rk800_analysis.parts
+const { MENU, STAMP } = run_board_theme_rk800_data
+const { caption_tick } = run_board_theme_rk800_guide
+const { ACTS } = run_board_theme_rk800_notice
+const { RESULTS } = run_board_theme_rk800_tables
 const MS_PER_SECOND = 1000
 const LETTER_MS = 50
 const LETTERS = 40
 const PART_MS = 6000
-// The afterglow's pad, very quiet; the end's ring past the letters; the typed end's ping.
-const AFTERGLOW_PEAK = 0.02
-const RING_MS = 1900
+// The end's ring past the letters; the typed end's ping.
+const RING_MS = STAMP.tail * TICK_MS
+const PROGRESS_RING_MS = 1000
+const GAUGE_STEPS = 19
 const TYPED_MS = 90
-const PRECISION = 6
+// A lane whose row gives three clues — its state, its number and its title — typing long enough for
+// the objective's menu to stay its full 42 ticks, a hundred letters past it.
+const LANE_TEXT = 'IP 8917 P1 Fix the board'
+const LANE_LETTERS = 142
+const CLUES = 3
+// A ROW's beats besides its clues': the prompt, recon found and its low end, and the stamp.
+const ROW_OTHERS = 4
 // The host's NOTICE on screen, one tick fewer than its peak and tail.
 const NOTICE_MS = (PEAK_TICKS + NOTICE_END - 1) * TICK_MS
 // The OPENING's cues besides a click a menu bar: the hum, three screen changes, the menu pad, the
@@ -54,8 +69,12 @@ function written(): Array<Track> {
 	return tracks
 }
 
-function beats_of(letters: number): ReadonlyArray<Cue> {
-	return RK800.row.beats?.(letters) ?? []
+function beats_of(letters: number, text: string): ReadonlyArray<Cue> {
+	return RK800.row.beats?.(letters, text) ?? []
+}
+
+function times_of(cues: ReadonlyArray<Cue>, sound: Cue['sound']): Array<number> {
+	return cues.filter((cue) => cue.sound === sound).map(({ at_ms }) => at_ms)
 }
 
 afterEach(() => {
@@ -64,48 +83,87 @@ afterEach(() => {
 
 describe('run_board_sound_palettes_rk800 NOTICE', () => {
 	it('names the palette and lasts its NOTICE as the host shows it', () => {
-		expect(RK800.name).toBe('deviant')
+		expect(RK800.name).toBe('rk800')
 		expect(RK800.notice.ms).toBe(NOTICE_MS)
 	})
 
-	it('lays the afterglow from the peak to the NOTICE’s end, very quiet', () => {
-		const after = RK800.notice.after_peak?.() ?? []
+	it('lays no afterglow: the held lines from the start, then the colour and the objective past the peak', () => {
+		const times = (RK800.notice.cues ?? []).map(({ at_ms }) => at_ms)
 
-		expect(ms_of(after)).toBe(NOTICE_MS - PEAK_TICKS * TICK_MS)
-		expect(loudest(after)).toBeCloseTo(AFTERGLOW_PEAK, PRECISION)
+		expect(RK800.notice.after_peak).toBeUndefined()
+		expect(times.toSorted((left, right) => left - right)).toStrictEqual([
+			0,
+			0,
+			(PEAK_TICKS + ACTS.colour) * TICK_MS,
+			(PEAK_TICKS + ACTS.objective) * TICK_MS,
+		])
 	})
 })
 
 describe('run_board_sound_palettes_rk800 ROW', () => {
-	it('beats once a timeline tick, in order, while the head plays', () => {
-		const times = beats_of(LETTERS).map(({ at_ms }) => at_ms)
+	it('reads each clue of the row’s words: the reticle, the gauge’s steps, then analysis complete', () => {
+		const beats = beats_of(LANE_LETTERS, LANE_TEXT)
+		const completes = [SCAN.ANALYSIS_COMPLETE, SCAN.ANALYSIS_COMPLETE_HOPS]
 
-		expect(times).toHaveLength(TIMELINE.ticks)
-		expect(times).toStrictEqual(times.toSorted((left, right) => left - right))
-		expect(times.every((at) => at > STAMP.rewind * TICK_MS && at < LETTERS * TICK_MS)).toBe(true)
+		expect(beats).toHaveLength(CLUES * (GAUGE_STEPS + 2) + ROW_OTHERS)
+		expect(times_of(beats, SCAN.RETICLE_LAND)).toHaveLength(CLUES)
+		expect(completes.map((sound) => times_of(beats, sound))).toStrictEqual([[2850, 4350], [3600]])
+		expect(times_of(beats, SCAN.RECONSTRUCT_PROMPT)).toStrictEqual([4550])
 	})
 
-	it('beats louder on the ticks a clue card hangs from', () => {
-		const beats = beats_of(LETTERS)
-		const top = Math.max(...beats.map(({ sound }) => sound.peak))
-		const cards = beats.filter(({ sound }) => sound.peak === top)
+	it('confirms the first clue and stamps its caption in the reconstruction', () => {
+		const beats = beats_of(LANE_LETTERS, LANE_TEXT)
 
-		expect(cards).toHaveLength(Object.keys(CARD_AT).length)
+		expect(times_of(beats, SCAN.RECON_FOUND)).toStrictEqual([5850])
+		expect(times_of(beats, SCAN.RECON_FOUND_LOW)).toStrictEqual([5850])
+		expect(times_of(beats, SCAN.STAMP_TEXT)).toStrictEqual([caption_tick(LANE_LETTERS) * TICK_MS])
 	})
 
-	it('holds every beat at the rewind’s end when nothing plays past it', () => {
-		const times = beats_of(STAMP.rewind).map(({ at_ms }) => at_ms)
+	it('goes straight to the reconstruction, with no prompt, for a row that gives no clue', () => {
+		const sounds = beats_of(LANE_LETTERS, '').map(({ sound }) => sound)
 
-		expect(new Set(times)).toStrictEqual(new Set([STAMP.rewind * TICK_MS]))
+		expect(sounds).toStrictEqual([SCAN.RECON_FOUND, SCAN.STAMP_TEXT, SCAN.RECON_FOUND_LOW])
+	})
+
+	it('keys a row’s track by how many clues its words give', () => {
+		expect(['', LANE_TEXT].map((text) => RK800.row.words_key?.(text))).toStrictEqual(['0', '3'])
 	})
 
 	it('rings its end past the letters', () => {
 		const tracks = written()
 
-		score_of({ ...RK800, name: 'deviant-row-test' }).row(LETTERS)
+		score_of({ ...RK800, name: 'rk800-row-test' }).row(LETTERS)
 
 		expect(RK800.row.ring_ms).toBe(RING_MS)
 		expect(tracks.map(({ ms }) => ms)).toStrictEqual([LETTERS * TICK_MS + RING_MS])
+	})
+})
+
+describe('run_board_sound_palettes_rk800 PROGRESS', () => {
+	it('enters the scan at the start, lands the reticle, steps the gauge with the bar and prompts after the line', () => {
+		const times = (RK800.progress_cues?.(LETTERS) ?? []).map(({ at_ms }) => at_ms)
+
+		expect(times).toHaveLength(GAUGE_STEPS + 3)
+		expect(times[0]).toBe(0)
+		expect(times[1]).toBeGreaterThan(0)
+		expect(times[GAUGE_STEPS + 1]).toBe(LETTERS * TICK_MS)
+		expect(times.at(-1)).toBeGreaterThan(LETTERS * TICK_MS)
+	})
+
+	it('sounds the prompt as the picture starts typing its word, the fade’s ticks after the line', () => {
+		const cues = RK800.progress_cues?.(LETTERS) ?? []
+
+		expect(times_of(cues, SCAN.RECONSTRUCT_PROMPT)).toStrictEqual([
+			(LETTERS + FINISH.fade) * TICK_MS,
+		])
+	})
+
+	it('rings analysis complete past the letters', () => {
+		const tracks = written()
+
+		score_of({ ...RK800, name: 'rk800-progress-test' }).progress(LETTERS)
+
+		expect(tracks.map(({ ms }) => ms)).toStrictEqual([LETTERS * TICK_MS + PROGRESS_RING_MS])
 	})
 })
 
@@ -125,7 +183,7 @@ describe('run_board_sound_palettes_rk800 parts', () => {
 
 	it('lays the NOTICE, the OPENING and the ENDING no longer than they show', () => {
 		const tracks = written()
-		const score = score_of({ ...RK800, name: 'deviant-part-test' })
+		const score = score_of({ ...RK800, name: 'rk800-part-test' })
 
 		score.notice()
 		score.part('opening', PART_MS)
@@ -143,8 +201,8 @@ describe('run_board_sound_palettes_rk800 voices', () => {
 		RK800_VOICES.typed_wav()
 
 		expect(tracks).toStrictEqual([
-			{ name: 'deviant-typing', ms: LETTER_MS * run_board_sound_typing.TRILL_PAIRS },
-			{ name: 'deviant-typed', ms: TYPED_MS },
+			{ name: 'rk800-typing', ms: LETTER_MS * run_board_sound_typing.TRILL_PAIRS },
+			{ name: 'rk800-typed', ms: TYPED_MS },
 		])
 	})
 })

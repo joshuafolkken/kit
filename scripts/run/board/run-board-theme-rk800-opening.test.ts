@@ -43,7 +43,7 @@ describe('run_board_theme_rk800_opening.opening_of', () => {
 	it('shows the menu’s title and items on the ice', () => {
 		const text = screen_text(frame_at(MENU_TICK))
 
-		expect(text).toContain('D E T R O I T')
+		expect(text).toContain('J O S H K I T')
 		expect(text).toContain('CONTINUE')
 	})
 

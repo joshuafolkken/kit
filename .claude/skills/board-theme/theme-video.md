@@ -14,7 +14,8 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - Prefer no-commentary gameplay; for sound, effect-only uploads. A fan compilation with voice and
   music measures badly.
 - A fan-made re-design of the work's sounds or UI is not the original: skip it.
-- `yt-dlp`: 480p to survey; 720p or more only for a section studied closely; audio separately.
+- `yt-dlp`: an SDR stream (HDR gives wrong colors); 480p to survey; 720p or more only for a section
+  studied closely; audio separately.
 - Keep videos, frames and clips under `.josh/tmp/scratch/<work>-video/`, never in the repository.
   Delete them when the work is done.
 
@@ -33,6 +34,9 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - Run the surveys in the background on a light model and keep replies short: the user is not kept
   waiting on a survey.
 - An agent's time can be wrong: confirm it on a full-size frame before using it.
+- A scene recalled from memory: confirm it on a frame first.
+- A notice shown 2 to 3 s: survey one frame a second; a 5 s sample misses it.
+- Measure where the effect shows: a color change cannot be read in a dark scene.
 
 ## What to look for
 
@@ -40,11 +44,17 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
   investigation or scan modes and the way the screen changes entering them, progress and analysis
   readouts, stamped text, the work's signature moment.
 - Light-background screens count.
+- A picture shown once in one scene is noted, never adopted for an effect
+  ([what a theme carries](theme-rules.md) → "Events and showiness").
 
 ## Catalogue
 
 - One HTML page in the scratch folder: per moment a thumbnail, a time link, one line, the board event
   it suits and the measured colors.
+- The catalogue is deleted with the scratch folder: each part's code comment names its source
+  (video id + second, confirmed on a frame). A part with no source is marked "added, confirmed
+  <date>" (by the user) or "added, unconfirmed".
+- Proposing or showing an effect or a sound: give its time link, never a description alone.
 
 ## Colors
 
@@ -53,6 +63,8 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 
 ## Sound
 
+- First list every sound of the scene an effect reproduces, per on-screen action (mode entry and
+  exit too), each with the frame that triggers it ([sound](theme-sound.md) → "The original's sound").
 - Cut a clip per effect by time with `ffmpeg`.
 - Measure onsets, length, peak and the strongest partials: a small WAV script plus
   `showspectrumpic`.

@@ -19,6 +19,8 @@ const PARTS: ReadonlyArray<PartName> = ['opening', 'ending']
 interface Started {
 	start: number
 	letters: number
+	// The event's own words, plain: a ROW's sound may be laid out by them.
+	text: string
 }
 
 function letters_of(text: string): number {
@@ -30,9 +32,10 @@ function latest(run: ThemeRun, kind: EventKind, tick: number): Started {
 	const begun = timeline_at(run, tick)[kind].filter(({ start }) => start <= tick)
 	const last = begun.toSorted((first, second) => second.start - first.start).at(0)
 
-	if (last === undefined) return { start: -1, letters: 0 }
+	if (last === undefined) return { start: -1, letters: 0, text: '' }
+	const text = stripVTControlCharacters(last.text)
 
-	return { start: last.start, letters: letters_of(last.text) }
+	return { start: last.start, letters: letters_of(last.text), text }
 }
 
 // The `kind` event begun by `at_ms` later than the last one sounded, its start kept; none otherwise. A
@@ -71,17 +74,17 @@ function sound_events(
 	for (const kind of KINDS) {
 		const found = started(run, kind, at_ms)
 
-		if (found !== undefined) trill?.event?.(kind, found.letters)
+		if (found !== undefined) trill?.event?.(kind, found.letters, found.text)
 	}
 }
 
 type Warming = Pick<TypingSound, 'warm_event' | 'warm_part'>
 
-// The `kind` events due from `tick` on, by their text's length.
-function due_letters(run: ThemeRun, kind: EventKind, tick: number): Array<number> {
+// The `kind` events due from `tick` on, each by its text's length and its plain words.
+function due_events(run: ThemeRun, kind: EventKind, tick: number): Array<[number, string]> {
 	const due = timeline_at(run, tick)[kind].filter(({ start }) => start >= tick)
 
-	return due.map(({ text }) => letters_of(text))
+	return due.map(({ text }) => [letters_of(text), stripVTControlCharacters(text)])
 }
 
 // Both parts' sounds rendered ahead once the theme is built.
@@ -98,7 +101,7 @@ function warm_events(run: ThemeRun, trill: Warming | undefined, at_ms: number): 
 	const tick = tick_at(run, at_ms)
 
 	for (const kind of KINDS) {
-		for (const letters of due_letters(run, kind, tick)) trill.warm_event?.(kind, letters)
+		for (const due of due_events(run, kind, tick)) trill.warm_event?.(kind, ...due)
 	}
 
 	warm_parts(run, trill)

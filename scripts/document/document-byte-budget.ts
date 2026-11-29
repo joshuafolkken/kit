@@ -57,15 +57,26 @@ function block_ceiling(size: number): number {
 // a stale entry (a file that no longer exists or that an entry now reads) and on an un-budgeted
 // unreached file, so the definition cannot rot as documents move on or off the execution path.
 const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
-	// The gate's golden replay check (joshuafolkken/kit#8766) crossed the 4096 block.
-	{ path: '.claude/skills/board-theme/SKILL.md', bytes: 8192 },
+	// The gate's golden replay check (joshuafolkken/kit#8766) crossed the 4096 block. The row for
+	// theme-finish.md crossed the 8192 one: the user authorised raising the skill's ceiling rather
+	// than trimming it (2026-11-29, as relayed to the producing agent).
+	{ path: '.claude/skills/board-theme/SKILL.md', bytes: 12_288 },
 	{ path: '.claude/skills/board-theme/render-cost.md', bytes: 4096 },
-	// The theme rules, sound and wiring split out of SKILL.md (joshuafolkken/kit#8917).
-	{ path: '.claude/skills/board-theme/theme-rules.md', bytes: 8192 },
-	{ path: '.claude/skills/board-theme/theme-sound.md', bytes: 4096 },
+	// Reproducing the original: one scene an event, the audit and its closing list. Crossed the 4096
+	// block with each stage's scope (work tree only; what lands on main), under the user's standing
+	// permission to raise rather than trim (2026-11-29).
+	{ path: '.claude/skills/board-theme/theme-fidelity.md', bytes: 8192 },
+	// The finish stage's rules: wording, reading time, placing, working (the user's, 2026-11-29).
+	{ path: '.claude/skills/board-theme/theme-finish.md', bytes: 4096 },
+	// The theme rules, sound and wiring split out of SKILL.md (joshuafolkken/kit#8917). The rules,
+	// the sound and the video file each crossed a block when the sentences shortened to make room
+	// for the session's rules went back to their wording: the user authorised raising the skill's
+	// ceilings rather than trimming (2026-11-29, as relayed to the producing agent).
+	{ path: '.claude/skills/board-theme/theme-rules.md', bytes: 12_288 },
+	{ path: '.claude/skills/board-theme/theme-sound.md', bytes: 8192 },
 	{ path: '.claude/skills/board-theme/theme-split.md', bytes: 4096 },
 	// Building a theme from a gameplay video (joshuafolkken/kit#9096).
-	{ path: '.claude/skills/board-theme/theme-video.md', bytes: 4096 },
+	{ path: '.claude/skills/board-theme/theme-video.md', bytes: 8192 },
 	{ path: '.claude/skills/board-theme/theme-wiring.md', bytes: 4096 },
 	{ path: '.claude/skills/dependency-update/SKILL.md', bytes: 4096 },
 	{ path: '.claude/skills/epic-commands/SKILL.md', bytes: 8192 },

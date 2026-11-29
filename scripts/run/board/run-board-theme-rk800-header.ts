@@ -9,9 +9,8 @@ import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 import { run_board_theme_rk800_wall } from './run-board-theme-rk800-wall'
 
 // The rk800 theme's NOTICE in the header's borrowed blocks, never over the notice's or the
-// progress line's text. Left: the order stamped in two weights and its two choices, IGNORE over
-// OBEY, each in its bracketed box — the cursor plate on OBEY fades up to IGNORE and pulses once,
-// before the wall starts. First row: the machine gauges as red bars that step up at each hit. Pinned
+// progress line's text. Left: the order stamped in two weights, before the wall starts. First row:
+// the machine gauges as red bars that step up at each hit. Pinned
 // column: the probability, falling in red, then rising in cyan from the peak. The blocks give way to the board again before the notice ends.
 
 const { repeated } = run_board_theme_host_grid
@@ -20,7 +19,7 @@ const { PEAK_TICKS } = run_board_theme_host_state
 const { PAIR, clamped, clear_pane, put_in, share_of } = run_board_theme_draw
 const { RGB, WALL } = run_board_theme_rk800_data
 const { GAUGES, HEAD, ODDS, ORDER, PROMPT } = run_board_theme_rk800_notice
-const { bold, duo, ink, mix, on } = run_board_theme_rk800_parts
+const { bold, duo, ink } = run_board_theme_rk800_parts
 const { glitched, hits_passed } = run_board_theme_rk800_wall
 
 // The header's rows as they were before the blocks were taken.
@@ -46,7 +45,7 @@ function clear_blocks(draw: ThemeDraw, age: number): void {
 	const { head_left, head_right, head_top } = api.layout
 
 	if (!is_shown(age)) return
-	clear_pane(block_pane(grid, head_left, WALL.header_rows))
+	clear_pane(block_pane(grid, head_left, 1))
 	if (!is_walled(age)) return
 	clear_pane(block_pane(grid, head_right, WALL.header_rows))
 	clear_pane(block_pane(grid, head_top, 1))
@@ -66,41 +65,8 @@ function word_of(text: string, draw: ThemeDraw, age: number, seed: number): stri
 	return is_walled(age) && age < PEAK_TICKS ? glitched(text, draw.tick, seed) : text
 }
 
-// The choices' lines, top to bottom: the one the cursor moves up to, and the one it starts on.
-const TAKEN = 0
-const FIRST = 1
-
-// How lit a choice's plate is: on OBEY, the lower line, while it holds, fading up to IGNORE.
-function choice_share(index: number, age: number): number {
-	const over = share_of(age, PROMPT.hold, PROMPT.fade)
-
-	return index === FIRST ? Math.min(share_of(age, PROMPT.list_after, PROMPT.fade), 1 - over) : over
-}
-
-// The taken choice's plate pulses blue once as the cursor lands on it.
-function plate_ground(index: number, age: number): string {
-	const since = age - PROMPT.pulse_from
-
-	return index === TAKEN && since >= 0 && since < PROMPT.pulse_ticks ? RGB.blue : RGB.steel
-}
-
-// A choice in its own small box: a corner bracket at each end — dim until the cursor is on it — its
-// label and symbol on the cursor's plate, and a small `+` past the upper box's corner.
-function choice(pane: Pane, index: number, age: number, label: string): void {
-	const share = choice_share(index, age)
-	const y = index + 1
-	const corner = ink(mix(RGB.plate, RGB.soft, share))
-	const ground = mix(RGB.night, plate_ground(index, age), share)
-	const end = PROMPT.x + PROMPT.label_w + PAIR
-	const text = ` ${label.padEnd(PROMPT.label_w)} `
-
-	put_in(pane, { x: PROMPT.x - 1, y }, '⌜', corner)
-	put_in(pane, { x: PROMPT.x, y }, text, share > 0 ? on(RGB.white, ground) : ink(RGB.soft))
-	put_in(pane, { x: end, y }, '⌟', corner)
-	if (index === TAKEN) put_in(pane, { x: end + 1, y }, '+', ink(RGB.plate))
-}
-
-// The left block: the order in two weights, then its two choices under it, IGNORE over OBEY.
+// The left block: the order stamped in two weights, as it stands beside the android before the
+// freeze (video v9C24l-zNEs, 191 to 196 s). The scene shows no choice there.
 function order_prompt(draw: ThemeDraw, age: number): void {
 	const pane = block_pane(draw.grid, draw.api.layout.head_left, WALL.header_rows)
 	const shown = age * PROMPT.pace
@@ -108,9 +74,6 @@ function order_prompt(draw: ThemeDraw, age: number): void {
 	const tail = ORDER.tail.slice(0, Math.max(0, shown - ORDER.tail_x))
 
 	duo(pane, { x: PROMPT.x, y: 0 }, [word, tail], RGB.order)
-	if (age < PROMPT.list_after) return
-	choice(pane, TAKEN, age, word_of(PROMPT.ignore, draw, age, PROMPT.ignore_seed))
-	choice(pane, FIRST, age, word_of(PROMPT.obey, draw, age, PROMPT.obey_seed))
 }
 
 // How full gauge `index` is: a step up at each hit, easing back down after the peak.
@@ -215,6 +178,6 @@ function close(draw: ThemeDraw, age: number, kept: Kept): void {
 	restore(draw, kept, share_of(age, PEAK_TICKS + HEAD.fade_from, HEAD.fade_ticks))
 }
 
-const run_board_theme_rk800_header = { choice_share, close, odds_of, open }
+const run_board_theme_rk800_header = { close, odds_of, open }
 
 export { run_board_theme_rk800_header }

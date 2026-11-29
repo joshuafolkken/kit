@@ -1,4 +1,5 @@
 import type { ThemeDraw } from './run-board-theme-draw'
+import { run_board_theme_host_frame } from './run-board-theme-host-frame'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import type { Cell } from './run-board-theme-host-types'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
@@ -12,6 +13,7 @@ import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
 // no spinner to color, and `human` keeps the theme's own accent. Drawn before every effect, so an
 // effect that takes or greys those cells still does.
 
+const { spinner_frame } = run_board_theme_host_frame
 const { cell_at, code_points, set_cell } = run_board_theme_host_grid
 const { RGB } = run_board_theme_rk800_data
 const { bold, ink, mix } = run_board_theme_rk800_parts
@@ -20,6 +22,24 @@ const { LED } = run_board_theme_rk800_tables
 // The ring's glyphs, ten frames a turn.
 const SPINNER = '◜◜◠◝◝◞◞◡◟◟'
 const SPINNER_GLYPHS: ReadonlySet<string> = new Set(code_points(SPINNER))
+
+// A row's rings the host laid on frame `turning`, put on frame `held`.
+function still_row(row: Array<Cell>, turning: string, held: string): void {
+	for (const [x, [ch, style]] of row.entries()) {
+		if (style === 'body' && ch === turning) row[x] = [held, style]
+	}
+}
+
+// Time stops: every ring the host laid at this tick — the signs column's, the running lanes',
+// kit's others — stands on the frame it showed at tick `since`. Called before `leds`, while the
+// rings are still in the host's role, through a ROW's reconstruction; the rings turn on from the
+// tick's own frame once it is no longer called.
+function still_rings(draw: ThemeDraw, since: number): void {
+	const [turning, held] = [spinner_frame(SPINNER, draw.tick), spinner_frame(SPINNER, since)]
+
+	if (turning === held) return
+	for (const row of draw.grid) still_row(row, turning, held)
+}
 
 // Each mark role's LED.
 const LED_INKS: ReadonlyMap<string, string> = new Map([
@@ -65,6 +85,6 @@ function leds(draw: ThemeDraw): void {
 	for (const y of lane_spin_rows) ring_led(draw, y)
 }
 
-const run_board_theme_rk800_led = { SPINNER, leds }
+const run_board_theme_rk800_led = { SPINNER, leds, still_rings }
 
 export { run_board_theme_rk800_led }

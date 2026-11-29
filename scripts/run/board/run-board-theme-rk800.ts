@@ -32,11 +32,15 @@ import { run_board_theme_rk800_watch } from './run-board-theme-rk800-watch'
 // a faint blue scan band passes down the board now and then, and a reticle watches a number.
 // PROGRESS: the clue analysis in the panel and on the rules; the board eases into scan mode,
 // brackets hop over the data.
-// ROW: the board sinks into scan blue and the reconstruction view takes THROUGHPUT and USAGE — the
-// stamped fact, the lane's line-art, the timeline, the head's line down the board.
-// NOTICE: the order's prompt in the header; the board freezes grey and the red wall of orders
-// grows, cracks and shatters; color returns in a ring and the objective is stamped; SOFTWARE
-// INSTABILITY stays on the model line until the notice ends.
+// ROW: the board enters scan mode, panes of light spreading from its centre; the reconstruction
+// view takes THROUGHPUT and USAGE — each clue's pin, then its caption, over the timeline whose
+// head plays to the first and rewinds to the second — while the panel plays the investigation in
+// its order: each clue analysed, RECONSTRUCT, the padlock. Time stops for the rest of the board —
+// its rings stand still — until the view closes and the board leaves scan mode.
+// NOTICE: the wall scene in its order (video v9C24l-zNEs, 191 to 226 s). The order is stamped in
+// the header and the board freezes grey at once; the red wall of orders cuts in, takes two
+// crashes, each with a burst of red fragments, cracks from the palm and shatters at the peak;
+// colour returns in a ring and the objective is stamped.
 // Always: the lanes' marks as LEDs (`run-board-theme-rk800-led.ts`) and the small notices on the
 // THROUGHPUT rule (`run-board-theme-rk800-note.ts`).
 
@@ -49,14 +53,14 @@ const { after } = run_board_theme_rk800_after
 const { analysis, hopping_brackets, is_analyzing, scan_mode } = run_board_theme_rk800_analysis
 const { close, open } = run_board_theme_rk800_header
 const { glitch, rule_glints, scan_tint } = run_board_theme_rk800_idle
-const { SPINNER, leds } = run_board_theme_rk800_led
+const { SPINNER, leds, still_rings } = run_board_theme_rk800_led
 const { link } = run_board_theme_rk800_link
 const { note } = run_board_theme_rk800_note
 const { idle } = run_board_theme_rk800_panel
 const { ink, mix } = run_board_theme_rk800_parts
 const { rule_bar, rule_inks } = run_board_theme_rk800_rules
-const { is_stamping, stamp } = run_board_theme_rk800_stamp
-const { build, hits_passed, wall_age, wall_wash } = run_board_theme_rk800_wall
+const { held_since, is_stamping, stamp } = run_board_theme_rk800_stamp
+const { build, freeze, hits_passed, wall_age, wall_wash } = run_board_theme_rk800_wall
 const { watch } = run_board_theme_rk800_watch
 
 // Whether an event plays: the wall or its mark, the reconstruction, or the analysis.
@@ -112,11 +116,25 @@ function resting(draw: ThemeDraw): void {
 	glitch(draw)
 }
 
+// ROW: the panel stays as it rests — part of the room scan mode is entered and left over — under
+// the reconstruction view.
+function reconstructing(draw: ThemeDraw): void {
+	idle(draw, panel_look(draw.s, -1, 0))
+	stamp(draw)
+}
+
 // The board while no notice plays: a lane's reconstruction over a line's analysis, else at rest.
 function board(draw: ThemeDraw): void {
-	if (is_stamping(draw.s)) stamp(draw)
+	if (is_stamping(draw.s)) reconstructing(draw)
 	else if (is_analyzing(draw.s)) analyzing(draw)
 	else resting(draw)
+}
+
+// To the peak: the world grey from the freeze (video v9C24l-zNEs, 197.50 s), the wall over it from
+// its cut-in, `built` ticks on.
+function to_peak(draw: ThemeDraw, built: number): void {
+	if (built < 0) freeze(draw, built)
+	else build(draw, built)
 }
 
 // NOTICE `age` ticks old, in its four acts: the order's prompt in the header; the wall building
@@ -126,7 +144,7 @@ function notice_acts(draw: ThemeDraw, age: number): void {
 	const built = age - WALL.from
 
 	idle(draw, panel_look(draw.s, age, hits_passed(built)))
-	if (built >= 0 && age < PEAK_TICKS) build(draw, built)
+	if (age < PEAK_TICKS) to_peak(draw, built)
 	if (age >= PEAK_TICKS) after(draw, age - PEAK_TICKS)
 	close(draw, age, kept)
 }
@@ -134,7 +152,9 @@ function notice_acts(draw: ThemeDraw, age: number): void {
 function rk800(draw: ThemeDraw): void {
 	const { grid, s, tick } = draw
 	const age = wall_age(s, tick)
+	const held = age < 0 ? held_since(draw) : undefined
 
+	if (held !== undefined) still_rings(draw, held)
 	leds(draw)
 	rule_inks(draw)
 	if (age < 0) board(draw)
@@ -158,7 +178,7 @@ function background(layout: ThemeLayout, at: Point, state: ThemeState): string {
 
 function theme(api: ThemeApi): ThemeModule {
 	return {
-		name: 'DETROIT',
+		name: 'RK800',
 		board: MODEL.board,
 		spinner: SPINNER,
 		colons: true,

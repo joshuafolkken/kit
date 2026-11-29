@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
 
 // joshuafolkken/kit#9096: the rk800 theme's later tables — the order their timings depend on.
 
-const { CARD_AT, LED, NOTE, RESULTS } = run_board_theme_rk800_tables
+const { STAMP } = run_board_theme_rk800_data
+const { LED, LOCK, NOTE, RESULTS } = run_board_theme_rk800_tables
 const NUMBER_COUNT = Object.keys(RESULTS.captions).length
 
 describe('run_board_theme_rk800_tables.RESULTS', () => {
@@ -22,12 +24,9 @@ describe('run_board_theme_rk800_tables.RESULTS', () => {
 	})
 })
 
-describe('run_board_theme_rk800_tables.CARD_AT', () => {
-	it('stands the clue cards in order along the timeline', () => {
-		const shares = [CARD_AT.first, CARD_AT.second, CARD_AT.third]
-
-		expect(shares).toStrictEqual(shares.toSorted((first, second) => first - second))
-		expect(shares.every((share) => share > 0 && share < 1)).toBe(true)
+describe('run_board_theme_rk800_tables.LOCK', () => {
+	it('stands the padlock open before a ROW’s tail ends', () => {
+		expect(LOCK.open + LOCK.swing).toBeLessThan(STAMP.tail)
 	})
 })
 

@@ -78,7 +78,7 @@ describe('run_board_theme_notice_sound.sound_events', () => {
 		sound_events(run, trill, at_tick(3))
 		sound_events(run, trill, at_tick(4))
 
-		expect(trill.event.mock.calls).toStrictEqual([['row', 4]])
+		expect(trill.event.mock.calls).toStrictEqual([['row', 4, '8917']])
 	})
 })
 
@@ -117,7 +117,7 @@ describe('run_board_theme_notice_sound.warm_events', () => {
 
 		warm_events(run, trill, at_tick(NOTICE_TICK - 1))
 
-		expect(trill.warm_event.mock.calls).toStrictEqual([['notice', 4]])
+		expect(trill.warm_event.mock.calls).toStrictEqual([['notice', 4, 'aaaa']])
 	})
 
 	it('renders both parts once the theme is built, none before', () => {
