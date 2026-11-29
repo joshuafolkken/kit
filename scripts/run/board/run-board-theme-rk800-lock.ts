@@ -12,12 +12,14 @@ import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
 // its body, its keyhole; on the tick the reconstruction completes it flashes white, then its body
 // stands filled in the confirmed clues' blue (`run-board-theme-rk800-scrub.ts` → `event_rgb`); as
 // the padlock's sound plays (`LOCK.open` ticks on) its shackle swings to the left, its left leg
-// free, stands a row higher `LOCK.swing` ticks later, and a small blue square stands beside it.
+// free, and `LOCK.swing` ticks later a small blue square stands beside it.
 //
 // Source (video JASyd9kQqnM, The Hostage), frame by frame at fifteen a second: a white padlock
 // shut until 369.43 s; its shackle swinging left and up over 369.50 to 369.63 s; open and white
 // from 369.70 s, the shackle's right leg in the body's left corner, its left leg free; blue from
 // 370.43 s until the view closes.
+// Left out: the shackle's rise — about a third of its own height, nearer no row than one (the
+// user's decision, 2026-11-29); the open padlock stands on the shut one's rows.
 // Chosen, the source showing the padlock at the completion alone: its glyphs and size, drawing it
 // through the rewind and the strokes' order and ticks, and the tick its body fills — the source's
 // stands open in white and turns blue after, the board's is blue from the completion.
@@ -33,22 +35,19 @@ const { LOCK } = run_board_theme_rk800_tables
 // The padlock's glyphs: shut, its shackle over its body's three rows and the keyhole in the
 // middle one; opening, as the source's does (369.50 to 369.70 s, frame by frame): the shackle
 // swings to the left — its right leg stays in the body, near its left corner, its left leg comes
-// free outside the body — and then stands a little higher; the body does not move. `swung` is
-// the shackle to the left with its free leg's tip, `raised` the same a row higher on its held leg,
-// `opened` the body's top edge with that one leg in it; the square beside it.
+// free outside the body; the body does not move. `swung` is the shackle to the left with its free
+// leg's tip, `opened` the body's top edge with that one leg in it; the square beside it.
 const ART = {
 	shackle: ' ┌───┐ ',
 	body: ['┌┴───┴┐', '│     │', '└─────┘'],
 	keyhole: '╹',
 	swung: ['┌───┐', '╵'],
-	raised: ['┌───┐', '╵   │'],
 	opened: '┌─┴───┐',
 	square: '■',
 }
 const WIDTH = ART.shackle.length
-// Its shackle's row in the panel — the row over it is the lifted shackle's — its strokes, the
-// cells kept between it and the tutorial's lines, and the cells the open shackle stands out to
-// its left.
+// Its shackle's row in the panel, its strokes, the cells kept between it and the tutorial's
+// lines, and the cells the open shackle stands out to its left.
 const PLACE = { top: 2, strokes: 3, clear: 1, lean: 2 }
 
 // The padlock's styles: its lines' and its body's.
@@ -105,17 +104,15 @@ function shut(pane: Pane, at: Point, strokes: number, inks: LockInks): void {
 	if (strokes > PAIR) put_in(pane, keyhole_at(at), ART.keyhole, inks.body)
 }
 
-// The padlock opening: its shackle swung to the left, its left leg free of its body, and once
-// `is_raised` a row higher with the square beside the padlock's foot; its body and keyhole stay.
-function open(pane: Pane, at: Point, inks: LockInks, is_raised: boolean): void {
+// The padlock open: its shackle swung to the left, its left leg free of its body, and once
+// `is_swung` the square beside the padlock's foot; its body and keyhole stay.
+function open(pane: Pane, at: Point, inks: LockInks, is_swung: boolean): void {
 	const [, ...rest] = ART.body
-	const left = at.x - PLACE.lean
 
-	if (is_raised) lay(pane, { x: left, y: at.y - 1 }, ART.raised, inks.line)
-	else lay(pane, { x: left, y: at.y }, ART.swung, inks.line)
+	lay(pane, { x: at.x - PLACE.lean, y: at.y }, ART.swung, inks.line)
 	lay(pane, { x: at.x, y: at.y + 1 }, [ART.opened, ...rest], inks.body)
 	put_in(pane, keyhole_at(at), ART.keyhole, inks.body)
-	if (!is_raised) return
+	if (!is_swung) return
 	put_in(pane, { x: at.x + WIDTH + 1, y: at.y + ART.body.length }, ART.square, inks.line)
 }
 
