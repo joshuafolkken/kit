@@ -149,10 +149,12 @@ function is_solo(span: GateSpan, spans: ReadonlyArray<GateSpan>): boolean {
 	return is_quiet(span.entry) && spans.every((other) => !is_overlapped(span, other))
 }
 
-// A gate that took any check's result from an earlier green run (or the whole gate's) did less work
+// A gate that took any check's result from an earlier green run (or the whole gate's), or whose unit
+// leg found nothing moved and ran no test, did less work
 // than one that ran every check, so its duration is not like the others' and is no sample.
 function is_full_run(entry: GateEntry): boolean {
-	const is_check_reused = entry.checks?.some((check) => check.is_reused === true) === true
+	const is_check_reused =
+		entry.checks?.some((check) => check.is_reused === true || check.is_unmoved === true) === true
 
 	return entry.is_reused !== true && !is_check_reused
 }

@@ -2,6 +2,6 @@
 	"reason": "the reuse filter in sample() and its tests add 4 code lines (#9222)",
 	"date": "2026-11-29",
 	"growth": {
-		"scripts.code_lines": 4
+		"scripts.code_lines": 5
 	}
 }

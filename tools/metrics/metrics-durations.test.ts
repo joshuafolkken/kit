@@ -84,8 +84,15 @@ function hourly(entries: ReadonlyArray<LedgerEntry>): ReadonlyArray<LedgerEntry>
 }
 
 // A gate that took one check's result from an earlier green run.
-function reusing(elapsed_ms: number, unit_ms: number, is_whole = false): LedgerEntry {
-	const reused_check = { label: 'lint', elapsed_ms: 1, is_passed: true, is_reused: true }
+function reusing(
+	elapsed_ms: number,
+	unit_ms: number,
+	is_whole = false,
+	is_unmoved = false,
+): LedgerEntry {
+	const reused_check = is_unmoved
+		? { label: 'unit', elapsed_ms: 1, is_passed: true, is_unmoved: true }
+		: { label: 'lint', elapsed_ms: 1, is_passed: true, is_reused: true }
 
 	return {
 		kind: 'gate',
@@ -106,6 +113,7 @@ describe('metrics_durations.from_ledger — gates that reused a check', () => {
 			...[5, 1, 3, 2, 4].map((seconds) => gate(seconds * BASELINE_MS, seconds)),
 			reusing(BASELINE_MS, 1),
 			reusing(BASELINE_MS, 1, true),
+			reusing(BASELINE_MS, 1, false, true),
 		])
 
 		expect(metrics_durations.from_ledger(entries)).toStrictEqual({ gate: 3000, unit: 3 })
