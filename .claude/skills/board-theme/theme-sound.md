@@ -37,21 +37,28 @@ The user's rules (2026-11-27, 11-28); study stage ([fidelity](theme-fidelity.md)
 
 | Kind | Rule |
 |---|---|
-| Sound effect (a beep, a click, a ping, an alarm, static, a hum) | Reproduce as it is, fidelity first, from measured partials, length, envelope, order; even a few notes |
-| Music (a melody, a theme's rhythm, a cue from the score) | Never copy. Make a melody from the original's motif with a small change |
+| Sound effect (a beep, a click, a ping, an alarm, static, a hum) | Study stage: reproduce as it is, fidelity first, from measured partials, length, envelope, order; even a few notes. Finish stage: whether a few-note sound is arranged is the user's judgement |
+| Music (a melody, a theme's rhythm, a cue from the score) | Study stage: reproduce the tune as measured, as a sound effect is; make no arrangement of your own. Finish stage: the user directs the arrangement; the original's note sequence never lands |
 
 - An effect reproducing a scene: check every sound the original plays in it; use them where
   possible, action by action (cursor landing, gauge filling, completion), not a generic palette.
 - Measure from clips: [from video](theme-video.md) → "Sound".
 - The package ships the sounds.
-- Finish stage: a sound effect stays as measured unless the user directs a change; a tune is always
-  arranged by the user's direction before it lands.
-- A sound effect (a tick, a beep, a sweep, a confirm) → reproduce it as measured: listen, analyse
-  the source's waveform, write the values down as text, synthesise from those values.
-- Anything heard as a tune (background music, a melody, a jingle) → always arranged; the original's
-  note sequence never lands. The user directs the arrangement.
-- The line between them: several pitches heard as a phrase → a tune. A short start-up sound or
-  jingle that fits that description is a tune.
+- Sound follows the wording's model ([finishing](theme-finish.md) → "Wording"; the user's
+  decision, 2026-11-29): build with the original's, list what is still the original's, change it
+  only as the user directs.
+- Study stage: a sound effect (a tick, a beep, a sweep, a confirm) and a tune (background music, a
+  melody, a jingle) alike → reproduce it as measured: analyse the source's waveform, write the
+  values down as text, synthesise from those values. Arrange, alter or hold back none on your own.
+  The user listens.
+- Finish stage: the user listens, judges and directs each arrangement. With every built sound →
+  list what is still on the original's values or note sequence, each with where it plays. Change a
+  value only as the user directs.
+- Land: a tune is arranged by the user's direction before it lands — the original's note sequence
+  never lands. A sound effect may stay as measured.
+- What to flag to the user as a tune: several pitches heard as a phrase; a short start-up sound or
+  jingle that fits that description too. Flag a borderline sound. Whether a flagged sound is a tune,
+  and how it is arranged, is the user's judgement — never decide it yourself.
 
 ## Loudness
 
