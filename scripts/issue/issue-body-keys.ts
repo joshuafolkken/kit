@@ -69,7 +69,7 @@ const VALUES = {
 	last: { ja: '最後', en: 'last' },
 	unknown: { ja: '不明', en: 'unknown' },
 	none: { ja: 'なし', en: 'none' },
-	// The kinds a no-split reason opens with past the lane target (joshuafolkken/kit#7925).
+	// The kinds a no-split reason opens with past the guide, the cap or the bar (joshuafolkken/kit#7925).
 	cannot_split: { ja: '分けられない', en: 'cannot split' },
 	better_unsplit: { ja: '分けない方が良い', en: 'better not split' },
 	slower_overall: { ja: '全体が遅くなる', en: 'slower overall' },

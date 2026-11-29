@@ -25,7 +25,7 @@ The `en` column of `issue-template.md`'s template; its rules and label table →
 <for a behavior change: `- Measurement: <the number that shows a violation (command name)>`>
 <optional: `- Priority: critical（condition <1-3>）`, `- Priority: high（<basis>）` or `- Priority: normal`>
 <the diff estimate: `- Size estimate: about <N> files / <M> lines (including tests)`, counting test changes, docs, snapshots and command listings>
-<one Issue past guide, cap or bar: `- No-split reason: <reason>`; a folded serial chain or past the lane target: `- No-split reason: <kind> — <reason>` (kinds: `split-assessment.md` → "The question")>
+<one Issue past guide, cap or bar: `- No-split reason: <reason>`; a folded serial chain: `- No-split reason: <kind> — <reason>` (kinds: `split-assessment.md` → "The question")>
 <each figure a decision used: ``- Premise: `<command>` <comparison> <figure>`` (one figure per line)>
 <carrying a `wip/` branch: `- Adopt branch: wip/<name> @ <sha>` → `scripts/issue/issue-body-adopt-branch.ts`>
 
