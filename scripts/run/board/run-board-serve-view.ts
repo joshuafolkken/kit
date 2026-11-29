@@ -71,6 +71,7 @@ interface View {
 	resize: (size: TerminalSize) => void
 	flip_sound: () => void
 	show_theme: (value: ThemeValue) => void
+	toggle_demo: () => void
 	close: () => void
 }
 
@@ -84,6 +85,7 @@ interface ViewState {
 	on_key: ((chunk: string) => void) | undefined
 	flip: (() => void) | undefined
 	show: ((value: ThemeValue) => void) | undefined
+	toggle: (() => void) | undefined
 	ending: AbortController
 }
 
@@ -186,8 +188,11 @@ function controls_of(viewer: Viewer, state: ViewState): Controls {
 		theme: (show) => {
 			state.show = show
 		},
-		shown: (theme) => {
-			said_state(viewer, { theme })
+		demo: (toggle) => {
+			state.toggle = toggle
+		},
+		shown: (theme, is_demo) => {
+			said_state(viewer, { theme, demo: is_demo })
 		},
 	}
 }
@@ -285,6 +290,7 @@ function fresh(seat: Seat): ViewState {
 		on_key: undefined,
 		flip: undefined,
 		show: undefined,
+		toggle: undefined,
 		ending: new AbortController(),
 	}
 }
@@ -296,13 +302,16 @@ function open(host: ViewHost, viewer: Viewer, seat: Seat): View {
 	const { stored } = seat
 
 	viewer.send(sized(seat.size))
-	said_state(viewer, { theme: theme_of(host, stored) ?? '', sound: sound_of(host, stored) })
+	const theme = theme_of(host, stored) ?? ''
+
+	said_state(viewer, { theme, demo: false, sound: sound_of(host, stored) })
 	void drawn(host, viewer, state, seat)
 
 	return {
 		key: (chunk) => state.on_key?.(chunk),
 		flip_sound: () => state.flip?.(),
 		show_theme: (value) => state.show?.(value),
+		toggle_demo: () => state.toggle?.(),
 		// The size is said before the frames drawn at it, so the page resizes between the two.
 		resize: (size) => {
 			state.size = size

@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { lane_environment } from '#scripts/lane/lane-environment'
 import { run_board_demo_keys } from './run-board-demo-keys'
-import { run_board_keys, type KeyInput, type KeyReading } from './run-board-keys'
+import { run_board_keys, type Controls, type KeyInput, type KeyReading } from './run-board-keys'
 import { run_board_live_sound } from './run-board-live-sound'
 import { run_board_repaint } from './run-board-repaint'
 import type { CueName } from './run-board-sound-cues'
@@ -42,8 +42,9 @@ interface ThemeKeyPorts {
 	keys?: () => KeyReading | undefined
 	// Where the board's sounds are played (`run-board-sound-desk.ts`); none, this machine.
 	player?: BoardPlayer | undefined
-	// Told the theme shown as a key or a pick changes it (`run-board-keys.ts` → `Controls`).
-	shown?: ((value: ThemeValue) => void) | undefined
+	// Told the theme shown and whether demo mode is on, as a key or a pick changes either
+	// (`run-board-keys.ts` → `Controls`).
+	shown?: ((value: ThemeValue, is_demo: boolean) => void) | undefined
 }
 
 // The keys as read, once `read_keys` has returned them; the claim and the quitter are made before.
@@ -52,6 +53,11 @@ interface KeyHolder {
 }
 
 type DemoPress = (run: ThemeRun, key: string, now_ms: number) => boolean
+
+// Who watches the board's controls told what it shows now.
+function told(run: ThemeRun, ports: ThemeKeyPorts): void {
+	ports.shown?.(run.value, run.demo !== undefined)
+}
 
 // The work shown from here on, on its idle board.
 function show(run: ThemeRun, value: ThemeValue): void {
@@ -112,6 +118,7 @@ function leave(run: ThemeRun, ports: ThemeKeyPorts): void {
 
 	run_board_live_sound.hush(ports.player)
 	if (switched !== undefined) ports.save(switched)
+	told(run, ports)
 }
 
 // The cue a real notice sounds as it shows (`run-board-cue-decision.ts`), sounded as the demo's NOTICE
@@ -140,7 +147,7 @@ function pressed(run: ThemeRun, key: string, ports: ThemeKeyPorts): void {
 	run_board_theme_run.switched(run)
 	replaced(run, before, ports)
 	cued(run, key, ports)
-	ports.shown?.(run.value)
+	told(run, ports)
 }
 
 // joshuafolkken/kit#9182: a work picked by its value, not by a key (a served view's menu): shown as
@@ -150,7 +157,6 @@ function pick(run: ThemeRun, value: ThemeValue, ports: ThemeKeyPorts): void {
 	if (run.demo === undefined) run_board_theme_run.enter_demo(run)
 	show(run, value)
 	leave(run, ports)
-	ports.shown?.(run.value)
 }
 
 // Each key in demo mode, in the order typed; `/` leaves it, dropping the keys after it.
@@ -166,6 +172,16 @@ function demo_chunk(run: ThemeRun, chunk: string, ports: ThemeKeyPorts): void {
 	}
 }
 
+// Demo mode entered: the sound of what was on screen ended, and every key taken until it is left.
+function enter(run: ThemeRun, holder: KeyHolder, ports: ThemeKeyPorts): void {
+	run_board_theme_run.enter_demo(run)
+	run_board_live_sound.hush(ports.player)
+	take_keys(run, holder.keys?.intercept, (keys = '') => {
+		demo_chunk(run, keys, ports)
+	})
+	told(run, ports)
+}
+
 // The board's keys' claim: `/` enters demo mode and takes every key after it until it leaves.
 function claim_of(
 	run: ThemeRun,
@@ -174,14 +190,31 @@ function claim_of(
 ): (chunk: string) => boolean {
 	return (chunk) => {
 		if (!chunk.includes(DEMO_KEY)) return false
-		run_board_theme_run.enter_demo(run)
-		run_board_live_sound.hush(ports.player)
-		take_keys(run, holder.keys?.intercept, (keys = '') => {
-			demo_chunk(run, keys, ports)
-		})
+		enter(run, holder, ports)
 
 		return true
 	}
+}
+
+// joshuafolkken/kit#9182: demo mode entered or left by other than its key (a served view's menu), as
+// the key does either.
+function toggle(run: ThemeRun, holder: KeyHolder, ports: ThemeKeyPorts): void {
+	if (run.demo === undefined) enter(run, holder, ports)
+	else leave(run, ports)
+}
+
+// The board's controls handed what works it: a theme picked, demo mode toggled.
+function controlled(
+	run: ThemeRun,
+	{ holder, ports }: { holder: KeyHolder; ports: ThemeKeyPorts },
+	controls: Controls = {},
+): void {
+	controls.theme?.((value) => {
+		pick(run, value, ports)
+	})
+	controls.demo?.(() => {
+		toggle(run, holder, ports)
+	})
 }
 
 // The launch's opening skipped by any key: its sound cut and closed by its last sound, as the board
@@ -306,9 +339,7 @@ function read_theme_keys<Ports extends ThemePorts>(
 	const holder: KeyHolder = { keys: undefined }
 	const key_ports = { ...key_ports_of(ports, holder), save }
 
-	ports.keys?.controls?.theme?.((value) => {
-		pick(run, value, key_ports)
-	})
+	controlled(run, { holder, ports: key_ports }, ports.keys?.controls)
 	const input = ending_input(ports.keys, run, holder, key_ports)
 
 	holder.keys = run_board_keys.read_keys(input, {

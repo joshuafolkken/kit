@@ -17,9 +17,11 @@ import { run_board_theme_run } from './run-board-theme-run'
 // among them), closed by a pick, Esc — which then is not the board's — or a touch outside. The sound
 // button's tap is also what lets the browser sound at all (`run-board-serve-audio.ts`): while the
 // switch is on and the browser has not let the page sound yet, the button is dashed and its tap only
-// unlocks. The text size is the terminal's font size, kept in this browser beside the theme; the
-// terminal is fitted again and the board laid out at the new size. Full screen is offered only where
-// the browser has it, and follows `fullscreenchange`.
+// unlocks. The menu's last entry, under a rule, is demo mode: entered and left as by its key, marked
+// while the view is in it. The text size is a percentage as a browser's zoom is, of eleven steps,
+// and sets the terminal's font size; it is kept in this browser beside the theme as `scale` (an
+// earlier `zoom` in pixels is not read); the terminal is fitted again and the board laid out anew.
+// Full screen is offered only where the browser has it, and follows `fullscreenchange`.
 
 const NO_THEME_LABEL = 'none'
 const THEMES = run_board_theme_run.THEME_VALUES.map((value) => ({
@@ -56,6 +58,7 @@ const CONTROLS_STYLE = `
 #theme-menu button { flex: none; border: 0; border-radius: 0; background: none; text-align: left; padding: 0 14px 0 34px; }
 #theme-menu button[aria-checked="true"] { background: rgba(255, 255, 255, .16); }
 #theme-menu button[aria-checked="true"]::before { content: '\\2713'; position: absolute; left: 12px; }
+#theme-menu #demo-item { border-top: 1px solid rgba(255, 255, 255, .65); }
 `
 
 const CONTROLS_HTML = `<div id="controls" role="toolbar" aria-label="Board controls">
@@ -78,7 +81,12 @@ const CONTROLS_HTML = `<div id="controls" role="toolbar" aria-label="Board contr
 const CONTROLS_SCRIPT = `
 const board_controls = (() => {
 	const THEMES = ${JSON.stringify(THEMES)}
-	const ZOOM = { least: 8, most: 32, usual: 14 }
+	// The text sizes, as a browser's zoom names them: percent of the usual font size, these and no
+	// others. The font size is the exact share — xterm.js takes a fractional one as it is — so every
+	// step is its own size; rounded to whole pixels, 75 and 80 would be one.
+	const STEPS = [75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300]
+	const USUAL = 100
+	const USUAL_FONT_PX = 14
 	const AWAKE_MS = 3000
 	const by_id = (id) => document.getElementById(id)
 	const root = by_id('controls')
@@ -87,15 +95,19 @@ const board_controls = (() => {
 	const sound_button = by_id('sound-button')
 	const zoom_value = by_id('zoom-value')
 	const full_button = by_id('fullscreen-button')
-	const shown = { theme: '', sound: true, zoom: ZOOM.usual }
+	const demo_item = document.createElement('button')
+	const shown = { theme: '', is_demo: false, sound: true, zoom: USUAL }
 	let ports
 	let asleep
 
 	// A stored size that is no whole number within the bounds is the usual one.
 	function zoom_of(kept) {
-		const size = kept?.zoom
+		return STEPS.includes(kept?.scale) ? kept.scale : USUAL
+	}
 
-		return Number.isInteger(size) && size >= ZOOM.least && size <= ZOOM.most ? size : ZOOM.usual
+	// The one place a percentage becomes the terminal's font size.
+	function font_of(percent) {
+		return (USUAL_FONT_PX * percent) / USUAL
 	}
 
 	function wake() {
@@ -114,13 +126,14 @@ const board_controls = (() => {
 
 	function draw_theme() {
 		for (const item of menu.children) item.setAttribute('aria-checked', String(item.dataset.value === shown.theme))
+		demo_item.setAttribute('aria-checked', String(shown.is_demo))
 		theme_button.setAttribute('aria-label', 'Theme: ' + (THEMES.find((theme) => theme.value === shown.theme)?.label ?? shown.theme))
 	}
 
 	function draw_zoom() {
-		zoom_value.textContent = String(shown.zoom)
-		by_id('zoom-out').disabled = shown.zoom <= ZOOM.least
-		by_id('zoom-in').disabled = shown.zoom >= ZOOM.most
+		zoom_value.textContent = String(shown.zoom) + '%'
+		by_id('zoom-out').disabled = shown.zoom === STEPS[0]
+		by_id('zoom-in').disabled = shown.zoom === STEPS.at(-1)
 	}
 
 	function draw_full() {
@@ -149,9 +162,12 @@ const board_controls = (() => {
 		else ports.send({ type: 'flip' })
 	}
 
-	function zoom_to(size) {
-		const next = Math.min(ZOOM.most, Math.max(ZOOM.least, size))
+	// The step that many places from the one shown, none past either end.
+	function step(by) {
+		return STEPS[STEPS.indexOf(shown.zoom) + by] ?? shown.zoom
+	}
 
+	function zoom_to(next) {
 		if (next === shown.zoom) return
 		shown.zoom = next
 		draw_zoom()
@@ -166,9 +182,9 @@ const board_controls = (() => {
 	const TAPS = {
 		'theme-button': () => (menu.hidden ? open_menu() : close_menu()),
 		'sound-button': tap_sound,
-		'zoom-out': () => zoom_to(shown.zoom - 1),
-		'zoom-in': () => zoom_to(shown.zoom + 1),
-		'zoom-value': () => zoom_to(ZOOM.usual),
+		'zoom-out': () => zoom_to(step(-1)),
+		'zoom-in': () => zoom_to(step(1)),
+		'zoom-value': () => zoom_to(USUAL),
 		'fullscreen-button': toggle_full,
 	}
 
@@ -177,8 +193,8 @@ const board_controls = (() => {
 
 		if (button === null || ports === undefined) return
 		wake()
-		if (button.dataset.value !== undefined) {
-			ports.send({ type: 'theme', value: button.dataset.value })
+		if (button.parentElement === menu) {
+			ports.send(button === demo_item ? { type: 'demo' } : { type: 'theme', value: button.dataset.value })
 			close_menu()
 		} else TAPS[button.id]?.()
 		// Worked from a keyboard, the button held the focus: the keys go back to the board.
@@ -197,6 +213,13 @@ const board_controls = (() => {
 			item.textContent = theme.label
 			menu.append(item)
 		}
+
+		// Demo mode is no theme: last in the menu, under a rule, nearest the button it opened from.
+		demo_item.type = 'button'
+		demo_item.id = 'demo-item'
+		demo_item.setAttribute('role', 'menuitemcheckbox')
+		demo_item.textContent = 'demo'
+		menu.append(demo_item)
 
 		full_button.hidden = document.fullscreenEnabled !== true
 		// A tap or a click on a button leaves the focus where it was.
@@ -226,12 +249,13 @@ const board_controls = (() => {
 	// What the view says the buttons show: the theme, the sound switch, or both.
 	function state(message) {
 		if (typeof message.theme === 'string') shown.theme = message.theme
+		if (typeof message.demo === 'boolean') shown.is_demo = message.demo
 		if (typeof message.sound === 'boolean') shown.sound = message.sound
 		draw_theme()
 		draw_sound()
 	}
 
-	return { attach, state, zoom_of }
+	return { attach, state, zoom_of, font_of }
 })()
 `
 

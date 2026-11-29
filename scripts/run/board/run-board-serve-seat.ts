@@ -38,8 +38,10 @@ const STORED_VERSION = 1
 const PING_KIND = 'ping'
 const PONG_KIND = 'pong'
 const KEY_KIND = 'key'
-// The page's buttons: the sound switch flipped, and a theme picked by its value.
+// The page's buttons: the sound switch flipped, a theme picked by its value, and demo mode entered or
+// left.
 const FLIP_KIND = 'flip'
+const DEMO_KIND = 'demo'
 const THEME_KIND = 'theme'
 const NOTHING_STORED: Stored = { folded: undefined, theme: undefined, sound: undefined }
 const name = z.string().max(MAX_NAME)
@@ -60,6 +62,7 @@ const message_schema = z.discriminatedUnion('type', [
 	}),
 	z.object({ type: z.literal(PING_KIND), at: z.number() }),
 	z.object({ type: z.literal(FLIP_KIND) }),
+	z.object({ type: z.literal(DEMO_KIND) }),
 	z.object({ type: z.literal(THEME_KIND), value: name }),
 ])
 
@@ -135,8 +138,14 @@ function themed(view: View | undefined, value: string): void {
 
 // One of the page's buttons.
 function pressed(view: View | undefined, message: ButtonMessage): void {
+	if (message.type === THEME_KIND) {
+		themed(view, message.value)
+
+		return
+	}
+
 	if (message.type === FLIP_KIND) view?.flip_sound()
-	else themed(view, message.value)
+	else view?.toggle_demo()
 }
 
 // A key or a button worked before the view started is dropped.

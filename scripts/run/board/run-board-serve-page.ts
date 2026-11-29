@@ -61,7 +61,7 @@ const terminal = new Terminal({
 	cursorBlink: false,
 	scrollback: 0,
 	fontFamily: 'Menlo, Monaco, "SF Mono", Consolas, "DejaVu Sans Mono", monospace',
-	fontSize: board_controls.zoom_of(stored()),
+	fontSize: board_controls.font_of(board_controls.zoom_of(stored())),
 	theme: { background: '#000000' },
 })
 const fit = new FitAddon.FitAddon()
@@ -112,7 +112,7 @@ function keep(message) {
 	if (Array.isArray(message.folded)) kept.folded = message.folded
 	if (typeof message.theme === 'string') kept.theme = message.theme
 	if (typeof message.sound === 'boolean') kept.sound = message.sound
-	if (Number.isInteger(message.zoom)) kept.zoom = message.zoom
+	if (typeof message.scale === 'number') kept.scale = message.scale
 
 	try {
 		localStorage.setItem(STORE_KEY, JSON.stringify(kept))
@@ -126,7 +126,7 @@ function kept_for_board() {
 	const kept = stored()
 
 	if (kept === undefined) return undefined
-	const { zoom, ...rest } = kept
+	const { zoom, scale, ...rest } = kept
 
 	return rest
 }
@@ -145,11 +145,11 @@ function report_size(is_first) {
 	send({ type: 'size', columns: size.cols, rows: size.rows, stored: is_first ? kept_for_board() : undefined })
 }
 
-// The text size is the terminal's font size: kept here, and the size the window now fits said to the
-// board, which lays itself out again.
-function set_zoom(size) {
-	terminal.options.fontSize = size
-	keep({ zoom: size })
+// The text size, a percentage, sets the terminal's font size: kept here, and the size the window now
+// fits said to the board, which lays itself out again.
+function set_zoom(percent) {
+	terminal.options.fontSize = board_controls.font_of(percent)
+	keep({ scale: percent })
 	report_size(false)
 }
 
@@ -211,7 +211,7 @@ board_stats?.attach(terminal, send)
 board_controls.attach({
 	send,
 	set_zoom,
-	zoom: terminal.options.fontSize,
+	zoom: board_controls.zoom_of(stored()),
 	audio: board_audio,
 	focus: () => terminal.focus(),
 })
