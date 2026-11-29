@@ -1,0 +1,7 @@
+{
+	"growth": {
+		"scripts.code_lines": 5
+	},
+	"reason": "A granted producer's exact frozen install in its own worktree needs its own predicate (is_frozen_install, is_producer_work) #9195",
+	"date": "2026-11-29"
+}
