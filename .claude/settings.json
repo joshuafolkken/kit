@@ -139,6 +139,18 @@
 					}
 				]
 			}
+		],
+		"SubagentStop": [
+			{
+				"matcher": "",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "sh \"$CLAUDE_PROJECT_DIR/scripts/hooks/run-hook.sh\" subagent-stop",
+						"timeout": 20
+					}
+				]
+			}
 		]
 	}
 }

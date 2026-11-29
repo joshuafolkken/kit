@@ -4,11 +4,14 @@ import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { git_spawn_sync } from '#scripts/git/git-spawn-sync'
 import { hook_decision } from '#scripts/josh/hook-decision'
 import { stamp_file } from '#scripts/josh/stamp-file'
+import { lane_paths } from '#scripts/lane/lane-paths'
 import { json_value } from '#scripts/lib/json-value'
+import { git_argv } from '#scripts/rules/git-argv'
 import { time_bundle_call } from '#scripts/time-runtime/time-bundle-call'
 import { time_shell } from '#scripts/time-runtime/time-shell'
 import { z } from 'zod'
 import { implementation_authority } from './implementation-authority'
+import { implementation_shell_deny_git } from './implementation-shell-deny-git'
 import { step_zero_notice } from './step-zero-notice'
 
 // **A consultation session's shell is judged by what it left in the tree, not by its text**
@@ -35,6 +38,10 @@ const BEFORE_CALL_DIRECTORY = 'before-call'
 const STAMP_EXTENSION = '.json'
 // Any run of characters a path word does not carry: quotes, spaces, operators.
 const PATH_BREAK = /[^\w./-]+/u
+// The operators that start another command on the line: `&&`, `||`, `|` and `;`.
+const SEGMENT_BREAK = /&&|\|\|?|;/u
+const CHANGE_DIRECTORY = 'cd'
+const GIT = 'git'
 const snapshot_schema = z.record(z.string(), z.string())
 
 type Snapshot = Record<string, string>
@@ -191,13 +198,42 @@ function moved_entries(transcript: string, root: string): Moved {
 	}
 }
 
-// A whole word of `command` is `file`, relative or under an absolute root — `src/app.ts` does not
-// name `src/app.tsx`. A read (`cat`, `grep`, a reading `josh` command — `time_bundle_call`'s reading)
-// names a file without writing it, so a change to one it reads is another writer's.
-function names(command: string, file: string): boolean {
-	if (time_bundle_call.bash_facts(command).is_bundleable) return false
+// A segment that changes no file: a read `time_bundle_call` knows (`cat`, `ls`, `stat`, a reading
+// `josh` command), a `cd`, or a git subcommand the shell deny list does not call a write (`git log`).
+function is_read_segment(segment: string): boolean {
+	const call = git_argv.program_of(segment)
 
-	return command.split(PATH_BREAK).some((word) => word === file || word.endsWith(`/${file}`))
+	if (call?.name === CHANGE_DIRECTORY) return true
+
+	if (call?.name === GIT) {
+		return implementation_shell_deny_git.refusal(segment, call.args) === undefined
+	}
+
+	return time_bundle_call.bash_facts(segment).is_bundleable
+}
+
+// **A read-only line writes nothing, so a change to a file it names is another writer's**
+// (joshuafolkken/kit#9214): every segment reads and no redirection writes.
+function is_read_only(command: string): boolean {
+	if (time_bundle_call.bash_facts(command).may_write) return false
+
+	return command.split(SEGMENT_BREAK).every((segment) => is_read_segment(segment))
+}
+
+// A path under another worker's `.claude/worktrees/<name>` names that worker's file, never this
+// checkout's (joshuafolkken/kit#9214).
+function is_own_word(word: string): boolean {
+	return lane_paths.checkout_of(word) === word
+}
+
+// A whole word of `command` is `file`, relative or under an absolute root — `src/app.ts` does not
+// name `src/app.tsx`. A read-only line names a file without writing it.
+function names(command: string, file: string): boolean {
+	if (is_read_only(command)) return false
+
+	return command
+		.split(PATH_BREAK)
+		.some((word) => is_own_word(word) && (word === file || word.endsWith(`/${file}`)))
 }
 
 // Splits the moved files into the ones `command` names, this shell's, and the rest, `unknown`.
@@ -305,6 +341,6 @@ function respond(raw_payload: string): void {
 	if (envelope !== undefined) process.stdout.write(`${envelope}\n`)
 }
 
-const bash_revert = { is_shell, respond, revert, stamp }
+const bash_revert = { dirty_entries, is_shell, respond, revert, stamp }
 
 export { bash_revert }

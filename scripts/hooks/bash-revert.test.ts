@@ -277,6 +277,29 @@ describe('bash_revert reading the paths its command names', () => {
 	})
 })
 
+describe('bash_revert with a line that cannot have written the file it names', () => {
+	it.each([`ls -lT ${APP}`, `stat ${APP}`, `git log -- ${APP}`, `cd src && ls -l app.ts`])(
+		'does not take a path the read-only line %s names',
+		(command) => {
+			stamp()
+			write(APP, WRITTEN)
+
+			expect(revert(command)).toContain(`left in place: ${APP}.`)
+			expect(read(APP)).toBe(WRITTEN)
+		},
+	)
+
+	it("does not take a path under another worker's worktree", () => {
+		stamp()
+		write(APP, WRITTEN)
+
+		const other = `${root()}/.claude/worktrees/producer-w1/${APP}`
+
+		expect(revert(`node write.mjs '${other}'`)).toContain(`left in place: ${APP}.`)
+		expect(read(APP)).toBe(WRITTEN)
+	})
+})
+
 describe('bash_revert in an implementation session', () => {
 	it('neither stamps nor reverts', () => {
 		vi.stubEnv(agent_session_role.KEY, 'worker')
