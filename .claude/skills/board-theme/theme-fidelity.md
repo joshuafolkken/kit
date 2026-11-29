@@ -11,8 +11,14 @@ A faithful reproduction is a working step, never the finished theme.
 | Stage | Do |
 |---|---|
 | 1. Study | In the work tree, measure the original on video and bring look and sound as close as possible. Add no invention of your own — else the result comes out unlike the work. Everything below is this stage's method |
-| 2. Finish | The user adds touches that differ from the original: on-screen wording, sounds, effects. List the parts still verbatim (the original's wording; a sound matched value for value to one measured effect) for the user to replace. Propose nothing unasked; add only what the user directs |
+| 2. Finish | The user adds touches that differ from the original: on-screen wording, sounds, effects. List the parts still verbatim (the original's wording; a tune still on the original's note sequence — [sound](theme-sound.md) → "The original's sound") for the user to replace. Propose nothing unasked; add only what the user directs |
 | 3. Land | File the Issue only after stage 2: `SKILL.md` → "5." |
+
+- Study and finish happen in the work tree only. There the original's names and wording stay: the
+  reproduction is study material, never the product.
+- What lands on main is the finished theme: an original theme inspired by the work, after the user
+  replaced every title, coined name and signature phrase and added their own touches. Who replaces,
+  and what may stay on the user's decision: [finishing](theme-finish.md) → "Wording".
 
 ## One event, one scene
 

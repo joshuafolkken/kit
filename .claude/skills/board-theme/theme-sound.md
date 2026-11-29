@@ -44,8 +44,14 @@ The user's rules (2026-11-27, 11-28); study stage ([fidelity](theme-fidelity.md)
   possible, action by action (cursor landing, gauge filling, completion), not a generic palette.
 - Measure from clips: [from video](theme-video.md) → "Sound".
 - The package ships the sounds.
-- Finish stage: the user listens and rearranges to taste. Measured values are the start, not the
-  finished sound; change a value only as the user directs.
+- Finish stage: a sound effect stays as measured unless the user directs a change; a tune is always
+  arranged by the user's direction before it lands.
+- A sound effect (a tick, a beep, a sweep, a confirm) → reproduce it as measured: listen, analyse
+  the source's waveform, write the values down as text, synthesise from those values.
+- Anything heard as a tune (background music, a melody, a jingle) → always arranged; the original's
+  note sequence never lands. The user directs the arrangement.
+- The line between them: several pitches heard as a phrase → a tune. A short start-up sound or
+  jingle that fits that description is a tune.
 
 ## Loudness
 

@@ -87,6 +87,15 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 - Only after the finish stage, when the user says to file it (`kickoff new`). The Issue describes
   the theme as it then is: an homage with the user's own design. Scope: the branch taken in
   unchanged, plus tests, gate and review.
+- Before handing the branch over → search the theme's sources, tests and goldens for every name on
+  the replace list ([finishing](theme-finish.md) → "Wording"), letter-spaced forms too → 0 hits. A
+  name kept on the user's decision → list it with the reason.
+- The Issue body and the PR body carry a correspondence table:
+  - words replaced (original → now);
+  - effects and sounds changed from the original;
+  - words kept on the user's decision, each with its reason;
+  - sounds ([sound](theme-sound.md) → "The original's sound"): a sound effect "synthesised from
+    measured values, no recording"; a tune "original's note sequence → arranged".
 - Found but not started in the session → out of the brief; list it in the reply for the user.
 - The brief carries the decided numbers and the existing behavior that must not change, and lists
   the items kept as in the original apart from the items changed on purpose.

@@ -62,8 +62,10 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// than trimming it (2026-11-29, as relayed to the producing agent).
 	{ path: '.claude/skills/board-theme/SKILL.md', bytes: 12_288 },
 	{ path: '.claude/skills/board-theme/render-cost.md', bytes: 4096 },
-	// Reproducing the original: one scene an event, the audit and its closing list.
-	{ path: '.claude/skills/board-theme/theme-fidelity.md', bytes: 4096 },
+	// Reproducing the original: one scene an event, the audit and its closing list. Crossed the 4096
+	// block with each stage's scope (work tree only; what lands on main), under the user's standing
+	// permission to raise rather than trim (2026-11-29).
+	{ path: '.claude/skills/board-theme/theme-fidelity.md', bytes: 8192 },
 	// The finish stage's rules: wording, reading time, placing, working (the user's, 2026-11-29).
 	{ path: '.claude/skills/board-theme/theme-finish.md', bytes: 4096 },
 	// The theme rules, sound and wiring split out of SKILL.md (joshuafolkken/kit#8917). The rules,
