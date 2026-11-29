@@ -62,9 +62,10 @@ const ENTER = { step: 2, pause: 2, fade: 4 }
 // ROW's moments and clues are `run-board-theme-rk800-clues.ts`.
 
 // ROW's padlock (video JASyd9kQqnM, 370 s; `run-board-theme-rk800-lock.ts`): the ticks after the
-// lane has typed at which its shackle lifts clear — this theme's choice, inside the measured 20 to
-// 30 ticks the game's takes to stand open and blue; a ROW's sounds read `open` too.
-const LOCK = { open: 8 }
+// lane has typed at which its shackle starts to swing clear — this theme's choice, inside the
+// measured 20 to 30 ticks the game's takes to stand open and blue; a ROW's sounds read `open` too —
+// and the ticks its swing takes before it stands raised, as the game's (369.50 to 369.70 s).
+const LOCK = { open: 8, swing: 4 }
 
 const run_board_theme_rk800_tables = {
 	ENTER,
