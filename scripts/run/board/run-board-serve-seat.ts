@@ -1,0 +1,163 @@
+import { json_value } from '#scripts/lib/json-value'
+import type { RawData, WebSocket } from 'ws'
+import { z } from 'zod'
+import { run_board_fold } from './run-board-fold'
+import { run_board_frame_loop } from './run-board-frame-loop'
+import {
+	run_board_serve_view,
+	type Seat,
+	type Stored,
+	type View,
+	type Viewer,
+	type ViewHost,
+} from './run-board-serve-view'
+import { run_board_theme_run } from './run-board-theme-run'
+
+// joshuafolkken/kit#9182: one browser's socket seated at a served board. The page's first message is
+// the size its window fits with what it kept in its storage — the folds and the theme — and the view
+// (`run-board-serve-view.ts`) starts on it, so its first frame is already at that size, in that theme
+// and with those folds. A page that sends none within `SEAT_WAIT_MS` is drawn as one that kept nothing,
+// at the default size. Every later size resizes the view, a key is typed on it, and a ping is answered
+// at once with the time it carries, outside the board, so the page's stats can tell the network's part
+// of a lag (`run-board-serve-stats.ts`).
+//
+// What a page says it kept is never trusted: its shape and lengths are bounded, a section or a theme
+// this board does not know is dropped, and what is left only ever picks among the board's own values.
+
+const SEAT_WAIT_MS = 2000
+// The longest side a browser may ask for, and the longest input taken from one message — a paste or a
+// burst of the terminal's own reports fits; the board reads the bytes as they are.
+const MAX_SIDE = 1000
+const MAX_KEYS = 4096
+// The longest name, and the most names, read out of what a page kept.
+const MAX_NAME = 32
+const MAX_NAMES = 32
+// The version of what a page keeps; content of another version is read as nothing kept.
+const STORED_VERSION = 1
+const PING_KIND = 'ping'
+const PONG_KIND = 'pong'
+const KEY_KIND = 'key'
+const NOTHING_STORED: Stored = { folded: undefined, theme: undefined }
+const name = z.string().max(MAX_NAME)
+const side = z.number().int().min(1).max(MAX_SIDE)
+const stored_schema = z.object({
+	version: z.literal(STORED_VERSION),
+	folded: z.array(name).max(MAX_NAMES).optional(),
+	theme: name.optional(),
+})
+const message_schema = z.discriminatedUnion('type', [
+	z.object({ type: z.literal(KEY_KIND), data: z.string().max(MAX_KEYS) }),
+	z.object({
+		type: z.literal(run_board_serve_view.SIZE_KIND),
+		columns: side,
+		rows: side,
+		stored: z.unknown().optional(),
+	}),
+	z.object({ type: z.literal(PING_KIND), at: z.number() }),
+])
+
+type Kept = z.infer<typeof stored_schema>
+
+// What a seat holds until its socket closes: its view once it started, and the wait for the page's
+// first message.
+interface SeatState {
+	view: View | undefined
+	wait: NodeJS.Timeout | undefined
+}
+
+// The sections a page kept folded that this board has; none where it kept no folds.
+function folded_of(kept: Kept): Stored['folded'] {
+	if (kept.folded === undefined) return undefined
+	const names = new Set(kept.folded)
+
+	return new Set(run_board_fold.SECTIONS.filter((section) => names.has(section)))
+}
+
+// What a page kept, as far as this board knows it; nothing where it is not what a page of this version
+// writes.
+function stored_of(value: unknown): Stored {
+	const kept = stored_schema.safeParse(value)
+
+	if (!kept.success) return NOTHING_STORED
+	const theme = run_board_theme_run.THEME_VALUES.find((known) => known === kept.data.theme)
+
+	return { folded: folded_of(kept.data), theme }
+}
+
+function text_of(data: RawData): string {
+	return Buffer.isBuffer(data) ? data.toString('utf8') : ''
+}
+
+function viewer_of(socket: WebSocket): Viewer {
+	return {
+		send: (message) => {
+			if (socket.readyState === socket.OPEN) socket.send(message)
+		},
+		queued: () => socket.bufferedAmount,
+		close: () => {
+			socket.close()
+		},
+	}
+}
+
+// The view started, once: on the page's first size or as its wait runs out.
+function begin(state: SeatState, host: ViewHost, viewer: Viewer, from: Seat): void {
+	clearTimeout(state.wait)
+	state.view ??= run_board_serve_view.open(host, viewer, from)
+}
+
+type BoardMessage = Exclude<z.infer<typeof message_schema>, { type: typeof PING_KIND }>
+
+// A key typed before the view started is dropped; the first size starts the view, a later one resizes
+// it.
+function to_view(state: SeatState, message: BoardMessage, start: (seat: Seat) => void): void {
+	if (message.type === KEY_KIND) {
+		state.view?.key(message.data)
+
+		return
+	}
+
+	const size = { rows: message.rows, columns: message.columns }
+
+	if (state.view === undefined) start({ size, stored: stored_of(message.stored) })
+	else state.view.resize(size)
+}
+
+// A message that is none of a key, a size or a ping is dropped.
+function take(state: SeatState, text: string, viewer: Viewer, start: (seat: Seat) => void): void {
+	const message = json_value.parse_with(text, message_schema)
+
+	if (message === undefined) return
+	if (message.type === PING_KIND) viewer.send(JSON.stringify({ type: PONG_KIND, at: message.at }))
+	else to_view(state, message, start)
+}
+
+// The socket seated: its view ends with it, and a wait still running is cut.
+function seat(host: ViewHost, socket: WebSocket): void {
+	const viewer = viewer_of(socket)
+	const state: SeatState = { view: undefined, wait: undefined }
+
+	function start(from: Seat): void {
+		begin(state, host, viewer, from)
+	}
+
+	function leave(): void {
+		clearTimeout(state.wait)
+		state.view?.close()
+	}
+
+	state.wait = setTimeout(start, SEAT_WAIT_MS, {
+		size: run_board_frame_loop.DEFAULT_SIZE,
+		stored: NOTHING_STORED,
+	})
+	socket.on('message', (data) => {
+		take(state, text_of(data), viewer, start)
+	})
+	socket.on('close', leave)
+	socket.on('error', leave)
+}
+
+const run_board_serve_seat = { SEAT_WAIT_MS, STORED_VERSION, seat, stored_of, take }
+
+export { run_board_serve_seat }
+export type { SeatState }

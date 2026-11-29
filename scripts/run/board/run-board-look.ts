@@ -1,5 +1,5 @@
 import { run_board_icons, type Icons } from './run-board-icons'
-import { run_board_serve, type Surface } from './run-board-serve'
+import { run_board_serve, type Surface, type Watch } from './run-board-serve'
 import { run_board_serve_option, type ServeOptions } from './run-board-serve-option'
 import { run_board_sound_option } from './run-board-sound-option'
 import { run_board_theme, type Theme } from './run-board-theme'
@@ -11,8 +11,10 @@ interface BoardLook {
 	theme: Theme | undefined
 	icons: Icons
 	is_sound_on?: boolean | undefined
-	// joshuafolkken/kit#9182: the browsers a served board is drawn on in place of the terminal.
+	// joshuafolkken/kit#9182: a served board is live with no terminal drawing it, and is watched as a
+	// view per browser in place of the one board a terminal draws (`run-board-serve.ts`).
 	surface?: Surface | undefined
+	watch?: Watch | undefined
 }
 
 // `serve` is the serving `--serve` asked for (`run-board-serve-option.ts`); none draws on the terminal.
@@ -89,7 +91,7 @@ async function served_look(choice: LookChoice): Promise<BoardLook | undefined> {
 
 	process.stdout.write(`${SERVED_NOTICE} ${started.url}\n`)
 
-	return { ...choice.look, surface: started.surface }
+	return { ...choice.look, surface: started.surface, watch: started.watch }
 }
 
 // `draw` run with the choice's look, answering the command's exit code.

@@ -2,33 +2,41 @@ import { readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { createRequire } from 'node:module'
 import type { AddressInfo } from 'node:net'
-import { json_value } from '#scripts/lib/json-value'
-import type { RawData, WebSocket } from 'ws'
-import { z } from 'zod'
-import { run_board_fold_store } from './run-board-fold-store'
-import { run_board_frame_loop } from './run-board-frame-loop'
-import { run_board_keys } from './run-board-keys'
-import { run_board_paint } from './run-board-paint'
-import { run_board_screen } from './run-board-screen'
-import { run_board_serve_hub, type Hub } from './run-board-serve-hub'
+import { run_board_live_sound } from './run-board-live-sound'
+import { run_board_serve_hub } from './run-board-serve-hub'
 import type { ServeOptions } from './run-board-serve-option'
 import { run_board_serve_page } from './run-board-serve-page'
+import { run_board_serve_seat } from './run-board-serve-seat'
+import type { ViewHost } from './run-board-serve-view'
 import type { BoardPorts } from './run-board-state'
+import type { Theme } from './run-board-theme-defs'
 
-// joshuafolkken/kit#9182: `josh run:board --serve <port>` — the live board drawn in a browser. One
-// port answers the page (`run-board-serve-page.ts`), xterm.js's files and the socket the board's bytes
-// go out on; the browser's size and keys come back on it (`run-board-serve-hub.ts`). The board's own
-// writes, size and keys are these in place of the terminal's, so nothing it draws differs.
+// joshuafolkken/kit#9182: `josh run:board --serve <port>` — the live board drawn in browsers. One port
+// answers the page (`run-board-serve-page.ts`), xterm.js's files and the sockets. Every browser is
+// drawn a board of its own — its size, theme and folds (`run-board-serve-view.ts`) — over the one
+// round the server reads and the one sound it plays (`run-board-serve-hub.ts`); the server's own
+// terminal draws none.
 
-// What a served board is drawn through in place of the terminal.
-type Surface = Pick<
-	BoardPorts,
-	'write' | 'drained' | 'settle' | 'whole_frame_due' | 'size' | 'is_tty' | 'keys' | 'color_depth'
->
+// What a served board takes in place of the terminal's: it is live though no terminal draws it.
+type Surface = Pick<BoardPorts, 'is_tty'>
+
+// The served board run on the server's ports until the process ends, in place of the one board a
+// terminal draws (`run-board-live.ts` → `watch`).
+type Watch = (
+	board: BoardPorts,
+	theme: Theme | undefined,
+	failed?: ViewHost['failed'],
+) => Promise<void>
 
 interface Served {
 	surface: Surface
+	watch: Watch
 	url: string
+}
+
+// What the sockets are seated at: none until the board is watched.
+interface Seats {
+	host: ViewHost | undefined
 }
 
 interface Unbound {
@@ -68,26 +76,11 @@ const ASSETS: ReadonlyMap<string, Asset> = new Map([
 ])
 const REQUIRE = createRequire(import.meta.url)
 const UNBOUND_NOTICE = 'josh run:board: cannot serve on'
-// The longest side a browser may ask for, and the longest input taken from one message — a paste or a
-// burst of the terminal's own reports fits; the board reads the bytes as they are.
-const MAX_SIDE = 1000
-const MAX_KEYS = 4096
-const PING_KIND = 'ping'
-const PONG_KIND = 'pong'
-const side = z.number().int().min(1).max(MAX_SIDE)
-const message_schema = z.discriminatedUnion('type', [
-	z.object({ type: z.literal('key'), data: z.string().max(MAX_KEYS) }),
-	z.object({ type: z.literal(run_board_serve_hub.SIZE_KIND), columns: side, rows: side }),
-	z.object({ type: z.literal(PING_KIND), at: z.number() }),
-])
 // The colors xterm.js draws, whatever terminal the server was started from — or none: the board's
 // text is colored by what stdout answers (`run-board-paint.ts`).
 const RGB_COLOR_LEVEL = '3'
 const FORCE_COLOR = 'FORCE_COLOR'
 const COLOR_OFF = ['NO_COLOR', 'NODE_DISABLE_COLORS']
-// The live board's screen: the bytes it enters with are what a browser that joins starts from, and
-// the ones it leaves with end what is written to browsers.
-const SCREEN = run_board_screen.screen_of('live')
 
 // A file this install does not have answers as a path nothing is served on.
 async function asset_reply(asset: Asset): Promise<Reply> {
@@ -121,98 +114,8 @@ function is_own_origin(origin: string | undefined, host: string | undefined): bo
 	return URL.canParse(origin) && new URL(origin).host === host
 }
 
-function text_of(data: RawData): string {
-	return Buffer.isBuffer(data) ? data.toString('utf8') : ''
-}
-
-type BoardMessage = Exclude<z.infer<typeof message_schema>, { type: typeof PING_KIND }>
-
-function to_board(hub: Hub, message: BoardMessage): void {
-	if (message.type === 'key') hub.key(message.data)
-	else hub.resize({ rows: message.rows, columns: message.columns })
-}
-
-// A message that is none of a key, a size or a ping is dropped. A ping is answered at once with the
-// time it carries, outside the board, so the page's stats can tell the network's part of a lag
-// (`run-board-serve-stats.ts`).
-function take(hub: Hub, text: string, reply: (message: string) => void): void {
-	const message = json_value.parse_with(text, message_schema)
-
-	if (message === undefined) return
-	if (message.type === PING_KIND) reply(JSON.stringify({ type: PONG_KIND, at: message.at }))
-	else to_board(hub, message)
-}
-
-function seat(hub: Hub, socket: WebSocket): void {
-	const leave = hub.join({
-		send: (message) => {
-			if (socket.readyState === socket.OPEN) socket.send(message)
-		},
-		queued: () => socket.bufferedAmount,
-	})
-
-	socket.on('message', (data) => {
-		take(hub, text_of(data), (message) => {
-			if (socket.readyState === socket.OPEN) socket.send(message)
-		})
-	})
-	socket.on('close', leave)
-	socket.on('error', leave)
-}
-
 function ignore(): void {
-	// a browser has no terminal mode to set, and its Ctrl-C leaves the board up for the other viewers
-}
-
-// Once the board has left its screen, what it still writes — `--timing`'s report — has no screen in a
-// browser to land on, and is said on this terminal.
-function writer(hub: Hub): Pick<BoardPorts, 'write' | 'settle'> {
-	const state = { is_leaving: false, has_left: false }
-
-	return {
-		write: (bytes) => {
-			if (state.has_left) process.stderr.write(bytes)
-			else hub.write(bytes)
-			if (state.is_leaving && bytes.includes(SCREEN.leave)) state.has_left = true
-		},
-		settle: () => {
-			state.is_leaving = true
-		},
-	}
-}
-
-// A viewer's Ctrl-C never reaches the board's keys: they share one board, which only this terminal's
-// Ctrl-C ends — and on a board a theme run draws, the key plays the ending the board then stays on
-// (`run-board-theme-keys.ts` → `ending_input`). Only that byte is taken out; every other one passes as
-// it came, and a chunk left empty is not handed on.
-function viewer_keys(on_data: (chunk: string) => void): (chunk: string) => void {
-	return (chunk) => {
-		const kept = chunk.replaceAll(run_board_keys.CTRL_C, '')
-
-		if (kept !== '') on_data(kept)
-	}
-}
-
-function surface_of(hub: Hub): Surface {
-	return {
-		...writer(hub),
-		// No viewer is waited for: a slow one is the hub's to drop.
-		drained: undefined,
-		whole_frame_due: hub.whole_frame_due,
-		size: hub.size,
-		is_tty: true,
-		color_depth: () => run_board_paint.RGB_COLOR_DEPTH,
-		keys: {
-			is_tty: true,
-			raw: ignore,
-			listen: (on_data) => {
-				hub.listen(viewer_keys(on_data))
-			},
-			close: hub.mute,
-			interrupt: ignore,
-			store: run_board_fold_store.file_store(),
-		},
-	}
+	// the socket server repeats the HTTP server's errors, which `listening` answers
 }
 
 function in_color(): void {
@@ -232,7 +135,8 @@ async function listening(server: Server, options: ServeOptions): Promise<number 
 	})
 }
 
-async function sockets_on(server: Server, hub: Hub): Promise<void> {
+// A socket that connects before the board is watched is closed: its page asks again in a second.
+async function sockets_on(server: Server, seats: Seats): Promise<void> {
 	const { WebSocketServer: SOCKET_SERVER } = await import('ws')
 	const sockets = new SOCKET_SERVER({
 		server,
@@ -241,32 +145,49 @@ async function sockets_on(server: Server, hub: Hub): Promise<void> {
 			is_own_origin(origin, req.headers.host),
 	})
 
-	// The socket server repeats the HTTP server's errors, which `listening` answers.
 	sockets.on('error', ignore)
 	sockets.on('connection', (socket) => {
-		seat(hub, socket)
+		if (seats.host === undefined) socket.close()
+		else run_board_serve_seat.seat(seats.host, socket)
 	})
 }
 
-// The board's surface and the address a browser opens, once the port is bound; where it cannot be,
-// the line that says why.
+// The served board from here on: the sockets seated at views of it, the round read and its cue
+// sounded once for them all, with no browser open too. The sound the server started ends as it
+// leaves, as a terminal board's does.
+function watcher(seats: Seats): Watch {
+	return async (board, theme, failed) => {
+		const shared = run_board_serve_hub.shared_of(board)
+
+		seats.host = { board, theme, failed, shared }
+		board.on_exit(() => {
+			run_board_live_sound.leave_with(undefined, [])
+		})
+		await shared.pump(failed)
+	}
+}
+
+// The served board and the address a browser opens, once the port is bound; where it cannot be, the
+// line that says why.
 async function start(options: ServeOptions): Promise<Served | Unbound> {
-	const hub = run_board_serve_hub.hub_of(SCREEN.enter, run_board_frame_loop.DEFAULT_SIZE)
+	const seats: Seats = { host: undefined }
 	const server = createServer((request, response) => {
 		void respond(request, response)
 	})
 
-	await sockets_on(server, hub)
+	await sockets_on(server, seats)
 	const port = await listening(server, options)
 	const address = `${options.host}:${String(options.port)}`
 
 	if (port instanceof Error) return { failure: `${UNBOUND_NOTICE} ${address}: ${port.message}` }
 	in_color()
 
-	return { surface: surface_of(hub), url: `http://${options.host}:${String(port)}/` }
+	const url = `http://${options.host}:${String(port)}/`
+
+	return { surface: { is_tty: true }, watch: watcher(seats), url }
 }
 
-const run_board_serve = { is_own_origin, start, surface_of, take }
+const run_board_serve = { is_own_origin, start }
 
 export { run_board_serve }
-export type { Served, Surface }
+export type { Served, Surface, Watch }

@@ -1,6 +1,6 @@
 import type { SectionKey } from './run-board-fit'
 import { run_board_fold } from './run-board-fold'
-import type { BoardStore, FoldStore } from './run-board-fold-store'
+import type { BoardStore, FoldStore, ThemeStore } from './run-board-fold-store'
 import type { CueName } from './run-board-sound-cues'
 import type { TypingSound } from './run-board-sound-typing'
 
@@ -35,7 +35,7 @@ interface KeyInput {
 	listen: (on_data: (chunk: string) => void) => void
 	close: () => void
 	interrupt: () => void
-	store?: (FoldStore & Partial<BoardStore>) | undefined
+	store?: (FoldStore & Partial<BoardStore> & Partial<ThemeStore>) | undefined
 }
 
 // What `intercept` hands each chunk of keys to; a taker that needs no key reads none.

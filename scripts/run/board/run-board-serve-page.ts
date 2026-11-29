@@ -1,13 +1,21 @@
 // joshuafolkken/kit#9182: the page a served board is watched on. xterm.js draws the bytes the board
 // writes, so the browser and the terminal share one renderer and a theme added to one is on both.
 //
-// The socket carries the board's bytes as binary messages and one control message as text — the size
-// the board is drawn at from here on — applied in turn with the bytes around it. The page sends the
-// size its window fits and the keys typed; it never resizes its terminal on its own word, so every
-// viewer draws the board at the size the board has. `?stats` in the address shows where a lag comes
-// from (`run-board-serve-stats.ts`).
+// Every browser is drawn a board of its own (`run-board-serve-view.ts`). The socket carries its bytes
+// as binary messages and its control messages as text: `size`, the size the board is drawn at from
+// here on, applied in turn with the bytes around it — the page never resizes its terminal on its own
+// word — and `save`, what this browser is to keep. The page sends the size its window fits and the keys
+// typed. `?stats` in the address shows where a lag comes from (`run-board-serve-stats.ts`).
+//
+// The folds and the theme are this browser's own: kept in its `localStorage` under `STORE_KEY`, sent
+// with the first size of each connection, and written as the board says `save`. The size is never
+// kept. Content of another `version` is read as nothing kept, and a browser that refuses the storage
+// (private mode) draws the board without keeping anything.
 
+import { run_board_serve_seat } from './run-board-serve-seat'
 import { run_board_serve_stats } from './run-board-serve-stats'
+
+const STORE_KEY = 'josh-run-board'
 
 const PAGE = `<!doctype html>
 <html lang="en">
@@ -34,6 +42,8 @@ html, body { height: 100%; margin: 0; background: #000; overflow: hidden; }
 <script>${run_board_serve_stats.STATS_SCRIPT}</script>
 <script>
 const RETRY_MS = 1000
+const STORE_KEY = '${STORE_KEY}'
+const STORE_VERSION = ${String(run_board_serve_seat.STORED_VERSION)}
 const terminal = new Terminal({
 	allowProposedApi: true,
 	cursorBlink: false,
@@ -70,17 +80,45 @@ function send(message) {
 	if (socket !== undefined && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message))
 }
 
-function report_size() {
+// What this browser kept, nothing where it kept none, another version's, or refuses the storage.
+function stored() {
+	try {
+		const kept = JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null')
+
+		return kept !== null && kept.version === STORE_VERSION ? kept : undefined
+	} catch {
+		return undefined
+	}
+}
+
+// The folds or the theme the board said to keep, beside what is kept already.
+function keep(message) {
+	const kept = { ...stored(), version: STORE_VERSION }
+
+	if (Array.isArray(message.folded)) kept.folded = message.folded
+	if (typeof message.theme === 'string') kept.theme = message.theme
+
+	try {
+		localStorage.setItem(STORE_KEY, JSON.stringify(kept))
+	} catch {
+		// the board is drawn without keeping anything
+	}
+}
+
+// The first size of a connection carries what this browser kept, which the board starts from.
+function report_size(is_first) {
 	const size = fit.proposeDimensions()
 
-	if (size !== undefined) send({ type: 'size', columns: size.cols, rows: size.rows })
+	if (size === undefined) return
+	send({ type: 'size', columns: size.cols, rows: size.rows, stored: is_first ? stored() : undefined })
 }
 
 // A size is queued behind the bytes already written, so it lands between the frames the board sent it
 // between; a pong is the stats' own.
 function control(message) {
 	if (message.type === 'pong') board_stats?.pong(message.at)
-	else terminal.write('', () => terminal.resize(message.columns, message.rows))
+	else if (message.type === 'save') keep(message)
+	else if (message.type === 'size') terminal.write('', () => terminal.resize(message.columns, message.rows))
 }
 
 function typed(data) {
@@ -93,7 +131,7 @@ function connect() {
 	socket.binaryType = 'arraybuffer'
 	socket.addEventListener('open', () => {
 		notice.hidden = true
-		report_size()
+		report_size(true)
 	})
 	socket.addEventListener('message', (event) => {
 		if (typeof event.data === 'string') {
@@ -116,7 +154,7 @@ function connect() {
 terminal.onData(typed)
 terminal.onBinary(typed)
 board_stats?.attach(terminal, send)
-addEventListener('resize', report_size)
+addEventListener('resize', () => report_size(false))
 connect()
 terminal.focus()
 </script>

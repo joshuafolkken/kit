@@ -266,11 +266,12 @@ type ThemePorts = Pick<BoardPorts, 'keys' | 'cue' | 'typing_sound' | 'now' | 'sl
 
 // A theme run's keys read off the board's keyboard: the opening skipped by a key, Ctrl-C's ending and
 // demo mode. Nothing is gated, as the ending is the theme layer's own frames; no last frame is kept for
-// an exit wipe.
+// an exit wipe. A switched theme is saved where the keyboard's store keeps one (joshuafolkken/kit#9182),
+// else in `.env`.
 function read_theme_keys<Ports extends ThemePorts>(
 	ports: Ports,
 	run: ThemeRun,
-	save: (value: ThemeValue) => void = saved,
+	save: (value: ThemeValue) => void = ports.keys?.store?.save_theme ?? saved,
 ): { keys: KeyReading; drawn: Ports; last: { text: string | undefined } } {
 	const holder: KeyHolder = { keys: undefined }
 	const key_ports = {

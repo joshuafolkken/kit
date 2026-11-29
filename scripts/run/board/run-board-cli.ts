@@ -256,7 +256,7 @@ async function watch(
 		)
 
 		await run_board_exit_record.guarded(exits, async () => {
-			await run_board_live.watch(board, look.theme, exits?.failed)
+			await (look.watch ?? run_board_live.watch)(board, look.theme, exits?.failed)
 		})
 	} finally {
 		release()

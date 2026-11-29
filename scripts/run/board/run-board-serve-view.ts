@@ -1,0 +1,240 @@
+import { setTimeout as sleep } from 'node:timers/promises'
+import type { SectionKey, TerminalSize } from './run-board-fit'
+import { run_board_icons } from './run-board-icons'
+import { run_board_keys, type KeyInput } from './run-board-keys'
+import { run_board_live } from './run-board-live'
+import { run_board_paint } from './run-board-paint'
+import type { Shared } from './run-board-serve-hub'
+import type { BoardPorts } from './run-board-state'
+import type { Theme } from './run-board-theme-defs'
+import type { ThemeValue } from './run-board-theme-run'
+
+// joshuafolkken/kit#9182: one browser's view of a served board — a live board of its own
+// (`run-board-live.ts` → `watch`) drawn at that browser's size, in its theme and with its folds, its
+// bytes written to that browser alone and its keys read from it alone. Only the round it draws is
+// shared (`run-board-serve-hub.ts`). Its first frame is whole, as a board's is on a screen it just
+// entered, and it ends as its socket closes: its sleeps are cut, so its loop and timers end with it.
+//
+// What a terminal board keeps in `board.json` and `.env` — the folds, a theme switched to — a view
+// keeps in its browser: it starts from what the page read out of its storage, and sends a `save`
+// message where the terminal board would write. Nothing of a browser is kept here.
+//
+// A view is silent: the sound is the server's. A browser whose socket has more queued than
+// `MAX_QUEUED_BYTES` is sent no frame until the queue empties, then a whole one.
+
+// A control message as text, or the board's bytes.
+type Message = string | Uint8Array
+
+// One browser: `queued` is the bytes its socket has taken and not yet sent.
+interface Viewer {
+	send: (message: Message) => void
+	queued: () => number
+	close: () => void
+}
+
+// What the page read out of its storage, each part none where it kept none or one this board does not
+// know.
+interface Stored {
+	folded: ReadonlySet<SectionKey> | undefined
+	theme: ThemeValue | undefined
+}
+
+// What a view starts from: the size its window fits and what its browser kept.
+interface Seat {
+	size: TerminalSize
+	stored: Stored
+}
+
+// What every view is drawn from: the server's ports, the launch's theme, who is told of a failed
+// redraw, and what the views share.
+interface ViewHost {
+	board: BoardPorts
+	theme: Theme | undefined
+	failed?: ((cause: unknown) => void) | undefined
+	shared: Shared
+}
+
+interface View {
+	key: (chunk: string) => void
+	resize: (size: TerminalSize) => void
+	close: () => void
+}
+
+// `live`: sent every write. `behind`: its socket fell behind, sent nothing. `due`: the queue emptied,
+// so the next frame is drawn whole.
+type Stage = 'live' | 'behind' | 'due'
+
+interface ViewState {
+	size: TerminalSize
+	stage: Stage
+	on_key: ((chunk: string) => void) | undefined
+	ending: AbortController
+}
+
+const KIBIBYTE = 1024
+const MAX_QUEUED_BYTES = KIBIBYTE * KIBIBYTE
+// The control messages: the size the view is drawn at from here on, and what the browser is to keep.
+const SIZE_KIND = 'size' as const
+const SAVE_KIND = 'save' as const
+const ENCODER = new TextEncoder()
+
+function sized(size: TerminalSize): string {
+	return JSON.stringify({ type: SIZE_KIND, columns: size.columns, rows: size.rows })
+}
+
+function ignore(): void {
+	// a browser has no terminal mode to set, and its Ctrl-C leaves the server up
+}
+
+function watch_queue(state: ViewState, viewer: Viewer): void {
+	const queued = viewer.queued()
+
+	if (queued > MAX_QUEUED_BYTES && state.stage === 'live') state.stage = 'behind'
+	else if (queued === 0 && state.stage === 'behind') state.stage = 'due'
+}
+
+// The frame loop's question before each frame (`BoardPorts.whole_frame_due`): a view that fell behind
+// starts again from a whole frame.
+function whole_frame_due(state: ViewState, viewer: Viewer): boolean {
+	watch_queue(state, viewer)
+	if (state.stage !== 'due') return false
+	state.stage = 'live'
+
+	return true
+}
+
+function write(state: ViewState, viewer: Viewer, bytes: string): void {
+	watch_queue(state, viewer)
+	if (state.stage === 'live') viewer.send(ENCODER.encode(bytes))
+}
+
+// The view's store, its backend the browser: read from what the page sent, saved by a message the page
+// writes into its storage. With nothing kept, the folds are the account's as the server reads them.
+// The sound switch is the server's one.
+function store_of(host: ViewHost, viewer: Viewer, stored: Stored): KeyInput['store'] {
+	function save(kept: Readonly<Record<string, unknown>>): void {
+		viewer.send(JSON.stringify({ type: SAVE_KIND, ...kept }))
+	}
+
+	return {
+		load: () => stored.folded ?? host.board.keys?.store?.load() ?? new Set(),
+		save: (folded) => {
+			save({ folded: [...folded] })
+		},
+		load_sound: host.shared.sound,
+		save_sound: host.shared.set_sound,
+		save_theme: (theme) => {
+			save({ theme })
+		},
+	}
+}
+
+// A viewer's Ctrl-C never reaches the board's keys: on a board a theme run draws, the key plays the
+// ending the board then stays on (`run-board-theme-keys.ts` → `ending_input`), and a browser has its
+// own way to leave. Only that byte is taken out; every other one passes as it came, and a chunk left
+// empty is not handed on.
+function viewer_keys(on_data: (chunk: string) => void): (chunk: string) => void {
+	return (chunk) => {
+		const kept = chunk.replaceAll(run_board_keys.CTRL_C, '')
+
+		if (kept !== '') on_data(kept)
+	}
+}
+
+function keys_of(state: ViewState, store: KeyInput['store']): KeyInput {
+	return {
+		is_tty: true,
+		raw: ignore,
+		listen: (on_data) => {
+			state.on_key = viewer_keys(on_data)
+		},
+		close: () => {
+			state.on_key = undefined
+		},
+		interrupt: ignore,
+		store,
+	}
+}
+
+// The server's ports with this browser in place of the terminal. A sleep cut by the view's end throws,
+// which ends the view's loop; the leave `watch` registers is its own to call as it ends.
+function ports_of(host: ViewHost, viewer: Viewer, state: ViewState, seat: Seat): BoardPorts {
+	return {
+		...host.board,
+		write: (bytes) => {
+			write(state, viewer, bytes)
+		},
+		drained: undefined,
+		settle: undefined,
+		whole_frame_due: () => whole_frame_due(state, viewer),
+		size: () => state.size,
+		is_tty: true,
+		color_depth: () => run_board_paint.RGB_COLOR_DEPTH,
+		keys: keys_of(state, store_of(host, viewer, seat.stored)),
+		gather: host.shared.read,
+		cue: undefined,
+		typing_sound: undefined,
+		sleep: async (ms) => {
+			await sleep(ms, undefined, { signal: state.ending.signal })
+		},
+		on_exit: ignore,
+	}
+}
+
+// The theme the view starts in: the one its browser kept — none among them — else the launch's.
+function theme_of(host: ViewHost, stored: Stored): Theme | undefined {
+	if (stored.theme === undefined) return host.theme
+
+	return stored.theme === '' ? undefined : stored.theme
+}
+
+// The view drawn until its socket closes. A view that fails otherwise — `watch` only returns by
+// throwing — is told as a failed redraw is and its socket closed, so the page says so and starts a new
+// view; the other views and the server draw on.
+async function drawn(host: ViewHost, viewer: Viewer, state: ViewState, seat: Seat): Promise<void> {
+	const theme = theme_of(host, seat.stored)
+	const icons = run_board_icons.following(host.board.icons, host.theme, theme)
+
+	try {
+		await run_board_live.watch(
+			{ ...ports_of(host, viewer, state, seat), icons },
+			theme,
+			host.failed,
+		)
+	} catch (error) {
+		if (!state.ending.signal.aborted) host.failed?.(error)
+	} finally {
+		viewer.close()
+	}
+}
+
+// The view of `viewer`, drawing from here on: told its size first, then sent the bytes its board
+// writes — the ones that enter the screen, then its frames.
+function open(host: ViewHost, viewer: Viewer, seat: Seat): View {
+	const state: ViewState = {
+		size: seat.size,
+		stage: 'live',
+		on_key: undefined,
+		ending: new AbortController(),
+	}
+
+	viewer.send(sized(seat.size))
+	void drawn(host, viewer, state, seat)
+
+	return {
+		key: (chunk) => state.on_key?.(chunk),
+		// The size is said before the frames drawn at it, so the page resizes between the two.
+		resize: (size) => {
+			state.size = size
+			viewer.send(sized(size))
+		},
+		close: () => {
+			state.ending.abort()
+		},
+	}
+}
+
+const run_board_serve_view = { MAX_QUEUED_BYTES, SAVE_KIND, SIZE_KIND, open }
+
+export { run_board_serve_view }
+export type { Message, Seat, Stored, View, Viewer, ViewHost }
