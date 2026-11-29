@@ -1,3 +1,4 @@
+/// <reference lib="dom" />
 import type { WebSound } from './run-board-web-sound-wav'
 
 // joshuafolkken/kit#9182: the browser's audio output for the board's sounds

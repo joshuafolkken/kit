@@ -1,3 +1,4 @@
+/// <reference lib="dom" />
 // joshuafolkken/kit#9182: a browser board's sleep (`BoardPorts.sleep`). It wakes on the display's frame
 // — the first one within half a refresh of its due — so the board draws on the frames the screen
 // shows; a timer past its due wakes it where no frame comes, so a hidden tab still advances. The
