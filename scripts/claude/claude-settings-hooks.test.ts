@@ -369,6 +369,7 @@ function all_hooks(): ReadonlyArray<HookHandler> {
 		hooks.PreToolUse,
 		hooks.PostToolUse,
 		hooks.Stop,
+		hooks.SubagentStop,
 	]
 
 	return events.flatMap((matchers) => matchers ?? []).flatMap((entry) => entry.hooks)

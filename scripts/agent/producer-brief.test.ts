@@ -31,6 +31,8 @@ describe('producer_brief.run — the default brief', () => {
 		'This branch carries every no-filing request of the session; a new branch only on the user’s instruction',
 		'`pnpm josh git:checkpoint theme "<what>"`',
 		'`.claude/agents/producer.md`',
+		'After each finished request: checkpoint, then report it',
+		'a report with uncommitted changes is refused (SubagentStop hook)',
 		DEFERRED_LINE,
 		FINISH_ITEM_LINE,
 		'Never push, merge or open a pull request',

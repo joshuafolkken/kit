@@ -391,6 +391,18 @@ pnpm josh usage:tee   # Claude statusLine JSON on stdin; stdout stays empty
 
 Stores `{five_hour, seven_day, at}` in `~/.claude/josh/usage.json`; `CLAUDE_CONFIG_DIR` overrides `~/.claude`. An absent window is stored as `null`; absent `rate_limits` or invalid input leaves the file unchanged.
 
+### `josh subagent:stop`
+
+<!-- usage: subagent:stop -->
+
+Claude Code SubagentStop hook: refuse a producer report while its worktree has uncommitted changes (reads the SubagentStop payload on stdin).
+
+```bash
+pnpm josh subagent:stop   # run by the SubagentStop hook, the payload as JSON on stdin
+```
+
+<!-- /usage -->
+
 ## Project
 
 Commands for setting up and maintaining a project.

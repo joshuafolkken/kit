@@ -109,7 +109,7 @@ describe('agent_session_role.scope_line — producer checkpoints', () => {
 	it.each([
 		'each request goes to the producer at once, in arrival order',
 		'one `wip/<name>` branch named in every brief',
-		'commits a `WIP checkpoint:` when no request is left or before it stops',
+		'commits a `WIP checkpoint:` after each finished request or before it stops',
 		'a replacement producer starts from that branch instead of copied files',
 		'every no-filing request of the session, however many, goes on one `wip/<name>` branch',
 		'another branch is opened only on the user’s instruction, never on this session’s own judgment',
