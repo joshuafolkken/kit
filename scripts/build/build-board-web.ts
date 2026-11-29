@@ -24,11 +24,13 @@ const PACKAGE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'
 const BOARD_DIR = path.join(PACKAGE_DIR, 'scripts', 'run', 'board')
 const ENTRY = path.join(BOARD_DIR, 'run-board-web-main.ts')
 const PROCESS_STAND_IN = path.join(BOARD_DIR, 'run-board-web-process.ts')
+// The stand-in for `node:tty` and `buffer` both.
+const NODE_STAND_IN = 'run-board-web-node.ts'
 // What an import of the board's own files resolves to in a browser, by its specifier.
 const STAND_INS: ReadonlyMap<string, string> = new Map([
 	['node:util', 'run-board-web-style-text.ts'],
-	['node:tty', 'run-board-web-node.ts'],
-	['buffer', 'run-board-web-node.ts'],
+	['node:tty', NODE_STAND_IN],
+	['buffer', NODE_STAND_IN],
 	['./run-board-sound-wav', 'run-board-web-sound-wav.ts'],
 	['./run-board-sound-player', 'run-board-web-sound-player.ts'],
 ])

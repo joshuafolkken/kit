@@ -25,12 +25,12 @@ const sounds = new Map<string, WebSound>()
 
 // `render` run once, its samples kept.
 function once(render: () => Int16Array): () => Int16Array {
-	let kept: Int16Array | undefined
+	const held: { kept?: Int16Array } = {}
 
 	return () => {
-		kept ??= render()
+		held.kept ??= render()
 
-		return kept
+		return held.kept
 	}
 }
 

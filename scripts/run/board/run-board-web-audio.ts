@@ -32,11 +32,18 @@ const STATE: AudioState = {
 // The page's one audio context, made on the first ask; none where the browser has no WebAudio.
 function context_of(): AudioContext | undefined {
 	if (STATE.context !== undefined) return STATE.context
-	const constructor: typeof AudioContext | undefined = Reflect.get(globalThis, 'AudioContext')
-
-	if (constructor !== undefined) STATE.context = new constructor()
+	if ('AudioContext' in globalThis) STATE.context = new AudioContext()
 
 	return STATE.context
+}
+
+// The context resumed; one the browser will not resume yet stays as it is, until the next gesture.
+async function resumed(context: AudioContext): Promise<void> {
+	try {
+		await context.resume()
+	} catch {
+		// the next gesture asks again
+	}
 }
 
 // Called inside a key, a click or a tap: the browser lets the page sound from then on.
@@ -45,7 +52,7 @@ function unlock(): void {
 
 	if (context === undefined) return
 	STATE.is_allowed = true
-	if (context.state !== 'running') void context.resume().catch(() => {})
+	if (context.state !== 'running') void resumed(context)
 }
 
 // Whether the browser has not let the page sound yet; never where it has no audio at all.
@@ -60,16 +67,16 @@ function on_change(listener: () => void): void {
 	context_of()?.addEventListener('statechange', listener)
 }
 
-function buffer_of(context: AudioContext, play: Play): AudioBuffer {
-	const known = STATE.buffers.get(play.key)
+function buffer_of(context: AudioContext, heard: Play): AudioBuffer {
+	const known = STATE.buffers.get(heard.key)
 
 	if (known !== undefined) return known
-	const samples = play.sound.samples()
-	const buffer = context.createBuffer(1, Math.max(1, samples.length), play.sound.sample_rate)
+	const samples = heard.sound.samples()
+	const buffer = context.createBuffer(1, Math.max(1, samples.length), heard.sound.sample_rate)
 	const channel = buffer.getChannelData(0)
 
 	for (const [index, sample] of samples.entries()) channel[index] = sample / FULL_SCALE
-	STATE.buffers.set(play.key, buffer)
+	STATE.buffers.set(heard.key, buffer)
 
 	return buffer
 }
@@ -78,14 +85,14 @@ function nothing(): void {
 	// a sound that never started has nothing to stop
 }
 
-function source_of(context: AudioContext, play: Play): AudioBufferSourceNode {
+function source_of(context: AudioContext, heard: Play): AudioBufferSourceNode {
 	const source = context.createBufferSource()
 
-	source.buffer = buffer_of(context, play)
-	source.loop = play.is_loop
+	source.buffer = buffer_of(context, heard)
+	source.loop = heard.is_loop
 	source.connect(context.destination)
 	source.addEventListener('ended', () => {
-		if (STATE.playing.delete(source)) play.ended()
+		if (STATE.playing.delete(source)) heard.ended()
 	})
 
 	return source

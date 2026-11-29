@@ -35,7 +35,9 @@ function begun(key: string, is_loop: boolean): Playing | undefined {
 		on: (event, listener) => {
 			if (event === 'exit') listeners.push(listener)
 		},
-		unref: () => {},
+		unref: () => {
+			// a browser's sound holds no process open
+		},
 		kill: () => {
 			stop()
 			end()

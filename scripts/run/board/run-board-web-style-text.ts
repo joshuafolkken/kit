@@ -23,6 +23,9 @@ const HEX_CLOSE = `${ESC}39${END}`
 const SHARED_CLOSE = '22'
 const SHORT_HEX_LENGTH = 4
 const HEX_RADIX = 16
+// A colour's three channels, two hex digits each.
+const CHANNELS = 3
+const PAIR = 2
 // `util.inspect.colors`: each format's opening and closing SGR code.
 const CODES: ReadonlyMap<string, ReadonlyArray<string>> = new Map(
 	[
@@ -46,7 +49,7 @@ const CODES: ReadonlyMap<string, ReadonlyArray<string>> = new Map(
 )
 // Node's own pattern of a VT control sequence (`lib/internal/util/inspect.js`).
 const ANSI =
-	// eslint-disable-next-line no-control-regex, sonarjs/no-control-regex, sonarjs/regex-complexity, regexp/no-useless-escape, sonarjs/duplicates-in-character-class -- Node's pattern, kept as it is
+	// eslint-disable-next-line no-control-regex, sonarjs/no-control-regex, sonarjs/regex-complexity, no-useless-escape, sonarjs/empty-string-repetition, sonarjs/duplicates-in-character-class -- Node's pattern, kept as it is
 	/[\u{1B}\u{9B}][[\]()#;?]*(?:(?:(?:(?:;[-a-zA-Z\d\/#&.:=?%@~_]+)*|[a-zA-Z\d]+(?:;[-a-zA-Z\d\/#&.:=?%@~_]*)*)?(?:\u{7}|\u{1B}\\|\u{9C}))|(?:(?:\d{1,4}(?:;\d{0,4})*)?[\dA-PR-TZcf-npq-uy=><~]))/gu
 
 function named_style(name: string): Style | undefined {
@@ -67,13 +70,13 @@ function hex_digits(format: string): string {
 
 	if (format.length !== SHORT_HEX_LENGTH) return digits
 
-	return [...digits].map((digit) => `${digit}${digit}`).join('')
+	return Array.from(digits, (digit) => `${digit}${digit}`).join('')
 }
 
 function hex_style(format: string): Style {
 	const digits = hex_digits(format)
-	const [red, green, blue] = [0, 1, 2].map((index) =>
-		Number.parseInt(digits.slice(index * 2, index * 2 + 2), HEX_RADIX),
+	const [red, green, blue] = Array.from({ length: CHANNELS }, (_, index) =>
+		Number.parseInt(digits.slice(index * PAIR, index * PAIR + PAIR), HEX_RADIX),
 	)
 
 	return {
@@ -91,28 +94,42 @@ function style_of(format: string): Style | undefined {
 function reopened(text: string, style: Style): string {
 	const again = style.is_close_kept ? `${style.close}${style.open}` : style.open
 
-	return text.replaceAll(style.close, again)
+	return text.replaceAll(style.close, () => again)
+}
+
+// The text so far: the opens before it, the text with each style closed inside it reopened, the closes
+// after it.
+interface Styled {
+	opens: string
+	text: string
+	closes: string
+}
+
+function with_style(styled: Styled, style: Style): Styled {
+	return {
+		opens: `${styled.opens}${style.open}`,
+		text: reopened(styled.text, style),
+		closes: `${style.close}${styled.closes}`,
+	}
+}
+
+// The styles a format names, in order; `none` and a name no style has are left out.
+function styles_of(format: Format): Array<Style> {
+	const formats = typeof format === 'string' ? [format] : format
+
+	return formats.flatMap((name) => {
+		const style = name === NO_FORMAT ? undefined : style_of(name)
+
+		return style === undefined ? [] : [style]
+	})
 }
 
 function style_text(format: Format, text: string): string {
-	const formats = typeof format === 'string' ? [format] : format
-	let opens = ''
-	let closes = ''
-	let styled = text
+	let styled: Styled = { opens: '', text, closes: '' }
 
-	for (const name of formats) {
-		const style = name === NO_FORMAT ? undefined : style_of(name)
+	for (const style of styles_of(format)) styled = with_style(styled, style)
 
-		if (style === undefined) {
-			continue
-		}
-
-		opens += style.open
-		closes = `${style.close}${closes}`
-		styled = reopened(styled, style)
-	}
-
-	return `${opens}${styled}${closes}`
+	return `${styled.opens}${styled.text}${styled.closes}`
 }
 
 function strip_vt_control_characters(text: string): string {
