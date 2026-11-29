@@ -1,4 +1,5 @@
 import { run_board_fit } from './run-board-fit'
+import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_row_key } from './run-board-row-key'
 import { run_board_spot, type Spot } from './run-board-spot'
 import type { KeyedLine } from './run-board-type-rows'
@@ -63,13 +64,15 @@ function keyed_line(
 }
 
 // Each line with its placeholders drawn as `frame` and its key taken out, and the keyed ones — their
-// placeholders kept, so a typing row draws the spinner's frame of the moment it is written.
+// placeholders kept, so a typing row draws the spinner's frame of the moment it is written. A click's
+// marks (`run-board-hit-mark.ts`) are taken out first: a keyed row's text is read a column at a time by
+// what types it, and the marks — a link's whole URL among them — are no columns.
 function keyed_of(
 	lines: ReadonlyArray<string>,
 	frame: string,
 	starts: ReadonlyArray<number>,
 ): Keyed {
-	const split = lines.map((line) => run_board_row_key.split_key(line))
+	const split = lines.map((line) => run_board_row_key.split_key(run_board_hit_mark.unmarked(line)))
 	const keyed = split.flatMap((line, index) => keyed_line(line, index, starts[index] ?? 1))
 
 	return {

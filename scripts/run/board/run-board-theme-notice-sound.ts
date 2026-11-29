@@ -2,14 +2,15 @@ import { stripVTControlCharacters } from 'node:util'
 import type { EventKind, TypingSound } from './run-board-sound-typing'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import type { PartName } from './run-board-theme-host-types'
-import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
+import { run_board_theme_run, type EventStarts, type ThemeRun } from './run-board-theme-run'
 
 // A themed board's event sounds (joshuafolkken/kit#8917): the theme's sound of a NOTICE, a ROW or a
 // PROGRESS plays once as it starts on the timeline drawn — the board's own events, or in demo mode the
 // demo's — on the first frame at or past its start, however many ticks were skipped. Each sound is one
 // WAV laid out on the event's own time line, so what follows the start sounds on time without another
-// call. An event begun before the run's first frame stays silent. A part (the opening, the ending)
-// sounds the same way, once as it starts.
+// call. An event begun before the run's first frame stays silent, and so does one on the board as demo
+// mode is entered or left: that frame shows another timeline, on which nothing started. A part (the
+// opening, the ending) sounds the same way, once as it starts.
 
 const { part_ms, tick_at, timeline_at } = run_board_theme_run
 const { code_points } = run_board_theme_host_grid
@@ -38,14 +39,26 @@ function latest(run: ThemeRun, kind: EventKind, tick: number): Started {
 	return { start: last.start, letters: letters_of(last.text), text }
 }
 
-// The `kind` event begun by `at_ms` later than the last one sounded, its start kept; none otherwise. A
-// demo key starts its event on the tick it is pressed, so a frame already drawn in that tick does not
-// hide it.
+// The starts kept of the timeline drawn. Kept of the other one — demo mode entered or left since — they
+// are dropped: its first frame back sounds nothing, as a run's first frame does, since an event already
+// on the board shown again did not start then.
+function kept_starts(run: ThemeRun): EventStarts['starts'] {
+	const is_demo = run.demo !== undefined
+
+	if (run.event_starts?.is_demo !== is_demo) run.event_starts = { is_demo, starts: {} }
+
+	return run.event_starts.starts
+}
+
+// The `kind` event begun by `at_ms` later than the last one sounded on the same timeline, its start
+// kept; none otherwise. A demo key starts its event on the tick it is pressed, so a frame already drawn
+// in that tick does not hide it.
 function started(run: ThemeRun, kind: EventKind, at_ms: number): Started | undefined {
 	const found = latest(run, kind, tick_at(run, at_ms))
-	const last = run.event_starts?.[kind]
+	const starts = kept_starts(run)
+	const last = starts[kind]
 
-	run.event_starts = { ...run.event_starts, [kind]: found.start }
+	starts[kind] = found.start
 
 	return last !== undefined && found.start > last ? found : undefined
 }
