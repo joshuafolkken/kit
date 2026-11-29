@@ -123,6 +123,25 @@ const ANALYSIS_COMPLETE = compound(
 	[500, 0.35, partials(60, 30, [7430, 1])],
 )
 
+// Analysis complete's other take (337.02 s), whole, as measured (the user's decision, 2026-11-29):
+// no opening pip — a 7608 Hz burst, then short notes hopping between 7.64 and 7.9 kHz, a 7.37 kHz
+// line under three of them, over the 13.84 kHz shimmer. Its loudest lies 2.7 dB over the 332.57 s
+// take's. Several pitches in a row: flagged for the user's finish-stage judgement. The shimmer
+// already sounds as the take starts (the take before it rings on): its onset is unconfirmed, and
+// here it starts with the take. Chosen: each note's dying away, half its length, as the other take's.
+const ANALYSIS_COMPLETE_HOPS = compound(
+	LEVEL.complete * from_decibels(2.7),
+	[0, 0.24, partials(520, 260, [13_840, 1])],
+	[10, 1, partials(90, 45, [7608, 1])],
+	[100, 0.29, partials(60, 30, [7880, 1])],
+	[260, 0.69, partials(50, 25, [7644, 1], [7372, 0.58])],
+	[320, 0.29, partials(40, 20, [7933, 1])],
+	[400, 0.52, partials(40, 20, [7645, 1], [7378, 0.58])],
+	[460, 0.42, partials(30, 15, [7650, 1], [7377, 0.51])],
+	[580, 0.3, partials(30, 15, [7950, 1])],
+	[680, 0.14, partials(30, 15, [7858, 1])],
+)
+
 // The RECONSTRUCT prompt (223.78 s; the same at 351.13): a 6638 Hz ping over 4288 and 3327 Hz, a
 // chirp 10.2 → 10.4 kHz, then 4340 / 3760 / 9790 Hz held half a second under a glissando rising
 // 4.56 → 5.79 kHz. The source plays several parallel glissandi and a weak 6550 Hz line: their count,
@@ -317,6 +336,7 @@ const run_board_sound_palettes_rk800_scan = {
 	MODE_ENTER,
 	MODE_EXIT,
 	ANALYSIS_COMPLETE,
+	ANALYSIS_COMPLETE_HOPS,
 	GAUGE_STEPS,
 	PADLOCK_OPEN,
 	RECON_EXIT,

@@ -31,6 +31,7 @@ const { FACT } = run_board_theme_rk800_guide
 const { EXIT } = run_board_theme_rk800_mode
 const {
 	ANALYSIS_COMPLETE,
+	ANALYSIS_COMPLETE_HOPS,
 	GAUGE_STEPS,
 	MODE_ENTER,
 	MODE_EXIT,
@@ -168,8 +169,14 @@ function play_ms(letters: number, share: number): number {
 	return Math.round((lead + Math.max(0, letters - lead) * share) * TICK_MS)
 }
 
-// One clue's sounds, from the moment its analysis starts until it is read.
-function clue_cues(from_ms: number, until_ms: number): Array<Cue> {
+// Analysis complete takes turns between its two measured takes from clue to clue, as the game
+// varies it (332.57 s, then 337.02 s): the user's decision, 2026-11-29. A PROGRESS plays the first.
+function complete_take(clue: number): Sound {
+	return clue % 2 === 0 ? ANALYSIS_COMPLETE : ANALYSIS_COMPLETE_HOPS
+}
+
+// One clue's sounds, from the moment its analysis starts until it is read, ending on `complete`.
+function clue_cues(from_ms: number, until_ms: number, complete: Sound): Array<Cue> {
 	const land_ms = from_ms + (until_ms - from_ms) * CLUE_LAND
 	const steps = GAUGE_STEPS.map((sound, index) => ({
 		at_ms: Math.round(land_ms + ((until_ms - land_ms) * (index + 1)) / GAUGE_STEPS.length),
@@ -179,7 +186,7 @@ function clue_cues(from_ms: number, until_ms: number): Array<Cue> {
 	return [
 		{ at_ms: Math.round(land_ms), sound: RETICLE_LAND },
 		...steps,
-		{ at_ms: until_ms, sound: ANALYSIS_COMPLETE },
+		{ at_ms: until_ms, sound: complete },
 	]
 }
 
@@ -190,7 +197,9 @@ function clues_in(text: string): number {
 
 function row_beats(letters: number, text: string): Array<Cue> {
 	const times = [0, ...clue_times(clues_in(text))].map((share) => play_ms(letters, share))
-	const clues = times.slice(1).flatMap((until_ms, index) => clue_cues(times[index] ?? 0, until_ms))
+	const clues = times
+		.slice(1)
+		.flatMap((until_ms, index) => clue_cues(times[index] ?? 0, until_ms, complete_take(index)))
 	const found_ms = play_ms(letters, MOMENTS.first)
 	// A row that gives no clue goes straight to the reconstruction, with no prompt.
 	const prompt = { at_ms: (times.at(-1) ?? 0) + PROMPT_LAG_MS, sound: RECONSTRUCT_PROMPT }
