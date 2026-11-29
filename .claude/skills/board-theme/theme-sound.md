@@ -33,7 +33,8 @@ and write "unchecked by ear". The user listens and adjusts.
 
 ## The original's sound
 
-The user's rules (2026-11-27, 11-28); study stage ([fidelity](theme-fidelity.md) → "Three stages"):
+The user's rules (2026-11-27, 11-28, 11-29); the study, finish and land stages
+([fidelity](theme-fidelity.md) → "Three stages"):
 
 | Kind | Rule |
 |---|---|
