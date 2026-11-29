@@ -1,6 +1,3 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import path from 'node:path'
-import { lane_environment } from '#scripts/lane/lane-environment'
 import { run_board_demo_keys } from './run-board-demo-keys'
 import { run_board_keys, type Controls, type KeyInput, type KeyReading } from './run-board-keys'
 import { run_board_live_sound } from './run-board-live-sound'
@@ -27,7 +24,6 @@ import {
 // keeps the new theme and saves it as `JOSH_BOARD_THEME` in `.env`, that line alone.
 
 const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, theme_index } = run_board_demo_keys
-const THEME_ENV = 'JOSH_BOARD_THEME'
 const NOTICE_EVENT: DemoKey = 'n'
 const NOTICE_CUE: CueName = 'alert'
 const { THEME_VALUES, play_part, take_keys, tick_at } = run_board_theme_run
@@ -283,26 +279,8 @@ function ending_input(
 	}
 }
 
-// The `.env` kit reads its environment from: the working directory's.
-function environment_file(): string {
-	return path.join(process.cwd(), '.env')
-}
-
-// `JOSH_BOARD_THEME=<value>` written into `file`, its line replaced or added, no other line touched;
-// none (`0`) is an empty value.
-function save_theme(value: ThemeValue, file: string = environment_file()): void {
-	const content = existsSync(file) ? readFileSync(file, 'utf8') : ''
-
-	writeFileSync(file, lane_environment.upsert_assignment(content, THEME_ENV, value))
-}
-
-// A switched theme saved; a `.env` that cannot be written leaves the board running on it unsaved.
-function saved(value: ThemeValue): void {
-	try {
-		save_theme(value)
-	} catch {
-		// The next launch starts in the theme it was given, as it did before demo mode switched one.
-	}
+function unsaved(): void {
+	// a board whose keyboard keeps no theme starts the next launch in the theme it was given
 }
 
 // The keys' cue, under the sound switch; read once the keys are, as a demo key is pressed.
@@ -314,9 +292,10 @@ function keys_cue(holder: KeyHolder): (name: CueName) => void {
 
 type ThemePorts = Pick<BoardPorts, 'keys' | 'cue' | 'typing_sound' | 'now' | 'sleep' | 'player'>
 
-// Where a switched theme is saved: the keyboard's store where it keeps one, else `.env`.
+// Where a switched theme is saved: the keyboard's store — a terminal's writes `.env`
+// (`run-board-theme-env.ts`), a browser's its own storage; a board with no store keeps none.
 function store_save(ports: ThemePorts): (value: ThemeValue) => void {
-	return ports.keys?.store?.save_theme ?? saved
+	return ports.keys?.store?.save_theme ?? unsaved
 }
 
 // The board's clock, pauses and player, with the keys' own cue and reading and who is told the theme
@@ -359,7 +338,6 @@ const run_board_theme_keys = {
 	claim_of,
 	ending_input,
 	read_theme_keys,
-	save_theme,
 	skip_opening,
 }
 

@@ -4,13 +4,13 @@ import type { BoardDisplay } from './run-board-display'
 import type { Fetch } from './run-board-fetch'
 import type { SectionKey, TerminalSize } from './run-board-fit'
 import type { FrameStore } from './run-board-frame-store'
+import { run_board_fresh_reads } from './run-board-fresh-reads'
 import type { GatherRead } from './run-board-gather'
 import type { BoardForm } from './run-board-header'
 import type { Notice } from './run-board-header-notice'
 import type { WorkerHeap } from './run-board-heap'
 import type { HitHolder } from './run-board-hit'
 import type { Icons } from './run-board-icons'
-import { run_board_idle } from './run-board-idle'
 import type { IssueCount } from './run-board-issue-count'
 import type { KeyInput } from './run-board-keys'
 import type { Lamp } from './run-board-lamp-spots'
@@ -19,7 +19,7 @@ import type { Link } from './run-board-link'
 import type { PinnedIssue } from './run-board-pinned-graphql'
 import type { GithubRateLimit } from './run-board-render-quota-github'
 import type { Repaint } from './run-board-repaint'
-import { run_board_snapshot, type Known, type SnapshotStore } from './run-board-snapshot'
+import type { Known, SnapshotStore } from './run-board-snapshot'
 import type { CueName } from './run-board-sound-cues'
 import type { BoardPlayer } from './run-board-sound-desk'
 import type { Pending } from './run-board-sound-repeat'
@@ -276,10 +276,10 @@ type BoardGather = GatherRead & {
 const FRESH_DATA: BoardData = {
 	local: undefined,
 	read_ms: undefined,
-	idle_since: run_board_idle.NO_IDLE,
+	idle_since: run_board_fresh_reads.NO_IDLE,
 	run_started_ms: undefined,
 	plan: undefined,
-	known: run_board_snapshot.NO_KNOWN,
+	known: run_board_fresh_reads.NO_KNOWN,
 	plan_fetch: undefined,
 	attempted_ms: undefined,
 	fetched_ms: undefined,

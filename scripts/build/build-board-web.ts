@@ -9,38 +9,50 @@ import { source_recorder } from './build-hooks'
 // (`run-board-web-main.ts`) — so a served board's server sends the round and every frame is drawn
 // where it is watched.
 //
-// **Not part of `pnpm build` yet: the bundle does not build.** The view's import closure leaves the
-// board directory for modules that read the disk, start processes and call GitHub — the lane, backlog,
-// issue and run-event modules a draw-side file takes a constant or a predicate from — so this build
-// fails on every such import, each named with its importer. `build-commands.ts` is to call it and
-// place its file under the commands' stamp, so `pnpm josh` rebuilds it as it does a command, once the
-// closure is cut.
+// It is built with the commands (`build-commands.ts`) and placed beside them under their stamp: its
+// sources are inputs of `dist/commands`, so `pnpm josh` rebuilds it as it does a command.
 //
-// **Nothing of Node is bundled.** `node:util` is the one built-in the view itself imports —
-// `styleText` and `stripVTControlCharacters`, in the files that paint — and resolves to their browser
-// stand-in (`run-board-web-style-text.ts`); any other `node:` import fails the build and names its
-// importer, so the gather side, the host's sound player or a file read can never ride in unnoticed.
-// A `process` the view reads is the stand-in injected here (`run-board-web-process.ts`).
+// **Nothing of Node is bundled.** What the view imports of Node resolves to a browser stand-in, each
+// named in `STAND_INS`: `node:util`'s `styleText` and `stripVTControlCharacters`, in the files that
+// paint; `node:tty`'s colour depth; the `buffer` a cache asks of; and the two modules through which
+// the board's sounds reach the machine — the WAV cache and the OS player — which in a browser are the
+// synth's samples played by the page. Any other `node:` import fails the build and names its importer,
+// so the gather side or a file read can never ride in unnoticed. A `process` the view reads is the
+// stand-in injected here (`run-board-web-process.ts`).
 
 const PACKAGE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const BOARD_DIR = path.join(PACKAGE_DIR, 'scripts', 'run', 'board')
 const ENTRY = path.join(BOARD_DIR, 'run-board-web-main.ts')
-const STYLE_STAND_IN = path.join(BOARD_DIR, 'run-board-web-style-text.ts')
 const PROCESS_STAND_IN = path.join(BOARD_DIR, 'run-board-web-process.ts')
-const NODE_UTIL = 'node:util'
+// What an import of the board's own files resolves to in a browser, by its specifier.
+const STAND_INS: ReadonlyMap<string, string> = new Map([
+	['node:util', 'run-board-web-style-text.ts'],
+	['node:tty', 'run-board-web-node.ts'],
+	['buffer', 'run-board-web-node.ts'],
+	['./run-board-sound-wav', 'run-board-web-sound-wav.ts'],
+	['./run-board-sound-player', 'run-board-web-sound-player.ts'],
+])
+const NODE_PREFIX = 'node:'
+// The specifiers a stand-in may answer: Node's own, `buffer`, and the board's two sound modules.
 // esbuild compiles a plugin filter as a Go regexp, which rejects the `u` flag.
 // eslint-disable-next-line require-unicode-regexp
-const NODE_BUILTIN = /^node:/
+const BOUNDARY = /^(node:|buffer$|\.\/run-board-sound-(wav|player)$)/
 
-type Resolved = { path: string } | { errors: Array<{ text: string }> }
+type Resolved = { path: string } | { errors: Array<{ text: string }> } | undefined
 
-// The stand-in serves the board's own files alone: a module outside them that imports `node:util` is
-// one the view must not reach.
+// Whether a stand-in answers this import: a board file's, or a dependency's `buffer`. A module outside
+// the board that imports Node is one the view must not reach, so it gets none.
+function is_stood_in(args: OnResolveArgs): boolean {
+	return args.importer.startsWith(BOARD_DIR) || !args.path.startsWith(NODE_PREFIX)
+}
+
+// A stand-in, the import left as it is for esbuild (a relative one no stand-in answers), or — for one
+// of Node's — the build's failure.
 function resolved(args: OnResolveArgs): Resolved {
-	if (args.path === NODE_UTIL && args.importer.startsWith(BOARD_DIR)) {
-		return { path: STYLE_STAND_IN }
-	}
+	const stand_in = is_stood_in(args) ? STAND_INS.get(args.path) : undefined
 
+	if (stand_in !== undefined) return { path: path.join(BOARD_DIR, stand_in) }
+	if (!args.path.startsWith(NODE_PREFIX)) return undefined
 	const importer = path.relative(PACKAGE_DIR, args.importer)
 
 	return { errors: [{ text: `${args.path} is not in a browser: imported by ${importer}` }] }
@@ -50,7 +62,7 @@ function node_boundary(): Plugin {
 	return {
 		name: 'board-web-node-boundary',
 		setup(plugin_build: PluginBuild): void {
-			plugin_build.onResolve({ filter: NODE_BUILTIN }, resolved)
+			plugin_build.onResolve({ filter: BOUNDARY }, resolved)
 		},
 	}
 }
