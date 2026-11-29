@@ -7,6 +7,7 @@ import {
 } from './run-board-layout'
 import type { LocalRead } from './run-board-read'
 import type { EndedRoot, RootRun } from './run-board-single'
+import { run_board_single_row } from './run-board-single-row'
 import { run_board_status, type ItemStatus } from './run-board-status'
 
 // The single runs beside a carried run, the root checkout's and each lane worktree's
@@ -18,12 +19,7 @@ import { run_board_status, type ItemStatus } from './run-board-status'
 
 type RootRead = Pick<LocalRead, 'singles' | 'ended_roots' | 'lane_states' | 'stopped_single'>
 
-// What names a single run's row: the layout its rows beside the run sit in, and a single run's own
-// board's command.
-interface SingleNamed {
-	layout?: Pick<BoardLayout, 'singles'> | undefined
-	run_name?: string | undefined
-}
+const { is_single_row, single_name_of } = run_board_single_row
 
 function row_of(issue: number, status: ItemStatus, read: RowRead): BoardRow | undefined {
 	const [row] = run_board_layout.local_layout_of(new Map([[issue, status]]), { read }).active
@@ -58,27 +54,6 @@ function live_of(local: RootRead, read: RowRead): Pick<BoardLayout, 'singles'> {
 	return singles.length === 0 ? {} : { singles }
 }
 
-// A row `🏠 runs` draws: a single run's beside the run, found by the row itself.
-function single_of(
-	row: BoardRow,
-	layout: Pick<BoardLayout, 'singles'> | undefined,
-): SingleRow | undefined {
-	return layout?.singles?.find((single) => single.row === row)
-}
-
-function is_single_row(row: BoardRow, layout: Pick<BoardLayout, 'singles'> | undefined): boolean {
-	return single_of(row, layout) !== undefined
-}
-
-// The command a single run's row runs: a row beside the run names its own, a single run's own board
-// its `run_name`; `undefined` for a `backlogrun`'s row and an earlier run's lane (🧳), which this
-// board's run does not run.
-function single_name_of(row: BoardRow, run: SingleNamed): string | undefined {
-	if (row.is_earlier === true) return undefined
-
-	return single_of(row, run.layout)?.name ?? run.run_name
-}
-
 // The ended runs' rows among the run's own, any row of the same issue replaced.
 function active_of(
 	active: ReadonlyArray<BoardRow>,
@@ -110,4 +85,4 @@ function layout_of(layout: BoardLayout, local: RootRead, read: RowRead): BoardLa
 const run_board_root_layout = { is_single_row, layout_of, single_name_of }
 
 export { run_board_root_layout }
-export type { SingleNamed }
+export { type SingleNamed } from './run-board-single-row'

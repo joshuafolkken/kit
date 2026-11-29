@@ -49,7 +49,7 @@ const CODES: ReadonlyMap<string, ReadonlyArray<string>> = new Map(
 )
 // Node's own pattern of a VT control sequence (`lib/internal/util/inspect.js`).
 const ANSI =
-	// eslint-disable-next-line no-control-regex, sonarjs/no-control-regex, sonarjs/regex-complexity, no-useless-escape, sonarjs/empty-string-repetition, sonarjs/duplicates-in-character-class -- Node's pattern, kept as it is
+	// eslint-disable-next-line no-control-regex, sonarjs/no-control-regex, sonarjs/regex-complexity, no-useless-escape, sonarjs/empty-string-repetition -- Node's pattern, kept as it is
 	/[\u{1B}\u{9B}][[\]()#;?]*(?:(?:(?:(?:;[-a-zA-Z\d\/#&.:=?%@~_]+)*|[a-zA-Z\d]+(?:;[-a-zA-Z\d\/#&.:=?%@~_]*)*)?(?:\u{7}|\u{1B}\\|\u{9C}))|(?:(?:\d{1,4}(?:;\d{0,4})*)?[\dA-PR-TZcf-npq-uy=><~]))/gu
 
 function named_style(name: string): Style | undefined {

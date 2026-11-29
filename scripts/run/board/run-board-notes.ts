@@ -1,8 +1,9 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { run_event_filed, type FiledKind } from '#scripts/run/event/run-event-filed'
+import { run_event_kind } from '#scripts/run/event/run-event-kind'
 import { run_event_overrun } from '#scripts/run/event/run-event-overrun'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
-import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
+import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_board_ending_reason } from './run-board-ending-reason'
 import { run_board_layout_rows } from './run-board-layout-rows'
 
@@ -25,7 +26,7 @@ interface BoardNote {
 	filed_kind?: FiledKind | undefined
 }
 
-const KIND = run_event_stream.EVENT_KIND
+const KIND = run_event_kind.EVENT_KIND
 
 // Only the run's own filings (joshuafolkken/kit#4099): a session outside the run writes to the same
 // stream, and what it filed is drawn as any other plan row.

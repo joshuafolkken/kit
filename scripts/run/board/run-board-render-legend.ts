@@ -4,7 +4,7 @@ import { run_board_kind } from './run-board-kind'
 import { run_board_labels, type Words } from './run-board-labels'
 import type { BoardRow } from './run-board-layout'
 import { run_board_notes, type BoardNote } from './run-board-notes'
-import { run_board_phase } from './run-board-phase'
+import { run_board_phases } from './run-board-phases'
 import { run_board_render_notes } from './run-board-render-notes'
 import type { ItemState } from './run-board-status'
 
@@ -82,7 +82,7 @@ function state_legend(states: LeadWords, leads: ReadonlySet<string>): Array<stri
 
 // The phases the frame draws, in the order a run passes them.
 function phase_legend(icons: ReadonlySet<string>): Array<string> {
-	return run_board_phase.PHASES.filter((phase) => icons.has(PHASE_ICONS[phase])).map(
+	return run_board_phases.PHASES.filter((phase) => icons.has(PHASE_ICONS[phase])).map(
 		(phase) => `${PHASE_ICONS[phase]} ${WORDS[PHASE_WORDS[phase]]}`,
 	)
 }

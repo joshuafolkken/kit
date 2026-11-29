@@ -1,4 +1,5 @@
-import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
+import { run_event_kind } from '#scripts/run/event/run-event-kind'
+import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_board_header, type BoardHeader, type MarkHeader } from './run-board-header'
 import type { RunMark } from './run-board-header-names'
 import type { BoardRow } from './run-board-layout'
@@ -42,7 +43,7 @@ interface RunRead {
 	readonly is_drained: boolean
 }
 
-const { DRAIN } = run_event_stream.EVENT_KIND
+const { DRAIN } = run_event_kind.EVENT_KIND
 
 const PERSON_WAIT: Sound = { cue: 'human', word: 'needs a person' }
 const FAILED_SHIP: Sound = { cue: 'alert', word: 'failed' }

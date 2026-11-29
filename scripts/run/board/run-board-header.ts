@@ -11,14 +11,14 @@ import { run_board_header_names, type RunMark } from './run-board-header-names'
 import { run_board_header_notice, type Notice } from './run-board-header-notice'
 import { run_board_header_parts } from './run-board-header-parts'
 import { run_board_header_time } from './run-board-header-time'
-import { run_board_issue_count, type IssueCount } from './run-board-issue-count'
+import { run_board_issue_chip, type IssueCount } from './run-board-issue-chip'
 import { run_board_labels } from './run-board-labels'
 import type { LaneBands, LaneTotals } from './run-board-lane-totals'
 import type { BoardLayout, BoardRow } from './run-board-layout'
 import { run_board_layout_rows } from './run-board-layout-rows'
 import { run_board_length } from './run-board-length'
 import type { BoardLinks } from './run-board-link'
-import { run_board_machine, type MachineGauges } from './run-board-machine'
+import { run_board_machine_line, type MachineGauges } from './run-board-machine-line'
 import { run_board_now, type NowLine } from './run-board-now'
 import type { SessionOperations } from './run-board-operation-read'
 import type { ProcessGroups } from './run-board-process-groups'
@@ -26,7 +26,7 @@ import type { QuotaHold, QuotaView } from './run-board-render-quota'
 import { run_board_render_slot } from './run-board-render-slot'
 import { run_board_row_key } from './run-board-row-key'
 import type { SeatRead } from './run-board-seat'
-import { run_board_setup } from './run-board-setup'
+import { run_board_setup_working } from './run-board-setup-working'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 import type { LaneUsages, UsageScale } from './run-board-usage'
 import type { UsualTimes } from './run-board-usual'
@@ -55,7 +55,7 @@ const notice_of = run_board_header_notice.part_of
 const UNKNOWN = '-'
 // The age of a saved plan (joshuafolkken/kit#8219); a theme draws it as its glyph table says.
 const SAVED_ICON = '🕘'
-const { GAP } = run_board_machine
+const { GAP } = run_board_machine_line
 // The names column's fewest columns (joshuafolkken/kit#8917): the confirmed demo's, its name drawn in 14
 // columns from the second, so the clocks start on one column whatever the board's name or theme.
 const NAMES_WIDTH = 15
@@ -180,7 +180,7 @@ function counts_of(layout: BoardLayout): BoardCounts {
 // the plan has left is what `needs-decision` holds, or idle.
 function quiet_mark(header: MarkHeader): RunMark {
 	const { activity, layout } = header
-	if (run_board_setup.is_working(activity.setup, activity.is_setup_working)) return 'setup'
+	if (run_board_setup_working.is_working(activity.setup, activity.is_setup_working)) return 'setup'
 
 	return layout?.queued.length === 0 && run_board_layout_rows.people_of(layout).length > 0
 		? 'human'
@@ -267,7 +267,7 @@ function lanes_tail(header: BoardHeader): string {
 		planned(header, `${STATE_ICONS.merged} ${String(counts.settled)}/${total_of(counts, header)}`),
 		`${STATE_ICONS.running} ${String(counts.running)}`,
 		`${STATE_ICONS.parked} ${String(counts.parked)}`,
-		run_board_issue_count.part_of(header.repo, header.issue_count, header.repo_link),
+		run_board_issue_chip.part_of(header.repo, header.issue_count, header.repo_link),
 	]
 
 	return run_board_header_parts.keyed_progress(
@@ -348,7 +348,7 @@ const MACHINE_UNKNOWN = [HEADER_ICONS.cpu, HEADER_ICONS.memory, HEADER_ICONS.swa
 
 // The machine the run is on, each figure as narrow as it reads (joshuafolkken/kit#8478).
 function machine_part(header: BoardHeader): string {
-	return run_board_machine.line_of(machine_of(header)) ?? MACHINE_UNKNOWN
+	return run_board_machine_line.line_of(machine_of(header)) ?? MACHINE_UNKNOWN
 }
 
 // The lines' cells of one column, the narrower padded to the wider as the terminal counts them, the

@@ -9,9 +9,8 @@
 
 const RGB_COLOR_DEPTH = 24
 
-// eslint-disable-next-line @typescript-eslint/no-extraneous-class -- stands for Node's class, read through its prototype
 class WriteStream {
-	// eslint-disable-next-line @typescript-eslint/class-methods-use-this, @typescript-eslint/naming-convention -- Node's method, by Node's name
+	// eslint-disable-next-line @typescript-eslint/naming-convention -- Node's method, by Node's name
 	getColorDepth(): number {
 		return RGB_COLOR_DEPTH
 	}

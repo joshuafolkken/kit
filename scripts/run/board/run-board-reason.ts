@@ -15,7 +15,7 @@ import type { HoldCause } from '#scripts/run/merge/run-merge-usage-limit'
 import { run_board_human_merge } from './run-board-human-merge'
 import { run_board_labels } from './run-board-labels'
 import { run_board_layout, type Overlay, type ReasonOf, type RowReason } from './run-board-layout'
-import { run_board_machine, type MachineGauges } from './run-board-machine'
+import { run_board_machine_line, type MachineGauges } from './run-board-machine-line'
 import { run_board_planning, type Planning } from './run-board-planning'
 import { run_board_publication } from './run-board-publication'
 import { run_board_setup } from './run-board-setup'
@@ -201,7 +201,7 @@ function no_lane_of(read: ReasonRead): RowReason {
 // verdict alone raised may show both green. Each is drawn only where it was read (#4084); the 💾 follows
 // the title, so the row draws 🧠 once.
 function no_memory_of(gauges: MachineGauges | undefined): RowReason {
-	const { percent_text, rate_text } = run_board_machine
+	const { percent_text, rate_text } = run_board_machine_line
 	const memory = gauges?.memory_percent
 	const swap = gauges?.swap_mb_per_s
 

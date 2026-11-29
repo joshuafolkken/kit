@@ -2,15 +2,16 @@ import { lane_host_gaps } from '#scripts/lane/lane-host-gaps'
 import type { LaneSpan } from '#scripts/lane/lane-net-time'
 import { lane_spans, type IssueAt, type Span } from '#scripts/lane/lane-spans'
 import type { LaneStateRecord } from '#scripts/lane/lane-state'
+import { run_event_kind } from '#scripts/run/event/run-event-kind'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
-import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
+import type { RunEvent } from '#scripts/run/event/run-event-stream'
 
 // How long a child of the run has spent on a lane: each launch until the event that took it off the
 // lanes, summed, so the gap before a relaunch is not counted and a running row does not jump when it
 // settles (joshuafolkken/kit#4463). The spans are built as `josh lane:stats` builds its gaps
 // (`lane-spans.ts`).
 
-const KIND = run_event_stream.EVENT_KIND
+const KIND = run_event_kind.EVENT_KIND
 const LAUNCH_KINDS: ReadonlySet<string> = new Set([KIND.CHILD_LAUNCH, KIND.RESTART])
 // What takes a child off the lanes. A cut or a resume keeps it there, so it ends no span.
 const OFF_LANE_KINDS: ReadonlySet<string> = new Set([

@@ -11,7 +11,7 @@ import { run_board_render_icon } from './run-board-render-icon'
 import { run_board_render_tail } from './run-board-render-tail'
 import { run_board_render_time } from './run-board-render-time'
 import { run_board_render_waits } from './run-board-render-waits'
-import { run_board_root_layout } from './run-board-root-layout'
+import { run_board_single_row } from './run-board-single-row'
 
 // What a lane row draws before its usage cells (joshuafolkken/kit#4292): the progress column — the
 // spinner while it runs, 🚧 while its lane is held, blanks where it stopped — the phase's icon, how
@@ -82,7 +82,7 @@ function is_single_ended(header: BoardHeader): boolean {
 function is_stopped_single(row: BoardRow, header: BoardHeader): boolean {
 	if (row.state !== 'stopped') return false
 
-	return run_board_root_layout.is_single_row(row, header.layout) || is_single_ended(header)
+	return run_board_single_row.is_single_row(row, header.layout) || is_single_ended(header)
 }
 
 function progress_of(row: BoardRow, header: BoardHeader): string {

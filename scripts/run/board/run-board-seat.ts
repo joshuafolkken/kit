@@ -1,6 +1,7 @@
 import { backlog_hold_text } from '#scripts/backlog/backlog-hold-text'
+import { run_event_kind } from '#scripts/run/event/run-event-kind'
 import { run_event_setup } from '#scripts/run/event/run-event-setup'
-import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
+import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import type { HoldCause } from '#scripts/run/merge/run-merge-usage-limit'
 import { run_board_labels } from './run-board-labels'
 import type { BoardLayout, BoardRow } from './run-board-layout'
@@ -13,7 +14,7 @@ import { run_board_setup } from './run-board-setup'
 // queued row could take it, read off the rows' own reasons (`run-board-reason.ts`), with the driver's
 // open ledger hold. A seat a runnable row is about to take, with nothing holding the driver, draws no line.
 
-const KIND = run_event_stream.EVENT_KIND
+const KIND = run_event_kind.EVENT_KIND
 const { STAGE } = run_event_setup
 const { WAIT_ICONS } = run_board_labels
 const NO_CANDIDATE = 'no issue ready to start'
