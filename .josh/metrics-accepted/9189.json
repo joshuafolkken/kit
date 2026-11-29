@@ -1,0 +1,7 @@
+{
+	"reason": "Fix #9189 needs a new link-blanks module plus its tests; the growth is the fix",
+	"date": "2026-11-29",
+	"growth": {
+		"scripts.code_lines": 46
+	}
+}
