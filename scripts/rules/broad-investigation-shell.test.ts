@@ -58,6 +58,10 @@ describe('broad_investigation_shell.is_broad_command — the broad', () => {
 		'node other-tools/josh/josh-ready.ts run:board --frame',
 		"node -e 'x//tools/josh/josh-ready.ts' run:board --frame",
 		'node --print=x tools/josh/josh-ready.ts run:board --frame',
+		"node -pe 'x//tools/josh/josh-ready.ts' run:board --frame",
+		'node --require=./probe.js tools/josh/josh-ready.ts run:board --frame',
+		'NODE_OPTIONS=--require=./probe.js node tools/josh/josh-ready.ts run:board --frame',
+		'node --frame',
 	])('flags %s', (command) => {
 		expect(is_broad_command(command)).toBe(true)
 	})

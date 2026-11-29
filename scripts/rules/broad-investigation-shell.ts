@@ -29,8 +29,7 @@ const HEREDOC = '<<'
 const BOARD_SCRIPT = 'tools/josh/josh-ready.ts'
 const BOARD_COMMAND = 'run:board'
 const FRAME_FLAG = '--frame'
-// Inline code is not the launcher, whatever its text ends with.
-const EVAL_FLAG = /^(?:-[ep]|--eval|--print)(?:=|$)/u
+const QUIET_NODE_FLAG = /^--(?:disable-warning=\S+|no-warnings)$/u
 
 // `is_piped`: the command is a later stage of a pipeline, so a reader naming no file reads the pipe.
 type CommandTest = (
@@ -169,23 +168,33 @@ function reads_past_cap(
 // joshuafolkken/kit#9215: one board frame, drawn from a worktree's own source, is how a consultation
 // main line reads a terminal UI change (`verify-ui` → "Terminal UI"). It prints one frame to stdout and
 // edits nothing, so it is a narrow check; `run:board` without `--frame` starts the live board instead.
-function is_board_launch(rest: ReadonlyArray<string>): boolean {
-	const [script = '', command = ''] = rest.filter((word) => !word.startsWith(FLAG_PREFIX))
-	const is_launcher = script === BOARD_SCRIPT || script.endsWith(`/${BOARD_SCRIPT}`)
-
-	return is_launcher && command === BOARD_COMMAND
+// Any other `node` flag can run code of its own (`-e`, `-pe`, `--require`), so only the quiet ones pass.
+function is_launcher(script = ''): boolean {
+	return script === BOARD_SCRIPT || script.endsWith(`/${BOARD_SCRIPT}`)
 }
 
-function is_frame_render(name: string, rest: ReadonlyArray<string>): boolean {
-	if (name !== 'node' || rest.some((word) => EVAL_FLAG.test(word))) return false
+// With no script word, `slice(-1)` leaves no word after it, so `command` never matches.
+function is_board_launch(rest: ReadonlyArray<string>): boolean {
+	const script_at = rest.findIndex((word) => !word.startsWith(FLAG_PREFIX))
+	const [script, command] = rest.slice(script_at)
+	const is_quiet = rest.slice(0, script_at).every((flag) => QUIET_NODE_FLAG.test(flag))
 
-	return is_board_launch(rest) && rest.includes(FRAME_FLAG)
+	return command === BOARD_COMMAND && is_launcher(script) && is_quiet
+}
+
+// A leading assignment (`NODE_OPTIONS=…`) can load code too, so the segment must start at `node`.
+function is_frame_render(segment: string): boolean {
+	const [name = '', ...rest] = shell_tokens
+		.words_of(segment)
+		.map((word) => word.text.replaceAll(QUOTES, ''))
+
+	return name === 'node' && is_board_launch(rest) && rest.includes(FRAME_FLAG)
 }
 
 function is_broad_segment(segment: string, is_piped: boolean): boolean {
 	if (time_josh_names.josh_command_of(segment).startsWith(ANALYSIS_PREFIX)) return true
+	if (is_frame_render(segment)) return false
 	const [name = '', ...rest] = words_of(segment)
-	if (is_frame_render(name, rest)) return false
 
 	return ALWAYS_BROAD.has(name) || reads_past_cap(segment, name, rest, is_piped)
 }
