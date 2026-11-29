@@ -25,6 +25,17 @@ import { run_board_serve_splash } from './run-board-serve-splash'
 import { run_board_serve_stats } from './run-board-serve-stats'
 
 const STORE_KEY = 'josh-run-board'
+// The even inset around the terminal, inside the safe area, so no text touches the window's edge. It is
+// the terminal element's padding, which the fit addon takes off before it counts the columns and rows,
+// so the size the board is drawn at is the padded one.
+const BOARD_INSET = '6px'
+const INSET_STYLE = `#board .xterm {
+	padding: calc(${BOARD_INSET} + env(safe-area-inset-top, 0px)) calc(${BOARD_INSET} + env(safe-area-inset-right, 0px))
+		calc(${BOARD_INSET} + env(safe-area-inset-bottom, 0px)) calc(${BOARD_INSET} + env(safe-area-inset-left, 0px));
+	height: 100%; box-sizing: border-box; background: #000;
+}`
+
+const BUNDLE_SLOT = '%BUNDLE%'
 
 const PAGE = `<!doctype html>
 <html lang="en">
@@ -36,6 +47,7 @@ const PAGE = `<!doctype html>
 <style>
 html, body { height: 100%; margin: 0; background: #000; overflow: hidden; }
 #board { height: 100%; height: 100dvh; overflow: hidden; }
+${INSET_STYLE}
 ${run_board_serve_controls.CONTROLS_STYLE}
 ${run_board_serve_splash.SPLASH_STYLE}
 ${run_board_serve_link.LINK_STYLE}
@@ -55,6 +67,7 @@ ${run_board_serve_splash.SPLASH_HTML}
 <script src="/addon-fit.js"></script>
 <script src="/addon-webgl.js"></script>
 <script src="/addon-unicode11.js"></script>
+<script src="${BUNDLE_SLOT}"></script>
 <script>${run_board_serve_stats.STATS_SCRIPT}</script>
 <script>${run_board_serve_link.LINK_SCRIPT}</script>
 <script>${run_board_serve_audio.AUDIO_SCRIPT}</script>
@@ -102,7 +115,17 @@ try {
 	board_stats?.renderer('dom (webgl refused)')
 }
 
+// The board drawn here unless the address asks for the server's drawing (\`?server\`).
+const client = new URLSearchParams(location.search).has('server') ? undefined : window.josh_run_board
+const audio = client?.audio ?? board_audio
+
 function send(message) {
+	if (client !== undefined) {
+		client.send(message)
+
+		return
+	}
+
 	if (socket !== undefined && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message))
 }
 
@@ -147,6 +170,14 @@ function kept_for_board() {
 // one is said only where it differs from the last said, so a window and its viewport resizing together
 // say one size.
 function report_size(is_first) {
+	// A board drawn here fits its terminal itself and reads the size at its next redraw, asked now.
+	if (client !== undefined) {
+		fit.fit()
+		client.resized()
+
+		return
+	}
+
 	const size = fit.proposeDimensions()
 
 	if (size === undefined) return
@@ -187,7 +218,9 @@ function control(message) {
 	if (Object.hasOwn(CONTROLS, message.type)) CONTROLS[message.type](message)
 }
 
+// A board drawn here reads its keys off the terminal itself.
 function typed(data) {
+	if (client !== undefined) return
 	board_stats?.key()
 	send({ type: 'key', data })
 }
@@ -225,7 +258,7 @@ board_controls.attach({
 	send,
 	set_zoom,
 	zoom: board_controls.zoom_of(stored()),
-	audio: board_audio,
+	audio,
 	focus: () => terminal.focus(),
 })
 addEventListener('resize', () => report_size(false))
@@ -235,15 +268,38 @@ if (window.visualViewport !== undefined && window.visualViewport !== null) {
 // Nothing connects before the splash is passed: the gesture that passes it lets the page sound, and
 // the board is asked for only then, so its opening is heard. A reconnect is this page's own retry.
 board_splash.wait(() => {
-	board_audio.unlock()
-	connect()
+	audio.unlock()
+	if (client === undefined) connect()
+	else start_client()
 	terminal.focus()
 })
+
+// The board drawn here: the page's terminal, storage, bar, links, buttons and stats handed to it.
+function start_client() {
+	fit.fit()
+	client.start({
+		terminal,
+		socket_url: (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host,
+		store: { key: STORE_KEY, version: STORE_VERSION },
+		notice: (is_shown) => { notice.hidden = !is_shown },
+		open: (url) => board_links.open(url),
+		state: (message) => board_controls.state(message),
+		stats: board_stats,
+	})
+}
 </script>
 </body>
 </html>
 `
 
-const run_board_serve_page = { PAGE }
+// joshuafolkken/kit#9182: the page, loading the board's browser bundle from `bundle_path` — a name that
+// carries a digest of the bundle, so a browser keeps it until it changes. The page draws the board in
+// the browser (`run-board-web-main.ts`) unless its address says `?server`, which keeps the board drawn
+// on the server and streamed as bytes (`run-board-serve-view.ts`).
+function page_of(bundle_path: string): string {
+	return PAGE.replace(BUNDLE_SLOT, () => bundle_path)
+}
+
+const run_board_serve_page = { BOARD_INSET, STORE_KEY, page_of }
 
 export { run_board_serve_page }

@@ -18,6 +18,10 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 	const message_to_render = []
 	const arrivals = []
 	const unrendered = []
+	// A board drawn here (joshuafolkken/kit#9182): each frame's compose and write, and the gaps between
+	// the frames drawn.
+	const frame_ms = []
+	const frames = []
 	const key = { at: undefined, is_answered: false }
 	const box = document.createElement('pre')
 	let renderer = 'dom'
@@ -55,6 +59,15 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 		const seconds = WINDOW_MS / 1000
 		const bytes = arrivals.reduce((total, arrival) => total + arrival.bytes, 0)
 
+		while (frames.length > 0 && frames[0] < now - WINDOW_MS) frames.shift()
+		const frame_gaps = frames.slice(1).map((at, index) => at - frames[index])
+		const drawn = frames.length === 0 ? [] : [
+			'frames            ' + (frames.length / seconds).toFixed(1) + ' /s  draw p50 ' + ms(at_quantile(frame_ms, 0.5)) +
+				'  max ' + ms(frame_ms.length === 0 ? undefined : Math.max(...frame_ms)) + ' ms',
+			'frame gap         p50 ' + ms(at_quantile(frame_gaps, 0.5)) + '  p95 ' + ms(at_quantile(frame_gaps, 0.95)) +
+				'  max ' + ms(frame_gaps.length === 0 ? undefined : Math.max(...frame_gaps)) + ' ms',
+		]
+
 		box.textContent = [
 			'renderer          ' + renderer,
 			line('ping (network)', pings),
@@ -64,6 +77,7 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 			'messages          ' + (arrivals.length / seconds).toFixed(1) + ' /s  ' + (bytes / seconds / 1024).toFixed(1) + ' KiB/s',
 			'gap between       p50 ' + ms(at_quantile(gaps, 0.5)) + '  p95 ' + ms(at_quantile(gaps, 0.95)) +
 				'  max ' + ms(gaps.length === 0 ? undefined : Math.max(...gaps)) + ' ms',
+			...drawn,
 		].join('\\n')
 	}
 
@@ -97,6 +111,16 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 			if (key.at === undefined || key.is_answered) return
 			keep(key_to_message, now - key.at)
 			key.is_answered = true
+		},
+		frame(spent) {
+			const now = performance.now()
+
+			keep(frame_ms, spent)
+			frames.push(now)
+			if (key.at !== undefined && key.is_answered === false) {
+				keep(key_to_message, now - key.at)
+				key.is_answered = true
+			}
 		},
 		pong(at) {
 			keep(pings, performance.now() - at)

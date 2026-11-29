@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { createRequire } from 'node:module'
 import type { AddressInfo } from 'node:net'
 import { run_board_serve_base } from './run-board-serve-base'
+import { run_board_serve_bundle, type Bundle } from './run-board-serve-bundle'
 import { run_board_serve_hub } from './run-board-serve-hub'
 import type { ServeOptions } from './run-board-serve-option'
 import { run_board_serve_page } from './run-board-serve-page'
@@ -107,8 +108,34 @@ async function sound_reply(file: string): Promise<Reply> {
 	}
 }
 
+// The page and the board's browser bundle, set as the server starts (`run-board-serve-bundle.ts`).
+const SERVED: { page: string; bundle: Bundle | undefined } = {
+	page: run_board_serve_page.page_of(run_board_serve_bundle.NO_BUNDLE),
+	bundle: undefined,
+}
+
+// The bundle read, and the page that loads it.
+async function bundled(): Promise<void> {
+	const bundle = await run_board_serve_bundle.bundle_of()
+
+	SERVED.bundle = bundle
+	SERVED.page = run_board_serve_page.page_of(bundle?.path ?? run_board_serve_bundle.NO_BUNDLE)
+}
+
+// The page, or the bundle under its digest's name; none for any other path.
+function own_reply(path: string): Reply | undefined {
+	if (path === PAGE_PATH) return { status: OK, type: HTML, body: SERVED.page }
+	const { bundle } = SERVED
+
+	if (bundle?.path !== path) return undefined
+
+	return { status: OK, type: SCRIPT, body: bundle.body, cache: KEPT }
+}
+
 async function reply_to(path: string): Promise<Reply> {
-	if (path === PAGE_PATH) return { status: OK, type: HTML, body: run_board_serve_page.PAGE }
+	const own = own_reply(path)
+
+	if (own !== undefined) return own
 	const sound = run_board_serve_sound.file_of(path)
 
 	if (sound !== undefined) return await sound_reply(sound)
@@ -191,6 +218,8 @@ function watcher(seats: Seats): Watch {
 // line that says why.
 async function start(options: ServeOptions): Promise<Served | Unbound> {
 	const seats: Seats = { host: undefined }
+
+	await bundled()
 	const server = createServer((request, response) => {
 		void respond(request, response)
 	})
