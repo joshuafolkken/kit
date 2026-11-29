@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Cells } from './run-board-cells'
+import { run_board_cells, type Cells } from './run-board-cells'
 import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_row_key } from './run-board-row-key'
 import { run_board_spin } from './run-board-spin'
@@ -14,7 +14,7 @@ import { run_board_theme_run } from './run-board-theme-run'
 // marks; this one takes a marked row the whole way — spun, observed, drawn — so what the theme types
 // is read off the screen.
 
-const { SIZE, VIEW, base_canvas, row_text, ticking_run } = run_board_theme_layer_fixture
+const { SIZE, VIEW, base_canvas, ticking_run } = run_board_theme_layer_fixture
 const { TICK_MS } = run_board_theme_host_state
 const ESC = '\u{1B}'
 const RELEASES = 'https://github.com/joshuafolkken/kit/releases'
@@ -34,6 +34,19 @@ function marked_row(): string {
 	return `${left}${clock}${run_board_row_key.keyed('notice', WORDS, WORDS)}`
 }
 
+// The NOTICE row's text from `column` on, sliced by cell: a wide character before `column` is one cell
+// with its continuation but two string units, so the row's string cannot be sliced by column.
+function text_from(cells: Cells, column: number): string {
+	const row_start = NOTICE_Y * cells.columns
+	const chars = cells.chars.subarray(row_start + column, row_start + cells.columns)
+
+	return [...chars]
+		.filter((char) => char !== run_board_cells.CONTINUATION)
+		.map((char) => run_board_cells.char_text(char))
+		.join('')
+		.trimEnd()
+}
+
 // The NOTICE row's cells past the columns drawn whole, at each of `ticks` after the row started typing.
 function typed_at(ticks: ReadonlyArray<number>): Array<string> {
 	const { keyed } = run_board_spin.spun(['', marked_row()], '|', { size: SIZE })
@@ -50,7 +63,7 @@ function typed_at(ticks: ReadonlyArray<number>): Array<string> {
 			.theme_layer(run, { ...VIEW, keyed })
 			.draw(cells, ORIGIN_MS + tick * TICK_MS)
 
-		return row_text(cells, NOTICE_Y).slice(prefix_columns).trimEnd()
+		return text_from(cells, prefix_columns)
 	})
 }
 
