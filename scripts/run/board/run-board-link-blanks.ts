@@ -17,17 +17,17 @@ function is_link_part(part: string | undefined, is_open: boolean): boolean {
 }
 
 // The blanks drawing added at the end of the text at `index` when a link closes there.
-function trail_of(sources: Array<string>, text: string, index: number): number {
-	if (!is_link_part(sources[index + 1], false)) return 0
+function trail_of(next: string | undefined, source: string, text: string): number {
+	if (!is_link_part(next, false)) return 0
 
-	return Math.max(0, trailing(text) - trailing(sources[index] ?? ''))
+	return Math.max(0, trailing(text) - trailing(source))
 }
 
 // The blanks drawing added at the start of `body` when a link opens there.
-function lead_of(sources: Array<string>, body: string, index: number): number {
-	if (!is_link_part(sources[index - 1], true)) return 0
+function lead_of(previous: string | undefined, source: string, body: string): number {
+	if (!is_link_part(previous, true)) return 0
 
-	return Math.min(body.length, Math.max(0, leading(body) - leading(sources[index] ?? '')))
+	return Math.max(0, leading(body) - leading(source))
 }
 
 // Add `count` blanks to the escape at `index` through `join`; nothing where there are none to add.
@@ -43,11 +43,11 @@ function pad(
 }
 
 // Move the blanks added at the edges of the text at `index` past the link escape beside it.
-function settle(sources: Array<string>, drawn: Array<string>, index: number): void {
+function settle(sources: Array<string>, drawn: Array<string>, index: number, source: string): void {
 	const text = drawn[index] ?? ''
-	const trail = trail_of(sources, text, index)
+	const trail = trail_of(sources[index + 1], source, text)
 	const body = text.slice(0, text.length - trail)
-	const lead = lead_of(sources, body, index)
+	const lead = lead_of(sources[index - 1], source, body)
 
 	drawn[index] = body.slice(lead)
 	pad(drawn, index + 1, trail, (blanks, part) => part + blanks)
@@ -59,7 +59,7 @@ function settled(sources: Array<string>, drawn: Array<string>): Array<string> {
 	const result = [...drawn]
 
 	for (const [index, source] of sources.entries()) {
-		if (!run_board_escape.is_escape(source)) settle(sources, result, index)
+		if (!run_board_escape.is_escape(source)) settle(sources, result, index, source)
 	}
 
 	return result
