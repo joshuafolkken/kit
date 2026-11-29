@@ -1,6 +1,6 @@
 import type { BoardGather, BoardPorts } from './run-board-state'
 import type { WireRound } from './run-board-wire'
-import type { Hello, RoundMessage } from './run-board-wire-message'
+import { run_board_wire_message, type Change, type Hello } from './run-board-wire-message'
 import { run_board_wire_relay, type Ear, type Follower } from './run-board-wire-relay'
 
 // joshuafolkken/kit#9182: a browser board's rounds (`BoardPorts.gather`): the round its server's
@@ -20,13 +20,13 @@ interface WebRoundState {
 }
 
 interface WebRound {
-	take: (message: Hello | RoundMessage) => boolean
+	take: (message: Change | Hello) => boolean
 	gather: BoardPorts['gather']
 }
 
 function hello_taken(state: WebRoundState, hello: Hello): void {
 	state.ear.is_joining = true
-	state.follower.wire = hello.round
+	state.follower.wire = run_board_wire_message.round_of(hello) as WireRound | undefined
 	state.follower.seq = hello.seq
 }
 
@@ -37,9 +37,10 @@ function settled(state: WebRoundState): void {
 	for (const resolve of state.waiting.splice(0)) resolve()
 }
 
-function take(state: WebRoundState, message: Hello | RoundMessage): boolean {
-	if (message.type === 'hello') hello_taken(state, message)
-	else if (!run_board_wire_relay.followed(state.follower, message.ops, message.seq)) return false
+function take(state: WebRoundState, message: Change | Hello): boolean {
+	if (run_board_wire_message.is_change(message)) {
+		if (!run_board_wire_relay.followed(state.follower, message)) return false
+	} else hello_taken(state, message)
 	settled(state)
 
 	return true

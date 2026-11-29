@@ -12,7 +12,6 @@ import {
 	type ViewHost,
 } from './run-board-serve-view'
 import { run_board_theme_run } from './run-board-theme-run'
-import { run_board_wire_codec } from './run-board-wire-codec'
 import { run_board_wire_message } from './run-board-wire-message'
 
 // joshuafolkken/kit#9182: one browser's socket seated at a served board. The page's first message is
@@ -127,7 +126,7 @@ function begin(state: SeatState, host: ViewHost, viewer: Viewer, from: Seat): vo
 
 // joshuafolkken/kit#9182: a page that draws the board itself is sent the rounds
 // (`run-board-serve-wire.ts`), not seated at a view; a seat whose view already started stays one, and
-// a drawing page's ping is answered in the codec it reads.
+// a drawing page's ping is answered in the plain JSON it reads.
 function to_drawing(
 	state: SeatState,
 	host: ViewHost,
@@ -138,7 +137,7 @@ function to_drawing(
 	if (state.view !== undefined) return
 
 	if (message.type === run_board_wire_message.PING_KIND) {
-		viewer.send(run_board_wire_codec.encode({ type: PONG_KIND, at: message.at }))
+		viewer.send(JSON.stringify({ type: PONG_KIND, at: message.at }))
 
 		return
 	}

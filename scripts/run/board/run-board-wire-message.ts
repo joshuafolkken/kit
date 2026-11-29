@@ -2,18 +2,18 @@ import type { SectionKey } from './run-board-fit'
 import type { Icons } from './run-board-icons'
 import type { Theme } from './run-board-theme-defs'
 import type { WireRound } from './run-board-wire'
-import type { Op } from './run-board-wire-diff'
+import { run_board_wire_diff, type Fields } from './run-board-wire-diff'
 
 // joshuafolkken/kit#9182: what a served board's server and a browser drawing the board say, each
-// message one text of the codec (`run-board-wire-codec.ts`). The browser says `draw` once as its
-// socket opens, and nothing else unless its page shows `?stats` (`ping`). The server answers with
-// `hello` — the version, what the launch says a browser starts from where it kept nothing, and the
-// round as it stands — and from then on one `round` per change, carrying only what changed
-// (`run-board-serve-wire.ts`). Every browser gets the same messages.
+// message one plain JSON text. The browser says `draw` once as its socket opens, and nothing else
+// unless its page shows `?stats` (`ping`). The server answers with `hello` — the version, what the
+// launch says a browser starts from where it kept nothing (`launch`), and the round as it stands, its
+// fields beside the message's own — and from then on one change per round that changed anything: the
+// part of the round that changed, in the round's shape (`run-board-wire-diff.ts`), beside its count
+// `seq` and nothing else. A message with no `type` is a change. Every browser gets the same messages.
 
-const WIRE_VERSION = 1
+const WIRE_VERSION = 2
 const HELLO_KIND = 'hello' as const
-const ROUND_KIND = 'round' as const
 const DRAW_KIND = 'draw' as const
 const PING_KIND = 'ping' as const
 const PONG_KIND = 'pong' as const
@@ -26,25 +26,31 @@ interface Launch {
 	folded: ReadonlyArray<SectionKey>
 }
 
-// The whole round as it stands, none before the server read one, and the count of the change it is
-// at, which the next `round` follows.
-interface Hello extends Launch {
+// What a hello says of itself, beside the round: the count of the change it is at, which the next
+// change follows.
+interface HelloHead {
 	type: typeof HELLO_KIND
 	version: number
 	seq: number
-	round?: WireRound | undefined
+	launch: Launch
 }
 
-// One change: what differs from the round the last message left (`run-board-wire-diff.ts`), counted.
-interface RoundMessage {
-	type: typeof ROUND_KIND
-	seq: number
-	ops: ReadonlyArray<Op>
-}
+// The whole round as it stands, its fields none before the server read one.
+type Hello = HelloHead & Partial<WireRound>
+
+// One change: the part of the round that changed (`run-board-wire-diff.ts`), counted.
+type Change = Fields & { seq: number }
 
 interface Pong {
 	type: typeof PONG_KIND
 	at: number
+}
+
+// The names a message says of itself, which no round field takes (`run-board-wire-names.ts`).
+const OWN_NAMES: ReadonlySet<string> = new Set(['type', 'version', 'seq', 'launch'])
+
+function is_object(value: unknown): value is Fields {
+	return run_board_wire_diff.is_fields(value)
 }
 
 // A message of `kind`: the server is the board's own, so its shape is what it sends.
@@ -52,7 +58,27 @@ function is_said<Message extends { type: string }>(
 	value: unknown,
 	kind: Message['type'],
 ): value is Message {
-	return typeof value === 'object' && value !== null && Reflect.get(value, 'type') === kind
+	return is_object(value) && value['type'] === kind
+}
+
+function is_change(value: unknown): value is Change {
+	return is_object(value) && value['type'] === undefined && typeof value['seq'] === 'number'
+}
+
+// The round's part of a hello or a change: the message's own names left out; `undefined` for a hello
+// that carries no round.
+function round_of(message: Change | Hello): Fields | undefined {
+	const fields = Object.entries(message).filter(([name]) => !OWN_NAMES.has(name))
+
+	return fields.length === 0 ? undefined : Object.fromEntries(fields)
+}
+
+function hello_text(head: Omit<HelloHead, 'type' | 'version'>, round: Fields | undefined): string {
+	return JSON.stringify({ type: HELLO_KIND, version: WIRE_VERSION, ...head, ...round })
+}
+
+function change_text(seq: number, change: Fields): string {
+	return JSON.stringify({ seq, ...change })
 }
 
 const run_board_wire_message = {
@@ -60,10 +86,13 @@ const run_board_wire_message = {
 	HELLO_KIND,
 	PING_KIND,
 	PONG_KIND,
-	ROUND_KIND,
 	WIRE_VERSION,
+	change_text,
+	hello_text,
+	is_change,
 	is_said,
+	round_of,
 }
 
 export { run_board_wire_message }
-export type { Hello, Launch, Pong, RoundMessage }
+export type { Change, Hello, Launch, Pong }

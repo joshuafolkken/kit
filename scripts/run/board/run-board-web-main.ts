@@ -5,13 +5,13 @@ import { run_board_web_audio } from './run-board-web-audio'
 import { run_board_web_ports, type Page, type Pressed, type WebBoard } from './run-board-web-ports'
 import { run_board_web_round, type WebRound } from './run-board-web-round'
 import { run_board_web_store } from './run-board-web-store'
-import { run_board_wire_codec } from './run-board-wire-codec'
 import {
 	run_board_wire_message,
+	type Change,
 	type Hello,
 	type Pong,
-	type RoundMessage,
 } from './run-board-wire-message'
+import { run_board_wire_names } from './run-board-wire-names'
 
 // joshuafolkken/kit#9182: the entry of the browser bundle (`scripts/build/build-board-web.ts`): the live
 // board drawn in the page as a terminal draws it (`run-board-live.ts` → `watch`), from the rounds its
@@ -19,11 +19,15 @@ import {
 // page calls `start` once its splash is passed — the gesture that unlocks the audio — and hands its
 // buttons' presses to `press` and its pings to `send`. The socket says `draw` as it opens and nothing
 // more; the board starts on the server's first `hello`, and a socket that closes is opened again a
-// second later, the board drawing its last round meanwhile.
+// second later, the board drawing its last round meanwhile. A `hello` of another wire version than
+// the bundle's — the server was updated under an open page — stops the page with a notice asking for a
+// reload, and the socket is not opened again.
 
 const RETRY_MS = 1000
 const BOARD_GLOBAL = 'josh_run_board'
-const { DRAW_KIND, HELLO_KIND, PONG_KIND, ROUND_KIND, is_said } = run_board_wire_message
+const { DRAW_KIND, HELLO_KIND, PONG_KIND, WIRE_VERSION, is_change, is_said } =
+	run_board_wire_message
+const OUTDATED = 'run:board was updated: reload the page to draw it'
 
 interface Session {
 	page: Page | undefined
@@ -32,6 +36,8 @@ interface Session {
 	pressed: Pressed
 	// The board's loop ended by a throw: the notice saying so stays over any reconnect.
 	is_stopped: boolean
+	// The server speaks another wire version: the page waits for a reload and opens no socket again.
+	is_outdated: boolean
 }
 
 // A press of the page's buttons (`run-board-serve-controls.ts`).
@@ -54,6 +60,7 @@ const session: Session = {
 	rounds: run_board_web_round.web_round_of(),
 	pressed: { flip: undefined, show: undefined, toggle: undefined },
 	is_stopped: false,
+	is_outdated: false,
 }
 
 function failed(cause: unknown): void {
@@ -84,34 +91,47 @@ function started(page: Page, hello: Hello): void {
 	void watched(board, theme)
 }
 
-// Which parts a message touches: a hello both, a change those its ops' paths start in.
-function parts_of(message: Hello | RoundMessage): { fast: boolean; slow: boolean } {
-	if (message.type === HELLO_KIND) return { fast: true, slow: true }
-	const heads = new Set(message.ops.map(([path]) => path[0] ?? 'whole'))
+// Which parts a message touches: a hello both, a change those its fields are of.
+function parts_of(message: Change | Hello): { fast: boolean; slow: boolean } {
+	if (!is_change(message)) return { fast: true, slow: true }
+	const names = Object.keys(message).filter((name) => name !== 'seq')
+	const fast = names.filter((name) => run_board_wire_names.is_fast(name))
 
-	return {
-		fast: heads.has('fast') || heads.has('whole'),
-		slow: heads.has('slow') || heads.has('whole'),
-	}
+	return { fast: fast.length > 0, slow: fast.length < names.length }
 }
 
 // A message taken; a change that missed one before it closes the socket, which opens again for a whole
 // round.
-function round_in(page: Page, message: Hello | RoundMessage, bytes: number): void {
+function round_in(page: Page, message: Change | Hello, bytes: number): void {
 	page.stats?.round(bytes, parts_of(message))
 	if (!session.rounds.take(message)) sockets.socket?.close()
 }
 
-// One message of the server's: its hello, a round, or the answer to a ping.
-function received(page: Page, text: string): void {
-	const message = run_board_wire_codec.decode(text)
+// A hello of another wire version: the page stops, says why, and opens no socket again.
+function outdated(page: Page): void {
+	session.is_outdated = true
+	session.is_stopped = true
+	page.stopped(OUTDATED)
+	sockets.socket?.close()
+}
 
-	if (is_said<Hello>(message, HELLO_KIND)) {
-		round_in(page, message, text.length)
-		started(page, message)
+function hello_in(page: Page, hello: Hello, bytes: number): void {
+	if (hello.version !== WIRE_VERSION) {
+		outdated(page)
+
+		return
 	}
 
-	if (is_said<RoundMessage>(message, ROUND_KIND)) round_in(page, message, text.length)
+	round_in(page, hello, bytes)
+	started(page, hello)
+}
+
+// One message of the server's: its hello, a change, or the answer to a ping.
+function received(page: Page, text: string): void {
+	const message: unknown = JSON.parse(text)
+
+	if (is_said<Hello>(message, HELLO_KIND)) hello_in(page, message, text.length)
+	if (is_change(message)) round_in(page, message, text.length)
 	if (is_said<Pong>(message, PONG_KIND)) page.stats?.pong(message.at)
 }
 
@@ -132,6 +152,7 @@ function connect(page: Page): void {
 		if (typeof event.data === 'string') received(page, event.data)
 	})
 	socket.addEventListener('close', () => {
+		if (session.is_outdated) return
 		noticed(page, true)
 		setTimeout(() => {
 			connect(page)

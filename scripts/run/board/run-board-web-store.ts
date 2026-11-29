@@ -71,7 +71,7 @@ function theme_of(at: StoreAt): ThemeValue | undefined {
 
 // The theme a browser board starts in: the one kept — none among them — else the launch's.
 function launch_theme(at: StoreAt, hello: Hello): Theme | undefined {
-	const value = theme_of(at) ?? hello.theme
+	const value = theme_of(at) ?? hello.launch.theme
 
 	return value === '' ? undefined : value
 }
@@ -79,13 +79,13 @@ function launch_theme(at: StoreAt, hello: Hello): Theme | undefined {
 function sound_of(at: StoreAt, hello: Hello): boolean {
 	const sound = kept_of(at)?.['sound']
 
-	return typeof sound === 'boolean' ? sound : hello.sound
+	return typeof sound === 'boolean' ? sound : hello.launch.sound
 }
 
 // The store, its sound switch told to the page's button as it is saved.
 function store_of(at: StoreAt, hello: Hello, said: (is_on: boolean) => void): Store {
 	return {
-		load: () => folded_of(kept_of(at)) ?? new Set(hello.folded),
+		load: () => folded_of(kept_of(at)) ?? new Set(hello.launch.folded),
 		save: (folded) => {
 			keep(at, { folded: [...folded] })
 		},

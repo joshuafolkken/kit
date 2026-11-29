@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { BoardLayout, BoardRow } from './run-board-layout-types'
 import { run_board_machine_line } from './run-board-machine-line'
-import { run_board_wire_codec } from './run-board-wire-codec'
+import { run_board_wire_diff } from './run-board-wire-diff'
+import { run_board_wire_keyed } from './run-board-wire-keyed'
 import { run_board_wire_rows } from './run-board-wire-rows'
 
 // joshuafolkken/kit#9182: a row crosses the wire without its empty `waits` and without a `status.state`
@@ -40,9 +41,9 @@ const LAYOUT: BoardLayout = {
 	singles: [{ name: 'fullrun', row: row_of(9) }],
 }
 
-// The value as the codec carries it, its undefined fields left out.
+// The value as it crosses the wire, its undefined fields left out.
 function crossed<T>(value: T): unknown {
-	return run_board_wire_codec.decode(run_board_wire_codec.encode(value))
+	return structuredClone(run_board_wire_diff.plain(value))
 }
 
 describe('run_board_wire_rows', () => {
@@ -72,6 +73,47 @@ describe('run_board_wire_rows', () => {
 		const back = restored(trimmed(bare))
 
 		expect(Object.keys(back)).toStrictEqual(['active', 'queued', 'people', 'unreached'])
+	})
+})
+
+describe('run_board_wire_keyed', () => {
+	it('reads every list back in its order from its rows by key', () => {
+		const lists = crossed(run_board_wire_keyed.lists_of(trimmed(LAYOUT)))
+		const back = run_board_wire_keyed.layout_of(
+			lists as ReturnType<typeof run_board_wire_keyed.lists_of>,
+		)
+
+		expect(crossed(back)).toStrictEqual(crossed(trimmed(LAYOUT)))
+	})
+
+	it('says a changed row by its key and only its changed field', () => {
+		const before = run_board_wire_keyed.lists_of(trimmed(LAYOUT))
+		const after = run_board_wire_keyed.lists_of(
+			trimmed({ ...LAYOUT, active: [row_of(1, { title: 'Renamed' }), ...ROWS.slice(1)] }),
+		)
+
+		expect(run_board_wire_diff.diff(before, after)).toStrictEqual({
+			active: { 1: { title: 'Renamed' } },
+		})
+	})
+})
+
+describe('run_board_wire_diff', () => {
+	it('merges a change into the next value, a gone field said as null', () => {
+		const previous = { a: 1, b: { c: 2, d: [1, 2] }, e: 'x' }
+		const next = { a: 1, b: { c: 3, d: [1] }, f: true }
+		const change = run_board_wire_diff.diff(previous, next)
+
+		expect(JSON.stringify(change)).toBe('{"b":{"c":3,"d":[1]},"e":null,"f":true}')
+		expect(run_board_wire_diff.merge(previous, crossed(change))).toStrictEqual(next)
+	})
+
+	it('says nothing where nothing changed', () => {
+		expect(run_board_wire_diff.diff({ a: [1] }, { a: [1] })).toBeUndefined()
+	})
+
+	it('refuses a value JSON cannot say as it is', () => {
+		expect(() => run_board_wire_diff.plain({ a: new Map() })).toThrow('round.a')
 	})
 })
 

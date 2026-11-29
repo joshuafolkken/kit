@@ -1,7 +1,8 @@
 import type { CueName } from './run-board-sound-cues'
 import type { BoardGather, BoardPorts } from './run-board-state'
 import { run_board_wire, type Mask, type WireCue, type WireRound } from './run-board-wire'
-import { run_board_wire_diff, type Op } from './run-board-wire-diff'
+import { run_board_wire_diff } from './run-board-wire-diff'
+import { run_board_wire_message, type Change } from './run-board-wire-message'
 
 // joshuafolkken/kit#9182: a round's cue counted where rounds are projected, and heard once where they
 // are reassembled (`run-board-wire.ts`), and the terminal's own round put through both. A projector
@@ -45,7 +46,7 @@ function is_unheard(ear: Ear, cue: WireCue): boolean {
 }
 
 function heard(ear: Ear, wire: WireRound): CueName | undefined {
-	const { cue } = wire.slow
+	const { cue } = wire
 	const name = cue !== undefined && is_unheard(ear, cue) ? cue.name : undefined
 
 	ear.heard = cue?.round ?? ear.heard
@@ -75,27 +76,30 @@ function follower_of(): Follower {
 	return { wire: undefined, seq: 0 }
 }
 
-// What changed since the projection the sender last said — the whole of it the first time — counted;
-// none where nothing did.
-function change_of(sender: Sender, wire: WireRound): ReadonlyArray<Op> {
-	const ops = run_board_wire_diff.diff(sender.previous, wire)
+// The text of what changed since the projection the sender last said — the whole of it the first
+// time — counted; none where nothing did.
+function change_of(sender: Sender, wire: WireRound): string | undefined {
+	const change = run_board_wire_diff.diff(sender.previous, wire)
 
 	sender.previous = wire
-	if (ops.length > 0) sender.seq += 1
+	if (change === undefined) return undefined
+	sender.seq += 1
 
-	return ops
+	return run_board_wire_message.change_text(sender.seq, change)
 }
 
 // A change laid over what the follower holds; false, holding nothing, where one was missed.
-function followed(follower: Follower, ops: ReadonlyArray<Op>, seq: number): boolean {
-	if (seq !== follower.seq + 1) {
+function followed(follower: Follower, change: Change): boolean {
+	if (change.seq !== follower.seq + 1) {
 		follower.wire = undefined
 
 		return false
 	}
 
-	follower.seq = seq
-	follower.wire = run_board_wire_diff.patch(follower.wire, ops) as WireRound
+	follower.seq = change.seq
+	const round = run_board_wire_message.round_of(change)
+
+	follower.wire = run_board_wire_diff.merge(follower.wire, round) as WireRound
 
 	return true
 }
@@ -117,13 +121,13 @@ interface Relay {
 	follower: Follower
 }
 
-// One round through the whole way a browser's takes: projected, diffed against the last, the change
-// laid over what the follower holds, reassembled.
+// One round through the whole way a browser's takes: projected, diffed against the last, the change's
+// text read back as a browser reads it and laid over what the follower holds, reassembled.
 function relayed_round(relay: Relay, round: BoardGather, mask: Mask): BoardGather {
 	const wire = projected(relay.count, round, mask)
-	const ops = change_of(relay.sender, wire)
+	const text = change_of(relay.sender, wire)
 
-	if (ops.length > 0) followed(relay.follower, ops, relay.sender.seq)
+	if (text !== undefined) followed(relay.follower, JSON.parse(text) as Change)
 
 	// The follower holds a round once the first change, the whole projection, is laid.
 	return received(relay.ear, relay.follower.wire ?? wire)

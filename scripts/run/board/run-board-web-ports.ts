@@ -210,7 +210,8 @@ const FIXED = {
 // The board's ports in the page, starting in `theme`.
 function ports_of(board: WebBoard, theme: Theme | undefined): BoardPorts {
 	const { page, hello, rounds } = board
-	const launched = hello.theme === '' ? undefined : hello.theme
+	const { launch } = hello
+	const launched = launch.theme === '' ? undefined : launch.theme
 
 	return {
 		...FIXED,
@@ -221,7 +222,7 @@ function ports_of(board: WebBoard, theme: Theme | undefined): BoardPorts {
 		},
 		size: () => ({ columns: page.terminal.cols, rows: page.terminal.rows }),
 		keys: keys_of(board),
-		icons: run_board_icons.following(hello.icons, launched, theme),
+		icons: run_board_icons.following(launch.icons, launched, theme),
 		...sounds_of(theme),
 		tick: run_board_tick_shown.tick,
 		open_url: opened(page),

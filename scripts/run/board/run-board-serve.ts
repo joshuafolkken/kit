@@ -88,11 +88,12 @@ const UNBOUND_NOTICE = 'josh run:board: cannot serve on'
 const RGB_COLOR_LEVEL = '3'
 const FORCE_COLOR = 'FORCE_COLOR'
 const COLOR_OFF = ['NO_COLOR', 'NODE_DISABLE_COLORS']
-// joshuafolkken/kit#9182: a message at the threshold or past it is deflated on its own, so a large
-// round costs a fraction of its text on the way; a smaller one — a gauge, a ping, most diffs — is sent
-// as it is, where deflating would cost more than it saves. No context is kept between messages in
+// joshuafolkken/kit#9182: a message at the threshold or past it is deflated on its own, so a row's
+// change or a snapshot costs about half its text or less on the way; a smaller one — a gauge, a ping,
+// a plan read's flags — is sent as it is, where deflating saves a few bytes at most (measured on the
+// plain JSON wire: under 128 B about 7%, from 384 B about half). No context is kept between messages in
 // either direction, so the server holds no compression state for any socket.
-const DEFLATE_THRESHOLD = 1024
+const DEFLATE_THRESHOLD = 256
 const DEFLATE = {
 	threshold: DEFLATE_THRESHOLD,
 	serverNoContextTakeover: true,

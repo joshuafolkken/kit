@@ -25,10 +25,16 @@ a browser (`run:board --serve`), and later a Mac or phone app.
   viewer's zone and formats it. The current time is never sent; each client uses its own clock.
   Aggregates bucketed by calendar (throughput) are computed in the server's zone, the same for every
   viewer.
-- Send fast-changing small data (gauges) apart from slow-changing large data (lanes, issues,
-  titles, notes), each only when it changed.
+- Fast-changing small data (gauges) beside slow-changing large data (lanes, issues, titles, notes) →
+  each sent only when it changed, so a gauge's change never carries the rest.
 - After a client's first whole snapshot → send only what changed, row by row
   (`run-board-wire-diff.ts`).
+- A message → plain JSON, readable as it is: no substitution tables, no tags, no numeric ids.
+- The snapshot → one flat shape with one name for each thing a person would name; the server's own
+  structure (which part changes every second) never shows in it. A list of rows → an object by each
+  row's own key, its order beside it.
+- A change → the changed part of the snapshot, in the snapshot's shape; a removed field or row →
+  `null`.
 - The client sends nothing in steady state.
 
 ## One renderer
