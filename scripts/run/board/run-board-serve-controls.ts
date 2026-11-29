@@ -7,9 +7,12 @@ import { run_board_theme_run } from './run-board-theme-run'
 // and its key are one switch, and what a button shows is only ever what the view says in a `state`
 // message — the state restored as the page connects, a key's change and the button's own alike.
 //
-// Touch first: nothing waits on a hover. The buttons are always there, dimmed so the board reads
-// through them, and whole for a few seconds after any touch or pointer move and while one is focused.
-// Each is 44 CSS px, inside the screen's safe area. A tap never moves the focus, so it neither takes
+// The text size sits in the corner, and above its right end stand, top to bottom, the sound, the full
+// screen and the theme, whose menu opens to the left of that column, its foot level with the theme's. Touch first: nothing waits on a hover. The buttons are
+// always there, dimmed (`IDLE_OPACITY`) so the board reads through them, and whole while a mouse is
+// within the group's box, for a few seconds after a tap on one of them, while one is focused and
+// while the menu is open — a pointer elsewhere on the board leaves them dim. Each is 44 CSS px, inside
+// the screen's safe area; only the buttons take a click, the rest of the box is the board's. A tap never moves the focus, so it neither takes
 // the keys from the terminal nor opens an on-screen keyboard; a button worked from a keyboard hands the
 // focus back to the terminal.
 //
@@ -23,6 +26,8 @@ import { run_board_theme_run } from './run-board-theme-run'
 // earlier `zoom` in pixels is not read); the terminal is fitted again and the board laid out anew.
 // Full screen is offered only where the browser has it, and follows `fullscreenchange`.
 
+// How much of the buttons shows while nobody is at them — the one number to turn for their idle look.
+const IDLE_OPACITY = 0.25
 const NO_THEME_LABEL = 'none'
 const THEMES = run_board_theme_run.THEME_VALUES.map((value) => ({
 	value,
@@ -31,11 +36,15 @@ const THEMES = run_board_theme_run.THEME_VALUES.map((value) => ({
 
 const CONTROLS_STYLE = `
 #controls {
-	position: fixed; z-index: 12; display: flex; gap: 8px; align-items: flex-end;
+	position: fixed; z-index: 12; display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
 	right: calc(8px + env(safe-area-inset-right, 0px)); bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-	opacity: .45; transition: opacity .25s; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+	opacity: ${String(IDLE_OPACITY)}; transition: opacity .2s; touch-action: manipulation;
+	user-select: none; -webkit-user-select: none; pointer-events: none;
 }
-#controls.awake, #controls:focus-within { opacity: 1; }
+#controls.awake, #controls.open, #controls:focus-within { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { #controls { transition: none; } }
+#controls button, #theme-menu { pointer-events: auto; }
+#controls-column { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
 #controls button {
 	min-width: 44px; height: 44px; padding: 0 10px; border-radius: 8px; cursor: pointer;
 	background: rgba(0, 0, 0, .78); color: #fff; border: 1px solid rgba(255, 255, 255, .65);
@@ -49,30 +58,39 @@ const CONTROLS_STYLE = `
 #zoom button { border-radius: 0; margin-left: -1px; }
 #zoom button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
 #zoom button:last-child { border-radius: 0 8px 8px 0; }
-#theme { position: relative; }
 #theme-menu {
-	position: absolute; right: 0; bottom: 52px; display: flex; flex-direction: column; min-width: 168px;
-	max-height: min(60vh, 440px); overflow-y: auto; -webkit-overflow-scrolling: touch;
-	background: rgba(0, 0, 0, .94); border: 1px solid rgba(255, 255, 255, .65); border-radius: 8px;
+	position: absolute; right: 52px; bottom: 52px; display: flex; flex-direction: column; min-width: 168px;
+	max-height: calc(100vh - 84px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+	max-height: calc(100dvh - 84px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+	overflow: hidden; background: rgba(0, 0, 0, .94); border: 1px solid rgba(255, 255, 255, .65); border-radius: 8px;
 }
-#theme-menu button { flex: none; border: 0; border-radius: 0; background: none; text-align: left; padding: 0 14px 0 34px; }
+#theme-list {
+	display: flex; flex-direction: column; flex: 1 1 auto; min-height: 44px; overflow-y: auto;
+	-webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .6) transparent;
+}
+#theme-list::-webkit-scrollbar { width: 6px; }
+#theme-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .6); border-radius: 3px; }
+#theme-menu button {
+	position: relative; flex: none; border: 0; border-radius: 0; background: none; text-align: left;
+	padding: 0 14px 0 34px;
+}
 #theme-menu button[aria-checked="true"] { background: rgba(255, 255, 255, .16); }
-#theme-menu button[aria-checked="true"]::before { content: '\\2713'; position: absolute; left: 12px; }
+#theme-menu button[aria-checked="true"]::before { content: '✓'; position: absolute; left: 12px; }
 #theme-menu #demo-item { border-top: 1px solid rgba(255, 255, 255, .65); }
 `
 
 const CONTROLS_HTML = `<div id="controls" role="toolbar" aria-label="Board controls">
-<div id="theme">
-<div id="theme-menu" role="menu" aria-label="Theme" hidden></div>
+<div id="theme-menu" role="menu" aria-label="Theme" hidden><div id="theme-list" role="none"></div></div>
+<div id="controls-column">
+<button id="sound-button" type="button" aria-label="Sound" aria-pressed="false">&#9835;</button>
+<button id="fullscreen-button" type="button" aria-label="Full screen" aria-pressed="false" hidden>&#10530;</button>
 <button id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Theme">&#9680;</button>
 </div>
-<button id="sound-button" type="button" aria-label="Sound" aria-pressed="false">&#9835;</button>
 <div id="zoom" role="group" aria-label="Text size">
 <button id="zoom-out" type="button" aria-label="Smaller text">&minus;</button>
 <button id="zoom-value" type="button" aria-label="Reset text size"></button>
 <button id="zoom-in" type="button" aria-label="Larger text">+</button>
 </div>
-<button id="fullscreen-button" type="button" aria-label="Full screen" aria-pressed="false" hidden>&#10530;</button>
 </div>`
 
 // `board_controls.zoom_of(kept)` is the font size the page's terminal starts at; `attach(ports)` wires
@@ -91,6 +109,9 @@ const board_controls = (() => {
 	const by_id = (id) => document.getElementById(id)
 	const root = by_id('controls')
 	const menu = by_id('theme-menu')
+	// The themes scroll where the window is too short for them all; demo mode's entry, under them, is
+	// outside what scrolls, so it is in sight whenever the menu is open.
+	const list = by_id('theme-list')
 	const theme_button = by_id('theme-button')
 	const sound_button = by_id('sound-button')
 	const zoom_value = by_id('zoom-value')
@@ -110,7 +131,25 @@ const board_controls = (() => {
 		return (USUAL_FONT_PX * percent) / USUAL
 	}
 
-	function wake() {
+	function is_within(element, event) {
+		const box = element.getBoundingClientRect()
+
+		return event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom
+	}
+
+	// The whole group is bright while a mouse is within its box — the gaps between the buttons and the
+	// open menu are its area — and dim again as it leaves; a mouse moving elsewhere on the board changes
+	// nothing. Only the buttons take a click: the empty part of the box is the board's.
+	function hovered(event) {
+		if (event.pointerType === 'touch') return
+		clearTimeout(asleep)
+		root.classList.toggle('awake', is_within(root, event) || (!menu.hidden && is_within(menu, event)))
+	}
+
+	// A touch has no hover: a tap on a control keeps the group bright for a few seconds after the last
+	// one, so the next tap is easy; a tap elsewhere does not brighten it.
+	function touched(event) {
+		if (event.pointerType !== 'touch') return
 		root.classList.add('awake')
 		clearTimeout(asleep)
 		asleep = setTimeout(() => root.classList.remove('awake'), AWAKE_MS)
@@ -125,7 +164,7 @@ const board_controls = (() => {
 	}
 
 	function draw_theme() {
-		for (const item of menu.children) item.setAttribute('aria-checked', String(item.dataset.value === shown.theme))
+		for (const item of list.children) item.setAttribute('aria-checked', String(item.dataset.value === shown.theme))
 		demo_item.setAttribute('aria-checked', String(shown.is_demo))
 		theme_button.setAttribute('aria-label', 'Theme: ' + (THEMES.find((theme) => theme.value === shown.theme)?.label ?? shown.theme))
 	}
@@ -143,12 +182,18 @@ const board_controls = (() => {
 	function close_menu() {
 		if (menu.hidden) return
 		menu.hidden = true
+		root.classList.remove('open')
 		theme_button.setAttribute('aria-expanded', 'false')
 		ports?.focus()
 	}
 
+	// Opened with the theme shown in sight, where the list scrolls.
 	function open_menu() {
 		menu.hidden = false
+		root.classList.add('open')
+		for (const item of list.children) {
+			if (item.dataset.value === shown.theme) item.scrollIntoView?.({ block: 'nearest' })
+		}
 		theme_button.setAttribute('aria-expanded', 'true')
 	}
 
@@ -192,8 +237,7 @@ const board_controls = (() => {
 		const button = event.target.closest('button')
 
 		if (button === null || ports === undefined) return
-		wake()
-		if (button.parentElement === menu) {
+		if (menu.contains(button)) {
 			ports.send(button === demo_item ? { type: 'demo' } : { type: 'theme', value: button.dataset.value })
 			close_menu()
 		} else TAPS[button.id]?.()
@@ -211,7 +255,7 @@ const board_controls = (() => {
 			item.setAttribute('role', 'menuitemradio')
 			item.dataset.value = theme.value
 			item.textContent = theme.label
-			menu.append(item)
+			list.append(item)
 		}
 
 		// Demo mode is no theme: last in the menu, under a rule, nearest the button it opened from.
@@ -223,14 +267,17 @@ const board_controls = (() => {
 
 		full_button.hidden = document.fullscreenEnabled !== true
 		// A tap or a click on a button leaves the focus where it was.
-		root.addEventListener('pointerdown', (event) => event.preventDefault())
+		root.addEventListener('pointerdown', (event) => {
+			event.preventDefault()
+			touched(event)
+		})
 		root.addEventListener('mousedown', (event) => event.preventDefault())
 		root.addEventListener('click', tapped)
+		addEventListener('pointermove', hovered, true)
+		document.documentElement.addEventListener('pointerleave', () => root.classList.remove('awake'))
 		addEventListener('pointerdown', (event) => {
-			wake()
 			if (!root.contains(event.target)) close_menu()
 		}, true)
-		addEventListener('pointermove', wake, true)
 		addEventListener('keydown', (event) => {
 			if (event.key !== 'Escape' || menu.hidden) return
 			event.preventDefault()
@@ -243,7 +290,6 @@ const board_controls = (() => {
 		draw_theme()
 		draw_zoom()
 		draw_full()
-		wake()
 	}
 
 	// What the view says the buttons show: the theme, the sound switch, or both.
