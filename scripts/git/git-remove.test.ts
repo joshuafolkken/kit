@@ -134,6 +134,8 @@ const REFUSED_TARGETS: ReadonlyArray<readonly [string, () => string, string]> = 
 		'not a regular file',
 	],
 	[GIT_METADATA, (): string => file_in(fixture.worktree, '.git'), GIT_METADATA],
+	['git metadata in another case', (): string => file_in(fixture.worktree, '.GIT'), GIT_METADATA],
+	['nested git metadata', (): string => file_in(fixture.worktree, 'sub/.git/HEAD'), GIT_METADATA],
 	[
 		'a link pointing outside the worktree',
 		(): string => link_to(file_in(fixture.base, OUTSIDE_FILE), fixture.worktree),

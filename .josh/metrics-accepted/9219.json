@@ -1,7 +1,7 @@
 {
-	"growth": {
-		"scripts.code_lines": 90
-	},
 	"reason": "New josh git:remove command (git-remove.ts + entry) and the producer hook allowance for it #9219",
-	"date": "2026-11-29"
+	"date": "2026-11-29",
+	"growth": {
+		"scripts.code_lines": 91
+	}
 }

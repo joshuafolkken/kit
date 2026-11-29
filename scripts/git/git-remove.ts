@@ -25,20 +25,28 @@ interface Located {
 	readonly real: string
 }
 
-function is_usage(argv: ReadonlyArray<string>): boolean {
+// The one named path, or undefined when the arguments are not exactly one plain path.
+function usage_target(argv: ReadonlyArray<string>): string | undefined {
 	const [target = '', ...rest] = argv
+	const is_plain = target.trim() !== '' && !WILDCARD.test(target)
 
-	return target.trim() !== '' && !WILDCARD.test(target) && rest.length === 0
+	return is_plain && rest.length === 0 ? target : undefined
 }
 
-function first_segment(root: string, file: string): string {
-	return path.relative(root, file).split(path.sep)[0] ?? ''
+function segments(root: string, file: string): ReadonlyArray<string> {
+	return path.relative(root, file).split(path.sep)
 }
 
 function is_inside(root: string, file: string): boolean {
 	const relative = path.relative(root, file)
 
-	return relative !== '' && !path.isAbsolute(relative) && first_segment(root, file) !== PARENT
+	return relative !== '' && !path.isAbsolute(relative) && segments(root, file)[0] !== PARENT
+}
+
+// Case-folded and on every segment: a case-insensitive file system (the macOS default) resolves
+// `.GIT` to the worktree's `.git` file, and a nested `.git` is another repository's metadata.
+function is_git_metadata(root: string, file: string): boolean {
+	return segments(root, file).some((segment) => segment.toLowerCase() === GIT_METADATA)
 }
 
 async function located(target: string): Promise<Located | undefined> {
@@ -56,7 +64,9 @@ async function located(target: string): Promise<Located | undefined> {
 function placement_refusal(root: string, found: Located): string | undefined {
 	if (!is_inside(root, found.entry) || !is_inside(root, found.real)) return 'outside this worktree'
 
-	return first_segment(root, found.entry) === GIT_METADATA ? 'git metadata' : undefined
+	const is_metadata = is_git_metadata(root, found.entry) || is_git_metadata(root, found.real)
+
+	return is_metadata ? 'git metadata' : undefined
 }
 
 // The file to unlink, or why `target` is not one regular file inside `root`.
@@ -96,7 +106,9 @@ async function removed(target: string): Promise<number> {
 }
 
 async function run(argv: ReadonlyArray<string>): Promise<number> {
-	if (!is_usage(argv)) {
+	const target = usage_target(argv)
+
+	if (target === undefined) {
 		console.error(USAGE)
 
 		return USAGE_ERROR_EXIT_CODE
@@ -104,7 +116,7 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 
 	const problem = await git_checkpoint.refusal()
 
-	return problem === undefined ? await removed(argv[0] ?? '') : failed(problem)
+	return problem === undefined ? await removed(target) : failed(problem)
 }
 
 const git_remove = { run }

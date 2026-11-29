@@ -26,6 +26,7 @@ describe('producer_checkpoint.allows', () => {
 		['a git global option on a merge', 'git -C ../main merge main'],
 		['a `cd` beside it', `cd ../main && ${CHECKPOINT}`],
 		['another josh command', 'pnpm josh git -y'],
+		['josh with no command', 'pnpm josh'],
 		['a substitution', 'pnpm josh git:checkpoint theme "$(cat x)"'],
 		['a write beside it', `${CHECKPOINT} && printf x > notes.txt`],
 		['a read alone', 'git status'],
