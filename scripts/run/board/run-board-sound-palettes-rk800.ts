@@ -86,7 +86,8 @@ const RK800_END = compound(0.09, [0, 0.8, TICK], [0, 1, PING])
 // The shatter, the scene's loudest, is the track's peak; every other sound keeps its measured level
 // under it. To the peak: the freeze's thud, the stutter, crash one and its crack, crash two with
 // its lead-in and its crack, and the cracks' last five grains. The wall cutting in is silent, as in
-// the scene; no bed, no blink sound and no close: the scene has no pulse, riser or held tone.
+// the scene; no bed, no blink sound and no close: the scene has no pulse or riser, and its music,
+// where built, is a cue of its own (`NOTICE_CUES`).
 const NOTICE_PEAK = 0.22
 const FREEZE_MS = 80
 
@@ -267,7 +268,8 @@ const RK800: Palette = {
 	notice: {
 		ms: NOTICE_MS,
 		call: CALL,
-		// No bed: the scene's held tones are music.
+		// No bed in this slot: the scene's held tones are music, and what of it is built is laid as
+		// cues over the whole NOTICE (`NOTICE_CUES`), flagged for the user's finish-stage judgement.
 		bed: { peak: 0, from_gain: 1 },
 		peak: PEAK,
 		close: SILENT,

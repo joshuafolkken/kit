@@ -3,7 +3,10 @@ import { run_board_sound_voice, type Segment, type Sound } from './run-board-sou
 
 // The rk800 board's sounds one by one, built from values measured on the work's own sound effects:
 // each is a sum of sine partials at the measured pitches and relative strengths, over the measured
-// length. Effects only: no melody, no music. A compound keeps its parts at their measured spacing.
+// length. Effects only in this file: what of the work's music is built lies in the palette's other
+// files, each layer flagged for the user's finish-stage judgement
+// (`.claude/skills/board-theme/theme-sound.md` → "The original's sound"). A compound keeps its parts
+// at their measured spacing.
 // Sounds whose partials all lie above 10 kHz (TICK, TAIL, SPARKLE) are inaudible to many ears and
 // many speakers on their own: the palette sounds each over a lower one
 // (`run-board-sound-palettes-rk800.ts`).

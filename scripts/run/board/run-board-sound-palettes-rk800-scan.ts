@@ -113,7 +113,8 @@ const GAUGE_STEPS = GAUGE_HZ.map((_, index) => gauge_step(index))
 
 // Analysis complete (218.37 s; measured on 332.57 s): a 7427 Hz pip, the 13.84 kHz shimmer, the
 // 7.6 kHz burst and the pip again — that one take whole. The 7.6 / 7.9 kHz hops of the 337.02 s
-// take are left out: laying them into this take would be a figure the source does not play. The
+// take are not in this one — where built, that take is a sound of its own
+// (`ANALYSIS_COMPLETE_HOPS`): laying them into this take would be a figure the source does not play. The
 // second pip's level is the first's: its own was not measured.
 const ANALYSIS_COMPLETE = compound(
 	LEVEL.complete,
@@ -200,7 +201,8 @@ const STAMP_TEXT = compound(
 
 // Recon found (232.01 s; the same at 368.85): two clicks, a short noise between, and
 // 2864 Hz dying away. The low partials (43 / 161 / 291 / 334 Hz) overlap the music and are
-// left out. Chosen: the noise's length and level.
+// not in this sound: where built they are a sound of their own (`RECON_FOUND_LOW`). Chosen: the
+// noise's length and level.
 const RECON_FOUND = compound(
 	LEVEL.found,
 	[0, 0.8, CLICK],

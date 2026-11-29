@@ -7,7 +7,9 @@ import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 // comment names; partials, lengths, envelopes and inner spacings are the measured ones, and a value
 // the measurement lacks is marked "chosen". A level is the sound's measured dB under the scene's
 // loudest, the shatter. The scene's low chord, its line near 700 Hz and its thin high tones are
-// music and are not here; the wall cutting in and the prompt appearing are silent in the scene.
+// music and are not in this file — what of them is built lies in the files beside it
+// (`run-board-sound-palettes-rk800-bed.ts`, `-tones.ts`), flagged for the user's finish-stage
+// judgement; the wall cutting in and the prompt appearing are silent in the scene.
 //
 // Noise: the shared noise is white and unfiltered. The crashes and the shatter are full-band in the
 // scene; their measured bumps are laid over the noise as clusters of partials.
