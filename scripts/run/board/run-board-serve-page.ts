@@ -28,7 +28,7 @@ const STORE_KEY = 'josh-run-board'
 // The even inset around the terminal, inside the safe area, so no text touches the window's edge. It is
 // the terminal element's padding, which the fit addon takes off before it counts the columns and rows,
 // so the size the board is drawn at is the padded one.
-const BOARD_INSET = '6px'
+const BOARD_INSET = '12px'
 const INSET_STYLE = `#board .xterm {
 	padding: calc(${BOARD_INSET} + env(safe-area-inset-top, 0px)) calc(${BOARD_INSET} + env(safe-area-inset-right, 0px))
 		calc(${BOARD_INSET} + env(safe-area-inset-bottom, 0px)) calc(${BOARD_INSET} + env(safe-area-inset-left, 0px));

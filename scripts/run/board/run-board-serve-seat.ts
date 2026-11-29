@@ -197,6 +197,28 @@ function take(state: SeatState, text: string, viewer: Viewer, start: (seat: Seat
 	else to_view(state, message, start)
 }
 
+// What a seat's messages are taken with.
+interface Hearing {
+	host: ViewHost
+	viewer: Viewer
+	start: (seat: Seat) => void
+}
+
+// A drawing page's message, else a view's; params dropped as invalid are said on the server's stderr.
+function heard(state: SeatState, hearing: Hearing, text: string): void {
+	const { host, viewer, start } = hearing
+	const drawing = json_value.parse_with(text, run_board_serve_base_parameters.DRAWING)
+
+	if (drawing !== undefined) {
+		to_drawing(state, host, viewer, drawing)
+
+		return
+	}
+
+	run_board_serve_base_parameters.tell_refused(json_value.parse_or_undefined(text), Date.now())
+	take(state, text, viewer, start)
+}
+
 // The socket seated: its view ends with it, and a wait still running is cut.
 function seat(host: ViewHost, socket: WebSocket): void {
 	const viewer = viewer_of(socket)
@@ -218,11 +240,7 @@ function seat(host: ViewHost, socket: WebSocket): void {
 	})
 	viewer.send(JSON.stringify(run_board_serve_base.hello_of(host.board, host.theme)))
 	socket.on('message', (data) => {
-		const text = text_of(data)
-		const drawing = json_value.parse_with(text, run_board_serve_base_parameters.DRAWING)
-
-		if (drawing === undefined) take(state, text, viewer, start)
-		else to_drawing(state, host, viewer, drawing)
+		heard(state, { host, viewer, start }, text_of(data))
 	})
 	socket.on('close', leave)
 	socket.on('error', leave)

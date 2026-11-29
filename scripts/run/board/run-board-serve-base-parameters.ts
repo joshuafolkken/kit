@@ -16,8 +16,12 @@ import { run_board_theme_run, type ThemeValue } from './run-board-theme-run'
 const MAX_SIDE = 1000
 const MAX_STAT = 64
 const MAX_SECTIONS = 32
-// What demo mode's stat row says: digits, letters, spaces and its separators (`run-board-timing-frames.ts`).
-const STAT = /^[\w .·-]*$/u
+// What demo mode's stat row says: digits, letters, spaces, its separators and the brackets around its
+// worst frame (`run-board-timing-frames.ts` → `span_text`).
+const STAT = /^[\w .·()-]*$/u
+// A dropped message is said at most this often, so a browser cannot fill the server's log.
+const TOLD_EVERY_MS = 10_000
+const TOLD = { last_ms: -Infinity }
 
 // A name that is one of `names`.
 function one_of<Name extends string>(names: ReadonlyArray<Name>): z.ZodType<Name> {
@@ -60,7 +64,34 @@ const DRAWING: z.ZodType<DrawingMessage> = z.discriminatedUnion('type', [
 	parameters,
 ])
 
-const run_board_serve_base_parameters = { DRAWING, parameters_of }
+// The first field that kept a browser's params from being taken, by its name alone — nothing the
+// browser wrote is echoed; none where they were taken or were no params.
+function field_of(issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey> }>): string {
+	return issues[0]?.path.map(String).join('.') ?? '?'
+}
+
+// Anything that says it is a browser's params.
+const PARAMS_SHAPED = z.looseObject({ type: z.literal(run_board_base.PARAMS_KIND) })
+
+function refused_field(value: unknown): string | undefined {
+	if (!PARAMS_SHAPED.safeParse(value).success) return undefined
+	const read = parameters.safeParse(value)
+
+	return read.success ? undefined : field_of(read.error.issues)
+}
+
+// A browser's params dropped as invalid, said on the server's stderr, at most once in `TOLD_EVERY_MS`.
+function tell_refused(value: unknown, now_ms: number): void {
+	const field = refused_field(value)
+
+	if (field === undefined || now_ms - TOLD.last_ms < TOLD_EVERY_MS) return
+	TOLD.last_ms = now_ms
+	console.error(
+		`josh run:board --serve: dropped a browser's params: \`${field}\` is not one the board takes`,
+	)
+}
+
+const run_board_serve_base_parameters = { DRAWING, parameters_of, tell_refused }
 
 export type { DrawingMessage }
 
