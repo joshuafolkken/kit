@@ -3,7 +3,7 @@ import type { PendingLaunch } from '#scripts/backlog/backlogrun-launch'
 import type { CarryRead } from '#scripts/run/carry/run-carry'
 import type { EndedRun } from '#scripts/run/carry/run-carry-ended'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
-import type { RunEvent } from '#scripts/run/event/run-event-stream'
+import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 
 // Which run `run:board` draws: the running one while its carry record is here,
 // else the one `run:carry --end` last ended, kept on screen until the next run begins. Both ends of the
@@ -113,9 +113,38 @@ function is_within(event: RunEvent, span: BoardSpan): boolean {
 	return span.ended_ms === undefined || at <= span.ended_ms
 }
 
-// The events inside the span: a later run's events never land on an ended run's board.
+const KIND = run_event_stream.EVENT_KIND
+
+// The child an event is about: its text opens with the child's cite (`#9202 merged`).
+function child_of(event: RunEvent): string {
+	return event.text.split(' ', 1).join('')
+}
+
+function launched_in(within: ReadonlyArray<RunEvent>): ReadonlySet<string> {
+	return new Set(
+		within.filter((event) => event.kind === KIND.CHILD_LAUNCH).map((event) => child_of(event)),
+	)
+}
+
+// **A lane the run launched may merge after the run ended** (joshuafolkken/kit#9208): the ship records
+// that merge itself, so it is the ended run's and is kept past the end; any other later event is not.
+function is_late_merge(event: RunEvent, ended_ms: number, launched: ReadonlySet<string>): boolean {
+	if (event.kind !== KIND.MERGE || !launched.has(child_of(event))) return false
+
+	return (moment_of(event.at) ?? 0) > ended_ms
+}
+
+// The events inside the span: a later run's events never land on an ended run's board, but its own
+// lanes' late merges do. They all come after the end, so appending them keeps the order.
 function events_of(events: ReadonlyArray<RunEvent>, span: BoardSpan): ReadonlyArray<RunEvent> {
-	return events.filter((event) => is_within(event, span))
+	const within = events.filter((event) => is_within(event, span))
+	const { ended_ms } = span
+
+	if (ended_ms === undefined) return within
+
+	const launched = launched_in(within)
+
+	return [...within, ...events.filter((event) => is_late_merge(event, ended_ms, launched))]
 }
 
 const run_board_span = { events_of, resume_of, span_of }

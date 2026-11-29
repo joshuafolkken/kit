@@ -1,5 +1,6 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
+import { run_carry } from '#scripts/run/carry/run-carry'
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import { run_ship_stage } from '#scripts/run/ship/run-ship-stage'
@@ -59,6 +60,22 @@ async function put_on_record(child: string, confirmed_at: Date): Promise<void> {
 	await lane_ledger_write.record_merge(Number(child), at)
 }
 
-const run_merge_dated = { dated, put_on_record }
+// **A lane that merges with no run carried is put on record by the side that finished it**
+// (joshuafolkken/kit#9208): its backlogrun ended, or none launched it, so no `run:merge` will. While a
+// record is carried (or unreadable) the run's own `run:merge` records it, and the count with it.
+async function put_unwatched_on_record(child: string, confirmed_at: Date): Promise<void> {
+	const directory = await run_carry.repository_directory()
+
+	if (
+		directory === undefined ||
+		run_carry.read_carry(run_carry.carry_path(directory)).kind !== 'none'
+	) {
+		return
+	}
+
+	await put_on_record(child, confirmed_at)
+}
+
+const run_merge_dated = { dated, put_on_record, put_unwatched_on_record }
 
 export { run_merge_dated }

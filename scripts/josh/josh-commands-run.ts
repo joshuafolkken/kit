@@ -135,7 +135,7 @@ const RUN_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: ['--end'],
 					description:
-						'over a live record flushes pending ledger lines once (a failed flush goes to stderr and the record is still cleared); first collects each lane the run launched whose issue merged, exactly as `run:merge` would; keeps the run it removes as the last ended run — its invocation, start and end, one record overwritten by the next `--end` — so `run:board` can still draw a finished run.',
+						'over a live record flushes pending ledger lines once (a failed flush still clears the record); first collects the run’s merged lanes as `run:merge` would; keeps the removed run as the last ended run for `run:board`. Without `--stopped`, answers `running` while the run’s lanes still run (`pnpm josh lane:await`).',
 				},
 			],
 		},

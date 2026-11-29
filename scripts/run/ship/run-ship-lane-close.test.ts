@@ -2,6 +2,7 @@ import { issue_merged } from '#scripts/issue/issue-merged'
 import { lane_close, type CloseOutcome } from '#scripts/lane/lane-close'
 import { lane_registry, type LaneInfo } from '#scripts/lane/lane-registry'
 import { lane_spent } from '#scripts/lane/lane-spent'
+import { run_merge_dated } from '#scripts/run/merge/run-merge-dated'
 import { run_tidy_stashes } from '#scripts/run/tidy/run-tidy-stashes'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_ship_lane_close, type LaneCloseProbes } from './run-ship-lane-close'
@@ -29,6 +30,7 @@ const CLOSED: CloseOutcome = {
 }
 const DROPPED = { target: 'stash "On main: parked #9038"', verdict: { kind: 'clean' } as const }
 const INSIDE_LANE = '/lanes/9038/scripts'
+const OUTSIDE_LANE = '/lanes/90380'
 const REPORTED = [['lane #9038 closed'], [`dropped ${DROPPED.target}`]]
 
 function probes_of(overrides: Partial<LaneCloseProbes> = {}): LaneCloseProbes {
@@ -41,6 +43,7 @@ function probes_of(overrides: Partial<LaneCloseProbes> = {}): LaneCloseProbes {
 		close: vi.fn(async () => CLOSED),
 		tidy_stashes: vi.fn(async () => [DROPPED]),
 		print: vi.fn(),
+		record_merge: vi.fn(async () => undefined),
 		...overrides,
 	}
 }
@@ -93,7 +96,7 @@ describe('run_ship_lane_close.close_merged — a lane it leaves open', () => {
 	})
 
 	it('does nothing for a ship run outside the lane or with no lane', async () => {
-		const outside = probes_of({ cwd: () => '/lanes/90380' })
+		const outside = probes_of({ cwd: () => OUTSIDE_LANE })
 		const none = probes_of({ find_lane: async () => undefined })
 
 		await run_ship_lane_close.close_merged(ISSUE, outside)
@@ -116,6 +119,43 @@ describe('run_ship_lane_close.close_merged — a lane it leaves open', () => {
 	})
 })
 
+// joshuafolkken/kit#9208: a lane whose run already ended still has its merge put on record.
+describe('run_ship_lane_close.close_merged — the merge record', () => {
+	it('records the merge once for its own lane, before the close', async () => {
+		const probes = probes_of()
+
+		await run_ship_lane_close.close_merged(ISSUE, probes)
+
+		expect(probes.record_merge).toHaveBeenCalledExactlyOnceWith(ISSUE)
+		expect(vi.mocked(probes.record_merge).mock.invocationCallOrder[0]).toBeLessThan(
+			vi.mocked(probes.close).mock.invocationCallOrder[0] ?? 0,
+		)
+	})
+
+	it('records nothing for a ship run outside its lane', async () => {
+		const probes = probes_of({ cwd: () => OUTSIDE_LANE })
+
+		await run_ship_lane_close.close_merged(ISSUE, probes)
+
+		expect(probes.record_merge).not.toHaveBeenCalled()
+	})
+
+	it('reports a failed record and still closes the lane', async () => {
+		const probes = probes_of({
+			record_merge: async () => {
+				throw new Error('no ledger')
+			},
+		})
+
+		await run_ship_lane_close.close_merged(ISSUE, probes)
+
+		expect(vi.mocked(probes.print).mock.calls[0]).toStrictEqual([
+			'lane #9038 merge not recorded: no ledger',
+		])
+		expect(probes.close).toHaveBeenCalledExactlyOnceWith(ISSUE)
+	})
+})
+
 // The live probes `close_merged` uses when none are passed, each reaching the module it names.
 function stub_live(): void {
 	vi.spyOn(lane_registry, 'list_lanes').mockResolvedValue([LANE])
@@ -123,6 +163,7 @@ function stub_live(): void {
 	vi.spyOn(lane_spent, 'merged_kept_reason').mockResolvedValue(undefined)
 	vi.spyOn(lane_close, 'close_lane').mockResolvedValue(CLOSED)
 	vi.spyOn(run_tidy_stashes, 'tidy_issue_stashes').mockResolvedValue([DROPPED])
+	vi.spyOn(run_merge_dated, 'put_unwatched_on_record').mockResolvedValue()
 	vi.spyOn(process, 'cwd').mockReturnValue(INSIDE_LANE)
 	vi.spyOn(process, 'chdir').mockReturnValue()
 	vi.spyOn(console, 'info').mockReturnValue()
@@ -138,6 +179,7 @@ describe('run_ship_lane_close.close_merged — the live probes', () => {
 		await run_ship_lane_close.close_merged(ISSUE)
 
 		expect(lane_spent.merged_kept_reason).toHaveBeenCalledWith(LANE)
+		expect(run_merge_dated.put_unwatched_on_record).toHaveBeenCalledWith(ISSUE, expect.any(Date))
 		expect(process.chdir).toHaveBeenCalledWith(MAIN_ROOT)
 		expect(lane_close.close_lane).toHaveBeenCalledWith(ISSUE)
 		expect(run_tidy_stashes.tidy_issue_stashes).toHaveBeenCalledWith(

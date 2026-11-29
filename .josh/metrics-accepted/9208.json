@@ -1,0 +1,8 @@
+{
+	"growth": {
+		"scripts.code_lines": 71,
+		"prose.long_paragraphs": 2
+	},
+	"reason": "#9208: run:carry --end guard while the run's lanes run, the ship lane close recording an unwatched merge, the ended board's late merges, and their documented run:carry refusal",
+	"date": "2026-11-29"
+}

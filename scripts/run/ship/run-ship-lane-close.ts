@@ -5,6 +5,7 @@ import { lane_close, type CloseOutcome } from '#scripts/lane/lane-close'
 import { lane_registry, type LaneInfo } from '#scripts/lane/lane-registry'
 import { lane_spent } from '#scripts/lane/lane-spent'
 import { error_text } from '#scripts/lib/error-message'
+import { run_merge_dated } from '#scripts/run/merge/run-merge-dated'
 import type { Outcome } from '#scripts/run/tidy/run-tidy'
 import { run_tidy_stashes } from '#scripts/run/tidy/run-tidy-stashes'
 
@@ -22,6 +23,7 @@ interface LaneCloseProbes {
 	close: (issue: string) => Promise<CloseOutcome>
 	tidy_stashes: (issue: string) => Promise<Array<Outcome>>
 	print: (line: string) => void
+	record_merge: (issue: string) => Promise<void>
 }
 
 const LIVE_PROBES: LaneCloseProbes = {
@@ -37,6 +39,9 @@ const LIVE_PROBES: LaneCloseProbes = {
 		await run_tidy_stashes.tidy_issue_stashes(issue, issue_merged.read_merged),
 	print: (line) => {
 		console.info(line)
+	},
+	record_merge: async (issue) => {
+		await run_merge_dated.put_unwatched_on_record(issue, new Date())
 	},
 }
 
@@ -82,10 +87,22 @@ async function close_spent(lane: LaneInfo, probes: LaneCloseProbes): Promise<voi
 	for (const outcome of stashes) probes.print(stash_line(outcome))
 }
 
+// The lane's merge goes on record before the lane does, whether or not its run is still there to
+// record it (joshuafolkken/kit#9208); a failed record never keeps the lane open.
+async function record_merge(issue: string, probes: LaneCloseProbes): Promise<void> {
+	try {
+		await probes.record_merge(issue)
+	} catch (error) {
+		probes.print(`${lane_label(issue)} merge not recorded: ${error_text.message_of(error)}`)
+	}
+}
+
 async function close_own_lane(issue: string, probes: LaneCloseProbes): Promise<void> {
 	const lane = await own_lane(issue, probes)
 
 	if (lane === undefined) return
+
+	await record_merge(issue, probes)
 
 	const reason = await probes.kept_reason(lane)
 
