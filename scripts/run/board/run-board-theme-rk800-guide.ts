@@ -33,8 +33,7 @@ const { BLANK, PAIR, put_in } = run_board_theme_draw
 const { lane_card } = run_board_theme_rk800_clues
 const { PANEL, RGB, STAMP, TIMELINE } = run_board_theme_rk800_data
 const { bold, ink, mix } = run_board_theme_rk800_parts
-const { EVENTS, event_rgb, is_confirming, played_of, stop_cell, time_code } =
-	run_board_theme_rk800_scrub
+const { EVENTS, event_rgb, played_of, stop_cell, time_code } = run_board_theme_rk800_scrub
 const { channel } = run_board_theme_host_state
 // A lane timed by its ticks alone reads no span.
 const NO_SPAN = { y: 0, x: 0, end: 0 }
@@ -81,6 +80,11 @@ const HINT_W = Math.max(...HINT_LINES.map((line) => line_width(line)))
 // `event_rgb`); the small triangle in its top edge, `top`, stays white as the game's is.
 const PIN = { rows: ['┏━   ━┓', '┃  △  ┃', '┗━   ━┛'], top: '▼', kept: 3 }
 const PIN_W = PIN.rows[0]?.length ?? 0
+// The ticks each clue's pin stays, confirmed, before its caption takes its place. The first: half
+// a second, as the game's caption types that long after its marker is confirmed (video
+// JASyd9kQqnM: recon found 232.01 s, the caption's typing 232.5 s). The second: the confirming
+// tick alone — chosen, its caption standing from the completion.
+const PIN_STAYS = { first: 10, second: 1 }
 const DOTS = { count: 3, pace: 6, step_x: 23, step_y: 2, rows_kept: 3 }
 // A caption: its mark and dot, its rule's glyph and how far the rule's ink is taken to the night,
 // and the fewest cells of rule that must lie between two captions for the right one to stand.
@@ -123,14 +127,24 @@ function hint(pane: Pane, at: { right: number; y: number }, lines: Hint): void {
 	}
 }
 
-// The clues whose pins stand: the one confirmed on this tick, and the one still open once the head
-// stands on its stop — the pin comes up on the tick the head arrives, never while it travels, as
-// the game's marker does (video JASyd9kQqnM: 230.3 s, 358.8 s).
+// Whether clue `event`'s caption stands: once its confirmed pin has stayed its `PIN_STAYS` ticks,
+// and at the latest once a later clue is confirmed.
+function has_stood(scrub: Pick<Scrub, 'confirmed' | 'since'>, event: number): boolean {
+	if (event >= scrub.confirmed) return false
+	const stays = event === 0 ? PIN_STAYS.first : PIN_STAYS.second
+
+	return event < scrub.confirmed - 1 || scrub.since >= stays
+}
+
+// The clues whose pins stand: the latest confirmed until its caption stands, and the one still
+// open once the head stands on its stop — the pin comes up on the tick the head arrives, never
+// while it travels, as the game's marker does (video JASyd9kQqnM: 230.3 s, 358.8 s).
 function pinned(scrub: Scrub): Array<number> {
 	const open = scrub.confirmed
 	const is_reached = open < EVENTS && scrub.head === stop_cell(open, scrub.width)
+	const is_held = open > 0 && !has_stood(scrub, open - 1)
 
-	return [...(is_confirming(scrub, open - 1) ? [open - 1] : []), ...(is_reached ? [open] : [])]
+	return [...(is_held ? [open - 1] : []), ...(is_reached ? [open] : [])]
 }
 
 // The pin's first column: centred over its clue's stop on the track, kept a cell inside the
@@ -157,7 +171,7 @@ function pin_at(pane: Pane, x: number, style: string): void {
 }
 
 // The pin over its clue's stretch, in its clue's colour: yellow while the clue is open, white on
-// the tick it is confirmed, after which the pin is gone.
+// the tick it is confirmed, then blue until its caption takes its place.
 function pin(scrub: Scrub): void {
 	for (const event of pinned(scrub)) {
 		const x = pin_x(scrub, event)
@@ -185,11 +199,6 @@ function dress(scrub: Scrub, event: number): Pick<Caption, 'code' | 'rgb'> {
 	const code = time_code({ ...scrub, head: stop_cell(event, scrub.width) })
 
 	return { code, rgb: event_rgb(scrub, event) }
-}
-
-// Whether clue `event`'s caption stands: from the tick after its confirmation.
-function has_stood(scrub: Pick<Scrub, 'confirmed' | 'since'>, event: number): boolean {
-	return event < scrub.confirmed && !is_confirming(scrub, event)
 }
 
 // A lane of `letters` typing alone from tick 0, at `tick`, as the host times it.
