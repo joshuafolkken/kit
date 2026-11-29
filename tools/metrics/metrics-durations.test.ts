@@ -103,9 +103,9 @@ function reusing(elapsed_ms: number, unit_ms: number, is_whole = false): LedgerE
 describe('metrics_durations.from_ledger — gates that reused a check', () => {
 	it('leaves out gates that reused a check or the whole gate', () => {
 		const entries = hourly([
+			...[5, 1, 3, 2, 4].map((seconds) => gate(seconds * BASELINE_MS, seconds)),
 			reusing(BASELINE_MS, 1),
 			reusing(BASELINE_MS, 1, true),
-			...[5, 1, 3, 2, 4].map((seconds) => gate(seconds * BASELINE_MS, seconds)),
 		])
 
 		expect(metrics_durations.from_ledger(entries)).toStrictEqual({ gate: 3000, unit: 3 })
