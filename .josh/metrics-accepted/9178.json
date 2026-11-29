@@ -1,7 +1,0 @@
-{
-	"reason": "Classify a failed wip take-in by cause (conflict vs git output) and cite the Issue in its merge message",
-	"date": "2026-11-28",
-	"growth": {
-		"scripts.code_lines": 34
-	}
-}
