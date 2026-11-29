@@ -262,6 +262,8 @@ board_controls.attach({
 	zoom: board_controls.zoom_of(stored()),
 	audio,
 	focus: () => terminal.focus(),
+	// A play key's button types its key as the keyboard would, into the terminal the keys are read off.
+	key: (data) => terminal.input(data, true),
 })
 addEventListener('resize', () => report_size(false))
 if (window.visualViewport !== undefined && window.visualViewport !== null) {

@@ -4,7 +4,7 @@ import { run_board_faint } from './run-board-faint'
 import { run_board_fit, type TerminalSize } from './run-board-fit'
 import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
-import { run_board_theme_host_sample, type DemoKey } from './run-board-theme-host-sample'
+import type { DemoKey } from './run-board-theme-host-sample'
 import type { ThemeTimeline } from './run-board-theme-host-types'
 import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board-theme-run'
 
@@ -17,7 +17,7 @@ import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board
 // holds — IDLE's is empty — while the theme's own frame says it plays. The frame keeps these rows
 // however short the pane (`run-board-pinned-footer.ts`).
 
-const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, THEME_KEYS } = run_board_demo_keys
+const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, THEME_KEYS, effect_name } = run_board_demo_keys
 const { THEME_VALUES } = run_board_theme_run
 const { GAUGE_SHADES, painted } = run_board_labels
 const INDENT = '  '
@@ -28,8 +28,6 @@ const GAP = ' '.repeat(GAP_WIDTH)
 // What no theme, the first value, is called, and what `/` does here.
 const NO_THEME = 'none'
 const EXIT_WORD = 'EXIT'
-// The demo's events by their own keys; the row's text names none of them.
-const EVENTS = run_board_theme_host_sample.demo_events('')
 const TITLE_GAP = ' - '
 // The event whose timeline fills each channel; the one that fills none is IDLE.
 const CHANNEL_EVENTS: ReadonlyArray<readonly ['notice' | 'progress' | 'row', PlayedEvent]> = [
@@ -58,12 +56,17 @@ function theme_item(value: ThemeValue): string {
 	return `${key} ${name_of(value)}`
 }
 
+// A play key and the name of what it plays.
+function play_item(key: string): string {
+	return `${key} ${effect_name(key) ?? ''}`
+}
+
 // Each event's and each part's key and name.
 const EVENT_ITEMS = new Map(
-	Array.from(EVENT_OF_KEY, ([key, event]) => [event, `${key} ${EVENTS[event].name}`] as const),
+	Array.from(EVENT_OF_KEY, ([key, event]) => [event, play_item(key)] as const),
 )
 const PART_ITEMS = new Map(
-	Array.from(PART_OF_KEY, ([key, part]) => [part, `${key} ${part.toUpperCase()}`] as const),
+	Array.from(PART_OF_KEY, ([key, part]) => [part, play_item(key)] as const),
 )
 
 const THEME_ITEMS = THEME_VALUES.map((value) => theme_item(value))

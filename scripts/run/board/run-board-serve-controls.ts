@@ -1,3 +1,4 @@
+import { run_board_serve_demo_keys } from './run-board-serve-demo-keys'
 import { run_board_theme_run } from './run-board-theme-run'
 
 // joshuafolkken/kit#9182: the buttons of a served board's page, at its bottom right — the theme, the
@@ -81,14 +82,20 @@ const CONTROLS_STYLE = `
 #theme-menu button[aria-checked="true"] { background: rgba(255, 255, 255, .16); }
 #theme-menu button[aria-checked="true"]::before { content: '✓'; position: absolute; left: 12px; }
 #theme-menu #demo-item { border-top: 1px solid rgba(255, 255, 255, .65); }
-`
+#theme-menu { z-index: 1; }
+${run_board_serve_demo_keys.DEMO_KEYS_STYLE}`
+
+// Demo mode's play keys beside the column's three buttons, its last row beside the theme.
+const COLUMN_BUTTONS = 3
+const [BESIDE_SOUND = '', BESIDE_FULL = '', BESIDE_THEME = ''] =
+	run_board_serve_demo_keys.rows_beside(COLUMN_BUTTONS)
 
 const CONTROLS_HTML = `<div id="controls" role="toolbar" aria-label="Board controls">
 <div id="theme-menu" role="menu" aria-label="Theme" hidden><div id="theme-list" role="none"></div></div>
 <div id="controls-column">
-<button id="sound-button" type="button" aria-label="Sound" aria-pressed="false">&#9835;</button>
-<button id="fullscreen-button" type="button" aria-label="Full screen" aria-pressed="false" hidden>&#10530;</button>
-<button id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Theme">&#9680;</button>
+<div class="controls-row">${BESIDE_SOUND}<button id="sound-button" type="button" aria-label="Sound" aria-pressed="false">&#9835;</button></div>
+<div class="controls-row" id="fullscreen-row">${BESIDE_FULL}<button id="fullscreen-button" type="button" aria-label="Full screen" aria-pressed="false" hidden>&#10530;</button></div>
+<div class="controls-row">${BESIDE_THEME}<button id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Theme">&#9680;</button></div>
 </div>
 <div id="zoom" role="group" aria-label="Text size">
 <button id="zoom-out" type="button" aria-label="Smaller text">&minus;</button>
@@ -120,6 +127,7 @@ const board_controls = (() => {
 	const sound_button = by_id('sound-button')
 	const zoom_value = by_id('zoom-value')
 	const full_button = by_id('fullscreen-button')
+	const full_row = by_id('fullscreen-row')
 	const demo_item = document.createElement('button')
 	const shown = { theme: '', is_demo: false, sound: true, zoom: USUAL }
 	let ports
@@ -183,6 +191,14 @@ const board_controls = (() => {
 		full_button.setAttribute('aria-pressed', String(document.fullscreenElement !== null && document.fullscreenElement !== undefined))
 	}
 
+	// Demo mode's play keys, shown while the view is in it. Where full screen is not offered its row
+	// still holds the upper keys, over the lower ones, and is gone with them out of demo mode.
+	function draw_demo() {
+		for (const group of root.querySelectorAll('.demo-keys')) group.hidden = !shown.is_demo
+		full_row.hidden = full_button.hidden && !shown.is_demo
+		full_row.classList.toggle('no-full', full_button.hidden)
+	}
+
 	function close_menu() {
 		if (menu.hidden) return
 		menu.hidden = true
@@ -241,10 +257,13 @@ const board_controls = (() => {
 		const button = event.target.closest('button')
 
 		if (button === null || ports === undefined) return
-		if (menu.contains(button)) {
+		// A tap outside the open menu only closes it, a play key's under it included.
+		if (!menu.hidden && !menu.contains(button) && button !== theme_button) close_menu()
+		else if (menu.contains(button)) {
 			ports.send(button === demo_item ? { type: 'demo' } : { type: 'theme', value: button.dataset.value })
 			close_menu()
-		} else TAPS[button.id]?.()
+		} else if (button.dataset.key !== undefined) ports.key(button.dataset.key)
+		else TAPS[button.id]?.()
 		// Worked from a keyboard, the button held the focus: the keys go back to the board.
 		if (event.detail === 0 && menu.hidden) ports.focus()
 	}
@@ -270,6 +289,7 @@ const board_controls = (() => {
 		menu.append(demo_item)
 
 		full_button.hidden = document.fullscreenEnabled !== true
+		draw_demo()
 		// A tap or a click on a button leaves the focus where it was.
 		root.addEventListener('pointerdown', (event) => {
 			event.preventDefault()
@@ -303,6 +323,7 @@ const board_controls = (() => {
 		if (typeof message.sound === 'boolean') shown.sound = message.sound
 		draw_theme()
 		draw_sound()
+		draw_demo()
 	}
 
 	return { attach, state, zoom_of, font_of }

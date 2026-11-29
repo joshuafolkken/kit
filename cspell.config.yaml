@@ -6,6 +6,10 @@ ignorePaths:
   # lane titles cut short and contributors' names included (#8917).
   - "scripts/run/board/__snapshots__/run-board-theme-host-frame.ans"
 words:
+  # A keyboard's letter rows, where the served page places the demo keys' buttons (#9182).
+  - qwertyuiop
+  - asdfghjkl
+  - zxcvbnm
   # The MAGI board's third computer, and the skynet board's listing that rescans the target (#8917).
   - balthasar
   - rescans
