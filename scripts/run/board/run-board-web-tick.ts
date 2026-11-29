@@ -42,6 +42,10 @@ interface WebTickState {
 interface WebTick {
 	tick: Tick
 	take: (message: BaseMessage) => void
+	// Asks the board for a redraw — the pane resized — which says its params again where they changed.
+	redraw: () => void
+	// Says the params again, changed or not — to a server the socket reconnected to — and redraws.
+	again: () => void
 }
 
 // The params `ports` draw at, as `run-board-tick-draw.ts` reads them.
@@ -163,6 +167,14 @@ function web_tick_of(send: Send): WebTick {
 		tick: async (board, ports) => await ticked(state, board, ports),
 		take: (message) => {
 			took(state, message)
+		},
+		redraw: () => {
+			run_board_repaint.request(state.repaint)
+		},
+		again: () => {
+			state.said = undefined
+			state.layout = undefined
+			run_board_repaint.request(state.repaint)
 		},
 	}
 }
