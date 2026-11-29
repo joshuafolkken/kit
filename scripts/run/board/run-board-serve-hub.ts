@@ -26,9 +26,16 @@ interface Shared {
 	read: (view: Seat) => Promise<BoardGather>
 	// Reads a round on each second of the server's clock until the process ends; never resolves.
 	pump: (failed?: Failed) => Promise<void>
-	// Told after each round is read, read or not (joshuafolkken/kit#9182: `run-board-serve-base.ts`
-	// draws the drawing browsers' seconds then).
-	listen: (on_round: () => Promise<void>) => void
+	// Told after each round is read, with the round as read, cue and all — none where the read threw
+	// (joshuafolkken/kit#9182: `run-board-serve-wire.ts` sends it to the drawing browsers then).
+	listen: (on_round: OnRound) => void
+}
+
+type OnRound = (round: BoardGather | undefined) => Promise<void>
+
+// The round the last read took, before its cue was kept apart; none after a read that threw.
+interface LastRead {
+	round: BoardGather | undefined
 }
 
 // The last cue a round carried and the count of the round that did.
@@ -44,7 +51,8 @@ interface SharedState {
 	round: number
 	cue: Cued | undefined
 	heard: WeakMap<Seat, number>
-	listeners: Array<() => Promise<void>>
+	listeners: Array<OnRound>
+	last: LastRead
 }
 
 function without_cue(round: BoardGather): BoardGather {
@@ -71,6 +79,7 @@ async function step(state: SharedState, ports: SharedPorts): Promise<void> {
 	const round = await ports.gather('background')
 	const name = round.display?.cue
 
+	state.last.round = round
 	state.round += 1
 	if (name !== undefined) state.cue = { name, round: state.round }
 	state.latest = without_cue(round)
@@ -88,12 +97,17 @@ async function surviving(work: () => Promise<void>, failed?: Failed): Promise<vo
 
 // One round read and every listener told.
 async function told(state: SharedState, ports: SharedPorts, failed?: Failed): Promise<void> {
+	state.last.round = undefined
 	await surviving(async () => {
 		await step(state, ports)
 	}, failed)
+	const { round } = state.last
+
 	await Promise.all(
 		state.listeners.map(async (listener) => {
-			await surviving(listener, failed)
+			await surviving(async () => {
+				await listener(round)
+			}, failed)
 		}),
 	)
 }
@@ -137,6 +151,7 @@ function shared_of(ports: SharedPorts): Shared {
 		cue: undefined,
 		heard: new WeakMap(),
 		listeners: [],
+		last: { round: undefined },
 	}
 
 	return {

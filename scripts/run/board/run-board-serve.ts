@@ -2,7 +2,6 @@ import { readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { createRequire } from 'node:module'
 import type { AddressInfo } from 'node:net'
-import { run_board_serve_base } from './run-board-serve-base'
 import { run_board_serve_bundle, type Bundle } from './run-board-serve-bundle'
 import { run_board_serve_hub } from './run-board-serve-hub'
 import type { ServeOptions } from './run-board-serve-option'
@@ -10,6 +9,7 @@ import { run_board_serve_page } from './run-board-serve-page'
 import { run_board_serve_seat } from './run-board-serve-seat'
 import { run_board_serve_sound } from './run-board-serve-sound'
 import type { ViewHost } from './run-board-serve-view'
+import { run_board_serve_wire } from './run-board-serve-wire'
 import type { BoardPorts } from './run-board-state'
 import type { Theme } from './run-board-theme-defs'
 
@@ -206,9 +206,13 @@ async function sockets_on(server: Server, seats: Seats): Promise<void> {
 function watcher(seats: Seats): Watch {
 	return async (board, theme, failed) => {
 		const shared = run_board_serve_hub.shared_of(board)
-		const producer = run_board_serve_base.producer_of({ board, shared, failed })
+		const wired = run_board_serve_wire.wired_of(board, theme)
 
-		seats.host = { board, theme, failed, shared, producer }
+		shared.listen(async (round) => {
+			await Promise.resolve()
+			if (round !== undefined) wired.round(round)
+		})
+		seats.host = { board, theme, failed, shared, wired }
 		board.on_exit(ignore)
 		await shared.pump(failed)
 	}

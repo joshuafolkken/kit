@@ -69,8 +69,6 @@ function shared_of(host: BaseHost, parameters: BaseParameters, capture: Capture)
 		folded: () => folded,
 		sound: () => parameters.sound,
 		opened_ms: host.opened_ms,
-		demo_shown: parameters.demo,
-		frame_stat: () => parameters.stat ?? '',
 	}
 
 	return { ...ports, footer: run_board_live.footer_of(ports) }

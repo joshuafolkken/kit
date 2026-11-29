@@ -4,10 +4,10 @@ import { run_board_icons } from './run-board-icons'
 import { run_board_keys, type Controls, type KeyInput } from './run-board-keys'
 import { run_board_live } from './run-board-live'
 import { run_board_paint } from './run-board-paint'
-import type { Producer } from './run-board-serve-base'
 import type { Shared } from './run-board-serve-hub'
 import { run_board_serve_link } from './run-board-serve-link'
 import { run_board_serve_sound } from './run-board-serve-sound'
+import type { Wired } from './run-board-serve-wire'
 import { run_board_sound_desk } from './run-board-sound-desk'
 import { run_board_sound_option } from './run-board-sound-option'
 import { run_board_sound_player } from './run-board-sound-player'
@@ -64,8 +64,8 @@ interface ViewHost {
 	theme: Theme | undefined
 	failed?: ((cause: unknown) => void) | undefined
 	shared: Shared
-	// The seconds drawn for the browsers that draw the board themselves (`run-board-serve-base.ts`).
-	producer?: Producer | undefined
+	// The rounds sent to the browsers that draw the board themselves (`run-board-serve-wire.ts`).
+	wired?: Wired | undefined
 }
 
 // `flip_sound` and `show_theme` are the page's buttons: the sound switch flipped and a theme shown as

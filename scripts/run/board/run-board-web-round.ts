@@ -20,7 +20,9 @@ interface WebRound {
 	gather: BoardPorts['gather']
 }
 
-function is_whole(parts: Partial<WireRound>): parts is WireRound {
+function is_whole(parts: {
+	[Part in keyof WireRound]: WireRound[Part] | undefined
+}): parts is WireRound {
 	return parts.fast !== undefined && parts.slow !== undefined
 }
 

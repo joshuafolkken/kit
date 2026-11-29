@@ -1,4 +1,3 @@
-import type { Hello } from './run-board-base'
 import { run_board_icons } from './run-board-icons'
 import { run_board_keys, type Controls, type KeyInput } from './run-board-keys'
 import { run_board_paint } from './run-board-paint'
@@ -8,16 +7,19 @@ import { run_board_sound_option } from './run-board-sound-option'
 import { run_board_sound_player } from './run-board-sound-player'
 import type { BoardPorts, DrawKind } from './run-board-state'
 import type { Theme } from './run-board-theme-defs'
-import { run_board_web_clock, type Clock } from './run-board-web-clock'
+import { run_board_tick_shown } from './run-board-tick-shown'
+import { run_board_web_clock } from './run-board-web-clock'
+import type { WebRound } from './run-board-web-round'
 import { run_board_web_store, type StoreAt } from './run-board-web-store'
-import type { WebTick } from './run-board-web-tick'
+import type { Hello } from './run-board-wire-message'
 
 // joshuafolkken/kit#9182: the ports a browser's board is watched through (`run-board-live.ts` → `watch`):
 // the page's xterm.js terminal for the screen, its size and its keys — the mouse reports xterm.js sends
 // with them — the page's storage for the folds, theme and sound switch, the page's buttons, links
-// opened in the page, the browser's own sounds, the display's frames to sleep on, the server's clock,
-// and for each second the tick of the server's bases (`run-board-web-tick.ts`). Nothing is read here:
-// a read the board would take is the server's.
+// opened in the page, the browser's own sounds and clock, the display's frames to sleep on, and the
+// rounds its server sent (`run-board-web-round.ts`), drawn by the tick a terminal draws a posted round
+// with (`run-board-tick-shown.ts`). Nothing is read here: a read the board would take is the
+// server's, and no setting leaves the page.
 
 // What the board needs of the page's terminal (xterm.js).
 interface PageTerminal {
@@ -31,6 +33,10 @@ interface PageTerminal {
 // What the page's `?stats` shows of the board (`run-board-serve-stats.ts`); none without it.
 interface PageStats {
 	message: (bytes: number) => void
+	// A round arrived (`run-board-web-main.ts`): its bytes and which of its parts it carries.
+	round: (bytes: number, parts: { fast: boolean; slow: boolean }) => void
+	// A second's tick, from its round to its frame written.
+	tick: (ms: number) => void
 	pong: (at: number) => void
 	key: () => void
 	frame: (ms: number) => void
@@ -62,8 +68,7 @@ interface Pressed {
 interface WebBoard {
 	page: Page
 	hello: Hello
-	clock: Clock
-	web: WebTick
+	rounds: WebRound
 	pressed: Pressed
 }
 
@@ -131,16 +136,35 @@ function keys_of(board: WebBoard): KeyInput {
 	}
 }
 
+// What the page's stats are told of each timed draw: the frames turned between seconds, and each
+// second's tick (`run-board-tick-shown.ts`).
+const TIMED: ReadonlyMap<DrawKind, (stats: PageStats, ms: number) => void> = new Map([
+	[
+		'turn',
+		(stats: PageStats, ms: number) => {
+			stats.frame(ms)
+		},
+	],
+	[
+		'tick',
+		(stats: PageStats, ms: number) => {
+			stats.tick(ms)
+		},
+	],
+])
+
 // Each frame's compose and write timed for the page's stats; every other draw as it is.
 function timer_of(stats: PageStats | undefined): BoardPorts['time_draw'] {
 	if (stats === undefined) return undefined
 
 	return function timed<T>(kind: DrawKind, draw: () => T): T {
-		if (kind !== 'turn') return draw()
+		const told = TIMED.get(kind)
+
+		if (told === undefined) return draw()
 		const start_ms = performance.now()
 		const result = draw()
 
-		stats.frame(performance.now() - start_ms)
+		told(stats, performance.now() - start_ms)
 
 		return result
 	}
@@ -170,7 +194,6 @@ function opened(page: Page): BoardPorts['open_url'] {
 const FIXED = {
 	read_plan: not_here,
 	read_closed: not_here,
-	gather: not_here,
 	mark: not_here,
 	push: not_here,
 	sleep: run_board_web_clock.sleep,
@@ -183,12 +206,13 @@ const FIXED = {
 
 // The board's ports in the page, starting in `theme`.
 function ports_of(board: WebBoard, theme: Theme | undefined): BoardPorts {
-	const { page, hello, clock, web } = board
+	const { page, hello, rounds } = board
 	const launched = hello.theme === '' ? undefined : hello.theme
 
 	return {
 		...FIXED,
-		now: () => run_board_web_clock.now_of(clock),
+		now: Date.now,
+		gather: rounds.gather,
 		write: (bytes) => {
 			page.terminal.write(bytes)
 		},
@@ -196,7 +220,7 @@ function ports_of(board: WebBoard, theme: Theme | undefined): BoardPorts {
 		keys: keys_of(board),
 		icons: run_board_icons.following(hello.icons, launched, theme),
 		...sounds_of(theme),
-		tick: web.tick,
+		tick: run_board_tick_shown.tick,
 		open_url: opened(page),
 		time_draw: timer_of(page.stats),
 	}

@@ -11,11 +11,11 @@ import type { WireRound } from './run-board-wire'
 // changed (`run-board-serve-wire.ts`). Every browser gets the same messages.
 
 const WIRE_VERSION = 1
-const HELLO_KIND = 'hello'
-const ROUND_KIND = 'round'
-const DRAW_KIND = 'draw'
-const PING_KIND = 'ping'
-const PONG_KIND = 'pong'
+const HELLO_KIND = 'hello' as const
+const ROUND_KIND = 'round' as const
+const DRAW_KIND = 'draw' as const
+const PING_KIND = 'ping' as const
+const PONG_KIND = 'pong' as const
 
 // What the launch says a browser starts from where it kept nothing: the server's own store's.
 interface Launch {

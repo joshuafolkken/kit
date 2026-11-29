@@ -1,14 +1,8 @@
 import { json_value } from '#scripts/lib/json-value'
 import type { RawData, WebSocket } from 'ws'
 import { z } from 'zod'
-import { run_board_base } from './run-board-base'
 import { run_board_fold } from './run-board-fold'
 import { run_board_frame_loop } from './run-board-frame-loop'
-import { run_board_serve_base, type Drawing } from './run-board-serve-base'
-import {
-	run_board_serve_base_parameters,
-	type DrawingMessage,
-} from './run-board-serve-base-parameters'
 import {
 	run_board_serve_view,
 	type Seat,
@@ -18,6 +12,8 @@ import {
 	type ViewHost,
 } from './run-board-serve-view'
 import { run_board_theme_run } from './run-board-theme-run'
+import { run_board_wire_codec } from './run-board-wire-codec'
+import { run_board_wire_message } from './run-board-wire-message'
 
 // joshuafolkken/kit#9182: one browser's socket seated at a served board. The page's first message is
 // the size its window fits with what it kept in its storage — the folds, the theme and the sound
@@ -71,6 +67,12 @@ const message_schema = z.discriminatedUnion('type', [
 	z.object({ type: z.literal(DEMO_KIND) }),
 	z.object({ type: z.literal(THEME_KIND), value: name }),
 ])
+// What a page drawing the board itself says (joshuafolkken/kit#9182): `draw` as it opens, and a ping
+// where its page shows `?stats`.
+const drawing_schema = z.discriminatedUnion('type', [
+	z.object({ type: z.literal(run_board_wire_message.DRAW_KIND) }),
+	z.object({ type: z.literal(run_board_wire_message.PING_KIND), at: z.number() }),
+])
 
 type Kept = z.infer<typeof stored_schema>
 
@@ -78,7 +80,7 @@ type Kept = z.infer<typeof stored_schema>
 // first message.
 interface SeatState {
 	view: View | undefined
-	drawing: Drawing | undefined
+	is_drawing: boolean
 	wait: NodeJS.Timeout | undefined
 }
 
@@ -120,28 +122,29 @@ function viewer_of(socket: WebSocket): Viewer {
 // The view started, once: on the page's first size or as its wait runs out.
 function begin(state: SeatState, host: ViewHost, viewer: Viewer, from: Seat): void {
 	clearTimeout(state.wait)
-	if (state.drawing === undefined) state.view ??= run_board_serve_view.open(host, viewer, from)
+	if (!state.is_drawing) state.view ??= run_board_serve_view.open(host, viewer, from)
 }
 
-function joined(state: SeatState, host: ViewHost, viewer: Viewer): Drawing | undefined {
-	state.drawing ??= host.producer?.join(viewer)
-
-	return state.drawing
-}
-
-// joshuafolkken/kit#9182: a page that draws the board itself is seated as a client of the server's
-// bases (`run-board-serve-base.ts`), not a view; a seat whose view already started stays one.
+// joshuafolkken/kit#9182: a page that draws the board itself is sent the rounds
+// (`run-board-serve-wire.ts`), not seated at a view; a seat whose view already started stays one, and
+// a drawing page's ping is answered in the codec it reads.
 function to_drawing(
 	state: SeatState,
 	host: ViewHost,
 	viewer: Viewer,
-	message: DrawingMessage,
+	message: z.infer<typeof drawing_schema>,
 ): void {
 	clearTimeout(state.wait)
 	if (state.view !== undefined) return
-	const drawing = joined(state, host, viewer)
 
-	if (message.type === run_board_base.PARAMS_KIND) drawing?.take(message)
+	if (message.type === run_board_wire_message.PING_KIND) {
+		viewer.send(run_board_wire_codec.encode({ type: PONG_KIND, at: message.at }))
+
+		return
+	}
+
+	if (!state.is_drawing) host.wired?.join(viewer)
+	state.is_drawing = true
 }
 
 type BoardMessage = Exclude<z.infer<typeof message_schema>, { type: typeof PING_KIND }>
@@ -204,25 +207,19 @@ interface Hearing {
 	start: (seat: Seat) => void
 }
 
-// A drawing page's message, else a view's; params dropped as invalid are said on the server's stderr.
+// A drawing page's message, else a view's; a drawing page says nothing else.
 function heard(state: SeatState, hearing: Hearing, text: string): void {
 	const { host, viewer, start } = hearing
-	const drawing = json_value.parse_with(text, run_board_serve_base_parameters.DRAWING)
+	const drawing = json_value.parse_with(text, drawing_schema)
 
-	if (drawing !== undefined) {
-		to_drawing(state, host, viewer, drawing)
-
-		return
-	}
-
-	run_board_serve_base_parameters.tell_refused(json_value.parse_or_undefined(text), Date.now())
-	take(state, text, viewer, start)
+	if (drawing !== undefined) to_drawing(state, host, viewer, drawing)
+	else if (!state.is_drawing) take(state, text, viewer, start)
 }
 
 // The socket seated: its view ends with it, and a wait still running is cut.
 function seat(host: ViewHost, socket: WebSocket): void {
 	const viewer = viewer_of(socket)
-	const state: SeatState = { view: undefined, drawing: undefined, wait: undefined }
+	const state: SeatState = { view: undefined, is_drawing: false, wait: undefined }
 
 	function start(from: Seat): void {
 		begin(state, host, viewer, from)
@@ -231,14 +228,13 @@ function seat(host: ViewHost, socket: WebSocket): void {
 	function leave(): void {
 		clearTimeout(state.wait)
 		state.view?.close()
-		state.drawing?.close()
+		host.wired?.leave(viewer)
 	}
 
 	state.wait = setTimeout(start, SEAT_WAIT_MS, {
 		size: run_board_frame_loop.DEFAULT_SIZE,
 		stored: NOTHING_STORED,
 	})
-	viewer.send(JSON.stringify(run_board_serve_base.hello_of(host.board, host.theme)))
 	socket.on('message', (data) => {
 		heard(state, { host, viewer, start }, text_of(data))
 	})

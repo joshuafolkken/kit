@@ -1,30 +1,34 @@
-import { run_board_base, type BaseMessage, type Hello } from './run-board-base'
 import { run_board_live } from './run-board-live'
 import type { Theme } from './run-board-theme-defs'
 import { run_board_theme_run } from './run-board-theme-run'
 import { run_board_web_audio } from './run-board-web-audio'
-import { run_board_web_clock } from './run-board-web-clock'
 import { run_board_web_ports, type Page, type Pressed, type WebBoard } from './run-board-web-ports'
+import { run_board_web_round, type WebRound } from './run-board-web-round'
 import { run_board_web_store } from './run-board-web-store'
-import { run_board_web_tick, type WebTick } from './run-board-web-tick'
+import { run_board_wire_codec } from './run-board-wire-codec'
+import {
+	run_board_wire_message,
+	type Hello,
+	type Pong,
+	type RoundMessage,
+} from './run-board-wire-message'
 
 // joshuafolkken/kit#9182: the entry of the browser bundle (`scripts/build/build-board-web.ts`): the live
-// board drawn in the page, as a terminal draws it (`run-board-live.ts` → `watch`), its seconds the
-// server's bases (`run-board-web-tick.ts`). The page calls `start` once its splash is passed — the
-// gesture that unlocks the audio — and hands its buttons' presses to `press`, its pings to `send` and
-// its pane's resizes to `resized`. The socket says `draw` as it opens, so the server seats it as a
-// board drawn here, and the board starts on the server's `hello`; a socket that closes is opened again
-// a second later, and the board, still drawing its last base, says its params to the new one.
+// board drawn in the page as a terminal draws it (`run-board-live.ts` → `watch`), from the rounds its
+// server sends (`run-board-web-round.ts`) — every setting, fold, theme and sound the page's own. The
+// page calls `start` once its splash is passed — the gesture that unlocks the audio — and hands its
+// buttons' presses to `press` and its pings to `send`. The socket says `draw` as it opens and nothing
+// more; the board starts on the server's first `hello`, and a socket that closes is opened again a
+// second later, the board drawing its last round meanwhile.
 
 const RETRY_MS = 1000
 const BOARD_GLOBAL = 'josh_run_board'
-const PONG_KIND = 'pong'
+const { DRAW_KIND, HELLO_KIND, PONG_KIND, ROUND_KIND, is_said } = run_board_wire_message
 
 interface Session {
 	page: Page | undefined
 	board: WebBoard | undefined
-	web: WebTick
-	clock: ReturnType<typeof run_board_web_clock.clock_of>
+	rounds: WebRound
 	pressed: Pressed
 }
 
@@ -32,20 +36,6 @@ interface Session {
 interface Press {
 	type: string
 	value?: string | undefined
-}
-
-// The server's answer to a ping, with the moment the ping carried.
-interface Pong {
-	type: typeof PONG_KIND
-	at: number
-}
-
-// A server's message of `kind`: the server is the board's own, so its shape is what it sends.
-function is_said<Message extends { type: string }>(
-	value: unknown,
-	kind: Message['type'],
-): value is Message {
-	return typeof value === 'object' && value !== null && Reflect.get(value, 'type') === kind
 }
 
 const sockets: { socket: WebSocket | undefined } = { socket: undefined }
@@ -59,8 +49,7 @@ function send_on(message: unknown): void {
 const session: Session = {
 	page: undefined,
 	board: undefined,
-	web: run_board_web_tick.web_tick_of(send_on),
-	clock: run_board_web_clock.clock_of(),
+	rounds: run_board_web_round.web_round_of(),
 	pressed: { flip: undefined, show: undefined, toggle: undefined },
 }
 
@@ -79,7 +68,7 @@ async function watched(board: WebBoard, theme: Theme | undefined): Promise<void>
 // The board started on the server's `hello`, once.
 function started(page: Page, hello: Hello): void {
 	if (session.board !== undefined) return
-	const board = { page, hello, clock: session.clock, web: session.web, pressed: session.pressed }
+	const board = { page, hello, rounds: session.rounds, pressed: session.pressed }
 	const theme = run_board_web_store.launch_theme(page.store, hello)
 	const is_sound_on = run_board_web_store.sound_of(page.store, hello)
 
@@ -88,18 +77,21 @@ function started(page: Page, hello: Hello): void {
 	void watched(board, theme)
 }
 
-function based(page: Page, message: BaseMessage, bytes: number): void {
-	page.stats?.message(bytes)
-	run_board_web_clock.seen(session.clock, message.now)
-	session.web.take(message)
+function round_in(page: Page, message: Hello | RoundMessage, bytes: number): void {
+	page.stats?.round(bytes, { fast: message.fast !== undefined, slow: message.slow !== undefined })
+	session.rounds.take(message)
 }
 
-// One message of the server's: its hello, a base, or the answer to a ping.
+// One message of the server's: its hello, a round, or the answer to a ping.
 function received(page: Page, text: string): void {
-	const message: unknown = JSON.parse(text)
+	const message = run_board_wire_codec.decode(text)
 
-	if (is_said<Hello>(message, run_board_base.HELLO_KIND)) started(page, message)
-	if (is_said<BaseMessage>(message, run_board_base.BASE_KIND)) based(page, message, text.length)
+	if (is_said<Hello>(message, HELLO_KIND)) {
+		round_in(page, message, text.length)
+		started(page, message)
+	}
+
+	if (is_said<RoundMessage>(message, ROUND_KIND)) round_in(page, message, text.length)
 	if (is_said<Pong>(message, PONG_KIND)) page.stats?.pong(message.at)
 }
 
@@ -109,8 +101,7 @@ function connect(page: Page): void {
 	sockets.socket = socket
 	socket.addEventListener('open', () => {
 		page.notice(false)
-		send_on({ type: run_board_base.DRAW_KIND })
-		session.web.again()
+		send_on({ type: DRAW_KIND })
 	})
 	socket.addEventListener('message', (event) => {
 		if (typeof event.data === 'string') received(page, event.data)
@@ -152,14 +143,12 @@ function press(message: Press): void {
 	PRESSES.get(message.type)?.(message)
 }
 
-const run_board_web_main = {
-	audio: run_board_web_audio,
-	press,
-	resized: () => {
-		session.web.redraw()
-	},
-	send: send_on,
-	start,
+// A resize is read off the page's terminal at the next redraw (`BoardPorts.size`), as a terminal's pane
+// is; the page still calls this, which asks nothing of the server.
+function resized(): void {
+	// nothing to say: no setting leaves the page
 }
+
+const run_board_web_main = { audio: run_board_web_audio, press, resized, send: send_on, start }
 
 Reflect.set(globalThis, BOARD_GLOBAL, run_board_web_main)

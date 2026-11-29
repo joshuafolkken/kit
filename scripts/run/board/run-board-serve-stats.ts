@@ -22,6 +22,10 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 	// the frames drawn.
 	const frame_ms = []
 	const frames = []
+	// Its rounds as they arrive — the bytes and the parts each carries — and each second's tick: the
+	// round reassembled, its frame composed and written.
+	const rounds = []
+	const tick_ms = []
 	const key = { at: undefined, is_answered: false }
 	const box = document.createElement('pre')
 	let renderer = 'dom'
@@ -67,6 +71,13 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 			'frame gap         p50 ' + ms(at_quantile(frame_gaps, 0.5)) + '  p95 ' + ms(at_quantile(frame_gaps, 0.95)) +
 				'  max ' + ms(frame_gaps.length === 0 ? undefined : Math.max(...frame_gaps)) + ' ms',
 		]
+		const parted = (part) => rounds.filter((round) => round[part])
+		const sized = (list) => list.length === 0 ? '–' : String(list[list.length - 1].bytes) + ' B'
+		const received = rounds.length === 0 ? [] : [
+			'rounds            ' + rounds.length + '  fast ' + parted('fast').length + ' (last ' +
+				sized(parted('fast')) + ')  slow ' + parted('slow').length + ' (last ' + sized(parted('slow')) + ')',
+			line('tick', tick_ms),
+		]
 
 		box.textContent = [
 			'renderer          ' + renderer,
@@ -77,6 +88,7 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 			'messages          ' + (arrivals.length / seconds).toFixed(1) + ' /s  ' + (bytes / seconds / 1024).toFixed(1) + ' KiB/s',
 			'gap between       p50 ' + ms(at_quantile(gaps, 0.5)) + '  p95 ' + ms(at_quantile(gaps, 0.95)) +
 				'  max ' + ms(gaps.length === 0 ? undefined : Math.max(...gaps)) + ' ms',
+			...received,
 			...drawn,
 		].join('\\n')
 	}
@@ -111,6 +123,15 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 			if (key.at === undefined || key.is_answered) return
 			keep(key_to_message, now - key.at)
 			key.is_answered = true
+		},
+		// A round of the board drawn here (joshuafolkken/kit#9182), counted as a message too.
+		round(bytes, parts) {
+			rounds.push({ bytes, fast: parts.fast, slow: parts.slow })
+			if (rounds.length > KEEP) rounds.shift()
+			this.message(bytes)
+		},
+		tick(spent) {
+			keep(tick_ms, spent)
 		},
 		frame(spent) {
 			const now = performance.now()

@@ -388,9 +388,9 @@ function opened(board: BoardPorts, theme: Theme | undefined): Opened {
 // is told to `failed` and drawn on past (`surviving`). The board arrives without its theme and is themed
 // here, where each frame is restyled before its screen control bytes are added (`on_screen`).
 //
-// joshuafolkken/kit#9182: each second is drawn by the board's `tick` port — a terminal's reads the round
-// and draws its frame, a browser's takes the frame its server drew — so everything else here runs
-// alike wherever the board is watched.
+// joshuafolkken/kit#9182: each second is drawn by the board's `tick` port from the round its `gather`
+// hands — a terminal's from its worker, a browser's from its server (`run-board-web-round.ts`) — so
+// everything here runs alike wherever the board is watched.
 async function watch(board: BoardPorts, theme: Theme | undefined, failed?: Failed): Promise<void> {
 	const { run, ports, joint, keys, tick } = opened(board, theme)
 	const screen = run_board_screen.screen_of('live', ports.hits !== undefined)
@@ -413,8 +413,6 @@ async function watch(board: BoardPorts, theme: Theme | undefined, failed?: Faile
 	}
 }
 
-// `BASE_THEME`, `footer_of` and `plain_of` are read by a served board's server too, which draws a
-// browser's seconds as this board's tick would (`run-board-serve-base-ports.ts`, joshuafolkken/kit#9182).
 const run_board_live = { BASE_THEME, footer_of, plain_of, trill_of, typed_end_of, watch }
 
 export { run_board_live }

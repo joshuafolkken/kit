@@ -1,9 +1,9 @@
-import type { Hello } from './run-board-base'
 import type { SectionKey } from './run-board-fit'
 import { run_board_fold } from './run-board-fold'
 import type { KeyInput } from './run-board-keys'
 import type { Theme } from './run-board-theme-defs'
 import { run_board_theme_run, type ThemeValue } from './run-board-theme-run'
+import type { Hello } from './run-board-wire-message'
 
 // joshuafolkken/kit#9182: a browser board's store (`KeyInput.store`): the folds, the theme and the sound
 // switch kept in this browser's `localStorage`, in the record the page keeps its text size in too
