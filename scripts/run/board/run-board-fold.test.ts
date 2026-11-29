@@ -28,6 +28,7 @@ const ALL: ReadonlyArray<SectionKey> = [
 	'throughput',
 	'usage',
 	'lanes',
+	'decision',
 	'processes',
 	'findings',
 	'queued',
@@ -86,6 +87,7 @@ describe('run_board_fold.toggled', () => {
 		{ key: 't', section: 'throughput' },
 		{ key: 'u', section: 'usage' },
 		{ key: 'l', section: 'lanes' },
+		{ key: 'h', section: 'decision' },
 		{ key: 'p', section: 'processes' },
 		{ key: 'f', section: 'findings' },
 		{ key: 'q', section: 'queued' },
@@ -339,7 +341,7 @@ describe('run_board_fold.fold_parts clickable', () => {
 
 describe('run_board_fold.KEYS_LINE', () => {
 	it('names every key once', () => {
-		expect(KEYS_LINE).toBe(' t u l p f q w d: fold · a: all · s: sound · Ctrl-C: quit')
+		expect(KEYS_LINE).toBe(' t u l h p f q w d: fold · a: all · s: sound · Ctrl-C: quit')
 	})
 })
 

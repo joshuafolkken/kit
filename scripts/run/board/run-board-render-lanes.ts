@@ -33,8 +33,9 @@ const { keyed } = run_board_row_key
 // after it, the column every section's row starts at.
 const SEAT_LEAD = ROW_INDENT
 const SEAT_ICON = '💺'
-// A seat line ends the lanes section as a lane row does, so the section keeps it, and gives way
-// before every running row in a short pane (`run-board-fit.ts`).
+// A seat line ends the lanes section as a lane row does, so the section keeps it; in a short pane it
+// gives way apart from the issue rows, the last seat first, after the usage gauges and before every
+// lane row (`run-board-fit.ts`).
 const SEAT_YIELD: RowYield = { stage: 'running', at_ms: undefined }
 const GAUGE = 5
 const CELL_GAP = ' '

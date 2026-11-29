@@ -1,22 +1,26 @@
-import { stripVTControlCharacters } from 'node:util'
-import string_width from 'string-width'
-import { run_board_hit_mark } from './run-board-hit-mark'
+import { run_board_fit_measure } from './run-board-fit-measure'
+import { run_board_fit_order, type YieldStage } from './run-board-fit-order'
+import { run_board_fit_piece, type Piece } from './run-board-fit-piece'
 import { run_board_labels } from './run-board-labels'
-import { run_board_row_key } from './run-board-row-key'
 
 // A live `run:board` frame kept within the terminal. A frame taller than the pane scrolls the
 // alternate screen as it is written, and the header — the lines that say whether the run moves and
 // how far it is — is what scrolls off. So the parts below it give way instead, least wanted first and
 // in the order the frame draws them from the bottom (joshuafolkken/kit#4099): the footer, the legend,
-// the rows under the notes — the finished, the 🔗 waiting, the not yet started — the notes from the
-// oldest, the reviewers thanked above the legend, the 📈 throughput rows, the ⛽ usage gauges, the parked rows and, last, the rows waiting on a person's decision
-// and the running rows — what a person keeps the board open to see. Each stage stops once the
+// the finished and the 🔗 waiting rows under the notes, the processes — their details, then the
+// section whole — the rows not yet started, the notes from the oldest, the rows waiting on a person's
+// decision, the 📈 throughput rows, the ⛽ usage gauges, the empty lane seats' reasons from the last,
+// the parked rows, the running rows — what a person keeps the board open to see — and, last of all,
+// the reviewers thanked above the legend. Each stage stops once the
 // frame fits, a cut row is counted on the plan's `more N` line — or on its folding section's own last
 // line while that section keeps a row (joshuafolkken/kit#4042) — and the order a row is drawn in
 // never changes. A line wider than the pane wraps, so every line is counted by the rows it takes on
 // screen, not as one.
 
 const { WORDS } = run_board_labels
+const { height_of, heights, width_of } = run_board_fit_measure
+const { joined, piece_of } = run_board_fit_piece
+const { SETTLED_STAGES, rows_yielding, seats_yielding, stages_but } = run_board_fit_order
 // The column every section's row starts at (joshuafolkken/kit#8257).
 const ROW_INDENT_WIDTH = 5
 const ROW_INDENT = ' '.repeat(ROW_INDENT_WIDTH)
@@ -25,9 +29,6 @@ interface TerminalSize {
 	rows: number
 	columns: number
 }
-
-// The stage an issue row gives way in, the earlier first.
-type YieldStage = 'finished' | 'waiting' | 'pending' | 'parked' | 'decision' | 'running'
 
 // When a row's stage gives it way: the oldest first, a row with no time before every timed one.
 interface RowYield {
@@ -45,7 +46,15 @@ interface PlanLine {
 
 // A section a person folds and unfolds with one key on a live board (`run-board-fold.ts`).
 type SectionKey =
-	'throughput' | 'usage' | 'lanes' | 'processes' | 'findings' | 'queued' | 'waiting' | 'done'
+	| 'throughput'
+	| 'usage'
+	| 'lanes'
+	| 'decision'
+	| 'processes'
+	| 'findings'
+	| 'queued'
+	| 'waiting'
+	| 'done'
 
 // What a foldable part's rule is labeled, and whether a person folded it to its heading alone.
 interface Foldable {
@@ -125,10 +134,19 @@ interface FrameParts {
 // One thing that gives way: a part as a whole, the processes' details, one note (the oldest shown),
 // or one issue row.
 type Yielder =
-	'thanks' | 'throughput' | 'usage' | 'footer' | 'legend' | 'details' | 'note' | PlanLine
+	| 'thanks'
+	| 'processes'
+	| 'throughput'
+	| 'usage'
+	| 'footer'
+	| 'legend'
+	| 'details'
+	| 'note'
+	| PlanLine
 
 interface Cut {
 	thanks: boolean
+	processes: boolean
 	throughput: boolean
 	usage: boolean
 	footer: boolean
@@ -140,6 +158,7 @@ interface Cut {
 
 const NO_CUT: Cut = {
 	thanks: false,
+	processes: false,
 	throughput: false,
 	usage: false,
 	footer: false,
@@ -147,44 +166,6 @@ const NO_CUT: Cut = {
 	details: false,
 	notes: 0,
 	rows: new Set(),
-}
-
-// A line of printable ASCII alone takes a column a character, so `string-width` is spared it.
-const PRINTABLE_ASCII = /^[ -~]*$/u
-
-// The widths measured so far. A fit weighs a frame for every cut of its order, each repeating most of
-// the last one's lines, and the next redraw draws nearly the same lines and cells again, so each is
-// measured once (joshuafolkken/kit#5185). Let go whole once it holds `WIDTHS_KEPT`, so a long-running
-// board does not keep every line it stopped drawing.
-const WIDTHS_KEPT = 10_000
-const widths = new Map<string, number>()
-
-function measured(plain: string): number {
-	return PRINTABLE_ASCII.test(plain) ? plain.length : string_width(plain)
-}
-
-// The columns a line takes on screen: its color escapes, its row's key and its click marks take none,
-// an emoji two.
-function width_of(line: string): number {
-	const known = widths.get(line)
-
-	if (known !== undefined) return known
-	if (widths.size >= WIDTHS_KEPT) widths.clear()
-
-	const bare = run_board_hit_mark.unmarked(run_board_row_key.without_key(line))
-	const width = measured(stripVTControlCharacters(bare))
-
-	widths.set(line, width)
-
-	return width
-}
-
-function height_of(line: string, columns: number): number {
-	return Math.max(1, Math.ceil(width_of(line) / Math.max(1, columns)))
-}
-
-function heights(lines: ReadonlyArray<string>, columns: number): number {
-	return lines.reduce((sum, line) => sum + height_of(line, columns), 0)
 }
 
 function plain_more(hidden: number): string {
@@ -247,133 +228,107 @@ function unfolded(plan: ReadonlyArray<PlanSection>, cut: ReadonlySet<PlanLine>):
 }
 
 // The notes give way from the oldest shown; with none left the section goes, heading and all.
-function notes_lines(notes: NotesPart, cut: number): Array<string> {
-	if (notes.is_folded === true) return [...notes.head]
+function notes_piece(notes: NotesPart, cut: number): Piece {
+	if (notes.is_folded === true) return piece_of(notes.head, notes)
 
 	const kept = notes.lines.slice(0, notes.lines.length - cut)
 
-	if (kept.length === 0) return []
+	if (kept.length === 0) return piece_of([])
 
-	return [...notes.head, ...kept, ...more_lines(notes.hidden + cut, notes.more)]
+	return piece_of([...notes.head, ...kept, ...more_lines(notes.hidden + cut, notes.more)])
 }
 
-function sections_lines(
+function sections_pieces(
 	sections: ReadonlyArray<PlanSection>,
 	cut: ReadonlySet<PlanLine>,
-): Array<string> {
-	return sections.flatMap((section) => section_lines(section, cut))
+): Array<Piece> {
+	return sections.map((section) => piece_of(section_lines(section, cut), section))
 }
 
 // The processes under their heading, the groups alone once their details are cut.
-function detail_lines(part: DetailPart | undefined, is_cut: boolean): Array<string> {
-	if (part === undefined) return []
+function detail_piece(part: DetailPart | undefined, is_cut: boolean): Piece {
+	if (part === undefined) return piece_of([])
 
 	const kept = part.lines.filter((line) => !is_cut || !line.is_detail)
 
-	return [...part.head, ...kept.map((line) => line.text)]
+	return piece_of([...part.head, ...kept.map((line) => line.text)], part)
+}
+
+// The processes as drawn: their details give way first, then the section whole, before the queued rows.
+function processes_of(parts: FrameParts, cut: Cut): DetailPart | undefined {
+	return cut.processes ? undefined : parts.processes
+}
+
+// Whether the plan's `more` is led by a blank: it is drawn while no plan section is.
+function is_led(plan: ReadonlyArray<Piece>, more: Piece): boolean {
+	return more.lines.length > 0 && plan.every((piece) => piece.lines.length === 0)
 }
 
 // The plan's sections around the notes, its cut rows counted on one line after its last drawn section —
 // under `below` while any of its rows is drawn, else above the processes and the notes, never under the
 // notes' own `more` — and under a blank when no section is left above it.
-function body_lines(parts: FrameParts, cut: Cut): Array<string> {
+function body_pieces(parts: FrameParts, cut: Cut): Array<Piece> {
 	const below = parts.below ?? []
 	const [plan, notes, under] = [
-		sections_lines(parts.plan, cut.rows),
-		[...detail_lines(parts.processes, cut.details), ...notes_lines(parts.notes, cut.notes)],
-		sections_lines(below, cut.rows),
+		sections_pieces(parts.plan, cut.rows),
+		[detail_piece(processes_of(parts, cut), cut.details), notes_piece(parts.notes, cut.notes)],
+		sections_pieces(below, cut.rows),
 	]
-	const more = more_lines(unfolded([...parts.plan, ...below], cut.rows), parts.more)
+	const more = piece_of(more_lines(unfolded([...parts.plan, ...below], cut.rows), parts.more))
 
 	if (below.some((section) => draws_row(section, cut.rows))) {
-		return [...plan, ...notes, ...under, ...more]
+		return [...plan, ...notes, ...under, more]
 	}
 
-	const lead = plan.length === 0 && more.length > 0 ? [''] : []
+	const lead = is_led(plan, more) ? [piece_of([''])] : []
 
-	return [...lead, ...plan, ...more, ...notes, ...under]
+	return [...lead, ...plan, more, ...notes, ...under]
 }
 
 // The throughput rows and the usage gauges give way whole: their rows are no details to drop.
-function gauge_lines(parts: FrameParts, cut: Cut): Array<string> {
+function gauge_pieces(parts: FrameParts, cut: Cut): Array<Piece> {
 	const usage = cut.throughput ? (parts.usage_alone ?? parts.usage) : parts.usage
 	const kept = [cut.throughput ? undefined : parts.throughput, cut.usage ? undefined : usage]
 
-	return kept.flatMap((part) => detail_lines(part, false))
+	return kept.map((part) => detail_piece(part, false))
 }
 
 function compose(parts: FrameParts, cut: Cut): Array<string> {
 	return [
 		...parts.above,
-		...gauge_lines(parts, cut),
-		...body_lines(parts, cut),
+		...joined([...gauge_pieces(parts, cut), ...body_pieces(parts, cut)]),
 		...(cut.thanks ? [] : (parts.thanks ?? [])),
 		...(cut.legend ? [] : parts.legend),
 		...(cut.footer ? [] : parts.footer),
 	]
 }
 
-interface Indexed {
-	line: PlanLine
-	index: number
+function lines_of(sections: ReadonlyArray<PlanSection> | undefined): Array<PlanLine> {
+	return (sections ?? []).flatMap((section) => section.lines)
 }
 
-function at_of(entry: Indexed): number {
-	return entry.line.row?.at_ms ?? -Infinity
-}
-
-// The oldest first; rows with the same time — the rows not yet started have none — from the plan's end.
-function oldest_first(left: Indexed, right: Indexed): number {
-	const [left_at, right_at] = [at_of(left), at_of(right)]
-
-	if (left_at === right_at) return right.index - left.index
-
-	return left_at < right_at ? -1 : 1
-}
-
-function yielding(rows: ReadonlyArray<Indexed>, stage: YieldStage): Array<PlanLine> {
-	return rows
-		.filter((entry) => entry.line.row?.stage === stage)
-		.toSorted(oldest_first)
-		.map((entry) => entry.line)
-}
-
-// The stages in the order their rows give way.
-const STAGES: ReadonlyArray<YieldStage> = [
-	'finished',
-	'waiting',
-	'pending',
-	'parked',
-	'decision',
-	'running',
-]
-
-// The issue rows of some sections, in the order they give way.
-function rows_yielding(sections: ReadonlyArray<PlanSection>): Array<PlanLine> {
-	const rows = sections
-		.flatMap((section) => section.lines)
-		.map((line, index) => ({ line, index }))
-		.filter((entry) => entry.line.row !== undefined)
-
-	return STAGES.flatMap((stage) => yielding(rows, stage))
-}
-
-// Everything that gives way, in the order it does: the rows drawn under the notes before them, the
-// processes' details before the notes, the throughput rows and then the usage gauges after the thanks,
-// the rows above them last.
+// Everything that gives way, in the order it does: the finished and 🔗 waiting rows under the notes,
+// the processes — their details, then the section whole — before the queued rows, the notes, the
+// rows waiting on a decision, the throughput rows, the usage gauges, the empty lane seats, the rest
+// of the rows above them, and the thanks last of all.
 function order_of(parts: FrameParts): Array<Yielder> {
+	const [plan, below] = [lines_of(parts.plan), lines_of(parts.below)]
 	const notes = parts.notes.lines.map((): Yielder => 'note')
 
 	return [
 		'footer',
 		'legend',
-		...rows_yielding(parts.below ?? []),
+		...rows_yielding(below, SETTLED_STAGES),
 		'details',
+		'processes',
+		...rows_yielding(below, stages_but(SETTLED_STAGES)),
 		...notes,
-		'thanks',
+		...rows_yielding(plan, ['decision']),
 		'throughput',
 		'usage',
-		...rows_yielding(parts.plan),
+		...seats_yielding(plan),
+		...rows_yielding(plan, stages_but(['decision'])),
+		'thanks',
 	]
 }
 
@@ -387,6 +342,7 @@ function cut_of(order: ReadonlyArray<Yielder>, count: number): Cut {
 
 	return {
 		thanks: gone.includes('thanks'),
+		processes: gone.includes('processes'),
 		throughput: gone.includes('throughput'),
 		usage: gone.includes('usage'),
 		footer: gone.includes('footer'),
@@ -440,5 +396,6 @@ export type {
 	RowYield,
 	SectionKey,
 	TerminalSize,
-	YieldStage,
 }
+
+export { type YieldStage } from './run-board-fit-order'
