@@ -110,8 +110,9 @@ const PACKAGE_WRITES: ReadonlySet<string> = new Set([
 	'version',
 ])
 
-// The josh commands that commit, push, merge, publish, change dependencies or move the shared
-// stash. One of them passes only on a read-only spelling its entry declares (`ship --log`).
+// The josh commands that commit, push, merge, publish, change dependencies, delete a tracked file or
+// move the shared stash. One of them passes only on a read-only spelling its entry declares
+// (`ship --log`); a producer's own worktree passes its checkpoint and removal (`producer-checkpoint.ts`).
 const JOSH_SHARED_WRITES: ReadonlySet<string> = new Set([
 	'adopt',
 	'bump',
@@ -119,6 +120,7 @@ const JOSH_SHARED_WRITES: ReadonlySet<string> = new Set([
 	'followup',
 	'git',
 	'git:checkpoint',
+	'git:remove',
 	'init',
 	'latest',
 	'latest:corepack',

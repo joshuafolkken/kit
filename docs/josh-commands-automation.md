@@ -867,6 +867,20 @@ pnpm josh git:checkpoint theme "colors"
 
 **Behavior:** a no-filing producer's save point. Stages everything, commits `WIP checkpoint: <what>` with lefthook skipped, and points `wip/<name>` at the commit, so a replacement producer starts from that branch. Refuses outside a linked worktree and on the default branch. The ship refuses a checkpoint left on the tip (`scripts/git/git-checkpoint-tip.ts`).
 
+### `josh git:remove`
+
+<!-- usage: git:remove -->
+
+Delete one file inside this linked worktree for the next WIP checkpoint.
+
+```bash
+pnpm josh git:remove src/unused.ts
+```
+
+<!-- /usage -->
+
+**Behavior:** a no-filing producer's file deletion; the producer hook refuses `rm` and `git rm`. Unlinks one named regular file, tracked or not, and the next `josh git:checkpoint` stages the deletion. Refuses outside a linked worktree, on the default branch, and for a wildcard, a directory, a missing path, git metadata, or a path whose entry or resolved target lies outside the worktree.
+
 ### `josh producer:brief`
 
 <!-- usage: producer:brief -->

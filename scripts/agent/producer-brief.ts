@@ -60,6 +60,7 @@ function brief(request: BriefRequest): string {
 		'- This branch carries every no-filing request of the session; a new branch only on the user’s instruction.',
 		`- Start, checkpoint (\`pnpm josh git:checkpoint ${name} "<what>"\`) and reply as \`.claude/agents/producer.md\` states ("Checkpoint your own work branch", "Reply with").`,
 		'- After each finished request: checkpoint, then report it; a report with uncommitted changes is refused (SubagentStop hook).',
+		'- Delete a file with `pnpm josh git:remove <path>` as `.claude/agents/producer.md` states ("Delete a file").',
 		...(quote === undefined ? DEFERRED : tests_now(quote)),
 		'- Never push, merge or open a pull request. A hook refuses a step → take the route its message names, else stop that step and report its exact text.',
 	].join('\n')

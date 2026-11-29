@@ -33,6 +33,7 @@ describe('producer_brief.run — the default brief', () => {
 		'`.claude/agents/producer.md`',
 		'After each finished request: checkpoint, then report it',
 		'a report with uncommitted changes is refused (SubagentStop hook)',
+		'Delete a file with `pnpm josh git:remove <path>`',
 		DEFERRED_LINE,
 		FINISH_ITEM_LINE,
 		'Never push, merge or open a pull request',

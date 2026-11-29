@@ -28,7 +28,8 @@ function is_usage(argv: ReadonlyArray<string>): boolean {
 	return NAME.test(name) && what.trim() !== '' && rest.length === 0
 }
 
-// Why this checkout takes no checkpoint, or `undefined` when it does.
+// Why this checkout takes no checkpoint, or `undefined` when it does — shared with `josh git:remove`,
+// whose deletion the next checkpoint carries.
 async function refusal(): Promise<string | undefined> {
 	if (!(await git_worktree.is_linked())) return 'not a linked worktree — a checkpoint stays in one'
 	const [branch, default_branch] = await Promise.all([
@@ -81,6 +82,6 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 	return problem === undefined ? await committed(name, what) : failed(problem)
 }
 
-const git_checkpoint = { run, is_name }
+const git_checkpoint = { run, is_name, refusal }
 
 export { git_checkpoint }

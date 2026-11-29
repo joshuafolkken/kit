@@ -311,6 +311,15 @@ const WORKFLOW_COMMANDS: Record<string, CommandEntry> = {
 		reference: ['<name> <what>', 'automation', ['git']],
 		usage: { examples: [{ arguments: 'theme "colors"' }] },
 	},
+	// A no-filing producer's file deletion (joshuafolkken/kit#9219): the producer hook refuses `rm` and
+	// `git rm`, so one named file is removed by a command that checks its target (`git-remove.ts`).
+	'git:remove': {
+		script: 'scripts/git/git-remove-main.ts',
+		description: 'Delete one file inside this linked worktree for the next WIP checkpoint',
+		category: 'Workflow',
+		reference: ['<path>', 'automation', ['git']],
+		usage: { examples: [{ arguments: 'src/unused.ts' }] },
+	},
 	// The standing part of a no-filing producer's brief, so the main line writes only the goal and the
 	// investigation conclusion — and cannot write its own wish to run the tests into it.
 	'producer:brief': {

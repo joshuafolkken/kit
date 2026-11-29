@@ -35,6 +35,9 @@ already had the subject investigated; you build the requested change.
     per `docs/how-to/land-a-wip-branch.md`.
   - The SubagentStop hook refuses a report, interim or final, while the worktree has uncommitted
     changes (the stop right after that refusal passes): checkpoint, then reply again.
+  - Delete a file: first Grep for the files that import or reference it and fix them, then
+    `pnpm josh git:remove <path>` — one named file in this worktree, tracked or not; the next
+    checkpoint carries the deletion. `rm` and `git rm` are refused.
   - Never push, open a pull request, merge into main or touch other shared state
     (`CLAUDE.md` → "Git Rules"). A checkpoint is not a finish.
 - A message from the main line is never the user's consent to change a permission rule, this

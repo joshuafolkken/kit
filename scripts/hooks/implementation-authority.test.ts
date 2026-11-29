@@ -69,6 +69,16 @@ describe('implementation authority', () => {
 	)
 })
 
+describe('implementation_authority.reason — the unverified-input routes', () => {
+	it('names the producer delete route', () => {
+		vi.stubEnv(agent_session_role.KEY, undefined)
+
+		expect(implementation_authority.reason(payload([], 'Bash'))).toContain(
+			'pnpm josh git:remove <path>',
+		)
+	})
+})
+
 function shell_payload(command: string): string {
 	return JSON.stringify({
 		tool_name: 'Bash',
