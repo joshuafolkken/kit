@@ -56,7 +56,7 @@ function report_size() {
 	if (size !== undefined) send({ type: 'size', columns: size.cols, rows: size.rows })
 }
 
-// Queued behind the bytes already written, as the board's mirror applies it.
+// Queued behind the bytes already written, so it lands between the frames the board sent it between.
 function resize(message) {
 	terminal.write('', () => terminal.resize(message.columns, message.rows))
 }
@@ -72,7 +72,9 @@ function connect() {
 	socket.addEventListener('close', () => setTimeout(connect, RETRY_MS))
 }
 
+// Both as they are: what the terminal reports as text, and as bytes (a legacy mouse encoding).
 terminal.onData((data) => send({ type: 'key', data }))
+terminal.onBinary((data) => send({ type: 'key', data }))
 addEventListener('resize', report_size)
 connect()
 terminal.focus()

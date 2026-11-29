@@ -10,7 +10,6 @@ import { run_board_frame_loop } from './run-board-frame-loop'
 import { run_board_paint } from './run-board-paint'
 import { run_board_screen } from './run-board-screen'
 import { run_board_serve_hub, type Hub } from './run-board-serve-hub'
-import { run_board_serve_mirror } from './run-board-serve-mirror'
 import type { ServeOptions } from './run-board-serve-option'
 import { run_board_serve_page } from './run-board-serve-page'
 import type { BoardPorts } from './run-board-state'
@@ -23,7 +22,7 @@ import type { BoardPorts } from './run-board-state'
 // What a served board is drawn through in place of the terminal.
 type Surface = Pick<
 	BoardPorts,
-	'write' | 'drained' | 'settle' | 'size' | 'is_tty' | 'keys' | 'color_depth'
+	'write' | 'drained' | 'settle' | 'whole_frame_due' | 'size' | 'is_tty' | 'keys' | 'color_depth'
 >
 
 interface Served {
@@ -78,7 +77,9 @@ const message_schema = z.discriminatedUnion('type', [
 const RGB_COLOR_LEVEL = '3'
 const FORCE_COLOR = 'FORCE_COLOR'
 const COLOR_OFF = ['NO_COLOR', 'NODE_DISABLE_COLORS']
-const SCREEN_LEAVE = run_board_screen.screen_of('live').leave
+// The live board's screen: the bytes it enters with are what a browser that joins starts from, and
+// the ones it leaves with end what is written to browsers.
+const SCREEN = run_board_screen.screen_of('live')
 
 // A file this install does not have answers as a path nothing is served on.
 async function asset_reply(asset: Asset): Promise<Reply> {
@@ -153,7 +154,7 @@ function writer(hub: Hub): Pick<BoardPorts, 'write' | 'settle'> {
 		write: (bytes) => {
 			if (state.has_left) process.stderr.write(bytes)
 			else hub.write(bytes)
-			if (state.is_leaving && bytes.includes(SCREEN_LEAVE)) state.has_left = true
+			if (state.is_leaving && bytes.includes(SCREEN.leave)) state.has_left = true
 		},
 		settle: () => {
 			state.is_leaving = true
@@ -166,6 +167,7 @@ function surface_of(hub: Hub): Surface {
 		...writer(hub),
 		// No viewer is waited for: a slow one is the hub's to drop.
 		drained: undefined,
+		whole_frame_due: hub.whole_frame_due,
 		size: hub.size,
 		is_tty: true,
 		color_depth: () => run_board_paint.RGB_COLOR_DEPTH,
@@ -216,8 +218,7 @@ async function sockets_on(server: Server, hub: Hub): Promise<void> {
 // The board's surface and the address a browser opens, once the port is bound; where it cannot be,
 // the line that says why.
 async function start(options: ServeOptions): Promise<Served | Unbound> {
-	const size = run_board_frame_loop.DEFAULT_SIZE
-	const hub = run_board_serve_hub.hub_of(await run_board_serve_mirror.mirror_of(size), size)
+	const hub = run_board_serve_hub.hub_of(SCREEN.enter, run_board_frame_loop.DEFAULT_SIZE)
 	const server = createServer((request, response) => {
 		void respond(request, response)
 	})
