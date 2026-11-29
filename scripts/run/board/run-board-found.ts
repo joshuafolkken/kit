@@ -1,12 +1,13 @@
 import { process_identity } from '#scripts/josh/process-identity'
 import { lane_process_table, type TableRead } from '#scripts/lane/lane-process-table'
 import { run_event_filed } from '#scripts/run/event/run-event-filed'
+import { run_event_kind } from '#scripts/run/event/run-event-kind'
 import {
 	run_event_overrun,
 	type Longest,
 	type OverrunNote,
 } from '#scripts/run/event/run-event-overrun'
-import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
+import type { RunEvent } from '#scripts/run/event/run-event-stream'
 
 // What a done row says after its time (joshuafolkken/kit#4772, joshuafolkken/kit#4818): the Issues
 // filed during its child's work, its lane's net minutes and what its overrun investigation came to —
@@ -38,7 +39,7 @@ type FoundOf = ReadonlyMap<number, Found>
 // probes one.
 type IsLive = (pid: number, start: string | undefined) => boolean | undefined
 
-const KIND = run_event_stream.EVENT_KIND
+const KIND = run_event_kind.EVENT_KIND
 const NONE: Found = {
 	filed: [],
 	overrun_filed: [],

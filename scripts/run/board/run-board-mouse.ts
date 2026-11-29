@@ -1,4 +1,3 @@
-import open from 'open'
 import { run_board_hit, type Cell, type HitHolder } from './run-board-hit'
 import { run_board_hit_mark } from './run-board-hit-mark'
 import type { KeyInput } from './run-board-keys'
@@ -78,13 +77,10 @@ function clicking(keys: KeyInput, mouse: MousePorts): KeyInput {
 	}
 }
 
-// Opens `url` in the person's browser; a failure to start one leaves the board as it was.
-async function open_url(url: string): Promise<void> {
-	try {
-		await open(url)
-	} catch {
-		// No browser to start: the click does nothing, as a key no action names.
-	}
+// A board that names no way to open a link opens none: a click on one does nothing, as a key no action
+// names. A terminal's opens it in the person's browser (`run-board-open-url.ts`).
+async function open_nothing(): Promise<void> {
+	await Promise.resolve()
 }
 
 // The ports a live board reads its clicks through: its keys read clicks off, its links marked with their
@@ -94,7 +90,7 @@ function clickable(board: BoardPorts): BoardPorts {
 	if (board.keys?.is_tty !== true || !board.is_tty) return board
 
 	const hits = run_board_hit.holder_of()
-	const mouse = { hits, open_url: board.open_url ?? open_url }
+	const mouse = { hits, open_url: board.open_url ?? open_nothing }
 
 	return {
 		...board,

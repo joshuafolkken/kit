@@ -65,8 +65,15 @@ interface BoardPlan extends PauseRead, RetryClock {
 interface RowReason {
 	evidence_url?: string | undefined
 	icon?: string | undefined
-	// The condition column's figure — a lane count, a memory reading, a start time.
+	// The condition column's figure — a lane count, a memory reading.
 	value?: string | undefined
+	// A moment the condition column draws in place of a figure — a start time, a usage limit's reset —
+	// as `MM-DD HH:MM` in the zone of whoever draws it (joshuafolkken/kit#9182: an instant crosses the
+	// wire, never a time written in the server's zone).
+	at_ms?: number | undefined
+	// Who paused the lane the reason's holder runs in, and when, which follow its tail as
+	// ` — paused since HH:MM by <who>` (joshuafolkken/kit#4270), drawn in the drawer's zone.
+	paused?: { since_ms: number; by: string } | undefined
 	// The issues the wait names, in place of a figure: the first in the condition column, with
 	// `+<rest>` where the rest follow its title.
 	issues?: ReadonlyArray<string> | undefined

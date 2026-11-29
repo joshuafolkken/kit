@@ -1,6 +1,7 @@
 import { cli_flags, type PositiveSetting } from '#scripts/lib/cli-flags'
 import { lane_limit_override } from './lane-limit-override'
 import type { LaneEnvironment } from './lane-paths'
+import { lane_seat_text, type LaneAnswer } from './lane-seat-text'
 import { lane_seed_policy } from './lane-seed'
 
 // How many lanes one repository may run at once, and how many of them are free.
@@ -35,12 +36,6 @@ const NO_LANES = 0
 
 // The limit, or why it could not be read.
 type LimitChoice = PositiveSetting
-
-interface LaneAnswer {
-	free: number
-	bound: 'limit' | 'seats' | 'none'
-	seated: number
-}
 
 // **An invalid value is a hard error, never a silent fall back to the default** — the rule
 // `PORT_SEED` already holds to. `name` is what the problem names: `josh lane:limit` reads its argument
@@ -104,11 +99,7 @@ function free_lanes(limit: number, occupied: number, seated = occupied): number 
 	return lane_answer(limit, occupied, seated).free
 }
 
-function seat_text(answer: LaneAnswer | undefined): string | undefined {
-	if (answer?.bound !== 'seats') return undefined
-
-	return `seats ${String(answer.seated)}/${String(lane_seed_policy.LAST_LANE_SEAT)}`
-}
+const { seat_text } = lane_seat_text
 
 const lane_capacity = {
 	LANE_LIMIT_KEY,
@@ -122,5 +113,7 @@ const lane_capacity = {
 	seat_text,
 }
 
-export type { LaneAnswer, LimitChoice }
+export type { LimitChoice }
 export { lane_capacity }
+
+export { type LaneAnswer } from './lane-seat-text'

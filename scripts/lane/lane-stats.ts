@@ -1,5 +1,6 @@
 import { machine_capacity } from '#scripts/gate/machine-capacity'
 import { MS_PER_MINUTE } from '#scripts/lib/timeouts'
+import { lane_average } from './lane-average'
 import { lane_estimate_ratio } from './lane-estimate-ratio'
 import type { DispatchEntry, GateEntry, LedgerEntry, LoadEntry, MergeEntry } from './lane-ledger'
 import { lane_sampler } from './lane-sampler'
@@ -112,20 +113,7 @@ function is_number(value: number | undefined): value is number {
 	return value !== undefined
 }
 
-function mean(values: ReadonlyArray<number>): number | undefined {
-	if (values.length === 0) return undefined
-
-	return values.reduce((sum, value) => sum + value, 0) / values.length
-}
-
-function median(values: ReadonlyArray<number>): number | undefined {
-	if (values.length === 0) return undefined
-
-	const sorted = values.toSorted((left, right) => left - right)
-	const middle = Math.floor(sorted.length / HALF)
-
-	return sorted.length % HALF === 0 ? mean(sorted.slice(middle - 1, middle + 1)) : sorted[middle]
-}
+const { mean, median } = lane_average
 
 function peak(values: ReadonlyArray<number>): number | undefined {
 	return values.length === 0 ? undefined : Math.max(...values)

@@ -247,6 +247,7 @@ function typing_sound(ports: TypingPorts = DEFAULT_PORTS): TypingSound {
 }
 
 const run_board_sound_typing = {
+	DEFAULT_PORTS,
 	NAME,
 	NOTES,
 	TELETYPE,

@@ -2,9 +2,10 @@ import type { AgentResult } from '#scripts/agent/agent-event'
 import type { IssueOutcome } from '#scripts/issue/issue-outcome'
 import type { LaneSpan } from '#scripts/lane/lane-net-time'
 import type { Span } from '#scripts/lane/lane-spans'
+import { run_event_kind } from '#scripts/run/event/run-event-kind'
 import { run_event_retry } from '#scripts/run/event/run-event-retry'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
-import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
+import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_resume_wait, type ResumeWaits } from '#scripts/run/event/run-resume-wait'
 import { run_merge_usage_limit } from '#scripts/run/merge/run-merge-usage-limit'
 import { run_board_closed, type ClosedIssue, type ListingRead } from './run-board-closed'
@@ -84,7 +85,7 @@ interface ItemStatus {
 	is_adopted?: boolean | undefined
 }
 
-const KIND = run_event_stream.EVENT_KIND
+const KIND = run_event_kind.EVENT_KIND
 // A cut or a resume says the child is still running, on whatever phase it had reached.
 const CONTINUING_KINDS: ReadonlySet<string> = new Set([KIND.CUT, KIND.RESUME])
 // A person's restart, and a re-dispatch after an outage, start the child over in a fresh session, so

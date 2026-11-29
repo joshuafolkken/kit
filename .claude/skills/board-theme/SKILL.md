@@ -1,6 +1,6 @@
 ---
 name: board-theme
-description: Show a `run:board` look change on the live board's demo mode or as a printf; build themes and effects directly in kit from the original measured on video. Read it unasked before proposing or filing a theme or board look change — not a fix restoring the look.
+description: Show a `run:board` look change on the live board's demo mode or as a printf; build themes and effects directly in kit from the original measured on video. Read it unasked before proposing or filing a theme or board look change — not a fix restoring the look — and before proposing or changing how `run:board` is served to a remote client.
 ---
 
 # Show and build run:board looks
@@ -18,6 +18,7 @@ opening line, typing voice, typed end, sound score) and a module the theme host 
 | [Finishing](theme-finish.md) | The finish stage: wording, reading time, placing, working |
 | [Wiring](theme-wiring.md) | Placing the look by kit's layout and checking it |
 | [Split](theme-split.md), [render cost](render-cost.md) | Filing |
+| [Serving](serve-design.md) | Serving the board to a remote client (browser, app) |
 
 The order: the theme is built directly in kit → the live board's demo mode shows it (`/`, the theme's
 key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No throwaway JS demo.
