@@ -63,10 +63,11 @@ function lane_card(cards: ReadonlyArray<Card>): Card | undefined {
 }
 
 // The moments, in shares of the lane's typing: the head plays on to the track's end until
-// `analysed` — the clues are all read before it, by `CLUES_READ`; the clue there is confirmed at
-// `first`; the head is back at the
-// track's start by `back`, and the clue there is confirmed as the lane has typed.
-const MOMENTS = { analysed: 0.6, first: 0.75, back: 0.83 }
+// `analysed` — the clues are all read before it, by `CLUES_READ` — and rests there, the clue's pin
+// up from its arrival, as the game's head rests under its yellow marker (video JASyd9kQqnM: 0.7 to
+// 1.2 s; 230.3 to 230.9 s, 358.8 to 359.8 s); the clue there is confirmed at `first`; the head is
+// back at the track's start by `back`, and the clue there is confirmed as the lane has typed.
+const MOMENTS = { analysed: 0.53, first: 0.75, back: 0.83 }
 // Before the investigation the objective's menu stands in the panel
 // (`run-board-theme-rk800-objective.ts`): until tick `full` of a ROW whose lane types long enough,
 // a `share` of a shorter lane's letters, never under `least` — its fades keep four ticks.

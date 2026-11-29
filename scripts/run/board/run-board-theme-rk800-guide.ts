@@ -76,11 +76,10 @@ function line_width(line: Line): number {
 // The widest of the tutorial's lines, in cells.
 const HINT_LINES = Object.values(HINTS).flat()
 const HINT_W = Math.max(...HINT_LINES.map((line) => line_width(line)))
-// A clue's pin on the area's first rows: its rows, the cells of the track from its clue's stop
-// within which the head brings it up, and the rows under it the timeline keeps.
+// A clue's pin on the area's first rows: its rows and the rows under it the timeline keeps.
 // Its brackets and triangle take its clue's colour (`run-board-theme-rk800-scrub.ts` →
 // `event_rgb`); the small triangle in its top edge, `top`, stays white as the game's is.
-const PIN = { rows: ['┏━   ━┓', '┃  △  ┃', '┗━   ━┛'], top: '▼', near: 6, kept: 3 }
+const PIN = { rows: ['┏━   ━┓', '┃  △  ┃', '┗━   ━┛'], top: '▼', kept: 3 }
 const PIN_W = PIN.rows[0]?.length ?? 0
 const DOTS = { count: 3, pace: 6, step_x: 23, step_y: 2, rows_kept: 3 }
 // A caption: its mark and dot, its rule's glyph and how far the rule's ink is taken to the night,
@@ -124,15 +123,14 @@ function hint(pane: Pane, at: { right: number; y: number }, lines: Hint): void {
 	}
 }
 
-// The clue whose pin stands: the one confirmed on this tick, or the one still open once the head
-// is within `PIN.near` cells of its stop.
-function pinned(scrub: Scrub): number | undefined {
+// The clues whose pins stand: the one confirmed on this tick, and the one still open once the head
+// stands on its stop — the pin comes up on the tick the head arrives, never while it travels, as
+// the game's marker does (video JASyd9kQqnM: 230.3 s, 358.8 s).
+function pinned(scrub: Scrub): Array<number> {
 	const open = scrub.confirmed
+	const is_reached = open < EVENTS && scrub.head === stop_cell(open, scrub.width)
 
-	if (is_confirming(scrub, open - 1)) return open - 1
-	if (open >= EVENTS) return undefined
-
-	return Math.abs(scrub.head - stop_cell(open, scrub.width)) <= PIN.near ? open : undefined
+	return [...(is_confirming(scrub, open - 1) ? [open - 1] : []), ...(is_reached ? [open] : [])]
 }
 
 // The pin's first column: centred over its clue's stop on the track, kept a cell inside the
@@ -161,12 +159,11 @@ function pin_at(pane: Pane, x: number, style: string): void {
 // The pin over its clue's stretch, in its clue's colour: yellow while the clue is open, white on
 // the tick it is confirmed, after which the pin is gone.
 function pin(scrub: Scrub): void {
-	const event = pinned(scrub)
+	for (const event of pinned(scrub)) {
+		const x = pin_x(scrub, event)
 
-	if (event === undefined) return
-	const x = pin_x(scrub, event)
-
-	if (x !== undefined) pin_at(scrub.pane, x, bold(event_rgb(scrub, event)))
+		if (x !== undefined) pin_at(scrub.pane, x, bold(event_rgb(scrub, event)))
+	}
 }
 
 // The cells a caption takes: from its mark to the end of its widest line, its first line counted
