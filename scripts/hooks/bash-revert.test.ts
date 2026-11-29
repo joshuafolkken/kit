@@ -278,21 +278,27 @@ describe('bash_revert reading the paths its command names', () => {
 })
 
 describe('bash_revert with a line that cannot have written the file it names', () => {
-	it.each([`ls -lT ${APP}`, `stat ${APP}`, `git log -- ${APP}`, `cd src && ls -l app.ts`])(
-		'does not take a path the read-only line %s names',
-		(command) => {
-			stamp()
-			write(APP, WRITTEN)
+	it.each([
+		`ls -lT ${APP}`,
+		`stat ${APP}`,
+		`git log -- ${APP}`,
+		`cd src && ls -l app.ts`,
+		`ls -l ${APP} 2>&1`,
+	])('does not take a path the read-only line %s names', (command) => {
+		stamp()
+		write(APP, WRITTEN)
 
-			expect(revert(command)).toContain(`left in place: ${APP}.`)
-			expect(read(APP)).toBe(WRITTEN)
-		},
-	)
+		expect(revert(command)).toContain(`left in place: ${APP}.`)
+		expect(read(APP)).toBe(WRITTEN)
+	})
 
 	it.each([
 		`cat ${APP} && node write.mjs ${APP}`,
 		`git merge-file ${APP} a b`,
 		`git -C . log ${APP}`,
+		`git log -1\ngit merge-file ${APP} a b`,
+		`cd src\nnode write.mjs app.ts ${APP}`,
+		`cat ${APP} & node write.mjs ${APP}`,
 	])('still takes a path the line %s may have written', (command) => {
 		stamp()
 		write(APP, WRITTEN)

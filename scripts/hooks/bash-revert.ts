@@ -37,8 +37,9 @@ const BEFORE_CALL_DIRECTORY = 'before-call'
 const STAMP_EXTENSION = '.json'
 // Any run of characters a path word does not carry: quotes, spaces, operators.
 const PATH_BREAK = /[^\w./-]+/u
-// The operators that start another command on the line: `&&`, `||`, `|` and `;`.
-const SEGMENT_BREAK = /&&|\|\|?|;/u
+// What starts another command on the line: `&&`, `&` (not a `2>&1` or `&>` redirection), `||`,
+// `|`, `;` and a newline.
+const SEGMENT_BREAK = /&&|(?<!>)&(?!>)|\|\|?|;|\r?\n/u
 const CHANGE_DIRECTORY = 'cd'
 const GIT = 'git'
 // The git subcommands that only read; any other — merge-file, apply, an alias — may write.
