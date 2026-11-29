@@ -1,0 +1,7 @@
+{
+	"reason": "Adopts the wip branch's two fixes (click marks kept out of typed text, demo-mode switch kept silent): +13 code lines for the keyed row's mark removal and the demo-aware event-start record",
+	"date": "2026-11-29",
+	"growth": {
+		"scripts.code_lines": 13
+	}
+}
