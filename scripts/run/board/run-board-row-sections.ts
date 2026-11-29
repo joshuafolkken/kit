@@ -6,7 +6,7 @@ import { run_board_layout_rows } from './run-board-layout-rows'
 import type { BoardNote } from './run-board-notes'
 import { run_board_render_notes } from './run-board-render-notes'
 import { run_board_row_key, type KeySection } from './run-board-row-key'
-import { run_board_seat } from './run-board-seat'
+import { run_board_seat_lines } from './run-board-seat-lines'
 
 // joshuafolkken/kit#8003: the issue rows of each keyed section, as the frame draws them
 // (`run-board-render.ts`), and every one of their keys — drawn or not, so a row a fold or the pane's fit
@@ -52,7 +52,9 @@ function epic_keys_of(layout: BoardLayout | undefined): Array<string> {
 
 // joshuafolkken/kit#8116: the key of every empty seat's 💺 line, by its uncut reason.
 function seat_keys_of(header: BoardHeader): Array<string> {
-	return run_board_seat.reasons_of(header).map((reason) => run_board_row_key.key_of('seat', reason))
+	return run_board_seat_lines
+		.reasons_of(header)
+		.map((reason) => run_board_row_key.key_of('seat', reason))
 }
 
 // joshuafolkken/kit#8117: the key of every note the frame was drawn from, past the section's limit or

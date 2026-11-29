@@ -1,4 +1,4 @@
-import { lane_capacity } from '#scripts/lane/lane-capacity'
+import { lane_seat_text } from '#scripts/lane/lane-seat-text'
 import { run_board_earlier_marks } from './run-board-earlier-marks'
 import { run_board_fit } from './run-board-fit'
 import { run_board_fresh } from './run-board-fresh'
@@ -51,7 +51,7 @@ const RULE_ROOM = 5
 
 function lane_label(header: BoardHeader): string {
 	if (header.run_name !== undefined) return SINGLE_RUNS_LABEL
-	const seats = lane_capacity.seat_text(header.lane_capacity)
+	const seats = lane_seat_text.seat_text(header.lane_capacity)
 	if (seats !== undefined) return `${run_board_labels.LANES_ICON} ${seats}`
 	if (header.occupied_count === undefined) return LANES_LABEL
 

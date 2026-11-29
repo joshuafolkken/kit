@@ -1,7 +1,7 @@
 import { run_board_earlier_marks } from './run-board-earlier-marks'
 import type { BoardHeader } from './run-board-header'
 import { run_board_labels } from './run-board-labels'
-import { run_board_lane_time, type LaneTime } from './run-board-lane-time'
+import { run_board_lane_elapsed, type LaneTime } from './run-board-lane-elapsed'
 import type { BoardRow } from './run-board-layout'
 import { run_board_layout_rows } from './run-board-layout-rows'
 import type { ItemStatus } from './run-board-status'
@@ -21,7 +21,12 @@ function end_of(row: BoardRow, now_ms: number): number | undefined {
 function counted(status: ItemStatus | undefined, ended: number | undefined): LaneTime | undefined {
 	if (ended === undefined || status?.started_ms === undefined) return undefined
 
-	return run_board_lane_time.elapsed_of(status.spans ?? [], status.started_ms, ended, status.gaps)
+	return run_board_lane_elapsed.elapsed_of(
+		status.spans ?? [],
+		status.started_ms,
+		ended,
+		status.gaps,
+	)
 }
 
 // The stretch a recorded time reaches back from the row's end, for a row whose launch lies outside the
@@ -31,7 +36,7 @@ function reached_back(status: ItemStatus, recorded_ms: number): LaneTime | undef
 
 	if (ended_ms === undefined) return undefined
 
-	return run_board_lane_time.elapsed_of([], ended_ms - recorded_ms, ended_ms, gaps)
+	return run_board_lane_elapsed.elapsed_of([], ended_ms - recorded_ms, ended_ms, gaps)
 }
 
 // An ending written before joshuafolkken/kit#7866 recorded its time with the host's stops in it: they

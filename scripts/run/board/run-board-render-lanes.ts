@@ -8,7 +8,7 @@ import { run_board_render_lead } from './run-board-render-lead'
 import { run_board_render_section, type RuleColumn } from './run-board-render-section'
 import { run_board_render_title } from './run-board-render-title'
 import { run_board_row_key } from './run-board-row-key'
-import { run_board_seat } from './run-board-seat'
+import { run_board_seat_lines } from './run-board-seat-lines'
 import type { LaneUsages, UsageFigure, UsageScale } from './run-board-usage'
 import { run_board_usage_text, type CellLimits } from './run-board-usage-text'
 
@@ -27,7 +27,7 @@ const { ELAPSED_START, LANES_LABEL, SINGLE_RUNS_LABEL, USAGE_START, column_offse
 	run_board_render_lead
 const { width_of } = run_board_fit
 const { columns_cut } = run_board_render_title
-const { reasons_of } = run_board_seat
+const { reasons_of } = run_board_seat_lines
 const { keyed } = run_board_row_key
 // A seat line's lead up to its icon: as wide as a lane row's indent, progress column and the blank
 // after it, the column every section's row starts at.
