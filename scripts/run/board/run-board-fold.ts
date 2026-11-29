@@ -13,6 +13,7 @@ import { run_board_lamps, type PanelSpan } from './run-board-lamps'
 import { run_board_pinned_footer } from './run-board-pinned-footer'
 import { run_board_render_section } from './run-board-render-section'
 import { run_board_spot } from './run-board-spot'
+import type { BoardPorts } from './run-board-state'
 
 // A live `run:board`'s sections folded and unfolded by one key each (joshuafolkken/kit#4172): every
 // section starts as the last board left it, and what a person folds is saved to `~/.claude/josh/board.json`
@@ -50,7 +51,7 @@ const KEYS_LINE = keys_line(SOUND_ITEM)
 
 // What a board's footer names under its frame: the keys where a person folds, `s: sound` marked for a
 // click as `s` where the board reads clicks (joshuafolkken/kit#9198); none where nothing is folded.
-function keys_of(ports: { folded?: unknown; hits?: unknown }): Array<string> {
+function keys_of(ports: Pick<BoardPorts, 'folded' | 'hits'>): Array<string> {
 	if (ports.folded === undefined) return []
 
 	if (ports.hits === undefined) return [KEYS_LINE]

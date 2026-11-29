@@ -344,20 +344,26 @@ describe('run_board_fold.KEYS_LINE', () => {
 })
 
 // joshuafolkken/kit#9198: the footer's key line, its sound item marked where the board reads clicks.
+function none_folded(): ReadonlySet<SectionKey> {
+	return NONE
+}
+
 describe('run_board_fold.keys_of', () => {
+	const hits = { current: { hits: [], columns: 0 } }
+
 	it('names no key where nothing is folded', () => {
-		expect(keys_of({ folded: undefined, hits: { current: [] } })).toStrictEqual([])
+		expect(keys_of({ folded: undefined, hits })).toStrictEqual([])
 	})
 
 	it('names the key line as written where the board reads no click', () => {
-		expect(keys_of({ folded: NONE })).toStrictEqual([KEYS_LINE])
+		expect(keys_of({ folded: none_folded })).toStrictEqual([KEYS_LINE])
 	})
 
 	it('marks only s: sound for a click as s, drawn as the key line', () => {
-		const [line = ''] = keys_of({ folded: NONE, hits: { current: [] } })
-		const hits = run_board_hit.hits_in([line], [1])
+		const [line = ''] = keys_of({ folded: none_folded, hits })
+		const read = run_board_hit.hits_in([line], [1])
 
 		expect(run_board_hit_mark.unmarked(line)).toBe(KEYS_LINE)
-		expect(hits.map((hit) => hit.action)).toStrictEqual(['s'])
+		expect(read.map((hit) => hit.action)).toStrictEqual(['s'])
 	})
 })

@@ -2,7 +2,7 @@
 	"reason": "Clickable sound switch: hit-marking the header icon and the key line's s: sound adds wiring code and a sentence in the board command reference",
 	"date": "2026-11-29",
 	"growth": {
-		"scripts.code_lines": 22,
+		"scripts.code_lines": 23,
 		"ai_cost.on_demand_bytes": 71
 	}
 }
