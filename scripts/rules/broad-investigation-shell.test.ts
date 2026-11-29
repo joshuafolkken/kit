@@ -50,6 +50,11 @@ describe('broad_investigation_shell.is_broad_command — the broad', () => {
 		'ls && grep -rn guard tree',
 		'git diff && rg guard',
 		'head -n 300 -q long.ts',
+		// joshuafolkken/kit#9215: only the one-frame render is narrow — the live board and other scripts stay broad.
+		'node tools/josh/josh-ready.ts run:board',
+		'node tools/josh/josh-ready.ts run:board --chat',
+		'node scripts/other.ts run:board --frame',
+		'node tools/josh/josh-ready.ts run:board --frame && grep -rn guard tree',
 	])('flags %s', (command) => {
 		expect(is_broad_command(command)).toBe(true)
 	})
@@ -71,6 +76,11 @@ describe('broad_investigation_shell.is_broad_command — the narrow', () => {
 		// joshuafolkken/kit#7338: a quoted `|` stays in the pattern rather than naming a path.
 		'rg "a|b" short.ts',
 		"grep -n 'a;b' short.ts",
+		// joshuafolkken/kit#9215: a consultation main line reads a worktree's terminal UI change itself.
+		'node tools/josh/josh-ready.ts run:board --frame --rows 20 --columns 100',
+		'cd .claude/worktrees/board && node tools/josh/josh-ready.ts run:board --frame --rows 20 --columns 100',
+		'node --disable-warning=ExperimentalWarning /repo/.claude/worktrees/board/tools/josh/josh-ready.ts run:board --frame',
+		'pnpm josh run:board --frame --rows 20 --columns 100',
 	])('lets %s through', (command) => {
 		expect(is_broad_command(command)).toBe(false)
 	})

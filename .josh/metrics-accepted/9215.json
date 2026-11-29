@@ -1,0 +1,9 @@
+{
+	"reason": "The narrow run:board --frame allowance and its verify-ui / delegation pointers are the feature #9215 adds",
+	"date": "2026-11-29",
+	"growth": {
+		"scripts.code_lines": 12,
+		"ai_cost.on_demand_bytes": 158,
+		"prose.long_paragraphs": 1
+	}
+}

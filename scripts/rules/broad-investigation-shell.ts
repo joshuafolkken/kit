@@ -25,6 +25,10 @@ const ALWAYS_BROAD: ReadonlySet<string> = new Set(['find', 'for', 'node', 'pytho
 const ANALYSIS_PREFIX = 'josh cost:'
 const FLAG_PREFIX = '-'
 const HEREDOC = '<<'
+// The launcher script and its subcommand, the first two words past `node`'s own flags.
+const BOARD_RENDER = 'tools/josh/josh-ready.ts run:board'
+const BOARD_RENDER_WORDS = BOARD_RENDER.split(' ').length
+const FRAME_FLAG = '--frame'
 
 // `is_piped`: the command is a later stage of a pipeline, so a reader naming no file reads the pipe.
 type CommandTest = (
@@ -160,9 +164,22 @@ function reads_past_cap(
 	return test(operands, flags, is_piped)
 }
 
+// joshuafolkken/kit#9215: one board frame, drawn from a worktree's own source, is how a consultation
+// main line reads a terminal UI change (`verify-ui` → "Terminal UI"). It prints one frame to stdout and
+// edits nothing, so it is a narrow check; `run:board` without `--frame` starts the live board instead.
+function is_frame_render(name: string, rest: ReadonlyArray<string>): boolean {
+	const launched = rest
+		.filter((word) => !word.startsWith(FLAG_PREFIX))
+		.slice(0, BOARD_RENDER_WORDS)
+		.join(' ')
+
+	return name === 'node' && launched.endsWith(BOARD_RENDER) && rest.includes(FRAME_FLAG)
+}
+
 function is_broad_segment(segment: string, is_piped: boolean): boolean {
 	if (time_josh_names.josh_command_of(segment).startsWith(ANALYSIS_PREFIX)) return true
 	const [name = '', ...rest] = words_of(segment)
+	if (is_frame_render(name, rest)) return false
 
 	return ALWAYS_BROAD.has(name) || reads_past_cap(segment, name, rest, is_piped)
 }

@@ -22,7 +22,9 @@ const { ANTHROPIC_PROVIDER, OPENAI_PROVIDER } = agent_provider
 const { READ_LINE_CAP, is_broad_investigation, is_delegated_investigation } = broad_investigation
 const DELEGATION = '.claude/skills/workflow-commands/delegation.md'
 const TOPIC = `\`${DELEGATION}\` → "A consultation main line hands its investigation to a unit"`
-const NARROW_EXAMPLE = `\`Read\` of a file or an \`offset\` / \`limit\` range <= ${String(READ_LINE_CAP)} lines, \`grep -n <pattern> <one file>\``
+// joshuafolkken/kit#9215: the board frame render is how the main line reads a worktree's terminal UI change.
+const FRAME_RENDER = '`node tools/josh/josh-ready.ts run:board --frame` in a worktree'
+const NARROW_EXAMPLE = `\`Read\` of a file or an \`offset\` / \`limit\` range <= ${String(READ_LINE_CAP)} lines, \`grep -n <pattern> <one file>\`, ${FRAME_RENDER}`
 
 const QUIET = `a launched session (lane, reviewer, scheduler), a delegated unit, a main line at or below the investigation rate (Sonnet, Haiku, Sol), on another provider's or an unnamed model, or a narrow check (${NARROW_EXAMPLE})`
 
@@ -33,9 +35,9 @@ function reason(provider: AgentProvider, dispatch: string): string {
 
 	return (
 		// The dispatch opens the reason, so the Claude and Codex rows keep distinct signatures.
-		`⛔ consultation investigation → ${dispatch} on \`${model}\`: the consultation main line hands ` +
-		`broad investigation to it, and it returns \`file:line\` citations. ` +
-		`Keep only a narrow check here — ${NARROW_EXAMPLE}. It fires on every occurrence (\`${DELEGATION}\`).`
+		`⛔ consultation investigation → ${dispatch} on \`${model}\`: hand it broad investigation; ` +
+		`it returns \`file:line\` citations. ` +
+		`Narrow checks stay here — ${NARROW_EXAMPLE}. Fires on every occurrence (\`${DELEGATION}\`).`
 	)
 }
 
