@@ -75,6 +75,8 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 - Every reply: the one view command alone in its code block, no trailing comment —
   `cd <work tree> && pnpm josh run:board --theme <value>`; then `/`, the theme's key and
   `s` `a` `d` `w` `q` `e`.
+- Handing the served board's start command (`pnpm josh run:board --serve <port>`) → give the
+  terminal board's (`pnpm josh run:board`) from the same work tree beside it, so the two compare.
 - Write "behavior checked, look unchecked"; for sounds, "unchecked by ear". You see neither color nor
   motion: check places on a text capture and say which parts you checked.
 - Take fixes as "the theme's key and the event's key". When an instruction reads two ways, say how
