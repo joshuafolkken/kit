@@ -23,6 +23,14 @@ describe('git_checkpoint_tip.problem', () => {
 		await expect(git_checkpoint_tip.problem()).resolves.toContain(SUBJECT)
 	})
 
+	it('points to the guide for landing a wip branch by hand', async () => {
+		arrange(CHECKPOINT_SUBJECT, '')
+
+		await expect(git_checkpoint_tip.problem()).resolves.toContain(
+			'docs/how-to/land-a-wip-branch.md',
+		)
+	})
+
 	it('passes a checkpoint tip with changes left for the final commit', async () => {
 		arrange(CHECKPOINT_SUBJECT, ' M src/theme.ts\n')
 
