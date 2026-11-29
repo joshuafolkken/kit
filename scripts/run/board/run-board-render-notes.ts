@@ -2,7 +2,8 @@ import { issue_cite } from '#scripts/issue/issue-cite'
 import { run_board_fit, type NotesPart } from './run-board-fit'
 import { run_board_kind } from './run-board-kind'
 import { run_board_labels, type Words } from './run-board-labels'
-import { run_board_layout, type BoardLayout, type BoardRow } from './run-board-layout'
+import type { BoardLayout, BoardRow } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 import type { BoardNote } from './run-board-notes'
 import { run_board_render_section } from './run-board-render-section'
 import { run_board_render_title } from './run-board-render-title'
@@ -177,7 +178,7 @@ function ranked_of(notes: ReadonlyArray<BoardNote>, listed: ReadonlySet<number>)
 function note_lines(notes: ReadonlyArray<BoardNote>, view: NotesView): NotesBody {
 	const { layout, link, repo, columns, is_keyed } = view
 	const has_legend = layout !== undefined
-	const listed = listed_of(has_legend ? run_board_layout.rows_of(layout) : [])
+	const listed = listed_of(has_legend ? run_board_layout_rows.rows_of(layout) : [])
 	const ranked = ranked_of(notes, listed)
 	const shown = ranked.slice(0, NOTE_LIMIT)
 	// Measured over the drawn notes alone, so a hidden note's number never widens the column.

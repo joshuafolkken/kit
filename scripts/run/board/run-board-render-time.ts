@@ -2,7 +2,8 @@ import { run_board_earlier } from './run-board-earlier'
 import type { BoardHeader } from './run-board-header'
 import { run_board_labels } from './run-board-labels'
 import { run_board_lane_time, type LaneTime } from './run-board-lane-time'
-import { run_board_layout, type BoardRow } from './run-board-layout'
+import type { BoardRow } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 import type { ItemStatus } from './run-board-status'
 
 // A row's time column on `run:board`: how long it has run, and how wide the column is drawn.
@@ -90,7 +91,10 @@ function stops_length(row: BoardRow, now_ms: number): number {
 
 // The most columns `measure` gives any active row or earlier run's lane in this frame.
 function widest(header: BoardHeader, measure: (row: BoardRow) => number): number {
-	const rows = run_board_layout.lane_rows(header.layout ?? run_board_layout.EMPTY_LAYOUT, [])
+	const rows = run_board_layout_rows.lane_rows(
+		header.layout ?? run_board_layout_rows.EMPTY_LAYOUT,
+		[],
+	)
 
 	return Math.max(0, ...rows.map((row) => measure(row)))
 }

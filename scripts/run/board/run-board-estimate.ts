@@ -6,7 +6,8 @@ import {
 } from './run-board-estimate-schedule'
 import { run_board_labels } from './run-board-labels'
 import { run_board_lane_totals, type LaneBands, type LaneTotals } from './run-board-lane-totals'
-import { run_board_layout, type BoardLayout, type BoardRow } from './run-board-layout'
+import type { BoardLayout, BoardRow } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 import { run_board_phase, type Phase } from './run-board-phase'
 import { run_board_root_layout, type SingleNamed } from './run-board-root-layout'
 import type { ItemState, ItemStatus } from './run-board-status'
@@ -131,9 +132,9 @@ function running_left(row: BoardRow, read: EstimateRead): number {
 
 // The queued rows a lane will take, a decision a person owes left out.
 function waiting_rows(layout: BoardLayout): Array<BoardRow> {
-	const queued: BoardLayout = { ...run_board_layout.EMPTY_LAYOUT, queued: layout.queued }
+	const queued: BoardLayout = { ...run_board_layout_rows.EMPTY_LAYOUT, queued: layout.queued }
 
-	return run_board_layout.rows_of(queued).filter((row) => row.state === 'waiting')
+	return run_board_layout_rows.rows_of(queued).filter((row) => row.state === 'waiting')
 }
 
 // The lanes as the running children leave them: each running child's end, the free lanes at zero, and

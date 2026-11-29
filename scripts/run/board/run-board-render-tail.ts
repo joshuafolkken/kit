@@ -6,7 +6,8 @@ import { run_board_estimate } from './run-board-estimate'
 import type { BoardHeader } from './run-board-header'
 import { run_board_header_time } from './run-board-header-time'
 import { run_board_labels, type TextColor } from './run-board-labels'
-import { run_board_layout, type BoardRow } from './run-board-layout'
+import type { BoardRow } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 import { run_board_length } from './run-board-length'
 import { run_board_now, type TimedLine } from './run-board-now'
 import type { Phase } from './run-board-phase'
@@ -76,7 +77,10 @@ function column_width(
 	header: BoardHeader,
 	text_of: (other: BoardRow) => string | undefined,
 ): number {
-	const rows = run_board_layout.lane_rows(header.layout ?? run_board_layout.EMPTY_LAYOUT, [])
+	const rows = run_board_layout_rows.lane_rows(
+		header.layout ?? run_board_layout_rows.EMPTY_LAYOUT,
+		[],
+	)
 	const widths = [row, ...rows].map((other) => (is_live(other) ? (text_of(other)?.length ?? 0) : 0))
 
 	return Math.max(0, ...widths)

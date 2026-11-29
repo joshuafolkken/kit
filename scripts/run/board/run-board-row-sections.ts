@@ -1,7 +1,8 @@
 import { run_board_header, type BoardHeader } from './run-board-header'
 import { run_board_header_notice } from './run-board-header-notice'
 import { run_board_header_parts } from './run-board-header-parts'
-import { run_board_layout, type BoardLayout, type BoardRow } from './run-board-layout'
+import type { BoardLayout, BoardRow } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 import type { BoardNote } from './run-board-notes'
 import { run_board_render_notes } from './run-board-render-notes'
 import { run_board_row_key, type KeySection } from './run-board-row-key'
@@ -16,14 +17,14 @@ const FAINT_SECTIONS: ReadonlySet<KeySection> = new Set(['decision', 'queued', '
 
 // The done section's rows: the run's own rows that finished.
 function done_rows(layout: BoardLayout): Array<BoardRow> {
-	return layout.active.filter((row) => run_board_layout.is_finished(row.state))
+	return layout.active.filter((row) => run_board_layout_rows.is_finished(row.state))
 }
 
 function sections_of(layout: BoardLayout): Array<[KeySection, ReadonlyArray<BoardRow>]> {
 	return [
-		['lanes', run_board_layout.lanes_drawn(layout)],
-		['decision', run_board_layout.people_of(layout)],
-		['queued', run_board_layout.queued_rows(layout)],
+		['lanes', run_board_layout_rows.lanes_drawn(layout)],
+		['decision', run_board_layout_rows.people_of(layout)],
+		['queued', run_board_layout_rows.queued_rows(layout)],
 		['waiting', layout.unreached],
 		['done', done_rows(layout)],
 	]

@@ -1,7 +1,8 @@
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_board_header, type BoardHeader, type MarkHeader } from './run-board-header'
 import type { RunMark } from './run-board-header-names'
-import { run_board_layout, type BoardRow } from './run-board-layout'
+import type { BoardRow } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 import { run_board_sound_cues, type CueName } from './run-board-sound-cues'
 import type { ItemState } from './run-board-status'
 
@@ -108,7 +109,7 @@ function snapshot_of(
 	events: ReadonlyArray<Pick<RunEvent, 'kind'>>,
 ): SoundSnapshot | undefined {
 	if (header.layout === undefined) return undefined
-	const rows = run_board_layout.rows_of(header.layout).flatMap((row) => row_entries(row))
+	const rows = run_board_layout_rows.rows_of(header.layout).flatMap((row) => row_entries(row))
 
 	return { rows: new Map(rows), run: conditions_of(header, events) }
 }

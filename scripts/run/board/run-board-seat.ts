@@ -3,7 +3,8 @@ import { run_event_setup } from '#scripts/run/event/run-event-setup'
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import type { HoldCause } from '#scripts/run/merge/run-merge-usage-limit'
 import { run_board_labels } from './run-board-labels'
-import { run_board_layout, type BoardLayout, type BoardRow } from './run-board-layout'
+import type { BoardLayout, BoardRow } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 import { run_board_setup } from './run-board-setup'
 
 // Why a lane seat stands empty (joshuafolkken/kit#6538): one line per seat the limit allows and no lane
@@ -80,7 +81,8 @@ function is_runnable(row: BoardRow): boolean {
 
 function has_candidate(layout: BoardLayout | undefined): boolean {
 	return (
-		layout !== undefined && run_board_layout.queued_rows(layout).some((row) => is_runnable(row))
+		layout !== undefined &&
+		run_board_layout_rows.queued_rows(layout).some((row) => is_runnable(row))
 	)
 }
 

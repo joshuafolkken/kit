@@ -14,7 +14,8 @@ import { run_board_header_time } from './run-board-header-time'
 import { run_board_issue_count, type IssueCount } from './run-board-issue-count'
 import { run_board_labels } from './run-board-labels'
 import type { LaneBands, LaneTotals } from './run-board-lane-totals'
-import { run_board_layout, type BoardLayout, type BoardRow } from './run-board-layout'
+import type { BoardLayout, BoardRow } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 import { run_board_length } from './run-board-length'
 import type { BoardLinks } from './run-board-link'
 import { run_board_machine, type MachineGauges } from './run-board-machine'
@@ -167,9 +168,9 @@ function count_state(rows: ReadonlyArray<BoardRow>, state: BoardRow['state']): n
 }
 
 function counts_of(layout: BoardLayout): BoardCounts {
-	const total = run_board_layout.rows_of(layout).length
+	const total = run_board_layout_rows.rows_of(layout).length
 	const parked = count_state(layout.active, 'parked')
-	const settled = layout.active.filter((row) => run_board_layout.is_settled(row.state)).length
+	const settled = layout.active.filter((row) => run_board_layout_rows.is_settled(row.state)).length
 	const running = count_state(layout.active, 'running')
 
 	return { total, settled, parked, running, remaining: total - settled - running }
@@ -181,7 +182,7 @@ function quiet_mark(header: MarkHeader): RunMark {
 	const { activity, layout } = header
 	if (run_board_setup.is_working(activity.setup, activity.is_setup_working)) return 'setup'
 
-	return layout?.queued.length === 0 && run_board_layout.people_of(layout).length > 0
+	return layout?.queued.length === 0 && run_board_layout_rows.people_of(layout).length > 0
 		? 'human'
 		: 'idle'
 }
@@ -205,7 +206,7 @@ function loading_part(header: BoardHeader): string | undefined {
 }
 
 function layout_of(header: MarkHeader): BoardLayout {
-	return header.layout ?? run_board_layout.EMPTY_LAYOUT
+	return header.layout ?? run_board_layout_rows.EMPTY_LAYOUT
 }
 
 // The run's state as the header's first line draws it, for a reader outside the frame.
@@ -310,7 +311,7 @@ function alert_part(header: BoardHeader): string | undefined {
 // The children drawn as running, with the single runs beside them (joshuafolkken/kit#8482,
 // joshuafolkken/kit#8993): only their operations are the run's newest.
 function running_issues(layout: BoardLayout): ReadonlySet<number> {
-	const rows = [...layout.active, ...run_board_layout.single_rows(layout)]
+	const rows = [...layout.active, ...run_board_layout_rows.single_rows(layout)]
 	const running = rows.filter((row) => row.state === 'running')
 
 	return new Set(running.map((row) => row.number))
@@ -327,7 +328,7 @@ function now_line(counts: BoardCounts, header: BoardHeader): NowLine | undefined
 		children: running_issues(layout_of(header)),
 		running: counts.running,
 		waiting: is_plan_read(header) ? counts.remaining : undefined,
-		people: run_board_layout.people_of(layout_of(header)).length,
+		people: run_board_layout_rows.people_of(layout_of(header)).length,
 	})
 }
 

@@ -3,7 +3,8 @@ import { run_board_first_lane } from './run-board-first-lane'
 import { run_board_header, type BoardHeader } from './run-board-header'
 import { run_board_header_time } from './run-board-header-time'
 import { run_board_labels } from './run-board-labels'
-import { run_board_layout, type BoardRow } from './run-board-layout'
+import type { BoardRow } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 import { run_board_render_checks } from './run-board-render-checks'
 import { run_board_render_found } from './run-board-render-found'
 import type { LegendDrawn } from './run-board-render-legend'
@@ -26,13 +27,13 @@ function present(icons: ReadonlyArray<string | undefined>): Set<string> {
 function has_lanes(header: BoardHeader): boolean {
 	const { layout } = header
 
-	return layout !== undefined && run_board_layout.lanes_drawn(layout).length > 0
+	return layout !== undefined && run_board_layout_rows.lanes_drawn(layout).length > 0
 }
 
 // A lane row draws 🧍 in its indent (joshuafolkken/kit#4625).
 function has_solo_lane(header: BoardHeader): boolean {
 	const { layout } = header
-	const lanes = layout === undefined ? [] : run_board_layout.lanes_drawn(layout)
+	const lanes = layout === undefined ? [] : run_board_layout_rows.lanes_drawn(layout)
 
 	return lanes.some((row) => row.is_solo === true)
 }

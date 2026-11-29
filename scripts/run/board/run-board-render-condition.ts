@@ -3,7 +3,8 @@ import { run_board_fit } from './run-board-fit'
 import { run_board_fresh } from './run-board-fresh'
 import type { BoardHeader } from './run-board-header'
 import { run_board_labels } from './run-board-labels'
-import { run_board_layout, type BoardRow, type RowReason } from './run-board-layout'
+import type { BoardRow, RowReason } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 import { run_board_render_title } from './run-board-render-title'
 
 // A queued, waiting or done row's condition column, and the issues its wait names after its title
@@ -99,7 +100,7 @@ function tail_of(row: BoardRow, cut: number, header: BoardHeader): string {
 function ended_of(row: BoardRow, header: BoardHeader): string {
 	const ended_ms = row.status?.ended_ms
 
-	if (ended_ms === undefined || !run_board_layout.is_finished(row.state)) return ''
+	if (ended_ms === undefined || !run_board_layout_rows.is_finished(row.state)) return ''
 
 	return run_board_fresh.since(run_board_labels.day_minute_of(ended_ms), ended_ms, header)
 }

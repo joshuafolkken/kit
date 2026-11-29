@@ -1,7 +1,7 @@
 import { run_board_earlier } from './run-board-earlier'
 import type { BoardHeader } from './run-board-header'
 import { run_board_labels } from './run-board-labels'
-import { run_board_layout } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 import type { Link } from './run-board-link'
 import type { BoardNote } from './run-board-notes'
 import { run_board_render_drawn } from './run-board-render-drawn'
@@ -30,7 +30,7 @@ function legend_of(header: BoardHeader, notes: ReadonlyArray<BoardNote>): Array<
 
 	if (layout === undefined) return []
 
-	const rows = run_board_layout.drawn_rows(layout)
+	const rows = run_board_layout_rows.drawn_rows(layout)
 	const leads = new Set([
 		...rows.map((row) => run_board_render_lead.icon_of(row, header)),
 		...run_board_earlier.marks_of(rows),

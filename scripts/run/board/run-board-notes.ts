@@ -4,7 +4,7 @@ import { run_event_overrun } from '#scripts/run/event/run-event-overrun'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_board_ending_reason } from './run-board-ending-reason'
-import { run_board_layout } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 
 // The board's findings section: what a run filed, what it parked and the
 // one-line observations it left, read off the event stream alone. A run started from the command line
@@ -60,7 +60,7 @@ function park_text(title: string | undefined, reason: string): string {
 function park_note(event: RunEvent, titles: Titles): BoardNote | undefined {
 	const reason = run_board_ending_reason.park_reason(event)
 
-	if (run_board_layout.is_decision(reason)) return undefined
+	if (run_board_layout_rows.is_decision(reason)) return undefined
 
 	const issue = run_event_scope.issue_named(event)
 	const title = issue === undefined ? undefined : titles.get(Number(issue))
@@ -104,7 +104,7 @@ function is_listed(note: BoardNote, listed: ReadonlySet<number> | undefined): bo
 }
 
 // Newest first: the line a person glancing at the board needs is the latest one. `listed` holds the
-// parked children whose park the section says (`run_board_layout.listed_parks`); without it, every
+// parked children whose park the section says (`run_board_layout_rows.listed_parks`); without it, every
 // park is said.
 function notes_of(
 	events: ReadonlyArray<RunEvent>,
