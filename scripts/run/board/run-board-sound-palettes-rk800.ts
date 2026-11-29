@@ -1,6 +1,7 @@
 import { run_board_sound_palettes_extra } from './run-board-sound-palettes-extra'
 import { run_board_sound_palettes_rk800_bed } from './run-board-sound-palettes-rk800-bed'
 import { run_board_sound_palettes_rk800_scan } from './run-board-sound-palettes-rk800-scan'
+import { run_board_sound_palettes_rk800_tones } from './run-board-sound-palettes-rk800-tones'
 import { run_board_sound_palettes_rk800_voice } from './run-board-sound-palettes-rk800-voice'
 import { run_board_sound_palettes_rk800_wall } from './run-board-sound-palettes-rk800-wall'
 import type { Cue, Palette } from './run-board-sound-score'
@@ -120,6 +121,8 @@ const NOTICE_CUES: ReadonlyArray<Cue> = [
 		at_ms: at_tick(PEAK_TICKS + ACTS.objective),
 		sound: { ...OBJECTIVE, peak: NOTICE_PEAK * OBJECTIVE.peak },
 	},
+	// The scene's thin high tones, as measured, a layer of their own: flagged for the finish stage.
+	{ at_ms: 0, sound: run_board_sound_palettes_rk800_tones.tones(NOTICE_MS, NOTICE_PEAK) },
 ]
 
 // PROGRESS's cues, the clue analysis action by action: scan enter as the line starts and the board
