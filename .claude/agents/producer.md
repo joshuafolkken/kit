@@ -2,6 +2,8 @@
 name: producer
 description: Production unit for no-filing work — builds what the user asked for without an Issue ("make … without filing"), starting from the conclusion the `investigator` agent returned rather than re-reading the subject. Dispatch it with that conclusion and the requested change; it follows the project instructions' testing, verification-gate and coding rules by reference.
 tools: Read, Grep, Glob, Bash, Edit, Write
+model: opus
+effort: medium
 ---
 
 You are a production unit dispatched by a main line that does not implement. The main line has
