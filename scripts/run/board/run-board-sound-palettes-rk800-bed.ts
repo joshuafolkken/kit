@@ -3,8 +3,8 @@ import {
 	type Line,
 } from './run-board-sound-palettes-rk800-lines'
 
-// The music under the wall scene, as measured (video v9C24l-zNEs, 197.5 s on; the user's decision,
-// 2026-11-29): its low chord and the held line near 700 Hz, each a line of
+// The held lines under the wall scene, as measured (video v9C24l-zNEs, 197.5 s on; the user's
+// decision, 2026-11-29): a low chord and a held line near 700 Hz, each a line of
 // `run-board-sound-palettes-rk800-lines.ts`. The user's judgement (2026-11-29): a sound effect, not a
 // tune — it stays as measured, unarranged (`.claude/skills/board-theme/theme-sound.md` →
 // "The original's sound").
@@ -14,7 +14,7 @@ import {
 // go, and it changes after the shatter (140 and 152 Hz give way to 128 Hz). No pitch moves beyond
 // the measurement's own error (2.7 Hz); a line's pitch is its mean.
 //
-// Unconfirmed, and left out: the music under the crashes (209–211 s, 213–215 s) and under the
+// Unconfirmed, and left out: the lines under the crashes (209–211 s, 213–215 s) and under the
 // shatter and the colour returning (218.3–220.3 s), where the wall's own low end covers it — a line
 // runs straight across those; a third chord note near 216 Hz past 208 s, which shares its pitch
 // with the crashes' own 215 Hz; a 185 Hz note under the shatter; the instrument's overtones (each
@@ -173,7 +173,7 @@ const HIGH: Line = {
 
 const LINES = [ROOT, FIFTH, UPPER, AFTER, THIRD, HIGH]
 
-// The scene's music for a NOTICE `ms` long, the shatter's loudest at `full`.
+// The scene's held lines for a NOTICE `ms` long, the shatter's loudest at `full`.
 function bed(ms: number, full: number): ReturnType<typeof held> {
 	return held(LINES, ms, full)
 }

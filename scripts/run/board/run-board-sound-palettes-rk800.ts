@@ -86,8 +86,8 @@ const RK800_END = compound(0.09, [0, 0.8, TICK], [0, 1, PING])
 // The shatter, the scene's loudest, is the track's peak; every other sound keeps its measured level
 // under it. To the peak: the freeze's thud, the stutter, crash one and its crack, crash two with
 // its lead-in and its crack, and the cracks' last five grains. The wall cutting in is silent, as in
-// the scene; no bed, no blink sound and no close: the scene has no pulse or riser, and its music,
-// where built, is a cue of its own (`NOTICE_CUES`).
+// the scene; no bed, no blink sound and no close: the scene has no pulse or riser, and its held
+// lines, where built, are cues of their own (`NOTICE_CUES`).
 const NOTICE_PEAK = 0.22
 const FREEZE_MS = 80
 
@@ -114,8 +114,8 @@ const SILENT: Sound = { peak: 0, layers: [] }
 // After the peak: colour returning at its real distance from the shatter, and the objective's beep
 // as the board stamps its objective.
 const NOTICE_CUES: ReadonlyArray<Cue> = [
-	// The scene's music from the NOTICE's start to its end, as measured: judged a sound effect, not a
-	// tune, by the user (2026-11-29), and kept unarranged.
+	// The scene's held low lines from the NOTICE's start to its end, as measured: judged a sound
+	// effect, not a tune, by the user (2026-11-29), and kept unarranged.
 	{ at_ms: 0, sound: run_board_sound_palettes_rk800_bed.bed(NOTICE_MS, NOTICE_PEAK) },
 	{
 		at_ms: at_tick(PEAK_TICKS + ACTS.colour),
@@ -271,9 +271,9 @@ const RK800: Palette = {
 	notice: {
 		ms: NOTICE_MS,
 		call: CALL,
-		// No bed in this slot: the scene's held tones are music, and what of it is built is laid as
-		// cues over the whole NOTICE (`NOTICE_CUES`); the user judged those cues sound effects, not a
-		// tune, kept as measured (2026-11-29).
+		// No bed in this slot: the scene's held tones run under all of it, and what of them is built
+		// is laid as cues over the whole NOTICE (`NOTICE_CUES`); the user judged those cues sound
+		// effects, not a tune, kept as measured (2026-11-29).
 		bed: { peak: 0, from_gain: 1 },
 		peak: PEAK,
 		close: SILENT,

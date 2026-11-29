@@ -35,7 +35,7 @@ const OFF = -200
 const SHATTER_DB = -17
 const SHATTER_AT = 218.12
 const MS_PER_SECOND = 1000
-// The board cuts the scene off as its NOTICE ends, where the original's music simply carries on.
+// The board cuts the scene off as its NOTICE ends, where the original's lines simply carry on.
 // Chosen, not measured: every line eases to silence over the NOTICE's last half second — the
 // lines are all of the track that reaches its end, so the whole mix does — starting after the
 // root's struck note has peaked (223.5 s) and long enough that the note is not heard to stop.

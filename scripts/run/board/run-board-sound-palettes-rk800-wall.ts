@@ -7,7 +7,7 @@ import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 // comment names; partials, lengths, envelopes and inner spacings are the measured ones, and a value
 // the measurement lacks is marked "chosen". A level is the sound's measured dB under the scene's
 // loudest, the shatter. The scene's low chord, its line near 700 Hz and its thin high tones are
-// music and are not in this file — what of them is built lies in the files beside it
+// lines held under the scene and are not in this file — what of them is built lies beside it
 // (`run-board-sound-palettes-rk800-bed.ts`, `-tones.ts`), which the user judged sound effects,
 // not a tune, kept as measured (2026-11-29); the wall cutting in and the prompt appearing are silent
 // in the scene.
@@ -127,7 +127,7 @@ const CRACKLE_GRAIN = partials(40, 20, [727, 1], [2627, 0.8], [2735, 0.8], [2896
 
 // The shatter (218.12 s), the scene's loudest: noise swelling over three tenths of a second, about
 // 1.2 s in all, a low end at 43 and 65 Hz, and glass dots scattered through it — 11404 Hz the
-// strongest. Chosen: the low end's level beside the noise (it shares its band with the music).
+// strongest. Chosen: the low end's level beside the noise (it shares its band with the held lines).
 function glass(hz: number): Sound {
 	return partials(45, 22, [hz, 1])
 }
