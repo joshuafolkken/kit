@@ -225,11 +225,11 @@ function seen_samples(typing: Typing, redraw: Redraw): Typing {
 // frame draws faint type over it on the frame the live plan lands on (joshuafolkken/kit#8457).
 function typing_of(
 	state: BoardState,
-	drawn: Pick<Drawn, 'keyed' | 'notes'>,
+	drawn: Pick<Drawn, 'keyed' | 'notes'> & Pick<BoardDisplay, 'is_planned'>,
 	header: LaidHeader,
 	redraw: Redraw,
 ): Typing {
-	const is_on = redraw.ports.types_rows === true && state.plan !== undefined
+	const is_on = redraw.ports.types_rows === true && drawn.is_planned
 	const known = run_board_row_sections.known_of(header, drawn.notes)
 	const frame = {
 		keyed: drawn.keyed,
@@ -285,7 +285,7 @@ function laid_of(display: BoardDisplay, state: BoardState, redraw: Redraw): Laid
 function draw_display(state: BoardState, display: BoardDisplay, given: Redraw): BoardState {
 	if (display.cue !== undefined) given.ports.cue?.(display.cue)
 	const { redraw, header, drawn } = laid_of(display, state, given)
-	const typing = typing_of(state, drawn, header, redraw)
+	const typing = typing_of(state, { ...drawn, is_planned: display.is_planned }, header, redraw)
 
 	draw(redraw.ports, drawn.lines)
 	const alert_level = run_board_header_defcon.level_of(header)

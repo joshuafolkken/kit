@@ -14,7 +14,6 @@ import { run_board_gather_live } from './run-board-gather-live'
 import { run_board_gather_record } from './run-board-gather-record'
 import { run_board_gather_thread } from './run-board-gather-thread'
 import { run_board_heap } from './run-board-heap'
-import { run_board_live } from './run-board-live'
 import { run_board_look, type BoardLook } from './run-board-look'
 import { run_board_open_url } from './run-board-open-url'
 import { run_board_output_hold } from './run-board-output-hold'
@@ -27,6 +26,7 @@ import type { BoardPorts } from './run-board-state'
 import { run_board_theme, type Theme } from './run-board-theme'
 import { run_board_tick } from './run-board-tick'
 import { run_board_timing } from './run-board-timing'
+import { run_board_wire_terminal } from './run-board-wire-terminal'
 import { run_board_write_port } from './run-board-write-port'
 
 // `josh run:board` — a full-screen board of the running `backlogrun`, redrawn once a second, its
@@ -259,7 +259,7 @@ async function watch(
 		)
 
 		await run_board_exit_record.guarded(exits, async () => {
-			await (look.watch ?? run_board_live.watch)(board, look.theme, exits?.failed)
+			await (look.watch ?? run_board_wire_terminal.watch)(board, look.theme, exits?.failed)
 		})
 	} finally {
 		release()

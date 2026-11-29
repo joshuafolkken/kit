@@ -36,6 +36,9 @@ interface BoardDisplay
 	extends Pick<BoardState, 'pinned' | 'thanks'>, Pick<LocalRead, 'resume' | 'throughput'> {
 	header: DisplayHeader
 	notes: ReadonlyArray<BoardNote>
+	// Whether the run's plan was read, so the frame's rows type (joshuafolkken/kit#9182: the draw reads
+	// it here, never the plan itself).
+	is_planned: boolean
 	// The cue the frame sounds where the board sounds one.
 	cue: CueName | undefined
 	carried: Carried
@@ -192,6 +195,7 @@ function assemble_display(
 	return {
 		header: { ...laid, notice: sound.notice },
 		notes: run_board_notes.notes_of(local.events, titles_of(state), parks),
+		is_planned: state.plan !== undefined,
 		resume: local.resume,
 		throughput: local.throughput,
 		thanks: state.thanks,

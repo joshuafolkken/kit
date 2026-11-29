@@ -1,0 +1,61 @@
+import type { SectionKey } from './run-board-fit'
+import type { Icons } from './run-board-icons'
+import type { Theme } from './run-board-theme-defs'
+import type { WireRound } from './run-board-wire'
+
+// joshuafolkken/kit#9182: what a served board's server and a browser drawing the board say, each
+// message one text of the codec (`run-board-wire-codec.ts`). The browser says `draw` once as its
+// socket opens, and nothing else unless its page shows `?stats` (`ping`). The server answers with
+// `hello` — the version, what the launch says a browser starts from where it kept nothing, and the
+// round as it stands, both parts — and from then on one `round` per change, carrying the parts that
+// changed (`run-board-serve-wire.ts`). Every browser gets the same messages.
+
+const WIRE_VERSION = 1
+const HELLO_KIND = 'hello'
+const ROUND_KIND = 'round'
+const DRAW_KIND = 'draw'
+const PING_KIND = 'ping'
+const PONG_KIND = 'pong'
+
+// What the launch says a browser starts from where it kept nothing: the server's own store's.
+interface Launch {
+	theme: Theme | ''
+	icons: Icons | undefined
+	sound: boolean
+	folded: ReadonlyArray<SectionKey>
+}
+
+interface Hello extends Launch, Partial<WireRound> {
+	type: typeof HELLO_KIND
+	version: number
+}
+
+interface RoundMessage extends Partial<WireRound> {
+	type: typeof ROUND_KIND
+}
+
+interface Pong {
+	type: typeof PONG_KIND
+	at: number
+}
+
+// A message of `kind`: the server is the board's own, so its shape is what it sends.
+function is_said<Message extends { type: string }>(
+	value: unknown,
+	kind: Message['type'],
+): value is Message {
+	return typeof value === 'object' && value !== null && Reflect.get(value, 'type') === kind
+}
+
+const run_board_wire_message = {
+	DRAW_KIND,
+	HELLO_KIND,
+	PING_KIND,
+	PONG_KIND,
+	ROUND_KIND,
+	WIRE_VERSION,
+	is_said,
+}
+
+export { run_board_wire_message }
+export type { Hello, Launch, Pong, RoundMessage }
