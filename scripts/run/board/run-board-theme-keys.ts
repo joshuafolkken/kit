@@ -23,7 +23,7 @@ import {
 // ending, and every other key — the folds, the sound switch — is taken by it. Leaving it after a switch
 // keeps the new theme and saves it as `JOSH_BOARD_THEME` in `.env`, that line alone.
 
-const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, theme_index } = run_board_demo_keys
+const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, THEME_KEYS, theme_index } = run_board_demo_keys
 const NOTICE_EVENT: DemoKey = 'n'
 const NOTICE_CUE: CueName = 'alert'
 const { THEME_VALUES, play_part, take_keys, tick_at } = run_board_theme_run
@@ -146,13 +146,36 @@ function pressed(run: ThemeRun, key: string, ports: ThemeKeyPorts): void {
 	told(run, ports)
 }
 
-// joshuafolkken/kit#9182: a work picked by its value, not by a key (a served view's menu): shown as
-// demo mode's key shows it — on its idle board, the sound of what it replaces ended — and demo mode
-// left at once, so the board is its live self in the work picked, which is saved as a switch is.
-function pick(run: ThemeRun, value: ThemeValue, ports: ThemeKeyPorts): void {
-	if (run.demo === undefined) run_board_theme_run.enter_demo(run)
+// The work's demo key: the digit or `y` at its place among the works.
+function key_of(value: ThemeValue): string {
+	return THEME_KEYS.charAt(THEME_VALUES.indexOf(value))
+}
+
+// Outside demo mode: shown as demo mode's key shows it — on its idle board, the sound of what it
+// replaces ended — and demo mode left at once, so the board is its live self in the work picked,
+// which is saved as a switch is.
+function pick_live(run: ThemeRun, value: ThemeValue, ports: ThemeKeyPorts): void {
+	run_board_theme_run.enter_demo(run)
 	show(run, value)
 	leave(run, ports)
+}
+
+// In demo mode: switched by the work's own demo key, so the pick and the key cannot differ, and demo
+// mode stays. The pick is a choice made, so it is saved at once, and leaving demo mode later saves it
+// no second time.
+function pick_in_demo(run: ThemeRun, value: ThemeValue, ports: ThemeKeyPorts): void {
+	pressed(run, key_of(value), ports)
+	const { demo } = run
+
+	if (demo === undefined || demo.entered === value) return
+	ports.save(value)
+	demo.entered = value
+}
+
+// joshuafolkken/kit#9182: a work picked by its value, not by a key (a served view's menu).
+function pick(run: ThemeRun, value: ThemeValue, ports: ThemeKeyPorts): void {
+	if (run.demo === undefined) pick_live(run, value, ports)
+	else pick_in_demo(run, value, ports)
 }
 
 // Each key in demo mode, in the order typed; `/` leaves it, dropping the keys after it.
