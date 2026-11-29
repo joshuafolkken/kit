@@ -178,7 +178,7 @@ function background(layout: ThemeLayout, at: Point, state: ThemeState): string {
 
 function theme(api: ThemeApi): ThemeModule {
 	return {
-		name: 'DETROIT',
+		name: 'RK800',
 		board: MODEL.board,
 		spinner: SPINNER,
 		colons: true,
