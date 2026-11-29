@@ -63,7 +63,8 @@ The board is text, so read it: do not look for a screenshot command, and do not 
 2. Per state, run `pnpm josh run:board --frame` once with the flags that fix it (`--notice <row state>`
    such as `merged` or `stopped`, `--issue <n>`, `--repeat`, `--mute`, `--theme <name>`,
    `--icons <letters|shapes>`, `--columns <n>`) and read the output: layout, wording, alignment, width.
-   For a color change add `--ansi` and read the SGR codes.
+   For a color change add `--ansi` and read the SGR codes. A change in another worktree → run
+   `node tools/josh/josh-ready.ts run:board --frame …` in it, itself (no unit).
 
 Only how a color looks, animation and sound are left to a person: write them in the issue's
 `## 背景` as `マージ後の確認: <where to look>`; not a stop before the merge.
