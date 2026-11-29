@@ -38,6 +38,9 @@ const STORED_VERSION = 1
 const PING_KIND = 'ping'
 const PONG_KIND = 'pong'
 const KEY_KIND = 'key'
+// The page's buttons: the sound switch flipped, and a theme picked by its value.
+const FLIP_KIND = 'flip'
+const THEME_KIND = 'theme'
 const NOTHING_STORED: Stored = { folded: undefined, theme: undefined, sound: undefined }
 const name = z.string().max(MAX_NAME)
 const side = z.number().int().min(1).max(MAX_SIDE)
@@ -56,6 +59,8 @@ const message_schema = z.discriminatedUnion('type', [
 		stored: z.unknown().optional(),
 	}),
 	z.object({ type: z.literal(PING_KIND), at: z.number() }),
+	z.object({ type: z.literal(FLIP_KIND) }),
+	z.object({ type: z.literal(THEME_KIND), value: name }),
 ])
 
 type Kept = z.infer<typeof stored_schema>
@@ -109,9 +114,32 @@ function begin(state: SeatState, host: ViewHost, viewer: Viewer, from: Seat): vo
 }
 
 type BoardMessage = Exclude<z.infer<typeof message_schema>, { type: typeof PING_KIND }>
+type SizeMessage = Extract<BoardMessage, { type: typeof run_board_serve_view.SIZE_KIND }>
+type ButtonMessage = Exclude<BoardMessage, SizeMessage | { type: typeof KEY_KIND }>
 
 // A key typed before the view started is dropped; the first size starts the view, a later one resizes
 // it.
+function sized(state: SeatState, message: SizeMessage, start: (seat: Seat) => void): void {
+	const size = { rows: message.rows, columns: message.columns }
+
+	if (state.view === undefined) start({ size, stored: stored_of(message.stored) })
+	else state.view.resize(size)
+}
+
+// A theme the board has, shown; a value it does not know is dropped, as one kept in a browser is.
+function themed(view: View | undefined, value: string): void {
+	const theme = run_board_theme_run.THEME_VALUES.find((known) => known === value)
+
+	if (theme !== undefined) view?.show_theme(theme)
+}
+
+// One of the page's buttons.
+function pressed(view: View | undefined, message: ButtonMessage): void {
+	if (message.type === FLIP_KIND) view?.flip_sound()
+	else themed(view, message.value)
+}
+
+// A key or a button worked before the view started is dropped.
 function to_view(state: SeatState, message: BoardMessage, start: (seat: Seat) => void): void {
 	if (message.type === KEY_KIND) {
 		state.view?.key(message.data)
@@ -119,10 +147,8 @@ function to_view(state: SeatState, message: BoardMessage, start: (seat: Seat) =>
 		return
 	}
 
-	const size = { rows: message.rows, columns: message.columns }
-
-	if (state.view === undefined) start({ size, stored: stored_of(message.stored) })
-	else state.view.resize(size)
+	if (message.type === run_board_serve_view.SIZE_KIND) sized(state, message, start)
+	else pressed(state.view, message)
 }
 
 // A message that is none of a key, a size or a ping is dropped.

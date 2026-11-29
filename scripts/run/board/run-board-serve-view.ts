@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { SectionKey, TerminalSize } from './run-board-fit'
 import { run_board_icons } from './run-board-icons'
-import { run_board_keys, type KeyInput } from './run-board-keys'
+import { run_board_keys, type Controls, type KeyInput } from './run-board-keys'
 import { run_board_live } from './run-board-live'
 import { run_board_paint } from './run-board-paint'
 import type { Shared } from './run-board-serve-hub'
@@ -64,9 +64,13 @@ interface ViewHost {
 	shared: Shared
 }
 
+// `flip_sound` and `show_theme` are the page's buttons: the sound switch flipped and a theme shown as
+// the board's own keys do it (`run-board-keys.ts` → `Controls`).
 interface View {
 	key: (chunk: string) => void
 	resize: (size: TerminalSize) => void
+	flip_sound: () => void
+	show_theme: (value: ThemeValue) => void
 	close: () => void
 }
 
@@ -78,14 +82,18 @@ interface ViewState {
 	size: TerminalSize
 	stage: Stage
 	on_key: ((chunk: string) => void) | undefined
+	flip: (() => void) | undefined
+	show: ((value: ThemeValue) => void) | undefined
 	ending: AbortController
 }
 
 const KIBIBYTE = 1024
 const MAX_QUEUED_BYTES = KIBIBYTE * KIBIBYTE
-// The control messages: the size the view is drawn at from here on, and what the browser is to keep.
+// The control messages: the size the view is drawn at from here on, what the browser is to keep, and
+// the state its buttons show — the theme shown and the sound switch, each as it changes.
 const SIZE_KIND = 'size' as const
 const SAVE_KIND = 'save' as const
+const STATE_KIND = 'state' as const
 const ENCODER = new TextEncoder()
 
 function sized(size: TerminalSize): string {
@@ -118,6 +126,21 @@ function write(state: ViewState, viewer: Viewer, bytes: string): void {
 	if (state.stage === 'live') viewer.send(ENCODER.encode(bytes))
 }
 
+// The page's buttons told what they show.
+function said_state(viewer: Viewer, state: Readonly<Record<string, unknown>>): void {
+	viewer.send(JSON.stringify({ type: STATE_KIND, ...state }))
+}
+
+// The launch's switch: `--sound`'s, else the account's saved one; none where neither says.
+function launch_sound(host: ViewHost): boolean | undefined {
+	return host.board.keys?.store?.load_sound?.()
+}
+
+// The sound switch the view starts with: its browser's, else the launch's, else on.
+function sound_of(host: ViewHost, stored: Stored): boolean {
+	return stored.sound ?? launch_sound(host) ?? true
+}
+
 // The view's store, its backend the browser: read from what the page sent, saved by a message the page
 // writes into its storage. With nothing kept, the folds and the sound switch are the server's own
 // store's as it reads them — the account's, the switch `--sound`'s where the launch set it.
@@ -126,16 +149,15 @@ function store_of(host: ViewHost, viewer: Viewer, stored: Stored): KeyInput['sto
 		viewer.send(JSON.stringify({ type: SAVE_KIND, ...kept }))
 	}
 
-	const launch = host.board.keys?.store
-
 	return {
-		load: () => stored.folded ?? launch?.load() ?? new Set(),
+		load: () => stored.folded ?? host.board.keys?.store?.load() ?? new Set(),
 		save: (folded) => {
 			save({ folded: [...folded] })
 		},
-		load_sound: () => stored.sound ?? launch?.load_sound?.() ?? true,
+		load_sound: () => sound_of(host, stored),
 		save_sound: (sound) => {
 			save({ sound })
+			said_state(viewer, { sound })
 		},
 		save_theme: (theme) => {
 			save({ theme })
@@ -155,8 +177,24 @@ function viewer_keys(on_data: (chunk: string) => void): (chunk: string) => void 
 	}
 }
 
-function keys_of(state: ViewState, store: KeyInput['store']): KeyInput {
+// What the page's buttons work the board by, and how they are told the theme it shows.
+function controls_of(viewer: Viewer, state: ViewState): Controls {
 	return {
+		sound: (flip) => {
+			state.flip = flip
+		},
+		theme: (show) => {
+			state.show = show
+		},
+		shown: (theme) => {
+			said_state(viewer, { theme })
+		},
+	}
+}
+
+function keys_of(state: ViewState, store: KeyInput['store'], controls: Controls): KeyInput {
+	return {
+		controls,
 		is_tty: true,
 		raw: ignore,
 		listen: (on_data) => {
@@ -184,7 +222,7 @@ function ports_of(host: ViewHost, viewer: Viewer, state: ViewState, seat: Seat):
 		size: () => state.size,
 		is_tty: true,
 		color_depth: () => run_board_paint.RGB_COLOR_DEPTH,
-		keys: keys_of(state, store_of(host, viewer, seat.stored)),
+		keys: keys_of(state, store_of(host, viewer, seat.stored), controls_of(viewer, state)),
 		gather: async () => await host.shared.read(state),
 		sleep: async (ms) => {
 			await sleep(ms, undefined, { signal: state.ending.signal })
@@ -240,21 +278,31 @@ async function drawn(host: ViewHost, viewer: Viewer, state: ViewState, seat: Sea
 	}
 }
 
-// The view of `viewer`, drawing from here on: told its size first, then sent the bytes its board
-// writes — the ones that enter the screen, then its frames.
-function open(host: ViewHost, viewer: Viewer, seat: Seat): View {
-	const state: ViewState = {
+function fresh(seat: Seat): ViewState {
+	return {
 		size: seat.size,
 		stage: 'live',
 		on_key: undefined,
+		flip: undefined,
+		show: undefined,
 		ending: new AbortController(),
 	}
+}
+
+// The view of `viewer`, drawing from here on: told its size first, then sent the bytes its board
+// writes — the ones that enter the screen, then its frames.
+function open(host: ViewHost, viewer: Viewer, seat: Seat): View {
+	const state = fresh(seat)
+	const { stored } = seat
 
 	viewer.send(sized(seat.size))
+	said_state(viewer, { theme: theme_of(host, stored) ?? '', sound: sound_of(host, stored) })
 	void drawn(host, viewer, state, seat)
 
 	return {
 		key: (chunk) => state.on_key?.(chunk),
+		flip_sound: () => state.flip?.(),
+		show_theme: (value) => state.show?.(value),
 		// The size is said before the frames drawn at it, so the page resizes between the two.
 		resize: (size) => {
 			state.size = size

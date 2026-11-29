@@ -7,7 +7,9 @@
 // word — and `save`, what this browser is to keep. The page sends the size its window fits and the keys
 // typed. `?stats` in the address shows where a lag comes from (`run-board-serve-stats.ts`).
 //
-// A third control message, `sound`, is the view's sounds, played here (`run-board-serve-audio.ts`).
+// A third control message, `sound`, is the view's sounds, played here (`run-board-serve-audio.ts`),
+// and a fourth, `state`, what the page's buttons show (`run-board-serve-controls.ts`). The text size
+// those buttons set is the terminal's font size, kept with the rest and read by the page alone.
 //
 // The folds, the theme and the sound switch are this browser's own: kept in its `localStorage` under
 // `STORE_KEY`, sent
@@ -16,6 +18,7 @@
 // (private mode) draws the board without keeping anything.
 
 import { run_board_serve_audio } from './run-board-serve-audio'
+import { run_board_serve_controls } from './run-board-serve-controls'
 import { run_board_serve_seat } from './run-board-serve-seat'
 import { run_board_serve_stats } from './run-board-serve-stats'
 
@@ -25,11 +28,13 @@ const PAGE = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>josh run:board</title>
 <link rel="stylesheet" href="/xterm.css">
 <style>
 html, body { height: 100%; margin: 0; background: #000; overflow: hidden; }
-#board { height: 100%; }
+#board { height: 100%; height: 100dvh; }
+${run_board_serve_controls.CONTROLS_STYLE}
 #notice {
 	position: fixed; top: 0; left: 0; right: 0; z-index: 10; padding: 6px 12px;
 	background: #7a1f1f; color: #fff; font: 13px Menlo, Monaco, Consolas, monospace;
@@ -39,12 +44,14 @@ html, body { height: 100%; margin: 0; background: #000; overflow: hidden; }
 <body>
 <div id="board"></div>
 <div id="notice" hidden>run:board is not running here — retrying…</div>
+${run_board_serve_controls.CONTROLS_HTML}
 <script src="/xterm.js"></script>
 <script src="/addon-fit.js"></script>
 <script src="/addon-webgl.js"></script>
 <script src="/addon-unicode11.js"></script>
 <script>${run_board_serve_stats.STATS_SCRIPT}</script>
 <script>${run_board_serve_audio.AUDIO_SCRIPT}</script>
+<script>${run_board_serve_controls.CONTROLS_SCRIPT}</script>
 <script>
 const RETRY_MS = 1000
 const STORE_KEY = '${STORE_KEY}'
@@ -54,18 +61,20 @@ const terminal = new Terminal({
 	cursorBlink: false,
 	scrollback: 0,
 	fontFamily: 'Menlo, Monaco, "SF Mono", Consolas, "DejaVu Sans Mono", monospace',
-	fontSize: 14,
+	fontSize: board_controls.zoom_of(stored()),
 	theme: { background: '#000000' },
 })
 const fit = new FitAddon.FitAddon()
 const notice = document.getElementById('notice')
+const board = document.getElementById('board')
 let socket
+let last_size
 
 terminal.loadAddon(fit)
 // The board counts an emoji as two cells, as Unicode 11's widths do; xterm.js's own table counts one.
 terminal.loadAddon(new Unicode11Addon.Unicode11Addon())
 terminal.unicode.activeVersion = '11'
-terminal.open(document.getElementById('board'))
+terminal.open(board)
 
 // The DOM renderer of the page draws where WebGL is refused or lost; the stats say which draws.
 try {
@@ -103,6 +112,7 @@ function keep(message) {
 	if (Array.isArray(message.folded)) kept.folded = message.folded
 	if (typeof message.theme === 'string') kept.theme = message.theme
 	if (typeof message.sound === 'boolean') kept.sound = message.sound
+	if (Number.isInteger(message.zoom)) kept.zoom = message.zoom
 
 	try {
 		localStorage.setItem(STORE_KEY, JSON.stringify(kept))
@@ -111,21 +121,57 @@ function keep(message) {
 	}
 }
 
-// The first size of a connection carries what this browser kept, which the board starts from.
+// What the board starts from: what this browser kept, but the text size, which is the page's alone.
+function kept_for_board() {
+	const kept = stored()
+
+	if (kept === undefined) return undefined
+	const { zoom, ...rest } = kept
+
+	return rest
+}
+
+// The first size of a connection carries what this browser kept, which the board starts from; a later
+// one is said only where it differs from the last said, so a window and its viewport resizing together
+// say one size.
 function report_size(is_first) {
 	const size = fit.proposeDimensions()
 
 	if (size === undefined) return
-	send({ type: 'size', columns: size.cols, rows: size.rows, stored: is_first ? stored() : undefined })
+	const said = size.cols + 'x' + size.rows
+
+	if (!is_first && said === last_size) return
+	last_size = said
+	send({ type: 'size', columns: size.cols, rows: size.rows, stored: is_first ? kept_for_board() : undefined })
 }
 
-// A size is queued behind the bytes already written, so it lands between the frames the board sent it
-// between; a pong is the stats' own.
+// The text size is the terminal's font size: kept here, and the size the window now fits said to the
+// board, which lays itself out again.
+function set_zoom(size) {
+	terminal.options.fontSize = size
+	keep({ zoom: size })
+	report_size(false)
+}
+
+// The terminal fills what of the window is in sight — less while an on-screen keyboard is up or a
+// phone's address bar shows — and the board is told the size that fits it.
+function fit_viewport() {
+	board.style.height = visualViewport.height + 'px'
+	report_size(false)
+}
+
+const CONTROLS = {
+	pong: (message) => board_stats?.pong(message.at),
+	save: keep,
+	sound: (message) => board_audio.take(message),
+	state: (message) => board_controls.state(message),
+	// A size is queued behind the bytes already written, so it lands between the frames the board sent
+	// it between.
+	size: (message) => terminal.write('', () => terminal.resize(message.columns, message.rows)),
+}
+
 function control(message) {
-	if (message.type === 'pong') board_stats?.pong(message.at)
-	else if (message.type === 'save') keep(message)
-	else if (message.type === 'sound') board_audio.take(message)
-	else if (message.type === 'size') terminal.write('', () => terminal.resize(message.columns, message.rows))
+	if (Object.hasOwn(CONTROLS, message.type)) CONTROLS[message.type](message)
 }
 
 function typed(data) {
@@ -162,7 +208,17 @@ function connect() {
 terminal.onData(typed)
 terminal.onBinary(typed)
 board_stats?.attach(terminal, send)
+board_controls.attach({
+	send,
+	set_zoom,
+	zoom: terminal.options.fontSize,
+	audio: board_audio,
+	focus: () => terminal.focus(),
+})
 addEventListener('resize', () => report_size(false))
+if (window.visualViewport !== undefined && window.visualViewport !== null) {
+	visualViewport.addEventListener('resize', fit_viewport)
+}
 connect()
 terminal.focus()
 </script>

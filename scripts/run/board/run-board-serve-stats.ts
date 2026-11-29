@@ -22,7 +22,7 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 	const box = document.createElement('pre')
 	let renderer = 'dom'
 
-	box.style.cssText = 'position:fixed;right:0;bottom:0;z-index:11;margin:0;padding:6px 10px;' +
+	box.style.cssText = 'position:fixed;left:0;bottom:0;z-index:11;margin:0;padding:6px 10px;' +
 		'background:rgba(0,0,0,.8);color:#9f9;font:11px/1.35 Menlo,Monaco,Consolas,monospace;pointer-events:none'
 	document.body.append(box)
 

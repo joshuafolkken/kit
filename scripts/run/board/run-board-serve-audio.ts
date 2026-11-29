@@ -82,10 +82,20 @@ const board_audio = (() => {
 		else if (message.op === 'warm') buffer_of(message.key).catch(() => undefined)
 	}
 
+	// Whether the browser has not let the page sound yet; never where it has no audio at all.
+	function is_locked() {
+		return context !== undefined && context.state !== 'running'
+	}
+
+	// Told each time the browser lets the page sound, or stops letting it.
+	function on_change(listener) {
+		context?.addEventListener('statechange', listener)
+	}
+
 	addEventListener('keydown', unlock, true)
 	addEventListener('pointerdown', unlock, true)
 
-	return { take, silence }
+	return { take, silence, unlock, is_locked, on_change }
 })()
 `
 
