@@ -14,6 +14,8 @@ opening line, typing voice, typed end, sound score) and a module the theme host 
 | [What a theme carries](theme-rules.md) | Deciding a theme's items, events, places, timing, names |
 | [Sound](theme-sound.md) | Deciding and building its sounds |
 | [From video](theme-video.md) | Finding and measuring the original's look and sound |
+| [Fidelity](theme-fidelity.md) | The three stages; a scene; auditing; the closing list |
+| [Finishing](theme-finish.md) | The finish stage: wording, reading time, placing, working |
 | [Wiring](theme-wiring.md) | Placing the look by kit's layout and checking it |
 | [Split](theme-split.md), [render cost](render-cost.md) | Filing |
 
@@ -34,14 +36,17 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 
 - Candidates: #8384.
 - Decide every item of [what a theme carries](theme-rules.md) → "Checklist" before asking for approval.
-- Names of the work may be written as text on the board (the user's decision, 2026-11-27). No asset
+- Names of the work as text on the board → [finishing](theme-finish.md) → "Wording". No asset
   file and no recorded sound of the work in the repository (#8365, [sound](theme-sound.md)).
 - A logo: an exact copy of the work's logo in the repository is the user's call per theme — ask. A
   plain mark drawn in characters needs no asking.
 
 ## 2. Measure the original
 
-- Reproduce first, then add one touch (`principles.md` → "reproduce-first").
+- The study stage ([fidelity](theme-fidelity.md) → "Three stages"): reproduce the original
+  faithfully, stricter than `principles.md` → "reproduce-first": invent no element, shape, motion,
+  value or sound. A degraded copy is not acceptable.
+- An addition of our own → none: such touches are the user's, in the finish stage.
 - Find and read the original yourself from video: [from video](theme-video.md). Do not ask the user
   for timestamps or screenshots.
 - Write down colors (hex), characters, speeds and the order of motion. Keep only the numbers.
@@ -60,6 +65,7 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 - Decide yourself how what you found maps to IDLE / PROGRESS / ROW / NOTICE / OPENING / ENDING and
   the ground look, and build. The user reviews the result, not a menu of options.
 - Keep the board's paces (a letter every 50 ms, a spinner frame every 80 ms).
+- Name each part's source in its code comment: [from video](theme-video.md) → "Catalogue".
 - Place every part by kit's layout and check it on real bases: [wiring](theme-wiring.md).
 - Sound: decide it by waveform values ([sound](theme-sound.md)).
 
@@ -72,15 +78,50 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
   motion: check places on a text capture and say which parts you checked.
 - Take fixes as "the theme's key and the event's key". When an instruction reads two ways, say how
   you read it and go on.
-- Report every departure from the original or the brief, and every invented word or value. Report
-  additions nobody asked for apart and ask whether to keep them.
+- Report every departure from the original or the brief and every value chosen to fill a
+  measurement gap; list an addition already built apart.
 - Before a change the user "may revert", keep a copy of the current version under another name.
 
 ## 5. File the Issue once the user decides
 
-- Only after the user says to file it (`kickoff new`). The brief carries the decided numbers and the
-  existing behavior that must not change, and lists the items kept as in the original apart from the
-  items changed on purpose.
+- Only after the finish stage, when the user says to file it (`kickoff new`). The Issue describes
+  the theme as it then is: an homage with the user's own design. Scope: the branch taken in
+  unchanged, plus tests, gate and review.
+- Two cases:
+  - The look exists only as a description or a demo, and a lane will build it → the bullets from
+    "The brief carries the decided numbers" to "leaves the existing themes' look unchanged" and
+    "Split into children" apply.
+  - The theme is built and decided on a work branch (`wip/<name>`) → the Issue only lands that
+    branch: "Landing" below applies, and those detailed-body bullets (functions to read, color
+    assignment, rejected variants, numbers) are not written.
+- Landing — the body is short and holds only:
+  - the branch and the commit to take in;
+  - this sentence: "Look, sound and wording are whatever that commit's code does. Nothing in this
+    body or in the comments is a reason to change an effect. What may change, and the acceptance:
+    `prompts/collaboration-workflow/principles.md` → "consult-vs-execute"." (There: tests; lint,
+    type and quality-limit reshaping with no behavior change; merging main. The output recorded
+    right after taking the branch in equals the output at the PR.)
+  - what is known to need adjusting for the tests and the gate: stale tests, sources without tests,
+    emptied shell files to delete, goldens to re-record, document byte-budget tests;
+  - the correspondence table below.
+- Not written in a landing body: an explanation of the implementation, expected results, per-effect
+  acceptance criteria — the code carries them.
+- An Issue that carries stale plans or refusals for the same branch → close it and file a new one,
+  never rewrite it. Closing is the user's instruction to give.
+- Both cases: the 0-hit search, the correspondence table, the golden replay and the motion test
+  below.
+- Before handing the branch over → search the theme's sources, tests and goldens for every name on
+  the replace list ([finishing](theme-finish.md) → "Wording"), letter-spaced forms too → 0 hits. A
+  name kept on the user's decision → list it with the reason.
+- The Issue body and the PR body carry a correspondence table:
+  - words replaced (original → now);
+  - effects and sounds changed from the original;
+  - words kept on the user's decision, each with its reason;
+  - sounds ([sound](theme-sound.md) → "The original's sound"): a sound effect "synthesised from
+    measured values, no recording"; a tune "original's note sequence → arranged".
+- Found but not started in the session → out of the brief; list it in the reply for the user.
+- The brief carries the decided numbers and the existing behavior that must not change, and lists
+  the items kept as in the original apart from the items changed on purpose.
 - **The Issue body names the work tree or commit that holds the look**, never a later comment — #8354
   started implementing before a comment was read. Write: colors, characters, speeds and odds follow
   that code; what it lacks (disable conditions, simultaneous typing, existing behavior) follows the
@@ -118,6 +159,14 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
   `prompts/collaboration-workflow/principles.md` → "consult-vs-execute".
 - Two defects of one shape → stop fixing one at a time; find that shape in every theme's code.
 - Read a request no wider than it is: fixing a value shown as `--` changes no effect.
+- A request on look, effects or sound that holds for every theme → write it into this skill in the
+  same work, unasked; say in the reply what was added.
+- A request for one theme, clearly a rule for all → the same. Ask only where it collides with a
+  rule of the user's or may not be general.
+- A rule added to this skill → trim or merge no existing sentence to make room; put it in the file
+  it belongs to. That file at its byte ceiling → split the rules into a new file read on demand (its
+  row in the "Read | When" table), or raise the ceiling by the smallest step — the user's standing
+  permission (2026-11-29); report which.
 
 ## Examples
 

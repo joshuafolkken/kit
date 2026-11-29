@@ -32,7 +32,7 @@ describe('run_board_theme_rk800_panel.idle', () => {
 		const draw = draw_at('i', CHAPTERS_PAGE)
 
 		idle(draw, AT_REST)
-		expect(panel_text(draw.grid, 1)).toContain('C H A P T E R S')
+		expect(panel_text(draw.grid, 1)).toContain('L A N E S')
 	})
 
 	it('shows the status page, the mark and a chevron a hit through a NOTICE', () => {
@@ -41,8 +41,8 @@ describe('run_board_theme_rk800_panel.idle', () => {
 
 		idle(draw, look)
 
-		expect(panel_text(draw.grid, 0)).toContain('SOFTWARE INSTABILITY ▲')
-		expect(panel_text(draw.grid, 5)).toContain('DEVIANT STABILIZING')
+		expect(panel_text(draw.grid, 0)).toContain('PIPELINE INSTABILITY ▲')
+		expect(panel_text(draw.grid, 5)).toContain('DIVERGED STABILIZING')
 		expect([3, 4, 5].map((y) => panel_text(draw.grid, y).charAt(RIGHT))).toStrictEqual([
 			'▲',
 			'▲',

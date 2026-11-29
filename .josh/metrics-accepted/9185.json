@@ -1,0 +1,9 @@
+{
+	"reason": "#9185 lands the rk800 theme as built on its work branch: new scene modules (guide, grid, light, lock, mode, recon, clues), sound layers measured from the source (bed, tones, lines, wall) and their tests; the board-theme skill gains the three-stage, finishing and landing rules in two new documents",
+	"date": "2026-11-29",
+	"growth": {
+		"scripts.code_lines": 1260,
+		"ai_cost.on_demand_bytes": 13903,
+		"prose.long_paragraphs": 2
+	}
+}

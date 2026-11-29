@@ -1,25 +1,17 @@
 // The rk800 theme's later tables (`run-board-theme-rk800-data.ts` holds the first): the small
 // corner notices, the lanes' LEDs and the ENDING's results screen.
 
-// The small notices: one line on the THROUGHPUT rule, left of the level; `fade` ticks in, `hold`
-// ticks held (two seconds), `fade` ticks out. `fall_lead` is how long before a NOTICE ends the
-// falling notice starts, `every` the period the rising one returns on while the board's level
-// stands above calm, `min_x` the column the rule's own label is clear of.
+// The small notice: one line on the THROUGHPUT rule, left of the level; `fade` ticks in, `hold`
+// ticks held (two seconds), `fade` ticks out. `fall_lead` is how long before a NOTICE ends it
+// starts, `min_x` the column the rule's own label is clear of.
 const NOTE = {
 	fade: 3,
 	hold: 40,
 	gap: 1,
 	min_x: 20,
 	fall_lead: 30,
-	every: 600,
-	words: 'SOFTWARE INSTABILITY',
+	words: 'PIPELINE INSTABILITY',
 	up: '∧',
-	down: '∨',
-	path_sign: '▣',
-	path: 'PATH UNLOCKED',
-	// unconfirmed on the source: the words of a finished analysis.
-	done_sign: '◇',
-	done: 'ANALYSIS COMPLETE',
 }
 
 // The lanes' LEDs: how far the quiet tones are taken from the LED's blue to the night.
@@ -56,8 +48,8 @@ const RESULTS = {
 	digit_rows: 3,
 	block_gap: 5,
 	block_min: 9,
-	word: 'MISSION',
-	rest: 'SUCCESSFUL',
+	word: 'BACKLOG',
+	rest: 'CLEARED',
 	captions: { lanes: 'LANES', running: 'RUNNING', events: 'EVENTS', hours: 'HOURS' },
 	hour_minutes: 60,
 	day_hours: 24,
@@ -67,9 +59,21 @@ const RESULTS = {
 // A menu's entrance: the ticks between its items' bars, the pause before their labels, and a fade.
 const ENTER = { step: 2, pause: 2, fade: 4 }
 
-// ROW's clue cards: where along the timeline their ticks stand.
-const CARD_AT = { first: 0.3, second: 0.55, third: 0.85 }
+// ROW's moments and clues are `run-board-theme-rk800-clues.ts`.
 
-const run_board_theme_rk800_tables = { CARD_AT, ENTER, LED, NOTE, RESULTS }
+// ROW's padlock (video JASyd9kQqnM, 370 s; `run-board-theme-rk800-lock.ts`): the ticks after the
+// lane has typed at which its shackle starts to swing clear — this theme's choice, inside the
+// measured 20 to 30 ticks the game's takes to stand open and blue; a ROW's sounds read `open` too —
+// and the ticks its swing takes before its square stands beside it, as the game's takes to stand
+// open (369.50 to 369.70 s).
+const LOCK = { open: 8, swing: 4 }
+
+const run_board_theme_rk800_tables = {
+	ENTER,
+	LED,
+	LOCK,
+	NOTE,
+	RESULTS,
+}
 
 export { run_board_theme_rk800_tables }

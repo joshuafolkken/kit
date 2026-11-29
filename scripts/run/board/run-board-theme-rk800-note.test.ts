@@ -4,20 +4,16 @@ import { run_board_theme_host_fixture } from './run-board-theme-host-fixture'
 import type { DemoKey } from './run-board-theme-host-sample'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { Cell, Grid, ThemeLayout } from './run-board-theme-host-types'
-import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_note } from './run-board-theme-rk800-note'
 import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
 
-// joshuafolkken/kit#9096: the rk800 theme's small corner notices on the THROUGHPUT rule — read off
-// the state of the tick, so a NOTICE's wall raises one and a ROW that has typed unlocks a path.
+// joshuafolkken/kit#9096: the rk800 theme's small notice on the THROUGHPUT rule — read off the state
+// of the tick, shown once over a NOTICE's last ticks and on past its end; a ROW raises none.
 
 const { HOST } = run_board_theme_host_fixture
 const { state_of } = run_board_theme_host_state
 const { note } = run_board_theme_rk800_note
-const { WALL } = run_board_theme_rk800_data
 const { NOTE } = run_board_theme_rk800_tables
-// The demo's events start typing on tick 10.
-const EVENT_START = 10
 // A few ticks into a notice: past its fade in, inside its hold.
 const SETTLED = NOTE.fade + 1
 // Far enough to have typed any of the demo's lines.
@@ -41,6 +37,13 @@ function rule_text(grid: Grid): string {
 	return (grid[HOST.layout.level_spot.y] ?? []).map(([ch]) => ch).join('')
 }
 
+// The ticks of the demo's NOTICE on which the notice's words stand on the rule.
+function noted_ticks(): Array<number> {
+	const ticks = Array.from({ length: LONG_AFTER }, (_, tick) => tick)
+
+	return ticks.filter((tick) => rule_text(drawn_at('n', tick)).includes(NOTE.words))
+}
+
 // The first tick the demo's ROW has finished typing on.
 function row_typed_tick(): number {
 	const ticks = Array.from({ length: LONG_AFTER }, (_, tick) => tick)
@@ -59,28 +62,31 @@ describe('run_board_theme_rk800_note.note', () => {
 		expect(drawn_at('i', SETTLED)).toStrictEqual(HOST.board)
 	})
 
-	it('raises SOFTWARE INSTABILITY on the rule as the wall starts', () => {
-		const text = rule_text(drawn_at('n', EVENT_START + WALL.from + SETTLED))
+	it('raises PIPELINE INSTABILITY on the rule once, for its fades and its hold', () => {
+		const ticks = noted_ticks()
+		const [first = 0] = ticks
 
-		expect(text).toContain(` ${NOTE.up} ${NOTE.words} `)
+		expect(ticks).toHaveLength(NOTE.fade + NOTE.hold + NOTE.fade)
+		expect(ticks.at(-1)).toBe(first + ticks.length - 1)
+		expect(rule_text(drawn_at('n', first + SETTLED))).toContain(` ${NOTE.words} ${NOTE.up} `)
 	})
 
 	it('stands the notice a cell clear of the level', () => {
 		const { x } = HOST.layout.level_spot
-		const text = rule_text(drawn_at('n', EVENT_START + WALL.from + SETTLED))
+		const text = rule_text(drawn_at('n', (noted_ticks()[0] ?? 0) + SETTLED))
 
-		expect(text.slice(0, x - NOTE.gap).endsWith(`${NOTE.words} `)).toBe(true)
+		expect(text.slice(0, x - NOTE.gap).endsWith(` ${NOTE.words} ${NOTE.up} `)).toBe(true)
 	})
 
-	it('unlocks a path once a ROW has typed', () => {
+	it('shows nothing once a ROW has typed', () => {
 		const tick = row_typed_tick() + SETTLED
 
-		expect(rule_text(drawn_at('r', tick))).toContain(`${NOTE.path_sign} ${NOTE.path}`)
+		expect(drawn_at('r', tick)).toStrictEqual(HOST.board)
 	})
 
 	it('gives the notice up where the rule is too short for it', () => {
 		const layout = { ...HOST.layout, level_spot: { ...HOST.layout.level_spot, x: NOTE.min_x } }
 
-		expect(drawn_at('n', EVENT_START + WALL.from + SETTLED, layout)).toStrictEqual(HOST.board)
+		expect(drawn_at('n', (noted_ticks()[0] ?? 0) + SETTLED, layout)).toStrictEqual(HOST.board)
 	})
 })

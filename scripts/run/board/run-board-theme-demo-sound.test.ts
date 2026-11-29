@@ -60,6 +60,40 @@ describe('run_board_theme_demo_sound.demo_typing', () => {
 	})
 })
 
+// A demo run whose PROGRESS, not its ROW, types from tick 0, in the theme `value`.
+function progress_run(value: ThemeRun['value']): ThemeRun {
+	const run = demo_run()
+
+	run.value = value
+	run.demo = {
+		timeline: { notice: [], progress: [{ start: 0, text: ROW_TEXT }], row: [] },
+		entered: 'wopr',
+	}
+
+	return run
+}
+
+describe('run_board_theme_demo_sound PROGRESS trill', () => {
+	const TYPING = { is_on: true, left_ms: (ROW_TEXT.length - TYPED_TICKS - 1) * TICK_MS }
+
+	it('trills while a PROGRESS types in a theme whose score does not sound it whole', () => {
+		expect(demo_typing(progress_run('wopr'), TYPED_TICKS * TICK_MS)).toStrictEqual(TYPING)
+		expect(demo_typing(progress_run(''), TYPED_TICKS * TICK_MS)).toStrictEqual(TYPING)
+	})
+
+	it('keeps the trill off a PROGRESS in rk800, whose cues are its whole sound', () => {
+		expect(demo_typing(progress_run('rk800'), TYPED_TICKS * TICK_MS)).toStrictEqual(SILENT)
+	})
+
+	it('still trills rk800’s ROW', () => {
+		const run = demo_run()
+
+		run.value = 'rk800'
+
+		expect(demo_typing(run, TYPED_TICKS * TICK_MS)).toStrictEqual(TYPING)
+	})
+})
+
 // A run built over the fixture's base, out of demo mode, the board's row `key` typing from tick 0.
 function live_run(key: string): ThemeRun {
 	const run = demo_run()

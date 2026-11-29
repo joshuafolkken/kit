@@ -6,7 +6,6 @@ import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 const { CHOICES, CURSOR, MONTHS, ORDINALS, RGB, WALL, theme_colors } = run_board_theme_rk800_data
 const RGB_TRIPLE = /^(?:\d{1,3});(?:\d{1,3});(?:\d{1,3})$/u
 const CHANNEL_MAX = 255
-const HALF = 2
 
 function is_rgb(color: string): boolean {
 	return RGB_TRIPLE.test(color) && color.split(';').every((part) => Number(part) <= CHANNEL_MAX)
@@ -29,11 +28,11 @@ describe('run_board_theme_rk800_data.theme_colors', () => {
 })
 
 describe('run_board_theme_rk800_data.WALL', () => {
-	it('lands its hits in order, all within the first half of the build', () => {
+	it('lands its hits in order, both within the build', () => {
 		const sorted = [...WALL.hits].toSorted((first, second) => first - second)
 
 		expect(WALL.hits).toStrictEqual(sorted)
-		expect(Math.max(...WALL.hits)).toBeLessThan(WALL.build / HALF)
+		expect(Math.max(...WALL.hits)).toBeLessThan(WALL.build)
 	})
 })
 

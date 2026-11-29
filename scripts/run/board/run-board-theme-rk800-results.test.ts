@@ -4,8 +4,8 @@ import { run_board_theme_rk800_fixture } from './run-board-theme-rk800-fixture'
 import { run_board_theme_rk800_opening } from './run-board-theme-rk800-opening'
 import { run_board_theme_rk800_results } from './run-board-theme-rk800-results'
 
-// joshuafolkken/kit#9096: the rk800 theme's results screen in the ENDING — the title, MISSION
-// SUCCESSFUL and the run's own numbers on the light bars.
+// joshuafolkken/kit#9096: the rk800 theme's results screen in the ENDING — the title, BACKLOG
+// CLEARED and the run's own numbers on the light bars.
 
 const { results } = run_board_theme_rk800_results
 const { ice_at } = run_board_theme_rk800_opening
@@ -25,7 +25,7 @@ describe('run_board_theme_rk800_results.results', () => {
 		results(draw, FIRST_FIGURE)
 
 		expect(row_text(draw.grid, TITLE_ROW)).toContain('J O S H - R K 8 0 0')
-		expect(row_text(draw.grid, STATUS_ROW)).toContain('MISSION SUCCESSFUL')
+		expect(row_text(draw.grid, STATUS_ROW)).toContain('BACKLOG CLEARED')
 		expect(row_text(draw.grid, CAPTION_ROW).trim()).toBe('LANES')
 	})
 

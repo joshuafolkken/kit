@@ -268,6 +268,42 @@ describe('run_board_sound_score.score_of ROW beats and ring', () => {
 	})
 })
 
+describe('run_board_sound_score.score_of PROGRESS trill and part bed', () => {
+	const OTHER_HZ = 660
+
+	it('keeps the typing trill on a PROGRESS unless the palette sounds it whole', () => {
+		const untrilled = score_of(palette_of({ progress_untrilled: true }))
+
+		expect(score_of(palette_of()).is_progress_trilled).toBe(true)
+		expect(score_of(palette_of({ progress_untrilled: false })).is_progress_trilled).toBe(true)
+		expect(untrilled.is_progress_trilled).toBe(false)
+	})
+
+	it('beds an opening and an ending on the NOTICE’s bed where the palette has no part bed', () => {
+		const plain = palette_of()
+		const same = { ...plain, name: `${plain.name}-same`, part_bed: plain.notice.bed }
+
+		const opening = part_pcm(plain, 'opening')
+
+		expect(loudest(opening)).toBeGreaterThan(0)
+		expect(opening).toStrictEqual(part_pcm(same, 'opening'))
+		expect(part_pcm(plain, 'ending')).toStrictEqual(part_pcm(same, 'ending'))
+	})
+
+	it('beds them on the palette’s part bed, not the NOTICE’s, where it has one', () => {
+		const plain = palette_of()
+		const other = { ...plain.notice.bed, drone: { wave: 'sine' as const, hz: OTHER_HZ, to_hz: HZ } }
+		const own = { ...plain, name: `${plain.name}-own`, part_bed: other }
+		const moved = { ...plain, name: `${plain.name}-moved`, notice: { ...plain.notice, bed: other } }
+
+		const opening = part_pcm(own, 'opening')
+
+		expect(opening).toStrictEqual(part_pcm(moved, 'opening'))
+		expect(part_pcm(own, 'ending')).toStrictEqual(part_pcm(moved, 'ending'))
+		expect(opening).not.toStrictEqual(part_pcm(plain, 'opening'))
+	})
+})
+
 describe('run_board_sound_score helpers', () => {
 	it('lays parts into a track long enough for the last of them', () => {
 		const track = laid([{ at_ms: SOUND_MS, samples: [1, 1], gain: 1 }], 0)

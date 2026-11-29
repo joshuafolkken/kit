@@ -7,7 +7,19 @@ import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 // measured lengths, compounds keeping each part at its moment and level, the hums and the menu pad.
 
 const voice = run_board_sound_palettes_rk800_voice
-const { TICK, PING, CHIME_B, LOW_SWELL, CLICK, compound, menu_pad, partials, swell } = voice
+const {
+	TICK,
+	PING,
+	CHIME_B,
+	LOW_SWELL,
+	CLICK,
+	NOISE_CLICK,
+	compound,
+	menu_pad,
+	partials,
+	swell,
+	through,
+} = voice
 const { loudest } = run_board_sound_score
 const { sample_at, sound_samples } = run_board_sound_voice
 const HZ = 440
@@ -41,6 +53,7 @@ describe('run_board_sound_palettes_rk800_voice vocabulary', () => {
 		[PING, 90],
 		[CHIME_B, 2400],
 		[CLICK, 40],
+		[NOISE_CLICK, 6],
 		[LOW_SWELL, 4000],
 	])('lasts its measured length', (sound, ms) => {
 		expect(sound_samples(sound)).toHaveLength(sample_at(ms))
@@ -74,6 +87,21 @@ describe('run_board_sound_palettes_rk800_voice partials', () => {
 		const first = pad.slice(0, sample_at(PART_AT_MS))
 
 		expect(loudest(first)).toBeGreaterThan(PAD_FLOOR / 2)
+	})
+})
+
+describe('run_board_sound_palettes_rk800_voice.through', () => {
+	const gain = through([
+		[0.5, 1],
+		[1, 0],
+	])
+
+	it('runs straight between its points, from silence up to the first', () => {
+		expect([0, 0.25, 0.5, 0.75, 1].map((share) => gain(share))).toStrictEqual([0, 0.5, 1, 0.5, 0])
+	})
+
+	it('is silent with no point', () => {
+		expect(through([])(0.5)).toBe(0)
 	})
 })
 

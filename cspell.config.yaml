@@ -262,8 +262,36 @@ words:
   # bold header it matches against the plain (unbolded) mention nearby (joshuafolkken/kit#2255).
   - unbolded
   # The rk800 theme's header brand and its timeline that rewinds what it built (joshuafolkken/kit#9096).
-  - CYBERLIFE
+  - CYBERLINES
   - unbuilds
+  # The rk800 theme's menu title, and the maker's name the board-theme skill cites as a coined name
+  # a theme leaves out (`.claude/skills/board-theme/theme-finish.md`).
+  - JOSHKIT
+  - CYBERLIFE
+  # A PROGRESS whose cues are its whole sound keeps the typing trill off: `Palette.progress_untrilled`
+  # (`scripts/run/board/run-board-sound-score.ts`).
+  - untrilled
+  # British spellings in the rk800 theme's sources and the board-theme skill's documents, written
+  # as their measurements' notes were.
+  - analyse
+  - analysed
+  - analysing
+  - authorised
+  - centred
+  - colour
+  - colours
+  - recognisable
+  - synthesise
+  - synthesised
+  # More British spellings and terms of the rk800 theme's sources and the board-theme skill.
+  - goldens
+  - neighbours
+  - recognise
+  - recognised
+  - travelling
+  - unarranged
+  - unsourced
+  - wordmark
   # Wrapped in backticks, as a past participle. `josh epic --add` writes the relation it replaced into
   # the decision record with the chain in a code span, because a line that is nothing but `#A -> #B` is
   # read as a dependency declaration anywhere in an epic body (joshuafolkken/kit#1711) — the code and

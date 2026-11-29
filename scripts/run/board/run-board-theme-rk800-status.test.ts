@@ -33,13 +33,13 @@ describe('run_board_theme_rk800_status.status_page', () => {
 		expect(panel_text(draw.grid, 5)).toContain('STATUS STABLE')
 	})
 
-	it('reads a building wall as deviant and destabilizing, whole at once', () => {
+	it('reads a building wall as diverged and destabilizing, whole at once', () => {
 		const draw = draw_at('i', 0)
 
 		status_page(stage_of(draw), 0, 0, ALARM)
 
 		expect(panel_text(draw.grid, 2)).toContain('∨')
-		expect(panel_text(draw.grid, 5)).toContain('DEVIANT DESTABILIZING')
+		expect(panel_text(draw.grid, 5)).toContain('DIVERGED DESTABILIZING')
 	})
 
 	it('draws the number on one row on a six-row panel', () => {
