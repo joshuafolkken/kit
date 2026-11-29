@@ -28,6 +28,9 @@ import { run_board_theme_run } from './run-board-theme-run'
 
 // How much of the buttons shows while nobody is at them — the one number to turn for their idle look.
 const IDLE_OPACITY = 0.25
+// The same where the main pointer cannot hover or is a finger: nothing reveals the buttons there, so
+// they show more of themselves while idle.
+const IDLE_OPACITY_TOUCH = 0.6
 const NO_THEME_LABEL = 'none'
 const THEMES = run_board_theme_run.THEME_VALUES.map((value) => ({
 	value,
@@ -41,6 +44,7 @@ const CONTROLS_STYLE = `
 	opacity: ${String(IDLE_OPACITY)}; transition: opacity .2s; touch-action: manipulation;
 	user-select: none; -webkit-user-select: none; pointer-events: none;
 }
+@media (hover: none), (pointer: coarse) { #controls { opacity: ${String(IDLE_OPACITY_TOUCH)}; } }
 #controls.awake, #controls.open, #controls:focus-within { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { #controls { transition: none; } }
 #controls button, #theme-menu { pointer-events: auto; }

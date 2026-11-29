@@ -34,7 +34,7 @@ const PAGE = `<!doctype html>
 <link rel="stylesheet" href="/xterm.css">
 <style>
 html, body { height: 100%; margin: 0; background: #000; overflow: hidden; }
-#board { height: 100%; height: 100dvh; }
+#board { height: 100%; height: 100dvh; overflow: hidden; }
 ${run_board_serve_controls.CONTROLS_STYLE}
 ${run_board_serve_splash.SPLASH_STYLE}
 #notice {
