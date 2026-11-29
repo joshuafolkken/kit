@@ -1,5 +1,7 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { run_board_faint } from './run-board-faint'
+import { run_board_fold } from './run-board-fold'
+import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
 import type { BoardLinks } from './run-board-link'
 import { run_board_row_key } from './run-board-row-key'
@@ -43,6 +45,8 @@ interface NoticeFields extends Pick<BoardLinks, 'link'>, StandingHeader {
 	notice?: Notice | undefined
 	// Where the board types rows (`run-board-type-rows.ts`).
 	is_keyed?: boolean | undefined
+	// Where the board reads clicks (`run-board-mouse.ts`), so the switch is marked for one.
+	is_clickable?: boolean | undefined
 }
 
 function is_same(left: Cause, right: Cause): boolean {
@@ -98,6 +102,13 @@ function words_of(fields: NoticeFields): readonly [string, string] {
 	return run_board_standing.slot_of(fields) ?? notice_words(fields)
 }
 
+// The switch's icon, marked for a click as `s` where the board reads clicks (joshuafolkken/kit#9198).
+function switch_of(is_sound_on: boolean, is_clickable: boolean): string {
+	const icon = is_sound_on ? SOUND_ON : SOUND_OFF
+
+	return is_clickable ? run_board_hit_mark.marked(run_board_fold.SOUND_KEY, icon) : icon
+}
+
 // 🔊 or 🔇 where the board reads the switch, then the slot. Where the board types rows the words carry
 // their key behind the switch, so they type when the slot changes and not when only the switch flips
 // (joshuafolkken/kit#8114).
@@ -109,7 +120,7 @@ function part_of(fields: NoticeFields): string {
 
 	if (is_sound_on === undefined) return slot
 
-	return `${is_sound_on ? SOUND_ON : SOUND_OFF} ${slot}`
+	return `${switch_of(is_sound_on, fields.is_clickable === true)} ${slot}`
 }
 
 // The key `part_of` gives the words, so a frame knows them typed; none where it gives none.

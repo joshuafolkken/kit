@@ -13,7 +13,8 @@ and write "unchecked by ear". The user listens and adjusts.
 - Typing and the other sounds may overlap.
 - Each sound plays at a fixed moment on the event's timeline; a one-time sound plays once however
   many frames are skipped.
-- The sound switch (`s`) silences every sound.
+- The sound switch (`s`, or a click on the header's 🔊 / 🔇 or the key line's `s: sound`) silences
+  every sound.
 - In demo mode the effect a key starts sounds; the real events behind it do not.
 - No recorded file: every sound is a computed waveform.
 

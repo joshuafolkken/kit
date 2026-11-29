@@ -60,14 +60,19 @@ interface Redraw {
 // A run's header, always over its laid-out rows.
 type LaidHeader = BoardHeader & { layout: BoardLayout }
 
-type PortHeader = Pick<BoardHeader, 'form' | 'spinner' | 'is_keyed' | 'theme' | 'is_sound_on'>
+type PortHeader = Pick<
+	BoardHeader,
+	'form' | 'spinner' | 'is_keyed' | 'is_clickable' | 'theme' | 'is_sound_on'
+>
 
-// What the header reads off the board's own ports: only a live board reads the sound switch.
+// What the header reads off the board's own ports: only a live board reads the sound switch, and only
+// one that reads clicks marks it for one.
 function port_header(ports: DrawPorts): PortHeader {
 	return {
 		form: ports.form,
 		spinner: ports.is_tty ? SPOT : undefined,
 		is_keyed: ports.types_rows === true,
+		is_clickable: ports.hits !== undefined,
 		theme: ports.theme,
 		is_sound_on: ports.sound?.(),
 	}

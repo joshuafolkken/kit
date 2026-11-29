@@ -83,7 +83,7 @@ interface Framings {
 // The keys are named under it where a person can type them. What the tick would write over its frame
 // is left to the frame loop's layers, so the terminal gets one write per frame (joshuafolkken/kit#8826).
 function framed(ports: BoardPorts, framing: Framing): BoardPorts {
-	const keys = ports.folded === undefined ? [] : [run_board_fold.KEYS_LINE]
+	const keys = run_board_fold.keys_of(ports)
 
 	return {
 		...ports,

@@ -8,7 +8,7 @@ import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
 import type { BoardLayout, BoardRow } from './run-board-layout'
 import type { CueName } from './run-board-sound-cues'
-import type { BoardState } from './run-board-state'
+import type { BoardPorts, BoardState } from './run-board-state'
 import { run_board_theme_run } from './run-board-theme-run'
 import { run_board_tick } from './run-board-tick'
 import { run_board_tick_draw } from './run-board-tick-draw'
@@ -98,6 +98,7 @@ interface SoundDraw {
 	is_on: boolean
 	state?: BoardState
 	rows?: ReadonlyArray<BoardRow>
+	hits?: BoardPorts['hits']
 }
 
 interface SoundDrawn {
@@ -106,10 +107,10 @@ interface SoundDrawn {
 }
 
 // The header's three lines a live redraw over `rows` writes with the sound switch at `is_on`.
-function header_drawn({ is_on, state = planned(), rows }: SoundDraw): SoundDrawn {
+function header_drawn({ is_on, state = planned(), rows, hits }: SoundDraw): SoundDrawn {
 	const { ports, frames } = harness(LOCAL, [])
 	const run_layout = layout_for(state, LOCAL, START)
-	const sound_ports = { ...ports, sound: (): boolean => is_on }
+	const sound_ports = { ...ports, sound: (): boolean => is_on, hits }
 	const drawn = drawn_from(
 		state,
 		LOCAL,
@@ -329,5 +330,15 @@ describe('run_board_tick_draw clicks', () => {
 		run_board_tick_draw.draw(ports, [run_board_hit_mark.marked('l', 'lanes')])
 
 		expect(frames).toStrictEqual(['lanes\n'])
+	})
+
+	// joshuafolkken/kit#9198: the header's sound switch is a span a click types `s` on.
+	it('reads a click on the sound switch as s, the header drawn as it is without one', () => {
+		const hits = run_board_hit.holder_of()
+		const clicked = header_drawn({ is_on: true, hits })
+		const sound = hits.current.hits.filter((hit) => hit.action === 's')
+
+		expect(clicked.lines).toStrictEqual(header_drawn({ is_on: true }).lines)
+		expect(sound.map((hit) => hit.row)).toStrictEqual([2])
 	})
 })

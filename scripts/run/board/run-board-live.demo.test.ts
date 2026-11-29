@@ -22,6 +22,7 @@ const FOLD_KEYS = run_board_fold.KEYS_LINE.trim()
 const PANE: TerminalSize = { rows: 24, columns: 80 }
 const SHORT: TerminalSize = { rows: 8, columns: 80 }
 const EXIT = '/ EXIT'
+const SOUND_WORDS = 's: sound'
 const SELECTOR = [
 	'',
 	'  [0] none - [s] IDLE',
@@ -35,8 +36,8 @@ afterEach(() => {
 	vi.unstubAllEnvs()
 })
 
-// A keyboard `type` hands keys to.
-function keyboard(): { input: KeyInput; type: (chunk: string) => void } {
+// A keyboard `type` hands keys to, its sound switch on and each switch it saves pushed to `saved`.
+function keyboard(saved: Array<boolean>): { input: KeyInput; type: (chunk: string) => void } {
 	const held: { on_data: ((chunk: string) => void) | undefined } = { on_data: undefined }
 	const input: KeyInput = {
 		is_tty: true,
@@ -46,20 +47,47 @@ function keyboard(): { input: KeyInput; type: (chunk: string) => void } {
 		},
 		close: () => undefined,
 		interrupt: () => undefined,
+		store: {
+			load: () => new Set(),
+			save: () => undefined,
+			load_sound: () => true,
+			save_sound: (is_on) => {
+				saved.push(is_on)
+			},
+		},
 	}
 
 	return { input, type: (chunk) => held.on_data?.(chunk) }
 }
 
+// A key typed as a redraw begins, or one read off the screen that redraw began on.
+type Press = string | ((screen: Cells) => string)
+
+function typed_of(press: Press | undefined, screen: Cells): string {
+	if (typeof press === 'function') return press(screen)
+
+	return press ?? ''
+}
+
+// A left press on the key line's `s: sound`.
+function sound_click(screen: Cells): string {
+	const lines = lines_of(screen)
+	const row = lines.findIndex((line) => line.includes(SOUND_WORDS))
+	const column = (lines[row] ?? '').indexOf(SOUND_WORDS)
+
+	return `\u{1B}[<0;${String(column + 1)};${String(row + 1)}M`
+}
+
 // The board watched while `presses` are typed, one as each redraw begins; the screen as each redraw
 // began — the one after a press shows what that press drew — and the one the board left.
 async function watched(
-	presses: ReadonlyArray<string>,
+	presses: ReadonlyArray<Press>,
 	size: TerminalSize = PANE,
+	saved: Array<boolean> = [],
 ): Promise<Array<Cells>> {
 	vi.stubEnv('FORCE_COLOR', '3')
 	const board = harness(LOCAL, [plan_titled('a')])
-	const { input, type } = keyboard()
+	const { input, type } = keyboard(saved)
 	const screens: Array<Cells> = []
 	const ports = {
 		...board.ports,
@@ -68,8 +96,10 @@ async function watched(
 		size: () => size,
 		enter_stage: (stage: string) => {
 			if (stage !== 'redraw') return
-			screens.push(terminal_of(board.frames, size))
-			type(presses[screens.length - 1] ?? '')
+			const screen = terminal_of(board.frames, size)
+
+			screens.push(screen)
+			type(typed_of(presses[screens.length - 1], screen))
 		},
 		sleep: async (ms: number) => {
 			board.clock.now_ms += ms
@@ -147,6 +177,17 @@ describe('run_board_live.watch demo mode footer', () => {
 		expect(lines).toHaveLength(SHORT.rows)
 		expect(ending_of(entered)).toStrictEqual(SELECTOR)
 		expect(lines[0]).toContain('josh-board')
+	})
+})
+
+// joshuafolkken/kit#9198: the key line's `s: sound` reads a click as `s`.
+describe('run_board_live.watch key line click', () => {
+	it('flips and saves the sound for a click on the key line’s s: sound', async () => {
+		const saved: Array<boolean> = []
+
+		await watched(['', sound_click], PANE, saved)
+
+		expect(saved).toStrictEqual([false])
 	})
 })
 

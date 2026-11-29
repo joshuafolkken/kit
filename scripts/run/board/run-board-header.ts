@@ -143,6 +143,8 @@ interface BoardHeader
 	// Whether each issue row leads its text with its key (`run-board-row-key.ts`) — only where the board
 	// types the rows that appear, so every other frame is drawn as it was.
 	is_keyed?: boolean | undefined
+	// Whether the board reads clicks, so the sound switch is marked for one (`run-board-header-notice.ts`).
+	is_clickable?: boolean | undefined
 	// The theme the frame is drawn in, whose alert display ends the throughput rule
 	// (`run-board-theme-defs.ts`).
 	theme?: Theme | undefined
