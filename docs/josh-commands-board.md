@@ -23,9 +23,9 @@ pnpm josh run:report --end --stopped "<reason>"   # end a run that stopped: run:
 
 It reuses `run:event`'s `format_event` for every line and appends the release tail `release:scope` decides (the request and the command on `required`, `unknown` printed as `unknown`, silent on `skip`).
 
-**It renders one invocation, not the whole stream**: the scope comes from the run record's start time, so earlier events are left out, and because that field survives a `--cut` the events either side of a cut stay in one report.
+**It renders one invocation, not the whole stream**: scoped from the run record's start time, which survives a `--cut`, so both sides of a cut stay in one report.
 
-**A scope it cannot determine — no record, or one it cannot read — prints a notice and no events**, never a fallback to everything. That is why the report is generated before `pnpm josh run:carry --end` removes the record: `.claude/skills/workflow-commands/backlogrun-steps.md` → "End the record when the run ends" is that ordering rule's single source.
+**A scope it cannot determine (none, or unreadable) prints a notice and no events**, never a fallback to everything, so the report is generated before `pnpm josh run:carry --end` removes the record: `.claude/skills/workflow-commands/backlogrun-steps.md` → "End the record when the run ends" is that ordering rule's single source.
 
 `josh notify --body-file` sends exactly this output, so the AI writes only Step 0's three lines.
 
@@ -47,8 +47,7 @@ pnpm josh run:event --last                   # the newest event alone
 
 Keyed to the common git directory `run:carry` uses, so parent and lane children append to one stream that survives a session cut. `--watch` is for debugging; the ambient pane is `run:board`.
 
-`--follow` is `--from` that waits, returning at an event or else at the interval. Events go to stdout and the next position to stderr — the same before
-and after a cut. `--watch` loops that pass, printing `HH:MM · <label> · <text>` in the session language.
+`--follow` is `--from` that waits, returning at an event or the interval. Events go to stdout, the next position to stderr, alike across a cut. `--watch` loops that pass, printing `HH:MM · <label> · <text>` in the session language.
 
 `<kind>` is one the single enumeration names (`plan`, `child-launch`, `merge`, `park`, `outage`, `usage-limit`, `cut`,
 `resume`, `stop`, `pr-opened`, `review-round`, `filed`, `note`, `lane-phase`, `step`, `setup`, `pr-checks`); a kind outside it is refused.
@@ -102,6 +101,7 @@ pnpm josh run:board --theme wopr        # the WOPR board, its opening, events an
 pnpm josh run:board --theme trace       # the trace program’s rain and its TRACE gauge
 pnpm josh run:board --theme metalgear   # an alias: the codec board
 pnpm josh run:board --icons letters     # every icon as two-letter capitals
+pnpm josh run:board --sound off         # a silent board for this launch, the saved switch untouched
 pnpm josh run:board --once --timing     # one frame, then how long each phase of it took
 pnpm josh run:board --frame --mute      # one live frame, muted, at a fixed size
 ```
@@ -112,13 +112,14 @@ pnpm josh run:board --frame --mute      # one live frame, muted, at a fixed size
 - `--once` / `--chat` — each keeps the frame it drew for one minute, per checkout (`--once` per theme and per terminal or pipe); asked again within the minute, it writes that frame with a `recorded <N>s ago` line, read nothing. The age counts from when the read began.
 - `--fresh` — with `--chat`: reads from scratch past the record, and records what it drew; the `run:handoff-lanes` chain passes it right after a merge.
 - `--every <minutes>` — sends the `--chat` frame as a `📊 Progress` Telegram now and every `<minutes>` until the run ends — only when a person asks for it.
-- `--theme <value>` — draws a live board in a theme, each the work its board is named after: `wopr`, `trace`, `flux`, `codec`, `nixie`, `skynet`, `magi`. `JOSH_BOARD_THEME=<value>` sets it for every board (`backlogrun` too), `--theme` wins; unknown names are refused; `--chat` and `--every` never take it.
-- `--theme <alias>` — read as the value it names: `wargames` (wopr), `matrix` (trace), `bttf` and `backtothefuture` (flux), `metalgear` and `mgs` (codec), `steinsgate` and `sg` (nixie), `terminator` (skynet), `evangelion` and `eva` (magi).
+- `--theme <value>` — draws a live board in a theme, each the work its board is named after: `wopr`, `trace`, `flux`, `codec`, `nixie`, `skynet`, `magi`, `rk800`, `isac`, `ghost`. `JOSH_BOARD_THEME=<value>` sets it for every board (`backlogrun` too), `--theme` wins; unknown names are refused; `--chat` and `--every` never take it.
+- `--theme <alias>` — read as the value it names: `wargames` (wopr), `matrix` (trace), `bttf` and `backtothefuture` (flux), `metalgear` and `mgs` (codec), `steinsgate` and `sg` (nixie), `terminator` (skynet), `evangelion` and `eva` (magi), `detroit` and `dbh` (rk800), `division` and `shd` (isac), `gits` and `shell` (ghost).
 - `--theme <value>` — the theme host draws it (`run-board-theme-registry.ts`): the theme’s opening (a key skips it), its idle board, its PROGRESS, ROW and NOTICE as the board’s events arrive, its spinner and the clock colons, its level over the throughput rule, and its ending on Ctrl-C (any key leaves at once). Only in 24-bit color: a terminal without it, or no TTY, draws the board in no theme.
 - `--theme <value>` — the base under the theme is drawn in one palette the host reads back as roles (`run-board-theme-defs.ts` → `BASE_LOOK`), with the lamp panel the theme lays its panel out by (`run-board-lamps.ts`); a single frame (`--once`, `--frame`) in a theme draws that base.
-- `--theme <value>` — sounds: the typing trill while a row types and the opening’s sound — wopr the teletype, trace the key click, flux the time-circuit keypad and its ENTER; codec, nixie, skynet and magi the teletype for now.
+- `--theme <value>` — sounds: the typing trill while a row types and the opening’s sound — wopr the teletype, trace the key click, flux the time-circuit keypad and its ENTER; codec, nixie, skynet and magi the teletype for now; rk800, isac and ghost each their own letters. A Mac plays them through one resident player; frames trail them by the output latency.
 - `--icons <emoji|letters|shapes>` — `emoji` as drawn; `letters` as ASCII of their width (`🚨` → `P1`; `run-board-theme-glyphs.ts`); `shapes` a state as a shape where it has one (`🔄` → `>>`, `🔗` → `<-`, `⏸` → `║`). Unset: `emoji` with no theme, else `shapes`. No theme: tone color only. `JOSH_BOARD_ICONS` sets it, `--icons` wins; unknown names refused; not for `--chat` / `--every`.
 - `--theme <value>` — drops an icon drawn beside the label that says what it marks (`CPU`, `QUEUED`), keeping one before a value (`CP 67%`): in a column’s rule its place is the rule, a heading reads `V -- NAME`, a row label moves into its place. One helper marks them (`run-board-label-pair.ts`); no theme and `--chat` draw as before.
+- `--sound <on|off>` — sets this launch's sound over the saved switch (`s`, below): `off` starts no sound, not even after `s`; `on` starts on. Neither reads nor writes `board.json`'s `sound`; without it the saved switch decides. A value other than `on` / `off`, or none, is refused with the usage. A pty with no screen (a measurement, a recording) launches with `--sound off`.
 - `--frame` — one live-form frame in a state its flags fix, for reading what only a live board draws; no frame record, cue or screen control (`run-board-frame-preview.ts`). `--notice <row state>` (`running`, `merged`, …) with `--issue <n>` and `--repeat` (`×2`) sets the notice; `--mute` draws `🔇`; `--columns` / `--rows` the size (120×40); `--ansi` keeps SGR.
 - `--timing` — after the `--once` frame, or once a live board leaves its screen, writes how long each phase of the first frame took (ms). `--chat`, `--every` and `--frame` ignore it.
 - `--timing` — on a live board, adds each kind of draw's max and median, then its main-thread stalls of 200 ms or more: their count, and the longest ten each with its length, the loop's stage that held it (`redraw` or `turn`), the GC within it and when it began (`at`, ms from the screen taken; `run-board-stall.ts`).
@@ -148,7 +149,7 @@ The tallies, counts, plan read in flight and saved plan's age are on the section
 
 The fourth column is the machine gauges (`💪` CPU, `🧠` memory, `💾` swap rate, five-cell bars) over the notice slot over the third line's words.
 
-The notice slot holds a live board's sound switch (`🔊` on, `🔇` off) and the last notice, sounded or muted: `🔊 10:42 🛑 alert · #<N> stopped` — time, the cue's icon and name, then the issue and its words (the run's words alone where no issue sounded it); `×2` on a replay, `🔊 —` before the first. `--once`, `--chat` and Telegram draw the slot without the switch.
+The notice slot holds a live board's sound switch (`🔊` on, `🔇` off; a click on it or the key line's `s: sound` acts as `s`) and the last notice, sounded or muted: `🔊 10:42 🛑 alert · #<N> stopped` — time, cue icon, name, then the issue, if one sounded it, and the words; `×2` on a replay, `🔊 —` before the first. `--once`, `--chat` and Telegram omit the switch.
 
 While a running run's stream holds an outage with no `online` after it, last seen (`offline` or `offline-tick`) within two sampler ticks, `📴` (named in the legend) stands in the notice slot with the time since the network went down, in yellow. The connection events never count as the run's newest event.
 
@@ -165,17 +166,19 @@ The third line is what the run is doing now: a spinner, its age, then the kind's
 
 The spinner turns only while working.
 
-Below the header: the `📈 throughput` section, `24h` in hourly cells and `7d` in 12-hour cells (a sparkline of closes per cell scaled to the row's peak, `┊` a stopped cell; then columns two apart, labeled without icons, each label ending where its figures end and each column as wide as its widest figure or its fewest characters (`99.9`, `168h`, four-digit closes): `/h` closes per active hour over complete cells, `ACTIVE` active hours (`17h`), `DONE` closes, `PEAK` the peak cell's rate, `NOW` closes this hour; folded with `t`; a themed screen ends its rule on the alert level, the rule keeping its width); then the `⛽ usage` section, Claude's and Codex's 5h and 7d gauges (window label, percent, `┊` at even pace, `≈N` tasks left at the spend per task of the last ten done logs, the reset time, and `N′` the reading's age once it is over ten minutes old; read off lane logs and Codex rollout files, no API asked; folded with `u`), and GitHub's `rest` and `graphql` allowances in the same columns, the calls left in place of `≈N`, then a row per touched child (phase icon, time net of host stops per `lane:net`, `(+2′30″)` the sleeps and network outages joined (an outage to a tick, only since the probe began), CPU and memory, then `🎯 HH:MM` its finish from the lane totals the header's 🎯 reads, `MM-DD HH:MM` on another day, with `+N′` past a minute later than the finish its launch foretold, `🎯 —` where no lane total is measured — the time left-aligned and the `+N′` right-aligned across the running rows — and last the newest activity's icon and age, or the checks a held or followup row draws in its place; a parked row ends on its reason and `🎯 —`, a decision row on its reason alone), then an earlier run's lane holding a place (drawn alike, `🧳` after its title in the finish column it draws none of, never counted as the run's) and `❔` a lane with no lane state record (counted in use, its state unknown), the children not yet started under one `⏳ queued` heading, waiting and parked children, and the newest filings, parks and notes, with a legend at the foot.
+Below the header: the `📈 throughput` section, `24h` in hourly cells and `7d` in 12-hour cells (a sparkline of closes per cell scaled to the row's peak, `┊` a stopped cell; then columns two apart, labeled without icons, each label ending where its figures end and each column as wide as its widest figure or its fewest characters (`99.9`, `168h`, four-digit closes): `/h` closes per active hour over complete cells, `ACTIVE` active hours (`17h`), `DONE` closes, `PEAK` the peak cell's rate, `NOW` closes this hour; folded with `t`; a themed screen ends its rule on the alert level, the rule keeping its width); then the `⛽ usage` section, Claude's and Codex's 5h and 7d gauges (window label, percent, `┊` at even pace, `≈N` tasks left at the spend per task of the last ten done logs, the reset time, and `N′` the reading's age once it is over ten minutes old; read off lane logs and Codex rollout files, no API asked; folded with `u`), and GitHub's `rest` and `graphql` allowances in the same columns, the calls left in place of `≈N`, then a row per touched child (phase icon, time net of host stops per `lane:net`, `(+2′30″)` the sleeps and network outages joined (an outage to a tick, only since the probe began), CPU and memory, then `🎯 HH:MM` its finish from the lane totals the header's 🎯 reads, `MM-DD HH:MM` on another day, with `+N′` past a minute later than the finish its launch foretold, `🎯 —` where no lane total is measured — the time left-aligned and the `+N′` right-aligned across the running rows — and last the newest activity's icon and age, or the checks a held or followup row draws in its place; a parked row ends on its reason and `🎯 —`, a decision row on its reason alone), then an earlier run's lane holding a place (drawn alike, `🧳` after its title in the finish column it draws none of, never counted as the run's) and `❔` a lane with no lane state record (counted in use, its state unknown), the children not yet started under one `⌛ queued` heading, waiting and parked children, and the newest filings, parks and notes, with a legend at the foot.
 
-A fold persists across launches, saved to `~/.claude/josh/board.json` (under `$CLAUDE_CONFIG_DIR` if set), shared by every repository; the next live board starts from it. Several boards open at once leave the last fold. `s` turns the live board's sound cues on or off; on by default, saved there as `sound`.
+A fold persists across launches, saved to `~/.claude/josh/board.json` (under `$CLAUDE_CONFIG_DIR` if set), shared by every repository; the next live board starts from it. Several boards open at once leave the last fold. `s` turns the live board's sound cues on or off; on by default, saved there as `sound`; a launch with `--sound` neither reads nor saves it.
+
+`/` opens demo mode; its footer ends dim on the last second's stats: `62 fps · 27 drawn · frame 0.5 ms (max 5.0)`.
 
 A missing or broken file opens every section; an unknown section name is dropped. A board that is not a terminal (`--chat`, `--once` into a pipe) neither reads nor writes it.
 
-`⏳ queued` lists the rows in the order `backlog:plan --waves` plays them, with no wave headings: a batch starts each row once a lane and its declared paths are free, so the icon a row leads with is what it waits on. An epic's children stay gathered under the epic.
+`⌛ queued` lists the rows in the order `backlog:plan --waves` plays them, with no wave headings: a batch starts each row once a lane and its declared paths are free, so the icon a row leads with is what it waits on. An epic's children stay gathered under the epic.
 
-The `⏳ queued` and `🔗 waiting` headings count their rows, an epic's children counted and its own line not, then the priorities among them: `⏳ queued 18 (🔺 2)`, `🔗 waiting 17 (🚨 1 🔺 9)`. A heading with no priority row draws its count alone, never `(🔺 0)`.
+The `⌛ queued` and `🔗 waiting` headings count their rows, an epic's children counted and its own line not, then the priorities among them: `⌛ queued 18 (🔺 2)`, `🪢 waiting 17 (🚨 1 🔺 9)`. A heading with no priority row draws its count alone, never `(🔺 0)`.
 
-The `⏳ queued` heading ends, open or folded, on `⏳ ⠋` while a plan read is in flight (a live terminal only) and `🕘 3′05″` the saved plan's age while the plan drawn is a saved one: `⏳ ⠋  🕘 3′05″` with both. Wargames draws them `HD` and `AG`. A board with no `⏳ queued` heading draws neither.
+The `⌛ queued` heading ends, open or folded, on `⏳ ⠋` while a plan read is in flight (a live terminal only) and `🕘 3′05″` the saved plan's age while the plan drawn is a saved one: `⏳ ⠋  🕘 3′05″` with both. Wargames draws them `HD` and `AG`. A board with no `⌛ queued` heading draws neither.
 
 The `🧵 lanes` heading ends, open or folded, on the run's tallies: `✅ 7/47  🔄 5  💤 3  📮 78/4,489` — settled over the plan's total (`-` before the plan is read, faint while the plan drawn is a saved one), running, parked, then the repository's open/closed issues. Wargames draws them `OK`, `RN`, `ZZ` and `IS`. None where they would pass the pane's edge or there is no lanes heading.
 
@@ -216,7 +219,7 @@ A queued or waiting row draws `<icon> <condition> <number> <kind> <title>  <tail
 - `📅 <MM-DD HH:MM>` — the body's `- 実施可能日:` names a UTC time not yet reached, so `backlog:next` (in UTC) withholds it; the board shows local time.
 - `📅 <n>/<K>` / `📅 <PR>` — the body's `- 実施可能条件: #<PR> のマージ後 <K> マージ` is not yet met: the lane ledger has recorded `n` of the `K` merges it waits on after `<PR>` merged, or `<PR>` has not merged (or its merge is unread).
   The issue form, `#<issue> を閉じる PR のマージ後 <K> マージ`, shows `<issue>` and counts after the merged pull request that closed it.
-- `📋 <N>` — a named run's declared issue `<N>` is ahead of it, in flight or not yet started. Never on a `run:add` issue.
+- `📋 <N>` — old logs only: a named run's declared issue `<N>` was ahead of it. No longer shown, since the named issues run side by side.
 - `✋` — neither `run:lane` nor `run:solo`, due, and nothing blocks it; `backlog:next` holds it alone for its judgment and offers the triaged rows.
 - `🔒 <N>` — running or parked `run:solo` issue `<N>`: nothing starts until it merges, closes or loses the label; a waiting `run:solo` row leads with it too. `epic_solo`'s reading, the parked half `epic_solo_parked`'s.
 - `🧍 <N>` — a `run:solo` issue, the first among the judged, due and unblocked rows, waits for the running lane `<N>` to finish; with more, `<N>+<rest>`, the rest after the title. `epic_solo`'s reading, as `backlog:next`'s "carries `run:solo` and waits …".
@@ -224,7 +227,7 @@ A queued or waiting row draws `<icon> <condition> <number> <kind> <title>  <tail
 - `📂 <N>` — a path it declares — its recorded plan, else its plan comment, else its body — overlaps one the running issue `<N>` declares, the path after the title (a `docs/*.md` path or one under `.josh/tmp/` never counts); `backlog:next` answers "waits: its `<file>` overlaps …".
 - `🧵 <used>/<limit>` — the open lanes fill the limit `lane:limit` prints, read at the board's last local read. It counts every lane `lane:limit` does, an earlier run's too; an unread limit leaves it blank.
   An empty seat draws a `💺` line under the lanes rule: the first `blocked: #<N>: <cause>` while the newest launch was refused, the rest `no issue ready to start` when no waiting row is free to start, `held — <sentence>` while the ledger's open hold stops one that is.
-  A hold that a session's driver restart ends, not a person, reads `driver restart pending — <sentence>`.
+  A hold that a driver restart ends — the supervisor's for a window's end, else a session's — not a person, reads `driver restart pending — <sentence>`.
   A held seat with no candidate ends `— <sentence>`. The sentence says what holds the seat and who fills it, as `— open issues await your triage` for `hand-back:judge`.
   The ledger keeps the code (`backlog-hold-text.ts` translates it); an unknown code is shown as is. No seat line is drawn while a free row is about to take the seat, before the plan is read, once the run stopped, or for a single run; none counts as a lane row.
 - `🧵 seats 9/9` — port seats, not the limit, block a launch; on the lanes heading and queued rows. While a live run is handing off, watching or between stages, the header shows `🧵 waiting for seats 9/9`.
@@ -257,9 +260,13 @@ A running `fullrun #N`, `halfrun #N` or `prrun #N` this checkout's `run:hold` re
 
 A stop-marked `halfrun` or `prrun` hold keeps its row, led by `✅`, no phase; its time is fixed from start to stop. A backlogrun launched or ended after the stop is drawn instead; a resume draws it running again.
 
-The name is the one the record carries (`--fullrun`, `--prrun`, or none for a `halfrun`), so a running `prrun` is drawn as `🏠 prrun`; an older `prrun` record without it reads as `fullrun`.
+The section is headed `🏠 runs`, and the row names its command, faint before its title. The command is the one the record carries (`--fullrun`, `--prrun`, or none for a `halfrun`); an older `prrun` record without it reads as `fullrun`. An earlier run's lane (`🧳`) names none.
 
-Beside a backlogrun, the root checkout's running or stopped single run is drawn under its own `🏠 <name>` heading above the `🧵` lanes; the lanes heading's tallies count no lane and no `🔄` for it. The legend omits a stopped run's `✅`.
+Beside a backlogrun, every running or stopped single run — the root checkout's and each lane worktree's hold — is drawn as a row under one `🏠 runs` heading above the `🧵` lanes, each naming its command; the lanes heading's tallies count no lane and no `🔄` for them. The legend omits a stopped run's `✅`.
+
+A running `fullrun` or `prrun` row ends on `🎯 HH:MM` and `+N′` read from the lane totals as a child's row is, `🎯 —` where none is measured — even beside a stopped or ended backlogrun, as it moves on its own; a stopped one draws none.
+
+A `halfrun` draws no `🎯`, alone or beside a backlogrun: the lane totals run to a merge, and it stops before its commit.
 
 The merge that releases its hold keeps the run's issue, start and end, so a merge inside the backlogrun's span moves it out of `🏠` into `✅ done`, placed by its end like a lane's finished row.
 
@@ -292,6 +299,8 @@ pnpm josh board:compare <demo.mjs> --theme trace --loose   # glyph and color set
 <!-- /usage -->
 
 Both streams (`DEMO_BEATS=1`, `board:replay`) run through `@xterm/headless`; screens pair by write time (`board-compare-diff.ts`).
+
+The demo's beat form: with `DEMO_BEATS=1` and `DEMO_STEPS=<n>` it draws no terminal and writes each frame as one JSON `{ text, ms }` line on a virtual clock, ending after n frames; `DEMO_SEED=<n>` seeds its `random()` with mulberry32 (`run-board-seeded-fixture.ts`).
 
 The gate's golden check (`tools/board/board-golden.test.ts`): each theme in `THEMES` (`tools/board/board-golden.ts`) is replayed on the unit-test fixture (one redraw, 100×30; the replay ignores `--seed`).
 
@@ -344,18 +353,23 @@ pnpm josh run:handoff-lanes   # after each child’s merge; prints the verdict l
 Hand a workflow keyword typed in a consultation session to a child on the role profile model.
 
 ```bash
-pnpm josh run:handoff kickoff new --brief-file .josh/tmp/brief.md   # waits; prints its final message and URLs
-pnpm josh run:handoff fullrun <N> --brief-file .josh/tmp/brief.md   # detached; a bare N is #N; check it with run:progress --once
-pnpm josh run:handoff backlogrun <E> --only                         # josh backlogrun with this session’s --agent
+pnpm josh run:handoff brief-path                                   # a fresh path; write the brief there
+pnpm josh run:handoff kickoff new --brief-file .josh/tmp/<brief>   # waits; prints its final message and URLs
+pnpm josh run:handoff fullrun <N> --brief-file .josh/tmp/<brief>   # detached; a bare N is #N; check it with run:progress --once
+pnpm josh run:handoff backlogrun <E> --only                        # josh backlogrun with this session’s --agent
 ```
 
 <!-- /usage -->
 
 Consultation main (Fable / Astra): its provider's role profile (`kickoff` / `retrospective` scheduler, else worker); [`josh.handoff.route`](./package-settings.md) puts `kickoff` on Sonnet. Background `kickoff`. Lane children: exit 1 before launch; continue in the current session.
 
-`run:handoff retrospective` starts the end-of-run unit on a generated brief and waits; the brief's close names the calling session as `--owner`, since the carry is that session's. It exits 0 only once the carry holds the unit's `run:carry --retrospective` mark, and exits 1 without starting when the mark is already there.
+`--wip <name>` pins `wip/<name>`'s tip into the Issue's `- 取り込むブランチ:` row: on `new` the child's `issue:file` writes it (a `--found-during` filing never does), on one `#N` it is written into #N's body before launch. Any other line, a missing branch or a row #N cannot take exits 1.
 
-**Output / exit codes:** exits 0 once the child starts (`kickoff`: once it exits 0); `backlogrun` exits with `josh backlogrun`'s code. A bad argument, an unreadable brief, an unresolvable profile, no git repository, a failed start, or a tree hold that blocks the child's `run:entry` claim exits 1.
+A brief a child already got exits 1 naming when and its log; `--again` repeats it.
+
+`run:handoff retrospective` starts the end-of-run unit on a generated brief and waits; its close names the calling session as `--owner`, whose carry it is. It exits 0 only once the carry holds the unit's `run:carry --retrospective` mark, and exits 1 without starting when the mark is already there.
+
+**Output / exit codes:** exits 0 once the child starts (`kickoff`: once it exits 0); `backlogrun` exits with `josh backlogrun`'s code. A bad argument, unreadable brief, unresolvable profile, no git repository, failed start, or a tree hold blocking the child's `run:entry` claim exits 1.
 
 A hand-off still starting has not claimed yet, so `run:entry` stays the guard.
 

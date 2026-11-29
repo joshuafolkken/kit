@@ -117,6 +117,8 @@ interface Attributes {
 // eslint-disable-next-line no-control-regex -- an SGR opens with ESC
 const SGR = /\u{1B}\[([\d;]*)m/gu
 const EXTENDED_FG = 38
+const EXTENDED_BG = 48
+const EXTENDED = new Set([EXTENDED_FG, EXTENDED_BG])
 const TRUE_COLOR = 2
 const TRUE_COLOR_CODES = 5
 const INDEXED_CODES = 3
@@ -137,9 +139,10 @@ const EFFECTS = new Map<number, Partial<Attributes>>([
 	[DEFAULT_FG, { fg: undefined }],
 ])
 
-// How many codes the code at `index` takes: `38;2;r;g;b` or `38;5;n` for an extended color.
+// How many codes the code at `index` takes: `38;2;r;g;b` or `38;5;n` for an extended color, the
+// background's `48;…` alike (its `2` is not dim).
 function code_length(codes: ReadonlyArray<number>, index: number): number {
-	if (codes[index] !== EXTENDED_FG) return 1
+	if (!EXTENDED.has(codes[index] ?? 0)) return 1
 
 	return codes[index + 1] === TRUE_COLOR ? TRUE_COLOR_CODES : INDEXED_CODES
 }
@@ -236,8 +239,12 @@ interface SpinWrite {
 	raw: string
 }
 
-// A clock that each sleep moves forward, and every write and sleep it saw.
-function spin_ports(now_ms: number): {
+// A clock that each sleep moves forward, and every write and sleep it saw; each write also moves it by
+// `write_ms`, as a terminal slow to take a frame does (joshuafolkken/kit#8936).
+function spin_ports(
+	now_ms: number,
+	write_ms = 0,
+): {
 	ports: SpinPorts
 	writes: Array<SpinWrite>
 	sleeps: Array<number>
@@ -249,6 +256,7 @@ function spin_ports(now_ms: number): {
 		now: () => clock.now_ms,
 		write: (raw: string) => {
 			writes.push({ at_ms: clock.now_ms, text: unsynced(raw), raw })
+			clock.now_ms += write_ms
 		},
 		sleep: async (ms: number) => {
 			sleeps.push(ms)

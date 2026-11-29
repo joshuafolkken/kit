@@ -46,6 +46,8 @@ const MISMATCH_VERDICT = 'mismatch'
 const BUSY_VERDICT = 'busy'
 const STANDING_VERDICT = 'standing'
 const UNKNOWN_VERDICT = 'unknown'
+// A clean end refused while the run's own lanes still run (`run-carry-end.ts`).
+const RUNNING_VERDICT = 'running'
 // The launched parent, over the record its launch already handed to the supervisor.
 const DRIVING_VERDICT = 'driving'
 const DRIVING_MESSAGE =
@@ -343,11 +345,21 @@ async function count(
 	return report_carry(COUNTED_VERDICT, carry, is_json)
 }
 
+function report_running(refusal: string, is_json: boolean): number {
+	console.error(refusal)
+
+	return report(RUNNING_VERDICT, undefined, is_json, FAILURE_EXIT_CODE)
+}
+
 async function finish(
 	directory: string,
 	stopped: string | undefined,
 	is_json: boolean,
 ): Promise<number> {
+	const refusal = stopped === undefined ? await run_carry_end.running_refusal(directory) : undefined
+
+	if (refusal !== undefined) return report_running(refusal, is_json)
+
 	const read = await run_carry_end.end_run(directory, { stopped, is_announced: true })
 
 	if (read.kind === 'none') return report(NONE_VERDICT, undefined, is_json, SUCCESS_EXIT_CODE)
@@ -431,6 +443,7 @@ const run_carry_cli = {
 	NONE_VERDICT,
 	OVER_VERDICT,
 	RESUMED_VERDICT,
+	RUNNING_VERDICT,
 	STANDING_VERDICT,
 	UNKNOWN_VERDICT,
 	// Re-exported rather than restated: the usage line belongs to the half that parses, and a second

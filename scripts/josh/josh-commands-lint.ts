@@ -38,7 +38,7 @@ const LINT_COMMANDS: Record<string, CommandEntry> = {
 		description: "Check an issue body file for the template's required headings",
 		category: 'AI tools',
 		reference: ['<path>', 'automation', ['files']],
-		usage: { examples: [{ arguments: '.josh/tmp/issue-body.md' }] },
+		usage: { examples: [{ arguments: '<path>' }] },
 	},
 	'report:lint': {
 		script: 'scripts/report/report-lint-cli.ts',

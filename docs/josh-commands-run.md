@@ -24,7 +24,7 @@ pnpm josh run:hold --adopt 1091     # hand a `new` run's hold to the issue it fi
 - `--prrun` — marks it as `prrun #N`'s, also read as a `fullrun`.
 - `--adopt <issue>` — re-keys the unnumbered `new` run's record to the filed issue and applies `in-progress`; answers `none` (exit 1) when the tree holds no record.
 - `--halfrun-stop` — marks a `halfrun` stop for `run:entry` to adopt, and sends its `confirmation` Telegram; answers `e2e-owed` (exit 1) until `test:e2e` answered green on this tree.
-- `--halfrun-round` — starts a `halfrun` fix round: re-opens the issue's stopped `halfrun` record as running, owned by this session; answers `busy` (exit 1) when the tree holds no such stop.
+- `--halfrun-round` — starts a `halfrun` fix round: re-opens the issue's stopped `halfrun` record, or an interrupted round of it whose session ended, as running, owned by this session; answers `busy` (exit 1) when the tree holds neither.
 - `--human-review-stop` — marks a `halfrun` stop and a `human-review` lane, retaining its tree and hold. Sends `confirmation`; its worker's exit frees the execution place. Answers `e2e-owed` (exit 1) until `test:e2e` is green on this tree.
 - `--prrun-stop` — marks a `prrun` stop with the commit its pull request is on, and sends its `confirmation` Telegram.
 
@@ -230,11 +230,11 @@ pnpm josh run:carry --end --stopped "epic #2126: everything is blocked behind pa
 - `--filed` / `--cut` — increments, never totals.
 - `--retrospective` — marks the end-of-run retrospective run, once per invocation, and requires `--summary <text>` — the same close writes that result as one `retrospective` event on the run's event stream (best-effort), so a run that filed zero improvements reads apart from one whose retrospective never ran. Either flag without the other is refused.
 - `--stopped <reason>` — rides on `--end`: the run stopped rather than finished, so one ⏸️ confirmation is pushed with the reason.
-- `--end` — over a live record flushes pending ledger lines once (a failed flush goes to stderr and the record is still cleared); first collects each lane the run launched whose issue merged, exactly as `run:merge` would; keeps the run it removes as the last ended run — its invocation, start and end, one record overwritten by the next `--end` — so `run:board` can still draw a finished run.
+- `--end` — over a live record flushes pending ledger lines once (a failed flush still clears the record); first collects the run’s merged lanes as `run:merge` would; keeps the removed run as the last ended run for `run:board`. Without `--stopped`, answers `running` while the run’s lanes still run (`pnpm josh lane:await`).
 
 <!-- /usage -->
 
-**Output / exit codes:** stdout: one token (`--json`: the record, one line). `began`, `resumed`, `driving`, `carried`, `counted`, `ended` exit 0; `busy`, `standing`, `mismatch`, `unreadable`, `unknown`, `over` exit 1; `none` exits 0 for a read/end, 1 for a count/resume.
+**Output / exit codes:** stdout: one token (`--json`: the record, one line). `began`, `resumed`, `driving`, `carried`, `counted`, `ended` exit 0; `busy`, `standing`, `mismatch`, `unreadable`, `unknown`, `over`, `running` exit 1; `none` exits 0 for a read/end, 1 for a count/resume.
 
 Detail: `docs/maintainers/josh-commands-run-rationale.md` → "`josh run:carry` in detail".
 
@@ -242,7 +242,7 @@ Detail: `docs/maintainers/josh-commands-run-rationale.md` → "`josh run:carry` 
 
 <!-- usage: run:add -->
 
-Add issues to a live backlogrun, ahead of the queue unless --no-priority; epics become roots; --withdrawn re-admits every issue a person withdrew.
+Add issues to a live backlogrun in rank order, ahead of the queue unless --no-priority; epics become roots; --withdrawn re-admits every issue a person withdrew.
 
 ```bash
 pnpm josh run:add 101 102               # ahead of the rest of the queue (`#N` works too)
@@ -257,6 +257,7 @@ Adds to this repository's live `backlogrun` at the next free lane, without inter
 
 - An open epic becomes an unlabelled root of any run, recorded once.
 - Adds `auto-ok`, `run:lane`, and `priority:high` unless `--no-priority`; an issue already labelled `priority:critical` or `priority:high` keeps that label alone, still ahead of the queue. Named runs also record additions beside their unchanged invocation.
+- Several additions are offered in the pool's rank order (`issue_rank`): those ahead of the queue among themselves, the `--no-priority` ones at its end among themselves, equal ranks in the order added. Issues named at launch keep their typed order. An addition whose blockers are unfinished is passed for the next one.
 - Refuses closed/unreadable issues, failed writes, `needs-decision`, `needs-human-review`, `already-done`, a run-held `in-progress`, active/unreadable lanes, and prior merges, reviews or splits. Open blockers wait.
 - Each `add` event wakes `run:progress --wait`.
 - `--retry` records a fresh attempt and clears this issue's `run:stalled` and `done`. A restarted driver ignores earlier parks. Without it, completed, stalled or withdrawn issues are refused.
@@ -372,8 +373,7 @@ An `--impl` cut carries a **handoff** — the run's instruction verbatim plus wh
 remains and what was left alone — passed by path (`--handoff <path>`), never inlined, so a backtick
 or `$` in it is not executed. The resume prints it to stderr; one with no instruction is `incomplete`.
 
-`--deliverable <url>` closes a no-diff investigation lane (`約 0 ファイル`, all criteria checked, no
-diff) as completed, citing it; `run:merge` counts it. Else `unready` names the gap.
+`--deliverable <url>` closes a no-diff investigation lane (all criteria checked, no diff) as completed, citing it; `run:merge` counts it. Else `unready` names the gap.
 
 **Output / exit codes:** stdout is one token, then its `pre-gate-cut.md` section unless `not-a-lane` / `fresh` / `concluded`. `run:cut <N>`: `cut`, `concluded`, `not-a-lane`, `unready`, `busy`, `failed` or `bad-handoff`. `run:cut --resume <N>`: `fresh`, `resume`, `resume-impl`, `stale`, `busy`, `handed-off`, `incomplete` or `over`.
 
@@ -403,14 +403,18 @@ Detail: `docs/maintainers/josh-commands-run-rationale.md` → "`josh run:cut` in
 Park a lane child for a decision or an escalation, or clear the park.
 
 ```bash
-pnpm josh run:park 1839 --body-file .josh/tmp/park-1839.md --outcome "pnpm josh lane:launch 1839"   # options, tiers and a recommendation; then needs-decision, the record, run:release
-pnpm josh run:park 1839 --clear                                                                     # remove needs-decision and the record
-pnpm josh run:park 1839 --escalate "needs a stronger model"                                         # josh.worker.escalate only: run:stalled with the reason, resumed one profile up
+pnpm josh run:park 1839 --body-file <path> --outcome "pnpm josh lane:launch 1839"   # options, tiers and a recommendation; then needs-decision, the record, run:release
+pnpm josh run:park 1839 --clear                                                     # remove needs-decision and the record
+pnpm josh run:park 1839 --escalate "needs a stronger model"                         # josh.worker.escalate only: run:stalled with the reason, resumed one profile up
 ```
 
 <!-- /usage -->
 
 The body follows one schema (`scripts/run/park/run-park-body.ts`): numbered options under `### 選択肢`, each with `- 層: A|B|C` and `- 必要な権限:` (a `run-park-permission.ts` word, e.g. `親（issue:close）`, `親（lane:fold <N> --into #<M>）`), then one `### 推奨` line — `<option number> <reason>`, or `推奨なし <reason>`.
+
+A `親（…）` permission is tier A or B; a tier C option names `人` (or another non-parent word) with a `person:` outcome. Tier C with `親（…）` is refused before any write: `backlog:triage --adopt` refuses every tier C option.
+
+Closing without implementing: tier A or B with `親（issue:close）` when the parent closes, tier C with `人` when a person decides.
 
 A filing option the parked Issue then waits on (no close, no fold) adds `- 順序の理由: <kind> — <理由>`, `<kind>` one of `epic-chain-kind.ts`'s. Without it the park is refused as a serial carve-off: the child's own `lane:plan --single` (`split-assessment.md` → "Over the guide before the gate").
 
@@ -441,7 +445,7 @@ A released park prints `backlogrun-park.md` → "park and continue" after the re
 Stop for a defect in another package in one call: stash, file the upstream issue, backlink it on the finder, send the confirmation.
 
 ```bash
-pnpm josh upstream:interrupt 2304 "<root-cause title>" --repo joshuafolkken/kit --body-file .josh/tmp/body.md
+pnpm josh upstream:interrupt 2304 "<root-cause title>" --repo joshuafolkken/kit --body-file <path>
 ```
 
 **Options:**
@@ -501,7 +505,7 @@ pnpm josh run:ending 2118 --output <path> --repo joshuafolkken/app-kit
 
 <!-- /usage -->
 
-**Output / exit codes:** stdout is one token; the reason and basis go to stderr. `merged`, `cut`, `outage` (the API was unreachable) and `abandoned` exit 0; `unreadable` exits 1. Completion is the CLOSED Issue, never `is_error: false`.
+**Output / exit codes:** stdout is one token; the reason and basis go to stderr. For `abandoned` the reason line is followed by a park body in the `josh run:park` schema — pass the stderr to `run:park --body-file` unchanged. `merged`, `cut`, `outage` (the API was unreachable) and `abandoned` exit 0; `unreadable` exits 1. Completion is the CLOSED Issue, never `is_error: false`.
 
 Detail: `docs/maintainers/josh-commands-run-rationale.md` → "`josh run:ending` in detail".
 
@@ -545,6 +549,12 @@ It runs `run:hold`, `cost --cut` (skipped in a lane child), `run:prep` and `run:
 `--adopt` claims by `run:hold --adopt <N>` instead — a `new` run's bare hold re-keyed to the Issue it filed; `none` or `busy` stops as a held tree does.
 
 After the budget and before the reads, the entry synchronizes the tree (skipped in a lane child): `stash:push "<command> [new] #<N>: pre-existing changes"`, `main:sync` (primary checkout) or `main:merge` (linked), then `stash:pop` after `stashed`. A failed step exits non-zero, keeps and names the stash, releases the hold and sends the `confirmation` Telegram.
+
+After `main:sync` and a clean `stash:pop`, the entry switches to the issue's branch `<N>-<slug>` (`check_and_create_branch`), so `review:selfcheck` and `preflight:check` find the issue. A failure only warns.
+
+A stop after the switch leaves a branch with no commits; `run:hold`'s preflight reads it as the default branch.
+
+A body row `- 取り込むブランチ: wip/<name> @ <sha>` → the entry merges that commit, not the branch tip, and `followup --merge` refuses a head lacking it (`scripts/run/entry/run-entry-adopt-branch.ts`).
 
 `--to kickoff|halfrun|prrun|fullrun` names how far the run goes (default `fullrun`); the first line, `stage #<N> — at: … · to: … · start: …`, says where it starts. The stage table is `docs/how-to/run-issues.md`.
 
@@ -652,14 +662,14 @@ pnpm josh run:merge <N>                                                  # backl
 
 Confirms the child from GitHub and does its post-merge steps: a **merged**
 child (CLOSED by a merge, read off its timeline) closes epics beside `main:sync` (skipped while another run holds it), is counted (resets the failure streak) and its `merge`
-logged once at confirmation, then `lane:close <N>` and the epic counters; a merged lane over 40 minutes of net time
-(`lane:net`) comments its breakdown by stage (`lane:breakdown`) on the lane's Issue once and launches a detached session that searches the longest stages first and files its unfiled causes against the lane, recorded as a `note`
+logged once at confirmation, then `lane:close <N>` and the epic counters; a merged lane slow for its size (`lane:breakdown`'s pace; unsized, over 40 net
+minutes of `lane:net`; adopted, never) comments its breakdown by stage (`lane:breakdown`) on the lane's Issue once and launches a detached session that searches the longest stages first and files its unfiled causes against the lane, recorded as a `note`
 event (the start note carrying the longest stage, which the board draws after 🔍) (`lane-overrun.ts`, its wording `run-event-overrun.ts`), its result `folded #A,#B` / `filed` / `recurred #M` / `none: <why>` — the causes one file or mechanism shares filed as one Issue, or folded into an open one touching the same files;
-a lane within 40 minutes notes `#N net: M min`, one with no net time `#N overrun skipped: <reason>`; a launch that failed (`not investigated: <why>`) is launched once more at the next merge, whichever child merged; every 30th merge in the
+a lane within it notes `#N net: M min`, one with no net time `#N overrun skipped: <reason>`; a launch that failed (`not investigated: <why>`) is launched once more at the next merge, whichever child merged; every 30th merge in the
 lane ledger launches one baseline investigation of the median lane — the stages and sub-stages that spend the most per merge
 in `lane:stats --period 3`, its causes filed by the overrun's rules (at most five, the largest reducible minutes first, each 1 minute or more) — noted `baseline @M merges: <outcome>` (`lane-baseline.ts`,
 its wording `run-event-baseline.ts`), a finding on the board. Both investigations are off by default and run only while
-`JOSH_LANE_INVESTIGATION` is `on` ([environment variables](./environment-variables.md#runs)): off, a lane over 40 minutes notes
+`JOSH_LANE_INVESTIGATION` is `on` ([environment variables](./environment-variables.md#runs)): off, an overrun notes
 `#N overrun skipped: disabled (JOSH_LANE_INVESTIGATION is not on)` with no breakdown comment or launch, no failed launch is retried, the other notes are unchanged, and a due baseline launches and notes nothing. The board's
 merged row ends `M′`, the child's own filed numbers, then that outcome (`⏭`, `🔍`, `🔍 ↪N`, `🔍 ∅`, `🔍 💥`, spinner)
 and the investigation's (its launch's `JOSH_LANE_OVERRUN` mark, on the `filed` event), groups two spaces apart
@@ -772,10 +782,10 @@ The flush is residual: a run's lines ride its own commit, so it commits only a l
 Ship a change in one call: gate, commit/push/PR, the CI-wait merge and the report bookkeeping, stopping at the first failed step.
 
 ```bash
-pnpm josh ship "<title> #<N>" --body-file .josh/tmp/evidence.md
-pnpm josh ship "<title> #<N>" --review                            # both review rounds inside the ship
-pnpm josh ship --detach "<title> #<N>"                            # hand the ship to a supervisor; on `launched` and `cost --cut` `under`, wait one `ship:wait` chunk
-pnpm josh ship --log <N>                                          # a detached ship's log
+pnpm josh ship "<title> #<N>" --body-file <path>
+pnpm josh ship "<title> #<N>" --review             # both review rounds inside the ship
+pnpm josh ship --detach "<title> #<N>"             # hand the ship to a supervisor; on `launched` and `cost --cut` `under`, wait one `ship:wait` chunk
+pnpm josh ship --log <N>                           # a detached ship's log
 ```
 
 **Options:**
@@ -792,7 +802,7 @@ It runs `git -y`, `followup` and `run:tail` in order, under one header per step.
 
 The first positional is the `"<title> #<N>"` string `git -y` and `followup` take; `run:tail` gets the issue number off its tail. Further positionals are follow-up citations filed this run, forwarded to `run:tail` after the closed issue.
 
-A `preflight` stage first asks every pull-request precondition, so a stop lands before review and gate. A pass is reused on an unchanged tree, base, title and body, except `prepared-children`, which publishes the lane's children; one unplanned refuses.
+A `preflight` stage first asks every pull-request precondition, so a stop lands before review and gate. A pass is reused on an unchanged tree, base, title and body, except `prepared-children`, which publishes the lane's children; one unplanned or in no epic refuses.
 
 A detached re-ship (`--detach`, or any lane child's) after a review failure (`check` / `finding`) or a followup `check`, on an unmoved base, skips the pre-detach preflight and fast checks, printing `pre-detach: skipped …`. A `--review` ship still runs `test:pinned` there; the supervised preflight and gate run.
 

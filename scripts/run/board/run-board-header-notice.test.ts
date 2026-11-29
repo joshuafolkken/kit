@@ -1,7 +1,10 @@
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it, vi } from 'vitest'
 import { run_board_faint } from './run-board-faint'
+import { run_board_fit } from './run-board-fit'
 import { run_board_header_notice, type Notice } from './run-board-header-notice'
+import { run_board_hit } from './run-board-hit'
+import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_row_key } from './run-board-row-key'
 import type { CueName } from './run-board-sound-cues'
 
@@ -112,6 +115,29 @@ describe('run_board_header_notice.part_of', () => {
 
 	it('draws the slot without a switch where the board reads none', () => {
 		expect(part_of({ ...CALM, notice: STOP_NOTICE, link: plain_link })).toBe(STOP_WORDS)
+	})
+})
+
+// joshuafolkken/kit#9198: where the board reads clicks, the switch is a span a click types `s` on.
+function clicked(is_sound_on: boolean | undefined, is_clickable?: boolean): string {
+	return part_of({ ...CALM, is_sound_on, is_clickable, notice: STOP_NOTICE, link: plain_link })
+}
+
+describe('run_board_header_notice.part_of clickable', () => {
+	it.each([true, false])('marks the switch for a click as s with the sound on %s', (is_on) => {
+		const drawn = clicked(is_on, true)
+
+		expect(run_board_hit.hits_in([drawn], [1]).map((hit) => hit.action)).toStrictEqual(['s'])
+		expect(run_board_hit_mark.unmarked(drawn)).toBe(clicked(is_on))
+	})
+
+	it('keeps the drawn width of the line it marks', () => {
+		expect(run_board_fit.width_of(clicked(true, true))).toBe(run_board_fit.width_of(clicked(true)))
+	})
+
+	it('marks nothing where the board reads no switch, or reads no click', () => {
+		expect(clicked(undefined, true)).toBe(STOP_WORDS)
+		expect(clicked(true, false)).toBe(`🔊 ${STOP_WORDS}`)
 	})
 })
 

@@ -6,26 +6,50 @@ import type { ThemeColors } from './run-board-theme-host-types'
 
 const { BOLD, ESC, bg, fg } = run_board_theme_host_grid
 
-// CYAN, the phosphor paint (theme-defs.ts:120); IDLE_PAINT, the rule dashes and idle marks
-// (theme-tones.ts:17); GAUGE_SHADES (labels.ts:325-329); the running tone white bold (theme-tones.ts:23).
-const CYAN = '62;236;225'
-const IDLE = '31;118;113'
+// CYAN, the phosphor's text color `#41eaff`, measured on the film's cursor (joshuafolkken/kit#9137), and
+// GROUND, the screen behind it, `#040608`. The running tone white bold (theme-tones.ts:23).
+const CYAN = '65;234;255'
+const GROUND = '4;6;8'
 const YELLOW = '255;214;10'
 const RED = '255;69;58'
 const GREEN = '48;209;88'
 const WHITE = '255;255;255'
+// The lavender of the film's caption, `#e4e3ff` (measured): the notice's letters, and the spark's flood.
+const LAVENDER = '228;227;255'
 const COLORS: ThemeColors = {
 	body: CYAN,
-	rule: IDLE,
+	// The rule's dashes, the darkest shade of the phosphor (invented).
+	rule: '24;88;96',
 	ok: GREEN,
 	red: RED,
 	warn: YELLOW,
 	hi: WHITE,
-	type: CYAN,
-	notice: CYAN,
+	// Letters being typed: the phosphor at its hottest (invented).
+	type: '225;250;255',
+	notice: LAVENDER,
+	// The marks' tones (invented): info a blue tint between the rule and the body, idle the body
+	// halved, waiting on a person the one violet accent.
+	info: '90;160;230',
+	idle: '32;117;128',
+	human: '190;170;255',
+	// The roles text has at rest beyond the host's own (joshuafolkken/kit#9137), each a shade of the
+	// phosphor (invented: the film's screen is one color): a heading on a rule, and a number.
+	head: '45;164;179',
+	num: '175;245;255',
 }
 const NAVY = '6;12;38'
 const PALE = '200;220;255'
+// The alarm (joshuafolkken/kit#9137): the rotating beacon's red, `#e03020` by eye on the film, from
+// its lobe's centre out to the unlit lamp (the shades between invented), and the pink light it throws
+// across the room (the film's pink unmeasured: invented).
+const BEACON_RED = '224;48;32'
+const BEACON: ReadonlyArray<string> = [
+	`${fg('255;150;130')}${BOLD}`,
+	`${fg(BEACON_RED)}${BOLD}`,
+	fg('150;32;22'),
+	fg('70;15;10'),
+]
+const BEACON_PINK = `${fg('255;150;175')}${BOLD}`
 
 // The effects' own inks (beyond kit). The LAUNCH panel: its frame and labels; a spinning position is
 // a dim orange, a locked one a bright orange, the lock itself white-hot for three ticks; an unlit
@@ -58,8 +82,6 @@ const INK = {
 	// The ending's lines and the dimmed screen behind them.
 	close: `${fg('170;205;255')}${BOLD}`,
 	dark: fg('40;48;60'),
-	// Out lamps: yellow halved per channel, dimmed, on every row (lamps.ts:89-104).
-	out: `${ESC}2m${fg('128;107;5')}`,
 }
 const TRACK_INKS: ReadonlyArray<string> = [
 	`${fg('200;225;255')}${BOLD}${bg(NAVY)}`,
@@ -67,20 +89,39 @@ const TRACK_INKS: ReadonlyArray<string> = [
 ]
 // The LED colors as 'r;g;b': a spinning position, a locked one, the lock's flash, an unlit segment.
 const LED = { spin: '170;70;20', locked: '255;150;50', hot: '255;235;190', ghost: '72;24;8' }
-// The spark burns the whole screen white, white, yellow, orange.
+// The spark floods the whole screen white, white, lavender, dim lavender: the film floods white and
+// lavender, no yellow or orange (measured on the film's frames; the lavender `#e4e3ff` on its caption).
+// The last frame is that lavender at 0.65 of its brightness (invented).
+const LAVENDER_DIM = '148;148;166'
 const SPARK_WHITE = `${fg(WHITE)}${BOLD}${bg('255;255;235')}`
 const SPARK: ReadonlyArray<string> = [
 	SPARK_WHITE,
 	SPARK_WHITE,
-	`${fg(WHITE)}${BOLD}${bg('255;232;140')}`,
-	`${fg('255;250;220')}${BOLD}${bg(LED.locked)}`,
+	`${fg(WHITE)}${BOLD}${bg(LAVENDER)}`,
+	`${fg(LAVENDER)}${BOLD}${bg(LAVENDER_DIM)}`,
 ]
 // The board below the area reddens as the level drops: a color a level, levels 1 to 3.
 const LEVEL_INKS: ReadonlyArray<string> = [fg(RED), fg('255;130;70'), fg('255;190;90')]
-// The lamp rows' lit shades: 24h, 7d, the blank line, the usage rule, two providers, GitHub.
-const SHADES: ReadonlyArray<string> = [YELLOW, YELLOW, YELLOW, RED, RED, YELLOW, RED].map((shade) =>
-	fg(shade),
-)
+
+// A lamp row's shade, lit and out. An out lamp is dimmed: on the yellow rows yellow halved per channel
+// (lamps.ts:89-104), on the red rows a red halved (joshuafolkken/kit#9137, the user's choice).
+interface LampShade {
+	lit: string
+	out: string
+}
+
+const LAMP_YELLOW: LampShade = { lit: fg(YELLOW), out: `${ESC}2m${fg('128;107;5')}` }
+const LAMP_RED: LampShade = { lit: fg(RED), out: `${ESC}2m${fg('128;38;40')}` }
+// The lamp rows' shades: 24h, 7d, the blank line, the usage rule, two providers, GitHub.
+const SHADES: ReadonlyArray<LampShade> = [
+	LAMP_YELLOW,
+	LAMP_YELLOW,
+	LAMP_YELLOW,
+	LAMP_RED,
+	LAMP_RED,
+	LAMP_YELLOW,
+	LAMP_RED,
+]
 // DEFCON's named colors' SGR, level 1 to 5 (1-2 red, 3-4 yellow, 5 green): `3` and this digit.
 const NAMED = '11332'
 
@@ -126,10 +167,13 @@ const INTRO = 'SHALL WE PLAY A GAME?'
 const LAST_WORDS = 'HOW ABOUT A NICE GAME OF CHESS?'
 
 const run_board_theme_wopr_data = {
+	BEACON,
+	BEACON_PINK,
 	CLOSING,
 	CODE,
 	COLORS,
 	GAMES,
+	GROUND,
 	INK,
 	INTRO,
 	LAST_WORDS,

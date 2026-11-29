@@ -1,4 +1,5 @@
 import path from 'node:path'
+import type { LaneInfo } from '#scripts/lane/lane-registry'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_carry } from './run-carry'
@@ -29,6 +30,10 @@ vi.mock('#scripts/run/merge/run-merge-collect', () => ({
 	run_merge_collect: { collect_merged: vi.fn().mockResolvedValue(undefined) },
 }))
 
+vi.mock('#scripts/backlog/backlog-drive-adopt', () => ({
+	backlog_drive_adopt: { active_lanes: vi.fn().mockResolvedValue([]) },
+}))
+
 const { git_command } = await import('#scripts/git/git-command')
 const { josh_command } = await import('#scripts/josh/josh-run')
 const { run_carry_stash } = await import('./run-carry-stash')
@@ -43,6 +48,7 @@ const WORKTREE = path.join(scratch, 'worktree.git')
 const REPOSITORY = path.join(scratch, 'repository.git')
 const INVOCATION = 'backlogrun --max 5'
 const OK = 0
+const FAILED = 1
 
 beforeEach(() => {
 	run_carry_cli_fixture.hold_verdict()
@@ -112,6 +118,32 @@ describe('run:carry --end — the run’s merged lanes are collected first', () 
 
 		expect(await run_carry_cli.run(['--end'])).toBe(OK)
 		expect(collect_merged).toHaveBeenCalledWith(REPOSITORY)
+	})
+})
+
+// joshuafolkken/kit#9208: a clean end while the run's own lanes ran left their merges uncounted.
+describe('run:carry --end — refused while the run’s lanes still run', () => {
+	it('answers running with exit 1 and keeps the record; a stop still ends', async () => {
+		const { backlog_drive_adopt } = await import('#scripts/backlog/backlog-drive-adopt')
+		const lane: LaneInfo = {
+			issue: '9208',
+			branch: '9208-lane',
+			directory: '/lanes/9208',
+			seat: 1,
+			development_port: 5173,
+			preview_port: 4173,
+			output: undefined,
+			is_stranded: false,
+		}
+
+		vi.mocked(backlog_drive_adopt.active_lanes).mockResolvedValue([lane])
+		await run_carry_cli.run(['--begin', INVOCATION])
+
+		expect(await run_carry_cli.run(['--end'])).toBe(FAILED)
+		expect(console.info).toHaveBeenLastCalledWith(run_carry_cli.RUNNING_VERDICT)
+		expect(run_carry.read_carry(run_carry.carry_path(REPOSITORY)).kind).toBe('carried')
+		expect(await run_carry_cli.run(['--end', '--stopped', 'stopped by a person'])).toBe(OK)
+		vi.mocked(backlog_drive_adopt.active_lanes).mockResolvedValue([])
 	})
 })
 

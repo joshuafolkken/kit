@@ -8,6 +8,7 @@ import type { GatherRead } from './run-board-gather'
 import type { BoardForm } from './run-board-header'
 import type { Notice } from './run-board-header-notice'
 import type { WorkerHeap } from './run-board-heap'
+import type { HitHolder } from './run-board-hit'
 import type { Icons } from './run-board-icons'
 import { run_board_idle } from './run-board-idle'
 import type { IssueCount } from './run-board-issue-count'
@@ -17,6 +18,7 @@ import type { BoardPlan } from './run-board-layout'
 import type { Link } from './run-board-link'
 import type { PinnedIssue } from './run-board-pinned-graphql'
 import type { GithubRateLimit } from './run-board-render-quota-github'
+import type { Repaint } from './run-board-repaint'
 import { run_board_snapshot, type Known, type SnapshotStore } from './run-board-snapshot'
 import type { CueName } from './run-board-sound-cues'
 import type { Pending } from './run-board-sound-repeat'
@@ -62,10 +64,17 @@ interface BoardPorts {
 	write_drawn?: ((text: string) => void) | undefined
 	// Settles once the terminal has taken every write (`run-board-write-port.ts`); none never waits.
 	drained?: (() => Promise<void>) | undefined
+	// Every write from here on goes to the terminal at once, past any still queued, as the board leaves
+	// (joshuafolkken/kit#9027); none writes as before.
+	settle?: (() => void) | undefined
 	// The theme's restyle of text `write` would put through it; none where no theme draws.
 	restyle?: ((text: string) => string) | undefined
 	// Wraps an issue number in a hyperlink where the terminal opens one, and leaves it plain elsewhere.
 	link: Link
+	// Where a live board keeps the last frame's click spans (joshuafolkken/kit#9191); none keeps none.
+	hits?: HitHolder | undefined
+	// Opens a link a click lands on (`run-board-mouse.ts`); none opens it in the person's browser.
+	open_url?: ((url: string) => Promise<void>) | undefined
 	// Whether stdout is a terminal — only a terminal gets the alternate screen and the spinner.
 	is_tty: boolean
 	// Whether a live board types each issue row that appears, a letter at a time — only in a theme.
@@ -79,6 +88,9 @@ interface BoardPorts {
 	// — its frame drawn in the role palette, each row whole, the theme layer typing and animating over
 	// it; none on a board in no theme or on a terminal without 24-bit color.
 	theme_run?: ThemeRun | undefined
+	// joshuafolkken/kit#8939: the redraws asked for between seconds (`run-board-repaint.ts`) — the theme
+	// run's own on a themed board; none where nothing asks.
+	repaint?: Repaint | undefined
 	// The same board in no theme, a themed second's frame drawn through where its theme cannot lay it out
 	// — no lamp panel on screen — so it shows the board's own look, never a base half themed.
 	plain_ports?: BoardPorts | undefined

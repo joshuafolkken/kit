@@ -164,11 +164,15 @@ interface ThemePart {
 
 type PartName = 'opening' | 'ending'
 
-// Each role's color as 'r;g;b'. A type alias, so the colors read as a table keyed by any role.
+// Each role's color as 'r;g;b'. A type alias, so the colors read as a table keyed by any role. The
+// marks that stand in for icons carry three roles more a theme may color — `human` (waiting on a
+// person), `idle` and `info` — each drawn in `body` where the theme gives it none. `head` (a heading
+// on a rule) and `num` (a number) are optional too.
 type ThemeColors = Record<
 	'body' | 'hi' | 'notice' | 'ok' | 'red' | 'rule' | 'type' | 'warn',
 	string
->
+> &
+	Partial<Record<'head' | 'human' | 'idle' | 'info' | 'num', string>>
 
 // The demo's event keys: idle, progress, row, notice, and every effect in turn.
 type EventKey = 'a' | 'i' | 'n' | 'p' | 'r'
@@ -187,6 +191,9 @@ interface ThemeModule {
 	notes?: Partial<Record<EventKey, string>>
 	background?: (x: number, y: number, tick: number, s: ThemeState) => string | undefined
 	draw: (grid: Grid, s: ThemeState, tick: number) => void
+	// Whether an event's effect plays at `s`, by the very condition `draw` paints it by; false once the
+	// board is back on its idle look. Demo mode's footer reads it (`run-board-demo-footer.ts`).
+	playing?: (s: ThemeState) => boolean
 	opening?: ThemePart
 	ending?: ThemePart
 	lasts?: Partial<Record<EventKey, number>>

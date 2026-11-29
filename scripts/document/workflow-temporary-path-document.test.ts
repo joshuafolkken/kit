@@ -9,6 +9,55 @@ const DIRECTORY = '.claude/skills/workflow-commands'
 const SKILL = path.join(DIRECTORY, 'SKILL.md')
 const OPTIONAL_MARKUP = /[[\]]/gu
 const TEMP_PREFIX = '.josh/tmp/'
+// joshuafolkken/kit#9166, #9168: the path `run:handoff brief-path` or `scratch:path <name>` prints,
+// fresh under `.josh/tmp/` (`scratch-path.test.ts`); a procedure naming it names where it comes from.
+const PRINTED_PATH = '<path>'
+const PRINTED_PATH_SOURCES = ['brief-path`', 'scratch:path']
+// A fixed working-file name every session of the checkout would share: `.josh/tmp/` then a literal
+// name ending in `.md`, no `<placeholder>` in it (joshuafolkken/kit#9168).
+const TEMP_RUN = /\.josh\/tmp\/[\w./-]+/gu
+const MARKDOWN_END = /\.md\.*$/u
+// `docs/josh-commands-*.md` are generated from `scripts/josh/josh-commands-*.ts`, so reading them
+// checks the usage examples `josh help` prints as well.
+const PROSE_DIRECTORIES = [DIRECTORY, 'docs', 'prompts/collaboration-workflow']
+const BODY_NAME = '.josh/tmp/body.md'
+// Sentences another document test still quotes whole; each goes when its pinning test is reworded.
+const PINNED: ReadonlyArray<[string, string]> = [
+	// `requested-filing-document.test.ts` → NEW_FILING and the split child line.
+	[path.join(DIRECTORY, 'kickoff.md'), BODY_NAME],
+	[path.join(DIRECTORY, 'halfrun.md'), BODY_NAME],
+	[path.join(DIRECTORY, 'fullrun-steps.md'), BODY_NAME],
+	// `contradictory-instructions-document-rule.test.ts` → PLAN_COMMENT.
+	['prompts/collaboration-workflow/plan-comment.md', '.josh/tmp/plan.md'],
+]
+
+function is_pinned(file: string, name: string): boolean {
+	return PINNED.some(([pinned_file, pinned_name]) => pinned_file === file && pinned_name === name)
+}
+
+function is_session_path(value: string): boolean {
+	return value.startsWith(TEMP_PREFIX) || value === PRINTED_PATH
+}
+
+function markdown_files(directory: string): Array<string> {
+	return readdirSync(directory, { recursive: true, encoding: 'utf8' })
+		.filter((name) => name.endsWith('.md'))
+		.map((name) => path.join(directory, name))
+}
+
+function fixed_names_in(text: string): Array<string> {
+	return [...text.matchAll(TEMP_RUN)]
+		.map((match) => match[0])
+		.filter((run) => MARKDOWN_END.test(run))
+}
+
+function fixed_names(): Array<[string, string]> {
+	return PROSE_DIRECTORIES.flatMap((directory) => markdown_files(directory))
+		.flatMap((file) =>
+			fixed_names_in(readFileSync(file, 'utf8')).map((name): [string, string] => [file, name]),
+		)
+		.filter(([file, name]) => !is_pinned(file, name))
+}
 
 function is_file_flag(token: string): boolean {
 	return token.startsWith('--') && token.endsWith('-file')
@@ -44,13 +93,27 @@ function file_arguments(): Array<[string, string]> {
 	)
 }
 
+function printed_path_files(): Array<string> {
+	const names = file_arguments()
+		.filter(([, value]) => value === PRINTED_PATH)
+		.map(([name]) => name)
+
+	return [...new Set(names)]
+}
+
 describe('workflow-commands name .josh/tmp/ for the files they have a session write', () => {
 	it('finds the file arguments it checks', () => {
 		expect(file_arguments().length).toBeGreaterThan(0)
 	})
 
 	it.each(file_arguments())('%s passes "%s" under .josh/tmp/', (_name, value) => {
-		expect(value.startsWith(TEMP_PREFIX)).toBe(true)
+		expect(is_session_path(value)).toBe(true)
+	})
+
+	it.each(printed_path_files())('%s names where its "<path>" comes from', (name) => {
+		const text = readFileSync(path.join(DIRECTORY, name), 'utf8')
+
+		expect(PRINTED_PATH_SOURCES.some((source) => text.includes(source))).toBe(true)
 	})
 
 	it('reads a glued --x-file=<path> and a flag that ends its span', () => {
@@ -64,6 +127,22 @@ describe('workflow-commands name .josh/tmp/ for the files they have a session wr
 	it('SKILL.md points at shell-body.md as the single source', () => {
 		expect(readFileSync(SKILL, 'utf8')).toContain(
 			'Write it under `.josh/tmp/` | `prompts/collaboration-workflow/shell-body.md` → "安全な書き方"',
+		)
+	})
+})
+
+describe('procedures, docs and prompts name no working file every session would share', () => {
+	it('leaves no fixed .josh/tmp/<name>.md that two sessions of a checkout would share', () => {
+		expect(fixed_names()).toStrictEqual([])
+	})
+
+	it('reads a fixed name and passes a placeholder or a printed path', () => {
+		expect(fixed_names_in('see .josh/tmp/body.md. and .josh/tmp/split/x.md')).toStrictEqual([
+			'.josh/tmp/body.md.',
+			'.josh/tmp/split/x.md',
+		])
+		expect(fixed_names_in('.josh/tmp/<dir>/a.md, <path>, .josh/tmp/scratch/a.mjs')).toStrictEqual(
+			[],
 		)
 	})
 })

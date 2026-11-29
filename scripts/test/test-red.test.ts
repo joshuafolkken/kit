@@ -215,6 +215,9 @@ describe('test_red.run when nothing runs', () => {
 // so the probe's own timeout kills the run and names the file instead of leaving it to the harness cap.
 // Room for vitest to start and finish the passing file on a loaded machine, still inside `SPIN_MS`.
 const PROBE_TIMEOUT = 15_000
+// The kill case waits out its whole timeout, so it gets its own: room for vitest to start and finish
+// the passing file (under a second here, several on a loaded machine) without waiting `PROBE_TIMEOUT`.
+const KILL_TIMEOUT = 6000
 const SPIN_FILE = 'spins.test.ts'
 const PROGRESS_FILE = 'progress.log'
 const PASS_FILE = 'passes.test.ts'
@@ -271,7 +274,7 @@ describe('test_red.probe_in with a timeout', () => {
 		'kills a run past its timeout and fails naming the test file still running',
 		async () => {
 			const base = await probe_tree()
-			const probe = test_red.probe_in(base, ['run', SPIN_FILE, PASS_FILE], PROBE_TIMEOUT)
+			const probe = test_red.probe_in(base, ['run', SPIN_FILE, PASS_FILE], KILL_TIMEOUT)
 
 			await expect(probe).rejects.toThrow(new RegExp(`still running: ${SPIN_FILE}$`, 'u'))
 		},

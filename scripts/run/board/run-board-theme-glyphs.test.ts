@@ -31,7 +31,7 @@ const INTENSITY_OFF = `${ESCAPE}[22m`
 const TABLE: Readonly<Record<Tone, ReadonlyArray<string>>> = {
 	alert: ['P1', 'FL', '[]', 'XX', '!!', 'XP', 'RL', '##', 'NO', 'HT', 'X'],
 	caution: ['P2', '??', 'JG', '[_', 'LC', 'T+', '!', '<<'],
-	human: [String.raw`\O`, 'HU', 'Q?'],
+	human: [String.raw`\O`, 'HU', '!?', 'Q?'],
 	done: ['OK', '|>', 'MG', 'SH', '^^', 'AC', '+', 'V'],
 	running: ['>>', 'IV', 'PL', 'BD', 'RV', 'CM', 'R2', 'RP'],
 	idle: ['ZZ', '..', '||', '>|', 'OF', '<X', 'OO', '<-', '>=', '║'],
@@ -60,6 +60,7 @@ const SHAPES: ReadonlyArray<readonly [string, string]> = [
 	['⏸', '║'],
 	['📅', '>='],
 	['🙋', String.raw`\O`],
+	['✋', '!?'],
 	['📁', '[+'],
 	['🔭', 'OO'],
 	['🔁', '<<'],
@@ -178,8 +179,8 @@ describe(TEXTUAL, () => {
 		expect(textual(frame, { theme: undefined, icons: 'emoji' })).toBe(frame)
 	})
 
-	it('draws an emoji the table misses as `?` of its width', () => {
-		expect(textual('🦄|')).toBe('? |')
+	it('draws an emoji the table misses as blanks of its width', () => {
+		expect(textual('🦄|')).toBe('  |')
 	})
 
 	it('turns the spinner through the line frames, one turn a cycle of the dots', () => {
@@ -240,9 +241,12 @@ describe(TEXTUAL, () => {
 	})
 
 	// joshuafolkken/kit#8154: every section heading reads `V -- NAME`.
-	it.each(['💻', '📈', '⛽', '🧵', '📌'])('draws the heading icon %s as its rule', (icon) => {
-		expect(textual(icon)).toBe('--')
-	})
+	it.each(['💻', '📈', '⛽', '🧵', '📌', '🏠', '⌛', '🪢'])(
+		'draws the heading icon %s as its rule',
+		(icon) => {
+			expect(textual(icon)).toBe('--')
+		},
+	)
 })
 
 describe('run_board_theme_glyphs.textual in color', () => {
@@ -259,7 +263,7 @@ describe('run_board_theme_glyphs.textual in color', () => {
 			run_board_theme_tones.toned('human', String.raw`\O`),
 			run_board_theme_tones.toned('running', '>>'),
 			run_board_theme_tones.toned('idle', 'ZZ', BASE_LOOK.idle),
-			'<3|',
+			`${run_board_theme_tones.toned('info', '<3', BASE_LOOK.idle, BASE_LOOK.info)}|`,
 		]
 
 		expect(toned).toBe(expected.join(' '))

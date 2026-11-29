@@ -23,6 +23,16 @@ const ISSUE_WRITE_COMMANDS: Record<string, CommandEntry> = {
 			examples: [{ arguments: '6233 ac-a1f32a2f ac-8647b0dd' }],
 		},
 	},
+	'issue:defer': {
+		script: 'scripts/issue/issue-defer-cli.ts',
+		description:
+			'Mark an acceptance criterion moved to another issue, which gains a reference to it',
+		category: 'AI tools',
+		reference: ['<issue> <ac-id> <target> <reason>', 'automation', ['network']],
+		usage: {
+			examples: [{ arguments: '9103 ac-a1f32a2f 9104 split off' }],
+		},
+	},
 	'issue:consolidate': {
 		script: 'scripts/issue/issue-consolidate-cli.ts',
 		description:
@@ -34,7 +44,7 @@ const ISSUE_WRITE_COMMANDS: Record<string, CommandEntry> = {
 			['network'],
 		],
 		usage: {
-			examples: [{ arguments: '6559 6567 6568 --body-file .josh/tmp/body.md --demote' }],
+			examples: [{ arguments: '6559 6567 6568 --body-file <path> --demote' }],
 			flags: [
 				{ names: [TITLE], description: "replace the target's title." },
 				{
@@ -82,11 +92,15 @@ const ISSUE_WRITE_COMMANDS: Record<string, CommandEntry> = {
 		script: 'scripts/issue/issue-comment-main.ts',
 		description: 'Post one comment to an issue from a file, so no shell expands the body',
 		category: 'AI tools',
-		reference: ['<issue> --body <text> | --body-file <path>', 'automation', ['network']],
+		reference: [
+			'<issue> --body <text> | --body-file <path> [--from-user]',
+			'automation',
+			['network'],
+		],
 		usage: {
 			examples: [
 				{
-					arguments: '2304 --body-file .josh/tmp/park.md',
+					arguments: '2304 --body-file <path>',
 					note: 'the body from a file — no shell evaluates it',
 				},
 				{
@@ -104,6 +118,11 @@ const ISSUE_WRITE_COMMANDS: Record<string, CommandEntry> = {
 					description:
 						'read the body from a file, or from stdin with `-`. The safe form the rule steers every caller toward.',
 				},
+				{
+					names: ['--from-user'],
+					description:
+						"the comment relays a person's instruction: it carries the user marker in place of the run marker, so the run holding the issue reads it as an unread update.",
+				},
 			],
 		},
 	},
@@ -113,12 +132,28 @@ const ISSUE_WRITE_COMMANDS: Record<string, CommandEntry> = {
 		category: 'AI tools',
 		reference: ['<issue> --body-file <path>', 'automation', ['network']],
 		usage: {
-			examples: [{ arguments: '6982 --body-file .josh/tmp/issue-6982-body.md' }],
+			examples: [{ arguments: '6982 --body-file <path>' }],
 			flags: [
 				{
 					names: [BODY_FILE],
 					description:
 						'the new body, from a file or stdin (`-`). A body `issue:lint` refuses is not written.',
+				},
+			],
+		},
+	},
+	'issue:wip': {
+		script: 'scripts/issue/issue-wip-cli.ts',
+		description: "Rewrite an issue's adopt-branch row to the commit a wip branch names now",
+		category: 'AI tools',
+		reference: ['<issue> --wip <name>', 'automation', ['network']],
+		usage: {
+			examples: [{ arguments: '9153 --wip review-fix' }],
+			flags: [
+				{
+					names: ['--wip <name>'],
+					description:
+						'the `wip/<name>` branch (prefix optional), resolved with `git rev-parse`; one naming no commit is refused. The row is added when the body has none.',
 				},
 			],
 		},
@@ -138,7 +173,7 @@ const ISSUE_WRITE_COMMANDS: Record<string, CommandEntry> = {
 		usage: {
 			examples: [
 				{
-					arguments: '4134 --body-file .josh/tmp/plan.md --title "Add issue:plan" --planned',
+					arguments: '4134 --body-file <path> --title "Add issue:plan" --planned',
 					note: "kickoff's three writes",
 				},
 			],
@@ -177,7 +212,7 @@ const ISSUE_WRITE_COMMANDS: Record<string, CommandEntry> = {
 		usage: {
 			examples: [
 				{
-					arguments: '7249 --evidence-file .josh/tmp/premise-unmet.md',
+					arguments: '7249 --evidence-file <path>',
 					note: 'comment, not-planned close, release — in that order',
 				},
 			],
@@ -201,7 +236,7 @@ const ISSUE_WRITE_COMMANDS: Record<string, CommandEntry> = {
 		usage: {
 			examples: [
 				{
-					arguments: '4130 --evidence-file .josh/tmp/already-done.md',
+					arguments: '4130 --evidence-file <path>',
 					note: 'comment, label, close on a merged PR or a commit on main, release — in that order',
 				},
 			],
@@ -225,11 +260,11 @@ const ISSUE_WRITE_COMMANDS: Record<string, CommandEntry> = {
 		usage: {
 			examples: [
 				{
-					arguments: '4452 --evidence-file .josh/tmp/measured.md',
+					arguments: '4452 --evidence-file <path>',
 					note: 'comment, label, close, release — in that order',
 				},
 				{
-					arguments: '4452 --unmet --evidence-file .josh/tmp/measured.md',
+					arguments: '4452 --unmet --evidence-file <path>',
 					note: 'the measurement fell short of the expected effect: measured:unmet as well',
 				},
 			],
@@ -259,14 +294,11 @@ const ISSUE_WRITE_COMMANDS: Record<string, CommandEntry> = {
 		],
 		usage: {
 			examples: [
-				{ arguments: '"<title>" --body-file .josh/tmp/body.md' },
-				{
-					arguments:
-						'"<title>" --body-file .josh/tmp/body.md --route tier-a --repo joshuafolkken/kit',
-				},
-				{ arguments: '"<title>" --body-file .josh/tmp/body.md --distinct 2801,2795' },
-				{ arguments: '--batch .josh/tmp/deferred --route tier-a' },
-				{ arguments: '--batch .josh/tmp/deferred.md --route tier-a' },
+				{ arguments: '"<title>" --body-file <path>' },
+				{ arguments: '"<title>" --body-file <path> --route tier-a --repo joshuafolkken/kit' },
+				{ arguments: '"<title>" --body-file <path> --distinct 2801,2795' },
+				{ arguments: '--batch <dir> --route tier-a' },
+				{ arguments: '--batch <path> --route tier-a' },
 			],
 			flags: [
 				{ names: [BODY_FILE], description: 'the body. Required unless `--batch`.' },
@@ -382,8 +414,7 @@ const ISSUE_WRITE_COMMANDS: Record<string, CommandEntry> = {
 		usage: {
 			examples: [
 				{
-					arguments:
-						'2304 "<root-cause title>" --repo joshuafolkken/kit --body-file .josh/tmp/body.md',
+					arguments: '2304 "<root-cause title>" --repo joshuafolkken/kit --body-file <path>',
 				},
 			],
 			flags: [

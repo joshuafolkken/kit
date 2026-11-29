@@ -32,6 +32,7 @@ const KEYS = {
 	cause_loss: { ja: '原因の損失', en: 'Cause loss' },
 	order: { ja: '実施順', en: 'Order' },
 	origin: { ja: '原因', en: 'Cause' },
+	escape_reason: { ja: '検出漏れの理由', en: 'Escape reason' },
 	new_goal: { ja: '新しい目標', en: 'New goal' },
 	size: { ja: '規模見積もり', en: 'Size estimate' },
 	no_split_reason: { ja: '分割しない理由', en: 'No-split reason' },
@@ -48,6 +49,7 @@ const KEYS = {
 	constraint_source: { ja: '出所', en: 'Constraint source' },
 	constraint_reference: { ja: '参照', en: 'Constraint reference' },
 	constraint_instruction: { ja: '指示', en: 'Constraint instruction' },
+	adopt_branch: { ja: '取り込むブランチ', en: 'Adopt branch' },
 } as const satisfies Record<string, Row>
 
 const VALUES = {
@@ -67,7 +69,7 @@ const VALUES = {
 	last: { ja: '最後', en: 'last' },
 	unknown: { ja: '不明', en: 'unknown' },
 	none: { ja: 'なし', en: 'none' },
-	// The kinds a no-split reason opens with past the lane target (joshuafolkken/kit#7925).
+	// The kinds a no-split reason opens with past the guide, the cap or the bar (joshuafolkken/kit#7925).
 	cannot_split: { ja: '分けられない', en: 'cannot split' },
 	better_unsplit: { ja: '分けない方が良い', en: 'better not split' },
 	slower_overall: { ja: '全体が遅くなる', en: 'slower overall' },

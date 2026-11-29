@@ -6,6 +6,7 @@ import { run_board_labels } from './run-board-labels'
 import { run_board_live } from './run-board-live'
 import { run_board_paint } from './run-board-paint'
 import { run_board_screen } from './run-board-screen'
+import { run_board_sound_quiet } from './run-board-sound-quiet-fixture'
 import type { TypingSound } from './run-board-sound-typing'
 import type { Theme } from './run-board-theme'
 
@@ -22,8 +23,26 @@ const LEFT_MS = 300
 // joshuafolkken/kit#8917: a theme is drawn by its run only in 24-bit color.
 const RGB = { color_depth: () => run_board_paint.RGB_COLOR_DEPTH }
 
+run_board_sound_quiet.each()
 afterEach(() => {
 	vi.unstubAllEnvs()
+})
+
+// joshuafolkken/kit#9027: a leave queued behind a frame's tail is dropped by `process.exit`.
+describe('run_board_live.watch settles', () => {
+	it('settles its writes once, before it writes the leave', async () => {
+		const { ports, frames, leaves } = harness(undefined, [])
+		const settled_at: Array<number> = []
+
+		ports.settle = () => {
+			settled_at.push(frames.length)
+		}
+
+		await expect(run_board_live.watch(ports, undefined)).rejects.toBe(STOPPED)
+		leaves[0]?.()
+		expect(settled_at).toHaveLength(1)
+		expect(frames.indexOf(SCREEN.leave)).toBeGreaterThanOrEqual(settled_at[0] ?? NaN)
+	})
 })
 
 describe('run_board_live.watch', () => {

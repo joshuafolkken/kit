@@ -327,7 +327,7 @@ pnpm josh test:related --silent           # flags are forwarded to vitest
 
 `josh gate` runs it as its unit leg.
 
-- `--touched` rechecks changed tests, each changed module's `foo.test.ts` / `foo.*.test.ts` and its direct test importers, including fixture consumers (`scripts/test/test-related-touched.ts`). It adds the read map's listers of a directory whose entries changed, no transitive graph. The `touched` record never replaces full-reach verification.
+- `--touched` rechecks changed tests, each changed module's `foo.test.ts` / `foo.*.test.ts` and its direct test importers, including fixture consumers (`scripts/test/test-related-touched.ts`). It adds the read map's listers of a directory whose entries moved, no transitive graph. Its record is no full-reach green; unflagged, full reach skips each file it passed while its inputs hash the same.
   With no other arguments, its separate green record admits review round 2; round 1 and the gate's reuse require a full-reach run.
 - `--touched` also runs the tests a changed path's shape reaches without importing them — derived pages, tree scans, hook bundles (`scripts/test/test-related-pins.ts`), so a stale derived page fails there.
 - A bare call a lane child types itself runs as `--touched` and says so in one line; `check:related` and ship's scoped pair run the full reach. A call another josh command makes (`check:related`, `gate`, `ship`, `propagate`), the pre-push hook and any call outside a lane keep the full reach (`JOSH_OUTER_COMMAND`, `scripts/josh/outer-command.ts`).
@@ -399,6 +399,7 @@ pnpm josh test:pinned --max 5               # check at most 5 hunks; the rest co
 pnpm josh test:pinned --record <token>      # also leave the answer, under the launch token, for run:review --join
 pnpm josh test:pinned --origin pre-detach   # name what started the run on its lane ledger row (default manual)
 pnpm josh test:pinned --first-unpinned      # start no probe once one hunk is unpinned; the rest count as unchecked
+pnpm josh test:pinned --continue-cut        # probe only the hunks a --first-unpinned run stopped before, within its cap
 pnpm josh test:pinned --reasoned            # mark the run on its lane ledger row as launched under an --unpinned-ok reason
 ```
 
@@ -557,7 +558,7 @@ The `full` profile's pre-push hook runs `josh audit`, which needs `osv-scanner`.
 2. The same setup `josh init` runs, with the confirmed profile
 3. The initial commit of every file — only without commits
 4. `gh repo create <directory name> --private` (or `--public`) and push `main` — only without an origin
-5. The missing workflow and release-classification labels; existing ones stay. A new label is defined in `scripts/issue/issue-labels.ts` and added to `REPOSITORY_LABELS`, or exempted with a reason in `EXEMPT_FROM_PROVISIONING`; other modules import its constant, and `issue-label-scan.test.ts` fails on a label the scripts use that neither list holds
+5. The missing workflow and release-classification labels; existing ones stay. A new label is defined in `scripts/issue/issue-labels.ts` and added to `REPOSITORY_LABELS` in `scripts/issue/issue-label-definitions.ts`, or exempted with a reason in `EXEMPT_FROM_PROVISIONING`; other modules import its constant, and `issue-label-scan.test.ts` fails on a label the scripts use that neither list holds
 6. The setup pull request — only while `main` has commits but no kit: an Issue, a commit of only kit's files on its branch, and the pull request. It never merges
 
 What `--dry-run` prints: [init.md → Preview with `--dry-run`](./init.md#preview-with---dry-run).

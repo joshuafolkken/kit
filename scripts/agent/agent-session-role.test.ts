@@ -64,24 +64,24 @@ describe('agent_session_role.scope_line', () => {
 	})
 
 	// joshuafolkken/kit#7783: a filing instruction in consultation is kickoff new, handed off.
-	it('hands a filing instruction to run:handoff kickoff new outside a worker lane', () => {
-		const line = agent_session_role.scope_line({}, linked)
-
-		expect(line).toContain('hand it to `pnpm josh run:handoff kickoff new --brief-file <brief>`')
-	})
-
 	// joshuafolkken/kit#7755: an imperative request goes through investigate, plan and filing plan.
-	it('answers an imperative request with a plan and a filing plan outside a worker lane', () => {
-		const line = agent_session_role.scope_line({}, linked)
-
-		expect(line).toContain('imperative request with investigation, a plan and a filing plan')
-	})
-
-	it('hands a no-filing request to the investigator and producer subagents outside a worker lane', () => {
-		const line = agent_session_role.scope_line({}, linked)
-
-		expect(line).toContain('「起票せずに」')
-		expect(line).toContain('investigator and producer subagents, never edited by this session')
+	// joshuafolkken/kit#8943: no-filing work defers tests, the gate and the review to the finish.
+	// joshuafolkken/kit#8973: the producer builds in its own worktree, never in this checkout.
+	// joshuafolkken/kit#9076: the person may declare no-filing work once for the session.
+	it.each([
+		// joshuafolkken/kit#9166: the brief path comes from the command, never a shared fixed one.
+		'hand it to `pnpm josh run:handoff kickoff new --brief-file <path>`, `<path>` from `run:handoff brief-path`',
+		'imperative request with investigation, a plan and a filing plan',
+		'「起票せずに」',
+		'investigator and producer subagents, never edited by this session',
+		'the producer is dispatched with `isolation: "worktree"` and never edits this checkout',
+		'tests, the gate and the review wait for the finish unless asked for now',
+		'each such reply ends saying they have not run',
+		'declare it for the whole session with 「このセッションは起票せずに」',
+		'end it with 「起票せずにモードを終了」 (a resume or `/clear` ends it too)',
+		'each closing note also shows the declaration',
+	])('names the consultation route outside a worker lane: %s', (phrase) => {
+		expect(agent_session_role.scope_line({}, linked)).toContain(phrase)
 	})
 
 	// joshuafolkken/kit#8262: a consultation artifact has its own scratch route.
@@ -101,6 +101,21 @@ describe('agent_session_role.scope_line', () => {
 		expect(line).toBe(
 			'Session scope: implementation lane; implementation is permitted by the launcher role.',
 		)
+	})
+})
+
+// joshuafolkken/kit#9091: a producer checkpoints its `wip/<name>` branch for its replacement.
+describe('agent_session_role.scope_line — producer checkpoints', () => {
+	it.each([
+		'each request goes to the producer at once, in arrival order',
+		'one `wip/<name>` branch named in every brief',
+		'commits a `WIP checkpoint:` when no request is left or before it stops',
+		'a replacement producer starts from that branch instead of copied files',
+		'every no-filing request of the session, however many, goes on one `wip/<name>` branch',
+		'another branch is opened only on the user’s instruction, never on this session’s own judgment',
+		'(its standing part: `pnpm josh producer:brief <name>`)',
+	])('names the checkpoint route outside a worker lane: %s', (phrase) => {
+		expect(agent_session_role.scope_line({}, linked)).toContain(phrase)
 	})
 })
 

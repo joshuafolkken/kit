@@ -57,15 +57,26 @@ function block_ceiling(size: number): number {
 // a stale entry (a file that no longer exists or that an entry now reads) and on an un-budgeted
 // unreached file, so the definition cannot rot as documents move on or off the execution path.
 const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
-	// The gate's golden replay check (joshuafolkken/kit#8766) crossed the 4096 block.
-	{ path: '.claude/skills/board-theme/SKILL.md', bytes: 8192 },
-	// The `DEMO_BEATS` / `DEMO_SEED` replay form (joshuafolkken/kit#8750) crossed the 8192 block.
-	{ path: '.claude/skills/board-theme/demo-template.md', bytes: 12_288 },
+	// The gate's golden replay check (joshuafolkken/kit#8766) crossed the 4096 block. The row for
+	// theme-finish.md crossed the 8192 one: the user authorised raising the skill's ceiling rather
+	// than trimming it (2026-11-29, as relayed to the producing agent).
+	{ path: '.claude/skills/board-theme/SKILL.md', bytes: 12_288 },
 	{ path: '.claude/skills/board-theme/render-cost.md', bytes: 4096 },
-	// The theme rules, sound and wiring split out of SKILL.md (joshuafolkken/kit#8917).
-	{ path: '.claude/skills/board-theme/theme-rules.md', bytes: 8192 },
-	{ path: '.claude/skills/board-theme/theme-sound.md', bytes: 4096 },
+	// Reproducing the original: one scene an event, the audit and its closing list. Crossed the 4096
+	// block with each stage's scope (work tree only; what lands on main), under the user's standing
+	// permission to raise rather than trim (2026-11-29).
+	{ path: '.claude/skills/board-theme/theme-fidelity.md', bytes: 8192 },
+	// The finish stage's rules: wording, reading time, placing, working (the user's, 2026-11-29).
+	{ path: '.claude/skills/board-theme/theme-finish.md', bytes: 4096 },
+	// The theme rules, sound and wiring split out of SKILL.md (joshuafolkken/kit#8917). The rules,
+	// the sound and the video file each crossed a block when the sentences shortened to make room
+	// for the session's rules went back to their wording: the user authorised raising the skill's
+	// ceilings rather than trimming (2026-11-29, as relayed to the producing agent).
+	{ path: '.claude/skills/board-theme/theme-rules.md', bytes: 12_288 },
+	{ path: '.claude/skills/board-theme/theme-sound.md', bytes: 8192 },
 	{ path: '.claude/skills/board-theme/theme-split.md', bytes: 4096 },
+	// Building a theme from a gameplay video (joshuafolkken/kit#9096).
+	{ path: '.claude/skills/board-theme/theme-video.md', bytes: 8192 },
 	{ path: '.claude/skills/board-theme/theme-wiring.md', bytes: 4096 },
 	{ path: '.claude/skills/dependency-update/SKILL.md', bytes: 4096 },
 	{ path: '.claude/skills/epic-commands/SKILL.md', bytes: 8192 },
@@ -87,7 +98,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// `ui:shot`'s usage section (joshuafolkken/kit#5633) crossed the 49152 block.
 	// `usage:tee`'s usage section (joshuafolkken/kit#6316) crossed the 53248 block.
 	// `issue:consolidate`'s usage section (joshuafolkken/kit#6609) crossed the 57344 block.
-	{ path: 'docs/josh-commands-automation.md', bytes: 61_440 },
+	// `session:resume`'s usage section (joshuafolkken/kit#9076) crossed the 61440 block.
+	{ path: 'docs/josh-commands-automation.md', bytes: 65_536 },
 	// The run reference crossed a block in eleven lanes (joshuafolkken/kit#4775 …
 	// joshuafolkken/kit#6540), so joshuafolkken/kit#6676 split its board, lane and session commands
 	// into pages of their own, each at its smallest block.
@@ -105,7 +117,7 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: 'docs/josh-commands-board.md', bytes: 40_960 },
 	// The `concurrent lanes` table's core-wait columns (joshuafolkken/kit#7550) crossed the 32768 block.
 	// `josh lane:phases` (joshuafolkken/kit#8287) crossed the 36864 block.
-	{ path: 'docs/josh-commands-lane.md', bytes: 40_960 },
+	{ path: 'docs/josh-commands-lane.md', bytes: 45_056 },
 	// `cost:audit`'s dated period and usage breakdown (joshuafolkken/kit#7042) crossed the 16384 block.
 	// `josh scratch:run` (joshuafolkken/kit#8263) crossed the 20480 block.
 	{ path: 'docs/josh-commands-session.md', bytes: 24_576 },
@@ -147,7 +159,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: 'prompts/collaboration-workflow/overview.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/plan-comment.md', bytes: 4096 },
 	// #7854: concise-reply's hand-back and recommendation lines, durable-rules' guard line.
-	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 16_384 },
+	// #9004: concise-reply's close line names when the nothing-left close may be written.
+	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 20_480 },
 	{ path: 'prompts/collaboration-workflow/proposal-request.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/report-format.md', bytes: 12_288 },
 	{ path: 'prompts/collaboration-workflow/residency.md', bytes: 8192 },

@@ -10,6 +10,7 @@ import { SHIP_COMMANDS } from './josh-commands-ship'
 
 const DIR = '--dir <path>'
 const PATH_DIR = '--path <dir>'
+const PERIOD_DAYS = '--period <days>'
 const BARE = { arguments: '' }
 // `lane:pause` and `lane:resume` take the same target.
 const LANE_SIGNAL_EXAMPLES = [
@@ -161,7 +162,7 @@ const AI_COMMANDS: Record<string, CommandEntry> = {
 			],
 			flags: [
 				{
-					names: ['--period <days>'],
+					names: [PERIOD_DAYS],
 					description: 'the length of each period, a positive whole number of days (default 7).',
 				},
 				{
@@ -546,10 +547,10 @@ const AI_COMMANDS: Record<string, CommandEntry> = {
 	'lane:stats': {
 		...MEASURE_ARGUMENTS,
 		description:
-			'Print period lane throughput, stage, stop (by failed CI check, longest first), check, runnable-to-dispatch wait and machine-load statistics; the per-lane core-budget wait and pre-split miss tables show their first 10 rows and a count of the rest unless --all; --sinks shows stage totals, --over lane chains, --why cause groups above a net-minute threshold, and --pairs scoped pair runs',
+			'Print period lane throughput, stage, stop (by failed CI check, longest first), check, runnable-to-dispatch wait and machine-load statistics; the per-lane core-budget wait and pre-split miss tables show their first 10 rows and a count of the rest unless --all; --sinks shows stage totals, --over slow lane chains, --why cause groups above a net-minute threshold, and --pairs scoped pair runs',
 		category: 'AI tools',
 		reference: [
-			'(--period <days> | --since <instant>) [[--limit <lane-limit>] [--all] | --sinks [<minutes>] | --over <minutes> | --why <minutes> | --pairs]',
+			'(--period <days> | --since <instant>) [[--limit <lane-limit>] [--all] | --sinks [<minutes>] | --over <min-per-100-lines> | --why <minutes> | --pairs]',
 			'maintainer',
 			['none'],
 		],
@@ -559,7 +560,10 @@ const AI_COMMANDS: Record<string, CommandEntry> = {
 				{ arguments: '--period 7', note: "a 7-day period's stage medians and maxima" },
 				{ arguments: '--period 7 --all', note: 'the same with every per-lane table row' },
 				{ arguments: '--period 1 --sinks', note: 'stage totals of the lanes over 30 net min' },
-				{ arguments: '--period 1 --over 40', note: 'ledger chains of lanes over 40 net min' },
+				{
+					arguments: '--period 1 --over 13.7',
+					note: 'ledger chains of lanes slower than 13.7 min per 100 lines',
+				},
 				{ arguments: '--period 1 --why 40', note: 'cause groups of lanes over 40 net min' },
 				{ arguments: '--period 7 --pairs', note: "a 7-day period's scoped pair runs" },
 				{ arguments: '--since 2026-11-10T01:00Z --why 40', note: 'cause groups since an instant' },
@@ -611,13 +615,18 @@ const AI_COMMANDS: Record<string, CommandEntry> = {
 		description:
 			"Print a merged lane's net time by stage, longest first, the implementation split by its tool calls",
 		category: 'AI tools',
-		reference: ['<issue> [--timeline]', 'maintainer', ['none']],
+		reference: ['<issue> [--timeline] | --period <days>', 'maintainer', ['none']],
 		usage: {
 			flags: [
 				{
 					names: ['--timeline'],
 					description:
 						'prints the lane in time order instead, one line a stage, wait or event, the stage lines adding up to the net time.',
+				},
+				{
+					names: [PERIOD_DAYS],
+					description:
+						"instead of an issue: each split segment's median and run count over lanes merged in <days> days.",
 				},
 			],
 			examples: [
@@ -626,6 +635,7 @@ const AI_COMMANDS: Record<string, CommandEntry> = {
 					note: 'the breakdown the overrun investigation comments on the lane',
 				},
 				{ arguments: '4970 --timeline', note: 'when each stage ran and where the lane waited' },
+				{ arguments: '--period 14', note: 'the split medians over two weeks' },
 			],
 		},
 	},

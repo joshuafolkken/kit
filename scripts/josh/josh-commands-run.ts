@@ -48,7 +48,7 @@ const RUN_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: ['--halfrun-round'],
 					description:
-						"starts a `halfrun` fix round: re-opens the issue's stopped `halfrun` record as running, owned by this session; answers `busy` (exit 1) when the tree holds no such stop.",
+						"starts a `halfrun` fix round: re-opens the issue's stopped `halfrun` record, or an interrupted round of it whose session ended, as running, owned by this session; answers `busy` (exit 1) when the tree holds neither.",
 				},
 				{
 					names: ['--human-review-stop'],
@@ -135,7 +135,7 @@ const RUN_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: ['--end'],
 					description:
-						'over a live record flushes pending ledger lines once (a failed flush goes to stderr and the record is still cleared); first collects each lane the run launched whose issue merged, exactly as `run:merge` would; keeps the run it removes as the last ended run — its invocation, start and end, one record overwritten by the next `--end` — so `run:board` can still draw a finished run.',
+						'over a live record flushes pending ledger lines once (a failed flush still clears the record); first collects the run’s merged lanes as `run:merge` would; keeps the removed run as the last ended run for `run:board`. Without `--stopped`, answers `running` while the run’s lanes still run (`pnpm josh lane:await`).',
 				},
 			],
 		},
@@ -143,7 +143,7 @@ const RUN_COMMANDS: Record<string, CommandEntry> = {
 	'run:add': {
 		script: 'scripts/run/add/run-add-cli.ts',
 		description:
-			'Add issues to a live backlogrun, ahead of the queue unless --no-priority; epics become roots; --withdrawn re-admits every issue a person withdrew',
+			'Add issues to a live backlogrun in rank order, ahead of the queue unless --no-priority; epics become roots; --withdrawn re-admits every issue a person withdrew',
 		category: 'AI tools',
 		reference: [
 			'<issue...> [--no-priority] [--retry] [--withdrawn]',
@@ -216,8 +216,7 @@ const RUN_COMMANDS: Record<string, CommandEntry> = {
 		usage: {
 			examples: [
 				{
-					arguments:
-						'1839 --body-file .josh/tmp/park-1839.md --outcome "pnpm josh lane:launch 1839"',
+					arguments: '1839 --body-file <path> --outcome "pnpm josh lane:launch 1839"',
 					note: 'options, tiers and a recommendation; then needs-decision, the record, run:release',
 				},
 				{ arguments: '1839 --clear', note: 'remove needs-decision and the record' },

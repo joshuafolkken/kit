@@ -30,6 +30,7 @@ For anyone who knows what they want to do but not which command does it. Each gu
 | Prepare dependent Issues before publication      | [Prepare dependent issues](./how-to/prepare-issues.md)                    |
 | Continue or clean up after a run stopped         | [Recover a stopped run](./how-to/recover-a-run.md)                        |
 | Let one Issue's lane run past its size guide     | [Approve a lane plan past its size guide](./how-to/lane-size-approval.md) |
+| Land a producer's `wip/<name>` branch by hand    | [Land a wip branch by hand](./how-to/land-a-wip-branch.md)                |
 
 ## Fix problems
 

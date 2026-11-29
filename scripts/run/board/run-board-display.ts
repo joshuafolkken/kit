@@ -23,7 +23,8 @@ import type { BoardState } from './run-board-state'
 const { known_of } = run_board_github
 
 // The header fields read off the board's own ports, which the draw adds.
-type PortField = 'form' | 'spinner' | 'is_keyed' | 'theme' | 'is_sound_on' | keyof BoardLinks
+type PortField =
+	'form' | 'spinner' | 'is_keyed' | 'is_clickable' | 'theme' | 'is_sound_on' | keyof BoardLinks
 
 type DisplayHeader = Omit<BoardHeader, PortField> & { layout: BoardLayout }
 
@@ -81,6 +82,7 @@ type LocalHeader = Pick<
 	| 'operations'
 	| 'usual'
 	| 'lane_totals'
+	| 'lane_bands'
 	| 'lane_limit'
 	| 'occupied_count'
 	| 'lane_capacity'
@@ -99,6 +101,7 @@ function local_header(local: LocalRead): LocalHeader {
 		operations: local.operations,
 		usual: local.usual,
 		lane_totals: local.lane_totals,
+		lane_bands: local.lane_bands,
 		lane_limit: local.lane_limit,
 		occupied_count: local.occupied_count,
 		lane_capacity: local.lane_capacity,

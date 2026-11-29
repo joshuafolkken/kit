@@ -6,7 +6,9 @@ import { run_board_icons } from './run-board-icons'
 import { run_board_keys, type KeyReading } from './run-board-keys'
 import { run_board_labels } from './run-board-labels'
 import { run_board_live_sound, type Shown } from './run-board-live-sound'
+import { run_board_mouse } from './run-board-mouse'
 import { run_board_paint } from './run-board-paint'
+import { run_board_repaint } from './run-board-repaint'
 import { run_board_screen, type Joint, type Screen } from './run-board-screen'
 import type { TypingSound } from './run-board-sound-typing'
 import { run_board_spin } from './run-board-spin'
@@ -32,7 +34,6 @@ const REDRAW_WORD = 'redraw'
 const { FRESH_STATE, tick } = run_board_tick
 const { WORDS } = run_board_labels
 const { is_sounding, scored, switched_end, typed_end_of, warm } = run_board_live_sound
-const SCREEN = run_board_screen.screen_of('live')
 // The theme a board launched in none draws its base look as, once demo mode switches it to a work: every
 // work reads the same base look back (`run-board-theme-defs.ts` → `BASE_LOOK`).
 const BASE_THEME: Theme = 'wopr'
@@ -75,14 +76,14 @@ interface Framings {
 	plain: Framing
 }
 
-// Every frame starts from the top of the alternate screen, erasing what the last one left below it, and
-// ends on the line that says closing the screen leaves the run going — only a screen a person can
-// close says it, and it is the first line to give way to a short pane. Nothing follows the last line,
-// so a frame that fills the pane never scrolls the header off the top.
+// The frame loop writes only the cells that changed from what it drew last (#8826), the first frame
+// from the top of the alternate screen; it ends on the line that says closing the screen leaves the
+// run going — only a screen a person can close says it, and it gives way first to a short pane.
+// Nothing follows the last line, so a frame that fills the pane never scrolls the header off the top.
 // The keys are named under it where a person can type them. What the tick would write over its frame
 // is left to the frame loop's layers, so the terminal gets one write per frame (joshuafolkken/kit#8826).
 function framed(ports: BoardPorts, framing: Framing): BoardPorts {
-	const keys = ports.folded === undefined ? [] : [run_board_fold.KEYS_LINE]
+	const keys = run_board_fold.keys_of(ports)
 
 	return {
 		...ports,
@@ -119,12 +120,18 @@ function leaver(ports: BoardPorts, screen: Screen, keys: KeyReading, joint: Join
 	return () => {
 		if (has_left) return
 		has_left = true
-		keys.stop?.()
-		ports.typing_sound?.stop()
-		// Every player the board started ends with it: a detached one plays on otherwise (joshuafolkken/kit#8917).
-		run_board_live_sound.hush()
-		joint.flush()
-		ports.write(screen.leave)
+		// Every player the board started ends with it: a detached one plays on otherwise (joshuafolkken/kit#8917),
+		// even where a step fails, and the terminal takes what is left at once (joshuafolkken/kit#9027).
+		run_board_live_sound.leave_with(ports.typing_sound, [
+			() => keys.stop?.(),
+			() => {
+				ports.settle?.()
+				joint.flush()
+			},
+			() => {
+				ports.write(screen.leave)
+			},
+		])
 	}
 }
 
@@ -372,6 +379,25 @@ function board_depth(board: Pick<BoardPorts, 'color_depth'>): number {
 	return board.color_depth?.() ?? run_board_paint.color_depth()
 }
 
+// joshuafolkken/kit#8939: the board asks its redraws of one repaint, the theme run's where it has one.
+function repainted(ports: BoardPorts, run: ThemeRun | undefined): BoardPorts {
+	return { ...ports, repaint: run?.repaint ?? run_board_repaint.repaint_of() }
+}
+
+// The board's keys: the theme run's own where it has one; else the folds and the sound switch, each
+// asking a redraw.
+function keys_of(ports: BoardPorts, run: ThemeRun | undefined): KeyReading {
+	if (run !== undefined) return run_board_theme_keys.read_theme_keys(ports, run).keys
+
+	return run_board_keys.read_keys(ports.keys, {
+		cue: ports.cue,
+		trill: ports.typing_sound,
+		redraw: () => {
+			run_board_repaint.request(ports.repaint)
+		},
+	})
+}
+
 // The board as it opens: its theme run where one draws it, its themed ports and joint, and its keys.
 interface Opened {
 	run: ThemeRun | undefined
@@ -387,21 +413,11 @@ interface Opened {
 // Ctrl-C leaving at once.
 function opened(board: BoardPorts, theme: Theme | undefined): Opened {
 	const run = run_board_theme_registry.run_of(theme, board.is_tty ? board_depth(board) : 0)
-	const { ports, joint } = themed_joint(
-		board,
-		run === undefined ? undefined : (theme ?? BASE_THEME),
-	)
+	const look = run === undefined ? undefined : (theme ?? BASE_THEME)
+	const joined = themed_joint(run_board_mouse.clickable(board), look)
+	const ports = repainted(joined.ports, run)
 
-	if (run === undefined) {
-		const keys = run_board_keys.read_keys(ports.keys, {
-			cue: ports.cue,
-			trill: ports.typing_sound,
-		})
-
-		return { run, ports, joint, keys }
-	}
-
-	return { run, ports, joint, keys: run_board_theme_keys.read_theme_keys(ports, run).keys }
+	return { run, ports, joint: joined.joint, keys: keys_of(ports, run) }
 }
 
 // A signal leaves through `on_exit`; a failure outside the redraws leaves before its error is printed, so
@@ -410,14 +426,16 @@ function opened(board: BoardPorts, theme: Theme | undefined): Opened {
 // here, where each frame is restyled before its screen control bytes are added (`on_screen`).
 async function watch(board: BoardPorts, theme: Theme | undefined, failed?: Failed): Promise<void> {
 	const { run, ports, joint, keys } = opened(board, theme)
-	const leave = leaver(ports, SCREEN, keys, joint)
+	const screen = run_board_screen.screen_of('live', ports.hits !== undefined)
+	const leave = leaver(ports, screen, keys, joint)
 	const themed = { ...live_ports(ports, keys, run), opened_ms: ports.now() }
 
-	ports.write(SCREEN.enter)
+	ports.write(screen.enter)
 	ports.on_exit(leave)
 
 	try {
-		await redraw_forever({ themed, plain: plain_of(themed) }, SCREEN, {
+		await run_board_live_sound.ready(themed, keys, shown_of(run))
+		await redraw_forever({ themed, plain: plain_of(themed) }, screen, {
 			last: { text: undefined },
 			failed,
 			typing: run_board_type_rows.NO_TYPING,

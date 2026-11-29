@@ -12,6 +12,10 @@ words:
   # run:board's cell layers copied onto the back buffer, and a wide character's halves split (#8826).
   - blit
   - unpair
+  # A lane the pace leaves out: no recorded size, or an adopted theme lane (#9164).
+  - unjudged
+  # A cell whose text takes more than one byte; the cost of a gap's rewrite is measured in them (#8951).
+  - multibyte
   # SonarCloud scanner's own spelling in its pull-request fetch error, which followup reruns on (#8848).
   - pullrequest
   # ImageMagick's command, which turns a scratch SVG into a PNG (#8262).
@@ -20,6 +24,21 @@ words:
   - WOPR
   # The Terminator's network, the theme value `skynet` a run:board draws its work after (#8917).
   - skynet
+  # The theme value `isac` and the aliases of the rk800, isac and ghost boards; a lane decloaks on
+  # the ghost board's ROW.
+  - isac
+  - dbh
+  - shd
+  - gits
+  - decloak
+  - decloaks
+  - decloaking
+  # The tools and `ffmpeg` filters the board-theme skill measures an original's video with
+  # (`.claude/skills/board-theme/theme-video.md`).
+  - dlp
+  - signalstats
+  - showspectrumpic
+  - drawtext
   # Dual-tone multi-frequency, the keypad tone the bttf board's typing sound is made from (#8697).
   - dtmf
   # The launch-code alphabet a wargames board's rules run while a row types, `I` and `O` left out (#8375).
@@ -71,6 +90,8 @@ words:
   # `josh review:selfcheck`, the self-check's questions 2, 4 and 10 run as one command (#5540).
   - selfcheck
   - uncomputable
+  # A span a click does not reach, as the #9191 review records it.
+  - unclickable
   - textconv
   - fsmonitor
   # awk's `getline` and `nextfile`, which reach outside the pipe or leave it early, so an `awk` filter using one is not rewritten (#5266).
@@ -222,6 +243,8 @@ words:
   # for joshuafolkken/kit#2138 change directory into a lane checkout to exercise the dispatched-child
   # path, and the teardown comments name that act.
   - chdirs
+  # Node's `process.chdir`, named in joshuafolkken/kit#9038's review record of the post-merge lane close.
+  - chdir
   # "A copy still matches after reindentation" — `josh clone:scan` normalizes whitespace before it
   # fingerprints a block, so a block copied and reindented (its leading whitespace changed) still
   # hashes the same (joshuafolkken/kit#2217). Named in the clone-detection code and its tests.
@@ -238,6 +261,37 @@ words:
   # "The section intro cites the same words unbolded" — the prompt-sync test comment contrasts the
   # bold header it matches against the plain (unbolded) mention nearby (joshuafolkken/kit#2255).
   - unbolded
+  # The rk800 theme's header brand and its timeline that rewinds what it built (joshuafolkken/kit#9096).
+  - CYBERLINES
+  - unbuilds
+  # The rk800 theme's menu title, and the maker's name the board-theme skill cites as a coined name
+  # a theme leaves out (`.claude/skills/board-theme/theme-finish.md`).
+  - JOSHKIT
+  - CYBERLIFE
+  # A PROGRESS whose cues are its whole sound keeps the typing trill off: `Palette.progress_untrilled`
+  # (`scripts/run/board/run-board-sound-score.ts`).
+  - untrilled
+  # British spellings in the rk800 theme's sources and the board-theme skill's documents, written
+  # as their measurements' notes were.
+  - analyse
+  - analysed
+  - analysing
+  - authorised
+  - centred
+  - colour
+  - colours
+  - recognisable
+  - synthesise
+  - synthesised
+  # More British spellings and terms of the rk800 theme's sources and the board-theme skill.
+  - goldens
+  - neighbours
+  - recognise
+  - recognised
+  - travelling
+  - unarranged
+  - unsourced
+  - wordmark
   # Wrapped in backticks, as a past participle. `josh epic --add` writes the relation it replaced into
   # the decision record with the chain in a code span, because a line that is nothing but `#A -> #B` is
   # read as a dependency declaration anywhere in an epic body (joshuafolkken/kit#1711) — the code and

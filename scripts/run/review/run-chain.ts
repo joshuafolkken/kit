@@ -1,4 +1,5 @@
 import { derive_check } from '#scripts/document/derive-check'
+import { gate_labels } from '#scripts/gate/gate-labels'
 import { josh_command, type JoshResult } from '#scripts/josh/josh-run'
 import type {
 	ChainRefusal,
@@ -8,6 +9,7 @@ import type {
 import { lane_ledger_write_chain_stage } from '#scripts/lane/lane-ledger-write-chain-stage'
 import { run_ship_pre_detach } from '#scripts/run/ship/run-ship-pre-detach'
 import { test_related_caller } from '#scripts/test/test-related-caller'
+import { run_chain_reuse } from './run-chain-reuse'
 import { run_review } from './run-review'
 
 // The stage runner behind `josh run:chain` (joshuafolkken/kit#5630): the main line's chain up to the
@@ -28,7 +30,7 @@ const CHECK_RELATED = 'check:related'
 const ACCEPTANCE_CHECK = 'acceptance:check'
 const PREFLIGHT_CHECK = 'preflight:check'
 const EXPORTS_UNUSED = 'exports:unused'
-const GUARD_TESTS = 'guard-tests'
+const GUARD_TESTS = gate_labels.GUARD_TESTS_LABEL
 const RUN_REVIEW = 'run:review'
 const [DERIVE_CHECK = ''] = derive_check.DERIVE_CHECK_ARGV
 
@@ -51,6 +53,9 @@ interface ChainStage {
 	// The action after a stop here, for the issue the run is on.
 	next: NextAction
 	hold?: StageHold
+	// Runs alongside the adjacent concurrent stages: it neither writes the tree nor reads what they
+	// write (joshuafolkken/kit#9140).
+	concurrent?: boolean
 }
 
 interface ChainStop {
@@ -120,18 +125,22 @@ const PREFLIGHT_STAGE: ChainStage = {
 }
 
 // The pre-detach checks `check:related` does not run: `exports:unused` and the guard tests, with the
-// ship's own argv (`run-ship-pre-detach.ts`), so they stop here rather than at the pre-detach.
+// ship's own argv (`run-ship-pre-detach.ts`), so they stop here rather than at the pre-detach. Both
+// only read the tree, so they run together as the pre-detach runs them; each child's core-budget claim
+// keeps the pair inside the budget.
 function pre_detach_stages(): ReadonlyArray<ChainStage> {
 	return [
 		{
 			name: EXPORTS_UNUSED,
 			argv: run_ship_pre_detach.exports_argv(),
 			next: (issue) => `fix each unused export it names, ${rerun(issue, EXPORTS_UNUSED)}`,
+			concurrent: true,
 		},
 		{
 			name: GUARD_TESTS,
 			argv: run_ship_pre_detach.guard_test_argv(process.cwd()),
 			next: (issue) => `fix the red guard test, ${rerun(issue, GUARD_TESTS)}`,
+			concurrent: true,
 		},
 	]
 }
@@ -258,21 +267,70 @@ async function timed_stage(
 	return { entry, stop }
 }
 
+function joins(groups: ReadonlyArray<Array<ChainStage>>, stage: ChainStage): boolean {
+	return stage.concurrent === true && groups.at(-1)?.[0]?.concurrent === true
+}
+
+// The stages in run order: each adjacent run of concurrent stages one group, every other stage alone.
+function stage_groups(stages: ReadonlyArray<ChainStage>): ReadonlyArray<ReadonlyArray<ChainStage>> {
+	const groups: Array<Array<ChainStage>> = []
+
+	for (const stage of stages) {
+		if (joins(groups, stage)) groups.at(-1)?.push(stage)
+		else groups.push([stage])
+	}
+
+	return groups
+}
+
+// A group's stages run together; their output is printed in stage order once all end, so the run reads
+// as it would one stage at a time.
+async function timed_group(
+	group: ReadonlyArray<ChainStage>,
+	issue: string,
+	print: Print,
+	run: StageRunner,
+): Promise<ReadonlyArray<TimedStage>> {
+	const ran = await Promise.all(
+		group.map(async (stage) => {
+			const output: Array<string> = []
+			const timed = await timed_stage(
+				stage,
+				issue,
+				(text) => {
+					output.push(text)
+				},
+				run,
+			)
+
+			return { timed, output }
+		}),
+	)
+
+	const output = ran.flatMap((each) => each.output)
+
+	for (const text of output) print(text)
+
+	return ran.map((each) => each.timed)
+}
+
 // Each stage that ran, the stopped one included, so the run's `chain` line shows where a long run
-// spent its time (joshuafolkken/kit#7736).
+// spent its time (joshuafolkken/kit#7736). A group's stop is its first stopped stage in stage order,
+// the stop a one-at-a-time run would report.
 async function run_stages(
 	stages: ReadonlyArray<ChainStage>,
 	issue: string,
 	print: Print,
-	run: StageRunner = josh_stage,
+	run: StageRunner = run_chain_reuse.reusing(josh_stage),
 ): Promise<ChainRun> {
 	const timed: Array<ChainStageEntry> = []
 
-	for (const stage of stages) {
-		// eslint-disable-next-line no-await-in-loop -- each stage runs on the tree the earlier ones left
-		const { entry, stop } = await timed_stage(stage, issue, print, run)
+	for (const group of stage_groups(stages)) {
+		// eslint-disable-next-line no-await-in-loop -- each group runs on the tree the earlier ones left
+		const ran = await timed_group(group, issue, print, run)
+		const stop = ran.find((stage) => stage.stop !== undefined)?.stop
 
-		timed.push(entry)
+		timed.push(...ran.map((stage) => stage.entry))
 		if (stop !== undefined) return { stop, stages: timed }
 	}
 

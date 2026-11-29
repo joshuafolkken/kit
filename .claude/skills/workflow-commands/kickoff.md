@@ -8,7 +8,7 @@
   3. Analyze requirements → **scope assessment per `split-assessment.md` → "The question"**, exactly
      as `kickoff new` does.
   4. **Record the plan** — written to a file in the session language (`JOSH_SESSION_LANG`, default
-     `ja`), then `pnpm josh issue:plan <N> --body-file .josh/tmp/plan.md --title "<title>" --planned`, which
+     `ja`), then `pnpm josh issue:plan <N> --body-file <path> --title "<title>" --planned` (`<path>`: `scratch:path`), which
      records it, applies `run:planned` and sends the `planning` Telegram (`docs/josh-commands-backlog.md`
      → "`josh issue:plan`"). A target named in front of the reference adds `--repo <owner/name>`; from
      another repository's checkout that applies `plan:unverified` instead, until re-planned in the target.
@@ -35,6 +35,7 @@ checked out here. A third-party owner is Tier C: stop rather than file.
 - `kickoff new` or `kickoff new "<title>"`: (0) **Scope assessment** per `split-assessment.md` — one
   deliverable takes the **single-issue path**, several "Split path" below. A `run:handoff`
   child → the directory its prompt names (`prompts/collaboration-workflow/shell-body.md` → "安全な書き方").
+  A `run:handoff <keyword> new --wip <name>` child's own filing writes the `- 取り込むブランチ:` row; its `--found-during` and `--route split` filings do not (`scripts/run/handoff/run-handoff-wip.ts`).
   - **Single-issue path**: (1) Derive an English title, or use the one given. (2) `pnpm josh issue:file
     "<title>" --body-file .josh/tmp/body.md --over-cap` plus the labels the words typed after `new` name
     ("Words typed after `new`", below; body per `issue-template.md` → "Step 1: Issue 作成テンプレ") —
@@ -60,8 +61,8 @@ Shared by `kickoff new` with several deliverables and `kickoff #N` with two or m
    <kind> — <reason>" ...] [--origin <owner/repo#N>]`, capturing `<E>`; check a hand-edited epic with
    `pnpm josh epic:check <E>`. `--notify` sends the split path's `planning` Telegram — the epic's URL,
    every child's URL and the `backlogrun` line (`docs/josh-commands-backlog.md` → "`josh epic`").
-3. Record every child's plan with `pnpm josh issue:plan <N> --body-file .josh/tmp/plan.md --planned
-   --no-notify`, then `pnpm josh issue:file --publish <E>`. Split children remain unpublished until this
+3. Record every child's plan with `pnpm josh issue:plan <N> --body-file <path> --planned
+   --no-notify` (one `<path>` per child), then `pnpm josh issue:file --publish <E>`. Split children remain unpublished until this
    command verifies all plans and native dependency links. A failed or interrupted preparation is resumed
    on the same issue numbers; retry publication after repairing the missing step, never refile.
 4. Present `pnpm josh backlogrun <E> --only`, then **stop**.
@@ -76,13 +77,14 @@ Without `josh`: `issue-template.md` → "複数 Issue に分割するときの e
 
 ## Words typed after `new`
 
-**`auto-ok` is judged by `pnpm josh issue:file`, never typed** — the excluded labels and the
-`- 人の判断:` line; `不要` also needs a run label (`issue-template.md` → "`## 背景` 直下の宣言と分類ラベル").
+**`auto-ok` is judged by `pnpm josh issue:file`, never typed** — the excluded labels (a hand-off
+`new` child's `handoff:implementing`) and the `- 人の判断:` line; `不要` also needs a run label
+(`issue-template.md` → "`## 背景` 直下の宣言と分類ラベル").
 
 **Planning ends this invocation only; it does not prohibit a separate run.** Never infer
-`--no-auto-ok` from `kickoff` or a request to plan only. Before opting out an otherwise eligible
-filing, verify and record the original user's prohibition, its reference and verbatim instruction
-under `## 自動実行の制約` (`docs/how-to/auto-ok-provenance.md`).
+`--no-auto-ok` from `kickoff` or a request to plan only. Before opting out an eligible filing,
+record the user's verified prohibition, reference and quote under `## 自動実行の制約`
+(`docs/how-to/auto-ok-provenance.md`).
 
 **Words after `new`** (`kickoff new high`) are read like `into <target>`, never inferred. Each adds its
 labels to the filing; a word not in the table is asked about:

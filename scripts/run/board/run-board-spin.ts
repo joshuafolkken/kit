@@ -1,15 +1,18 @@
 import { MS_PER_SECOND } from '#scripts/lib/timeouts'
 import type { TerminalSize } from './run-board-fit'
 import { run_board_frame_loop, type FrameScreen } from './run-board-frame-loop'
+import { run_board_hit, type HitMap } from './run-board-hit'
 import { run_board_lamp_spots, type Lamp } from './run-board-lamp-spots'
 import { run_board_layer, type Layer } from './run-board-layer'
 import { run_board_layer_spin } from './run-board-layer-spin'
+import { run_board_repaint } from './run-board-repaint'
 import { run_board_spin_place } from './run-board-spin-place'
 import { run_board_spin_turn, type SpinPorts, type Turning } from './run-board-spin-turn'
 import { run_board_spot, type Spot } from './run-board-spot'
 import { run_board_theme_events } from './run-board-theme-events'
 import { run_board_theme_layer } from './run-board-theme-layer'
 import type { LayoutView } from './run-board-theme-layout'
+import { run_board_theme_notice_sound } from './run-board-theme-notice-sound'
 import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
 import { run_board_type_rows, type KeyedLine } from './run-board-type-rows'
 
@@ -27,12 +30,13 @@ const { colons_of } = run_board_spin_turn
 const REDRAW_MS = MS_PER_SECOND
 
 // The frame's lines as written, its spinners' spots, its keyed rows on screen, without their keys, and
-// its lamps (`run-board-lamp-spots.ts`).
+// its lamps (`run-board-lamp-spots.ts`) and the spans a click acts on (`run-board-hit.ts`).
 interface Spun {
 	lines: Array<string>
 	spots: Array<Spot>
 	keyed: Array<KeyedLine>
 	lamps: Array<Lamp>
+	hits: HitMap
 }
 
 // The terminal a frame is spun for; none, an unbounded screen.
@@ -65,6 +69,7 @@ function spun(lines: ReadonlyArray<string>, frame: string, { size }: SpinView = 
 		spots: marks_in(lines, SPOT, starts, { rows, columns }),
 		keyed: drawn.keyed.filter((line) => can_type(line, rows, columns)),
 		lamps: on_screen(run_board_lamp_spots.lamps_in(lines, starts, columns), rows),
+		hits: { hits: on_screen(run_board_hit.hits_in(lines, starts), rows), columns },
 	}
 }
 
@@ -109,6 +114,11 @@ function view_of(turning: Turning, run: ThemeRun): LayoutView {
 	}
 }
 
+// joshuafolkken/kit#9087: how far a themed board draws behind its sounds — the output's delay.
+function delay_of(ports: SpinPorts): () => number {
+	return () => ports.typing_sound?.delay_ms?.() ?? 0
+}
+
 // The frame's layers in the order they are drawn, the redraw at the bottom: in no theme the spinners,
 // restyled by the theme's restyle; a themed second the theme layer alone over the redraw — it types,
 // turns the spinners and blinks the colons itself.
@@ -117,7 +127,7 @@ function layers_of(turning: Turning, ports: SpinPorts, screen: FrameScreen): Arr
 	const run = themed_run(ports)
 
 	if (run !== undefined) {
-		return [base, run_board_theme_layer.theme_layer(run, view_of(turning, run))]
+		return [base, run_board_theme_layer.theme_layer(run, view_of(turning, run), delay_of(ports))]
 	}
 
 	return [base, run_board_layer_spin.spin_layer(turning, ports.restyle ?? String)]
@@ -152,16 +162,14 @@ function sounded(turning: Turning, ports: SpinPorts, at_ms: number): void {
 	else run_board_theme_layer.after_frame(ports.theme_run, ports.typing_sound, at_ms, board)
 }
 
-// joshuafolkken/kit#8917: whether the board still shows the look this second was laid out in; a switch
-// in demo mode ends it, so the next redraw draws the base in the new look before its first frame — the
-// old base (the green lamp panel the themed board is laid out on) never shows under the new one.
-function current_check(ports: SpinPorts): (() => boolean) | undefined {
-	const run = ports.theme_run
+// The sounds a themed frame may start rendered ahead, before it is written (joshuafolkken/kit#9087); a
+// part the frame begins then begins as the rendering is over, not before it.
+function warmed(ports: SpinPorts, at_ms: number): void {
+	const run = themed_run(ports)
 
-	if (run === undefined) return undefined
-	const { shown } = run
-
-	return () => run.shown === shown
+	if (run === undefined) return
+	run_board_theme_notice_sound.warm_events(run, ports.typing_sound, at_ms)
+	run_board_theme_layer.rebased(run, at_ms, ports.now())
 }
 
 // Draws the redraw on `screen`, then turns the spinners — or draws the theme — until the next second;
@@ -179,10 +187,16 @@ async function spin_to_second(
 			layers: layers_of(turning, ports, screen),
 			until_ms: run_board_layer.boundary_after(ports.now(), REDRAW_MS),
 			is_still: themed_run(ports) === undefined && is_still(turning),
+			before_write: (at_ms) => {
+				warmed(ports, at_ms)
+			},
 			after_frame: (at_ms) => {
 				sounded(turning, ports, at_ms)
 			},
-			is_current: current_check(ports),
+			// joshuafolkken/kit#8917, #8939: a redraw asked for — a switch in demo mode, a fold, the sound
+			// switch — ends this second, so the next redraw draws the new screen before its first frame; the
+			// old base (the green lamp panel a themed board is laid out on) never shows under it.
+			is_current: run_board_repaint.current_of(ports.repaint),
 		},
 		ports,
 		screen,

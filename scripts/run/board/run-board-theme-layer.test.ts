@@ -110,18 +110,36 @@ describe('run_board_theme_layer.theme_layer over the base', () => {
 	})
 })
 
+// An opening that types its letters through its first second, the typed end after them.
+const OPENING_SOUND = { spans: [{ from_ms: 0, to_ms: 1000 }], typed_ms: 1000 }
+
+// A run whose opening started at the origin.
+function opening_run(): ReturnType<typeof ticking_run> {
+	const run = ticking_run(ORIGIN_MS)
+
+	run.opening_sound = () => OPENING_SOUND
+	run.part = { name: 'opening', start_ms: ORIGIN_MS }
+
+	return run
+}
+
+const ROW_TEXT = 'abcdefghij'
+// The board's rows typing by its own reckoning, whatever the theme shows.
+const BOARD_TYPING = { is_on: true, left_ms: 500 }
+
+// `run`'s theme built over the fixture's base — outside its part, which a draw would play — and the
+// board's row `key` typing from `at_ms`.
+function typing_row(run: ReturnType<typeof ticking_run>, key: string, at_ms: number): void {
+	const { part } = run
+	const line = { key, index: 14, row: 15, text: ROW_TEXT, prefix_columns: 0, start_ms: at_ms }
+
+	run.part = undefined
+	drawn_at(theme_layer(run, VIEW), ORIGIN_MS)
+	run.part = part
+	run_board_theme_run.observe(run, [line], at_ms)
+}
+
 describe('run_board_theme_layer.after_frame', () => {
-	const sound = { spans: [{ from_ms: 0, to_ms: 1000 }], typed_ms: 1000 }
-
-	function opening_run(): ReturnType<typeof ticking_run> {
-		const run = ticking_run(ORIGIN_MS)
-
-		run.opening_sound = () => sound
-		run.part = { name: 'opening', start_ms: ORIGIN_MS }
-
-		return run
-	}
-
 	it('sounds the typed end once on crossing its moment, frames skipped', () => {
 		const run = opening_run()
 		const trill = { set: vi.fn(), typed: vi.fn() }
@@ -147,14 +165,105 @@ describe('run_board_theme_layer.after_frame', () => {
 		expect(trill.set).toHaveBeenCalledWith(false, 0)
 	})
 
-	it('keeps the board typing trill outside the opening', () => {
+	// A done, queued, waiting or decision row starts no event: the theme draws it whole, no letter typed.
+	it('keeps a board row the theme types no letter of out of the trill', () => {
 		const run = ticking_run(ORIGIN_MS)
 		const trill = { set: vi.fn(), typed: vi.fn() }
 
-		after_frame(run, trill, ORIGIN_MS, { is_on: true, left_ms: 300 })
+		typing_row(run, 'done:8899', ORIGIN_MS)
+		after_frame(run, trill, ORIGIN_MS + TICK_MS, { is_on: true, left_ms: 300 })
+
+		expect(trill.set.mock.calls).toStrictEqual([[false, 0]])
+		expect(run_board_theme_sound.SILENT.typed_ms).toBeUndefined()
+	})
+})
+
+describe('run_board_theme_layer.after_frame with the board typing under a part', () => {
+	// The board is not on screen through the opening: rows a landing plan types under it sound nothing.
+	it('keeps the board’s typing out of the opening’s trill, off once its letters typed', () => {
+		const run = opening_run()
+		const trill = { set: vi.fn(), typed: vi.fn() }
+
+		for (const at of [400, 1200, 3000]) after_frame(run, trill, ORIGIN_MS + at, BOARD_TYPING)
+
+		expect(trill.set.mock.calls).toStrictEqual([
+			[true, undefined],
+			[false, 0],
+			[false, 0],
+		])
+		expect(trill.typed).toHaveBeenCalledOnce()
+	})
+
+	// The ROW starts on tick 24 and types a letter a tick: two are out on tick 25, all ten by tick 34.
+	it('sounds a lane row’s ROW from the frame the opening is over, timed by the theme’s letters', () => {
+		const run = opening_run()
+		const trill = { set: vi.fn(), typed: vi.fn() }
+
+		typing_row(run, 'lanes:8899', ORIGIN_MS + 1200)
+		after_frame(run, trill, ORIGIN_MS + 1200, BOARD_TYPING)
+		run_board_theme_run.end_part(run)
+		after_frame(run, trill, ORIGIN_MS + 1250, BOARD_TYPING)
+		after_frame(run, trill, ORIGIN_MS + 1700, BOARD_TYPING)
+
+		expect(trill.set.mock.calls).toStrictEqual([
+			[false, 0],
+			[true, (ROW_TEXT.length - 2) * TICK_MS],
+			[false, 0],
+		])
+	})
+
+	it('keeps sounding the board’s typing through the ending, as before', () => {
+		const run = ticking_run(ORIGIN_MS)
+		const trill = { set: vi.fn(), typed: vi.fn() }
+
+		run.part = { name: 'ending', start_ms: ORIGIN_MS }
+		after_frame(run, trill, ORIGIN_MS + 200, { is_on: true, left_ms: 300 })
 
 		expect(trill.set).toHaveBeenCalledWith(true, 300)
-		expect(run_board_theme_sound.SILENT.typed_ms).toBeUndefined()
+	})
+})
+
+// joshuafolkken/kit#9087: a frame ranks its event sounds, starts its typing, then starts the ranked
+// sounds; the picture is drawn behind them by the output's delay.
+describe('run_board_theme_layer sound timing', () => {
+	it('ranks a started event, then sets the typing, then starts the ranked sounds', () => {
+		const run = ticking_run(ORIGIN_MS)
+		const trill = { set: vi.fn(), typed: vi.fn(), event: vi.fn(), flush: vi.fn() }
+		const board = { is_on: true, left_ms: 300 }
+
+		run.demo = { timeline: { notice: [], progress: [], row: [] }, entered: 'wopr' }
+		after_frame(run, trill, ORIGIN_MS, board)
+		run.demo = {
+			timeline: { notice: [{ start: 1, text: 'abc' }], progress: [], row: [] },
+			entered: 'wopr',
+		}
+		after_frame(run, trill, ORIGIN_MS + 2 * TICK_MS, board)
+		const order = [trill.event, trill.set, trill.flush].map(
+			(mock) => mock.mock.invocationCallOrder.at(-1) ?? 0,
+		)
+
+		expect(trill.event).toHaveBeenCalledWith('notice', 3, 'abc')
+		expect(order).toStrictEqual(order.toSorted((first, second) => first - second))
+	})
+
+	it('draws and changes the delay behind the moment', () => {
+		const delay_ms = 2 * TICK_MS
+		const layer = theme_layer(ticking_run(ORIGIN_MS), VIEW, () => delay_ms)
+
+		expect(tick_text(drawn_at(layer, ORIGIN_MS + 150 + delay_ms))).toBe('3')
+		expect(layer.next_change_ms(ORIGIN_MS + delay_ms)).toBe(ORIGIN_MS + TICK_MS + delay_ms)
+	})
+
+	it('starts a part on its first draw in sound time, the picture trailing it', () => {
+		const run = ticking_run(ORIGIN_MS)
+
+		run.part = { name: 'opening', start_ms: undefined }
+		drawn_at(
+			theme_layer(run, VIEW, () => 2 * TICK_MS),
+			ORIGIN_MS,
+		)
+
+		expect(run.part.start_ms).toBe(ORIGIN_MS)
 	})
 })
 

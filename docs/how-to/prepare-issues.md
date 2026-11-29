@@ -8,7 +8,7 @@ separate from the user's `--no-auto-ok` prohibition; no additional workflow labe
 Ordinary single-issue filing still publishes in its create request.
 
 1. Create prepared children and retain their issue numbers.
-2. Record every child's plan with `pnpm josh issue:plan <N> --body-file .josh/tmp/plan.md --planned --no-notify`.
+2. Record every child's plan with `pnpm josh issue:plan <N> --body-file <path> --planned --no-notify`, where `<path>` is what `pnpm josh scratch:path plan.md` prints for that child.
 3. Create/promote the epic and register its native dependencies.
 4. Run `pnpm josh issue:file --publish <E>` in the target checkout.
 

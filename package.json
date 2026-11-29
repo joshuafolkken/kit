@@ -1,5 +1,5 @@
 {
-	"version": "1.3698.0",
+	"version": "1.3820.0",
 	"name": "@joshuafolkken/kit",
 	"description": "Hand-off kit for Claude Code and Codex: backlogrun takes your GitHub Issues to tested, reviewed, merged PRs — in parallel and unattended — with the rules, hooks and checks that keep the agent on track",
 	"keywords": [
@@ -165,6 +165,14 @@
 		"./managed-marker": {
 			"types": "./dist/managed-marker/index.d.ts",
 			"default": "./dist/managed-marker/index.js"
+		},
+		"./security-audit-provision": {
+			"types": "./dist/security-audit-provision/index.d.ts",
+			"default": "./dist/security-audit-provision/index.js"
+		},
+		"./security-audit-cache": {
+			"types": "./dist/security-audit-cache/index.d.ts",
+			"default": "./dist/security-audit-cache/index.js"
 		}
 	},
 	"peerDependencies": {
@@ -286,6 +294,7 @@
 		"import-meta-resolve": "^4.2.0",
 		"js-yaml": "^5.5.0",
 		"jsonc-parser": "^3.3.1",
+		"open": "^11.0.4",
 		"ora": "^10.0.0",
 		"run-parallel": "^1.2.0",
 		"semver": "^7.8.6",

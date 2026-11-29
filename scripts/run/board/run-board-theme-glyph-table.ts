@@ -21,6 +21,9 @@ const EMOJI_ROWS = String.raw`
 ⛽,--,info
 🧵,--,info
 📌,--,info
+🏠,--,info
+⌛,--,info
+🪢,--,info
 🚨,P1,alert
 🔺,P2,caution
 ✨,FT,info,**
@@ -62,7 +65,7 @@ const EMOJI_ROWS = String.raw`
 📴,OF,idle
 🔊,SN,info,<)
 🔇,MU,idle,<X
-✋,HU,human
+✋,HU,human,!?
 🙋,DC,human,\O
 🛑,ST,alert,[]
 🧳,ER,info
@@ -97,7 +100,6 @@ const EMOJI_ROWS = String.raw`
 ⛔,RL,alert
 🤏,CX,info
 💺,SE,info,__
-🏠,HQ,info
 🌐,WB,info
 👻,GH,info
 🧭,SV,info
@@ -107,6 +109,8 @@ const EMOJI_ROWS = String.raw`
 🟢,AC,done
 📁,EP,info,[+
 ▶,>,info
+◀,<,info
+▪,*,info
 ⏸,=,idle,║
 ⏭,>,info
 ⏱,T,info

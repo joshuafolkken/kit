@@ -3,6 +3,7 @@ import { run_board_cells, type Cells } from './run-board-cells'
 import { run_board_cells_ansi } from './run-board-cells-ansi'
 import { run_board_cells_diff } from './run-board-cells-diff'
 import type { TerminalSize } from './run-board-fit'
+import { run_board_frame_pace } from './run-board-frame-pace'
 import type { Layer } from './run-board-layer'
 import { run_board_screen } from './run-board-screen'
 import type { BoardPorts } from './run-board-state'
@@ -28,6 +29,9 @@ interface FrameRun {
 	until_ms: number
 	is_still: boolean
 	after_frame?: ((at_ms: number) => void) | undefined
+	// joshuafolkken/kit#9087: run once a frame is composed and before it is written, so the sounds of the
+	// events it shows are rendered before the write and start right after it.
+	before_write?: ((at_ms: number) => void) | undefined
 	// joshuafolkken/kit#8917: false once the layers no longer show what the board shows (a theme switched
 	// in demo mode); the second ends within a check, before another frame, so the redraw comes at once.
 	is_current?: (() => boolean) | undefined
@@ -46,9 +50,7 @@ interface FrameClock {
 }
 
 const { cells_of, is_sized, copy } = run_board_cells
-// joshuafolkken/kit#8825: no frame follows the last sooner than one 60 Hz refresh, the most a terminal
-// shows.
-const MIN_FRAME_MS = 16
+const { MIN_FRAME_MS } = run_board_frame_pace
 // joshuafolkken/kit#8917: a frame composed slower than one theme tick thins the next one's decor; it
 // matches the theme layers' step, so a frame slower than a refresh but within a tick freezes none of them.
 const THIN_AFTER_MS = 50
@@ -105,7 +107,7 @@ function compose(
 }
 
 // One frame at `at_ms`, timed as a turn where `--timing` times draws; a thin frame draws its decor at
-// the moment the last was drawn at.
+// the moment the last was drawn at. Its span is counted for demo mode's stat row.
 function frame(
 	frame_run: FrameRun,
 	ports: FramePorts,
@@ -122,19 +124,24 @@ function frame(
 		compose(frame_run.layers, canvas, at_ms, decor_ms)
 		const compose_ms = ports.now() - start_ms
 
+		frame_run.before_write?.(at_ms)
 		run_board_timing_frames.framed(compose_ms, write_frame(ports, screen, canvas))
 	})
-	clock.is_thin = ports.now() - at_ms > THIN_AFTER_MS
+	const frame_ms = ports.now() - at_ms
+
+	run_board_timing_frames.spanned(at_ms, frame_ms)
+	clock.is_thin = frame_ms > THIN_AFTER_MS
 	clock.decor_ms = decor_ms
 	clock.last_ms = at_ms
 	frame_run.after_frame?.(at_ms)
 }
 
-// The first moment a layer changes, no sooner than a refresh after the last frame and no later than
-// `until_ms`.
-function wake_of(frame_run: FrameRun, now_ms: number, last_ms: number): number {
+// The first moment a layer changes after the last frame was made — a change the last frame's write ran
+// past is due at once, not skipped (joshuafolkken/kit#8950) — no sooner than a refresh after the last
+// frame and no later than `until_ms`.
+function wake_of(frame_run: FrameRun, last_ms: number): number {
 	const { layers, until_ms } = frame_run
-	const next_ms = Math.min(until_ms, ...layers.map((layer) => layer.next_change_ms(now_ms)))
+	const next_ms = Math.min(until_ms, ...layers.map((layer) => layer.next_change_ms(last_ms)))
 
 	return Math.min(until_ms, Math.max(next_ms, last_ms + MIN_FRAME_MS))
 }
@@ -142,10 +149,10 @@ function wake_of(frame_run: FrameRun, now_ms: number, last_ms: number): number {
 // Sleeps from `now_ms` until `due_ms`, handing the wake's due and actual time to the ports that time
 // wakes (joshuafolkken/kit#8902); the time it woke at.
 async function sleep_until(ports: FramePorts, now_ms: number, due_ms: number): Promise<number> {
-	await ports.sleep(due_ms - now_ms)
+	await ports.sleep(Math.max(0, due_ms - now_ms))
 	const woke_ms = ports.now()
 
-	ports.time_wake?.(due_ms, woke_ms)
+	ports.time_wake?.(Math.max(due_ms, now_ms), woke_ms)
 
 	return woke_ms
 }
@@ -157,7 +164,7 @@ function is_over(frame_run: FrameRun, ports: FramePorts): boolean {
 
 // The wake, no later than the next check where the second can end early on a switch.
 function checked_wake(frame_run: FrameRun, now_ms: number, last_ms: number): number {
-	const wake_ms = wake_of(frame_run, now_ms, last_ms)
+	const wake_ms = wake_of(frame_run, last_ms)
 
 	return frame_run.is_current === undefined ? wake_ms : Math.min(wake_ms, now_ms + CHECK_MS)
 }
@@ -172,7 +179,11 @@ async function next_frame(
 ): Promise<void> {
 	const now_ms = ports.now()
 
-	await sleep_until(ports, now_ms, checked_wake(frame_run, now_ms, clock.last_ms))
+	const due_ms = checked_wake(frame_run, now_ms, clock.last_ms)
+	const woke_ms = await sleep_until(ports, now_ms, due_ms)
+
+	// Past the due moment itself, not the wake's start: a frame that ran over its next one's is late too.
+	run_board_timing_frames.woken(woke_ms, woke_ms - due_ms)
 	await ports.drained?.()
 	if (!is_over(frame_run, ports)) frame(frame_run, ports, screen, clock)
 }
@@ -239,6 +250,7 @@ function revealed(screen: FrameScreen, text: string, size: TerminalSize): void {
 }
 
 const run_board_frame_loop = {
+	CHECK_MS,
 	MIN_FRAME_MS,
 	THIN_AFTER_MS,
 	base_layer,

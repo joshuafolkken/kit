@@ -1,9 +1,11 @@
+import { run_board_demo_footer } from './run-board-demo-footer'
 import { run_board_demo_lanes } from './run-board-demo-lanes'
 import type { BoardDisplay } from './run-board-display'
 import type { SectionKey, TerminalSize } from './run-board-fit'
 import type { FrameBounds } from './run-board-fold'
 import { run_board_header, type BoardHeader } from './run-board-header'
 import { run_board_header_defcon } from './run-board-header-defcon'
+import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
 import { run_board_lamps } from './run-board-lamps'
 import type { BoardLayout } from './run-board-layout'
@@ -15,6 +17,7 @@ import { run_board_spin, type Spot, type Spun } from './run-board-spin'
 import { run_board_standing } from './run-board-standing'
 import type { BoardPorts, BoardState } from './run-board-state'
 import { run_board_theme } from './run-board-theme'
+import { run_board_timing_frames } from './run-board-timing-frames'
 import { run_board_type_rows, type Typing } from './run-board-type-rows'
 
 // The frame one `run:board` redraw draws (`run-board-tick.ts`) from what `run-board-display.ts`
@@ -31,6 +34,7 @@ type DrawPorts = Pick<
 	| 'write'
 	| 'write_drawn'
 	| 'link'
+	| 'hits'
 	| 'is_tty'
 	| 'form'
 	| 'types_rows'
@@ -57,14 +61,19 @@ interface Redraw {
 // A run's header, always over its laid-out rows.
 type LaidHeader = BoardHeader & { layout: BoardLayout }
 
-type PortHeader = Pick<BoardHeader, 'form' | 'spinner' | 'is_keyed' | 'theme' | 'is_sound_on'>
+type PortHeader = Pick<
+	BoardHeader,
+	'form' | 'spinner' | 'is_keyed' | 'is_clickable' | 'theme' | 'is_sound_on'
+>
 
-// What the header reads off the board's own ports: only a live board reads the sound switch.
+// What the header reads off the board's own ports: only a live board reads the sound switch, and only
+// one that reads clicks marks it for one.
 function port_header(ports: DrawPorts): PortHeader {
 	return {
 		form: ports.form,
 		spinner: ports.is_tty ? SPOT : undefined,
 		is_keyed: ports.types_rows === true,
+		is_clickable: ports.hits !== undefined,
 		theme: ports.theme,
 		is_sound_on: ports.sound?.(),
 	}
@@ -125,9 +134,19 @@ function folded_of(ports: DrawPorts): ReadonlySet<SectionKey> | undefined {
 	return new Set([...folded].filter((key) => key !== 'lanes'))
 }
 
-// The pane a live frame is kept within and the footer it ends on, read at every redraw.
-function bounds_of(ports: DrawPorts): FrameBounds {
-	return { size: ports.size?.(), footer: ports.footer, folded: folded_of(ports) }
+// The pane a live frame is kept within and the footer it ends on, read at every redraw; in demo mode it
+// ends on demo mode's own, pinned (`run-board-demo-footer.ts`), its last row the frames drawn up to
+// `now_ms` (`run-board-timing-frames.ts`).
+function bounds_of(ports: DrawPorts, now_ms?: number): FrameBounds {
+	const size = ports.size?.()
+	const is_clickable = ports.hits !== undefined
+	const bounds = { size, footer: ports.footer, folded: folded_of(ports), is_clickable }
+	const rows = run_board_demo_footer.rows_of(ports.theme_run, size?.columns, is_clickable)
+
+	if (rows === undefined) return bounds
+	const stat = run_board_timing_frames.live_text(now_ms)
+
+	return { ...bounds, pinned_footer: run_board_demo_footer.with_stat(rows, stat, size) }
 }
 
 // A drawn frame, every note it was drawn from — shown or not (joshuafolkken/kit#8117) — and the pane it
@@ -148,10 +167,24 @@ function has_lamps(ports: Pick<DrawPorts, 'types_rows' | 'is_live' | 'theme' | '
 	return is_live && ports.theme !== undefined && ports.is_tty && run_board_lamps.is_colored()
 }
 
+// joshuafolkken/kit#8476: the clocks' colons found as the theme draws them, in its colors and in the
+// icons every write draws (joshuafolkken/kit#8505), so the restyle reuses those writes' cache.
+function colons_of(
+	lines: ReadonlyArray<string>,
+	{ theme, icons }: Pick<DrawPorts, 'theme' | 'icons'>,
+	size: TerminalSize | undefined,
+): Array<Spot> {
+	const themed = lines.map((line) =>
+		run_board_theme.restyle(theme, run_board_hit_mark.unmarked(line), icons),
+	)
+
+	return run_board_spin.colons_in(themed, size)
+}
+
 // The frame under `header` with its spinners drawn at this moment's frame, and where they are on screen;
 // its findings carry why the reads under it fail (`run-board-standing.ts`).
 function frame_of(display: BoardDisplay, header: LaidHeader, redraw: Redraw): Drawn {
-	const bounds = bounds_of(redraw.ports)
+	const bounds = bounds_of(redraw.ports, redraw.now_ms)
 	const notes = [...display.notes, ...run_board_standing.notes_of(header)]
 	const is_lamped = has_lamps(redraw.ports)
 	const lines = run_board_render.render({
@@ -169,13 +202,10 @@ function frame_of(display: BoardDisplay, header: LaidHeader, redraw: Redraw): Dr
 	})
 	const spinner = run_board_labels.spinner_of(redraw.now_ms)
 	const spun = run_board_spin.spun(lines, spinner, { size: bounds.size })
-	// joshuafolkken/kit#8476: the clocks' colons found as the theme draws them, in its colors and in the
-	// icons every write draws (joshuafolkken/kit#8505), so the restyle reuses those writes' cache.
-	const { theme, icons } = redraw.ports
-	const themed = lines.map((line) => run_board_theme.restyle(theme, line, icons))
-	const colons = run_board_spin.colons_in(themed, bounds.size)
 
-	return { ...spun, notes, size: bounds.size, colons }
+	if (redraw.ports.hits !== undefined) redraw.ports.hits.current = spun.hits
+
+	return { ...spun, notes, size: bounds.size, colons: colons_of(lines, redraw.ports, bounds.size) }
 }
 
 // The typing with demo mode's sample lanes counted as seen, so they show whole the frame demo mode is
@@ -210,8 +240,9 @@ function typing_of(
 	return run_board_type_rows.next(seen_samples(state.typing, redraw), frame, redraw.now_ms, is_on)
 }
 
+// A frame written with its click marks taken out, the no-run frame's too (`run-board-hit-mark.ts`).
 function draw(ports: Pick<DrawPorts, 'write'>, lines: ReadonlyArray<string>): void {
-	ports.write(`${lines.join('\n')}\n`)
+	ports.write(`${run_board_hit_mark.unmarked(lines.join('\n'))}\n`)
 }
 
 // The places the frame drew that the spin turns between redraws, and its keyed rows the theme layer lays

@@ -1,5 +1,8 @@
+import { git_gh_issue_read } from '#scripts/gh/git-gh-issue-read'
+import { git_command } from '#scripts/git/git-command'
 import { run_hold_cli } from '#scripts/run/hold/run-hold-cli'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { run_headless_keys } from '#scripts/run/run-headless-keys'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // joshuafolkken/kit#5629: `run:entry <N> --adopt` — a `new` run's entry once its Issue is filed. Kept
 // apart from `run-entry-cli.test.ts`, which is at the file-length cap.
@@ -16,6 +19,7 @@ vi.mock('#scripts/run/run-step-progress', () => ({
 }))
 
 vi.mock('#scripts/josh/josh-run', () => ({ josh_command: { josh_run: josh_run_mock } }))
+vi.mock('#scripts/gh/git-gh-issue-read')
 vi.mock('#scripts/notify/telegram-notify', () => ({ telegram_notify: { confirm: confirm_mock } }))
 vi.mock('#scripts/backlog/backlog-plan-comment', () => ({
 	backlog_plan_comment: { read_plan: async () => undefined },
@@ -62,6 +66,7 @@ const UNDER = { code: OK, out: 'under' }
 const ADOPT_CALL = ['run:hold', '--adopt', ISSUE]
 const RELEASE_CALL = ['--release', ISSUE]
 const TRUSTED_READS = { content: { kind: 'ok', block: '', trust: { is_body_trusted: true } } }
+const EMPTY_BODY = { kind: 'read', text: '' } as const
 
 function calls(): ReadonlyArray<ReadonlyArray<string>> {
 	return josh_run_mock.mock.calls.map((call) => call[0] as ReadonlyArray<string>)
@@ -74,6 +79,7 @@ beforeEach(() => {
 	vi.spyOn(run_hold_cli, 'run').mockResolvedValue(OK)
 	mark_mock.mockReset().mockResolvedValue(true)
 	sync_mock.mockReset().mockResolvedValue(undefined)
+	vi.mocked(git_gh_issue_read.issue_get_body_classified).mockResolvedValue(EMPTY_BODY)
 	record_step_mock.mockReset().mockResolvedValue(undefined)
 	vi.spyOn(console, 'info').mockImplementation(() => undefined)
 	vi.spyOn(console, 'error').mockImplementation(() => undefined)
@@ -167,6 +173,25 @@ describe('run_entry_cli.run — a carried cut relays the section after its token
 		expect(info).toHaveBeenNthCalledWith(1, expect.stringContaining('— resume: resume'))
 		expect(info).toHaveBeenNthCalledWith(2, '## Resuming')
 		expect(info).toHaveBeenCalledTimes(2)
+	})
+})
+
+// joshuafolkken/kit#9103: a `fullrun new` hand-off child that filed hands the run into its lane.
+describe('run_entry_cli.run --adopt — a run:handoff child off the issue tree', () => {
+	afterEach(() => {
+		vi.unstubAllEnvs()
+	})
+
+	it('refuses before claiming, naming the hand-off into the lane', async () => {
+		vi.stubEnv(run_headless_keys.HANDOFF_CHILD_KEY, '1')
+		vi.spyOn(git_command, 'branch_at').mockResolvedValue('main')
+
+		expect(await run_entry_cli.run([ISSUE, '--adopt'])).not.toBe(OK)
+		expect(josh_run_mock).not.toHaveBeenCalled()
+		expect(sync_mock).not.toHaveBeenCalled()
+		expect(console.error).toHaveBeenCalledWith(
+			expect.stringContaining(`run:handoff fullrun ${ISSUE}`),
+		)
 	})
 })
 

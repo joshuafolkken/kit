@@ -5,6 +5,7 @@ import { git_fixture_workspace, type FixtureWorkspace } from '#scripts/git/git-f
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { test_pinned } from './test-pinned'
 import { test_pinned_fixture, type Template } from './test-pinned-fixture'
+import { test_pinned_fixture_probe } from './test-pinned-fixture-probe'
 import { test_pinned_logic } from './test-pinned-logic'
 import { test_red } from './test-red'
 import { test_unit_guard } from './test-unit-guard'
@@ -16,6 +17,9 @@ import { test_unit_guard } from './test-unit-guard'
 // worker budget allows, with the verdicts a serial run gives.
 
 const RUN_TIMEOUT = 240_000
+// The fewest vitest workers whose claim fits two lanes, each carrying a worker, its vitest main process
+// and its `tsc` (joshuafolkken/kit#9206).
+const TWO_LANE_BUDGET = 7
 const CACHE_NAME = 'josh-test-pinned-verdicts.json'
 const {
 	DRIVER_FILE,
@@ -31,7 +35,7 @@ const EXTRA_TEST = 'extra.test.ts'
 const OUTSIDE_FILE = 'outside.ts'
 const APPROVAL_FILE = path.join('.josh', 'metrics-accepted', '1.json')
 const OBSERVATION_FILE = path.join('.josh', 'observations', '1.md')
-const LEGACY_LEDGER_FILE = path.join('docs', 'maintainers', 'observations', '1.md')
+const DOCS_FILE = path.join('docs', 'maintainers', 'notes', '1.md')
 const OBSERVATION_LINE = '- observed\n'
 // joshuafolkken/kit#4723: the module the test reaches the driver through, and the same module once it
 // stops importing the driver — a copy of its functions — so no test reaches the driver's hunks.
@@ -70,6 +74,8 @@ function extra_test(title: string): string {
 type Report = Awaited<ReturnType<typeof test_pinned.run>>
 
 const fixture: { current?: FixtureWorkspace; template?: Template<Report> } = {}
+
+test_pinned_fixture_probe.use_in_process()
 
 async function run_report(): Promise<Report> {
 	return await test_pinned.run(test_pinned_logic.DEFAULT_MAX_HUNKS)
@@ -114,8 +120,8 @@ async function drop_cache(): Promise<void> {
 
 // A non-code file under `docs/`, which a test may read.
 async function write_ledger(): Promise<void> {
-	await mkdir(path.dirname(LEGACY_LEDGER_FILE), { recursive: true })
-	await write(LEGACY_LEDGER_FILE, OBSERVATION_LINE)
+	await mkdir(path.dirname(DOCS_FILE), { recursive: true })
+	await write(DOCS_FILE, OBSERVATION_LINE)
 }
 
 describe('test_pinned.run with a stored verdict', () => {
@@ -353,7 +359,7 @@ describe('test_pinned.run over parallel trees', () => {
 			const serial = await run_report()
 
 			await drop_cache()
-			share.mockResolvedValue(4)
+			share.mockResolvedValue(TWO_LANE_BUDGET)
 
 			const parallel = await run_report()
 

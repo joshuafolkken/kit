@@ -12,6 +12,7 @@ The `en` column of `issue-template.md`'s template; its rules and label table →
 <`- Type: defect` for a defect, else `- Type: non-defect`; rework of merged work → `issue-template.md` → "種別の分け方">
 <for a non-defect citing a merged PR or closed Issue: `- New goal: <when it was set, and what it is>`>
 <for a defect `- Cause: #<PR>`, or `- Cause: unknown（<reason>）` when it cannot be traced>
+<for a defect `- Escape reason: <why the existing tests missed it>`; tests close it → `issue-template.md` → "種別の分け方">
 <`- Human judgement: not needed` or `- Human judgement: needed（<policy decision / external account>）`; the criterion is `issue-template.md` → "人の判断の選び方">
 <for a display change looked at after the merge, with `Human judgement: not needed`: `- Post-merge check: <where to look>`; the completion gate's handling → `.claude/skills/verify-ui/SKILL.md` → "When there is no screenshot command">
 <a visual check that cannot be fixed after the merge: `- Pre-merge visual reason: <why>`; the check → `scripts/issue/visual-check-lint.ts`>
@@ -24,8 +25,9 @@ The `en` column of `issue-template.md`'s template; its rules and label table →
 <for a behavior change: `- Measurement: <the number that shows a violation (command name)>`>
 <optional: `- Priority: critical（condition <1-3>）`, `- Priority: high（<basis>）` or `- Priority: normal`>
 <the diff estimate: `- Size estimate: about <N> files / <M> lines (including tests)`, counting test changes, docs, snapshots and command listings>
-<one Issue past guide, cap or bar: `- No-split reason: <reason>`; a folded serial chain or past the lane target: `- No-split reason: <kind> — <reason>` (kinds: `split-assessment.md` → "The question")>
+<one Issue past guide, cap or bar: `- No-split reason: <reason>`; a folded serial chain: `- No-split reason: <kind> — <reason>` (kinds: `split-assessment.md` → "The question")>
 <each figure a decision used: ``- Premise: `<command>` <comparison> <figure>`` (one figure per line)>
+<carrying a `wip/` branch: `- Adopt branch: wip/<name> @ <sha>` → `scripts/issue/issue-body-adopt-branch.ts`>
 
 <why it is needed>
 
@@ -96,6 +98,7 @@ The `en` column of `issue-template.md`'s template; its rules and label table →
 | key     | 原因の損失           | Cause loss                     |
 | key     | 実施順               | Order                          |
 | key     | 原因                 | Cause                          |
+| key     | 検出漏れの理由       | Escape reason                  |
 | key     | 新しい目標           | New goal                       |
 | key     | 規模見積もり         | Size estimate                  |
 | key     | 分割しない理由       | No-split reason                |
@@ -112,6 +115,7 @@ The `en` column of `issue-template.md`'s template; its rules and label table →
 | key     | 出所                 | Constraint source              |
 | key     | 参照                 | Constraint reference           |
 | key     | 指示                 | Constraint instruction         |
+| key     | 取り込むブランチ     | Adopt branch                   |
 | value   | 不具合               | defect                         |
 | value   | 非不具合             | non-defect                     |
 | value   | 振る舞い変更         | behavior change                |

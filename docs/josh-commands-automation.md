@@ -332,6 +332,18 @@ pnpm josh session:lang   # run by the UserPromptSubmit hook; `ja` prints nothing
 - On a consultation model (Fable, Codex Astra), a prompt carrying a `run:handoff` keyword gets one line pointing at [`josh run:handoff`](./josh-commands-board.md#josh-runhandoff). It reads the stdin payload (`prompt`, `transcript_path`, `model`); Codex wires the same hook in `.codex/hooks.json`.
 - Claude Code's payload names no model, so the transcript's last assistant turn does: a session's first prompt gets no line, and only the `run:entry` refusal catches it.
 
+### `josh session:resume`
+
+<!-- usage: session:resume -->
+
+Claude Code SessionStart hook (resume): end the session’s no-filing declaration (reads the SessionStart payload on stdin; prints nothing).
+
+```bash
+pnpm josh session:resume   # run by the SessionStart hook on a resume
+```
+
+<!-- /usage -->
+
 ### `josh e2e:retry-check`
 
 <!-- usage: e2e:retry-check -->
@@ -580,6 +592,22 @@ pnpm josh issue:tick 6233 ac-a1f32a2f ac-8647b0dd
 
 Use the `ac-…` identifiers printed in the plan's acceptance map. Unknown identifiers refuse the whole update. Repeating a checked criterion is a no-op. Other sections, formatting and line endings are preserved.
 
+### `josh issue:defer`
+
+<!-- usage: issue:defer -->
+
+Mark an acceptance criterion moved to another issue, which gains a reference to it.
+
+```bash
+pnpm josh issue:defer 9103 ac-a1f32a2f 9104 split off
+```
+
+<!-- /usage -->
+
+Appends ` → <target>` to the criterion's last line (its `ac-…` identifier is unchanged) and adds a `引き継ぎ:` line naming the identifier to a target that lacks it. The target may be `owner/repo#N` in another repository. An unknown identifier or an unreadable target refuses before any write.
+
+The merge refuses an open checkbox neither ticked nor marked (`マージ後の確認:` excepted) and a mark whose target lacks the identifier. Ticks are not fact-checked.
+
 ### `josh issue:consolidate`
 
 <!-- usage: issue:consolidate -->
@@ -587,7 +615,7 @@ Use the `ac-…` identifiers printed in the plan's acceptance map. Unknown ident
 Fold duplicates into a target: untrack, close as not planned; a failed write lists the writes done.
 
 ```bash
-pnpm josh issue:consolidate 6559 6567 6568 --body-file .josh/tmp/body.md --demote
+pnpm josh issue:consolidate 6559 6567 6568 --body-file <path> --demote
 ```
 
 **Options:**
@@ -621,7 +649,7 @@ Follow-up git workflow.
 ```bash
 pnpm josh followup "PR title #N"                                                 # merges (default)
 pnpm josh followup "PR title #N" --notify-message "Implemented X:\n- change 1"
-pnpm josh followup "PR title #N" --notify-message-file .josh/tmp/completion.md
+pnpm josh followup "PR title #N" --notify-message-file <path>
 pnpm josh followup "PR title #N" --ai-review-ignore-reason "false positive"
 pnpm josh followup "PR title #N" --no-merge                                      # do the work, leave the PR open
 ```
@@ -659,7 +687,7 @@ Send Telegram notification.
 
 ```bash
 pnpm josh notify --task-type planning --issue-url "https://..." --body="- bullet 1\n- bullet 2"
-pnpm josh notify --task-type confirmation --issue-url "https://..." --body-file .josh/tmp/r.md --recommended "Go" --alternative "Wait"
+pnpm josh notify --task-type confirmation --issue-url "https://..." --body-file <path> --recommended "Go" --alternative "Wait"
 ```
 
 **Options:**
@@ -812,6 +840,39 @@ pnpm josh review:pair --issue 6902 --opus-agent a1b2 --sonnet-agent c3d4   # aft
 <!-- /usage -->
 
 Ledger: `review-pairs.jsonl`, git common directory.
+
+### `josh git:checkpoint`
+
+<!-- usage: git:checkpoint -->
+
+Commit the worktree as a WIP checkpoint and point wip/<name> at it.
+
+```bash
+pnpm josh git:checkpoint theme "colors"
+```
+
+<!-- /usage -->
+
+**Behavior:** a no-filing producer's save point. Stages everything, commits `WIP checkpoint: <what>` with lefthook skipped, and points `wip/<name>` at the commit, so a replacement producer starts from that branch. Refuses outside a linked worktree and on the default branch. The ship refuses a checkpoint left on the tip (`scripts/git/git-checkpoint-tip.ts`).
+
+### `josh producer:brief`
+
+<!-- usage: producer:brief -->
+
+Print the standing part of a no-filing producer brief for wip/<name>.
+
+```bash
+pnpm josh producer:brief theme                                   # tests, the gate and the review wait for the finish
+pnpm josh producer:brief theme --tests-now-quote "テストと gate も"   # the user asked for the tests and the gate now
+```
+
+**Options:**
+
+- `--tests-now-quote <words>` — the user's own words asking for the tests and the gate now; anything else is refused.
+
+<!-- /usage -->
+
+**Behavior:** the main line of a no-filing session appends the goal and the investigation conclusion to this output. A quote that is not the user's request for the tests and the gate now (`unasked_filing.is_tests_now`) exits 1 — the main line's own wish is not a request.
 
 ## Versioning
 

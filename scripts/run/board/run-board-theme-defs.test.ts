@@ -47,11 +47,28 @@ const ALIASES = [
 	['terminator', 'skynet'],
 	['evangelion', 'magi'],
 	['eva', 'magi'],
+	['detroit', 'rk800'],
+	['dbh', 'rk800'],
+	['division', 'isac'],
+	['shd', 'isac'],
+	['gits', 'ghost'],
+	['shell', 'ghost'],
 ] as const
 
 describe('run_board_theme_defs.THEMES', () => {
-	it('names the seven works by their board names after josh-, in the demo key order', () => {
-		expect(THEMES).toStrictEqual(['wopr', 'trace', 'flux', 'codec', 'nixie', 'skynet', 'magi'])
+	it('names the ten works by their board names after josh-, in the demo key order', () => {
+		expect(THEMES).toStrictEqual([
+			'wopr',
+			'trace',
+			'flux',
+			'codec',
+			'nixie',
+			'skynet',
+			'magi',
+			'rk800',
+			'isac',
+			'ghost',
+		])
 	})
 
 	it('names every row of the table, in its order', () => {
@@ -64,6 +81,16 @@ describe('run_board_theme_defs.THEMES', () => {
 
 	it.each(THEMES)('names the %s board josh-%s', (theme) => {
 		expect(THEME_DEFS[theme].name).toBe(`josh-${theme}`)
+	})
+
+	it('holds rk800 as a value, its board josh-rk800', () => {
+		expect(THEMES).toContain('rk800')
+		expect(THEME_DEFS.rk800.name).toBe('josh-rk800')
+	})
+
+	it('holds deviant as neither a value nor an alias', () => {
+		expect(Object.keys(THEME_DEFS)).not.toContain('deviant')
+		expect(THEME_ALIASES.has('deviant')).toBe(false)
 	})
 })
 

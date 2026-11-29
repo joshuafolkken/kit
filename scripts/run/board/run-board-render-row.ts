@@ -1,4 +1,5 @@
 import { run_board_earlier } from './run-board-earlier'
+import { run_board_faint } from './run-board-faint'
 import { run_board_fit, type PlanLine, type YieldStage } from './run-board-fit'
 import { run_board_fresh } from './run-board-fresh'
 import { run_board_header, type BoardHeader } from './run-board-header'
@@ -11,9 +12,11 @@ import { run_board_render_found } from './run-board-render-found'
 import { run_board_render_icon } from './run-board-render-icon'
 import { run_board_render_lanes, type LaneCells } from './run-board-render-lanes'
 import { run_board_render_lead } from './run-board-render-lead'
+import { run_board_render_shed } from './run-board-render-shed'
 import { run_board_render_tail } from './run-board-render-tail'
 import { run_board_render_time } from './run-board-render-time'
 import { run_board_render_title, type RowCut, type RowFit } from './run-board-render-title'
+import { run_board_root_layout } from './run-board-root-layout'
 import { run_board_row_key, type KeySection } from './run-board-row-key'
 import { run_board_row_yield } from './run-board-row-yield'
 
@@ -27,7 +30,10 @@ const { number_text } = run_board_render_lanes
 const { indent_of, lead_of: lane_lead_of, running_fresh } = run_board_render_lead
 const { ELLIPSIS, fitted, row_overrun, title_of } = run_board_render_title
 const { width_of } = run_board_fit
+const { shed_fitted } = run_board_render_shed
+const UNTITLED: RowCut = { title_limit: 0, reason_cut: 0 }
 const { padded } = run_board_fresh
+const { faint } = run_board_faint
 const { condition_of, tail_of, waits_of } = run_board_render_condition
 const GAP = '  '
 // The fewest columns a done row's end is cut to before its title gives them up: its minutes and a cut
@@ -61,6 +67,8 @@ interface RowFrame {
 	is_lane_row?: boolean | undefined
 	// A done row whose title gives up the columns draws what was filed during it whole.
 	is_end_kept?: boolean | undefined
+	// The cells a lane row's tail gives up past a title cut to nothing (`run-board-render-shed.ts`).
+	shed?: number | undefined
 	// The section whose key leads each row's text (`run-board-row-key.ts`); none where a section types
 	// no row.
 	section?: KeySection | undefined
@@ -73,14 +81,54 @@ function row_title(row: BoardRow, header: BoardHeader): string | undefined {
 	return ELLIPSIS
 }
 
-// A row the run filed leads its title with ✚ (joshuafolkken/kit#4099), cut by as many columns, so every
-// column after it stays where an unmarked row has it.
+// A lane row's single run command (joshuafolkken/kit#8993), so each row under `🏠 runs` says what runs
+// it; none on a `backlogrun`'s lane or outside the lanes section.
+function command_of(row: BoardRow, frame: RowFrame): string | undefined {
+	if (frame.is_lane_row !== true) return undefined
+
+	return run_board_root_layout.single_name_of(row, frame.header)
+}
+
+// A row's command and area (joshuafolkken/kit#8960), each followed by a blank, drawn faint in
+// `lead_of`; none without either.
+function row_tag(row: BoardRow, frame: RowFrame): string {
+	return [command_of(row, frame), row.area]
+		.filter((part) => part !== undefined)
+		.map((part) => `${part} `)
+		.join('')
+}
+
+// What leads a row's title: its tag, then ✚ where the run filed it (joshuafolkken/kit#4099).
+function title_lead(row: BoardRow, frame: RowFrame): string {
+	return `${row_tag(row, frame)}${frame.filed.has(row.number) ? FILED_LEAD : ''}`
+}
+
+// A title cut to no column draws no area, title or blank — only ✚ where the run filed the row, which
+// no findings line names again (joshuafolkken/kit#8990).
+function untitled_text(row: BoardRow, frame: RowFrame): string {
+	return frame.filed.has(row.number) ? run_board_labels.FILED_RUN_MARK : ''
+}
+
+// The title led by `title_lead` and cut by as many columns, so every column after it stays where an
+// unled row has it.
 function title_text(row: BoardRow, frame: RowFrame): string {
-	const title = row_title(row, frame.header)
+	if (frame.title_limit <= 0) return untitled_text(row, frame)
 
-	if (!frame.filed.has(row.number)) return title_of(title, frame.title_limit)
+	const lead = title_lead(row, frame)
+	// `title_of` draws nothing at a limit of 0 or below, so a lead that fills the column keeps the mark.
+	const limit = Math.max(1, frame.title_limit - lead.length)
 
-	return `${FILED_LEAD}${title_of(title, frame.title_limit - FILED_LEAD.length)}`
+	return `${lead}${title_of(row_title(row, frame.header), limit)}`
+}
+
+// The title with its tag drawn faint, as the rest of the row is not; a title cut to no column draws no
+// tag to fade.
+function tag_faint(row: BoardRow, frame: RowFrame, title: string): string {
+	const tag = row_tag(row, frame).trimEnd()
+
+	if (tag === '' || !title.startsWith(tag)) return title
+
+	return `${faint(tag)}${title.slice(tag.length)}`
 }
 
 // The columns a row's title takes cut to the frame's title column, its ✚ among them — what a section
@@ -160,7 +208,9 @@ function lead_of(row: BoardRow, frame: RowFrame, title: string): string {
 	const number = number_text(row, frame.cells, header.link)
 	const lead = `${icon_text(row, frame)} ${number} ${run_board_priority.cell_of(row)} ${kind}`
 
-	return title === '' ? lead : `${lead} ${run_board_label_pair.titled(title)}`
+	return title === ''
+		? lead
+		: `${lead} ${run_board_label_pair.titled(tag_faint(row, frame, title))}`
 }
 
 // A row up to its tail — the columns that stay where they are on every row. A waiting row has no time
@@ -177,7 +227,9 @@ function head_text(row: BoardRow, frame: RowFrame): string {
 // What a row draws after its title: its tail, an earlier run's row's led by 🧳 — so an earlier run's row
 // draws one even where its tail is empty.
 function drawn_tail(row: BoardRow, frame: RowFrame): Array<string> {
-	return run_board_earlier.earlier_marked(row, run_board_render_tail.tail_of(row, frame.header))
+	const tail = run_board_render_tail.tail_of(row, frame.header, frame.shed)
+
+	return run_board_earlier.earlier_marked(row, tail)
 }
 
 // A row up to what was filed during it: its head, then what it draws after its title.
@@ -238,7 +290,7 @@ function row_fit(indent: string, row: BoardRow, frame: RowFrame): RowFit {
 
 	return {
 		is_line_kept: is_tailed || is_found_squeezed(indent, row, frame),
-		lead: frame.filed.has(row.number) ? FILED_LEAD.length : 0,
+		lead: title_lead(row, frame).length,
 		head: (cut) => `${indent}${head_text(row, { ...frame, ...cut })}`,
 		is_head_kept: frame.is_lane_row === true,
 		shared: is_tailed ? frame.shared : undefined,
@@ -247,11 +299,30 @@ function row_fit(indent: string, row: BoardRow, frame: RowFrame): RowFit {
 	}
 }
 
+// A lane row drawn with its title cut to nothing and `shed` of its tail's cells given up.
+function shed_draw(
+	indent: string,
+	row: BoardRow,
+	frame: RowFrame,
+	fit: RowFit,
+): (shed: number) => string {
+	return (shed) => row_draw(indent, row, { ...frame, shed }, fit)(UNTITLED)
+}
+
+// A row's line fitted to the pane: its title cut first, then — a lane row's — its tail's cells.
+function line_of(indent: string, row: BoardRow, frame: RowFrame): string {
+	const fit = row_fit(indent, row, frame)
+	const text = fitted(row, frame.columns, row_draw(indent, row, frame, fit), fit)
+
+	if (frame.is_lane_row !== true) return text
+
+	return shed_fitted(text, frame.columns, shed_draw(indent, row, frame, fit))
+}
+
 // A plan line that draws one issue row, and one that draws none — a blank, a rule, an epic's own line.
 // The row's text is led by its key where the frame keys its rows and its section names one.
 function row_line(indent: string, row: BoardRow, frame: RowFrame, stage?: YieldStage): PlanLine {
-	const fit = row_fit(indent, row, frame)
-	const text = fitted(row, frame.columns, row_draw(indent, row, frame, fit), fit)
+	const text = line_of(indent, row, frame)
 	const section = frame.header.is_keyed === true ? frame.section : undefined
 
 	return {

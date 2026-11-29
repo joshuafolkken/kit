@@ -6,7 +6,7 @@ import { run_board_theme_demo_sound, type Typing } from './run-board-theme-demo-
 import { run_board_theme_host_api } from './run-board-theme-host-api'
 import { run_board_theme_host_frame } from './run-board-theme-host-frame'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import type { FinalGrid, PartName, ThemeTimeline } from './run-board-theme-host-types'
+import type { FinalGrid, PartName, ThemeModule, ThemeTimeline } from './run-board-theme-host-types'
 import { run_board_theme_layout, type LayoutView } from './run-board-theme-layout'
 import { run_board_theme_notice_sound } from './run-board-theme-notice-sound'
 import { run_board_theme_roles } from './run-board-theme-roles'
@@ -37,6 +37,18 @@ function key_of(run: ThemeRun, view: LayoutView, canvas: Cells): string {
 	return [run.value, size, view.row_key ?? '', ...(view.dated_clocks ?? [])].join(KEY_JOIN)
 }
 
+// `module` with its draw telling the run once the state it drew says no event plays, so demo mode's
+// footer reads the frame's own state and none is built for it.
+function watched(run: ThemeRun, module: ThemeModule): ThemeModule {
+	return {
+		...module,
+		draw: (grid, state, tick) => {
+			module.draw(grid, state, tick)
+			if (module.playing?.(state) === false) run_board_theme_run.demo_over(run)
+		},
+	}
+}
+
 // The theme built over `canvas`, which holds the base: none without a theme or a layout.
 function build(run: ThemeRun, view: LayoutView, canvas: Cells, key: string): Built | undefined {
 	const factory = factory_of(run)
@@ -49,7 +61,7 @@ function build(run: ThemeRun, view: LayoutView, canvas: Cells, key: string): Bui
 	run_board_theme_layout.edit_board(board, layout, view)
 	const api = run_board_theme_host_api.theme_api_of(layout, board)
 
-	return { key, layout, api, module: factory(api) }
+	return { key, layout, api, module: watched(run, factory(api)) }
 }
 
 // The theme for this base, built once; the run keeps the last one built for its parts and events.
@@ -66,7 +78,7 @@ function built_of(memo: Memo, run: ThemeRun, view: LayoutView, canvas: Cells): B
 }
 
 // The part playing at `at_ms` and its tick: an ending holds its last frame once through; an opening
-// through ends, giving the board back.
+// through ends, giving the board back, as does an ending a demo key played.
 function part_at(
 	run: ThemeRun,
 	built: Built,
@@ -79,7 +91,7 @@ function part_at(
 	const { ticks } = part_of(built.module, built.layout, part.name)
 	const tick = Math.max(0, Math.floor((at_ms - part.start_ms) / TICK_MS))
 
-	const is_on = tick < ticks || part.name === 'ending'
+	const is_on = tick < ticks || !run_board_theme_run.is_passing(part)
 
 	if (is_on) return { name: part.name, tick: Math.min(tick, ticks - 1) }
 	end_part(run)
@@ -107,19 +119,27 @@ function frame_at(run: ThemeRun, built: Built, at_ms: number): FinalGrid {
 	return frame_of(built.module, built.api, leveled(run, tick), tick)
 }
 
-// The theme layer over `screen`'s base for the second `view` was laid out in.
-function theme_layer(run: ThemeRun, view: LayoutView): Layer {
+// The theme layer over `screen`'s base for the second `view` was laid out in, drawn `delay` behind the
+// moment — the sound output's delay, so the picture lands with the sounds started on time and every
+// effect's timing shifts together (joshuafolkken/kit#9087); none by default.
+function theme_layer(run: ThemeRun, view: LayoutView, delay: () => number = () => 0): Layer {
 	// One layer is drawn over one second's base, so what it built holds for the whole of its second.
 	const memo: Memo = { key: undefined, built: undefined }
 
 	return {
 		is_decor: true,
-		next_change_ms: (now_ms) => run_board_theme_run.next_tick_ms(run, now_ms),
+		next_change_ms: (now_ms) => {
+			const delay_ms = delay()
+
+			return run_board_theme_run.next_tick_ms(run, now_ms - delay_ms) + delay_ms
+		},
 		draw: (canvas, at_ms) => {
 			const built = built_of(memo, run, view, canvas)
 
 			if (built === undefined) return
-			run_board_theme_canvas.put_frame(canvas, frame_at(run, built, at_ms))
+			// A part starts in sound time, as its sound does; only the picture trails it.
+			if (run.part !== undefined) run.part.start_ms ??= at_ms
+			run_board_theme_canvas.put_frame(canvas, frame_at(run, built, at_ms - delay()))
 		},
 	}
 }
@@ -137,7 +157,19 @@ function part_since(run: ThemeRun, at_ms: number): Since | undefined {
 
 	if (part?.start_ms === undefined) return undefined
 
-	return { name: part.name, since_ms: at_ms - part.start_ms }
+	// A part rebased to its frame's write (`rebased`) starts after the frame's own moment: none into it yet.
+	return { name: part.name, since_ms: Math.max(0, at_ms - part.start_ms) }
+}
+
+// A part begun on the frame drawn at `at_ms` begins as that frame is written, `now_ms`: the frame's
+// sounds are rendered in between, and a process that has rendered none yet takes longer over a part's
+// whole track than a short opening's letters type — timed from before the render, they were typed
+// through, their trill never heard, by the part's second frame. A frame that rendered nothing moves
+// its part by no more than its own drawing.
+function rebased(run: ThemeRun, at_ms: number, now_ms: number): void {
+	const { part } = run
+
+	if (part?.start_ms === at_ms) part.start_ms = now_ms
 }
 
 // The letters the part `name` types: the opening's are its theme's intro's; the ending's its own
@@ -168,19 +200,17 @@ function sound_starts(
 	run_board_theme_notice_sound.sound_events(run, trill, at_ms)
 }
 
-// What a frame sounds: the trill of the typing on screen — the board's own, or in demo mode the demo's
-// (`run-board-theme-demo-sound.ts`) — and through a part the letters it types (joshuafolkken/kit#8917).
-function after_frame(
+type FrameTrill = Pick<TypingSound, 'set' | 'typed' | 'event' | 'part' | 'flush'>
+
+// The typing a frame sounds: the trill of the typing on screen — the board's own, or in demo mode the
+// demo's (`run-board-theme-demo-sound.ts`) — and through a part the letters it types; an opening
+// sounds its own letters alone, an ending the board's with its own.
+function sound_typing(
 	run: ThemeRun,
-	trill: Pick<TypingSound, 'set' | 'typed' | 'event' | 'part'> | undefined,
-	at_ms: number,
-	board: Typing,
+	trill: FrameTrill | undefined,
+	since: Since | undefined,
+	typing: ReturnType<typeof run_board_theme_demo_sound.heard>,
 ): void {
-	const typing = run_board_theme_demo_sound.heard(run, at_ms, board)
-	const since = part_since(run, at_ms)
-
-	sound_starts(run, trill, at_ms, since)
-
 	if (since === undefined) {
 		trill?.set(typing.is_on, typing.left_ms)
 
@@ -188,11 +218,30 @@ function after_frame(
 	}
 
 	const at = { last_ms: run.sound_ms, since_ms: since.since_ms }
+	// The board is not on screen through the opening: its rows' typing sounds nothing under it.
+	const board = since.name === 'opening' ? run_board_theme_demo_sound.SILENT : typing
 
-	run_board_theme_sound.sounded(trill, part_typing(run, since.name), at, typing)
+	run_board_theme_sound.sounded(trill, part_typing(run, since.name), at, board)
 	run.sound_ms = since.since_ms
 }
 
-const run_board_theme_layer = { after_frame, theme_layer }
+// What a frame sounds (joshuafolkken/kit#8917). Its event and part sounds are ranked first — a cut
+// hushes at once — then its typing starts, then the ranked sounds start with `flush`, so the typing is
+// never behind them in the same frame (joshuafolkken/kit#9087).
+function after_frame(
+	run: ThemeRun,
+	trill: FrameTrill | undefined,
+	at_ms: number,
+	board: Typing,
+): void {
+	const typing = run_board_theme_demo_sound.heard(run, at_ms, board)
+	const since = part_since(run, at_ms)
+
+	sound_starts(run, trill, at_ms, since)
+	sound_typing(run, trill, since, typing)
+	trill?.flush?.()
+}
+
+const run_board_theme_layer = { after_frame, rebased, theme_layer }
 
 export { run_board_theme_layer }

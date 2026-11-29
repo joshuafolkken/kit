@@ -83,7 +83,7 @@ const WORKFLOW_COMMANDS: Record<string, CommandEntry> = {
 			examples: [
 				{ arguments: PR_TITLE, note: 'merges (default)' },
 				{ arguments: String.raw`${PR_TITLE} --notify-message "Implemented X:\n- change 1"` },
-				{ arguments: `${PR_TITLE} --notify-message-file .josh/tmp/completion.md` },
+				{ arguments: `${PR_TITLE} --notify-message-file <path>` },
 				{ arguments: `${PR_TITLE} --ai-review-ignore-reason "false positive"` },
 				{ arguments: `${PR_TITLE} --no-merge`, note: 'do the work, leave the PR open' },
 			],
@@ -139,7 +139,7 @@ const WORKFLOW_COMMANDS: Record<string, CommandEntry> = {
 					arguments: String.raw`--task-type planning ${ISSUE_URL} --body="- bullet 1\n- bullet 2"`,
 				},
 				{
-					arguments: `--task-type confirmation ${ISSUE_URL} --body-file .josh/tmp/r.md --recommended "Go" --alternative "Wait"`,
+					arguments: `--task-type confirmation ${ISSUE_URL} --body-file <path> --recommended "Go" --alternative "Wait"`,
 				},
 			],
 			flags: [
@@ -300,6 +300,40 @@ const WORKFLOW_COMMANDS: Record<string, CommandEntry> = {
 		category: 'Workflow',
 		reference: ['', 'developer', ['git', 'network']],
 		usage: { examples: [{ arguments: '' }] },
+	},
+	// A no-filing producer's save point (joshuafolkken/kit#9091): the settings deny list and the
+	// index rule refuse a raw `git add` / `git commit`, so the checkpoint is one command the producer
+	// hook can name (`producer-checkpoint.ts`).
+	'git:checkpoint': {
+		script: 'scripts/git/git-checkpoint-main.ts',
+		description: 'Commit the worktree as a WIP checkpoint and point wip/<name> at it',
+		category: 'Workflow',
+		reference: ['<name> <what>', 'automation', ['git']],
+		usage: { examples: [{ arguments: 'theme "colors"' }] },
+	},
+	// The standing part of a no-filing producer's brief, so the main line writes only the goal and the
+	// investigation conclusion — and cannot write its own wish to run the tests into it.
+	'producer:brief': {
+		script: 'scripts/agent/producer-brief-main.ts',
+		description: 'Print the standing part of a no-filing producer brief for wip/<name>',
+		category: 'Workflow',
+		reference: ['<name> [--tests-now-quote <words>]', 'automation', ['none']],
+		usage: {
+			examples: [
+				{ arguments: 'theme', note: 'tests, the gate and the review wait for the finish' },
+				{
+					arguments: 'theme --tests-now-quote "テストと gate も"',
+					note: 'the user asked for the tests and the gate now',
+				},
+			],
+			flags: [
+				{
+					names: ['--tests-now-quote <words>'],
+					description:
+						"the user's own words asking for the tests and the gate now; anything else is refused.",
+				},
+			],
+		},
 	},
 }
 

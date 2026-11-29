@@ -2,6 +2,7 @@ import { run_board_escape } from './run-board-escape'
 import { run_board_fit } from './run-board-fit'
 import type { Icons } from './run-board-icons'
 import { run_board_labels, type Paint } from './run-board-labels'
+import { run_board_link_blanks } from './run-board-link-blanks'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 import { run_board_theme_glyph_table, type Glyph } from './run-board-theme-glyph-table'
 import { run_board_theme_tones, type Tone } from './run-board-theme-tones'
@@ -17,7 +18,9 @@ const { EMOJI, SYMBOLS } = run_board_theme_glyph_table
 // dots on a themed board, each frame the glyph its place in the dots' cycle falls on, so one cycle of
 // the dots is one pass through the glyphs; the theme host turns its own spinner over it.
 const { BASE_LOOK } = run_board_theme_defs
-const UNKNOWN: Glyph = ['?', 'info']
+// joshuafolkken/kit#8974: an emoji the table misses is drawn as blanks of its width, not `?`, so a
+// name from a roster never reads as a question.
+const UNKNOWN: Glyph = ['', 'info']
 const VARIATION_SELECTOR = '\u{FE0F}'
 const ESC = '\u{1B}'
 // A color escape after its ESC; the codes that open a foreground color and that end one; the codes
@@ -42,7 +45,10 @@ const TURNS = new Map(spinner_turns(BASE_LOOK.spinner))
 const SPINNER: ReadonlySet<string> = new Set(run_board_labels.SPINNER_FRAMES)
 const SINGLE_CLASS = [...SYMBOLS.keys(), ...run_board_labels.SPINNER_FRAMES].join('')
 const PICTOGRAPHIC = String.raw`\p{Extended_Pictographic}`
-const GLYPH = new RegExp(`${PICTOGRAPHIC}${VARIATION_SELECTOR}?|[${SINGLE_CLASS}]`, 'gu')
+// One emoji: a pictograph with its variation selector and skin tone, joined by ZWJ to more of them.
+const PART = String.raw`${PICTOGRAPHIC}${VARIATION_SELECTOR}?[\u{1F3FB}-\u{1F3FF}]?`
+const EMOJI_SEQUENCE = String.raw`${PART}(?:\u{200D}${PART})*`
+const GLYPH = new RegExp(`${EMOJI_SEQUENCE}|[${SINGLE_CLASS}]`, 'gu')
 
 // What a line's glyphs are drawn with: its theme, none for a board in no theme, and its icons.
 interface GlyphLook {
@@ -73,9 +79,28 @@ function drawn_text([letters, , shape = letters]: Glyph, icons: Icons): string {
 	return icons === 'shapes' ? shape : letters
 }
 
-// The idle tone's paint: the base look's, else the tones' own dim.
-function idle_of(theme: Theme | undefined): Paint | undefined {
-	return theme === undefined ? undefined : BASE_LOOK.idle
+// The paints of the idle and the info tones: none of its own on a board in no theme — the idle tone
+// then takes the tones' own dim and the info tone the line's color.
+interface MarkPaints {
+	idle: Paint | undefined
+	info: Paint | undefined
+}
+
+const NO_PAINTS: MarkPaints = { idle: undefined, info: undefined }
+// A themed board's: the base look's, each a color of its own, so the theme host reads a mark's tone
+// back as a role (`run-board-theme-roles.ts`).
+const BASE_PAINTS: MarkPaints = { idle: BASE_LOOK.idle, info: BASE_LOOK.info }
+// A text that reads as a rule (a section heading's icon, `--`) is the rule's, not an info mark.
+const RULE_TEXT = /^-+$/u
+
+// The paints `text` is drawn with for `glyph`. The spinner's turn and a heading's rule keep the line's
+// color: the host turns its own spinner there, and a theme's rule effects run over the rule.
+function paints_of(glyph: string, text: string, theme: Theme | undefined): MarkPaints {
+	if (theme === undefined) return NO_PAINTS
+
+	return SPINNER.has(glyph) || RULE_TEXT.test(text)
+		? { ...BASE_PAINTS, info: undefined }
+		: BASE_PAINTS
 }
 
 // What a render module left open where a glyph is drawn: a foreground color, and the escapes of the
@@ -89,15 +114,15 @@ const PLAIN: Open = { is_colored: false, intensity: '' }
 
 // Inside a color a render module gave, the text is left uncolored, so that color is not cut; a tone
 // that ends bold or dim (`ESC[22m`) is followed by the bold or dim the line had on.
-function toned_text(text: string, tone: Tone, open: Open, idle: Paint | undefined): string {
+function toned_text(text: string, tone: Tone, open: Open, paints: MarkPaints): string {
 	if (open.is_colored) return text
-	const toned = run_board_theme_tones.toned(tone, text, idle)
+	const toned = run_board_theme_tones.toned(tone, text, paints.idle, paints.info)
 
 	return toned === text ? text : toned + open.intensity
 }
 
 // An emoji, with its variation selector, as its text in its tone's color padded to the width it took;
-// one the table misses as `?`, so no emoji is drawn but as `emoji`.
+// one the table misses as blanks of its width, so no emoji is drawn but as `emoji`.
 function text_of(glyph: string, open: Open, look: GlyphLook): string {
 	const entry = entry_of(glyph, look)
 
@@ -105,7 +130,7 @@ function text_of(glyph: string, open: Open, look: GlyphLook): string {
 	const text = drawn_text(entry, look.icons)
 	const padding = ' '.repeat(Math.max(0, run_board_fit.width_of(glyph) - text.length))
 
-	return toned_text(text, entry[1], open, idle_of(look.theme)) + padding
+	return toned_text(text, entry[1], open, paints_of(glyph, text, look.theme)) + padding
 }
 
 function glyphs_as_text(text: string, open: Open, look: GlyphLook): string {
@@ -148,16 +173,15 @@ function opened(open: Open, segment: string): Open {
 // joshuafolkken/kit#8649: a cursor move is an escape of its own too, so the spinner glyph after it is drawn.
 function mapped(frame: string, draw: (text: string, open: Open) => string): string {
 	let open = PLAIN
+	const parts = frame.split(run_board_escape.FRAME_ESCAPE)
+	const drawn = parts.map((part) => {
+		if (!run_board_escape.is_escape(part)) return draw(part, open)
+		open = opened(open, part.slice(ESC.length))
 
-	return frame
-		.split(run_board_escape.FRAME_ESCAPE)
-		.map((part) => {
-			if (!run_board_escape.is_escape(part)) return draw(part, open)
-			open = opened(open, part.slice(ESC.length))
+		return part
+	})
 
-			return part
-		})
-		.join('')
+	return run_board_link_blanks.settled(parts, drawn).join('')
 }
 
 // A board in no theme drawing `emoji` is the frame as its sources drew it.

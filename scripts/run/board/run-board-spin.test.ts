@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_frame_fixture } from './run-board-frame-fixture'
+import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
 import { run_board_row_key } from './run-board-row-key'
 import { run_board_spin, type Spot } from './run-board-spin'
@@ -12,6 +13,7 @@ const { REDRAW_MS, SPOT, spun } = run_board_spin
 const { cell_at, screens_of, spin_ports, spin_to_second } = run_board_frame_fixture
 const { SPINNER_INTERVAL_MS, spinner_of } = run_board_labels
 const { NO_TYPING } = run_board_type_rows
+const { marked } = run_board_hit_mark
 const { keyed } = run_board_row_key
 const ESCAPE = '\u{1B}'
 const GREEN = `${ESCAPE}[32m`
@@ -32,6 +34,7 @@ const UNMARKED = {
 	spots: [],
 	keyed: [],
 	lamps: [],
+	hits: { hits: [], columns: WIDE.columns },
 }
 
 describe('run_board_spin.spun', () => {
@@ -122,6 +125,19 @@ describe('run_board_spin.spin_to_second', () => {
 	})
 })
 
+describe('run_board_frame_fixture.spin_ports — a terminal slow to take a write (joshuafolkken/kit#8936)', () => {
+	it('moves the clock by the write time each write takes', () => {
+		const write_ms = 15
+		const { ports, writes } = spin_ports(START, write_ms)
+
+		ports.write('a')
+		ports.write('b')
+
+		expect(writes.map(({ at_ms }) => at_ms - START)).toStrictEqual([0, write_ms])
+		expect(ports.now()).toBe(START + write_ms * 2)
+	})
+})
+
 describe('run_board_spin — the rows a theme types (joshuafolkken/kit#8003)', () => {
 	it('takes each row’s key out of the frame and records the row it starts on, its spinner kept a placeholder', () => {
 		const lines = ['x'.repeat(25), keyed('done', 7, `${SPOT} ✅ 7`), keyed('lanes', 8, 'off')]
@@ -177,5 +193,18 @@ describe('run_board_spin — the header’s now line (joshuafolkken/kit#8103)', 
 
 	it('records no now line that wraps', () => {
 		expect(spun(['a', 'b', NOW], '⠋', { size: { rows: 24, columns: 20 } }).keyed).toStrictEqual([])
+	})
+})
+
+// joshuafolkken/kit#9191: the spans a click acts on are read off the frame, the marks out of its lines.
+describe('run_board_spin — the spans a click acts on', () => {
+	it('records each marked span on screen and draws the line without its marks', () => {
+		const lines = ['a', `x ${marked('l', 'lanes')}`, marked('p', 'p')]
+		const spin = spun(lines, '⠙', { size: { rows: 2, columns: 80 } })
+
+		expect([spin.lines[1], spin.hits]).toStrictEqual([
+			'x lanes',
+			{ hits: [{ row: 2, from: 2, to: 7, action: 'l' }], columns: 80 },
+		])
 	})
 })

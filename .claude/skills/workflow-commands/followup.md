@@ -9,7 +9,8 @@ stops before the commit.
 After `pnpm josh git` and required review dispositions, run:
 
 ```bash
-pnpm josh followup "<title> #<N>" --notify-message-file .josh/tmp/report.md
+pnpm josh scratch:path report.md   # → <path>
+pnpm josh followup "<title> #<N>" --notify-message-file <path>
 ```
 
 Write the report in the session language; use the shape and file option in "The options" below.
@@ -88,7 +89,7 @@ josh release` runs" below.
 A `failure` Telegram is sent **by hand, exactly once**, and only when recovery is given up:
 
 ```bash
-pnpm josh notify --task-type failure --issue-url "<issue-url>" --body-file .josh/tmp/failure.md
+pnpm josh notify --task-type failure --issue-url "<issue-url>" --body-file <path>
 ```
 
 ## What the output means

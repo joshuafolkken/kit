@@ -12,7 +12,14 @@ const { CONTINUATION, DEFAULT_STYLE, char_text, copy, style_of } = run_board_cel
 const ESC = '\u{1B}'
 const CSI = `${ESC}[`
 const RESET = `${CSI}0m`
-const OSC_LINK = '\u{1B}]8;;'
+// joshuafolkken/kit#8242, #9069: every link opens with the same `id=`, so a terminal keying links by
+// id and URL (xterm.js, VSCode's) keeps one record per URL however many frames redraw it — an id-less
+// one is a new record each frame, dropped at once on leaving the alternate screen, freezing it for
+// seconds. The id is written here, the last point before the terminal, as the cells keep the URL alone;
+// the board's own links (`run-board-gather-record.ts` → `link`) open with this same definition.
+const LINK_OPEN_WITH_ID = '8;id=josh-run-board;'
+const LINK_CLOSE = `${ESC}]8;;`
+const LINK_OPEN = `${ESC}]${LINK_OPEN_WITH_ID}`
 const ST = '\u{1B}\\'
 const UNKNOWN = -1
 const WIDE = 2
@@ -44,7 +51,7 @@ function move_to(cells: Cells, writer: Writer, index: number): void {
 
 function link_to(writer: Writer, link: string): void {
 	if (writer.link === link) return
-	writer.out.push(`${OSC_LINK}${link}${ST}`)
+	writer.out.push(link === '' ? `${LINK_CLOSE}${ST}` : `${LINK_OPEN}${link}${ST}`)
 	writer.link = link
 }
 
@@ -87,13 +94,18 @@ function is_second(cells: Cells, index: number): boolean {
 	return cells.chars[index] === CONTINUATION && index % cells.columns > 0
 }
 
+// The cell at `index`'s style and character, written where the cursor is.
+function write_plain(back: Cells, writer: Writer, index: number): void {
+	style_to(writer, back.styles[index] ?? DEFAULT_STYLE)
+	writer.out.push(char_text(back.chars[index] ?? CONTINUATION))
+}
+
 // The cell at `index` written, with its wide character's second cell; the next index to look at.
 function write_cell(back: Cells, writer: Writer, index: number): number {
 	const next = index + (is_second(back, index + 1) ? WIDE : 1)
 
 	move_to(back, writer, index)
-	style_to(writer, back.styles[index] ?? DEFAULT_STYLE)
-	writer.out.push(char_text(back.chars[index] ?? CONTINUATION))
+	write_plain(back, writer, index)
 	// joshuafolkken/kit#8826: past a row's last column the terminal's cursor is not known to wrap.
 	writer.cursor = next % back.columns === 0 ? UNKNOWN : next
 
@@ -105,19 +117,49 @@ function start_of(back: Cells, index: number): number {
 	return is_second(back, index) ? index - 1 : index
 }
 
-// Whether a changed cell lies within `MAX_GAP` unchanged cells from `from` on the row it is on; never
-// where `from` starts a row, as the cursor is not known to wrap.
-function run_continues(back: Cells, front: Cells, from: number): boolean {
+// The next changed cell within `MAX_GAP` unchanged cells from `from` on the row it is on; undefined
+// where there is none, or `from` starts a row, as the cursor is not known to wrap.
+function next_changed(back: Cells, front: Cells, from: number): number | undefined {
 	const column = from % back.columns
 
-	if (column === 0) return false
+	if (column === 0) return undefined
 	const end = Math.min(from + back.columns - column, from + MAX_GAP + 1)
 
 	for (let index = from; index < end; index += 1) {
-		if (is_changed(back, front, index)) return true
+		if (is_changed(back, front, index)) return index
 	}
 
-	return false
+	return undefined
+}
+
+function length_of(writer: Writer, write: (scratch: Writer) => void): number {
+	const scratch: Writer = { ...writer, out: [] }
+
+	write(scratch)
+
+	return scratch.out.reduce((total, part) => total + part.length, 0)
+}
+
+// joshuafolkken/kit#8951: whether writing the unchanged cells `from` up to the changed `to`, then its
+// style, is no longer than moving the cursor to it, then its style.
+function rewrite_is_shorter(back: Cells, writer: Writer, from: number, to: number): boolean {
+	const rewrite = length_of(writer, (scratch) => {
+		for (let index = from; index < to; index += 1) write_plain(back, scratch, index)
+		style_to(scratch, back.styles[to] ?? DEFAULT_STYLE)
+	})
+	const move = length_of(writer, (scratch) => {
+		move_to(back, { ...scratch, cursor: UNKNOWN, out: scratch.out }, to)
+		style_to(scratch, back.styles[to] ?? DEFAULT_STYLE)
+	})
+
+	return rewrite <= move
+}
+
+function run_continues(back: Cells, front: Cells, writer: Writer, from: number): boolean {
+	const to = next_changed(back, front, from)
+
+	// Nothing between: the changed cell is next, and no move is shorter than none.
+	return to !== undefined && (to === from || rewrite_is_shorter(back, writer, from, to))
 }
 
 // joshuafolkken/kit#8917: the run of cells from `start`, written after one cursor move: unchanged cells
@@ -126,7 +168,7 @@ function run_continues(back: Cells, front: Cells, from: number): boolean {
 function write_run(back: Cells, front: Cells, writer: Writer, start: number): number {
 	let index = write_cell(back, writer, start)
 
-	while (run_continues(back, front, index)) index = write_cell(back, writer, index)
+	while (run_continues(back, front, writer, index)) index = write_cell(back, writer, index)
 
 	return index
 }
@@ -154,6 +196,6 @@ function diff(back: Cells, front: Cells): string {
 	return written(writer)
 }
 
-const run_board_cells_diff = { diff }
+const run_board_cells_diff = { LINK_OPEN_WITH_ID, diff }
 
 export { run_board_cells_diff }

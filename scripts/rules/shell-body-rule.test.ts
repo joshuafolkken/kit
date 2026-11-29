@@ -35,8 +35,8 @@ const GUARD_COMMAND = 'pnpm josh pretool:guard'
 const ROW_REFERENCE = '`shell-body` row of `pnpm josh rule:list`'
 // The single safe spelling the rule steers every caller toward, asserted in the delivered text.
 const ISSUE_COMMENT_SPELLING = 'pnpm josh issue:comment <N> --body-file <path>'
-// The topic file spells the same call with the body in git-ignored `.josh/tmp/` (#6115).
-const TOPIC_ISSUE_COMMENT_SPELLING = 'pnpm josh issue:comment <N> --body-file .josh/tmp/'
+// The topic file puts the body in a git-ignored path (#6115) that `scratch:path` prints per session (#9168).
+const TOPIC_ISSUE_COMMENT_SPELLING = 'pnpm josh scratch:path <name>'
 // The measurement the rule rests on, and the most quotable part of it — so it is the first thing that
 // would be pasted back into an always-loaded document.
 const MEASUREMENT = '履歴展開は非対話では無効'

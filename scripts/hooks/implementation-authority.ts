@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { hook_tool_payload } from '#scripts/josh/hook-tool-payload'
+import { lane_paths } from '#scripts/lane/lane-paths'
 import { json_value } from '#scripts/lib/json-value'
 import { last_prompt } from '#scripts/rules/last-prompt'
 import { unasked_filing } from '#scripts/rules/unasked-filing'
@@ -9,6 +10,8 @@ import { time_shell } from '#scripts/time-runtime/time-shell'
 import { z } from 'zod'
 import { hook_context, type HookContext } from './hook-context'
 import { implementation_shell } from './implementation-shell'
+import { no_filing_declaration } from './no-filing-declaration'
+import { producer_checkpoint } from './producer-checkpoint'
 import { step_zero_notice } from './step-zero-notice'
 
 const HANDOFF =
@@ -46,11 +49,37 @@ function unverified_write(raw_payload: string): string | undefined {
 const PRODUCERS: ReadonlySet<string> = new Set(['producer', 'kit:producer'])
 
 const SUBAGENT_CALL_SCHEMA = z.object({
-	tool_name: z.enum(['Edit', 'Write']),
+	tool_name: z.enum(['Edit', 'Write', 'Bash']),
+	tool_input: z.unknown(),
 	agent_id: z.string().regex(/^[\w-]+$/u),
 	agent_type: z.string(),
 	transcript_path: z.string().min(1),
 })
+
+// **The producer builds in its own Claude Code worktree, never in the checkout** (joshuafolkken/kit#8973).
+// A backlogrun's driver runs `main:sync` in the main checkout after every merge, and an uncommitted
+// edit there to a file the merge touched aborts its `git pull` and stalls the whole run. Dispatched
+// with `isolation: "worktree"`, the producer's paths sit under `.claude/worktrees/<name>`
+// (`lane_paths.checkout_of`); any other path is refused, whatever the prompt granted. The check is
+// for any worktree under `.claude/worktrees/`, not the producer's own: that is what keeps a synced
+// checkout clean, and the hook's cwd does not name which worktree the producer was dispatched into.
+const OUTSIDE_WORKTREE =
+	' A producer edits only inside a worktree under `.claude/worktrees/` (`isolation: "worktree"`); this path is in a checkout a run syncs.'
+
+function is_in_worktree(file_path: string, cwd: string): boolean {
+	const resolved = path.resolve(cwd, file_path)
+
+	return lane_paths.checkout_of(resolved) !== resolved
+}
+
+function is_producer_outside_worktree(raw_payload: string, cwd: string): boolean {
+	const call = SUBAGENT_CALL_SCHEMA.safeParse(json_value.parse_or_undefined(raw_payload))
+	if (!call.success || !PRODUCERS.has(call.data.agent_type)) return false
+
+	return step_zero_notice
+		.edited_paths(call.data.tool_input)
+		.some((file_path) => !is_in_worktree(file_path, cwd))
+}
 
 const LAUNCH_SCHEMA = z.object({ toolUseId: z.string().min(1) })
 
@@ -65,6 +94,18 @@ function dispatch_id(transcript_path: string, agent_id: string): string | undefi
 	return parsed.data?.toolUseId
 }
 
+// **A session's no-filing declaration grants what the phrase would** (joshuafolkken/kit#9076), read
+// after the dispatching prompt's own words: the declaration's end refuses even though it says no
+// filing, the phrase itself still grants, and an explicit filing instruction wins for its own reply
+// without ending the declaration (`no-filing-declaration.ts`).
+function is_granted(prompt: string, transcript_path: string): boolean {
+	if (no_filing_declaration.is_ending(prompt)) return false
+	if (unasked_filing.is_no_filing(prompt)) return true
+	if (unasked_filing.is_instructed(prompt)) return false
+
+	return no_filing_declaration.is_declared(transcript_path)
+}
+
 function is_no_filing_production(raw_payload: string): boolean {
 	const call = SUBAGENT_CALL_SCHEMA.safeParse(json_value.parse_or_undefined(raw_payload))
 	if (!call.success || !PRODUCERS.has(call.data.agent_type)) return false
@@ -73,7 +114,7 @@ function is_no_filing_production(raw_payload: string): boolean {
 	if (tool_use_id === undefined) return false
 	const prompt = last_prompt.call_prompt_at(transcript_path, tool_use_id)
 
-	return prompt !== undefined && unasked_filing.is_no_filing(prompt)
+	return prompt !== undefined && is_granted(prompt, transcript_path)
 }
 
 // A granted edit names its paths, so it passes `unverified_write` too.
@@ -83,6 +124,60 @@ function is_refused_runtime_edit(raw_payload: string, cwd: string): boolean {
 	return !is_no_filing_production(raw_payload)
 }
 
+const SHELL_CWD_SCHEMA = z.object({ cwd: z.string().min(1) })
+
+// The directory the shell runs in: the harness's `cwd` field, else the hook's own.
+function shell_cwd(raw_payload: string, hook_cwd: string): string {
+	const parsed = SHELL_CWD_SCHEMA.safeParse(json_value.parse_or_undefined(raw_payload))
+
+	return parsed.data?.cwd ?? hook_cwd
+}
+
+// **A granted producer's shell in its own worktree is the producer's work** (joshuafolkken/kit#9097):
+// `bash-revert.ts` leaves what it writes in place, and its checkpoint passes here. A shell running
+// outside a worktree is a consultation shell, and keeps both guards.
+function is_producer_worktree_shell(raw_payload: string, cwd: string): boolean {
+	if (
+		hook_tool_payload.parse(raw_payload)?.tool_name !== 'Bash' ||
+		!is_in_worktree('.', shell_cwd(raw_payload, cwd))
+	) {
+		return false
+	}
+
+	return is_no_filing_production(raw_payload)
+}
+
+// **A granted producer installs its worktree's locked dependencies** (joshuafolkken/kit#9195). A fresh
+// Claude Code worktree has no `node_modules`, so its gate, spell check and tests cannot run there.
+// The lane's own install (`lane-install.ts`) is the precedent: only the exact command, which can
+// never rewrite `package.json` or the lockfile, passes — any other argument, chain or redirect keeps
+// the dependency-change refusal (`implementation-shell-deny.ts` → `PACKAGE_WRITES`).
+const FROZEN_INSTALL = 'pnpm install --frozen-lockfile'
+
+function is_frozen_install(command: string): boolean {
+	// Spaces and tabs only: a line break ends the shell command, so `pnpm install` on its own line
+	// would run unfrozen.
+	return command.trim().replaceAll(/[ \t]+/gu, ' ') === FROZEN_INSTALL
+}
+
+// A granted producer's checkpoint or frozen install in its own worktree (`producer-checkpoint.ts`).
+function is_producer_work(raw_payload: string, cwd: string): boolean {
+	const command = time_shell.bash_command(hook_tool_payload.parse(raw_payload)?.tool_input)
+	if (!producer_checkpoint.allows(command) && !is_frozen_install(command)) return false
+
+	return is_producer_worktree_shell(raw_payload, cwd)
+}
+
+function unverified_rule(raw_payload: string, cwd: string): string | undefined {
+	return is_producer_work(raw_payload, cwd) ? undefined : unverified_write(raw_payload)
+}
+
+function edit_refusal_tail(raw_payload: string, cwd: string): string | undefined {
+	if (is_producer_outside_worktree(raw_payload, cwd)) return OUTSIDE_WORKTREE
+
+	return is_refused_runtime_edit(raw_payload, cwd) ? HANDOFF : undefined
+}
+
 function reason(
 	raw_payload: string,
 	context: HookContext = hook_context.from_process(),
@@ -90,15 +185,16 @@ function reason(
 	if (agent_session_role.can_implement(context.env)) return undefined
 
 	const scope = agent_session_role.scope_line(context.env)
+	const tail = edit_refusal_tail(raw_payload, context.cwd)
 
-	if (is_refused_runtime_edit(raw_payload, context.cwd)) return scope + HANDOFF
+	if (tail !== undefined) return scope + tail
 
-	const rule = unverified_write(raw_payload)
+	const rule = unverified_rule(raw_payload, context.cwd)
 	if (rule === undefined) return undefined
 
 	return `${scope}${HANDOFF}${UNKNOWN}${MATCHED}${rule}.`
 }
 
-const implementation_authority = { reason }
+const implementation_authority = { is_producer_worktree_shell, reason }
 
 export { implementation_authority }

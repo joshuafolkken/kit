@@ -47,11 +47,51 @@ interface Palette {
 		// A theme whose NOTICE plays on past the blinks: its length and its track from the peak.
 		ms?: number
 		after_peak?: () => Array<number>
+		// The bed rising to the peak where it is not `bed`; `bed` stays the held one after the peak, the
+		// opening's and the ending's (joshuafolkken/kit#9137).
+		build?: Bed
+		// One-shot sounds the NOTICE plays on its way, each from its time since the start; a cue past
+		// the NOTICE's end is left out.
+		cues?: ReadonlyArray<Cue>
 	}
-	row: { start: Sound; during: Bed; end: Sound }
+	row: {
+		start: Sound
+		during: Bed
+		end: Sound
+		// One-shot sounds on the beats a ROW of `letters` shows as it types, each from its time since
+		// the start; a beat past the typing is left out.
+		beats?: (letters: number, text: string) => ReadonlyArray<Cue>
+		// What of the row's own words the beats are laid out by, as the track's key beside its
+		// letters; left out where they follow the letters alone.
+		words_key?: (text: string) => string
+		// The end sound starts as the letters finish and rings this long past them, in place of ending
+		// with them.
+		ring_ms?: number
+	}
 	progress_end?: Sound
+	// One-shot sounds a PROGRESS of `letters` plays on its way, each from its time since the start;
+	// with `progress_ring_ms` the typed end starts as the letters finish and the track runs that long
+	// past them, in place of ending with them.
+	progress_cues?: (letters: number) => ReadonlyArray<Cue>
+	progress_ring_ms?: number
+	// True where a PROGRESS's cues are its whole sound: the typing trill stays off while its text types
+	// (`run-board-theme-demo-sound.ts`).
+	progress_untrilled?: boolean
 	appear: Sound
 	vanish: Sound
+	// One-shot sounds the OPENING plays on its way, each from its time since the start
+	// (joshuafolkken/kit#9087); a cue past the opening's end is left out.
+	opening_cues?: ReadonlyArray<Cue>
+	// The ENDING's, the same way.
+	ending_cues?: ReadonlyArray<Cue>
+	// The OPENING's and the ENDING's bed where it is not the NOTICE's.
+	part_bed?: Bed
+}
+
+// A one-shot sound at its time on an event's or a part's time line.
+interface Cue {
+	at_ms: number
+	sound: Sound
 }
 
 // A timed part of a track: its samples from `at_ms`, at `gain`.
@@ -64,8 +104,11 @@ interface Placed {
 // The WAV each event and part plays from its start.
 interface Score {
 	notice: () => string | undefined
-	row: (letters: number) => string | undefined
+	// `text`: the row's own plain words, for a palette whose beats are laid out by them.
+	row: (letters: number, text?: string) => string | undefined
 	progress: (letters: number) => string | undefined
+	// Whether the typing trill sounds while a PROGRESS types (`Palette.progress_untrilled`).
+	is_progress_trilled: boolean
 	part: (name: PartName, ms: number) => string | undefined
 	// The opening's last sound alone — the board appearing — closing an opening a key skipped.
 	appear: () => string | undefined
@@ -141,8 +184,15 @@ function closing_of(notice: Palette['notice'], ms: number): { held_to: number; c
 	return { held_to: ms - OWN_HOLD_LEAD_MS, close: ending_at(notice.close, ms) }
 }
 
+// The cues that start within `ms`, each placed at its time.
+function cues_within(cues: ReadonlyArray<Cue> | undefined, ms: number): Array<Placed> {
+	const due = (cues ?? []).filter(({ at_ms }) => at_ms < ms)
+
+	return due.map(({ at_ms, sound }) => placed(sound, at_ms))
+}
+
 // A NOTICE's track, no longer than it shows: call, rising bed, peak, blinks over the held bed, close; a
-// theme with its own after-peak lays that from the peak.
+// theme with its own after-peak lays that from the peak, and its cues sound on the way.
 function notice_track(palette: Palette): Array<number> {
 	const { notice } = palette
 	const ms = notice.ms ?? NOTICE_MS
@@ -153,12 +203,13 @@ function notice_track(palette: Palette): Array<number> {
 	return fitted(
 		[
 			placed(notice.call, 0),
-			bed_part(notice.bed, 0, PEAK_MS),
+			bed_part(notice.build ?? notice.bed, 0, PEAK_MS),
 			bed_part(held, PEAK_MS, held_to - PEAK_MS, HELD_GAIN),
 			placed(notice.peak, PEAK_MS),
 			...blinks_of(notice.blink),
 			{ at_ms: PEAK_MS, samples: after, gain: 1 },
 			close,
+			...cues_within(notice.cues, ms),
 		],
 		ms,
 	)
@@ -168,34 +219,48 @@ function letters_ms(letters: number): number {
 	return Math.max(1, letters) * TICK_MS
 }
 
-// A ROW's track over the letters typing, as long as they: its start, its bed, and its end ending as
-// they finish.
-function row_track(palette: Palette, letters: number): Array<number> {
+// A ROW's track over the letters typing, as long as they: its start, its bed, its beats, and its end
+// ending as they finish — or, for a row that rings, starting as they finish and ringing on.
+function row_track(palette: Palette, letters: number, text: string): Array<number> {
 	const { row } = palette
 	const typing_ms = letters_ms(letters)
+	const { ring_ms } = row
+	const end = ring_ms === undefined ? ending_at(row.end, typing_ms) : placed(row.end, typing_ms)
+	const beats = cues_within(row.beats?.(letters, text), typing_ms)
 
 	return fitted(
-		[placed(row.start, 0), bed_part(row.during, 0, typing_ms), ending_at(row.end, typing_ms)],
-		typing_ms,
+		[placed(row.start, 0), bed_part(row.during, 0, typing_ms), ...beats, end],
+		typing_ms + (ring_ms ?? 0),
 	)
 }
 
-// A PROGRESS's track over the letters typing, as long as they: its typed end ending as they finish.
-function progress_track(end: Sound, letters: number): Array<number> {
+// A PROGRESS's track over the letters typing, as long as they: its typed end ending as they finish —
+// or, for one that rings, starting as they finish and ringing on — and its cues on the way.
+function progress_track(palette: Palette, end: Sound, letters: number): Array<number> {
 	const typing_ms = letters_ms(letters)
+	const ring_ms = palette.progress_ring_ms
+	const last = ring_ms === undefined ? ending_at(end, typing_ms) : placed(end, typing_ms)
+	const ms = typing_ms + (ring_ms ?? 0)
 
-	return fitted([ending_at(end, typing_ms)], typing_ms)
+	return fitted([...cues_within(palette.progress_cues?.(letters), ms), last], ms)
 }
 
-// A part's track, as long as the part: the opening's quiet bed then the board appearing; the ending's
-// sinking bed then the board gone, each ending with the part.
+// A part's track, as long as the part: the opening's quiet bed, its cues, then the board appearing; the
+// ending's sinking bed, its cues, then the board gone, each ending with the part.
+function part_bed_of(palette: Palette, is_opening: boolean): Bed {
+	const own = palette.part_bed ?? palette.notice.bed
+
+	return is_opening ? own : sinking(own)
+}
+
 function part_track(palette: Palette, name: PartName, ms: number): Array<number> {
 	const is_opening = name === 'opening'
-	const bed = is_opening ? palette.notice.bed : sinking(palette.notice.bed)
+	const bed = part_bed_of(palette, is_opening)
 	const last = is_opening ? palette.appear : palette.vanish
+	const cues = cues_within(is_opening ? palette.opening_cues : palette.ending_cues, ms)
 
 	return fitted(
-		[bed_part(bed, 0, ms, is_opening ? OPENING_GAIN : HELD_GAIN), ending_at(last, ms)],
+		[bed_part(bed, 0, ms, is_opening ? OPENING_GAIN : HELD_GAIN), ...cues, ending_at(last, ms)],
 		ms,
 	)
 }
@@ -225,7 +290,17 @@ function progress_wav(palette: Palette, letters: number): string | undefined {
 
 	if (end === undefined) return undefined
 
-	return track_wav(`${palette.name}-progress`, String(letters), () => progress_track(end, letters))
+	return track_wav(`${palette.name}-progress`, String(letters), () =>
+		progress_track(palette, end, letters),
+	)
+}
+
+// A ROW's WAV, keyed by its letters and by what of its words its beats are laid out by.
+function row_wav(palette: Palette, letters: number, text: string): string | undefined {
+	const words = palette.row.words_key?.(text)
+	const key = words === undefined ? String(letters) : `${String(letters)}-${words}`
+
+	return track_wav(`${palette.name}-row`, key, () => row_track(palette, letters, text))
 }
 
 function score_of(palette: Palette): Score {
@@ -233,8 +308,9 @@ function score_of(palette: Palette): Score {
 
 	return {
 		notice: () => track_wav(`${name}-notice`, '', () => notice_track(palette)),
-		row: (letters) => track_wav(`${name}-row`, String(letters), () => row_track(palette, letters)),
+		row: (letters, text = '') => row_wav(palette, letters, text),
 		progress: (letters) => progress_wav(palette, letters),
+		is_progress_trilled: palette.progress_untrilled !== true,
 		part: (part, ms) =>
 			track_wav(`${name}-${part}`, String(ms), () => part_track(palette, part, ms)),
 		appear: () => track_wav(`${name}-appear`, '', () => laid([placed(palette.appear, 0)], 0)),
@@ -244,4 +320,4 @@ function score_of(palette: Palette): Score {
 const run_board_sound_score = { PEAK_MS, laid, loudest, scaled, score_of }
 
 export { run_board_sound_score }
-export type { Palette, Placed, Score }
+export type { Cue, Palette, Placed, Score }

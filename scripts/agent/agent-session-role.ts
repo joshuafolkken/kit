@@ -41,13 +41,15 @@ const WORKER_LINE =
 	'Session scope: implementation lane; implementation is permitted by the launcher role.'
 const CONSULTATION_PREFIX = 'Session scope: consultation and operations only; '
 const LINKED_REQUEST =
-	'answer an imperative request with investigation, a plan and a filing plan; filing only on the user’s explicit instruction, and a filing instruction (「起票」, “file an issue”) is `kickoff new` — hand it to `pnpm josh run:handoff kickoff new --brief-file <brief>`; '
+	'answer an imperative request with investigation, a plan and a filing plan; filing only on the user’s explicit instruction, and a filing instruction (「起票」, “file an issue”) is `kickoff new` — hand it to `pnpm josh run:handoff kickoff new --brief-file <path>`, `<path>` from `run:handoff brief-path`; '
 // joshuafolkken/kit#7756: without GitHub nothing can be filed, so a filing plan could not be carried out.
 const UNLINKED_REQUEST =
 	'GitHub is not linked (gh, its sign-in or a GitHub origin is missing), so answer an imperative request with investigation and a plan only, without a filing plan; '
 // joshuafolkken/kit#7759: a no-filing request is carried out, but through subagents, never by this session.
+// joshuafolkken/kit#8973: in a worktree of its own, so a run's `main:sync` never meets its edits.
+// joshuafolkken/kit#9076: the person may declare it once for the session (`no-filing-declaration.ts`).
 const NO_FILING_REQUEST =
-	'a no-filing request (「起票せずに」) is carried out through the investigator and producer subagents, never edited by this session; '
+	'a no-filing request (「起票せずに」) is carried out through the investigator and producer subagents, never edited by this session; the producer is dispatched with `isolation: "worktree"` and never edits this checkout; each request goes to the producer at once, in arrival order; every no-filing request of the session, however many, goes on one `wip/<name>` branch named in every brief (its standing part: `pnpm josh producer:brief <name>`), where the producer commits a `WIP checkpoint:` when no request is left or before it stops, so a replacement producer starts from that branch instead of copied files, and another branch is opened only on the user’s instruction, never on this session’s own judgment; tests, the gate and the review wait for the finish unless asked for now, and each such reply ends saying they have not run; the person can declare it for the whole session with 「このセッションは起票せずに」 and end it with 「起票せずにモードを終了」 (a resume or `/clear` ends it too), and while declared each closing note also shows the declaration; '
 // joshuafolkken/kit#8262: a consultation artifact (an image, a diagram) has its own scratch route.
 const SCRATCH_ARTIFACT =
 	'a scratch artifact is written under `.josh/tmp/scratch/` and its script run with `pnpm josh scratch:run <path>`; '

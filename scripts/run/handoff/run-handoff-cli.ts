@@ -7,8 +7,8 @@ import {
 	type AgentEnvironment,
 	type AgentProvider,
 } from '#scripts/agent/agent-provider'
-import { agent_session_environment } from '#scripts/josh/agent-session-environment'
-import { cli_body } from '#scripts/josh/cli-body'
+import { git_command } from '#scripts/git/git-command'
+import type { AdoptBranch } from '#scripts/issue/issue-body-adopt-branch'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { run_carry } from '#scripts/run/carry/run-carry'
@@ -22,9 +22,12 @@ import { run_hold, type HoldRead } from '#scripts/run/hold/run-hold'
 import { run_hold_block } from '#scripts/run/hold/run-hold-block'
 import { execa } from 'execa'
 import { run_handoff_args, type WorkflowHandoff } from './run-handoff-args'
+import { run_handoff_brief, type LedgerPorts } from './run-handoff-brief'
 import { run_handoff_final } from './run-handoff-final'
 import { run_handoff_launch, type BuiltArgv, type HandoffChild } from './run-handoff-launch'
-import { run_handoff_retrospective } from './run-handoff-retrospective'
+import { run_handoff_release } from './run-handoff-release'
+import { run_handoff_tree } from './run-handoff-tree'
+import { run_handoff_wip } from './run-handoff-wip'
 
 // `josh run:handoff <keyword> [N|new ...] --brief-file <path>` — hand a workflow keyword typed in a
 // consultation session to a child session on the kit role profile's model, on the main session's own
@@ -35,40 +38,53 @@ import { run_handoff_retrospective } from './run-handoff-retrospective'
 const ARGV_OFFSET = 2
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
-const AGENT_FLAG = '--agent'
-const LONE_FLAGS: ReadonlySet<string> = new Set(['--stop', '--restart'])
-const ISSUE_TOKEN = /#(\d+)/u
 // The line `kickoff new …` — `kickoff #N` plans an existing Issue instead.
 const KICKOFF_NEW_LINE = /^kickoff\s+new(?:\s|$)/u
 const USAGE =
-	'Usage: josh run:handoff kickoff|fullrun|halfrun|prrun [N|new ...] --brief-file <path> | retrospective | backlogrun [...]'
-// `josh backlogrun --agent` names a provider by its CLI.
-const AGENT_NAMES: Readonly<Record<AgentProvider, string>> = {
-	anthropic: 'claude',
-	openai: 'codex',
-}
+	'Usage: josh run:handoff kickoff|fullrun|halfrun|prrun [N|new ...] --brief-file <path> [--wip <name>] [--again] | brief-path | retrospective | backlogrun [...]'
 
-interface HandoffPorts {
+interface HandoffPorts extends LedgerPorts {
 	environment: AgentEnvironment
 	cwd: string
 	now: () => number
 	repository_directory: () => Promise<string | undefined>
-	tree_hold: () => Promise<HoldRead>
+	// The hold on the work tree at the directory, as `run:entry` would read it there.
+	tree_hold: (directory: string) => Promise<HoldRead>
+	branch_at: (directory: string) => Promise<string>
+	lane_directory: (issue: string) => Promise<string | undefined>
 	read_text: (target: string) => string | undefined
 	launch: (request: LaunchRequest) => LaunchResult
-	launch_attached: (request: LaunchRequest) => Promise<AttachedLaunchResult>
+	launch_attached: (
+		request: LaunchRequest,
+		on_spawn: (pid: number) => void,
+	) => Promise<AttachedLaunchResult>
 	make_directory: (target: string) => void
+	// A fresh brief path for this session (`run-handoff-brief.ts`).
+	brief_path: () => string
 	backlogrun: (argv: ReadonlyArray<string>) => Promise<number>
 	// Whether the carry record under this git directory marks the retrospective as run.
 	is_retrospective_done: (git_directory: string) => boolean
+	// Lifts `handoff:implementing` from a hand-off child's filing a failed hand-off leaves behind.
+	release_filing: (
+		handoff: WorkflowHandoff,
+		environment: AgentEnvironment,
+	) => Promise<string | undefined>
 	write: (line: string) => void
+	// The commit `ref` names, or `undefined` when it names none.
+	resolve_commit: (reference: string) => Promise<string | undefined>
+	// `--wip` on `#N`: writes the adopt row into #N's body; the problem when it could not.
+	write_adopt_row: (issue: string, row: AdoptBranch) => Promise<string | undefined>
 }
 
 interface StartInput {
 	handoff: WorkflowHandoff
 	provider: AgentProvider
 	brief: string
+	// The brief's digest the ledger records once the child starts; `undefined` for a generated brief.
+	digest: string | undefined
 	git_directory: string
+	// The child's extra environment: `--wip`'s resolved branch for its `issue:file` to write.
+	wip_environment: Readonly<Record<string, string>>
 }
 
 interface Started {
@@ -76,9 +92,12 @@ interface Started {
 	built: BuiltArgv
 	request: LaunchRequest
 	log: string
-	// The child's own scratch directory, relative to the checkout, which its prompt names.
+	// The child's own scratch directory, relative to its work tree, which its prompt names.
 	scratch: string
+	digest: string | undefined
 	git_directory: string
+	// The work tree the child runs in (`run-handoff-tree.ts`).
+	directory: string
 }
 
 type StartResult = { kind: 'started'; started: Started } | { kind: 'refused'; note: string }
@@ -98,45 +117,37 @@ async function josh_backlogrun(argv: ReadonlyArray<string>): Promise<number> {
 	return result.exitCode ?? FAILURE_EXIT_CODE
 }
 
-// The hold `run:entry` claims for this working tree; an unknown tree reads as unreadable, never free.
-async function tree_hold(): Promise<HoldRead> {
-	const directory = await run_hold.worktree_directory()
-
-	if (directory === undefined) return { kind: 'unreadable' }
-
-	return run_hold.read_hold(run_hold.hold_path(directory))
-}
-
 const LIVE_PORTS: HandoffPorts = {
 	environment: process.env,
 	cwd: process.cwd(),
 	now: () => Date.now(),
 	repository_directory: run_carry.repository_directory,
-	tree_hold,
+	tree_hold: run_handoff_tree.tree_hold,
+	branch_at: git_command.branch_at,
+	lane_directory: run_handoff_tree.lane_directory,
 	read_text: (target) => stamp_file.read_stamp_text(target),
 	launch: (request) => detached_launch.launch(request, note_to_stderr),
-	launch_attached: async (request) =>
-		await detached_launch.launch_attached(request, note_to_stderr),
+	launch_attached: async (request, on_spawn) =>
+		await detached_launch.launch_attached(request, note_to_stderr, on_spawn),
 	make_directory: (target) => {
 		mkdirSync(target, { recursive: true })
 	},
+	brief_path: () => run_handoff_brief.brief_path(process.cwd()),
+	read_ledger: (target) => stamp_file.read_stamp_text(target),
+	append_ledger: run_handoff_brief.append_ledger,
 	backlogrun: josh_backlogrun,
 	is_retrospective_done: (git_directory) =>
 		run_carry.retrospective_done_of(run_carry.read_carry(run_carry.carry_path(git_directory))),
+	release_filing: run_handoff_release.release,
 	write: (line) => process.stdout.write(`${line}\n`),
+	resolve_commit: run_handoff_wip.resolve_commit,
+	write_adopt_row: run_handoff_wip.write_row,
 }
 
 function refuse(note: string, ports: HandoffPorts): number {
 	ports.write(`run:handoff: ${note}`)
 
 	return FAILURE_EXIT_CODE
-}
-
-// `--stop` / `--restart` stand alone in `josh backlogrun` (`backlogrun-args.ts`), so they take no `--agent`.
-function with_agent(rest: ReadonlyArray<string>, provider: AgentProvider): ReadonlyArray<string> {
-	const is_kept = rest.includes(AGENT_FLAG) || rest.some((token) => LONE_FLAGS.has(token))
-
-	return is_kept ? rest : [...rest, AGENT_FLAG, AGENT_NAMES[provider]]
 }
 
 function started_line({ handoff, built }: Started): string {
@@ -194,8 +205,15 @@ function waited_exit(
 		: SUCCESS_EXIT_CODE
 }
 
+// The brief goes on the ledger once its child starts, so a start that failed can be handed off again.
+function recorded(started: Started, ports: HandoffPorts): void {
+	run_handoff_brief.record(started, ports.now(), ports.append_ledger)
+}
+
 async function waited(started: Started, ports: HandoffPorts): Promise<number> {
-	const result = await ports.launch_attached(started.request)
+	const result = await ports.launch_attached(started.request, () => {
+		recorded(started, ports)
+	})
 
 	if (result.kind === 'failed') return refuse(`could not start: ${result.note}`, ports)
 
@@ -210,9 +228,7 @@ async function waited(started: Started, ports: HandoffPorts): Promise<number> {
 
 // The issue the child's `run:entry` claims under: the line's first `#N`, else an unnumbered run.
 function claimant_of(line: string): string {
-	const issue = ISSUE_TOKEN.exec(line)?.[1]
-
-	return issue ?? run_hold.UNNUMBERED_ISSUE
+	return run_handoff_tree.issue_of(line) ?? run_hold.UNNUMBERED_ISSUE
 }
 
 // The detached child's `run:entry` claims this tree and stops on `busy` where only its log would say so,
@@ -221,7 +237,7 @@ function claimant_of(line: string): string {
 async function hold_note(started: Started, ports: HandoffPorts): Promise<string | undefined> {
 	const claimant = claimant_of(started.handoff.line)
 
-	return await run_hold_block.blocking_message(await ports.tree_hold(), claimant)
+	return await run_hold_block.blocking_message(await ports.tree_hold(started.directory), claimant)
 }
 
 function detached(started: Started, ports: HandoffPorts): number {
@@ -229,6 +245,7 @@ function detached(started: Started, ports: HandoffPorts): number {
 
 	if (result.kind === 'failed') return refuse(`could not start: ${result.note}`, ports)
 
+	recorded(started, ports)
 	ports.write(`started (pid ${String(result.pid)}); check it with: pnpm josh run:progress --once`)
 
 	return SUCCESS_EXIT_CODE
@@ -240,8 +257,9 @@ async function launched(started: Started, ports: HandoffPorts): Promise<number> 
 
 	if (note !== undefined) return refuse(note, ports)
 
-	ports.make_directory(path.join(ports.cwd, started.scratch))
+	ports.make_directory(path.join(started.directory, started.scratch))
 	ports.write(started_line(started))
+	ports.write(`work tree: ${started.directory}`)
 	ports.write(`log: ${started.log}`)
 
 	return is_waited ? await waited(started, ports) : detached(started, ports)
@@ -256,35 +274,29 @@ function child_of(input: StartInput, scratch: string, cwd: string): HandoffChild
 }
 
 // One start time names both the log and the scratch directory, so each child's pair reads together.
-function started_of(input: StartInput, ports: HandoffPorts): StartResult {
-	const { handoff, git_directory } = input
+function started_of(input: StartInput, directory: string, ports: HandoffPorts): StartResult {
+	const { handoff, git_directory, digest } = input
 	const now = ports.now()
 	const scratch = run_handoff_launch.scratch_directory(handoff.keyword, now)
-	const built = run_handoff_launch.argv_of(child_of(input, scratch, ports.cwd), ports.environment)
+	const built = run_handoff_launch.argv_of(child_of(input, scratch, directory), ports.environment)
 
 	if (built.kind === 'rejected') return { kind: 'refused', note: `could not start: ${built.note}` }
 
 	const log = run_handoff_launch.log_path(git_directory, handoff.keyword, now)
-	const request = run_handoff_launch.request_of(built, ports.cwd, log)
+	const request = run_handoff_wip.with_environment(
+		run_handoff_launch.request_of(built, directory, log, handoff.line),
+		input.wip_environment,
+	)
+	const started = { handoff, built, request, log, scratch, digest, git_directory, directory }
 
-	return { kind: 'started', started: { handoff, built, request, log, scratch, git_directory } }
+	return { kind: 'started', started }
 }
 
-// A brief file is read as written; none means the generated retrospective brief, whose close names
-// this session — the backlogrun parent that owns the carry — as the mark's owner.
-function brief_of(
-	brief_file: string | undefined,
-	ports: HandoffPorts,
-): { text: string } | { problem: string } {
-	if (brief_file === undefined) {
-		const owner = agent_session_environment.own_session_pid(ports.environment)
+// The child starts in the work tree its run belongs in — a lane for a numbered run that edits.
+async function tree_started(input: StartInput, ports: HandoffPorts): Promise<StartResult> {
+	const tree = await run_handoff_tree.work_tree(input.handoff, ports)
 
-		return { text: run_handoff_retrospective.brief(owner) }
-	}
-
-	const read = cli_body.read_result(brief_file)
-
-	return 'problem' in read ? { problem: `could not read ${brief_file}: ${read.problem}` } : read
+	return tree.kind === 'refused' ? tree : started_of(input, tree.directory, ports)
 }
 
 // A mark already on the record would read as the unit's own close after it ends, so a retrospective
@@ -299,30 +311,59 @@ function is_already_closed(
 	return ports.is_retrospective_done(git_directory)
 }
 
+async function from_input(input: StartInput, ports: HandoffPorts): Promise<number> {
+	const result = await tree_started(input, ports)
+
+	return result.kind === 'refused'
+		? refuse(result.note, ports)
+		: await launched(result.started, ports)
+}
+
 async function handed(
 	handoff: WorkflowHandoff,
 	provider: AgentProvider,
 	ports: HandoffPorts,
 ): Promise<number> {
-	const read = brief_of(handoff.brief_file, ports)
-
-	if ('problem' in read) return refuse(read.problem, ports)
-
-	const brief = read.text
-
 	const git_directory = await ports.repository_directory()
 
 	if (git_directory === undefined) return refuse('not inside a git repository', ports)
+
+	const read = run_handoff_brief.brief_of(handoff, { ...ports, git_directory })
+
+	if (read.kind === 'problem') return refuse(read.problem, ports)
 
 	if (is_already_closed(handoff, git_directory, ports)) {
 		return refuse('the carry already marks the retrospective as run; nothing is owed', ports)
 	}
 
-	const result = started_of({ handoff, provider, brief, git_directory }, ports)
+	const wip = await run_handoff_wip.environment_of(handoff, {
+		resolve: ports.resolve_commit,
+		write_row: ports.write_adopt_row,
+	})
 
-	return result.kind === 'refused'
-		? refuse(result.note, ports)
-		: await launched(result.started, ports)
+	if ('problem' in wip) return refuse(wip.problem, ports)
+
+	const { text: brief, digest } = read
+
+	return await from_input(
+		{ handoff, provider, brief, digest, git_directory, wip_environment: wip.environment },
+		ports,
+	)
+}
+
+// A failed hand-off ends a `new` child, so its filing is released to the lane `backlogrun` opens.
+async function released(
+	handoff: WorkflowHandoff,
+	exit_code: number,
+	ports: HandoffPorts,
+): Promise<number> {
+	if (exit_code === SUCCESS_EXIT_CODE) return exit_code
+
+	const line = await ports.release_filing(handoff, ports.environment)
+
+	if (line !== undefined) ports.write(`run:handoff: ${line}`)
+
+	return exit_code
 }
 
 async function dispatch(argv: ReadonlyArray<string>, ports: HandoffPorts): Promise<number> {
@@ -330,15 +371,21 @@ async function dispatch(argv: ReadonlyArray<string>, ports: HandoffPorts): Promi
 
 	if (parsed.kind === 'refused') return refuse(`${parsed.note}\n${USAGE}`, ports)
 
+	if (parsed.kind === 'brief-path') {
+		ports.write(ports.brief_path())
+
+		return SUCCESS_EXIT_CODE
+	}
+
 	const selected = agent_provider.resolve_provider(ports.environment)
 
 	if (selected.kind === 'rejected') return refuse(selected.note, ports)
 
 	if (parsed.kind === 'backlogrun') {
-		return await ports.backlogrun(with_agent(parsed.rest, selected.provider))
+		return await ports.backlogrun(run_handoff_args.with_agent(parsed.rest, selected.provider))
 	}
 
-	return await handed(parsed, selected.provider, ports)
+	return await released(parsed, await handed(parsed, selected.provider, ports), ports)
 }
 
 async function run(argv: ReadonlyArray<string>, ports: HandoffPorts = LIVE_PORTS): Promise<number> {

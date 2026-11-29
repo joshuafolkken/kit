@@ -1,25 +1,40 @@
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
+import { run_board_demo_footer } from './run-board-demo-footer'
 import { run_board_display } from './run-board-display'
 import { run_board_fixture } from './run-board-fixture'
+import { run_board_hit } from './run-board-hit'
+import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
 import type { BoardLayout, BoardRow } from './run-board-layout'
 import type { CueName } from './run-board-sound-cues'
-import type { BoardState } from './run-board-state'
+import type { BoardPorts, BoardState } from './run-board-state'
+import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
 import { run_board_tick } from './run-board-tick'
 import { run_board_tick_draw } from './run-board-tick-draw'
+import { run_board_timing_frames } from './run-board-timing-frames'
 
 const { LOCAL, START, drawn_from, harness, plan_titled } = run_board_fixture
 const { FRESH_STATE, layout_for } = run_board_tick
 const { bounds_of } = run_board_tick_draw
 const { minute_of } = run_board_labels
+const { live_text } = run_board_timing_frames
 const SIZE = { rows: 15, columns: 80 }
 const FOOTER = ['footer']
+// The bounds of ports that fold nothing and read no click.
+const UNFOLDED = { folded: undefined, is_clickable: false }
 const HEADER_LINES = 3
 const SECOND = 1000
 // Past the time the header's now line takes to type through.
 const TYPED_MS = 10 * SECOND
 const EPIC = 90
+
+// The demo footer a frame of `SIZE` pins for `theme_run`, its stat row under it.
+function footer_of(theme_run: ThemeRun, is_clickable: boolean): Array<string> {
+	const rows = run_board_demo_footer.rows_of(theme_run, SIZE.columns, is_clickable) ?? []
+
+	return run_board_demo_footer.with_stat(rows, live_text(), SIZE)
+}
 
 function planned(): BoardState {
 	return { ...FRESH_STATE, plan: plan_titled('a'), run_started_ms: LOCAL.started_ms }
@@ -92,6 +107,7 @@ interface SoundDraw {
 	is_on: boolean
 	state?: BoardState
 	rows?: ReadonlyArray<BoardRow>
+	hits?: BoardPorts['hits']
 }
 
 interface SoundDrawn {
@@ -100,10 +116,10 @@ interface SoundDrawn {
 }
 
 // The header's three lines a live redraw over `rows` writes with the sound switch at `is_on`.
-function header_drawn({ is_on, state = planned(), rows }: SoundDraw): SoundDrawn {
+function header_drawn({ is_on, state = planned(), rows, hits }: SoundDraw): SoundDrawn {
 	const { ports, frames } = harness(LOCAL, [])
 	const run_layout = layout_for(state, LOCAL, START)
-	const sound_ports = { ...ports, sound: (): boolean => is_on }
+	const sound_ports = { ...ports, sound: (): boolean => is_on, hits }
 	const drawn = drawn_from(
 		state,
 		LOCAL,
@@ -275,13 +291,61 @@ describe('run_board_tick_draw.bounds_of', () => {
 		const folded = new Set<never>()
 		const bounds = bounds_of({ ...ports, size: () => SIZE, footer: FOOTER, folded: () => folded })
 
-		expect(bounds).toStrictEqual({ size: SIZE, footer: FOOTER, folded })
+		expect(bounds).toStrictEqual({ size: SIZE, footer: FOOTER, folded, is_clickable: false })
 	})
 
 	it('leaves every bound unset on ports with none', () => {
 		const { ports } = harness(LOCAL, [])
 		const bare = { ...ports, size: undefined, footer: undefined, folded: undefined }
 
-		expect(bounds_of(bare)).toStrictEqual({ size: undefined, footer: undefined, folded: undefined })
+		expect(bounds_of(bare)).toStrictEqual({ size: undefined, footer: undefined, ...UNFOLDED })
+	})
+
+	it('pins demo mode’s footer, cut to the pane’s width, while the theme run is in demo mode', () => {
+		const { ports } = harness(LOCAL, [])
+		const theme_run = run_board_theme_run.run_of('', () => undefined)
+		const demo = { ...ports, size: () => SIZE, footer: FOOTER, theme_run }
+
+		expect(bounds_of(demo)).toStrictEqual({ size: SIZE, footer: FOOTER, ...UNFOLDED })
+		run_board_theme_run.enter_demo(theme_run)
+
+		expect(bounds_of(demo).pinned_footer).toStrictEqual(footer_of(theme_run, false))
+		expect(bounds_of(demo).pinned_footer?.[1]).toBe('  [0] none - [s] IDLE')
+	})
+})
+
+// joshuafolkken/kit#9191: a board that reads clicks marks its heads and its demo footer's keys; no
+// frame is written with its marks.
+describe('run_board_tick_draw clicks', () => {
+	it('marks the frame for a click where the ports hold its hits', () => {
+		const { ports } = harness(LOCAL, [])
+		const theme_run = run_board_theme_run.run_of('', () => undefined)
+		const hits = run_board_hit.holder_of()
+
+		run_board_theme_run.enter_demo(theme_run)
+		const bounds = bounds_of({ ...ports, size: () => SIZE, theme_run, hits })
+
+		expect([bounds.is_clickable, bounds.pinned_footer]).toStrictEqual([
+			true,
+			footer_of(theme_run, true),
+		])
+	})
+
+	it('writes a frame without its click marks', () => {
+		const { ports, frames } = harness(LOCAL, [])
+
+		run_board_tick_draw.draw(ports, [run_board_hit_mark.marked('l', 'lanes')])
+
+		expect(frames).toStrictEqual(['lanes\n'])
+	})
+
+	// joshuafolkken/kit#9198: the header's sound switch is a span a click types `s` on.
+	it('reads a click on the sound switch as s, the header drawn as it is without one', () => {
+		const hits = run_board_hit.holder_of()
+		const clicked = header_drawn({ is_on: true, hits })
+		const sound = hits.current.hits.filter((hit) => hit.action === 's')
+
+		expect(clicked.lines).toStrictEqual(header_drawn({ is_on: true }).lines)
+		expect(sound.map((hit) => hit.row)).toStrictEqual([2])
 	})
 })

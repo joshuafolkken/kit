@@ -3,8 +3,8 @@ import path from 'node:path'
 import { git_location_environment } from '#scripts/git/git-location-environment'
 import { git_spawn_sync } from '#scripts/git/git-spawn-sync'
 import { error_text } from '#scripts/lib/error-message'
-import { JOSH_TMP_DIRECTORY } from '#scripts/lib/josh-temporary-directory'
 import { stdin_text } from '#scripts/lib/stdin-text'
+import { scratch_path } from '#scripts/scratch/scratch-path'
 
 type BodyRead = { text: string } | { problem: string }
 
@@ -25,6 +25,8 @@ type BodyRead = { text: string } | { problem: string }
 const STDIN_PATH = '-'
 // `git check-ignore -q` exits 1 for a path inside the repository that no rule ignores.
 const NOT_IGNORED_EXIT_CODE = 1
+// Stands in for a body file name `scratch:path` would refuse, such as one with a space.
+const SCRATCH_NAME_PLACEHOLDER = '<name>'
 
 // The escape a caller writes when the body has to stay one shell token. It is expanded for the
 // **inline** form only: a file already holds real newlines, and expanding there would rewrite a
@@ -59,6 +61,13 @@ function is_unignored_in_tree(resolved: string): boolean {
 	return result.exit_code === NOT_IGNORED_EXIT_CODE
 }
 
+// The name the refusal hands to `scratch:path`: the file's own when that command accepts it.
+function scratch_name(resolved: string): string {
+	const name = path.basename(resolved)
+
+	return scratch_path.is_file_name(name) ? name : SCRATCH_NAME_PLACEHOLDER
+}
+
 function read_body_file(raw_path: string): string {
 	const resolved = path.resolve(raw_path)
 	const stats = statSync(resolved, { throwIfNoEntry: false })
@@ -69,7 +78,7 @@ function read_body_file(raw_path: string): string {
 
 	if (stats.isFile() && is_unignored_in_tree(resolved)) {
 		throw new Error(
-			`Body file in the work tree and not git-ignored: ${resolved} — write it to ${JOSH_TMP_DIRECTORY}/${path.basename(resolved)} instead.`,
+			`Body file in the work tree and not git-ignored: ${resolved} — write it to the path \`pnpm josh scratch:path ${scratch_name(resolved)}\` prints instead.`,
 		)
 	}
 

@@ -212,19 +212,34 @@ pnpm josh lane:sample   # one machine-load reading
 
 <!-- usage: lane:stats -->
 
-Print period lane throughput, stage, stop (by failed CI check, longest first), check, runnable-to-dispatch wait and machine-load statistics; the per-lane core-budget wait and pre-split miss tables show their first 10 rows and a count of the rest unless --all; --sinks shows stage totals, --over lane chains, --why cause groups above a net-minute threshold, and --pairs scoped pair runs.
+Print period lane throughput, stage, stop (by failed CI check, longest first), check, runnable-to-dispatch wait and machine-load statistics; the per-lane core-budget wait and pre-split miss tables show their first 10 rows and a count of the rest unless --all; --sinks shows stage totals, --over slow lane chains, --why cause groups above a net-minute threshold, and --pairs scoped pair runs.
 
 ```bash
 pnpm josh lane:stats --period 7                           # a 7-day period's stage medians and maxima
 pnpm josh lane:stats --period 7 --all                     # the same with every per-lane table row
 pnpm josh lane:stats --period 1 --sinks                   # stage totals of the lanes over 30 net min
-pnpm josh lane:stats --period 1 --over 40                 # ledger chains of lanes over 40 net min
+pnpm josh lane:stats --period 1 --over 13.7               # ledger chains of lanes slower than 13.7 min per 100 lines
 pnpm josh lane:stats --period 1 --why 40                  # cause groups of lanes over 40 net min
 pnpm josh lane:stats --period 7 --pairs                   # a 7-day period's scoped pair runs
 pnpm josh lane:stats --since 2026-11-10T01:00Z --why 40   # cause groups since an instant
 ```
 
 <!-- /usage -->
+
+The `active lanes` table splits the period by how many lanes were active, a load sample's `lanes`: time a limit of 6
+ran 4 lanes falls in the 4 row. The `filled limit` table keeps, per limit, only the time at least that many lanes
+were active, so two limits compare over filled time.
+
+Both tables give hours, merges, merges per hour, load mean and peak, the share of samples over the core count, and
+free memory mean and minimum.
+
+A sample's time runs to the next sample, up to an hour (`sampled_hours`). A merge counts under the latest load
+sample at or before it within that same hour, and the limit in force at it. One merge takes about 45 minutes, so a short row's merges per hour swings
+(`lane-active-lanes-stats.ts`):
+
+```sh
+pnpm josh lane:stats --since 2026-11-26T16:28:29Z   # both tables since an instant
+```
 
 The `concurrent lanes` table gives `lint:related` / `test:related` per lane count the runs, median seconds and
 median core wait: the call's own lane's `core_wait` records for it while it ran. No such record reads
@@ -259,7 +274,7 @@ The `open issues` column lists each open Issue whose title contains the stage na
 none does, `unread` when the listing failed (`lane-sinks-issues.ts`). The `scoped pair` row also matches the file
 name of each `over_cap_hub` those lanes' `test-related` runs recorded.
 
-`--over <minutes>`: per merged lane over that many net min, longest first, net/wait minutes, ledger chain,
+`--over <min-per-100-lines>`: per merged lane whose pace (net minutes less the 12-min fixed cost, per 100 recorded actual lines; `lane-pace.ts`) passes that rate — adopted theme lanes and lanes with no recorded size left out — longest first, net/wait minutes, ledger chain,
 stages past budget (`implement 58.8/9`), estimate, top stage, its `--sinks` open Issues (`lane-over.ts`).
 
 `estimate`: implement time against `lane:why`'s projection of the merge's recorded `- 規模見積もり:`, at the
@@ -403,19 +418,21 @@ Print a merged lane's net time by stage, longest first, the implementation split
 ```bash
 pnpm josh lane:breakdown 4970              # the breakdown the overrun investigation comments on the lane
 pnpm josh lane:breakdown 4970 --timeline   # when each stage ran and where the lane waited
+pnpm josh lane:breakdown --period 14       # the split medians over two weeks
 ```
 
 **Options:**
 
 - `--timeline` — prints the lane in time order instead, one line a stage, wait or event, the stage lines adding up to the net time.
+- `--period <days>` — instead of an issue: each split segment's median and run count over lanes merged in <days> days.
 
 <!-- /usage -->
 
 The stages — start to plan, implement, each ship stage, between ship stages — add up to `lane:net`'s minutes; the waits it takes out are one line apart. The implementation splits by its tool calls' kind, what no call spent being editing & thinking. A lane the ledger holds no dispatch and merge of exits non-zero (`lane-breakdown.ts`).
 
-Both forms print End-to-end from first dispatch to last merge, including verification, fixes, retries, CI, yield and human wait. The target decision includes human wait, also reported separately.
+Both forms print End-to-end from first dispatch to last merge, including verification, fixes, retries, CI, yield and human wait, the human wait also reported separately.
 
-The target is 30 minutes, or 60 minutes when the lane's recorded actual size is past the split guide (more than 8 files or 200 lines); a lane with no recorded size keeps 30 (`lane_stage_budget.target_minutes`). Legacy `net` has broader exclusions. Internal budgets stay 25 minutes (plan 3, implement 9, ship 8, followup 5), with 5 minutes of headroom; gates stay unchanged.
+The lane is judged by its pace against 13.7 (`lane_pace`), as `lane:stats --over` and the board's overrun note are; a lane with no recorded size, or an adopted theme lane, is not judged. Legacy `net` has broader exclusions. Internal budgets stay 25 minutes (plan 3, implement 9, ship 8, followup 5), with 5 minutes of headroom; gates stay unchanged.
 
 Exclusive wall-clock categories sum to End-to-end:
 
@@ -449,6 +466,8 @@ The `start to plan` line ends with `(outside calls <minutes>)`: the time no time
 The label is the josh commands a Bash call chains, a `reserved-run` as what it wrapped (`reserved-run (eslint)`, `reserved-run (test:related)`), else its first 60 characters past a leading `cd`; a reviewer's pass (`round 1`, `interaction`, `round 2`), and its level when the prompt opens with one; any other subagent's type; any other tool's name.
 
 `editing & thinking` has no calls, so no lines; the overrun prompt's one-line form leaves them out (`lane-breakdown-calls.ts`).
+
+`split › <segment>` lines split `implement` by what its ledger rows waited on (core budget, `test:pinned`, review, gate, other `run:chain` stages), the rest editing (`lane-implement-split.ts`).
 
 The changed files the lane's `josh test:related` runs narrowed past the reach cap get a line before the waits taken out, `test:related <N> over cap, in <capped> of <runs> runs, hub <file>` — `<N>` the widest run's count, the hub the most capped runs recorded, left off where none did — and none when no run capped a file (`lane-breakdown-related.ts`).
 
@@ -564,11 +583,13 @@ A planned `test:related` hub (reach over the test-file cap, `scripts/test/test-r
 
 A `--single "<reason>"` plan, or a re-plan after the lane started (`sized`), past any axis is recorded with a `size warning` and logged, never refused; the clash and unread checks still apply. The reason goes on the ledger's split notice and as an Issue comment; a bare `--single` prints the usage, exit 1.
 
-A dispatched lane's plan (its child mark names the issue) before its first edit — its tree still at its base (`scripts/lane/lane-tree-edit.ts`) — is judged on each plan: past the cap (1.5 × the guide, `scripts/split/split-cap.ts`) it answers `split`, unless `--single`; past its declaration within the cap it prints a `size warning` and notes the measure on the ledger.
+A dispatched lane's plan (its child mark names the issue) before its first edit — its tree still at its base (`scripts/lane/lane-tree-edit.ts`) — never answers `split` on size alone: past its declaration, the cap included, it prints a `size warning` and notes the measure on the ledger; its merge judges it by pace.
 
 After its first edit it never answers `split`: its first plan past any axis prints one `size warning`, notes nothing on the ledger, and its re-plans print none.
 
 A first plan re-runs each `- 前提:` line of its issue's trusted body (`scripts/lane/lane-plan-premise.ts`), printing `premise: <declaration> measured <value>` on stderr. One that does not hold, or an untrusted body, answers `premise`, exit 4, unrecorded: park the lane. No premise line runs nothing; a re-plan never re-runs them.
+
+A premise measurement that times out (past 300 s) prints `not measured, error (<message>)` and is not counted as unmet: the plan goes on, and the premise can be re-run by hand.
 
 `--size-approval <json-file>` (optional; a re-plan never needs one): `issue`, `paths`, `source` (trusted same-issue comment), `rationale`; `declared_lines`/`max_lines` and/or `declared_files`/`max_files`. Records author/body, checks scope; other gates remain. Steps: [Approve a lane plan past its size guide](./how-to/lane-size-approval.md).
 

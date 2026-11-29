@@ -5,6 +5,7 @@ import { concise_reply } from './concise-reply'
 import { deferral_owner } from './deferral-owner'
 import { filing_offer } from './filing-offer'
 import { lane_background } from './lane-background'
+import { lane_park } from './lane-park'
 import { reply_close } from './reply-close'
 import { reply_language } from './reply-language'
 import { stop_decision, type StopDecision } from './stop-decision'
@@ -87,6 +88,8 @@ interface StopContext {
 	headless_refusals: number
 	// This session is a dispatched lane child for this checkout — `lane_child_marker.is_child_of`.
 	lane_child: boolean
+	// This lane child ends with nothing left on its Issue — `lane_park.is_unrecorded_end`.
+	lane_unrecorded: boolean
 	// This session is a child kit started headless — a lane, hand-off or beside child —
 	// `run_headless.is_started_child`. Nothing re-invokes it once its turn ends.
 	started_child: boolean
@@ -300,10 +303,22 @@ function is_close_exempt(context: StopContext): boolean {
 	return is_unattended(context) || needs_decision(context)
 }
 
+// A background task still running, or its notice undelivered, makes a nothing-left close false
+// (joshuafolkken/kit#9004).
+function is_work_pending(context: StopContext): boolean {
+	return (
+		context.background_pending ||
+		context.agent_pending ||
+		context.command_pending ||
+		context.notice_queued
+	)
+}
+
 function close_reason(context: StopContext): string | undefined {
 	if (is_close_exempt(context)) return undefined
+	const { message, prompt, session_lang } = context
 
-	return reply_close.reason_of(context.message, context.prompt, context.session_lang)
+	return reply_close.reason_of(message, prompt, session_lang, is_work_pending(context))
 }
 
 // The rules that read the reply's prose: its language, then its length, then its close. The
@@ -315,7 +330,7 @@ function prose_reason(context: StopContext): string | undefined {
 
 	return is_close_exempt(context)
 		? reason
-		: `${reason}${reply_close.note_of(message, prompt, session_lang)}`
+		: `${reason}${reply_close.note_of(message, prompt, session_lang, is_work_pending(context))}`
 }
 
 function needs_release(context: StopContext): boolean {
@@ -389,14 +404,21 @@ function lane_reason(context: StopContext): string | undefined {
 	return undefined
 }
 
-// The refusals that need the model: the lane rules alone, else the reply's own and the decision
-// together. **Joined, since the loop-breaker grants one continuation**: a decision refusal queued behind
-// a language or filing refusal would never be sent, and its stop would pass with no notify.
+// A lane child ending with nothing on its Issue (joshuafolkken/kit#8956). **No lane rule**: the run is
+// pausing, so the stop the loop-breaker lets through still runs its actions — a hold left in the lane
+// would read `busy` to the next session.
+function park_reason(context: StopContext): string | undefined {
+	return context.lane_unrecorded ? lane_park.LANE_STOP_PARK_REASON : undefined
+}
+
+// The refusals that need the model: the lane rules alone, else the missing park, the reply's own and the
+// decision together. **Joined, since the loop-breaker grants one continuation**: a decision or filing
+// refusal queued behind another would never be sent, and its stop would pass unenforced.
 function model_reason(context: StopContext): string | undefined {
 	const lane = lane_reason(context)
 	if (lane !== undefined) return lane
 
-	const reasons = [reply_reason(context), decision_reason(context)].filter(
+	const reasons = [park_reason(context), reply_reason(context), decision_reason(context)].filter(
 		(reason) => reason !== undefined,
 	)
 

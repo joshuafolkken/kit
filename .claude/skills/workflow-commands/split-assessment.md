@@ -21,9 +21,9 @@ Floor (also the unmeasured fallback):
 Past **the cap (1.5 × guide)** or the bar (2 × budget): split or say why.
 Merged lanes' median actual / declared ratios per axis, apart from speed; unmeasured: 2.
 First `lane:plan` answers `split` past declared files × files ratio (files, hunks), bar (lines);
-a lane child past the cap; `--single`, a re-plan or an edited lane → `size warning`.
+a lane child, `--single`, a re-plan or an edited lane → `size warning`; merge judges pace.
 
-Past the lane target (judged last) that default flips to split; one Issue needs reason kind `分けられない` / `分けない方が良い` / `全体が遅くなる` — `scripts/issue/size-estimate-target.ts`.
+A projection alone never flips the default; past guide, cap or bar one Issue states a reason (kinds `分けられない` / `分けない方が良い` / `全体が遅くなる`) — `scripts/issue/size-estimate-target.ts`.
 
 ## The same two questions decide the filing-time fold
 
@@ -87,7 +87,8 @@ condition to evaluate.** **An entry point that applies a different condition is 
 is the non-closing home for the split rationale.
 
 **Each split child is filed with the `route:split` label** —
-`pnpm josh issue:file "<sub-title>" --body-file .josh/tmp/body.md --route split` — and judged like any
+`pnpm josh issue:file "<sub-title>" --body-file <path> --route split` (`<path>` from
+`pnpm josh scratch:path body.md`) — and judged like any
 filing (`kickoff.md` → "Words typed after `new`").
 It is created unpublished. Record every child's plan with `issue:plan --planned --no-notify`,
 create/promote the epic and register its native dependencies, then run

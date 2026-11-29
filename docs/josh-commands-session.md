@@ -155,6 +155,18 @@ pnpm josh scratch:run .josh/tmp/scratch/chart.mjs   # writes only under .josh/tm
 
 **Output / exit codes:** a refusal prints its reason and exits 1; otherwise the script's own exit code.
 
+### `josh scratch:path`
+
+<!-- usage: scratch:path -->
+
+Print a fresh path of its own for a working file a session passes to a *-file argument.
+
+```bash
+pnpm josh scratch:path comment.md   # write the file there, then pass that path
+```
+
+<!-- /usage -->
+
 ### `josh read:files`
 
 <!-- usage: read:files -->

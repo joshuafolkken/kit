@@ -1,3 +1,4 @@
+import { git_gh_issue_read } from '#scripts/gh/git-gh-issue-read'
 import type { ConfirmInput } from '#scripts/notify/telegram-notify'
 import { run_hold_cli } from '#scripts/run/hold/run-hold-cli'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,6 +13,7 @@ const record_baseline_mock = vi.hoisted(() => vi.fn())
 const read_issue_mock = vi.hoisted(() => vi.fn())
 
 vi.mock('#scripts/josh/josh-run', () => ({ josh_command: { josh_run: josh_run_mock } }))
+vi.mock('#scripts/gh/git-gh-issue-read')
 vi.mock('#scripts/notify/telegram-notify', () => ({ telegram_notify: { confirm: confirm_mock } }))
 vi.mock('#scripts/backlog/backlog-plan-comment', () => ({
 	backlog_plan_comment: { read_plan: async () => undefined },
@@ -29,6 +31,9 @@ vi.mock('#scripts/run/run-prep-cli', () => ({
 	run_prep_cli: { gather: gather_mock, to_parts: () => ({ state: { state: 'OPEN' } }) },
 }))
 vi.mock('./run-entry-spill', () => ({ run_entry_spill: { fit: () => '' } }))
+vi.mock('./run-entry-branch', () => ({
+	run_entry_branch: { switch_to_issue_branch: async () => undefined },
+}))
 vi.mock('#scripts/run/run-label', () => ({ run_label: { mark: async () => true } }))
 vi.mock('#scripts/run/event/run-event-plan', () => ({ run_event_plan: { emit_plan: vi.fn() } }))
 vi.mock('#scripts/run/run-step-section', () => ({
@@ -48,6 +53,7 @@ const OK = 0
 const ISSUE = '4663'
 const RELEASE = ['--release', ISSUE]
 const PLANNED = 'run:planned'
+const EMPTY_BODY = { kind: 'read', text: '' } as const
 
 const STOP_CASES: ReadonlyArray<[string, boolean, Array<string>]> = [
 	['no plan', false, []],
@@ -79,6 +85,7 @@ beforeEach(() => {
 	vi.spyOn(run_hold_cli, 'run').mockResolvedValue(OK)
 	record_baseline_mock.mockReset().mockResolvedValue(true)
 	read_issue_mock.mockReset().mockResolvedValue(state_read([]))
+	vi.mocked(git_gh_issue_read.issue_get_body_classified).mockResolvedValue(EMPTY_BODY)
 	vi.spyOn(console, 'info').mockImplementation(() => undefined)
 })
 

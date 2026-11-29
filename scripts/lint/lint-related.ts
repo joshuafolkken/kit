@@ -234,6 +234,12 @@ function report_unmoved(): LintOutcome {
 	return UNMOVED
 }
 
+function report_refused(refusal: string): LintOutcome {
+	process.stdout.write(refusal)
+
+	return { stage: 'arguments', exit_code: 1 }
+}
+
 // A residual the typed fix pass reported fails a run whose untyped lint passed: the gate's whole-tree
 // lint is typed and reports it too (`lint-related-fix.ts`, joshuafolkken/kit#7825).
 function with_fix_pass(outcome: LintOutcome, fix_exit_code: number): LintOutcome {
@@ -258,14 +264,23 @@ async function checked_outcome(
 	if (moved?.length === 0) return { outcome: report_unmoved(), before }
 
 	const scope = await resolve_lint_scope(command_arguments, root, moved)
-	const { before: verified, fix_exit_code } = await lint_related_record.timed(
-		stages,
-		'fix_ms',
-		async () => await lint_related_fix.prepare(command_arguments, scope, root),
+	const refusal = changed_file_scope.refusal_of(
+		command_arguments,
+		scope,
+		lint_related_scope.COMMAND_LABEL,
 	)
-	const outcome = await scoped_outcome(scope, root, stages)
 
-	return { outcome: with_fix_pass(outcome, fix_exit_code), before: verified }
+	if (refusal !== undefined) return { outcome: report_refused(refusal), before }
+
+	lint_related_fix.report_scope(command_arguments, scope, root)
+	// The verification snapshot is taken once the fix pass, the last writer, finishes.
+	const { result, fix_exit_code, settled } = await lint_related_fix.beside(scope, root, {
+		check: async () => await scoped_outcome(scope, root, stages),
+		time: async (fix) => await lint_related_record.timed(stages, 'fix_ms', fix),
+		settled: async () => await scoped_green.read_before(command_arguments),
+	})
+
+	return { outcome: with_fix_pass(result, fix_exit_code), before: settled }
 }
 
 // The run's last line names the stage that failed, or says it passed; the console is the only copy of
