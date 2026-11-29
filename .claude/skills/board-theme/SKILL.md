@@ -87,6 +87,29 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 - Only after the finish stage, when the user says to file it (`kickoff new`). The Issue describes
   the theme as it then is: an homage with the user's own design. Scope: the branch taken in
   unchanged, plus tests, gate and review.
+- Two cases:
+  - The look exists only as a description or a demo, and a lane will build it → the bullets from
+    "The brief carries the decided numbers" to "leaves the existing themes' look unchanged" and
+    "Split into children" apply.
+  - The theme is built and decided on a work branch (`wip/<name>`) → the Issue only lands that
+    branch: "Landing" below applies, and those detailed-body bullets (functions to read, color
+    assignment, rejected variants, numbers) are not written.
+- Landing — the body is short and holds only:
+  - the branch and the commit to take in;
+  - this sentence: "Look, sound and wording are whatever that commit's code does. Nothing in this
+    body or in the comments is a reason to change an effect. What may change, and the acceptance:
+    `prompts/collaboration-workflow/principles.md` → "consult-vs-execute"." (There: tests; lint,
+    type and quality-limit reshaping with no behavior change; merging main. The output recorded
+    right after taking the branch in equals the output at the PR.)
+  - what is known to need adjusting for the tests and the gate: stale tests, sources without tests,
+    emptied shell files to delete, goldens to re-record, document byte-budget tests;
+  - the correspondence table below.
+- Not written in a landing body: an explanation of the implementation, expected results, per-effect
+  acceptance criteria — the code carries them.
+- An Issue that carries stale plans or refusals for the same branch → close it and file a new one,
+  never rewrite it. Closing is the user's instruction to give.
+- Both cases: the 0-hit search, the correspondence table, the golden replay and the motion test
+  below.
 - Before handing the branch over → search the theme's sources, tests and goldens for every name on
   the replace list ([finishing](theme-finish.md) → "Wording"), letter-spaced forms too → 0 hits. A
   name kept on the user's decision → list it with the reason.
