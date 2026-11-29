@@ -122,7 +122,7 @@ function leaver(ports: BoardPorts, screen: Screen, keys: KeyReading, joint: Join
 		has_left = true
 		// Every player the board started ends with it: a detached one plays on otherwise (joshuafolkken/kit#8917),
 		// even where a step fails, and the terminal takes what is left at once (joshuafolkken/kit#9027).
-		run_board_live_sound.leave_with(ports.typing_sound, [
+		const steps = [
 			() => keys.stop?.(),
 			() => {
 				ports.settle?.()
@@ -131,7 +131,9 @@ function leaver(ports: BoardPorts, screen: Screen, keys: KeyReading, joint: Join
 			() => {
 				ports.write(screen.leave)
 			},
-		])
+		]
+
+		run_board_live_sound.leave_with(ports.typing_sound, steps, keys)
 	}
 }
 

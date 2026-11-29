@@ -64,13 +64,37 @@ function hush(): void {
 	PENDING.length = 0
 }
 
+// The board that leaves: its trill, and its keys where it read any.
+interface Leaving {
+	trill: Pick<TypingSound, 'stop' | 'hush'> | undefined
+	keys: Pick<KeyReading, 'is_heard'> | undefined
+}
+
+// What ends a leaving board's sounds. joshuafolkken/kit#9182: a board that is one view of several —
+// its keys say whether it is heard — ends its own trill alone: the sounds playing and the resident
+// player are the server's, which ends them as it leaves.
+function ended({ trill, keys }: Leaving): Array<() => void> {
+	const own = [
+		() => trill?.stop(),
+		() => {
+			if (trill !== undefined) TRILLS.delete(trill)
+		},
+	]
+
+	return keys?.is_heard === undefined ? [...own, hush, run_board_sound_player.close] : own
+}
+
 // The board leaving: the trill stopped, every sound hushed, the resident player closed, then each of `steps`. Each runs though one
 // before it threw, so a failing step never leaves a sound playing on (joshuafolkken/kit#9027); the
 // first failure is rethrown once all have run.
-function leave_with(trill: Pick<TypingSound, 'stop'> | undefined, steps: Array<() => void>): void {
+function leave_with(
+	trill: Leaving['trill'],
+	steps: Array<() => void>,
+	keys?: Leaving['keys'],
+): void {
 	const failures: Array<unknown> = []
 
-	for (const step of [() => trill?.stop(), hush, run_board_sound_player.close, ...steps]) {
+	for (const step of [...ended({ trill, keys }), ...steps]) {
 		try {
 			step()
 		} catch (error: unknown) {
@@ -122,9 +146,10 @@ function typed_end_of(theme?: Theme): () => void {
 	}
 }
 
-// Whether the sound switch is on; on where the keys carry none.
+// Whether the sound switch is on, on where the keys carry none, and the board is one that is heard
+// (joshuafolkken/kit#9182: of a served board's views one is, `run-board-serve-hub.ts`).
 function is_sounding(keys: KeyReading): boolean {
-	return keys.sound?.() ?? true
+	return (keys.sound?.() ?? true) && keys.is_heard?.() !== false
 }
 
 // `typed_end` sounded only while the sound switch is on.

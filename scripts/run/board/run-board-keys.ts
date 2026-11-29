@@ -36,6 +36,9 @@ interface KeyInput {
 	close: () => void
 	interrupt: () => void
 	store?: (FoldStore & Partial<BoardStore> & Partial<ThemeStore>) | undefined
+	// joshuafolkken/kit#9182: whether this keyboard's board is heard at all — of the views of a served
+	// board only one is (`run-board-serve-hub.ts`); none, a board heard as its sound switch says.
+	is_heard?: (() => boolean) | undefined
 }
 
 // What `intercept` hands each chunk of keys to; a taker that needs no key reads none.
@@ -52,6 +55,8 @@ interface KeyReading {
 	intercept?: ((on_key: KeyTaker) => () => void) | undefined
 	sound?: (() => boolean) | undefined
 	cue?: Cue | undefined
+	// The keyboard's own `is_heard`, which silences the board's sounds whatever the switch says.
+	is_heard?: (() => boolean) | undefined
 }
 
 // What a chunk of keys leaves folded, each key in the order typed.
@@ -135,8 +140,9 @@ function pressing(
 	return {
 		folded,
 		sound,
+		is_heard: input.is_heard,
 		cue: (name) => {
-			if (sound()) cue?.(name)
+			if (sound() && input.is_heard?.() !== false) cue?.(name)
 		},
 		press: (chunk) => {
 			fold(chunk)

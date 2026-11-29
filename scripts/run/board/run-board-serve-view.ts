@@ -5,6 +5,7 @@ import { run_board_keys, type KeyInput } from './run-board-keys'
 import { run_board_live } from './run-board-live'
 import { run_board_paint } from './run-board-paint'
 import type { Shared } from './run-board-serve-hub'
+import { run_board_sound_option } from './run-board-sound-option'
 import type { BoardPorts } from './run-board-state'
 import type { Theme } from './run-board-theme-defs'
 import type { ThemeValue } from './run-board-theme-run'
@@ -19,7 +20,11 @@ import type { ThemeValue } from './run-board-theme-run'
 // keeps in its browser: it starts from what the page read out of its storage, and sends a `save`
 // message where the terminal board would write. Nothing of a browser is kept here.
 //
-// A view is silent: the sound is the server's. A browser whose socket has more queued than
+// The sound plays on the server's machine, of one view at a time (`run-board-serve-hub.ts`): a view
+// sounds as a terminal board does while it is the speaker and is silent otherwise. A Ctrl-C stripped
+// chunk and a key the board drops still make the view the speaker.
+//
+// A browser whose socket has more queued than
 // `MAX_QUEUED_BYTES` is sent no frame until the queue empties, then a whole one.
 
 // A control message as text, or the board's bytes.
@@ -141,8 +146,9 @@ function viewer_keys(on_data: (chunk: string) => void): (chunk: string) => void 
 	}
 }
 
-function keys_of(state: ViewState, store: KeyInput['store']): KeyInput {
+function keys_of(host: ViewHost, state: ViewState, store: KeyInput['store']): KeyInput {
 	return {
+		is_heard: () => host.shared.is_heard(state),
 		is_tty: true,
 		raw: ignore,
 		listen: (on_data) => {
@@ -170,10 +176,8 @@ function ports_of(host: ViewHost, viewer: Viewer, state: ViewState, seat: Seat):
 		size: () => state.size,
 		is_tty: true,
 		color_depth: () => run_board_paint.RGB_COLOR_DEPTH,
-		keys: keys_of(state, store_of(host, viewer, seat.stored)),
-		gather: host.shared.read,
-		cue: undefined,
-		typing_sound: undefined,
+		keys: keys_of(host, state, store_of(host, viewer, seat.stored)),
+		gather: async () => await host.shared.read(state),
 		sleep: async (ms) => {
 			await sleep(ms, undefined, { signal: state.ending.signal })
 		},
@@ -188,22 +192,40 @@ function theme_of(host: ViewHost, stored: Stored): Theme | undefined {
 	return stored.theme === '' ? undefined : stored.theme
 }
 
+// What the view's theme decides: its icons, and a trill of its own in that theme's voice where the
+// server sounds one at all (`--sound off` sounds none). The trill, the theme's score and the cue all
+// play under the view's keys, which are heard only while the view is the speaker
+// (`run-board-serve-hub.ts`), so many views sound as one board.
+function look_of(
+	host: ViewHost,
+	theme: Theme | undefined,
+): Pick<BoardPorts, 'icons' | 'typing_sound'> {
+	const is_trilled = host.board.typing_sound !== undefined
+
+	return {
+		icons: run_board_icons.following(host.board.icons, host.theme, theme),
+		typing_sound: is_trilled ? run_board_sound_option.typing_sound_of(theme) : undefined,
+	}
+}
+
 // The view drawn until its socket closes. A view that fails otherwise — `watch` only returns by
 // throwing — is told as a failed redraw is and its socket closed, so the page says so and starts a new
 // view; the other views and the server draw on.
 async function drawn(host: ViewHost, viewer: Viewer, state: ViewState, seat: Seat): Promise<void> {
 	const theme = theme_of(host, seat.stored)
-	const icons = run_board_icons.following(host.board.icons, host.theme, theme)
+	const look = look_of(host, theme)
+	const leave = host.shared.join(state)
 
 	try {
 		await run_board_live.watch(
-			{ ...ports_of(host, viewer, state, seat), icons },
+			{ ...ports_of(host, viewer, state, seat), ...look },
 			theme,
 			host.failed,
 		)
 	} catch (error) {
 		if (!state.ending.signal.aborted) host.failed?.(error)
 	} finally {
+		leave()
 		viewer.close()
 	}
 }
@@ -222,7 +244,11 @@ function open(host: ViewHost, viewer: Viewer, seat: Seat): View {
 	void drawn(host, viewer, state, seat)
 
 	return {
-		key: (chunk) => state.on_key?.(chunk),
+		// The view typed on is the one heard from here on, the key's own sound first.
+		key: (chunk) => {
+			host.shared.speak(state)
+			state.on_key?.(chunk)
+		},
 		// The size is said before the frames drawn at it, so the page resizes between the two.
 		resize: (size) => {
 			state.size = size
