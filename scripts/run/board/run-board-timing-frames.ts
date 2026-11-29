@@ -5,6 +5,8 @@
 // sum and most, never as the frames themselves, so a board timed for days holds no more than one timed
 // for a second.
 
+import type { BoardPorts, DrawKind } from './run-board-state'
+
 type Row = [string, string]
 
 // One measure's running sum and most over the frames drawn so far.
@@ -18,6 +20,13 @@ interface FrameStats {
 	count: number
 	compose_ms: Aggregate
 	bytes: Aggregate
+}
+
+// Runs `draw`, timed where the ports time draws. It stands here, with nothing of `--timing`'s probes
+// beside it, so the frame loop — which runs in a browser too (joshuafolkken/kit#9182) — times a draw
+// without them.
+function drawn<T>(ports: Pick<BoardPorts, 'time_draw'>, kind: DrawKind, draw: () => T): T {
+	return ports.time_draw === undefined ? draw() : ports.time_draw(kind, draw)
 }
 
 const COMPOSE_ROW = 'frame compose'
@@ -84,7 +93,7 @@ function rows(stats: FrameStats): Array<Row> {
 	]
 }
 
-const run_board_timing_frames = { BYTES_ROW, COMPOSE_ROW, framed, fresh, rows, stop, watch }
+const run_board_timing_frames = { BYTES_ROW, COMPOSE_ROW, drawn, framed, fresh, rows, stop, watch }
 
 export { run_board_timing_frames }
 export type { FrameStats }

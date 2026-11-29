@@ -16,6 +16,7 @@ import { run_board_gather_thread } from './run-board-gather-thread'
 import { run_board_heap } from './run-board-heap'
 import { run_board_live } from './run-board-live'
 import { run_board_look, type BoardLook } from './run-board-look'
+import { run_board_open_url } from './run-board-open-url'
 import { run_board_output_hold } from './run-board-output-hold'
 import { run_board_saved_state } from './run-board-saved-state'
 import { run_board_screen } from './run-board-screen'
@@ -63,6 +64,8 @@ const LIVE_PORTS: Omit<BoardPorts, 'gather'> = {
 	now: () => Date.now(),
 	...run_board_write_port.port_of(run_board_output_hold.terminal),
 	link: run_board_gather_record.link,
+	open_url: run_board_open_url.open_url,
+	tick,
 	is_tty: process.stdout.isTTY,
 	// Read on every redraw, so a resized pane is fitted on the next one.
 	size: () => ({ rows: process.stdout.rows, columns: process.stdout.columns }),

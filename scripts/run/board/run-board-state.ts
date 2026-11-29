@@ -49,6 +49,10 @@ interface BoardPorts {
 	// The reads off this machine a redraw draws from (`run-board-gather.ts`): a live board's come from
 	// a worker thread, so no read stops its spinner, with the GitHub reads it folded over them.
 	gather: (pace: Pace) => Promise<BoardGather>
+	// joshuafolkken/kit#9182: the redraw a live board steps by each second (`run-board-live.ts` → `watch`,
+	// which needs one): a terminal's is `run-board-tick.ts`'s, which draws the frame from the round; a
+	// browser's takes the frame its server drew (`run-board-web-tick.ts`).
+	tick?: Tick | undefined
 	// The gather worker's heap, which only `--timing` reads (`run-board-heap.ts`); none where no worker
 	// gathers.
 	worker_heap?: WorkerHeap | undefined
@@ -156,6 +160,9 @@ interface BoardPorts {
 // `background` launches the GitHub reads and draws without them; `settled` waits for them before
 // drawing.
 type Pace = 'background' | 'settled'
+
+// One redraw: the state after it, its frame written through `ports`.
+type Tick = (state: BoardState, ports: BoardPorts, pace?: Pace) => Promise<BoardState>
 
 // The last reads off this machine, then what the board folds over them — the data a redraw draws
 // from, apart from what the frame itself keeps between redraws (`BoardView`).
@@ -327,4 +334,5 @@ export type {
 	FetchKey,
 	Pace,
 	StallStage,
+	Tick,
 }

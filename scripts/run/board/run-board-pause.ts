@@ -5,6 +5,7 @@ import { run_event_retry } from '#scripts/run/event/run-event-retry'
 import { run_park_body } from '#scripts/run/park/run-park-body'
 import { z } from 'zod'
 import type { RowReason } from './run-board-layout'
+import { run_board_pause_words } from './run-board-pause-words'
 import type { ItemStatus } from './run-board-status'
 
 const url_schema = z
@@ -32,7 +33,7 @@ interface PauseRead {
 
 // joshuafolkken/kit#8592: no stop names a reason, so the row says what a person does next, in the
 // `person:` form a stop's next action takes (`issue-outcome.ts`).
-const FALLBACK = 'person: read the issue and decide (no stop recorded)'
+const { FALLBACK } = run_board_pause_words
 
 // A next action the comment records about itself, as a `run:stalled` park does (joshuafolkken/kit#7852);
 // a backfill citing another comment is that stop's reason, never a stop of its own.

@@ -1,25 +1,24 @@
 import { poll } from '#scripts/lib/poll'
 import { run_board_fold } from './run-board-fold'
 import { run_board_frame_loop, type FrameScreen } from './run-board-frame-loop'
-import { run_board_header } from './run-board-header'
 import { run_board_icons } from './run-board-icons'
 import { run_board_keys, type KeyReading } from './run-board-keys'
 import { run_board_labels } from './run-board-labels'
+import { run_board_lamps } from './run-board-lamps'
 import { run_board_live_sound, type Shown } from './run-board-live-sound'
 import { run_board_mouse } from './run-board-mouse'
 import { run_board_paint } from './run-board-paint'
 import { run_board_repaint } from './run-board-repaint'
 import { run_board_screen, type Joint, type Screen } from './run-board-screen'
 import { run_board_spin } from './run-board-spin'
-import type { BoardPorts, BoardState } from './run-board-state'
+import { run_board_state, type BoardPorts, type BoardState, type Tick } from './run-board-state'
 import { run_board_theme, type Theme } from './run-board-theme'
 import { run_board_theme_demo_sound } from './run-board-theme-demo-sound'
 import { run_board_theme_keys } from './run-board-theme-keys'
 import { run_board_theme_registry } from './run-board-theme-registry'
 import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
-import { run_board_tick } from './run-board-tick'
-import { run_board_tick_draw } from './run-board-tick-draw'
 import { run_board_type_rows, type Typing } from './run-board-type-rows'
+import { run_board_warning } from './run-board-warning'
 
 // The live `josh run:board` loop: the alternate screen entered and left, and a frame redrawn on every
 // second with its spinners turned between. `run-board-cli.ts` chooses the board and hands a live one
@@ -29,7 +28,7 @@ import { run_board_type_rows, type Typing } from './run-board-type-rows'
 
 const TRAILING_NEWLINE = /\n$/u
 const REDRAW_WORD = 'redraw'
-const { FRESH_STATE, tick } = run_board_tick
+const { FRESH_STATE } = run_board_state
 const { WORDS } = run_board_labels
 const { trill_of, typed_end_of } = run_board_live_sound
 // The theme a board launched in none draws its base look as, once demo mode switches it to a work: every
@@ -55,6 +54,7 @@ type Failed = (cause: unknown) => void
 // What the redraws start from: where the last frame drawn is kept for the failure warning, who is told
 // of a failed tick, and the typing the rows start from.
 interface Start {
+	tick: Tick
 	last: LastFrame
 	failed?: Failed | undefined
 	typing: Typing
@@ -208,7 +208,7 @@ function current(looks: Looks): BoardPorts {
 	if (run === undefined) return looks.themed
 	if (!run_board_theme_run.is_drawn(run)) return looks.plain
 
-	return run_board_tick_draw.has_lamps(looks.themed) ? looks.themed : looks.plain
+	return run_board_lamps.shows_panel(looks.themed) ? looks.themed : looks.plain
 }
 
 // A failed tick is told to `failed` (`run-board-exit-record.ts`), and the last frame drawn is drawn
@@ -220,7 +220,7 @@ function on_failure(looks: Looks, framings: Framings, last: LastFrame, failed?: 
 		if (last.text === undefined) return
 		const ports = current(looks)
 		const framing = ports === looks.plain ? framings.plain : framings.themed
-		const warning = run_board_header.warning_of(REDRAW_WORD, ports.now(), reason_of(error))
+		const warning = run_board_warning.warning_of(REDRAW_WORD, ports.now(), reason_of(error))
 
 		framing.sink(framing.wrap(warned(last.text, warning ?? '')))
 	}
@@ -248,6 +248,7 @@ function drawing_of(
 // A tick drawing each frame, the plan read in the background so the first is drawn without waiting on
 // GitHub, in the look the theme run shows this second.
 function ticker(looks: Looks, screen: Screen, start: Start, frame_screen: FrameScreen): Step {
+	const { tick } = start
 	const themed = drawing_of(looks.themed, screen, start, frame_screen)
 	const plain = drawing_of(looks.plain, screen, start, frame_screen)
 	const framings = {
@@ -348,12 +349,22 @@ function keys_of(ports: BoardPorts, run: ThemeRun | undefined): KeyReading {
 	})
 }
 
+const NO_TICK = 'run:board: a watched board needs its `tick` port'
+
+// The redraw a watched board steps by; a board handed over without one cannot be drawn at all.
+function tick_of(board: BoardPorts): Tick {
+	if (board.tick === undefined) throw new Error(NO_TICK)
+
+	return board.tick
+}
+
 // The board as it opens: its theme run where one draws it, its themed ports and joint, and its keys.
 interface Opened {
 	run: ThemeRun | undefined
 	ports: BoardPorts
 	joint: Joint
 	keys: KeyReading
+	tick: Tick
 }
 
 // joshuafolkken/kit#8917: a board a theme run draws is drawn in the base look its theme host reads back
@@ -367,15 +378,19 @@ function opened(board: BoardPorts, theme: Theme | undefined): Opened {
 	const joined = run === undefined ? themed_joint(clickable) : run_joint(clickable, theme)
 	const ports = repainted(joined.ports, run)
 
-	return { run, ports, joint: joined.joint, keys: keys_of(ports, run) }
+	return { run, ports, joint: joined.joint, keys: keys_of(ports, run), tick: tick_of(board) }
 }
 
 // A signal leaves through `on_exit`; a failure outside the redraws leaves before its error is printed, so
 // the error lands on the normal screen rather than vanishing with the alternate one, and a failed redraw
 // is told to `failed` and drawn on past (`surviving`). The board arrives without its theme and is themed
 // here, where each frame is restyled before its screen control bytes are added (`on_screen`).
+//
+// joshuafolkken/kit#9182: each second is drawn by the board's `tick` port — a terminal's reads the round
+// and draws its frame, a browser's takes the frame its server drew — so everything else here runs
+// alike wherever the board is watched.
 async function watch(board: BoardPorts, theme: Theme | undefined, failed?: Failed): Promise<void> {
-	const { run, ports, joint, keys } = opened(board, theme)
+	const { run, ports, joint, keys, tick } = opened(board, theme)
 	const screen = run_board_screen.screen_of('live', ports.hits !== undefined)
 	const leave = leaver(ports, screen, keys, joint)
 	const themed = { ...live_ports(ports, keys, run), opened_ms: ports.now() }
@@ -386,6 +401,7 @@ async function watch(board: BoardPorts, theme: Theme | undefined, failed?: Faile
 	try {
 		await run_board_live_sound.ready(themed, keys, shown_of(run))
 		await redraw_forever({ themed, plain: plain_of(themed) }, screen, {
+			tick,
 			last: { text: undefined },
 			failed,
 			typing: run_board_type_rows.NO_TYPING,

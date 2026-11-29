@@ -1,4 +1,3 @@
-import { styleText } from 'node:util'
 import type { BudgetWait } from '#scripts/gate/core-wait'
 import type { LaneAnswer } from '#scripts/lane/lane-capacity'
 import type { RunActivity } from './run-board-activity'
@@ -24,13 +23,13 @@ import type { SessionOperations } from './run-board-operation-read'
 import type { ProcessGroups } from './run-board-process-groups'
 import type { QuotaHold, QuotaView } from './run-board-render-quota'
 import { run_board_render_slot } from './run-board-render-slot'
-import { run_board_render_title } from './run-board-render-title'
 import { run_board_row_key } from './run-board-row-key'
 import type { SeatRead } from './run-board-seat'
 import { run_board_setup } from './run-board-setup'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 import type { LaneUsages, UsageScale } from './run-board-usage'
 import type { UsualTimes } from './run-board-usual'
+import { run_board_warning } from './run-board-warning'
 
 // The top of `run:board`: whether the run is moving, how long it has run, how fresh its last event is,
 // and how far through the plan it is (`lanes_tail`, the lanes rule's end, joshuafolkken/kit#8514). Every
@@ -47,14 +46,11 @@ import type { UsualTimes } from './run-board-usual'
 // line that changes shape. A value not read yet is drawn `-`, never `0`, so a header still loading
 // reads as unknown rather than as an empty run.
 
-const { HEADER_ICONS, STATE_ICONS, minute_of } = run_board_labels
+const { HEADER_ICONS, STATE_ICONS } = run_board_labels
 const { cell_of } = run_board_render_slot
-const { title_of } = run_board_render_title
 const { now_text, time_parts } = run_board_header_time
 const { clocks_of } = run_board_clocks
 const notice_of = run_board_header_notice.part_of
-// The columns a failed read's reason is cut to, so the header keeps its line.
-const REASON_LIMIT = 40
 const UNKNOWN = '-'
 // The age of a saved plan (joshuafolkken/kit#8219); a theme draws it as its glyph table says.
 const SAVED_ICON = '🕘'
@@ -197,14 +193,8 @@ function mark_of(header: MarkHeader, running: number): RunMark {
 	return running > 0 ? 'running' : quiet_mark(header)
 }
 
-// A read is said only when it failed — the board otherwise keeps quiet about a routine read — and why,
-// where that is known, cut so it never pushes the line past its pane.
-function warning_of(word: string, failed: number | undefined, reason?: string): string | undefined {
-	if (failed === undefined) return undefined
-	const why = reason === undefined || reason === '' ? '' : ` ${title_of(reason, REASON_LIMIT)}`
-
-	return styleText('yellow', `${HEADER_ICONS.warning} ${word} ${minute_of(failed)}${why}`)
-}
+// A failed read's line is `run-board-warning.ts`'s.
+const { warning_of } = run_board_warning
 
 // A plan read in flight turns the spinner after ⏳ and says nothing more; a
 // frame that is not a terminal's has no spinner, and draws nothing for it.
