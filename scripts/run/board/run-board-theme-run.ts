@@ -60,6 +60,13 @@ interface DemoMode {
 	over?: ThemeTimeline
 }
 
+// The latest start tick seen of each kind of event, and the timeline they are on: demo mode's or the
+// board's own. The two count their starts apart, so one's starts say nothing of the other's.
+interface EventStarts {
+	is_demo: boolean
+	starts: Partial<Record<EventKind, number>>
+}
+
 interface ThemeRun {
 	value: ThemeValue
 	registry: ThemeRegistry
@@ -75,9 +82,9 @@ interface ThemeRun {
 	// how far into the opening its last frame was.
 	opening_sound: OpeningSounds
 	sound_ms: number | undefined
-	// The start tick of the last event of each kind its sound was played for, and the last part sounded
-	// (`run-board-theme-notice-sound.ts`).
-	event_starts?: Partial<Record<EventKind, number>>
+	// The start tick of the last event of each kind its sound was played for, on the timeline they were
+	// read from, and the last part sounded (`run-board-theme-notice-sound.ts`).
+	event_starts?: EventStarts
 	part_sounded?: PlayingPart
 	// Counts the switches of what the board shows — demo mode entered or left, a work picked — so the
 	// second drawing the old look ends and the board is redrawn in the new one at once; the board's own
@@ -278,4 +285,4 @@ const run_board_theme_run = {
 }
 
 export { run_board_theme_run }
-export type { Built, OpeningSounds, PlayingPart, ThemeRegistry, ThemeRun, ThemeValue }
+export type { Built, EventStarts, OpeningSounds, PlayingPart, ThemeRegistry, ThemeRun, ThemeValue }
