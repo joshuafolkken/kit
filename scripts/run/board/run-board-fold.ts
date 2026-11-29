@@ -13,6 +13,7 @@ import { run_board_lamps, type PanelSpan } from './run-board-lamps'
 import { run_board_pinned_footer } from './run-board-pinned-footer'
 import { run_board_render_section } from './run-board-render-section'
 import { run_board_spot } from './run-board-spot'
+import type { BoardPorts } from './run-board-state'
 
 // A live `run:board`'s sections folded and unfolded by one key each (joshuafolkken/kit#4172): every
 // section starts as the last board left it, and what a person folds is saved to `~/.claude/josh/board.json`
@@ -39,7 +40,24 @@ const KEY_OF_SECTION: ReadonlyMap<SectionKey, string> = new Map(
 	Array.from(SECTION_KEYS, ([key, section]) => [section, key] as const),
 )
 const { OPEN_MARK } = run_board_render_section
-const KEYS_LINE = ` ${[...SECTION_KEYS.keys()].join(' ')}: fold · ${ALL_KEY}: all · ${SOUND_KEY}: sound · Ctrl-C: quit`
+const SOUND_ITEM = `${SOUND_KEY}: sound`
+
+// The key line with its sound item drawn as `sound`.
+function keys_line(sound: string): string {
+	return ` ${[...SECTION_KEYS.keys()].join(' ')}: fold · ${ALL_KEY}: all · ${sound} · Ctrl-C: quit`
+}
+
+const KEYS_LINE = keys_line(SOUND_ITEM)
+
+// What a board's footer names under its frame: the keys where a person folds, `s: sound` marked for a
+// click as `s` where the board reads clicks (joshuafolkken/kit#9198); none where nothing is folded.
+function keys_of(ports: Pick<BoardPorts, 'folded' | 'hits'>): Array<string> {
+	if (ports.folded === undefined) return []
+
+	if (ports.hits === undefined) return [KEYS_LINE]
+
+	return [keys_line(run_board_hit_mark.marked(SOUND_KEY, SOUND_ITEM))]
+}
 
 // The live terminal a frame is kept within, the footer the frame ends on and gives way first, and the
 // sections a person folded; none for a frame that is not redrawn in place, which is drawn as it was.
@@ -333,7 +351,7 @@ function bounded(parts: FrameParts, bounds: FrameBounds): Array<string> {
 	return run_board_pinned_footer.fitted(lamped_parts(ruled), bounds)
 }
 
-const run_board_fold = { KEYS_LINE, SECTIONS, SOUND_KEY, bounded, fold_parts, toggled }
+const run_board_fold = { KEYS_LINE, SECTIONS, SOUND_KEY, bounded, fold_parts, keys_of, toggled }
 
 export { run_board_fold }
 export type { FrameBounds }

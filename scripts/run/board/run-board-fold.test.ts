@@ -17,7 +17,7 @@ import { run_board_render_section } from './run-board-render-section'
 // joshuafolkken/kit#4172: a live board's sections fold and unfold with one key each; a folded section
 // is one ▸ line saying what it holds, and the lines it gave up go to the other sections.
 
-const { KEYS_LINE, bounded, fold_parts, toggled } = run_board_fold
+const { KEYS_LINE, bounded, fold_parts, keys_of, toggled } = run_board_fold
 const { columns_rule, heading_lines, keyed } = run_board_render_section
 const { width_of } = run_board_fit
 const HEADER = ['state']
@@ -340,5 +340,30 @@ describe('run_board_fold.fold_parts clickable', () => {
 describe('run_board_fold.KEYS_LINE', () => {
 	it('names every key once', () => {
 		expect(KEYS_LINE).toBe(' t u l p f q w d: fold · a: all · s: sound · Ctrl-C: quit')
+	})
+})
+
+// joshuafolkken/kit#9198: the footer's key line, its sound item marked where the board reads clicks.
+function none_folded(): ReadonlySet<SectionKey> {
+	return NONE
+}
+
+describe('run_board_fold.keys_of', () => {
+	const hits = { current: { hits: [], columns: 0 } }
+
+	it('names no key where nothing is folded', () => {
+		expect(keys_of({ folded: undefined, hits })).toStrictEqual([])
+	})
+
+	it('names the key line as written where the board reads no click', () => {
+		expect(keys_of({ folded: none_folded })).toStrictEqual([KEYS_LINE])
+	})
+
+	it('marks only s: sound for a click as s, drawn as the key line', () => {
+		const [line = ''] = keys_of({ folded: none_folded, hits })
+		const read = run_board_hit.hits_in([line], [1])
+
+		expect(run_board_hit_mark.unmarked(line)).toBe(KEYS_LINE)
+		expect(read.map((hit) => hit.action)).toStrictEqual(['s'])
 	})
 })
