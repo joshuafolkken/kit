@@ -13,6 +13,9 @@ import { run_board_serve_logo } from './run-board-serve-logo'
 // asks for less motion. The logo is embedded (`run-board-serve-logo.ts`, generated from the image), so
 // it needs no route and no file beside the bundle.
 
+// The title under the logo, in the board's own monospace, and the smaller line under it that says the
+// splash wants a tap.
+const SPLASH_TITLE = 'JOSH-KIT'
 const SPLASH_LINE = 'Tap or click to start'
 const LOGO_SRC = `data:${run_board_serve_logo.LOGO_TYPE};base64,${run_board_serve_logo.LOGO_BASE64}`
 
@@ -28,14 +31,20 @@ const SPLASH_STYLE = `
 #splash.leaving { opacity: 0; pointer-events: none; }
 #splash[hidden] { display: none; }
 #splash img { width: min(400px, 56vmin); height: auto; border-radius: 12px; }
-#splash p { margin: 0; }
-#splash:focus-visible p { text-decoration: underline; }
+#splash p { margin: 0; white-space: nowrap; }
+#splash-title {
+	color: #fff; font: 700 clamp(20px, 7vmin, 40px)/1.1 Menlo, Monaco, "SF Mono", Consolas, "DejaVu Sans Mono", monospace;
+	letter-spacing: .32em; margin-right: -.32em;
+}
+#splash-hint { color: #9a9a9a; font-size: clamp(12px, 3.6vmin, 16px); }
+#splash:focus-visible #splash-hint { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { #splash { transition: none; } }
 `
 
-const SPLASH_HTML = `<div id="splash" role="button" tabindex="0" aria-label="josh run:board — ${SPLASH_LINE.toLowerCase()}">
+const SPLASH_HTML = `<div id="splash" role="button" tabindex="0" aria-label="${SPLASH_TITLE} — ${SPLASH_LINE.toLowerCase()}">
 <img src="${LOGO_SRC}" width="400" height="400" alt="LF">
-<p>${SPLASH_LINE}</p>
+<p id="splash-title">${SPLASH_TITLE}</p>
+<p id="splash-hint">${SPLASH_LINE}</p>
 </div>`
 
 // `board_splash.wait(begin)`: `begin` is run once, inside the gesture that passes the splash.
@@ -74,6 +83,12 @@ const board_splash = (() => {
 })()
 `
 
-const run_board_serve_splash = { SPLASH_HTML, SPLASH_LINE, SPLASH_SCRIPT, SPLASH_STYLE }
+const run_board_serve_splash = {
+	SPLASH_HTML,
+	SPLASH_LINE,
+	SPLASH_SCRIPT,
+	SPLASH_STYLE,
+	SPLASH_TITLE,
+}
 
 export { run_board_serve_splash }
