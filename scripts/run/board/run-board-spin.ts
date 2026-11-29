@@ -1,6 +1,7 @@
 import { MS_PER_SECOND } from '#scripts/lib/timeouts'
 import type { TerminalSize } from './run-board-fit'
 import { run_board_frame_loop, type FrameScreen } from './run-board-frame-loop'
+import { run_board_hit, type HitMap } from './run-board-hit'
 import { run_board_lamp_spots, type Lamp } from './run-board-lamp-spots'
 import { run_board_layer, type Layer } from './run-board-layer'
 import { run_board_layer_spin } from './run-board-layer-spin'
@@ -29,12 +30,13 @@ const { colons_of } = run_board_spin_turn
 const REDRAW_MS = MS_PER_SECOND
 
 // The frame's lines as written, its spinners' spots, its keyed rows on screen, without their keys, and
-// its lamps (`run-board-lamp-spots.ts`).
+// its lamps (`run-board-lamp-spots.ts`) and the spans a click acts on (`run-board-hit.ts`).
 interface Spun {
 	lines: Array<string>
 	spots: Array<Spot>
 	keyed: Array<KeyedLine>
 	lamps: Array<Lamp>
+	hits: HitMap
 }
 
 // The terminal a frame is spun for; none, an unbounded screen.
@@ -67,6 +69,7 @@ function spun(lines: ReadonlyArray<string>, frame: string, { size }: SpinView = 
 		spots: marks_in(lines, SPOT, starts, { rows, columns }),
 		keyed: drawn.keyed.filter((line) => can_type(line, rows, columns)),
 		lamps: on_screen(run_board_lamp_spots.lamps_in(lines, starts, columns), rows),
+		hits: { hits: on_screen(run_board_hit.hits_in(lines, starts), rows), columns },
 	}
 }
 

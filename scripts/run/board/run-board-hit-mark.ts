@@ -1,0 +1,25 @@
+// joshuafolkken/kit#9191: a span of a live `run:board` frame a click acts on — a demo footer item, a
+// section head's mark and title, a link — led by the action it takes between private-use characters no
+// terminal draws, and closed after its text. The marks count as no columns (`run-board-fit.ts`), are read
+// off the final fitted frame (`run-board-hit.ts`) and are taken out before the frame is written
+// (`run-board-spot.ts`). `run-board-spot.ts` and `run-board-row-key.ts` hold E000–E008.
+
+const OPEN = '\u{E009}'
+const SPLIT = '\u{E00A}'
+const CLOSE = '\u{E00B}'
+const MARK = new RegExp(`${OPEN}[^${SPLIT}]*${SPLIT}|${CLOSE}`, 'gu')
+// A line holding a mark: an open one alone counts, as a line cut inside a span holds no close.
+const ANY_MARK = new RegExp(`[${OPEN}${CLOSE}]`, 'u')
+
+// `text` a click acts on with `action`: a key a person could type, or a URL to open.
+function marked(action: string, text: string): string {
+	return `${OPEN}${action}${SPLIT}${text}${CLOSE}`
+}
+
+function unmarked(line: string): string {
+	return ANY_MARK.test(line) ? line.replaceAll(MARK, '') : line
+}
+
+const run_board_hit_mark = { MARK, OPEN, SPLIT, marked, unmarked }
+
+export { run_board_hit_mark }

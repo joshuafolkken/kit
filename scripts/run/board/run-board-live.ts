@@ -6,6 +6,7 @@ import { run_board_icons } from './run-board-icons'
 import { run_board_keys, type KeyReading } from './run-board-keys'
 import { run_board_labels } from './run-board-labels'
 import { run_board_live_sound, type Shown } from './run-board-live-sound'
+import { run_board_mouse } from './run-board-mouse'
 import { run_board_paint } from './run-board-paint'
 import { run_board_repaint } from './run-board-repaint'
 import { run_board_screen, type Joint, type Screen } from './run-board-screen'
@@ -413,7 +414,8 @@ interface Opened {
 // Ctrl-C leaving at once.
 function opened(board: BoardPorts, theme: Theme | undefined): Opened {
 	const run = run_board_theme_registry.run_of(theme, board.is_tty ? board_depth(board) : 0)
-	const joined = themed_joint(board, run === undefined ? undefined : (theme ?? BASE_THEME))
+	const look = run === undefined ? undefined : (theme ?? BASE_THEME)
+	const joined = themed_joint(run_board_mouse.clickable(board), look)
 	const ports = repainted(joined.ports, run)
 
 	return { run, ports, joint: joined.joint, keys: keys_of(ports, run) }

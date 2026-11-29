@@ -1,4 +1,5 @@
 import { run_board_fit } from './run-board-fit'
+import { run_board_hit_mark } from './run-board-hit-mark'
 
 // The placeholder a live `run:board` frame is rendered with where a spinner goes, and a line drawn with
 // a spinner frame in each. A private-use character one column wide, as a spinner frame is, so the frame
@@ -36,7 +37,8 @@ function spot_at(line: string, index: number, row: number, columns: number): Spo
 }
 
 function drawn(line: string, frame: string): string {
-	return line
+	return run_board_hit_mark
+		.unmarked(line)
 		.split(SPOT)
 		.join(frame)
 		.split(TICK)

@@ -1,5 +1,6 @@
 import { stripVTControlCharacters } from 'node:util'
 import string_width from 'string-width'
+import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
 import { run_board_row_key } from './run-board-row-key'
 
@@ -162,14 +163,16 @@ function measured(plain: string): number {
 	return PRINTABLE_ASCII.test(plain) ? plain.length : string_width(plain)
 }
 
-// The columns a line takes on screen: its color escapes and its row's key take none, an emoji two.
+// The columns a line takes on screen: its color escapes, its row's key and its click marks take none,
+// an emoji two.
 function width_of(line: string): number {
 	const known = widths.get(line)
 
 	if (known !== undefined) return known
 	if (widths.size >= WIDTHS_KEPT) widths.clear()
 
-	const width = measured(stripVTControlCharacters(run_board_row_key.without_key(line)))
+	const bare = run_board_hit_mark.unmarked(run_board_row_key.without_key(line))
+	const width = measured(stripVTControlCharacters(bare))
 
 	widths.set(line, width)
 

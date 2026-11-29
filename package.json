@@ -294,6 +294,7 @@
 		"import-meta-resolve": "^4.2.0",
 		"js-yaml": "^5.5.0",
 		"jsonc-parser": "^3.3.1",
+		"open": "^11.0.4",
 		"ora": "^10.0.0",
 		"run-parallel": "^1.2.0",
 		"semver": "^7.8.6",

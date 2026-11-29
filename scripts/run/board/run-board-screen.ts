@@ -28,6 +28,10 @@ const ERASE_BELOW = `${ESC}J`
 const ERASE_LINE = `${ESC}K`
 const SYNC_ON = `${ESC}?2026h`
 const SYNC_OFF = `${ESC}?2026l`
+// joshuafolkken/kit#9191: the terminal reports a press and a release of a mouse button, never a move,
+// in SGR form (`run-board-mouse.ts`), while the live board is open.
+const MOUSE_ON = `${ESC}?1000h${ESC}?1006h`
+const MOUSE_OFF = `${ESC}?1000l${ESC}?1006l`
 
 // joshuafolkken/kit#8125: bytes a terminal draws only once all have arrived (DEC 2026), so no
 // half-written state shows; a terminal without it ignores the markers. Nothing to write stays nothing.
@@ -115,10 +119,10 @@ function unchanged(text: string): string {
 }
 
 const LIVE: Screen = {
-	enter: `${ALTERNATE_SCREEN_ON}${CURSOR_HIDE}${CURSOR_SECOND_ROW}`,
+	enter: `${ALTERNATE_SCREEN_ON}${MOUSE_ON}${CURSOR_HIDE}${CURSOR_SECOND_ROW}`,
 	frame: overwritten_synced,
 	held: wiped,
-	leave: `${CURSOR_SHOW}${ALTERNATE_SCREEN_OFF}`,
+	leave: `${CURSOR_SHOW}${MOUSE_OFF}${ALTERNATE_SCREEN_OFF}`,
 }
 
 const PLAIN: Screen = { enter: '', frame: unchanged, held: unchanged, leave: '' }

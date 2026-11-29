@@ -2,6 +2,8 @@ import { stripVTControlCharacters } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_demo_footer } from './run-board-demo-footer'
 import { run_board_fit } from './run-board-fit'
+import { run_board_hit } from './run-board-hit'
+import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_theme_events } from './run-board-theme-events'
 import { run_board_theme_layer } from './run-board-theme-layer'
 import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
@@ -180,5 +182,21 @@ describe('run_board_demo_footer.rows_of in a narrow pane', () => {
 
 		expect(rows.length).toBeGreaterThan(2)
 		expect(rows.every((row) => run_board_fit.height_of(row, TINY) === 1)).toBe(true)
+	})
+})
+
+describe('run_board_demo_footer.rows_of clickable', () => {
+	// A letter's work is named by its key in capitals, and typed in lower case.
+	it.each([PANE_COLUMNS, NARROW])('acts on each key as typed at %i columns', (columns) => {
+		const run = demo_run('trace')
+		const rows = run_board_demo_footer.rows_of(run, columns, true) ?? []
+		const starts = rows.map((_, index) => index + 1)
+
+		expect(run_board_hit.hits_in(rows, starts).map((hit) => hit.action)).toStrictEqual(
+			ITEMS.map((item) => item.charAt(0).toLowerCase()),
+		)
+		expect(rows.map((row) => run_board_hit_mark.unmarked(row))).toStrictEqual(
+			run_board_demo_footer.rows_of(run, columns),
+		)
 	})
 })

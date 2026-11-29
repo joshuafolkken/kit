@@ -5,6 +5,7 @@ import type { SectionKey, TerminalSize } from './run-board-fit'
 import type { FrameBounds } from './run-board-fold'
 import { run_board_header, type BoardHeader } from './run-board-header'
 import { run_board_header_defcon } from './run-board-header-defcon'
+import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
 import { run_board_lamps } from './run-board-lamps'
 import type { BoardLayout } from './run-board-layout'
@@ -32,6 +33,7 @@ type DrawPorts = Pick<
 	| 'write'
 	| 'write_drawn'
 	| 'link'
+	| 'hits'
 	| 'is_tty'
 	| 'form'
 	| 'types_rows'
@@ -130,8 +132,9 @@ function folded_of(ports: DrawPorts): ReadonlySet<SectionKey> | undefined {
 // ends on demo mode's own, pinned (`run-board-demo-footer.ts`).
 function bounds_of(ports: DrawPorts): FrameBounds {
 	const size = ports.size?.()
-	const bounds = { size, footer: ports.footer, folded: folded_of(ports) }
-	const pinned_footer = run_board_demo_footer.rows_of(ports.theme_run, size?.columns)
+	const is_clickable = ports.hits !== undefined
+	const bounds = { size, footer: ports.footer, folded: folded_of(ports), is_clickable }
+	const pinned_footer = run_board_demo_footer.rows_of(ports.theme_run, size?.columns, is_clickable)
 
 	return pinned_footer === undefined ? bounds : { ...bounds, pinned_footer }
 }
@@ -152,6 +155,20 @@ function has_lamps(ports: Pick<DrawPorts, 'types_rows' | 'is_live' | 'theme' | '
 	const is_live = ports.types_rows === true || ports.is_live === true
 
 	return is_live && ports.theme !== undefined && ports.is_tty && run_board_lamps.is_colored()
+}
+
+// joshuafolkken/kit#8476: the clocks' colons found as the theme draws them, in its colors and in the
+// icons every write draws (joshuafolkken/kit#8505), so the restyle reuses those writes' cache.
+function colons_of(
+	lines: ReadonlyArray<string>,
+	{ theme, icons }: Pick<DrawPorts, 'theme' | 'icons'>,
+	size: TerminalSize | undefined,
+): Array<Spot> {
+	const themed = lines.map((line) =>
+		run_board_theme.restyle(theme, run_board_hit_mark.unmarked(line), icons),
+	)
+
+	return run_board_spin.colons_in(themed, size)
 }
 
 // The frame under `header` with its spinners drawn at this moment's frame, and where they are on screen;
@@ -175,13 +192,10 @@ function frame_of(display: BoardDisplay, header: LaidHeader, redraw: Redraw): Dr
 	})
 	const spinner = run_board_labels.spinner_of(redraw.now_ms)
 	const spun = run_board_spin.spun(lines, spinner, { size: bounds.size })
-	// joshuafolkken/kit#8476: the clocks' colons found as the theme draws them, in its colors and in the
-	// icons every write draws (joshuafolkken/kit#8505), so the restyle reuses those writes' cache.
-	const { theme, icons } = redraw.ports
-	const themed = lines.map((line) => run_board_theme.restyle(theme, line, icons))
-	const colons = run_board_spin.colons_in(themed, bounds.size)
 
-	return { ...spun, notes, size: bounds.size, colons }
+	if (redraw.ports.hits !== undefined) redraw.ports.hits.current = spun.hits
+
+	return { ...spun, notes, size: bounds.size, colons: colons_of(lines, redraw.ports, bounds.size) }
 }
 
 // The typing with demo mode's sample lanes counted as seen, so they show whole the frame demo mode is
@@ -216,8 +230,9 @@ function typing_of(
 	return run_board_type_rows.next(seen_samples(state.typing, redraw), frame, redraw.now_ms, is_on)
 }
 
+// A frame written with its click marks taken out, the no-run frame's too (`run-board-hit-mark.ts`).
 function draw(ports: Pick<DrawPorts, 'write'>, lines: ReadonlyArray<string>): void {
-	ports.write(`${lines.join('\n')}\n`)
+	ports.write(`${run_board_hit_mark.unmarked(lines.join('\n'))}\n`)
 }
 
 // The places the frame drew that the spin turns between redraws, and its keyed rows the theme layer lays

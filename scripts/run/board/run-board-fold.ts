@@ -8,6 +8,7 @@ import {
 	type SectionKey,
 	type TerminalSize,
 } from './run-board-fit'
+import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_lamps, type PanelSpan } from './run-board-lamps'
 import { run_board_pinned_footer } from './run-board-pinned-footer'
 import { run_board_render_section } from './run-board-render-section'
@@ -34,6 +35,10 @@ const ALL_KEY = 'a'
 // Flips the board's sound on and off (`run-board-keys.ts`); named here so the key line lists it.
 const SOUND_KEY = 's'
 const SECTIONS: ReadonlyArray<SectionKey> = [...SECTION_KEYS.values()]
+const KEY_OF_SECTION: ReadonlyMap<SectionKey, string> = new Map(
+	Array.from(SECTION_KEYS, ([key, section]) => [section, key] as const),
+)
+const { OPEN_MARK } = run_board_render_section
 const KEYS_LINE = ` ${[...SECTION_KEYS.keys()].join(' ')}: fold · ${ALL_KEY}: all · ${SOUND_KEY}: sound · Ctrl-C: quit`
 
 // The live terminal a frame is kept within, the footer the frame ends on and gives way first, and the
@@ -45,6 +50,20 @@ interface FrameBounds {
 	footer?: ReadonlyArray<string> | undefined
 	folded?: ReadonlySet<SectionKey> | undefined
 	pinned_footer?: ReadonlyArray<string> | undefined
+	// Whether a click is read off the frame, its heads then marked (joshuafolkken/kit#9191).
+	is_clickable?: boolean | undefined
+}
+
+// The sections a person folded, and whether their heads are marked for a click.
+interface Fold {
+	folded: ReadonlySet<SectionKey>
+	is_clickable: boolean
+}
+
+// A part's title and the section key that folds it.
+interface Heading {
+	label: string
+	key: SectionKey
 }
 
 interface Headed {
@@ -69,61 +88,86 @@ function toggled(folded: ReadonlySet<SectionKey>, key: string): ReadonlySet<Sect
 	return section === undefined ? folded : flipped(folded, section)
 }
 
-// A part's heading: ▾ while it is open, its one ▸ line saying `summary` once it is folded.
-function headed<Part extends Headed>(part: Part, label: string, summary: string | undefined): Part {
-	if (summary === undefined) return { ...part, head: open_head(part.head, label) }
+// The heading with its last line's mark and title a click folds as `key`'s key does
+// (joshuafolkken/kit#9191); every ▾ and ▸ head ends on that line, led by them.
+function clickable(head: ReadonlyArray<string>, at: Heading): Array<string> {
+	const last = head.at(-1) ?? ''
+	const title = `${OPEN_MARK} ${at.label}`.length
+	const marked = run_board_hit_mark.marked(KEY_OF_SECTION.get(at.key) ?? '', last.slice(0, title))
 
-	return { ...part, head: folded_head(label, summary), is_folded: true }
+	return [...head.slice(0, -1), `${marked}${last.slice(title)}`]
+}
+
+// A part's heading: ▾ while it is open, its one ▸ line saying `summary` once it is folded.
+function headed<Part extends Headed>(part: Part, at: Heading, fold: Fold, summary?: string): Part {
+	const head =
+		summary === undefined ? open_head(part.head, at.label) : folded_head(at.label, summary)
+	const shown = fold.is_clickable ? clickable(head, at) : head
+
+	return summary === undefined
+		? { ...part, head: shown }
+		: { ...part, head: shown, is_folded: true }
 }
 
 // A folded section counts its rows, the priorities among them after the count.
-function fold_section(section: PlanSection, folded: ReadonlySet<SectionKey>): PlanSection {
+function fold_section(section: PlanSection, fold: Fold): PlanSection {
 	const { key, label } = section
 
 	if (label === undefined) return section
 	if (key === undefined) return { ...section, head: lone_head(section.head, label) }
-	if (!folded.has(key)) return headed(section, label, undefined)
+	if (!fold.folded.has(key)) return headed(section, { label, key }, fold)
 
 	const summary = `${String(row_count(section.lines))}${section.tally ?? ''}`
 
-	return { ...headed(section, label, summary), lines: [] }
+	return { ...headed(section, { label, key }, fold, summary), lines: [] }
 }
 
 // The findings count every one there is, the ones past the section's limit too; with none there is no
 // section to fold.
-function fold_notes(notes: NotesPart, folded: ReadonlySet<SectionKey>): NotesPart {
+function fold_notes(notes: NotesPart, fold: Fold): NotesPart {
 	const { label } = notes
 
 	if (label === undefined || notes.lines.length === 0) return notes
-	if (!folded.has('findings')) return headed(notes, label, undefined)
+	const at: Heading = { label, key: 'findings' }
+
+	if (!fold.folded.has('findings')) return headed(notes, at, fold)
 
 	const count = String(notes.lines.length + notes.hidden)
 
-	return { ...headed(notes, label, count), lines: [], hidden: 0 }
+	return { ...headed(notes, at, fold, count), lines: [], hidden: 0 }
 }
 
 // A folded detail part says its summary: the processes each group's totals, the usage gauges each
 // provider's percents, the throughput each row's closes per hour.
 function fold_detail(
 	part: DetailPart | undefined,
-	folded: ReadonlySet<SectionKey>,
+	fold: Fold,
 	key: SectionKey,
 ): DetailPart | undefined {
 	if (part?.label === undefined) return part
-	if (!folded.has(key)) return headed(part, part.label, undefined)
+	const at: Heading = { label: part.label, key }
 
-	return { ...headed(part, part.label, part.summary ?? ''), lines: [] }
+	if (!fold.folded.has(key)) return headed(part, at, fold)
+
+	return { ...headed(part, at, fold, part.summary ?? ''), lines: [] }
 }
 
-function fold_parts(parts: FrameParts, folded: ReadonlySet<SectionKey>): FrameParts {
+// The parts folded as `folded` says, their heads marked for a click where one is read.
+function fold_parts(
+	parts: FrameParts,
+	folded: ReadonlySet<SectionKey>,
+	is_clickable = false,
+): FrameParts {
+	const fold: Fold = { folded, is_clickable }
+
 	return {
 		...parts,
-		throughput: fold_detail(parts.throughput, folded, 'throughput'),
-		usage: fold_detail(parts.usage, folded, 'usage'),
-		plan: parts.plan.map((section) => fold_section(section, folded)),
-		below: parts.below?.map((section) => fold_section(section, folded)),
-		processes: fold_detail(parts.processes, folded, 'processes'),
-		notes: fold_notes(parts.notes, folded),
+		throughput: fold_detail(parts.throughput, fold, 'throughput'),
+		usage: fold_detail(parts.usage, fold, 'usage'),
+		plan: parts.plan.map((section) => fold_section(section, fold)),
+		below: parts.below?.map((section) => fold_section(section, fold)),
+		processes: fold_detail(parts.processes, fold, 'processes'),
+		notes: fold_notes(parts.notes, fold),
 	}
 }
 
@@ -281,8 +325,10 @@ function lamped_parts(parts: FrameParts): FrameParts {
 
 // A live frame is kept within its terminal, folded as a person folded it; any other is drawn whole.
 function bounded(parts: FrameParts, bounds: FrameBounds): Array<string> {
-	const { folded } = bounds
-	const ruled = widened_parts(folded === undefined ? parts : fold_parts(parts, folded))
+	const { folded, is_clickable = false } = bounds
+	const ruled = widened_parts(
+		folded === undefined ? parts : fold_parts(parts, folded, is_clickable),
+	)
 
 	return run_board_pinned_footer.fitted(lamped_parts(ruled), bounds)
 }
