@@ -29,6 +29,9 @@ const EVENT_STEP = 7
 const PART_STEP = 3
 const AFTER_TICKS = 60
 const UNDER_ROWS = 2
+// WOPR on the largest boards draws for about seven seconds on a CI runner and past ten on a loaded
+// one, so a case is given more than vitest's ten-second default.
+const HEAVY_TIMEOUT_MS = 60_000
 
 type Events = ReturnType<typeof run_board_theme_host_sample.demo_events>
 
@@ -154,11 +157,15 @@ describe('run_board_theme themes on boards of every size', () => {
 	// One case a theme and a board, so no case carries all seven themes' frames at once.
 	const cases = MATRIX.flatMap((stress) => THEMES.map((value) => ({ stress, value })))
 
-	it.each(cases)('draws $value on $stress', ({ stress, value }) => {
-		const problems = problems_of(value, board_of(stress))
+	it.each(cases)(
+		'draws $value on $stress',
+		({ stress, value }) => {
+			const problems = problems_of(value, board_of(stress))
 
-		expect(problems.slice(0, 5)).toStrictEqual([])
-	})
+			expect(problems.slice(0, 5)).toStrictEqual([])
+		},
+		HEAVY_TIMEOUT_MS,
+	)
 
 	// joshuafolkken/kit#8917 (the confirmed specification §2): the theme keeps its looks on a panel
 	// under the smallest; only its area falls off the frame.
