@@ -55,6 +55,9 @@ describe('broad_investigation_shell.is_broad_command — the broad', () => {
 		'node tools/josh/josh-ready.ts run:board --chat',
 		'node scripts/other.ts run:board --frame',
 		'node tools/josh/josh-ready.ts run:board --frame && grep -rn guard tree',
+		'node other-tools/josh/josh-ready.ts run:board --frame',
+		"node -e 'x//tools/josh/josh-ready.ts' run:board --frame",
+		'node --print=x tools/josh/josh-ready.ts run:board --frame',
 	])('flags %s', (command) => {
 		expect(is_broad_command(command)).toBe(true)
 	})

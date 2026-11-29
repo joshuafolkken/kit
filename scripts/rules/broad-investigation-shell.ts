@@ -26,9 +26,11 @@ const ANALYSIS_PREFIX = 'josh cost:'
 const FLAG_PREFIX = '-'
 const HEREDOC = '<<'
 // The launcher script and its subcommand, the first two words past `node`'s own flags.
-const BOARD_RENDER = 'tools/josh/josh-ready.ts run:board'
-const BOARD_RENDER_WORDS = BOARD_RENDER.split(' ').length
+const BOARD_SCRIPT = 'tools/josh/josh-ready.ts'
+const BOARD_COMMAND = 'run:board'
 const FRAME_FLAG = '--frame'
+// Inline code is not the launcher, whatever its text ends with.
+const EVAL_FLAG = /^(?:-[ep]|--eval|--print)(?:=|$)/u
 
 // `is_piped`: the command is a later stage of a pipeline, so a reader naming no file reads the pipe.
 type CommandTest = (
@@ -167,13 +169,17 @@ function reads_past_cap(
 // joshuafolkken/kit#9215: one board frame, drawn from a worktree's own source, is how a consultation
 // main line reads a terminal UI change (`verify-ui` → "Terminal UI"). It prints one frame to stdout and
 // edits nothing, so it is a narrow check; `run:board` without `--frame` starts the live board instead.
-function is_frame_render(name: string, rest: ReadonlyArray<string>): boolean {
-	const launched = rest
-		.filter((word) => !word.startsWith(FLAG_PREFIX))
-		.slice(0, BOARD_RENDER_WORDS)
-		.join(' ')
+function is_board_launch(rest: ReadonlyArray<string>): boolean {
+	const [script = '', command = ''] = rest.filter((word) => !word.startsWith(FLAG_PREFIX))
+	const is_launcher = script === BOARD_SCRIPT || script.endsWith(`/${BOARD_SCRIPT}`)
 
-	return name === 'node' && launched.endsWith(BOARD_RENDER) && rest.includes(FRAME_FLAG)
+	return is_launcher && command === BOARD_COMMAND
+}
+
+function is_frame_render(name: string, rest: ReadonlyArray<string>): boolean {
+	if (name !== 'node' || rest.some((word) => EVAL_FLAG.test(word))) return false
+
+	return is_board_launch(rest) && rest.includes(FRAME_FLAG)
 }
 
 function is_broad_segment(segment: string, is_piped: boolean): boolean {
