@@ -17,6 +17,13 @@ import { run_board_serve_logo } from './run-board-serve-logo'
 // splash wants a tap.
 const SPLASH_TITLE = 'JOSH-KIT'
 const SPLASH_LINE = 'Tap or click to start'
+// The logo's size: this many pixels at most, this share of the window's shorter side on a small one.
+const LOGO_MOST_PX = 300
+const LOGO_VMIN = 42
+// How far the title is pulled up into the logo image's own black margin, as a share of the logo's
+// rendered size — the white mark ends about 0.15 of the image above its foot, so the title stays clear
+// of it. The flex gap between the two (22px) is taken out as well.
+const TITLE_PULL = 0.07
 const LOGO_SRC = `data:${run_board_serve_logo.LOGO_TYPE};base64,${run_board_serve_logo.LOGO_BASE64}`
 
 const SPLASH_STYLE = `
@@ -30,8 +37,10 @@ const SPLASH_STYLE = `
 }
 #splash.leaving { opacity: 0; pointer-events: none; }
 #splash[hidden] { display: none; }
-#splash img { width: min(400px, 56vmin); height: auto; border-radius: 12px; }
+#splash { --logo: min(${String(LOGO_MOST_PX)}px, ${String(LOGO_VMIN)}vmin); }
+#splash img { width: var(--logo); height: auto; border-radius: 12px; }
 #splash p { margin: 0; white-space: nowrap; }
+#splash-title { margin-top: calc(-22px - var(--logo) * ${String(TITLE_PULL)}); }
 #splash-title {
 	color: #fff; font: 700 clamp(20px, 7vmin, 40px)/1.1 Menlo, Monaco, "SF Mono", Consolas, "DejaVu Sans Mono", monospace;
 	letter-spacing: .32em; margin-right: -.32em;
