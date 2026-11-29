@@ -18,17 +18,27 @@ import { run_board_serve_logo } from './run-board-serve-logo'
 const SPLASH_TITLE = 'JOSH-KIT'
 const SPLASH_LINE = 'Tap or click to start'
 // The logo's size: this many pixels at most, this share of the window's shorter side on a small one.
-const LOGO_MOST_PX = 300
-const LOGO_VMIN = 42
+const LOGO_MOST_PX = 240
+const LOGO_VMIN = 34
+// The title's size: between these pixels, this share of the window's shorter side between them; and
+// the space between its letters, in ems. At its largest it is about as wide as the logo's white mark.
+const TITLE_LEAST_PX = 16
+const TITLE_MOST_PX = 26
+const TITLE_VMIN = 3.7
+const TITLE_SPACING_EM = 0.24
 // How far the title is pulled up into the logo image's own black margin, as a share of the logo's
 // rendered size — the white mark ends about 0.15 of the image above its foot, so the title stays clear
-// of it. The flex gap between the two (22px) is taken out as well.
-const TITLE_PULL = 0.07
+// of it and reads as one with the logo.
+const TITLE_PULL = 0.11
+// The hint's distance under the title, as a share of the logo's rendered size: the larger of the two,
+// so the hint reads as an instruction apart from the logo and its title.
+const HINT_GAP = 0.12
+const TITLE_SIZE = `clamp(${String(TITLE_LEAST_PX)}px, ${String(TITLE_VMIN)}vmin, ${String(TITLE_MOST_PX)}px)`
 const LOGO_SRC = `data:${run_board_serve_logo.LOGO_TYPE};base64,${run_board_serve_logo.LOGO_BASE64}`
 
 const SPLASH_STYLE = `
 #splash {
-	position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; gap: 22px;
+	position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
 	align-items: center; justify-content: center; box-sizing: border-box; cursor: pointer;
 	padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 	background: #000; color: #d8d8d8; opacity: 1; transition: opacity .35s ease-out; outline: none;
@@ -40,10 +50,11 @@ const SPLASH_STYLE = `
 #splash { --logo: min(${String(LOGO_MOST_PX)}px, ${String(LOGO_VMIN)}vmin); }
 #splash img { width: var(--logo); height: auto; border-radius: 12px; }
 #splash p { margin: 0; white-space: nowrap; }
-#splash-title { margin-top: calc(-22px - var(--logo) * ${String(TITLE_PULL)}); }
+#splash #splash-title { margin-top: calc(var(--logo) * -${String(TITLE_PULL)}); }
+#splash #splash-hint { margin-top: calc(var(--logo) * ${String(HINT_GAP)}); }
 #splash-title {
-	color: #fff; font: 700 clamp(20px, 7vmin, 40px)/1.1 Menlo, Monaco, "SF Mono", Consolas, "DejaVu Sans Mono", monospace;
-	letter-spacing: .32em; margin-right: -.32em;
+	color: #fff; font: 700 ${TITLE_SIZE}/1.1 Menlo, Monaco, "SF Mono", Consolas, "DejaVu Sans Mono", monospace;
+	letter-spacing: ${String(TITLE_SPACING_EM)}em; margin-right: -${String(TITLE_SPACING_EM)}em;
 }
 #splash-hint { color: #9a9a9a; font-size: clamp(12px, 3.6vmin, 16px); }
 #splash:focus-visible #splash-hint { text-decoration: underline; }
