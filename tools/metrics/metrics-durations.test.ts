@@ -7,11 +7,12 @@ const WITHIN_TOLERANCE_MS = 1100
 const PAST_TOLERANCE_MS = 1101
 // A gate the machine was quiet for: no whole core busy outside it at its start or its end.
 const QUIET = 0
+const GATE_AT = '2026-10-08T00:00:00Z'
 
 function gate(elapsed_ms: number, unit_ms?: number, is_passed = true): LedgerEntry {
 	return {
 		kind: 'gate',
-		at: '2026-10-08T00:00:00Z',
+		at: GATE_AT,
 		elapsed_ms,
 		is_passed,
 		unit_ms,
@@ -81,6 +82,52 @@ function hourly(entries: ReadonlyArray<LedgerEntry>): ReadonlyArray<LedgerEntry>
 		at: new Date(Date.UTC(2026, 9, 8, hour)).toISOString(),
 	}))
 }
+
+// A gate that took one check's result from an earlier green run.
+function reusing(
+	elapsed_ms: number,
+	unit_ms: number,
+	is_whole = false,
+	is_unmoved = false,
+): LedgerEntry {
+	const reused_check = is_unmoved
+		? { label: 'unit', elapsed_ms: 1, is_passed: true, is_unmoved: true }
+		: { label: 'lint', elapsed_ms: 1, is_passed: true, is_reused: true }
+
+	return {
+		kind: 'gate',
+		at: GATE_AT,
+		elapsed_ms,
+		is_passed: true,
+		unit_ms,
+		external_cores: QUIET,
+		checks: is_whole ? [] : [reused_check],
+		is_reused: is_whole,
+	}
+}
+
+// joshuafolkken/kit#9222: a gate that reused a check timed less work, so it is no sample.
+describe('metrics_durations.from_ledger — gates that reused a check', () => {
+	it('leaves out gates that reused a check or the whole gate', () => {
+		const entries = hourly([
+			...[5, 1, 3, 2, 4].map((seconds) => gate(seconds * BASELINE_MS, seconds)),
+			reusing(BASELINE_MS, 1),
+			reusing(BASELINE_MS, 1, true),
+			reusing(BASELINE_MS, 1, false, true),
+		])
+
+		expect(metrics_durations.from_ledger(entries)).toStrictEqual({ gate: 3000, unit: 3 })
+	})
+
+	it('reads no duration while fewer than five gates ran every check', () => {
+		const entries = hourly([
+			...[1, 2, 3, 4].map((seconds) => gate(seconds * BASELINE_MS, seconds)),
+			reusing(BASELINE_MS, 1),
+		])
+
+		expect(metrics_durations.from_ledger(entries)).toStrictEqual(NOT_MEASURED)
+	})
+})
 
 describe('metrics_durations.from_ledger — the median', () => {
 	it('takes the median of the last five solo gates that ran the unit suite', () => {
