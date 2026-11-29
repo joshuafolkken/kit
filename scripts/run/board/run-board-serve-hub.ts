@@ -1,4 +1,5 @@
 import { poll } from '#scripts/lib/poll'
+import { run_board_layer } from './run-board-layer'
 import type { CueName } from './run-board-sound-cues'
 import { run_board_spin } from './run-board-spin'
 import type { BoardGather, BoardPorts } from './run-board-state'
@@ -12,7 +13,7 @@ import type { BoardGather, BoardPorts } from './run-board-state'
 // (`run-board-serve-sound.ts`). Nothing sounds on the server's machine, and with no browser open a cue
 // is heard by no one — a board on a terminal is what sounds here.
 
-type SharedPorts = Pick<BoardPorts, 'gather'>
+type SharedPorts = Pick<BoardPorts, 'gather' | 'now'>
 
 // Told of a read that threw.
 type Failed = (cause: unknown) => void
@@ -23,8 +24,11 @@ type Seat = object
 interface Shared {
 	// The last round read, the first one waited for; a cue rides on each view's read once.
 	read: (view: Seat) => Promise<BoardGather>
-	// Reads a round each second until the process ends; never resolves.
+	// Reads a round on each second of the server's clock until the process ends; never resolves.
 	pump: (failed?: Failed) => Promise<void>
+	// Told after each round is read, read or not (joshuafolkken/kit#9182: `run-board-serve-base.ts`
+	// draws the drawing browsers' seconds then).
+	listen: (on_round: () => Promise<void>) => void
 }
 
 // The last cue a round carried and the count of the round that did.
@@ -40,6 +44,7 @@ interface SharedState {
 	round: number
 	cue: Cued | undefined
 	heard: WeakMap<Seat, number>
+	listeners: Array<() => Promise<void>>
 }
 
 function without_cue(round: BoardGather): BoardGather {
@@ -72,18 +77,47 @@ async function step(state: SharedState, ports: SharedPorts): Promise<void> {
 	for (const resolve of state.waiting.splice(0)) resolve(state.latest)
 }
 
+// `work` run; what throws is told to `failed`.
+async function surviving(work: () => Promise<void>, failed?: Failed): Promise<void> {
+	try {
+		await work()
+	} catch (error) {
+		failed?.(error)
+	}
+}
+
+// One round read and every listener told.
+async function told(state: SharedState, ports: SharedPorts, failed?: Failed): Promise<void> {
+	await surviving(async () => {
+		await step(state, ports)
+	}, failed)
+	await Promise.all(
+		state.listeners.map(async (listener) => {
+			await surviving(listener, failed)
+		}),
+	)
+}
+
+// The wait to the next second of the server's clock, so the clocks a round draws turn on the second.
+async function to_second(ports: SharedPorts): Promise<void> {
+	const now_ms = ports.now()
+
+	await poll.sleep(run_board_layer.boundary_after(now_ms, run_board_spin.REDRAW_MS) - now_ms)
+}
+
 // A read that throws is told and read again the next second, as a redraw that throws is drawn past
 // (`run-board-live.ts` → `surviving`).
 async function pump(state: SharedState, ports: SharedPorts, failed?: Failed): Promise<void> {
 	await poll.wait_for(
 		async () => {
-			try {
-				await step(state, ports)
-			} catch (error) {
-				failed?.(error)
-			}
+			await told(state, ports, failed)
 		},
-		{ interval_ms: run_board_spin.REDRAW_MS },
+		{
+			interval_ms: run_board_spin.REDRAW_MS,
+			sleeper: async () => {
+				await to_second(ports)
+			},
+		},
 	)
 }
 
@@ -102,12 +136,16 @@ function shared_of(ports: SharedPorts): Shared {
 		round: 0,
 		cue: undefined,
 		heard: new WeakMap(),
+		listeners: [],
 	}
 
 	return {
 		read: async (view) => round_for(state, view, await latest_of(state)),
 		pump: async (failed) => {
 			await pump(state, ports, failed)
+		},
+		listen: (on_round) => {
+			state.listeners.push(on_round)
 		},
 	}
 }

@@ -80,12 +80,14 @@ interface Framings {
 // Nothing follows the last line, so a frame that fills the pane never scrolls the header off the top.
 // The keys are named under it where a person can type them. What the tick would write over its frame
 // is left to the frame loop's layers, so the terminal gets one write per frame (joshuafolkken/kit#8826).
-function framed(ports: BoardPorts, framing: Framing): BoardPorts {
-	const keys = run_board_fold.keys_of(ports)
+function footer_of(ports: Pick<BoardPorts, 'folded' | 'hits'>): Array<string> {
+	return ['', WORDS.keeps_running, ...run_board_fold.keys_of(ports)]
+}
 
+function framed(ports: BoardPorts, framing: Framing): BoardPorts {
 	return {
 		...ports,
-		footer: ['', WORDS.keeps_running, ...keys],
+		footer: footer_of(ports),
 		write: (frame) => {
 			framing.sink(framing.wrap(frame.replace(TRAILING_NEWLINE, '')))
 		},
@@ -411,6 +413,8 @@ async function watch(board: BoardPorts, theme: Theme | undefined, failed?: Faile
 	}
 }
 
-const run_board_live = { trill_of, typed_end_of, watch }
+// `BASE_THEME`, `footer_of` and `plain_of` are read by a served board's server too, which draws a
+// browser's seconds as this board's tick would (`run-board-serve-base-ports.ts`, joshuafolkken/kit#9182).
+const run_board_live = { BASE_THEME, footer_of, plain_of, trill_of, typed_end_of, watch }
 
 export { run_board_live }

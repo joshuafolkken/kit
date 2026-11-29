@@ -1,8 +1,14 @@
 import { json_value } from '#scripts/lib/json-value'
 import type { RawData, WebSocket } from 'ws'
 import { z } from 'zod'
+import { run_board_base } from './run-board-base'
 import { run_board_fold } from './run-board-fold'
 import { run_board_frame_loop } from './run-board-frame-loop'
+import { run_board_serve_base, type Drawing } from './run-board-serve-base'
+import {
+	run_board_serve_base_parameters,
+	type DrawingMessage,
+} from './run-board-serve-base-parameters'
 import {
 	run_board_serve_view,
 	type Seat,
@@ -72,6 +78,7 @@ type Kept = z.infer<typeof stored_schema>
 // first message.
 interface SeatState {
 	view: View | undefined
+	drawing: Drawing | undefined
 	wait: NodeJS.Timeout | undefined
 }
 
@@ -113,7 +120,28 @@ function viewer_of(socket: WebSocket): Viewer {
 // The view started, once: on the page's first size or as its wait runs out.
 function begin(state: SeatState, host: ViewHost, viewer: Viewer, from: Seat): void {
 	clearTimeout(state.wait)
-	state.view ??= run_board_serve_view.open(host, viewer, from)
+	if (state.drawing === undefined) state.view ??= run_board_serve_view.open(host, viewer, from)
+}
+
+function joined(state: SeatState, host: ViewHost, viewer: Viewer): Drawing | undefined {
+	state.drawing ??= host.producer?.join(viewer)
+
+	return state.drawing
+}
+
+// joshuafolkken/kit#9182: a page that draws the board itself is seated as a client of the server's
+// bases (`run-board-serve-base.ts`), not a view; a seat whose view already started stays one.
+function to_drawing(
+	state: SeatState,
+	host: ViewHost,
+	viewer: Viewer,
+	message: DrawingMessage,
+): void {
+	clearTimeout(state.wait)
+	if (state.view !== undefined) return
+	const drawing = joined(state, host, viewer)
+
+	if (message.type === run_board_base.PARAMS_KIND) drawing?.take(message)
 }
 
 type BoardMessage = Exclude<z.infer<typeof message_schema>, { type: typeof PING_KIND }>
@@ -172,7 +200,7 @@ function take(state: SeatState, text: string, viewer: Viewer, start: (seat: Seat
 // The socket seated: its view ends with it, and a wait still running is cut.
 function seat(host: ViewHost, socket: WebSocket): void {
 	const viewer = viewer_of(socket)
-	const state: SeatState = { view: undefined, wait: undefined }
+	const state: SeatState = { view: undefined, drawing: undefined, wait: undefined }
 
 	function start(from: Seat): void {
 		begin(state, host, viewer, from)
@@ -181,14 +209,20 @@ function seat(host: ViewHost, socket: WebSocket): void {
 	function leave(): void {
 		clearTimeout(state.wait)
 		state.view?.close()
+		state.drawing?.close()
 	}
 
 	state.wait = setTimeout(start, SEAT_WAIT_MS, {
 		size: run_board_frame_loop.DEFAULT_SIZE,
 		stored: NOTHING_STORED,
 	})
+	viewer.send(JSON.stringify(run_board_serve_base.hello_of(host.board, host.theme)))
 	socket.on('message', (data) => {
-		take(state, text_of(data), viewer, start)
+		const text = text_of(data)
+		const drawing = json_value.parse_with(text, run_board_serve_base_parameters.DRAWING)
+
+		if (drawing === undefined) take(state, text, viewer, start)
+		else to_drawing(state, host, viewer, drawing)
 	})
 	socket.on('close', leave)
 	socket.on('error', leave)

@@ -1,4 +1,4 @@
-import { run_board_demo_footer } from './run-board-demo-footer'
+import { run_board_demo_footer, type DemoShown } from './run-board-demo-footer'
 import { run_board_demo_lanes } from './run-board-demo-lanes'
 import type { BoardDisplay } from './run-board-display'
 import type { SectionKey, TerminalSize } from './run-board-fit'
@@ -49,6 +49,8 @@ type DrawPorts = Pick<
 	| 'sound'
 	| 'typing_sound'
 	| 'theme_run'
+	| 'demo_shown'
+	| 'frame_stat'
 	| 'plain_ports'
 >
 
@@ -118,10 +120,15 @@ function header_of(display: BoardDisplay, state: BoardState, redraw: Redraw): La
 	}
 }
 
+// What demo mode's footer names: what the ports say, else what their run shows (joshuafolkken/kit#9182).
+function demo_of(ports: Pick<DrawPorts, 'theme_run' | 'demo_shown'>): DemoShown | undefined {
+	return ports.demo_shown ?? run_board_demo_footer.shown_of(ports.theme_run)
+}
+
 // Whether the board is in demo mode, whose lanes section draws its sample lanes where the run has none
 // (`run-board-demo-lanes.ts`, joshuafolkken/kit#8917).
-function is_demo(ports: Pick<DrawPorts, 'theme_run'>): boolean {
-	return ports.theme_run?.demo !== undefined
+function is_demo(ports: Pick<DrawPorts, 'theme_run' | 'demo_shown'>): boolean {
+	return demo_of(ports) !== undefined
 }
 
 // The sections drawn folded: a person's folds, but in demo mode the lanes drawn open, so its ROW types
@@ -141,10 +148,10 @@ function bounds_of(ports: DrawPorts, now_ms?: number): FrameBounds {
 	const size = ports.size?.()
 	const is_clickable = ports.hits !== undefined
 	const bounds = { size, footer: ports.footer, folded: folded_of(ports), is_clickable }
-	const rows = run_board_demo_footer.rows_of(ports.theme_run, size?.columns, is_clickable)
+	const rows = run_board_demo_footer.rows_for(demo_of(ports), size?.columns, is_clickable)
 
 	if (rows === undefined) return bounds
-	const stat = run_board_timing_frames.live_text(now_ms)
+	const stat = (ports.frame_stat ?? run_board_timing_frames.live_text)(now_ms)
 
 	return { ...bounds, pinned_footer: run_board_demo_footer.with_stat(rows, stat, size) }
 }

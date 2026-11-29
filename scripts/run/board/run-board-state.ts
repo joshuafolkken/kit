@@ -1,5 +1,6 @@
 import type { NamedPlan } from '#scripts/backlog/backlog-plan'
 import type { ClosedAnswer, ClosedIssue } from './run-board-closed'
+import type { DemoShown } from './run-board-demo-footer'
 import type { BoardDisplay } from './run-board-display'
 import type { Fetch } from './run-board-fetch'
 import type { SectionKey, TerminalSize } from './run-board-fit'
@@ -97,6 +98,12 @@ interface BoardPorts {
 	// — its frame drawn in the role palette, each row whole, the theme layer typing and animating over
 	// it; none on a board in no theme or on a terminal without 24-bit color.
 	theme_run?: ThemeRun | undefined
+	// joshuafolkken/kit#9182: what demo mode's footer names where the board's frame is drawn away from
+	// its run — a browser's, by its server (`run-board-serve-base.ts`); none reads it off `theme_run`.
+	demo_shown?: DemoShown | undefined
+	// joshuafolkken/kit#9182: what demo mode's stat row says of the frames drawn up to `now_ms`; none,
+	// this process's own frames (`run_board_timing_frames.live_text`).
+	frame_stat?: ((now_ms: number | undefined) => string) | undefined
 	// joshuafolkken/kit#8939: the redraws asked for between seconds (`run-board-repaint.ts`) — the theme
 	// run's own on a themed board; none where nothing asks.
 	repaint?: Repaint | undefined
