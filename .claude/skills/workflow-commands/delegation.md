@@ -42,8 +42,7 @@ briefed to return what that file asks for too. `producer`'s model: its definitio
 
 **The main line does not idle while the unit reads** — the reads of files this run will edit go in
 the same message (the `investigator-foreground` row of `pnpm josh rule:list`); then verify the unit's
-cited lines. Independent investigations launch
-together; a brief that needs another unit's answer waits for that answer.
+cited lines. Independent units launch together; one needing another's answer waits.
 
 **When the Issue already names the file, function or rule, read that edit target in the main line.**
 It is not `survey`, and it is not `diagnosis`: the unit describes how the subject works;
@@ -58,4 +57,5 @@ the main line decides what that means and what to change.
 
 **With no launcher role, broad reading → an investigation-model unit** — Claude
 `JOSH_INVESTIGATION_MODEL`, Codex `gpt-6.1-sol` (`consultation-investigation` rows).
+Terminal UI render → `verify-ui` (narrow).
 Design on `claude-opus-5-5` → `kit:design-consultant` (`.claude/agents/design-consultant.md`).

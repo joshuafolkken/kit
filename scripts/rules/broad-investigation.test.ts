@@ -10,6 +10,8 @@ import { broad_investigation } from './broad-investigation'
 const { READ_LINE_CAP, is_broad_investigation, is_delegated_investigation } = broad_investigation
 const ONE_FILE = 'package.json'
 const PROMPT = 'Find where the guard reads the transcript'
+// joshuafolkken/kit#9215: how a consultation main line reads a worktree's terminal UI change.
+const BOARD_FRAME = 'node tools/josh/josh-ready.ts run:board --frame --rows 20 --columns 100'
 const make_directory = temporary_directory('suite')
 const FIXTURES = make_directory('broad-investigation-')
 
@@ -69,6 +71,7 @@ describe('broad_investigation.is_broad_investigation — the narrow', () => {
 		],
 		['a `Grep` of one file', { name: 'Grep', input: { pattern: 'guard', path: ONE_FILE } }],
 		['a narrow `Bash`', { name: 'Bash', input: { command: `grep -n guard ${ONE_FILE}` } }],
+		['a board frame render in `Bash`', { name: 'Bash', input: { command: BOARD_FRAME } }],
 		['an investigator on its definition model', dispatch({ subagent_type: 'investigator' })],
 		['the consumer spelling', dispatch({ subagent_type: 'kit:investigator' })],
 		['an `Explore` on opus', dispatch({ subagent_type: 'Explore', model: 'opus' })],
