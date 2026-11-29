@@ -155,7 +155,9 @@ function is_producer_worktree_shell(raw_payload: string, cwd: string): boolean {
 const FROZEN_INSTALL = 'pnpm install --frozen-lockfile'
 
 function is_frozen_install(command: string): boolean {
-	return command.trim().replaceAll(/\s+/gu, ' ') === FROZEN_INSTALL
+	// Spaces and tabs only: a line break ends the shell command, so `pnpm install` on its own line
+	// would run unfrozen.
+	return command.trim().replaceAll(/[ \t]+/gu, ' ') === FROZEN_INSTALL
 }
 
 // A granted producer's checkpoint or frozen install in its own worktree (`producer-checkpoint.ts`).

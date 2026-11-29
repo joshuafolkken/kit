@@ -367,6 +367,7 @@ describe('no-filing production authority — a frozen install', () => {
 		['a chained write', `${FROZEN_INSTALL} && printf x > package.json`],
 		['a substitution', `${FROZEN_INSTALL} $(printf x > package.json)`],
 		['a `cd` before it', `cd .. && ${FROZEN_INSTALL}`],
+		['a line break inside it', 'pnpm install\n--frozen-lockfile'],
 	])('refuses the shell install with %s', (_name, command) => {
 		expect(shell_at({ transcript_path: asked(), command })).toContain(REFUSED)
 	})
