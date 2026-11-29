@@ -44,6 +44,7 @@ const DETAIL_ONLY_COMMANDS: ReadonlyArray<string> = [
 	'bump',
 	'followup',
 	'git:checkpoint',
+	'git:remove',
 ]
 
 const EXPECTED_COMMANDS_BY_CATEGORY = new Map<string, ReadonlyArray<string>>(

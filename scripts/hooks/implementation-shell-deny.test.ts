@@ -47,6 +47,8 @@ const REFUSED: ReadonlyArray<readonly [string, string]> = [
 	['pnpm josh ship Title', '`josh ship`'],
 	['pnpm josh followup 1', '`josh followup`'],
 	['pnpm josh latest', '`josh latest`'],
+	// joshuafolkken/kit#9219: outside a producer's own worktree, a consultation shell deletes nothing.
+	['pnpm josh git:remove src/unused.ts', '`josh git:remove`, a shared-state write'],
 	// joshuafolkken/kit#6586 review round 1: the writes the first deny-list let through.
 	['gh api repos/owner/repo/issues/1 -iX DELETE', GH_API_WRITE],
 	['git reflog expire --all', GIT_REFLOG],

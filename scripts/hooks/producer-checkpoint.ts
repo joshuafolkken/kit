@@ -10,8 +10,9 @@ import { implementation_shell } from './implementation-shell'
 // a `WIP checkpoint:` subject with lefthook skipped, point `wip/<name>` at it; `git-checkpoint.ts`)
 // and merge the work branch or main in. Nothing leaves the tree: push, `gh`, a global option that
 // moves git elsewhere, or any other write keeps the refusal (`implementation-shell.ts`), and the ship
-// refuses a checkpoint tip (`git-checkpoint-tip.ts`).
-const CHECKPOINT_COMMAND = 'git:checkpoint'
+// refuses a checkpoint tip (`git-checkpoint-tip.ts`). It deletes a file with `josh git:remove`, which
+// checks its one target itself (`git-remove.ts`); `rm` and `git rm` keep the refusal (joshuafolkken/kit#9219).
+const PRODUCER_COMMANDS: ReadonlySet<string> = new Set(['git:checkpoint', 'git:remove'])
 const SUBSTITUTION = /\$\(|`/u
 
 function has_globals(segment: string): boolean {
@@ -28,7 +29,7 @@ function is_checkpoint_command(segment: string): boolean {
 	const call = git_argv.program_of(segment)
 	if (call?.name !== 'josh') return false
 
-	return canonical_command(call.args[0] ?? '') === CHECKPOINT_COMMAND
+	return PRODUCER_COMMANDS.has(canonical_command(call.args[0] ?? ''))
 }
 
 function is_checkpoint_segment(segment: string): boolean {
