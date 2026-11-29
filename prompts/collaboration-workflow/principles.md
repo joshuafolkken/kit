@@ -127,9 +127,10 @@ docs・prompts・skills・拒否文・Issue・PR の文章に適用する。
 
 ## durable-rules — 恒久ルールは MEMORY ではなくプロンプト／ドキュメントに書く
 
-共有価値のある恒久ルールに気付いたら、**kit が配布するプロンプト／ドキュメント**（`CLAUDE.md` / `prompts/*`）の変更として書き、自動 MEMORY（`~/.claude/projects/<repo-slug>/memory/`）で済ませない。MEMORY はマシン固有のパスなど本質的にローカルな文脈だけに使う。
+共有価値のある恒久ルールの置き場は **kit のプロンプト／ドキュメント／skill**（`CLAUDE.md` / `prompts/*` / `.claude/skills/*`）であり、自動 MEMORY（`~/.claude/projects/<repo-slug>/memory/`）ではない。MEMORY に常に置くのはマシン固有のパスなど本質的にローカルな文脈だけ。
 
-- ターンがドキュメント変更を承認していない（相談中など）なら、MEMORY に黙って保存せず変更を提案する
+- 第一選択: 気付いた作業の中で skill／プロンプト／ドキュメントを直接変え、すぐ使う。編集しない相談セッションは、そのターンのうちに実装者（起票しないセッションは producer、ほかは起票）へ回す
+- 代替（そのターンに変えられないときだけ）: MEMORY に一時保存してよい。残る間は毎回の締めに「やり残し」としてルールと移し先を挙げ、`このセッションのやり残しはない` で締めない。移したら MEMORY 側を削除する
 - MEMORY への `type: feedback` の Write / Edit は pretool-guard が止める（`scripts/rules/memory-durable-write.ts`）
 - 消費者リポジトリで気付いたら、kit 側へ Issue／PR として上流化する
 - MEMORY にあるルールが共有すべきものなら、プロンプト／ドキュメントへ移し、MEMORY 側を削除する
