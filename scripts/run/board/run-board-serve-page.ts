@@ -254,8 +254,10 @@ function connect() {
 terminal.onData(typed)
 terminal.onBinary(typed)
 board_stats?.attach(terminal, send)
+// The buttons' presses — the sound switch, a theme, demo mode — work a board drawn here directly: the
+// server draws none of its looks.
 board_controls.attach({
-	send,
+	send: client === undefined ? send : client.press,
 	set_zoom,
 	zoom: board_controls.zoom_of(stored()),
 	audio,
