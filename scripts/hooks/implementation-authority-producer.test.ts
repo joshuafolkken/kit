@@ -305,6 +305,16 @@ function shell_at({
 	return implementation_authority.reason(JSON.stringify(payload), context_at(ROOT))
 }
 
+// The calls a producer-only shell grant must not reach, whatever the command.
+function out_of_scope(): Array<[string, Omit<ShellCall, 'command'>]> {
+	return [
+		['outside a worktree', { transcript_path: asked(), cwd: ROOT }],
+		['with no grant', { transcript_path: under(PLAIN) }],
+		['from another subagent', { transcript_path: asked(), unit: { agent_id: PRODUCER.agent_id } }],
+		['from the main line', { transcript_path: asked(), unit: {} }],
+	]
+}
+
 describe('no-filing production authority — a checkpoint commit', () => {
 	it.each([CHECKPOINT, 'git merge --ff-only wip/theme && git merge main'])(
 		'allows `%s` in the producer’s worktree',
@@ -331,12 +341,38 @@ describe('no-filing production authority — a checkpoint commit', () => {
 		expect(shell_at({ transcript_path: asked(), command })).toContain(REFUSED)
 	})
 
-	it.each([
-		['outside a worktree', { transcript_path: asked(), cwd: ROOT }],
-		['with no grant', { transcript_path: under(PLAIN) }],
-		['from another subagent', { transcript_path: asked(), unit: { agent_id: PRODUCER.agent_id } }],
-		['from the main line', { transcript_path: asked(), unit: {} }],
-	])('refuses the checkpoint %s', (_name, call) => {
+	it.each(out_of_scope())('refuses the checkpoint %s', (_name, call) => {
 		expect(shell_at({ command: CHECKPOINT, ...call })).toContain(REFUSED)
+	})
+})
+
+// joshuafolkken/kit#9195: a granted producer installs its worktree's locked dependencies.
+const FROZEN_INSTALL = 'pnpm install --frozen-lockfile'
+const DEPENDENCY_CHANGE = '`install`, a dependency change'
+
+describe('no-filing production authority — a frozen install', () => {
+	it.each([FROZEN_INSTALL, `  pnpm  install   --frozen-lockfile `])(
+		'allows the frozen install `%s` in the producer’s worktree',
+		(command) => {
+			expect(shell_at({ transcript_path: asked(), command })).toBeUndefined()
+		},
+	)
+
+	it.each([
+		['a plain install', 'pnpm install'],
+		['an unfrozen install', 'pnpm install --no-frozen-lockfile'],
+		['a lockfile fix', 'pnpm install --frozen-lockfile --fix-lockfile'],
+		['an added dependency', 'pnpm add zod'],
+		['an update', 'pnpm update'],
+		['a chained write', `${FROZEN_INSTALL} && printf x > package.json`],
+		['a substitution', `${FROZEN_INSTALL} $(printf x > package.json)`],
+		['a `cd` before it', `cd .. && ${FROZEN_INSTALL}`],
+		['a line break inside it', 'pnpm install\n--frozen-lockfile'],
+	])('refuses the shell install with %s', (_name, command) => {
+		expect(shell_at({ transcript_path: asked(), command })).toContain(REFUSED)
+	})
+
+	it.each(out_of_scope())('refuses the install %s', (_name, call) => {
+		expect(shell_at({ command: FROZEN_INSTALL, ...call })).toContain(DEPENDENCY_CHANGE)
 	})
 })

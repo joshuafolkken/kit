@@ -1,5 +1,8 @@
 version: '0.2'
 useGitignore: true
+# The ignore patterns below are read from the directory cspell runs in, not from this file's
+# `cspell/` directory, where a root-relative pattern would match nothing (joshuafolkken/kit#9195).
+globRoot: '${cwd}'
 language: en
 ignorePaths:
   - '**/.git/**'
@@ -9,8 +12,13 @@ ignorePaths:
   # committed and that nothing outside git reads. Left in, a spell check fails on a word introduced
   # by work on a different branch, in a file the current one does not contain — the same gap that
   # published them to npm until joshuafolkken/kit#1107 and linted them until joshuafolkken/kit#1112.
-  # `**/` rather than a root anchor, because a monorepo puts a package's work trees under it.
-  - '**/.claude/worktrees/**'
+  # The root pattern and those one and two directories down, for a monorepo's package work trees —
+  # never a leading `**/`: cspell matches that against the absolute path, so inside a work tree,
+  # where the path itself passes through `.claude/worktrees/`, it ignored every file
+  # (joshuafolkken/kit#9195).
+  - '.claude/worktrees/**'
+  - '*/.claude/worktrees/**'
+  - '*/*/.claude/worktrees/**'
   # joshuafolkken/kit#1256: the verification gate's own cache files. `useGitignore` above covers
   # them in this repository, but the flags that write them ship in the same package version as this
   # file while the matching `.gitignore` entries only reach a consumer on its next `josh sync` — so
