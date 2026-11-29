@@ -1,4 +1,5 @@
 import { run_board_sound_palettes_extra } from './run-board-sound-palettes-extra'
+import { run_board_sound_palettes_rk800_bed } from './run-board-sound-palettes-rk800-bed'
 import { run_board_sound_palettes_rk800_scan } from './run-board-sound-palettes-rk800-scan'
 import { run_board_sound_palettes_rk800_voice } from './run-board-sound-palettes-rk800-voice'
 import { run_board_sound_palettes_rk800_wall } from './run-board-sound-palettes-rk800-wall'
@@ -109,6 +110,8 @@ const SILENT: Sound = { peak: 0, layers: [] }
 // After the peak: colour returning at its real distance from the shatter, and the objective's beep
 // as the board stamps its objective.
 const NOTICE_CUES: ReadonlyArray<Cue> = [
+	// The scene's music from the NOTICE's start to its end, as measured: flagged for the finish stage.
+	{ at_ms: 0, sound: run_board_sound_palettes_rk800_bed.bed(NOTICE_MS, NOTICE_PEAK) },
 	{
 		at_ms: at_tick(PEAK_TICKS + ACTS.colour),
 		sound: { ...COLOUR, peak: NOTICE_PEAK * COLOUR.peak },
