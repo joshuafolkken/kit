@@ -17,6 +17,7 @@ import { run_board_spin, type Spot, type Spun } from './run-board-spin'
 import { run_board_standing } from './run-board-standing'
 import type { BoardPorts, BoardState } from './run-board-state'
 import { run_board_theme } from './run-board-theme'
+import { run_board_timing_frames } from './run-board-timing-frames'
 import { run_board_type_rows, type Typing } from './run-board-type-rows'
 
 // The frame one `run:board` redraw draws (`run-board-tick.ts`) from what `run-board-display.ts`
@@ -134,12 +135,19 @@ function folded_of(ports: DrawPorts): ReadonlySet<SectionKey> | undefined {
 }
 
 // The pane a live frame is kept within and the footer it ends on, read at every redraw; in demo mode it
-// ends on demo mode's own, pinned (`run-board-demo-footer.ts`).
-function bounds_of(ports: DrawPorts): FrameBounds {
+// ends on demo mode's own, pinned (`run-board-demo-footer.ts`), its last row the frames drawn up to
+// `now_ms` (`run-board-timing-frames.ts`).
+function bounds_of(ports: DrawPorts, now_ms?: number): FrameBounds {
 	const size = ports.size?.()
 	const is_clickable = ports.hits !== undefined
 	const bounds = { size, footer: ports.footer, folded: folded_of(ports), is_clickable }
-	const pinned_footer = run_board_demo_footer.rows_of(ports.theme_run, size?.columns, is_clickable)
+	const stat = run_board_timing_frames.live_text(now_ms)
+	const pinned_footer = run_board_demo_footer.rows_of(
+		ports.theme_run,
+		size?.columns,
+		is_clickable,
+		stat,
+	)
 
 	return pinned_footer === undefined ? bounds : { ...bounds, pinned_footer }
 }
@@ -179,7 +187,7 @@ function colons_of(
 // The frame under `header` with its spinners drawn at this moment's frame, and where they are on screen;
 // its findings carry why the reads under it fail (`run-board-standing.ts`).
 function frame_of(display: BoardDisplay, header: LaidHeader, redraw: Redraw): Drawn {
-	const bounds = bounds_of(redraw.ports)
+	const bounds = bounds_of(redraw.ports, redraw.now_ms)
 	const notes = [...display.notes, ...run_board_standing.notes_of(header)]
 	const is_lamped = has_lamps(redraw.ports)
 	const lines = run_board_render.render({

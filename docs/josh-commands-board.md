@@ -23,9 +23,9 @@ pnpm josh run:report --end --stopped "<reason>"   # end a run that stopped: run:
 
 It reuses `run:event`'s `format_event` for every line and appends the release tail `release:scope` decides (the request and the command on `required`, `unknown` printed as `unknown`, silent on `skip`).
 
-**It renders one invocation, not the whole stream**: the scope comes from the run record's start time, so earlier events are left out, and because that field survives a `--cut` the events either side of a cut stay in one report.
+**It renders one invocation, not the whole stream**: scoped from the run record's start time, which survives a `--cut`, so both sides of a cut stay in one report.
 
-**A scope it cannot determine — no record, or one it cannot read — prints a notice and no events**, never a fallback to everything. That is why the report is generated before `pnpm josh run:carry --end` removes the record: `.claude/skills/workflow-commands/backlogrun-steps.md` → "End the record when the run ends" is that ordering rule's single source.
+**A scope it cannot determine (none, or unreadable) prints a notice and no events**, never a fallback to everything, so the report is generated before `pnpm josh run:carry --end` removes the record: `.claude/skills/workflow-commands/backlogrun-steps.md` → "End the record when the run ends" is that ordering rule's single source.
 
 `josh notify --body-file` sends exactly this output, so the AI writes only Step 0's three lines.
 
@@ -47,8 +47,7 @@ pnpm josh run:event --last                   # the newest event alone
 
 Keyed to the common git directory `run:carry` uses, so parent and lane children append to one stream that survives a session cut. `--watch` is for debugging; the ambient pane is `run:board`.
 
-`--follow` is `--from` that waits, returning at an event or else at the interval. Events go to stdout and the next position to stderr — the same before
-and after a cut. `--watch` loops that pass, printing `HH:MM · <label> · <text>` in the session language.
+`--follow` is `--from` that waits, returning at an event or the interval. Events go to stdout, the next position to stderr, alike across a cut. `--watch` loops that pass, printing `HH:MM · <label> · <text>` in the session language.
 
 `<kind>` is one the single enumeration names (`plan`, `child-launch`, `merge`, `park`, `outage`, `usage-limit`, `cut`,
 `resume`, `stop`, `pr-opened`, `review-round`, `filed`, `note`, `lane-phase`, `step`, `setup`, `pr-checks`); a kind outside it is refused.
@@ -170,6 +169,8 @@ The spinner turns only while working.
 Below the header: the `📈 throughput` section, `24h` in hourly cells and `7d` in 12-hour cells (a sparkline of closes per cell scaled to the row's peak, `┊` a stopped cell; then columns two apart, labeled without icons, each label ending where its figures end and each column as wide as its widest figure or its fewest characters (`99.9`, `168h`, four-digit closes): `/h` closes per active hour over complete cells, `ACTIVE` active hours (`17h`), `DONE` closes, `PEAK` the peak cell's rate, `NOW` closes this hour; folded with `t`; a themed screen ends its rule on the alert level, the rule keeping its width); then the `⛽ usage` section, Claude's and Codex's 5h and 7d gauges (window label, percent, `┊` at even pace, `≈N` tasks left at the spend per task of the last ten done logs, the reset time, and `N′` the reading's age once it is over ten minutes old; read off lane logs and Codex rollout files, no API asked; folded with `u`), and GitHub's `rest` and `graphql` allowances in the same columns, the calls left in place of `≈N`, then a row per touched child (phase icon, time net of host stops per `lane:net`, `(+2′30″)` the sleeps and network outages joined (an outage to a tick, only since the probe began), CPU and memory, then `🎯 HH:MM` its finish from the lane totals the header's 🎯 reads, `MM-DD HH:MM` on another day, with `+N′` past a minute later than the finish its launch foretold, `🎯 —` where no lane total is measured — the time left-aligned and the `+N′` right-aligned across the running rows — and last the newest activity's icon and age, or the checks a held or followup row draws in its place; a parked row ends on its reason and `🎯 —`, a decision row on its reason alone), then an earlier run's lane holding a place (drawn alike, `🧳` after its title in the finish column it draws none of, never counted as the run's) and `❔` a lane with no lane state record (counted in use, its state unknown), the children not yet started under one `⌛ queued` heading, waiting and parked children, and the newest filings, parks and notes, with a legend at the foot.
 
 A fold persists across launches, saved to `~/.claude/josh/board.json` (under `$CLAUDE_CONFIG_DIR` if set), shared by every repository; the next live board starts from it. Several boards open at once leave the last fold. `s` turns the live board's sound cues on or off; on by default, saved there as `sound`; a launch with `--sound` neither reads nor saves it.
+
+`/` opens demo mode; its footer ends dim on the last second's stats: `62 fps · 27 drawn · frame 0.5 ms (max 5.0)`.
 
 A missing or broken file opens every section; an unknown section name is dropped. A board that is not a terminal (`--chat`, `--once` into a pipe) neither reads nor writes it.
 

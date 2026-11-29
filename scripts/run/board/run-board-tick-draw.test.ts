@@ -12,11 +12,13 @@ import type { BoardPorts, BoardState } from './run-board-state'
 import { run_board_theme_run } from './run-board-theme-run'
 import { run_board_tick } from './run-board-tick'
 import { run_board_tick_draw } from './run-board-tick-draw'
+import { run_board_timing_frames } from './run-board-timing-frames'
 
 const { LOCAL, START, drawn_from, harness, plan_titled } = run_board_fixture
 const { FRESH_STATE, layout_for } = run_board_tick
 const { bounds_of } = run_board_tick_draw
 const { minute_of } = run_board_labels
+const { live_text } = run_board_timing_frames
 const SIZE = { rows: 15, columns: 80 }
 const FOOTER = ['footer']
 // The bounds of ports that fold nothing and read no click.
@@ -301,7 +303,7 @@ describe('run_board_tick_draw.bounds_of', () => {
 		run_board_theme_run.enter_demo(theme_run)
 
 		expect(bounds_of(demo).pinned_footer).toStrictEqual(
-			run_board_demo_footer.rows_of(theme_run, SIZE.columns),
+			run_board_demo_footer.rows_of(theme_run, SIZE.columns, false, live_text()),
 		)
 		expect(bounds_of(demo).pinned_footer?.[1]).toBe('  [0] none - [s] IDLE')
 	})
@@ -320,7 +322,7 @@ describe('run_board_tick_draw clicks', () => {
 
 		expect([bounds.is_clickable, bounds.pinned_footer]).toStrictEqual([
 			true,
-			run_board_demo_footer.rows_of(theme_run, SIZE.columns, true),
+			run_board_demo_footer.rows_of(theme_run, SIZE.columns, true, live_text()),
 		])
 	})
 

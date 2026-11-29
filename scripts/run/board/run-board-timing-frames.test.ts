@@ -62,6 +62,122 @@ describe('run_board_timing_frames.framed', () => {
 	})
 })
 
+// joshuafolkken/kit#9200: demo mode's stat row says the last whole second's rate and frame span.
+const { live_text, reset_live, spanned, woken } = run_board_timing_frames
+const SPAN_MS = 0.5
+const NO_RATE = '-- fps · frame -- ms'
+
+// The stat row of a second whose every frame took `SPAN_MS`.
+function said(fps: number, drawn: number): string {
+	return `${String(fps)} fps · ${String(drawn)} drawn · frame 0.5 ms (max 0.5)`
+}
+
+// A wake at `at_ms`, `late_ms` past its due moment, and the frame drawn on it.
+function drawn_at(at_ms: number, late_ms = 0, span_ms = SPAN_MS): void {
+	woken(at_ms, late_ms)
+	spanned(at_ms, span_ms)
+}
+
+// A frame every `step_ms` from 0 up to `until_ms`, each `late_ms` late.
+function paced(step_ms: number, until_ms: number, late_ms = 0): void {
+	for (let at_ms = 0; at_ms <= until_ms; at_ms += step_ms) drawn_at(at_ms, late_ms)
+}
+
+describe('run_board_timing_frames.live_text', () => {
+	beforeEach(() => {
+		reset_live()
+	})
+
+	it('says no rate before a whole second was drawn', () => {
+		expect(live_text()).toBe(NO_RATE)
+		drawn_at(0)
+
+		expect(live_text(999)).toBe(NO_RATE)
+	})
+
+	it('says the second a frame closes, the frame counted in the next', () => {
+		paced(100, 1000)
+
+		expect(live_text()).toBe(said(62, 10))
+	})
+
+	it('says the second a read closes, its drawn rate over the second’s whole length', () => {
+		drawn_at(0)
+		drawn_at(500)
+
+		expect(live_text(1200)).toBe(said(62, 2))
+	})
+
+	it('reads a second with no frame and no lateness at the most a board draws', () => {
+		live_text(0)
+
+		expect(live_text(1000)).toBe('62 fps · 0 drawn · frame -- ms')
+	})
+
+	it('says the average span and the longest', () => {
+		drawn_at(0, 0, 1)
+		drawn_at(100, 0, 2)
+		drawn_at(200, 0, 6)
+
+		expect(live_text(1000)).toBe('62 fps · 3 drawn · frame 3.0 ms (max 6.0)')
+	})
+
+	it('opens a new second where the clock ran back, saying none of the old', () => {
+		drawn_at(1000)
+		drawn_at(500)
+
+		expect(live_text(1499)).toBe(NO_RATE)
+		expect(live_text(1500)).toBe(said(62, 1))
+	})
+})
+
+describe('run_board_timing_frames.live_text lateness on a fake clock', () => {
+	beforeEach(() => {
+		reset_live()
+	})
+
+	// 1000 / 16 is 62.5 frames a second, drawn rounded half up.
+	it('reads a 16 ms pace that is never late at the most', () => {
+		paced(16, 1008)
+
+		expect(live_text()).toBe(said(62, 63))
+	})
+
+	it('keeps the most through a timer’s jitter under one frame', () => {
+		paced(16, 1008, 3)
+
+		expect(live_text()).toBe(said(62, 63))
+	})
+
+	it('adds the frames every late wake of a second cost', () => {
+		drawn_at(0, 32)
+		woken(100, 48)
+
+		expect(live_text(1000)).toBe(said(57, 1))
+	})
+
+	it('halves the rate for one 500 ms stall', () => {
+		drawn_at(0)
+		drawn_at(500, 500)
+
+		expect(live_text(1000)).toBe(said(31, 2))
+	})
+
+	it('reads a 2500 ms stall at 0, never below', () => {
+		drawn_at(0, 2500)
+
+		expect(live_text(1000)).toBe(said(0, 1))
+	})
+
+	it('counts a stall past its second in the second its late wake falls in', () => {
+		drawn_at(0)
+		drawn_at(1500, 1500)
+
+		expect(live_text()).toBe(said(62, 1))
+		expect(live_text(2500)).toBe(said(0, 1))
+	})
+})
+
 describe('run_board_timing.timed frame rows', () => {
 	it('prints the frames drawn while the live board was up as it leaves', () => {
 		const { ports, frames, leaves } = harness(undefined, [])

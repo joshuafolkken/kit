@@ -1,6 +1,7 @@
 import { stripVTControlCharacters } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_demo_footer } from './run-board-demo-footer'
+import { run_board_faint } from './run-board-faint'
 import { run_board_fit } from './run-board-fit'
 import { run_board_hit } from './run-board-hit'
 import { run_board_hit_mark } from './run-board-hit-mark'
@@ -53,6 +54,28 @@ function lit_in(run: ThemeRun, columns?: number): Array<string> {
 
 	return Array.from(rows.join('\n').matchAll(LIT), (match) => match[1] ?? '')
 }
+
+// joshuafolkken/kit#9200: the stat row under the keys, faint, said only where one is given.
+describe('run_board_demo_footer.rows_of stat row', () => {
+	const STAT = '62 fps · 27 drawn · frame 0.5 ms (max 5.0)'
+
+	it('ends on the stat row, faint, where one is given', () => {
+		const rows = run_board_demo_footer.rows_of(demo_run(''), Infinity, false, STAT) ?? []
+
+		expect(rows.at(-1)).toBe(run_board_faint.faint(`  ${STAT}`))
+		expect(rows.slice(0, -1)).toStrictEqual(run_board_demo_footer.rows_of(demo_run('')))
+	})
+
+	it('ends on the keys where no stat row is given', () => {
+		expect(plain_rows('').at(-1)).toBe(KEYS_ROWS[1])
+	})
+
+	it('cuts the stat row to a narrow pane', () => {
+		const rows = run_board_demo_footer.rows_of(demo_run(''), TINY, false, STAT) ?? []
+
+		expect(run_board_fit.width_of(rows.at(-1) ?? '')).toBe(TINY)
+	})
+})
 
 // A run in demo mode with the fixture's theme built over the base, so what plays is read off it.
 function built_demo(): ThemeRun {

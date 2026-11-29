@@ -1,0 +1,7 @@
+{
+	"reason": "Adopts the approved wip/board-demo-perf stat row: frame pace module, live tumbling window and footer stat row (+84 code lines)",
+	"date": "2026-11-29",
+	"growth": {
+		"scripts.code_lines": 84
+	}
+}

@@ -4,6 +4,12 @@
 // through `framed`; only a board under `--timing` collects them. Each measure is kept as a running count,
 // sum and most, never as the frames themselves, so a board timed for days holds no more than one timed
 // for a second.
+//
+// Demo mode's stat row reads the same frames live, with no `--timing`: every frame's span — compose, what
+// runs before the write and the write — goes through `spanned` into a window of a second, and the row
+// says the last whole window, so what it says changes once a second and asks no frame of its own.
+
+import { run_board_frame_pace } from './run-board-frame-pace'
 
 type Row = [string, string]
 
@@ -22,6 +28,23 @@ interface FrameStats {
 
 const COMPOSE_ROW = 'frame compose'
 const BYTES_ROW = 'frame bytes'
+const { CEILING_FPS, MS_PER_SECOND, lost_frames } = run_board_frame_pace
+// The window the live rate is read over.
+const WINDOW_MS = 1000
+// What the stat row says before a whole window was drawn.
+const NO_RATE = '-- fps · frame -- ms'
+
+// One window of frames: when it opened, how many frames it holds, their span in ms and the frames their
+// lateness cost.
+interface LiveWindow {
+	start_ms: number
+	count: number
+	frame_ms: Aggregate
+	lost: number
+}
+
+// The window frames are counted into and the last whole one as the stat row says it.
+const live: { window?: LiveWindow | undefined; text: string } = { text: NO_RATE }
 
 // The frames being collected, from when a board under `--timing` takes its screen until its report.
 const collecting: { stats?: FrameStats | undefined } = {}
@@ -84,7 +107,86 @@ function rows(stats: FrameStats): Array<Row> {
 	]
 }
 
-const run_board_timing_frames = { BYTES_ROW, COMPOSE_ROW, framed, fresh, rows, stop, watch }
+function opened(at_ms: number): LiveWindow {
+	return { start_ms: at_ms, count: 0, frame_ms: empty(), lost: 0 }
+}
+
+// The frames' average span and the longest; none where no frame was drawn.
+function span_text(window: LiveWindow): string {
+	const { count, frame_ms } = window
+
+	if (count === 0) return 'frame -- ms'
+
+	return `frame ${(frame_ms.sum / count).toFixed(1)} ms (max ${frame_ms.most.toFixed(1)})`
+}
+
+// A whole window as the stat row says it: the rate the board kept — the most a board draws less the
+// frames its lateness cost, so one drawing only on change reads at the most unless it fell behind — then
+// the frames it drew a second and their span.
+function rate_text(window: LiveWindow, elapsed_ms: number): string {
+	const fps = Math.max(0, CEILING_FPS - window.lost)
+	const drawn = Math.round((window.count * MS_PER_SECOND) / elapsed_ms)
+
+	return `${String(fps)} fps · ${String(drawn)} drawn · ${span_text(window)}`
+}
+
+// The window open at `at_ms`, a frame's moment or a read's: the open one, or a new one once that is a
+// second old — then said — or the clock ran back behind it.
+function window_at(at_ms: number): LiveWindow {
+	const window = live.window ?? opened(at_ms)
+	const elapsed_ms = at_ms - window.start_ms
+	const is_open = elapsed_ms >= 0 && elapsed_ms < WINDOW_MS
+
+	if (elapsed_ms >= WINDOW_MS) live.text = rate_text(window, elapsed_ms)
+	live.window = is_open ? window : opened(at_ms)
+
+	return live.window
+}
+
+// One frame made at `at_ms` and the ms it took, from its compose to its write: counted on every live
+// board, since demo mode's stat row can be asked for at any moment.
+function spanned(at_ms: number, frame_ms: number): void {
+	const window = window_at(at_ms)
+
+	window.count += 1
+	add(window.frame_ms, frame_ms)
+}
+
+// One wake of the frame loop at `woke_ms`, `late_ms` past the moment its frame was due: the frames that
+// cost count in the window the wake falls in, whether or not a frame is drawn on it — a stall past its
+// second's end draws none.
+function woken(woke_ms: number, late_ms: number): void {
+	window_at(woke_ms).lost += lost_frames(late_ms)
+}
+
+// The last whole window's frame rate and frame span, as demo mode's stat row says them; read at
+// `now_ms`, the open window is said first where it is a second old, so a redraw says the second before it.
+function live_text(now_ms?: number): string {
+	if (now_ms !== undefined) window_at(now_ms)
+
+	return live.text
+}
+
+// No window open and none said, as before the board's first frame; for a test, since the window is
+// module state.
+function reset_live(): void {
+	live.window = undefined
+	live.text = NO_RATE
+}
+
+const run_board_timing_frames = {
+	BYTES_ROW,
+	COMPOSE_ROW,
+	framed,
+	fresh,
+	live_text,
+	reset_live,
+	rows,
+	spanned,
+	stop,
+	watch,
+	woken,
+}
 
 export { run_board_timing_frames }
 export type { FrameStats }

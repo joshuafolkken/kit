@@ -31,6 +31,9 @@ const SELECTOR = [
 	'        Y ghost   s IDLE   a PROGRESS   d ROW   w NOTICE   q OPENING   e ENDING',
 	`        ${EXIT}`,
 ]
+// Demo mode's stat row under the selector: no rate before a whole second, then the last second's.
+const STAT_ROW =
+	/^ {2}(?:-- fps · frame -- ms|\d+ fps · \d+ drawn · frame (?:--|\d+\.\d ms \(max \d+\.\d\)))/u
 
 afterEach(() => {
 	vi.unstubAllEnvs()
@@ -135,9 +138,14 @@ function footer_of(screen: Cells | undefined): Array<boolean> {
 	return [has(screen, WORDS.keeps_running), has(screen, FOLD_KEYS)]
 }
 
-// The screen's last rows, as many as the selector takes.
+// The screen's rows above its last, as many as the selector takes; the stat row under them is its last
+// (joshuafolkken/kit#9200).
 function ending_of(screen: Cells | undefined): Array<string> {
-	return screen === undefined ? [] : lines_of(screen).slice(-SELECTOR.length)
+	return screen === undefined ? [] : lines_of(screen).slice(-SELECTOR.length - 1, -1)
+}
+
+function stat_of(screen: Cells | undefined): string {
+	return screen === undefined ? '' : (lines_of(screen).at(-1) ?? '')
 }
 
 describe('run_board_live.watch demo mode footer', () => {
@@ -146,6 +154,7 @@ describe('run_board_live.watch demo mode footer', () => {
 
 		expect(footer_of(entered)).toStrictEqual([false, false])
 		expect(ending_of(entered)).toStrictEqual(SELECTOR)
+		expect(stat_of(entered)).toMatch(STAT_ROW)
 		expect(entered === undefined ? '' : lit_of(entered)).toBe('0 none')
 	})
 
@@ -176,6 +185,7 @@ describe('run_board_live.watch demo mode footer', () => {
 		expect(footer_of(normal)).toStrictEqual([false, false])
 		expect(lines).toHaveLength(SHORT.rows)
 		expect(ending_of(entered)).toStrictEqual(SELECTOR)
+		expect(stat_of(entered)).toMatch(STAT_ROW)
 		expect(lines[0]).toContain('josh-board')
 	})
 })
