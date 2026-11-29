@@ -5,6 +5,7 @@ import { run_board_keys, type Controls, type KeyInput } from './run-board-keys'
 import { run_board_live } from './run-board-live'
 import { run_board_paint } from './run-board-paint'
 import type { Shared } from './run-board-serve-hub'
+import { run_board_serve_link } from './run-board-serve-link'
 import { run_board_serve_sound } from './run-board-serve-sound'
 import { run_board_sound_desk } from './run-board-sound-desk'
 import { run_board_sound_option } from './run-board-sound-option'
@@ -167,6 +168,13 @@ function store_of(host: ViewHost, viewer: Viewer, stored: Stored): KeyInput['sto
 	}
 }
 
+// A link a viewer clicked opens in that viewer's browser (`run-board-serve-link.ts`): its page is told
+// the address, and nothing is ever opened on the server's machine. Only a web address is told.
+function opened(viewer: Viewer, url: string): void {
+	if (!run_board_serve_link.is_web_url(url)) return
+	viewer.send(JSON.stringify({ type: run_board_serve_link.OPEN_KIND, url }))
+}
+
 // A viewer's Ctrl-C never reaches the board's keys: on a board a theme run draws, the key plays the
 // ending the board then stays on (`run-board-theme-keys.ts` → `ending_input`), and a browser has its
 // own way to leave. Only that byte is taken out; every other one passes as it came, and a chunk left
@@ -225,6 +233,10 @@ function ports_of(host: ViewHost, viewer: Viewer, state: ViewState, seat: Seat):
 		settle: undefined,
 		whole_frame_due: () => whole_frame_due(state, viewer),
 		size: () => state.size,
+		open_url: async (url) => {
+			await Promise.resolve()
+			opened(viewer, url)
+		},
 		is_tty: true,
 		color_depth: () => run_board_paint.RGB_COLOR_DEPTH,
 		keys: keys_of(state, store_of(host, viewer, seat.stored), controls_of(viewer, state)),
