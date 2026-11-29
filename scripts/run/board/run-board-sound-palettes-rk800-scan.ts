@@ -127,9 +127,10 @@ const ANALYSIS_COMPLETE = compound(
 // Analysis complete's other take (337.02 s), whole, as measured (the user's decision, 2026-11-29):
 // no opening pip — a 7608 Hz burst, then short notes hopping between 7.64 and 7.9 kHz, a 7.37 kHz
 // line under three of them, over the 13.84 kHz shimmer. Its loudest lies 2.7 dB over the 332.57 s
-// take's. Several pitches in a row: flagged for the user's finish-stage judgement. The shimmer
-// already sounds as the take starts (the take before it rings on): its onset is unconfirmed, and
-// here it starts with the take. Chosen: each note's dying away, half its length, as the other take's.
+// take's. Several pitches in a row: judged a sound effect, not a tune, by the user, and kept as
+// measured (2026-11-29). The shimmer already sounds as the take starts (the take before it rings
+// on): its onset is unconfirmed, and here it starts with the take. Chosen: each note's dying away,
+// half its length, as the other take's.
 const ANALYSIS_COMPLETE_HOPS = compound(
 	LEVEL.complete * from_decibels(2.7),
 	[0, 0.24, partials(520, 260, [13_840, 1])],
@@ -252,8 +253,9 @@ function through(points: ReadonlyArray<readonly [number, number]>): (share: numb
 // tenth of a second long on the 232.01 s take; the 368.85 s take, at 0.2 s steps, has the same shape). Its strongest
 // partial lies 4.7 dB under the scan mode's boom's (the same video, 138.72 s), and 26 dB over its
 // own 2864 Hz line. It shares its band with the scene's music — how much of it is the music's is
-// unconfirmed: flagged for the user's finish-stage judgement. Chosen: one envelope for the four
-// partials, the 44 Hz one's; 335 Hz's strength, taken beside 291 Hz's on a 0.37 s window.
+// unconfirmed. The user judged it a sound effect, kept as measured (2026-11-29). Chosen: one
+// envelope for the four partials, the 44 Hz one's; 335 Hz's strength, taken beside 291 Hz's on a
+// 0.37 s window.
 const RECON_FOUND_LOW = compound(ROW_TOP * from_decibels(-4.7), [
 	0,
 	1,

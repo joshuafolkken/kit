@@ -213,7 +213,8 @@ function row_beats(letters: number, text: string): Array<Cue> {
 		...(clues.length > 0 ? [prompt] : []),
 		{ at_ms: found_ms, sound: RECON_FOUND },
 		{ at_ms: caption_tick(letters) * TICK_MS, sound: STAMP_TEXT },
-		// Recon found's low end under its clicks, as measured: flagged for the finish stage.
+		// Recon found's low end under its clicks, as measured: judged a sound effect by the user
+		// (2026-11-29), and kept as it is.
 		{ at_ms: found_ms, sound: RECON_FOUND_LOW },
 	]
 }
@@ -231,7 +232,8 @@ const ROW_END = compound(
 	[LOCK.open * TICK_MS, PADLOCK_OPEN.peak / MODE_EXIT.peak, PADLOCK_OPEN],
 	[LEAVE_MS - EXIT_MS, RECON_EXIT.peak / MODE_EXIT.peak, RECON_EXIT],
 	[LEAVE_MS, 1, MODE_EXIT],
-	// Recon found's low end under the second clue's clicks, as measured: flagged for the finish stage.
+	// Recon found's low end under the second clue's clicks, as measured: judged a sound effect by the
+	// user (2026-11-29), and kept as it is.
 	[0, RECON_FOUND_LOW.peak / MODE_EXIT.peak, RECON_FOUND_LOW],
 )
 

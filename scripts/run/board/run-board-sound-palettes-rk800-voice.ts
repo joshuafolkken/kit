@@ -3,11 +3,12 @@ import { run_board_sound_voice, type Segment, type Sound } from './run-board-sou
 
 // The rk800 board's sounds one by one, built from values measured on the work's own sound effects:
 // each is a sum of sine partials at the measured pitches and relative strengths, over the measured
-// length. Effects only in this file: what of the work's music is built lies in the palette's other
-// files, each layer flagged for the user's finish-stage judgement
-// (`.claude/skills/board-theme/theme-sound.md` → "The original's sound"). Judged (2026-11-29): the
-// NOTICE's low lines and thin tones (`-rk800-bed.ts`, `-rk800-tones.ts`) are sound effects, not a
-// tune, and stay as measured. A compound keeps its parts at their measured spacing.
+// length. The layers the measurement could not tell from the work's music lie in the palette's
+// other files: the NOTICE's held low lines and thin tones (`-rk800-bed.ts`, `-rk800-tones.ts`),
+// Recon found's low end and analysis complete's hopping take (`-rk800-scan.ts`). The user judged
+// each a sound effect, not a tune, kept as measured (2026-11-29;
+// `.claude/skills/board-theme/theme-sound.md` → "The original's sound"). A compound keeps its parts
+// at their measured spacing.
 // Sounds whose partials all lie above 10 kHz (TICK, TAIL, SPARKLE) are inaudible to many ears and
 // many speakers on their own: the palette sounds each over a lower one
 // (`run-board-sound-palettes-rk800.ts`).
