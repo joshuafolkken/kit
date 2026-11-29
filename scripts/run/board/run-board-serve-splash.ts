@@ -10,31 +10,31 @@ import { run_board_serve_logo } from './run-board-serve-logo'
 //
 // It is shown once a page load: a reconnect (the server restarted, the way to it broke) goes through
 // the page's own retry, with no splash and no second gesture. Its fade is skipped where the browser
-// asks for less motion. The logo is embedded (`run-board-serve-logo.ts`, generated from the image), so
-// it needs no route and no file beside the bundle.
+// asks for less motion. The logo is inline SVG (`run-board-serve-logo.ts`), so it needs no route and no
+// file beside the bundle.
 
 // The title under the logo, in the board's own monospace, and the smaller line under it that says the
 // splash wants a tap.
 const SPLASH_TITLE = 'JOSH-KIT'
 const SPLASH_LINE = 'Tap or click to start'
-// The logo's size: this many pixels at most, this share of the window's shorter side on a small one.
-const LOGO_MOST_PX = 240
-const LOGO_VMIN = 34
+// The logo's height: this many pixels at most, this share of the window's shorter side on a small one.
+// Its box is all but filled by the white mark, which is so about 168 pixels tall at the most.
+const LOGO_MOST_PX = 180
+const LOGO_VMIN = 25.5
 // The title's size: between these pixels, this share of the window's shorter side between them; and
 // the space between its letters, in ems. At its largest it is about as wide as the logo's white mark.
 const TITLE_LEAST_PX = 16
 const TITLE_MOST_PX = 26
 const TITLE_VMIN = 3.7
 const TITLE_SPACING_EM = 0.24
-// How far the title is pulled up into the logo image's own black margin, as a share of the logo's
-// rendered size — the white mark ends about 0.15 of the image above its foot, so the title stays clear
-// of it and reads as one with the logo.
-const TITLE_PULL = 0.11
-// The hint's distance under the title, as a share of the logo's rendered size: the larger of the two,
-// so the hint reads as an instruction apart from the logo and its title.
-const HINT_GAP = 0.12
+// The title's distance under the logo's box, as a share of the logo's height: small, so the title
+// reads as one with the logo. The mark ends a little above the box's foot, which adds to it.
+const TITLE_GAP = 0.04
+// The hint's distance under the title, as a share of the logo's height: the larger of the two, so the
+// hint reads as an instruction apart from the logo and its title.
+const HINT_GAP = 0.16
 const TITLE_SIZE = `clamp(${String(TITLE_LEAST_PX)}px, ${String(TITLE_VMIN)}vmin, ${String(TITLE_MOST_PX)}px)`
-const LOGO_SRC = `data:${run_board_serve_logo.LOGO_TYPE};base64,${run_board_serve_logo.LOGO_BASE64}`
+const { BOX, LOGO_SVG } = run_board_serve_logo
 
 const SPLASH_STYLE = `
 #splash {
@@ -48,9 +48,9 @@ const SPLASH_STYLE = `
 #splash.leaving { opacity: 0; pointer-events: none; }
 #splash[hidden] { display: none; }
 #splash { --logo: min(${String(LOGO_MOST_PX)}px, ${String(LOGO_VMIN)}vmin); }
-#splash img { width: var(--logo); height: auto; border-radius: 12px; }
+#splash svg { height: var(--logo); width: calc(var(--logo) * ${String(BOX.width)} / ${String(BOX.height)}); flex: none; }
 #splash p { margin: 0; white-space: nowrap; }
-#splash #splash-title { margin-top: calc(var(--logo) * -${String(TITLE_PULL)}); }
+#splash #splash-title { margin-top: calc(var(--logo) * ${String(TITLE_GAP)}); }
 #splash #splash-hint { margin-top: calc(var(--logo) * ${String(HINT_GAP)}); }
 #splash-title {
 	color: #fff; font: 700 ${TITLE_SIZE}/1.1 Menlo, Monaco, "SF Mono", Consolas, "DejaVu Sans Mono", monospace;
@@ -62,7 +62,7 @@ const SPLASH_STYLE = `
 `
 
 const SPLASH_HTML = `<div id="splash" role="button" tabindex="0" aria-label="${SPLASH_TITLE} — ${SPLASH_LINE.toLowerCase()}">
-<img src="${LOGO_SRC}" width="400" height="400" alt="LF">
+${LOGO_SVG}
 <p id="splash-title">${SPLASH_TITLE}</p>
 <p id="splash-hint">${SPLASH_LINE}</p>
 </div>`

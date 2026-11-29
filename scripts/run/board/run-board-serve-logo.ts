@@ -1,89 +1,36 @@
-// Generated from the logo image by a one-off script: do not edit by hand. To replace the logo,
-// regenerate this module from the new image — base64 of the file, in lines of 88 characters.
+// joshuafolkken/kit#9182: the logo a served board's splash shows (`run-board-serve-splash.ts`), as
+// inline SVG. A copy of the site's logo asset — six rectangles drawing a J and an F under a black
+// outline — so a change of the logo has two homes: there and here.
+//
+// As copied but for what inlining asks: the filter's id is this page's own, so it meets no other id;
+// the fixed width and height are left to the page's CSS; and it carries no name of its own, the
+// splash around it being what is named.
 
-const LOGO_TYPE = 'image/jpeg'
-const LOGO_BYTES = 5086
-const LOGO_BASE64 = [
-	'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',
-	'XZn6FdmfoV2Z+hXZn6Eg/DbjdUv10tu3Z8vl/XT/xAAoEAAABQMDBAIDAQAAAAAAAAAAASBh8BFQoTBRsSExQMFB',
-	'0YCB8ZH/2gAIAQEAAT8h/Ggwu/UjMipSpbhgFgFgFgFgFgFgFgFgFgFgFgHqdoWAWAWAWAWAWAWAWAWAWAWAWAWA',
-	'WAWATKn/AFJr0pU9rERLu8CY9iES7vAmPYhEu7wJj2IRLu8CY/iqRe5SSlIjl600IECBAgQIFexhSI60qk82uw/h',
-	'WtT00CBAgQIECBAgdj9YtDqVfvxZjpRnLQyHBODYCY6UZy0MhwTg2AmOlGctDIcE4NgJjpRnLQyHBODYCY6UZy0M',
-	'hwTg2AmOlGctDIcE4NgJjpRnLQyHBODYCY6UZy0MhwTg2AmOlGctDIcE4NgJjpRnLQyHBODYCY6UZy0OpbmSG5vm',
-	'XLr0VrUJZ6Es9CWehLPQlnoSz0JZ6BzgF7jIwi48iY6UZytrjxMdKM5W1x4mOlGcra48THSjOVtceJjpRnLQ6TsZ',
-	'Iaeah3VCrYOrYOrYOrYOrYOrYOrYNyGdeoOlf35Ex0ozloZDgnBsBMdKM5aGQ4JwbATHSjOWhkOCcGwEx0ozloZD',
-	'gnBsBMdKM5aGQ4JwbAEI2EiUYP4YyH8sx/LMG9Sb7de5hOQ4JwbaEdOQ4JwbaEdOQ4JwbaEdOQ4JwbaEdOQ4JwbA',
-	'G0xMYxUlDo7JaNGjQzfiEjP9iM/2Ok1JekoRmftOQ4JwbaZDgnBtpkOCcG2hpaVqnQipSoMAsAsAsA1pzlQop+Oj',
-	'/9oADAMBAAIAAwAAABDzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz',
-	'zzzzzzzzzzzTzzzzzzzzzzzzzjzzzzzzzzzxTzzzzyjzzzzzzzzzzzzzzzzzxTzzzzyjzzzzzzzzzzzzzzzzzxzy',
-	'wwwwzzwwwwwxzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz',
-	'zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzjzzTzzzTzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz',
-	'zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzxzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz',
-	'zzzzzzzzxTywxzzzzzzzzzzzzzzzzzzzzxTzzzzzzzzzzzzzzzzzzzzzzzxjDDzzzzzzzzzzzzzzzzzzzzzzzzzz',
-	'zzzzzzzzzzzzzzzzzzzzzzzzzzyzzxzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz',
-	'zzzzzzzzzzzzzzzzzzzzzzzzzzzz/8QAFBEBAAAAAAAAAAAAAAAAAAAAkP/aAAgBAwEBPxAcf//EABQRAQAAAAAA',
-	'AAAAAAAAAAAAAJD/2gAIAQIBAT8QHH//xAAoEAABAgUCBgMBAQAAAAAAAAABABEgMVCh8SFBMEBhcZHBUXCA8IH/',
-	'2gAIAQEAAT8Q/NAEJODV70W99lny58ufLny58ufLny58ufLny58ufKCkJPUufLny58ufLny58ufLny58ufLny58u',
-	'fLny58oAKegb8Ogbn3oRqzHISaEhqzHISaEhqzHISaEhqzHISeVQRp3GeX1C1TsIm4DQEgb/ADwFixYsWLFjUpkY',
-	'AGgAnRiIQQbEtK/GDSN/vDWLFixYsWLFiwH04pdSOgJDaN+VmwpeqaUcZsKXqmlHGbCl6ppRxmwpeqaUcZsKXqml',
-	'HGbCl6ppRxmwpeqaUcZsKXqmlHGbCl6ppRxmwpeqaUcZsKXrgAg71D8QjUPgydGD8L8BChQoUKFDPEFUdFt2DmJs',
-	'KXqmjBVNhS9U0YKpsKXqmjBVNhS9U0YKpsKXrgDjWbfvCDMCQlr7MOxm68DPPPPPPMhjWTt8gdtDsHaXMTYUvVNK',
-	'OM2FL1TSjjNhS9U0o4zYUvVNKOM2FL1TSjiQSNSB0LHsw+FNdkV/Ee1/Ee0B4JBcYTq3YPH3lRxNYqOJrFRxNYqO',
-	'JrFRxNZfm7EdABdw3hFixYsAQDTuHB5Xppemln05FmGhJ1c/pujjRxo4vxTenNwUpus+XPlz5c+UohZDT0Zdzvs3',
-	'50//2Q==',
-].join('')
+const OUTLINE_ID = 'josh-kit-logo-outline'
+// The box the artwork is drawn in, and the part of its height the white mark fills: the mark runs from
+// 2 of the box's 59 units below its top to 2 above its foot.
+const BOX = { width: 45, height: 59 }
+const MARK = { height: 55, foot_margin: 2 }
 
-const run_board_serve_logo = { LOGO_BASE64, LOGO_BYTES, LOGO_TYPE }
+const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 18 ${String(BOX.width)} ${String(BOX.height)}" aria-hidden="true" focusable="false">
+<defs>
+<filter id="${OUTLINE_ID}">
+<feMorphology operator="dilate" radius="2" in="SourceAlpha" result="dilated"></feMorphology>
+<feFlood flood-color="black" flood-opacity="1" result="flood"></feFlood>
+<feComposite in="flood" in2="dilated" operator="in" result="outline"></feComposite>
+<feComposite in="SourceGraphic" in2="outline" operator="over"></feComposite>
+</filter>
+</defs>
+<g filter="url(#${OUTLINE_ID})">
+<rect x="20" y="20" width="8" height="50" fill="white"></rect>
+<rect x="20" y="20" width="20" height="8" fill="white"></rect>
+<rect x="20" y="62" width="12" height="8" fill="white"></rect>
+<rect x="40" y="20" width="8" height="55" fill="white"></rect>
+<rect x="40" y="20" width="25" height="8" fill="white"></rect>
+<rect x="40" y="45" width="20" height="8" fill="white"></rect>
+</g>
+</svg>`
+
+const run_board_serve_logo = { BOX, LOGO_SVG, MARK }
 
 export { run_board_serve_logo }
