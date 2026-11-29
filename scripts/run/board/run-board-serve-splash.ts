@@ -33,12 +33,21 @@ const TITLE_GAP = 0.04
 // The hint's distance under the title, as a share of the logo's height: the larger of the two, so the
 // hint reads as an instruction apart from the logo and its title.
 const HINT_GAP = 0.16
+// On a phone — a coarse pointer and a short side under this many pixels — the logo, the title and the
+// hint are shown together this many times larger, or as large as fits this share of the screen.
+const PHONE_SHORT_SIDE_PX = 600
+const PHONE_SCALE = 2
+const PHONE_FIT = 0.92
+const PHONE_QUERY = [
+	`(pointer: coarse) and (max-width: ${String(PHONE_SHORT_SIDE_PX)}px)`,
+	`(pointer: coarse) and (max-height: ${String(PHONE_SHORT_SIDE_PX)}px)`,
+].join(', ')
 const TITLE_SIZE = `clamp(${String(TITLE_LEAST_PX)}px, ${String(TITLE_VMIN)}vmin, ${String(TITLE_MOST_PX)}px)`
 const { BOX, LOGO_SVG } = run_board_serve_logo
 
 const SPLASH_STYLE = `
 #splash {
-	position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
+	position: fixed; inset: 0; z-index: 20; display: flex; overflow: hidden;
 	align-items: center; justify-content: center; box-sizing: border-box; cursor: pointer;
 	padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 	background: #000; color: #d8d8d8; opacity: 1; transition: opacity .35s ease-out; outline: none;
@@ -49,6 +58,7 @@ const SPLASH_STYLE = `
 #splash[hidden] { display: none; }
 #splash { --logo: min(${String(LOGO_MOST_PX)}px, ${String(LOGO_VMIN)}vmin); }
 #splash svg { height: var(--logo); width: calc(var(--logo) * ${String(BOX.width)} / ${String(BOX.height)}); flex: none; }
+#splash-lockup { display: flex; flex: none; flex-direction: column; align-items: center; transform-origin: center; }
 #splash p { margin: 0; white-space: nowrap; }
 #splash #splash-title { margin-top: calc(var(--logo) * ${String(TITLE_GAP)}); }
 #splash #splash-hint { margin-top: calc(var(--logo) * ${String(HINT_GAP)}); }
@@ -62,20 +72,41 @@ const SPLASH_STYLE = `
 `
 
 const SPLASH_HTML = `<div id="splash" role="button" tabindex="0" aria-label="${SPLASH_TITLE} — ${SPLASH_LINE.toLowerCase()}">
+<div id="splash-lockup">
 ${LOGO_SVG}
 <p id="splash-title">${SPLASH_TITLE}</p>
 <p id="splash-hint">${SPLASH_LINE}</p>
+</div>
 </div>`
 
 // `board_splash.wait(begin)`: `begin` is run once, inside the gesture that passes the splash.
 const SPLASH_SCRIPT = `
 const board_splash = (() => {
 	const splash = document.getElementById('splash')
+	const lockup = document.getElementById('splash-lockup')
 	const FADE_MS = 350
+	const PHONE = '${PHONE_QUERY}'
+	const PHONE_SCALE = ${String(PHONE_SCALE)}
+	const FIT = ${String(PHONE_FIT)}
 	let begin
 
 	function gone() {
 		splash.hidden = true
+	}
+
+	// On a phone the logo, the title and the hint are shown together at PHONE_SCALE times their size —
+	// one factor, so they keep their proportions — and at less where the screen is too small for that
+	// (a phone on its side): as large as fits, never smaller than they are without it.
+	function scale() {
+		if (!matchMedia(PHONE).matches) {
+			lockup.style.transform = ''
+
+			return
+		}
+
+		const most = Math.min((innerWidth * FIT) / lockup.offsetWidth, (innerHeight * FIT) / lockup.offsetHeight)
+
+		lockup.style.transform = 'scale(' + Math.max(1, Math.min(PHONE_SCALE, most)) + ')'
 	}
 
 	function pass(event) {
@@ -96,6 +127,8 @@ const board_splash = (() => {
 		splash.addEventListener('keydown', (event) => {
 			if (event.key === 'Enter' || event.key === ' ') pass(event)
 		})
+		addEventListener('resize', scale)
+		scale()
 		splash.focus()
 	}
 

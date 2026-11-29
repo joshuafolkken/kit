@@ -79,6 +79,10 @@ terminal.loadAddon(fit)
 terminal.loadAddon(new Unicode11Addon.Unicode11Addon())
 terminal.unicode.activeVersion = '11'
 terminal.open(board)
+// A tap on the terminal focuses its hidden textarea, which on a phone or a tablet would raise the
+// on-screen keyboard over the board: there the textarea asks for none. It stays focusable, so a
+// hardware keyboard still types. A mouse-and-keyboard machine is left as it is, its IME with it.
+if (matchMedia('(pointer: coarse)').matches) terminal.textarea?.setAttribute('inputmode', 'none')
 
 // The DOM renderer of the page draws where WebGL is refused or lost; the stats say which draws.
 try {
