@@ -6,6 +6,9 @@ ignorePaths:
   # lane titles cut short and contributors' names included (#8917).
   - "scripts/run/board/__snapshots__/run-board-theme-host-frame.ans"
 words:
+  # git subcommands that may write, named by the bash-revert review record (#9214).
+  - mergetool
+  - rerere
   # The MAGI board's third computer, and the skynet board's listing that rescans the target (#8917).
   - balthasar
   - rescans

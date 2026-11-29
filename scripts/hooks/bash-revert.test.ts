@@ -289,6 +289,18 @@ describe('bash_revert with a line that cannot have written the file it names', (
 		},
 	)
 
+	it.each([
+		`cat ${APP} && node write.mjs ${APP}`,
+		`git merge-file ${APP} a b`,
+		`git -C . log ${APP}`,
+	])('still takes a path the line %s may have written', (command) => {
+		stamp()
+		write(APP, WRITTEN)
+
+		expect(revert(command)).toContain(`Reverted: ${APP}.`)
+		expect(read(APP)).toBe(ORIGINAL)
+	})
+
 	it("does not take a path under another worker's worktree", () => {
 		stamp()
 		write(APP, WRITTEN)

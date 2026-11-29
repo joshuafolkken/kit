@@ -47,10 +47,10 @@ function dispatch(prompt: string): void {
 	write(LAUNCH, JSON.stringify({ toolUseId: TOOL_USE_ID }))
 }
 
-function producer_payload(cwd: string): string {
+function producer_payload(cwd: string, command: string): string {
 	return JSON.stringify({
 		tool_name: 'Bash',
-		tool_input: { command: COMMAND },
+		tool_input: { command },
 		transcript_path: in_workspace(TRANSCRIPT),
 		cwd,
 		...PRODUCER,
@@ -65,11 +65,11 @@ function worktree(): string {
 
 // Stamps the call, lets it write the file it names, and answers with the revert's envelope; the
 // hook runs where the shell does, as `run-hook.sh` places it.
-function shell_writing_app(cwd: string): string | undefined {
-	bash_revert.stamp(producer_payload(cwd), cwd)
+function shell_writing_app(cwd: string, command = COMMAND): string | undefined {
+	bash_revert.stamp(producer_payload(cwd, command), cwd)
 	writeFileSync(path.join(cwd, APP), WRITTEN)
 
-	return bash_revert.revert(producer_payload(cwd), cwd)
+	return bash_revert.revert(producer_payload(cwd, command), cwd)
 }
 
 async function commit_tree(directory: string): Promise<void> {
@@ -118,6 +118,15 @@ describe('bash_revert with a producer outside its grant', () => {
 		dispatch(FILING_UNSAID)
 
 		expect(shell_writing_app(worktree())).toContain(APP)
+		expect(read(path.join(WORKTREE, APP))).toBe(ORIGINAL)
+	})
+
+	it('reverts a not-granted worktree shell naming the file by its absolute path', () => {
+		dispatch(FILING_UNSAID)
+
+		const command = `node write.mjs '${path.join(worktree(), APP)}'`
+
+		expect(shell_writing_app(worktree(), command)).toContain(`Reverted: ${APP}.`)
 		expect(read(path.join(WORKTREE, APP))).toBe(ORIGINAL)
 	})
 })

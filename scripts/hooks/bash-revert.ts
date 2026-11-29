@@ -11,7 +11,6 @@ import { time_bundle_call } from '#scripts/time-runtime/time-bundle-call'
 import { time_shell } from '#scripts/time-runtime/time-shell'
 import { z } from 'zod'
 import { implementation_authority } from './implementation-authority'
-import { implementation_shell_deny_git } from './implementation-shell-deny-git'
 import { step_zero_notice } from './step-zero-notice'
 
 // **A consultation session's shell is judged by what it left in the tree, not by its text**
@@ -42,6 +41,19 @@ const PATH_BREAK = /[^\w./-]+/u
 const SEGMENT_BREAK = /&&|\|\|?|;/u
 const CHANGE_DIRECTORY = 'cd'
 const GIT = 'git'
+// The git subcommands that only read; any other — merge-file, apply, an alias — may write.
+const GIT_READS: ReadonlySet<string> = new Set([
+	'blame',
+	'cat-file',
+	'describe',
+	'diff',
+	'grep',
+	'log',
+	'ls-files',
+	'rev-parse',
+	'show',
+	'status',
+])
 const snapshot_schema = z.record(z.string(), z.string())
 
 type Snapshot = Record<string, string>
@@ -198,16 +210,21 @@ function moved_entries(transcript: string, root: string): Moved {
 	}
 }
 
+function is_git_read(args: ReadonlyArray<string>): boolean {
+	const [subcommand] = args
+
+	return subcommand !== undefined && GIT_READS.has(subcommand)
+}
+
 // A segment that changes no file: a read `time_bundle_call` knows (`cat`, `ls`, `stat`, a reading
-// `josh` command), a `cd`, or a git subcommand the shell deny list does not call a write (`git log`).
+// `josh` command), a `cd`, or a reading git subcommand (`git log`). A git option ahead of the
+// subcommand (`git -C <dir> log`) reads as a write, the safe side.
 function is_read_segment(segment: string): boolean {
 	const call = git_argv.program_of(segment)
 
 	if (call?.name === CHANGE_DIRECTORY) return true
 
-	if (call?.name === GIT) {
-		return implementation_shell_deny_git.refusal(segment, call.args) === undefined
-	}
+	if (call?.name === GIT) return is_git_read(call.args)
 
 	return time_bundle_call.bash_facts(segment).is_bundleable
 }
@@ -220,24 +237,26 @@ function is_read_only(command: string): boolean {
 	return command.split(SEGMENT_BREAK).every((segment) => is_read_segment(segment))
 }
 
-// A path under another worker's `.claude/worktrees/<name>` names that worker's file, never this
-// checkout's (joshuafolkken/kit#9214).
-function is_own_word(word: string): boolean {
-	return lane_paths.checkout_of(word) === word
+// A path under a `.claude/worktrees/<name>` below this `root`, or outside it, names another worker's
+// file; `root` itself may be a worktree (joshuafolkken/kit#9214).
+function is_own_word(word: string, root: string): boolean {
+	const own = word.startsWith(`${root}/`) ? word.slice(root.length) : word
+
+	return lane_paths.checkout_of(own) === own
 }
 
 // A whole word of `command` is `file`, relative or under an absolute root — `src/app.ts` does not
 // name `src/app.tsx`. A read-only line names a file without writing it.
-function names(command: string, file: string): boolean {
+function names(command: string, file: string, root: string): boolean {
 	if (is_read_only(command)) return false
 
 	return command
 		.split(PATH_BREAK)
-		.some((word) => is_own_word(word) && (word === file || word.endsWith(`/${file}`)))
+		.some((word) => is_own_word(word, root) && (word === file || word.endsWith(`/${file}`)))
 }
 
 // Splits the moved files into the ones `command` names, this shell's, and the rest, `unknown`.
-function attributed(moved: Moved, command: string): Moved {
+function attributed(moved: Moved, command: string, root: string): Moved {
 	const changed = [
 		...moved.revert.map((entry) => entry_file(entry)),
 		...moved.restore,
@@ -245,10 +264,10 @@ function attributed(moved: Moved, command: string): Moved {
 	]
 
 	return {
-		revert: moved.revert.filter((entry) => names(command, entry_file(entry))),
-		restore: moved.restore.filter((file) => names(command, file)),
-		keep: moved.keep.filter((file) => names(command, file)),
-		unknown: changed.filter((file) => !names(command, file)),
+		revert: moved.revert.filter((entry) => names(command, entry_file(entry), root)),
+		restore: moved.restore.filter((file) => names(command, file, root)),
+		keep: moved.keep.filter((file) => names(command, file, root)),
+		unknown: changed.filter((file) => !names(command, file, root)),
 	}
 }
 
@@ -318,7 +337,7 @@ function revert(raw_payload: string, root: string = process.cwd()): string | und
 
 	if (call === undefined) return undefined
 
-	const moved = attributed(moved_entries(call.transcript, root), call.command)
+	const moved = attributed(moved_entries(call.transcript, root), call.command, root)
 
 	const { revert: reverted, restore: restored, keep, unknown } = moved
 

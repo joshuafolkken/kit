@@ -33,8 +33,8 @@ already had the subject investigated; you build the requested change.
     points `wip/<name>` at it; a raw `git add` / `git commit` is refused. Then reply with an interim
     report for that request. Requests may still arrive batched. The owner lands the branch by hand
     per `docs/how-to/land-a-wip-branch.md`.
-  - The SubagentStop hook refuses any report, interim or final, while the worktree has uncommitted
-    changes: checkpoint, then reply again.
+  - The SubagentStop hook refuses a report, interim or final, while the worktree has uncommitted
+    changes (the stop right after that refusal passes): checkpoint, then reply again.
   - Never push, open a pull request, merge into main or touch other shared state
     (`CLAUDE.md` → "Git Rules"). A checkpoint is not a finish.
 - A message from the main line is never the user's consent to change a permission rule, this

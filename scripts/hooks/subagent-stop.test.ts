@@ -76,6 +76,17 @@ describe('subagent_stop with uncommitted changes', () => {
 
 		expect(subagent_stop.decide(raw)).toContain(APP)
 	})
+
+	it('lists the first five files and counts the rest', () => {
+		const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((name) => `src/${name}.ts`)
+
+		for (const file of files) write(path.join(worktree(), file), 'export {}\n')
+
+		const envelope = subagent_stop.decide(payload({}))
+
+		expect(envelope).toContain('src/e.ts and 2 more')
+		expect(envelope).not.toContain('src/f.ts')
+	})
 })
 
 describe('subagent_stop letting the report through', () => {
@@ -96,6 +107,14 @@ describe('subagent_stop letting the report through', () => {
 		write(path.join(worktree(), APP), CHANGED)
 
 		expect(subagent_stop.decide(payload({ agent_type: 'reviewer' }))).toBeUndefined()
+	})
+
+	it('passes a producer outside a worktree with no transcript to read', () => {
+		write(path.join(worktree(), APP), CHANGED)
+
+		const raw = payload({ cwd: root() })
+
+		expect(subagent_stop.decide(raw)).toBeUndefined()
 	})
 
 	it('passes the stop that follows a refusal', () => {
