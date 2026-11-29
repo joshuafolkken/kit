@@ -25,6 +25,8 @@ const ONE_FILE = 'package.json'
 const TREE_GREP = 'grep -rn guard scripts'
 const GLOB_PATTERN = '**/*.ts'
 const PROMPT = 'Find where the guard reads the transcript'
+const WORKTREE_FRAME =
+	'cd .claude/worktrees/board && node tools/josh/josh-ready.ts run:board --frame --rows 20 --columns 100'
 const { ROW, CODEX_ROW } = consultation_investigation
 const make_directory = temporary_directory('suite')
 const WORK_DIRECTORY = make_directory('consultation-investigation-')
@@ -145,6 +147,10 @@ describe('consultation-investigation — the reason', () => {
 		expect(ROW.reason).toContain('`Read` of a file or an `offset` / `limit` range')
 	})
 
+	it('names the board frame render as the way to read a terminal UI change (#9215)', () => {
+		expect(ROW.reason).toContain('run:board --frame')
+	})
+
 	it('scores an investigator dispatch as keeping the rule', () => {
 		const call = { name: 'Agent', input: { subagent_type: 'investigator' } }
 
@@ -204,6 +210,18 @@ describe('consultation-investigation — the Opus consultation main line', () =>
 
 		expect(delivered(OPUS, 'Agent', input)).toBeUndefined()
 	})
+
+	// joshuafolkken/kit#9215: the main line reads a producer worktree's terminal UI change itself.
+	it('lets a board frame render in a worktree through', () => {
+		expect(delivered(OPUS, 'Bash', { command: WORKTREE_FRAME })).toBeUndefined()
+	})
+
+	it.each(['node tools/josh/josh-ready.ts run:board', 'node -e "console.log(1)"'])(
+		'still refuses %s',
+		(command) => {
+			expect(delivered(OPUS, 'Bash', { command })).toBe(ROW.reason)
+		},
+	)
 })
 
 describe('consultation-investigation — a launched session or another main line', () => {
