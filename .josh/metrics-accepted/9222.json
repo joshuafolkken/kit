@@ -1,0 +1,7 @@
+{
+	"reason": "re-record the machine baseline from full-run gates only after the reuse filter (#9222); median of full solo gates is 30.4s",
+	"date": "2026-11-29",
+	"growth": {
+		"scripts.code_lines": 5
+	}
+}

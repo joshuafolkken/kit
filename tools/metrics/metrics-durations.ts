@@ -149,21 +149,31 @@ function is_solo(span: GateSpan, spans: ReadonlyArray<GateSpan>): boolean {
 	return is_quiet(span.entry) && spans.every((other) => !is_overlapped(span, other))
 }
 
+// A gate that took any check's result from an earlier green run (or the whole gate's), or whose unit
+// leg found nothing moved and ran no test, did less work
+// than one that ran every check, so its duration is not like the others' and is no sample.
+function is_full_run(entry: GateEntry): boolean {
+	const is_check_reused =
+		entry.checks?.some((check) => check.is_reused === true || check.is_unmoved === true) === true
+
+	return entry.is_reused !== true && !is_check_reused
+}
+
 // A failed gate is a sample as well: every check runs to completion whether it passes, so it timed the
 // same work — and a gate this step fails on a slowdown must still count, or the slow median would
 // hold every later gate red after the slowdown is fixed.
 function sample(span: GateSpan, spans: ReadonlyArray<GateSpan>): ReadonlyArray<GateSample> {
 	const { elapsed_ms, unit_ms } = span.entry
 
-	if (unit_ms === undefined) return []
+	if (unit_ms === undefined || !is_full_run(span.entry)) return []
 
 	const { start_ms, end_ms } = span
 
 	return is_solo(span, spans) ? [{ elapsed_ms, unit_ms, start_ms, end_ms }] : []
 }
 
-// The last solo gates that ran the unit suite. A `--no-unit` gate is left out: it timed a different set
-// of checks.
+// The last solo gates that ran every check, the unit suite included. A `--no-unit` gate or one that
+// reused a check is left out: it timed a different set of checks.
 function recent_samples(entries: ReadonlyArray<LedgerEntry>): ReadonlyArray<GateSample> {
 	const spans = gate_spans(entries)
 
