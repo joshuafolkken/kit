@@ -2,11 +2,11 @@ import { readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { createRequire } from 'node:module'
 import type { AddressInfo } from 'node:net'
-import { run_board_live_sound } from './run-board-live-sound'
 import { run_board_serve_hub } from './run-board-serve-hub'
 import type { ServeOptions } from './run-board-serve-option'
 import { run_board_serve_page } from './run-board-serve-page'
 import { run_board_serve_seat } from './run-board-serve-seat'
+import { run_board_serve_sound } from './run-board-serve-sound'
 import type { ViewHost } from './run-board-serve-view'
 import type { BoardPorts } from './run-board-state'
 import type { Theme } from './run-board-theme-defs'
@@ -52,6 +52,8 @@ interface Reply {
 	status: number
 	type: string
 	body: string | Buffer
+	// How long a browser keeps the answer; none, never.
+	cache?: string
 }
 
 const OK = 200
@@ -74,6 +76,9 @@ const ASSETS: ReadonlyMap<string, Asset> = new Map([
 		{ module: '@xterm/addon-unicode11/lib/addon-unicode11.js', type: SCRIPT },
 	],
 ])
+const WAV = 'audio/wav'
+const NOT_KEPT = 'no-store'
+const KEPT = 'public, max-age=31536000, immutable'
 const REQUIRE = createRequire(import.meta.url)
 const UNBOUND_NOTICE = 'josh run:board: cannot serve on'
 // The colors xterm.js draws, whatever terminal the server was started from — or none: the board's
@@ -91,8 +96,21 @@ async function asset_reply(asset: Asset): Promise<Reply> {
 	}
 }
 
+// A rendered sound of the cache (`run-board-serve-sound.ts`): its name carries a digest of what it is,
+// so a browser keeps it for good; one the cache does not hold answers as a path nothing is served on.
+async function sound_reply(file: string): Promise<Reply> {
+	try {
+		return { status: OK, type: WAV, body: await readFile(file), cache: KEPT }
+	} catch {
+		return MISSING
+	}
+}
+
 async function reply_to(path: string): Promise<Reply> {
 	if (path === PAGE_PATH) return { status: OK, type: HTML, body: run_board_serve_page.PAGE }
+	const sound = run_board_serve_sound.file_of(path)
+
+	if (sound !== undefined) return await sound_reply(sound)
 	const asset = ASSETS.get(path)
 
 	return asset === undefined ? MISSING : await asset_reply(asset)
@@ -102,7 +120,9 @@ async function respond(request: IncomingMessage, response: ServerResponse): Prom
 	const [path = PAGE_PATH] = (request.url ?? PAGE_PATH).split(QUERY_START)
 	const reply = await reply_to(path)
 
-	response.writeHead(reply.status, { 'content-type': reply.type, 'cache-control': 'no-store' })
+	const headers = { 'content-type': reply.type, 'cache-control': reply.cache ?? NOT_KEPT }
+
+	response.writeHead(reply.status, headers)
 	response.end(reply.body)
 }
 
@@ -152,17 +172,15 @@ async function sockets_on(server: Server, seats: Seats): Promise<void> {
 	})
 }
 
-// The served board from here on: the sockets seated at views of it, the round read and its cue
-// sounded once for them all, with no browser open too. The sound the server started ends as it
-// leaves, as a terminal board's does.
+// The served board from here on: the sockets seated at views of it and the round read once for them
+// all. The server has no screen of its own to leave and sounds nothing; its exit is registered so what
+// the launch does as a board leaves — the held output said, `--timing`'s report — still happens.
 function watcher(seats: Seats): Watch {
 	return async (board, theme, failed) => {
 		const shared = run_board_serve_hub.shared_of(board)
 
 		seats.host = { board, theme, failed, shared }
-		board.on_exit(() => {
-			run_board_live_sound.leave_with(undefined, [])
-		})
+		board.on_exit(ignore)
 		await shared.pump(failed)
 	}
 }

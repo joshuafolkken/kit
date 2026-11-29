@@ -14,7 +14,8 @@ import {
 import { run_board_theme_run } from './run-board-theme-run'
 
 // joshuafolkken/kit#9182: one browser's socket seated at a served board. The page's first message is
-// the size its window fits with what it kept in its storage — the folds and the theme — and the view
+// the size its window fits with what it kept in its storage — the folds, the theme and the sound
+// switch — and the view
 // (`run-board-serve-view.ts`) starts on it, so its first frame is already at that size, in that theme
 // and with those folds. A page that sends none within `SEAT_WAIT_MS` is drawn as one that kept nothing,
 // at the default size. Every later size resizes the view, a key is typed on it, and a ping is answered
@@ -37,13 +38,14 @@ const STORED_VERSION = 1
 const PING_KIND = 'ping'
 const PONG_KIND = 'pong'
 const KEY_KIND = 'key'
-const NOTHING_STORED: Stored = { folded: undefined, theme: undefined }
+const NOTHING_STORED: Stored = { folded: undefined, theme: undefined, sound: undefined }
 const name = z.string().max(MAX_NAME)
 const side = z.number().int().min(1).max(MAX_SIDE)
 const stored_schema = z.object({
 	version: z.literal(STORED_VERSION),
 	folded: z.array(name).max(MAX_NAMES).optional(),
 	theme: name.optional(),
+	sound: z.boolean().optional(),
 })
 const message_schema = z.discriminatedUnion('type', [
 	z.object({ type: z.literal(KEY_KIND), data: z.string().max(MAX_KEYS) }),
@@ -81,7 +83,7 @@ function stored_of(value: unknown): Stored {
 	if (!kept.success) return NOTHING_STORED
 	const theme = run_board_theme_run.THEME_VALUES.find((known) => known === kept.data.theme)
 
-	return { folded: folded_of(kept.data), theme }
+	return { folded: folded_of(kept.data), theme, sound: kept.data.sound }
 }
 
 function text_of(data: RawData): string {

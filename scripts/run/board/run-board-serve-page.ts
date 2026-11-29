@@ -7,11 +7,15 @@
 // word — and `save`, what this browser is to keep. The page sends the size its window fits and the keys
 // typed. `?stats` in the address shows where a lag comes from (`run-board-serve-stats.ts`).
 //
-// The folds and the theme are this browser's own: kept in its `localStorage` under `STORE_KEY`, sent
+// A third control message, `sound`, is the view's sounds, played here (`run-board-serve-audio.ts`).
+//
+// The folds, the theme and the sound switch are this browser's own: kept in its `localStorage` under
+// `STORE_KEY`, sent
 // with the first size of each connection, and written as the board says `save`. The size is never
 // kept. Content of another `version` is read as nothing kept, and a browser that refuses the storage
 // (private mode) draws the board without keeping anything.
 
+import { run_board_serve_audio } from './run-board-serve-audio'
 import { run_board_serve_seat } from './run-board-serve-seat'
 import { run_board_serve_stats } from './run-board-serve-stats'
 
@@ -40,6 +44,7 @@ html, body { height: 100%; margin: 0; background: #000; overflow: hidden; }
 <script src="/addon-webgl.js"></script>
 <script src="/addon-unicode11.js"></script>
 <script>${run_board_serve_stats.STATS_SCRIPT}</script>
+<script>${run_board_serve_audio.AUDIO_SCRIPT}</script>
 <script>
 const RETRY_MS = 1000
 const STORE_KEY = '${STORE_KEY}'
@@ -97,6 +102,7 @@ function keep(message) {
 
 	if (Array.isArray(message.folded)) kept.folded = message.folded
 	if (typeof message.theme === 'string') kept.theme = message.theme
+	if (typeof message.sound === 'boolean') kept.sound = message.sound
 
 	try {
 		localStorage.setItem(STORE_KEY, JSON.stringify(kept))
@@ -118,6 +124,7 @@ function report_size(is_first) {
 function control(message) {
 	if (message.type === 'pong') board_stats?.pong(message.at)
 	else if (message.type === 'save') keep(message)
+	else if (message.type === 'sound') board_audio.take(message)
 	else if (message.type === 'size') terminal.write('', () => terminal.resize(message.columns, message.rows))
 }
 
@@ -145,6 +152,7 @@ function connect() {
 	})
 	// The board ended, or the way to it broke: said over the last frame, which is no longer live.
 	socket.addEventListener('close', () => {
+		board_audio.silence()
 		notice.hidden = false
 		setTimeout(connect, RETRY_MS)
 	})

@@ -20,6 +20,7 @@ import type { GithubRateLimit } from './run-board-render-quota-github'
 import type { Repaint } from './run-board-repaint'
 import { run_board_snapshot, type Known, type SnapshotStore } from './run-board-snapshot'
 import type { CueName } from './run-board-sound-cues'
+import type { BoardPlayer } from './run-board-sound-desk'
 import type { Pending } from './run-board-sound-repeat'
 import type { SoundSnapshot } from './run-board-sound-transition'
 import type { TypingSound } from './run-board-sound-typing'
@@ -102,6 +103,9 @@ interface BoardPorts {
 	footer?: ReadonlyArray<string> | undefined
 	// The keyboard a live board folds its sections from (`run-board-keys.ts`); none where nobody types.
 	keys?: KeyInput | undefined
+	// joshuafolkken/kit#9182: where the board's sounds are played; none, this machine
+	// (`run-board-sound-desk.ts`).
+	player?: BoardPlayer | undefined
 	// The sections a person folded, read at every redraw; none where the frame folds nothing.
 	folded?: (() => ReadonlySet<SectionKey>) | undefined
 	// When a live board opened: a plan read before it is a saved one, drawn faint (joshuafolkken/kit#8219).

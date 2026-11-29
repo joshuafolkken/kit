@@ -6,6 +6,7 @@ import { run_board_keys, type KeyInput, type KeyReading } from './run-board-keys
 import { run_board_live_sound } from './run-board-live-sound'
 import { run_board_repaint } from './run-board-repaint'
 import type { CueName } from './run-board-sound-cues'
+import type { BoardPlayer } from './run-board-sound-desk'
 import type { BoardPorts } from './run-board-state'
 import type { Theme } from './run-board-theme-defs'
 import { run_board_theme_events } from './run-board-theme-events'
@@ -39,6 +40,8 @@ interface ThemeKeyPorts {
 	save: (value: ThemeValue) => void
 	cue?: (name: CueName) => void
 	keys?: () => KeyReading | undefined
+	// Where the board's sounds are played (`run-board-sound-desk.ts`); none, this machine.
+	player?: BoardPlayer | undefined
 }
 
 // The keys as read, once `read_keys` has returned them; the claim and the quitter are made before.
@@ -100,7 +103,7 @@ function theme_of(run: ThemeRun): Theme | undefined {
 function leave(run: ThemeRun, ports: ThemeKeyPorts): void {
 	const switched = run_board_theme_run.leave_demo(run)
 
-	run_board_live_sound.hush()
+	run_board_live_sound.hush(ports.player)
 	if (switched !== undefined) ports.save(switched)
 }
 
@@ -114,14 +117,10 @@ function cued(run: ThemeRun, key: string, ports: ThemeKeyPorts): void {
 
 // The sound of what a demo key replaced (`before`) ended: an opening (`q`'s) it cut to the board
 // skipped, closed by its last sound as the launch's is; anything else silenced.
-function replaced(
-	run: ThemeRun,
-	before: PlayingPart | undefined,
-	keys: KeyReading | undefined,
-): void {
+function replaced(run: ThemeRun, before: PlayingPart | undefined, ports: ThemeKeyPorts): void {
 	if (before?.name === 'opening' && run.part === undefined) {
-		run_board_live_sound.skipped(keys, theme_of(run))
-	} else run_board_live_sound.hush()
+		run_board_live_sound.skipped(ports.keys?.(), theme_of(run), ports.player)
+	} else run_board_live_sound.hush(ports.player)
 }
 
 // A key in demo mode played: the board redrawn at once, so its footer names what the key picked on the
@@ -132,7 +131,7 @@ function pressed(run: ThemeRun, key: string, ports: ThemeKeyPorts): void {
 
 	if (!press_demo(run, key, ports.now())) return
 	run_board_theme_run.switched(run)
-	replaced(run, before, ports.keys?.())
+	replaced(run, before, ports)
 	cued(run, key, ports)
 }
 
@@ -158,7 +157,7 @@ function claim_of(
 	return (chunk) => {
 		if (!chunk.includes(DEMO_KEY)) return false
 		run_board_theme_run.enter_demo(run)
-		run_board_live_sound.hush()
+		run_board_live_sound.hush(ports.player)
 		take_keys(run, holder.keys?.intercept, (keys = '') => {
 			demo_chunk(run, keys, ports)
 		})
@@ -169,11 +168,11 @@ function claim_of(
 
 // The launch's opening skipped by any key: its sound cut and closed by its last sound, as the board
 // shows. One playing through ends by `end_part`, which gives the keys back, so it never closes twice.
-function skip_opening(run: ThemeRun, holder: KeyHolder): void {
+function skip_opening(run: ThemeRun, holder: KeyHolder, player?: BoardPlayer): void {
 	if (run.part?.name !== 'opening') return
 	take_keys(run, holder.keys?.intercept, () => {
 		run_board_theme_run.end_part(run)
-		run_board_live_sound.skipped(holder.keys, theme_of(run))
+		run_board_live_sound.skipped(holder.keys, theme_of(run), player)
 	})
 }
 
@@ -262,7 +261,7 @@ function keys_cue(holder: KeyHolder): (name: CueName) => void {
 	}
 }
 
-type ThemePorts = Pick<BoardPorts, 'keys' | 'cue' | 'typing_sound' | 'now' | 'sleep'>
+type ThemePorts = Pick<BoardPorts, 'keys' | 'cue' | 'typing_sound' | 'now' | 'sleep' | 'player'>
 
 // A theme run's keys read off the board's keyboard: the opening skipped by a key, Ctrl-C's ending and
 // demo mode. Nothing is gated, as the ending is the theme layer's own frames; no last frame is kept for
@@ -274,13 +273,8 @@ function read_theme_keys<Ports extends ThemePorts>(
 	save: (value: ThemeValue) => void = ports.keys?.store?.save_theme ?? saved,
 ): { keys: KeyReading; drawn: Ports; last: { text: string | undefined } } {
 	const holder: KeyHolder = { keys: undefined }
-	const key_ports = {
-		now: ports.now,
-		sleep: ports.sleep,
-		save,
-		cue: keys_cue(holder),
-		keys: () => holder.keys,
-	}
+	// The board's clock, pauses and player, with the keys' own cue and reading.
+	const key_ports = { ...ports, save, cue: keys_cue(holder), keys: () => holder.keys }
 	const input = ending_input(ports.keys, run, holder, key_ports)
 
 	holder.keys = run_board_keys.read_keys(input, {
@@ -291,7 +285,7 @@ function read_theme_keys<Ports extends ThemePorts>(
 			run_board_repaint.request(run.repaint)
 		},
 	})
-	skip_opening(run, holder)
+	skip_opening(run, holder, ports.player)
 
 	return { keys: holder.keys, drawn: ports, last: { text: undefined } }
 }
