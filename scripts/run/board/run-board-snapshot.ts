@@ -3,6 +3,7 @@ import { issue_outcome } from '#scripts/issue/issue-outcome'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { z } from 'zod'
 import type { ClosedIssue } from './run-board-closed'
+import { run_board_fresh_reads } from './run-board-fresh-reads'
 import type { IssueCount } from './run-board-issue-count'
 
 // The last GitHub reads a `run:board` drew — the titles, the labels and the children read closed — kept
@@ -32,7 +33,7 @@ interface SnapshotStore {
 	save: (snapshot: Snapshot) => void
 }
 
-const NO_KNOWN: Known = { titles: new Map(), labels: new Map() }
+const { NO_KNOWN } = run_board_fresh_reads
 
 const label_names_schema = z.array(z.string())
 

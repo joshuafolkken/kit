@@ -1,7 +1,7 @@
 import { run_board_fit } from './run-board-fit'
 import { run_board_labels } from './run-board-labels'
 import type { BoardRow } from './run-board-layout'
-import { run_board_pause } from './run-board-pause'
+import { run_board_pause_words } from './run-board-pause-words'
 
 // A row's title and the reason it makes room for — pure. A title is cut to the title column; a row
 // that says why it waits, or draws a tail, keeps its line on a narrow pane, its title giving up the
@@ -30,7 +30,7 @@ const WHOLE_TAIL_STATES: ReadonlySet<string> = new Set(['stopped', 'parked', 'hu
 function has_short_reason(row: BoardRow): boolean {
 	const is_linked = row.state !== 'parked' && row.reason?.evidence_url !== undefined
 
-	return is_linked || row.reason?.tail === run_board_pause.FALLBACK
+	return is_linked || row.reason?.tail === run_board_pause_words.FALLBACK
 }
 
 function keeps_tail(row: BoardRow): boolean {

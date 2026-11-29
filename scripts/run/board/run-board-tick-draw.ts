@@ -157,15 +157,8 @@ type Drawn = Spun & {
 	colons: ReadonlyArray<Spot>
 }
 
-// The lamp panel a themed live board's theme lays its panel and area out by (joshuafolkken/kit#8236,
-// joshuafolkken/kit#8917): a live board — its rows typing, or the board live though they do not
-// (joshuafolkken/kit#8674) — in a theme, on a terminal drawing color. Where it shows it runs over the
-// usage rule's row too (joshuafolkken/kit#8702).
-function has_lamps(ports: Pick<DrawPorts, 'types_rows' | 'is_live' | 'theme' | 'is_tty'>): boolean {
-	const is_live = ports.types_rows === true || ports.is_live === true
-
-	return is_live && ports.theme !== undefined && ports.is_tty && run_board_lamps.is_colored()
-}
+// Whether the frame has the lamp panel a theme lays out by (`run-board-lamps.ts` → `shows_panel`).
+const has_lamps = run_board_lamps.shows_panel
 
 // joshuafolkken/kit#8476: the clocks' colons found as the theme draws them, in its colors and in the
 // icons every write draws (joshuafolkken/kit#8505), so the restyle reuses those writes' cache.
