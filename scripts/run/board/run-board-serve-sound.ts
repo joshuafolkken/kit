@@ -1,6 +1,7 @@
 import { statSync } from 'node:fs'
 import path from 'node:path'
 import { MS_PER_SECOND } from '#scripts/lib/timeouts'
+import { unref_timer } from '#scripts/lib/unref-timer'
 import { usage_state_path } from '#scripts/usage/usage-state-path'
 import type { BoardPlayer } from './run-board-sound-desk'
 import type { Playing, StartHandlers } from './run-board-sound-player'
@@ -77,7 +78,7 @@ function begun(state: PlayerState, file: string, is_loop: boolean): Playing {
 
 	state.playing.set(id, kill)
 	said(state, 'play', { id, key: path.basename(file), loop: is_loop })
-	if (!is_loop) setTimeout(end, length_ms(file)).unref()
+	if (!is_loop) unref_timer.detached(setTimeout(end, length_ms(file)))
 
 	return {
 		on: (event, listener) => {
