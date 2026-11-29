@@ -5,23 +5,28 @@ import { describe, expect, it } from 'vitest'
 interface CspellConfig {
 	words?: Array<string>
 	ignorePaths?: Array<string>
+	globRoot?: string
 }
 
 const BASE_DICTIONARY = path.join('cspell', 'index.yaml')
 const KIT_CSPELL_CONFIG = 'cspell.config.yaml'
 const WORKTREE_DIRECTORY = '.claude/worktrees'
-const WORKTREE_GLOB = `**/${WORKTREE_DIRECTORY}/**`
+const WORKTREE_GLOBS = [
+	`${WORKTREE_DIRECTORY}/**`,
+	`*/${WORKTREE_DIRECTORY}/**`,
+	`*/*/${WORKTREE_DIRECTORY}/**`,
+]
+
+function load_config(relative_path: string): CspellConfig {
+	return yaml_config_fixture.load_yaml_config(relative_path) as CspellConfig
+}
 
 function load_words(relative_path: string): Array<string> {
-	const config = yaml_config_fixture.load_yaml_config(relative_path) as CspellConfig
-
-	return config.words ?? []
+	return load_config(relative_path).words ?? []
 }
 
 function load_ignore_paths(relative_path: string): Array<string> {
-	const config = yaml_config_fixture.load_yaml_config(relative_path) as CspellConfig
-
-	return config.ignorePaths ?? []
+	return load_config(relative_path).ignorePaths ?? []
 }
 
 describe('cspell/index.yaml base dictionary', () => {
@@ -39,17 +44,19 @@ describe('cspell/index.yaml base dictionary', () => {
 describe('cspell/index.yaml ignores nested checkouts', () => {
 	const ignore_paths = load_ignore_paths(BASE_DICTIONARY)
 
-	it('excludes a bridge work tree at any depth', () => {
-		expect(ignore_paths).toContain(WORKTREE_GLOB)
-	})
-
-	// A monorepo puts a package's work trees under it, so a root-anchored pattern would scan them.
-	// Asserted against what the file actually holds: a `.claude/worktrees/**` written without the
-	// prefix reads as a fix and covers only the root, which is the regression this pins.
-	it('anchors the exclusion nowhere', () => {
+	// A monorepo puts a package's work trees under it, so the root pattern alone would scan them.
+	it('excludes a bridge work tree at the root and below a package directory', () => {
 		const worktree_entries = ignore_paths.filter((entry) => entry.includes(WORKTREE_DIRECTORY))
 
-		expect(worktree_entries).toStrictEqual([WORKTREE_GLOB])
+		expect(worktree_entries).toStrictEqual(WORKTREE_GLOBS)
+	})
+
+	// joshuafolkken/kit#9195: a leading `**/` is matched against the absolute path, so inside a work
+	// tree, whose own path passes through `.claude/worktrees/`, it ignored every file (`Files
+	// checked: 0`) — hence no `**/` above. The patterns are read from the directory cspell runs in,
+	// not from `cspell/`, where a relative pattern would miss the root's work trees.
+	it('reads the patterns from the directory cspell runs in', () => {
+		expect(load_config(BASE_DICTIONARY).globRoot).toBe('${cwd}')
 	})
 })
 

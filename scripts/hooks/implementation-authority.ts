@@ -147,15 +147,27 @@ function is_producer_worktree_shell(raw_payload: string, cwd: string): boolean {
 	return is_no_filing_production(raw_payload)
 }
 
-// A granted producer's checkpoint in its own worktree (`producer-checkpoint.ts`).
-function is_producer_checkpoint(raw_payload: string, cwd: string): boolean {
-	const command = time_shell.bash_command(hook_tool_payload.parse(raw_payload)?.tool_input)
+// **A granted producer installs its worktree's locked dependencies** (joshuafolkken/kit#9195). A fresh
+// Claude Code worktree has no `node_modules`, so its gate, spell check and tests cannot run there.
+// The lane's own install (`lane-install.ts`) is the precedent: only the exact command, which can
+// never rewrite `package.json` or the lockfile, passes — any other argument, chain or redirect keeps
+// the dependency-change refusal (`implementation-shell-deny.ts` → `PACKAGE_WRITES`).
+const FROZEN_INSTALL = 'pnpm install --frozen-lockfile'
 
-	return producer_checkpoint.allows(command) && is_producer_worktree_shell(raw_payload, cwd)
+function is_frozen_install(command: string): boolean {
+	return command.trim().replaceAll(/\s+/gu, ' ') === FROZEN_INSTALL
+}
+
+// A granted producer's checkpoint or frozen install in its own worktree (`producer-checkpoint.ts`).
+function is_producer_work(raw_payload: string, cwd: string): boolean {
+	const command = time_shell.bash_command(hook_tool_payload.parse(raw_payload)?.tool_input)
+	if (!producer_checkpoint.allows(command) && !is_frozen_install(command)) return false
+
+	return is_producer_worktree_shell(raw_payload, cwd)
 }
 
 function unverified_rule(raw_payload: string, cwd: string): string | undefined {
-	return is_producer_checkpoint(raw_payload, cwd) ? undefined : unverified_write(raw_payload)
+	return is_producer_work(raw_payload, cwd) ? undefined : unverified_write(raw_payload)
 }
 
 function edit_refusal_tail(raw_payload: string, cwd: string): string | undefined {
