@@ -114,7 +114,8 @@ const SILENT: Sound = { peak: 0, layers: [] }
 // After the peak: colour returning at its real distance from the shatter, and the objective's beep
 // as the board stamps its objective.
 const NOTICE_CUES: ReadonlyArray<Cue> = [
-	// The scene's music from the NOTICE's start to its end, as measured: flagged for the finish stage.
+	// The scene's music from the NOTICE's start to its end, as measured: judged a sound effect, not a
+	// tune, by the user (2026-11-29), and kept unarranged.
 	{ at_ms: 0, sound: run_board_sound_palettes_rk800_bed.bed(NOTICE_MS, NOTICE_PEAK) },
 	{
 		at_ms: at_tick(PEAK_TICKS + ACTS.colour),
@@ -124,7 +125,8 @@ const NOTICE_CUES: ReadonlyArray<Cue> = [
 		at_ms: at_tick(PEAK_TICKS + ACTS.objective),
 		sound: { ...OBJECTIVE, peak: NOTICE_PEAK * OBJECTIVE.peak },
 	},
-	// The scene's thin high tones, as measured, a layer of their own: flagged for the finish stage.
+	// The scene's thin high tones, as measured, a layer of their own: judged a sound effect, not a
+	// tune, by the user (2026-11-29), and kept unarranged.
 	{ at_ms: 0, sound: run_board_sound_palettes_rk800_tones.tones(NOTICE_MS, NOTICE_PEAK) },
 ]
 
@@ -270,7 +272,8 @@ const RK800: Palette = {
 		ms: NOTICE_MS,
 		call: CALL,
 		// No bed in this slot: the scene's held tones are music, and what of it is built is laid as
-		// cues over the whole NOTICE (`NOTICE_CUES`), flagged for the user's finish-stage judgement.
+		// cues over the whole NOTICE (`NOTICE_CUES`); the user judged those cues sound effects, not a
+		// tune, kept as measured (2026-11-29).
 		bed: { peak: 0, from_gain: 1 },
 		peak: PEAK,
 		close: SILENT,

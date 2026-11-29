@@ -7,8 +7,9 @@ import {
 // 2026-11-29), each a line of `run-board-sound-palettes-rk800-lines.ts`: two chords of thin sines
 // that take turns — 5526 with 6598 Hz (199.5–201.5 s, and again from 224 s), then 5641, 6441, 7373
 // and 3335 Hz (203.5–207 s; again at 228.5–231 s, past the board's NOTICE). Music or the scene's
-// ambience — the measurement could not tell: flagged for the user's finish-stage judgement
-// (`.claude/skills/board-theme/theme-sound.md` → "The original's sound").
+// ambience — the measurement could not tell. The user's judgement (2026-11-29): a sound effect, not
+// a tune — they stay as measured, unarranged (`.claude/skills/board-theme/theme-sound.md` → "The
+// original's sound").
 //
 // Measured on a 0.19 s window at half-second steps; a level is the line's own dB at that second.
 // They are some 51 to 60 dB under the shatter: as measured they are next to silent on the board.

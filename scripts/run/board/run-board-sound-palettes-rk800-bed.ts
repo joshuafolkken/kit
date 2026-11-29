@@ -5,8 +5,8 @@ import {
 
 // The music under the wall scene, as measured (video v9C24l-zNEs, 197.5 s on; the user's decision,
 // 2026-11-29): its low chord and the held line near 700 Hz, each a line of
-// `run-board-sound-palettes-rk800-lines.ts`. It is a tune of the work, on the original's values:
-// flagged for the user's finish-stage judgement (`.claude/skills/board-theme/theme-sound.md` →
+// `run-board-sound-palettes-rk800-lines.ts`. The user's judgement (2026-11-29): a sound effect, not a
+// tune — it stays as measured, unarranged (`.claude/skills/board-theme/theme-sound.md` →
 // "The original's sound").
 //
 // Measured on a 0.37 s window at half-second steps (the 700 Hz line at quarter-second steps); a
