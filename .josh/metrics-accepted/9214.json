@@ -1,0 +1,7 @@
+{
+	"reason": "#9214 adds the SubagentStop hook refusing a producer report over uncommitted changes, and bash-revert's read-only and other-worktree checks",
+	"date": "2026-11-29",
+	"growth": {
+		"scripts.code_lines": 111
+	}
+}

@@ -195,6 +195,10 @@ function reason(
 	return `${scope}${HANDOFF}${UNKNOWN}${MATCHED}${rule}.`
 }
 
-const implementation_authority = { is_producer_worktree_shell, reason }
+function is_producer(agent_type: string): boolean {
+	return PRODUCERS.has(agent_type)
+}
+
+const implementation_authority = { is_producer, is_producer_worktree_shell, reason }
 
 export { implementation_authority }

@@ -67,6 +67,7 @@ const HOOK_BUNDLES: ReadonlyArray<HookBundle> = [
 	{ source: 'scripts/hooks/codex-hook-adapter.ts', out: 'codex-hook-adapter' },
 	{ source: 'scripts/hooks/pretool-guard-cli.ts', out: 'pretool-guard' },
 	{ source: 'scripts/hooks/stop-guard.ts', out: 'stop-guard' },
+	{ source: 'scripts/hooks/subagent-stop.ts', out: 'subagent-stop' },
 	{ source: 'scripts/hooks/format-edited-cli.ts', out: 'format-edited' },
 	{ source: 'scripts/josh/session-language-main.ts', out: 'session-lang' },
 	{ source: 'scripts/hooks/session-resume-main.ts', out: 'session-resume' },

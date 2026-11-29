@@ -31,6 +31,7 @@ interface HooksBlock {
 	PreToolUse?: ReadonlyArray<HookMatcher>
 	PostToolUse?: ReadonlyArray<HookMatcher>
 	Stop?: ReadonlyArray<HookMatcher>
+	SubagentStop?: ReadonlyArray<HookMatcher>
 }
 
 // The harness environment the settings file declares. Values are strings because Claude Code reads

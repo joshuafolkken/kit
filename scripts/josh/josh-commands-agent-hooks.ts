@@ -66,6 +66,18 @@ const AGENT_HOOK_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	'subagent:stop': {
+		script: 'scripts/hooks/subagent-stop.ts',
+		description:
+			'Claude Code SubagentStop hook: refuse a producer report while its worktree has uncommitted changes (reads the SubagentStop payload on stdin)',
+		category: 'Development',
+		reference: ['', 'automation', ['none']],
+		usage: {
+			examples: [
+				{ arguments: '', note: 'run by the SubagentStop hook, the payload as JSON on stdin' },
+			],
+		},
+	},
 	'stop:guard': {
 		script: 'scripts/hooks/stop-guard.ts',
 		description:

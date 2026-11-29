@@ -9,7 +9,7 @@ Only these load `.env` themselves, and only when it exists:
 - **Lanes** — every lane command except `lane:launch`: `josh lane:open`, `josh lane:close`, `josh lane:list`, `josh lane:prune`, `josh lane:output`, `josh lane:dispatch`, `josh lane:await`, `josh lane:limit`, `josh lane:restart`, `josh lane:withdraw`, `josh lane:fold`, `josh lane:pause`, `josh lane:resume`, `josh lane:plan`, `josh lane:adopt`, `josh lane:sample`, `josh lane:stats`, `josh lane:value`, `josh lane:net`, `josh lane:breakdown`, `josh lane:phases`, `josh lane:why`.
 - **Setup** — `josh doctor`, `josh latest:scope`, `josh latest:if-required`, `josh run:prime` (which runs it), `josh latest:update`, `josh port`, `josh session:lang`.
 - **Reports** — `josh report:template`, `josh plan:scaffold`, `josh report:lint`, `josh backlog:plan`, `josh run:tail` and `josh run:report`, whose labels follow `JOSH_SESSION_LANG`; `run:report --handoff` also sends its report to Telegram.
-- **Hooks** — `josh pretool:guard` (the rule, batch, investigation and duplicate-read guards in one process) and `josh stop:guard`; and `josh codex:hook-adapter`.
+- **Hooks** — `josh pretool:guard` (the rule, batch, investigation and duplicate-read guards in one process), `josh stop:guard` and `josh subagent:stop`; and `josh codex:hook-adapter`.
 - `playwright.config.ts`.
 
 `scripts/document/environment-file-reference.test.ts` checks this list against the command registry, both ways.
