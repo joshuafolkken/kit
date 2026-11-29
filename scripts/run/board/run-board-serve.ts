@@ -7,6 +7,7 @@ import type { RawData, WebSocket } from 'ws'
 import { z } from 'zod'
 import { run_board_fold_store } from './run-board-fold-store'
 import { run_board_frame_loop } from './run-board-frame-loop'
+import { run_board_keys } from './run-board-keys'
 import { run_board_paint } from './run-board-paint'
 import { run_board_screen } from './run-board-screen'
 import { run_board_serve_hub, type Hub } from './run-board-serve-hub'
@@ -60,6 +61,10 @@ const ASSETS: ReadonlyMap<string, Asset> = new Map([
 	['/xterm.css', { module: '@xterm/xterm/css/xterm.css', type: STYLE }],
 	['/addon-fit.js', { module: '@xterm/addon-fit/lib/addon-fit.js', type: SCRIPT }],
 	['/addon-webgl.js', { module: '@xterm/addon-webgl/lib/addon-webgl.js', type: SCRIPT }],
+	[
+		'/addon-unicode11.js',
+		{ module: '@xterm/addon-unicode11/lib/addon-unicode11.js', type: SCRIPT },
+	],
 ])
 const REQUIRE = createRequire(import.meta.url)
 const UNBOUND_NOTICE = 'josh run:board: cannot serve on'
@@ -162,6 +167,18 @@ function writer(hub: Hub): Pick<BoardPorts, 'write' | 'settle'> {
 	}
 }
 
+// A viewer's Ctrl-C never reaches the board's keys: they share one board, which only this terminal's
+// Ctrl-C ends — and on a board a theme run draws, the key plays the ending the board then stays on
+// (`run-board-theme-keys.ts` → `ending_input`). Only that byte is taken out; every other one passes as
+// it came, and a chunk left empty is not handed on.
+function viewer_keys(on_data: (chunk: string) => void): (chunk: string) => void {
+	return (chunk) => {
+		const kept = chunk.replaceAll(run_board_keys.CTRL_C, '')
+
+		if (kept !== '') on_data(kept)
+	}
+}
+
 function surface_of(hub: Hub): Surface {
 	return {
 		...writer(hub),
@@ -174,7 +191,9 @@ function surface_of(hub: Hub): Surface {
 		keys: {
 			is_tty: true,
 			raw: ignore,
-			listen: hub.listen,
+			listen: (on_data) => {
+				hub.listen(viewer_keys(on_data))
+			},
 			close: hub.mute,
 			interrupt: ignore,
 			store: run_board_fold_store.file_store(),

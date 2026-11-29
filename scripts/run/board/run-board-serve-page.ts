@@ -15,13 +15,19 @@ const PAGE = `<!doctype html>
 <style>
 html, body { height: 100%; margin: 0; background: #000; overflow: hidden; }
 #board { height: 100%; }
+#notice {
+	position: fixed; top: 0; left: 0; right: 0; z-index: 10; padding: 6px 12px;
+	background: #7a1f1f; color: #fff; font: 13px Menlo, Monaco, Consolas, monospace;
+}
 </style>
 </head>
 <body>
 <div id="board"></div>
+<div id="notice" hidden>run:board is not running here — retrying…</div>
 <script src="/xterm.js"></script>
 <script src="/addon-fit.js"></script>
 <script src="/addon-webgl.js"></script>
+<script src="/addon-unicode11.js"></script>
 <script>
 const RETRY_MS = 1000
 const terminal = new Terminal({
@@ -33,9 +39,13 @@ const terminal = new Terminal({
 	theme: { background: '#000000' },
 })
 const fit = new FitAddon.FitAddon()
+const notice = document.getElementById('notice')
 let socket
 
 terminal.loadAddon(fit)
+// The board counts an emoji as two cells, as Unicode 11's widths do; xterm.js's own table counts one.
+terminal.loadAddon(new Unicode11Addon.Unicode11Addon())
+terminal.unicode.activeVersion = '11'
 terminal.open(document.getElementById('board'))
 
 // The canvas renderer of the page draws where WebGL is refused or lost.
@@ -64,12 +74,19 @@ function resize(message) {
 function connect() {
 	socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host)
 	socket.binaryType = 'arraybuffer'
-	socket.addEventListener('open', report_size)
+	socket.addEventListener('open', () => {
+		notice.hidden = true
+		report_size()
+	})
 	socket.addEventListener('message', (event) => {
 		if (typeof event.data === 'string') resize(JSON.parse(event.data))
 		else terminal.write(new Uint8Array(event.data))
 	})
-	socket.addEventListener('close', () => setTimeout(connect, RETRY_MS))
+	// The board ended, or the way to it broke: said over the last frame, which is no longer live.
+	socket.addEventListener('close', () => {
+		notice.hidden = false
+		setTimeout(connect, RETRY_MS)
+	})
 }
 
 // Both as they are: what the terminal reports as text, and as bytes (a legacy mouse encoding).
