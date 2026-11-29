@@ -35,8 +35,21 @@ const OFF = -200
 const SHATTER_DB = -17
 const SHATTER_AT = 218.12
 const MS_PER_SECOND = 1000
-// The board cuts the scene off as its NOTICE ends. Chosen: the lines' fade over its last ticks.
-const FADE_MS = 100
+// The board cuts the scene off as its NOTICE ends, where the original's music simply carries on.
+// Chosen, not measured: every line eases to silence over the NOTICE's last half second — the
+// lines are all of the track that reaches its end, so the whole mix does — starting after the
+// root's struck note has peaked (223.5 s) and long enough that the note is not heard to stop.
+const FADE_MS = 500
+const HALF = 0.5
+
+// How much of a line sounds `left_ms` before the NOTICE's end: whole until the fade, then eased
+// down, level where the fade starts and where it ends.
+function fade_at(left_ms: number): number {
+	const share = Math.min(1, left_ms / FADE_MS)
+
+	return HALF - HALF * Math.cos(Math.PI * share)
+}
+
 // The wall's events: the source's second and the NOTICE's tick.
 const ANCHORS: ReadonlyArray<readonly [second: number, tick: number]> = [
 	[197.5, 0],
@@ -92,7 +105,7 @@ function line_samples(line: Line, ms: number): Array<number> {
 	return silence(ms).map((_, index) => {
 		const at_ms = (index * MS_PER_SECOND) / SAMPLE_RATE
 
-		return Math.sin(turn * index) * gain_at(marks, at_ms) * Math.min(1, (ms - at_ms) / FADE_MS)
+		return Math.sin(turn * index) * gain_at(marks, at_ms) * fade_at(ms - at_ms)
 	})
 }
 
