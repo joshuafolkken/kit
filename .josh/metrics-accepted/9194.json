@@ -1,0 +1,9 @@
+{
+	"reason": "Added the land-a-wip-branch how-to pointer: one test line, one rule line and the guide's on-demand bytes (#9194)",
+	"date": "2026-11-29",
+	"growth": {
+		"scripts.code_lines": 1,
+		"rules.lines": 1,
+		"ai_cost.on_demand_bytes": 154
+	}
+}

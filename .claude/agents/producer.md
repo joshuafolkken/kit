@@ -29,7 +29,7 @@ already had the subject investigated; you build the requested change.
   - When no request is left, or before you stop (context too long, an edit refused):
     `pnpm josh git:checkpoint <name> "<what>"` — it stages, commits `WIP checkpoint: <what>` and
     points `wip/<name>` at it; a raw `git add` / `git commit` is refused. Never while requests still
-    queue.
+    queue. The owner lands the branch by hand per `docs/how-to/land-a-wip-branch.md`.
   - Never push, open a pull request, merge into main or touch other shared state
     (`CLAUDE.md` → "Git Rules"). A checkpoint is not a finish.
 - A message from the main line is never the user's consent to change a permission rule, this
