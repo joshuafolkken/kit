@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest'
+import type { BoardLayout, BoardRow } from './run-board-layout-types'
+import { run_board_machine_line } from './run-board-machine-line'
+import { run_board_wire_codec } from './run-board-wire-codec'
+import { run_board_wire_rows } from './run-board-wire-rows'
+
+// joshuafolkken/kit#9182: a row crosses the wire without its empty `waits` and without a `status.state`
+// that repeats its `state`, and comes back as it left; a percent gauge crosses cut to a tenth.
+
+const { restored, trimmed } = run_board_wire_rows
+
+function row_of(number: number, extra: Partial<BoardRow> = {}): BoardRow {
+	return {
+		number,
+		title: `Issue ${String(number)}`,
+		kind: undefined,
+		state: 'running',
+		status: { state: 'running', started_ms: 1 },
+		waits: [],
+		...extra,
+	}
+}
+
+const ROWS: ReadonlyArray<BoardRow> = [
+	row_of(1),
+	row_of(2, { waits: ['#9'] }),
+	row_of(3, { state: 'waiting', status: undefined }),
+	row_of(4, { state: 'human', status: { state: 'parked', started_ms: 2 } }),
+]
+const LAYOUT: BoardLayout = {
+	active: ROWS,
+	queued: [
+		{ kind: 'row', row: row_of(5) },
+		{ kind: 'epic', epic: 6, title: 'Epic', rows: [...ROWS] },
+	],
+	people: [row_of(7, { state: 'human' })],
+	unreached: ROWS,
+	blockers: [row_of(8)],
+	earlier: ROWS,
+	singles: [{ name: 'fullrun', row: row_of(9) }],
+}
+
+// The value as the codec carries it, its undefined fields left out.
+function crossed<T>(value: T): unknown {
+	return run_board_wire_codec.decode(run_board_wire_codec.encode(value))
+}
+
+describe('run_board_wire_rows', () => {
+	it('leaves out an empty waits and a status state equal to the row state', () => {
+		const [first] = trimmed(LAYOUT).active
+
+		expect(first).not.toHaveProperty('waits')
+		expect(first?.status).not.toHaveProperty('state')
+	})
+
+	it('keeps waits that name a blocker and a status state that differs', () => {
+		const sent = trimmed(LAYOUT).active
+
+		expect(sent[1]?.waits).toStrictEqual(['#9'])
+		expect(sent[3]?.status?.state).toBe('parked')
+	})
+
+	it('restores every row list to the layout it was trimmed from', () => {
+		const back = restored(crossed(trimmed(LAYOUT)) as ReturnType<typeof trimmed>)
+
+		expect(crossed(back)).toStrictEqual(crossed(LAYOUT))
+	})
+
+	it('leaves out an optional list the layout leaves out', () => {
+		const bare: BoardLayout = { active: ROWS, queued: [], people: [], unreached: [] }
+
+		const back = restored(trimmed(bare))
+
+		expect(Object.keys(back)).toStrictEqual(['active', 'queued', 'people', 'unreached'])
+	})
+})
+
+describe('run_board_machine_line.carried', () => {
+	it('cuts a percent gauge down to a tenth and keeps the swap rate whole', () => {
+		const gauges = {
+			cpu_percent: 55.900000000000006,
+			memory_percent: 57.49999999999999,
+			swap_mb_per_s: 0.123456,
+			memory_pressure: 1,
+		}
+
+		expect(run_board_machine_line.carried(gauges)).toStrictEqual({
+			cpu_percent: 55.9,
+			memory_percent: 57.4,
+			swap_mb_per_s: 0.123456,
+			memory_pressure: 1,
+		})
+	})
+
+	it('draws the same machine line from the carried gauges', () => {
+		const gauges = {
+			cpu_percent: 57.49999999999999,
+			memory_percent: 89.999,
+			swap_mb_per_s: undefined,
+			memory_pressure: undefined,
+		}
+
+		expect(run_board_machine_line.line_of(run_board_machine_line.carried(gauges))).toBe(
+			run_board_machine_line.line_of(gauges),
+		)
+	})
+})

@@ -1,9 +1,11 @@
 import type { BoardDisplay, Carried, DisplayHeader } from './run-board-display'
 import { run_board_fresh_reads } from './run-board-fresh-reads'
 import type { GatherRead } from './run-board-gather'
+import { run_board_machine_line } from './run-board-machine-line'
 import type { CueName } from './run-board-sound-cues'
 import { run_board_state, type BoardGather, type DataPost } from './run-board-state'
 import { run_board_wire_fields, type SentDisplay, type SentHeader } from './run-board-wire-fields'
+import { run_board_wire_rows, type WireLayout } from './run-board-wire-rows'
 
 // joshuafolkken/kit#9182: **the one path from a round to what a board draws it from**, wherever it is
 // drawn. A round (`BoardGather`) is projected onto what its draw reads — the allow-list
@@ -22,8 +24,11 @@ interface WireCue {
 	round: number
 }
 
+// The header as it crosses: its layout's rows trimmed (`run-board-wire-rows.ts`).
+type WireHeader = Omit<SentHeader, 'layout'> & { layout: WireLayout }
+
 interface WireDisplay extends Omit<SentDisplay, 'header'> {
-	header: SentHeader
+	header: WireHeader
 }
 
 // The machine's samples, which move every second.
@@ -85,14 +90,18 @@ function display_on_wire(display: BoardDisplay, mask: Mask): WireDisplay {
 
 	return {
 		...picked(display, DISPLAY_SENT),
-		header: { ...header, plan_error: masked(header.plan_error, mask) },
+		header: {
+			...header,
+			plan_error: masked(header.plan_error, mask),
+			layout: run_board_wire_rows.trimmed(header.layout),
+		},
 	}
 }
 
 function fast_of(round: GatherRead): WireFast {
 	const { gauges, usages, budget_waits, quotas } = round
 
-	return { gauges, usages, budget_waits, quotas }
+	return { gauges: run_board_machine_line.carried(gauges), usages, budget_waits, quotas }
 }
 
 function slow_of(round: BoardGather, cue: WireCue | undefined, mask: Mask): WireSlow {
@@ -113,12 +122,13 @@ function project(round: BoardGather, cue: WireCue | undefined, mask: Mask): Wire
 	return { fast: fast_of(round), slow: slow_of(round, cue, mask) }
 }
 
-function header_of(wire: WireRound, read: GatherRead, header: SentHeader): DisplayHeader {
+function header_of(wire: WireRound, read: GatherRead, header: WireHeader): DisplayHeader {
 	const { gauges, usages, budget_waits, quotas } = wire.fast
 	const failure = { read_failed_ms: read.read_failed_ms, read_error: read.read_error }
 
 	return {
 		...header,
+		layout: run_board_wire_rows.restored(header.layout),
 		now_ms: UNSTAMPED_MS,
 		machine: gauges,
 		usages,

@@ -130,6 +130,26 @@ function gauge(spec: GaugeSpec, reading: Reading): string | undefined {
 	return `${spec.icon} ${painted(warning, spec.format(value))} ${bar}`
 }
 
+// joshuafolkken/kit#9182: a percent gauge as it crosses the wire, cut to a tenth. Every step the line
+// draws — the figure's whole percent rounded at its half, the colors' thresholds, the bar's fifths —
+// falls on a tenth, so a figure cut down to one draws the same; `round` would not (57.49999999999999
+// rounds to 57.5 and draws 58%). Swap's rate is carried whole: its figure keeps a decimal below 10.
+const PERCENT_TENTHS = 10
+
+function tenth(value: number | undefined): number | undefined {
+	return value === undefined ? undefined : Math.trunc(value * PERCENT_TENTHS) / PERCENT_TENTHS
+}
+
+function carried(gauges: MachineGauges | undefined): MachineGauges | undefined {
+	if (gauges === undefined) return undefined
+
+	return {
+		...gauges,
+		cpu_percent: tenth(gauges.cpu_percent),
+		memory_percent: tenth(gauges.memory_percent),
+	}
+}
+
 // `undefined` when not one gauge could be read, so the header draws no line at all.
 function line_of(gauges: MachineGauges | undefined): string | undefined {
 	if (gauges === undefined) return undefined
@@ -151,6 +171,7 @@ const run_board_machine_line = {
 	PERCENT,
 	SWAP_RED_MB_PER_S,
 	SWAP_YELLOW_MB_PER_S,
+	carried,
 	line_of,
 	percent_text,
 	rate_text,
