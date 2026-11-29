@@ -333,22 +333,6 @@ function budget_problem(
 		: `${note} — split it into children each within the bar or declare ${size_estimate_target.reason_hint()}; split-assessment.md → "${split_assess.QUESTION_SECTION}"`
 }
 
-// The refusal for an estimate projecting past the lane's end-to-end target without a reason naming
-// its kind (joshuafolkken/kit#7925); `undefined` with no estimate or no measured rate.
-function target_problem(
-	body: string,
-	rate: ImplementRate | undefined,
-	growth?: SizeRatios,
-): string | undefined {
-	const estimate = parse(body)
-	const minutes =
-		estimate === undefined || rate === undefined
-			? undefined
-			: projected_minutes(estimate, rate, growth)
-
-	return size_estimate_target.problem(minutes, declared(body, REASON_PREFIX))
-}
-
 function guide_refusal(
 	body: string,
 	route: string | undefined,
@@ -360,7 +344,8 @@ function guide_refusal(
 }
 
 // The filing refusal for an estimate over the cap, else over the size bar at `rate`, else over the
-// guide, else over the lane target. A missing or malformed estimate is `problems`' refusal, not this one.
+// guide. A projection within the cap, the bar and the guide is never refused (joshuafolkken/kit#9186).
+// A missing or malformed estimate is `problems`' refusal, not this one.
 function guide_problem(
 	body: string,
 	route: string | undefined,
@@ -369,13 +354,8 @@ function guide_problem(
 	const over = over_cap(body, route, rates)
 
 	if (over !== undefined) return cap_refusal(over, rates)
-	const { rate, growth } = rates
 
-	return (
-		budget_problem(body, rate, growth) ??
-		guide_refusal(body, route, rates) ??
-		target_problem(body, rate, growth)
-	)
+	return budget_problem(body, rates.rate, rates.growth) ?? guide_refusal(body, route, rates)
 }
 
 // The declared estimate a tests-included count is compared with: `undefined` also for an estimate
