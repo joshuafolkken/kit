@@ -119,9 +119,17 @@ function unchanged(text: string): string {
 }
 
 const LIVE: Screen = {
-	enter: `${ALTERNATE_SCREEN_ON}${MOUSE_ON}${CURSOR_HIDE}${CURSOR_SECOND_ROW}`,
+	enter: `${ALTERNATE_SCREEN_ON}${CURSOR_HIDE}${CURSOR_SECOND_ROW}`,
 	frame: overwritten_synced,
 	held: wiped,
+	leave: `${CURSOR_SHOW}${ALTERNATE_SCREEN_OFF}`,
+}
+
+// joshuafolkken/kit#9191: a board whose clicks are read has the mouse report its presses while it is
+// open, stopped before the screen it found is back; one nobody clicks leaves the mouse as it was.
+const LIVE_CLICKED: Screen = {
+	...LIVE,
+	enter: `${ALTERNATE_SCREEN_ON}${MOUSE_ON}${CURSOR_HIDE}${CURSOR_SECOND_ROW}`,
 	leave: `${CURSOR_SHOW}${MOUSE_OFF}${ALTERNATE_SCREEN_OFF}`,
 }
 
@@ -131,8 +139,10 @@ function mode_of(options: { is_tty: boolean; is_once: boolean }): ScreenMode {
 	return options.is_tty && !options.is_once ? 'live' : 'plain'
 }
 
-function screen_of(mode: ScreenMode): Screen {
-	return mode === 'live' ? LIVE : PLAIN
+function screen_of(mode: ScreenMode, is_clickable = false): Screen {
+	if (mode === 'plain') return PLAIN
+
+	return is_clickable ? LIVE_CLICKED : LIVE
 }
 
 const run_board_screen = { joined_synced, joint_of, jointed, mode_of, screen_of, synced }

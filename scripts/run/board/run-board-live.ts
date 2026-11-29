@@ -34,7 +34,6 @@ const REDRAW_WORD = 'redraw'
 const { FRESH_STATE, tick } = run_board_tick
 const { WORDS } = run_board_labels
 const { is_sounding, scored, switched_end, typed_end_of, warm } = run_board_live_sound
-const SCREEN = run_board_screen.screen_of('live')
 // The theme a board launched in none draws its base look as, once demo mode switches it to a work: every
 // work reads the same base look back (`run-board-theme-defs.ts` → `BASE_LOOK`).
 const BASE_THEME: Theme = 'wopr'
@@ -427,15 +426,16 @@ function opened(board: BoardPorts, theme: Theme | undefined): Opened {
 // here, where each frame is restyled before its screen control bytes are added (`on_screen`).
 async function watch(board: BoardPorts, theme: Theme | undefined, failed?: Failed): Promise<void> {
 	const { run, ports, joint, keys } = opened(board, theme)
-	const leave = leaver(ports, SCREEN, keys, joint)
+	const screen = run_board_screen.screen_of('live', ports.hits !== undefined)
+	const leave = leaver(ports, screen, keys, joint)
 	const themed = { ...live_ports(ports, keys, run), opened_ms: ports.now() }
 
-	ports.write(SCREEN.enter)
+	ports.write(screen.enter)
 	ports.on_exit(leave)
 
 	try {
 		await run_board_live_sound.ready(themed, keys, shown_of(run))
-		await redraw_forever({ themed, plain: plain_of(themed) }, SCREEN, {
+		await redraw_forever({ themed, plain: plain_of(themed) }, screen, {
 			last: { text: undefined },
 			failed,
 			typing: run_board_type_rows.NO_TYPING,

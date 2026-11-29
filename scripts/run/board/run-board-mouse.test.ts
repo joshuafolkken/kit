@@ -112,8 +112,13 @@ describe('run_board_mouse.clickable', () => {
 		const { ports } = harness(LOCAL, [])
 		const keyless = { ...ports, is_tty: true, keys: undefined }
 		const piped = { ...ports, is_tty: false, keys: clicked().keys }
+		const unread = { ...ports, is_tty: true, keys: { ...clicked().keys, is_tty: false } }
 
-		expect([clickable(keyless), clickable(piped)]).toStrictEqual([keyless, piped])
+		expect([clickable(keyless), clickable(piped), clickable(unread)]).toStrictEqual([
+			keyless,
+			piped,
+			unread,
+		])
 	})
 
 	it('holds the frame’s spans and marks each link with its URL on a terminal', () => {

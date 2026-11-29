@@ -1,5 +1,6 @@
 import { run_board_escape } from './run-board-escape'
 import { run_board_fit } from './run-board-fit'
+import { run_board_hit_mark } from './run-board-hit-mark'
 
 // joshuafolkken/kit#8003: a drawn line cut to its first columns with its colors and links kept, so a
 // row being typed (`run-board-type-rows.ts`) shows the part typed so far as the whole row draws it. A
@@ -23,11 +24,20 @@ function graphemes(text: string): Array<Piece> {
 	}))
 }
 
-// The line's escapes, each no column, and its characters, each as wide as it draws.
+// joshuafolkken/kit#9191: a click mark is one piece of no column, never split into its characters.
+function marked_pieces(text: string): Array<Piece> {
+	return run_board_hit_mark
+		.split_marks(text)
+		.flatMap((part) =>
+			run_board_hit_mark.is_mark(part) ? { text: part, width: 0 } : graphemes(part),
+		)
+}
+
+// The line's escapes and click marks, each no column, and its characters, each as wide as it draws.
 function pieces_of(line: string): Array<Piece> {
 	return line
 		.split(run_board_escape.LINE_ESCAPE)
-		.flatMap((part) => (is_escape(part) ? { text: part, width: 0 } : graphemes(part)))
+		.flatMap((part) => (is_escape(part) ? { text: part, width: 0 } : marked_pieces(part)))
 }
 
 // The escape closing the link the cut leaves open — the last link escape kept opens one — wrapped as
@@ -130,7 +140,7 @@ function styled_pieces(line: string): Array<StyledPiece> {
 
 	for (const piece of pieces_of(line)) {
 		if (piece.text.startsWith(ESC)) held = held_after(held, piece.text)
-		else styled.push(styled_of(piece, held))
+		else if (!run_board_hit_mark.is_mark(piece.text)) styled.push(styled_of(piece, held))
 	}
 
 	return styled

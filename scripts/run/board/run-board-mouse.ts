@@ -88,9 +88,10 @@ async function open_url(url: string): Promise<void> {
 }
 
 // The ports a live board reads its clicks through: its keys read clicks off, its links marked with their
-// URL. A board nobody types into, or not on a terminal, is left as it was.
+// URL. A board nobody types into, its keys or its frames not on a terminal, is left as it was: its keys
+// are read only off a terminal (`run-board-keys.ts`).
 function clickable(board: BoardPorts): BoardPorts {
-	if (board.keys === undefined || !board.is_tty) return board
+	if (board.keys?.is_tty !== true || !board.is_tty) return board
 
 	const hits = run_board_hit.holder_of()
 	const mouse = { hits, open_url: board.open_url ?? open_url }

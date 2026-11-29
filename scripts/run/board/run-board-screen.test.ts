@@ -20,10 +20,19 @@ describe('run_board_screen.mode_of', () => {
 describe('run_board_screen.screen_of', () => {
 	// joshuafolkken/kit#8653: entering puts the cursor on the second row, so the intro lands there
 	// wherever the shell left it.
-	// joshuafolkken/kit#9191: the mouse reports its presses while the board is open, and stops before the
-	// screen it found is back.
 	it('enters the alternate screen with the cursor hidden and leaves in the reverse order', () => {
 		const screen = run_board_screen.screen_of('live')
+
+		expect([screen.enter, screen.leave]).toStrictEqual([
+			`${ESCAPE}[?1049h${ESCAPE}[?25l${ESCAPE}[2;1H`,
+			`${ESCAPE}[?25h${ESCAPE}[?1049l`,
+		])
+	})
+
+	// joshuafolkken/kit#9191: the mouse reports its presses while a board whose clicks are read is open,
+	// and stops before the screen it found is back.
+	it('turns the mouse reports on and off around a board whose clicks are read', () => {
+		const screen = run_board_screen.screen_of('live', true)
 
 		expect([screen.enter, screen.leave]).toStrictEqual([
 			`${ESCAPE}[?1049h${ESCAPE}[?1000h${ESCAPE}[?1006h${ESCAPE}[?25l${ESCAPE}[2;1H`,
