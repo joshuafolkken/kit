@@ -225,6 +225,40 @@ function through(points: ReadonlyArray<readonly [number, number]>): (share: numb
 	}
 }
 
+// Recon found's low end (232.01 s; the same at 368.85), as measured (the user's decision,
+// 2026-11-29): a thump of 44, 157, 291 and 335 Hz under the clicks — up with the first click, a dip,
+// at its loudest 0.28 s in, held to half a second, a last swell and gone by 0.9 s (a window a
+// tenth of a second long on the 232.01 s take; the 368.85 s take, at 0.2 s steps, has the same shape). Its strongest
+// partial lies 4.7 dB under the scan mode's boom's (the same video, 138.72 s), and 26 dB over its
+// own 2864 Hz line. It shares its band with the scene's music — how much of it is the music's is
+// unconfirmed: flagged for the user's finish-stage judgement. Chosen: one envelope for the four
+// partials, the 44 Hz one's; 335 Hz's strength, taken beside 291 Hz's on a 0.37 s window.
+const RECON_FOUND_LOW = compound(ROW_TOP * from_decibels(-4.7), [
+	0,
+	1,
+	shaped(
+		900,
+		[
+			[44, 1],
+			[157, 0.54],
+			[291, 0.35],
+			[335, 0.2],
+		],
+		through([
+			[0.09, 0.4],
+			[0.13, 0.15],
+			[0.27, 0.44],
+			[0.31, 1],
+			[0.4, 0.35],
+			[0.58, 0.5],
+			[0.67, 0.2],
+			[0.84, 0.56],
+			[0.98, 0.09],
+			[1, 0],
+		]),
+	),
+])
+
 // The scan mode's low partials (video GHgSKxaCq1Q, 399.40 s and 532.30 s): 86–108 Hz the strongest.
 const MODE_BOOM = [
 	[86, 1],
@@ -287,6 +321,7 @@ const run_board_sound_palettes_rk800_scan = {
 	PADLOCK_OPEN,
 	RECON_EXIT,
 	RECON_FOUND,
+	RECON_FOUND_LOW,
 	RECONSTRUCT_PROMPT,
 	RETICLE_LAND,
 	SCAN_ENTER,
