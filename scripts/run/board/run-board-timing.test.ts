@@ -5,6 +5,7 @@ import { run_board_cli } from './run-board-cli'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_frame_fixture } from './run-board-frame-fixture'
 import type { HeapStats } from './run-board-heap'
+import type { KeyInput } from './run-board-keys'
 import { run_board_read } from './run-board-read'
 import { run_board_read_fixture } from './run-board-read-fixture'
 import type { StallProbes } from './run-board-stall'
@@ -31,6 +32,18 @@ const REBUILD_MS = 812.4
 
 const LANES_PHASE = 'local: lanes'
 const LOCAL_PHASES = ['local: span', LANES_PHASE, 'local: roots', 'local: events', 'local: room']
+
+function ignored(): void {
+	// A keyboard whose calls no test reads.
+}
+
+const KEYBOARD: KeyInput = {
+	is_tty: true,
+	raw: ignored,
+	listen: ignored,
+	close: ignored,
+	interrupt: ignored,
+}
 
 beforeEach(() => {
 	launch_timing.clear()
@@ -264,6 +277,20 @@ describe('run_board_cli.run --timing', () => {
 		await run_board_cli.run(['--once'], ports)
 
 		expect(frames.join('')).not.toContain(HEADING)
+	})
+})
+
+// joshuafolkken/kit#9191: a board read from a keyboard enters with mouse reporting on.
+describe('run_board_cli.run --timing on a board that takes clicks', () => {
+	it('says when the board entered its screen', async () => {
+		const { ports, frames, leaves } = harness(undefined, [])
+
+		await expect(run_board_cli.run([TIMING_FLAG], { ...ports, keys: KEYBOARD })).rejects.toBe(
+			STOPPED,
+		)
+		leaves[0]?.()
+
+		expect(frames.at(-1)).toContain(SCREEN_ENTER_PHASE)
 	})
 })
 

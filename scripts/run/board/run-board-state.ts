@@ -8,6 +8,7 @@ import type { GatherRead } from './run-board-gather'
 import type { BoardForm } from './run-board-header'
 import type { Notice } from './run-board-header-notice'
 import type { WorkerHeap } from './run-board-heap'
+import type { HitHolder } from './run-board-hit'
 import type { Icons } from './run-board-icons'
 import { run_board_idle } from './run-board-idle'
 import type { IssueCount } from './run-board-issue-count'
@@ -70,6 +71,10 @@ interface BoardPorts {
 	restyle?: ((text: string) => string) | undefined
 	// Wraps an issue number in a hyperlink where the terminal opens one, and leaves it plain elsewhere.
 	link: Link
+	// Where a live board keeps the last frame's click spans (joshuafolkken/kit#9191); none keeps none.
+	hits?: HitHolder | undefined
+	// Opens a link a click lands on (`run-board-mouse.ts`); none opens it in the person's browser.
+	open_url?: ((url: string) => Promise<void>) | undefined
 	// Whether stdout is a terminal — only a terminal gets the alternate screen and the spinner.
 	is_tty: boolean
 	// Whether a live board types each issue row that appears, a letter at a time — only in a theme.

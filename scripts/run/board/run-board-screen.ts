@@ -28,6 +28,10 @@ const ERASE_BELOW = `${ESC}J`
 const ERASE_LINE = `${ESC}K`
 const SYNC_ON = `${ESC}?2026h`
 const SYNC_OFF = `${ESC}?2026l`
+// joshuafolkken/kit#9191: the terminal reports a press and a release of a mouse button, never a move,
+// in SGR form (`run-board-mouse.ts`), while the live board is open.
+const MOUSE_ON = `${ESC}?1000h${ESC}?1006h`
+const MOUSE_OFF = `${ESC}?1000l${ESC}?1006l`
 
 // joshuafolkken/kit#8125: bytes a terminal draws only once all have arrived (DEC 2026), so no
 // half-written state shows; a terminal without it ignores the markers. Nothing to write stays nothing.
@@ -121,14 +125,24 @@ const LIVE: Screen = {
 	leave: `${CURSOR_SHOW}${ALTERNATE_SCREEN_OFF}`,
 }
 
+// joshuafolkken/kit#9191: a board whose clicks are read has the mouse report its presses while it is
+// open, stopped before the screen it found is back; one nobody clicks leaves the mouse as it was.
+const LIVE_CLICKED: Screen = {
+	...LIVE,
+	enter: `${ALTERNATE_SCREEN_ON}${MOUSE_ON}${CURSOR_HIDE}${CURSOR_SECOND_ROW}`,
+	leave: `${CURSOR_SHOW}${MOUSE_OFF}${ALTERNATE_SCREEN_OFF}`,
+}
+
 const PLAIN: Screen = { enter: '', frame: unchanged, held: unchanged, leave: '' }
 
 function mode_of(options: { is_tty: boolean; is_once: boolean }): ScreenMode {
 	return options.is_tty && !options.is_once ? 'live' : 'plain'
 }
 
-function screen_of(mode: ScreenMode): Screen {
-	return mode === 'live' ? LIVE : PLAIN
+function screen_of(mode: ScreenMode, is_clickable = false): Screen {
+	if (mode === 'plain') return PLAIN
+
+	return is_clickable ? LIVE_CLICKED : LIVE
 }
 
 const run_board_screen = { joined_synced, joint_of, jointed, mode_of, screen_of, synced }

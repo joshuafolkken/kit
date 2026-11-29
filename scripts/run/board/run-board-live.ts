@@ -6,6 +6,7 @@ import { run_board_icons } from './run-board-icons'
 import { run_board_keys, type KeyReading } from './run-board-keys'
 import { run_board_labels } from './run-board-labels'
 import { run_board_live_sound, type Shown } from './run-board-live-sound'
+import { run_board_mouse } from './run-board-mouse'
 import { run_board_paint } from './run-board-paint'
 import { run_board_repaint } from './run-board-repaint'
 import { run_board_screen, type Joint, type Screen } from './run-board-screen'
@@ -33,7 +34,6 @@ const REDRAW_WORD = 'redraw'
 const { FRESH_STATE, tick } = run_board_tick
 const { WORDS } = run_board_labels
 const { is_sounding, scored, switched_end, typed_end_of, warm } = run_board_live_sound
-const SCREEN = run_board_screen.screen_of('live')
 // The theme a board launched in none draws its base look as, once demo mode switches it to a work: every
 // work reads the same base look back (`run-board-theme-defs.ts` → `BASE_LOOK`).
 const BASE_THEME: Theme = 'wopr'
@@ -413,7 +413,8 @@ interface Opened {
 // Ctrl-C leaving at once.
 function opened(board: BoardPorts, theme: Theme | undefined): Opened {
 	const run = run_board_theme_registry.run_of(theme, board.is_tty ? board_depth(board) : 0)
-	const joined = themed_joint(board, run === undefined ? undefined : (theme ?? BASE_THEME))
+	const look = run === undefined ? undefined : (theme ?? BASE_THEME)
+	const joined = themed_joint(run_board_mouse.clickable(board), look)
 	const ports = repainted(joined.ports, run)
 
 	return { run, ports, joint: joined.joint, keys: keys_of(ports, run) }
@@ -425,15 +426,16 @@ function opened(board: BoardPorts, theme: Theme | undefined): Opened {
 // here, where each frame is restyled before its screen control bytes are added (`on_screen`).
 async function watch(board: BoardPorts, theme: Theme | undefined, failed?: Failed): Promise<void> {
 	const { run, ports, joint, keys } = opened(board, theme)
-	const leave = leaver(ports, SCREEN, keys, joint)
+	const screen = run_board_screen.screen_of('live', ports.hits !== undefined)
+	const leave = leaver(ports, screen, keys, joint)
 	const themed = { ...live_ports(ports, keys, run), opened_ms: ports.now() }
 
-	ports.write(SCREEN.enter)
+	ports.write(screen.enter)
 	ports.on_exit(leave)
 
 	try {
 		await run_board_live_sound.ready(themed, keys, shown_of(run))
-		await redraw_forever({ themed, plain: plain_of(themed) }, SCREEN, {
+		await redraw_forever({ themed, plain: plain_of(themed) }, screen, {
 			last: { text: undefined },
 			failed,
 			typing: run_board_type_rows.NO_TYPING,

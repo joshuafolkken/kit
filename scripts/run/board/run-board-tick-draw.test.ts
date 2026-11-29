@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { run_board_demo_footer } from './run-board-demo-footer'
 import { run_board_display } from './run-board-display'
 import { run_board_fixture } from './run-board-fixture'
+import { run_board_hit } from './run-board-hit'
+import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
 import type { BoardLayout, BoardRow } from './run-board-layout'
 import type { CueName } from './run-board-sound-cues'
@@ -17,6 +19,8 @@ const { bounds_of } = run_board_tick_draw
 const { minute_of } = run_board_labels
 const SIZE = { rows: 15, columns: 80 }
 const FOOTER = ['footer']
+// The bounds of ports that fold nothing and read no click.
+const UNFOLDED = { folded: undefined, is_clickable: false }
 const HEADER_LINES = 3
 const SECOND = 1000
 // Past the time the header's now line takes to type through.
@@ -277,14 +281,14 @@ describe('run_board_tick_draw.bounds_of', () => {
 		const folded = new Set<never>()
 		const bounds = bounds_of({ ...ports, size: () => SIZE, footer: FOOTER, folded: () => folded })
 
-		expect(bounds).toStrictEqual({ size: SIZE, footer: FOOTER, folded })
+		expect(bounds).toStrictEqual({ size: SIZE, footer: FOOTER, folded, is_clickable: false })
 	})
 
 	it('leaves every bound unset on ports with none', () => {
 		const { ports } = harness(LOCAL, [])
 		const bare = { ...ports, size: undefined, footer: undefined, folded: undefined }
 
-		expect(bounds_of(bare)).toStrictEqual({ size: undefined, footer: undefined, folded: undefined })
+		expect(bounds_of(bare)).toStrictEqual({ size: undefined, footer: undefined, ...UNFOLDED })
 	})
 
 	it('pins demo mode’s footer, cut to the pane’s width, while the theme run is in demo mode', () => {
@@ -292,12 +296,38 @@ describe('run_board_tick_draw.bounds_of', () => {
 		const theme_run = run_board_theme_run.run_of('', () => undefined)
 		const demo = { ...ports, size: () => SIZE, footer: FOOTER, theme_run }
 
-		expect(bounds_of(demo)).toStrictEqual({ size: SIZE, footer: FOOTER, folded: undefined })
+		expect(bounds_of(demo)).toStrictEqual({ size: SIZE, footer: FOOTER, ...UNFOLDED })
 		run_board_theme_run.enter_demo(theme_run)
 
 		expect(bounds_of(demo).pinned_footer).toStrictEqual(
 			run_board_demo_footer.rows_of(theme_run, SIZE.columns),
 		)
 		expect(bounds_of(demo).pinned_footer?.[1]).toBe('  [0] none - [s] IDLE')
+	})
+})
+
+// joshuafolkken/kit#9191: a board that reads clicks marks its heads and its demo footer's keys; no
+// frame is written with its marks.
+describe('run_board_tick_draw clicks', () => {
+	it('marks the frame for a click where the ports hold its hits', () => {
+		const { ports } = harness(LOCAL, [])
+		const theme_run = run_board_theme_run.run_of('', () => undefined)
+		const hits = run_board_hit.holder_of()
+
+		run_board_theme_run.enter_demo(theme_run)
+		const bounds = bounds_of({ ...ports, size: () => SIZE, theme_run, hits })
+
+		expect([bounds.is_clickable, bounds.pinned_footer]).toStrictEqual([
+			true,
+			run_board_demo_footer.rows_of(theme_run, SIZE.columns, true),
+		])
+	})
+
+	it('writes a frame without its click marks', () => {
+		const { ports, frames } = harness(LOCAL, [])
+
+		run_board_tick_draw.draw(ports, [run_board_hit_mark.marked('l', 'lanes')])
+
+		expect(frames).toStrictEqual(['lanes\n'])
 	})
 })

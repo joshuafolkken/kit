@@ -237,6 +237,7 @@ function done_section(
 }
 
 const run_board_render_section = {
+	OPEN_MARK,
 	ROW_INDENT,
 	columns_rule,
 	counted,

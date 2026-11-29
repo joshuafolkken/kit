@@ -2,6 +2,7 @@ import { run_board_cut_styled } from './run-board-cut-styled'
 import { run_board_demo_keys } from './run-board-demo-keys'
 import { run_board_faint } from './run-board-faint'
 import { run_board_fit } from './run-board-fit'
+import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
 import { run_board_theme_host_sample, type DemoKey } from './run-board-theme-host-sample'
 import type { ThemeTimeline } from './run-board-theme-host-types'
@@ -147,21 +148,38 @@ function clipped(row: string, columns: number): string {
 	return run_board_fit.width_of(row) > columns ? run_board_cut_styled.cut_styled(row, columns) : row
 }
 
-function keys_rows(chosen: ReadonlyArray<string>, columns: number): Array<string> {
-	const rows = GROUPS.flatMap((group) => wrapped(group, columns - LEAD.length))
+// An item a click picks as its key does (joshuafolkken/kit#9191): the key it is named by, as typed.
+function clickable(item: string): string {
+	return run_board_hit_mark.marked(item.charAt(0).toLowerCase(), item)
+}
 
-	return rows.map((row, index) => lit(`${index === 0 ? LEAD : HANGING}${joined(row)}`, chosen))
+// The pane's width the keys wrap at, and whether a click is read off them.
+interface FooterView {
+	columns: number
+	is_clickable: boolean
+}
+
+function keys_rows(chosen: ReadonlyArray<string>, view: FooterView): Array<string> {
+	const rows = GROUPS.flatMap((group) => wrapped(group, view.columns - LEAD.length))
+	const shown = view.is_clickable ? rows.map((row) => row.map((item) => clickable(item))) : rows
+
+	return shown.map((row, index) => lit(`${index === 0 ? LEAD : HANGING}${joined(row)}`, chosen))
 }
 
 // The rows a frame in demo mode ends on, none outside it; `columns` is the pane's width, unbounded where
-// no pane is read.
-function rows_of(run: DemoRun | undefined, columns = Infinity): Array<string> | undefined {
+// no pane is read. Its keys are marked for a click where one is read.
+function rows_of(
+	run: DemoRun | undefined,
+	columns = Infinity,
+	is_clickable = false,
+): Array<string> | undefined {
 	if (run?.demo === undefined) return undefined
 	const effect = effect_item(run, run.demo)
 	const chosen = [theme_item(run.value), effect].filter((item) => item !== undefined)
 	const title = `${INDENT}${chosen.map((item) => captioned(item)).join(TITLE_GAP)}`
+	const keys = keys_rows(chosen, { columns, is_clickable })
 
-	return ['', title, ...keys_rows(chosen, columns)].map((row) => clipped(row, columns))
+	return ['', title, ...keys].map((row) => clipped(row, columns))
 }
 
 const run_board_demo_footer = { rows_of }

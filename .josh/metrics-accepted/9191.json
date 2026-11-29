@@ -1,0 +1,7 @@
+{
+	"reason": "#9191 adds mouse clicks to live run:board: click marks, hit map, mouse reader and their wiring",
+	"date": "2026-11-29",
+	"growth": {
+		"scripts.code_lines": 243
+	}
+}

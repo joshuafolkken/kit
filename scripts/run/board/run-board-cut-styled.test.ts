@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { run_board_cut_styled } from './run-board-cut-styled'
 import { run_board_fit } from './run-board-fit'
+import { run_board_hit_mark } from './run-board-hit-mark'
 
 // joshuafolkken/kit#8003: a drawn line cut to its first columns with its colors and links kept.
 
@@ -104,6 +105,24 @@ describe('run_board_cut_styled.cut_styled', () => {
 
 	it('cuts nothing off a line no wider than the columns', () => {
 		expect(cut_styled(`${GREEN}ab${DEFAULT}`, 5)).toBe(`${GREEN}ab${DEFAULT}${RESET}`)
+	})
+})
+
+// joshuafolkken/kit#9191: a click mark takes no column and is never split into its characters.
+describe('run_board_cut_styled with a click mark', () => {
+	const { OPEN, SPLIT, marked, unmarked } = run_board_hit_mark
+
+	it('keeps the open mark whole and measures it as no column', () => {
+		const cut = cut_styled(`${marked('l', 'lanes')} x`, 3)
+
+		expect(cut).toBe(`${OPEN}l${SPLIT}lan`)
+		expect(unmarked(cut)).toBe('lan')
+	})
+
+	it('gives a mark no styled piece of its own', () => {
+		const pieces = run_board_cut_styled.styled_pieces(`${marked('l', 'ab')}c`)
+
+		expect(pieces.map((piece) => piece.text)).toEqual(['a', 'b', 'c'])
 	})
 })
 

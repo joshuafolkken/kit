@@ -19,7 +19,10 @@ const FIRST_READ_PHASE = 'first read at'
 const FIRST_FRAME_PHASE = 'first frame at'
 const SCREEN_ENTER_PHASE = 'screen enter at'
 const CODE_LOAD_PHASE = 'code load'
-const SCREEN_ENTER = run_board_screen.screen_of('live').enter
+// joshuafolkken/kit#9191: a board that takes clicks enters its screen with mouse reporting on too.
+const SCREEN_ENTERS = new Set(
+	[false, true].map((is_clickable) => run_board_screen.screen_of('live', is_clickable).enter),
+)
 const HEADING = 'run:board timing (ms):'
 const SPIN_WAKE_ROW = 'spin wake lag'
 const DRAW_KINDS: ReadonlyArray<DrawKind> = ['tick', 'turn']
@@ -265,7 +268,7 @@ function marked_write(
 ): BoardPorts['write'] {
 	return (frame) => {
 		ports.write(frame)
-		if (frame === SCREEN_ENTER) launch_timing.mark(SCREEN_ENTER_PHASE, now())
+		if (SCREEN_ENTERS.has(frame)) launch_timing.mark(SCREEN_ENTER_PHASE, now())
 		else if (has_read()) launch_timing.mark(FIRST_FRAME_PHASE, now())
 	}
 }

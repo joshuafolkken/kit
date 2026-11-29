@@ -10,6 +10,8 @@ import {
 	type YieldStage,
 } from './run-board-fit'
 import { run_board_fold } from './run-board-fold'
+import { run_board_hit } from './run-board-hit'
+import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_render_section } from './run-board-render-section'
 
 // joshuafolkken/kit#4172: a live board's sections fold and unfold with one key each; a folded section
@@ -306,6 +308,32 @@ describe('run_board_fold.bounded rule width', () => {
 		const lines = bounded({ ...below_parts(), rule_width: 1 }, {})
 
 		expect(lines).toStrictEqual(run_board_fit.whole(below_parts()))
+	})
+})
+
+describe('run_board_fold.fold_parts clickable', () => {
+	const lanes = section(LANES, 'lanes', rows(1, 'running'))
+	const decision: PlanSection = {
+		head: heading_lines(DECISION),
+		lines: rows(1, 'decision'),
+		label: DECISION,
+	}
+
+	function heads(is_clickable: boolean): Array<string> {
+		const { plan } = fold_parts(parts_of({ plan: [lanes, decision] }), NONE, is_clickable)
+
+		return plan.map((part) => part.head.at(-1) ?? '')
+	}
+
+	it('marks a head a click folds with its section’s key, drawn as the head no click reads', () => {
+		const [head = ''] = heads(true)
+
+		expect(run_board_hit_mark.unmarked(head)).toBe(heads(false)[0])
+		expect(run_board_hit.hits_in([head], [1]).map((hit) => hit.action)).toStrictEqual(['l'])
+	})
+
+	it('marks no head of a section no key folds', () => {
+		expect(heads(true)[1]).toBe(heads(false)[1])
 	})
 })
 
