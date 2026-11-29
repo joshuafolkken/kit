@@ -20,6 +20,7 @@
 import { run_board_serve_audio } from './run-board-serve-audio'
 import { run_board_serve_controls } from './run-board-serve-controls'
 import { run_board_serve_seat } from './run-board-serve-seat'
+import { run_board_serve_splash } from './run-board-serve-splash'
 import { run_board_serve_stats } from './run-board-serve-stats'
 
 const STORE_KEY = 'josh-run-board'
@@ -35,6 +36,7 @@ const PAGE = `<!doctype html>
 html, body { height: 100%; margin: 0; background: #000; overflow: hidden; }
 #board { height: 100%; height: 100dvh; }
 ${run_board_serve_controls.CONTROLS_STYLE}
+${run_board_serve_splash.SPLASH_STYLE}
 #notice {
 	position: fixed; top: 0; left: 0; right: 0; z-index: 10; padding: 6px 12px;
 	background: #7a1f1f; color: #fff; font: 13px Menlo, Monaco, Consolas, monospace;
@@ -45,6 +47,7 @@ ${run_board_serve_controls.CONTROLS_STYLE}
 <div id="board"></div>
 <div id="notice" hidden>run:board is not running here — retrying…</div>
 ${run_board_serve_controls.CONTROLS_HTML}
+${run_board_serve_splash.SPLASH_HTML}
 <script src="/xterm.js"></script>
 <script src="/addon-fit.js"></script>
 <script src="/addon-webgl.js"></script>
@@ -52,6 +55,7 @@ ${run_board_serve_controls.CONTROLS_HTML}
 <script>${run_board_serve_stats.STATS_SCRIPT}</script>
 <script>${run_board_serve_audio.AUDIO_SCRIPT}</script>
 <script>${run_board_serve_controls.CONTROLS_SCRIPT}</script>
+<script>${run_board_serve_splash.SPLASH_SCRIPT}</script>
 <script>
 const RETRY_MS = 1000
 const STORE_KEY = '${STORE_KEY}'
@@ -219,8 +223,13 @@ addEventListener('resize', () => report_size(false))
 if (window.visualViewport !== undefined && window.visualViewport !== null) {
 	visualViewport.addEventListener('resize', fit_viewport)
 }
-connect()
-terminal.focus()
+// Nothing connects before the splash is passed: the gesture that passes it lets the page sound, and
+// the board is asked for only then, so its opening is heard. A reconnect is this page's own retry.
+board_splash.wait(() => {
+	board_audio.unlock()
+	connect()
+	terminal.focus()
+})
 </script>
 </body>
 </html>

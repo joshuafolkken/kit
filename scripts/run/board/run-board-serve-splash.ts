@@ -1,0 +1,79 @@
+import { run_board_serve_logo } from './run-board-serve-logo'
+
+// joshuafolkken/kit#9182: the splash a served board's page opens on — the logo and one line, over
+// everything. A browser lets a page sound only after a click, a tap or a key in it, so the page asks
+// for that one gesture before anything else: the splash is passed only by a click or a tap anywhere on
+// it, or by Enter or Space while it holds the focus, and what the page starts on — the audio unlocked,
+// then the socket opened — runs inside that gesture's own handler, as iOS asks. The board is therefore
+// built with the sound already let through, and its opening plays with its score as a terminal
+// launch's does.
+//
+// It is shown once a page load: a reconnect (the server restarted, the way to it broke) goes through
+// the page's own retry, with no splash and no second gesture. Its fade is skipped where the browser
+// asks for less motion. The logo is embedded (`run-board-serve-logo.ts`, generated from the image), so
+// it needs no route and no file beside the bundle.
+
+const SPLASH_LINE = 'Tap or click to start'
+const LOGO_SRC = `data:${run_board_serve_logo.LOGO_TYPE};base64,${run_board_serve_logo.LOGO_BASE64}`
+
+const SPLASH_STYLE = `
+#splash {
+	position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; gap: 22px;
+	align-items: center; justify-content: center; box-sizing: border-box; cursor: pointer;
+	padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+	background: #000; color: #d8d8d8; opacity: 1; transition: opacity .35s ease-out; outline: none;
+	user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+	font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .04em;
+}
+#splash.leaving { opacity: 0; pointer-events: none; }
+#splash[hidden] { display: none; }
+#splash img { width: min(400px, 56vmin); height: auto; border-radius: 12px; }
+#splash p { margin: 0; }
+#splash:focus-visible p { text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { #splash { transition: none; } }
+`
+
+const SPLASH_HTML = `<div id="splash" role="button" tabindex="0" aria-label="josh run:board — ${SPLASH_LINE.toLowerCase()}">
+<img src="${LOGO_SRC}" width="400" height="400" alt="LF">
+<p>${SPLASH_LINE}</p>
+</div>`
+
+// `board_splash.wait(begin)`: `begin` is run once, inside the gesture that passes the splash.
+const SPLASH_SCRIPT = `
+const board_splash = (() => {
+	const splash = document.getElementById('splash')
+	const FADE_MS = 350
+	let begin
+
+	function gone() {
+		splash.hidden = true
+	}
+
+	function pass(event) {
+		if (begin === undefined) return
+		const start = begin
+
+		begin = undefined
+		event.preventDefault()
+		start()
+		splash.classList.add('leaving')
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) gone()
+		else setTimeout(gone, FADE_MS)
+	}
+
+	function wait(start) {
+		begin = start
+		splash.addEventListener('click', pass)
+		splash.addEventListener('keydown', (event) => {
+			if (event.key === 'Enter' || event.key === ' ') pass(event)
+		})
+		splash.focus()
+	}
+
+	return { wait }
+})()
+`
+
+const run_board_serve_splash = { SPLASH_HTML, SPLASH_LINE, SPLASH_SCRIPT, SPLASH_STYLE }
+
+export { run_board_serve_splash }

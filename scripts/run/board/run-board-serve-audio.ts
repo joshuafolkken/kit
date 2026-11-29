@@ -19,9 +19,14 @@ const board_audio = (() => {
 	const playing = new Map()
 	const stopped = new Set()
 	const MAX_STOPPED = 256
+	let allowed
 
+	// Called inside a key, a click or a tap — the page's splash first: the browser lets the page sound
+	// from then on. A sound told while the audio is still coming up waits for it.
 	function unlock() {
-		if (context !== undefined && context.state === 'suspended') void context.resume()
+		if (context === undefined) return
+		allowed = context.state === 'running' ? Promise.resolve() : context.resume()
+		allowed.catch(() => undefined)
 	}
 
 	// Fetched and decoded once a page; a failure is forgotten, so the next play asks again.
@@ -52,9 +57,10 @@ const board_audio = (() => {
 		source.start()
 	}
 
+	// Before any gesture a sound is dropped, never queued to burst later.
 	function play(message) {
-		if (context === undefined || context.state !== 'running') return
-		buffer_of(message.key).then((buffer) => start(message, buffer), () => undefined)
+		if (context === undefined || allowed === undefined) return
+		Promise.all([buffer_of(message.key), allowed]).then(([buffer]) => start(message, buffer), () => undefined)
 	}
 
 	function stop(id) {
