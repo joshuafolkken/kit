@@ -3,6 +3,7 @@ import { run_board_cells, type Cells } from './run-board-cells'
 import { run_board_cells_ansi } from './run-board-cells-ansi'
 import { run_board_cells_diff } from './run-board-cells-diff'
 import type { TerminalSize } from './run-board-fit'
+import { run_board_frame_pace } from './run-board-frame-pace'
 import type { Layer } from './run-board-layer'
 import { run_board_screen } from './run-board-screen'
 import type { BoardPorts } from './run-board-state'
@@ -49,9 +50,7 @@ interface FrameClock {
 }
 
 const { cells_of, is_sized, copy } = run_board_cells
-// joshuafolkken/kit#8825: no frame follows the last sooner than one 60 Hz refresh, the most a terminal
-// shows.
-const MIN_FRAME_MS = 16
+const { MIN_FRAME_MS } = run_board_frame_pace
 // joshuafolkken/kit#8917: a frame composed slower than one theme tick thins the next one's decor; it
 // matches the theme layers' step, so a frame slower than a refresh but within a tick freezes none of them.
 const THIN_AFTER_MS = 50
@@ -180,7 +179,11 @@ async function next_frame(
 ): Promise<void> {
 	const now_ms = ports.now()
 
-	await sleep_until(ports, now_ms, checked_wake(frame_run, now_ms, clock.last_ms))
+	const due_ms = checked_wake(frame_run, now_ms, clock.last_ms)
+	const woke_ms = await sleep_until(ports, now_ms, due_ms)
+
+	// Past the due moment itself, not the wake's start: a frame that ran over its next one's is late too.
+	run_board_timing_frames.woken(woke_ms, woke_ms - due_ms)
 	await ports.drained?.()
 	if (!is_over(frame_run, ports)) frame(frame_run, ports, screen, clock)
 }
