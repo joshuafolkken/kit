@@ -28,7 +28,8 @@ const END = '起票せずにモードを終了'
 const RECORD_FILE = 'no-filing-declaration.json'
 
 // **The person approves a dependency by name** (joshuafolkken/kit#9217): a line of their own prompt
-// that is the phrase and package names only; any other word on it approves nothing. The names share
+// that is the phrase and package names only; with a word that cannot be a package name, the line
+// approves nothing (a plain English word can be one, so it counts as a name). The names share
 // the declaration's life — `END` and a resume drop them — and stay after use, so a failed add can be
 // retried.
 const APPROVE = '依存の追加を承認'
@@ -36,12 +37,10 @@ const APPROVING_LINE = new RegExp(`^${APPROVE}[:：](.+)$`, 'gmu')
 const NAME_SEPARATOR = /[\s,、。]+/u
 const PACKAGE_NAME = /^(?:@[a-z\d][\w.-]*\/)?[a-z\d][\w.-]*$/u
 const APPROVAL_FILE = 'approved-packages.json'
-// Pasted text and a harness notification arrive wrapped in a tag, which `own_words` keeps. The whole
-// prompt approves nothing then: text inside the wrapper could forge its closing tag.
-const WRAPPED = /<\/?[a-z][\w-]*[\s>]/u
-// `own_words` removes a quotation closed on its line; a mark still there opens or closes one that
-// spans lines, so the prompt approves nothing either.
-const OPEN_QUOTE = /[「」『』“”"']/u
+// A prompt holding a tag, a quotation mark or a backtick approves nothing at all. Pasted text and a
+// harness notification arrive wrapped in a tag and could forge its closing one; a quotation can span
+// lines, and removing one that shares the approval's line would leave a line that approves.
+const NOT_OWN_WORDS = /[<「」『』“”‘’"'`]/u
 
 const PROMPT_SCHEMA = z.object({
 	hook_event_name: z.literal('UserPromptSubmit'),
@@ -82,10 +81,10 @@ function line_packages(names: string): Array<string> {
 }
 
 function approving_packages(prompt: string): Array<string> {
-	const own_words = unasked_filing.own_words(prompt)
-	if (WRAPPED.test(prompt) || OPEN_QUOTE.test(own_words)) return []
+	if (NOT_OWN_WORDS.test(prompt)) return []
+	const lines = unasked_filing.own_words(prompt).matchAll(APPROVING_LINE)
 
-	return [...own_words.matchAll(APPROVING_LINE)].flatMap(([, names = '']) => line_packages(names))
+	return [...lines].flatMap(([, names = '']) => line_packages(names))
 }
 
 function record_approval(prompt: string, transcript_path: string): void {

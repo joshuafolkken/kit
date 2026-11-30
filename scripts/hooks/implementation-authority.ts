@@ -160,10 +160,10 @@ function is_frozen_install(command: string): boolean {
 
 // **A granted producer adds the dependencies the person approved by name** (joshuafolkken/kit#9217;
 // the record: `no-filing-declaration.ts`). Every word is checked, so a chain, redirect or substitution
-// never passes. A version holds no `:` or `/`: `ws@npm:other` or a URL would install another package
-// under the approved name.
+// never passes. A version is digits or a dist-tag word only: `ws@npm:other` or a URL would install
+// another package under the approved name, and `ws@..` or `ws@1.tgz` could name a local one.
 const ADD_FLAGS: ReadonlySet<string> = new Set(['-D', '--save-dev'])
-const PACKAGE_SPEC = /^(@?[^@]+)(?:@[\w.^~+-]+)?$/u
+const PACKAGE_SPEC = /^(@?[^@]+)(?:@(?:[\^~]?\d[\d.]*|[a-z]+))?$/u
 
 function added_specs(command: string): Array<string> {
 	const [program, verb, ...words] = command.trim().split(/[ \t]+/u)

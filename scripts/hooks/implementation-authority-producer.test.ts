@@ -283,6 +283,8 @@ describe('no-filing production authority — an approved dependency', () => {
 		['another scope', 'pnpm add @other/xterm'],
 		['an alias under the approved name', 'pnpm add ws@npm:zod'],
 		['a URL under the approved name', 'pnpm add ws@https://example.com/ws.tgz'],
+		['a local archive under the approved name', 'pnpm add ws@1.tgz'],
+		['a local directory under the approved name', 'pnpm add ws@..'],
 		['another flag', 'pnpm add -g ws'],
 		['a pipe', `${ADD} | tee log`],
 		...compound(ADD),
