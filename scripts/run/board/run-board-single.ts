@@ -5,8 +5,9 @@ import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { lane_paths } from '#scripts/lane/lane-paths'
 import { stamped_memo } from '#scripts/lib/stamped-memo'
 import { run_carry } from '#scripts/run/carry/run-carry'
+import { run_event_kind } from '#scripts/run/event/run-event-kind'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
-import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
+import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_hold, type HoldRead, type RunHold } from '#scripts/run/hold/run-hold'
 import { run_hold_ended, type EndedHold } from '#scripts/run/hold/run-hold-ended'
 import type { OperationSources } from './run-board-operation-read'
@@ -214,7 +215,7 @@ function events_of(span: BoardSpan, events: ReadonlyArray<RunEvent>): ReadonlyAr
 	const launch: RunEvent = {
 		pos: LAUNCH_POSITION,
 		at: new Date(span.started_ms).toISOString(),
-		kind: run_event_stream.EVENT_KIND.CHILD_LAUNCH,
+		kind: run_event_kind.EVENT_KIND.CHILD_LAUNCH,
 		text: `${issue_cite.plain_for('program', single.issue)} ${single.command}`,
 	}
 

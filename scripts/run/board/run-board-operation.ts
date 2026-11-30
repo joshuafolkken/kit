@@ -5,20 +5,13 @@ import { token_shape } from '#scripts/lib/token-shape'
 import { transcript_record, type TranscriptRecord } from '#scripts/lib/transcript-record'
 import { z } from 'zod'
 import { run_board_operation_codex } from './run-board-operation-codex'
+import { run_board_operation_words, type Operation } from './run-board-operation-words'
 
 // The newest thing a session did, read off the end of its log — a lane child's dispatch log, the
 // parent's transcript or the watcher's log, all one JSON object a line with the tool calls of an
 // `assistant` line under `message.content`. **Only what a machine decided is kept**: the tool's name
 // and what it was pointed at. The call's `description` is the session's own prose, in the session's
 // language, and the board is written in English.
-
-interface Operation {
-	// The tool's name: `Bash`, `Edit`, `Read`, …
-	kind: string
-	// The head of the command, or the file's path; `undefined` for a tool pointed at neither.
-	target: string | undefined
-	at_ms: number
-}
 
 // A command is cut here, so a long argument — or a value passed in one — is not drawn.
 const TARGET_LIMIT = 40
@@ -130,12 +123,9 @@ function latest_of(tail: string, root?: string): Operation | undefined {
 	return undefined
 }
 
-// The operation as the board writes it: `Bash pnpm josh test:related`, or the tool alone.
-function words_of(operation: Operation): string {
-	return operation.target === undefined ? operation.kind : `${operation.kind} ${operation.target}`
-}
+const { words_of } = run_board_operation_words
 
 const run_board_operation = { TARGET_LIMIT, latest_of, words_of }
 
 export { run_board_operation }
-export type { Operation }
+export { type Operation } from './run-board-operation-words'

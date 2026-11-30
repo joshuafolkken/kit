@@ -2,7 +2,7 @@ import type { CoreRateLimit, RateLimitResources } from '#scripts/gh/gh-core-rate
 import type { Transport } from '#scripts/gh/git-gh-transport'
 import { figure_format } from '#scripts/lib/figure-format'
 import { MS_PER_MINUTE } from '#scripts/lib/timeouts'
-import { run_board_machine } from './run-board-machine'
+import { run_board_machine_line } from './run-board-machine-line'
 import { run_board_render_quota_cell, type Cell } from './run-board-render-quota-cell'
 
 // The `⛽ usage` section's github row (joshuafolkken/kit#6559, joshuafolkken/kit#6822): GitHub's REST
@@ -102,7 +102,7 @@ function summary_text(github: GithubRateLimit, now_ms: number): string {
 		.map(({ label, used_percent, spent, reset }) =>
 			joined([
 				label,
-				run_board_machine.percent_text(used_percent).trimStart(),
+				run_board_machine_line.percent_text(used_percent).trimStart(),
 				spent,
 				reset === '' ? '' : `${RESET_MARK}${reset}`,
 			]),

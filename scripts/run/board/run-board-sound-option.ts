@@ -1,6 +1,7 @@
 import type { BoardStore } from './run-board-fold-store'
 import type { KeyInput } from './run-board-keys'
 import { run_board_option, type OptionSpec } from './run-board-option'
+import type { BoardPlayer } from './run-board-sound-desk'
 import { run_board_sound_typing, type TypingSound } from './run-board-sound-typing'
 import type { BoardPorts } from './run-board-state'
 import type { Theme } from './run-board-theme'
@@ -39,12 +40,12 @@ function split(argv: ReadonlyArray<string>): SoundChoice | undefined {
 // The trill in the theme row's voice at its letter pace (joshuafolkken/kit#8365) — the four works the
 // demo added in the wargames teletype's (joshuafolkken/kit#8917); a board in no theme keeps the default,
 // which no draw sounds (`run-board-live.ts` → `trill_of`).
-function typing_sound_of(theme: Theme | undefined): TypingSound {
-	if (theme === undefined) return run_board_sound_typing.typing_sound()
+// joshuafolkken/kit#9182: looped by `player` where the board names one, else by this machine's.
+function typing_sound_of(theme: Theme | undefined, player?: BoardPlayer): TypingSound {
+	const { DEFAULT_PORTS, typing_sound, voiced } = run_board_sound_typing
+	const voice = theme === undefined ? DEFAULT_PORTS : voiced(run_board_theme_sound.voice_of(theme))
 
-	return run_board_sound_typing.typing_sound(
-		run_board_sound_typing.voiced(run_board_theme_sound.voice_of(theme)),
-	)
+	return typing_sound(player === undefined ? voice : { ...voice, start: player.loop })
 }
 
 // The saved switch held at the launch's sound: `s` still flips it on the board, but neither the

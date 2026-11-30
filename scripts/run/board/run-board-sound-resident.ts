@@ -3,6 +3,7 @@ import { statSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import type { Readable, Writable } from 'node:stream'
 import { MS_PER_SECOND } from '#scripts/lib/timeouts'
+import { unref_timer } from '#scripts/lib/unref-timer'
 import { run_board_sound_latency } from './run-board-sound-latency'
 import { run_board_sound_wav } from './run-board-sound-wav'
 
@@ -107,7 +108,7 @@ const DEFAULT_PORTS: ResidentPorts = {
 	spawner: spawn,
 	length_ms: wav_length_ms,
 	after: (ms, fire) => {
-		setTimeout(fire, ms).unref()
+		unref_timer.detached(setTimeout(fire, ms))
 	},
 }
 

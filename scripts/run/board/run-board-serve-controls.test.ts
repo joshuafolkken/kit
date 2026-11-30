@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest'
+import { run_board_serve_controls } from './run-board-serve-controls'
+import { run_board_serve_demo_keys } from './run-board-serve-demo-keys'
+import { run_board_serve_dom_fixture, type StubNode } from './run-board-serve-dom-fixture'
+
+// joshuafolkken/kit#9182: the served page's buttons over the page's real markup — demo mode's play keys
+// hidden outside it, each tap typing its own key; the open menu takes its own taps and a play key
+// tapped under it only closes it; the play key the board last played stands pressed.
+
+const { CONTROLS_HTML, CONTROLS_SCRIPT } = run_board_serve_controls
+const { by_id, run_over, tap } = run_board_serve_dom_fixture
+const THEME_BUTTON = 'theme-button'
+const THEME_LIST = 'theme-list'
+const KEYS = run_board_serve_demo_keys.DEMO_ROWS.flat().map((button) => button.key)
+
+interface Controls {
+	attach: (ports: object) => void
+	state: (message: object) => void
+}
+
+interface Page {
+	root: StubNode
+	controls: Controls
+	keys: Array<string>
+	sent: Array<unknown>
+}
+
+function page_of(is_full = true): Page {
+	const { root, value } = run_over(CONTROLS_HTML, CONTROLS_SCRIPT, 'board_controls', is_full)
+	const controls = value as Controls
+	const keys: Array<string> = []
+	const sent: Array<unknown> = []
+
+	controls.attach({
+		send: (message: unknown) => {
+			sent.push(message)
+		},
+		key: (data: string) => {
+			keys.push(data)
+		},
+		focus: () => undefined,
+		set_zoom: () => undefined,
+		zoom: 100,
+		audio: { is_locked: () => false, unlock: () => undefined, on_change: () => undefined },
+	})
+
+	return { root, controls, keys, sent }
+}
+
+function key_button(root: StubNode, key: string): StubNode | undefined {
+	return root.all().find((node) => node.dataset['key'] === key)
+}
+
+function shown_groups(root: StubNode): number {
+	return root.querySelectorAll('.demo-keys').filter((group) => !group.hidden).length
+}
+
+function pressed_keys(root: StubNode): Array<string> {
+	return KEYS.filter((key) => key_button(root, key)?.getAttribute('aria-pressed') === 'true')
+}
+
+describe('run_board_serve_controls — demo mode play keys', () => {
+	it('hides the play keys outside demo mode and shows them in it', () => {
+		const { root, controls } = page_of()
+
+		expect(shown_groups(root)).toBe(0)
+		controls.state({ demo: true })
+		expect(shown_groups(root)).toBe(run_board_serve_demo_keys.DEMO_ROWS.length)
+		controls.state({ demo: false })
+		expect(shown_groups(root)).toBe(0)
+	})
+
+	it('types each tapped play key into the terminal and sends the board nothing', () => {
+		const { root, controls, keys, sent } = page_of(false)
+
+		controls.state({ demo: true })
+		for (const key of KEYS) tap(key_button(root, key))
+
+		expect(keys).toStrictEqual(KEYS)
+		expect(sent).toStrictEqual([])
+	})
+
+	it('lets the open menu take its entries and a play key under it only close it', () => {
+		const { root, controls, keys, sent } = page_of()
+
+		controls.state({ demo: true })
+		tap(by_id(root, THEME_BUTTON))
+		tap(key_button(root, 'w'))
+
+		expect(by_id(root, 'theme-menu')?.hidden).toBe(true)
+		expect(keys).toStrictEqual([])
+		tap(by_id(root, THEME_BUTTON))
+		tap(by_id(root, 'demo-item'))
+		// The page's own objects, made in the script's realm: equal by value, not by prototype.
+		expect(sent).toEqual([{ type: 'demo' }])
+	})
+})
+
+describe('run_board_serve_controls — the play key pressed', () => {
+	it('stands the play key the board last played pressed, none out of demo mode', () => {
+		const { root, controls } = page_of()
+
+		controls.state({ demo: true, effect: 'w' })
+		expect(pressed_keys(root)).toStrictEqual(['w'])
+		controls.state({ effect: 'd' })
+		expect(pressed_keys(root)).toStrictEqual(['d'])
+		controls.state({ demo: false, effect: '' })
+		expect(pressed_keys(root)).toStrictEqual([])
+	})
+})
+
+describe('run_board_serve_controls — the theme menu', () => {
+	it('lists the board themes, none first, and marks the theme shown', () => {
+		const { root, controls } = page_of()
+
+		controls.state({ theme: 'wopr' })
+		const items = by_id(root, THEME_LIST)?.children ?? []
+
+		expect(items[0]?.textContent).toBe('none')
+		expect(
+			items
+				.filter((item) => item.getAttribute('aria-checked') === 'true')
+				.map((item) => item.textContent),
+		).toStrictEqual(['wopr'])
+	})
+
+	it('sends the theme an entry picks', () => {
+		const { root, sent } = page_of()
+		const wopr = by_id(root, THEME_LIST)?.children.find((item) => item.textContent === 'wopr')
+
+		tap(by_id(root, THEME_BUTTON))
+		tap(wopr)
+
+		expect(sent).toEqual([{ type: 'theme', value: 'wopr' }])
+	})
+})

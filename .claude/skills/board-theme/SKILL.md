@@ -1,6 +1,6 @@
 ---
 name: board-theme
-description: Show a `run:board` look change on the live board's demo mode or as a printf; build themes and effects directly in kit from the original measured on video. Read it unasked before proposing or filing a theme or board look change — not a fix restoring the look.
+description: Show a `run:board` look change on the live board's demo mode or as a printf; build themes and effects directly in kit from the original measured on video. Read it unasked before proposing or filing a theme or board look change — not a fix restoring the look — and before proposing or changing how `run:board` is served to a remote client.
 ---
 
 # Show and build run:board looks
@@ -18,6 +18,7 @@ opening line, typing voice, typed end, sound score) and a module the theme host 
 | [Finishing](theme-finish.md) | The finish stage: wording, reading time, placing, working |
 | [Wiring](theme-wiring.md) | Placing the look by kit's layout and checking it |
 | [Split](theme-split.md), [render cost](render-cost.md) | Filing |
+| [Serving](serve-design.md) | Serving the board to a remote client (browser, app) |
 
 The order: the theme is built directly in kit → the live board's demo mode shows it (`/`, the theme's
 key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No throwaway JS demo.
@@ -74,6 +75,10 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 - Every reply: the one view command alone in its code block, no trailing comment —
   `cd <work tree> && pnpm josh run:board --theme <value>`; then `/`, the theme's key and
   `s` `a` `d` `w` `q` `e`.
+- Run from a work tree → `pnpm josh` resolves its dependencies from the checkout's `node_modules`,
+  and `run:board --theme <value>` shows the running runs (measured 2026-11-26).
+- Handing the served board's start command (`pnpm josh run:board --serve <port>`) → give the
+  terminal board's (`pnpm josh run:board`) from the same work tree beside it, so the two compare.
 - Write "behavior checked, look unchecked"; for sounds, "unchecked by ear". You see neither color nor
   motion: check places on a text capture and say which parts you checked.
 - Take fixes as "the theme's key and the event's key". When an instruction reads two ways, say how
@@ -85,8 +90,9 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 ## 5. File the Issue once the user decides
 
 - Only after the finish stage, when the user says to file it (`kickoff new`). The Issue describes
-  the theme as it then is: an homage with the user's own design. Scope: the branch taken in
-  unchanged, plus tests, gate and review.
+  the theme as it then is: an homage with the user's own design. Scope: the finished branch taken
+  in unchanged, a PR and the merge (`prompts/collaboration-workflow/principles.md` →
+  "consult-vs-execute").
 - Two cases:
   - The look exists only as a description or a demo, and a lane will build it → the bullets from
     "The brief carries the decided numbers" to "leaves the existing themes' look unchanged" and
@@ -101,8 +107,6 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
     `prompts/collaboration-workflow/principles.md` → "consult-vs-execute"." (There: tests; lint,
     type and quality-limit reshaping with no behavior change; merging main. The output recorded
     right after taking the branch in equals the output at the PR.)
-  - what is known to need adjusting for the tests and the gate: stale tests, sources without tests,
-    emptied shell files to delete, goldens to re-record, document byte-budget tests;
   - the correspondence table below.
 - Not written in a landing body: an explanation of the implementation, expected results, per-effect
   acceptance criteria — the code carries them.

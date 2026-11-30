@@ -62,6 +62,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// than trimming it (2026-11-29, as relayed to the producing agent).
 	{ path: '.claude/skills/board-theme/SKILL.md', bytes: 12_288 },
 	{ path: '.claude/skills/board-theme/render-cost.md', bytes: 4096 },
+	// The rules for serving the board to a remote client (the user's, 2026-11-29).
+	{ path: '.claude/skills/board-theme/serve-design.md', bytes: 4096 },
 	// Reproducing the original: one scene an event, the audit and its closing list. Crossed the 4096
 	// block with each stage's scope (work tree only; what lands on main), under the user's standing
 	// permission to raise rather than trim (2026-11-29).
@@ -114,7 +116,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// `run:board --icons` (joshuafolkken/kit#8505) crossed the 36864 block.
 	// `josh board:compare` (joshuafolkken/kit#8754) crossed the 40960 block.
 	// The old themes' options gave way to the theme host's (joshuafolkken/kit#8917), back under 40960.
-	{ path: 'docs/josh-commands-board.md', bytes: 40_960 },
+	// `run:board --serve` / `--host`, the board drawn in a browser (joshuafolkken/kit#9182), crossed the
+	// 40960 block again: the user approved raising the ceiling for its usage text.
+	{ path: 'docs/josh-commands-board.md', bytes: 45_056 },
 	// The `concurrent lanes` table's core-wait columns (joshuafolkken/kit#7550) crossed the 32768 block.
 	// `josh lane:phases` (joshuafolkken/kit#8287) crossed the 36864 block.
 	{ path: 'docs/josh-commands-lane.md', bytes: 45_056 },
