@@ -7,7 +7,7 @@
 // (`message → render`). `key → message` is to the next message of any kind, so on a board whose
 // spinners turn it reads low; a still board reads it true.
 
-const STATS_SCRIPT = `
+const STATS_SCRIPT = String.raw`
 const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 	const KEEP = 30
 	const WINDOW_MS = 5000
@@ -90,7 +90,7 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 				'  max ' + ms(gaps.length === 0 ? undefined : Math.max(...gaps)) + ' ms',
 			...received,
 			...drawn,
-		].join('\\n')
+		].join('\n')
 	}
 
 	function rendered() {

@@ -57,7 +57,7 @@ const NEGATIVE_MORPHEMES: ReadonlyArray<string> = [
 	'見送',
 	'控え',
 	'いらない',
-	'(?<=る)な(?![^\\s、。,.!！?？よ])',
+	String.raw`(?<=る)な(?![^\s、。,.!！?？よ])`,
 ]
 const NEGATED_FINISH: ReadonlyArray<RegExp> = [
 	/\b(?:don't|do not|not yet|never|hold off(?: on)?|wait (?:to|with|on))\s+(?:the\s+)?(?:commit|finish)\b/iu,

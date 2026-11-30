@@ -8,7 +8,7 @@ import { run_board_serve_page } from './run-board-serve-page'
 // page that draws nothing.
 
 const BUNDLE_PATH = '/run-board-web.abcdef012345.js'
-const INLINE_SCRIPT = /<script>([\s\S]*?)<\/script>/gu
+const INLINE_SCRIPT = /<script>([\s\S]*?)<\/script\s*>/giu
 
 function inline_scripts(page: string): Array<string> {
 	return [...page.matchAll(INLINE_SCRIPT)].map(([, body = '']) => body)
