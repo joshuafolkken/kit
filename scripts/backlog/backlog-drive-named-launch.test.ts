@@ -63,6 +63,13 @@ describe('backlog_drive_named_launch.gather — the issues run together', () => 
 		})
 	})
 
+	// joshuafolkken/kit#9234: naming the issue does not start what a person starts.
+	it.each(['run:manual', 'handoff:implementing'])('never offers a %s issue', async (label) => {
+		states({ '1': issue_state('OPEN', ['auto-ok', label]) })
+
+		expect(await gather(['1', '2'])).toMatchObject({ offer: { verdict: 'run', issues: ['2'] } })
+	})
+
 	it('passes an epic waiting on its children and runs the issue behind it', async () => {
 		states({ [EPIC]: issue_state('OPEN', ['epic']) })
 		vi.spyOn(backlog_drive_epic, 'offer').mockResolvedValue(WAIT)

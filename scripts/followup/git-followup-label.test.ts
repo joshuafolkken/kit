@@ -1,4 +1,5 @@
 import { git_gh_command } from '#scripts/gh/git-gh-command'
+import { RUN_LANE_LABEL, RUN_MANUAL_LABEL, RUN_SOLO_LABEL } from '#scripts/issue/issue-labels'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { git_followup_label } from './git-followup-label'
 
@@ -34,6 +35,16 @@ describe('strip_in_progress — the label a merged run no longer holds', () => {
 		await git_followup_label.strip_in_progress(ISSUE_NUMBER)
 
 		expect(mocked_remove).toHaveBeenCalledWith(ISSUE_NUMBER, IN_PROGRESS)
+	})
+
+	// Every stop, merge and close takes its marker off through here; only a person removes
+	// `run:manual` (joshuafolkken/kit#9234).
+	it.each([RUN_LANE_LABEL, RUN_SOLO_LABEL])('keeps run:manual and %s', async (run_class) => {
+		serve_labels(RUN_MANUAL_LABEL, run_class, IN_PROGRESS)
+
+		await git_followup_label.strip_in_progress(ISSUE_NUMBER)
+
+		expect(mocked_remove.mock.calls).toStrictEqual([[ISSUE_NUMBER, IN_PROGRESS]])
 	})
 
 	it('leaves the issue alone when it does not carry the label', async () => {

@@ -1,4 +1,5 @@
 import { EPIC_LABEL, has_label_name, has_parked_label } from '#scripts/issue/issue-labels'
+import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
 import type { IssueState } from '#scripts/issue/issue-state'
 import { issue_state_cli } from '#scripts/issue/issue-state-cli'
 import type { RunCarry } from '#scripts/run/carry/run-carry'
@@ -33,9 +34,14 @@ const WAIT: OfferRead = { verdict: 'wait', issues: [], retries: NO_RETRIES }
 
 // Whether a named issue has already settled without this run dispatching it: closed is merged, and a
 // park (`PARKED_LABELS`) waits on a person, so re-dispatching it only repeats the stop it parked on.
-// Either is booked done rather than offered.
+// Either is booked done rather than offered, and so is one whose label refuses the pickup
+// (`issue-pickup-refusal.ts`): naming it is not what starts it.
 function is_settled(state: IssueState): boolean {
-	return state.state.toUpperCase() === 'CLOSED' || has_parked_label(state.labels)
+	return (
+		state.state.toUpperCase() === 'CLOSED' ||
+		has_parked_label(state.labels) ||
+		issue_pickup_refusal.label_of(state.labels) !== undefined
+	)
 }
 
 function plain_of(issue: string, state: IssueState): Launched {

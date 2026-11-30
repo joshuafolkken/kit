@@ -1,5 +1,5 @@
 import { git_gh_command } from '#scripts/gh/git-gh-command'
-import { NEEDS_DECISION_LABEL } from '#scripts/issue/issue-labels'
+import { NEEDS_DECISION_LABEL, RUN_MANUAL_LABEL } from '#scripts/issue/issue-labels'
 import { josh_command } from '#scripts/josh/josh-run'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
@@ -181,20 +181,23 @@ it('re-parks a needs-decision dependent with the reason instead of throwing (ac-
 	)
 })
 
-it('goes on retrying the round after a protected dependent (ac-a55c13d2)', async () => {
-	vi.spyOn(run_event_stream_emit, 'emit').mockResolvedValue()
-	vi.mocked(run_event_stream_emit.current_events).mockResolvedValue([
-		...(await run_event_stream_emit.current_events(true)),
-		{ pos: 2, kind: 'park', text: `#${String(SIBLING)} stopped`, at: LATER },
-	])
-	mock_by_issue(new Map([[PARKED, [NEEDS_DECISION_LABEL]]]))
-	await backlog_drive_retry.after_merge(CAUSE)
+it.each([NEEDS_DECISION_LABEL, RUN_MANUAL_LABEL])(
+	'goes on retrying the round after a protected dependent: %s (ac-a55c13d2)',
+	async (label) => {
+		vi.spyOn(run_event_stream_emit, 'emit').mockResolvedValue()
+		vi.mocked(run_event_stream_emit.current_events).mockResolvedValue([
+			...(await run_event_stream_emit.current_events(true)),
+			{ pos: 2, kind: 'park', text: `#${String(SIBLING)} stopped`, at: LATER },
+		])
+		mock_by_issue(new Map([[PARKED, [label]]]))
+		await backlog_drive_retry.after_merge(CAUSE)
 
-	expect(josh_command.josh_run).toHaveBeenCalledExactlyOnceWith(
-		['run:add', String(SIBLING), '--retry'],
-		{ should_forward_stderr: true },
-	)
-})
+		expect(josh_command.josh_run).toHaveBeenCalledExactlyOnceWith(
+			['run:add', String(SIBLING), '--retry'],
+			{ should_forward_stderr: true },
+		)
+	},
+)
 
 it.each([
 	{ nodes: [{ ...relation(), closed_at: LATER }], expected: true },

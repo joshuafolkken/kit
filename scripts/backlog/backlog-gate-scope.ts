@@ -33,7 +33,7 @@ interface PoolContext {
 // The rows the offer's cap bounds — the standalone half.
 function standalone_keys(context: PoolContext): ReadonlySet<string> {
 	return backlog_pool.standalone_keys(context.opted_in.issues, {
-		tracked: epic_index.withheld_children(context.tracking.index, context.opted_in.issues),
+		tracked: epic_index.withheld_children(context.tracking, context.opted_in.issues),
 		exclude: context.exclude,
 		repo: context.repo,
 	})

@@ -19,7 +19,7 @@ it('rechecks a user prohibition added after preparation even with a manual appro
 	expect(issue_publication_state.labels_of(body, ['auto-ok', PLANNED])).toEqual([PLANNED])
 })
 
-it.each(['deferred', 'needs-human-review', 'breaking-change', 'epic', 'release'])(
+it.each(['deferred', 'needs-human-review', 'breaking-change', 'epic', 'release', 'run:manual'])(
 	'withholds approval when %s is added after preparation',
 	(label) => {
 		const body = issue_publication_state.prepare(BODY, LABELS)

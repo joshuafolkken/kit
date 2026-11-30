@@ -1,5 +1,6 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { parked_label_of } from '#scripts/issue/issue-labels'
+import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
 import { issue_state_cli } from '#scripts/issue/issue-state-cli'
 import { lane_plan } from '#scripts/lane/lane-plan'
 import { lane_plan_probe } from '#scripts/lane/lane-plan-probe'
@@ -79,7 +80,12 @@ function budget_offer(
 // booked done too, so the run moves past them. One the run's own merges did not record and GitHub does
 // not read as closed ended without a merge — and an unreadable state counts as that, because a false
 // stop reaches a person while a false finish ends the run where nobody sees it. The answer is why it
-// did not merge (joshuafolkken/kit#4746): the park it sits on, or that it is open without one.
+// did not merge (joshuafolkken/kit#4746): the park it sits on, the label refusing its pickup, or that
+// it is open without either.
+function open_reason(issue: number, labels: ReadonlyArray<string>): string {
+	return parked_label_of(labels) ?? issue_pickup_refusal.reason_of(labels, issue) ?? 'open'
+}
+
 async function unmerged_reason(
 	issue: number,
 	merged: ReadonlyArray<number>,
@@ -91,7 +97,7 @@ async function unmerged_reason(
 	if (result.kind !== 'state') return 'state unreadable'
 	if (result.state.state.toUpperCase() === 'CLOSED') return undefined
 
-	return parked_label_of(result.state.labels) ?? 'open'
+	return open_reason(issue, result.state.labels)
 }
 
 function cite(issue: number, reason: string | undefined): string | undefined {

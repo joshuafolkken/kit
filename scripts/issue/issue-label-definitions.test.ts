@@ -32,6 +32,7 @@ import {
 	RELEASE_LABEL,
 	REVIEW_CAP_ROUTE_LABEL,
 	RUN_LANE_LABEL,
+	RUN_MANUAL_LABEL,
 	RUN_SOLO_LABEL,
 	RUN_STALLED_LABEL,
 	SPLIT_ROUTE_LABEL,
@@ -75,6 +76,7 @@ describe('WORKFLOW_LABELS', () => {
 			HANDOFF_IMPLEMENTING_LABEL,
 			RUN_SOLO_LABEL,
 			RUN_LANE_LABEL,
+			RUN_MANUAL_LABEL,
 			PRIORITY_CRITICAL_LABEL,
 			PRIORITY_HIGH_LABEL,
 			RELEASE_LABEL,
@@ -94,6 +96,15 @@ describe('WORKFLOW_LABELS', () => {
 			AREA_THEME_LABEL,
 		])
 	})
+})
+
+// joshuafolkken/kit#9234: the description the user approved, word for word.
+it('describes run:manual as started by a person', () => {
+	const manual = WORKFLOW_LABELS.find((label) => label.name === 'run:manual')
+
+	expect(manual?.description).toBe(
+		'Started by a person (fullrun / prrun / halfrun) — backlogrun never picks it up, even with auto-ok',
+	)
 })
 
 describe('REPOSITORY_LABELS', () => {

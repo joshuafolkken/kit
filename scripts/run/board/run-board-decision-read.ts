@@ -3,6 +3,7 @@ import { epic_issue } from '#scripts/epic/epic-issue'
 import { git_gh_etag_read } from '#scripts/gh/git-gh-etag-read'
 import { git_gh_issue_read } from '#scripts/gh/git-gh-issue-read'
 import { has_parked_label } from '#scripts/issue/issue-labels'
+import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
 import { issue_read, type IssueComment } from '#scripts/issue/issue-read'
 import { run_board_decision, type DecisionNode } from './run-board-decision'
 import { run_board_decision_graphql, type ViewLoader } from './run-board-decision-graphql'
@@ -75,8 +76,22 @@ function stops_at(node: DecisionNode, plan: BoardPlan): boolean {
 	return run_board_human.is_human(node.labels) || is_outside(node, plan)
 }
 
+// An issue a label keeps from the pickup waits for its start, not for a decision, so it stays out of
+// the 🙋 section; its own row says how it starts. A human stop it also carries still shows.
+function is_started_elsewhere(node: DecisionNode): boolean {
+	return (
+		issue_pickup_refusal.label_of(node.labels) !== undefined &&
+		!run_board_human.is_human(node.labels)
+	)
+}
+
+// Nothing on the node is left for the 🙋 section to ask.
+function is_resolved(node: DecisionNode): boolean {
+	return node.state === 'CLOSED' || is_started_elsewhere(node)
+}
+
 function is_eligible(node: DecisionNode | undefined, plan: BoardPlan): node is DecisionNode {
-	if (node === undefined || node.state === 'CLOSED') return false
+	if (node === undefined || is_resolved(node)) return false
 
 	return stops_at(node, plan) || plan.withheld?.has(node.number) === true
 }

@@ -3,6 +3,7 @@ import type { OpenIssueData, OpenListing } from '#scripts/git/git-schemas'
 import { cutoff_of, type ScanCutoff } from '#scripts/git/listing-cutoff'
 import { parse_json_array_or_undefined } from '#scripts/git/parse-json-array'
 import { EPIC_LABEL, has_any_label } from '#scripts/issue/issue-labels'
+import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
 import { z } from 'zod'
 import { epic_parse } from './epic-parse'
 
@@ -16,10 +17,28 @@ import { epic_parse } from './epic-parse'
 // moved. `withheld_children` below is where the *second* half of that answer lives: which of the
 // tracked children the standalone half actually has to hold back.
 
-const epic_schema = z.object({ number: z.number(), body: z.string().nullable() })
+const label_schema = z.object({ name: z.string() })
+const epic_schema = z.object({
+	number: z.number(),
+	body: z.string().nullable(),
+	labels: z.array(label_schema).optional(),
+})
+
+interface FetchedEpic {
+	number: number
+	body: string
+	labels?: OpenIssueData['labels']
+}
+
+// Child number to every open epic listing it, and the open epics no pickup takes. The index keeps the
+// refused epics, because a filing's publication step asks about any open epic.
+interface EpicTracking {
+	index: ReadonlyMap<number, ReadonlyArray<number>>
+	refused?: ReadonlySet<number>
+}
 
 interface FetchedEpics {
-	epics: Array<{ number: number; body: string }>
+	epics: Array<FetchedEpic>
 	// The listing can be cut short. An epic past the cut is invisible, so an issue it tracks reads as
 	// tracked by nothing — which is a duplicate epic for `epic:bundle` and an out-of-order run for the
 	// `auto-ok` pickup. Both callers report it rather than answering as if the listing were complete.
@@ -80,12 +99,28 @@ function first_epics(index: ReadonlyMap<number, ReadonlyArray<number>>): Map<num
 
 const EPIC_LABELS: ReadonlySet<string> = new Set([EPIC_LABEL])
 
+function is_refused({ labels }: Pick<FetchedEpic, 'labels'>): boolean {
+	return issue_pickup_refusal.is_refused(labels)
+}
+
 // Which epics in the opted-in listing stand for their children. An epic that carries `auto-ok` is a
 // row of that listing which also carries `epic`, so no second read of an epic's labels is made.
+// A refused one stands for nothing: its label outranks its `auto-ok` (joshuafolkken/kit#9234).
 function opted_in_epic_numbers(issues: ReadonlyArray<OpenIssueData>): ReadonlySet<number> {
 	return new Set(
-		issues.filter((issue) => has_any_label(issue.labels, EPIC_LABELS)).map((issue) => issue.number),
+		issues
+			.filter((issue) => has_any_label(issue.labels, EPIC_LABELS) && !is_refused(issue))
+			.map((issue) => issue.number),
 	)
+}
+
+// A nested epic need not carry `auto-ok`, so its labels come from the epics rather than the opted-in
+// listing.
+function build_tracking(epics: ReadonlyArray<FetchedEpic>): Required<EpicTracking> {
+	return {
+		index: build_tracking_index(epics),
+		refused: new Set(epics.filter((epic) => is_refused(epic)).map((epic) => epic.number)),
+	}
 }
 
 // The reverse of the tracking index — which children each epic lists, keyed by the epic. `index`
@@ -95,13 +130,12 @@ function push_child(map: Map<number, Array<number>>, parent: number, child: numb
 	map.set(parent, [...(map.get(parent) ?? []), child])
 }
 
-function invert_tracking(
-	index: ReadonlyMap<number, ReadonlyArray<number>>,
-): Map<number, Array<number>> {
+function invert_tracking({ index, refused }: EpicTracking): Map<number, Array<number>> {
 	const children_of = new Map<number, Array<number>>()
 
 	for (const [child, parents] of index) {
-		for (const parent of parents) push_child(children_of, parent, child)
+		const offering = parents.filter((parent) => refused?.has(parent) !== true)
+		for (const parent of offering) push_child(children_of, parent, child)
 	}
 
 	return children_of
@@ -127,11 +161,13 @@ function child_epics_of(
 // at the listing limit — so no depth bound is needed to stop the walk; the `visited` set turns a cycle
 // or a self-reference into a node already seen rather than an edge walked again, and an epic reachable
 // through two roots is added once by that same set.
+//
+// A refused epic is not walked into, so nothing below it is offered through it.
 function reachable_epic_numbers(
-	index: ReadonlyMap<number, ReadonlyArray<number>>,
+	tracking: EpicTracking,
 	opted_in: ReadonlyArray<OpenIssueData>,
 ): ReadonlySet<number> {
-	const children_of = invert_tracking(index)
+	const children_of = invert_tracking(tracking)
 	const visited = new Set<number>()
 	const stack = [...opted_in_epic_numbers(opted_in)]
 
@@ -175,18 +211,24 @@ function reachable_epic_numbers(
 // direct roots' children here would leave a nested epic's child offered both through the epic and
 // standalone, the double-offer this whole rule exists to prevent.
 function withheld_children(
-	index: ReadonlyMap<number, ReadonlyArray<number>>,
+	tracking: EpicTracking,
 	opted_in: ReadonlyArray<OpenIssueData>,
 ): ReadonlyMap<number, number> {
-	const epics = reachable_epic_numbers(index, opted_in)
+	const epics = reachable_epic_numbers(tracking, opted_in)
 	const withheld = new Map<number, number>()
 
-	for (const [child, tracked_by] of index) {
+	for (const [child, tracked_by] of tracking.index) {
 		const epic = tracked_by.find((candidate) => epics.has(candidate))
 		if (epic !== undefined) withheld.set(child, epic)
 	}
 
 	return withheld
+}
+
+type EpicRow = Pick<OpenIssueData, 'number' | 'labels'> & { body?: string | null | undefined }
+
+function to_epic({ number, body, labels }: EpicRow): FetchedEpic {
+	return { number, body: body ?? '', ...(labels && { labels }) }
 }
 
 // The epics currently open, so an issue can be matched to the one already tracking it.
@@ -204,7 +246,7 @@ async function fetch_epics(limit: number): Promise<FetchedEpics | undefined> {
 
 	return {
 		cutoff: cutoff_of(rows.length, limit, is_capped),
-		epics: rows.map((row) => ({ number: row.number, body: row.body ?? '' })),
+		epics: rows.map((row) => to_epic(row)),
 	}
 }
 
@@ -225,12 +267,13 @@ function epics_of_listing(listing: OpenListing, limit: number): FetchedEpics | u
 
 	return {
 		cutoff: 'none',
-		epics: rows.map((row) => ({ number: row.number, body: row.body ?? '' })),
+		epics: rows.map((row) => to_epic(row)),
 	}
 }
 
 const epic_index = {
 	build_epic_index,
+	build_tracking,
 	build_tracking_index,
 	epics_of_listing,
 	fetch_epics,
@@ -240,4 +283,4 @@ const epic_index = {
 }
 
 export { epic_index, epic_schema }
-export type { FetchedEpics }
+export type { EpicTracking, FetchedEpics }

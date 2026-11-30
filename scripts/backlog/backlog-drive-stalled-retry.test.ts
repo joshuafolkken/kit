@@ -3,7 +3,11 @@ import { git_gh_issue_merged_pull } from '#scripts/gh/git-gh-issue-merged-pull'
 import { git_gh_pr_auto_merge } from '#scripts/gh/git-gh-pr-auto-merge'
 import { git_gh_pr_snapshot } from '#scripts/gh/git-gh-pr-snapshot'
 import { REQUIRED_CHECKS } from '#scripts/gh/git-pr-checks-eval'
-import { NEEDS_DECISION_LABEL, RUN_STALLED_LABEL } from '#scripts/issue/issue-labels'
+import {
+	NEEDS_DECISION_LABEL,
+	RUN_MANUAL_LABEL,
+	RUN_STALLED_LABEL,
+} from '#scripts/issue/issue-labels'
 import { josh_command } from '#scripts/josh/josh-run'
 import { lane_registry } from '#scripts/lane/lane-registry'
 import { run_add_issue } from '#scripts/run/add/run-add-issue'
@@ -210,14 +214,14 @@ describe('backlog_drive_stalled_retry.sweep — the cause remains (ac-a6513809)'
 })
 
 describe('backlog_drive_stalled_retry.sweep — parks left for a person (ac-22d3aacd)', () => {
+	it.each([NEEDS_DECISION_LABEL, RUN_MANUAL_LABEL])('does not retry past %s', async (label) => {
+		vi.mocked(run_add_issue.read).mockResolvedValue(issue([RUN_STALLED_LABEL, label]))
+		await next_sweep()
+
+		expect(josh_command.josh_run).not.toHaveBeenCalled()
+	})
+
 	it.each([
-		[
-			'a protected label',
-			() =>
-				vi
-					.mocked(run_add_issue.read)
-					.mockResolvedValue(issue([RUN_STALLED_LABEL, NEEDS_DECISION_LABEL])),
-		],
 		['no stop and a cause with no check', () => mock_stream([park({})])],
 		[
 			'a worker escalation (joshuafolkken/kit#7356)',

@@ -94,6 +94,7 @@ const EMOJI_ROWS = String.raw`
 🔒,LC,caution
 🪫,LO,caution,[_
 📰,NS,info
+👤,MN,info
 🔏,HM,info
 🔑,AU,info,O-
 🐰,CR,info
