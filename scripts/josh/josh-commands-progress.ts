@@ -10,6 +10,7 @@ import { OPTIONAL_ENV_FILE_FLAGS, type CommandEntry } from './josh-command-types
 const THEME_VALUES = run_board_theme_aliases.value_text()
 const THEME_ALIAS_TEXT = run_board_theme_aliases.alias_text()
 const THEME_FLAG = '--theme <value>'
+const ALLOW_HOST_FLAG = '--allow-host <name>'
 const WOPR_THEME = '--theme wopr'
 const TRACE_THEME = '--theme trace'
 const FLUX_THEME = '--theme flux'
@@ -66,7 +67,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 		description: 'Draw a live board of the running backlogrun, redrawn every second',
 		category: 'AI tools',
 		reference: [
-			`[--once | --chat [--fresh] | --every <minutes> | --frame [<frame flags>]] [--theme wopr|trace|flux|codec|nixie|skynet|magi|rk800|isac|ghost] [--icons emoji|letters|shapes] [--sound on|off] [--timing]`,
+			`[--once | --chat [--fresh] | --every <minutes> | --frame [<frame flags>] | --serve <port> [--host <address>] [--allow-host <name>]…] [--theme wopr|trace|flux|codec|nixie|skynet|magi|rk800|isac|ghost] [--icons emoji|letters|shapes] [--sound on|off] [--timing]`,
 			'automation',
 			['files', 'network'],
 		],
@@ -93,6 +94,11 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 				},
 				{ arguments: '--once --timing', note: 'one frame, then how long each phase of it took' },
 				{ arguments: '--frame --mute', note: 'one live frame, muted, at a fixed size' },
+				{ arguments: '--serve 7373', note: 'the live board at http://127.0.0.1:7373/' },
+				{
+					arguments: '--serve 7373 --allow-host board.example.com',
+					note: 'the same, also through a named tunnel on your own domain',
+				},
 			],
 			flags: [
 				{
@@ -157,6 +163,26 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 					names: ['--frame'],
 					description:
 						'one live-form frame in a state its flags fix, for reading what only a live board draws; no frame record, cue or screen control (`run-board-frame-preview.ts`). `--notice <row state>` (`running`, `merged`, …) with `--issue <n>` and `--repeat` (`×2`) sets the notice; `--mute` draws `🔇`; `--columns` / `--rows` the size (120×40); `--ansi` keeps SGR.',
+				},
+				{
+					names: ['--serve <port>'],
+					description:
+						'the live board in browsers in place of this terminal, its address printed: every browser gets the same board data over one port and draws it, keys and sound included, with the board’s own code, its settings kept in that browser; a splash, then buttons for a phone. Not with `--once`, `--chat`, `--every`, `--frame`.',
+				},
+				{
+					names: ['--host <address>'],
+					description:
+						'with `--serve`, the address to bind; `127.0.0.1` (this machine only) without it.',
+				},
+				{
+					names: [ALLOW_HOST_FLAG],
+					description:
+						'with `--serve`, one more `Host` name it answers; repeatable, `*.example.com` any name under it. By default it answers `127.0.0.1`, `localhost`, `[::1]`, the `--host` name and `*.trycloudflare.com`; any other `Host` (DNS rebinding) gets 403 naming it.',
+				},
+				{
+					names: [ALLOW_HOST_FLAG],
+					description:
+						'a Cloudflare quick tunnel needs no option; a named tunnel on your own domain does (`--allow-host board.example.com`). A tunnelled board is visible to anyone with its URL: access control (Cloudflare Access) protects it, not this check.',
 				},
 				{
 					names: ['--timing'],

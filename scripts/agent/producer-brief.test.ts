@@ -8,6 +8,9 @@ import { producer_brief } from './producer-brief'
 const NAME = 'theme'
 const QUOTE_FLAG = '--tests-now-quote'
 const BARE_FLAG = '--tests-now'
+const FINISH_FLAG = '--finish-quote'
+const MAIN_LINE_WISH = 'the main line’s own wish'
+const REFUSES_TITLE = 'refuses %s and prints no brief'
 const USER_WORDS = 'テストと gate も'
 const DEFERRED_LINE = 'they wait for the finish'
 const FINISH_ITEM_LINE = 'report it as a finish item; do not fix it now'
@@ -54,14 +57,57 @@ describe('producer_brief.run — the user asked for the tests now', () => {
 	})
 
 	it.each([
-		['the main line’s own wish', 'run tests, lint and the type check now'],
+		[MAIN_LINE_WISH, 'run tests, lint and the type check now'],
 		['a deferral', 'テストと gate も後回しで'],
 		['a quoted request', '「テストと gate も」'],
 		['a blank quote', ' '],
-	])('refuses %s and prints no brief', (_name, quote) => {
+	])(REFUSES_TITLE, (_name, quote) => {
 		expect(producer_brief.run([NAME, QUOTE_FLAG, quote])).toBe(1)
 		expect(console.error).toHaveBeenCalledWith(expect.stringContaining('is not a request'))
 		expect(console.info).not.toHaveBeenCalled()
+	})
+})
+
+// 2026-11-30: the user's policy — the finish is done in the session, so the run only lands the branch.
+// A negation that does not govern the finish word leaves the call standing.
+const FINISH_CALLS: ReadonlyArray<string> = [
+	'仕上げ',
+	'仕上げてコミットして',
+	'fullrun new',
+	'仕上げを進めて コミット前レビューまでやって欲しい',
+	'finish it and commit',
+	"don't wait, commit it",
+	'no questions, finish it',
+	'No, commit.',
+	'コミットしてレビューなしで',
+]
+
+describe('producer_brief.run — the user called for the finish', () => {
+	it.each(FINISH_CALLS)('prints the finish for "%s"', (words) => {
+		expect(producer_brief.run([NAME, FINISH_FLAG, words])).toBe(0)
+		expect(printed()).toContain(`This is the finish — the user: "${words}"`)
+		expect(printed()).toContain('`pnpm josh gate` green')
+		expect(printed()).toContain('Leave the run only take-in, PR and merge')
+		expect(printed()).not.toContain(DEFERRED_LINE)
+		expect(printed()).not.toContain(FINISH_ITEM_LINE)
+	})
+
+	it.each([
+		[MAIN_LINE_WISH, 'run everything now'],
+		['a quoted call', '「仕上げ」'],
+		['a negated Japanese call', 'コミットはまだしないで'],
+		['a finish called off in Japanese', '仕上げは不要'],
+		['a negated English call', "don't commit yet"],
+	])(REFUSES_TITLE, (_name, words) => {
+		expect(producer_brief.run([NAME, FINISH_FLAG, words])).toBe(1)
+		expect(console.error).toHaveBeenCalledWith(expect.stringContaining('call for the finish'))
+		expect(console.info).not.toHaveBeenCalled()
+	})
+
+	it('prints the usage for both flags at once', () => {
+		expect(producer_brief.run([NAME, FINISH_FLAG, '仕上げ', QUOTE_FLAG, USER_WORDS])).toBe(
+			USAGE_ERROR_EXIT_CODE,
+		)
 	})
 })
 

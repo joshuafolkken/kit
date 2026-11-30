@@ -3,7 +3,8 @@ import { run_board_fit } from './run-board-fit'
 import { run_board_fresh } from './run-board-fresh'
 import type { BoardHeader } from './run-board-header'
 import { run_board_labels } from './run-board-labels'
-import { run_board_layout, type BoardRow, type RowReason } from './run-board-layout'
+import type { BoardRow, RowReason } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 import { run_board_render_title } from './run-board-render-title'
 
 // A queued, waiting or done row's condition column, and the issues its wait names after its title
@@ -59,14 +60,23 @@ function pr_linked(text: string, pr: number | undefined, header: BoardHeader): s
 	return `${text.slice(0, -String(pr).length)}${header.pull_link(pr)}`
 }
 
-// The wait's issues, else how long a stage has stood, else the wait's own figure.
+// The wait's own figure, else the moment it waits for, in this board's local time.
+function figure_of(reason: RowReason, header: BoardHeader): string {
+	const { at_ms } = reason
+
+	if (at_ms !== undefined) return run_board_labels.day_minute_of(at_ms)
+
+	return pr_linked(reason.value ?? '', reason.pr, header)
+}
+
+// The wait's issues, else how long a stage has stood, else the wait's own figure or moment.
 function value_of(reason: RowReason, header: BoardHeader, width: number): string {
 	const { issues = [], since_ms } = reason
 
 	if (issues.length > 0) return issue_value_of(issues, header, width)
 	if (since_ms !== undefined) return run_board_labels.span_of(header.now_ms - since_ms)
 
-	return pr_linked(reason.value ?? '', reason.pr, header)
+	return figure_of(reason, header)
 }
 
 // The row's reason after its title, `cut` columns given up as `reason_text` gives them, its pull
@@ -99,7 +109,7 @@ function tail_of(row: BoardRow, cut: number, header: BoardHeader): string {
 function ended_of(row: BoardRow, header: BoardHeader): string {
 	const ended_ms = row.status?.ended_ms
 
-	if (ended_ms === undefined || !run_board_layout.is_finished(row.state)) return ''
+	if (ended_ms === undefined || !run_board_layout_rows.is_finished(row.state)) return ''
 
 	return run_board_fresh.since(run_board_labels.day_minute_of(ended_ms), ended_ms, header)
 }

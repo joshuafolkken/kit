@@ -69,6 +69,14 @@ const PATH_LAUNCHED_ENTRIES = [
 	'scripts/lint/eslint-warm-cli.ts',
 	'scripts/registry-migration/migrate-cli.ts',
 	'scripts/run/board/run-board-gather-worker.ts',
+	// The served board's browser bundle (joshuafolkken/kit#9182): bundled by `build-board-web.ts` from
+	// its entry, with the stand-ins its build swaps in for Node's modules — reached by no import.
+	'scripts/run/board/run-board-web-main.ts',
+	'scripts/run/board/run-board-web-node.ts',
+	'scripts/run/board/run-board-web-process.ts',
+	'scripts/run/board/run-board-web-sound-player.ts',
+	'scripts/run/board/run-board-web-sound-wav.ts',
+	'scripts/run/board/run-board-web-style-text.ts',
 	'scripts/run/run-label-main.ts',
 	'scripts/scratch/scratch-resolve-hook.mjs',
 ]
@@ -81,6 +89,8 @@ const SHIPPED_UNREACHABLE = new Set([
 	'scripts/build/build-claude-md.ts',
 	'scripts/build/build-codex-hooks.ts',
 	'scripts/build/build-commands.ts',
+	// Bundles the served board's browser code for `build-commands.ts` (joshuafolkken/kit#9182).
+	'scripts/build/build-board-web.ts',
 	'scripts/build/build-hooks.ts',
 	'scripts/build/build-library.ts',
 	'scripts/build/build-migration.ts',

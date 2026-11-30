@@ -14,8 +14,8 @@ import { run_board_gather_live } from './run-board-gather-live'
 import { run_board_gather_record } from './run-board-gather-record'
 import { run_board_gather_thread } from './run-board-gather-thread'
 import { run_board_heap } from './run-board-heap'
-import { run_board_icons, type Icons } from './run-board-icons'
-import { run_board_live } from './run-board-live'
+import { run_board_look, type BoardLook } from './run-board-look'
+import { run_board_open_url } from './run-board-open-url'
 import { run_board_output_hold } from './run-board-output-hold'
 import { run_board_saved_state } from './run-board-saved-state'
 import { run_board_screen } from './run-board-screen'
@@ -25,6 +25,7 @@ import type { BoardPorts } from './run-board-state'
 import { run_board_theme, type Theme } from './run-board-theme'
 import { run_board_tick } from './run-board-tick'
 import { run_board_timing } from './run-board-timing'
+import { run_board_wire_terminal } from './run-board-wire-terminal'
 import { run_board_write_port } from './run-board-write-port'
 
 // `josh run:board` — a full-screen board of the running `backlogrun`, redrawn once a second, its
@@ -33,35 +34,15 @@ import { run_board_write_port } from './run-board-write-port'
 // terminal around it. A run that ended stays on screen until the next one starts; with no run in this
 // checkout it reads nothing from GitHub and waits.
 
-// What a board a person sees is drawn with: its theme, its icons (`run-board-icons.ts`) and the
-// launch's sound, none where the saved switch decides (`run-board-sound-option.ts`).
-interface BoardLook {
-	theme: Theme | undefined
-	icons: Icons
-	is_sound_on?: boolean | undefined
-}
-
-interface LookChoice {
-	look: BoardLook
-	argv: Array<string>
-}
-
-// The line said before the usage where the theme or the icons name none.
-interface Refused {
-	refusal: string
-}
-
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 const ONCE_FLAG = '--once'
-const CHAT_FLAG = '--chat'
-const EVERY_FLAG = '--every'
+const { CHAT_FLAG, EVERY_FLAG } = run_board_look
 const FRESH_FLAG = '--fresh'
 const FLAGS: ReadonlySet<string> = new Set(['', ONCE_FLAG, CHAT_FLAG])
-const PASSED_ON_FLAGS: ReadonlySet<string> = new Set([CHAT_FLAG, EVERY_FLAG])
 const { SIGHUP_EXIT_CODE, SIGINT_EXIT_CODE, SIGTERM_EXIT_CODE } = run_board_exit_record
 const { FRAME_FLAG, FRAME_USAGE } = run_board_frame_preview
-const USAGE = `Usage: josh run:board [--once | --chat [--fresh] | --every <minutes> | ${FRAME_USAGE}] [--theme ${run_board_theme.THEMES.join('|')}] [--icons emoji|letters|shapes] [--sound on|off] [--timing]`
+const USAGE = `Usage: josh run:board [--once | --chat [--fresh] | --every <minutes> | ${FRAME_USAGE} | --serve <port> [--host <address>] [--allow-host <name>]…] [--theme ${run_board_theme.THEMES.join('|')}] [--icons emoji|letters|shapes] [--sound on|off] [--timing]`
 const DISABLED_NOTICE = `\`${run_progress.DISABLED_KEY}=${run_progress.DISABLED_VALUE}\` is set, so no progress is pushed.`
 const { FRESH_STATE, tick } = run_board_tick
 const { CHAT_KEY, fresh } = run_board_frame_store
@@ -82,6 +63,8 @@ const LIVE_PORTS: Omit<BoardPorts, 'gather'> = {
 	now: () => Date.now(),
 	...run_board_write_port.port_of(run_board_output_hold.terminal),
 	link: run_board_gather_record.link,
+	open_url: run_board_open_url.open_url,
+	tick,
 	is_tty: process.stdout.isTTY,
 	// Read on every redraw, so a resized pane is fitted on the next one.
 	size: () => ({ rows: process.stdout.rows, columns: process.stdout.columns }),
@@ -221,9 +204,10 @@ function ports_for(ports: BoardPorts | undefined, is_live: boolean, look?: Board
 	return ports ?? live_ports(is_live, look)
 }
 
-// The ports a board a person sees is drawn through, carrying its icons.
+// The ports a board a person sees is drawn through, carrying its icons — a served one's writes, size
+// and keys the browsers' (`run-board-serve.ts`).
 function drawn_ports(ports: BoardPorts | undefined, is_live: boolean, look: BoardLook): BoardPorts {
-	const drawn = { ...ports_for(ports, is_live, look), icons: look.icons }
+	const drawn = { ...ports_for(ports, is_live, look), ...look.surface, icons: look.icons }
 
 	return run_board_sound_option.sounded(drawn, look.is_sound_on)
 }
@@ -274,7 +258,7 @@ async function watch(
 		)
 
 		await run_board_exit_record.guarded(exits, async () => {
-			await run_board_live.watch(board, look.theme, exits?.failed)
+			await (look.watch ?? run_board_wire_terminal.watch)(board, look.theme, exits?.failed)
 		})
 	} finally {
 		release()
@@ -307,7 +291,7 @@ async function draw(
 		return
 	}
 
-	const { is_tty } = ports ?? LIVE_PORTS
+	const { is_tty } = look.surface ?? ports ?? LIVE_PORTS
 	const mode = run_board_screen.mode_of({ is_tty, is_once: flag === ONCE_FLAG })
 
 	if (mode === 'live') await watch(ports, look, is_timing)
@@ -366,35 +350,9 @@ function is_refused(flag: string, rest: ReadonlyArray<string>): boolean {
 	return (rest.length > 0 && !is_fresh_chat(flag, rest)) || !FLAGS.has(flag)
 }
 
-// `--chat` and `--every` never take the theme or the icons, so a `JOSH_BOARD_THEME` or a
-// `JOSH_BOARD_ICONS` naming none never refuses them.
-function theme_environment(argv: ReadonlyArray<string>): NodeJS.ProcessEnv {
-	return argv.some((argument) => PASSED_ON_FLAGS.has(argument)) ? {} : process.env
-}
-
-// The theme and the icons the arguments, else the environment, name, with the arguments left; the
-// refusal line where either names none.
-function look_of(
-	argv: ReadonlyArray<string>,
-	environment: NodeJS.ProcessEnv,
-): LookChoice | Refused {
-	const sounded = run_board_sound_option.split(argv)
-
-	if (sounded === undefined) return { refusal: '' }
-	const themed = run_board_theme.choose(sounded.argv, environment)
-
-	if (themed === undefined) return { refusal: run_board_theme.refusal(sounded.argv, environment) }
-	const drawn = run_board_icons.choose(themed.argv, environment, themed.theme)
-
-	if (drawn === undefined) return { refusal: run_board_icons.refusal(themed.argv, environment) }
-	const look = { theme: themed.theme, icons: drawn.icons, is_sound_on: sounded.is_on }
-
-	return { look, argv: drawn.argv }
-}
-
 async function run(given: ReadonlyArray<string>, ports?: BoardPorts): Promise<number> {
 	const { argv, is_timing } = run_board_timing.split(given)
-	const choice = look_of(argv, theme_environment(argv))
+	const choice = run_board_look.choice_of(argv)
 
 	if ('refusal' in choice) return refuse(choice.refusal)
 	const [flag = '', ...rest] = choice.argv
@@ -404,9 +362,9 @@ async function run(given: ReadonlyArray<string>, ports?: BoardPorts): Promise<nu
 	if (answered !== undefined) return answered
 	if (is_refused(flag, rest)) return refuse()
 
-	await draw(flag, chat_ports(flag, rest, ports), choice.look, is_timing)
-
-	return SUCCESS_EXIT_CODE
+	return await run_board_look.draw_chosen(choice, async (look) => {
+		await draw(flag, chat_ports(flag, rest, ports), look, is_timing)
+	})
 }
 
 const run_board_cli = { DISABLED_NOTICE, LIVE_PORTS, USAGE, leaving, live_ports, run }

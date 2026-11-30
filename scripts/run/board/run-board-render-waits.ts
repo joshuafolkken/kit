@@ -2,7 +2,8 @@ import type { BudgetWait, WaitReason } from '#scripts/gate/core-wait'
 import { run_board_fit } from './run-board-fit'
 import type { BoardHeader } from './run-board-header'
 import { run_board_labels } from './run-board-labels'
-import { run_board_layout, type BoardRow } from './run-board-layout'
+import type { BoardRow } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 import { run_board_length } from './run-board-length'
 
 // The claims waiting in the machine-wide core budget (joshuafolkken/kit#3943, #4052): a lane held back
@@ -77,7 +78,7 @@ function place_text(wait: BudgetWait, link: (reference: string) => string): stri
 }
 
 function rows_of(header: BoardHeader): Array<BoardRow> {
-	return header.layout === undefined ? [] : run_board_layout.rows_of(header.layout)
+	return header.layout === undefined ? [] : run_board_layout_rows.rows_of(header.layout)
 }
 
 // The waits no running row owns.

@@ -895,6 +895,7 @@ pnpm josh producer:brief theme --tests-now-quote "テストと gate も"   # the
 **Options:**
 
 - `--tests-now-quote <words>` — the user's own words asking for the tests and the gate now; anything else is refused.
+- `--finish-quote <words>` — the user's own words calling for the finish; anything else is refused.
 
 <!-- /usage -->
 

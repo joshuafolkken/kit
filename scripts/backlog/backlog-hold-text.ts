@@ -1,7 +1,7 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
 import type { HoldCause } from '#scripts/run/merge/run-merge-usage-limit'
 import { backlog_hold_codes } from './backlog-hold-codes'
-import { backlog_wait_cause, type WaitCause } from './backlog-wait-cause'
+import { backlog_wait_tag, type WaitCause } from './backlog-wait-tag'
 
 // A ledger hold reason as a sentence a person reads (joshuafolkken/kit#7287): what keeps a free lane
 // empty and who fills it. The ledger keeps the code — `lane:stats` and the gap readers key on it — so
@@ -83,7 +83,7 @@ function hand_back_text(reason: string): string {
 }
 
 function cause_text(detail: string): string | undefined {
-	const causes = backlog_wait_cause.causes_of_tag(detail)
+	const causes = backlog_wait_tag.causes_of_tag(detail)
 
 	if (causes === undefined) return undefined
 

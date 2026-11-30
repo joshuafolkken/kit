@@ -95,19 +95,17 @@ docs・prompts・skills・拒否文・Issue・PR の文章に適用する。
 - キーワードの無い命令形（「〜して」）には調査（`investigation` 行で委譲）→ 計画 → 起票計画（`observation-filing.md` → "The filing plan"）を返し、実装も起票もしない。GitHub 未連携なら起票計画を除く（`scope_line`）
 - 「起票せずに〜して」「起票せずに〜を作って」→ 調査 → 計画 → 起票計画によらず実行する。調査は `investigator`、制作は `producer` サブエージェントに渡し、主セッション自身は編集しない。作業前サマリと自動判断のログは返信に出す。コミット・マージなど共有状態への書き込みは明示の指示があるときだけ（`operating-rules.md` → "git-rules"。`producer` の作業ブランチへのチェックポイントは除く）。案内文は `scope_line`
   - `producer` を渡す → `isolation: "worktree"` を付ける。編集先は `.claude/worktrees/<name>` だけ（`.claude/agents/producer.md`、外は `scripts/hooks/implementation-authority.ts` が拒否）。brief の定型部分 → `pnpm josh producer:brief <name>` の出力を使い、目的と調査の結論だけを足す
-  - worktree で `pnpm josh` を実行 → 依存は上位の `node_modules` から解決され、`run:board --theme <名前>` は稼働中のランを表示する（2026-11-26 実測）
   - 既定 → 実装と動作確認まで。テスト・`pnpm josh gate`・コミット前レビューは仕上げに回す（省略ではなく、コミットの前へ移す）。依頼に「テストと gate も」→ その場で実行する
   - 後回しのテストやその成果物（golden 等）が赤・実行不能 → 仕上げの項目として報告し、その場で直さない
   - 後回しにした返信 → 締めで「テストと gate は未実行」と毎回明記する
-  - 「このセッションは起票せずに」 → セッション単位の宣言。成立・取り消し・寿命・締めの表示は `scripts/hooks/no-filing-declaration.ts`
-  - 依頼 → 1 件来たらすぐ `producer` に渡す。途中の依頼は同じ `producer` へ来た順に渡す
-  - 作業ブランチ → 起票せずにの依頼は何件でも 1 本の `wip/<name>` に積む。分けるのは利用者が指示したときだけで、主セッションの判断では分けない。brief に書き、ユニットを替えても同じ名前で次の `producer` を起動する。取り込み・チェックポイントの手順は `.claude/agents/producer.md`（チェックポイントは `pnpm josh git:checkpoint <name> "<what>"`）、許す操作は `scripts/hooks/producer-checkpoint.ts`
-  - 持ち主が `wip/<name>` を手で取り込む → root ではなく専用の作業ツリーで行う。手順は `docs/how-to/land-a-wip-branch.md`
-  - チェックポイント（`WIP checkpoint:`）→ 仕上げではない。テスト・gate・コミット前レビュー・lefthook は仕上げのコミットの前に通す（`scripts/git/git-checkpoint-tip.ts`）
-  - 宣言の有無 → その都度「起票せずに」と書く使い方でも同じ
-  - 成果の返信 → worktree のパス、`wip/<name>` と最新のコミットを書く
-  - コミットの指示か `fullrun new` など実装系キーワード → 後回しにした分をすべて実行する。`run:handoff` の brief には worktree のパスと、「テスト未作成・gate 未実行」と実装済みの変更ファイルを書く。マージは「マージして」の指示でだけ（`operating-rules.md` → "git-rules"）
-  - brief の範囲 → そのブランチを実装を変えずに取り込み、後回しのテスト・gate・レビューを通すことだけ。相談中に見つけた未着手の項目（不具合・改善案・点検の残り）は brief に入れず、返信で一覧にして、起票するかは利用者が決める
+  - 「このセッションは起票せずに」 → セッション単位の宣言（毎回書くのと同じ）。成立・取り消し・寿命・締めの表示は `scripts/hooks/no-filing-declaration.ts`
+  - 依頼 → 来たらすぐ `producer` に渡す。ファイルが重ならない → 別の `producer` に同時でよい（同じ `wip/<name>`）。重なる・順序が要る → 1 体に来た順。途中の依頼も同じ基準。brief は 1 体が読むファイルの塊 1 つに絞る（文脈が尽きると交代し最初からになる）
+  - 作業ブランチ → 起票せずにの依頼は何件でも 1 本の `wip/<name>` に積む。分けるのは利用者が指示したときだけで、主セッションの判断では分けない。brief に書き、交代後も同じ名前で `producer` を起動する。手順は `.claude/agents/producer.md`、許す操作は `scripts/hooks/producer-checkpoint.ts`、手での取り込みは `docs/how-to/land-a-wip-branch.md`
+  - チェックポイント（`WIP checkpoint:`）→ 仕上げではない。lefthook も仕上げのコミット前に通す（`scripts/git/git-checkpoint-tip.ts`）
+  - 成果の返信・`run:handoff` の brief → worktree・`wip/<name>`・最新のコミットを書く
+  - 「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる（brief は `producer:brief <name> --finish-quote "<言葉>"`）: テスト → リファクタ → cspell・文書の再生成 → `gate` 緑 → コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す。worktree での承認が取り込み後も有効かは仕上げで確かめる。マージは「マージして」でだけ
+  - 仕上げの残り → 人にしかできないことと利用者が先送りを決めたものだけ。返信で一覧にする
+  - brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。テストの未実行もやり残しも書かない。相談中に見つけた未着手の項目（不具合・改善案・点検の残り）は brief に入れず、返信で一覧にして、起票するかは利用者が決める
   - brief の「変えてはいけないこと」→ ブランチの挙動（描画・音・文言・文書の文）は確定時のコミットのまま。許すのは挙動を変えない変更（テストの追加・更新、lint・型・品質上限のための整形と関数の分割、main の取り込み）。赤いテストはテストを実装に合わせ、挙動を変えないと通らない指摘は止めて人に聞く
   - brief の受け入れ条件 → 取り込みの直後、手を入れる前の出力（盤のテーマならゴールデンのリプレイ）を記録し、PR の時点でそれと一致する
   - メインのチェックアウトに既存の変更（未追跡を含む） → `producer` を渡す前に変更ファイルを返信で示し、退避（コミット・移動・破棄）は利用者に頼む。相談スコープの git 書き込みはフックが拒否する（`scripts/hooks/implementation-shell.ts`）
@@ -127,9 +125,10 @@ docs・prompts・skills・拒否文・Issue・PR の文章に適用する。
 
 ## durable-rules — 恒久ルールは MEMORY ではなくプロンプト／ドキュメントに書く
 
-共有価値のある恒久ルールに気付いたら、**kit が配布するプロンプト／ドキュメント**（`CLAUDE.md` / `prompts/*`）の変更として書き、自動 MEMORY（`~/.claude/projects/<repo-slug>/memory/`）で済ませない。MEMORY はマシン固有のパスなど本質的にローカルな文脈だけに使う。
+共有価値のある恒久ルールの置き場は **kit のプロンプト／ドキュメント／skill**（`CLAUDE.md` / `prompts/*` / `.claude/skills/*`）であり、自動 MEMORY（`~/.claude/projects/<repo-slug>/memory/`）ではない。MEMORY に常に置くのはマシン固有のパスなど本質的にローカルな文脈だけ。
 
-- ターンがドキュメント変更を承認していない（相談中など）なら、MEMORY に黙って保存せず変更を提案する
+- 第一選択: 気付いた作業の中で skill／プロンプト／ドキュメントを直接変え、すぐ使う。編集しない相談セッションは、そのターンのうちに実装者（起票しないセッションは producer、ほかは起票）へ回す
+- 代替（そのターンに変えられないときだけ）: MEMORY に一時保存してよい。残る間は毎回の締めに「やり残し」としてルールと移し先を挙げ、`このセッションのやり残しはない` で締めない。移したら MEMORY 側を削除する
 - MEMORY への `type: feedback` の Write / Edit は pretool-guard が止める（`scripts/rules/memory-durable-write.ts`）
 - 消費者リポジトリで気付いたら、kit 側へ Issue／PR として上流化する
 - MEMORY にあるルールが共有すべきものなら、プロンプト／ドキュメントへ移し、MEMORY 側を削除する

@@ -1,5 +1,6 @@
 import { PerformanceObserver } from 'node:perf_hooks'
 import { lane_stats } from '#scripts/lane/lane-stats'
+import { unref_timer } from '#scripts/lib/unref-timer'
 import type { StallStage } from './run-board-state'
 
 // `josh run:board --timing` (joshuafolkken/kit#8148): the main thread's stalls on a live board. A probe
@@ -208,9 +209,7 @@ function watch(probes: StallProbes): StallWatch {
 }
 
 function every(ms: number, run: () => void): () => void {
-	const timer = setInterval(run, ms)
-
-	timer.unref()
+	const timer = unref_timer.detached(setInterval(run, ms))
 
 	return () => {
 		clearInterval(timer)

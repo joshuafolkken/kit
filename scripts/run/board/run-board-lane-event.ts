@@ -1,6 +1,7 @@
+import { run_event_kind } from '#scripts/run/event/run-event-kind'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
 import { run_event_step } from '#scripts/run/event/run-event-step'
-import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
+import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_ship_stage } from '#scripts/run/ship/run-ship-stage'
 import { run_board_phase, type Phase } from './run-board-phase'
 
@@ -17,7 +18,7 @@ interface LaneEvent {
 	at_ms: number
 }
 
-const KIND = run_event_stream.EVENT_KIND
+const KIND = run_event_kind.EVENT_KIND
 const LANE_KINDS: ReadonlySet<string> = new Set([KIND.LANE_PHASE, KIND.SHIP_STAGE])
 const WORD_SEPARATOR = ' '
 const SHIP = 'ship'
