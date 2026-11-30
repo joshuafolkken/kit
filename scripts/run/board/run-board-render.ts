@@ -49,7 +49,7 @@ const { QUEUED_HEADING_ICON, WAITING_HEADING_ICON } = run_board_heading_icons
 const { pair, titled } = run_board_label_pair
 const { stops_width, time_width } = run_board_render_time
 const { NOTE_LIMIT } = run_board_render_notes
-const { lane_cells_of, lanes_section } = run_board_render_lanes
+const { lane_cells_of, lane_stage, lanes_section } = run_board_render_lanes
 const { indent_of } = run_board_render_lead
 const { TITLE_LIMIT, WHOLE, title_of } = run_board_render_title
 const { width_for } = run_board_render_condition
@@ -181,10 +181,12 @@ function lane_lines(
 		return run_board_demo_lanes.lines_of(lane_frame.header.is_keyed === true, lane_frame.columns)
 	}
 
+	const { header } = lane_frame
 	const shared = shared_overrun(lead, lane_frame)
+	const frame: RowFrame = { ...lane_frame, shared, section: 'lanes' }
 
-	return lead.map((row) =>
-		row_line(indent_of(row), row, { ...lane_frame, shared, section: 'lanes' }),
+	return lead.map((row, index) =>
+		row_line(indent_of(row), row, frame, lane_stage(row, index, header)),
 	)
 }
 
@@ -207,7 +209,9 @@ function active_sections(
 		frame.columns,
 	)
 
-	const decided = rows_section(decision, people, decision_frame(people, frame))
+	const decided = rows_section(decision, people, decision_frame(people, frame)).map(
+		(section): PlanSection => ({ ...section, key: 'decision' }),
+	)
 
 	return [...lanes, ...planned(frame.header, decided)]
 }

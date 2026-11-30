@@ -1,0 +1,94 @@
+// The order a `run:board` frame's issue rows, empty lane seats and left headings give way in a short
+// pane (`run-board-fit.ts`): the rows by stage, each stage from its oldest row.
+
+// The stage an issue row gives way in, the earlier first.
+type YieldStage = 'finished' | 'waiting' | 'pending' | 'parked' | 'decision' | 'running'
+
+// The stage a heading left with no row gives way in, the earlier first (`run-board-fit-piece.ts`).
+type HeadStage = 'heads' | 'lanes_heads'
+
+// A line that may give way: an issue row with its stage and age, or an empty lane seat's reason.
+interface YieldLine {
+	row: { stage: YieldStage; at_ms: number | undefined } | undefined
+	is_seat?: boolean | undefined
+}
+
+interface Indexed<Line> {
+	line: Line
+	index: number
+}
+
+// The stages in the order their rows give way.
+const STAGES: ReadonlyArray<YieldStage> = [
+	'finished',
+	'waiting',
+	'pending',
+	'parked',
+	'decision',
+	'running',
+]
+// The rows under the notes that give way before the processes: the finished and the 🔗 waiting; the
+// queued ones after them.
+const SETTLED_STAGES: ReadonlyArray<YieldStage> = ['finished', 'waiting']
+
+// The stages but `left_out`, in their order.
+function stages_but(left_out: ReadonlyArray<YieldStage>): Array<YieldStage> {
+	return STAGES.filter((stage) => !left_out.includes(stage))
+}
+
+function at_of(entry: Indexed<YieldLine>): number {
+	return entry.line.row?.at_ms ?? -Infinity
+}
+
+// The oldest first; rows with the same time — the rows not yet started have none — from the plan's end.
+function oldest_first(left: Indexed<YieldLine>, right: Indexed<YieldLine>): number {
+	const [left_at, right_at] = [at_of(left), at_of(right)]
+
+	if (left_at === right_at) return right.index - left.index
+
+	return left_at < right_at ? -1 : 1
+}
+
+function yielding<Line extends YieldLine>(
+	rows: ReadonlyArray<Indexed<Line>>,
+	stage: YieldStage,
+): Array<Line> {
+	return rows
+		.filter((entry) => entry.line.row?.stage === stage)
+		.toSorted(oldest_first)
+		.map((entry) => entry.line)
+}
+
+// The issue rows among `lines` of `stages`, in the order they give way; a seat line is no issue row.
+function rows_yielding<Line extends YieldLine>(
+	lines: ReadonlyArray<Line>,
+	stages: ReadonlyArray<YieldStage> = STAGES,
+): Array<Line> {
+	const rows = lines
+		.map((line, index) => ({ line, index }))
+		.filter((entry) => entry.line.row !== undefined && entry.line.is_seat !== true)
+
+	return stages.flatMap((stage) => yielding(rows, stage))
+}
+
+// The empty lane seats' lines, the last drawn first.
+function seats_yielding<Line extends YieldLine>(lines: ReadonlyArray<Line>): Array<Line> {
+	return lines.filter((line) => line.is_seat === true).toReversed()
+}
+
+// The headings left once every row is cut give way for the thanks alone, so for none where nobody is
+// thanked: every other one and the plan's `more N` first, then the lanes' (joshuafolkken/kit#9228).
+function heads_yielding(thanks: ReadonlyArray<string> | undefined): Array<HeadStage> {
+	return thanks === undefined || thanks.length === 0 ? [] : ['heads', 'lanes_heads']
+}
+
+const run_board_fit_order = {
+	SETTLED_STAGES,
+	heads_yielding,
+	rows_yielding,
+	seats_yielding,
+	stages_but,
+}
+
+export { run_board_fit_order }
+export type { HeadStage, YieldStage }

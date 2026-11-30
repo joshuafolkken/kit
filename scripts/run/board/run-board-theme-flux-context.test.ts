@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_flux_context } from './run-board-theme-flux-context'
 import { run_board_theme_flux_fixture } from './run-board-theme-flux-fixture'
+import type { Cell } from './run-board-theme-host-types'
 
 // joshuafolkken/kit#8917: the BTTF theme works out its board's places once, as the demo's theme did.
 
@@ -40,6 +41,45 @@ describe('run_board_theme_flux_context', () => {
 		expect(is_kept(layout, layout.progress.x - 3, layout.progress.y)).toBe(true)
 		expect(is_kept(layout, layout.progress.end, layout.progress.y)).toBe(false)
 		expect(is_kept(layout, 0, layout.area_top)).toBe(false)
+	})
+})
+
+const HEADING = '> -- folded ------'
+const HEAD = ['header', 'header', 'header']
+const LANE = '   8899 a lane'
+
+// The trails' rows over a board of `body` under the header, the lanes' rule its last heading.
+function trails_over(body: ReadonlyArray<string>): Array<number> {
+	const texts = [...HEAD, ...body]
+	const board = texts.map((text) =>
+		[...text].map((ch): Cell => [ch, text === HEADING ? 'rule' : 'body']),
+	)
+	const board_layout = { ...layout, lanes_rule: texts.lastIndexOf(HEADING) }
+
+	return run_board_theme_flux_context.context_of({ ...HOST.api, board, layout: board_layout })
+		.trail_rows
+}
+
+// joshuafolkken/kit#9228: folded headings stack with no blank between, so the row above one may be
+// another; a trail burns the gap above them all.
+describe('run_board_theme_flux_context trail rows', () => {
+	it('runs above usage and lanes where both are folded, under an open section', () => {
+		expect(trails_over(['', HEADING, 'a row', '', HEADING, HEADING, '', 'end'])).toStrictEqual([
+			3, 6,
+		])
+	})
+
+	it('runs once above three or more folded headings in a row', () => {
+		expect(trails_over(['', HEADING, HEADING, HEADING])).toStrictEqual([3])
+		expect(trails_over(['', HEADING, HEADING, HEADING, HEADING, '', 'end'])).toStrictEqual([3])
+	})
+
+	it('runs right above each heading where none stands right above another', () => {
+		expect(trails_over(['', HEADING, 'a row', '', HEADING, LANE])).toStrictEqual([3, 6])
+	})
+
+	it('runs once where the first heading is the lanes’', () => {
+		expect(trails_over(['', HEADING, LANE])).toStrictEqual([3])
 	})
 })
 
