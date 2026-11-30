@@ -9,50 +9,104 @@ import { unasked_filing } from '#scripts/rules/unasked-filing'
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 const QUOTE_FLAG = '--tests-now-quote'
-const USAGE = `usage: pnpm josh producer:brief <name> [${QUOTE_FLAG} "<the user's words>"]`
+// The user called for the finish, gave a commit instruction or typed an implementing keyword: this
+// producer runs the finish (`prompts/collaboration-workflow/principles.md` → "consult-vs-execute").
+const FINISH_FLAG = '--finish-quote'
+const USAGE = `usage: pnpm josh producer:brief <name> [${QUOTE_FLAG} | ${FINISH_FLAG} "<the user's words>"]`
 const REFUSAL =
 	`josh producer:brief: ${QUOTE_FLAG} does not carry the user's own request for the tests and the ` +
 	'gate now (「テストと gate も」, "tests and the gate too") — pass their words bare. The main ' +
 	"line's own wish is not a request; without one, the tests, the gate and the review wait for the finish."
+const FINISH_REFUSAL =
+	`josh producer:brief: ${FINISH_FLAG} does not carry the user's own call for the finish (「仕上げ」, ` +
+	"a commit instruction or an implementing keyword) — pass their words bare. The main line's own wish is not a request."
+const FINISH_WORDS: ReadonlyArray<RegExp> = [
+	/仕上げ/u,
+	/コミット/u,
+	/\b(?:commit|finish)\b/iu,
+	/\b(?:kickoff|halfrun|prrun|fullrun|backlogrun)\b/u,
+]
 const DEFERRED: ReadonlyArray<string> = [
 	'- Do not run the tests, `pnpm josh gate` or the pre-commit review: they wait for the finish. Build the change and check it by running it.',
 	'- A deferred test or its artifact (a golden, a snapshot) that is red or cannot run → report it as a finish item; do not fix it now.',
 ]
 
-interface BriefRequest {
-	name: string
-	quote: string | undefined
+// What a quote flag needs its words to say, the refusal where they do not, and the brief lines.
+interface QuoteRule {
+	accepts: (quote: string) => boolean
+	refusal: string
+	lines: (quote: string) => ReadonlyArray<string>
 }
 
-// Nothing after the name, or the flag with its one value.
-function is_quote_part(rest: ReadonlyArray<string>): boolean {
-	if (rest.length === 0) return true
-	const [flag, ...values] = rest
+interface Quoted {
+	words: string
+	rule: QuoteRule
+}
 
-	return flag === QUOTE_FLAG && values.length === 1
+interface BriefRequest {
+	name: string
+	quote: Quoted | undefined
+}
+
+// The person's own words call for the finish; a quoted phrase is not their call.
+function is_finish(quote: string): boolean {
+	const words = unasked_filing.own_words(quote)
+
+	return FINISH_WORDS.some((pattern) => pattern.test(words))
+}
+
+function words_of(quote: string): string {
+	return quote.trim().replaceAll(/\s+/gu, ' ')
+}
+
+function tests_now(quote: string): ReadonlyArray<string> {
+	return [
+		`- The user asked for the tests and the gate now: "${words_of(quote)}". Run the tests and \`pnpm josh gate\`; the pre-commit review still waits for the finish.`,
+	]
+}
+
+function finish(quote: string): ReadonlyArray<string> {
+	return [
+		`- This is the finish — the user: "${words_of(quote)}". Run it as \`.claude/agents/producer.md\` states (the finish): tests, refactor, spell-check words and docs regeneration, \`pnpm josh gate\` green; the review's findings come back to you to fix.`,
+		'- Leave the run only take-in, PR and merge. Anything else left (only what a person must do, or what the user deferred) → list it in the reply.',
+	]
+}
+
+const QUOTES: ReadonlyMap<string, QuoteRule> = new Map([
+	[QUOTE_FLAG, { accepts: unasked_filing.is_tests_now, refusal: REFUSAL, lines: tests_now }],
+	[FINISH_FLAG, { accepts: is_finish, refusal: FINISH_REFUSAL, lines: finish }],
+])
+
+// Nothing after the name, or one flag with its one value; undefined for anything else.
+function quoted_of(rest: ReadonlyArray<string>): Quoted | 'none' | undefined {
+	if (rest.length === 0) return 'none'
+	const [flag = '', ...values] = rest
+	const rule = QUOTES.get(flag)
+
+	return rule === undefined || values.length !== 1 ? undefined : { words: values.join(''), rule }
 }
 
 function request_of(argv: ReadonlyArray<string>): BriefRequest | undefined {
 	const [name = '', ...rest] = argv
-	if (!git_checkpoint.is_name(name) || !is_quote_part(rest)) return undefined
+	const quote = quoted_of(rest)
+	if (quote === undefined || !git_checkpoint.is_name(name)) return undefined
 
-	return { name, quote: rest.at(1) }
+	return { name, quote: quote === 'none' ? undefined : quote }
 }
 
-function is_accepted(quote: string | undefined): boolean {
-	return quote === undefined || unasked_filing.is_tests_now(quote)
+// The refusal for a quote that does not say what its flag needs; none where it does.
+function refusal_of(quote: Quoted | undefined): string | undefined {
+	if (quote === undefined || quote.rule.accepts(quote.words)) return undefined
+
+	return quote.rule.refusal
 }
 
-function tests_now(quote: string): ReadonlyArray<string> {
-	const words = quote.trim().replaceAll(/\s+/gu, ' ')
-
-	return [
-		`- The user asked for the tests and the gate now: "${words}". Run the tests and \`pnpm josh gate\`; the pre-commit review still waits for the finish.`,
-	]
+function quote_lines(quote: Quoted | undefined): ReadonlyArray<string> {
+	return quote === undefined ? DEFERRED : quote.rule.lines(quote.words)
 }
 
 function brief(request: BriefRequest): string {
-	const { name, quote } = request
+	const { name } = request
 
 	return [
 		'Producer brief — standing part. Append the goal and the investigation conclusion.',
@@ -61,7 +115,7 @@ function brief(request: BriefRequest): string {
 		`- Start, checkpoint (\`pnpm josh git:checkpoint ${name} "<what>"\`) and reply as \`.claude/agents/producer.md\` states ("Checkpoint your own work branch", "Reply with").`,
 		'- After each finished request: checkpoint, then report it; a report with uncommitted changes is refused (SubagentStop hook).',
 		'- Delete a file with `pnpm josh git:remove <path>` as `.claude/agents/producer.md` states ("Delete a file").',
-		...(quote === undefined ? DEFERRED : tests_now(quote)),
+		...quote_lines(request.quote),
 		'- Never push, merge or open a pull request. A hook refuses a step → take the route its message names, else stop that step and report its exact text.',
 	].join('\n')
 }
@@ -75,7 +129,8 @@ function failed(message: string, exit_code: number): number {
 function run(argv: ReadonlyArray<string>): number {
 	const request = request_of(argv)
 	if (request === undefined) return failed(USAGE, USAGE_ERROR_EXIT_CODE)
-	if (!is_accepted(request.quote)) return failed(REFUSAL, FAILURE_EXIT_CODE)
+	const refusal = refusal_of(request.quote)
+	if (refusal !== undefined) return failed(refusal, FAILURE_EXIT_CODE)
 
 	console.info(brief(request))
 
