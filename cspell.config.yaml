@@ -10,6 +10,19 @@ words:
   - qwertyuiop
   - asdfghjkl
   - zxcvbnm
+  # The served page's fonts, ARIA roles and attributes, CSS unit, xterm.js renderer addon, and the
+  # `styleText` stand-in's SGR format and hex colour form (#9182).
+  - Menlo
+  - Consolas
+  - Segoe
+  - haspopup
+  - menuitemradio
+  - menuitemcheckbox
+  - inputmode
+  - vmin
+  - webgl
+  - overlined
+  - RRGGBB
   # git subcommands that may write, named by the bash-revert review record (#9214).
   - mergetool
   - rerere
