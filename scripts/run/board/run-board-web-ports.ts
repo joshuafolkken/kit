@@ -87,7 +87,7 @@ function ignore(): void {
 	// a browser has no terminal mode to set, and its Ctrl-C leaves nothing
 }
 
-// The keys typed, Ctrl-C taken out (`run-board-serve-view.ts` → `viewer_keys`): on a board a theme run
+// The keys typed, Ctrl-C taken out: on a board a theme run
 // draws it plays the ending the board then stays on, and a browser has its own way to leave.
 function listened(page: Page): KeyInput['listen'] {
 	return (on_data) => {
@@ -174,7 +174,7 @@ function timer_of(stats: PageStats | undefined): BoardPorts['time_draw'] {
 }
 
 // Its sounds the browser's own, in the theme it starts in: the cues through the board's desk, the
-// trill in the theme's voice (`run-board-serve-view.ts` → `look_of`).
+// trill in the theme's voice (`run-board-sound-option.ts` → `typing_sound_of`).
 function sounds_of(theme: Theme | undefined): Pick<BoardPorts, 'cue' | 'typing_sound'> {
 	const desk = run_board_sound_desk.desk_of()
 

@@ -6,7 +6,7 @@ import { run_board_web_asset } from './run-board-web-asset'
 // (`scripts/build/build-board-web.ts`): read once as the server starts, from beside the built commands
 // — this file's own directory once built, `dist/commands` from the sources — and answered under a name
 // carrying a digest of its text, so a browser keeps it until it changes. With no bundle built the page
-// loads none and draws the board the server draws (`run-board-serve-page.ts`).
+// loads none and says so (`run-board-serve-page.ts`).
 
 const DIGEST_LENGTH = 12
 const CANDIDATES = [

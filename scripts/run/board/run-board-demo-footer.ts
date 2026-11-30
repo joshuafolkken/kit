@@ -171,8 +171,7 @@ function keys_rows(chosen: ReadonlyArray<string>, view: FooterView): Array<strin
 }
 
 // joshuafolkken/kit#9182: what demo mode's footer names — the work shown and what plays on it — read off
-// a run, so a server that draws a browser's frames without the browser's run draws the same footer
-// from what the browser said (`run-board-base.ts`).
+// a run (`run-board-tick-draw.ts` → `demo_of`).
 interface DemoShown {
 	value: ThemeValue
 	effect?: string | undefined

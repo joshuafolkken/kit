@@ -4,9 +4,9 @@ import type { TypingSound } from './run-board-sound-typing'
 
 // joshuafolkken/kit#9182: where a live board's sounds are played — the one port every sound it makes
 // goes through. A board on a terminal plays them on this machine (`HOST`, the OS's player of
-// `run-board-sound-player.ts`); a served board's view plays them in its browser
-// (`run-board-serve-sound.ts`). What is playing, what a frame ranked and the trills are kept per
-// player, so one view's sounds never cut, outrank or hush another's.
+// `run-board-sound-player.ts`); a served board's browser plays them itself, through the bundle's own
+// player (`run-board-web-sound-player.ts`). What is playing, what a frame ranked and the trills are
+// kept per player, so one player's sounds never cut, outrank or hush another's.
 
 // A player of WAV files by their path: `start` plays one once, `loop` until its `kill`; each tells
 // `handlers` the sound playing, whose `exit` says it ended. `warm` is told a sound a coming frame may

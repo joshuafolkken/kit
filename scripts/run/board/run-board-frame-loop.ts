@@ -38,15 +38,7 @@ interface FrameRun {
 
 type FramePorts = Pick<
 	BoardPorts,
-	| 'now'
-	| 'sleep'
-	| 'write'
-	| 'write_drawn'
-	| 'time_draw'
-	| 'time_wake'
-	| 'size'
-	| 'drained'
-	| 'whole_frame_due'
+	'now' | 'sleep' | 'write' | 'write_drawn' | 'time_draw' | 'time_wake' | 'size' | 'drained'
 >
 
 // When the last frame was made, the moment its decor was drawn at, and whether it ran over its budget.
@@ -94,8 +86,6 @@ function front_of(screen: FrameScreen, size: TerminalSize): { front: Cells; pref
 // The canvas written over the terminal's cells: only what changed, in one synchronized write; the bytes
 // written, none where nothing changed.
 function write_frame(ports: FramePorts, screen: FrameScreen, canvas: Cells): number {
-	// joshuafolkken/kit#9182: a whole frame is one over a screen whose cells are unknown.
-	if (ports.whole_frame_due?.() === true) screen.front = undefined
 	const { front, prefix } = front_of(screen, canvas)
 	const bytes = prefix + run_board_cells_diff.diff(canvas, front)
 
@@ -262,7 +252,6 @@ function revealed(screen: FrameScreen, text: string, size: TerminalSize): void {
 
 const run_board_frame_loop = {
 	CHECK_MS,
-	DEFAULT_SIZE,
 	MIN_FRAME_MS,
 	THIN_AFTER_MS,
 	base_layer,

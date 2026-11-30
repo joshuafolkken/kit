@@ -1,7 +1,7 @@
 import { run_board_demo_keys } from './run-board-demo-keys'
 
 // joshuafolkken/kit#9182: demo mode's play keys as buttons on a served board's page
-// (`run-board-serve-controls.ts`), for a phone with no keyboard. Shown only while the view is in demo
+// (`run-board-serve-controls.ts`), for a phone with no keyboard. Shown only while the board is in demo
 // mode, they stand left of the controls' column in the keys' own keyboard rows — `Q W E` above
 // `A S D`, the lower row level with the theme button — and a tap types the key into the page's terminal,
 // the path a key press takes, so a button and its key are one. Which keys play what is the board's
@@ -38,7 +38,7 @@ function button_html({ key, name }: DemoButton): string {
 	return `<button type="button" data-key="${escaped(key)}" aria-label="${label}">${escaped(letter)}</button>`
 }
 
-// One row of the buttons, hidden until the view enters demo mode.
+// One row of the buttons, hidden until the board enters demo mode.
 function row_html(row: ReadonlyArray<DemoButton> | undefined): string {
 	if (row === undefined) return ''
 	const buttons = row.map((button) => button_html(button))

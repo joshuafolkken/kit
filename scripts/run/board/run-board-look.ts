@@ -11,8 +11,8 @@ interface BoardLook {
 	theme: Theme | undefined
 	icons: Icons
 	is_sound_on?: boolean | undefined
-	// joshuafolkken/kit#9182: a served board is live with no terminal drawing it, and is watched as a
-	// view per browser in place of the one board a terminal draws (`run-board-serve.ts`).
+	// joshuafolkken/kit#9182: a served board is live with no terminal drawing it, and is watched by
+	// sending its rounds to the browsers in place of the one board a terminal draws (`run-board-serve.ts`).
 	surface?: Surface | undefined
 	watch?: Watch | undefined
 }

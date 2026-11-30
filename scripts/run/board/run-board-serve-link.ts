@@ -1,12 +1,9 @@
 // joshuafolkken/kit#9182: a link clicked on a served board opens in the browser that clicked it, never
 // on the server's machine. A click's URL (`run-board-mouse.ts`) is checked here on both sides — only an
 // `http:` or `https:` address is ever opened — and the page opens it in a new tab. Where the browser
-// refuses a tab the page did not open inside the click itself (a popup blocker; Safari, once the click
-// has gone to the server and back), the page shows the address as a link of its own for the person's
+// refuses the tab (a popup blocker), the page shows the address as a link of its own for the person's
 // next click to follow, which no browser refuses.
 
-// The control message that names a URL to the page of a board drawn on the server.
-const OPEN_KIND = 'open'
 const WEB_PROTOCOLS: ReadonlySet<string> = new Set(['http:', 'https:'])
 
 // Whether `url` is an address a browser opens as a web page.
@@ -71,6 +68,6 @@ const board_links = (() => {
 })()
 `
 
-const run_board_serve_link = { LINK_HTML, LINK_SCRIPT, LINK_STYLE, OPEN_KIND, is_web_url }
+const run_board_serve_link = { LINK_HTML, LINK_SCRIPT, LINK_STYLE, is_web_url }
 
 export { run_board_serve_link }

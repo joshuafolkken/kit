@@ -1,6 +1,5 @@
 import { home_tilde } from '#scripts/lib/home-tilde'
 import type { SectionKey } from './run-board-fit'
-import type { Viewer } from './run-board-serve-view'
 import type { BoardGather, BoardPorts } from './run-board-state'
 import type { Theme } from './run-board-theme-defs'
 import type { Fields } from './run-board-wire-diff'
@@ -12,6 +11,11 @@ import { run_board_wire_relay, type CueCount, type Sender } from './run-board-wi
 // last (`run-board-wire-diff.ts`); what changed goes to every browser in one message, the same text
 // for each, and a round that changed nothing sends nothing. A browser joining is sent the round as it
 // stands. The server keeps the sockets and one previous projection, nothing of any browser.
+
+// One browser's socket, as the rounds are sent to it.
+interface Viewer {
+	send: (text: string) => void
+}
 
 // What the server holds: the sockets drawing, the cue count, the one projection last said with its
 // count, and what the launch says — nothing of any one viewer.
@@ -39,7 +43,7 @@ function sound_kept(store: Store): boolean {
 }
 
 // What the launch says a browser starts from where it kept nothing: its theme, icons, sound switch and
-// folds — the server's own store's, as a served view starts from them.
+// folds — the server's own store's.
 function launch_of(board: BoardPorts, theme: Theme | undefined): Launch {
 	const store = board.keys?.store
 
@@ -62,8 +66,10 @@ function round(state: WiredState, gathered: BoardGather): void {
 }
 
 // A joiner is sent the round as it stands and the count it is at, between two rounds — this runs on
-// the server's one thread — so the next change it is sent applies to exactly that round.
+// the server's one thread — so the next change it is sent applies to exactly that round. A socket that
+// says `draw` again is drawing already and is sent nothing more.
 function join(state: WiredState, viewer: Viewer): void {
+	if (state.viewers.has(viewer)) return
 	const { previous, seq } = state.sender
 	const standing = previous as Fields | undefined
 
@@ -95,4 +101,4 @@ function wired_of(board: BoardPorts, theme: Theme | undefined): Wired {
 const run_board_serve_wire = { launch_of, wired_of }
 
 export { run_board_serve_wire }
-export type { Wired }
+export type { Viewer, Wired }

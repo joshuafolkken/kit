@@ -69,10 +69,6 @@ interface BoardPorts {
 	write_drawn?: ((text: string) => void) | undefined
 	// Settles once the terminal has taken every write (`run-board-write-port.ts`); none never waits.
 	drained?: (() => Promise<void>) | undefined
-	// joshuafolkken/kit#9182: whether the frame about to be written must draw the whole screen, not only
-	// what changed — a browser joined a served board (`run-board-serve-hub.ts`). Asked once per frame,
-	// and asking takes the request; none never asks for one.
-	whole_frame_due?: (() => boolean) | undefined
 	// Every write from here on goes to the terminal at once, past any still queued, as the board leaves
 	// (joshuafolkken/kit#9027); none writes as before.
 	settle?: (() => void) | undefined

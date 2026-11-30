@@ -40,8 +40,8 @@ interface KeyInput {
 	controls?: Controls | undefined
 }
 
-// joshuafolkken/kit#9182: a board worked by more than its keys — a served view's buttons
-// (`run-board-serve-view.ts`). `sound` is handed the sound switch's flip and `theme` what shows a theme
+// joshuafolkken/kit#9182: a board worked by more than its keys — a served page's buttons
+// (`run-board-serve-controls.ts`). `sound` is handed the sound switch's flip and `theme` what shows a theme
 // by its value, each to call where a key would be pressed, so a button and its key are one switch;
 // `demo` is handed what enters demo mode and leaves it, as its key does; `shown` is told the theme shown
 // and whether demo mode is on, each time a key or a pick changes either.

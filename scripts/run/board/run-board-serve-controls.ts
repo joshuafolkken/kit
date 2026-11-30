@@ -4,9 +4,9 @@ import { run_board_theme_run } from './run-board-theme-run'
 // joshuafolkken/kit#9182: the buttons of a served board's page, at its bottom right — the theme, the
 // sound, the text size and the full screen — for a browser that has no keys to press (a phone, a
 // tablet). They are HTML over the terminal, never bytes in it, and work the board by its own switches:
-// the sound and the theme through the view's controls (`run-board-keys.ts` → `Controls`), so a button
-// and its key are one switch, and what a button shows is only ever what the view says in a `state`
-// message — the state restored as the page connects, a key's change and the button's own alike.
+// the sound and the theme through the board's controls (`run-board-keys.ts` → `Controls`), so a button
+// and its key are one switch, and what a button shows is only ever what the board drawn in the page
+// says (`state`) — the state it starts in, a key's change and the button's own alike.
 //
 // The text size sits in the corner, and above its right end stand, top to bottom, the sound, the full
 // screen and the theme, whose menu opens to the left of that column, its foot level with the theme's. Touch first: nothing waits on a hover. The buttons are
@@ -19,10 +19,10 @@ import { run_board_theme_run } from './run-board-theme-run'
 //
 // The theme opens a menu of the board's own themes (`run-board-theme-run.ts` → `THEME_VALUES`, none
 // among them), closed by a pick, Esc — which then is not the board's — or a touch outside. The sound
-// button's tap is also what lets the browser sound at all (`run-board-serve-audio.ts`): while the
+// button's tap is also what lets the browser sound at all (`run-board-web-audio.ts`): while the
 // switch is on and the browser has not let the page sound yet, the button is dashed and its tap only
 // unlocks. The menu's last entry, under a rule, is demo mode: entered and left as by its key, marked
-// while the view is in it. The text size is a percentage as a browser's zoom is, of eleven steps,
+// while the board is in it. The text size is a percentage as a browser's zoom is, of eleven steps,
 // and sets the terminal's font size; it is kept in this browser beside the theme as `scale` (an
 // earlier `zoom` in pixels is not read); the terminal is fitted again and the board laid out anew.
 // Full screen is offered only where the browser has it, and follows `fullscreenchange`.
@@ -106,7 +106,7 @@ const CONTROLS_HTML = `<div id="controls" role="toolbar" aria-label="Board contr
 
 // `board_controls.zoom_of(kept)` is the font size the page's terminal starts at; `attach(ports)` wires
 // the buttons to the page — `send`, `focus`, `set_zoom(size)` and the audio — and `state(message)` is
-// what the view says they show.
+// what the board says they show.
 const CONTROLS_SCRIPT = `
 const board_controls = (() => {
 	const THEMES = ${JSON.stringify(THEMES)}
@@ -191,7 +191,7 @@ const board_controls = (() => {
 		full_button.setAttribute('aria-pressed', String(document.fullscreenElement !== null && document.fullscreenElement !== undefined))
 	}
 
-	// Demo mode's play keys, shown while the view is in it. Where full screen is not offered its row
+	// Demo mode's play keys, shown while the board is in it. Where full screen is not offered its row
 	// still holds the upper keys, over the lower ones, and is gone with them out of demo mode.
 	function draw_demo() {
 		for (const group of root.querySelectorAll('.demo-keys')) group.hidden = !shown.is_demo
@@ -316,7 +316,7 @@ const board_controls = (() => {
 		draw_full()
 	}
 
-	// What the view says the buttons show: the theme, the sound switch, or both.
+	// What the board says the buttons show: the theme, the sound switch, or both.
 	function state(message) {
 		if (typeof message.theme === 'string') shown.theme = message.theme
 		if (typeof message.demo === 'boolean') shown.is_demo = message.demo

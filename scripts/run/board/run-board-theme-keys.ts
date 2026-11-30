@@ -316,7 +316,7 @@ function keys_cue(holder: KeyHolder): (name: CueName) => void {
 type ThemePorts = Pick<BoardPorts, 'keys' | 'cue' | 'typing_sound' | 'now' | 'sleep' | 'player'>
 
 // Where a switched theme is saved: the keyboard's store — a terminal's writes `.env`
-// (`run-board-theme-env.ts`), a browser's its own storage; a board with no store keeps none.
+// (`run-board-theme-environment.ts`), a browser's its own storage; a board with no store keeps none.
 function store_save(ports: ThemePorts): (value: ThemeValue) => void {
 	return ports.keys?.store?.save_theme ?? unsaved
 }

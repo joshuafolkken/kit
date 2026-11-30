@@ -7,17 +7,15 @@ import { run_board_serve_hub } from './run-board-serve-hub'
 import type { ServeOptions } from './run-board-serve-option'
 import { run_board_serve_page } from './run-board-serve-page'
 import { run_board_serve_seat } from './run-board-serve-seat'
-import { run_board_serve_sound } from './run-board-serve-sound'
-import type { ViewHost } from './run-board-serve-view'
-import { run_board_serve_wire } from './run-board-serve-wire'
+import { run_board_serve_wire, type Wired } from './run-board-serve-wire'
 import type { BoardPorts } from './run-board-state'
 import type { Theme } from './run-board-theme-defs'
 
 // joshuafolkken/kit#9182: `josh run:board --serve <port>` — the live board drawn in browsers. One port
-// answers the page (`run-board-serve-page.ts`), xterm.js's files and the sockets. Every browser is
-// drawn a board of its own — its size, theme and folds (`run-board-serve-view.ts`) — over the one
-// round the server reads and the one sound it plays (`run-board-serve-hub.ts`); the server's own
-// terminal draws none.
+// answers the page (`run-board-serve-page.ts`), the board's browser bundle, xterm.js's files and the
+// sockets. Every browser draws the board itself, with its own size, theme, folds and sounds, from the
+// one round the server reads (`run-board-serve-hub.ts`) and sends to them all
+// (`run-board-serve-wire.ts`); the server's own terminal draws none.
 
 // What a served board takes in place of the terminal's: it is live though no terminal draws it.
 type Surface = Pick<BoardPorts, 'is_tty'>
@@ -27,7 +25,7 @@ type Surface = Pick<BoardPorts, 'is_tty'>
 type Watch = (
 	board: BoardPorts,
 	theme: Theme | undefined,
-	failed?: ViewHost['failed'],
+	failed?: (cause: unknown) => void,
 ) => Promise<void>
 
 interface Served {
@@ -38,7 +36,7 @@ interface Served {
 
 // What the sockets are seated at: none until the board is watched.
 interface Seats {
-	host: ViewHost | undefined
+	wired: Wired | undefined
 }
 
 interface Unbound {
@@ -78,7 +76,6 @@ const ASSETS: ReadonlyMap<string, Asset> = new Map([
 		{ module: '@xterm/addon-unicode11/lib/addon-unicode11.js', type: SCRIPT },
 	],
 ])
-const WAV = 'audio/wav'
 const NOT_KEPT = 'no-store'
 const KEPT = 'public, max-age=31536000, immutable'
 const REQUIRE = createRequire(import.meta.url)
@@ -104,16 +101,6 @@ const DEFLATE = {
 async function asset_reply(asset: Asset): Promise<Reply> {
 	try {
 		return { status: OK, type: asset.type, body: await readFile(REQUIRE.resolve(asset.module)) }
-	} catch {
-		return MISSING
-	}
-}
-
-// A rendered sound of the cache (`run-board-serve-sound.ts`): its name carries a digest of what it is,
-// so a browser keeps it for good; one the cache does not hold answers as a path nothing is served on.
-async function sound_reply(file: string): Promise<Reply> {
-	try {
-		return { status: OK, type: WAV, body: await readFile(file), cache: KEPT }
 	} catch {
 		return MISSING
 	}
@@ -147,9 +134,6 @@ async function reply_to(path: string): Promise<Reply> {
 	const own = own_reply(path)
 
 	if (own !== undefined) return own
-	const sound = run_board_serve_sound.file_of(path)
-
-	if (sound !== undefined) return await sound_reply(sound)
 	const asset = ASSETS.get(path)
 
 	return asset === undefined ? MISSING : await asset_reply(asset)
@@ -206,14 +190,14 @@ async function sockets_on(server: Server, seats: Seats): Promise<void> {
 
 	sockets.on('error', ignore)
 	sockets.on('connection', (socket) => {
-		if (seats.host === undefined) socket.close()
-		else run_board_serve_seat.seat(seats.host, socket)
+		if (seats.wired === undefined) socket.close()
+		else run_board_serve_seat.seat(seats.wired, socket)
 	})
 }
 
-// The served board from here on: the sockets seated at views of it and the round read once for them
-// all. The server has no screen of its own to leave and sounds nothing; its exit is registered so what
-// the launch does as a board leaves — the held output said, `--timing`'s report — still happens.
+// The served board from here on: the round read once for every socket and sent to them all. The
+// server has no screen of its own to leave and sounds nothing; its exit is registered so what the
+// launch does as a board leaves — the held output said, `--timing`'s report — still happens.
 function watcher(seats: Seats): Watch {
 	return async (board, theme, failed) => {
 		const shared = run_board_serve_hub.shared_of(board)
@@ -223,7 +207,7 @@ function watcher(seats: Seats): Watch {
 			await Promise.resolve()
 			if (round !== undefined) wired.round(round)
 		})
-		seats.host = { board, theme, failed, shared, wired }
+		seats.wired = wired
 		board.on_exit(ignore)
 		await shared.pump(failed)
 	}
@@ -232,7 +216,7 @@ function watcher(seats: Seats): Watch {
 // The served board and the address a browser opens, once the port is bound; where it cannot be, the
 // line that says why.
 async function start(options: ServeOptions): Promise<Served | Unbound> {
-	const seats: Seats = { host: undefined }
+	const seats: Seats = { wired: undefined }
 
 	await bundled()
 	const server = createServer((request, response) => {

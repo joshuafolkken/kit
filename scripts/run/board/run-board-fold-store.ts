@@ -26,7 +26,7 @@ interface BoardStore extends FoldStore {
 
 // joshuafolkken/kit#9182: where a theme switched to in demo mode is kept, on a board that keeps it
 // elsewhere than the checkout's `.env` (`run-board-theme-keys.ts`) — a browser's own storage
-// (`run-board-serve-view.ts`); none in no theme.
+// (`run-board-web-store.ts`); none in no theme.
 interface ThemeStore {
 	save_theme: (value: Theme | '') => void
 }
@@ -78,7 +78,7 @@ function save_field(file: string, field: Readonly<Record<string, unknown>>): voi
 }
 
 // A terminal board's store: the folds and the sound switch in the account's file, a theme switched to
-// in demo mode in the checkout's `.env` (`run-board-theme-env.ts`).
+// in demo mode in the checkout's `.env` (`run-board-theme-environment.ts`).
 function file_store(file = usage_state_path.board()): BoardStore & ThemeStore {
 	return {
 		save_theme: run_board_theme_environment.saved,

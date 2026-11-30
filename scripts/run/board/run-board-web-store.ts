@@ -7,8 +7,8 @@ import type { Hello } from './run-board-wire-message'
 
 // joshuafolkken/kit#9182: a browser board's store (`KeyInput.store`): the folds, the theme and the sound
 // switch kept in this browser's `localStorage`, in the record the page keeps its text size in too
-// (`run-board-serve-page.ts` → `STORE_KEY`), in the same shape, so nothing kept is lost between the
-// server-drawn page and this one. A record of another version, or none, reads as nothing kept: the
+// (`run-board-serve-page.ts` → `STORE_KEY`). A record of another version, or none, reads as nothing
+// kept: the
 // launch's own, which the server said (`Hello`). A browser that refuses the storage draws the board
 // keeping nothing.
 
