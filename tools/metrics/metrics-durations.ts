@@ -38,8 +38,8 @@ const SEPARATOR = ' · '
 
 const RECORDED_NAMES = ['gate', 'unit'] as const
 const DURATION_NAMES = [...RECORDED_NAMES, 'josh_startup', 'guard_startup'] as const
-const RECORDED: ReadonlySet<string> = new Set(RECORDED_NAMES)
 
+type RecordedName = (typeof RECORDED_NAMES)[number]
 type DurationName = (typeof DURATION_NAMES)[number]
 // `undefined` is a duration that was not measured — no solo gate yet, a startup that failed.
 type Durations = Partial<Record<DurationName, number | undefined>>
@@ -68,16 +68,15 @@ interface GateSpan {
 	end_ms: number
 }
 
-interface GateSample {
-	elapsed_ms: number
-	unit_ms: number
+interface MeasuredWindow {
 	start_ms: number
 	end_ms: number
 }
 
-interface MeasuredWindow {
-	start_ms: number
-	end_ms: number
+// A gate the median reads: its two durations, and what names its ledger row.
+interface GateSample extends MeasuredWindow, Record<RecordedName, number> {
+	at: string
+	issue: number | undefined
 }
 
 function present(durations: Durations): ReadonlyArray<[DurationName, number]> {
@@ -151,61 +150,66 @@ function is_solo(span: GateSpan, spans: ReadonlyArray<GateSpan>): boolean {
 
 // A gate that took any check's result from an earlier green run (or the whole gate's), or whose unit
 // leg found nothing moved and ran no test, did less work
-// than one that ran every check, so its duration is not like the others' and is no sample.
+// than one that ran every check, so its duration is not like the others' and is no sample. Nor is
+// one whose lint started from a cold cache: it timed the cache (joshuafolkken/kit#9243).
 function is_full_run(entry: GateEntry): boolean {
-	const is_check_reused =
-		entry.checks?.some((check) => check.is_reused === true || check.is_unmoved === true) === true
+	const checks = entry.checks ?? []
+	const is_unlike = checks.some((check) =>
+		[check.is_reused, check.is_unmoved, check.is_cold].includes(true),
+	)
 
-	return entry.is_reused !== true && !is_check_reused
+	return entry.is_reused !== true && !is_unlike
 }
 
 // A failed gate is a sample as well: every check runs to completion whether it passes, so it timed the
 // same work — and a gate this step fails on a slowdown must still count, or the slow median would
 // hold every later gate red after the slowdown is fixed.
 function sample(span: GateSpan, spans: ReadonlyArray<GateSpan>): ReadonlyArray<GateSample> {
-	const { elapsed_ms, unit_ms } = span.entry
+	const { elapsed_ms: gate, unit_ms: unit, at, issue } = span.entry
 
-	if (unit_ms === undefined || !is_full_run(span.entry)) return []
+	if (unit === undefined || !is_full_run(span.entry)) return []
 
 	const { start_ms, end_ms } = span
 
-	return is_solo(span, spans) ? [{ elapsed_ms, unit_ms, start_ms, end_ms }] : []
+	return is_solo(span, spans) ? [{ gate, unit, at, issue, start_ms, end_ms }] : []
 }
 
-// The last solo gates that ran every check, the unit suite included. A `--no-unit` gate or one that
-// reused a check is left out: it timed a different set of checks.
-function recent_samples(entries: ReadonlyArray<LedgerEntry>): ReadonlyArray<GateSample> {
+// The last solo gates that ran every check, the unit suite included, or none while the ledger holds
+// too few for a median. A `--no-unit` gate or one that reused a check is left out: it timed a
+// different set of checks.
+function counted_samples(entries: ReadonlyArray<LedgerEntry>): ReadonlyArray<GateSample> {
 	const spans = gate_spans(entries)
+	const recent = spans.flatMap((span) => sample(span, spans)).slice(-RECENT_GATES)
 
-	return spans.flatMap((span) => sample(span, spans)).slice(-RECENT_GATES)
+	return recent.length < RECENT_GATES ? [] : recent
 }
 
 // The spans the gate and unit durations were measured over — one per gate the median reads, the idle
-// gaps between them left out — or none while the ledger holds too few gates for a median.
+// gaps between them left out.
 function windows(entries: ReadonlyArray<LedgerEntry>): ReadonlyArray<MeasuredWindow> {
-	const gates = recent_samples(entries)
-
-	if (gates.length < RECENT_GATES) return []
-
-	return gates.map(({ start_ms, end_ms }) => ({ start_ms, end_ms }))
+	return counted_samples(entries).map(({ start_ms, end_ms }) => ({ start_ms, end_ms }))
 }
 
-// Only the gate and unit durations are read off the measured gates; a startup is timed at the check.
+// Only the gate and unit durations are read off the measured gates; a startup, timed at the check,
+// has no recorded name.
+function recorded_name(change: DurationChange): RecordedName | undefined {
+	return RECORDED_NAMES.find((name) => name === change.name)
+}
+
 function is_recorded(change: DurationChange): boolean {
-	return RECORDED.has(change.name)
+	return recorded_name(change) !== undefined
+}
+
+function median_of(samples: ReadonlyArray<GateSample>, name: RecordedName): number | undefined {
+	return lane_stats.median(samples.map((row) => row[name]))
 }
 
 // The median of the last solo gates. Fewer than `RECENT_GATES` reads as not measured, so the first
 // baseline is the median of as many gates as every later reading.
 function from_ledger(entries: ReadonlyArray<LedgerEntry>): Durations {
-	const gates = recent_samples(entries)
+	const samples = counted_samples(entries)
 
-	if (gates.length < RECENT_GATES) return { gate: undefined, unit: undefined }
-
-	return {
-		gate: lane_stats.median(gates.map((entry) => entry.elapsed_ms)),
-		unit: lane_stats.median(gates.map((entry) => entry.unit_ms)),
-	}
+	return { gate: median_of(samples, 'gate'), unit: median_of(samples, 'unit') }
 }
 
 function format(value: number | undefined): string {
@@ -223,9 +227,34 @@ function render(durations: Durations, is_startup_timed: boolean): string {
 	return `durations  ${cells.join(SEPARATOR)}`
 }
 
+function render_sample(row: GateSample, samples: ReadonlyArray<GateSample>): string {
+	const lane = row.issue === undefined ? 'no lane' : `#${String(row.issue)}`
+	const cells = RECORDED_NAMES.map((name) => `${name} ${format(row[name])}`)
+	const medians = RECORDED_NAMES.filter((name) => row[name] === median_of(samples, name))
+	const mark = medians.length === 0 ? '' : `  ← median ${medians.join(', ')}`
+
+	return `  ${lane}  ${row.at}  ${cells.join(SEPARATOR)}${mark}`
+}
+
+// The gates behind a gate or unit change, and how to add one. A startup reads none.
+function render_samples(
+	regressions: ReadonlyArray<DurationChange>,
+	samples: ReadonlyArray<GateSample>,
+): ReadonlyArray<string> {
+	if (regressions.every((change) => !is_recorded(change))) return []
+
+	return [
+		'Counted gates:',
+		...samples.map((row) => render_sample(row, samples)),
+		'A gate counts when it ran every check, the unit suite included, from a warm lint cache, with no other work and no overlapping gate.',
+		'To add one: after changing the code, run pnpm josh gate --force on a quiet machine. On an unchanged tree the unit check runs no test, so even --force adds no row.',
+	]
+}
+
 function render_regressions(
 	regressions: ReadonlyArray<DurationChange>,
 	baseline_path: string,
+	samples: ReadonlyArray<GateSample>,
 ): string {
 	const over = `more than ${String(TOLERANCE_PERCENT)}% over the baseline`
 
@@ -235,7 +264,8 @@ function render_regressions(
 			(change) =>
 				`  ${change.name}  baseline ${format(change.baseline)} → current ${format(change.current)}`,
 		),
-		`gate and unit trail a fix by up to ${String(TRAILING_GATES)} gates (the median of the last ${String(RECENT_GATES)} solo ones) — rerun the gate before accepting them.`,
+		...render_samples(regressions, samples),
+		`gate and unit trail a fix by up to ${String(TRAILING_GATES)} gates (the median of the last ${String(RECENT_GATES)} solo ones).`,
 		'Find what slowed it, or record the current durations: pnpm josh metrics --accept --reason "<why>"',
 	].join(NEWLINE)
 }
@@ -249,14 +279,17 @@ function baseline_text(durations: Durations): string {
 const metrics_durations = {
 	baseline_text,
 	compare,
+	counted_samples,
 	from_ledger,
+	is_recorded,
+	is_regression,
 	overlay,
 	parse_baseline,
+	recorded_name,
 	render,
-	is_recorded,
 	render_regressions,
 	windows,
 }
 
-export type { DurationChange, DurationName, Durations, DurationVerdict, MeasuredWindow }
-export { metrics_durations }
+export type { DurationChange, DurationName, Durations, DurationVerdict, GateSample, MeasuredWindow }
+export { metrics_durations, TRAILING_GATES }

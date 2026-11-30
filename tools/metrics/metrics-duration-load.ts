@@ -1,5 +1,6 @@
 import type { LedgerEntry, LoadEntry } from '#scripts/lane/lane-ledger'
 import { lane_sampler } from '#scripts/lane/lane-sampler'
+import { metrics_duration_evidence, type DurationEvidence } from './metrics-duration-evidence'
 import { metrics_durations, type DurationChange, type MeasuredWindow } from './metrics-durations'
 
 // Whether the machine was busy while the gate and unit durations were measured: inside the span of a
@@ -21,10 +22,16 @@ const OWN_LANES = 1
 const HALF = 2
 const NEWLINE = '\n'
 
-interface RegressionSplit {
-	warned: ReadonlyArray<DurationChange>
-	failed: ReadonlyArray<DurationChange>
-}
+// Why each kind of warning does not fail the gate.
+const REASONS = {
+	busy: 'another lane worked, or the load average passed the cores, while these were measured, so they do not fail the gate',
+	unproven:
+		'too few of the counted gates are recent and over the baseline, or none of those is from this lane, so they do not fail the gate',
+} as const
+
+type WarningReason = keyof typeof REASONS
+
+type RegressionSplit = Record<WarningReason | 'failed', ReadonlyArray<DurationChange>>
 
 // Whether the machine was busy while each kind of duration was measured: the gate and unit inside
 // their gates, the startups at the check.
@@ -32,6 +39,8 @@ interface LoadReading {
 	is_busy: boolean
 	is_startup_busy: boolean
 }
+
+interface RegressionReading extends LoadReading, DurationEvidence {}
 
 function is_loaded(entry: LoadEntry, cores: number, own_lanes = OWN_LANES): boolean {
 	return (entry.lanes ?? 0) > own_lanes || entry.load > cores
@@ -70,18 +79,21 @@ function is_excused(change: DurationChange, reading: LoadReading): boolean {
 	return metrics_durations.is_recorded(change) ? reading.is_busy : reading.is_startup_busy
 }
 
-// A regression measured while the machine was busy warns; any other fails.
-function split(regressions: ReadonlyArray<DurationChange>, reading: LoadReading): RegressionSplit {
-	const warned = regressions.filter((change) => is_excused(change, reading))
+// A regression measured while the machine was busy warns, and so does one the counted gates do not
+// prove (`metrics-duration-evidence.ts`); any other fails.
+function split(
+	regressions: ReadonlyArray<DurationChange>,
+	reading: RegressionReading,
+): RegressionSplit {
+	const busy = regressions.filter((change) => is_excused(change, reading))
+	const measured = regressions.filter((change) => !busy.includes(change))
+	const failed = measured.filter((change) => metrics_duration_evidence.is_proven(change, reading))
 
-	return { warned, failed: regressions.filter((change) => !warned.includes(change)) }
+	return { busy, unproven: measured.filter((change) => !failed.includes(change)), failed }
 }
 
-function render_warning(regressions: ReadonlyArray<DurationChange>, baseline_path: string): string {
-	return [
-		'josh metrics: warning — another lane worked, or the load average passed the cores, while these were measured, so they do not fail the gate:',
-		metrics_durations.render_regressions(regressions, baseline_path),
-	].join(NEWLINE)
+function render_warning(reason: WarningReason, regressions: string): string {
+	return [`josh metrics: warning — ${REASONS[reason]}:`, regressions].join(NEWLINE)
 }
 
 const metrics_duration_load = {
@@ -91,5 +103,5 @@ const metrics_duration_load = {
 	split,
 }
 
-export type { LoadReading }
+export type { RegressionReading, WarningReason }
 export { metrics_duration_load }

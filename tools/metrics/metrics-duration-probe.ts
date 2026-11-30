@@ -9,7 +9,11 @@ import { lane_paths } from '#scripts/lane/lane-paths'
 import { file_reader } from '#scripts/lib/read-file'
 import { PROBE_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { run_carry } from '#scripts/run/carry/run-carry'
-import { metrics_duration_load, type LoadReading } from './metrics-duration-load'
+import {
+	metrics_duration_load,
+	type RegressionReading,
+	type WarningReason,
+} from './metrics-duration-load'
 import { metrics_durations, type Durations, type DurationVerdict } from './metrics-durations'
 
 // The I/O around `metrics-durations.ts`: read the gate and unit durations
@@ -35,9 +39,10 @@ const GUARD_COMMAND: ReadonlyArray<string> = ['sh', 'scripts/hooks/run-hook.sh',
 // The smallest tool call the hook can be handed: it allows it without reading anything else.
 const HOOK_INPUT = '{}'
 const FAILURE_EXIT_CODE = 1
+const WARNING_REASONS: ReadonlyArray<WarningReason> = ['busy', 'unproven']
 
-// The durations and whether the machine was busy while they were measured.
-interface Measurement extends LoadReading {
+// The durations, whether the machine was busy while they were measured, and the gates that prove them.
+interface Measurement extends RegressionReading {
 	durations: Durations
 }
 
@@ -82,20 +87,34 @@ async function read_ledger(): Promise<ReadonlyArray<LedgerEntry>> {
 	return ledger === undefined ? [] : lane_ledger.read_entries(ledger)
 }
 
+// What the ledger alone says, read in the lane `root` is in.
+async function measure_recorded(root: string): Promise<Measurement> {
+	const entries = await read_ledger()
+
+	return {
+		durations: metrics_durations.from_ledger(entries),
+		is_busy: metrics_duration_load.is_busy(entries, availableParallelism()),
+		is_startup_busy: false,
+		samples: metrics_durations.counted_samples(entries),
+		now_ms: Date.now(),
+		issue: lane_paths.issue_here({ directory: root }),
+	}
+}
+
 // The load is sampled right after the startups' runs, so its one-minute average spans them.
 async function measure(root: string, is_startup_timed: boolean): Promise<Measurement> {
-	const entries = await read_ledger()
-	const recorded = metrics_durations.from_ledger(entries)
-	const cores = availableParallelism()
-	const is_busy = metrics_duration_load.is_busy(entries, cores)
+	const recorded = await measure_recorded(root)
 
-	if (!is_startup_timed) return { durations: recorded, is_busy, is_startup_busy: false }
-	const startups = time_startups(root)
+	if (!is_startup_timed) return recorded
+	const durations = { ...recorded.durations, ...time_startups(root) }
 	const load = await lane_load.sample(new Date().toISOString())
-	const is_in_lane = lane_paths.issue_here({ directory: root }) !== undefined
-	const is_startup_busy = metrics_duration_load.is_startup_loaded(load, cores, is_in_lane)
+	const is_startup_busy = metrics_duration_load.is_startup_loaded(
+		load,
+		availableParallelism(),
+		recorded.issue !== undefined,
+	)
 
-	return { durations: { ...recorded, ...startups }, is_busy, is_startup_busy }
+	return { ...recorded, durations, is_startup_busy }
 }
 
 // The baseline kept at the common git directory's root before joshuafolkken/kit#4653 is carried into the
@@ -153,16 +172,24 @@ function accept(file: string, durations: Durations): void {
 	write_baseline(file, metrics_durations.overlay(read_baseline(file), durations))
 }
 
-// A slowdown measured while the machine was busy warns and passes; any other fails.
-function report_regressions(verdict: DurationVerdict, file: string, reading: LoadReading): number {
-	const { warned, failed } = metrics_duration_load.split(verdict.regressions, reading)
+// A slowdown measured while the machine was busy, or not proven, warns and passes; any other fails.
+function report_regressions(
+	verdict: DurationVerdict,
+	file: string,
+	measurement: Measurement,
+): number {
+	const { samples } = measurement
+	const { failed, ...warned } = metrics_duration_load.split(verdict.regressions, measurement)
 
-	if (warned.length > 0) {
-		process.stderr.write(`${metrics_duration_load.render_warning(warned, file)}\n`)
+	for (const reason of WARNING_REASONS) {
+		if (warned[reason].length === 0) continue
+		const text = metrics_durations.render_regressions(warned[reason], file, samples)
+
+		process.stderr.write(`${metrics_duration_load.render_warning(reason, text)}\n`)
 	}
 
 	if (failed.length === 0) return 0
-	process.stderr.write(`${metrics_durations.render_regressions(failed, file)}\n`)
+	process.stderr.write(`${metrics_durations.render_regressions(failed, file, samples)}\n`)
 
 	return FAILURE_EXIT_CODE
 }
