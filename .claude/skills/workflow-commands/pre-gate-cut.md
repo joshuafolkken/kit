@@ -61,7 +61,8 @@ pnpm josh run:entry <N>
 - `handed-off` (0) — a successor adopted this cut and has not been released. **End the turn quietly
   and do nothing**; no Telegram owed. After `run:merge` stops and releases that worker to wait or
   park, the next resume verifies and adopts the saved cut again.
-- `stale` (1) — the record does not match the tree (branch, clean tree, expired, or unknown hand-off).
+- `stale` (1) — the record does not match the tree (branch, clean tree, expired, or unknown hand-off),
+  or the hold could not be handed over (stderr says why).
   **A resume failure**: send a `confirmation` Telegram and stop; never gate the wrong tree.
 - `busy` (1) — another process owns the resume. Send a `confirmation` Telegram and stop.
 
@@ -75,7 +76,8 @@ or re-normalize the title; the plan and decisions are read back from the issue.
 - **The working tree is not in the record, because it never left the disk.** The record carries the
   issue, branch, invocation, and that a **declared cut** put it there. **The conversation is not
   carried**; plan and auto-decisions are read back off GitHub.
-- **The hold is kept, not released** — `pnpm josh followup` releases it at the merge.
+- **The hold is kept, not released** — `pnpm josh followup` releases it at the merge. A single run's
+  lane hold takes the resumed session as its owner (`scripts/run/hold/run-hold-owner.ts`).
 - **The dispatch mark is re-applied, not inherited.**
 
 ## Verification, uniqueness and double-launch

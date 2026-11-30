@@ -1,8 +1,12 @@
 import { cost_cli } from '#scripts/cost-runtime/cost-cli'
 import { cost_verdict } from '#scripts/cost-runtime/cost-verdict'
+import { stamp_file } from '#scripts/josh/stamp-file'
+import { error_text } from '#scripts/lib/error-message'
 import { run_event_resume } from '#scripts/run/event/run-event-resume'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
+import { run_hold } from '#scripts/run/hold/run-hold'
+import { run_hold_owner } from '#scripts/run/hold/run-hold-owner'
 import { run_repair_attempt } from '#scripts/run/run-repair-attempt'
 import { run_cut, type RunCut } from './run-cut'
 import { run_cut_report } from './run-cut-report'
@@ -67,17 +71,55 @@ async function emit_resume_event(issue: string, verdict: string): Promise<void> 
 	await run_event_stream_emit.emit(run_event_stream.EVENT_KIND.RESUME, text)
 }
 
-async function adopt(target: string, cut_record: RunCut): Promise<number> {
-	const taken = take_over(target, cut_record)
+// The hold follows the adoption. A failed write puts the declared cut back, so the resume can be asked
+// again, and is reported as a failure.
+function take_hold(target: string, cut_record: RunCut, hold_target: string): boolean {
+	try {
+		run_hold_owner.transfer(hold_target, cut_record)
 
-	if (taken === undefined) return report_busy(cut_record)
+		return true
+	} catch (error) {
+		stamp_file.replace_stamp(target, cut_record)
+		console.error(
+			`run:cut --resume: the hold was not handed over — ${error_text.message_of(error)}`,
+		)
 
+		return false
+	}
+}
+
+async function hold_target_here(): Promise<string | undefined> {
+	const directory = await run_cut.worktree_directory()
+
+	return directory === undefined ? undefined : run_hold.hold_path(directory)
+}
+
+async function announce(cut_record: RunCut): Promise<number> {
 	const verdict = resume_verdict_for(cut_record)
 
 	await run_cut_review.announce_resume(cut_record, verdict === RESUME_IMPL_VERDICT)
 	await emit_resume_event(cut_record.issue, verdict)
 
 	return report(verdict, SUCCESS_EXIT_CODE)
+}
+
+// The refusal is asked before the cut is spent, so a hold another run owns leaves both records alone.
+async function adopt(target: string, cut_record: RunCut): Promise<number> {
+	const hold_target = await hold_target_here()
+	if (hold_target === undefined) return report_stale(cut_record)
+
+	const refusal = run_hold_owner.refusal(hold_target, cut_record)
+
+	if (refusal !== undefined) {
+		console.error(refusal)
+
+		return report_stale(cut_record)
+	}
+
+	if (take_over(target, cut_record) === undefined) return report_busy(cut_record)
+	if (!take_hold(target, cut_record, hold_target)) return report_stale(cut_record)
+
+	return await announce(cut_record)
 }
 
 // A relaunched lane child and a fresh session both measure `under`, so only the session that took an

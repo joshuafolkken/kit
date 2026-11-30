@@ -70,7 +70,8 @@ interface RunHold {
 	// Set only on a stop's record: when the stopped run began, since the stop re-writes the record and its
 	// `taken_at` is the stop's moment. `run:board` draws the stopped run's time from it (joshuafolkken/kit#7710).
 	started_at?: string | undefined
-	// The agent session the claim ran under — `pid` is the short-lived `josh run:hold` itself, gone
+	// The agent session the claim ran under, or a single run's successor in its lane
+	// (`run-hold-owner.ts`) — `pid` is the short-lived `josh run:hold` itself, gone
 	// before anything reads it back, so it can never say whether the run is still there. The pair with
 	// its start time is the identity `process-identity.ts` defines. Optional for a record without these
 	// fields, or by a claim made outside an agent session.
@@ -84,9 +85,13 @@ interface RunHold {
 	// run that resumed the lane (`run-preflight.ts` → `resume_steps`). The board draws it from the main
 	// checkout as a single run; a child's hold is its `backlogrun`'s row (`run-board-single.ts`).
 	is_single_in_lane?: boolean | undefined
-	// The claiming session's transcript, which `run:board` reads the single run's newest operation from
+	// The owner's transcript, which `run:board` reads the single run's newest operation from
 	// (joshuafolkken/kit#8482). Absent where the claim ran outside a session, as a detached supervisor's does.
 	owner_transcript?: string | undefined
+	// The detached ship carrying a single run in a lane on. Recorded beside the owner rather than as it,
+	// so the owner's `Stop` hook still finds its own hold (`run-hold-owner.ts`).
+	ship_pid?: number | undefined
+	ship_start?: string | undefined
 }
 
 type HoldRead =
@@ -134,6 +139,8 @@ const run_hold_schema = z.object({
 	notified_at: z.string().optional(),
 	is_single_in_lane: z.boolean().optional(),
 	owner_transcript: z.string().optional(),
+	ship_pid: z.number().optional(),
+	ship_start: z.string().optional(),
 })
 
 // `undefined` for anything that is not a well-formed record, so the caller decides what a broken one
@@ -160,10 +167,15 @@ function is_stop_marked(hold: RunHold): boolean {
 	return hold.is_halfrun_stop === true || hold.prrun_stop_head !== undefined
 }
 
-function is_owner_gone(hold: RunHold): boolean {
-	if (is_stop_marked(hold) || hold.owner_pid === undefined) return false
+function is_process_gone(pid: number | undefined, start: string | undefined): boolean {
+	return pid !== undefined && process_identity.is_same_process(pid, start) === false
+}
 
-	return process_identity.is_same_process(hold.owner_pid, hold.owner_start) === false
+// A recorded ship that is not provably gone carries the run on after its session has ended.
+function is_owner_gone(hold: RunHold): boolean {
+	if (is_stop_marked(hold) || !is_process_gone(hold.owner_pid, hold.owner_start)) return false
+
+	return hold.ship_pid === undefined || is_process_gone(hold.ship_pid, hold.ship_start)
 }
 
 function is_stale(hold: RunHold, now: Date): boolean {
@@ -402,6 +414,7 @@ const run_hold = {
 	hold_path,
 	is_linked_worktree,
 	is_own_hold,
+	is_process_gone,
 	is_reentry,
 	lane_mark,
 	is_tree_dirty,
@@ -412,6 +425,7 @@ const run_hold = {
 	session_owner,
 	stale_message,
 	stale_reason,
+	transcript_mark,
 	uncommitted_message,
 	unknown_message,
 	unreadable_message,

@@ -10,6 +10,7 @@ import { PROCESS_ALIVE, PROCESS_NONE, PROCESS_UNKNOWN } from '#scripts/run/run-l
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { lane_await } from './lane-await'
+import { lane_child_invocation } from './lane-child-invocation'
 import { lane_handed_child } from './lane-handed-child'
 import { lane_process_trace } from './lane-process-trace'
 
@@ -102,6 +103,22 @@ describe('lane_handed_child.trace — a real process', () => {
 		expect(lane_handed_child.trace(ISSUE)).toBe(PROCESS_ALIVE)
 		expect(lane_handed_child.trace(`${ISSUE}0`)).toBe(PROCESS_NONE)
 	})
+})
+
+// joshuafolkken/kit#9238: a relaunched child's prompt is the dispatched-child search's to find.
+describe('lane_await.process_trace_default — a relaunched child', () => {
+	it.each([
+		['a cut', lane_child_invocation.resume_invocation],
+		['a ship stop', lane_child_invocation.ship_stop_invocation],
+	])(
+		'finds the child relaunched after %s, which the handed-off search misses',
+		async (_, build) => {
+			await start(build(ISSUE))
+
+			expect(lane_await.process_trace_default(ISSUE)).toBe(PROCESS_ALIVE)
+			expect(lane_handed_child.trace(ISSUE)).toBe(PROCESS_NONE)
+		},
+	)
 })
 
 // The hand-off command runs inside the josh script's own process, before it starts its child.

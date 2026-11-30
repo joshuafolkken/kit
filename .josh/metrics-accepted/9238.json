@@ -1,0 +1,8 @@
+{
+	"growth": {
+		"scripts.code_lines": 152,
+		"ai_cost.on_demand_bytes": 164
+	},
+	"reason": "Issue 9238: the hold ownership transfer and ship mark are new runtime logic with no existing function to reuse, and pre-gate-cut.md names the new stale cause and the owner change",
+	"date": "2026-11-30"
+}

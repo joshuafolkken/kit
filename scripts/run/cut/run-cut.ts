@@ -6,7 +6,7 @@ import { stamp_file } from '#scripts/josh/stamp-file'
 import { stamp_record, type StampRecordSpec } from '#scripts/josh/stamp-record'
 import { lane_child_invocation } from '#scripts/lane/lane-child-invocation'
 import { json_value } from '#scripts/lib/json-value'
-import { run_hold, type RunHold } from '#scripts/run/hold/run-hold'
+import { run_hold, type RunHold, type SessionOwner } from '#scripts/run/hold/run-hold'
 import { z } from 'zod'
 import { run_cut_adoption } from './run-cut-adoption'
 import { run_cut_digest, type SessionDigest } from './run-cut-digest'
@@ -80,6 +80,9 @@ interface RunCut {
 	// cut the only state that resumes, and spending it is what makes a resume unique.
 	is_handed_off?: boolean | undefined
 	adopted_session?: string | undefined
+	// The session that took the cut, whose hold its successor may take while that session still ends its
+	// turn (`run-hold-owner.ts`).
+	cut_owner?: SessionOwner | undefined
 	// The instruction and work state the run was told to carry across the cut. Optional so a pre-gate
 	// record of the scalar fields alone parses, while a resume into implementation refuses to continue without it (`classify_resume`
 	// → `incomplete`), so a session is never silently continued lacking the instruction it needs.
@@ -151,6 +154,9 @@ const run_cut_schema = z.object({
 	cut_at: z.string(),
 	is_handed_off: z.boolean().optional(),
 	adopted_session: z.string().optional(),
+	cut_owner: z
+		.object({ owner_pid: z.number().optional(), owner_start: z.string().optional() })
+		.optional(),
 	handoff: run_cut_handoff.handoff_schema.optional(),
 	digest: run_cut_digest.session_digest_schema.optional(),
 	is_merge_relaunched: z.boolean().optional(),
@@ -258,6 +264,7 @@ function fresh_cut(spec: CutSpec, now: Date): RunCut {
 		phase: spec.phase,
 		cut_at: now.toISOString(),
 		is_handed_off: true,
+		cut_owner: run_hold.session_owner(),
 		handoff: spec.handoff,
 		digest: spec.digest,
 	}
@@ -386,7 +393,7 @@ function classify_resume(cut: RunCut, request: CutResumeRequest): CutResume {
 
 // Taking the hand-off over spends it, so a second `--resume` reads `is_handed_off: false` and is
 // refused `stale`. It removes and then creates exclusively, so two truly concurrent resumes cannot
-// both win the create.
+// both win the create. The winner then takes the hold (`run-cut-resume.ts` → `take_hold`).
 function adopt_cut(target: string, cut: RunCut): RunCut | undefined {
 	const next: RunCut = { ...cut, is_handed_off: false, adopted_session: run_cut_adoption.session() }
 
