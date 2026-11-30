@@ -101,7 +101,7 @@ function update(raw_payload: string): string | undefined {
 }
 
 function line_for(declared: string): string {
-	return `No-filing declared for this session (「${declared}」): a producer edit needs no 「起票せずに」 in each prompt; an explicit filing instruction still wins for its own reply; 「${END}」 ends it. End every reply's closing note, beside the line that tests, the gate and the review have not run, with: 起票せずに宣言中 — 「${declared}」`
+	return `No-filing declared for this session (「${declared}」): a producer edit needs no 「起票せずに」 in each prompt; an explicit filing instruction permits that filing and leaves producer authority in place; 「${END}」 ends it. End every reply's closing note, beside the line that tests, the gate and the review have not run, with: 起票せずに宣言中 — 「${declared}」`
 }
 
 // The per-prompt line, `''` without a declaration. A failure costs only this line, never the hook's
