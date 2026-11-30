@@ -173,6 +173,19 @@ describe('review_attest.is_vouched_on', () => {
 	})
 })
 
+describe('review_attest.carried_at', () => {
+	it('answers the time the mark names, and nothing without one or beside a code brief', () => {
+		const root = carried_root()
+
+		expect(review_attest.carried_at(root)).toBe(REVIEWED_AT)
+		expect(review_attest.carried_at(fresh_root())).toBeUndefined()
+
+		review_attest.record_target(LANE, root)
+
+		expect(review_attest.carried_at(root)).toBeUndefined()
+	})
+})
+
 // A run that crashed before `josh followup` must not hold the next one hostage. The staleness is only
 // ever read in the direction that drops the requirement, so it can never turn a real mismatch into a
 // pass.

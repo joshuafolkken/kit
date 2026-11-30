@@ -151,6 +151,20 @@ describe('wip_verdict_carry.carry — the reviewed-tree record', () => {
 	})
 })
 
+// The mark never vouches beside a code pointer, so a reuse reported there would be false.
+describe('wip_verdict_carry.carry — a code brief an earlier run left', () => {
+	it('carries nothing beside it, and keeps its pointer', async () => {
+		const pointer = { nonce: 'n', taken_at: TAKEN_AT }
+		const clear = vi.spyOn(review_attest, 'clear')
+
+		vi.spyOn(review_attest, 'read_pointer').mockReturnValue(pointer)
+
+		await expect_nothing_carried('wip verdict: not reused — a code brief is already open')
+		expect(review_attest.read_pointer).toHaveBeenCalledWith(CHECKOUT.root)
+		expect(clear).not.toHaveBeenCalled()
+	})
+})
+
 describe('wip_verdict_carry.carry — anything else', () => {
 	it('carries nothing from a worktree with uncommitted changes', async () => {
 		vi.mocked(wip_verdict_here.read_identity).mockResolvedValue({ miss: 'uncommitted' })

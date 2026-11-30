@@ -322,17 +322,32 @@ function record_carried(
 	stamp_file.write_stamp(carried_path(root), { branch, reviewed_at })
 }
 
-// A code brief of this checkout's own outranks the mark: from then on its attestation answers.
+// The mark's fields. A code brief of this checkout's own outranks it: from then on its attestation
+// answers, so beside a pointer there is no mark.
+function read_carried(root?: string): Record<string, unknown> | undefined {
+	if (read_pointer(root) !== undefined) return undefined
+
+	const carried = read_json(carried_path(root))
+
+	return json_value.is_record(carried) ? carried : undefined
+}
+
+// When the review was carried in: the time of the reviewed-tree record the mark names. Like
+// `read_pointer`, it asks no branch. `undefined` without a mark, or beside a code brief.
+function carried_at(root?: string): string | undefined {
+	const carried = read_carried(root)
+
+	return carried && string_field(carried, 'reviewed_at')
+}
+
 function is_carried_on(
 	{ branch }: Pick<ReviewCheckout, 'branch'>,
 	reviewed_at: string,
 	root?: string,
 ): boolean {
-	if (read_pointer(root) !== undefined) return false
+	const carried = read_carried(root)
 
-	const carried = read_json(carried_path(root))
-
-	if (!json_value.is_record(carried) || string_field(carried, 'branch') !== branch) return false
+	if (carried === undefined || string_field(carried, 'branch') !== branch) return false
 
 	return string_field(carried, 'reviewed_at') === reviewed_at
 }
@@ -427,6 +442,7 @@ function refusal_message(verdict: AttestVerdict): string {
 
 const review_attest = {
 	attest,
+	carried_at,
 	check,
 	check_here,
 	clear,

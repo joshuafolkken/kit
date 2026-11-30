@@ -16,7 +16,9 @@ vi.mock('./review-stamps', () => ({
 		round_one_stamp: { read: vi.fn() },
 	},
 }))
-vi.mock('./review-attest', () => ({ review_attest: { is_vouched_on: () => true } }))
+vi.mock('./review-attest', () => ({
+	review_attest: { is_attested_on: () => true, is_vouched_on: () => true },
+}))
 vi.mock('./review-checkout', () => ({
 	review_checkout: { read_checkout: async () => ({ root: '/lanes/4984' }) },
 }))

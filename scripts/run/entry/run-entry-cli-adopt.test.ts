@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // apart from `run-entry-cli.test.ts`, which is at the file-length cap.
 
 const josh_run_mock = vi.hoisted(() => vi.fn())
+const baseline_mock = vi.hoisted(() => vi.fn())
 const gather_mock = vi.hoisted(() => vi.fn())
 const confirm_mock = vi.hoisted(() => vi.fn())
 const mark_mock = vi.hoisted(() => vi.fn())
@@ -33,7 +34,7 @@ vi.mock('#scripts/issue/issue-state-cli', () => ({
 	},
 }))
 vi.mock('#scripts/issue/issue-watch', () => ({
-	issue_watch: { record_baseline_here: async () => true },
+	issue_watch: { record_baseline_here: baseline_mock },
 }))
 vi.mock('#scripts/lane/lane-child-marker', () => ({
 	lane_child_marker: { is_child_of: () => false },
@@ -55,6 +56,7 @@ vi.mock('#scripts/run/run-prrun-resume', () => ({
 	run_prrun_resume: { resume_token: async () => undefined },
 }))
 
+const { run_entry_adopt_branch } = await import('./run-entry-adopt-branch')
 const { run_entry_cli } = await import('./run-entry-cli')
 
 const OK = 0
@@ -67,10 +69,15 @@ const ADOPT_CALL = ['run:hold', '--adopt', ISSUE]
 const RELEASE_CALL = ['--release', ISSUE]
 const TRUSTED_READS = { content: { kind: 'ok', block: '', trust: { is_body_trusted: true } } }
 const EMPTY_BODY = { kind: 'read', text: '' } as const
+const FAILED_SYNC = { report: '(sync failed)', notice: { reason: 'sync' } }
 
 function calls(): ReadonlyArray<ReadonlyArray<string>> {
 	return josh_run_mock.mock.calls.map((call) => call[0] as ReadonlyArray<string>)
 }
+
+beforeEach(() => {
+	baseline_mock.mockReset().mockResolvedValue(true)
+})
 
 beforeEach(() => {
 	josh_run_mock.mockReset()
@@ -117,6 +124,34 @@ describe('run_entry_cli.run <N> — a #N entry synchronizes its tree as a new en
 	})
 })
 
+// joshuafolkken/kit#9236: carried before the baseline, every carry would read as older than the issue.
+function allow_run(): void {
+	josh_run_mock
+		.mockResolvedValueOnce(FRESH)
+		.mockResolvedValueOnce(HELD)
+		.mockResolvedValueOnce(UNDER)
+	vi.spyOn(run_entry_adopt_branch, 'carry_verdict').mockResolvedValue()
+}
+
+describe('run_entry_cli.run <N> — the wip verdict', () => {
+	it('carries it once the issue baseline is recorded', async () => {
+		allow_run()
+
+		expect(await run_entry_cli.run([ISSUE])).toBe(OK)
+		expect(run_entry_adopt_branch.carry_verdict).toHaveBeenCalledExactlyOnceWith(ISSUE)
+		expect(run_entry_adopt_branch.carry_verdict).toHaveBeenCalledAfter(baseline_mock)
+	})
+
+	it('carries nothing on a failed sync', async () => {
+		allow_run()
+		josh_run_mock.mockResolvedValueOnce({ code: OK, out: '' })
+		sync_mock.mockResolvedValue(FAILED_SYNC)
+
+		expect(await run_entry_cli.run([ISSUE])).not.toBe(OK)
+		expect(run_entry_adopt_branch.carry_verdict).not.toHaveBeenCalled()
+	})
+})
+
 describe('run_entry_cli.run --adopt — the tree sync before the reads', () => {
 	it('stops on a failed sync, releasing the adopted record and notifying', async () => {
 		josh_run_mock
@@ -124,7 +159,7 @@ describe('run_entry_cli.run --adopt — the tree sync before the reads', () => {
 			.mockResolvedValueOnce(HELD)
 			.mockResolvedValueOnce(UNDER)
 			.mockResolvedValueOnce({ code: OK, out: '' })
-		sync_mock.mockResolvedValue({ report: '(sync failed)', notice: { reason: 'sync' } })
+		sync_mock.mockResolvedValue(FAILED_SYNC)
 
 		expect(await run_entry_cli.run([ISSUE, '--adopt'])).not.toBe(OK)
 		expect(run_hold_cli.run).toHaveBeenCalledExactlyOnceWith(RELEASE_CALL)

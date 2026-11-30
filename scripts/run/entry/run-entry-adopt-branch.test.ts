@@ -159,25 +159,31 @@ describe('run_entry_adopt_branch.adopt — nothing to take in', () => {
 	)
 })
 
-// joshuafolkken/kit#9236: the branch's verdicts are carried once its commit is in, and only then.
-describe('run_entry_adopt_branch.adopt — the wip verdict', () => {
+// joshuafolkken/kit#9236: the entry carries the verdicts itself, after the issue baseline.
+describe('run_entry_adopt_branch.carry_verdict', () => {
 	it(
-		'carries nothing without a row or on a refusal, and the branch after the merge',
+		'leaves the carry to the entry when it takes the branch in',
 		async () => {
 			const { later } = await make_wip()
 
-			give_body(undefined)
-			await run_entry_adopt_branch.adopt(ISSUE)
-			give_body(row_of(later, 'wip/absent'))
-			await expect(run_entry_adopt_branch.adopt(ISSUE)).resolves.toHaveProperty('report')
-			expect(wip_verdict_carry.carry).not.toHaveBeenCalled()
-
 			give_body(row_of(later))
 			await expect(run_entry_adopt_branch.adopt(ISSUE)).resolves.toBeUndefined()
-			expect(wip_verdict_carry.carry).toHaveBeenCalledExactlyOnceWith(ISSUE, WIP_BRANCH)
+			expect(wip_verdict_carry.carry).not.toHaveBeenCalled()
 		},
 		TIMEOUT_MS,
 	)
+
+	it('carries the branch of the row, and nothing without a row or on a malformed one', async () => {
+		give_body(undefined)
+		await run_entry_adopt_branch.carry_verdict(ISSUE)
+		give_body(`- 取り込むブランチ: ${WIP_BRANCH}`)
+		await run_entry_adopt_branch.carry_verdict(ISSUE)
+		expect(wip_verdict_carry.carry).not.toHaveBeenCalled()
+
+		give_body(row_of(await head()))
+		await run_entry_adopt_branch.carry_verdict(ISSUE)
+		expect(wip_verdict_carry.carry).toHaveBeenCalledExactlyOnceWith(ISSUE, WIP_BRANCH)
+	})
 })
 
 describe('run_entry_adopt_branch.adopt — refusals', () => {

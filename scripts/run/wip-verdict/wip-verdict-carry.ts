@@ -18,6 +18,7 @@ import { wip_verdict_record, type VerdictRead, type VerdictRecord } from './wip-
 
 const SUCCESS = 0
 const VOUCHED = 'nothing to carry — this worktree already has a carried or attested review'
+const BRIEFED = 'a code brief is already open in this worktree'
 const RECORDED = 'the issue already has a review record'
 const REFUSED = 'review:record refused the recorded findings'
 const UNWRITTEN = 'the reviewed tree could not be recorded'
@@ -35,6 +36,14 @@ async function matched(branch: string): Promise<VerdictRead> {
 	const open = wip_verdict_here.open_finding(found.record.review.findings)
 
 	return open === undefined ? found : { miss: open }
+}
+
+// The mark never vouches beside a code pointer (`review_attest.is_vouched_on`), so nothing is carried
+// there. The pointer stays: the attestation check reads it.
+async function match_without_brief(checkout: ReviewCheckout, branch: string): Promise<VerdictRead> {
+	if (review_attest.read_pointer(checkout.root) !== undefined) return { miss: BRIEFED }
+
+	return await matched(branch)
 }
 
 // A review record this issue already has is never overwritten: it may hold a finding left open.
@@ -87,7 +96,7 @@ async function carried(issue: string, branch: string): Promise<string> {
 
 	if (is_reviewed(checkout)) return VOUCHED
 
-	const found = await matched(branch)
+	const found = await match_without_brief(checkout, branch)
 
 	if ('miss' in found) return `not reused — ${found.miss}`
 
