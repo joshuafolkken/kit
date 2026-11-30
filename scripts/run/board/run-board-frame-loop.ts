@@ -169,8 +169,14 @@ function is_over(frame_run: FrameRun, ports: FramePorts): boolean {
 }
 
 // The wake for `wake_ms`, no later than the next check where the second can end early on a switch.
+// No check comes within `CHECK_MS` before the wake: a browser's sleep takes the first display frame
+// near its due, so a check that close could take the frame the wake would draw on and show the
+// change a refresh late; a display that refreshes at least every `CHECK_MS` shows one between them.
+// The switch is still seen within `CHECK_MS` of the sleep's start, by the check or by the wake.
 function checked_wake(frame_run: FrameRun, now_ms: number, wake_ms: number): number {
-	return frame_run.is_current === undefined ? wake_ms : Math.min(wake_ms, now_ms + CHECK_MS)
+	if (frame_run.is_current === undefined || wake_ms - now_ms <= CHECK_MS) return wake_ms
+
+	return Math.min(now_ms + CHECK_MS, wake_ms - CHECK_MS)
 }
 
 // Whether a wake draws: the change it waited for reached, before `until_ms`, the moment it is drawn
