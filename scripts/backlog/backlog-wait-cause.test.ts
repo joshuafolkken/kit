@@ -142,32 +142,11 @@ describe('backlog_wait_cause — the stderr line round trip', () => {
 	})
 })
 
-describe('backlog_wait_cause.tag_of and numbers_of', () => {
-	it.each([
-		[{ ...NONE, chain: [10] }, 'chain'],
-		[{ ...NONE, gate: [11] }, 'gate'],
-		[{ ...NONE, chain: [10], gate: [11] }, 'chain+gate'],
-		[{ ...NONE, gate: [11], lane: [12] }, 'gate+lane'],
-		[{ ...NONE, publication: [13], lane: [12] }, 'publication+lane'],
-		[NONE, undefined],
-	])('tags %j as %s', (causes, tag) => {
-		expect(backlog_wait_cause.tag_of(causes)).toBe(tag)
-	})
-
+// The tag's spelling and reading are `backlog-wait-tag.test.ts`'s.
+describe('backlog_wait_cause.numbers_of', () => {
 	it('lists the chain, gate, publication and running-lane issues in that order', () => {
 		const causes = { chain: [10], gate: [11], publication: [13], lane: [12] }
 
 		expect(backlog_wait_cause.numbers_of(causes)).toStrictEqual([10, 11, 13, 12])
-	})
-})
-
-describe('backlog_wait_cause.causes_of_tag', () => {
-	it.each([
-		['lane', ['lane']],
-		['chain+gate+lane', ['chain', 'gate', 'lane']],
-		['solo', undefined],
-		['gate+other', undefined],
-	])('reads %s as %j', (tag, causes) => {
-		expect(backlog_wait_cause.causes_of_tag(tag)).toStrictEqual(causes)
 	})
 })
