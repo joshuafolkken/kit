@@ -1,8 +1,9 @@
-import { run_board_earlier } from './run-board-earlier'
+import { run_board_earlier_marks } from './run-board-earlier-marks'
 import type { BoardHeader } from './run-board-header'
 import { run_board_labels } from './run-board-labels'
-import { run_board_lane_time, type LaneTime } from './run-board-lane-time'
-import { run_board_layout, type BoardRow } from './run-board-layout'
+import { run_board_lane_elapsed, type LaneTime } from './run-board-lane-elapsed'
+import type { BoardRow } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 import type { ItemStatus } from './run-board-status'
 
 // A row's time column on `run:board`: how long it has run, and how wide the column is drawn.
@@ -12,7 +13,7 @@ const { span_of } = run_board_labels
 // A running row — an earlier run's lane too — runs until now; a settled one until its recorded end. A
 // child settled from the open listing has none, so it draws no time rather than one that keeps counting.
 function end_of(row: BoardRow, now_ms: number): number | undefined {
-	return run_board_earlier.is_live(row) ? now_ms : row.status?.ended_ms
+	return run_board_earlier_marks.is_live(row) ? now_ms : row.status?.ended_ms
 }
 
 // How long a row has run on a lane up to its end, net of the host's stops. A row whose launch rolled
@@ -20,7 +21,12 @@ function end_of(row: BoardRow, now_ms: number): number | undefined {
 function counted(status: ItemStatus | undefined, ended: number | undefined): LaneTime | undefined {
 	if (ended === undefined || status?.started_ms === undefined) return undefined
 
-	return run_board_lane_time.elapsed_of(status.spans ?? [], status.started_ms, ended, status.gaps)
+	return run_board_lane_elapsed.elapsed_of(
+		status.spans ?? [],
+		status.started_ms,
+		ended,
+		status.gaps,
+	)
 }
 
 // The stretch a recorded time reaches back from the row's end, for a row whose launch lies outside the
@@ -30,7 +36,7 @@ function reached_back(status: ItemStatus, recorded_ms: number): LaneTime | undef
 
 	if (ended_ms === undefined) return undefined
 
-	return run_board_lane_time.elapsed_of([], ended_ms - recorded_ms, ended_ms, gaps)
+	return run_board_lane_elapsed.elapsed_of([], ended_ms - recorded_ms, ended_ms, gaps)
 }
 
 // An ending written before joshuafolkken/kit#7866 recorded its time with the host's stops in it: they
@@ -45,7 +51,7 @@ function legacy(status: ItemStatus, recorded_ms: number): LaneTime {
 // The time the event that settled the row recorded (joshuafolkken/kit#4481): a settled row draws it
 // rather than counting again, so it keeps its time when its launch lies outside the run's span.
 function recorded(row: BoardRow): LaneTime | undefined {
-	const status = run_board_earlier.is_live(row) ? undefined : row.status
+	const status = run_board_earlier_marks.is_live(row) ? undefined : row.status
 
 	if (status?.elapsed_ms === undefined) return undefined
 
@@ -90,7 +96,10 @@ function stops_length(row: BoardRow, now_ms: number): number {
 
 // The most columns `measure` gives any active row or earlier run's lane in this frame.
 function widest(header: BoardHeader, measure: (row: BoardRow) => number): number {
-	const rows = run_board_layout.lane_rows(header.layout ?? run_board_layout.EMPTY_LAYOUT, [])
+	const rows = run_board_layout_rows.lane_rows(
+		header.layout ?? run_board_layout_rows.EMPTY_LAYOUT,
+		[],
+	)
 
 	return Math.max(0, ...rows.map((row) => measure(row)))
 }

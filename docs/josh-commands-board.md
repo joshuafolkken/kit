@@ -92,18 +92,20 @@ pnpm josh run:progress --interval 20 --repo joshuafolkken/app-kit --hours 4
 Draw a live board of the running backlogrun, redrawn every second.
 
 ```bash
-pnpm josh run:board                     # redraw until interrupted
-pnpm josh run:board --once              # one frame, then exit
-pnpm josh run:board --chat              # one frame for a chat, recorded as a progress report
-pnpm josh run:board --chat --fresh      # the same, read from scratch past the one-minute record
-pnpm josh run:board --every 5           # the --chat frame as a 📊 Progress Telegram every 5 minutes, until the run ends
-pnpm josh run:board --theme wopr        # the WOPR board, its opening, events and DEFCON
-pnpm josh run:board --theme trace       # the trace program’s rain and its TRACE gauge
-pnpm josh run:board --theme metalgear   # an alias: the codec board
-pnpm josh run:board --icons letters     # every icon as two-letter capitals
-pnpm josh run:board --sound off         # a silent board for this launch, the saved switch untouched
-pnpm josh run:board --once --timing     # one frame, then how long each phase of it took
-pnpm josh run:board --frame --mute      # one live frame, muted, at a fixed size
+pnpm josh run:board                                               # redraw until interrupted
+pnpm josh run:board --once                                        # one frame, then exit
+pnpm josh run:board --chat                                        # one frame for a chat, recorded as a progress report
+pnpm josh run:board --chat --fresh                                # the same, read from scratch past the one-minute record
+pnpm josh run:board --every 5                                     # the --chat frame as a 📊 Progress Telegram every 5 minutes, until the run ends
+pnpm josh run:board --theme wopr                                  # the WOPR board, its opening, events and DEFCON
+pnpm josh run:board --theme trace                                 # the trace program’s rain and its TRACE gauge
+pnpm josh run:board --theme metalgear                             # an alias: the codec board
+pnpm josh run:board --icons letters                               # every icon as two-letter capitals
+pnpm josh run:board --sound off                                   # a silent board for this launch, the saved switch untouched
+pnpm josh run:board --once --timing                               # one frame, then how long each phase of it took
+pnpm josh run:board --frame --mute                                # one live frame, muted, at a fixed size
+pnpm josh run:board --serve 7373                                  # the live board at http://127.0.0.1:7373/
+pnpm josh run:board --serve 7373 --allow-host board.example.com   # the same, also through a named tunnel on your own domain
 ```
 
 **Options:**
@@ -121,6 +123,10 @@ pnpm josh run:board --frame --mute      # one live frame, muted, at a fixed size
 - `--theme <value>` — drops an icon drawn beside the label that says what it marks (`CPU`, `QUEUED`), keeping one before a value (`CP 67%`): in a column’s rule its place is the rule, a heading reads `V -- NAME`, a row label moves into its place. One helper marks them (`run-board-label-pair.ts`); no theme and `--chat` draw as before.
 - `--sound <on|off>` — sets this launch's sound over the saved switch (`s`, below): `off` starts no sound, not even after `s`; `on` starts on. Neither reads nor writes `board.json`'s `sound`; without it the saved switch decides. A value other than `on` / `off`, or none, is refused with the usage. A pty with no screen (a measurement, a recording) launches with `--sound off`.
 - `--frame` — one live-form frame in a state its flags fix, for reading what only a live board draws; no frame record, cue or screen control (`run-board-frame-preview.ts`). `--notice <row state>` (`running`, `merged`, …) with `--issue <n>` and `--repeat` (`×2`) sets the notice; `--mute` draws `🔇`; `--columns` / `--rows` the size (120×40); `--ansi` keeps SGR.
+- `--serve <port>` — the live board in browsers in place of this terminal, its address printed: every browser gets the same board data over one port and draws it, keys and sound included, with the board’s own code, its settings kept in that browser; a splash, then buttons for a phone. Not with `--once`, `--chat`, `--every`, `--frame`.
+- `--host <address>` — with `--serve`, the address to bind; `127.0.0.1` (this machine only) without it.
+- `--allow-host <name>` — with `--serve`, one more `Host` name it answers; repeatable, `*.example.com` any name under it. By default it answers `127.0.0.1`, `localhost`, `[::1]`, the `--host` name and `*.trycloudflare.com`; any other `Host` (DNS rebinding) gets 403 naming it.
+- `--allow-host <name>` — a Cloudflare quick tunnel needs no option; a named tunnel on your own domain does (`--allow-host board.example.com`). A tunnelled board is visible to anyone with its URL: access control (Cloudflare Access) protects it, not this check.
 - `--timing` — after the `--once` frame, or once a live board leaves its screen, writes how long each phase of the first frame took (ms). `--chat`, `--every` and `--frame` ignore it.
 - `--timing` — on a live board, adds each kind of draw's max and median, then its main-thread stalls of 200 ms or more: their count, and the longest ten each with its length, the loop's stage that held it (`redraw` or `turn`), the GC within it and when it began (`at`, ms from the screen taken; `run-board-stall.ts`).
 - `--timing` — on a live board, `wake lag` is the stall probe’s lateness and `spin wake lag` each spinner wake’s past its due time: max, median and the wakes over 50 ms.

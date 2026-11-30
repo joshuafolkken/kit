@@ -19,6 +19,7 @@ import type { BoardLayout, BoardPlan } from './run-board-layout'
 import type { LocalRead } from './run-board-read'
 import type { BoardPorts, BoardState, DataPorts } from './run-board-state'
 import type { ThroughputRow } from './run-board-throughput'
+import { run_board_tick } from './run-board-tick'
 import { run_board_tick_draw, type Redraw } from './run-board-tick-draw'
 
 // What the `run:board` redraw suites share: the ports a test drives the board
@@ -149,6 +150,7 @@ function recording_ports(
 			frames.push(frame)
 		},
 		link: (text) => text,
+		tick: run_board_tick.tick,
 		is_tty: true,
 		form: 'screen',
 		mark: async () => {

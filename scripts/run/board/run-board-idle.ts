@@ -1,4 +1,5 @@
 import { lane_await } from '#scripts/lane/lane-await'
+import { run_board_fresh_reads } from './run-board-fresh-reads'
 
 // A lane is drawn stopped only once it has read idle for `lane_await.RECONFIRM_MS`: a boundary cut drops
 // the child's process for a moment before its resume takes over, and one bare probe cannot tell that
@@ -9,7 +10,7 @@ import { lane_await } from '#scripts/lane/lane-await'
 /** When each lane the last read found idle was first read so. */
 type IdleSince = ReadonlyMap<string, number>
 
-const NO_IDLE: IdleSince = new Map()
+const { NO_IDLE } = run_board_fresh_reads
 
 // The lanes read idle now, each keeping the moment it was first read so; a lane read working drops out.
 function since_of(before: IdleSince, idle: ReadonlyArray<string>, now_ms: number): IdleSince {

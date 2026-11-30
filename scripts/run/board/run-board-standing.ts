@@ -1,6 +1,6 @@
 import { styleText } from 'node:util'
 import { MS_PER_MINUTE } from '#scripts/lib/timeouts'
-import { run_progress_config } from '#scripts/run/progress/run-progress-config'
+import { run_progress } from '#scripts/run/progress/run-progress'
 import { run_board_header_time, type OutageHeader } from './run-board-header-time'
 import { run_board_labels } from './run-board-labels'
 import type { BoardNote } from './run-board-notes'
@@ -37,6 +37,7 @@ interface StandingHeader extends OutageHeader {
 	plan_error?: string | undefined
 	read_failed_ms?: number | undefined
 	read_error?: string | undefined
+	progress_interval_ms?: number | undefined
 }
 
 // One read failing: since when the board has drawn it stale, when it last failed, and why.
@@ -93,13 +94,9 @@ function offline_part(header: StandingHeader): string | undefined {
 	return age === undefined ? undefined : `${HEADER_ICONS.offline} ${span_of(age)}`
 }
 
-// Read once: the interval is the environment's or the repository's, which no frame changes.
-const gap: { ms?: number } = {}
-
-function gap_ms(): number {
-	gap.ms ??= run_progress_config.configured_interval_ms() * GAP_FACTOR
-
-	return gap.ms
+// The `run:progress` interval the display read (`run-board-display.ts`), the default where none was.
+function gap_ms(header: StandingHeader): number {
+	return (header.progress_interval_ms ?? run_progress.DEFAULT_INTERVAL_MS) * GAP_FACTOR
 }
 
 // A run past its `run:progress` interval and half again with no event — waiting or working alike; an
@@ -111,7 +108,7 @@ function heartbeat_part(header: StandingHeader): string | undefined {
 
 	const minutes = String(Math.floor(age / MS_PER_MINUTE))
 
-	return age > gap_ms() ? `${HEADER_ICONS.warning} no heartbeat ${minutes}′` : undefined
+	return age > gap_ms(header) ? `${HEADER_ICONS.warning} no heartbeat ${minutes}′` : undefined
 }
 
 // The state the slot says, the one that explains the others first: an outage stalls the reads and the

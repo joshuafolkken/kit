@@ -2,6 +2,7 @@ import { styleText } from 'node:util'
 import { run_board_fit } from './run-board-fit'
 import { run_board_labels, type Paint, type TextColor } from './run-board-labels'
 import { run_board_spot } from './run-board-spot'
+import type { BoardPorts } from './run-board-state'
 
 // The lamp panel of a themed `run:board` (joshuafolkken/kit#8236): from two columns past the throughput
 // rows' NOW, a `■` every other column up to the section's rule, on seven rows — the `24h` and `7d` rows,
@@ -75,6 +76,18 @@ function is_colored(): boolean {
 	return painted(shade_of(0), LAMP_MARK) !== LAMP_MARK
 }
 
+// The lamp panel a themed live board's theme lays its panel and area out by (joshuafolkken/kit#8236,
+// joshuafolkken/kit#8917): a live board — its rows typing, or the board live though they do not
+// (joshuafolkken/kit#8674) — in a theme, on a terminal drawing color. Where it shows it runs over the
+// usage rule's row too (joshuafolkken/kit#8702).
+function shows_panel(
+	ports: Pick<BoardPorts, 'types_rows' | 'is_live' | 'theme' | 'is_tty'>,
+): boolean {
+	const is_live = ports.types_rows === true || ports.is_live === true
+
+	return is_live && ports.theme !== undefined && ports.is_tty && is_colored()
+}
+
 // Where the row at `row` starts its panel, out until the frame's lamps are placed.
 function start_of(row: number): string {
 	return lamp_text(row, false, LAMP_START)
@@ -137,6 +150,7 @@ const run_board_lamps = {
 	lamp_text,
 	place_of,
 	rule_started,
+	shows_panel,
 	start_column,
 	start_of,
 }

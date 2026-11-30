@@ -1,12 +1,10 @@
-import type { Fetch } from './run-board-fetch'
+import { run_board_data_received } from './run-board-data-received'
 import type { GatherRead } from './run-board-gather'
 import { run_board_github } from './run-board-github'
 import type { LocalRead } from './run-board-read'
 import {
 	run_board_state,
 	type BoardData,
-	type BoardState,
-	type BoardView,
 	type DataPorts,
 	type DataPost,
 	type FetchKey,
@@ -20,13 +18,10 @@ import { run_board_thanks } from './run-board-thanks'
 // redraw reads nothing; a single frame steps it where it draws (`run-board-tick.ts`). Both take the
 // same reads.
 
-const { FRESH_DATA, FRESH_VIEW } = run_board_state
+const { FRESH_DATA } = run_board_state
 const { gather_github } = run_board_github
 const { gather_thanks } = run_board_thanks
-const NO_ANSWER: ReturnType<Fetch<never>['answer']> = undefined
-// A read the worker still waits on, held on the board's side only so the frame says so; it never
-// lands there, since the board's side folds nothing in.
-const IN_FLIGHT: Fetch<never> = { landed: Promise.resolve(), answer: () => NO_ANSWER }
+const { received, view_for } = run_board_data_received
 const FETCH_KEYS: ReadonlyArray<FetchKey> = [
 	'plan_fetch',
 	'closed_fetch',
@@ -127,26 +122,6 @@ function posted(data: BoardData): DataPost {
 	}
 }
 
-function held(in_flight: ReadonlyArray<FetchKey>, key: FetchKey): Fetch<never> | undefined {
-	return in_flight.includes(key) ? IN_FLIGHT : undefined
-}
-
-// The posted data over the reads it was posted beside.
-function received(post: DataPost, read: GatherRead): BoardData {
-	const { in_flight, ...kept } = post
-
-	return {
-		...kept,
-		...read,
-		plan_fetch: held(in_flight, 'plan_fetch'),
-		closed_fetch: held(in_flight, 'closed_fetch'),
-		thanks_fetch: held(in_flight, 'thanks_fetch'),
-		rate_limit_fetch: held(in_flight, 'rate_limit_fetch'),
-		issue_count_fetch: held(in_flight, 'issue_count_fetch'),
-		pinned_fetch: held(in_flight, 'pinned_fetch'),
-	}
-}
-
 // The posted data a worker started again begins from: the reads the last worker had in flight died
 // with it, so none is held and each is asked again at once rather than after its interval.
 function relaunched(post: DataPost): DataPost {
@@ -155,12 +130,6 @@ function relaunched(post: DataPost): DataPost {
 	for (const key of post.in_flight) data = { ...data, ...UNASKED[key] }
 
 	return data
-}
-
-// What the frame keeps from the last redraw: all of it on the same run, none on a different one, so
-// no spinner, typing, sound or baseline of the previous run carries over.
-function view_for(state: BoardState, data: BoardData): BoardView {
-	return state.run_started_ms === data.run_started_ms ? state : FRESH_VIEW
 }
 
 const run_board_data = { posted, received, relaunched, step, view_for }

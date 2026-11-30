@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
-import type { Grid } from './run-board-theme-host-types'
+import type { Cell, Grid } from './run-board-theme-host-types'
 import { run_board_theme_wopr_data } from './run-board-theme-wopr-data'
 import { run_board_theme_wopr_fixture } from './run-board-theme-wopr-fixture'
 import { run_board_theme_wopr_idle } from './run-board-theme-wopr-idle'
@@ -177,9 +177,13 @@ describe('run_board_theme_wopr_idle — code on every tick', () => {
 const [{ y: RULE_Y } = { y: 0 }] = WOPR.rule_cells
 const OFF_RULE_Y = RULE_Y - 1
 
-// A board of blanks with `cells` set on it, its text given its roles at rest.
+// A board of blanks as wide as its widest set cell, with `cells` set on it, its text given its roles
+// at rest. A cell is set only within a row (`set_cell`), so each row is blanks to begin with.
 function rest_of(cells: ReadonlyArray<[y: number, x: number, ch: string, style: string]>): Grid {
-	const grid: Grid = Array.from({ length: RULE_Y + 1 }, () => [])
+	const width = Math.max(...cells.map(([, x]) => x)) + 1
+	const grid: Grid = Array.from({ length: RULE_Y + 1 }, () =>
+		Array.from({ length: width }, (): Cell => [' ', '']),
+	)
 
 	for (const [y, x, ch, style] of cells) set_cell(grid, { y, x }, [ch, style])
 	rest_roles(WOPR, grid)

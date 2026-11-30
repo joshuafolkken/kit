@@ -8,6 +8,9 @@ import type { KeyInput } from './run-board-keys'
 import { run_board_labels } from './run-board-labels'
 import { run_board_live } from './run-board-live'
 import { run_board_paint } from './run-board-paint'
+import type { BoardPlayer } from './run-board-sound-desk'
+import { run_board_sound_typing } from './run-board-sound-typing'
+import type { BoardPorts } from './run-board-state'
 
 // Demo mode on a live board ends the frame on its own footer — the work picked and every key, the
 // picked work's lit — in place of the legend and the footer, and leaving it brings both back.
@@ -37,6 +40,7 @@ const STAT_ROW =
 
 afterEach(() => {
 	vi.unstubAllEnvs()
+	vi.unstubAllGlobals()
 })
 
 // A keyboard `type` hands keys to, its sound switch on and each switch it saves pushed to `saved`.
@@ -82,11 +86,17 @@ function sound_click(screen: Cells): string {
 }
 
 // The board watched while `presses` are typed, one as each redraw begins; the screen as each redraw
-// began — the one after a press shows what that press drew — and the one the board left.
+// began — the one after a press shows what that press drew — and the one the board left; in a pane of
+// `size`, each sound switch saved pushed to `saved`, `extra` the ports laid over the harness's.
+interface Watch {
+	size?: TerminalSize
+	saved?: Array<boolean>
+	extra?: Partial<BoardPorts>
+}
+
 async function watched(
 	presses: ReadonlyArray<Press>,
-	size: TerminalSize = PANE,
-	saved: Array<boolean> = [],
+	{ size = PANE, saved = [], extra = {} }: Watch = {},
 ): Promise<Array<Cells>> {
 	vi.stubEnv('FORCE_COLOR', '3')
 	const board = harness(LOCAL, [plan_titled('a')])
@@ -95,6 +105,7 @@ async function watched(
 	const ports = {
 		...board.ports,
 		...RGB,
+		...extra,
 		keys: input,
 		size: () => size,
 		enter_stage: (stage: string) => {
@@ -177,8 +188,8 @@ describe('run_board_live.watch demo mode footer', () => {
 	})
 
 	it('keeps the selector whole in a pane too short for the board', async () => {
-		const [, normal] = await watched([''], SHORT)
-		const [, entered] = await watched(['/'], SHORT)
+		const [, normal] = await watched([''], { size: SHORT })
+		const [, entered] = await watched(['/'], { size: SHORT })
 		const lines = entered === undefined ? [] : lines_of(entered)
 
 		expect(normal === undefined ? [] : lines_of(normal)).not.toHaveLength(0)
@@ -195,7 +206,7 @@ describe('run_board_live.watch key line click', () => {
 	it('flips and saves the sound for a click on the key line’s s: sound', async () => {
 		const saved: Array<boolean> = []
 
-		await watched(['', sound_click], PANE, saved)
+		await watched(['', sound_click], { saved })
 
 		expect(saved).toStrictEqual([false])
 	})
@@ -210,5 +221,73 @@ describe('run_board_live.watch demo mode footer naming what plays', () => {
 		expect(has(wopr, '  [1] WOPR - [S] IDLE')).toBe(true)
 		expect(has(noticed, '  [1] WOPR - [W] NOTICE')).toBe(true)
 		expect(has(picked, '  [2] trace - [s] IDLE')).toBe(true)
+	})
+})
+
+const NODE_TIMERS = { setTimeout, setInterval, clearTimeout }
+
+// A browser's timers over this process's: each id a plain number — no `unref`, no `ref` — cleared by
+// that number; every id handed out pushed to `armed`.
+function browser_timers(armed: Array<number>): Record<string, unknown> {
+	const live = new Map<number, ReturnType<typeof setTimeout>>()
+
+	function held(handle: ReturnType<typeof setTimeout>): number {
+		const id = armed.length + 1
+
+		armed.push(id)
+		live.set(id, handle)
+
+		return id
+	}
+
+	function clear(id: unknown): void {
+		if (typeof id === 'number') NODE_TIMERS.clearTimeout(live.get(id))
+	}
+
+	return {
+		setTimeout: (fire: () => void, ms?: number) => held(NODE_TIMERS.setTimeout(fire, ms)),
+		setInterval: (fire: () => void, ms?: number) => held(NODE_TIMERS.setInterval(fire, ms)),
+		clearTimeout: clear,
+		clearInterval: clear,
+	}
+}
+
+// A board that sounds: its trill and every event's sound handed to a player that records the files.
+function sounded(started: Array<string>): Partial<BoardPorts> {
+	function start(file: string): void {
+		started.push(file)
+	}
+
+	const player: BoardPlayer = {
+		start,
+		loop: start,
+		stop_all: () => undefined,
+		close: () => undefined,
+		prepare: () => undefined,
+		opening: () => undefined,
+		delay_ms: () => 0,
+	}
+	const typing_sound = run_board_sound_typing.typing_sound({ file: () => 'trill', start })
+
+	return { player, typing_sound }
+}
+
+// joshuafolkken/kit#9182: a browser's timer has no `unref`; a call of it in the typing's timer stopped
+// a served board's frame loop as the NOTICE and the ROW typed.
+describe('run_board_live.watch demo keys on a browser’s timers', () => {
+	it('keeps drawing through the NOTICE and the ROW, its timers plain numbers', async () => {
+		const armed: Array<number> = []
+		const started: Array<string> = []
+		const presses = ['/', '1', 'w', 'd', 'w', 'd']
+		const timers = Object.entries(browser_timers(armed))
+
+		for (const [name, timer] of timers) vi.stubGlobal(name, timer)
+		const screens = await watched(presses, { extra: sounded(started) })
+
+		expect(screens.length).toBeGreaterThan(presses.length)
+		expect([has(screens[3], '[W] NOTICE'), has(screens[4], '[D] ROW')]).toStrictEqual([true, true])
+		expect(armed).not.toHaveLength(0)
+		// The trill typed, so its stop timer was armed on the browser's timers.
+		expect(started.some((file) => file.includes(run_board_sound_typing.NAME))).toBe(true)
 	})
 })

@@ -5,6 +5,7 @@ import { BUNDLED_COMMAND_DIRECTORY, josh_in_process } from '#scripts/josh/josh-i
 import { run_board_worker_entry } from '#scripts/run/board/run-board-worker-entry'
 import { cost_audit_read_pool } from '#tools/cost-audit/cost-audit-read-pool'
 import { build } from 'esbuild'
+import { build_board_web } from './build-board-web'
 import { build_inputs, place_build, source_recorder } from './build-hooks'
 import { bundle_flag } from './bundle-flag'
 import { hook_bundle_stamp } from './hook-bundle-stamp'
@@ -60,12 +61,13 @@ async function build_commands(out_directory: string = OUT_DIR): Promise<string> 
 		write: false,
 		plugins: [source_recorder(sources, source_location(out_directory))],
 	})
+	const placed = [...files, ...(await build_board_web(out_directory, sources))]
 	const stamp = hook_bundle_stamp.stamp_text(
 		sources,
-		files.map((file) => file.path),
+		placed.map((file) => file.path),
 	)
 
-	place_build(out_directory, files, stamp)
+	place_build(out_directory, placed, stamp)
 
 	return out_directory
 }

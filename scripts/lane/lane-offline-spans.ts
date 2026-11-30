@@ -1,4 +1,5 @@
-import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
+import { run_event_kind } from '#scripts/run/event/run-event-kind'
+import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import type { LaneSpan } from './lane-net-time'
 
 // The network outages `lane-offline.ts` records (joshuafolkken/kit#7867), read back from its `offline` /
@@ -9,7 +10,7 @@ import type { LaneSpan } from './lane-net-time'
 // the last tick that saw it, whichever is first: a drive that stopped (or crashed) mid-outage leaves it
 // closed where its sampler last looked, never open across the lanes that came after.
 
-const { EVENT_KIND } = run_event_stream
+const { EVENT_KIND } = run_event_kind
 
 // The load sampler's tick (`lane-sampler.ts`), owned here so an outage's bound and the probe's period
 // cannot drift apart.

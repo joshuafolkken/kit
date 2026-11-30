@@ -1,3 +1,4 @@
+import { unref_timer } from '#scripts/lib/unref-timer'
 import { run_board_sound_player, type Playing, type StartHandlers } from './run-board-sound-player'
 import type { Note } from './run-board-sound-synth'
 import { run_board_sound_wav } from './run-board-sound-wav'
@@ -79,9 +80,7 @@ interface Held {
 }
 
 function after(ms: number, fire: () => void): () => void {
-	const timer = setTimeout(fire, ms)
-
-	timer.unref()
+	const timer = unref_timer.detached(setTimeout(fire, ms))
 
 	return () => {
 		clearTimeout(timer)
@@ -247,6 +246,7 @@ function typing_sound(ports: TypingPorts = DEFAULT_PORTS): TypingSound {
 }
 
 const run_board_sound_typing = {
+	DEFAULT_PORTS,
 	NAME,
 	NOTES,
 	TELETYPE,
