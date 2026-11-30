@@ -27,6 +27,22 @@ const DECLARED = /このセッション(?:は|では)起票せずに/u
 const END = '起票せずにモードを終了'
 const RECORD_FILE = 'no-filing-declaration.json'
 
+// **The person approves a dependency by name** (joshuafolkken/kit#9217): a line of their own prompt
+// that is the phrase and package names only; any other word on it approves nothing. The names share
+// the declaration's life — `END` and a resume drop them — and stay after use, so a failed add can be
+// retried.
+const APPROVE = '依存の追加を承認'
+const APPROVING_LINE = new RegExp(`^${APPROVE}[:：](.+)$`, 'gmu')
+const NAME_SEPARATOR = /[\s,、。]+/u
+const PACKAGE_NAME = /^(?:@[a-z\d][\w.-]*\/)?[a-z\d][\w.-]*$/u
+const APPROVAL_FILE = 'approved-packages.json'
+// Pasted text and a harness notification arrive wrapped in a tag, which `own_words` keeps. The whole
+// prompt approves nothing then: text inside the wrapper could forge its closing tag.
+const WRAPPED = /<\/?[a-z][\w-]*[\s>]/u
+// `own_words` removes a quotation closed on its line; a mark still there opens or closes one that
+// spans lines, so the prompt approves nothing either.
+const OPEN_QUOTE = /[「」『』“”"']/u
+
 const PROMPT_SCHEMA = z.object({
 	hook_event_name: z.literal('UserPromptSubmit'),
 	prompt: z.string(),
@@ -38,9 +54,48 @@ const RESUME_SCHEMA = z.object({
 	transcript_path: z.string().min(1),
 })
 const RECORD_SCHEMA = z.object({ declaration: z.string().min(1) })
+const APPROVAL_SCHEMA = z.array(z.string())
 
-function record_path(transcript_path: string): string {
-	return path.join(transcript_path.replace(/\.jsonl$/u, ''), RECORD_FILE)
+function record_path(transcript_path: string, file_name: string = RECORD_FILE): string {
+	return path.join(transcript_path.replace(/\.jsonl$/u, ''), file_name)
+}
+
+function clear(transcript_path: string): void {
+	rmSync(record_path(transcript_path), { force: true })
+	rmSync(record_path(transcript_path, APPROVAL_FILE), { force: true })
+}
+
+function approved_packages(transcript_path: string): ReadonlySet<string> {
+	const file_path = record_path(transcript_path, APPROVAL_FILE)
+	if (!existsSync(file_path)) return new Set()
+	const parsed = APPROVAL_SCHEMA.safeParse(
+		json_value.parse_or_undefined(readFileSync(file_path, 'utf8')),
+	)
+
+	return new Set(parsed.data)
+}
+
+function line_packages(names: string): Array<string> {
+	const packages = names.split(NAME_SEPARATOR).filter((name) => name !== '')
+
+	return packages.every((name) => PACKAGE_NAME.test(name)) ? packages : []
+}
+
+function approving_packages(prompt: string): Array<string> {
+	const own_words = unasked_filing.own_words(prompt)
+	if (WRAPPED.test(prompt) || OPEN_QUOTE.test(own_words)) return []
+
+	return [...own_words.matchAll(APPROVING_LINE)].flatMap(([, names = '']) => line_packages(names))
+}
+
+function record_approval(prompt: string, transcript_path: string): void {
+	const packages = approving_packages(prompt)
+	if (packages.length === 0) return
+	const file_path = record_path(transcript_path, APPROVAL_FILE)
+	const approved = new Set([...approved_packages(transcript_path), ...packages])
+
+	mkdirSync(path.dirname(file_path), { recursive: true })
+	writeFileSync(file_path, JSON.stringify([...approved]))
 }
 
 function declaration(transcript_path: string): string | undefined {
@@ -80,7 +135,8 @@ function declaring_line(prompt: string): string | undefined {
 
 function settle(prompt: string, transcript_path: string): string | undefined {
 	const file_path = record_path(transcript_path)
-	if (is_ending(prompt)) rmSync(file_path, { force: true })
+	if (is_ending(prompt)) clear(transcript_path)
+	else record_approval(prompt, transcript_path)
 	const declared = declaring_line(prompt)
 	if (declared === undefined) return declaration(transcript_path)
 	mkdirSync(path.dirname(file_path), { recursive: true })
@@ -93,7 +149,7 @@ function settle(prompt: string, transcript_path: string): string | undefined {
 function update(raw_payload: string): string | undefined {
 	const value = json_value.parse_or_undefined(raw_payload)
 	const resumed = RESUME_SCHEMA.safeParse(value)
-	if (resumed.success) rmSync(record_path(resumed.data.transcript_path), { force: true })
+	if (resumed.success) clear(resumed.data.transcript_path)
 	const submitted = PROMPT_SCHEMA.safeParse(value)
 	if (!submitted.success) return undefined
 
@@ -124,6 +180,8 @@ async function end_on_resume(
 }
 
 const no_filing_declaration = {
+	APPROVE,
+	approved_packages,
 	DECLARE,
 	END,
 	end_on_resume,

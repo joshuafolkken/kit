@@ -10,6 +10,7 @@ const GH_API_WRITE = 'a `gh api` call other than GET'
 const INSTALL = '`install`, a dependency change'
 const ADD = '`add`, a dependency change'
 const JOSH_GIT = '`josh git`'
+const JOSH_OVERRIDES = '`josh overrides`'
 const GIT_REFLOG = '`git reflog`'
 const EXPANSION = 'an expansion that may spell a write'
 const CONFIG_REWRITE = 'rewrites its configuration'
@@ -47,6 +48,10 @@ const REFUSED: ReadonlyArray<readonly [string, string]> = [
 	['pnpm josh ship Title', '`josh ship`'],
 	['pnpm josh followup 1', '`josh followup`'],
 	['pnpm josh latest', '`josh latest`'],
+	// joshuafolkken/kit#9217: only `--diff` alone reads.
+	['pnpm josh overrides', JOSH_OVERRIDES],
+	['pnpm josh overrides --save', JOSH_OVERRIDES],
+	['pnpm josh overrides --diff HEAD --save', JOSH_OVERRIDES],
 	// joshuafolkken/kit#9219: outside a producer's own worktree, a consultation shell deletes nothing.
 	['pnpm josh git:remove src/unused.ts', '`josh git:remove`, a shared-state write'],
 	// joshuafolkken/kit#6586 review round 1: the writes the first deny-list let through.
@@ -118,6 +123,7 @@ const RUNS: ReadonlyArray<string> = [
 	'npm --prefix web test',
 	'pnpm josh tree:status',
 	'pnpm josh ship --log 1',
+	'pnpm josh overrides --diff HEAD',
 	'pnpm josh check',
 	'pnpm josh run:handoff',
 	'pnpm josh issue:comment 1 --body x',
