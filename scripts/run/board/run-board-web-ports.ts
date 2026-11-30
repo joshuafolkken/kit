@@ -116,8 +116,8 @@ function controls_of(board: WebBoard): Controls {
 		demo: (toggle) => {
 			pressed.toggle = toggle
 		},
-		shown: (theme, is_demo) => {
-			page.state({ theme, demo: is_demo })
+		shown: (theme, is_demo, effect = '') => {
+			page.state({ theme, demo: is_demo, effect })
 		},
 	}
 }

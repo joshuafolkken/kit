@@ -5,7 +5,9 @@ import { run_board_demo_keys } from './run-board-demo-keys'
 // mode, they stand left of the controls' column in the keys' own keyboard rows — `Q W E` above
 // `A S D`, the lower row level with the theme button — and a tap types the key into the page's terminal,
 // the path a key press takes, so a button and its key are one. Which keys play what is the board's
-// own table (`run-board-demo-keys.ts`); the page holds only where each key sits on a keyboard.
+// own table (`run-board-demo-keys.ts`); the page holds only where each key sits on a keyboard. The key
+// the board says it last played — a tap's or a keyboard's alike, one key path — stands pressed, in the
+// theme menu's checked look, until another is played or demo mode is left.
 
 // A keyboard's letter rows, top to bottom: a play key's row and place among its row's buttons.
 const KEYBOARD_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']
@@ -35,7 +37,7 @@ function button_html({ key, name }: DemoButton): string {
 	const letter = key.toUpperCase()
 	const label = escaped(`${letter} — ${name}`)
 
-	return `<button type="button" data-key="${escaped(key)}" aria-label="${label}">${escaped(letter)}</button>`
+	return `<button type="button" data-key="${escaped(key)}" aria-label="${label}" aria-pressed="false">${escaped(letter)}</button>`
 }
 
 // One row of the buttons, hidden until the board enters demo mode.
@@ -58,6 +60,7 @@ const DEMO_KEYS_STYLE = `
 .controls-row[hidden], .demo-keys[hidden] { display: none; }
 .demo-keys { display: flex; gap: 8px; }
 #controls .demo-keys button { width: 44px; padding: 0; }
+#controls .demo-keys button[aria-pressed="true"] { background: rgba(255, 255, 255, .16); }
 .controls-row.no-full { padding-right: 52px; }
 `
 

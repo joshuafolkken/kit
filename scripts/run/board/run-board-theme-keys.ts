@@ -23,7 +23,8 @@ import {
 // ending, and every other key — the folds, the sound switch — is taken by it. Leaving it after a switch
 // keeps the new theme and saves it as `JOSH_BOARD_THEME` in `.env`, that line alone.
 
-const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, THEME_KEYS, theme_index } = run_board_demo_keys
+const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, THEME_KEYS, effect_name, theme_index } =
+	run_board_demo_keys
 const NOTICE_EVENT: DemoKey = 'n'
 const NOTICE_CUE: CueName = 'alert'
 const { THEME_VALUES, play_part, take_keys, tick_at } = run_board_theme_run
@@ -38,9 +39,9 @@ interface ThemeKeyPorts {
 	keys?: () => KeyReading | undefined
 	// Where the board's sounds are played (`run-board-sound-desk.ts`); none, this machine.
 	player?: BoardPlayer | undefined
-	// Told the theme shown and whether demo mode is on, as a key or a pick changes either
-	// (`run-board-keys.ts` → `Controls`).
-	shown?: ((value: ThemeValue, is_demo: boolean) => void) | undefined
+	// Told the theme shown, whether demo mode is on and the play key it last played, as a key or a pick
+	// changes any (`run-board-keys.ts` → `Controls`).
+	shown?: Controls['shown']
 }
 
 // The keys as read, once `read_keys` has returned them; the claim and the quitter are made before.
@@ -52,7 +53,12 @@ type DemoPress = (run: ThemeRun, key: string, now_ms: number) => boolean
 
 // Who watches the board's controls told what it shows now.
 function told(run: ThemeRun, ports: ThemeKeyPorts): void {
-	ports.shown?.(run.value, run.demo !== undefined)
+	ports.shown?.(run.value, run.demo !== undefined, run.demo?.effect)
+}
+
+// A play key played is the effect demo mode shows; a work's key leaves the effect as it was.
+function played(run: ThemeRun, key: string): void {
+	if (run.demo !== undefined && effect_name(key) !== undefined) run.demo.effect = key
 }
 
 // The work shown from here on, on its idle board.
@@ -140,6 +146,7 @@ function pressed(run: ThemeRun, key: string, ports: ThemeKeyPorts): void {
 	const before = run.part
 
 	if (!press_demo(run, key, ports.now())) return
+	played(run, key)
 	run_board_theme_run.switched(run)
 	replaced(run, before, ports)
 	cued(run, key, ports)

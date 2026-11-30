@@ -43,13 +43,14 @@ interface KeyInput {
 // joshuafolkken/kit#9182: a board worked by more than its keys — a served page's buttons
 // (`run-board-serve-controls.ts`). `sound` is handed the sound switch's flip and `theme` what shows a theme
 // by its value, each to call where a key would be pressed, so a button and its key are one switch;
-// `demo` is handed what enters demo mode and leaves it, as its key does; `shown` is told the theme shown
-// and whether demo mode is on, each time a key or a pick changes either.
+// `demo` is handed what enters demo mode and leaves it, as its key does; `shown` is told the theme shown,
+// whether demo mode is on and the play key it last played (none until one is, and out of demo mode),
+// each time a key or a pick changes any.
 interface Controls {
 	sound?: (flip: () => void) => void
 	theme?: (show: (value: Theme | '') => void) => void
 	demo?: (toggle: () => void) => void
-	shown?: (value: Theme | '', is_demo: boolean) => void
+	shown?: (value: Theme | '', is_demo: boolean, effect: string | undefined) => void
 }
 
 // What `intercept` hands each chunk of keys to; a taker that needs no key reads none.

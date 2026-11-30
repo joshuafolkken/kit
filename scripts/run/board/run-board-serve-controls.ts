@@ -129,7 +129,7 @@ const board_controls = (() => {
 	const full_button = by_id('fullscreen-button')
 	const full_row = by_id('fullscreen-row')
 	const demo_item = document.createElement('button')
-	const shown = { theme: '', is_demo: false, sound: true, zoom: USUAL }
+	const shown = { theme: '', is_demo: false, effect: '', sound: true, zoom: USUAL }
 	let ports
 	let asleep
 
@@ -191,10 +191,14 @@ const board_controls = (() => {
 		full_button.setAttribute('aria-pressed', String(document.fullscreenElement !== null && document.fullscreenElement !== undefined))
 	}
 
-	// Demo mode's play keys, shown while the board is in it. Where full screen is not offered its row
-	// still holds the upper keys, over the lower ones, and is gone with them out of demo mode.
+	// Demo mode's play keys, shown while the board is in it, the one it last played pressed. Where full
+	// screen is not offered its row still holds the upper keys, over the lower ones, and is gone with them
+	// out of demo mode.
 	function draw_demo() {
 		for (const group of root.querySelectorAll('.demo-keys')) group.hidden = !shown.is_demo
+		for (const key of root.querySelectorAll('.demo-keys button')) {
+			key.setAttribute('aria-pressed', String(shown.is_demo && key.dataset.key === shown.effect))
+		}
 		full_row.hidden = full_button.hidden && !shown.is_demo
 		full_row.classList.toggle('no-full', full_button.hidden)
 	}
@@ -320,6 +324,7 @@ const board_controls = (() => {
 	function state(message) {
 		if (typeof message.theme === 'string') shown.theme = message.theme
 		if (typeof message.demo === 'boolean') shown.is_demo = message.demo
+		if (typeof message.effect === 'string') shown.effect = message.effect
 		if (typeof message.sound === 'boolean') shown.sound = message.sound
 		draw_theme()
 		draw_sound()
