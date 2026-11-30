@@ -26,14 +26,37 @@ const FINISH_WORDS: ReadonlyArray<RegExp> = [
 	/\b(?:commit|finish)\b/iu,
 	/\b(?:kickoff|halfrun|prrun|fullrun|backlogrun)\b/u,
 ]
-// A finish word the user negated is no call. The negation governs the word itself: it stands right
-// before it ("don't commit"), or "not yet" follows within the clause ("commit it not yet"), or a
-// Japanese negation follows after at most two particles ("commit wa mada"). A negation elsewhere
-// ("don't wait, commit it", or one past a comma) leaves the call standing.
+// A guard against a quote that plainly says "not now", not a parser: the main line still decides
+// whether the user called the finish. A finish word is negated only where the negation governs it.
+// English: "don't" / "do not" / "not yet" / "never" / "hold off (on)" / "wait to|with|on" right before
+// it, or "not yet" after it within the clause. Japanese: one of the negative morphemes below right
+// after the finish stem, through at most two particles and a form of the verb "to do". A negation
+// elsewhere ("don't wait, commit it", or one that belongs to a later word) leaves the call standing.
+// The prohibitive particle counts only at a clause end (or before the emphatic particle), so the
+// polite imperative stays a call. The rows each phrase takes: `producer-brief.test.ts`.
+const NEGATIVE_MORPHEMES: ReadonlyArray<string> = [
+	'ない',
+	'なく',
+	'なかっ',
+	'ず',
+	'ぬ',
+	'まい',
+	'ません',
+	'不要',
+	'なし',
+	'まだ',
+	'やめ',
+	'待っ',
+	'保留',
+	'な(?![^\\s、。,.!！?？よ])',
+]
 const NEGATED_FINISH: ReadonlyArray<RegExp> = [
-	/\b(?:don't|do not|not yet|never)\s+(?:commit|finish)\b/iu,
+	/\b(?:don't|do not|not yet|never|hold off(?: on)?|wait (?:to|with|on))\s+(?:the\s+)?(?:commit|finish)\b/iu,
 	/\b(?:commit|finish)\b[^.,;:!?—]{0,12}\bnot yet\b/iu,
-	/(?:仕上げ|コミット)[はをもの]{0,2}(?:しない|せず|まだ|不要|なし)/u,
+	new RegExp(
+		`(?:仕上げ|コミット)[はをもの]{0,2}(?:し|する|さ|せ)?(?:${NEGATIVE_MORPHEMES.join('|')})`,
+		'u',
+	),
 ]
 const DEFERRED: ReadonlyArray<string> = [
 	'- Do not run the tests, `pnpm josh gate` or the pre-commit review: they wait for the finish. Build the change and check it by running it.',

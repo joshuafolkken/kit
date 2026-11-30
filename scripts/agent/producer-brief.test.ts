@@ -10,13 +10,24 @@ const QUOTE_FLAG = '--tests-now-quote'
 const BARE_FLAG = '--tests-now'
 const FINISH_FLAG = '--finish-quote'
 const MAIN_LINE_WISH = 'the main line’s own wish'
-const REFUSES_TITLE = 'refuses %s and prints no brief'
 const USER_WORDS = 'テストと gate も'
 const DEFERRED_LINE = 'they wait for the finish'
 const FINISH_ITEM_LINE = 'report it as a finish item; do not fix it now'
 
 function printed(): string {
 	return vi.mocked(console.info).mock.calls.flat().join('\n')
+}
+
+// A row: what the quote is, and the quote.
+type Refused = readonly [string, string]
+
+// Each quote passed with `flag` refused with `refusal`, and no brief printed.
+function refuses_each(flag: string, refusal: string, rows: ReadonlyArray<Refused>): void {
+	it.each(rows)('refuses %s and prints no brief', (_name, quote) => {
+		expect(producer_brief.run([NAME, flag, quote])).toBe(1)
+		expect(console.error).toHaveBeenCalledWith(expect.stringContaining(refusal))
+		expect(console.info).not.toHaveBeenCalled()
+	})
 }
 
 beforeEach(() => {
@@ -56,16 +67,12 @@ describe('producer_brief.run — the user asked for the tests now', () => {
 		expect(printed()).not.toContain(FINISH_ITEM_LINE)
 	})
 
-	it.each([
+	refuses_each(QUOTE_FLAG, 'is not a request', [
 		[MAIN_LINE_WISH, 'run tests, lint and the type check now'],
 		['a deferral', 'テストと gate も後回しで'],
 		['a quoted request', '「テストと gate も」'],
 		['a blank quote', ' '],
-	])(REFUSES_TITLE, (_name, quote) => {
-		expect(producer_brief.run([NAME, QUOTE_FLAG, quote])).toBe(1)
-		expect(console.error).toHaveBeenCalledWith(expect.stringContaining('is not a request'))
-		expect(console.info).not.toHaveBeenCalled()
-	})
+	])
 })
 
 // 2026-11-30: the user's policy — the finish is done in the session, so the run only lands the branch.
@@ -80,6 +87,31 @@ const FINISH_CALLS: ReadonlyArray<string> = [
 	'no questions, finish it',
 	'No, commit.',
 	'コミットしてレビューなしで',
+	'仕上げて',
+	'仕上げを進めて',
+	'コミットして',
+	'仕上げなさい',
+]
+
+// The person's words negating the finish word itself.
+const NEGATED_CALLS: ReadonlyArray<string> = [
+	'コミットはまだしないで',
+	'仕上げは不要',
+	"don't commit yet",
+	'まだ仕上げないで',
+	'仕上げずに置いておいて',
+	'仕上げなくていい',
+	'仕上げない',
+	'仕上げないで',
+	'仕上げずに',
+	'コミットしない',
+	'コミットはしないで',
+	'コミットするな',
+	'コミットしなくていい',
+	'コミットはまだ',
+	'仕上げは待って',
+	'hold off on the commit',
+	'wait to finish',
 ]
 
 describe('producer_brief.run — the user called for the finish', () => {
@@ -92,17 +124,11 @@ describe('producer_brief.run — the user called for the finish', () => {
 		expect(printed()).not.toContain(FINISH_ITEM_LINE)
 	})
 
-	it.each([
+	refuses_each(FINISH_FLAG, 'call for the finish', [
 		[MAIN_LINE_WISH, 'run everything now'],
 		['a quoted call', '「仕上げ」'],
-		['a negated Japanese call', 'コミットはまだしないで'],
-		['a finish called off in Japanese', '仕上げは不要'],
-		['a negated English call', "don't commit yet"],
-	])(REFUSES_TITLE, (_name, words) => {
-		expect(producer_brief.run([NAME, FINISH_FLAG, words])).toBe(1)
-		expect(console.error).toHaveBeenCalledWith(expect.stringContaining('call for the finish'))
-		expect(console.info).not.toHaveBeenCalled()
-	})
+		...NEGATED_CALLS.map((words): Refused => [`the negated call "${words}"`, words]),
+	])
 
 	it('prints the usage for both flags at once', () => {
 		expect(producer_brief.run([NAME, FINISH_FLAG, '仕上げ', QUOTE_FLAG, USER_WORDS])).toBe(

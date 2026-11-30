@@ -8,8 +8,8 @@ import { run_board_wire_message, type Change } from './run-board-wire-message'
 // are reassembled (`run-board-wire.ts`), and the terminal's own round put through both. A projector
 // counts every round that decides a cue, and the projection carries the last cue with its count, so a
 // round sent again — to a browser joining — sounds nothing already heard. An ear sounds a cue whose
-// count it has not heard; a joining one — a browser's first round after its socket opens — sounds
-// none, since the cue was decided before it was there.
+// count it has not heard. A browser marks the cue its server's hello carries as heard
+// (`run-board-web-round.ts`), since that cue was decided before it was there.
 
 interface CueCount {
 	round: number
@@ -18,15 +18,14 @@ interface CueCount {
 
 interface Ear {
 	heard: number | undefined
-	is_joining: boolean
 }
 
 function count_of(): CueCount {
 	return { round: 0, last: undefined }
 }
 
-function ear_of(is_joining: boolean): Ear {
-	return { heard: undefined, is_joining }
+function ear_of(): Ear {
+	return { heard: undefined }
 }
 
 // The last cue a round decided, `round`'s own counted.
@@ -40,17 +39,12 @@ function counted(count: CueCount, round: BoardGather): WireCue | undefined {
 	return count.last
 }
 
-// The cue `wire` brings that `ear` has not heard; none on a joining ear's first round.
-function is_unheard(ear: Ear, cue: WireCue): boolean {
-	return cue.round !== ear.heard && !ear.is_joining
-}
-
+// The cue `wire` brings that `ear` has not heard, marked heard.
 function heard(ear: Ear, wire: WireRound): CueName | undefined {
 	const { cue } = wire
-	const name = cue !== undefined && is_unheard(ear, cue) ? cue.name : undefined
+	const name = cue === undefined || cue.round === ear.heard ? undefined : cue.name
 
 	ear.heard = cue?.round ?? ear.heard
-	ear.is_joining = false
 
 	return name
 }
@@ -140,7 +134,7 @@ function relayed_round(relay: Relay, round: BoardGather, mask: Mask): BoardGathe
 function relayed(gather: BoardPorts['gather'], mask: Mask): BoardPorts['gather'] {
 	const relay = {
 		count: count_of(),
-		ear: ear_of(false),
+		ear: ear_of(),
 		sender: sender_of(),
 		follower: follower_of(),
 	}

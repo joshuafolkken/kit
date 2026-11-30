@@ -7,7 +7,7 @@ import { run_board_wire_relay, type Ear, type Follower } from './run-board-wire-
 // `hello` carried, each change after it laid over it as a terminal lays its own
 // (`run-board-wire-relay.ts` → `followed`), reassembled at each redraw (`received`). The first redraw
 // waits for the first round; every later one takes the latest at once. A `hello` — the socket opened
-// again — starts a joining ear, so a cue decided before it is not sounded. A change whose count does
+// again — marks its own cue heard, so a cue decided before it is not sounded. A change whose count does
 // not follow the last says one was missed: `take` answers false, the page opens its socket again for a
 // whole round, and the board draws the last whole one meanwhile.
 
@@ -24,9 +24,13 @@ interface WebRound {
 	gather: BoardPorts['gather']
 }
 
+// The hello's round taken whole, and its cue marked heard: decided before this socket opened, it is
+// not sounded; any later one is.
 function hello_taken(state: WebRoundState, hello: Hello): void {
-	state.ear.is_joining = true
-	state.follower.wire = run_board_wire_message.round_of(hello) as WireRound | undefined
+	const wire = run_board_wire_message.round_of(hello) as WireRound | undefined
+
+	state.ear.heard = wire?.cue?.round
+	state.follower.wire = wire
 	state.follower.seq = hello.seq
 }
 
@@ -61,7 +65,7 @@ async function gather(state: WebRoundState): Promise<BoardGather> {
 
 function web_round_of(): WebRound {
 	const state: WebRoundState = {
-		ear: run_board_wire_relay.ear_of(true),
+		ear: run_board_wire_relay.ear_of(),
 		follower: run_board_wire_relay.follower_of(),
 		wire: undefined,
 		waiting: [],

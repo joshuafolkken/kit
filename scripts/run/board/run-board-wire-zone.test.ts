@@ -70,7 +70,7 @@ describe('run_board_wire — no time zone and no clock on the wire', () => {
 	it('draws in a browser in one zone what a terminal in that zone draws, sent from another', async () => {
 		const sent = JSON.parse(encoded(await round_in(TOKYO))) as WireRound
 		const terminal = await frame_of(await round_in(LOS_ANGELES), run_board_tick.tick)
-		const received = run_board_wire_relay.received(run_board_wire_relay.ear_of(false), sent)
+		const received = run_board_wire_relay.received(run_board_wire_relay.ear_of(), sent)
 
 		expect(await frame_of(received, run_board_tick_shown.tick)).toBe(terminal)
 	})

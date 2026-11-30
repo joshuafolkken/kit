@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { BoardDisplay } from './run-board-display'
 import type { CueName } from './run-board-sound-cues'
 import type { BoardGather, BoardPorts } from './run-board-state'
-import type { WireRound } from './run-board-wire'
 import { run_board_wire_fixture } from './run-board-wire-fixture'
 import type { Change } from './run-board-wire-message'
 import { run_board_wire_relay, type Sender } from './run-board-wire-relay'
@@ -137,12 +136,18 @@ describe('run_board_wire_relay — a cue is heard once', () => {
 		expect(heard).toStrictEqual(['launch', 'drain', 'launch', 'launch'])
 	})
 
-	it('sounds nothing on a joining ear, and marks the cue heard', () => {
-		const wire: WireRound = { is_posted: false, budget_waits: [], cue: { name: 'human', round: 1 } }
-		const joining = relay.ear_of(true)
+	it('sounds a cue whose count the ear has not heard, and marks it heard', async () => {
+		const wire = relay.projected(relay.count_of(), with_cue(await framed_round(), 'human'), bare)
+		const ear = relay.ear_of()
 
-		expect(relay.received(joining, wire).display).toBeUndefined()
-		expect(joining).toStrictEqual({ heard: 1, is_joining: false })
+		expect(relay.received(ear, wire).display?.cue).toBe('human')
+		expect(ear).toStrictEqual({ heard: 1 })
+	})
+
+	it('sounds nothing for a cue whose count the ear has heard', async () => {
+		const wire = relay.projected(relay.count_of(), with_cue(await framed_round(), 'human'), bare)
+
+		expect(relay.received({ heard: 1 }, wire).display?.cue).toBeUndefined()
 	})
 
 	it('draws a round no worker posted as read, through no wire', async () => {

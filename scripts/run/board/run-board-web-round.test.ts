@@ -9,7 +9,7 @@ import {
 	type Hello,
 	type Launch,
 } from './run-board-wire-message'
-import { run_board_wire_relay, type Sender } from './run-board-wire-relay'
+import { run_board_wire_relay, type CueCount, type Sender } from './run-board-wire-relay'
 
 // joshuafolkken/kit#9182: a browser's rounds are its server's hello and each change after it laid over
 // it; the browser decides from the rounds alone which cue to sound, and a browser joining after a cue
@@ -48,6 +48,42 @@ async function cue_drawn(web: WebRound): Promise<CueName | undefined> {
 	const round = await web.gather('background')
 
 	return round.display?.cue
+}
+
+// The cues `web` draws over `count` redraws in a row, none taken between.
+async function cues_drawn(web: WebRound, count: number): Promise<Array<CueName | undefined>> {
+	const cues: Array<CueName | undefined> = []
+
+	for (let call = 0; call < count; call += 1) {
+		// eslint-disable-next-line no-await-in-loop -- each redraw follows the last
+		cues.push(await cue_drawn(web))
+	}
+
+	return cues
+}
+
+// A server's count and sender, one round said at a time.
+interface Server {
+	count: CueCount
+	sender: Sender
+}
+
+function server_of(): Server {
+	return { count: run_board_wire_relay.count_of(), sender: run_board_wire_relay.sender_of() }
+}
+
+function said(server: Server, round: BoardGather): string | undefined {
+	const wire = run_board_wire_relay.projected(server.count, round, bare)
+
+	return run_board_wire_relay.change_of(server.sender, wire)
+}
+
+function said_change(server: Server, round: BoardGather): Change {
+	const text = said(server, round)
+
+	if (text === undefined) throw new Error('the round changed nothing')
+
+	return JSON.parse(text) as Change
 }
 
 async function drawn(web: WebRound): Promise<BoardGather> {
@@ -94,6 +130,67 @@ describe('run_board_web_round — the browser decides its cues from the rounds',
 		web.take(hello_of(sender))
 
 		expect(await cue_drawn(web)).toBeUndefined()
+	})
+})
+
+describe('run_board_web_round — a cue decided after a hello sounds once', () => {
+	it('sounds once a cue decided after the hello, before the first redraw', async () => {
+		const base = await framed_round()
+		const server = server_of()
+		const web = run_board_web_round.web_round_of()
+
+		said(server, with_cue(base, 'launch'))
+		web.take(hello_of(server.sender))
+		web.take(said_change(server, with_cue(base, 'drain')))
+
+		expect(await cues_drawn(web, 2)).toStrictEqual(['drain', undefined])
+	})
+
+	it('sounds once a cue decided after the hello and its first redraw', async () => {
+		const base = await framed_round()
+		const server = server_of()
+		const web = run_board_web_round.web_round_of()
+
+		said(server, with_cue(base, 'launch'))
+		web.take(hello_of(server.sender))
+		const joined = await cue_drawn(web)
+
+		web.take(said_change(server, with_cue(base, 'drain')))
+
+		expect([joined, ...(await cues_drawn(web, 2))]).toStrictEqual([undefined, 'drain', undefined])
+	})
+})
+
+describe('run_board_web_round — a hello again or with no cue', () => {
+	it('sounds a cue decided after a first hello that carried none', async () => {
+		const base = await framed_round()
+		const server = server_of()
+		const web = run_board_web_round.web_round_of()
+
+		web.take(hello_of(server.sender))
+		web.take(said_change(server, with_cue(base, undefined)))
+		const quiet = await cue_drawn(web)
+
+		web.take(said_change(server, with_cue(base, 'launch')))
+
+		expect([quiet, await cue_drawn(web)]).toStrictEqual([undefined, 'launch'])
+	})
+
+	it('replays no heard cue on a reconnect, and sounds the next', async () => {
+		const base = await framed_round()
+		const server = server_of()
+		const web = run_board_web_round.web_round_of()
+
+		web.take(hello_of(server.sender))
+		web.take(said_change(server, with_cue(base, 'launch')))
+		const first = await cue_drawn(web)
+
+		web.take(hello_of(server.sender))
+		const rejoined = await cue_drawn(web)
+
+		web.take(said_change(server, with_cue(base, 'drain')))
+
+		expect([first, rejoined, await cue_drawn(web)]).toStrictEqual(['launch', undefined, 'drain'])
 	})
 })
 
