@@ -3,7 +3,8 @@ import { run_board_fit_order, type YieldStage } from './run-board-fit-order'
 
 // The issue rows give way by stage, each stage from its oldest; the empty lane seats from the last.
 
-const { SETTLED_STAGES, rows_yielding, seats_yielding, stages_but } = run_board_fit_order
+const { SETTLED_STAGES, heads_yielding, rows_yielding, seats_yielding, stages_but } =
+	run_board_fit_order
 const OLDER = 'older done'
 const NEWER = 'newer done'
 
@@ -59,6 +60,17 @@ describe('run_board_fit_order.stages_but', () => {
 	it('leaves out the stages named, the rest in their order', () => {
 		expect(stages_but(SETTLED_STAGES)).toStrictEqual(['pending', 'parked', 'decision', 'running'])
 		expect(stages_but(['decision'])).not.toContain('decision')
+	})
+})
+
+describe('run_board_fit_order.heads_yielding', () => {
+	it('yields the other headings, then the lanes’, where somebody is thanked', () => {
+		expect(heads_yielding(['', 'THANKS'])).toStrictEqual(['heads', 'lanes_heads'])
+	})
+
+	it('yields no heading where nobody is thanked', () => {
+		expect(heads_yielding([])).toStrictEqual([])
+		expect(heads_yielding(undefined)).toStrictEqual([])
 	})
 })
 

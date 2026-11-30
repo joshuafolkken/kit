@@ -1,8 +1,11 @@
-// The order a `run:board` frame's issue rows and empty lane seats give way in a short pane
-// (`run-board-fit.ts`): by stage, each stage from its oldest row.
+// The order a `run:board` frame's issue rows, empty lane seats and left headings give way in a short
+// pane (`run-board-fit.ts`): the rows by stage, each stage from its oldest row.
 
 // The stage an issue row gives way in, the earlier first.
 type YieldStage = 'finished' | 'waiting' | 'pending' | 'parked' | 'decision' | 'running'
+
+// The stage a heading left with no row gives way in, the earlier first (`run-board-fit-piece.ts`).
+type HeadStage = 'heads' | 'lanes_heads'
 
 // A line that may give way: an issue row with its stage and age, or an empty lane seat's reason.
 interface YieldLine {
@@ -73,7 +76,19 @@ function seats_yielding<Line extends YieldLine>(lines: ReadonlyArray<Line>): Arr
 	return lines.filter((line) => line.is_seat === true).toReversed()
 }
 
-const run_board_fit_order = { SETTLED_STAGES, rows_yielding, seats_yielding, stages_but }
+// The headings left once every row is cut give way for the thanks alone, so for none where nobody is
+// thanked: every other one and the plan's `more N` first, then the lanes' (joshuafolkken/kit#9228).
+function heads_yielding(thanks: ReadonlyArray<string> | undefined): Array<HeadStage> {
+	return thanks === undefined || thanks.length === 0 ? [] : ['heads', 'lanes_heads']
+}
+
+const run_board_fit_order = {
+	SETTLED_STAGES,
+	heads_yielding,
+	rows_yielding,
+	seats_yielding,
+	stages_but,
+}
 
 export { run_board_fit_order }
-export type { YieldStage }
+export type { HeadStage, YieldStage }

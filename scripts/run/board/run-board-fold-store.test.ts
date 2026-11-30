@@ -73,8 +73,6 @@ describe('run_board_fold_store.file_store', () => {
 	})
 })
 
-// joshuafolkken/kit#7950: the sound cue switch shares the file, defaults on, and neither save drops
-// the other's field.
 describe('run_board_fold_store.file_store decision', () => {
 	it('loads the decision section folded', () => {
 		const file = written(JSON.stringify({ folded: ['decision'] }))
@@ -83,6 +81,8 @@ describe('run_board_fold_store.file_store decision', () => {
 	})
 })
 
+// joshuafolkken/kit#7950: the sound cue switch shares the file, defaults on, and neither save drops
+// the other's field.
 describe('run_board_fold_store.file_store sound', () => {
 	it('loads the sound setting it saved', () => {
 		const file = board_file()

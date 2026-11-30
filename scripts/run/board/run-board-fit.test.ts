@@ -11,9 +11,10 @@ import {
 
 // joshuafolkken/kit#3486: a live frame is kept within the terminal, so the header stays at the top;
 // every line is counted by the rows it takes on screen. joshuafolkken/kit#3505: what gives way, and in
-// which order. joshuafolkken/kit#4099: from the frame's bottom up — the footer, the legend, the rows
+// which order. joshuafolkken/kit#4099: the footer, the legend, the rows
 // under the notes, the notes, the rows waiting on a decision, then the rest of the rows above them:
-// not yet started, parked, running — each stage from its oldest — and the thanks last of all.
+// not yet started, parked, running — each stage from its oldest — then the headings left
+// (`run-board-fit-heads.test.ts`), and the thanks last of all.
 
 const { ROW_INDENT, fit, height_of, whole } = run_board_fit
 const HEADER = ['state', 'clock']
@@ -268,7 +269,8 @@ describe('run_board_fit.fit order from the bottom up', () => {
 	})
 
 	it('cuts the thanks last of all', () => {
-		expect(fit_wide(CROWDED, 4)).toStrictEqual([...HEADER, '', more(6)])
+		expect(fit_wide(CROWDED, 4)).toStrictEqual([...HEADER, ...THANKS])
+		expect(fit_wide(CROWDED, 3)).toStrictEqual(HEADER)
 	})
 })
 

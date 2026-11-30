@@ -1,26 +1,27 @@
 import { run_board_fit_measure } from './run-board-fit-measure'
-import { run_board_fit_order, type YieldStage } from './run-board-fit-order'
+import { run_board_fit_order, type HeadStage, type YieldStage } from './run-board-fit-order'
 import { run_board_fit_piece, type Piece } from './run-board-fit-piece'
 import { run_board_labels } from './run-board-labels'
 
 // A live `run:board` frame kept within the terminal. A frame taller than the pane scrolls the
 // alternate screen as it is written, and the header — the lines that say whether the run moves and
-// how far it is — is what scrolls off. So the parts below it give way instead, least wanted first and
-// in the order the frame draws them from the bottom (joshuafolkken/kit#4099): the footer, the legend,
-// the finished and the 🔗 waiting rows under the notes, the processes — their details, then the
-// section whole — the rows not yet started, the notes from the oldest, the rows waiting on a person's
-// decision, the 📈 throughput rows, the ⛽ usage gauges, the empty lane seats' reasons from the last,
-// the parked rows, the running rows — what a person keeps the board open to see — and, last of all,
-// the reviewers thanked above the legend. Each stage stops once the
+// how far it is — is what scrolls off. So the parts below it give way instead, least wanted first
+// (joshuafolkken/kit#4099, joshuafolkken/kit#9228): the footer, the legend, the finished and the 🔗
+// waiting rows under the notes, the processes — their details, then the section whole — the rows not
+// yet started, the notes from the oldest, the rows waiting on a person's decision but a lane's, the
+// 📈 throughput rows, the ⛽ usage gauges, the empty lane seats' reasons from the last, the parked
+// rows, the running rows and a lane's waiting on a person — what a person keeps the board open to
+// see — the headings still left (only to keep the thanks: the others and the plan's `more N`, then
+// the lanes') and, last of all, the reviewers thanked above the legend. Each stage stops once the
 // frame fits, a cut row is counted on the plan's `more N` line — or on its folding section's own last
-// line while that section keeps a row (joshuafolkken/kit#4042) — and the order a row is drawn in
-// never changes. A line wider than the pane wraps, so every line is counted by the rows it takes on
-// screen, not as one.
+// line while that section keeps a row (joshuafolkken/kit#4042) — and the order a row is drawn in never
+// changes. A line wider than the pane wraps, so each counts by the rows it takes on screen.
 
 const { WORDS } = run_board_labels
 const { height_of, heights, width_of } = run_board_fit_measure
-const { joined, piece_of } = run_board_fit_piece
-const { SETTLED_STAGES, rows_yielding, seats_yielding, stages_but } = run_board_fit_order
+const { headed, joined, piece_of } = run_board_fit_piece
+const { SETTLED_STAGES, heads_yielding, rows_yielding, seats_yielding, stages_but } =
+	run_board_fit_order
 // The column every section's row starts at (joshuafolkken/kit#8257).
 const ROW_INDENT_WIDTH = 5
 const ROW_INDENT = ' '.repeat(ROW_INDENT_WIDTH)
@@ -132,8 +133,9 @@ interface FrameParts {
 }
 
 // One thing that gives way: a part as a whole, the processes' details, one note (the oldest shown),
-// or one issue row.
+// one issue row, or the headings left.
 type Yielder =
+	| HeadStage
 	| 'thanks'
 	| 'processes'
 	| 'throughput'
@@ -144,7 +146,7 @@ type Yielder =
 	| 'note'
 	| PlanLine
 
-interface Cut {
+interface Cut extends Record<HeadStage, boolean> {
 	thanks: boolean
 	processes: boolean
 	throughput: boolean
@@ -154,18 +156,6 @@ interface Cut {
 	details: boolean
 	notes: number
 	rows: ReadonlySet<PlanLine>
-}
-
-const NO_CUT: Cut = {
-	thanks: false,
-	processes: false,
-	throughput: false,
-	usage: false,
-	footer: false,
-	legend: false,
-	details: false,
-	notes: 0,
-	rows: new Set(),
 }
 
 function plain_more(hidden: number): string {
@@ -205,7 +195,7 @@ function section_lines(section: PlanSection, cut: ReadonlySet<PlanLine>): Array<
 	const kept = kept_lines(section, cut)
 
 	// A section with every line cut goes; one drawn with none keeps its head (joshuafolkken/kit#7281),
-	// as does one with a tail, so the tail stays drawn (joshuafolkken/kit#8512).
+	// as does one with a tail (joshuafolkken/kit#8512): both until the thanks need their room.
 	if (kept.length === 0 && section.lines.length > 0 && section.tail === undefined) return []
 
 	return [...section.head, ...kept, ...fold_lines(section, cut)]
@@ -296,7 +286,7 @@ function gauge_pieces(parts: FrameParts, cut: Cut): Array<Piece> {
 function compose(parts: FrameParts, cut: Cut): Array<string> {
 	return [
 		...parts.above,
-		...joined([...gauge_pieces(parts, cut), ...body_pieces(parts, cut)]),
+		...joined(headed([...gauge_pieces(parts, cut), ...body_pieces(parts, cut)], cut)),
 		...(cut.thanks ? [] : (parts.thanks ?? [])),
 		...(cut.legend ? [] : parts.legend),
 		...(cut.footer ? [] : parts.footer),
@@ -309,8 +299,8 @@ function lines_of(sections: ReadonlyArray<PlanSection> | undefined): Array<PlanL
 
 // Everything that gives way, in the order it does: the finished and 🔗 waiting rows under the notes,
 // the processes — their details, then the section whole — before the queued rows, the notes, the
-// rows waiting on a decision, the throughput rows, the usage gauges, the empty lane seats, the rest
-// of the rows above them, and the thanks last of all.
+// rows of the decision stage, the throughput rows, the usage gauges, the empty lane seats, the rest
+// of the rows above them, the headings left where somebody is thanked, and the thanks last of all.
 function order_of(parts: FrameParts): Array<Yielder> {
 	const [plan, below] = [lines_of(parts.plan), lines_of(parts.below)]
 	const notes = parts.notes.lines.map((): Yielder => 'note')
@@ -328,6 +318,7 @@ function order_of(parts: FrameParts): Array<Yielder> {
 		'usage',
 		...seats_yielding(plan),
 		...rows_yielding(plan, stages_but(['decision'])),
+		...heads_yielding(parts.thanks),
 		'thanks',
 	]
 }
@@ -341,6 +332,8 @@ function cut_of(order: ReadonlyArray<Yielder>, count: number): Cut {
 	const gone = order.slice(0, count)
 
 	return {
+		heads: gone.includes('heads'),
+		lanes_heads: gone.includes('lanes_heads'),
 		thanks: gone.includes('thanks'),
 		processes: gone.includes('processes'),
 		throughput: gone.includes('throughput'),
@@ -366,7 +359,7 @@ function clamped(lines: ReadonlyArray<string>, size: TerminalSize): Array<string
 
 // A frame drawn whole, where no terminal bounds it.
 function whole(parts: FrameParts): Array<string> {
-	return compose(parts, NO_CUT)
+	return compose(parts, cut_of([], 0))
 }
 
 // The frames each longer cut of the order leaves, the uncut whole first.

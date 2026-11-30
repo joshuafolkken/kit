@@ -1,18 +1,29 @@
+import type { HeadStage } from './run-board-fit-order'
+
 // The parts of a `run:board` frame between the header and the thanks, joined top to bottom
 // (`run-board-fit.ts`). A folded section is its `['', rule]` head alone; a run of folded sections
 // stands as one block, no blank between them.
 
-// A part's lines as drawn, and whether it is folded to its head alone.
+// A part's lines as drawn, whether it is folded to its head alone, and the key of the section it is.
 interface Piece {
 	lines: ReadonlyArray<string>
 	is_folded: boolean
+	key: string | undefined
 }
 
 function piece_of(
 	lines: ReadonlyArray<string>,
-	part: { is_folded?: boolean | undefined } = {},
+	part: { is_folded?: boolean | undefined; key?: string | undefined } = {},
 ): Piece {
-	return { lines, is_folded: part.is_folded === true }
+	return { lines, is_folded: part.is_folded === true, key: part.key }
+}
+
+// The pieces left as the headings give way to the thanks, every row cut before them: the lanes' alone
+// (the 🏠 runs among them), then none. Dropped before `joined`, so no blank outlives its heading.
+function headed(pieces: ReadonlyArray<Piece>, cut: Record<HeadStage, boolean>): Array<Piece> {
+	if (cut.lanes_heads) return []
+
+	return pieces.filter((piece) => !cut.heads || piece.key === 'lanes')
 }
 
 // A folded head right under another folded head drops the blank it is led by.
@@ -29,7 +40,7 @@ function joined(pieces: ReadonlyArray<Piece>): Array<string> {
 	return drawn.flatMap((piece, index) => tightened(piece, drawn[index - 1]))
 }
 
-const run_board_fit_piece = { joined, piece_of }
+const run_board_fit_piece = { headed, joined, piece_of }
 
 export { run_board_fit_piece }
 export type { Piece }

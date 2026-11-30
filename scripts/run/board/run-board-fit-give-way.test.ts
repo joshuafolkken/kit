@@ -10,8 +10,9 @@ import {
 
 // A short pane gives way in the order a person asked for: the processes before the queued rows and
 // the throughput, the rows waiting on a decision before the throughput, then the throughput, the usage
-// gauges, the empty lane seats from the last, the lane rows, and the 🙏 thanks last of all. A run of
-// folded sections stands as one block, no blank between them.
+// gauges, the empty lane seats from the last, the lane rows, the headings left
+// (`run-board-fit-heads.test.ts`), and the 🙏 thanks last of all. A run of folded sections stands as
+// one block, no blank between them.
 
 const { fit, whole } = run_board_fit
 const WIDE = 80

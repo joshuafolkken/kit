@@ -1,0 +1,7 @@
+{
+	"reason": "the new give-way order, the stacked folded heads and the decision fold key add code, and run-board-fit.ts is split into measure, order and piece modules to stay under the 300-line limit",
+	"date": "2026-11-30",
+	"growth": {
+		"scripts.code_lines": 111
+	}
+}
