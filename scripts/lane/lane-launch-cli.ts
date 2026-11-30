@@ -1,3 +1,4 @@
+import { issue_cite } from '#scripts/issue/issue-cite'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { josh_command, type JoshResult } from '#scripts/josh/josh-run'
 import { lane_registry, type LaneInfo } from '#scripts/lane/lane-registry'
@@ -8,6 +9,7 @@ import { run_event_setup } from '#scripts/run/event/run-event-setup'
 import { run_startup } from '#scripts/run/startup/run-startup'
 import { execa } from 'execa'
 import { lane_dispatch_dependency } from './lane-dispatch-dependency'
+import { lane_handed_child } from './lane-handed-child'
 import { lane_launch_admission } from './lane-launch-admission'
 import { lane_launch_pending } from './lane-launch-pending'
 
@@ -137,7 +139,18 @@ async function close_if_vacant(lane: LaneInfo | undefined): Promise<void> {
 // — a run cut between the open and the dispatch leaves one. It is reopened
 // rather than reused because nothing recorded whether its install finished. A lane with work or a live
 // process in it still meets `lane:open`'s refusal.
+//
+// **An issue whose handed-off child is alive waits, before any lane is closed, opened or reused**
+// (joshuafolkken/kit#9230).
 async function lane_directory(issue: string): Promise<JoshResult> {
+	const reason = await lane_handed_child.refusal(issue)
+
+	if (reason !== undefined) {
+		console.error(`${issue_cite.plain_for('program', issue)} waits: ${reason}`)
+
+		return { code: lane_dispatch_dependency.WAIT_EXIT_CODE, out: '' }
+	}
+
 	const kept = await lane_registry.find_open_lane(issue)
 
 	if (kept?.output !== undefined) return { code: SUCCESS_EXIT_CODE, out: kept.directory }

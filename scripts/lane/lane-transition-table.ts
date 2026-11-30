@@ -7,7 +7,7 @@ import { lane_state_record, type LaneState } from './lane-state-record'
 // the hold stamp): `docs/maintainers/lane-lifecycle.md`.
 //
 // **Guards are named, not evaluated, here** — `lane-transition-guards.ts` evaluates the ones read
-// outside the lane record (the work tree, the checkout's hold); the rest are read by the event's writer.
+// outside the lane record (the work tree, the checkout's hold, a handed-off child); the rest are read by the event's writer.
 
 const { HUMAN_REVIEW, LANE_STATES } = lane_state_record
 
@@ -27,6 +27,9 @@ const GUARD = {
 	// No other run's hold stamp owns the primary checkout a merge switches and pulls. It gates the
 	// merge's `main:sync` (`run-merge-sync.ts`), not the human-review record write on this row.
 	CHECKOUT_FREE: 'checkout-not-held-by-another-run',
+	// No `run:handoff` child is alive for the issue (joshuafolkken/kit#9230). Launch only: `lane:restart`
+	// is an explicit act that stops the live child first.
+	NO_HANDED_CHILD: 'no-live-handed-off-child',
 } as const
 
 type LaneGuard = (typeof GUARD)[keyof typeof GUARD]
@@ -52,7 +55,7 @@ function owner_row(state: LaneState): LaneTransitionEventRow {
 const LANE_EVENTS = {
 	open: { from: ['open', 'ended'], to: 'open', guards: [] },
 	adopt: { from: [], to: 'open', guards: [GUARD.NO_RECORD] },
-	launch: { from: ['open'], to: 'running', guards: [GUARD.WORK_TREE] },
+	launch: { from: ['open'], to: 'running', guards: [GUARD.WORK_TREE, GUARD.NO_HANDED_CHILD] },
 	restart: { from: ['running'], to: 'running', guards: [GUARD.WORK_TREE] },
 	pause: { from: ['open', 'running', 'paused'], to: 'paused', guards: [] },
 	'dependency-wait': { from: ['open', 'running'], to: 'paused', guards: [] },

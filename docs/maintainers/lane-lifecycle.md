@@ -3,7 +3,7 @@
 - States of a lane's record (`scripts/lane/lane-state.ts`): `open` · `running` · `paused` · `human-review` · `ended`.
 - The moves: one table of state × event → next state and guards, `scripts/lane/lane-transition-table.ts`.
 - The allowed-transition check on every record write is derived from that table; nothing else spells a transition.
-- Guards are named there. The ones read outside the record — `work-tree-present` and `checkout-not-held-by-another-run` — are evaluated by `scripts/lane/lane-transition-guards.ts`; `run:entry`'s preflight and `run:merge`'s `main:sync` ask it. The rest are read by the event's writer.
+- Guards are named there. The ones read outside the record — `work-tree-present`, `checkout-not-held-by-another-run` and `no-live-handed-off-child` — are evaluated by `scripts/lane/lane-transition-guards.ts`; `run:entry`'s preflight and `run:merge`'s `main:sync` ask it. The rest are read by the event's writer.
 
 ## Events
 
@@ -11,7 +11,7 @@
 | ----------------------------------------------------- | --------------------------------- | -------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `open`                                                | `open`, `ended`                   | `open`         | —                                                         | `scripts/lane/lane-open.ts`                                                                                                               |
 | `adopt`                                               | no record                         | `open`         | `no-record`                                               | `scripts/lane/lane-adopt.ts` → `record_owner`                                                                                             |
-| `launch`                                              | `open`                            | `running`      | `work-tree-present`                                       | `scripts/lane/lane-dispatch.ts` (`lane:dispatch`)                                                                                         |
+| `launch`                                              | `open`                            | `running`      | `work-tree-present`, `no-live-handed-off-child`           | `scripts/lane/lane-dispatch.ts` (`lane:dispatch`)                                                                                         |
 | `restart`                                             | `running`                         | `running`      | `work-tree-present`                                       | `scripts/lane/lane-dispatch.ts` (`lane:restart`)                                                                                          |
 | `pause`                                               | `open`, `running`, `paused`       | `paused`       | —                                                         | `scripts/lane/lane-pause-cli.ts` (`lane:pause`)                                                                                           |
 | `dependency-wait`                                     | `open`, `running`                 | `paused`       | —                                                         | `scripts/lane/lane-dispatch-dependency.ts` (`lane:dependency-wait`)                                                                       |

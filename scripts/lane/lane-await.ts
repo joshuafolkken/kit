@@ -1,10 +1,9 @@
-import { spawnSync } from 'node:child_process'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { agent_session_environment } from '#scripts/josh/agent-session-environment'
 import { poll } from '#scripts/lib/poll'
-import { MS_PER_SECOND, PROBE_TIMEOUT_MS } from '#scripts/lib/timeouts'
+import { MS_PER_SECOND } from '#scripts/lib/timeouts'
 import {
 	PROCESS_ALIVE,
 	PROCESS_NONE,
@@ -15,8 +14,8 @@ import {
 import { lane_child_invocation } from './lane-child-invocation'
 import { lane_handoff } from './lane-handoff'
 import { lane_process_table } from './lane-process-table'
+import { lane_process_trace } from './lane-process-trace'
 import { lane_reap } from './lane-reap'
-import { process_tools } from './process-tools'
 
 // Detached lane children are not harness-tracked processes, so their completion fires no
 // re-invocation event in the parent's session. Without a blocking wait the parent notices only
@@ -32,9 +31,6 @@ import { process_tools } from './process-tools'
 const RECONFIRM_MS = 15_000
 const DEFAULT_POLL_MS = 5000
 const NEVER_APPEARED_TIMEOUT_MS = 600_000
-const PROCESS_FOUND = 0
-const PROCESS_NOT_FOUND = 1
-const PGREP_COMMAND = 'pgrep'
 
 // `is_settled` is read once, when the wait starts: a child that ended between two `lane:await` calls
 // never appears in the second one, and only its settled issue tells it apart from one not yet
@@ -90,23 +86,12 @@ interface RunConfig extends CheckConfig {
 	sleep: (ms: number) => Promise<void>
 }
 
-// Three answers, not two: only pgrep's own "no match" exit is `none`. A pgrep that failed or hit its
-// timeout never looked, and `run:liveness` answers `undetermined` for it rather than booking a live
-// child as stopped. A pgrep that is not installed could never look, so it is refused by name.
 function process_trace_default(issue: string): ProcessTrace {
-	const pattern = lane_child_invocation.process_pattern(issue)
-	const result = spawnSync(PGREP_COMMAND, ['-f', pattern], {
-		encoding: 'utf8',
-		timeout: PROBE_TIMEOUT_MS,
-	})
+	const trace = lane_process_trace.trace_of(lane_child_invocation.process_pattern(issue))
 
-	process_tools.throw_if_missing(PGREP_COMMAND, result.error)
+	if (trace === PROCESS_ALIVE) return trace
 
-	if (result.status === PROCESS_FOUND || lane_handoff.is_ship_running(issue, process.cwd())) {
-		return PROCESS_ALIVE
-	}
-
-	return result.status === PROCESS_NOT_FOUND ? PROCESS_NONE : PROCESS_UNKNOWN
+	return lane_handoff.is_ship_running(issue, process.cwd()) ? PROCESS_ALIVE : trace
 }
 
 function is_process_running_default(issue: string): boolean {

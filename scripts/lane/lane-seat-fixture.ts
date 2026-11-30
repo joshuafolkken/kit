@@ -16,7 +16,7 @@ function mock_ownership(): void {
 function mock_start(): void {
 	vi.spyOn(lane_dispatch_dependency, 'check').mockResolvedValue(undefined)
 	// A fixture lane has no real branch or work tree; the guards' own test covers their reads.
-	vi.spyOn(lane_transition_guards, 'rejection').mockResolvedValue(undefined)
+	vi.spyOn(lane_transition_guards, 'blocked').mockResolvedValue(undefined)
 	vi.spyOn(lane_seat_start, 'start').mockImplementation(
 		async (seated, action) => await action(seated),
 	)

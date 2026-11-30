@@ -1,6 +1,7 @@
 import { git_command } from '#scripts/git/git-command'
 import { lane_registry, type LaneInfo } from '#scripts/lane/lane-registry'
 import { run_hold, type HoldRead } from '#scripts/run/hold/run-hold'
+import { lane_handed_child } from './lane-handed-child'
 import {
 	lane_transition_table,
 	type LaneGuard,
@@ -9,7 +10,8 @@ import {
 
 // **The transition table's guards read outside the lane record, evaluated in one place**
 // (joshuafolkken/kit#8777): whether the lane's branch and work tree still exist (the lane list and its
-// path), and whether another run's hold stamp owns the primary checkout. A dispatch (`launch` /
+// path), whether another run's hold stamp owns the primary checkout, and whether a handed-off child
+// is alive for the issue (joshuafolkken/kit#9230). A dispatch (`launch` /
 // `restart`), `run:entry`'s preflight, `run:merge`'s `main:sync`, `lane:resume` and `review-resume`
 // ask here before they write (joshuafolkken/kit#8829). The guards read on the record itself
 // (`no-record`, `paused-by-*`, `owner-run-ended`, `stop-marker-missing`) stay with the event's writer.
@@ -20,6 +22,7 @@ interface GuardReaders {
 	find_lane: (issue: string) => Promise<LaneInfo | undefined>
 	branch_exists: (name: string) => Promise<boolean>
 	read_tree_hold: () => Promise<HoldRead>
+	handed_child_reason: (issue: string) => Promise<string | undefined>
 }
 
 type GuardEvaluator = (issue: string, readers: GuardReaders) => Promise<string | undefined>
@@ -36,6 +39,7 @@ const DEFAULT_READERS: GuardReaders = {
 	find_lane: async (issue) => await lane_registry.find_open_lane(issue),
 	branch_exists: async (name) => await git_command.branch_exists(name),
 	read_tree_hold,
+	handed_child_reason: lane_handed_child.refusal,
 }
 
 /** Why a lane has no work tree on `branch` to run in, or `undefined` when it has. */
@@ -83,25 +87,42 @@ async function evaluate_checkout(
 const EVALUATORS: Partial<Record<LaneGuard, GuardEvaluator>> = {
 	[GUARD.WORK_TREE]: evaluate_work_tree,
 	[GUARD.CHECKOUT_FREE]: evaluate_checkout,
+	[GUARD.NO_HANDED_CHILD]: async (issue, readers) => await readers.handed_child_reason(issue),
 }
 
-/** The first evaluated guard of `event` that `issue`'s lane fails, as its reason, or `undefined`. */
-async function rejection(
+interface Blocked {
+	guard: LaneGuard
+	reason: string
+}
+
+/** The first evaluated guard of `event` that `issue`'s lane fails, with its reason, or `undefined`. */
+async function blocked(
 	event: LaneTransitionEvent,
 	issue: string,
 	readers: GuardReaders = DEFAULT_READERS,
-): Promise<string | undefined> {
+): Promise<Blocked | undefined> {
 	for (const guard of row_of(event).guards) {
 		// eslint-disable-next-line no-await-in-loop -- the first failing guard decides; later reads are skipped
 		const reason = await EVALUATORS[guard]?.(issue, readers)
 
-		if (reason !== undefined) return reason
+		if (reason !== undefined) return { guard, reason }
 	}
 
 	return undefined
 }
 
-const lane_transition_guards = { has_work_tree, rejection }
+/** `blocked`'s reason alone, for a caller that treats every guard alike. */
+async function rejection(
+	event: LaneTransitionEvent,
+	issue: string,
+	readers: GuardReaders = DEFAULT_READERS,
+): Promise<string | undefined> {
+	const found = await blocked(event, issue, readers)
+
+	return found?.reason
+}
+
+const lane_transition_guards = { blocked, has_work_tree, rejection }
 
 export { lane_transition_guards }
 export type { GuardReaders }
