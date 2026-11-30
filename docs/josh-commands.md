@@ -1094,7 +1094,7 @@ The run keeps the environment it started with, so this writes an override onto t
 
 - The next lane allocation uses the new limit. Raising it writes a `lane-limit` event: a running `backlog:drive` asks for work on its next tick, seconds later, to fill the freed lanes, and the parent's `run:progress --wait` watcher wakes within ten seconds.
 - Lowering it stops no running child; a lane that finishes is not refilled.
-- The lanes in use are the open lane work trees whose child is working, or whose process probe did not answer. A stopped lane keeps its tree and changes; its port seat becomes free once its owned processes and listeners are gone.
+- The lanes in use are the open lane work trees whose child is working, or whose process probe did not answer. A single run's lane is not counted; its port seat is. A stopped lane keeps its tree and changes; its port seat becomes free once its owned processes and listeners are gone.
 - Every dispatch atomically acquires a seat and updates `.env` and the child's environment before starting. Kept trees are prioritized within the same free-seat limit as fresh launches.
 - A live or suspended lane child or listener keeps its seat; idle shells and portless helpers do not. Unreadable process ownership or ports block allocation with a reason. A saved `.env` seat alone is no reservation, so older stopped trees need no manual cleanup.
 - A lane whose child and every process under it are stopped (`lane:pause`, `kill -STOP`) is not counted either; `lane:resume` continues it in place, and it is counted again.

@@ -4,6 +4,7 @@ import { git_common_directory } from '#scripts/git/git-common-directory'
 import { lane_capacity } from '#scripts/lane/lane-capacity'
 import { lane_handoff } from '#scripts/lane/lane-handoff'
 import { lane_registry, type LaneInfo } from '#scripts/lane/lane-registry'
+import { lane_single_hold } from '#scripts/lane/lane-single-hold'
 import { poll } from '#scripts/lib/poll'
 import { run_ship_stage, type Stage } from './run-ship-stage'
 
@@ -23,6 +24,10 @@ import { run_ship_stage, type Stage } from './run-ship-stage'
 // waiter leaves out the waiters behind it, so the first ones that fit relaunch and the rest wait on them.
 // The mark is the ship stage record's (`run_ship_stage.mark_place_waiting`), read only while the ship
 // runs, so a dead supervisor's mark queues nobody.
+//
+// **A single run's lane joins no queue** (joshuafolkken/kit#9242): the lane use does not count it
+// (`backlog-occupied.ts`), so it waits for no place, and a waiter ahead that left it out would
+// subtract a lane that was never counted.
 
 // An hour of lane counts, half a minute apart: about two lanes' median run (`lane:stats`).
 const PLACE_POLL_MS = 30_000
@@ -88,7 +93,7 @@ async function wait_for_place(issue: string): Promise<void> {
 }
 
 async function await_place(lane: LaneInfo, stage: Stage): Promise<void> {
-	if (stage !== run_ship_stage.STAGE.FOLLOWUP) return
+	if (stage !== run_ship_stage.STAGE.FOLLOWUP || lane_single_hold.is_held(lane.directory)) return
 
 	mark(lane, true)
 

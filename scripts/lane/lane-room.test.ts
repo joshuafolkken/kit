@@ -5,6 +5,7 @@ import { run_carry } from '#scripts/run/carry/run-carry'
 import { run_ship_detach } from '#scripts/run/ship/run-ship-detach'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { lane_room } from './lane-room'
+import { lane_single_hold } from './lane-single-hold'
 
 // joshuafolkken/kit#4241: the paused-lane check blocked `run:board`'s event loop with one synchronous
 // spawn per lane process; the count now reads one asynchronous `ps` whatever the lane count.
@@ -127,6 +128,26 @@ it('counts only readable seats toward seat capacity', async () => {
 	expect(room.use.seated).toBe(1)
 	expect(room.use.seat_holders).toEqual([RUNNING])
 })
+
+// joshuafolkken/kit#9242: the single run's place is given back; the seat it still holds is not.
+it.each([
+	['a running record', [record_of(PAUSED, 'running'), record_of(RUNNING, 'running')]],
+	['no record', [record_of(RUNNING, 'running')]],
+])(
+	'counts no place for a single run’s lane with %s (ac-e3ac258b, ac-ed3ce78e, ac-2a65484d)',
+	async (_name, records) => {
+		arrange_records(records)
+		vi.spyOn(lane_single_hold, 'is_held').mockImplementation(
+			(directory) => directory === lane_of(PAUSED).directory,
+		)
+		const lanes = LANES.map((lane, index) => ({ ...lane, seat: index + 1 }))
+
+		const room = await lane_room.read(lanes, async () => lane_process_table.parse(LISTING))
+
+		expect(room.occupied.map((lane) => lane.issue)).toEqual([RUNNING])
+		expect(room.use).toMatchObject({ occupied: 1, unknown: [], seated: LANES.length })
+	},
+)
 
 describe('lane_room.read', () => {
 	it('reads one asynchronous `ps` and no synchronous spawn, leaving the lane recorded paused uncounted', async () => {

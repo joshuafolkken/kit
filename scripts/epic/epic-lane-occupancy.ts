@@ -2,6 +2,7 @@ import type { OpenIssueData } from '#scripts/git/git-schemas'
 import { has_any_label, RUN_SOLO_LABEL } from '#scripts/issue/issue-labels'
 import { lane_registry, type LaneInfo } from '#scripts/lane/lane-registry'
 import { lane_room, type LaneRoom, type LaneUse } from '#scripts/lane/lane-room'
+import { lane_single_hold } from '#scripts/lane/lane-single-hold'
 import type { BusyRead } from './epic-busy'
 
 interface OccupancyRead {
@@ -15,13 +16,21 @@ function is_local(issue: OpenIssueData, lanes: ReadonlyArray<LaneInfo>): boolean
 	return lanes.some((lane) => lane.issue === String(issue.number))
 }
 
+// A single run's lane takes no place and is never unknown, so its hold is what says it is running
+// (joshuafolkken/kit#9242).
+function may_be_stopped(lane: LaneInfo): boolean {
+	if (lane.seat_held || lane.seat_problem !== undefined) return false
+
+	return !lane_single_hold.is_held(lane.directory)
+}
+
 // Unknown state or seat ownership is never evidence that a labelled holder stopped.
 function confirmed_stopped(lanes: ReadonlyArray<LaneInfo>, room: LaneRoom): ReadonlySet<string> {
 	const occupied = new Set(room.occupied.map((lane) => lane.issue))
 
 	return new Set(
 		lanes
-			.filter((lane) => !lane.seat_held && lane.seat_problem === undefined)
+			.filter((lane) => may_be_stopped(lane))
 			.map((lane) => lane.issue)
 			.filter(
 				(issue) =>
