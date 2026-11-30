@@ -86,11 +86,11 @@ describe('run_board_wire_keyed', () => {
 		expect(crossed(back)).toStrictEqual(crossed(trimmed(LAYOUT)))
 	})
 
+	// The diff takes projections as they cross, `plain` (`run-board-wire-diff.ts`).
 	it('says a changed row by its key and only its changed field', () => {
-		const before = run_board_wire_keyed.lists_of(trimmed(LAYOUT))
-		const after = run_board_wire_keyed.lists_of(
-			trimmed({ ...LAYOUT, active: [row_of(1, { title: 'Renamed' }), ...ROWS.slice(1)] }),
-		)
+		const renamed = { ...LAYOUT, active: [row_of(1, { title: 'Renamed' }), ...ROWS.slice(1)] }
+		const before = crossed(run_board_wire_keyed.lists_of(trimmed(LAYOUT)))
+		const after = crossed(run_board_wire_keyed.lists_of(trimmed(renamed))) as object
 
 		expect(run_board_wire_diff.diff(before, after)).toStrictEqual({
 			active: { 1: { title: 'Renamed' } },
@@ -104,8 +104,11 @@ describe('run_board_wire_diff', () => {
 		const next = { a: 1, b: { c: 3, d: [1] }, f: true }
 		const change = run_board_wire_diff.diff(previous, next)
 
-		expect(JSON.stringify(change)).toBe('{"b":{"c":3,"d":[1]},"e":null,"f":true}')
-		expect(run_board_wire_diff.merge(previous, crossed(change))).toStrictEqual(next)
+		expect(JSON.stringify(change)).toBe('{"b":{"c":3,"d":[1]},"f":true,"e":null}')
+		// A change keeps its `null`, so it crosses as a copy of itself, not through `plain`.
+		const received = structuredClone(change)
+
+		expect(run_board_wire_diff.merge(previous, received)).toStrictEqual(next)
 	})
 
 	it('says nothing where nothing changed', () => {

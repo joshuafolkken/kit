@@ -28,6 +28,8 @@ const LINK_HTML = `<div id="link" hidden><a id="link-anchor" target="_blank" rel
 const LINK_SCRIPT = `
 const board_links = (() => {
 	const OFFER_MS = 10000
+	// The page's link text, never a cell of the board, so not one of the board's glyphs.
+	const NORTH_EAST_ARROW = String.fromCodePoint(0x2197)
 	const bar = document.getElementById('link')
 	const anchor = document.getElementById('link-anchor')
 	let hiding
@@ -48,7 +50,7 @@ const board_links = (() => {
 	// The address as a link the person's own click follows, gone after that click or a while.
 	function offer(url) {
 		anchor.href = url
-		anchor.textContent = 'Open ' + url + ' ↗'
+		anchor.textContent = 'Open ' + url + ' ' + NORTH_EAST_ARROW
 		bar.hidden = false
 		clearTimeout(hiding)
 		hiding = setTimeout(hide, OFFER_MS)

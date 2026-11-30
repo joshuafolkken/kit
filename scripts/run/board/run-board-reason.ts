@@ -179,8 +179,9 @@ function overlap_of(child: EpicChild, read: ReasonRead, pool: Pool): RowReason |
 	if (clash === undefined) return undefined
 
 	const paused = paused_of(read.statuses.get(clash.holder))
+	const reason = { icon: WAIT_ICONS.path, issues: [String(clash.holder)], tail: clash.path }
 
-	return { icon: WAIT_ICONS.path, issues: [String(clash.holder)], tail: clash.path, paused }
+	return paused === undefined ? reason : { ...reason, paused }
 }
 
 // `🧵 4/4`: how many lanes hold a place against the limit the row starts after a free one of. Every
