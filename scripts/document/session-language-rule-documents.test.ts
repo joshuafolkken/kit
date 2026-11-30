@@ -25,6 +25,14 @@ describe('the session-language rule for script-emitted text', () => {
 		)
 	})
 
+	// The definition lives in overview.md, which no session loads at start, so the resident file
+	// points to it.
+	it('points every session from the resident CLAUDE.md to where the collective term is defined', () => {
+		const resident = read_unwrapped('CLAUDE.md')
+
+		expect(resident).toContain(`\`${OVERVIEW}\` (also "AI docs")`)
+	})
+
 	it('grounds posted-comment prose in session_language instead of denying a translation mechanism', () => {
 		const rationale = read_unwrapped(RATIONALE)
 
