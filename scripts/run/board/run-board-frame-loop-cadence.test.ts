@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_board_cells_ansi } from './run-board-cells-ansi'
 import { run_board_frame_loop, type FramePorts, type FrameScreen } from './run-board-frame-loop'
+import { run_board_labels } from './run-board-labels'
 import { run_board_layer, type Layer } from './run-board-layer'
 import { run_board_repaint } from './run-board-repaint'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
@@ -13,6 +14,7 @@ import { run_board_web_clock } from './run-board-web-clock'
 // two steps, as a demo board's does. A live board can always be switched, so its loop checks for one.
 
 const { TICK_MS } = run_board_theme_host_state
+const { SPINNER_INTERVAL_MS } = run_board_labels
 const { base_layer, run, screen_of, set_base } = run_board_frame_loop
 const MS_PER_SECOND = 1000
 const SECONDS = 4
@@ -54,17 +56,18 @@ interface Second {
 	frames: Array<Drawn>
 }
 
-function tick_of(at_ms: number): number {
-	return Math.floor((at_ms - START_MS) / TICK_MS)
-}
+// A layer stepping every `step_ms` from the board's start, showing its step over the base: a theme's
+// tick, or in no theme the spinner's, which steps slower than the loop checks for a switch.
+function step_layer(step_ms: number): Layer {
+	function step_of(at_ms: number): number {
+		return Math.floor((at_ms - START_MS) / step_ms)
+	}
 
-// A layer stepping each tick from the board's start, showing its tick over the base.
-function tick_layer(): Layer {
 	return {
 		is_decor: true,
-		next_change_ms: (now_ms) => START_MS + (tick_of(now_ms) + 1) * TICK_MS,
+		next_change_ms: (now_ms) => START_MS + (step_of(now_ms) + 1) * step_ms,
 		draw: (canvas, at_ms) => {
-			run_board_cells_ansi.paint(canvas, String(tick_of(at_ms)))
+			run_board_cells_ansi.paint(canvas, String(step_of(at_ms)))
 		},
 	}
 }
@@ -123,7 +126,9 @@ async function second_of(
 			before_write: () => {
 				ports.is_written = false
 			},
-			after_frame: (at_ms) => second.frames.push({ at_ms, is_written: ports.is_written }),
+			after_frame: (at_ms) => {
+				second.frames.push({ at_ms, is_written: ports.is_written })
+			},
 			is_current: run_board_repaint.current_of(run_board_repaint.repaint_of()),
 		},
 		ports,
@@ -137,16 +142,18 @@ async function second_of(
 async function seconds_of(
 	ports: FramePorts & { is_written: boolean },
 	screen: FrameScreen,
+	layer: Layer,
 	left: number,
 ): Promise<Array<Second>> {
 	if (left === 0) return []
-	const second = await second_of(ports, screen, tick_layer())
+	const second = await second_of(ports, screen, layer)
 
-	return [second, ...(await seconds_of(ports, screen, left - 1))]
+	return [second, ...(await seconds_of(ports, screen, layer, left - 1))]
 }
 
-// `SECONDS` seconds drawn with nothing touched, sleeping through `sleep`.
-async function drawn_with(sleep: FramePorts['sleep']): Promise<Array<Second>> {
+// `SECONDS` seconds of a layer stepping every `step_ms` drawn with nothing touched, sleeping through
+// `sleep`.
+async function drawn_with(sleep: FramePorts['sleep'], step_ms: number): Promise<Array<Second>> {
 	const ports = {
 		is_written: false,
 		now: Date.now,
@@ -156,7 +163,7 @@ async function drawn_with(sleep: FramePorts['sleep']): Promise<Array<Second>> {
 		},
 		size: () => SIZE,
 	}
-	const drawn = seconds_of(ports, screen_of(), SECONDS)
+	const drawn = seconds_of(ports, screen_of(), step_layer(step_ms), SECONDS)
 
 	await vi.advanceTimersByTimeAsync((SECONDS + 1) * MS_PER_SECOND)
 
@@ -173,6 +180,12 @@ function broken(seconds: ReadonlyArray<Second>): Array<Record<string, number>> {
 	}))
 }
 
+// A theme's tick, and the no-theme spinner's step.
+const STEPS = [
+	{ step: 'theme tick', step_ms: TICK_MS },
+	{ step: 'spinner step', step_ms: SPINNER_INTERVAL_MS },
+]
+const BROWSER_CASES = DISPLAYS.flatMap((display) => STEPS.map((step) => ({ ...step, display })))
 const KEPT = Array.from({ length: SECONDS }, () => ({ over: 0, repeated: 0, extra: 0 }))
 
 beforeEach(() => {
@@ -186,16 +199,19 @@ afterEach(() => {
 })
 
 describe('run_board_frame_loop cadence with nothing touched', () => {
-	it.each(DISPLAYS)(
-		'draws each change once in a browser on a $name display, none at the second end',
-		async (display) => {
+	it.each(BROWSER_CASES)(
+		'draws each $step change once in a browser on a $display.name display, none at the second end',
+		async ({ display, step_ms }) => {
 			stub_display(display)
 
-			expect(broken(await drawn_with(run_board_web_clock.sleep))).toEqual(KEPT)
+			expect(broken(await drawn_with(run_board_web_clock.sleep, step_ms))).toEqual(KEPT)
 		},
 	)
 
-	it('draws each change once on a terminal, none at the second end', async () => {
-		expect(broken(await drawn_with(timer_sleep))).toEqual(KEPT)
-	})
+	it.each(STEPS)(
+		'draws each $step change once on a terminal, none at the second end',
+		async ({ step_ms }) => {
+			expect(broken(await drawn_with(timer_sleep, step_ms))).toEqual(KEPT)
+		},
+	)
 })
