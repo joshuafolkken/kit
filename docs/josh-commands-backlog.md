@@ -346,6 +346,26 @@ pnpm josh issue:wip 9153 --wip review-fix
 
 The one path that moves the `- 取り込むブランチ:` row after `run:handoff --wip` filed it; a running lane takes the new sha in at its next entry. A rewritten wip history (the present row's commit not an ancestor of the new one) is written with a warning: a lane that already took the old commit in keeps its changes.
 
+### `josh wip:verdict`
+
+<!-- usage: wip:verdict -->
+
+Record a finished wip branch's gate and review verdicts for the run taking it in.
+
+```bash
+pnpm josh wip:verdict --record review-fix --rounds 1
+```
+
+**Options:**
+
+- `--record <name>` — the `wip/<name>` branch (prefix optional), whose tip must be HEAD.
+- `--rounds <1|2>` — the round of the last review here.
+- `<finding>` — each finding, as `review:record` takes it.
+
+<!-- /usage -->
+
+The steps and what the run reuses: [`land-a-wip-branch.md`](how-to/land-a-wip-branch.md#hand-the-branch-to-a-run).
+
 ### `josh issue:plan`
 
 <!-- usage: issue:plan -->

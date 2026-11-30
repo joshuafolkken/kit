@@ -109,6 +109,83 @@ describe('review_attest.is_attested_on', () => {
 	})
 })
 
+// joshuafolkken/kit#9236: a carried review vouches for its branch and the one reviewed-tree record it
+// came with, and never answers as an attestation.
+const REVIEWED_AT = '2026-11-30T00:00:00.000Z'
+const LATER_AT = '2026-11-30T00:00:01.000Z'
+
+function carried_root(): string {
+	const root = fresh_root()
+
+	review_attest.record_carried({ branch: LANE.branch, root }, REVIEWED_AT)
+
+	return root
+}
+
+describe('review_attest.is_vouched_on', () => {
+	it('answers true for an attested brief and for a carried review', () => {
+		const root = fresh_root()
+
+		review_attest.attest(review_attest.record_target(LANE, root), LANE)
+
+		expect(review_attest.is_vouched_on(LANE, REVIEWED_AT, root)).toBe(true)
+		expect(review_attest.is_vouched_on(LANE, REVIEWED_AT, carried_root())).toBe(true)
+	})
+
+	it('answers false on another branch, in another checkout and once cleared', () => {
+		const root = carried_root()
+
+		expect(review_attest.is_vouched_on(SESSION, REVIEWED_AT, root)).toBe(false)
+		expect(review_attest.is_vouched_on(LANE, REVIEWED_AT, fresh_root())).toBe(false)
+
+		review_attest.clear(root)
+
+		expect(review_attest.is_vouched_on(LANE, REVIEWED_AT, root)).toBe(false)
+	})
+
+	// A later `review:record` rewrites the reviewed-tree record with no review behind it.
+	it('answers false for a reviewed-tree record the carried review did not come with', () => {
+		expect(review_attest.is_vouched_on(LANE, LATER_AT, carried_root())).toBe(false)
+	})
+
+	it('leaves the attestation unmade, so the check does not read the mark', () => {
+		const root = carried_root()
+
+		expect(review_attest.is_attested_on(LANE, root)).toBe(false)
+		expect(review_attest.check(Date.now(), root).status).toBe(NOT_REQUIRED)
+	})
+
+	it('answers false from the first code brief on, which must be attested itself', () => {
+		const root = carried_root()
+
+		review_attest.record_target(LANE, root)
+
+		expect(review_attest.is_vouched_on(LANE, REVIEWED_AT, root)).toBe(false)
+		expect(review_attest.check(Date.now(), root).status).toBe(MISSING)
+	})
+
+	it('keeps the mark through an interaction brief', () => {
+		const root = carried_root()
+
+		review_attest.record_target(LANE, root, review_attest.REVIEW_SLOT.INTERACTION)
+
+		expect(review_attest.is_vouched_on(LANE, REVIEWED_AT, root)).toBe(true)
+	})
+})
+
+describe('review_attest.carried_at', () => {
+	it('answers the time the mark names, and nothing without one or beside a code brief', () => {
+		const root = carried_root()
+
+		expect(review_attest.carried_at(root)).toBe(REVIEWED_AT)
+		expect(review_attest.carried_at(fresh_root())).toBeUndefined()
+
+		review_attest.record_target(LANE, root)
+
+		expect(review_attest.carried_at(root)).toBeUndefined()
+	})
+})
+
 // A run that crashed before `josh followup` must not hold the next one hostage. The staleness is only
 // ever read in the direction that drops the requirement, so it can never turn a real mismatch into a
 // pass.

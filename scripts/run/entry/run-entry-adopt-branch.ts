@@ -11,6 +11,7 @@ import { git_stash } from '#scripts/git/stash/git-stash'
 import { issue_body_adopt_branch, type AdoptBranch } from '#scripts/issue/issue-body-adopt-branch'
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { SUITE_TIMEOUT_MS } from '#scripts/lib/timeouts'
+import { wip_verdict_carry } from '#scripts/run/wip-verdict/wip-verdict-carry'
 import type { EntryRequest } from './run-entry-children'
 import { run_entry_sync, type EntryStop } from './run-entry-sync'
 
@@ -118,6 +119,15 @@ async function adopted(row: AdoptBranch, issue_number: string): Promise<EntrySto
 	return await merged(row, issue_number)
 }
 
+// joshuafolkken/kit#9236: the verdicts of the branch `adopt` took in. Called once the issue baseline is
+// recorded: a carried review stands for the issue as this entry read it, and an update taken in after it
+// makes the review stale (`issue-watch-gate.ts`). A miss never stops the entry: the run verifies as usual.
+async function carry_verdict(issue_number: string): Promise<void> {
+	const present = await issue_body_adopt_branch.read_issue(issue_number)
+
+	if (present.kind === 'row') await wip_verdict_carry.carry(issue_number, present.row.branch)
+}
+
 // The entry's stop when the row cannot be taken in or the body cannot be read; `undefined` without a row
 // or once it is in.
 async function adopt(issue_number: string): Promise<EntryStop | undefined> {
@@ -133,6 +143,6 @@ async function synced(request: EntryRequest): Promise<EntryStop | undefined> {
 	return (await run_entry_sync.sync(request)) ?? (await adopt(request.issue_number))
 }
 
-const run_entry_adopt_branch = { adopt, synced }
+const run_entry_adopt_branch = { adopt, carry_verdict, synced }
 
 export { run_entry_adopt_branch }

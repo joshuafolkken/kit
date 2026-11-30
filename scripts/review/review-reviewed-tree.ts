@@ -1,7 +1,7 @@
 import { gate_tree, type GateTree } from '#scripts/gate/gate-tree'
 import { moved_paths, type MovedParts } from '#scripts/gate/moved-paths'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
-import type { FileMapStamp } from '#scripts/josh/file-map-stamp'
+import { file_map_stamp, type FileMapStamp } from '#scripts/josh/file-map-stamp'
 import { path_decision } from '#scripts/josh/path-decision'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { release_approval_prune } from '#scripts/release/release-approval-prune'
@@ -105,6 +105,7 @@ interface Standing {
 const UNEXECUTED_NOTE = 'passed over documentation, a prompt or an inert path no round executes'
 
 const CAUSE = {
+	CARRIED: 'the tree or its base moved since the review was carried in',
 	NO_RECORD: 'no reviewed tree was recorded',
 	SKIPPED:
 		'a move round 2 would not read — a revert to the briefed bytes, a file outside the change, or documentation, a prompt or an inert path a recorded High cites',
@@ -259,9 +260,16 @@ async function is_unmoved(stamp: FileMapStamp, tree: GateTree): Promise<boolean>
 	return (await movement(stamp, tree)) === MOVEMENT.HELD
 }
 
+function is_identical(stamp: FileMapStamp, { files, base }: GateTree): boolean {
+	if (!file_map_stamp.describes_base(stamp, base)) return false
+
+	return file_map_stamp.changed_since(stamp, files).length === 0
+}
+
 // **Only a review attested on this branch is reused**, as `resume_point` narrows from no other: the
 // reuse skips the ship's own `review:attest --check`, so a round recorded over a review that read
-// another checkout, or never finished, would otherwise ship unreviewed.
+// another checkout, or never finished, would otherwise ship unreviewed. A review carried in from a wip
+// branch is the exception, for the identical tree alone (joshuafolkken/kit#9236).
 async function standing_here(): Promise<Standing> {
 	const stamp = review_stamps.reviewed_stamp.read()
 
@@ -269,9 +277,14 @@ async function standing_here(): Promise<Standing> {
 
 	const checkout = await review_checkout.read_checkout()
 
-	if (!review_attest.is_attested_on(checkout, checkout.root)) return unsettled_by(CAUSE.UNATTESTED)
+	if (!review_attest.is_vouched_on(checkout, stamp.taken_at, checkout.root)) {
+		return unsettled_by(CAUSE.UNATTESTED)
+	}
 
 	const tree = await gate_tree.read_gate_tree()
+	const is_attested = review_attest.is_attested_on(checkout, checkout.root)
+
+	if (!is_attested && !is_identical(stamp, tree)) return unsettled_by(CAUSE.CARRIED)
 
 	return await standing(stamp, tree, review_stamps.round_one_stamp.read())
 }

@@ -42,7 +42,9 @@ vi.mock('#scripts/review/review-stamps', () => ({
 vi.mock('#scripts/review/review-attest', async (import_original) => {
 	const { review_attest } = await import_original<Record<'review_attest', object>>()
 
-	return { review_attest: { ...review_attest, is_attested_on: () => true } }
+	return {
+		review_attest: { ...review_attest, is_attested_on: () => true, is_vouched_on: () => true },
+	}
 })
 vi.mock('#scripts/review/review-checkout', () => ({
 	review_checkout: {

@@ -31,7 +31,11 @@ vi.mock('./review-stamps', () => ({
 	},
 }))
 vi.mock('./review-attest', () => ({
-	review_attest: { is_attested_on: attested_mock, is_briefed_since: briefed_since_mock },
+	review_attest: {
+		is_attested_on: attested_mock,
+		is_briefed_since: briefed_since_mock,
+		is_vouched_on: attested_mock,
+	},
 }))
 vi.mock('./review-checkout', () => ({ review_checkout: { read_checkout: checkout_mock } }))
 vi.mock('./review-round-one-blobs', () => ({
@@ -213,7 +217,7 @@ describe('review_reviewed_tree.standing_here', () => {
 
 	it('answers held for an attested review whose recorded tree held still', async () => {
 		expect(await review_reviewed_tree.standing_here()).toStrictEqual({ movement: HELD })
-		expect(attested_mock).toHaveBeenCalledWith(CHECKOUT, CHECKOUT.root)
+		expect(attested_mock).toHaveBeenCalledWith(CHECKOUT, STAMP.taken_at, CHECKOUT.root)
 	})
 
 	it('answers delta for an attested review on a tree a settled file moved', async () => {
