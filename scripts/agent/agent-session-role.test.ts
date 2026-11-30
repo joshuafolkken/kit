@@ -107,7 +107,9 @@ describe('agent_session_role.scope_line', () => {
 // joshuafolkken/kit#9091: a producer checkpoints its `wip/<name>` branch for its replacement.
 describe('agent_session_role.scope_line — producer checkpoints', () => {
 	it.each([
-		'each request goes to the producer at once, in arrival order',
+		'each request goes to a producer at once',
+		'requests whose files do not overlap may go to separate producers at the same time on the same branch',
+		'overlapping or ordered ones go to one producer in arrival order',
 		'one `wip/<name>` branch named in every brief',
 		'commits a `WIP checkpoint:` after each finished request or before it stops',
 		'a replacement producer starts from that branch instead of copied files',

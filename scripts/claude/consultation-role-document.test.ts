@@ -79,6 +79,25 @@ describe('no-filing finish', () => {
 	})
 })
 
+// 2026-11-30: producers on disjoint files share one `wip/<name>` at once to cut wall-clock time.
+describe('parallel no-filing producers', () => {
+	it.each([
+		'ファイルが重ならない → 別の `producer` に同時でよい（同じ `wip/<name>`）',
+		'重なる・順序が要る → 1 体に来た順。途中の依頼も同じ基準',
+		'brief は 1 体が読むファイルの塊 1 つに絞る',
+	])('lets disjoint requests run on parallel producers: %s', (requirement) => {
+		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+
+	it.each([
+		'`git merge wip/<name>` (a no-op when you are alone on it), then',
+		're-run the related tests of the files the merge brought in, checkpoint',
+		'Other producers may work the same `wip/<name>` at once on files disjoint from yours.',
+	])('tells the producer to merge before each checkpoint: %s', (phrase) => {
+		expect(read_unwrapped(PRODUCER)).toContain(phrase)
+	})
+})
+
 // 2026-11-30: the user's policy — the finish is done in the session, the run only lands the branch.
 describe('no-filing finish before the hand-off', () => {
 	it.each([

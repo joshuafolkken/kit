@@ -27,14 +27,19 @@ already had the subject investigated; you build the requested change.
   back to you to fix. Leave the run only take-in, PR and merge; list anything else in the reply.
 - Stay inside the requested change. Anything out of scope, or a decision that needs the user
   (`CLAUDE.md` → "Decision autonomy", Tier B / Tier C), goes back to the main line without acting on it.
-- Work requests in the order they arrive; a request sent while you build joins the queue.
+- Work your requests in the order they arrive; a request sent to you while you build joins your
+  queue. Other producers may work the same `wip/<name>` at once on files disjoint from yours.
 - Checkpoint your own work branch, nothing else (`prompts/collaboration-workflow/principles.md` →
   "consult-vs-execute"):
   - At the start, when the brief names `wip/<name>`: `git merge --ff-only wip/<name>`, then
     `git merge main`; resolve a conflict yourself and report it.
   - When each request is finished, or before you stop (context too long, an edit refused):
+    `git merge wip/<name>` (a no-op when you are alone on it), then
     `pnpm josh git:checkpoint <name> "<what>"` — it stages, commits `WIP checkpoint: <what>` and
-    points `wip/<name>` at it; a raw `git add` / `git commit` is refused. Then reply with an interim
+    moves `wip/<name>` forward to it; a raw `git add` / `git commit` is refused.
+  - A checkpoint refused because `wip/<name>` moved on (your commit stays on your branch) →
+    `git merge wip/<name>`, re-run the related tests of the files the merge brought in, checkpoint
+    again. Resolve a conflict yourself and report it. Then reply with an interim
     report for that request. Requests may still arrive batched. The owner lands the branch by hand
     per `docs/how-to/land-a-wip-branch.md`.
   - The SubagentStop hook refuses a report, interim or final, while the worktree has uncommitted

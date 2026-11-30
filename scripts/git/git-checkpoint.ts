@@ -1,6 +1,7 @@
 import { USAGE_ERROR_EXIT_CODE } from '#scripts/josh/josh-composite-arguments'
 import { error_text } from '#scripts/lib/error-message'
 import { SUITE_TIMEOUT_MS } from '#scripts/lib/timeouts'
+import { git_checkpoint_reference } from './git-checkpoint-reference'
 import { git_checkpoint_tip } from './git-checkpoint-tip'
 import { git_command } from './git-command'
 import { git_spawn } from './git-spawn'
@@ -40,15 +41,29 @@ async function refusal(): Promise<string | undefined> {
 	return branch === default_branch ? `on ${branch}, the default branch` : undefined
 }
 
-async function checkpoint(name: string, what: string): Promise<string> {
-	await git_spawn.read(['add', '-A'])
+// A staged change, or a merge waiting for its commit — the remedy's `git merge wip/<name>` may stop on
+// a conflict, and the checkpoint is what concludes it.
+async function has_work(): Promise<boolean> {
+	if ((await git_spawn.read(['diff', '--cached', '--name-only'])) !== '') return true
+
+	return await git_checkpoint_reference.resolves(['rev-parse', '--verify', '--quiet', 'MERGE_HEAD'])
+}
+
+async function commit(what: string): Promise<void> {
 	const message = git_checkpoint_tip.checkpoint_subject(what)
 
 	await git_spawn.with_output('commit', ['-m', message], {
 		environment: NO_HOOKS,
 		timeout_ms: SUITE_TIMEOUT_MS,
 	})
-	await git_spawn.read(['branch', '-f', `wip/${name}`, 'HEAD'])
+}
+
+// Committed first, the ref moved second (`git-checkpoint-reference.ts`): a refused move then leaves the
+// work committed here, and the re-run after the merge has nothing new to commit but still moves the ref.
+async function checkpoint(name: string, what: string): Promise<string> {
+	await git_spawn.read(['add', '-A'])
+	if (await has_work()) await commit(what)
+	await git_checkpoint_reference.advance(name)
 
 	return await git_spawn.read(['rev-parse', '--short', 'HEAD'])
 }

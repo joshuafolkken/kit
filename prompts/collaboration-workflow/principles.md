@@ -99,9 +99,8 @@ docs・prompts・skills・拒否文・Issue・PR の文章に適用する。
   - 後回しのテストやその成果物（golden 等）が赤・実行不能 → 仕上げの項目として報告し、その場で直さない
   - 後回しにした返信 → 締めで「テストと gate は未実行」と毎回明記する
   - 「このセッションは起票せずに」 → セッション単位の宣言（毎回書くのと同じ）。成立・取り消し・寿命・締めの表示は `scripts/hooks/no-filing-declaration.ts`
-  - 依頼 → 1 件来たらすぐ `producer` に渡す。途中の依頼は同じ `producer` へ来た順に渡す
-  - 作業ブランチ → 起票せずにの依頼は何件でも 1 本の `wip/<name>` に積む。分けるのは利用者が指示したときだけで、主セッションの判断では分けない。brief に書き、ユニットを替えても同じ名前で次の `producer` を起動する。取り込み・チェックポイントの手順は `.claude/agents/producer.md`（チェックポイントは `pnpm josh git:checkpoint <name> "<what>"`）、許す操作は `scripts/hooks/producer-checkpoint.ts`
-  - 持ち主が `wip/<name>` を手で取り込む → root ではなく専用の作業ツリーで行う。手順は `docs/how-to/land-a-wip-branch.md`
+  - 依頼 → 来たらすぐ `producer` に渡す。ファイルが重ならない → 別の `producer` に同時でよい（同じ `wip/<name>`）。重なる・順序が要る → 1 体に来た順。途中の依頼も同じ基準。brief は 1 体が読むファイルの塊 1 つに絞る（文脈が尽きると交代し最初からになる）
+  - 作業ブランチ → 起票せずにの依頼は何件でも 1 本の `wip/<name>` に積む。分けるのは利用者が指示したときだけで、主セッションの判断では分けない。brief に書き、交代しても同じ名前で次の `producer` を起動する。取り込み・チェックポイントの手順は `.claude/agents/producer.md`、許す操作は `scripts/hooks/producer-checkpoint.ts`
   - チェックポイント（`WIP checkpoint:`）→ 仕上げではない。lefthook も仕上げのコミット前に通す（`scripts/git/git-checkpoint-tip.ts`）
   - 成果の返信・`run:handoff` の brief → worktree・`wip/<name>`・最新のコミットを書く
   - 「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる（brief は `producer:brief <name> --finish-quote "<言葉>"`）: テスト → リファクタ → cspell・文書の再生成 → `gate` 緑 → コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す。worktree での承認が取り込み後も有効かは仕上げで確かめる。マージは「マージして」でだけ
