@@ -13,6 +13,9 @@ vi.mock('./lane-launch-admission', () => ({
 			await run(context),
 	},
 }))
+vi.mock('./lane-handed-child', () => ({
+	lane_handed_child: { refusal: vi.fn().mockResolvedValue(undefined) },
+}))
 vi.mock('#scripts/lane/lane-registry', () => ({
 	lane_registry: { find_open_lane: vi.fn().mockResolvedValue(undefined) },
 }))

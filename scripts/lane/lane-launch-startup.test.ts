@@ -10,6 +10,9 @@ const install = vi.hoisted(() => vi.fn())
 
 vi.mock('#scripts/josh/josh-run', () => ({ josh_command: { josh_run } }))
 vi.mock('execa', () => ({ execa: install }))
+vi.mock('./lane-handed-child', () => ({
+	lane_handed_child: { refusal: vi.fn().mockResolvedValue(undefined) },
+}))
 vi.mock('#scripts/lane/lane-registry', () => ({
 	lane_registry: { find_open_lane: async () => undefined },
 }))

@@ -6,6 +6,7 @@ const probes = vi.hoisted(() => ({
 	default_branch_reference: vi.fn(),
 	is_tree_dirty: vi.fn(),
 	process_trace_default: vi.fn(),
+	handed_child_trace: vi.fn(),
 }))
 
 vi.mock('#scripts/git/git-command', () => ({
@@ -17,6 +18,9 @@ vi.mock('#scripts/git/git-command', () => ({
 vi.mock('#scripts/run/hold/run-hold', () => ({ run_hold: { is_tree_dirty: probes.is_tree_dirty } }))
 vi.mock('./lane-await', () => ({
 	lane_await: { process_trace_default: probes.process_trace_default },
+}))
+vi.mock('./lane-handed-child', () => ({
+	lane_handed_child: { trace: probes.handed_child_trace },
 }))
 
 const { lane_vacant } = await import('./lane-vacant')
@@ -38,6 +42,7 @@ beforeEach(() => {
 	probes.commit_count_beyond.mockResolvedValue(0)
 	probes.is_tree_dirty.mockResolvedValue(false)
 	probes.process_trace_default.mockReturnValue('none')
+	probes.handed_child_trace.mockReturnValue('none')
 })
 
 // joshuafolkken/kit#3289: only a lane holding nothing at all may be closed and opened afresh.
@@ -82,6 +87,16 @@ describe('lane_vacant.is_vacant', () => {
 		probes.commit_count_beyond.mockRejectedValue(new Error('rev-list failed'))
 
 		expect(await lane_vacant.is_vacant(LANE)).toBe(false)
+	})
+})
+
+// joshuafolkken/kit#9230: closing the lane stops whatever runs in it, a handed-off child included.
+describe('lane_vacant.is_vacant — a handed-off child', () => {
+	it.each(['alive', 'unknown'])('keeps a lane whose handed-off child reads %s', async (found) => {
+		probes.handed_child_trace.mockReturnValue(found)
+
+		expect(await lane_vacant.is_vacant(LANE)).toBe(false)
+		expect(probes.handed_child_trace).toHaveBeenCalledWith(LANE.issue)
 	})
 })
 

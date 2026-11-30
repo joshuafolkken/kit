@@ -24,6 +24,10 @@ const is_vacant_mock = vi.hoisted(() => vi.fn())
 
 vi.mock('#scripts/lane/lane-vacant', () => ({ lane_vacant: { is_vacant: is_vacant_mock } }))
 
+const refusal_mock = vi.hoisted(() => vi.fn())
+
+vi.mock('./lane-handed-child', () => ({ lane_handed_child: { refusal: refusal_mock } }))
+
 const { lane_launch_cli } = await import('./lane-launch-cli')
 
 const mocked_execa = vi.mocked(execa)
@@ -92,6 +96,10 @@ beforeEach(() => {
 	vi.spyOn(console, 'error').mockImplementation(() => undefined)
 	// The stage a launch writes goes to the checkout's own stream, which is a live run's: never from a test.
 	vi.spyOn(run_event_setup, 'emit').mockReset().mockResolvedValue()
+})
+
+beforeEach(() => {
+	refusal_mock.mockReset().mockResolvedValue(undefined)
 })
 
 describe('lane_launch_cli.run — a refused lane:open never dispatches', () => {
@@ -259,6 +267,24 @@ describe('lane_launch_cli.launch_lane — a leftover lane no child was dispatche
 		})
 		expect(is_vacant_mock).toHaveBeenCalledWith(LEFTOVER)
 		expect(called(CLOSE)).toBe(false)
+	})
+})
+
+// joshuafolkken/kit#9230: the launch closed the fresh lane of a handed-off child, and stopped it.
+describe('lane_launch_cli.launch_lane — an issue whose handed-off child is alive', () => {
+	it.each([
+		['a lane that reads vacant', LEFTOVER],
+		['a kept lane with output', KEPT],
+	])('waits beside %s, and closes, opens and dispatches nothing', async (_name, lane) => {
+		refusal_mock.mockResolvedValue('its handed-off run is starting or running')
+		find_open_lane_mock.mockResolvedValue(lane)
+		is_vacant_mock.mockResolvedValue(true)
+
+		expect(await lane_launch_cli.launch_lane({ issue: ISSUE, stash: undefined })).toStrictEqual({
+			kind: 'waiting',
+		})
+		expect(refusal_mock).toHaveBeenCalledWith(ISSUE)
+		expect(josh_run_mock).not.toHaveBeenCalled()
 	})
 })
 
