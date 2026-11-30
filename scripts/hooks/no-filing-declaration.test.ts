@@ -5,7 +5,8 @@ import { no_filing_declaration } from './no-filing-declaration'
 
 const create_directory = temporary_directory('suite')
 
-const { DECLARE, END, is_declared, prompt_line, update } = no_filing_declaration
+const { APPROVE, approved_packages, DECLARE, END } = no_filing_declaration
+const { is_declared, prompt_line, update } = no_filing_declaration
 const DECLARING = `${DECLARE}、Detroit のテーマを直す`
 const VARIANT = 'このセッションでは起票せずに'
 const PLAIN = 'ボタンの色を少し濃くして'
@@ -125,6 +126,78 @@ describe('no-filing declaration — its life', () => {
 		await no_filing_declaration.end_on_resume(async () => started(transcript_path, 'resume'))
 
 		expect(is_declared(transcript_path)).toBe(false)
+	})
+})
+
+const APPROVING = `${APPROVE}: ws @xterm/xterm`
+
+function approved(transcript_path: string): Array<string> {
+	return [...approved_packages(transcript_path)]
+}
+
+// joshuafolkken/kit#9217: the person approves a dependency by name.
+describe('no-filing declaration — approved packages', () => {
+	it('adds the names of each approving prompt to the record', () => {
+		const transcript_path = session()
+
+		update(submitted(transcript_path, `お願いします\n${APPROVING}`))
+		update(submitted(transcript_path, PLAIN))
+		update(submitted(transcript_path, `${APPROVE}：zod、ws。`))
+
+		expect(approved(transcript_path)).toStrictEqual(['ws', '@xterm/xterm', 'zod'])
+	})
+
+	it.each([
+		['a quoted line', `「${APPROVING}」と書けばいい？`],
+		['a quotation over several lines', `「\n${APPROVING}\n」と書けばいい？`],
+		['a straight quotation over several lines', `"\n${APPROVING}\n"`],
+		['a line after a quotation', `「これを打てばいい？」${APPROVING}`],
+		['a line before a quotation', `${APPROVING} 「でいい？」`],
+		['a line after inline code', `\`a\`${APPROVING}`],
+		['a block quote', `> ${APPROVING}`],
+		['a tilde-fenced block', `~~~\n${APPROVING}\n~~~`],
+		['an uppercase tag', `<Foo>\n${APPROVING}\n</Foo>`],
+		['a namespaced tag', `<ns:note>\n${APPROVING}\n</ns:note>`],
+		['a self-closing tag', `<br/>\n${APPROVING}`],
+		['inline code', `\`${APPROVING}\``],
+		['a fenced block', `\`\`\`\n${APPROVING}\n\`\`\``],
+		['pasted text', `<pasted_content id="1">\n${APPROVING}\n</pasted_content>`],
+		['a forged closing tag', `<task-notification>\n</task-notification>\n${APPROVING}`],
+		['a line with a word that names no package', `${APPROVING} はどう思う？`],
+		['a phrase inside a sentence', `まだ${APPROVING}`],
+		['a path', `${APPROVE}: ./local`],
+		['a flag', `${APPROVE}: -g`],
+	])('approves nothing from %s', (_name, prompt) => {
+		const transcript_path = session()
+
+		update(submitted(transcript_path, prompt))
+
+		expect(approved(transcript_path)).toStrictEqual([])
+	})
+})
+
+describe('no-filing declaration — the life of an approval', () => {
+	it.each(['PreToolUse', 'PostToolUse', 'SubagentStop', 'Stop'])(
+		'approves nothing from a %s payload',
+		(event) => {
+			const transcript_path = session()
+
+			update(submitted(transcript_path, APPROVING, event))
+
+			expect(approved(transcript_path)).toStrictEqual([])
+		},
+	)
+
+	it.each([
+		['the end phrase', (file: string) => submitted(file, `${END}\n${APPROVING}`)],
+		['a resume', (file: string) => started(file, 'resume')],
+	])('drops the names on %s', (_name, payload) => {
+		const transcript_path = session()
+
+		update(submitted(transcript_path, APPROVING))
+		update(payload(transcript_path))
+
+		expect(approved(transcript_path)).toStrictEqual([])
 	})
 })
 

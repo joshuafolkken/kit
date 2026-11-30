@@ -222,6 +222,16 @@ describe('no-filing production authority — a checkpoint commit', () => {
 
 // joshuafolkken/kit#9195: a granted producer installs its worktree's locked dependencies.
 const DEPENDENCY_CHANGE = '`install`, a dependency change'
+const ADD_OTHER = 'pnpm add zod'
+
+// An allowed command with another command around it.
+function compound(command: string): Array<[string, string]> {
+	return [
+		['a chained write', `${command} && printf x > package.json`],
+		['a substitution', `${command} $(printf x > package.json)`],
+		['a `cd` before it', `cd .. && ${command}`],
+	]
+}
 
 describe('no-filing production authority — a frozen install', () => {
 	it.each([FROZEN_INSTALL, `  pnpm  install   --frozen-lockfile `])(
@@ -235,11 +245,9 @@ describe('no-filing production authority — a frozen install', () => {
 		['a plain install', 'pnpm install'],
 		['an unfrozen install', 'pnpm install --no-frozen-lockfile'],
 		['a lockfile fix', 'pnpm install --frozen-lockfile --fix-lockfile'],
-		['an added dependency', 'pnpm add zod'],
+		['an added dependency', ADD_OTHER],
 		['an update', 'pnpm update'],
-		['a chained write', `${FROZEN_INSTALL} && printf x > package.json`],
-		['a substitution', `${FROZEN_INSTALL} $(printf x > package.json)`],
-		['a `cd` before it', `cd .. && ${FROZEN_INSTALL}`],
+		...compound(FROZEN_INSTALL),
 		['a line break inside it', 'pnpm install\n--frozen-lockfile'],
 	])('refuses the shell install with %s', (_name, command) => {
 		expect(shell_at({ transcript_path: asked(), command })).toContain(REFUSED)
@@ -247,5 +255,68 @@ describe('no-filing production authority — a frozen install', () => {
 
 	it.each(out_of_scope())('refuses the install %s', (_name, call) => {
 		expect(shell_at({ command: FROZEN_INSTALL, ...call })).toContain(DEPENDENCY_CHANGE)
+	})
+})
+
+// joshuafolkken/kit#9217: a granted producer adds only what the person approved by name.
+const ADD_CHANGE = '`add`, a dependency change'
+const APPROVAL = `${no_filing_declaration.APPROVE}: ws @xterm/xterm`
+const ADD = 'pnpm add ws'
+
+function approved(): string {
+	return declare(asked(), APPROVAL)
+}
+
+describe('no-filing production authority — an approved dependency', () => {
+	it.each([
+		ADD,
+		'pnpm add -D ws @xterm/xterm',
+		'pnpm add --save-dev @xterm/xterm@^5.5.0',
+		'  pnpm  add  ws@latest ',
+	])('allows the approved add `%s`', (command) => {
+		expect(shell_at({ transcript_path: approved(), command })).toBeUndefined()
+	})
+
+	it.each([
+		['another name', ADD_OTHER],
+		['another name beside an approved one', 'pnpm add ws zod'],
+		['another scope', 'pnpm add @other/xterm'],
+		['an alias under the approved name', 'pnpm add ws@npm:zod'],
+		['a URL under the approved name', 'pnpm add ws@https://example.com/ws.tgz'],
+		['a local archive under the approved name', 'pnpm add ws@1.tgz'],
+		['a local directory under the approved name', 'pnpm add ws@..'],
+		['another flag', 'pnpm add -g ws'],
+		['a pipe', `${ADD} | tee log`],
+		...compound(ADD),
+		['a second line', `${ADD}\n${ADD_OTHER}`],
+	])('refuses the add with %s', (_name, command) => {
+		expect(shell_at({ transcript_path: approved(), command })).toContain(REFUSED)
+	})
+})
+
+describe('no-filing production authority — who approves a dependency', () => {
+	const command = ADD
+
+	it('refuses the add without an approval', () => {
+		expect(shell_at({ transcript_path: asked(), command })).toContain(ADD_CHANGE)
+	})
+
+	it('refuses the add when only the dispatching brief carries the approval', () => {
+		const brief = JSON.stringify({
+			type: 'assistant',
+			timestamp: TIMESTAMP,
+			message: { content: [{ type: 'text', text: APPROVAL }] },
+		})
+		const transcript_path = transcript([prompt_line(NO_FILING), brief, DISPATCH])
+
+		expect(shell_at({ transcript_path, command })).toContain(ADD_CHANGE)
+	})
+
+	it('refuses the approved add of the consultation session itself', () => {
+		expect(shell_at({ transcript_path: approved(), command, unit: {} })).toContain(ADD_CHANGE)
+	})
+
+	it('refuses the approved add outside a worktree', () => {
+		expect(shell_at({ transcript_path: approved(), command, cwd: ROOT })).toContain(ADD_CHANGE)
 	})
 })

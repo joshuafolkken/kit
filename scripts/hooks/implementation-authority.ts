@@ -158,12 +158,39 @@ function is_frozen_install(command: string): boolean {
 	return command.trim().replaceAll(/[ \t]+/gu, ' ') === FROZEN_INSTALL
 }
 
-// A granted producer's checkpoint or frozen install in its own worktree (`producer-checkpoint.ts`).
+// **A granted producer adds the dependencies the person approved by name** (joshuafolkken/kit#9217;
+// the record: `no-filing-declaration.ts`). Every word is checked, so a chain, redirect or substitution
+// never passes. A version is digits or a dist-tag word only: `ws@npm:other` or a URL would install
+// another package under the approved name, and `ws@..` or `ws@1.tgz` could name a local one.
+const ADD_FLAGS: ReadonlySet<string> = new Set(['-D', '--save-dev'])
+const PACKAGE_SPEC = /^(@?[^@]+)(?:@(?:[\^~]?\d[\d.]*|[a-z]+))?$/u
+
+function added_specs(command: string): Array<string> {
+	const [program, verb, ...words] = command.trim().split(/[ \t]+/u)
+	if (program !== 'pnpm' || verb !== 'add') return []
+
+	return words.filter((word) => !ADD_FLAGS.has(word))
+}
+
+function is_approved_add(command: string, raw_payload: string): boolean {
+	const specs = added_specs(command)
+	const call = SUBAGENT_CALL_SCHEMA.safeParse(json_value.parse_or_undefined(raw_payload))
+	if (specs.length === 0 || !call.success) return false
+	const approved = no_filing_declaration.approved_packages(call.data.transcript_path)
+
+	return specs.every((spec) => approved.has(PACKAGE_SPEC.exec(spec)?.[1] ?? ''))
+}
+
+// A granted producer's checkpoint, frozen install or approved add in its own worktree
+// (`producer-checkpoint.ts`).
 function is_producer_work(raw_payload: string, cwd: string): boolean {
 	const command = time_shell.bash_command(hook_tool_payload.parse(raw_payload)?.tool_input)
-	if (!producer_checkpoint.allows(command) && !is_frozen_install(command)) return false
+	const is_allowed =
+		producer_checkpoint.allows(command) ||
+		is_frozen_install(command) ||
+		is_approved_add(command, raw_payload)
 
-	return is_producer_worktree_shell(raw_payload, cwd)
+	return is_allowed && is_producer_worktree_shell(raw_payload, cwd)
 }
 
 function unverified_rule(raw_payload: string, cwd: string): string | undefined {
