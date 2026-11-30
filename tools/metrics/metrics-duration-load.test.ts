@@ -94,36 +94,59 @@ describe('metrics_duration_load.is_busy — the gate spans', () => {
 	})
 })
 
+// Five fresh gates at twice the baseline, which prove the gate change.
+const slow = {
+	gate: GATE_MS * 2,
+	unit: 0,
+	at: '',
+	issue: undefined,
+	start_ms: 0,
+	end_ms: HOUR_MS,
+}
+const evidence = { samples: HOURS.map(() => slow), now_ms: HOUR_MS, issue: undefined }
+
+const gate_change = { name: 'gate', baseline: GATE_MS, current: GATE_MS * 2 }
+const startup_change = { name: 'josh_startup', baseline: GATE_MS, current: GATE_MS * 2 }
+const regressions = [gate_change, startup_change]
+
 describe('metrics_duration_load.split', () => {
-	const gate_change = { name: 'gate', baseline: GATE_MS, current: GATE_MS * 2 }
-	const startup_change = { name: 'josh_startup', baseline: GATE_MS, current: GATE_MS * 2 }
-
-	const regressions = [gate_change, startup_change]
-
 	it('warns on the gate regression of a busy interval and fails a startup timed on a quiet machine', () => {
-		const reading = { is_busy: true, is_startup_busy: false }
+		const reading = { ...evidence, is_busy: true, is_startup_busy: false }
 
 		expect(metrics_duration_load.split(regressions, reading)).toStrictEqual({
-			warned: [gate_change],
+			busy: [gate_change],
+			unproven: [],
 			failed: [startup_change],
 		})
 	})
 
 	it('warns on a startup timed on a busy machine and fails the gate of a quiet interval', () => {
-		const reading = { is_busy: false, is_startup_busy: true }
+		const reading = { ...evidence, is_busy: false, is_startup_busy: true }
 
 		expect(metrics_duration_load.split(regressions, reading)).toStrictEqual({
-			warned: [startup_change],
+			busy: [startup_change],
+			unproven: [],
 			failed: [gate_change],
 		})
 	})
 
-	it('fails every regression measured on a quiet machine', () => {
-		const reading = { is_busy: false, is_startup_busy: false }
+	it('fails every proven regression measured on a quiet machine', () => {
+		const reading = { ...evidence, is_busy: false, is_startup_busy: false }
 
 		expect(metrics_duration_load.split(regressions, reading)).toStrictEqual({
-			warned: [],
+			busy: [],
+			unproven: [],
 			failed: regressions,
+		})
+	})
+
+	it('warns on a gate regression the counted gates do not prove', () => {
+		const reading = { ...evidence, samples: [], is_busy: false, is_startup_busy: false }
+
+		expect(metrics_duration_load.split(regressions, reading)).toStrictEqual({
+			busy: [],
+			unproven: [gate_change],
+			failed: [startup_change],
 		})
 	})
 })
@@ -160,12 +183,16 @@ describe('metrics_duration_load.is_startup_loaded', () => {
 
 describe('metrics_duration_load.render_warning', () => {
 	it('names the warning before the regressions it does not fail on', () => {
-		const text = metrics_duration_load.render_warning(
-			[{ name: 'gate', baseline: 7100, current: 10_500 }],
-			'durations.json',
-		)
+		const regression = 'gate  baseline 7.1s → current 10.5s'
+		const text = metrics_duration_load.render_warning('busy', regression)
 
-		expect(text).toMatch(/^josh metrics: warning/u)
-		expect(text).toContain('gate  baseline 7.1s → current 10.5s')
+		expect(text).toMatch(/^josh metrics: warning — another lane worked/u)
+		expect(text).toContain(regression)
+	})
+
+	it('names its own reason for regressions the counted gates do not prove', () => {
+		const text = metrics_duration_load.render_warning('unproven', '')
+
+		expect(text).toMatch(/^josh metrics: warning — too few of the counted gates/u)
 	})
 })

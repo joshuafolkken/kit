@@ -16,7 +16,7 @@ import { run_carry } from '#scripts/run/carry/run-carry'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { metrics_duration_probe, type Measurement } from './metrics-duration-probe'
-import type { Durations } from './metrics-durations'
+import { metrics_durations, type Durations } from './metrics-durations'
 
 vi.mock('node:child_process', async (original) => {
 	const actual = await original<{ spawnSync: typeof spawnSync }>()
@@ -41,8 +41,20 @@ const LEGACY_BASELINE_NAME = 'josh-metrics-durations.json'
 const READ_ONLY_MODE = 0o555
 const WRITABLE_MODE = 0o755
 
+// Measured on a quiet machine, over five fresh gates that each took the same durations.
 function quiet(durations: Durations): Measurement {
-	return { durations, is_busy: false, is_startup_busy: false }
+	const { gate = 0, unit = 0 } = durations
+	const row = { gate, unit, at: '', issue: undefined, start_ms: 0, end_ms: 0 }
+	const samples = Array.from({ length: 5 }, () => row)
+
+	return {
+		durations,
+		is_busy: false,
+		is_startup_busy: false,
+		samples,
+		now_ms: 0,
+		issue: undefined,
+	}
 }
 
 function baseline_on_disk(): unknown {
@@ -269,7 +281,11 @@ describe('metrics_duration_probe.measure and check — the #4695 gate', () => {
 			durations: { gate: 10_500, unit: 1500 },
 			is_busy: true,
 			is_startup_busy: false,
+			samples: metrics_durations.counted_samples(lane_ledger.read_entries(ledger)),
+			now_ms: expect.any(Number),
+			issue: undefined,
 		})
+		expect(measurement.samples).toHaveLength(5)
 		expect(metrics_duration_probe.check(baseline_file, measurement)).toBe(0)
 	})
 })
