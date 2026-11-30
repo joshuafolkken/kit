@@ -1,0 +1,7 @@
+{
+	"growth": {
+		"scripts.code_lines": 140
+	},
+	"reason": "The cold-lint signal (lint-cache-fact), the regression proof (metrics-duration-evidence) and the counted-gate listing are new behavior",
+	"date": "2026-11-30"
+}

@@ -2,6 +2,7 @@ import { process_identity } from '#scripts/josh/process-identity'
 import type { GateCheckRecord } from '#scripts/lane/lane-ledger-schema'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
 import { lane_paths } from '#scripts/lane/lane-paths'
+import { lint_cache_fact } from '#scripts/lint/lint-cache-fact'
 import { related_scope } from '#scripts/test/test-related-scope'
 import { core_admission } from './core-admission'
 import { core_budget } from './core-budget'
@@ -109,6 +110,13 @@ function unit_facts(result: GateStepResult): Pick<GateCheckRecord, 'fallback' | 
 	}
 }
 
+// A lint that ran from an empty cache: `josh metrics` counts no gate that held one.
+function lint_facts(result: GateStepResult): Pick<GateCheckRecord, 'is_cold'> {
+	const is_run_lint = result.label === gate_labels.LINT_LABEL && result.reused_at === undefined
+
+	return is_run_lint && lint_cache_fact.is_cold(result.output) ? { is_cold: true } : {}
+}
+
 function check_records(results: ReadonlyArray<GateStepResult>): Array<GateCheckRecord> {
 	return results.map((result) => ({
 		label: result.label,
@@ -117,6 +125,7 @@ function check_records(results: ReadonlyArray<GateStepResult>): Array<GateCheckR
 		is_reused: result.reused_at !== undefined,
 		...(result.cpu_ms !== undefined && { cpu_ms: Math.round(result.cpu_ms) }),
 		...unit_facts(result),
+		...lint_facts(result),
 		claim: result.claim,
 	}))
 }

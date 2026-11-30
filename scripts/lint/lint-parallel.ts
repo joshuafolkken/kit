@@ -18,6 +18,7 @@ import { eslint_concurrency } from './eslint-concurrency'
 import { eslint_daemon, type DaemonCall, type DaemonState } from './eslint-daemon'
 import { eslint_heap } from './eslint-heap'
 import { import_cycles } from './import-cycles'
+import { lint_cache_fact } from './lint-cache-fact'
 import { lint_gate_scope } from './lint-gate-scope'
 import { lint_shard, type LintShard } from './lint-shard'
 import { lint_timing } from './lint-timing'
@@ -230,15 +231,8 @@ function daemon_fact(eslint: EslintResult): string {
 	return eslint.daemon ?? 'cold process'
 }
 
-function drop_fact({ dropped, total }: CacheDrop): string {
-	return `${String(dropped)} of ${String(total)} cache entries dropped`
-}
-
-// The drop is named only where the cache was there to drop from.
 function cache_fact(eslint: EslintResult): string {
-	if (eslint.is_cached !== true) return 'cache absent'
-
-	return eslint.drop === undefined ? 'cache present' : `cache present · ${drop_fact(eslint.drop)}`
+	return lint_cache_fact.describe(eslint.is_cached === true, eslint.drop)
 }
 
 // A run that names a `timing` prints its line after the linters' output: the tools' seconds, then

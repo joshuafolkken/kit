@@ -260,16 +260,24 @@ describe('metrics_durations.render', () => {
 	})
 })
 
+// What one duration past the tolerance prints, with no counted gate behind it.
+function regression_text(name: string): string {
+	const change = { name, baseline: BASELINE_MS, current: PAST_TOLERANCE_MS }
+
+	return metrics_durations.render_regressions([change], 'metrics-durations.json', [])
+}
+
 describe('metrics_durations.render_regressions', () => {
 	// joshuafolkken/kit#3409: the median trails a fix, so a fixed slowdown is not accepted as the bar.
 	it('says the gate median trails a fix by up to three gates', () => {
-		const text = metrics_durations.render_regressions(
-			[{ name: 'gate', baseline: BASELINE_MS, current: PAST_TOLERANCE_MS }],
-			'metrics-durations.json',
-		)
+		const text = regression_text('gate')
 
 		expect(text).toContain('gate  baseline 1.0s → current 1.1s')
 		expect(text).toContain('trail a fix by up to 3 gates')
+	})
+
+	it('lists no counted gate for a startup alone', () => {
+		expect(regression_text('josh_startup')).not.toContain('Counted gates')
 	})
 })
 
