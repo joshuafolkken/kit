@@ -2,8 +2,10 @@ import { agent_argv, type AgentArgv, type AgentArgvResult } from '#scripts/agent
 import type { Rejected } from '#scripts/agent/agent-provider'
 import { agent_role_profile, type AgentProfile } from '#scripts/agent/agent-role-profile'
 import { agent_worker_profile, type WorkerResult } from '#scripts/agent/agent-worker-profile'
+import { api_outage } from '#scripts/agent/api-outage'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
+import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
 import { run_ending } from '#scripts/run/run-ending'
 import type { DependencyWait } from './lane-dispatch-dependency'
 import { lane_dispatch_log } from './lane-dispatch-log'
@@ -131,6 +133,27 @@ async function prepared_for(lane: LaneInfo, is_fresh: boolean): Promise<Prepared
 	}
 }
 
+function is_cut_off(lane: LaneInfo): boolean {
+	const record = run_ending.read_exit(lane_dispatch_log.default_log_path(lane))
+
+	return record !== undefined && api_outage.is_outage(record)
+}
+
+// **The last check that keeps an unattended pickup off an issue its labels refuse**
+// (joshuafolkken/kit#9234). Only a start is refused: a person's `lane:restart` and the re-dispatch of
+// a run an outage cut off both continue what already began — though backlogrun's own offers refuse
+// that issue before they reach here. It is a wait, because a failed launch would stall the issue and
+// end the run. Labels that cannot be read refuse nothing: the pool and
+// `run:add` have already read them. It comes before the profile, which can store a label.
+async function pickup_wait(lane: LaneInfo, is_fresh: boolean): Promise<DependencyWait | undefined> {
+	if (is_fresh || is_cut_off(lane)) return undefined
+
+	const labels = (await git_gh_issue_write.read_label_names(lane.issue)) ?? []
+	const reason = issue_pickup_refusal.refusal_text(labels, Number(lane.issue))
+
+	return reason === undefined ? undefined : { kind: WAIT_KIND, reason }
+}
+
 // **A dispatch is the table's `launch`, or `restart` for a fresh one, and is refused on its guards**
 // (joshuafolkken/kit#8777): a lane whose branch or work tree is gone has nowhere for a child to run.
 //
@@ -140,7 +163,9 @@ async function prepared(lane: LaneInfo, is_fresh: boolean): Promise<Prepared> {
 	const event = is_fresh ? 'restart' : 'launch'
 	const found = await lane_transition_guards.blocked(event, lane.issue)
 
-	if (found === undefined) return await prepared_for(lane, is_fresh)
+	if (found === undefined) {
+		return (await pickup_wait(lane, is_fresh)) ?? (await prepared_for(lane, is_fresh))
+	}
 
 	return found.guard === lane_transition_table.GUARD.NO_HANDED_CHILD
 		? { kind: WAIT_KIND, reason: found.reason }

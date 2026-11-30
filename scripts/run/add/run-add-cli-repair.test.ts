@@ -1,4 +1,5 @@
 import { git_gh_command } from '#scripts/gh/git-gh-command'
+import { HANDOFF_IMPLEMENTING_LABEL, RUN_MANUAL_LABEL } from '#scripts/issue/issue-labels'
 import { issue_state_cli } from '#scripts/issue/issue-state-cli'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { lane_await } from '#scripts/lane/lane-await'
@@ -57,6 +58,36 @@ describe('reviewed pull request repair through the resume CLI', () => {
 			expect(run_cut.read_cut(target()).kind).toBe('carried')
 		},
 	)
+})
+
+function carry_label(label: string): void {
+	vi.mocked(issue_state_cli.read_issue).mockResolvedValue({
+		kind: 'state',
+		state: { state: 'OPEN', labels: [label], is_human_review: false },
+	})
+}
+
+// joshuafolkken/kit#9234: the label keeps the issue from a pickup, not from the run a person types.
+describe.each([RUN_MANUAL_LABEL, HANDOFF_IMPLEMENTING_LABEL])('a repair under %s', (label) => {
+	it('resumes when a person types the run', async () => {
+		carry_label(label)
+		await run_cut_cli.run(['--resume', ISSUE])
+		expect(run_cut_cli_fixture.verdict()).toBe('fresh')
+		expect(run_cut.read_cut(target()).kind).toBe('none')
+	})
+
+	it('is refused to run:add --retry, which keeps the cut', async () => {
+		carry_label(label)
+		expect(await run_add_cli.run([ISSUE, '--retry'], PORTS)).toBe(1)
+		expect(run_cut.read_cut(target()).kind).toBe('carried')
+	})
+
+	it('resumes one queued before the label came', async () => {
+		expect(await run_add_cli.run([ISSUE, '--retry'], PORTS)).toBe(0)
+		carry_label(label)
+		await run_cut_cli.run(['--resume', ISSUE])
+		expect(run_cut_cli_fixture.verdict()).toBe('fresh')
+	})
 })
 
 describe('repair refusal and durable writes', () => {

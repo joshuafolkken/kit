@@ -14,6 +14,7 @@ vi.mock('#scripts/gh/git-gh-issue-write', () => ({
 	git_gh_issue_write: {
 		issue_add_label: vi.fn(async () => true),
 		issue_try_comment: vi.fn(),
+		read_label_names: vi.fn(),
 	},
 }))
 vi.mock('#scripts/run/run-label', () => ({ run_label: { unmark: vi.fn() } }))

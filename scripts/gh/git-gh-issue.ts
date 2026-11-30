@@ -7,8 +7,9 @@ import { git_gh_issue_write } from './git-gh-issue-write'
 
 const NUMBER_AND_BODY_FIELDS = 'number,body'
 // The label listing's fields. `stateReason` rides along on the same response: the epic auto-close
-// reads `reopened` off it, so its sweep leaves an epic a person reopened to them (#4564).
-const LABELLED_FIELDS = 'number,body,stateReason'
+// reads `reopened` off it, so its sweep leaves an epic a person reopened to them (#4564). `labels`
+// does too: the pool reads off it which epics no pickup takes (joshuafolkken/kit#9234).
+const LABELLED_FIELDS = 'number,body,stateReason,labels'
 // The backlog scan's fields. The title rides along because the pre-filing scan compares titles
 // and it costs nothing: the same listing request already carries it, so the
 // two consumers share one read rather than each making their own.

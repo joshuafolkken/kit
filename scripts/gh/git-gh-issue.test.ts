@@ -37,15 +37,17 @@ const WRAPPERS: ReadonlyArray<[string, () => Promise<unknown>]> = [
 	['issue_list_recently_closed', async () => await git_gh_issue.issue_list_recently_closed(LIMIT)],
 ]
 
-// joshuafolkken/kit#4564: the epic auto-close's sweep reads `reopened` off the label listing.
+// joshuafolkken/kit#4564: the epic auto-close's sweep reads `reopened` off the label listing, and
+// joshuafolkken/kit#9234: the pool reads off it the labels that keep an epic from the pickup.
 describe('issue_list_by_label', () => {
-	it('asks for stateReason', async () => {
+	it.each(['stateReason', 'labels'])('asks for %s', async (field) => {
+		mocked_open.mockClear()
 		mocked_open.mockResolvedValue({ json: '[]', is_capped: false })
 
 		await git_gh_issue.issue_list_by_label(LABEL, LIMIT)
 
 		expect(mocked_open).toHaveBeenCalledWith(
-			expect.objectContaining({ json_fields: expect.stringContaining('stateReason') as string }),
+			expect.objectContaining({ json_fields: expect.stringContaining(field) as string }),
 		)
 	})
 })

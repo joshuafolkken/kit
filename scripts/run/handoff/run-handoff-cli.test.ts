@@ -1,6 +1,8 @@
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { agent_diagnostics } from '#scripts/agent/agent-diagnostics'
+import { git_gh_command } from '#scripts/gh/git-gh-command'
+import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
 import { cli_body_repository } from '#scripts/josh/cli-body-repository-fixture'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -156,6 +158,21 @@ describe('run_handoff_cli.run', () => {
 		const code = await run_handoff_cli.run(['fullrun', '12', BRIEF_FLAG, BRIEF_FILE], ports)
 
 		expect(code).toBe(0)
+		expect(requests).toHaveLength(1)
+	})
+})
+
+// joshuafolkken/kit#9234: a hand-off is the person's own start, so no label refuses it.
+describe('run_handoff_cli.run — an issue a person starts', () => {
+	it.each(['fullrun', 'prrun', 'halfrun'])('starts %s on a run:manual issue', async (keyword) => {
+		const labels = ['run:manual', 'auto-ok']
+		const raw = JSON.stringify({ labels: labels.map((name) => ({ name })), body: '' })
+		const { ports, requests } = fake()
+
+		vi.spyOn(git_gh_command, 'issue_get_labels_and_body').mockResolvedValue(raw)
+		vi.spyOn(git_gh_issue_write, 'read_label_names').mockResolvedValue(labels)
+
+		expect(await run_handoff_cli.run([keyword, '12', BRIEF_FLAG, BRIEF_FILE], ports)).toBe(0)
 		expect(requests).toHaveLength(1)
 	})
 })

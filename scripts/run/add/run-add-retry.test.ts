@@ -1,9 +1,11 @@
 import {
 	EPIC_LABEL,
+	HANDOFF_IMPLEMENTING_LABEL,
 	IN_PROGRESS_LABEL,
 	NEEDS_HUMAN_MERGE_LABEL,
 	PRIORITY_CRITICAL_LABEL,
 	PRIORITY_HIGH_LABEL,
+	RUN_MANUAL_LABEL,
 	RUN_STALLED_LABEL,
 } from '#scripts/issue/issue-labels'
 import { describe, expect, it, vi } from 'vitest'
@@ -35,6 +37,37 @@ describe('explicit mechanical retry', () => {
 
 		expect(run_add.is_all_added(outcomes)).toBe(false)
 		expect(run_add.additions_of(outcomes, true)).toStrictEqual([])
+	})
+})
+
+// joshuafolkken/kit#9234: an explicit name does not override the label, and nothing is written.
+describe('an issue a label keeps from the pickup', () => {
+	const refused = [
+		[RUN_MANUAL_LABEL, true],
+		[RUN_MANUAL_LABEL, false],
+		[HANDOFF_IMPLEMENTING_LABEL, true],
+		[HANDOFF_IMPLEMENTING_LABEL, false],
+	] as const
+
+	it.each(refused)('refuses %s (retry: %s) and writes no label', async (label, is_retry) => {
+		const ports = ports_for([label])
+		const context = { ...CONTEXT, is_retry, done: [] }
+		const outcomes = await run_add.add_all([ISSUE], true, ports, context)
+
+		expect(run_add.is_all_added(outcomes)).toBe(false)
+		expect(outcomes.map((outcome) => run_add.describe(outcome, true)).join('\n')).toContain(
+			`fullrun #${String(ISSUE)}`,
+		)
+		expect(ports.apply_label).not.toHaveBeenCalled()
+		expect(ports.clear_label).not.toHaveBeenCalled()
+	})
+
+	it('offers the removal of run:manual as the other way out', async () => {
+		const outcomes = await run_add.add_all([ISSUE], true, ports_for([RUN_MANUAL_LABEL]), CONTEXT)
+
+		expect(outcomes.map((outcome) => run_add.describe(outcome, true)).join('\n')).toContain(
+			'remove `run:manual` to hand it to backlogrun',
+		)
 	})
 })
 

@@ -157,6 +157,8 @@ only; they never rewrite a recorded lane. Legacy
 
 **Output / exit codes:** prints the child's pid on stdout. Every refusal exits non-zero and sends a `warning` — including one because the `in-progress` label could not be applied (no log path, since nothing started). A child that started but whose log could not be opened warns and exits zero (`dispatched`).
 
+An open dependency or a [refusing label](./labels-and-run-states.md#runmanual--a-person-starts-it) waits instead: exit 75, the reason on stderr and no `warning`.
+
 Detail: `docs/maintainers/josh-commands-run-rationale.md` → "`josh lane:dispatch` in detail".
 
 #### `josh lane:await`

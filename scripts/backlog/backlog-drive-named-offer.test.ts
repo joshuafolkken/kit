@@ -281,6 +281,18 @@ test('stops an --only run naming the park an issue sits on', async () => {
 	vi.restoreAllMocks()
 })
 
+test('names the label that kept a named issue from starting, with fullrun #N', async () => {
+	read_issue_as('OPEN', ['auto-ok', 'run:manual'])
+	const state = backlog_drive.initial_state([], ACTIVE)
+
+	const { offer } = await backlog_drive_named_offer.read(DONE_CARRY, state, ONLY_CONTEXT)
+
+	expect(offer).toMatchObject({
+		reason: 'only: #2 (run:manual — a person starts it: fullrun #2) ended without a merge',
+	})
+	vi.restoreAllMocks()
+})
+
 test('stops an --only run naming an issue whose state is unreadable', async () => {
 	vi.spyOn(issue_state_cli, 'read_issue').mockResolvedValue(UNREACHABLE)
 	const state = backlog_drive.initial_state([], ACTIVE)

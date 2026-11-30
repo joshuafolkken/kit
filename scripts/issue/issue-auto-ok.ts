@@ -1,5 +1,6 @@
 import { issue_body_keys } from './issue-body-keys'
 import {
+	AUTO_OK_LABEL,
 	BREAKING_CHANGE_LABEL,
 	DEFERRED_LABEL,
 	EPIC_LABEL,
@@ -8,6 +9,7 @@ import {
 	NEEDS_HUMAN_REVIEW_LABEL,
 	PLAN_UNVERIFIED_LABEL,
 	RELEASE_LABEL,
+	RUN_MANUAL_LABEL,
 } from './issue-labels'
 import { issue_template_section } from './issue-template-section'
 import { markdown_section } from './markdown-section'
@@ -91,6 +93,7 @@ const EXCLUDED_LABELS: ReadonlyArray<readonly [string, string]> = [
 		HANDOFF_IMPLEMENTING_LABEL,
 		'filed by a handed-off fullrun/halfrun/prrun new, which implements it itself',
 	],
+	[RUN_MANUAL_LABEL, 'a person starts it'],
 ]
 
 // The first label that withholds `auto-ok`, or `undefined` when none of them is present.
@@ -166,6 +169,22 @@ function opt_out_problem(filing: AutoOkFiling): string | undefined {
 	return without_opt_out.is_applied ? CONSTRAINT_PROBLEM : undefined
 }
 
+// The filing a user kept from backlogrun is one they start (joshuafolkken/kit#9234): `--no-auto-ok`
+// together with their recorded prohibition. An exclusion alone says nothing about who starts it. A
+// typed `auto-ok` is dropped beside the label, which outranks it.
+function with_manual_label(
+	labels: ReadonlyArray<string>,
+	filing: Pick<AutoOkFiling, 'is_opted_out' | 'body'>,
+): ReadonlyArray<string> {
+	const is_prohibited = filing.is_opted_out && user_constraint_of(filing.body) !== undefined
+	const is_typed = has_label_name(labels, RUN_MANUAL_LABEL)
+
+	if (!is_prohibited && !is_typed) return labels
+	const kept = labels.filter((label) => !has_label_name([label], AUTO_OK_LABEL))
+
+	return is_typed ? kept : [...kept, RUN_MANUAL_LABEL]
+}
+
 function line_of(decision: AutoOkDecision): string {
 	return `auto-ok: ${decision.is_applied ? 'applied' : 'not applied'} — ${decision.reason}`
 }
@@ -180,6 +199,7 @@ const issue_auto_ok = {
 	line_of,
 	opt_out_problem,
 	user_constraint_of,
+	with_manual_label,
 }
 
 export type { AutoOkDecision, AutoOkFiling }

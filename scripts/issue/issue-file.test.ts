@@ -1,5 +1,7 @@
+import { USER_PROHIBITION } from '#scripts/auto-ok/auto-ok-kickoff-fixture'
 import { describe, expect, it } from 'vitest'
 import { issue_file, type FileArguments } from './issue-file'
+import { AUTO_OK_LABEL, RUN_LANE_LABEL, RUN_MANUAL_LABEL, RUN_SOLO_LABEL } from './issue-labels'
 
 // joshuafolkken/kit#2808: the decisions `josh issue:file` makes before it sends anything — the
 // arguments it accepts, the labels one create call carries, the `## Origin` a cross-repository filing
@@ -168,6 +170,34 @@ describe('issue_file.labels_of — every label in one create call', () => {
 		const args = args_of({ labels: ['Bug', EPIC] })
 
 		expect(issue_file.labels_of(args, ENHANCEMENT_BODY)).toStrictEqual([EPIC, 'enhancement'])
+	})
+})
+
+// joshuafolkken/kit#9234: a filing the user kept from backlogrun is one they start, and no other is.
+describe('issue_file.labels_of — who starts the filing', () => {
+	const PROHIBITED_BODY = `${ENHANCEMENT_BODY}${USER_PROHIBITION}`
+	const OPTED_OUT = args_of({ is_auto_ok_opted_out: true })
+
+	it('adds run:manual to an opt-out that records the prohibition', () => {
+		expect(issue_file.labels_of(OPTED_OUT, PROHIBITED_BODY)).toContain(RUN_MANUAL_LABEL)
+	})
+
+	it.each([
+		['an opt-out without the prohibition', OPTED_OUT, ENHANCEMENT_BODY],
+		['a prohibition without the opt-out', args_of(), PROHIBITED_BODY],
+		['an ordinary filing', args_of(), ENHANCEMENT_BODY],
+	])('does not add run:manual to %s', (_label, args, body) => {
+		expect(issue_file.labels_of(args, body)).not.toContain(RUN_MANUAL_LABEL)
+	})
+
+	it.each([RUN_LANE_LABEL, RUN_SOLO_LABEL])('keeps %s and drops a typed auto-ok', (label) => {
+		const args = args_of({ labels: [RUN_MANUAL_LABEL, label, AUTO_OK_LABEL] })
+
+		expect(issue_file.labels_of(args, ENHANCEMENT_BODY)).toStrictEqual([
+			RUN_MANUAL_LABEL,
+			label,
+			'enhancement',
+		])
 	})
 })
 

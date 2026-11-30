@@ -94,22 +94,21 @@ describe('epic_index.withheld_children', () => {
 	// The regression: the opted-in epic came first, so collapsing to one winner dropped it, the child
 	// read as tracked by nobody who would offer it, and the standalone half offered it as well.
 	it('withholds a child whose opted-in epic is not the one a collapsed index would keep', () => {
-		const withheld = epic_index.withheld_children(both_epics_tracking_the_child(), [
-			opted_in_epic_row(OPTED_IN_EPIC),
-		])
+		const tracking = { index: both_epics_tracking_the_child() }
+		const withheld = epic_index.withheld_children(tracking, [opted_in_epic_row(OPTED_IN_EPIC)])
 
 		expect(withheld.get(CHILD)).toBe(OPTED_IN_EPIC)
 	})
 
 	it('withholds nothing when no epic tracking the child is opted in', () => {
-		const withheld = epic_index.withheld_children(both_epics_tracking_the_child(), [])
+		const withheld = epic_index.withheld_children({ index: both_epics_tracking_the_child() }, [])
 
 		expect(withheld.has(CHILD)).toBe(false)
 	})
 
 	it('names the tracking epic when only one tracks the child', () => {
 		const index = epic_index.build_tracking_index([{ number: OTHER_EPIC, body: CHILD_ROW }])
-		const withheld = epic_index.withheld_children(index, [opted_in_epic_row(OTHER_EPIC)])
+		const withheld = epic_index.withheld_children({ index }, [opted_in_epic_row(OTHER_EPIC)])
 
 		expect(withheld.get(CHILD)).toBe(OTHER_EPIC)
 	})
@@ -121,7 +120,7 @@ describe('epic_index.withheld_children', () => {
 			[ROOT_EPIC, NESTED_EPIC],
 			[NESTED_EPIC, GRANDCHILD],
 		])
-		const withheld = epic_index.withheld_children(index, [opted_in_epic_row(ROOT_EPIC)])
+		const withheld = epic_index.withheld_children({ index }, [opted_in_epic_row(ROOT_EPIC)])
 
 		expect(withheld.get(GRANDCHILD)).toBe(NESTED_EPIC)
 	})
@@ -137,9 +136,8 @@ const THREE_LEVEL_CHAIN: ReadonlyArray<readonly [number, number]> = [
 
 describe('epic_index.reachable_epic_numbers', () => {
 	it('reaches a nested epic three levels below an auto-ok root', () => {
-		const reached = epic_index.reachable_epic_numbers(tracking_of(THREE_LEVEL_CHAIN), [
-			opted_in_epic_row(ROOT_EPIC),
-		])
+		const tracking = { index: tracking_of(THREE_LEVEL_CHAIN) }
+		const reached = epic_index.reachable_epic_numbers(tracking, [opted_in_epic_row(ROOT_EPIC)])
 
 		expect(sorted(reached)).toStrictEqual([ROOT_EPIC, NESTED_EPIC, DEEPER_EPIC])
 	})
@@ -147,7 +145,8 @@ describe('epic_index.reachable_epic_numbers', () => {
 	// A root that carries no `auto-ok` is not in the opted-in listing, so nothing under it is reached —
 	// the #1668 behavior this change must not break.
 	it('reaches nothing under a root that is not opted in', () => {
-		const reached = epic_index.reachable_epic_numbers(tracking_of(THREE_LEVEL_CHAIN), [])
+		const tracking = { index: tracking_of(THREE_LEVEL_CHAIN) }
+		const reached = epic_index.reachable_epic_numbers(tracking, [])
 
 		expect(reached.size).toBe(0)
 	})
@@ -155,28 +154,53 @@ describe('epic_index.reachable_epic_numbers', () => {
 	// Two epics that list each other cannot loop the walk: the visited set makes the second visit a
 	// no-op, so the closure is the two of them and it terminates.
 	it('terminates on a cycle and returns each epic once', () => {
-		const cycle = tracking_of([
+		const index = tracking_of([
 			[ROOT_EPIC, NESTED_EPIC],
 			[NESTED_EPIC, ROOT_EPIC],
 		])
-		const reached = epic_index.reachable_epic_numbers(cycle, [opted_in_epic_row(ROOT_EPIC)])
+		const reached = epic_index.reachable_epic_numbers({ index }, [opted_in_epic_row(ROOT_EPIC)])
 
 		expect(sorted(reached)).toStrictEqual([ROOT_EPIC, NESTED_EPIC])
 	})
 
 	// Two opted-in roots reaching the same nested epic add it once, not twice — the set is the dedup.
 	it('reaches a shared nested epic once from two roots', () => {
-		const shared = tracking_of([
+		const index = tracking_of([
 			[ROOT_EPIC, NESTED_EPIC],
 			[PEER_ROOT, NESTED_EPIC],
 			[NESTED_EPIC, GRANDCHILD],
 		])
-		const reached = epic_index.reachable_epic_numbers(shared, [
+		const reached = epic_index.reachable_epic_numbers({ index }, [
 			opted_in_epic_row(ROOT_EPIC),
 			opted_in_epic_row(PEER_ROOT),
 		])
 
 		expect([...reached].filter((number) => number === NESTED_EPIC)).toStrictEqual([NESTED_EPIC])
+	})
+})
+
+// joshuafolkken/kit#9234: an epic no pickup takes offers none of its children. A nested one need not
+// carry `auto-ok`, so its label is read off the open epics.
+describe.each(['run:manual', 'handoff:implementing'])('an epic carrying %s', (label) => {
+	it('opts in nothing as an auto-ok root, even past the cut of the epic listing', () => {
+		const root = issue(ROOT_EPIC, CREATED_AT, [AUTO_OK_LABEL, EPIC_LABEL, label])
+		const tracking = { index: tracking_of(THREE_LEVEL_CHAIN) }
+
+		expect(epic_index.reachable_epic_numbers(tracking, [root]).size).toBe(0)
+		expect(epic_index.withheld_children(tracking, [root]).size).toBe(0)
+	})
+
+	it('is neither reached nor walked into below an auto-ok root', () => {
+		const tracking = epic_index.build_tracking([
+			{ number: ROOT_EPIC, body: task_row(NESTED_EPIC) },
+			{ number: NESTED_EPIC, body: task_row(DEEPER_EPIC), labels: [{ name: label }] },
+			{ number: DEEPER_EPIC, body: task_row(GRANDCHILD) },
+		])
+		const roots = [opted_in_epic_row(ROOT_EPIC)]
+
+		expect([...epic_index.reachable_epic_numbers(tracking, roots)]).toStrictEqual([ROOT_EPIC])
+		expect([...epic_index.withheld_children(tracking, roots).keys()]).toStrictEqual([NESTED_EPIC])
+		expect(epic_index.first_epics(tracking.index).get(DEEPER_EPIC)).toBe(NESTED_EPIC)
 	})
 })
 
@@ -194,12 +218,16 @@ const WHOLE = [
 
 // joshuafolkken/kit#8220: a whole open listing answers the epics without the `epic` label listing.
 describe('epic_index.epics_of_listing', () => {
-	it('picks the epic rows in listing order, each with its task list', () => {
+	it('picks the epic rows in listing order, each with its task list and labels', () => {
 		expect(epic_index.epics_of_listing({ rows: WHOLE, is_capped: false }, LIMIT)).toStrictEqual({
 			cutoff: 'none',
 			epics: [
-				{ number: OTHER_EPIC, body: CHILD_ROW },
-				{ number: OPTED_IN_EPIC, body: task_row(UNTRACKED_CHILD) },
+				{ number: OTHER_EPIC, body: CHILD_ROW, labels: [{ name: EPIC_LABEL }] },
+				{
+					number: OPTED_IN_EPIC,
+					body: task_row(UNTRACKED_CHILD),
+					labels: [{ name: AUTO_OK_LABEL }, { name: EPIC_LABEL }],
+				},
 			],
 		})
 	})

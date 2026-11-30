@@ -28,6 +28,7 @@ import {
 	RELEASE_LABEL,
 	REVIEW_CAP_ROUTE_LABEL,
 	RUN_LANE_LABEL,
+	RUN_MANUAL_LABEL,
 	RUN_SOLO_LABEL,
 	RUN_STALLED_LABEL,
 	SPLIT_ROUTE_LABEL,
@@ -116,6 +117,12 @@ const WORKFLOW_LABELS: ReadonlyArray<LabelDefinition> = [
 		name: RUN_LANE_LABEL,
 		color: '0e8a16',
 		description: 'Judged safe to run beside others in a backlogrun',
+	},
+	{
+		name: RUN_MANUAL_LABEL,
+		color: '0052cc',
+		description:
+			'Started by a person (fullrun / prrun / halfrun) — backlogrun never picks it up, even with auto-ok',
 	},
 	{
 		name: PRIORITY_CRITICAL_LABEL,

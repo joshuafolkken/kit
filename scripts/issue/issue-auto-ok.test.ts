@@ -23,6 +23,7 @@ const EXCLUDED_LABELS = [
 	'epic',
 	'plan:unverified',
 	'handoff:implementing',
+	'run:manual',
 ]
 
 function filing_of(overrides: Partial<AutoOkFiling>): AutoOkFiling {

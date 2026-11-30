@@ -94,6 +94,10 @@ function calls(): ReadonlyArray<ReadonlyArray<string>> {
 	return josh_run_mock.mock.calls.map((call) => call[0] as ReadonlyArray<string>)
 }
 
+function answer_fresh_entry(): void {
+	for (const answer of [FRESH, HELD, UNDER]) josh_run_mock.mockResolvedValueOnce(answer)
+}
+
 function reset_resume_mocks(): void {
 	vi.spyOn(run_hold_cli, 'run').mockResolvedValue(OK)
 	adopt_mock.mockReset().mockResolvedValue(false)
@@ -123,10 +127,7 @@ beforeEach(() => {
 
 describe('run_entry_cli.run — a held tree in budget folds hold, cost, prep and step into one report', () => {
 	it('opens a fresh run with one entry call (ac-b726d0b0)', async () => {
-		josh_run_mock
-			.mockResolvedValueOnce(FRESH)
-			.mockResolvedValueOnce(HELD)
-			.mockResolvedValueOnce(UNDER)
+		answer_fresh_entry()
 
 		expect(await run_entry_cli.run([ISSUE])).toBe(OK)
 		expect(calls()).toStrictEqual([
@@ -299,10 +300,7 @@ describe('run_entry_cli.run — a stop already made is resumed or reported (josh
 
 describe('run_entry_cli.run — the command decides what is claimed (joshuafolkken/kit#3042)', () => {
 	it('claims a planned issue for halfrun without the fullrun mark', async () => {
-		josh_run_mock
-			.mockResolvedValueOnce(FRESH)
-			.mockResolvedValueOnce(HELD)
-			.mockResolvedValueOnce(UNDER)
+		answer_fresh_entry()
 		read_issue_mock.mockResolvedValue(issue_read('OPEN', ['run:planned']))
 
 		await run_entry_cli.run([ISSUE, '--to', 'halfrun'])
@@ -310,6 +308,15 @@ describe('run_entry_cli.run — the command decides what is claimed (joshuafolkk
 		expect(calls()[1]).toStrictEqual(['run:hold', ISSUE])
 		expect(info_lines[0]).toBe(stage_line('planned', 'halfrun', 'implement'))
 		expect(emit_plan_mock).toHaveBeenCalledExactlyOnceWith(ISSUE)
+	})
+
+	// joshuafolkken/kit#9234: the label keeps backlogrun off the issue, never the person who starts it.
+	it.each(['fullrun', 'prrun', 'halfrun'])('claims a run:manual issue for %s', async (command) => {
+		answer_fresh_entry()
+		read_issue_mock.mockResolvedValue(issue_read('OPEN', ['run:manual', 'auto-ok']))
+
+		expect(await run_entry_cli.run([ISSUE, '--to', command])).toBe(OK)
+		expect(calls()[1]?.slice(0, 2)).toStrictEqual(['run:hold', ISSUE])
 	})
 
 	it('prints the stage line alone for kickoff, asking no cut and claiming nothing', async () => {
@@ -321,10 +328,7 @@ describe('run_entry_cli.run — the command decides what is claimed (joshuafolkk
 	})
 
 	it('leaves a merged issue to the ordinary entry rather than settling it', async () => {
-		josh_run_mock
-			.mockResolvedValueOnce(FRESH)
-			.mockResolvedValueOnce(HELD)
-			.mockResolvedValueOnce(UNDER)
+		answer_fresh_entry()
 		read_issue_mock.mockResolvedValue(issue_read('CLOSED'))
 
 		await run_entry_cli.run([ISSUE])

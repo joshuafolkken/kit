@@ -1,6 +1,6 @@
 import { listing_outcome } from '#scripts/gh/git-gh-issue-list-fixture'
 import type { OpenListing } from '#scripts/git/git-schemas'
-import { EPIC_LABEL } from '#scripts/issue/issue-labels'
+import { EPIC_LABEL, RUN_MANUAL_LABEL } from '#scripts/issue/issue-labels'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { auto_ok_cli } from './auto-ok-cli'
 import { auto_ok_fixture, CREATED_EARLIER } from './auto-ok-fixture'
@@ -34,9 +34,29 @@ describe('auto_ok_cli.fetch_tracking with an open listing', () => {
 		expect(tracking).toStrictEqual({
 			kind: 'read',
 			index: new Map([[CHILD, [EPIC]]]),
+			refused: new Set(),
 			cutoff: 'none',
 		})
 		expect(epic_list).not.toHaveBeenCalled()
+	})
+
+	// joshuafolkken/kit#9234: either read carries the labels of an epic that has no `auto-ok`.
+	it.each([
+		['a whole open listing', false],
+		['the epic label listing', true],
+	])('names an epic no pickup takes, read from %s', async (_case, is_capped) => {
+		const refused = {
+			number: EPIC,
+			body: '',
+			labels: [{ name: EPIC_LABEL }, { name: RUN_MANUAL_LABEL }],
+		}
+		const rows = [{ ...issue(EPIC, CREATED_EARLIER, [EPIC_LABEL, RUN_MANUAL_LABEL]), body: '' }]
+
+		epic_list.mockResolvedValue(listing_outcome(JSON.stringify([refused])))
+
+		const tracking = await auto_ok_cli.fetch_tracking(1, { rows, is_capped })
+
+		expect(tracking).toMatchObject({ kind: 'read', refused: new Set([EPIC]) })
 	})
 
 	it('falls back to the epic label listing when the open listing was cut', async () => {
