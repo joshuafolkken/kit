@@ -24,7 +24,6 @@ const HOST_FLAG = '--host'
 const LOCAL_HOST = '127.0.0.1'
 const MAX_PORT = 65_535
 const DIGITS = /^\d+$/u
-const SERVE_USAGE = `${SERVE_FLAG} <port> [${HOST_FLAG} <address>]`
 
 // `<flag> <value>` taken out of the arguments; a flag that ends them carries no value.
 function taken(argv: ReadonlyArray<string>, flag: string): Taken {
@@ -70,7 +69,7 @@ function split(argv: ReadonlyArray<string>): ServeChoice | undefined {
 	return serve === undefined ? undefined : { serve, argv: hosted.argv }
 }
 
-const run_board_serve_option = { HOST_FLAG, LOCAL_HOST, SERVE_FLAG, SERVE_USAGE, split }
+const run_board_serve_option = { HOST_FLAG, LOCAL_HOST, SERVE_FLAG, split }
 
 export { run_board_serve_option }
 export type { ServeOptions }

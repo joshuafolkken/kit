@@ -162,12 +162,12 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: ['--serve <port>'],
 					description:
-						'draws the live board in a browser in place of this terminal: the page, xterm.js and a WebSocket on one port, the address printed as it starts. The bytes are the terminal’s own, so the display is the same; every browser gets the whole screen as it connects, the board takes the size the last browser sent, and keys typed in a browser fold and switch as on the terminal (its Ctrl-C does not end the board). A browser that falls behind is skipped until it catches up, never waited for. Sound plays on this machine. Refused beside `--once`, `--chat`, `--every` and `--frame`.',
+						'the live board in browsers in place of this terminal, its address printed: every browser gets the same board data over one port and draws it, keys and sound included, with the board’s own code, its settings kept in that browser; a splash, then buttons for a phone. Not with `--once`, `--chat`, `--every`, `--frame`.',
 				},
 				{
 					names: ['--host <address>'],
 					description:
-						'with `--serve`, the address the server binds; without it `127.0.0.1`, so only this machine reaches the board. Any browser that reaches it can type its keys.',
+						'with `--serve`, the address to bind; `127.0.0.1` (this machine only) without it.',
 				},
 				{
 					names: ['--timing'],
