@@ -41,16 +41,18 @@ const NODE_PREFIX = 'node:'
 const BOUNDARY = /^(node:|buffer$|\.\/run-board-sound-(wav|player)$)/
 
 type Resolved = { path: string } | { errors: Array<{ text: string }> } | undefined
+// What of an import the boundary reads.
+type Import = Pick<OnResolveArgs, 'importer' | 'path'>
 
 // Whether a stand-in answers this import: a board file's, or a dependency's `buffer`. A module outside
 // the board that imports Node is one the view must not reach, so it gets none.
-function is_stood_in(args: OnResolveArgs): boolean {
+function is_stood_in(args: Import): boolean {
 	return args.importer.startsWith(BOARD_DIR) || !args.path.startsWith(NODE_PREFIX)
 }
 
 // A stand-in, the import left as it is for esbuild (a relative one no stand-in answers), or — for one
 // of Node's — the build's failure.
-function resolved(args: OnResolveArgs): Resolved {
+function resolved(args: Import): Resolved {
 	const stand_in = is_stood_in(args) ? STAND_INS.get(args.path) : undefined
 
 	if (stand_in !== undefined) return { path: path.join(BOARD_DIR, stand_in) }
@@ -96,4 +98,7 @@ async function build_board_web(
 	return files
 }
 
-export { build_board_web }
+// The boundary the bundle is built behind, for its own suite.
+const board_web_boundary = { BOARD_DIR, node_boundary, resolved }
+
+export { board_web_boundary, build_board_web }

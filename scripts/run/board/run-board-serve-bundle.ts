@@ -31,9 +31,10 @@ async function read_first(candidates: ReadonlyArray<URL>): Promise<Buffer | unde
 	}
 }
 
-// The bundle and the path it is answered on; none where it is not built.
-async function bundle_of(): Promise<Bundle | undefined> {
-	const body = await read_first(CANDIDATES)
+// The bundle and the path it is answered on, from the first of `candidates` there is; none where it is
+// not built.
+async function bundle_of(candidates: ReadonlyArray<URL> = CANDIDATES): Promise<Bundle | undefined> {
+	const body = await read_first(candidates)
 
 	if (body === undefined) return undefined
 	const digest = createHash('sha256').update(body).digest('hex').slice(0, DIGEST_LENGTH)
