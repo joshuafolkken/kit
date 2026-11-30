@@ -7,7 +7,6 @@ import { issue_not_before } from '#scripts/issue/issue-not-before'
 import { issue_observation_gate } from '#scripts/issue/issue-observation-gate'
 import { issue_sample_gate } from '#scripts/issue/issue-sample-gate'
 import { lane_capacity, type LaneAnswer } from '#scripts/lane/lane-capacity'
-import { lane_state } from '#scripts/lane/lane-state'
 import type { RunCarry } from '#scripts/run/carry/run-carry'
 import { run_event_setup } from '#scripts/run/event/run-event-setup'
 import type { RunEvent } from '#scripts/run/event/run-event-stream'
@@ -15,7 +14,7 @@ import type { HoldCause } from '#scripts/run/merge/run-merge-usage-limit'
 import { run_board_human_merge } from './run-board-human-merge'
 import { run_board_labels } from './run-board-labels'
 import { run_board_layout, type Overlay, type ReasonOf, type RowReason } from './run-board-layout'
-import { run_board_machine, type MachineGauges } from './run-board-machine'
+import { run_board_machine_line, type MachineGauges } from './run-board-machine-line'
 import { run_board_planning, type Planning } from './run-board-planning'
 import { run_board_publication } from './run-board-publication'
 import { run_board_setup } from './run-board-setup'
@@ -160,14 +159,14 @@ function planned_of(child: EpicChild, pool: Pool): RowReason | undefined {
 	return pool.planning?.issue === child.number ? pool.planning.reason : undefined
 }
 
-// ` — paused since 01:28 by lane:pause` for a holder whose lane is paused (joshuafolkken/kit#4270):
+// Who paused a holder's lane and when (joshuafolkken/kit#4270), which its row draws after the tail:
 // only a paused lane's status carries who paused it, and its end is when.
-function paused_tail(status: ItemStatus | undefined): string {
+function paused_of(status: ItemStatus | undefined): RowReason['paused'] {
 	const { ended_ms, paused_by } = status ?? {}
 
-	if (paused_by === undefined || ended_ms === undefined) return ''
+	if (paused_by === undefined || ended_ms === undefined) return undefined
 
-	return ` — ${lane_state.paused_text(ended_ms, paused_by)}`
+	return { since_ms: ended_ms, by: paused_by }
 }
 
 // `📂 4238 … scripts/gate/machine-capacity.ts`: the running issue holding a path this row declares,
@@ -179,9 +178,9 @@ function overlap_of(child: EpicChild, read: ReasonRead, pool: Pool): RowReason |
 
 	if (clash === undefined) return undefined
 
-	const tail = `${clash.path}${paused_tail(read.statuses.get(clash.holder))}`
+	const paused = paused_of(read.statuses.get(clash.holder))
 
-	return { icon: WAIT_ICONS.path, issues: [String(clash.holder)], tail }
+	return { icon: WAIT_ICONS.path, issues: [String(clash.holder)], tail: clash.path, paused }
 }
 
 // `🧵 4/4`: how many lanes hold a place against the limit the row starts after a free one of. Every
@@ -201,7 +200,7 @@ function no_lane_of(read: ReasonRead): RowReason {
 // verdict alone raised may show both green. Each is drawn only where it was read (#4084); the 💾 follows
 // the title, so the row draws 🧠 once.
 function no_memory_of(gauges: MachineGauges | undefined): RowReason {
-	const { percent_text, rate_text } = run_board_machine
+	const { percent_text, rate_text } = run_board_machine_line
 	const memory = gauges?.memory_percent
 	const swap = gauges?.swap_mb_per_s
 
@@ -217,7 +216,7 @@ function no_memory_of(gauges: MachineGauges | undefined): RowReason {
 function usage_limit_of(reset_ms: number, cause: HoldCause | undefined): RowReason {
 	const icon = cause === 'auth' ? WAIT_ICONS.auth_failure : WAIT_ICONS.usage_limit
 
-	return { icon, value: run_board_labels.day_minute_of(reset_ms) }
+	return { icon, at_ms: reset_ms }
 }
 
 // The machine's room: no lane left under the limit, else a usage limit not yet reset, else no memory
@@ -302,7 +301,7 @@ function not_before_of(child: EpicChild, now_ms: number): RowReason | undefined 
 
 	return {
 		icon: WAIT_ICONS.not_before,
-		value: run_board_labels.day_minute_of(ms),
+		at_ms: ms,
 		not_before_ms: ms,
 	}
 }

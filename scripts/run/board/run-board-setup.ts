@@ -1,12 +1,14 @@
+import { run_event_kind } from '#scripts/run/event/run-event-kind'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
 import { run_event_setup } from '#scripts/run/event/run-event-setup'
-import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
+import type { RunEvent } from '#scripts/run/event/run-event-stream'
+import { run_board_setup_working } from './run-board-setup-working'
 
 // What the run's `setup` events (`run-event-setup.ts`) tell `run:board`: the stage the run is at now,
 // and which lanes are not children yet. The events carry it all — nothing here infers a stage from
 // which records exist.
 
-const KIND = run_event_stream.EVENT_KIND
+const KIND = run_event_kind.EVENT_KIND
 const { STAGE } = run_event_setup
 
 interface SetupRead {
@@ -21,8 +23,7 @@ interface SetupRead {
 
 const NO_SETUP: SetupRead = { setup: undefined, setup_ms: undefined }
 
-// Only these stages depend on the judgment session owning the carry.
-const SESSION_STAGES: ReadonlySet<string> = new Set([STAGE.JUDGING, STAGE.SESSION])
+const { SESSION_STAGES, is_working } = run_board_setup_working
 
 // The stages of a hand-back to a session, and of the retrospective unit the driver waits on at a drain
 // (joshuafolkken/kit#6745). Only the run's next stage ends one, whatever the session or the unit writes
@@ -31,13 +32,6 @@ const RETAINED_STAGES: ReadonlySet<string> = new Set([...SESSION_STAGES, STAGE.R
 
 function is_setup(event: RunEvent): boolean {
 	return event.kind === KIND.SETUP
-}
-
-// Session stages describe the last hand-off even after its owner has returned the budget.
-function is_working(setup: string | undefined, is_session_active: boolean | undefined): boolean {
-	if (setup === undefined) return false
-
-	return !SESSION_STAGES.has(setup) || is_session_active !== false
 }
 
 // A launch that returned without a child (`run_event_setup.no_child`): it ends its own lane's stage,
@@ -65,7 +59,7 @@ function has_started(events: ReadonlyArray<RunEvent>): boolean {
 function is_opening(events: ReadonlyArray<RunEvent>, stage: RunEvent): boolean {
 	if (run_event_scope.issue_named(stage) === undefined || is_refusal(stage)) return false
 
-	const position = events.findLast((event) => !run_event_stream.TRACE_KINDS.has(event.kind))
+	const position = events.findLast((event) => !run_event_kind.TRACE_KINDS.has(event.kind))
 
 	return position === undefined || position.pos < stage.pos
 }
@@ -100,7 +94,7 @@ interface LaneStage {
 function is_step_for(event: RunEvent, issue: number): boolean {
 	if (!names(event, issue)) return false
 
-	return is_setup(event) || !run_event_stream.TRACE_KINDS.has(event.kind)
+	return is_setup(event) || !run_event_kind.TRACE_KINDS.has(event.kind)
 }
 
 // A stage that names no issue: a hand-off to the driver or a hand-back to a session. A pass's launches

@@ -1,4 +1,5 @@
 import { lane_investigation_switch } from '#scripts/lane/lane-investigation-switch'
+import { run_progress_config } from '#scripts/run/progress/run-progress-config'
 import { run_board_activity, type RunActivity } from './run-board-activity'
 import type { ClosedIssue } from './run-board-closed'
 import { run_board_cue_decision } from './run-board-cue-decision'
@@ -35,6 +36,9 @@ interface BoardDisplay
 	extends Pick<BoardState, 'pinned' | 'thanks'>, Pick<LocalRead, 'resume' | 'throughput'> {
 	header: DisplayHeader
 	notes: ReadonlyArray<BoardNote>
+	// Whether the run's plan was read, so the frame's rows type (joshuafolkken/kit#9182: the draw reads
+	// it here, never the plan itself).
+	is_planned: boolean
 	// The cue the frame sounds where the board sounds one.
 	cue: CueName | undefined
 	carried: Carried
@@ -89,7 +93,17 @@ type LocalHeader = Pick<
 	| 'found'
 	| 'scheduler_provider'
 	| 'is_investigation_on'
+	| 'progress_interval_ms'
 >
+
+// Read once: the interval is the environment's or the repository's, which no round changes.
+const progress: { interval_ms?: number } = {}
+
+function progress_interval_ms(): number {
+	progress.interval_ms ??= run_progress_config.configured_interval_ms()
+
+	return progress.interval_ms
+}
 
 function local_header(local: LocalRead): LocalHeader {
 	return {
@@ -108,6 +122,7 @@ function local_header(local: LocalRead): LocalHeader {
 		found: local.found,
 		scheduler_provider: local.scheduler_provider,
 		is_investigation_on: lane_investigation_switch.is_on(),
+		progress_interval_ms: progress_interval_ms(),
 	}
 }
 
@@ -180,6 +195,7 @@ function assemble_display(
 	return {
 		header: { ...laid, notice: sound.notice },
 		notes: run_board_notes.notes_of(local.events, titles_of(state), parks),
+		is_planned: state.plan !== undefined,
 		resume: local.resume,
 		throughput: local.throughput,
 		thanks: state.thanks,

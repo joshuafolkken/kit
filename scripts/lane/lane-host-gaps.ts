@@ -1,4 +1,5 @@
-import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
+import { run_event_kind } from '#scripts/run/event/run-event-kind'
+import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import type { LaneSpan } from './lane-net-time'
 import { lane_offline_spans } from './lane-offline-spans'
 
@@ -8,7 +9,7 @@ import { lane_offline_spans } from './lane-offline-spans'
 // joined so a sleep while offline counts once. `josh lane:net` (`lane-net-time.ts`) and the board's time column
 // (`run-board-lane-time.ts`) both take them out through here.
 
-const { EVENT_KIND } = run_event_stream
+const { EVENT_KIND } = run_event_kind
 
 // Every sleep on `events`, oldest first: a `sleep` event is stamped at the wake and carries its length.
 function sleeps(events: ReadonlyArray<RunEvent>): Array<LaneSpan> {

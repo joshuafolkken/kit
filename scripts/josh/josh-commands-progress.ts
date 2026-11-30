@@ -66,7 +66,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 		description: 'Draw a live board of the running backlogrun, redrawn every second',
 		category: 'AI tools',
 		reference: [
-			`[--once | --chat [--fresh] | --every <minutes> | --frame [<frame flags>]] [--theme wopr|trace|flux|codec|nixie|skynet|magi|rk800|isac|ghost] [--icons emoji|letters|shapes] [--sound on|off] [--timing]`,
+			`[--once | --chat [--fresh] | --every <minutes> | --frame [<frame flags>] | --serve <port> [--host <address>]] [--theme wopr|trace|flux|codec|nixie|skynet|magi|rk800|isac|ghost] [--icons emoji|letters|shapes] [--sound on|off] [--timing]`,
 			'automation',
 			['files', 'network'],
 		],
@@ -93,6 +93,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 				},
 				{ arguments: '--once --timing', note: 'one frame, then how long each phase of it took' },
 				{ arguments: '--frame --mute', note: 'one live frame, muted, at a fixed size' },
+				{ arguments: '--serve 7373', note: 'the live board at http://127.0.0.1:7373/' },
 			],
 			flags: [
 				{
@@ -157,6 +158,16 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 					names: ['--frame'],
 					description:
 						'one live-form frame in a state its flags fix, for reading what only a live board draws; no frame record, cue or screen control (`run-board-frame-preview.ts`). `--notice <row state>` (`running`, `merged`, …) with `--issue <n>` and `--repeat` (`×2`) sets the notice; `--mute` draws `🔇`; `--columns` / `--rows` the size (120×40); `--ansi` keeps SGR.',
+				},
+				{
+					names: ['--serve <port>'],
+					description:
+						'draws the live board in a browser in place of this terminal: the page, xterm.js and a WebSocket on one port, the address printed as it starts. The bytes are the terminal’s own, so the display is the same; every browser gets the whole screen as it connects, the board takes the size the last browser sent, and keys typed in a browser fold and switch as on the terminal (its Ctrl-C does not end the board). A browser that falls behind is skipped until it catches up, never waited for. Sound plays on this machine. Refused beside `--once`, `--chat`, `--every` and `--frame`.',
+				},
+				{
+					names: ['--host <address>'],
+					description:
+						'with `--serve`, the address the server binds; without it `127.0.0.1`, so only this machine reaches the board. Any browser that reaches it can type its keys.',
 				},
 				{
 					names: ['--timing'],

@@ -47,8 +47,6 @@ describe('no-filing finish', () => {
 		'テスト・`pnpm josh gate`・コミット前レビューは仕上げに回す',
 		'依頼に「テストと gate も」→ その場で実行する',
 		'締めで「テストと gate は未実行」と毎回明記する',
-		'後回しにした分をすべて実行する',
-		'「テスト未作成・gate 未実行」と実装済みの変更ファイルを書く',
 		'後回しのテストやその成果物（golden 等）が赤・実行不能 → 仕上げの項目として報告し、その場で直さない',
 		'brief の定型部分 → `pnpm josh producer:brief <name>` の出力を使い',
 	])('defines the deferral in consult-vs-execute: %s', (requirement) => {
@@ -81,10 +79,28 @@ describe('no-filing finish', () => {
 	})
 })
 
+// 2026-11-30: the user's policy — the finish is done in the session, the run only lands the branch.
+describe('no-filing finish before the hand-off', () => {
+	it.each([
+		'「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる',
+		'`producer:brief <name> --finish-quote "<言葉>"`',
+		'`gate` 緑 → コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す',
+		'worktree での承認が取り込み後も有効かは仕上げで確かめる',
+		'仕上げの残り → 人にしかできないことと利用者が先送りを決めたものだけ',
+		'brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。テストの未実行もやり残しも書かない',
+	])('defines the finish in consult-vs-execute: %s', (requirement) => {
+		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+
+	it('tells the producer how a finish brief is run', () => {
+		expect(read_unwrapped(PRODUCER)).toContain('`pnpm josh producer:brief --finish-quote`')
+	})
+})
+
 // joshuafolkken/kit#9179: a handoff brief listed unstarted items and its Issue rebuilt the decided work.
 describe('no-filing handoff brief', () => {
 	it.each([
-		'そのブランチを実装を変えずに取り込み、後回しのテスト・gate・レビューを通すことだけ',
+		'brief の範囲 → 実装を変えない取り込み・PR・マージ',
 		'未着手の項目（不具合・改善案・点検の残り）は brief に入れず、返信で一覧にして',
 		'ブランチの挙動（描画・音・文言・文書の文）は確定時のコミットのまま',
 		'赤いテストはテストを実装に合わせ、挙動を変えないと通らない指摘は止めて人に聞く',

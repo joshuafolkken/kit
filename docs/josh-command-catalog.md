@@ -81,7 +81,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh observation:record` | `<key> <depth> <where> <what> [--checkout <path>]` | automation | files | Record an observation sighting and answer whether it is now filed |
 | `josh observations:flush` | — | automation | git, network | Commit the observation ledger as a pull request of its own, and merge it |
 | `josh pr` · `josh gp` | `<message>` | developer | network | Create PR only (skip commit and push) |
-| `josh producer:brief` | `<name> [--tests-now-quote <words>]` | automation | none | Print the standing part of a no-filing producer brief for wip/<name> |
+| `josh producer:brief` | `<name> [--tests-now-quote <words> \| --finish-quote <words>]` | automation | none | Print the standing part of a no-filing producer brief for wip/<name> |
 | `josh review:findings` · `josh rvf` | `[--period <days>]` | developer | files | Count review findings by category from the observation ledger |
 | `josh review:record` | `--issue <N> [--comment \| --interaction] [<category>:<severity>:<file>[ — <reason>] ...] \| --from-slot --issue <N> [--comment \| --interaction] [<n>=<disposition> ...] \| --check [--interaction] --issue <N>` | automation | files, network | Record a review round’s findings, or check a round was recorded |
 | `josh review:stops` · `josh rvs` | `[--period <days>]` | developer | none | List the review findings that stopped a josh ship over a period, by kind, file:line and first sentence |
@@ -239,7 +239,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh rule:list` | — | automation | none | Print the trigger-delivered rules — each one's source, firing call and silent turn — from the guard rows |
 | `josh rule:value` · `josh ruv` | `[--fresh \| --refresh \| --period <days> \| --weekly <rule-id>... \| --prose]` | developer | files | Print each delivered rule's unaided compliance — runs reached, kept rate, refusals |
 | `josh run:add` | `<issue...> [--no-priority] [--retry] [--withdrawn]` | automation | network, files | Add issues to a live backlogrun in rank order, ahead of the queue unless --no-priority; epics become roots; --withdrawn re-admits every issue a person withdrew |
-| `josh run:board` | `[--once \| --chat [--fresh] \| --every <minutes> \| --frame [<frame flags>]] [--theme wopr\|trace\|flux\|codec\|nixie\|skynet\|magi\|rk800\|isac\|ghost] [--icons emoji\|letters\|shapes] [--sound on\|off] [--timing]` | automation | files, network | Draw a live board of the running backlogrun, redrawn every second |
+| `josh run:board` | `[--once \| --chat [--fresh] \| --every <minutes> \| --frame [<frame flags>] \| --serve <port> [--host <address>]] [--theme wopr\|trace\|flux\|codec\|nixie\|skynet\|magi\|rk800\|isac\|ghost] [--icons emoji\|letters\|shapes] [--sound on\|off] [--timing]` | automation | files, network | Draw a live board of the running backlogrun, redrawn every second |
 | `josh run:carry` | `<operation> [arguments...]` | automation | files | Carry one invocation’s budget across its own session cuts |
 | `josh run:chain` | `<issue> [--from <stage>] [--unpinned-ok "<reason>"] [--accept-metrics "<reason>"] \| <issue> --join [--fixing] [--from <stage>] [--ship "<title> #<N>"] [--unpinned-ok "<reason>"]` | automation | processes, files, git, network | Open the review, or --join to join, attest, record and recheck it; --ship then ships a clean recheck. Stops at the first refusal with its next action |
 | `josh run:cut` | `[--resume] <issue> [--impl] [--handoff <path>]` | automation | files | Cut a lane child before the gate and resume a fresh process |

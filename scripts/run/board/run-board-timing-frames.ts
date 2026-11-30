@@ -10,6 +10,7 @@
 // says the last whole window, so what it says changes once a second and asks no frame of its own.
 
 import { run_board_frame_pace } from './run-board-frame-pace'
+import type { BoardPorts, DrawKind } from './run-board-state'
 
 type Row = [string, string]
 
@@ -24,6 +25,13 @@ interface FrameStats {
 	count: number
 	compose_ms: Aggregate
 	bytes: Aggregate
+}
+
+// Runs `draw`, timed where the ports time draws. It stands here, with nothing of `--timing`'s probes
+// beside it, so the frame loop — which runs in a browser too (joshuafolkken/kit#9182) — times a draw
+// without them.
+function drawn<T>(ports: Pick<BoardPorts, 'time_draw'>, kind: DrawKind, draw: () => T): T {
+	return ports.time_draw === undefined ? draw() : ports.time_draw(kind, draw)
 }
 
 const COMPOSE_ROW = 'frame compose'
@@ -125,9 +133,9 @@ function span_text(window: LiveWindow): string {
 // the frames it drew a second and their span.
 function rate_text(window: LiveWindow, elapsed_ms: number): string {
 	const fps = Math.max(0, CEILING_FPS - window.lost)
-	const drawn = Math.round((window.count * MS_PER_SECOND) / elapsed_ms)
+	const per_second = Math.round((window.count * MS_PER_SECOND) / elapsed_ms)
 
-	return `${String(fps)} fps · ${String(drawn)} drawn · ${span_text(window)}`
+	return `${String(fps)} fps · ${String(per_second)} drawn · ${span_text(window)}`
 }
 
 // The window open at `at_ms`, a frame's moment or a read's: the open one, or a new one once that is a
@@ -177,6 +185,7 @@ function reset_live(): void {
 const run_board_timing_frames = {
 	BYTES_ROW,
 	COMPOSE_ROW,
+	drawn,
 	framed,
 	fresh,
 	live_text,

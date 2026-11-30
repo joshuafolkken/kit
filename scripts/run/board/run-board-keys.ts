@@ -1,8 +1,9 @@
 import type { SectionKey } from './run-board-fit'
 import { run_board_fold } from './run-board-fold'
-import type { BoardStore, FoldStore } from './run-board-fold-store'
+import type { BoardStore, FoldStore, ThemeStore } from './run-board-fold-store'
 import type { CueName } from './run-board-sound-cues'
 import type { TypingSound } from './run-board-sound-typing'
+import type { Theme } from './run-board-theme-defs'
 
 // The keys a live `run:board` reads: one per section, folding it or unfolding it (`run-board-fold.ts`),
 // and `s`, flipping the sound on and off (joshuafolkken/kit#7953).
@@ -35,7 +36,20 @@ interface KeyInput {
 	listen: (on_data: (chunk: string) => void) => void
 	close: () => void
 	interrupt: () => void
-	store?: (FoldStore & Partial<BoardStore>) | undefined
+	store?: (FoldStore & Partial<BoardStore> & Partial<ThemeStore>) | undefined
+	controls?: Controls | undefined
+}
+
+// joshuafolkken/kit#9182: a board worked by more than its keys — a served page's buttons
+// (`run-board-serve-controls.ts`). `sound` is handed the sound switch's flip and `theme` what shows a theme
+// by its value, each to call where a key would be pressed, so a button and its key are one switch;
+// `demo` is handed what enters demo mode and leaves it, as its key does; `shown` is told the theme shown
+// and whether demo mode is on, each time a key or a pick changes either.
+interface Controls {
+	sound?: (flip: () => void) => void
+	theme?: (show: (value: Theme | '') => void) => void
+	demo?: (toggle: () => void) => void
+	shown?: (value: Theme | '', is_demo: boolean) => void
 }
 
 // What `intercept` hands each chunk of keys to; a taker that needs no key reads none.
@@ -132,6 +146,8 @@ function pressing(
 	const { fold, folded } = folding(input, redraw)
 	const { flip, sound } = sounding(input, cue, trill, redraw)
 
+	input.controls?.sound?.(flip)
+
 	return {
 		folded,
 		sound,
@@ -189,4 +205,4 @@ function read_keys(input: KeyInput | undefined, sounds: KeySounds = {}): KeyRead
 const run_board_keys = { CTRL_C, read_keys }
 
 export { run_board_keys }
-export type { KeyInput, KeyReading, KeyTaker }
+export type { Controls, KeyInput, KeyReading, KeyTaker }

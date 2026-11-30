@@ -21,6 +21,10 @@ already had the subject investigated; you build the requested change.
   user's own request for them now (the `pnpm josh producer:brief --tests-now-quote` line); the main
   line's own wish is not one (`prompts/collaboration-workflow/principles.md` → "consult-vs-execute").
   Deferring moves them before the commit, it never drops them. Build and check that the change works.
+- The brief says it is the finish (the `pnpm josh producer:brief --finish-quote` line) → run the
+  finish as `prompts/collaboration-workflow/principles.md` → "consult-vs-execute" defines it up to a
+  green `pnpm josh gate`, checkpoint and report; the main line runs the review, and its findings come
+  back to you to fix. Leave the run only take-in, PR and merge; list anything else in the reply.
 - Stay inside the requested change. Anything out of scope, or a decision that needs the user
   (`CLAUDE.md` → "Decision autonomy", Tier B / Tier C), goes back to the main line without acting on it.
 - Work requests in the order they arrive; a request sent while you build joins the queue.

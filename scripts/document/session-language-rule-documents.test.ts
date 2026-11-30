@@ -16,6 +16,15 @@ describe('the session-language rule for script-emitted text', () => {
 		expect(overview).toContain('人が読む説明文を設定言語で書く')
 	})
 
+	// 2026-11-30: the user's collective term, read the same way by every session.
+	it('defines the collective term for the agent-read instructions, docs/ left out', () => {
+		const overview = read_unwrapped(OVERVIEW)
+
+		expect(overview).toContain(
+			'「エージェント指示」「AI ドキュメント」→ `CLAUDE.md`、`prompts/` の規則、`.claude/skills/`、`.claude/agents/` の総称として読む。人が読む `docs/` は含まない',
+		)
+	})
+
 	it('grounds posted-comment prose in session_language instead of denying a translation mechanism', () => {
 		const rationale = read_unwrapped(RATIONALE)
 

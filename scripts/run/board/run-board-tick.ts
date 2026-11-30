@@ -6,7 +6,6 @@ import { run_board_layout, type BoardLayout, type BoardPlan } from './run-board-
 import type { LocalRead } from './run-board-read'
 import { run_board_reason, type ReasonRead } from './run-board-reason'
 import { run_board_released } from './run-board-released'
-import { run_board_render } from './run-board-render'
 import { run_board_spin } from './run-board-spin'
 import {
 	run_board_state,
@@ -18,6 +17,7 @@ import {
 } from './run-board-state'
 import { run_board_status, type ItemStatus } from './run-board-status'
 import { run_board_tick_draw } from './run-board-tick-draw'
+import { run_board_tick_shown } from './run-board-tick-shown'
 import { run_board_timing } from './run-board-timing'
 
 // One `run:board` redraw. The frame is redrawn once a second, on the second, so every elapsed time
@@ -32,8 +32,9 @@ const { REDRAW_MS } = run_board_spin
 const { FRESH_STATE } = run_board_state
 const { PLAN_RETRY_MS, open_read_of, statuses_for } = run_board_github
 const { activity_here, assemble_display, closed_under } = run_board_display
-const { bounds_of, draw, draw_display } = run_board_tick_draw
+const { draw_display } = run_board_tick_draw
 const { drawn } = run_board_timing
+const { drawn_over, next_of } = run_board_tick_shown
 
 // The data the redraw draws: what a live board's worker posted beside the reads, or a step taken here.
 async function data_of(state: BoardState, gathered: BoardGather, at: DataStep): Promise<BoardData> {
@@ -161,29 +162,19 @@ function layout_for(state: BoardState, local: LocalRead, now_ms: number): BoardL
 	})
 }
 
-// The frame with no run, which keeps no spinner, sweep, lamp, TRACE field or clock colon to redraw over it.
-function draw_no_run(state: BoardState, ports: BoardPorts, now_ms: number): BoardState {
-	const options = { bounds: bounds_of(ports, now_ms), failure: state, theme: ports.theme }
-
-	draw(ports, run_board_render.render_no_run(now_ms, options))
-	const still = { sweep: undefined, lamps: undefined, traces: undefined, colons: undefined }
-
-	return { ...state, spots: [], ...still }
-}
-
 // The frame over the display a live board's worker assembled (joshuafolkken/kit#8160), so this thread
-// draws without the run's read; with none, the frame assembled here over the read, or no run.
+// draws without the run's read, or the frame with no run (`run-board-tick-shown.ts`); with neither, the
+// frame assembled here over the read.
 function draw_over(
 	state: BoardState,
 	display: BoardDisplay | undefined,
 	ports: BoardPorts,
 	now_ms: number,
 ): BoardState {
+	const shown = drawn_over(state, display, ports, now_ms)
 	const { local } = state
 
-	if (display !== undefined) return draw_display(state, display, { ports, now_ms })
-	// No run, no lamp panel: a themed board's theme has nothing to lay out by, so it draws in no theme.
-	if (local === undefined) return draw_no_run(state, ports.plain_ports ?? ports, now_ms)
+	if (shown !== undefined || local === undefined) return shown ?? state
 
 	const assembled = assemble_display(state, local, now_ms, layout_for(state, local, now_ms))
 
@@ -201,10 +192,7 @@ async function tick(
 	// Taken after the read, which a single frame may have waited on to confirm an idle lane.
 	const now_ms = ports.now()
 	const data = await data_of(state, gathered, { ports, now_ms, pace })
-	const next: BoardState = {
-		...drawn(ports, 'view', () => run_board_data.view_for(state, data)),
-		...data,
-	}
+	const next = next_of(state, ports, data)
 
 	// joshuafolkken/kit#8126: `--timing` times the draw from the layout to the write.
 	return drawn(ports, 'tick', () => draw_over(next, display, ports, now_ms))

@@ -7,7 +7,6 @@ import { run_board_frame_pace } from './run-board-frame-pace'
 import type { Layer } from './run-board-layer'
 import { run_board_screen } from './run-board-screen'
 import type { BoardPorts } from './run-board-state'
-import { run_board_timing } from './run-board-timing'
 import { run_board_timing_frames } from './run-board-timing-frames'
 
 // The frames of a live `run:board` between redraws (joshuafolkken/kit#8826): every layer composed onto
@@ -58,6 +57,8 @@ const THIN_AFTER_MS = 50
 const CHECK_MS = 50
 const DEFAULT_SIZE: TerminalSize = { rows: 24, columns: 80 }
 const CLEAR = '\u{1B}[H\u{1B}[2J'
+// Counts a frame's bytes wherever the board runs — a browser has no `Buffer` (joshuafolkken/kit#9182).
+const ENCODER = new TextEncoder()
 
 function screen_of(base = ''): FrameScreen {
 	return { base, base_cells: undefined, front: undefined }
@@ -94,7 +95,7 @@ function write_frame(ports: FramePorts, screen: FrameScreen, canvas: Cells): num
 
 	write(text)
 
-	return Buffer.byteLength(text)
+	return ENCODER.encode(text).length
 }
 
 function compose(
@@ -117,7 +118,7 @@ function frame(
 	const at_ms = ports.now()
 	const decor_ms = clock.is_thin ? (clock.decor_ms ?? at_ms) : at_ms
 
-	run_board_timing.drawn(ports, 'turn', () => {
+	run_board_timing_frames.drawn(ports, 'turn', () => {
 		const canvas = cells_of(size_of(ports))
 		const start_ms = ports.now()
 

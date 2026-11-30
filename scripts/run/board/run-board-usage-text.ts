@@ -1,5 +1,5 @@
 import { run_board_labels } from './run-board-labels'
-import { run_board_machine, type Alert } from './run-board-machine'
+import { run_board_machine_line, type Alert } from './run-board-machine-line'
 import type { UsageFigure, UsageScale } from './run-board-usage'
 
 // The CPU, memory and compressed-memory cells a lane row and a processes row draw: each a figure and a
@@ -17,7 +17,7 @@ import type { UsageFigure, UsageScale } from './run-board-usage'
 // thresholds shade the header alone.
 
 const { GAUGE_SHADES, bar_of } = run_board_labels
-const { CPU_YELLOW, MEMORY_YELLOW } = run_board_machine
+const { CPU_YELLOW, MEMORY_YELLOW } = run_board_machine_line
 const ROW_YELLOW_OF_FULL = 50
 const ROW_RED_OF_FULL = 90
 const BYTES_PER_KB = 1024

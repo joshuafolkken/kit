@@ -2,8 +2,9 @@ import type { AgentProvider } from '#scripts/agent/agent-provider'
 import type { PendingLaunch } from '#scripts/backlog/backlogrun-launch'
 import type { CarryRead } from '#scripts/run/carry/run-carry'
 import type { EndedRun } from '#scripts/run/carry/run-carry-ended'
+import { run_event_kind } from '#scripts/run/event/run-event-kind'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
-import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
+import type { RunEvent } from '#scripts/run/event/run-event-stream'
 
 // Which run `run:board` draws: the running one while its carry record is here,
 // else the one `run:carry --end` last ended, kept on screen until the next run begins. Both ends of the
@@ -113,7 +114,7 @@ function is_within(event: RunEvent, span: BoardSpan): boolean {
 	return span.ended_ms === undefined || at <= span.ended_ms
 }
 
-const KIND = run_event_stream.EVENT_KIND
+const KIND = run_event_kind.EVENT_KIND
 
 // The child an event is about: its text opens with the child's cite (`#9202 merged`).
 function child_of(event: RunEvent): string {

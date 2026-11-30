@@ -1,8 +1,9 @@
 import { lane_offline_spans, type Outage } from '#scripts/lane/lane-offline-spans'
 import type { PrChecks } from '#scripts/run/event/run-event-checks'
+import { run_event_kind } from '#scripts/run/event/run-event-kind'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
 import { run_event_setup } from '#scripts/run/event/run-event-setup'
-import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
+import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_board_checks } from './run-board-checks'
 import { run_board_events_memo, type EventsMemo } from './run-board-events-memo'
 import { run_board_lane_event, type LaneEvent } from './run-board-lane-event'
@@ -42,7 +43,7 @@ interface RunActivity extends Partial<SetupRead> {
 	is_stopped: boolean
 }
 
-const KIND = run_event_stream.EVENT_KIND
+const KIND = run_event_kind.EVENT_KIND
 
 function moment(event: RunEvent): number {
 	return Date.parse(event.at)
@@ -57,7 +58,7 @@ function latest_of(event: RunEvent | undefined): LatestEvent | undefined {
 }
 
 function is_own(event: RunEvent): boolean {
-	return event.kind === KIND.SETUP || !run_event_stream.TRACE_KINDS.has(event.kind)
+	return event.kind === KIND.SETUP || !run_event_kind.TRACE_KINDS.has(event.kind)
 }
 
 // A stream of traces alone has done nothing of its own yet, so its newest event stands in.
@@ -69,7 +70,7 @@ function idle_of(events: ReadonlyArray<RunEvent>): number | undefined {
 
 function stream_activity(events: ReadonlyArray<RunEvent>): RunActivity {
 	const last = events.findLast((event) => !lane_offline_spans.is_turn(event.kind))
-	const position = events.findLast((event) => !run_event_stream.TRACE_KINDS.has(event.kind))
+	const position = events.findLast((event) => !run_event_kind.TRACE_KINDS.has(event.kind))
 
 	return {
 		...run_board_setup.read(events),

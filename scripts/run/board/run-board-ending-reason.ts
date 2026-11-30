@@ -1,6 +1,7 @@
 import { has_label_name, RUN_STALLED_LABEL } from '#scripts/issue/issue-labels'
 import { lane_withdraw } from '#scripts/lane/lane-withdraw'
-import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
+import { run_event_kind } from '#scripts/run/event/run-event-kind'
+import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_stalled } from '#scripts/run/park/run-stalled'
 import { run_board_lane_stop } from './run-board-lane-stop'
 import type { BoardRow, RowRead, RowReason } from './run-board-layout'
@@ -11,7 +12,7 @@ import type { ItemState, ItemStatus } from './run-board-status'
 // Why a child's park or withdraw ended it, in the ending event's own words — the reason its board row
 // draws and its park note carries.
 
-const KIND = run_event_stream.EVENT_KIND
+const KIND = run_event_kind.EVENT_KIND
 const CAUSE_LIMIT = 120
 // `#<N> parked`, `#<N> parked (<reason>)` and `#<N> waiting on #<M>` lose their leading number, so a
 // waiting park does not name its issue twice.
