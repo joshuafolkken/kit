@@ -335,6 +335,6 @@ const board_controls = (() => {
 })()
 `
 
-const run_board_serve_controls = { CONTROLS_HTML, CONTROLS_SCRIPT, CONTROLS_STYLE, THEMES }
+const run_board_serve_controls = { CONTROLS_HTML, CONTROLS_SCRIPT, CONTROLS_STYLE }
 
 export { run_board_serve_controls }

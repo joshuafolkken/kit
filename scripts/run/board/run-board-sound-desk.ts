@@ -67,6 +67,10 @@ const HOST: BoardPlayer = {
 	},
 	opening: (): Promise<void> | undefined => run_board_sound_player.opening(),
 	delay_ms: () => run_board_sound_latency.delay_ms(),
+	// A browser's player synthesizes a sound ahead of the frame that starts it.
+	warm: (file) => {
+		run_board_sound_player.warm(file)
+	},
 }
 const DESKS = new WeakMap<BoardPlayer, Desk>()
 

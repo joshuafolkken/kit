@@ -49,7 +49,7 @@ function spans_of(events: ReadonlyArray<RunEvent>): ReadonlyMap<number | undefin
 	)
 }
 
-const { elapsed_of, in_lane_ms } = run_board_lane_elapsed
+const { elapsed_of } = run_board_lane_elapsed
 
 interface EndingRead {
 	// The whole stream, not a run's span: the launch may predate the run now drawing the board.
@@ -102,9 +102,7 @@ function ending_elapsed(read: EndingRead): LaneTime | undefined {
 const run_board_lane_time = {
 	LAUNCH_KINDS,
 	OFF_LANE_KINDS,
-	elapsed_of,
 	ending_elapsed,
-	in_lane_ms,
 	spans_of,
 }
 

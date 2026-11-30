@@ -13,8 +13,6 @@ import { run_board_sound_wav } from './run-board-web-sound-wav'
 // The browser does not say when a one-shot sound ends before it does: its `exit` is told as the audio
 // reports the end, or at its `kill`.
 
-const BEL = '\u{7}'
-
 // A sound told to the page's audio: `kill` stops it where it still plays, and `exit` is told once — at
 // once to a listener that comes after the end, as the audio ends a sound it drops (before the page's
 // gesture) inside `play` itself, so the desk holding it still lets it go.
@@ -82,7 +80,6 @@ function cue_file(name: CueName): string | undefined {
 }
 
 const run_board_sound_player = {
-	BEL,
 	close: stop_all,
 	cue_file,
 	loop,

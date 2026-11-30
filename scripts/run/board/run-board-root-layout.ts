@@ -19,7 +19,7 @@ import { run_board_status, type ItemStatus } from './run-board-status'
 
 type RootRead = Pick<LocalRead, 'singles' | 'ended_roots' | 'lane_states' | 'stopped_single'>
 
-const { is_single_row, single_name_of } = run_board_single_row
+const { single_name_of } = run_board_single_row
 
 function row_of(issue: number, status: ItemStatus, read: RowRead): BoardRow | undefined {
 	const [row] = run_board_layout.local_layout_of(new Map([[issue, status]]), { read }).active
@@ -82,7 +82,7 @@ function layout_of(layout: BoardLayout, local: RootRead, read: RowRead): BoardLa
 	}
 }
 
-const run_board_root_layout = { is_single_row, layout_of, single_name_of }
+const run_board_root_layout = { layout_of, single_name_of }
 
 export { run_board_root_layout }
 export { type SingleNamed } from './run-board-single-row'

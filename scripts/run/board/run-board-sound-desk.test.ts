@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { run_board_sound_desk, type BoardPlayer } from './run-board-sound-desk'
-import type { Playing, StartHandlers } from './run-board-sound-player'
+import { run_board_sound_player, type Playing, type StartHandlers } from './run-board-sound-player'
 
 // joshuafolkken/kit#9182: every sound a live board makes goes through its player's desk — what plays,
 // what a frame ranked and the trills kept per player, so one player's sounds never cut another's.
@@ -122,6 +122,15 @@ describe('run_board_sound_desk.hush and warmed', () => {
 		flush(desk)
 
 		expect(started).toStrictEqual([])
+	})
+
+	it('hands this machine’s player the sound to warm, read as it is called', () => {
+		const warm = vi.spyOn(run_board_sound_player, 'warm')
+
+		warmed(desk_of(), 'event')
+
+		expect(warm).toHaveBeenCalledWith('event')
+		warm.mockRestore()
 	})
 
 	it('tells the player a sound a coming frame may start, handing the file back', () => {

@@ -211,7 +211,6 @@ function crossed(value: unknown): unknown {
 }
 
 const run_board_wire_fixture = {
-	ISSUE,
 	LAYOUT,
 	RICH,
 	ROWS,

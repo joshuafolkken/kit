@@ -129,6 +129,18 @@ describe('run_board_web_sound_player — what a browser has no process for', () 
 		])
 	})
 
+	it('synthesizes a sound a coming frame may start, ahead of its play', () => {
+		const render = vi.fn(() => new Int16Array([1]))
+		const key =
+			run_board_sound_wav.resolved_samples({ name: 'row', key: 'k', sample_rate: 8000, render }) ??
+			''
+
+		run_board_sound_player.warm(key)
+		run_board_sound_player.warm('sounds/none.wav')
+
+		expect(render).toHaveBeenCalledOnce()
+	})
+
 	it('names each cue a key of its own', () => {
 		expect(run_board_sound_player.cue_file('launch')?.startsWith('web-sound:launch:')).toBe(true)
 	})

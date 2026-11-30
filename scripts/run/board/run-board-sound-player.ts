@@ -304,6 +304,13 @@ function play_cue(
 	else play(file, { platform, ports })
 }
 
+// A sound a coming frame may start: a WAV here is written whole as it is named
+// (`run-board-sound-wav.ts`), so nothing is left to render; the browser's player synthesizes it ahead
+// (`run-board-web-sound-player.ts`).
+function warm(_file: string): void {
+	// nothing to render ahead of the play
+}
+
 const run_board_sound_player = {
 	BEL,
 	close,
@@ -318,6 +325,7 @@ const run_board_sound_player = {
 	prepare,
 	start,
 	stop_all,
+	warm,
 }
 
 export type { Player, Playing, SoundPorts, SoundSpawner, StartHandlers }

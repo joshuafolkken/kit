@@ -177,9 +177,6 @@ interface DemoShown {
 	effect?: string | undefined
 }
 
-// Every item the footer may name as what plays.
-const EFFECTS: ReadonlyArray<string> = [...EVENT_ITEMS.values(), ...PART_ITEMS.values()]
-
 // What the footer names, none outside demo mode.
 function shown_of(run: DemoRun | undefined): DemoShown | undefined {
 	if (run?.demo === undefined) return undefined
@@ -220,7 +217,7 @@ function with_stat(rows: ReadonlyArray<string>, stat: string, size?: TerminalSiz
 	return [...rows, clipped(dim(`${INDENT}${stat}`), size?.columns ?? Infinity)]
 }
 
-const run_board_demo_footer = { EFFECTS, rows_for, rows_of, shown_of, with_stat }
+const run_board_demo_footer = { rows_for, rows_of, shown_of, with_stat }
 
 export { run_board_demo_footer }
 export type { DemoShown }

@@ -22,7 +22,7 @@ const NO_EARLIER: EarlierLanes = { lanes: [] }
 // What an unknown lane's row says after its title: it has no record, and keeps its place.
 const UNKNOWN_TAIL = lane_state.NO_STATE_HINT
 
-const { EARLIER_ICON, earlier_marked, is_live, marks_of } = run_board_earlier_marks
+const { EARLIER_ICON, is_live } = run_board_earlier_marks
 
 function base_row(
 	number: number,
@@ -83,9 +83,7 @@ const run_board_earlier = {
 	EARLIER_ICON,
 	NO_EARLIER,
 	UNKNOWN_TAIL,
-	earlier_marked,
 	is_live,
-	marks_of,
 	rows_of,
 }
 

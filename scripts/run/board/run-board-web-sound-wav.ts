@@ -11,7 +11,6 @@ import type { SampledSound } from './run-board-sound-wav'
 // warmed is synthesized — once, then kept.
 
 const SAMPLE_RATE = 44_100
-const HEADER_BYTES = 44
 const KEY_PREFIX = 'web-sound:'
 
 // A sound a key names: its samples, rendered on the first ask, and the rate they play at.
@@ -86,7 +85,6 @@ function sound_of(key: string): WebSound | undefined {
 
 const run_board_sound_wav = {
 	SAMPLE_RATE,
-	HEADER_BYTES,
 	cached_samples,
 	cached_wav,
 	rate_of,

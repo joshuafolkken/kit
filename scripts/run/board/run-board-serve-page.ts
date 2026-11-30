@@ -215,6 +215,6 @@ function page_of(bundle_path: string): string {
 	return PAGE.replace(BUNDLE_SLOT, () => bundle_path)
 }
 
-const run_board_serve_page = { BOARD_INSET, STORE_KEY, STORE_VERSION, page_of }
+const run_board_serve_page = { STORE_KEY, page_of }
 
 export { run_board_serve_page }
