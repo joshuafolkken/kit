@@ -354,10 +354,13 @@ describe('run_board_read.read_local — the checkout’s git directory', () => {
 		arrange(NONE, undefined)
 		// A checkout no earlier read resolved, so the memo holds nothing for it yet.
 		vi.spyOn(process, 'cwd').mockReturnValue('/unresolved-checkout')
-		const resolve = vi.mocked(run_hold.worktree_directory).mockRejectedValueOnce(new Error(failure))
+		const resolve = vi
+			.mocked(run_carry.repository_directory)
+			.mockRejectedValueOnce(new Error(failure))
 
 		await expect(run_board_read.read_local()).rejects.toThrow(failure)
 		await expect(run_board_read.read_local()).resolves.toBeUndefined()
-		expect(resolve).toHaveBeenCalledTimes(2)
+		// The failed read, then the retry's own resolves: the main work tree's and this checkout's.
+		expect(resolve).toHaveBeenCalledTimes(3)
 	})
 })

@@ -4,6 +4,7 @@ import { issue_cite } from '#scripts/issue/issue-cite'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { lane_paths } from '#scripts/lane/lane-paths'
 import { stamped_memo } from '#scripts/lib/stamped-memo'
+import { run_carry } from '#scripts/run/carry/run-carry'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_hold, type HoldRead, type RunHold } from '#scripts/run/hold/run-hold'
@@ -47,8 +48,10 @@ interface EndedRoot extends SingleRun {
 // The single runs the board reads, at least one: the first is the one a board with no carried run draws.
 type SingleSpans = readonly [BoardSpan, ...Array<BoardSpan>]
 
-// The checkout's own git directory, resolved once per working directory: resolving it runs a `git`
-// subprocess the redraw would wait on, as `run-board-read.ts`'s main work tree does.
+// The repository's shared git directory, resolved once per working directory: resolving it runs a `git`
+// subprocess the redraw would wait on, as `run-board-read.ts`'s main work tree does. The root checkout's
+// hold, the lanes' records and the ended runs are all keyed on it, so a board started in a linked
+// worktree finds them where a worktree's own git directory would not (joshuafolkken/kit#9225).
 const directories = stamped_memo.create<Promise<string | undefined>>()
 
 // A held, numbered hold is a single run's, running or stopped.
@@ -101,7 +104,7 @@ async function directory_here(): Promise<string | undefined> {
 		return await directories.of(
 			process.cwd(),
 			stamped_memo.NO_STAMP,
-			async () => await run_hold.worktree_directory(),
+			async () => await run_carry.repository_directory(),
 		)
 	} catch (error) {
 		directories.keep(new Set())

@@ -1,0 +1,7 @@
+{
+	"reason": "new test file for the linked-worktree board read adds test code lines",
+	"date": "2026-11-30",
+	"growth": {
+		"scripts.code_lines": 1
+	}
+}
