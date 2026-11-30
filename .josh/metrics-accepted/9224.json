@@ -1,0 +1,7 @@
+{
+	"growth": {
+		"scripts.code_lines": 102
+	},
+	"reason": "New tests for a declared producer under a filing instruction, in their own file with the shared helpers moved to a fixture; the source itself shrinks (#9224)",
+	"date": "2026-11-30"
+}

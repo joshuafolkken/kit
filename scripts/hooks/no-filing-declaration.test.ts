@@ -135,6 +135,7 @@ describe('no-filing declaration — the closing note', () => {
 
 		expect(line).toContain(`起票せずに宣言中 — 「${DECLARING}」`)
 		expect(line).toContain('closing note')
+		expect(line).toContain('leaves producer authority in place')
 	})
 
 	it.each([

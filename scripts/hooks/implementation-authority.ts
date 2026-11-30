@@ -94,16 +94,14 @@ function dispatch_id(transcript_path: string, agent_id: string): string | undefi
 	return parsed.data?.toolUseId
 }
 
-// **A session's no-filing declaration grants what the phrase would** (joshuafolkken/kit#9076), read
-// after the dispatching prompt's own words: the declaration's end refuses even though it says no
-// filing, the phrase itself still grants, and an explicit filing instruction wins for its own reply
-// without ending the declaration (`no-filing-declaration.ts`).
+// **A session's no-filing declaration grants what the phrase would** (joshuafolkken/kit#9076), unless
+// the dispatching prompt ends it: the end refuses even though it says no filing. A filing instruction
+// in that prompt does not revoke the declaration's grant (joshuafolkken/kit#9224) — the consultation
+// session files, never the producer, and one prompt can ask for both.
 function is_granted(prompt: string, transcript_path: string): boolean {
 	if (no_filing_declaration.is_ending(prompt)) return false
-	if (unasked_filing.is_no_filing(prompt)) return true
-	if (unasked_filing.is_instructed(prompt)) return false
 
-	return no_filing_declaration.is_declared(transcript_path)
+	return unasked_filing.is_no_filing(prompt) || no_filing_declaration.is_declared(transcript_path)
 }
 
 function is_no_filing_production(raw_payload: string): boolean {
