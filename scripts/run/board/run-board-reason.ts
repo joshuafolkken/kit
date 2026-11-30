@@ -179,7 +179,8 @@ function paused_of(status: ItemStatus | undefined): RowReason['paused'] {
 // and the path after the title — with when and by what the holder was paused, where it is.
 function overlap_of(child: EpicChild, read: ReasonRead, pool: Pool): RowReason | undefined {
 	const { declared = new Map(), context } = read.plan
-	const holding = { holders: pool.overlap_holders, repo: context.repo }
+	const others = pool.overlap_holders.filter((holder) => holder !== child.number)
+	const holding = { holders: others, repo: context.repo }
 	const clash = backlog_overlap.running_clash(child, declared, holding)
 
 	if (clash === undefined) return undefined
