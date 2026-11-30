@@ -19,6 +19,7 @@ const PRODUCER_A = 'a'
 const PRODUCER_B = 'b'
 const EMAIL = 'fixture@example.test'
 const UPDATE_REF = 'update-ref'
+const SHARED_FILE = 'shared.txt'
 const EMPTY_COMMIT: ReadonlyArray<string> = ['commit', '--allow-empty', '--no-verify', '-m']
 const IDENTITY: Readonly<Record<string, string>> = {
 	GIT_AUTHOR_NAME: git_fixture_workspace.AUTHOR_NAME,
@@ -73,6 +74,15 @@ async function checkpoint(producer: string, file: string): Promise<number> {
 	await writeFile(path.join(tree_of(producer), file), `${file}\n`)
 
 	return await git_checkpoint.run([NAME, `edit ${file}`])
+}
+
+// A producer writes its own text into the file both producers edit, checkpoints, and gives its commit.
+async function checkpoint_text(producer: string, text: string): Promise<string> {
+	process.chdir(tree_of(producer))
+	await writeFile(path.join(tree_of(producer), SHARED_FILE), `${text}\n`)
+	await git_checkpoint.run([NAME, `edit ${SHARED_FILE}`])
+
+	return await head_of(producer)
 }
 
 async function create_trees(): Promise<void> {
@@ -144,6 +154,28 @@ describe('git_checkpoint.run — a second producer on the same wip/<name>', () =
 			await in_tree(PRODUCER_B, ['merge', '--no-edit', `wip/${NAME}`])
 
 			await expect(git_checkpoint.run([NAME, 'after the merge'])).resolves.toBe(0)
+			expect(await wip_tip()).toBe(await head_of(PRODUCER_B))
+			expect(await contains(a_commit)).toBe(true)
+			expect(await contains(b_commit)).toBe(true)
+		},
+		TIMEOUT_MS,
+	)
+})
+
+// Both producers edit one file; the refused one merges, conflicts and keeps its own side.
+describe('git_checkpoint.run — a conflicted merge of wip/<name>', () => {
+	it(
+		'concludes a conflicted merge resolved to its own side, though nothing is left staged',
+		async () => {
+			const a_commit = await checkpoint_text(PRODUCER_A, 'a')
+			const b_commit = await checkpoint_text(PRODUCER_B, 'b')
+
+			await expect(in_tree(PRODUCER_B, ['merge', '--no-edit', `wip/${NAME}`])).rejects.toThrow()
+			await in_tree(PRODUCER_B, ['checkout', '--ours', SHARED_FILE])
+			await in_tree(PRODUCER_B, ['add', SHARED_FILE])
+
+			await expect(git_checkpoint.run([NAME, 'conflict resolved'])).resolves.toBe(0)
+			await expect(in_tree(PRODUCER_B, ['rev-parse', '--verify', 'MERGE_HEAD'])).rejects.toThrow()
 			expect(await wip_tip()).toBe(await head_of(PRODUCER_B))
 			expect(await contains(a_commit)).toBe(true)
 			expect(await contains(b_commit)).toBe(true)

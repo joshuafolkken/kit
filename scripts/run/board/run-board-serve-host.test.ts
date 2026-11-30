@@ -67,6 +67,13 @@ describe('run_board_serve_host.refusal_of — names the launch adds', () => {
 		expect(refusal_of(`${EXAMPLE}.evil.test`, allowed)).toBeDefined()
 	})
 
+	it('reads a `*` not followed by `.` as an exact name, which no `Host` carries', () => {
+		const allowed = allowed_of({ ...LOCAL, allow_hosts: ['*', `*${EXAMPLE}`] })
+
+		expect(refusal_of(REBIND, allowed)).toBeDefined()
+		expect(refusal_of(`bad${EXAMPLE}`, allowed)).toBeDefined()
+	})
+
 	it('takes a default name given again without error', () => {
 		const allowed = allowed_of({ ...LOCAL, allow_hosts: ['127.0.0.1', 'localhost'] })
 

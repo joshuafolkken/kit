@@ -15,7 +15,7 @@ const DEFAULT_ALLOWED_HOSTS: ReadonlyArray<string> = [
 	'*.trycloudflare.com',
 ]
 
-const WILDCARD = '*'
+const WILDCARD_PREFIX = '*.'
 const IPV6_SEPARATOR = ':'
 const IPV6_OPEN = '['
 const PORT_SUFFIX = /:\d*$/u
@@ -34,12 +34,12 @@ function name_of(allowed: string): string {
 }
 
 // `*.example.com` takes any name under `example.com` at a label boundary, not the bare name; any other
-// allowed name takes itself alone.
+// allowed name takes itself alone, so a bare `*` matches no `Host`.
 function is_match(allowed: string, hostname: string): boolean {
 	const name = name_of(allowed)
 
-	if (!name.startsWith(WILDCARD)) return name === hostname
-	const suffix = name.slice(WILDCARD.length)
+	if (!name.startsWith(WILDCARD_PREFIX)) return name === hostname
+	const suffix = name.slice(WILDCARD_PREFIX.length - 1)
 
 	return hostname.length > suffix.length && hostname.endsWith(suffix)
 }

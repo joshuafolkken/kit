@@ -32,6 +32,8 @@ const ALLOW_HOST_FLAG = '--allow-host'
 const LOCAL_HOST = '127.0.0.1'
 const MAX_PORT = 65_535
 const DIGITS = /^\d+$/u
+const WILDCARD = '*'
+const WILDCARD_NAME = /^\*\.[^*]+$/u
 
 // `<flag> <value>` taken out of the arguments; a flag that ends them carries no value.
 function taken(argv: ReadonlyArray<string>, flag: string): Taken {
@@ -71,9 +73,14 @@ function host_of(hosted: Taken): string | undefined {
 	return hosted.value === '' ? undefined : hosted.value
 }
 
-// The names `--allow-host` gives; none where one of them names nothing.
+// An exact name, or `*.` and a non-empty suffix; `*` anywhere else (`*`, `*foo`, `*.`) is refused.
+function is_allowed_name(name: string): boolean {
+	return name !== '' && (!name.includes(WILDCARD) || WILDCARD_NAME.test(name))
+}
+
+// The names `--allow-host` gives; none where one of them is no name.
 function allow_hosts_of(allowed: Gathered): ReadonlyArray<string> | undefined {
-	return allowed.values.includes('') ? undefined : allowed.values
+	return allowed.values.every((name) => is_allowed_name(name)) ? allowed.values : undefined
 }
 
 function options_of(

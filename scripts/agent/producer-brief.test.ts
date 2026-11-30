@@ -69,14 +69,21 @@ describe('producer_brief.run — the user asked for the tests now', () => {
 })
 
 // 2026-11-30: the user's policy — the finish is done in the session, so the run only lands the branch.
+// A negation that does not govern the finish word leaves the call standing.
+const FINISH_CALLS: ReadonlyArray<string> = [
+	'仕上げ',
+	'仕上げてコミットして',
+	'fullrun new',
+	'仕上げを進めて コミット前レビューまでやって欲しい',
+	'finish it and commit',
+	"don't wait, commit it",
+	'no questions, finish it',
+	'No, commit.',
+	'コミットしてレビューなしで',
+]
+
 describe('producer_brief.run — the user called for the finish', () => {
-	it.each([
-		'仕上げ',
-		'仕上げてコミットして',
-		'fullrun new',
-		'仕上げを進めて コミット前レビューまでやって欲しい',
-		'finish it and commit',
-	])('prints the finish for "%s"', (words) => {
+	it.each(FINISH_CALLS)('prints the finish for "%s"', (words) => {
 		expect(producer_brief.run([NAME, FINISH_FLAG, words])).toBe(0)
 		expect(printed()).toContain(`This is the finish — the user: "${words}"`)
 		expect(printed()).toContain('`pnpm josh gate` green')

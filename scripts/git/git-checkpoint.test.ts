@@ -14,6 +14,7 @@ const { git_worktree } = await import('./git-worktree')
 const SHORT_SHA = 'abc1234'
 const ARGV = ['theme', 'theme colors']
 const UPDATE_REF = 'update-ref'
+const COMMIT_ARGUMENTS = ['-m', 'WIP checkpoint: theme colors']
 
 function arrange(linked: boolean, branch: string): void {
 	vi.mocked(git_worktree.is_linked).mockResolvedValue(linked)
@@ -41,7 +42,7 @@ describe('git_checkpoint.run — a checkpoint', () => {
 		expect(git_spawn.read).toHaveBeenCalledWith(['add', '-A'])
 		expect(git_spawn.with_output).toHaveBeenCalledWith(
 			'commit',
-			['-m', 'WIP checkpoint: theme colors'],
+			COMMIT_ARGUMENTS,
 			expect.objectContaining({ environment: { LEFTHOOK: '0' } }),
 		)
 		expect(git_spawn.read).toHaveBeenCalledWith([
@@ -76,6 +77,20 @@ describe('git_checkpoint.run — nothing staged', () => {
 		await expect(git_checkpoint.run(ARGV)).resolves.toBe(0)
 		expect(git_spawn.with_output).not.toHaveBeenCalled()
 		expect(git_spawn.read).toHaveBeenCalledWith(expect.arrayContaining([UPDATE_REF]))
+	})
+
+	it('concludes a merge resolved to this side, its staged diff empty', async () => {
+		arrange(true, '9091-lane')
+		vi.mocked(git_spawn.read).mockImplementation(async (arguments_) =>
+			arguments_[0] === 'diff' ? '' : SHORT_SHA,
+		)
+
+		await expect(git_checkpoint.run(ARGV)).resolves.toBe(0)
+		expect(git_spawn.with_output).toHaveBeenCalledWith(
+			'commit',
+			COMMIT_ARGUMENTS,
+			expect.anything(),
+		)
 	})
 })
 

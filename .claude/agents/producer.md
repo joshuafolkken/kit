@@ -34,14 +34,15 @@ already had the subject investigated; you build the requested change.
   - At the start, when the brief names `wip/<name>`: `git merge --ff-only wip/<name>`, then
     `git merge main`; resolve a conflict yourself and report it.
   - When each request is finished, or before you stop (context too long, an edit refused):
-    `git merge wip/<name>` (a no-op when you are alone on it), then
     `pnpm josh git:checkpoint <name> "<what>"` — it stages, commits `WIP checkpoint: <what>` and
-    moves `wip/<name>` forward to it; a raw `git add` / `git commit` is refused.
+    moves `wip/<name>` forward to it; a raw `git add` / `git commit` is refused. On a clean tree you
+    may run `git merge wip/<name>` first (a no-op when you are alone on it); on a dirty one the
+    checkpoint commits first and refuses if the branch moved on. Then reply with an interim report
+    for that request. Requests may still arrive batched. The owner lands the branch by hand per
+    `docs/how-to/land-a-wip-branch.md`.
   - A checkpoint refused because `wip/<name>` moved on (your commit stays on your branch) →
     `git merge wip/<name>`, re-run the related tests of the files the merge brought in, checkpoint
-    again. Resolve a conflict yourself and report it. Then reply with an interim
-    report for that request. Requests may still arrive batched. The owner lands the branch by hand
-    per `docs/how-to/land-a-wip-branch.md`.
+    again. Resolve a conflict yourself and report it.
   - The SubagentStop hook refuses a report, interim or final, while the worktree has uncommitted
     changes (the stop right after that refusal passes): checkpoint, then reply again.
   - Delete a file: first Grep for the files that import or reference it and fix them, then

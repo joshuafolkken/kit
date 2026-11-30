@@ -26,11 +26,14 @@ const FINISH_WORDS: ReadonlyArray<RegExp> = [
 	/\b(?:commit|finish)\b/iu,
 	/\b(?:kickoff|halfrun|prrun|fullrun|backlogrun)\b/u,
 ]
-// A finish word the user negated near it ("not yet, do not commit", "don't commit yet") is no call.
+// A finish word the user negated is no call. The negation governs the word itself: it stands right
+// before it ("don't commit"), or "not yet" follows within the clause ("commit it not yet"), or a
+// Japanese negation follows after at most two particles ("commit wa mada"). A negation elsewhere
+// ("don't wait, commit it", or one past a comma) leaves the call standing.
 const NEGATED_FINISH: ReadonlyArray<RegExp> = [
-	/(?:仕上げ|コミット)[^。、]{0,8}(?:しない|せず|まだ|不要|なしで)/u,
-	/\b(?:don't|do not|not yet|no)\b(?:\W+\w+){0,2}?\W+(?:commit|finish)/iu,
-	/\b(?:commit|finish)\b.{0,12}\bnot yet\b/iu,
+	/\b(?:don't|do not|not yet|never)\s+(?:commit|finish)\b/iu,
+	/\b(?:commit|finish)\b[^.,;:!?—]{0,12}\bnot yet\b/iu,
+	/(?:仕上げ|コミット)[はをもの]{0,2}(?:しない|せず|まだ|不要|なし)/u,
 ]
 const DEFERRED: ReadonlyArray<string> = [
 	'- Do not run the tests, `pnpm josh gate` or the pre-commit review: they wait for the finish. Build the change and check it by running it.',

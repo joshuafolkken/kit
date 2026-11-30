@@ -90,7 +90,8 @@ describe('parallel no-filing producers', () => {
 	})
 
 	it.each([
-		'`git merge wip/<name>` (a no-op when you are alone on it), then',
+		'On a clean tree you may run `git merge wip/<name>` first (a no-op when you are alone on it)',
+		'on a dirty one the checkpoint commits first and refuses if the branch moved on',
 		're-run the related tests of the files the merge brought in, checkpoint',
 		'Other producers may work the same `wip/<name>` at once on files disjoint from yours.',
 	])('tells the producer to merge before each checkpoint: %s', (phrase) => {

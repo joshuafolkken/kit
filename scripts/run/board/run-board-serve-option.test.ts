@@ -63,6 +63,10 @@ describe('run_board_serve_option.split — `--allow-host`', () => {
 		{ name: 'with no `--serve`', argv: [ALLOW_HOST_FLAG, TUNNEL_NAME] },
 		{ name: 'naming nothing', argv: [SERVE_FLAG, PORT, ALLOW_HOST_FLAG, ''] },
 		{ name: 'that ends the arguments', argv: [SERVE_FLAG, PORT, ALLOW_HOST_FLAG] },
+		{ name: 'of a bare `*`', argv: [SERVE_FLAG, PORT, ALLOW_HOST_FLAG, '*'] },
+		{ name: 'of `*` with no `.`', argv: [SERVE_FLAG, PORT, ALLOW_HOST_FLAG, '*foo'] },
+		{ name: 'of `*.` with no suffix', argv: [SERVE_FLAG, PORT, ALLOW_HOST_FLAG, '*.'] },
+		{ name: 'with `*` inside', argv: [SERVE_FLAG, PORT, ALLOW_HOST_FLAG, 'a.*.example.com'] },
 	])('refuses an `--allow-host` $name', ({ argv }) => {
 		expect(split(argv)).toBeUndefined()
 	})
