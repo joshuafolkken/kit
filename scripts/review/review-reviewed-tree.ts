@@ -269,7 +269,9 @@ async function standing_here(): Promise<Standing> {
 
 	const checkout = await review_checkout.read_checkout()
 
-	if (!review_attest.is_attested_on(checkout, checkout.root)) return unsettled_by(CAUSE.UNATTESTED)
+	if (!review_attest.is_vouched_on(checkout, stamp.taken_at, checkout.root)) {
+		return unsettled_by(CAUSE.UNATTESTED)
+	}
 
 	const tree = await gate_tree.read_gate_tree()
 

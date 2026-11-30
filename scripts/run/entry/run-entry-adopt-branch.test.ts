@@ -6,6 +6,7 @@ import { git_ancestor } from '#scripts/git/git-ancestor'
 import { git_fixture_workspace, type FixtureWorkspace } from '#scripts/git/git-fixture-workspace'
 import { git_spawn } from '#scripts/git/git-spawn'
 import { SUITE_TIMEOUT_MS } from '#scripts/lib/timeouts'
+import { wip_verdict_carry } from '#scripts/run/wip-verdict/wip-verdict-carry'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_entry_adopt_branch } from './run-entry-adopt-branch'
 
@@ -111,6 +112,7 @@ beforeEach(async () => {
 	await commit_file(SHARED_FILE, 'base\n')
 	process.chdir(fixture.root)
 	stub_identity()
+	vi.spyOn(wip_verdict_carry, 'carry').mockResolvedValue()
 }, TIMEOUT_MS)
 
 afterEach(async () => {
@@ -152,6 +154,27 @@ describe('run_entry_adopt_branch.adopt — nothing to take in', () => {
 			const stop = await run_entry_adopt_branch.adopt(ISSUE)
 
 			expect(stop?.report).toContain(`could not read #${ISSUE}'s body`)
+		},
+		TIMEOUT_MS,
+	)
+})
+
+// joshuafolkken/kit#9236: the branch's verdicts are carried once its commit is in, and only then.
+describe('run_entry_adopt_branch.adopt — the wip verdict', () => {
+	it(
+		'carries nothing without a row or on a refusal, and the branch after the merge',
+		async () => {
+			const { later } = await make_wip()
+
+			give_body(undefined)
+			await run_entry_adopt_branch.adopt(ISSUE)
+			give_body(row_of(later, 'wip/absent'))
+			await expect(run_entry_adopt_branch.adopt(ISSUE)).resolves.toHaveProperty('report')
+			expect(wip_verdict_carry.carry).not.toHaveBeenCalled()
+
+			give_body(row_of(later))
+			await expect(run_entry_adopt_branch.adopt(ISSUE)).resolves.toBeUndefined()
+			expect(wip_verdict_carry.carry).toHaveBeenCalledExactlyOnceWith(ISSUE, WIP_BRANCH)
 		},
 		TIMEOUT_MS,
 	)

@@ -11,6 +11,7 @@ import { git_stash } from '#scripts/git/stash/git-stash'
 import { issue_body_adopt_branch, type AdoptBranch } from '#scripts/issue/issue-body-adopt-branch'
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { SUITE_TIMEOUT_MS } from '#scripts/lib/timeouts'
+import { wip_verdict_carry } from '#scripts/run/wip-verdict/wip-verdict-carry'
 import type { EntryRequest } from './run-entry-children'
 import { run_entry_sync, type EntryStop } from './run-entry-sync'
 
@@ -118,6 +119,16 @@ async function adopted(row: AdoptBranch, issue_number: string): Promise<EntrySto
 	return await merged(row, issue_number)
 }
 
+// joshuafolkken/kit#9236: the branch's verdicts are carried only once its commit is in. A miss never
+// stops the entry: the run verifies as usual.
+async function taken_in(row: AdoptBranch, issue_number: string): Promise<EntryStop | undefined> {
+	const stop = await adopted(row, issue_number)
+
+	if (stop === undefined) await wip_verdict_carry.carry(issue_number, row.branch)
+
+	return stop
+}
+
 // The entry's stop when the row cannot be taken in or the body cannot be read; `undefined` without a row
 // or once it is in.
 async function adopt(issue_number: string): Promise<EntryStop | undefined> {
@@ -125,7 +136,7 @@ async function adopt(issue_number: string): Promise<EntryStop | undefined> {
 
 	if (present.kind === 'malformed') return stop_of(present.note)
 
-	return present.kind === 'row' ? await adopted(present.row, issue_number) : undefined
+	return present.kind === 'row' ? await taken_in(present.row, issue_number) : undefined
 }
 
 // The entry's synchronization: the tree synchronized with main, then the row's branch taken in.

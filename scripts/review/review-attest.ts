@@ -48,6 +48,7 @@ const POINTER_PREFIXES: Readonly<Record<ReviewSlot, string>> = {
 }
 const EXPECT_PREFIX = 'josh-review-expect-'
 const ATTEST_PREFIX = 'josh-review-attest-'
+const CARRIED_PREFIX = 'josh-review-carried-'
 
 // Long enough that two runs on one machine cannot collide, short enough to retype from a printed
 // brief without wrapping.
@@ -78,6 +79,14 @@ interface PointerRecord {
 
 function pointer_path(root: string = PROJECT_ROOT, slot: ReviewSlot = REVIEW_SLOT.CODE): string {
 	return stamp_file.stamp_path(POINTER_PREFIXES[slot], root)
+}
+
+function carried_path(root: string = PROJECT_ROOT): string {
+	return stamp_file.stamp_path(CARRIED_PREFIX, root)
+}
+
+function drop_carried(root?: string): void {
+	stamp_file.remove_stamp(carried_path(root))
 }
 
 function expect_path(nonce: string): string {
@@ -185,7 +194,11 @@ function record_target(
 	const nonce = randomBytes(NONCE_BYTES).toString('hex')
 	const taken_at = new Date().toISOString()
 
-	if (slot === REVIEW_SLOT.CODE) drop_slot(root, REVIEW_SLOT.INTERACTION)
+	if (slot === REVIEW_SLOT.CODE) {
+		drop_carried(root)
+		drop_slot(root, REVIEW_SLOT.INTERACTION)
+	}
+
 	drop_records(read_pointer(root, slot))
 	stamp_file.write_stamp(expect_path(nonce), { ...checkout, taken_at })
 	stamp_file.write_stamp(pointer_path(root, slot), { nonce, taken_at })
@@ -298,6 +311,42 @@ function is_attested_on(checkout: Pick<ReviewCheckout, 'branch'>, root?: string)
 	return verdict.status === 'ok' && verdict.expected?.branch === checkout.branch
 }
 
+// **The mark of a review carried in on a content-identical tree** (joshuafolkken/kit#9236). No
+// reviewer read this checkout, so it is never an attestation: `check` does not read it. Only
+// `wip-verdict-carry.ts` writes it, after it recomputed the tree and matched the record. It names the
+// reviewed-tree record it stands behind: one a later `review:record` or a discard replaced is not it.
+function record_carried(
+	{ branch, root }: Pick<ReviewCheckout, 'branch' | 'root'>,
+	reviewed_at: string,
+): void {
+	stamp_file.write_stamp(carried_path(root), { branch, reviewed_at })
+}
+
+// A code brief of this checkout's own outranks the mark: from then on its attestation answers.
+function is_carried_on(
+	{ branch }: Pick<ReviewCheckout, 'branch'>,
+	reviewed_at: string,
+	root?: string,
+): boolean {
+	if (read_pointer(root) !== undefined) return false
+
+	const carried = read_json(carried_path(root))
+
+	if (!json_value.is_record(carried) || string_field(carried, 'branch') !== branch) return false
+
+	return string_field(carried, 'reviewed_at') === reviewed_at
+}
+
+// Whether a finished review stands behind this branch's reviewed-tree record, taken at `reviewed_at`:
+// one attested here, or the one that record was carried in with.
+function is_vouched_on(
+	checkout: Pick<ReviewCheckout, 'branch'>,
+	reviewed_at: string,
+	root?: string,
+): boolean {
+	return is_attested_on(checkout, root) || is_carried_on(checkout, reviewed_at, root)
+}
+
 // **Whether the last briefed review of this branch finished**. A ship resumed
 // after a stop re-issues round 1, and without this answer it briefed the whole change again — the
 // files the finished review had just read, re-read at full cost. It is asked before `record_target`
@@ -338,6 +387,7 @@ async function check_here(now: number = Date.now()): Promise<AttestVerdict> {
 // contract's lifetime is one run, and a record left behind would be the one the *next* run's check
 // reads. Cleared out of turn it would drop the guard, so it is called from nowhere else.
 function clear(root?: string): void {
+	drop_carried(root)
 	for (const slot of REVIEW_SLOTS) drop_slot(root, slot)
 }
 
@@ -385,11 +435,13 @@ const review_attest = {
 	is_attested_on,
 	is_briefed_since,
 	is_reviewed_on,
+	is_vouched_on,
 	MISMATCH_VERDICT,
 	MISSING_REASON,
 	read_attestation,
 	read_expectation,
 	read_pointer,
+	record_carried,
 	record_target,
 	refusal_message,
 	REVIEW_SLOT,

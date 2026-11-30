@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { git_spawn } from '#scripts/git/git-spawn'
 import { review_tree } from '#scripts/review/review-tree'
@@ -142,6 +143,18 @@ describe('check_reuse.record_green_checks', () => {
 		await check_reuse.record_green_checks(all_passed(), RECORDED, records)
 
 		await expect(reused(records, RECORDED)).resolves.toStrictEqual([])
+	})
+})
+
+// joshuafolkken/kit#9236: a carried gate verdict writes the same records without results of its own.
+describe('check_reuse.write_green_labels', () => {
+	it('records the named labels alone, and never an undeclared one', async () => {
+		const records = records_in('labels-')
+
+		check_reuse.write_green_labels([LINT_LABEL, 'undeclared'], RECORDED, records)
+
+		await expect(reused(records, RECORDED)).resolves.toStrictEqual([LINT_LABEL])
+		expect(existsSync(records('undeclared'))).toBe(false)
 	})
 })
 

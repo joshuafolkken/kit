@@ -124,12 +124,26 @@ async function reusable_checks(
 	return new Map(answers.flatMap(([label, at]) => (at === undefined ? [] : [[label, at] as const])))
 }
 
-// The inputs a silently passed check is recorded under, or `undefined` when it is not recorded.
-function recordable_inputs(result: GateStepResult, inputs_of: InputsOf): CheckInputs | undefined {
-	const is_quiet_pass =
-		!gate_report.is_gate_step_failed(result) && gate_report.has_nothing_to_say(result)
+// Only a silently passed check is recorded.
+function is_quiet_pass(result: GateStepResult): boolean {
+	return !gate_report.is_gate_step_failed(result) && gate_report.has_nothing_to_say(result)
+}
 
-	return is_quiet_pass ? inputs_of(result.label) : undefined
+// Records these labels as green on this tree. A caller without gate results of its own must have
+// verified the tree first (`wip-verdict-carry.ts`).
+function write_green_labels(
+	labels: ReadonlyArray<string>,
+	tree: GateTree,
+	records: CheckRecords = default_records,
+	inputs_of: InputsOf = declared_inputs,
+): void {
+	for (const label of labels) {
+		const inputs = inputs_of(label)
+
+		if (inputs !== undefined) {
+			check_stamp(inputs).write(tree.files, { target: records(label), base: tree.base })
+		}
+	}
 }
 
 function write_records(
@@ -138,13 +152,14 @@ function write_records(
 	records: CheckRecords,
 	inputs_of: InputsOf,
 ): void {
-	for (const result of results) {
-		const inputs = recordable_inputs(result, inputs_of)
+	const green = results.filter((result) => is_quiet_pass(result))
 
-		if (inputs !== undefined) {
-			check_stamp(inputs).write(tree.files, { target: records(result.label), base: tree.base })
-		}
-	}
+	write_green_labels(
+		green.map((result) => result.label),
+		tree,
+		records,
+		inputs_of,
+	)
 }
 
 // Every scoped check that passed silently, recorded against the tree it read — a red gate's green
@@ -167,7 +182,12 @@ async function record_green_checks(
 	}
 }
 
-const check_reuse = { DEFAULT_RECORDS: default_records, record_green_checks, reusable_checks }
+const check_reuse = {
+	DEFAULT_RECORDS: default_records,
+	record_green_checks,
+	reusable_checks,
+	write_green_labels,
+}
 
 export type { CheckInputs, CheckRecords, InputsOf }
 export { check_reuse }
