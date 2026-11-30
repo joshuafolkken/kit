@@ -13,7 +13,9 @@ import { lane_dispatch_log } from './lane-dispatch-log'
 import { lane_dispatch_prepare } from './lane-dispatch-prepare'
 import type { LaneInfo } from './lane-registry'
 import { lane_transition_guards } from './lane-transition-guards'
+import { lane_transition_table } from './lane-transition-table'
 
+const { GUARD } = lane_transition_table
 const ISSUE = '7349'
 const LANE_DIRECTORY = path.join(os.tmpdir(), 'josh-test-lanes', `${ISSUE}-prepare-lane`)
 const MANIFEST_PATH = path.join(LANE_DIRECTORY, PACKAGE_JSON)
@@ -63,7 +65,7 @@ beforeEach(() => {
 	// The CLI version probe is the diagnostics' own test; here it would depend on the machine's CLI.
 	vi.spyOn(agent_diagnostics, 'check').mockReturnValue({ kind: 'ready' })
 	// The guards' own test reads the lane list and git; here the lane's work tree is taken as present.
-	vi.spyOn(lane_transition_guards, 'rejection').mockResolvedValue(undefined)
+	vi.spyOn(lane_transition_guards, 'blocked').mockResolvedValue(undefined)
 })
 
 afterEach(() => {
@@ -111,14 +113,35 @@ describe('lane_dispatch_prepare.prepared — the transition table guards (joshua
 		[true, 'restart'],
 		[false, 'launch'],
 	])('refuses a dispatch (fresh: %s) its %s guard rejects', async (is_fresh, event) => {
-		const note = 'its work tree is gone'
-		const rejection = vi.spyOn(lane_transition_guards, 'rejection').mockResolvedValue(note)
+		const reason = 'its work tree is gone'
+		const blocked = vi
+			.spyOn(lane_transition_guards, 'blocked')
+			.mockResolvedValue({ guard: GUARD.WORK_TREE, reason })
+		const built = { kind: 'rejected', note: reason } as const
 
-		expect(await lane_dispatch_prepare.prepared(lane(), is_fresh)).toStrictEqual({
-			kind: 'rejected',
-			note,
+		expect(await lane_dispatch_prepare.prepared(lane(), is_fresh)).toStrictEqual(built)
+		expect(blocked).toHaveBeenCalledWith(event, ISSUE)
+		expect(lane_dispatch_prepare.refused(lane(), built)).toStrictEqual({
+			kind: 'failed',
+			lane: lane(),
+			log_path: LOG_PATH,
+			note: reason,
 		})
-		expect(rejection).toHaveBeenCalledWith(event, ISSUE)
+	})
+
+	// joshuafolkken/kit#9230: a failed launch would stall an issue whose handed-off run is alive.
+	it('waits, not fails, beside a live handed-off child, before the profile is read', async () => {
+		const wait = { kind: 'dependency-wait', reason: 'its handed-off run is starting' } as const
+		const resolve = vi.spyOn(agent_role_profile, 'resolve')
+
+		vi.spyOn(lane_transition_guards, 'blocked').mockResolvedValue({
+			guard: GUARD.NO_HANDED_CHILD,
+			reason: wait.reason,
+		})
+
+		expect(await lane_dispatch_prepare.prepared(lane(), false)).toStrictEqual(wait)
+		expect(lane_dispatch_prepare.refused(lane(), wait)).toBe(wait)
+		expect(resolve).not.toHaveBeenCalled()
 	})
 })
 

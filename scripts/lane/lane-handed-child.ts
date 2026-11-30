@@ -14,15 +14,21 @@ import { lane_process_trace } from './lane-process-trace'
 // **A pattern apart from `process_pattern`**, which the reaper also kills by: this one only refuses.
 
 const LANE_KEYWORDS = '(fullrun|halfrun|prrun)'
-const WORDS = '([^[:space:]]+ )*'
+// The words before the first bare `#N`, the one issue a hand-off claims (`run-handoff-tree.ts`);
+// `owner/repo#N` is one of them.
+const LINE_WORDS = '([^#[:space:]][^[:space:]]* )*'
+// The command takes a bare number too, and its flags, with their values, anywhere after the keyword.
+const COMMAND_WORDS = '(--(brief-file|wip) [^[:space:]]+ |[^#0-9[:space:]][^[:space:]]* )*'
+// Anchored at `node` running the josh script, so a command a brief quotes never matches.
+const JOSH_COMMAND = '^([^[:space:]]*/)?node (-[^[:space:]]* )*[^[:space:]]*josh(-ready[.]ts|[.]js)'
 
 // The child's prompt, or the `run:handoff` command still opening the lane for it.
 function pattern_of(issue: string): string {
 	issue_number_shape.require_issue_number(issue)
 
 	const cite = issue_cite.plain_for('program', issue)
-	const prompt = `${LANE_KEYWORDS} ${WORDS}${cite}( [^[:space:]]+)*[[:space:]]+${run_handoff_opening.OPENING}`
-	const command = `run:handoff ${LANE_KEYWORDS} ${WORDS}#?${issue}([[:space:]]|$)`
+	const prompt = `${LANE_KEYWORDS} ${LINE_WORDS}${cite}( [^[:space:]]+)*[[:space:]]+${run_handoff_opening.OPENING}`
+	const command = `${JOSH_COMMAND} run:handoff ${LANE_KEYWORDS} ${COMMAND_WORDS}#?${issue}([[:space:]]|$)`
 
 	return `(${prompt}|${command})`
 }

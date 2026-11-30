@@ -90,23 +90,39 @@ const EVALUATORS: Partial<Record<LaneGuard, GuardEvaluator>> = {
 	[GUARD.NO_HANDED_CHILD]: async (issue, readers) => await readers.handed_child_reason(issue),
 }
 
-/** The first evaluated guard of `event` that `issue`'s lane fails, as its reason, or `undefined`. */
-async function rejection(
+interface Blocked {
+	guard: LaneGuard
+	reason: string
+}
+
+/** The first evaluated guard of `event` that `issue`'s lane fails, with its reason, or `undefined`. */
+async function blocked(
 	event: LaneTransitionEvent,
 	issue: string,
 	readers: GuardReaders = DEFAULT_READERS,
-): Promise<string | undefined> {
+): Promise<Blocked | undefined> {
 	for (const guard of row_of(event).guards) {
 		// eslint-disable-next-line no-await-in-loop -- the first failing guard decides; later reads are skipped
 		const reason = await EVALUATORS[guard]?.(issue, readers)
 
-		if (reason !== undefined) return reason
+		if (reason !== undefined) return { guard, reason }
 	}
 
 	return undefined
 }
 
-const lane_transition_guards = { has_work_tree, rejection }
+/** `blocked`'s reason alone, for a caller that treats every guard alike. */
+async function rejection(
+	event: LaneTransitionEvent,
+	issue: string,
+	readers: GuardReaders = DEFAULT_READERS,
+): Promise<string | undefined> {
+	const found = await blocked(event, issue, readers)
+
+	return found?.reason
+}
+
+const lane_transition_guards = { blocked, has_work_tree, rejection }
 
 export { lane_transition_guards }
 export type { GuardReaders }

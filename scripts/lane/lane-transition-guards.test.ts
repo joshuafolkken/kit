@@ -2,6 +2,7 @@ import type { LaneInfo } from '#scripts/lane/lane-registry'
 import type { HoldRead, RunHold } from '#scripts/run/hold/run-hold'
 import { describe, expect, it } from 'vitest'
 import { lane_transition_guards, type GuardReaders } from './lane-transition-guards'
+import { lane_transition_table } from './lane-transition-table'
 
 const ISSUE = '8777'
 const OTHER = '8700'
@@ -127,6 +128,15 @@ describe('lane_transition_guards.rejection — no-live-handed-off-child on launc
 		const readers = readers_of({ lane: lane_of(false), ...facts })
 
 		expect(await lane_transition_guards.rejection('launch', ISSUE, readers)).toBeUndefined()
+	})
+
+	it('names the guard, which tells a launch to wait', async () => {
+		const readers = readers_of({ lane: lane_of(false), handed_off: ISSUE })
+
+		expect(await lane_transition_guards.blocked('launch', ISSUE, readers)).toStrictEqual({
+			guard: lane_transition_table.GUARD.NO_HANDED_CHILD,
+			reason: HANDED_OFF,
+		})
 	})
 
 	it('leaves restart alone, which stops the live child itself', async () => {

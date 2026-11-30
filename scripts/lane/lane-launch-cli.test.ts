@@ -2,6 +2,7 @@ import { INSTALL_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { run_event_setup } from '#scripts/run/event/run-event-setup'
 import { execa } from 'execa'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { lane_dispatch_dependency } from './lane-dispatch-dependency'
 
 const josh_run_mock = vi.hoisted(() => vi.fn())
 
@@ -270,6 +271,9 @@ describe('lane_launch_cli.launch_lane — a leftover lane no child was dispatche
 	})
 })
 
+const { WAIT_EXIT_CODE } = lane_dispatch_dependency
+const UNSTASHED = { issue: ISSUE, stash: undefined }
+
 // joshuafolkken/kit#9230: the launch closed the fresh lane of a handed-off child, and stopped it.
 describe('lane_launch_cli.launch_lane — an issue whose handed-off child is alive', () => {
 	it.each([
@@ -280,11 +284,19 @@ describe('lane_launch_cli.launch_lane — an issue whose handed-off child is ali
 		find_open_lane_mock.mockResolvedValue(lane)
 		is_vacant_mock.mockResolvedValue(true)
 
-		expect(await lane_launch_cli.launch_lane({ issue: ISSUE, stash: undefined })).toStrictEqual({
-			kind: 'waiting',
-		})
+		expect(await lane_launch_cli.launch_lane(UNSTASHED)).toStrictEqual({ kind: 'waiting' })
 		expect(refusal_mock).toHaveBeenCalledWith(ISSUE)
 		expect(josh_run_mock).not.toHaveBeenCalled()
+	})
+
+	// The child started after the first check, so `lane:dispatch` is what finds it.
+	it('waits, and closes nothing, when the dispatch answers that the child is alive', async () => {
+		find_open_lane_mock.mockResolvedValue(KEPT)
+		stub({ open: { code: OK, out: DIR }, dispatch: { code: WAIT_EXIT_CODE, out: '' } })
+
+		expect(await lane_launch_cli.launch_lane(UNSTASHED)).toStrictEqual({ kind: 'waiting' })
+		expect(is_vacant_mock).toHaveBeenCalledWith(KEPT)
+		expect(called(CLOSE)).toBe(false)
 	})
 })
 

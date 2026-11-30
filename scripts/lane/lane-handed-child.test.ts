@@ -1,10 +1,13 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
+import { writeFileSync } from 'node:fs'
+import path from 'node:path'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import type { WorkflowHandoff } from '#scripts/run/handoff/run-handoff-args'
 import { run_handoff_launch } from '#scripts/run/handoff/run-handoff-launch'
 import { PROCESS_ALIVE, PROCESS_NONE, PROCESS_UNKNOWN } from '#scripts/run/run-liveness'
+import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { lane_await } from './lane-await'
 import { lane_handed_child } from './lane-handed-child'
@@ -17,18 +20,30 @@ const LONG_FLAG = 'x'.repeat(20_000)
 const READY = 'ready'
 const BRIEF = `Fix the launch.\n\nSee #${OTHER} for the background.`
 
+const BRIEF_FLAG = ['--brief-file', 'brief.md']
+const SCRIPT = `console.info('${READY}'); setInterval(() => undefined, 1000)`
+
+const create_directory = temporary_directory()
 const children: Array<ChildProcess> = []
 
-async function start(...args: ReadonlyArray<string>): Promise<ChildProcess> {
-	const script = `console.info('${READY}'); setInterval(() => undefined, 1000)`
-	const child = spawn(process.execPath, ['-e', script, '--', ...args], {
-		stdio: ['ignore', 'pipe', 'ignore'],
-	})
+async function start_node(...args: ReadonlyArray<string>): Promise<ChildProcess> {
+	const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'ignore'] })
 
 	children.push(child)
 	await once(child.stdout, 'data')
 
 	return child
+}
+
+async function start(...args: ReadonlyArray<string>): Promise<ChildProcess> {
+	return await start_node('-e', SCRIPT, '--', ...args)
+}
+
+async function start_command(name: string, ...args: ReadonlyArray<string>): Promise<void> {
+	const script = path.join(create_directory('josh-handed-child-'), name)
+
+	writeFileSync(script, SCRIPT)
+	await start_node('--no-warnings', script, 'run:handoff', 'fullrun', ...args)
 }
 
 async function stop(child: ChildProcess): Promise<void> {
@@ -40,7 +55,7 @@ async function stop(child: ChildProcess): Promise<void> {
 	await exited
 }
 
-function prompt_for(line: string): string {
+function prompt_for(line: string, brief = BRIEF): string {
 	const handoff: WorkflowHandoff = {
 		kind: 'workflow',
 		keyword: 'fullrun',
@@ -48,7 +63,7 @@ function prompt_for(line: string): string {
 		brief_file: undefined,
 	}
 
-	return run_handoff_launch.prompt_of(handoff, BRIEF, '.josh/tmp/x')
+	return run_handoff_launch.prompt_of(handoff, brief, '.josh/tmp/x')
 }
 
 beforeEach(() => {
@@ -81,11 +96,31 @@ describe('lane_handed_child.trace — a real process', () => {
 		expect(lane_handed_child.trace(OTHER)).toBe(PROCESS_NONE)
 	})
 
-	it('finds the hand-off command that has not started its child yet', async () => {
-		await start('run:handoff', 'fullrun', ISSUE, '--brief-file', 'brief.md')
+	it('finds only the first issue of a line, the one the hand-off claims', async () => {
+		await start(prompt_for(`fullrun owner/repo#${OTHER} #${ISSUE} #${ISSUE}0`))
 
 		expect(lane_handed_child.trace(ISSUE)).toBe(PROCESS_ALIVE)
 		expect(lane_handed_child.trace(`${ISSUE}0`)).toBe(PROCESS_NONE)
+	})
+})
+
+// The hand-off command runs inside the josh script's own process, before it starts its child.
+describe('lane_handed_child.trace — the hand-off command', () => {
+	it.each([
+		['josh-ready.ts', [ISSUE, `${ISSUE}0`, ...BRIEF_FLAG]],
+		['josh.js', [...BRIEF_FLAG, `#${ISSUE}`, `#${ISSUE}0`]],
+	])('finds only the first issue of a command %s runs', async (name, args) => {
+		await start_command(name, ...args)
+
+		expect(lane_handed_child.trace(ISSUE)).toBe(PROCESS_ALIVE)
+		expect(lane_handed_child.trace(`${ISSUE}0`)).toBe(PROCESS_NONE)
+	})
+
+	it('does not find a command that another child’s brief quotes', async () => {
+		await start(prompt_for(`fullrun #${ISSUE}0`, `node josh.js run:handoff fullrun ${ISSUE} now`))
+
+		expect(lane_handed_child.trace(`${ISSUE}0`)).toBe(PROCESS_ALIVE)
+		expect(lane_handed_child.trace(ISSUE)).toBe(PROCESS_NONE)
 	})
 })
 

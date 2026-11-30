@@ -1,7 +1,7 @@
 {
+	"reason": "Detect a live run:handoff child before a lane is closed, opened or dispatched; the round-1 review fixes make the dispatch refusal a wait and match only the claimed issue (#9230)",
+	"date": "2026-11-30",
 	"growth": {
-		"scripts.code_lines": 90
-	},
-	"reason": "Detect a live run:handoff child before a lane is closed, opened or dispatched (#9230)",
-	"date": "2026-11-30"
+		"scripts.code_lines": 105
+	}
 }
