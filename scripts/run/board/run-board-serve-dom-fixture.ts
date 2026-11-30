@@ -24,7 +24,10 @@ class StubNode {
 	parent: StubNode | undefined
 	readonly listeners = new Map<string, Array<Listener>>()
 	readonly classes = new Set<string>()
+	// The inline style a script sets, kept as set.
+	readonly style: Record<string, string> = {}
 	text = ''
+	is_focused = false
 
 	constructor(tag: string) {
 		this.tag = tag
@@ -167,6 +170,10 @@ class StubNode {
 	scrollIntoView(): void {
 		// no layout to scroll
 	}
+
+	focus(): void {
+		this.is_focused = true
+	}
 }
 
 function attribute_set(node: StubNode, name: string, value: string): void {
@@ -231,6 +238,7 @@ function document_of(root: StubNode, is_full: boolean): object {
 		getElementById: (id: string) => by_id(root, id) ?? null,
 		createElement: (tag: string) => new StubNode(tag),
 		documentElement: new StubNode('html'),
+		body: root,
 		addEventListener: ignore,
 		fullscreenEnabled: is_full,
 		// eslint-disable-next-line unicorn/no-null -- no element is full screen
@@ -238,17 +246,30 @@ function document_of(root: StubNode, is_full: boolean): object {
 	}
 }
 
-// `script` — a page module's own inline script — run over the DOM of `html`, the document saying
-// whether full screen is offered; the value `global` names read back.
+// What the page's window offers beside the document: whether full screen is offered, and the browser
+// globals a script reads (`window`, `matchMedia`, `location`, …) by name.
+interface PageWindow {
+	is_full?: boolean | undefined
+	globals?: Readonly<Record<string, unknown>> | undefined
+}
+
+// `script` — a page module's own inline script — run over the DOM of `html` in `page`'s window; the
+// value `global` names read back.
 function run_over(
 	html: string,
 	script: string,
 	global: string,
-	is_full = true,
+	page: PageWindow = {},
 ): { root: StubNode; value: unknown } {
 	const root = parsed(html)
-	const document = document_of(root, is_full)
-	const context = vm.createContext({ document, addEventListener: ignore, setTimeout, clearTimeout })
+	const document = document_of(root, page.is_full ?? true)
+	const timers = { setTimeout, clearTimeout }
+	const context = vm.createContext({
+		...timers,
+		addEventListener: ignore,
+		...page.globals,
+		document,
+	})
 
 	// eslint-disable-next-line sonarjs/code-eval -- the board's own page script, run as a browser would
 	vm.runInContext(`${script}; this.${global} = ${global}`, context)

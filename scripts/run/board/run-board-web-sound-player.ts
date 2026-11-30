@@ -15,7 +15,9 @@ import { run_board_sound_wav } from './run-board-web-sound-wav'
 
 const BEL = '\u{7}'
 
-// A sound told to the page's audio: `kill` stops it where it still plays, and `exit` is told once.
+// A sound told to the page's audio: `kill` stops it where it still plays, and `exit` is told once — at
+// once to a listener that comes after the end, as the audio ends a sound it drops (before the page's
+// gesture) inside `play` itself, so the desk holding it still lets it go.
 function begun(key: string, is_loop: boolean): Playing | undefined {
 	const sound = run_board_sound_wav.sound_of(key)
 
@@ -33,7 +35,9 @@ function begun(key: string, is_loop: boolean): Playing | undefined {
 
 	return {
 		on: (event, listener) => {
-			if (event === 'exit') listeners.push(listener)
+			if (event !== 'exit') return
+			if (has_ended) listener()
+			else listeners.push(listener)
 		},
 		unref: () => {
 			// a browser's sound holds no process open

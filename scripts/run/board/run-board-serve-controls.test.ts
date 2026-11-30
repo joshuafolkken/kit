@@ -26,7 +26,7 @@ interface Page {
 }
 
 function page_of(is_full = true): Page {
-	const { root, value } = run_over(CONTROLS_HTML, CONTROLS_SCRIPT, 'board_controls', is_full)
+	const { root, value } = run_over(CONTROLS_HTML, CONTROLS_SCRIPT, 'board_controls', { is_full })
 	const controls = value as Controls
 	const keys: Array<string> = []
 	const sent: Array<unknown> = []
