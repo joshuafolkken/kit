@@ -1,4 +1,5 @@
 import type { LaneInfo } from '#scripts/lane/lane-registry'
+import { lane_single_hold } from '#scripts/lane/lane-single-hold'
 import type { LaneRecords } from '#scripts/lane/lane-state'
 
 // The open lanes that hold a place under the lane limit — the one count `lane:limit`, the drive and
@@ -30,6 +31,10 @@ import type { LaneRecords } from '#scripts/lane/lane-state'
 // unmarked while the followup stage merges and gates again (`run-ship-sync.ts`); a stop there counts
 // the lane again, and more than one lane past the limit the supervisor waits for a place before it
 // relaunches the child (`run-ship-place.ts`). A named epic's offer discounts the same lanes (`epic-lane-offer.ts`).
+//
+// **A single run's lane holds no place, nor is it unknown** (joshuafolkken/kit#9242): the run is not the
+// `backlogrun`'s, so it runs beside the limit and is drawn under `🏠 runs` (`lane-single-hold.ts`). Its
+// port seat stays counted, since `lane:open` cannot allocate it.
 
 // The issues whose lane has no child working in it (`lane_spent.idle_lanes`).
 type IdleRead = (lanes: ReadonlyArray<LaneInfo>) => ReadonlyArray<string>
@@ -40,13 +45,18 @@ function is_never_merge_waiting(): boolean {
 	return false
 }
 
+// The lanes the limit may count: one with a tree, and not a single run's.
+function countable_lanes(lanes: ReadonlyArray<LaneInfo>): Array<LaneInfo> {
+	return lanes.filter((lane) => !lane.is_stranded && !lane_single_hold.is_held(lane.directory))
+}
+
 function occupied_lanes(
 	lanes: ReadonlyArray<LaneInfo>,
 	idle: IdleRead,
 	records: LaneRecords,
 	is_merge_waiting: MergeWaitRead = is_never_merge_waiting,
 ): Array<LaneInfo> {
-	const live = lanes.filter((lane) => !lane.is_stranded)
+	const live = countable_lanes(lanes)
 	const idle_issues = new Set(idle(live))
 
 	return live.filter((lane) => {
@@ -58,8 +68,8 @@ function occupied_lanes(
 
 /** The issues of the live lanes in `lanes` that have no state record. */
 function unknown_lanes(lanes: ReadonlyArray<LaneInfo>, records: LaneRecords): Array<string> {
-	return lanes
-		.filter((lane) => !lane.is_stranded && !records.has(lane.issue))
+	return countable_lanes(lanes)
+		.filter((lane) => !records.has(lane.issue))
 		.map((lane) => lane.issue)
 }
 

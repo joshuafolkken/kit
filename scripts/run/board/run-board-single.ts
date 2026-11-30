@@ -1,8 +1,8 @@
 import type { NamedPlan } from '#scripts/backlog/backlog-plan'
-import { git_directory } from '#scripts/discovery/git-directory'
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { lane_paths } from '#scripts/lane/lane-paths'
+import { lane_single_hold } from '#scripts/lane/lane-single-hold'
 import { stamped_memo } from '#scripts/lib/stamped-memo'
 import { run_carry } from '#scripts/run/carry/run-carry'
 import { run_event_kind } from '#scripts/run/event/run-event-kind'
@@ -28,7 +28,6 @@ const PRRUN = 'prrun'
 const SINGLE_INVOCATION = /^(?<command>fullrun|halfrun|prrun) #(?<issue>\d+)$/u
 // The launch the board reads a row's running state from, placed before every event of the run.
 const LAUNCH_POSITION = 0
-const FREE_READ: HoldRead = { kind: 'free' }
 
 interface SingleRun {
 	command: string
@@ -113,18 +112,11 @@ async function directory_here(): Promise<string | undefined> {
 	}
 }
 
-// A lane's hold when a single run that resumed the lane took it (`run_hold.lane_mark`); free for a
-// dispatched child's, whose row is its `backlogrun`'s. The hold sits in the lane's own git directory,
-// read through the lane's `.git` file: git suffixes its name on a collision, so the issue alone misses it.
+// A single run's hold on its lane; a dispatched child's row is its `backlogrun`'s (`lane-single-hold.ts`).
 function lane_read(issue: string): HoldRead {
-	const lane = lane_paths.lane_directory(lane_paths.lanes_root_of(process.cwd()), issue)
-	const own = git_directory.own_git_directory(lane)
+	const root = lane_paths.lanes_root_of(process.cwd())
 
-	if (own === undefined) return FREE_READ
-
-	const read = run_hold.read_hold(run_hold.hold_path(own))
-
-	return read.kind === 'held' && read.hold.is_single_in_lane === true ? read : FREE_READ
+	return lane_single_hold.read(lane_paths.lane_directory(root, issue))
 }
 
 // The single runs the lanes of this repository hold, each read from its own worktree's git directory
