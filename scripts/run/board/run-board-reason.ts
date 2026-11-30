@@ -15,6 +15,7 @@ import type { HoldCause } from '#scripts/run/merge/run-merge-usage-limit'
 import { run_board_human_merge } from './run-board-human-merge'
 import { run_board_labels } from './run-board-labels'
 import { run_board_layout, type Overlay, type ReasonOf, type RowReason } from './run-board-layout'
+import { run_board_layout_order } from './run-board-layout-order'
 import { run_board_machine_line, type MachineGauges } from './run-board-machine-line'
 import { run_board_planning, type Planning } from './run-board-planning'
 import { run_board_publication } from './run-board-publication'
@@ -74,6 +75,8 @@ interface ReasonRead extends Overlay {
 // What every row of one layout is weighed against, read once.
 interface Pool {
 	running: ReadonlyArray<number>
+	// Who holds declared paths as `backlog:next` reads it: `running` and every unparked `in-progress` issue.
+	overlap_holders: ReadonlyArray<number>
 	// The issues the classifier withholds for a person (`epic-outside-blocker.ts`'s `human`).
 	withheld: ReadonlySet<number>
 	// The row the run's planning is for, while the run plans (`run-board-planning.ts`).
@@ -141,13 +144,28 @@ function parked_labelled(read: ReasonRead): Array<Labelled> {
 		.map(([number, labels]) => ({ number, labels }))
 }
 
+// The `in-progress` issues whose paths stay held: a plan up to a poll old may still label a child the
+// statuses already read as finished, which holds nothing.
+function labelled_holders(read: ReasonRead): Array<number> {
+	return running_labelled(read)
+		.map((item) => item.number)
+		.filter((number) => {
+			const state = read.statuses.get(number)?.state
+
+			return state === undefined || !run_board_layout_order.is_finished(state)
+		})
+}
+
 function pool_of(read: ReasonRead): Pool {
 	const waiting = run_board_layout.waiting_children(read)
 	const running = running_of(read)
 	const candidates = waiting.filter((child) => is_candidate(child, read))
 
+	const labelled = labelled_holders(read)
+
 	return {
 		running,
+		overlap_holders: [...new Set([...running, ...labelled])],
 		withheld: read.plan.withheld ?? new Set(),
 		planning: run_board_planning.planning_of(read, running),
 		solo: epic_solo.queue_of(candidates),
@@ -170,11 +188,12 @@ function paused_of(status: ItemStatus | undefined): RowReason['paused'] {
 	return { since_ms: ended_ms, by: paused_by }
 }
 
-// `📂 4238 … scripts/gate/machine-capacity.ts`: the running issue holding a path this row declares,
+// `📂 4238 … scripts/gate/machine-capacity.ts`: the running, lane-holding or stopped `in-progress` issue holding a path this row declares,
 // and the path after the title — with when and by what the holder was paused, where it is.
 function overlap_of(child: EpicChild, read: ReasonRead, pool: Pool): RowReason | undefined {
 	const { declared = new Map(), context } = read.plan
-	const holding = { holders: pool.running, repo: context.repo }
+	const others = pool.overlap_holders.filter((holder) => holder !== child.number)
+	const holding = { holders: others, repo: context.repo }
 	const clash = backlog_overlap.running_clash(child, declared, holding)
 
 	if (clash === undefined) return undefined
