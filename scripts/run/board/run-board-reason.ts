@@ -74,6 +74,8 @@ interface ReasonRead extends Overlay {
 // What every row of one layout is weighed against, read once.
 interface Pool {
 	running: ReadonlyArray<number>
+	// Who holds declared paths as `backlog:next` reads it: `running` and every unparked `in-progress` issue.
+	overlap_holders: ReadonlyArray<number>
 	// The issues the classifier withholds for a person (`epic-outside-blocker.ts`'s `human`).
 	withheld: ReadonlySet<number>
 	// The row the run's planning is for, while the run plans (`run-board-planning.ts`).
@@ -146,8 +148,11 @@ function pool_of(read: ReasonRead): Pool {
 	const running = running_of(read)
 	const candidates = waiting.filter((child) => is_candidate(child, read))
 
+	const labelled = running_labelled(read).map((item) => item.number)
+
 	return {
 		running,
+		overlap_holders: [...new Set([...running, ...labelled])],
 		withheld: read.plan.withheld ?? new Set(),
 		planning: run_board_planning.planning_of(read, running),
 		solo: epic_solo.queue_of(candidates),
@@ -174,7 +179,7 @@ function paused_of(status: ItemStatus | undefined): RowReason['paused'] {
 // and the path after the title — with when and by what the holder was paused, where it is.
 function overlap_of(child: EpicChild, read: ReasonRead, pool: Pool): RowReason | undefined {
 	const { declared = new Map(), context } = read.plan
-	const holding = { holders: pool.running, repo: context.repo }
+	const holding = { holders: pool.overlap_holders, repo: context.repo }
 	const clash = backlog_overlap.running_clash(child, declared, holding)
 
 	if (clash === undefined) return undefined
