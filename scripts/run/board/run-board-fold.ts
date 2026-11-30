@@ -26,6 +26,7 @@ const SECTION_KEYS: ReadonlyMap<string, SectionKey> = new Map([
 	['t', 'throughput'],
 	['u', 'usage'],
 	['l', 'lanes'],
+	['h', 'decision'],
 	['p', 'processes'],
 	['f', 'findings'],
 	['q', 'queued'],

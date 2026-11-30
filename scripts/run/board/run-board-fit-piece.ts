@@ -1,0 +1,35 @@
+// The parts of a `run:board` frame between the header and the thanks, joined top to bottom
+// (`run-board-fit.ts`). A folded section is its `['', rule]` head alone; a run of folded sections
+// stands as one block, no blank between them.
+
+// A part's lines as drawn, and whether it is folded to its head alone.
+interface Piece {
+	lines: ReadonlyArray<string>
+	is_folded: boolean
+}
+
+function piece_of(
+	lines: ReadonlyArray<string>,
+	part: { is_folded?: boolean | undefined } = {},
+): Piece {
+	return { lines, is_folded: part.is_folded === true }
+}
+
+// A folded head right under another folded head drops the blank it is led by.
+function tightened(piece: Piece, before: Piece | undefined): ReadonlyArray<string> {
+	const is_tight = piece.is_folded && before?.is_folded === true && piece.lines[0] === ''
+
+	return is_tight ? piece.lines.slice(1) : piece.lines
+}
+
+// The pieces drawn, top to bottom, a piece that draws nothing standing between none.
+function joined(pieces: ReadonlyArray<Piece>): Array<string> {
+	const drawn = pieces.filter((piece) => piece.lines.length > 0)
+
+	return drawn.flatMap((piece, index) => tightened(piece, drawn[index - 1]))
+}
+
+const run_board_fit_piece = { joined, piece_of }
+
+export { run_board_fit_piece }
+export type { Piece }

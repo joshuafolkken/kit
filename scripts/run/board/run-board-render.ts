@@ -207,7 +207,9 @@ function active_sections(
 		frame.columns,
 	)
 
-	const decided = rows_section(decision, people, decision_frame(people, frame))
+	const decided = rows_section(decision, people, decision_frame(people, frame)).map(
+		(section): PlanSection => ({ ...section, key: 'decision' }),
+	)
 
 	return [...lanes, ...planned(frame.header, decided)]
 }
