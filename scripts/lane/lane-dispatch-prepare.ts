@@ -141,8 +141,9 @@ function is_cut_off(lane: LaneInfo): boolean {
 
 // **The last check that keeps an unattended pickup off an issue its labels refuse**
 // (joshuafolkken/kit#9234). Only a start is refused: a person's `lane:restart` and the re-dispatch of
-// a run an outage cut off both continue what already began. It is a wait, because a failed launch
-// would stall the issue and end the run. Labels that cannot be read refuse nothing: the pool and
+// a run an outage cut off both continue what already began — though backlogrun's own offers refuse
+// that issue before they reach here. It is a wait, because a failed launch would stall the issue and
+// end the run. Labels that cannot be read refuse nothing: the pool and
 // `run:add` have already read them. It comes before the profile, which can store a label.
 async function pickup_wait(lane: LaneInfo, is_fresh: boolean): Promise<DependencyWait | undefined> {
 	if (is_fresh || is_cut_off(lane)) return undefined

@@ -1,4 +1,4 @@
-import type { EpicChild } from '#scripts/epic/epic-graph'
+import { epic_graph, type EpicChild } from '#scripts/epic/epic-graph'
 import type { IssueReference } from '#scripts/epic/epic-reference'
 import { epic_report, type EpicNextResult } from '#scripts/epic/epic-report'
 import { epic_solo } from '#scripts/epic/epic-solo'
@@ -153,12 +153,13 @@ function child_lines(
 
 // The park labels a child carries, so its row says what the person is asked for, and the reason a
 // label keeps it from the pickup (`issue-pickup-refusal.ts`).
-function park_note(child: EpicChild): string {
+function park_note(child: EpicChild, repo: string): string {
+	const reference = epic_graph.format_reference(child, repo)
 	const parked = [...PARKED_LABELS]
 		.filter((label) => has_label_name(child.labels, label))
 		.map((label) => `\`${label}\``)
 
-	return [...parked, issue_pickup_refusal.reason_of(child.labels, child.number) ?? []]
+	return [...parked, issue_pickup_refusal.reason_of(child.labels, reference) ?? []]
 		.flat()
 		.join(', ')
 }
@@ -259,7 +260,7 @@ function pool_sections(
 		'',
 		section(
 			words.human_heading,
-			child_lines(result.blocked_on_people, context, park_note),
+			child_lines(result.blocked_on_people, context, (child) => park_note(child, context.repo)),
 			words.nothing,
 		),
 		'',

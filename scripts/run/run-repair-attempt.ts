@@ -54,13 +54,19 @@ function reviewed_at(events: ReadonlyArray<RunEvent>): string | undefined {
 	return events.findLast((event) => event.kind === run_event_stream.EVENT_KIND.HUMAN_REVIEW)?.at
 }
 
-async function is_unprotected(issue: string): Promise<boolean> {
+type BarringLabel = (labels: ReadonlyArray<string>) => string | undefined
+
+// A resume names the cut it expects and continues a run already started, so only a stop bars it. An
+// add is a pickup, so a label refusing the pickup bars it too (`issue-pickup-refusal.ts`).
+function barring_label(expected_target: string | undefined): BarringLabel {
+	return expected_target === undefined ? run_add.protected_label : run_add.stop_label
+}
+
+async function is_unprotected(issue: string, barring: BarringLabel): Promise<boolean> {
 	const read = await issue_state_cli.read_issue(issue)
 
 	return (
-		read.kind === 'state' &&
-		read.state.state === 'OPEN' &&
-		run_add.protected_label(read.state.labels) === undefined
+		read.kind === 'state' && read.state.state === 'OPEN' && barring(read.state.labels) === undefined
 	)
 }
 
@@ -131,18 +137,18 @@ async function is_clean(lane: LaneInfo): Promise<boolean> {
 	}
 }
 
-async function is_repairable(issue: string, lane: LaneInfo): Promise<boolean> {
-	return (await is_unprotected(issue)) && (await is_clean(lane))
+async function is_repairable(lane: LaneInfo, barring: BarringLabel): Promise<boolean> {
+	return (await is_unprotected(lane.issue, barring)) && (await is_clean(lane))
 }
 
-async function ready_lane(issue: string): Promise<LaneInfo | undefined> {
+async function ready_lane(issue: string, barring: BarringLabel): Promise<LaneInfo | undefined> {
 	if ((await lane_await.other_process_trace(issue)) !== 'none' || !(await has_ended_ship(issue))) {
 		return undefined
 	}
 
 	const lane = await lane_registry.find_open_lane(issue)
 
-	if (lane === undefined || !(await is_repairable(issue, lane))) return undefined
+	if (lane === undefined || !(await is_repairable(lane, barring))) return undefined
 
 	return lane
 }
@@ -193,7 +199,7 @@ async function prepare_held(issue: string, expected_target: string | undefined):
 	const events = issue_attempt(await run_event_stream_emit.all_events(true), issue)
 
 	if (!is_candidate(events, issue)) return false
-	const lane = await ready_lane(issue)
+	const lane = await ready_lane(issue, barring_label(expected_target))
 
 	const is_prepared =
 		lane === undefined ? false : await finish(lane, events, reviewed_at(events), expected_target)

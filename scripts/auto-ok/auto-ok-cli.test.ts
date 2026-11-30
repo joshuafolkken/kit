@@ -171,6 +171,7 @@ describe('josh auto-ok:next — why there is nothing to run', () => {
 
 		expect(stderr()).not.toContain(auto_ok_cli.NONE_OPTED_IN_MESSAGE)
 		expect(stderr()).toContain('excluded')
+		expect(stderr()).toContain('kept from pickup by `run:manual` or `handoff:implementing`')
 	})
 })
 

@@ -33,11 +33,11 @@ function label_of(labels: ReadonlyArray<string>): string | undefined {
 /** Why an unattended pickup refuses the issue, with the command a person starts it by. */
 function reason_of(labels: ReadonlyArray<string>, issue: number | string): string | undefined {
 	const found = refusal_of(labels)
+	// Plain, because it is the command a person types. A string is a whole reference, which names the
+	// repository of an issue that is not in this one.
+	const reference = typeof issue === 'string' ? issue : issue_cite.plain_for('terminal', issue)
 
-	// Plain, because it is the command a person types.
-	return (
-		found && `${found.label} — ${found.why}: fullrun ${issue_cite.plain_for('terminal', issue)}`
-	)
+	return found && `${found.label} — ${found.why}: fullrun ${reference}`
 }
 
 /** The reason with its other way out, for a person who named the issue explicitly. */

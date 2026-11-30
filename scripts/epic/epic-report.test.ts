@@ -1,3 +1,4 @@
+import { RUN_MANUAL_LABEL } from '#scripts/issue/issue-labels'
 import { describe, expect, it } from 'vitest'
 import type { Classification } from './epic-classify'
 import type { EpicChild } from './epic-graph'
@@ -184,12 +185,19 @@ describe('epic_report.format_result', () => {
 // joshuafolkken/kit#9234: the report `backlog:next` prints says why a label kept a child out.
 describe('epic_report.format_result — a child a label keeps from the pickup', () => {
 	it('gives the reason and the command, and leaves another row bare', () => {
-		const manual = { ...child(1), labels: ['auto-ok', 'run:manual'] }
+		const manual = { ...child(1), labels: ['auto-ok', RUN_MANUAL_LABEL] }
 		const result = epic_report.build_result(classification({ human: [manual, child(2)] }), [])
 		const lines = epic_report.format_result(result, KIT).split('\n')
 
 		expect(lines).toContain('    #1 — run:manual — a person starts it: fullrun #1')
 		expect(lines).toContain('    #2')
+	})
+
+	it('names the repository of a child in another one, so its number starts nothing here', () => {
+		const foreign = { ...child(5, APP_KIT), labels: [RUN_MANUAL_LABEL] }
+		const result = epic_report.build_result(classification({ human: [foreign] }), [])
+
+		expect(epic_report.format_result(result, KIT)).toContain(`it: fullrun ${APP_KIT}#5`)
 	})
 })
 

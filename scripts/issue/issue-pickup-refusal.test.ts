@@ -41,6 +41,12 @@ describe('issue_pickup_refusal reasons', () => {
 		expect(reason).toContain('fullrun #9234')
 	})
 
+	it('keeps a reference that names another repository whole', () => {
+		expect(issue_pickup_refusal.reason_of([RUN_MANUAL_LABEL], 'owner/app#5')).toBe(
+			'run:manual — a person starts it: fullrun owner/app#5',
+		)
+	})
+
 	it('offers the removal of run:manual only, which a person owns', () => {
 		expect(issue_pickup_refusal.refusal_text([RUN_MANUAL_LABEL], ISSUE)).toContain(
 			'remove `run:manual` to hand it to backlogrun',

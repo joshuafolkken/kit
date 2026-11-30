@@ -96,7 +96,7 @@ async function classify(
 		result,
 		repo: context.repo,
 		exclude,
-		tracked: epic_index.withheld_children(context.tracking.index, context.opted_in.issues),
+		tracked: epic_index.withheld_children(context.tracking, context.opted_in.issues),
 		epics: epic_index.first_epics(context.tracking.index),
 		scope,
 	}

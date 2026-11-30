@@ -2,7 +2,7 @@ import { auto_ok_author } from '#scripts/auto-ok/auto-ok-author'
 import { auto_ok_cli } from '#scripts/auto-ok/auto-ok-cli'
 import type { Classification } from '#scripts/epic/epic-classify'
 import { epic_graph, type EpicChild, type GraphAnomaly } from '#scripts/epic/epic-graph'
-import { epic_index } from '#scripts/epic/epic-index'
+import { epic_index, type EpicTracking } from '#scripts/epic/epic-index'
 import { epic_issue } from '#scripts/epic/epic-issue'
 import { epic_next_read, type SnapshotReads } from '#scripts/epic/epic-next-read'
 import type { EpicView } from '#scripts/epic/epic-next-views'
@@ -197,14 +197,14 @@ function to_children(issues: ReadonlyArray<OpenIssueData>, repo: string): Array<
 // merge inside `#<E>`, however deep.
 function opted_in_epics(
 	issues: ReadonlyArray<OpenIssueData>,
-	tracking: ReadonlyMap<number, ReadonlyArray<number>>,
+	tracking: EpicTracking,
 ): ReadonlyArray<number> {
 	return [...epic_index.reachable_epic_numbers(tracking, issues)]
 }
 
 interface ListedPool {
 	opted_in: { issues: ReadonlyArray<OpenIssueData> }
-	tracking: { index: TrackingIndex }
+	tracking: EpicTracking
 	repo: string
 }
 
@@ -212,7 +212,7 @@ interface ListedPool {
 // listing asks the child read's fields (joshuafolkken/kit#6611).
 async function read_epics(pool: ListedPool): Promise<SnapshotReads> {
 	const { issues } = pool.opted_in
-	const references = opted_in_epics(issues, pool.tracking.index).map((number) => ({ number }))
+	const references = opted_in_epics(issues, pool.tracking).map((number) => ({ number }))
 	const listed = new Map(to_children(issues, pool.repo).map((child) => [child.number, child]))
 
 	return await epic_next_read.read_snapshots(references, pool.repo, { repo: pool.repo, listed })

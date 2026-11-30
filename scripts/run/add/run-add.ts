@@ -130,6 +130,7 @@ function terminal_refusal(issue: number, context: AddContext): string | undefine
 	return context.settled?.has(issue) ? 'not a mechanical stop' : undefined
 }
 
+// The stop a person must clear before any run takes the issue, one they typed included.
 function stop_label(labels: ReadonlyArray<string>): string | undefined {
 	return PROTECTED_LABELS.find((label) => has_label_name(labels, label))
 }
@@ -291,6 +292,7 @@ const run_add = {
 	labels_for,
 	protected_label,
 	roots_of,
+	stop_label,
 }
 
 export type { AddContext, AddOutcome, AddPorts, IssueView }

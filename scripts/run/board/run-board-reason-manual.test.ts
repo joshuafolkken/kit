@@ -5,14 +5,16 @@ import {
 	RUN_LANE_LABEL,
 	RUN_MANUAL_LABEL,
 } from '#scripts/issue/issue-labels'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { run_board_labels } from './run-board-labels'
 import type { BoardPlan, RowReason } from './run-board-layout'
 import { run_board_reason } from './run-board-reason'
+import { run_board_theme_glyphs } from './run-board-theme-glyphs'
 
 // joshuafolkken/kit#9234: a row no pickup takes says why, with the command a person starts it by.
 
 const REPO = 'joshuafolkken/kit'
+const OTHER_REPO = 'owner/elsewhere'
 const ROW = 9234
 const BLOCKER = 9230
 const { WAIT_ICONS, WAIT_WORDS, WORDS } = run_board_labels
@@ -34,8 +36,9 @@ function plan_of(child: EpicChild): BoardPlan {
 function reason(
 	labels: ReadonlyArray<string>,
 	waits: ReadonlyArray<string> = [],
+	repo = REPO,
 ): RowReason | undefined {
-	const child = row([AUTO_OK_LABEL, RUN_LANE_LABEL, ...labels])
+	const child = { ...row([AUTO_OK_LABEL, RUN_LANE_LABEL, ...labels]), repo }
 	const read = {
 		plan: plan_of(child),
 		statuses: new Map(),
@@ -61,6 +64,12 @@ it.each([RUN_MANUAL_LABEL, HANDOFF_IMPLEMENTING_LABEL])(
 	},
 )
 
+it('names the repository in the command for a row in another one', () => {
+	const found = reason([RUN_MANUAL_LABEL], [], OTHER_REPO)
+
+	expect(found?.tail).toContain(`: fullrun ${OTHER_REPO}#${String(ROW)}`)
+})
+
 it('says nothing about a row without such a label', () => {
 	expect(reason([])).toBeUndefined()
 })
@@ -69,4 +78,10 @@ it('names 👤 in the legend as not picked up', () => {
 	const words = new Map(WAIT_WORDS.map(([icon, word]) => [icon, WORDS[word]]))
 
 	expect(words.get(WAIT_ICONS.manual)).toBe('not picked up')
+})
+
+it('draws 👤 as MN, not as blanks, where the icons are letters', () => {
+	vi.stubEnv('FORCE_COLOR', '0')
+
+	expect(run_board_theme_glyphs.textual(WAIT_ICONS.manual)).toBe('MN')
 })

@@ -21,7 +21,7 @@ Issue labels and entry states. Procedures: [`workflow-commands`](../.claude/skil
 A person starts the Issue with `fullrun` / `prrun` / `halfrun`. No unattended pickup takes it, even with `auto-ok`: the pool, an epic's children, `backlogrun #N`, `run:add #N` (with `--retry` too) and `lane:dispatch`.
 
 - No command adds `auto-ok` to it.
-- `lane:restart` and the re-dispatch of a lane an outage cut off continue a started run, so they do not ask.
+- `lane:restart`, and `lane:dispatch` on a lane an outage cut off, continue a started run, so they do not ask. backlogrun does not offer the Issue again after an outage: a person continues it.
 - An epic holding such a child finishes only after a person runs it.
 - It sits beside `run:lane` or `run:solo`: those say what may run next to the Issue, this one who starts it.
 - `issue:file` applies it when `--no-auto-ok` comes with the body's `## 自動実行の制約`.

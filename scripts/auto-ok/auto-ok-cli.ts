@@ -1,6 +1,6 @@
 import { auto_ok_author } from '#scripts/auto-ok/auto-ok-author'
 import { epic_bundle_gaps } from '#scripts/epic/epic-bundle-gaps'
-import { epic_index, type FetchedEpics } from '#scripts/epic/epic-index'
+import { epic_index, type EpicTracking, type FetchedEpics } from '#scripts/epic/epic-index'
 import { epic_issue } from '#scripts/epic/epic-issue'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { SUMMARY_FIELDS } from '#scripts/gh/git-gh-issue'
@@ -276,8 +276,7 @@ function is_unblocked(issue: OpenIssueData): boolean {
 // child, and a map of one epic per child keeps whichever came last — so an opted-in epic that came
 // earlier would vanish, and the child be offered standalone *and* through that epic.
 type TrackingRead =
-	| { kind: 'read'; index: ReadonlyMap<number, ReadonlyArray<number>>; cutoff: ScanCutoff }
-	| { kind: 'epics_unreadable' }
+	({ kind: 'read'; cutoff: ScanCutoff } & EpicTracking) | { kind: 'epics_unreadable' }
 
 // A whole open listing the caller already read answers the epics without a second read
 // (joshuafolkken/kit#8220); a cut one, or none, falls back to the `epic` label listing.
@@ -310,7 +309,7 @@ async function fetch_tracking(count: number, open?: OpenListing): Promise<Tracki
 
 	return {
 		kind: 'read',
-		index: epic_index.build_tracking_index(open_epics.epics),
+		...epic_index.build_tracking(open_epics.epics),
 		cutoff: open_epics.cutoff,
 	}
 }
@@ -397,7 +396,7 @@ function pick_next(
 function none_reason(count: number): string {
 	if (count === 0) return NONE_OPTED_IN_MESSAGE
 
-	return `All ${String(count)} open \`${AUTO_OK_LABEL}\` issue(s) are excluded — tracked by an opted-in epic, an epic itself, already in progress, parked, filed by an author without write access (waiting on a person), blocked by an open issue, not due until its start time, or the one just merged.`
+	return `All ${String(count)} open \`${AUTO_OK_LABEL}\` issue(s) are excluded — tracked by an opted-in epic, an epic itself, already in progress, parked, kept from pickup by \`run:manual\` or \`handoff:implementing\`, filed by an author without write access (waiting on a person), blocked by an open issue, not due until its start time, or the one just merged.`
 }
 
 // Said only when the cap actually bit, and worded from the answer rather than before it: the one run
@@ -469,7 +468,7 @@ async function answer(
 	return report({
 		issues: read.issues,
 		cutoff: read.cutoff,
-		tracked: epic_index.withheld_children(tracking.index, read.issues),
+		tracked: epic_index.withheld_children(tracking, read.issues),
 		epic_cutoff: tracking.cutoff,
 		exclude,
 	})

@@ -156,7 +156,8 @@ function format_group(
 
 // A child a label keeps from the pickup says so, with the command that starts it.
 function format_person_child(child: EpicChild, current_repo: string): string {
-	const reason = issue_pickup_refusal.reason_of(child.labels, child.number)
+	const reference = epic_graph.format_reference(child, current_repo)
+	const reason = issue_pickup_refusal.reason_of(child.labels, reference)
 	const row = format_child(child, current_repo)
 
 	return reason === undefined ? row : `${row} — ${reason}`

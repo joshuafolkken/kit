@@ -1,5 +1,5 @@
 import { backlog_overlap } from '#scripts/backlog/backlog-overlap'
-import type { EpicChild } from '#scripts/epic/epic-graph'
+import { epic_graph, type EpicChild } from '#scripts/epic/epic-graph'
 import { epic_solo, type Labelled, type SoloQueue } from '#scripts/epic/epic-solo'
 import { epic_triage } from '#scripts/epic/epic-triage'
 import { has_label_name, has_parked_label, IN_PROGRESS_LABEL } from '#scripts/issue/issue-labels'
@@ -347,15 +347,16 @@ function publication_of(child: EpicChild, { plan }: ReasonRead): RowReason | und
 
 // `👤` with why no pickup takes the row and the command a person starts it by
 // (`issue-pickup-refusal.ts`), whatever it would otherwise wait on (joshuafolkken/kit#9234).
-function refusal_of(child: EpicChild): RowReason | undefined {
-	const tail = issue_pickup_refusal.reason_of(child.labels, child.number)
+function refusal_of(child: EpicChild, { plan }: ReasonRead): RowReason | undefined {
+	const reference = epic_graph.format_reference(child, plan.context.repo)
+	const tail = issue_pickup_refusal.reason_of(child.labels, reference)
 
 	return tail === undefined ? undefined : { icon: WAIT_ICONS.manual, tail }
 }
 
 // What keeps the row from the pickup whatever the pool holds.
 function withheld_of(child: EpicChild, read: ReasonRead): RowReason | undefined {
-	return publication_of(child, read) ?? refusal_of(child)
+	return publication_of(child, read) ?? refusal_of(child, read)
 }
 
 // What each waiting row of one layout says, the pool-wide facts read once for all of them.
