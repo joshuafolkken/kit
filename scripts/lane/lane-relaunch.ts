@@ -4,6 +4,7 @@ import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
 import { session_cite } from '#scripts/issue/session-cite'
 import { error_text } from '#scripts/lib/error-message'
 import { detached_launch, type LaunchResult } from '#scripts/run/detached-launch'
+import { run_hold_owner } from '#scripts/run/hold/run-hold-owner'
 import { run_ship_detach } from '#scripts/run/ship/run-ship-detach'
 import { lane_child_invocation } from './lane-child-invocation'
 import { lane_child_marker } from './lane-child-marker'
@@ -109,7 +110,7 @@ async function launch(
 	return launch_ready(lane, built, on_note)
 }
 
-async function relaunch(
+async function start_child(
 	lane: LaneInfo,
 	invocation: string,
 	phase: string,
@@ -129,15 +130,39 @@ async function relaunch(
 	}
 }
 
+// The relaunch after a ship stop. Its child adopts no cut, so a single run's hold is handed to it here
+// (joshuafolkken/kit#9238).
+async function relaunch(
+	lane: LaneInfo,
+	invocation: string,
+	phase: string,
+	on_note: (note: string) => void,
+): Promise<RelaunchResult> {
+	const result = await start_child(lane, invocation, phase, on_note)
+	if (result.kind !== 'launched') return result
+
+	const { directory, issue } = lane
+	const problem = run_hold_owner.hand_to_launched({ directory, issue, pid: result.pid })
+	if (problem !== undefined) on_note(`The run hold was not handed over — ${problem}`)
+
+	return result
+}
+
 // The relaunch after a cut: the resume-specific prompt, not the record's bare `fullrun #<N>`,
 // so the successor goes straight to `run:entry` without reading the
-// workflow-commands entry documents. Shared by `run:cut` and the `run:merge` fallback.
+// workflow-commands entry documents. Shared by `run:cut` and the `run:merge` fallback. The hold is left
+// alone: its owner changes when the successor's `run:cut --resume` is accepted.
 async function resume(
 	lane: LaneInfo,
 	phase: string,
 	on_note: (note: string) => void,
 ): Promise<RelaunchResult> {
-	return await relaunch(lane, lane_child_invocation.resume_invocation(lane.issue), phase, on_note)
+	return await start_child(
+		lane,
+		lane_child_invocation.resume_invocation(lane.issue),
+		phase,
+		on_note,
+	)
 }
 
 const lane_relaunch = { is_openai_lane, relaunch, resume }

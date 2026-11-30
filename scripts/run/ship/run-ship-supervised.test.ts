@@ -18,6 +18,17 @@ vi.mock('./run-ship-probe', () => ({
 const exit_code_mock = vi.hoisted(() => vi.fn((_sections: unknown) => 0))
 const close_merged_mock = vi.hoisted(() => vi.fn(async (_issue: string) => undefined))
 
+const mark_ship_mock = vi.hoisted(() => vi.fn<(target: string, issue: string) => void>())
+
+vi.mock('#scripts/run/hold/run-hold', () => ({
+	run_hold: {
+		hold_path: (directory: string) => `${directory}/hold`,
+		worktree_directory: async () => '/lane',
+	},
+}))
+vi.mock('#scripts/run/hold/run-hold-owner', () => ({
+	run_hold_owner: { mark_ship: mark_ship_mock },
+}))
 vi.mock('./run-ship', () => ({ run_ship: { exit_code: exit_code_mock } }))
 vi.mock('./run-ship-lane-close', () => ({
 	run_ship_lane_close: { close_merged: close_merged_mock },
@@ -29,6 +40,7 @@ vi.mock('#scripts/run/run-step-section', () => ({
 const ISSUE = '5626'
 const REPOSITORY = '/repo'
 const PRINT_FAILURE = 1
+const MARK_FAILURE = 'disk full'
 const args = { number: ISSUE } as unknown as ShipArguments
 const sections: ReadonlyArray<ShipSection> = []
 
@@ -77,6 +89,19 @@ describe('run_ship_supervised — the detached supervisor bookkeeping', () => {
 		await run_ship_supervised.claim_identity(args)
 
 		expect(detach_mock.claim_identity).toHaveBeenCalledExactlyOnceWith(REPOSITORY, ISSUE)
+		expect(mark_ship_mock).toHaveBeenCalledExactlyOnceWith('/lane/hold', ISSUE)
+	})
+
+	it('reports a hold it could not mark and goes on', async () => {
+		const reported = vi.spyOn(console, 'error').mockReturnValue(undefined)
+
+		mark_ship_mock.mockImplementationOnce(() => {
+			throw new Error(MARK_FAILURE)
+		})
+
+		await expect(run_ship_supervised.claim_identity(args)).resolves.toBeUndefined()
+
+		expect(reported).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(MARK_FAILURE))
 	})
 
 	it('writes the result into the launch record under a supervisor', async () => {
@@ -93,9 +118,12 @@ describe('run_ship_supervised — the detached supervisor bookkeeping', () => {
 
 		expect(detach_mock.claim_identity).not.toHaveBeenCalled()
 		expect(detach_mock.mark_result).not.toHaveBeenCalled()
+		expect(mark_ship_mock).not.toHaveBeenCalled()
 		expect(repository_mock).not.toHaveBeenCalled()
 	})
+})
 
+describe('run_ship_supervised.print_section', () => {
 	it('prints no governing section into a supervisor log', () => {
 		expect(run_ship_supervised.print_section()).toBe(0)
 		expect(print_once_mock).not.toHaveBeenCalled()
