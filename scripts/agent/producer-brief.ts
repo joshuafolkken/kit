@@ -77,21 +77,23 @@ const QUOTES: ReadonlyMap<string, QuoteRule> = new Map([
 	[FINISH_FLAG, { accepts: is_finish, refusal: FINISH_REFUSAL, lines: finish }],
 ])
 
-// Nothing after the name, or one flag with its one value; undefined for anything else.
-function quoted_of(rest: ReadonlyArray<string>): Quoted | 'none' | undefined {
-	if (rest.length === 0) return 'none'
+// Nothing after the name — no quote — or one flag with its one value; undefined for anything else.
+function quoted_of(rest: ReadonlyArray<string>): Pick<BriefRequest, 'quote'> | undefined {
+	if (rest.length === 0) return { quote: undefined }
 	const [flag = '', ...values] = rest
 	const rule = QUOTES.get(flag)
 
-	return rule === undefined || values.length !== 1 ? undefined : { words: values.join(''), rule }
+	if (rule === undefined || values.length !== 1) return undefined
+
+	return { quote: { words: values.join(''), rule } }
 }
 
 function request_of(argv: ReadonlyArray<string>): BriefRequest | undefined {
 	const [name = '', ...rest] = argv
-	const quote = quoted_of(rest)
-	if (quote === undefined || !git_checkpoint.is_name(name)) return undefined
+	const quoted = quoted_of(rest)
+	if (quoted === undefined || !git_checkpoint.is_name(name)) return undefined
 
-	return { name, quote: quote === 'none' ? undefined : quote }
+	return { name, ...quoted }
 }
 
 // The refusal for a quote that does not say what its flag needs; none where it does.
