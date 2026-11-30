@@ -5,6 +5,7 @@ import { git_gh_issue_read } from '#scripts/gh/git-gh-issue-read'
 import { git_ancestor } from '#scripts/git/git-ancestor'
 import { git_fixture_workspace, type FixtureWorkspace } from '#scripts/git/git-fixture-workspace'
 import { git_spawn } from '#scripts/git/git-spawn'
+import { SUITE_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_entry_adopt_branch } from './run-entry-adopt-branch'
 
@@ -311,9 +312,28 @@ function fail_merge_with(rejection: unknown): void {
 	})
 }
 
+describe('run_entry_adopt_branch.adopt — the merge runs hooks', () => {
+	it(
+		'gives the merge the hook-running budget',
+		async () => {
+			const { adopted } = await make_wip()
+
+			give_body(row_of(adopted))
+			const read = vi.spyOn(git_spawn, 'read')
+
+			await run_entry_adopt_branch.adopt(ISSUE)
+
+			const merge_call = read.mock.calls.find(([arguments_]) => arguments_[0] === 'merge')
+
+			expect(merge_call?.[1]).toBe(SUITE_TIMEOUT_MS)
+		},
+		TIMEOUT_MS,
+	)
+})
+
 describe('run_entry_adopt_branch.adopt — how a failed merge is described', () => {
 	it.each([
-		{ rejection: { timedOut: true }, said: 'timed out after' },
+		{ rejection: { timedOut: true }, said: `timed out after ${String(SUITE_TIMEOUT_MS)}ms` },
 		{ rejection: 'not an execa error', said: 'exited with code unknown: ' },
 		{
 			rejection: { exitCode: 2, stdout: 0, stderr: 'git said this' },
