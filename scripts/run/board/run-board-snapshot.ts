@@ -32,8 +32,6 @@ interface SnapshotStore {
 	save: (snapshot: Snapshot) => void
 }
 
-const NO_KNOWN: Known = { titles: new Map(), labels: new Map() }
-
 const label_names_schema = z.array(z.string())
 
 // A close time JSON dropped is read back as unknown.
@@ -115,7 +113,7 @@ function file_store(
 	}
 }
 
-const run_board_snapshot = { NO_KNOWN, file_store }
+const run_board_snapshot = { file_store }
 
 export { run_board_snapshot }
 export type { Known, Snapshot, SnapshotStore }

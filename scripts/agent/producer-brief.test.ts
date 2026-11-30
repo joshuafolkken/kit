@@ -8,12 +8,26 @@ import { producer_brief } from './producer-brief'
 const NAME = 'theme'
 const QUOTE_FLAG = '--tests-now-quote'
 const BARE_FLAG = '--tests-now'
+const FINISH_FLAG = '--finish-quote'
+const MAIN_LINE_WISH = 'the main line’s own wish'
 const USER_WORDS = 'テストと gate も'
 const DEFERRED_LINE = 'they wait for the finish'
 const FINISH_ITEM_LINE = 'report it as a finish item; do not fix it now'
 
 function printed(): string {
 	return vi.mocked(console.info).mock.calls.flat().join('\n')
+}
+
+// A row: what the quote is, and the quote.
+type Refused = readonly [string, string]
+
+// Each quote passed with `flag` refused with `refusal`, and no brief printed.
+function refuses_each(flag: string, refusal: string, rows: ReadonlyArray<Refused>): void {
+	it.each(rows)('refuses %s and prints no brief', (_name, quote) => {
+		expect(producer_brief.run([NAME, flag, quote])).toBe(1)
+		expect(console.error).toHaveBeenCalledWith(expect.stringContaining(refusal))
+		expect(console.info).not.toHaveBeenCalled()
+	})
 }
 
 beforeEach(() => {
@@ -27,6 +41,7 @@ afterEach(() => {
 
 describe('producer_brief.run — the default brief', () => {
 	it.each([
+		'Producer brief — standing part. Append the goal and the investigation conclusion.',
 		'branch: wip/theme',
 		'This branch carries every no-filing request of the session; a new branch only on the user’s instruction',
 		'`pnpm josh git:checkpoint theme "<what>"`',
@@ -53,15 +68,89 @@ describe('producer_brief.run — the user asked for the tests now', () => {
 		expect(printed()).not.toContain(FINISH_ITEM_LINE)
 	})
 
-	it.each([
-		['the main line’s own wish', 'run tests, lint and the type check now'],
+	refuses_each(QUOTE_FLAG, 'is not a request', [
+		[MAIN_LINE_WISH, 'run tests, lint and the type check now'],
 		['a deferral', 'テストと gate も後回しで'],
 		['a quoted request', '「テストと gate も」'],
 		['a blank quote', ' '],
-	])('refuses %s and prints no brief', (_name, quote) => {
-		expect(producer_brief.run([NAME, QUOTE_FLAG, quote])).toBe(1)
-		expect(console.error).toHaveBeenCalledWith(expect.stringContaining('is not a request'))
-		expect(console.info).not.toHaveBeenCalled()
+	])
+})
+
+// 2026-11-30: the user's policy — the finish is done in the session, so the run only lands the branch.
+// A negation that does not govern the finish word leaves the call standing.
+const FINISH_CALLS: ReadonlyArray<string> = [
+	'仕上げ',
+	'仕上げてコミットして',
+	'fullrun new',
+	'仕上げを進めて コミット前レビューまでやって欲しい',
+	'finish it and commit',
+	"don't wait, commit it",
+	'no questions, finish it',
+	'No, commit.',
+	'コミットしてレビューなしで',
+	'仕上げて',
+	'仕上げを進めて',
+	'コミットして',
+	'仕上げなさい',
+	'仕上げなきゃ',
+	'コミットしないと',
+	'仕上げないとね、進めて',
+	'コミットしなくちゃ',
+	'コミットしなくては',
+	'コミットしなよ',
+	'仕上げな',
+	'コミットずつ進めて',
+]
+
+// The person's words negating the finish word itself.
+const NEGATED_CALLS: ReadonlyArray<string> = [
+	'コミットはまだしないで',
+	'仕上げは不要',
+	"don't commit yet",
+	'まだ仕上げないで',
+	'仕上げずに置いておいて',
+	'仕上げなくていい',
+	'仕上げない',
+	'仕上げないで',
+	'仕上げずに',
+	'コミットしない',
+	'コミットはしないで',
+	'コミットするな',
+	'コミットしなくていい',
+	'コミットはまだ',
+	'仕上げは待って',
+	'仕上げるな',
+	'まだ仕上げるな',
+	'仕上げるのはやめて',
+	'仕上げるのは待って',
+	'仕上げるのはまだ',
+	'コミットするのはやめて',
+	'コミットしちゃだめ',
+	'仕上げは見送り',
+	'hold off on the commit',
+	'wait to finish',
+]
+
+describe('producer_brief.run — the user called for the finish', () => {
+	it.each(FINISH_CALLS)('prints the finish for "%s"', (words) => {
+		expect(producer_brief.run([NAME, FINISH_FLAG, words])).toBe(0)
+		expect(printed()).toContain(`This is the finish — the user: "${words}"`)
+		expect(printed()).toContain('`pnpm josh gate` green')
+		expect(printed()).toContain('Leave the run only take-in, PR and merge')
+		expect(printed()).not.toContain(DEFERRED_LINE)
+		expect(printed()).not.toContain(FINISH_ITEM_LINE)
+	})
+
+	refuses_each(FINISH_FLAG, 'call for the finish', [
+		[MAIN_LINE_WISH, 'run everything now'],
+		['a quoted call', '「仕上げ」'],
+		...NEGATED_CALLS.map((words): Refused => [`the negated call "${words}"`, words]),
+	])
+
+	it('prints the usage for both flags at once', () => {
+		expect(producer_brief.run([NAME, FINISH_FLAG, '仕上げ', QUOTE_FLAG, USER_WORDS])).toBe(
+			USAGE_ERROR_EXIT_CODE,
+		)
 	})
 })
 

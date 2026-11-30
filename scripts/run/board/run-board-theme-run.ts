@@ -58,6 +58,9 @@ interface DemoMode {
 	entered: ThemeValue
 	// The timeline whose play the theme's frame said is over (`demo_over`): this one once it is.
 	over?: ThemeTimeline
+	// The play key last played (`q` `w` `e` `a` `s` `d`), none until one is, which a served page's demo
+	// buttons show pressed (joshuafolkken/kit#9182).
+	effect?: string | undefined
 }
 
 // The latest start tick seen of each kind of event, and the timeline they are on: demo mode's or the

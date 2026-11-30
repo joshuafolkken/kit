@@ -1,6 +1,6 @@
 import { figure_format } from '#scripts/lib/figure-format'
 import type { FiledKind } from '#scripts/run/event/run-event-filed'
-import { run_event_setup } from '#scripts/run/event/run-event-setup'
+import { run_event_stage } from '#scripts/run/event/run-event-stage'
 import cli_spinners from 'cli-spinners'
 import { run_board_length } from './run-board-length'
 import type { BoardNote } from './run-board-notes'
@@ -239,7 +239,7 @@ const HEADER_ICONS = {
 // stage's words before any issue. A child's event draws its row's phase icon instead. The run ended
 // draws the header's own end mark — 🏁 is already a done row's state icon.
 const NOW_ICONS = { operation: '🔧', watching: '🔭', ended: HEADER_ICONS.ended } as const
-const { STAGE, LANE_STAGE } = run_event_setup
+const { STAGE, LANE_STAGE } = run_event_stage
 // The stages a lane's launch passes, which a queued row waiting on its lane leads with too.
 const LANE_STAGE_ICONS = { opening: '🚪', installing: '📥', dispatching: '📤' } as const
 const STAGE_ICONS: Readonly<Partial<Record<string, string>>> = {
@@ -334,7 +334,10 @@ function bar_of(
 	width: number,
 	color: Paint | undefined = BAR_DONE_COLOR,
 ): string {
-	const filled = total === 0 ? 0 : Math.round((Math.min(done, total) / total) * width)
+	// joshuafolkken/kit#9182: a share read off a clock behind the round's (a browser's) fills nothing,
+	// never a negative count.
+	const share = total === 0 ? 0 : Math.max(0, Math.min(done, total)) / total
+	const filled = Math.round(share * width)
 
 	return (
 		painted(color, BAR_DONE.repeat(filled)) +

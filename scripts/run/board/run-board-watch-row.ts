@@ -2,7 +2,8 @@ import { figure_format } from '#scripts/lib/figure-format'
 import { run_board_estimate } from './run-board-estimate'
 import type { BoardHeader } from './run-board-header'
 import { run_board_labels } from './run-board-labels'
-import { run_board_layout, type BoardRow } from './run-board-layout'
+import type { BoardRow } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 import type { PinnedIssue } from './run-board-pinned-graphql'
 import { run_board_render_icon } from './run-board-render-icon'
 
@@ -19,7 +20,7 @@ const NO_TIME = '—'
 function row_of(header: BoardHeader, number: number): BoardRow | undefined {
 	if (header.layout === undefined) return undefined
 
-	return run_board_layout.rows_of(header.layout).find((row) => row.number === number)
+	return run_board_layout_rows.rows_of(header.layout).find((row) => row.number === number)
 }
 
 function icon_of(pin: PinnedIssue, row: BoardRow | undefined): string {

@@ -62,6 +62,11 @@ describe('build_commands — the pre-built doc:section', () => {
 	it('records command sources for the shared freshness check', () => {
 		expect(hook_bundle_stamp.is_fresh(out_directory, PACKAGE_DIR)).toBe(true)
 	})
+	it('lists the browser bundle among the stamped outputs', () => {
+		const stamp = readFileSync(path.join(out_directory, hook_bundle_stamp.STAMP_NAME), 'utf8')
+
+		expect(stamp).toContain('run-board-web.js')
+	})
 	it('bundles doc:section', () => {
 		expect(bundled_scripts()).toContain(DOC_SECTION_SCRIPT)
 	})

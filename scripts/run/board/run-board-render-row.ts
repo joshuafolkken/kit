@@ -1,4 +1,4 @@
-import { run_board_earlier } from './run-board-earlier'
+import { run_board_earlier_marks } from './run-board-earlier-marks'
 import { run_board_faint } from './run-board-faint'
 import { run_board_fit, type PlanLine, type YieldStage } from './run-board-fit'
 import { run_board_fresh } from './run-board-fresh'
@@ -16,9 +16,9 @@ import { run_board_render_shed } from './run-board-render-shed'
 import { run_board_render_tail } from './run-board-render-tail'
 import { run_board_render_time } from './run-board-render-time'
 import { run_board_render_title, type RowCut, type RowFit } from './run-board-render-title'
-import { run_board_root_layout } from './run-board-root-layout'
 import { run_board_row_key, type KeySection } from './run-board-row-key'
 import { run_board_row_yield } from './run-board-row-yield'
+import { run_board_single_row } from './run-board-single-row'
 
 // One issue row of the `run:board` screen as a plan line — its lead, title, time, tail and what was
 // filed during it, fitted to the pane. The sections that place the rows are `run-board-render.ts`.
@@ -86,7 +86,7 @@ function row_title(row: BoardRow, header: BoardHeader): string | undefined {
 function command_of(row: BoardRow, frame: RowFrame): string | undefined {
 	if (frame.is_lane_row !== true) return undefined
 
-	return run_board_root_layout.single_name_of(row, frame.header)
+	return run_board_single_row.single_name_of(row, frame.header)
 }
 
 // A row's command and area (joshuafolkken/kit#8960), each followed by a blank, drawn faint in
@@ -229,7 +229,7 @@ function head_text(row: BoardRow, frame: RowFrame): string {
 function drawn_tail(row: BoardRow, frame: RowFrame): Array<string> {
 	const tail = run_board_render_tail.tail_of(row, frame.header, frame.shed)
 
-	return run_board_earlier.earlier_marked(row, tail)
+	return run_board_earlier_marks.earlier_marked(row, tail)
 }
 
 // A row up to what was filed during it: its head, then what it draws after its title.

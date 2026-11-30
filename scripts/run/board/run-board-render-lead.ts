@@ -1,5 +1,5 @@
-import { lane_capacity } from '#scripts/lane/lane-capacity'
-import { run_board_earlier } from './run-board-earlier'
+import { lane_seat_text } from '#scripts/lane/lane-seat-text'
+import { run_board_earlier_marks } from './run-board-earlier-marks'
 import { run_board_fit } from './run-board-fit'
 import { run_board_fresh } from './run-board-fresh'
 import type { BoardHeader } from './run-board-header'
@@ -11,7 +11,7 @@ import { run_board_render_icon } from './run-board-render-icon'
 import { run_board_render_tail } from './run-board-render-tail'
 import { run_board_render_time } from './run-board-render-time'
 import { run_board_render_waits } from './run-board-render-waits'
-import { run_board_root_layout } from './run-board-root-layout'
+import { run_board_single_row } from './run-board-single-row'
 
 // What a lane row draws before its usage cells (joshuafolkken/kit#4292): the progress column — the
 // spinner while it runs, 🚧 while its lane is held, blanks where it stopped — the phase's icon, how
@@ -51,7 +51,7 @@ const RULE_ROOM = 5
 
 function lane_label(header: BoardHeader): string {
 	if (header.run_name !== undefined) return SINGLE_RUNS_LABEL
-	const seats = lane_capacity.seat_text(header.lane_capacity)
+	const seats = lane_seat_text.seat_text(header.lane_capacity)
 	if (seats !== undefined) return `${run_board_labels.LANES_ICON} ${seats}`
 	if (header.occupied_count === undefined) return LANES_LABEL
 
@@ -70,7 +70,7 @@ function running_fresh(
 	at_ms: number | undefined,
 	header: BoardHeader,
 ): string {
-	return run_board_earlier.is_live(row) ? run_board_fresh.since(text, at_ms, header) : text
+	return run_board_earlier_marks.is_live(row) ? run_board_fresh.since(text, at_ms, header) : text
 }
 
 // A single run a stop ended before its next step (joshuafolkken/kit#7710): its 🏠 row beside a carried
@@ -82,7 +82,7 @@ function is_single_ended(header: BoardHeader): boolean {
 function is_stopped_single(row: BoardRow, header: BoardHeader): boolean {
 	if (row.state !== 'stopped') return false
 
-	return run_board_root_layout.is_single_row(row, header.layout) || is_single_ended(header)
+	return run_board_single_row.is_single_row(row, header.layout) || is_single_ended(header)
 }
 
 function progress_of(row: BoardRow, header: BoardHeader): string {

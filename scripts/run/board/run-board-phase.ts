@@ -1,5 +1,6 @@
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_ship_stage } from '#scripts/run/ship/run-ship-stage'
+import { run_board_phases, type Phase } from './run-board-phases'
 
 // How far a running lane child has got, read from the events that name its issue. **Each phase comes
 // from a record a step already writes**: the launch, the `plan` event `run-event-plan.ts` writes, the
@@ -14,27 +15,9 @@ import { run_ship_stage } from '#scripts/run/ship/run-ship-stage'
 // pair, so the retries read as the count of 🔨 and of 🚢💥. A stage line that lists its attempt
 // redraws that attempt whole (`replayed`).
 
-const PHASES = [
-	'investigate',
-	'plan',
-	'implement',
-	'ship',
-	'sync',
-	'review',
-	'gate',
-	'commit',
-	'round_two',
-	'followup',
-	'report',
-	'failed',
-] as const
-
-type Phase = (typeof PHASES)[number]
-
+const { LAUNCHED_PHASE, PHASES } = run_board_phases
 const KIND = run_event_stream.EVENT_KIND
 const { STAGE } = run_ship_stage
-// A launched child is investigating until a later record says otherwise — no event marks the start.
-const LAUNCHED_PHASE: Phase = 'investigate'
 
 // `josh ship`'s stages, each its own phase; the preflight is the ship's own start.
 const SHIP_PHASES: Readonly<Partial<Record<string, Phase>>> = {
@@ -155,4 +138,5 @@ const run_board_phase = {
 }
 
 export { run_board_phase }
-export type { Phase }
+
+export { type Phase } from './run-board-phases'
