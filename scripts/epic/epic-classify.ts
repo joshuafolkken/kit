@@ -1,5 +1,6 @@
 import { has_label_name, has_parked_label, IN_PROGRESS_LABEL } from '#scripts/issue/issue-labels'
 import { issue_not_before } from '#scripts/issue/issue-not-before'
+import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
 import { issue_publication_state } from '#scripts/issue/issue-publication-state'
 import { epic_graph, type EpicChild, type IssueReference } from './epic-graph'
 import { epic_nested } from './epic-nested'
@@ -68,6 +69,10 @@ function is_waiting(child: EpicChild): boolean {
 	)
 }
 
+function refused_category(child: EpicChild): ChildCategory | undefined {
+	return issue_pickup_refusal.label_of(child.labels) === undefined ? undefined : 'human'
+}
+
 // What a child is before its dependencies are considered. A parked child is `human` whatever blocks
 // it, and a child already being worked on is `time` — someone else's session will finish it.
 //
@@ -78,12 +83,15 @@ function is_waiting(child: EpicChild): boolean {
 // epic into work: a person has to flatten the row or restructure the epics, and meta-epic support is
 // frozen. What the question is — and, just as importantly, what it is not —
 // is `epic-nested.ts`, which the audit asks the same way.
+//
+// **A child whose label refuses the pickup is `human`, unless its run is already going**: a person
+// starts it (`issue-pickup-refusal.ts`), and one they started finishes by itself.
 function local_category(child: EpicChild): ChildCategory | undefined {
 	if (child.state === CLOSED) return 'done'
 	if (epic_nested.is_nested_epic(child) || has_human_label(child)) return 'human'
 	if (is_waiting(child)) return 'time'
 
-	return undefined
+	return refused_category(child)
 }
 
 // A blocker's category, as it applies to whatever it blocks. A blocker that is runnable or already

@@ -1,3 +1,4 @@
+import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
 import type { Classification } from './epic-classify'
 import { epic_graph, type EpicChild, type GraphAnomaly } from './epic-graph'
 
@@ -153,6 +154,26 @@ function format_group(
 	return [label, ...children.map((child) => format_child(child, current_repo))]
 }
 
+// A child a label keeps from the pickup says so, with the command that starts it.
+function format_person_child(child: EpicChild, current_repo: string): string {
+	const reason = issue_pickup_refusal.reason_of(child.labels, child.number)
+	const row = format_child(child, current_repo)
+
+	return reason === undefined ? row : `${row} — ${reason}`
+}
+
+function format_person_group(
+	children: ReadonlyArray<EpicChild>,
+	current_repo: string,
+): Array<string> {
+	if (children.length === 0) return []
+
+	return [
+		'  Waiting on a person:',
+		...children.map((child) => format_person_child(child, current_repo)),
+	]
+}
+
 const VERDICT_LINES: Readonly<Record<EpicVerdict, string>> = {
 	run: 'Runnable children (each takes a free lane in its repository):',
 	wait: 'Nothing is runnable yet, but these resolve on their own — wait and ask again:',
@@ -178,7 +199,7 @@ function format_result(result: EpicNextResult, current_repo: string): string {
 
 	lines.push(
 		...format_group('  Waiting on time:', result.waiting, current_repo),
-		...format_group('  Waiting on a person:', result.blocked_on_people, current_repo),
+		...format_person_group(result.blocked_on_people, current_repo),
 	)
 
 	return lines.join('\n')

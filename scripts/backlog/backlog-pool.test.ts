@@ -97,6 +97,14 @@ describe('backlog_pool.classify_standalone — the rows a person has to resolve'
 		expect(human_numbers([opted_in(ROW_NUMBER, [NEEDS_DECISION_LABEL])])).toEqual([ROW_NUMBER])
 	})
 
+	// joshuafolkken/kit#9234: both labels outrank `auto-ok`.
+	it.each(['run:manual', 'handoff:implementing'])('puts a %s row there, not on offer', (label) => {
+		const issues = [opted_in(ROW_NUMBER, [label])]
+
+		expect(human_numbers(issues)).toEqual([ROW_NUMBER])
+		expect(backlog_pool.classify_standalone(issues, STANDALONE_CONTEXT).runnable).toEqual([])
+	})
+
 	// The row is withheld from the offer as well, not merely reported differently — otherwise a
 	// `backlogrun` would start the very issue it has just been told is already merged.
 	it('does not offer an already-done row', () => {

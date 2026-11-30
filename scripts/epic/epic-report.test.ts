@@ -181,6 +181,18 @@ describe('epic_report.format_result', () => {
 	})
 })
 
+// joshuafolkken/kit#9234: the report `backlog:next` prints says why a label kept a child out.
+describe('epic_report.format_result — a child a label keeps from the pickup', () => {
+	it('gives the reason and the command, and leaves another row bare', () => {
+		const manual = { ...child(1), labels: ['auto-ok', 'run:manual'] }
+		const result = epic_report.build_result(classification({ human: [manual, child(2)] }), [])
+		const lines = epic_report.format_result(result, KIT).split('\n')
+
+		expect(lines).toContain('    #1 — run:manual — a person starts it: fullrun #1')
+		expect(lines).toContain('    #2')
+	})
+})
+
 describe('epic_report.format_result — cross-repository children', () => {
 	// A cross-repository child is written `owner/repo#N`, not a bare `#N` a downstream linkify would
 	// resolve against the current repository and point at a different issue there (#2329). A local

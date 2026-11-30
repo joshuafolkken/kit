@@ -10,6 +10,7 @@ import {
 	RUN_LANE_LABEL,
 	RUN_STALLED_LABEL,
 } from '#scripts/issue/issue-labels'
+import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
 import { issue_priority } from '#scripts/issue/issue-priority'
 import { issue_run_hold } from '#scripts/issue/issue-run-hold'
 import type { CarryAddition } from '#scripts/run/carry/run-carry-added'
@@ -129,22 +130,30 @@ function terminal_refusal(issue: number, context: AddContext): string | undefine
 	return context.settled?.has(issue) ? 'not a mechanical stop' : undefined
 }
 
-// The label a person must clear before any add, `--retry` included, takes the issue.
-function protected_label(labels: ReadonlyArray<string>): string | undefined {
+function stop_label(labels: ReadonlyArray<string>): string | undefined {
 	return PROTECTED_LABELS.find((label) => has_label_name(labels, label))
 }
 
+// The label that keeps every add, `--retry` included, from taking the issue. The drive's own retries
+// ask this before they add, since a refused add would end them.
+function protected_label(labels: ReadonlyArray<string>): string | undefined {
+	return stop_label(labels) ?? issue_pickup_refusal.label_of(labels)
+}
+
 // The label that bars the issue from a run: `in-progress` bars it only where the shared reader says
-// a run holds it (`issue-run-hold.ts`).
-function label_refusal(labels: ReadonlyArray<string>): string | undefined {
-	return protected_label(labels) ?? (issue_run_hold.is_held(labels) ? IN_PROGRESS_LABEL : undefined)
+// a run holds it (`issue-run-hold.ts`). A label refusing the pickup says both ways out.
+function label_refusal(issue: number, labels: ReadonlyArray<string>): string | undefined {
+	const label =
+		stop_label(labels) ?? (issue_run_hold.is_held(labels) ? IN_PROGRESS_LABEL : undefined)
+
+	return label ?? issue_pickup_refusal.refusal_text(labels, issue)
 }
 
 function refusal(issue: number, view: IssueView, context: AddContext): string | undefined {
 	const labels = view.labels ?? []
-	const label = label_refusal(labels)
+	const refused = label_refusal(issue, labels)
 
-	if (label !== undefined) return label
+	if (refused !== undefined) return refused
 	if (context.active.has(String(issue))) return 'active lane'
 	if (retry_required(issue, labels, context)) return 'use --retry'
 

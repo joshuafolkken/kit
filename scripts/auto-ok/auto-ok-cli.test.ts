@@ -73,17 +73,23 @@ describe('josh auto-ok:next — the token on standard output', () => {
 describe('josh auto-ok:next — what it refuses to run', () => {
 	// The three labels mean the same thing here as in the next-issues display: an epic is never run
 	// directly, an `in-progress` issue is already claimed, and a parked one cannot finish.
-	it.each(['epic', 'Epic', IN_PROGRESS_SPELLING, 'needs-decision', 'Needs-Decision'])(
-		'skips an opted-in issue also carrying %s',
-		async (label) => {
-			issue_list.mockResolvedValueOnce(
-				listing_of([issue(NEW_ISSUE_NUMBER, CREATED_LATER, [AUTO_OK_LABEL, label])]),
-			)
+	it.each([
+		'epic',
+		'Epic',
+		IN_PROGRESS_SPELLING,
+		'needs-decision',
+		'Needs-Decision',
+		'run:manual',
+		'Run:Manual',
+		'handoff:implementing',
+	])('skips an opted-in issue also carrying %s', async (label) => {
+		issue_list.mockResolvedValueOnce(
+			listing_of([issue(NEW_ISSUE_NUMBER, CREATED_LATER, [AUTO_OK_LABEL, label])]),
+		)
 
-			expect(await auto_ok_cli.run([])).toBe(SUCCESS_EXIT_CODE)
-			expect(stdout()).toBe(auto_ok_cli.NONE_TOKEN)
-		},
-	)
+		expect(await auto_ok_cli.run([])).toBe(SUCCESS_EXIT_CODE)
+		expect(stdout()).toBe(auto_ok_cli.NONE_TOKEN)
+	})
 
 	it('falls through to the next candidate when the newest one is excluded', async () => {
 		issue_list.mockResolvedValueOnce(

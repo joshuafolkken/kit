@@ -12,8 +12,22 @@ Issue labels and entry states. Procedures: [`workflow-commands`](../.claude/skil
 | `priority:critical`  | Puts the Issue first in the backlog's order. Applied at filing from the body's `- 優先度:` declaration; only you remove it.                                                                                                |
 | `priority:high`      | Puts the Issue next, after `priority:critical`. Applied at filing the same way; only you remove it.                                                                                                                        |
 | `deferred`           | Sets the Issue aside for now: it never gets `auto-ok` at filing or from the agent's judgement.                                                                                                                             |
+| `run:manual`         | Keeps the Issue for a person to start, whatever else it carries — [below](#runmanual--a-person-starts-it).                                                                                                                 |
 | `run:solo`           | Runs the Issue alone, with nothing else started beside it. The agent applies it to a defect in kit's own verification that answers wrongly on every run.                                                                   |
 | `run:lane`           | Lets the Issue run in a parallel lane beside others. The agent applies it to every other opted-in Issue.                                                                                                                   |
+
+### `run:manual` — a person starts it
+
+A person starts the Issue with `fullrun` / `prrun` / `halfrun`. No unattended pickup takes it, even with `auto-ok`: the pool, an epic's children, `backlogrun #N`, `run:add #N` (with `--retry` too) and `lane:dispatch`.
+
+- No command adds `auto-ok` to it.
+- `lane:restart` and the re-dispatch of a lane an outage cut off continue a started run, so they do not ask.
+- An epic holding such a child finishes only after a person runs it.
+- It sits beside `run:lane` or `run:solo`: those say what may run next to the Issue, this one who starts it.
+- `issue:file` applies it when `--no-auto-ok` comes with the body's `## 自動実行の制約`.
+- Only a person removes it, which hands the Issue back to the backlog; it stays through a stopped run, a merge and a close.
+
+`handoff:implementing` is refused by the same pickups, but runs apply and lift it themselves ([Auto-ok provenance](./how-to/auto-ok-provenance.md)).
 
 ## Labels a run applies
 
@@ -56,6 +70,7 @@ Procedure: [`.claude/skills/workflow-commands/issue-comments.md`](../.claude/ski
 | Board icon | Meaning                                                                                                                                                                                                                                              |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 🔏         | An OPEN Issue carrying `needs-human-merge` awaits a human merge in the 🙋 decision section. The row ends `→ merge PR #<P>`, `→ find its PR for #<N>` when no open PR pairs, or nothing if unread, then `(blocks #<N>, …)` for the children it holds. |
+| 👤         | A waiting row no pickup takes, for [`run:manual`](#runmanual--a-person-starts-it) or `handoff:implementing`, ending on the reason and `fullrun #<N>`. It is not a decision, so the 🙋 section leaves it out unless another label asks a person.      |
 
 A run starts from the Issue's state. Keyword entry points: [Run Issues](./how-to/run-issues.md#going-up-the-ladder-a-stage-at-a-time).
 

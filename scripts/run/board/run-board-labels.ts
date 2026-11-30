@@ -57,6 +57,7 @@ const WORDS = {
 	queued: 'queued',
 	not_before: 'not before',
 	publication: 'publication pending',
+	manual: 'not picked up',
 	decision: 'decision',
 	waits: 'waits on',
 	// What a waiting row waits on, where the legend names its icon.
@@ -262,6 +263,8 @@ const STAGE_ICONS: Readonly<Partial<Record<string, string>>> = {
 // filing has not published yet (#7572). The rest are the board's own, shared rather than copied.
 const WAIT_ICONS = {
 	publication: '📰',
+	// A label keeps the row from the pickup, so a person starts it (#9234).
+	manual: '👤',
 	human_merge: '🔏',
 	usage_limit: '🪫',
 	// An authentication failure's hold, waiting on its recheck rather than a usage-limit reset (#8015).
@@ -301,6 +304,7 @@ const WAIT_WORDS: ReadonlyArray<readonly [icon: string, word: keyof Words]> = [
 	[STATE_ICONS.human, 'on_human'],
 	[WAIT_ICONS.not_before, 'not_before'],
 	[WAIT_ICONS.publication, 'publication'],
+	[WAIT_ICONS.manual, 'manual'],
 ]
 
 // **The machine gauges' three colors, decided here alone**: Activity Monitor's green, yellow and red

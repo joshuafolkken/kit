@@ -9,7 +9,13 @@ import type { EpicView } from '#scripts/epic/epic-next-views'
 import { epic_outside_blocker } from '#scripts/epic/epic-outside-blocker'
 import type { OpenIssueData } from '#scripts/git/git-schemas'
 import { git_next_issues } from '#scripts/issue/git-next-issues'
-import { EPIC_LABEL, has_any_label, PARKED_LABELS } from '#scripts/issue/issue-labels'
+import {
+	EPIC_LABEL,
+	has_any_label,
+	IN_PROGRESS_LABEL,
+	PARKED_LABELS,
+} from '#scripts/issue/issue-labels'
+import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
 
 // The candidate pool `josh backlog:next` answers from.
 //
@@ -28,6 +34,7 @@ const EPIC_LABELS: ReadonlySet<string> = new Set([EPIC_LABEL])
 // Read as `time`, it would be reported as something that resolves itself
 // and nobody would ever be told to act on it.
 const DECISION_LABELS: ReadonlySet<string> = PARKED_LABELS
+const RUNNING_LABELS: ReadonlySet<string> = new Set([IN_PROGRESS_LABEL])
 
 // What decides whether a standalone row is offered: the children an opted-in epic is going to offer
 // instead, the ones the caller has named as done, and the repository the rows belong to.
@@ -67,7 +74,18 @@ function waits_outside(issue: OpenIssueData, running: ReadonlySet<string>, repo:
 }
 
 // An issue whose author lacks write access waits on a person too: only they can vouch for its body.
-// Its size never does: the lane splits it or keeps it one Issue (joshuafolkken/kit#7074).
+// Its size never does: the lane splits it or keeps it one Issue (joshuafolkken/kit#7074). A label that
+// refuses the pickup (`issue-pickup-refusal.ts`) waits on a person until one starts it; from then on
+// the run they started is what finishes it.
+function is_left_to_person(issue: OpenIssueData): boolean {
+	const is_running = has_any_label(issue.labels, RUNNING_LABELS)
+
+	return (
+		has_any_label(issue.labels, DECISION_LABELS) ||
+		(!is_running && issue_pickup_refusal.is_refused(issue.labels))
+	)
+}
+
 function is_stuck(
 	issue: OpenIssueData,
 	running: ReadonlySet<string>,
@@ -75,7 +93,7 @@ function is_stuck(
 ): boolean {
 	return (
 		!auto_ok_author.is_author_trusted(issue) ||
-		has_any_label(issue.labels, DECISION_LABELS) ||
+		is_left_to_person(issue) ||
 		waits_outside(issue, running, context.repo)
 	)
 }

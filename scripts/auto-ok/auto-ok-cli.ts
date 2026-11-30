@@ -10,6 +10,7 @@ import { read_json_listing } from '#scripts/git/parse-json-array'
 import { git_next_issues } from '#scripts/issue/git-next-issues'
 import { AUTO_OK_LABEL } from '#scripts/issue/issue-labels'
 import { issue_not_before } from '#scripts/issue/issue-not-before'
+import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
 import { issue_publication_state } from '#scripts/issue/issue-publication-state'
 import { issue_sample_prime } from '#scripts/issue/issue-sample-prime'
 import { session_cite } from '#scripts/issue/session-cite'
@@ -345,13 +346,20 @@ async function fetch_tracking(count: number, open?: OpenListing): Promise<Tracki
 // every tracked child; this function only applies it.
 // What the issue itself must hold: an author with write access (`auto-ok-author.ts`), every blocker
 // closed and its declared start date reached. Its size is the lane's to settle (joshuafolkken/kit#7074).
+// A label that refuses the pickup outranks `auto-ok` (`issue-pickup-refusal.ts`).
 interface RunnableOptions {
 	now?: number
 }
 
+function is_open_to_pickup(issue: OpenIssueData): boolean {
+	if (issue_pickup_refusal.is_refused(issue.labels)) return false
+
+	return !issue_publication_state.is_pending(issue.body)
+}
+
 function is_ready(issue: OpenIssueData, options: RunnableOptions): boolean {
 	return (
-		!issue_publication_state.is_pending(issue.body) &&
+		is_open_to_pickup(issue) &&
 		auto_ok_author.is_author_trusted(issue) &&
 		is_unblocked(issue) &&
 		issue_not_before.is_due(issue.body, options.now ?? Date.now())

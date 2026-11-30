@@ -10,6 +10,7 @@ import {
 	PARKED_LABELS,
 	RUN_SOLO_LABEL,
 } from '#scripts/issue/issue-labels'
+import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
 import { backlog_plan_words, type PlanWords } from './backlog-plan-words'
 import type { OutOfScopeRow } from './backlog-scope'
 
@@ -150,11 +151,15 @@ function child_lines(
 	return children.map((child) => row_of(child, context, note(child)))
 }
 
-// The park labels a child carries, so its row says what the person is asked for.
+// The park labels a child carries, so its row says what the person is asked for, and the reason a
+// label keeps it from the pickup (`issue-pickup-refusal.ts`).
 function park_note(child: EpicChild): string {
-	return [...PARKED_LABELS]
+	const parked = [...PARKED_LABELS]
 		.filter((label) => has_label_name(child.labels, label))
 		.map((label) => `\`${label}\``)
+
+	return [...parked, issue_pickup_refusal.reason_of(child.labels, child.number) ?? []]
+		.flat()
 		.join(', ')
 }
 

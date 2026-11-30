@@ -5,6 +5,7 @@ import { epic_triage } from '#scripts/epic/epic-triage'
 import { has_label_name, has_parked_label, IN_PROGRESS_LABEL } from '#scripts/issue/issue-labels'
 import { issue_not_before } from '#scripts/issue/issue-not-before'
 import { issue_observation_gate } from '#scripts/issue/issue-observation-gate'
+import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
 import { issue_sample_gate } from '#scripts/issue/issue-sample-gate'
 import { lane_capacity, type LaneAnswer } from '#scripts/lane/lane-capacity'
 import { lane_state } from '#scripts/lane/lane-state'
@@ -344,6 +345,19 @@ function publication_of(child: EpicChild, { plan }: ReasonRead): RowReason | und
 	return run_board_publication.reason_of(child, epic)
 }
 
+// `👤` with why no pickup takes the row and the command a person starts it by
+// (`issue-pickup-refusal.ts`), whatever it would otherwise wait on (joshuafolkken/kit#9234).
+function refusal_of(child: EpicChild): RowReason | undefined {
+	const tail = issue_pickup_refusal.reason_of(child.labels, child.number)
+
+	return tail === undefined ? undefined : { icon: WAIT_ICONS.manual, tail }
+}
+
+// What keeps the row from the pickup whatever the pool holds.
+function withheld_of(child: EpicChild, read: ReasonRead): RowReason | undefined {
+	return publication_of(child, read) ?? refusal_of(child)
+}
+
 // What each waiting row of one layout says, the pool-wide facts read once for all of them.
 function reader(read: ReasonRead): ReasonOf {
 	const current = { ...read, ...run_board_human_merge.overlay_of(read.plan, read.statuses) }
@@ -354,7 +368,7 @@ function reader(read: ReasonRead): ReasonOf {
 			run_board_human_merge.reason_of(child, current.plan) ??
 			stage_of(child, current) ??
 			planned_of(child, pool) ??
-			publication_of(child, current) ??
+			withheld_of(child, current) ??
 			wait_of(child, waits, current, pool)
 		)
 	}
