@@ -198,6 +198,8 @@ Below held-by, `held by cause` splits a `chain+gate` watch into its causes and `
 
 The child's pid is the one thing on stdout; a refusal is an empty capture beside a non-zero exit, as `lane:dispatch`'s is. A lane a park kept (dispatched before) is dispatched into, not reopened; a refused `lane:open`, pop or re-install stops it before dispatch.
 
+Beside a `run:handoff` child of the same issue that is alive or cannot be read, the launch waits: it exits 1, and no lane is opened, closed or dispatched into.
+
 #### `josh lane:sample` / `josh lane:stats`
 
 <!-- usage: lane:sample -->

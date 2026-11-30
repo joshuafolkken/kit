@@ -380,9 +380,8 @@ async function dispatch_child(
 
 	if (lane === undefined) return { kind: 'no-lane' }
 	const built = await lane_dispatch_prepare.prepared(lane, start === RESTART_START)
-	const log_path = default_log_path(lane)
 
-	if (built.kind === 'rejected') return { kind: 'failed', lane, log_path, note: built.note }
+	if (built.kind !== 'prepared') return lane_dispatch_prepare.refused(lane, built)
 
 	const log = await resolved_log(lane, built.profile)
 

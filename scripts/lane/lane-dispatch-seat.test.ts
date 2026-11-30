@@ -9,6 +9,7 @@ import { lane_output } from './lane-output'
 import { lane_registry, type LaneInfo } from './lane-registry'
 import { lane_seat_start } from './lane-seat-start'
 import { lane_transition_guards } from './lane-transition-guards'
+import { lane_transition_table } from './lane-transition-table'
 
 const ISSUE = '5444'
 const SEAT = 2
@@ -32,7 +33,7 @@ function prepare_checks(): void {
 	vi.spyOn(lane_dispatch_dependency, 'check').mockResolvedValue(undefined)
 	vi.spyOn(agent_diagnostics, 'check').mockReturnValue({ kind: 'ready' })
 	// The guards' own test reads the lane list and git; here the lane's work tree is taken as present.
-	vi.spyOn(lane_transition_guards, 'rejection').mockResolvedValue(undefined)
+	vi.spyOn(lane_transition_guards, 'blocked').mockResolvedValue(undefined)
 }
 
 function prepare(): void {
@@ -80,5 +81,21 @@ it('does not claim a label or spawn when the fresh dependency check refuses', as
 	expect(outcome).toMatchObject({ kind: WAIT_KIND })
 	expect(lane_dispatch.is_worth_warning(outcome)).toBe(false)
 	expect(git_gh_command.issue_apply_label).not.toHaveBeenCalled()
+	expect(detached_launch.launch).not.toHaveBeenCalled()
+})
+
+// joshuafolkken/kit#9230: a failed launch would stall the issue the handed-off child is running.
+it('waits beside a live handed-off child, with no label, seat or spawn', async () => {
+	prepare()
+	const reason = 'its handed-off run is starting or running'
+	const guard = lane_transition_table.GUARD.NO_HANDED_CHILD
+
+	vi.mocked(lane_transition_guards.blocked).mockResolvedValue({ guard, reason })
+
+	const outcome = await lane_dispatch.dispatch_child(ISSUE)
+
+	expect(outcome).toStrictEqual({ kind: WAIT_KIND, reason })
+	expect(git_gh_command.issue_apply_label).not.toHaveBeenCalled()
+	expect(lane_seat_start.start).not.toHaveBeenCalled()
 	expect(detached_launch.launch).not.toHaveBeenCalled()
 })

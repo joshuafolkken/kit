@@ -13,6 +13,7 @@ import type { LaunchRequest } from '#scripts/run/detached-launch'
 import { run_headless } from '#scripts/run/run-headless'
 import { run_headless_keys } from '#scripts/run/run-headless-keys'
 import type { WorkflowHandoff, WorkflowKeyword } from './run-handoff-args'
+import { run_handoff_opening } from './run-handoff-opening'
 import { run_handoff_route } from './run-handoff-route'
 
 // The child `josh run:handoff` starts: the role its keyword runs as, the prompt, the argv and the log.
@@ -52,7 +53,7 @@ const ORIGIN_MARKER = 'through `josh run:handoff`'
 // The child is started headless: no person answers it, so a stop that needs one ends its session, and
 // what it says last is all the session that handed it over reads back.
 const PREAMBLE = [
-	`Handed over by another session ${ORIGIN_MARKER}; the brief below is the work it hands over.`,
+	`${run_handoff_opening.OPENING} ${ORIGIN_MARKER}; the brief below is the work it hands over.`,
 	'Nobody answers this session: a question for the person ends it, written as the final message.',
 	'End the final message with the URL of every Issue and pull request this run created.',
 ].join(' ')
