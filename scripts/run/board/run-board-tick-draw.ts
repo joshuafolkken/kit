@@ -1,4 +1,4 @@
-import { run_board_demo_footer } from './run-board-demo-footer'
+import { run_board_demo_footer, type DemoShown } from './run-board-demo-footer'
 import { run_board_demo_lanes } from './run-board-demo-lanes'
 import type { BoardDisplay } from './run-board-display'
 import type { SectionKey, TerminalSize } from './run-board-fit'
@@ -118,10 +118,15 @@ function header_of(display: BoardDisplay, state: BoardState, redraw: Redraw): La
 	}
 }
 
+// What demo mode's footer names: what the ports' run shows.
+function demo_of(ports: Pick<DrawPorts, 'theme_run'>): DemoShown | undefined {
+	return run_board_demo_footer.shown_of(ports.theme_run)
+}
+
 // Whether the board is in demo mode, whose lanes section draws its sample lanes where the run has none
 // (`run-board-demo-lanes.ts`, joshuafolkken/kit#8917).
 function is_demo(ports: Pick<DrawPorts, 'theme_run'>): boolean {
-	return ports.theme_run?.demo !== undefined
+	return demo_of(ports) !== undefined
 }
 
 // The sections drawn folded: a person's folds, but in demo mode the lanes drawn open, so its ROW types
@@ -141,7 +146,7 @@ function bounds_of(ports: DrawPorts, now_ms?: number): FrameBounds {
 	const size = ports.size?.()
 	const is_clickable = ports.hits !== undefined
 	const bounds = { size, footer: ports.footer, folded: folded_of(ports), is_clickable }
-	const rows = run_board_demo_footer.rows_of(ports.theme_run, size?.columns, is_clickable)
+	const rows = run_board_demo_footer.rows_for(demo_of(ports), size?.columns, is_clickable)
 
 	if (rows === undefined) return bounds
 	const stat = run_board_timing_frames.live_text(now_ms)
@@ -157,15 +162,8 @@ type Drawn = Spun & {
 	colons: ReadonlyArray<Spot>
 }
 
-// The lamp panel a themed live board's theme lays its panel and area out by (joshuafolkken/kit#8236,
-// joshuafolkken/kit#8917): a live board — its rows typing, or the board live though they do not
-// (joshuafolkken/kit#8674) — in a theme, on a terminal drawing color. Where it shows it runs over the
-// usage rule's row too (joshuafolkken/kit#8702).
-function has_lamps(ports: Pick<DrawPorts, 'types_rows' | 'is_live' | 'theme' | 'is_tty'>): boolean {
-	const is_live = ports.types_rows === true || ports.is_live === true
-
-	return is_live && ports.theme !== undefined && ports.is_tty && run_board_lamps.is_colored()
-}
+// Whether the frame has the lamp panel a theme lays out by (`run-board-lamps.ts` → `shows_panel`).
+const has_lamps = run_board_lamps.shows_panel
 
 // joshuafolkken/kit#8476: the clocks' colons found as the theme draws them, in its colors and in the
 // icons every write draws (joshuafolkken/kit#8505), so the restyle reuses those writes' cache.
@@ -225,11 +223,11 @@ function seen_samples(typing: Typing, redraw: Redraw): Typing {
 // frame draws faint type over it on the frame the live plan lands on (joshuafolkken/kit#8457).
 function typing_of(
 	state: BoardState,
-	drawn: Pick<Drawn, 'keyed' | 'notes'>,
+	drawn: Pick<Drawn, 'keyed' | 'notes'> & Pick<BoardDisplay, 'is_planned'>,
 	header: LaidHeader,
 	redraw: Redraw,
 ): Typing {
-	const is_on = redraw.ports.types_rows === true && state.plan !== undefined
+	const is_on = redraw.ports.types_rows === true && drawn.is_planned
 	const known = run_board_row_sections.known_of(header, drawn.notes)
 	const frame = {
 		keyed: drawn.keyed,
@@ -285,7 +283,7 @@ function laid_of(display: BoardDisplay, state: BoardState, redraw: Redraw): Laid
 function draw_display(state: BoardState, display: BoardDisplay, given: Redraw): BoardState {
 	if (display.cue !== undefined) given.ports.cue?.(display.cue)
 	const { redraw, header, drawn } = laid_of(display, state, given)
-	const typing = typing_of(state, drawn, header, redraw)
+	const typing = typing_of(state, { ...drawn, is_planned: display.is_planned }, header, redraw)
 
 	draw(redraw.ports, drawn.lines)
 	const alert_level = run_board_header_defcon.level_of(header)

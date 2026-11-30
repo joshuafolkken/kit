@@ -1,6 +1,6 @@
 ---
 name: board-theme
-description: Show a `run:board` look change on the live board's demo mode or as a printf; build themes and effects directly in kit from the original measured on video. Read it unasked before proposing or filing a theme or board look change — not a fix restoring the look.
+description: Show a `run:board` look change on the live board's demo mode or as a printf; build themes and effects directly in kit from the original measured on video. Read it unasked before proposing or filing a theme or board look change — not a fix restoring the look — and before proposing or changing how `run:board` is served to a remote client.
 ---
 
 # Show and build run:board looks
@@ -18,6 +18,7 @@ opening line, typing voice, typed end, sound score) and a module the theme host 
 | [Finishing](theme-finish.md) | The finish stage: wording, reading time, placing, working |
 | [Wiring](theme-wiring.md) | Placing the look by kit's layout and checking it |
 | [Split](theme-split.md), [render cost](render-cost.md) | Filing |
+| [Serving](serve-design.md) | Serving the board to a remote client (browser, app) |
 
 The order: the theme is built directly in kit → the live board's demo mode shows it (`/`, the theme's
 key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No throwaway JS demo.
@@ -74,6 +75,8 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 - Every reply: the one view command alone in its code block, no trailing comment —
   `cd <work tree> && pnpm josh run:board --theme <value>`; then `/`, the theme's key and
   `s` `a` `d` `w` `q` `e`.
+- Handing the served board's start command (`pnpm josh run:board --serve <port>`) → give the
+  terminal board's (`pnpm josh run:board`) from the same work tree beside it, so the two compare.
 - Write "behavior checked, look unchecked"; for sounds, "unchecked by ear". You see neither color nor
   motion: check places on a text capture and say which parts you checked.
 - Take fixes as "the theme's key and the event's key". When an instruction reads two ways, say how

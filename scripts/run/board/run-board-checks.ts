@@ -1,6 +1,7 @@
 import { run_event_checks, type PrChecks } from '#scripts/run/event/run-event-checks'
+import { run_event_kind } from '#scripts/run/event/run-event-kind'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
-import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
+import type { RunEvent } from '#scripts/run/event/run-event-stream'
 
 // Each child's newest `pr-checks` line — its pull request's CI counts and CodeRabbit's state as
 // `josh followup` last polled them (joshuafolkken/kit#3770). Read from the stream alone, so a redraw
@@ -11,7 +12,7 @@ interface HeldChecks {
 	at_ms: number
 }
 
-const { PR_CHECKS } = run_event_stream.EVENT_KIND
+const { PR_CHECKS } = run_event_kind.EVENT_KIND
 
 function held_of(event: RunEvent): HeldChecks | undefined {
 	const checks = event.kind === PR_CHECKS ? run_event_checks.checks_of(event.text) : undefined

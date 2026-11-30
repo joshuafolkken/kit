@@ -5,10 +5,11 @@ import {
 	type Placement,
 } from './run-board-estimate-schedule'
 import { run_board_labels } from './run-board-labels'
-import { run_board_lane_totals, type LaneBands, type LaneTotals } from './run-board-lane-totals'
-import { run_board_layout, type BoardLayout, type BoardRow } from './run-board-layout'
-import { run_board_phase, type Phase } from './run-board-phase'
-import { run_board_root_layout, type SingleNamed } from './run-board-root-layout'
+import { run_board_lane_finish, type LaneBands, type LaneTotals } from './run-board-lane-finish'
+import type { BoardLayout, BoardRow } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
+import { run_board_phases, type Phase } from './run-board-phases'
+import { run_board_single_row, type SingleNamed } from './run-board-single-row'
 import type { ItemState, ItemStatus } from './run-board-status'
 import type { UsualTimes } from './run-board-usual'
 
@@ -31,7 +32,7 @@ const FINISH_STATES: ReadonlySet<ItemState> = new Set(['running', 'parked'])
 const FAILED_PHASE: Phase = 'failed'
 const RESUMED_PHASE: Phase = 'implement'
 // The phases a child passes in order, a failed ship aside.
-const PATH: ReadonlyArray<Phase> = run_board_phase.PHASES.filter((phase) => phase !== FAILED_PHASE)
+const PATH: ReadonlyArray<Phase> = run_board_phases.PHASES.filter((phase) => phase !== FAILED_PHASE)
 const MIN_LANES = 1
 const HALFRUN = 'halfrun'
 const NO_USUAL: UsualTimes = new Map()
@@ -64,7 +65,7 @@ function usual_sum(phases: ReadonlyArray<Phase>, usual: UsualTimes): number {
 
 // The phase a child stands at, as the path counts it.
 function phase_of(status: ItemStatus | undefined): Phase {
-	const phase = status?.track?.at(-1) ?? run_board_phase.LAUNCHED_PHASE
+	const phase = status?.track?.at(-1) ?? run_board_phases.LAUNCHED_PHASE
 
 	return phase === FAILED_PHASE ? RESUMED_PHASE : phase
 }
@@ -110,12 +111,12 @@ function has_totals(read: EstimateRead): boolean {
 // The lane totals a child's finish reads, narrowed to the band of the size its Issue declared
 // (joshuafolkken/kit#8954) — the one source its launch, its time left and its wait all read.
 function row_totals(issue: number, read: EstimateRead): LaneTotals {
-	return run_board_lane_totals.totals_for(read.lane_totals ?? [], read.lane_bands, issue)
+	return run_board_lane_finish.totals_for(read.lane_totals ?? [], read.lane_bands, issue)
 }
 
 // A waiting child's time: its band's median lane total.
 function waiting_of(issue: number, read: EstimateRead): number {
-	return run_board_lane_totals.waiting_ms(row_totals(issue, read)) ?? 0
+	return run_board_lane_finish.waiting_ms(row_totals(issue, read)) ?? 0
 }
 
 // What a running child has left, from the time it has run in its lane.
@@ -124,16 +125,16 @@ function running_left(row: BoardRow, read: EstimateRead): number {
 	const totals = row_totals(row.number, read)
 
 	return (
-		run_board_lane_totals.running_left_ms(totals, read.now_ms - launched_ms) ??
+		run_board_lane_finish.running_left_ms(totals, read.now_ms - launched_ms) ??
 		phase_left(row, read)
 	)
 }
 
 // The queued rows a lane will take, a decision a person owes left out.
 function waiting_rows(layout: BoardLayout): Array<BoardRow> {
-	const queued: BoardLayout = { ...run_board_layout.EMPTY_LAYOUT, queued: layout.queued }
+	const queued: BoardLayout = { ...run_board_layout_rows.EMPTY_LAYOUT, queued: layout.queued }
 
-	return run_board_layout.rows_of(queued).filter((row) => row.state === 'waiting')
+	return run_board_layout_rows.rows_of(queued).filter((row) => row.state === 'waiting')
 }
 
 // The lanes as the running children leave them: each running child's end, the free lanes at zero, and
@@ -203,7 +204,7 @@ function row_finish(row: BoardRow, read: EstimateRead): RowFinish | undefined {
 // (joshuafolkken/kit#8946); its row stands `stopped` once a stop ends it. Every other row moves with
 // the run.
 function is_moving(row: BoardRow, run: RunMotion): boolean {
-	if (run_board_root_layout.is_single_row(row, run.layout)) return true
+	if (run_board_single_row.is_single_row(row, run.layout)) return true
 
 	return run.ended_ms === undefined && !run.activity.is_stopped
 }
@@ -214,7 +215,7 @@ function is_moving(row: BoardRow, run: RunMotion): boolean {
 // A `halfrun` draws none: the lane totals run to a merge, and it stops before its commit
 // (joshuafolkken/kit#8946).
 function is_finish_drawn(row: BoardRow, run: RunMotion): boolean {
-	const is_measured = run_board_root_layout.single_name_of(row, run) !== HALFRUN && is_foretold(row)
+	const is_measured = run_board_single_row.single_name_of(row, run) !== HALFRUN && is_foretold(row)
 
 	return is_moving(row, run) && is_measured && FINISH_STATES.has(row.state)
 }

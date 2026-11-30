@@ -4,7 +4,7 @@ import { run_board_faint } from './run-board-faint'
 import { run_board_fit, type TerminalSize } from './run-board-fit'
 import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
-import { run_board_theme_host_sample, type DemoKey } from './run-board-theme-host-sample'
+import type { DemoKey } from './run-board-theme-host-sample'
 import type { ThemeTimeline } from './run-board-theme-host-types'
 import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board-theme-run'
 
@@ -17,7 +17,7 @@ import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board
 // holds — IDLE's is empty — while the theme's own frame says it plays. The frame keeps these rows
 // however short the pane (`run-board-pinned-footer.ts`).
 
-const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, THEME_KEYS } = run_board_demo_keys
+const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, THEME_KEYS, effect_name } = run_board_demo_keys
 const { THEME_VALUES } = run_board_theme_run
 const { GAUGE_SHADES, painted } = run_board_labels
 const INDENT = '  '
@@ -28,8 +28,6 @@ const GAP = ' '.repeat(GAP_WIDTH)
 // What no theme, the first value, is called, and what `/` does here.
 const NO_THEME = 'none'
 const EXIT_WORD = 'EXIT'
-// The demo's events by their own keys; the row's text names none of them.
-const EVENTS = run_board_theme_host_sample.demo_events('')
 const TITLE_GAP = ' - '
 // The event whose timeline fills each channel; the one that fills none is IDLE.
 const CHANNEL_EVENTS: ReadonlyArray<readonly ['notice' | 'progress' | 'row', PlayedEvent]> = [
@@ -58,12 +56,17 @@ function theme_item(value: ThemeValue): string {
 	return `${key} ${name_of(value)}`
 }
 
+// A play key and the name of what it plays.
+function play_item(key: string): string {
+	return `${key} ${effect_name(key) ?? ''}`
+}
+
 // Each event's and each part's key and name.
 const EVENT_ITEMS = new Map(
-	Array.from(EVENT_OF_KEY, ([key, event]) => [event, `${key} ${EVENTS[event].name}`] as const),
+	Array.from(EVENT_OF_KEY, ([key, event]) => [event, play_item(key)] as const),
 )
 const PART_ITEMS = new Map(
-	Array.from(PART_OF_KEY, ([key, part]) => [part, `${key} ${part.toUpperCase()}`] as const),
+	Array.from(PART_OF_KEY, ([key, part]) => [part, play_item(key)] as const),
 )
 
 const THEME_ITEMS = THEME_VALUES.map((value) => theme_item(value))
@@ -167,20 +170,46 @@ function keys_rows(chosen: ReadonlyArray<string>, view: FooterView): Array<strin
 	return shown.map((row, index) => lit(`${index === 0 ? LEAD : HANGING}${joined(row)}`, chosen))
 }
 
+// joshuafolkken/kit#9182: what demo mode's footer names — the work shown and what plays on it — read off
+// a run, so a server that draws a browser's frames without the browser's run draws the same footer
+// from what the browser said (`run-board-base.ts`).
+interface DemoShown {
+	value: ThemeValue
+	effect?: string | undefined
+}
+
+// Every item the footer may name as what plays.
+const EFFECTS: ReadonlyArray<string> = [...EVENT_ITEMS.values(), ...PART_ITEMS.values()]
+
+// What the footer names, none outside demo mode.
+function shown_of(run: DemoRun | undefined): DemoShown | undefined {
+	if (run?.demo === undefined) return undefined
+
+	return { value: run.value, effect: effect_item(run, run.demo) }
+}
+
 // The rows a frame in demo mode ends on, none outside it; `columns` is the pane's width, unbounded where
 // no pane is read. Its keys are marked for a click where one is read.
+function rows_for(
+	shown: DemoShown | undefined,
+	columns = Infinity,
+	is_clickable = false,
+): Array<string> | undefined {
+	if (shown === undefined) return undefined
+	const chosen = [theme_item(shown.value), shown.effect].filter((item) => item !== undefined)
+	const title = `${INDENT}${chosen.map((item) => captioned(item)).join(TITLE_GAP)}`
+	const rows = ['', title, ...keys_rows(chosen, { columns, is_clickable })]
+
+	return rows.map((row) => clipped(row, columns))
+}
+
+// The rows a run in demo mode ends its frame on, none outside it.
 function rows_of(
 	run: DemoRun | undefined,
 	columns = Infinity,
 	is_clickable = false,
 ): Array<string> | undefined {
-	if (run?.demo === undefined) return undefined
-	const effect = effect_item(run, run.demo)
-	const chosen = [theme_item(run.value), effect].filter((item) => item !== undefined)
-	const title = `${INDENT}${chosen.map((item) => captioned(item)).join(TITLE_GAP)}`
-	const rows = ['', title, ...keys_rows(chosen, { columns, is_clickable })]
-
-	return rows.map((row) => clipped(row, columns))
+	return rows_for(shown_of(run), columns, is_clickable)
 }
 
 // `rows` and, faint and cut to the pane's width, the stat row `stat` under them — what the board says
@@ -192,6 +221,7 @@ function with_stat(rows: ReadonlyArray<string>, stat: string, size?: TerminalSiz
 	return [...rows, clipped(dim(`${INDENT}${stat}`), size?.columns ?? Infinity)]
 }
 
-const run_board_demo_footer = { rows_of, with_stat }
+const run_board_demo_footer = { EFFECTS, rows_for, rows_of, shown_of, with_stat }
 
 export { run_board_demo_footer }
+export type { DemoShown }

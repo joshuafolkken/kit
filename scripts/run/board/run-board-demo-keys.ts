@@ -1,4 +1,4 @@
-import type { DemoKey } from './run-board-theme-host-sample'
+import { run_board_theme_host_sample, type DemoKey } from './run-board-theme-host-sample'
 import type { PartName } from './run-board-theme-host-types'
 
 // Demo mode's keys on a live board (joshuafolkken/kit#8917, Issue 4-4), read by the keys that play them
@@ -20,6 +20,18 @@ const PART_OF_KEY: ReadonlyMap<string, PartName> = new Map([
 	['e', 'ending'],
 ])
 
+const EVENTS = run_board_theme_host_sample.demo_events('')
+
+// The name of what a demo key plays — an event's (`NOTICE`) or a part's (`OPENING`) — as the footer and
+// the served page's buttons say it; none for a key that plays nothing.
+function effect_name(key: string): string | undefined {
+	const event = EVENT_OF_KEY.get(key)
+
+	if (event !== undefined) return EVENTS[event].name
+
+	return PART_OF_KEY.get(key)?.toUpperCase()
+}
+
 // The place among the works a key picks, none for any other key; the letter in either case.
 function theme_index(key: string): number | undefined {
 	const index = key.length === 1 ? THEME_KEYS.indexOf(key.toLowerCase()) : -1
@@ -27,6 +39,13 @@ function theme_index(key: string): number | undefined {
 	return index === -1 ? undefined : index
 }
 
-const run_board_demo_keys = { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, THEME_KEYS, theme_index }
+const run_board_demo_keys = {
+	DEMO_KEY,
+	EVENT_OF_KEY,
+	PART_OF_KEY,
+	THEME_KEYS,
+	effect_name,
+	theme_index,
+}
 
 export { run_board_demo_keys }

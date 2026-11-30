@@ -285,19 +285,20 @@ function play(
 	start(file, handlers, { platform, ports })
 }
 
-// A cue's WAV, synthesized once into the cache (`run-board-sound-wav.ts`), then played; a cue whose
-// file could not be written rings BEL, as a missing player does.
+// A cue's WAV, synthesized once into the cache (`run-board-sound-wav.ts`); none where it could not be
+// written.
+function cue_file(name: CueName, directory?: string): string | undefined {
+	return run_board_sound_wav.cached_wav(name, run_board_sound_cues.CUES[name].notes, directory)
+}
+
+// A cue's WAV played; a cue whose file could not be written rings BEL, as a missing player does.
 function play_cue(
 	name: CueName,
 	platform: NodeJS.Platform = process.platform,
 	ports: SoundPorts = DEFAULT_PORTS,
 	directory?: string,
 ): void {
-	const file = run_board_sound_wav.cached_wav(
-		name,
-		run_board_sound_cues.CUES[name].notes,
-		directory,
-	)
+	const file = cue_file(name, directory)
 
 	if (file === undefined) ports.write(BEL)
 	else play(file, { platform, ports })
@@ -308,6 +309,7 @@ const run_board_sound_player = {
 	close,
 	// Exported for the unit suite's sound guard alone (`tools/test/test-sound-guard.ts`).
 	DEFAULT_PORTS,
+	cue_file,
 	players_for,
 	play,
 	play_cue,

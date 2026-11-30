@@ -4,8 +4,8 @@ import { repository_lock } from '#scripts/git/repository-lock'
 import { session_cite } from '#scripts/issue/session-cite'
 import { durable_state } from '#scripts/josh/durable-state'
 import { stamp_file } from '#scripts/josh/stamp-file'
-import { figure_format } from '#scripts/lib/figure-format'
 import { run_carry } from '#scripts/run/carry/run-carry'
+import { lane_paused_text } from './lane-paused-text'
 import { lane_state_event, type LanePosition } from './lane-state-event'
 import {
 	lane_state_record,
@@ -360,10 +360,7 @@ async function read_states(
 	return new Map(read.filter((entry): entry is [string, LaneStateRecord] => entry[1] !== undefined))
 }
 
-/** `paused since 01:28 by lane:pause` — the one wording every reader names a paused lane in. */
-function paused_text(since_ms: number, changed_by: string): string {
-	return `paused since ${figure_format.minute_of(since_ms)} by ${changed_by}`
-}
+const { paused_text } = lane_paused_text
 
 /** `paused_text` for a paused record, naming the command of who paused it; `undefined` for any other. */
 function paused_note(record: LaneStateRecord | undefined): string | undefined {
