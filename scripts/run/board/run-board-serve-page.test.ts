@@ -1,0 +1,47 @@
+import vm from 'node:vm'
+import { describe, expect, it } from 'vitest'
+import { run_board_serve_bundle } from './run-board-serve-bundle'
+import { run_board_serve_page } from './run-board-serve-page'
+
+// joshuafolkken/kit#9182: the page a served board is watched on — every inline script it carries
+// parses, it loads the bundle from the path it is handed, and with no bundle built it says so over a
+// page that draws nothing.
+
+const BUNDLE_PATH = '/run-board-web.abcdef012345.js'
+const INLINE_SCRIPT = /<script>([\s\S]*?)<\/script>/gu
+
+function inline_scripts(page: string): Array<string> {
+	return [...page.matchAll(INLINE_SCRIPT)].map(([, body = '']) => body)
+}
+
+describe('run_board_serve_page', () => {
+	it('carries inline scripts that every parse', () => {
+		const scripts = inline_scripts(run_board_serve_page.page_of(BUNDLE_PATH))
+
+		expect(scripts.length).toBeGreaterThan(1)
+		// Compiled, never run: a parse of the page's own scripts.
+		// eslint-disable-next-line sonarjs/code-eval -- the board's own page scripts, parsed alone
+		for (const script of scripts) expect(() => new vm.Script(script)).not.toThrow()
+	})
+
+	it('loads the bundle from the path it is handed, a `$` in it kept as it is', () => {
+		expect(run_board_serve_page.page_of(BUNDLE_PATH)).toContain(`<script src="${BUNDLE_PATH}">`)
+		expect(run_board_serve_page.page_of('/a$&b.js')).toContain('<script src="/a$&b.js">')
+	})
+
+	it('says no bundle is built where the page loads none, and draws nothing', () => {
+		const page = run_board_serve_page.page_of(run_board_serve_bundle.NO_BUNDLE)
+
+		expect(page).toContain(
+			'run:board has no browser bundle here — run pnpm build, then reload the page',
+		)
+		expect(page).toContain('if (client === undefined) no_client()\nelse attach_client()')
+	})
+
+	it('keeps its own store key and version, and sends nothing but draw', () => {
+		const page = run_board_serve_page.page_of(BUNDLE_PATH)
+
+		expect(page).toContain(`const STORE_KEY = '${run_board_serve_page.STORE_KEY}'`)
+		expect(page).not.toContain('binaryType')
+	})
+})

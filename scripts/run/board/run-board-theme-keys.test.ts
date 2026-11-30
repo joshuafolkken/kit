@@ -1,6 +1,3 @@
-import { readFileSync, writeFileSync } from 'node:fs'
-import path from 'node:path'
-import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it, vi, type Mock } from 'vitest'
 import type { KeyInput, KeyReading, KeyTaker } from './run-board-keys'
 import { run_board_repaint } from './run-board-repaint'
@@ -9,7 +6,7 @@ import { run_board_theme_layer } from './run-board-theme-layer'
 import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
 import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board-theme-run'
 
-const { claim_of, ending_input, save_theme, skip_opening } = run_board_theme_keys
+const { claim_of, ending_input, skip_opening } = run_board_theme_keys
 const { VIEW, base_canvas, ticking_run } = run_board_theme_layer_fixture
 const NOW_MS = 20_000
 
@@ -88,16 +85,6 @@ function demo(saves: Array<ThemeValue>): {
 	const keys = pressed()
 
 	return { run, keys, claim: claim_of(run, keys.holder, key_ports(saves)) }
-}
-
-const temporary = temporary_directory()
-
-function environment_file(content: string | undefined): string {
-	const file = path.join(temporary('theme-env-'), '.env')
-
-	if (content !== undefined) writeFileSync(file, content)
-
-	return file
 }
 
 describe('run_board_theme_keys.skip_opening', () => {
@@ -266,29 +253,5 @@ describe('run_board_theme_keys.claim_of leaving demo mode', () => {
 
 		expect(saves).toEqual([])
 		expect(run.demo).toBeUndefined()
-	})
-})
-
-describe('run_board_theme_keys.save_theme', () => {
-	it('replaces the theme line, touching no other line', () => {
-		const file = environment_file('A=1\nJOSH_BOARD_THEME=wargames\n# note\nB=2\n')
-
-		save_theme('magi', file)
-
-		expect(readFileSync(file, 'utf8')).toBe('A=1\nJOSH_BOARD_THEME=magi\n# note\nB=2\n')
-	})
-
-	it('adds the theme line where the file has none, or no file is there', () => {
-		const file = environment_file('A=1\n')
-
-		save_theme('codec', file)
-
-		expect(readFileSync(file, 'utf8')).toBe('A=1\nJOSH_BOARD_THEME=codec\n')
-
-		const fresh = environment_file(undefined)
-
-		save_theme('', fresh)
-
-		expect(readFileSync(fresh, 'utf8')).toBe('JOSH_BOARD_THEME=\n')
 	})
 })

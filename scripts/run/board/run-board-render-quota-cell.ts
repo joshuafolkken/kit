@@ -1,6 +1,6 @@
 import { run_board_fit } from './run-board-fit'
 import { run_board_labels } from './run-board-labels'
-import { run_board_machine } from './run-board-machine'
+import { run_board_machine_line } from './run-board-machine-line'
 
 // One gauge cell of the `⛽ usage` section (joshuafolkken/kit#6828): the window label, the percent, the
 // bar with ┊ at even pace, the count and the reset time, each in a fixed column so the claude, codex
@@ -68,7 +68,7 @@ function cell_text(cell: Cell): string {
 
 	return [
 		label_cell(label),
-		run_board_machine.percent_text(used_percent),
+		run_board_machine_line.percent_text(used_percent),
 		bar_text(used_percent, pace, shade),
 		right(count, COUNT_WIDTH),
 		right(reset, RESET_WIDTH),
@@ -91,7 +91,7 @@ function short_cell_text(cell: Cell, label_width: number): string {
 
 	return [
 		right(label, label_width),
-		painted(shade, run_board_machine.percent_text(used_percent)),
+		painted(shade, run_board_machine_line.percent_text(used_percent)),
 		right(count, COUNT_WIDTH),
 		right(reset, RESET_WIDTH),
 	].join(' ')

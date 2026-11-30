@@ -2,7 +2,6 @@ import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-st
 import { describe, expect, it } from 'vitest'
 import { run_board_labels } from './run-board-labels'
 import { run_board_lane_state, type BoardLanes } from './run-board-lane-state'
-import { run_board_lane_time } from './run-board-lane-time'
 import type { BoardRow } from './run-board-layout'
 import { run_board_render_time } from './run-board-render-time'
 import {
@@ -121,15 +120,6 @@ describe('run_board_lane_time -- a span on the lanes', () => {
 		]
 
 		expect(time_after(restarted, LATER)).toBe(run_board_labels.span_of(MERGE_AT - T0))
-	})
-
-	it('counts nothing of a span that starts after the row ended', () => {
-		const spans = [
-			{ from_ms: T0, end_ms: OUTAGE_AT },
-			{ from_ms: MERGE_AT, end_ms: undefined },
-		]
-
-		expect(run_board_lane_time.in_lane_ms(spans, RELAUNCH_AT)).toBe(OUTAGE_AT - T0)
 	})
 
 	it('stops a paused lane at its pause, its earlier span still counted', () => {

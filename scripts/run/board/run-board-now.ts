@@ -1,11 +1,11 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
-import { lane_capacity, type LaneAnswer } from '#scripts/lane/lane-capacity'
-import { run_event_setup } from '#scripts/run/event/run-event-setup'
+import { lane_seat_text, type LaneAnswer } from '#scripts/lane/lane-seat-text'
+import { run_event_stage } from '#scripts/run/event/run-event-stage'
 import type { RunActivity } from './run-board-activity'
 import { run_board_labels } from './run-board-labels'
 import type { LaneEvent } from './run-board-lane-event'
-import { run_board_operation, type Operation } from './run-board-operation'
 import type { SessionOperations } from './run-board-operation-read'
+import { run_board_operation_words, type Operation } from './run-board-operation-words'
 
 // The header's third line: what the run is doing now, as its kind, when it happened and its words.
 // Always one line while the stream holds an event — the newer of a running child's newest operation and
@@ -16,7 +16,7 @@ import type { SessionOperations } from './run-board-operation-read'
 // never guesses one; the header ages it and draws it in its time column (joshuafolkken/kit#3767).
 
 const { KIND_BLANK, NOW_ICONS, PHASE_ICONS, STAGE_ICONS, STATE_ICONS, WORDS } = run_board_labels
-const { STAGE } = run_event_setup
+const { STAGE } = run_event_stage
 const REASON_SEPARATOR = ' — '
 const OPERATION_SEPARATOR = ' · '
 const WORD_SEPARATOR = ' '
@@ -107,7 +107,7 @@ function watch_line(read: NowRead): TimedLine | undefined {
 
 // `words`, then what the session did — words that end on a command or a path.
 function operated(words: string, operation: Operation): string {
-	return `${words}${OPERATION_SEPARATOR}${run_board_operation.words_of(operation)}`
+	return `${words}${OPERATION_SEPARATOR}${run_board_operation_words.words_of(operation)}`
 }
 
 function session_operation(read: NowRead, setup: string): Operation | undefined {
@@ -168,7 +168,7 @@ function operation_lines(read: ChildSources): Array<TimedLine> {
 		icon: NOW_ICONS.operation,
 		legend: WORDS.operation,
 		since_ms: operation.at_ms,
-		text: child_said(issue, run_board_operation.words_of(operation)),
+		text: child_said(issue, run_board_operation_words.words_of(operation)),
 	}))
 }
 
@@ -220,7 +220,7 @@ function is_seat_waiting(read: NowRead): boolean {
 }
 
 function seat_wait(read: NowRead): TimedLine | undefined {
-	const seats = lane_capacity.seat_text(read.lane_capacity)
+	const seats = lane_seat_text.seat_text(read.lane_capacity)
 
 	if (seats === undefined || !is_seat_waiting(read)) return undefined
 

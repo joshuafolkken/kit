@@ -13,8 +13,8 @@ import { run_board_tick } from './run-board-tick'
 // its reads off this machine and posts it; the board's redraw draws what was posted, reading nothing.
 
 const { FIRST_ROUND, LOCAL, START, harness, plan_titled, round_ports } = run_board_fixture
-const { FRESH_DATA, FRESH_STATE, FRESH_VIEW } = run_board_state
-const { posted, received, relaunched, step, view_for } = run_board_data
+const { FRESH_DATA, FRESH_STATE } = run_board_state
+const { posted, received, relaunched, step } = run_board_data
 const READ: GatherRead = {
 	...run_board_gather.read_of(run_board_gather.FRESH_GATHER),
 	local: LOCAL,
@@ -148,20 +148,6 @@ describe('run_board_data.relaunched', () => {
 		expect(post).toMatchObject({ thanks_attempted_ms: undefined, attempted_ms: START })
 		expect(post).toMatchObject({ rate_limit_attempted_ms: undefined })
 		expect(post).toMatchObject({ issue_count_attempted_ms: undefined })
-	})
-})
-
-describe('run_board_data.view_for', () => {
-	it('keeps the frame of the same run', () => {
-		const state = { ...FRESH_STATE, run_started_ms: START, spots: [] }
-
-		expect(view_for(state, { ...FRESH_DATA, run_started_ms: START })).toBe(state)
-	})
-
-	it('drops the frame of a different run', () => {
-		const state = { ...FRESH_STATE, run_started_ms: START }
-
-		expect(view_for(state, { ...FRESH_DATA, run_started_ms: NEXT_RUN_MS })).toBe(FRESH_VIEW)
 	})
 })
 

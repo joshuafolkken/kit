@@ -2,8 +2,9 @@ import { lane_host_gaps } from '#scripts/lane/lane-host-gaps'
 import type { LaneSpan } from '#scripts/lane/lane-net-time'
 import { lane_offline_spans } from '#scripts/lane/lane-offline-spans'
 import { MS_PER_MINUTE } from '#scripts/lib/timeouts'
+import { run_event_kind } from '#scripts/run/event/run-event-kind'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
-import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
+import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_progress } from '#scripts/run/progress/run-progress'
 import { run_board_ending_states } from './run-board-ending-states'
 
@@ -46,7 +47,7 @@ interface FoldRead {
 	gaps: ReadonlyArray<LaneSpan>
 }
 
-const KIND = run_event_stream.EVENT_KIND
+const KIND = run_event_kind.EVENT_KIND
 // A run beats every progress interval, so a quiet stretch longer than two of them is a stopped one.
 const BEATS_PER_GAP = 2
 const MAX_GAP_MS = BEATS_PER_GAP * run_progress.DEFAULT_INTERVAL_MS

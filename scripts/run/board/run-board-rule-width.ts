@@ -1,6 +1,7 @@
 import { run_board_fit } from './run-board-fit'
 import type { BoardHeader, BoardUsage } from './run-board-header'
-import { run_board_layout, type BoardLayout, type BoardRow } from './run-board-layout'
+import type { BoardLayout, BoardRow } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 import { run_board_render_lanes } from './run-board-render-lanes'
 import { run_board_render_lead } from './run-board-render-lead'
 import { run_board_render_row, type RowFrame } from './run-board-render-row'
@@ -38,7 +39,7 @@ const PROBE_USAGE: BoardUsage = {
 // The probe's number has as many digits as the widest drawn lane number (PROBE_DIGITS with none), all
 // nines so it never shares a real lane's number and picks up that lane's operation tail.
 function probe_number(layout: BoardLayout | undefined): number {
-	const lanes = layout === undefined ? [] : run_board_layout.lanes_drawn(layout)
+	const lanes = layout === undefined ? [] : run_board_layout_rows.lanes_drawn(layout)
 	const digits = Math.max(
 		...lanes.map((row) => String(row.number).length),
 		lanes.length === 0 ? PROBE_DIGITS : 0,

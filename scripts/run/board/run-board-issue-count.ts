@@ -3,21 +3,14 @@ import { git_gh_issue_graphql } from '#scripts/gh/git-gh-issue-graphql'
 import { git_gh_transport } from '#scripts/gh/git-gh-transport'
 import { json_value } from '#scripts/lib/json-value'
 import { z } from 'zod'
-import type { RepoLink } from './run-board-link'
+import { run_board_issue_chip, type IssueCount } from './run-board-issue-chip'
 
 // The repository's open and closed issues as `run:board`'s first line ends on them — `📮 87/6,912` —
 // so the backlog's size is read off the board rather than GitHub (joshuafolkken/kit#7088). GraphQL's
 // `issues` holds no pull request, which REST's `open_issues_count` counts; a REST session reads
 // `search/issues` instead. Read on the board's GitHub reads (`run-board-github.ts`), never on a
-// redraw; a failed read answers `undefined` and draws nothing.
-
-const ICON = '📮'
-const LOCALE = 'en-US'
-
-interface IssueCount {
-	open: number
-	closed: number
-}
+// redraw; a failed read answers `undefined` and draws nothing. The chip is drawn by
+// `run-board-issue-chip.ts`.
 
 const COUNT_QUERY = `query($owner: String!, $name: String!) {
 	repository(owner: $owner, name: $name) {
@@ -80,22 +73,10 @@ async function read_issue_count(repo: string): Promise<IssueCount | undefined> {
 	return text === undefined ? await read_rest_count(repo) : count_of(text)
 }
 
-// The chip, drawn only once the plan has named the repository and its count has been read; each count
-// opens its own issue list (joshuafolkken/kit#7089).
-function part_of(
-	repo: string | undefined,
-	count: IssueCount | undefined,
-	link: RepoLink,
-): string | undefined {
-	if (repo === undefined || count === undefined) return undefined
-
-	const open = link(count.open.toLocaleString(LOCALE), 'open')
-	const closed = link(count.closed.toLocaleString(LOCALE), 'closed')
-
-	return `${ICON} ${open}/${closed}`
-}
+const { part_of } = run_board_issue_chip
 
 const run_board_issue_count = { count_of, part_of, read_issue_count }
 
 export { run_board_issue_count }
-export type { IssueCount }
+
+export { type IssueCount } from './run-board-issue-chip'

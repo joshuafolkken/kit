@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest'
+import type { WebSocket } from 'ws'
+import { run_board_serve_seat } from './run-board-serve-seat'
+import type { Viewer, Wired } from './run-board-serve-wire'
+
+// joshuafolkken/kit#9182: a browser's socket at a served board — a `draw` joins it to the rounds, a
+// ping is answered with the time it carried, anything else is dropped, and a close or an error leaves.
+
+const OPEN = 1
+const CLOSED = 3
+const PING_AT = 1234
+
+// A socket that records what it was sent, its events raised by hand.
+class StubSocket {
+	readonly OPEN = OPEN
+	readyState = OPEN
+	readonly sent: Array<string> = []
+	readonly listeners = new Map<string, Array<(value?: unknown) => void>>()
+
+	send(text: string): void {
+		this.sent.push(text)
+	}
+
+	on(name: string, listener: (value?: unknown) => void): void {
+		this.listeners.set(name, [...(this.listeners.get(name) ?? []), listener])
+	}
+
+	emit(name: string, value?: unknown): void {
+		const listening = this.listeners.get(name) ?? []
+
+		for (const listener of listening) listener(value)
+	}
+}
+
+interface Calls {
+	joined: Array<Viewer>
+	left: Array<Viewer>
+}
+
+function wired_of(calls: Calls): Wired {
+	return {
+		join: (viewer) => {
+			calls.joined.push(viewer)
+		},
+		leave: (viewer) => {
+			calls.left.push(viewer)
+		},
+		round: () => undefined,
+	}
+}
+
+function seated(): { socket: StubSocket; calls: Calls } {
+	const socket = new StubSocket()
+	const calls: Calls = { joined: [], left: [] }
+
+	run_board_serve_seat.seat(wired_of(calls), socket as unknown as WebSocket)
+
+	return { socket, calls }
+}
+
+function said(socket: StubSocket, value: unknown): void {
+	socket.emit('message', Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)))
+}
+
+describe('run_board_serve_seat', () => {
+	it('joins the socket to the rounds when it says draw', () => {
+		const { socket, calls } = seated()
+
+		said(socket, { type: 'draw' })
+
+		expect(calls.joined).toHaveLength(1)
+	})
+
+	it('answers a ping at once with the time it carried, joining nothing', () => {
+		const { socket, calls } = seated()
+
+		said(socket, { type: 'ping', at: PING_AT })
+
+		expect(socket.sent).toStrictEqual([JSON.stringify({ type: 'pong', at: PING_AT })])
+		expect(calls.joined).toStrictEqual([])
+	})
+
+	it('drops a setting or a text that is not a message', () => {
+		const { socket, calls } = seated()
+
+		said(socket, { type: 'params', theme: 'wopr' })
+		said(socket, 'not json')
+
+		expect(socket.sent).toStrictEqual([])
+		expect(calls.joined).toStrictEqual([])
+	})
+
+	it('leaves on close and on error, and sends nothing to a socket no longer open', () => {
+		const { socket, calls } = seated()
+
+		said(socket, { type: 'draw' })
+		socket.emit('close')
+		socket.emit('error', new Error('reset'))
+		socket.readyState = CLOSED
+		calls.joined[0]?.send('late')
+
+		expect(calls.left).toHaveLength(['close', 'error'].length)
+		expect(socket.sent).toStrictEqual([])
+	})
+})
