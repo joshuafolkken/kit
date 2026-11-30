@@ -10,7 +10,7 @@ import { git_spawn } from '#scripts/git/git-spawn'
 import { git_stash } from '#scripts/git/stash/git-stash'
 import { issue_body_adopt_branch, type AdoptBranch } from '#scripts/issue/issue-body-adopt-branch'
 import { issue_cite } from '#scripts/issue/issue-cite'
-import { GIT_TIMEOUT_MS } from '#scripts/lib/timeouts'
+import { SUITE_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import type { EntryRequest } from './run-entry-children'
 import { run_entry_sync, type EntryStop } from './run-entry-sync'
 
@@ -59,7 +59,7 @@ function output_of(error: unknown, stream: 'stderr' | 'stdout'): string {
 // What git (or a hook it ran) said last, and how it ended — a timeout says so, as a killed git prints
 // nothing of its own.
 function failure_of(error: unknown): string {
-	if (has_timed_out(error)) return `timed out after ${String(GIT_TIMEOUT_MS)}ms`
+	if (has_timed_out(error)) return `timed out after ${String(SUITE_TIMEOUT_MS)}ms`
 
 	const lines = `${output_of(error, 'stdout')}\n${output_of(error, 'stderr')}`
 		.split('\n')
@@ -88,10 +88,15 @@ async function failed(row: AdoptBranch, error: unknown): Promise<EntryStop> {
 }
 
 // The row's commit merged — not the branch's tip, which may have moved on. Never a fast-forward: the
-// wip tip may be a `WIP checkpoint:` commit, which the ship refuses as the lane's tip.
+// wip tip may be a `WIP checkpoint:` commit, which the ship refuses as the lane's tip. The merge runs the
+// `commit-msg` hook, whose launch may rebuild a `dist` the merge just made stale, so it takes the
+// hook-running budget, not a local command's.
 async function merged(row: AdoptBranch, issue_number: string): Promise<EntryStop | undefined> {
 	try {
-		await git_spawn.read(['merge', '--no-ff', '-m', merge_message(row, issue_number), row.sha])
+		await git_spawn.read(
+			['merge', '--no-ff', '-m', merge_message(row, issue_number), row.sha],
+			SUITE_TIMEOUT_MS,
+		)
 
 		return undefined
 	} catch (error) {
