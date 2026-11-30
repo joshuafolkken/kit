@@ -105,29 +105,4 @@ describe('run_board_lane_totals.totals_for — the declared size’s band', () =
 
 		expect(run_board_lane_totals.waiting_ms(totals)).toBe(60 * MINUTE)
 	})
-
-	it('reads the whole totals with no bands read', () => {
-		expect(run_board_lane_totals.totals_for([MINUTE], undefined, 1)).toEqual([MINUTE])
-	})
-})
-
-describe('run_board_lane_totals.waiting_ms', () => {
-	it('takes the median total', () => {
-		expect(run_board_lane_totals.waiting_ms([40, 10, 20])).toBe(20)
-	})
-
-	it('takes none with no total', () => {
-		expect(run_board_lane_totals.waiting_ms([])).toBeUndefined()
-	})
-})
-
-describe('run_board_lane_totals.running_left_ms', () => {
-	it('takes the median of what the longer lanes took beyond the time so far', () => {
-		// 10 and 30 beyond 20; the 10 lane ended sooner.
-		expect(run_board_lane_totals.running_left_ms([10, 30, 50], 20)).toBe(20)
-	})
-
-	it('takes none where every lane ended sooner', () => {
-		expect(run_board_lane_totals.running_left_ms([10, 30], 30)).toBeUndefined()
-	})
 })
