@@ -11,6 +11,7 @@ import { openai_lane_supervisor } from '#scripts/lane/openai-lane-supervisor'
 import { review_record_pinned } from '#scripts/review/review-record-pinned'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
+import { run_hold_owner } from '#scripts/run/hold/run-hold-owner'
 import { run_cli_fault } from '#scripts/run/run-cli-fault'
 import { run_step_section } from '#scripts/run/run-step-section'
 import { run_cut, type CutState } from './run-cut'
@@ -199,14 +200,15 @@ async function write_cut(target: string, request: CutRequest): Promise<number | 
 	const loaded = run_cut_handoff.load_handoff(request.handoff_path, run_cut.MAX_HANDOFF_BYTES)
 	if (loaded.kind === 'bad') return report_bad_handoff(loaded.note)
 
+	// The checkout, not `target`: the record lives in the temp root, and the transcript is filed by checkout.
+	const checkout = await run_cut.worktree_directory()
 	const base = {
 		issue: request.issue,
 		branch: request.branch,
 		phase: request.phase,
 		handoff: loaded.handoff,
+		cut_owner: run_hold_owner.owner_of(run_cut.hold_of(checkout)),
 	}
-	// The checkout, not `target`: the record lives in the temp root, and the transcript is filed by checkout.
-	const checkout = await run_cut.worktree_directory()
 	const spec = run_cut.with_digest(base, () => run_cut_digest.own_digest(checkout ?? process.cwd()))
 
 	const spec_note =

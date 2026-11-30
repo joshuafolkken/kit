@@ -13,7 +13,9 @@ import { run_cut_cli_fixture } from './run-cut-cli-fixture'
 
 // joshuafolkken/kit#9238: a cut, its resume and the board's read over one real hold file.
 
-const { ISSUE, existing_cut, verdict } = run_cut_cli_fixture
+const { ISSUE, existing_cut, printed_errors, verdict } = run_cut_cli_fixture
+const WRITE_FAILURE = 'disk full'
+const LIVE_OWNER = `(pid ${String(process.ppid)})`
 const GONE_PID = 2_147_483_646
 const GONE_START = 'gone'
 const MISSING_DIRECTORY = 'missing fixture directory'
@@ -40,6 +42,13 @@ function first_hold(): RunHold {
 	}
 }
 
+// The same hold, owned by another process that still runs.
+function live_hold(): RunHold {
+	const owner_start = process_identity.read_start(process.ppid)
+
+	return { ...first_hold(), owner_pid: process.ppid, owner_start }
+}
+
 beforeEach(async () => {
 	const lane = await lane_git_directory()
 	const own = process_identity.own_fields()
@@ -55,9 +64,10 @@ beforeEach(async () => {
 	])
 })
 
+// The fixture attaches its spies once and restores them itself; restored here, a later case would cut
+// and resume the real tree.
 afterEach(async () => {
 	run_hold.release_hold(run_hold.hold_path(await lane_git_directory()))
-	vi.restoreAllMocks()
 })
 
 describe('a single run resumed after a cut', () => {
@@ -80,17 +90,43 @@ describe('a single run resumed after a cut', () => {
 	})
 })
 
+describe('a cut taken by a session that does not own the hold', () => {
+	it('is resumed while the owner it found still runs', async () => {
+		const path = run_hold.hold_path(await lane_git_directory())
+
+		stamp_file.replace_stamp(path, live_hold())
+		await expect(run_cut_cli.run([ISSUE])).resolves.toBe(0)
+
+		await expect(run_cut_cli.run(['--resume', ISSUE])).resolves.toBe(0)
+		expect(run_hold.read_hold(path)).toMatchObject({ hold: run_hold.session_owner() })
+	})
+
+	it('is refused when a live owner took the hold after it', async () => {
+		const path = run_hold.hold_path(await lane_git_directory())
+
+		stamp_file.replace_stamp(path, first_hold())
+		await expect(run_cut_cli.run([ISSUE])).resolves.toBe(0)
+		stamp_file.replace_stamp(path, live_hold())
+
+		const taken = run_hold.read_hold(path)
+
+		await expect(run_cut_cli.run(['--resume', ISSUE])).resolves.toBe(1)
+		expect(printed_errors()).toContain(LIVE_OWNER)
+		expect(run_hold.read_hold(path)).toStrictEqual(taken)
+	})
+})
+
 describe('a resume that may not have the hold', () => {
 	it('keeps the cut and the hold when another live run owns it', async () => {
 		const lane = await lane_git_directory()
 		const path = run_hold.hold_path(lane)
-		const owner_start = process_identity.read_start(process.ppid)
 
-		stamp_file.replace_stamp(path, { ...first_hold(), owner_pid: process.ppid, owner_start })
+		stamp_file.replace_stamp(path, live_hold())
 		existing_cut()
 		const before = [run_hold.read_hold(path), run_cut.read_cut(run_cut.cut_path(lane))]
 
 		await expect(run_cut_cli.run(['--resume', ISSUE])).resolves.toBe(1)
+		expect(printed_errors()).toContain(LIVE_OWNER)
 
 		expect([run_hold.read_hold(path), run_cut.read_cut(run_cut.cut_path(lane))]).toStrictEqual(
 			before,
@@ -105,11 +141,12 @@ describe('a resume that may not have the hold', () => {
 		existing_cut()
 		const before = [run_hold.read_hold(path), run_cut.read_cut(run_cut.cut_path(lane))]
 
-		vi.spyOn(run_hold_owner, 'transfer').mockImplementation(() => {
-			throw new Error('disk full')
+		vi.spyOn(run_hold_owner, 'transfer').mockImplementationOnce(() => {
+			throw new Error(WRITE_FAILURE)
 		})
 
 		await expect(run_cut_cli.run(['--resume', ISSUE])).resolves.toBe(1)
+		expect(printed_errors()).toContain(WRITE_FAILURE)
 
 		expect([run_hold.read_hold(path), run_cut.read_cut(run_cut.cut_path(lane))]).toStrictEqual(
 			before,

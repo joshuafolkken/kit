@@ -15,6 +15,7 @@ const GONE: SessionOwner = { owner_pid: 2_147_483_646, owner_start: 'gone' }
 const LANE = temporary_directory('suite')('run-hold-owner-')
 const TARGET = run_hold.hold_path(LANE)
 const WRITE_FAILURE = 'disk full'
+const OLD_TRANSCRIPT = '/old.jsonl'
 
 function live_other(): SessionOwner {
 	return { owner_pid: process.ppid, owner_start: process_identity.read_start(process.ppid) }
@@ -67,7 +68,7 @@ describe('run_hold_owner.transfer', () => {
 	it('moves only the owner, however often the run is resumed', () => {
 		const before = write()
 
-		write({ ...before, owner_transcript: '/old.jsonl' })
+		write({ ...before, owner_transcript: OLD_TRANSCRIPT })
 
 		run_hold_owner.transfer(TARGET, { issue: ISSUE })
 		expect(stored()).toStrictEqual({ ...before, ...this_process() })
@@ -91,6 +92,15 @@ describe('run_hold_owner.transfer', () => {
 		run_hold_owner.transfer(TARGET, { issue: ISSUE, cut_owner: live_other() })
 
 		expect(stored()).toMatchObject(this_process())
+	})
+
+	it('takes the hold this session already owns, whichever owner the cut names', () => {
+		write({ ...this_process(), owner_transcript: OLD_TRANSCRIPT })
+
+		run_hold_owner.transfer(TARGET, { issue: ISSUE, cut_owner: GONE })
+
+		expect(stored()).toMatchObject(this_process())
+		expect(stored()).not.toHaveProperty('owner_transcript')
 	})
 })
 

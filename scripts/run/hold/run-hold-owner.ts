@@ -11,7 +11,8 @@ import { run_hold, type RunHold, type SessionOwner } from './run-hold'
 
 interface HandOver {
 	issue: string
-	// The session that took the cut. It may still be ending its turn when its successor resumes.
+	// The hold's owner when the cut was taken. It may still be running when the successor resumes, so only
+	// a live owner that took the hold since is refused.
 	cut_owner?: SessionOwner | undefined
 }
 
@@ -39,6 +40,13 @@ function single_hold(target: string): RunHold | undefined {
 	if (read.hold.is_single_in_lane !== true || run_hold.is_stop_marked(read.hold)) return undefined
 
 	return read.hold
+}
+
+// What a cut records as its `cut_owner`.
+function owner_of(hold: RunHold | undefined): SessionOwner | undefined {
+	if (hold?.owner_pid === undefined) return undefined
+
+	return { owner_pid: hold.owner_pid, owner_start: hold.owner_start }
 }
 
 function is_owned_by(hold: RunHold, owner: SessionOwner | undefined): boolean {
@@ -111,7 +119,7 @@ function mark_ship(target: string, issue: string): void {
 	stamp_file.replace_stamp(target, { ...hold, ship_pid: pid, ship_start: process_start })
 }
 
-const run_hold_owner = { hand_to_launched, mark_ship, refusal, transfer }
+const run_hold_owner = { hand_to_launched, mark_ship, owner_of, refusal, transfer }
 
 export type { HandOver }
 export { run_hold_owner }

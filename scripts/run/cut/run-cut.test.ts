@@ -1,7 +1,6 @@
 import { rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { git_command } from '#scripts/git/git-command'
-import { run_hold } from '#scripts/run/hold/run-hold'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterAll, describe, expect, it } from 'vitest'
 import { run_cut, type CutResumeRequest, type RunCut } from './run-cut'
@@ -25,6 +24,7 @@ const ISSUE = '1839'
 const OTHER_ISSUE = '1840'
 const BRANCH = '1839-lane'
 const INVOCATION = 'fullrun #1839'
+const CUT_OWNER = { owner_pid: 1839, owner_start: 'start' }
 const START = new Date('2026-09-12T00:00:00.000Z')
 const WITHIN_BOUND = new Date('2026-09-12T07:59:00.000Z')
 const PAST_BOUND = new Date('2026-09-12T08:00:01.000Z')
@@ -52,7 +52,7 @@ function begun(now: Date = START): RunCut {
 
 	const cut = run_cut.begin_cut(
 		target(),
-		{ issue: ISSUE, branch: BRANCH, phase: run_cut.PRE_GATE_PHASE },
+		{ issue: ISSUE, branch: BRANCH, phase: run_cut.PRE_GATE_PHASE, cut_owner: CUT_OWNER },
 		now,
 	)
 
@@ -111,7 +111,7 @@ describe('a cut written by one process and read by the next', () => {
 				phase: run_cut.PRE_GATE_PHASE,
 				cut_at: START.toISOString(),
 				is_handed_off: true,
-				cut_owner: run_hold.session_owner(),
+				cut_owner: CUT_OWNER,
 			},
 		})
 	})

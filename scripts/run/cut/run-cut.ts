@@ -80,8 +80,8 @@ interface RunCut {
 	// cut the only state that resumes, and spending it is what makes a resume unique.
 	is_handed_off?: boolean | undefined
 	adopted_session?: string | undefined
-	// The session that took the cut, whose hold its successor may take while that session still ends its
-	// turn (`run-hold-owner.ts`).
+	// The hold's owner when the cut was taken, not always the session that took it: a second session of
+	// the issue leaves a live hold as it is. The successor may take the hold from it (`run-hold-owner.ts`).
 	cut_owner?: SessionOwner | undefined
 	// The instruction and work state the run was told to carry across the cut. Optional so a pre-gate
 	// record of the scalar fields alone parses, while a resume into implementation refuses to continue without it (`classify_resume`
@@ -120,6 +120,7 @@ interface CutSpec {
 	handoff?: Handoff | undefined
 	// What the cut session read and decided, derived from its transcript (`run-cut-digest.ts`).
 	digest?: SessionDigest | undefined
+	cut_owner?: SessionOwner | undefined
 }
 
 // What the resume classifier is asked about, gathered from the fresh process's own git state so the
@@ -264,7 +265,7 @@ function fresh_cut(spec: CutSpec, now: Date): RunCut {
 		phase: spec.phase,
 		cut_at: now.toISOString(),
 		is_handed_off: true,
-		cut_owner: run_hold.session_owner(),
+		cut_owner: spec.cut_owner,
 		handoff: spec.handoff,
 		digest: spec.digest,
 	}

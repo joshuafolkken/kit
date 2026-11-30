@@ -25,6 +25,16 @@ function this_process(): SessionOwner {
 	return { owner_pid: pid, owner_start: process_start }
 }
 
+function first_hold(): RunHold {
+	return {
+		issue: ISSUE,
+		taken_at: new Date().toISOString(),
+		pid: 1,
+		is_single_in_lane: true,
+		...GONE,
+	}
+}
+
 function read_hold(): RunHold {
 	const read: HoldRead = run_hold.read_hold(TARGET)
 
@@ -36,13 +46,7 @@ function read_hold(): RunHold {
 beforeEach(() => {
 	vi.spyOn(run_hold, 'session_owner').mockReturnValue(this_process())
 	vi.spyOn(git_directory, 'own_git_directory').mockReturnValue(LANE)
-	stamp_file.replace_stamp(TARGET, {
-		issue: ISSUE,
-		taken_at: new Date().toISOString(),
-		pid: 1,
-		is_single_in_lane: true,
-		...GONE,
-	})
+	stamp_file.replace_stamp(TARGET, first_hold())
 })
 
 afterEach(() => {
@@ -75,6 +79,27 @@ describe('the readers of a hold only its ship carries on', () => {
 
 		expect(run_hold_live.held_by(LANE, () => new Set([process.pid]))).toBeUndefined()
 		expect(run_hold_session.is_session_hold(read_hold())).toBe(false)
+	})
+
+	it('name the ship in place of the ended owner', () => {
+		run_hold_owner.mark_ship(TARGET, ISSUE)
+
+		expect(run_hold.held_message(read_hold())).toContain(`(pid ${String(process.pid)})`)
+		expect(run_hold_live.live_hold(LANE)).toStrictEqual({
+			issue: ISSUE,
+			pid: process.pid,
+			is_ship: true,
+		})
+	})
+
+	it('name the owner while it still runs', () => {
+		const owner_start = process_identity.read_start(process.ppid)
+
+		stamp_file.replace_stamp(TARGET, { ...first_hold(), owner_pid: process.ppid, owner_start })
+		run_hold_owner.mark_ship(TARGET, ISSUE)
+
+		expect(run_hold.held_message(read_hold())).toContain(`(pid ${String(process.ppid)})`)
+		expect(run_hold_live.live_hold(LANE)).toStrictEqual({ issue: ISSUE, pid: process.ppid })
 	})
 
 	it('stop the claim of another issue', async () => {

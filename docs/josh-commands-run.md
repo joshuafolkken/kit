@@ -371,7 +371,7 @@ OpenAI relaunches through its lane supervisor (`failed` before writing the cut i
 
 An accepted `--resume` makes the resumed session the owner of a single run's lane hold and keeps the
 rest of that record. A hold another live run owns, another issue's hold or a failed write answers
-`stale` and keeps the cut and the hold.
+`stale` and keeps the cut and the hold; an `--impl` cut is lost only if restoring it fails too.
 
 A child relaunched after a ship stop is named owner by its launcher, and a detached ship is recorded beside the owner, so the hold is stale by owner only once
 both have ended. Other holds are unchanged (`scripts/run/hold/run-hold-owner.ts`).

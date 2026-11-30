@@ -178,6 +178,13 @@ function is_owner_gone(hold: RunHold): boolean {
 	return hold.ship_pid === undefined || is_process_gone(hold.ship_pid, hold.ship_start)
 }
 
+// The ship named in place of a session that has ended, so nobody is pointed at a process that is gone.
+function carrying_ship(hold: RunHold): number | undefined {
+	if (hold.ship_pid === undefined) return undefined
+
+	return is_process_gone(hold.owner_pid, hold.owner_start) ? hold.ship_pid : undefined
+}
+
 function is_stale(hold: RunHold, now: Date): boolean {
 	return is_expired(hold, now) || is_owner_gone(hold)
 }
@@ -309,15 +316,18 @@ function release_hold(target: string): void {
 	stamp_file.remove_stamp(target)
 }
 
-// The pid named is the session's where the record has one: the claiming `josh run:hold` has exited by
-// the time anything reads the record back, so its own pid tells a person nothing. Age or an ended
+// The pid named is the session's where the record has one, or its ship's once that session has ended:
+// the claiming `josh run:hold` has exited by the time anything reads the record back, so its own pid
+// tells a person nothing. Age or an ended
 // session is what expires a record; `pnpm josh run:release --force` is what clears somebody else's
 // early, and `pnpm josh run:release <N>` what the run that wrote it types.
 function describe_holder(hold: RunHold): string {
 	const holder =
 		hold.issue === UNNUMBERED_ISSUE ? 'an unnumbered run' : session_cite.issue(hold.issue)
 
-	return `${holder}, recorded ${hold.taken_at} (pid ${String(hold.owner_pid ?? hold.pid)})`
+	const pid = carrying_ship(hold) ?? hold.owner_pid ?? hold.pid
+
+	return `${holder}, recorded ${hold.taken_at} (pid ${String(pid)})`
 }
 
 // The command the run that *wrote* a record types to remove it — the claim's own spelling, mirrored,
@@ -397,6 +407,7 @@ const run_hold = {
 	FORCE_RELEASE_COMMAND,
 	HOLD_MAX_AGE_HOURS,
 	HOLD_MAX_AGE_MS,
+	carrying_ship,
 	RELEASE_COMMAND,
 	UNNUMBERED_ISSUE,
 	classify,
