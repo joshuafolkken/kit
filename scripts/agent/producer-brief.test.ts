@@ -41,6 +41,7 @@ afterEach(() => {
 
 describe('producer_brief.run — the default brief', () => {
 	it.each([
+		'Producer brief — standing part. Append the goal and the investigation conclusion.',
 		'branch: wip/theme',
 		'This branch carries every no-filing request of the session; a new branch only on the user’s instruction',
 		'`pnpm josh git:checkpoint theme "<what>"`',

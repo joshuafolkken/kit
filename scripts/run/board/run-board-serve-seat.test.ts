@@ -62,6 +62,24 @@ function said(socket: StubSocket, value: unknown): void {
 	socket.emit('message', Buffer.from(typeof value === 'string' ? value : JSON.stringify(value)))
 }
 
+// The send is never awaited: text a slow socket has not taken yet holds up no other viewer.
+describe('run_board_serve_seat — a socket that does not keep up', () => {
+	it('hands a round to the next viewer past a slow socket and a closed one', () => {
+		const [slow, closed, reading] = [seated(), seated(), seated()]
+
+		Object.assign(slow.socket, { bufferedAmount: Number.MAX_SAFE_INTEGER })
+		closed.socket.readyState = CLOSED
+
+		for (const { socket, calls } of [slow, closed, reading]) {
+			said(socket, { type: 'draw' })
+			calls.joined[0]?.send('round')
+		}
+
+		expect(reading.socket.sent).toStrictEqual(['round'])
+		expect(closed.socket.sent).toStrictEqual([])
+	})
+})
+
 describe('run_board_serve_seat', () => {
 	it('joins the socket to the rounds when it says draw', () => {
 		const { socket, calls } = seated()
