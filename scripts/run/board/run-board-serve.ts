@@ -2,7 +2,9 @@ import { readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { createRequire } from 'node:module'
 import type { AddressInfo } from 'node:net'
+import type { VerifyClientCallbackAsync } from 'ws'
 import { run_board_serve_bundle, type Bundle } from './run-board-serve-bundle'
+import { run_board_serve_host } from './run-board-serve-host'
 import { run_board_serve_hub } from './run-board-serve-hub'
 import type { ServeOptions } from './run-board-serve-option'
 import { run_board_serve_page } from './run-board-serve-page'
@@ -43,6 +45,15 @@ interface Unbound {
 	failure: string
 }
 
+// The names the server answers to (`run-board-serve-host.ts`).
+type Allowed = ReadonlyArray<string>
+
+// What `ws` asks a socket's upgrade to be judged by, and how the judgement is given back.
+interface Handshake {
+	origin?: string
+	req: IncomingMessage
+}
+
 interface Asset {
 	module: string
 	type: string
@@ -57,7 +68,9 @@ interface Reply {
 }
 
 const OK = 200
+const FORBIDDEN = 403
 const NOT_FOUND = 404
+const FOREIGN_ORIGIN = 'josh run:board: a page from another site is not served\n'
 const HTML = 'text/html; charset=utf-8'
 const SCRIPT = 'text/javascript; charset=utf-8'
 const STYLE = 'text/css; charset=utf-8'
@@ -139,9 +152,22 @@ async function reply_to(path: string): Promise<Reply> {
 	return asset === undefined ? MISSING : await asset_reply(asset)
 }
 
-async function respond(request: IncomingMessage, response: ServerResponse): Promise<void> {
+// A request whose `Host` the server does not answer to is refused before any path is read.
+async function request_reply(request: IncomingMessage, allowed: Allowed): Promise<Reply> {
+	const refusal = run_board_serve_host.refusal_of(request.headers.host, allowed)
+
+	if (refusal !== undefined) return { status: FORBIDDEN, type: TEXT, body: refusal }
 	const [path = PAGE_PATH] = (request.url ?? PAGE_PATH).split(QUERY_START)
-	const reply = await reply_to(path)
+
+	return await reply_to(path)
+}
+
+async function respond(
+	request: IncomingMessage,
+	response: ServerResponse,
+	allowed: Allowed,
+): Promise<void> {
+	const reply = await request_reply(request, allowed)
 
 	const headers = { 'content-type': reply.type, 'cache-control': reply.cache ?? NOT_KEPT }
 
@@ -155,6 +181,17 @@ function is_own_origin(origin: string | undefined, host: string | undefined): bo
 	if (origin === undefined) return true
 
 	return URL.canParse(origin) && new URL(origin).host === host
+}
+
+// Why a socket is refused: a `Host` the server does not answer to, or a page from another site; none
+// for a socket it takes.
+function socket_refusal(info: Handshake, allowed: Allowed): string | undefined {
+	const { host } = info.req.headers
+
+	return (
+		run_board_serve_host.refusal_of(host, allowed) ??
+		(is_own_origin(info.origin, host) ? undefined : FOREIGN_ORIGIN)
+	)
 }
 
 function ignore(): void {
@@ -179,13 +216,17 @@ async function listening(server: Server, options: ServeOptions): Promise<number 
 }
 
 // A socket that connects before the board is watched is closed: its page asks again in a second.
-async function sockets_on(server: Server, seats: Seats): Promise<void> {
+// A refused upgrade is answered 403 in plain text, so the `Host` it names is never read as HTML.
+async function sockets_on(server: Server, seats: Seats, allowed: Allowed): Promise<void> {
 	const { WebSocketServer: SOCKET_SERVER } = await import('ws')
 	const sockets = new SOCKET_SERVER({
 		server,
 		perMessageDeflate: DEFLATE,
-		verifyClient: ({ origin, req }: { origin?: string; req: IncomingMessage }) =>
-			is_own_origin(origin, req.headers.host),
+		verifyClient: (info: Handshake, done: Parameters<VerifyClientCallbackAsync>[1]) => {
+			const refusal = socket_refusal(info, allowed)
+
+			done(refusal === undefined, FORBIDDEN, refusal, { 'Content-Type': TEXT })
+		},
 	})
 
 	sockets.on('error', ignore)
@@ -213,17 +254,25 @@ function watcher(seats: Seats): Watch {
 	}
 }
 
+// The HTTP server with its sockets, both answering only the names `options` allows.
+async function server_of(options: ServeOptions, seats: Seats): Promise<Server> {
+	const allowed = run_board_serve_host.allowed_of(options)
+	const server = createServer((request, response) => {
+		void respond(request, response, allowed)
+	})
+
+	await sockets_on(server, seats, allowed)
+
+	return server
+}
+
 // The served board and the address a browser opens, once the port is bound; where it cannot be, the
 // line that says why.
 async function start(options: ServeOptions): Promise<Served | Unbound> {
 	const seats: Seats = { wired: undefined }
 
 	await bundled()
-	const server = createServer((request, response) => {
-		void respond(request, response)
-	})
-
-	await sockets_on(server, seats)
+	const server = await server_of(options, seats)
 	const port = await listening(server, options)
 	const address = `${options.host}:${String(options.port)}`
 
@@ -235,7 +284,7 @@ async function start(options: ServeOptions): Promise<Served | Unbound> {
 	return { surface: { is_tty: true }, watch: watcher(seats), url }
 }
 
-const run_board_serve = { is_own_origin, start }
+const run_board_serve = { is_own_origin, request_reply, socket_refusal, start }
 
 export { run_board_serve }
 export type { Served, Surface, Watch }

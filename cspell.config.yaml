@@ -23,6 +23,8 @@ words:
   - webgl
   - overlined
   - RRGGBB
+  # Cloudflare's quick-tunnel domain, a served board's default allowed name (#9232).
+  - trycloudflare
   # git subcommands that may write, named by the bash-revert review record (#9214).
   - mergetool
   - rerere
