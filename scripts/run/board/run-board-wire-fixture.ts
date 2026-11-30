@@ -1,4 +1,5 @@
 import type { EpicChild } from '#scripts/epic/epic-graph'
+import { issue_body_keys } from '#scripts/issue/issue-body-keys'
 import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import type { TerminalSize } from './run-board-fit'
 import { run_board_fixture } from './run-board-fixture'
@@ -65,8 +66,12 @@ function child_of(number: number, body: string): EpicChild {
 
 // One child released to wait on a start time a day away, one plain waiting child the usage limit holds.
 function rich_plan(): BoardPlan {
-	const waiting = child_of(ISSUE, `## 背景\n\n- 実施可能日: ${FUTURE}\n`)
-	const held = child_of(OTHER, '## 背景\n')
+	const background = issue_body_keys.heading('background')
+	const waiting = child_of(
+		ISSUE,
+		`${background}\n\n${issue_body_keys.prefix('not_before')} ${FUTURE}\n`,
+	)
+	const held = child_of(OTHER, `${background}\n`)
 	const titles = new Map([
 		[ISSUE, 'Measure the gate unit leg'],
 		[OTHER, 'Another'],
