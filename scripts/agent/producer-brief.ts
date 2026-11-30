@@ -26,6 +26,12 @@ const FINISH_WORDS: ReadonlyArray<RegExp> = [
 	/\b(?:commit|finish)\b/iu,
 	/\b(?:kickoff|halfrun|prrun|fullrun|backlogrun)\b/u,
 ]
+// A finish word the user negated near it ("not yet, do not commit", "don't commit yet") is no call.
+const NEGATED_FINISH: ReadonlyArray<RegExp> = [
+	/(?:仕上げ|コミット)[^。、]{0,8}(?:しない|せず|まだ|不要|なしで)/u,
+	/\b(?:don't|do not|not yet|no)\b(?:\W+\w+){0,2}?\W+(?:commit|finish)/iu,
+	/\b(?:commit|finish)\b.{0,12}\bnot yet\b/iu,
+]
 const DEFERRED: ReadonlyArray<string> = [
 	'- Do not run the tests, `pnpm josh gate` or the pre-commit review: they wait for the finish. Build the change and check it by running it.',
 	'- A deferred test or its artifact (a golden, a snapshot) that is red or cannot run → report it as a finish item; do not fix it now.',
@@ -52,7 +58,10 @@ interface BriefRequest {
 function is_finish(quote: string): boolean {
 	const words = unasked_filing.own_words(quote)
 
-	return FINISH_WORDS.some((pattern) => pattern.test(words))
+	return (
+		FINISH_WORDS.some((pattern) => pattern.test(words)) &&
+		NEGATED_FINISH.every((pattern) => !pattern.test(words))
+	)
 }
 
 function words_of(quote: string): string {

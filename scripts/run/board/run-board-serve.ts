@@ -149,7 +149,7 @@ async function respond(request: IncomingMessage, response: ServerResponse): Prom
 	response.end(reply.body)
 }
 
-// A page from another site must not type the board's keys: a browser names the page's origin, which
+// A page from another site must not read the board's rounds: a browser names the page's origin, which
 // is this server's own or refused. A client that names none is no browser.
 function is_own_origin(origin: string | undefined, host: string | undefined): boolean {
 	if (origin === undefined) return true

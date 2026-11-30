@@ -70,21 +70,27 @@ describe('producer_brief.run — the user asked for the tests now', () => {
 
 // 2026-11-30: the user's policy — the finish is done in the session, so the run only lands the branch.
 describe('producer_brief.run — the user called for the finish', () => {
-	it.each(['仕上げ', '仕上げてコミットして', 'fullrun new'])(
-		'prints the finish for "%s"',
-		(words) => {
-			expect(producer_brief.run([NAME, FINISH_FLAG, words])).toBe(0)
-			expect(printed()).toContain(`This is the finish — the user: "${words}"`)
-			expect(printed()).toContain('`pnpm josh gate` green')
-			expect(printed()).toContain('Leave the run only take-in, PR and merge')
-			expect(printed()).not.toContain(DEFERRED_LINE)
-			expect(printed()).not.toContain(FINISH_ITEM_LINE)
-		},
-	)
+	it.each([
+		'仕上げ',
+		'仕上げてコミットして',
+		'fullrun new',
+		'仕上げを進めて コミット前レビューまでやって欲しい',
+		'finish it and commit',
+	])('prints the finish for "%s"', (words) => {
+		expect(producer_brief.run([NAME, FINISH_FLAG, words])).toBe(0)
+		expect(printed()).toContain(`This is the finish — the user: "${words}"`)
+		expect(printed()).toContain('`pnpm josh gate` green')
+		expect(printed()).toContain('Leave the run only take-in, PR and merge')
+		expect(printed()).not.toContain(DEFERRED_LINE)
+		expect(printed()).not.toContain(FINISH_ITEM_LINE)
+	})
 
 	it.each([
 		[MAIN_LINE_WISH, 'run everything now'],
 		['a quoted call', '「仕上げ」'],
+		['a negated Japanese call', 'コミットはまだしないで'],
+		['a finish called off in Japanese', '仕上げは不要'],
+		['a negated English call', "don't commit yet"],
 	])(REFUSES_TITLE, (_name, words) => {
 		expect(producer_brief.run([NAME, FINISH_FLAG, words])).toBe(1)
 		expect(console.error).toHaveBeenCalledWith(expect.stringContaining('call for the finish'))

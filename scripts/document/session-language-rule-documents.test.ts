@@ -5,6 +5,9 @@ import { read_unwrapped } from './ai-document-fixture'
 // of a script-posted comment, so scripts hard-coded English comments for a `ja` developer.
 const OVERVIEW = 'prompts/collaboration-workflow/overview.md'
 const RATIONALE = 'docs/maintainers/overview-rationale.md'
+// The name the CLAUDE.md pointer quotes, and the words that mark overview.md's definition bullet.
+const POINTER_NAME = 'AI docs'
+const COLLECTIVE_TERM_DEFINITION = 'の総称として読む'
 
 describe('the session-language rule for script-emitted text', () => {
 	it('limits the English-only script item to standard output and excludes posted-comment prose', () => {
@@ -21,16 +24,20 @@ describe('the session-language rule for script-emitted text', () => {
 		const overview = read_unwrapped(OVERVIEW)
 
 		expect(overview).toContain(
-			'「エージェント指示」「AI ドキュメント」→ `CLAUDE.md`、`prompts/` の規則、`.claude/skills/`、`.claude/agents/` の総称として読む。人が読む `docs/` は含まない',
+			'「エージェント指示」「AI ドキュメント」「AI docs」→ `CLAUDE.md`、`prompts/` の規則、`.claude/skills/`、`.claude/agents/` の総称として読む。人が読む `docs/` は含まない',
 		)
 	})
 
 	// The definition lives in overview.md, which no session loads at start, so the resident file
-	// points to it.
+	// points to it by the name the user types; that name must be one the definition carries.
 	it('points every session from the resident CLAUDE.md to where the collective term is defined', () => {
 		const resident = read_unwrapped('CLAUDE.md')
+		const definition = read_unwrapped(OVERVIEW)
+			.split('\n')
+			.find((line) => line.includes(COLLECTIVE_TERM_DEFINITION))
 
-		expect(resident).toContain(`\`${OVERVIEW}\` (also "AI docs")`)
+		expect(resident).toContain(`\`${OVERVIEW}\` (also "${POINTER_NAME}")`)
+		expect(definition).toContain(`「${POINTER_NAME}」`)
 	})
 
 	it('grounds posted-comment prose in session_language instead of denying a translation mechanism', () => {
