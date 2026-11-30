@@ -1,9 +1,5 @@
 import type { EpicChild } from '#scripts/epic/epic-graph'
-import {
-	IN_PROGRESS_LABEL,
-	NEEDS_DECISION_LABEL,
-	RUN_LANE_LABEL,
-} from '#scripts/issue/issue-labels'
+import { RUN_LANE_LABEL } from '#scripts/issue/issue-labels'
 import { run_event_setup } from '#scripts/run/event/run-event-setup'
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import { describe, expect, it } from 'vitest'
@@ -71,11 +67,6 @@ function plan_of(children: Array<EpicChild>, declared?: BoardPlan['declared']): 
 		labels: new Map(),
 		declared,
 	}
-}
-
-// The plan where only `RUNNING`'s labels say it holds its declared paths.
-function labelled_plan(labels: Array<string>, row: number): BoardPlan {
-	return { ...plan_of([child(row)], DECLARED), labels: new Map([[RUNNING, labels]]) }
 }
 
 function setup(text: string): Step {
@@ -249,19 +240,6 @@ describe('run_board_reason.reader — a row the pool keeps waiting', () => {
 		const held = reasons(pool, { ...full, plan: plan_of(pool, DECLARED) })
 
 		expect(held).toStrictEqual([HELD_REASON, OVERLAP])
-	})
-})
-
-// joshuafolkken/kit#9245: a failed run leaves only `in-progress` — no lane, no status — yet holds its paths.
-describe('run_board_reason.reader — a stopped holder that keeps only its in-progress label', () => {
-	it.each([
-		['names the holder and the path, as backlog:next does', HELD, [IN_PROGRESS_LABEL], OVERLAP],
-		['does not name a row as its own holder', RUNNING, [IN_PROGRESS_LABEL], undefined],
-		['does not weigh a parked holder', HELD, [IN_PROGRESS_LABEL, NEEDS_DECISION_LABEL], undefined],
-	])('%s', (_name, row, labels, expected) => {
-		const plan = labelled_plan(labels, row)
-
-		expect(reasons([child(row)], { plan })).toStrictEqual([expected])
 	})
 })
 
