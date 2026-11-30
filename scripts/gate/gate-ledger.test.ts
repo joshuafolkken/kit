@@ -282,11 +282,11 @@ describe('gate_ledger — a cold lint cache', () => {
 		reads(QUIET_BUSY, QUIET_BUSY)
 
 		const ledger_path = path.join(scratch, 'cold.jsonl')
-		const output = 'josh lint:related timing — eslint 264.7 s · cache absent'
+		const output = 'lint timing — eslint 264.7 s · cache absent'
 		const cold = { label: gate_labels.LINT_LABEL, command: '', exit_code: 0, output, elapsed_ms: 9 }
 		const results = [
 			cold,
-			{ ...cold, output: 'josh lint:related timing — eslint 1.0 s · cache present' },
+			{ ...cold, output: 'lint timing — eslint 1.0 s · cache present' },
 			{ ...cold, reused_at: 'then' },
 			{ ...cold, label: 'check' },
 		]

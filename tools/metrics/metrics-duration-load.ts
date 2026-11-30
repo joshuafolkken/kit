@@ -26,7 +26,7 @@ const NEWLINE = '\n'
 const REASONS = {
 	busy: 'another lane worked, or the load average passed the cores, while these were measured, so they do not fail the gate',
 	unproven:
-		'too few of the counted gates are recent, over the baseline and from this lane to prove these, so they do not fail the gate',
+		'too few of the counted gates are recent and over the baseline, or none of those is from this lane, so they do not fail the gate',
 } as const
 
 type WarningReason = keyof typeof REASONS

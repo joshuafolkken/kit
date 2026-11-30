@@ -27,8 +27,8 @@ describe('lint_cache_fact.is_cold', () => {
 		expect(lint_cache_fact.is_cold(output_of(true, TOTAL / 2 - 1))).toBe(false)
 	})
 
-	it('is warm where the cache held no entry to drop', () => {
-		expect(lint_cache_fact.is_cold(output_of(true, 0, 0))).toBe(false)
+	it('is cold where the guard discarded a cache it could not read', () => {
+		expect(lint_cache_fact.is_cold(output_of(true, 0, 0))).toBe(true)
 	})
 
 	it('is warm where the cache was present and nothing counted a drop', () => {

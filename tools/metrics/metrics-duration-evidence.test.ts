@@ -16,6 +16,7 @@ const FAIL = 1
 const LANE = 9182
 const OTHER_LANE = 9191
 const NOW = '2026-11-30T12:00:00Z'
+const FIRST_SLOW_AT = '2026-11-30T09:00:00Z'
 const NEXT_DAY = '2026-12-01T12:00:00Z'
 const WARNING = 'josh metrics: warning — too few of the counted gates'
 const FAST_MS = 27_000
@@ -48,7 +49,7 @@ function slowdown(issue: number): ReadonlyArray<GateEntry> {
 	return [
 		gate('2026-11-30T07:00:00Z', FAST_MS, UNIT_MS, OTHER_LANE),
 		gate('2026-11-30T08:00:00Z', FAST_MS, UNIT_MS, OTHER_LANE),
-		gate('2026-11-30T09:00:00Z', SLOW_MS, UNIT_MS, OTHER_LANE),
+		gate(FIRST_SLOW_AT, SLOW_MS, UNIT_MS, OTHER_LANE),
 		gate('2026-11-30T10:00:00Z', SLOW_MS, UNIT_MS, OTHER_LANE),
 		gate('2026-11-30T11:00:00Z', SLOW_MS, UNIT_MS, issue),
 	]
@@ -110,6 +111,14 @@ describe('metrics_duration_probe.check — a real slowdown', () => {
 		const measured = measurement(slowdown(OTHER_LANE))
 
 		expect(check(measured)).toBe(0)
+		expect(printed()).toContain(WARNING)
+	})
+
+	it('warns where only two of three slow gates are fresh, one in this lane', () => {
+		const fresh = slowdown(LANE).filter((row) => row.at !== FIRST_SLOW_AT)
+		const day_old = gate('2026-11-29T09:00:00Z', SLOW_MS, UNIT_MS, OTHER_LANE)
+
+		expect(check(measurement([day_old, ...fresh]))).toBe(0)
 		expect(printed()).toContain(WARNING)
 	})
 

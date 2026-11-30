@@ -1,13 +1,14 @@
+import { gate_labels } from '#scripts/gate/gate-labels'
 import type { CacheDrop } from './eslint-cache-dependencies'
+import { lint_timing } from './lint-timing'
 
 // The cache fact a lint's timing line ends with, and its reader: the gate marks a lint that started
 // from an empty cache, so `josh metrics` never counts it (joshuafolkken/kit#9243).
 
 const ABSENT = 'cache absent'
 const PRESENT = 'cache present'
-const TIMING_MARK = ' timing — '
 const SEPARATOR = ' · '
-const DROP_PATTERN = /^(\d+) of (\d+) cache entries dropped$/u
+const DROP_PATTERN = / (\d+) of (\d+) cache entries dropped$/u
 const HALF = 2
 
 function drop_fact({ dropped, total }: CacheDrop): string {
@@ -21,19 +22,19 @@ function describe(is_cached: boolean, drop: CacheDrop | undefined): string {
 	return drop === undefined ? PRESENT : `${PRESENT}${SEPARATOR}${drop_fact(drop)}`
 }
 
-function is_mostly_dropped(fact: string): boolean {
-	const [, dropped, total] = DROP_PATTERN.exec(fact) ?? []
+function is_mostly_dropped(detail: string): boolean {
+	const [, dropped, total] = DROP_PATTERN.exec(detail) ?? []
 
-	return Number(total) > 0 && Number(dropped) * HALF >= Number(total)
+	return Number(dropped) * HALF >= Number(total)
 }
 
-// Cold: no cache, or one that lost at least half its entries before eslint read it. An output with no
-// timing line — a skipped lint — is not known cold.
+// Cold: no cache, one that lost at least half its entries before eslint read it, or one with none to
+// lose — the guard discards a cache it cannot read. An output with no timing line is not known cold;
+// a skipped eslint prints one that reads as absent.
 function is_cold(output: string): boolean {
-	const line = output.split('\n').find((text) => text.includes(TIMING_MARK))
-	const fact = line?.trimEnd().split(SEPARATOR).at(-1) ?? ''
+	const detail = lint_timing.detail_of(gate_labels.LINT_LABEL, output) ?? ''
 
-	return fact === ABSENT || is_mostly_dropped(fact)
+	return detail.endsWith(ABSENT) || is_mostly_dropped(detail)
 }
 
 const lint_cache_fact = { describe, is_cold }

@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import { gate_labels } from '#scripts/gate/gate-labels'
 import { project_checks } from '#scripts/gate/project-checks'
 import { changed_file_scope } from '#scripts/git/changed-file-scope'
 import {
@@ -67,8 +68,6 @@ const LEFT_TO_FORMATTING_SHARD: BufferedProcessResult = {
 function prettier_args_of(shard: LintShard | undefined): PrettierArguments {
 	return lint_shard.checks_formatting(shard) ? project_prettier_args() : undefined
 }
-
-const GATE_TIMING_LABEL = 'lint'
 
 // What one eslint run is made of: the child's arguments and the cache file they name.
 interface EslintRun {
@@ -268,7 +267,7 @@ async function run_timed_lint_checks(
 
 	// joshuafolkken/kit#5116: the gate times `lint` as one step, so only this line names the long pole;
 	// its cache fact says how much of a slow CI lint the dependency guard sent back to eslint (#6984).
-	process.stdout.write(timing_line(pair, GATE_TIMING_LABEL, [cache_fact(pair.eslint)]))
+	process.stdout.write(timing_line(pair, gate_labels.LINT_LABEL, [cache_fact(pair.eslint)]))
 
 	return exit_code
 }
