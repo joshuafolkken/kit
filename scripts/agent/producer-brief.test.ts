@@ -91,6 +91,14 @@ const FINISH_CALLS: ReadonlyArray<string> = [
 	'仕上げを進めて',
 	'コミットして',
 	'仕上げなさい',
+	'仕上げなきゃ',
+	'コミットしないと',
+	'仕上げないとね、進めて',
+	'コミットしなくちゃ',
+	'コミットしなくては',
+	'コミットしなよ',
+	'仕上げな',
+	'コミットずつ進めて',
 ]
 
 // The person's words negating the finish word itself.
@@ -110,6 +118,14 @@ const NEGATED_CALLS: ReadonlyArray<string> = [
 	'コミットしなくていい',
 	'コミットはまだ',
 	'仕上げは待って',
+	'仕上げるな',
+	'まだ仕上げるな',
+	'仕上げるのはやめて',
+	'仕上げるのは待って',
+	'仕上げるのはまだ',
+	'コミットするのはやめて',
+	'コミットしちゃだめ',
+	'仕上げは見送り',
 	'hold off on the commit',
 	'wait to finish',
 ]

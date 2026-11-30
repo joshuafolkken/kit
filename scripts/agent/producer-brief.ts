@@ -30,15 +30,18 @@ const FINISH_WORDS: ReadonlyArray<RegExp> = [
 // whether the user called the finish. A finish word is negated only where the negation governs it.
 // English: "don't" / "do not" / "not yet" / "never" / "hold off (on)" / "wait to|with|on" right before
 // it, or "not yet" after it within the clause. Japanese: one of the negative morphemes below right
-// after the finish stem, through at most two particles and a form of the verb "to do". A negation
-// elsewhere ("don't wait, commit it", or one that belongs to a later word) leaves the call standing.
-// The prohibitive particle counts only at a clause end (or before the emphatic particle), so the
-// polite imperative stays a call. The rows each phrase takes: `producer-brief.test.ts`.
+// after the finish stem (or its dictionary form), through at most two particles and a form of the
+// verb "to do". A negation elsewhere ("don't wait, commit it", or one that belongs to a later word)
+// leaves the call standing. The prohibitive particle counts only after a dictionary form and at a
+// clause end (or before the emphatic particle), so the polite and colloquial imperatives stay calls;
+// obligation forms stay calls too. The rows each phrase takes: `producer-brief.test.ts`.
+// Known limit: no list of negative forms is complete. A false refusal exits 1 with its reason and the
+// caller rephrases; a missed negation is caught by the main line, which decides whether the user called the finish.
 const NEGATIVE_MORPHEMES: ReadonlyArray<string> = [
-	'ない',
-	'なく',
+	'ない(?!と)',
+	'なく(?!ちゃ|ては)',
 	'なかっ',
-	'ず',
+	'ず(?!つ)',
 	'ぬ',
 	'まい',
 	'ません',
@@ -48,13 +51,19 @@ const NEGATIVE_MORPHEMES: ReadonlyArray<string> = [
 	'やめ',
 	'待っ',
 	'保留',
-	'な(?![^\\s、。,.!！?？よ])',
+	'だめ',
+	'ダメ',
+	'禁止',
+	'見送',
+	'控え',
+	'いらない',
+	'(?<=る)な(?![^\\s、。,.!！?？よ])',
 ]
 const NEGATED_FINISH: ReadonlyArray<RegExp> = [
 	/\b(?:don't|do not|not yet|never|hold off(?: on)?|wait (?:to|with|on))\s+(?:the\s+)?(?:commit|finish)\b/iu,
 	/\b(?:commit|finish)\b[^.,;:!?—]{0,12}\bnot yet\b/iu,
 	new RegExp(
-		`(?:仕上げ|コミット)[はをもの]{0,2}(?:し|する|さ|せ)?(?:${NEGATIVE_MORPHEMES.join('|')})`,
+		`(?:仕上げ|コミット)(?:る|する)?[はをもの]{0,2}(?:し(?:ちゃ|ては)?|する|さ|せ)?(?:${NEGATIVE_MORPHEMES.join('|')})`,
 		'u',
 	),
 ]
