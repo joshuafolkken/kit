@@ -7,8 +7,8 @@ import {
 	type PlanLine,
 } from './run-board-fit'
 
-// joshuafolkken/kit#4171: the 💻 section's parts give way after the rows under the notes and before any
-// note, its groups kept.
+// joshuafolkken/kit#4171: the 💻 section's parts give way after the finished and 🔗 waiting rows under
+// the notes, its groups kept; then the section whole, before the rows not yet started and any note.
 
 const { fit, whole } = run_board_fit
 const HEADER = ['state', 'clock']
@@ -51,24 +51,23 @@ describe('run_board_fit.fit processes', () => {
 		expect(fitted(lines.length)).toStrictEqual(lines)
 	})
 
-	it('cuts the rows not yet started first, keeping every part', () => {
+	it('cuts the parts of each group first, keeping the groups and the rows not yet started', () => {
 		const lines = fitted(whole(PARTS).length - LEGEND_ROWS - 1)
 
-		expect(lines).not.toContain('W')
-		expect(lines).toContain('    Chrome')
+		expect(lines).toContain('W')
+		expect(lines).not.toContain('    Chrome')
+		expect(lines).toStrictEqual(expect.arrayContaining(GROUPS))
 	})
 
-	it('cuts the parts of each group next, before any note, keeping the groups', () => {
-		const kept = [
-			...HEADER,
-			'',
-			'  1',
-			`${run_board_fit.ROW_INDENT}more 1`,
-			...GROUPS,
-			...NOTES.head,
-			'  new',
-			'  old',
-		]
+	it('cuts the section whole next, before the rows not yet started and any note', () => {
+		const kept = [...HEADER, '', '  1', ...NOTES.head, '  new', '  old', '', 'W', '  7']
+
+		expect(fitted(kept.length)).toStrictEqual(kept)
+	})
+
+	it('cuts the rows not yet started after the section, before any note', () => {
+		const more = `${run_board_fit.ROW_INDENT}more 1`
+		const kept = [...HEADER, '', '  1', more, ...NOTES.head, '  new', '  old']
 
 		expect(fitted(kept.length)).toStrictEqual(kept)
 	})

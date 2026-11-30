@@ -16,7 +16,10 @@ against its original prompt or comment and record it in the issue body:
 ```
 
 `issue:file` refuses an unsupported opt-out; a recorded user prohibition is preserved by the shared
-decision and also refuses a later `--apply`. The field shape is checked mechanically; the filer must
+decision and also refuses a later `--apply`. Such a filing also gets
+[`run:manual`](../labels-and-run-states.md#runmanual--a-person-starts-it).
+
+The field shape is checked mechanically; the filer must
 verify that the quote exists at the reference and actually prohibits automatic execution. A request
 to plan only is not such a prohibition. Do not invent a quotation or attribute an agent's inference
 to the user.
@@ -33,7 +36,8 @@ to apply: report it for clarification.
 
 An issue a `run:handoff` `fullrun` / `halfrun` / `prrun new` child files carries
 `handoff:implementing`, an excluded label: that run implements it, so neither the filing nor a later
-judgement opts it in. Only the hand-off marks in the environment decide it; a `fullrun new` typed
+judgement opts it in, and no unattended pickup takes it
+([labels](../labels-and-run-states.md#runmanual--a-person-starts-it)). Only the hand-off marks in the environment decide it; a `fullrun new` typed
 into a session directly leaves no mark and is judged as before.
 
 When that child's `run:handoff` into the issue's lane refuses or fails, the child ends: the label is lifted and the filing's `auto-ok`

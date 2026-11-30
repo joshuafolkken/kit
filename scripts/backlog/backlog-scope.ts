@@ -1,6 +1,7 @@
 import type { EpicNextResult } from '#scripts/epic/epic-report'
 import type { OpenIssueData } from '#scripts/git/git-schemas'
 import { AUTO_OK_LABEL, EPIC_LABEL, has_any_label } from '#scripts/issue/issue-labels'
+import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
 import { session_cite } from '#scripts/issue/session-cite'
 
 // Which open issues the backlog will not run, and why.
@@ -79,7 +80,7 @@ function opted_in_reason(issue: OpenIssueData, tracked: ReadonlyMap<number, numb
 	return epic === undefined ? OPTED_IN_UNPLACED_REASON : epic_tracked_reason(epic)
 }
 
-function label_reason(issue: OpenIssueData, tracked: ReadonlyMap<number, number>): string {
+function opt_in_reason(issue: OpenIssueData, tracked: ReadonlyMap<number, number>): string {
 	const is_opted_in = has_any_label(issue.labels, AUTO_OK_LABELS)
 
 	if (has_any_label(issue.labels, EPIC_LABELS)) {
@@ -87,6 +88,14 @@ function label_reason(issue: OpenIssueData, tracked: ReadonlyMap<number, number>
 	}
 
 	return is_opted_in ? opted_in_reason(issue, tracked) : NO_OPT_IN_REASON
+}
+
+// A label that refuses the pickup is named first: it outranks `auto-ok`, so opting the issue in
+// would start nothing.
+function label_reason(issue: OpenIssueData, tracked: ReadonlyMap<number, number>): string {
+	const labels = (issue.labels ?? []).map((label) => label.name)
+
+	return issue_pickup_refusal.reason_of(labels, issue.number) ?? opt_in_reason(issue, tracked)
 }
 
 // The exclusion is checked before the labels, because it is why the issue is here at all: an

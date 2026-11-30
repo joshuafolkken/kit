@@ -38,7 +38,7 @@ named issue must wait for another, record `blocked-by`** — the typed order doe
 (`backlog-drive-blocked.ts`). `pnpm josh backlog:plan #N1 #N2 …` renders the list.
 
 **A named issue that cannot finish parks and skips nothing**: the others run as they would have. One
-already closed or parked when offered is booked done. A `needs-human-review` named
+already closed, parked or `run:manual` (`docs/labels-and-run-states.md`) when offered is booked done. A `needs-human-review` named
 issue stops the whole run. **`--only` runs the named list and stops there, draining no pool** — a
 failed named issue skips nothing; the run stops once every named issue is done. A bare `--only` (no named issues) → `backlog-drive-named-offer.ts` → `only_idle`.
 
