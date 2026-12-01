@@ -26,6 +26,16 @@ function is_held(directory: string): boolean {
 	return read(directory).kind === 'held'
 }
 
-const lane_single_hold = { is_held, read }
+/**
+ * Whether no run has claimed the lane at `directory`: the record itself reads free, where `read`
+ * also answers free for a dispatched child's, a stale and an unreadable one (joshuafolkken/kit#9263).
+ */
+function is_unclaimed(directory: string): boolean {
+	const own = git_directory.own_git_directory(directory)
+
+	return own !== undefined && run_hold.read_hold(run_hold.hold_path(own)).kind === 'free'
+}
+
+const lane_single_hold = { is_held, is_unclaimed, read }
 
 export { lane_single_hold }

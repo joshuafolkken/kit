@@ -1,0 +1,7 @@
+{
+	"growth": {
+		"scripts.code_lines": 198
+	},
+	"reason": "The shared starting-run predicate (lane-starting.ts), its process and hold reads, the board and run:progress rows that draw it, and the decision row of a parked single run (run-board-parked-lane.ts) with its plan refresh",
+	"date": "2026-12-01"
+}

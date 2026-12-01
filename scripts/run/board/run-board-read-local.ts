@@ -58,19 +58,36 @@ async function span_events_here(
 type RootFields = Pick<LocalRead, 'singles' | 'ended_roots'>
 type SpanFields = Pick<
 	LocalRead,
-	'started_ms' | 'ended_ms' | 'scheduler_provider' | 'run_name' | 'stopped_single'
+	| 'started_ms'
+	| 'ended_ms'
+	| 'scheduler_provider'
+	| 'run_name'
+	| 'stopped_single'
+	| 'starting_single'
 >
+
+// What the board's own single run draws, each set only where it applies.
+function single_fields(
+	span: BoardSpan,
+): Pick<LocalRead, 'run_name' | 'stopped_single' | 'starting_single'> {
+	const run_name = run_board_single.name_of(span.invocation)
+	const stopped_single = run_board_single.stopped_of(span)
+	const starting_single = run_board_single.starting_of(span)
+
+	return {
+		...(run_name !== undefined && { run_name }),
+		...(stopped_single !== undefined && { stopped_single }),
+		...(starting_single !== undefined && { starting_single }),
+	}
+}
 
 // The span's own fields, with the root checkout's single runs beside it.
 function span_fields(span: BoardSpan, root: RootFields): SpanFields & RootFields {
-	const run_name = run_board_single.name_of(span.invocation)
-	const stopped_single = run_board_single.stopped_of(span)
 	const times = {
 		...root,
 		started_ms: span.started_ms,
 		ended_ms: span.ended_ms,
-		...(run_name !== undefined && { run_name }),
-		...(stopped_single !== undefined && { stopped_single }),
+		...single_fields(span),
 	}
 
 	if (span.scheduler_provider === undefined) return times

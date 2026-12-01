@@ -1,3 +1,4 @@
+import path from 'node:path'
 import { git_directory } from '#scripts/discovery/git-directory'
 import { lane_paths } from '#scripts/lane/lane-paths'
 import type { LaneStateRecord } from '#scripts/lane/lane-state'
@@ -34,7 +35,7 @@ function lane_record(issue: string): LaneStateRecord {
 	return { issue, state: 'running', changed_at: TAKEN_AT, changed_by: 'run:entry' }
 }
 
-// The root checkout's hold is read first and is free; the lane's, through its `.git` file, next.
+// The root checkout's hold is free; the lane's is read through its `.git` file.
 function arrange_lane(
 	record: LaneStateRecord,
 	own: string | undefined,
@@ -43,9 +44,11 @@ function arrange_lane(
 	arrange(NONE, undefined)
 	vi.spyOn(run_board_records, 'read_records').mockReturnValue([record])
 	vi.spyOn(git_directory, 'own_git_directory').mockReturnValue(own)
-	vi.spyOn(run_hold, 'read_hold')
-		.mockReturnValueOnce(FREE)
-		.mockReturnValueOnce(held({ is_fullrun: true, is_single_in_lane }))
+	vi.spyOn(run_hold, 'read_hold').mockImplementation((file) =>
+		file === run_hold.hold_path(LANE_GIT_DIRECTORY)
+			? held({ is_fullrun: true, is_single_in_lane })
+			: FREE,
+	)
 }
 
 afterEach(() => vi.restoreAllMocks())
@@ -332,11 +335,14 @@ describe('run_board_read.read_local beside a carried run — lane worktrees', ()
 			lane_record(String(ISSUE)),
 			lane_record(String(other)),
 		])
-		vi.spyOn(git_directory, 'own_git_directory').mockReturnValue(LANE_GIT_DIRECTORY)
-		vi.spyOn(run_hold, 'read_hold')
-			.mockReturnValueOnce(FREE)
-			.mockReturnValueOnce(held({ is_fullrun: true, is_single_in_lane: true }))
-			.mockReturnValueOnce(held({ issue: String(other), is_single_in_lane: true }))
+		// A lane's directory is named after its issue, which stands for its git directory.
+		const holds = new Map([
+			[run_hold.hold_path(String(ISSUE)), held({ is_fullrun: true, is_single_in_lane: true })],
+			[run_hold.hold_path(String(other)), held({ issue: String(other), is_single_in_lane: true })],
+		])
+
+		vi.spyOn(git_directory, 'own_git_directory').mockImplementation((lane) => path.basename(lane))
+		vi.spyOn(run_hold, 'read_hold').mockImplementation((file) => holds.get(file) ?? FREE)
 
 		const local = await run_board_read.read_local()
 

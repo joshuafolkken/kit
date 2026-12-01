@@ -20,6 +20,7 @@ import type {
 	RowReason,
 } from './run-board-layout-types'
 import { run_board_parked_decision } from './run-board-parked-decision'
+import { run_board_parked_lane } from './run-board-parked-lane'
 import { run_board_retry_wait } from './run-board-retry-wait'
 import { run_board_review_stop } from './run-board-review-stop'
 import { run_board_standing_waits } from './run-board-standing-waits'
@@ -197,8 +198,13 @@ function numbers_of(plan: BoardPlan): ReadonlySet<number> {
 }
 
 // The blockers a person acts on that no row of the board draws — the run's own rows and an earlier
-// run's lane working the blocker (`run-board-decision-rows.ts`).
-function blocker_rows(overlay: Overlay, earlier: ReadonlyArray<BoardRow>): Array<BoardRow> {
+// run's lane working the blocker (`run-board-decision-rows.ts`) — and the parked single runs no row
+// draws (`run-board-parked-lane.ts`).
+function blocker_rows(
+	overlay: Overlay,
+	earlier: ReadonlyArray<BoardRow>,
+	open_lanes: ReadonlySet<string> = new Set(),
+): Array<BoardRow> {
 	const { plan, statuses } = overlay
 	const drawn = new Set([
 		...numbers_of(plan),
@@ -206,7 +212,10 @@ function blocker_rows(overlay: Overlay, earlier: ReadonlyArray<BoardRow>): Array
 		...earlier.map((row) => row.number),
 	])
 
-	return run_board_decision_rows.rows_of(plan, drawn)
+	return [
+		...run_board_decision_rows.rows_of(plan, drawn),
+		...run_board_parked_lane.rows_of(plan, open_lanes, drawn),
+	]
 }
 
 // The plan row's reading of a planned child by number, for a touched ⏳ row with no blocker.
@@ -229,16 +238,18 @@ function row_read(overlay: Drawn): RowRead {
 	return { ...plan, titles: plan.context.titles, waits, held_of: held }
 }
 
-// What the layout reads beyond the plan and the statuses: each row's reason, and the earlier run's lanes.
+// What the layout reads beyond the plan and the statuses: each row's reason, the earlier run's lanes, and
+// the issues whose lane record is not ended.
 interface LayoutReads {
 	reason_of?: ReasonOf | undefined
 	earlier?: EarlierLanes | undefined
+	open_lanes?: ReadonlySet<string> | undefined
 }
 
 function layout_of(
 	input_plan: BoardPlan,
 	input_statuses: ReadonlyMap<number, ItemStatus>,
-	{ reason_of, earlier = run_board_earlier.NO_EARLIER }: LayoutReads = {},
+	{ reason_of, earlier = run_board_earlier.NO_EARLIER, open_lanes }: LayoutReads = {},
 ): BoardLayout {
 	const current = run_board_retry_wait.overlay_of(input_plan, input_statuses)
 	const { plan, statuses } = current
@@ -254,7 +265,7 @@ function layout_of(
 		queued: queued_entries(queue, overlay),
 		people: run_board_decision_rows.held(unreached_rows(overlay, true), plan),
 		unreached: unreached_rows(overlay, false),
-		blockers: blocker_rows(overlay, earlier_rows),
+		blockers: blocker_rows(overlay, earlier_rows, open_lanes),
 		earlier: earlier_rows,
 	}
 }

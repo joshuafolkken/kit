@@ -11,8 +11,11 @@ import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { lane_await } from './lane-await'
 import { lane_child_invocation } from './lane-child-invocation'
-import { lane_handed_child } from './lane-handed-child'
+import { lane_handed_child, type HandedRun } from './lane-handed-child'
+import { lane_process_table } from './lane-process-table'
 import { lane_process_trace } from './lane-process-trace'
+
+const START_MARGIN_MS = 2000
 
 // Issue numbers no real run carries, one per worker process, so a parallel run never matches another's.
 const ISSUE = `99${String(process.pid)}`
@@ -138,6 +141,55 @@ describe('lane_handed_child.trace — the hand-off command', () => {
 
 		expect(lane_handed_child.trace(`${ISSUE}0`)).toBe(PROCESS_ALIVE)
 		expect(lane_handed_child.trace(ISSUE)).toBe(PROCESS_NONE)
+	})
+})
+
+// joshuafolkken/kit#9263: the board reads the child off its `ps` snapshot, which escapes line feeds.
+async function handed_run(issue: string): Promise<HandedRun | undefined> {
+	return lane_handed_child.run_in((await lane_process_table.read_table()) ?? [], issue)
+}
+
+async function keyword_of(issue: string): Promise<string | undefined> {
+	const run = await handed_run(issue)
+
+	return run?.keyword
+}
+
+describe('lane_handed_child.run_in — a real process table', () => {
+	it('reads when the child’s process started', async () => {
+		const before_ms = Date.now()
+
+		await start(LONG_FLAG, prompt_for(`fullrun #${ISSUE}`))
+		const run = await handed_run(ISSUE)
+
+		// `ps` prints whole seconds.
+		expect(run?.started_ms).toBeGreaterThan(before_ms - START_MARGIN_MS)
+		expect(run?.started_ms).toBeLessThanOrEqual(Date.now() + START_MARGIN_MS)
+	})
+
+	it('reads the keyword of the child’s multi-line prompt until it ends', async () => {
+		const child = await start(LONG_FLAG, prompt_for(`halfrun #${ISSUE} merge`))
+
+		expect(await keyword_of(ISSUE)).toBe('halfrun')
+		expect(await keyword_of(`${ISSUE}0`)).toBeUndefined()
+		expect(await keyword_of(OTHER)).toBeUndefined()
+
+		await stop(child)
+
+		expect(await keyword_of(ISSUE)).toBeUndefined()
+	})
+
+	it('reads the keyword of the hand-off command opening the lane', async () => {
+		await start_command('josh.js', ...BRIEF_FLAG, `#${ISSUE}`)
+
+		expect(await keyword_of(ISSUE)).toBe('fullrun')
+	})
+
+	it('does not read a command that another child’s brief quotes', async () => {
+		await start(prompt_for(`fullrun #${ISSUE}0`, `node josh.js run:handoff fullrun ${ISSUE} now`))
+
+		expect(await keyword_of(`${ISSUE}0`)).toBe('fullrun')
+		expect(await keyword_of(ISSUE)).toBeUndefined()
 	})
 })
 

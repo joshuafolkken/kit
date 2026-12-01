@@ -244,6 +244,9 @@ A row withheld for a person leads with `🔗` and its blockers and carries no ac
 The 🙋 decision section draws the blocker a person acts on, one row per blocker (a `needs-human-merge` one with `🔏`), ending on the action and `(blocks #<N>, …)`, the children it holds.
 The action: `→ merge PR #<P>` for an open pull request (`→ find its PR for #<N>` for a merge wait with none), `→ publish` for a prepared filing, `→ decide` for another stop, `→ take into a run` for an issue outside the run.
 A blocker outside the run's scope gets a row of its own and counts in the header's people and the now line. A stopped row outside those sections still ends `🔗` and every standing blocker. A blocked `run:stalled` row ends `waiting on #<B>`.
+
+A parked single run — an open lane whose issue carries `needs-decision` and no other row draws — gets a 🙋 row until the label is cleared. After the board's run ended, the plan is read again every 120 s while a lane is open.
+
 Above the legend, the terminal board thanks the people who helped review kit, read from a published roster.
 
 While the run is at its `planning` stage, the one row it launches next — a named run's next declared issue, else the plan's first waiting row — leads with `📝 <time>` in place of any wait above; no other row draws it.
@@ -269,6 +272,8 @@ A stop-marked `halfrun` or `prrun` hold keeps its row, led by `✅`, no phase; i
 The section is headed `🏠 runs`, and the row names its command, faint before its title. The command is the one the record carries (`--fullrun`, `--prrun`, or none for a `halfrun`); an older `prrun` record without it reads as `fullrun`. An earlier run's lane (`🧳`) names none.
 
 Beside a backlogrun, every running or stopped single run — the root checkout's and each lane worktree's hold — is drawn as a row under one `🏠 runs` heading above the `🧵` lanes, each naming its command; the lanes heading's tallies count no lane and no `🔄` for them. The legend omits a stopped run's `✅`.
+
+A `run:handoff` run that has not claimed its lane yet is drawn from its living process, led by `🚀` (`scripts/lane/lane-starting.ts`).
 
 A running `fullrun` or `prrun` row ends on `🎯 HH:MM` and `+N′` read from the lane totals as a child's row is, `🎯 —` where none is measured — even beside a stopped or ended backlogrun, as it moves on its own; a stopped one draws none.
 

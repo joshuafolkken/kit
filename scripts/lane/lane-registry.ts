@@ -29,6 +29,8 @@ interface LaneInfo {
 	seat_held?: boolean
 	seat_owned?: boolean
 	seat_problem?: string
+	// A handed-off run was started here and has not claimed the lane (`lane-handed-child.ts`).
+	is_starting?: boolean
 	development_port: number | undefined
 	preview_port: number | undefined
 	// Where the delegated unit running this lane's child writes, or
