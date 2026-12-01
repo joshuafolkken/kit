@@ -48,7 +48,7 @@ function is_same_run(state: BoardState, data: BoardData): boolean {
 	return run_started_ms !== undefined && run_started_ms === data.starting_ms
 }
 
-// What the frame keeps from the last redraw: all of it on the same run, its lane claimed since or not,
+// What the frame keeps from the last redraw: all of it on the same run, its start moved since or not,
 // none on a different one, so no spinner, typing, sound or baseline of the previous run carries over.
 function view_for(state: BoardState, data: BoardData): BoardView {
 	return is_same_run(state, data) ? state : FRESH_VIEW

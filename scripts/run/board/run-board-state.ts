@@ -165,7 +165,7 @@ type Tick = (state: BoardState, ports: BoardPorts, pace?: Pace) => Promise<Board
 interface BoardData extends GatherRead {
 	// The start of the run the plan state was built for, so a run that begins draws nothing of the last.
 	run_started_ms: number | undefined
-	// The start the same run was drawn from before it claimed its lane (`run-board-claimed.ts`).
+	// The start the same run was drawn from before its start moved (`run-board-claimed.ts`).
 	starting_ms?: number | undefined
 	plan: BoardPlan | undefined
 	// The titles and labels drawn before this board's first plan lands — the last board's snapshot.

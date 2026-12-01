@@ -56,11 +56,11 @@ interface Followed {
 	local: LocalRead | undefined
 }
 
-// Whether `local` is the followed run, the first one drawn or one that claimed its lane since.
+// Whether `local` is the followed run, its start moved since or not, or the first one drawn.
 function is_followed({ local: last }: Followed, local: LocalRead): boolean {
 	if (last === undefined || last.started_ms === local.started_ms) return true
 
-	return run_board_claimed.is_claim_of(last, local)
+	return run_board_claimed.has_start_moved(last, local)
 }
 
 // Pushes one frame, answering whether the run is still going: no run sends nothing, and an ended run's

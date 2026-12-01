@@ -65,7 +65,7 @@ function saved_for(
 
 // The data of the run on screen, over the reads just taken; a different run starts its plan state
 // from what the last board on it kept, or from nothing, so no row or count of the previous run is
-// drawn over the new one. A run that claimed its lane keeps its data under its new start.
+// drawn over the new one. A starting run whose start moved keeps its data under the new one.
 function data_for(
 	data: BoardData,
 	read: GatherRead,
@@ -76,7 +76,7 @@ function data_for(
 
 	if (data.run_started_ms === run_started_ms) return { ...data, ...read }
 
-	if (run_board_claimed.is_claim_of(data.local, local)) {
+	if (run_board_claimed.has_start_moved(data.local, local)) {
 		return { ...data, ...read, run_started_ms, starting_ms: data.run_started_ms }
 	}
 

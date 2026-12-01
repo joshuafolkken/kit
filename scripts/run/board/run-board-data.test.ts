@@ -106,6 +106,20 @@ describe('run_board_data.step across a claim', () => {
 		}
 	})
 
+	it('keeps the data while a run still starting moves its start, then claims', async () => {
+		const moved: GatherRead = {
+			...READ,
+			local: { ...RUN, starting_single: ISSUE, started_ms: START + 1 },
+		}
+		const first = await settled(FRESH_DATA, STARTING, ports_with())
+		const later = await step(first, moved, at)
+		const claimed = await step(later, CLAIMED, at)
+
+		expect(later).toMatchObject({ run_started_ms: START + 1, starting_ms: START })
+		expect(claimed).toMatchObject({ run_started_ms: NEXT_RUN_MS, starting_ms: START + 1 })
+		expect(claimed.plan).toBe(first.plan)
+	})
+
 	it('forgets the old start on a different run', async () => {
 		const first = await settled(FRESH_DATA, STARTING, ports_with())
 		const claimed = await step(first, CLAIMED, at)
