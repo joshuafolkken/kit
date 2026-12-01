@@ -42,6 +42,7 @@ interface WireSlow extends Pick<GatherRead, 'read_failed_ms' | 'read_error'> {
 	is_posted: boolean
 	is_displayed?: boolean | undefined
 	run_started_ms?: number | undefined
+	starting_ms?: number | undefined
 	cue?: WireCue | undefined
 }
 
@@ -110,6 +111,7 @@ function slow_of(round: BoardGather, cue: WireCue | undefined, mask: Mask): Part
 	return {
 		is_posted: true,
 		run_started_ms: data.run_started_ms,
+		starting_ms: data.starting_ms,
 		cue,
 		...failure,
 		...frame_part(round, mask),
@@ -178,7 +180,8 @@ function reassemble(wire: WireRound, cue: CueName | undefined): BoardGather {
 	const read = read_of(wire)
 
 	if (!wire.is_posted) return read
-	const data = { ...FRESH_POST, run_started_ms: wire.run_started_ms }
+	const { run_started_ms, starting_ms } = wire
+	const data = { ...FRESH_POST, run_started_ms, starting_ms }
 
 	return { ...read, data, display: display_of(wire, read, cue) }
 }

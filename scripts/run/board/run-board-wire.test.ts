@@ -64,6 +64,19 @@ describe('run_board_wire — the display data comes back as it went', () => {
 	})
 })
 
+// joshuafolkken/kit#9263: the board keeps its view across a claim by the start the run had before it.
+describe('run_board_wire — the start before the claim', () => {
+	it('crosses beside the run’s own start', async () => {
+		const { data, ...round } = await framed_round()
+
+		if (data === undefined) throw new Error('the round carries no data')
+		const claimed = { ...data, run_started_ms: 2, starting_ms: 1 }
+		const back = run_board_wire.reassemble(across({ ...round, data: claimed }), undefined)
+
+		expect(back.data).toMatchObject({ run_started_ms: 2, starting_ms: 1 })
+	})
+})
+
 describe('run_board_wire — what crosses beside the frame', () => {
 	it('says a round no worker posted as not posted, and reads it back with no data', async () => {
 		const read: BoardGather = { ...(await framed_round()), data: undefined, display: undefined }

@@ -21,7 +21,7 @@ import {
 // board never waits on them**: each read is launched and folded in on the redraw after it lands, so
 // the clock keeps moving while GitHub answers; one plain frame waits for them. A failed plan read
 // keeps the previous plan on screen and says when it failed. A run that ended keeps its plan as it
-// last read.
+// last read while no lane is open.
 
 const PLAN_RETRY_MS = run_progress.DECLINE_RETRY_SECONDS * MS_PER_SECOND
 // A rejected closed read answers nothing closed and not whole, so it is asked again.
@@ -77,11 +77,18 @@ function is_read_early(state: BoardData, gather: Gather): boolean {
 	return has_untitled_lane(state, gather) || has_new_add(state, gather)
 }
 
-// An ended run's plan is read until it lands once, then held; a read in flight is not launched again.
-// A lane with no title, or an issue just added, is read for at once rather than after the interval.
+// An ended run's plan, once it landed, is held — unless a lane is still open: a single run parked in
+// one is drawn off its issue's label, which comes and goes after the end (joshuafolkken/kit#9263).
+function is_plan_held(state: BoardData, { local }: Gather): boolean {
+	if (local.ended_ms === undefined || state.fetched_ms === undefined) return false
+
+	return (local.closing?.size ?? 0) === 0
+}
+
+// A read in flight is not launched again. A lane with no title, or an issue just added, is read for at
+// once rather than after the interval.
 function is_plan_due(state: BoardData, gather: Gather): boolean {
-	if (state.plan_fetch !== undefined) return false
-	if (gather.local.ended_ms !== undefined && state.fetched_ms !== undefined) return false
+	if (state.plan_fetch !== undefined || is_plan_held(state, gather)) return false
 
 	return is_due(state.attempted_ms, PLAN_RETRY_MS, gather.now_ms) || is_read_early(state, gather)
 }

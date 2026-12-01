@@ -12,7 +12,9 @@ const QUOTE_FLAG = '--tests-now-quote'
 // The user called for the finish, gave a commit instruction or typed an implementing keyword: this
 // producer runs the finish (`prompts/collaboration-workflow/principles.md` → "consult-vs-execute").
 const FINISH_FLAG = '--finish-quote'
-const USAGE = `usage: pnpm josh producer:brief <name> [${QUOTE_FLAG} | ${FINISH_FLAG} "<the user's words>"]`
+// After the finish quote: the finish carries its verdict to the run instead of handing over unverified.
+const CARRY_FLAG = '--carry'
+const USAGE = `usage: pnpm josh producer:brief <name> [${QUOTE_FLAG} "<the user's words>" | ${FINISH_FLAG} "<the user's words>" [${CARRY_FLAG}]]`
 const REFUSAL =
 	`josh producer:brief: ${QUOTE_FLAG} does not carry the user's own request for the tests and the ` +
 	'gate now (「テストと gate も」, "tests and the gate too") — pass their words bare. The main ' +
@@ -109,28 +111,65 @@ function tests_now(quote: string): ReadonlyArray<string> {
 	]
 }
 
-function finish(quote: string): ReadonlyArray<string> {
+// The finish's two depths (`.claude/agents/producer.md` → the finish); the main line picks one before
+// the finish starts (`principles.md` → "consult-vs-execute").
+const CARRY_LINES: ReadonlyArray<string> = [
+	"Depth: finish (carry) — `main` merged, related tests, refactor, spell-check words and docs regeneration, `pnpm josh gate --whole-tree` green; the review's findings come back to you to fix; end with `pnpm josh wip:verdict --record`.",
+	'- A total grew → return its growth and wait for the owner\'s approval, quoted in this brief or a later request. Then checkpoint, run `pnpm josh metrics --accept --reason "<why>"` and checkpoint the record: before `pnpm josh gate --whole-tree`, the review and `pnpm josh wip:verdict`. Changed growth needs a new approval.',
+	'- Leave the run only take-in, PR and merge. Anything else left (only what a person must do, or what the user deferred) → list it in the reply.',
+]
+const UNVERIFIED_LINES: ReadonlyArray<string> = [
+	'Depth: finish (hand over unverified) — related tests, refactor, spell-check words and docs regeneration, `pnpm josh lint:related` and `pnpm josh cspell:dot`; no `pnpm josh gate`, no review and no full unit suite: the run gates and reviews once.',
+	'- Leave the run take-in, the gate, the review, PR and merge; the report says the gate and the review did not run. Anything else left (only what a person must do, or what the user deferred) → list it in the reply.',
+]
+
+function finish_lines(quote: string, depth: ReadonlyArray<string>): ReadonlyArray<string> {
+	const [head = '', ...rest] = depth
+
 	return [
-		`- This is the finish — the user: "${words_of(quote)}". Run it as \`.claude/agents/producer.md\` states (the finish): tests, refactor, spell-check words and docs regeneration, \`pnpm josh gate\` green; the review's findings come back to you to fix.`,
-		'- A total grew → return its growth and wait for the owner\'s approval, quoted in this brief or a later request. Then checkpoint, run `pnpm josh metrics --accept --reason "<why>"` and checkpoint the record: before `pnpm josh gate --whole-tree`, the review and `pnpm josh wip:verdict`. Changed growth needs a new approval.',
-		'- Leave the run only take-in, PR and merge. Anything else left (only what a person must do, or what the user deferred) → list it in the reply.',
+		`- This is the finish — the user: "${words_of(quote)}". Run it as \`.claude/agents/producer.md\` states (the finish). ${head}`,
+		...rest,
 	]
 }
 
+function finish_unverified(quote: string): ReadonlyArray<string> {
+	return finish_lines(quote, UNVERIFIED_LINES)
+}
+
+function finish_carry(quote: string): ReadonlyArray<string> {
+	return finish_lines(quote, CARRY_LINES)
+}
+
+const FINISH_RULE: QuoteRule = {
+	accepts: is_finish,
+	refusal: FINISH_REFUSAL,
+	lines: finish_unverified,
+}
+const CARRY_RULE: QuoteRule = { ...FINISH_RULE, lines: finish_carry }
+
 const QUOTES: ReadonlyMap<string, QuoteRule> = new Map([
 	[QUOTE_FLAG, { accepts: unasked_filing.is_tests_now, refusal: REFUSAL, lines: tests_now }],
-	[FINISH_FLAG, { accepts: is_finish, refusal: FINISH_REFUSAL, lines: finish }],
+	[FINISH_FLAG, FINISH_RULE],
 ])
 
-// Nothing after the name — no quote — or one flag with its one value; undefined for anything else.
+// The rule a flag takes, with `--carry` after the finish quote alone; undefined for anything else.
+function rule_of(flag: string, depth: ReadonlyArray<string>): QuoteRule | undefined {
+	if (depth.length === 0) return QUOTES.get(flag)
+	const is_carry = depth.length === 1 && depth[0] === CARRY_FLAG
+
+	return flag === FINISH_FLAG && is_carry ? CARRY_RULE : undefined
+}
+
+// Nothing after the name — no quote — or one flag with its one value (the finish quote may add
+// `--carry`); undefined for anything else.
 function quoted_of(rest: ReadonlyArray<string>): Pick<BriefRequest, 'quote'> | undefined {
 	if (rest.length === 0) return { quote: undefined }
-	const [flag = '', ...values] = rest
-	const rule = QUOTES.get(flag)
+	const [flag = '', words, ...depth] = rest
+	const rule = rule_of(flag, depth)
 
-	if (rule === undefined || values.length !== 1) return undefined
+	if (rule === undefined || words === undefined) return undefined
 
-	return { quote: { words: values.join(''), rule } }
+	return { quote: { words, rule } }
 }
 
 function request_of(argv: ReadonlyArray<string>): BriefRequest | undefined {
@@ -158,7 +197,7 @@ function brief(request: BriefRequest): string {
 	return [
 		'Producer brief — standing part. Append the goal and the investigation conclusion.',
 		`branch: wip/${name}`,
-		'- This branch carries every no-filing request of the session; a new branch only on the user’s instruction.',
+		'- Build on this branch only. The main line picks the branches so the last deliverable lands on main soonest; another branch is never yours to open.',
 		`- Start, checkpoint (\`pnpm josh git:checkpoint ${name} "<what>"\`) and reply as \`.claude/agents/producer.md\` states ("Checkpoint your own work branch", "Reply with").`,
 		'- After each finished request: checkpoint, then report it; a report with uncommitted changes is refused (SubagentStop hook).',
 		'- Delete a file with `pnpm josh git:remove <path>` as `.claude/agents/producer.md` states ("Delete a file").',

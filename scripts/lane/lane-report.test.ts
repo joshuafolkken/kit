@@ -30,13 +30,25 @@ function lane(overrides: Partial<LaneInfo> = {}): LaneInfo {
 	}
 }
 
+const SEAT_RELEASED = 'seat released'
+const PROBLEM = 'ownership unreadable'
 const UNREADABLE = { seat: undefined, development_port: undefined, preview_port: undefined }
 
 it('distinguishes a released seat and unreadable ownership from an active reservation', () => {
-	const problem = 'ownership unreadable'
+	expect(lane_report.describe_lane(lane({ seat_held: false }))).toContain(SEAT_RELEASED)
+	expect(lane_report.describe_lane(lane({ seat_problem: PROBLEM }))).toContain(PROBLEM)
+})
 
-	expect(lane_report.describe_lane(lane({ seat_held: false }))).toContain('seat released')
-	expect(lane_report.describe_lane(lane({ seat_problem: problem }))).toContain(problem)
+// joshuafolkken/kit#9263: a started run that has not claimed its lane read `seat released`.
+it('tells a starting run from a released seat, after a stranded lane and unreadable ownership', () => {
+	const starting = { seat_held: false, is_starting: true }
+
+	expect(lane_report.lane_state(lane(starting))).toBe('starting')
+	expect(lane_report.lane_state(lane({ ...starting, is_starting: false }))).toBe(SEAT_RELEASED)
+	expect(lane_report.lane_state(lane({ ...starting, seat_problem: PROBLEM }))).toBe(PROBLEM)
+	expect(lane_report.lane_state(lane({ ...starting, is_stranded: true }))).toBe(
+		lane_report.STRANDED_STATE,
+	)
 })
 
 describe('listing the open lanes', () => {

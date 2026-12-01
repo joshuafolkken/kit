@@ -15,7 +15,7 @@ describe('principles.md points at the hook that enforces the consultation shell'
 	const principles = read_topic('principles.md')
 
 	it('names the enforcing hook', () => {
-		expect(principles).toContain('`scripts/hooks/implementation-shell.ts` が強制する')
+		expect(principles).toContain('→ `scripts/hooks/implementation-shell.ts`')
 	})
 
 	it.each(['`pnpm view`', '`-X GET`', 'リダイレクト'])(NOT_RESTATED, (marker) => {

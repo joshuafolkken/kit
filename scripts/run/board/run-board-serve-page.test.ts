@@ -38,6 +38,11 @@ describe('run_board_serve_page', () => {
 		expect(page).toContain('if (client === undefined) no_client()\nelse attach_client()')
 	})
 
+	// The board's own width provider (`run-board-web-widths.ts`) lays the cells out, in the bundle.
+	it('loads no Unicode 11 width addon', () => {
+		expect(run_board_serve_page.page_of(BUNDLE_PATH)).not.toMatch(/unicode11/iu)
+	})
+
 	it('keeps its own store key and version, and sends nothing but draw', () => {
 		const page = run_board_serve_page.page_of(BUNDLE_PATH)
 

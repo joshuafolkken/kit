@@ -18,15 +18,21 @@ const STRANDED_STATE = 'stranded'
 // A live lane whose `.env` cannot be read. It is shown rather than hidden, because it is what stops
 // the next `lane:open` — a state nobody could see would look like an unexplained refusal.
 const UNREADABLE_STATE = 'unreadable'
+const STARTING_STATE = 'starting'
 const UNKNOWN_VALUE = '-'
 const COLUMN_SEPARATOR = '  '
 
-function lane_state(lane: LaneInfo): string {
-	if (lane.is_stranded) return STRANDED_STATE
-	if (lane.seat_problem !== undefined) return lane.seat_problem
+function seat_state(lane: LaneInfo): string {
+	if (lane.is_starting === true) return STARTING_STATE
 	if (lane.seat_held === false) return 'seat released'
 
 	return lane.seat === undefined ? UNREADABLE_STATE : OPEN_STATE
+}
+
+function lane_state(lane: LaneInfo): string {
+	if (lane.is_stranded) return STRANDED_STATE
+
+	return lane.seat_problem ?? seat_state(lane)
 }
 
 function value_or_unknown(value: number | undefined): string {

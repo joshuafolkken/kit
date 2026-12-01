@@ -144,6 +144,7 @@ function planned_layout(
 	return run_board_layout.layout_of({ ...plan, now_ms }, statuses, {
 		reason_of,
 		earlier: earlier_here(local),
+		open_lanes: local.closing,
 	})
 }
 

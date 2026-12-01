@@ -18,6 +18,8 @@ interface BoardSpan {
 	ended_ms: number | undefined
 	// A single run's session transcript, as its hold records it (`run-board-single.ts`).
 	transcript?: string | undefined
+	// Set on a handed-off single run that has not claimed its lane (joshuafolkken/kit#9263).
+	is_starting?: boolean | undefined
 }
 
 const { moment_of } = run_event_scope

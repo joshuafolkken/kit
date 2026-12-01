@@ -83,7 +83,7 @@ describe('run_board_render.render an empty queue', () => {
 		const queued = lines.indexOf(EMPTY_QUEUED)
 
 		expect(queued).not.toBe(-1)
-		expect(lines.slice(queued, queued + 3)).toStrictEqual([EMPTY_QUEUED, '', rule('🪢 waiting 1')])
+		expect(lines.slice(queued, queued + 3)).toStrictEqual([EMPTY_QUEUED, '', rule('🎀 waiting 1')])
 	})
 
 	it('draws no empty decision, waiting or done heading', () => {

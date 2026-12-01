@@ -12,6 +12,7 @@ const BASE: StopContext = {
 	notified: false,
 	message: '',
 	prompt: undefined,
+	notice_turn: false,
 	stop_hook_active: false,
 	cut_pending: false,
 	filed: false,

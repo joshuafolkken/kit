@@ -10,6 +10,7 @@ import { run_board_serve_host } from './run-board-serve-host'
 const { is_own_origin, request_reply, socket_refusal } = run_board_serve
 const HOST = '127.0.0.1:7373'
 const OTHER_SITE = 'https://example.com'
+const TEXT = 'text/plain; charset=utf-8'
 
 describe('run_board_serve.is_own_origin', () => {
 	it('takes the page the server itself served', () => {
@@ -38,11 +39,11 @@ describe('run_board_serve.is_own_origin', () => {
 const REBIND = 'rebind.attacker:8080'
 const ALLOWED = run_board_serve_host.allowed_of({ port: 7373, host: '127.0.0.1', allow_hosts: [] })
 
-function request_to(host: string): IncomingMessage {
+function request_to(host: string, url = '/nothing-here'): IncomingMessage {
 	const request = new IncomingMessage(new Socket())
 
 	request.headers = { host }
-	request.url = '/nothing-here'
+	request.url = url
 
 	return request
 }
@@ -51,7 +52,7 @@ describe('run_board_serve — a rebinding page', () => {
 	it('is answered 403 with the refusal in plain text, before any path is read', async () => {
 		const reply = await request_reply(request_to(REBIND), ALLOWED)
 
-		expect(reply).toMatchObject({ status: 403, type: 'text/plain; charset=utf-8' })
+		expect(reply).toMatchObject({ status: 403, type: TEXT })
 		expect(String(reply.body)).toContain(`--allow-host rebind.attacker`)
 	})
 
@@ -74,5 +75,21 @@ describe('run_board_serve — a rebinding page', () => {
 		const refusal = socket_refusal({ origin: OTHER_SITE, req: request_to(HOST) }, ALLOWED)
 
 		expect(refusal).toMatch(/a page from another site is not served/u)
+	})
+})
+
+// The board's own width provider replaced xterm.js's Unicode 11 addon: the addon is served no more,
+// while the xterm.js files the page loads still are.
+describe('run_board_serve — the xterm.js assets', () => {
+	it.each(['/addon-unicode11.js', '/addon-unknown.js'])('answers %s 404', async (asset) => {
+		const reply = await request_reply(request_to(HOST, asset), ALLOWED)
+
+		expect(reply).toMatchObject({ status: 404, type: TEXT })
+	})
+
+	it.each(['/xterm.js', '/addon-fit.js'])('serves %s', async (asset) => {
+		const reply = await request_reply(request_to(HOST, asset), ALLOWED)
+
+		expect(reply).toMatchObject({ status: 200, type: 'text/javascript; charset=utf-8' })
 	})
 })

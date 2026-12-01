@@ -84,10 +84,6 @@ const ASSETS: ReadonlyMap<string, Asset> = new Map([
 	['/xterm.css', { module: '@xterm/xterm/css/xterm.css', type: STYLE }],
 	['/addon-fit.js', { module: '@xterm/addon-fit/lib/addon-fit.js', type: SCRIPT }],
 	['/addon-webgl.js', { module: '@xterm/addon-webgl/lib/addon-webgl.js', type: SCRIPT }],
-	[
-		'/addon-unicode11.js',
-		{ module: '@xterm/addon-unicode11/lib/addon-unicode11.js', type: SCRIPT },
-	],
 ])
 const NOT_KEPT = 'no-store'
 const KEPT = 'public, max-age=31536000, immutable'

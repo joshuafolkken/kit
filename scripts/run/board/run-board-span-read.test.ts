@@ -70,11 +70,12 @@ describe('run_board_span_read.span_here — a single run', () => {
 	it('keeps the carried run drawn and reads the held single run beside it', async () => {
 		arrange({ kind: 'carried', carry: CARRY }, undefined)
 		const spans_here = vi.spyOn(run_board_single, 'spans_here').mockResolvedValue([SINGLE])
-		const here = await run_board_span_read.span_here(REPOSITORY, undefined)
+		const table = vi.fn(async () => [])
+		const here = await run_board_span_read.span_here(REPOSITORY, table)
 
 		expect(here).toMatchObject({ carry: CARRY, singles: [SINGLE] })
 		expect(here.span).not.toStrictEqual(SINGLE)
-		expect(spans_here).toHaveBeenCalledWith(true)
+		expect(spans_here).toHaveBeenCalledWith(true, table)
 	})
 
 	it('draws the held single run where the carry record is unreadable', async () => {

@@ -1,3 +1,4 @@
+import { run_board_labels } from './run-board-labels'
 import {
 	run_board_layout,
 	type BoardLayout,
@@ -18,7 +19,10 @@ import { run_board_status, type ItemStatus } from './run-board-status'
 // `prrun` a stop ended keeps its row, stopped at its stop: its next step is still to come
 // (joshuafolkken/kit#7710). Its row is built from the hold, not the events, which still read it running.
 
-type RootRead = Pick<LocalRead, 'singles' | 'ended_roots' | 'lane_states' | 'stopped_single'>
+type RootRead = Pick<
+	LocalRead,
+	'singles' | 'ended_roots' | 'lane_states' | 'stopped_single' | 'starting_single'
+>
 
 const { single_name_of } = run_board_single_row
 
@@ -35,6 +39,16 @@ function ended_status(run: EndedRoot, state: EndState): ItemStatus {
 	return { state, started_ms: run.started_ms, ended_ms: run.ended_ms }
 }
 
+// A run that has not claimed its lane leads with 🚀 (joshuafolkken/kit#9263). It has reached no phase:
+// the one its launch event reads would be drawn in 🚀's place.
+function with_starting(row: BoardRow): BoardRow {
+	const reason = { icon: run_board_labels.WAIT_ICONS.starting }
+
+	if (row.status === undefined) return { ...row, reason }
+
+	return { ...row, reason, status: { ...row.status, track: undefined, phase_ms: undefined } }
+}
+
 function live_row(root: RootRun, local: RootRead, read: RowRead): BoardRow | undefined {
 	if (root.stopped !== undefined) {
 		return row_of(root.issue, ended_status(root.stopped, 'stopped'), read)
@@ -44,8 +58,9 @@ function live_row(root: RootRun, local: RootRead, read: RowRead): BoardRow | und
 	// hold already says this run is live, so its row is drawn whichever it is (joshuafolkken/kit#9242).
 	const lanes = { ...local.lane_states, earlier: new Map(), unknown: [] }
 	const status = run_board_status.statuses_of(root.events, lanes).get(root.issue)
+	const row = status === undefined ? undefined : row_of(root.issue, status, read)
 
-	return status === undefined ? undefined : row_of(root.issue, status, read)
+	return row !== undefined && root.is_starting === true ? with_starting(row) : row
 }
 
 // Every live single run's row, named by its command, in the order the checkouts were read
@@ -110,14 +125,16 @@ function without_singles(layout: BoardLayout): BoardLayout {
 	}
 }
 
-// The board's own single run, where a stop ended it, replaces the row its events read.
+// The board's own single run: where a stop ended it, its row replaces the one its events read; where it
+// has not claimed its lane, its row is drawn starting.
 function layout_of(layout: BoardLayout, local: RootRead, read: RowRead): BoardLayout {
 	const merged = active_of(layout.active, local.ended_roots ?? [], 'merged', read)
 	const own = local.stopped_single === undefined ? [] : [local.stopped_single]
+	const active = active_of(merged, own, 'stopped', read)
 
 	return without_singles({
 		...layout,
-		active: active_of(merged, own, 'stopped', read),
+		active: active.map((row) => (row.number === local.starting_single ? with_starting(row) : row)),
 		...live_of(local, read),
 	})
 }
