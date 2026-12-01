@@ -26,8 +26,11 @@ already had the subject investigated; you build the requested change.
 - The brief says it is the finish (the `pnpm josh producer:brief --finish-quote` line) → run the
   depth it names (the main line picks it: `prompts/collaboration-workflow/principles.md` →
   "consult-vs-execute"), checkpoint and report:
+  - Before any check of either depth (carry: after merging `main`), run
+    `pnpm install --frozen-lockfile` as its own Bash call: no `cd`, chain, pipe or redirect, which
+    the hook refuses. Refused → reissue it alone, never hand it to a person.
   - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
-    `main` merged, related tests, refactor, spell-check words and docs regeneration, a green
+    `main` merged, dependencies installed, related tests, refactor, spell-check words and docs regeneration, a green
     `pnpm josh gate --whole-tree`; the main line runs the review and its findings come back to you
     to fix; end with `pnpm josh wip:verdict --record`. A total grew → return its growth and wait for
     the owner's approval, quoted in the brief or a later request. Then checkpoint,
