@@ -5,8 +5,10 @@ import { describe, expect, it } from 'vitest'
 const CONFIG_PATH = path.resolve(import.meta.dirname, '../../osv-scanner.toml')
 const CONFIG = readFileSync(CONFIG_PATH, 'utf8')
 const ENTRY_HEADER = '[[IgnoredVulns]]'
-const ADVISORY_ID = 'GHSA-fc5q-39xc-vjpf'
-const EXPIRY = '2026-12-02'
+const EXPECTED_ENTRIES = [
+	{ id: 'GHSA-fc5q-39xc-vjpf', expiry: '2026-12-02' },
+	{ id: 'GHSA-ghv9-86vm-4v8m', expiry: '2026-12-02T18:50:00Z' },
+]
 
 function read_entries(): Array<string> {
 	return CONFIG.split(ENTRY_HEADER).slice(1)
@@ -19,25 +21,25 @@ function read_value(entry: string, key: string): string | undefined {
 }
 
 describe('osv-scanner.toml', () => {
-	it('ignores exactly one advisory', () => {
-		expect(read_entries()).toHaveLength(1)
+	it('ignores exactly two advisories', () => {
+		expect(read_entries()).toHaveLength(EXPECTED_ENTRIES.length)
 	})
 
-	it('ignores only the picomatch advisory GHSA-fc5q-39xc-vjpf', () => {
-		const [entry = ''] = read_entries()
+	it('ignores only the picomatch and cross-spawn advisories, in order', () => {
+		const ids = read_entries().map((entry) => read_value(entry, 'id'))
 
-		expect(read_value(entry, 'id')).toBe(`"${ADVISORY_ID}"`)
+		expect(ids).toStrictEqual(EXPECTED_ENTRIES.map((expected) => `"${expected.id}"`))
 	})
 
-	it('expires the ignore on the decided date as a TOML date', () => {
-		const [entry = ''] = read_entries()
+	it('expires each ignore on the decided TOML date or datetime', () => {
+		const expiries = read_entries().map((entry) => read_value(entry, 'ignoreUntil'))
 
-		expect(read_value(entry, 'ignoreUntil')).toBe(EXPIRY)
+		expect(expiries).toStrictEqual(EXPECTED_ENTRIES.map((expected) => expected.expiry))
 	})
 
-	it('states a non-empty reason', () => {
-		const [entry = ''] = read_entries()
-
-		expect(read_value(entry, 'reason')).toMatch(/^".+"$/u)
+	it('states a non-empty reason for each ignore', () => {
+		for (const entry of read_entries()) {
+			expect(read_value(entry, 'reason')).toMatch(/^".+"$/u)
+		}
 	})
 })
