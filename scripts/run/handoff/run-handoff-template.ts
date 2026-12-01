@@ -1,4 +1,5 @@
 import { issue_body_keys } from '#scripts/issue/issue-body-keys'
+import { markdown_section } from '#scripts/issue/markdown-section'
 import { plan_consumers_section } from '#scripts/issue/plan-consumers-section'
 import { run_headless_keys } from '#scripts/run/run-headless-keys'
 import { split_assess } from '#scripts/split/split-assess'
@@ -66,8 +67,9 @@ function text(): string {
 	].join('\n')
 }
 
+// A declaration quoted in a code fence is an example.
 function is_investigated(brief: string): boolean {
-	return brief.split('\n').some((raw) => DECLARED.has(raw.trim()))
+	return markdown_section.unfenced_lines(brief).some((raw) => DECLARED.has(raw.trim()))
 }
 
 // The mark the investigation guard stands down on: a `kickoff` whose brief declares it, nothing else.

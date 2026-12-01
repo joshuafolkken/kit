@@ -2,6 +2,7 @@ import { escape_reason_lint } from '#scripts/issue/escape-reason-lint'
 import { issue_body_keys } from '#scripts/issue/issue-body-keys'
 import { issue_classification } from '#scripts/issue/issue-classification'
 import { plan_consumers_section } from '#scripts/issue/plan-consumers-section'
+import { size_estimate } from '#scripts/issue/size-estimate'
 import { run_headless_keys } from '#scripts/run/run-headless-keys'
 import { describe, expect, it } from 'vitest'
 import type { WorkflowHandoff } from './run-handoff-args'
@@ -11,6 +12,7 @@ import { run_handoff_template } from './run-handoff-template'
 
 const DECLARED_JA = '- 調査済み: はい'
 const DECLARED_EN = '- Investigated: yes'
+const DECLARED_NO = '- 調査済み: いいえ'
 const PLAIN_BRIEF = 'Agreed brief'
 
 function handoff_of(keyword: WorkflowHandoff['keyword']): WorkflowHandoff {
@@ -76,6 +78,34 @@ describe('run_handoff_template.text — the lines each kind files', () => {
 	})
 })
 
+// The no-split line is the one that excuses an estimate over the cap, so left unfilled it excuses none.
+describe('run_handoff_template.text — the no-split line over the cap', () => {
+	const SIZE = issue_body_keys.prefix('size')
+	const NO_SPLIT = issue_body_keys.prefix('no_split_reason')
+
+	function over_cap_body(reason: string | undefined): string {
+		return run_handoff_template
+			.text()
+			.split('\n')
+			.map((line) => {
+				if (line.startsWith(SIZE)) return `${SIZE} ${issue_body_keys.size_value('30', '600')}`
+
+				return reason !== undefined && line.startsWith(NO_SPLIT) ? `${NO_SPLIT} ${reason}` : line
+			})
+			.join('\n')
+	}
+
+	it('is refused when it is left unfilled', () => {
+		expect(size_estimate.guide_problem(over_cap_body(undefined), undefined)).toContain('the cap')
+	})
+
+	it('passes with a real reason', () => {
+		const body = over_cap_body(`${issue_body_keys.value('cannot_split')} — one deliverable`)
+
+		expect(size_estimate.guide_problem(body, undefined)).toBeUndefined()
+	})
+})
+
 describe('run_handoff_template.is_investigated', () => {
 	it.each([DECLARED_JA, DECLARED_EN])('reads the declaration %s', (line) => {
 		expect(run_handoff_template.is_investigated(`Brief\n\n${line}\n\n## 背景`)).toBe(true)
@@ -83,7 +113,8 @@ describe('run_handoff_template.is_investigated', () => {
 
 	it.each([
 		['the unfilled template', run_handoff_template.text()],
-		['a declared no', '- 調査済み: いいえ'],
+		['a declared no', DECLARED_NO],
+		['a declaration quoted in a fence', `${DECLARED_NO}\n\n\`\`\`md\n${DECLARED_JA}\n\`\`\``],
 		['prose that mentions it', `The brief says ${DECLARED_JA} when it is done`],
 		['a brief without the line', PLAIN_BRIEF],
 	])('reads no declaration in %s', (_label, brief) => {

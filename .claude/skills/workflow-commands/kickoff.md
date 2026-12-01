@@ -42,9 +42,9 @@ checked out here. A third-party owner is Tier C: stop rather than file.
     its duplicate scan runs first, and a candidate covering the same work stops the run (`SKILL.md` →
     `issue-scout.md`). Capture `<N>`. (3) Post the plan as `kickoff #<N>` does — its `--planned` sends the Telegram. (4)
     **Stop**.
-  - Brief with `- 調査済み: はい`: no code search, no investigator. Copy its `## 背景` lines into the body
-    and its consumers section into the plan; no size line in the plan (`issue:plan` reads the body's).
-    `Write` both new files in one response.
+  - Brief with `- 調査済み: はい` (`- Investigated: yes`): no code search, no investigator (`kickoff #<N>`
+    too). Copy its `## 背景` lines into the body and its consumers section into the plan; no size line in
+    the plan (`issue:plan` reads the body's). `Write` both new files in one response.
 
 `pnpm josh issue:file` lints the body and applies the classification labels it declares (`issue-template.md` → "`## 背景` 直下の宣言と分類ラベル"; `docs/josh-commands-backlog.md` → `josh issue:file`).
 `issue:file` printed `worker profiles (josh.worker …)` → add `--label worker:<name>`, the weakest whose `when` fits (`docs/josh-commands-backlog.md` → `josh issue:file`).

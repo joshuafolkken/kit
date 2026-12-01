@@ -135,6 +135,7 @@ const EIGHT_SCRIPTS = Array.from(
 	(_, index) => `- \`scripts/a/s${String(index)}.ts\``,
 )
 const EIGHT_NAMED = 'names 8 file(s), tests included'
+const NOT_COMPARED = 'no size estimate to compare'
 // An estimate filed before #8589 counted no tests.
 const SIX_FILES_EXCLUDING_TESTS = `${SIZE_PREFIX} 約 6 ファイル / 110 行（テスト除く）`
 const CONSUMERS = [plan_consumers_section.HEADING, '- なし（no concept）']
@@ -181,7 +182,7 @@ describe('plan_size_check.overrun_of — named files against the estimate', () =
 		const body = body_of([SIX_FILES_EXCLUDING_TESTS])
 
 		expect(plan_size_check.overrun_of(named_plan(EIGHT_SCRIPTS), body)).toBeUndefined()
-		expect(info).toHaveBeenCalledWith(expect.stringContaining('no size estimate to compare'))
+		expect(info).toHaveBeenCalledWith(expect.stringContaining(NOT_COMPARED))
 		info.mockRestore()
 	})
 })
@@ -233,9 +234,13 @@ describe('plan_size_check.settle — refused, or the issue’s estimate restated
 // joshuafolkken/kit#9264: a plan with no estimate line has the body's as its one source.
 describe('plan_size_check.settle — a plan with no estimate of its own', () => {
 	it('settles it by the body’s estimate, leaving the body as it is', async () => {
+		const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+
 		issue_view_json.mockResolvedValue(issue_json([EIGHT_FILES]))
 
 		expect(await plan_size_check.settle('7', named_plan(EIGHT_SCRIPTS))).toBe(true)
 		expect(issue_edit_body).not.toHaveBeenCalled()
+		expect(info).not.toHaveBeenCalledWith(expect.stringContaining(NOT_COMPARED))
+		info.mockRestore()
 	})
 })

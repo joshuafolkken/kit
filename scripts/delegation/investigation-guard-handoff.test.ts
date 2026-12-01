@@ -17,7 +17,9 @@ const work = temporary_directory('suite')('investigation-guard-handoff-')
 const { ms, target_turn_lines } = time_transcript_fixture
 const NOW_MS = ms(59)
 
-function reason_under(name: string, environment: Record<string, string>): string | undefined {
+type Outcome = ReturnType<typeof investigation_outcome>
+
+function outcome_under(name: string, environment: Record<string, string>): Outcome {
 	const transcript_path = path.join(work, `${name}.jsonl`)
 	const files = Array.from(
 		{ length: delegation_policy.INVESTIGATION_FILE_THRESHOLD - 1 },
@@ -34,20 +36,24 @@ function reason_under(name: string, environment: Record<string, string>): string
 
 	const context = hook_context_fixture.of(process.cwd(), environment)
 
-	return investigation_outcome(payload, { now_ms: NOW_MS, context }).reason
+	return investigation_outcome(payload, { now_ms: NOW_MS, context })
 }
 
 describe('investigation_outcome — a kickoff child handed an investigated brief', () => {
 	it('stands down at the threshold', () => {
 		const environment = { [HANDOFF_CHILD_KEY]: '1', [HANDOFF_INVESTIGATED_KEY]: '1' }
 
-		expect(reason_under('investigated', environment)).toBeUndefined()
+		const { reason, fault } = outcome_under('investigated', environment)
+
+		expect({ reason, fault }).toEqual({ reason: undefined, fault: undefined })
 	})
 
 	it.each([
 		['a hand-off child without the declaration', { [HANDOFF_CHILD_KEY]: '1' }],
 		['a blanked mark', { [HANDOFF_INVESTIGATED_KEY]: '' }],
 	])('still refuses %s', (label, environment) => {
-		expect(reason_under(label.replaceAll(' ', '-'), environment)).toBe(investigation_reads.REASON)
+		expect(outcome_under(label.replaceAll(' ', '-'), environment).reason).toBe(
+			investigation_reads.REASON,
+		)
 	})
 })
