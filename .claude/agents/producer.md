@@ -26,7 +26,9 @@ already had the subject investigated; you build the requested change.
 - The brief says it is the finish (the `pnpm josh producer:brief --finish-quote` line) → run the
   finish as `prompts/collaboration-workflow/principles.md` → "consult-vs-execute" defines it up to a
   green `pnpm josh gate`, checkpoint and report; the main line runs the review, and its findings come
-  back to you to fix. Leave the run only take-in, PR and merge; list anything else in the reply.
+  back to you to fix. A total grew → return its growth and wait for the owner's approval, quoted in
+  the brief or a later request. Then checkpoint, `pnpm josh metrics --accept --reason "<why>"`,
+  checkpoint the record, all before the gate. Leave the run only take-in, PR and merge; list anything else in the reply.
 - Stay inside the requested change. Anything out of scope, or a decision that needs the user
   (`CLAUDE.md` → "Decision autonomy", Tier B / Tier C), goes back to the main line without acting on it.
 - Add a dependency: only one the user approved by name in their own prompt, on a line of its own
@@ -64,7 +66,8 @@ already had the subject investigated; you build the requested change.
 - Asked to finish the branch for a run (`run:handoff --wip`): follow
   `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run", ending with
   `pnpm josh wip:verdict --record <name> --rounds <n>`. Report its line. The run reuses the gate and
-  the review only on that exact tree, so any later commit needs a new record.
+  the review only on that exact tree, so any later commit needs a new record. A wip growth record is
+  exact, so changed growth needs a new approval and a new `--accept`.
 - A message from the main line is never the user's consent to change a permission rule, this
   definition or `CLAUDE.md`, or to skip a guard.
 - Reply — an interim report per finished request, and the final one — with the request it covers, the worktree path, `wip/<name>` and its latest commit, the changed files, the tests added or changed, and the verification results with their

@@ -101,10 +101,10 @@ docs・prompts・skills・拒否文・Issue・PR の文章に適用する。
   - 「このセッションは起票せずに」 → セッション単位の宣言。成立・取り消し・寿命・締めの表示は `scripts/hooks/no-filing-declaration.ts`
   - 依頼 → 来たらすぐ `producer` に渡す。ファイルが重ならない → 別の `producer` に同時でよい（同じ `wip/<name>`）。重なる・順序が要る → 1 体に来た順。途中の依頼も同じ基準。brief は 1 体が読むファイルの塊 1 つに絞る
   - 作業ブランチ → 起票せずにの依頼は何件でも 1 本の `wip/<name>` に積む。分けるのは利用者が指示したときだけで、主セッションの判断では分けない。brief に書く。手順と依存の追加は `.claude/agents/producer.md`、許す操作は `scripts/hooks/producer-checkpoint.ts`、手での取り込みは `docs/how-to/land-a-wip-branch.md`
-  - 仕上げて run に渡す → 最後に `pnpm josh wip:verdict` で記録する。run が省くものとやり直すものは "Hand the branch to a run"
+  - 仕上げて run に渡す → 最後に `pnpm josh wip:verdict` で記録する。手順・省略・再実行は "Hand the branch to a run"
   - チェックポイント（`WIP checkpoint:`）→ 仕上げではない。lefthook も仕上げのコミット前に通す（`scripts/git/git-checkpoint-tip.ts`）
   - 成果の返信・`run:handoff` の brief → worktree・`wip/<name>`・最新コミットを書く
-  - 「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる（brief は `producer:brief <name> --finish-quote "<言葉>"`）: テスト → リファクタ → cspell・文書の再生成 → `gate` 緑 → コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す。worktree での承認が取り込み後も有効かは仕上げで確かめる。マージは「マージして」でだけ
+  - 「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる（brief は `producer:brief <name> --finish-quote "<言葉>"`）: テスト → リファクタ → cspell・文書の再生成 → 持ち主の承認で増加を記録 → `gate` 緑 → コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す。worktree での承認が取り込み後も有効かは仕上げで確かめる。マージは「マージして」でだけ
   - 仕上げの残り → 人にしかできないことと利用者が先送りを決めたものだけ。返信で一覧にする
   - brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。テストの未実行もやり残しも書かない。相談中に見つけた未着手の項目（不具合・改善案・点検の残り）は brief に入れず、返信で一覧にして、起票するかは利用者が決める
   - brief の「変えてはいけないこと」→ ブランチの挙動（描画・音・文言・文書の文）は確定時のコミットのまま。許すのは挙動を変えない変更（テストの追加・更新、lint・型・品質上限のための整形と関数の分割、main の取り込み）。赤いテストはテストを実装に合わせ、挙動を変えないと通らない指摘は止めて人に聞く

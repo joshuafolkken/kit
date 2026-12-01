@@ -112,6 +112,7 @@ function tests_now(quote: string): ReadonlyArray<string> {
 function finish(quote: string): ReadonlyArray<string> {
 	return [
 		`- This is the finish — the user: "${words_of(quote)}". Run it as \`.claude/agents/producer.md\` states (the finish): tests, refactor, spell-check words and docs regeneration, \`pnpm josh gate\` green; the review's findings come back to you to fix.`,
+		'- A total grew → return its growth and wait for the owner\'s approval, quoted in this brief or a later request. Then checkpoint, run `pnpm josh metrics --accept --reason "<why>"` and checkpoint the record: before `pnpm josh gate --whole-tree`, the review and `pnpm josh wip:verdict`. Changed growth needs a new approval.',
 		'- Leave the run only take-in, PR and merge. Anything else left (only what a person must do, or what the user deferred) → list it in the reply.',
 	]
 }
