@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
+import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_live } from './run-board-live'
@@ -20,6 +21,9 @@ const { READY_WAIT_MS } = run_board_live_sound
 const TRILL: TypingSound = { set: () => undefined, stop: () => undefined }
 // Sleeps enough for the first frame to be drawn, the board's clock standing still through them.
 const SLEEPS = 20
+// The waits before the first frame on a cold cache: the preparing mark's two, then the player's.
+const START_WAITS = [0, 0, READY_WAIT_MS]
+const sounds_directory = temporary_directory()
 
 // eslint-disable-next-line unicorn/prefer-event-target -- stands in for a spawned child, a Node EventEmitter
 class FakeChild extends EventEmitter implements ResidentChild {
@@ -55,12 +59,12 @@ function kept_run(): { current: ThemeRun | undefined } {
 	return kept
 }
 
-// A sleep that moves the board's clock on by the first wait alone — the wait for the player — and stops
-// the board after `SLEEPS` more; each wait asked for is kept.
+// A sleep that moves the board's clock on by the waits before its first frame alone — the mark's, then
+// the player's — and stops the board after `SLEEPS` in all; each wait asked for is kept.
 function waiting(clock: { now_ms: number }, asked: Array<number>): (ms: number) => Promise<void> {
 	return async (ms) => {
 		asked.push(ms)
-		if (asked.length === 1) clock.now_ms += ms
+		if (asked.length <= START_WAITS.length) clock.now_ms += ms
 		if (asked.length > SLEEPS) throw STOPPED
 	}
 }
@@ -74,6 +78,7 @@ afterEach(() => {
 describe('run_board_live.watch waiting for the resident player', () => {
 	it('starts the opening on the first frame drawn after the wait', async () => {
 		vi.stubEnv('FORCE_COLOR', '3')
+		vi.stubEnv('CLAUDE_CONFIG_DIR', sounds_directory('josh-ready-'))
 		still_opening()
 		const run = kept_run()
 		const { ports, clock } = harness(LOCAL, [plan_titled('a')])
@@ -82,7 +87,7 @@ describe('run_board_live.watch waiting for the resident player', () => {
 
 		await expect(run_board_live.watch(board, 'wopr')).rejects.toBe(STOPPED)
 
-		expect(asked[0]).toBe(READY_WAIT_MS)
+		expect(asked.slice(0, START_WAITS.length)).toStrictEqual(START_WAITS)
 		expect(run.current?.part).toMatchObject({ name: 'opening', start_ms: START + READY_WAIT_MS })
 	})
 })
