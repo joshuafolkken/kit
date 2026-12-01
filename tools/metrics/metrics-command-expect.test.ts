@@ -11,7 +11,11 @@ import { metrics_ratchet } from './metrics-ratchet'
 // joshuafolkken/kit#8860: `josh metrics --expect` writes the declaration as the branch issue's approval.
 
 vi.mock('#scripts/git/git-command', () => ({
-	git_command: { repository_root: vi.fn(), branch: vi.fn() },
+	git_command: {
+		repository_root: vi.fn(),
+		branch: vi.fn(),
+		get_default_branch: vi.fn().mockResolvedValue('main'),
+	},
 }))
 
 const BASE_COMMIT = 'abc1234'
@@ -65,6 +69,18 @@ describe('metrics_command.run_metrics — the --expect form', () => {
 		expect(approval?.reason).toBe(REASON)
 	})
 
+	it('writes it as the approval of a checked-out wip branch', async () => {
+		const root = staged_root(BASE_COMMIT)
+
+		vi.mocked(git_command.branch).mockResolvedValue('wip/board')
+
+		expect(await metrics_command.run_metrics(EXPECT_ARGV)).toBe(0)
+
+		const file = path.join(root, '.josh/metrics-accepted/wip-board.json')
+
+		expect(metrics_ratchet.parse_approval(readFileSync(file, 'utf8'))?.reason).toBe(REASON)
+	})
+
 	it('refuses a malformed declaration before reading the tree', async () => {
 		staged_root(BASE_COMMIT)
 
@@ -103,7 +119,7 @@ describe('metrics_command.record_growth after a declaration', () => {
 			reason: 'accepted',
 		}
 
-		expect(metrics_command.record_growth(root, 1, growth)).toBe(0)
+		expect(metrics_command.record_growth(root, '1', growth)).toBe(0)
 
 		const written = readFileSync(path.join(root, '.josh/metrics-accepted/1.json'), 'utf8')
 

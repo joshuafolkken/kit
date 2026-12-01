@@ -136,6 +136,10 @@ describe('producer_brief.run — the user called for the finish', () => {
 		expect(producer_brief.run([NAME, FINISH_FLAG, words])).toBe(0)
 		expect(printed()).toContain(`This is the finish — the user: "${words}"`)
 		expect(printed()).toContain('`pnpm josh gate` green')
+		expect(printed()).toContain(
+			"A total grew → return its growth and wait for the owner's approval",
+		)
+		expect(printed()).toContain('before `pnpm josh gate --whole-tree`, the review')
 		expect(printed()).toContain('Leave the run only take-in, PR and merge')
 		expect(printed()).not.toContain(DEFERRED_LINE)
 		expect(printed()).not.toContain(FINISH_ITEM_LINE)

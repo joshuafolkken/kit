@@ -22,9 +22,12 @@ Do not do this in the main checkout (the root). A running `backlogrun` pulls int
 A run that takes the branch in (`run:handoff --wip <name>`) repeats the gate and the review unless a verdict record matches its tree. In the producer's work tree:
 
 1. Merge `main` into the branch. Fix, refactor, document and checkpoint until nothing is left to change. A run whose `main` has moved since gets another tree.
-2. With `HEAD` at the tip of `wip/<name>` and nothing uncommitted, run `pnpm josh lint:related && pnpm josh test:related`, then `pnpm josh gate --whole-tree`. The gate and the brief both refuse without that pair's records for this tree.
-3. Review that exact tree: `pnpm josh review:brief`, the review, `pnpm josh review:attest`. After a fix, checkpoint it and repeat steps 2 and 3 once, with `pnpm josh review:brief --round 2` as the brief: a bare one is round 1 again, and step 4 takes only the last brief's round. A fix made after the last review leaves no record to make.
-4. Run `pnpm josh wip:verdict --record <name> --rounds <1|2> ["<finding>"...]`, each finding as `review:record` takes it, including the ones the review fixed. It rereads the records of steps 2 and 3 and refuses when one is missing or stale, or when a High or Medium is neither `fixed` nor `false-positive`. The record goes to the shared git directory, so every work tree of this clone reads it.
+2. A total grew (`pnpm josh metrics --totals-only` fails) → get the owner's approval of that growth, quoted in the producer's brief or a later request. Checkpoint, run `pnpm josh metrics --accept --reason "<why>"` and checkpoint the `.josh/metrics-accepted/wip-<name>.json` it writes, before step 3.
+   - That record is exact: any other growth, after a merge of `main` or a review fix too, fails until the owner approves it and a new `--accept` replaces the record.
+   - The run that takes the branch in keeps the file's name; there, a different growth needs a new `--accept` under the issue number. Lane workers still record their own growth.
+3. With `HEAD` at the tip of `wip/<name>` and nothing uncommitted, run `pnpm josh lint:related && pnpm josh test:related`, then `pnpm josh gate --whole-tree`. The gate and the brief both refuse without that pair's records for this tree.
+4. Review that exact tree: `pnpm josh review:brief`, the review, `pnpm josh review:attest`. After a fix, checkpoint it and repeat steps 2 to 4 once, with `pnpm josh review:brief --round 2` as the brief: a bare one is round 1 again, and step 5 takes only the last brief's round. A fix made after the last review leaves no record to make.
+5. Run `pnpm josh wip:verdict --record <name> --rounds <1|2> ["<finding>"...]`, each finding as `review:record` takes it, including the ones the review fixed. It rereads the records of steps 3 and 4 and refuses when one is missing or stale, or when a High or Medium is neither `fixed` nor `false-positive`. The record goes to the shared git directory, so every work tree of this clone reads it.
 
 After taking the branch in, the run compares its own committed tree, verification inputs and branch name with the record, and prints one line:
 

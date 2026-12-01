@@ -30,7 +30,8 @@ import { metrics_ratchet, type Approval } from './metrics-ratchet'
 // default branch's tip, and the workflow names it. A name that does not resolve is an error rather
 // than "nothing to compare" — that reading would turn the ratchet off in the one place nobody watches.
 //
-// **An approval is one file per issue** — `.josh/metrics-accepted/<N>.json` — so two pull requests
+// **An approval is one file per issue** — `.josh/metrics-accepted/<N>.json`, or `wip-<name>.json` for
+// a finished branch that has none yet (`metrics-approval.ts`) — so two pull requests
 // never write the same file, and the reason and the date stay readable on the default branch until
 // the next release drops it (`release-approval-prune.ts`).
 
@@ -79,14 +80,15 @@ function approval_texts(root: string): ReadonlyMap<string, string> {
 	)
 }
 
-// The issue's approval file name, the key `approval_texts` reads it under.
-function approval_name(issue: number): string {
-	return `${String(issue)}${APPROVAL_EXTENSION}`
+// The approval file name of an issue, or of a finished wip branch (`metrics-approval.ts`) — the key
+// `approval_texts` reads it under.
+function approval_name(owner: number | string): string {
+	return `${String(owner)}${APPROVAL_EXTENSION}`
 }
 
 // Returns the repository-relative path written, for the line the command prints.
-function write_approval(root: string, issue: number, approval: Approval): string {
-	const file = path.join(APPROVAL_DIRECTORY, approval_name(issue))
+function write_approval(root: string, owner: number | string, approval: Approval): string {
+	const file = path.join(APPROVAL_DIRECTORY, approval_name(owner))
 
 	mkdirSync(path.join(root, APPROVAL_DIRECTORY), { recursive: true })
 	writeFileSync(path.join(root, file), metrics_ratchet.approval_text(approval))
