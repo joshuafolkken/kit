@@ -1,4 +1,4 @@
-import { readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs'
+import { readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { atomic_write } from '#scripts/lib/atomic-write'
 import { temporary_directory } from '#tools/test/temporary-directory'
@@ -186,6 +186,45 @@ describe('run_board_sound_wav.resolved_samples reuse', () => {
 		fresh.run_board_sound_wav.resolved_samples(tone('f'), directory)
 
 		expect(statSync(file).mtimeMs).toBeGreaterThan(old.getTime())
+	})
+})
+
+// A board that runs for days, beside others whose prune deletes the files unused for 30 days.
+describe('run_board_sound_wav.resolved_samples days later', () => {
+	const DAYS_MS = 2 * 86_400_000
+
+	afterEach(() => {
+		vi.useRealTimers()
+	})
+
+	function days_pass(): void {
+		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + DAYS_MS })
+	}
+
+	it('touches a file it still uses, so another board’s prune keeps it', () => {
+		const directory = create_directory(DIRECTORY_PREFIX)
+		const sound = tone('days-a')
+		const file = resolved_samples(sound, directory) ?? ''
+		const old = new Date(0)
+
+		utimesSync(file, old, old)
+		days_pass()
+		resolved_samples(sound, directory)
+
+		expect(statSync(file).mtimeMs).toBeGreaterThan(old.getTime())
+	})
+
+	it('renders a pruned file again, as the board goes on, with no preparing mark', () => {
+		const directory = create_directory(DIRECTORY_PREFIX)
+		const sound = tone('days-b')
+		const file = resolved_samples(sound, directory) ?? ''
+
+		rmSync(file)
+		days_pass()
+
+		expect(would_render(() => resolved_samples(sound, directory))).toBe(false)
+		expect(resolved_samples(sound, directory)).toBe(file)
+		expect(readFileSync(file)).toStrictEqual(wav_of(SAMPLES, TONE_RATE))
 	})
 })
 

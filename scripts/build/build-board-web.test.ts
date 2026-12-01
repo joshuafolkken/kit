@@ -1,9 +1,10 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { run_board_sound_sources } from '#scripts/run/board/run-board-sound-sources'
 import { build, type OnResolveArgs } from 'esbuild'
 import { afterEach, describe, expect, it } from 'vitest'
-import { board_web_boundary } from './build-board-web'
+import { board_web_boundary, build_board_web } from './build-board-web'
 
 // joshuafolkken/kit#9182: nothing of Node reaches the browser bundle — the board's own imports of Node
 // resolve to its browser stand-ins, and any other `node:` import fails the build naming its importer.
@@ -52,6 +53,16 @@ describe('board_web_boundary.resolved', () => {
 			path: path.join(BOARD_DIR, 'run-board-web-node.ts'),
 		})
 		expect(resolved(import_of('./run-board-paint', BOARD_FILE))).toBeUndefined()
+	})
+})
+
+// The bundle's sounds are named by the sources built into it, as a terminal's are by the sources beside it.
+describe('build_board_web', () => {
+	it('builds the digest of the sound sources into the bundle', async () => {
+		const files = await build_board_web(path.join(tmpdir(), 'board-web-digest'), new Map())
+		const text = files.map((file) => file.text).join('')
+
+		expect(text).toContain(run_board_sound_sources.digest())
 	})
 })
 

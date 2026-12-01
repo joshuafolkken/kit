@@ -16,8 +16,9 @@ import { run_board_sound_name } from './run-board-sound-name'
 // never holding a frame.
 //
 // **Any failure falls back to memory alone**, silently: no IndexedDB (private browsing, blocked
-// storage), a database that will not open or is blocked, a quota exceeded, an evicted entry. The
-// first failed write or read turns the database off for the page, so nothing retries in a loop.
+// storage), a database that will not open, or not in time (`run-board-web-main.ts`), a quota
+// exceeded, an evicted entry. The first failed write or read turns the database off for the page, so
+// nothing retries in a loop; a sound it did not read by then is rendered.
 
 const KEY_PREFIX = 'web-sound:'
 const DATABASE = 'josh-run-board-sounds'
@@ -70,20 +71,24 @@ async function settled<T>(request: IDBRequest<T>): Promise<T | undefined> {
 	})
 }
 
-// A write or delete in `stores`, the database given up where it fails.
-function changed(
+// What `change` answers of its read, write or delete in `stores`, the database given up where it
+// fails; nothing where it fails at once or there is no database.
+function changed<T>(
 	stores: ReadonlyArray<string>,
-	change: (transaction: IDBTransaction) => void,
-): void {
+	change: (transaction: IDBTransaction) => T,
+): T | undefined {
 	try {
 		const transaction = state.database?.transaction([...stores], 'readwrite')
 
-		if (transaction === undefined) return
+		if (transaction === undefined) return undefined
 		transaction.addEventListener('error', given_up)
 		transaction.addEventListener('abort', given_up)
-		change(transaction)
+
+		return change(transaction)
 	} catch {
 		given_up()
+
+		return undefined
 	}
 }
 
@@ -97,9 +102,6 @@ async function opened(): Promise<IDBDatabase | undefined> {
 
 	request.addEventListener('upgradeneeded', () => {
 		upgraded(request.result)
-	})
-	request.addEventListener('blocked', () => {
-		request.result.close()
 	})
 
 	return await settled(request)
@@ -139,25 +141,39 @@ function handle_of(_scope: string, file: string): string {
 	return `${KEY_PREFIX}${file}`
 }
 
+// Whether a sound is at hand, or can still be read: once the database is given up, the index names
+// sounds this page can no longer read.
 function has(handle: string): boolean {
 	const name = name_of(handle)
 
-	return state.bytes.has(name) || state.uses.has(name)
+	return state.bytes.has(name) || (state.database !== undefined && state.uses.has(name))
 }
 
-// A stored sound's bytes read into memory, once; a read that fails gives the database up and leaves
-// the sound to be rendered the next time it is resolved.
-async function load(name: string): Promise<void> {
-	try {
-		const store = state.database?.transaction(SOUNDS).objectStore(SOUNDS)
-		const wav: unknown = store === undefined ? undefined : await settled(store.get(name))
+// A stored sound's bytes, its last use recorded by the transaction that reads them: where they are
+// gone — another page pruned them, the browser evicted them — its index entry is deleted instead, so
+// no later page takes the sound for kept.
+async function read_used(transaction: IDBTransaction, name: string): Promise<unknown> {
+	const uses = transaction.objectStore(USES)
+	const request: IDBRequest<unknown> = transaction.objectStore(SOUNDS).get(name)
 
-		if (wav instanceof Uint8Array) state.bytes.set(name, wav)
-		else state.uses.delete(name)
-	} catch {
-		state.uses.delete(name)
-		given_up()
-	}
+	request.addEventListener('success', () => {
+		if (request.result instanceof Uint8Array) uses.put(Date.now(), name)
+		else uses.delete(name)
+	})
+
+	return await settled(request)
+}
+
+// A stored sound's bytes read into memory, once; a read that fails gives the database up. A sound
+// whose bytes could not be read is rendered the next time it is resolved.
+async function load(name: string): Promise<void> {
+	const wav = await changed(
+		[USES, SOUNDS],
+		async (transaction) => await read_used(transaction, name),
+	)
+
+	if (wav instanceof Uint8Array) state.bytes.set(name, wav)
+	else state.uses.delete(name)
 }
 
 async function loading(name: string): Promise<void> {
@@ -176,16 +192,13 @@ async function loading(name: string): Promise<void> {
 	await started
 }
 
-// A sound reused: its bytes read where they are not at hand, its last use recorded once a page.
+// A sound reused: its bytes read and its last use recorded (`load`), once a page; one rendered on
+// this page had its use recorded as it was written.
 function used(handle: string): void {
 	const name = name_of(handle)
 
-	if (!state.bytes.has(name)) void loading(name)
-	if (state.touched.has(name)) return
 	state.touched.add(name)
-	changed([USES], (transaction) => {
-		transaction.objectStore(USES).put(Date.now(), name)
-	})
+	if (!state.bytes.has(name)) void loading(name)
 }
 
 // A rendered sound kept in memory now, and stored after.
@@ -235,6 +248,8 @@ const run_board_sound_store = {
 	handle_of,
 	has,
 	head_of,
+	// A sound resolved earlier is still kept while the store has it; its use is recorded once a page.
+	is_kept: has,
 	open,
 	prune,
 	scope: (): string => '',

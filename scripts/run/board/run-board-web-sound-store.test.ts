@@ -3,8 +3,7 @@ import { run_board_sound_store } from './run-board-web-sound-store'
 
 // The browser's store for the sound cache, where no IndexedDB opens (this process has none, as a
 // private window or blocked storage has none): every sound lives in memory alone, silently. The
-// IndexedDB paths — the index read at open, a stored sound read back, the prune of stored sounds —
-// need a fake IndexedDB, which the suite does not have.
+// IndexedDB paths are covered over a fake one, in the `indexeddb` and `failure` suites beside this.
 
 const { bytes_of, handle_of, has, open, prune, used, when_loaded, write } = run_board_sound_store
 const WAV = new Uint8Array([82, 73, 70, 70])

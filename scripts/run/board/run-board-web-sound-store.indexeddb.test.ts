@@ -129,6 +129,47 @@ describe('run_board_web_sound_store across pages', () => {
 	})
 })
 
+// Another page deletes a sound after this one read the index.
+async function deleted(): Promise<void> {
+	const database = await raw()
+	const transaction = database.transaction([USES, SOUNDS], 'readwrite')
+
+	transaction.objectStore(USES).delete(FILE)
+	transaction.objectStore(SOUNDS).delete(FILE)
+	await new Promise((resolve) => {
+		transaction.addEventListener('complete', resolve)
+	})
+	database.close()
+}
+
+describe('run_board_web_sound_store over a sound another page deleted', () => {
+	it('records no use of it, so this page and a later one render it again', async () => {
+		await seeded([[FILE, 10, WAV]])
+		const store = await page()
+		const key = store.handle_of('', FILE)
+
+		await deleted()
+		store.used(key)
+		await drained()
+
+		expect(store.has(key)).toBe(false)
+		expect(await read(USES, FILE)).toBeUndefined()
+		const later = await page()
+
+		expect(later.has(key)).toBe(false)
+	})
+
+	it('drops an index entry left without its sound', async () => {
+		await seeded([[FILE, 10, undefined]])
+		const store = await page()
+
+		store.used(store.handle_of('', FILE))
+		await drained()
+
+		expect(await read(USES, FILE)).toBeUndefined()
+	})
+})
+
 describe('run_board_web_sound_store.prune', () => {
 	it('deletes the stored sounds unused for 30 days and keeps the rest', async () => {
 		const [old_file, new_file] = ['old-0123456789ab.wav', 'new-0123456789ab.wav']

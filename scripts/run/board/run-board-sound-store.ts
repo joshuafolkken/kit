@@ -10,6 +10,11 @@ import { run_board_sound_sources } from './run-board-sound-sources'
 // IndexedDB (`run-board-web-sound-store.ts`, stood in by `scripts/build/build-board-web.ts`). Every
 // call is synchronous; a failing one throws, and the cache falls back to no file.
 
+// A day, far inside the age a file is pruned at (`run-board-sound-name.ts` → `is_stale`).
+const CHECK_MS = 86_400_000
+// When this process last wrote, used or found each file.
+const checked_ms = new Map<string, number>()
+
 // A sound's file within `scope` (a directory), as the OS player opens it.
 function handle_of(scope: string, file: string): string {
 	return path.join(scope, file)
@@ -23,9 +28,11 @@ function has(handle: string): boolean {
 // used for a while keeps it (`run-board-sound-prune.ts`); a file that cannot be touched is used as it
 // is — it is only pruned sooner, then rendered again.
 function used(handle: string): void {
-	try {
-		const now = new Date()
+	const now = new Date()
 
+	checked_ms.set(handle, now.getTime())
+
+	try {
 		utimesSync(handle, now, now)
 	} catch {
 		// see above
@@ -34,6 +41,18 @@ function used(handle: string): void {
 
 function write(handle: string, wav: Uint8Array): void {
 	atomic_write.replace_file(handle, wav)
+	checked_ms.set(handle, Date.now())
+}
+
+// Whether a file resolved earlier is still there, its use recorded: a board that runs for days asks as
+// it plays, so another board's pruning keeps the files it plays, and one deleted meanwhile is rendered
+// again. Frames ask it, so the file itself is asked at most once every `CHECK_MS`.
+function is_kept(handle: string): boolean {
+	if (Date.now() - (checked_ms.get(handle) ?? 0) < CHECK_MS) return true
+	if (!has(handle)) return false
+	used(handle)
+
+	return true
 }
 
 // The first `bytes` of the file; throws when it cannot be read.
@@ -54,6 +73,7 @@ const run_board_sound_store = {
 	handle_of,
 	has,
 	head_of,
+	is_kept,
 	// Read as each sound resolves, as the cache always read it.
 	scope: (): string => usage_state_path.sounds(),
 	sources_digest: (): string => run_board_sound_sources.digest(),

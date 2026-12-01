@@ -55,10 +55,12 @@ function palette_of(more: Partial<Palette> = {}): Palette {
 	}
 }
 
-// The WAV writer stubbed: each track it was handed, by its name, length and loudest sample.
+// The WAV writer stubbed: each track it was handed, by its name, length and loudest sample. The store
+// keeps every one.
 function writes(): Array<Written> {
 	const written: Array<Written> = []
 
+	vi.spyOn(run_board_sound_wav, 'is_reusable').mockReturnValue(true)
 	vi.spyOn(run_board_sound_wav, 'resolved_samples').mockImplementation((track) => {
 		const pcm = track.render()
 
@@ -156,6 +158,21 @@ describe('run_board_sound_score.score_of tracks', () => {
 		score_of(palette_of()).appear()
 
 		expect(written.map(({ ms }) => ms)).toStrictEqual([SOUND_MS])
+	})
+})
+
+describe('run_board_sound_score.score_of tracks gone from the store', () => {
+	it('renders a track again once the store no longer keeps it', () => {
+		const written = writes()
+		const score = score_of(palette_of())
+
+		score.appear()
+		score.appear()
+		expect(written).toHaveLength(1)
+		vi.spyOn(run_board_sound_wav, 'is_reusable').mockReturnValue(false)
+		score.appear()
+
+		expect(written).toHaveLength(2)
 	})
 })
 

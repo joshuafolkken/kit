@@ -12,6 +12,7 @@ const WAV = new Uint8Array([82, 73, 70, 70])
 const FILE = 'cue-0123456789ab.wav'
 const NEXT = 'cue-ba9876543210.wav'
 const NEWER_VERSION = 2
+const QUOTA = 'quota exceeded'
 
 const factory = { current: new IDBFactory() }
 
@@ -79,7 +80,7 @@ describe('run_board_web_sound_store failures', () => {
 	it('gives the database up at the first failed transaction and tries none after', async () => {
 		const store = await page()
 		const transaction = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(() => {
-			throw new Error('quota exceeded')
+			throw new Error(QUOTA)
 		})
 
 		store.write(store.handle_of('', FILE), WAV)
@@ -87,5 +88,49 @@ describe('run_board_web_sound_store failures', () => {
 
 		expect(transaction).toHaveBeenCalledOnce()
 		expect(store.bytes_of(store.handle_of('', NEXT))).toBe(WAV)
+	})
+})
+
+describe('run_board_web_sound_store once the database is given up', () => {
+	it('has no stored sound it did not read before', async () => {
+		const earlier = await page()
+
+		earlier.write(earlier.handle_of('', FILE), WAV)
+		await drained()
+		const store = await page()
+		const key = store.handle_of('', FILE)
+
+		expect(store.has(key)).toBe(true)
+		vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(() => {
+			throw new Error(QUOTA)
+		})
+		store.write(store.handle_of('', NEXT), WAV)
+
+		expect(store.has(key)).toBe(false)
+		expect(store.has(store.handle_of('', NEXT))).toBe(true)
+	})
+})
+
+// A request still pending, as it is when its `blocked` is told: its result cannot be read yet.
+describe('run_board_web_sound_store.open while blocked', () => {
+	it('reads no result of the pending request', async () => {
+		const heard = new Map<string, () => void>()
+
+		vi.stubGlobal('indexedDB', {
+			open: () => ({
+				addEventListener: (name: string, listener: () => void) => heard.set(name, listener),
+				get result(): never {
+					throw new Error('InvalidStateError')
+				},
+			}),
+		})
+		vi.resetModules()
+		const { run_board_sound_store: store } = await import('./run-board-web-sound-store')
+
+		void store.open()
+
+		expect(() => {
+			heard.get('blocked')?.()
+		}).not.toThrow()
 	})
 })

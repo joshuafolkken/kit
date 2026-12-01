@@ -162,16 +162,23 @@ function sampled_wav(sound: SampledSound): Uint8Array | undefined {
 	return samples.length === 0 ? undefined : wav_of(samples, sound.sample_rate)
 }
 
+// Whether a handle resolved earlier can be played again: its sound is still in the store — pruned by
+// another board or unreadable since, it is rendered again, in its own frame. A probe takes it as it
+// is, so the preparing mark is never shown for a sound this process resolved before.
+function is_reusable(handle: string): boolean {
+	return probe.is_active || store.is_kept(handle)
+}
+
 // The sound's handle, named by its name, key and rate (`file_name_of`): a sound the store holds is
 // returned unrendered, and a missing one is rendered and written. Later calls with the same scope,
-// name, key and rate reuse the handle. A handle that could not be written is not kept, so the next
-// call tries again.
+// name, key and rate reuse the handle while the store still keeps its sound (`is_reusable`). A handle
+// that could not be written is not kept, so the next call tries again.
 function resolved_samples(sound: SampledSound, scope = store.scope()): string | undefined {
 	const { name, key, sample_rate } = sound
 	const memo_key = JSON.stringify([scope, name, key, sample_rate])
 	const known = resolved_paths.get(memo_key)
 
-	if (known !== undefined) return known
+	if (known !== undefined && is_reusable(known)) return known
 	const handle = cached_file(
 		scope,
 		() => file_name_of(name, [name, key, sample_rate]),
@@ -234,8 +241,8 @@ const run_board_sound_wav = {
 	HEADER_BYTES,
 	cached_wav,
 	decoded,
-	is_cache_file: run_board_sound_name.is_cache_file,
 	is_probing,
+	is_reusable,
 	rate_of,
 	resolved_samples,
 	wav_of,

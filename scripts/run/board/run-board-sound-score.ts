@@ -293,12 +293,20 @@ function rendered_wav(name: string, key: string, render: () => Array<number>): s
 	})
 }
 
-// A track's WAV, resolved on its first call only; a probe (`run-board-sound-wav.ts` → `would_render`)
-// reads what was kept and keeps nothing, as it renders nothing.
+// Whether track `id` is resolved already: silent, or its WAV still to be played again.
+function is_resolved(id: string): boolean {
+	const file = RENDERED.get(id)
+
+	return file === undefined ? RENDERED.has(id) : run_board_sound_wav.is_reusable(file)
+}
+
+// A track's WAV, resolved on its first call, and again only where its WAV is gone since
+// (`run-board-sound-wav.ts` → `is_reusable`); a probe (`would_render`) reads what was kept and keeps
+// nothing, as it renders nothing.
 function track_wav(name: string, key: string, render: () => Array<number>): string | undefined {
 	const id = `${name}\0${key}`
 
-	if (RENDERED.has(id)) return RENDERED.get(id)
+	if (is_resolved(id)) return RENDERED.get(id)
 	const file = rendered_wav(name, key, render)
 
 	if (!run_board_sound_wav.is_probing()) RENDERED.set(id, file)

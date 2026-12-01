@@ -102,6 +102,7 @@
 		"!**/*.spec.ts",
 		"!**/*-fixture*.ts",
 		"!**/__snapshots__",
+		"!**/*.golden.json",
 		"!**/*.golden.txt",
 		"!dist/hooks/.inputs-verified.json*",
 		"!dist/.hooks-staging-*",

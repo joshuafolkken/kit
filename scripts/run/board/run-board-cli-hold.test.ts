@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_cli } from './run-board-cli'
+import { run_board_exit_record } from './run-board-exit-record'
 import { run_board_fixture } from './run-board-fixture'
+import { run_board_live } from './run-board-live'
 import { run_board_output_hold } from './run-board-output-hold'
 import { run_board_sound_player } from './run-board-sound-player'
 import { run_board_sound_prune } from './run-board-sound-prune'
+import { run_board_write_port } from './run-board-write-port'
 
 // joshuafolkken/kit#9008: the screen's leave says what was held meanwhile, and the board's own writes
 // (its frames and its bell) still reach the terminal while the rest is held.
@@ -20,6 +23,19 @@ describe('run_board_cli.run sound cache prune', () => {
 
 		await expect(run_board_cli.run([], ports)).rejects.toBe(run_board_fixture.STOPPED)
 		expect(start).not.toHaveBeenCalled()
+	})
+
+	it('starts one prune for a live board on the process’s own ports', async () => {
+		const start = vi.spyOn(run_board_sound_prune, 'start').mockReturnValue()
+		const guard = { on_exit: vi.fn(), record: vi.fn(), failed: vi.fn(), release: vi.fn() }
+
+		vi.spyOn(run_board_exit_record, 'start').mockReturnValue(guard)
+		vi.spyOn(run_board_write_port, 'unblock').mockReturnValue()
+		vi.spyOn(run_board_live, 'watch').mockRejectedValue(run_board_fixture.STOPPED)
+		vi.spyOn(run_board_cli.LIVE_PORTS, 'is_tty', 'get').mockReturnValue(true)
+
+		await expect(run_board_cli.run([])).rejects.toBe(run_board_fixture.STOPPED)
+		expect(start).toHaveBeenCalledOnce()
 	})
 })
 

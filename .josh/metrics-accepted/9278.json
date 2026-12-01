@@ -1,0 +1,8 @@
+{
+	"reason": "Takes in wip/board-sound-cache (#9278): sound names decided before rendering, one cache over a file store and an IndexedDB store, theme preparation under a mark, 30-day pruning and faster byte-identical synthesis, with their documentation and its citation-budget entry; and the review fixes the person allowed: a sound gone from its store is rendered again, a file in use is touched daily, input during the IndexedDB wait is held",
+	"date": "2026-12-01",
+	"growth": {
+		"scripts.code_lines": 594,
+		"ai_cost.on_demand_bytes": 434
+	}
+}
