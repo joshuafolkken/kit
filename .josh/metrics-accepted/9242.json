@@ -1,7 +1,0 @@
-{
-	"growth": {
-		"scripts.code_lines": 60
-	},
-	"reason": "One shared single-run lane check, and the board layout filter that keeps a single run out of every list but runs (#9242)",
-	"date": "2026-11-30"
-}

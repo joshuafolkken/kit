@@ -1,9 +1,0 @@
-{
-	"reason": "The browser-served run:board (#9182) adds the web client, wire protocol and tests on wip/board-web: +4142 code lines, +83 resident / +3778 on-demand AI-doc bytes, all the feature itself with its tests",
-	"date": "2026-11-30",
-	"growth": {
-		"scripts.code_lines": 4142,
-		"ai_cost.resident_bytes": 83,
-		"ai_cost.on_demand_bytes": 3778
-	}
-}
