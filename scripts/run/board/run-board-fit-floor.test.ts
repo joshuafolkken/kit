@@ -119,6 +119,23 @@ describe('run_board_fit.fit folded headings before the floor', () => {
 		expect(fit_wide(parts, 8)).toStrictEqual([...HEADER, ...KEPT_LANES, '', QUEUED])
 		expect(fit_wide(parts, 7)).toStrictEqual([...HEADER, ...KEPT_LANES])
 	})
+})
+
+describe('run_board_fit.fit lanes', () => {
+	it('keeps every row of an open lanes section of more than three while the others give way', () => {
+		const numbers = [1, 2, 3, 4, 5]
+		const lanes = { ...LANES, lines: numbers.map((number) => issue(number, 'running', number)) }
+		const parts = parts_of({
+			plan: [lanes],
+			notes: NOTES,
+			below: [folded(QUEUED, 'queued', 4), done_of(5)],
+		})
+		const done = [...DONE_HEAD, '  #103', '  #104', '  #105', '  … 2 more', more(4)]
+		const kept = [...LANES_HEAD, ...numbers.map((number) => `  #${String(number)}`)]
+
+		expect(whole(parts)).toHaveLength(22)
+		expect(fit_wide(parts, 20)).toStrictEqual([...HEADER, ...kept, ...KEPT_NOTES, ...done])
+	})
 
 	it('keeps a folded lanes heading', () => {
 		const parts = parts_of({

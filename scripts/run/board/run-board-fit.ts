@@ -15,8 +15,9 @@ import { run_board_labels } from './run-board-labels'
 // alternate screen as it is written, and the header — the lines that say whether the run moves and
 // how far it is — is what scrolls off. So the parts below it give way instead, least wanted first
 // (joshuafolkken/kit#4099, joshuafolkken/kit#9228): the footer, the legend, each open section's rows
-// in the order below down to its last `ROW_FLOOR` (`run-board-fit-order.ts`), the folded headings
-// from the lowest — the lanes' stays — with their rows counted on the plan's `more N`, then the rest
+// but the lanes' in the order below down to its last `ROW_FLOOR` (`run-board-fit-order.ts`), the
+// folded headings from the lowest — the lanes' stays — with their rows counted on the plan's
+// `more N`, then the rest
 // in this order: the finished and the 🔗 waiting rows under the notes, the processes — their details,
 // then the section whole — the rows not yet started, the notes from the oldest, the rows waiting on a
 // person's decision but a lane's, the 📈 throughput rows, the ⛽ usage gauges, the empty lane seats'
@@ -299,8 +300,7 @@ function is_fold(item: Yielder): item is FoldedHead {
 // then the rest in the order it gives way.
 function order_of(parts: FrameParts): Array<Yielder> {
 	const rest = settled_order(parts)
-	const sections = sections_of(parts).map((section) => section.lines)
-	const above: ReadonlySet<Yielder> = above_floor(rest.filter(is_line), sections)
+	const above: ReadonlySet<Yielder> = above_floor(rest.filter(is_line), sections_of(parts))
 
 	return [
 		'footer',

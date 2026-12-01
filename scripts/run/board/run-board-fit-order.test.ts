@@ -92,22 +92,22 @@ describe('run_board_fit_order.above_floor', () => {
 	const rows = ['a1', 'b1', 'a2', 'a3', 'b2', 'a4', 'a5']
 
 	it('gives up each section’s rows in their order but its last ROW_FLOOR', () => {
-		const sections = [
-			['a1', 'a2', 'a3', 'a4', 'a5'],
-			['b1', 'b2'],
-		]
+		const sections = [{ lines: ['a1', 'a2', 'a3', 'a4', 'a5'] }, { lines: ['b1', 'b2'] }]
 
 		expect(ROW_FLOOR).toBe(3)
 		expect([...above_floor(rows, sections)]).toStrictEqual(['a1', 'a2'])
 	})
 
+	it('gives up none of the lanes’ rows, however many', () => {
+		const lanes = { key: 'lanes', lines: ['a1', 'a2', 'a3', 'a4', 'a5'] }
+
+		expect(above_floor(rows, [lanes]).size).toBe(0)
+	})
+
 	it('gives up nothing from a section of ROW_FLOOR rows or fewer', () => {
-		expect(
-			above_floor(rows, [
-				['b1', 'b2'],
-				['a1', 'a2', 'a3'],
-			]).size,
-		).toBe(0)
+		const sections = [{ lines: ['b1', 'b2'] }, { lines: ['a1', 'a2', 'a3'] }]
+
+		expect(above_floor(rows, sections).size).toBe(0)
 	})
 })
 

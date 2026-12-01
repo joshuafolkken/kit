@@ -1,6 +1,7 @@
 // The order a `run:board` frame's issue rows, empty lane seats and left headings give way in a short
 // pane (`run-board-fit.ts`): the rows by stage, each stage from its oldest row, an open section's last
-// `ROW_FLOOR` only once every folded heading has gone, the lowest of those first.
+// `ROW_FLOOR` only once every folded heading has gone, the lowest of those first — the lanes' rows and
+// heading in their own place all along.
 
 // The stage an issue row gives way in, the earlier first.
 type YieldStage = 'finished' | 'waiting' | 'pending' | 'parked' | 'decision' | 'running'
@@ -87,28 +88,41 @@ function heads_yielding(thanks: ReadonlyArray<string> | undefined): Array<HeadSt
 	return thanks === undefined || thanks.length === 0 ? [] : ['heads', 'lanes_heads']
 }
 
-// The rows of `rows`, in the order they give way, that each section gives up before its last
-// `ROW_FLOOR`.
+// A part that may be keyed: the lanes' stays until the last.
+interface Keyed {
+	key?: string | undefined
+}
+
+// Whether a part stays out of the early cuts, folded or open: the lanes' rows and heading give way
+// where they always did, what a person keeps the board open to see.
+function is_staying(part: Keyed): boolean {
+	return part.key === 'lanes'
+}
+
+// The rows of `rows`, in the order they give way, that each section but the lanes' gives up before
+// its last `ROW_FLOOR`.
 function above_floor<Line>(
 	rows: ReadonlyArray<Line>,
-	sections: ReadonlyArray<ReadonlyArray<Line>>,
+	sections: ReadonlyArray<Keyed & { lines: ReadonlyArray<Line> }>,
 ): Set<Line> {
 	return new Set(
-		sections.flatMap((lines) => {
-			const own = rows.filter((row) => lines.includes(row))
+		sections
+			.filter((section) => !is_staying(section))
+			.flatMap((section) => {
+				const own = rows.filter((row) => section.lines.includes(row))
 
-			return own.slice(0, Math.max(0, own.length - ROW_FLOOR))
-		}),
+				return own.slice(0, Math.max(0, own.length - ROW_FLOOR))
+			}),
 	)
 }
 
 // The folded headings among `parts`, drawn top to bottom, the lowest first; the lanes' stays until the
 // headings give way to the thanks (`heads_yielding`).
-function folds_yielding<Part extends { is_folded?: boolean | undefined; key?: string | undefined }>(
+function folds_yielding<Part extends Keyed & { is_folded?: boolean | undefined }>(
 	parts: ReadonlyArray<Part | undefined>,
 ): Array<Part> {
 	return parts
-		.filter((part): part is Part => part?.is_folded === true && part.key !== 'lanes')
+		.filter((part): part is Part => part?.is_folded === true && !is_staying(part))
 		.toReversed()
 }
 
