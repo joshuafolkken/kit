@@ -126,6 +126,11 @@ function start_reader(rows: ProcessTable): (pid: number) => string | undefined {
 	return (pid) => process_identity.read_start(pid, probes)
 }
 
+/** The moment `row`'s process started, `NaN` where its start does not read; `PS_ENVIRONMENT` prints UTC. */
+function started_ms_of(row: ProcessRow): number {
+	return Date.parse(`${row.start} UTC`)
+}
+
 /** The snapshot, `undefined` where `ps` did not answer; a missing `ps` is refused by name. */
 async function read_table(): Promise<ProcessTable | undefined> {
 	try {
@@ -160,6 +165,7 @@ const lane_process_table = {
 	read_table,
 	shared,
 	start_reader,
+	started_ms_of,
 }
 
 export { lane_process_table }

@@ -11,6 +11,7 @@ import { json_value } from '#scripts/lib/json-value'
 import { run_carry_conversation } from '#scripts/run/carry/run-carry-conversation'
 import { run_stage } from '#scripts/run/run-stage'
 import { z } from 'zod'
+import { run_hold_released } from './run-hold-released'
 
 // One run at a time per working tree. The entry points a person types — `fullrun`, `halfrun`,
 // `kickoff` — never reach `epic-busy.ts`'s guard, because they do not go through `epic:next`, so
@@ -313,6 +314,7 @@ async function is_tree_dirty(directory?: string): Promise<boolean> {
 }
 
 function release_hold(target: string): void {
+	run_hold_released.record(target)
 	stamp_file.remove_stamp(target)
 }
 

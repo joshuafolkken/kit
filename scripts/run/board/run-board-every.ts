@@ -1,6 +1,7 @@
 import { stripVTControlCharacters } from 'node:util'
 import { poll } from '#scripts/lib/poll'
 import { MS_PER_SECOND } from '#scripts/lib/timeouts'
+import { run_board_claimed } from './run-board-claimed'
 import { run_board_display } from './run-board-display'
 import { run_board_frame_store } from './run-board-frame-store'
 import type { LocalRead } from './run-board-read'
@@ -50,9 +51,16 @@ async function chat_frame(ports: BoardPorts): Promise<ChatFrame> {
 	return { text, local }
 }
 
-// The run the pushes follow: the start of the first one drawn, `undefined` before any is.
+// The run the pushes follow, as the last push read it; `undefined` before any is drawn.
 interface Followed {
-	started_ms: number | undefined
+	local: LocalRead | undefined
+}
+
+// Whether `local` is the followed run, its start moved since or not, or the first one drawn.
+function is_followed({ local: last }: Followed, local: LocalRead): boolean {
+	if (last === undefined || last.started_ms === local.started_ms) return true
+
+	return run_board_claimed.has_start_moved(last, local)
 }
 
 // Pushes one frame, answering whether the run is still going: no run sends nothing, and an ended run's
@@ -63,12 +71,9 @@ async function push_one(ports: BoardPorts, followed: Followed): Promise<boolean>
 	const saved_ms = ports.now()
 	const { text, local } = await chat_frame(ports)
 
-	if (local === undefined) return false
+	if (local === undefined || !is_followed(followed, local)) return false
 
-	followed.started_ms ??= local.started_ms
-
-	if (local.started_ms !== followed.started_ms) return false
-
+	followed.local = local
 	await ports.push(text)
 	ports.frames?.save(CHAT_KEY, { text, saved_ms })
 
@@ -76,7 +81,7 @@ async function push_one(ports: BoardPorts, followed: Followed): Promise<boolean>
 }
 
 async function push_until_ended(ports: BoardPorts, interval_ms: number): Promise<void> {
-	const followed: Followed = { started_ms: undefined }
+	const followed: Followed = { local: undefined }
 
 	await poll.poll_until(async () => !(await push_one(ports, followed)), {
 		attempts: Infinity,

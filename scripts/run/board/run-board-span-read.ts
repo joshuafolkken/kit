@@ -94,7 +94,7 @@ async function span_here(
 	if (repository === undefined) return NO_SPAN
 	const read = run_carry.read_carry(run_carry.carry_path(repository))
 	const is_carried = read.kind !== 'none'
-	const singles = await run_board_single.spans_here(is_carried)
+	const singles = await run_board_single.spans_here(is_carried, table)
 
 	if (singles === undefined) return await recorded_span_here(repository, table, read)
 	const is_read = is_carried || singles[0].ended_ms !== undefined
