@@ -38,15 +38,16 @@ output verbatim in one code block (`backlogrun`, `fullrun`, `halfrun`; entry inc
 It records reports without interval or `--mark`. Never round, rephrase, relabel or invent
 times. Name missing fields; empty values are observations, not states (`record unread` is not
 *not stalled*). Board lines prove no gate, CI or check result.
+No-filing declared, if asked → `PROGRESS_RULE` (`no-filing-declaration.ts`).
 
 **Investigate cause and improvement questions**, even missing pause reasons or quoted board lines:
-read state, logs and code; explain evidence and uncertainty. Mixed questions need the verbatim board
-and explanation. Boards never replace investigation.
+read state, logs and code; explain evidence and uncertainty. Mixed questions need both.
+Boards never replace investigation.
 
 **The heartbeat is ambient, never a Telegram.** `pnpm josh run:board` is its reader, in a pane of the
 person's own; **no session relays the stream** — name the board command once, at the first cut or when
 asked; the person starts it, or the `josh: run board` task in `.vscode/tasks.json`, by hand.
-`pnpm josh run:event --watch` stays for following the raw events one by one. `pnpm josh run:wake --list` is the one-line read for a person who types for it.
+`pnpm josh run:event --watch` follows the raw events; `pnpm josh run:wake --list` is the one-line read.
 **A request for periodic progress is never a CronCreate job** — on screen, name `pnpm josh run:board`;
 off-screen, start `pnpm josh run:board --every <minutes>` in the background (`docs/josh-commands-board.md`).
 

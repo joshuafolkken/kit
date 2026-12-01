@@ -33,8 +33,11 @@ import { session_language, type Resolution } from './session-language'
 
 const { DEFAULT_SESSION_LANG, ENV_KEY, resolve_session_lang } = session_language
 
-const BOARD_LINE =
-	'Live backlogrun: for progress-only questions, run `pnpm josh run:board --chat`; relay output verbatim in one code block. For cause or improvement questions, investigate state, logs and code; cite evidence and uncertainty, even with quoted board lines. For mixed questions, do both.'
+const INVESTIGATION_RULE =
+	'For cause or improvement questions, investigate state, logs and code; cite evidence and uncertainty, even with quoted board lines. For mixed questions, do both.'
+const BOARD_LINE = `Live backlogrun: for progress-only questions, run \`pnpm josh run:board --chat\`; relay output verbatim in one code block. ${INVESTIGATION_RULE}`
+// A session that declared no-filing work is asked about its own requests, not the run's.
+const DECLARED_PROGRESS_LINE = `${no_filing_declaration.PROGRESS_RULE} ${INVESTIGATION_RULE}`
 
 interface LivePorts {
 	// The common git directory the run's records are keyed on; `undefined` outside a repository.
@@ -69,6 +72,12 @@ async function is_run_live(ports: LivePorts = LIVE_PORTS): Promise<boolean> {
 	}
 }
 
+function progress_line(is_live: boolean, declared: string): string {
+	if (!is_live) return ''
+
+	return declared === '' ? BOARD_LINE : DECLARED_PROGRESS_LINE
+}
+
 // `handoff` is `session_handoff_line`'s answer for this prompt's payload, `declared` the session's
 // no-filing declaration line (`no-filing-declaration.ts`); each `''` when it has none.
 function prompt_lines(
@@ -80,7 +89,7 @@ function prompt_lines(
 	return [
 		agent_session_role.scope_line(),
 		format_line(resolution),
-		is_live ? BOARD_LINE : '',
+		progress_line(is_live, declared),
 		handoff,
 		declared,
 	].filter((line) => line !== '')
@@ -103,6 +112,7 @@ async function print_prompt_lines(
 
 const session_language_cli = {
 	BOARD_LINE,
+	DECLARED_PROGRESS_LINE,
 	DEFAULT_SESSION_LANG,
 	ENV_KEY,
 	format_line,

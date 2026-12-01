@@ -101,7 +101,7 @@ docs・prompts・skills・拒否文・Issue・PR の文章に適用する。
   - 既定 → 実装と動作確認まで。テスト・`pnpm josh gate`・コミット前レビューは仕上げに回す（省略ではない）。依頼に「テストと gate も」→ その場で実行する
   - 後回しのテストやその成果物（golden 等）が赤・実行不能 → 仕上げの項目として報告し、その場で直さない
   - 後回しにした返信 → 締めで「テストと gate は未実行」と毎回明記する
-    - 「このセッションは起票せずに」 → セッション単位の宣言（`scripts/hooks/no-filing-declaration.ts`）
+    - 「このセッションは起票せずに」 → 宣言（`scripts/hooks/no-filing-declaration.ts`。進捗は `PROGRESS_RULE`）
   - 依頼 → 来たらすぐ `producer` に渡す。仕上げ中のブランチには足さず、終わるまで待たせる（先端が動くと gate とレビューが無効）。ファイルが重ならない → 別の `producer` に同時でよい（同じ `wip/<name>`）。重なる・順序が要る → 1 体に来た順。途中の依頼も同じ基準。brief は 1 体が読むファイルの塊 1 つに絞る。仕上げの指摘と同じブランチの続き → 同じ `producer` に SendMessage で返す。新しい `producer` は文脈が尽きかけたときか、重ならず並行できる作業だけ
   - 作業ブランチ → 最後の成果物が main に入る時刻が最も早い渡し方を選ぶ（作業の合計や run・指示の数ではない）。既定は 1 本の `wip/<name>`。重なる・順序が要る成果物は 1 本にまとめる。ファイルが重ならない成果物は、早く入るなら別の `wip/<name>`・別の run で並行してよい: 返信に見込み（並行・待ちの手順と各案の完了時刻）を書き、ブランチごとに仕上げて渡す。brief が名指すブランチは 1 本。許す操作は `scripts/hooks/producer-checkpoint.ts`
   - チェックポイント（`WIP checkpoint:`）→ 仕上げではない。lefthook も仕上げのコミット前に通す（`scripts/git/git-checkpoint-tip.ts`）

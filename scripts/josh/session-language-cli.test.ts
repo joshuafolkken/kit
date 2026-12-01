@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
+import { no_filing_declaration } from '#scripts/hooks/no-filing-declaration'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -11,6 +12,7 @@ const {
 	ENV_KEY,
 	DEFAULT_SESSION_LANG,
 	BOARD_LINE,
+	DECLARED_PROGRESS_LINE,
 	resolve_session_lang,
 	format_line,
 	is_run_live,
@@ -25,6 +27,7 @@ const SCOPE_LINE = agent_session_role.scope_line()
 const GIT_DIRECTORY = '/repository/.git'
 // Budget for the progress format and investigation scope, injected only while a run is live.
 const BOARD_LINE_LIMIT = 300
+const DECLARED_PROGRESS_LINE_LIMIT = 520
 
 function ports_of(
 	git_directory: string | undefined,
@@ -118,11 +121,53 @@ describe('prompt_lines', () => {
 	})
 })
 
+// joshuafolkken/kit#9279: a declared session reports its own work, not the whole board.
+const PROGRESS_PROMPT = '進捗'
+const TRANSCRIPT_FILE = 'session.jsonl'
+
+function live_lines(transcript_path: string, prompt: string): Array<string> {
+	const payload = JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt, transcript_path })
+
+	return prompt_lines(DEFAULT_RESULT, true, '', no_filing_declaration.prompt_line(payload))
+}
+
+describe('prompt_lines — progress while no-filing is declared', () => {
+	it('replaces the board line while declared and restores it after the end phrase', () => {
+		const transcript_path = path.join(create_directory('session-progress-'), TRANSCRIPT_FILE)
+
+		expect(live_lines(transcript_path, PROGRESS_PROMPT)).toStrictEqual([SCOPE_LINE, BOARD_LINE])
+
+		live_lines(transcript_path, no_filing_declaration.DECLARE)
+		const declared = live_lines(transcript_path, PROGRESS_PROMPT)
+
+		expect(declared).toContain(DECLARED_PROGRESS_LINE)
+		expect(declared).not.toContain(BOARD_LINE)
+		expect(live_lines(transcript_path, no_filing_declaration.END)).toStrictEqual([
+			SCOPE_LINE,
+			BOARD_LINE,
+		])
+	})
+
+	it('adds no progress line to a declared session when no backlogrun is live', () => {
+		expect(prompt_lines(DEFAULT_RESULT, false, '', 'declared')).toStrictEqual([
+			SCOPE_LINE,
+			'declared',
+		])
+	})
+
+	it('keeps the investigation rule and stays within its bound', () => {
+		const investigation = BOARD_LINE.slice(BOARD_LINE.indexOf('For cause or improvement'))
+
+		expect(DECLARED_PROGRESS_LINE).toBe(`${no_filing_declaration.PROGRESS_RULE} ${investigation}`)
+		expect(DECLARED_PROGRESS_LINE.length).toBeLessThanOrEqual(DECLARED_PROGRESS_LINE_LIMIT)
+	})
+})
+
 // joshuafolkken/kit#9076: a session-wide no-filing declaration is restated on every prompt.
 describe('print_prompt_lines — the no-filing declaration', () => {
 	it('prints the closing-note line for a declaring prompt', async () => {
 		const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
-		const transcript_path = path.join(create_directory('session-lang-'), 'session.jsonl')
+		const transcript_path = path.join(create_directory('session-lang-'), TRANSCRIPT_FILE)
 		const prompt = 'このセッションは起票せずに直して'
 		const payload = JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt, transcript_path })
 
