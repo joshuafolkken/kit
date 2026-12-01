@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_frame_fixture } from './run-board-frame-fixture'
 import type { KeyInput } from './run-board-keys'
@@ -8,6 +8,7 @@ import { run_board_paint } from './run-board-paint'
 import { run_board_screen } from './run-board-screen'
 import { run_board_sound_quiet } from './run-board-sound-quiet-fixture'
 import type { TypingSound } from './run-board-sound-typing'
+import { run_board_sound_wav } from './run-board-sound-wav'
 import type { Theme } from './run-board-theme'
 
 // joshuafolkken/kit#8145: the live loop enters the alternate screen, hands its leave to the exit
@@ -24,6 +25,11 @@ const LEFT_MS = 300
 const RGB = { color_depth: () => run_board_paint.RGB_COLOR_DEPTH }
 
 run_board_sound_quiet.each()
+// Every theme's sounds already on disk: a board here starts with no preparing mark and its sleeps
+// (`run-board-live-sound.ts` → `prepared`), whatever this machine's sound cache holds.
+beforeEach(() => {
+	vi.spyOn(run_board_sound_wav, 'would_render').mockReturnValue(false)
+})
 afterEach(() => {
 	vi.unstubAllEnvs()
 })

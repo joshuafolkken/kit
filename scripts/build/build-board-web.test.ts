@@ -30,8 +30,8 @@ describe('board_web_boundary.resolved', () => {
 		expect(resolved(import_of('node:util', BOARD_FILE))).toStrictEqual({
 			path: path.join(BOARD_DIR, 'run-board-web-style-text.ts'),
 		})
-		expect(resolved(import_of('./run-board-sound-wav', BOARD_FILE))).toStrictEqual({
-			path: path.join(BOARD_DIR, 'run-board-web-sound-wav.ts'),
+		expect(resolved(import_of('./run-board-sound-store', BOARD_FILE))).toStrictEqual({
+			path: path.join(BOARD_DIR, 'run-board-web-sound-store.ts'),
 		})
 	})
 

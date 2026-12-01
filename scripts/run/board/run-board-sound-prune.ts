@@ -6,14 +6,14 @@ import { run_board_sound_name } from './run-board-sound-name'
 // The sound cache pruned of the files no board has used for a while. The cache directory is shared by
 // every repository and kit version on the machine, so a file is judged by its age alone, never by
 // whether this kit still names it: a reused file has its modification time moved to the moment of use
-// (`run-board-sound-wav.ts` → `used`), so a file untouched for `MAX_AGE_DAYS` is one nothing played.
+// (`run-board-sound-wav.ts` → `used`), so a file untouched for 30 days is one nothing played (`run-board-sound-name.ts` → `is_stale`).
 // Only regular files directly in the directory whose names have the cache's own shape are deleted.
 //
 // A live board starts it once and lets it go (`run-board-cli.ts`): every step is an asynchronous call
 // run off the thread, so the frames draw between them, and one start looks at no more than `MAX_FILES`
 // files.
 
-const { MAX_AGE_DAYS, is_cache_file } = run_board_sound_name
+const { is_cache_file } = run_board_sound_name
 const MAX_FILES = 5000
 
 // Whether `file` is a regular file gone unused long enough by `now_ms` (`run-board-sound-name.ts`,
@@ -63,6 +63,6 @@ function start(directory?: string): void {
 	void prune(directory)
 }
 
-const run_board_sound_prune = { MAX_AGE_DAYS, MAX_FILES, prune, start }
+const run_board_sound_prune = { prune, start }
 
 export { run_board_sound_prune }

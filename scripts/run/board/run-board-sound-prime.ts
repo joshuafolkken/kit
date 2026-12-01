@@ -37,6 +37,6 @@ function prime(palette: Palette): void {
 	for (const sound of length_free_sounds(palette)) run_board_sound_voice.kept(sound)
 }
 
-const run_board_sound_prime = { PRIMED_LETTERS, length_free_sounds, prime }
+const run_board_sound_prime = { length_free_sounds, prime }
 
 export { run_board_sound_prime }

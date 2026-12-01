@@ -112,7 +112,9 @@ describe('run_board_sound_keypad.typing_wav — the bttf keypad loop as a cached
 		expect(bytes.readUInt16LE(CHANNELS_OFFSET)).toBe(1)
 		expect(bytes.readUInt32LE(RATE_OFFSET)).toBe(48_000)
 		expect(bytes.readUInt16LE(BITS_OFFSET)).toBe(BITS)
-		expect(bytes).toEqual(run_board_sound_wav.wav_of(typing_samples(LETTER_MS), SAMPLE_RATE))
+		const expected = run_board_sound_wav.wav_of(typing_samples(LETTER_MS), SAMPLE_RATE)
+
+		expect(bytes).toEqual(Buffer.from(expected))
 	})
 
 	it('keys the beats on the line the bttf theme types', () => {

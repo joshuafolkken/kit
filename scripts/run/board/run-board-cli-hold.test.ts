@@ -1,13 +1,26 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_cli } from './run-board-cli'
+import { run_board_fixture } from './run-board-fixture'
 import { run_board_output_hold } from './run-board-output-hold'
 import { run_board_sound_player } from './run-board-sound-player'
+import { run_board_sound_prune } from './run-board-sound-prune'
 
 // joshuafolkken/kit#9008: the screen's leave says what was held meanwhile, and the board's own writes
 // (its frames and its bell) still reach the terminal while the rest is held.
 
 afterEach(() => {
 	vi.restoreAllMocks()
+})
+
+// The sound cache's prune runs on the process's own board alone, never on a test's ports.
+describe('run_board_cli.run sound cache prune', () => {
+	it('starts no prune for a live board on a test’s ports', async () => {
+		const start = vi.spyOn(run_board_sound_prune, 'start')
+		const { ports } = run_board_fixture.harness(undefined, [])
+
+		await expect(run_board_cli.run([], ports)).rejects.toBe(run_board_fixture.STOPPED)
+		expect(start).not.toHaveBeenCalled()
+	})
 })
 
 type Leaving = Parameters<typeof run_board_cli.leaving>

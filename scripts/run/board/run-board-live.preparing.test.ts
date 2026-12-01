@@ -25,6 +25,8 @@ const RGB = { color_depth: () => run_board_paint.RGB_COLOR_DEPTH }
 const MARKED = 'W+'
 const UNMARKED = 'W-'
 const RENDER = 'R:'
+// Three themes rendered cold take about 7 s alone, longer beside a full suite.
+const THREE_THEMES_MS = 40_000
 const sounds_directory = temporary_directory()
 
 afterEach(() => {
@@ -190,12 +192,25 @@ describe('run_board_live.watch preparing mark on a demo switch', () => {
 	})
 
 	// A board started in a theme on a cold cache, its opening played through, then two switches.
-	it('writes the mark before the renders of the start and of the first and second switch', async () => {
-		const presses = ['', '', '', '', '', '', '', '', '/', '5', '3', '']
-		const runs = render_runs(await switched_log(presses, 'skynet'))
-		const names = runs.map(({ renders }) => renders[0])
+	it(
+		'writes the mark before the renders of the start and of the first and second switch',
+		async () => {
+			const presses = ['', '', '', '', '', '', '', '', '/', '5', '3', '']
+			const runs = render_runs(await switched_log(presses, 'skynet'))
+			const names = runs.map(({ renders }) => renders[0])
 
-		expect(names).toStrictEqual(['R:skynet-notice', 'R:nixie-notice', 'R:flux-notice'])
-		expect(runs.map(({ before }) => before)).toStrictEqual([MARKED, MARKED, MARKED])
+			expect(names).toStrictEqual(['R:skynet-notice', 'R:nixie-notice', 'R:flux-notice'])
+			expect(runs.map(({ before }) => before)).toStrictEqual([MARKED, MARKED, MARKED])
+		},
+		THREE_THEMES_MS,
+	)
+
+	// A ROW of a new length once the theme is shown renders in its own frame, with no mark and no wait.
+	it('shows no mark for a ROW’s new length once the theme is shown', async () => {
+		const runs = render_runs(await switched_log(['/', '4', '', 'd', '']))
+		const row = runs.find(({ renders }) => renders.some((name) => name.includes('-row')))
+
+		expect(runs[0]?.before).toBe(MARKED)
+		expect(row?.before).toBe(UNMARKED)
 	})
 })

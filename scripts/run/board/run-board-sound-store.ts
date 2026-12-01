@@ -54,8 +54,9 @@ const run_board_sound_store = {
 	handle_of,
 	has,
 	head_of,
-	scope: usage_state_path.sounds,
-	sources_digest: run_board_sound_sources.digest,
+	// Read as each sound resolves, as the cache always read it.
+	scope: (): string => usage_state_path.sounds(),
+	sources_digest: (): string => run_board_sound_sources.digest(),
 	used,
 	write,
 }
