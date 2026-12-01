@@ -2,7 +2,7 @@
 	"reason": "The brief template (its per-kind lines included), its declaration and the kickoff child's mark are new code; kickoff.md gains the investigated-brief steps",
 	"date": "2026-12-01",
 	"growth": {
-		"scripts.code_lines": 72,
+		"scripts.code_lines": 76,
 		"ai_cost.on_demand_bytes": 307
 	}
 }

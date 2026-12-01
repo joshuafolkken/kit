@@ -25,6 +25,14 @@ function kind_among(reason: string, names: ReadonlyArray<IssueBodyValue>): strin
 		.find((kind) => reason.startsWith(kind) && follows_kind(reason.slice(kind.length)))
 }
 
+// Whether the reason, past any kind it opens with, is still a template's `<…>` placeholder
+// (joshuafolkken/kit#9264).
+function is_unfilled(reason: string): boolean {
+	const kind = KINDS.find((name) => reason.startsWith(name)) ?? ''
+
+	return reason.slice(kind.length).replace(LEADING_SEPARATOR, '').startsWith('<')
+}
+
 // `names` as the `<kind>` alternatives a refusal lists.
 function kind_list(names: ReadonlyArray<IssueBodyValue>): string {
 	return names.map((name) => `\`${issue_body_keys.value(name)}\``).join(' / ')
@@ -36,6 +44,6 @@ function reason_hint(): string {
 	return `\`${REASON_PREFIX} <kind> — <理由>\` (<kind>: ${kind_list(KIND_NAMES)})`
 }
 
-const size_estimate_target = { KINDS, kind_among, kind_list, reason_hint }
+const size_estimate_target = { KINDS, is_unfilled, kind_among, kind_list, reason_hint }
 
 export { size_estimate_target }

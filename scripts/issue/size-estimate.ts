@@ -157,7 +157,7 @@ function problems(body: string): ReadonlyArray<string> {
 function is_reasoned(body: string): boolean {
 	const reason = declared(body, REASON_PREFIX) ?? ''
 
-	return reason !== '' && !reason.startsWith('<')
+	return reason !== '' && !size_estimate_target.is_unfilled(reason)
 }
 
 // A split filing, or one that declares why it stays one Issue, passes over the guide.

@@ -3,6 +3,7 @@ import { issue_body_keys } from '#scripts/issue/issue-body-keys'
 import { issue_classification } from '#scripts/issue/issue-classification'
 import { plan_consumers_section } from '#scripts/issue/plan-consumers-section'
 import { size_estimate } from '#scripts/issue/size-estimate'
+import { size_estimate_target } from '#scripts/issue/size-estimate-target'
 import { run_headless_keys } from '#scripts/run/run-headless-keys'
 import { describe, expect, it } from 'vitest'
 import type { WorkflowHandoff } from './run-handoff-args'
@@ -95,8 +96,14 @@ describe('run_handoff_template.text — the no-split line over the cap', () => {
 			.join('\n')
 	}
 
-	it('is refused when it is left unfilled', () => {
-		expect(size_estimate.guide_problem(over_cap_body(undefined), undefined)).toContain('the cap')
+	it.each<[string, string | undefined]>([
+		['is left unfilled', undefined],
+		...size_estimate_target.KINDS.flatMap((kind): Array<[string, string]> => [
+			[`names only the kind ${kind}`, `${kind} — <…>`],
+			[`keeps the refusal's placeholder after ${kind}`, `${kind}: <理由>`],
+		]),
+	])('is refused when it %s', (_label, reason) => {
+		expect(size_estimate.guide_problem(over_cap_body(reason), undefined)).toContain('the cap')
 	})
 
 	it('passes with a real reason', () => {
