@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { closeSync, existsSync, openSync, readSync } from 'node:fs'
+import { closeSync, existsSync, openSync, readSync, utimesSync } from 'node:fs'
 import path from 'node:path'
 import { atomic_write } from '#scripts/lib/atomic-write'
 import { usage_state_path } from '#scripts/usage/usage-state-path'
@@ -25,6 +25,8 @@ const BYTES_PER_SAMPLE = 2
 const U16_BYTES = 2
 const U32_BYTES = 4
 const DIGEST_LENGTH = 12
+// A cache file's name: a sound's name, a dash, its `DIGEST_LENGTH` hex digest and `.wav`.
+const CACHE_FILE = /^[\w-]+-[\da-f]{12}\.wav$/u
 const source: { digest: string | undefined } = { digest: undefined }
 // joshuafolkken/kit#8897: each sampled sound's path, resolved once per process, keyed by its
 // directory, name, key and rate.
@@ -106,6 +108,26 @@ function file_name_of(name: string, definition: unknown): string {
 	return `${name}-${digest}.wav`
 }
 
+// Whether `file` has the shape `file_name_of` gives a name: the only files the cache's pruning may
+// delete (`run-board-sound-prune.ts`).
+function is_cache_file(file: string): boolean {
+	return CACHE_FILE.test(file)
+}
+
+// A cached file found and reused, its modification time moved to now, so the pruning that deletes the
+// files no board has used for a while keeps it; a file that cannot be touched is used as it is.
+function used(target: string): string {
+	try {
+		const now = new Date()
+
+		utimesSync(target, now, now)
+	} catch {
+		// an untouched file is only pruned sooner, then rendered again
+	}
+
+	return target
+}
+
 // The WAV at `file_name` in `directory`, rendered and written only when the file is not there yet;
 // `undefined` for a silent rendering, or when rendering or the write fails, so a bad sound or a failing
 // disk silences it rather than taking the board down.
@@ -117,7 +139,7 @@ function cached_file(
 	try {
 		const target = path.join(directory, file_name())
 
-		if (existsSync(target)) return target
+		if (existsSync(target)) return used(target)
 		const wav = render()
 
 		if (wav === undefined) return undefined
@@ -209,6 +231,7 @@ const run_board_sound_wav = {
 	SAMPLE_RATE,
 	HEADER_BYTES,
 	cached_wav,
+	is_cache_file,
 	is_resolved,
 	rate_of,
 	resolved_samples,

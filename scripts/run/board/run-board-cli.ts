@@ -21,6 +21,7 @@ import { run_board_saved_state } from './run-board-saved-state'
 import { run_board_screen } from './run-board-screen'
 import { run_board_sound_option } from './run-board-sound-option'
 import { run_board_sound_player } from './run-board-sound-player'
+import { run_board_sound_prune } from './run-board-sound-prune'
 import type { BoardPorts } from './run-board-state'
 import { run_board_theme, type Theme } from './run-board-theme'
 import { run_board_tick } from './run-board-tick'
@@ -251,6 +252,8 @@ async function watch(
 	try {
 		// A terminal that stops reading must not hold the signal handlers (joshuafolkken/kit#9027).
 		if (exits !== undefined) run_board_write_port.unblock(process.stdout)
+		// The sound cache pruned of files long unused, off the draw path; a test's board leaves it be.
+		if (exits !== undefined) run_board_sound_prune.start()
 		const live = drawn_ports(ports, true, look)
 		const board = run_board_timing.timed(
 			{ ...live, on_exit: leaving(exits, live, release) },
