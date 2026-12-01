@@ -139,6 +139,7 @@ describe('gate_owner_watch.end_tree', () => {
 			matching: () => [],
 			children_of: (pid) => children.get(pid) ?? [],
 			parent_of: () => undefined,
+			recorded: () => [],
 			terminate: (pid) => {
 				terminated.push(pid)
 

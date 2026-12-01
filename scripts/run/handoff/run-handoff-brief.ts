@@ -141,5 +141,5 @@ function brief_path(cwd: string): string {
 
 const run_handoff_brief = { append_ledger, brief_of, brief_path, digest_of, ledger_path, record }
 
-export type { BriefRead, LedgerPorts }
+export type { BriefRead, HandedEntry, LedgerPorts }
 export { run_handoff_brief }
