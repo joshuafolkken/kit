@@ -69,6 +69,9 @@ interface StopContext {
 	message: string
 	// The person's last prompt on the tail — `undefined` when none is on it (`last_prompt.person_prompt`).
 	prompt: string | undefined
+	// A task notification or a subagent's hand-back opened this turn, not the person —
+	// `last_prompt.is_notice_turn`.
+	notice_turn: boolean
 	// This stop already forced a continuation earlier in the prompt — the loop-breaker Claude Code
 	// documents, so a run that will not comply is not blocked forever.
 	stop_hook_active: boolean
@@ -298,8 +301,11 @@ function needs_decision(context: StopContext): boolean {
 }
 
 // **A reply with no close line is sent back once** — `reply-close.ts`. An unattended session's reply
-// has no person closing the session, and a held stop's decision refusal already asks for the close.
+// has no person closing the session, a held stop's decision refusal already asks for the close, and a
+// one-line no-news reply to an automated notice follows a reply that already closed.
 function is_close_exempt(context: StopContext): boolean {
+	if (reply_close.is_quiet_notice(context.message, context.notice_turn)) return true
+
 	return is_unattended(context) || needs_decision(context)
 }
 

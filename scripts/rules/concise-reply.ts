@@ -52,11 +52,13 @@ function decision_note(message: string): string {
 	return stop_decision.decision_of(message) === undefined ? '' : KEEP_DECISION
 }
 
-// The refusal carries the section itself, so the rewrite needs no read.
+// The refusal carries the section itself, so the repair needs no read: the reply once more, its tables
+// and lists kept and its prose cut — not a second full copy beside the first.
 function build_reason(message: string, root: string = PACKAGE_DIRECTORY): string {
 	const head =
-		`${REASON_OPENING} (${String(prose_length(message))} of ${String(PROSE_LIMIT)}). Rewrite it ` +
-		`shorter as that section says — do not repeat your previous reply.${decision_note(message)}`
+		`${REASON_OPENING} (${String(prose_length(message))} of ${String(PROSE_LIMIT)}). Send the ` +
+		'shortened reply once: keep its tables and lists and cut the prose, as that section says — ' +
+		`do not repeat your previous reply.${decision_note(message)}`
 	const body = section_text(root)
 
 	return body === undefined ? head : `${head}\n\n${body}`

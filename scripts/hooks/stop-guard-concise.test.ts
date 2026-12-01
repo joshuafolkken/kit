@@ -53,4 +53,23 @@ describe('write_stop_decision — the concise-reply prompt is wired', () => {
 	it('lets a long reply stop when no prompt of the person’s is on the tail', async () => {
 		expect(await decide_in(write_stop_decision, 'en', LONG_REPLY, SKILL_BODY)).toEqual([])
 	})
+
+	// A no-news one-liner to an automated notice owes no close; the same line to the person does.
+	describe('a one-line reply with no close', () => {
+		const QUIET = 'Nothing new since the last report.'
+		const PERSON = prompt_line('status?')
+		const NOTICE = prompt_line('<task-notification>done', { origin: { kind: 'task-notification' } })
+
+		it('stops on a turn a task notification opened', async () => {
+			const tail = [PERSON, NOTICE].join('\n')
+
+			expect(await decide_in(write_stop_decision, 'en', QUIET, tail)).toEqual([])
+		})
+
+		it('is sent back on a turn the person opened', async () => {
+			const written = await decide_in(write_stop_decision, 'en', QUIET, [NOTICE, PERSON].join('\n'))
+
+			expect(written.join('')).toContain('⛔ reply close')
+		})
+	})
 })

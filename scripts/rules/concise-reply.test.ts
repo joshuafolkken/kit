@@ -63,6 +63,13 @@ describe('concise_reply.build_reason', () => {
 		expect(reason).toContain(SECTION_CITATION)
 	})
 
+	it('asks for the shortened reply once, its tables and lists kept', () => {
+		const reason = concise_reply.build_reason(OVER)
+
+		expect(reason).toContain('Send the shortened reply once')
+		expect(reason).toContain('keep its tables and lists and cut the prose')
+	})
+
 	it('asks a reply carrying a decision to keep its decision lines', () => {
 		const decided = `${OVER}\nRecommended: ship it`
 

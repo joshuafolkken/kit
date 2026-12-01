@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { reply_close } from '#scripts/rules/reply-close'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it } from 'vitest'
 import { no_filing_declaration } from './no-filing-declaration'
@@ -209,6 +210,7 @@ describe('no-filing declaration — the closing note', () => {
 		expect(line).toContain(`起票せずに宣言中 — 「${DECLARING}」`)
 		expect(line).toContain('closing note')
 		expect(line).toContain('leaves producer authority in place')
+		expect(line).toContain(reply_close.QUIET_NOTICE_EXEMPTION)
 	})
 
 	it.each([
