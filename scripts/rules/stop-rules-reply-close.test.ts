@@ -3,7 +3,7 @@ import { concise_reply } from './concise-reply'
 import { reply_close } from './reply-close'
 import { rule_value_fixture } from './rule-value-fixture'
 import { stop_decision } from './stop-decision'
-import { stop_rules } from './stop-rules'
+import { stop_rules, type StopContext } from './stop-rules'
 import { stop_rules_fixture } from './stop-rules-fixture'
 
 const { prose_context: context } = stop_rules_fixture
@@ -13,6 +13,13 @@ const OPEN_REPLY = 'The gate passed and the pull request is open.'
 const NOTHING_LEFT_REPLY = `${OPEN_REPLY}\n\nNothing left in this session.`
 const NEXT_REPLY = `${OPEN_REPLY}\n\nNext: wait for the review`
 const LONG_REPLY = 'The gate passed and the pull request is open. '.repeat(20)
+// Each thing that makes a nothing-left close false.
+const PENDING_WORK: ReadonlyArray<readonly [string, Partial<StopContext>]> = [
+	['a background task', { background_pending: true }],
+	['a subagent', { agent_pending: true }],
+	['a command', { command_pending: true }],
+	['an undelivered completion notice', { notice_queued: true }],
+]
 
 // joshuafolkken/kit#8299: a reply with no close line is sent back once.
 describe('stop_rules.stop_outcome — reply close', () => {
@@ -64,14 +71,75 @@ describe('stop_rules.stop_outcome — reply close', () => {
 	})
 })
 
+// A turn an automated notice opened, answered with one short no-news line, owes no close: the reply
+// before it closed. Every other reply on that turn, and the same line on the person's turn, still does.
+describe('stop_rules.stop_outcome — a no-news reply to an automated notice', () => {
+	const QUIET = 'Nothing new since the last report.'
+
+	it('lets a one-line reply stop on a notice turn', () => {
+		const quiet = context({ message: QUIET, notice_turn: true })
+
+		expect(stop_rules.stop_outcome(quiet).reason).toBeUndefined()
+	})
+
+	it('lets it stop while work is still pending', () => {
+		const pending = context({ message: QUIET, notice_turn: true, agent_pending: true })
+
+		expect(stop_rules.stop_outcome(pending).reason).toBeUndefined()
+	})
+
+	it('sends the same line back on a turn the person opened', () => {
+		const { reason } = stop_rules.stop_outcome(context({ message: QUIET, notice_turn: false }))
+
+		expect(reason).toContain(reply_close.REASON_OPENING)
+	})
+
+	it.each([
+		['a recap on several lines', `${OPEN_REPLY}\n\n${OPEN_REPLY}`],
+		['a line over the limit', 'x'.repeat(reply_close.QUIET_NOTICE_LIMIT + 1)],
+	])('sends back %s on a notice turn', (_name, message) => {
+		const { reason } = stop_rules.stop_outcome(context({ message, notice_turn: true }))
+
+		expect(reason).toContain(reply_close.REASON_OPENING)
+	})
+
+	it('still refuses a long reply on a notice turn for its length and its close', () => {
+		const { reason } = stop_rules.stop_outcome(context({ message: LONG_REPLY, notice_turn: true }))
+
+		expect(reason).toContain(concise_reply.REASON_OPENING)
+		expect(reason).toContain(reply_close.close_note('en'))
+	})
+})
+
+// The notice exempts only the missing close line, never a nothing-left claim over pending work.
+describe('stop_rules.stop_outcome — a one-line nothing-left reply to an automated notice', () => {
+	const CLAIM = { message: 'Nothing left in this session.', notice_turn: true }
+
+	it.each(PENDING_WORK)('sends it back while %s is pending', (_name, pending) => {
+		const { reason } = stop_rules.stop_outcome(context({ ...CLAIM, ...pending }))
+
+		expect(reason).toBe(reply_close.build_pending_reason('en'))
+	})
+
+	it.each([
+		['later in the line', `Checked. ${CLAIM.message}`],
+		['worded apart from the close', 'やり残しはない。'],
+	])('sends back the claim %s while work is pending', (_name, message) => {
+		const { reason } = stop_rules.stop_outcome(
+			context({ ...CLAIM, message, background_pending: true }),
+		)
+
+		expect(reason).toContain(reply_close.REASON_OPENING)
+	})
+
+	it('lets it stop when no work is pending', () => {
+		expect(stop_rules.stop_outcome(context(CLAIM)).reason).toBeUndefined()
+	})
+})
+
 // joshuafolkken/kit#9004: a nothing-left close is false while a background task still runs.
 describe('stop_rules.stop_outcome — nothing-left close while work is pending', () => {
-	it.each([
-		['a background task', { background_pending: true }],
-		['a subagent', { agent_pending: true }],
-		['a command', { command_pending: true }],
-		['an undelivered completion notice', { notice_queued: true }],
-	])('sends back the close while %s is pending', (_name, pending) => {
+	it.each(PENDING_WORK)('sends back the close while %s is pending', (_name, pending) => {
 		const { reason } = stop_rules.stop_outcome(context({ message: NOTHING_LEFT_REPLY, ...pending }))
 
 		expect(reason).toBe(reply_close.build_pending_reason('en'))

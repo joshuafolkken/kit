@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import path from 'node:path'
 import { session_handoff_line } from '#scripts/josh/session-handoff-line'
 import { json_value } from '#scripts/lib/json-value'
+import { reply_close } from '#scripts/rules/reply-close'
 import { unasked_filing } from '#scripts/rules/unasked-filing'
 import { z } from 'zod'
 
@@ -156,7 +157,7 @@ function update(raw_payload: string): string | undefined {
 }
 
 function line_for(declared: string): string {
-	return `No-filing declared for this session (「${declared}」): a producer edit needs no 「起票せずに」 in each prompt; an explicit filing instruction permits that filing and leaves producer authority in place; 「${END}」 ends it. End every reply's closing note, beside the line that tests, the gate and the review have not run, with: 起票せずに宣言中 — 「${declared}」`
+	return `No-filing declared for this session (「${declared}」): a producer edit needs no 「起票せずに」 in each prompt; an explicit filing instruction permits that filing and leaves producer authority in place; 「${END}」 ends it. End every reply's closing note, beside the line that tests, the gate and the review have not run, with: 起票せずに宣言中 — 「${declared}」 (${reply_close.QUIET_NOTICE_EXEMPTION})`
 }
 
 // The per-prompt line, `''` without a declaration. A failure costs only this line, never the hook's

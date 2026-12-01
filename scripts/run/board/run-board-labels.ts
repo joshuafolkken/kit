@@ -262,14 +262,16 @@ const STAGE_ICONS: Readonly<Partial<Record<string, string>>> = {
 // running issue holds, 📋 the declared order, ✋ an unblocked issue held for its judgment, ❓ a
 // blocked issue nobody has judged, 🧍 a `run:solo` issue waiting for the running lanes, 🙅 a row behind it (#4294; 🚧 is a
 // held check's) and 🔒 a row a running `run:solo` issue holds (#4391), chosen on the same rule as
-// every row icon, 🪫 the account's Claude usage limit until it resets (#4796), and 📰 an issue whose
+// every row icon, 🔋 the account's Claude usage limit until it resets (#4796), and 📰 an issue whose
 // filing has not published yet (#7572). The rest are the board's own, shared rather than copied.
 const WAIT_ICONS = {
 	publication: '📰',
 	// A label keeps the row from the pickup, so a person starts it (#9234).
 	manual: '👤',
 	human_merge: '🔏',
-	usage_limit: '🪫',
+	// 🔋 rather than the low battery of Unicode 14: a terminal on Unicode 11's widths — VS Code's — draws that one
+	// column wide where the board counts two, shifting the rest of the row.
+	usage_limit: '🔋',
 	// An authentication failure's hold, waiting on its recheck rather than a usage-limit reset (#8015).
 	auth_failure: '🔑',
 	path: '📂',

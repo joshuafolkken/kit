@@ -57,6 +57,7 @@ function watched(stats?: PageStats): Watched {
 				typed.push(listener)
 			},
 			onBinary: vi.fn(),
+			unicode: { activeVersion: '6', register: vi.fn() },
 		},
 		socket_url: 'ws://127.0.0.1/socket',
 		store: { key: 'josh-run-board', version: 1 },

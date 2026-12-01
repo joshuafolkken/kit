@@ -63,7 +63,6 @@ ${run_board_serve_splash.SPLASH_HTML}
 <script src="/xterm.js"></script>
 <script src="/addon-fit.js"></script>
 <script src="/addon-webgl.js"></script>
-<script src="/addon-unicode11.js"></script>
 <script src="${BUNDLE_SLOT}"></script>
 <script>${run_board_serve_stats.STATS_SCRIPT}</script>
 <script>${run_board_serve_link.LINK_SCRIPT}</script>
@@ -85,9 +84,8 @@ const notice = document.getElementById('notice')
 const board = document.getElementById('board')
 
 terminal.loadAddon(fit)
-// The board counts an emoji as two cells, as Unicode 11's widths do; xterm.js's own table counts one.
-terminal.loadAddon(new Unicode11Addon.Unicode11Addon())
-terminal.unicode.activeVersion = '11'
+// The cells each character takes are the board's own count, which the bundle sets as it starts
+// (\`run-board-web-widths.ts\`); \`allowProposedApi\` lets it.
 terminal.open(board)
 // A tap on the terminal focuses its hidden textarea, which on a phone or a tablet would raise the
 // on-screen keyboard over the board: there the textarea asks for none. It stays focusable, so a

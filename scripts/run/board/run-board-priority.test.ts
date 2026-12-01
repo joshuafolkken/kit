@@ -157,7 +157,7 @@ describe('run_board_render.render — the headings’ priorities', () => {
 	it('names the waiting priorities beside the waiting heading’s count', () => {
 		const layout = { ...EMPTY_LAYOUT, unreached: [row(HIGH, 'high'), row(NORMAL)] }
 
-		expect(lines_of(header({ layout })).join('\n')).toContain('🪢 waiting 2 (🔺 1) ─')
+		expect(lines_of(header({ layout })).join('\n')).toContain('🎀 waiting 2 (🔺 1) ─')
 	})
 
 	it.each(['wopr', 'trace'] as const)(
@@ -193,6 +193,6 @@ describe('run_board_render.render — a folded heading’s priorities', () => {
 			.join('\n')
 
 		expect(text).toContain('▸ ⌛ queued ── 1 (🔺 1) ──')
-		expect(text).toContain('▸ 🪢 waiting ── 1 (🚨 1) ──')
+		expect(text).toContain('▸ 🎀 waiting ── 1 (🚨 1) ──')
 	})
 })

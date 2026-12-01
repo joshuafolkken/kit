@@ -21,6 +21,10 @@ words:
   - inputmode
   - vmin
   - webgl
+  - wcwidth
+  # The emoji sequence of a digit, VS16 and the enclosing keycap mark, one the served board's width
+  # provider joins into one grapheme.
+  - keycap
   - overlined
   - RRGGBB
   # Cloudflare's quick-tunnel domain, a served board's default allowed name (#9232).
@@ -360,6 +364,8 @@ words:
   # git's own name for the `--numstat` diff format — added/deleted line counts per file, tab-delimited.
   # `josh split:assess` reads it to size a change (joshuafolkken/kit#2218).
   - numstat
+  # Able to be split: a branch `josh split:assess` answers `split` for, in a review record (#9258).
+  - splittable
   # What `josh review:attest` calls a review that read a checkout other than the one it was briefed
   # on (joshuafolkken/kit#1522). cspell derives "targeted" but not the "mis-" compound.
   - mistargeted
