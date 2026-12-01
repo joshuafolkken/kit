@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { issue_watch } from '#scripts/issue/issue-watch'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { lane_session_broker } from '#scripts/lane/lane-session-broker'
 import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
@@ -18,6 +19,7 @@ const OTHER_ISSUE = 43
 const DATE = '2026-11-30'
 const LATER_DATE = '2026-12-01'
 const BEFORE_BRIEF = '2020-01-01T00:00:00.000Z'
+const AFTER_CARRY = '2020-01-01T00:00:01.000Z'
 const AFTER_BRIEF = '2999-01-01T00:00:00.000Z'
 const FIXED = 'fixed bug-risks:high:a.ts:1'
 const FALSE_POSITIVE = 'false-positive tests:medium:b.ts:2'
@@ -143,14 +145,86 @@ describe('review_carried.is_lost_carry — the brief that unmarked it (ac-ed06e7
 		expect(await is_lost()).toBe(false)
 	})
 
+	it('is none on another branch', async () => {
+		expect(await is_lost('43-lane')).toBe(false)
+	})
+})
+
+// As `review:brief` opens one, then as its callers remove the findings the last brief drew.
+function reopen_brief(): void {
+	const { checkout, findings } = state.brief
+
+	review_attest.record_target(checkout, checkout.root, review_attest.REVIEW_SLOT.CODE, findings)
+	stamp_file.remove_stamp(findings)
+}
+
+describe('review_carried.is_lost_carry — a brief opened again (ac-ed06e700)', () => {
+	beforeEach(set_up_lost_carry)
+	afterEach(tear_down)
+
+	it.each([1, 2])('is none %i brief(s) after an attested one, with no findings', async (count) => {
+		review_attest.attest(state.brief.nonce, state.brief.checkout)
+
+		for (let index = 0; index < count; index += 1) reopen_brief()
+
+		expect(await is_lost()).toBe(false)
+	})
+
+	it('is none after findings submitted without an attestation were removed', async () => {
+		stamp_file.write_text_stamp(state.brief.findings, `${FIXED}\n`)
+		reopen_brief()
+
+		expect(await is_lost()).toBe(false)
+	})
+
+	it('is one after an unanswered brief', async () => {
+		reopen_brief()
+
+		expect(await is_lost()).toBe(true)
+	})
+
 	it('is none on a round-2 brief, whose final round is still due', async () => {
 		review_round.record(review_round.SECOND_ROUND, state.brief.checkout.root)
 
 		expect(await is_lost()).toBe(false)
 	})
+})
 
-	it('is none on another branch', async () => {
-		expect(await is_lost('43-lane')).toBe(false)
+function watch(acknowledged_at: string, pending?: string): void {
+	vi.spyOn(issue_watch, 'read_record').mockReturnValue({
+		issue: String(ISSUE),
+		body: '',
+		last_comment_id: 0,
+		acknowledged_at,
+		checked_at: acknowledged_at,
+		...(pending !== undefined && { pending }),
+	})
+}
+
+describe('review_carried.is_lost_carry — an issue update since the carry (ac-ed06e700)', () => {
+	beforeEach(set_up_lost_carry)
+	afterEach(tear_down)
+
+	it.each([
+		['before the brief', AFTER_CARRY],
+		['after the brief', AFTER_BRIEF],
+	])('is none where one was taken in %s', async (_name, acknowledged_at) => {
+		watch(acknowledged_at)
+
+		expect(await is_lost()).toBe(false)
+	})
+
+	it('is none where one is unread', async () => {
+		watch(BEFORE_BRIEF, 'the body changed')
+
+		expect(await is_lost()).toBe(false)
+	})
+
+	it('is one where the last was taken in by the carry', async () => {
+		watch(BEFORE_BRIEF)
+
+		expect(await is_lost()).toBe(true)
+		expect(issue_watch.read_record).toHaveBeenCalledWith(state.brief.checkout.root)
 	})
 })
 

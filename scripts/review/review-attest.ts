@@ -72,9 +72,11 @@ interface AttestVerdict {
 	actual?: ReviewCheckout
 }
 
+// `is_after_answer`: a review answered a contract this one replaced, whose records are gone.
 interface PointerRecord {
 	nonce: string
 	taken_at: string
+	is_after_answer?: boolean
 }
 
 function pointer_path(root: string = PROJECT_ROOT, slot: ReviewSlot = REVIEW_SLOT.CODE): string {
@@ -130,9 +132,9 @@ function to_pointer(value: unknown): PointerRecord | undefined {
 	const nonce = string_field(value, 'nonce')
 	const taken_at = string_field(value, 'taken_at')
 
-	if (nonce !== undefined && taken_at !== undefined) return { nonce, taken_at }
+	if (nonce === undefined || taken_at === undefined) return undefined
 
-	return undefined
+	return { nonce, taken_at, is_after_answer: value['is_after_answer'] === true }
 }
 
 function read_pointer(root?: string, slot?: ReviewSlot): PointerRecord | undefined {
@@ -147,6 +149,13 @@ function read_attestation(nonce: string): ReviewCheckout | undefined {
 	return to_checkout(read_json(attest_path(nonce)))
 }
 
+// Whether a review attested this contract, or one it replaced.
+function is_answered(pointer: PointerRecord | undefined): boolean {
+	if (pointer === undefined) return false
+
+	return pointer.is_after_answer === true || read_attestation(pointer.nonce) !== undefined
+}
+
 // The two nonce-keyed records of one contract, removed together. `undefined` means there was no
 // pointer to name them, which is nothing to remove rather than an error.
 function drop_records(pointer: PointerRecord | undefined): void {
@@ -154,6 +163,31 @@ function drop_records(pointer: PointerRecord | undefined): void {
 
 	stamp_file.remove_stamp(expect_path(pointer.nonce))
 	stamp_file.remove_stamp(attest_path(pointer.nonce))
+}
+
+function is_written_since(source: string, taken_at: string): boolean {
+	try {
+		const stats = lstatSync(source)
+
+		return stats.isFile() && stats.mtimeMs >= Date.parse(taken_at)
+	} catch {
+		return false
+	}
+}
+
+// Drops the contract a new brief replaces, and says whether a review answered it, by attesting or by
+// submitting findings, which needs no attestation. Read first: the drop removes the attestation, and
+// whoever opened the brief then removes the findings.
+function drop_replaced(previous: PointerRecord | undefined, findings_path?: string): boolean {
+	const is_submitted =
+		previous !== undefined &&
+		findings_path !== undefined &&
+		is_written_since(findings_path, previous.taken_at)
+	const is_after_answer = is_submitted || is_answered(previous)
+
+	drop_records(previous)
+
+	return is_after_answer
 }
 
 function drop_slot(root: string | undefined, slot: ReviewSlot): void {
@@ -190,6 +224,7 @@ function record_target(
 	checkout: ReviewCheckout,
 	root?: string,
 	slot: ReviewSlot = REVIEW_SLOT.CODE,
+	findings_path?: string,
 ): string {
 	const nonce = randomBytes(NONCE_BYTES).toString('hex')
 	const taken_at = new Date().toISOString()
@@ -199,9 +234,10 @@ function record_target(
 		drop_slot(root, REVIEW_SLOT.INTERACTION)
 	}
 
-	drop_records(read_pointer(root, slot))
+	const is_after_answer = drop_replaced(read_pointer(root, slot), findings_path)
+
 	stamp_file.write_stamp(expect_path(nonce), { ...checkout, taken_at })
-	stamp_file.write_stamp(pointer_path(root, slot), { nonce, taken_at })
+	stamp_file.write_stamp(pointer_path(root, slot), { nonce, taken_at, is_after_answer })
 
 	return nonce
 }
@@ -287,16 +323,6 @@ function check(now: number = Date.now(), root?: string): AttestVerdict {
 		verdicts.find((verdict) => verdict.status === 'ok') ??
 		not_required()
 	)
-}
-
-function is_written_since(source: string, taken_at: string): boolean {
-	try {
-		const stats = lstatSync(source)
-
-		return stats.isFile() && stats.mtimeMs >= Date.parse(taken_at)
-	} catch {
-		return false
-	}
 }
 
 // Whether the brief the pointer names was attested, on this branch — the half of a finished review
@@ -389,12 +415,12 @@ function is_briefed_since(written_at: string, root?: string): boolean {
 	return pointer !== undefined && written_at >= pointer.taken_at
 }
 
-// Whether the code brief the pointer names is this branch's and nothing attested it, matching or not.
-// A pointer whose expectation is gone names no branch, so it is never one.
+// Whether the code brief the pointer names is this branch's and nothing attested it or a brief it
+// replaced, matching or not. A pointer whose expectation is gone names no branch, so it is never one.
 function is_unattested_on({ branch }: Pick<ReviewCheckout, 'branch'>, root?: string): boolean {
 	const pointer = read_pointer(root)
 
-	if (pointer === undefined || read_attestation(pointer.nonce) !== undefined) return false
+	if (pointer === undefined || is_answered(pointer)) return false
 
 	return read_expectation(pointer.nonce)?.branch === branch
 }

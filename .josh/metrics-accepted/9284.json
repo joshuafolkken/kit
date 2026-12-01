@@ -1,7 +1,7 @@
 {
 	"growth": {
-		"scripts.code_lines": 142
+		"scripts.code_lines": 170
 	},
-	"reason": "Carry judgment (review-carried.ts), its run:review wiring and the ledger-tolerant tree identity the re-carry needs",
+	"reason": "Carry-again judgement for a wip review a code brief unmarked, plus the round-1 fixes: refuse it after an issue update since the first carry, and keep a replaced brief's answer on the next pointer",
 	"date": "2026-12-01"
 }

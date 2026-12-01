@@ -176,7 +176,8 @@ async function open_contract(slot: ReviewSlot): Promise<{
 	// Keyed on the root git just answered with, never on `process.cwd()`: the check made before the
 	// merge asks git the same question, and the two hash different keys the moment one of them runs
 	// from a subdirectory — a mismatch that would drop the guard with nothing printed.
-	const nonce = review_attest.record_target(checkout, checkout.root, slot)
+	const { findings } = lane_session_broker.review_paths(PROJECT_ROOT, slot)
+	const nonce = review_attest.record_target(checkout, checkout.root, slot, findings)
 
 	return { checkout, nonce, resumed_from, fix_round }
 }

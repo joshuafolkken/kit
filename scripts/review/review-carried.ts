@@ -1,3 +1,4 @@
+import { issue_watch } from '#scripts/issue/issue-watch'
 import { lane_session_broker } from '#scripts/lane/lane-session-broker'
 import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 import { review_attest } from './review-attest'
@@ -70,11 +71,23 @@ function is_unanswered(checkout: ReviewCheckout, reviewed_at: string): boolean {
 	return review_round.current(root) === '1' && review_attest.is_unattested_on(checkout, root)
 }
 
-// The brief opened after the carry's own reviewed-tree record, and no review answered it.
+// A person's update unread, or taken in since the first carry: the review read the earlier
+// specification, and a second carry would date it after the update that `issue-watch-gate.ts` refuses
+// it for. As there, no watch record is no update.
+function is_updated_since(reviewed_at: string, root: string): boolean {
+	const record = issue_watch.read_record(root)
+
+	if (record === undefined) return false
+
+	return record.pending !== undefined || record.acknowledged_at > reviewed_at
+}
+
+// The brief opened after the carry's own reviewed-tree record, no review answered it, and the issue
+// is the one that record was carried for.
 function is_lost_to_brief(checkout: ReviewCheckout): boolean {
 	const reviewed_at = review_stamps.reviewed_stamp.read()?.taken_at
 
-	if (reviewed_at === undefined) return false
+	if (reviewed_at === undefined || is_updated_since(reviewed_at, checkout.root)) return false
 
 	return (
 		!review_attest.is_briefed_since(reviewed_at, checkout.root) &&
