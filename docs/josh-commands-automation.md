@@ -403,6 +403,18 @@ pnpm josh subagent:stop   # run by the SubagentStop hook, the payload as JSON on
 
 <!-- /usage -->
 
+### `josh worktree:seed`
+
+<!-- usage: worktree:seed -->
+
+Copy the main checkout’s warm gate caches (`.eslintcache`, `.tsbuildinfo`, `.cspellcache`) into this linked worktree, so its first `josh gate` does not lint from cold (best-effort; a producer’s first step).
+
+```bash
+pnpm josh worktree:seed   # run once in a fresh `.claude/worktrees/agent-*` worktree
+```
+
+<!-- /usage -->
+
 ## Project
 
 Commands for setting up and maintaining a project.

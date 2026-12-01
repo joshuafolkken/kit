@@ -106,6 +106,7 @@ const UNCONDITIONAL_SCRIPTS: ReadonlyArray<string> = [
 	'scripts/epic/epic-check.ts',
 	'scripts/followup/git-followup-workflow.ts',
 	'scripts/git/git-workflow.ts',
+	'scripts/lane/worktree-seed-main.ts',
 	'scripts/version/version-check.ts',
 ]
 const GUARDED_SCRIPTS = IN_PROCESS_SCRIPTS.filter(
