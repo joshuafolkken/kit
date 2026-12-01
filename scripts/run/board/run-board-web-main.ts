@@ -2,8 +2,10 @@ import { run_board_live } from './run-board-live'
 import type { Theme } from './run-board-theme-defs'
 import { run_board_theme_run } from './run-board-theme-run'
 import { run_board_web_audio } from './run-board-web-audio'
+import { run_board_web_held } from './run-board-web-held'
 import { run_board_web_ports, type Page, type Pressed, type WebBoard } from './run-board-web-ports'
 import { run_board_web_round, type WebRound } from './run-board-web-round'
+import { run_board_sound_store } from './run-board-web-sound-store'
 import { run_board_web_store } from './run-board-web-store'
 import { run_board_web_widths } from './run-board-web-widths'
 import {
@@ -25,6 +27,7 @@ import { run_board_wire_names } from './run-board-wire-names'
 // reload, and the socket is not opened again.
 
 const RETRY_MS = 1000
+const SOUNDS_WAIT_MS = 1500
 const BOARD_GLOBAL = 'josh_run_board'
 const { DRAW_KIND, HELLO_KIND, PONG_KIND, WIRE_VERSION, is_change, is_said } =
 	run_board_wire_message
@@ -64,15 +67,49 @@ const session: Session = {
 	is_outdated: false,
 }
 
+const input = run_board_web_held.held_of()
+
 function failed(cause: unknown): void {
 	console.error('run:board', cause)
+}
+
+// The sounds kept from earlier pages found before the board starts (`run-board-web-sound-store.ts`), so
+// a theme whose sounds are kept renders none; no longer than `SOUNDS_WAIT_MS`, so a slow or stuck
+// IndexedDB never holds the board — it then renders as a page with no store does. The store's
+// long-unused sounds are pruned after, off the frames.
+async function sounds_ready(): Promise<void> {
+	await Promise.race([
+		run_board_sound_store.open(),
+		new Promise((resolve) => {
+			setTimeout(resolve, SOUNDS_WAIT_MS)
+		}),
+	])
+	run_board_sound_store.prune()
+}
+
+// The keys typed held while the board waits; once it listens for its own, they are not taken here.
+function typed_early(chunk: string): void {
+	if (input.is_holding) run_board_web_held.work(input, () => session.pressed.typed?.(chunk))
+}
+
+// The board started once its kept sounds are found; what was typed and pressed meanwhile is worked as
+// it starts, its keys and buttons taken.
+async function played(board: WebBoard, theme: Theme | undefined): Promise<void> {
+	run_board_web_held.hold(input)
+	board.page.terminal.onData(typed_early)
+	board.page.terminal.onBinary(typed_early)
+	await sounds_ready()
+	const watching = run_board_live.watch(run_board_web_ports.ports_of(board, theme), theme, failed)
+
+	run_board_web_held.release(input)
+	await watching
 }
 
 // The board's loop ended by a throw: said in the console with its stack and on the page's notice bar,
 // which stays until a reload, as a terminal board leaves with the stack — never a blank screen alone.
 async function watched(board: WebBoard, theme: Theme | undefined): Promise<void> {
 	try {
-		await run_board_live.watch(run_board_web_ports.ports_of(board, theme), theme, failed)
+		await played(board, theme)
 	} catch (error) {
 		failed(error)
 		session.is_stopped = true
@@ -190,7 +227,7 @@ const PRESSES: ReadonlyMap<string, (message: Press) => void> = new Map([
 ])
 
 function press(message: Press): void {
-	PRESSES.get(message.type)?.(message)
+	run_board_web_held.work(input, () => PRESSES.get(message.type)?.(message))
 }
 
 // A resize is read off the page's terminal at the next redraw (`BoardPorts.size`), as a terminal's pane

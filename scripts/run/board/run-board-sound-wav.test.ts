@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, type default as fs } from 'node:fs'
+import { readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { atomic_write } from '#scripts/lib/atomic-write'
 import { temporary_directory } from '#tools/test/temporary-directory'
@@ -6,10 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Note } from './run-board-sound-synth'
 import { run_board_sound_wav, type SampledSound } from './run-board-sound-wav'
 
-// Synthesized PCM is saved once under a digest of its definition and implementation.
+// Synthesized PCM is saved once under a name known before it renders: a digest of its definition and
+// of the sources that render it.
 
-const { SAMPLE_RATE, HEADER_BYTES, cached_samples, cached_wav, resolved_samples, wav_of } =
+const { SAMPLE_RATE, HEADER_BYTES, cached_wav, resolved_samples, would_render } =
 	run_board_sound_wav
+
+// The WAV as a Buffer, its fields read by offset.
+function wav_of(samples: Int16Array, sample_rate: number): Buffer {
+	return Buffer.from(run_board_sound_wav.wav_of(samples, sample_rate))
+}
 
 const SAMPLES: Int16Array = Int16Array.from([0, 1000, -1000, 32_767])
 const DATA_BYTES = 8
@@ -40,9 +46,11 @@ function tag_at(wav: Buffer, offset: number): string {
 const DIRECTORY_PREFIX = 'run-board-sound-wav-'
 const create_directory = temporary_directory()
 
+const SOURCES_MODULE = './run-board-sound-sources'
+
 afterEach(() => {
 	vi.restoreAllMocks()
-	vi.doUnmock('node:fs')
+	vi.doUnmock(SOURCES_MODULE)
 })
 
 describe('run_board_sound_wav.wav_of', () => {
@@ -111,9 +119,18 @@ describe('run_board_sound_wav.cached_wav', () => {
 	})
 })
 
-// joshuafolkken/kit#8365: rendered samples at their own rate, named after the WAV's bytes.
-describe('run_board_sound_wav.cached_samples', () => {
-	const RATE = 48_000
+// joshuafolkken/kit#8897: a sampled sound's path is resolved once per process for its directory, name,
+// key and rate.
+const TONE_RATE = 48_000
+
+// A tone rendered from these samples, under its key.
+function tone(key: string, samples: Int16Array = SAMPLES, sample_rate = TONE_RATE): SampledSound {
+	return { name: 'tone', key, sample_rate, render: () => samples }
+}
+
+// joshuafolkken/kit#8365: rendered samples at their own rate, named by name, key and rate before they
+// render.
+describe('run_board_sound_wav.resolved_samples naming', () => {
 	let directory = ''
 
 	beforeEach(() => {
@@ -121,44 +138,127 @@ describe('run_board_sound_wav.cached_samples', () => {
 	})
 
 	it('writes the samples at their rate', () => {
-		const bytes = readFileSync(cached_samples('click', SAMPLES, RATE, directory) ?? '')
+		const bytes = readFileSync(resolved_samples(tone('a'), directory) ?? '')
 
-		expect(bytes.readUInt32LE(OFFSETS.sample_rate)).toBe(RATE)
-		expect(bytes).toStrictEqual(wav_of(SAMPLES, RATE))
+		expect(bytes.readUInt32LE(OFFSETS.sample_rate)).toBe(TONE_RATE)
+		expect(bytes).toStrictEqual(wav_of(SAMPLES, TONE_RATE))
 	})
 
-	it('names the same samples alike and reuses the file (ac-089f34f5)', () => {
-		const write = vi.spyOn(atomic_write, 'replace_file')
-		const first = cached_samples('click', SAMPLES, RATE, directory)
+	it('names a sound by its name, key and rate, and reuses the file unrendered (ac-089f34f5)', async () => {
+		const first = resolved_samples(tone('b'), directory)
 
-		expect(cached_samples('click', Int16Array.from(SAMPLES), RATE, directory)).toBe(first)
-		expect(write).toHaveBeenCalledOnce()
+		vi.resetModules()
+		const fresh = await import('./run-board-sound-wav')
+		const sound = tone('b')
+		const render = vi.spyOn(sound, 'render')
+
+		expect(fresh.run_board_sound_wav.resolved_samples(sound, directory)).toBe(first)
+		expect(render).not.toHaveBeenCalled()
 	})
 
-	it('names other samples or another rate differently', () => {
-		const first = cached_samples('click', SAMPLES, RATE, directory)
+	it('names another key or another rate differently', () => {
+		const first = resolved_samples(tone('c'), directory)
+		const other_key = resolved_samples(tone('d'), directory)
+		const other_rate = resolved_samples(tone('c', SAMPLES, SAMPLE_RATE), directory)
 
-		expect(cached_samples('click', SAMPLES.subarray(1), RATE, directory)).not.toBe(first)
-		expect(cached_samples('click', SAMPLES, SAMPLE_RATE, directory)).not.toBe(first)
-	})
-
-	it('returns undefined instead of throwing when the write fails', () => {
-		vi.spyOn(atomic_write, 'replace_file').mockImplementation(() => {
-			throw new Error('disk full')
-		})
-
-		expect(cached_samples('click', SAMPLES, RATE, directory)).toBeUndefined()
+		expect([other_key, other_rate]).not.toContain(first)
 	})
 })
 
-// joshuafolkken/kit#8897: a sampled sound's path is resolved once per process for its directory, name,
-// key and rate.
-const TONE_RATE = 48_000
+describe('run_board_sound_wav.resolved_samples silence', () => {
+	it('writes nothing for a silent rendering', () => {
+		const silent = tone('e', new Int16Array())
 
-// A tone rendered from these samples, under its key.
-function tone(key: string, samples: Int16Array = SAMPLES): SampledSound {
-	return { name: 'tone', key, sample_rate: TONE_RATE, render: () => samples }
-}
+		expect(resolved_samples(silent, create_directory(DIRECTORY_PREFIX))).toBeUndefined()
+	})
+})
+
+describe('run_board_sound_wav.resolved_samples reuse', () => {
+	it('touches a file it reuses, so the prune keeps it', async () => {
+		const directory = create_directory(DIRECTORY_PREFIX)
+		const file = resolved_samples(tone('f'), directory) ?? ''
+		const old = new Date('2020-01-01')
+
+		utimesSync(file, old, old)
+		vi.resetModules()
+		const fresh = await import('./run-board-sound-wav')
+
+		fresh.run_board_sound_wav.resolved_samples(tone('f'), directory)
+
+		expect(statSync(file).mtimeMs).toBeGreaterThan(old.getTime())
+	})
+})
+
+// A board that runs for days, beside others whose prune deletes the files unused for 30 days.
+describe('run_board_sound_wav.resolved_samples days later', () => {
+	const DAYS_MS = 2 * 86_400_000
+
+	afterEach(() => {
+		vi.useRealTimers()
+	})
+
+	function days_pass(): void {
+		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + DAYS_MS })
+	}
+
+	it('touches a file it still uses, so another board’s prune keeps it', () => {
+		const directory = create_directory(DIRECTORY_PREFIX)
+		const sound = tone('days-a')
+		const file = resolved_samples(sound, directory) ?? ''
+		const old = new Date(0)
+
+		utimesSync(file, old, old)
+		days_pass()
+		resolved_samples(sound, directory)
+
+		expect(statSync(file).mtimeMs).toBeGreaterThan(old.getTime())
+	})
+
+	it('renders a pruned file again, as the board goes on, with no preparing mark', () => {
+		const directory = create_directory(DIRECTORY_PREFIX)
+		const sound = tone('days-b')
+		const file = resolved_samples(sound, directory) ?? ''
+
+		rmSync(file)
+		days_pass()
+
+		expect(would_render(() => resolved_samples(sound, directory))).toBe(false)
+		expect(resolved_samples(sound, directory)).toBe(file)
+		expect(readFileSync(file)).toStrictEqual(wav_of(SAMPLES, TONE_RATE))
+	})
+})
+
+// The probe the preparing mark is decided by: missing sounds noted, nothing rendered or written.
+describe('run_board_sound_wav.would_render', () => {
+	it('is true for a missing sound and renders and writes nothing', () => {
+		const directory = create_directory(DIRECTORY_PREFIX)
+		const sound = tone('g')
+		const render = vi.spyOn(sound, 'render')
+		const write = vi.spyOn(atomic_write, 'replace_file')
+
+		expect(would_render(() => resolved_samples(sound, directory))).toBe(true)
+		expect(render).not.toHaveBeenCalled()
+		expect(write).not.toHaveBeenCalled()
+		expect(run_board_sound_wav.is_probing()).toBe(false)
+	})
+
+	it('is false once the sound is there', () => {
+		const directory = create_directory(DIRECTORY_PREFIX)
+
+		resolved_samples(tone('h'), directory)
+
+		expect(would_render(() => resolved_samples(tone('h'), directory))).toBe(false)
+	})
+})
+
+describe('run_board_sound_wav.decoded', () => {
+	it('reads back the rate and the very samples written', () => {
+		const sound = run_board_sound_wav.decoded(run_board_sound_wav.wav_of(SAMPLES, TONE_RATE))
+
+		expect(sound.sample_rate).toBe(TONE_RATE)
+		expect([...sound.samples]).toStrictEqual([...SAMPLES])
+	})
+})
 
 describe('run_board_sound_wav.resolved_samples', () => {
 	let directory = ''
@@ -207,7 +307,7 @@ describe('run_board_sound_wav.rate_of', () => {
 	it('reads each file’s rate back from its header', () => {
 		const RATE = 48_000
 		const directory = create_directory(DIRECTORY_PREFIX)
-		const click = cached_samples('click', SAMPLES, RATE, directory) ?? ''
+		const click = resolved_samples(tone('click', SAMPLES, RATE), directory) ?? ''
 		const cue = cached_wav('cue', NOTES, directory) ?? ''
 
 		expect(run_board_sound_wav.rate_of(click)).toBe(RATE)
@@ -236,9 +336,8 @@ describe('run_board_sound_wav persistent cache', () => {
 		const original = cached_wav('chime', NOTES, directory)
 
 		vi.resetModules()
-		vi.doMock('node:fs', async (import_original) => ({
-			...(await import_original<typeof fs>()),
-			readFileSync: () => Buffer.from('changed synthesis implementation'),
+		vi.doMock(SOURCES_MODULE, () => ({
+			run_board_sound_sources: { digest: () => 'changed sources' },
 		}))
 		const fresh = await import('./run-board-sound-wav')
 

@@ -5,13 +5,13 @@ import { run_board_sound_shape, type Tone } from './run-board-sound-shape'
 // samples a theme already renders, layered where several sound at once; a bed is a pulse train (and an
 // optional drone) whose pitch and pace move across its length. Every voice is computed, none recorded.
 
-const { noise, silence, tone, SAMPLE_RATE } = run_board_sound_shape
+const { noise, silence, silence_of, tone, SAMPLE_RATE } = run_board_sound_shape
 
 type Segment =
 	| { tone: Tone }
 	| { noise: { ms: number; decay_ms: number; seed: number } }
 	| { rest: number }
-	| { samples: () => Array<number> }
+	| { samples: () => ReadonlyArray<number> }
 
 // A one-shot: its layers sound together, each a run of segments; `peak` is its loudest sample.
 interface Sound {
@@ -52,8 +52,11 @@ const DRONE_SHARE = 0.5
 const JITTER_SEED = 8917
 const PULSE_DECAY_SHARE = 0.6
 const EVERY_OTHER = 2
+// The kept sounds' samples by their layers (`sound_samples`, `kept`).
+const SAMPLES = new WeakMap<Sound['layers'], ReadonlyArray<number>>()
+const KEPT = new WeakSet<Sound['layers']>()
 
-function segment_samples(segment: Segment): Array<number> {
+function segment_samples(segment: Segment): ReadonlyArray<number> {
 	if ('tone' in segment) return tone(segment.tone)
 	if ('noise' in segment) return noise(segment.noise.ms, segment.noise.decay_ms, segment.noise.seed)
 	if ('samples' in segment) return segment.samples()
@@ -70,15 +73,38 @@ function add_into(out: Array<number>, part: ReadonlyArray<number>, start: number
 	}
 }
 
-// A sound's samples: its layers summed.
-function sound_samples(sound: Sound): Array<number> {
-	const layers = sound.layers.map((layer) => layer.flatMap((segment) => segment_samples(segment)))
-	const length = Math.max(0, ...layers.map((layer) => layer.length))
-	const out = Array.from({ length }, () => 0)
+// The layers summed.
+function summed(sound_layers: Sound['layers']): Array<number> {
+	const layers = sound_layers.map((layer) => layer.flatMap((segment) => segment_samples(segment)))
+	const out = silence_of(Math.max(0, ...layers.map((layer) => layer.length)))
 
 	for (const layer of layers) add_into(out, layer, 0)
 
 	return out
+}
+
+// A sound's samples: its layers summed — once per process for a sound kept (`kept`), every track that
+// places it then reusing them. A copy of a kept sound at another peak (`{ ...sound, peak }`) shares
+// its layers, so it is kept too. The samples are shared, so they are read-only: every reader adds them
+// into its own track or maps them into a new array.
+function sound_samples(sound: Sound): ReadonlyArray<number> {
+	const known = SAMPLES.get(sound.layers)
+
+	if (known !== undefined) return known
+	const samples = summed(sound.layers)
+
+	if (KEPT.has(sound.layers)) SAMPLES.set(sound.layers, samples)
+
+	return samples
+}
+
+// `sound` kept in memory from here on, its samples made now (`run-board-sound-prime.ts`): only the
+// sounds a later new ROW or PROGRESS length places are, so the memo holds a few MB per theme, not
+// every NOTICE's and part's materials, whose tracks render once and are cached. Layers made afresh per
+// call are forgotten with them (weak collections), so it never grows with lengths.
+function kept(sound: Sound): void {
+	KEPT.add(sound.layers)
+	sound_samples(sound)
 }
 
 // One pulse at `share` (0 to 1) through the bed, its pitch moved along with it.
@@ -171,6 +197,7 @@ const run_board_sound_voice = {
 	bed_samples,
 	beep,
 	hiss,
+	kept,
 	rest,
 	sample_at,
 	sinking,

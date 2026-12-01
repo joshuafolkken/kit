@@ -43,9 +43,12 @@ const FADE_MS = 500
 const HALF = 0.5
 
 // How much of a line sounds `left_ms` before the NOTICE's end: whole until the fade, then eased
-// down, level where the fade starts and where it ends.
+// down, level where the fade starts and where it ends. Whole is exactly 1 — `HALF - HALF *
+// Math.cos(Math.PI)` is 1 to the bit — so the cosine is only worked out inside the fade.
 function fade_at(left_ms: number): number {
 	const share = Math.min(1, left_ms / FADE_MS)
+
+	if (share === 1) return 1
 
 	return HALF - HALF * Math.cos(Math.PI * share)
 }
@@ -89,35 +92,57 @@ function marks_of(line: Line): Array<Mark> {
 	return [[-1, marks[0]?.[1] ?? 0], ...marks, [Infinity, marks.at(-1)?.[1] ?? 0]]
 }
 
-// A line's gain at `at_ms`: straight between the two marks around it.
-function gain_at(marks: ReadonlyArray<Mark>, at_ms: number): number {
-	const next = marks.findIndex(([at]) => at >= at_ms)
+// A line's gain at `at_ms`, `next` the first mark at or after it: straight between the two marks
+// around it.
+function gain_between(marks: ReadonlyArray<Mark>, next: number, at_ms: number): number {
 	const [to_at, to_gain] = marks[next] ?? [0, 0]
 	const [from_at, from_gain] = marks[next - 1] ?? [0, 0]
 
 	return from_gain + ((to_gain - from_gain) * (at_ms - from_at)) / (to_at - from_at || 1)
 }
 
-function line_samples(line: Line, ms: number): Array<number> {
-	const marks = marks_of(line)
-	const turn = (2 * Math.PI * line.hz) / SAMPLE_RATE
+// The first mark at or after `at_ms`. Walked on from `from` where the marks run in order — the moments
+// asked rise, so the walk finds the mark a search from the start would — else searched from the start.
+function next_mark(
+	marks: ReadonlyArray<Mark>,
+	from: number,
+	at_ms: number,
+	is_ordered: boolean,
+): number {
+	if (!is_ordered) return marks.findIndex(([at]) => at >= at_ms)
+	let next = from
 
-	return silence(ms).map((_, index) => {
+	while ((marks[next]?.[0] ?? Infinity) < at_ms) next += 1
+
+	return next
+}
+
+function is_in_order(marks: ReadonlyArray<Mark>): boolean {
+	return marks.every(([at], index) => index === 0 || (marks[index - 1]?.[0] ?? at) <= at)
+}
+
+// A line added into `out` at `full`: a sine whose gain runs through its marks, eased out at the end.
+function add_line(out: Array<number>, line: Line, ms: number, full: number): void {
+	const marks = marks_of(line)
+	const is_ordered = is_in_order(marks)
+	const turn = (2 * Math.PI * line.hz) / SAMPLE_RATE
+	let next = 0
+
+	for (let index = 0; index < out.length; index += 1) {
 		const at_ms = (index * MS_PER_SECOND) / SAMPLE_RATE
 
-		return Math.sin(turn * index) * gain_at(marks, at_ms) * fade_at(ms - at_ms)
-	})
+		next = next_mark(marks, next, at_ms, is_ordered)
+		const value = Math.sin(turn * index) * gain_between(marks, next, at_ms) * fade_at(ms - at_ms)
+
+		out[index] = (out[index] ?? 0) + value * full
+	}
 }
 
 // The lines together for `ms`, the shatter's loudest at `full`.
 function mixed(lines: ReadonlyArray<Line>, ms: number, full: number): Array<number> {
 	const out = silence(ms)
 
-	for (const line of lines) {
-		for (const [index, value] of line_samples(line, ms).entries()) {
-			out[index] = (out[index] ?? 0) + value * full
-		}
-	}
+	for (const line of lines) add_line(out, line, ms, full)
 
 	return out
 }
@@ -126,7 +151,7 @@ function mixed(lines: ReadonlyArray<Line>, ms: number, full: number): Array<numb
 // shatter at `full`. It is computed when first played: its peak is its own loudest sample, so the
 // score lays it as it is.
 function held(lines: ReadonlyArray<Line>, ms: number, full: number): Sound {
-	const cache: { samples?: Array<number> } = {}
+	const cache: { samples?: Array<number>; peak?: number } = {}
 
 	function samples(): Array<number> {
 		cache.samples ??= mixed(lines, ms, full)
@@ -136,7 +161,9 @@ function held(lines: ReadonlyArray<Line>, ms: number, full: number): Sound {
 
 	return {
 		get peak(): number {
-			return loudest(samples())
+			cache.peak ??= loudest(samples())
+
+			return cache.peak
 		},
 		layers: [[{ samples }]],
 	}

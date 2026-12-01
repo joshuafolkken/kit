@@ -27,6 +27,8 @@ const ISSUE_CITATION_BUDGET: ReadonlyArray<CitationBudget> = [
 	// The render-cost steps point at the budget test's Issue and the Issue holding the --timing baseline.
 	{ path: '.claude/skills/board-theme/render-cost.md', citations: 3 },
 	{ path: 'docs/josh-commands-backlog.md', citations: 13 },
+	// The sound cache names the open Issue that moves sound preparing off the frame thread.
+	{ path: 'docs/josh-commands-board.md', citations: 1 },
 	{ path: 'docs/josh-commands-lane.md', citations: 1 },
 	{ path: 'docs/josh-commands-run.md', citations: 4 },
 	{ path: 'docs/josh-commands.md', citations: 2 },

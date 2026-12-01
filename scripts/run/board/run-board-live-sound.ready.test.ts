@@ -71,6 +71,7 @@ function begun(clock: Clock, waiting: Waiting = {}): ReturnType<typeof vi.fn> {
 	const board = {
 		sleep: clock.sleep,
 		typing_sound: 'typing_sound' in waiting ? waiting.typing_sound : TRILL,
+		write: vi.fn(),
 	}
 	const shown = 'shown' in waiting ? waiting.shown : (): 'wopr' => 'wopr'
 
