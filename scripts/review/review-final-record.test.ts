@@ -7,6 +7,7 @@ import { run_ship_final_review } from '#scripts/run/ship/run-ship-final-review'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { review_attest } from './review-attest'
 import { review_final_record } from './review-final-record'
+import { review_final_round } from './review-final-round'
 import { review_record_cli } from './review-record-cli'
 import { review_record_comment } from './review-record-comment'
 import { review_round } from './review-round'
@@ -38,6 +39,7 @@ const ISSUE = 6372
 const INTERACTION = '--interaction'
 const NOW = new Date('2026-11-04T00:00:00Z')
 const SOURCE = 'source.ts'
+const LOW = 'tests:low:source.ts'
 const ROUND_PREFIX = 'josh-review-round-'
 const TREE = { base: 'base', files: { [SOURCE]: 'digest' } } satisfies GateTree
 const CHECKOUT = { root: PROJECT_ROOT, branch: 'test', head: 'head' }
@@ -57,6 +59,7 @@ function stub_contract(): void {
 
 beforeEach(() => {
 	stub_contract()
+	vi.spyOn(review_final_round, 'mark').mockReturnValue(true)
 	vi.spyOn(review_stamps.briefed_stamp, 'read').mockReturnValue({
 		...TREE,
 		taken_at: NOW.toISOString(),
@@ -85,14 +88,11 @@ async function ship(): Promise<void> {
 	await run_ship_final_review.run(String(ISSUE), review)
 }
 
-it.each([undefined, 'tests:low:source.ts'])(
-	'reuses an attested final CLI record: %s',
-	async (finding) => {
-		expect(await record(finding)).toBe(0)
-		await ship()
-		expect(review).not.toHaveBeenCalled()
-	},
-)
+it.each([undefined, LOW])('reuses an attested final CLI record: %s', async (finding) => {
+	expect(await record(finding)).toBe(0)
+	await ship()
+	expect(review).not.toHaveBeenCalled()
+})
 
 it.each(['high', 'medium'])('rejects a blocking final record: %s', async (severity) => {
 	await record()
@@ -121,11 +121,27 @@ it('rejects an unattested final record', async () => {
 	expect(review).toHaveBeenCalledOnce()
 })
 
-it('does not complete a normal round one', async () => {
+// joshuafolkken/kit#9267: the round is spent by being read, whatever it found.
+it.each([undefined, LOW, 'tests:medium:source.ts', 'tests:high:source.ts'])(
+	'spends the final round once attested: %s',
+	async (finding) => {
+		await record(finding)
+		expect(review_final_round.mark).toHaveBeenCalledWith(ISSUE, 'spent', PROJECT_ROOT)
+	},
+)
+
+it('spends nothing on an unattested final record', async () => {
+	vi.mocked(review_attest.is_attested_on).mockReturnValue(false)
+	await record()
+	expect(review_final_round.mark).not.toHaveBeenCalled()
+})
+
+it('does not complete a normal round one, and spends nothing on it', async () => {
 	review_round.record(1)
 	await record()
 	await ship()
 	expect(review).toHaveBeenCalledOnce()
+	expect(review_final_round.mark).not.toHaveBeenCalled()
 })
 
 it('does not complete a failed comment or an interaction request', async () => {

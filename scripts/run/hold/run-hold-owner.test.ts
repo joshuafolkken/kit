@@ -156,6 +156,34 @@ describe('the holds neither write touches', () => {
 	})
 })
 
+describe('run_hold_owner.is_abandoned', () => {
+	it('is true once the owner, and any ship it has, have exited', () => {
+		write()
+		expect(run_hold_owner.is_abandoned(TARGET, ISSUE)).toBe(true)
+
+		write({ ship_pid: GONE.owner_pid, ship_start: GONE.owner_start })
+		expect(run_hold_owner.is_abandoned(TARGET, ISSUE)).toBe(true)
+	})
+
+	it.each<[string, Partial<RunHold>]>([
+		['a live owner', live_other()],
+		['a live ship', { ship_pid: process.pid, ship_start: this_process().owner_start }],
+		['no recorded owner', { owner_pid: undefined, owner_start: undefined }],
+		['the number of another issue', { issue: OTHER_ISSUE }],
+		['no single-run mark', { is_single_in_lane: undefined }],
+		['a halfrun stop mark', { is_halfrun_stop: true }],
+		['a prrun stop mark', { prrun_stop_head: 'abc' }],
+	])('is false for a hold with %s', (_name, fields) => {
+		write(fields)
+
+		expect(run_hold_owner.is_abandoned(TARGET, ISSUE)).toBe(false)
+	})
+
+	it('is false without a hold', () => {
+		expect(run_hold_owner.is_abandoned(TARGET, ISSUE)).toBe(false)
+	})
+})
+
 describe('run_hold_owner.mark_ship', () => {
 	it('keeps the hold of an ended owner held while the ship runs, the owner unchanged', () => {
 		const before = write()

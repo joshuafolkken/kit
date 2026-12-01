@@ -124,6 +124,7 @@ function step_input(parts: PrepParts, run_reads: RunReads, is_lane_child: boolea
 		// Read here rather than in `run-step.ts` so the position logic stays a pure function of its input.
 		is_retrospective_enabled: run_retrospective.is_enabled(),
 		has_changes: parts.has_changes,
+		evidence: parts.evidence,
 		has_completion_callback: agent_provider.has_completion_callback(),
 	}
 }

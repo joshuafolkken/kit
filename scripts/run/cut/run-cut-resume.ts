@@ -11,6 +11,7 @@ import { run_repair_attempt } from '#scripts/run/run-repair-attempt'
 import { run_cut, type RunCut } from './run-cut'
 import { run_cut_report } from './run-cut-report'
 import { run_cut_review } from './run-cut-review'
+import { run_cut_successor } from './run-cut-successor'
 
 // `josh run:cut --resume <N>` — a fresh process asking whether it resumes a cut: it verifies the tree
 // against the record and adopts it, answering which phase it resumes into. Taking a cut is
@@ -136,12 +137,13 @@ async function verify_and_adopt(
 	issue: string,
 ): Promise<number> {
 	const state = await run_cut.current_state()
-	const verdict = run_cut.classify_resume(cut_record, {
+	const request = {
 		issue,
 		current_branch: state.branch,
 		is_dirty: state.is_dirty,
 		is_held: state.is_held,
-	})
+	}
+	const verdict = await run_cut_successor.classify(cut_record, request, await hold_target_here())
 
 	if (verdict === HANDED_OFF_VERDICT) return report_handed_off(cut_record)
 

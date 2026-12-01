@@ -51,7 +51,7 @@ vi.mock('./review-reviewed-tree', () => ({
 // The reuse answer reads this checkout's tree and the issue; `review-record-cli-reuse.test.ts` owns it.
 vi.mock('./review-round-reuse', () => ({
 	review_round_reuse: {
-		REUSE: { AGAIN: 'again', DELTA: 'delta', HELD: 'held' },
+		REUSE: { AGAIN: 'again', DELTA: 'delta', HELD: 'held', WHOLE: 'whole' },
 		answer_here: vi.fn().mockResolvedValue({ reuse: 'again' }),
 	},
 }))

@@ -39,6 +39,11 @@ function issue_of(line: string): string | undefined {
 	return ISSUE_TOKEN.exec(line)?.[1]
 }
 
+// Whether the keyword starts a numbered run that edits, so it belongs in a lane.
+function is_lane_keyword(keyword: WorkflowKeyword): boolean {
+	return LANE_KEYWORDS.has(keyword)
+}
+
 async function lane_tree(issue: string, ports: TreePorts): Promise<TreeResult> {
 	try {
 		const directory = await ports.lane_directory(issue)
@@ -55,7 +60,7 @@ async function work_tree(handoff: WorkflowHandoff, ports: TreePorts): Promise<Tr
 	const issue = issue_of(handoff.line)
 	const here: TreeResult = { kind: 'tree', directory: ports.cwd }
 
-	if (issue === undefined || !LANE_KEYWORDS.has(handoff.keyword)) return here
+	if (issue === undefined || !is_lane_keyword(handoff.keyword)) return here
 
 	const branch = await ports.branch_at(ports.cwd)
 
@@ -79,6 +84,6 @@ async function tree_hold(directory: string): Promise<HoldRead> {
 	return run_hold.read_hold(run_hold.hold_path(git_directory))
 }
 
-const run_handoff_tree = { issue_of, work_tree, lane_directory, tree_hold }
+const run_handoff_tree = { issue_of, is_lane_keyword, work_tree, lane_directory, tree_hold }
 
 export { run_handoff_tree }

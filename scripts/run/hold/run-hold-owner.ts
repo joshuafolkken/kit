@@ -73,6 +73,16 @@ function refusal(target: string, hand_over: HandOver): string | undefined {
 	return run_hold.held_message(hold)
 }
 
+// Whether the owner and its ship are both confirmed to have exited (joshuafolkken/kit#9267). Only a
+// single run in a lane can say: every resume writes itself over the owner there, so no live successor
+// is missing from the record.
+function is_abandoned(target: string, issue: string): boolean {
+	const hold = single_hold(target)
+	if (hold === undefined || !run_hold.is_own_hold(hold, issue)) return false
+
+	return run_hold.is_owner_gone(hold)
+}
+
 function this_session(): Successor {
 	return { ...run_hold.session_owner(), ...run_hold.transcript_mark() }
 }
@@ -119,7 +129,14 @@ function mark_ship(target: string, issue: string): void {
 	stamp_file.replace_stamp(target, { ...hold, ship_pid: pid, ship_start: process_start })
 }
 
-const run_hold_owner = { hand_to_launched, mark_ship, owner_of, refusal, transfer }
+const run_hold_owner = {
+	hand_to_launched,
+	is_abandoned,
+	mark_ship,
+	owner_of,
+	refusal,
+	transfer,
+}
 
 export type { HandOver }
 export { run_hold_owner }

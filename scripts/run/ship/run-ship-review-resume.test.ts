@@ -25,7 +25,7 @@ vi.mock('#scripts/review/review-attest', () => ({
 }))
 vi.mock('#scripts/review/review-round-reuse', () => ({
 	review_round_reuse: {
-		REUSE: { AGAIN: 'again' },
+		REUSE: { AGAIN: 'again', WHOLE: 'whole' },
 		answer: phases.reuse,
 		is_stale_here: async () => false,
 	},

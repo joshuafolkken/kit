@@ -13,7 +13,7 @@ const { reusable_mock } = vi.hoisted(() => ({ reusable_mock: vi.fn() }))
 
 vi.mock('./review-round-reuse', () => ({
 	review_round_reuse: {
-		REUSE: { AGAIN: 'again', DELTA: 'delta', HELD: 'held' },
+		REUSE: { AGAIN: 'again', DELTA: 'delta', HELD: 'held', WHOLE: 'whole' },
 		answer_here: reusable_mock,
 	},
 }))
@@ -138,6 +138,18 @@ describe('review_record_cli.run --check — a round whose delta is left to round
 		expect(out).toContain('every moved path a round executes is one round 2 reads')
 		expect(out).not.toContain(NOT_REUSED)
 		expect(out).not.toContain(RUN_REVIEW)
+	})
+})
+
+// joshuafolkken/kit#9267: round 1 stands after the issue changed, and round 2 reads the whole change.
+describe('review_record_cli.run --check — a stale round left to a whole-change round 2', () => {
+	it('answers reused with the whole change left to round 2', async () => {
+		reusable_mock.mockReset().mockResolvedValue({ reuse: 'whole', cause: 'the issue changed' })
+		const { code, out } = await check_output()
+
+		expect(code).toBe(0)
+		expect(out).toContain('Reused, the whole change to round 2:')
+		expect(out).not.toContain(NOT_REUSED)
 	})
 })
 

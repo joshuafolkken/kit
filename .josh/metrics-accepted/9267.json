@@ -1,0 +1,9 @@
+{
+	"growth": {
+		"scripts.code_lines": 390,
+		"rules.lines": 4,
+		"ai_cost.on_demand_bytes": 500
+	},
+	"reason": "Four resume paths need new modules: parked-handoff refusal, dead-successor take-over, tree evidence for the gate verdict, and the owed/spent final-round marker. Measured growth is 347 code lines, 2 rule lines and 273 on-demand bytes; the rest is room for review fixes",
+	"date": "2026-12-01"
+}

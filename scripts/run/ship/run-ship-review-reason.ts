@@ -8,10 +8,15 @@ import { review_round_reuse, type ReuseAnswer } from '#scripts/review/review-rou
 
 const HELD_REASON = 'reused: round 1 attested on this branch, its tree held'
 const DELTA_REASON = "reused: round 1 attested on this branch, what moved since is round 2's delta"
+const WHOLE_PREFIX = 'reused: round 1 attested here, round 2 reads the whole change — '
 const RAN_PREFIX = 'ran: --review with no reusable round 1 — '
 const UNNAMED_CAUSE = 'the recorded round does not cover this tree'
 
 function reused(answer: ReuseAnswer): string {
+	if (answer.reuse === review_round_reuse.REUSE.WHOLE) {
+		return `${WHOLE_PREFIX}${answer.cause ?? UNNAMED_CAUSE}`
+	}
+
 	const reason = answer.reuse === review_round_reuse.REUSE.HELD ? HELD_REASON : DELTA_REASON
 
 	return answer.note === undefined ? reason : `${reason} — ${answer.note}`

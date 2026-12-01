@@ -10,6 +10,7 @@ import { run_investigation_record } from './run-investigation-record'
 import { run_prep_cli } from './run-prep-cli'
 import { run_prep_locate } from './run-prep-locate'
 import { run_step } from './run-step'
+import { run_step_evidence } from './run-step-evidence'
 
 const ISSUE = '6258'
 const PRIMARY_CWD = '/Users/dev/kit'
@@ -24,6 +25,7 @@ beforeEach(() => {
 	vi.spyOn(run_prep_locate, 'locate').mockResolvedValue('')
 	vi.spyOn(run_ship_preflight, 'ahead').mockResolvedValue([])
 	vi.spyOn(run_investigation_record, 'load').mockResolvedValue(undefined)
+	vi.spyOn(run_step_evidence, 'read').mockResolvedValue(undefined)
 	vi.spyOn(git_stash, 'has_stashable_changes').mockResolvedValue(false)
 })
 

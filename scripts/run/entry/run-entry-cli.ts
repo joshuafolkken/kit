@@ -430,7 +430,7 @@ async function open_run(request: EntryRequest): Promise<number> {
 	if (cut !== undefined) return cut
 
 	const stage = await timed(STEP.STAGE, async () => await run_stage_read.read_stage(issue_number))
-	const decision = run_stage.decide(stage.state, command)
+	const decision = run_stage.decide(stage.state, command, stage.evidence)
 
 	print_stage(issue_number, decision, stage)
 

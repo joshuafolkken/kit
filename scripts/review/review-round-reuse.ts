@@ -1,5 +1,6 @@
 import { issue_watch_gate } from '#scripts/issue/issue-watch-gate'
 import { error_text } from '#scripts/lib/error-message'
+import { review_final_round } from './review-final-round'
 import { review_record } from './review-record'
 import { review_reviewed_tree } from './review-reviewed-tree'
 
@@ -21,14 +22,15 @@ async function is_stale_here(): Promise<boolean> {
 }
 
 // What the ship does with the recorded round 1: `held` reuses it with nothing left to read; `delta`
-// reuses it and leaves what moved since to round 2; `again` reviews round 1 again.
-const REUSE = { AGAIN: 'again', DELTA: 'delta', HELD: 'held' } as const
+// reuses it and leaves what moved since to round 2; `whole` reuses it and has round 2 read the whole
+// change; `again` reviews round 1 again.
+const REUSE = { AGAIN: 'again', DELTA: 'delta', HELD: 'held', WHOLE: 'whole' } as const
 
 type Reuse = (typeof REUSE)[keyof typeof REUSE]
 
 const { MOVEMENT } = review_reviewed_tree
 
-// The reuse, and on `again` why (joshuafolkken/kit#4941): `review:record --check` prints it, so a lane
+// The reuse, and on `again` or `whole` why (joshuafolkken/kit#4941): `review:record --check` prints it, so a lane
 // reads which condition re-runs round 1 rather than a list of every condition that could. On a reuse,
 // `note` names the moves no round reads that it passed over (joshuafolkken/kit#5662).
 interface ReuseAnswer {
@@ -39,6 +41,28 @@ interface ReuseAnswer {
 
 const STALE_CAUSE = "the issue changed after the recorded round's brief"
 const UNRECORDED_CAUSE = 'no review round is recorded for this issue'
+const UNFINISHED_CAUSE = 'its final round was opened and did not finish'
+
+// Why the final round reads the whole change, `undefined` where it reads a delta. An unfinished final
+// round stays due after its own brief cleared the staleness that opened it.
+async function whole_cause(issue: number, is_stale: boolean): Promise<string | undefined> {
+	if (is_stale) return STALE_CAUSE
+
+	const is_unfinished =
+		review_final_round.is_owed(issue) || (await review_final_round.is_open_here())
+
+	return is_unfinished ? UNFINISHED_CAUSE : undefined
+}
+
+function unrecorded_answer(is_stale: boolean): ReuseAnswer {
+	return { reuse: REUSE.AGAIN, cause: is_stale ? STALE_CAUSE : UNRECORDED_CAUSE }
+}
+
+async function whole_answer(cause: string): Promise<ReuseAnswer> {
+	const is_ours = await review_final_round.stands_here()
+
+	return { reuse: is_ours ? REUSE.WHOLE : REUSE.AGAIN, cause }
+}
 
 function reused_with(kind: Reuse, note: string | undefined): ReuseAnswer {
 	return note === undefined ? { reuse: kind } : { reuse: kind, note }
@@ -61,17 +85,19 @@ async function recorded_answer(issue: number): Promise<ReuseAnswer> {
 // however the lane's fix moved the tree, for the same reason. A High-cited file's fix is such a move
 // where round 2's delta holds it (joshuafolkken/kit#4941), and a doc, a prompt or an inert path no
 // round executes is passed over (joshuafolkken/kit#5662). Any other move — a revert — is reviewed
-// again, from that record (`review-reviewed-tree.ts`). An issue that changed after that
-// round's brief is never reused: the recorded round never read it, and `josh followup` refuses the merge on it
+// again, from that record (`review-reviewed-tree.ts`). **An issue that changed after that round's brief
+// does not bring round 1 back** (joshuafolkken/kit#9267): the final round reads the whole change under
+// the new specification, so how the tree moved is not asked. Only a record this checkout did not make
+// is reviewed again. `josh followup` still refuses the merge on a review the change outdated
 // (joshuafolkken/kit#4221).
 async function answer(issue: number, is_stale: boolean): Promise<ReuseAnswer> {
-	if (is_stale) return { reuse: REUSE.AGAIN, cause: STALE_CAUSE }
-
 	const recorded = await review_record.check(issue)
 
-	if (recorded.status !== 'ok') return { reuse: REUSE.AGAIN, cause: UNRECORDED_CAUSE }
+	if (recorded.status !== 'ok') return unrecorded_answer(is_stale)
 
-	return await recorded_answer(issue)
+	const cause = await whole_cause(issue, is_stale)
+
+	return cause === undefined ? await recorded_answer(issue) : await whole_answer(cause)
 }
 
 async function reuse(issue: number, is_stale: boolean): Promise<Reuse> {

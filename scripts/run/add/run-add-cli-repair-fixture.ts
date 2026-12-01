@@ -15,6 +15,7 @@ import { run_halfrun_resume } from '#scripts/run/run-halfrun-resume'
 import { run_open_pr } from '#scripts/run/run-open-pr'
 import { run_pr_return } from '#scripts/run/run-pr-return'
 import { run_prrun_resume } from '#scripts/run/run-prrun-resume'
+import { run_step_evidence } from '#scripts/run/run-step-evidence'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, vi } from 'vitest'
 import type { AddPorts } from './run-add'
@@ -77,6 +78,7 @@ function setup_pr(): void {
 	vi.spyOn(run_open_pr, 'is_pending').mockResolvedValue(true)
 	vi.spyOn(run_halfrun_resume, 'is_pending').mockResolvedValue(false)
 	vi.spyOn(run_prrun_resume, 'resume_token').mockResolvedValue(undefined)
+	vi.spyOn(run_step_evidence, 'read').mockResolvedValue(undefined)
 	vi.spyOn(backlog_plan_comment, 'read_plan').mockResolvedValue(undefined)
 	vi.spyOn(issue_state_cli, 'read_issue').mockResolvedValue({
 		kind: 'state',

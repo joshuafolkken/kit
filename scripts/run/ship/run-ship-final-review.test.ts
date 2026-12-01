@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { gate_tree, type GateTree } from '#scripts/gate/gate-tree'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { file_map_stamp } from '#scripts/josh/file-map-stamp'
+import { review_final_round } from '#scripts/review/review-final-round'
 import { review_round_reuse } from '#scripts/review/review-round-reuse'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { run_ship_final_review } from './run-ship-final-review'
@@ -64,6 +65,15 @@ it('does not reuse an unsuccessful or interrupted review', async () => {
 it('does not reuse a review after the issue changes', async () => {
 	await run_ship_final_review.run(ISSUE, review)
 	vi.mocked(review_round_reuse.is_stale_here).mockResolvedValue(true)
+
+	expect(await run_ship_final_review.run(ISSUE, review)).toStrictEqual(PASS)
+	expect(review).toHaveBeenCalledTimes(2)
+})
+
+// joshuafolkken/kit#9267: a pass of the delta round is no pass of the whole-change round owed since.
+it('does not reuse a review while a whole-change final round is owed', async () => {
+	await run_ship_final_review.run(ISSUE, review)
+	vi.spyOn(review_final_round, 'is_owed').mockReturnValue(true)
 
 	expect(await run_ship_final_review.run(ISSUE, review)).toStrictEqual(PASS)
 	expect(review).toHaveBeenCalledTimes(2)

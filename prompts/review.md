@@ -84,6 +84,8 @@ by the three-way disposition below, and record the pass with
 Two rounds is the ceiling, not the schedule; whether round 2 is due is `pnpm josh review:round2`'s
 answer (below). The interaction review is not one of the two.
 
+The Issue moved after a recorded round → `josh ship` decides (`scripts/review/review-round-reuse.ts`); a spent cap → park for the owner.
+
 A bare `review:brief` starts at full-change final round 2 when both declared size axes fit, no
 High/Medium exists in the issue's history, and the gate is local; it records `round1: skipped-in-size`.
 Missing or unreadable inputs keep round 1; explicit round flags win. Final disposition and the
