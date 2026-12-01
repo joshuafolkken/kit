@@ -15,8 +15,11 @@ const NOTHING_LEFT: ReadonlyArray<string> = [
 	'nothing left in this session',
 ]
 // The claim itself, worded as the close or not: what a one-line reply to an automated notice may not
-// say while work is pending (`is_quiet_notice`).
-const NOTHING_LEFT_CLAIM = /やり残しは(?:ない|無い|ありません)|nothing (?:is )?left/iu
+// say while work is pending (`is_quiet_notice`). A simple check that catches the obvious wordings, not
+// a parse of the sentence: another wording slipping through is an accepted limit, and the final call
+// on whether to stop stays with the session writing the reply.
+const NOTHING_LEFT_CLAIM =
+	/やり残し(?:は(?:ない|無い|ありません)|なし|がありません)|nothing (?:is )?left/iu
 const JA_NEXT = '`次の一手: <次にすべきこと>`'
 const EN_NEXT = '`Next: <what to do next>`'
 const JA_CLOSE = `${JA_NEXT} か \`このセッションのやり残しはない\``

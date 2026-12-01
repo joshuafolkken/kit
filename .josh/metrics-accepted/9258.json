@@ -1,8 +1,8 @@
 {
-	"reason": "#9258: wip/board-smooth's own changes (5317a24ca), the fixes of its two review findings, and the work-tree wording; the owner approved recording the growth on 2026-12-01 (増加の記録を承認; the needs-decision answers, option 1). Measured against main 61c618a89, with no total above the earlier record. scripts.code_lines +186 = the branch's +160 (run-board-web-widths +83, reply-rule checks and their hooks +52, producer-brief finish depth +27, served-board wiring -2) and the fixes' +26 (kept width measures in run-board-web-widths +21, the pending-work check on a notice reply in reply-close +4 and stop-rules +1). rules.lines +1 and on_demand_bytes +2 = principles.md rule wording (20,476 -> 20,478 bytes; +27 before main's #9251 grew the same file). long_paragraphs +3 = the finish-depth and hand-off brief wording (land-a-wip-branch.md 2, principles.md 1).",
+	"reason": "#9258: wip/board-smooth's own changes (5317a24ca), the fixes of its review findings, and the work-tree wording; the owner approved recording the growth on 2026-12-01 (増加の記録を承認; the needs-decision answers, option 1; decision 3). Measured against main 61c618a89. scripts.code_lines +187 = the branch's +160 (run-board-web-widths +83, reply-rule checks and their hooks +52, producer-brief finish depth +27, served-board wiring -2) and the fixes' +27 (kept width measures in run-board-web-widths +21, the pending-work check on a notice reply in reply-close +4 and stop-rules +1, the two nothing-left wordings of decision 3 in reply-close +1). rules.lines +1 and on_demand_bytes +2 = principles.md rule wording (20,476 -> 20,478 bytes; +27 before main's #9251 grew the same file). long_paragraphs +3 = the finish-depth and hand-off brief wording (land-a-wip-branch.md 2, principles.md 1).",
 	"date": "2026-12-01",
 	"growth": {
-		"scripts.code_lines": 186,
+		"scripts.code_lines": 187,
 		"rules.lines": 1,
 		"ai_cost.on_demand_bytes": 2,
 		"prose.long_paragraphs": 3

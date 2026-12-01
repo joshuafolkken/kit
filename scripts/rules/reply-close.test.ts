@@ -158,12 +158,24 @@ describe('reply_close.is_quiet_notice', () => {
 	})
 
 	it.each([
+		['over the limit', `${AT_LIMIT}a`],
+		['on two lines', `${QUIET}\n${QUIET}`],
+		['a line and a table', `${QUIET}\n| a | b |`],
+	])('does not exempt a reply %s', (_name, message) => {
+		expect(reply_close.is_quiet_notice(message, true, false)).toBe(false)
+	})
+})
+
+describe('reply_close.is_quiet_notice — a nothing-left claim', () => {
+	it.each([
 		NOTHING_LEFT_JA,
 		`調査完了。${NOTHING_LEFT_JA}`,
 		`Checked. ${NOTHING_LEFT_EN}`,
 		'やり残しはない。',
 		'やり残しは無い。',
 		'やり残しはありません。',
+		'やり残しなし。',
+		'やり残しがありません。',
 		'Nothing is left in this session.',
 	])('exempts %s only while no work is pending', (message) => {
 		expect(reply_close.is_quiet_notice(message, true, false)).toBe(true)
@@ -174,14 +186,6 @@ describe('reply_close.is_quiet_notice', () => {
 		expect(reply_close.QUIET_NOTICE_EXEMPTION).toContain(
 			'never says nothing is left while a task still runs',
 		)
-	})
-
-	it.each([
-		['over the limit', `${AT_LIMIT}a`],
-		['on two lines', `${QUIET}\n${QUIET}`],
-		['a line and a table', `${QUIET}\n| a | b |`],
-	])('does not exempt a reply %s', (_name, message) => {
-		expect(reply_close.is_quiet_notice(message, true, false)).toBe(false)
 	})
 })
 
