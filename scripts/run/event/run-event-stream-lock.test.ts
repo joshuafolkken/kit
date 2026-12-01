@@ -2,9 +2,12 @@ import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { existsSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { TSX_ENTRY_TEST_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_event_stream } from './run-event-stream'
+
+vi.setConfig({ testTimeout: TSX_ENTRY_TEST_TIMEOUT_MS })
 
 const make_directory = temporary_directory('suite')
 
