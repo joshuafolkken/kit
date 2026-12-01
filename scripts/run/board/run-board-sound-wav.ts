@@ -31,14 +31,14 @@ const source: { digest: string | undefined } = { digest: undefined }
 const resolved_paths = new Map<string, string>()
 
 // A sound rendered to samples on demand: its name, what tells its renderings apart (a pace, say),
-// the rate it is rendered at and the rendering itself — `undefined` for a silent one, which writes no
+// the rate it is rendered at and the rendering itself — no samples for a silent one, which writes no
 // file. The name, key and rate together must tell every rendering apart: the file is named by them
 // before anything is rendered.
 interface SampledSound {
 	name: string
 	key: string
 	sample_rate: number
-	render: () => Int16Array | undefined
+	render: () => Int16Array
 }
 
 function u16(value: number): Buffer {
@@ -146,7 +146,7 @@ function cached_wav(
 function sampled_wav(sound: SampledSound): Buffer | undefined {
 	const samples = sound.render()
 
-	return samples === undefined ? undefined : wav_of(samples, sound.sample_rate)
+	return samples.length === 0 ? undefined : wav_of(samples, sound.sample_rate)
 }
 
 // The sound's WAV path, named by its name, key and rate (`file_name_of`): a file already there is
@@ -173,6 +173,23 @@ function resolved_samples(
 	return target
 }
 
+// Whether resolving the sound would render nothing: its path resolved already in this process, or its
+// file on disk. Asked before a render the board shows a mark for (`run-board-preparing.ts`).
+function is_resolved(
+	sound: Omit<SampledSound, 'render'>,
+	directory = usage_state_path.sounds(),
+): boolean {
+	const { name, key, sample_rate } = sound
+
+	if (resolved_paths.has(JSON.stringify([directory, name, key, sample_rate]))) return true
+
+	try {
+		return existsSync(path.join(directory, file_name_of(name, [name, key, sample_rate])))
+	} catch {
+		return false
+	}
+}
+
 // The sample rate a WAV file's fmt chunk records, read from its header alone, so a raw-PCM player
 // plays each file at its own rate (joshuafolkken/kit#8365); throws when the file cannot be read.
 function rate_of(file: string): number {
@@ -192,6 +209,7 @@ const run_board_sound_wav = {
 	SAMPLE_RATE,
 	HEADER_BYTES,
 	cached_wav,
+	is_resolved,
 	rate_of,
 	resolved_samples,
 	wav_of,

@@ -104,6 +104,8 @@ interface Placed {
 
 // The WAV each event and part plays from its start.
 interface Score {
+	// Whether warming the theme (its NOTICE and the board appearing) renders nothing.
+	is_warm: () => boolean
 	notice: () => string | undefined
 	// `text`: the row's own plain words, for a palette whose beats are laid out by them.
 	row: (letters: number, text?: string) => string | undefined
@@ -267,12 +269,12 @@ function part_track(palette: Palette, name: PartName, ms: number): Array<number>
 }
 
 // A track at its own loudness: `pcm` scales to the loudest sample, so it is given that loudest, held
-// under `TRACK_LIMIT`. A silent track has none.
-function track_pcm(render: () => Array<number>): Int16Array | undefined {
+// under `TRACK_LIMIT`. A silent track has no samples.
+function track_pcm(render: () => Array<number>): Int16Array {
 	const samples = render()
 	const top = loudest(samples)
 
-	return top === 0 ? undefined : pcm(samples, Math.min(top, TRACK_LIMIT))
+	return top === 0 ? new Int16Array() : pcm(samples, Math.min(top, TRACK_LIMIT))
 }
 
 // A track's WAV, named by its name and key before it is rendered, so a file already written is
@@ -313,10 +315,19 @@ function row_wav(palette: Palette, letters: number, text: string): string | unde
 	return track_wav(`${palette.name}-row`, key, () => row_track(palette, letters, text))
 }
 
+// Whether the tracks a theme is warmed with — its NOTICE and the board appearing — resolve with no
+// render (`run-board-live-sound.ts` → `warm`).
+function is_warm(name: string): boolean {
+	return [`${name}-notice`, `${name}-appear`].every((track) =>
+		run_board_sound_wav.is_resolved({ name: track, key: '', sample_rate: SAMPLE_RATE }),
+	)
+}
+
 function score_of(palette: Palette): Score {
 	const { name } = palette
 
 	return {
+		is_warm: () => is_warm(name),
 		notice: () => track_wav(`${name}-notice`, '', () => notice_track(palette)),
 		row: (letters, text = '') => row_wav(palette, letters, text),
 		progress: (letters) => progress_wav(palette, letters),

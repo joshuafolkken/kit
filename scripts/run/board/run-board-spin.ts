@@ -5,6 +5,7 @@ import { run_board_hit, type HitMap } from './run-board-hit'
 import { run_board_lamp_spots, type Lamp } from './run-board-lamp-spots'
 import { run_board_layer, type Layer } from './run-board-layer'
 import { run_board_layer_spin } from './run-board-layer-spin'
+import { run_board_preparing } from './run-board-preparing'
 import { run_board_repaint } from './run-board-repaint'
 import { run_board_spin_place } from './run-board-spin-place'
 import { run_board_spin_turn, type SpinPorts, type Turning } from './run-board-spin-turn'
@@ -127,7 +128,11 @@ function layers_of(turning: Turning, ports: SpinPorts, screen: FrameScreen): Arr
 	const run = themed_run(ports)
 
 	if (run !== undefined) {
-		return [base, run_board_theme_layer.theme_layer(run, view_of(turning, run), delay_of(ports))]
+		return [
+			base,
+			run_board_theme_layer.theme_layer(run, view_of(turning, run), delay_of(ports)),
+			run_board_preparing.layer(() => ports.typing_sound?.preparing?.() === true),
+		]
 	}
 
 	return [base, run_board_layer_spin.spin_layer(turning, ports.restyle ?? String)]

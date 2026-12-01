@@ -21,16 +21,23 @@ interface WebSound {
 
 const keys = new Map<string, string>()
 const sounds = new Map<string, WebSound>()
+// The definitions whose samples are rendered already.
+const rendered = new Set<string>()
 
-// `render` run once, its samples kept.
-function once(render: () => Int16Array): () => Int16Array {
+// `render` run once, its samples kept and its definition counted rendered.
+function once(definition: string, render: () => Int16Array): () => Int16Array {
 	const held: { kept?: Int16Array } = {}
 
 	return () => {
 		held.kept ??= render()
+		rendered.add(definition)
 
 		return held.kept
 	}
+}
+
+function sampled_definition(sound: Omit<SampledSound, 'render'>): string {
+	return JSON.stringify([sound.name, sound.key, sound.sample_rate])
 }
 
 // The key of the sound `definition` tells apart, the sound registered on its first naming.
@@ -47,20 +54,27 @@ function key_of(name: string, definition: string, sound: () => WebSound): string
 }
 
 function cached_wav(name: string, notes: ReadonlyArray<Note>): string | undefined {
-	return key_of(name, JSON.stringify([name, notes]), () => ({
+	const definition = JSON.stringify([name, notes])
+
+	return key_of(name, definition, () => ({
 		sample_rate: SAMPLE_RATE,
-		samples: once(() => run_board_sound_synth.samples_of(notes, SAMPLE_RATE)),
+		samples: once(definition, () => run_board_sound_synth.samples_of(notes, SAMPLE_RATE)),
 	}))
 }
 
 // A silent rendering plays as no samples (`run-board-web-audio.ts` makes it one silent frame).
 function resolved_samples(sound: SampledSound): string | undefined {
-	const { name, key, sample_rate } = sound
+	const definition = sampled_definition(sound)
 
-	return key_of(name, JSON.stringify([name, key, sample_rate]), () => ({
-		sample_rate,
-		samples: once(() => sound.render() ?? new Int16Array()),
+	return key_of(sound.name, definition, () => ({
+		sample_rate: sound.sample_rate,
+		samples: once(definition, sound.render),
 	}))
+}
+
+// Whether the sound's samples are synthesized already, so playing or warming it renders nothing.
+function is_resolved(sound: Omit<SampledSound, 'render'>): boolean {
+	return rendered.has(sampled_definition(sound))
 }
 
 function rate_of(key: string): number {
@@ -75,6 +89,7 @@ function sound_of(key: string): WebSound | undefined {
 const run_board_sound_wav = {
 	SAMPLE_RATE,
 	cached_wav,
+	is_resolved,
 	rate_of,
 	resolved_samples,
 	sound_of,

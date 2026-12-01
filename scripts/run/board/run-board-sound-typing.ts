@@ -48,6 +48,9 @@ interface TypingSound {
 	warm_part?: ((name: 'opening' | 'ending', ms: number) => unknown) | undefined
 	// How far the picture is drawn behind the sounds it starts: the output's delay.
 	delay_ms?: (() => number) | undefined
+	// Whether the theme on screen has sounds still to render once the frame being drawn is written, so
+	// the frame carries the preparing mark (`run-board-preparing.ts`).
+	preparing?: (() => boolean) | undefined
 }
 
 interface TypingPorts {
