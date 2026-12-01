@@ -136,9 +136,10 @@ function fold_section(section: PlanSection, fold: Fold): PlanSection {
 	if (key === undefined) return { ...section, head: lone_head(section.head, label) }
 	if (!fold.folded.has(key)) return headed(section, { label, key }, fold)
 
-	const summary = `${String(row_count(section.lines))}${section.tally ?? ''}`
+	const folded_rows = row_count(section.lines)
+	const summary = `${String(folded_rows)}${section.tally ?? ''}`
 
-	return { ...headed(section, { label, key }, fold, summary), lines: [] }
+	return { ...headed(section, { label, key }, fold, summary), lines: [], folded_rows }
 }
 
 // The findings count every one there is, the ones past the section's limit too; with none there is no

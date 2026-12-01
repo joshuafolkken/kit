@@ -1,0 +1,7 @@
+{
+	"reason": "board: folded headings give way before an open section's last 3 rows — floor logic and its tests",
+	"date": "2026-12-01",
+	"growth": {
+		"scripts.code_lines": 102
+	}
+}
