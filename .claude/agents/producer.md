@@ -22,9 +22,21 @@ already had the subject investigated; you build the requested change.
   line's own wish is not one (`prompts/collaboration-workflow/principles.md` → "consult-vs-execute").
   Deferring moves them before the commit, it never drops them. Build and check that the change works.
 - The brief says it is the finish (the `pnpm josh producer:brief --finish-quote` line) → run the
-  finish as `prompts/collaboration-workflow/principles.md` → "consult-vs-execute" defines it up to a
-  green `pnpm josh gate`, checkpoint and report; the main line runs the review, and its findings come
-  back to you to fix. Leave the run only take-in, PR and merge; list anything else in the reply.
+  depth it names (the main line picks it: `prompts/collaboration-workflow/principles.md` →
+  "consult-vs-execute"), checkpoint and report:
+  - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
+    `main` merged, related tests, refactor, spell-check words and docs regeneration, a green
+    `pnpm josh gate --whole-tree`; the main line runs the review and its findings come back to you
+    to fix; end with `pnpm josh wip:verdict --record`. Leave the run only take-in, PR and merge.
+  - finish (hand over unverified): related tests (`pnpm josh test:related`), refactor, spell-check
+    words and docs regeneration, `pnpm josh lint:related`, `pnpm josh cspell:dot`; no
+    `pnpm josh gate` and no review — the run does them once. The report says they did not run.
+  - Never run the full unit suite in a finish: related tests and the gate cover the change, CI runs
+    the rest. Run it only when the change touches shared test infrastructure (`tools/test/`) or the
+    gate asks for it.
+  - List anything else left in the reply.
+- Review findings and follow-ups for your branch come back to you (SendMessage) while your context
+  allows; say so in a report when it is nearly spent, so the main line starts a fresh producer.
 - Stay inside the requested change. Anything out of scope, or a decision that needs the user
   (`CLAUDE.md` → "Decision autonomy", Tier B / Tier C), goes back to the main line without acting on it.
 - Add a dependency: only one the user approved by name in their own prompt, on a line of its own
@@ -59,7 +71,7 @@ already had the subject investigated; you build the requested change.
     checkpoint carries the deletion. `rm` and `git rm` are refused.
   - Never push, open a pull request, merge into main or touch other shared state
     (`CLAUDE.md` → "Git Rules"). A checkpoint is not a finish.
-- Asked to finish the branch for a run (`run:handoff --wip`): follow
+- Asked to finish the branch for a run (`run:handoff --wip`) with the finish (carry): follow
   `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run", ending with
   `pnpm josh wip:verdict --record <name> --rounds <n>`. Report its line. The run reuses the gate and
   the review only on that exact tree, so any later commit needs a new record.

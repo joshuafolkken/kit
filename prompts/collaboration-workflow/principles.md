@@ -96,23 +96,21 @@ docs・prompts・skills・拒否文・Issue・PR の文章に適用する。
 - **相談の主セッションは相談・起票・運用を担当する。実装は実装レーンが担当し、主セッション自身で実装を開始しない（例外は下の「起票せずに」）。** 「起票して」は起票を実行し、「対応してください」は合意した起票・Issue 更新・レーン操作として処理する。実装が必要なら Issue に範囲と計画を残し、既存の実装レーンへ引き渡す
 - 明示されたワークフローキーワード（`kickoff` / `halfrun` / `prrun` / `fullrun` / `backlogrun`）は `workflow-commands` skill の既存手順へ渡す。主セッションが実装する根拠には読み替えない。`kickoff` は起票・計画で停止し、実装系の実行は実装レーンへ引き渡す
 - キーワードの無い命令形（「〜して」）には調査（`investigation` 行で委譲）→ 計画 → 起票計画（`observation-filing.md` → "The filing plan"）を返し、実装も起票もしない。GitHub 未連携なら起票計画を除く（`scope_line`）
-- 「起票せずに〜して」「起票せずに〜を作って」→ 調査 → 計画 → 起票計画によらず実行する。調査は `investigator`、制作は `producer` サブエージェントに渡し、主セッションは編集しない。作業前サマリと自動判断のログは返信に出す。コミット・マージなど共有状態への書き込みは明示の指示があるときだけ（`operating-rules.md` → "git-rules"。`producer` のチェックポイントは除く）。案内文は `scope_line`
+- 「起票せずに〜して」「起票せずに〜を作って」→ 調査 → 計画 → 起票計画によらず実行する。調査は `investigator`、制作は `producer` サブエージェントに渡し、主セッションは編集しない。コミット・マージなど共有状態への書き込みは明示の指示があるときだけ（`operating-rules.md` → "git-rules"。`producer` のチェックポイントは除く）。案内文は `scope_line`
   - `producer` を渡す → `isolation: "worktree"` を付ける。編集先は `.claude/worktrees/<name>` だけ（`.claude/agents/producer.md`、外は `scripts/hooks/implementation-authority.ts` が拒否）。brief の定型部分 → `pnpm josh producer:brief <name>` の出力を使い、目的と調査の結論だけを足す
   - 既定 → 実装と動作確認まで。テスト・`pnpm josh gate`・コミット前レビューは仕上げに回す（省略ではない）。依頼に「テストと gate も」→ その場で実行する
   - 後回しのテストやその成果物（golden 等）が赤・実行不能 → 仕上げの項目として報告し、その場で直さない
   - 後回しにした返信 → 締めで「テストと gate は未実行」と毎回明記する
   - 「このセッションは起票せずに」 → セッション単位の宣言。成立・取り消し・寿命・締めの表示は `scripts/hooks/no-filing-declaration.ts`
-  - 依頼 → 来たらすぐ `producer` に渡す。ファイルが重ならない → 別の `producer` に同時でよい（同じ `wip/<name>`）。重なる・順序が要る → 1 体に来た順。途中の依頼も同じ基準。brief は 1 体が読むファイルの塊 1 つに絞る
+  - 依頼 → 来たらすぐ `producer` に渡す。仕上げ中のブランチには足さず、終わるまで待たせる（先端が動くと gate とレビューが無効。別ブランチは利用者の指示で）。ファイルが重ならない → 別の `producer` に同時でよい（同じ `wip/<name>`）。重なる・順序が要る → 1 体に来た順。途中の依頼も同じ基準。brief は 1 体が読むファイルの塊 1 つに絞る。仕上げの指摘と同じブランチの続き → 同じ `producer` に SendMessage で返す。新しい `producer` は文脈が尽きかけたときか、重ならず並行できる作業だけ
   - 作業ブランチ → 起票せずにの依頼は何件でも 1 本の `wip/<name>` に積む。分けるのは利用者が指示したときだけで、主セッションの判断では分けない。brief に書く。手順と依存の追加は `.claude/agents/producer.md`、許す操作は `scripts/hooks/producer-checkpoint.ts`、手での取り込みは `docs/how-to/land-a-wip-branch.md`
-  - 仕上げて run に渡す → 最後に `pnpm josh wip:verdict` で記録する。run が省くものとやり直すものは "Hand the branch to a run"
   - チェックポイント（`WIP checkpoint:`）→ 仕上げではない。lefthook も仕上げのコミット前に通す（`scripts/git/git-checkpoint-tip.ts`）
   - 成果の返信・`run:handoff` の brief → worktree・`wip/<name>`・最新コミットを書く
-  - 「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる（brief は `producer:brief <name> --finish-quote "<言葉>"`）: テスト → リファクタ → cspell・文書の再生成 → `gate` 緑 → コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す。worktree での承認が取り込み後も有効かは仕上げで確かめる。マージは「マージして」でだけ
+  - 「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる（brief は `producer:brief <name> --finish-quote "<言葉>"`）。始める前に `pnpm josh split:assess` が `split` かつ合計が増えない（"Hand the branch to a run"）→ 判定を運ぶ（`--carry`）: `gate` 緑 → コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す → `wip:verdict --record`。ほかは検証せず渡す（gate とレビューは run が 1 回）。手順（全テストを含む）は `.claude/agents/producer.md`。gate の前に `pnpm josh lane:limit` → レーンが走っていれば遅くなると伝え、上限を下げるかは利用者が決める。worktree での承認が取り込み後も有効かは仕上げで確かめる。マージは「マージして」でだけ
   - 仕上げの残り → 人にしかできないことと利用者が先送りを決めたものだけ。返信で一覧にする
-  - brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。テストの未実行もやり残しも書かない。相談中に見つけた未着手の項目（不具合・改善案・点検の残り）は brief に入れず、返信で一覧にして、起票するかは利用者が決める
-  - brief の「変えてはいけないこと」→ ブランチの挙動（描画・音・文言・文書の文）は確定時のコミットのまま。許すのは挙動を変えない変更（テストの追加・更新、lint・型・品質上限のための整形と関数の分割、main の取り込み）。赤いテストはテストを実装に合わせ、挙動を変えないと通らない指摘は止めて人に聞く
-  - brief の受け入れ条件 → 取り込みの直後、手を入れる前の出力（盤のテーマならゴールデンのリプレイ）を記録し、PR の時点でそれと一致する
-  - メインのチェックアウトに既存の変更（未追跡を含む） → `producer` を渡す前に変更ファイルを返信で示し、退避（コミット・移動・破棄）は利用者に頼む。相談スコープの git 書き込みはフックが拒否する（`scripts/hooks/implementation-shell.ts`）
+  - brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。やり残しは書かず、検証せず渡したときは「gate とレビューはセッションで未実行」とだけ書く。相談中に見つけた未着手の項目（不具合・改善案・点検の残り）は brief に入れず、返信で一覧にして、起票するかは利用者が決める
+  - brief の「変えてはいけないこと」と受け入れ条件 → `docs/how-to/land-a-wip-branch.md` → "The hand-off brief"
+  - メインのチェックアウトに既存の変更（未追跡を含む） → `producer` を渡す前に変更ファイルを返信で示し、退避（コミット・移動・破棄）は利用者に頼む
 - 判別できないときは相談として扱う。承認済みの起票・Issue 更新・レーン操作と、実装レーン内の Tier A 判断は再確認せず進める。実行が指示された後の判断点は `CLAUDE.md` → "Decision autonomy" の Tier で決まる
 - 相談スコープのシェルの拒否は `scripts/hooks/implementation-shell.ts` が強制する。runtime ファイルの戻しは `scripts/hooks/bash-revert.ts`
 

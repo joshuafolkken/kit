@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 const PRINCIPLES = 'prompts/collaboration-workflow/principles.md'
 const WORKFLOW = '.claude/skills/workflow-commands'
 const PRODUCER = '.claude/agents/producer.md'
+const LAND_WIP = 'docs/how-to/land-a-wip-branch.md'
 
 describe('consultation main-session responsibilities', () => {
 	it.each([
@@ -107,7 +108,7 @@ describe('no-filing finish before the hand-off', () => {
 		'`gate` 緑 → コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す',
 		'worktree での承認が取り込み後も有効かは仕上げで確かめる',
 		'仕上げの残り → 人にしかできないことと利用者が先送りを決めたものだけ',
-		'brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。テストの未実行もやり残しも書かない',
+		'brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。やり残しは書かず、検証せず渡したときは「gate とレビューはセッションで未実行」とだけ書く',
 	])('defines the finish in consult-vs-execute: %s', (requirement) => {
 		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
 	})
@@ -117,15 +118,46 @@ describe('no-filing finish before the hand-off', () => {
 	})
 })
 
+// 2026-12-01: the verification of a finish ran twice and took over an hour for a 4-file change.
+describe('no-filing finish depth, follow-ups, late requests and load', () => {
+	it.each([
+		'始める前に `pnpm josh split:assess` が `split` かつ合計が増えない（"Hand the branch to a run"）→ 判定を運ぶ（`--carry`）',
+		'ほかは検証せず渡す（gate とレビューは run が 1 回）',
+		'仕上げの指摘と同じブランチの続き → 同じ `producer` に SendMessage で返す',
+		'仕上げ中のブランチには足さず、終わるまで待たせる',
+		'gate の前に `pnpm josh lane:limit` → レーンが走っていれば遅くなると伝え、上限を下げるかは利用者が決める',
+	])('states it in consult-vs-execute: %s', (requirement) => {
+		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+
+	it.each([
+		'finish (carry)',
+		'finish (hand over unverified)',
+		'Never run the full unit suite in a finish',
+	])('tells the producer how each finish depth is run: %s', (phrase) => {
+		expect(read_unwrapped(PRODUCER)).toContain(phrase)
+	})
+
+	it('names when the run may reuse the verdict', () => {
+		expect(read_unwrapped(LAND_WIP)).toContain('Otherwise hand the branch over unverified')
+	})
+})
+
 // joshuafolkken/kit#9179: a handoff brief listed unstarted items and its Issue rebuilt the decided work.
 describe('no-filing handoff brief', () => {
 	it.each([
 		'brief の範囲 → 実装を変えない取り込み・PR・マージ',
 		'未着手の項目（不具合・改善案・点検の残り）は brief に入れず、返信で一覧にして',
-		'ブランチの挙動（描画・音・文言・文書の文）は確定時のコミットのまま',
-		'赤いテストはテストを実装に合わせ、挙動を変えないと通らない指摘は止めて人に聞く',
-		'手を入れる前の出力（盤のテーマならゴールデンのリプレイ）を記録し、PR の時点でそれと一致する',
+		'brief の「変えてはいけないこと」と受け入れ条件 → `docs/how-to/land-a-wip-branch.md` → "The hand-off brief"',
 	])('keeps the brief to landing the branch unchanged: %s', (requirement) => {
 		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+
+	it.each([
+		"the branch's behavior (rendering, sound, wording, document sentences) stays as the finished commit has it",
+		'A red test is fitted to the implementation; a finding that cannot pass without a behavior change stops and goes to a person',
+		'before any edit, record the output (for a board theme, the golden replay); at the pull request it still matches',
+	])('keeps what must not change in the hand-off brief: %s', (requirement) => {
+		expect(read_unwrapped(LAND_WIP)).toContain(requirement)
 	})
 })
