@@ -1,3 +1,4 @@
+import { run_board_claimed } from './run-board-claimed'
 import { run_board_data_received } from './run-board-data-received'
 import type { GatherRead } from './run-board-gather'
 import { run_board_github } from './run-board-github'
@@ -64,18 +65,22 @@ function saved_for(
 
 // The data of the run on screen, over the reads just taken; a different run starts its plan state
 // from what the last board on it kept, or from nothing, so no row or count of the previous run is
-// drawn over the new one.
+// drawn over the new one. A run that claimed its lane keeps its data under its new start.
 function data_for(
 	data: BoardData,
 	read: GatherRead,
 	local: LocalRead,
 	ports: DataPorts,
 ): BoardData {
-	if (data.run_started_ms === local.started_ms) return { ...data, ...read }
+	const run_started_ms = local.started_ms
 
-	const saved = saved_for(ports, local.started_ms)
+	if (data.run_started_ms === run_started_ms) return { ...data, ...read }
 
-	return { ...FRESH_DATA, ...saved, ...read, run_started_ms: local.started_ms }
+	if (run_board_claimed.is_claim_of(data.local, local)) {
+		return { ...data, ...read, run_started_ms, starting_ms: data.run_started_ms }
+	}
+
+	return { ...FRESH_DATA, ...saved_for(ports, run_started_ms), ...read, run_started_ms }
 }
 
 // Folds what landed and launches what is due. With no run it reads nothing from GitHub and keeps the
@@ -101,6 +106,7 @@ async function step(data: BoardData, read: GatherRead, at: DataStep): Promise<Bo
 function posted(data: BoardData): DataPost {
 	return {
 		run_started_ms: data.run_started_ms,
+		starting_ms: data.starting_ms,
 		plan: data.plan,
 		known: data.known,
 		attempted_ms: data.attempted_ms,

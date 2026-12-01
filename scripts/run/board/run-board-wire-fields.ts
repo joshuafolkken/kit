@@ -41,6 +41,7 @@ const ROUND = {
 // The worker's data: the draw keeps only which run it is for.
 const POSTED = {
 	run_started_ms: TOP,
+	starting_ms: TOP,
 	plan: READ,
 	known: READ,
 	attempted_ms: READ,

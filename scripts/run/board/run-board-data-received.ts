@@ -39,10 +39,19 @@ function received(post: DataPost, read: GatherRead): BoardData {
 	}
 }
 
-// What the frame keeps from the last redraw: all of it on the same run, none on a different one, so
-// no spinner, typing, sound or baseline of the previous run carries over.
+// Read off the data alone, since a board drawn where it is watched holds no read of the run.
+function is_same_run(state: BoardState, data: BoardData): boolean {
+	const { run_started_ms } = state
+
+	if (run_started_ms === data.run_started_ms) return true
+
+	return run_started_ms !== undefined && run_started_ms === data.starting_ms
+}
+
+// What the frame keeps from the last redraw: all of it on the same run, its lane claimed since or not,
+// none on a different one, so no spinner, typing, sound or baseline of the previous run carries over.
 function view_for(state: BoardState, data: BoardData): BoardView {
-	return state.run_started_ms === data.run_started_ms ? state : FRESH_VIEW
+	return is_same_run(state, data) ? state : FRESH_VIEW
 }
 
 const run_board_data_received = { received, view_for }

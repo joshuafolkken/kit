@@ -1,10 +1,9 @@
 import { git_directory } from '#scripts/discovery/git-directory'
 import type { ProcessRow, TableRead } from '#scripts/lane/lane-process-table'
-import { run_event_kind } from '#scripts/run/event/run-event-kind'
-import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_event_tail } from '#scripts/run/event/run-event-tail'
 import { run_handoff_opening } from '#scripts/run/handoff/run-handoff-opening'
 import { run_hold, type HoldRead } from '#scripts/run/hold/run-hold'
+import { run_hold_released } from '#scripts/run/hold/run-hold-released'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BoardHeader } from './run-board-header'
 import { run_board_layout, type BoardLayout } from './run-board-layout'
@@ -120,15 +119,8 @@ describe('run_board_single.spans_here — no starting run', () => {
 		expect(await run_board_single.spans_here(false)).toBeUndefined()
 	})
 
-	it('reads none after the run’s own event, its hold released', async () => {
-		const event: RunEvent = {
-			pos: 1,
-			at: STARTED_AT,
-			kind: run_event_kind.EVENT_KIND.MERGE,
-			text: `#${String(ISSUE)} merged`,
-		}
-
-		vi.mocked(run_event_tail.read_events).mockReturnValue([event])
+	it('reads none after the run released its hold, with no event written', async () => {
+		vi.spyOn(run_hold_released, 'released_ms').mockReturnValue(STARTED_MS + MINUTE)
 
 		expect(await spans()).toBeUndefined()
 	})

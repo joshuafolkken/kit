@@ -87,6 +87,35 @@ describe('run_board_data.step', () => {
 	})
 })
 
+// joshuafolkken/kit#9263: a run's start moves at its claim, and its data stays.
+describe('run_board_data.step across a claim', () => {
+	const ISSUE = 9
+	const RUN = { ...LOCAL, run_name: 'fullrun 9', scope: { ...LOCAL.scope, issues: [ISSUE] } }
+	const STARTING: GatherRead = { ...READ, local: { ...RUN, starting_single: ISSUE } }
+	const CLAIMED: GatherRead = { ...READ, local: { ...RUN, started_ms: NEXT_RUN_MS } }
+	const at = { ports: UNREAD, now_ms: START, pace: 'background' } as const
+
+	it('keeps the data under the new start, posting the old one on every later round', async () => {
+		const first = await settled(FRESH_DATA, STARTING, ports_with())
+		const claimed = await step(first, CLAIMED, at)
+		const later = await step(claimed, CLAIMED, at)
+
+		for (const data of [claimed, later]) {
+			expect(data.plan).toBe(first.plan)
+			expect(posted(data)).toMatchObject({ run_started_ms: NEXT_RUN_MS, starting_ms: START })
+		}
+	})
+
+	it('forgets the old start on a different run', async () => {
+		const first = await settled(FRESH_DATA, STARTING, ports_with())
+		const claimed = await step(first, CLAIMED, at)
+		const other = await settled(claimed, READ, ports_with([]))
+
+		expect(other).toMatchObject({ plan: undefined, run_started_ms: START })
+		expect(other.starting_ms).toBeUndefined()
+	})
+})
+
 describe('run_board_data.posted and received', () => {
 	it('carries the data across the thread, each read in flight named', async () => {
 		const launched = await step(FRESH_DATA, READ, {
