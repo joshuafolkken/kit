@@ -48,4 +48,18 @@ describe('run_board_data_received.view_for', () => {
 
 		expect(view_for(state, { ...FRESH_DATA, run_started_ms: NEXT_RUN_MS })).toBe(FRESH_VIEW)
 	})
+
+	// joshuafolkken/kit#9263: a run's start moves when it claims its lane.
+	it('keeps the frame of a run that claimed its lane since', () => {
+		const state = { ...FRESH_STATE, run_started_ms: START }
+		const data = { ...FRESH_DATA, run_started_ms: NEXT_RUN_MS, starting_ms: START }
+
+		expect(view_for(state, data)).toBe(state)
+	})
+
+	it('drops a frame drawn with no run when a run that never started elsewhere begins', () => {
+		const data = { ...FRESH_DATA, run_started_ms: START, starting_ms: undefined }
+
+		expect(view_for(FRESH_STATE, data)).toBe(FRESH_VIEW)
+	})
 })

@@ -1,12 +1,15 @@
 import { PROCESS_ALIVE } from '#scripts/run/run-liveness'
 import { lane_listening_ports } from './lane-listening-ports'
-import { lane_process_table } from './lane-process-table'
+import { lane_process_table, type ProcessTable } from './lane-process-table'
 import type { LaneInfo } from './lane-registry'
 import { lane_snapshot_trace } from './lane-snapshot-trace'
+import { lane_starting } from './lane-starting'
 
 interface SeatSnapshot {
 	running: ReadonlySet<string>
 	ports: ReadonlySet<number>
+	// The processes a starting run is found in (`lane-starting.ts`); absent, no lane reads as starting.
+	rows?: ProcessTable
 }
 
 const UNREADABLE =
@@ -20,7 +23,7 @@ async function snapshot(issues: ReadonlyArray<string> = []): Promise<SeatSnapsho
 	if (ports === undefined || rows === undefined) return undefined
 	const trace = await lane_snapshot_trace.traces_of(issues, rows)
 
-	return { running: new Set(issues.filter((issue) => trace(issue) === PROCESS_ALIVE)), ports }
+	return { running: new Set(issues.filter((issue) => trace(issue) === PROCESS_ALIVE)), ports, rows }
 }
 
 function ports_held(
@@ -41,6 +44,7 @@ function ownership(lane: LaneInfo, reading: SeatSnapshot | undefined): LaneInfo 
 		...lane,
 		seat_owned: is_running,
 		seat_held: is_running || ports_held(lane, reading.ports),
+		is_starting: lane_starting.run_of(lane, reading.rows ?? []) !== undefined,
 	}
 }
 
