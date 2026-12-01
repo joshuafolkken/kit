@@ -142,8 +142,12 @@ describe('no-filing finish depth, follow-ups, late requests and load', () => {
 		expect(read_unwrapped(PRODUCER)).toContain(phrase)
 	})
 
-	it('names when the run may reuse the verdict', () => {
-		expect(read_unwrapped(LAND_WIP)).toContain('Otherwise hand the branch over unverified')
+	it.each([
+		'Otherwise hand the branch over unverified',
+		"run them in the one that holds the branch (the producer's work tree, `HEAD` at the tip of `wip/<name>`)",
+		'do not use a result from an unchanged `main`',
+	])('names when the run may reuse the verdict and where it is checked: %s', (phrase) => {
+		expect(read_unwrapped(LAND_WIP)).toContain(phrase)
 	})
 })
 

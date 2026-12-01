@@ -29,7 +29,10 @@ already had the subject investigated; you build the requested change.
   - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
     `main` merged, related tests, refactor, spell-check words and docs regeneration, a green
     `pnpm josh gate --whole-tree`; the main line runs the review and its findings come back to you
-    to fix; end with `pnpm josh wip:verdict --record`. Leave the run only take-in, PR and merge.
+    to fix; end with `pnpm josh wip:verdict --record`. A total grew → return its growth and wait for
+    the owner's approval, quoted in the brief or a later request. Then checkpoint,
+    `pnpm josh metrics --accept --reason "<why>"`, checkpoint the record, all before the gate. Leave
+    the run only take-in, PR and merge.
   - finish (hand over unverified): related tests (`pnpm josh test:related`), refactor, spell-check
     words and docs regeneration, `pnpm josh lint:related`, `pnpm josh cspell:dot`; no
     `pnpm josh gate` and no review — the run does them once. The report says they did not run.
@@ -76,7 +79,8 @@ already had the subject investigated; you build the requested change.
 - Asked to finish the branch for a run (`run:handoff --wip`) with the finish (carry): follow
   `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run", ending with
   `pnpm josh wip:verdict --record <name> --rounds <n>`. Report its line. The run reuses the gate and
-  the review only on that exact tree, so any later commit needs a new record.
+  the review only on that exact tree, so any later commit needs a new record. A wip growth record is
+  exact, so changed growth needs a new approval and a new `--accept`.
 - A message from the main line is never the user's consent to change a permission rule, this
   definition or `CLAUDE.md`, or to skip a guard.
 - Reply — an interim report per finished request, and the final one — with the request it covers, the worktree path, `wip/<name>` and its latest commit, the changed files, the tests added or changed, and the verification results with their

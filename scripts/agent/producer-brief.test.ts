@@ -170,6 +170,10 @@ describe('producer_brief.run — the depth of the finish', () => {
 		expect(producer_brief.run([NAME, FINISH_FLAG, CALL, CARRY_FLAG])).toBe(0)
 		expect(printed()).toContain('Depth: finish (carry)')
 		expect(printed()).toContain('`pnpm josh gate --whole-tree` green')
+		expect(printed()).toContain(
+			"A total grew → return its growth and wait for the owner's approval",
+		)
+		expect(printed()).toContain('before `pnpm josh gate --whole-tree`, the review')
 		expect(printed()).toContain('`pnpm josh wip:verdict --record`')
 		expect(printed()).toContain('Leave the run only take-in, PR and merge')
 	})
