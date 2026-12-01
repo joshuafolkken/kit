@@ -206,6 +206,7 @@ describe('run_handoff_launch.request_of', () => {
 			CODEX_THREAD_ID: undefined,
 			JOSH_AGENT_PROVIDER: 'openai',
 			JOSH_HANDOFF_CHILD: '1',
+			JOSH_HANDOFF_INVESTIGATED: undefined,
 			JOSH_HANDOFF_KEYWORD: FULLRUN_NEW,
 			JOSH_RUN_HEADLESS: undefined,
 		})
