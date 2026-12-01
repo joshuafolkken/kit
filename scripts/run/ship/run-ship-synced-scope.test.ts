@@ -349,7 +349,7 @@ describe('run_ship_synced_scope.read_sync — what test:related is named over', 
 
 		expect(reading?.test_overlap).toStrictEqual([SHARED_TEST])
 		expect(run_ship_synced_scope.files_for(reading, TEST, MAIN)).toStrictEqual([SHARED_TEST])
-		expect(run_ship_synced_scope.files_for(reading, LINT, BRANCH)).toBe(reading?.overlap)
+		expect(run_ship_synced_scope.files_for(reading, LINT, BRANCH)).toStrictEqual(reading?.overlap)
 	})
 
 	it('names the same set from the same tree and base (ac-5c617617)', async () => {

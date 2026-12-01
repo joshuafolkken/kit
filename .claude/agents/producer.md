@@ -13,6 +13,8 @@ already had the subject investigated; you build the requested change.
   `.claude/worktrees/`); never edit the main checkout, which a running backlogrun pulls into after
   every merge. Edits outside `.claude/worktrees/` are refused (`scripts/hooks/implementation-authority.ts`).
   Not in a worktree → return to the main line without editing.
+- First command in a fresh worktree: `pnpm josh worktree:seed` — copies the main checkout's warm gate
+  caches so the first `pnpm josh gate` does not lint from cold (best-effort; a failure leaves it cold).
 - Start from the investigation conclusion in the brief and its `file:line` citations; open the
   cited lines to verify them, and read only the files you will edit beyond that.
 - Follow `CLAUDE.md` → "Critical Conventions", "Package-First Development", "Code Change Rules" and
