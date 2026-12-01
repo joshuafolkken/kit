@@ -23,7 +23,7 @@ interface Voice {
 	name: string
 	key: string
 	peak: number
-	render: () => Array<number>
+	render: () => ReadonlyArray<number>
 }
 
 const SAMPLE_RATE = 48_000
@@ -114,14 +114,14 @@ function mixed(first: Array<number>, second: Array<number>, weight: number): Arr
 }
 
 // `part` cut or padded with silence to `ms`.
-function fitted(part: Array<number>, ms: number): Array<number> {
+function fitted(part: ReadonlyArray<number>, ms: number): Array<number> {
 	const count = count_of(ms)
 
 	return Array.from({ length: count }, (_, index) => part[index] ?? 0)
 }
 
 // The loudest sample's size; a loop's samples are too many to spread into `Math.max`.
-function loudest(samples: Array<number>): number {
+function loudest(samples: ReadonlyArray<number>): number {
 	let top = 0
 
 	for (const value of samples) top = Math.max(top, Math.abs(value))
@@ -131,7 +131,7 @@ function loudest(samples: Array<number>): number {
 
 // The samples scaled so their loudest reaches `peak` of full scale; `top` their loudest where the
 // caller has it already.
-function pcm(samples: Array<number>, peak: number, top = loudest(samples)): Int16Array {
+function pcm(samples: ReadonlyArray<number>, peak: number, top = loudest(samples)): Int16Array {
 	const scale = top === 0 ? 0 : (peak * run_board_sound_synth.FULL_SCALE) / top
 	const out = new Int16Array(samples.length)
 
@@ -156,7 +156,7 @@ function voice_wav(voice: Voice, directory?: string): string | undefined {
 }
 
 // A typing loop: `part` once a letter.
-function looped(part: Array<number>, letter_ms: number): Array<number> {
+function looped(part: ReadonlyArray<number>, letter_ms: number): Array<number> {
 	const unit = fitted(part, letter_ms)
 
 	return Array.from({ length: LOOP_LETTERS }, () => unit).flat()
@@ -164,7 +164,7 @@ function looped(part: Array<number>, letter_ms: number): Array<number> {
 
 // A theme's typing WAV: its `part` once a letter at `letter_ms`.
 function typing_wav(
-	voice: Omit<Voice, 'key' | 'render'> & { part: () => Array<number> },
+	voice: Omit<Voice, 'key' | 'render'> & { part: () => ReadonlyArray<number> },
 	letter_ms: number,
 	directory?: string,
 ): string | undefined {

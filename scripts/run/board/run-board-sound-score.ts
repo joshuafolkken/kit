@@ -1,3 +1,4 @@
+import { run_board_sound_prime } from './run-board-sound-prime'
 import { run_board_sound_shape } from './run-board-sound-shape'
 import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-voice'
 import { run_board_sound_wav } from './run-board-sound-wav'
@@ -68,6 +69,9 @@ interface Palette {
 		// The end sound starts as the letters finish and rings this long past them, in place of ending
 		// with them.
 		ring_ms?: number
+		// Row texts whose beats between them place every sound the beats can (`run-board-sound-prime.ts`);
+		// left out where the beats follow the letters alone.
+		texts?: ReadonlyArray<string>
 	}
 	progress_end?: Sound
 	// One-shot sounds a PROGRESS of `letters` plays on its way, each from its time since the start;
@@ -98,7 +102,8 @@ interface Cue {
 // A timed part of a track: its samples from `at_ms`, at `gain`.
 interface Placed {
 	at_ms: number
-	samples: Array<number>
+	// Read only: a placed sound's samples may be the ones its sound keeps (`sound_samples`).
+	samples: ReadonlyArray<number>
 	gain: number
 }
 
@@ -113,6 +118,8 @@ interface Score {
 	part: (name: PartName, ms: number) => string | undefined
 	// The opening's last sound alone — the board appearing — closing an opening a key skipped.
 	appear: () => string | undefined
+	// The sounds a ROW or a PROGRESS places whatever its length, synthesized into memory.
+	prime: () => void
 }
 
 function loudest(samples: ReadonlyArray<number>): number {
@@ -123,7 +130,7 @@ function loudest(samples: ReadonlyArray<number>): number {
 	return top
 }
 
-function scaled(samples: Array<number>, peak: number): Array<number> {
+function scaled(samples: ReadonlyArray<number>, peak: number): ReadonlyArray<number> {
 	const top = loudest(samples)
 
 	return top === 0 ? samples : samples.map((value) => (value * peak) / top)
@@ -328,6 +335,9 @@ function score_of(palette: Palette): Score {
 		part: (part, ms) =>
 			track_wav(`${name}-${part}`, String(ms), () => part_track(palette, part, ms)),
 		appear: () => track_wav(`${name}-appear`, '', () => laid([placed(palette.appear, 0)], 0)),
+		prime: () => {
+			run_board_sound_prime.prime(palette)
+		},
 	}
 }
 

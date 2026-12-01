@@ -151,7 +151,7 @@ function low_passed(signal: ReadonlyArray<number>, hz: number): Array<number> {
 }
 
 // Noise under the rumble's ceiling, `count` samples, at the rumble's level.
-function rumble(count: number): Array<number> {
+function rumble(count: number): ReadonlyArray<number> {
 	const random = run_board_sound_click.seeded(ROOM.seed)
 	let signal = silence_of(count)
 
