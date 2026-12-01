@@ -3,8 +3,16 @@ import { run_board_fit_order, type YieldStage } from './run-board-fit-order'
 
 // The issue rows give way by stage, each stage from its oldest; the empty lane seats from the last.
 
-const { SETTLED_STAGES, heads_yielding, rows_yielding, seats_yielding, stages_but } =
-	run_board_fit_order
+const {
+	ROW_FLOOR,
+	SETTLED_STAGES,
+	above_floor,
+	folds_yielding,
+	heads_yielding,
+	rows_yielding,
+	seats_yielding,
+	stages_but,
+} = run_board_fit_order
 const OLDER = 'older done'
 const NEWER = 'newer done'
 
@@ -77,5 +85,41 @@ describe('run_board_fit_order.heads_yielding', () => {
 describe('run_board_fit_order.seats_yielding', () => {
 	it('yields the empty lane seats alone, the last drawn first', () => {
 		expect(seats_yielding(LINES)).toStrictEqual([SEAT_TWO, SEAT_ONE])
+	})
+})
+
+describe('run_board_fit_order.above_floor', () => {
+	const rows = ['a1', 'b1', 'a2', 'a3', 'b2', 'a4', 'a5']
+
+	it('gives up each section’s rows in their order but its last ROW_FLOOR', () => {
+		const sections = [
+			['a1', 'a2', 'a3', 'a4', 'a5'],
+			['b1', 'b2'],
+		]
+
+		expect(ROW_FLOOR).toBe(3)
+		expect([...above_floor(rows, sections)]).toStrictEqual(['a1', 'a2'])
+	})
+
+	it('gives up nothing from a section of ROW_FLOOR rows or fewer', () => {
+		expect(
+			above_floor(rows, [
+				['b1', 'b2'],
+				['a1', 'a2', 'a3'],
+			]).size,
+		).toBe(0)
+	})
+})
+
+describe('run_board_fit_order.folds_yielding', () => {
+	it('yields the folded parts from the lowest, the lanes’ and the open ones left out', () => {
+		const [top, lanes, open, bottom] = [
+			{ is_folded: true, key: 'usage' },
+			{ is_folded: true, key: 'lanes' },
+			{ is_folded: false, key: 'queued' },
+			{ is_folded: true },
+		]
+
+		expect(folds_yielding([top, undefined, lanes, open, bottom])).toStrictEqual([bottom, top])
 	})
 })

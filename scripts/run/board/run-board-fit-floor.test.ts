@@ -1,0 +1,144 @@
+import { describe, expect, it } from 'vitest'
+import {
+	run_board_fit,
+	type FrameParts,
+	type PlanLine,
+	type PlanSection,
+	type SectionKey,
+	type YieldStage,
+} from './run-board-fit'
+
+// A short pane takes an open section's rows down to its last three, then the folded `▸` headings from
+// the lowest — their rows counted on the plan's `more N` — and only then the rest in its own order: a
+// person would rather see three rows of an open section than a closed one's heading.
+
+const { fit, whole } = run_board_fit
+const WIDE = 80
+const HEADER = ['HEADER state', 'HEADER clock']
+const LANES_HEAD = ['', 'LANES']
+const DONE_HEAD = ['', 'DONE']
+const NOTES_HEAD = ['', 'NOTES']
+const DECISION = '▸ DECISION 2'
+const QUEUED = '▸ QUEUED 4'
+const WAITING = '▸ WAITING 3'
+
+function issue(number: number, stage: YieldStage, at_ms: number): PlanLine {
+	return { text: `  #${String(number)}`, row: { stage, at_ms } }
+}
+
+function more(hidden: number): string {
+	return `  more ${String(hidden)}`
+}
+
+function folded(head: string, key: SectionKey, folded_rows?: number): PlanSection {
+	return { head: ['', head], lines: [], key, is_folded: true, folded_rows }
+}
+
+function done_of(count: number): PlanSection {
+	const numbers = Array.from({ length: count }, (_, index) => index + 1)
+
+	return {
+		head: DONE_HEAD,
+		key: 'done',
+		lines: numbers.map((number) => issue(100 + number, 'finished', number)),
+		fold: (cut) => `  … ${String(cut.length)} more`,
+	}
+}
+
+const LANES: PlanSection = {
+	head: LANES_HEAD,
+	key: 'lanes',
+	lines: [issue(1, 'running', 1), issue(2, 'running', 2)],
+}
+const KEPT_LANES = [...LANES_HEAD, '  #1', '  #2']
+
+function parts_of(extra: Partial<FrameParts> = {}): FrameParts {
+	return {
+		above: HEADER,
+		more,
+		plan: [LANES],
+		notes: { head: [], lines: [], hidden: 0 },
+		legend: [],
+		footer: [],
+		...extra,
+	}
+}
+
+function fit_wide(parts: FrameParts, rows: number): Array<string> {
+	return fit(parts, { rows, columns: WIDE })
+}
+
+// An open done of six rows under the notes, the queued and the 🔗 waiting folded above it and the
+// decision folded in the plan.
+const NOTES = { head: NOTES_HEAD, lines: ['  note new', '  note old'], hidden: 0 }
+const SHORT = parts_of({
+	plan: [LANES, folded(DECISION, 'decision', 2)],
+	notes: NOTES,
+	below: [folded(QUEUED, 'queued', 4), folded(WAITING, 'waiting', 3), done_of(6)],
+	legend: ['', 'LEGEND'],
+	footer: ['', 'FOOTER'],
+})
+const KEPT_NOTES = [...NOTES_HEAD, '  note new', '  note old']
+const FLOORED_DONE = [...DONE_HEAD, '  #104', '  #105', '  #106', '  … 3 more']
+
+describe('run_board_fit.fit open sections down to their floor', () => {
+	it('cuts an open done down to its last three rows while the folded headings stay', () => {
+		const folds = ['', QUEUED, WAITING]
+		const frame = [...HEADER, ...KEPT_LANES, '', DECISION, ...KEPT_NOTES, ...folds, ...FLOORED_DONE]
+
+		expect(whole(SHORT)).toHaveLength(27)
+		expect(fit_wide(SHORT, 21)).toStrictEqual(frame)
+	})
+
+	it('cuts nothing from a section of three rows before the folded headings', () => {
+		const parts = parts_of({ plan: [], below: [folded(QUEUED, 'queued'), done_of(3)] })
+		const done = [...DONE_HEAD, '  #101', '  #102', '  #103']
+
+		expect(fit_wide(parts, 9)).toStrictEqual([...HEADER, '', QUEUED, ...done])
+		expect(fit_wide(parts, 8)).toStrictEqual([...HEADER, ...done])
+	})
+})
+
+describe('run_board_fit.fit folded headings before the floor', () => {
+	it('drops the folded headings under the notes, counting their rows on the plan’s more', () => {
+		const frame = [...HEADER, ...KEPT_LANES, '', DECISION, ...KEPT_NOTES, ...FLOORED_DONE, more(7)]
+
+		expect(fit_wide(SHORT, 20)).toStrictEqual(frame)
+	})
+
+	it('drops the folded heading above the notes next, its rows counted too', () => {
+		const frame = [...HEADER, ...KEPT_LANES, ...KEPT_NOTES, ...FLOORED_DONE, more(9)]
+
+		expect(fit_wide(SHORT, 17)).toStrictEqual(frame)
+	})
+
+	it('drops the lowest folded heading first, its blank with it', () => {
+		const parts = parts_of({ below: [folded(QUEUED, 'queued'), folded(WAITING, 'waiting')] })
+
+		expect(whole(parts)).toStrictEqual([...HEADER, ...KEPT_LANES, '', QUEUED, WAITING])
+		expect(fit_wide(parts, 8)).toStrictEqual([...HEADER, ...KEPT_LANES, '', QUEUED])
+		expect(fit_wide(parts, 7)).toStrictEqual([...HEADER, ...KEPT_LANES])
+	})
+
+	it('keeps a folded lanes heading', () => {
+		const parts = parts_of({
+			plan: [folded('▸ LANES', 'lanes')],
+			below: [folded(QUEUED, 'queued')],
+		})
+
+		expect(fit_wide(parts, 4)).toStrictEqual([...HEADER, '', '▸ LANES'])
+	})
+})
+
+describe('run_board_fit.fit below the floor', () => {
+	it('cuts the last rows of an open done in order once every folded heading is gone', () => {
+		const done = [...DONE_HEAD, '  #105', '  #106', '  … 4 more']
+		const frame = [...HEADER, ...KEPT_LANES, ...KEPT_NOTES, ...done, more(9)]
+
+		expect(fit_wide(SHORT, 16)).toStrictEqual(frame)
+	})
+
+	it('cuts the done before the notes, every row it held counted on the plan’s more', () => {
+		expect(fit_wide(SHORT, 11)).toStrictEqual([...HEADER, ...KEPT_LANES, more(15), ...KEPT_NOTES])
+	})
+})

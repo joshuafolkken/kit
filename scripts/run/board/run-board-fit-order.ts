@@ -1,5 +1,6 @@
 // The order a `run:board` frame's issue rows, empty lane seats and left headings give way in a short
-// pane (`run-board-fit.ts`): the rows by stage, each stage from its oldest row.
+// pane (`run-board-fit.ts`): the rows by stage, each stage from its oldest row, an open section's last
+// `ROW_FLOOR` only once every folded heading has gone, the lowest of those first.
 
 // The stage an issue row gives way in, the earlier first.
 type YieldStage = 'finished' | 'waiting' | 'pending' | 'parked' | 'decision' | 'running'
@@ -30,6 +31,10 @@ const STAGES: ReadonlyArray<YieldStage> = [
 // The rows under the notes that give way before the processes: the finished and the 🔗 waiting; the
 // queued ones after them.
 const SETTLED_STAGES: ReadonlyArray<YieldStage> = ['finished', 'waiting']
+
+// The issue rows an open section keeps until every folded heading has gone: an open section shows
+// more than a folded one says.
+const ROW_FLOOR = 3
 
 // The stages but `left_out`, in their order.
 function stages_but(left_out: ReadonlyArray<YieldStage>): Array<YieldStage> {
@@ -82,8 +87,36 @@ function heads_yielding(thanks: ReadonlyArray<string> | undefined): Array<HeadSt
 	return thanks === undefined || thanks.length === 0 ? [] : ['heads', 'lanes_heads']
 }
 
+// The rows of `rows`, in the order they give way, that each section gives up before its last
+// `ROW_FLOOR`.
+function above_floor<Line>(
+	rows: ReadonlyArray<Line>,
+	sections: ReadonlyArray<ReadonlyArray<Line>>,
+): Set<Line> {
+	return new Set(
+		sections.flatMap((lines) => {
+			const own = rows.filter((row) => lines.includes(row))
+
+			return own.slice(0, Math.max(0, own.length - ROW_FLOOR))
+		}),
+	)
+}
+
+// The folded headings among `parts`, drawn top to bottom, the lowest first; the lanes' stays until the
+// headings give way to the thanks (`heads_yielding`).
+function folds_yielding<Part extends { is_folded?: boolean | undefined; key?: string | undefined }>(
+	parts: ReadonlyArray<Part | undefined>,
+): Array<Part> {
+	return parts
+		.filter((part): part is Part => part?.is_folded === true && part.key !== 'lanes')
+		.toReversed()
+}
+
 const run_board_fit_order = {
+	ROW_FLOOR,
 	SETTLED_STAGES,
+	above_floor,
+	folds_yielding,
 	heads_yielding,
 	rows_yielding,
 	seats_yielding,

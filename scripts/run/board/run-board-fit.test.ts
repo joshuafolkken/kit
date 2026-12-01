@@ -11,10 +11,10 @@ import {
 
 // joshuafolkken/kit#3486: a live frame is kept within the terminal, so the header stays at the top;
 // every line is counted by the rows it takes on screen. joshuafolkken/kit#3505: what gives way, and in
-// which order. joshuafolkken/kit#4099: the footer, the legend, the rows
-// under the notes, the notes, the rows waiting on a decision, then the rest of the rows above them:
-// not yet started, parked, running — each stage from its oldest — then the headings left
-// (`run-board-fit-heads.test.ts`), and the thanks last of all.
+// which order. joshuafolkken/kit#4099: the footer, the legend, each open section's rows above its floor
+// of three (`run-board-fit-floor.test.ts`), the rows under the notes, the notes, the rows waiting on a
+// decision, then the rest of the rows above them: not yet started, parked, running — each stage from
+// its oldest — then the headings left (`run-board-fit-heads.test.ts`), and the thanks last of all.
 
 const { ROW_INDENT, fit, height_of, whole } = run_board_fit
 const HEADER = ['state', 'clock']
@@ -107,7 +107,8 @@ const ACTIVE = section([
 const WAVE = section([issue(7), issue(8)], ['', '── 1 ──'])
 const ENDED = section([issue(2, 'finished', 20), issue(4, 'finished', 10)], ['', 'D'])
 const STAGED = parts_of([ACTIVE], { notes: NOTES, below: [WAVE, ENDED], footer: FOOTER })
-const KEPT_ACTIVE = ['', '  1', '  3', '  5', '  6']
+// The active section down to its floor of three rows: its oldest parked row gives way first of all.
+const KEPT_ACTIVE = ['', '  1', '  3', '  5']
 const KEPT_NOTES = [...NOTES.head, '  new', '  old', more(1)]
 const KEPT_WAVE = ['', '── 1 ──', '  7', '  8']
 
@@ -124,25 +125,26 @@ describe('run_board_fit.fit order', () => {
 		expect(fit_wide(STAGED, rows)).toStrictEqual(lines)
 	})
 
-	it('cuts the finished rows under the notes next', () => {
-		const lines = [...HEADER, ...KEPT_ACTIVE, ...KEPT_NOTES, ...KEPT_WAVE, more(2)]
+	it('cuts an open section’s rows above its floor, then the finished rows under the notes', () => {
+		const ended = ['', 'D', '  2', more(2)]
+		const lines = [...HEADER, ...KEPT_ACTIVE, ...KEPT_NOTES, ...KEPT_WAVE, ...ended]
 
 		expect(fit_wide(STAGED, 19)).toStrictEqual(lines)
 	})
 
 	// joshuafolkken/kit#4099: a wave drawn under the notes gives way before them.
 	it('cuts the rows not yet started under the notes before any note, from the plan end', () => {
-		const wave = ['', '── 1 ──', '  7', more(3)]
+		const wave = ['', '── 1 ──', '  7', more(4)]
 
-		expect(fit_wide(STAGED, 16)).toStrictEqual([...HEADER, ...KEPT_ACTIVE, ...KEPT_NOTES, ...wave])
-		expect(fit_wide(STAGED, 15)).toStrictEqual([...HEADER, ...KEPT_ACTIVE, more(4), ...KEPT_NOTES])
+		expect(fit_wide(STAGED, 15)).toStrictEqual([...HEADER, ...KEPT_ACTIVE, ...KEPT_NOTES, ...wave])
+		expect(fit_wide(STAGED, 14)).toStrictEqual([...HEADER, ...KEPT_ACTIVE, more(5), ...KEPT_NOTES])
 	})
 
 	it('cuts the notes next, the oldest first, and the section with the last', () => {
 		const notes = [...NOTES.head, '  new', more(2)]
 
-		expect(fit_wide(STAGED, 12)).toStrictEqual([...HEADER, ...KEPT_ACTIVE, more(4), ...notes])
-		expect(fit_wide(STAGED, 11)).toStrictEqual([...HEADER, ...KEPT_ACTIVE, more(4)])
+		expect(fit_wide(STAGED, 11)).toStrictEqual([...HEADER, ...KEPT_ACTIVE, more(5), ...notes])
+		expect(fit_wide(STAGED, 10)).toStrictEqual([...HEADER, ...KEPT_ACTIVE, more(5)])
 	})
 
 	it('leads the plan’s more with a blank when no section is left above the notes', () => {
@@ -241,23 +243,24 @@ const CROWDED = parts_of([CROWDED_PLAN], {
 	thanks: THANKS,
 	footer: FOOTER,
 })
-const CROWDED_ROWS = [...HEADER, '', '  1', '  2', '  3', '  4']
+// The plan down to its floor of three rows: the row waiting on a decision gives way first of all.
+const CROWDED_ROWS = [...HEADER, '', '  1', '  3', '  4']
 
 describe('run_board_fit.fit order from the bottom up', () => {
 	it('cuts the finished and the 🔗 waiting rows under the notes before any note', () => {
 		const notes = ['', 'N', '  n1', '  n2', '  n3']
-		const waiting = ['', 'W', '  6', more(1)]
+		const waiting = ['', 'W', '  6', more(2)]
 
 		expect(whole(CROWDED)).toHaveLength(24)
 		expect(fit_wide(CROWDED, 18)).toStrictEqual([...CROWDED_ROWS, ...notes, ...waiting, ...THANKS])
-		expect(fit_wide(CROWDED, 15)).toStrictEqual([...CROWDED_ROWS, more(2), ...notes, ...THANKS])
+		expect(fit_wide(CROWDED, 16)).toStrictEqual([...CROWDED_ROWS, more(3), ...notes, ...THANKS])
 	})
 
 	it('cuts the notes oldest first, the plan’s more staying above them, the thanks kept', () => {
-		const plan = [...CROWDED_ROWS, more(2)]
+		const plan = [...CROWDED_ROWS, more(3)]
 
-		expect(fit_wide(CROWDED, 14)).toStrictEqual([...plan, '', 'N', '  n1', more(2), ...THANKS])
-		expect(fit_wide(CROWDED, 13)).toStrictEqual([...plan, ...THANKS])
+		expect(fit_wide(CROWDED, 13)).toStrictEqual([...plan, '', 'N', '  n1', more(2), ...THANKS])
+		expect(fit_wide(CROWDED, 12)).toStrictEqual([...plan, ...THANKS])
 	})
 
 	it.each([
