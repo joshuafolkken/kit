@@ -4,9 +4,12 @@ import path from 'node:path'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { git_fixture_workspace, type FixtureWorkspace } from '#scripts/git/git-fixture-workspace'
 import { stamp_file } from '#scripts/josh/stamp-file'
+import { TSX_ENTRY_TEST_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { bash_revert } from './bash-revert'
 import { pretool_guard } from './pretool-guard'
+
+vi.setConfig({ testTimeout: TSX_ENTRY_TEST_TIMEOUT_MS })
 
 const ORIGINAL = 'export const value = 1\n'
 const WRITTEN = 'export const value = 2\n'

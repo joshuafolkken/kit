@@ -4,10 +4,13 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { hook_bundle_stamp } from '#scripts/build/hook-bundle-stamp'
 import { platform_temporary } from '#scripts/josh/platform-temporary'
+import { TSX_ENTRY_TEST_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { hook_daemon, type Daemon, type DaemonOptions } from './hook-daemon'
 import { hook_daemon_call } from './hook-daemon-call'
+
+vi.setConfig({ testTimeout: TSX_ENTRY_TEST_TIMEOUT_MS })
 
 const make_directory = temporary_directory()
 const PAYLOAD = '{"tool_name":"Bash"}'

@@ -11,6 +11,7 @@ import {
 	MS_PER_SECOND,
 	PROBE_TIMEOUT_MS,
 	SUITE_TIMEOUT_MS,
+	TSX_ENTRY_TEST_TIMEOUT_MS,
 } from './timeouts'
 
 // The values the file-local constants these replaced carried (joshuafolkken/kit#3265). Consolidating
@@ -25,6 +26,7 @@ const EXPECTED_LIMITS: ReadonlyArray<readonly [string, number, number]> = [
 	['LINT_TIMEOUT_MS', LINT_TIMEOUT_MS, 180_000],
 	['INSTALL_TIMEOUT_MS', INSTALL_TIMEOUT_MS, 600_000],
 	['SUITE_TIMEOUT_MS', SUITE_TIMEOUT_MS, 1_800_000],
+	['TSX_ENTRY_TEST_TIMEOUT_MS', TSX_ENTRY_TEST_TIMEOUT_MS, 60_000],
 ]
 
 describe('timeouts', () => {

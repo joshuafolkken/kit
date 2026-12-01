@@ -35,6 +35,11 @@ const LINT_TIMEOUT_MS = 180_000
 // that fetch and still ends the command when a registry never answers. It is well under
 // `SUITE_TIMEOUT_MS` because it blocks a command a person is waiting on.
 const INSTALL_TIMEOUT_MS = 600_000
+// One unit test that starts a real `tsx` process and loads a TypeScript entry. Unloaded it takes about
+// 4s; on a machine running several lanes at once (load average 6–80) the same start took about 12s and
+// broke the 10s default of the `pure` / `isolated` projects (#9252). 60s is five times that loaded
+// start — room for a worse load — and still ends a genuine hang long before `SUITE_TIMEOUT_MS`.
+const TSX_ENTRY_TEST_TIMEOUT_MS = 60_000
 // A check or step that can run a consumer's full unit suite or a `pnpm add` — long enough for a cold
 // suite on a large consumer, short enough that a hung child ends the run instead of holding it open
 // with nothing printed (buffered output shows nothing at all until this fires).
@@ -53,4 +58,5 @@ export {
 	PROBE_TIMEOUT_MS,
 	SECONDS_PER_MINUTE,
 	SUITE_TIMEOUT_MS,
+	TSX_ENTRY_TEST_TIMEOUT_MS,
 }
