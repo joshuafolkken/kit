@@ -119,7 +119,16 @@ async function close_merged(issue: string, probes: LaneCloseProbes = LIVE_PROBES
 	}
 }
 
-const run_ship_lane_close = { close_merged }
+// The merge alone, for a ship whose lane its own session closes; never fails the ship either.
+async function record_merged(issue: string, probes: LaneCloseProbes = LIVE_PROBES): Promise<void> {
+	try {
+		if ((await own_lane(issue, probes)) !== undefined) await record_merge(issue, probes)
+	} catch (error) {
+		probes.print(`${lane_label(issue)} merge not recorded: ${error_text.message_of(error)}`)
+	}
+}
+
+const run_ship_lane_close = { close_merged, record_merged }
 
 export type { LaneCloseProbes }
 export { run_ship_lane_close }

@@ -17,6 +17,7 @@ vi.mock('./run-ship-probe', () => ({
 }))
 const exit_code_mock = vi.hoisted(() => vi.fn((_sections: unknown) => 0))
 const close_merged_mock = vi.hoisted(() => vi.fn(async (_issue: string) => undefined))
+const record_merged_mock = vi.hoisted(() => vi.fn(async (_issue: string) => undefined))
 
 const mark_ship_mock = vi.hoisted(() => vi.fn<(target: string, issue: string) => void>())
 
@@ -31,7 +32,7 @@ vi.mock('#scripts/run/hold/run-hold-owner', () => ({
 }))
 vi.mock('./run-ship', () => ({ run_ship: { exit_code: exit_code_mock } }))
 vi.mock('./run-ship-lane-close', () => ({
-	run_ship_lane_close: { close_merged: close_merged_mock },
+	run_ship_lane_close: { close_merged: close_merged_mock, record_merged: record_merged_mock },
 }))
 vi.mock('#scripts/run/run-step-section', () => ({
 	run_step_section: { print_once: print_once_mock },
@@ -75,11 +76,12 @@ describe('run_ship_supervised.finish', () => {
 		expect(close_merged_mock).not.toHaveBeenCalled()
 	})
 
-	it('closes nothing for a ship nobody detached', async () => {
+	it('records the merge but closes nothing for a ship nobody detached', async () => {
 		detach_mock.is_supervised.mockReturnValue(false)
 
 		await run_ship_supervised.finish(args, sections)
 
+		expect(record_merged_mock).toHaveBeenCalledExactlyOnceWith(ISSUE)
 		expect(close_merged_mock).not.toHaveBeenCalled()
 	})
 })

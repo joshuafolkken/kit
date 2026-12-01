@@ -48,15 +48,16 @@ async function record_result(
 }
 
 // The result first, then the lane: closing it first would remove the directory `record_result` reads
-// the repository from. Only a supervised ship that succeeded closes its lane.
+// the repository from. Only a supervised ship that succeeded closes its lane; one nobody detached
+// leaves it to its session, yet records the merge itself: that session may end first
+// (joshuafolkken/kit#9274).
 async function finish(args: ShipArguments, sections: ReadonlyArray<ShipSection>): Promise<void> {
 	await record_result(args, sections)
 
-	const is_merged = run_ship.exit_code(sections) === SUCCESS_EXIT_CODE
+	if (run_ship.exit_code(sections) !== SUCCESS_EXIT_CODE) return
 
-	if (!is_merged || !run_ship_detach.is_supervised()) return
-
-	await run_ship_lane_close.close_merged(args.number)
+	if (run_ship_detach.is_supervised()) await run_ship_lane_close.close_merged(args.number)
+	else await run_ship_lane_close.record_merged(args.number)
 }
 
 // The section is printed to the session that typed the ship, never into a detached supervisor's log.
