@@ -9,8 +9,9 @@ import { run_board_paint } from './run-board-paint'
 import { run_board_preparing } from './run-board-preparing'
 import type { BoardPlayer } from './run-board-sound-desk'
 import type { TypingSound } from './run-board-sound-typing'
-import { run_board_sound_wav } from './run-board-sound-wav'
+import { run_board_sound_wav, type SampledSound } from './run-board-sound-wav'
 import type { BoardPorts } from './run-board-state'
+import type { Theme } from './run-board-theme-defs'
 
 // The preparing mark on the live board's real demo switch: a theme picked in demo mode whose sounds are
 // not yet rendered shows the mark on a frame written before any of them renders — its NOTICE, the board
@@ -50,7 +51,7 @@ const TRILL: TypingSound = { set: nothing, stop: nothing, revoice: nothing }
 function keyboard(): { input: KeyInput; type: (chunk: string) => void } {
 	const held: { on_data: ((chunk: string) => void) | undefined } = { on_data: undefined }
 	const store = {
-		load: () => new Set(),
+		load: () => new Set<never>(),
 		save: nothing,
 		load_sound: () => true,
 		save_sound: nothing,
@@ -69,6 +70,13 @@ function keyboard(): { input: KeyInput; type: (chunk: string) => void } {
 	return { input, type: (chunk) => held.on_data?.(chunk) }
 }
 
+// Whether resolving the sound renders it now: its file is not there yet.
+function is_rendering(sound: SampledSound, directory: string | undefined): boolean {
+	return run_board_sound_wav.would_render(() =>
+		run_board_sound_wav.resolved_samples(sound, directory),
+	)
+}
+
 // Each render of a sound whose file is missing logged as `R:<name>`, the cache a fresh directory.
 function renders_logged(log: Array<string>): void {
 	vi.stubEnv('CLAUDE_CONFIG_DIR', sounds_directory('josh-preparing-'))
@@ -76,7 +84,9 @@ function renders_logged(log: Array<string>): void {
 	const resolve = run_board_sound_wav.resolved_samples.bind(run_board_sound_wav)
 
 	vi.spyOn(run_board_sound_wav, 'resolved_samples').mockImplementation((sound, target) => {
-		if (!run_board_sound_wav.is_resolved(sound, target)) log.push(`${RENDER}${sound.name}`)
+		if (!run_board_sound_wav.is_probing() && is_rendering(sound, target)) {
+			log.push(`${RENDER}${sound.name}`)
+		}
 
 		return resolve(sound, target)
 	})
@@ -119,11 +129,11 @@ function logged_ports(log: Array<string>, presses: ReadonlyArray<string>): Board
 	}
 }
 
-async function switched_log(presses: ReadonlyArray<string>): Promise<Array<string>> {
+async function switched_log(presses: ReadonlyArray<string>, theme?: Theme): Promise<Array<string>> {
 	const log: Array<string> = []
 
 	renders_logged(log)
-	await expect(run_board_live.watch(logged_ports(log, presses), undefined)).rejects.toBe(STOPPED)
+	await expect(run_board_live.watch(logged_ports(log, presses), theme)).rejects.toBe(STOPPED)
 
 	return log
 }
@@ -132,28 +142,60 @@ function is_render(entry: string): boolean {
 	return entry.startsWith(RENDER)
 }
 
-describe('run_board_live.watch preparing mark on a demo switch', () => {
-	it('writes a marked frame before any of the switched theme’s sounds renders', async () => {
-		const log = await switched_log(['/', '1'])
-		const first_render = log.findIndex((entry) => is_render(entry))
+// A run of renders: the write before it and the renders, in order.
+interface RenderRun {
+	before: string
+	renders: Array<string>
+}
 
-		expect(log.filter((entry) => is_render(entry))).toStrictEqual([
-			'R:wopr-notice',
-			'R:wopr-appear',
-			'R:wopr-opening',
-			'R:wopr-ending',
-		])
-		expect(log[first_render - 1]).toBe(MARKED)
+// `entry`, a render, added to the last run, or to a new one where the entry before it was a write.
+function joined(runs: Array<RenderRun>, previous: string, entry: string): void {
+	if (!is_render(previous)) runs.push({ before: previous, renders: [] })
+	runs.at(-1)?.renders.push(entry)
+}
+
+// The log's runs of renders.
+function render_runs(log: ReadonlyArray<string>): Array<RenderRun> {
+	const runs: Array<RenderRun> = []
+
+	for (const [index, entry] of log.entries()) {
+		if (is_render(entry)) joined(runs, log[index - 1] ?? '', entry)
+	}
+
+	return runs
+}
+
+// Each of `names` logged as the render of `theme`'s sound of that name.
+function sounds_of(theme: string, names: ReadonlyArray<string>): Array<string> {
+	return names.map((name) => `${RENDER}${theme}-${name}`)
+}
+
+// Themes the tests switch to are each first shown once in the process: a score keeps each track it
+// resolved for the process.
+describe('run_board_live.watch preparing mark on a demo switch', () => {
+	it('renders all of a switched theme’s sounds at once, the mark written before', async () => {
+		const runs = render_runs(await switched_log(['/', '1']))
+		// wopr types in the teletype's notes, a WAV the cue cache writes (`cached_wav`), not logged here.
+		const renders = sounds_of('wopr', ['notice', 'appear', 'typed', 'opening', 'ending'])
+
+		expect(runs).toStrictEqual([{ before: MARKED, renders }])
 	})
 
-	// Another theme than the first test's: a score keeps each track it resolved for the process.
-	it('draws no mark once the switched theme’s sounds are rendered', async () => {
+	it('draws the mark no longer than the frame after the renders', async () => {
 		const log = await switched_log(['/', '2'])
-		const last_render = log.findLastIndex((entry) => is_render(entry))
-		const after = log.slice(last_render + 1)
+		const after = log.slice(log.findLastIndex((entry) => is_render(entry)) + 2)
 
-		expect(log[last_render]).toBe('R:trace-ending')
 		expect(after).not.toContain(MARKED)
 		expect(after).toContain(UNMARKED)
+	})
+
+	// A board started in a theme on a cold cache, its opening played through, then two switches.
+	it('writes the mark before the renders of the start and of the first and second switch', async () => {
+		const presses = ['', '', '', '', '', '', '', '', '/', '5', '3', '']
+		const runs = render_runs(await switched_log(presses, 'skynet'))
+		const names = runs.map(({ renders }) => renders[0])
+
+		expect(names).toStrictEqual(['R:skynet-notice', 'R:nixie-notice', 'R:flux-notice'])
+		expect(runs.map(({ before }) => before)).toStrictEqual([MARKED, MARKED, MARKED])
 	})
 })

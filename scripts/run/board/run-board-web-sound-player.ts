@@ -70,9 +70,9 @@ function nothing(): undefined {
 	// a browser has no player process to open, wait for or close
 }
 
-// A sound a coming frame may start, synthesized ahead of it.
+// A sound a coming frame may start, synthesized ahead of it (only noted while a probe runs).
 function warm(file: string): void {
-	run_board_sound_wav.sound_of(file)?.samples()
+	run_board_sound_wav.warmed(file)
 }
 
 function cue_file(name: CueName): string | undefined {

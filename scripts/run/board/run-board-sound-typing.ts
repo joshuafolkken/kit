@@ -1,4 +1,5 @@
 import { unref_timer } from '#scripts/lib/unref-timer'
+import type { MarkState } from './run-board-preparing'
 import { run_board_sound_player, type Playing, type StartHandlers } from './run-board-sound-player'
 import type { Note } from './run-board-sound-synth'
 import { run_board_sound_wav } from './run-board-sound-wav'
@@ -48,9 +49,13 @@ interface TypingSound {
 	warm_part?: ((name: 'opening' | 'ending', ms: number) => unknown) | undefined
 	// How far the picture is drawn behind the sounds it starts: the output's delay.
 	delay_ms?: (() => number) | undefined
-	// Whether the theme on screen has sounds still to render once the frame being drawn is written, so
-	// the frame carries the preparing mark (`run-board-preparing.ts`).
+	// Whether making the shown theme's own sounds ready (`warm_theme`) would render, so the frame
+	// carries the preparing mark first (`run-board-preparing.ts`).
 	preparing?: (() => boolean) | undefined
+	// The shown theme's own sounds made ready, once per showing.
+	warm_theme?: (() => void) | undefined
+	// Whether the board's frames draw the preparing mark and the screen shows it.
+	mark?: MarkState | undefined
 }
 
 interface TypingPorts {

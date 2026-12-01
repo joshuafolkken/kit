@@ -31,6 +31,8 @@ const source: { digest: string | undefined } = { digest: undefined }
 // joshuafolkken/kit#8897: each sampled sound's path, resolved once per process, keyed by its
 // directory, name, key and rate.
 const resolved_paths = new Map<string, string>()
+// A probe running (`would_render`) and whether it met a file still to render.
+const probe = { is_active: false, is_missing: false }
 
 // A sound rendered to samples on demand: its name, what tells its renderings apart (a pace, say),
 // the rate it is rendered at and the rendering itself — no samples for a silent one, which writes no
@@ -128,6 +130,21 @@ function used(target: string): string {
 	return target
 }
 
+// A missing file met while probing: noted, and nothing rendered or written.
+function missed(): undefined {
+	probe.is_missing = true
+}
+
+// `target` rendered and written; none for a silent rendering, or while probing, which renders nothing.
+function written(target: string, render: () => Buffer | undefined): string | undefined {
+	const wav = probe.is_active ? missed() : render()
+
+	if (wav === undefined) return undefined
+	atomic_write.replace_file(target, wav)
+
+	return target
+}
+
 // The WAV at `file_name` in `directory`, rendered and written only when the file is not there yet;
 // `undefined` for a silent rendering, or when rendering or the write fails, so a bad sound or a failing
 // disk silences it rather than taking the board down.
@@ -139,13 +156,7 @@ function cached_file(
 	try {
 		const target = path.join(directory, file_name())
 
-		if (existsSync(target)) return used(target)
-		const wav = render()
-
-		if (wav === undefined) return undefined
-		atomic_write.replace_file(target, wav)
-
-		return target
+		return existsSync(target) ? used(target) : written(target, render)
 	} catch {
 		return undefined
 	}
@@ -195,21 +206,25 @@ function resolved_samples(
 	return target
 }
 
-// Whether resolving the sound would render nothing: its path resolved already in this process, or its
-// file on disk. Asked before a render the board shows a mark for (`run-board-preparing.ts`).
-function is_resolved(
-	sound: Omit<SampledSound, 'render'>,
-	directory = usage_state_path.sounds(),
-): boolean {
-	const { name, key, sample_rate } = sound
-
-	if (resolved_paths.has(JSON.stringify([directory, name, key, sample_rate]))) return true
+// Whether `resolve` would render a sound: run with every missing file only noted — none rendered,
+// none written — so the board can show its preparing mark before the real call renders them
+// (`run-board-preparing.ts`). A file already there is resolved as usual.
+function would_render(resolve: () => unknown): boolean {
+	probe.is_active = true
+	probe.is_missing = false
 
 	try {
-		return existsSync(path.join(directory, file_name_of(name, [name, key, sample_rate])))
-	} catch {
-		return false
+		resolve()
+	} finally {
+		probe.is_active = false
 	}
+
+	return probe.is_missing
+}
+
+// Whether a probe runs: a caller that keeps what it resolved keeps nothing a probe left out.
+function is_probing(): boolean {
+	return probe.is_active
 }
 
 // The sample rate a WAV file's fmt chunk records, read from its header alone, so a raw-PCM player
@@ -232,10 +247,11 @@ const run_board_sound_wav = {
 	HEADER_BYTES,
 	cached_wav,
 	is_cache_file,
-	is_resolved,
+	is_probing,
 	rate_of,
 	resolved_samples,
 	wav_of,
+	would_render,
 }
 
 export { run_board_sound_wav, type SampledSound }

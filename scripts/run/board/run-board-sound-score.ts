@@ -104,8 +104,6 @@ interface Placed {
 
 // The WAV each event and part plays from its start.
 interface Score {
-	// Whether warming the theme (its NOTICE and the board appearing) renders nothing.
-	is_warm: () => boolean
 	notice: () => string | undefined
 	// `text`: the row's own plain words, for a palette whose beats are laid out by them.
 	row: (letters: number, text?: string) => string | undefined
@@ -288,13 +286,17 @@ function rendered_wav(name: string, key: string, render: () => Array<number>): s
 	})
 }
 
-// A track's WAV, resolved on its first call only.
+// A track's WAV, resolved on its first call only; a probe (`run-board-sound-wav.ts` → `would_render`)
+// reads what was kept and keeps nothing, as it renders nothing.
 function track_wav(name: string, key: string, render: () => Array<number>): string | undefined {
 	const id = `${name}\0${key}`
 
-	if (!RENDERED.has(id)) RENDERED.set(id, rendered_wav(name, key, render))
+	if (RENDERED.has(id)) return RENDERED.get(id)
+	const file = rendered_wav(name, key, render)
 
-	return RENDERED.get(id)
+	if (!run_board_sound_wav.is_probing()) RENDERED.set(id, file)
+
+	return file
 }
 
 function progress_wav(palette: Palette, letters: number): string | undefined {
@@ -315,19 +317,10 @@ function row_wav(palette: Palette, letters: number, text: string): string | unde
 	return track_wav(`${palette.name}-row`, key, () => row_track(palette, letters, text))
 }
 
-// Whether the tracks a theme is warmed with — its NOTICE and the board appearing — resolve with no
-// render (`run-board-live-sound.ts` → `warm`).
-function is_warm(name: string): boolean {
-	return [`${name}-notice`, `${name}-appear`].every((track) =>
-		run_board_sound_wav.is_resolved({ name: track, key: '', sample_rate: SAMPLE_RATE }),
-	)
-}
-
 function score_of(palette: Palette): Score {
 	const { name } = palette
 
 	return {
-		is_warm: () => is_warm(name),
 		notice: () => track_wav(`${name}-notice`, '', () => notice_track(palette)),
 		row: (letters, text = '') => row_wav(palette, letters, text),
 		progress: (letters) => progress_wav(palette, letters),

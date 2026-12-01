@@ -7,6 +7,7 @@ import { run_board_layer, type Layer } from './run-board-layer'
 import { run_board_layer_spin } from './run-board-layer-spin'
 import { run_board_preparing } from './run-board-preparing'
 import { run_board_repaint } from './run-board-repaint'
+import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_spin_place } from './run-board-spin-place'
 import { run_board_spin_turn, type SpinPorts, type Turning } from './run-board-spin-turn'
 import { run_board_spot, type Spot } from './run-board-spot'
@@ -120,6 +121,25 @@ function delay_of(ports: SpinPorts): () => number {
 	return () => ports.typing_sound?.delay_ms?.() ?? 0
 }
 
+// Every sound a themed frame may start made ready: the shown theme's own (once per showing) and its
+// events' and parts' due from `at_ms` on.
+function readied(run: ThemeRun, trill: SpinPorts['typing_sound'], at_ms: number): void {
+	trill?.warm_theme?.()
+	run_board_theme_notice_sound.warm_events(run, trill, at_ms)
+}
+
+// Whether the frame at `at_ms` would render a sound (`readied`, run as a probe): it then draws the
+// preparing mark.
+function is_preparing(ports: SpinPorts, at_ms: number): boolean {
+	const run = themed_run(ports)
+
+	if (run === undefined) return false
+
+	return run_board_sound_wav.would_render(() => {
+		readied(run, ports.typing_sound, at_ms)
+	})
+}
+
 // The frame's layers in the order they are drawn, the redraw at the bottom: in no theme the spinners,
 // restyled by the theme's restyle; a themed second the theme layer alone over the redraw — it types,
 // turns the spinners and blinks the colons itself.
@@ -131,7 +151,10 @@ function layers_of(turning: Turning, ports: SpinPorts, screen: FrameScreen): Arr
 		return [
 			base,
 			run_board_theme_layer.theme_layer(run, view_of(turning, run), delay_of(ports)),
-			run_board_preparing.layer(() => ports.typing_sound?.preparing?.() === true),
+			run_board_preparing.layer(
+				ports.typing_sound?.mark ?? run_board_preparing.mark_of(),
+				(at_ms) => is_preparing(ports, at_ms),
+			),
 		]
 	}
 
@@ -168,16 +191,16 @@ function sounded(turning: Turning, ports: SpinPorts, at_ms: number): void {
 }
 
 // The sounds a themed frame may start rendered ahead, before it is written (joshuafolkken/kit#9087); a
-// part the frame begins then begins as the rendering is over, not before it.
-// A frame carrying the preparing mark renders nothing before its write: the mark is on screen first,
-// and the next frame renders what is due under it (`run-board-preparing.ts`).
+// part the frame begins then begins as the rendering is over, not before it. A frame that draws the
+// preparing mark while the screen does not show it yet renders nothing: it puts the mark on screen,
+// and the next frame renders under it (`run-board-preparing.ts`).
 function warmed(ports: SpinPorts, at_ms: number): void {
 	const run = themed_run(ports)
 
 	if (run === undefined) return
 	const trill = ports.typing_sound
 
-	if (trill?.preparing?.() !== true) run_board_theme_notice_sound.warm_events(run, trill, at_ms)
+	if (run_board_preparing.may_render(trill?.mark)) readied(run, trill, at_ms)
 	run_board_theme_layer.rebased(run, at_ms, ports.now())
 }
 
@@ -200,6 +223,7 @@ async function spin_to_second(
 				warmed(ports, at_ms)
 			},
 			after_frame: (at_ms) => {
+				run_board_preparing.written(ports.typing_sound?.mark)
 				sounded(turning, ports, at_ms)
 			},
 			// joshuafolkken/kit#8917, #8939: a redraw asked for — a switch in demo mode, a fold, the sound

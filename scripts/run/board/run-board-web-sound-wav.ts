@@ -21,60 +21,83 @@ interface WebSound {
 
 const keys = new Map<string, string>()
 const sounds = new Map<string, WebSound>()
-// The definitions whose samples are rendered already.
+// The keys whose samples are synthesized already.
 const rendered = new Set<string>()
+// A probe running (`would_render`) and whether it met a sound still to synthesize.
+const probe = { is_active: false, is_missing: false }
 
-// `render` run once, its samples kept and its definition counted rendered.
-function once(definition: string, render: () => Int16Array): () => Int16Array {
+// `render` run once for `key`, its samples kept and the key counted rendered.
+function once(key: string, render: () => Int16Array): () => Int16Array {
 	const held: { kept?: Int16Array } = {}
 
 	return () => {
 		held.kept ??= render()
-		rendered.add(definition)
+		rendered.add(key)
 
 		return held.kept
 	}
 }
 
-function sampled_definition(sound: Omit<SampledSound, 'render'>): string {
-	return JSON.stringify([sound.name, sound.key, sound.sample_rate])
-}
-
-// The key of the sound `definition` tells apart, the sound registered on its first naming.
-function key_of(name: string, definition: string, sound: () => WebSound): string {
+// The key of the sound `definition` tells apart, the sound registered on its first naming. Naming
+// synthesizes nothing.
+function key_of(name: string, definition: string, sound: (key: string) => WebSound): string {
 	const known = keys.get(definition)
 
 	if (known !== undefined) return known
 	const key = `${KEY_PREFIX}${name}:${String(keys.size)}`
 
 	keys.set(definition, key)
-	sounds.set(key, sound())
+	sounds.set(key, sound(key))
 
 	return key
 }
 
 function cached_wav(name: string, notes: ReadonlyArray<Note>): string | undefined {
-	const definition = JSON.stringify([name, notes])
-
-	return key_of(name, definition, () => ({
+	return key_of(name, JSON.stringify([name, notes]), (key) => ({
 		sample_rate: SAMPLE_RATE,
-		samples: once(definition, () => run_board_sound_synth.samples_of(notes, SAMPLE_RATE)),
+		samples: once(key, () => run_board_sound_synth.samples_of(notes, SAMPLE_RATE)),
 	}))
 }
 
 // A silent rendering plays as no samples (`run-board-web-audio.ts` makes it one silent frame).
 function resolved_samples(sound: SampledSound): string | undefined {
-	const definition = sampled_definition(sound)
+	const definition = JSON.stringify([sound.name, sound.key, sound.sample_rate])
 
-	return key_of(sound.name, definition, () => ({
+	return key_of(sound.name, definition, (key) => ({
 		sample_rate: sound.sample_rate,
-		samples: once(definition, sound.render),
+		samples: once(key, sound.render),
 	}))
 }
 
-// Whether the sound's samples are synthesized already, so playing or warming it renders nothing.
-function is_resolved(sound: Omit<SampledSound, 'render'>): boolean {
-	return rendered.has(sampled_definition(sound))
+// The sound `key` names synthesized ahead (the player's `warm`); while probing, only noted where it
+// would be.
+function warmed(key: string): void {
+	if (!probe.is_active) {
+		sounds.get(key)?.samples()
+
+		return
+	}
+
+	if (sounds.has(key) && !rendered.has(key)) probe.is_missing = true
+}
+
+// Whether `resolve` would synthesize a sound — here only a warm or a play does (`run-board-sound-wav.ts`
+// → `would_render`, the terminal's counterpart).
+function would_render(resolve: () => unknown): boolean {
+	probe.is_active = true
+	probe.is_missing = false
+
+	try {
+		resolve()
+	} finally {
+		probe.is_active = false
+	}
+
+	return probe.is_missing
+}
+
+function is_probing(): boolean {
+	return probe.is_active
 }
 
 function rate_of(key: string): number {
@@ -89,10 +112,12 @@ function sound_of(key: string): WebSound | undefined {
 const run_board_sound_wav = {
 	SAMPLE_RATE,
 	cached_wav,
-	is_resolved,
+	is_probing,
 	rate_of,
 	resolved_samples,
 	sound_of,
+	warmed,
+	would_render,
 }
 
 export { run_board_sound_wav }
