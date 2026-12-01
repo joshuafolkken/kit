@@ -1,0 +1,7 @@
+{
+	"growth": {
+		"scripts.code_lines": 77
+	},
+	"reason": "#9269: the recorded child (pid + start time) needs its own store module and the hand-off's recording step; the reap and table only gain one probe",
+	"date": "2026-12-01"
+}

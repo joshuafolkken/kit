@@ -1,6 +1,7 @@
 import { process_identity } from '#scripts/josh/process-identity'
 import { PROBE_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { execa } from 'execa'
+import { lane_child_record } from './lane-child-record'
 import { lane_reap, type TreeProbes } from './lane-reap'
 import { process_tools } from './process-tools'
 
@@ -103,18 +104,6 @@ function children_index(rows: ProcessTable): Map<number, Array<number>> {
 	return children
 }
 
-/** The probes a lane's tree is read through, answered from `rows` alone. */
-function probes_of(rows: ProcessTable): TreeProbes {
-	const by_pid = new Map(rows.map((row) => [row.pid, row]))
-	const children = children_index(rows)
-
-	return {
-		matching: (pattern) => matching_in(rows, pattern),
-		children_of: (pid) => children.get(pid) ?? [],
-		parent_of: (pid) => by_pid.get(pid)?.parent,
-	}
-}
-
 /** `process_identity.read_start` with its `ps` answered from `rows`: `/proc` first, as there. */
 function start_reader(rows: ProcessTable): (pid: number) => string | undefined {
 	const starts = new Map(rows.map((row) => [row.pid, row.start]))
@@ -124,6 +113,20 @@ function start_reader(rows: ProcessTable): (pid: number) => string | undefined {
 	}
 
 	return (pid) => process_identity.read_start(pid, probes)
+}
+
+/** The probes a lane's tree is read through, answered from `rows` alone. */
+function probes_of(rows: ProcessTable): TreeProbes {
+	const by_pid = new Map(rows.map((row) => [row.pid, row]))
+	const children = children_index(rows)
+
+	return {
+		matching: (pattern) => matching_in(rows, pattern),
+		children_of: (pid) => children.get(pid) ?? [],
+		parent_of: (pid) => by_pid.get(pid)?.parent,
+		// The reader is built only once a record is found.
+		recorded: (issue) => lane_child_record.live_pid(issue, (pid) => start_reader(rows)(pid)),
+	}
 }
 
 /** The moment `row`'s process started, `NaN` where its start does not read; `PS_ENVIRONMENT` prints UTC. */
