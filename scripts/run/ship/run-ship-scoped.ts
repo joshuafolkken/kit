@@ -157,12 +157,12 @@ async function unnamed_pair(
 
 // The files one check of the pair was handed, absent where the check is not stale.
 function named_count(
-	phases: ReadonlyArray<ScopedPhase>,
+	checks: ReadonlyArray<SyncedCheck>,
 	script: string,
 	files: ReadonlyArray<string>,
 	sync: SyncReading | undefined,
 ): number | undefined {
-	if (phases.every((phase) => phase.script !== script)) return undefined
+	if (checks.every((check) => check.script !== script)) return undefined
 
 	return run_ship_synced_scope.files_for(sync, script, files).length
 }
@@ -170,14 +170,14 @@ function named_count(
 // What each condition named when a merge named the pair, and on every named pair the files each check
 // was handed — read apart, since `named` is their union (joshuafolkken/kit#7846).
 function named_breakdown(
-	phases: ReadonlyArray<ScopedPhase>,
+	checks: ReadonlyArray<SyncedCheck>,
 	files: ReadonlyArray<string>,
 	sync: SyncReading | undefined,
 ): ScopeBreakdown {
 	return {
 		...sync?.breakdown,
-		lint_named: named_count(phases, scoped_green.LINT_SCRIPT, files, sync),
-		test_named: named_count(phases, scoped_green.TEST_SCRIPT, files, sync),
+		lint_named: named_count(checks, scoped_green.LINT_SCRIPT, files, sync),
+		test_named: named_count(checks, scoped_green.TEST_SCRIPT, files, sync),
 	}
 }
 
@@ -188,7 +188,7 @@ function described_phases(
 	sync: SyncReading | undefined,
 ): { phases: ReadonlyArray<ScopedPhase>; breakdown: ScopeBreakdown } {
 	const phases = check_phases(checks, named.files, sync)
-	const breakdown = named_breakdown(phases, named.files, sync)
+	const breakdown = named_breakdown(checks, named.files, sync)
 	const text = run_ship_synced_scope.breakdown_text(breakdown)
 
 	printed(run_ship_narrowed.describe(named.files, named.why, text))
