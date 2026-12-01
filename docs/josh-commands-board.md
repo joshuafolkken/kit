@@ -176,6 +176,16 @@ Below the header: the `📈 throughput` section, `24h` in hourly cells and `7d` 
 
 A fold persists across launches, saved to `~/.claude/josh/board.json` (under `$CLAUDE_CONFIG_DIR` if set), shared by every repository; the next live board starts from it. Several boards open at once leave the last fold. `s` turns the live board's sound cues on or off; on by default, saved there as `sound`; a launch with `--sound` neither reads nor saves it.
 
+A theme's sounds are rendered once and kept: WAV files in `~/.claude/josh/sounds` (under `$CLAUDE_CONFIG_DIR` if set), shared by every repository and kit version; on a served board, that browser's IndexedDB.
+
+Each is named by its definition and a digest of the code that renders it: an unchanged sound is reused after a restart or a reload, an edited one renders anew.
+
+A theme's first showing — the start or a switch — renders whatever of its sounds is missing under a centered `♪ preparing sound…` mark; a row of a new length later renders in its own frame, unmarked.
+
+The sounds every new row or progress length shares are kept in memory from a theme's first showing. Preparing runs on the board's frame thread (moving it off: #9277).
+
+A live terminal board prunes the files no board has used for 30 days as it starts; a served board prunes its browser's store the same way.
+
 `/` opens demo mode; its footer ends dim on the last second's stats: `62 fps · 27 drawn · frame 0.5 ms (max 5.0)`.
 
 A missing or broken file opens every section; an unknown section name is dropped. A board that is not a terminal (`--chat`, `--once` into a pipe) neither reads nor writes it.

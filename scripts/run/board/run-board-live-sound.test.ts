@@ -3,6 +3,7 @@ import type { KeyReading } from './run-board-keys'
 import { run_board_live_sound } from './run-board-live-sound'
 import { run_board_sound_player, type Playing } from './run-board-sound-player'
 import type { EventKind } from './run-board-sound-typing'
+import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_defs } from './run-board-theme-defs'
 
 // joshuafolkken/kit#8917: the live board's one-shot sounds. An event's sound stops every sound before
@@ -300,6 +301,15 @@ describe('run_board_live_sound switches', () => {
 		expect(score.notice).toHaveBeenCalledOnce()
 		expect(score.appear).toHaveBeenCalledOnce()
 		expect(run_board_sound_player.prepare).toHaveBeenCalledOnce()
+	})
+
+	it('opens no resident player while probing whether a sound would render', () => {
+		run_board_sound_wav.would_render(() => {
+			warm('wopr')
+		})
+
+		expect(score.notice).toHaveBeenCalledOnce()
+		expect(run_board_sound_player.prepare).not.toHaveBeenCalled()
 	})
 })
 

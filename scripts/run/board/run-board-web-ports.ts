@@ -68,6 +68,8 @@ interface Pressed {
 	flip: (() => void) | undefined
 	show: ((value: Theme | '') => void) | undefined
 	toggle: (() => void) | undefined
+	// Takes keys typed, as the terminal's own listener does; none until the board listens.
+	typed?: ((chunk: string) => void) | undefined
 }
 
 // What a browser board is drawn with.
@@ -92,7 +94,7 @@ function ignore(): void {
 
 // The keys typed, Ctrl-C taken out: on a board a theme run
 // draws it plays the ending the board then stays on, and a browser has its own way to leave.
-function listened(page: Page): KeyInput['listen'] {
+function listened({ page, pressed }: WebBoard): KeyInput['listen'] {
 	return (on_data) => {
 		function typed(chunk: string): void {
 			page.stats?.key()
@@ -101,6 +103,7 @@ function listened(page: Page): KeyInput['listen'] {
 			if (kept !== '') on_data(kept)
 		}
 
+		pressed.typed = typed
 		page.terminal.onData(typed)
 		page.terminal.onBinary(typed)
 	}
@@ -134,7 +137,7 @@ function keys_of(board: WebBoard): KeyInput {
 	return {
 		is_tty: true,
 		raw: ignore,
-		listen: listened(page),
+		listen: listened(board),
 		close: ignore,
 		interrupt: ignore,
 		store,

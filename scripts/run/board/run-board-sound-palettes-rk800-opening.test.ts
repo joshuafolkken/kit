@@ -61,7 +61,7 @@ function cues_of(): ReadonlyArray<Cue> {
 	return RK800.opening_cues ?? []
 }
 
-function made_of(sound: Sound): { peak: number; samples: Array<number> } {
+function made_of(sound: Sound): { peak: number; samples: ReadonlyArray<number> } {
 	return { peak: sound.peak, samples: sound_samples(sound) }
 }
 

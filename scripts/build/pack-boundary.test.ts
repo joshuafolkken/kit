@@ -75,7 +75,7 @@ const PATH_LAUNCHED_ENTRIES = [
 	'scripts/run/board/run-board-web-node.ts',
 	'scripts/run/board/run-board-web-process.ts',
 	'scripts/run/board/run-board-web-sound-player.ts',
-	'scripts/run/board/run-board-web-sound-wav.ts',
+	'scripts/run/board/run-board-web-sound-store.ts',
 	'scripts/run/board/run-board-web-style-text.ts',
 	'scripts/run/run-label-main.ts',
 	'scripts/scratch/scratch-resolve-hook.mjs',
@@ -362,9 +362,9 @@ describe('the published package carries nothing kit-internal', () => {
 		expect(per_file).toEqual([])
 	})
 
-	it('ships no test snapshot or golden transcript', () => {
+	it('ships no test snapshot or golden record', () => {
 		const leaked = [...packed].filter(
-			(file) => file.includes('/__snapshots__/') || file.endsWith('.golden.txt'),
+			(file) => file.includes('/__snapshots__/') || /\.golden\.(?:json|txt)$/u.test(file),
 		)
 
 		expect(leaked).toEqual([])

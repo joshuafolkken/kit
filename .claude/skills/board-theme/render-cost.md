@@ -4,7 +4,8 @@ Read from `SKILL.md` → "5. File the Issue once the user decides" and "6. After
 and from [split](theme-split.md).
 
 - One effect played light in demo mode is no evidence: the real board redraws every second, runs
-  every effect at once, reads the workers and prepares the sound on the same thread.
+  every effect at once, reads the workers and prepares the sound on the same thread (how a sound is
+  prepared, and its move off the thread: `docs/josh-commands-board.md` → `josh run:board`).
 - Write no limit here; the limits are the budget test's and the baseline's.
 
 ## When filing

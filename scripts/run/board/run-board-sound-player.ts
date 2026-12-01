@@ -304,9 +304,9 @@ function play_cue(
 	else play(file, { platform, ports })
 }
 
-// A sound a coming frame may start: a WAV here is written whole as it is named
-// (`run-board-sound-wav.ts`), so nothing is left to render; the browser's player synthesizes it ahead
-// (`run-board-web-sound-player.ts`).
+// A sound a coming frame may start: a path here names a WAV already on disk — resolving it rendered and
+// wrote any that was missing (`run-board-sound-wav.ts`) — so nothing is left to render; the browser's
+// player synthesizes it ahead (`run-board-web-sound-player.ts`).
 function warm(_file: string): void {
 	// nothing to render ahead of the play
 }

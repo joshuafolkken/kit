@@ -114,12 +114,12 @@ function tests_now(quote: string): ReadonlyArray<string> {
 // The finish's two depths (`.claude/agents/producer.md` → the finish); the main line picks one before
 // the finish starts (`principles.md` → "consult-vs-execute").
 const CARRY_LINES: ReadonlyArray<string> = [
-	"Depth: finish (carry) — `main` merged, related tests, refactor, spell-check words and docs regeneration, `pnpm josh gate --whole-tree` green; the review's findings come back to you to fix; end with `pnpm josh wip:verdict --record`.",
+	"Depth: finish (carry) — `main` merged, dependencies installed, related tests, refactor, spell-check words and docs regeneration, `pnpm josh gate --whole-tree` green; the review's findings come back to you to fix; end with `pnpm josh wip:verdict --record`.",
 	'- A total grew → return its growth and wait for the owner\'s approval, quoted in this brief or a later request. Then checkpoint, run `pnpm josh metrics --accept --reason "<why>"` and checkpoint the record: before `pnpm josh gate --whole-tree`, the review and `pnpm josh wip:verdict`. Changed growth needs a new approval.',
 	'- Leave the run only take-in, PR and merge. Anything else left (only what a person must do, or what the user deferred) → list it in the reply.',
 ]
 const UNVERIFIED_LINES: ReadonlyArray<string> = [
-	'Depth: finish (hand over unverified) — related tests, refactor, spell-check words and docs regeneration, `pnpm josh lint:related` and `pnpm josh cspell:dot`; no `pnpm josh gate`, no review and no full unit suite: the run gates and reviews once.',
+	'Depth: finish (hand over unverified) — dependencies installed, related tests, refactor, spell-check words and docs regeneration, `pnpm josh lint:related` and `pnpm josh cspell:dot`; no `pnpm josh gate`, no review and no full unit suite: the run gates and reviews once.',
 	'- Leave the run take-in, the gate, the review, PR and merge; the report says the gate and the review did not run. Anything else left (only what a person must do, or what the user deferred) → list it in the reply.',
 ]
 
