@@ -217,7 +217,7 @@ describe('no-filing declaration — the progress rule', () => {
 
 	it('returns the board only when the person explicitly asks for it', () => {
 		expect(PROGRESS_RULE).toContain(
-			'Only when the person explicitly asks for 「ボード」, run `pnpm josh run:board --chat`; relay output verbatim in one code block.',
+			'not the board unless the person explicitly asks for 「ボード」: then run `pnpm josh run:board --chat`; relay output verbatim in one code block.',
 		)
 	})
 })

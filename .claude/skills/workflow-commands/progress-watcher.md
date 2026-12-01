@@ -38,7 +38,7 @@ output verbatim in one code block (`backlogrun`, `fullrun`, `halfrun`; entry inc
 It records reports without interval or `--mark`. Never round, rephrase, relabel or invent
 times. Name missing fields; empty values are observations, not states (`record unread` is not
 *not stalled*). Board lines prove no gate, CI or check result.
-No-filing declared → `PROGRESS_RULE` (`no-filing-declaration.ts`) instead.
+No-filing declared, if asked → `PROGRESS_RULE` (`no-filing-declaration.ts`).
 
 **Investigate cause and improvement questions**, even missing pause reasons or quoted board lines:
 read state, logs and code; explain evidence and uncertainty. Mixed questions need both.
