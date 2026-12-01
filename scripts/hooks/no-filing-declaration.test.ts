@@ -7,7 +7,7 @@ import { no_filing_declaration } from './no-filing-declaration'
 const create_directory = temporary_directory('suite')
 
 const { APPROVE, approved_packages, DECLARE, END } = no_filing_declaration
-const { is_declared, prompt_line, update } = no_filing_declaration
+const { is_declared, PROGRESS_RULE, prompt_line, update } = no_filing_declaration
 const DECLARING = `${DECLARE}、Detroit のテーマを直す`
 const VARIANT = 'このセッションでは起票せずに'
 const PLAIN = 'ボタンの色を少し濃くして'
@@ -199,6 +199,26 @@ describe('no-filing declaration — the life of an approval', () => {
 		update(payload(transcript_path))
 
 		expect(approved(transcript_path)).toStrictEqual([])
+	})
+})
+
+// joshuafolkken/kit#9279: wording contract for the progress rule in force while declared.
+describe('no-filing declaration — the progress rule', () => {
+	it.each([
+		"report this session's own work per request",
+		'done, in progress or not started',
+		'branch and commit',
+		'running producers',
+		'handed-off runs with Issue number and stage',
+		'not the board',
+	])('asks for the session report: %s', (text) => {
+		expect(PROGRESS_RULE).toContain(text)
+	})
+
+	it('returns the board only when the person explicitly asks for it', () => {
+		expect(PROGRESS_RULE).toContain(
+			'Only when the person explicitly asks for 「ボード」, run `pnpm josh run:board --chat`; relay output verbatim in one code block.',
+		)
 	})
 })
 
