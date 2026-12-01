@@ -14,6 +14,12 @@ const NOTHING_LEFT: ReadonlyArray<string> = [
 	'このセッションのやり残しはない',
 	'nothing left in this session',
 ]
+// The claim itself, worded as the close or not: what a one-line reply to an automated notice may not
+// say while work is pending (`is_quiet_notice`). A simple check that catches the obvious wordings, not
+// a parse of the sentence: another wording slipping through is an accepted limit, and the final call
+// on whether to stop stays with the session writing the reply.
+const NOTHING_LEFT_CLAIM =
+	/やり残し(?:は(?:ない|無い|ありません)|なし|がありません)|nothing (?:is )?left/iu
 const JA_NEXT = '`次の一手: <次にすべきこと>`'
 const EN_NEXT = '`Next: <what to do next>`'
 const JA_CLOSE = `${JA_NEXT} か \`このセッションのやり残しはない\``
@@ -21,10 +27,19 @@ const EN_CLOSE = `${EN_NEXT} or \`Nothing left in this session\``
 // A line with no letter or digit — blank, or left blank by the code, links and paths `reply_prose`
 // takes out — separates paragraphs, so a close followed by bare URLs still ends the reply.
 const CONTENT_PATTERN = /[\p{L}\p{N}]/u
+const COUNTED_PATTERN = /[\p{L}\p{N}]/gu
+// Letters and digits a one-line reply to an automated notice may hold and still owe no close — the
+// notice brought nothing new, and the reply it follows already closed (`is_quiet_notice`).
+const QUIET_NOTICE_LIMIT = 60
+// The exemption as the prompt-time lines that ask for the standing closing notes state it.
+const QUIET_NOTICE_EXEMPTION =
+	'a one-line reply to a task notification or subagent hand-back that brings nothing new repeats none of the closing notes, and never says nothing is left while a task still runs: `principles.md` → "concise-reply"'
 
 const SECTION = 'concise-reply'
 // The constant opening `rule-value.ts` credits a Stop refusal to this row by.
 const REASON_OPENING = `⛔ reply close: your reply's last paragraph has no close line of \`prompts/collaboration-workflow/principles.md\` → "${SECTION}"`
+const BURIED_NOTE =
+	' A table or list follows your close line: tables, command blocks and lists go before the close paragraph.'
 // joshuafolkken/kit#9004: the nothing-left close is false while work this session launched still runs.
 const PENDING_OPENING =
 	'⛔ reply close: your reply closes saying nothing is left in this session while a background task it launched is still running or its completion notice is undelivered'
@@ -43,7 +58,7 @@ function is_close(line: string): boolean {
 	return is_next(line) || is_nothing_left(line)
 }
 
-function last_paragraph(message: string): ReadonlyArray<string> {
+function paragraphs_of(message: string): ReadonlyArray<ReadonlyArray<string>> {
 	const paragraphs: Array<Array<string>> = [[]]
 
 	for (const line of reply_prose.prose_of(message).split('\n')) {
@@ -51,7 +66,37 @@ function last_paragraph(message: string): ReadonlyArray<string> {
 		else paragraphs.push([])
 	}
 
-	return paragraphs.findLast((paragraph) => paragraph.length > 0) ?? []
+	return paragraphs.filter((paragraph) => paragraph.length > 0)
+}
+
+function last_paragraph(message: string): ReadonlyArray<string> {
+	return paragraphs_of(message).at(-1) ?? []
+}
+
+// A table or list placed after the close paragraph — the close is there, just no longer last.
+function is_buried(message: string): boolean {
+	const paragraphs = paragraphs_of(message)
+	const tail = paragraphs.at(-1) ?? []
+	if (CONTENT_PATTERN.test(reply_prose.narrative_of(tail.join('\n')))) return false
+
+	return paragraphs.slice(0, -1).some((paragraph) => paragraph.some((line) => is_close(line)))
+}
+
+function is_short_line(text: string): boolean {
+	if (text.includes('\n')) return false
+
+	return (text.match(COUNTED_PATTERN)?.length ?? 0) <= QUIET_NOTICE_LIMIT
+}
+
+// **A one-line reply to an automated notice that brought nothing new owes no close**: the reply that
+// notice follows already gave the close and the standing notes. `is_notice_turn` is
+// `last_prompt.is_notice_turn` — false on a turn the person opened, which keeps every rule. Only the
+// missing close line is exempt: a nothing-left claim anywhere in it while work is pending
+// (`is_pending`) is still checked (joshuafolkken/kit#9004).
+function is_quiet_notice(message: string, is_notice_turn: boolean, is_pending: boolean): boolean {
+	if (!is_notice_turn || (is_pending && NOTHING_LEFT_CLAIM.test(message))) return false
+
+	return is_short_line(message.trim())
 }
 
 // `prompt` is the person's last prompt — `undefined` when it could not be read, and then nothing is
@@ -106,9 +151,11 @@ function note_of(
 	return is_premature(message, prompt, is_pending) ? pending_note(lang) : ''
 }
 
-// The refusal carries the section itself, so the rewrite needs no read.
-function build_reason(lang: string, root?: string): string {
-	const head = `${REASON_OPENING}. Rewrite it ending with ${close_form(lang)} — do not repeat your previous reply.`
+// The refusal carries the section itself, so the repair needs no read. The rest of the reply was
+// already shown, so the repair is the close paragraph alone.
+function build_reason(lang: string, root?: string, is_close_buried = false): string {
+	const buried = is_close_buried ? BURIED_NOTE : ''
+	const head = `${REASON_OPENING}.${buried} Reply with only the close paragraph, ending with ${close_form(lang)} — do not repeat your previous reply.`
 	const body = concise_reply.section_text(root)
 
 	return body === undefined ? head : `${head}\n\n${body}`
@@ -124,7 +171,7 @@ function reason_of(
 	lang: string,
 	is_pending: boolean,
 ): string | undefined {
-	if (is_open(message, prompt)) return build_reason(lang)
+	if (is_open(message, prompt)) return build_reason(lang, undefined, is_buried(message))
 
 	return is_premature(message, prompt, is_pending) ? build_pending_reason(lang) : undefined
 }
@@ -140,12 +187,15 @@ const ROW: MeasuredRule = {
 		fires:
 			'a reply whose last paragraph has no `次の一手:` / `Next:` line and no `このセッションのやり残しはない` / `Nothing left in this session` line, or closes with the nothing-left line and no `次の一手:` / `Next:` line while a background task (command, subagent or undelivered completion notice) is pending. Blocks the stop',
 		quiet:
-			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed, the recommended one on the line — whether the list is complete is not checked), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), no prompt of the person’s on the transcript tail, or an unattended session (headless, a lane child, the backlogrun parent)',
+			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed, the recommended one on the line — whether the list is complete is not checked), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a one-line reply of at most `QUIET_NOTICE_LIMIT` letters on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending), no prompt of the person’s on the transcript tail, or an unattended session (headless, a lane child, the backlogrun parent)',
 	},
 }
 
 const reply_close = {
+	BURIED_NOTE,
 	PENDING_OPENING,
+	QUIET_NOTICE_EXEMPTION,
+	QUIET_NOTICE_LIMIT,
 	REASON_OPENING,
 	ROW,
 	build_pending_reason,
@@ -153,6 +203,7 @@ const reply_close = {
 	close_note,
 	is_open,
 	is_premature,
+	is_quiet_notice,
 	note_of,
 	pending_note,
 	reason_of,

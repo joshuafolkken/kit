@@ -232,7 +232,7 @@ function no_memory_of(gauges: MachineGauges | undefined): RowReason {
 	}
 }
 
-// `🪫 10-25 16:30`: the reset a usage limit holds every launch until, in the board's local time;
+// `🔋 10-25 16:30`: the reset a usage limit holds every launch until, in the board's local time;
 // `🔑 10-25 16:30` where the hold is an authentication failure's recheck instead.
 function usage_limit_of(reset_ms: number, cause: HoldCause | undefined): RowReason {
 	const icon = cause === 'auth' ? WAIT_ICONS.auth_failure : WAIT_ICONS.usage_limit

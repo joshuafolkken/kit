@@ -111,6 +111,82 @@ describe('reply_close.build_reason', () => {
 	it('omits the section when the principles file cannot be read', () => {
 		expect(reply_close.build_reason('en', '/nonexistent')).not.toContain(SECTION_HEADING)
 	})
+
+	it('asks for the close paragraph alone, not the reply again', () => {
+		expect(reply_close.build_reason('en')).toContain('Reply with only the close paragraph')
+	})
+})
+
+// A table or list after the close line hides it: the refusal names that case.
+describe('reply_close.reason_of — a close followed by a table or list', () => {
+	const TABLE = ['| # | item |', '| - | ---- |', '| 1 | gate |']
+
+	it.each([
+		['a table', TABLE],
+		['a list', ['- gate', '- review']],
+	])('names %s that follows the close line', (_name, block) => {
+		const reason = reply_close.reason_of(reply(NEXT_REVIEW, '', ...block), '', 'en', false)
+
+		expect(reason).toContain(reply_close.BURIED_NOTE)
+	})
+
+	it('leaves the note out when no close line is in the reply', () => {
+		const reason = reply_close.reason_of(reply('', ...TABLE), '', 'en', false)
+
+		expect(reason).toBeDefined()
+		expect(reason).not.toContain(reply_close.BURIED_NOTE)
+	})
+
+	it('leaves the note out when prose follows the close line', () => {
+		expect(reply_close.reason_of(reply(NEXT_REVIEW, '', BODY), '', 'en', false)).not.toContain(
+			reply_close.BURIED_NOTE,
+		)
+	})
+})
+
+// A one-line no-news reply to an automated notice follows a reply that already closed.
+describe('reply_close.is_quiet_notice', () => {
+	const QUIET = '新しい報告はありません。前回の報告のとおりです。'
+	const AT_LIMIT = 'a'.repeat(reply_close.QUIET_NOTICE_LIMIT)
+
+	it.each([QUIET, AT_LIMIT, `  ${QUIET}\n`])('exempts %s on a notice turn', (message) => {
+		expect(reply_close.is_quiet_notice(message, true, true)).toBe(true)
+	})
+
+	it('never exempts a reply on a turn the person opened', () => {
+		expect(reply_close.is_quiet_notice(QUIET, false, false)).toBe(false)
+	})
+
+	it.each([
+		['over the limit', `${AT_LIMIT}a`],
+		['on two lines', `${QUIET}\n${QUIET}`],
+		['a line and a table', `${QUIET}\n| a | b |`],
+	])('does not exempt a reply %s', (_name, message) => {
+		expect(reply_close.is_quiet_notice(message, true, false)).toBe(false)
+	})
+})
+
+describe('reply_close.is_quiet_notice — a nothing-left claim', () => {
+	it.each([
+		NOTHING_LEFT_JA,
+		`調査完了。${NOTHING_LEFT_JA}`,
+		`Checked. ${NOTHING_LEFT_EN}`,
+		'やり残しはない。',
+		'やり残しは無い。',
+		'やり残しはありません。',
+		'やり残しなし。',
+		'やり残しがありません。',
+		'Nothing is left in this session.',
+	])('exempts %s only while no work is pending', (message) => {
+		expect(reply_close.is_quiet_notice(message, true, false)).toBe(true)
+		expect(reply_close.is_quiet_notice(message, true, true)).toBe(false)
+	})
+
+	it('states the pending-work condition in the exemption the prompt-time lines quote', () => {
+		expect(reply_close.QUIET_NOTICE_EXEMPTION).toContain(
+			'never says nothing is left while a task still runs',
+		)
+	})
 })
 
 describe('reply_close.note_of', () => {

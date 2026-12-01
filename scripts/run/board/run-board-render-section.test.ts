@@ -57,7 +57,7 @@ describe('run_board_render.render sections', () => {
 		'finding',
 		lead('⌛ queued 1'),
 		'Issue 8',
-		lead('🪢 waiting 1'),
+		lead('🎀 waiting 1'),
 		'Issue 7',
 		lead('✅ done 3'),
 		'Issue 3',

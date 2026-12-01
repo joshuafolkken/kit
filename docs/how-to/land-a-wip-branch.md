@@ -19,7 +19,7 @@ Do not do this in the main checkout (the root). A running `backlogrun` pulls int
 
 ## Hand the branch to a run
 
-A run that takes the branch in (`run:handoff --wip <name>`) repeats the gate and the review unless a verdict record matches its tree. In the producer's work tree:
+A run that takes the branch in (`run:handoff --wip <name>`) repeats the gate and the review unless a verdict record matches its tree. Make the record only when the finish carries it (`prompts/collaboration-workflow/principles.md` → "consult-vs-execute"): `pnpm josh split:assess` answers `split`, and no total grew — in kit, `pnpm josh metrics --no-startup` (the gate's own metrics check) passes; a total that grew fails the whole-tree gate until its growth is recorded on the branch (step 2). Both checks measure the checkout they run in: run them in the one that holds the branch (the producer's work tree, `HEAD` at the tip of `wip/<name>`), and do not use a result from an unchanged `main`. Otherwise hand the branch over unverified, and the run gates and reviews it once. In the producer's work tree:
 
 1. Merge `main` into the branch. Fix, refactor, document and checkpoint until nothing is left to change. A run whose `main` has moved since gets another tree.
 2. A total grew (`pnpm josh metrics --totals-only` fails) → get the owner's approval of that growth, quoted in the producer's brief or a later request. Checkpoint, run `pnpm josh metrics --accept --reason "<why>"` and checkpoint the `.josh/metrics-accepted/wip-<name>.json` it writes, before step 3.
@@ -38,6 +38,11 @@ After taking the branch in, the run compares its own committed tree, verificatio
 A change made after the record, a merge of `main` included, leaves nothing for the run to take over. After the run printed `reused`, any change to the files, a move of the base, or an issue update it takes in makes it review again, and only the checks whose inputs did not change are still skipped.
 
 The independent interaction review, E2E, CI, the attestation check and the pull request's `## 消えたテストの処置` / `## 実機証跡` sections are never skipped.
+
+### The hand-off brief
+
+- What must not change: the branch's behavior (rendering, sound, wording, document sentences) stays as the finished commit has it. Only behavior-preserving changes are allowed: adding or updating tests, formatting and function splits for lint, types and the quality limits, and merging `main`. A red test is fitted to the implementation; a finding that cannot pass without a behavior change stops and goes to a person.
+- Acceptance: right after the take-in, before any edit, record the output (for a board theme, the golden replay); at the pull request it still matches.
 
 ## Check it worked
 

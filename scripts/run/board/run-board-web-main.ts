@@ -5,6 +5,7 @@ import { run_board_web_audio } from './run-board-web-audio'
 import { run_board_web_ports, type Page, type Pressed, type WebBoard } from './run-board-web-ports'
 import { run_board_web_round, type WebRound } from './run-board-web-round'
 import { run_board_web_store } from './run-board-web-store'
+import { run_board_web_widths } from './run-board-web-widths'
 import {
 	run_board_wire_message,
 	type Change,
@@ -160,9 +161,12 @@ function connect(page: Page): void {
 	})
 }
 
+// The page's terminal lays its cells out by the board's measure (`run-board-web-widths.ts`) before the
+// first frame is written to it.
 function start(page: Page): void {
 	if (session.page !== undefined) return
 	session.page = page
+	run_board_web_widths.register(page.terminal.unicode)
 	connect(page)
 }
 
