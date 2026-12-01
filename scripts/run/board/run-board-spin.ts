@@ -169,11 +169,15 @@ function sounded(turning: Turning, ports: SpinPorts, at_ms: number): void {
 
 // The sounds a themed frame may start rendered ahead, before it is written (joshuafolkken/kit#9087); a
 // part the frame begins then begins as the rendering is over, not before it.
+// A frame carrying the preparing mark renders nothing before its write: the mark is on screen first,
+// and the next frame renders what is due under it (`run-board-preparing.ts`).
 function warmed(ports: SpinPorts, at_ms: number): void {
 	const run = themed_run(ports)
 
 	if (run === undefined) return
-	run_board_theme_notice_sound.warm_events(run, ports.typing_sound, at_ms)
+	const trill = ports.typing_sound
+
+	if (trill?.preparing?.() !== true) run_board_theme_notice_sound.warm_events(run, trill, at_ms)
 	run_board_theme_layer.rebased(run, at_ms, ports.now())
 }
 
