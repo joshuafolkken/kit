@@ -1,0 +1,7 @@
+{
+	"growth": {
+		"scripts.code_lines": 85
+	},
+	"reason": "scripts.code_lines +85: run-board-frame-loop.ts draws only at a picture change and keeps switch checks off a change's display frame; new test-support run-board-frame-display-fixture.ts models the display and terminal the cadence test checks frames against",
+	"date": "2026-12-01"
+}
