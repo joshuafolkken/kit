@@ -106,10 +106,12 @@ describe('run_handoff_template.text — the no-split line over the cap', () => {
 		expect(size_estimate.guide_problem(over_cap_body(reason), undefined)).toContain('the cap')
 	})
 
-	it('passes with a real reason', () => {
-		const body = over_cap_body(`${issue_body_keys.value('cannot_split')} — one deliverable`)
-
-		expect(size_estimate.guide_problem(body, undefined)).toBeUndefined()
+	it.each([
+		`${issue_body_keys.value('cannot_split')} — one deliverable`,
+		`${issue_body_keys.value('cannot_split')} — <style> and its markup are one deliverable`,
+		'<style> and <script> are one deliverable',
+	])('passes with the real reason %s', (reason) => {
+		expect(size_estimate.guide_problem(over_cap_body(reason), undefined)).toBeUndefined()
 	})
 })
 

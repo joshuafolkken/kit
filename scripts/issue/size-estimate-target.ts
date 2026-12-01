@@ -9,6 +9,7 @@ const { REASON_PREFIX } = split_assess
 const KIND_NAMES = ['cannot_split', 'better_unsplit', 'slower_overall'] as const
 const KINDS = KIND_NAMES.flatMap((name) => issue_body_keys.value_variants(name))
 const LEADING_SEPARATOR = /^[\s—:：-]+/u
+const ONLY_PLACEHOLDERS = /^(?:<[^<>]*>[\s—:：-]*)+$/u
 
 // Whether what follows a kind is a separator and then the reason itself.
 function follows_kind(rest: string): boolean {
@@ -25,12 +26,12 @@ function kind_among(reason: string, names: ReadonlyArray<IssueBodyValue>): strin
 		.find((kind) => reason.startsWith(kind) && follows_kind(reason.slice(kind.length)))
 }
 
-// Whether the reason, past any kind it opens with, is still a template's `<…>` placeholder
-// (joshuafolkken/kit#9264).
+// Whether the reason, past any kind it opens with, is nothing but a template's `<…>` placeholders; one
+// that only opens with a tag (`<style> and …`) is a reason (joshuafolkken/kit#9264).
 function is_unfilled(reason: string): boolean {
 	const kind = KINDS.find((name) => reason.startsWith(name)) ?? ''
 
-	return reason.slice(kind.length).replace(LEADING_SEPARATOR, '').startsWith('<')
+	return ONLY_PLACEHOLDERS.test(reason.slice(kind.length).replace(LEADING_SEPARATOR, ''))
 }
 
 // `names` as the `<kind>` alternatives a refusal lists.
