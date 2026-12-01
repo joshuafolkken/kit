@@ -378,6 +378,8 @@ Consultation main (Fable / Astra): its provider's role profile (`kickoff` / `ret
 
 A brief a child already got exits 1 naming when and its log; `--again` repeats it.
 
+`brief-path` prints the path, then the `kickoff` brief template. A `kickoff` brief with `- 調査済み: はい` (`- Investigated: yes`) starts its child with `JOSH_HANDOFF_INVESTIGATED`, on which the `investigation` row stands down; the child copies the template's lines into the body (`kickoff.md`). The filing checks are unchanged.
+
 `run:handoff retrospective` starts the end-of-run unit on a generated brief and waits; its close names the calling session as `--owner`, whose carry it is. It exits 0 only once the carry holds the unit's `run:carry --retrospective` mark, and exits 1 without starting when the mark is already there.
 
 **Output / exit codes:** exits 0 once the child starts (`kickoff`: once it exits 0); `backlogrun` exits with `josh backlogrun`'s code. A bad argument, unreadable brief, unresolvable profile, no git repository, failed start, or a tree hold blocking the child's `run:entry` claim exits 1.

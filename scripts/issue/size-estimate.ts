@@ -153,9 +153,11 @@ function problems(body: string): ReadonlyArray<string> {
 }
 
 // Whether the body declares why it stays one Issue — the only excuse from the size bar
-// (joshuafolkken/kit#7005).
+// (joshuafolkken/kit#7005). A template's placeholder left in is no reason (joshuafolkken/kit#9264).
 function is_reasoned(body: string): boolean {
-	return (declared(body, REASON_PREFIX) ?? '') !== ''
+	const reason = declared(body, REASON_PREFIX) ?? ''
+
+	return reason !== '' && !size_estimate_target.is_unfilled(reason)
 }
 
 // A split filing, or one that declares why it stays one Issue, passes over the guide.

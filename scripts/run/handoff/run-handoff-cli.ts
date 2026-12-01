@@ -26,6 +26,7 @@ import { run_handoff_brief, type LedgerPorts } from './run-handoff-brief'
 import { run_handoff_final } from './run-handoff-final'
 import { run_handoff_launch, type BuiltArgv, type HandoffChild } from './run-handoff-launch'
 import { run_handoff_release } from './run-handoff-release'
+import { run_handoff_template } from './run-handoff-template'
 import { run_handoff_tree } from './run-handoff-tree'
 import { run_handoff_wip } from './run-handoff-wip'
 
@@ -285,7 +286,7 @@ function started_of(input: StartInput, directory: string, ports: HandoffPorts): 
 	const log = run_handoff_launch.log_path(git_directory, handoff.keyword, now)
 	const request = run_handoff_wip.with_environment(
 		run_handoff_launch.request_of(built, directory, log, handoff.line),
-		input.wip_environment,
+		{ ...input.wip_environment, ...run_handoff_template.environment_of(handoff, input.brief) },
 	)
 	const started = { handoff, built, request, log, scratch, digest, git_directory, directory }
 
@@ -372,7 +373,7 @@ async function dispatch(argv: ReadonlyArray<string>, ports: HandoffPorts): Promi
 	if (parsed.kind === 'refused') return refuse(`${parsed.note}\n${USAGE}`, ports)
 
 	if (parsed.kind === 'brief-path') {
-		ports.write(ports.brief_path())
+		ports.write(`${ports.brief_path()}\n${run_handoff_template.text()}`)
 
 		return SUCCESS_EXIT_CODE
 	}

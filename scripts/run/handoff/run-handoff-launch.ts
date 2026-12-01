@@ -111,11 +111,13 @@ function log_path(git_directory: string, keyword: WorkflowKeyword, now: number):
 // a `backlogrun` parent that starts the retrospective unit is never driven or cut by the unit's hooks.
 // The handed line goes with it, so the child's `issue:file` withholds `auto-ok` from the Issue a
 // handed-off implementing run files and implements itself (`issue-handoff-filing.ts`). A unit started
-// with no typed line (`backlog-drive-unit.ts`) clears an inherited one.
+// with no typed line (`backlog-drive-unit.ts`) clears an inherited one. The investigated mark is cleared
+// for every child; only `run_handoff_template.environment_of` sets it again.
 function request_of(built: BuiltArgv, cwd: string, log: string, line?: string): LaunchRequest {
 	const environment = {
 		...run_headless.handoff_child_environment(),
 		[run_headless_keys.HANDOFF_LINE_KEY]: line,
+		[run_headless_keys.HANDOFF_INVESTIGATED_KEY]: undefined,
 		[agent_role_profile.CODEX_SESSION_KEY]: undefined,
 		[agent_role_profile.HANDED_PROVIDER_KEY]: built.profile.provider,
 	}
