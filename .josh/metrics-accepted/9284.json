@@ -1,0 +1,7 @@
+{
+	"growth": {
+		"scripts.code_lines": 170
+	},
+	"reason": "Carry-again judgement for a wip review a code brief unmarked, plus the round-1 fixes: refuse it after an issue update since the first carry, and keep a replaced brief's answer on the next pointer",
+	"date": "2026-12-01"
+}

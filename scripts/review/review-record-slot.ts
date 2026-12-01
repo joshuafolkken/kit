@@ -4,6 +4,7 @@ import { lane_session_broker } from '#scripts/lane/lane-session-broker'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { run_ship_review } from '#scripts/run/ship/run-ship-review'
 import { review_attest } from './review-attest'
+import { review_reviewed_tree } from './review-reviewed-tree'
 
 // `josh review:record --from-slot` — record the findings a reviewer wrote with `josh review:submit`,
 // not findings the parent copied out of the reviewer's reply (joshuafolkken/kit#5549). The slot is the
@@ -13,8 +14,12 @@ import { review_attest } from './review-attest'
 // entry calls `run` here with `review_record_cli.run`, kept out of `review-record-cli.ts`, which
 // `run-ship-review.ts` imports.
 
+const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 const FROM_SLOT = '--from-slot'
+const INTERACTION_FLAG = '--interaction'
+const CARRIED_NOTE =
+	'Nothing to record: the carried code review still stands and is already on the issue.'
 const DEFAULT_DISPOSITION = 'fixed'
 const OVERRIDE_PATTERN = /^(?<line>[1-9]\d*)=(?<disposition>\S.*)$/u
 const USAGE = `Usage: josh review:record ${FROM_SLOT} --issue <N> [--interaction | --comment] [<n>=<disposition> ...]`
@@ -101,7 +106,7 @@ function slot_findings(text: string | undefined, overrides: Overrides): Expansio
 function flags_of(values: Values): ReadonlyArray<string> {
 	return [
 		...(values.issue === undefined ? [] : ['--issue', values.issue]),
-		...(values.interaction === true ? ['--interaction'] : []),
+		...(values.interaction === true ? [INTERACTION_FLAG] : []),
 		...(values.comment === true ? ['--comment'] : []),
 	]
 }
@@ -134,8 +139,22 @@ function expand(argv: ReadonlyArray<string>, read: SlotReader = slot_text): Expa
 	return expand_parsed(parsed.values, parsed.positionals, read)
 }
 
+// A carried code review has no slot of its own and its round is already on the issue, so whatever the
+// slot holds is another review's (joshuafolkken/kit#9284).
+async function is_carried_slot(argv: ReadonlyArray<string>): Promise<boolean> {
+	if (!argv.includes(FROM_SLOT) || argv.includes(INTERACTION_FLAG)) return false
+
+	return await review_reviewed_tree.is_carried_here()
+}
+
 // `josh review:record`: a refused expansion exits 1 before anything is recorded.
 async function run(argv: ReadonlyArray<string>, record: Recorder): Promise<number> {
+	if (await is_carried_slot(argv)) {
+		console.info(CARRIED_NOTE)
+
+		return SUCCESS_EXIT_CODE
+	}
+
 	const expansion = expand(argv)
 
 	if (expansion.refusal === undefined) return await record(expansion.argv, new Date())

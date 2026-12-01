@@ -35,6 +35,7 @@ const { remove_stamp, write_text_stamp } = vi.hoisted(() => ({
 vi.mock('#scripts/git/git-command', () => ({ git_command: { branch } }))
 vi.mock('#scripts/josh/stamp-file', () => ({
 	stamp_file: {
+		read_stamp_text: () => undefined,
 		remove_stamp,
 		stamp_path: (prefix: string) => `/stamps/${prefix}`,
 		write_text_stamp,

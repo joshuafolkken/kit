@@ -3,13 +3,14 @@ import { bash_output_cap_reader } from '#scripts/document/bash-output-cap'
 import { scoped_green } from '#scripts/gate/scoped-green'
 import { change_base } from '#scripts/git/change-base'
 import { changed_paths } from '#scripts/git/changed-paths'
+import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { issue_watch_gate } from '#scripts/issue/issue-watch-gate'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
 import { lane_session_broker } from '#scripts/lane/lane-session-broker'
 import { run_ship_review } from '#scripts/run/ship/run-ship-review'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { removed_tests_check } from './removed-tests-check'
-import { review_attest } from './review-attest'
+import { review_attest, type ReviewSlot } from './review-attest'
 import { review_brief } from './review-brief'
 import { review_brief_cli } from './review-brief-cli'
 import { review_brief_paths } from './review-brief-paths'
@@ -33,6 +34,7 @@ const DUE_FILE = 'scripts/run/run-board.ts'
 const OTHER_FILE = 'scripts/gate/scoped-green.ts'
 const COMMIT = 'fedcba9876543210fedcba9876543210fedcba98'
 const OUTPUT_CAP = 30_000
+const FINDINGS_PATH = '/scratch/findings.txt'
 const INTERACTION_FLAG = '--interaction'
 const STALE_REFUSAL = 'issue-updated-after-round-one-sentinel'
 const INTERACTION_HEADING = '## Interaction review'
@@ -73,7 +75,7 @@ function stub_review(): void {
 	vi.spyOn(review_attest, 'record_target').mockReturnValue('deadbeefcafef00d')
 	vi.spyOn(lane_session_broker, 'review_paths').mockReturnValue({
 		brief: '/scratch/brief.md',
-		findings: '/scratch/findings.txt',
+		findings: FINDINGS_PATH,
 		log: '/scratch/review.log',
 	})
 	vi.spyOn(bash_output_cap_reader, 'bash_output_cap').mockReturnValue(OUTPUT_CAP)
@@ -279,6 +281,20 @@ describe('review:brief recorded findings', () => {
 		await expect(review_brief_cli.run_to([], vi.fn())).resolves.toBe(0)
 		expect(compose).toHaveBeenCalledWith(expect.objectContaining({ fix_round: RECORDED }))
 		expect(resume).toHaveBeenCalledBefore(vi.mocked(review_attest.record_target))
+	})
+
+	it.each<[ReviewSlot, ReadonlyArray<string>]>([
+		['code', []],
+		['interaction', [INTERACTION_FLAG]],
+	])("opens the %s contract on its own slot's findings file", async (slot, argv) => {
+		stub_change([DUE_FILE])
+
+		await expect(review_brief_cli.run_to(argv, vi.fn())).resolves.toBe(0)
+
+		const target = [expect.anything(), expect.any(String), slot, FINDINGS_PATH]
+
+		expect(lane_session_broker.review_paths).toHaveBeenCalledWith(PROJECT_ROOT, slot)
+		expect(review_attest.record_target).toHaveBeenCalledWith(...target)
 	})
 })
 

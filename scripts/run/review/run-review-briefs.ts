@@ -8,7 +8,9 @@ import { review_brief_cli } from '#scripts/review/review-brief-cli'
 import { review_interaction } from '#scripts/review/review-interaction'
 import { review_pair } from '#scripts/review/review-pair'
 import { review_prompt_level } from '#scripts/review/review-prompt-level'
+import { review_reviewed_tree } from '#scripts/review/review-reviewed-tree'
 import { review_round } from '#scripts/review/review-round'
+import { review_round_reuse } from '#scripts/review/review-round-reuse'
 import { run_ship_review } from '#scripts/run/ship/run-ship-review'
 
 // The briefs `josh run:review`'s open writes once its gate is green (`run-review-cli.ts`).
@@ -29,8 +31,16 @@ const SLOT_ARGV: Readonly<Record<ReviewSlot, ReadonlyArray<string>>> = {
 	interaction: [INTERACTION_FLAG],
 }
 
-// The slots this branch's issue owes round 1. A branch that names no issue, or the ship's own open,
-// briefs code alone.
+// A code brief drops the carried mark, so none is opened exactly where `josh ship` would reuse the
+// carried round (joshuafolkken/kit#9284).
+async function is_code_carried(issue: number): Promise<boolean> {
+	if (!(await review_reviewed_tree.is_carried_here())) return false
+
+	return await review_round_reuse.is_reusable_here(issue)
+}
+
+// The slots this branch's issue owes round 1, without code's where its review was carried. A branch
+// that names no issue, or the ship's own open, briefs code alone.
 async function brief_slots(is_code_only: boolean): Promise<ReadonlyArray<ReviewSlot>> {
 	if (is_code_only) return [CODE]
 	const issue = git_branch.issue_from_branch(await git_command.branch())
@@ -38,7 +48,9 @@ async function brief_slots(is_code_only: boolean): Promise<ReadonlyArray<ReviewS
 	const answer = await review_interaction.reading(issue)
 	if (answer.inert_line !== undefined) process.stderr.write(`${answer.inert_line}\n`)
 
-	return review_interaction.round_one_slots(answer.status)
+	const slots = review_interaction.round_one_slots(answer.status)
+
+	return (await is_code_carried(issue)) ? slots.filter((slot) => slot !== CODE) : slots
 }
 
 // One slot's brief, written to the file `josh ship` hands that slot's reviewer, with only its path on
@@ -74,11 +86,20 @@ async function write_brief(slot: ReviewSlot): Promise<number> {
 	return code
 }
 
+// A carried review opens no code brief. Findings an earlier code review left are no longer anyone's.
+async function write_code_brief(slots: ReadonlyArray<ReviewSlot>): Promise<number> {
+	if (slots.includes(CODE)) return await write_brief(CODE)
+
+	stamp_file.remove_stamp(lane_session_broker.review_paths(PROJECT_ROOT, CODE).findings)
+
+	return SUCCESS_EXIT_CODE
+}
+
 // Code's brief, then the interaction brief — never after a code brief that refused. `--code-only`, the
 // ship's own open, prints code's brief: the ship reads it off stdout and writes that file itself.
 async function open_briefs(plan: BriefPlan): Promise<number> {
 	if (plan.is_code_only) return await review_brief_cli.run([])
-	const code = await write_brief(CODE)
+	const code = await write_code_brief(plan.slots)
 
 	if (code !== SUCCESS_EXIT_CODE || !plan.slots.includes(INTERACTION)) return code
 

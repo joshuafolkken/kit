@@ -1,6 +1,7 @@
 import { check_reuse } from '#scripts/gate/check-reuse'
 import { gate_tree } from '#scripts/gate/gate-tree'
 import { review_attest } from '#scripts/review/review-attest'
+import { review_carried } from '#scripts/review/review-carried'
 import { review_checkout } from '#scripts/review/review-checkout'
 import { review_record } from '#scripts/review/review-record'
 import { review_record_cli } from '#scripts/review/review-record-cli'
@@ -40,6 +41,8 @@ function spy_writers(): void {
 	vi.spyOn(review_stamps.gate_stamp, 'write').mockReturnValue('')
 	vi.spyOn(check_reuse, 'write_green_labels').mockReturnValue()
 	vi.spyOn(review_attest, 'record_carried').mockReturnValue()
+	vi.spyOn(review_attest, 'drop_code').mockReturnValue()
+	vi.spyOn(review_carried, 'is_lost_carry').mockResolvedValue(false)
 }
 
 beforeEach(() => {
@@ -162,6 +165,28 @@ describe('wip_verdict_carry.carry — a code brief an earlier run left', () => {
 		await expect_nothing_carried('wip verdict: not reused — a code brief is already open')
 		expect(review_attest.read_pointer).toHaveBeenCalledWith(CHECKOUT.root)
 		expect(clear).not.toHaveBeenCalled()
+		expect(review_attest.drop_code).not.toHaveBeenCalled()
+	})
+
+	it('carries again the review that brief unmarked, recording nothing on the issue (ac-ed06e700)', async () => {
+		vi.spyOn(review_attest, 'read_pointer').mockReturnValue({ nonce: 'n', taken_at: TAKEN_AT })
+		vi.mocked(review_carried.is_lost_carry).mockResolvedValue(true)
+
+		await wip_verdict_carry.carry(ISSUE, IDENTITY.branch)
+
+		expect(review_carried.is_lost_carry).toHaveBeenCalledWith(CHECKOUT, Number(ISSUE), [FINDING])
+		expect(review_record_cli.run).not.toHaveBeenCalled()
+		expect(console.info).toHaveBeenCalledWith(expect.stringContaining('reused tree'))
+	})
+
+	it('drops the pointer only after the mark (ac-ed06e700)', async () => {
+		vi.spyOn(review_attest, 'read_pointer').mockReturnValue({ nonce: 'n', taken_at: TAKEN_AT })
+		vi.mocked(review_carried.is_lost_carry).mockResolvedValue(true)
+
+		await wip_verdict_carry.carry(ISSUE, IDENTITY.branch)
+
+		expect(review_attest.drop_code).toHaveBeenCalledExactlyOnceWith(CHECKOUT.root)
+		expect(review_attest.drop_code).toHaveBeenCalledAfter(vi.mocked(review_attest.record_carried))
 	})
 })
 

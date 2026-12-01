@@ -289,6 +289,26 @@ async function standing_here(): Promise<Standing> {
 	return await standing(stamp, tree, review_stamps.round_one_stamp.read())
 }
 
+// Whether the reviewed-tree record describes exactly this tree on this base.
+async function is_identical_here(): Promise<boolean> {
+	const stamp = review_stamps.reviewed_stamp.read()
+
+	return stamp !== undefined && is_identical(stamp, await gate_tree.read_gate_tree())
+}
+
+// Whether a review carried in from a wip branch still stands: its mark names this branch's
+// reviewed-tree record, and neither the tree nor its base moved (joshuafolkken/kit#9284).
+async function is_carried_here(): Promise<boolean> {
+	const reviewed_at = review_stamps.reviewed_stamp.read()?.taken_at
+
+	if (reviewed_at === undefined) return false
+
+	const checkout = await review_checkout.read_checkout()
+	const is_marked = review_attest.is_carried_on(checkout, reviewed_at, checkout.root)
+
+	return is_marked && (await is_identical_here())
+}
+
 // The files a recorded High cites — the ones the round-2 brief names as a High's fix to read whole.
 function high_cited(): ReadonlyArray<string> {
 	const files = review_stamps.reviewed_stamp.read()?.files ?? {}
@@ -354,6 +374,8 @@ const review_reviewed_tree = {
 	MOVEMENT,
 	discard,
 	high_cited,
+	is_carried_here,
+	is_identical_here,
 	is_stopped_on,
 	is_unmoved,
 	mark_stopped,

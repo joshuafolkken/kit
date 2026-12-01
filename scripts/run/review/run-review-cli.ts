@@ -60,7 +60,7 @@ const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 const USAGE =
 	'Usage: josh run:review [--code-only] [--unpinned-ok "<reason>"] [--accept-metrics "<reason>"] | --join [--fixing] [--chunk] | --pinned | --push'
-const { INTERACTION } = review_attest.REVIEW_SLOT
+const { CODE, INTERACTION } = review_attest.REVIEW_SLOT
 
 function now_iso(): string {
 	return new Date().toISOString()
@@ -84,8 +84,18 @@ const JOIN_HINT =
 const INTERACTION_HINT =
 	'Two brief files above: launch one `reviewer` per brief side by side, each with its own printed prompt, and once both are attested record the interaction pass the reviewer wrote with `pnpm josh review:submit --interaction` by `pnpm josh review:record --from-slot --interaction --issue <N>` beside round 1.'
 
+const CARRIED_HINT =
+	'Gate green. The code review was carried in from the wip branch and still stands, so no code brief was opened: do not run `josh review:brief` or launch /code-review for it. Run `pnpm josh run:review --join`.'
+
+const CARRIED_INTERACTION_HINT =
+	'Only the interaction review is due: launch one `reviewer` with the prompt printed under its brief file, verbatim, and once it is attested record it with `pnpm josh review:record --from-slot --interaction --issue <N>`.'
+
 function join_hint(slots: ReadonlyArray<ReviewSlot>): string {
-	return slots.includes(INTERACTION) ? `${JOIN_HINT}\n${INTERACTION_HINT}` : JOIN_HINT
+	const [hint, interaction] = slots.includes(CODE)
+		? [JOIN_HINT, INTERACTION_HINT]
+		: [CARRIED_HINT, CARRIED_INTERACTION_HINT]
+
+	return slots.includes(INTERACTION) ? `${hint}\n${interaction}` : hint
 }
 
 // The early push waits on the gate this pair launched, so it follows a written brief alone.

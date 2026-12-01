@@ -4,6 +4,7 @@
 import { verification_inputs } from '#scripts/gate/verification-inputs'
 import { git_command } from '#scripts/git/git-command'
 import { git_spawn } from '#scripts/git/git-spawn'
+import { observation_ledger } from '#scripts/observations/observation-ledger'
 import { review_finding_spec } from '#scripts/review/review-finding-spec'
 import { review_round_one_closure } from '#scripts/review/review-round-one-closure'
 import type { VerdictIdentity } from './wip-verdict-record'
@@ -13,9 +14,12 @@ const DIRTY = 'the worktree has uncommitted changes'
 
 type IdentityRead = { identity: VerdictIdentity } | { miss: string }
 
-// Only a clean worktree is the tree its HEAD names.
+// Only a clean worktree is the tree its HEAD names. The ledger is read past: the first carry leaves its
+// own lines there uncommitted, and must not refuse the next one (joshuafolkken/kit#9284).
 async function read_identity(branch: string): Promise<IdentityRead> {
-	if ((await git_command.status()) !== '') return { miss: DIRTY }
+	const changed = observation_ledger.other_paths(await git_command.status())
+
+	if (changed.length > 0) return { miss: DIRTY }
 
 	const tree = await git_spawn.read(['rev-parse', HEAD_TREE])
 	const inputs = verification_inputs.fingerprint(verification_inputs.DECLARED_LABELS)

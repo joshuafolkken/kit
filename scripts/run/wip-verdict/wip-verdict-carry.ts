@@ -7,6 +7,7 @@ import { check_reuse } from '#scripts/gate/check-reuse'
 import { gate_tree } from '#scripts/gate/gate-tree'
 import { error_text } from '#scripts/lib/error-message'
 import { review_attest } from '#scripts/review/review-attest'
+import { review_carried } from '#scripts/review/review-carried'
 import { review_checkout, type ReviewCheckout } from '#scripts/review/review-checkout'
 import { review_record } from '#scripts/review/review-record'
 import { review_record_cli } from '#scripts/review/review-record-cli'
@@ -38,12 +39,18 @@ async function matched(branch: string): Promise<VerdictRead> {
 	return open === undefined ? found : { miss: open }
 }
 
-// The mark never vouches beside a code pointer (`review_attest.is_vouched_on`), so nothing is carried
-// there. The pointer stays: the attestation check reads it.
-async function match_without_brief(checkout: ReviewCheckout, branch: string): Promise<VerdictRead> {
-	if (review_attest.read_pointer(checkout.root) !== undefined) return { miss: BRIEFED }
+// The mark never vouches beside a code pointer (`review_attest.is_vouched_on`), so beside one only the
+// carry that very brief unmarked is made again (joshuafolkken/kit#9284): its round is on the issue
+// already, so nothing is recorded. Any other pointer stays: the attestation check reads it.
+async function brief_refusal(
+	checkout: ReviewCheckout,
+	issue: string,
+	record: VerdictRecord,
+): Promise<string | undefined> {
+	const { findings } = record.review
+	const is_ours = await review_carried.is_lost_carry(checkout, Number(issue), findings)
 
-	return await matched(branch)
+	return is_ours ? undefined : BRIEFED
 }
 
 // A review record this issue already has is never overwritten: it may hold a finding left open.
@@ -90,24 +97,34 @@ async function write_stamps(record: VerdictRecord): Promise<void> {
 	review_stamps.gate_stamp.write(files, { base })
 }
 
-// The mark that makes the review reusable is written last, so a failure before it skips no review.
+// The mark that makes the review reusable is written after every record it stands on, so a failure
+// before it skips no review. A brief's pointer goes after the mark, which is inert beside it: dropped
+// first, a failure would leave neither, and the attestation check would require nothing.
+async function write_carry(checkout: ReviewCheckout, record: VerdictRecord): Promise<string> {
+	await write_stamps(record)
+	mark_carried(checkout)
+	review_attest.drop_code(checkout.root)
+
+	return `reused tree ${wip_verdict_record.short(record.tree)} (gate + review rounds)`
+}
+
 async function carried(issue: string, branch: string): Promise<string> {
 	const checkout = await review_checkout.read_checkout()
 
 	if (is_reviewed(checkout)) return VOUCHED
 
-	const found = await match_without_brief(checkout, branch)
+	const found = await matched(branch)
 
 	if ('miss' in found) return `not reused — ${found.miss}`
 
-	const refusal = await record_review(issue, found.record)
+	const is_briefed = review_attest.read_pointer(checkout.root) !== undefined
+	const refusal = is_briefed
+		? await brief_refusal(checkout, issue, found.record)
+		: await record_review(issue, found.record)
 
-	if (refusal !== undefined) return `not reused — ${refusal}`
-
-	await write_stamps(found.record)
-	mark_carried(checkout)
-
-	return `reused tree ${wip_verdict_record.short(found.record.tree)} (gate + review rounds)`
+	return refusal === undefined
+		? await write_carry(checkout, found.record)
+		: `not reused — ${refusal}`
 }
 
 async function outcome(issue: string, branch: string): Promise<string> {

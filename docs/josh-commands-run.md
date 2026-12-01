@@ -737,7 +737,9 @@ It composes `josh gate` and `josh review:brief` and changes neither, so `review:
 Where this branch's issue owes an interaction review not yet recorded, the `review:brief --interaction`
 brief is written to its own file after code's and both paths are printed, so the round-1 reviewers run
 side by side and `josh ship` reuses both records; `--code-only` is the ship's own open and prints code's
-brief, since the ship opens the interaction brief itself.
+brief, since the ship opens the interaction brief itself. While a carried code review stands
+(`docs/how-to/land-a-wip-branch.md`), no code brief is opened, only the interaction brief where due;
+`--code-only` still opens code's.
 
 The default waits for the gate to finish and writes the brief to a file and prints its path only on a
 green gate, so round 1 and its snapshot read the tree the gate passed; a red gate prints its log and
