@@ -59,7 +59,11 @@ describe('board_web_boundary.resolved', () => {
 // The bundle's sounds are named by the sources built into it, as a terminal's are by the sources beside it.
 describe('build_board_web', () => {
 	it('builds the digest of the sound sources into the bundle', async () => {
-		const files = await build_board_web(path.join(tmpdir(), 'board-web-digest'), new Map())
+		const directory = await mkdtemp(path.join(tmpdir(), 'board-web-digest-'))
+
+		made.push(directory)
+
+		const files = await build_board_web(directory, new Map())
 		const text = files.map((file) => file.text).join('')
 
 		expect(text).toContain(run_board_sound_sources.digest())
