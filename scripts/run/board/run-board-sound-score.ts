@@ -1,5 +1,6 @@
 import { run_board_sound_shape } from './run-board-sound-shape'
 import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-voice'
+import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 // A theme's sounds laid out on each event's own time line (joshuafolkken/kit#8917). Each event plays one
@@ -11,7 +12,7 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 const { TICK_MS, PEAK_TICKS, NOTICE_END, TRACE_EVERY, TRACE_END } = run_board_theme_host_state
 const { add_into, bed_samples, sample_at, sinking, sound_samples } = run_board_sound_voice
-const { SAMPLE_RATE, silence, voice_wav } = run_board_sound_shape
+const { SAMPLE_RATE, pcm, silence } = run_board_sound_shape
 
 const MS_PER_SECOND = 1000
 const PEAK_MS = PEAK_TICKS * TICK_MS
@@ -265,18 +266,27 @@ function part_track(palette: Palette, name: PartName, ms: number): Array<number>
 	)
 }
 
-// A track's WAV at its own loudness: `pcm` scales to the loudest sample, so it is given that loudest,
-// held under `TRACK_LIMIT`. A silent track writes none.
-function rendered_wav(name: string, key: string, render: () => Array<number>): string | undefined {
+// A track at its own loudness: `pcm` scales to the loudest sample, so it is given that loudest, held
+// under `TRACK_LIMIT`. A silent track has none.
+function track_pcm(render: () => Array<number>): Int16Array | undefined {
 	const samples = render()
 	const top = loudest(samples)
 
-	if (top === 0) return undefined
-
-	return voice_wav({ name, key, peak: Math.min(top, TRACK_LIMIT), render: () => samples })
+	return top === 0 ? undefined : pcm(samples, Math.min(top, TRACK_LIMIT))
 }
 
-// A track's WAV, rendered on its first call only.
+// A track's WAV, named by its name and key before it is rendered, so a file already written is
+// reused unrendered (`run-board-sound-wav.ts`); a silent track writes none.
+function rendered_wav(name: string, key: string, render: () => Array<number>): string | undefined {
+	return run_board_sound_wav.resolved_samples({
+		name,
+		key,
+		sample_rate: SAMPLE_RATE,
+		render: () => track_pcm(render),
+	})
+}
+
+// A track's WAV, resolved on its first call only.
 function track_wav(name: string, key: string, render: () => Array<number>): string | undefined {
 	const id = `${name}\0${key}`
 

@@ -1,13 +1,15 @@
 import { createHash } from 'node:crypto'
-import { closeSync, existsSync, openSync, readFileSync, readSync } from 'node:fs'
+import { closeSync, existsSync, openSync, readSync } from 'node:fs'
 import path from 'node:path'
 import { atomic_write } from '#scripts/lib/atomic-write'
 import { usage_state_path } from '#scripts/usage/usage-state-path'
+import { run_board_sound_sources } from './run-board-sound-sources'
 import { run_board_sound_synth, type Note } from './run-board-sound-synth'
 
 // Synthesized cues saved as WAV files an OS player can open (joshuafolkken/kit#7944). Each sound is
-// written once into the josh state directory under a digest of its definition and implementation, so a
-// changed sound gets a new file and an unchanged one reuses the file already there.
+// written once into the josh state directory under a digest of its definition and of the sources that
+// render it, so a changed sound gets a new file and an unchanged one reuses the file already there
+// without being rendered.
 
 const SAMPLE_RATE = 44_100
 const HEADER_BYTES = 44
@@ -29,23 +31,14 @@ const source: { digest: string | undefined } = { digest: undefined }
 const resolved_paths = new Map<string, string>()
 
 // A sound rendered to samples on demand: its name, what tells its renderings apart (a pace, say),
-// the rate it is rendered at and the rendering itself.
+// the rate it is rendered at and the rendering itself — `undefined` for a silent one, which writes no
+// file. The name, key and rate together must tell every rendering apart: the file is named by them
+// before anything is rendered.
 interface SampledSound {
 	name: string
 	key: string
 	sample_rate: number
-	render: () => Int16Array
-}
-
-// In source runs these are separate modules; a distributed build contains both in this module's
-// bundle. Hash the actual implementation, so changing synthesis needs no manually bumped version.
-function implementation_digest(): string {
-	const digest = createHash('sha256').update(readFileSync(new URL(import.meta.url)))
-	const synth = new URL('run-board-sound-synth.ts', import.meta.url)
-
-	if (existsSync(synth)) digest.update(readFileSync(synth))
-
-	return digest.digest('hex')
+	render: () => Int16Array | undefined
 }
 
 function u16(value: number): Buffer {
@@ -102,27 +95,33 @@ function wav_of(samples: Int16Array, sample_rate: number): Buffer {
 	])
 }
 
-// The key is available before rendering, including the output and synthesis implementations.
-function file_name_of(name: string, notes: ReadonlyArray<Note>): string {
-	source.digest ??= implementation_digest()
-	const definition = JSON.stringify([notes, SAMPLE_RATE, source.digest])
-	const digest = createHash('sha256').update(definition).digest('hex').slice(0, DIGEST_LENGTH)
+// A sound's file name, known before it is rendered: its name and a digest of what tells it apart
+// together with the sources that render it (`run-board-sound-sources.ts`), so a changed source names it
+// anew and an unchanged one names the file already there.
+function file_name_of(name: string, definition: unknown): string {
+	source.digest ??= run_board_sound_sources.digest()
+	const named = JSON.stringify([definition, source.digest])
+	const digest = createHash('sha256').update(named).digest('hex').slice(0, DIGEST_LENGTH)
 
 	return `${name}-${digest}.wav`
 }
 
 // The WAV at `file_name` in `directory`, rendered and written only when the file is not there yet;
-// `undefined` when rendering or the write fails, so a bad sound or a failing disk silences it rather
-// than taking the board down.
+// `undefined` for a silent rendering, or when rendering or the write fails, so a bad sound or a failing
+// disk silences it rather than taking the board down.
 function cached_file(
 	directory: string,
 	file_name: () => string,
-	render: () => Buffer,
+	render: () => Buffer | undefined,
 ): string | undefined {
 	try {
 		const target = path.join(directory, file_name())
 
-		if (!existsSync(target)) atomic_write.replace_file(target, render())
+		if (existsSync(target)) return target
+		const wav = render()
+
+		if (wav === undefined) return undefined
+		atomic_write.replace_file(target, wav)
 
 		return target
 	} catch {
@@ -138,42 +137,36 @@ function cached_wav(
 ): string | undefined {
 	return cached_file(
 		directory,
-		() => file_name_of(name, notes),
+		() => file_name_of(name, [notes, SAMPLE_RATE]),
 		() => wav_of(run_board_sound_synth.samples_of(notes, SAMPLE_RATE), SAMPLE_RATE),
 	)
 }
 
-// Rendered samples' WAV path at their own rate (joshuafolkken/kit#8365), named after the WAV's bytes:
-// the same samples reuse their file and different ones get another.
-function cached_samples(
-	name: string,
-	samples: Int16Array,
-	sample_rate: number,
-	directory = usage_state_path.sounds(),
-): string | undefined {
-	const wav = wav_of(samples, sample_rate)
-	const digest = createHash('sha256').update(wav).digest('hex').slice(0, DIGEST_LENGTH)
+// The sound's WAV in its own rate (joshuafolkken/kit#8365), as bytes; none for a silent rendering.
+function sampled_wav(sound: SampledSound): Buffer | undefined {
+	const samples = sound.render()
 
-	return cached_file(
-		directory,
-		() => `${name}-${digest}.wav`,
-		() => wav,
-	)
+	return samples === undefined ? undefined : wav_of(samples, sound.sample_rate)
 }
 
-// The sound's WAV path (`cached_samples`), its samples rendered, built into a WAV and hashed on the
-// first call only: later calls with the same directory, name, key and rate reuse the path. A path that
-// could not be written is not kept, so the next call tries again.
+// The sound's WAV path, named by its name, key and rate (`file_name_of`): a file already there is
+// returned unrendered, and a missing one is rendered and written. Later calls with the same directory,
+// name, key and rate reuse the path. A path that could not be written is not kept, so the next call
+// tries again.
 function resolved_samples(
 	sound: SampledSound,
 	directory = usage_state_path.sounds(),
 ): string | undefined {
-	const memo_key = JSON.stringify([directory, sound.name, sound.key, sound.sample_rate])
+	const { name, key, sample_rate } = sound
+	const memo_key = JSON.stringify([directory, name, key, sample_rate])
 	const known = resolved_paths.get(memo_key)
 
 	if (known !== undefined) return known
-
-	const target = cached_samples(sound.name, sound.render(), sound.sample_rate, directory)
+	const target = cached_file(
+		directory,
+		() => file_name_of(name, [name, key, sample_rate]),
+		() => sampled_wav(sound),
+	)
 
 	if (target !== undefined) resolved_paths.set(memo_key, target)
 
@@ -198,7 +191,6 @@ function rate_of(file: string): number {
 const run_board_sound_wav = {
 	SAMPLE_RATE,
 	HEADER_BYTES,
-	cached_samples,
 	cached_wav,
 	rate_of,
 	resolved_samples,

@@ -53,25 +53,14 @@ function cached_wav(name: string, notes: ReadonlyArray<Note>): string | undefine
 	}))
 }
 
+// A silent rendering plays as no samples (`run-board-web-audio.ts` makes it one silent frame).
 function resolved_samples(sound: SampledSound): string | undefined {
 	const { name, key, sample_rate } = sound
 
 	return key_of(name, JSON.stringify([name, key, sample_rate]), () => ({
 		sample_rate,
-		samples: once(sound.render),
+		samples: once(() => sound.render() ?? new Int16Array()),
 	}))
-}
-
-function cached_samples(
-	name: string,
-	samples: Int16Array,
-	sample_rate: number,
-): string | undefined {
-	const key = `${KEY_PREFIX}${name}:${String(sounds.size)}:samples`
-
-	sounds.set(key, { sample_rate, samples: () => samples })
-
-	return key
 }
 
 function rate_of(key: string): number {
@@ -85,7 +74,6 @@ function sound_of(key: string): WebSound | undefined {
 
 const run_board_sound_wav = {
 	SAMPLE_RATE,
-	cached_samples,
 	cached_wav,
 	rate_of,
 	resolved_samples,
