@@ -128,15 +128,18 @@ function readied(run: ThemeRun, trill: SpinPorts['typing_sound'], at_ms: number)
 	run_board_theme_notice_sound.warm_events(run, trill, at_ms)
 }
 
-// Whether the frame at `at_ms` would render a sound (`readied`, run as a probe): it then draws the
-// preparing mark.
+// Whether the frame at `at_ms` is a theme's first showing whose preparation would render a sound
+// (`readied`, run as a probe): it then draws the preparing mark, and renders on the next frame. A
+// sound a theme already shown needs later — a ROW or PROGRESS of a new length, a part — renders in its
+// own frame's `before_write`, with no mark and no wait, so it starts with the frame that shows it.
 function is_preparing(ports: SpinPorts, at_ms: number): boolean {
 	const run = themed_run(ports)
+	const trill = ports.typing_sound
 
-	if (run === undefined) return false
+	if (run === undefined || trill?.is_first_showing?.() !== true) return false
 
 	return run_board_sound_wav.would_render(() => {
-		readied(run, ports.typing_sound, at_ms)
+		readied(run, trill, at_ms)
 	})
 }
 

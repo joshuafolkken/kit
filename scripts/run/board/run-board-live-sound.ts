@@ -208,6 +208,7 @@ function voicer(typing: TypingSound, shown: Shown, voice: Voice): Shown {
 interface Readied {
 	preparing: () => boolean
 	warm_theme: () => void
+	is_first_showing: () => boolean
 }
 
 // The shown theme's own sounds made ready once per showing, and whether doing so would render — the
@@ -232,6 +233,7 @@ function readied(shown: Shown, voice: Voice, board: Warming): Readied {
 			// A probe renders nothing, so the theme is not ready after one.
 			if (!run_board_sound_wav.is_probing()) voice.warmed = theme
 		},
+		is_first_showing: () => shown() !== voice.warmed,
 	}
 }
 
