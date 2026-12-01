@@ -1,0 +1,7 @@
+{
+	"growth": {
+		"scripts.code_lines": 6
+	},
+	"reason": "A producer whose install is refused needs the refusal to name the one form that passes; the hook builds that hint",
+	"date": "2026-12-01"
+}

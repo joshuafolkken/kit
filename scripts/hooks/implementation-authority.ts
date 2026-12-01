@@ -193,6 +193,17 @@ function is_producer_work(raw_payload: string, cwd: string): boolean {
 	return is_allowed && is_producer_worktree_shell(raw_payload, cwd)
 }
 
+// **A refused install names the one form that passes** (joshuafolkken/kit#9280): a producer whose
+// install carried a log redirect and a chain read only the hand-off, and stopped for a person.
+const INSTALL = /\bpnpm\s+install\b/u
+const INSTALL_ALONE = ` A producer installs its worktree's locked dependencies with \`${FROZEN_INSTALL}\` as the whole command: no other argument, \`cd\`, chain, pipe or redirect.`
+
+function install_hint(raw_payload: string, cwd: string): string {
+	const command = time_shell.bash_command(hook_tool_payload.parse(raw_payload)?.tool_input)
+
+	return INSTALL.test(command) && is_producer_worktree_shell(raw_payload, cwd) ? INSTALL_ALONE : ''
+}
+
 function unverified_rule(raw_payload: string, cwd: string): string | undefined {
 	return is_producer_work(raw_payload, cwd) ? undefined : unverified_write(raw_payload)
 }
@@ -217,7 +228,7 @@ function reason(
 	const rule = unverified_rule(raw_payload, context.cwd)
 	if (rule === undefined) return undefined
 
-	return `${scope}${HANDOFF}${UNKNOWN}${MATCHED}${rule}.`
+	return `${scope}${HANDOFF}${UNKNOWN}${MATCHED}${rule}.${install_hint(raw_payload, context.cwd)}`
 }
 
 function is_producer(agent_type: string): boolean {
