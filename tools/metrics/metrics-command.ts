@@ -23,8 +23,9 @@ import { prose_density, type ProseTotals } from './prose-density'
 // `josh metrics [--accept --reason "<why>"]` — the I/O around `metrics-logic.ts` and
 // `metrics-ratchet.ts`: enumerate the files, count them, print the totals, and hold them to the same
 // totals measured on the merge-base (`metrics-base.ts`). It is a step of `josh gate`: a total that
-// grew fails it, and `--accept` records the growth and its reason in the issue's own approval file —
-// or `--expect` declares it there before it grows (`metrics-expect.ts`).
+// grew fails it, and `--accept` records the growth and its reason in the owner's approval file, an
+// issue's or a wip branch's (`metrics-approval.ts`) — or `--expect` declares it there before it grows
+// (`metrics-expect.ts`).
 // The durations beside the totals are held to this machine's own baseline, with a tolerance
 // (`metrics-durations.ts`).
 //
@@ -317,7 +318,7 @@ async function accept_totals(root: string, metrics: Metrics, reason: string): Pr
 	return record_growth(root, owner, { ...(await readings_at(root, commit, metrics)), reason })
 }
 
-// The `--expect` form: the declared growth written as the issue's approval before any growth exists
+// The `--expect` form: the declared growth written as the owner's approval before any growth exists
 // (`metrics-expect.ts`).
 async function expect_totals(root: string, expectation: Expectation): Promise<number> {
 	const commit = await metrics_base.resolve_commit()
