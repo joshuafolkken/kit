@@ -1,5 +1,5 @@
 /// <reference lib="dom" />
-import type { WebSound } from './run-board-web-sound-wav'
+import type { Decoded } from './run-board-sound-wav'
 
 // joshuafolkken/kit#9182: the browser's audio output for the board's sounds
 // (`run-board-web-sound-player.ts`): each sound's samples made into a WebAudio buffer once and played,
@@ -10,7 +10,7 @@ import type { WebSound } from './run-board-web-sound-wav'
 // One sound to play: the key its buffer is kept under, the sound, and who is told as it ends by itself.
 interface Play {
 	key: string
-	sound: WebSound
+	sound: Decoded
 	is_loop: boolean
 	ended: () => void
 }
@@ -72,7 +72,7 @@ function buffer_of(context: AudioContext, heard: Play): AudioBuffer {
 	const known = STATE.buffers.get(heard.key)
 
 	if (known !== undefined) return known
-	const samples = heard.sound.samples()
+	const { samples } = heard.sound
 	const buffer = context.createBuffer(1, Math.max(1, samples.length), heard.sound.sample_rate)
 	const channel = buffer.getChannelData(0)
 

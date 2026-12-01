@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { run_board_sound_sources } from '#scripts/run/board/run-board-sound-sources'
 import { run_board_web_asset } from '#scripts/run/board/run-board-web-asset'
 import { build, type OnResolveArgs, type OutputFile, type Plugin, type PluginBuild } from 'esbuild'
 import { source_recorder } from './build-hooks'
@@ -31,14 +32,17 @@ const STAND_INS: ReadonlyMap<string, string> = new Map([
 	['node:util', 'run-board-web-style-text.ts'],
 	['node:tty', NODE_STAND_IN],
 	['buffer', NODE_STAND_IN],
-	['./run-board-sound-wav', 'run-board-web-sound-wav.ts'],
+	['./run-board-sound-store', 'run-board-web-sound-store.ts'],
 	['./run-board-sound-player', 'run-board-web-sound-player.ts'],
 ])
 const NODE_PREFIX = 'node:'
-// The specifiers a stand-in may answer: Node's own, `buffer`, and the board's two sound modules.
+// The specifiers a stand-in may answer: Node's own, `buffer`, and the board's sound store and player.
 // esbuild compiles a plugin filter as a Go regexp, which rejects the `u` flag.
 // eslint-disable-next-line require-unicode-regexp
-const BOUNDARY = /^(node:|buffer$|\.\/run-board-sound-(wav|player)$)/
+const BOUNDARY = /^(node:|buffer$|\.\/run-board-sound-(store|player)$)/
+// The define the browser's sound store reads the sources' digest by (`run-board-web-sound-store.ts`):
+// the sound cache names a sound by it, and a browser cannot read the sources.
+const SOURCES_DIGEST_DEFINE = 'process.env.JOSH_SOUND_SOURCES'
 
 type Resolved = { path: string } | { errors: Array<{ text: string }> } | undefined
 // What of an import the boundary reads.
@@ -91,6 +95,7 @@ async function build_board_web(
 		minify: true,
 		legalComments: 'none',
 		inject: [PROCESS_STAND_IN],
+		define: { [SOURCES_DIGEST_DEFINE]: JSON.stringify(run_board_sound_sources.digest()) },
 		write: false,
 		plugins: [node_boundary(), source_recorder(sources, unchanged)],
 	})

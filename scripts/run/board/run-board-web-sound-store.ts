@@ -1,0 +1,248 @@
+/// <reference lib="dom" />
+import { run_board_sound_name } from './run-board-sound-name'
+
+// The browser's store for the board's sound cache, in place of `run-board-sound-store.ts` where the
+// view is bundled for one (`scripts/build/build-board-web.ts`): the cache above it
+// (`run-board-sound-wav.ts`) is the terminal's own, so a sound is named, probed, rendered and reused
+// alike; only where its WAV is kept differs. Here a sound's handle is a key (`KEY_PREFIX` and its
+// name) the browser's player (`run-board-web-sound-player.ts`) asks back for its samples.
+//
+// **Kept across page loads in IndexedDB**, as a terminal keeps its files across restarts. The cache's
+// callers are synchronous — a probe runs inside a frame — and IndexedDB is not, so the page reads the
+// index of stored names before its board starts (`open`): whether a sound is there is then answered
+// from memory. A stored sound's bytes are read the first time it is used, which the theme's
+// preparation does ahead of its first play; a play that comes first waits for them
+// (`when_loaded`). A rendered sound is kept in memory at once and written to IndexedDB after,
+// never holding a frame.
+//
+// **Any failure falls back to memory alone**, silently: no IndexedDB (private browsing, blocked
+// storage), a database that will not open or is blocked, a quota exceeded, an evicted entry. The
+// first failed write or read turns the database off for the page, so nothing retries in a loop.
+
+const KEY_PREFIX = 'web-sound:'
+const DATABASE = 'josh-run-board-sounds'
+const VERSION = 1
+// Each sound's last use, by its name; and its WAV bytes, by its name.
+const USES = 'uses'
+const SOUNDS = 'sounds'
+// The digest of the sources that render the sounds, built into the bundle (`build-board-web.ts`);
+// the bundle and its digest are built together, so a sound's name changes with its code.
+const SOURCES_DIGEST = process.env['JOSH_SOUND_SOURCES'] ?? 'none'
+
+interface State {
+	database: IDBDatabase | undefined
+	// Every stored sound's name and last use, read at `open`.
+	uses: Map<string, number>
+	// The WAVs at hand: rendered on this page, or read from the database.
+	bytes: Map<string, Uint8Array>
+	loading: Map<string, Promise<void>>
+	// The names whose use this page has recorded already.
+	touched: Set<string>
+}
+
+const state: State = {
+	database: undefined,
+	uses: new Map(),
+	bytes: new Map(),
+	loading: new Map(),
+	touched: new Set(),
+}
+
+function name_of(handle: string): string {
+	return handle.slice(KEY_PREFIX.length)
+}
+
+// The database given up for this page: every sound then lives in memory alone.
+function given_up(): void {
+	state.database?.close()
+	state.database = undefined
+}
+
+// A request's result, or undefined where it fails.
+async function settled<T>(request: IDBRequest<T>): Promise<T | undefined> {
+	return await new Promise((resolve) => {
+		request.addEventListener('success', () => {
+			resolve(request.result)
+		})
+		request.addEventListener('error', () => {
+			resolve(undefined)
+		})
+	})
+}
+
+// A write or delete in `stores`, the database given up where it fails.
+function changed(
+	stores: ReadonlyArray<string>,
+	change: (transaction: IDBTransaction) => void,
+): void {
+	try {
+		const transaction = state.database?.transaction([...stores], 'readwrite')
+
+		if (transaction === undefined) return
+		transaction.addEventListener('error', given_up)
+		transaction.addEventListener('abort', given_up)
+		change(transaction)
+	} catch {
+		given_up()
+	}
+}
+
+function upgraded(database: IDBDatabase): void {
+	if (!database.objectStoreNames.contains(USES)) database.createObjectStore(USES)
+	if (!database.objectStoreNames.contains(SOUNDS)) database.createObjectStore(SOUNDS)
+}
+
+async function opened(): Promise<IDBDatabase | undefined> {
+	const request = indexedDB.open(DATABASE, VERSION)
+
+	request.addEventListener('upgradeneeded', () => {
+		upgraded(request.result)
+	})
+	request.addEventListener('blocked', () => {
+		request.result.close()
+	})
+
+	return await settled(request)
+}
+
+function indexed_one(name: unknown, used_ms: unknown): void {
+	if (typeof name === 'string' && typeof used_ms === 'number') state.uses.set(name, used_ms)
+}
+
+// Every stored sound's name and last use read into memory.
+async function indexed(database: IDBDatabase): Promise<void> {
+	const store = database.transaction(USES).objectStore(USES)
+	const [names = [], uses = []] = await Promise.all([
+		settled(store.getAllKeys()),
+		settled(store.getAll()),
+	])
+
+	for (const [index, name] of names.entries()) indexed_one(name, uses[index])
+}
+
+// The page's database opened and its index read; none where IndexedDB is missing or refuses.
+async function open(): Promise<void> {
+	try {
+		const database = await opened()
+
+		if (database === undefined) return
+		database.addEventListener('versionchange', given_up)
+		state.database = database
+		await indexed(database)
+	} catch {
+		given_up()
+	}
+}
+
+// A sound's handle within the browser's one scope.
+function handle_of(_scope: string, file: string): string {
+	return `${KEY_PREFIX}${file}`
+}
+
+function has(handle: string): boolean {
+	const name = name_of(handle)
+
+	return state.bytes.has(name) || state.uses.has(name)
+}
+
+// A stored sound's bytes read into memory, once; a read that fails gives the database up and leaves
+// the sound to be rendered the next time it is resolved.
+async function load(name: string): Promise<void> {
+	try {
+		const store = state.database?.transaction(SOUNDS).objectStore(SOUNDS)
+		const wav: unknown = store === undefined ? undefined : await settled(store.get(name))
+
+		if (wav instanceof Uint8Array) state.bytes.set(name, wav)
+		else state.uses.delete(name)
+	} catch {
+		state.uses.delete(name)
+		given_up()
+	}
+}
+
+async function loading(name: string): Promise<void> {
+	const known = state.loading.get(name)
+
+	if (known !== undefined) {
+		await known
+
+		return
+	}
+
+	const started = load(name)
+
+	state.loading.set(name, started)
+
+	await started
+}
+
+// A sound reused: its bytes read where they are not at hand, its last use recorded once a page.
+function used(handle: string): void {
+	const name = name_of(handle)
+
+	if (!state.bytes.has(name)) void loading(name)
+	if (state.touched.has(name)) return
+	state.touched.add(name)
+	changed([USES], (transaction) => {
+		transaction.objectStore(USES).put(Date.now(), name)
+	})
+}
+
+// A rendered sound kept in memory now, and stored after.
+function write(handle: string, wav: Uint8Array): void {
+	const name = name_of(handle)
+
+	state.bytes.set(name, wav)
+	state.touched.add(name)
+	changed([USES, SOUNDS], (transaction) => {
+		transaction.objectStore(SOUNDS).put(wav, name)
+		transaction.objectStore(USES).put(Date.now(), name)
+	})
+}
+
+// The first `bytes` of a sound at hand; none where it is not (its rate then reads as 0).
+function head_of(handle: string, bytes: number): Uint8Array {
+	return state.bytes.get(name_of(handle))?.subarray(0, bytes) ?? new Uint8Array(bytes)
+}
+
+// The WAV `handle` names, at hand; none where it is not.
+function bytes_of(handle: string): Uint8Array | undefined {
+	return state.bytes.get(name_of(handle))
+}
+
+// The moment the sound `key` names is at hand: at once, or once its bytes are read.
+async function when_loaded(key: string): Promise<void> {
+	await state.loading.get(name_of(key))
+}
+
+// The stored sounds no board has used for a while deleted (`run-board-sound-name.ts`, the terminal's
+// rule), off the frame path; a sound in use on this page is kept.
+function prune(now_ms = Date.now()): void {
+	const stale = [...state.uses].filter(
+		([name, used_ms]) => !state.touched.has(name) && run_board_sound_name.is_stale(used_ms, now_ms),
+	)
+
+	for (const [name] of stale) state.uses.delete(name)
+	changed([USES, SOUNDS], (transaction) => {
+		for (const [name] of stale) {
+			transaction.objectStore(USES).delete(name)
+			transaction.objectStore(SOUNDS).delete(name)
+		}
+	})
+}
+
+const run_board_sound_store = {
+	handle_of,
+	has,
+	head_of,
+	open,
+	prune,
+	scope: (): string => '',
+	bytes_of,
+	sources_digest: (): string => SOURCES_DIGEST,
+	used,
+	when_loaded,
+	write,
+}
+
+export { run_board_sound_store }
