@@ -48,28 +48,44 @@ function wave_value(wave: Wave, phase: number): number {
 	return 1 - TRIANGLE_SLOPE * Math.abs(((phase + QUARTER_CYCLE) % 1) - HALF_CYCLE)
 }
 
+// The edge fade's length in samples.
+const FADE_COUNT = count_of(FADE_MS)
+
+// `count` samples of silence, sized and filled at once: `Array.from` walks an array-like element by
+// element, a large share of a render.
+function silence_of(count: number): Array<number> {
+	// eslint-disable-next-line unicorn/no-new-array -- sized and filled at once, see above
+	return new Array<number>(count).fill(0)
+}
+
+function silence(ms: number): Array<number> {
+	return silence_of(count_of(ms))
+}
+
 // The gain at sample `index` of `count`: faded in and out at the edges, dying away by `decay`.
 function gain_at(index: number, count: number, decay: number | undefined): number {
-	const fade = count_of(FADE_MS)
-	const edge = Math.max(0, Math.min(1, index / fade, (count - 1 - index) / fade))
+	const edge = Math.max(0, Math.min(1, index / FADE_COUNT, (count - 1 - index) / FADE_COUNT))
 
 	return decay === undefined ? edge : edge * Math.exp(-index / decay)
 }
 
-// A tone's samples; its phase runs on, so a glide sweeps without a jump.
+// A tone's samples; its phase runs on, so a glide sweeps without a jump. Plain loops over a sized
+// array: the samples are computed as they always were, without a callback per sample.
 function tone(spec: Tone): Array<number> {
 	const count = count_of(spec.ms)
 	const to_hz = spec.to_hz ?? spec.hz
 	const decay = spec.decay_ms === undefined ? undefined : count_of(spec.decay_ms)
+	const out = silence_of(count)
 	let phase = 0
 
-	return Array.from({ length: count }, (_, index) => {
+	for (let index = 0; index < count; index += 1) {
 		const hz = spec.hz + ((to_hz - spec.hz) * index) / count
 
 		phase = (phase + hz / SAMPLE_RATE) % 1
+		out[index] = wave_value(spec.wave, phase) * gain_at(index, count, decay)
+	}
 
-		return wave_value(spec.wave, phase) * gain_at(index, count, decay)
-	})
+	return out
 }
 
 // A burst of noise `ms` long dying away by `decay_ms`, the same burst for the same `seed`.
@@ -77,23 +93,24 @@ function noise(ms: number, decay_ms: number, seed: number): Array<number> {
 	const random = run_board_sound_click.seeded(seed)
 	const count = count_of(ms)
 	const decay = count_of(decay_ms)
+	const out = silence_of(count)
 
-	return Array.from({ length: count }, (_, index) => {
-		return (random() * NOISE_SPAN - 1) * gain_at(index, count, decay)
-	})
-}
+	for (let index = 0; index < count; index += 1) {
+		out[index] = (random() * NOISE_SPAN - 1) * gain_at(index, count, decay)
+	}
 
-function silence(ms: number): Array<number> {
-	return Array.from({ length: count_of(ms) }, () => 0)
+	return out
 }
 
 // Two parts sounding together, `weight` the share of the second.
 function mixed(first: Array<number>, second: Array<number>, weight: number): Array<number> {
-	const length = Math.max(first.length, second.length)
+	const out = silence_of(Math.max(first.length, second.length))
 
-	return Array.from({ length }, (_, index) => {
-		return (first[index] ?? 0) * (1 - weight) + (second[index] ?? 0) * weight
-	})
+	for (let index = 0; index < out.length; index += 1) {
+		out[index] = (first[index] ?? 0) * (1 - weight) + (second[index] ?? 0) * weight
+	}
+
+	return out
 }
 
 // `part` cut or padded with silence to `ms`.
@@ -112,12 +129,17 @@ function loudest(samples: Array<number>): number {
 	return top
 }
 
-// The samples scaled so their loudest reaches `peak` of full scale.
-function pcm(samples: Array<number>, peak: number): Int16Array {
-	const top = loudest(samples)
+// The samples scaled so their loudest reaches `peak` of full scale; `top` their loudest where the
+// caller has it already.
+function pcm(samples: Array<number>, peak: number, top = loudest(samples)): Int16Array {
 	const scale = top === 0 ? 0 : (peak * run_board_sound_synth.FULL_SCALE) / top
+	const out = new Int16Array(samples.length)
 
-	return Int16Array.from(samples, (value) => Math.round(value * scale))
+	for (const [index, sample] of samples.entries()) {
+		out[index] = Math.round(sample * scale)
+	}
+
+	return out
 }
 
 // The voice's WAV path, written once under the sounds directory.
@@ -163,6 +185,7 @@ const run_board_sound_shape = {
 	noise,
 	pcm,
 	silence,
+	silence_of,
 	tone,
 	voice_wav,
 }

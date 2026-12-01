@@ -5,7 +5,7 @@ import { run_board_sound_shape, type Tone } from './run-board-sound-shape'
 // samples a theme already renders, layered where several sound at once; a bed is a pulse train (and an
 // optional drone) whose pitch and pace move across its length. Every voice is computed, none recorded.
 
-const { noise, silence, tone, SAMPLE_RATE } = run_board_sound_shape
+const { noise, silence, silence_of, tone, SAMPLE_RATE } = run_board_sound_shape
 
 type Segment =
 	| { tone: Tone }
@@ -73,8 +73,7 @@ function add_into(out: Array<number>, part: ReadonlyArray<number>, start: number
 // A sound's samples: its layers summed.
 function sound_samples(sound: Sound): Array<number> {
 	const layers = sound.layers.map((layer) => layer.flatMap((segment) => segment_samples(segment)))
-	const length = Math.max(0, ...layers.map((layer) => layer.length))
-	const out = Array.from({ length }, () => 0)
+	const out = silence_of(Math.max(0, ...layers.map((layer) => layer.length)))
 
 	for (const layer of layers) add_into(out, layer, 0)
 

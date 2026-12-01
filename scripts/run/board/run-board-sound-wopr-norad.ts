@@ -13,7 +13,7 @@ import { run_board_theme_wopr_parts } from './run-board-theme-wopr-parts'
 // tic-tac-toe ends on and the tick of the code spinning. Every voice is computed, none recorded.
 
 const { scaled } = run_board_sound_score
-const { SAMPLE_RATE, silence } = run_board_sound_shape
+const { SAMPLE_RATE, silence, silence_of } = run_board_sound_shape
 const { add_into, rest, sample_at } = run_board_sound_voice
 const { BUILD_GAP_TICKS, GAME, build_cues, flat_note, note_samples, sound_of } =
 	run_board_sound_wopr
@@ -153,7 +153,9 @@ function low_passed(signal: ReadonlyArray<number>, hz: number): Array<number> {
 // Noise under the rumble's ceiling, `count` samples, at the rumble's level.
 function rumble(count: number): Array<number> {
 	const random = run_board_sound_click.seeded(ROOM.seed)
-	let signal = Array.from({ length: count }, () => random() * NOISE_SPAN - 1)
+	let signal = silence_of(count)
+
+	for (let index = 0; index < count; index += 1) signal[index] = random() * NOISE_SPAN - 1
 
 	for (let pole = 0; pole < ROOM.poles; pole++) signal = low_passed(signal, ROOM.rumble_hz)
 

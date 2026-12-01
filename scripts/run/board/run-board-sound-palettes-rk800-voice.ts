@@ -16,23 +16,25 @@ import { run_board_sound_voice, type Segment, type Sound } from './run-board-sou
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
 const { hiss, rest, sound_samples } = run_board_sound_voice
-const { tone } = run_board_sound_shape
+const { silence_of, tone } = run_board_sound_shape
 
 // A partial of a sound: its pitch and its strength beside the sound's strongest.
 type Partial = readonly [hz: number, strength: number]
 // A part of a compound sound: when it starts, how loud it is beside the loudest part, and the sound.
 type Part = readonly [at_ms: number, level: number, sound: Sound]
 
+// The parts summed sample by sample, in their order.
 function summed(parts: ReadonlyArray<ReadonlyArray<number>>): Array<number> {
-	const length = Math.max(0, ...parts.map((part) => part.length))
+	const out = silence_of(Math.max(0, ...parts.map((part) => part.length)))
 
-	return Array.from({ length }, (_, index) => {
+	for (let index = 0; index < out.length; index += 1) {
 		let sum = 0
 
 		for (const part of parts) sum += part[index] ?? 0
+		out[index] = sum
+	}
 
-		return sum
-	})
+	return out
 }
 
 // A sound of one layer of computed samples.

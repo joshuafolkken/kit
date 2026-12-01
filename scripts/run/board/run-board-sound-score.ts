@@ -274,7 +274,7 @@ function track_pcm(render: () => Array<number>): Int16Array {
 	const samples = render()
 	const top = loudest(samples)
 
-	return top === 0 ? new Int16Array() : pcm(samples, Math.min(top, TRACK_LIMIT))
+	return top === 0 ? new Int16Array() : pcm(samples, Math.min(top, TRACK_LIMIT), top)
 }
 
 // A track's WAV, named by its name and key before it is rendered, so a file already written is
