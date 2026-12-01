@@ -4,8 +4,9 @@ import string_width from 'string-width'
 // The cells a served board's xterm.js gives each character, taken from the board's own measure
 // (`string-width`, grapheme by grapheme, as `run-board-cells-ansi.ts` places them), so the browser lays a
 // line out in the columns the board counted. xterm.js's Unicode 11 table counts an emoji newer than
-// Unicode 11 (`🪢` U+1FAA2, `🪫` U+1FAAB) one cell where the board counts two, which shifted the rest of
-// its line one column.
+// Unicode 11 (U+1FAA2 KNOT, say, in an Issue title) one cell where the board counts two, and a compound
+// emoji (a ZWJ sequence, a skin tone) one cell a code point, which shifted the rest of its line. The
+// board's own glyphs are the same width in both (`run-board-glyph-widths.test.ts`).
 //
 // xterm.js asks a width provider one code point at a time, handing back the properties it gave the code
 // point before (`charProperties`). Those properties carry, beside the width and whether the code point

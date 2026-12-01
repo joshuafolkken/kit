@@ -56,6 +56,7 @@ const page: Page = {
 		write: () => undefined,
 		onData: () => undefined,
 		onBinary: () => undefined,
+		unicode: { activeVersion: '6', register: () => undefined },
 	},
 	socket_url: 'wss://stub',
 	store: { key: 'josh-run-board', version: 1 },

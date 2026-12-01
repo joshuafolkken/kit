@@ -182,7 +182,7 @@ A missing or broken file opens every section; an unknown section name is dropped
 
 `⌛ queued` lists the rows in the order `backlog:plan --waves` plays them, with no wave headings: a batch starts each row once a lane and its declared paths are free, so the icon a row leads with is what it waits on. An epic's children stay gathered under the epic.
 
-The `⌛ queued` and `🔗 waiting` headings count their rows, an epic's children counted and its own line not, then the priorities among them: `⌛ queued 18 (🔺 2)`, `🪢 waiting 17 (🚨 1 🔺 9)`. A heading with no priority row draws its count alone, never `(🔺 0)`.
+The `⌛ queued` and `🎀 waiting` headings count their rows, an epic's children counted and its own line not, then the priorities among them: `⌛ queued 18 (🔺 2)`, `🎀 waiting 17 (🚨 1 🔺 9)`. A heading with no priority row draws its count alone, never `(🔺 0)`.
 
 The `⌛ queued` heading ends, open or folded, on `⏳ ⠋` while a plan read is in flight (a live terminal only) and `🕘 3′05″` the saved plan's age while the plan drawn is a saved one: `⏳ ⠋  🕘 3′05″` with both. Wargames draws them `HD` and `AG`. A board with no `⌛ queued` heading draws neither.
 
