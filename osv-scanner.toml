@@ -9,3 +9,11 @@
 id = "GHSA-fc5q-39xc-vjpf"
 ignoreUntil = 2026-12-02
 reason = "No patched picomatch exists; dev-only dependency with repository-controlled globs (#7839)"
+
+# cross-spawn 7.0.6 (GHSA-ghv9-86vm-4v8m) affects only Windows launches through `cmd.exe`; it reaches kit
+# only through eslint 10.15.0 (devDependencies). Decision: owner instruction on #9259.
+# The real fix is #9257 (cross-spawn >= 7.1.0); delete this entry there.
+[[IgnoredVulns]]
+id = "GHSA-ghv9-86vm-4v8m"
+ignoreUntil = 2026-12-02T18:50:00Z
+reason = "Windows cmd.exe launches only; dev-only dependency via eslint; fixed by upgrading cross-spawn in #9257 (#9259)"
