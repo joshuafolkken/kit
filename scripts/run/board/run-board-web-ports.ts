@@ -1,3 +1,4 @@
+import type { IUnicodeHandling } from '@xterm/xterm'
 import { run_board_icons } from './run-board-icons'
 import { run_board_keys, type Controls, type KeyInput } from './run-board-keys'
 import { run_board_paint } from './run-board-paint'
@@ -21,10 +22,12 @@ import type { Hello } from './run-board-wire-message'
 // with (`run-board-tick-shown.ts`). Nothing is read here: a read the board would take is the
 // server's, and no setting leaves the page.
 
-// What the board needs of the page's terminal (xterm.js).
+// What the board needs of the page's terminal (xterm.js): its `unicode` takes the board's measure
+// (`run-board-web-widths.ts`).
 interface PageTerminal {
 	readonly cols: number
 	readonly rows: number
+	readonly unicode: Pick<IUnicodeHandling, 'activeVersion' | 'register'>
 	write: (data: string) => void
 	onData: (listener: (data: string) => void) => unknown
 	onBinary: (listener: (data: string) => void) => unknown

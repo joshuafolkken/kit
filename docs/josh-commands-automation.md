@@ -895,7 +895,8 @@ pnpm josh producer:brief theme --tests-now-quote "テストと gate も"   # the
 **Options:**
 
 - `--tests-now-quote <words>` — the user's own words asking for the tests and the gate now; anything else is refused.
-- `--finish-quote <words>` — the user's own words calling for the finish; anything else is refused.
+- `--finish-quote <words>` — the user's own words calling for the finish; anything else is refused. Without --carry the finish hands the branch over unverified.
+- `--carry` — after --finish-quote: the finish runs the whole-tree gate and the review and records the verdict for the run.
 
 <!-- /usage -->
 

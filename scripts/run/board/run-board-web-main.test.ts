@@ -1,5 +1,7 @@
+import type { IUnicodeVersionProvider } from '@xterm/xterm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Page } from './run-board-web-ports'
+import { run_board_web_widths } from './run-board-web-widths'
 import { run_board_wire_message } from './run-board-wire-message'
 
 // joshuafolkken/kit#9182: the browser bundle's entry — its socket says `draw` as it opens and nothing
@@ -14,6 +16,16 @@ const OUTDATED = 'run:board was updated: reload the page to draw it'
 type Listener = (event: { data?: unknown }) => void
 
 const sockets: Array<StubSocket> = []
+// The width table the page's terminal lays its cells out by as each socket is made, and the
+// providers registered with it.
+const versions_at_connect: Array<string> = []
+const providers: Array<IUnicodeVersionProvider> = []
+const unicode: Page['terminal']['unicode'] = {
+	activeVersion: '6',
+	register: (provider) => {
+		providers.push(provider)
+	},
+}
 
 class StubSocket {
 	static readonly OPEN = OPEN
@@ -23,6 +35,7 @@ class StubSocket {
 
 	constructor() {
 		sockets.push(this)
+		versions_at_connect.push(unicode.activeVersion)
 	}
 
 	send(text: string): void {
@@ -56,6 +69,7 @@ const page: Page = {
 		write: () => undefined,
 		onData: () => undefined,
 		onBinary: () => undefined,
+		unicode,
 	},
 	socket_url: 'wss://stub',
 	store: { key: 'josh-run-board', version: 1 },
@@ -80,6 +94,13 @@ afterAll(() => {
 })
 
 describe('run_board_web_main', () => {
+	it('lays the terminal out by the board’s measure before the socket connects', () => {
+		const { PROVIDER } = run_board_web_widths
+
+		expect(providers).toStrictEqual([PROVIDER])
+		expect(versions_at_connect).toStrictEqual([PROVIDER.version])
+	})
+
 	it('says draw as the socket opens, and nothing else', () => {
 		const [socket] = sockets
 

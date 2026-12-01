@@ -108,7 +108,7 @@ describe('run_board_render counted rules', () => {
 	it('says how many rows each counted section holds while it is open', () => {
 		const rules = rules_of(frame())
 
-		for (const label of ['📌 findings 1', '⌛ queued 2', '🪢 waiting 1', '✅ done 1']) {
+		for (const label of ['📌 findings 1', '⌛ queued 2', '🎀 waiting 1', '✅ done 1']) {
 			expect(rules.some((line) => line.startsWith(`── ${label} ─`))).toBe(true)
 		}
 	})

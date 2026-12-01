@@ -21,6 +21,10 @@ words:
   - inputmode
   - vmin
   - webgl
+  - wcwidth
+  # The emoji sequence of a digit, VS16 and the enclosing keycap mark, one the served board's width
+  # provider joins into one grapheme.
+  - keycap
   - overlined
   - RRGGBB
   # Cloudflare's quick-tunnel domain, a served board's default allowed name (#9232).

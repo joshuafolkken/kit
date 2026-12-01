@@ -16,6 +16,9 @@ import { turn_filings } from './turn-filings'
 
 const NO_PROMPT = ''
 const HUMAN_ORIGIN = 'human'
+// The origins of an automated notice: a background task's completion notification and a subagent's
+// hand-back. A skill body (`isMeta`) or a Codex harness line is not one.
+const NOTICE_ORIGINS: ReadonlySet<string> = new Set(['task-notification', 'peer'])
 // How far back a prompt off the tail is looked for — a bound on one hook's read, not the whole of a
 // long run's transcript, which grows past it (`transcript-tail.ts`; joshuafolkken/kit#7781). A call's
 // prompt is looked for this far before the call's line, wherever that line is (`call_reach`).
@@ -56,17 +59,33 @@ function person_text(line: string): string | undefined {
 	return time_reported_failure.result_text(person.message.content)
 }
 
+// The prompt line that opened this turn, whoever wrote it.
+function turn_opener(tail: string): string | undefined {
+	return tail
+		.split('\n')
+		.map((line) => codex_prompt.normalize(line))
+		.findLast((line) => turn_filings.is_prompt_line(line))
+}
+
 // **The prompt that opened this turn, when a person typed it** — '' when the harness opened it (a task
 // notification, a subagent's hand-back), so a question asked turns ago does not answer for a stop the
 // run reached on its own since (`stop-decision.ts` → `is_question`).
 function turn_prompt(tail: string): string {
-	const opener = tail
-		.split('\n')
-		.map((line) => codex_prompt.normalize(line))
-		.findLast((line) => turn_filings.is_prompt_line(line))
+	const opener = turn_opener(tail)
 	if (opener === undefined) return NO_PROMPT
 
 	return person_text(opener) ?? NO_PROMPT
+}
+
+// **This turn was opened by an automated notice, not the person** — a task notification or a subagent's
+// hand-back, read off the opener's `origin`. False when no opener is on the tail.
+function is_notice_turn(tail: string): boolean {
+	const opener = turn_opener(tail)
+	if (opener === undefined) return false
+	const parsed = PROMPT_LINE_SCHEMA.safeParse(json_value.parse_or_undefined(opener))
+	const kind = parsed.data?.origin?.kind
+
+	return typeof kind === 'string' && NOTICE_ORIGINS.has(kind)
 }
 
 // **The person's last prompt on the tail**, past what the harness wrote after it (a skill body, a task
@@ -165,6 +184,7 @@ function pause_start(tail: string): string | undefined {
 const last_prompt = {
 	call_prompt,
 	call_prompt_at,
+	is_notice_turn,
 	pause_start,
 	person_prompt,
 	prompt_reach,

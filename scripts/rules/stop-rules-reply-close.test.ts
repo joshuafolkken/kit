@@ -64,6 +64,46 @@ describe('stop_rules.stop_outcome — reply close', () => {
 	})
 })
 
+// A turn an automated notice opened, answered with one short no-news line, owes no close: the reply
+// before it closed. Every other reply on that turn, and the same line on the person's turn, still does.
+describe('stop_rules.stop_outcome — a no-news reply to an automated notice', () => {
+	const QUIET = 'Nothing new since the last report.'
+
+	it('lets a one-line reply stop on a notice turn', () => {
+		const quiet = context({ message: QUIET, notice_turn: true })
+
+		expect(stop_rules.stop_outcome(quiet).reason).toBeUndefined()
+	})
+
+	it('lets it stop while work is still pending', () => {
+		const pending = context({ message: QUIET, notice_turn: true, agent_pending: true })
+
+		expect(stop_rules.stop_outcome(pending).reason).toBeUndefined()
+	})
+
+	it('sends the same line back on a turn the person opened', () => {
+		const { reason } = stop_rules.stop_outcome(context({ message: QUIET, notice_turn: false }))
+
+		expect(reason).toContain(reply_close.REASON_OPENING)
+	})
+
+	it.each([
+		['a recap on several lines', `${OPEN_REPLY}\n\n${OPEN_REPLY}`],
+		['a line over the limit', 'x'.repeat(reply_close.QUIET_NOTICE_LIMIT + 1)],
+	])('sends back %s on a notice turn', (_name, message) => {
+		const { reason } = stop_rules.stop_outcome(context({ message, notice_turn: true }))
+
+		expect(reason).toContain(reply_close.REASON_OPENING)
+	})
+
+	it('still refuses a long reply on a notice turn for its length and its close', () => {
+		const { reason } = stop_rules.stop_outcome(context({ message: LONG_REPLY, notice_turn: true }))
+
+		expect(reason).toContain(concise_reply.REASON_OPENING)
+		expect(reason).toContain(reply_close.close_note('en'))
+	})
+})
+
 // joshuafolkken/kit#9004: a nothing-left close is false while a background task still runs.
 describe('stop_rules.stop_outcome — nothing-left close while work is pending', () => {
 	it.each([
