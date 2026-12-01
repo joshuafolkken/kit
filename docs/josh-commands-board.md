@@ -182,6 +182,8 @@ Each is named by its definition and a digest of the code that renders it: an unc
 
 A theme's first showing — the start or a switch — renders whatever of its sounds is missing under a centered `♪ preparing sound…` mark; a row of a new length later renders in its own frame, unmarked.
 
+The sounds every new row or progress length shares are kept in memory from a theme's first showing. Preparing runs on the board's frame thread (moving it off: #9277).
+
 A live terminal board prunes the files no board has used for 30 days as it starts; a served board prunes its browser's store the same way.
 
 `/` opens demo mode; its footer ends dim on the last second's stats: `62 fps · 27 drawn · frame 0.5 ms (max 5.0)`.
