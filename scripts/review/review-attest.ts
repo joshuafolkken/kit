@@ -389,6 +389,22 @@ function is_briefed_since(written_at: string, root?: string): boolean {
 	return pointer !== undefined && written_at >= pointer.taken_at
 }
 
+// Whether the code brief the pointer names is this branch's and nothing attested it, matching or not.
+// A pointer whose expectation is gone names no branch, so it is never one.
+function is_unattested_on({ branch }: Pick<ReviewCheckout, 'branch'>, root?: string): boolean {
+	const pointer = read_pointer(root)
+
+	if (pointer === undefined || read_attestation(pointer.nonce) !== undefined) return false
+
+	return read_expectation(pointer.nonce)?.branch === branch
+}
+
+// Drops the code contract alone, for a carry that took its place. The interaction slot's stays: that
+// review is never carried.
+function drop_code(root?: string): void {
+	drop_slot(root, REVIEW_SLOT.CODE)
+}
+
 // The pointer is keyed on the repository root rather than on `process.cwd()`, which is what
 // `PROJECT_ROOT` is. `josh review:brief` records against the root it just asked git for, so the check
 // has to ask the same question: run the two from different directories — one from `scripts/`, one
@@ -447,11 +463,15 @@ const review_attest = {
 	check_here,
 	clear,
 	clear_here,
+	drop_code,
 	expect_path,
 	is_attested_on,
 	is_briefed_since,
+	is_carried_on,
 	is_reviewed_on,
+	is_unattested_on,
 	is_vouched_on,
+	is_written_since,
 	MISMATCH_VERDICT,
 	MISSING_REASON,
 	read_attestation,

@@ -36,7 +36,13 @@ After taking the branch in, the run compares its own committed tree, verificatio
 - `wip verdict: not reused — <reason>`: another tree, inputs or branch, a missing or broken record, a code brief already open in this work tree, or an issue that already has a review record. It gates and reviews as usual.
 - `wip verdict: nothing to carry`: this work tree already has a carried or attested review.
 
+If an unanswered round-1 code brief replaced a carried review, run `pnpm josh run:entry <N>` again. While the tree and base still match, it carries the review again and leaves the issue's review record as it is.
+
+An entry that resumes a cut carries nothing. After `resume-impl`, run it again. After a pre-gate cut, the process that resumed it runs `pnpm josh run:cut --end` first.
+
 A change made after the record, a merge of `main` included, leaves nothing for the run to take over. After the run printed `reused`, any change to the files, a move of the base, or an issue update it takes in makes it review again, and only the checks whose inputs did not change are still skipped.
+
+While the reused review stands, `pnpm josh run:chain <N>` and `pnpm josh run:review` open no code brief, only the interaction brief where that review is due.
 
 The independent interaction review, E2E, CI, the attestation check and the pull request's `## 消えたテストの処置` / `## 実機証跡` sections are never skipped.
 

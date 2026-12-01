@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The stamp files live in memory, so the test never writes the findings file or the attest records a
 // real run in this checkout reads.
@@ -19,6 +19,7 @@ const { lane_session_broker } = await import('#scripts/lane/lane-session-broker'
 const { review_attest } = await import('./review-attest')
 const { review_record_cli } = await import('./review-record-cli')
 const { review_record_slot } = await import('./review-record-slot')
+const { review_reviewed_tree } = await import('./review-reviewed-tree')
 const { review_submit_cli } = await import('./review-submit-cli')
 
 // joshuafolkken/kit#5549: the reviewer `run:review` briefs writes its findings with `review:submit`,
@@ -145,6 +146,38 @@ describe('review_record_slot.run — the review:record entry', () => {
 
 		expect(await review_record_slot.run(FROM_SLOT, record)).toBe(0)
 		expect(record).toHaveBeenCalledWith(['--issue', ISSUE, `fixed ${LOW}`], expect.any(Date))
+	})
+})
+
+describe('review_record_slot.run — a carried code review (joshuafolkken/kit#9284)', () => {
+	const is_carried = vi.spyOn(review_reviewed_tree, 'is_carried_here')
+
+	beforeEach(() => {
+		is_carried.mockResolvedValue(true)
+		review_submit_cli.run([], `${LOW}\n`)
+		review_submit_cli.run([INTERACTION], `${LOW}\n`)
+	})
+
+	afterAll(() => {
+		is_carried.mockRestore()
+	})
+
+	it('records nothing from the code slot, even beside findings left there, and exits 0 (ac-1c145de9)', async () => {
+		const record = vi.fn().mockResolvedValue(0)
+
+		expect(await review_record_slot.run(FROM_SLOT, record)).toBe(0)
+		expect(record).not.toHaveBeenCalled()
+		expect(console.info).toHaveBeenCalledWith(expect.stringContaining('carried code review'))
+	})
+
+	it.each([
+		['the interaction slot', [...FROM_SLOT, INTERACTION]],
+		['findings given by hand', ['--issue', ISSUE, `fixed ${LOW}`]],
+	])('still records %s', async (_name, argv) => {
+		const record = vi.fn().mockResolvedValue(0)
+
+		expect(await review_record_slot.run(argv, record)).toBe(0)
+		expect(record).toHaveBeenCalledOnce()
 	})
 })
 

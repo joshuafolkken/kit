@@ -1,0 +1,7 @@
+{
+	"growth": {
+		"scripts.code_lines": 142
+	},
+	"reason": "Carry judgment (review-carried.ts), its run:review wiring and the ledger-tolerant tree identity the re-carry needs",
+	"date": "2026-12-01"
+}

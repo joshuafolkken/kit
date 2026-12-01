@@ -22,6 +22,7 @@ const { branch, brief_run, grown, handed_over, launch_gate, launch_pinned, unpla
 vi.mock('#scripts/git/git-command', () => ({ git_command: { branch } }))
 vi.mock('#scripts/josh/stamp-file', () => ({
 	stamp_file: {
+		read_stamp_text: () => undefined,
 		remove_stamp: vi.fn(),
 		stamp_path: (prefix: string) => `/stamps/${prefix}`,
 		write_text_stamp: vi.fn(),
