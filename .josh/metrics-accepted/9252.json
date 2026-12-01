@@ -1,7 +1,0 @@
-{
-	"reason": "New guard test and shared tsx-entry time limit for #9252 add 2 net code lines; the per-file declarations replace nothing.",
-	"date": "2026-12-01",
-	"growth": {
-		"scripts.code_lines": 2
-	}
-}

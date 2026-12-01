@@ -1,8 +1,0 @@
-{
-	"growth": {
-		"scripts.code_lines": 49,
-		"ai_cost.on_demand_bytes": 28
-	},
-	"reason": "Choose and match the growth record of a wip branch with no issue, and name the approval step in the finish procedure",
-	"date": "2026-12-01"
-}
