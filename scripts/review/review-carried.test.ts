@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { utimesSync } from 'node:fs'
 import { issue_watch } from '#scripts/issue/issue-watch'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { lane_session_broker } from '#scripts/lane/lane-session-broker'
@@ -21,6 +22,7 @@ const LATER_DATE = '2026-12-01'
 const BEFORE_BRIEF = '2020-01-01T00:00:00.000Z'
 const AFTER_CARRY = '2020-01-01T00:00:01.000Z'
 const AFTER_BRIEF = '2999-01-01T00:00:00.000Z'
+const AFTER_OPEN = new Date('2100-01-01T00:00:00.000Z')
 const FIXED = 'fixed bug-risks:high:a.ts:1'
 const FALSE_POSITIVE = 'false-positive tests:medium:b.ts:2'
 const BOUNDARY = review_finding_ledger.round_line(DATE, ISSUE)
@@ -172,6 +174,8 @@ describe('review_carried.is_lost_carry — a brief opened again (ac-ed06e700)', 
 
 	it('is none after findings submitted without an attestation were removed', async () => {
 		stamp_file.write_text_stamp(state.brief.findings, `${FIXED}\n`)
+		// Linux dates a write from a coarse clock, which can trail the brief opened just before it.
+		utimesSync(state.brief.findings, AFTER_OPEN, AFTER_OPEN)
 		reopen_brief()
 
 		expect(await is_lost()).toBe(false)
