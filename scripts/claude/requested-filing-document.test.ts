@@ -78,6 +78,18 @@ describe('kickoff.md — the multi-issue split of a `new` entry', () => {
 	})
 })
 
+// joshuafolkken/kit#9264: an investigated brief is filed from what it carries, in one write.
+describe('kickoff.md — a brief that declares its investigation done', () => {
+	it.each([
+		'Brief with `- 調査済み: はい`: no code search, no investigator',
+		'Copy its `## 背景` lines into the body',
+		"no size line in the plan (`issue:plan` reads the body's)",
+		'`Write` both new files in one response',
+	])('says: %s', (rule) => {
+		expect(read_unwrapped(`${WORKFLOW_SKILL}/kickoff.md`)).toContain(rule)
+	})
+})
+
 describe('kickoff.md — the words typed after `new`', () => {
 	it.each([
 		['auto ok', /\| `auto ok` \| nothing — `issue:file` judges it\s*\|/u],

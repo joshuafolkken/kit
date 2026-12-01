@@ -229,3 +229,13 @@ describe('plan_size_check.settle — refused, or the issue’s estimate restated
 		expect(issue_edit_body).not.toHaveBeenCalled()
 	})
 })
+
+// joshuafolkken/kit#9264: a plan with no estimate line has the body's as its one source.
+describe('plan_size_check.settle — a plan with no estimate of its own', () => {
+	it('settles it by the body’s estimate, leaving the body as it is', async () => {
+		issue_view_json.mockResolvedValue(issue_json([EIGHT_FILES]))
+
+		expect(await plan_size_check.settle('7', named_plan(EIGHT_SCRIPTS))).toBe(true)
+		expect(issue_edit_body).not.toHaveBeenCalled()
+	})
+})

@@ -214,7 +214,7 @@
   - not automated: the right act is another command, whose arguments the call does not carry
 - **Investigation delegation threshold** (`investigation`, `delegation.md`)
   - fires: `pnpm josh pretool:guard` — the `Read` / `Bash` that makes the third read of a file the run will not edit; fires **again** once reads pile up to the threshold again
-  - silent: reads under the threshold — nothing to delegate yet
+  - silent: reads under the threshold — nothing to delegate yet — or a `run:handoff kickoff` child whose brief declares its investigation done
   - not automated: the right act is another command, whose arguments the call does not carry
 - **Concise reply** (`concise-reply`, `principles.md` → "concise-reply")
   - fires: `pnpm josh stop:guard` — a reply whose narrative outside code, tables and lists is over 400 letters. Blocks the stop
