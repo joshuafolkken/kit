@@ -45,8 +45,8 @@ interface TreeProbes {
 	matching: (pattern: string) => Array<number>
 	children_of: (pid: number) => Array<number>
 	parent_of: (pid: number) => number | undefined
-	// The living child `run:handoff` recorded for the issue (`lane-child-record.ts`).
-	recorded?: (issue: string) => number | undefined
+	// The living children `run:handoff` recorded for the issue (`lane-child-record.ts`).
+	recorded: (issue: string) => Array<number>
 }
 
 interface ReapProbes extends TreeProbes {
@@ -105,7 +105,7 @@ const SYSTEM_PROBES: ReapProbes = {
 	matching: (pattern) => parse_pids(run_probe(PGREP_COMMAND, [MATCH_FULL_COMMAND_LINE, pattern])),
 	children_of: (pid) => parse_pids(run_probe(PGREP_COMMAND, [CHILDREN_OF_FLAG, String(pid)])),
 	parent_of,
-	recorded: (issue) => lane_child_record.live_pid(issue),
+	recorded: (issue) => lane_child_record.live_pids(issue),
 	terminate,
 }
 
@@ -150,14 +150,12 @@ function descendants_of(pid: number, probes: TreeProbes = SYSTEM_PROBES): Array<
 	return tree_of([pid], probes).filter((member) => member !== pid)
 }
 
-// The children the pattern matches and the one `run:handoff` recorded, whose command it never does
+// The children the pattern matches and those `run:handoff` recorded, whose command it never does
 // (joshuafolkken/kit#9269).
 function roots_of(issue: string, own: Set<number>, probes: TreeProbes): Array<number> {
 	const matched = probes.matching(lane_child_invocation.process_pattern(issue))
-	const recorded = probes.recorded?.(issue)
-	const roots = recorded === undefined ? matched : [...matched, recorded]
 
-	return roots.filter((pid) => !own.has(pid))
+	return [...matched, ...probes.recorded(issue)].filter((pid) => !own.has(pid))
 }
 
 /**

@@ -43,6 +43,7 @@ interface Signalled {
 function probes_over(tree: FakeTree, signalled: Array<Signalled>): PauseProbes {
 	return {
 		matching: () => [...tree.matching],
+		recorded: () => [],
 		children_of: (pid) => tree.children[pid] ?? [],
 		parent_of: (pid) => ({ [process.pid]: OWN_PARENT, [OWN_PARENT]: INIT })[pid],
 		residents: () => tree.residents ?? [],

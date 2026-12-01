@@ -1,15 +1,17 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { lane_child_record } from '#scripts/lane/lane-child-record'
+import { lane_registry } from '#scripts/lane/lane-registry'
 import type { WorkflowHandoff } from './run-handoff-args'
 import { run_handoff_brief, type HandedEntry, type LedgerPorts } from './run-handoff-brief'
 import { run_handoff_tree } from './run-handoff-tree'
 
 // What a hand-off records once its child has started: the brief's ledger row, and — for a detached
-// child on an issue — the process itself, which `lane:pause` and the reaper find it by
+// child in its issue's lane — the process itself, which `lane:pause` and the reaper find it by
 // (`lane-child-record.ts`). The child is already running, so a record that fails is said, not thrown.
 
 interface StartedEntry extends HandedEntry {
 	handoff: WorkflowHandoff
+	directory: string
 }
 
 interface StartedPorts extends Pick<LedgerPorts, 'append_ledger'> {
@@ -22,13 +24,34 @@ function recorded(started: StartedEntry, ports: StartedPorts): void {
 	run_handoff_brief.record(started, ports.now(), ports.append_ledger)
 }
 
-/** `recorded`, with the detached child's process recorded under the issue it runs. */
-function recorded_child(started: StartedEntry, pid: number, ports: StartedPorts): void {
+// A child kept in the checkout already on its branch has no lane, and `lane:resume` refuses without
+// one — recorded, it could be paused and never continued.
+async function is_in_lane(issue: string, directory: string): Promise<boolean> {
+	try {
+		const lane = await lane_registry.lane_location(issue)
+
+		return lane.directory === directory
+	} catch {
+		return false
+	}
+}
+
+/** `recorded`, with a detached child in its issue's lane recorded under that issue. */
+async function recorded_child(
+	started: StartedEntry,
+	pid: number,
+	ports: StartedPorts,
+): Promise<void> {
 	recorded(started, ports)
 
-	const issue = run_handoff_tree.issue_of(started.handoff.line)
+	const { directory, handoff } = started
+	const issue = run_handoff_tree.issue_of(handoff.line)
 
-	if (issue === undefined || lane_child_record.record(issue, pid)) return
+	if (issue === undefined) return
+
+	const is_lane = await is_in_lane(issue, directory)
+
+	if (is_lane && lane_child_record.record(issue, pid, handoff.keyword)) return
 
 	const cited = issue_cite.plain_for('terminal', issue)
 

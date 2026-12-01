@@ -125,7 +125,7 @@ function probes_of(rows: ProcessTable): TreeProbes {
 		children_of: (pid) => children.get(pid) ?? [],
 		parent_of: (pid) => by_pid.get(pid)?.parent,
 		// The reader is built only once a record is found.
-		recorded: (issue) => lane_child_record.live_pid(issue, (pid) => start_reader(rows)(pid)),
+		recorded: (issue) => lane_child_record.live_pids(issue, (pid) => start_reader(rows)(pid)),
 	}
 }
 

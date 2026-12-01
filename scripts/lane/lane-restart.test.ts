@@ -5,6 +5,7 @@ import { run_cut, type RunCut } from '#scripts/run/cut/run-cut'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { lane_child_record } from './lane-child-record'
 import { lane_dispatch, type DispatchOutcome } from './lane-dispatch'
 import { lane_preserve } from './lane-preserve'
 import { lane_reap } from './lane-reap'
@@ -40,6 +41,7 @@ const DISPATCHED = { kind: 'dispatched', pid: PID } as unknown as DispatchOutcom
 
 const find_open_lane = vi.spyOn(lane_registry, 'find_open_lane')
 const reap_child = vi.spyOn(lane_reap, 'reap_child')
+const live_children = vi.spyOn(lane_child_record, 'live_children').mockReturnValue([])
 const is_child_running = vi.spyOn(lane_reap, 'is_child_running')
 const changes_probe = vi.spyOn(git_stash, 'has_work')
 const conflict_probe = vi.spyOn(git_stash, 'has_conflict')
@@ -170,6 +172,25 @@ describe('lane_restart.restart — refusals', () => {
 		expect(claim_marker).not.toHaveBeenCalled()
 		expect(dispatch_child).not.toHaveBeenCalled()
 		expect(lane_restart.describe(outcome, ISSUE)).toContain('run:merge')
+	})
+
+	// joshuafolkken/kit#9269: the fresh `fullrun` would merge what the person asked to review.
+	it.each(['halfrun', 'prrun'])('leaves a handed-off %s running', async (keyword) => {
+		live_children.mockReturnValueOnce([{ pid: PID, process_start: 'start', keyword }])
+		const outcome = await lane_restart.restart(ISSUE)
+
+		expect(outcome).toStrictEqual({ kind: 'other-run', keyword })
+		expect(claim_marker).not.toHaveBeenCalled()
+		expect(reap_child).not.toHaveBeenCalled()
+		expect(lane_restart.describe(outcome, ISSUE)).toContain(`handed-off \`${keyword}\``)
+	})
+
+	it('restarts a handed-off fullrun', async () => {
+		live_children.mockReturnValueOnce([{ pid: PID, process_start: 'start', keyword: 'fullrun' }])
+
+		await lane_restart.restart(ISSUE)
+
+		expect(reap_child).toHaveBeenCalled()
 	})
 
 	it('re-dispatches nothing when the child ended on its own during the claim', async () => {

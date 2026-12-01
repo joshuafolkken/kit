@@ -1,7 +1,7 @@
 {
 	"growth": {
-		"scripts.code_lines": 77
+		"scripts.code_lines": 115
 	},
-	"reason": "#9269: the recorded child (pid + start time) needs its own store module and the hand-off's recording step; the reap and table only gain one probe",
+	"reason": "#9269: the recorded children (pid, start time, keyword) need their own store module and the hand-off's recording step; the review fixes keep every live child, record only inside the issue's lane, and make lane:restart refuse a handed-off halfrun or prrun",
 	"date": "2026-12-01"
 }

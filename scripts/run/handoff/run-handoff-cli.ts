@@ -237,12 +237,12 @@ async function hold_note(started: Started, ports: HandoffPorts): Promise<string 
 	return await run_hold_block.blocking_message(await ports.tree_hold(started.directory), claimant)
 }
 
-function detached(started: Started, ports: HandoffPorts): number {
+async function detached(started: Started, ports: HandoffPorts): Promise<number> {
 	const result = ports.launch(started.request)
 
 	if (result.kind === 'failed') return refuse(`could not start: ${result.note}`, ports)
 
-	run_handoff_started.recorded_child(started, result.pid, ports)
+	await run_handoff_started.recorded_child(started, result.pid, ports)
 	ports.write(`started (pid ${String(result.pid)}); check it with: pnpm josh run:progress --once`)
 
 	return SUCCESS_EXIT_CODE
@@ -259,7 +259,7 @@ async function launched(started: Started, ports: HandoffPorts): Promise<number> 
 	ports.write(`work tree: ${started.directory}`)
 	ports.write(`log: ${started.log}`)
 
-	return is_waited ? await waited(started, ports) : detached(started, ports)
+	return await (is_waited ? waited(started, ports) : detached(started, ports))
 }
 
 function child_of(input: StartInput, scratch: string, cwd: string): HandoffChild {
