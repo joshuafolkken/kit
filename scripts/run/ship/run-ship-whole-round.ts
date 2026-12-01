@@ -1,4 +1,5 @@
 import { review_final_round } from '#scripts/review/review-final-round'
+import { review_post_conflict } from '#scripts/review/review-post-conflict'
 import { review_round } from '#scripts/review/review-round'
 import type { ReuseAnswer } from '#scripts/review/review-round-reuse'
 import { review_round2, type RoundTwoAnswer } from '#scripts/review/review-round2'
@@ -34,12 +35,31 @@ const UNKEPT_NOTE =
 const { CHECK } = run_ship_stop_cause.CAUSE
 const { STATE } = review_final_round
 
-function spent_note(issue: string): string {
+const GRANT = { AGAIN: 'lets both rounds run again', FINAL: 'grants one more final round' } as const
+
+function spent_note(issue: string, granted: string): string {
 	return [
-		'both review rounds are spent and the recorded review no longer covers the issue — no third round.',
+		'the final review round is spent and the recorded review no longer covers this run — no further round.',
 		`Record the decision with \`pnpm josh run:park ${issue}\`.`,
-		`Once the owner answers, \`pnpm josh run:park ${issue} --clear\` grants one more final round.`,
+		`Once the owner answers, \`pnpm josh run:park ${issue} --clear\` ${granted}.`,
 	].join('\n')
+}
+
+// Round 1 run again would count the cap anew, so a spent final round refuses it. A resolved merge
+// conflict is reviewed outside the cap (`prompts/review.md` → "Review round cap"). With the cap not
+// spent, round 1 reads the whole change itself, so no final round is owed for it.
+async function rerun_refusal(issue: string): Promise<StepResult | undefined> {
+	const issue_number = Number(issue)
+
+	if (review_final_round.read(issue_number) !== STATE.SPENT) {
+		review_final_round.clear(issue_number)
+
+		return undefined
+	}
+
+	if (await review_post_conflict.is_post_conflict(issue_number)) return undefined
+
+	return run_ship_reviewer.failure(spent_note(issue, GRANT.AGAIN), CHECK)
 }
 
 // Round 1 stands, so nothing is reviewed here: the marker carries the owed round to round 2, across a
@@ -48,7 +68,7 @@ function open(issue: string, reused: ReuseAnswer): StepResult {
 	const issue_number = Number(issue)
 
 	if (review_final_round.read(issue_number) === STATE.SPENT) {
-		return run_ship_reviewer.failure(spent_note(issue), CHECK)
+		return run_ship_reviewer.failure(spent_note(issue, GRANT.FINAL), CHECK)
 	}
 
 	if (!review_final_round.mark(issue_number, STATE.OWED)) {
@@ -60,7 +80,7 @@ function open(issue: string, reused: ReuseAnswer): StepResult {
 	return { code: run_ship_reviewer.SUCCESS_EXIT_CODE, out: OWED_NOTE, is_skipped: true, reason }
 }
 
-const run_ship_whole_round = { ANSWER, FINAL_BRIEF, open }
+const run_ship_whole_round = { ANSWER, FINAL_BRIEF, open, rerun_refusal }
 
 export type { FinalBrief }
 export { run_ship_whole_round }

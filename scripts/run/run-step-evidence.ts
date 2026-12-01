@@ -6,6 +6,7 @@ import { git_common_directory } from '#scripts/git/git-common-directory'
 import { error_text } from '#scripts/lib/error-message'
 import { review_record } from '#scripts/review/review-record'
 import { review_reviewed_tree } from '#scripts/review/review-reviewed-tree'
+import { review_round_one_closure } from '#scripts/review/review-round-one-closure'
 import { run_ship_detach } from '#scripts/run/ship/run-ship-detach'
 import { run_open_pr } from './run-open-pr'
 import { run_pr_return } from './run-pr-return'
@@ -54,13 +55,20 @@ async function is_returned(issue: string): Promise<boolean> {
 	return run_pr_return.format(await run_pr_return.read(issue)) !== undefined
 }
 
+// A review can stop on a finding beside a green gate, so an unanswered one still has its fix to make.
+async function is_fix_due(issue: string): Promise<boolean> {
+	if (await review_round_one_closure.has_unanswered(Number(issue))) return true
+
+	return await is_returned(issue)
+}
+
 async function is_checked(issue: string): Promise<boolean> {
 	const branch = await git_command.branch()
 
 	if (git_branch.issue_from_branch(branch) !== Number(issue)) return false
 	if (!(await is_gated_here()) && !(await is_reviewed_here(issue))) return false
 
-	return !(await is_returned(issue))
+	return !(await is_fix_due(issue))
 }
 
 async function read_evidence(issue: string): Promise<StepEvidence | undefined> {

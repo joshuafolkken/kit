@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
 	result: vi.fn(),
 	pending: vi.fn(),
 	returned: vi.fn(),
+	unanswered: vi.fn(),
 }))
 
 vi.mock('#scripts/gate/gate-skip', () => ({ gate_skip: { reusable_green_gate: mocks.green } }))
@@ -24,6 +25,9 @@ vi.mock('#scripts/review/review-reviewed-tree', () => ({
 		MOVEMENT: { UNSETTLED: 'unsettled' },
 		standing_here: mocks.standing,
 	},
+}))
+vi.mock('#scripts/review/review-round-one-closure', () => ({
+	review_round_one_closure: { has_unanswered: mocks.unanswered },
 }))
 vi.mock('#scripts/run/ship/run-ship-detach', () => ({
 	run_ship_detach: { LAUNCH_ID_KEY: 'TEST_LAUNCH_ID', read_result: mocks.result },
@@ -50,6 +54,27 @@ beforeEach(() => {
 	mocks.standing.mockResolvedValue({ movement: 'unsettled' })
 	mocks.check.mockResolvedValue({ status: 'ok' })
 	mocks.pending.mockResolvedValue(false)
+	mocks.unanswered.mockResolvedValue(false)
+})
+
+describe('run_step_evidence.read — a recorded finding still to fix', () => {
+	beforeEach(() => {
+		mocks.unanswered.mockResolvedValue(true)
+	})
+
+	it('answers nothing on a tree that passed the gate', async () => {
+		mocks.green.mockReturnValue(GREEN)
+
+		expect(await run_step_evidence.read(ISSUE)).toBeUndefined()
+		expect(mocks.unanswered).toHaveBeenCalledWith(Number(ISSUE))
+	})
+
+	it('answers nothing on a tree a recorded review stands on', async () => {
+		mocks.standing.mockResolvedValue({ movement: 'held' })
+
+		expect(await run_step_evidence.read(ISSUE)).toBeUndefined()
+		expect(mocks.unanswered).toHaveBeenCalledWith(Number(ISSUE))
+	})
 })
 
 describe('run_step_evidence.read — a checked tree', () => {

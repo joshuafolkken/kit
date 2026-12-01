@@ -19,7 +19,7 @@ const final_round = vi.hoisted(() => ({
 	is_open_here: async () => false,
 	is_owed: () => false,
 	mark: vi.fn(() => true),
-	read: () => undefined,
+	read: vi.fn((): string | undefined => undefined),
 	stands_here: vi.fn(async () => true),
 }))
 const stamps = vi.hoisted(() => ({
@@ -197,6 +197,17 @@ describe('run_ship_review_steps.review_stage — a recorded round 1', () => {
 		expect(record_round_one_mock).toHaveBeenCalledWith(recorded_verdict('blocking'))
 		expect(mark_stopped_mock).toHaveBeenCalledWith(Number(ISSUE), true)
 	})
+})
+
+// joshuafolkken/kit#9267: a moved tree is no grant of a new cap.
+it('holds a moved tree once both rounds are spent, running no round 1', async () => {
+	movement_mock.mockResolvedValue({ movement: UNSETTLED })
+	final_round.clear.mockClear()
+	final_round.read.mockReturnValueOnce('spent')
+
+	expect(await run_ship_review_steps.review_stage(ISSUE, false)).toHaveProperty('code', FAILED)
+	expect(commands()).toStrictEqual([])
+	expect(final_round.clear).not.toHaveBeenCalled()
 })
 
 // joshuafolkken/kit#8379: the rerun of a stale issue says so on its launch prompt; joshuafolkken/kit#8494:

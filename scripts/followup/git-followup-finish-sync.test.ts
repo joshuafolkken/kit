@@ -1,6 +1,7 @@
 import { git_command } from '#scripts/git/git-command'
 import { josh_command } from '#scripts/josh/josh-run'
 import { lane_registry } from '#scripts/lane/lane-registry'
+import { review_final_round } from '#scripts/review/review-final-round'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { git_followup_cleanup, type CleanupStep } from './git-followup-cleanup'
 import { git_followup_finish } from './git-followup-finish'
@@ -12,6 +13,7 @@ const ROOT = '/scratch/main'
 const SYNC = 'main:sync'
 const LABEL = 'The main checkout sync'
 const DEFAULT_BRANCH = 'main'
+const MARKER_LABEL = 'The final-round marker'
 
 function sync_step(should_merge: boolean): CleanupStep {
 	const step = git_followup_finish
@@ -87,5 +89,33 @@ describe('the main checkout sync in the tail', () => {
 
 	it('names the primary-checkout command as its recovery', () => {
 		expect(sync_step(true).recovery).toContain(SYNC)
+	})
+})
+
+function marker_steps(
+	issue_number: string | undefined,
+	should_merge: boolean,
+): ReadonlyArray<CleanupStep> {
+	return git_followup_finish
+		.build_finish_steps(issue_number, should_merge)
+		.filter((step) => step.label === MARKER_LABEL)
+}
+
+// joshuafolkken/kit#9267: the marker is keyed by the issue, so a reopened issue would read a merged
+// run's.
+describe('the final-round marker in the tail', () => {
+	it('clears the merged issue’s marker', async () => {
+		const clear = vi.spyOn(review_final_round, 'clear').mockReturnValue()
+
+		await git_followup_cleanup.run_guarded_steps(true, marker_steps('#42', true))
+
+		expect(clear).toHaveBeenCalledExactlyOnceWith(Number('42'))
+	})
+
+	it.each([
+		['#42', false],
+		[undefined, true],
+	])('has no step for issue %s, merged: %s', (issue_number, should_merge) => {
+		expect(marker_steps(issue_number, should_merge)).toStrictEqual([])
 	})
 })

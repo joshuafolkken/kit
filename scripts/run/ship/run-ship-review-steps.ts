@@ -269,6 +269,14 @@ async function reused_round(issue: string, reused: ReuseAnswer): Promise<StepRes
 	return { ...skipped(ROUND_ONE_RECORDED_NOTE), reason: run_ship_review_reason.reused(reused) }
 }
 
+// A stale record narrows nothing: the next round reads the whole change under the new specification,
+// and its launches name the stale rerun (joshuafolkken/kit#8379).
+async function rerun_cause(issue: string, is_stale: boolean): Promise<RetryTrigger | undefined> {
+	if (is_stale) review_reviewed_tree.discard()
+
+	return await review_post_conflict.trigger(Number(issue), is_stale)
+}
+
 // The round-1 review, after the gate `run:review` waits on: scoped pair → open each slot's brief → their reviewers side by
 // side → join → attest → record, stopping at the first that did not pass.
 async function round_one_stage(
@@ -282,11 +290,10 @@ async function round_one_stage(
 
 	if (reused.reuse !== review_round_reuse.REUSE.AGAIN) return await reused_round(issue, reused)
 
-	review_final_round.clear(Number(issue))
-	// A stale record narrows nothing: the next round reads the whole change under the new specification,
-	// and its launches name the stale rerun (joshuafolkken/kit#8379).
-	if (is_stale) review_reviewed_tree.discard()
-	const cause = await review_post_conflict.trigger(Number(issue), is_stale)
+	const refused = await run_ship_whole_round.rerun_refusal(issue)
+
+	if (refused !== undefined) return refused
+	const cause = await rerun_cause(issue, is_stale)
 	const ran = await run_ship_review_checkpoint.run(
 		issue,
 		`one-${slots.join('-')}`,

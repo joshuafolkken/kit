@@ -6,7 +6,6 @@ import { change_base } from '#scripts/git/change-base'
 import { changed_paths } from '#scripts/git/changed-paths'
 import { git_command } from '#scripts/git/git-command'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
-import { issue_watch_gate } from '#scripts/issue/issue-watch-gate'
 import type { FileMapStamp } from '#scripts/josh/file-map-stamp'
 import { path_decision } from '#scripts/josh/path-decision'
 import { stamp_file } from '#scripts/josh/stamp-file'
@@ -29,6 +28,7 @@ import { review_round_one_blobs } from './review-round-one-blobs'
 import { review_round_one_skip } from './review-round-one-skip'
 import { review_rubric_file } from './review-rubric-file'
 import { review_size } from './review-size'
+import { review_spec_refusal } from './review-spec-refusal'
 import { review_stamps } from './review-stamps'
 import { review_tree } from './review-tree'
 import { review_untouched_readers, type ReadersRead } from './review-untouched-readers'
@@ -388,7 +388,7 @@ async function run_review(
 //
 // **An issue update taken in after round 1's brief refuses it**: this brief is minted on its own slot
 // beside round 1's (joshuafolkken/kit#4672), so it is refused here rather than briefed over an earlier
-// specification round 1 read.
+// specification round 1 read. An owed whole-change round 2 lifts that (`review-spec-refusal.ts`).
 async function run_interaction(emit: Emit): Promise<number> {
 	const reading = await read_change()
 	const targets = review_interaction.due_paths(reading.paths)
@@ -399,7 +399,7 @@ async function run_interaction(emit: Emit): Promise<number> {
 		return 0
 	}
 
-	const stale = await issue_watch_gate.review_refusal_here()
+	const stale = await review_spec_refusal.interaction_refusal()
 
 	if (stale !== undefined) return report_error(stale)
 

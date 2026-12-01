@@ -31,7 +31,7 @@ function record(issue: number, findings: ReadonlyArray<Finding>, root: string): 
 	completion.remove()
 
 	if (!is_attested_final(root)) return
-	// Whatever it found, the round was read: no resume opens another (joshuafolkken/kit#9267).
+	// Whatever it found, the round was read: no resume restarts the cap (joshuafolkken/kit#9267).
 	review_final_round.mark(issue, review_final_round.STATE.SPENT, root)
 
 	if (

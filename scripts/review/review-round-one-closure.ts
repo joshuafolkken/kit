@@ -56,7 +56,32 @@ async function read(
 	return of_content(await observation_ledger_home.read(root), issue)
 }
 
-const review_round_one_closure = { NO_RECORD_REASON, OPEN_REASON_PREFIX, is_open, of_content, read }
+// Narrower than `read` (joshuafolkken/kit#9267): a filed or deferred finding is answered, and no
+// recorded round leaves nothing to answer.
+function has_unanswered_in(content: string | undefined, issue: number): boolean {
+	const latest = review_finding_ledger.latest_round(content ?? '', issue)
+
+	return review_finding_ledger
+		.issue_dispositions(latest, issue)
+		.some((line) => BLOCKING_SEVERITIES.has(line.severity) && line.disposition === undefined)
+}
+
+async function has_unanswered(
+	issue: number,
+	root: string = observation_ledger_home.ledger_root(),
+): Promise<boolean> {
+	return has_unanswered_in(await observation_ledger_home.read(root), issue)
+}
+
+const review_round_one_closure = {
+	NO_RECORD_REASON,
+	OPEN_REASON_PREFIX,
+	has_unanswered,
+	has_unanswered_in,
+	is_open,
+	of_content,
+	read,
+}
 
 export type { Closure }
 export { review_round_one_closure }
