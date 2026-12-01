@@ -28,7 +28,8 @@ already had the subject investigated; you build the requested change.
   "consult-vs-execute"), checkpoint and report:
   - Before any check of either depth (carry: after merging `main`), run
     `pnpm install --frozen-lockfile` as its own Bash call: no `cd`, chain, pipe or redirect, which
-    the hook refuses. Refused → reissue it alone, never hand it to a person.
+    the hook refuses. Refused in another form → reissue it alone; refused alone → stop and return
+    the refusal to the main line.
   - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
     `main` merged, dependencies installed, related tests, refactor, spell-check words and docs regeneration, a green
     `pnpm josh gate --whole-tree`; the main line runs the review and its findings come back to you
