@@ -37,6 +37,12 @@ const WIDTHS: ReadonlyArray<Width> = [0, 1, WIDE]
 const GRAPHEME_STATE = 0x11_00_01
 // The longer graphemes kept; one past them is drawn as Unicode 11 would, joining nothing more.
 const GRAPHEMES_KEPT = 10_000
+// The widths measured so far, and whether two texts side by side are one grapheme: a redraw writes
+// nearly the same cells again, so each is measured once. Each is let go whole once it holds
+// `MEASURES_KEPT`, as `run-board-fit-measure.ts` does its own.
+const MEASURES_KEPT = 10_000
+const widths = new Map<string, number>()
+const joins = new Map<string, boolean>()
 const PRINTABLE_ASCII_FIRST = 0x20
 const PRINTABLE_ASCII_LAST = 0x7e
 const UNKNOWN = 0
@@ -82,15 +88,40 @@ function state_of_grapheme(grapheme: string): number {
 	return state
 }
 
-function is_one_grapheme(text: string): boolean {
+function remembered<Value extends boolean | number>(
+	known: Map<string, Value>,
+	text: string,
+	measure: (text: string) => Value,
+): Value {
+	const before = known.get(text)
+
+	if (before !== undefined) return before
+	if (known.size >= MEASURES_KEPT) known.clear()
+	const value = measure(text)
+
+	known.set(text, value)
+
+	return value
+}
+
+function fits_one_grapheme(text: string): boolean {
 	const [first] = SEGMENTER.segment(text)
 
 	return first?.segment.length === text.length
 }
 
+function is_one_grapheme(text: string): boolean {
+	return remembered(joins, text, fits_one_grapheme)
+}
+
+// The board's width of a grapheme.
+function width_of(grapheme: string): number {
+	return remembered(widths, grapheme, string_width)
+}
+
 // A code point's cells alone: the board's width of it as a grapheme of its own.
 function width_alone(code_point: number): Width {
-	const width = string_width(String.fromCodePoint(code_point))
+	const width = width_of(String.fromCodePoint(code_point))
 
 	return WIDTHS[Math.min(width, WIDTHS.length - 1)] ?? 0
 }
@@ -101,7 +132,7 @@ function is_printable_ascii(code_point: number): boolean {
 
 // The code point joined to the grapheme before it, which then takes the board's width of the whole.
 function joined(grapheme: string, preceding: number): number {
-	const width = Math.max(width_in(preceding), Math.min(WIDEST, string_width(grapheme)))
+	const width = Math.max(width_in(preceding), Math.min(WIDEST, width_of(grapheme)))
 
 	return properties_of(state_of_grapheme(grapheme), width, true)
 }

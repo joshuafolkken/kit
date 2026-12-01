@@ -150,11 +150,30 @@ describe('reply_close.is_quiet_notice', () => {
 	const AT_LIMIT = 'a'.repeat(reply_close.QUIET_NOTICE_LIMIT)
 
 	it.each([QUIET, AT_LIMIT, `  ${QUIET}\n`])('exempts %s on a notice turn', (message) => {
-		expect(reply_close.is_quiet_notice(message, true)).toBe(true)
+		expect(reply_close.is_quiet_notice(message, true, true)).toBe(true)
 	})
 
 	it('never exempts a reply on a turn the person opened', () => {
-		expect(reply_close.is_quiet_notice(QUIET, false)).toBe(false)
+		expect(reply_close.is_quiet_notice(QUIET, false, false)).toBe(false)
+	})
+
+	it.each([
+		NOTHING_LEFT_JA,
+		`調査完了。${NOTHING_LEFT_JA}`,
+		`Checked. ${NOTHING_LEFT_EN}`,
+		'やり残しはない。',
+		'やり残しは無い。',
+		'やり残しはありません。',
+		'Nothing is left in this session.',
+	])('exempts %s only while no work is pending', (message) => {
+		expect(reply_close.is_quiet_notice(message, true, false)).toBe(true)
+		expect(reply_close.is_quiet_notice(message, true, true)).toBe(false)
+	})
+
+	it('states the pending-work condition in the exemption the prompt-time lines quote', () => {
+		expect(reply_close.QUIET_NOTICE_EXEMPTION).toContain(
+			'never says nothing is left while a task still runs',
+		)
 	})
 
 	it.each([
@@ -162,7 +181,7 @@ describe('reply_close.is_quiet_notice', () => {
 		['on two lines', `${QUIET}\n${QUIET}`],
 		['a line and a table', `${QUIET}\n| a | b |`],
 	])('does not exempt a reply %s', (_name, message) => {
-		expect(reply_close.is_quiet_notice(message, true)).toBe(false)
+		expect(reply_close.is_quiet_notice(message, true, false)).toBe(false)
 	})
 })
 

@@ -300,15 +300,6 @@ function needs_decision(context: StopContext): boolean {
 	return needs_notify(context) && stop_decision.decision_of(context.message) === undefined
 }
 
-// **A reply with no close line is sent back once** — `reply-close.ts`. An unattended session's reply
-// has no person closing the session, a held stop's decision refusal already asks for the close, and a
-// one-line no-news reply to an automated notice follows a reply that already closed.
-function is_close_exempt(context: StopContext): boolean {
-	if (reply_close.is_quiet_notice(context.message, context.notice_turn)) return true
-
-	return is_unattended(context) || needs_decision(context)
-}
-
 // A background task still running, or its notice undelivered, makes a nothing-left close false
 // (joshuafolkken/kit#9004).
 function is_work_pending(context: StopContext): boolean {
@@ -318,6 +309,17 @@ function is_work_pending(context: StopContext): boolean {
 		context.command_pending ||
 		context.notice_queued
 	)
+}
+
+// **A reply with no close line is sent back once** — `reply-close.ts`. An unattended session's reply
+// has no person closing the session, a held stop's decision refusal already asks for the close, and a
+// one-line no-news reply to an automated notice follows a reply that already closed — unless it says
+// nothing is left while work is pending.
+function is_close_exempt(context: StopContext): boolean {
+	const is_pending = is_work_pending(context)
+	if (reply_close.is_quiet_notice(context.message, context.notice_turn, is_pending)) return true
+
+	return is_unattended(context) || needs_decision(context)
 }
 
 function close_reason(context: StopContext): string | undefined {

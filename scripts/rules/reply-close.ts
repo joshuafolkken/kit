@@ -14,6 +14,9 @@ const NOTHING_LEFT: ReadonlyArray<string> = [
 	'このセッションのやり残しはない',
 	'nothing left in this session',
 ]
+// The claim itself, worded as the close or not: what a one-line reply to an automated notice may not
+// say while work is pending (`is_quiet_notice`).
+const NOTHING_LEFT_CLAIM = /やり残しは(?:ない|無い|ありません)|nothing (?:is )?left/iu
 const JA_NEXT = '`次の一手: <次にすべきこと>`'
 const EN_NEXT = '`Next: <what to do next>`'
 const JA_CLOSE = `${JA_NEXT} か \`このセッションのやり残しはない\``
@@ -27,7 +30,7 @@ const COUNTED_PATTERN = /[\p{L}\p{N}]/gu
 const QUIET_NOTICE_LIMIT = 60
 // The exemption as the prompt-time lines that ask for the standing closing notes state it.
 const QUIET_NOTICE_EXEMPTION =
-	'a one-line reply to a task notification or subagent hand-back that brings nothing new repeats none of the closing notes: `principles.md` → "concise-reply"'
+	'a one-line reply to a task notification or subagent hand-back that brings nothing new repeats none of the closing notes, and never says nothing is left while a task still runs: `principles.md` → "concise-reply"'
 
 const SECTION = 'concise-reply'
 // The constant opening `rule-value.ts` credits a Stop refusal to this row by.
@@ -76,14 +79,21 @@ function is_buried(message: string): boolean {
 	return paragraphs.slice(0, -1).some((paragraph) => paragraph.some((line) => is_close(line)))
 }
 
-// **A one-line reply to an automated notice that brought nothing new owes no close**: the reply that
-// notice follows already gave the close and the standing notes. `is_notice_turn` is
-// `last_prompt.is_notice_turn` — false on a turn the person opened, which keeps every rule.
-function is_quiet_notice(message: string, is_notice_turn: boolean): boolean {
-	const text = message.trim()
-	if (!is_notice_turn || text.includes('\n')) return false
+function is_short_line(text: string): boolean {
+	if (text.includes('\n')) return false
 
 	return (text.match(COUNTED_PATTERN)?.length ?? 0) <= QUIET_NOTICE_LIMIT
+}
+
+// **A one-line reply to an automated notice that brought nothing new owes no close**: the reply that
+// notice follows already gave the close and the standing notes. `is_notice_turn` is
+// `last_prompt.is_notice_turn` — false on a turn the person opened, which keeps every rule. Only the
+// missing close line is exempt: a nothing-left claim anywhere in it while work is pending
+// (`is_pending`) is still checked (joshuafolkken/kit#9004).
+function is_quiet_notice(message: string, is_notice_turn: boolean, is_pending: boolean): boolean {
+	if (!is_notice_turn || (is_pending && NOTHING_LEFT_CLAIM.test(message))) return false
+
+	return is_short_line(message.trim())
 }
 
 // `prompt` is the person's last prompt — `undefined` when it could not be read, and then nothing is
@@ -174,7 +184,7 @@ const ROW: MeasuredRule = {
 		fires:
 			'a reply whose last paragraph has no `次の一手:` / `Next:` line and no `このセッションのやり残しはない` / `Nothing left in this session` line, or closes with the nothing-left line and no `次の一手:` / `Next:` line while a background task (command, subagent or undelivered completion notice) is pending. Blocks the stop',
 		quiet:
-			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed, the recommended one on the line — whether the list is complete is not checked), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a one-line reply of at most `QUIET_NOTICE_LIMIT` letters on a turn a task notification or subagent hand-back opened, no prompt of the person’s on the transcript tail, or an unattended session (headless, a lane child, the backlogrun parent)',
+			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed, the recommended one on the line — whether the list is complete is not checked), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a one-line reply of at most `QUIET_NOTICE_LIMIT` letters on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending), no prompt of the person’s on the transcript tail, or an unattended session (headless, a lane child, the backlogrun parent)',
 	},
 }
 
