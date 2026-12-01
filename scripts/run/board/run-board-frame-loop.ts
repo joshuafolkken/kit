@@ -168,14 +168,26 @@ function is_over(frame_run: FrameRun, ports: FramePorts): boolean {
 	return ports.now() >= frame_run.until_ms || frame_run.is_current?.() === false
 }
 
-// The wake, no later than the next check where the second can end early on a switch.
-function checked_wake(frame_run: FrameRun, now_ms: number, last_ms: number): number {
-	const wake_ms = wake_of(frame_run, last_ms)
+// The wake for `wake_ms`, no later than the next check where the second can end early on a switch.
+// No check comes within `CHECK_MS` before the wake: a browser's sleep takes the first display frame
+// near its due, so a check that close could take the frame the wake would draw on and show the
+// change a refresh late; a display that refreshes at least every `CHECK_MS` shows one between them.
+// The switch is still seen within `CHECK_MS` of the sleep's start, by the check or by the wake.
+function checked_wake(frame_run: FrameRun, now_ms: number, wake_ms: number): number {
+	if (frame_run.is_current === undefined || wake_ms - now_ms <= CHECK_MS) return wake_ms
 
-	return frame_run.is_current === undefined ? wake_ms : Math.min(wake_ms, now_ms + CHECK_MS)
+	return Math.min(now_ms + CHECK_MS, wake_ms - CHECK_MS)
 }
 
-// Waits for the terminal to take the last frame, then draws the next where it is still before
+// Whether a wake draws: the change it waited for reached, before `until_ms`, the moment it is drawn
+// at being the one it was woken for where it came early. A check before the change draws nothing —
+// that frame would show the last again and hold the change back a refresh — and neither does a wake
+// for the second's end, which the next second's first frame draws over its new base.
+function is_change(frame_run: FrameRun, at_ms: number, change_ms: number): boolean {
+	return at_ms >= change_ms && at_ms < frame_run.until_ms
+}
+
+// Waits for the terminal to take the last frame, then draws the next where a layer changed before
 // `until_ms`.
 async function next_frame(
 	frame_run: FrameRun,
@@ -184,8 +196,8 @@ async function next_frame(
 	clock: FrameClock,
 ): Promise<void> {
 	const now_ms = ports.now()
-
-	const due_ms = checked_wake(frame_run, now_ms, clock.last_ms)
+	const change_ms = wake_of(frame_run, clock.last_ms)
+	const due_ms = checked_wake(frame_run, now_ms, change_ms)
 
 	clock.due_ms = due_ms
 	const woke_ms = await sleep_until(ports, now_ms, due_ms)
@@ -193,7 +205,11 @@ async function next_frame(
 	// Past the due moment itself, not the wake's start: a frame that ran over its next one's is late too.
 	run_board_timing_frames.woken(woke_ms, woke_ms - due_ms)
 	await ports.drained?.()
-	if (!is_over(frame_run, ports)) frame(frame_run, ports, screen, clock)
+	if (is_over(frame_run, ports)) return
+
+	if (is_change(frame_run, Math.max(ports.now(), due_ms), change_ms)) {
+		frame(frame_run, ports, screen, clock)
+	}
 }
 
 // A still frame waits out its second, checking for a switch where one can end it.
@@ -204,7 +220,7 @@ async function wait_still(frame_run: FrameRun, ports: FramePorts): Promise<void>
 		sleeper: async () => {
 			const now_ms = ports.now()
 
-			await sleep_until(ports, now_ms, checked_wake({ ...frame_run, layers: [] }, now_ms, now_ms))
+			await sleep_until(ports, now_ms, checked_wake(frame_run, now_ms, frame_run.until_ms))
 		},
 	})
 }

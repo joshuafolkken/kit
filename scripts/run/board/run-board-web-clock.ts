@@ -31,6 +31,6 @@ async function sleep(ms: number): Promise<void> {
 	})
 }
 
-const run_board_web_clock = { sleep }
+const run_board_web_clock = { HALF_FRAME_MS, sleep }
 
 export { run_board_web_clock }
