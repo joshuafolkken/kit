@@ -185,6 +185,23 @@ describe('run_ship_scoped.scoped_pair — the files each check was handed', () =
 			breakdown: { shared: 1, lint_named: 1, test_named: 2 },
 		})
 	})
+
+	// joshuafolkken/kit#9261: a merge of one `.toml` a test reads left `lint_named` unrecorded.
+	it('laps lint_named 0 and starts no lint where only a file tests read is named', async () => {
+		const config = 'osv-scanner.toml'
+
+		read_sync_mock.mockResolvedValue({
+			checks: [],
+			synced: [config],
+			overlap: [config],
+			test_overlap: [config],
+		})
+
+		await run_ship_lap.within('9261', 'sync', run_ship_scoped.scoped_pair)
+
+		expect(commands()).toStrictEqual([`${TEST} ${config}`])
+		expect(lap()).toMatchObject({ breakdown: { lint_named: 0, test_named: 1 } })
+	})
 })
 
 // joshuafolkken/kit#7052: lint's meeting handed to test:related ran every importer of main's modules.
