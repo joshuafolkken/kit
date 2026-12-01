@@ -55,10 +55,14 @@ describe('no-filing finish', () => {
 	})
 
 	// 2026-11-28: the main line opened a `wip/` branch per request, four in one session.
+	// 2026-12-01: the user's measure is the time until the last deliverable is on main.
 	it.each([
-		'起票せずにの依頼は何件でも 1 本の `wip/<name>` に積む',
-		'分けるのは利用者が指示したときだけで、主セッションの判断では分けない',
-	])('keeps a no-filing session on one work branch: %s', (requirement) => {
+		'最後の成果物が main に入る時刻が最も早い渡し方を選ぶ（作業の合計や run・指示の数ではない）',
+		'既定は 1 本の `wip/<name>`。重なる・順序が要る成果物は 1 本にまとめる',
+		'ファイルが重ならない成果物は、早く入るなら別の `wip/<name>`・別の run で並行してよい',
+		'返信に見込み（並行・待ちの手順と各案の完了時刻）を書き、ブランチごとに仕上げて渡す',
+		'brief が名指すブランチは 1 本',
+	])('picks the branches by the time the last deliverable lands: %s', (requirement) => {
 		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
 	})
 

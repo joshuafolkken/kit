@@ -196,7 +196,7 @@ function brief(request: BriefRequest): string {
 	return [
 		'Producer brief — standing part. Append the goal and the investigation conclusion.',
 		`branch: wip/${name}`,
-		'- This branch carries every no-filing request of the session; a new branch only on the user’s instruction.',
+		'- Build on this branch only. The main line picks the branches so the last deliverable lands on main soonest; another branch is never yours to open.',
 		`- Start, checkpoint (\`pnpm josh git:checkpoint ${name} "<what>"\`) and reply as \`.claude/agents/producer.md\` states ("Checkpoint your own work branch", "Reply with").`,
 		'- After each finished request: checkpoint, then report it; a report with uncommitted changes is refused (SubagentStop hook).',
 		'- Delete a file with `pnpm josh git:remove <path>` as `.claude/agents/producer.md` states ("Delete a file").',

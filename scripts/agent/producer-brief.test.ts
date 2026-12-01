@@ -44,7 +44,8 @@ describe('producer_brief.run — the default brief', () => {
 	it.each([
 		'Producer brief — standing part. Append the goal and the investigation conclusion.',
 		'branch: wip/theme',
-		'This branch carries every no-filing request of the session; a new branch only on the user’s instruction',
+		'Build on this branch only',
+		'another branch is never yours to open',
 		'`pnpm josh git:checkpoint theme "<what>"`',
 		'`.claude/agents/producer.md`',
 		'After each finished request: checkpoint, then report it',

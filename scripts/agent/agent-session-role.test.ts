@@ -117,13 +117,14 @@ describe('agent_session_role.scope_line — producer checkpoints', () => {
 	it.each([
 		'each request goes to a producer at once',
 		'requests whose files do not overlap may go to separate producers at the same time on the same branch',
-		'overlapping or ordered ones go to one producer in arrival order; every no-filing request',
-		'one `wip/<name>` branch named in every brief',
+		'overlapping or ordered ones go to one producer in arrival order',
 		'commits a `WIP checkpoint:` after each finished request or before it stops',
 		'a replacement producer starts from that branch instead of copied files',
-		'every no-filing request of the session, however many, goes on one `wip/<name>` branch',
-		'another branch is opened only on the user’s instruction, never on this session’s own judgment',
-		'(its standing part: `pnpm josh producer:brief <name>`)',
+		// 2026-12-01: the user's measure is the time until the last deliverable is on main.
+		'the branches are chosen so the last deliverable lands on main soonest',
+		'no-filing requests go on one `wip/<name>` branch by default, and overlapping or ordered ones always share it',
+		'a deliverable whose files overlap no other may get its own `wip/<name>` and its own run when that lands everything earlier, with the estimate stated in the reply',
+		'each brief names exactly one branch (its standing part: `pnpm josh producer:brief <name>`)',
 	])('names the checkpoint route outside a worker lane: %s', (phrase) => {
 		expect(agent_session_role.scope_line({}, linked)).toContain(phrase)
 	})

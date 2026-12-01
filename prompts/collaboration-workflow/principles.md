@@ -56,7 +56,7 @@ AI の判断が要らない手順は、AI に読ませて実行させない。�
 - 求められているのは 80 点ではなく 120 点
 - 手本（原作、既存の実物）がある → 先に手本を完全に再現し、ユーザーが一致を認めてから自分の味を一つ足す。再現が済む前に味を足さない
 - 手本がない → 最初から実物で見せる（実データ、実画面の幅、実際のフレーム）。手書きの見本や説明で済ませない
-- 作業ごとの具体手順はその作業の skill に書く。手本を測った数値の出典は "measured-figures" に従う
+- 作業ごとの具体手順はその作業の skill に書く
 
 ## concise-prose — 文章は条件と動作だけを書く
 
@@ -87,7 +87,7 @@ docs・prompts・skills・拒否文・Issue・PR の文章に適用する。
 - 散文（コードブロック・表・箇条書きの外）の上限は `scripts/rules/concise-reply.ts` の `PROSE_LIMIT`
 - Stop フック（`pnpm josh stop:guard`）の差し戻し → 書き直さず、締めの欠けは締めの段落だけ、上限超過は表と箇条書きを残し散文を削った回答を 1 回送る
 - 仕組みの説明や言い換えを並べず、詳細はファイルや Issue に書く
-- 対象外: 直前の発話に「詳しく」「具体的に」「詳細」がある回答、`pnpm josh run:board --chat` のような固定出力をコードブロックで返す回答、ファイルや Issue に書く成果物
+- 対象外: 直前の発話に「詳しく」「具体的に」「詳細」がある回答、固定出力をコードブロックで返す回答、ファイルや Issue に書く成果物
 
 ## consult-vs-execute — 相談と実行を区別する
 
@@ -101,9 +101,9 @@ docs・prompts・skills・拒否文・Issue・PR の文章に適用する。
   - 既定 → 実装と動作確認まで。テスト・`pnpm josh gate`・コミット前レビューは仕上げに回す（省略ではない）。依頼に「テストと gate も」→ その場で実行する
   - 後回しのテストやその成果物（golden 等）が赤・実行不能 → 仕上げの項目として報告し、その場で直さない
   - 後回しにした返信 → 締めで「テストと gate は未実行」と毎回明記する
-  - 「このセッションは起票せずに」 → セッション単位の宣言。成立・取り消し・寿命・締めの表示は `scripts/hooks/no-filing-declaration.ts`
-  - 依頼 → 来たらすぐ `producer` に渡す。仕上げ中のブランチには足さず、終わるまで待たせる（先端が動くと gate とレビューが無効。別ブランチは利用者の指示で）。ファイルが重ならない → 別の `producer` に同時でよい（同じ `wip/<name>`）。重なる・順序が要る → 1 体に来た順。途中の依頼も同じ基準。brief は 1 体が読むファイルの塊 1 つに絞る。仕上げの指摘と同じブランチの続き → 同じ `producer` に SendMessage で返す。新しい `producer` は文脈が尽きかけたときか、重ならず並行できる作業だけ
-  - 作業ブランチ → 起票せずにの依頼は何件でも 1 本の `wip/<name>` に積む。分けるのは利用者が指示したときだけで、主セッションの判断では分けない。brief に書く。手順と依存の追加は `.claude/agents/producer.md`、許す操作は `scripts/hooks/producer-checkpoint.ts`、手での取り込みは `docs/how-to/land-a-wip-branch.md`
+  - 「このセッションは起票せずに」 → セッション単位の宣言（`scripts/hooks/no-filing-declaration.ts`）
+  - 依頼 → 来たらすぐ `producer` に渡す。仕上げ中のブランチには足さず、終わるまで待たせる（先端が動くと gate とレビューが無効）。ファイルが重ならない → 別の `producer` に同時でよい（同じ `wip/<name>`）。重なる・順序が要る → 1 体に来た順。途中の依頼も同じ基準。brief は 1 体が読むファイルの塊 1 つに絞る。仕上げの指摘と同じブランチの続き → 同じ `producer` に SendMessage で返す。新しい `producer` は文脈が尽きかけたときか、重ならず並行できる作業だけ
+  - 作業ブランチ → 最後の成果物が main に入る時刻が最も早い渡し方を選ぶ（作業の合計や run・指示の数ではない）。既定は 1 本の `wip/<name>`。重なる・順序が要る成果物は 1 本にまとめる。ファイルが重ならない成果物は、早く入るなら別の `wip/<name>`・別の run で並行してよい: 返信に見込み（並行・待ちの手順と各案の完了時刻）を書き、ブランチごとに仕上げて渡す。brief が名指すブランチは 1 本。許す操作は `scripts/hooks/producer-checkpoint.ts`
   - チェックポイント（`WIP checkpoint:`）→ 仕上げではない。lefthook も仕上げのコミット前に通す（`scripts/git/git-checkpoint-tip.ts`）
   - 成果の返信・`run:handoff` の brief → worktree・`wip/<name>`・最新コミットを書く
   - 「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる（brief は `producer:brief <name> --finish-quote "<言葉>"`）。始める前に `pnpm josh split:assess` が `split` かつ合計が増えない（"Hand the branch to a run"）→ 判定を運ぶ（`--carry`）: `gate` 緑 → コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す → `wip:verdict --record`。ほかは検証せず渡す（gate とレビューは run が 1 回）。手順（全テストを含む）は `.claude/agents/producer.md`。gate の前に `pnpm josh lane:limit` → レーンが走っていれば遅くなると伝え、上限を下げるかは利用者が決める。worktree での承認が取り込み後も有効かは仕上げで確かめる。マージは「マージして」でだけ
