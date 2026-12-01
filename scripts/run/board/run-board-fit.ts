@@ -17,13 +17,13 @@ import { run_board_labels } from './run-board-labels'
 // (joshuafolkken/kit#4099, joshuafolkken/kit#9228): the footer, the legend, each open section's rows
 // but the lanes' in the order below down to its last `ROW_FLOOR` (`run-board-fit-order.ts`), the
 // folded headings from the lowest — the lanes' stays — with their rows counted on the plan's
-// `more N`, then the rest
-// in this order: the finished and the 🔗 waiting rows under the notes, the processes — their details,
-// then the section whole — the rows not yet started, the notes from the oldest, the rows waiting on a
-// person's decision but a lane's, the 📈 throughput rows, the ⛽ usage gauges, the empty lane seats'
-// reasons from the last, the parked rows, the running rows and a lane's waiting on a person — what a
-// person keeps the board open to see — the headings still left (only to keep the thanks: the others and the plan's `more N`, then
-// the lanes') and, last of all, the reviewers thanked above the legend. Each stage stops once the
+// `more N`, then the rest in this order: the finished and the 🔗 waiting rows under the notes, the
+// processes — their details, then the section whole — the rows not yet started, the notes from the
+// oldest, the rows waiting on a person's decision but a lane's, the 📈 throughput rows, the ⛽ usage
+// gauges, the empty lane seats' reasons from the last, the parked rows, the running rows and a lane's
+// waiting on a person — what a person keeps the board open to see — the headings still left (only to
+// keep the thanks: the others and the plan's `more N`, then the lanes') and, last of all, the
+// reviewers thanked above the legend. Each stage stops once the
 // frame fits, a cut row is counted on the plan's `more N` line — or on its folding section's own last
 // line while that section keeps a row (joshuafolkken/kit#4042) — and the order a row is drawn in never
 // changes. A line wider than the pane wraps, so each counts by the rows it takes on screen.

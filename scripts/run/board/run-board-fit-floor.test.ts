@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
 	run_board_fit,
+	type DetailPart,
 	type FrameParts,
 	type PlanLine,
 	type PlanSection,
@@ -157,5 +158,32 @@ describe('run_board_fit.fit below the floor', () => {
 
 	it('cuts the done before the notes, every row it held counted on the plan’s more', () => {
 		expect(fit_wide(SHORT, 11)).toStrictEqual([...HEADER, ...KEPT_LANES, more(15), ...KEPT_NOTES])
+	})
+})
+
+function detail(head: string, text?: string): DetailPart {
+	const lines = text === undefined ? [] : [{ text, is_detail: false }]
+
+	return { head: ['', head], lines, is_folded: text === undefined }
+}
+
+describe('run_board_fit.fit folded detail headings', () => {
+	it('drops the folded processes, usage and throughput headings from the lowest', () => {
+		const [throughput, usage, processes] = [detail('▸ T'), detail('▸ U'), detail('▸ P')]
+		const parts = parts_of({ throughput, usage, processes })
+
+		expect(whole(parts)).toStrictEqual([...HEADER, '', '▸ T', '▸ U', ...KEPT_LANES, '', '▸ P'])
+		expect(fit_wide(parts, 10)).toStrictEqual([...HEADER, '', '▸ T', '▸ U', ...KEPT_LANES])
+		expect(fit_wide(parts, 8)).toStrictEqual([...HEADER, '', '▸ T', ...KEPT_LANES])
+		expect(fit_wide(parts, 6)).toStrictEqual([...HEADER, ...KEPT_LANES])
+	})
+
+	it('draws the usage alone once the folded throughput heading is gone, before any note', () => {
+		const [usage, usage_alone] = [detail('U', '  panel'), detail('U', '  gauge')]
+		const notes = { head: ['', 'N'], lines: ['  note'], hidden: 0 }
+		const parts = parts_of({ throughput: detail('▸ T'), usage, usage_alone, notes })
+		const kept = [...HEADER, '', 'U', '  gauge', ...KEPT_LANES, ...notes.head, '  note']
+
+		expect(fit_wide(parts, 13)).toStrictEqual(kept)
 	})
 })
