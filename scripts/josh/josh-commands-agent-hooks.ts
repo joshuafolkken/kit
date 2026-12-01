@@ -116,6 +116,18 @@ const AGENT_HOOK_COMMANDS: Record<string, CommandEntry> = {
 			examples: [{ arguments: '', note: 'run by the SessionStart hook on a resume' }],
 		},
 	},
+	'worktree:seed': {
+		script: 'scripts/lane/worktree-seed-main.ts',
+		description:
+			'Copy the main checkout’s warm gate caches (`.eslintcache`, `.tsbuildinfo`, `.cspellcache`) into this linked worktree, so its first `josh gate` does not lint from cold (best-effort; a producer’s first step)',
+		category: 'Development',
+		reference: ['', 'automation', ['files']],
+		usage: {
+			examples: [
+				{ arguments: '', note: 'run once in a fresh `.claude/worktrees/agent-*` worktree' },
+			],
+		},
+	},
 	'codex:hook-adapter': {
 		script: 'scripts/hooks/codex-hook-adapter.ts',
 		description:
