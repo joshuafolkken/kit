@@ -21,6 +21,7 @@ words:
   - inputmode
   - vmin
   - webgl
+  - wcwidth
   - overlined
   - RRGGBB
   # Cloudflare's quick-tunnel domain, a served board's default allowed name (#9232).
