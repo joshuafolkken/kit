@@ -1,3 +1,4 @@
+import { followup_completed } from '#scripts/followup/followup-completed'
 import { error_text } from '#scripts/lib/error-message'
 import { run_hold } from '#scripts/run/hold/run-hold'
 import { run_hold_owner } from '#scripts/run/hold/run-hold-owner'
@@ -47,6 +48,12 @@ async function record_result(
 	await run_ship_detach.mark_result(repository, args.number, run_ship.exit_code(sections))
 }
 
+function is_followup_completed(sections: ReadonlyArray<ShipSection>): boolean {
+	const followup = sections.find((section) => section.header === run_ship.FOLLOWUP_HEADER)
+
+	return followup_completed.is_completed(followup?.out)
+}
+
 // The result first, then the lane: closing it first would remove the directory `record_result` reads
 // the repository from. Only a supervised ship that succeeded closes its lane; one nobody detached
 // leaves it to its session, yet records the merge itself: that session may end first
@@ -56,8 +63,10 @@ async function finish(args: ShipArguments, sections: ReadonlyArray<ShipSection>)
 
 	if (run_ship.exit_code(sections) !== SUCCESS_EXIT_CODE) return
 
-	if (run_ship_detach.is_supervised()) await run_ship_lane_close.close_merged(args.number)
-	else await run_ship_lane_close.record_merged(args.number)
+	const probes = run_ship_lane_close.probes_for(is_followup_completed(sections))
+
+	if (run_ship_detach.is_supervised()) await run_ship_lane_close.close_merged(args.number, probes)
+	else await run_ship_lane_close.record_merged(args.number, probes)
 }
 
 // The section is printed to the session that typed the ship, never into a detached supervisor's log.

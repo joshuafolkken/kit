@@ -3,9 +3,10 @@ import { issue_merged } from '#scripts/issue/issue-merged'
 import { lane_close, type CloseOutcome } from '#scripts/lane/lane-close'
 import { lane_registry, type LaneInfo } from '#scripts/lane/lane-registry'
 import { lane_spent } from '#scripts/lane/lane-spent'
+import { poll } from '#scripts/lib/poll'
 import { run_merge_dated } from '#scripts/run/merge/run-merge-dated'
 import { run_tidy_stashes } from '#scripts/run/tidy/run-tidy-stashes'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_ship_lane_close, type LaneCloseProbes } from './run-ship-lane-close'
 
 // joshuafolkken/kit#9038: a merged lane child's lane was left open on every launch path but one.
@@ -40,6 +41,7 @@ const MERGED_STATE: PullMergeState = {
 	merge_state_status: 'UNKNOWN',
 }
 const OPEN_STATE: PullMergeState = { ...MERGED_STATE, is_merged: false, merged_at: undefined }
+const MERGE_READ_ATTEMPTS = 3
 
 function probes_of(overrides: Partial<LaneCloseProbes> = {}): LaneCloseProbes {
 	return {
@@ -211,16 +213,46 @@ describe('run_ship_lane_close.close_merged — the live probes', () => {
 		expect(vi.mocked(console.info).mock.calls).toStrictEqual(REPORTED)
 	})
 
+	it('records a merge its followup completed without reading the pull request, then closes', async () => {
+		stub_live()
+		vi.mocked(git_gh_pr_read.pr_get_merge_state).mockResolvedValue(undefined)
+
+		await run_ship_lane_close.close_merged(ISSUE, run_ship_lane_close.probes_for(true))
+
+		expect(git_gh_pr_read.pr_get_merge_state).not.toHaveBeenCalled()
+		expect(run_merge_dated.put_unwatched_on_record).toHaveBeenCalledOnce()
+		expect(lane_close.close_lane).toHaveBeenCalledWith(ISSUE)
+	})
+})
+
+describe('run_ship_lane_close — the live pull request read', () => {
+	beforeEach(() => {
+		vi.spyOn(poll, 'sleep').mockResolvedValue()
+	})
+
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
 	it.each([
-		['still open', OPEN_STATE],
-		['unread', undefined],
-	])('records no merge while the pull request is %s', async (_label, state) => {
+		['still open', OPEN_STATE, 1],
+		['unread on every attempt', undefined, MERGE_READ_ATTEMPTS],
+	])('records no merge while the pull request is %s', async (_label, state, reads) => {
 		stub_live()
 		vi.mocked(git_gh_pr_read.pr_get_merge_state).mockResolvedValue(state)
 
 		await run_ship_lane_close.record_merged(ISSUE)
 
-		expect(git_gh_pr_read.pr_get_merge_state).toHaveBeenCalledExactlyOnceWith(LANE.branch)
+		expect(git_gh_pr_read.pr_get_merge_state).toHaveBeenCalledTimes(reads)
 		expect(run_merge_dated.put_unwatched_on_record).not.toHaveBeenCalled()
+	})
+
+	it('records the merge a second read finds after a failed one', async () => {
+		stub_live()
+		vi.mocked(git_gh_pr_read.pr_get_merge_state).mockResolvedValueOnce(undefined)
+
+		await run_ship_lane_close.record_merged(ISSUE)
+
+		expect(run_merge_dated.put_unwatched_on_record).toHaveBeenCalledOnce()
 	})
 })

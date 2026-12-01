@@ -9,6 +9,7 @@ import { review_stamps } from '#scripts/review/review-stamps'
 import { run_hold } from '#scripts/run/hold/run-hold'
 import { run_hold_ended } from '#scripts/run/hold/run-hold-ended'
 import { run_progress_clock } from '#scripts/run/progress/run-progress-clock'
+import { followup_completed } from './followup-completed'
 import { parse_completed_issue_number } from './followup-issue-number'
 import { git_followup_cleanup, type CleanupStep } from './git-followup-cleanup'
 import { git_followup_pending } from './git-followup-pending'
@@ -81,7 +82,7 @@ async function print_completion(
 		git_followup_stages.format_stage({ name: git_followup_stages.STAGE.completion, duration_ms }),
 	)
 	console.info('')
-	console.info('✅ PR followup completed.')
+	console.info(followup_completed.COMPLETED_LINE)
 	for (const line of [...next_lines, ...release_lines]) console.info(line)
 }
 

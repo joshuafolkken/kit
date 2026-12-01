@@ -6,6 +6,7 @@ import { lane_close, type CloseOutcome } from '#scripts/lane/lane-close'
 import { lane_registry, type LaneInfo } from '#scripts/lane/lane-registry'
 import { lane_spent } from '#scripts/lane/lane-spent'
 import { error_text } from '#scripts/lib/error-message'
+import { poll } from '#scripts/lib/poll'
 import { run_merge_dated } from '#scripts/run/merge/run-merge-dated'
 import type { Outcome } from '#scripts/run/tidy/run-tidy'
 import { run_tidy_stashes } from '#scripts/run/tidy/run-tidy-stashes'
@@ -29,9 +30,22 @@ interface LaneCloseProbes {
 }
 
 const UNCONFIRMED = 'its pull request is not confirmed merged'
+const MERGE_READ_ATTEMPTS = 3
+const MERGE_READ_INTERVAL_MS = 2000
 
+// A failed read answers `undefined`, as a missing pull request does, so it is read again rather than
+// taken as open; one still unread is reported as unconfirmed.
 async function is_lane_merged(lane: LaneInfo): Promise<boolean> {
-	const state = await git_gh_pr_read.pr_get_merge_state(lane.branch)
+	const state = await poll.poll_for(
+		async () => await git_gh_pr_read.pr_get_merge_state(lane.branch),
+		{
+			attempts: MERGE_READ_ATTEMPTS,
+			interval_ms: MERGE_READ_INTERVAL_MS,
+			sleeper: async (wait_ms) => {
+				await poll.sleep(wait_ms)
+			},
+		},
+	)
 
 	return state?.is_merged === true
 }
@@ -54,6 +68,12 @@ const LIVE_PROBES: LaneCloseProbes = {
 	record_merge: async (issue) => {
 		await run_merge_dated.put_unwatched_on_record(issue, new Date())
 	},
+}
+
+// A followup that ran to its end in this ship merged the pull request, so nothing is read for it; a
+// ship that skipped the followup, or whose output lacks the line, reads the pull request.
+function probes_for(is_followup_completed: boolean): LaneCloseProbes {
+	return is_followup_completed ? { ...LIVE_PROBES, is_merged: async () => true } : LIVE_PROBES
 }
 
 function is_inside(directory: string, cwd: string): boolean {
@@ -100,8 +120,8 @@ async function close_spent(lane: LaneInfo, probes: LaneCloseProbes): Promise<voi
 
 // The lane's merge goes on record before the lane does, whether or not its run is still there to
 // record it (joshuafolkken/kit#9208); a failed record never keeps the lane open. A ship stopped for a
-// human merge also exits 0, and a false record would block the real one, so only a pull request read
-// as merged is recorded (joshuafolkken/kit#9274).
+// human merge also exits 0, and a false record would block the real one, so only a merge the
+// followup's output or the pull request shows is recorded (joshuafolkken/kit#9274).
 async function record_merge(lane: LaneInfo, probes: LaneCloseProbes): Promise<void> {
 	try {
 		if (await probes.is_merged(lane)) await probes.record_merge(lane.issue)
@@ -144,7 +164,7 @@ async function record_merged(issue: string, probes: LaneCloseProbes = LIVE_PROBE
 	}
 }
 
-const run_ship_lane_close = { close_merged, record_merged }
+const run_ship_lane_close = { close_merged, probes_for, record_merged }
 
 export type { LaneCloseProbes }
 export { run_ship_lane_close }

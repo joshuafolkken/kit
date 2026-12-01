@@ -2,6 +2,6 @@
 	"reason": "record_merged adds the merge record for a ship nobody detached (#9274); it reuses own_lane and record_merge, so there is no duplicate to remove",
 	"date": "2026-12-01",
 	"growth": {
-		"scripts.code_lines": 17
+		"scripts.code_lines": 45
 	}
 }

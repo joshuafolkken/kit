@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { followup_completed } from '#scripts/followup/followup-completed'
 import { git_gh_pr_read, type PullMergeState } from '#scripts/gh/git-gh-pr-read'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
 import { lane_registry, type LaneInfo } from '#scripts/lane/lane-registry'
@@ -8,7 +9,7 @@ import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import { run_merge_dated } from '#scripts/run/merge/run-merge-dated'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { run_ship } from './run-ship'
+import { run_ship, type ShipSection } from './run-ship'
 import { run_ship_detach } from './run-ship-detach'
 import { run_ship_lane_close } from './run-ship-lane-close'
 import type { ShipArguments } from './run-ship-steps'
@@ -71,6 +72,10 @@ async function read_stream(): Promise<Array<RunEvent>> {
 vi.spyOn(run_event_stream_emit, 'invocation_or_all_events').mockImplementation(read_stream)
 vi.spyOn(run_event_stream_emit, 'current_events').mockImplementation(read_stream)
 
+function followup_section(out: string | undefined): ShipSection {
+	return { header: run_ship.FOLLOWUP_HEADER, body: '', code: 0, ...(out !== undefined && { out }) }
+}
+
 function expect_one_record(): void {
 	const at = new Date(REPORTED_AT)
 
@@ -130,6 +135,33 @@ describe('run_ship_supervised.finish — the merge of a ship nobody detached', (
 
 		expect(emit).not.toHaveBeenCalled()
 		expect(record_merge).not.toHaveBeenCalled()
+	})
+})
+
+describe('run_ship_supervised.finish — the followup output as the merge proof', () => {
+	it('records once from a completed followup while the pull request is unread', async () => {
+		const out = `first\n${followup_completed.COMPLETED_LINE}\nlast`
+
+		merge_state.mockResolvedValue(undefined)
+		await run_ship_supervised.finish(args, [followup_section(out)])
+
+		expect_one_record()
+		expect(merge_state).not.toHaveBeenCalled()
+	})
+
+	it('records nothing from a human-merge stop while the pull request is open', async () => {
+		merge_state.mockResolvedValue(OPEN_STATE)
+		await run_ship_supervised.finish(args, [followup_section('Human merge required')])
+
+		expect(emit).not.toHaveBeenCalled()
+		expect(record_merge).not.toHaveBeenCalled()
+	})
+
+	it('reads the pull request of a ship that skipped its followup', async () => {
+		await run_ship_supervised.finish(args, [followup_section(undefined)])
+
+		expect_one_record()
+		expect(merge_state).toHaveBeenCalledExactlyOnceWith(LANE.branch)
 	})
 })
 

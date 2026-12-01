@@ -1,3 +1,4 @@
+import { followup_completed } from '#scripts/followup/followup-completed'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ShipSection } from './run-ship'
 import type { ShipArguments } from './run-ship-steps'
@@ -30,14 +31,23 @@ vi.mock('#scripts/run/hold/run-hold', () => ({
 vi.mock('#scripts/run/hold/run-hold-owner', () => ({
 	run_hold_owner: { mark_ship: mark_ship_mock },
 }))
-vi.mock('./run-ship', () => ({ run_ship: { exit_code: exit_code_mock } }))
+const FOLLOWUP_HEADER = vi.hoisted(() => '=== followup ===')
+const PROBES = vi.hoisted(() => ({ kind: 'probes' }))
+const probes_for_mock = vi.hoisted(() => vi.fn((_is_completed: boolean) => PROBES))
+
+vi.mock('./run-ship', () => ({ run_ship: { exit_code: exit_code_mock, FOLLOWUP_HEADER } }))
 vi.mock('./run-ship-lane-close', () => ({
-	run_ship_lane_close: { close_merged: close_merged_mock, record_merged: record_merged_mock },
+	run_ship_lane_close: {
+		close_merged: close_merged_mock,
+		probes_for: probes_for_mock,
+		record_merged: record_merged_mock,
+	},
 }))
 vi.mock('#scripts/run/run-step-section', () => ({
 	run_step_section: { print_once: print_once_mock },
 }))
 
+const { COMPLETED_LINE } = followup_completed
 const ISSUE = '5626'
 const REPOSITORY = '/repo'
 const PRINT_FAILURE = 1
@@ -57,7 +67,7 @@ describe('run_ship_supervised.finish', () => {
 	it('records the result, then closes the lane of a supervised ship that merged', async () => {
 		await run_ship_supervised.finish(args, sections)
 
-		expect(close_merged_mock).toHaveBeenCalledExactlyOnceWith(ISSUE)
+		expect(close_merged_mock).toHaveBeenCalledExactlyOnceWith(ISSUE, PROBES)
 		expect(detach_mock.mark_result.mock.invocationCallOrder[0]).toBeLessThan(
 			close_merged_mock.mock.invocationCallOrder[0] ?? 0,
 		)
@@ -81,8 +91,21 @@ describe('run_ship_supervised.finish', () => {
 
 		await run_ship_supervised.finish(args, sections)
 
-		expect(record_merged_mock).toHaveBeenCalledExactlyOnceWith(ISSUE)
+		expect(record_merged_mock).toHaveBeenCalledExactlyOnceWith(ISSUE, PROBES)
 		expect(close_merged_mock).not.toHaveBeenCalled()
+	})
+
+	it.each([
+		['a completed followup', FOLLOWUP_HEADER, COMPLETED_LINE, true],
+		['a followup stopped for a human merge', FOLLOWUP_HEADER, 'Human merge required', false],
+		['a skipped followup', FOLLOWUP_HEADER, undefined, false],
+		['the line in another stage', '=== report ===', COMPLETED_LINE, false],
+	])('reads the merge proof of %s', async (_label, header, out, is_completed) => {
+		const section: ShipSection = { header, body: '', code: 0, ...(out !== undefined && { out }) }
+
+		await run_ship_supervised.finish(args, [section])
+
+		expect(probes_for_mock).toHaveBeenCalledExactlyOnceWith(is_completed)
 	})
 })
 

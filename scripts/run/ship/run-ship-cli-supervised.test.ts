@@ -103,7 +103,7 @@ describe('run_ship_cli.run — the lane close after a merged ship', () => {
 		const [marked] = vi.mocked(run_ship_detach.mark_result).mock.invocationCallOrder
 		const [closed] = vi.mocked(run_ship_lane_close.close_merged).mock.invocationCallOrder
 
-		expect(run_ship_lane_close.close_merged).toHaveBeenCalledWith(NUMBER)
+		expect(run_ship_lane_close.close_merged).toHaveBeenCalledWith(NUMBER, expect.any(Object))
 		expect(closed).toBeGreaterThan(marked ?? Infinity)
 	})
 
