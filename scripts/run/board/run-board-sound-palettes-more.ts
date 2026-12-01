@@ -23,12 +23,12 @@ function made(peak: number, samples: () => Array<number>): Sound {
 }
 
 // A made sound twice, a short rest between.
-function twice(samples: () => Array<number>): Sound['layers'][number] {
+function twice(samples: () => ReadonlyArray<number>): Sound['layers'][number] {
 	return [{ samples }, rest(60), { samples }]
 }
 
 // magi's letter: a hard, short, lowish click.
-function magi_click(): Array<number> {
+function magi_click(): ReadonlyArray<number> {
 	return run_board_sound_voice.sound_samples({
 		peak: 1,
 		layers: [[beep(520, 8, 'square', { decay_ms: 3 })], [hiss(4, 2, 3)]],

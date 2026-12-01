@@ -77,7 +77,7 @@ class FakeContext {
 	}
 }
 
-const SOUND = { sample_rate: RATE, samples: () => new Int16Array([HALF, -HALF]) }
+const SOUND = { sample_rate: RATE, samples: new Int16Array([HALF, -HALF]) }
 
 // The module loaded afresh, so its one context and its buffers start empty.
 async function audio(): Promise<typeof WebAudio> {

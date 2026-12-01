@@ -1,5 +1,7 @@
+import { run_board_sound_prime } from './run-board-sound-prime'
 import { run_board_sound_shape } from './run-board-sound-shape'
 import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-voice'
+import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 // A theme's sounds laid out on each event's own time line (joshuafolkken/kit#8917). Each event plays one
@@ -11,7 +13,7 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 const { TICK_MS, PEAK_TICKS, NOTICE_END, TRACE_EVERY, TRACE_END } = run_board_theme_host_state
 const { add_into, bed_samples, sample_at, sinking, sound_samples } = run_board_sound_voice
-const { SAMPLE_RATE, silence, voice_wav } = run_board_sound_shape
+const { SAMPLE_RATE, pcm, silence } = run_board_sound_shape
 
 const MS_PER_SECOND = 1000
 const PEAK_MS = PEAK_TICKS * TICK_MS
@@ -67,6 +69,9 @@ interface Palette {
 		// The end sound starts as the letters finish and rings this long past them, in place of ending
 		// with them.
 		ring_ms?: number
+		// Row texts whose beats between them place every sound the beats can (`run-board-sound-prime.ts`);
+		// left out where the beats follow the letters alone.
+		texts?: ReadonlyArray<string>
 	}
 	progress_end?: Sound
 	// One-shot sounds a PROGRESS of `letters` plays on its way, each from its time since the start;
@@ -97,7 +102,8 @@ interface Cue {
 // A timed part of a track: its samples from `at_ms`, at `gain`.
 interface Placed {
 	at_ms: number
-	samples: Array<number>
+	// Read only: a placed sound's samples may be the ones its sound keeps (`sound_samples`).
+	samples: ReadonlyArray<number>
 	gain: number
 }
 
@@ -112,6 +118,8 @@ interface Score {
 	part: (name: PartName, ms: number) => string | undefined
 	// The opening's last sound alone — the board appearing — closing an opening a key skipped.
 	appear: () => string | undefined
+	// The sounds a ROW or a PROGRESS places whatever its length, synthesized into memory.
+	prime: () => void
 }
 
 function loudest(samples: ReadonlyArray<number>): number {
@@ -122,7 +130,7 @@ function loudest(samples: ReadonlyArray<number>): number {
 	return top
 }
 
-function scaled(samples: Array<number>, peak: number): Array<number> {
+function scaled(samples: ReadonlyArray<number>, peak: number): ReadonlyArray<number> {
 	const top = loudest(samples)
 
 	return top === 0 ? samples : samples.map((value) => (value * peak) / top)
@@ -265,24 +273,37 @@ function part_track(palette: Palette, name: PartName, ms: number): Array<number>
 	)
 }
 
-// A track's WAV at its own loudness: `pcm` scales to the loudest sample, so it is given that loudest,
-// held under `TRACK_LIMIT`. A silent track writes none.
-function rendered_wav(name: string, key: string, render: () => Array<number>): string | undefined {
+// A track at its own loudness: `pcm` scales to the loudest sample, so it is given that loudest, held
+// under `TRACK_LIMIT`. A silent track has no samples.
+function track_pcm(render: () => Array<number>): Int16Array {
 	const samples = render()
 	const top = loudest(samples)
 
-	if (top === 0) return undefined
-
-	return voice_wav({ name, key, peak: Math.min(top, TRACK_LIMIT), render: () => samples })
+	return top === 0 ? new Int16Array() : pcm(samples, Math.min(top, TRACK_LIMIT), top)
 }
 
-// A track's WAV, rendered on its first call only.
+// A track's WAV, named by its name and key before it is rendered, so a file already written is
+// reused unrendered (`run-board-sound-wav.ts`); a silent track writes none.
+function rendered_wav(name: string, key: string, render: () => Array<number>): string | undefined {
+	return run_board_sound_wav.resolved_samples({
+		name,
+		key,
+		sample_rate: SAMPLE_RATE,
+		render: () => track_pcm(render),
+	})
+}
+
+// A track's WAV, resolved on its first call only; a probe (`run-board-sound-wav.ts` → `would_render`)
+// reads what was kept and keeps nothing, as it renders nothing.
 function track_wav(name: string, key: string, render: () => Array<number>): string | undefined {
 	const id = `${name}\0${key}`
 
-	if (!RENDERED.has(id)) RENDERED.set(id, rendered_wav(name, key, render))
+	if (RENDERED.has(id)) return RENDERED.get(id)
+	const file = rendered_wav(name, key, render)
 
-	return RENDERED.get(id)
+	if (!run_board_sound_wav.is_probing()) RENDERED.set(id, file)
+
+	return file
 }
 
 function progress_wav(palette: Palette, letters: number): string | undefined {
@@ -314,6 +335,9 @@ function score_of(palette: Palette): Score {
 		part: (part, ms) =>
 			track_wav(`${name}-${part}`, String(ms), () => part_track(palette, part, ms)),
 		appear: () => track_wav(`${name}-appear`, '', () => laid([placed(palette.appear, 0)], 0)),
+		prime: () => {
+			run_board_sound_prime.prime(palette)
+		},
 	}
 }
 

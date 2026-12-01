@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Playing, StartHandlers } from './run-board-sound-player'
+import { run_board_sound_wav } from './run-board-sound-wav'
 import type { Play } from './run-board-web-audio'
 import { run_board_sound_player } from './run-board-web-sound-player'
-import { run_board_sound_wav } from './run-board-web-sound-wav'
+import { run_board_sound_store } from './run-board-web-sound-store'
 
-// joshuafolkken/kit#9182: the board's player in a browser plays a sound by the key the browser's wav
+// joshuafolkken/kit#9182: the board's player in a browser plays a sound by the key the browser's store
 // handed out, through the page's audio; its `exit` is told once, as the audio ends it or at its `kill`.
+// The cache picks the browser's store here as the bundle does (`scripts/build/build-board-web.ts`).
+
+vi.mock('./run-board-sound-store', async () => await import('./run-board-web-sound-store'))
 
 const { plays, stop, stop_all } = vi.hoisted(() => ({
 	plays: [] as Array<Play>,
@@ -24,7 +28,14 @@ vi.mock('./run-board-web-audio', () => ({
 	},
 }))
 
-const KEY = run_board_sound_wav.cached_samples('ding', new Int16Array([1]), 8000) ?? ''
+const RATE = 8000
+const KEY =
+	run_board_sound_wav.resolved_samples({
+		name: 'ding',
+		key: '',
+		sample_rate: RATE,
+		render: () => new Int16Array([1]),
+	}) ?? ''
 
 interface Heard {
 	handlers: StartHandlers
@@ -129,19 +140,24 @@ describe('run_board_web_sound_player — what a browser has no process for', () 
 		])
 	})
 
-	it('synthesizes a sound a coming frame may start, ahead of its play', () => {
-		const render = vi.fn(() => new Int16Array([1]))
-		const key =
-			run_board_sound_wav.resolved_samples({ name: 'row', key: 'k', sample_rate: 8000, render }) ??
-			''
+	it('asks the store to read a sound a coming frame may start ahead of its play', () => {
+		const used = vi.spyOn(run_board_sound_store, 'used')
 
-		run_board_sound_player.warm(key)
-		run_board_sound_player.warm('sounds/none.wav')
+		run_board_sound_player.warm(KEY)
 
-		expect(render).toHaveBeenCalledOnce()
+		expect(used).toHaveBeenCalledWith(KEY)
 	})
 
 	it('names each cue a key of its own', () => {
-		expect(run_board_sound_player.cue_file('launch')?.startsWith('web-sound:launch:')).toBe(true)
+		expect(run_board_sound_player.cue_file('launch')).toMatch(
+			/^web-sound:launch-[\da-f]{12}\.wav$/u,
+		)
+	})
+
+	it('plays the samples the sound rendered, at its rate', () => {
+		run_board_sound_player.start(KEY, heard().handlers)
+
+		expect(plays[0]?.sound.sample_rate).toBe(RATE)
+		expect([...(plays[0]?.sound.samples ?? [])]).toStrictEqual([1])
 	})
 })

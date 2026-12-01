@@ -96,21 +96,20 @@ describe('run_board_live.trill_of typed end', () => {
 describe('run_board_live.trill_of NOTICE', () => {
 	it('renders the shown theme’s NOTICE ahead at the start and at a switch', () => {
 		const shown: { theme: 'wopr' | 'flux' } = { theme: 'wopr' }
-		const wopr = vi.spyOn(run_board_theme_defs.THEME_DEFS.wopr.score, 'notice')
-		const flux = vi.spyOn(run_board_theme_defs.THEME_DEFS.flux.score, 'notice')
-
-		wopr.mockReturnValue(undefined)
-		flux.mockReturnValue(undefined)
+		const wopr = vi.spyOn(run_board_theme_defs.THEME_DEFS.wopr.score, 'notice').mockReturnValue('')
+		const flux = vi.spyOn(run_board_theme_defs.THEME_DEFS.flux.score, 'notice').mockReturnValue('')
 		const trill = run_board_live.trill_of(
 			{ typing_sound: heard().typing_sound },
 			{ folded: undefined },
 			() => shown.theme,
 		)
+		const at_start = wopr.mock.calls.length
 
 		shown.theme = 'flux'
-		trill?.set(true, LEFT_MS)
+		// The frame after the switch makes the new theme's sounds ready (`run-board-spin.ts` → `readied`).
+		trill?.warm_theme?.()
 
-		expect([wopr.mock.calls.length, flux.mock.calls.length]).toStrictEqual([1, 1])
+		expect([at_start > 0, flux.mock.calls.length > 0]).toStrictEqual([true, true])
 		vi.restoreAllMocks()
 	})
 

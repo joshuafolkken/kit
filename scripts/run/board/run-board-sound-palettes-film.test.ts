@@ -28,11 +28,11 @@ const SPILL_MS = 300
 // A 16-bit sample's bytes.
 const SAMPLE_BYTES = 2
 
-function heard(sound: Sound | undefined): Array<number> {
+function heard(sound: Sound | undefined): ReadonlyArray<number> {
 	return sound === undefined ? [] : run_board_sound_voice.sound_samples(sound)
 }
 
-function heard_cues(cues: ReadonlyArray<Cue> | undefined): Array<[number, Array<number>]> {
+function heard_cues(cues: ReadonlyArray<Cue> | undefined): Array<[number, ReadonlyArray<number>]> {
 	return (cues ?? []).map(({ at_ms, sound }) => [at_ms, heard(sound)])
 }
 

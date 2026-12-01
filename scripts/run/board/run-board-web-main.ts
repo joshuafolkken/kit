@@ -4,6 +4,7 @@ import { run_board_theme_run } from './run-board-theme-run'
 import { run_board_web_audio } from './run-board-web-audio'
 import { run_board_web_ports, type Page, type Pressed, type WebBoard } from './run-board-web-ports'
 import { run_board_web_round, type WebRound } from './run-board-web-round'
+import { run_board_sound_store } from './run-board-web-sound-store'
 import { run_board_web_store } from './run-board-web-store'
 import { run_board_web_widths } from './run-board-web-widths'
 import {
@@ -25,6 +26,7 @@ import { run_board_wire_names } from './run-board-wire-names'
 // reload, and the socket is not opened again.
 
 const RETRY_MS = 1000
+const SOUNDS_WAIT_MS = 1500
 const BOARD_GLOBAL = 'josh_run_board'
 const { DRAW_KIND, HELLO_KIND, PONG_KIND, WIRE_VERSION, is_change, is_said } =
 	run_board_wire_message
@@ -68,10 +70,25 @@ function failed(cause: unknown): void {
 	console.error('run:board', cause)
 }
 
+// The sounds kept from earlier pages found before the board starts (`run-board-web-sound-store.ts`), so
+// a theme whose sounds are kept renders none; no longer than `SOUNDS_WAIT_MS`, so a slow or stuck
+// IndexedDB never holds the board — it then renders as a page with no store does. The store's
+// long-unused sounds are pruned after, off the frames.
+async function sounds_ready(): Promise<void> {
+	await Promise.race([
+		run_board_sound_store.open(),
+		new Promise((resolve) => {
+			setTimeout(resolve, SOUNDS_WAIT_MS)
+		}),
+	])
+	run_board_sound_store.prune()
+}
+
 // The board's loop ended by a throw: said in the console with its stack and on the page's notice bar,
 // which stays until a reload, as a terminal board leaves with the stack — never a blank screen alone.
 async function watched(board: WebBoard, theme: Theme | undefined): Promise<void> {
 	try {
+		await sounds_ready()
 		await run_board_live.watch(run_board_web_ports.ports_of(board, theme), theme, failed)
 	} catch (error) {
 		failed(error)

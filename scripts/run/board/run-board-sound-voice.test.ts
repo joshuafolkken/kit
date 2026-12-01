@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { run_board_sound_shape } from './run-board-sound-shape'
-import { run_board_sound_voice, type Bed, type Pulse } from './run-board-sound-voice'
+import { run_board_sound_voice, type Bed, type Pulse, type Sound } from './run-board-sound-voice'
 
 // joshuafolkken/kit#8917: a theme's voices as data — a sound's layers summed, a bed's pulses and drone
 // swelling across its length, and a sinking bed reversed in pitch and pace.
@@ -75,6 +75,33 @@ describe('run_board_sound_voice.sound_samples', () => {
 		})
 
 		expect(ms_of(samples)).toBe(TONE_MS + REST_MS)
+	})
+})
+
+// A kept sound's samples are made once per process and shared, read-only, by every track that
+// places it — a copy of it at another peak too; a sound not kept is made afresh each time.
+function sound_of(hz: number): Sound {
+	return { peak: 1, layers: [[{ tone: { hz, ms: 5, wave: 'sine' } }]] }
+}
+
+describe('run_board_sound_voice.kept', () => {
+	it('hands out the same samples for a kept sound and a copy of it at another peak', () => {
+		const sound = sound_of(440)
+
+		run_board_sound_voice.kept(sound)
+		const samples = run_board_sound_voice.sound_samples(sound)
+
+		expect(run_board_sound_voice.sound_samples(sound)).toBe(samples)
+		expect(run_board_sound_voice.sound_samples({ ...sound, peak: 0.5 })).toBe(samples)
+	})
+
+	it('makes a sound not kept afresh, with the same values', () => {
+		const sound = sound_of(550)
+		const first = run_board_sound_voice.sound_samples(sound)
+		const second = run_board_sound_voice.sound_samples(sound)
+
+		expect(second).not.toBe(first)
+		expect(second).toStrictEqual(first)
 	})
 })
 

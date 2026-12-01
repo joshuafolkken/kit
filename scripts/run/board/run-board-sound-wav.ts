@@ -1,13 +1,14 @@
-import { createHash } from 'node:crypto'
-import { closeSync, existsSync, openSync, readFileSync, readSync } from 'node:fs'
-import path from 'node:path'
-import { atomic_write } from '#scripts/lib/atomic-write'
-import { usage_state_path } from '#scripts/usage/usage-state-path'
+import { run_board_sound_name } from './run-board-sound-name'
+import { run_board_sound_store } from './run-board-sound-store'
 import { run_board_sound_synth, type Note } from './run-board-sound-synth'
 
-// Synthesized cues saved as WAV files an OS player can open (joshuafolkken/kit#7944). Each sound is
-// written once into the josh state directory under a digest of its definition and implementation, so a
-// changed sound gets a new file and an unchanged one reuses the file already there.
+// The board's sound cache (joshuafolkken/kit#7944), the same on a terminal and in a browser: each sound
+// is named before it is rendered — by its name and a digest of what tells it apart and of the sources
+// that render it (`run-board-sound-name.ts`) — found in the store and reused, or rendered once into a
+// WAV and written there. A changed sound gets a new name; the old one is pruned by age. Only the store
+// differs: files on a terminal (`run-board-sound-store.ts`), IndexedDB in a browser
+// (`run-board-web-sound-store.ts`, stood in by `scripts/build/build-board-web.ts`). A store hands out
+// a handle for a sound — a path, or a browser's key — that its player opens.
 
 const SAMPLE_RATE = 44_100
 const HEADER_BYTES = 44
@@ -22,14 +23,18 @@ const BITS_PER_SAMPLE = 16
 const BYTES_PER_SAMPLE = 2
 const U16_BYTES = 2
 const U32_BYTES = 4
-const DIGEST_LENGTH = 12
+const store = run_board_sound_store
 const source: { digest: string | undefined } = { digest: undefined }
-// joshuafolkken/kit#8897: each sampled sound's path, resolved once per process, keyed by its
-// directory, name, key and rate.
+// joshuafolkken/kit#8897: each sampled sound's handle, resolved once per process, keyed by its scope,
+// name, key and rate.
 const resolved_paths = new Map<string, string>()
+// A probe running (`would_render`) and whether it met a sound still to render.
+const probe = { is_active: false, is_missing: false }
 
 // A sound rendered to samples on demand: its name, what tells its renderings apart (a pace, say),
-// the rate it is rendered at and the rendering itself.
+// the rate it is rendered at and the rendering itself — no samples for a silent one, which writes
+// nothing. The name, key and rate together must tell every rendering apart: the sound is named by them
+// before anything is rendered.
 interface SampledSound {
 	name: string
 	key: string
@@ -37,172 +42,204 @@ interface SampledSound {
 	render: () => Int16Array
 }
 
-// In source runs these are separate modules; a distributed build contains both in this module's
-// bundle. Hash the actual implementation, so changing synthesis needs no manually bumped version.
-function implementation_digest(): string {
-	const digest = createHash('sha256').update(readFileSync(new URL(import.meta.url)))
-	const synth = new URL('run-board-sound-synth.ts', import.meta.url)
+// A WAV's header fields in order: each a tag, or a little-endian 16- or 32-bit number.
+type Field = string | readonly [value: number, bytes: number]
 
-	if (existsSync(synth)) digest.update(readFileSync(synth))
-
-	return digest.digest('hex')
+function header_fields(sample_rate: number, data_bytes: number): ReadonlyArray<Field> {
+	return [
+		'RIFF',
+		[HEADER_BYTES - RIFF_UNCOUNTED_BYTES + data_bytes, U32_BYTES],
+		'WAVE',
+		'fmt ',
+		[FMT_CHUNK_BYTES, U32_BYTES],
+		[PCM_FORMAT, U16_BYTES],
+		[CHANNELS, U16_BYTES],
+		[sample_rate, U32_BYTES],
+		[sample_rate * BYTES_PER_SAMPLE, U32_BYTES],
+		[BYTES_PER_SAMPLE, U16_BYTES],
+		[BITS_PER_SAMPLE, U16_BYTES],
+		'data',
+		[data_bytes, U32_BYTES],
+	]
 }
 
-function u16(value: number): Buffer {
-	const field = Buffer.alloc(U16_BYTES)
-
-	field.writeUInt16LE(value)
-
-	return field
-}
-
-function u32(value: number): Buffer {
-	const field = Buffer.alloc(U32_BYTES)
-
-	field.writeUInt32LE(value)
-
-	return field
-}
-
-function format_chunk(sample_rate: number): Buffer {
-	return Buffer.concat([
-		Buffer.from('fmt '),
-		u32(FMT_CHUNK_BYTES),
-		u16(PCM_FORMAT),
-		u16(CHANNELS),
-		u32(sample_rate),
-		u32(sample_rate * BYTES_PER_SAMPLE),
-		u16(BYTES_PER_SAMPLE),
-		u16(BITS_PER_SAMPLE),
-	])
-}
-
-function data_of(samples: Int16Array): Buffer {
-	const data = Buffer.alloc(samples.length * BYTES_PER_SAMPLE)
-
-	for (const [index, sample] of samples.entries()) {
-		data.writeInt16LE(sample, index * BYTES_PER_SAMPLE)
+// A tag's ASCII characters written from `at`.
+function put_tag(view: DataView, at: number, tag: string): number {
+	for (let index = 0; index < tag.length; index += 1) {
+		view.setUint8(at + index, tag.codePointAt(index) ?? 0)
 	}
 
-	return data
+	return tag.length
+}
+
+// `field` written at `at`; the bytes it took.
+function put(view: DataView, at: number, field: Field): number {
+	if (typeof field === 'string') return put_tag(view, at, field)
+	const [value, bytes] = field
+
+	if (bytes === U16_BYTES) view.setUint16(at, value, true)
+	else view.setUint32(at, value, true)
+
+	return bytes
 }
 
 // 16-bit mono PCM as a WAV file's bytes: the RIFF, fmt and data chunks in order.
-function wav_of(samples: Int16Array, sample_rate: number): Buffer {
-	const data = data_of(samples)
+function wav_of(samples: Int16Array, sample_rate: number): Uint8Array {
+	const wav = new Uint8Array(HEADER_BYTES + samples.length * BYTES_PER_SAMPLE)
+	const view = new DataView(wav.buffer)
+	const fields = header_fields(sample_rate, samples.length * BYTES_PER_SAMPLE)
+	let at = 0
 
-	return Buffer.concat([
-		Buffer.from('RIFF'),
-		u32(HEADER_BYTES - RIFF_UNCOUNTED_BYTES + data.length),
-		Buffer.from('WAVE'),
-		format_chunk(sample_rate),
-		Buffer.from('data'),
-		u32(data.length),
-		data,
-	])
+	for (const field of fields) at += put(view, at, field)
+
+	for (const [index, sample] of samples.entries()) {
+		view.setInt16(HEADER_BYTES + index * BYTES_PER_SAMPLE, sample, true)
+	}
+
+	return wav
 }
 
-// The key is available before rendering, including the output and synthesis implementations.
-function file_name_of(name: string, notes: ReadonlyArray<Note>): string {
-	source.digest ??= implementation_digest()
-	const definition = JSON.stringify([notes, SAMPLE_RATE, source.digest])
-	const digest = createHash('sha256').update(definition).digest('hex').slice(0, DIGEST_LENGTH)
+// A sound's name, known before it is rendered (`run-board-sound-name.ts`).
+function file_name_of(name: string, definition: unknown): string {
+	source.digest ??= store.sources_digest()
 
-	return `${name}-${digest}.wav`
+	return run_board_sound_name.file_name_of(name, definition, source.digest)
 }
 
-// The WAV at `file_name` in `directory`, rendered and written only when the file is not there yet;
-// `undefined` when rendering or the write fails, so a bad sound or a failing disk silences it rather
-// than taking the board down.
+function used(handle: string): string {
+	store.used(handle)
+
+	return handle
+}
+
+// The sound rendered and written under `handle`; none for a silent rendering, or while probing,
+// which renders nothing.
+function written(handle: string, render: () => Uint8Array | undefined): string | undefined {
+	// A probe notes the sound missing, and renders nothing.
+	if (probe.is_active) probe.is_missing = true
+	const wav = probe.is_active ? undefined : render()
+
+	if (wav === undefined) return undefined
+	store.write(handle, wav)
+
+	return handle
+}
+
+// The sound named `file_name` in `scope`, rendered and written only when the store does not hold it
+// yet; `undefined` for a silent rendering, or when rendering or the write fails, so a bad sound or a
+// failing store silences it rather than taking the board down.
 function cached_file(
-	directory: string,
+	scope: string,
 	file_name: () => string,
-	render: () => Buffer,
+	render: () => Uint8Array | undefined,
 ): string | undefined {
 	try {
-		const target = path.join(directory, file_name())
+		const handle = store.handle_of(scope, file_name())
 
-		if (!existsSync(target)) atomic_write.replace_file(target, render())
-
-		return target
+		return store.has(handle) ? used(handle) : written(handle, render)
 	} catch {
 		return undefined
 	}
 }
 
-// The notes' WAV path, written on the first call only.
+// The notes' WAV, written on the first call only.
 function cached_wav(
 	name: string,
 	notes: ReadonlyArray<Note>,
-	directory = usage_state_path.sounds(),
+	scope = store.scope(),
 ): string | undefined {
 	return cached_file(
-		directory,
-		() => file_name_of(name, notes),
+		scope,
+		() => file_name_of(name, [notes, SAMPLE_RATE]),
 		() => wav_of(run_board_sound_synth.samples_of(notes, SAMPLE_RATE), SAMPLE_RATE),
 	)
 }
 
-// Rendered samples' WAV path at their own rate (joshuafolkken/kit#8365), named after the WAV's bytes:
-// the same samples reuse their file and different ones get another.
-function cached_samples(
-	name: string,
-	samples: Int16Array,
-	sample_rate: number,
-	directory = usage_state_path.sounds(),
-): string | undefined {
-	const wav = wav_of(samples, sample_rate)
-	const digest = createHash('sha256').update(wav).digest('hex').slice(0, DIGEST_LENGTH)
+// The sound's WAV in its own rate (joshuafolkken/kit#8365), as bytes; none for a silent rendering.
+function sampled_wav(sound: SampledSound): Uint8Array | undefined {
+	const samples = sound.render()
 
-	return cached_file(
-		directory,
-		() => `${name}-${digest}.wav`,
-		() => wav,
-	)
+	return samples.length === 0 ? undefined : wav_of(samples, sound.sample_rate)
 }
 
-// The sound's WAV path (`cached_samples`), its samples rendered, built into a WAV and hashed on the
-// first call only: later calls with the same directory, name, key and rate reuse the path. A path that
-// could not be written is not kept, so the next call tries again.
-function resolved_samples(
-	sound: SampledSound,
-	directory = usage_state_path.sounds(),
-): string | undefined {
-	const memo_key = JSON.stringify([directory, sound.name, sound.key, sound.sample_rate])
+// The sound's handle, named by its name, key and rate (`file_name_of`): a sound the store holds is
+// returned unrendered, and a missing one is rendered and written. Later calls with the same scope,
+// name, key and rate reuse the handle. A handle that could not be written is not kept, so the next
+// call tries again.
+function resolved_samples(sound: SampledSound, scope = store.scope()): string | undefined {
+	const { name, key, sample_rate } = sound
+	const memo_key = JSON.stringify([scope, name, key, sample_rate])
 	const known = resolved_paths.get(memo_key)
 
 	if (known !== undefined) return known
+	const handle = cached_file(
+		scope,
+		() => file_name_of(name, [name, key, sample_rate]),
+		() => sampled_wav(sound),
+	)
 
-	const target = cached_samples(sound.name, sound.render(), sound.sample_rate, directory)
+	if (handle !== undefined) resolved_paths.set(memo_key, handle)
 
-	if (target !== undefined) resolved_paths.set(memo_key, target)
-
-	return target
+	return handle
 }
 
-// The sample rate a WAV file's fmt chunk records, read from its header alone, so a raw-PCM player
-// plays each file at its own rate (joshuafolkken/kit#8365); throws when the file cannot be read.
-function rate_of(file: string): number {
-	const header = Buffer.alloc(HEADER_BYTES)
-	const descriptor = openSync(file, 'r')
+// Whether `resolve` would render a sound: run with every missing one only noted — none rendered, none
+// written — so the board can show its preparing mark before the real call renders them
+// (`run-board-preparing.ts`). A sound the store holds is resolved as usual.
+function would_render(resolve: () => unknown): boolean {
+	probe.is_active = true
+	probe.is_missing = false
 
 	try {
-		readSync(descriptor, header, 0, HEADER_BYTES, 0)
+		resolve()
 	} finally {
-		closeSync(descriptor)
+		probe.is_active = false
 	}
 
-	return header.readUInt32LE(RATE_OFFSET)
+	return probe.is_missing
+}
+
+// Whether a probe runs: a caller that keeps what it resolved keeps nothing a probe left out.
+function is_probing(): boolean {
+	return probe.is_active
+}
+
+// The sample rate a WAV's fmt chunk records, read from its header alone, so a raw-PCM player plays
+// each sound at its own rate (joshuafolkken/kit#8365); throws when it cannot be read.
+function rate_of(handle: string): number {
+	const head = store.head_of(handle, HEADER_BYTES)
+
+	return new DataView(head.buffer, head.byteOffset, head.byteLength).getUint32(RATE_OFFSET, true)
+}
+
+// A sound to play from a WAV's bytes: the rate its fmt chunk records and its 16-bit samples, copied
+// out — the very values the synth rendered, so a sound read back plays as one just rendered.
+interface Decoded {
+	sample_rate: number
+	samples: Int16Array
+}
+
+function decoded(wav: Uint8Array): Decoded {
+	const data = wav.slice(HEADER_BYTES)
+	const view = new DataView(wav.buffer, wav.byteOffset, wav.byteLength)
+
+	return {
+		sample_rate: view.getUint32(RATE_OFFSET, true),
+		samples: new Int16Array(data.buffer, data.byteOffset, data.byteLength / BYTES_PER_SAMPLE),
+	}
 }
 
 const run_board_sound_wav = {
 	SAMPLE_RATE,
 	HEADER_BYTES,
-	cached_samples,
 	cached_wav,
+	decoded,
+	is_cache_file: run_board_sound_name.is_cache_file,
+	is_probing,
 	rate_of,
 	resolved_samples,
 	wav_of,
+	would_render,
 }
 
-export { run_board_sound_wav, type SampledSound }
+export { run_board_sound_wav, type Decoded, type SampledSound }
