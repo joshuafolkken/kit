@@ -1,10 +1,12 @@
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { agent_diagnostics } from '#scripts/agent/agent-diagnostics'
+import { run_headless_keys } from '#scripts/run/run-headless-keys'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_handoff_cli, type HandoffPorts } from './run-handoff-cli'
 import { run_handoff_cli_fixture } from './run-handoff-cli-fixture'
+import { run_handoff_template } from './run-handoff-template'
 
 // joshuafolkken/kit#9166: a brief already handed off is refused unless `--again` says the repeat is
 // meant, and `brief-path` gives each session its own brief path.
@@ -13,12 +15,14 @@ const make_directory = temporary_directory('suite')
 const TEMPORARY = make_directory('josh-run-handoff-again-')
 const BRIEF_FILE = path.join(TEMPORARY, 'brief.md')
 const OTHER_BRIEF_FILE = path.join(TEMPORARY, 'other.md')
+const INVESTIGATED_FILE = path.join(TEMPORARY, 'investigated.md')
 const BRIEF_FLAG = '--brief-file'
 const FULLRUN = ['fullrun', '#12', BRIEF_FLAG, BRIEF_FILE]
 const { fake, BRIEF_PATH } = run_handoff_cli_fixture
 
 writeFileSync(BRIEF_FILE, 'Agreed brief')
 writeFileSync(OTHER_BRIEF_FILE, 'Another brief')
+writeFileSync(INVESTIGATED_FILE, '- 調査済み: はい\n')
 
 // Ledger ports over one in-memory ledger, shared by every run a test makes.
 function ledger(): Pick<HandoffPorts, 'read_ledger' | 'append_ledger'> {
@@ -98,10 +102,24 @@ describe('run_handoff_cli.run ledger row timing', () => {
 })
 
 describe('run_handoff_cli.run brief-path', () => {
-	it('prints the fresh brief path the port gives', async () => {
+	it('prints the fresh brief path the port gives, then the brief template', async () => {
 		const { ports, lines, requests } = fake()
 
 		expect(await run_handoff_cli.run(['brief-path'], ports)).toBe(0)
-		expect([lines, requests]).toEqual([[BRIEF_PATH], []])
+		expect([lines, requests]).toEqual([[`${BRIEF_PATH}\n${run_handoff_template.text()}`], []])
+	})
+})
+
+// joshuafolkken/kit#9264: the declaration in the brief reaches the kickoff child as its mark.
+describe('run_handoff_cli.run investigated brief', () => {
+	it.each([
+		{ brief_file: INVESTIGATED_FILE, mark: '1' },
+		{ brief_file: BRIEF_FILE, mark: undefined },
+	])('starts the child of $brief_file with the mark $mark', async ({ brief_file, mark }) => {
+		const { ports, requests } = fake(ledger())
+
+		await run_handoff_cli.run(['kickoff', 'new', BRIEF_FLAG, brief_file], ports)
+
+		expect(requests[0]?.env).toHaveProperty(run_headless_keys.HANDOFF_INVESTIGATED_KEY, mark)
 	})
 })

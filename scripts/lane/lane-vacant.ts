@@ -2,6 +2,7 @@ import { git_command } from '#scripts/git/git-command'
 import { run_hold } from '#scripts/run/hold/run-hold'
 import { PROCESS_NONE } from '#scripts/run/run-liveness'
 import { lane_await } from './lane-await'
+import { lane_handed_child } from './lane-handed-child'
 import type { LaneInfo } from './lane-registry'
 
 // Whether an open lane holds nothing worth keeping: no commit on its branch
@@ -23,9 +24,14 @@ async function has_no_commits(lane: LaneInfo): Promise<boolean> {
 }
 
 // Only pgrep's own "no match" clears a lane: a probe that failed or timed out never looked, and a
-// freshly launched child with no commit yet must not read vacant on it (joshuafolkken/kit#4028).
+// freshly launched child with no commit yet must not read vacant on it (joshuafolkken/kit#4028). A
+// handed-off child is a search of its own (joshuafolkken/kit#9230).
 function is_occupied(lane: LaneInfo): boolean {
-	return lane.is_stranded || lane_await.process_trace_default(lane.issue) !== PROCESS_NONE
+	return (
+		lane.is_stranded ||
+		lane_await.process_trace_default(lane.issue) !== PROCESS_NONE ||
+		lane_handed_child.trace(lane.issue) !== PROCESS_NONE
+	)
 }
 
 async function is_vacant(lane: LaneInfo): Promise<boolean> {

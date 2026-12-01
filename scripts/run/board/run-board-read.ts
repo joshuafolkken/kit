@@ -51,6 +51,8 @@ interface LocalRead {
 	ended_roots?: ReadonlyArray<EndedRoot> | undefined
 	// The board's own single run, where a stop ended it (joshuafolkken/kit#7710).
 	stopped_single?: EndedRoot | undefined
+	// The issue of the board's own single run, where it has not claimed its lane (joshuafolkken/kit#9263).
+	starting_single?: number | undefined
 	// What the run was asked to do, from its invocation.
 	scope: NamedPlan
 	events: ReadonlyArray<RunEvent>

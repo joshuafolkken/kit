@@ -6,7 +6,8 @@ import type { ItemState } from './run-board-status'
 // and how old it is within that stage.
 
 // The stage each state's row gives way in when the pane is short. A row waiting on a person's decision
-// stays as long as a running one (joshuafolkken/kit#4099).
+// gives way before the throughput, so before the parked and the running ones, unless its section gives
+// another stage (`yield_of`, joshuafolkken/kit#9228).
 const YIELD_STAGES: Readonly<Record<ItemState, YieldStage>> = {
 	merged: 'finished',
 	done: 'finished',
@@ -28,8 +29,8 @@ function aged_ms(row: BoardRow): number | undefined {
 	return row.state === 'running' ? started : (row.status?.ended_ms ?? started)
 }
 
-// The stage is the state's, unless the row's section gives it way as one — the 🔗 waiting rows before
-// the findings.
+// The stage is the state's, unless the row's section gives it way in its own — the 🔗 waiting rows
+// before the findings, a lane waiting on a person as a running one (`run_board_render_lanes`).
 function yield_of(row: BoardRow, stage: YieldStage = YIELD_STAGES[row.state]): RowYield {
 	return { stage, at_ms: aged_ms(row) }
 }

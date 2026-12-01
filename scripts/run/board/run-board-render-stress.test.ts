@@ -120,8 +120,8 @@ describe('run_board_render.render — what a shortening pane drops first', () =>
 		return drawn.find((frame) => !draws(frame.text))?.rows ?? 0
 	}
 
-	it('drops the legend, the finished, the waiting, the process details, the notes, then the lanes', () => {
-		const markers = [LEGEND, DONE, REASONED, CROSS, PROCESS_DETAIL, NOTE_TEXT, STOPPED, RUNNING]
+	it('drops the legend, the finished, the process details, the queued, the notes, then the lanes', () => {
+		const markers = [LEGEND, DONE, PROCESS_DETAIL, REASONED, CROSS, NOTE_TEXT, STOPPED, RUNNING]
 		const gone = markers.map((marker) => gone_at(marker))
 
 		expect(Math.max(...gone)).toBeLessThan(TALLEST)

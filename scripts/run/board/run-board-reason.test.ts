@@ -1,6 +1,5 @@
 import type { EpicChild } from '#scripts/epic/epic-graph'
 import { RUN_LANE_LABEL } from '#scripts/issue/issue-labels'
-import { figure_format } from '#scripts/lib/figure-format'
 import { run_event_setup } from '#scripts/run/event/run-event-setup'
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import { describe, expect, it } from 'vitest'
@@ -194,11 +193,12 @@ describe('run_board_reason.reader — a paused holder', () => {
 		const plan = plan_of([child(HELD)], DECLARED)
 		const ended_ms = Date.parse('2026-10-20T01:28:00.000Z')
 		const lane = `lane ${String(RUNNING)}`
-		const status: ItemStatus = { state: 'paused', lane, ended_ms, paused_by: 'lane:pause' }
-		const tail = `${SHARED} — paused since ${figure_format.minute_of(ended_ms)} by lane:pause`
+		const by = 'lane:pause'
+		const status: ItemStatus = { state: 'paused', lane, ended_ms, paused_by: by }
+		const paused = { since_ms: ended_ms, by }
 		const statuses = new Map([[RUNNING, status]])
 
-		expect(reasons([child(HELD)], { plan, statuses })).toStrictEqual([{ ...OVERLAP, tail }])
+		expect(reasons([child(HELD)], { plan, statuses })).toStrictEqual([{ ...OVERLAP, paused }])
 	})
 })
 
@@ -307,7 +307,7 @@ const FUTURE = '2999-01-01T00:00Z'
 const PAST = '2000-01-01T00:00Z'
 const FUTURE_REASON: RowReason = {
 	icon: WAIT_ICONS.not_before,
-	value: run_board_labels.day_minute_of(Date.parse(FUTURE)),
+	at_ms: Date.parse(FUTURE),
 	not_before_ms: Date.parse(FUTURE),
 }
 

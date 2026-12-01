@@ -258,7 +258,7 @@ Adds to this repository's live `backlogrun` at the next free lane, without inter
 - An open epic becomes an unlabelled root of any run, recorded once.
 - Adds `auto-ok`, `run:lane`, and `priority:high` unless `--no-priority`; an issue already labelled `priority:critical` or `priority:high` keeps that label alone, still ahead of the queue. Named runs also record additions beside their unchanged invocation.
 - Several additions are offered in the pool's rank order (`issue_rank`): those ahead of the queue among themselves, the `--no-priority` ones at its end among themselves, equal ranks in the order added. Issues named at launch keep their typed order. An addition whose blockers are unfinished is passed for the next one.
-- Refuses closed/unreadable issues, failed writes, `needs-decision`, `needs-human-review`, `already-done`, a run-held `in-progress`, active/unreadable lanes, and prior merges, reviews or splits. Open blockers wait.
+- Refuses closed/unreadable issues, failed writes, `needs-decision`, `needs-human-review`, `already-done`, [`run:manual`](./labels-and-run-states.md#runmanual--a-person-starts-it), `handoff:implementing`, a run-held `in-progress`, active/unreadable lanes, and prior merges, reviews or splits. Open blockers wait.
 - Each `add` event wakes `run:progress --wait`.
 - `--retry` records a fresh attempt and clears this issue's `run:stalled` and `done`. A restarted driver ignores earlier parks. Without it, completed, stalled or withdrawn issues are refused.
 - A reviewed PR may start a repair attempt through `--retry` after a trusted comment newer than its review stop, an open PR, and confirmed worker/ship exit. The retry boundary is recorded once and the previous cut is ended before a replacement worker starts. Merges, splits, protected labels, and active or unreadable owners remain refused.
@@ -368,6 +368,13 @@ pnpm josh run:cut --end                                               # clear th
 <!-- /usage -->
 
 OpenAI relaunches through its lane supervisor (`failed` before writing the cut if none matches); Anthropic relaunches directly. Outside a lane only an `--impl` cut on a tree `run:hold <N> --fullrun` holds is taken: the record is written, nothing is relaunched, the session ends its turn and a fresh `fullrun #<N>` resumes it; any other cut there answers `not-a-lane`.
+
+An accepted `--resume` makes the resumed session the owner of a single run's lane hold and keeps the
+rest of that record. A hold another live run owns, another issue's hold or a failed write answers
+`stale` and keeps the cut and the hold; an `--impl` cut is lost only if restoring it fails too.
+
+A child relaunched after a ship stop is named owner by its launcher, and a detached ship is recorded beside the owner, so the hold is stale by owner only once
+both have ended. Other holds are unchanged (`scripts/run/hold/run-hold-owner.ts`).
 
 An `--impl` cut carries a **handoff** — the run's instruction verbatim plus what is done, what
 remains and what was left alone — passed by path (`--handoff <path>`), never inlined, so a backtick

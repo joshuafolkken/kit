@@ -9,7 +9,9 @@ vi.mock('#scripts/gate/gate-tree', () => ({ gate_tree: { read_gate_tree: gate_tr
 vi.mock('./review-stamps', () => ({
 	review_stamps: { reviewed_stamp: { read: read_mock }, round_one_stamp: { read: briefed_mock } },
 }))
-vi.mock('./review-attest', () => ({ review_attest: { is_attested_on: () => true } }))
+vi.mock('./review-attest', () => ({
+	review_attest: { is_attested_on: () => true, is_vouched_on: () => true },
+}))
 vi.mock('./review-checkout', () => ({
 	review_checkout: { read_checkout: async () => ({ root: '/lanes/5662' }) },
 }))

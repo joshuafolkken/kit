@@ -4,9 +4,12 @@ import path from 'node:path'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { git_fixture_workspace, type FixtureWorkspace } from '#scripts/git/git-fixture-workspace'
 import { stamp_file } from '#scripts/josh/stamp-file'
+import { TSX_ENTRY_TEST_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { bash_revert } from './bash-revert'
 import { pretool_guard } from './pretool-guard'
+
+vi.setConfig({ testTimeout: TSX_ENTRY_TEST_TIMEOUT_MS })
 
 const ORIGINAL = 'export const value = 1\n'
 const WRITTEN = 'export const value = 2\n'
@@ -274,6 +277,47 @@ describe('bash_revert reading the paths its command names', () => {
 
 		expect(revert(`node write.mjs '${in_workspace(APP)}'`)).toContain(`Reverted: ${APP}.`)
 		expect(read(APP)).toBe(ORIGINAL)
+	})
+})
+
+describe('bash_revert with a line that cannot have written the file it names', () => {
+	it.each([
+		`ls -lT ${APP}`,
+		`stat ${APP}`,
+		`git log -- ${APP}`,
+		`cd src && ls -l app.ts`,
+		`ls -l ${APP} 2>&1`,
+	])('does not take a path the read-only line %s names', (command) => {
+		stamp()
+		write(APP, WRITTEN)
+
+		expect(revert(command)).toContain(`left in place: ${APP}.`)
+		expect(read(APP)).toBe(WRITTEN)
+	})
+
+	it.each([
+		`cat ${APP} && node write.mjs ${APP}`,
+		`git merge-file ${APP} a b`,
+		`git -C . log ${APP}`,
+		`git log -1\ngit merge-file ${APP} a b`,
+		`cd src\nnode write.mjs app.ts ${APP}`,
+		`cat ${APP} & node write.mjs ${APP}`,
+	])('still takes a path the line %s may have written', (command) => {
+		stamp()
+		write(APP, WRITTEN)
+
+		expect(revert(command)).toContain(`Reverted: ${APP}.`)
+		expect(read(APP)).toBe(ORIGINAL)
+	})
+
+	it("does not take a path under another worker's worktree", () => {
+		stamp()
+		write(APP, WRITTEN)
+
+		const other = `${root()}/.claude/worktrees/producer-w1/${APP}`
+
+		expect(revert(`node write.mjs '${other}'`)).toContain(`left in place: ${APP}.`)
+		expect(read(APP)).toBe(WRITTEN)
 	})
 })
 

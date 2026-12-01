@@ -36,7 +36,6 @@ const UNTESTED_SOURCES: ReadonlyArray<string> = [
 	'scripts/backlog/backlog-drive-args.ts',
 	'scripts/backlog/backlog-plan-cli.ts',
 	'scripts/backlog/backlog-rank.ts',
-	'scripts/backlog/backlog-scope.ts',
 	'scripts/build/build-codex-hooks.ts',
 	'scripts/build/build-library.ts',
 	'tools/build/shim-shell.ts',

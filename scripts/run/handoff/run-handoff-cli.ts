@@ -26,6 +26,8 @@ import { run_handoff_brief, type LedgerPorts } from './run-handoff-brief'
 import { run_handoff_final } from './run-handoff-final'
 import { run_handoff_launch, type BuiltArgv, type HandoffChild } from './run-handoff-launch'
 import { run_handoff_release } from './run-handoff-release'
+import { run_handoff_started } from './run-handoff-started'
+import { run_handoff_template } from './run-handoff-template'
 import { run_handoff_tree } from './run-handoff-tree'
 import { run_handoff_wip } from './run-handoff-wip'
 
@@ -205,14 +207,9 @@ function waited_exit(
 		: SUCCESS_EXIT_CODE
 }
 
-// The brief goes on the ledger once its child starts, so a start that failed can be handed off again.
-function recorded(started: Started, ports: HandoffPorts): void {
-	run_handoff_brief.record(started, ports.now(), ports.append_ledger)
-}
-
 async function waited(started: Started, ports: HandoffPorts): Promise<number> {
 	const result = await ports.launch_attached(started.request, () => {
-		recorded(started, ports)
+		run_handoff_started.recorded(started, ports)
 	})
 
 	if (result.kind === 'failed') return refuse(`could not start: ${result.note}`, ports)
@@ -240,12 +237,12 @@ async function hold_note(started: Started, ports: HandoffPorts): Promise<string 
 	return await run_hold_block.blocking_message(await ports.tree_hold(started.directory), claimant)
 }
 
-function detached(started: Started, ports: HandoffPorts): number {
+async function detached(started: Started, ports: HandoffPorts): Promise<number> {
 	const result = ports.launch(started.request)
 
 	if (result.kind === 'failed') return refuse(`could not start: ${result.note}`, ports)
 
-	recorded(started, ports)
+	await run_handoff_started.recorded_child(started, result.pid, ports)
 	ports.write(`started (pid ${String(result.pid)}); check it with: pnpm josh run:progress --once`)
 
 	return SUCCESS_EXIT_CODE
@@ -262,7 +259,7 @@ async function launched(started: Started, ports: HandoffPorts): Promise<number> 
 	ports.write(`work tree: ${started.directory}`)
 	ports.write(`log: ${started.log}`)
 
-	return is_waited ? await waited(started, ports) : detached(started, ports)
+	return await (is_waited ? waited(started, ports) : detached(started, ports))
 }
 
 function child_of(input: StartInput, scratch: string, cwd: string): HandoffChild {
@@ -285,7 +282,7 @@ function started_of(input: StartInput, directory: string, ports: HandoffPorts): 
 	const log = run_handoff_launch.log_path(git_directory, handoff.keyword, now)
 	const request = run_handoff_wip.with_environment(
 		run_handoff_launch.request_of(built, directory, log, handoff.line),
-		input.wip_environment,
+		{ ...input.wip_environment, ...run_handoff_template.environment_of(handoff, input.brief) },
 	)
 	const started = { handoff, built, request, log, scratch, digest, git_directory, directory }
 
@@ -372,7 +369,7 @@ async function dispatch(argv: ReadonlyArray<string>, ports: HandoffPorts): Promi
 	if (parsed.kind === 'refused') return refuse(`${parsed.note}\n${USAGE}`, ports)
 
 	if (parsed.kind === 'brief-path') {
-		ports.write(ports.brief_path())
+		ports.write(`${ports.brief_path()}\n${run_handoff_template.text()}`)
 
 		return SUCCESS_EXIT_CODE
 	}

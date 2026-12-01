@@ -225,7 +225,6 @@ const unasked_filing = {
 	is_unasked_filing,
 	is_no_filing,
 	is_tests_now,
-	is_instructed,
 	own_words,
 }
 

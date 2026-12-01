@@ -60,6 +60,8 @@ interface World {
 	lanes: Map<string, LaneModel>
 	run: RunModel
 	checkout: CheckoutModel
+	// No operation hands a run off, so no launch waits for one (joshuafolkken/kit#9230).
+	handed_child_reason: string | undefined
 }
 
 function new_lane(): LaneModel {
@@ -83,6 +85,7 @@ function create_world(): World {
 		lanes,
 		run,
 		checkout: { holders: [], peak: 0 },
+		handed_child_reason: undefined,
 	}
 }
 
@@ -190,6 +193,7 @@ function guard_readers(world: World): GuardReaders {
 		},
 		branch_exists: async () => true,
 		read_tree_hold: async () => hold_read(world),
+		handed_child_reason: async () => world.handed_child_reason,
 	}
 }
 

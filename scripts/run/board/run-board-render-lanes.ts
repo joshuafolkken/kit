@@ -1,5 +1,11 @@
-import { run_board_earlier } from './run-board-earlier'
-import { run_board_fit, type PlanLine, type PlanSection, type RowYield } from './run-board-fit'
+import { run_board_earlier_marks } from './run-board-earlier-marks'
+import {
+	run_board_fit,
+	type PlanLine,
+	type PlanSection,
+	type RowYield,
+	type YieldStage,
+} from './run-board-fit'
 import { run_board_header, type BoardHeader } from './run-board-header'
 import { run_board_label_pair } from './run-board-label-pair'
 import { run_board_labels } from './run-board-labels'
@@ -8,7 +14,7 @@ import { run_board_render_lead } from './run-board-render-lead'
 import { run_board_render_section, type RuleColumn } from './run-board-render-section'
 import { run_board_render_title } from './run-board-render-title'
 import { run_board_row_key } from './run-board-row-key'
-import { run_board_seat } from './run-board-seat'
+import { run_board_seat_lines } from './run-board-seat-lines'
 import type { LaneUsages, UsageFigure, UsageScale } from './run-board-usage'
 import { run_board_usage_text, type CellLimits } from './run-board-usage-text'
 
@@ -27,14 +33,15 @@ const { ELAPSED_START, LANES_LABEL, SINGLE_RUNS_LABEL, USAGE_START, column_offse
 	run_board_render_lead
 const { width_of } = run_board_fit
 const { columns_cut } = run_board_render_title
-const { reasons_of } = run_board_seat
+const { reasons_of } = run_board_seat_lines
 const { keyed } = run_board_row_key
 // A seat line's lead up to its icon: as wide as a lane row's indent, progress column and the blank
 // after it, the column every section's row starts at.
 const SEAT_LEAD = ROW_INDENT
 const SEAT_ICON = '💺'
-// A seat line ends the lanes section as a lane row does, so the section keeps it, and gives way
-// before every running row in a short pane (`run-board-fit.ts`).
+// A seat line ends the lanes section as a lane row does, so the section keeps it; in a short pane it
+// gives way apart from the issue rows, the last seat first, after the usage gauges and before every
+// lane row (`run-board-fit.ts`), one waiting on a person included (`lane_stage`).
 const SEAT_YIELD: RowYield = { stage: 'running', at_ms: undefined }
 const GAUGE = 5
 const CELL_GAP = ' '
@@ -95,7 +102,7 @@ function lane_cells_of(header: BoardHeader, rows: ReadonlyArray<BoardRow>): Lane
 
 	if (usages === undefined) return undefined
 
-	const running = rows.filter((row) => run_board_earlier.is_live(row)).length
+	const running = rows.filter((row) => run_board_earlier_marks.is_live(row)).length
 
 	return {
 		usages: usages.lanes,
@@ -116,7 +123,7 @@ function number_text(
 
 	if (cells === undefined) return link(number)
 
-	const figure = run_board_earlier.is_live(row) ? cells.usages.get(row.number) : undefined
+	const figure = run_board_earlier_marks.is_live(row) ? cells.usages.get(row.number) : undefined
 	const drawn = column_cells(figure, cells.scale, cells.gauge, cells.limits)
 
 	return `${drawn} ${link(number)}${' '.repeat(cells.number_width - number.length)}`
@@ -195,6 +202,15 @@ function singles_count(header: BoardHeader): number {
 	return header.layout?.singles?.length ?? 0
 }
 
+// The stage the lanes section gives its row at `index` way in: a lane waiting on a person as a running
+// one, where its state alone would give it way with the 🙋 decision rows. Its state's own for every
+// other row and for a 🏠 runs row — a single run's, or any on its own board (joshuafolkken/kit#9228).
+function lane_stage(row: BoardRow, index: number, header: BoardHeader): YieldStage | undefined {
+	const is_single = header.run_name !== undefined || index < singles_count(header)
+
+	return !is_single && row.state === 'human' ? 'running' : undefined
+}
+
 // The single runs' rows, the first of `rows` (`run_board_layout.lane_rows`), under one `🏠 runs` rule
 // above the run's lanes (joshuafolkken/kit#7524, joshuafolkken/kit#8993); then the run's own rows under
 // the lanes rule and the empty seats' reasons. The lanes rule is drawn without a row too, as its tail
@@ -224,6 +240,7 @@ const run_board_render_lanes = {
 	column_cells,
 	label_columns,
 	lane_cells_of,
+	lane_stage,
 	lanes_section,
 	number_text,
 }

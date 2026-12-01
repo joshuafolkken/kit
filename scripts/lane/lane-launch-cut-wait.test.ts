@@ -7,6 +7,9 @@ const find_open_lane_mock = vi.hoisted(() => vi.fn())
 const is_vacant_mock = vi.hoisted(() => vi.fn())
 
 vi.mock('#scripts/josh/josh-run', () => ({ josh_command: { josh_run: josh_run_mock } }))
+vi.mock('./lane-handed-child', () => ({
+	lane_handed_child: { refusal: vi.fn().mockResolvedValue(undefined) },
+}))
 vi.mock('#scripts/lane/lane-registry', () => ({
 	lane_registry: { find_open_lane: find_open_lane_mock },
 }))

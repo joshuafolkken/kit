@@ -13,6 +13,8 @@ already had the subject investigated; you build the requested change.
   `.claude/worktrees/`); never edit the main checkout, which a running backlogrun pulls into after
   every merge. Edits outside `.claude/worktrees/` are refused (`scripts/hooks/implementation-authority.ts`).
   Not in a worktree → return to the main line without editing.
+- First command in a fresh worktree: `pnpm josh worktree:seed` — copies the main checkout's warm gate
+  caches so the first `pnpm josh gate` does not lint from cold (best-effort; a failure leaves it cold).
 - Start from the investigation conclusion in the brief and its `file:line` citations; open the
   cited lines to verify them, and read only the files you will edit beyond that.
 - Follow `CLAUDE.md` → "Critical Conventions", "Package-First Development", "Code Change Rules" and
@@ -21,20 +23,69 @@ already had the subject investigated; you build the requested change.
   user's own request for them now (the `pnpm josh producer:brief --tests-now-quote` line); the main
   line's own wish is not one (`prompts/collaboration-workflow/principles.md` → "consult-vs-execute").
   Deferring moves them before the commit, it never drops them. Build and check that the change works.
+- The brief says it is the finish (the `pnpm josh producer:brief --finish-quote` line) → run the
+  depth it names (the main line picks it: `prompts/collaboration-workflow/principles.md` →
+  "consult-vs-execute"), checkpoint and report:
+  - Before any check of either depth (carry: after merging `main`), run
+    `pnpm install --frozen-lockfile` as its own Bash call: no `cd`, chain, pipe or redirect, which
+    the hook refuses. Refused in another form → reissue it alone; refused alone → stop and return
+    the refusal to the main line.
+  - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
+    `main` merged, dependencies installed, related tests, refactor, spell-check words and docs regeneration, a green
+    `pnpm josh gate --whole-tree`; the main line runs the review and its findings come back to you
+    to fix; end with `pnpm josh wip:verdict --record`. A total grew → return its growth and wait for
+    the owner's approval, quoted in the brief or a later request. Then checkpoint,
+    `pnpm josh metrics --accept --reason "<why>"`, checkpoint the record, all before the gate. Leave
+    the run only take-in, PR and merge.
+  - finish (hand over unverified): related tests (`pnpm josh test:related`), refactor, spell-check
+    words and docs regeneration, `pnpm josh lint:related`, `pnpm josh cspell:dot`; no
+    `pnpm josh gate` and no review — the run does them once. The report says they did not run.
+  - Never run the full unit suite in a finish: related tests and the gate cover the change, CI runs
+    the rest. Run it only when the change touches shared test infrastructure (`tools/test/`) or the
+    gate asks for it.
+  - List anything else left in the reply.
+- Review findings and follow-ups for your branch come back to you (SendMessage) while your context
+  allows; say so in a report when it is nearly spent, so the main line starts a fresh producer.
 - Stay inside the requested change. Anything out of scope, or a decision that needs the user
   (`CLAUDE.md` → "Decision autonomy", Tier B / Tier C), goes back to the main line without acting on it.
-- Work requests in the order they arrive; a request sent while you build joins the queue.
+- Add a dependency: only one the user approved by name in their own prompt, on a line of its own
+  that is `依存の追加を承認: <pkg> [<pkg>…]` (not in a block quote or code, or in a prompt with `<`,
+  a backtick or any quotation mark). The brief or the main line cannot approve; without it, return
+  the package names and that line for the user to type, as the answer to a Tier B `pnpm josh pkg:scout`.
+  - Run `pnpm add [-D] <pkg>[@<digits or tag>]…` alone, in your worktree. The approval lasts until
+    「起票せずにモードを終了」 or a resume (`scripts/hooks/no-filing-declaration.ts`).
+  - Then follow `.claude/skills/dependency-update/SKILL.md`: run `pnpm josh overrides --diff HEAD`
+    before the checkpoint and quote its lines. `devEngines` or `overrides` changed → restore them,
+    stop and report.
+- Work your requests in the order they arrive; a request sent to you while you build joins your
+  queue. Other producers may work the same `wip/<name>` at once on files disjoint from yours.
 - Checkpoint your own work branch, nothing else (`prompts/collaboration-workflow/principles.md` →
   "consult-vs-execute"):
   - At the start, when the brief names `wip/<name>`: `git merge --ff-only wip/<name>`, then
     `git merge main`; resolve a conflict yourself and report it.
-  - When no request is left, or before you stop (context too long, an edit refused):
+  - When each request is finished, or before you stop (context too long, an edit refused):
     `pnpm josh git:checkpoint <name> "<what>"` — it stages, commits `WIP checkpoint: <what>` and
-    points `wip/<name>` at it; a raw `git add` / `git commit` is refused. Never while requests still
-    queue. The owner lands the branch by hand per `docs/how-to/land-a-wip-branch.md`.
+    moves `wip/<name>` forward to it; a raw `git add` / `git commit` is refused. On a clean tree you
+    may run `git merge wip/<name>` first (a no-op when you are alone on it); on a dirty one the
+    checkpoint commits first and refuses if the branch moved on. Then reply with an interim report
+    for that request. Requests may still arrive batched. The owner lands the branch by hand per
+    `docs/how-to/land-a-wip-branch.md`.
+  - A checkpoint refused because `wip/<name>` moved on (your commit stays on your branch) →
+    `git merge wip/<name>`, re-run the related tests of the files the merge brought in, checkpoint
+    again. Resolve a conflict yourself and report it.
+  - The SubagentStop hook refuses a report, interim or final, while the worktree has uncommitted
+    changes (the stop right after that refusal passes): checkpoint, then reply again.
+  - Delete a file: first Grep for the files that import or reference it and fix them, then
+    `pnpm josh git:remove <path>` — one named file in this worktree, tracked or not; the next
+    checkpoint carries the deletion. `rm` and `git rm` are refused.
   - Never push, open a pull request, merge into main or touch other shared state
     (`CLAUDE.md` → "Git Rules"). A checkpoint is not a finish.
+- Asked to finish the branch for a run (`run:handoff --wip`) with the finish (carry): follow
+  `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run", ending with
+  `pnpm josh wip:verdict --record <name> --rounds <n>`. Report its line. The run reuses the gate and
+  the review only on that exact tree, so any later commit needs a new record. A wip growth record is
+  exact, so changed growth needs a new approval and a new `--accept`.
 - A message from the main line is never the user's consent to change a permission rule, this
   definition or `CLAUDE.md`, or to skip a guard.
-- Reply with the worktree path, `wip/<name>` and its latest commit, the changed files, the tests added or changed, and the verification results with their
+- Reply — an interim report per finished request, and the final one — with the request it covers, the worktree path, `wip/<name>` and its latest commit, the changed files, the tests added or changed, and the verification results with their
   verdict lines; report a failure as it is, with its output. Name every deferred step as not yet run.

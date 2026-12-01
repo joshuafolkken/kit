@@ -93,7 +93,7 @@ function combine(
 	const from_epics = epic_half(views, context, untrusted)
 	const from_standalone = backlog_pool.classify_standalone(standalone, {
 		...context,
-		tracked: epic_index.withheld_children(context.tracking.index, context.opted_in.issues),
+		tracked: epic_index.withheld_children(context.tracking, context.opted_in.issues),
 		running: running_of(views, graphs, context),
 	})
 

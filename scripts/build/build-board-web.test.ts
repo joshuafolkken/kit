@@ -1,0 +1,91 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { run_board_sound_sources } from '#scripts/run/board/run-board-sound-sources'
+import { build, type OnResolveArgs } from 'esbuild'
+import { afterEach, describe, expect, it } from 'vitest'
+import { board_web_boundary, build_board_web } from './build-board-web'
+
+// joshuafolkken/kit#9182: nothing of Node reaches the browser bundle — the board's own imports of Node
+// resolve to its browser stand-ins, and any other `node:` import fails the build naming its importer.
+
+const { BOARD_DIR, node_boundary, resolved } = board_web_boundary
+const BOARD_FILE = path.join(BOARD_DIR, 'run-board-paint.ts')
+const OUTSIDE_FILE = path.join(BOARD_DIR, '..', '..', 'lib', 'home-tilde.ts')
+const made: Array<string> = []
+
+function import_of(specifier: string, importer: string): Pick<OnResolveArgs, 'importer' | 'path'> {
+	return { path: specifier, importer }
+}
+
+async function removed(directory: string): Promise<void> {
+	await rm(directory, { recursive: true })
+}
+
+afterEach(async () => {
+	await Promise.all(made.splice(0).map(async (directory) => await removed(directory)))
+})
+
+describe('board_web_boundary.resolved', () => {
+	it("resolves the board's Node imports to their browser stand-ins", () => {
+		expect(resolved(import_of('node:util', BOARD_FILE))).toStrictEqual({
+			path: path.join(BOARD_DIR, 'run-board-web-style-text.ts'),
+		})
+		expect(resolved(import_of('./run-board-sound-store', BOARD_FILE))).toStrictEqual({
+			path: path.join(BOARD_DIR, 'run-board-web-sound-store.ts'),
+		})
+	})
+
+	it('fails a Node import no stand-in answers, naming its importer', () => {
+		expect(resolved(import_of('node:fs', BOARD_FILE))).toStrictEqual({
+			errors: [
+				{ text: 'node:fs is not in a browser: imported by scripts/run/board/run-board-paint.ts' },
+			],
+		})
+	})
+
+	it('answers no Node import from outside the board, even one the board has a stand-in for', () => {
+		expect(resolved(import_of('node:util', OUTSIDE_FILE))).toHaveProperty('errors')
+	})
+
+	it("leaves a dependency's buffer to its stand-in and any other relative import to esbuild", () => {
+		expect(resolved(import_of('buffer', OUTSIDE_FILE))).toStrictEqual({
+			path: path.join(BOARD_DIR, 'run-board-web-node.ts'),
+		})
+		expect(resolved(import_of('./run-board-paint', BOARD_FILE))).toBeUndefined()
+	})
+})
+
+// The bundle's sounds are named by the sources built into it, as a terminal's are by the sources beside it.
+describe('build_board_web', () => {
+	it('builds the digest of the sound sources into the bundle', async () => {
+		const directory = await mkdtemp(path.join(tmpdir(), 'board-web-digest-'))
+
+		made.push(directory)
+
+		const files = await build_board_web(directory, new Map())
+		const text = files.map((file) => file.text).join('')
+
+		expect(text).toContain(run_board_sound_sources.digest())
+	})
+})
+
+describe('board_web_boundary.node_boundary', () => {
+	it('fails a build whose source imports Node', async () => {
+		const directory = await mkdtemp(path.join(tmpdir(), 'board-web-'))
+		const entry = path.join(directory, 'entry.ts')
+
+		made.push(directory)
+		await writeFile(entry, "import { readFileSync } from 'node:fs'\nconsole.log(readFileSync)\n")
+
+		await expect(
+			build({
+				entryPoints: [entry],
+				bundle: true,
+				write: false,
+				logLevel: 'silent',
+				plugins: [node_boundary()],
+			}),
+		).rejects.toThrow('node:fs is not in a browser')
+	})
+})

@@ -72,6 +72,23 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	'wip:verdict': {
+		script: 'scripts/run/wip-verdict/wip-verdict-cli.ts',
+		description: "Record a finished wip branch's gate and review verdicts for the run taking it in",
+		category: 'AI tools',
+		reference: ['--record <name> --rounds <1|2> [<finding>...]', 'automation', ['files']],
+		usage: {
+			examples: [{ arguments: '--record review-fix --rounds 1' }],
+			flags: [
+				{
+					names: ['--record <name>'],
+					description: 'the `wip/<name>` branch (prefix optional), whose tip must be HEAD.',
+				},
+				{ names: ['--rounds <1|2>'], description: 'the round of the last review here.' },
+				{ names: ['<finding>'], description: 'each finding, as `review:record` takes it.' },
+			],
+		},
+	},
 	'review:submit': {
 		script: 'scripts/review/review-submit-cli.ts',
 		description:

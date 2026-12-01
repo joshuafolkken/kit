@@ -290,6 +290,8 @@ const RK800: Palette = {
 		during: { peak: 0, from_gain: 1 },
 		beats: row_beats,
 		words_key: (text) => String(clues_in(text)),
+		// No clue, and all three (a number, a state, a title): every beat sound, both analysis takes.
+		texts: ['', 'IP 12 a lane'],
 		end: ROW_END,
 		ring_ms: ROW_RING_MS,
 	},

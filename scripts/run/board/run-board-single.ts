@@ -1,11 +1,15 @@
 import type { NamedPlan } from '#scripts/backlog/backlog-plan'
-import { git_directory } from '#scripts/discovery/git-directory'
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { lane_paths } from '#scripts/lane/lane-paths'
+import type { ProcessTable, TableRead } from '#scripts/lane/lane-process-table'
+import { lane_single_hold } from '#scripts/lane/lane-single-hold'
+import { lane_starting } from '#scripts/lane/lane-starting'
 import { stamped_memo } from '#scripts/lib/stamped-memo'
+import { run_carry } from '#scripts/run/carry/run-carry'
+import { run_event_kind } from '#scripts/run/event/run-event-kind'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
-import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
+import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_hold, type HoldRead, type RunHold } from '#scripts/run/hold/run-hold'
 import { run_hold_ended, type EndedHold } from '#scripts/run/hold/run-hold-ended'
 import type { OperationSources } from './run-board-operation-read'
@@ -26,7 +30,6 @@ const PRRUN = 'prrun'
 const SINGLE_INVOCATION = /^(?<command>fullrun|halfrun|prrun) #(?<issue>\d+)$/u
 // The launch the board reads a row's running state from, placed before every event of the run.
 const LAUNCH_POSITION = 0
-const FREE_READ: HoldRead = { kind: 'free' }
 
 interface SingleRun {
 	command: string
@@ -37,6 +40,13 @@ interface RootRun extends SingleRun {
 	events: ReadonlyArray<RunEvent>
 	// Set only on a run a stop ended: its start and its stop, which its row is drawn from.
 	stopped?: EndedRoot | undefined
+	// Set only on a run that has not claimed its lane.
+	is_starting?: boolean | undefined
+}
+
+interface OpenLane {
+	issue: string
+	directory: string
 }
 
 interface EndedRoot extends SingleRun {
@@ -47,8 +57,10 @@ interface EndedRoot extends SingleRun {
 // The single runs the board reads, at least one: the first is the one a board with no carried run draws.
 type SingleSpans = readonly [BoardSpan, ...Array<BoardSpan>]
 
-// The checkout's own git directory, resolved once per working directory: resolving it runs a `git`
-// subprocess the redraw would wait on, as `run-board-read.ts`'s main work tree does.
+// The repository's shared git directory, resolved once per working directory: resolving it runs a `git`
+// subprocess the redraw would wait on, as `run-board-read.ts`'s main work tree does. The root checkout's
+// hold, the lanes' records and the ended runs are all keyed on it, so a board started in a linked
+// worktree finds them where a worktree's own git directory would not (joshuafolkken/kit#9225).
 const directories = stamped_memo.create<Promise<string | undefined>>()
 
 // A held, numbered hold is a single run's, running or stopped.
@@ -101,7 +113,7 @@ async function directory_here(): Promise<string | undefined> {
 		return await directories.of(
 			process.cwd(),
 			stamped_memo.NO_STAMP,
-			async () => await run_hold.worktree_directory(),
+			async () => await run_carry.repository_directory(),
 		)
 	} catch (error) {
 		directories.keep(new Set())
@@ -109,34 +121,60 @@ async function directory_here(): Promise<string | undefined> {
 	}
 }
 
-// A lane's hold when a single run that resumed the lane took it (`run_hold.lane_mark`); free for a
-// dispatched child's, whose row is its `backlogrun`'s. The hold sits in the lane's own git directory,
-// read through the lane's `.git` file: git suffixes its name on a collision, so the issue alone misses it.
-function lane_read(issue: string): HoldRead {
-	const lane = lane_paths.lane_directory(lane_paths.lanes_root_of(process.cwd()), issue)
-	const own = git_directory.own_git_directory(lane)
+// The lanes of this repository a run may be in; an ended lane holds none.
+function open_lanes(directory: string): Array<OpenLane> {
+	const root = lane_paths.lanes_root_of(process.cwd())
 
-	if (own === undefined) return FREE_READ
-
-	const read = run_hold.read_hold(run_hold.hold_path(own))
-
-	return read.kind === 'held' && read.hold.is_single_in_lane === true ? read : FREE_READ
-}
-
-// The single runs the lanes of this repository hold, each read from its own worktree's git directory
-// (joshuafolkken/kit#7653, #8993); an ended lane holds none.
-function lane_spans(directory: string): Array<BoardSpan> {
 	return run_board_records
 		.read_records(directory)
 		.filter((record) => record.state !== 'ended')
-		.map((record) => span_of(lane_read(record.issue)))
-		.filter((span) => span !== undefined)
+		.map(({ issue }) => ({ issue, directory: lane_paths.lane_directory(root, issue) }))
+}
+
+// A handed-off run that has not claimed its lane, open from its process's start (joshuafolkken/kit#9263).
+function starting_span(lane: OpenLane, rows: ProcessTable): BoardSpan | undefined {
+	const run = lane_starting.run_of(lane, rows)
+
+	if (run === undefined) return undefined
+
+	return {
+		invocation: `${run.keyword} ${issue_cite.plain_for('program', lane.issue)}`,
+		started_ms: run.started_ms,
+		ended_ms: undefined,
+		is_starting: true,
+	}
+}
+
+// A single run's hold on its lane, read from its own worktree's git directory (joshuafolkken/kit#7653,
+// #8993), else the run starting there; a dispatched child's row is its `backlogrun`'s
+// (`lane-single-hold.ts`). **The hold is read last**, so a claim made in between draws one normal row.
+function lane_span(lane: OpenLane, rows: ProcessTable): BoardSpan | undefined {
+	const starting = starting_span(lane, rows)
+
+	return span_of(lane_single_hold.read(lane.directory)) ?? starting
+}
+
+// The processes a starting run is found in, waited on only where a lane is unclaimed; none unread.
+async function rows_for(
+	lanes: ReadonlyArray<OpenLane>,
+	table: TableRead | undefined,
+): Promise<ProcessTable> {
+	const has_unclaimed = lanes.some((lane) => lane_single_hold.is_unclaimed(lane.directory))
+
+	return (has_unclaimed ? await table?.() : undefined) ?? []
 }
 
 // The single run `directory`'s own hold names, then the lanes'; `undefined` where none is.
-function spans_in(directory: string): SingleSpans | undefined {
+async function spans_in(
+	directory: string,
+	table: TableRead | undefined,
+): Promise<SingleSpans | undefined> {
+	const lanes = open_lanes(directory)
+	const rows = await rows_for(lanes, table)
 	const own = span_of(run_hold.read_hold(run_hold.hold_path(directory)))
-	const [first, ...rest] = [own ?? [], lane_spans(directory)].flat()
+	const [first, ...rest] = [own, ...lanes.map((lane) => lane_span(lane, rows))].filter(
+		(span) => span !== undefined,
+	)
 
 	return first === undefined ? undefined : [first, ...rest]
 }
@@ -144,12 +182,16 @@ function spans_in(directory: string): SingleSpans | undefined {
 // The single run held in this checkout, then every one a lane holds; `undefined` where none is. A
 // lane's hold is its `backlogrun` child's, drawn as that run's row, so only outside a lane is a hold read
 // beside the carry record — a `fullrun` in the root checkout beside a running `backlogrun`.
-async function spans_here(is_carried: boolean): Promise<SingleSpans | undefined> {
+// `table` is the redraw's own `ps` snapshot; without one no run reads as starting.
+async function spans_here(
+	is_carried: boolean,
+	table?: TableRead,
+): Promise<SingleSpans | undefined> {
 	if (is_carried && lane_paths.lane_issue_of(process.cwd()) !== undefined) return undefined
 
 	const directory = await directory_here()
 
-	return directory === undefined ? undefined : spans_in(directory)
+	return directory === undefined ? undefined : await spans_in(directory, table)
 }
 
 // A run the root checkout's merge released, as `run-hold-ended.ts` kept it; `undefined` where its
@@ -211,7 +253,7 @@ function events_of(span: BoardSpan, events: ReadonlyArray<RunEvent>): ReadonlyAr
 	const launch: RunEvent = {
 		pos: LAUNCH_POSITION,
 		at: new Date(span.started_ms).toISOString(),
-		kind: run_event_stream.EVENT_KIND.CHILD_LAUNCH,
+		kind: run_event_kind.EVENT_KIND.CHILD_LAUNCH,
 		text: `${issue_cite.plain_for('program', single.issue)} ${single.command}`,
 	}
 
@@ -232,6 +274,11 @@ function stopped_of(span: BoardSpan): EndedRoot | undefined {
 	return { ...single, started_ms: span.started_ms, ended_ms: span.ended_ms }
 }
 
+// The issue of a single run that has not claimed its lane; `undefined` for any other span.
+function starting_of(span: BoardSpan): number | undefined {
+	return span.is_starting === true ? single_of(span.invocation)?.issue : undefined
+}
+
 // The root checkout's single run beside a carried run, with its own span's events its row's phase is
 // read from (joshuafolkken/kit#7524).
 function root_of(span: BoardSpan, events: ReadonlyArray<RunEvent>): RootRun | undefined {
@@ -241,7 +288,12 @@ function root_of(span: BoardSpan, events: ReadonlyArray<RunEvent>): RootRun | un
 
 	const spanned = events_of(span, run_board_span.events_of(events, span))
 
-	return { ...single, events: spanned, stopped: stopped_of(span) }
+	return {
+		...single,
+		events: spanned,
+		stopped: stopped_of(span),
+		...(span.is_starting === true && { is_starting: true }),
+	}
 }
 
 // A running single run's session, read for its operations as a lane's dispatch log is, so the header's
@@ -265,6 +317,7 @@ const run_board_single = {
 	sources_of,
 	span_of,
 	spans_here,
+	starting_of,
 	stopped_of,
 }
 

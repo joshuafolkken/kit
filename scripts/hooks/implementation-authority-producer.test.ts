@@ -1,17 +1,17 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
-import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { HookContext } from './hook-context'
 import { implementation_authority } from './implementation-authority'
+import {
+	implementation_authority_fixture,
+	type ShellCall,
+} from './implementation-authority-fixture'
 import { no_filing_declaration } from './no-filing-declaration'
 
-const RUNTIME_FILE = 'scripts/example.ts'
-const REFUSED = 'Implementation refused before execution'
-const create_directory = temporary_directory('suite')
-// This suite's own temp root, so no path is shared with a concurrent suite.
-const ROOT = create_directory('authority-producer-')
+const { DISPATCH, FROZEN_INSTALL, PLAIN, PRODUCER, REFUSED } = implementation_authority_fixture
+const { ROOT, RUNTIME_FILE, TIMESTAMP, WORKTREE } = implementation_authority_fixture
+const { context_at, declare, prompt_line, shell_at } = implementation_authority_fixture
+const { subagent_payload, transcript, under, verdict } = implementation_authority_fixture
 
 afterEach(() => {
 	vi.unstubAllEnvs()
@@ -19,23 +19,6 @@ afterEach(() => {
 
 // joshuafolkken/kit#7761: a no-filing request is built by the production subagent alone.
 const NO_FILING = '起票せずにボタンを作って'
-const PLAIN = 'ボタンを作って'
-const TIMESTAMP = '2026-11-18T00:00:00.000Z'
-const PRODUCER = { agent_id: 'a1', agent_type: 'producer' }
-
-function prompt_line(content: unknown): string {
-	return JSON.stringify({ type: 'user', timestamp: TIMESTAMP, message: { role: 'user', content } })
-}
-
-const TOOL_USE_ID = 'toolu_producer'
-// The consultation's Agent call that dispatched the producer (joshuafolkken/kit#8248).
-const DISPATCH = JSON.stringify({
-	type: 'assistant',
-	timestamp: TIMESTAMP,
-	message: { content: [{ type: 'tool_use', id: TOOL_USE_ID, name: 'Agent', input: {} }] },
-})
-
-const LAUNCHED: { tool_use_id?: string } = { tool_use_id: TOOL_USE_ID }
 
 // More than `PROMPT_REACH_BYTES` of work after the dispatch, in assistant lines (joshuafolkken/kit#9093).
 const BEYOND_REACH_LINES = 5
@@ -52,54 +35,8 @@ function beyond_reach(): Array<string> {
 	return Array.from({ length: BEYOND_REACH_LINES }, () => line)
 }
 
-// A parent transcript, with the harness's launch record for `PRODUCER` naming `tool_use_id`, or none.
-function transcript(lines: Array<string>, { tool_use_id } = LAUNCHED): string {
-	const directory = create_directory('authority-transcript-')
-	const file_path = path.join(directory, 'session.jsonl')
-	const subagents = path.join(directory, 'session', 'subagents')
-
-	writeFileSync(file_path, `${lines.join('\n')}\n`)
-	if (tool_use_id === undefined) return file_path
-	mkdirSync(subagents, { recursive: true })
-	writeFileSync(
-		path.join(subagents, 'agent-a1.meta.json'),
-		JSON.stringify({ toolUseId: tool_use_id }),
-	)
-
-	return file_path
-}
-
-function subagent_payload(
-	transcript_path: string,
-	unit: object,
-	tool_name = 'Edit',
-	file_path = RUNTIME_FILE,
-): string {
-	const tool_input =
-		tool_name === 'Bash' ? { command: `printf x > ${file_path}` } : { file_paths: [file_path] }
-
-	return JSON.stringify({ tool_name, tool_input, transcript_path, ...unit })
-}
-
-// joshuafolkken/kit#8973: the producer is dispatched into a Claude Code worktree under the checkout,
-// and its hooks run there.
-const WORKTREE = path.join(ROOT, '.claude', 'worktrees', 'producer-w1')
 const OUTSIDE = 'edits only inside a worktree under `.claude/worktrees/`'
 const MAIN_DOCUMENT = path.join(ROOT, 'docs', 'guide.md')
-
-function context_at(cwd: string): HookContext {
-	return { cwd, env: process.env, ancestry: () => new Set() }
-}
-
-// The scheduler's verdict — the interactive main line a no-filing request reaches.
-function verdict(transcript_path: string, unit: object, tool_name = 'Edit'): string | undefined {
-	vi.stubEnv(agent_session_role.KEY, 'scheduler')
-
-	return implementation_authority.reason(
-		subagent_payload(transcript_path, unit, tool_name),
-		context_at(WORKTREE),
-	)
-}
 
 function asked(): string {
 	return transcript([prompt_line(NO_FILING), DISPATCH])
@@ -183,15 +120,6 @@ describe('no-filing production authority — the dispatching prompt', () => {
 	})
 })
 
-// joshuafolkken/kit#9076: a session's no-filing declaration grants what the phrase would.
-const { DECLARE, END, update } = no_filing_declaration
-
-function declare(transcript_path: string, prompt = DECLARE): string {
-	update(JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt, transcript_path }))
-
-	return transcript_path
-}
-
 // joshuafolkken/kit#9093: the session grows past the prompt reach after the dispatch.
 describe('no-filing production authority — a dispatch beyond the tail', () => {
 	it('keeps the grant', () => {
@@ -207,42 +135,7 @@ describe('no-filing production authority — a dispatch beyond the tail', () => 
 	})
 })
 
-function under(prompt: string): string {
-	return transcript([prompt_line(prompt), DISPATCH])
-}
-
-describe('no-filing production authority — a session declaration', () => {
-	it('allows the producer under a prompt without the phrase once declared', () => {
-		const declared = declare(under(PLAIN))
-
-		expect(verdict(declared, PRODUCER, 'Write')).toBeUndefined()
-	})
-
-	it('refuses the producer once the declaration is ended', () => {
-		const ended = declare(declare(under(PLAIN)), END)
-
-		expect(verdict(ended, PRODUCER, 'Write')).toContain(REFUSED)
-	})
-
-	it('refuses under the end phrase itself, though it says no filing', () => {
-		const ending = declare(under(END))
-
-		expect(verdict(ending, PRODUCER, 'Write')).toContain(REFUSED)
-	})
-
-	it('does not carry a declaration into another session', () => {
-		declare(under(PLAIN))
-
-		expect(verdict(under(PLAIN), PRODUCER, 'Write')).toContain(REFUSED)
-	})
-
-	it('lets an explicit filing instruction win for its reply and keeps the declaration', () => {
-		const filing = declare(under('これは別件で起票して'))
-
-		expect(verdict(filing, PRODUCER, 'Write')).toContain(REFUSED)
-		expect(no_filing_declaration.is_declared(filing)).toBe(true)
-	})
-})
+const { DECLARE } = no_filing_declaration
 
 describe('no-filing production authority — what cannot declare', () => {
 	it('grants nothing from the phrase in an assistant turn, tool result, hand-back or summary', () => {
@@ -286,25 +179,6 @@ describe('no-filing production authority — the producer’s worktree', () => {
 // joshuafolkken/kit#9091: a granted producer checkpoints its own worktree's branch.
 const CHECKPOINT = 'pnpm josh git:checkpoint theme "theme colors"'
 
-interface ShellCall {
-	readonly transcript_path: string
-	readonly command: string
-	readonly unit?: object
-	readonly cwd?: string
-}
-
-function shell_at({
-	transcript_path,
-	command,
-	unit = PRODUCER,
-	cwd = WORKTREE,
-}: ShellCall): string | undefined {
-	vi.stubEnv(agent_session_role.KEY, 'scheduler')
-	const payload = { tool_name: 'Bash', tool_input: { command }, transcript_path, cwd, ...unit }
-
-	return implementation_authority.reason(JSON.stringify(payload), context_at(ROOT))
-}
-
 // The calls a producer-only shell grant must not reach, whatever the command.
 function out_of_scope(): Array<[string, Omit<ShellCall, 'command'>]> {
 	return [
@@ -347,8 +221,18 @@ describe('no-filing production authority — a checkpoint commit', () => {
 })
 
 // joshuafolkken/kit#9195: a granted producer installs its worktree's locked dependencies.
-const FROZEN_INSTALL = 'pnpm install --frozen-lockfile'
 const DEPENDENCY_CHANGE = '`install`, a dependency change'
+const ADD_OTHER = 'pnpm add zod'
+const PLAIN_INSTALL = 'pnpm install'
+
+// An allowed command with another command around it.
+function compound(command: string): Array<[string, string]> {
+	return [
+		['a chained write', `${command} && printf x > package.json`],
+		['a substitution', `${command} $(printf x > package.json)`],
+		['a `cd` before it', `cd .. && ${command}`],
+	]
+}
 
 describe('no-filing production authority — a frozen install', () => {
 	it.each([FROZEN_INSTALL, `  pnpm  install   --frozen-lockfile `])(
@@ -359,14 +243,12 @@ describe('no-filing production authority — a frozen install', () => {
 	)
 
 	it.each([
-		['a plain install', 'pnpm install'],
+		['a plain install', PLAIN_INSTALL],
 		['an unfrozen install', 'pnpm install --no-frozen-lockfile'],
 		['a lockfile fix', 'pnpm install --frozen-lockfile --fix-lockfile'],
-		['an added dependency', 'pnpm add zod'],
+		['an added dependency', ADD_OTHER],
 		['an update', 'pnpm update'],
-		['a chained write', `${FROZEN_INSTALL} && printf x > package.json`],
-		['a substitution', `${FROZEN_INSTALL} $(printf x > package.json)`],
-		['a `cd` before it', `cd .. && ${FROZEN_INSTALL}`],
+		...compound(FROZEN_INSTALL),
 		['a line break inside it', 'pnpm install\n--frozen-lockfile'],
 	])('refuses the shell install with %s', (_name, command) => {
 		expect(shell_at({ transcript_path: asked(), command })).toContain(REFUSED)
@@ -374,5 +256,95 @@ describe('no-filing production authority — a frozen install', () => {
 
 	it.each(out_of_scope())('refuses the install %s', (_name, call) => {
 		expect(shell_at({ command: FROZEN_INSTALL, ...call })).toContain(DEPENDENCY_CHANGE)
+	})
+})
+
+// joshuafolkken/kit#9280: the call a producer stopped on, refused without naming the form that passes.
+const LOGGED_INSTALL = `${FROZEN_INSTALL} > .josh/tmp/scratch/install.log 2>&1; echo exit $?; tail -6 .josh/tmp/scratch/install.log`
+const INSTALL_ALONE = `\`${FROZEN_INSTALL}\` as the whole command`
+
+describe('no-filing production authority — a refused install', () => {
+	it.each([LOGGED_INSTALL, PLAIN_INSTALL])('names the form that passes on `%s`', (command) => {
+		const refusal = shell_at({ transcript_path: asked(), command })
+
+		expect(refusal).toContain(DEPENDENCY_CHANGE)
+		expect(refusal).toContain(INSTALL_ALONE)
+	})
+
+	it('leaves another dependency change without the install form', () => {
+		const refusal = shell_at({ transcript_path: asked(), command: ADD_OTHER })
+
+		expect(refusal).toContain(REFUSED)
+		expect(refusal).not.toContain(INSTALL_ALONE)
+	})
+
+	it.each(out_of_scope())('does not offer the install %s', (_name, call) => {
+		const refusal = shell_at({ command: LOGGED_INSTALL, ...call })
+
+		expect(refusal).toContain(REFUSED)
+		expect(refusal).not.toContain(INSTALL_ALONE)
+	})
+})
+
+// joshuafolkken/kit#9217: a granted producer adds only what the person approved by name.
+const ADD_CHANGE = '`add`, a dependency change'
+const APPROVAL = `${no_filing_declaration.APPROVE}: ws @xterm/xterm`
+const ADD = 'pnpm add ws'
+
+function approved(): string {
+	return declare(asked(), APPROVAL)
+}
+
+describe('no-filing production authority — an approved dependency', () => {
+	it.each([
+		ADD,
+		'pnpm add -D ws @xterm/xterm',
+		'pnpm add --save-dev @xterm/xterm@^5.5.0',
+		'  pnpm  add  ws@latest ',
+	])('allows the approved add `%s`', (command) => {
+		expect(shell_at({ transcript_path: approved(), command })).toBeUndefined()
+	})
+
+	it.each([
+		['another name', ADD_OTHER],
+		['another name beside an approved one', 'pnpm add ws zod'],
+		['another scope', 'pnpm add @other/xterm'],
+		['an alias under the approved name', 'pnpm add ws@npm:zod'],
+		['a URL under the approved name', 'pnpm add ws@https://example.com/ws.tgz'],
+		['a local archive under the approved name', 'pnpm add ws@1.tgz'],
+		['a local directory under the approved name', 'pnpm add ws@..'],
+		['another flag', 'pnpm add -g ws'],
+		['a pipe', `${ADD} | tee log`],
+		...compound(ADD),
+		['a second line', `${ADD}\n${ADD_OTHER}`],
+	])('refuses the add with %s', (_name, command) => {
+		expect(shell_at({ transcript_path: approved(), command })).toContain(REFUSED)
+	})
+})
+
+describe('no-filing production authority — who approves a dependency', () => {
+	const command = ADD
+
+	it('refuses the add without an approval', () => {
+		expect(shell_at({ transcript_path: asked(), command })).toContain(ADD_CHANGE)
+	})
+
+	it('refuses the add when only the dispatching brief carries the approval', () => {
+		const brief = JSON.stringify({
+			type: 'assistant',
+			timestamp: TIMESTAMP,
+			message: { content: [{ type: 'text', text: APPROVAL }] },
+		})
+		const transcript_path = transcript([prompt_line(NO_FILING), brief, DISPATCH])
+
+		expect(shell_at({ transcript_path, command })).toContain(ADD_CHANGE)
+	})
+
+	it('refuses the approved add of the consultation session itself', () => {
+		expect(shell_at({ transcript_path: approved(), command, unit: {} })).toContain(ADD_CHANGE)
+	})
+
+	it('refuses the approved add outside a worktree', () => {
+		expect(shell_at({ transcript_path: approved(), command, cwd: ROOT })).toContain(ADD_CHANGE)
 	})
 })

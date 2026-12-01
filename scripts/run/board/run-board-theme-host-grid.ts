@@ -138,10 +138,12 @@ function cell_at(grid: Grid, y: number, x: number): Cell {
 	return grid[y]?.[x] ?? BLANK_CELL
 }
 
+// A cell off its row is dropped, as `put` drops one: written past a row's end it would leave holes in
+// the row, which a pass over every cell (`restyle_row`) reads as no cell at all and throws on.
 function set_cell(grid: Grid, at: Point, cell: Cell): void {
 	const row = grid[at.y]
 
-	if (row) row[at.x] = cell
+	if (row && at.x >= 0 && at.x < row.length) row[at.x] = cell
 }
 
 function raise_row(row: Array<Cell>): void {

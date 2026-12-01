@@ -181,6 +181,25 @@ describe('run_board_cli.run --every across runs', () => {
 
 		expect(pushes).toHaveLength(1)
 	})
+
+	// joshuafolkken/kit#9263: a run's start moves when it claims its lane.
+	it('keeps pushing a starting run once it has claimed its lane, until it ends', async () => {
+		const { ports, pushes, clock, read_local } = harness(LOCAL, [...PLANS, ...PLANS])
+		const run = { ...LOCAL, run_name: 'fullrun 9', scope: { ...LOCAL.scope, issues: [9] } }
+		const starting: LocalRead = { ...run, starting_single: 9 }
+		const claimed: LocalRead = { ...run, started_ms: START + 2 }
+		const reads = [starting, { ...starting, started_ms: START + 1 }, claimed, claimed]
+		const sleep = vi.fn(async (ms: number) => {
+			clock.now_ms += ms
+		})
+
+		read_local.mockImplementation(
+			async () => reads.shift() ?? { ...claimed, ended_ms: START + FIVE_MINUTES_MS },
+		)
+		await expect(run_board_cli.run(['--every', '5'], { ...ports, sleep })).resolves.toBe(0)
+
+		expect(pushes).toHaveLength(5)
+	})
 })
 
 describe('run_board_cli.run --every arguments', () => {

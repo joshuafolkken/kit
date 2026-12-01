@@ -94,11 +94,11 @@
   - not automated: the hook makes the same call right itself; it refuses only a spelling it cannot rewrite
 - **Consultation main line delegates investigation (Claude)** (`consultation-investigation`, `.claude/skills/workflow-commands/delegation.md` → "A consultation main line hands its investigation to a unit")
   - fires: `pnpm josh pretool:guard` — a broad investigation call — `Glob`, `WebFetch`, a `Read` past the line cap, a tree `Grep` or shell search, an investigation dispatch inheriting the model — on the consultation main line on Opus or Fable. Every occurrence
-  - silent: a launched session (lane, reviewer, scheduler), a delegated unit, a main line at or below the investigation rate (Sonnet, Haiku, Sol), on another provider's or an unnamed model, or a narrow check (`Read` of a file or an `offset` / `limit` range <= 200 lines, `grep -n <pattern> <one file>`)
+  - silent: a launched session (lane, reviewer, scheduler), a delegated unit, a main line at or below the investigation rate (Sonnet, Haiku, Sol), on another provider's or an unnamed model, or a narrow check (`Read` of a file or an `offset` / `limit` range <= 200 lines, `grep -n <pattern> <one file>`, `node tools/josh/josh-ready.ts run:board --frame` in a worktree)
   - not automated: which reading is narrow enough to keep is the author’s call
 - **Consultation main line delegates investigation (Codex)** (`consultation-investigation-codex`, `.claude/skills/workflow-commands/delegation.md` → "A consultation main line hands its investigation to a unit")
   - fires: `pnpm josh pretool:guard` — a broad shell investigation on the consultation main line on Codex Astra. Every occurrence
-  - silent: a launched session (lane, reviewer, scheduler), a delegated unit, a main line at or below the investigation rate (Sonnet, Haiku, Sol), on another provider's or an unnamed model, or a narrow check (`Read` of a file or an `offset` / `limit` range <= 200 lines, `grep -n <pattern> <one file>`)
+  - silent: a launched session (lane, reviewer, scheduler), a delegated unit, a main line at or below the investigation rate (Sonnet, Haiku, Sol), on another provider's or an unnamed model, or a narrow check (`Read` of a file or an `offset` / `limit` range <= 200 lines, `grep -n <pattern> <one file>`, `node tools/josh/josh-ready.ts run:board --frame` in a worktree)
   - not automated: which reading is narrow enough to keep is the author’s call
 - **Consultation main line hands a run to run:handoff** (`consultation-handoff`, `docs/josh-commands-board.md` → "josh run:handoff")
   - fires: `pnpm josh pretool:guard` — `pnpm josh run:entry` / `run:hold` on Fable or Codex Astra. Every occurrence
@@ -214,7 +214,7 @@
   - not automated: the right act is another command, whose arguments the call does not carry
 - **Investigation delegation threshold** (`investigation`, `delegation.md`)
   - fires: `pnpm josh pretool:guard` — the `Read` / `Bash` that makes the third read of a file the run will not edit; fires **again** once reads pile up to the threshold again
-  - silent: reads under the threshold — nothing to delegate yet
+  - silent: reads under the threshold — nothing to delegate yet — or a `run:handoff kickoff` child whose brief declares its investigation done
   - not automated: the right act is another command, whose arguments the call does not carry
 - **Concise reply** (`concise-reply`, `principles.md` → "concise-reply")
   - fires: `pnpm josh stop:guard` — a reply whose narrative outside code, tables and lists is over 400 letters. Blocks the stop
@@ -222,7 +222,7 @@
   - not automated: the shorter reply is prose only the model can write
 - **Reply close** (`reply-close`, `principles.md` → "concise-reply")
   - fires: `pnpm josh stop:guard` — a reply whose last paragraph has no `次の一手:` / `Next:` line and no `このセッションのやり残しはない` / `Nothing left in this session` line, or closes with the nothing-left line and no `次の一手:` / `Next:` line while a background task (command, subagent or undelivered completion notice) is pending. Blocks the stop
-  - silent: a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed, the recommended one on the line — whether the list is complete is not checked), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), no prompt of the person’s on the transcript tail, or an unattended session (headless, a lane child, the backlogrun parent)
+  - silent: a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed, the recommended one on the line — whether the list is complete is not checked), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a one-line reply of at most `QUIET_NOTICE_LIMIT` letters on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending), no prompt of the person’s on the transcript tail, or an unattended session (headless, a lane child, the backlogrun parent)
   - not automated: whether anything is left, and what, is known only to the model that did the work
 - **Stop notification** (`stop-notify`, `rule-delivery.md` → "stop-notify")
   - fires: `pnpm josh stop:guard` — a stop with the work tree held and no `confirmation` notify that turn. Sends the notify itself; blocks only when the send fails

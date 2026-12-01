@@ -6,6 +6,7 @@ import { session_cite } from '#scripts/issue/session-cite'
 import { run_cut } from '#scripts/run/cut/run-cut'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
+import { lane_child_record } from './lane-child-record'
 import { lane_dispatch, type DispatchOutcome } from './lane-dispatch'
 import { lane_preserve, type KeptWork } from './lane-preserve'
 import { lane_reap } from './lane-reap'
@@ -41,6 +42,9 @@ const NOT_RUNNING_KIND = 'not-running'
 const UNCLAIMED_KIND = 'unclaimed'
 const CONFLICTED_KIND = 'conflicted'
 const PAUSED_KIND = 'paused'
+const OTHER_RUN_KIND = 'other-run'
+// What the fresh dispatch runs.
+const DISPATCHED_KEYWORD = 'fullrun'
 
 type Unsaved = Extract<KeptWork, { kind: 'unsaved' }>
 
@@ -56,6 +60,7 @@ type Refused =
 	| { kind: typeof UNCLAIMED_KIND; reason: string }
 	| { kind: typeof CONFLICTED_KIND; directory: string }
 	| { kind: typeof PAUSED_KIND; paused_by: PauseOrigin }
+	| { kind: typeof OTHER_RUN_KIND; keyword: string }
 type RestartOutcome = Restarted | Unsaved | Refused
 
 // A cut the stopped child carried would hand its successor the old session's hand-off at
@@ -105,9 +110,15 @@ async function stop_and_relaunch(lane: LaneInfo): Promise<RestartOutcome> {
 }
 
 // A paused lane's child is stopped, not ended: the table has no launch from `paused`, so a fresh child
-// would run unpaused while the record still says paused (joshuafolkken/kit#8775).
+// would run unpaused while the record still says paused (joshuafolkken/kit#8775). A handed-off `halfrun`
+// or `prrun` is left too: the fresh `fullrun` would merge what its person asked to review
+// (joshuafolkken/kit#9269).
 async function idle_refusal(issue: string): Promise<Refused | undefined> {
 	if (!lane_reap.is_child_running(issue)) return { kind: NOT_RUNNING_KIND }
+	const children = lane_child_record.live_children(issue)
+	const other = children.find(({ keyword }) => keyword !== DISPATCHED_KEYWORD)
+
+	if (other !== undefined) return { kind: OTHER_RUN_KIND, keyword: other.keyword }
 	const paused_by = lane_state_record.pause_origin(await lane_state.read_state(issue))
 
 	return paused_by === undefined ? undefined : { kind: PAUSED_KIND, paused_by }
@@ -162,6 +173,10 @@ function held_text(
 	issue: string,
 	cited: string,
 ): string {
+	if (outcome.kind === OTHER_RUN_KIND) {
+		return `The child for ${cited} is a handed-off \`${outcome.keyword}\`, and a restart would run it as \`${DISPATCHED_KEYWORD}\`, which merges, so it was left as it is — nothing was stopped or re-dispatched.`
+	}
+
 	if (outcome.kind === CONFLICTED_KIND) {
 		return `The lane for ${cited} has unresolved conflicts, which \`git stash\` cannot keep, so the running child was left as it is — nothing was stopped or re-dispatched. Resolve them, or run \`git -C ${outcome.directory} merge --abort\`, then run \`pnpm josh lane:restart ${issue}\` again.`
 	}

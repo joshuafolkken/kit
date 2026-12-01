@@ -24,9 +24,15 @@ function unread_message(record: Pick<WatchRecord, 'issue' | 'pending'>): string 
 	].join('\n\n')
 }
 
-function review_message(record: WatchRecord, briefed_at: string): string {
+// How and when the review's specification was fixed.
+interface ReviewBasis {
+	how: 'briefed' | 'carried in'
+	at: string
+}
+
+function review_message(record: WatchRecord, { how, at }: ReviewBasis): string {
 	return [
-		`Issue ${session_cite.issue(record.issue)} was updated after the review was briefed (taken in at ${record.acknowledged_at}, briefed at ${briefed_at}), so the review read the earlier specification.`,
+		`Issue ${session_cite.issue(record.issue)} was updated after the review was ${how} (taken in at ${record.acknowledged_at}, ${how} at ${at}), so the review read the earlier specification.`,
 		'Re-run `/code-review` with a fresh `pnpm josh review:brief`, so the review reads the change against the updated issue.',
 	].join('\n')
 }
@@ -44,19 +50,30 @@ async function unread_refusal(root: string): Promise<string | undefined> {
 	return record?.pending === undefined ? undefined : unread_message(record)
 }
 
-// The review-time refusal: an unread update, or one taken in after the review was briefed — the fix
-// it led to is then a change the review never saw.
+// The review's brief, or the carry of a review that has no brief here (joshuafolkken/kit#9236).
+function read_basis(root: string): ReviewBasis | undefined {
+	const pointer = review_attest.read_pointer(root)
+
+	if (pointer !== undefined) return { how: 'briefed', at: pointer.taken_at }
+
+	const carried_at = review_attest.carried_at(root)
+
+	return carried_at === undefined ? undefined : { how: 'carried in', at: carried_at }
+}
+
+// The review-time refusal: an unread update, or one taken in after the review was briefed or carried
+// in — the fix it led to is then a change the review never saw.
 async function review_refusal(root: string): Promise<string | undefined> {
 	const record = await polled(root)
 
 	if (record === undefined) return undefined
 	if (record.pending !== undefined) return unread_message(record)
 
-	const pointer = review_attest.read_pointer(root)
+	const basis = read_basis(root)
 
-	if (pointer === undefined || record.acknowledged_at <= pointer.taken_at) return undefined
+	if (basis === undefined || record.acknowledged_at <= basis.at) return undefined
 
-	return review_message(record, pointer.taken_at)
+	return review_message(record, basis)
 }
 
 async function review_refusal_here(): Promise<string | undefined> {

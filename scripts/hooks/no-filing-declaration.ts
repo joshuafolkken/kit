@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import path from 'node:path'
 import { session_handoff_line } from '#scripts/josh/session-handoff-line'
 import { json_value } from '#scripts/lib/json-value'
+import { reply_close } from '#scripts/rules/reply-close'
 import { unasked_filing } from '#scripts/rules/unasked-filing'
 import { z } from 'zod'
 
@@ -25,7 +26,25 @@ const DECLARE = 'このセッションは起票せずに'
 // spelling is read.
 const DECLARED = /このセッション(?:は|では)起票せずに/u
 const END = '起票せずにモードを終了'
+// The progress rule while declared; `session-language-cli.ts` prints it in place of the board rule.
+const PROGRESS_RULE =
+	"No-filing declared: for progress-only questions, report this session's own work per request (done, in progress or not started; branch and commit; running producers; handed-off runs with Issue number and stage), not the board unless the person explicitly asks for 「ボード」: then run `pnpm josh run:board --chat`; relay output verbatim in one code block."
 const RECORD_FILE = 'no-filing-declaration.json'
+
+// **The person approves a dependency by name** (joshuafolkken/kit#9217): a line of their own prompt
+// that is the phrase and package names only; with a word that cannot be a package name, the line
+// approves nothing (a plain English word can be one, so it counts as a name). The names share
+// the declaration's life — `END` and a resume drop them — and stay after use, so a failed add can be
+// retried.
+const APPROVE = '依存の追加を承認'
+const APPROVING_LINE = new RegExp(`^${APPROVE}[:：](.+)$`, 'gmu')
+const NAME_SEPARATOR = /[\s,、。]+/u
+const PACKAGE_NAME = /^(?:@[a-z\d][\w.-]*\/)?[a-z\d][\w.-]*$/u
+const APPROVAL_FILE = 'approved-packages.json'
+// A prompt holding a tag, a quotation mark or a backtick approves nothing at all. Pasted text and a
+// harness notification arrive wrapped in a tag and could forge its closing one; a quotation can span
+// lines, and removing one that shares the approval's line would leave a line that approves.
+const NOT_OWN_WORDS = /[<「」『』“”‘’"'`]/u
 
 const PROMPT_SCHEMA = z.object({
 	hook_event_name: z.literal('UserPromptSubmit'),
@@ -38,9 +57,48 @@ const RESUME_SCHEMA = z.object({
 	transcript_path: z.string().min(1),
 })
 const RECORD_SCHEMA = z.object({ declaration: z.string().min(1) })
+const APPROVAL_SCHEMA = z.array(z.string())
 
-function record_path(transcript_path: string): string {
-	return path.join(transcript_path.replace(/\.jsonl$/u, ''), RECORD_FILE)
+function record_path(transcript_path: string, file_name: string = RECORD_FILE): string {
+	return path.join(transcript_path.replace(/\.jsonl$/u, ''), file_name)
+}
+
+function clear(transcript_path: string): void {
+	rmSync(record_path(transcript_path), { force: true })
+	rmSync(record_path(transcript_path, APPROVAL_FILE), { force: true })
+}
+
+function approved_packages(transcript_path: string): ReadonlySet<string> {
+	const file_path = record_path(transcript_path, APPROVAL_FILE)
+	if (!existsSync(file_path)) return new Set()
+	const parsed = APPROVAL_SCHEMA.safeParse(
+		json_value.parse_or_undefined(readFileSync(file_path, 'utf8')),
+	)
+
+	return new Set(parsed.data)
+}
+
+function line_packages(names: string): Array<string> {
+	const packages = names.split(NAME_SEPARATOR).filter((name) => name !== '')
+
+	return packages.every((name) => PACKAGE_NAME.test(name)) ? packages : []
+}
+
+function approving_packages(prompt: string): Array<string> {
+	if (NOT_OWN_WORDS.test(prompt)) return []
+	const lines = unasked_filing.own_words(prompt).matchAll(APPROVING_LINE)
+
+	return [...lines].flatMap(([, names = '']) => line_packages(names))
+}
+
+function record_approval(prompt: string, transcript_path: string): void {
+	const packages = approving_packages(prompt)
+	if (packages.length === 0) return
+	const file_path = record_path(transcript_path, APPROVAL_FILE)
+	const approved = new Set([...approved_packages(transcript_path), ...packages])
+
+	mkdirSync(path.dirname(file_path), { recursive: true })
+	writeFileSync(file_path, JSON.stringify([...approved]))
 }
 
 function declaration(transcript_path: string): string | undefined {
@@ -80,7 +138,8 @@ function declaring_line(prompt: string): string | undefined {
 
 function settle(prompt: string, transcript_path: string): string | undefined {
 	const file_path = record_path(transcript_path)
-	if (is_ending(prompt)) rmSync(file_path, { force: true })
+	if (is_ending(prompt)) clear(transcript_path)
+	else record_approval(prompt, transcript_path)
 	const declared = declaring_line(prompt)
 	if (declared === undefined) return declaration(transcript_path)
 	mkdirSync(path.dirname(file_path), { recursive: true })
@@ -93,7 +152,7 @@ function settle(prompt: string, transcript_path: string): string | undefined {
 function update(raw_payload: string): string | undefined {
 	const value = json_value.parse_or_undefined(raw_payload)
 	const resumed = RESUME_SCHEMA.safeParse(value)
-	if (resumed.success) rmSync(record_path(resumed.data.transcript_path), { force: true })
+	if (resumed.success) clear(resumed.data.transcript_path)
 	const submitted = PROMPT_SCHEMA.safeParse(value)
 	if (!submitted.success) return undefined
 
@@ -101,7 +160,7 @@ function update(raw_payload: string): string | undefined {
 }
 
 function line_for(declared: string): string {
-	return `No-filing declared for this session (「${declared}」): a producer edit needs no 「起票せずに」 in each prompt; an explicit filing instruction still wins for its own reply; 「${END}」 ends it. End every reply's closing note, beside the line that tests, the gate and the review have not run, with: 起票せずに宣言中 — 「${declared}」`
+	return `No-filing declared for this session (「${declared}」): a producer edit needs no 「起票せずに」 in each prompt; an explicit filing instruction permits that filing and leaves producer authority in place; 「${END}」 ends it. End every reply's closing note, beside the line that tests, the gate and the review have not run, with: 起票せずに宣言中 — 「${declared}」 (${reply_close.QUIET_NOTICE_EXEMPTION})`
 }
 
 // The per-prompt line, `''` without a declaration. A failure costs only this line, never the hook's
@@ -124,11 +183,14 @@ async function end_on_resume(
 }
 
 const no_filing_declaration = {
+	APPROVE,
+	approved_packages,
 	DECLARE,
 	END,
 	end_on_resume,
 	is_declared,
 	is_ending,
+	PROGRESS_RULE,
 	prompt_line,
 	update,
 }

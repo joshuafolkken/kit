@@ -13,8 +13,8 @@ import { run_board_tick } from './run-board-tick'
 // its reads off this machine and posts it; the board's redraw draws what was posted, reading nothing.
 
 const { FIRST_ROUND, LOCAL, START, harness, plan_titled, round_ports } = run_board_fixture
-const { FRESH_DATA, FRESH_STATE, FRESH_VIEW } = run_board_state
-const { posted, received, relaunched, step, view_for } = run_board_data
+const { FRESH_DATA, FRESH_STATE } = run_board_state
+const { posted, received, relaunched, step } = run_board_data
 const READ: GatherRead = {
 	...run_board_gather.read_of(run_board_gather.FRESH_GATHER),
 	local: LOCAL,
@@ -87,6 +87,49 @@ describe('run_board_data.step', () => {
 	})
 })
 
+// joshuafolkken/kit#9263: a run's start moves at its claim, and its data stays.
+describe('run_board_data.step across a claim', () => {
+	const ISSUE = 9
+	const RUN = { ...LOCAL, run_name: 'fullrun 9', scope: { ...LOCAL.scope, issues: [ISSUE] } }
+	const STARTING: GatherRead = { ...READ, local: { ...RUN, starting_single: ISSUE } }
+	const CLAIMED: GatherRead = { ...READ, local: { ...RUN, started_ms: NEXT_RUN_MS } }
+	const at = { ports: UNREAD, now_ms: START, pace: 'background' } as const
+
+	it('keeps the data under the new start, posting the old one on every later round', async () => {
+		const first = await settled(FRESH_DATA, STARTING, ports_with())
+		const claimed = await step(first, CLAIMED, at)
+		const later = await step(claimed, CLAIMED, at)
+
+		for (const data of [claimed, later]) {
+			expect(data.plan).toBe(first.plan)
+			expect(posted(data)).toMatchObject({ run_started_ms: NEXT_RUN_MS, starting_ms: START })
+		}
+	})
+
+	it('keeps the data while a run still starting moves its start, then claims', async () => {
+		const moved: GatherRead = {
+			...READ,
+			local: { ...RUN, starting_single: ISSUE, started_ms: START + 1 },
+		}
+		const first = await settled(FRESH_DATA, STARTING, ports_with())
+		const later = await step(first, moved, at)
+		const claimed = await step(later, CLAIMED, at)
+
+		expect(later).toMatchObject({ run_started_ms: START + 1, starting_ms: START })
+		expect(claimed).toMatchObject({ run_started_ms: NEXT_RUN_MS, starting_ms: START + 1 })
+		expect(claimed.plan).toBe(first.plan)
+	})
+
+	it('forgets the old start on a different run', async () => {
+		const first = await settled(FRESH_DATA, STARTING, ports_with())
+		const claimed = await step(first, CLAIMED, at)
+		const other = await settled(claimed, READ, ports_with([]))
+
+		expect(other).toMatchObject({ plan: undefined, run_started_ms: START })
+		expect(other.starting_ms).toBeUndefined()
+	})
+})
+
 describe('run_board_data.posted and received', () => {
 	it('carries the data across the thread, each read in flight named', async () => {
 		const launched = await step(FRESH_DATA, READ, {
@@ -148,20 +191,6 @@ describe('run_board_data.relaunched', () => {
 		expect(post).toMatchObject({ thanks_attempted_ms: undefined, attempted_ms: START })
 		expect(post).toMatchObject({ rate_limit_attempted_ms: undefined })
 		expect(post).toMatchObject({ issue_count_attempted_ms: undefined })
-	})
-})
-
-describe('run_board_data.view_for', () => {
-	it('keeps the frame of the same run', () => {
-		const state = { ...FRESH_STATE, run_started_ms: START, spots: [] }
-
-		expect(view_for(state, { ...FRESH_DATA, run_started_ms: START })).toBe(state)
-	})
-
-	it('drops the frame of a different run', () => {
-		const state = { ...FRESH_STATE, run_started_ms: START }
-
-		expect(view_for(state, { ...FRESH_DATA, run_started_ms: NEXT_RUN_MS })).toBe(FRESH_VIEW)
 	})
 })
 

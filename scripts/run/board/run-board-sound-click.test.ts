@@ -116,6 +116,8 @@ describe('run_board_sound_click.typing_wav', () => {
 
 		expect(path.basename(file)).toMatch(/^click-[\da-f]+\.wav$/u)
 		expect(bytes.readUInt32LE(RATE_OFFSET)).toBe(SAMPLE_RATE)
-		expect(bytes).toStrictEqual(run_board_sound_wav.wav_of(typing_samples(LETTER_MS), SAMPLE_RATE))
+		const expected = run_board_sound_wav.wav_of(typing_samples(LETTER_MS), SAMPLE_RATE)
+
+		expect(bytes).toStrictEqual(Buffer.from(expected))
 	})
 })

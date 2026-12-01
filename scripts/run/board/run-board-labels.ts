@@ -1,6 +1,6 @@
 import { figure_format } from '#scripts/lib/figure-format'
 import type { FiledKind } from '#scripts/run/event/run-event-filed'
-import { run_event_setup } from '#scripts/run/event/run-event-setup'
+import { run_event_stage } from '#scripts/run/event/run-event-stage'
 import cli_spinners from 'cli-spinners'
 import { run_board_length } from './run-board-length'
 import type { BoardNote } from './run-board-notes'
@@ -57,10 +57,12 @@ const WORDS = {
 	queued: 'queued',
 	not_before: 'not before',
 	publication: 'publication pending',
+	manual: 'not picked up',
 	decision: 'decision',
 	waits: 'waits on',
 	// What a waiting row waits on, where the legend names its icon.
 	opening: 'opening lane',
+	starting: 'starting',
 	installing: 'installing',
 	dispatching: 'dispatching',
 	lane: 'free lane',
@@ -238,11 +240,13 @@ const HEADER_ICONS = {
 // stage's words before any issue. A child's event draws its row's phase icon instead. The run ended
 // draws the header's own end mark — 🏁 is already a done row's state icon.
 const NOW_ICONS = { operation: '🔧', watching: '🔭', ended: HEADER_ICONS.ended } as const
-const { STAGE, LANE_STAGE } = run_event_setup
+const { STAGE, LANE_STAGE } = run_event_stage
 // The stages a lane's launch passes, which a queued row waiting on its lane leads with too.
 const LANE_STAGE_ICONS = { opening: '🚪', installing: '📥', dispatching: '📤' } as const
+// A run starting: the run's own first stage, and a single run that has not claimed its lane.
+const STARTING_ICON = '🚀'
 const STAGE_ICONS: Readonly<Partial<Record<string, string>>> = {
-	[STAGE.STARTING]: '🚀',
+	[STAGE.STARTING]: STARTING_ICON,
 	[STAGE.PLANNING]: '📝',
 	[STAGE.HANDING_OFF]: '🤝',
 	[STAGE.JUDGING]: '🤔',
@@ -258,12 +262,16 @@ const STAGE_ICONS: Readonly<Partial<Record<string, string>>> = {
 // running issue holds, 📋 the declared order, ✋ an unblocked issue held for its judgment, ❓ a
 // blocked issue nobody has judged, 🧍 a `run:solo` issue waiting for the running lanes, 🙅 a row behind it (#4294; 🚧 is a
 // held check's) and 🔒 a row a running `run:solo` issue holds (#4391), chosen on the same rule as
-// every row icon, 🪫 the account's Claude usage limit until it resets (#4796), and 📰 an issue whose
+// every row icon, 🔋 the account's Claude usage limit until it resets (#4796), and 📰 an issue whose
 // filing has not published yet (#7572). The rest are the board's own, shared rather than copied.
 const WAIT_ICONS = {
 	publication: '📰',
+	// A label keeps the row from the pickup, so a person starts it (#9234).
+	manual: '👤',
 	human_merge: '🔏',
-	usage_limit: '🪫',
+	// 🔋 rather than the low battery of Unicode 14: a terminal on Unicode 11's widths — VS Code's — draws that one
+	// column wide where the board counts two, shifting the rest of the row.
+	usage_limit: '🔋',
 	// An authentication failure's hold, waiting on its recheck rather than a usage-limit reset (#8015).
 	auth_failure: '🔑',
 	path: '📂',
@@ -277,9 +285,10 @@ const WAIT_ICONS = {
 	memory: HEADER_ICONS.memory,
 	blocker: WAITS_ICON,
 	not_before: NOT_BEFORE_ICON,
+	starting: STARTING_ICON,
 } as const
 
-// The legend's word for each icon a waiting row can lead with — a lane's stage among them. 📝, the
+// The legend's word for each icon a waiting or starting row can lead with — a lane's stage among them. 📝, the
 // planning a row waits on, is the plan phase's icon, which the legend names already.
 const WAIT_WORDS: ReadonlyArray<readonly [icon: string, word: keyof Words]> = [
 	[WAIT_ICONS.human_merge, 'human_merge'],
@@ -301,6 +310,8 @@ const WAIT_WORDS: ReadonlyArray<readonly [icon: string, word: keyof Words]> = [
 	[STATE_ICONS.human, 'on_human'],
 	[WAIT_ICONS.not_before, 'not_before'],
 	[WAIT_ICONS.publication, 'publication'],
+	[WAIT_ICONS.manual, 'manual'],
+	[WAIT_ICONS.starting, 'starting'],
 ]
 
 // **The machine gauges' three colors, decided here alone**: Activity Monitor's green, yellow and red
@@ -330,7 +341,10 @@ function bar_of(
 	width: number,
 	color: Paint | undefined = BAR_DONE_COLOR,
 ): string {
-	const filled = total === 0 ? 0 : Math.round((Math.min(done, total) / total) * width)
+	// joshuafolkken/kit#9182: a share read off a clock behind the round's (a browser's) fills nothing,
+	// never a negative count.
+	const share = total === 0 ? 0 : Math.max(0, Math.min(done, total)) / total
+	const filled = Math.round(share * width)
 
 	return (
 		painted(color, BAR_DONE.repeat(filled)) +

@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { PROBE_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import { lane_child_invocation } from './lane-child-invocation'
+import { lane_child_record } from './lane-child-record'
 import { process_tools } from './process-tools'
 
 // Ending a lane child that did not end itself.
@@ -44,6 +45,8 @@ interface TreeProbes {
 	matching: (pattern: string) => Array<number>
 	children_of: (pid: number) => Array<number>
 	parent_of: (pid: number) => number | undefined
+	// The living children `run:handoff` recorded for the issue (`lane-child-record.ts`).
+	recorded: (issue: string) => Array<number>
 }
 
 interface ReapProbes extends TreeProbes {
@@ -102,6 +105,7 @@ const SYSTEM_PROBES: ReapProbes = {
 	matching: (pattern) => parse_pids(run_probe(PGREP_COMMAND, [MATCH_FULL_COMMAND_LINE, pattern])),
 	children_of: (pid) => parse_pids(run_probe(PGREP_COMMAND, [CHILDREN_OF_FLAG, String(pid)])),
 	parent_of,
+	recorded: (issue) => lane_child_record.live_pids(issue),
 	terminate,
 }
 
@@ -146,10 +150,12 @@ function descendants_of(pid: number, probes: TreeProbes = SYSTEM_PROBES): Array<
 	return tree_of([pid], probes).filter((member) => member !== pid)
 }
 
+// The children the pattern matches and those `run:handoff` recorded, whose command it never does
+// (joshuafolkken/kit#9269).
 function roots_of(issue: string, own: Set<number>, probes: TreeProbes): Array<number> {
-	const pattern = lane_child_invocation.process_pattern(issue)
+	const matched = probes.matching(lane_child_invocation.process_pattern(issue))
 
-	return probes.matching(pattern).filter((pid) => !own.has(pid))
+	return [...matched, ...probes.recorded(issue)].filter((pid) => !own.has(pid))
 }
 
 /**

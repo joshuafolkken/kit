@@ -2,16 +2,23 @@ import { agent_argv, type AgentArgv, type AgentArgvResult } from '#scripts/agent
 import type { Rejected } from '#scripts/agent/agent-provider'
 import { agent_role_profile, type AgentProfile } from '#scripts/agent/agent-role-profile'
 import { agent_worker_profile, type WorkerResult } from '#scripts/agent/agent-worker-profile'
+import { api_outage } from '#scripts/agent/api-outage'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
+import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
 import { run_ending } from '#scripts/run/run-ending'
+import type { DependencyWait } from './lane-dispatch-dependency'
 import { lane_dispatch_log } from './lane-dispatch-log'
 import type { DispatchReason } from './lane-ledger-schema-dispatch'
 import type { LaneInfo } from './lane-registry'
 import { lane_resume, type ResumePlan } from './lane-resume'
 import { lane_transition_guards } from './lane-transition-guards'
+import { lane_transition_table } from './lane-transition-table'
+
+const WAIT_KIND: DependencyWait['kind'] = 'dependency-wait'
 
 type Prepared =
+	| DependencyWait
 	| {
 			kind: 'prepared'
 			invocation: string
@@ -126,18 +133,64 @@ async function prepared_for(lane: LaneInfo, is_fresh: boolean): Promise<Prepared
 	}
 }
 
-// **A dispatch is the table's `launch`, or `restart` for a fresh one, and is refused on its guards**
-// (joshuafolkken/kit#8777): a lane whose branch or work tree is gone has nowhere for a child to run.
-async function prepared(lane: LaneInfo, is_fresh: boolean): Promise<Prepared> {
-	const event = is_fresh ? 'restart' : 'launch'
-	const note = await lane_transition_guards.rejection(event, lane.issue)
+function is_cut_off(lane: LaneInfo): boolean {
+	const record = run_ending.read_exit(lane_dispatch_log.default_log_path(lane))
 
-	if (note !== undefined) return { kind: 'rejected', note }
-
-	return await prepared_for(lane, is_fresh)
+	return record !== undefined && api_outage.is_outage(record)
 }
 
-const lane_dispatch_prepare = { prepared }
+// **The last check that keeps an unattended pickup off an issue its labels refuse**
+// (joshuafolkken/kit#9234). Only a start is refused: a person's `lane:restart` and the re-dispatch of
+// a run an outage cut off both continue what already began — though backlogrun's own offers refuse
+// that issue before they reach here. It is a wait, because a failed launch would stall the issue and
+// end the run. Labels that cannot be read refuse nothing: the pool and
+// `run:add` have already read them. It comes before the profile, which can store a label.
+async function pickup_wait(lane: LaneInfo, is_fresh: boolean): Promise<DependencyWait | undefined> {
+	if (is_fresh || is_cut_off(lane)) return undefined
+
+	const labels = (await git_gh_issue_write.read_label_names(lane.issue)) ?? []
+	const reason = issue_pickup_refusal.refusal_text(labels, Number(lane.issue))
+
+	return reason === undefined ? undefined : { kind: WAIT_KIND, reason }
+}
+
+// **A dispatch is the table's `launch`, or `restart` for a fresh one, and is refused on its guards**
+// (joshuafolkken/kit#8777): a lane whose branch or work tree is gone has nowhere for a child to run.
+//
+// **A live handed-off child is a wait, not a failure** (joshuafolkken/kit#9230): the issue is running,
+// and a failed launch would stall it.
+async function prepared(lane: LaneInfo, is_fresh: boolean): Promise<Prepared> {
+	const event = is_fresh ? 'restart' : 'launch'
+	const found = await lane_transition_guards.blocked(event, lane.issue)
+
+	if (found === undefined) {
+		return (await pickup_wait(lane, is_fresh)) ?? (await prepared_for(lane, is_fresh))
+	}
+
+	return found.guard === lane_transition_table.GUARD.NO_HANDED_CHILD
+		? { kind: WAIT_KIND, reason: found.reason }
+		: { kind: 'rejected', note: found.reason }
+}
+
+type Unprepared = Exclude<Prepared, { kind: 'prepared' }>
+
+interface FailedStart {
+	kind: 'failed'
+	lane: LaneInfo
+	log_path: string
+	note: string
+}
+
+/** What a dispatch that could not be prepared answers: its wait as it is, a rejection as a failure. */
+function refused(lane: LaneInfo, built: Unprepared): DependencyWait | FailedStart {
+	if (built.kind === WAIT_KIND) return built
+
+	const log_path = lane_dispatch_log.default_log_path(lane)
+
+	return { kind: 'failed', lane, log_path, note: built.note }
+}
+
+const lane_dispatch_prepare = { prepared, refused }
 
 export type { Prepared }
 export { lane_dispatch_prepare }

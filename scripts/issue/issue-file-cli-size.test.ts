@@ -25,12 +25,17 @@ const over_path = path.join(work, 'over.md')
 const reasoned_path = path.join(work, 'reasoned.md')
 const capped_path = path.join(work, 'capped.md')
 const unreasoned_cap_path = path.join(work, 'capped-unreasoned.md')
+const no_size_path = path.join(work, 'no-size.md')
 const CAP_TEXT = 'exceeds the cap'
 
 function body_of(...declarations: ReadonlyArray<string>): string {
 	const sections = '## 現象\n\nx\n\n## 期待結果\n\ny\n\n## 受け入れ条件\n\n- [ ] z\n'
 
 	return [
+		'## 概要',
+		'',
+		'要約',
+		'',
 		'## 背景',
 		'',
 		'- 種別: 非不具合',
@@ -45,6 +50,7 @@ writeFileSync(over_path, body_of(OVER_GUIDE))
 writeFileSync(reasoned_path, body_of(OVER_GUIDE, REASON))
 writeFileSync(capped_path, body_of(OVER_CAP, REASON))
 writeFileSync(unreasoned_cap_path, body_of(OVER_CAP))
+writeFileSync(no_size_path, body_of())
 
 function argv_of(body_file: string, ...extra: ReadonlyArray<string>): Array<string> {
 	return ['A title', '--body-file', body_file, ...extra]
@@ -86,6 +92,23 @@ describe('issue_file_cli.run — a size estimate over the split guide', () => {
 
 		expect(refusals()).not.toContain('exceeds the guide')
 		expect(scout).toHaveBeenCalledTimes(1)
+	})
+})
+
+// joshuafolkken/kit#9264: a brief without the fields leaves the body without them, and it is refused.
+// `--check` with a clear scout, so nothing is created and only the body decides the exit code.
+describe('issue_file_cli.run — a body with no size estimate', () => {
+	beforeEach(() => {
+		scout.mockResolvedValue({ report: '', candidates: [] })
+	})
+
+	it('refuses the filing, naming the missing estimate', async () => {
+		expect(await issue_file_cli.run(argv_of(no_size_path, '--check'))).toBe(FAILURE_EXIT_CODE)
+		expect(refusals()).toContain('missing size estimate')
+	})
+
+	it('passes the same body with the estimate and its reason', async () => {
+		expect(await issue_file_cli.run(argv_of(reasoned_path, '--check'))).toBe(0)
 	})
 })
 

@@ -7,7 +7,6 @@ import { run_board_frame_pace } from './run-board-frame-pace'
 import type { Layer } from './run-board-layer'
 import { run_board_screen } from './run-board-screen'
 import type { BoardPorts } from './run-board-state'
-import { run_board_timing } from './run-board-timing'
 import { run_board_timing_frames } from './run-board-timing-frames'
 
 // The frames of a live `run:board` between redraws (joshuafolkken/kit#8826): every layer composed onto
@@ -42,11 +41,13 @@ type FramePorts = Pick<
 	'now' | 'sleep' | 'write' | 'write_drawn' | 'time_draw' | 'time_wake' | 'size' | 'drained'
 >
 
-// When the last frame was made, the moment its decor was drawn at, and whether it ran over its budget.
+// When the last frame was made, the moment its decor was drawn at, whether it ran over its budget, and
+// the moment the next frame was woken for.
 interface FrameClock {
 	last_ms: number
 	decor_ms: number | undefined
 	is_thin: boolean
+	due_ms: number
 }
 
 const { cells_of, is_sized, copy } = run_board_cells
@@ -58,6 +59,8 @@ const THIN_AFTER_MS = 50
 const CHECK_MS = 50
 const DEFAULT_SIZE: TerminalSize = { rows: 24, columns: 80 }
 const CLEAR = '\u{1B}[H\u{1B}[2J'
+// Counts a frame's bytes wherever the board runs — a browser has no `Buffer` (joshuafolkken/kit#9182).
+const ENCODER = new TextEncoder()
 
 function screen_of(base = ''): FrameScreen {
 	return { base, base_cells: undefined, front: undefined }
@@ -94,7 +97,7 @@ function write_frame(ports: FramePorts, screen: FrameScreen, canvas: Cells): num
 
 	write(text)
 
-	return Buffer.byteLength(text)
+	return ENCODER.encode(text).length
 }
 
 function compose(
@@ -106,18 +109,21 @@ function compose(
 	for (const layer of layers) layer.draw(canvas, layer.is_decor ? decor_ms : at_ms)
 }
 
-// One frame at `at_ms`, timed as a turn where `--timing` times draws; a thin frame draws its decor at
-// the moment the last was drawn at. Its span is counted for demo mode's stat row.
+// One frame at the moment it was woken for, or now where that has passed, timed as a turn where
+// `--timing` times draws; a thin frame draws its decor at the moment the last was drawn at. Its span is
+// counted for demo mode's stat row. A browser's sleep wakes on the display frame nearest its due, up to
+// half a refresh early (`run-board-web-clock.ts`): drawn at the earlier clock that frame would show the
+// last frame again and leave the change it woke for to one more frame.
 function frame(
 	frame_run: FrameRun,
 	ports: FramePorts,
 	screen: FrameScreen,
 	clock: FrameClock,
 ): void {
-	const at_ms = ports.now()
+	const at_ms = Math.max(ports.now(), clock.due_ms)
 	const decor_ms = clock.is_thin ? (clock.decor_ms ?? at_ms) : at_ms
 
-	run_board_timing.drawn(ports, 'turn', () => {
+	run_board_timing_frames.drawn(ports, 'turn', () => {
 		const canvas = cells_of(size_of(ports))
 		const start_ms = ports.now()
 
@@ -162,14 +168,26 @@ function is_over(frame_run: FrameRun, ports: FramePorts): boolean {
 	return ports.now() >= frame_run.until_ms || frame_run.is_current?.() === false
 }
 
-// The wake, no later than the next check where the second can end early on a switch.
-function checked_wake(frame_run: FrameRun, now_ms: number, last_ms: number): number {
-	const wake_ms = wake_of(frame_run, last_ms)
+// The wake for `wake_ms`, no later than the next check where the second can end early on a switch.
+// No check comes within `CHECK_MS` before the wake: a browser's sleep takes the first display frame
+// near its due, so a check that close could take the frame the wake would draw on and show the
+// change a refresh late; a display that refreshes at least every `CHECK_MS` shows one between them.
+// The switch is still seen within `CHECK_MS` of the sleep's start, by the check or by the wake.
+function checked_wake(frame_run: FrameRun, now_ms: number, wake_ms: number): number {
+	if (frame_run.is_current === undefined || wake_ms - now_ms <= CHECK_MS) return wake_ms
 
-	return frame_run.is_current === undefined ? wake_ms : Math.min(wake_ms, now_ms + CHECK_MS)
+	return Math.min(now_ms + CHECK_MS, wake_ms - CHECK_MS)
 }
 
-// Waits for the terminal to take the last frame, then draws the next where it is still before
+// Whether a wake draws: the change it waited for reached, before `until_ms`, the moment it is drawn
+// at being the one it was woken for where it came early. A check before the change draws nothing —
+// that frame would show the last again and hold the change back a refresh — and neither does a wake
+// for the second's end, which the next second's first frame draws over its new base.
+function is_change(frame_run: FrameRun, at_ms: number, change_ms: number): boolean {
+	return at_ms >= change_ms && at_ms < frame_run.until_ms
+}
+
+// Waits for the terminal to take the last frame, then draws the next where a layer changed before
 // `until_ms`.
 async function next_frame(
 	frame_run: FrameRun,
@@ -178,14 +196,20 @@ async function next_frame(
 	clock: FrameClock,
 ): Promise<void> {
 	const now_ms = ports.now()
+	const change_ms = wake_of(frame_run, clock.last_ms)
+	const due_ms = checked_wake(frame_run, now_ms, change_ms)
 
-	const due_ms = checked_wake(frame_run, now_ms, clock.last_ms)
+	clock.due_ms = due_ms
 	const woke_ms = await sleep_until(ports, now_ms, due_ms)
 
 	// Past the due moment itself, not the wake's start: a frame that ran over its next one's is late too.
 	run_board_timing_frames.woken(woke_ms, woke_ms - due_ms)
 	await ports.drained?.()
-	if (!is_over(frame_run, ports)) frame(frame_run, ports, screen, clock)
+	if (is_over(frame_run, ports)) return
+
+	if (is_change(frame_run, Math.max(ports.now(), due_ms), change_ms)) {
+		frame(frame_run, ports, screen, clock)
+	}
 }
 
 // A still frame waits out its second, checking for a switch where one can end it.
@@ -196,14 +220,20 @@ async function wait_still(frame_run: FrameRun, ports: FramePorts): Promise<void>
 		sleeper: async () => {
 			const now_ms = ports.now()
 
-			await sleep_until(ports, now_ms, checked_wake({ ...frame_run, layers: [] }, now_ms, now_ms))
+			await sleep_until(ports, now_ms, checked_wake(frame_run, now_ms, frame_run.until_ms))
 		},
 	})
 }
 
 // The first frame, then a frame at each change until `until_ms`; a still frame just waits.
 async function run(frame_run: FrameRun, ports: FramePorts, screen: FrameScreen): Promise<void> {
-	const clock: FrameClock = { last_ms: ports.now(), decor_ms: undefined, is_thin: false }
+	const start_ms = ports.now()
+	const clock: FrameClock = {
+		last_ms: start_ms,
+		decor_ms: undefined,
+		is_thin: false,
+		due_ms: start_ms,
+	}
 
 	frame(frame_run, ports, screen, clock)
 

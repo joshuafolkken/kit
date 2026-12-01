@@ -44,6 +44,10 @@ const RUN_SOLO_LABEL = 'run:solo'
 // Without it an issue lacking `run:solo` could mean "judged parallel" or
 // "never judged", and `backlog:next` withholds the second (`epic-triage.ts`).
 const RUN_LANE_LABEL = 'run:lane'
+// An issue a person starts. **It outranks `auto-ok`** and says who starts the issue, where the two
+// labels above say what may run beside it, so it rides with either. Every unattended pickup reads it
+// through `issue_pickup_refusal`; **only a person removes it**.
+const RUN_MANUAL_LABEL = 'run:manual'
 // Puts an issue at the head of the backlog's ranking, below `priority:critical`. `issue:file` applies
 // it from the body's priority declaration at its high level (`issue-priority.ts`), a person may apply it by
 // hand, and **only a person removes it**: a run that could clear it could undo the person's ordering.
@@ -265,6 +269,7 @@ const ALL_LABELS: ReadonlySet<string> = new Set([
 	INTERRUPT_ROUTE_LABEL,
 	REVIEW_CAP_ROUTE_LABEL,
 	RUN_LANE_LABEL,
+	RUN_MANUAL_LABEL,
 	RUN_SOLO_LABEL,
 	SPLIT_ROUTE_LABEL,
 	TIER_A_ROUTE_LABEL,
@@ -321,6 +326,7 @@ export {
 	RELEASE_LABEL,
 	REVIEW_CAP_ROUTE_LABEL,
 	RUN_LANE_LABEL,
+	RUN_MANUAL_LABEL,
 	RUN_SOLO_LABEL,
 	RUN_STALLED_LABEL,
 	SPLIT_ROUTE_LABEL,

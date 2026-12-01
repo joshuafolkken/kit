@@ -1,5 +1,8 @@
 import { spawnSync } from 'node:child_process'
-import { describe, expect, it } from 'vitest'
+import { TSX_ENTRY_TEST_TIMEOUT_MS } from '#scripts/lib/timeouts'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.setConfig({ testTimeout: TSX_ENTRY_TEST_TIMEOUT_MS })
 
 const UPGRADE_FLAG = '--upgrade'
 const VERSION_CHECK_SCRIPT = 'scripts/version/version-check.ts'

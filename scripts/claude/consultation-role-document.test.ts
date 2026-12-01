@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 const PRINCIPLES = 'prompts/collaboration-workflow/principles.md'
 const WORKFLOW = '.claude/skills/workflow-commands'
 const PRODUCER = '.claude/agents/producer.md'
+const LAND_WIP = 'docs/how-to/land-a-wip-branch.md'
 
 describe('consultation main-session responsibilities', () => {
 	it.each([
@@ -47,8 +48,6 @@ describe('no-filing finish', () => {
 		'テスト・`pnpm josh gate`・コミット前レビューは仕上げに回す',
 		'依頼に「テストと gate も」→ その場で実行する',
 		'締めで「テストと gate は未実行」と毎回明記する',
-		'後回しにした分をすべて実行する',
-		'「テスト未作成・gate 未実行」と実装済みの変更ファイルを書く',
 		'後回しのテストやその成果物（golden 等）が赤・実行不能 → 仕上げの項目として報告し、その場で直さない',
 		'brief の定型部分 → `pnpm josh producer:brief <name>` の出力を使い',
 	])('defines the deferral in consult-vs-execute: %s', (requirement) => {
@@ -56,10 +55,14 @@ describe('no-filing finish', () => {
 	})
 
 	// 2026-11-28: the main line opened a `wip/` branch per request, four in one session.
+	// 2026-12-01: the user's measure is the time until the last deliverable is on main.
 	it.each([
-		'起票せずにの依頼は何件でも 1 本の `wip/<name>` に積む',
-		'分けるのは利用者が指示したときだけで、主セッションの判断では分けない',
-	])('keeps a no-filing session on one work branch: %s', (requirement) => {
+		'最後の成果物が main に入る時刻が最も早い渡し方を選ぶ（作業の合計や run・指示の数ではない）',
+		'既定は 1 本の `wip/<name>`。重なる・順序が要る成果物は 1 本にまとめる',
+		'ファイルが重ならない成果物は、早く入るなら別の `wip/<name>`・別の run で並行してよい',
+		'返信に見込み（並行・待ちの手順と各案の完了時刻）を書き、ブランチごとに仕上げて渡す',
+		'brief が名指すブランチは 1 本',
+	])('picks the branches by the time the last deliverable lands: %s', (requirement) => {
 		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
 	})
 
@@ -81,15 +84,89 @@ describe('no-filing finish', () => {
 	})
 })
 
+// 2026-11-30: producers on disjoint files share one `wip/<name>` at once to cut wall-clock time.
+describe('parallel no-filing producers', () => {
+	it.each([
+		'ファイルが重ならない → 別の `producer` に同時でよい（同じ `wip/<name>`）',
+		'重なる・順序が要る → 1 体に来た順。途中の依頼も同じ基準',
+		'brief は 1 体が読むファイルの塊 1 つに絞る',
+	])('lets disjoint requests run on parallel producers: %s', (requirement) => {
+		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+
+	it.each([
+		'On a clean tree you may run `git merge wip/<name>` first (a no-op when you are alone on it)',
+		'on a dirty one the checkpoint commits first and refuses if the branch moved on',
+		're-run the related tests of the files the merge brought in, checkpoint',
+		'Other producers may work the same `wip/<name>` at once on files disjoint from yours.',
+	])('tells the producer to merge before each checkpoint: %s', (phrase) => {
+		expect(read_unwrapped(PRODUCER)).toContain(phrase)
+	})
+})
+
+// 2026-11-30: the user's policy — the finish is done in the session, the run only lands the branch.
+describe('no-filing finish before the hand-off', () => {
+	it.each([
+		'「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる',
+		'`producer:brief <name> --finish-quote "<言葉>"`',
+		'`gate` 緑 → コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す',
+		'worktree での承認が取り込み後も有効かは仕上げで確かめる',
+		'仕上げの残り → 人にしかできないことと利用者が先送りを決めたものだけ',
+		'brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。やり残しは書かず、検証せず渡したときは「gate とレビューはセッションで未実行」とだけ書く',
+	])('defines the finish in consult-vs-execute: %s', (requirement) => {
+		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+
+	it('tells the producer how a finish brief is run', () => {
+		expect(read_unwrapped(PRODUCER)).toContain('`pnpm josh producer:brief --finish-quote`')
+	})
+})
+
+// 2026-12-01: the verification of a finish ran twice and took over an hour for a 4-file change.
+describe('no-filing finish depth, follow-ups, late requests and load', () => {
+	it.each([
+		'始める前に `pnpm josh split:assess` が `split`（"Hand the branch to a run"）→ 判定を運ぶ（`--carry`）: 増加は持ち主の承認で記録',
+		'未承認の増加・ほかは検証せず渡す（gate とレビューは run が 1 回）',
+		'仕上げの指摘と同じブランチの続き → 同じ `producer` に SendMessage で返す',
+		'仕上げ中のブランチには足さず、終わるまで待たせる',
+		'gate の前に `pnpm josh lane:limit` → レーンが走っていれば遅くなると伝え、上限を下げるかは利用者が決める',
+	])('states it in consult-vs-execute: %s', (requirement) => {
+		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+
+	it.each([
+		'finish (carry)',
+		'finish (hand over unverified)',
+		'Never run the full unit suite in a finish',
+	])('tells the producer how each finish depth is run: %s', (phrase) => {
+		expect(read_unwrapped(PRODUCER)).toContain(phrase)
+	})
+
+	it.each([
+		'still carries once the owner approves the growth and it is recorded on the branch (step 2)',
+		'Otherwise — no `split`, or growth the owner has not approved — hand the branch over unverified',
+		"run them in the one that holds the branch (the producer's work tree, `HEAD` at the tip of `wip/<name>`)",
+		'do not use a result from an unchanged `main`',
+	])('names when the run may reuse the verdict and where it is checked: %s', (phrase) => {
+		expect(read_unwrapped(LAND_WIP)).toContain(phrase)
+	})
+})
+
 // joshuafolkken/kit#9179: a handoff brief listed unstarted items and its Issue rebuilt the decided work.
 describe('no-filing handoff brief', () => {
 	it.each([
-		'そのブランチを実装を変えずに取り込み、後回しのテスト・gate・レビューを通すことだけ',
+		'brief の範囲 → 実装を変えない取り込み・PR・マージ',
 		'未着手の項目（不具合・改善案・点検の残り）は brief に入れず、返信で一覧にして',
-		'ブランチの挙動（描画・音・文言・文書の文）は確定時のコミットのまま',
-		'赤いテストはテストを実装に合わせ、挙動を変えないと通らない指摘は止めて人に聞く',
-		'手を入れる前の出力（盤のテーマならゴールデンのリプレイ）を記録し、PR の時点でそれと一致する',
+		'brief の「変えてはいけないこと」と受け入れ条件 → `docs/how-to/land-a-wip-branch.md` → "The hand-off brief"',
 	])('keeps the brief to landing the branch unchanged: %s', (requirement) => {
 		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+
+	it.each([
+		"the branch's behavior (rendering, sound, wording, document sentences) stays as the finished commit has it",
+		'A red test is fitted to the implementation; a finding that cannot pass without a behavior change stops and goes to a person',
+		'before any edit, record the output (for a board theme, the golden replay); at the pull request it still matches',
+	])('keeps what must not change in the hand-off brief: %s', (requirement) => {
+		expect(read_unwrapped(LAND_WIP)).toContain(requirement)
 	})
 })

@@ -2,6 +2,7 @@ import { agent_session_role } from '#scripts/agent/agent-session-role'
 import type { HookContext } from '#scripts/hooks/hook-context'
 import { hook_decision, type GuardRun } from '#scripts/josh/hook-decision'
 import { lane_guard_policy } from '#scripts/lane/lane-guard-policy'
+import { run_headless_keys } from '#scripts/run/run-headless-keys'
 import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
 import { investigation_reads } from './investigation-reads'
 
@@ -29,7 +30,16 @@ const STAMP_PREFIX = 'josh-investigation-guard-'
 // session's switch state and its own suite keeps testing it directly — its only process read is the
 // branch diff it asks before a refusal. A reviewer session stands down: reading
 // the diff's files is its whole task, and it carries the lane's marker, so it would otherwise be refused
-// like the child it reviews — the stand-down `implementation-cut.ts` takes for the same session.
+// like the child it reviews — the stand-down `implementation-cut.ts` takes for the same session. So
+// does a kickoff child whose brief declares its investigation done (joshuafolkken/kit#9264): the
+// dispatch would repeat the reading the brief carries.
+function is_stood_down(environment: HookContext['env']): boolean {
+	return (
+		agent_session_role.is_reviewer(environment) ||
+		(environment[run_headless_keys.HANDOFF_INVESTIGATED_KEY] ?? '') !== ''
+	)
+}
+
 function should_block(
 	tail: string,
 	call: GuardedCall,
@@ -38,10 +48,7 @@ function should_block(
 ): boolean {
 	const { cwd, env } = run.context
 
-	if (
-		agent_session_role.is_reviewer(env) ||
-		lane_guard_policy.mode_here('investigation', cwd, env) !== 'refuse'
-	) {
+	if (is_stood_down(env) || lane_guard_policy.mode_here('investigation', cwd, env) !== 'refuse') {
 		return false
 	}
 

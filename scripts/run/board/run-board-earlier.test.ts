@@ -11,7 +11,7 @@ import type { ItemStatus } from './run-board-status'
 // earlier run's, and a lane with no lane state record is drawn unknown with the command that writes it.
 
 const { EMPTY_LAYOUT, GB, NOW, board_usage, header, lines_of } = run_board_render_fixture
-const { UNKNOWN_TAIL, earlier_marked, is_live, rows_of } = run_board_earlier
+const { UNKNOWN_TAIL, is_live, rows_of } = run_board_earlier
 const { width_of } = run_board_fit
 const { render } = run_board_render
 const EARLIER = 4173
@@ -92,38 +92,6 @@ describe('run_board_render.render an earlier run’s lane row', () => {
 		expect(lines.find((line) => line.includes('Earlier'))).toMatch(
 			/20\.0 +1\.6 +0\.2 4173 +Earlier/u,
 		)
-	})
-})
-
-// joshuafolkken/kit#7098: 🧳 follows the title, where the phase's icon was hidden behind it.
-describe('run_board_earlier.earlier_marked', () => {
-	// joshuafolkken/kit#8478: the finish draws no `~`.
-	const FINISH = '🎯 09:30'
-
-	it.each([
-		[
-			['🚦 0″', FINISH],
-			['🧳 🚦 0″', FINISH],
-		],
-		[[''], ['🧳']],
-		[[], ['🧳']],
-	])('leads an earlier run’s tail %j with 🧳', (tail, marked) => {
-		expect(earlier_marked(EARLIER_ROW, tail)).toStrictEqual(marked)
-	})
-
-	// joshuafolkken/kit#7994: the blanks of the finish column it draws none of hold 🧳, so its activity
-	// starts where every running row's does.
-	it('draws 🧳 over the blank finish column, keeping its width', () => {
-		expect(earlier_marked(EARLIER_ROW, [' '.repeat(9), '🚦 0″'])).toStrictEqual([
-			'🧳       ',
-			'🚦 0″',
-		])
-	})
-
-	it('leaves this run’s own row’s tail as it is', () => {
-		expect(earlier_marked({ ...EARLIER_ROW, is_earlier: undefined }, ['lint'])).toStrictEqual([
-			'lint',
-		])
 	})
 })
 

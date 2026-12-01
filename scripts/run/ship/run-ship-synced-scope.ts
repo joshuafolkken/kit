@@ -8,6 +8,7 @@ import { changed_paths } from '#scripts/git/changed-paths'
 import type { FileMapStampAccess } from '#scripts/josh/file-map-stamp'
 import { run_record_path } from '#scripts/josh/run-record-path'
 import type { ShipLapRecord } from '#scripts/lane/lane-ledger-schema'
+import { lint_related_scope } from '#scripts/lint/lint-related-scope'
 import { review_stamps } from '#scripts/review/review-stamps'
 import { test_read_map, type ReadMap } from '#scripts/test/test-read-map'
 import { related_scope } from '#scripts/test/test-related-scope'
@@ -183,15 +184,17 @@ function named_of(reading: SyncReading): ReadonlyArray<string> | undefined {
 }
 
 // The files one check of a named pair runs over: its own part of the reading where it has one —
-// `test:related` its `test_overlap`, `lint:related` the `overlap` alone.
+// `test:related` its `test_overlap`, `lint:related` the files it can read of the `overlap` — it
+// refuses a list holding none, as a merge of one `.toml` a test reads is (joshuafolkken/kit#9255).
 function files_for(
 	reading: SyncReading | undefined,
 	script: string,
 	files: ReadonlyArray<string>,
 ): ReadonlyArray<string> {
-	const own = script === scoped_green.TEST_SCRIPT ? reading?.test_overlap : reading?.overlap
+	const is_test = script === scoped_green.TEST_SCRIPT
+	const own = (is_test ? reading?.test_overlap : reading?.overlap) ?? files
 
-	return own ?? files
+	return own.filter((file) => is_test || lint_related_scope.is_lintable(file))
 }
 
 // The ` — <condition> <count>, …` a named pair's line ends with, as its lap records each count.

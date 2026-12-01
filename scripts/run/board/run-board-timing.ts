@@ -239,10 +239,8 @@ function draw_ports(
 	}
 }
 
-// Runs `draw`, timed where the ports time draws.
-function drawn<T>(ports: Pick<BoardPorts, 'time_draw'>, kind: DrawKind, draw: () => T): T {
-	return ports.time_draw === undefined ? draw() : ports.time_draw(kind, draw)
-}
+// Runs a draw, timed where the ports time draws (`run-board-timing-frames.ts`).
+const { drawn } = run_board_timing_frames
 
 // Hands a worker round to `receive`, timed as the redraw's `receive` while a board under `--timing` is
 // up; the worker's listener holds no ports to time it through.

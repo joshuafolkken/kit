@@ -1,7 +1,8 @@
 import type { LaneAnswer } from '#scripts/lane/lane-capacity'
 import type { RunActivity } from './run-board-activity'
 import { run_board_labels, type Paint } from './run-board-labels'
-import { run_board_layout, type BoardLayout, type BoardRow } from './run-board-layout'
+import type { BoardLayout, BoardRow } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 import type { QuotaHold } from './run-board-render-quota'
 
 // The alert level a themed board draws at the end of the throughput rule, `DEFCON 5 4 [3] 2 1`:
@@ -26,7 +27,7 @@ interface DefconRead {
 }
 
 function layout_of(read: DefconRead): BoardLayout {
-	return read.layout ?? run_board_layout.EMPTY_LAYOUT
+	return read.layout ?? run_board_layout_rows.EMPTY_LAYOUT
 }
 
 // Lanes holding a place: the read count where there is one, else the rows running here.
@@ -52,7 +53,7 @@ function is_halted(read: DefconRead): boolean {
 
 // 2: a person is asked to decide.
 function is_asking(read: DefconRead): boolean {
-	return run_board_layout.people_of(layout_of(read)).length > 0
+	return run_board_layout_rows.people_of(layout_of(read)).length > 0
 }
 
 // A `P1` a free lane could take: no blocker left standing and no other wait — a start time, a path
@@ -65,7 +66,7 @@ function is_ready_critical(row: BoardRow): boolean {
 
 // 3: a `P1` a lane could take waits while one is free.
 function is_critical_idle(read: DefconRead): boolean {
-	const queued = run_board_layout.queued_rows(layout_of(read))
+	const queued = run_board_layout_rows.queued_rows(layout_of(read))
 
 	return (
 		(read.lane_capacity?.free ?? spare_lanes(read)) > 0 &&

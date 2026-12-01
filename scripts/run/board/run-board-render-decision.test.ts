@@ -129,6 +129,23 @@ function line_with(lines: ReadonlyArray<string>, number: number): string {
 	return lines.find((line) => line.includes(String(number))) ?? ''
 }
 
+describe('run board decision fold', () => {
+	it('folds the decision section to its count, its rows left out', () => {
+		const layout = { ...EMPTY_LAYOUT, people: [decision_row(SHORT), decision_row(LONG)] }
+		const lines = run_board_render
+			.render({
+				header: header({ layout }),
+				notes: [],
+				size: { rows: ROWS, columns: WIDE_COLUMNS },
+				folded: new Set(['decision']),
+			})
+			.map((line) => stripVTControlCharacters(line))
+
+		expect(lines.some((line) => /^▸ \S+ decision ── 2 ─/u.test(line))).toBe(true)
+		expect(line_with(lines, SHORT.number)).toBe('')
+	})
+})
+
 describe('run board decision columns', () => {
 	it('starts the action two columns after the widest title, no time column between (ac-fb1412e6, ac-138a93d6)', () => {
 		const lines = decision_lines()

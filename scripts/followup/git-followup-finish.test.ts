@@ -173,6 +173,13 @@ describe('print_completion - merge gating', () => {
 		expect(fetch_next_issue_lines_mock).not.toHaveBeenCalled()
 	})
 
+	// joshuafolkken/kit#9274: a ship reads this line as the proof of its merge.
+	it('prints the completion line on its own', async () => {
+		await git_followup_finish.print_completion('42', true)
+
+		expect(console.info).toHaveBeenCalledWith('✅ PR followup completed.')
+	})
+
 	// The pending-release line is the documented final line of the console output.
 	it('prints the unreleased merge count last', async () => {
 		fetch_next_issue_lines_mock.mockResolvedValueOnce([NEXT_ISSUES_HEADER])

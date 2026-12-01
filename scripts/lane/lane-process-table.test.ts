@@ -45,6 +45,19 @@ afterEach(() => {
 	vi.restoreAllMocks()
 })
 
+// joshuafolkken/kit#9263: the board counts a starting run's elapsed time from here.
+describe('lane_process_table.started_ms_of', () => {
+	const REST = { time: '0:00.01', rss_kb: 4, stat: 'S', command: 'claude' }
+
+	it.each([
+		['a two-digit day', START, Date.UTC(2026, 9, 20, 8, 39, 4)],
+		['a padded day', EARLY_START, Date.UTC(2026, 8, 8, 8, 39, 4)],
+		['an unreadable start', 'not a time', NaN],
+	])('reads %s as UTC, or NaN', (_name, start, expected) => {
+		expect(lane_process_table.started_ms_of(row(LANE, LAUNCHD, REST, start))).toBe(expected)
+	})
+})
+
 describe('lane_process_table.parse', () => {
 	it('reads each row with its time, resident set and start, keeping a command with spaces and dropping a broken line', () => {
 		expect(lane_process_table.parse(LISTING)).toEqual([

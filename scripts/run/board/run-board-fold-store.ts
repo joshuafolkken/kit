@@ -3,6 +3,8 @@ import { atomic_write } from '#scripts/lib/atomic-write'
 import { usage_state_path } from '#scripts/usage/usage-state-path'
 import type { SectionKey } from './run-board-fit'
 import { run_board_fold } from './run-board-fold'
+import type { Theme } from './run-board-theme-defs'
+import { run_board_theme_environment } from './run-board-theme-environment'
 
 // The sections a person folded on a live `run:board`, kept across launches (joshuafolkken/kit#7213):
 // one account-wide file, `{ "folded": [<section name>…] }`, written on every fold so Ctrl-C or a kill
@@ -20,6 +22,13 @@ interface FoldStore {
 interface BoardStore extends FoldStore {
 	load_sound: () => boolean
 	save_sound: (is_on: boolean) => void
+}
+
+// joshuafolkken/kit#9182: where a theme switched to in demo mode is kept, on a board that keeps it
+// elsewhere than the checkout's `.env` (`run-board-theme-keys.ts`) — a browser's own storage
+// (`run-board-web-store.ts`); none in no theme.
+interface ThemeStore {
+	save_theme: (value: Theme | '') => void
 }
 
 function parsed(file: string): unknown {
@@ -68,8 +77,11 @@ function save_field(file: string, field: Readonly<Record<string, unknown>>): voi
 	}
 }
 
-function file_store(file = usage_state_path.board()): BoardStore {
+// A terminal board's store: the folds and the sound switch in the account's file, a theme switched to
+// in demo mode in the checkout's `.env` (`run-board-theme-environment.ts`).
+function file_store(file = usage_state_path.board()): BoardStore & ThemeStore {
 	return {
+		save_theme: run_board_theme_environment.saved,
 		load: () => load(file),
 		save: (folded) => {
 			save_field(file, { folded: [...folded] })
@@ -84,4 +96,4 @@ function file_store(file = usage_state_path.board()): BoardStore {
 const run_board_fold_store = { file_store }
 
 export { run_board_fold_store }
-export type { BoardStore, FoldStore }
+export type { BoardStore, FoldStore, ThemeStore }

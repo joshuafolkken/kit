@@ -1,3 +1,5 @@
+import { unref_timer } from '#scripts/lib/unref-timer'
+import type { MarkState } from './run-board-preparing'
 import { run_board_sound_player, type Playing, type StartHandlers } from './run-board-sound-player'
 import type { Note } from './run-board-sound-synth'
 import { run_board_sound_wav } from './run-board-sound-wav'
@@ -47,6 +49,16 @@ interface TypingSound {
 	warm_part?: ((name: 'opening' | 'ending', ms: number) => unknown) | undefined
 	// How far the picture is drawn behind the sounds it starts: the output's delay.
 	delay_ms?: (() => number) | undefined
+	// Whether making the shown theme's own sounds ready (`warm_theme`) would render, so the frame
+	// carries the preparing mark first (`run-board-preparing.ts`).
+	preparing?: (() => boolean) | undefined
+	// The shown theme's own sounds made ready, once per showing.
+	warm_theme?: (() => void) | undefined
+	// Whether the shown theme's sounds are not made ready yet: its first showing's preparation, the
+	// only one the board shows the preparing mark for.
+	is_first_showing?: (() => boolean) | undefined
+	// Whether the board's frames draw the preparing mark and the screen shows it.
+	mark?: MarkState | undefined
 }
 
 interface TypingPorts {
@@ -79,9 +91,7 @@ interface Held {
 }
 
 function after(ms: number, fire: () => void): () => void {
-	const timer = setTimeout(fire, ms)
-
-	timer.unref()
+	const timer = unref_timer.detached(setTimeout(fire, ms))
 
 	return () => {
 		clearTimeout(timer)
@@ -247,6 +257,7 @@ function typing_sound(ports: TypingPorts = DEFAULT_PORTS): TypingSound {
 }
 
 const run_board_sound_typing = {
+	DEFAULT_PORTS,
 	NAME,
 	NOTES,
 	TELETYPE,

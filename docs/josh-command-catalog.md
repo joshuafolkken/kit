@@ -33,6 +33,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh session:lang` | — | automation | files | Claude Code hook: print a non-default JOSH_SESSION_LANG for the session context, the run:board reply rule while a backlogrun is live, and the run:handoff line for a workflow keyword on a consultation model (otherwise nothing) |
 | `josh session:resume` | — | automation | files | Claude Code SessionStart hook (resume): end the session’s no-filing declaration (reads the SessionStart payload on stdin; prints nothing) |
 | `josh stop:guard` | — | automation | none | Claude Code Stop hook: send the hold notify and release the hold itself; block on the rules that need the model (reads the Stop payload on stdin) |
+| `josh subagent:stop` | — | automation | none | Claude Code SubagentStop hook: refuse a producer report while its worktree has uncommitted changes (reads the SubagentStop payload on stdin) |
 | `josh test` · `josh t` | — | developer | processes | Run unit and E2E tests |
 | `josh test:declared` · `josh td` | `[--match]` | developer | processes | Report whether the working-tree change needs a test (required/exempt/satisfied); --match checks Step 0 declarations on stdin |
 | `josh test:e2e` · `josh te` | `[filters...]` | developer | processes | Run E2E tests with Playwright (skips when absent or no e2e files) |
@@ -42,6 +43,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh test:related` · `josh tr` | `[files...]` | developer | processes | Run only the unit tests related to the changed files (full suite on fallback) |
 | `josh test:unit` · `josh tu` | `[filters...]` | developer | processes | Run unit tests with Vitest (without Vitest: a basic project runs its own test script, others skip; fails when Vitest has no tests) |
 | `josh usage:tee` | — | automation | files | Record account-wide Claude statusLine rate limits without printing output |
+| `josh worktree:seed` | — | automation | files | Copy the main checkout’s warm gate caches (`.eslintcache`, `.tsbuildinfo`, `.cspellcache`) into this linked worktree, so its first `josh gate` does not lint from cold (best-effort; a producer’s first step) |
 
 ## Project
 
@@ -71,6 +73,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh followup` | `<title> [--notify-message <text>]` | automation | git, network, notifications | Follow-up git workflow |
 | `josh git` · `josh g` | `[-y] <message>` | developer | git, network | Git workflow helper |
 | `josh git:checkpoint` | `<name> <what>` | automation | git | Commit the worktree as a WIP checkpoint and point wip/<name> at it |
+| `josh git:remove` | `<path>` | automation | git | Delete one file inside this linked worktree for the next WIP checkpoint |
 | `josh main:merge` · `josh mm` | — | developer | git, network | Merge origin default branch into the current branch |
 | `josh main:sync` · `josh ms` | — | developer | git, network | Checkout default branch, pull latest, and prune merged remote-gone branches (refuses inside a lane) |
 | `josh measure:rerun` | `<issue-number>` | automation | network, processes, files | Re-run a merged issue’s baseline command and print the before/after pair |
@@ -79,7 +82,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh observation:record` | `<key> <depth> <where> <what> [--checkout <path>]` | automation | files | Record an observation sighting and answer whether it is now filed |
 | `josh observations:flush` | — | automation | git, network | Commit the observation ledger as a pull request of its own, and merge it |
 | `josh pr` · `josh gp` | `<message>` | developer | network | Create PR only (skip commit and push) |
-| `josh producer:brief` | `<name> [--tests-now-quote <words>]` | automation | none | Print the standing part of a no-filing producer brief for wip/<name> |
+| `josh producer:brief` | `<name> [--tests-now-quote <words> \| --finish-quote <words> [--carry]]` | automation | none | Print the standing part of a no-filing producer brief for wip/<name> |
 | `josh review:findings` · `josh rvf` | `[--period <days>]` | developer | files | Count review findings by category from the observation ledger |
 | `josh review:record` | `--issue <N> [--comment \| --interaction] [<category>:<severity>:<file>[ — <reason>] ...] \| --from-slot --issue <N> [--comment \| --interaction] [<n>=<disposition> ...] \| --check [--interaction] --issue <N>` | automation | files, network | Record a review round’s findings, or check a round was recorded |
 | `josh review:stops` · `josh rvs` | `[--period <days>]` | developer | none | List the review findings that stopped a josh ship over a period, by kind, file:line and first sentence |
@@ -237,7 +240,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh rule:list` | — | automation | none | Print the trigger-delivered rules — each one's source, firing call and silent turn — from the guard rows |
 | `josh rule:value` · `josh ruv` | `[--fresh \| --refresh \| --period <days> \| --weekly <rule-id>... \| --prose]` | developer | files | Print each delivered rule's unaided compliance — runs reached, kept rate, refusals |
 | `josh run:add` | `<issue...> [--no-priority] [--retry] [--withdrawn]` | automation | network, files | Add issues to a live backlogrun in rank order, ahead of the queue unless --no-priority; epics become roots; --withdrawn re-admits every issue a person withdrew |
-| `josh run:board` | `[--once \| --chat [--fresh] \| --every <minutes> \| --frame [<frame flags>]] [--theme wopr\|trace\|flux\|codec\|nixie\|skynet\|magi\|rk800\|isac\|ghost] [--icons emoji\|letters\|shapes] [--sound on\|off] [--timing]` | automation | files, network | Draw a live board of the running backlogrun, redrawn every second |
+| `josh run:board` | `[--once \| --chat [--fresh] \| --every <minutes> \| --frame [<frame flags>] \| --serve <port> [--host <address>] [--allow-host <name>]…] [--theme wopr\|trace\|flux\|codec\|nixie\|skynet\|magi\|rk800\|isac\|ghost] [--icons emoji\|letters\|shapes] [--sound on\|off] [--timing]` | automation | files, network | Draw a live board of the running backlogrun, redrawn every second |
 | `josh run:carry` | `<operation> [arguments...]` | automation | files | Carry one invocation’s budget across its own session cuts |
 | `josh run:chain` | `<issue> [--from <stage>] [--unpinned-ok "<reason>"] [--accept-metrics "<reason>"] \| <issue> --join [--fixing] [--from <stage>] [--ship "<title> #<N>"] [--unpinned-ok "<reason>"]` | automation | processes, files, git, network | Open the review, or --join to join, attest, record and recheck it; --ship then ships a clean recheck. Stops at the first refusal with its next action |
 | `josh run:cut` | `[--resume] <issue> [--impl] [--handoff <path>]` | automation | files | Cut a lane child before the gate and resume a fresh process |
@@ -282,3 +285,4 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh tree:status` | — | automation | git, files | Bundle the working tree’s read-only pre-check: branch, status, stash list, run hold |
 | `josh upstream:interrupt` | `<finder> <title> --repo <owner/repo> --body-file <path> [--blocks-finder]` | automation | git, network, notifications | Stop for a defect in another package in one call: stash, file the upstream issue, backlink it on the finder, send the confirmation |
 | `josh wait` | `[--pid <pid> \| --process <pattern> \| --file <path> \| --result <dir>]` | automation | processes, files | Wait until a pid or process ends or a file exists, or one ship:wait chunk (done \| pending) |
+| `josh wip:verdict` | `--record <name> --rounds <1\|2> [<finding>...]` | automation | files | Record a finished wip branch's gate and review verdicts for the run taking it in |

@@ -7,7 +7,7 @@ interface ResumeSite {
 }
 
 const launch_mock = vi.hoisted(() => vi.fn())
-const read_labels_mock = vi.hoisted(() => vi.fn(async () => ['haiku']))
+const read_labels_mock = vi.hoisted(() => vi.fn<() => Promise<Array<string>>>())
 const resume_argv_mock = vi.hoisted(() =>
 	vi.fn<(invocation: string, profile: unknown, phase: string, site: ResumeSite) => unknown>(() => ({
 		kind: 'argv',
@@ -66,7 +66,8 @@ describe('lane_relaunch.resume and is_openai_lane', () => {
 	// joshuafolkken/kit#7354: the ship-phase cap reads the lane Issue's labels, and only when asked.
 	it('hands resume_argv the lane directory and a reader of the lane Issue labels', async () => {
 		launch_mock.mockReset().mockReturnValue({ kind: 'launched', pid: 1 })
-		read_labels_mock.mockClear()
+		// `mock_start` answers the same read with no labels, so this test's answer is set after it.
+		read_labels_mock.mockReset().mockResolvedValue(['haiku'])
 
 		await lane_relaunch.resume(LANE as never, 'pre-gate', vi.fn())
 		const site = resume_argv_mock.mock.calls.at(-1)?.[3]

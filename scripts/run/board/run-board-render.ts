@@ -6,14 +6,10 @@ import { run_board_header, type BoardHeader } from './run-board-header'
 import { run_board_heading_icons } from './run-board-heading-icons'
 import { run_board_label_pair } from './run-board-label-pair'
 import { run_board_labels } from './run-board-labels'
-import {
-	run_board_layout,
-	type BoardLayout,
-	type BoardRow,
-	type QueuedEntry,
-} from './run-board-layout'
+import type { BoardLayout, BoardRow, QueuedEntry } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 import type { Link } from './run-board-link'
-import { run_board_notes, type BoardNote } from './run-board-notes'
+import { run_board_note_filed, type BoardNote } from './run-board-note-filed'
 import type { PinnedIssue } from './run-board-pinned-graphql'
 import { run_board_priority } from './run-board-priority'
 import { run_board_render_condition } from './run-board-render-condition'
@@ -49,7 +45,7 @@ const { QUEUED_HEADING_ICON, WAITING_HEADING_ICON } = run_board_heading_icons
 const { pair, titled } = run_board_label_pair
 const { stops_width, time_width } = run_board_render_time
 const { NOTE_LIMIT } = run_board_render_notes
-const { lane_cells_of, lanes_section } = run_board_render_lanes
+const { lane_cells_of, lane_stage, lanes_section } = run_board_render_lanes
 const { indent_of } = run_board_render_lead
 const { TITLE_LIMIT, WHOLE, title_of } = run_board_render_title
 const { width_for } = run_board_render_condition
@@ -149,7 +145,7 @@ function frame_of(
 		stops_width: stops_width(header),
 		...WHOLE,
 		columns: size?.columns,
-		filed: run_board_notes.filed_numbers(notes),
+		filed: run_board_note_filed.filed_numbers(notes),
 	}
 }
 
@@ -181,10 +177,12 @@ function lane_lines(
 		return run_board_demo_lanes.lines_of(lane_frame.header.is_keyed === true, lane_frame.columns)
 	}
 
+	const { header } = lane_frame
 	const shared = shared_overrun(lead, lane_frame)
+	const frame: RowFrame = { ...lane_frame, shared, section: 'lanes' }
 
-	return lead.map((row) =>
-		row_line(indent_of(row), row, { ...lane_frame, shared, section: 'lanes' }),
+	return lead.map((row, index) =>
+		row_line(indent_of(row), row, frame, lane_stage(row, index, header)),
 	)
 }
 
@@ -196,8 +194,8 @@ function active_sections(
 	frame: RowFrame,
 	is_demo_lanes?: boolean,
 ): Array<PlanSection> {
-	const people = run_board_layout.people_of(layout)
-	const lead = run_board_layout.lanes_drawn(layout)
+	const people = run_board_layout_rows.people_of(layout)
+	const lead = run_board_layout_rows.lanes_drawn(layout)
 	const decision = pair(STATE_ICONS.human, WORDS.decision)
 	const cells = lane_cells_of(frame.header, lead)
 	const lanes = lanes_section(
@@ -207,7 +205,9 @@ function active_sections(
 		frame.columns,
 	)
 
-	const decided = rows_section(decision, people, decision_frame(people, frame))
+	const decided = rows_section(decision, people, decision_frame(people, frame)).map(
+		(section): PlanSection => ({ ...section, key: 'decision' }),
+	)
 
 	return [...lanes, ...planned(frame.header, decided)]
 }
@@ -228,7 +228,7 @@ function below_sections(layout: BoardLayout, frame: RowFrame): Array<PlanSection
 	const done = run_board_row_sections.done_rows(layout)
 	const queued = queued_section(layout, { ...conditioned, section: 'queued' })
 	const waiting = waiting_section(layout, conditioned)
-	const queued_tally = tally_of(run_board_layout.queued_rows(layout))
+	const queued_tally = tally_of(run_board_layout_rows.queued_rows(layout))
 
 	return [
 		...keyed('queued', planned(header, queued), queued_tally, run_board_header.queued_tail(header)),

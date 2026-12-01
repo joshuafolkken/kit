@@ -66,6 +66,18 @@ const AGENT_HOOK_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	'subagent:stop': {
+		script: 'scripts/hooks/subagent-stop.ts',
+		description:
+			'Claude Code SubagentStop hook: refuse a producer report while its worktree has uncommitted changes (reads the SubagentStop payload on stdin)',
+		category: 'Development',
+		reference: ['', 'automation', ['none']],
+		usage: {
+			examples: [
+				{ arguments: '', note: 'run by the SubagentStop hook, the payload as JSON on stdin' },
+			],
+		},
+	},
 	'stop:guard': {
 		script: 'scripts/hooks/stop-guard.ts',
 		description:
@@ -102,6 +114,18 @@ const AGENT_HOOK_COMMANDS: Record<string, CommandEntry> = {
 		reference: ['', 'automation', ['files']],
 		usage: {
 			examples: [{ arguments: '', note: 'run by the SessionStart hook on a resume' }],
+		},
+	},
+	'worktree:seed': {
+		script: 'scripts/lane/worktree-seed-main.ts',
+		description:
+			'Copy the main checkout’s warm gate caches (`.eslintcache`, `.tsbuildinfo`, `.cspellcache`) into this linked worktree, so its first `josh gate` does not lint from cold (best-effort; a producer’s first step)',
+		category: 'Development',
+		reference: ['', 'automation', ['files']],
+		usage: {
+			examples: [
+				{ arguments: '', note: 'run once in a fresh `.claude/worktrees/agent-*` worktree' },
+			],
 		},
 	},
 	'codex:hook-adapter': {

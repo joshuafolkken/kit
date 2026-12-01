@@ -186,3 +186,26 @@ describe('last_prompt.person_prompt — the person’s last prompt on the tail',
 		expect(last_prompt.person_prompt(ASSISTANT_LINE)).toBeUndefined()
 	})
 })
+
+// The close exemption for a no-news reply holds only on a turn an automated notice opened.
+describe('last_prompt.is_notice_turn', () => {
+	const NOTICE = prompt_line('done', { origin: { kind: NOTIFICATION } })
+	const HAND_BACK = prompt_line('[Subagent hand-back] report', { origin: { kind: 'peer' } })
+	const SKILL = prompt_line([{ type: 'text', text: 'skill body' }], { isMeta: true })
+
+	it.each([
+		['a task notification', [prompt_line(PASTED_PROMPT), NOTICE]],
+		['a subagent hand-back', [prompt_line(PASTED_PROMPT), HAND_BACK, TOOL_RESULT_LINE]],
+	])('is true on a turn %s opened', (_name, lines) => {
+		expect(last_prompt.is_notice_turn(lines.join('\n'))).toBe(true)
+	})
+
+	it.each([
+		['a plain prompt', [NOTICE, prompt_line(PASTED_PROMPT)]],
+		['a human-origin prompt', [NOTICE, prompt_line(PASTED_PROMPT, { origin: { kind: 'human' } })]],
+		['a skill body after the person’s prompt', [prompt_line(PASTED_PROMPT), SKILL]],
+		['no prompt at all', [ASSISTANT_LINE]],
+	])('is false on %s', (_name, lines) => {
+		expect(last_prompt.is_notice_turn(lines.join('\n'))).toBe(false)
+	})
+})

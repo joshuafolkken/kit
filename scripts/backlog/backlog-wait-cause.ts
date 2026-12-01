@@ -4,6 +4,7 @@ import { issue_cite } from '#scripts/issue/issue-cite'
 import { has_label_name, IN_PROGRESS_LABEL } from '#scripts/issue/issue-labels'
 import { issue_not_before } from '#scripts/issue/issue-not-before'
 import { issue_publication_state } from '#scripts/issue/issue-publication-state'
+import { backlog_wait_tag, type WaitCause, type WaitCauses } from './backlog-wait-tag'
 
 // Why the backlog had nothing to offer while children ran (joshuafolkken/kit#4513): which waiting
 // issues wait on a dependency chain, and which on a declared start condition (a start date or a
@@ -20,20 +21,13 @@ import { issue_publication_state } from '#scripts/issue/issue-publication-state'
 // A child whose filing has not published yet (`issue-publication-state.ts`) waits on that publication,
 // not on a running lane (joshuafolkken/kit#7572).
 
-type WaitCause = 'chain' | 'gate' | 'publication' | 'lane'
-
-type WaitCauses = Readonly<Record<WaitCause, ReadonlyArray<number>>> & {
-	not_before_ms?: number
-}
-
-const CAUSES: ReadonlyArray<WaitCause> = ['chain', 'gate', 'publication', 'lane']
+const { CAUSES, causes_of_tag, tag_of } = backlog_wait_tag
 const MARKS: Readonly<Record<WaitCause, string>> = {
 	chain: 'Waiting on a dependency chain:',
 	gate: 'Waiting on a start condition:',
 	publication: 'Waiting on publication:',
 	lane: 'Waiting on a running lane:',
 }
-const TAG_SEPARATOR = '+'
 const ISSUE_PATTERN = /#(\d+)/gu
 const DEADLINE_MARK = 'Next start time: '
 const RESOLVED_VERDICT = 'resolved'
@@ -120,22 +114,6 @@ function parse(text: string): WaitCauses {
 	}
 }
 
-// The present causes joined by `+` in `CAUSES` order (`chain`, `gate+lane`, …) — the held reason's last
-// part — or `undefined` when none applies.
-function tag_of(causes: WaitCauses): string | undefined {
-	const present = CAUSES.filter((cause) => causes[cause].length > 0)
-
-	return present.length > 0 ? present.join(TAG_SEPARATOR) : undefined
-}
-
-// The causes a tag names, or `undefined` when one of its parts is no cause.
-function causes_of_tag(tag: string): ReadonlyArray<WaitCause> | undefined {
-	const parts = tag.split(TAG_SEPARATOR)
-	const causes = CAUSES.filter((cause) => parts.includes(cause))
-
-	return causes.length === parts.length ? causes : undefined
-}
-
 function numbers_of(causes: WaitCauses): ReadonlyArray<number> {
 	return CAUSES.flatMap((cause) => causes[cause])
 }
@@ -150,5 +128,6 @@ const backlog_wait_cause = {
 	tag_of,
 }
 
-export type { WaitCause, WaitCauses }
 export { backlog_wait_cause }
+
+export { type WaitCause, type WaitCauses } from './backlog-wait-tag'

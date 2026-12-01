@@ -10,7 +10,7 @@ import { run_board_screen } from './run-board-screen'
 
 const { STOPPED, harness } = run_board_fixture
 const { lines_of, terminal_of } = run_board_frame_fixture
-const KEYS_LINE = ' u l p f q w d: fold · a: all · s: sound · Ctrl-C: quit'
+const KEYS_LINE = ' u l h p f q w d: fold · a: all · s: sound · Ctrl-C: quit'
 
 function keyboard(calls: Array<string>): KeyInput {
 	return {

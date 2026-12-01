@@ -1,12 +1,13 @@
 import { styleText } from 'node:util'
 import { MS_PER_MINUTE } from '#scripts/lib/timeouts'
 import type { PrChecks } from '#scripts/run/event/run-event-checks'
-import { run_board_earlier } from './run-board-earlier'
+import { run_board_earlier_marks } from './run-board-earlier-marks'
 import { run_board_estimate } from './run-board-estimate'
 import type { BoardHeader } from './run-board-header'
 import { run_board_header_time } from './run-board-header-time'
 import { run_board_labels, type TextColor } from './run-board-labels'
-import { run_board_layout, type BoardRow } from './run-board-layout'
+import type { BoardRow } from './run-board-layout'
+import { run_board_layout_rows } from './run-board-layout-rows'
 import { run_board_length } from './run-board-length'
 import { run_board_now, type TimedLine } from './run-board-now'
 import type { Phase } from './run-board-phase'
@@ -23,7 +24,7 @@ import { run_board_render_waits } from './run-board-render-waits'
 // check it holds in the newest activity's place (#4052), its reason and time leading the row.
 
 const { PHASE_ICONS, span_of } = run_board_labels
-const { is_live } = run_board_earlier
+const { is_live } = run_board_earlier_marks
 const { fitted_span_of } = run_board_length
 const { check_of, held_of } = run_board_render_waits
 const { checks_part } = run_board_render_checks
@@ -76,7 +77,10 @@ function column_width(
 	header: BoardHeader,
 	text_of: (other: BoardRow) => string | undefined,
 ): number {
-	const rows = run_board_layout.lane_rows(header.layout ?? run_board_layout.EMPTY_LAYOUT, [])
+	const rows = run_board_layout_rows.lane_rows(
+		header.layout ?? run_board_layout_rows.EMPTY_LAYOUT,
+		[],
+	)
 	const widths = [row, ...rows].map((other) => (is_live(other) ? (text_of(other)?.length ?? 0) : 0))
 
 	return Math.max(0, ...widths)

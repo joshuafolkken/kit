@@ -357,6 +357,7 @@ async function proceed(
 	await timed(STEP.BASELINE, async () => {
 		await issue_watch.record_baseline_here(issue_number)
 	})
+	await run_entry_adopt_branch.carry_verdict(issue_number)
 
 	const code = await print_report({ issue_number, hold, cost }, state, reads)
 

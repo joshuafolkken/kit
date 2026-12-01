@@ -23,10 +23,10 @@ interface Closure {
 
 const CLOSED: Closure = { is_closed: true, reason: '' }
 
-function is_open(line: DisposedLine): boolean {
-	return (
-		BLOCKING_SEVERITIES.has(line.severity) && !review_finding_ledger.is_closing(line.disposition)
-	)
+type Judged = Pick<DisposedLine, 'severity'> & Partial<Pick<DisposedLine, 'disposition'>>
+
+function is_open({ severity, disposition }: Judged): boolean {
+	return BLOCKING_SEVERITIES.has(severity) && !review_finding_ledger.is_closing(disposition)
 }
 
 function open_reason(open: ReadonlyArray<DisposedLine>): string {
@@ -56,7 +56,7 @@ async function read(
 	return of_content(await observation_ledger_home.read(root), issue)
 }
 
-const review_round_one_closure = { NO_RECORD_REASON, OPEN_REASON_PREFIX, of_content, read }
+const review_round_one_closure = { NO_RECORD_REASON, OPEN_REASON_PREFIX, is_open, of_content, read }
 
 export type { Closure }
 export { review_round_one_closure }

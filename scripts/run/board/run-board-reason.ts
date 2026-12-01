@@ -1,13 +1,13 @@
 import { backlog_overlap } from '#scripts/backlog/backlog-overlap'
-import type { EpicChild } from '#scripts/epic/epic-graph'
+import { epic_graph, type EpicChild } from '#scripts/epic/epic-graph'
 import { epic_solo, type Labelled, type SoloQueue } from '#scripts/epic/epic-solo'
 import { epic_triage } from '#scripts/epic/epic-triage'
 import { has_label_name, has_parked_label, IN_PROGRESS_LABEL } from '#scripts/issue/issue-labels'
 import { issue_not_before } from '#scripts/issue/issue-not-before'
 import { issue_observation_gate } from '#scripts/issue/issue-observation-gate'
+import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
 import { issue_sample_gate } from '#scripts/issue/issue-sample-gate'
 import { lane_capacity, type LaneAnswer } from '#scripts/lane/lane-capacity'
-import { lane_state } from '#scripts/lane/lane-state'
 import type { RunCarry } from '#scripts/run/carry/run-carry'
 import { run_event_setup } from '#scripts/run/event/run-event-setup'
 import type { RunEvent } from '#scripts/run/event/run-event-stream'
@@ -15,7 +15,8 @@ import type { HoldCause } from '#scripts/run/merge/run-merge-usage-limit'
 import { run_board_human_merge } from './run-board-human-merge'
 import { run_board_labels } from './run-board-labels'
 import { run_board_layout, type Overlay, type ReasonOf, type RowReason } from './run-board-layout'
-import { run_board_machine, type MachineGauges } from './run-board-machine'
+import { run_board_layout_order } from './run-board-layout-order'
+import { run_board_machine_line, type MachineGauges } from './run-board-machine-line'
 import { run_board_planning, type Planning } from './run-board-planning'
 import { run_board_publication } from './run-board-publication'
 import { run_board_setup } from './run-board-setup'
@@ -74,6 +75,8 @@ interface ReasonRead extends Overlay {
 // What every row of one layout is weighed against, read once.
 interface Pool {
 	running: ReadonlyArray<number>
+	// Who holds declared paths as `backlog:next` reads it: `running` and every unparked `in-progress` issue.
+	overlap_holders: ReadonlyArray<number>
 	// The issues the classifier withholds for a person (`epic-outside-blocker.ts`'s `human`).
 	withheld: ReadonlySet<number>
 	// The row the run's planning is for, while the run plans (`run-board-planning.ts`).
@@ -141,13 +144,28 @@ function parked_labelled(read: ReasonRead): Array<Labelled> {
 		.map(([number, labels]) => ({ number, labels }))
 }
 
+// The `in-progress` issues whose paths stay held: a plan up to a poll old may still label a child the
+// statuses already read as finished, which holds nothing.
+function labelled_holders(read: ReasonRead): Array<number> {
+	return running_labelled(read)
+		.map((item) => item.number)
+		.filter((number) => {
+			const state = read.statuses.get(number)?.state
+
+			return state === undefined || !run_board_layout_order.is_finished(state)
+		})
+}
+
 function pool_of(read: ReasonRead): Pool {
 	const waiting = run_board_layout.waiting_children(read)
 	const running = running_of(read)
 	const candidates = waiting.filter((child) => is_candidate(child, read))
 
+	const labelled = labelled_holders(read)
+
 	return {
 		running,
+		overlap_holders: [...new Set([...running, ...labelled])],
 		withheld: read.plan.withheld ?? new Set(),
 		planning: run_board_planning.planning_of(read, running),
 		solo: epic_solo.queue_of(candidates),
@@ -160,28 +178,30 @@ function planned_of(child: EpicChild, pool: Pool): RowReason | undefined {
 	return pool.planning?.issue === child.number ? pool.planning.reason : undefined
 }
 
-// ` — paused since 01:28 by lane:pause` for a holder whose lane is paused (joshuafolkken/kit#4270):
+// Who paused a holder's lane and when (joshuafolkken/kit#4270), which its row draws after the tail:
 // only a paused lane's status carries who paused it, and its end is when.
-function paused_tail(status: ItemStatus | undefined): string {
+function paused_of(status: ItemStatus | undefined): RowReason['paused'] {
 	const { ended_ms, paused_by } = status ?? {}
 
-	if (paused_by === undefined || ended_ms === undefined) return ''
+	if (paused_by === undefined || ended_ms === undefined) return undefined
 
-	return ` — ${lane_state.paused_text(ended_ms, paused_by)}`
+	return { since_ms: ended_ms, by: paused_by }
 }
 
-// `📂 4238 … scripts/gate/machine-capacity.ts`: the running issue holding a path this row declares,
+// `📂 4238 … scripts/gate/machine-capacity.ts`: the running, lane-holding or stopped `in-progress` issue holding a path this row declares,
 // and the path after the title — with when and by what the holder was paused, where it is.
 function overlap_of(child: EpicChild, read: ReasonRead, pool: Pool): RowReason | undefined {
 	const { declared = new Map(), context } = read.plan
-	const holding = { holders: pool.running, repo: context.repo }
+	const others = pool.overlap_holders.filter((holder) => holder !== child.number)
+	const holding = { holders: others, repo: context.repo }
 	const clash = backlog_overlap.running_clash(child, declared, holding)
 
 	if (clash === undefined) return undefined
 
-	const tail = `${clash.path}${paused_tail(read.statuses.get(clash.holder))}`
+	const paused = paused_of(read.statuses.get(clash.holder))
+	const reason = { icon: WAIT_ICONS.path, issues: [String(clash.holder)], tail: clash.path }
 
-	return { icon: WAIT_ICONS.path, issues: [String(clash.holder)], tail }
+	return paused === undefined ? reason : { ...reason, paused }
 }
 
 // `🧵 4/4`: how many lanes hold a place against the limit the row starts after a free one of. Every
@@ -201,7 +221,7 @@ function no_lane_of(read: ReasonRead): RowReason {
 // verdict alone raised may show both green. Each is drawn only where it was read (#4084); the 💾 follows
 // the title, so the row draws 🧠 once.
 function no_memory_of(gauges: MachineGauges | undefined): RowReason {
-	const { percent_text, rate_text } = run_board_machine
+	const { percent_text, rate_text } = run_board_machine_line
 	const memory = gauges?.memory_percent
 	const swap = gauges?.swap_mb_per_s
 
@@ -212,12 +232,12 @@ function no_memory_of(gauges: MachineGauges | undefined): RowReason {
 	}
 }
 
-// `🪫 10-25 16:30`: the reset a usage limit holds every launch until, in the board's local time;
+// `🔋 10-25 16:30`: the reset a usage limit holds every launch until, in the board's local time;
 // `🔑 10-25 16:30` where the hold is an authentication failure's recheck instead.
 function usage_limit_of(reset_ms: number, cause: HoldCause | undefined): RowReason {
 	const icon = cause === 'auth' ? WAIT_ICONS.auth_failure : WAIT_ICONS.usage_limit
 
-	return { icon, value: run_board_labels.day_minute_of(reset_ms) }
+	return { icon, at_ms: reset_ms }
 }
 
 // The machine's room: no lane left under the limit, else a usage limit not yet reset, else no memory
@@ -302,7 +322,7 @@ function not_before_of(child: EpicChild, now_ms: number): RowReason | undefined 
 
 	return {
 		icon: WAIT_ICONS.not_before,
-		value: run_board_labels.day_minute_of(ms),
+		at_ms: ms,
 		not_before_ms: ms,
 	}
 }
@@ -344,6 +364,20 @@ function publication_of(child: EpicChild, { plan }: ReasonRead): RowReason | und
 	return run_board_publication.reason_of(child, epic)
 }
 
+// `👤` with why no pickup takes the row and the command a person starts it by
+// (`issue-pickup-refusal.ts`), whatever it would otherwise wait on (joshuafolkken/kit#9234).
+function refusal_of(child: EpicChild, { plan }: ReasonRead): RowReason | undefined {
+	const reference = epic_graph.format_reference(child, plan.context.repo)
+	const tail = issue_pickup_refusal.reason_of(child.labels, reference)
+
+	return tail === undefined ? undefined : { icon: WAIT_ICONS.manual, tail }
+}
+
+// What keeps the row from the pickup whatever the pool holds.
+function withheld_of(child: EpicChild, read: ReasonRead): RowReason | undefined {
+	return publication_of(child, read) ?? refusal_of(child, read)
+}
+
 // What each waiting row of one layout says, the pool-wide facts read once for all of them.
 function reader(read: ReasonRead): ReasonOf {
 	const current = { ...read, ...run_board_human_merge.overlay_of(read.plan, read.statuses) }
@@ -354,7 +388,7 @@ function reader(read: ReasonRead): ReasonOf {
 			run_board_human_merge.reason_of(child, current.plan) ??
 			stage_of(child, current) ??
 			planned_of(child, pool) ??
-			publication_of(child, current) ??
+			withheld_of(child, current) ??
 			wait_of(child, waits, current, pool)
 		)
 	}

@@ -5,6 +5,7 @@ const limit_mock = vi.hoisted(() => vi.fn())
 const lane_use_mock = vi.hoisted(() => vi.fn())
 const list_lanes_mock = vi.hoisted(() => vi.fn())
 const place_waiting_mock = vi.hoisted(() => vi.fn())
+const single_hold_mock = vi.hoisted(() => vi.fn())
 const mark_mock = vi.hoisted(() => vi.fn())
 const sleep_mock = vi.hoisted(() => vi.fn<() => Promise<void>>())
 const REPOSITORY = vi.hoisted(() => '/repo/.git')
@@ -18,6 +19,9 @@ vi.mock('#scripts/lane/lane-registry', () => ({
 }))
 vi.mock('#scripts/lane/lane-handoff', () => ({
 	lane_handoff: { is_place_waiting: place_waiting_mock },
+}))
+vi.mock('#scripts/lane/lane-single-hold', () => ({
+	lane_single_hold: { is_held: single_hold_mock },
 }))
 vi.mock('#scripts/git/git-common-directory', () => ({
 	git_common_directory: { repository: (): string => REPOSITORY },
@@ -52,6 +56,7 @@ beforeEach(() => {
 	lane_use_mock.mockReset().mockResolvedValue(USE)
 	list_lanes_mock.mockReset().mockResolvedValue([LANE])
 	place_waiting_mock.mockReset().mockReturnValue(false)
+	single_hold_mock.mockReset().mockReturnValue(false)
 	vi.spyOn(run_ship_stage, 'mark_place_waiting').mockImplementation(mark_mock)
 	mark_mock.mockReset()
 	sleep_mock.mockReset().mockResolvedValue(undefined)
@@ -99,6 +104,16 @@ describe('run_ship_place.await_place on a followup stop', () => {
 		expect(mark_mock).toHaveBeenNthCalledWith(1, expect.stringContaining(LANE.issue), true)
 		expect(mark_mock).toHaveBeenNthCalledWith(2, expect.stringContaining(LANE.issue), false)
 	})
+})
+
+// joshuafolkken/kit#9242: a single run's lane is not in the lane use, so it neither waits nor is subtracted.
+it('neither waits for a place nor marks a wait for a single run’s lane (ac-ed3ce78e)', async () => {
+	single_hold_mock.mockImplementation((directory: string) => directory === LANE.directory)
+	lane_use_mock.mockResolvedValue({ ...USE, occupied: LIMIT + 2 })
+	await run_ship_place.await_place(LANE, 'followup')
+
+	expect(lane_use_mock).not.toHaveBeenCalled()
+	expect(mark_mock).not.toHaveBeenCalled()
 })
 
 // joshuafolkken/kit#5172: a followup relaunch is a few minutes' work on a lane about to merge, so it

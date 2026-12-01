@@ -1,6 +1,7 @@
 import { USAGE_ERROR_EXIT_CODE } from '#scripts/josh/josh-composite-arguments'
 import { error_text } from '#scripts/lib/error-message'
 import { SUITE_TIMEOUT_MS } from '#scripts/lib/timeouts'
+import { git_checkpoint_reference } from './git-checkpoint-reference'
 import { git_checkpoint_tip } from './git-checkpoint-tip'
 import { git_command } from './git-command'
 import { git_spawn } from './git-spawn'
@@ -28,7 +29,8 @@ function is_usage(argv: ReadonlyArray<string>): boolean {
 	return NAME.test(name) && what.trim() !== '' && rest.length === 0
 }
 
-// Why this checkout takes no checkpoint, or `undefined` when it does.
+// Why this checkout takes no checkpoint, or `undefined` when it does — shared with `josh git:remove`,
+// whose deletion the next checkpoint carries.
 async function refusal(): Promise<string | undefined> {
 	if (!(await git_worktree.is_linked())) return 'not a linked worktree — a checkpoint stays in one'
 	const [branch, default_branch] = await Promise.all([
@@ -39,15 +41,29 @@ async function refusal(): Promise<string | undefined> {
 	return branch === default_branch ? `on ${branch}, the default branch` : undefined
 }
 
-async function checkpoint(name: string, what: string): Promise<string> {
-	await git_spawn.read(['add', '-A'])
+// A staged change, or a merge waiting for its commit — the remedy's `git merge wip/<name>` may stop on
+// a conflict, and the checkpoint is what concludes it.
+async function has_work(): Promise<boolean> {
+	if ((await git_spawn.read(['diff', '--cached', '--name-only'])) !== '') return true
+
+	return await git_checkpoint_reference.resolves(['rev-parse', '--verify', '--quiet', 'MERGE_HEAD'])
+}
+
+async function commit(what: string): Promise<void> {
 	const message = git_checkpoint_tip.checkpoint_subject(what)
 
 	await git_spawn.with_output('commit', ['-m', message], {
 		environment: NO_HOOKS,
 		timeout_ms: SUITE_TIMEOUT_MS,
 	})
-	await git_spawn.read(['branch', '-f', `wip/${name}`, 'HEAD'])
+}
+
+// Committed first, the ref moved second (`git-checkpoint-reference.ts`): a refused move then leaves the
+// work committed here, and the re-run after the merge has nothing new to commit but still moves the ref.
+async function checkpoint(name: string, what: string): Promise<string> {
+	await git_spawn.read(['add', '-A'])
+	if (await has_work()) await commit(what)
+	await git_checkpoint_reference.advance(name)
 
 	return await git_spawn.read(['rev-parse', '--short', 'HEAD'])
 }
@@ -81,6 +97,6 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 	return problem === undefined ? await committed(name, what) : failed(problem)
 }
 
-const git_checkpoint = { run, is_name }
+const git_checkpoint = { run, is_name, refusal }
 
 export { git_checkpoint }

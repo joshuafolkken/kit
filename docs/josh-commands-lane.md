@@ -157,6 +157,8 @@ only; they never rewrite a recorded lane. Legacy
 
 **Output / exit codes:** prints the child's pid on stdout. Every refusal exits non-zero and sends a `warning` — including one because the `in-progress` label could not be applied (no log path, since nothing started). A child that started but whose log could not be opened warns and exits zero (`dispatched`).
 
+An open dependency or a [refusing label](./labels-and-run-states.md#runmanual--a-person-starts-it) waits instead: exit 75, the reason on stderr and no `warning`.
+
 Detail: `docs/maintainers/josh-commands-run-rationale.md` → "`josh lane:dispatch` in detail".
 
 #### `josh lane:await`
@@ -197,6 +199,8 @@ Launches reserve 470 MB, one lane's share of the measured claude RSS peak (its s
 Below held-by, `held by cause` splits a `chain+gate` watch into its causes and `held behind` ranks the issues a hold waited on. Both count an overlapping hold in full under each row (`docs/maintainers/lane-limit-measurement.md` → "Why a free lane stayed empty").
 
 The child's pid is the one thing on stdout; a refusal is an empty capture beside a non-zero exit, as `lane:dispatch`'s is. A lane a park kept (dispatched before) is dispatched into, not reopened; a refused `lane:open`, pop or re-install stops it before dispatch.
+
+Beside a `run:handoff` child of the same issue that is alive or cannot be read, the launch waits: it exits 1, and no lane is opened, closed or dispatched into.
 
 #### `josh lane:sample` / `josh lane:stats`
 

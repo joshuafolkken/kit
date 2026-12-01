@@ -1,4 +1,9 @@
-import { AUTO_OK_LABEL, DEFERRED_LABEL, RUN_LANE_LABEL } from '#scripts/issue/issue-labels'
+import {
+	AUTO_OK_LABEL,
+	DEFERRED_LABEL,
+	RUN_LANE_LABEL,
+	RUN_MANUAL_LABEL,
+} from '#scripts/issue/issue-labels'
 import { issue_publication_state } from '#scripts/issue/issue-publication-state'
 import { session_language } from '#scripts/josh/session-language'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
@@ -65,13 +70,16 @@ describe('auto_ok_judge_write.apply', () => {
 		expect(post_comment.mock.calls[0]?.[1]).toContain(`(${RUN_LANE_LABEL})`)
 	})
 
-	it('refuses an issue that gained an excluded label since the listing', async () => {
-		read_issue.mockResolvedValueOnce(labels_and_body([DEFERRED_LABEL]))
+	it.each([DEFERRED_LABEL, RUN_MANUAL_LABEL])(
+		'refuses an issue that gained %s since the listing',
+		async (label) => {
+			read_issue.mockResolvedValueOnce(labels_and_body([label]))
 
-		expect(await auto_ok_judge_write.apply(ISSUE, RUN_LANE_LABEL)).toBe(FAILURE_EXIT_CODE)
-		expect(apply_label).not.toHaveBeenCalled()
-		expect(post_comment).not.toHaveBeenCalled()
-	})
+			expect(await auto_ok_judge_write.apply(ISSUE, RUN_LANE_LABEL)).toBe(FAILURE_EXIT_CODE)
+			expect(apply_label).not.toHaveBeenCalled()
+			expect(post_comment).not.toHaveBeenCalled()
+		},
+	)
 
 	it('refuses an issue it cannot read', async () => {
 		read_issue.mockResolvedValueOnce(undefined)

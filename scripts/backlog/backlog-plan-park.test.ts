@@ -1,6 +1,10 @@
 import type { EpicChild } from '#scripts/epic/epic-graph'
 import { epic_report } from '#scripts/epic/epic-report'
-import { NEEDS_DECISION_LABEL, RUN_STALLED_LABEL } from '#scripts/issue/issue-labels'
+import {
+	NEEDS_DECISION_LABEL,
+	RUN_MANUAL_LABEL,
+	RUN_STALLED_LABEL,
+} from '#scripts/issue/issue-labels'
 import { describe, expect, it } from 'vitest'
 import { backlog_fixture } from './backlog-fixture'
 import { backlog_plan, type PlanContext } from './backlog-plan'
@@ -11,6 +15,9 @@ import { backlog_plan, type PlanContext } from './backlog-plan'
 
 const DECISION_CHILD = 901
 const STALLED_CHILD = 902
+const MANUAL_CHILD = 903
+const FOREIGN_CHILD = 904
+const OTHER_REPO = 'owner/elsewhere'
 
 const CONTEXT: PlanContext = {
 	repo: backlog_fixture.REPO,
@@ -27,7 +34,12 @@ function person_section(): string {
 		{
 			runnable: [],
 			time: [],
-			human: [child(DECISION_CHILD, NEEDS_DECISION_LABEL), child(STALLED_CHILD, RUN_STALLED_LABEL)],
+			human: [
+				child(DECISION_CHILD, NEEDS_DECISION_LABEL),
+				child(STALLED_CHILD, RUN_STALLED_LABEL),
+				child(MANUAL_CHILD, RUN_MANUAL_LABEL),
+				{ ...child(FOREIGN_CHILD, RUN_MANUAL_LABEL), repo: OTHER_REPO },
+			],
 		},
 		[],
 	)
@@ -47,6 +59,15 @@ describe('what a parked child is waiting on a person for', () => {
 		expect(person_section()).toContain(
 			`${backlog_fixture.cite(STALLED_CHILD)} ${backlog_plan.UNTRIAGED_MARK}  — \`${RUN_STALLED_LABEL}\``,
 		)
+	})
+
+	// joshuafolkken/kit#9234: the row says how a person starts the child.
+	it('names run:manual and the command on the child a person starts', () => {
+		expect(person_section()).toContain(`run:manual — a person starts it: fullrun #${MANUAL_CHILD}`)
+	})
+
+	it('names the repository in the command for a child in another one', () => {
+		expect(person_section()).toContain(`it: fullrun ${OTHER_REPO}#${FOREIGN_CHILD}`)
 	})
 
 	it('keeps needs-decision out of the heading the stalled rows sit under', () => {

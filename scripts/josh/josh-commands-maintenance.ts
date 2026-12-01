@@ -52,6 +52,9 @@ const MAINTENANCE_COMMANDS: Record<string, CommandEntry> = {
 		description: 'Check pnpm overrides for drift',
 		category: 'Maintenance',
 		reference: ['[--save] [--diff <base>[...<head>]]', 'developer', ['files']],
+		// `--diff` compares against git and writes nothing; `--save` writes the snapshot.
+		read_only_flags: ['--diff'],
+		write_flags: ['--save'],
 		usage: {
 			examples: [
 				{ arguments: '', note: 'verify overrides unchanged' },

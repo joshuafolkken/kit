@@ -1,7 +1,8 @@
+import { lane_paused_text } from '#scripts/lane/lane-paused-text'
 import { run_board_fit } from './run-board-fit'
 import { run_board_labels } from './run-board-labels'
 import type { BoardRow } from './run-board-layout'
-import { run_board_pause } from './run-board-pause'
+import { run_board_pause_words } from './run-board-pause-words'
 
 // A row's title and the reason it makes room for — pure. A title is cut to the title column; a row
 // that says why it waits, or draws a tail, keeps its line on a narrow pane, its title giving up the
@@ -30,7 +31,7 @@ const WHOLE_TAIL_STATES: ReadonlySet<string> = new Set(['stopped', 'parked', 'hu
 function has_short_reason(row: BoardRow): boolean {
 	const is_linked = row.state !== 'parked' && row.reason?.evidence_url !== undefined
 
-	return is_linked || row.reason?.tail === run_board_pause.FALLBACK
+	return is_linked || row.reason?.tail === run_board_pause_words.FALLBACK
 }
 
 function keeps_tail(row: BoardRow): boolean {
@@ -61,11 +62,21 @@ function columns_cut(text: string, columns: number): string {
 	return `${kept}${ELLIPSIS}`
 }
 
+// The reason's tail, ` — paused since 01:28 by lane:pause` after it where its holder's lane is paused,
+// in this board's local time (joshuafolkken/kit#9182).
+function tail_of(reason: BoardRow['reason']): string | undefined {
+	const { tail, paused } = reason ?? {}
+
+	if (paused === undefined) return tail
+
+	return `${tail ?? ''} — ${lane_paused_text.paused_text(paused.since_ms, paused.by)}`
+}
+
 // The row's reason as it follows the title — what a waiting row waits on there, or why a parked or
 // withdrawn row ended — with `cut` columns given up at its end, which then ends on an ellipsis; at
 // least the ellipsis is left.
 function reason_text(row: BoardRow, cut = 0): string | undefined {
-	const text = row.reason?.tail
+	const text = tail_of(row.reason)
 
 	if (text === undefined || cut === 0) return text
 

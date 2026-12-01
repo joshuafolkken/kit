@@ -25,6 +25,7 @@ interface FakeTable {
 function probes_over(table: FakeTable, signalled: Array<number>): ReapProbes {
 	return {
 		matching: () => [...table.matching],
+		recorded: () => [],
 		children_of: (pid) => table.children[pid] ?? [],
 		parent_of: (pid) => table.parents[pid],
 		terminate: (pid) => {

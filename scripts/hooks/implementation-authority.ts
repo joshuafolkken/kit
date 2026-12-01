@@ -17,7 +17,7 @@ import { step_zero_notice } from './step-zero-notice'
 const HANDOFF =
 	' Implementation refused before execution. Record the plan with issue:plan or issue:comment and hand it to lane:dispatch; repeating the request does not grant authority.'
 const UNKNOWN =
-	' Cannot verify the write targets of this shell or patch input. Use explicit Edit/Write paths for operational records, or hand implementation to a worker lane.'
+	' Cannot verify the write targets of this shell or patch input. Use explicit Edit/Write paths for operational records, or hand implementation to a worker lane; a producer deletes one file in its own worktree with `pnpm josh git:remove <path>`.'
 
 const MATCHED = ' Matched rule: '
 
@@ -94,16 +94,14 @@ function dispatch_id(transcript_path: string, agent_id: string): string | undefi
 	return parsed.data?.toolUseId
 }
 
-// **A session's no-filing declaration grants what the phrase would** (joshuafolkken/kit#9076), read
-// after the dispatching prompt's own words: the declaration's end refuses even though it says no
-// filing, the phrase itself still grants, and an explicit filing instruction wins for its own reply
-// without ending the declaration (`no-filing-declaration.ts`).
+// **A session's no-filing declaration grants what the phrase would** (joshuafolkken/kit#9076), unless
+// the dispatching prompt ends it: the end refuses even though it says no filing. A filing instruction
+// in that prompt does not revoke the declaration's grant (joshuafolkken/kit#9224) — the consultation
+// session files, never the producer, and one prompt can ask for both.
 function is_granted(prompt: string, transcript_path: string): boolean {
 	if (no_filing_declaration.is_ending(prompt)) return false
-	if (unasked_filing.is_no_filing(prompt)) return true
-	if (unasked_filing.is_instructed(prompt)) return false
 
-	return no_filing_declaration.is_declared(transcript_path)
+	return unasked_filing.is_no_filing(prompt) || no_filing_declaration.is_declared(transcript_path)
 }
 
 function is_no_filing_production(raw_payload: string): boolean {
@@ -160,12 +158,50 @@ function is_frozen_install(command: string): boolean {
 	return command.trim().replaceAll(/[ \t]+/gu, ' ') === FROZEN_INSTALL
 }
 
-// A granted producer's checkpoint or frozen install in its own worktree (`producer-checkpoint.ts`).
+// **A granted producer adds the dependencies the person approved by name** (joshuafolkken/kit#9217;
+// the record: `no-filing-declaration.ts`). Every word is checked, so a chain, redirect or substitution
+// never passes. A version is digits or a dist-tag word only: `ws@npm:other` or a URL would install
+// another package under the approved name, and `ws@..` or `ws@1.tgz` could name a local one.
+const ADD_FLAGS: ReadonlySet<string> = new Set(['-D', '--save-dev'])
+const PACKAGE_SPEC = /^(@?[^@]+)(?:@(?:[\^~]?\d[\d.]*|[a-z]+))?$/u
+
+function added_specs(command: string): Array<string> {
+	const [program, verb, ...words] = command.trim().split(/[ \t]+/u)
+	if (program !== 'pnpm' || verb !== 'add') return []
+
+	return words.filter((word) => !ADD_FLAGS.has(word))
+}
+
+function is_approved_add(command: string, raw_payload: string): boolean {
+	const specs = added_specs(command)
+	const call = SUBAGENT_CALL_SCHEMA.safeParse(json_value.parse_or_undefined(raw_payload))
+	if (specs.length === 0 || !call.success) return false
+	const approved = no_filing_declaration.approved_packages(call.data.transcript_path)
+
+	return specs.every((spec) => approved.has(PACKAGE_SPEC.exec(spec)?.[1] ?? ''))
+}
+
+// A granted producer's checkpoint, frozen install or approved add in its own worktree
+// (`producer-checkpoint.ts`).
 function is_producer_work(raw_payload: string, cwd: string): boolean {
 	const command = time_shell.bash_command(hook_tool_payload.parse(raw_payload)?.tool_input)
-	if (!producer_checkpoint.allows(command) && !is_frozen_install(command)) return false
+	const is_allowed =
+		producer_checkpoint.allows(command) ||
+		is_frozen_install(command) ||
+		is_approved_add(command, raw_payload)
 
-	return is_producer_worktree_shell(raw_payload, cwd)
+	return is_allowed && is_producer_worktree_shell(raw_payload, cwd)
+}
+
+// **A refused install names the one form that passes** (joshuafolkken/kit#9280): a producer whose
+// install carried a log redirect and a chain read only the hand-off, and stopped for a person.
+const INSTALL = /\bpnpm\s+install\b/u
+const INSTALL_ALONE = ` A producer installs its worktree's locked dependencies with \`${FROZEN_INSTALL}\` as the whole command: no other argument, \`cd\`, chain, pipe or redirect.`
+
+function install_hint(raw_payload: string, cwd: string): string {
+	const command = time_shell.bash_command(hook_tool_payload.parse(raw_payload)?.tool_input)
+
+	return INSTALL.test(command) && is_producer_worktree_shell(raw_payload, cwd) ? INSTALL_ALONE : ''
 }
 
 function unverified_rule(raw_payload: string, cwd: string): string | undefined {
@@ -192,9 +228,13 @@ function reason(
 	const rule = unverified_rule(raw_payload, context.cwd)
 	if (rule === undefined) return undefined
 
-	return `${scope}${HANDOFF}${UNKNOWN}${MATCHED}${rule}.`
+	return `${scope}${HANDOFF}${UNKNOWN}${MATCHED}${rule}.${install_hint(raw_payload, context.cwd)}`
 }
 
-const implementation_authority = { is_producer_worktree_shell, reason }
+function is_producer(agent_type: string): boolean {
+	return PRODUCERS.has(agent_type)
+}
+
+const implementation_authority = { is_producer, is_producer_worktree_shell, reason }
 
 export { implementation_authority }

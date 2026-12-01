@@ -3,12 +3,15 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { environment_file_fixture } from '#ports/environment-file-fixture'
 import { josh_environment_file } from '#scripts/josh/josh-environment-file'
+import { TSX_ENTRY_TEST_TIMEOUT_MS } from '#scripts/lib/timeouts'
 import type { LaunchResult } from '#scripts/run/detached-launch'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PreflightResult } from './backlog-preflight'
 import { backlogrun_cli, type BacklogrunPorts } from './backlogrun-cli'
 import type { StartResult } from './backlogrun-launch'
 import type { StopReport } from './backlogrun-stop'
+
+vi.setConfig({ testTimeout: TSX_ENTRY_TEST_TIMEOUT_MS })
 
 const DIRECTORY = environment_file_fixture.make_project_directory('kit-backlogrun-environment-')
 const ORIGINAL_DIRECTORY = process.cwd()

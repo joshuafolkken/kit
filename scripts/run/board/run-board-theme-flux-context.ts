@@ -25,7 +25,7 @@ const DAY_MINUTES = 1440
 const CLOCK_DIGITS = 2
 const LAG_SHARE = 0.4
 const LAG_ROWS = 27
-// A trail runs on the gap row just above its rule.
+// A trail runs on the gap row just above its rule, or above the rules stacked right over it.
 const TRAIL_GAP_ABOVE = 1
 const GAUGE_LAMPS = GEOMETRY.green_rows + AMBER_ROWS + 1
 // The flashes and the sparks of a typed line: its burst comes back every 1.8 s.
@@ -181,13 +181,23 @@ function rows_of(layout: ThemeLayout): Pick<FluxContext, 'all_rows' | 'area_rows
 	}
 }
 
-// The two gaps the trails run along: the one above the THROUGHPUT rule (the first) and the one above
-// the LANES rule — found from kit's rules, so with no lane or a folded section both still run.
-function trail_rows_of(api: ThemeApi): Array<number> {
-	const [first] = rule_rows_of(api)
-	const lanes = run_board_theme_rules.lanes_rule_at(api.layout, api.board)
+// The gap above rule `y`: folded sections' rules stack with no blank between them, so above the topmost
+// of the rules stacked on it (joshuafolkken/kit#9228).
+function gap_above(rule_rows: ReadonlyArray<number>, y: number): number {
+	const above = y - TRAIL_GAP_ABOVE
 
-	return [first, lanes].filter((y) => y !== undefined).map((y) => y - TRAIL_GAP_ABOVE)
+	return rule_rows.includes(above) ? gap_above(rule_rows, above) : above
+}
+
+// The gaps the trails run along: the one above the THROUGHPUT rule (the first) and the one above the
+// LANES rule, one where they are the same — found from kit's rules, so with no lane or a folded
+// section both are still found.
+function trail_rows_of(api: ThemeApi): Array<number> {
+	const rule_rows = rule_rows_of(api)
+	const lanes = run_board_theme_rules.lanes_rule_at(api.layout, api.board)
+	const rules = [rule_rows[0], lanes].filter((y) => y !== undefined)
+
+	return [...new Set(rules.map((y) => gap_above(rule_rows, y)))]
 }
 
 function context_of(api: ThemeApi): FluxContext {

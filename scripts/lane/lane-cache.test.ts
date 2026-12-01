@@ -80,6 +80,38 @@ describe("seeding a lane's verification caches", () => {
 	})
 })
 
+describe('a seeded eslint cache never outlives a rule or config change', () => {
+	// ESLint decides reuse by comparing each entry's stored hashes with the current config's, so a
+	// copy that kept every non-path value exactly still misses once a rule or the config changes.
+	it('rebases only paths and keeps the config and result hashes byte for byte', () => {
+		function entry(root: string): unknown {
+			return {
+				key: path.join(root, 'a.ts'),
+				value: { hashOfConfig: 'config-hash', meta: { hash: 'result-hash' } },
+			}
+		}
+
+		writeFileSync(path.join(SOURCE, ESLINT_CACHE_FILE), JSON.stringify([entry(SOURCE)]))
+		lane_cache.seed_caches(SOURCE, DESTINATION)
+
+		const copied: unknown = JSON.parse(
+			readFileSync(path.join(DESTINATION, ESLINT_CACHE_FILE), 'utf8'),
+		)
+
+		expect(copied).toStrictEqual([entry(DESTINATION)])
+	})
+
+	it('leaves a stale destination untouched when the source cache is malformed', () => {
+		writeFileSync(path.join(SOURCE, ESLINT_CACHE_FILE), '{not json')
+		writeFileSync(path.join(DESTINATION, ESLINT_CACHE_FILE), '[]')
+
+		expect(() => {
+			lane_cache.seed_caches(SOURCE, DESTINATION)
+		}).not.toThrow()
+		expect(readFileSync(path.join(DESTINATION, ESLINT_CACHE_FILE), 'utf8')).toBe('[]')
+	})
+})
+
 describe('continuous lane cache sharing', () => {
 	it('continuously shares each declared portable cache', () => {
 		for (const cache_file of GATE_CACHE_FILES) source_cache(cache_file, `shared:${cache_file}`)

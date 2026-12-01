@@ -6,6 +6,34 @@ ignorePaths:
   # lane titles cut short and contributors' names included (#8917).
   - "scripts/run/board/__snapshots__/run-board-theme-host-frame.ans"
 words:
+  # The browser sound store's tests run over the fake-indexeddb package, and their file names it.
+  - indexeddb
+  # A keyboard's letter rows, where the served page places the demo keys' buttons (#9182).
+  - qwertyuiop
+  - asdfghjkl
+  - zxcvbnm
+  # The served page's fonts, ARIA roles and attributes, CSS unit, xterm.js renderer addon, and the
+  # `styleText` stand-in's SGR format and hex colour form (#9182).
+  - Menlo
+  - Consolas
+  - Segoe
+  - haspopup
+  - menuitemradio
+  - menuitemcheckbox
+  - inputmode
+  - vmin
+  - webgl
+  - wcwidth
+  # The emoji sequence of a digit, VS16 and the enclosing keycap mark, one the served board's width
+  # provider joins into one grapheme.
+  - keycap
+  - overlined
+  - RRGGBB
+  # Cloudflare's quick-tunnel domain, a served board's default allowed name (#9232).
+  - trycloudflare
+  # git subcommands that may write, named by the bash-revert review record (#9214).
+  - mergetool
+  - rerere
   # The MAGI board's third computer, and the skynet board's listing that rescans the target (#8917).
   - balthasar
   - rescans
@@ -338,6 +366,8 @@ words:
   # git's own name for the `--numstat` diff format — added/deleted line counts per file, tab-delimited.
   # `josh split:assess` reads it to size a change (joshuafolkken/kit#2218).
   - numstat
+  # Able to be split: a branch `josh split:assess` answers `split` for, in a review record (#9258).
+  - splittable
   # What `josh review:attest` calls a review that read a checkout other than the one it was briefed
   # on (joshuafolkken/kit#1522). cspell derives "targeted" but not the "mis-" compound.
   - mistargeted

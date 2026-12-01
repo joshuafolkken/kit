@@ -311,13 +311,26 @@ const WORKFLOW_COMMANDS: Record<string, CommandEntry> = {
 		reference: ['<name> <what>', 'automation', ['git']],
 		usage: { examples: [{ arguments: 'theme "colors"' }] },
 	},
+	// A no-filing producer's file deletion (joshuafolkken/kit#9219): the producer hook refuses `rm` and
+	// `git rm`, so one named file is removed by a command that checks its target (`git-remove.ts`).
+	'git:remove': {
+		script: 'scripts/git/git-remove-main.ts',
+		description: 'Delete one file inside this linked worktree for the next WIP checkpoint',
+		category: 'Workflow',
+		reference: ['<path>', 'automation', ['git']],
+		usage: { examples: [{ arguments: 'src/unused.ts' }] },
+	},
 	// The standing part of a no-filing producer's brief, so the main line writes only the goal and the
 	// investigation conclusion — and cannot write its own wish to run the tests into it.
 	'producer:brief': {
 		script: 'scripts/agent/producer-brief-main.ts',
 		description: 'Print the standing part of a no-filing producer brief for wip/<name>',
 		category: 'Workflow',
-		reference: ['<name> [--tests-now-quote <words>]', 'automation', ['none']],
+		reference: [
+			'<name> [--tests-now-quote <words> | --finish-quote <words> [--carry]]',
+			'automation',
+			['none'],
+		],
 		usage: {
 			examples: [
 				{ arguments: 'theme', note: 'tests, the gate and the review wait for the finish' },
@@ -331,6 +344,16 @@ const WORKFLOW_COMMANDS: Record<string, CommandEntry> = {
 					names: ['--tests-now-quote <words>'],
 					description:
 						"the user's own words asking for the tests and the gate now; anything else is refused.",
+				},
+				{
+					names: ['--finish-quote <words>'],
+					description:
+						"the user's own words calling for the finish; anything else is refused. Without --carry the finish hands the branch over unverified.",
+				},
+				{
+					names: ['--carry'],
+					description:
+						'after --finish-quote: the finish runs the whole-tree gate and the review and records the verdict for the run.',
 				},
 			],
 		},

@@ -23,7 +23,7 @@ const EMOJI_ROWS = String.raw`
 📌,--,info
 🏠,--,info
 ⌛,--,info
-🪢,--,info
+🎀,--,info
 🚨,P1,alert
 🔺,P2,caution
 ✨,FT,info,**
@@ -92,8 +92,9 @@ const EMOJI_ROWS = String.raw`
 💭,SS,info
 🚧,BL,alert,##
 🔒,LC,caution
-🪫,LO,caution,[_
+🔋,LO,caution,[_
 📰,NS,info
+👤,MN,info
 🔏,HM,info
 🔑,AU,info,O-
 🐰,CR,info

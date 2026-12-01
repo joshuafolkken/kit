@@ -327,8 +327,8 @@ pnpm josh session:lang   # run by the UserPromptSubmit hook; `ja` prints nothing
 <!-- /usage -->
 
 - Timeout 10. Read via `process.loadEnvFile` (environment wins). Unset / empty / no-`.env` resolve to `ja`; `JOSH_SESSION_LANG=en` opts into English.
-- A live `backlogrun` tells sessions to answer progress-only questions with `pnpm josh run:board --chat`, verbatim in one code block.
-- Cause questions and improvement requests require relevant state, logs and code investigation, with evidence and uncertainty explained, even with quoted board lines. Mixed questions receive both the board and explanation.
+- A live `backlogrun` tells sessions to answer progress-only questions with `pnpm josh run:board --chat`, verbatim in one code block. While no-filing is declared, `PROGRESS_RULE` (`scripts/hooks/no-filing-declaration.ts`) replaces that: the session reports its own work, and the board only when the person explicitly asks for the board.
+- Cause questions and improvement requests require relevant state, logs and code investigation, with evidence and uncertainty explained, even with quoted board lines. Mixed questions receive both the progress answer and explanation.
 - On a consultation model (Fable, Codex Astra), a prompt carrying a `run:handoff` keyword gets one line pointing at [`josh run:handoff`](./josh-commands-board.md#josh-runhandoff). It reads the stdin payload (`prompt`, `transcript_path`, `model`); Codex wires the same hook in `.codex/hooks.json`.
 - Claude Code's payload names no model, so the transcript's last assistant turn does: a session's first prompt gets no line, and only the `run:entry` refusal catches it.
 
@@ -390,6 +390,30 @@ pnpm josh usage:tee   # Claude statusLine JSON on stdin; stdout stays empty
 <!-- /usage -->
 
 Stores `{five_hour, seven_day, at}` in `~/.claude/josh/usage.json`; `CLAUDE_CONFIG_DIR` overrides `~/.claude`. An absent window is stored as `null`; absent `rate_limits` or invalid input leaves the file unchanged.
+
+### `josh subagent:stop`
+
+<!-- usage: subagent:stop -->
+
+Claude Code SubagentStop hook: refuse a producer report while its worktree has uncommitted changes (reads the SubagentStop payload on stdin).
+
+```bash
+pnpm josh subagent:stop   # run by the SubagentStop hook, the payload as JSON on stdin
+```
+
+<!-- /usage -->
+
+### `josh worktree:seed`
+
+<!-- usage: worktree:seed -->
+
+Copy the main checkout’s warm gate caches (`.eslintcache`, `.tsbuildinfo`, `.cspellcache`) into this linked worktree, so its first `josh gate` does not lint from cold (best-effort; a producer’s first step).
+
+```bash
+pnpm josh worktree:seed   # run once in a fresh `.claude/worktrees/agent-*` worktree
+```
+
+<!-- /usage -->
 
 ## Project
 
@@ -855,6 +879,20 @@ pnpm josh git:checkpoint theme "colors"
 
 **Behavior:** a no-filing producer's save point. Stages everything, commits `WIP checkpoint: <what>` with lefthook skipped, and points `wip/<name>` at the commit, so a replacement producer starts from that branch. Refuses outside a linked worktree and on the default branch. The ship refuses a checkpoint left on the tip (`scripts/git/git-checkpoint-tip.ts`).
 
+### `josh git:remove`
+
+<!-- usage: git:remove -->
+
+Delete one file inside this linked worktree for the next WIP checkpoint.
+
+```bash
+pnpm josh git:remove src/unused.ts
+```
+
+<!-- /usage -->
+
+**Behavior:** a no-filing producer's file deletion; the producer hook refuses `rm` and `git rm`. Unlinks one named regular file, tracked or not, and the next `josh git:checkpoint` stages the deletion. Refuses outside a linked worktree, on the default branch, and for a wildcard, a directory, a missing path, git metadata, or a path whose entry or resolved target lies outside the worktree.
+
 ### `josh producer:brief`
 
 <!-- usage: producer:brief -->
@@ -869,6 +907,8 @@ pnpm josh producer:brief theme --tests-now-quote "テストと gate も"   # the
 **Options:**
 
 - `--tests-now-quote <words>` — the user's own words asking for the tests and the gate now; anything else is refused.
+- `--finish-quote <words>` — the user's own words calling for the finish; anything else is refused. Without --carry the finish hands the branch over unverified.
+- `--carry` — after --finish-quote: the finish runs the whole-tree gate and the review and records the verdict for the run.
 
 <!-- /usage -->
 

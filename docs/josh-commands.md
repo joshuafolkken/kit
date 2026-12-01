@@ -180,10 +180,11 @@ The totals: code and comment lines and the comment ratio under `scripts/` (non-t
 
 - **A ratchet, and a step of [`josh gate`](#josh-gate)**: exits `1` when a total grew past the merge-base's; the only way up is `--accept --reason "<why>"`, once — `josh ship` re-records a later growth of a total the approval names. History: `docs/maintainers/josh-commands-rationale.md` → "`josh metrics`' totals".
 - A declared growth: a lane declares the totals its Issue grows with `--expect` (repeatable) before its first gate. A growth within the declaration passes; one past it, or of a total it does not name, still stops `josh gate`. `--accept` and the ship's re-record never lower it.
+- A finished `wip/<name>` with no issue records in `wip-<name>.json`, and that record is exact: less growth fails as more does, nothing re-records it, and a new `--accept` on the wip branch replaces it. Steps: [Hand the branch to a run](how-to/land-a-wip-branch.md#hand-the-branch-to-a-run).
 - **kit only**: a consumer's gate leaves the step out.
 - The prose density is held too, over `README.md`, `docs/`, `prompts/` and `.claude/skills/`. It counts paragraphs over 400 characters, and bold spans beyond the first in each section.
 - Code lines are lint's own `max-lines` count (one lower than `josh lines` on a `#!` file); a comment line is any other non-blank line.
-- **Durations** fail past +10% of this machine's baseline; the gate and unit durations only warn where another lane worked or the load average passed the cores during most of the gates measured; a gate times no startup — `docs/maintainers/josh-commands-rationale.md` → "`josh metrics`' durations".
+- **Durations** fail past +10% of this machine's baseline; the gate and unit only warn where most gates measured (none from a cold lint cache) ran under load, too few are recent and slow, or none of those is this lane's; a gate times no startup — `docs/maintainers/josh-commands-rationale.md` → "`josh metrics`' durations".
 
 Detail: `docs/maintainers/josh-commands-rationale.md` → "`josh metrics` in detail".
 
@@ -1094,12 +1095,12 @@ The run keeps the environment it started with, so this writes an override onto t
 
 - The next lane allocation uses the new limit. Raising it writes a `lane-limit` event: a running `backlog:drive` asks for work on its next tick, seconds later, to fill the freed lanes, and the parent's `run:progress --wait` watcher wakes within ten seconds.
 - Lowering it stops no running child; a lane that finishes is not refilled.
-- The lanes in use are the open lane work trees whose child is working, or whose process probe did not answer. A stopped lane keeps its tree and changes; its port seat becomes free once its owned processes and listeners are gone.
+- The lanes in use are the open lane work trees whose child is working, or whose process probe did not answer. A single run's lane is not counted; its port seat is. A stopped lane keeps its tree and changes; its port seat becomes free once its owned processes and listeners are gone.
 - Every dispatch atomically acquires a seat and updates `.env` and the child's environment before starting. Kept trees are prioritized within the same free-seat limit as fresh launches.
 - A live or suspended lane child or listener keeps its seat; idle shells and portless helpers do not. Unreadable process ownership or ports block allocation with a reason. A saved `.env` seat alone is no reservation, so older stopped trees need no manual cleanup.
 - A lane whose child and every process under it are stopped (`lane:pause`, `kill -STOP`) is not counted either; `lane:resume` continues it in place, and it is counted again.
 - `run:board` leads the waiting row with `🧵 <used>/<limit>`; it counts the lanes in use, some of which (an earlier run's) may have no board row.
-- The limit counts lanes, not memory or usage: the driver opens no lane under memory pressure or a Claude usage limit, and `run:board` leads the waiting row with `🧠` or `🪫 <reset>` (`🔑 <recheck>` where an authentication failure holds it).
+- The limit counts lanes, not memory or usage: the driver opens no lane under memory pressure or a Claude usage limit, and `run:board` leads the waiting row with `🧠` or `🔋 <reset>` (`🔑 <recheck>` where an authentication failure holds it).
 - A limit above the nine port seats is counted at the seats, as `JOSH_LANE_LIMIT` is; a value that is not a positive integer is refused.
 - With no run in progress, the command refuses and points at `JOSH_LANE_LIMIT`.
 - `--reset` returns to the run's start `JOSH_LANE_LIMIT`, even if `.env` changed. A crashed run's start limit is ignored.

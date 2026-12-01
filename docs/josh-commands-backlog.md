@@ -196,7 +196,7 @@ Steps 1–2 stop on refusal. Steps 3–7 report problems, including duplicates w
    `- 行を増やさない: <理由>` passes it as well. `backlog:next` warns on such an offered issue and offers it anyway.
 4. For another repository, confirm `## Origin` names the originating issue (`owner/repo#N` or a URL). Refuse when it does not. Then, for any target, read the number a `- 実施可能条件: #<PR> のマージ後 <K> マージ` line cites there and refuse when it is an issue rather than a pull request, naming the merged pull request that closed it (this repository only); an unreadable number passes.
    The issue form, `#<issue> を閉じる PR のマージ後 <K> マージ`, is not read: it waits on the pull request that closes the issue, for a follow-up filed before that pull request exists.
-5. Print the `auto-ok` decision: the body's `- 人の判断: 不要` applies it and `- 人の判断: 要` does not; some labels and `--no-auto-ok` withhold it. An opted-in issue with neither `run:lane` nor `run:solo` is refused. A `run:handoff` `fullrun` / `halfrun` / `prrun new` child's filing gets `handoff:implementing`, which withholds it.
+5. Print the `auto-ok` decision: the body's `- 人の判断: 不要` applies it and `- 人の判断: 要` does not; some labels and `--no-auto-ok` withhold it (some file `run:manual`: `labels-and-run-states.md`). An opted-in issue with neither `run:lane` nor `run:solo` is refused. A `run:handoff` `fullrun` / `halfrun` / `prrun new` child's filing gets `handoff:implementing`, which withholds it.
 6. Count the target's open issues and print `wip: <count> open in <owner/repo> · cap <cap> · <verdict>`: `within` up to the cap; past it `exempt` (route `interrupt` / `split` / `tier-a`, or `--over-cap`), else `held`, which asks the exemption question and refuses; an unreadable count warns.
 7. Run the same duplicate search as [`josh issue:scout`](#josh-issuescout) and print its report. File nothing until every title match is named in `--distinct`; a duplicate is folded into the existing issue by `issue-fold-existing.md`. A filing to another repository points `GH_REPO` at the target, so the search and the epic decision run there.
    - A `ref` candidate the body only cites, with no matching title, is shown and holds nothing.
@@ -345,6 +345,26 @@ pnpm josh issue:wip 9153 --wip review-fix
 <!-- /usage -->
 
 The one path that moves the `- 取り込むブランチ:` row after `run:handoff --wip` filed it; a running lane takes the new sha in at its next entry. A rewritten wip history (the present row's commit not an ancestor of the new one) is written with a warning: a lane that already took the old commit in keeps its changes.
+
+### `josh wip:verdict`
+
+<!-- usage: wip:verdict -->
+
+Record a finished wip branch's gate and review verdicts for the run taking it in.
+
+```bash
+pnpm josh wip:verdict --record review-fix --rounds 1
+```
+
+**Options:**
+
+- `--record <name>` — the `wip/<name>` branch (prefix optional), whose tip must be HEAD.
+- `--rounds <1|2>` — the round of the last review here.
+- `<finding>` — each finding, as `review:record` takes it.
+
+<!-- /usage -->
+
+The steps and what the run reuses: [`land-a-wip-branch.md`](how-to/land-a-wip-branch.md#hand-the-branch-to-a-run).
 
 ### `josh issue:plan`
 

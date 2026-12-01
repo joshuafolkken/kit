@@ -1,12 +1,13 @@
 import { lane_yield } from '#scripts/lane/lane-yield'
-import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
+import { run_event_kind } from '#scripts/run/event/run-event-kind'
+import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import type { ItemState } from './run-board-status'
 
 // The state each ending event leaves the child it names in. The one table both the `✅ done` section
 // (`run-board-status.ts`) and the throughput's close time (`run-board-throughput.ts`) read, so a close
 // is counted where it is drawn merged.
 
-const KIND = run_event_stream.EVENT_KIND
+const KIND = run_event_kind.EVENT_KIND
 const STATES: Readonly<Partial<Record<string, ItemState>>> = {
 	[KIND.MERGE]: 'merged',
 	// A drive-closed measurement completes its issue as a merge does (`issue-merged.ts` → `is_measured`).

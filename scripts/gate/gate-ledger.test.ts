@@ -276,6 +276,35 @@ describe('gate_ledger — the load between the ends', () => {
 	})
 })
 
+// joshuafolkken/kit#9243: a lint from an empty cache timed the cache, so its check says so.
+describe('gate_ledger — a cold lint cache', () => {
+	it('marks only a lint that ran from an absent cache', async () => {
+		reads(QUIET_BUSY, QUIET_BUSY)
+
+		const ledger_path = path.join(scratch, 'cold.jsonl')
+		const output = 'lint timing — eslint 264.7 s · cache absent'
+		const cold = { label: gate_labels.LINT_LABEL, command: '', exit_code: 0, output, elapsed_ms: 9 }
+		const results = [
+			cold,
+			{ ...cold, output: 'lint timing — eslint 1.0 s · cache present' },
+			{ ...cold, reused_at: 'then' },
+			{ ...cold, label: 'check' },
+		]
+
+		await gate_ledger.record(await gate_ledger.start(ledger_path), results, OUTCOME)
+
+		const [entry] = lane_ledger.read_entries(ledger_path)
+		const checks = entry?.kind === 'gate' ? (entry.checks ?? []) : []
+
+		expect(checks.map((check) => check.is_cold)).toStrictEqual([
+			true,
+			undefined,
+			undefined,
+			undefined,
+		])
+	})
+})
+
 // joshuafolkken/kit#4457: the since-green no-op ran no test, so it is told apart from a unit run.
 describe('gate_ledger — the unit leg no-op', () => {
 	it('records the unit leg since-green no-op as unmoved, with no fallback', async () => {

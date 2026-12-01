@@ -13,6 +13,7 @@ const ROOT = '/checkout'
 const ISSUE = '3773'
 const PENDING = 'Body edited:\n+ a new criterion'
 const BRIEFED_AT = '2026-10-14T01:00:00.000Z'
+const CARRIED_AT = '2026-10-14T01:30:00.000Z'
 const BEFORE_BRIEF = '2026-10-14T00:00:00.000Z'
 const AFTER_BRIEF = '2026-10-14T02:00:00.000Z'
 
@@ -34,6 +35,7 @@ function stub_poll(answer: WatchRecord | undefined): void {
 beforeEach(() => {
 	vi.spyOn(git_command, 'repository_root').mockResolvedValue(ROOT)
 	vi.spyOn(review_attest, 'read_pointer').mockReturnValue({ nonce: 'n', taken_at: BRIEFED_AT })
+	vi.spyOn(review_attest, 'carried_at').mockReturnValue(undefined)
 })
 
 afterEach(() => {
@@ -109,6 +111,23 @@ describe('issue_watch_gate.review_refusal', () => {
 
 		await expect(issue_watch_gate.review_refusal_here()).resolves.toContain(BRIEFED_AT)
 		expect(review_attest.read_pointer).toHaveBeenCalledWith(ROOT)
+	})
+})
+
+// joshuafolkken/kit#9236: a carried review has no brief here, so its carry is what an update outdates.
+describe('issue_watch_gate.review_refusal — a carried review', () => {
+	it('refuses an update acknowledged after the carry, not one before it', async () => {
+		vi.mocked(review_attest.read_pointer).mockReturnValue(undefined)
+		vi.mocked(review_attest.carried_at).mockReturnValue(CARRIED_AT)
+		stub_poll(record({ acknowledged_at: AFTER_BRIEF }))
+
+		await expect(issue_watch_gate.review_refusal(ROOT)).resolves.toContain(
+			`carried in at ${CARRIED_AT}`,
+		)
+
+		stub_poll(record())
+
+		await expect(issue_watch_gate.review_refusal(ROOT)).resolves.toBeUndefined()
 	})
 })
 

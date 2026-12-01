@@ -4,13 +4,13 @@ import type { BoardDisplay } from './run-board-display'
 import type { Fetch } from './run-board-fetch'
 import type { SectionKey, TerminalSize } from './run-board-fit'
 import type { FrameStore } from './run-board-frame-store'
+import { run_board_fresh_reads } from './run-board-fresh-reads'
 import type { GatherRead } from './run-board-gather'
 import type { BoardForm } from './run-board-header'
 import type { Notice } from './run-board-header-notice'
 import type { WorkerHeap } from './run-board-heap'
 import type { HitHolder } from './run-board-hit'
 import type { Icons } from './run-board-icons'
-import { run_board_idle } from './run-board-idle'
 import type { IssueCount } from './run-board-issue-count'
 import type { KeyInput } from './run-board-keys'
 import type { Lamp } from './run-board-lamp-spots'
@@ -19,8 +19,9 @@ import type { Link } from './run-board-link'
 import type { PinnedIssue } from './run-board-pinned-graphql'
 import type { GithubRateLimit } from './run-board-render-quota-github'
 import type { Repaint } from './run-board-repaint'
-import { run_board_snapshot, type Known, type SnapshotStore } from './run-board-snapshot'
+import type { Known, SnapshotStore } from './run-board-snapshot'
 import type { CueName } from './run-board-sound-cues'
+import type { BoardPlayer } from './run-board-sound-desk'
 import type { Pending } from './run-board-sound-repeat'
 import type { SoundSnapshot } from './run-board-sound-transition'
 import type { TypingSound } from './run-board-sound-typing'
@@ -48,6 +49,10 @@ interface BoardPorts {
 	// The reads off this machine a redraw draws from (`run-board-gather.ts`): a live board's come from
 	// a worker thread, so no read stops its spinner, with the GitHub reads it folded over them.
 	gather: (pace: Pace) => Promise<BoardGather>
+	// joshuafolkken/kit#9182: the redraw a live board steps by each second (`run-board-live.ts` → `watch`,
+	// which needs one): a terminal's is `run-board-tick.ts`'s, a browser's `run-board-tick-shown.ts`'s —
+	// the half of it that draws a posted round.
+	tick?: Tick | undefined
 	// The gather worker's heap, which only `--timing` reads (`run-board-heap.ts`); none where no worker
 	// gathers.
 	worker_heap?: WorkerHeap | undefined
@@ -103,6 +108,9 @@ interface BoardPorts {
 	footer?: ReadonlyArray<string> | undefined
 	// The keyboard a live board folds its sections from (`run-board-keys.ts`); none where nobody types.
 	keys?: KeyInput | undefined
+	// joshuafolkken/kit#9182: where the board's sounds are played; none, this machine
+	// (`run-board-sound-desk.ts`).
+	player?: BoardPlayer | undefined
 	// The sections a person folded, read at every redraw; none where the frame folds nothing.
 	folded?: (() => ReadonlySet<SectionKey>) | undefined
 	// When a live board opened: a plan read before it is a saved one, drawn faint (joshuafolkken/kit#8219).
@@ -149,11 +157,16 @@ interface BoardPorts {
 // drawing.
 type Pace = 'background' | 'settled'
 
+// One redraw: the state after it, its frame written through `ports`.
+type Tick = (state: BoardState, ports: BoardPorts, pace?: Pace) => Promise<BoardState>
+
 // The last reads off this machine, then what the board folds over them — the data a redraw draws
 // from, apart from what the frame itself keeps between redraws (`BoardView`).
 interface BoardData extends GatherRead {
 	// The start of the run the plan state was built for, so a run that begins draws nothing of the last.
 	run_started_ms: number | undefined
+	// The start the same run was drawn from before its start moved (`run-board-claimed.ts`).
+	starting_ms?: number | undefined
 	plan: BoardPlan | undefined
 	// The titles and labels drawn before this board's first plan lands — the last board's snapshot.
 	known: Known
@@ -261,10 +274,10 @@ type BoardGather = GatherRead & {
 const FRESH_DATA: BoardData = {
 	local: undefined,
 	read_ms: undefined,
-	idle_since: run_board_idle.NO_IDLE,
+	idle_since: run_board_fresh_reads.NO_IDLE,
 	run_started_ms: undefined,
 	plan: undefined,
-	known: run_board_snapshot.NO_KNOWN,
+	known: run_board_fresh_reads.NO_KNOWN,
 	plan_fetch: undefined,
 	attempted_ms: undefined,
 	fetched_ms: undefined,
@@ -319,4 +332,5 @@ export type {
 	FetchKey,
 	Pace,
 	StallStage,
+	Tick,
 }

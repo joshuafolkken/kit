@@ -1,0 +1,174 @@
+import { describe, expect, it, vi } from 'vitest'
+import { run_board_keys, type KeyInput } from './run-board-keys'
+import { run_board_paint } from './run-board-paint'
+import type { BoardPorts } from './run-board-state'
+import { run_board_tick_shown } from './run-board-tick-shown'
+import {
+	run_board_web_ports,
+	type Page,
+	type PageStats,
+	type WebBoard,
+} from './run-board-web-ports'
+import type { Hello } from './run-board-wire-message'
+
+// joshuafolkken/kit#9182: the ports a browser's board is watched through — the page's terminal, keys,
+// buttons, links and stats, no read of its own, and the posted round drawn by the shown tick.
+
+const COLUMNS = 120
+const ROWS = 40
+const WEB = 'https://github.com/joshuafolkken/kit'
+const DRAWN_MS = 5
+const HELLO: Hello = {
+	type: 'hello',
+	version: 2,
+	seq: 0,
+	launch: { theme: '', icons: undefined, sound: false, folded: [] },
+}
+
+interface Watched {
+	board: WebBoard
+	ports: BoardPorts
+	written: Array<string>
+	typed: Array<(data: string) => void>
+}
+
+function stats_spy(): PageStats {
+	return {
+		message: vi.fn(),
+		round: vi.fn(),
+		tick: vi.fn(),
+		pong: vi.fn(),
+		key: vi.fn(),
+		frame: vi.fn(),
+	}
+}
+
+function watched(stats?: PageStats): Watched {
+	const written: Array<string> = []
+	const typed: Array<(data: string) => void> = []
+	const page: Page = {
+		terminal: {
+			cols: COLUMNS,
+			rows: ROWS,
+			write: (data) => {
+				written.push(data)
+			},
+			onData: (listener) => {
+				typed.push(listener)
+			},
+			onBinary: vi.fn(),
+			unicode: { activeVersion: '6', register: vi.fn() },
+		},
+		socket_url: 'ws://127.0.0.1/socket',
+		store: { key: 'josh-run-board', version: 1 },
+		notice: vi.fn(),
+		stopped: vi.fn(),
+		open: vi.fn(),
+		state: vi.fn(),
+		stats,
+	}
+	const pressed = { flip: undefined, show: undefined, toggle: undefined }
+	const board: WebBoard = {
+		page,
+		hello: HELLO,
+		rounds: { take: vi.fn(), gather: vi.fn() },
+		pressed,
+	}
+
+	return { board, ports: run_board_web_ports.ports_of(board, undefined), written, typed }
+}
+
+// The page's keys and buttons, as the board reads them.
+function keys_of(ports: BoardPorts): KeyInput {
+	if (ports.keys === undefined) throw new Error('the page hands the board no keys')
+
+	return ports.keys
+}
+
+describe('run_board_web_ports — the page’s screen', () => {
+	it('writes to the page’s terminal at its size, in 24-bit colour', () => {
+		const { ports, written } = watched()
+
+		ports.write('frame')
+
+		expect(written).toStrictEqual(['frame'])
+		expect(ports.size?.()).toStrictEqual({ columns: COLUMNS, rows: ROWS })
+		expect(ports.color_depth?.()).toBe(run_board_paint.RGB_COLOR_DEPTH)
+		expect(ports.tick).toBe(run_board_tick_shown.tick)
+	})
+
+	it('reads nothing: a read is the server’s', async () => {
+		const { ports } = watched()
+
+		await expect(ports.read_plan({ issues: [], only: false })).rejects.toThrow(/reads nothing/u)
+	})
+})
+
+describe('run_board_web_ports — the page’s keys and buttons', () => {
+	it('hands the board the keys typed, Ctrl-C taken out, each told to the stats', () => {
+		const stats = stats_spy()
+		const { ports, typed } = watched(stats)
+		const keys: Array<string> = []
+
+		keys_of(ports).listen((chunk) => {
+			keys.push(chunk)
+		})
+		for (const listener of typed) listener(`a${run_board_keys.CTRL_C}`)
+		for (const listener of typed) listener(run_board_keys.CTRL_C)
+
+		expect(keys).toStrictEqual(['a'])
+		expect(stats.key).toHaveBeenCalledTimes(2)
+	})
+
+	it('keeps what the board hands the buttons and tells the page what they show', () => {
+		const { board, ports } = watched()
+		const flip = vi.fn()
+
+		const { sound, shown } = keys_of(ports).controls ?? {}
+
+		sound?.(flip)
+		shown?.('wopr', true, undefined)
+
+		expect(board.pressed.flip).toBe(flip)
+		expect(board.page.state).toHaveBeenCalledWith({ theme: 'wopr', demo: true, effect: '' })
+	})
+
+	it('tells the sound button the switch it saved', () => {
+		const { board, ports } = watched()
+
+		// A browser that refuses the storage still tells the button.
+		vi.stubGlobal('localStorage', undefined)
+		keys_of(ports).store?.save_sound?.(true)
+		vi.unstubAllGlobals()
+
+		expect(board.page.state).toHaveBeenCalledWith({ sound: true })
+	})
+})
+
+describe('run_board_web_ports — links and stats', () => {
+	it('opens a web address in the page, and nothing else', async () => {
+		const { board, ports } = watched()
+
+		await ports.open_url?.(WEB)
+		await ports.open_url?.('file:///etc/hosts')
+
+		expect(board.page.open).toHaveBeenCalledExactlyOnceWith(WEB)
+	})
+
+	it('times nothing without `?stats`', () => {
+		expect(watched().ports.time_draw).toBeUndefined()
+	})
+
+	it('tells the stats each frame turned and each tick, and times no other draw', () => {
+		const stats = stats_spy()
+		const time = watched(stats).ports.time_draw
+		const now = vi.spyOn(performance, 'now').mockReturnValueOnce(0).mockReturnValueOnce(DRAWN_MS)
+
+		expect(time?.('turn', () => 'drawn')).toBe('drawn')
+		expect(time?.('view', () => 'kept')).toBe('kept')
+
+		expect(stats.frame).toHaveBeenCalledWith(DRAWN_MS)
+		expect(stats.tick).not.toHaveBeenCalled()
+		now.mockRestore()
+	})
+})

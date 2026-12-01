@@ -1,5 +1,9 @@
 import { git_gh_command } from '#scripts/gh/git-gh-command'
-import { AUTO_OK_LABEL, HANDOFF_IMPLEMENTING_LABEL } from '#scripts/issue/issue-labels'
+import {
+	AUTO_OK_LABEL,
+	HANDOFF_IMPLEMENTING_LABEL,
+	RUN_MANUAL_LABEL,
+} from '#scripts/issue/issue-labels'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { WorkflowHandoff } from './run-handoff-args'
 import { run_handoff_release } from './run-handoff-release'
@@ -49,6 +53,16 @@ describe('run_handoff_release.release — a hand-off child whose own filing is r
 		expect(remove).toHaveBeenCalledWith(ISSUE, HANDOFF_IMPLEMENTING_LABEL)
 		expect(apply).toHaveBeenCalledWith(ISSUE, AUTO_OK_LABEL)
 		expect(line).toContain('auto-ok: applied')
+	})
+
+	it('lifts only handoff:implementing from an issue a person starts, with no auto-ok', async () => {
+		filed([RUN_MANUAL_LABEL, HANDOFF_IMPLEMENTING_LABEL])
+		const { remove, apply } = writes()
+
+		await run_handoff_release.release(handoff(NUMBERED), HANDED_OFF)
+
+		expect(remove.mock.calls).toStrictEqual([[ISSUE, HANDOFF_IMPLEMENTING_LABEL]])
+		expect(apply).not.toHaveBeenCalled()
 	})
 
 	it('lifts the label but applies no auto-ok to a body declaring judgement is needed', async () => {

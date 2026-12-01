@@ -14,8 +14,9 @@ const ENGLISH_NON_BUG = '- Type: non-defect'
 const KEY_LITERAL = /- (?<key>\P{ASCII}[^\n:'"`]{0,15}):/gu
 const HEADING_LITERAL = /(?<!#)#{2,3} (?<heading>\P{ASCII}+)/gu
 // Text that is not the Issue body, so the table does not hold it: pull request bodies, comments a
-// command posts and park notes.
+// command posts, park notes and a hand-off brief's declaration.
 const OTHER_BODY_TEXT: ReadonlySet<string> = new Set([
+	'- 調査済み:',
 	'- 理由:',
 	'- 範囲（paths）:',
 	'- 層:',

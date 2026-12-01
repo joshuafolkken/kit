@@ -188,8 +188,9 @@ const LAUNCH_OR_SETTLE_KINDS: ReadonlySet<string> = new Set([
 ])
 
 // Whether this invocation's newest launch of the issue has not yet been settled.
-// `run:merge` is the merge event's one writer, so a child that closed without it stays running on
-// `run:board`; `run:step` reads this to point the parent at the merge. An undetermined scope owes nothing.
+// A ship records only a lane no carried run launched, so a carried child that closed without
+// `run:merge` stays running on `run:board`; `run:step` reads this to point the parent at the merge.
+// An undetermined scope owes nothing.
 function is_merge_owed(events: ReadonlyArray<RunEvent>, scope: EventScope, issue: string): boolean {
 	const newest = (scoped_events(events, scope) ?? []).findLast(
 		(event) => LAUNCH_OR_SETTLE_KINDS.has(event.kind) && names_issue(event, issue),

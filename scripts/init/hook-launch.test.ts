@@ -19,14 +19,26 @@ const AGENTS: ReadonlyArray<readonly [string, string, boolean]> = [
 	['Codex', CODEX_ROOT, false],
 ]
 
-// The four settings.json hooks, each named by its bundle under `dist/hooks`.
-const HOOKS = [PRETOOL_GUARD, 'format-edited', 'session-lang', 'stop-guard'] as const
+// The settings.json hooks, each named by its bundle under `dist/hooks`.
+const HOOKS = [
+	PRETOOL_GUARD,
+	'format-edited',
+	'session-lang',
+	'stop-guard',
+	'subagent-stop',
+] as const
 
 const make_directory = temporary_directory()
 
 function command_containing(fragment: string): string {
 	const { hooks } = claude_settings_fixture.load_settings()
-	const events = [hooks.UserPromptSubmit, hooks.PreToolUse, hooks.PostToolUse, hooks.Stop]
+	const events = [
+		hooks.UserPromptSubmit,
+		hooks.PreToolUse,
+		hooks.PostToolUse,
+		hooks.Stop,
+		hooks.SubagentStop,
+	]
 	const commands = events
 		.flatMap((matchers) => matchers ?? [])
 		.flatMap((entry) => entry.hooks.map((handler) => handler.command))
