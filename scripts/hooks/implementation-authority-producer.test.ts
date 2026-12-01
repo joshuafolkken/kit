@@ -223,6 +223,7 @@ describe('no-filing production authority — a checkpoint commit', () => {
 // joshuafolkken/kit#9195: a granted producer installs its worktree's locked dependencies.
 const DEPENDENCY_CHANGE = '`install`, a dependency change'
 const ADD_OTHER = 'pnpm add zod'
+const PLAIN_INSTALL = 'pnpm install'
 
 // An allowed command with another command around it.
 function compound(command: string): Array<[string, string]> {
@@ -242,7 +243,7 @@ describe('no-filing production authority — a frozen install', () => {
 	)
 
 	it.each([
-		['a plain install', 'pnpm install'],
+		['a plain install', PLAIN_INSTALL],
 		['an unfrozen install', 'pnpm install --no-frozen-lockfile'],
 		['a lockfile fix', 'pnpm install --frozen-lockfile --fix-lockfile'],
 		['an added dependency', ADD_OTHER],
@@ -255,6 +256,33 @@ describe('no-filing production authority — a frozen install', () => {
 
 	it.each(out_of_scope())('refuses the install %s', (_name, call) => {
 		expect(shell_at({ command: FROZEN_INSTALL, ...call })).toContain(DEPENDENCY_CHANGE)
+	})
+})
+
+// joshuafolkken/kit#9280: the call a producer stopped on, refused without naming the form that passes.
+const LOGGED_INSTALL = `${FROZEN_INSTALL} > .josh/tmp/scratch/install.log 2>&1; echo exit $?; tail -6 .josh/tmp/scratch/install.log`
+const INSTALL_ALONE = `\`${FROZEN_INSTALL}\` as the whole command`
+
+describe('no-filing production authority — a refused install', () => {
+	it.each([LOGGED_INSTALL, PLAIN_INSTALL])('names the form that passes on `%s`', (command) => {
+		const refusal = shell_at({ transcript_path: asked(), command })
+
+		expect(refusal).toContain(DEPENDENCY_CHANGE)
+		expect(refusal).toContain(INSTALL_ALONE)
+	})
+
+	it('leaves another dependency change without the install form', () => {
+		const refusal = shell_at({ transcript_path: asked(), command: ADD_OTHER })
+
+		expect(refusal).toContain(REFUSED)
+		expect(refusal).not.toContain(INSTALL_ALONE)
+	})
+
+	it.each(out_of_scope())('does not offer the install %s', (_name, call) => {
+		const refusal = shell_at({ command: LOGGED_INSTALL, ...call })
+
+		expect(refusal).toContain(REFUSED)
+		expect(refusal).not.toContain(INSTALL_ALONE)
 	})
 })
 

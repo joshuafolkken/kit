@@ -160,7 +160,9 @@ describe('producer_brief.run — the depth of the finish', () => {
 
 	it('hands the branch over unverified without --carry', () => {
 		expect(producer_brief.run([NAME, FINISH_FLAG, CALL])).toBe(0)
-		expect(printed()).toContain('Depth: finish (hand over unverified)')
+		expect(printed()).toContain(
+			'Depth: finish (hand over unverified) — dependencies installed, rel',
+		)
 		expect(printed()).toContain('no `pnpm josh gate`, no review and no full unit suite')
 		expect(printed()).toContain('the report says the gate and the review did not run')
 		expect(printed()).not.toContain('wip:verdict')
@@ -168,7 +170,9 @@ describe('producer_brief.run — the depth of the finish', () => {
 
 	it('carries the verdict with --carry', () => {
 		expect(producer_brief.run([NAME, FINISH_FLAG, CALL, CARRY_FLAG])).toBe(0)
-		expect(printed()).toContain('Depth: finish (carry)')
+		expect(printed()).toContain(
+			'Depth: finish (carry) — `main` merged, dependencies installed, rel',
+		)
 		expect(printed()).toContain('`pnpm josh gate --whole-tree` green')
 		expect(printed()).toContain(
 			"A total grew → return its growth and wait for the owner's approval",
