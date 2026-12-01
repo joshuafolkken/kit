@@ -56,6 +56,11 @@ const REUSED_LINE =
 const DELTA_LINE =
 	'Reused, delta to round 2: josh ship takes this round as its round 1 and does not review it again — every moved path a round executes is one round 2 reads after the commit, or the ship’s own round 1 stopped on it.'
 
+const WHOLE_LINE =
+	'Reused, the whole change to round 2: josh ship takes this round as its round 1 and does not review it again — round 2 is the final round and reads the whole change.'
+
+const REUSE_LINES = { delta: DELTA_LINE, held: REUSED_LINE, whole: WHOLE_LINE } as const
+
 // The condition that re-runs round 1, and the path that met it, named rather than listed among every
 // condition that could (joshuafolkken/kit#4941).
 // A lane child whose attested round 1 refuses the reopen (joshuafolkken/kit#5655) is named the ship,
@@ -74,7 +79,7 @@ function review_again_line(
 function reuse_line(answer: ReuseAnswer, is_refused: boolean): string {
 	if (answer.reuse === 'again') return review_again_line(answer.cause, is_refused)
 
-	const line = answer.reuse === 'delta' ? DELTA_LINE : REUSED_LINE
+	const line = REUSE_LINES[answer.reuse]
 
 	return answer.note === undefined ? line : `${line} — ${answer.note}`
 }

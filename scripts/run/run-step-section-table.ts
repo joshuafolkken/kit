@@ -51,6 +51,7 @@ const EPIC_CHILDREN = reference(PROGRESS, "Running a named epic's children")
 const GOVERNING_SECTIONS: ReadonlyMap<string, SectionReference> = new Map([
 	[ENTRY, reference('split-assessment.md', 'The question')],
 	[run_step.IMPLEMENT, CHAIN],
+	[run_step.GATE, CHAIN],
 	[run_step.HUMAN_REVIEW, HUMAN_REVIEW],
 	[run_step.UPDATE_DEPS, reference('latest-gate.md', 'The dependency update')],
 	['followup', reference('followup.md', 'Run `pnpm josh followup`')],
@@ -75,6 +76,7 @@ const GOVERNING_SECTIONS: ReadonlyMap<string, SectionReference> = new Map([
 const LANE_CHILD_STEP = reference(CHAIN_RULE, 'A lane child')
 const LANE_CHILD_SECTIONS: ReadonlyMap<string, SectionReference> = new Map([
 	[run_step.IMPLEMENT, LANE_CHILD_STEP],
+	[run_step.GATE, LANE_CHILD_STEP],
 	[SHIP, LANE_CHILD_STEP],
 	[REVIEW, LANE_CHILD_STEP],
 	[PARK, reference(PRE_GATE_CUT, 'A lane child records its park before it stops')],

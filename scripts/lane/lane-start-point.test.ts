@@ -60,6 +60,18 @@ beforeEach(() => {
 	ls_remote_branch.mockResolvedValue('')
 })
 
+// joshuafolkken/kit#9267: only a branch cut afresh drops an earlier lane's review state.
+describe('whether a start point is a new cut', () => {
+	it.each([
+		['the default branch’s tracking ref', MAIN_TRACKING_REF, true],
+		['the bare default branch', MAIN, true],
+		['the lane branch origin still has', LANE_TRACKING_REF, false],
+		['an attached local branch', undefined, false],
+	])('reads %s', (_case, start_point, expected) => {
+		expect(lane_start_point.is_new_cut(LANE_BRANCH, start_point)).toBe(expected)
+	})
+})
+
 describe('resolving a lane start point', () => {
 	it('cuts the lane from the ref the change base is measured against', async () => {
 		expect(await lane_start_point.resolve()).toBe(MAIN_TRACKING_REF)

@@ -1,5 +1,5 @@
 import type { PrepParts } from './run-prep'
-import { run_step, type PreVerdict } from './run-step'
+import { run_step, type PreVerdict, type StepEvidence } from './run-step'
 
 // `josh run:next <N>` — the next step a `fullrun` takes, printed from the run's state.
 // It replaces prose that a reader has to interpret with a command that answers "what now" from the
@@ -22,25 +22,31 @@ const HUMAN_REVIEW_STEP =
 const IMPLEMENT_STEP = 'Implement, then run the verification gate (refactor, gate, /code-review).'
 const UNKNOWN_STEP =
 	'State could not be read — resolve the failure in run:prep before deciding the next step.'
+const GATE_STEP =
+	'The implementation is done and its tree already passed the gate or a review — do not implement again, go on from the verification gate.'
+const WAIT_STEP = 'A detached ship is running for this issue — wait for it, do not start again.'
 
 // The prose sentence for each pre-implementation verdict `run:step` computes. The verdict set is
 // `run-step.ts`'s, so a new position can never be printed here without a sentence to print it with.
 const STEP_OF: Record<PreVerdict, string> = {
 	'already-done': ALREADY_DONE_STEP,
+	gate: GATE_STEP,
 	'human-review': HUMAN_REVIEW_STEP,
 	implement: IMPLEMENT_STEP,
 	'keep-work': KEEP_WORK_STEP,
 	unknown: UNKNOWN_STEP,
 	'update-deps': LATEST_STEP,
+	wait: WAIT_STEP,
 }
 
-// The four facts a step is keyed on, lifted off `PrepParts` so the mapping is a pure function of state
+// The facts a step is keyed on, lifted off `PrepParts` so the mapping is a pure function of state
 // and the CLI does the reading. `state` is `undefined` exactly when `run:prep` could not read it.
 interface NextInput {
 	state: string | undefined
 	is_human_review: boolean
 	latest_scope: string
 	has_changes: boolean
+	evidence?: StepEvidence | undefined
 }
 
 function to_input(parts: PrepParts): NextInput {
@@ -49,6 +55,7 @@ function to_input(parts: PrepParts): NextInput {
 		is_human_review: parts.state?.is_human_review ?? false,
 		latest_scope: parts.latest_scope,
 		has_changes: parts.has_changes,
+		evidence: parts.evidence,
 	}
 }
 
@@ -65,11 +72,13 @@ function format_report(parts: PrepParts): string {
 
 const run_next = {
 	ALREADY_DONE_STEP,
+	GATE_STEP,
 	HUMAN_REVIEW_STEP,
 	IMPLEMENT_STEP,
 	KEEP_WORK_STEP,
 	LATEST_STEP,
 	UNKNOWN_STEP,
+	WAIT_STEP,
 	format_report,
 	next_step,
 	to_input,

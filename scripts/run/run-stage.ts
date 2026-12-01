@@ -1,4 +1,5 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
+import type { StepEvidence } from './run-step'
 
 // The workflow commands form a ladder — `kickoff` → `halfrun` → `prrun` →
 // `fullrun` — and **the command typed decides only how far a run goes; where it starts is read off the
@@ -54,8 +55,11 @@ const STARTS: Readonly<Record<StageState, string>> = {
 	[PR_RETURNED]: 'implement',
 }
 
+// The start while the issue's detached ship still runs — the one no state maps to.
+const WAIT: StepEvidence = 'wait'
+
 // Every start a decision can print, in ladder order — the `run:entry` oracle's vocabulary.
-const START_TOKENS: ReadonlyArray<string> = [...new Set(Object.values(STARTS))]
+const START_TOKENS: ReadonlyArray<string> = [...new Set([...Object.values(STARTS), WAIT])]
 
 // Where each command stops.
 const ENDS: Readonly<Record<StageCommand, string>> = {
@@ -100,10 +104,16 @@ function state_of(facts: StageFacts): StageState {
 	return facts.is_planned ? PLANNED : FRESH
 }
 
-function decide(state: StageState, command: StageCommand): StageDecision {
+// The worktree's evidence moves the start past the implementation, so the stage line never says
+// `implement` beside a `gate` verdict. `kickoff` only plans, so no tree changes where it starts.
+function start_of(state: StageState, command: StageCommand, evidence?: StepEvidence): string {
+	return command === KICKOFF ? STARTS[state] : (evidence ?? STARTS[state])
+}
+
+function decide(state: StageState, command: StageCommand, evidence?: StepEvidence): StageDecision {
 	const ranked_state = state === PR_OPEN || state === PR_RETURNED ? PLANNED : state
 	const is_reached = RANKED_STATES.indexOf(ranked_state) > COMMANDS.indexOf(command)
-	const start = is_reached ? REACHED : STARTS[state]
+	const start = is_reached ? REACHED : start_of(state, command, evidence)
 
 	return { state, command, start, end: ENDS[command], is_reached }
 }

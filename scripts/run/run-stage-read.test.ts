@@ -6,7 +6,9 @@ const prrun_token_mock = vi.hoisted(() => vi.fn())
 const open_pr_mock = vi.hoisted(() => vi.fn())
 const read_plan_mock = vi.hoisted(() => vi.fn())
 const pr_return_mock = vi.hoisted(() => vi.fn())
+const evidence_mock = vi.hoisted(() => vi.fn())
 
+vi.mock('./run-step-evidence', () => ({ run_step_evidence: { read: evidence_mock } }))
 vi.mock('#scripts/issue/issue-state-cli', () => ({
 	issue_state_cli: { read_issue: read_issue_mock },
 }))
@@ -39,6 +41,35 @@ beforeEach(() => {
 	open_pr_mock.mockReset().mockResolvedValue(false)
 	read_plan_mock.mockReset().mockResolvedValue(undefined)
 	pr_return_mock.mockReset().mockResolvedValue({ red_checks: [], comments: [] })
+	evidence_mock.mockReset().mockResolvedValue(undefined)
+})
+
+// joshuafolkken/kit#9267: the stage line agrees with the verdict the same evidence gives.
+describe('run_stage_read.read_stage — the worktree’s evidence', () => {
+	it('starts a planned issue whose tree was checked at the gate', async () => {
+		read_issue_mock.mockResolvedValue(open_with([PLANNED_LABEL]))
+		evidence_mock.mockResolvedValue('gate')
+
+		const read = await run_stage_read.read_stage(ISSUE)
+
+		expect(evidence_mock).toHaveBeenCalledWith(ISSUE)
+		expect(run_stage.decide(read.state, 'fullrun', read.evidence).start).toBe('gate')
+	})
+
+	it('leaves kickoff and a command already reached where the state puts them', () => {
+		expect(run_stage.decide(run_stage.FRESH, 'kickoff', 'gate').start).toBe('plan')
+		expect(run_stage.decide(run_stage.PLANNED, 'kickoff', 'gate').is_reached).toBe(true)
+		expect(run_stage.decide(run_stage.PLANNED, 'kickoff', 'gate').start).not.toBe('gate')
+	})
+
+	it('reads no evidence past a recorded stop', async () => {
+		read_issue_mock.mockResolvedValue(open_with([]))
+		is_pending_mock.mockResolvedValue(true)
+
+		await run_stage_read.read_stage(ISSUE)
+
+		expect(evidence_mock).not.toHaveBeenCalled()
+	})
 })
 
 // joshuafolkken/kit#5700: a fullrun lane's `issue:plan` posts the plan comment without `run:planned`, so

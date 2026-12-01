@@ -7,6 +7,7 @@ import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { issue_outcome } from '#scripts/issue/issue-outcome'
 import { session_cite } from '#scripts/issue/session-cite'
 import { cli_flags } from '#scripts/lib/cli-flags'
+import { review_final_round } from '#scripts/review/review-final-round'
 import { run_step_section } from '#scripts/run/run-step-section'
 import { run_park } from './run-park'
 import { run_park_answered, type ParkCheck } from './run-park-answered'
@@ -101,9 +102,11 @@ async function park(request: CommentRequest, directory: string): Promise<number>
 }
 
 // **The record goes whatever the label answers**: the decision is a person's and already made, so a
-// guard reading a stale park would only stay silent on the child's next stop.
+// guard reading a stale park would only stay silent on the child's next stop. **The owner's answer also
+// grants one more final review round** where both were spent (joshuafolkken/kit#9267).
 async function clear(issue_number: string, directory: string): Promise<number> {
 	run_park.clear(issue_number, directory)
+	review_final_round.grant(Number(issue_number), directory)
 	const is_cleared = await git_gh_issue_write.issue_clear_label(issue_number, NEEDS_DECISION_LABEL)
 
 	console.info(`park ${session_cite.issue(issue_number)} — cleared: ${String(is_cleared)}`)

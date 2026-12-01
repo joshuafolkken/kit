@@ -68,15 +68,19 @@ describe('run_next.next_step', () => {
 describe('run_next is the degenerate form of run:step', () => {
 	const PROSE_OF: Record<string, string> = {
 		[run_step.ALREADY_DONE]: run_next.ALREADY_DONE_STEP,
+		gate: run_next.GATE_STEP,
 		[run_step.HUMAN_REVIEW]: run_next.HUMAN_REVIEW_STEP,
 		[run_step.IMPLEMENT]: run_next.IMPLEMENT_STEP,
 		[run_step.KEEP_WORK]: run_next.KEEP_WORK_STEP,
 		[run_step.UNKNOWN]: run_next.UNKNOWN_STEP,
 		[run_step.UPDATE_DEPS]: run_next.LATEST_STEP,
+		wait: run_next.WAIT_STEP,
 	}
 
 	it.each([
 		input({}),
+		input({ evidence: 'gate' }),
+		input({ evidence: 'wait' }),
 		input({ state: 'CLOSED' }),
 		input({ state: 'CLOSED', has_changes: true }),
 		input({ state: undefined }),

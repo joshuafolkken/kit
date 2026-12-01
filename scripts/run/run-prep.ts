@@ -2,6 +2,7 @@ import { delegation_policy } from '#scripts/delegation/delegation-policy'
 import { issue_post_merge_check } from '#scripts/issue/issue-post-merge-check'
 import { issue_state, type IssueState } from '#scripts/issue/issue-state'
 import { run_investigation_record, type InvestigationRecord } from './run-investigation-record'
+import type { StepEvidence } from './run-step'
 
 // `josh run:prep <N>` — the reads a `fullrun` makes before its first edit, assembled into one report.
 // This joins the issue body and comments, the state and `human_review` line, and the dependency-update
@@ -75,6 +76,8 @@ interface PrepParts {
 	investigation?: InvestigationRecord | undefined
 	// The `post_merge_check:` answer line (`issue-post-merge-check.ts`); unset where the body read failed.
 	post_merge_check?: string | undefined
+	// What the worktree shows of work past the implementation — read for the verdict, not printed.
+	evidence?: StepEvidence | undefined
 }
 
 function human_review_value(state: IssueState | undefined): string {

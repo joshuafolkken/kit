@@ -82,6 +82,7 @@ vi.mock('#scripts/josh/josh-run', () => ({
 }))
 
 const { git_next_issues } = await import('#scripts/issue/git-next-issues')
+const { review_final_round } = await import('#scripts/review/review-final-round')
 const { git_followup_finish } = await import('./git-followup-finish')
 
 const fetch_next_issue_lines_mock = vi.mocked(git_next_issues.fetch_next_issue_lines)
@@ -93,6 +94,8 @@ function silence_console(): void {
 
 beforeEach(() => {
 	vi.restoreAllMocks()
+	// The real one would clear this repository's own marker (`git-followup-finish-sync.test.ts`).
+	vi.spyOn(review_final_round, 'clear').mockReturnValue()
 
 	worktree_directory_mock.mockResolvedValue(WORKTREE_DIRECTORY)
 	fetch_next_issue_lines_mock.mockResolvedValue([])

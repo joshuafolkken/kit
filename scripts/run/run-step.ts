@@ -25,18 +25,21 @@ const CLOSED = 'CLOSED'
 // The fixed verdict tokens — the non-command, non-decide answers. Kept as the oracle's declared
 // vocabulary, so `decision-oracle.test.ts` pins the list against these.
 const IMPLEMENT = 'implement'
+// The implementation is done and checked, so the run goes on from the gate (`run-step-evidence.ts`).
+const GATE = 'gate' as const
 const HUMAN_REVIEW = 'human-review'
 const UPDATE_DEPS = 'update-deps'
 const ALREADY_DONE = 'already-done'
 // A closed issue whose lane tree still holds uncommitted work — `run:step`
 // itself prints the `decide:` line naming the stash, and this is the token `run:entry` reports.
 const KEEP_WORK = 'keep-work'
-const WAIT = 'wait'
+const WAIT = 'wait' as const
 const STOP = 'stop'
 const UNKNOWN = 'unknown'
 
 const VOCABULARY: ReadonlyArray<string> = [
 	IMPLEMENT,
+	GATE,
 	HUMAN_REVIEW,
 	UPDATE_DEPS,
 	ALREADY_DONE,
@@ -61,6 +64,11 @@ type PreVerdict =
 	| typeof ALREADY_DONE
 	| typeof KEEP_WORK
 	| typeof UNKNOWN
+	| StepEvidence
+
+// What this worktree shows of work past the implementation: `gate` where the current tree was checked,
+// `wait` where the issue's detached ship is still running (joshuafolkken/kit#9267).
+type StepEvidence = typeof GATE | typeof WAIT
 
 interface PreInput {
 	state: string | undefined
@@ -70,22 +78,29 @@ interface PreInput {
 	// A closed issue over such a tree is not "nothing to do": the work was popped back from a park and
 	// is lost with the lane unless it is kept, so `already-done` gives way to `keep-work`.
 	has_changes: boolean
+	evidence?: StepEvidence | undefined
 }
 
 function closed_verdict(input: PreInput): typeof ALREADY_DONE | typeof KEEP_WORK {
 	return input.has_changes ? KEEP_WORK : ALREADY_DONE
 }
 
-// The three facts the run branches on before its first edit, ordered because they are not independent:
+// Where the work itself stands, once nothing about the issue ends or redirects the run.
+function work_verdict(input: PreInput): PreVerdict {
+	if (input.is_human_review) return HUMAN_REVIEW
+
+	return input.evidence ?? IMPLEMENT
+}
+
+// The facts the run branches on before its first edit, ordered because they are not independent:
 // an unreadable state answers first, a closed issue is terminal, a required update is the earliest
-// action, and `needs-human-review` changes where the run ends so it precedes the ordinary implement.
+// action, and `needs-human-review` changes where the run ends so it precedes the work's evidence.
 function pre_verdict(input: PreInput): PreVerdict {
 	if (input.state === undefined) return UNKNOWN
 	if (input.state === CLOSED) return closed_verdict(input)
 	if (input.latest_scope === latest_scope_cli.REQUIRED_SCOPE) return UPDATE_DEPS
-	if (input.is_human_review) return HUMAN_REVIEW
 
-	return IMPLEMENT
+	return work_verdict(input)
 }
 
 interface StepInput extends PreInput {
@@ -371,6 +386,7 @@ function next_action(input: StepInput): StepAction {
 
 const run_step = {
 	ALREADY_DONE,
+	GATE,
 	HAND_OFF_COMMAND,
 	HUMAN_REVIEW,
 	IMPLEMENT,
@@ -386,5 +402,5 @@ const run_step = {
 	pre_verdict,
 }
 
-export type { ParentInput, PreInput, PreVerdict, StepAction, StepInput }
+export type { ParentInput, PreInput, PreVerdict, StepAction, StepEvidence, StepInput }
 export { run_step }

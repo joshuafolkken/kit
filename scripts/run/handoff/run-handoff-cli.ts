@@ -25,6 +25,7 @@ import { run_handoff_args, type WorkflowHandoff } from './run-handoff-args'
 import { run_handoff_brief, type LedgerPorts } from './run-handoff-brief'
 import { run_handoff_final } from './run-handoff-final'
 import { run_handoff_launch, type BuiltArgv, type HandoffChild } from './run-handoff-launch'
+import { run_handoff_park, type ParkedLabel } from './run-handoff-park'
 import { run_handoff_release } from './run-handoff-release'
 import { run_handoff_started } from './run-handoff-started'
 import { run_handoff_template } from './run-handoff-template'
@@ -42,6 +43,7 @@ const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 // The line `kickoff new …` — `kickoff #N` plans an existing Issue instead.
 const KICKOFF_NEW_LINE = /^kickoff\s+new(?:\s|$)/u
+const CLOSED_NOTE = 'the carry already marks the retrospective as run; nothing is owed'
 const USAGE =
 	'Usage: josh run:handoff kickoff|fullrun|halfrun|prrun [N|new ...] --brief-file <path> [--wip <name>] [--again] | brief-path | retrospective | backlogrun [...]'
 
@@ -54,6 +56,7 @@ interface HandoffPorts extends LedgerPorts {
 	tree_hold: (directory: string) => Promise<HoldRead>
 	branch_at: (directory: string) => Promise<string>
 	lane_directory: (issue: string) => Promise<string | undefined>
+	parked_label: ParkedLabel
 	read_text: (target: string) => string | undefined
 	launch: (request: LaunchRequest) => LaunchResult
 	launch_attached: (
@@ -127,6 +130,7 @@ const LIVE_PORTS: HandoffPorts = {
 	tree_hold: run_handoff_tree.tree_hold,
 	branch_at: git_command.branch_at,
 	lane_directory: run_handoff_tree.lane_directory,
+	parked_label: run_handoff_park.parked_label,
 	read_text: (target) => stamp_file.read_stamp_text(target),
 	launch: (request) => detached_launch.launch(request, note_to_stderr),
 	launch_attached: async (request, on_spawn) =>
@@ -297,15 +301,18 @@ async function tree_started(input: StartInput, ports: HandoffPorts): Promise<Sta
 }
 
 // A mark already on the record would read as the unit's own close after it ends, so a retrospective
-// no longer owed is refused before any unit starts.
-function is_already_closed(
+// no longer owed is refused before any unit starts. A parked Issue is refused with it
+// (`run-handoff-park.ts`), before `--wip` writes the Issue's adopt row.
+async function start_refusal(
 	handoff: WorkflowHandoff,
 	git_directory: string,
 	ports: HandoffPorts,
-): boolean {
-	if (handoff.keyword !== run_handoff_args.RETROSPECTIVE_KEYWORD) return false
+): Promise<string | undefined> {
+	if (handoff.keyword !== run_handoff_args.RETROSPECTIVE_KEYWORD) {
+		return await run_handoff_park.refusal(handoff, ports.parked_label)
+	}
 
-	return ports.is_retrospective_done(git_directory)
+	return ports.is_retrospective_done(git_directory) ? CLOSED_NOTE : undefined
 }
 
 async function from_input(input: StartInput, ports: HandoffPorts): Promise<number> {
@@ -329,9 +336,9 @@ async function handed(
 
 	if (read.kind === 'problem') return refuse(read.problem, ports)
 
-	if (is_already_closed(handoff, git_directory, ports)) {
-		return refuse('the carry already marks the retrospective as run; nothing is owed', ports)
-	}
+	const refusal = await start_refusal(handoff, git_directory, ports)
+
+	if (refusal !== undefined) return refuse(refusal, ports)
 
 	const wip = await run_handoff_wip.environment_of(handoff, {
 		resolve: ports.resolve_commit,

@@ -22,6 +22,7 @@ import { review_reviewed_tree } from './review-reviewed-tree'
 import { review_round } from './review-round'
 import { review_round_one_skip } from './review-round-one-skip'
 import { review_size } from './review-size'
+import { review_spec_refusal } from './review-spec-refusal'
 import { review_stamps } from './review-stamps'
 import { review_tree } from './review-tree'
 
@@ -61,6 +62,8 @@ function stub_change(paths: ReadonlyArray<string>): void {
 function stub_review(): void {
 	vi.spyOn(scoped_green, 'refusal_for').mockReturnValue(undefined)
 	vi.spyOn(issue_watch_gate, 'review_refusal_here').mockResolvedValue(undefined)
+	// Which update refuses it is `review-spec-refusal.test.ts`'s subject.
+	vi.spyOn(review_spec_refusal, 'interaction_refusal').mockResolvedValue(undefined)
 	vi.spyOn(agent_role_profile, 'warn_of_default').mockReturnValue()
 	vi.spyOn(review_checkout, 'read_checkout').mockResolvedValue({
 		root: '/lanes/4276',
@@ -314,10 +317,19 @@ describe('review:brief run_to', () => {
 describe('review:brief --interaction after an issue update', () => {
 	it('refuses, minting no brief, when the update was taken in after round 1 was briefed', async () => {
 		stub_change([DUE_FILE])
-		vi.spyOn(issue_watch_gate, 'review_refusal_here').mockResolvedValue(STALE_REFUSAL)
+		vi.mocked(review_spec_refusal.interaction_refusal).mockResolvedValue(STALE_REFUSAL)
 
 		await expect(review_brief_cli.run([INTERACTION_FLAG])).resolves.toBe(1)
 		expect(console.error).toHaveBeenCalledWith(STALE_REFUSAL)
 		expect(review_attest.record_target).not.toHaveBeenCalled()
+	})
+
+	// joshuafolkken/kit#9267: the owed whole-change round 2 lifts the refusal of a stale round 1.
+	it('mints the brief on a stale round 1 the owed final round will read again', async () => {
+		stub_change([DUE_FILE])
+		vi.mocked(issue_watch_gate.review_refusal_here).mockResolvedValue(STALE_REFUSAL)
+
+		await expect(review_brief_cli.run([INTERACTION_FLAG])).resolves.toBe(0)
+		expect(review_attest.record_target).toHaveBeenCalledOnce()
 	})
 })

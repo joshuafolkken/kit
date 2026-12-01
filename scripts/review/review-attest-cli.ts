@@ -1,8 +1,8 @@
 #!/usr/bin/env tsx
 import { fileURLToPath } from 'node:url'
-import { issue_watch_gate } from '#scripts/issue/issue-watch-gate'
 import { review_attest, type AttestVerdict } from './review-attest'
 import { review_checkout } from './review-checkout'
+import { review_spec_refusal } from './review-spec-refusal'
 
 // `josh review:attest` — the two halves of the checkout contract `josh review:brief` opens.
 //
@@ -55,7 +55,7 @@ async function run_attest(nonce: string): Promise<number> {
 // An attested review still describes the issue as it read it: a person's update it has not taken in,
 // or one taken in after the brief, makes its verdict stale (`issue-watch-gate.ts`).
 async function report_issue_watch(verdict: AttestVerdict): Promise<number> {
-	const refusal = await issue_watch_gate.review_refusal_here()
+	const refusal = await review_spec_refusal.attest_refusal()
 
 	if (refusal !== undefined) {
 		console.error(refusal)

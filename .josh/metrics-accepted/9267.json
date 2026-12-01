@@ -1,0 +1,9 @@
+{
+	"reason": "Four resume paths need new modules: parked-handoff refusal, dead-successor take-over, tree evidence for the gate verdict, and the owed/spent final-round marker. Round 1's fixes add the interaction refusal for an owed round, the hold on spent rounds, the marker's clearing on a merge or a new lane, and the open-findings check",
+	"date": "2026-12-01",
+	"growth": {
+		"scripts.code_lines": 438,
+		"rules.lines": 4,
+		"ai_cost.on_demand_bytes": 500
+	}
+}

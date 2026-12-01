@@ -13,6 +13,8 @@ import { run_investigation_record, type InvestigationRecord } from './run-invest
 import { run_prep, type PrepParts } from './run-prep'
 import { run_prep_locate } from './run-prep-locate'
 import { run_prep_summary } from './run-prep-summary'
+import type { StepEvidence } from './run-step'
+import { run_step_evidence } from './run-step-evidence'
 
 // `josh run:prep <N>` — one call for the reads a `fullrun` makes before its first edit:
 // the issue body and comments (`issue:read`), the state, labels and
@@ -47,6 +49,7 @@ interface PrepReads {
 	locations: string
 	ship_problems: ReadonlyArray<string>
 	investigation: InvestigationRecord | undefined
+	evidence?: StepEvidence | undefined
 }
 
 interface SummaryRead {
@@ -105,18 +108,19 @@ async function lane_has_changes(): Promise<boolean> {
 }
 
 async function gather(issue_number: string): Promise<PrepReads> {
-	const [content, state, has_changes, ship_problems, investigation] = await Promise.all([
+	const [content, state, has_changes, ship_problems, investigation, evidence] = await Promise.all([
 		issue_read_cli.read_block(issue_number),
 		issue_state_cli.read_issue(issue_number),
 		lane_has_changes(),
 		run_ship_preflight.ahead(issue_number),
 		run_investigation_record.load(issue_number),
+		run_step_evidence.read(issue_number),
 	])
 	// Located from the body just read, so it waits for that read rather than joining the batch above.
 	const locations = await run_prep_locate.locate(content.kind === 'ok' ? content.block : '')
 	const latest = latest_decision()
 
-	return { content, state, latest, has_changes, locations, ship_problems, investigation }
+	return { content, state, latest, has_changes, locations, ship_problems, investigation, evidence }
 }
 
 function content_body(issue_number: string, content: BlockRead): string {
@@ -145,6 +149,7 @@ function to_parts(issue_number: string, reads: PrepReads): PrepParts {
 		locations: reads.locations,
 		ship_problems: reads.ship_problems,
 		investigation: reads.investigation,
+		evidence: reads.evidence,
 		is_lane_child: lane_child_marker.is_child_of(process.cwd()),
 		post_merge_check: post_merge_check(reads.content),
 	}

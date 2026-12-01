@@ -172,6 +172,11 @@ async function resolve_for_branch(
 	return remote_reference
 }
 
-const lane_start_point = { resolve, resolve_for_branch }
+// Whether `start_point` cuts `branch_name` afresh rather than carrying on a branch that exists.
+function is_new_cut(branch_name: string, start_point: string | undefined): boolean {
+	return start_point !== undefined && start_point !== `${REFS_REMOTES_ORIGIN_PREFIX}${branch_name}`
+}
+
+const lane_start_point = { is_new_cut, resolve, resolve_for_branch }
 
 export { lane_start_point }

@@ -12,6 +12,7 @@ const PID = 42
 const BRIEF_PATH = '.josh/tmp/handoff-brief-x/brief.md'
 // No brief was handed off before.
 const NO_LEDGER: string | undefined = undefined
+const NOT_PARKED: string | undefined = undefined
 
 interface Fake {
 	ports: HandoffPorts
@@ -55,6 +56,7 @@ const QUIET_PORTS: Omit<HandoffPorts, RecordingKey> = {
 	tree_hold: async () => ({ kind: 'free' }),
 	branch_at: async () => 'main',
 	lane_directory: async () => '/repo',
+	parked_label: async () => NOT_PARKED,
 	read_text: () => FINAL,
 	read_ledger: () => NO_LEDGER,
 	append_ledger: vi.fn<HandoffPorts['append_ledger']>(),

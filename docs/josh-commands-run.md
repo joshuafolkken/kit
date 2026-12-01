@@ -437,7 +437,7 @@ The parent reads the tiers and the recommendation with `backlog:triage --apply <
 
 `backlog:drive` decides a `推奨なし` park over a reversible option needing no permission or size approval (`backlogrun-park.md` → "A park the driver decides"); any other `推奨なし` park or a tier C option stays a person's (`backlogrun-park.md` → "A park left for a person").
 
-The `lane-park` guard reads the local park record, so a parked child is not asked again. `--clear` succeeds with the label already off, releasing nothing. A landed park then runs `run:release <N>`'s implementation, so the hold and `in-progress` come off in one call; a tree whose hold names another run releases nothing — that run's ending does.
+The `lane-park` guard reads the local park record, so a parked child is not asked again. `--clear` succeeds with the label already off, releasing nothing; it also grants one more final review round. A landed park then runs `run:release <N>`'s implementation, so the hold and `in-progress` come off in one call; a tree whose hold names another run releases nothing — that run's ending does.
 
 A park inside a lane appends the lane directory, its seat and `pnpm josh lane:close <N>` to the comment.
 
@@ -621,7 +621,9 @@ It lifts `run:next`'s fold from an _event_ to a whole _run_, reading the event s
 
 The line is a command for a phase that has one: `followup` after a PR opens, `run:merge <N>` after a merge, `backlog:next` after a park, `run:cut --resume <N>` after a cut (until a `resume-impl` answer appends `resume`, which reads as `implement` again), `run:carry --cut` after a Codex parent's dispatch below the cut cap.
 
-Otherwise it is a fixed verdict (`implement`, `human-review`, `update-deps`, `already-done`, `wait`, `stop`, `unknown`), or a `decide:` line for the one Tier-B point it surfaces — a closed issue whose tree still holds uncommitted work.
+Otherwise it is a fixed verdict (`implement`, `human-review`, `update-deps`, `already-done`, `gate`, `wait`, `stop`, `unknown`), or a `decide:` line for the one Tier-B point it surfaces — a closed issue whose tree still holds uncommitted work.
+
+With no cut, `gate` means this worktree's current tree passed the gate or a recorded review; `wait`, its detached ship runs.
 
 It dispatches rather than re-decides: a merged child's outcome stays `run:merge`'s, the next issue `backlog:next`'s. `run:next` is its degenerate form.
 
@@ -827,7 +829,7 @@ A re-run resumes: a per-issue stage record, honored only where git state agrees,
 
 A lane child always ships with `--review`, after its in-implement round 1. The `review` stage reuses a round 1 attested on this branch whose tree held, or moved only where round 2 reads, and ends `skipped` (`done` when an owed interaction review then runs); any other round 1 is reviewed again. A gate stage that reuses a green record ends `skipped` too.
 
-Round 2 re-runs only on a moved tree or base, or a stale review.
+Round 2 re-runs only on a moved tree or base, or a stale review. A round 1 gone stale is not rerun: round 2 reads the whole change, and stale again after round 2 holds the ship (`prompts/review.md` → "Review round cap").
 
 The review stage's `ship-stage` line carries the reason after `|` (`reused: …` or `ran: … — <cause>`), and `lane:breakdown` prints it beside the stage.
 

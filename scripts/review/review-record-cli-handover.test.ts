@@ -11,7 +11,7 @@ const { reusable_mock } = vi.hoisted(() => ({ reusable_mock: vi.fn() }))
 
 vi.mock('./review-round-reuse', () => ({
 	review_round_reuse: {
-		REUSE: { AGAIN: 'again', DELTA: 'delta', HELD: 'held' },
+		REUSE: { AGAIN: 'again', DELTA: 'delta', HELD: 'held', WHOLE: 'whole' },
 		answer_here: reusable_mock,
 	},
 }))
