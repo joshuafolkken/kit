@@ -258,8 +258,8 @@ function pre_implementation_action(input: StepInput): StepAction {
 }
 
 // A parent whose child closed before `run:merge` wrote the merge still owes it:
-// `run:merge` is the one writer of the `merge` event, so answering `already-done` here would leave the
-// child running on `run:board` forever. A lane child is never handed `run:merge`.
+// a ship never records a child the carried run launched, so answering `already-done` here would leave
+// the child running on `run:board` forever. A lane child is never handed `run:merge`.
 function owes_merge(input: StepInput): boolean {
 	return input.is_merge_owed && input.carry_kind === 'carried' && !input.is_lane_child
 }

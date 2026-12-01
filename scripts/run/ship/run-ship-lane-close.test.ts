@@ -1,3 +1,4 @@
+import { git_gh_pr_read, type PullMergeState } from '#scripts/gh/git-gh-pr-read'
 import { issue_merged } from '#scripts/issue/issue-merged'
 import { lane_close, type CloseOutcome } from '#scripts/lane/lane-close'
 import { lane_registry, type LaneInfo } from '#scripts/lane/lane-registry'
@@ -32,6 +33,13 @@ const DROPPED = { target: 'stash "On main: parked #9038"', verdict: { kind: 'cle
 const INSIDE_LANE = '/lanes/9038/scripts'
 const OUTSIDE_LANE = '/lanes/90380'
 const REPORTED = [['lane #9038 closed'], [`dropped ${DROPPED.target}`]]
+const MERGED_STATE: PullMergeState = {
+	is_merged: true,
+	merged_at: '2026-12-01T09:10:00Z',
+	head_sha: 'abc1234',
+	merge_state_status: 'UNKNOWN',
+}
+const OPEN_STATE: PullMergeState = { ...MERGED_STATE, is_merged: false, merged_at: undefined }
 
 function probes_of(overrides: Partial<LaneCloseProbes> = {}): LaneCloseProbes {
 	return {
@@ -43,6 +51,7 @@ function probes_of(overrides: Partial<LaneCloseProbes> = {}): LaneCloseProbes {
 		close: vi.fn(async () => CLOSED),
 		tidy_stashes: vi.fn(async () => [DROPPED]),
 		print: vi.fn(),
+		is_merged: async () => true,
 		record_merge: vi.fn(async () => undefined),
 		...overrides,
 	}
@@ -140,6 +149,17 @@ describe('run_ship_lane_close.close_merged — the merge record', () => {
 		expect(probes.record_merge).not.toHaveBeenCalled()
 	})
 
+	it('records nothing, and says so, while the pull request is not confirmed merged', async () => {
+		const probes = probes_of({ is_merged: async () => false })
+
+		await run_ship_lane_close.close_merged(ISSUE, probes)
+
+		expect(probes.record_merge).not.toHaveBeenCalled()
+		expect(probes.print).toHaveBeenCalledWith(
+			'lane #9038 merge not recorded: its pull request is not confirmed merged',
+		)
+	})
+
 	it('reports a failed record and still closes the lane', async () => {
 		const probes = probes_of({
 			record_merge: async () => {
@@ -163,6 +183,7 @@ function stub_live(): void {
 	vi.spyOn(lane_spent, 'merged_kept_reason').mockResolvedValue(undefined)
 	vi.spyOn(lane_close, 'close_lane').mockResolvedValue(CLOSED)
 	vi.spyOn(run_tidy_stashes, 'tidy_issue_stashes').mockResolvedValue([DROPPED])
+	vi.spyOn(git_gh_pr_read, 'pr_get_merge_state').mockResolvedValue(MERGED_STATE)
 	vi.spyOn(run_merge_dated, 'put_unwatched_on_record').mockResolvedValue()
 	vi.spyOn(process, 'cwd').mockReturnValue(INSIDE_LANE)
 	vi.spyOn(process, 'chdir').mockReturnValue()
@@ -179,6 +200,7 @@ describe('run_ship_lane_close.close_merged — the live probes', () => {
 		await run_ship_lane_close.close_merged(ISSUE)
 
 		expect(lane_spent.merged_kept_reason).toHaveBeenCalledWith(LANE)
+		expect(git_gh_pr_read.pr_get_merge_state).toHaveBeenCalledExactlyOnceWith(LANE.branch)
 		expect(run_merge_dated.put_unwatched_on_record).toHaveBeenCalledWith(ISSUE, expect.any(Date))
 		expect(process.chdir).toHaveBeenCalledWith(MAIN_ROOT)
 		expect(lane_close.close_lane).toHaveBeenCalledWith(ISSUE)
@@ -187,5 +209,18 @@ describe('run_ship_lane_close.close_merged — the live probes', () => {
 			issue_merged.read_merged,
 		)
 		expect(vi.mocked(console.info).mock.calls).toStrictEqual(REPORTED)
+	})
+
+	it.each([
+		['still open', OPEN_STATE],
+		['unread', undefined],
+	])('records no merge while the pull request is %s', async (_label, state) => {
+		stub_live()
+		vi.mocked(git_gh_pr_read.pr_get_merge_state).mockResolvedValue(state)
+
+		await run_ship_lane_close.record_merged(ISSUE)
+
+		expect(git_gh_pr_read.pr_get_merge_state).toHaveBeenCalledExactlyOnceWith(LANE.branch)
+		expect(run_merge_dated.put_unwatched_on_record).not.toHaveBeenCalled()
 	})
 })

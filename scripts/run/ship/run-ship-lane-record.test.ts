@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { git_gh_pr_read, type PullMergeState } from '#scripts/gh/git-gh-pr-read'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
 import { lane_registry, type LaneInfo } from '#scripts/lane/lane-registry'
 import { run_carry } from '#scripts/run/carry/run-carry'
@@ -37,6 +38,13 @@ const LANE: LaneInfo = {
 	output: undefined,
 	is_stranded: false,
 }
+const MERGED_STATE: PullMergeState = {
+	is_merged: true,
+	merged_at: REPORTED_AT,
+	head_sha: 'abc1234',
+	merge_state_status: 'UNKNOWN',
+}
+const OPEN_STATE: PullMergeState = { ...MERGED_STATE, is_merged: false, merged_at: undefined }
 const OUTSIDE_LANE = '/repo'
 const LIST_FAILURE = 'no worktrees'
 const args = { number: ISSUE } as unknown as ShipArguments
@@ -46,6 +54,7 @@ const record_merge = vi.spyOn(lane_ledger_write, 'record_merge')
 const close_merged = vi.spyOn(run_ship_lane_close, 'close_merged')
 const exit_code = vi.spyOn(run_ship, 'exit_code')
 const list_lanes = vi.spyOn(lane_registry, 'list_lanes')
+const merge_state = vi.spyOn(git_gh_pr_read, 'pr_get_merge_state')
 const cwd = vi.spyOn(process, 'cwd')
 const info = vi.spyOn(console, 'info')
 
@@ -75,6 +84,7 @@ beforeEach(() => {
 	close_merged.mockReset().mockResolvedValue(undefined)
 	exit_code.mockReset().mockReturnValue(0)
 	list_lanes.mockReset().mockResolvedValue([LANE])
+	merge_state.mockReset().mockResolvedValue(MERGED_STATE)
 	cwd.mockReset().mockReturnValue(LANE.directory)
 	info.mockReset().mockReturnValue(undefined)
 })
@@ -97,6 +107,18 @@ describe('run_ship_supervised.finish — the merge of a ship nobody detached', (
 	it('records once when the live worker recorded before the ship', async () => {
 		await run_merge_dated.put_on_record(ISSUE, new Date())
 		await run_ship_supervised.finish(args, [])
+
+		expect_one_record()
+	})
+
+	it('records nothing for a ship that stopped for a human merge, then the real merge once', async () => {
+		merge_state.mockResolvedValue(OPEN_STATE)
+		await run_ship_supervised.finish(args, [])
+
+		expect(emit).not.toHaveBeenCalled()
+		expect(record_merge).not.toHaveBeenCalled()
+
+		await run_merge_dated.put_on_record(ISSUE, new Date())
 
 		expect_one_record()
 	})

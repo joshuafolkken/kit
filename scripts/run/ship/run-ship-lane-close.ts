@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { git_gh_pr_read } from '#scripts/gh/git-gh-pr-read'
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { issue_merged } from '#scripts/issue/issue-merged'
 import { lane_close, type CloseOutcome } from '#scripts/lane/lane-close'
@@ -23,10 +24,20 @@ interface LaneCloseProbes {
 	close: (issue: string) => Promise<CloseOutcome>
 	tidy_stashes: (issue: string) => Promise<Array<Outcome>>
 	print: (line: string) => void
+	is_merged: (lane: LaneInfo) => Promise<boolean>
 	record_merge: (issue: string) => Promise<void>
 }
 
+const UNCONFIRMED = 'its pull request is not confirmed merged'
+
+async function is_lane_merged(lane: LaneInfo): Promise<boolean> {
+	const state = await git_gh_pr_read.pr_get_merge_state(lane.branch)
+
+	return state?.is_merged === true
+}
+
 const LIVE_PROBES: LaneCloseProbes = {
+	is_merged: is_lane_merged,
 	find_lane: async (issue) => lane_registry.find_lane(await lane_registry.list_lanes(), issue),
 	cwd: () => process.cwd(),
 	kept_reason: async (lane) => await lane_spent.merged_kept_reason(lane),
@@ -88,12 +99,15 @@ async function close_spent(lane: LaneInfo, probes: LaneCloseProbes): Promise<voi
 }
 
 // The lane's merge goes on record before the lane does, whether or not its run is still there to
-// record it (joshuafolkken/kit#9208); a failed record never keeps the lane open.
-async function record_merge(issue: string, probes: LaneCloseProbes): Promise<void> {
+// record it (joshuafolkken/kit#9208); a failed record never keeps the lane open. A ship stopped for a
+// human merge also exits 0, and a false record would block the real one, so only a pull request read
+// as merged is recorded (joshuafolkken/kit#9274).
+async function record_merge(lane: LaneInfo, probes: LaneCloseProbes): Promise<void> {
 	try {
-		await probes.record_merge(issue)
+		if (await probes.is_merged(lane)) await probes.record_merge(lane.issue)
+		else probes.print(`${lane_label(lane.issue)} merge not recorded: ${UNCONFIRMED}`)
 	} catch (error) {
-		probes.print(`${lane_label(issue)} merge not recorded: ${error_text.message_of(error)}`)
+		probes.print(`${lane_label(lane.issue)} merge not recorded: ${error_text.message_of(error)}`)
 	}
 }
 
@@ -102,7 +116,7 @@ async function close_own_lane(issue: string, probes: LaneCloseProbes): Promise<v
 
 	if (lane === undefined) return
 
-	await record_merge(issue, probes)
+	await record_merge(lane, probes)
 
 	const reason = await probes.kept_reason(lane)
 
@@ -122,7 +136,9 @@ async function close_merged(issue: string, probes: LaneCloseProbes = LIVE_PROBES
 // The merge alone, for a ship whose lane its own session closes; never fails the ship either.
 async function record_merged(issue: string, probes: LaneCloseProbes = LIVE_PROBES): Promise<void> {
 	try {
-		if ((await own_lane(issue, probes)) !== undefined) await record_merge(issue, probes)
+		const lane = await own_lane(issue, probes)
+
+		if (lane !== undefined) await record_merge(lane, probes)
 	} catch (error) {
 		probes.print(`${lane_label(issue)} merge not recorded: ${error_text.message_of(error)}`)
 	}
