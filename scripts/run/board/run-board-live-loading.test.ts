@@ -38,7 +38,9 @@ describe('run_board_live.watch before the first frame', () => {
 	it('says the board is being read on the entered screen, then clears it with the first frame', async () => {
 		const frames = await written_before(undefined)
 
-		expect(frames.slice(0, 2)).toStrictEqual([SCREEN.enter, BOX])
+		// The enter goes through the theme's write, which a terminal drawing color paints over.
+		expect(frames[0]).toContain(SCREEN.enter)
+		expect(frames[1]).toBe(BOX)
 		expect(frames[2]).toContain(CLEAR)
 	})
 
