@@ -51,6 +51,8 @@ const ENTRY_READ_BUDGET: ReadonlyArray<EntryBudget> = [
 	// joshuafolkken/kit#6094 trimmed restated prose from SKILL.md and entry-sequence.md, lowering
 	// `fullrun`, `halfrun`, `prrun` and `backlogrun` by a block each.
 	{ entry: 'fullrun', bytes: 49_152 },
+	// joshuafolkken/kit#9343 added one line to kickoff.md (a typed `handoff:implementing` is refused),
+	// raising `halfrun` by a block.
 	{ entry: 'halfrun', bytes: 49_152 },
 	// joshuafolkken/kit#7783 named the consultation filing hand-off in CLAUDE.md and SKILL.md §0 and §2,
 	// raising `prrun` by a block.
