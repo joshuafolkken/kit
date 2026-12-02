@@ -287,12 +287,12 @@ type SavedRead = () => Promise<BoardGather | undefined>
 // (joshuafolkken/kit#8219); with none, the first redraw waits for the worker's first round, which a
 // first worker opens with the round the last board on this run saved (`run-board-gather-worker.ts`).
 // Every later redraw draws the last round handed.
-function worker_gatherer(
+function gatherer_of(
+	thread: Thread,
 	spawn: Spawn,
 	now: () => number = Date.now,
 	saved?: SavedRead,
 ): BoardPorts['gather'] {
-	const thread: Thread = { worker: undefined, latest: undefined, waiting: [] }
 	let unread = saved
 
 	return async () => {
@@ -308,12 +308,36 @@ function worker_gatherer(
 	}
 }
 
+function fresh_thread(): Thread {
+	return { worker: undefined, latest: undefined, waiting: [] }
+}
+
+function worker_gatherer(
+	spawn: Spawn,
+	now: () => number = Date.now,
+	saved?: SavedRead,
+): BoardPorts['gather'] {
+	return gatherer_of(fresh_thread(), spawn, now, saved)
+}
+
+// The terminal's live board: its first worker started at once rather than on the first redraw, so the
+// worker's module load and its opening round overlap the screen being opened (joshuafolkken/kit#9299).
+// It is unref'd as every worker is, so a board left before its screen opens leaves no worker behind.
+function started_gatherer(spawn: Spawn, now: () => number = Date.now): BoardPorts['gather'] {
+	const thread = fresh_thread()
+
+	thread.worker = start(thread, spawn, now)
+
+	return gatherer_of(thread, spawn, now)
+}
+
 const run_board_gather_thread = {
 	first_round,
 	gather_round,
 	post_of,
 	seeded_round,
 	spawner,
+	started_gatherer,
 	worker_gatherer,
 	worker_options,
 }
