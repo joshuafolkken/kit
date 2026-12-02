@@ -131,7 +131,6 @@ function open_lanes(directory: string): Array<OpenLane> {
 
 	return run_board_records
 		.read_records(directory, 'open')
-		.filter((record) => record.state !== 'ended')
 		.map(({ issue }) => ({ issue, directory: lane_paths.lane_directory(root, issue) }))
 }
 

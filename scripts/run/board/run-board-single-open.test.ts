@@ -104,8 +104,9 @@ describe('run_board_single.spans_here reading only the open lane records', () =>
 		arrange_lanes()
 		const open = await run_board_single.spans_here(false)
 
+		// The read before #9348: every record, then the ended ones dropped by the caller.
 		vi.spyOn(run_board_records, 'read_records').mockReturnValue(
-			ISSUES.map((issue) => record(issue)),
+			ISSUES.map((issue) => record(issue)).filter((lane) => lane.state !== 'ended'),
 		)
 		const full = await run_board_single.spans_here(false)
 

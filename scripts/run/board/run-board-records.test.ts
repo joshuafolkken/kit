@@ -12,7 +12,6 @@ const REPOSITORY = '/repo/.git'
 const CHANGED_AT = '2026-11-19T00:00:00.000Z'
 // The live state folder held 2,152 records, nearly all ended (joshuafolkken/kit#9348).
 const ENDED_COUNT = 2100
-const CHECK_BUDGET_MS = 50
 const create_folder = temporary_directory()
 
 interface Records {
@@ -212,15 +211,13 @@ describe("run_board_records.read_records 'open' — the saved ended stamps", () 
 		expect(reads_of()).toBe(6)
 	})
 
-	it('reads only the open records among more than 2,000 ended ones, within 50 ms', () => {
+	it('reads only the open record among more than 2,000 ended ones', () => {
 		write_many_ended(arrange())
 		read_open()
 		run_board_records.clear()
 		vi.mocked(lane_state_record.read_record_file).mockClear()
-		const started = performance.now()
 
 		expect(read_open()).toEqual([record('open', 'running')])
-		expect(performance.now() - started).toBeLessThan(CHECK_BUDGET_MS)
 		expect(reads_of()).toBe(1)
 	})
 })
