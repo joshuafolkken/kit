@@ -119,7 +119,7 @@ const AGENT_HOOK_COMMANDS: Record<string, CommandEntry> = {
 	'worktree:seed': {
 		script: 'scripts/lane/worktree-seed-main.ts',
 		description:
-			'Copy the main checkout’s warm gate caches (`.eslintcache`, `.tsbuildinfo`, `.cspellcache`) into this linked worktree, so its first `josh gate` does not lint from cold (best-effort; a producer’s first step)',
+			'Copy the main checkout’s warm gate caches (`.eslintcache`, `.tsbuildinfo`, `.cspellcache`) into this linked worktree, install its dependencies (`--frozen-lockfile`) and build `dist`, then print whether `run:board --serve` finds its bundle (best-effort; a producer’s first step)',
 		category: 'Development',
 		reference: ['', 'automation', ['files']],
 		usage: {

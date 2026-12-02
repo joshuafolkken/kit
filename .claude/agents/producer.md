@@ -14,7 +14,10 @@ already had the subject investigated; you build the requested change.
   every merge. Edits outside `.claude/worktrees/` are refused (`scripts/hooks/implementation-authority.ts`).
   Not in a worktree → return to the main line without editing.
 - First command in a fresh worktree: `pnpm josh worktree:seed` — copies the main checkout's warm gate
-  caches so the first `pnpm josh gate` does not lint from cold (best-effort; a failure leaves it cold).
+  caches, installs dependencies (`--frozen-lockfile`) and builds `dist` (best-effort; a failure is
+  printed). Its last line says whether a served board finds its bundle.
+- Reporting a `run:board --serve` view command → rerun `pnpm josh worktree:seed` after the last edit and
+  quote its last line (`board bundle: found …`) in the report; on `missing`, fix it before reporting.
 - Start from the investigation conclusion in the brief and its `file:line` citations; open the
   cited lines to verify them, and read only the files you will edit beyond that.
 - Follow `CLAUDE.md` → "Critical Conventions", "Package-First Development", "Code Change Rules" and
