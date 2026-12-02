@@ -280,11 +280,13 @@ function spawner(setup: RecordSetup): Spawn {
 	}
 }
 
-// The last round a board on this run handed over (`run-board-saved-state.ts`), none on another run.
+// A round already held before the first worker starts — a started-again worker's seeded round
+// (`run-board-tick-worker.ts`) — or none.
 type SavedRead = () => Promise<BoardGather | undefined>
 
-// The first redraw draws the round the last board on this run saved, and the worker starts from its
-// data (joshuafolkken/kit#8219); with none saved, the first redraw waits for the worker's first round.
+// The first redraw draws the round `saved` reads, and the worker starts from its data
+// (joshuafolkken/kit#8219); with none, the first redraw waits for the worker's first round, which a
+// first worker opens with the round the last board on this run saved (`run-board-gather-worker.ts`).
 // Every later redraw draws the last round handed.
 function worker_gatherer(
 	spawn: Spawn,
