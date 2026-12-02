@@ -1,7 +1,9 @@
 import type { BusyRead } from '#scripts/epic/epic-busy'
 import { epic_graph } from '#scripts/epic/epic-graph'
 import { git_common_directory } from '#scripts/git/git-common-directory'
+import { ALREADY_DONE_LABEL, NEEDS_DECISION_LABEL } from '#scripts/issue/issue-labels'
 import { lane_plan } from '#scripts/lane/lane-plan'
+import { lane_registry, type LaneInfo } from '#scripts/lane/lane-registry'
 import { lane_state } from '#scripts/lane/lane-state'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -90,5 +92,67 @@ describe('backlog_gate_scope.gate_scope', () => {
 		const scope = await backlog_gate_scope.gate_scope(CONTEXT)
 
 		expect(scope.declared.has(UNLISTED)).toBe(false)
+	})
+})
+
+// joshuafolkken/kit#9307: a parked issue holds its paths while its lane is open.
+const PARKED = 9307
+const DONE = 9308
+
+function labelled(number: number, label: string): PoolContext['opted_in']['issues'][number] {
+	return { ...issue(number), labels: [{ name: label }] }
+}
+
+function parked_context(): PoolContext {
+	const issues = [labelled(PARKED, NEEDS_DECISION_LABEL), labelled(DONE, ALREADY_DONE_LABEL)]
+
+	return { ...CONTEXT, opted_in: { kind: 'read', issues, cutoff: 'none' } }
+}
+
+function lane(number: number): LaneInfo {
+	return {
+		issue: String(number),
+		branch: `${String(number)}-lane`,
+		directory: `/lanes/${String(number)}`,
+		seat: undefined,
+		development_port: undefined,
+		preview_port: undefined,
+		output: undefined,
+		is_stranded: false,
+	}
+}
+
+describe('backlog_gate_scope.gate_scope — a parked issue', () => {
+	beforeEach(() => {
+		lane_plan.record(
+			{ issue: PARKED, paths: [PLANNED_FILE], planned_at: PLANNED_AT },
+			process.cwd(),
+		)
+	})
+
+	it('names a parked issue whose lane is still open, and no other', async () => {
+		vi.spyOn(lane_registry, 'list_lanes').mockResolvedValue([lane(PARKED), lane(DONE)])
+
+		const scope = await backlog_gate_scope.gate_scope(parked_context())
+
+		expect(scope.parked).toStrictEqual([PARKED])
+		expect([...(scope.declared.get(PARKED) ?? [])]).toStrictEqual([PLANNED_FILE])
+	})
+
+	it('names no parked issue once its lane is withdrawn', async () => {
+		vi.spyOn(lane_registry, 'list_lanes').mockResolvedValue([])
+
+		const scope = await backlog_gate_scope.gate_scope(parked_context())
+
+		expect(scope.parked).toStrictEqual([])
+	})
+
+	it('reads no lane while nothing listed is parked', async () => {
+		const list_lanes = vi.spyOn(lane_registry, 'list_lanes')
+
+		const scope = await backlog_gate_scope.gate_scope(CONTEXT)
+
+		expect(scope.parked).toStrictEqual([])
+		expect(list_lanes).not.toHaveBeenCalled()
 	})
 })

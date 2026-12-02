@@ -3,8 +3,10 @@ import type { BusyRead } from '#scripts/epic/epic-busy'
 import { epic_graph } from '#scripts/epic/epic-graph'
 import { epic_index } from '#scripts/epic/epic-index'
 import type { OpenIssueData } from '#scripts/git/git-schemas'
+import { issue_run_hold } from '#scripts/issue/issue-run-hold'
 import type { ImplementRate } from '#scripts/lane/lane-implement-rate'
 import { lane_plan } from '#scripts/lane/lane-plan'
+import { lane_registry } from '#scripts/lane/lane-registry'
 import type { SizeRatios } from '#scripts/lane/lane-size-stats'
 import { lane_state } from '#scripts/lane/lane-state'
 import { backlog_overlap } from './backlog-overlap'
@@ -56,17 +58,35 @@ function yielded_keys(context: PoolContext, directory: string): ReadonlySet<stri
 // A lane's recorded plan (joshuafolkken/kit#4864), else a plan comment (joshuafolkken/kit#4923), is
 // read in place of the body (joshuafolkken/kit#4937). A running lane in `read` the listing misses
 // declares its recorded plan (joshuafolkken/kit#7185).
+// A parked issue whose lane is still open holds its declared paths until it resumes or is withdrawn
+// (joshuafolkken/kit#9307): parking strips `in-progress`, but the lane keeps the unfinished work
+// whenever it is not vacant (`run-merge-steps.ts` `close_vacant_lane`). The lanes are read only when
+// some listed issue is parked.
+async function parked_holders(issues: ReadonlyArray<OpenIssueData>): Promise<Array<number>> {
+	const parked = issues.filter((issue) =>
+		issue_run_hold.is_parked_in_flight((issue.labels ?? []).map((label) => label.name)),
+	)
+	if (parked.length === 0) return []
+
+	const lanes = await lane_registry.list_lanes()
+	const open = new Set(lanes.map((lane) => lane.issue))
+
+	return parked.filter((issue) => open.has(String(issue.number))).map((issue) => issue.number)
+}
+
 async function gate_scope(context: PoolContext, read: BusyRead = IDLE): Promise<GateScope> {
 	const { issues } = context.opted_in
 	const directory = process.cwd()
 	const declared = await backlog_plan_comment.declared_of(issues, directory)
-	const holders = backlog_overlap.running_numbers(read)
+	const parked = await parked_holders(issues)
+	const holders = [...backlog_overlap.running_numbers(read), ...parked]
 
 	return {
 		standalone: standalone_keys(context),
 		declared: lane_plan.with_holder_plans(declared, holders, directory),
 		lanes: await lane_state.read_states(issues.map((issue) => String(issue.number))),
 		yielded: yielded_keys(context, directory),
+		parked,
 	}
 }
 
