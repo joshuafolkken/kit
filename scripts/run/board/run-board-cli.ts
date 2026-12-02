@@ -18,7 +18,6 @@ import { run_board_live } from './run-board-live'
 import { run_board_look, type BoardLook } from './run-board-look'
 import { run_board_open_url } from './run-board-open-url'
 import { run_board_output_hold } from './run-board-output-hold'
-import { run_board_saved_state } from './run-board-saved-state'
 import { run_board_screen } from './run-board-screen'
 import { run_board_sound_option } from './run-board-sound-option'
 import { run_board_sound_player } from './run-board-sound-player'
@@ -99,7 +98,8 @@ const LIVE_PORTS: Omit<BoardPorts, 'gather'> = {
 }
 
 // A live board's worker gathers and draws its base (`run-board-tick-thread.ts`, joshuafolkken/kit#9216),
-// its heap readable for `--timing` (`run-board-heap.ts`); a single frame gathers where it draws.
+// and posts first the round the last board on this run saved (`run-board-gather-worker.ts`), its heap
+// readable for `--timing` (`run-board-heap.ts`); a single frame gathers where it draws.
 function gather_ports(
 	is_live: boolean,
 	look?: BoardLook,
@@ -112,11 +112,7 @@ function gather_ports(
 		run_board_gather_thread.spawner(run_board_gather_record.setup_of(look?.theme, look?.icons)),
 	)
 	const { spawn, heap } = run_board_heap.tracked(remote.spawn)
-	const gather = run_board_gather_thread.worker_gatherer(
-		spawn,
-		Date.now,
-		async () => await run_board_saved_state.for_run(run_board_saved_state.file_store()),
-	)
+	const gather = run_board_gather_thread.worker_gatherer(spawn)
 
 	return { gather, worker_heap: heap, tick: remote.tick }
 }

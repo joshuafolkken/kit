@@ -49,12 +49,25 @@ function drawing(port: MessagePort, seed: unknown): DrawerHandle {
 	return drawer
 }
 
+// A first start posts the round the last board on this run saved, before its own first round, and
+// starts from its data (`run-board-saved-state.ts` → `opening`); a start again is seeded by the board.
+async function seed_from(seed: unknown, port: MessagePort, drawer: DrawerHandle): Promise<unknown> {
+	if (seed !== undefined) return seed
+	const opened = await run_board_saved_state.opening(run_board_saved_state.file_store())
+
+	if (opened === undefined) return undefined
+	port.postMessage(opened.post)
+	drawer.feed(opened.post)
+
+	return opened.seed
+}
+
 async function gather_forever(port: MessagePort, given: unknown): Promise<void> {
 	const ports = { ...run_board_gather_live.ports_of(true), ...run_board_data_ports.live() }
 	const { seed, record } = run_board_gather_record.started_with(given)
 	const save = record === undefined ? undefined : saved_live()
 	const drawer = drawing(port, seed)
-	let state: RoundState = first_round(seed)
+	let state: RoundState = first_round(await seed_from(seed, port, drawer))
 
 	await poll.wait_for(
 		async () => {
