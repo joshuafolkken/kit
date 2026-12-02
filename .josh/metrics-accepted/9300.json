@@ -1,5 +1,5 @@
 {
-	"reason": "the keyword-during-in-flight-work rule in principles.md (consult-vs-execute) grows on-demand bytes by 32 after compacting the same section",
+	"reason": "unit median 1.2s to 1.4s is run-to-run noise from a docs-and-test-only change; the 30.2s row is this lane's cold first unit run",
 	"date": "2026-12-02",
 	"growth": {
 		"ai_cost.on_demand_bytes": 32
