@@ -82,7 +82,8 @@ Without `josh`: `issue-template.md` → "複数 Issue に分割するときの e
 
 **`auto-ok` is judged by `pnpm josh issue:file`, never typed** — the excluded labels (a hand-off
 `new` child's `handoff:implementing`) and the `- 人の判断:` line; `不要` also needs a run label
-(`issue-template.md` → "`## 背景` 直下の宣言と分類ラベル").
+(`issue-template.md` → "`## 背景` 直下の宣言と分類ラベル"). A `kickoff` child never passes
+`--label handoff:implementing`; `issue:file` refuses it.
 
 **Planning ends this invocation only; it does not prohibit a separate run.** Never infer
 `--no-auto-ok` from `kickoff` or a request to plan only. Before opting out an eligible filing,

@@ -34,6 +34,7 @@ function args_of(overrides: Partial<FileArguments> = {}): FileArguments {
 		body_file: BODY_FILE,
 		route: undefined,
 		labels: [],
+		handoff_problem: undefined,
 		repo: undefined,
 		distinct: [],
 		found_during: undefined,
