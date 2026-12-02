@@ -104,6 +104,18 @@ function is_staying(part: Keyed): boolean {
 	return part.key === 'lanes'
 }
 
+// The lanes' rows that give way in the running stage — a running or paused lane, and one waiting on a
+// person (`run_board_render_lanes.lane_stage`) — which every other row on the board gives way before.
+function working_lines<Line extends YieldLine>(
+	sections: ReadonlyArray<Keyed & { lines: ReadonlyArray<Line> }>,
+): Set<Line> {
+	const lines = sections
+		.filter((section) => is_staying(section))
+		.flatMap((section) => section.lines)
+
+	return new Set(lines.filter((line) => line.row?.stage === 'running' && line.is_seat !== true))
+}
+
 // How many of a section's `count` rows it gives up before its last `floor`.
 function above_count(count: number, floor = ROW_FLOOR): number {
 	return Math.max(0, count - floor)
@@ -176,6 +188,7 @@ const run_board_fit_order = {
 	rows_yielding,
 	seats_yielding,
 	stages_but,
+	working_lines,
 }
 
 export { run_board_fit_order }

@@ -24,8 +24,9 @@ import { run_board_labels } from './run-board-labels'
 // section at a time from the lowest; then the rest in this order: the finished and the 🔗 waiting rows
 // under the notes, the processes — their details, then the section whole — the rows not yet started,
 // the notes from the oldest, the rows waiting on a person's decision but a lane's, the 📈 throughput
-// rows, the ⛽ usage gauges, the parked rows, the running rows and a lane's
-// waiting on a person — what a person keeps the board open to see — the headings still left (only to
+// rows, the ⛽ usage gauges, the parked rows, the running rows, then last of all the rows the working
+// lanes' — running, paused or waiting on a person, what a person keeps the board open to see
+// (`working_lines`) — the headings still left (only to
 // keep the thanks: the others and the plan's `more N`, then the lanes') and, last of all, the
 // reviewers thanked above the legend. Each stage stops once the
 // frame fits, a cut row is counted on the plan's `more N` line — or on its folding section's own last
@@ -48,6 +49,7 @@ const {
 	rows_yielding,
 	seats_yielding,
 	stages_but,
+	working_lines,
 } = run_board_fit_order
 // The column every section's row starts at (joshuafolkken/kit#8257).
 const ROW_INDENT_WIDTH = 5
@@ -290,10 +292,13 @@ function notes_yielding(notes: NotesPart): Array<NoteCut> {
 // What gives way after the footer and the legend, in the order it does: the finished and 🔗 waiting
 // rows under the notes, the processes — their details, then the section whole — before the queued
 // rows, the notes, the rows of the decision stage, the throughput rows, the usage gauges, the rest of
-// the rows above them, the headings left where somebody is thanked, and the thanks last of all.
+// the rows above them, the working lanes' rows last of all the rows, the headings left where somebody
+// is thanked, and the thanks last of all.
 function settled_order(parts: FrameParts): Array<Yielder> {
 	const [plan, below] = [lines_of(parts.plan), lines_of(parts.below)]
 	const notes = notes_yielding(parts.notes)
+	const rows = rows_yielding(plan, stages_but(['decision']))
+	const working = working_lines(parts.plan)
 
 	return [
 		...rows_yielding(below, SETTLED_STAGES),
@@ -304,7 +309,8 @@ function settled_order(parts: FrameParts): Array<Yielder> {
 		...rows_yielding(plan, ['decision']),
 		'throughput',
 		'usage',
-		...rows_yielding(plan, stages_but(['decision'])),
+		...rows.filter((line) => !working.has(line)),
+		...rows.filter((line) => working.has(line)),
 		...heads_yielding(parts.thanks),
 		'thanks',
 	]
