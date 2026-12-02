@@ -3,7 +3,7 @@ import { run_board_demo_keys } from './run-board-demo-keys'
 // joshuafolkken/kit#9182: demo mode's play keys as buttons on a served board's page
 // (`run-board-serve-controls.ts`), for a phone with no keyboard. Shown only while the board is in demo
 // mode, they stand left of the controls' column in the keys' own keyboard rows — `Q W E` above
-// `A S D`, the lower row level with the theme button — and a tap types the key into the page's terminal,
+// `A S D`, the lower row level with the theme button, none beside the power under it — and a tap types the key into the page's terminal,
 // the path a key press takes, so a button and its key are one. Which keys play what is the board's
 // own table (`run-board-demo-keys.ts`); the page holds only where each key sits on a keyboard. The key
 // the board says it last played — a tap's or a keyboard's alike, one key path — stands pressed, in the
@@ -48,7 +48,8 @@ function row_html(row: ReadonlyArray<DemoButton> | undefined): string {
 	return `<div class="demo-keys" role="group" aria-label="Demo effects" hidden>${buttons.join('')}</div>`
 }
 
-// The rows beside the column's buttons, aligned to its foot: the last row beside its last button.
+// The rows beside the first `count` of the column's buttons, aligned to the last of them: the last row
+// beside it.
 function rows_beside(count: number): Array<string> {
 	const lead = count - DEMO_ROWS.length
 

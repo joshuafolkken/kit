@@ -13,6 +13,7 @@ import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
 
 const { DEMO_ROWS, rows_beside } = run_board_serve_demo_keys
 const NOW_MS = 20_000
+const THEME_BUTTON_ID = 'id="theme-button"'
 
 interface Told {
 	is_demo: boolean
@@ -115,6 +116,14 @@ describe('run_board_serve_demo_keys', () => {
 		const html = run_board_serve_controls.CONTROLS_HTML
 
 		expect(html).toMatch(/id="fullscreen-row"><div class="demo-keys"[^>]*hidden>/u)
-		expect(html.indexOf('data-key="d"')).toBeLessThan(html.indexOf('id="theme-button"'))
+		expect(html.indexOf('data-key="d"')).toBeLessThan(html.indexOf(THEME_BUTTON_ID))
+	})
+
+	it('puts none beside the power button under the theme button', () => {
+		const html = run_board_serve_controls.CONTROLS_HTML
+		const power_row = html.slice(html.indexOf(THEME_BUTTON_ID), html.indexOf('id="zoom"'))
+
+		expect(power_row).toContain('id="power-button"')
+		expect(power_row).not.toContain('demo-keys')
 	})
 })
