@@ -17,7 +17,8 @@ import { run_board_tick_worker, type DrawerHandle } from './run-board-tick-worke
 // The live board's worker thread: one round a redraw apart of the reads off this machine, with the
 // GitHub, roster and snapshot data stepped over them, each handed to the board as it lands
 // (`run-board-gather-thread.ts`), and the frames `--chat` and `--once` answer from recorded after it
-// (`run-board-gather-record.ts`). A round that throws is handed over as failed, and the next round
+// (`run-board-gather-record.ts`), and the board's base drawn ahead of each second as the board asks
+// (`run-board-tick-worker.ts`). A round that throws is handed over as failed, and the next round
 // reads again; a worker started again begins from the data the last one handed over.
 
 const { first_round, gather_round } = run_board_gather_thread
