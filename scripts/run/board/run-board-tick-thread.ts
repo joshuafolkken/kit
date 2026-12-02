@@ -167,6 +167,18 @@ function ask_ahead(asking: Asking, moment: Moment): void {
 	asking.ahead = { at_ms, key: key_of(moment.setting), from: moment.state, reply }
 }
 
+// The reply, the redraw's wait for it timed for `--timing` (`run-board-timing.ts` → `took`): no frame
+// is drawn while it waits.
+async function waited(reply: Promise<DrawReply>): Promise<DrawReply> {
+	const start_ms = performance.now()
+
+	try {
+		return await reply
+	} finally {
+		run_board_timing.took({ wait: [performance.now() - start_ms] })
+	}
+}
+
 function answer_of(reply: DrawReply): DrawAnswer {
 	if ('view' in reply) return reply
 
@@ -204,7 +216,8 @@ async function remote_tick(
 ): Promise<BoardState> {
 	await ports.gather(pace)
 	const moment = { state, ports, setting: setting_of(ports), now_ms: ports.now() }
-	const next = applied(moment, answer_of(await reply_for(asking, moment)))
+	const reply = await waited(reply_for(asking, moment))
+	const next = applied(moment, answer_of(reply))
 
 	ask_ahead(asking, { ...moment, state: next })
 

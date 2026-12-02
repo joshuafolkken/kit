@@ -26,7 +26,7 @@ const SCREEN_ENTERS = new Set(
 const HEADING = 'run:board timing (ms):'
 const SPIN_WAKE_ROW = 'spin wake lag'
 const DRAW_KINDS: ReadonlyArray<DrawKind> = ['tick', 'turn']
-const REDRAW_KINDS: ReadonlyArray<DrawKind> = ['receive', 'view', 'reveal', 'sound', 'base']
+const REDRAW_KINDS: ReadonlyArray<DrawKind> = ['receive', 'view', 'reveal', 'sound', 'wait', 'base']
 const KINDS: ReadonlyArray<DrawKind> = [...DRAW_KINDS, ...REDRAW_KINDS]
 
 // Each draw's time in ms, by its kind (joshuafolkken/kit#8126).
@@ -207,7 +207,7 @@ function timed_cue(cue: BoardPorts['cue'], time: DrawTimer): BoardPorts['cue'] {
 }
 
 function no_draws(): Draws {
-	return { tick: [], turn: [], receive: [], view: [], reveal: [], sound: [], base: [] }
+	return { tick: [], turn: [], receive: [], view: [], reveal: [], sound: [], wait: [], base: [] }
 }
 
 // Draws timed on another thread — the worker's draw of a base (`run-board-tick-worker.ts`) — added to the
