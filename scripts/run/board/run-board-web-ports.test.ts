@@ -144,6 +144,16 @@ describe('run_board_web_ports — the power button', () => {
 		expect(board.pressed.quit).toBe(interrupt)
 	})
 
+	// joshuafolkken/kit#9182: the stop switch kept for the page whose server stops.
+	it('keeps the stop switch the board hands its controls', () => {
+		const { board, ports } = watched()
+		const stop_switch = { stop: vi.fn(), again: vi.fn() }
+
+		keys_of(ports).controls?.stop?.(stop_switch)
+
+		expect(board.pressed.stop).toBe(stop_switch)
+	})
+
 	it('reloads the page when the board leaves', () => {
 		const { board, ports } = watched()
 

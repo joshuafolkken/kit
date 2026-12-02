@@ -69,3 +69,24 @@ describe('run_board_serve_page', () => {
 		expect(run_board_serve_page.page_of(BUNDLE_PATH)).toContain('reload: () => location.reload()')
 	})
 })
+
+// joshuafolkken/kit#9341: the notice bar's alarm and its calm word for a clean server stop.
+describe('run_board_serve_page — notice', () => {
+	it('says the lost alarm and the calm stopped word, the calm one in its own colors', () => {
+		const page = run_board_serve_page.page_of(BUNDLE_PATH)
+
+		expect(page).toContain(
+			"const NOTICES = { lost: 'run:board is not running here — retrying…', stopped: 'run:board has stopped — it starts again here when the server is back' }",
+		)
+		expect(page).toContain('function show_notice(shown) {')
+		expect(page).toContain("notice.classList.toggle('calm', shown === 'stopped')")
+		expect(page).toContain('#notice.calm { background: #2b3038; color: #b4bcc8; }')
+		expect(page).toContain('notice: show_notice,')
+	})
+
+	it('drops the calm colors when the board stops drawing', () => {
+		expect(run_board_serve_page.page_of(BUNDLE_PATH)).toMatch(
+			/stopped: \(reason\) => \{\n\t+notice\.classList\.remove\('calm'\)/u,
+		)
+	})
+})
