@@ -118,7 +118,8 @@ interface Score {
 	part: (name: PartName, ms: number) => string | undefined
 	// The opening's last sound alone — the board appearing — closing an opening a key skipped.
 	appear: () => string | undefined
-	// The sounds a ROW or a PROGRESS places whatever its length, synthesized into memory.
+	// The sounds a ROW or a PROGRESS places whatever its length, kept in memory: read from the sound
+	// store, else synthesized and written there (`run-board-sound-prime.ts`).
 	prime: () => void
 }
 
