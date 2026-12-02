@@ -84,6 +84,17 @@ describe('run_board_serve_splash — the gesture that passes it', () => {
 		expect(begun).toStrictEqual([1])
 	})
 
+	it('is hidden at once by skip, where the page has nothing to start', () => {
+		const { root, value } = run_over(SPLASH_HTML, SPLASH_SCRIPT, 'board_splash', {
+			globals: { matchMedia: media_of(false) },
+		})
+		const splash = by_id(root, 'splash')
+
+		;(value as { skip: () => void }).skip()
+
+		expect(splash?.hidden).toBe(true)
+	})
+
 	it('fades out before it hides where motion is not cut', () => {
 		const { splash, prevented } = waiting(false)
 
