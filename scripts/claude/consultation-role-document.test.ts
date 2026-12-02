@@ -125,7 +125,7 @@ describe('no-filing finish before the hand-off', () => {
 // 2026-12-01: the verification of a finish ran twice and took over an hour for a 4-file change.
 describe('no-filing finish depth, follow-ups, late requests and load', () => {
 	it.each([
-		'始める前に `pnpm josh split:assess` が `split`（"Hand the branch to a run"）→ 判定を運ぶ（`--carry`）: 増加は `producer` が理由付きで記録し仕上げの報告に載せる',
+		'始める前に `pnpm josh split:assess` が `split`（"Hand the branch to a run"）→ 判定を運ぶ（`--carry`）: 増加は理由付きで記録し報告に載せる',
 		'ほかは検証せず渡す（gate とレビューは run が 1 回）',
 		'仕上げの指摘と同じブランチの続き → 同じ `producer` に SendMessage で返す',
 		'仕上げ中のブランチには足さず、終わるまで待たせる',
