@@ -1,0 +1,7 @@
+{
+	"reason": "Issue 9216: the worker draw path, its ask/answer bridge and the gather listener split, moving the terminal board's per-second base draw off the main thread",
+	"date": "2026-12-02",
+	"growth": {
+		"scripts.code_lines": 542
+	}
+}
