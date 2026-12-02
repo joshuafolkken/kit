@@ -202,7 +202,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: ['--timing'],
 					description:
-						'on a live terminal board, `tick draw` and `redraw view` include the worker thread’s draws of the second’s base; `redraw wait` is the redraw’s wait for that base and `redraw base` its write on the board’s own thread.',
+						'on a live terminal board, `tick draw` and `redraw view` include the worker thread’s draws of the second’s base; `redraw base` is its write on the board’s own thread.',
 				},
 			],
 		},

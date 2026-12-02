@@ -130,7 +130,7 @@ pnpm josh run:board --serve 7373 --allow-host board.example.com   # the same, al
 - `--timing` — after the `--once` frame, or once a live board leaves its screen, writes how long each phase of the first frame took (ms). `--chat`, `--every` and `--frame` ignore it.
 - `--timing` — on a live board, adds each kind of draw's max and median, then its main-thread stalls of 200 ms or more: their count, and the longest ten each with its length, the loop's stage that held it (`redraw` or `turn`), the GC within it and when it began (`at`, ms from the screen taken; `run-board-stall.ts`).
 - `--timing` — on a live board, `wake lag` is the stall probe’s lateness and `spin wake lag` each spinner wake’s past its due time: max, median and the wakes over 50 ms.
-- `--timing` — on a live terminal board, `tick draw` and `redraw view` include the worker thread’s draws of the second’s base; `redraw wait` is the redraw’s wait for that base and `redraw base` its write on the board’s own thread.
+- `--timing` — on a live terminal board, `tick draw` and `redraw view` include the worker thread’s draws of the second’s base; `redraw base` is its write on the board’s own thread.
 
 <!-- /usage -->
 

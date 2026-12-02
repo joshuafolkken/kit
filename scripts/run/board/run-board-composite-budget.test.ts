@@ -128,7 +128,7 @@ function redraw_at(state: BoardState, ports: LivePorts, rows: BoardLayout): Boar
 }
 
 function no_draws(): Record<DrawKind, number> {
-	return { tick: 0, turn: 0, receive: 0, view: 0, reveal: 0, sound: 0, wait: 0, base: 0 }
+	return { tick: 0, turn: 0, receive: 0, view: 0, reveal: 0, sound: 0, base: 0 }
 }
 
 // One live second: the stress board's lanes drawn, then a second later its waits typing in under them

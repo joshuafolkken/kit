@@ -2,7 +2,6 @@ import type { DemoShown } from './run-board-demo-footer'
 import type { SectionKey, TerminalSize } from './run-board-fit'
 import type { HitHolder, HitMap } from './run-board-hit'
 import type { Link } from './run-board-link'
-import type { CueName } from './run-board-sound-cues'
 import type { BoardState, BoardView, DrawKind } from './run-board-state'
 import { run_board_tick_draw, type DrawPorts } from './run-board-tick-draw'
 
@@ -56,12 +55,12 @@ interface Written {
 	look: Look
 }
 
-// The base drawn: what it wrote, the cue it sounds, its click spans and the view it leaves, with what
-// its draw took (`run-board-timing.ts` → `took`).
+// The base drawn: what it wrote, its click spans and the view it leaves, with what its draw took
+// (`run-board-timing.ts` → `took`). It sounds no cue: the board sounds the cue of the round it gathered
+// (`run-board-tick-thread.ts`).
 interface DrawAnswer {
 	answer: number
 	written?: Written | undefined
-	cue?: CueName | undefined
 	hits?: HitMap | undefined
 	view: DrawnView
 	draws: Partial<Record<DrawKind, ReadonlyArray<number>>>
@@ -81,10 +80,9 @@ interface DrawFailed {
 
 type DrawReply = DrawAnswer | DrawSkipped | DrawFailed
 
-// Where a rebuilt draw writes: the base, the cue and the click spans its frame drew.
+// Where a rebuilt draw writes: the base and the click spans its frame drew.
 interface DrawSink {
 	written?: Written | undefined
-	cue?: CueName | undefined
 	hits: HitHolder
 }
 
@@ -173,9 +171,6 @@ function shared_of(setting: DrawSetting, sink: DrawSink, link: Link): Omit<DrawP
 		folded: folded_of(setting),
 		opened_ms: setting.opened_ms,
 		sound: reading(setting.is_sound_on),
-		cue: (name) => {
-			sink.cue = name
-		},
 		demo: setting.demo,
 	}
 }

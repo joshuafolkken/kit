@@ -10,7 +10,7 @@ import type { GatherWorker } from './run-board-gather-listen'
 import { run_board_gather_thread } from './run-board-gather-thread'
 import type { HitMap } from './run-board-hit'
 import type { Link } from './run-board-link'
-import { run_board_state, type BoardGather, type BoardPorts } from './run-board-state'
+import { run_board_state, type BoardPorts } from './run-board-state'
 import { run_board_tick_shown } from './run-board-tick-shown'
 import { run_board_timing } from './run-board-timing'
 import { run_board_wire_terminal } from './run-board-wire-terminal'
@@ -21,7 +21,8 @@ import { run_board_wire_terminal } from './run-board-wire-terminal'
 // browser draws a round with (`run-board-tick-shown.ts`), over the rounds it posts itself, put through
 // the projection a browser's take (`run-board-wire-terminal.ts`) — one path from the data to the base.
 // A base asked ahead is drawn `LEAD_MS` before its second; an ask a newer one replaced before its draw
-// is answered skipped, and a draw that throws is answered failed.
+// is answered skipped, and a draw that throws is answered failed. Its draws sound no cue: the board
+// sounds the cue of the round it gathered.
 
 const { LEAD_MS, is_ask, rebuilt, view_of } = run_board_draw_ask
 const { FRESH_STATE } = run_board_state
@@ -85,13 +86,6 @@ interface DrawerHandle {
 	feed: (value: unknown) => void
 }
 
-// The round a worker started again was seeded with, its cue left out: the board sounded it.
-function without_cue(round: BoardGather | undefined): BoardGather | undefined {
-	if (round?.display === undefined) return round
-
-	return { ...round, display: { ...round.display, cue: undefined } }
-}
-
 function hits_of(sink: DrawSink): HitMap | undefined {
 	const { current } = sink.hits
 
@@ -109,12 +103,10 @@ async function answer_of(drawer: Drawer, ask: DrawAsk): Promise<DrawAnswer> {
 		time_draw: run_board_timing.draw_timer(draws, drawer.io.clock),
 	}
 	const state = await run_board_tick_shown.tick({ ...FRESH_STATE, ...ask.view }, ports)
-	const { written, cue } = sink
 
 	return {
 		answer: ask.ask,
-		written,
-		cue,
+		written: sink.written,
 		hits: hits_of(sink),
 		view: view_of(state),
 		draws: { tick: draws.tick, view: draws.view },
@@ -161,7 +153,7 @@ function asked(drawer: Drawer, ask: DrawAsk): void {
 // was started again, so its first base waits on no round.
 function drawer_of(io: DrawerIo, seed: unknown): DrawerHandle {
 	const back = loopback()
-	const saved = without_cue(run_board_gather_thread.seeded_round(seed))
+	const saved = run_board_gather_thread.seeded_round(seed)
 	const rounds = run_board_gather_thread.worker_gatherer(
 		() => back,
 		io.now,

@@ -37,9 +37,9 @@ import { run_board_type_rows, type KeyedLine, type Typing } from './run-board-ty
 // A redraw's whole frame (`tick`) or the spinners and typing written between redraws (`turn`); then the
 // redraw stage's main-thread work outside its draw (joshuafolkken/kit#8825): a worker round received
 // (`receive`), the view stepped over it (`view`), the opening typed and the first frame revealed
-// (`reveal`), a cue's sound prepared (`sound`), and — joshuafolkken/kit#9216 — the wait for the base the
-// worker draws (`wait`) and its write (`base`).
-type DrawKind = 'tick' | 'turn' | 'receive' | 'view' | 'reveal' | 'sound' | 'wait' | 'base'
+// (`reveal`), a cue's sound prepared (`sound`), and the base the worker drew written
+// (`base`, joshuafolkken/kit#9216).
+type DrawKind = 'tick' | 'turn' | 'receive' | 'view' | 'reveal' | 'sound' | 'base'
 type DrawTimer = <T>(kind: DrawKind, draw: () => T) => T
 // The stage a live board's loop is in, which `--timing` names a main-thread stall by (joshuafolkken/kit#8148).
 // `turn` is the spinners turned between seconds.

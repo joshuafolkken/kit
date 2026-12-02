@@ -6,10 +6,10 @@ import {
 	type DrawSetting,
 } from './run-board-draw-ask'
 import { run_board_fetch } from './run-board-fetch'
-import type { GatherWorker } from './run-board-gather-listen'
+import { run_board_gather_listen, type GatherWorker } from './run-board-gather-listen'
 import type { Seed } from './run-board-gather-thread'
 import { run_board_layer } from './run-board-layer'
-import type { BoardPorts, BoardState, Pace, Tick } from './run-board-state'
+import type { BoardGather, BoardPorts, BoardState, Pace, Tick } from './run-board-state'
 import { run_board_tick } from './run-board-tick'
 import { run_board_timing } from './run-board-timing'
 import { run_board_timing_frames } from './run-board-timing-frames'
@@ -19,18 +19,17 @@ import { run_board_wire_terminal } from './run-board-wire-terminal'
 // (`run-board-tick-worker.ts`), so on an ordinary second this thread only writes the base and turns the
 // frames between seconds. The worker draws the next second's base ahead of it; a redraw takes that base
 // where nothing the draw reads moved since it was asked and the redraw falls in its second. Any other
-// redraw — the first, and the one right after a fold, a resize or a switch of look — draws its base
-// here (`drawn_here`), through the same tick, so no base drawn for the old screen shows and the new one
-// shows as soon as before: the worker's reads hold its thread for hundreds of ms at a time, too long
-// to wait on there. The answer is applied as the board's own draw applied it: the cue sounded, the click
-// spans kept, the base written in the look that drew it. A worker that dies answers every ask failed,
+// redraw — the first, the one right after a fold, a resize or a switch of look, and one whose base the
+// worker has not drawn yet — draws its base here (`drawn_here`), through the same tick, so no base
+// drawn for the old screen shows and the new one shows as soon as before: the worker's reads hold its
+// thread for hundreds of ms at a time, too long to wait on. The answer is applied as the board's own draw applied it: the cue of the round
+// sounded, the click spans kept, the base written in the look that drew it. A worker that dies answers every ask failed,
 // and the redraw is survived as any failed one (`run-board-live.ts` → `surviving`).
 
 const { boundary_after } = run_board_layer
 const { is_reply, key_of, setting_of, view_of } = run_board_draw_ask
 const SECOND_MS = 1000
 const NO_WORKER = 'run:board: no worker to draw the base'
-const SKIPPED = 'run:board: the base asked for was replaced'
 
 type Spawn = (seed: Seed | undefined) => GatherWorker
 
@@ -39,12 +38,13 @@ interface Waiter {
 	reject: (error: Error) => void
 }
 
-// The base asked for the next second: its second, what its draw read, the state it is drawn over.
+// The base asked for the next second: its second, what its draw read, the state it is drawn over, and
+// the base once the worker drew it.
 interface Ahead {
 	at_ms: number
 	key: string
 	from: BoardState
-	reply: Promise<DrawReply>
+	drawn: DrawAnswer | undefined
 }
 
 // The worker asked, the asks it holds, the base asked ahead, and the board's gather put through the
@@ -55,6 +55,8 @@ interface Asking {
 	waiting: Map<number, Waiter>
 	ahead: Ahead | undefined
 	relay: BoardPorts['gather'] | undefined
+	// The round this redraw gathered, which the relay hands a base drawn here.
+	round: BoardGather
 }
 
 // One redraw's moment: the state, the ports and what they read, and when.
@@ -139,59 +141,37 @@ function is_fit(ahead: Ahead, moment: Moment): boolean {
 	return is_same && is_in_second(ahead, moment.now_ms)
 }
 
-// An ask whose answer nobody may wait on, its failure taken.
-async function settled(reply: Promise<DrawReply>): Promise<DrawReply | undefined> {
-	try {
-		return await reply
-	} catch {
-		return undefined
-	}
-}
-
-// A base asked ahead and dropped still sounds the cue its draw took: no later draw takes it again.
-async function sound_dropped(ahead: Ahead, ports: BoardPorts): Promise<void> {
-	const reply = await settled(ahead.reply)
-
-	if (reply !== undefined && 'cue' in reply && reply.cue !== undefined) ports.cue?.(reply.cue)
-}
-
-// The base asked ahead where it is this redraw's; one that is not is dropped.
-function taken(asking: Asking, moment: Moment): Ahead | undefined {
+// The base asked ahead where it is this redraw's — already drawn, fit to it, over a round with data —
+// else none: the base asked ahead is dropped. The redraw never waits on the worker, whose reads can
+// hold its thread past the second.
+function taken(asking: Asking, moment: Moment, round: BoardGather): DrawAnswer | undefined {
 	const { ahead } = asking
 
 	asking.ahead = undefined
-	if (ahead === undefined || is_fit(ahead, moment)) return ahead
-	void sound_dropped(ahead, moment.ports)
+	if (ahead?.drawn === undefined || round.data === undefined) return undefined
 
-	return undefined
+	return is_fit(ahead, moment) ? ahead.drawn : undefined
+}
+
+// The base asked ahead kept once it is drawn; one skipped or failed is never drawn.
+async function landed(ahead: Ahead, reply: Promise<DrawReply>): Promise<void> {
+	try {
+		const answer = await reply
+
+		if ('view' in answer) ahead.drawn = answer
+	} catch {
+		// the redraw draws its base here
+	}
 }
 
 // The next second's base asked for over the state just drawn, where a worker is up to draw it.
 function ask_ahead(asking: Asking, moment: Moment): void {
 	if (asking.worker === undefined) return
 	const at_ms = boundary_after(moment.ports.now(), SECOND_MS)
-	const reply = ask(asking, body_of(moment, at_ms))
+	const ahead: Ahead = { at_ms, key: key_of(moment.setting), from: moment.state, drawn: undefined }
 
-	void settled(reply)
-	asking.ahead = { at_ms, key: key_of(moment.setting), from: moment.state, reply }
-}
-
-// The reply, the redraw's wait for it timed for `--timing` (`run-board-timing.ts` → `took`): no frame
-// is drawn while it waits.
-async function waited(reply: Promise<DrawReply>): Promise<DrawReply> {
-	const start_ms = performance.now()
-
-	try {
-		return await reply
-	} finally {
-		run_board_timing.took({ wait: [performance.now() - start_ms] })
-	}
-}
-
-function answer_of(reply: DrawReply): DrawAnswer {
-	if ('view' in reply) return reply
-
-	throw new Error(SKIPPED)
+	asking.ahead = ahead
+	void landed(ahead, ask(asking, body_of(moment, at_ms)))
 }
 
 function hit(ports: BoardPorts, answer: DrawAnswer): void {
@@ -202,14 +182,16 @@ function look_ports(ports: BoardPorts, answer: DrawAnswer): BoardPorts {
 	return answer.written?.look === 'plain' ? (ports.plain_ports ?? ports) : ports
 }
 
-// The answer applied in the order the board's own draw applies it: the cue, the click spans, the base.
-function applied(moment: Moment, answer: DrawAnswer): BoardState {
+// The answer applied in the order the board's own draw applies it: the cue the redraw's round decided,
+// the click spans, the base.
+function applied(moment: Moment, answer: DrawAnswer, round: BoardGather): BoardState {
 	const { ports, state } = moment
+	const cue = round.display?.cue
 
 	run_board_timing.took(answer.draws)
 
 	return run_board_timing.drawn(ports, 'base', () => {
-		if (answer.cue !== undefined) ports.cue?.(answer.cue)
+		if (cue !== undefined) ports.cue?.(cue)
 		hit(ports, answer)
 		if (answer.written !== undefined) look_ports(ports, answer).write(answer.written.text)
 
@@ -217,44 +199,33 @@ function applied(moment: Moment, answer: DrawAnswer): BoardState {
 	})
 }
 
-// A base drawn here over the same projection of the round, a posted round through the halves of the
-// tick the worker draws with (`run-board-tick-shown.ts`): the redraw that has no base drawn ahead — the
-// first, and the one right after a fold, a resize or a switch of look — so it shows the new screen as
-// soon as before, never waiting on a worker busy with its reads. A round no worker posted data with —
-// one that died before its first — is stepped here and drawn, as the board always drew it. Its cue is
-// never sounded here: the worker's next base takes it from the worker's own round and sounds it, once.
+// A base drawn here over the same projection of the redraw's round, a posted round through the halves
+// of the tick the worker draws with (`run-board-tick-shown.ts`): the redraw that has no base drawn
+// ahead — the first, the one right after a fold, a resize or a switch of look, and one over a round no
+// worker posted data with (one that died before its first), stepped here as the board always drew it —
+// so it shows the new screen as soon as before, never waiting on a worker busy with its reads.
 async function drawn_here(asking: Asking, moment: Moment, pace: Pace): Promise<BoardState> {
-	const { ports } = moment
+	asking.relay ??= run_board_wire_terminal.relayed(async () => asking.round)
 
-	asking.relay ??= run_board_wire_terminal.relayed(ports.gather)
-
-	return await run_board_tick.tick(
-		moment.state,
-		{ ...ports, gather: asking.relay, cue: undefined },
-		pace,
-	)
+	return await run_board_tick.tick(moment.state, { ...moment.ports, gather: asking.relay }, pace)
 }
 
-// The base asked ahead applied, the redraw's wait for it timed.
-async function drawn_ahead(moment: Moment, ahead: Ahead, pace: Pace): Promise<BoardState> {
-	await moment.ports.gather(pace)
-	const reply = await waited(ahead.reply)
-
-	return applied(moment, answer_of(reply))
-}
-
+// Each redraw gathers its round once here. The cue it decided is sounded here, whichever path draws the
+// base — the board's gather takes it once — so the worker's draws sound none: no cue is lost to a
+// worker that dies, nor sounded twice.
 async function remote_tick(
 	asking: Asking,
 	state: BoardState,
 	ports: BoardPorts,
 	pace: Pace = 'background',
 ): Promise<BoardState> {
+	asking.round = await ports.gather(pace)
 	const moment = { state, ports, setting: setting_of(ports), now_ms: ports.now() }
-	const ahead = taken(asking, moment)
+	const drawn = taken(asking, moment, asking.round)
 	const next =
-		ahead === undefined
+		drawn === undefined
 			? await drawn_here(asking, moment, pace)
-			: await drawn_ahead(moment, ahead, pace)
+			: applied(moment, drawn, asking.round)
 
 	ask_ahead(asking, { ...moment, state: next })
 
@@ -269,6 +240,7 @@ function remote(spawn: Spawn): { spawn: Spawn; tick: Tick } {
 		waiting: new Map(),
 		ahead: undefined,
 		relay: undefined,
+		round: run_board_gather_listen.EMPTY_READ,
 	}
 
 	return {

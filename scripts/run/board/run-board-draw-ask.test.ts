@@ -5,8 +5,8 @@ import type { HitMap } from './run-board-hit'
 import type { DrawPorts } from './run-board-tick-draw'
 
 // joshuafolkken/kit#9216: what a board's draw ports read crosses to the worker as data, and the ports
-// the worker builds from it read the same again, writing the base, the cue and the click spans into
-// the answer.
+// the worker builds from it read the same again, writing the base and the click spans into the answer;
+// they sound no cue, which the board sounds itself.
 
 const { is_ask, is_reply, key_of, rebuilt, setting_of } = run_board_draw_ask
 const HITS: HitMap = { hits: [], columns: 1 }
@@ -56,16 +56,15 @@ describe('run_board_draw_ask.rebuilt', () => {
 		expect(ports.folded?.()).toStrictEqual(FOLDED)
 	})
 
-	it('writes the base into the answer in the look that drew it, and takes the cue', () => {
+	it('writes the base into the answer in the look that drew it, and sounds no cue', () => {
 		const sink = sink_of()
 		const ports = rebuilt(setting_of(PORTS), sink, link)
-
 		const text = 'plain base'
 
 		ports.plain_ports?.write(text)
-		ports.cue?.('launch')
 
-		expect(sink).toMatchObject({ written: { text, look: 'plain' }, cue: 'launch' })
+		expect(sink).toMatchObject({ written: { text, look: 'plain' } })
+		expect(ports.cue).toBeUndefined()
 	})
 
 	it('hands demo mode its stat row as the board read it', () => {

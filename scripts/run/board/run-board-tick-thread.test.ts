@@ -11,8 +11,9 @@ import { run_board_wire_fixture } from './run-board-wire-fixture'
 
 // joshuafolkken/kit#9216: a live terminal board's redraw takes the base its worker drew ahead where
 // nothing the draw reads moved and the redraw falls in that second; after a fold or a resize it draws
-// the new base on its own thread at once, so the base drawn for the old screen never shows, and the
-// dropped base's cue still sounds. A worker that dies fails the redraw waiting on it.
+// the new base on its own thread at once, so the base drawn for the old screen never shows; over a round
+// with no data it draws here every second. The cue its round decided sounds here, once, whichever path
+// draws. A worker that dies fails the redraw waiting on it.
 
 const { LOCAL, START, harness } = run_board_fixture
 const { view_of } = run_board_draw_ask
@@ -52,17 +53,17 @@ interface Remote {
 	tick: Tick
 	folded: Set<SectionKey>
 	pane: { size: typeof SIZE }
+	round: { current: BoardGather }
 }
 
-// The board's ports over `round`, its folds and its pane read off `view`.
+// The board's ports over the round, its folds and its pane read off `view`.
 function ports_over(
 	board: Remote['board'],
-	round: BoardGather,
-	view: Pick<Remote, 'folded' | 'pane'>,
+	view: Pick<Remote, 'folded' | 'pane' | 'round'>,
 ): BoardPorts {
 	return {
 		...board.ports,
-		gather: async () => round,
+		gather: async () => view.round.current,
 		size: () => view.pane.size,
 		folded: () => view.folded,
 		cue: vi.fn(),
@@ -75,8 +76,8 @@ async function remote_of(given?: BoardGather): Promise<Remote> {
 	const board = harness(LOCAL, [])
 	const worker = fake_worker()
 	const remote = run_board_tick_thread.remote(() => worker)
-	const view = { folded: new Set<SectionKey>(), pane: { size: SIZE } }
-	const ports = ports_over(board, round, view)
+	const view = { folded: new Set<SectionKey>(), pane: { size: SIZE }, round: { current: round } }
+	const ports = ports_over(board, view)
 
 	remote.spawn(undefined)
 	board.clock.now_ms = START
@@ -84,14 +85,15 @@ async function remote_of(given?: BoardGather): Promise<Remote> {
 	return { board, worker, ports, ...view, tick: remote.tick }
 }
 
-// The answer to the worker's last ask, drawn over the state it was asked over.
-function answer(remote: Remote, extra: Partial<DrawAnswer> = {}): void {
+// The answer to the worker's last ask, drawn over the state it was asked over, landed on the board.
+async function answer(remote: Remote, extra: Partial<DrawAnswer> = {}): Promise<void> {
 	const ask = remote.worker.asks.at(-1)
 
 	if (ask === undefined) throw new Error('nothing asked')
 	const written = { text: AHEAD_TEXT, look: 'own' as const }
 
 	remote.worker.emit('message', { answer: ask.ask, written, view: ask.view, draws: {}, ...extra })
+	await new Promise((resolve) => setImmediate(resolve))
 }
 
 // The first redraw, then the clock moved into the second its base was asked ahead for.
@@ -117,29 +119,28 @@ describe('run_board_tick_thread.remote', () => {
 		const remote = await remote_of()
 		const state = await first_second(remote)
 
-		answer(remote)
+		await answer(remote)
 		await remote.tick(state, remote.ports)
 
 		expect(remote.board.frames.at(-1)).toBe(AHEAD_TEXT)
 	})
 
-	it('draws the new base here after a fold, never the one drawn ahead, its cue still sounded', async () => {
+	it('draws the new base here after a fold, never the one drawn ahead', async () => {
 		const remote = await remote_of()
 		const state = await first_second(remote)
 
-		answer(remote, { cue: 'launch' })
+		await answer(remote)
 		remote.folded.add('lanes')
 		await remote.tick(state, remote.ports)
 
 		expect(remote.board.frames.at(-1)).not.toBe(AHEAD_TEXT)
-		expect(remote.ports.cue).toHaveBeenCalledWith('launch')
 	})
 
 	it('draws the new base here after a resize', async () => {
 		const remote = await remote_of()
 		const state = await first_second(remote)
 
-		answer(remote)
+		await answer(remote)
 		remote.pane.size = { ...SIZE, columns: SIZE.columns - 1 }
 		await remote.tick(state, remote.ports)
 
@@ -156,42 +157,67 @@ async function cued_round(cue: CueName): Promise<BoardGather> {
 }
 
 describe('run_board_tick_thread.remote, cues', () => {
-	it('sounds no cue drawing here; the base drawn ahead sounds it, once', async () => {
+	it('sounds the cue its round decided, drawing here', async () => {
 		const remote = await remote_of(await cued_round('launch'))
+
+		await remote.tick(run_board_tick.FRESH_STATE, remote.ports)
+
+		expect(remote.ports.cue).toHaveBeenCalledExactlyOnceWith('launch')
+	})
+
+	it('sounds the cue its round decided over the base drawn ahead, which carries none', async () => {
+		const remote = await remote_of()
 		const state = await first_second(remote)
 
-		expect(remote.ports.cue).not.toHaveBeenCalled()
-		answer(remote, { cue: 'launch' })
+		await answer(remote)
+		remote.round.current = await cued_round('launch')
 		await remote.tick(state, remote.ports)
 
-		expect(remote.ports.cue).toHaveBeenCalledOnce()
+		expect(remote.ports.cue).toHaveBeenCalledExactlyOnceWith('launch')
+		expect(remote.board.frames.at(-1)).toBe(AHEAD_TEXT)
 	})
 })
 
-describe('run_board_tick_thread.remote, a worker that died before its first round', () => {
-	it('still draws the board here, the failure said', async () => {
-		const died = {
-			...run_board_gather_listen.EMPTY_READ,
-			read_failed_ms: START,
-			read_error: 'exit 1',
-		}
-		const remote = await remote_of(died)
+const DIED: BoardGather = {
+	...run_board_gather_listen.EMPTY_READ,
+	read_failed_ms: START,
+	read_error: 'exit 1',
+}
 
-		await remote.tick(run_board_tick.FRESH_STATE, remote.ports)
+describe('run_board_tick_thread.remote, a worker that died before its first round', () => {
+	it('draws the board here every second, the failure said', async () => {
+		const remote = await remote_of(DIED)
+		const state = await first_second(remote)
+
+		await answer(remote, { written: undefined })
+		remote.board.frames.length = 0
+		await remote.tick(state, remote.ports)
 
 		expect(remote.board.frames.at(-1)).toContain('exit 1')
 	})
 })
 
 describe('run_board_tick_thread.remote, the worker', () => {
-	it('fails the redraw waiting on a worker that died', async () => {
+	it('draws here, never waiting, while the worker has not drawn the base ahead', async () => {
 		const remote = await remote_of()
 		const state = await first_second(remote)
-		const waiting = remote.tick(state, remote.ports)
+
+		remote.board.frames.length = 0
+		await remote.tick(state, remote.ports)
+
+		expect(remote.board.frames.at(-1)).toContain('kit')
+	})
+
+	it('draws here once the worker died before drawing the base ahead', async () => {
+		const remote = await remote_of()
+		const state = await first_second(remote)
 
 		remote.worker.emit('exit', 1)
+		await answer(remote)
+		remote.board.frames.length = 0
+		await remote.tick(state, remote.ports)
 
-		await expect(waiting).rejects.toThrow('exit 1')
+		expect(remote.board.frames.at(-1)).toContain('kit')
 	})
 
 	it('asks over the view the redraw keeps', async () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_draw_ask, type DrawAsk, type DrawReply } from './run-board-draw-ask'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_gather, type GatherState } from './run-board-gather'
@@ -123,7 +123,7 @@ describe('run_board_tick_worker.drawer_of — draws', () => {
 		})
 	})
 
-	it('draws the round a worker started again was seeded with at once, its cue left out', async () => {
+	it('draws the round a worker started again was seeded with at once, sounding no cue', async () => {
 		const post = posted()
 		const cue: CueName = 'launch'
 		const display = post.display === undefined ? undefined : { ...post.display, cue }
@@ -134,11 +134,15 @@ describe('run_board_tick_worker.drawer_of — draws', () => {
 		const reply = await next()
 
 		expect(reply).toMatchObject(DRAWN)
-		expect('cue' in reply && reply.cue).toBeFalsy()
+		expect(reply).not.toHaveProperty('cue')
 	})
 })
 
 describe('run_board_tick_worker.drawer_of — asks waiting for their moment', () => {
+	afterEach(() => {
+		vi.useRealTimers()
+	})
+
 	it('answers an ask a newer one replaced before its draw as skipped', () => {
 		const { drawer, replies } = drawing()
 
@@ -149,12 +153,17 @@ describe('run_board_tick_worker.drawer_of — asks waiting for their moment', ()
 		expect(replies).toStrictEqual([{ answer: 1, skipped: true }])
 	})
 
-	it('draws an ask ahead no sooner than LEAD_MS before its second', () => {
-		const { drawer, replies } = drawing()
+	it('draws an ask ahead LEAD_MS before its second, not sooner', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+		const { drawer, replies, next } = drawing()
 
 		drawer.feed(posted())
 		drawer.ask(ask_of(1, START + LEAD_MS + LATER_MS))
+		await vi.advanceTimersByTimeAsync(LATER_MS - 1)
 
 		expect(replies).toStrictEqual([])
+		await vi.advanceTimersByTimeAsync(1)
+
+		expect(await next()).toMatchObject(DRAWN)
 	})
 })
