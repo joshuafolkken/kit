@@ -43,6 +43,12 @@ describe('the worktree:seed entry', () => {
 		expect(lines.slice(0, -1)).toEqual([expect.stringContaining('install failed'), 'boom'])
 	})
 
+	it('ends on a stale bundle when the build failed over an old one', async () => {
+		const lines = await run_entry({ outcome: 'build-failed', output: 'boom' }, FOUND)
+
+		expect(lines.at(-1)).toContain(`board bundle: stale (${FOUND.path})`)
+	})
+
 	it('reports that the main checkout has nothing to seed', async () => {
 		const lines = await run_entry({ outcome: 'not-a-linked-worktree', output: '' }, undefined)
 

@@ -121,6 +121,20 @@ describe('preparing a producer worktree', () => {
 	})
 })
 
+describe('a stale producer worktree', () => {
+	it('installs and builds again when tsx is present but dist is stale', async () => {
+		const { install, build } = stub_preparation()
+
+		mkdirSync(path.dirname(TSX_BIN), { recursive: true })
+		writeFileSync(TSX_BIN, '')
+		vi.spyOn(hook_bundle_stamp, 'is_josh_fresh').mockReturnValue(false)
+
+		expect(await outcome_of(WORKTREE)).toBe('prepared')
+		expect(install).toHaveBeenCalledWith(WORKTREE)
+		expect(build).toHaveBeenCalledWith(['build'], expect.objectContaining({ cwd: WORKTREE }))
+	})
+})
+
 describe('a failed preparation', () => {
 	it('reports a failed install without throwing or building', async () => {
 		const { build } = stub_preparation(false)

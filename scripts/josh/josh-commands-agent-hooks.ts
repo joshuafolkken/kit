@@ -124,7 +124,10 @@ const AGENT_HOOK_COMMANDS: Record<string, CommandEntry> = {
 		reference: ['', 'automation', ['files']],
 		usage: {
 			examples: [
-				{ arguments: '', note: 'run once in a fresh `.claude/worktrees/agent-*` worktree' },
+				{
+					arguments: '',
+					note: 'in a fresh `.claude/worktrees/agent-*` worktree; rerun before reporting the board',
+				},
 			],
 		},
 	},

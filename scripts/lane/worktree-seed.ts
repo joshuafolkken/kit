@@ -78,11 +78,20 @@ function report_lines(result: SeedResult): Array<string> {
 		: [SUMMARIES[result.outcome], result.output]
 }
 
-// The last line: whether a served board finds its browser bundle, read without fetching the page.
-function bundle_line(bundle_path: string | undefined): string {
-	return bundle_path === undefined
-		? 'board bundle: missing — `run:board --serve` would show only the splash'
-		: `board bundle: found (${bundle_path}) — \`run:board --serve\` can start here`
+const FAILED_SUFFIX = '-failed'
+
+// The last line: whether a served board finds its browser bundle, read without fetching the page. A
+// bundle left from before a failed install or build is an old one, so it is not reported as ready.
+function bundle_line(result: SeedResult, bundle_path: string | undefined): string {
+	if (bundle_path === undefined) {
+		return 'board bundle: missing — `run:board --serve` would show only the splash'
+	}
+
+	if (result.outcome.endsWith(FAILED_SUFFIX)) {
+		return `board bundle: stale (${bundle_path}) — not rebuilt, so \`run:board --serve\` would serve an old one`
+	}
+
+	return `board bundle: found (${bundle_path}) — \`run:board --serve\` can start here`
 }
 
 const worktree_seed = { bundle_line, report_lines, seed_worktree }

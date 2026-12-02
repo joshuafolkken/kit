@@ -10,4 +10,4 @@ for (const line of worktree_seed.report_lines(result)) console.info(line)
 
 const bundle = await run_board_serve_bundle.bundle_of()
 
-console.info(worktree_seed.bundle_line(bundle?.path))
+console.info(worktree_seed.bundle_line(result, bundle?.path))
