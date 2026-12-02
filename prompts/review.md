@@ -86,6 +86,8 @@ answer (below). The interaction review is not one of the two.
 
 The Issue moved after a recorded round → `josh ship` decides (`scripts/review/review-round-reuse.ts`); a spent cap → park for the owner.
 
+A taken-in wip branch whose carried review fell → `review:brief` scopes to the delta since the wip verdict's tree while the base is unchanged; a moved base reads the whole change (`scripts/run/wip-verdict/wip-verdict-resume.ts`).
+
 A bare `review:brief` starts at full-change final round 2 when both declared size axes fit, no
 High/Medium exists in the issue's history, and the gate is local; it records `round1: skipped-in-size`.
 Missing or unreadable inputs keep round 1; explicit round flags win. Final disposition and the

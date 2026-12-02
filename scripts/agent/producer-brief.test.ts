@@ -162,7 +162,7 @@ describe('producer_brief.run — the depth of the finish', () => {
 	it('carries the verdict with the finish quote alone', () => {
 		expect(producer_brief.run([NAME, FINISH_FLAG, CALL])).toBe(0)
 		expect(printed()).toContain(
-			'Depth: finish (carry) — `main` merged, dependencies installed, rel',
+			'Depth: finish (carry) — `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, related tests, then checkpoint',
 		)
 		expect(printed()).toContain(
 			'then checkpoint and report; `pnpm josh gate --whole-tree` green only once the brief or a later request says the owner has looked or needs no confirmation (「確認不要」)',

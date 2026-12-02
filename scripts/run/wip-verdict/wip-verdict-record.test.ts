@@ -16,8 +16,12 @@ const RECORD: VerdictRecord = {
 
 const create_directory = temporary_directory()
 
+function empty_common(): string {
+	return create_directory('wip-verdict-')
+}
+
 function recorded(): string {
-	const common = create_directory('wip-verdict-')
+	const common = empty_common()
 
 	wip_verdict_record.write(RECORD, common)
 
@@ -45,6 +49,46 @@ describe('wip_verdict_record — a tree without its own record', () => {
 		expect(wip_verdict_record.read(here, common)).toStrictEqual({
 			miss: 'the record is for tree aaaaaaaaaaaa, this tree is bbbbbbbbbbbb',
 		})
+	})
+})
+
+// joshuafolkken/kit#9302: the branch's newest record that names its base, measured across a merge.
+describe('wip_verdict_record.latest_for — the newest record of a branch', () => {
+	const BASE = 'd'.repeat(SHA_LENGTH)
+	const BASED: VerdictRecord = { ...RECORD, base: BASE, files: { 'a.ts': 'digest' } }
+
+	it('reads back the base and the file map', () => {
+		const common = empty_common()
+
+		wip_verdict_record.write(BASED, common)
+
+		expect(wip_verdict_record.read(HERE, common)).toStrictEqual({ record: BASED })
+	})
+
+	it('returns the newest record of the branch that names a base', () => {
+		const common = empty_common()
+		const newer = { ...BASED, tree: OTHER_TREE, created_at: '2026-12-01T00:00:00.000Z' }
+
+		wip_verdict_record.write(BASED, common)
+		wip_verdict_record.write(newer, common)
+
+		expect(wip_verdict_record.latest_for(HERE.branch, common)).toStrictEqual(newer)
+	})
+
+	it.each([
+		[BASE, BASE],
+		['main', undefined],
+		[undefined, undefined],
+	])('keeps only a commit as the base: %s', (base, expected) => {
+		expect(wip_verdict_record.commit_of(base)).toBe(expected)
+	})
+
+	it('ignores a record of another branch or without a base', () => {
+		const common = recorded()
+
+		wip_verdict_record.write({ ...BASED, tree: OTHER_TREE, branch: 'wip/other' }, common)
+
+		expect(wip_verdict_record.latest_for(HERE.branch, common)).toBeUndefined()
 	})
 })
 
