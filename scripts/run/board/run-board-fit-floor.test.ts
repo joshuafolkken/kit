@@ -10,8 +10,9 @@ import {
 } from './run-board-fit'
 
 // A short pane takes an open section's rows down to its last three, then the folded `▸` headings from
-// the lowest — their rows counted on the plan's `more N` — and only then the rest in its own order: a
-// person would rather see three rows of an open section than a closed one's heading.
+// the lowest — their rows counted on the plan's `more N` — then each open section down to its last row
+// from the lowest, and only then the rest in its own order: a person would rather see three rows of an
+// open section than a closed one's heading.
 
 const { fit, whole } = run_board_fit
 const WIDE = 80
@@ -156,8 +157,10 @@ describe('run_board_fit.fit below the floor', () => {
 		expect(fit_wide(SHORT, 16)).toStrictEqual(frame)
 	})
 
-	it('cuts the done before the notes, every row it held counted on the plan’s more', () => {
-		expect(fit_wide(SHORT, 11)).toStrictEqual([...HEADER, ...KEPT_LANES, more(15), ...KEPT_NOTES])
+	it('cuts the done before the last note, every row it held counted on the plan’s more', () => {
+		const notes = [...NOTES_HEAD, '  note new', `${run_board_fit.ROW_INDENT}more 1`]
+
+		expect(fit_wide(SHORT, 11)).toStrictEqual([...HEADER, ...KEPT_LANES, more(15), ...notes])
 	})
 })
 
