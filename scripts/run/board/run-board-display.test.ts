@@ -118,7 +118,8 @@ describe('run_board_display.assemble_display', () => {
 
 		expect(before.cue).toBeUndefined()
 		expect(after.cue).toBe('launch')
-		expect(after.header.notice?.cause.issue).toBe(RUNNING)
+		// joshuafolkken/kit#9311: a launch is no notice.
+		expect(after.header.notice).toBeUndefined()
 	})
 })
 
