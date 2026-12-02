@@ -22,7 +22,7 @@ import { run_board_theme_run } from './run-board-theme-run'
 // button's tap is also what lets the browser sound at all (`run-board-web-audio.ts`): while the
 // switch is on and the browser has not let the page sound yet, the button is dashed and its tap only
 // unlocks. The menu's last entry, under a rule, is demo mode: entered and left as by its key, marked
-// while the board is in it. The text size is a percentage as a browser's zoom is, of eleven steps,
+// while the board is in it. The text size is a percentage as a browser's zoom is, of fourteen steps,
 // and sets the terminal's font size; it is kept in this browser beside the theme as `scale` (an
 // earlier `zoom` in pixels is not read); the terminal is fitted again and the board laid out anew.
 // Full screen is offered only where the browser has it, and follows `fullscreenchange`.
@@ -113,7 +113,7 @@ const board_controls = (() => {
 	// The text sizes, as a browser's zoom names them: percent of the usual font size, these and no
 	// others. The font size is the exact share — xterm.js takes a fractional one as it is — so every
 	// step is its own size; rounded to whole pixels, 75 and 80 would be one.
-	const STEPS = [75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300]
+	const STEPS = [33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300]
 	const USUAL = 100
 	const USUAL_FONT_PX = 14
 	const AWAKE_MS = 3000
