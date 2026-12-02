@@ -60,6 +60,9 @@ interface Written {
 // (`run-board-tick-thread.ts`).
 interface DrawAnswer {
 	answer: number
+	// The rounds the worker had posted and fed itself when this draw read its round
+	// (`run-board-tick-worker.ts`); the board takes the base only over that same round.
+	fed: number
 	written?: Written | undefined
 	hits?: HitMap | undefined
 	view: DrawnView

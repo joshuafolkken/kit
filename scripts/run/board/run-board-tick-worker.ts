@@ -73,11 +73,14 @@ interface Pending {
 	timer: ReturnType<typeof setTimeout>
 }
 
+// `fed` counts the rounds fed; `read` is that count when the draw under way read its round.
 interface Drawer {
 	io: DrawerIo
 	gather: BoardPorts['gather']
 	pending: Pending | undefined
 	chain: Promise<void>
+	fed: number
+	read: number
 }
 
 // What the worker hands the drawer: the board's asks, and every round it posts.
@@ -106,6 +109,7 @@ async function answer_of(drawer: Drawer, ask: DrawAsk): Promise<DrawAnswer> {
 
 	return {
 		answer: ask.ask,
+		fed: drawer.read,
 		written: sink.written,
 		hits: hits_of(sink),
 		view: view_of(state),
@@ -149,6 +153,17 @@ function asked(drawer: Drawer, ask: DrawAsk): void {
 	drawer.pending = { ask, timer }
 }
 
+// The rounds read with the count of rounds fed taken first, in the same step: the worker posts a round
+// before it feeds it and answers after the draw, so a board that has the answer holds every round the
+// count names, and a round read past it only lowers the count, which the board then refuses.
+function counted(drawer: Drawer, rounds: BoardPorts['gather']): BoardPorts['gather'] {
+	return async (pace) => {
+		drawer.read = drawer.fed
+
+		return await rounds(pace)
+	}
+}
+
 // The drawer of a worker seeded with `seed`: the round the board held, drawn at once where the worker
 // was started again, so its first base waits on no round.
 function drawer_of(io: DrawerIo, seed: unknown): DrawerHandle {
@@ -159,14 +174,25 @@ function drawer_of(io: DrawerIo, seed: unknown): DrawerHandle {
 		io.now,
 		async () => saved,
 	)
-	const gather = run_board_wire_terminal.relayed(rounds)
-	const drawer: Drawer = { io, gather, pending: undefined, chain: Promise.resolve() }
+	const drawer: Drawer = {
+		io,
+		gather: rounds,
+		pending: undefined,
+		chain: Promise.resolve(),
+		fed: 0,
+		read: 0,
+	}
+
+	drawer.gather = run_board_wire_terminal.relayed(counted(drawer, rounds))
 
 	return {
 		ask: (value) => {
 			if (is_ask(value)) asked(drawer, value)
 		},
-		feed: back.emit,
+		feed: (value) => {
+			drawer.fed += 1
+			back.emit(value)
+		},
 	}
 }
 

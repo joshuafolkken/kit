@@ -312,13 +312,14 @@ describe('run_board_live.watch in 24-bit color', () => {
 		expect(run_board_frame_fixture.lines_of(screen).join('\n')).toContain('JOSH-WOPR')
 	})
 
-	// The loading box written as the screen is entered precedes the first frame (joshuafolkken/kit#9216).
+	// The screen entered, then the loading box, precede the first frame (joshuafolkken/kit#9216); any box
+	// written after them is a write this test checks.
 	it('writes every frame in one synchronized write, the screen cleared only by the first', async () => {
 		vi.stubEnv('FORCE_COLOR', '3')
 		const frames = await watched('trace')
-		const drawn = frames
-			.slice(1, -1)
-			.filter((frame) => frame !== '' && !frame.includes(run_board_preparing.LOADING))
+		const drawn = frames.slice(2, -1).filter((frame) => frame !== '')
+
+		expect(frames[1]).toContain(run_board_preparing.LOADING)
 
 		expect(drawn.length).toBeGreaterThan(0)
 		expect(drawn.every((frame) => run_board_frame_fixture.is_synced_once(frame))).toBe(true)

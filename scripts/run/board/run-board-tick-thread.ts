@@ -18,7 +18,8 @@ import { run_board_wire_terminal } from './run-board-wire-terminal'
 // joshuafolkken/kit#9216: a live terminal board's redraw with its base drawn on the gather worker
 // (`run-board-tick-worker.ts`), so on an ordinary second this thread only writes the base and turns the
 // frames between seconds. The worker draws the next second's base ahead of it; a redraw takes that base
-// where nothing the draw reads moved since it was asked and the redraw falls in its second. Any other
+// where nothing the draw reads moved since it was asked, no round came after the one it was drawn
+// over, and the redraw falls in its second. Any other
 // redraw — the first, the one right after a fold, a resize or a switch of look, and one whose base the
 // worker has not drawn yet — draws its base here (`drawn_here`), through the same tick, so no base
 // drawn for the old screen shows and the new one shows as soon as before: the worker's reads hold its
@@ -51,6 +52,8 @@ interface Ahead {
 // projection (`run-board-wire-terminal.ts`) for a base drawn here.
 interface Asking {
 	worker: GatherWorker | undefined
+	// The rounds this worker posted, counted as they arrive, in the order the worker fed them itself.
+	received: number
 	count: number
 	waiting: Map<number, Waiter>
 	ahead: Ahead | undefined
@@ -90,8 +93,10 @@ function failed_all(asking: Asking, worker: GatherWorker | undefined, reason: st
 function attach(asking: Asking, worker: GatherWorker): void {
 	failed_all(asking, asking.worker, NO_WORKER)
 	asking.worker = worker
+	asking.received = 0
 	worker.on('message', (value) => {
 		if (is_reply(value)) replied(asking, value)
+		else asking.received += 1
 	})
 	worker.on('error', (error) => {
 		failed_all(asking, worker, run_board_fetch.reason_of(error))
@@ -133,24 +138,29 @@ function is_in_second(ahead: Ahead, now_ms: number): boolean {
 	return ahead.at_ms <= now_ms && now_ms < ahead.at_ms + SECOND_MS
 }
 
-// Whether the base asked ahead is this redraw's: drawn over this state, as the ports read now, for
-// the second the redraw falls in.
-function is_fit(ahead: Ahead, moment: Moment): boolean {
+// Whether the base asked ahead is this redraw's: drawn over this state, as the ports read now, over the
+// round this redraw gathered — as many rounds received as the worker had fed when it read its own —
+// for the second the redraw falls in.
+function is_fit(ahead: Ahead, drawn: DrawAnswer, moment: Moment & { received: number }): boolean {
 	const is_same = ahead.from === moment.state && ahead.key === key_of(moment.setting)
 
-	return is_same && is_in_second(ahead, moment.now_ms)
+	return is_same && drawn.fed === moment.received && is_in_second(ahead, moment.now_ms)
 }
 
-// The base asked ahead where it is this redraw's — already drawn, fit to it, over a round with data —
-// else none: the base asked ahead is dropped. The redraw never waits on the worker, whose reads can
-// hold its thread past the second.
+// The base asked ahead where it is this redraw's — already drawn, fit to it, over a round with data,
+// and over the round this redraw gathered: the worker posted no round after it read its own — else
+// none: the base asked ahead is dropped and this redraw draws here, one draw on this thread, so a cue
+// sounds once, on its own round's frame. The redraw never waits on the worker, whose reads can hold its
+// thread past the second.
 function taken(asking: Asking, moment: Moment, round: BoardGather): DrawAnswer | undefined {
 	const { ahead } = asking
 
 	asking.ahead = undefined
 	if (ahead?.drawn === undefined || round.data === undefined) return undefined
 
-	return is_fit(ahead, moment) ? ahead.drawn : undefined
+	return is_fit(ahead, ahead.drawn, { ...moment, received: asking.received })
+		? ahead.drawn
+		: undefined
 }
 
 // The base asked ahead kept once it is drawn; one skipped or failed is never drawn.
@@ -236,6 +246,7 @@ async function remote_tick(
 function remote(spawn: Spawn): { spawn: Spawn; tick: Tick } {
 	const asking: Asking = {
 		worker: undefined,
+		received: 0,
 		count: 0,
 		waiting: new Map(),
 		ahead: undefined,

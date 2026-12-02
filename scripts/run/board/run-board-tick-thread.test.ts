@@ -85,14 +85,16 @@ async function remote_of(given?: BoardGather): Promise<Remote> {
 	return { board, worker, ports, ...view, tick: remote.tick }
 }
 
-// The answer to the worker's last ask, drawn over the state it was asked over, landed on the board.
+// The answer to the worker's last ask, drawn over the state it was asked over and over the rounds the
+// worker posted so far (none), landed on the board.
 async function answer(remote: Remote, extra: Partial<DrawAnswer> = {}): Promise<void> {
 	const ask = remote.worker.asks.at(-1)
 
 	if (ask === undefined) throw new Error('nothing asked')
 	const written = { text: AHEAD_TEXT, look: 'own' as const }
+	const drawn = { answer: ask.ask, fed: 0, written, view: ask.view, draws: {} }
 
-	remote.worker.emit('message', { answer: ask.ask, written, view: ask.view, draws: {}, ...extra })
+	remote.worker.emit('message', { ...drawn, ...extra })
 	await new Promise((resolve) => setImmediate(resolve))
 }
 
@@ -165,11 +167,26 @@ describe('run_board_tick_thread.remote, cues', () => {
 		expect(remote.ports.cue).toHaveBeenCalledExactlyOnceWith('launch')
 	})
 
-	it('sounds the cue its round decided over the base drawn ahead, which carries none', async () => {
+	// A round the worker posted after its draw read its own: the base drawn ahead is the last round's.
+	it('draws here, sounding the cue once on its own round, where a round came after the draw', async () => {
 		const remote = await remote_of()
 		const state = await first_second(remote)
 
 		await answer(remote)
+		remote.round.current = await cued_round('launch')
+		remote.worker.emit('message', { read: remote.round.current })
+		await remote.tick(state, remote.ports)
+
+		expect(remote.ports.cue).toHaveBeenCalledExactlyOnceWith('launch')
+		expect(remote.board.frames.at(-1)).not.toBe(AHEAD_TEXT)
+	})
+
+	it('sounds the cue of a round the worker drew over on the base drawn ahead', async () => {
+		const remote = await remote_of()
+		const state = await first_second(remote)
+
+		remote.worker.emit('message', { read: remote.round.current })
+		await answer(remote, { fed: 1 })
 		remote.round.current = await cued_round('launch')
 		await remote.tick(state, remote.ports)
 

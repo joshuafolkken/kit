@@ -120,7 +120,7 @@ describe('agent_session_role.scope_line — producer checkpoints', () => {
 		'overlapping or ordered ones go to one producer in arrival order',
 		'commits a `WIP checkpoint:` after each finished request or before it stops',
 		'a replacement producer starts from that branch instead of copied files',
-		// 2026-12-01: the user's measure is the time until the last deliverable is on main.
+		// 2026-12-02: the user's measure is the time until everything is released.
 		'the branches are chosen so everything is released soonest',
 		'no-filing requests go on one `wip/<name>` branch by default, and overlapping or ordered ones always share it',
 		'a deliverable whose files overlap no other may be built on its own `wip/<name>`',

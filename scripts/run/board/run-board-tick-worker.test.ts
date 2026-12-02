@@ -7,6 +7,7 @@ import { run_board_gather_thread } from './run-board-gather-thread'
 import type { CueName } from './run-board-sound-cues'
 import type { BoardGather } from './run-board-state'
 import { run_board_tick } from './run-board-tick'
+import { run_board_tick_shown } from './run-board-tick-shown'
 import { run_board_tick_worker, type DrawerHandle, type DrawerIo } from './run-board-tick-worker'
 
 // joshuafolkken/kit#9216: the worker draws each base the board asks for over the rounds it posts
@@ -122,19 +123,47 @@ describe('run_board_tick_worker.drawer_of — draws', () => {
 			draws: { tick: [CLOCK_STEP], view: [CLOCK_STEP] },
 		})
 	})
+})
+
+// A drawer seeded with a round deciding a cue, asked for one base, its draw handed a cue port: a cue the
+// seeded round still carried would sound on `cue`.
+async function seeded_draw(): Promise<{ reply: DrawReply; cue: ReturnType<typeof vi.fn> }> {
+	const post = posted()
+	const name: CueName = 'launch'
+	const display = post.display === undefined ? undefined : { ...post.display, cue: name }
+	const latest: BoardGather = { ...post.read, data: post.data, display }
+	const { drawer, next } = drawing({ seed: { data: post.data, carried: undefined, latest } })
+	const cue = vi.fn()
+	const shown = run_board_tick_shown.tick
+
+	vi.spyOn(run_board_tick_shown, 'tick').mockImplementation(
+		async (state, ports, pace) => await shown(state, { ...ports, cue }, pace),
+	)
+	drawer.ask(ask_of(1))
+
+	return { reply: await next(), cue }
+}
+
+describe('run_board_tick_worker.drawer_of — the round each draw reads', () => {
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
 
 	it('draws the round a worker started again was seeded with at once, sounding no cue', async () => {
-		const post = posted()
-		const cue: CueName = 'launch'
-		const display = post.display === undefined ? undefined : { ...post.display, cue }
-		const latest: BoardGather = { ...post.read, data: post.data, display }
-		const { drawer, next } = drawing({ seed: { data: post.data, carried: undefined, latest } })
+		const { reply, cue } = await seeded_draw()
 
+		expect(reply).toMatchObject({ ...DRAWN, fed: 0 })
+		expect(cue).not.toHaveBeenCalled()
+	})
+
+	it('stamps each answer with the rounds fed before its draw read its round', async () => {
+		const { drawer, next } = drawing()
+
+		drawer.feed(posted())
+		drawer.feed(posted())
 		drawer.ask(ask_of(1))
-		const reply = await next()
 
-		expect(reply).toMatchObject(DRAWN)
-		expect(reply).not.toHaveProperty('cue')
+		expect(await next()).toMatchObject({ ...DRAWN, fed: 2 })
 	})
 })
 
