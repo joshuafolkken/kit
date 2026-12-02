@@ -11,7 +11,7 @@ import { run_board_frame_preview } from './run-board-frame-preview'
 import { run_board_frame_store } from './run-board-frame-store'
 import { run_board_gather } from './run-board-gather'
 import { run_board_gather_live } from './run-board-gather-live'
-import { run_board_gather_record } from './run-board-gather-record'
+import { run_board_gather_record, type RecordSetup } from './run-board-gather-record'
 import { run_board_gather_thread } from './run-board-gather-thread'
 import { run_board_heap } from './run-board-heap'
 import { run_board_live } from './run-board-live'
@@ -97,37 +97,40 @@ const LIVE_PORTS: Omit<BoardPorts, 'gather'> = {
 	},
 }
 
-// A live board's worker gathers and draws its base (`run-board-tick-thread.ts`, joshuafolkken/kit#9216),
-// and posts first the round the last board on this run saved (`run-board-gather-worker.ts`), its heap
-// readable for `--timing` (`run-board-heap.ts`); a single frame gathers where it draws.
-function gather_ports(
-	is_live: boolean,
-	look?: BoardLook,
-): Pick<BoardPorts, 'gather' | 'worker_heap' | 'tick'> {
-	if (!is_live) {
-		return { gather: run_board_gather.frame_gatherer(run_board_gather_live.ports_of(false)) }
-	}
+type GatherSide = Pick<BoardPorts, 'gather' | 'worker_heap' | 'tick'>
 
-	const remote = run_board_tick_thread.remote(
-		run_board_gather_thread.spawner(run_board_gather_record.setup_of(look?.theme, look?.icons)),
-	)
+function worker_ports(setup: RecordSetup, is_started: boolean): GatherSide {
+	const remote = run_board_tick_thread.remote(run_board_gather_thread.spawner(setup))
 	const { spawn, heap } = run_board_heap.tracked(remote.spawn)
-	const gather = run_board_gather_thread.worker_gatherer(spawn)
+	const { started_gatherer, worker_gatherer } = run_board_gather_thread
+	const gather = (is_started ? started_gatherer : worker_gatherer)(spawn)
 
 	return { gather, worker_heap: heap, tick: remote.tick }
 }
 
+// A live board's worker gathers and draws its base (`run-board-tick-thread.ts`, joshuafolkken/kit#9216),
+// and posts first the round the last board on this run saved (`run-board-gather-worker.ts`), its heap
+// readable for `--timing` (`run-board-heap.ts`); a single frame gathers where it draws. A started board's
+// worker starts here, before its screen opens (joshuafolkken/kit#9299); else on its first redraw.
+function gather_ports(is_live: boolean, look?: BoardLook, is_started = false): GatherSide {
+	if (!is_live) {
+		return { gather: run_board_gather.frame_gatherer(run_board_gather_live.ports_of(false)) }
+	}
+
+	return worker_ports(run_board_gather_record.setup_of(look?.theme, look?.icons), is_started)
+}
+
 // A live board reads and records its frames on its worker thread, so neither stops its spinner, and
 // sounds its cues and the trill (joshuafolkken/kit#8250); a single frame has no spinner to stop, reads
-// where it draws, and stays silent.
-function live_ports(is_live: boolean, look?: BoardLook): BoardPorts {
+// where it draws, and stays silent. `is_started` starts a live board's worker at once (`gather_ports`).
+function live_ports(is_live: boolean, look?: BoardLook, is_started = false): BoardPorts {
 	const cue = is_live ? run_board_sound_player.play_cue : undefined
 	const typing_sound = is_live ? run_board_sound_option.typing_sound_of(look?.theme) : undefined
 
 	// Kept off `LIVE_PORTS`, so the profile that spreads them always reads from scratch.
 	return {
 		...LIVE_PORTS,
-		...gather_ports(is_live, look),
+		...gather_ports(is_live, look, is_started),
 		cue,
 		typing_sound,
 		frames: run_board_frame_store.file_store(),
@@ -198,9 +201,9 @@ async function push_every(minutes: string | undefined, ports: BoardPorts): Promi
 	return SUCCESS_EXIT_CODE
 }
 
-// The ports a test hands in, else the live ones.
+// The ports a test hands in, else the live ones — a live board's worker started at once.
 function ports_for(ports: BoardPorts | undefined, is_live: boolean, look?: BoardLook): BoardPorts {
-	return ports ?? live_ports(is_live, look)
+	return ports ?? live_ports(is_live, look, is_live)
 }
 
 // The ports a board a person sees is drawn through, carrying its icons — a served one's writes, size
