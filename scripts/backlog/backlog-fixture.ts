@@ -26,6 +26,7 @@ import { shared_cache_fixture } from '#scripts/josh/shared-cache-fixture'
 import { lane_await } from '#scripts/lane/lane-await'
 import type { ImplementRate } from '#scripts/lane/lane-implement-rate'
 import { lane_net_read } from '#scripts/lane/lane-net-read'
+import { lane_registry } from '#scripts/lane/lane-registry'
 import type { SizeRatios } from '#scripts/lane/lane-size-stats'
 import { onTestFinished, vi } from 'vitest'
 import { backlog_resume_reads } from './backlog-resume-reads'
@@ -291,6 +292,8 @@ function stub_listings(input: BacklogInput, epics: ReadonlyArray<EpicInput>): vo
 	)
 	vi.spyOn(epic_solo_stale.io, 'local_lanes').mockResolvedValue(stale)
 	vi.spyOn(epic_solo_stale.io, 'settle').mockResolvedValue()
+	// No open lane holds a parked issue's paths (`backlog-gate-scope.ts` `parked_holders`).
+	vi.spyOn(lane_registry, 'list_lanes').mockResolvedValue([])
 }
 
 function stub_resumable(input: BacklogInput): void {
