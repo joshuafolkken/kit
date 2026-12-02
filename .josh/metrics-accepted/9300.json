@@ -1,0 +1,7 @@
+{
+	"reason": "the keyword-during-in-flight-work rule in principles.md (consult-vs-execute) grows on-demand bytes by 32 after compacting the same section",
+	"date": "2026-12-02",
+	"growth": {
+		"ai_cost.on_demand_bytes": 32
+	}
+}

@@ -42,6 +42,19 @@ describe('consultation main-session responsibilities', () => {
 	})
 })
 
+// joshuafolkken/kit#9300: a workflow keyword that arrives mid-work is confirmed, then handed over in the reply turn.
+describe('workflow keyword during in-flight work', () => {
+	it.each([
+		'同じブランチの作業の進行中に届いた',
+		'「今すぐ中断」か「手順を終えてから」かを',
+		'代償（判定なしで渡すと run がやり直す）と推奨つきで確認し',
+		'選んだ返事のターンで渡す（再入力は要らない）',
+		'頼まれていない次の手順の前に報告する',
+	])('asks before interrupting: %s', (requirement) => {
+		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+})
+
 // joshuafolkken/kit#8943: no-filing work defers tests, the gate and the review to the finish.
 describe('no-filing finish', () => {
 	it.each([
