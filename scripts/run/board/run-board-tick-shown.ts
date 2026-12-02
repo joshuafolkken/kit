@@ -2,25 +2,32 @@ import { run_board_data_received } from './run-board-data-received'
 import type { BoardDisplay } from './run-board-display'
 import { run_board_render_none } from './run-board-render-none'
 import type { BoardData, BoardGather, BoardPorts, BoardState, Pace } from './run-board-state'
-import { run_board_tick_draw } from './run-board-tick-draw'
+import { run_board_tick_draw, type DrawPorts } from './run-board-tick-draw'
 import { run_board_timing_frames } from './run-board-timing-frames'
 
 // The half of one `run:board` redraw (`run-board-tick.ts`) that draws what a live board's worker posted:
 // the data laid over the reads it was posted beside and the frame over the display it assembled, or the
 // frame with no run. It reads and assembles nothing, so a board drawn where it is watched
-// (joshuafolkken/kit#9182) runs it as its tick on the round the server received, the code a terminal
-// board draws a posted round with.
+// (joshuafolkken/kit#9182) runs it as its tick on the round the server received, and a live terminal
+// board's worker runs it to draw the board's base off its main thread (joshuafolkken/kit#9216).
 
 const { bounds_of, draw, draw_display } = run_board_tick_draw
 const { drawn } = run_board_timing_frames
 
+// What a posted round is drawn through: the draw's ports, the round's gather, the moment and the timer.
+type ShownPorts = DrawPorts & Pick<BoardPorts, 'gather' | 'now' | 'time_draw'>
+
 // The state the frame is drawn over: what it keeps of the last redraw under the data just taken.
-function next_of(state: BoardState, ports: BoardPorts, data: BoardData): BoardState {
+function next_of(
+	state: BoardState,
+	ports: Pick<BoardPorts, 'time_draw'>,
+	data: BoardData,
+): BoardState {
 	return { ...drawn(ports, 'view', () => run_board_data_received.view_for(state, data)), ...data }
 }
 
 // The frame with no run, which keeps no spinner, sweep, lamp, TRACE field or clock colon to redraw over it.
-function draw_no_run(state: BoardState, ports: BoardPorts, now_ms: number): BoardState {
+function draw_no_run(state: BoardState, ports: DrawPorts, now_ms: number): BoardState {
 	const options = { bounds: bounds_of(ports, now_ms), failure: state, theme: ports.theme }
 
 	draw(ports, run_board_render_none.render_no_run(now_ms, options))
@@ -34,7 +41,7 @@ function draw_no_run(state: BoardState, ports: BoardPorts, now_ms: number): Boar
 function drawn_over(
 	state: BoardState,
 	display: BoardDisplay | undefined,
-	ports: BoardPorts,
+	ports: DrawPorts,
 	now_ms: number,
 ): BoardState | undefined {
 	if (display !== undefined) return draw_display(state, display, { ports, now_ms })
@@ -48,7 +55,7 @@ function drawn_over(
 // on screen as it is.
 async function tick(
 	state: BoardState,
-	ports: BoardPorts,
+	ports: ShownPorts,
 	pace: Pace = 'background',
 ): Promise<BoardState> {
 	const { display, data, ...read }: BoardGather = await ports.gather(pace)
@@ -63,3 +70,4 @@ async function tick(
 const run_board_tick_shown = { drawn_over, next_of, tick }
 
 export { run_board_tick_shown }
+export type { ShownPorts }

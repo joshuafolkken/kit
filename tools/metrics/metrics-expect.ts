@@ -5,8 +5,7 @@ import { metrics_ratchet } from './metrics-ratchet'
 // its totals grow, yet `--accept` records only a growth already measured, so nine lanes in ten stopped
 // once on `metrics-totals`. A declaration is an ordinary approval whose growth is the ceiling: the
 // ratchet compares against the largest approved growth, so a growth within it passes, and one past it
-// or of a total it does not name still stops. On a wip branch with no issue the declaration is exact,
-// so a smaller growth stops too (`metrics-approval.ts`).
+// or of a total it does not name still stops, on a wip branch with no issue too (`metrics-approval.ts`).
 
 const EXPECT_FLAG = '--expect'
 const REASON_FLAG = '--reason'

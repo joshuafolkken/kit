@@ -45,7 +45,7 @@ describe('producer_brief.run — the default brief', () => {
 		'Producer brief — standing part. Append the goal and the investigation conclusion.',
 		'branch: wip/theme',
 		'Build on this branch only',
-		'another branch is never yours to open',
+		'another branch is never yours to open, but merge one in when the main line names it',
 		'`pnpm josh git:checkpoint theme "<what>"`',
 		'`.claude/agents/producer.md`',
 		'After each finished request: checkpoint, then report it',
@@ -53,7 +53,7 @@ describe('producer_brief.run — the default brief', () => {
 		'Delete a file with `pnpm josh git:remove <path>`',
 		DEFERRED_LINE,
 		FINISH_ITEM_LINE,
-		'Never push, merge or open a pull request',
+		'Never push, merge into `main` or open a pull request',
 		'stop that step and report its exact text',
 	])('prints the standing part: %s', (phrase) => {
 		expect(producer_brief.run([NAME])).toBe(0)
@@ -162,13 +162,15 @@ describe('producer_brief.run — the depth of the finish', () => {
 	it('carries the verdict with the finish quote alone', () => {
 		expect(producer_brief.run([NAME, FINISH_FLAG, CALL])).toBe(0)
 		expect(printed()).toContain(
-			'Depth: finish (carry) — `main` merged, dependencies installed, rel',
+			'Depth: finish (carry) — `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, related tests, then checkpoint',
 		)
-		expect(printed()).toContain('`pnpm josh gate --whole-tree` green')
 		expect(printed()).toContain(
-			"A total grew → return its growth and wait for the owner's approval",
+			'then checkpoint and report; `pnpm josh gate --whole-tree` green only once the brief or a later request says the owner has looked or needs no confirmation (「確認不要」)',
 		)
-		expect(printed()).toContain('before `pnpm josh gate --whole-tree`, the review')
+		expect(printed()).toContain(
+			'A total grew and no line can go → checkpoint, run `pnpm josh metrics --accept --reason',
+		)
+		expect(printed()).toContain('state the totals line and the reason in the finish report')
 		expect(printed()).toContain('`pnpm josh wip:verdict --record`')
 		expect(printed()).toContain('Leave the run only take-in, PR and merge')
 		expect(printed()).not.toContain('unverified')

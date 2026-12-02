@@ -1,6 +1,7 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
 import { run_carry } from '#scripts/run/carry/run-carry'
+import { run_event_scope } from '#scripts/run/event/run-event-scope'
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import { run_ship_stage } from '#scripts/run/ship/run-ship-stage'
@@ -63,6 +64,9 @@ async function put_on_record(child: string, confirmed_at: Date): Promise<void> {
 async function is_carried_launch(child: string): Promise<boolean> {
 	const cite = issue_cite.plain_for('program', child)
 	const events = await run_event_stream_emit.current_events()
+
+	// A launch the lane was withdrawn after is not carried: a re-handed-off run launches nothing new.
+	if (run_event_scope.is_withdrawn(events, child)) return false
 
 	return events.some((event) => event.kind === KIND.CHILD_LAUNCH && is_own(event, cite))
 }

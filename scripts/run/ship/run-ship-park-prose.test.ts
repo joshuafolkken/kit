@@ -23,6 +23,9 @@ describe('run_ship_park_prose in Japanese', () => {
 		})
 		expect(run_ship_park_prose.timed_out(REASON).lead).toContain('マージ待ちが時間切れ')
 		expect(run_ship_park_prose.ci_infra(REASON).body).toContain('CI の基盤障害')
+		expect(run_ship_park_prose.unattended(REASON, 'check').lead).toContain(
+			`${SUPERVISOR}: 切り離した ship が \`${REASON}\` で止まり（原因: \`check\`）`,
+		)
 		expect(run_ship_park_prose.next_step(ISSUE)).toContain(`\`${LOG}\` で停止を読み`)
 	})
 
@@ -43,6 +46,9 @@ describe('run_ship_park_prose in English', () => {
 		).toContain('the mechanical stop cap was exceeded')
 		expect(run_ship_park_prose.timed_out(REASON).body).toContain('The merge wait at followup')
 		expect(run_ship_park_prose.ci_infra(REASON).lead).toContain('Resume it once CI recovers.')
+		expect(run_ship_park_prose.unattended(REASON, 'check').body).toContain(
+			'no lane child or waiting session receives the stop',
+		)
 		expect(run_ship_park_prose.next_step(ISSUE)).toContain(`Read the stop with \`${LOG}\``)
 	})
 })

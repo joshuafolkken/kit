@@ -52,21 +52,42 @@ describe('run_board_cue_decision.decided', () => {
 		expect(unplanned.sound_snapshot).toBeUndefined()
 		expect(arrived.cue).toBeUndefined()
 	})
+})
 
-	it('keeps the picked launch as the notice', () => {
+describe('run_board_cue_decision.decided — the notice', () => {
+	// joshuafolkken/kit#9311: a launch sounds but leaves the notice as it was, so the row's effect plays.
+	it('keeps the notice a launch finds, the cue still launch', () => {
 		const [before] = frame(planned(), [])
 		const [, launch] = frame(before, [row(1, 'running')])
 
-		expect(launch.notice?.cause).toStrictEqual({ cue: 'launch', word: 'running', issue: 1 })
+		expect(launch.cue).toBe('launch')
+		expect(launch.notice).toBeUndefined()
+	})
+
+	it('keeps the earlier notice over a launch', () => {
+		const [before] = frame(planned(), [row(2, 'running')])
+		const [ended, end] = frame(before, [row(2, 'merged')])
+		const [, launch] = frame(ended, [row(2, 'merged'), row(1, 'running')])
+
+		expect(launch.cue).toBe('launch')
+		expect(launch.notice?.cause).toStrictEqual(end.notice?.cause)
+	})
+
+	it('makes a lane end the notice', () => {
+		const [before] = frame(planned(), [row(1, 'running')])
+		const [, end] = frame(before, [row(1, 'merged')])
+
+		expect(end.cue).toBe('lane-end')
+		expect(end.notice?.cause).toStrictEqual({ cue: 'lane-end', word: 'merged', issue: 1 })
 	})
 
 	// joshuafolkken/kit#8475: a notice whose cause no longer holds is said settled.
-	it('says the notice settled once its lane no longer runs', () => {
-		const [before] = frame(planned(), [])
-		const [launched, launch] = frame(before, [row(1, 'running')])
-		const [, gone] = frame(launched, [])
+	it('says the notice settled once its cause no longer holds', () => {
+		const [before] = frame(planned(), [row(1, 'running')])
+		const [ended, end] = frame(before, [row(1, 'merged')])
+		const [, gone] = frame(ended, [])
 
-		expect(launch.notice?.is_settled).toBe(false)
-		expect(gone.notice).toMatchObject({ cause: launch.notice?.cause, is_settled: true })
+		expect(end.notice?.is_settled).toBe(false)
+		expect(gone.notice).toMatchObject({ cause: end.notice?.cause, is_settled: true })
 	})
 })

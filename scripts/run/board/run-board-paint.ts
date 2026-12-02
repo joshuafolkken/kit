@@ -68,6 +68,7 @@ function painter(): Painter {
 }
 
 const run_board_paint = {
+	NO_COLOR_DEPTH,
 	RGB_COLOR_DEPTH,
 	color_depth,
 	painted,

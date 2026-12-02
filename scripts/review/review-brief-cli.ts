@@ -11,6 +11,7 @@ import { path_decision } from '#scripts/josh/path-decision'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { lane_session_broker } from '#scripts/lane/lane-session-broker'
 import { run_ship_review } from '#scripts/run/ship/run-ship-review'
+import { wip_verdict_resume } from '#scripts/run/wip-verdict/wip-verdict-resume'
 import { test_related_verdict } from '#scripts/test/test-related-verdict'
 import { removed_tests_check, type Removal } from './removed-tests-check'
 import { review_attest, type ReviewSlot } from './review-attest'
@@ -153,8 +154,14 @@ function findings_tree(checkout: ReviewCheckout): FileMapStamp | undefined {
 
 // **A recorded round narrows first**, from the tree `review:record` wrote it on — a lane's review
 // before the ship writes no findings file, and its fixes are in that tree (joshuafolkken/kit#4620).
+// Else a wip branch's recorded verdict, so a change added after it is reviewed from that tree on
+// (joshuafolkken/kit#9302).
 function attested_tree(checkout: ReviewCheckout): FileMapStamp | undefined {
-	return review_reviewed_tree.resume_point(checkout) ?? findings_tree(checkout)
+	return (
+		review_reviewed_tree.resume_point(checkout) ??
+		findings_tree(checkout) ??
+		wip_verdict_resume.resume_point(checkout.branch)
+	)
 }
 
 function slot_of(interaction: ReadonlyArray<string> | undefined): ReviewSlot {

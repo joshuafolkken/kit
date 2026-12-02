@@ -31,6 +31,13 @@ const LAUNCHED: RunEvent = {
 	text: `#${CHILD} lane:dispatch`,
 }
 
+const WITHDRAWN: RunEvent = {
+	pos: 2,
+	at: '2026-11-29T08:30:00.000Z',
+	kind: 'withdraw',
+	text: `#${CHILD} withdrawn`,
+}
+
 const emit = vi.spyOn(run_event_stream_emit, 'emit')
 const events = vi.spyOn(run_event_stream_emit, 'invocation_or_all_events')
 const current = vi.spyOn(run_event_stream_emit, 'current_events')
@@ -97,5 +104,27 @@ describe('run_merge_dated.put_unwatched_on_record', () => {
 
 		expect(emit).not.toHaveBeenCalled()
 		expect(current).not.toHaveBeenCalled()
+	})
+})
+
+describe('run_merge_dated.put_unwatched_on_record after a withdrawal', () => {
+	it('records the merge of a lane withdrawn and handed off again, which launches nothing new', async () => {
+		carry_run()
+		current.mockResolvedValue([LAUNCHED, WITHDRAWN])
+
+		await run_merge_dated.put_unwatched_on_record(CHILD, CONFIRMED_AT)
+
+		expect(emit).toHaveBeenCalledExactlyOnceWith('merge', MERGED_TEXT, { at: CONFIRMED_AT })
+		expect(record_merge).toHaveBeenCalledExactlyOnceWith(Number(CHILD), CONFIRMED_AT)
+	})
+
+	it('leaves the merge of a lane launched again after its withdrawal to the run', async () => {
+		carry_run()
+		current.mockResolvedValue([LAUNCHED, WITHDRAWN, { ...LAUNCHED, pos: 3 }])
+
+		await run_merge_dated.put_unwatched_on_record(CHILD, CONFIRMED_AT)
+
+		expect(emit).not.toHaveBeenCalled()
+		expect(record_merge).not.toHaveBeenCalled()
 	})
 })

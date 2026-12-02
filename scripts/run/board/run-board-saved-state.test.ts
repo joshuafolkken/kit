@@ -126,6 +126,26 @@ describe('run_board_saved_state.for_run', () => {
 	})
 })
 
+// joshuafolkken/kit#9216: the worker takes the saved round's run check, which reads every lane record,
+// and posts the round first; the board's own thread reads nothing.
+describe('run_board_saved_state.opening', () => {
+	it("posts the saved round as a worker's first post and seeds the worker from its data", async () => {
+		const opened = await run_board_saved_state.opening(memory_store(SAVED), this_run)
+		const shown = GATHER.display
+
+		expect(opened).toMatchObject({
+			post: { read: { local: undefined }, data: { run_started_ms: START }, display: shown },
+			seed: { data: { run_started_ms: START }, carried: shown?.carried },
+		})
+	})
+
+	it('opens with nothing for a round saved on another run', async () => {
+		await expect(
+			run_board_saved_state.opening(memory_store(SAVED), other_run),
+		).resolves.toBeUndefined()
+	})
+})
+
 describe('run_board_saved_state.saver', () => {
 	it('saves at most once every SAVE_EVERY_MS', () => {
 		const store = memory_store()
