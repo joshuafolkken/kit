@@ -131,12 +131,14 @@ async function is_still_stalled(issue: number): Promise<boolean> {
 }
 
 // The check a park's recorded stop has, or with no stop its cause; none for a stage or cause with no
-// check, or a park already restated at the cap.
+// check, a park already restated at the cap, or a handed-off run's unattended ship stop.
 function check_of(park: RunEvent): CauseCheck | undefined {
-	if (park.text.includes(CAP_NOTE)) return undefined
+	const cause = run_stalled.class_of(run_stalled.cause_in(park.text) ?? '')
+
+	if (park.text.includes(CAP_NOTE) || cause === run_stalled.UNATTENDED_SHIP_STOP) return undefined
 	if (park.stop !== undefined) return STAGE_CHECKS.get(park.stop.stage)
 
-	return CAUSE_CHECKS.get(run_stalled.class_of(run_stalled.cause_in(park.text) ?? ''))
+	return CAUSE_CHECKS.get(cause)
 }
 
 // The cap note, followed by the cause the park recorded.

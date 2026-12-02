@@ -43,6 +43,10 @@ A person starts the Issue with `fullrun` / `prrun` / `halfrun`. No unattended pi
 
 A live backlogrun retries a `run:stalled` park itself — a `followup` stop once its PR is mergeable and green, `yield cap` after its 15-minute window, `session unfinished`, `cut not relaunched` and `stale hand-off` on the next sweep — 2 times per Issue across driver restarts; then its row shows `auto-retry cap 2 reached — <cause>`. Any other park, or one at the cap, waits for `run:add N --retry`.
 
+A detached ship that stops with no lane child to take the stop parks at once as `run:stalled` (cause `unattended ship stop`) with a comment and a Telegram warning. No backlogrun retries it, even at `followup`: it waits for `run:add N --retry` or `fullrun #N`.
+
+`josh run:board` draws that run stopped from its ship result.
+
 ### `needs-human-review` — the opposite label
 
 The inverse of `auto-ok`: implemented and taken through the verification gate as usual, then nothing is committed, pushed, opened as a PR or merged — the working tree is left uncommitted, a `confirmation` notification carries the resume command, and the run stops. For work no test can judge. Only a person applies or removes it.

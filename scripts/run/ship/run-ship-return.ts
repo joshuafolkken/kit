@@ -25,7 +25,7 @@ import { run_ship_waiter } from './run-ship-waiter'
 
 // How a detached `josh ship` supervisor hands a stopped stage back. The agent
 // ended when it handed the region over, so a red gate, a High/Medium review, a failed push or red CI has
-// nobody to read it — this is what gives it one, in two halves:
+// nobody to read it — this is what gives it one, in three parts:
 //
 // 1. **A `ship-stop` position on the event stream**, naming the issue and the stage. `run:step` maps it to
 //    the command that prints the stopped report, so whoever asks next is pointed at the failure rather
@@ -37,6 +37,9 @@ import { run_ship_waiter } from './run-ship-waiter'
 //    no successor without a cut, so its parent books the stop exactly as it books any ended child.
 //    The relaunches are capped: past the cap the issue is parked and a person told instead. A child
 //    still waiting on the ship (`josh ship:wait`) takes the stop itself, and nothing is relaunched.
+// 3. **Outside a lane child, an immediate park** — a handed-off or interactive run's session ended at the
+//    detach, so the issue is parked `run:stalled` with an `unattended ship stop` cause and a person told
+//    (joshuafolkken/kit#9308).
 //
 // A ship run in an agent's own turn is not supervised and hands nothing back: its report is already in
 // front of the agent that ran it.
@@ -82,8 +85,6 @@ function can_relaunch(lane: LaneInfo | undefined): lane is LaneInfo {
 }
 
 async function lane_to_relaunch(issue: string): Promise<LaneInfo | undefined> {
-	if (!lane_child_marker.is_child_of(process.cwd())) return undefined
-
 	const lane = await lane_registry.find_open_lane(issue)
 
 	return can_relaunch(lane) ? lane : undefined
@@ -211,19 +212,14 @@ async function relaunched_or_brokered(lane: LaneInfo, stop: ShipStop): Promise<R
 // (`run-ship-relaunch-cap.ts`); a park the label refused leaves the stop recorded, as before.
 // A timed-out merge wait's block, named in the stage output, becomes the park's cause.
 // The park records the stop's stage and cause class (joshuafolkken/kit#6864).
-async function parked(
-	issue: string,
-	parking: Omit<ParkedStop, 'blocked'>,
-	output: StageOutput,
-	is_at_once: boolean,
-): Promise<ReturnOutcome> {
-	const blocked = run_ship_stop_cause.blocked_cause_of(output.body)
-	const { park, park_at_once } = run_ship_relaunch_cap
-	const is_parked = await (is_at_once ? park_at_once : park)(issue, { ...parking, blocked })
+function parking_of(parking: Omit<ParkedStop, 'blocked'>, output: StageOutput): ParkedStop {
+	return { ...parking, blocked: run_ship_stop_cause.blocked_cause_of(output.body) }
+}
 
+function parked(is_parked: boolean): ReturnOutcome {
 	if (is_parked) return 'parked'
 
-	note('the lane child was not relaunched, and the park label was refused')
+	note('no session took the stop, and the park label was refused')
 
 	return 'recorded'
 }
@@ -238,14 +234,49 @@ async function park_outcome(
 	const reason = run_ship_stage.stop_reason(stage, resume.conflicts)
 	const failed = { ...resume, ...output }
 	const is_at_once = run_ship_stop_cause.parks_at_once(stage, failed)
+	const { park, park_at_once } = run_ship_relaunch_cap
 
 	if (is_at_once || (await run_ship_relaunch_cap.is_over(issue, reason))) {
 		const stop = { stage, cause: run_ship_stop_cause.cause_of(stage, failed) }
+		const parking = parking_of({ reason, stop }, output)
 
-		return await parked(issue, { reason, stop }, output, is_at_once)
+		return parked(await (is_at_once ? park_at_once(issue, parking) : park(issue, parking)))
 	}
 
 	return undefined
+}
+
+// The stop handed to a waiting session or a relaunched child: the resume, with the changed files and
+// the failed stage's findings as context.
+async function stop_of(
+	issue: string,
+	stage: Stage,
+	resume: ShipResume,
+	output: StageOutput,
+): Promise<ShipStop> {
+	const findings = run_ship_stop_cause.details_of(stage, { ...resume, ...output })
+	const context = await run_ship_stop_context.build(issue, output.body, findings)
+
+	return { stage, ...resume, context }
+}
+
+// **A stop no lane child receives parks at once** (joshuafolkken/kit#9308): a `run:handoff` or
+// interactive run's session ended at the detach, so a stop only recorded reached nobody. A session still
+// waiting on the ship (`josh ship:wait`) takes it first.
+async function unattended(
+	issue: string,
+	stage: Stage,
+	resume: ShipResume,
+	output: StageOutput,
+): Promise<ReturnOutcome> {
+	if (await is_returned(issue, await stop_of(issue, stage, resume, output))) return 'returned'
+
+	const reason = run_ship_stage.stop_reason(stage, resume.conflicts)
+	const stop = { stage, cause: run_ship_stop_cause.cause_of(stage, { ...resume, ...output }) }
+
+	const parking = parking_of({ reason, stop }, output)
+
+	return parked(await run_ship_relaunch_cap.park_unattended(issue, parking))
 }
 
 // `output` is the failed stage's own output: the relaunched child's prompt carries the body's tail, and
@@ -273,6 +304,11 @@ async function stopped(
 	)
 	await keep_stop(issue, { stage, ...resume })
 
+	if (!lane_child_marker.is_child_of(process.cwd())) {
+		return await unattended(issue, stage, resume, output)
+	}
+
+	// An OpenAI lane's own supervisor takes the stop, as the header says.
 	const lane = await lane_to_relaunch(issue)
 
 	if (lane === undefined) return 'recorded'
@@ -281,9 +317,7 @@ async function stopped(
 
 	if (parked_outcome !== undefined) return parked_outcome
 
-	const findings = run_ship_stop_cause.details_of(stage, { ...resume, ...output })
-	const context = await run_ship_stop_context.build(issue, output.body, findings)
-	const stop = { stage, ...resume, context }
+	const stop = await stop_of(issue, stage, resume, output)
 
 	return (await is_returned(issue, stop)) ? 'returned' : await relaunched_or_brokered(lane, stop)
 }

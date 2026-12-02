@@ -53,3 +53,4 @@ Each stop's notification lists the keywords further up, nearest first. How each 
 - A run stops on an Issue labelled `needs-human-review`: that is intended — see [the label](../labels-and-run-states.md#needs-human-review--the-opposite-label).
 - A run exits early because the work is already merged: see [`already-done`](../labels-and-run-states.md#already-done--the-exit-for-work-that-is-already-merged).
 - The gate or CI fails: [Fix a failing gate or CI](./fix-gate-and-ci.md).
+- A handed-off run's detached ship stops after its session ended: no session is left to take the stop, so it parks at once — `run:stalled` (cause `unattended ship stop`), a comment and a Telegram warning. `josh run:board` draws the run stopped while its ship result reads failed or its supervisor died.
