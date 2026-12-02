@@ -42,7 +42,7 @@ function ports_of(drawer: Drawer): DrawPorts {
 	if (drawer === 'board') return board
 	const sink: DrawSink = { hits: { current: { hits: [], columns: 0 } } }
 
-	return { ...board, ...rebuilt(structuredClone(setting_of(board)), sink, ports.link) }
+	return rebuilt(structuredClone(setting_of(board)), sink, ports.link)
 }
 
 function drawn_through(ports: DrawPorts, state: BoardState, second: number): BoardState {

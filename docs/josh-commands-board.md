@@ -189,7 +189,7 @@ The sounds every new row or progress length shares are kept in memory from a the
 
 A live terminal board prunes the files no board has used for 30 days as it starts; a served board prunes its browser's store the same way.
 
-`/` opens demo mode; its footer ends dim on the last second's stats: `62 fps · 27 drawn · frame 0.5 ms (max 5.0)`.
+`/` opens demo mode; its footer ends dim on a recent second's stats: `62 fps · 27 drawn · frame 0.5 ms (max 5.0)`. A live terminal board reads them when it asks its worker for the next second's frame, so they show a second late.
 
 A missing or broken file opens every section; an unknown section name is dropped. A board that is not a terminal (`--chat`, `--once` into a pipe) neither reads nor writes it.
 

@@ -7,6 +7,7 @@ import type { CueName } from './run-board-sound-cues'
 import type { BoardGather, BoardPorts, BoardState, Tick } from './run-board-state'
 import { run_board_tick } from './run-board-tick'
 import { run_board_tick_thread } from './run-board-tick-thread'
+import { run_board_timing_frames } from './run-board-timing-frames'
 import { run_board_wire_fixture } from './run-board-wire-fixture'
 
 // joshuafolkken/kit#9216: a live terminal board's redraw takes the base its worker drew ahead where
@@ -161,6 +162,21 @@ describe('run_board_tick_thread.remote', () => {
 		await remote.tick(state, remote.ports)
 
 		expect(remote.board.frames.at(-1)).not.toBe(AHEAD_TEXT)
+	})
+})
+
+// Demo mode's stat row on a base drawn ahead is the one read at the ask, a second before the base
+// shows: the board's thread draws no base to read it fresher.
+describe('run_board_tick_thread.remote, demo mode', () => {
+	it('asks a demo base ahead with the stat row read at the ask', async () => {
+		const remote = await remote_of()
+		const demo = { value: 'wopr' as const, effect: 'q IDLE' }
+
+		await remote.tick(run_board_tick.FRESH_STATE, { ...remote.ports, demo })
+		const [ask] = remote.worker.asks
+
+		expect(ask?.frame_stat).toBe(run_board_timing_frames.live_text(START))
+		expect(ask?.at_ms).toBe(START + SECOND_MS)
 	})
 })
 

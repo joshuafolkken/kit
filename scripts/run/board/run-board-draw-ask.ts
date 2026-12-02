@@ -38,7 +38,9 @@ interface DrawSetting {
 type DrawnView = BoardView & Pick<BoardState, 'run_started_ms' | 'starting_ms'>
 
 // One base asked for the second at `at_ms`, drawn over `view` about `LEAD_MS` before it — at once where
-// that moment is past. Demo mode's stat row says the frames the board drew, so the board reads it.
+// that moment is past. Demo mode's stat row says the frames the board drew, so the board reads it at
+// the ask: a base drawn ahead shows the window before the one its own draw would say, by intent — a
+// base drawn here each second in demo mode would bring back the hitch the worker takes away.
 interface DrawAsk {
 	ask: number
 	at_ms: number

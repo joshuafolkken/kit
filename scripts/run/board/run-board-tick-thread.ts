@@ -121,7 +121,8 @@ async function ask(asking: Asking, body: Omit<DrawAsk, 'ask'>): Promise<DrawRepl
 	return await reply
 }
 
-// Demo mode's stat row as the board reads it now; none outside demo mode, which draws none.
+// Demo mode's stat row as the board reads it now, at the ask, for the base shown a second later;
+// none outside demo mode, which draws none.
 function frame_stat_of(moment: Moment): string | undefined {
 	if (moment.setting.demo === undefined) return undefined
 

@@ -54,6 +54,8 @@ type DrawPorts = Pick<
 > & {
 	plain_ports?: DrawPorts | undefined
 	demo?: DemoShown | undefined
+	// Demo mode's stat row as the board read it when it asked its worker for this base, a second
+	// before it shows (`run-board-draw-ask.ts` → `DrawAsk`); none where the board draws it, read then.
 	frame_stat?: string | undefined
 }
 
