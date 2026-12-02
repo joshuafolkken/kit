@@ -1,15 +1,8 @@
-import { EventEmitter } from 'node:events'
 import { describe, expect, it } from 'vitest'
-import {
-	run_board_exit_record,
-	type ExitPorts,
-	type ExitRecord,
-	type RecordStore,
-} from './run-board-exit-record'
+import { run_board_exit_fixture } from './run-board-exit-fixture'
+import { run_board_exit_record } from './run-board-exit-record'
 
-const STARTED_MS = Date.parse('2026-11-20T12:00:00.000Z')
-const UPTIME_MS = 90_000
-const PID = 4242
+const { UPTIME_MS, PID, fixture, watching, recorded } = run_board_exit_fixture
 const HALF_WRITTEN = 'snapshot half written'
 const WATCHED_AT = '2026-11-20T12:01:30.000Z'
 const FAILURE = 1
@@ -25,74 +18,6 @@ const GUARDED_EVENTS = [
 	UNCAUGHT,
 	'unhandledRejection',
 ] as const
-
-interface Fixture {
-	ports: ExitPorts
-	files: { text?: string | undefined }
-	process: EventEmitter
-	stdout: EventEmitter
-	exits: Array<number>
-	errors: Array<string>
-	leaves: Array<string>
-	clock: { now_ms: number }
-}
-
-function memory_store(files: Fixture['files']): RecordStore {
-	return {
-		read: () => files.text,
-		write: (text) => {
-			files.text = text
-		},
-		remove: () => {
-			files.text = undefined
-		},
-	}
-}
-
-function fixture(text?: string): Fixture {
-	const files: Fixture['files'] = { text }
-	const clock = { now_ms: STARTED_MS }
-	// eslint-disable-next-line unicorn/prefer-event-target -- stands in for `process`, a Node EventEmitter
-	const process = new EventEmitter()
-	// eslint-disable-next-line unicorn/prefer-event-target -- stands in for `process.stdout`, a Node stream
-	const stdout = new EventEmitter()
-	const exits: Array<number> = []
-	const errors: Array<string> = []
-	const leaves: Array<string> = []
-	const ports: ExitPorts = {
-		store: memory_store(files),
-		now: () => clock.now_ms,
-		pid: PID,
-		targets: {
-			process,
-			stdout,
-			exit: (code) => {
-				exits.push(code)
-			},
-			error: (line) => {
-				errors.push(line)
-			},
-		},
-	}
-
-	return { ports, files, process, stdout, exits, errors, leaves, clock }
-}
-
-// A live board's guard taken at `STARTED_MS`, its screen entered, the clock moved on by `UPTIME_MS`.
-function watching(board: Fixture): ReturnType<typeof run_board_exit_record.start> {
-	const guard = run_board_exit_record.start(board.ports)
-
-	guard.on_exit(() => {
-		board.leaves.push('left')
-	})
-	board.clock.now_ms = STARTED_MS + UPTIME_MS
-
-	return guard
-}
-
-function recorded(board: Fixture): ExitRecord | undefined {
-	return run_board_exit_record.take(board.ports.store)
-}
 
 describe('run_board_exit_record tick', () => {
 	it('records a redraw that throws with its stack, time and uptime, and throws it on', async () => {
