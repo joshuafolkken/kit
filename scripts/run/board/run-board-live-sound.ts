@@ -274,12 +274,15 @@ function trill_of(
 	}
 }
 
-type ReadyBoard = Pick<BoardPorts, 'sleep' | 'typing_sound' | 'player' | 'write' | 'size'>
+type ReadyBoard = Pick<
+	BoardPorts,
+	'sleep' | 'typing_sound' | 'player' | 'write' | 'write_drawn' | 'size' | 'color_depth'
+>
 
 // The preparing mark written on the entered screen and given time to show: two sleeps, as a browser's
 // sleep resumes on a display frame before that frame is painted.
 async function marked(board: ReadyBoard): Promise<void> {
-	board.write(run_board_preparing.text_of(board.size?.() ?? run_board_preparing.NO_ROOM))
+	run_board_preparing.write_box(board)
 	await board.sleep(0)
 	await board.sleep(0)
 }

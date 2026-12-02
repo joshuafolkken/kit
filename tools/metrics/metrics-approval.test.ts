@@ -1,8 +1,9 @@
 import { git_command } from '#scripts/git/git-command'
 import { git_spawn } from '#scripts/git/git-spawn'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { metrics_approval } from './metrics-approval'
+import { metrics_approval, type Readings } from './metrics-approval'
 import type { Metrics } from './metrics-logic'
+import { metrics_ratchet } from './metrics-ratchet'
 
 const HARNESS_BRANCH = 'worktree-agent-1'
 const BOARD_REF = 'refs/heads/wip/board'
@@ -34,38 +35,58 @@ function record_text(growth: Readonly<Record<string, number>>): string {
 	return JSON.stringify({ reason: 'Fixture', date: '2026-12-01', growth })
 }
 
-function standing_growths(
+function readings_of(
 	file: string,
 	text: string,
-	metrics: Metrics = GROWN,
-): ReadonlyArray<unknown> {
-	const base = { metrics: BASE, approvals: new Map<string, string>() }
-	const current = { metrics, approvals: new Map([[file, text]]) }
+	base_approvals: ReadonlyMap<string, string> = new Map(),
+): Readings {
+	const base = { metrics: BASE, approvals: base_approvals }
+	const current = { metrics: GROWN, approvals: new Map([[file, text]]) }
 
-	return metrics_approval.standing({ base, current }).map((approval) => approval.growth)
+	return { base, current }
 }
 
+function verdict_kind(file: string, growth: Readonly<Record<string, number>>): string {
+	const readings = readings_of(file, record_text(growth))
+
+	return metrics_ratchet.compare(BASE, GROWN, metrics_approval.standing(readings)).kind
+}
+
+// GROWN is `guards` +1 and `rules.lines` +10 over BASE.
 describe('metrics_approval.standing', () => {
-	const exact = { guards: 1, 'rules.lines': 10 }
-	const one_differs = { guards: 1, 'rules.lines': 11 }
-
 	it.each([
-		{ name: 'keeps a wip record when both growths match', file: WIP_FILE, growth: exact },
-		{ name: 'keeps an issue record as a ceiling', file: '7.json', growth: one_differs },
-	])('$name', ({ file, growth }) => {
-		expect(standing_growths(file, record_text(growth))).toStrictEqual([growth])
+		{
+			name: 'a wip record above the growth',
+			file: WIP_FILE,
+			growth: { guards: 2, 'rules.lines': 11 },
+		},
+		{
+			name: 'a wip record at the growth',
+			file: WIP_FILE,
+			growth: { guards: 1, 'rules.lines': 10 },
+		},
+		{
+			name: 'an issue record above the growth',
+			file: '7.json',
+			growth: { guards: 1, 'rules.lines': 11 },
+		},
+	])('passes the growth under $name', ({ file, growth }) => {
+		expect(verdict_kind(file, growth)).toBe('approved')
 	})
 
-	it('drops a wip record when only one of its two growths matches', () => {
-		expect(standing_growths(WIP_FILE, record_text(one_differs))).toStrictEqual([])
+	it('fails a growth past one total of a wip record', () => {
+		expect(verdict_kind(WIP_FILE, { guards: 1, 'rules.lines': 9 })).toBe('regressed')
 	})
 
-	it('drops a wip record when nothing grew', () => {
-		expect(standing_growths(WIP_FILE, record_text(exact), BASE)).toStrictEqual([])
+	it('approves nothing from a record the merge-base already holds', () => {
+		const text = record_text({ guards: 1, 'rules.lines': 10 })
+		const readings = readings_of(WIP_FILE, text, new Map([[WIP_FILE, text]]))
+
+		expect(metrics_approval.standing(readings)).toStrictEqual([])
 	})
 
 	it('approves nothing from a wip record it cannot parse', () => {
-		expect(standing_growths(WIP_FILE, '{')).toStrictEqual([])
+		expect(metrics_approval.standing(readings_of(WIP_FILE, '{'))).toStrictEqual([])
 	})
 })
 

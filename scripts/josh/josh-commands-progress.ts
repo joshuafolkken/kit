@@ -199,6 +199,11 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 					description:
 						'on a live board, `wake lag` is the stall probe’s lateness and `spin wake lag` each spinner wake’s past its due time: max, median and the wakes over 50 ms.',
 				},
+				{
+					names: ['--timing'],
+					description:
+						'on a live terminal board, `tick draw` and `redraw view` include the worker thread’s draws of the second’s base; `redraw base` is its write on the board’s own thread.',
+				},
 			],
 		},
 	},

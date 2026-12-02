@@ -1,5 +1,7 @@
 import type { IUnicodeVersionProvider } from '@xterm/xterm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import { run_board_preparing } from './run-board-preparing'
+import { run_board_screen } from './run-board-screen'
 import type { Page } from './run-board-web-ports'
 import { run_board_web_widths } from './run-board-web-widths'
 import { run_board_wire_message } from './run-board-wire-message'
@@ -12,6 +14,7 @@ const OPEN = 1
 const CLOSED = 3
 const RETRY_MS = 1000
 const OUTDATED = 'run:board was updated: reload the page to draw it'
+const WHITE = '\u{1B}[97m'
 
 type Listener = (event: { data?: unknown }) => void
 
@@ -62,11 +65,15 @@ interface Entry {
 }
 
 const stopped: Array<string> = []
+// What the page's terminal was written, in order.
+const written: Array<string> = []
 const page: Page = {
 	terminal: {
 		cols: 80,
 		rows: 24,
-		write: () => undefined,
+		write: (data) => {
+			written.push(data)
+		},
 		onData: () => undefined,
 		onBinary: () => undefined,
 		unicode,
@@ -93,7 +100,9 @@ afterAll(() => {
 	vi.useRealTimers()
 })
 
-describe('run_board_web_main', () => {
+// joshuafolkken/kit#9216: from the splash passed to the first frame the page reads as the board being
+// read, its cursor hidden, whatever the socket does meanwhile.
+describe('run_board_web_main before the board starts', () => {
 	it('lays the terminal out by the board’s measure before the socket connects', () => {
 		const { PROVIDER } = run_board_web_widths
 
@@ -101,8 +110,29 @@ describe('run_board_web_main', () => {
 		expect(versions_at_connect).toStrictEqual([PROVIDER.version])
 	})
 
+	// White, as the terminal board's box is (`run-board-live-loading.test.ts`).
+	it('takes the screen under the loading box as it starts, before any socket message', () => {
+		const box = run_board_preparing.text_of({ columns: 80, rows: 24 }, run_board_preparing.LOADING)
+
+		expect(written).toStrictEqual([run_board_screen.screen_of('live').enter, box])
+		expect(box).toContain(WHITE)
+	})
+
+	it('keeps the box, writing nothing more, over a tunnel-length wait and a socket opened again', async () => {
+		const before = [...written]
+
+		await vi.advanceTimersByTimeAsync(RETRY_MS)
+		sockets.at(-1)?.emit('close')
+		await vi.advanceTimersByTimeAsync(RETRY_MS + RETRY_MS)
+
+		expect(sockets).toHaveLength(2)
+		expect(written).toStrictEqual(before)
+	})
+})
+
+describe('run_board_web_main', () => {
 	it('says draw as the socket opens, and nothing else', () => {
-		const [socket] = sockets
+		const socket = sockets.at(-1)
 
 		socket?.emit('open')
 
@@ -110,7 +140,7 @@ describe('run_board_web_main', () => {
 	})
 
 	it('stops the page with the reload notice on a hello of another wire version', async () => {
-		const [socket] = sockets
+		const socket = sockets.at(-1)
 		const hello = {
 			type: 'hello',
 			version: run_board_wire_message.WIRE_VERSION - 1,
@@ -124,6 +154,6 @@ describe('run_board_web_main', () => {
 
 		expect(stopped).toStrictEqual([OUTDATED])
 		expect(socket?.readyState).toBe(CLOSED)
-		expect(sockets).toHaveLength(1)
+		expect(sockets).toHaveLength(2)
 	})
 })
