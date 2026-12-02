@@ -54,6 +54,8 @@ interface Remote {
 	folded: Set<SectionKey>
 	pane: { size: typeof SIZE }
 	round: { current: BoardGather }
+	// A worker started again in place of the last, as the gatherer starts one after a death.
+	respawn: () => void
 }
 
 // The board's ports over the round, its folds and its pane read off `view`.
@@ -74,15 +76,27 @@ function ports_over(
 async function remote_of(given?: BoardGather): Promise<Remote> {
 	const round = given ?? (await run_board_wire_fixture.framed_round())
 	const board = harness(LOCAL, [])
-	const worker = fake_worker()
-	const remote = run_board_tick_thread.remote(() => worker)
 	const view = { folded: new Set<SectionKey>(), pane: { size: SIZE }, round: { current: round } }
 	const ports = ports_over(board, view)
+	const held = { worker: fake_worker() }
+	const remote = run_board_tick_thread.remote(() => held.worker)
 
 	remote.spawn(undefined)
 	board.clock.now_ms = START
 
-	return { board, worker, ports, ...view, tick: remote.tick }
+	return {
+		board,
+		get worker() {
+			return held.worker
+		},
+		ports,
+		...view,
+		tick: remote.tick,
+		respawn: () => {
+			held.worker = fake_worker()
+			remote.spawn(undefined)
+		},
+	}
 }
 
 // The answer to the worker's last ask, drawn over the state it was asked over and over the rounds the
@@ -235,6 +249,20 @@ describe('run_board_tick_thread.remote, the worker', () => {
 		await remote.tick(state, remote.ports)
 
 		expect(remote.board.frames.at(-1)).toContain('kit')
+	})
+
+	// A worker started again counts its rounds from none, as it counts the rounds it feeds itself.
+	it('takes a base drawn ahead by a worker started again over the rounds it posted', async () => {
+		const remote = await remote_of()
+
+		remote.worker.emit('message', { read: remote.round.current })
+		remote.respawn()
+		const state = await first_second(remote)
+
+		await answer(remote)
+		await remote.tick(state, remote.ports)
+
+		expect(remote.board.frames.at(-1)).toBe(AHEAD_TEXT)
 	})
 
 	it('asks over the view the redraw keeps', async () => {
