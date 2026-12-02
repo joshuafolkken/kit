@@ -132,22 +132,19 @@ const QUOTES: ReadonlyMap<string, QuoteRule> = new Map([
 	[FINISH_FLAG, { accepts: is_finish, refusal: FINISH_REFUSAL, lines: finish_carry }],
 ])
 
-// The rule of one flag with its one value; undefined for anything else.
-function rule_of(rest: ReadonlyArray<string>): QuoteRule | undefined {
-	if (rest.length !== FLAG_AND_VALUE) return undefined
-
-	return QUOTES.get(rest[0] ?? '')
+// One flag with its one value.
+function is_flag_and_value(rest: ReadonlyArray<string>): rest is readonly [string, string] {
+	return rest.length === FLAG_AND_VALUE
 }
 
 // Nothing after the name — no quote — or one flag with its one value; undefined for anything else.
 function quoted_of(rest: ReadonlyArray<string>): Pick<BriefRequest, 'quote'> | undefined {
 	if (rest.length === 0) return { quote: undefined }
-	const rule = rule_of(rest)
-	const [, words] = rest
+	if (!is_flag_and_value(rest)) return undefined
+	const [flag, words] = rest
+	const rule = QUOTES.get(flag)
 
-	if (rule === undefined || words === undefined) return undefined
-
-	return { quote: { words, rule } }
+	return rule === undefined ? undefined : { quote: { words, rule } }
 }
 
 function request_of(argv: ReadonlyArray<string>): BriefRequest | undefined {
