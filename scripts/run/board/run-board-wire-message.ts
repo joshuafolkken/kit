@@ -10,13 +10,17 @@ import { run_board_wire_diff, type Fields } from './run-board-wire-diff'
 // launch says a browser starts from where it kept nothing (`launch`), and the round as it stands, its
 // fields beside the message's own — and from then on one change per round that changed anything: the
 // part of the round that changed, in the round's shape (`run-board-wire-diff.ts`), beside its count
-// `seq` and nothing else. A message with no `type` is a change. Every browser gets the same messages.
+// `seq` and nothing else. A message with no `type` is a change. A server stopped cleanly (Ctrl-C,
+// SIGTERM, SIGHUP) says `stop`, nothing beside it, as its last message; a socket that closes without
+// one was killed. A page older than `stop` drops it as a kind it does not know, so the wire version
+// stays. Every browser gets the same messages.
 
 const WIRE_VERSION = 2
 const HELLO_KIND = 'hello' as const
 const DRAW_KIND = 'draw' as const
 const PING_KIND = 'ping' as const
 const PONG_KIND = 'pong' as const
+const STOP_KIND = 'stop' as const
 
 // What the launch says a browser starts from where it kept nothing: the server's own store's.
 interface Launch {
@@ -44,6 +48,10 @@ type Change = Fields & { seq: number }
 interface Pong {
 	type: typeof PONG_KIND
 	at: number
+}
+
+interface Stop {
+	type: typeof STOP_KIND
 }
 
 // The names a message says of itself, which no round field takes (`run-board-wire-names.ts`).
@@ -81,18 +89,24 @@ function change_text(seq: number, change: Fields): string {
 	return JSON.stringify({ seq, ...change })
 }
 
+function stop_text(): string {
+	return JSON.stringify({ type: STOP_KIND } satisfies Stop)
+}
+
 const run_board_wire_message = {
 	DRAW_KIND,
 	HELLO_KIND,
 	PING_KIND,
 	PONG_KIND,
+	STOP_KIND,
 	WIRE_VERSION,
 	change_text,
 	hello_text,
 	is_change,
 	is_said,
 	round_of,
+	stop_text,
 }
 
 export { run_board_wire_message }
-export type { Change, Hello, Launch, Pong }
+export type { Change, Hello, Launch, Pong, Stop }

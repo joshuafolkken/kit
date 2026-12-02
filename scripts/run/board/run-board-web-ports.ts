@@ -1,6 +1,6 @@
 import type { IUnicodeHandling } from '@xterm/xterm'
 import { run_board_icons } from './run-board-icons'
-import { run_board_keys, type Controls, type KeyInput } from './run-board-keys'
+import { run_board_keys, type Controls, type KeyInput, type StopSwitch } from './run-board-keys'
 import { run_board_paint } from './run-board-paint'
 import { run_board_serve_link } from './run-board-serve-link'
 import { run_board_sound_desk } from './run-board-sound-desk'
@@ -45,13 +45,16 @@ interface PageStats {
 	frame: (ms: number) => void
 }
 
+type NoticeShown = 'lost' | 'stopped' | 'none'
+
 // The page a browser board is drawn in.
 interface Page {
 	terminal: PageTerminal
 	socket_url: string
 	store: StoreAt
-	// Says the board is not running here, or no longer.
-	notice: (is_shown: boolean) => void
+	// The notice bar: `lost` says the board is not running here (the alarm), `stopped` that its server
+	// stopped cleanly and the board comes back by itself (calm), `none` hides it.
+	notice: (shown: NoticeShown) => void
 	// Says the board stopped drawing here, and why, until the page is reloaded — as a terminal board
 	// leaves with the error's stack.
 	stopped: (reason: string) => void
@@ -73,6 +76,9 @@ interface Pressed {
 	quit: (() => void) | undefined
 	// Takes keys typed, as the terminal's own listener does; none until the board listens.
 	typed?: ((chunk: string) => void) | undefined
+	// The board's stop where its server stopped cleanly, and its start again as the server is back;
+	// none on a board in no theme, which has no ending to play.
+	stop?: StopSwitch | undefined
 }
 
 // What a browser board is drawn with.
@@ -127,6 +133,9 @@ function controls_of(board: WebBoard): Controls {
 		},
 		quit: (interrupt) => {
 			pressed.quit = interrupt
+		},
+		stop: (stop) => {
+			pressed.stop = stop
 		},
 		shown: (theme, is_demo, effect = '') => {
 			page.state({ theme, demo: is_demo, effect })
@@ -256,4 +265,4 @@ function ports_of(board: WebBoard, theme: Theme | undefined): BoardPorts {
 const run_board_web_ports = { ports_of, screen_ports_of }
 
 export { run_board_web_ports }
-export type { Page, PageStats, PageTerminal, Pressed, WebBoard }
+export type { NoticeShown, Page, PageStats, PageTerminal, Pressed, WebBoard }

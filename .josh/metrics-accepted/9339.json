@@ -1,0 +1,8 @@
+{
+	"reason": "handover refusal exit code and next-line routing (#9339): new code path plus its tests and one doc sentence",
+	"date": "2026-12-02",
+	"growth": {
+		"scripts.code_lines": 34,
+		"ai_cost.on_demand_bytes": 84
+	}
+}

@@ -1,12 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { run_board_wire_message, type Change, type Hello } from './run-board-wire-message'
+import {
+	run_board_wire_message,
+	type Change,
+	type Hello,
+	type Stop,
+} from './run-board-wire-message'
 
 // joshuafolkken/kit#9182: what a served board's server and a browser say — a hello carrying the wire
 // version, the launch and the round beside its own names; a change, untyped, its count beside the part
 // that changed.
 
-const { WIRE_VERSION, change_text, hello_text, is_change, is_said, round_of } =
-	run_board_wire_message
+const {
+	STOP_KIND,
+	WIRE_VERSION,
+	change_text,
+	hello_text,
+	is_change,
+	is_said,
+	round_of,
+	stop_text,
+} = run_board_wire_message
 const LAUNCH = { theme: '', icons: undefined, sound: true, folded: [] } as const
 const SEQ = 4
 
@@ -44,5 +57,19 @@ describe('run_board_wire_message', () => {
 		expect(is_change({ read_error: 'x' })).toBe(false)
 		expect(is_said('hello', 'hello')).toBe(false)
 		expect(is_said([], 'hello')).toBe(false)
+	})
+})
+
+// joshuafolkken/kit#9341: a clean stop's last message, nothing beside its kind, the wire version kept.
+describe('run_board_wire_message — stop', () => {
+	it('says a stop with nothing beside its kind, neither a change nor a hello', () => {
+		const stop: unknown = JSON.parse(stop_text())
+
+		expect(STOP_KIND).toBe('stop')
+		expect(stop).toStrictEqual({ type: STOP_KIND })
+		expect(is_said<Stop>(stop, STOP_KIND)).toBe(true)
+		expect(is_said(stop, 'hello')).toBe(false)
+		expect(is_change(stop)).toBe(false)
+		expect(WIRE_VERSION).toBe(2)
 	})
 })

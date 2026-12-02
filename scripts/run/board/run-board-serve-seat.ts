@@ -19,10 +19,24 @@ function text_of(data: RawData): string {
 	return Buffer.isBuffer(data) ? data.toString('utf8') : ''
 }
 
+// The last text sent, resolved once the socket has written it, or failed to; a socket no longer open
+// is sent nothing.
+async function sent_last(socket: WebSocket, text: string): Promise<void> {
+	if (socket.readyState !== socket.OPEN) return
+	await new Promise<void>((resolve) => {
+		socket.send(text, () => {
+			resolve()
+		})
+	})
+}
+
 function viewer_of(socket: WebSocket): Viewer {
 	return {
 		send: (text) => {
 			if (socket.readyState === socket.OPEN) socket.send(text)
+		},
+		send_last: async (text) => {
+			await sent_last(socket, text)
 		},
 	}
 }
