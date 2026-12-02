@@ -28,3 +28,23 @@ describe('run_board_cli.live_ports started worker', () => {
 		expect(worker_spawn).toHaveBeenCalledOnce()
 	})
 })
+
+describe('run_board_cli.ports_for started worker', () => {
+	it('starts the live board’s worker at once, and none for a single frame', () => {
+		worker_spawn.mockClear()
+		run_board_cli.ports_for(undefined, false)
+
+		expect(worker_spawn).not.toHaveBeenCalled()
+		run_board_cli.ports_for(undefined, true)
+
+		expect(worker_spawn).toHaveBeenCalledOnce()
+	})
+
+	it('hands a test’s ports back as they are, spawning no worker', () => {
+		worker_spawn.mockClear()
+		const given = run_board_cli.live_ports(false)
+
+		expect(run_board_cli.ports_for(given, true)).toBe(given)
+		expect(worker_spawn).not.toHaveBeenCalled()
+	})
+})

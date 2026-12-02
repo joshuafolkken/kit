@@ -371,6 +371,6 @@ async function run(given: ReadonlyArray<string>, ports?: BoardPorts): Promise<nu
 	})
 }
 
-const run_board_cli = { DISABLED_NOTICE, LIVE_PORTS, USAGE, leaving, live_ports, run }
+const run_board_cli = { DISABLED_NOTICE, LIVE_PORTS, USAGE, leaving, live_ports, ports_for, run }
 
 export { run_board_cli }
