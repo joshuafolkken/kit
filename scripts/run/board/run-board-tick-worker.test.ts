@@ -4,6 +4,7 @@ import { run_board_fixture } from './run-board-fixture'
 import { run_board_gather, type GatherState } from './run-board-gather'
 import type { GatherPost } from './run-board-gather-listen'
 import { run_board_gather_thread } from './run-board-gather-thread'
+import type { CueName } from './run-board-sound-cues'
 import type { BoardGather } from './run-board-state'
 import { run_board_tick } from './run-board-tick'
 import { run_board_tick_worker, type DrawerHandle, type DrawerIo } from './run-board-tick-worker'
@@ -124,7 +125,8 @@ describe('run_board_tick_worker.drawer_of — draws', () => {
 
 	it('draws the round a worker started again was seeded with at once, its cue left out', async () => {
 		const post = posted()
-		const display = post.display === undefined ? undefined : { ...post.display, cue: 'launch' }
+		const cue: CueName = 'launch'
+		const display = post.display === undefined ? undefined : { ...post.display, cue }
 		const latest: BoardGather = { ...post.read, data: post.data, display }
 		const { drawer, next } = drawing({ seed: { data: post.data, carried: undefined, latest } })
 
