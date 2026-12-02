@@ -1,14 +1,13 @@
-import { lane_child_record } from '#scripts/lane/lane-child-record'
 import { lane_handoff } from '#scripts/lane/lane-handoff'
-import { lane_registry } from '#scripts/lane/lane-registry'
+import { lane_reap } from '#scripts/lane/lane-reap'
 import { poll } from '#scripts/lib/poll'
 import { MS_PER_SECOND } from '#scripts/lib/timeouts'
 import { run_merge_collect } from '#scripts/run/merge/run-merge-collect'
 
 // A `run:handoff fullrun` child in its lane has no `backlogrun` parent to collect it, so its merge was
 // never recorded and its lane stayed open (joshuafolkken/kit#9336). This waits, detached, until the
-// child and its detached ship are gone, then collects the lane through the parent's own path. Only a
-// merged lane is collected: any other ending is left as the child left it.
+// child and its detached ship are gone, then collects the merge through the parent's own path. Only a
+// merged child is collected: any other ending is left as the child left it.
 
 const SECONDS_PER_READ = 30
 const INTERVAL_MS = SECONDS_PER_READ * MS_PER_SECOND
@@ -17,11 +16,10 @@ const IDLE_READS = 2
 
 type Sleeper = (duration_ms: number) => Promise<void>
 
+// `is_child_running` reads the recorded pids and every process on the lane's child command line, so
+// a child `lane:restart` or a cut's relaunch started, which no record names, keeps the wait going.
 function is_busy(issue: string): boolean {
-	return (
-		lane_child_record.live_pids(issue).length > 0 ||
-		lane_handoff.is_ship_running(issue, process.cwd())
-	)
+	return lane_reap.is_child_running(issue) || lane_handoff.is_ship_running(issue, process.cwd())
 }
 
 async function wait_idle(issue: string, sleeper: Sleeper): Promise<void> {
@@ -37,12 +35,11 @@ async function wait_idle(issue: string, sleeper: Sleeper): Promise<void> {
 	)
 }
 
+// Collected by issue, not by open lane: a `run:tidy` sweep may close the merged lane first, and it
+// writes no `merge` event.
 async function collect(issue: string, sleeper: Sleeper = poll.sleep): Promise<void> {
 	await wait_idle(issue, sleeper)
-
-	const lane = await lane_registry.find_open_lane(issue)
-
-	if (lane !== undefined) await run_merge_collect.collect_handed(lane)
+	await run_merge_collect.collect_handed(issue)
 }
 
 const run_handoff_collect = { collect }
