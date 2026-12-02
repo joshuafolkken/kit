@@ -120,8 +120,9 @@ describe('run_board_render.render — what a shortening pane drops first', () =>
 		return drawn.find((frame) => !draws(frame.text))?.rows ?? 0
 	}
 
-	it('drops the legend, the finished, the process details, the queued, the notes, then the lanes', () => {
-		const markers = [LEGEND, DONE, PROCESS_DETAIL, REASONED, CROSS, NOTE_TEXT, STOPPED, RUNNING]
+	// The queued are cut to their last row before the rest gives way (`run-board-fit-cut.ts`).
+	it('drops the legend, the queued to one, the finished, the details, the queued, the notes, the lanes', () => {
+		const markers = [LEGEND, REASONED, DONE, PROCESS_DETAIL, CROSS, NOTE_TEXT, STOPPED, RUNNING]
 		const gone = markers.map((marker) => gone_at(marker))
 
 		expect(Math.max(...gone)).toBeLessThan(TALLEST)
