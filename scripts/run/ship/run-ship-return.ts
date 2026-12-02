@@ -25,7 +25,7 @@ import { run_ship_waiter } from './run-ship-waiter'
 
 // How a detached `josh ship` supervisor hands a stopped stage back. The agent
 // ended when it handed the region over, so a red gate, a High/Medium review, a failed push or red CI has
-// nobody to read it — this is what gives it one, in two halves:
+// nobody to read it — this is what gives it one, in three parts:
 //
 // 1. **A `ship-stop` position on the event stream**, naming the issue and the stage. `run:step` maps it to
 //    the command that prints the stopped report, so whoever asks next is pointed at the failure rather
@@ -37,6 +37,9 @@ import { run_ship_waiter } from './run-ship-waiter'
 //    no successor without a cut, so its parent books the stop exactly as it books any ended child.
 //    The relaunches are capped: past the cap the issue is parked and a person told instead. A child
 //    still waiting on the ship (`josh ship:wait`) takes the stop itself, and nothing is relaunched.
+// 3. **Outside a lane child, an immediate park** — a handed-off or interactive run's session ended at the
+//    detach, so the issue is parked `run:stalled` with an `unattended ship stop` cause and a person told
+//    (joshuafolkken/kit#9308).
 //
 // A ship run in an agent's own turn is not supervised and hands nothing back: its report is already in
 // front of the agent that ran it.
@@ -216,7 +219,7 @@ function parking_of(parking: Omit<ParkedStop, 'blocked'>, output: StageOutput): 
 function parked(is_parked: boolean): ReturnOutcome {
 	if (is_parked) return 'parked'
 
-	note('the lane child was not relaunched, and the park label was refused')
+	note('no session took the stop, and the park label was refused')
 
 	return 'recorded'
 }

@@ -33,6 +33,10 @@ const STALE_HANDOFF: StallCause = {
 // it (`backlog-drive-restore.ts`).
 const YIELD_CAP = 'yield cap'
 
+// A detached ship that stopped with no lane child to take the stop (joshuafolkken/kit#9308). Its run was
+// handed off, not dispatched, so no auto-retry re-offers it: the drive would take a person's lane.
+const UNATTENDED_SHIP_STOP = 'unattended ship stop'
+
 const RESUME_COMMAND = 'fullrun'
 const CAUSE_LEAD = `${RUN_STALLED_LABEL}: `
 
@@ -194,6 +198,7 @@ const run_stalled = {
 	row_text,
 	session_unfinished,
 	stop_of,
+	UNATTENDED_SHIP_STOP,
 	waiting_text,
 	YIELD_CAP,
 }

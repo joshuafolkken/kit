@@ -122,9 +122,7 @@ describe('run_ship_return.return_control on a merge wait that timed out', () => 
 		expect(await run_ship_return.return_control(ISSUE, 'followup', RESUME, WAIT_TIMED_OUT)).toBe(
 			'recorded',
 		)
-		expect(write).toHaveBeenCalledWith(
-			'the lane child was not relaunched, and the park label was refused\n',
-		)
+		expect(write).toHaveBeenCalledWith('no session took the stop, and the park label was refused\n')
 		expect(relaunch_mock).not.toHaveBeenCalled()
 	})
 })

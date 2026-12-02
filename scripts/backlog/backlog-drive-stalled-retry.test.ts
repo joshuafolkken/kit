@@ -232,6 +232,10 @@ describe('backlog_drive_stalled_retry.sweep — parks left for a person (ac-22d3
 			'a stage with no check',
 			() => mock_stream([park({ stop: { stage: 'review', cause: 'finding' } })]),
 		],
+		[
+			'a handed-off run’s unattended ship stop at followup (joshuafolkken/kit#9308)',
+			() => mock_stream([park(FOLLOWUP, run_stalled.UNATTENDED_SHIP_STOP)]),
+		],
 		['the label already gone', () => vi.mocked(run_add_issue.read).mockResolvedValue(issue([]))],
 		[
 			'a closed issue',

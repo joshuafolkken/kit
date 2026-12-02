@@ -4,7 +4,7 @@ import { telegram_notify } from '#scripts/notify/telegram-notify'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
-import type { ParkStop } from '#scripts/run/park/run-stalled'
+import { run_stalled, type ParkStop } from '#scripts/run/park/run-stalled'
 import { run_stalled_park } from '#scripts/run/park/run-stalled-park'
 import { run_ship_park_prose } from './run-ship-park-prose'
 import { run_ship_stage } from './run-ship-stage'
@@ -34,7 +34,6 @@ const MAX_SHIP_STOP_RELAUNCHES = 4
 const PARK_CAUSE = 'ship-stop cap'
 const TIMEOUT_PARK_CAUSE = 'merge-wait timeout'
 const CI_INFRA_PARK_CAUSE = 'CI infrastructure failure'
-const UNATTENDED_PARK_CAUSE = 'unattended ship stop'
 const { CI_INFRA } = run_ship_stop_cause.CAUSE
 const { CHILD_LAUNCH, SHIP_STOP } = run_event_stream.EVENT_KIND
 const STOP_KIND = { REVIEW: 'review', MECHANICAL: 'mechanical' } as const
@@ -174,7 +173,7 @@ async function park_unattended(issue: string, parked: ParkedStop): Promise<boole
 
 	return await park_with(
 		issue,
-		{ ...prose, cause: UNATTENDED_PARK_CAUSE, title: 'Detached ship stopped' },
+		{ ...prose, cause: run_stalled.UNATTENDED_SHIP_STOP, title: 'Detached ship stopped' },
 		parked,
 	)
 }
