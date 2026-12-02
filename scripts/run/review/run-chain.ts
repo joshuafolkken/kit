@@ -18,8 +18,8 @@ import { run_review } from './run-review'
 // stops at the first stage that exits non-zero and prints the action after a stop there. `run:cut <N>`
 // is never a stage — it is issued alone (`chain-rule.md` → "Run the review-to-merge chain").
 //
-// The review stages are kept apart from `main:merge` so a lane child, which merges main in ship's sync,
-// runs the same list without it (joshuafolkken/kit#5625), and the half after the review is a second
+// The review stages are kept apart from `main:merge` so a lane child, which merges main in ship's sync
+// (and, relaunched behind `origin/main`, in `run:entry`'s, joshuafolkken/kit#9323), runs the same list without it (joshuafolkken/kit#5625), and the half after the review is a second
 // list over the same runner (joshuafolkken/kit#5735).
 
 const SUCCESS_EXIT_CODE = 0

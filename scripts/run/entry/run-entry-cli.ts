@@ -393,7 +393,7 @@ async function claim_run(request: EntryRequest, state: StageState): Promise<numb
 	await run_entry_dispatch.record_missing(Number(issue_number))
 
 	const cost = await check_cost()
-	// The entry synchronizes the tree with main before reading the issue (a lane child's ship does it).
+	// The entry synchronizes the tree with main before reading the issue (a lane child only when behind).
 	const stop =
 		cost === run_entry.COST_OVER
 			? COST_STOP
