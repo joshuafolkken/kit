@@ -259,6 +259,27 @@ describe('run_ship_relaunch_cap — CI-infrastructure reruns spent', () => {
 	})
 })
 
+// joshuafolkken/kit#9308: a stop no lane child receives parks at once, naming the stage and its cause.
+describe('run_ship_relaunch_cap.park_unattended', () => {
+	it('parks it run:stalled and warns that the detached ship stopped', async () => {
+		const stop = { stage: 'followup', cause: 'check' }
+
+		expect(await run_ship_relaunch_cap.park_unattended(ISSUE, parked('followup', 'check'))).toBe(
+			true,
+		)
+
+		const comment = String(comment_mock.mock.calls[0]?.[1])
+
+		expect(add_label_mock).toHaveBeenCalledWith(ISSUE, RUN_STALLED)
+		expect(comment).toContain('the detached ship stopped at `followup` (cause: `check`)')
+		expect(comment).toContain(`pnpm josh ship --log ${ISSUE}`)
+		expect_park_event('unattended ship stop', stop)
+		expect(warn_mock).toHaveBeenCalledWith(
+			expect.objectContaining({ issue_title: `Detached ship stopped #${ISSUE}` }),
+		)
+	})
+})
+
 // joshuafolkken/kit#7709: the prose follows the session language; what `run:board` reads does not.
 describe('run_ship_relaunch_cap — session language', () => {
 	it.each([

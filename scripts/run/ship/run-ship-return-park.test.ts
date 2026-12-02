@@ -15,6 +15,7 @@ vi.mock('./run-ship-relaunch-cap', () => ({
 		is_over: is_over_mock,
 		park: park_mock,
 		park_at_once: park_at_once_mock,
+		park_unattended: vi.fn(),
 	},
 }))
 vi.mock('./run-ship-probe', () => ({

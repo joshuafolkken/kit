@@ -71,6 +71,22 @@ function ci_infra(reason: string): ParkProse {
 	}
 }
 
+// A stop of a ship no lane child receives — a `run:handoff` or interactive run whose session ended at the
+// detach — parks at once: nobody is left to read it (joshuafolkken/kit#9308).
+function unattended(reason: string, cause: string): ParkProse {
+	if (!is_japanese()) {
+		return {
+			lead: `Parked by the \`josh ship\` supervisor: the detached ship stopped at \`${reason}\` (cause: \`${cause}\`) without merging, and no session waits on it to fix and re-ship.`,
+			body: `The detached ship stopped at ${reason} (${cause}) without merging; no lane child or waiting session receives the stop, so the issue is parked.`,
+		}
+	}
+
+	return {
+		lead: `\`josh ship\` の監督役が park しました: 切り離した ship が \`${reason}\` で止まり（原因: \`${cause}\`）、マージしていません。直して ship し直すセッションが居ません。`,
+		body: `切り離した ship が ${reason}（${cause}）で止まり、マージしていません。停止を受け取るレーン子も待っているセッションも居ないため、Issue を park しました。`,
+	}
+}
+
 function next_step(issue: string): string {
 	const log = `pnpm josh ship --log ${issue}`
 
@@ -79,6 +95,6 @@ function next_step(issue: string): string {
 	return `\`${log}\` で停止を読み、${run_stalled.next_step_ja(issue)}`
 }
 
-const run_ship_park_prose = { cap, ci_infra, next_step, timed_out }
+const run_ship_park_prose = { cap, ci_infra, next_step, timed_out, unattended }
 
 export { run_ship_park_prose }

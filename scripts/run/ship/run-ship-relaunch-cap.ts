@@ -34,6 +34,7 @@ const MAX_SHIP_STOP_RELAUNCHES = 4
 const PARK_CAUSE = 'ship-stop cap'
 const TIMEOUT_PARK_CAUSE = 'merge-wait timeout'
 const CI_INFRA_PARK_CAUSE = 'CI infrastructure failure'
+const UNATTENDED_PARK_CAUSE = 'unattended ship stop'
 const { CI_INFRA } = run_ship_stop_cause.CAUSE
 const { CHILD_LAUNCH, SHIP_STOP } = run_event_stream.EVENT_KIND
 const STOP_KIND = { REVIEW: 'review', MECHANICAL: 'mechanical' } as const
@@ -166,6 +167,18 @@ async function park_ci_infra(issue: string, parked: ParkedStop): Promise<boolean
 	)
 }
 
+// A stop no lane child receives parks at once, whatever its cause: no relaunch exists to spend
+// (joshuafolkken/kit#9308).
+async function park_unattended(issue: string, parked: ParkedStop): Promise<boolean> {
+	const prose = run_ship_park_prose.unattended(parked.reason, parked.stop.cause)
+
+	return await park_with(
+		issue,
+		{ ...prose, cause: UNATTENDED_PARK_CAUSE, title: 'Detached ship stopped' },
+		parked,
+	)
+}
+
 // The park of a stop that parks at once (`run-ship-stop-cause.ts` → `parks_at_once`), by its cause.
 async function park_at_once(issue: string, parked: ParkedStop): Promise<boolean> {
 	if (parked.stop.cause === CI_INFRA) return await park_ci_infra(issue, parked)
@@ -181,6 +194,7 @@ const run_ship_relaunch_cap = {
 	park,
 	park_at_once,
 	park_timed_out,
+	park_unattended,
 	stops_since_dispatch,
 }
 
