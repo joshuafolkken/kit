@@ -210,7 +210,7 @@ function listing_of(issues: ReadonlyArray<OpenIssueData>, busy: BusyRead): void 
 	vi.spyOn(epic_busy, 'read_repository').mockResolvedValue(busy)
 	vi.spyOn(epic_solo_stale, 'release').mockImplementation(async (read) => ({ read }))
 	vi.spyOn(lane_state, 'read_states').mockResolvedValue(new Map())
-	vi.spyOn(lane_registry, 'list_lanes').mockResolvedValue([])
+	vi.spyOn(lane_registry, 'lane_root_directory').mockResolvedValue(make_directory('no-lanes-'))
 	vi.spyOn(auto_ok_cli, 'fetch_opted_in').mockResolvedValue({
 		kind: 'read',
 		issues: [...issues],

@@ -1,8 +1,11 @@
+import { existsSync, readdirSync } from 'node:fs'
+import path from 'node:path'
 import type { OptedInRead, TrackingRead } from '#scripts/auto-ok/auto-ok-cli'
 import type { BusyRead } from '#scripts/epic/epic-busy'
 import { epic_graph } from '#scripts/epic/epic-graph'
 import { epic_index } from '#scripts/epic/epic-index'
 import type { OpenIssueData } from '#scripts/git/git-schemas'
+import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { issue_run_hold } from '#scripts/issue/issue-run-hold'
 import { issue_state_cli } from '#scripts/issue/issue-state-cli'
 import type { ImplementRate } from '#scripts/lane/lane-implement-rate'
@@ -52,6 +55,22 @@ function yielded_keys(context: PoolContext, directory: string): ReadonlySet<stri
 	return new Set(yielded.map(({ number }) => epic_graph.key_of({ number, repo: context.repo })))
 }
 
+const WORK_TREE_MARKER = '.git'
+
+// The issues whose lane work tree is still on disk, read off the lane root. `lane_registry.list_lanes`
+// is not used: it spawns `git worktree list` and the seat-ownership probes on every selection, which
+// the offline measurement refuses (`tools/backlog/backlog-measure-guard.ts`).
+async function open_lane_issues(): Promise<Array<string>> {
+	const root = await lane_registry.lane_root_directory()
+	if (!existsSync(root)) return []
+
+	return readdirSync(root).filter(
+		(name) =>
+			issue_number_shape.is_issue_number(name) &&
+			existsSync(path.join(root, name, WORK_TREE_MARKER)),
+	)
+}
+
 // An open lane's issue labels: the listing's when it carries the issue, else the issue's own read.
 async function lane_labels(
 	issue: string,
@@ -77,9 +96,9 @@ async function lane_labels(
 // so a lane the opted-in listing misses (a named run without `auto-ok`) holds too: its labels are read
 // on their own, and an unreadable or closed one holds nothing.
 async function parked_holders(issues: ReadonlyArray<OpenIssueData>): Promise<Array<number>> {
-	const lanes = await lane_registry.list_lanes()
+	const lanes = await open_lane_issues()
 	const parked = await Promise.all(
-		lanes.map(async ({ issue }) => {
+		lanes.map(async (issue) => {
 			const labels = await lane_labels(issue, issues)
 
 			return issue_run_hold.is_parked_in_flight(labels) ? [Number(issue)] : []

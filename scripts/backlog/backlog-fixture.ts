@@ -41,6 +41,7 @@ import { backlog_resume_reads } from './backlog-resume-reads'
 
 const REPO = 'joshuafolkken/kit'
 const CHECKOUT_PATH = '/checkouts/kit'
+const NO_LANE_ROOT = '/checkouts/.kit-lanes-absent'
 const OWNER_ASSOCIATION = 'OWNER'
 
 // GitHub answering normally, which is the sixth question the command asks — and the only one that is
@@ -293,7 +294,7 @@ function stub_listings(input: BacklogInput, epics: ReadonlyArray<EpicInput>): vo
 	vi.spyOn(epic_solo_stale.io, 'local_lanes').mockResolvedValue(stale)
 	vi.spyOn(epic_solo_stale.io, 'settle').mockResolvedValue()
 	// No open lane holds a parked issue's paths (`backlog-gate-scope.ts` `parked_holders`).
-	vi.spyOn(lane_registry, 'list_lanes').mockResolvedValue([])
+	vi.spyOn(lane_registry, 'lane_root_directory').mockResolvedValue(NO_LANE_ROOT)
 }
 
 function stub_resumable(input: BacklogInput): void {

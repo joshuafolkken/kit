@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
 import type { BusyRead } from '#scripts/epic/epic-busy'
 import { epic_graph } from '#scripts/epic/epic-graph'
 import { git_common_directory } from '#scripts/git/git-common-directory'
@@ -8,7 +10,7 @@ import {
 } from '#scripts/issue/issue-labels'
 import { issue_state_cli, type StateRead } from '#scripts/issue/issue-state-cli'
 import { lane_plan } from '#scripts/lane/lane-plan'
-import { lane_registry, type LaneInfo } from '#scripts/lane/lane-registry'
+import { lane_registry } from '#scripts/lane/lane-registry'
 import { lane_state } from '#scripts/lane/lane-state'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -53,7 +55,7 @@ const CONTEXT: PoolContext = {
 beforeEach(() => {
 	vi.spyOn(git_common_directory, 'repository').mockReturnValue(ROOT)
 	vi.spyOn(lane_state, 'read_states').mockResolvedValue(new Map())
-	vi.spyOn(lane_registry, 'list_lanes').mockResolvedValue([])
+	vi.spyOn(lane_registry, 'lane_root_directory').mockResolvedValue(path.join(ROOT, 'no-lanes'))
 	lane_plan.record({ issue: RUNNING, paths: [PLANNED_FILE], planned_at: PLANNED_AT }, process.cwd())
 })
 
@@ -120,17 +122,15 @@ function state_of(state: string, labels: ReadonlyArray<string>): StateRead {
 	return { kind: 'state', state: { state, labels, is_human_review: false } }
 }
 
-function lane(number: number): LaneInfo {
-	return {
-		issue: String(number),
-		branch: `${String(number)}-lane`,
-		directory: `/lanes/${String(number)}`,
-		seat: undefined,
-		development_port: undefined,
-		preview_port: undefined,
-		output: undefined,
-		is_stranded: false,
-	}
+// A lane root holding a work tree (a `.git` entry) for each of `open`, and a bare leftover directory
+// for each of `leftover`.
+function lanes(open: ReadonlyArray<number>, leftover: ReadonlyArray<number> = []): void {
+	const root = make_directory('lanes-')
+
+	for (const number of [...open, ...leftover]) mkdirSync(path.join(root, String(number)))
+	for (const number of open) writeFileSync(path.join(root, String(number), '.git'), 'gitdir: x')
+	mkdirSync(path.join(root, '.seat-locks'))
+	vi.spyOn(lane_registry, 'lane_root_directory').mockResolvedValue(root)
 }
 
 describe('backlog_gate_scope.gate_scope — a parked issue', () => {
@@ -142,7 +142,7 @@ describe('backlog_gate_scope.gate_scope — a parked issue', () => {
 	})
 
 	it('names a parked issue whose lane is still open, and no other', async () => {
-		vi.spyOn(lane_registry, 'list_lanes').mockResolvedValue([lane(PARKED), lane(DONE)])
+		lanes([PARKED, DONE])
 
 		const scope = await backlog_gate_scope.gate_scope(parked_context())
 
@@ -151,7 +151,23 @@ describe('backlog_gate_scope.gate_scope — a parked issue', () => {
 	})
 
 	it('names no parked issue once its lane is withdrawn', async () => {
-		vi.spyOn(lane_registry, 'list_lanes').mockResolvedValue([])
+		lanes([])
+
+		const scope = await backlog_gate_scope.gate_scope(parked_context())
+
+		expect(scope.parked).toStrictEqual([])
+	})
+
+	it('names no parked issue whose lane directory has no work tree left', async () => {
+		lanes([], [PARKED])
+
+		const scope = await backlog_gate_scope.gate_scope(parked_context())
+
+		expect(scope.parked).toStrictEqual([])
+	})
+
+	it('names no parked issue when the lane root does not exist', async () => {
+		vi.spyOn(lane_registry, 'lane_root_directory').mockResolvedValue(path.join(ROOT, 'absent'))
 
 		const scope = await backlog_gate_scope.gate_scope(parked_context())
 
@@ -162,7 +178,7 @@ describe('backlog_gate_scope.gate_scope — a parked issue', () => {
 // An open lane the opted-in listing misses, a named run without `auto-ok`, holds its paths too.
 describe('backlog_gate_scope.gate_scope — a parked lane outside the listing', () => {
 	it('reads the labels of an open lane the listing misses, and names it when parked', async () => {
-		vi.spyOn(lane_registry, 'list_lanes').mockResolvedValue([lane(UNLISTED_PARKED)])
+		lanes([UNLISTED_PARKED])
 		const read = vi
 			.spyOn(issue_state_cli, 'read_issue')
 			.mockResolvedValue(state_of('OPEN', [NEEDS_DECISION_LABEL]))
@@ -178,7 +194,7 @@ describe('backlog_gate_scope.gate_scope — a parked lane outside the listing', 
 		['running', state_of('OPEN', [IN_PROGRESS_LABEL])],
 		['unreadable', { kind: 'unreadable', reason: 'unreachable' } satisfies StateRead],
 	])('names no unlisted lane whose issue reads %s', async (_name, state: StateRead) => {
-		vi.spyOn(lane_registry, 'list_lanes').mockResolvedValue([lane(UNLISTED_PARKED)])
+		lanes([UNLISTED_PARKED])
 		vi.spyOn(issue_state_cli, 'read_issue').mockResolvedValue(state)
 
 		const scope = await backlog_gate_scope.gate_scope(CONTEXT)
@@ -187,7 +203,7 @@ describe('backlog_gate_scope.gate_scope — a parked lane outside the listing', 
 	})
 
 	it('reads no issue for a lane the listing carries', async () => {
-		vi.spyOn(lane_registry, 'list_lanes').mockResolvedValue([lane(PARKED)])
+		lanes([PARKED])
 		const read = vi.spyOn(issue_state_cli, 'read_issue')
 
 		await backlog_gate_scope.gate_scope(parked_context())
