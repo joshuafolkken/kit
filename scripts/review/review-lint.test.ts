@@ -77,6 +77,7 @@ function reports(overrides: Partial<RoundOneBodies>, fragment: string): boolean 
 	return has_violation(lint(round_one(overrides)), fragment)
 }
 
+const WITHOUT_TRACE = 'without a trace'
 const LOW_WITHOUT_SCENARIO = 'low finding without'
 
 describe('review_lint.lint_review — round 1 headings', () => {
@@ -114,7 +115,17 @@ describe('review_lint.lint_review — round 1 headings', () => {
 
 describe('review_lint.lint_review — round 1 verdicts', () => {
 	it('reports a "No issues" on category 1 with no trace', () => {
-		expect(reports({ bug: [BARE] }, 'without a trace')).toBe(true)
+		expect(reports({ bug: [BARE] }, WITHOUT_TRACE)).toBe(true)
+	})
+
+	it('reports a Japanese no-issues verdict on category 1 with no trace', () => {
+		expect(reports({ bug: ['指摘なし — 問題は見つからなかった'] }, WITHOUT_TRACE)).toBe(true)
+	})
+
+	it('accepts a Japanese no-issues verdict on category 1 that carries a trace', () => {
+		const bug = ['指摘なし — Traced 空の配列 → `[]` — confirmed because ループが回らない']
+
+		expect(lint(round_one({ bug }))).toEqual([])
 	})
 
 	it('accepts a category-1 trace written as a list item', () => {

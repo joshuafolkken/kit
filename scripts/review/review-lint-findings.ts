@@ -16,8 +16,20 @@ const LOW_MARKER = '(low)'
 const NO_FAILURE_SCENARIO = 'no failure scenario —'
 const PRIOR_SEVERITY = /\(was (?:high|medium|low)\)/u
 const RESOLUTION = /\bresolved\b/u
+// The words a verdict line opens with (`prompts/review-rubric.md` → "Review output format" names
+// them): the one list the item check, the trace check and the rubric's sentence are read against.
+const NO_ISSUES_WORDS = ['No issues', '指摘なし']
+const VERDICT_WORDS = ['Traced', 'None', ...NO_ISSUES_WORDS]
+
+// A word, not the start of a longer one: `None` is a verdict, `Nonexistent …` is a finding.
+const WORD_CHAR = '[\\p{L}\\p{N}_]'
+
+function words_pattern(words: ReadonlyArray<string>): string {
+	return `(?<!${WORD_CHAR})(?:${words.join('|')})(?!${WORD_CHAR})`
+}
+
 // An item that is a trace, a `No issues` proof or an empty section's `None` is the verdict, not a finding.
-const VERDICT_ITEM = /^(?:Traced\b|No issues|None\b)/u
+const VERDICT_ITEM = new RegExp(`^${words_pattern(VERDICT_WORDS)}`, 'u')
 
 function cites_file_line(block: string): boolean {
 	return FILE_LINE.test(block)
@@ -87,6 +99,13 @@ function first_round_violations(section: ReviewSection): ReadonlyArray<string> {
 		.flatMap((block) => rule_violations(block, section.heading, FIRST_ROUND_RULES))
 }
 
-const review_lint_findings = { finding_blocks, finding_violations, first_round_violations }
+const review_lint_findings = {
+	NO_ISSUES_WORDS,
+	VERDICT_WORDS,
+	finding_blocks,
+	finding_violations,
+	first_round_violations,
+	words_pattern,
+}
 
 export { review_lint_findings }
