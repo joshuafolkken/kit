@@ -9,7 +9,7 @@ const NAME = 'theme'
 const QUOTE_FLAG = '--tests-now-quote'
 const BARE_FLAG = '--tests-now'
 const FINISH_FLAG = '--finish-quote'
-const CARRY_FLAG = '--carry'
+const RETIRED_CARRY_FLAG = '--carry'
 const MAIN_LINE_WISH = 'the main line’s own wish'
 const USER_WORDS = 'テストと gate も'
 const DEFERRED_LINE = 'they wait for the finish'
@@ -154,22 +154,13 @@ describe('producer_brief.run — the user called for the finish', () => {
 	})
 })
 
-// 2026-12-01: the finish's verification ran twice; it goes as far as its verdict can be carried.
+// 2026-12-02 (#9296): a depth measured before the finish missed the tests it added and handed a large
+// branch over unverified; every finish now carries its verdict.
 describe('producer_brief.run — the depth of the finish', () => {
 	const CALL = '仕上げて'
 
-	it('hands the branch over unverified without --carry', () => {
+	it('carries the verdict with the finish quote alone', () => {
 		expect(producer_brief.run([NAME, FINISH_FLAG, CALL])).toBe(0)
-		expect(printed()).toContain(
-			'Depth: finish (hand over unverified) — dependencies installed, rel',
-		)
-		expect(printed()).toContain('no `pnpm josh gate`, no review and no full unit suite')
-		expect(printed()).toContain('the report says the gate and the review did not run')
-		expect(printed()).not.toContain('wip:verdict')
-	})
-
-	it('carries the verdict with --carry', () => {
-		expect(producer_brief.run([NAME, FINISH_FLAG, CALL, CARRY_FLAG])).toBe(0)
 		expect(printed()).toContain(
 			'Depth: finish (carry) — `main` merged, dependencies installed, rel',
 		)
@@ -180,18 +171,17 @@ describe('producer_brief.run — the depth of the finish', () => {
 		expect(printed()).toContain('before `pnpm josh gate --whole-tree`, the review')
 		expect(printed()).toContain('`pnpm josh wip:verdict --record`')
 		expect(printed()).toContain('Leave the run only take-in, PR and merge')
+		expect(printed()).not.toContain('unverified')
 	})
 
 	it.each([
-		['--carry after the tests-now quote', [NAME, QUOTE_FLAG, USER_WORDS, CARRY_FLAG]],
-		['--carry twice', [NAME, FINISH_FLAG, CALL, CARRY_FLAG, CARRY_FLAG]],
+		['the retired --carry after the finish quote', [NAME, FINISH_FLAG, CALL, RETIRED_CARRY_FLAG]],
+		['--carry after the tests-now quote', [NAME, QUOTE_FLAG, USER_WORDS, RETIRED_CARRY_FLAG]],
 		['another word after the finish quote', [NAME, FINISH_FLAG, CALL, 'more']],
 	])('refuses with the usage %s', (_name, argv) => {
 		expect(producer_brief.run(argv)).toBe(USAGE_ERROR_EXIT_CODE)
-	})
-
-	it('still refuses a negated call with --carry', () => {
-		expect(producer_brief.run([NAME, FINISH_FLAG, '仕上げないで', CARRY_FLAG])).toBe(1)
+		expect(console.error).toHaveBeenCalledWith(expect.not.stringContaining(RETIRED_CARRY_FLAG))
+		expect(console.info).not.toHaveBeenCalled()
 	})
 })
 
