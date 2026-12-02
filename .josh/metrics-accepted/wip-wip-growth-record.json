@@ -1,7 +1,0 @@
-{
-	"reason": "Owner rule: parallel wip branches merge into one before a single finish and run; the merge step and its reason need words in principles.md and producer.md",
-	"date": "2026-12-02",
-	"growth": {
-		"ai_cost.on_demand_bytes": 36
-	}
-}

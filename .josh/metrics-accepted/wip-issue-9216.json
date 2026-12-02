@@ -1,7 +1,8 @@
 {
-	"reason": "Issue 9216: the worker draw path, its ask/answer bridge and the gather listener split, moving the terminal board's per-second base draw off the main thread",
+	"reason": "Issue 9216: the worker draw path, its ask/answer bridge, the gather listener split and the loading box move the terminal board's per-second base draw off the main thread; merged wip-growth-record: parallel wip branches merge into one before a single finish, which needs words in principles.md and producer.md",
 	"date": "2026-12-02",
 	"growth": {
-		"scripts.code_lines": 506
+		"scripts.code_lines": 534,
+		"ai_cost.on_demand_bytes": 36
 	}
 }
