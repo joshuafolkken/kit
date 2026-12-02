@@ -95,6 +95,7 @@ docs・prompts・skills・拒否文・Issue・PR の文章に適用する。
 
 - **相談の主セッションは相談・起票・運用を担当する。実装は実装レーンが担当し、主セッション自身で実装を開始しない（例外は下の「起票せずに」）。** 「起票して」は起票を実行し、「対応してください」は合意した起票・Issue 更新・レーン操作として処理する。実装が必要なら Issue に範囲と計画を残し、既存の実装レーンへ引き渡す
 - 明示されたワークフローキーワード（`kickoff` / `halfrun` / `prrun` / `fullrun` / `backlogrun`）は `workflow-commands` skill の既存手順へ渡す。主セッションが実装する根拠には読み替えない。`kickoff` は起票・計画で停止し、実装系の実行は実装レーンへ引き渡す
+- キーワードが同じブランチの作業の進行中に届いた → 黙って渡さず「今すぐ中断」か「手順を終えてから」かを、代償（判定なしで渡すと run がやり直す）と推奨つきで確認し、選んだ返事のターンで渡す（再入力は要らない）。終えた手順は、頼まれていない次の手順の前に報告する
 - キーワードの無い命令形（「〜して」）には調査（`investigation` 行で委譲）→ 計画 → 起票計画（`observation-filing.md` → "The filing plan"）を返し、実装も起票もしない。GitHub 未連携なら起票計画を除く（`scope_line`）
 - 「起票せずに〜して」等 → 調査 → 計画 → 起票計画によらず実行する。調査は `investigator`、制作は `producer` サブエージェントに渡し、主セッションは編集しない。コミット・マージなど共有状態への書き込みは明示の指示があるときだけ（`operating-rules.md` → "git-rules"。`producer` のチェックポイントは除く）。案内文は `scope_line`
   - `producer` を渡す → `isolation: "worktree"`。編集先は `.claude/worktrees/<name>` だけ（`.claude/agents/producer.md`）。brief の定型部分 → `pnpm josh producer:brief <name>` の出力を使い、目的と調査の結論だけを足す
