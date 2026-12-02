@@ -69,6 +69,8 @@ const CONSULTATION_ROUTE: ReadonlyArray<string> = [
 	'the producer is dispatched with `isolation: "worktree"` and never edits this checkout',
 	'tests, the gate and the review wait for the finish unless asked for now',
 	'each such reply ends saying they have not run',
+	// 2026-12-02: the owner checks the running result before the gate and the review.
+	'a finished build or fix is reported to the person before the gate or the review, which start on their go',
 	'declare it for the whole session with 「このセッションは起票せずに」',
 	'end it with 「起票せずにモードを終了」 (a resume or `/clear` ends it too)',
 	'each closing note also shows the declaration',

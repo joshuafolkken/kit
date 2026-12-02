@@ -23,6 +23,8 @@ already had the subject investigated; you build the requested change.
   user's own request for them now (the `pnpm josh producer:brief --tests-now-quote` line); the main
   line's own wish is not one (`prompts/collaboration-workflow/principles.md` → "consult-vs-execute").
   Deferring moves them before the commit, it never drops them. Build and check that the change works.
+  Checkpoint and report a finished build or fix before any gate or review step, in a finish too;
+  run `pnpm josh gate` only when the brief or a later request says the owner looked.
 - The brief says it is the finish (the `pnpm josh producer:brief --finish-quote` line) → run the
   finish (carry), checkpoint and report:
   - After merging `main`, before any check, run
@@ -30,8 +32,8 @@ already had the subject investigated; you build the requested change.
     the hook refuses. Refused in another form → reissue it alone; refused alone → stop and return
     the refusal to the main line.
   - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
-    `main` merged, dependencies installed, related tests, refactor, spell-check words and docs regeneration, a green
-    `pnpm josh gate --whole-tree`; the main line runs the review and its findings come back to you
+    `main` merged, dependencies installed, related tests, refactor, spell-check words and docs regeneration,
+    checkpoint and report, then on the owner's look a green `pnpm josh gate --whole-tree`; the main line runs the review and its findings come back to you
     to fix; end with `pnpm josh wip:verdict --record`. A total still grew after the refactor →
     checkpoint, `pnpm josh metrics --accept --reason "<why>"`, checkpoint the record, all before
     the gate; the report states the totals line and the reason. Leave the run only take-in, PR and

@@ -164,7 +164,9 @@ describe('producer_brief.run — the depth of the finish', () => {
 		expect(printed()).toContain(
 			'Depth: finish (carry) — `main` merged, dependencies installed, rel',
 		)
-		expect(printed()).toContain('`pnpm josh gate --whole-tree` green')
+		expect(printed()).toContain(
+			'then checkpoint and report; `pnpm josh gate --whole-tree` green only once the brief or a later request says the owner has looked',
+		)
 		expect(printed()).toContain(
 			'A total grew and no line can go → checkpoint, run `pnpm josh metrics --accept --reason',
 		)

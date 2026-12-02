@@ -121,6 +121,20 @@ describe('no-filing finish before the hand-off', () => {
 	it('tells the producer how a finish brief is run', () => {
 		expect(read_unwrapped(PRODUCER)).toContain('`pnpm josh producer:brief --finish-quote`')
 	})
+
+	// 2026-12-02: the owner checks the running result before the gate and the review.
+	it.each([
+		'実装・修正（指摘・不具合も）の後 → gate・レビューの前に完了を報告し（変更と動かすコマンドも）、了承で始める。「仕上げまで」でも省かない',
+		'→ 報告と了承 → `gate` 緑',
+	])('reports a finished build before the gate and the review: %s', (requirement) => {
+		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+
+	it('tells the producer to report before any gate or review step', () => {
+		expect(read_unwrapped(PRODUCER)).toContain(
+			'Checkpoint and report a finished build or fix before any gate or review step, in a finish too',
+		)
+	})
 })
 
 // 2026-12-01: the verification of a finish ran twice and took over an hour for a 4-file change.
