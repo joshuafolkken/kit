@@ -1,8 +1,8 @@
 // A cached sound's name and age, the same on a terminal and in a browser (`run-board-sound-wav.ts`, its
-// two stores): `<name>-<digest>.wav`, the digest of what tells the sound apart and of the sources that
-// render it; and the age past which a sound no board has used is pruned. The digest is a plain 48-bit
-// hash a browser computes as synchronously as a terminal: a name only has to tell sounds apart, not
-// resist an attacker.
+// two stores): `<name>-<digest>.wav` — `.f64` for a theme's primed samples (`run-board-sound-prime.ts`)
+// — the digest of what tells the sound apart and of the sources that render it; and the age past which
+// a sound no board has used is pruned. The digest is a plain 48-bit hash a browser computes as
+// synchronously as a terminal: a name only has to tell sounds apart, not resist an attacker.
 
 /* eslint-disable no-bitwise -- a 32-bit integer hash is defined over integer operations */
 
@@ -15,8 +15,8 @@ const SEED_B = 0x85_eb_ca_6b
 const PRIME = 0x01_00_01_93
 const MIX = 0x2c_1b_3c_6d
 const SHIFT = 15
-// A cache file's name: a sound's name, a dash, its twelve hex characters of digest and `.wav`.
-const CACHE_FILE = /^[\w-]+-[\da-f]{12}\.wav$/u
+// A cache file's name: a sound's name, a dash, its twelve hex characters of digest and `.wav` or `.f64`.
+const CACHE_FILE = /^[\w-]+-[\da-f]{12}\.(?:wav|f64)$/u
 const MS_PER_DAY = 86_400_000
 const MAX_AGE_DAYS = 30
 
@@ -40,9 +40,15 @@ function digest(text: string): string {
 	return `${hex(hash32(text, SEED_A))}${hex(hash32(text, SEED_B))}`
 }
 
-// A sound's file name: `name`, then the digest of `definition` with the sources' own digest.
-function file_name_of(name: string, definition: unknown, sources_digest: string): string {
-	return `${name}-${digest(JSON.stringify([definition, sources_digest]))}.wav`
+// A sound's file name: `name`, then the digest of `definition` with the sources' own digest, then
+// `extension`.
+function file_name_of(
+	name: string,
+	definition: unknown,
+	sources_digest: string,
+	extension = 'wav',
+): string {
+	return `${name}-${digest(JSON.stringify([definition, sources_digest]))}.${extension}`
 }
 
 // Whether `file` has the shape `file_name_of` gives: the only entries a prune may delete.

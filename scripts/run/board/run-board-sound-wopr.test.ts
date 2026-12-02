@@ -153,6 +153,20 @@ describe('run_board_sound_wopr the NOTICE build’s beeps', () => {
 	})
 })
 
+// A beep is kept by its move's parity and the gap between moves, so every ROW length and every game
+// places the very same two sounds.
+describe('run_board_sound_wopr the beeps’ memo', () => {
+	it('hands out the same sound for a move of the same parity and gap, across ROW lengths', () => {
+		const short = new Map(row_beats(40).map(({ at_ms, sound }) => [at_ms, sound]))
+		const long = new Map(row_beats(100).map(({ at_ms, sound }) => [at_ms, sound]))
+
+		expect(short.get(200)).toBe(long.get(200))
+		expect(long.get(200)).toBe(long.get(600))
+		expect(long.get(200)).not.toBe(long.get(400))
+		expect(new Set(long.values()).size).toBe(2)
+	})
+})
+
 describe('run_board_sound_wopr a ROW’s beats', () => {
 	const LETTERS = 100
 	const beats = row_beats(LETTERS)

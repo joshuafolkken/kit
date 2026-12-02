@@ -40,6 +40,10 @@ const RADIANS_PER_CYCLE = Math.PI + Math.PI
 const DECADE = 10
 const DB_PER_DECADE = 20
 const PAIR = 2
+// The game's beeps by their note and spacing (`game_beep`): one sound each, so its samples are made
+// once where they are kept (`run-board-sound-voice.ts` → `kept`); the spacings are the theme's own few,
+// so it stays as small.
+const BEEPS = new Map<string, Sound>()
 // A note is gated off hard (measured); it falls to nothing within this, so the cut does not click
 // (invented). A sharp attack rises within `SHARP_MS` (invented).
 const RELEASE_MS = 1
@@ -139,13 +143,21 @@ function game_low_ms(every_ms: number): number {
 
 // The beep of move `count` (the first is 0) where beeps are `every_ms` apart, no longer than its share
 // of that interval: the high note on even moves, the low on odd ones.
-function game_beep(count: number, every_ms: number): Sound {
+function game_note(count: number, every_ms: number): Note {
 	const room_ms = every_ms * GAME.share
 	const low_ms = Math.min(game_low_ms(every_ms), room_ms)
 	const high_ms = Math.min(GAME.high_ms, room_ms)
-	const note = count % PAIR === 1 ? flat_note(GAME_LOW_PARTIALS, low_ms) : high_note(high_ms)
 
-	return sound_of(note, GAME.peak)
+	return count % PAIR === 1 ? flat_note(GAME_LOW_PARTIALS, low_ms) : high_note(high_ms)
+}
+
+function game_beep(count: number, every_ms: number): Sound {
+	const key = `${String(count % PAIR)}:${String(every_ms)}`
+	const beep = BEEPS.get(key) ?? sound_of(game_note(count, every_ms), GAME.peak)
+
+	BEEPS.set(key, beep)
+
+	return beep
 }
 
 // The mark the game paced by `pace_of` puts down on `tick`, counted from 1 in its game (the last of
