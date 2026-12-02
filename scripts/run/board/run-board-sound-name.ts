@@ -1,8 +1,8 @@
 // A cached sound's name and age, the same on a terminal and in a browser (`run-board-sound-wav.ts`, its
 // two stores): `<name>-<digest>.wav` — `.f64` for a theme's primed samples (`run-board-sound-prime.ts`)
-// — the digest of what tells the sound apart and of the sources that render it; and the age past which a sound no board has used is pruned. The digest is a plain 48-bit
-// hash a browser computes as synchronously as a terminal: a name only has to tell sounds apart, not
-// resist an attacker.
+// — the digest of what tells the sound apart and of the sources that render it; and the age past which
+// a sound no board has used is pruned. The digest is a plain 48-bit hash a browser computes as
+// synchronously as a terminal: a name only has to tell sounds apart, not resist an attacker.
 
 /* eslint-disable no-bitwise -- a 32-bit integer hash is defined over integer operations */
 
