@@ -8,6 +8,7 @@ import { run_board_lamps } from './run-board-lamps'
 import { run_board_live_sound, type Shown } from './run-board-live-sound'
 import { run_board_mouse } from './run-board-mouse'
 import { run_board_paint } from './run-board-paint'
+import { run_board_preparing } from './run-board-preparing'
 import { run_board_repaint } from './run-board-repaint'
 import { run_board_screen, type Joint, type Screen } from './run-board-screen'
 import { run_board_spin } from './run-board-spin'
@@ -360,6 +361,17 @@ function tick_of(board: BoardPorts): Tick {
 	return board.tick
 }
 
+// The screen entered. joshuafolkken/kit#9216: it says the board is being read until the first frame,
+// whose whole write clears it (`run-board-frame-loop.ts`); the sound's mark, the same size, takes its
+// place while a theme's sounds render. It reads nothing and waits for nothing.
+function entered(ports: Pick<BoardPorts, 'write' | 'size'>, screen: Screen): void {
+	const { LOADING, NO_ROOM, text_of } = run_board_preparing
+	const box = text_of(ports.size?.() ?? NO_ROOM, LOADING)
+
+	ports.write(screen.enter)
+	if (box !== '') ports.write(box)
+}
+
 // The board as it opens: its theme run where one draws it, its themed ports and joint, and its keys.
 interface Opened {
 	run: ThemeRun | undefined
@@ -397,7 +409,7 @@ async function watch(board: BoardPorts, theme: Theme | undefined, failed?: Faile
 	const leave = leaver(ports, screen, keys, joint)
 	const themed = { ...live_ports(ports, keys, run), opened_ms: ports.now() }
 
-	ports.write(screen.enter)
+	entered(ports, screen)
 	ports.on_exit(leave)
 
 	try {

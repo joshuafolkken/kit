@@ -12,8 +12,12 @@ import type { Layer } from './run-board-layer'
 // a frame's cells as a layer, or written as it is before the first frame.
 
 const WORDS = '♪ preparing sound…'
+// joshuafolkken/kit#9216: the same box from the moment the board takes the screen until its first frame,
+// which its worker's start and first read hold; the first frame's full write clears it.
+const LOADING = '↻ reading the board…'
 const PAD = '  '
-const INNER_WIDTH = WORDS.length + PAD.length + PAD.length
+// One width for both, so the sound's box drawn over the loading one leaves none of it behind.
+const INNER_WIDTH = Math.max(WORDS.length, LOADING.length) + PAD.length + PAD.length
 // The box's sides, one cell each side of the words.
 const SIDES = '││'
 const BOX_WIDTH = INNER_WIDTH + SIDES.length
@@ -23,10 +27,10 @@ const BOLD = '\u{1B}[1m'
 const RESET = '\u{1B}[0m'
 
 // The box's three lines, its frame around the words.
-function box_lines(): Array<string> {
+function box_lines(words: string): Array<string> {
 	const rule = '─'.repeat(INNER_WIDTH)
 
-	return [`┌${rule}┐`, `│${PAD}${WORDS}${PAD}│`, `└${rule}┘`]
+	return [`┌${rule}┐`, `│${PAD}${words.padEnd(INNER_WIDTH - PAD.length)}│`, `└${rule}┘`]
 }
 
 function moved(row: number, column: number): string {
@@ -35,11 +39,11 @@ function moved(row: number, column: number): string {
 
 // The mark as positioned text, centered on `size`; none where the screen has no room for the whole box,
 // which is never drawn in part.
-function text_of(size: TerminalSize): string {
+function text_of(size: TerminalSize, words = WORDS): string {
 	if (size.columns < BOX_WIDTH || size.rows < BOX_ROWS) return ''
 	const top = Math.floor((size.rows - BOX_ROWS) / HALF)
 	const left = Math.floor((size.columns - BOX_WIDTH) / HALF)
-	const lines = box_lines().map((line, index) => `${moved(top + index, left)}${line}`)
+	const lines = box_lines(words).map((line, index) => `${moved(top + index, left)}${line}`)
 
 	return `${BOLD}${lines.join('')}${RESET}`
 }
@@ -89,7 +93,17 @@ function layer(mark: MarkState, is_preparing: (at_ms: number) => boolean): Layer
 // A screen of unknown size: the mark is not drawn.
 const NO_ROOM: TerminalSize = { rows: 0, columns: 0 }
 
-const run_board_preparing = { NO_ROOM, WORDS, layer, mark_of, may_render, shown, text_of, written }
+const run_board_preparing = {
+	LOADING,
+	NO_ROOM,
+	WORDS,
+	layer,
+	mark_of,
+	may_render,
+	shown,
+	text_of,
+	written,
+}
 
 export { run_board_preparing }
 export type { MarkState }
