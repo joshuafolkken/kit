@@ -389,7 +389,7 @@ Consultation main (Fable / Astra): its provider's role profile (`kickoff` / `ret
 
 `--wip <name>` pins `wip/<name>`'s tip into the Issue's `- 取り込むブランチ:` row: on `new` the child's `issue:file` writes it (a `--found-during` filing never does), on one `#N` it is written into #N's body before launch. Any other line, a missing branch or a row #N cannot take exits 1.
 
-`--held <name>` (repeatable, `new` only) names an unfinished `wip/<name>` the new Issue waits on: unlanded ones go down in `JOSH_HANDOFF_HELD_WIP` with the open Issue whose adopt row names each. The child's `issue:file` files blocked by each taker; `auto-ok` waits until every branch has one ([Auto-ok provenance](./how-to/auto-ok-provenance.md)). A missing branch exits 1.
+`--held <name>` (repeatable, `new` only) holds the new Issue until `wip/<name>` lands ([how](./how-to/auto-ok-provenance.md)).
 
 A parked Issue (`needs-decision`, `run:stalled`, `already-done`) exits 1 before launch, naming what lifts the park.
 
