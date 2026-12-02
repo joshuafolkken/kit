@@ -11,6 +11,7 @@ import { run_board_serve_bundle } from './run-board-serve-bundle'
 
 const NAMED = /^\/run-board-web\.[\da-f]{12}\.js$/u
 const BODY = 'console.log(1)'
+const BUNDLE_FILE = 'run-board-web.js'
 const made: Array<string> = []
 
 afterEach(async () => {
@@ -21,15 +22,17 @@ afterEach(async () => {
 	)
 })
 
-// A bundle file of `text` in a directory of its own, and a place beside it where none is.
+// A directory holding a bundle file of `text`, and a directory beside it where none is.
 async function built(text: string): Promise<{ bundle: URL; missing: URL }> {
 	const directory = await mkdtemp(path.join(tmpdir(), 'board-bundle-'))
-	const file = path.join(directory, 'run-board-web.js')
 
 	made.push(directory)
-	await writeFile(file, text)
+	await writeFile(path.join(directory, BUNDLE_FILE), text)
 
-	return { bundle: pathToFileURL(file), missing: pathToFileURL(path.join(directory, 'none.js')) }
+	return {
+		bundle: pathToFileURL(`${directory}/`),
+		missing: pathToFileURL(`${path.join(directory, 'none')}/`),
+	}
 }
 
 describe('run_board_serve_bundle', () => {
@@ -54,5 +57,14 @@ describe('run_board_serve_bundle', () => {
 
 		expect(await run_board_serve_bundle.bundle_of([missing])).toBeUndefined()
 		expect(run_board_serve_bundle.NO_BUNDLE).not.toMatch(NAMED)
+	})
+
+	it('reads another built file from the first directory that has it', async () => {
+		const { bundle, missing } = await built(BODY)
+
+		const read = await run_board_serve_bundle.built_of(BUNDLE_FILE, [missing, bundle])
+
+		expect(read?.toString()).toBe(BODY)
+		expect(await run_board_serve_bundle.built_of('none.png', [bundle])).toBeUndefined()
 	})
 })

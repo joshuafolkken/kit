@@ -134,6 +134,11 @@ pnpm josh run:board --serve 7373 --allow-host board.example.com   # the same, al
 
 <!-- /usage -->
 
+The served board is an installable app named `josh-kit`: Chrome offers to install it and iOS adds it to the Home Screen, opening in its own window under the logo icon. Its PNG icons are drawn by the build beside the browser bundle (`pnpm build`); without them the tab shows the SVG favicon.
+
+- It installs only over HTTPS or from `localhost` / `127.0.0.1`; open it on a phone through a tunnel's HTTPS URL, not a LAN `http` address.
+- An installed app is bound to its origin — another URL or port is another app, so an app installed from a quick tunnel does not reconnect on its next launch; a named tunnel keeps it.
+
 A live board and `--every` record too; a board's age counts from its plan read.
 
 `josh init`/`josh sync` ship it in `.vscode/tasks.json` as the `josh: run board` task.

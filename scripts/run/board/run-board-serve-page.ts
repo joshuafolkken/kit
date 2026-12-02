@@ -12,6 +12,7 @@
 // draws the board without keeping anything.
 
 import { run_board_serve_controls } from './run-board-serve-controls'
+import { run_board_serve_icons } from './run-board-serve-icons'
 import { run_board_serve_link } from './run-board-serve-link'
 import { run_board_serve_splash } from './run-board-serve-splash'
 import { run_board_serve_stats } from './run-board-serve-stats'
@@ -41,13 +42,15 @@ const CALM_BACKGROUND = '#2b3038'
 const CALM_TEXT = '#b4bcc8'
 
 const BUNDLE_SLOT = '%BUNDLE%'
+const HEAD_SLOT = '%HEAD%'
 
 const PAGE = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>josh run:board</title>
+<title>${run_board_serve_icons.NAME}</title>
+${HEAD_SLOT}
 <link rel="stylesheet" href="/xterm.css">
 <style>
 html, body { height: 100%; margin: 0; background: #000; overflow: hidden; }
@@ -233,9 +236,10 @@ function start_client() {
 `
 
 // joshuafolkken/kit#9182: the page, loading the board's browser bundle from `bundle_path` — a name that
-// carries a digest of the bundle, so a browser keeps it until it changes.
-function page_of(bundle_path: string): string {
-	return PAGE.replace(BUNDLE_SLOT, () => bundle_path)
+// carries a digest of the bundle, so a browser keeps it until it changes. joshuafolkken/kit#9349: its
+// `<head>` points at the manifest and icons `head` names (`run-board-serve-icons.ts`).
+function page_of(bundle_path: string, head: string): string {
+	return PAGE.replace(HEAD_SLOT, () => head).replace(BUNDLE_SLOT, () => bundle_path)
 }
 
 const run_board_serve_page = { STORE_KEY, page_of }

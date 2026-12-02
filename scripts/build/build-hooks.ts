@@ -170,13 +170,16 @@ function source_recorder(sources: Map<string, Uint8Array>, transform: SourceTran
 	}
 }
 
-function is_chunk(file: OutputFile): boolean {
+// A file the build places: esbuild's output, or one drawn beside it (`build-board-web.ts`).
+type Placed = Pick<OutputFile, 'path' | 'contents'>
+
+function is_chunk(file: Placed): boolean {
 	return path.basename(file.path).startsWith(CHUNK_PREFIX)
 }
 
 // Shared chunks first, then the entries that import them: an entry swapped in before its chunks
 // would fail to load in a hook launched at that moment.
-function is_chunk_first(left: OutputFile, right: OutputFile): number {
+function is_chunk_first(left: Placed, right: Placed): number {
 	return Number(is_chunk(right)) - Number(is_chunk(left))
 }
 
@@ -186,7 +189,7 @@ function place(staging: string, target: string, contents: Uint8Array | string): 
 	atomic_write.replace_file(target, contents, { staging_directory: staging })
 }
 
-function place_build(out_directory: string, files: ReadonlyArray<OutputFile>, stamp: string): void {
+function place_build(out_directory: string, files: ReadonlyArray<Placed>, stamp: string): void {
 	mkdirSync(out_directory, { recursive: true })
 	const staging = mkdtempSync(path.join(path.dirname(out_directory), STAGING_PREFIX))
 
@@ -264,7 +267,7 @@ async function build_hooks(out_directory: string = OUT_DIR): Promise<void> {
 	place_build(out_directory, files, stamp)
 }
 
-export type { HookBundle, SourceTransform }
+export type { HookBundle, Placed, SourceTransform }
 export {
 	build_hooks,
 	build_inputs,
