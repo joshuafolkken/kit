@@ -1,6 +1,6 @@
 import { parseArgs, stripVTControlCharacters } from 'node:util'
 import type { TerminalSize } from './run-board-fit'
-import type { Notice } from './run-board-header-notice'
+import { run_board_header_notice, type Notice } from './run-board-header-notice'
 import { run_board_sound_transition, type Cause } from './run-board-sound-transition'
 import type { BoardPorts } from './run-board-state'
 import { run_board_theme, type Theme } from './run-board-theme'
@@ -65,7 +65,9 @@ function is_noticed(values: FrameValues): boolean {
 
 	if (notice === undefined) return values.issue === undefined && !values.repeat
 
-	return sound_of(notice) !== undefined
+	const sound = sound_of(notice)
+
+	return sound !== undefined && run_board_header_notice.is_notice_cue(sound.cue)
 }
 
 function is_valid(values: FrameValues): boolean {

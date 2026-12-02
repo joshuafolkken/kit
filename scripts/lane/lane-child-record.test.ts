@@ -111,3 +111,20 @@ describe('lane_child_record.record — what it cannot record', () => {
 		expect(lane_child_record.live_pids(ISSUE)).toStrictEqual([])
 	})
 })
+
+describe('lane_child_record.handed_keyword', () => {
+	it('names the last keyword handed off, even after the process ended', () => {
+		const repository = git_common_directory.repository() ?? ''
+
+		lane_child_record.record(ISSUE, process.pid, FULLRUN)
+		end_process(process.pid)
+
+		expect(lane_child_record.handed_keyword(repository, ISSUE)).toBe(FULLRUN)
+	})
+
+	it('answers undefined where the issue was never handed off', () => {
+		const repository = git_common_directory.repository() ?? ''
+
+		expect(lane_child_record.handed_keyword(repository, ISSUE)).toBeUndefined()
+	})
+})

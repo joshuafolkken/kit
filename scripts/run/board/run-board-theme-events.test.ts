@@ -65,6 +65,30 @@ describe('run_board_theme_events.observed', () => {
 	})
 })
 
+// joshuafolkken/kit#9311: a lane starting brings a `lanes:` row alone (a launch is no notice), so its
+// row effect plays; a notice at the same moment, either order, is what holds it back.
+describe('run_board_theme_events.observed — a lane starting', () => {
+	it('plays the row effect of a frame whose only new line is the lane', () => {
+		const [row] = observed([], [line(LANE_KEY, ORIGIN_MS)], ORIGIN_MS, {})
+
+		expect(row?.has_effect).toBe(true)
+		expect(row?.cut).toBeUndefined()
+	})
+
+	it('shows the row as text alone under a notice of the same moment', () => {
+		const lines = [line('notice:a', ORIGIN_MS), line(LANE_KEY, ORIGIN_MS)]
+
+		expect(observed([], lines, ORIGIN_MS, {}).find((e) => e.name === 'row')?.has_effect).toBe(false)
+	})
+
+	it('cuts the row at its start when the notice comes after it', () => {
+		const lines = [line(LANE_KEY, ORIGIN_MS), line('notice:a', ORIGIN_MS)]
+		const row = observed([], lines, ORIGIN_MS, {}).find((e) => e.name === 'row')
+
+		expect(row?.cut).toBe(0)
+	})
+})
+
 describe('run_board_theme_events.added', () => {
 	it('cuts a lower effect at once when a higher event comes, never to resume', () => {
 		const events = events_of(event('progress', 0), event('notice', 3))

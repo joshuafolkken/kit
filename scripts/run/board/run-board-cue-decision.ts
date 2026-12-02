@@ -15,7 +15,8 @@ type CueDecision = Pick<BoardState, 'sound_snapshot' | 'sound_pending' | 'notice
 }
 
 // The cue this frame picked over the last one's, kept as the notice the header draws whether it sounds or
-// not, and what the next frame weighs its own against. A frame before the plan is read is no base — the
+// not (a launch is none: the row it brings plays its own effect, joshuafolkken/kit#9311), and what the
+// next frame weighs its own against. A frame before the plan is read is no base — the
 // rows the plan brings were already there — so the frame the plan arrives on is the first base, silent.
 // It is decided before the frame is drawn, so the notice shows on the frame it sounds on, and is said
 // settled once its cause no longer holds (joshuafolkken/kit#8475).
