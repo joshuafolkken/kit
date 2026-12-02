@@ -73,6 +73,20 @@ describe('run_handoff_held_wip.environment_of refusals', () => {
 
 		expect(result).toStrictEqual({ problem: '--held: wip/gone names no commit' })
 	})
+
+	it('refuses when the Issues taking a branch in cannot be read', async () => {
+		const fake = {
+			...ports(),
+			taker_of: async (): Promise<string | undefined> => {
+				throw new Error('rate limited')
+			},
+		}
+		const result = await run_handoff_held_wip.environment_of({ line: NEW_LINE, held: NAMED }, fake)
+
+		expect(result).toStrictEqual({
+			problem: '--held: could not read the Issues taking it in: rate limited',
+		})
+	})
 })
 
 describe('run_handoff_held_wip.environment_of live ports', () => {
@@ -107,5 +121,23 @@ describe('run_handoff_held_wip.environment_of live ports', () => {
 		expect(result).toStrictEqual({ environment: { [KEY]: 'wip/a#9216 wip/b' } })
 		expect(read.mock.calls[0]?.[0]).toContain('rev-parse')
 		expect(ancestor).toHaveBeenCalledWith(SHA_A, 'origin/main')
+	})
+})
+
+describe('run_handoff_held_wip.environment_of live issue listing failure', () => {
+	it('reports a failed issue listing instead of reading it as no taker', async () => {
+		vi.spyOn(git_spawn, 'read').mockResolvedValue('a'.repeat(40))
+		vi.spyOn(git_ancestor, 'is_ancestor').mockResolvedValue(false)
+		vi.spyOn(git_gh_issue_list, 'issue_list').mockResolvedValue({
+			json: undefined,
+			error: 'gh: HTTP 502',
+			is_capped: false,
+		})
+
+		const result = await run_handoff_held_wip.environment_of({ line: NEW_LINE, held: ['wip/a'] })
+
+		expect(result).toStrictEqual({
+			problem: '--held: could not read the Issues taking it in: gh: HTTP 502',
+		})
 	})
 })

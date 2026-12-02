@@ -10,6 +10,7 @@
 import { epic_blocked_by } from '#scripts/epic/epic-blocked-by'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
 import { github_issue_url } from '#scripts/gh/github-issue-url'
+import { issue_body_adopt_branch } from '#scripts/issue/issue-body-adopt-branch'
 import { error_text } from '#scripts/lib/error-message'
 import { issue_file } from './issue-file'
 import type { Filing } from './issue-file-pass'
@@ -19,6 +20,7 @@ import { session_cite } from './session-cite'
 const ENVIRONMENT_KEY = 'JOSH_HANDOFF_HELD_WIP'
 const ENTRY_SEPARATOR = ' '
 const TAKER_SEPARATOR = '#'
+const NOT_RECORDED_NOTE = 'auto-ok: not applied — a held wip blocker was not recorded'
 
 interface HeldWip {
 	branch: string
@@ -115,28 +117,34 @@ function orphan_note(held: ReadonlyArray<HeldWip>): string | undefined {
 	return `auto-ok: not applied — ${orphans.join(', ')} is unfinished and no open Issue takes it in`
 }
 
+// Why `auto-ok` is withheld — a branch no Issue takes in, then a blocker not recorded; `undefined` if not.
+function withheld_note(held: ReadonlyArray<HeldWip>, is_recorded_all: boolean): string | undefined {
+	return orphan_note(held) ?? (is_recorded_all ? undefined : NOT_RECORDED_NOTE)
+}
+
 function added_line(issue: string, is_added: boolean): string {
 	if (is_added) return 'auto-ok: applied — after every held wip blocker was recorded'
 
 	return `⚠ held wip: ${session_cite.issue(issue)} is blocked, but \`${AUTO_OK_LABEL}\` was not added`
 }
 
-async function restored(
+// Whether `auto-ok` may go on `issue` under the held branches: each taker recorded as a blocker, and
+// every branch has one. Writes why not. Read at the create and again when a refused hand-off releases
+// the Issue (`run-handoff-release.ts`).
+async function permits_auto_ok(
 	issue: string,
-	is_recorded_all: boolean,
-	ports: SettlePorts,
-): Promise<void> {
-	if (!is_recorded_all) {
-		ports.write('auto-ok: not applied — a held wip blocker was not recorded')
+	held: ReadonlyArray<HeldWip>,
+	ports: SettlePorts = LIVE_PORTS,
+): Promise<boolean> {
+	if (held.length === 0) return true
+	const note = withheld_note(held, await recorded_all(issue, held, ports))
 
-		return
-	}
+	if (note !== undefined) ports.write(note)
 
-	ports.write(added_line(issue, await ports.add_label(issue, AUTO_OK_LABEL)))
+	return note === undefined
 }
 
-// After the create: each taker recorded as a blocker, then `auto-ok` restored when the pass decided it
-// and every branch has a recorded taker.
+// After the create: `auto-ok` restored when the pass decided it and `permits_auto_ok` allows it.
 async function settle(
 	issue: string,
 	labels: ReadonlyArray<string>,
@@ -144,25 +152,31 @@ async function settle(
 	ports: SettlePorts = LIVE_PORTS,
 ): Promise<void> {
 	if (held.length === 0) return
-	const is_recorded_all = await recorded_all(issue, held, ports)
-	const note = orphan_note(held)
+	const is_permitted = await permits_auto_ok(issue, held, ports)
 
-	if (note !== undefined) ports.write(note)
-	else if (has_label_name(labels, AUTO_OK_LABEL)) await restored(issue, is_recorded_all, ports)
+	if (!is_permitted || !has_label_name(labels, AUTO_OK_LABEL)) return
+
+	ports.write(added_line(issue, await ports.add_label(issue, AUTO_OK_LABEL)))
 }
 
 type Create = (filing: Filing, labels: ReadonlyArray<string>) => Promise<string | undefined>
 
-// `issue:file`'s create under the held branches: `auto-ok` withheld, then settled. Only a filing into
-// the session's own repository waits on them.
+// The branches `filing` waits on: the hand-off's own filing into the session's repository only.
+function held_for(filing: Filing): ReadonlyArray<HeldWip> {
+	if (!issue_file.is_same_repository(filing.target, filing.current)) return []
+
+	return issue_body_adopt_branch.is_side_filing(filing.args) ? [] : from_environment()
+}
+
+// `issue:file`'s create under the held branches: `auto-ok` withheld, then settled. Only the hand-off's
+// own filing into the session's repository waits on them — never a follow-up or a split child.
 async function created(
 	filing: Filing,
 	labels: ReadonlyArray<string>,
 	create: Create,
 	ports: SettlePorts = LIVE_PORTS,
 ): Promise<string | undefined> {
-	const is_same = issue_file.is_same_repository(filing.target, filing.current)
-	const held = is_same ? from_environment() : []
+	const held = held_for(filing)
 	const url = await create(filing, creation_labels(labels, held))
 	const issue = github_issue_url.parse(url)?.issue_number
 
@@ -176,6 +190,7 @@ const issue_held_wip = {
 	created,
 	creation_labels,
 	from_environment,
+	permits_auto_ok,
 	settle,
 	to_environment,
 }

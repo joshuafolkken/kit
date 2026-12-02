@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Filing } from './issue-file-pass'
 import { issue_held_wip, type SettlePorts } from './issue-held-wip'
+import { SPLIT_ROUTE_LABEL } from './issue-labels'
 
 // joshuafolkken/kit#9304: a `new` filing under held wip branches waits on each branch's taker.
 
@@ -53,9 +54,9 @@ function recorder(is_failing = false): Recorder {
 	return { ports: { record, add_label, write }, lines, labels, record }
 }
 
-function filing_in(target: string): Filing {
-	// eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- only the repositories are read
-	return { target, current: REPOSITORY } as Filing
+function filing_in(target: string, args: Partial<Filing['args']> = {}): Filing {
+	// eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- only the repositories and the side-filing args are read
+	return { target, current: REPOSITORY, args } as Filing
 }
 
 async function settled(
@@ -143,6 +144,26 @@ describe('issue_held_wip.settle', () => {
 	})
 })
 
+describe('issue_held_wip.permits_auto_ok', () => {
+	it('permits auto-ok when nothing is held, recording nothing', async () => {
+		const fake = recorder()
+
+		expect(await issue_held_wip.permits_auto_ok(ISSUE, [], fake.ports)).toBe(true)
+		expect(fake.record).not.toHaveBeenCalled()
+	})
+
+	it.each([
+		['a branch has no taker', ORPHAN_ENV, false],
+		['a blocker was not recorded', HELD_ENV, true],
+	])('refuses auto-ok when %s', async (_name, environment, is_failing) => {
+		const fake = recorder(is_failing)
+		const held = issue_held_wip.from_environment(environment)
+
+		expect(await issue_held_wip.permits_auto_ok(ISSUE, held, fake.ports)).toBe(false)
+		expect(fake.lines.join('\n')).toContain('auto-ok: not applied')
+	})
+})
+
 describe('issue_held_wip.settle live ports', () => {
 	it('records a relation-only blocker through the live ports', async () => {
 		vi.spyOn(console, 'info').mockImplementation(() => undefined)
@@ -188,6 +209,23 @@ describe('issue_held_wip.created', () => {
 
 		await issue_held_wip.created(filing_in(REPOSITORY), LABELS, async () => undefined, fake.ports)
 
+		expect(fake.record).not.toHaveBeenCalled()
+	})
+})
+
+describe('issue_held_wip.created side filings', () => {
+	it.each([
+		['a --found-during follow-up', { found_during: '9300' }],
+		['a split child', { route: SPLIT_ROUTE_LABEL }],
+	])('holds nothing on %s filed beside the hand-off Issue', async (_name, args) => {
+		vi.stubEnv(issue_held_wip.ENVIRONMENT_KEY, HELD_ENV)
+		const fake = recorder()
+		const create = vi.fn(async () => URL)
+		const filing = filing_in(REPOSITORY, args)
+
+		await issue_held_wip.created(filing, LABELS, create, fake.ports)
+
+		expect(create).toHaveBeenCalledWith(filing, LABELS)
 		expect(fake.record).not.toHaveBeenCalled()
 	})
 })

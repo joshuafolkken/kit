@@ -2,6 +2,6 @@
 	"reason": "#9304 adds the held-wip hold for new hand-offs (issue-held-wip, run-handoff-held-wip) and splits run-handoff-backlogrun out of the CLI",
 	"date": "2026-12-02",
 	"growth": {
-		"scripts.code_lines": 257
+		"scripts.code_lines": 295
 	}
 }

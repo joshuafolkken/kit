@@ -8,6 +8,7 @@ import { git_gh_issue_list, MAX_SCANNED } from '#scripts/gh/git-gh-issue-list'
 import { git_ancestor } from '#scripts/git/git-ancestor'
 import { issue_body_adopt_branch } from '#scripts/issue/issue-body-adopt-branch'
 import { issue_held_wip, type HeldWip } from '#scripts/issue/issue-held-wip'
+import { error_text } from '#scripts/lib/error-message'
 import { json_value } from '#scripts/lib/json-value'
 import { run_handoff_wip, type WipEnvironment } from './run-handoff-wip'
 
@@ -24,7 +25,7 @@ interface HeldPorts {
 	// The commit `reference` names, or `undefined` when it names none.
 	resolve: (reference: string) => Promise<string | undefined>
 	is_landed: (sha: string) => Promise<boolean>
-	// The open Issue whose adopt row names the branch, or `undefined`.
+	// The open Issue whose adopt row names the branch, or `undefined`; throws when the listing failed.
 	taker_of: (branch: string) => Promise<string | undefined>
 }
 
@@ -51,7 +52,9 @@ async function taker_of(branch: string): Promise<string | undefined> {
 		limit: MAX_SCANNED,
 		body_term: branch,
 	})
-	const rows = json_value.parse_array(outcome.json ?? '') ?? []
+
+	if (outcome.json === undefined) throw new Error(outcome.error ?? 'the issue listing failed')
+	const rows = json_value.parse_array(outcome.json) ?? []
 
 	return rows.map((row) => number_of(row, branch)).find((issue) => issue !== undefined)
 }
@@ -72,6 +75,22 @@ function environment_from(held: ReadonlyArray<HeldWip>): WipEnvironment {
 	return { environment: { [issue_held_wip.ENVIRONMENT_KEY]: issue_held_wip.to_environment(held) } }
 }
 
+// A listing that failed refuses the hand-off: reading it as "no taker" would misname the cause.
+async function held_environment(
+	branches: ReadonlyArray<LocalBranch>,
+	ports: HeldPorts,
+): Promise<WipEnvironment> {
+	try {
+		const held = await Promise.all(branches.map(async (entry) => await held_of(entry, ports)))
+
+		return environment_from(held.filter((entry) => entry !== undefined))
+	} catch (error) {
+		return {
+			problem: `${HELD_FLAG}: could not read the Issues taking it in: ${error_text.message_of(error)}`,
+		}
+	}
+}
+
 // The named branches' environment; the first branch naming no commit is refused.
 async function named_environment(
 	names: ReadonlyArray<string>,
@@ -87,9 +106,8 @@ async function named_environment(
 
 		return sha === undefined ? [] : [{ branch, sha }]
 	})
-	const held = await Promise.all(branches.map(async (entry) => await held_of(entry, ports)))
 
-	return environment_from(held.filter((entry) => entry !== undefined))
+	return await held_environment(branches, ports)
 }
 
 // The child's extra environment: the unlanded named branches with their takers; none without `--held`.
