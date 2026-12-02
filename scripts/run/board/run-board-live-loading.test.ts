@@ -5,6 +5,7 @@ import { run_board_paint } from './run-board-paint'
 import { run_board_preparing } from './run-board-preparing'
 import { run_board_screen } from './run-board-screen'
 import { run_board_sound_quiet } from './run-board-sound-quiet-fixture'
+import type { Theme } from './run-board-theme-defs'
 
 // joshuafolkken/kit#9216: from the moment the board takes the screen until its first frame — its
 // worker's start and first read — the screen says the board is being read, in the box the sound's mark
@@ -15,46 +16,47 @@ const SCREEN = run_board_screen.screen_of('live')
 const SIZE = { rows: 24, columns: 80 }
 const CLEAR = '\u{1B}[2J'
 
+const WHITE = '\u{1B}[97m'
+const BOX = run_board_preparing.text_of(SIZE, run_board_preparing.LOADING)
+
 run_board_sound_quiet.each()
 
-// A screen drawing 24-bit color, where the board runs its theme run.
-function color_depth(): number {
-	return run_board_paint.RGB_COLOR_DEPTH
+// What the board writes before its first frame, launched in `theme` on a screen of `depth` colors.
+async function written_before(
+	theme: Theme | undefined,
+	depth = run_board_paint.RGB_COLOR_DEPTH,
+): Promise<Array<string>> {
+	const { ports, frames } = harness(undefined, [])
+	const board = { ...ports, size: () => SIZE, color_depth: () => depth }
+
+	await expect(run_board_live.watch(board, theme)).rejects.toBe(STOPPED)
+
+	return frames
 }
 
 describe('run_board_live.watch before the first frame', () => {
 	it('says the board is being read on the entered screen, then clears it with the first frame', async () => {
-		const { ports, frames } = harness(undefined, [])
+		const frames = await written_before(undefined)
 
-		await expect(run_board_live.watch({ ...ports, size: () => SIZE }, undefined)).rejects.toBe(
-			STOPPED,
-		)
-
-		expect(frames.slice(0, 2)).toStrictEqual([
-			SCREEN.enter,
-			run_board_preparing.text_of(SIZE, run_board_preparing.LOADING),
-		])
+		expect(frames.slice(0, 2)).toStrictEqual([SCREEN.enter, BOX])
 		expect(frames[2]).toContain(CLEAR)
 	})
 
-	// A served page writes the box before its board starts (`run-board-web-main.ts` → `start`), through
-	// the look the board's theme run draws in, so the board's own write of it changes nothing.
-	it('writes the box in the look a served page writes it before the board starts', async () => {
-		const { ports, frames } = harness(undefined, [])
-		const early: Array<string> = []
-		const board = { ...ports, size: () => SIZE, color_depth }
-		const page = {
-			write: (bytes: string) => {
-				early.push(bytes)
-			},
-			size: () => SIZE,
-		}
+	// The box shows before a theme is loaded, so it takes no theme's look: white, the bytes a served page
+	// writes before its board starts (`run-board-web-main.test.ts`).
+	it('writes the box white and alike in any theme, past the theme’s look', async () => {
+		const [, plain] = await written_before(undefined)
+		const [, themed] = await written_before('flux')
 
-		run_board_live.entered(run_board_live.run_themed(page, 'flux'), SCREEN)
-		await expect(run_board_live.watch(board, 'flux')).rejects.toBe(STOPPED)
+		expect([plain, themed]).toStrictEqual([BOX, BOX])
+		expect(BOX).toContain(WHITE)
+	})
 
-		expect(frames.slice(0, 2)).toStrictEqual(early)
-		expect(early[1]).not.toBe(run_board_preparing.text_of(SIZE, run_board_preparing.LOADING))
+	it('writes the box bold alone on a screen that draws no color', async () => {
+		const [, box] = await written_before(undefined, run_board_paint.NO_COLOR_DEPTH)
+
+		expect(box).toContain(run_board_preparing.LOADING)
+		expect(box).not.toContain(WHITE)
 	})
 
 	it('writes no box on a screen of unknown size', async () => {

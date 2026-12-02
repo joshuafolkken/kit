@@ -213,13 +213,14 @@ const FIXED = {
 	color_depth: () => run_board_paint.RGB_COLOR_DEPTH,
 } satisfies Partial<BoardPorts>
 
-// The page's terminal as the board's screen: what it writes to, and its size.
-function screen_ports_of(page: Page): Pick<BoardPorts, 'write' | 'size'> {
+// The page's terminal as the board's screen: what it writes to, its size and its colors.
+function screen_ports_of(page: Page): Pick<BoardPorts, 'write' | 'size' | 'color_depth'> {
 	return {
 		write: (bytes) => {
 			page.terminal.write(bytes)
 		},
 		size: () => ({ columns: page.terminal.cols, rows: page.terminal.rows }),
+		color_depth: FIXED.color_depth,
 	}
 }
 

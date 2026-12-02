@@ -1,6 +1,5 @@
 import type { IUnicodeVersionProvider } from '@xterm/xterm'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { run_board_live } from './run-board-live'
 import { run_board_preparing } from './run-board-preparing'
 import { run_board_screen } from './run-board-screen'
 import type { Page } from './run-board-web-ports'
@@ -15,6 +14,7 @@ const OPEN = 1
 const CLOSED = 3
 const RETRY_MS = 1000
 const OUTDATED = 'run:board was updated: reload the page to draw it'
+const WHITE = '\u{1B}[97m'
 
 type Listener = (event: { data?: unknown }) => void
 
@@ -110,25 +110,12 @@ describe('run_board_web_main before the board starts', () => {
 		expect(versions_at_connect).toStrictEqual([PROVIDER.version])
 	})
 
-	// In the look the board draws in with no theme kept: the base theme's, as its own box is
-	// (`run-board-live-loading.test.ts`).
+	// White, as the terminal board's box is (`run-board-live-loading.test.ts`).
 	it('takes the screen under the loading box as it starts, before any socket message', () => {
-		const looked: Array<string> = []
-		const size = { columns: 80, rows: 24 }
-		const plain = run_board_preparing.text_of(size, run_board_preparing.LOADING)
-		const ports = run_board_live.run_themed(
-			{
-				write: (bytes: string) => {
-					looked.push(bytes)
-				},
-			},
-			undefined,
-		)
+		const box = run_board_preparing.text_of({ columns: 80, rows: 24 }, run_board_preparing.LOADING)
 
-		ports.write(plain)
-
-		expect(written).toStrictEqual([run_board_screen.screen_of('live').enter, looked[0]])
-		expect(looked[0]).not.toBe(plain)
+		expect(written).toStrictEqual([run_board_screen.screen_of('live').enter, box])
+		expect(box).toContain(WHITE)
 	})
 
 	it('keeps the box, writing nothing more, over a tunnel-length wait and a socket opened again', async () => {

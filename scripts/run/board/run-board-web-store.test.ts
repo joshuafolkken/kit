@@ -101,13 +101,6 @@ describe('run_board_web_store — what the page keeps', () => {
 		expect(launch_theme(AT, HELLO)).toBe('wopr')
 	})
 
-	// joshuafolkken/kit#9216: read before the hello, for the loading box's look.
-	it('reads the theme kept before any hello, none where none is kept', () => {
-		expect(run_board_web_store.kept_theme(AT)).toBeUndefined()
-		vi.stubGlobal('localStorage', storage_of(kept({ version: AT.version, theme: 'flux' })))
-		expect(run_board_web_store.kept_theme(AT)).toBe('flux')
-	})
-
 	it('keeps the sound switch and tells the page’s button', () => {
 		const said = vi.fn()
 		const store = store_of(AT, HELLO, said)
