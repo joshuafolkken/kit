@@ -278,6 +278,13 @@ describe('run_ship_relaunch_cap.park_unattended', () => {
 			expect.objectContaining({ issue_title: `Detached ship stopped #${ISSUE}` }),
 		)
 	})
+
+	it('keeps its class ahead of a timed-out merge wait’s block on the park event', async () => {
+		await run_ship_relaunch_cap.park_unattended(ISSUE, parked('followup', 'timeout', BLOCKED))
+
+		expect_park_event(`unattended ship stop: ${BLOCKED}`, { stage: 'followup', cause: 'timeout' })
+		expect(String(comment_mock.mock.calls[0]?.[1])).toContain(`Cause: \`${BLOCKED}\``)
+	})
 })
 
 // joshuafolkken/kit#7709: the prose follows the session language; what `run:board` reads does not.

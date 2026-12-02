@@ -111,10 +111,16 @@ function park_comment(issue: string, lead: string, blocked: string | undefined):
 // which `run:merge` books as an unanswered ship stop under its own outage cap.
 // The park event keeps the ship stop beside its text (joshuafolkken/kit#6864), read back with
 // `run_stalled.stop_of`; the text, which `run:board` reads, is unchanged.
-async function park_with(issue: string, notice: ParkNotice, parked: ParkedStop): Promise<boolean> {
+// `cause` is the park event's: the block, else the notice's generic cause, unless the caller names one.
+async function park_with(
+	issue: string,
+	notice: ParkNotice,
+	parked: ParkedStop,
+	cause = parked.blocked ?? notice.cause,
+): Promise<boolean> {
 	const { blocked, stop } = parked
 	const comment = park_comment(issue, notice.lead, blocked)
-	const is_parked = await run_stalled_park.apply(issue, comment, blocked ?? notice.cause, { stop })
+	const is_parked = await run_stalled_park.apply(issue, comment, cause, { stop })
 
 	if (!is_parked) return false
 
@@ -167,15 +173,13 @@ async function park_ci_infra(issue: string, parked: ParkedStop): Promise<boolean
 }
 
 // A stop no lane child receives parks at once, whatever its cause: no relaunch exists to spend
-// (joshuafolkken/kit#9308).
+// (joshuafolkken/kit#9308). Its event cause keeps the class ahead of any block, so no auto-retry reads
+// the block alone and re-offers a handed-off run.
 async function park_unattended(issue: string, parked: ParkedStop): Promise<boolean> {
 	const prose = run_ship_park_prose.unattended(parked.reason, parked.stop.cause)
+	const cause = run_stalled.unattended_ship_stop(parked.blocked).short
 
-	return await park_with(
-		issue,
-		{ ...prose, cause: run_stalled.UNATTENDED_SHIP_STOP, title: 'Detached ship stopped' },
-		parked,
-	)
+	return await park_with(issue, { ...prose, cause, title: 'Detached ship stopped' }, parked, cause)
 }
 
 // The park of a stop that parks at once (`run-ship-stop-cause.ts` → `parks_at_once`), by its cause.
