@@ -218,7 +218,8 @@ function head_of(handle: string, bytes: number): Uint8Array {
 	return state.bytes.get(name_of(handle))?.subarray(0, bytes) ?? new Uint8Array(bytes)
 }
 
-// The WAV `handle` names, at hand; none where it is not.
+// The entry `handle` names — a WAV, or a theme's primed samples — at hand; none where it is not yet
+// read (`used` starts reading it).
 function bytes_of(handle: string): Uint8Array | undefined {
 	return state.bytes.get(name_of(handle))
 }

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { run_review } from './run-review'
 import { run_review_open_refusal } from './run-review-open-refusal'
 
 const { branch, grown, handed_over, unplanned } = vi.hoisted(() => ({
@@ -22,6 +23,10 @@ const HANDOVER = 'HANDED OVER #7598'
 const METRICS = 'METRICS GROWN'
 const UNPLANNED = 'UNPLANNED FILE'
 
+function stop(text: string, code: number): { text: string; code: number } {
+	return { text, code }
+}
+
 beforeEach(() => {
 	branch.mockResolvedValue('7598-lane')
 	handed_over.mockResolvedValue(false)
@@ -39,20 +44,22 @@ describe('run_review_open_refusal.refusal', () => {
 		grown.mockResolvedValue(METRICS)
 		unplanned.mockResolvedValue(UNPLANNED)
 
-		await expect(run_review_open_refusal.refusal(false)).resolves.toBe(HANDOVER)
+		await expect(run_review_open_refusal.refusal(false)).resolves.toEqual(
+			stop(HANDOVER, run_review.HANDOVER_EXIT_CODE),
+		)
 	})
 
 	it('answers the metrics stop ahead of the unplanned one', async () => {
 		grown.mockResolvedValue(METRICS)
 		unplanned.mockResolvedValue(UNPLANNED)
 
-		await expect(run_review_open_refusal.refusal(false)).resolves.toBe(METRICS)
+		await expect(run_review_open_refusal.refusal(false)).resolves.toEqual(stop(METRICS, 1))
 	})
 
 	it('answers the unplanned stop when it is the only one', async () => {
 		unplanned.mockResolvedValue(UNPLANNED)
 
-		await expect(run_review_open_refusal.refusal(false)).resolves.toBe(UNPLANNED)
+		await expect(run_review_open_refusal.refusal(false)).resolves.toEqual(stop(UNPLANNED, 1))
 	})
 
 	it('skips the handover on a branch that names no issue', async () => {

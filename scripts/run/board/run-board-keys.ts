@@ -52,7 +52,18 @@ interface Controls {
 	theme?: (show: (value: Theme | '') => void) => void
 	demo?: (toggle: () => void) => void
 	quit?: (interrupt: () => void) => void
+	// joshuafolkken/kit#9182: handed a themed board's stop without leaving — a served page's, its server
+	// stopped (`run-board-theme-keys.ts` → `stop_switch_of`).
+	stop?: (stop: StopSwitch) => void
 	shown?: (value: Theme | '', is_demo: boolean, effect: string | undefined) => void
+}
+
+// A board stopped where it is: `stop` plays its ending and holds its last frame, no key leaving it,
+// and calls `ended` once that frame holds — false where there is no ending to play; `again` starts it
+// anew from its opening.
+interface StopSwitch {
+	stop: (ended: () => void) => boolean
+	again: () => void
 }
 
 // What `intercept` hands each chunk of keys to; a taker that needs no key reads none.
@@ -222,4 +233,4 @@ function read_keys(input: KeyInput | undefined, sounds: KeySounds = {}): KeyRead
 const run_board_keys = { CTRL_C, read_keys }
 
 export { run_board_keys }
-export type { Controls, KeyInput, KeyReading, KeyTaker }
+export type { Controls, KeyInput, KeyReading, KeyTaker, StopSwitch }
