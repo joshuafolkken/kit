@@ -1,7 +1,8 @@
 // The order a `run:board` frame's issue rows, empty lane seats and left headings give way in a short
 // pane (`run-board-fit.ts`): the rows by stage, each stage from its oldest row, an open section's last
-// `ROW_FLOOR` only once every folded heading has gone, the lowest of those first — the lanes' rows and
-// heading in their own place all along.
+// `ROW_FLOOR` only once every empty lane seat, every folded heading and every open section's heading
+// drawn with no row has gone, the lowest of those headings first — the lanes' rows and heading in their
+// own place all along.
 
 // The stage an issue row gives way in, the earlier first.
 type YieldStage = 'finished' | 'waiting' | 'pending' | 'parked' | 'decision' | 'running'
@@ -33,8 +34,8 @@ const STAGES: ReadonlyArray<YieldStage> = [
 // queued ones after them.
 const SETTLED_STAGES: ReadonlyArray<YieldStage> = ['finished', 'waiting']
 
-// The issue rows an open section keeps until every folded heading has gone: an open section shows
-// more than a folded one says.
+// The issue rows an open section keeps until every empty lane seat and every folded or empty heading has
+// gone: an open section shows more than a folded one says.
 const ROW_FLOOR = 3
 
 // The stages but `left_out`, in their order.
@@ -126,10 +127,26 @@ function folds_yielding<Part extends Keyed & { is_folded?: boolean | undefined }
 		.toReversed()
 }
 
+// The open sections drawn with no line, each its heading alone (`⌛ queued 0`, joshuafolkken/kit#7281),
+// the lowest first; the lanes' and one whose rule carries a tail (joshuafolkken/kit#8512) stay.
+function empties_yielding<
+	Part extends Keyed & {
+		lines: ReadonlyArray<unknown>
+		is_folded?: boolean | undefined
+		tail?: string | undefined
+	},
+>(parts: ReadonlyArray<Part>): Array<Part> {
+	return parts
+		.filter((part) => part.lines.length === 0 && part.is_folded !== true)
+		.filter((part) => part.tail === undefined && !is_staying(part))
+		.toReversed()
+}
+
 const run_board_fit_order = {
 	ROW_FLOOR,
 	SETTLED_STAGES,
 	above_floor,
+	empties_yielding,
 	folds_yielding,
 	heads_yielding,
 	rows_yielding,

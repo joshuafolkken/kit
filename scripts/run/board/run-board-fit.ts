@@ -16,11 +16,12 @@ import { run_board_labels } from './run-board-labels'
 // how far it is — is what scrolls off. So the parts below it give way instead, least wanted first
 // (joshuafolkken/kit#4099, joshuafolkken/kit#9228): the footer, the legend, each open section's rows
 // but the lanes' in the order below down to its last `ROW_FLOOR` (`run-board-fit-order.ts`), the
-// folded headings from the lowest — the lanes' stays — with their rows counted on the plan's
-// `more N`, then the rest in this order: the finished and the 🔗 waiting rows under the notes, the
-// processes — their details, then the section whole — the rows not yet started, the notes from the
-// oldest, the rows waiting on a person's decision but a lane's, the 📈 throughput rows, the ⛽ usage
-// gauges, the empty lane seats' reasons from the last, the parked rows, the running rows and a lane's
+// empty lane seats' reasons from the last, the folded headings from the lowest — the lanes' stays —
+// with their rows counted on the plan's `more N`, the open sections' headings drawn with no row
+// (`⌛ queued 0`) from the lowest, then the rest in this order: the finished and the 🔗 waiting rows
+// under the notes, the processes — their details, then the section whole — the rows not yet started,
+// the notes from the oldest, the rows waiting on a person's decision but a lane's, the 📈 throughput
+// rows, the ⛽ usage gauges, the parked rows, the running rows and a lane's
 // waiting on a person — what a person keeps the board open to see — the headings still left (only to
 // keep the thanks: the others and the plan's `more N`, then the lanes') and, last of all, the
 // reviewers thanked above the legend. Each stage stops once the
@@ -34,6 +35,7 @@ const { headed, joined, piece_of } = run_board_fit_piece
 const {
 	SETTLED_STAGES,
 	above_floor,
+	empties_yielding,
 	folds_yielding,
 	heads_yielding,
 	rows_yielding,
@@ -119,7 +121,8 @@ function section_lines(section: PlanSection, cut: ReadonlySet<PlanLine>): Array<
 	const kept = kept_lines(section, cut)
 
 	// A section with every line cut goes; one drawn with none keeps its head (joshuafolkken/kit#7281),
-	// as does one with a tail (joshuafolkken/kit#8512): both until the thanks need their room.
+	// until it gives way after the folded headings (`folds_of`), as does one with a tail
+	// (joshuafolkken/kit#8512) until the thanks need its room.
 	if (kept.length === 0 && section.lines.length > 0 && section.tail === undefined) return []
 
 	return [...section.head, ...kept, ...fold_lines(section, cut)]
@@ -254,19 +257,20 @@ function lines_of(sections: ReadonlyArray<PlanSection> | undefined): Array<PlanL
 	return (sections ?? []).flatMap((section) => section.lines)
 }
 
-// The folded headings, the lowest on screen first.
+// The folded headings, the lowest on screen first, then the open sections' headings drawn with no row,
+// the lowest first: each gives way as one, its section left out.
 function folds_of(parts: FrameParts): Array<FoldedHead> {
 	const { throughput, usage, plan, processes, notes, below = [] } = parts
 	const drawn = [throughput, usage, ...plan, processes, notes, ...below]
+	const heads = [...folds_yielding<Foldable>(drawn), ...empties_yielding(sections_of(parts))]
 
-	return folds_yielding<Foldable>(drawn).map((folded) => ({ folded }))
+	return heads.map((folded) => ({ folded }))
 }
 
 // What gives way after the footer and the legend, in the order it does: the finished and 🔗 waiting
 // rows under the notes, the processes — their details, then the section whole — before the queued
-// rows, the notes, the rows of the decision stage, the throughput rows, the usage gauges, the empty
-// lane seats, the rest of the rows above them, the headings left where somebody is thanked, and the
-// thanks last of all.
+// rows, the notes, the rows of the decision stage, the throughput rows, the usage gauges, the rest of
+// the rows above them, the headings left where somebody is thanked, and the thanks last of all.
 function settled_order(parts: FrameParts): Array<Yielder> {
 	const [plan, below] = [lines_of(parts.plan), lines_of(parts.below)]
 	const notes = parts.notes.lines.map((): Yielder => 'note')
@@ -280,7 +284,6 @@ function settled_order(parts: FrameParts): Array<Yielder> {
 		...rows_yielding(plan, ['decision']),
 		'throughput',
 		'usage',
-		...seats_yielding(plan),
 		...rows_yielding(plan, stages_but(['decision'])),
 		...heads_yielding(parts.thanks),
 		'thanks',
@@ -296,8 +299,9 @@ function is_fold(item: Yielder): item is FoldedHead {
 }
 
 // Everything that gives way, in the order it does: the footer and the legend, each open section's
-// rows down to its last `ROW_FLOOR` in the order they give way, the folded headings from the lowest,
-// then the rest in the order it gives way.
+// rows down to its last `ROW_FLOOR` in the order they give way, the empty lane seats from the last —
+// an open section's rows are kept over them — the folded headings from the lowest, the open sections'
+// headings drawn with no row from the lowest, then the rest in the order it gives way.
 function order_of(parts: FrameParts): Array<Yielder> {
 	const rest = settled_order(parts)
 	const above: ReadonlySet<Yielder> = above_floor(rest.filter(is_line), sections_of(parts))
@@ -306,6 +310,7 @@ function order_of(parts: FrameParts): Array<Yielder> {
 		'footer',
 		'legend',
 		...rest.filter((item) => above.has(item)),
+		...seats_yielding(lines_of(parts.plan)),
 		...folds_of(parts),
 		...rest.filter((item) => !above.has(item)),
 	]

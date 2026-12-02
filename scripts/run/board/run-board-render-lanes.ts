@@ -40,8 +40,9 @@ const { keyed } = run_board_row_key
 const SEAT_LEAD = ROW_INDENT
 const SEAT_ICON = '💺'
 // A seat line ends the lanes section as a lane row does, so the section keeps it; in a short pane it
-// gives way apart from the issue rows, the last seat first, after the usage gauges and before every
-// lane row (`run-board-fit.ts`), one waiting on a person included (`lane_stage`).
+// gives way apart from the issue rows, the last seat first, once every open section is down to its
+// last `ROW_FLOOR` rows and before any of those or any heading (`run-board-fit.ts`), so long before
+// every lane row, one waiting on a person included (`lane_stage`).
 const SEAT_YIELD: RowYield = { stage: 'running', at_ms: undefined }
 const GAUGE = 5
 const CELL_GAP = ' '
