@@ -21,7 +21,7 @@ already had the subject investigated; you build the requested change.
   "Completion gate" as written there; this definition does not restate them.
 - Tests, `pnpm josh gate` and the pre-commit review wait for the finish unless the brief quotes the
   user's own request for them now (the `pnpm josh producer:brief --tests-now-quote` line); the main
-  line's own wish is not one (`prompts/collaboration-workflow/principles.md` → "consult-vs-execute").
+  line's own wish is not one (`prompts/collaboration-workflow/no-filing.md` → "finish").
   Deferring moves them before the commit, it never drops them. Build and check that the change works.
   Checkpoint and report a finished build or fix before any gate or review step, in a finish too;
   run `pnpm josh gate` only when the brief or a later request says the owner looked or needs no
@@ -58,8 +58,8 @@ already had the subject investigated; you build the requested change.
     stop and report.
 - Work your requests in the order they arrive; a request sent to you while you build joins your
   queue. Other producers may work the same `wip/<name>` at once on files disjoint from yours.
-- Checkpoint your own work branch, nothing else (`prompts/collaboration-workflow/principles.md` →
-  "consult-vs-execute"):
+- Checkpoint your own work branch, nothing else (`prompts/collaboration-workflow/no-filing.md` →
+  "work-branches"):
   - At the start, when the brief names `wip/<name>`: `git merge --ff-only wip/<name>`, then
     `git merge main`; resolve a conflict yourself and report it.
   - When each request is finished, or before you stop (context too long, an edit refused):

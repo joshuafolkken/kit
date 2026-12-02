@@ -19,6 +19,7 @@ A document that points at a topic cites the file that holds the body, never this
 | The open-Issue WIP cap                                                     | [`wip-cap.md`](../prompts/collaboration-workflow/wip-cap.md)                       |
 | A defect in another package becomes an interrupt Issue                     | [`upstream-interrupt.md`](../prompts/collaboration-workflow/upstream-interrupt.md) |
 | Principles — no clones, simplicity first, consult vs execute, latest first | [`principles.md`](../prompts/collaboration-workflow/principles.md)                 |
+| No-filing work — producer, work branches, the finish                       | [`no-filing.md`](../prompts/collaboration-workflow/no-filing.md)                   |
 | File edits never carry the body in a command                               | [`file-edits.md`](../prompts/collaboration-workflow/file-edits.md)                 |
 | A body never goes inside shell double quotes                               | [`shell-body.md`](../prompts/collaboration-workflow/shell-body.md)                 |
 | Independent calls go in the same turn                                      | [`turn-batching.md`](../prompts/collaboration-workflow/turn-batching.md)           |

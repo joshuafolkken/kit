@@ -46,7 +46,7 @@ const NO_FILING_PHRASES: ReadonlyArray<RegExp> = [
 ]
 
 // No-filing work defers tests and the gate to the finish; these words ask for them now
-// (`principles.md` → "consult-vs-execute").
+// (`no-filing.md` → "finish").
 const TESTS_NOW: ReadonlyArray<RegExp> = [
 	/テスト\s*[とも・、]\s*(?:gate|ゲート)\s*も/iu,
 	/\btests and (?:the )?gate (?:too|now|as well)\b/iu,
