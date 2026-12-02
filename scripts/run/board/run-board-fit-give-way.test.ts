@@ -8,17 +8,19 @@ import {
 	type YieldStage,
 } from './run-board-fit'
 
-// A short pane gives way in the order a person asked for: the processes before the queued rows and
-// the throughput, the rows waiting on a decision before the throughput, then the throughput, the usage
-// gauges, the empty lane seats from the last, the lane rows, the headings left
-// (`run-board-fit-heads.test.ts`), and the 🙏 thanks last of all. A run of folded sections stands as
-// one block, no blank between them.
+// A short pane gives way in the order a person asked for: the empty lane seats from the last before
+// any section's last row, the processes before the queued rows and the throughput, the rows waiting on
+// a decision before the throughput, then the throughput, the usage gauges, the working lane rows after
+// every other row, the headings left (`run-board-fit-heads.test.ts`), and the 🙏 thanks last of all. A
+// run of folded sections stands as one block, no blank between them.
 
 const { fit, whole } = run_board_fit
 const WIDE = 80
 const TEXT = {
 	footer: 'FOOTER',
 	legend: 'LEGEND',
+	seat_two: 'seat two',
+	seat_one: 'seat one',
 	done: 'done row',
 	waiting: 'waiting row',
 	detail: 'process detail',
@@ -28,8 +30,6 @@ const TEXT = {
 	decision: 'decision row',
 	throughput: 'throughput row',
 	usage: 'usage row',
-	seat_two: 'seat two',
-	seat_one: 'seat one',
 	lane: 'lane row',
 	thanks: 'THANKS',
 } as const
@@ -57,7 +57,10 @@ function detail(head: string, lines: Array<string>, is_folded = false): DetailPa
 
 function plan_of(): Array<PlanSection> {
 	return [
-		section('LANES', [row(TEXT.lane, 'running'), seat(TEXT.seat_one), seat(TEXT.seat_two)]),
+		{
+			...section('LANES', [row(TEXT.lane, 'running'), seat(TEXT.seat_one), seat(TEXT.seat_two)]),
+			key: 'lanes',
+		},
 		section('DECISION', [row(TEXT.decision, 'decision')]),
 	]
 }
@@ -124,13 +127,13 @@ describe('run_board_fit.fit give-way order', () => {
 	})
 
 	it.each([
+		[TEXT.seat_two, TEXT.seat_one],
+		[TEXT.seat_one, TEXT.done],
 		[TEXT.group, TEXT.queued],
 		[TEXT.group, TEXT.throughput],
 		[TEXT.decision, TEXT.throughput],
 		[TEXT.throughput, TEXT.usage],
-		[TEXT.usage, TEXT.seat_two],
-		[TEXT.seat_two, TEXT.seat_one],
-		[TEXT.seat_one, TEXT.lane],
+		[TEXT.usage, TEXT.lane],
 		[TEXT.lane, TEXT.thanks],
 	])('cuts %s before %s', (first, then) => {
 		expect(gone_at(parts, first)).toBeGreaterThan(gone_at(parts, then))
