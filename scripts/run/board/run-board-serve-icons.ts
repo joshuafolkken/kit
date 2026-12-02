@@ -137,7 +137,7 @@ function head_of(favicon_path: string, apple: Drawn | undefined): string {
 ${STANDALONE_META}`
 }
 
-// `/favicon.ico`, asked for by a client that reads no `<head>`: the smallest PNG built, else the SVG.
+// `/favicon.ico`, asked for by a client that reads no `<head>`: the first PNG built in `ICONS`' order, else the SVG.
 function favicon_route(drawn: ReadonlyArray<Drawn>, svg: string): Route {
 	const [first] = drawn
 
