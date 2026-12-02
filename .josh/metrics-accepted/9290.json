@@ -1,0 +1,7 @@
+{
+	"reason": "#9290 adds the one resume-state reader (run-resume-reads.ts) and the pair-rule tests; entries now read through it",
+	"date": "2026-12-02",
+	"growth": {
+		"scripts.code_lines": 116
+	}
+}

@@ -111,6 +111,15 @@ describe('the raise/lower messages name the concrete block value to record', () 
 		expect(message).toContain(`raise its recorded size to ${block_ceiling(current).toString()}`)
 	})
 
+	// joshuafolkken/kit#9305: trimming to fit a ceiling dropped sentences the procedure needed.
+	it('over-budget forbids trimming and points to the at-ceiling rule', () => {
+		const recorded = block_ceiling(1000)
+		const message = over_budget_message(EXAMPLE_PATH, recorded + 1, recorded)
+
+		expect(message).toContain('never trim or merge existing sentences')
+		expect(message).toContain('residency.md → "at-ceiling"')
+	})
+
 	it('stale names the block multiple to lower to', () => {
 		const current = 1000
 		const recorded = block_ceiling(current) + BLOCK_BYTES

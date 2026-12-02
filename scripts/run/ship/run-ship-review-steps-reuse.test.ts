@@ -17,7 +17,6 @@ const final_round = vi.hoisted(() => ({
 	STATE: { OWED: 'owed', SPENT: 'spent' },
 	clear: vi.fn(),
 	is_open_here: async () => false,
-	is_owed: () => false,
 	mark: vi.fn(() => true),
 	read: vi.fn((): string | undefined => undefined),
 	stands_here: vi.fn(async () => true),
@@ -120,6 +119,7 @@ beforeEach(() => {
 	stopped_on_mock.mockReset().mockReturnValue(false)
 	stamps.read_stamp_text.mockReset().mockReturnValue('')
 	final_round.stands_here.mockReset().mockResolvedValue(true)
+	final_round.read.mockReset().mockReturnValue(undefined)
 })
 
 function final_brief(findings: string): void {
@@ -203,7 +203,7 @@ describe('run_ship_review_steps.review_stage — a recorded round 1', () => {
 it('holds a moved tree once both rounds are spent, running no round 1', async () => {
 	movement_mock.mockResolvedValue({ movement: UNSETTLED })
 	final_round.clear.mockClear()
-	final_round.read.mockReturnValueOnce('spent')
+	final_round.read.mockReturnValue('spent')
 
 	expect(await run_ship_review_steps.review_stage(ISSUE, false)).toHaveProperty('code', FAILED)
 	expect(commands()).toStrictEqual([])

@@ -153,7 +153,7 @@ function fit_viewport() {
 
 // The board drawn here, once the splash is passed: the gesture that passes it lets the page sound,
 // and the board is asked for only then, so its opening is heard. The buttons' presses — the sound
-// switch, a theme, demo mode — work it directly.
+// switch, a theme, demo mode, the power — work it directly.
 function attach_client() {
 	board_stats?.attach(terminal, client.send)
 	board_controls.attach({
@@ -201,6 +201,8 @@ function start_client() {
 		},
 		open: (url) => board_links.open(url),
 		state: (message) => board_controls.state(message),
+		// The power button's quit, its ending played: the page anew, back at its splash.
+		reload: () => location.reload(),
 		stats: board_stats,
 	})
 }

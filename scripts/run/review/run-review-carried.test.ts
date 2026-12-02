@@ -121,6 +121,7 @@ function spy_open(): void {
 	vi.spyOn(run_review_early_push, 'prepare').mockResolvedValue(false)
 	vi.spyOn(review_interaction, 'reading').mockResolvedValue({ status: 'missing' })
 	vi.spyOn(review_final_round, 'is_owed').mockReturnValue(false)
+	vi.spyOn(review_final_round, 'read').mockReturnValue(undefined)
 	vi.spyOn(review_final_round, 'is_open_here').mockResolvedValue(false)
 	vi.spyOn(review_pair, 'offer').mockReturnValue(undefined)
 	vi.spyOn(lane_ledger_write_chain_stage, 'record_chain_stage').mockResolvedValue()

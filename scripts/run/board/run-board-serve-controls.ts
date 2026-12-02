@@ -2,14 +2,17 @@ import { run_board_serve_demo_keys } from './run-board-serve-demo-keys'
 import { run_board_theme_run } from './run-board-theme-run'
 
 // joshuafolkken/kit#9182: the buttons of a served board's page, at its bottom right — the theme, the
-// sound, the text size and the full screen — for a browser that has no keys to press (a phone, a
-// tablet). They are HTML over the terminal, never bytes in it, and work the board by its own switches:
-// the sound and the theme through the board's controls (`run-board-keys.ts` → `Controls`), so a button
-// and its key are one switch, and what a button shows is only ever what the board drawn in the page
-// says (`state`) — the state it starts in, a key's change and the button's own alike.
+// sound, the text size, the full screen and the power — for a browser that has no keys to press (a
+// phone, a tablet). They are HTML over the terminal, never bytes in it, and work the board by its own
+// switches: the sound, the theme and the power through the board's controls (`run-board-keys.ts` →
+// `Controls`), so a button and its key are one switch, and what a button shows is only ever what the
+// board drawn in the page says (`state`) — the state it starts in, a key's change and the button's own
+// alike. The power is Ctrl-C's switch: the theme shown plays its ending, and the page then loads anew,
+// back at its splash.
 //
 // The text size sits in the corner, and above its right end stand, top to bottom, the sound, the full
-// screen and the theme, whose menu opens to the left of that column, its foot level with the theme's. Touch first: nothing waits on a hover. The buttons are
+// screen, the theme and the power; the theme's menu opens to the left of that column, its foot level
+// with the theme's. Touch first: nothing waits on a hover. The buttons are
 // always there, dimmed (`IDLE_OPACITY`) so the board reads through them, and whole while a mouse is
 // within the group's box, for a few seconds after a tap on one of them, while one is focused and
 // while the menu is open — a pointer elsewhere on the board leaves them dim. Each is 44 CSS px, inside
@@ -64,9 +67,9 @@ const CONTROLS_STYLE = `
 #zoom button:first-child { border-radius: 8px 0 0 8px; margin-left: 0; }
 #zoom button:last-child { border-radius: 0 8px 8px 0; }
 #theme-menu {
-	position: absolute; right: 52px; bottom: 52px; display: flex; flex-direction: column; min-width: 168px;
-	max-height: calc(100vh - 84px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-	max-height: calc(100dvh - 84px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+	position: absolute; right: 52px; bottom: 104px; display: flex; flex-direction: column; min-width: 168px;
+	max-height: calc(100vh - 136px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+	max-height: calc(100dvh - 136px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
 	overflow: hidden; background: rgba(0, 0, 0, .94); border: 1px solid rgba(255, 255, 255, .65); border-radius: 8px;
 }
 #theme-list {
@@ -83,12 +86,18 @@ const CONTROLS_STYLE = `
 #theme-menu button[aria-checked="true"]::before { content: '✓'; position: absolute; left: 12px; }
 #theme-menu #demo-item { border-top: 1px solid rgba(255, 255, 255, .65); }
 #theme-menu { z-index: 1; }
+#power-button svg { display: block; width: 18px; height: 18px; margin: 0 auto; }
 ${run_board_serve_demo_keys.DEMO_KEYS_STYLE}`
 
-// Demo mode's play keys beside the column's three buttons, its last row beside the theme.
-const COLUMN_BUTTONS = 3
+// Demo mode's play keys beside the column's buttons above the power — the sound, the full screen and
+// the theme — its last row beside the theme; the power's row has none.
+const KEYED_ROWS = 3
 const [BESIDE_SOUND = '', BESIDE_FULL = '', BESIDE_THEME = ''] =
-	run_board_serve_demo_keys.rows_beside(COLUMN_BUTTONS)
+	run_board_serve_demo_keys.rows_beside(KEYED_ROWS)
+
+// The power glyph drawn in the button's own color: U+23FB is not sure to be in the page's fonts.
+const POWER_ICON =
+	'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9"></path><path d="M6.3 6.3a8 8 0 1 0 11.4 0"></path></svg>'
 
 const CONTROLS_HTML = `<div id="controls" role="toolbar" aria-label="Board controls">
 <div id="theme-menu" role="menu" aria-label="Theme" hidden><div id="theme-list" role="none"></div></div>
@@ -96,6 +105,7 @@ const CONTROLS_HTML = `<div id="controls" role="toolbar" aria-label="Board contr
 <div class="controls-row">${BESIDE_SOUND}<button id="sound-button" type="button" aria-label="Sound" aria-pressed="false">&#9835;</button></div>
 <div class="controls-row" id="fullscreen-row">${BESIDE_FULL}<button id="fullscreen-button" type="button" aria-label="Full screen" aria-pressed="false" hidden>&#10530;</button></div>
 <div class="controls-row">${BESIDE_THEME}<button id="theme-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Theme">&#9680;</button></div>
+<div class="controls-row"><button id="power-button" type="button" aria-label="Power">${POWER_ICON}</button></div>
 </div>
 <div id="zoom" role="group" aria-label="Text size">
 <button id="zoom-out" type="button" aria-label="Smaller text">&minus;</button>
@@ -255,6 +265,7 @@ const board_controls = (() => {
 		'zoom-in': () => zoom_to(step(1)),
 		'zoom-value': () => zoom_to(USUAL),
 		'fullscreen-button': toggle_full,
+		'power-button': () => ports.send({ type: 'quit' }),
 	}
 
 	function tapped(event) {

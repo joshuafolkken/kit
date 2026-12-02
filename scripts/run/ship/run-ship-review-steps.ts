@@ -2,7 +2,6 @@ import type { JoshResult } from '#scripts/josh/josh-run'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
 import { review_attest, type ReviewSlot } from '#scripts/review/review-attest'
-import { review_final_round } from '#scripts/review/review-final-round'
 import { review_interaction } from '#scripts/review/review-interaction'
 import { review_post_conflict } from '#scripts/review/review-post-conflict'
 import type { RetryTrigger } from '#scripts/review/review-prompt-level'
@@ -11,6 +10,7 @@ import { review_round } from '#scripts/review/review-round'
 import { review_round_reuse, type ReuseAnswer } from '#scripts/review/review-round-reuse'
 import { review_round2, type RoundTwoAnswer } from '#scripts/review/review-round2'
 import { run_review } from '#scripts/run/review/run-review'
+import { run_step_evidence } from '#scripts/run/run-step-evidence'
 import { run_ship_final_review } from './run-ship-final-review'
 import { run_ship_review } from './run-ship-review'
 import { run_ship_review_checkpoint, type RetryPhase } from './run-ship-review-checkpoint'
@@ -444,7 +444,7 @@ async function execute_round_two_stage(issue: string): Promise<StepResult> {
 
 // An owed whole-change round is never put to the delta decision, which could skip it.
 async function due_round_two(issue: string): Promise<StepResult> {
-	if (!review_final_round.is_owed(Number(issue))) return await execute_round_two_stage(issue)
+	if (run_step_evidence.read_review(issue) !== 'owed') return await execute_round_two_stage(issue)
 
 	const { ANSWER, FINAL_BRIEF } = run_ship_whole_round
 

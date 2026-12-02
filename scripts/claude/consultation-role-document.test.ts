@@ -5,6 +5,9 @@ const PRINCIPLES = 'prompts/collaboration-workflow/principles.md'
 const WORKFLOW = '.claude/skills/workflow-commands'
 const PRODUCER = '.claude/agents/producer.md'
 const LAND_WIP = 'docs/how-to/land-a-wip-branch.md'
+const NO_FILING = 'prompts/collaboration-workflow/no-filing.md'
+const RESIDENCY = 'prompts/collaboration-workflow/residency.md'
+const BOARD_THEME = '.claude/skills/board-theme/SKILL.md'
 
 describe('consultation main-session responsibilities', () => {
 	it.each([
@@ -63,8 +66,8 @@ describe('no-filing finish', () => {
 		'締めで「テストと gate は未実行」と毎回明記する',
 		'後回しのテストやその成果物（golden 等）が赤・実行不能 → 仕上げの項目として報告し、その場で直さない',
 		'brief の定型部分 → `pnpm josh producer:brief <name>` の出力を使い',
-	])('defines the deferral in consult-vs-execute: %s', (requirement) => {
-		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	])('defines the deferral in no-filing.md: %s', (requirement) => {
+		expect(read_unwrapped(NO_FILING)).toContain(requirement)
 	})
 
 	// 2026-11-28: the main line opened a `wip/` branch per request, four in one session.
@@ -74,10 +77,10 @@ describe('no-filing finish', () => {
 		'すべてがリリースされる時刻が最も早い渡し方を選ぶ（作業の合計や run・指示の数ではない）',
 		'既定は 1 本の `wip/<name>`。重なる・順序が要る成果物は 1 本にまとめる',
 		'ファイルが重ならない成果物は別の `wip/<name>` で並行して作り、仕上げ前に 1 本へマージして仕上げと run を 1 回にする',
-		'ブランチごとに gate・レビュー・run・CI・マージがかかるため',
+		'ブランチごとに gate・レビュー・run・CI・マージがかかり、後のは main を取り込み直すため',
 		'brief が名指すブランチは 1 本',
 	])('picks the branches by the time everything is released: %s', (requirement) => {
-		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+		expect(read_unwrapped(NO_FILING)).toContain(requirement)
 	})
 
 	// 2026-11-28: the main line wrote its own wish to run the tests into a producer brief.
@@ -89,13 +92,12 @@ describe('no-filing finish', () => {
 		expect(read_unwrapped(PRODUCER)).toContain(phrase)
 	})
 
-	it.each([
-		PRODUCER,
-		'.claude/skills/board-theme/SKILL.md',
-		'prompts/collaboration-workflow/report-format.md',
-	])('%s defers to the shared no-filing finish', (document) => {
-		expect(read_unwrapped(document)).toContain('"consult-vs-execute"')
-	})
+	it.each([PRODUCER, BOARD_THEME, 'prompts/collaboration-workflow/report-format.md'])(
+		'%s defers to the shared no-filing finish',
+		(document) => {
+			expect(read_unwrapped(document)).toContain('no-filing.md')
+		},
+	)
 })
 
 // 2026-11-30: producers on disjoint files share one `wip/<name>` at once to cut wall-clock time.
@@ -105,7 +107,7 @@ describe('parallel no-filing producers', () => {
 		'重なる・順序が要る → 1 体に来た順。途中の依頼も同じ基準',
 		'brief は 1 体が読むファイルの塊 1 つに絞る',
 	])('lets disjoint requests run on parallel producers: %s', (requirement) => {
-		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+		expect(read_unwrapped(NO_FILING)).toContain(requirement)
 	})
 
 	it.each([
@@ -127,8 +129,8 @@ describe('no-filing finish before the hand-off', () => {
 		'worktree での承認が取り込み後も有効かは仕上げで確かめる',
 		'仕上げの残り → 人にしかできないことと利用者が先送りを決めたものだけ',
 		'brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。やり残しは書かない',
-	])('defines the finish in consult-vs-execute: %s', (requirement) => {
-		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	])('defines the finish in no-filing.md: %s', (requirement) => {
+		expect(read_unwrapped(NO_FILING)).toContain(requirement)
 	})
 
 	it('tells the producer how a finish brief is run', () => {
@@ -140,7 +142,7 @@ describe('no-filing finish before the hand-off', () => {
 		'実装・修正（指摘・不具合も）の後 → gate・レビューの前に完了を報告し（変更と動かすコマンドも）、了承で始める。「仕上げまで」でも省かない',
 		'→ 報告と了承 → `gate` 緑',
 	])('reports a finished build before the gate and the review: %s', (requirement) => {
-		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+		expect(read_unwrapped(NO_FILING)).toContain(requirement)
 	})
 
 	it('tells the producer to report before any gate or review step', () => {
@@ -163,8 +165,8 @@ describe('no-filing finish depth, follow-ups, late requests and load', () => {
 		'仕上げの指摘と同じブランチの続き → 同じ `producer` に SendMessage で返す',
 		'仕上げ中のブランチには足さず、終わるまで待たせる',
 		'gate の前に `pnpm josh lane:limit` → レーンが走っていれば遅くなると伝え、上限を下げるかは利用者が決める',
-	])('states it in consult-vs-execute: %s', (requirement) => {
-		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	])('states it in no-filing.md: %s', (requirement) => {
+		expect(read_unwrapped(NO_FILING)).toContain(requirement)
 	})
 
 	it.each(['finish (carry)', 'Never run the full unit suite in a finish'])(
@@ -184,12 +186,13 @@ describe('no-filing finish depth, follow-ups, late requests and load', () => {
 		expect(read_unwrapped(LAND_WIP)).toContain(phrase)
 	})
 
-	it.each([PRINCIPLES, PRODUCER, LAND_WIP].flatMap((path) => RETIRED.map((word) => [path, word])))(
-		'leaves no depth switch in %s: %s',
-		(path, word) => {
-			expect(read_unwrapped(path)).not.toContain(word)
-		},
-	)
+	it.each(
+		[PRINCIPLES, NO_FILING, PRODUCER, LAND_WIP].flatMap((path) =>
+			RETIRED.map((word) => [path, word]),
+		),
+	)('leaves no depth switch in %s: %s', (path, word) => {
+		expect(read_unwrapped(path)).not.toContain(word)
+	})
 })
 
 // joshuafolkken/kit#9179: a handoff brief listed unstarted items and its Issue rebuilt the decided work.
@@ -199,7 +202,7 @@ describe('no-filing handoff brief', () => {
 		'未着手の項目（不具合・改善案・点検の残り）は brief に入れず、返信で一覧にして',
 		'brief の「変えてはいけないこと」と受け入れ条件 → `docs/how-to/land-a-wip-branch.md` → "The hand-off brief"',
 	])('keeps the brief to landing the branch unchanged: %s', (requirement) => {
-		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+		expect(read_unwrapped(NO_FILING)).toContain(requirement)
 	})
 
 	it.each([
@@ -208,5 +211,44 @@ describe('no-filing handoff brief', () => {
 		'before any edit, record the output (for a board theme, the golden replay); at the pull request it still matches',
 	])('keeps what must not change in the hand-off brief: %s', (requirement) => {
 		expect(read_unwrapped(LAND_WIP)).toContain(requirement)
+	})
+})
+
+// joshuafolkken/kit#9305: trimming principles.md to its byte ceiling dropped three no-filing points.
+describe('no-filing procedure in its own document', () => {
+	it('leaves principles.md one condition and its pointer', () => {
+		const text = read_unwrapped(PRINCIPLES)
+
+		expect(text).toContain('手順は `no-filing.md`')
+		expect(text).not.toContain('producer:brief')
+	})
+
+	it.each([
+		'マージは「マージして」でだけ',
+		'退避（コミット・移動・破棄）は利用者に頼む',
+		'後のは main を取り込み直すため',
+	])('restores the trimmed point: %s', (requirement) => {
+		expect(read_unwrapped(NO_FILING)).toContain(requirement)
+	})
+
+	it.each(['Each extra branch pays its own gate', 'alone knows which of the three is right'])(
+		'keeps the reason in the rationale: %s',
+		(phrase) => {
+			expect(read_unwrapped('docs/maintainers/principles-rationale.md')).toContain(phrase)
+		},
+	)
+
+	it('forbids trimming a document at its ceiling to make room', () => {
+		const text = read_unwrapped(RESIDENCY)
+
+		expect(text).toContain('at-ceiling')
+		expect(text).toContain('既存の文を削ったり統合したりして場所を空けない')
+	})
+
+	it('points the board theme skill to the at-ceiling rule instead of a dated permission', () => {
+		const text = read_unwrapped(BOARD_THEME)
+
+		expect(text).not.toContain("the user's standing permission (2026-11-29)")
+		expect(text).toContain('residency.md` → "at-ceiling"')
 	})
 })
