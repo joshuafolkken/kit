@@ -2,6 +2,7 @@ import type { DemoShown } from './run-board-demo-footer'
 import type { SectionKey, TerminalSize } from './run-board-fit'
 import type { HitHolder, HitMap } from './run-board-hit'
 import type { Link } from './run-board-link'
+import { run_board_mouse } from './run-board-mouse'
 import type { BoardState, BoardView, DrawKind } from './run-board-state'
 import { run_board_tick_draw, type DrawPorts } from './run-board-tick-draw'
 
@@ -162,10 +163,11 @@ function folded_of(setting: DrawSetting): DrawPorts['folded'] {
 	return folded === undefined ? undefined : () => new Set(folded)
 }
 
-// The ports both looks share, read off `setting` and writing into `sink`.
+// The ports both looks share, read off `setting` and writing into `sink`: a clickable board's links
+// marked as its own are (`run-board-mouse.ts` → `clickable`), so its rows are keyed alike.
 function shared_of(setting: DrawSetting, sink: DrawSink, link: Link): Omit<DrawPorts, 'write'> {
 	return {
-		link,
+		link: setting.is_clickable ? run_board_mouse.marking(link) : link,
 		hits: setting.is_clickable ? sink.hits : undefined,
 		is_tty: setting.is_tty,
 		is_live: setting.is_live,

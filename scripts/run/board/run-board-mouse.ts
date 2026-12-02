@@ -1,6 +1,7 @@
 import { run_board_hit, type Cell, type HitHolder } from './run-board-hit'
 import { run_board_hit_mark } from './run-board-hit-mark'
 import type { KeyInput } from './run-board-keys'
+import type { Link } from './run-board-link'
 import type { BoardPorts } from './run-board-state'
 
 // joshuafolkken/kit#9191: the clicks a live `run:board` reads while the terminal reports its mouse
@@ -83,6 +84,13 @@ async function open_nothing(): Promise<void> {
 	await Promise.resolve()
 }
 
+// `link` with each link marked with its URL, so a click on it opens it. A board's worker draws its base
+// through it too (`run-board-draw-ask.ts` → `rebuilt`), so a row keyed by a link is keyed alike on
+// either thread (joshuafolkken/kit#9216).
+function marking(link: Link): Link {
+	return (text, url) => run_board_hit_mark.marked(url, link(text, url))
+}
+
 // The ports a live board reads its clicks through: its keys read clicks off, its links marked with their
 // URL. A board nobody types into, its keys or its frames not on a terminal, is left as it was: its keys
 // are read only off a terminal (`run-board-keys.ts`).
@@ -92,15 +100,10 @@ function clickable(board: BoardPorts): BoardPorts {
 	const hits = run_board_hit.holder_of()
 	const mouse = { hits, open_url: board.open_url ?? open_nothing }
 
-	return {
-		...board,
-		hits,
-		keys: clicking(board.keys, mouse),
-		link: (text, url) => run_board_hit_mark.marked(url, board.link(text, url)),
-	}
+	return { ...board, hits, keys: clicking(board.keys, mouse), link: marking(board.link) }
 }
 
-const run_board_mouse = { clickable, clicking, read_mouse }
+const run_board_mouse = { clickable, clicking, marking, read_mouse }
 
 export { run_board_mouse }
 export type { MousePorts, MouseRead }
