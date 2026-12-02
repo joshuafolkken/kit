@@ -84,7 +84,7 @@ describe('run_board_serve_splash — the gesture that passes it', () => {
 		expect(begun).toStrictEqual([1])
 	})
 
-	it('is hidden at once by skip, where the page has nothing to start, and a click then starts nothing', () => {
+	it('is hidden at once by skip, where the page has nothing to start', () => {
 		const { root, value } = run_over(SPLASH_HTML, SPLASH_SCRIPT, 'board_splash', {
 			globals: { matchMedia: media_of(false) },
 		})
