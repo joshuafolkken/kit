@@ -218,6 +218,17 @@ describe('run_board_header_notice.next', () => {
 		expect(next(STOP_NOTICE, undefined, LATER_MS)).toBe(STOP_NOTICE)
 	})
 
+	// joshuafolkken/kit#9311: a launch is no notice, so it keeps the last one, repeat and all.
+	it('keeps the last notice over a launch', () => {
+		const sounding = {
+			cause: { cue: 'launch' as const, word: 'running', issue: 1 },
+			is_repeat: true,
+		}
+
+		expect(next(STOP_NOTICE, sounding, LATER_MS)).toBe(STOP_NOTICE)
+		expect(next(undefined, sounding, LATER_MS)).toBeUndefined()
+	})
+
 	it('settles the notice once its cause is gone from what the frame holds', () => {
 		expect(next(STOP_NOTICE, undefined, LATER_MS, [])?.is_settled).toBe(true)
 		expect(next(STOP_NOTICE, undefined, LATER_MS, [STOP_NOTICE.cause])?.is_settled).toBe(false)

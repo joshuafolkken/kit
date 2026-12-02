@@ -22,6 +22,9 @@ const SECOND = 1000
 const RUNNING: ReadonlyArray<BoardRow> = [
 	{ number: 1, title: undefined, kind: undefined, state: 'running', status: undefined, waits: [] },
 ]
+const MERGED: ReadonlyArray<BoardRow> = [
+	{ number: 1, title: undefined, kind: undefined, state: 'merged', status: undefined, waits: [] },
+]
 const KEYS: KeyInput = {
 	is_tty: true,
 	raw: () => undefined,
@@ -45,8 +48,9 @@ function ports_of(drawer: Drawer): DrawPorts {
 	return rebuilt(structuredClone(setting_of(board)), sink, ports.link)
 }
 
+// No lane at second 0, one running at 1 (a launch, no notice), the same lane merged after (the notice).
 function drawn_through(ports: DrawPorts, state: BoardState, second: number): BoardState {
-	const active = second === 0 ? [] : RUNNING
+	const active = [[], RUNNING][second] ?? MERGED
 	const run_layout = { ...layout_for(state, LOCAL, START), active }
 	const now_ms = START + second * SECOND
 
@@ -62,7 +66,9 @@ function link_hits_of(drawer: Drawer): Array<string> {
 	const planned = { ...FRESH_STATE, plan: plan_titled('a'), run_started_ms: LOCAL.started_ms }
 	const ports = ports_of(drawer)
 
-	drawn_through(ports, drawn_by('board', planned, 0), 1)
+	const launched = drawn_through(ports, drawn_by('board', planned, 0), 1)
+
+	drawn_through(ports, launched, 2)
 
 	return (ports.hits?.current.hits ?? [])
 		.map((hit) => hit.action)
@@ -70,7 +76,8 @@ function link_hits_of(drawer: Drawer): Array<string> {
 }
 
 // The events the theme run is told of over the seconds `drawers` draw in turn after the base frame,
-// whose run has no row yet; the row that launches next sounds the notice.
+// whose run has no row yet; the row that launches next is no notice (joshuafolkken/kit#9311), the lane
+// that ends after it sounds one.
 function events_over(drawers: ReadonlyArray<Drawer>): ReadonlyArray<BoardEvent> {
 	const planned = { ...FRESH_STATE, plan: plan_titled('a'), run_started_ms: LOCAL.started_ms }
 	let state = drawn_by('board', planned, 0)

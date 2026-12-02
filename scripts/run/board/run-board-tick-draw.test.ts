@@ -145,11 +145,19 @@ describe('run_board_tick_draw.draw_display sound mark', () => {
 	})
 
 	it('records a notice the muted board keeps quiet, and draws it on the frame it is picked on', () => {
+		const before = header_drawn({ is_on: false, rows: [row(1, 'running')] }).state
+		const ended = header_drawn({ is_on: false, state: before, rows: [row(1, 'merged')] })
+
+		expect(ended.state.notice?.cause).toStrictEqual({ cue: 'lane-end', word: 'merged', issue: 1 })
+		expect(ended.lines[1]).toMatch(/🔇 \d{2}:\d{2} ✅ lane-end · #1 merged$/u)
+	})
+
+	// joshuafolkken/kit#9311: a launch leaves the header's notice as it was.
+	it('records no notice for a launch', () => {
 		const before = header_drawn({ is_on: false, rows: [] }).state
 		const launched = header_drawn({ is_on: false, state: before, rows: [row(1, 'running')] })
 
-		expect(launched.state.notice?.cause).toStrictEqual({ cue: 'launch', word: 'running', issue: 1 })
-		expect(launched.lines[1]).toMatch(/🔇 \d{2}:\d{2} 🔄 launch · #1 running$/u)
+		expect(launched.state.notice).toBeUndefined()
 	})
 })
 
