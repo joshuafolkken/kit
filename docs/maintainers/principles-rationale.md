@@ -77,3 +77,19 @@ the same proposal again.
 
 The rule names the alternative — mechanisms that prevent defects while work
 continues — so the agent has something to propose instead.
+
+## Why no-filing work merges parallel branches and leaves the stash to the user
+
+The no-filing procedure lives in `prompts/collaboration-workflow/no-filing.md`. Two of its
+instructions carry a reason the agent needs in order to apply them to a case the text does not name:
+
+- Parallel `wip/<name>` branches are merged into one before the finish. Each extra branch pays its
+  own gate, review, run, CI and merge, and the one merged later takes `main` in again.
+- Existing changes in the main checkout are shown to the user, who is asked to commit, move or
+  discard them. Those changes belong to the user, who alone knows which of the three is right
+  (joshuafolkken/kit#8973).
+
+Both reasons were once dropped, along with the rule that only "merge it" authorizes a merge, when
+`principles.md` sat at its byte ceiling and sentences were trimmed to make room for new ones
+(joshuafolkken/kit#9305). The procedure moved to its own document, the three points came back, and
+the at-ceiling rule (`residency.md` → "at-ceiling") now forbids trimming to fit.

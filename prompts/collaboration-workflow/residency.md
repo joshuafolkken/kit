@@ -41,3 +41,8 @@
 - 経緯（Issue 番号・なぜ・計測・却下案）は `docs/maintainers/<topic>-rationale.md` に置き、その冒頭で説明する手順文書を名指しする。**参照の向きは根拠 → 手順だけ** — AI が読む文書から根拠文書は指さない（`scripts/document/rationale-documents.test.ts` が検出する）。Issue 番号引用の件数は `scripts/document/issue-citation-budget.ts` のラチェットに従う — 減らしたら記録も下げる
 - 引用は本文があるファイルを直接指す
 - 予算が詰まったら回収で解く。**引き上げは Tier C として扱う** — `RESIDENT_CEILING_BYTES`・`RESIDENT_HEADROOM_BYTES`・`RE_INLINE_GUARD_HEADROOM_BYTES` の緩和は、3 条件（回収の余地が尽きたことを計測で示す・需要が 1 規則ではなく常駐すべき規則数の増加から来る・増やす量は需要と回収可能量の差だけで丸めない）を示し、ユーザーの明示指示を得てから行う。条件が揃うこと自体は指示ではない
+
+### at-ceiling — 上限に達した文書
+
+- `scripts/document/document-byte-budget.ts` の上限に達した文書へ書き足すときは、既存の文を削ったり統合したりして場所を空けない。節を、使うときに読む新しい文書へ分けるか、上限を最小の段（1 ブロック）だけ上げ、どちらにしたかを報告する。すべての文書に当てはまる。常駐予算（前項・Tier C）は別扱い
+- 削る・統合するのは内容上の理由（重複・誤り・引退）があるときだけで、そのときも「削ることは移すこと」に従う

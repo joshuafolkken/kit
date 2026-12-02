@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import type { Controls } from './run-board-keys'
 import type { BoardPorts } from './run-board-state'
 import type { Page } from './run-board-web-ports'
 import { run_board_wire_message } from './run-board-wire-message'
@@ -60,13 +61,22 @@ const page: Page = {
 	stopped: () => undefined,
 	open: () => undefined,
 	state: () => undefined,
+	reload: () => undefined,
+}
+
+// The page's buttons as the board takes them: each press noted by its name.
+function buttons_taken(controls: Controls | undefined): void {
+	controls?.sound?.(() => {
+		worked.push('flip')
+	})
+	controls?.quit?.(() => {
+		worked.push('quit')
+	})
 }
 
 // The board as it starts: its keys and buttons taken, then drawing with no end.
 async function watched(ports: BoardPorts): Promise<void> {
-	ports.keys?.controls?.sound?.(() => {
-		worked.push('flip')
-	})
+	buttons_taken(ports.keys?.controls)
 	ports.keys?.listen((chunk) => {
 		worked.push(chunk)
 	})
@@ -122,5 +132,13 @@ describe('run_board_web_main input', () => {
 		entry().press({ type: 'flip' })
 
 		expect(worked).toStrictEqual(['c', 'flip'])
+	})
+
+	// The power button's press reaches the quit switch the board handed it.
+	it('works the power button through the board’s quit switch', () => {
+		worked.length = 0
+		entry().press({ type: 'quit' })
+
+		expect(worked).toStrictEqual(['quit'])
 	})
 })

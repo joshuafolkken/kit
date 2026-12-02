@@ -11,6 +11,7 @@ const { CONTROLS_HTML, CONTROLS_SCRIPT } = run_board_serve_controls
 const { by_id, run_over, tap } = run_board_serve_dom_fixture
 const THEME_BUTTON = 'theme-button'
 const THEME_LIST = 'theme-list'
+const POWER_BUTTON = 'power-button'
 const KEYS = run_board_serve_demo_keys.DEMO_ROWS.flat().map((button) => button.key)
 
 interface Controls {
@@ -175,5 +176,42 @@ describe('run_board_serve_controls — the theme menu', () => {
 		tap(wopr)
 
 		expect(sent).toEqual([{ type: 'theme', value: 'wopr' }])
+	})
+})
+
+// The power button at the column's foot: its tap is the board's quit switch, as Ctrl-C is.
+describe('run_board_serve_controls — the power button', () => {
+	it('stands the column sound, full screen, theme, power from the top', () => {
+		const { root } = page_of()
+		const column = by_id(root, 'controls-column')?.children ?? []
+		const ids = column.map((row) => row.children.find((node) => node.tag === 'button')?.id)
+
+		expect(ids).toStrictEqual(['sound-button', 'fullscreen-button', THEME_BUTTON, POWER_BUTTON])
+	})
+
+	// One button (44px) and one gap (8px) higher than with the theme at the foot, so the menu's foot
+	// stays level with the theme button's.
+	it('opens the theme menu with its foot level with the theme button', () => {
+		const { CONTROLS_STYLE } = run_board_serve_controls
+
+		expect(CONTROLS_STYLE).toContain('right: 52px; bottom: 104px;')
+		expect(CONTROLS_STYLE).toContain('max-height: calc(100dvh - 136px')
+	})
+
+	it('sends quit on a tap, its glyph hidden from assistive technology', () => {
+		const { root, sent } = page_of()
+		const power = by_id(root, POWER_BUTTON)
+
+		tap(power)
+
+		expect(sent).toEqual([{ type: 'quit' }])
+		expect(power?.getAttribute('aria-label')).toBe('Power')
+		expect(CONTROLS_HTML).toContain('<svg viewBox="0 0 24 24" aria-hidden="true"')
+	})
+
+	it('sizes the power glyph to the other buttons’ glyphs, centred', () => {
+		expect(run_board_serve_controls.CONTROLS_STYLE).toContain(
+			'#power-button svg { display: block; width: 18px; height: 18px; margin: 0 auto; }',
+		)
 	})
 })
