@@ -114,6 +114,9 @@ describe('run_step_section — the sections the retrospective, a park and a paus
 	})
 })
 
+// joshuafolkken/kit#9323: step 0 says where a relaunched lane takes main in, since the chain never does.
+const RELAUNCH_MERGE = '`run:entry` merges main into a relaunched lane behind `origin/main`'
+
 describe('run_step_section — a lane child reads its own step of the chain', () => {
 	const implement = { kind: 'verdict' as const, line: run_step.IMPLEMENT }
 	const MAIN_MERGE_STEP = '`pnpm josh run:chain <N>` in one Bash call'
@@ -130,6 +133,7 @@ describe('run_step_section — a lane child reads its own step of the chain', ()
 		expect(run_step_section.print_for(implement, true)).toBe(SUCCESS)
 		expect(printed()).toMatch(LANE_CHILD_HEADING)
 		expect(printed()).toContain('`failed` → step 1.')
+		expect(printed()).toContain(RELAUNCH_MERGE)
 		expect(printed()).not.toContain(MAIN_MERGE_STEP)
 	})
 
