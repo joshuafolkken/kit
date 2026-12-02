@@ -121,11 +121,13 @@ describe('run_board_web_ports — the page’s keys and buttons', () => {
 		expect(stats.key).toHaveBeenCalledTimes(2)
 	})
 
+	// Read by the board's own listener, which quits on a Ctrl-C it is handed: only the strip keeps the
+	// page from reloading.
 	it('leaves nothing on a typed Ctrl-C: the page is not reloaded', () => {
 		const { board, ports, typed } = watched()
 
-		keys_of(ports).listen(vi.fn())
-		for (const listener of typed) listener(run_board_keys.CTRL_C)
+		run_board_keys.read_keys(keys_of(ports))
+		for (const listener of typed) listener(`a${run_board_keys.CTRL_C}`)
 
 		expect(board.page.reload).not.toHaveBeenCalled()
 	})
