@@ -46,15 +46,30 @@ describe('run_handoff_cli.run — the started child', () => {
 		expect(lines.join('\n')).not.toContain(NOTE)
 	})
 
+	// joshuafolkken/kit#9336: no `backlogrun` parent collects a handed-off lane's merge.
+	it('launches the collector of the recorded child’s merge', async () => {
+		const collect = vi.fn()
+		const { ports } = fake({ launch: () => ({ kind: 'launched', pid: process.pid }), collect })
+
+		await run_handoff_cli.run(['fullrun', ISSUE, BRIEF_FLAG, BRIEF_FILE], ports)
+
+		expect(collect).toHaveBeenCalledWith(ISSUE)
+	})
+
 	it('leaves out a child outside its issue’s lane, and says so', async () => {
 		vi.spyOn(lane_registry, 'lane_location').mockResolvedValue({
 			issue: ISSUE,
 			directory: '/.repo-lanes/12',
 		})
-		const { ports, lines } = fake({ launch: () => ({ kind: 'launched', pid: process.pid }) })
+		const collect = vi.fn()
+		const { ports, lines } = fake({
+			launch: () => ({ kind: 'launched', pid: process.pid }),
+			collect,
+		})
 
 		await run_handoff_cli.run(['fullrun', ISSUE, BRIEF_FLAG, BRIEF_FILE], ports)
 
+		expect(collect).not.toHaveBeenCalled()
 		expect(lane_child_record.live_pids(ISSUE)).toStrictEqual([])
 		expect(lines.join('\n')).toContain(NOTE)
 	})

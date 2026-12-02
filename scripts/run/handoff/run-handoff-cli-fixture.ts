@@ -66,6 +66,7 @@ const QUIET_PORTS: Omit<HandoffPorts, RecordingKey> = {
 	resolve_commit: vi.fn<HandoffPorts['resolve_commit']>(),
 	write_adopt_row: vi.fn<HandoffPorts['write_adopt_row']>(),
 	held_wip: async () => ({ environment: {} }),
+	collect: vi.fn<HandoffPorts['collect']>(),
 }
 
 function fake(overrides: Partial<HandoffPorts> = {}): Fake {

@@ -20,6 +20,7 @@ import {
 } from '#scripts/run/detached-launch'
 import { run_hold, type HoldRead } from '#scripts/run/hold/run-hold'
 import { run_hold_block } from '#scripts/run/hold/run-hold-block'
+import { run_maintenance } from '#scripts/run/run-maintenance'
 import { run_handoff_args, type WorkflowHandoff } from './run-handoff-args'
 import { run_handoff_backlogrun } from './run-handoff-backlogrun'
 import { run_handoff_brief, type LedgerPorts } from './run-handoff-brief'
@@ -82,6 +83,7 @@ interface HandoffPorts extends LedgerPorts {
 	write_adopt_row: (issue: string, row: AdoptBranch) => Promise<string | undefined>
 	// `--held`'s unlanded wip branches with their takers, for a `new` line's filing to wait on.
 	held_wip: (handoff: WorkflowHandoff) => Promise<WipEnvironment>
+	collect: (issue: string) => void
 }
 
 interface StartInput {
@@ -133,6 +135,7 @@ const LIVE_PORTS: HandoffPorts = {
 	brief_path: () => run_handoff_brief.brief_path(process.cwd()),
 	read_ledger: (target) => stamp_file.read_stamp_text(target),
 	append_ledger: run_handoff_brief.append_ledger,
+	collect: run_maintenance.collect_handoff,
 	backlogrun: run_handoff_backlogrun.josh_backlogrun,
 	is_retrospective_done: (git_directory) =>
 		run_carry.retrospective_done_of(run_carry.read_carry(run_carry.carry_path(git_directory))),
