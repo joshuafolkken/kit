@@ -98,7 +98,8 @@ const LIVE_PORTS: Omit<BoardPorts, 'gather'> = {
 }
 
 // A live board's worker gathers and draws its base (`run-board-tick-thread.ts`, joshuafolkken/kit#9216),
-// and posts first the round the last board on this run saved (`run-board-gather-worker.ts`), its heap
+// and posts first the round the last board on this run saved (`run-board-gather-worker.ts`); the worker
+// is started here, before the screen is taken, and dies with the process (it never holds it), its heap
 // readable for `--timing` (`run-board-heap.ts`); a single frame gathers where it draws.
 function gather_ports(
 	is_live: boolean,
@@ -112,7 +113,7 @@ function gather_ports(
 		run_board_gather_thread.spawner(run_board_gather_record.setup_of(look?.theme, look?.icons)),
 	)
 	const { spawn, heap } = run_board_heap.tracked(remote.spawn)
-	const gather = run_board_gather_thread.worker_gatherer(spawn)
+	const gather = run_board_gather_thread.worker_gatherer(spawn, Date.now, undefined, true)
 
 	return { gather, worker_heap: heap, tick: remote.tick }
 }

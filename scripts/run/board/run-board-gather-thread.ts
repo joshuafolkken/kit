@@ -286,13 +286,18 @@ type SavedRead = () => Promise<BoardGather | undefined>
 // The first redraw draws the round the last board on this run saved, and the worker starts from its
 // data (joshuafolkken/kit#8219); with none saved, the first redraw waits for the worker's first round.
 // Every later redraw draws the last round handed.
+// joshuafolkken/kit#9216: an eager one, with nothing saved to read first, starts its worker at once —
+// before the board takes its screen — so the worker's start overlaps the board's own.
 function worker_gatherer(
 	spawn: Spawn,
 	now: () => number = Date.now,
 	saved?: SavedRead,
+	is_eager = false,
 ): BoardPorts['gather'] {
 	const thread: Thread = { worker: undefined, latest: undefined, waiting: [] }
 	let unread = saved
+
+	if (is_eager && saved === undefined) thread.worker = start(thread, spawn, now)
 
 	return async () => {
 		const first = unread
