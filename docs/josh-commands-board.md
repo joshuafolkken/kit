@@ -130,6 +130,7 @@ pnpm josh run:board --serve 7373 --allow-host board.example.com   # the same, al
 - `--timing` — after the `--once` frame, or once a live board leaves its screen, writes how long each phase of the first frame took (ms). `--chat`, `--every` and `--frame` ignore it.
 - `--timing` — on a live board, adds each kind of draw's max and median, then its main-thread stalls of 200 ms or more: their count, and the longest ten each with its length, the loop's stage that held it (`redraw` or `turn`), the GC within it and when it began (`at`, ms from the screen taken; `run-board-stall.ts`).
 - `--timing` — on a live board, `wake lag` is the stall probe’s lateness and `spin wake lag` each spinner wake’s past its due time: max, median and the wakes over 50 ms.
+- `--timing` — on a live terminal board, `tick draw` and `redraw view` include the worker thread’s draws of the second’s base; `redraw base` is its write on the board’s own thread.
 
 <!-- /usage -->
 
@@ -180,13 +181,15 @@ A theme's sounds are rendered once and kept: WAV files in `~/.claude/josh/sounds
 
 Each is named by its definition and a digest of the code that renders it: an unchanged sound is reused after a restart or a reload, an edited one renders anew.
 
-A theme's first showing — the start or a switch — renders whatever of its sounds is missing under a centered `♪ preparing sound…` mark; a row of a new length later renders in its own frame, unmarked.
+A live board shows a centered `◇ reading the board…` box, its cursor hidden, until its first frame: a terminal from taking the screen, a browser from the splash's dismissal. It and the `♪ preparing sound…` box show before a theme is loaded, so they are bold white in every theme. `board:replay` writes it in the first frame's beat, which covers it.
+
+A theme's first showing — the start or a switch — renders whatever of its sounds is missing under a centered `♪ preparing sound…` mark, in the same box; a row of a new length later renders in its own frame, unmarked.
 
 The sounds every new row or progress length shares are kept in memory from a theme's first showing. Preparing runs on the board's frame thread (moving it off: #9277).
 
 A live terminal board prunes the files no board has used for 30 days as it starts; a served board prunes its browser's store the same way.
 
-`/` opens demo mode; its footer ends dim on the last second's stats: `62 fps · 27 drawn · frame 0.5 ms (max 5.0)`.
+`/` opens demo mode; its footer ends dim on a recent second's stats: `62 fps · 27 drawn · frame 0.5 ms (max 5.0)`. A live terminal board reads them when it asks its worker for the next second's frame, so they show a second late.
 
 A missing or broken file opens every section; an unknown section name is dropped. A board that is not a terminal (`--chat`, `--once` into a pipe) neither reads nor writes it.
 

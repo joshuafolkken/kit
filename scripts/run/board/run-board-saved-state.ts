@@ -5,7 +5,7 @@ import { stamp_file } from '#scripts/josh/stamp-file'
 import { MS_PER_SECOND } from '#scripts/lib/timeouts'
 import { run_carry } from '#scripts/run/carry/run-carry'
 import { z } from 'zod'
-import type { FailedPost, GatherPost } from './run-board-gather-thread'
+import type { FailedPost, GatherPost, Seed } from './run-board-gather-thread'
 import { run_board_span_read } from './run-board-span-read'
 import type { BoardGather } from './run-board-state'
 
@@ -189,7 +189,30 @@ async function for_run(
 	return reopened(saved.gather)
 }
 
-const run_board_saved_state = { SAVE_EVERY_MS, file_store, for_run, saver }
+// The saved round as a worker's first post, and the seed the worker starts from: the check that the
+// round is this run's reads every lane record, so the worker takes it, never the board's own thread,
+// where it held the first redraw for up to a third of a second (joshuafolkken/kit#9216).
+interface Opening {
+	post: GatherPost
+	seed: Seed
+}
+
+async function opening(
+	store: SavedStore,
+	started: () => Promise<number | undefined> = started_here,
+): Promise<Opening | undefined> {
+	const saved = await for_run(store, started)
+
+	if (saved?.data === undefined) return undefined
+	const { data, display, ...read } = saved
+
+	return {
+		post: { read: { ...read, local: undefined }, data, display },
+		seed: { data, carried: display?.carried },
+	}
+}
+
+const run_board_saved_state = { SAVE_EVERY_MS, file_store, for_run, opening, saver }
 
 export { run_board_saved_state }
 export type { Saved, SavedStore }

@@ -1,4 +1,5 @@
 import { run_board_live } from './run-board-live'
+import { run_board_screen } from './run-board-screen'
 import type { Theme } from './run-board-theme-defs'
 import { run_board_theme_run } from './run-board-theme-run'
 import { run_board_web_audio } from './run-board-web-audio'
@@ -199,11 +200,17 @@ function connect(page: Page): void {
 }
 
 // The page's terminal lays its cells out by the board's measure (`run-board-web-widths.ts`) before the
-// first frame is written to it.
+// first frame is written to it. joshuafolkken/kit#9216: the screen is taken as the splash is passed, its
+// cursor hidden under the board's loading box, so the page reads as the board being read until the first
+// frame, across the socket's retries; the board enters it again as it starts, the same bytes.
 function start(page: Page): void {
 	if (session.page !== undefined) return
 	session.page = page
 	run_board_web_widths.register(page.terminal.unicode)
+	run_board_live.entered(
+		run_board_web_ports.screen_ports_of(page),
+		run_board_screen.screen_of('live'),
+	)
 	connect(page)
 }
 

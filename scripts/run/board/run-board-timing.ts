@@ -26,7 +26,8 @@ const SCREEN_ENTERS = new Set(
 const HEADING = 'run:board timing (ms):'
 const SPIN_WAKE_ROW = 'spin wake lag'
 const DRAW_KINDS: ReadonlyArray<DrawKind> = ['tick', 'turn']
-const REDRAW_KINDS: ReadonlyArray<DrawKind> = ['receive', 'view', 'reveal', 'sound']
+const REDRAW_KINDS: ReadonlyArray<DrawKind> = ['receive', 'view', 'reveal', 'sound', 'base']
+const KINDS: ReadonlyArray<DrawKind> = [...DRAW_KINDS, ...REDRAW_KINDS]
 
 // Each draw's time in ms, by its kind (joshuafolkken/kit#8126).
 type Draws = Record<DrawKind, Array<number>>
@@ -36,9 +37,10 @@ type Row = [string, string]
 // A kind's report row, from its samples and their median.
 type KindName = (kind: DrawKind, samples: ReadonlyArray<number>, median: number) => Row
 
-// The timer a worker round received is timed on, from when a board under `--timing` starts timing its
-// draws until its report is said (joshuafolkken/kit#8825).
-const timing: { receive?: DrawTimer | undefined } = {}
+// The timer a worker round received is timed on, and the draws a worker's own draw times are added to
+// (joshuafolkken/kit#9216), from when a board under `--timing` starts timing its draws until its report
+// is said (joshuafolkken/kit#8825).
+const timing: { receive?: DrawTimer | undefined; draws?: Draws | undefined } = {}
 
 // The main thread's heap read and the heap's own sampling timer, apart from the stall probe's.
 type HeapTimer = Omit<HeapProbes, 'worker'>
@@ -148,6 +150,7 @@ function reporting(
 		watching.heap.stop()
 		run_board_timing_frames.stop()
 		timing.receive = undefined
+		timing.draws = undefined
 		const wake_rows = run_board_stall.lag_rows(SPIN_WAKE_ROW, watching.wakes)
 		const frame_rows = run_board_timing_frames.rows(watching.frames)
 
@@ -204,7 +207,28 @@ function timed_cue(cue: BoardPorts['cue'], time: DrawTimer): BoardPorts['cue'] {
 }
 
 function no_draws(): Draws {
-	return { tick: [], turn: [], receive: [], view: [], reveal: [], sound: [] }
+	return { tick: [], turn: [], receive: [], view: [], reveal: [], sound: [], base: [] }
+}
+
+// Draws timed on another thread — the worker's draw of a base (`run-board-tick-worker.ts`) — added to the
+// board's own, where a board under `--timing` times them.
+function took(draws: Partial<Record<DrawKind, ReadonlyArray<number>>>): void {
+	const into = timing.draws
+
+	if (into === undefined) return
+
+	for (const kind of KINDS) into[kind].push(...(draws[kind] ?? []))
+}
+
+// The timer every draw is timed into `draws` with — a worker round received among them — and where a
+// worker's own draw times go too.
+function timing_into(draws: Draws, now: () => number): DrawTimer {
+	const time = draw_timer(draws, now)
+
+	timing.receive = time
+	timing.draws = draws
+
+	return time
 }
 
 // Each draw timed from here on — a worker round received among them, through `received` — the stalls
@@ -217,9 +241,7 @@ function draw_ports(
 ): Pick<BoardPorts, 'cue' | 'enter_stage' | 'on_exit' | 'time_draw' | 'time_wake'> {
 	const draws = no_draws()
 	const watched: { watching?: Watching } = {}
-	const time = draw_timer(draws, now)
-
-	timing.receive = time
+	const time = timing_into(draws, now)
 
 	return {
 		cue: timed_cue(ports.cue, time),
@@ -314,12 +336,16 @@ const run_board_timing = {
 	SCREEN_ENTER_PHASE,
 	SPIN_WAKE_ROW,
 	TIMING_FLAG,
+	draw_timer,
 	drawn,
+	no_draws,
 	received,
 	report,
 	say,
 	split,
 	timed,
+	took,
 }
 
 export { run_board_timing }
+export type { Draws }
