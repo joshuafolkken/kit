@@ -51,8 +51,18 @@ function is_post(value: unknown): value is GatherPost {
 	return typeof value === 'object' && value !== null && 'read' in value
 }
 
+// A failed round is its reason alone: a draw's failed reply (`run-board-draw-ask.ts`), posted on the
+// same port, also carries the ask it answers, so it is never taken for one.
 function is_failed(value: unknown): value is FailedPost {
-	return typeof value === 'object' && value !== null && 'failed' in value
+	if (typeof value !== 'object' || value === null) return false
+
+	return Object.keys(value).length === 1 && 'failed' in value && typeof value.failed === 'string'
+}
+
+// Whether a worker's message is a round it posted — the one test for every listener on its port — and
+// not a reply to the board's ask to draw.
+function is_round(value: unknown): value is GatherPost | FailedPost {
+	return is_post(value) || is_failed(value)
 }
 
 function settle(thread: Thread, read: BoardGather): void {
@@ -116,9 +126,10 @@ function listen(thread: Thread, worker: GatherWorker, now: () => number): void {
 	const spawned_ms = now()
 
 	worker.on('message', (value) => {
+		if (!is_round(value)) return
 		launch_timing.mark(WORKER_PHASE, now() - spawned_ms)
 		if (is_post(value)) run_board_timing.received(receive, thread, value)
-		else if (is_failed(value)) said_failed(thread, value.failed, now)
+		else said_failed(thread, value.failed, now)
 	})
 	worker.on('error', (error) => {
 		fail(thread, worker, reason_of(error), now)
@@ -140,7 +151,7 @@ function keep(thread: Thread, read: BoardGather | undefined): void {
 	thread.latest ??= read
 }
 
-const run_board_gather_listen = { EMPTY_READ, keep, latest_of, listen, take_cue }
+const run_board_gather_listen = { EMPTY_READ, is_round, keep, latest_of, listen, take_cue }
 
 export { run_board_gather_listen }
 export type { FailedPost, GatherPost, GatherWorker, Thread }

@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { launch_timing } from '#scripts/lane/launch-timing'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_gather_listen, type GatherWorker, type Thread } from './run-board-gather-listen'
 import type { BoardGather } from './run-board-state'
 
@@ -7,6 +8,8 @@ import type { BoardGather } from './run-board-state'
 
 const { EMPTY_READ, keep, latest_of, listen, take_cue } = run_board_gather_listen
 const FAILED_MS = 5
+// A reason a draw or a round threw with.
+const DRAW_FAILED = 'draw threw'
 
 interface Fake extends GatherWorker {
 	emit: (event: string, value?: unknown) => void
@@ -55,7 +58,44 @@ describe('run_board_gather_listen', () => {
 			latest: { read_failed_ms: FAILED_MS, read_error: 'exit 1' },
 		})
 	})
+})
 
+// The worker's draw replies share the port its rounds come on: a draw that threw is no failed round.
+describe('run_board_gather_listen, a reply to a draw on the rounds port', () => {
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	it('takes a failed draw reply for no round: the latest kept, no read error, no launch mark', () => {
+		const worker = fake_worker()
+		const thread = thread_of(worker)
+
+		listen(thread, worker, () => FAILED_MS)
+		worker.emit('message', { read: { ...EMPTY_READ, local: undefined } })
+		const { latest } = thread
+		const mark = vi.spyOn(launch_timing, 'mark')
+
+		worker.emit('message', { answer: 1, failed: DRAW_FAILED })
+
+		expect(thread.latest).toBe(latest)
+		expect(thread.latest?.read_error).toBeUndefined()
+		expect(mark).not.toHaveBeenCalled()
+	})
+
+	it('says a failed round failed, and marks its answer', () => {
+		const worker = fake_worker()
+		const thread = thread_of(worker)
+		const mark = vi.spyOn(launch_timing, 'mark')
+
+		listen(thread, worker, () => FAILED_MS)
+		worker.emit('message', { failed: DRAW_FAILED })
+
+		expect(thread.latest).toMatchObject({ read_failed_ms: FAILED_MS, read_error: DRAW_FAILED })
+		expect(mark).toHaveBeenCalledOnce()
+	})
+})
+
+describe('run_board_gather_listen, the round held', () => {
 	it('keeps a saved round only where none is held', () => {
 		const thread = thread_of()
 		const held = { ...CUED, read_ms: 1 }

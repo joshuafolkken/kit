@@ -96,7 +96,7 @@ function attach(asking: Asking, worker: GatherWorker): void {
 	asking.received = 0
 	worker.on('message', (value) => {
 		if (is_reply(value)) replied(asking, value)
-		else asking.received += 1
+		else if (run_board_gather_listen.is_round(value)) asking.received += 1
 	})
 	worker.on('error', (error) => {
 		failed_all(asking, worker, run_board_fetch.reason_of(error))

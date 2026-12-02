@@ -272,3 +272,17 @@ describe('run_board_tick_thread.remote, the worker', () => {
 		expect(remote.worker.asks.at(-1)?.view).toStrictEqual(view_of(state))
 	})
 })
+
+describe('run_board_tick_thread.remote, the rounds counted', () => {
+	it('counts no failed draw reply or other message as a round the worker posted', async () => {
+		const remote = await remote_of()
+		const state = await first_second(remote)
+
+		remote.worker.emit('message', { answer: 0, failed: 'draw threw' })
+		remote.worker.emit('message', { heap: 1 })
+		await answer(remote)
+		await remote.tick(state, remote.ports)
+
+		expect(remote.board.frames.at(-1)).toBe(AHEAD_TEXT)
+	})
+})
