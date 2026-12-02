@@ -8,6 +8,9 @@ const BRIEF = 'brief.md'
 const WIP_FLAG = '--wip'
 const WIP_BRANCH = 'wip/x'
 const BRIEF_PATH = 'brief-path'
+const HELD_FLAG = '--held'
+const NEW_LINE = 'fullrun new'
+const NO_VALUE = 'with no value'
 
 describe('run_handoff_args.parse', () => {
 	it('reads kickoff new with its brief, keeping the keyword line as typed', () => {
@@ -16,6 +19,7 @@ describe('run_handoff_args.parse', () => {
 			keyword: 'kickoff',
 			line: 'kickoff new',
 			brief_file: BRIEF,
+			held: [],
 			again: false,
 		})
 	})
@@ -53,14 +57,40 @@ describe('run_handoff_args.parse --wip', () => {
 	])('reads $why', ({ value }) => {
 		const parsed = run_handoff_args.parse(['fullrun', 'new', BRIEF_FLAG, BRIEF, WIP_FLAG, value])
 
-		expect(parsed).toMatchObject({ kind: 'workflow', line: 'fullrun new', wip: WIP_BRANCH })
+		expect(parsed).toMatchObject({ kind: 'workflow', line: NEW_LINE, wip: WIP_BRANCH })
 	})
 
 	it.each([
-		{ argv: ['fullrun', 'new', BRIEF_FLAG, BRIEF, WIP_FLAG], why: 'with no value' },
+		{ argv: ['fullrun', 'new', BRIEF_FLAG, BRIEF, WIP_FLAG], why: NO_VALUE },
 		{ argv: ['fullrun', BRIEF_FLAG, BRIEF, WIP_FLAG, 'a', WIP_FLAG, 'b'], why: 'given twice' },
 	])('refuses a wip flag $why', ({ argv }) => {
 		expect(run_handoff_args.parse(argv)).toMatchObject({ kind: 'refused' })
+	})
+})
+
+// joshuafolkken/kit#9304: `--held <name>` repeats; each names a wip branch the filed Issue waits on.
+describe('run_handoff_args.parse --held', () => {
+	it('reads every --held in order, prefixed, and keeps them out of the child line', () => {
+		const argv = ['fullrun', 'new', HELD_FLAG, 'a', BRIEF_FLAG, BRIEF, HELD_FLAG, 'wip/b']
+		const parsed = run_handoff_args.parse(argv)
+
+		expect(parsed).toMatchObject({ kind: 'workflow', line: NEW_LINE, held: ['wip/a', 'wip/b'] })
+	})
+
+	it('reads no --held as an empty list', () => {
+		const parsed = run_handoff_args.parse(['fullrun', 'new', BRIEF_FLAG, BRIEF])
+
+		expect(parsed).toMatchObject({ kind: 'workflow', held: [] })
+	})
+
+	it.each([
+		{ argv: ['fullrun', 'new', BRIEF_FLAG, BRIEF, HELD_FLAG], why: NO_VALUE },
+		{ argv: ['fullrun', 'new', HELD_FLAG, '--again', BRIEF_FLAG, BRIEF], why: 'before a flag' },
+	])('refuses a held flag $why', ({ argv }) => {
+		expect(run_handoff_args.parse(argv)).toStrictEqual({
+			kind: 'refused',
+			note: '--held needs <name>',
+		})
 	})
 })
 

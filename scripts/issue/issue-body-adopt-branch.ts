@@ -144,7 +144,8 @@ function to_environment(row: AdoptBranch): string {
 const ENVIRONMENT_KEY = 'JOSH_HANDOFF_WIP'
 
 // A follow-up (`--found-during`) or a split child (`--route split`, one of several `kickoff new`
-// deliverables) is never the one Issue the hand-off files, so the wip is not its to take in.
+// deliverables) is never the one Issue the hand-off files, so the wip is not its to take in — nor, for
+// `--held`, its to wait on (`issue-held-wip.ts`).
 function is_side_filing(filing: HandoffFiling): boolean {
 	return filing.found_during !== undefined || filing.route === SPLIT_ROUTE_LABEL
 }
@@ -177,6 +178,7 @@ async function read_issue(issue_number: string): Promise<AdoptRead> {
 const issue_body_adopt_branch = {
 	ENVIRONMENT_KEY,
 	from_environment,
+	is_side_filing,
 	problems,
 	read,
 	read_issue,
