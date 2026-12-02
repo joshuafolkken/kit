@@ -1,9 +1,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { run_board_serve_icons } from '#scripts/run/board/run-board-serve-icons'
 import { run_board_sound_sources } from '#scripts/run/board/run-board-sound-sources'
 import { run_board_web_asset } from '#scripts/run/board/run-board-web-asset'
 import { build, type OnResolveArgs, type OutputFile, type Plugin, type PluginBuild } from 'esbuild'
-import { source_recorder } from './build-hooks'
+import { source_recorder, type Placed } from './build-hooks'
 
 // joshuafolkken/kit#9182: the live board's view bundled for a browser — `run_board_live.watch` and
 // everything it draws with, the code a terminal board runs, behind browser-side ports
@@ -79,8 +80,17 @@ function unchanged(source: string): string {
 	return source
 }
 
+// joshuafolkken/kit#9349: the served board's icons, drawn from the logo and placed beside the bundle,
+// where the server reads them (`run-board-serve-icons.ts`).
+function board_web_icons(out_directory: string): Array<Placed> {
+	return run_board_serve_icons.drawn_files().map(({ file, contents }) => ({
+		path: path.join(out_directory, file),
+		contents,
+	}))
+}
+
 // The bundle's one file, its first-party sources recorded in `sources` as the commands' are.
-async function build_board_web(
+async function bundle_of(
 	out_directory: string,
 	sources: Map<string, Uint8Array>,
 ): Promise<ReadonlyArray<OutputFile>> {
@@ -101,6 +111,14 @@ async function build_board_web(
 	})
 
 	return files
+}
+
+// What the board's browser side places beside the commands: the bundle and its icons.
+async function build_board_web(
+	out_directory: string,
+	sources: Map<string, Uint8Array>,
+): Promise<ReadonlyArray<Placed>> {
+	return [...(await bundle_of(out_directory, sources)), ...board_web_icons(out_directory)]
 }
 
 // The boundary the bundle is built behind, for its own suite.

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { run_board_sound_shape } from './run-board-sound-shape'
 import { run_board_sound_voice, type Bed, type Pulse, type Sound } from './run-board-sound-voice'
 
@@ -102,6 +102,31 @@ describe('run_board_sound_voice.kept', () => {
 
 		expect(second).not.toBe(first)
 		expect(second).toStrictEqual(first)
+	})
+
+	it('reads samples kept with a store’s reader only when a track first places them, then keeps them', () => {
+		const sound = sound_of(660)
+		const stored = [0.1, 0.2]
+		const read = vi.fn(() => stored)
+
+		run_board_sound_voice.kept(sound, read)
+
+		expect(read).not.toHaveBeenCalled()
+		expect(run_board_sound_voice.sound_samples(sound)).toBe(stored)
+		expect(run_board_sound_voice.sound_samples(sound)).toBe(stored)
+		expect(read).toHaveBeenCalledTimes(1)
+	})
+
+	it('tells a kept sound, with or without a reader, from one not kept', () => {
+		const made = sound_of(770)
+		const read = sound_of(880)
+
+		expect(run_board_sound_voice.is_kept(made)).toBe(false)
+		run_board_sound_voice.kept(made)
+		run_board_sound_voice.kept(read, () => [0])
+
+		expect(run_board_sound_voice.is_kept(made)).toBe(true)
+		expect(run_board_sound_voice.is_kept({ ...read, peak: 0.5 })).toBe(true)
 	})
 })
 
