@@ -48,6 +48,8 @@ A detached ship that stops with no lane child to take the stop parks at once as 
 
 `josh run:board` draws that run stopped from its ship result.
 
+A parked Issue (`needs-decision` / `run:stalled` / `needs-human-merge`) with an open lane keeps its declared paths, not a seat: overlapping candidates wait (board `📂 <N>`) until it resumes, is withdrawn (`lane:withdraw`) or closed. `already-done` does not hold.
+
 ### `needs-human-review` — the opposite label
 
 The inverse of `auto-ok`: implemented and taken through the verification gate as usual, then nothing is committed, pushed, opened as a PR or merged — the working tree is left uncommitted, a `confirmation` notification carries the resume command, and the run stops. For work no test can judge. Only a person applies or removes it.

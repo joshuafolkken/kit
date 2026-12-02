@@ -1,5 +1,6 @@
 import { epic_busy } from '#scripts/epic/epic-busy'
 import {
+	ALREADY_DONE_LABEL,
 	IN_PROGRESS_LABEL,
 	NEEDS_DECISION_LABEL,
 	RUN_STALLED_LABEL,
@@ -58,5 +59,20 @@ describe('issue_run_hold.is_held — one answer for every reader', () => {
 		expect(lane_list_holds(labels)).toBe(is_held)
 		expect(await run_add_holds(labels)).toBe(is_held)
 		expect(board_holds(labels)).toBe(is_held)
+	})
+})
+
+// joshuafolkken/kit#9307: a parked issue keeps its paths while its lane holds the work.
+describe('issue_run_hold.is_parked_in_flight', () => {
+	it.each<[string, ReadonlyArray<string>, boolean]>([
+		['awaiting a decision', [NEEDS_DECISION_LABEL], true],
+		['stalled', [RUN_STALLED_LABEL], true],
+		['parked, still labelled in progress', [IN_PROGRESS_LABEL, NEEDS_DECISION_LABEL], true],
+		['already done', [ALREADY_DONE_LABEL], false],
+		['already done and parked', [ALREADY_DONE_LABEL, NEEDS_DECISION_LABEL], false],
+		['resumed', [IN_PROGRESS_LABEL], false],
+		['unlabelled', [], false],
+	])('answers %s', (_label, labels, is_parked) => {
+		expect(issue_run_hold.is_parked_in_flight(labels)).toBe(is_parked)
 	})
 })

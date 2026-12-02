@@ -7,6 +7,7 @@ import type { OpenIssueData } from '#scripts/git/git-schemas'
 import { cutoff_of } from '#scripts/git/listing-cutoff'
 import { issue_state_cli, type StateRead } from '#scripts/issue/issue-state-cli'
 import { lane_plan } from '#scripts/lane/lane-plan'
+import { lane_registry } from '#scripts/lane/lane-registry'
 import { lane_state } from '#scripts/lane/lane-state'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -58,13 +59,18 @@ function child_labels(labels: ReadonlyArray<string>): void {
 }
 
 // The scope the gate reads, with every gathered epic child read as an open issue with no labels.
-function scope_of(read: BusyRead, declared: Declared = new Map()): void {
+function scope_of(
+	read: BusyRead,
+	declared: Declared = new Map(),
+	parked: ReadonlyArray<number> = [],
+): void {
 	child_labels([])
 	vi.spyOn(backlog_drive_named_scope, 'read').mockResolvedValue({
 		read,
 		repo: REPO,
 		declared,
 		lanes: new Map(),
+		parked,
 	})
 }
 
@@ -109,6 +115,26 @@ describe('backlog_drive_named_gate.admitted', () => {
 			[String(RUNNING)],
 			[],
 		)
+
+		expect(admitted).toStrictEqual([OTHER])
+	})
+})
+
+// joshuafolkken/kit#9307: a parked issue whose lane is still open holds its declared paths.
+describe('backlog_drive_named_gate.admitted — a parked open-lane holder', () => {
+	it('withholds an issue declaring a path a parked open-lane issue declares', async () => {
+		const shared = new Set([SHARED_PATH])
+
+		scope_of(
+			IDLE,
+			new Map([
+				[RUNNING, shared],
+				[PLAIN, shared],
+			]),
+			[RUNNING],
+		)
+
+		const admitted = await backlog_drive_named_gate.admitted([plain(PLAIN), plain(OTHER)], [], [])
 
 		expect(admitted).toStrictEqual([OTHER])
 	})
@@ -184,6 +210,7 @@ function listing_of(issues: ReadonlyArray<OpenIssueData>, busy: BusyRead): void 
 	vi.spyOn(epic_busy, 'read_repository').mockResolvedValue(busy)
 	vi.spyOn(epic_solo_stale, 'release').mockImplementation(async (read) => ({ read }))
 	vi.spyOn(lane_state, 'read_states').mockResolvedValue(new Map())
+	vi.spyOn(lane_registry, 'lane_root_directory').mockResolvedValue(make_directory('no-lanes-'))
 	vi.spyOn(auto_ok_cli, 'fetch_opted_in').mockResolvedValue({
 		kind: 'read',
 		issues: [...issues],
