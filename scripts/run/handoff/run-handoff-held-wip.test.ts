@@ -1,3 +1,6 @@
+import { git_gh_issue_list } from '#scripts/gh/git-gh-issue-list'
+import { git_ancestor } from '#scripts/git/git-ancestor'
+import { git_spawn } from '#scripts/git/git-spawn'
 import { describe, expect, it, vi } from 'vitest'
 import { run_handoff_held_wip, type HeldPorts } from './run-handoff-held-wip'
 
@@ -47,5 +50,40 @@ describe('run_handoff_held_wip.environment_of', () => {
 
 		expect(result).toStrictEqual({})
 		expect(fake.list_branches).not.toHaveBeenCalled()
+	})
+})
+
+describe('run_handoff_held_wip.environment_of live ports', () => {
+	const SHA_A = 'a'.repeat(40)
+	const SHA_B = 'b'.repeat(40)
+	const SHA_C = 'c'.repeat(40)
+
+	function taken_by(branch: string): string {
+		if (branch !== 'wip/a') return '[]'
+
+		return JSON.stringify([
+			{ number: 7, body: 'mentions wip/a in passing' },
+			{ number: 9216, body: `- 取り込むブランチ: wip/a @ ${SHA_A}` },
+		])
+	}
+
+	it('reads local wip refs, origin/main ancestry and adopt rows', async () => {
+		const read = vi
+			.spyOn(git_spawn, 'read')
+			.mockResolvedValue([`wip/a ${SHA_A}`, `wip/b ${SHA_B}`, `wip/c ${SHA_C}`, ''].join('\n'))
+		const ancestor = vi
+			.spyOn(git_ancestor, 'is_ancestor')
+			.mockImplementation(async (sha) => sha === SHA_B)
+
+		vi.spyOn(git_gh_issue_list, 'issue_list').mockImplementation(async (options) => ({
+			json: taken_by(options.body_term ?? ''),
+			is_capped: false,
+		}))
+
+		const result = await run_handoff_held_wip.environment_of({ line: NEW_LINE })
+
+		expect(result).toStrictEqual({ [KEY]: 'wip/a#9216 wip/c' })
+		expect(read.mock.calls[0]?.[0]).toContain('refs/heads/wip/')
+		expect(ancestor).toHaveBeenCalledWith(SHA_A, 'origin/main')
 	})
 })
