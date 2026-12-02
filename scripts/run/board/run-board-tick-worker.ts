@@ -164,16 +164,22 @@ function counted(drawer: Drawer, rounds: BoardPorts['gather']): BoardPorts['gath
 	}
 }
 
-// The drawer of a worker seeded with `seed`: the round the board held, drawn at once where the worker
-// was started again, so its first base waits on no round.
-function drawer_of(io: DrawerIo, seed: unknown): DrawerHandle {
-	const back = loopback()
+// The worker's own rounds, from the round `seed` holds: the one the board held, drawn at once where the
+// worker was started again, so its first base waits on no round.
+function seeded_rounds(back: Loopback, io: DrawerIo, seed: unknown): BoardPorts['gather'] {
 	const saved = run_board_gather_thread.seeded_round(seed)
-	const rounds = run_board_gather_thread.worker_gatherer(
+
+	return run_board_gather_thread.worker_gatherer(
 		() => back,
 		io.now,
 		async () => saved,
 	)
+}
+
+// The drawer of a worker seeded with `seed`, over the rounds it is fed.
+function drawer_of(io: DrawerIo, seed: unknown): DrawerHandle {
+	const back = loopback()
+	const rounds = seeded_rounds(back, io, seed)
 	const drawer: Drawer = {
 		io,
 		gather: rounds,
