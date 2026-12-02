@@ -202,15 +202,16 @@ function connect(page: Page): void {
 // The page's terminal lays its cells out by the board's measure (`run-board-web-widths.ts`) before the
 // first frame is written to it. joshuafolkken/kit#9216: the screen is taken as the splash is passed, its
 // cursor hidden under the board's loading box, so the page reads as the board being read until the first
-// frame, across the socket's retries; the board enters it again as it starts, the same bytes.
+// frame, across the socket's retries; the board enters it again as it starts. The box is drawn in the
+// look of the theme this browser kept, as the board draws its own.
 function start(page: Page): void {
 	if (session.page !== undefined) return
 	session.page = page
 	run_board_web_widths.register(page.terminal.unicode)
-	run_board_live.entered(
-		run_board_web_ports.screen_ports_of(page),
-		run_board_screen.screen_of('live'),
-	)
+	const theme = run_board_web_store.kept_theme(page.store)
+	const ports = run_board_live.run_themed(run_board_web_ports.screen_ports_of(page), theme)
+
+	run_board_live.entered(ports, run_board_screen.screen_of('live'))
 	connect(page)
 }
 

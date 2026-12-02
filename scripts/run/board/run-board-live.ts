@@ -145,14 +145,24 @@ function themed_joint(board: BoardPorts, theme?: Theme): Pick<Opened, 'ports' | 
 	return { ports: run_board_theme.themed(run_board_screen.jointed(board, joint), theme), joint }
 }
 
-// The board a theme run draws: in its theme, or the base one where it was launched in none, with the
-// icons of the theme drawn — a board launched in no theme and switched to a work draws that work's
-// default icons, not the emoji of none (`run-board-icons.ts` → `following`).
-function run_joint(board: BoardPorts, theme: Theme | undefined): Pick<Opened, 'ports' | 'joint'> {
+type LookPorts = Pick<BoardPorts, 'icons' | 'theme' | 'write' | 'write_drawn'>
+
+// Ports in the look a theme run draws: its theme, or the base one where it was launched in none, with
+// the icons of the theme drawn — a board launched in no theme and switched to a work draws that work's
+// default icons, not the emoji of none (`run-board-icons.ts` → `following`). A served page writes its
+// loading box through it before its board starts, so the box is in the look the board's own is.
+function run_themed<P extends LookPorts>(board: P, theme: Theme | undefined): P {
 	const drawn = theme ?? BASE_THEME
 	const icons = run_board_icons.following(board.icons, theme, drawn)
 
-	return themed_joint({ ...board, icons }, drawn)
+	return run_board_theme.themed({ ...board, icons }, drawn)
+}
+
+// The board a theme run draws, its writes through a joint.
+function run_joint(board: BoardPorts, theme: Theme | undefined): Pick<Opened, 'ports' | 'joint'> {
+	const joint = run_board_screen.joint_of(board.write)
+
+	return { ports: run_themed(run_board_screen.jointed(board, joint), theme), joint }
 }
 
 // The theme a theme run shows this moment, none while it shows none; no reader without a run.
@@ -425,6 +435,15 @@ async function watch(board: BoardPorts, theme: Theme | undefined, failed?: Faile
 	}
 }
 
-const run_board_live = { BASE_THEME, entered, footer_of, plain_of, trill_of, typed_end_of, watch }
+const run_board_live = {
+	BASE_THEME,
+	entered,
+	footer_of,
+	plain_of,
+	run_themed,
+	trill_of,
+	typed_end_of,
+	watch,
+}
 
 export { run_board_live }

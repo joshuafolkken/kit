@@ -1,8 +1,8 @@
 {
-	"reason": "The browser page takes its screen under the loading box as the splash is passed (shared screen ports and the early enter), and the demo stat-row lag is pinned by a test: +10 code lines over the last record",
+	"reason": "The browser's loading box drawn in the board's own theme look before the hello: run_themed shared by the board and the page, the kept theme read early, and their tests: +18 code lines over the last record",
 	"date": "2026-12-02",
 	"growth": {
-		"scripts.code_lines": 578,
+		"scripts.code_lines": 596,
 		"ai_cost.on_demand_bytes": 36
 	}
 }

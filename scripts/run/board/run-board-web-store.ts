@@ -69,11 +69,18 @@ function theme_of(at: StoreAt): ThemeValue | undefined {
 	return run_board_theme_run.THEME_VALUES.find((value) => value === theme)
 }
 
+function theme_in(value: ThemeValue): Theme | undefined {
+	return value === '' ? undefined : value
+}
+
 // The theme a browser board starts in: the one kept — none among them — else the launch's.
 function launch_theme(at: StoreAt, hello: Hello): Theme | undefined {
-	const value = theme_of(at) ?? hello.launch.theme
+	return theme_in(theme_of(at) ?? hello.launch.theme)
+}
 
-	return value === '' ? undefined : value
+// The theme kept, read before the server's hello says the launch's; none where none is kept.
+function kept_theme(at: StoreAt): Theme | undefined {
+	return theme_in(theme_of(at) ?? '')
 }
 
 function sound_of(at: StoreAt, hello: Hello): boolean {
@@ -100,7 +107,7 @@ function store_of(at: StoreAt, hello: Hello, said: (is_on: boolean) => void): St
 	}
 }
 
-const run_board_web_store = { launch_theme, sound_of, store_of }
+const run_board_web_store = { kept_theme, launch_theme, sound_of, store_of }
 
 export { run_board_web_store }
 export type { StoreAt }
