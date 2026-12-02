@@ -1,8 +1,8 @@
 {
-	"reason": "Issue 9216: the worker draw path, its ask/answer bridge, the gather listener split, the loading box and the round stamp that keeps a base drawn ahead to its own round move the terminal board's per-second base draw off the main thread; merged wip-growth-record: parallel wip branches merge into one before a single finish, which needs words in principles.md and producer.md",
+	"reason": "Issue 9216: the worker draw path, its ask/answer bridge, the gather listener split, the loading box, the round stamp that keeps a base drawn ahead to its own round, and the one predicate that tells the worker's rounds from its draw replies move the terminal board's per-second base draw off the main thread; merged wip-growth-record: parallel wip branches merge into one before a single finish, which needs words in principles.md and producer.md",
 	"date": "2026-12-02",
 	"growth": {
-		"scripts.code_lines": 563,
+		"scripts.code_lines": 568,
 		"ai_cost.on_demand_bytes": 36
 	}
 }
