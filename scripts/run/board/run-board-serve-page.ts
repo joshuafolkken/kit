@@ -32,6 +32,14 @@ const INSET_STYLE = `#board .xterm {
 	height: 100%; box-sizing: border-box; background: #000;
 }`
 
+// The notice bar's two states as the board says them (`run-board-web-ports.ts` → `Page.notice`): the
+// socket lost with no word from the server, in the alarm's red, and the server stopped cleanly, in a
+// calm dim slate under the board's held ending.
+const LOST_NOTICE = 'run:board is not running here — retrying…'
+const STOPPED_NOTICE = 'run:board has stopped — it starts again here when the server is back'
+const CALM_BACKGROUND = '#2b3038'
+const CALM_TEXT = '#b4bcc8'
+
 const BUNDLE_SLOT = '%BUNDLE%'
 
 const PAGE = `<!doctype html>
@@ -52,11 +60,12 @@ ${run_board_serve_link.LINK_STYLE}
 	position: fixed; top: 0; left: 0; right: 0; z-index: 10; padding: 6px 12px;
 	background: #7a1f1f; color: #fff; font: 13px Menlo, Monaco, Consolas, monospace;
 }
+#notice.calm { background: ${CALM_BACKGROUND}; color: ${CALM_TEXT}; }
 </style>
 </head>
 <body>
 <div id="board"></div>
-<div id="notice" hidden>run:board is not running here — retrying…</div>
+<div id="notice" hidden>${LOST_NOTICE}</div>
 ${run_board_serve_link.LINK_HTML}
 ${run_board_serve_controls.CONTROLS_HTML}
 ${run_board_serve_splash.SPLASH_HTML}
@@ -176,6 +185,17 @@ function attach_client() {
 	})
 }
 
+// The notice bar: the alarm where the socket is lost, the calm word where the server stopped cleanly,
+// hidden at 'none'.
+const NOTICES = { lost: '${LOST_NOTICE}', stopped: '${STOPPED_NOTICE}' }
+
+function show_notice(shown) {
+	notice.hidden = shown === 'none'
+	if (shown === 'none') return
+	notice.textContent = NOTICES[shown]
+	notice.classList.toggle('calm', shown === 'stopped')
+}
+
 // No bundle, no board: the notice says why, over a page that draws nothing.
 function no_client() {
 	notice.textContent = '${NO_BUNDLE_NOTICE}'
@@ -192,8 +212,9 @@ function start_client() {
 		terminal,
 		socket_url: (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host,
 		store: { key: STORE_KEY, version: STORE_VERSION },
-		notice: (is_shown) => { notice.hidden = !is_shown },
+		notice: show_notice,
 		stopped: (reason) => {
+			notice.classList.remove('calm')
 			notice.textContent = 'run:board stopped drawing here: ' + reason + ' — reload the page (details in the console)'
 			notice.hidden = false
 		},

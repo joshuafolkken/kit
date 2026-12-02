@@ -45,13 +45,16 @@ interface PageStats {
 	frame: (ms: number) => void
 }
 
+type NoticeShown = 'lost' | 'stopped' | 'none'
+
 // The page a browser board is drawn in.
 interface Page {
 	terminal: PageTerminal
 	socket_url: string
 	store: StoreAt
-	// Says the board is not running here, or no longer.
-	notice: (is_shown: boolean) => void
+	// The notice bar: `lost` says the board is not running here (the alarm), `stopped` that its server
+	// stopped cleanly and the board comes back by itself (calm), `none` hides it.
+	notice: (shown: NoticeShown) => void
 	// Says the board stopped drawing here, and why, until the page is reloaded — as a terminal board
 	// leaves with the error's stack.
 	stopped: (reason: string) => void
@@ -262,4 +265,4 @@ function ports_of(board: WebBoard, theme: Theme | undefined): BoardPorts {
 const run_board_web_ports = { ports_of, screen_ports_of }
 
 export { run_board_web_ports }
-export type { Page, PageStats, PageTerminal, Pressed, WebBoard }
+export type { NoticeShown, Page, PageStats, PageTerminal, Pressed, WebBoard }

@@ -58,10 +58,11 @@ interface Controls {
 	shown?: (value: Theme | '', is_demo: boolean, effect: string | undefined) => void
 }
 
-// A board stopped where it is: `stop` plays its ending and holds its last frame, no key leaving it —
-// false where there is no ending to play; `again` starts it anew from its opening.
+// A board stopped where it is: `stop` plays its ending and holds its last frame, no key leaving it,
+// and calls `ended` once that frame holds — false where there is no ending to play; `again` starts it
+// anew from its opening.
 interface StopSwitch {
-	stop: () => boolean
+	stop: (ended: () => void) => boolean
 	again: () => void
 }
 

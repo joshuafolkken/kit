@@ -25,7 +25,8 @@ import { run_board_wire_names } from './run-board-wire-names'
 // buttons' presses to `press` and its pings to `send`. The socket says `draw` as it opens and nothing
 // more; the board starts on the server's first `hello`, and a socket that closes is opened again a
 // second later, the board drawing its last round meanwhile. A server that stops cleanly says `stop`
-// first: a themed board plays its ending and holds it, no notice shown, and starts again from its
+// first: a themed board plays its ending and holds it, a calm notice over the held frame saying the
+// board comes back by itself, and starts again from its
 // opening on the next `hello`; a board in no theme, or a socket that closes without `stop`, shows the
 // notice instead. A `hello` of another wire version than
 // the bundle's — the server was updated under an open page — stops the page with a notice asking for a
@@ -48,7 +49,7 @@ interface Session {
 	// The server speaks another wire version: the page waits for a reload and opens no socket again.
 	is_outdated: boolean
 	// The server stopped cleanly and the board plays its ending, held until the server is back: the
-	// connection's notice is not shown meanwhile.
+	// connection's alarm is not shown meanwhile, the calm notice once the ending holds.
 	is_ending: boolean
 }
 
@@ -126,18 +127,19 @@ async function watched(board: WebBoard, theme: Theme | undefined): Promise<void>
 	}
 }
 
-// The server back after a clean stop: the board, its ending held, starts again from its opening in
-// the page as it is — its socket, keys and sounds kept.
-function resumed(): void {
+// The server back after a clean stop: the calm notice hidden, and the board, its ending held, starts
+// again from its opening in the page as it is — its socket, keys and sounds kept.
+function resumed(page: Page): void {
 	if (!session.is_ending) return
 	session.is_ending = false
+	page.notice('none')
 	session.pressed.stop?.again()
 }
 
 // The board started on the server's `hello`, once; a later hello after a clean stop opens it again.
 function started(page: Page, hello: Hello): void {
 	if (session.board !== undefined) {
-		resumed()
+		resumed(page)
 
 		return
 	}
@@ -186,15 +188,26 @@ function hello_in(page: Page, hello: Hello, bytes: number): void {
 	started(page, hello)
 }
 
-// The server stopping cleanly: the board plays its ending and holds it, no notice shown as the socket
+// The ending of a clean stop over, its last frame held: the calm notice, unless the server came back
+// while it played.
+function ended(page: Page): void {
+	if (session.is_ending) page.notice('stopped')
+}
+
+// The server stopping cleanly: the board plays its ending and holds it, no alarm shown as the socket
 // closes. A board with no ending — none in no theme, or not started — says the socket closed as a kill.
-function stop_in(): void {
-	session.is_ending = session.pressed.stop?.stop() ?? false
+function stop_in(page: Page): void {
+	const { stop } = session.pressed
+
+	session.is_ending =
+		stop?.stop(() => {
+			ended(page)
+		}) ?? false
 }
 
 // What the server says beside the rounds: its stop, or the answer to a ping.
 function said_in(page: Page, message: unknown): void {
-	if (is_said<Stop>(message, STOP_KIND)) stop_in()
+	if (is_said<Stop>(message, STOP_KIND)) stop_in(page)
 	if (is_said<Pong>(message, PONG_KIND)) page.stats?.pong(message.at)
 }
 
@@ -207,10 +220,10 @@ function received(page: Page, text: string): void {
 	said_in(page, message)
 }
 
-// The connection's notice, unless the board stopped — that one stays until a reload — or plays the
-// ending of its server's clean stop.
+// The connection's alarm, unless the board stopped — that one stays until a reload — or holds the
+// ending of its server's clean stop, whose calm notice stays until the server is back.
 function noticed(page: Page, is_shown: boolean): void {
-	if (!session.is_stopped && !session.is_ending) page.notice(is_shown)
+	if (!session.is_stopped && !session.is_ending) page.notice(is_shown ? 'lost' : 'none')
 }
 
 function connect(page: Page): void {
