@@ -50,6 +50,7 @@ function readable(): ReturnType<typeof vi.spyOn> {
 	vi.spyOn(epic_solo_stale, 'release').mockResolvedValue({ read: RELEASED })
 	vi.spyOn(lane_plan, 'with_holder_plans').mockReturnValue(HELD)
 	vi.spyOn(lane_state, 'read_states').mockResolvedValue(LANES)
+	vi.spyOn(backlog_gate_scope, 'parked_holders').mockResolvedValue([])
 
 	return vi.spyOn(backlog_plan_comment, 'declared_of').mockResolvedValue(DECLARED)
 }

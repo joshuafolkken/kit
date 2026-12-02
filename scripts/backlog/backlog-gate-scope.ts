@@ -4,6 +4,7 @@ import { epic_graph } from '#scripts/epic/epic-graph'
 import { epic_index } from '#scripts/epic/epic-index'
 import type { OpenIssueData } from '#scripts/git/git-schemas'
 import { issue_run_hold } from '#scripts/issue/issue-run-hold'
+import { issue_state_cli } from '#scripts/issue/issue-state-cli'
 import type { ImplementRate } from '#scripts/lane/lane-implement-rate'
 import { lane_plan } from '#scripts/lane/lane-plan'
 import { lane_registry } from '#scripts/lane/lane-registry'
@@ -51,6 +52,18 @@ function yielded_keys(context: PoolContext, directory: string): ReadonlySet<stri
 	return new Set(yielded.map(({ number }) => epic_graph.key_of({ number, repo: context.repo })))
 }
 
+// An open lane's issue labels: the listing's when it carries the issue, else the issue's own read.
+async function lane_labels(
+	issue: string,
+	issues: ReadonlyArray<OpenIssueData>,
+): Promise<ReadonlyArray<string>> {
+	const listed = issues.find((candidate) => String(candidate.number) === issue)
+	if (listed !== undefined) return (listed.labels ?? []).map((label) => label.name)
+	const read = await issue_state_cli.read_issue(issue)
+
+	return read.kind === 'state' && read.state.state === 'OPEN' ? read.state.labels : []
+}
+
 // The running lanes still carry the pickup label, so the opted-in listing holds their bodies too —
 // which is what lets a candidate be held back from a path a running lane already declares.
 // `backlog:plan --waves` reads the same scope, so its first wave is this offer. Their lane state
@@ -60,18 +73,20 @@ function yielded_keys(context: PoolContext, directory: string): ReadonlySet<stri
 // declares its recorded plan (joshuafolkken/kit#7185).
 // A parked issue whose lane is still open holds its declared paths until it resumes or is withdrawn
 // (joshuafolkken/kit#9307): parking strips `in-progress`, but the lane keeps the unfinished work
-// whenever it is not vacant (`run-merge-steps.ts` `close_vacant_lane`). The lanes are read only when
-// some listed issue is parked.
+// whenever it is not vacant (`run-merge-steps.ts` `close_vacant_lane`). It starts from the open lanes,
+// so a lane the opted-in listing misses (a named run without `auto-ok`) holds too: its labels are read
+// on their own, and an unreadable or closed one holds nothing.
 async function parked_holders(issues: ReadonlyArray<OpenIssueData>): Promise<Array<number>> {
-	const parked = issues.filter((issue) =>
-		issue_run_hold.is_parked_in_flight((issue.labels ?? []).map((label) => label.name)),
-	)
-	if (parked.length === 0) return []
-
 	const lanes = await lane_registry.list_lanes()
-	const open = new Set(lanes.map((lane) => lane.issue))
+	const parked = await Promise.all(
+		lanes.map(async ({ issue }) => {
+			const labels = await lane_labels(issue, issues)
 
-	return parked.filter((issue) => open.has(String(issue.number))).map((issue) => issue.number)
+			return issue_run_hold.is_parked_in_flight(labels) ? [Number(issue)] : []
+		}),
+	)
+
+	return parked.flat()
 }
 
 async function gate_scope(context: PoolContext, read: BusyRead = IDLE): Promise<GateScope> {

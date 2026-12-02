@@ -7,6 +7,7 @@ import type { OpenIssueData } from '#scripts/git/git-schemas'
 import { cutoff_of } from '#scripts/git/listing-cutoff'
 import { issue_state_cli, type StateRead } from '#scripts/issue/issue-state-cli'
 import { lane_plan } from '#scripts/lane/lane-plan'
+import { lane_registry } from '#scripts/lane/lane-registry'
 import { lane_state } from '#scripts/lane/lane-state'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -209,6 +210,7 @@ function listing_of(issues: ReadonlyArray<OpenIssueData>, busy: BusyRead): void 
 	vi.spyOn(epic_busy, 'read_repository').mockResolvedValue(busy)
 	vi.spyOn(epic_solo_stale, 'release').mockImplementation(async (read) => ({ read }))
 	vi.spyOn(lane_state, 'read_states').mockResolvedValue(new Map())
+	vi.spyOn(lane_registry, 'list_lanes').mockResolvedValue([])
 	vi.spyOn(auto_ok_cli, 'fetch_opted_in').mockResolvedValue({
 		kind: 'read',
 		issues: [...issues],
