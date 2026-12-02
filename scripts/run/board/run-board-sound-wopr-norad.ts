@@ -86,6 +86,9 @@ const FINALE = { peak: 0.06 }
 // Invented: the tick's length and its peak.
 const SPIN_TICK: ReadonlyArray<Overtone> = [{ hz: 4930, level: 0 }]
 const SPIN = { every_ms: 37, tick_ms: 6, peak: 0.015 }
+// The spin sounds of the lengths used last (`spin_sound`), by length, the latest last.
+const SPIN_LENGTHS = 8
+const spins = new Map<number, Sound>()
 
 // The notice's blink (no measurement: invented): NORAD's short note, cut shorter, on each bar.
 const BLINK = { ms: 140, peak: 0.12 }
@@ -218,9 +221,27 @@ function spin_samples(ms: number): Array<number> {
 	return out
 }
 
+// The code spinning `ms` long: one sound per length, so a length's samples are made once where they
+// are kept (`run-board-sound-voice.ts` → `kept`, the primed length's among them); the lengths used
+// last, at most `SPIN_LENGTHS`, so it never grows with the lengths met.
+function spin_sound(ms: number): Sound {
+	const sound = spins.get(ms) ?? {
+		peak: SPIN.peak,
+		layers: [[{ samples: () => spin_samples(ms) }]],
+	}
+
+	spins.delete(ms)
+	spins.set(ms, sound)
+	const oldest = [...spins.keys()].slice(0, -SPIN_LENGTHS)
+
+	for (const length of oldest) spins.delete(length)
+
+	return sound
+}
+
 // The code spinning for `ms` from an event's start.
 function spin_cue(ms: number): Cue {
-	return { at_ms: 0, sound: { peak: SPIN.peak, layers: [[{ samples: () => spin_samples(ms) }]] } }
+	return { at_ms: 0, sound: spin_sound(ms) }
 }
 
 // The NOTICE's cues before its peak: the build's beeps and the lock's notes, the tick while a position

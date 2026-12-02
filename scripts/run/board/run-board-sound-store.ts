@@ -1,4 +1,4 @@
-import { closeSync, existsSync, openSync, readSync, utimesSync } from 'node:fs'
+import { closeSync, existsSync, openSync, readFileSync, readSync, utimesSync } from 'node:fs'
 import path from 'node:path'
 import { atomic_write } from '#scripts/lib/atomic-write'
 import { usage_state_path } from '#scripts/usage/usage-state-path'
@@ -69,7 +69,17 @@ function head_of(handle: string, bytes: number): Uint8Array {
 	return head
 }
 
+// The whole of a stored entry; none where it cannot be read.
+function bytes_of(handle: string): Uint8Array | undefined {
+	try {
+		return readFileSync(handle)
+	} catch {
+		return undefined
+	}
+}
+
 const run_board_sound_store = {
+	bytes_of,
 	handle_of,
 	has,
 	head_of,

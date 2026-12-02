@@ -185,7 +185,7 @@ A live board shows a centered `◇ reading the board…` box, its cursor hidden,
 
 A theme's first showing — the start or a switch — renders whatever of its sounds is missing under a centered `♪ preparing sound…` mark, in the same box; a row of a new length later renders in its own frame, unmarked.
 
-The sounds every new row or progress length shares are kept in memory from a theme's first showing. Preparing runs on the board's frame thread (moving it off: #9277).
+The sounds every new row or progress length shares are kept in memory from a theme's first showing, and in the same store as one `<theme>-primed-<digest>.f64` entry of their samples: a first showing reads them back, and one whose entry is missing synthesizes them under the preparing mark. Preparing runs on the board's frame thread (moving it off: #9277).
 
 A live terminal board prunes the files no board has used for 30 days as it starts; a served board prunes its browser's store the same way.
 
