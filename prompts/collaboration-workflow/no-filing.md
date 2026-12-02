@@ -1,0 +1,27 @@
+# 起票せずの作業
+
+相談の主セッションが受けた「起票せずに〜して」等の依頼に適用する。相談と実行の区別は `principles.md` → "consult-vs-execute"。
+
+## handoff — 渡し方
+
+- 調査 → 計画 → 起票計画によらず実行する。調査は `investigator`、制作は `producer` サブエージェントに渡し、主セッションは編集しない。コミット・マージなど共有状態への書き込みは明示の指示があるときだけ（`operating-rules.md` → "git-rules"。`producer` のチェックポイントは除く）。マージは「マージして」でだけ。案内文は `scope_line`
+- `producer` を渡す → `isolation: "worktree"`。編集先は `.claude/worktrees/<name>` だけ（`.claude/agents/producer.md`）。brief の定型部分 → `pnpm josh producer:brief <name>` の出力を使い、目的と調査の結論だけを足す
+- 依頼 → すぐ `producer` に渡す。仕上げ中のブランチには足さず、終わるまで待たせる（先端が動くと gate とレビューが無効）。ファイルが重ならない → 別の `producer` に同時でよい（同じ `wip/<name>`）。重なる・順序が要る → 1 体に来た順。途中の依頼も同じ基準。brief は 1 体が読むファイルの塊 1 つに絞る。仕上げの指摘と同じブランチの続き → 同じ `producer` に SendMessage で返す。新しい `producer` は文脈が尽きかけたときか、並行作業だけ
+- 「このセッションは起票せずに」 → 宣言（`scripts/hooks/no-filing-declaration.ts`。進捗は `PROGRESS_RULE`）
+- メインのチェックアウトに既存の変更（未追跡も） → `producer` を渡す前に変更ファイルを返信で示し、退避（コミット・移動・破棄）は利用者に頼む
+
+## work-branches — 作業ブランチ
+
+- すべてがリリースされる時刻が最も早い渡し方を選ぶ（作業の合計や run・指示の数ではない）。既定は 1 本の `wip/<name>`。重なる・順序が要る成果物は 1 本にまとめる。ファイルが重ならない成果物は別の `wip/<name>` で並行して作り、仕上げ前に 1 本へマージして仕上げと run を 1 回にする（ブランチごとに gate・レビュー・run・CI・マージがかかり、後のは main を取り込み直すため）。brief が名指すブランチは 1 本。許す操作は `scripts/hooks/producer-checkpoint.ts`
+- チェックポイント（`WIP checkpoint:`）→ 仕上げではない。lefthook も仕上げのコミット前に通す（`scripts/git/git-checkpoint-tip.ts`）
+- 成果の返信・`run:handoff` の brief → worktree・`wip/<name>`・最新コミットを書く
+
+## finish — 仕上げ
+
+- 既定 → 実装と動作確認まで。テスト・`pnpm josh gate`・コミット前レビューは仕上げに回す（省略ではない）。依頼に「テストと gate も」→ その場で実行する。実装・修正（指摘・不具合も）の後 → gate・レビューの前に完了を報告し（変更と動かすコマンドも）、了承で始める。「仕上げまで」でも省かない。「確認不要」なら続ける
+- 後回しのテストやその成果物（golden 等）が赤・実行不能 → 仕上げの項目として報告し、その場で直さない
+- 後回しにした返信 → 締めで「テストと gate は未実行」と毎回明記する
+- 「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる（brief は `producer:brief <name> --finish-quote "<言葉>"`）。仕上げは常に判定を運ぶ（"Hand the branch to a run"）: 増加は理由付きで記録し報告に載せる → 報告と了承 → `gate` 緑 → コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す → `wip:verdict --record`。手順（全テストも）は `.claude/agents/producer.md`。gate の前に `pnpm josh lane:limit` → レーンが走っていれば遅くなると伝え、上限を下げるかは利用者が決める。記録の直後に run へ渡す。記録から取り込みまでに `main` が動くと run が gate とレビューをやり直すと伝える。worktree での承認が取り込み後も有効かは仕上げで確かめる
+- 仕上げの残り → 人にしかできないことと利用者が先送りを決めたものだけ。返信で一覧にする
+- brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。やり残しは書かない。相談中に見つけた未着手の項目（不具合・改善案・点検の残り）は brief に入れず、返信で一覧にして、起票するかは利用者が決める
+- brief の「変えてはいけないこと」と受け入れ条件 → `docs/how-to/land-a-wip-branch.md` → "The hand-off brief"

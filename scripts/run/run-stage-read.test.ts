@@ -3,23 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const read_issue_mock = vi.hoisted(() => vi.fn())
 const is_pending_mock = vi.hoisted(() => vi.fn())
 const prrun_token_mock = vi.hoisted(() => vi.fn())
-const open_pr_mock = vi.hoisted(() => vi.fn())
 const read_plan_mock = vi.hoisted(() => vi.fn())
-const pr_return_mock = vi.hoisted(() => vi.fn())
-const evidence_mock = vi.hoisted(() => vi.fn())
+const state_mock = vi.hoisted(() => vi.fn())
 
-vi.mock('./run-step-evidence', () => ({ run_step_evidence: { read: evidence_mock } }))
+vi.mock('./run-step-evidence', () => ({ run_step_evidence: { read_state: state_mock } }))
 vi.mock('#scripts/issue/issue-state-cli', () => ({
 	issue_state_cli: { read_issue: read_issue_mock },
 }))
 vi.mock('./run-halfrun-resume', () => ({ run_halfrun_resume: { is_pending: is_pending_mock } }))
 vi.mock('./run-prrun-resume', () => ({ run_prrun_resume: { resume_token: prrun_token_mock } }))
-vi.mock('./run-open-pr', () => ({ run_open_pr: { is_pending: open_pr_mock } }))
-vi.mock(import('./run-pr-return'), async (import_original) => {
-	const actual = await import_original()
-
-	return { run_pr_return: { ...actual.run_pr_return, read: pr_return_mock } }
-})
 vi.mock('#scripts/backlog/backlog-plan-comment', () => ({
 	backlog_plan_comment: { read_plan: read_plan_mock },
 }))
@@ -30,30 +22,54 @@ const { PLAN_UNVERIFIED_LABEL, PLANNED_LABEL } = await import('#scripts/issue/is
 
 const ISSUE = '3042'
 
+const NO_STATE = {
+	evidence: undefined,
+	pull_request: 'none',
+	owner: 'live',
+	review: 'open',
+	wait: undefined,
+}
+
 function open_with(labels: ReadonlyArray<string>): unknown {
 	return { kind: 'state', state: { state: 'OPEN', labels, is_human_review: false } }
+}
+
+function state_with(part: Record<string, unknown>): void {
+	state_mock.mockResolvedValue({ ...NO_STATE, ...part })
 }
 
 beforeEach(() => {
 	read_issue_mock.mockReset()
 	is_pending_mock.mockReset().mockResolvedValue(false)
 	prrun_token_mock.mockReset().mockResolvedValue(undefined)
-	open_pr_mock.mockReset().mockResolvedValue(false)
 	read_plan_mock.mockReset().mockResolvedValue(undefined)
-	pr_return_mock.mockReset().mockResolvedValue({ red_checks: [], comments: [] })
-	evidence_mock.mockReset().mockResolvedValue(undefined)
+	state_mock.mockReset().mockResolvedValue(NO_STATE)
 })
 
 // joshuafolkken/kit#9267: the stage line agrees with the verdict the same evidence gives.
 describe('run_stage_read.read_stage — the worktree’s evidence', () => {
 	it('starts a planned issue whose tree was checked at the gate', async () => {
 		read_issue_mock.mockResolvedValue(open_with([PLANNED_LABEL]))
-		evidence_mock.mockResolvedValue('gate')
+		state_with({ evidence: 'gate' })
 
 		const read = await run_stage_read.read_stage(ISSUE)
 
-		expect(evidence_mock).toHaveBeenCalledWith(ISSUE)
+		expect(state_mock).toHaveBeenCalledWith(ISSUE, {
+			is_settled: false,
+			labels: [PLANNED_LABEL],
+		})
 		expect(run_stage.decide(read.state, 'fullrun', read.evidence).start).toBe('gate')
+	})
+
+	// joshuafolkken/kit#9290: the pull request and the evidence come from one reading.
+	it('reads the resume state once for the evidence and the pull request', async () => {
+		read_issue_mock.mockResolvedValue(open_with([]))
+		state_with({ evidence: 'gate', pull_request: 'open' })
+
+		const read = await run_stage_read.read_stage(ISSUE)
+
+		expect(state_mock).toHaveBeenCalledOnce()
+		expect(read).toMatchObject({ state: run_stage.PR_OPEN, evidence: 'gate' })
 	})
 
 	it('leaves kickoff and a command already reached where the state puts them', () => {
@@ -68,7 +84,7 @@ describe('run_stage_read.read_stage — the worktree’s evidence', () => {
 
 		await run_stage_read.read_stage(ISSUE)
 
-		expect(evidence_mock).not.toHaveBeenCalled()
+		expect(state_mock).not.toHaveBeenCalled()
 	})
 })
 
@@ -99,7 +115,7 @@ describe('run_stage_read.read_stage — a plan recorded before a yield', () => {
 describe('run_stage_read.read_stage — an existing fullrun pull request', () => {
 	it('resumes an open pull request at the gate without claiming a marked stop', async () => {
 		read_issue_mock.mockResolvedValue(open_with([]))
-		open_pr_mock.mockResolvedValue(true)
+		state_with({ pull_request: 'open' })
 
 		const read = await run_stage_read.read_stage(ISSUE)
 
@@ -112,14 +128,15 @@ describe('run_stage_read.read_stage — an existing fullrun pull request', () =>
 	// joshuafolkken/kit#7313: a red pull request dispatched back resumed at the gate and shipped unfixed.
 	it('resumes an open pull request with a red required check at implementation, naming it', async () => {
 		read_issue_mock.mockResolvedValue(open_with([]))
-		open_pr_mock.mockResolvedValue(true)
-		pr_return_mock.mockResolvedValue({ red_checks: ['CI / test'], comments: [] })
+		const returned = 'red required check: CI / test'
+
+		state_with({ pull_request: { returned } })
 
 		const read = await run_stage_read.read_stage(ISSUE)
 
 		expect(read.state).toBe(run_stage.PR_RETURNED)
 		expect(run_stage.decide(read.state, 'fullrun').start).toBe('implement')
-		expect(read.returned).toContain('red required check: CI / test')
+		expect(read.returned).toBe(returned)
 	})
 
 	it('keeps an explicit halfrun stop without reading another pull request', async () => {
@@ -129,25 +146,7 @@ describe('run_stage_read.read_stage — an existing fullrun pull request', () =>
 		const read = await run_stage_read.read_stage(ISSUE)
 
 		expect(read.state).toBe(run_stage.HALFRUN_STOPPED)
-		expect(open_pr_mock).not.toHaveBeenCalled()
-	})
-})
-
-describe('run_stage_read.read_stage — a returned-for-fix read that fails', () => {
-	const FAILURE = 'gh unavailable'
-
-	it('resumes at the gate with a warning rather than stopping the entry', async () => {
-		const warn_spy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-
-		read_issue_mock.mockResolvedValue(open_with([]))
-		open_pr_mock.mockResolvedValue(true)
-		pr_return_mock.mockRejectedValue(new Error(FAILURE))
-
-		const read = await run_stage_read.read_stage(ISSUE)
-
-		expect(read.state).toBe(run_stage.PR_OPEN)
-		expect(read.returned).toBeUndefined()
-		expect(warn_spy).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(FAILURE))
+		expect(state_mock).not.toHaveBeenCalled()
 	})
 })
 

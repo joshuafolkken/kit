@@ -102,6 +102,13 @@ describe('agent_session_role.scope_line', () => {
 		expect(line).toContain('`pnpm josh scratch:run <path>`')
 	})
 
+	// joshuafolkken/kit#9305: the no-filing summary points to its full procedure.
+	it('points the no-filing summary to its procedure document outside a worker lane', () => {
+		expect(agent_session_role.scope_line({}, linked)).toContain(
+			'`prompts/collaboration-workflow/no-filing.md`',
+		)
+	})
+
 	it('keeps the worker lane line free of the filing plan', () => {
 		const line = agent_session_role.scope_line(
 			agent_session_role.env_for(agent_role_profile.WORKER),

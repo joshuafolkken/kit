@@ -65,6 +65,27 @@ describe('run_board_keys.read_keys', () => {
 	})
 })
 
+// A served page's power button: the controls are handed Ctrl-C's own interrupt, once, before listening.
+describe('run_board_keys.read_keys quit', () => {
+	it('hands the controls the interrupt Ctrl-C calls as the quit switch', () => {
+		const keys = fake_keys()
+		const switches: Array<() => void> = []
+
+		read_keys({
+			...keys.input,
+			controls: {
+				quit: (quit) => {
+					switches.push(quit)
+				},
+			},
+		})
+		switches[0]?.()
+
+		expect(switches).toStrictEqual([keys.input.interrupt])
+		expect(keys.calls).toStrictEqual(['raw true', 'interrupt'])
+	})
+})
+
 // joshuafolkken/kit#7213: the folds are kept across launches through the keyboard's store.
 describe('run_board_keys.read_keys store', () => {
 	it('starts from the stored folds and saves each fold that changes them', () => {

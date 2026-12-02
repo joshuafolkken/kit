@@ -49,4 +49,9 @@ describe('run_board_serve_page', () => {
 		expect(page).toContain(`const STORE_KEY = '${run_board_serve_page.STORE_KEY}'`)
 		expect(page).not.toContain('binaryType')
 	})
+
+	// joshuafolkken/kit#9315: the power button's quit, its ending played, reloads the page to its splash.
+	it('hands the client a reload of the page for the board’s quit', () => {
+		expect(run_board_serve_page.page_of(BUNDLE_PATH)).toContain('reload: () => location.reload()')
+	})
 })

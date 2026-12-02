@@ -10,7 +10,7 @@ const { check_mock, refusal_mock, stopped_on_mock, movement_mock } = vi.hoisted(
 
 const final_round = vi.hoisted(() => ({
 	is_open_here: vi.fn(),
-	is_owed: vi.fn(),
+	read: vi.fn(),
 	stands_here: vi.fn(),
 }))
 
@@ -38,7 +38,7 @@ const { REUSE } = review_round_reuse
 
 beforeEach(() => {
 	final_round.is_open_here.mockReset().mockResolvedValue(false)
-	final_round.is_owed.mockReset().mockReturnValue(false)
+	final_round.read.mockReset().mockReturnValue(undefined)
 	final_round.stands_here.mockReset().mockResolvedValue(true)
 })
 
@@ -135,10 +135,10 @@ describe('review_round_reuse.answer_here — an unfinished final round on a fres
 	})
 
 	it.each([
-		['an owed marker', true, false],
-		['an unattested round-2 brief', false, true],
-	])('answers whole on %s', async (_label, is_owed, is_open) => {
-		final_round.is_owed.mockReturnValue(is_owed)
+		['an owed marker', 'owed', false],
+		['an unattested round-2 brief', undefined, true],
+	])('answers whole on %s', async (_label, mark, is_open) => {
+		final_round.read.mockReturnValue(mark)
 		final_round.is_open_here.mockResolvedValue(is_open)
 
 		expect(await review_round_reuse.answer_here(ISSUE)).toStrictEqual({
@@ -148,7 +148,7 @@ describe('review_round_reuse.answer_here — an unfinished final round on a fres
 	})
 
 	it('answers again when the owed round follows a record of another checkout', async () => {
-		final_round.is_owed.mockReturnValue(true)
+		final_round.read.mockReturnValue('owed')
 		final_round.stands_here.mockResolvedValue(false)
 
 		expect(await review_round_reuse.reuse_here(ISSUE)).toBe(REUSE.AGAIN)
