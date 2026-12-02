@@ -139,10 +139,10 @@ function skip_pending(drawer: Drawer): void {
 	drawer.io.post({ answer: pending.ask.ask, skipped: true })
 }
 
-// An ask drawn at its moment — ahead, `LEAD_MS` before its second; else at once — one draw at a time.
+// An ask drawn `LEAD_MS` before its second — at once where that is past — one draw at a time.
 function asked(drawer: Drawer, ask: DrawAsk): void {
 	skip_pending(drawer)
-	const wait_ms = ask.is_ahead ? Math.max(0, ask.at_ms - LEAD_MS - drawer.io.now()) : 0
+	const wait_ms = Math.max(0, ask.at_ms - LEAD_MS - drawer.io.now())
 	const timer = setTimeout(() => {
 		drawer.pending = undefined
 		drawer.chain = after(drawer.chain, drawer, ask)

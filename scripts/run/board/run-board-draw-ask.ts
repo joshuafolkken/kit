@@ -37,12 +37,11 @@ interface DrawSetting {
 // What the frame keeps between redraws, and the run it was drawn for, which the next is compared with.
 type DrawnView = BoardView & Pick<BoardState, 'run_started_ms' | 'starting_ms'>
 
-// One base asked for, drawn at `at_ms` over `view`: ahead, about `LEAD_MS` before that second; else at
-// once. Demo mode's stat row says the frames the board drew, so the board reads it.
+// One base asked for the second at `at_ms`, drawn over `view` about `LEAD_MS` before it — at once where
+// that moment is past. Demo mode's stat row says the frames the board drew, so the board reads it.
 interface DrawAsk {
 	ask: number
 	at_ms: number
-	is_ahead: boolean
 	setting: DrawSetting
 	view: DrawnView
 	frame_stat?: string | undefined
@@ -112,9 +111,12 @@ function view_of(state: DrawnView): DrawnView {
 }
 
 function look_of(ports: DrawPorts): LookSetting {
-	const { theme, icons, types_rows, footer } = ports
-
-	return { theme, icons, types_rows, footer }
+	return {
+		theme: ports.theme,
+		icons: ports.icons,
+		types_rows: ports.types_rows,
+		footer: ports.footer,
+	}
 }
 
 function plain_of(ports: DrawPorts): LookSetting | undefined {
