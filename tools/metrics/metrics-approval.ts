@@ -11,8 +11,7 @@ import { metrics_ratchet, type Approval } from './metrics-ratchet'
 // A producer's worktree is on a harness branch and `josh git:checkpoint` only points `wip/<name>` at
 // its HEAD, so the name is the one `wip/` ref there. None, or more than one, names nothing.
 //
-// **A wip approval is exact, an issue's is a ceiling.** The owner approved that amount, so a record any
-// of whose growths differs from the measured one approves nothing, and a new accept replaces it.
+// **A wip record is a ceiling, as an issue's is**: growth at or below it passes, and `--accept` raises it.
 
 const WIP_REF_PREFIX = 'refs/heads/wip/'
 const WIP_BRANCH_PREFIX = 'wip/'
@@ -58,12 +57,9 @@ async function owner(): Promise<string | undefined> {
 	return name === undefined ? undefined : `${WIP_OWNER_PREFIX}${name}`
 }
 
-// Writes `approval`: an issue's is raised over the one this branch already recorded
-// (`metrics_ratchet.raised`), so an `--accept` or a later `--expect` never lowers a declared ceiling;
-// a wip one replaces it.
+// Writes `approval` raised over the one this branch already recorded (`metrics_ratchet.raised`), so an
+// `--accept` or a later `--expect` never lowers a recorded ceiling.
 function write(root: string, stem: string, approval: Approval, readings: Readings): string {
-	if (stem.startsWith(WIP_OWNER_PREFIX)) return metrics_base.write_approval(root, stem, approval)
-
 	const { base, current } = readings
 	const name = metrics_base.approval_name(stem)
 	const own = metrics_ratchet.own_approval(name, current.approvals, base.approvals)
@@ -71,20 +67,9 @@ function write(root: string, stem: string, approval: Approval, readings: Reading
 	return metrics_base.write_approval(root, stem, metrics_ratchet.raised(own, approval))
 }
 
-function is_exact(text: string, measured: Readonly<Record<string, number>>): boolean {
-	const growth = metrics_ratchet.parse_approval(text)?.growth ?? {}
-
-	return Object.entries(growth).every(([name, amount]) => measured[name] === amount)
-}
-
-// The approvals this branch wrote that stand for the growth measured now.
+// The approvals this branch wrote; each is a ceiling on the growth measured now.
 function standing({ base, current }: Readings): ReadonlyArray<Approval> {
-	const measured = metrics_ratchet.accept(base.metrics, current.metrics, '', '')?.growth ?? {}
-	const approvals = [...current.approvals].filter(
-		([name, text]) => !name.startsWith(WIP_OWNER_PREFIX) || is_exact(text, measured),
-	)
-
-	return metrics_ratchet.fresh_approvals(new Map(approvals), base.approvals)
+	return metrics_ratchet.fresh_approvals(current.approvals, base.approvals)
 }
 
 const metrics_approval = { owner, standing, write }

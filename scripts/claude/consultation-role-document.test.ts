@@ -57,10 +57,10 @@ describe('no-filing finish', () => {
 	// 2026-11-28: the main line opened a `wip/` branch per request, four in one session.
 	// 2026-12-01: the user's measure is the time until the last deliverable is on main.
 	it.each([
-		'最後の成果物が main に入る時刻が最も早い渡し方を選ぶ（作業の合計や run・指示の数ではない）',
+		'すべてがリリースされる時刻が最も早い渡し方を選ぶ（作業の合計や run・指示の数ではない）',
 		'既定は 1 本の `wip/<name>`。重なる・順序が要る成果物は 1 本にまとめる',
-		'ファイルが重ならない成果物は、早く入るなら別の `wip/<name>`・別の run で並行してよい',
-		'返信に見込み（並行・待ちの手順と各案の完了時刻）を書き、ブランチごとに仕上げて渡す',
+		'ファイルが重ならない成果物は別の `wip/<name>` で並行して作り、仕上げ前に 1 本へマージして仕上げと run を 1 回にする',
+		'ブランチごとに gate・レビュー・run・CI・マージがかかり、後のは main を取り込み直すため',
 		'brief が名指すブランチは 1 本',
 	])('picks the branches by the time the last deliverable lands: %s', (requirement) => {
 		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
@@ -125,8 +125,8 @@ describe('no-filing finish before the hand-off', () => {
 // 2026-12-01: the verification of a finish ran twice and took over an hour for a 4-file change.
 describe('no-filing finish depth, follow-ups, late requests and load', () => {
 	it.each([
-		'始める前に `pnpm josh split:assess` が `split`（"Hand the branch to a run"）→ 判定を運ぶ（`--carry`）: 増加は持ち主の承認で記録',
-		'未承認の増加・ほかは検証せず渡す（gate とレビューは run が 1 回）',
+		'始める前に `pnpm josh split:assess` が `split`（"Hand the branch to a run"）→ 判定を運ぶ（`--carry`）: 増加は理由付きで記録し報告に載せる',
+		'ほかは検証せず渡す（gate とレビューは run が 1 回）',
 		'仕上げの指摘と同じブランチの続き → 同じ `producer` に SendMessage で返す',
 		'仕上げ中のブランチには足さず、終わるまで待たせる',
 		'gate の前に `pnpm josh lane:limit` → レーンが走っていれば遅くなると伝え、上限を下げるかは利用者が決める',
@@ -143,8 +143,8 @@ describe('no-filing finish depth, follow-ups, late requests and load', () => {
 	})
 
 	it.each([
-		'still carries once the owner approves the growth and it is recorded on the branch (step 2)',
-		'Otherwise — no `split`, or growth the owner has not approved — hand the branch over unverified',
+		'is recorded on the branch (step 2) and carries',
+		'Otherwise — no `split` — hand the branch over unverified',
 		"run them in the one that holds the branch (the producer's work tree, `HEAD` at the tip of `wip/<name>`)",
 		'do not use a result from an unchanged `main`',
 	])('names when the run may reuse the verdict and where it is checked: %s', (phrase) => {

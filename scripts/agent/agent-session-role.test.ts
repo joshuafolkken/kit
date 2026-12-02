@@ -121,9 +121,10 @@ describe('agent_session_role.scope_line — producer checkpoints', () => {
 		'commits a `WIP checkpoint:` after each finished request or before it stops',
 		'a replacement producer starts from that branch instead of copied files',
 		// 2026-12-01: the user's measure is the time until the last deliverable is on main.
-		'the branches are chosen so the last deliverable lands on main soonest',
+		'the branches are chosen so everything is released soonest',
 		'no-filing requests go on one `wip/<name>` branch by default, and overlapping or ordered ones always share it',
-		'a deliverable whose files overlap no other may get its own `wip/<name>` and its own run when that lands everything earlier, with the estimate stated in the reply',
+		'a deliverable whose files overlap no other may be built on its own `wip/<name>`',
+		'before the finish a producer merges the others into the one kept, and the finish and the run happen once',
 		'each brief names exactly one branch (its standing part: `pnpm josh producer:brief <name>`)',
 	])('names the checkpoint route outside a worker lane: %s', (phrase) => {
 		expect(agent_session_role.scope_line({}, linked)).toContain(phrase)
