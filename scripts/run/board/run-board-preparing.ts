@@ -13,8 +13,9 @@ import type { Layer } from './run-board-layer'
 
 const WORDS = '♪ preparing sound…'
 // joshuafolkken/kit#9216: the same box from the moment the board takes the screen until its first frame,
-// which its worker's start and first read hold; the first frame's full write clears it.
-const LOADING = '↻ reading the board…'
+// which its worker's start and first read hold; the first frame's full write clears it. Its mark is one
+// no icon set draws, so the board's restyle leaves it as it is.
+const LOADING = '◇ reading the board…'
 const PAD = '  '
 // One width for both, so the sound's box drawn over the loading one leaves none of it behind.
 const INNER_WIDTH = Math.max(WORDS.length, LOADING.length) + PAD.length + PAD.length
