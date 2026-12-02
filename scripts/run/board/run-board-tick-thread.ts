@@ -10,7 +10,7 @@ import type { GatherWorker } from './run-board-gather-listen'
 import type { Seed } from './run-board-gather-thread'
 import { run_board_layer } from './run-board-layer'
 import type { BoardPorts, BoardState, Pace, Tick } from './run-board-state'
-import { run_board_tick_shown } from './run-board-tick-shown'
+import { run_board_tick } from './run-board-tick'
 import { run_board_timing } from './run-board-timing'
 import { run_board_timing_frames } from './run-board-timing-frames'
 import { run_board_wire_terminal } from './run-board-wire-terminal'
@@ -217,16 +217,18 @@ function applied(moment: Moment, answer: DrawAnswer): BoardState {
 	})
 }
 
-// A base drawn here, through the same tick the worker draws with over the same projection of the
-// round: the redraw that has no base drawn ahead — the first, and the one right after a fold, a resize
-// or a switch of look — so it shows the new screen as soon as before, never waiting on a worker busy
-// with its reads. Its cue is left to the worker's next base, which takes it from the worker's own round.
+// A base drawn here over the same projection of the round, a posted round through the halves of the
+// tick the worker draws with (`run-board-tick-shown.ts`): the redraw that has no base drawn ahead — the
+// first, and the one right after a fold, a resize or a switch of look — so it shows the new screen as
+// soon as before, never waiting on a worker busy with its reads. A round no worker posted data with —
+// one that died before its first — is stepped here and drawn, as the board always drew it. Its cue is
+// never sounded here: the worker's next base takes it from the worker's own round and sounds it, once.
 async function drawn_here(asking: Asking, moment: Moment, pace: Pace): Promise<BoardState> {
 	const { ports } = moment
 
 	asking.relay ??= run_board_wire_terminal.relayed(ports.gather)
 
-	return await run_board_tick_shown.tick(
+	return await run_board_tick.tick(
 		moment.state,
 		{ ...ports, gather: asking.relay, cue: undefined },
 		pace,

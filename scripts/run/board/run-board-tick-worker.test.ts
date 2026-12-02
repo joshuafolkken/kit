@@ -99,7 +99,7 @@ describe('run_board_tick_worker.drawer_of — draws', () => {
 		const reply = await asked().next()
 
 		expect(reply).toMatchObject(DRAWN)
-		expect('written' in reply && reply.written?.text).toContain('kit')
+		expect('written' in reply && reply.written?.text).toContain('lanes')
 	})
 
 	it('answers a draw that throws as failed', async () => {

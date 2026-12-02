@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { run_board_draw_ask, type DrawAnswer, type DrawAsk } from './run-board-draw-ask'
 import type { SectionKey } from './run-board-fit'
 import { run_board_fixture } from './run-board-fixture'
-import type { GatherWorker } from './run-board-gather-listen'
+import { run_board_gather_listen, type GatherWorker } from './run-board-gather-listen'
+import type { CueName } from './run-board-sound-cues'
 import type { BoardGather, BoardPorts, BoardState, Tick } from './run-board-state'
 import { run_board_tick } from './run-board-tick'
 import { run_board_tick_thread } from './run-board-tick-thread'
@@ -68,9 +69,9 @@ function ports_over(
 	}
 }
 
-// A remote tick over a fake worker, drawing the rich round.
-async function remote_of(): Promise<Remote> {
-	const round = await run_board_wire_fixture.framed_round()
+// A remote tick over a fake worker, drawing `given`, else the rich round.
+async function remote_of(given?: BoardGather): Promise<Remote> {
+	const round = given ?? (await run_board_wire_fixture.framed_round())
 	const board = harness(LOCAL, [])
 	const worker = fake_worker()
 	const remote = run_board_tick_thread.remote(() => worker)
@@ -143,6 +144,42 @@ describe('run_board_tick_thread.remote', () => {
 		await remote.tick(state, remote.ports)
 
 		expect(remote.board.frames.at(-1)).not.toBe(AHEAD_TEXT)
+	})
+})
+
+// The rich round deciding `cue`.
+async function cued_round(cue: CueName): Promise<BoardGather> {
+	const round = await run_board_wire_fixture.framed_round()
+	const { display } = round
+
+	return { ...round, display: display === undefined ? undefined : { ...display, cue } }
+}
+
+describe('run_board_tick_thread.remote, cues', () => {
+	it('sounds no cue drawing here; the base drawn ahead sounds it, once', async () => {
+		const remote = await remote_of(await cued_round('launch'))
+		const state = await first_second(remote)
+
+		expect(remote.ports.cue).not.toHaveBeenCalled()
+		answer(remote, { cue: 'launch' })
+		await remote.tick(state, remote.ports)
+
+		expect(remote.ports.cue).toHaveBeenCalledOnce()
+	})
+})
+
+describe('run_board_tick_thread.remote, a worker that died before its first round', () => {
+	it('still draws the board here, the failure said', async () => {
+		const died = {
+			...run_board_gather_listen.EMPTY_READ,
+			read_failed_ms: START,
+			read_error: 'exit 1',
+		}
+		const remote = await remote_of(died)
+
+		await remote.tick(run_board_tick.FRESH_STATE, remote.ports)
+
+		expect(remote.board.frames.at(-1)).toContain('exit 1')
 	})
 })
 

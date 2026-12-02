@@ -39,15 +39,21 @@ function no_unref(): void {
 	// nothing holds the process
 }
 
+// The gatherer listens from the first base asked for; the rounds posted before it are held for it, so
+// that base draws the latest without waiting on the next round.
 function loopback(): Loopback {
 	const listeners: Array<(value: unknown) => void> = []
+	const held: Array<unknown> = []
 
 	return {
 		on: (event, listener) => {
-			if (event === 'message') listeners.push(listener)
+			if (event !== 'message') return
+			listeners.push(listener)
+			for (const value of held.splice(0)) listener(value)
 		},
 		unref: no_unref,
 		emit: (value) => {
+			if (listeners.length === 0) held.push(value)
 			for (const listener of listeners) listener(value)
 		},
 	}
