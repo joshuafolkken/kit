@@ -10,6 +10,12 @@ const NOT_NEEDED_BODY = '## 背景\n\n- 種別: 不具合\n- 人の判断: 不�
 const RUN_LANE = 'run:lane'
 const FULLRUN_NEW = 'fullrun new'
 const KICKOFF_NEW = 'kickoff new'
+const HALFRUN_NEW = 'halfrun new'
+const PRRUN_NEW = 'prrun new'
+const NUMBERED_NAME = 'a numbered fullrun'
+const NUMBERED_LINE = 'fullrun 9142'
+const NO_MARK_NAME = 'a line without the hand-off mark'
+const NO_HANDOFF_NAME = 'no hand-off'
 
 function handed(line: string): NodeJS.ProcessEnv {
 	return { JOSH_HANDOFF_CHILD: '1', JOSH_HANDOFF_KEYWORD: line }
@@ -27,7 +33,7 @@ function decision_in(environment: NodeJS.ProcessEnv): ReturnType<typeof issue_au
 }
 
 describe('issue_handoff_filing.with_label — a handed-off implementing run', () => {
-	it.each([FULLRUN_NEW, 'halfrun new', 'prrun new', '  fullrun   new  '])(
+	it.each([FULLRUN_NEW, HALFRUN_NEW, PRRUN_NEW, '  fullrun   new  '])(
 		'adds the exclusion label for %s',
 		(line) => {
 			expect(issue_handoff_filing.with_label([RUN_LANE], handed(line))).toStrictEqual([
@@ -53,13 +59,37 @@ describe('issue_handoff_filing.with_label — a handed-off implementing run', ()
 	})
 })
 
+describe('issue_handoff_filing.typed_problem — a typed handoff:implementing label', () => {
+	const typed = [HANDOFF_IMPLEMENTING_LABEL]
+
+	it.each([
+		[KICKOFF_NEW, handed(KICKOFF_NEW)],
+		[NUMBERED_NAME, handed(NUMBERED_LINE)],
+		[NO_MARK_NAME, { JOSH_HANDOFF_KEYWORD: FULLRUN_NEW }],
+		[NO_HANDOFF_NAME, {}],
+	])('names the reason and the fix for %s', (_name, environment) => {
+		const problem = issue_handoff_filing.typed_problem(typed, environment)
+
+		expect(problem).toContain(HANDOFF_IMPLEMENTING_LABEL)
+		expect(problem).toContain('drop the label and rerun')
+	})
+
+	it.each([FULLRUN_NEW, HALFRUN_NEW, PRRUN_NEW])('accepts it from a %s child', (line) => {
+		expect(issue_handoff_filing.typed_problem(typed, handed(line))).toBeUndefined()
+	})
+
+	it.each([[undefined], [[RUN_LANE]]])('accepts a filing without it (%j)', (labels) => {
+		expect(issue_handoff_filing.typed_problem(labels, handed(KICKOFF_NEW))).toBeUndefined()
+	})
+})
+
 describe('issue_handoff_filing.with_label — every other filing is judged as before', () => {
 	it.each([
 		[KICKOFF_NEW, handed(KICKOFF_NEW)],
-		['a numbered fullrun', handed('fullrun 9142')],
+		[NUMBERED_NAME, handed(NUMBERED_LINE)],
 		['a bare keyword', handed('fullrun')],
-		['a line without the hand-off mark', { JOSH_HANDOFF_KEYWORD: FULLRUN_NEW }],
-		['no hand-off', {}],
+		[NO_MARK_NAME, { JOSH_HANDOFF_KEYWORD: FULLRUN_NEW }],
+		[NO_HANDOFF_NAME, {}],
 	])('leaves the labels alone for %s', (_name, environment) => {
 		const labels = [RUN_LANE]
 
