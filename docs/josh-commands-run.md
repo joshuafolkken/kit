@@ -555,7 +555,9 @@ It runs `run:hold`, `cost --cut` (skipped in a lane child), `run:prep` and `run:
 
 `--adopt` claims by `run:hold --adopt <N>` instead — a `new` run's bare hold re-keyed to the Issue it filed; `none` or `busy` stops as a held tree does.
 
-After the budget and before the reads, the entry synchronizes the tree (skipped in a lane child): `stash:push "<command> [new] #<N>: pre-existing changes"`, `main:sync` (primary checkout) or `main:merge` (linked), then `stash:pop` after `stashed`. A failed step exits non-zero, keeps and names the stash, releases the hold and sends the `confirmation` Telegram.
+After the budget and before the reads, the entry synchronizes the tree: `stash:push "<command> [new] #<N>: pre-existing changes"`, `main:sync` (primary checkout) or `main:merge` (linked), then `stash:pop` after `stashed`. A failed step exits non-zero, keeps and names the stash, releases the hold and sends the `confirmation` Telegram.
+
+A lane child fetches the default branch and, only when behind `origin/<default>`, runs `main:merge` without a stash; a level one runs nothing. Its failed fetch or merge stops the same way, with nothing stashed.
 
 After `main:sync` and a clean `stash:pop`, the entry switches to the issue's branch `<N>-<slug>` (`check_and_create_branch`), so `review:selfcheck` and `preflight:check` find the issue. A failure only warns.
 
