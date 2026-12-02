@@ -45,12 +45,28 @@ function ports_of(drawer: Drawer): DrawPorts {
 	return { ...board, ...rebuilt(structuredClone(setting_of(board)), sink, ports.link) }
 }
 
-function drawn_by(drawer: Drawer, state: BoardState, second: number): BoardState {
+function drawn_through(ports: DrawPorts, state: BoardState, second: number): BoardState {
 	const active = second === 0 ? [] : RUNNING
 	const run_layout = { ...layout_for(state, LOCAL, START), active }
 	const now_ms = START + second * SECOND
 
-	return drawn_from(state, LOCAL, { ports: ports_of(drawer), now_ms }, run_layout)
+	return drawn_from(state, LOCAL, { ports, now_ms }, run_layout)
+}
+
+function drawn_by(drawer: Drawer, state: BoardState, second: number): BoardState {
+	return drawn_through(ports_of(drawer), state, second)
+}
+
+// The links a click opens on the frame `drawer` draws over the round the notice sounds on.
+function link_hits_of(drawer: Drawer): Array<string> {
+	const planned = { ...FRESH_STATE, plan: plan_titled('a'), run_started_ms: LOCAL.started_ms }
+	const ports = ports_of(drawer)
+
+	drawn_through(ports, drawn_by('board', planned, 0), 1)
+
+	return (ports.hits?.current.hits ?? [])
+		.map((hit) => hit.action)
+		.filter((action) => action.startsWith('https://'))
 }
 
 // The events the theme run is told of over the seconds `drawers` draw in turn after the base frame,
@@ -89,6 +105,13 @@ describe('run_board_tick_draw typing across the board and its worker', () => {
 			new Set(['notice', 'row', 'progress']),
 		)
 		expect(new Set(rows).size).toBe(rows.length)
+	})
+
+	it('gives a base the worker drew the link click spans of the board drawing it itself', () => {
+		const board = link_hits_of('board')
+
+		expect(board).not.toStrictEqual([])
+		expect(link_hits_of('worker')).toStrictEqual(board)
 	})
 
 	it('raises one event per row on either thread alone', () => {
