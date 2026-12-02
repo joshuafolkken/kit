@@ -32,8 +32,8 @@ interface WipPorts {
 	resolve: (reference: string) => Promise<string | undefined>
 	// Writes `row` into the Issue's body; the problem when it could not, `undefined` once it is there.
 	write_row: (issue: string, row: AdoptBranch) => Promise<string | undefined>
-	// The session's held wip branches with their takers, merged into every successful environment.
-	held?: () => Promise<Readonly<Record<string, string>>>
+	// `--held`'s branches with their takers, merged into every successful environment; a refusal stops it.
+	held?: () => Promise<WipEnvironment>
 }
 
 // The commit `reference` names, or `undefined` when it names none.
@@ -134,13 +134,18 @@ async function row_environment_of(handoff: WipHandoff, ports: WipPorts): Promise
 	return await placed({ branch, sha }, target, ports)
 }
 
-// The child's extra environment: `--wip`'s row, then the held wip branches (`run-handoff-held-wip.ts`).
+// The child's extra environment: `--held`'s branches (`run-handoff-held-wip.ts`), read first so a refused
+// `--held` writes no `--wip` row into an Issue, then `--wip`'s row.
 async function environment_of(handoff: WipHandoff, ports: WipPorts): Promise<WipEnvironment> {
+	const held = ports.held === undefined ? { environment: {} } : await ports.held()
+
+	if ('problem' in held) return held
+
 	const row = await row_environment_of(handoff, ports)
 
-	if ('problem' in row || ports.held === undefined) return row
+	if ('problem' in row) return row
 
-	return { environment: { ...row.environment, ...(await ports.held()) } }
+	return { environment: { ...row.environment, ...held.environment } }
 }
 
 function with_environment(
@@ -164,4 +169,5 @@ const run_handoff_wip = {
 	write_row,
 }
 
+export type { WipEnvironment }
 export { run_handoff_wip }

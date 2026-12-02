@@ -4,59 +4,80 @@ import { git_spawn } from '#scripts/git/git-spawn'
 import { describe, expect, it, vi } from 'vitest'
 import { run_handoff_held_wip, type HeldPorts } from './run-handoff-held-wip'
 
-// joshuafolkken/kit#9304: a `new` hand-off carries the session's unlanded wip branches with their takers.
+// joshuafolkken/kit#9304: a `new` hand-off carries the unlanded wip branches `--held` names, with takers.
 
 const KEY = 'JOSH_HANDOFF_HELD_WIP'
 const NEW_LINE = 'kickoff new'
+const NAMED = ['wip/a', 'wip/b', 'wip/c']
+const SHAS: Readonly<Record<string, string>> = { 'wip/a': 'a1', 'wip/b': 'b1', 'wip/c': 'c1' }
 
 function ports(landed: ReadonlyArray<string> = []): HeldPorts {
 	return {
-		list_branches: async () => [
-			{ branch: 'wip/a', sha: 'a1' },
-			{ branch: 'wip/b', sha: 'b1' },
-			{ branch: 'wip/c', sha: 'c1' },
-		],
+		resolve: async (reference) => SHAS[reference],
 		is_landed: async (sha) => landed.includes(sha),
 		taker_of: async (branch) => (branch === 'wip/a' ? '9216' : undefined),
 	}
 }
 
 describe('run_handoff_held_wip.environment_of', () => {
-	it('hands down every unlanded branch with its taker on a new line', async () => {
-		const result = await run_handoff_held_wip.environment_of({ line: NEW_LINE }, ports())
-
-		expect(result).toStrictEqual({ [KEY]: 'wip/a#9216 wip/b wip/c' })
-	})
-
-	it('leaves out landed branches and the one --wip names', async () => {
-		const handoff = { line: NEW_LINE, wip: 'wip/b' }
-		const result = await run_handoff_held_wip.environment_of(handoff, ports(['c1']))
-
-		expect(result).toStrictEqual({ [KEY]: 'wip/a#9216' })
-	})
-
-	it('hands down nothing once every branch has landed', async () => {
+	it('hands down every unlanded named branch with its taker on a new line', async () => {
 		const result = await run_handoff_held_wip.environment_of(
-			{ line: NEW_LINE },
-			ports(['a1', 'b1', 'c1']),
+			{ line: NEW_LINE, held: NAMED },
+			ports(),
 		)
 
-		expect(result).toStrictEqual({})
+		expect(result).toStrictEqual({ environment: { [KEY]: 'wip/a#9216 wip/b wip/c' } })
 	})
 
-	it('reads no branches on a line naming an Issue', async () => {
-		const fake = { ...ports(), list_branches: vi.fn(ports().list_branches) }
-		const result = await run_handoff_held_wip.environment_of({ line: 'fullrun #42' }, fake)
+	it('reads only the named branches and skips the landed ones', async () => {
+		const fake = { ...ports(['c1']), resolve: vi.fn(ports().resolve) }
+		const handoff = { line: NEW_LINE, held: ['wip/a', 'wip/c'] }
+		const result = await run_handoff_held_wip.environment_of(handoff, fake)
 
-		expect(result).toStrictEqual({})
-		expect(fake.list_branches).not.toHaveBeenCalled()
+		expect(result).toStrictEqual({ environment: { [KEY]: 'wip/a#9216' } })
+		expect(fake.resolve.mock.calls.map(([reference]) => reference)).toStrictEqual([
+			'wip/a',
+			'wip/c',
+		])
+	})
+
+	it('hands down nothing once every named branch has landed', async () => {
+		const handoff = { line: NEW_LINE, held: NAMED }
+		const result = await run_handoff_held_wip.environment_of(handoff, ports(['a1', 'b1', 'c1']))
+
+		expect(result).toStrictEqual({ environment: {} })
+	})
+
+	it('reads nothing without --held', async () => {
+		const fake = { ...ports(), resolve: vi.fn(ports().resolve) }
+		const result = await run_handoff_held_wip.environment_of({ line: NEW_LINE, held: [] }, fake)
+
+		expect(result).toStrictEqual({ environment: {} })
+		expect(fake.resolve).not.toHaveBeenCalled()
+	})
+})
+
+describe('run_handoff_held_wip.environment_of refusals', () => {
+	it('refuses --held on a line naming an Issue', async () => {
+		const fake = { ...ports(), resolve: vi.fn(ports().resolve) }
+		const handoff = { line: 'fullrun #42', held: NAMED }
+		const result = await run_handoff_held_wip.environment_of(handoff, fake)
+
+		expect(result).toStrictEqual({ problem: '--held needs `new` on the line' })
+		expect(fake.resolve).not.toHaveBeenCalled()
+	})
+
+	it('refuses a named branch that names no commit', async () => {
+		const handoff = { line: NEW_LINE, held: ['wip/a', 'wip/gone'] }
+		const result = await run_handoff_held_wip.environment_of(handoff, ports())
+
+		expect(result).toStrictEqual({ problem: '--held: wip/gone names no commit' })
 	})
 })
 
 describe('run_handoff_held_wip.environment_of live ports', () => {
 	const SHA_A = 'a'.repeat(40)
 	const SHA_B = 'b'.repeat(40)
-	const SHA_C = 'c'.repeat(40)
 
 	function taken_by(branch: string): string {
 		if (branch !== 'wip/a') return '[]'
@@ -67,23 +88,24 @@ describe('run_handoff_held_wip.environment_of live ports', () => {
 		])
 	}
 
-	it('reads local wip refs, origin/main ancestry and adopt rows', async () => {
+	it('resolves the named branches, reads origin/main ancestry and adopt rows', async () => {
 		const read = vi
 			.spyOn(git_spawn, 'read')
-			.mockResolvedValue([`wip/a ${SHA_A}`, `wip/b ${SHA_B}`, `wip/c ${SHA_C}`, ''].join('\n'))
-		const ancestor = vi
-			.spyOn(git_ancestor, 'is_ancestor')
-			.mockImplementation(async (sha) => sha === SHA_B)
+			.mockImplementation(async (argv) =>
+				argv.some((token) => token.startsWith('wip/a')) ? SHA_A : SHA_B,
+			)
+		const ancestor = vi.spyOn(git_ancestor, 'is_ancestor').mockResolvedValue(false)
 
 		vi.spyOn(git_gh_issue_list, 'issue_list').mockImplementation(async (options) => ({
 			json: taken_by(options.body_term ?? ''),
 			is_capped: false,
 		}))
 
-		const result = await run_handoff_held_wip.environment_of({ line: NEW_LINE })
+		const handoff = { line: NEW_LINE, held: ['wip/a', 'wip/b'] }
+		const result = await run_handoff_held_wip.environment_of(handoff)
 
-		expect(result).toStrictEqual({ [KEY]: 'wip/a#9216 wip/c' })
-		expect(read.mock.calls[0]?.[0]).toContain('refs/heads/wip/')
+		expect(result).toStrictEqual({ environment: { [KEY]: 'wip/a#9216 wip/b' } })
+		expect(read.mock.calls[0]?.[0]).toContain('rev-parse')
 		expect(ancestor).toHaveBeenCalledWith(SHA_A, 'origin/main')
 	})
 })

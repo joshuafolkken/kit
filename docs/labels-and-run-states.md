@@ -28,7 +28,7 @@ A person starts the Issue with `fullrun` / `prrun` / `halfrun`. No unattended pi
 - Only a person removes it, which hands the Issue back to the backlog; it stays through a stopped run, a merge and a close.
 
 `handoff:implementing` is refused by the same pickups, but runs apply and lift it themselves ([Auto-ok provenance](./how-to/auto-ok-provenance.md)).
-A `new` hand-off from a session holding unlanded `wip/*` branches files blocked by each branch's taker, with `auto-ok` withheld while a branch has none (same page).
+A `new` hand-off naming unlanded `wip/*` branches with `--held` files blocked by each branch's taker, with `auto-ok` withheld while a branch has none (same page).
 
 ## Labels a run applies
 

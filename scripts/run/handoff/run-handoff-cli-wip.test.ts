@@ -3,7 +3,7 @@ import path from 'node:path'
 import { agent_diagnostics } from '#scripts/agent/agent-diagnostics'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { run_handoff_cli } from './run-handoff-cli'
+import { run_handoff_cli, type HandoffPorts } from './run-handoff-cli'
 import { run_handoff_cli_fixture } from './run-handoff-cli-fixture'
 
 // joshuafolkken/kit#9148: `run:handoff --wip <name>` puts the adopt row where the line's Issue gets it.
@@ -13,6 +13,7 @@ const BRIEF_FILE = path.join(make_directory('josh-run-handoff-wip-'), 'brief.md'
 const BRIEF_FLAG = '--brief-file'
 const WIP_FLAG = '--wip'
 const SHA = 'abc1234def'
+const HELD_REFUSED = 'held refused'
 const { fake } = run_handoff_cli_fixture
 
 writeFileSync(BRIEF_FILE, 'Agreed brief')
@@ -64,17 +65,26 @@ describe('run_handoff_cli.run --wip', () => {
 	})
 })
 
-// joshuafolkken/kit#9304: the session's held wip branches reach a `new` child beside `--wip`'s row.
+// joshuafolkken/kit#9304: `--held`'s wip branches reach a `new` child beside `--wip`'s row.
 describe('run_handoff_cli.run with held wip branches', () => {
 	it('hands a new child the held branches beside the row', async () => {
 		const held = { JOSH_HANDOFF_HELD_WIP: 'wip/a#9216' }
-		const { ports, requests } = fake({
-			resolve_commit: async () => SHA,
-			held_wip: async () => held,
-		})
-		const argv = ['fullrun', 'new', BRIEF_FLAG, BRIEF_FILE, WIP_FLAG, 'x']
+		const held_wip = vi.fn<HandoffPorts['held_wip']>(async () => ({ environment: held }))
+		const { ports, requests } = fake({ resolve_commit: async () => SHA, held_wip })
+		const argv = ['fullrun', 'new', BRIEF_FLAG, BRIEF_FILE, WIP_FLAG, 'x', '--held', 'a']
 
 		expect(await run_handoff_cli.run(argv, ports)).toBe(0)
 		expect(requests[0]?.env).toMatchObject({ ...held, JOSH_HANDOFF_WIP: `wip/x@${SHA}` })
+		expect(held_wip.mock.calls[0]?.[0]).toMatchObject({ held: ['wip/a'] })
+	})
+
+	it('launches no child when --held is refused', async () => {
+		const held_wip = vi.fn(async () => ({ problem: HELD_REFUSED }))
+		const { ports, requests, lines } = fake({ held_wip })
+		const argv = ['fullrun', '#42', BRIEF_FLAG, BRIEF_FILE, '--held', 'a']
+
+		expect(await run_handoff_cli.run(argv, ports)).toBe(1)
+		expect(requests).toHaveLength(0)
+		expect(lines.join('\n')).toContain(HELD_REFUSED)
 	})
 })

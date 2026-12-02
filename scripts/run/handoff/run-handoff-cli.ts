@@ -31,7 +31,7 @@ import { run_handoff_release } from './run-handoff-release'
 import { run_handoff_started } from './run-handoff-started'
 import { run_handoff_template } from './run-handoff-template'
 import { run_handoff_tree } from './run-handoff-tree'
-import { run_handoff_wip } from './run-handoff-wip'
+import { run_handoff_wip, type WipEnvironment } from './run-handoff-wip'
 
 // `josh run:handoff <keyword> [N|new ...] --brief-file <path>` — hand a workflow keyword typed in a
 // consultation session to a child session on the kit role profile's model, on the main session's own
@@ -46,7 +46,7 @@ const FAILURE_EXIT_CODE = 1
 const KICKOFF_NEW_LINE = /^kickoff\s+new(?:\s|$)/u
 const CLOSED_NOTE = 'the carry already marks the retrospective as run; nothing is owed'
 const USAGE =
-	'Usage: josh run:handoff kickoff|fullrun|halfrun|prrun [N|new ...] --brief-file <path> [--wip <name>] [--again] | brief-path | retrospective | backlogrun [...]'
+	'Usage: josh run:handoff kickoff|fullrun|halfrun|prrun [N|new ...] --brief-file <path> [--wip <name>] [--held <name>]... [--again] | brief-path | retrospective | backlogrun [...]'
 
 interface HandoffPorts extends LedgerPorts {
 	environment: AgentEnvironment
@@ -80,8 +80,8 @@ interface HandoffPorts extends LedgerPorts {
 	resolve_commit: (reference: string) => Promise<string | undefined>
 	// `--wip` on `#N`: writes the adopt row into #N's body; the problem when it could not.
 	write_adopt_row: (issue: string, row: AdoptBranch) => Promise<string | undefined>
-	// The session's unlanded wip branches with their takers, for a `new` line's filing to wait on.
-	held_wip: (handoff: WorkflowHandoff) => Promise<Readonly<Record<string, string>>>
+	// `--held`'s unlanded wip branches with their takers, for a `new` line's filing to wait on.
+	held_wip: (handoff: WorkflowHandoff) => Promise<WipEnvironment>
 }
 
 interface StartInput {

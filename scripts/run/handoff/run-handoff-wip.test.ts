@@ -61,19 +61,28 @@ describe('run_handoff_wip.environment_of with held wip branches (#9304)', () => 
 	const HELD = { JOSH_HANDOFF_HELD_WIP: 'wip/a#9216 wip/b' }
 
 	it('merges the held branches into the environment without --wip', async () => {
-		const held = vi.fn(async (): Promise<Record<string, string>> => HELD)
+		const held = vi.fn(async () => ({ environment: HELD }))
 		const result = await run_handoff_wip.environment_of({ line: NEW_LINE }, { ...ports(), held })
 
 		expect(result).toStrictEqual({ environment: HELD })
 	})
 
-	it('reads no held branches when --wip is refused', async () => {
-		const held = vi.fn(async (): Promise<Record<string, string>> => HELD)
-		const handoff = { wip: 'wip/x', line: 'kickoff' }
+	it('merges the held branches beside the --wip row', async () => {
+		const held = vi.fn(async () => ({ environment: HELD }))
+		const handoff = { wip: 'wip/x', line: NEW_LINE }
 		const result = await run_handoff_wip.environment_of(handoff, { ...ports(), held })
 
-		expect(result).toStrictEqual({ problem: TARGET_NOTE })
-		expect(held).not.toHaveBeenCalled()
+		expect(result).toStrictEqual({ environment: { JOSH_HANDOFF_WIP: `wip/x@${SHA}`, ...HELD } })
+	})
+
+	it('writes no --wip row into an Issue when --held is refused', async () => {
+		const problem = '--held needs `new` on the line'
+		const fake = { ...ports(), held: async () => ({ problem }) }
+		const handoff = { wip: 'wip/x', line: ISSUE_LINE }
+		const result = await run_handoff_wip.environment_of(handoff, fake)
+
+		expect(result).toStrictEqual({ problem })
+		expect(fake.write_row).not.toHaveBeenCalled()
 	})
 })
 

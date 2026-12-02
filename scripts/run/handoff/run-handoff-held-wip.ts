@@ -1,22 +1,19 @@
-// joshuafolkken/kit#9304: the unfinished `wip/<name>` branches the consultation session holds when it hands
-// a `new` line to a child, each with the open Issue that takes it in — handed down so the child's
-// `issue:file` files its Issue blocked by them (`issue-held-wip.ts`). A branch is held while its tip is
-// not on `origin/main`; the one `--wip` names is the new Issue's own to take in, so it never holds it.
-// The checkout's local `wip/*` refs are the session's: `git:checkpoint` is the only writer of them.
+// joshuafolkken/kit#9304: the unfinished `wip/<name>` branches `run:handoff --held` names on a `new` line,
+// each with the open Issue that takes it in — handed down so the child's `issue:file` files its Issue
+// blocked by them (`issue-held-wip.ts`). A branch is held while its tip is not on `origin/main`. Only the
+// named branches are read: local `wip/*` refs are shared by every worktree and never pruned, so no ref
+// tells this session's branches apart.
 
 import { git_gh_issue_list, MAX_SCANNED } from '#scripts/gh/git-gh-issue-list'
 import { git_ancestor } from '#scripts/git/git-ancestor'
-import { git_spawn } from '#scripts/git/git-spawn'
 import { issue_body_adopt_branch } from '#scripts/issue/issue-body-adopt-branch'
 import { issue_held_wip, type HeldWip } from '#scripts/issue/issue-held-wip'
 import { json_value } from '#scripts/lib/json-value'
-import { run_handoff_wip } from './run-handoff-wip'
+import { run_handoff_wip, type WipEnvironment } from './run-handoff-wip'
 
 const LANDED_BASE = 'origin/main'
-const WIP_REFS = 'refs/heads/wip/'
-const REF_FORMAT = '--format=%(refname:short) %(objectname)'
-const NEWLINE = '\n'
-const FIELD_SEPARATOR = ' '
+const HELD_FLAG = '--held'
+const NEW_NOTE = `${HELD_FLAG} needs \`new\` on the line`
 
 interface LocalBranch {
 	branch: string
@@ -24,8 +21,8 @@ interface LocalBranch {
 }
 
 interface HeldPorts {
-	// Every local `wip/*` branch with its tip.
-	list_branches: () => Promise<ReadonlyArray<LocalBranch>>
+	// The commit `reference` names, or `undefined` when it names none.
+	resolve: (reference: string) => Promise<string | undefined>
 	is_landed: (sha: string) => Promise<boolean>
 	// The open Issue whose adopt row names the branch, or `undefined`.
 	taker_of: (branch: string) => Promise<string | undefined>
@@ -33,20 +30,8 @@ interface HeldPorts {
 
 // The hand-off as the hold reads it.
 interface HeldHandoff {
-	wip?: string | undefined
+	held?: ReadonlyArray<string> | undefined
 	line: string
-}
-
-function branch_of(text: string): LocalBranch | undefined {
-	const [branch, sha] = text.trim().split(FIELD_SEPARATOR)
-
-	return branch === undefined || sha === undefined ? undefined : { branch, sha }
-}
-
-async function list_branches(): Promise<ReadonlyArray<LocalBranch>> {
-	const text = await git_spawn.read(['for-each-ref', REF_FORMAT, WIP_REFS])
-
-	return text.split(NEWLINE).flatMap((line) => branch_of(line) ?? [])
 }
 
 async function is_landed(sha: string): Promise<boolean> {
@@ -71,34 +56,55 @@ async function taker_of(branch: string): Promise<string | undefined> {
 	return rows.map((row) => number_of(row, branch)).find((issue) => issue !== undefined)
 }
 
-const LIVE_PORTS: HeldPorts = { list_branches, is_landed, taker_of }
+const LIVE_PORTS: HeldPorts = { resolve: run_handoff_wip.resolve_commit, is_landed, taker_of }
 
-async function unlanded(handoff: HeldHandoff, ports: HeldPorts): Promise<ReadonlyArray<string>> {
-	const branches = await ports.list_branches()
-	const own = branches.filter((entry) => entry.branch !== handoff.wip)
-	const landed = await Promise.all(own.map(async (entry) => await ports.is_landed(entry.sha)))
+// The branch with its taker while its tip is not on `origin/main`; `undefined` once it has landed.
+async function held_of(entry: LocalBranch, ports: HeldPorts): Promise<HeldWip | undefined> {
+	if (await ports.is_landed(entry.sha)) return undefined
+	const taker = await ports.taker_of(entry.branch)
 
-	return own.filter((_entry, index) => landed[index] !== true).map((entry) => entry.branch)
+	return taker === undefined ? { branch: entry.branch } : { branch: entry.branch, taker }
 }
 
-async function held_of(branch: string, ports: HeldPorts): Promise<HeldWip> {
-	const taker = await ports.taker_of(branch)
+function environment_from(held: ReadonlyArray<HeldWip>): WipEnvironment {
+	if (held.length === 0) return { environment: {} }
 
-	return taker === undefined ? { branch } : { branch, taker }
+	return { environment: { [issue_held_wip.ENVIRONMENT_KEY]: issue_held_wip.to_environment(held) } }
 }
 
-// The child's extra environment: the held branches on a `new` line, none otherwise.
+// The named branches' environment; the first branch naming no commit is refused.
+async function named_environment(
+	names: ReadonlyArray<string>,
+	ports: HeldPorts,
+): Promise<WipEnvironment> {
+	const shas = await Promise.all(names.map(async (branch) => await ports.resolve(branch)))
+	const missing = names.find((_branch, index) => shas[index] === undefined)
+
+	if (missing !== undefined) return { problem: `${HELD_FLAG}: ${missing} names no commit` }
+
+	const branches = names.flatMap((branch, index): ReadonlyArray<LocalBranch> => {
+		const sha = shas[index]
+
+		return sha === undefined ? [] : [{ branch, sha }]
+	})
+	const held = await Promise.all(branches.map(async (entry) => await held_of(entry, ports)))
+
+	return environment_from(held.filter((entry) => entry !== undefined))
+}
+
+// The child's extra environment: the unlanded named branches with their takers; none without `--held`.
+// `--held` on a line that files no new Issue, or a branch naming no commit, is refused before any child.
 async function environment_of(
 	handoff: HeldHandoff,
 	ports: HeldPorts = LIVE_PORTS,
-): Promise<Readonly<Record<string, string>>> {
-	if (!run_handoff_wip.is_new_line(handoff.line)) return {}
-	const branches = await unlanded(handoff, ports)
-	const held = await Promise.all(branches.map(async (branch) => await held_of(branch, ports)))
+): Promise<WipEnvironment> {
+	const names = handoff.held ?? []
 
-	if (held.length === 0) return {}
+	if (names.length === 0) return { environment: {} }
 
-	return { [issue_held_wip.ENVIRONMENT_KEY]: issue_held_wip.to_environment(held) }
+	if (!run_handoff_wip.is_new_line(handoff.line)) return { problem: NEW_NOTE }
+
+	return await named_environment(names, ports)
 }
 
 const run_handoff_held_wip = { environment_of }
