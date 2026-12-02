@@ -181,7 +181,7 @@ A theme's sounds are rendered once and kept: WAV files in `~/.claude/josh/sounds
 
 Each is named by its definition and a digest of the code that renders it: an unchanged sound is reused after a restart or a reload, an edited one renders anew.
 
-A live terminal board shows a centered `◇ reading the board…` box from taking the screen until its first frame. In a browser the board starts after the splash, with its first round already there, so that frame covers the box at once; `board:replay` writes it in the first frame's beat, which covers it.
+A live board shows a centered `◇ reading the board…` box, its cursor hidden, until its first frame: a terminal from taking the screen, a browser from the splash's dismissal. `board:replay` writes it in the first frame's beat, which covers it.
 
 A theme's first showing — the start or a switch — renders whatever of its sounds is missing under a centered `♪ preparing sound…` mark, in the same box; a row of a new length later renders in its own frame, unmarked.
 

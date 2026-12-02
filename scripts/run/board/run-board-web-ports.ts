@@ -213,6 +213,16 @@ const FIXED = {
 	color_depth: () => run_board_paint.RGB_COLOR_DEPTH,
 } satisfies Partial<BoardPorts>
 
+// The page's terminal as the board's screen: what it writes to, and its size.
+function screen_ports_of(page: Page): Pick<BoardPorts, 'write' | 'size'> {
+	return {
+		write: (bytes) => {
+			page.terminal.write(bytes)
+		},
+		size: () => ({ columns: page.terminal.cols, rows: page.terminal.rows }),
+	}
+}
+
 // The board's ports in the page, starting in `theme`.
 function ports_of(board: WebBoard, theme: Theme | undefined): BoardPorts {
 	const { page, hello, rounds } = board
@@ -223,10 +233,7 @@ function ports_of(board: WebBoard, theme: Theme | undefined): BoardPorts {
 		...FIXED,
 		now: Date.now,
 		gather: rounds.gather,
-		write: (bytes) => {
-			page.terminal.write(bytes)
-		},
-		size: () => ({ columns: page.terminal.cols, rows: page.terminal.rows }),
+		...screen_ports_of(page),
 		keys: keys_of(board),
 		icons: run_board_icons.following(launch.icons, launched, theme),
 		...sounds_of(theme),
@@ -236,7 +243,7 @@ function ports_of(board: WebBoard, theme: Theme | undefined): BoardPorts {
 	}
 }
 
-const run_board_web_ports = { ports_of }
+const run_board_web_ports = { ports_of, screen_ports_of }
 
 export { run_board_web_ports }
 export type { Page, PageStats, PageTerminal, Pressed, WebBoard }

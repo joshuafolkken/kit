@@ -425,6 +425,6 @@ async function watch(board: BoardPorts, theme: Theme | undefined, failed?: Faile
 	}
 }
 
-const run_board_live = { BASE_THEME, footer_of, plain_of, trill_of, typed_end_of, watch }
+const run_board_live = { BASE_THEME, entered, footer_of, plain_of, trill_of, typed_end_of, watch }
 
 export { run_board_live }
