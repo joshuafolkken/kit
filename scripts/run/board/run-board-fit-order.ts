@@ -1,5 +1,6 @@
 // The order a `run:board` frame's issue rows, empty lane seats and left headings give way in a short
-// pane (`run-board-fit.ts`): the rows by stage, each stage from its oldest row, an open section's last
+// pane (`run-board-fit.ts`): the rows by stage, each stage from its oldest row, an open section's — and
+// the findings' notes' — last
 // `ROW_FLOOR` only once every empty lane seat, every folded heading and every open section's heading
 // drawn with no row has gone, the lowest of those headings first — the lanes' rows and heading in their
 // own place all along.
@@ -100,6 +101,11 @@ function is_staying(part: Keyed): boolean {
 	return part.key === 'lanes'
 }
 
+// How many of a section's `count` rows it gives up before its last `ROW_FLOOR`.
+function above_count(count: number): number {
+	return Math.max(0, count - ROW_FLOOR)
+}
+
 // The rows of `rows`, in the order they give way, that each section but the lanes' gives up before
 // its last `ROW_FLOOR`.
 function above_floor<Line>(
@@ -112,7 +118,7 @@ function above_floor<Line>(
 			.flatMap((section) => {
 				const own = rows.filter((row) => section.lines.includes(row))
 
-				return own.slice(0, Math.max(0, own.length - ROW_FLOOR))
+				return own.slice(0, above_count(own.length))
 			}),
 	)
 }
@@ -145,6 +151,7 @@ function empties_yielding<
 const run_board_fit_order = {
 	ROW_FLOOR,
 	SETTLED_STAGES,
+	above_count,
 	above_floor,
 	empties_yielding,
 	folds_yielding,

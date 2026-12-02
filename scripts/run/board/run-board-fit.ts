@@ -16,7 +16,7 @@ import { run_board_labels } from './run-board-labels'
 // how far it is — is what scrolls off. So the parts below it give way instead, least wanted first
 // (joshuafolkken/kit#4099, joshuafolkken/kit#9228): the footer, the legend, each open section's rows
 // but the lanes' in the order below down to its last `ROW_FLOOR` (`run-board-fit-order.ts`), the
-// empty lane seats' reasons from the last, the folded headings from the lowest — the lanes' stays —
+// findings' notes among them down to theirs, the empty lane seats' reasons from the last, the folded headings from the lowest — the lanes' stays —
 // with their rows counted on the plan's `more N`, the open sections' headings drawn with no row
 // (`⌛ queued 0`) from the lowest, then the rest in this order: the finished and the 🔗 waiting rows
 // under the notes, the processes — their details, then the section whole — the rows not yet started,
@@ -34,6 +34,7 @@ const { height_of, heights, width_of } = run_board_fit_measure
 const { headed, joined, piece_of } = run_board_fit_piece
 const {
 	SETTLED_STAGES,
+	above_count,
 	above_floor,
 	empties_yielding,
 	folds_yielding,
@@ -56,8 +57,9 @@ interface FoldedHead {
 	folded: Foldable
 }
 
-// One thing that gives way: a part as a whole, the processes' details, one note (the oldest shown),
-// one issue row, a folded heading, or the headings left.
+// One thing that gives way: a part as a whole, the processes' details, one note (the oldest shown;
+// `early_note` while more than the findings' last `ROW_FLOOR` are left), one issue row, a folded
+// heading, or the headings left.
 type Yielder =
 	| FoldedHead
 	| HeadStage
@@ -68,6 +70,7 @@ type Yielder =
 	| 'footer'
 	| 'legend'
 	| 'details'
+	| 'early_note'
 	| 'note'
 	| PlanLine
 
@@ -267,13 +270,21 @@ function folds_of(parts: FrameParts): Array<FoldedHead> {
 	return heads.map((folded) => ({ folded }))
 }
 
+// The notes from the oldest shown: those above the findings' last `ROW_FLOOR` give way with the open
+// sections' rows above theirs.
+function notes_yielding(notes: NotesPart): Array<Yielder> {
+	const early = above_count(notes.lines.length)
+
+	return notes.lines.map((_, index): Yielder => (index < early ? 'early_note' : 'note'))
+}
+
 // What gives way after the footer and the legend, in the order it does: the finished and 🔗 waiting
 // rows under the notes, the processes — their details, then the section whole — before the queued
 // rows, the notes, the rows of the decision stage, the throughput rows, the usage gauges, the rest of
 // the rows above them, the headings left where somebody is thanked, and the thanks last of all.
 function settled_order(parts: FrameParts): Array<Yielder> {
 	const [plan, below] = [lines_of(parts.plan), lines_of(parts.below)]
-	const notes = parts.notes.lines.map((): Yielder => 'note')
+	const notes = notes_yielding(parts.notes)
 
 	return [
 		...rows_yielding(below, SETTLED_STAGES),
@@ -299,12 +310,16 @@ function is_fold(item: Yielder): item is FoldedHead {
 }
 
 // Everything that gives way, in the order it does: the footer and the legend, each open section's
-// rows down to its last `ROW_FLOOR` in the order they give way, the empty lane seats from the last —
+// rows down to its last `ROW_FLOOR` in the order they give way — the findings' notes down to theirs
+// among them — the empty lane seats from the last —
 // an open section's rows are kept over them — the folded headings from the lowest, the open sections'
 // headings drawn with no row from the lowest, then the rest in the order it gives way.
 function order_of(parts: FrameParts): Array<Yielder> {
 	const rest = settled_order(parts)
-	const above: ReadonlySet<Yielder> = above_floor(rest.filter(is_line), sections_of(parts))
+	const above: ReadonlySet<Yielder> = new Set([
+		...above_floor(rest.filter(is_line), sections_of(parts)),
+		'early_note',
+	])
 
 	return [
 		'footer',
@@ -330,7 +345,7 @@ function cut_of(order: ReadonlyArray<Yielder>, count: number): Cut {
 		footer: gone.includes('footer'),
 		legend: gone.includes('legend'),
 		details: gone.includes('details'),
-		notes: gone.filter((item) => item === 'note').length,
+		notes: gone.filter((item) => item === 'note' || item === 'early_note').length,
 		rows: new Set(gone.filter((item) => is_line(item))),
 		folds: new Set(gone.filter((item) => is_fold(item)).map((item) => item.folded)),
 	}
