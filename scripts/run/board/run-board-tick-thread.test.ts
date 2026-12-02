@@ -20,6 +20,7 @@ const { LOCAL, START, harness } = run_board_fixture
 const { view_of } = run_board_draw_ask
 const SECOND_MS = 1000
 const INTO_SECOND_MS = 5
+const FRAME_MS = 10
 const AHEAD_TEXT = 'the base drawn ahead\n'
 const SIZE = { rows: 60, columns: 140 }
 
@@ -173,11 +174,19 @@ describe('run_board_tick_thread.remote, demo mode', () => {
 		// Demo mode as the draw ports read it (`run-board-tick-draw.ts` → `demo_of`).
 		const ports = { ...remote.ports, demo: { value: 'wopr' as const, effect: 'q IDLE' } }
 
+		// A frame drawn in the window open at the ask: read at the ask the window is still open and says
+		// none; read at the second the base shows, it is a second old and says its rate.
+		run_board_timing_frames.reset_live()
+		run_board_timing_frames.spanned(START, FRAME_MS)
+
 		await remote.tick(run_board_tick.FRESH_STATE, ports)
 		const [ask] = remote.worker.asks
 
-		expect(ask?.frame_stat).toBe(run_board_timing_frames.live_text(START))
+		expect(ask?.frame_stat).toBe('-- fps · frame -- ms')
 		expect(ask?.at_ms).toBe(START + SECOND_MS)
+		expect(run_board_timing_frames.live_text(START + SECOND_MS)).toBe(
+			'62 fps · 1 drawn · frame 10.0 ms (max 10.0)',
+		)
 	})
 })
 
