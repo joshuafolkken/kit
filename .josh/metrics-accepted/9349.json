@@ -1,0 +1,7 @@
+{
+	"growth": {
+		"scripts.code_lines": 274
+	},
+	"reason": "Installable PWA for the served board: dependency-free PNG icon encoder, manifest/favicon routes and build-time icon placement (#9349)",
+	"date": "2026-12-02"
+}

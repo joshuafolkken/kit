@@ -1,6 +1,7 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { run_board_serve_icons } from '#scripts/run/board/run-board-serve-icons'
 import { run_board_sound_sources } from '#scripts/run/board/run-board-sound-sources'
 import { build, type OnResolveArgs } from 'esbuild'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -13,6 +14,7 @@ const { BOARD_DIR, node_boundary, resolved } = board_web_boundary
 const BOARD_FILE = path.join(BOARD_DIR, 'run-board-paint.ts')
 const OUTSIDE_FILE = path.join(BOARD_DIR, '..', '..', 'lib', 'home-tilde.ts')
 const made: Array<string> = []
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 
 function import_of(specifier: string, importer: string): Pick<OnResolveArgs, 'importer' | 'path'> {
 	return { path: specifier, importer }
@@ -64,9 +66,26 @@ describe('build_board_web', () => {
 		made.push(directory)
 
 		const files = await build_board_web(directory, new Map())
-		const text = files.map((file) => file.text).join('')
+		const text = files.map((file) => Buffer.from(file.contents).toString()).join('')
 
 		expect(text).toContain(run_board_sound_sources.digest())
+	})
+
+	it('places every icon beside the bundle as a PNG', async () => {
+		const directory = await mkdtemp(path.join(tmpdir(), 'board-web-icons-'))
+
+		made.push(directory)
+
+		const files = await build_board_web(directory, new Map())
+		const icons = files.filter((file) => file.path.endsWith('.png'))
+
+		expect(icons.map((file) => file.path)).toStrictEqual(
+			run_board_serve_icons.ICONS.map((icon) => path.join(directory, `${icon.stem}.png`)),
+		)
+
+		for (const icon of icons) {
+			expect(Buffer.from(icon.contents).subarray(0, 8)).toStrictEqual(PNG_SIGNATURE)
+		}
 	})
 })
 
