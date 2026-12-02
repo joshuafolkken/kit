@@ -327,7 +327,7 @@ const WORKFLOW_COMMANDS: Record<string, CommandEntry> = {
 		description: 'Print the standing part of a no-filing producer brief for wip/<name>',
 		category: 'Workflow',
 		reference: [
-			'<name> [--tests-now-quote <words> | --finish-quote <words> [--carry]]',
+			'<name> [--tests-now-quote <words> | --finish-quote <words>]',
 			'automation',
 			['none'],
 		],
@@ -348,12 +348,7 @@ const WORKFLOW_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: ['--finish-quote <words>'],
 					description:
-						"the user's own words calling for the finish; anything else is refused. Without --carry the finish hands the branch over unverified.",
-				},
-				{
-					names: ['--carry'],
-					description:
-						'after --finish-quote: the finish runs the whole-tree gate and the review and records the verdict for the run.',
+						"the user's own words calling for the finish; anything else is refused. The finish runs the whole-tree gate and the review and records the verdict for the run.",
 				},
 			],
 		},
