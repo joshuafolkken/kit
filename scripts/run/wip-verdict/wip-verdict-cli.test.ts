@@ -69,6 +69,8 @@ describe('wip_verdict_cli.run — every verdict stands', () => {
 			gate: { taken_at: TAKEN_AT, checks: ['lint'] },
 			review: { rounds: 2, findings: [FINDING] },
 			created_at: expect.any(String),
+			base: undefined,
+			files: GATE_TREE.files,
 		})
 		expect(run_handoff_wip.resolve_commit).toHaveBeenCalledWith('refs/heads/wip/x')
 	})
