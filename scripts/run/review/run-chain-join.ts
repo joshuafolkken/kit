@@ -1,4 +1,5 @@
 import { shell_quote } from '#scripts/lib/shell-quote'
+import { review_lane_handover } from '#scripts/review/review-lane-handover'
 import { review_record_cli } from '#scripts/review/review-record-cli'
 import { review_record_slot } from '#scripts/review/review-record-slot'
 import { run_ship_review } from '#scripts/run/ship/run-ship-review'
@@ -102,11 +103,29 @@ function join_mode(is_fixing: boolean, title: string | undefined): ReadonlyArray
 	]
 }
 
+// A lane child whose round 1 is attested has no review to join: its next step is the ship's, which a
+// rerun of this half never reaches (joshuafolkken/kit#9339). No command runs; the hold is the check.
+async function handover_hold(issue: string): Promise<HoldStop | undefined> {
+	const target = Number(issue)
+
+	if (!(await review_lane_handover.is_reopen_refused(target))) return undefined
+
+	return { notice: review_lane_handover.refusal(target), next: () => run_chain.HANDOVER_NEXT }
+}
+
+const HANDOVER_STAGE: ChainStage = {
+	name: 'handover',
+	argv: [],
+	next: () => run_chain.HANDOVER_NEXT,
+	hold: handover_hold,
+}
+
 // Printed resumptions preserve the selected mode and quote the title as one shell word.
 function join_stages(issue: string, is_fixing: boolean, title?: string): ReadonlyArray<ChainStage> {
 	const mode = join_mode(is_fixing, title)
 
 	return [
+		HANDOVER_STAGE,
 		{
 			name: RUN_REVIEW,
 			argv: [RUN_REVIEW, JOIN, ...(is_fixing ? [FIXING] : [])],
