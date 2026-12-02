@@ -14,8 +14,10 @@ import { review_record_cli } from '#scripts/review/review-record-cli'
 import { review_reviewed_tree } from '#scripts/review/review-reviewed-tree'
 import { review_round_one_blobs } from '#scripts/review/review-round-one-blobs'
 import { review_stamps } from '#scripts/review/review-stamps'
+import { run_ship_body_draft } from '#scripts/run/ship/run-ship-body-draft'
 import { wip_verdict_here } from './wip-verdict-here'
-import { wip_verdict_record, type VerdictRead, type VerdictRecord } from './wip-verdict-record'
+import { wip_verdict_moved, type Crossing } from './wip-verdict-moved'
+import { wip_verdict_record, type VerdictIdentity, type VerdictRecord } from './wip-verdict-record'
 
 const SUCCESS = 0
 const VOUCHED = 'nothing to carry — this worktree already has a carried or attested review'
@@ -24,13 +26,38 @@ const RECORDED = 'the issue already has a review record'
 const REFUSED = 'review:record refused the recorded findings'
 const UNWRITTEN = 'the reviewed tree could not be recorded'
 
-// The record for this tree, once this worktree's tree, inputs and branch all agree with it.
-async function matched(branch: string): Promise<VerdictRead> {
+interface Match {
+	record: VerdictRecord
+	crossing?: Crossing | undefined
+}
+
+type MatchRead = Match | { miss: string }
+
+// The record for this exact tree, else the branch's newest record measured across a `main` merge
+// (joshuafolkken/kit#9302). Both need this worktree's inputs to be the recorded ones.
+async function found_for(identity: VerdictIdentity): Promise<MatchRead> {
+	const exact = wip_verdict_record.read(identity)
+
+	if ('record' in exact) return exact
+
+	const latest = wip_verdict_record.latest_for(identity.branch)
+
+	if (latest?.inputs !== identity.inputs) return exact
+
+	const crossed = await wip_verdict_moved.cross(latest, identity.tree)
+
+	if ('miss' in crossed) return { miss: `${exact.miss}; across main: ${crossed.miss}` }
+
+	return { record: latest, crossing: crossed.crossing }
+}
+
+// The record for this tree, once this worktree's inputs and branch agree with it.
+async function matched(branch: string): Promise<MatchRead> {
 	const here = await wip_verdict_here.read_identity(branch)
 
 	if ('miss' in here) return here
 
-	const found = wip_verdict_record.read(here.identity)
+	const found = await found_for(here.identity)
 
 	if ('miss' in found) return found
 
@@ -84,28 +111,52 @@ function mark_carried(checkout: ReviewCheckout): void {
 }
 
 // The old reviewed-tree record goes first: `record` swallows a failed write, and the mark must not name
-// the record an earlier run left.
-async function write_stamps(record: VerdictRecord): Promise<void> {
+// the record an earlier run left. Across a merge only the untouched checks go green, and no whole-gate
+// stamp is written: the gate runs, re-running the touched checks and every check with no declared inputs.
+async function write_stamps({ record, crossing }: Match): Promise<void> {
 	const tree = await gate_tree.read_gate_tree()
 	const { files, base } = tree
 	const blobs = review_round_one_blobs.capture(Object.keys(files))
+	const rerun = crossing?.rerun ?? []
 
 	review_stamps.reviewed_stamp.remove()
 	await review_reviewed_tree.record()
 	review_stamps.round_one_stamp.write(files, { base, blobs })
-	check_reuse.write_green_labels(record.gate.checks, tree)
-	review_stamps.gate_stamp.write(files, { base })
+	check_reuse.write_green_labels(
+		record.gate.checks.filter((label) => !rerun.includes(label)),
+		tree,
+	)
+	if (crossing === undefined) review_stamps.gate_stamp.write(files, { base })
+}
+
+function listed(labels: ReadonlyArray<string>): string {
+	return labels.length === 0 ? 'none' : labels.join(', ')
+}
+
+// What was not checked again and why, for the run output and the pull request (ac-250110ad).
+function summary({ record, crossing }: Match): string {
+	const tree = wip_verdict_record.short(record.tree)
+
+	if (crossing === undefined) return `reused tree ${tree} (gate + review rounds)`
+
+	const skipped = record.gate.checks.filter((label) => !crossing.rerun.includes(label))
+
+	return [
+		`reused tree ${tree} across a main merge of ${String(crossing.moved.length)} files (review rounds)`,
+		`skipped: ${listed(skipped)} (no input moved)`,
+		`re-run: ${listed(crossing.rerun)} (an input moved) and every check with no declared inputs`,
+	].join(' — ')
 }
 
 // The mark that makes the review reusable is written after every record it stands on, so a failure
 // before it skips no review. A brief's pointer goes after the mark, which is inert beside it: dropped
 // first, a failure would leave neither, and the attestation check would require nothing.
-async function write_carry(checkout: ReviewCheckout, record: VerdictRecord): Promise<string> {
-	await write_stamps(record)
+async function write_carry(checkout: ReviewCheckout, match: Match): Promise<string> {
+	await write_stamps(match)
 	mark_carried(checkout)
 	review_attest.drop_code(checkout.root)
 
-	return `reused tree ${wip_verdict_record.short(record.tree)} (gate + review rounds)`
+	return summary(match)
 }
 
 async function carried(issue: string, branch: string): Promise<string> {
@@ -122,9 +173,7 @@ async function carried(issue: string, branch: string): Promise<string> {
 		? await brief_refusal(checkout, issue, found.record)
 		: await record_review(issue, found.record)
 
-	return refusal === undefined
-		? await write_carry(checkout, found.record)
-		: `not reused — ${refusal}`
+	return refusal === undefined ? await write_carry(checkout, found) : `not reused — ${refusal}`
 }
 
 async function outcome(issue: string, branch: string): Promise<string> {
@@ -135,8 +184,21 @@ async function outcome(issue: string, branch: string): Promise<string> {
 	}
 }
 
+// The line lands in the run output and in the ship body draft, so the pull request keeps what the lane
+// did not check again (ac-250110ad). A draft that cannot take it leaves the output line alone.
+async function note(issue: string, line: string): Promise<void> {
+	try {
+		await run_ship_body_draft.note(issue, line)
+	} catch {
+		// The output line above already carries it.
+	}
+}
+
 async function carry(issue: string, branch: string): Promise<void> {
-	console.info(`wip verdict: ${await outcome(issue, branch)}`)
+	const line = `wip verdict: ${await outcome(issue, branch)}`
+
+	console.info(line)
+	await note(issue, line)
 }
 
 const wip_verdict_carry = { carry }

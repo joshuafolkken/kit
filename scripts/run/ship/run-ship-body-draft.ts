@@ -1,4 +1,4 @@
-import { access, rm, writeFile } from 'node:fs/promises'
+import { access, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { git_command } from '#scripts/git/git-command'
 import { acceptance_map } from '#scripts/review/acceptance-map'
@@ -79,6 +79,37 @@ async function existing(issue_number: string): Promise<string | undefined> {
 	}
 }
 
+const NOTE_HEADING = '## wip verdict'
+
+function without_note(text: string): string {
+	const start = text.indexOf(NOTE_HEADING)
+
+	if (start === -1) return text
+
+	return text.slice(0, start) + text.slice(text.indexOf(live_evidence.EVIDENCE_HEADING, start))
+}
+
+function noted(text: string, line: string): string {
+	const rest = without_note(text)
+	const at = rest.indexOf(live_evidence.EVIDENCE_HEADING)
+	const section = `${NOTE_HEADING}\n\n${line}\n\n`
+
+	return at === -1 ? `${rest}\n${section}` : rest.slice(0, at) + section + rest.slice(at)
+}
+
+// joshuafolkken/kit#9302: what a lane did not check again, kept in the pull request. The section sits
+// above the evidence heading, never under it, so its line is not read as evidence; a second call
+// replaces it. `false` when no draft exists to take it.
+async function note(issue_number: string, line: string): Promise<boolean> {
+	const target = await existing(issue_number)
+
+	if (target === undefined) return false
+
+	await writeFile(target, noted(await readFile(target, 'utf8'), line))
+
+	return true
+}
+
 // Removed once the pull request merged: keyed by issue number alone, a draft left in a git directory
 // no lane close prunes (the main checkout's `.git`) would hand a reopened issue's ship the old body.
 async function remove(issue_number: string): Promise<void> {
@@ -101,6 +132,7 @@ const run_ship_body_draft = {
 	BODY_FILE_OPTION,
 	body_arguments,
 	existing,
+	note,
 	path_of,
 	prepare,
 	remove,

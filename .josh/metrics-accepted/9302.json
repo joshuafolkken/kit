@@ -1,0 +1,10 @@
+{
+	"reason": "#9302 carries a wip verdict across a main merge (new resume/moved modules, PR-body note) and documents the carry, the delta brief and the corrected finish order",
+	"date": "2026-12-02",
+	"growth": {
+		"scripts.code_lines": 199,
+		"rules.lines": 2,
+		"ai_cost.on_demand_bytes": 168,
+		"prose.long_paragraphs": 2
+	}
+}

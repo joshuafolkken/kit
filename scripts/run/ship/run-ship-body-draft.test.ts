@@ -108,6 +108,39 @@ describe('run_ship_body_draft.remove — the draft goes once the pull request me
 	})
 })
 
+describe('run_ship_body_draft.note — what a lane did not check again (joshuafolkken/kit#9302)', () => {
+	const LINE = 'wip verdict: reused tree aaaaaaaaaaaa (gate + review rounds)'
+
+	it('puts the line above the evidence heading', async () => {
+		const draft = await run_ship_body_draft.prepare(ISSUE, ROWS)
+
+		await expect(run_ship_body_draft.note(ISSUE, LINE)).resolves.toBe(true)
+
+		const text = readFileSync(draft, 'utf8')
+
+		expect(text.indexOf(LINE)).toBeLessThan(text.indexOf(live_evidence.EVIDENCE_HEADING))
+		expect(text.endsWith(`\n\n${live_evidence.EVIDENCE_HEADING}\n`)).toBe(true)
+	})
+
+	it('replaces the line on a second call', async () => {
+		const draft = await run_ship_body_draft.prepare(ISSUE, ROWS)
+
+		const first = 'wip verdict: first'
+
+		await run_ship_body_draft.note(ISSUE, first)
+		await run_ship_body_draft.note(ISSUE, LINE)
+
+		const text = readFileSync(draft, 'utf8')
+
+		expect(text).not.toContain(first)
+		expect(text.split('## wip verdict')).toHaveLength(2)
+	})
+
+	it('writes nothing without a draft', async () => {
+		await expect(run_ship_body_draft.note(ISSUE, LINE)).resolves.toBe(false)
+	})
+})
+
 describe('run_ship_body_draft.with_draft — the body josh ship delivers', () => {
 	it('hands the draft as --body-file when it was omitted', async () => {
 		const draft = await run_ship_body_draft.prepare(ISSUE, ROWS)
