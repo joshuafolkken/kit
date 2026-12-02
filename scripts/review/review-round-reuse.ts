@@ -1,5 +1,6 @@
 import { issue_watch_gate } from '#scripts/issue/issue-watch-gate'
 import { error_text } from '#scripts/lib/error-message'
+import { run_step_evidence } from '#scripts/run/run-step-evidence'
 import { review_final_round } from './review-final-round'
 import { review_record } from './review-record'
 import { review_reviewed_tree } from './review-reviewed-tree'
@@ -49,7 +50,8 @@ async function whole_cause(issue: number, is_stale: boolean): Promise<string | u
 	if (is_stale) return STALE_CAUSE
 
 	const is_unfinished =
-		review_final_round.is_owed(issue) || (await review_final_round.is_open_here())
+		run_step_evidence.read_review(String(issue)) === 'owed' ||
+		(await review_final_round.is_open_here())
 
 	return is_unfinished ? UNFINISHED_CAUSE : undefined
 }
