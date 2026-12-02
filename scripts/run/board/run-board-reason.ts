@@ -173,11 +173,13 @@ function pool_of(read: ReasonRead): Pool {
 	const running = running_of(read)
 	const candidates = waiting.filter((child) => is_candidate(child, read))
 
-	const labelled = [...labelled_holders(read), ...parked_holders(read)]
+	// Parked first, so a path a running issue also declares names the running one, as `backlog:next`'s
+	// `held_claims` does.
+	const holders = [...parked_holders(read), ...running, ...labelled_holders(read)]
 
 	return {
 		running,
-		overlap_holders: [...new Set([...running, ...labelled])],
+		overlap_holders: [...new Set(holders)],
 		withheld: read.plan.withheld ?? new Set(),
 		planning: run_board_planning.planning_of(read, running),
 		solo: epic_solo.queue_of(candidates),
@@ -200,7 +202,7 @@ function paused_of(status: ItemStatus | undefined): RowReason['paused'] {
 	return { since_ms: ended_ms, by: paused_by }
 }
 
-// `📂 4238 … scripts/gate/machine-capacity.ts`: the running, lane-holding or stopped `in-progress` issue holding a path this row declares,
+// `📂 4238 … scripts/gate/machine-capacity.ts`: the running, lane-holding, stopped `in-progress` or parked-with-open-lane issue holding a path this row declares,
 // and the path after the title — with when and by what the holder was paused, where it is.
 function overlap_of(child: EpicChild, read: ReasonRead, pool: Pool): RowReason | undefined {
 	const { declared = new Map(), context } = read.plan

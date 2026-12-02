@@ -90,7 +90,7 @@ async function gate_scope(context: PoolContext, read: BusyRead = IDLE): Promise<
 	}
 }
 
-const backlog_gate_scope = { gate_scope }
+const backlog_gate_scope = { gate_scope, parked_holders }
 
 export { backlog_gate_scope }
 export type { OptedIn, PoolContext }

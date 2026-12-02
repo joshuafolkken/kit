@@ -1,5 +1,9 @@
 import type { EpicChild } from '#scripts/epic/epic-graph'
-import { NEEDS_DECISION_LABEL, RUN_LANE_LABEL } from '#scripts/issue/issue-labels'
+import {
+	IN_PROGRESS_LABEL,
+	NEEDS_DECISION_LABEL,
+	RUN_LANE_LABEL,
+} from '#scripts/issue/issue-labels'
 import { describe, expect, it } from 'vitest'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_labels } from './run-board-labels'
@@ -14,6 +18,7 @@ const { FRESH_STATE, layout_for } = run_board_tick
 const REPO = 'joshuafolkken/kit'
 const ROW = 9320
 const PARKED = 9307
+const RUNNING = 9310
 const SHARED = 'scripts/backlog/backlog-overlap.ts'
 const NOW_MS = Date.parse('2026-12-02T10:00:00.000Z')
 
@@ -21,18 +26,18 @@ function child(number: number): EpicChild {
 	return { number, repo: REPO, state: 'OPEN', labels: [RUN_LANE_LABEL], blocked_by: [] }
 }
 
-function plan(): BoardPlan {
+// `running` adds an `in-progress` issue declaring the same path beside the parked one.
+function plan(running: ReadonlyArray<number> = []): BoardPlan {
 	const base = plan_titled('Waiting row')
+	const labelled = running.map((number): [number, Array<string>] => [number, [IN_PROGRESS_LABEL]])
+	const declaring = running.map((number): [number, Set<string>] => [number, new Set([SHARED])])
 
 	return {
 		...base,
 		waves: { waves: [[child(ROW)]], unreached: [] },
-		context: { ...base.context, open_numbers: new Set([ROW, PARKED]) },
-		labels: new Map([[PARKED, [NEEDS_DECISION_LABEL]]]),
-		declared: new Map([
-			[PARKED, new Set([SHARED])],
-			[ROW, new Set([SHARED])],
-		]),
+		context: { ...base.context, open_numbers: new Set([ROW, PARKED, ...running]) },
+		labels: new Map([[PARKED, [NEEDS_DECISION_LABEL]], ...labelled]),
+		declared: new Map([[PARKED, new Set([SHARED])], ...declaring, [ROW, new Set([SHARED])]]),
 	}
 }
 
@@ -42,10 +47,13 @@ function row_reason(layout: BoardLayout): RowReason | undefined {
 	return rows.find((row) => row.number === ROW)?.reason
 }
 
-function reason_with(lanes: ReadonlyArray<string>): RowReason | undefined {
+function reason_with(
+	lanes: ReadonlyArray<string>,
+	running: ReadonlyArray<number> = [],
+): RowReason | undefined {
 	const local = { ...LOCAL, lanes, free_lanes: 1 }
 
-	return row_reason(layout_for({ ...FRESH_STATE, plan: plan() }, local, NOW_MS))
+	return row_reason(layout_for({ ...FRESH_STATE, plan: plan(running) }, local, NOW_MS))
 }
 
 describe('run_board_tick.layout_for — a parked holder with an open lane', () => {
@@ -59,5 +67,11 @@ describe('run_board_tick.layout_for — a parked holder with an open lane', () =
 
 	it('leaves the row free once its lane is closed', () => {
 		expect(reason_with([])?.icon).not.toBe(run_board_labels.WAIT_ICONS.path)
+	})
+
+	it('names the running holder where a running and a parked issue declare the path', () => {
+		expect(reason_with([String(PARKED), String(RUNNING)], [RUNNING])?.issues).toStrictEqual([
+			String(RUNNING),
+		])
 	})
 })

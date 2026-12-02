@@ -8,6 +8,7 @@ import { lane_plan } from '#scripts/lane/lane-plan'
 import { lane_state } from '#scripts/lane/lane-state'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { backlog_drive_named_scope } from './backlog-drive-named-scope'
+import { backlog_gate_scope } from './backlog-gate-scope'
 import { backlog_plan_comment } from './backlog-plan-comment'
 
 // joshuafolkken/kit#8953: the gathered named issues are gated on what the pool's gate reads.
@@ -34,6 +35,12 @@ const HOLDER: OpenIssueData = {
 	number: 4,
 	title: 'holder',
 	labels: [{ name: 'in-progress' }],
+}
+const PARKED: OpenIssueData = {
+	...CANDIDATE,
+	number: 5,
+	title: 'parked',
+	labels: [{ name: 'needs-decision' }],
 }
 
 function readable(): ReturnType<typeof vi.spyOn> {
@@ -68,6 +75,7 @@ describe('backlog_drive_named_scope.read', () => {
 			repo: REPO,
 			declared: HELD,
 			lanes: LANES,
+			parked: [],
 		})
 		expect(declared).toHaveBeenCalledWith([{ number: NAMED }, { number: IN_FLIGHT }], process.cwd())
 		expect(lane_plan.with_holder_plans).toHaveBeenCalledWith(DECLARED, [], process.cwd())
@@ -108,5 +116,30 @@ describe('backlog_drive_named_scope.read on the listing', () => {
 			[HOLDER.number],
 			process.cwd(),
 		)
+	})
+})
+
+// joshuafolkken/kit#9307: a parked issue whose lane is still open holds its declared paths, so the
+// named gate reads its plan and passes it on as a parked holder.
+describe('backlog_drive_named_scope.read on a parked holder', () => {
+	it('reads the parked open-lane issue as a holder and returns it as parked', async () => {
+		const declared = readable()
+
+		vi.spyOn(auto_ok_cli, 'fetch_opted_in').mockResolvedValue({
+			kind: 'read',
+			issues: [CANDIDATE, PARKED],
+			cutoff: cutoff_of(1, LISTING_LIMIT, false),
+		})
+		vi.spyOn(backlog_gate_scope, 'parked_holders').mockResolvedValue([PARKED.number])
+
+		const scope = await backlog_drive_named_scope.read([NAMED], [])
+
+		expect(declared).toHaveBeenCalledWith([CANDIDATE, PARKED], process.cwd())
+		expect(lane_plan.with_holder_plans).toHaveBeenCalledWith(
+			DECLARED,
+			[PARKED.number],
+			process.cwd(),
+		)
+		expect(scope?.parked).toStrictEqual([PARKED.number])
 	})
 })

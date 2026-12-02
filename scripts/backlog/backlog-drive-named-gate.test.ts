@@ -58,13 +58,18 @@ function child_labels(labels: ReadonlyArray<string>): void {
 }
 
 // The scope the gate reads, with every gathered epic child read as an open issue with no labels.
-function scope_of(read: BusyRead, declared: Declared = new Map()): void {
+function scope_of(
+	read: BusyRead,
+	declared: Declared = new Map(),
+	parked: ReadonlyArray<number> = [],
+): void {
 	child_labels([])
 	vi.spyOn(backlog_drive_named_scope, 'read').mockResolvedValue({
 		read,
 		repo: REPO,
 		declared,
 		lanes: new Map(),
+		parked,
 	})
 }
 
@@ -109,6 +114,26 @@ describe('backlog_drive_named_gate.admitted', () => {
 			[String(RUNNING)],
 			[],
 		)
+
+		expect(admitted).toStrictEqual([OTHER])
+	})
+})
+
+// joshuafolkken/kit#9307: a parked issue whose lane is still open holds its declared paths.
+describe('backlog_drive_named_gate.admitted — a parked open-lane holder', () => {
+	it('withholds an issue declaring a path a parked open-lane issue declares', async () => {
+		const shared = new Set([SHARED_PATH])
+
+		scope_of(
+			IDLE,
+			new Map([
+				[RUNNING, shared],
+				[PLAIN, shared],
+			]),
+			[RUNNING],
+		)
+
+		const admitted = await backlog_drive_named_gate.admitted([plain(PLAIN), plain(OTHER)], [], [])
 
 		expect(admitted).toStrictEqual([OTHER])
 	})

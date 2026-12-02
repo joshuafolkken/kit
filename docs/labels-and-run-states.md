@@ -43,7 +43,7 @@ A person starts the Issue with `fullrun` / `prrun` / `halfrun`. No unattended pi
 
 A live backlogrun retries a `run:stalled` park itself — a `followup` stop once its PR is mergeable and green, `yield cap` after its 15-minute window, `session unfinished`, `cut not relaunched` and `stale hand-off` on the next sweep — 2 times per Issue across driver restarts; then its row shows `auto-retry cap 2 reached — <cause>`. Any other park, or one at the cap, waits for `run:add N --retry`.
 
-A parked Issue (`needs-decision` / `run:stalled`) with an open lane keeps its declared paths, not a seat: overlapping candidates wait (board `📂 <N>`) until it resumes, is withdrawn (`lane:withdraw`) or closed. `already-done` does not hold.
+A parked Issue (`needs-decision` / `run:stalled` / `needs-human-merge`) with an open lane keeps its declared paths, not a seat: overlapping candidates wait (board `📂 <N>`) until it resumes, is withdrawn (`lane:withdraw`) or closed. `already-done` does not hold.
 
 ### `needs-human-review` — the opposite label
 
