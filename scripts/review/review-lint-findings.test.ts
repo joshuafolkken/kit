@@ -37,7 +37,7 @@ describe('review_lint_findings.finding_blocks — verdict words', () => {
 
 describe('the rubric sentence on verdict lines', () => {
 	it('names every word the check reads a verdict line by', () => {
-		const rubric = readFileSync('prompts/review-rubric.md', 'utf8')
+		const rubric = readFileSync(new URL('../../prompts/review-rubric.md', import.meta.url), 'utf8')
 		const sentence = rubric.split('\n').find((line) => line.startsWith('A verdict line starts'))
 
 		for (const word of review_lint_findings.VERDICT_WORDS) expect(sentence).toContain(`\`${word}\``)

@@ -38,7 +38,10 @@ const BARE_NO_ISSUES_ALLOWED: ReadonlySet<string> = new Set([SECURITY, PERFORMAN
 // Round 2 reads category 1 and the categories its fix delta touches, so no category heading is
 // required there: its template is these three headings alone.
 const ROUND_TWO_HEADINGS = [FIRST_ROUND_FINDINGS, NEW_FINDINGS, SUMMARY]
-const BARE_NO_ISSUES = /^No issues\.?$/u
+const BARE_NO_ISSUES = new RegExp(
+	`^(?:${review_lint_findings.NO_ISSUES_WORDS.join('|')})[.。]?$`,
+	'u',
+)
 const NO_ISSUES = new RegExp(
 	review_lint_findings.words_pattern(review_lint_findings.NO_ISSUES_WORDS),
 	'u',
