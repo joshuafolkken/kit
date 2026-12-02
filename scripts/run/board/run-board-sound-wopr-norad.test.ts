@@ -163,6 +163,35 @@ describe('run_board_sound_wopr_norad the code spinning', () => {
 	})
 })
 
+// A spin's sound is kept per length for the 8 lengths met last, so a ROW's spin is made once per length,
+// and the memo never grows with lengths.
+describe('run_board_sound_wopr_norad the code spinning’s memo', () => {
+	const SPUN_MS = 3000
+
+	function others(count: number): void {
+		for (let index = 1; index <= count; index += 1) spin_cue(SPUN_MS + index)
+	}
+
+	it('hands out the same sound for the same length while it is among the last 8', () => {
+		const { sound } = spin_cue(SPUN_MS)
+
+		others(7)
+
+		expect(spin_cue(SPUN_MS).sound).toBe(sound)
+	})
+
+	it('forgets a length once 8 others are met after it', () => {
+		const { sound } = spin_cue(SPUN_MS)
+
+		others(8)
+
+		const made = spin_cue(SPUN_MS).sound
+
+		expect(made).not.toBe(sound)
+		expect(sound_samples(made)).toStrictEqual(sound_samples(sound))
+	})
+})
+
 describe('run_board_sound_wopr_norad the alarm’s drone', () => {
 	const cues = alarm_cues()
 

@@ -100,10 +100,10 @@ function wav_of(samples: Int16Array, sample_rate: number): Uint8Array {
 }
 
 // A sound's name, known before it is rendered (`run-board-sound-name.ts`).
-function file_name_of(name: string, definition: unknown): string {
+function file_name_of(name: string, definition: unknown, extension?: string): string {
 	source.digest ??= store.sources_digest()
 
-	return run_board_sound_name.file_name_of(name, definition, source.digest)
+	return run_board_sound_name.file_name_of(name, definition, source.digest, extension)
 }
 
 function used(handle: string): string {
@@ -190,6 +190,37 @@ function resolved_samples(sound: SampledSound, scope = store.scope()): string | 
 	return handle
 }
 
+// The entry `handle` names, at hand; none where there is no handle or the store cannot give it yet.
+function held_bytes(handle: string | undefined): Uint8Array | undefined {
+	try {
+		return handle === undefined ? undefined : store.bytes_of(handle)
+	} catch {
+		return undefined
+	}
+}
+
+// Bytes kept in the store under `name` as a `.f64` entry, named as a sampled sound is
+// (`resolved_samples`): read back where the store holds them, else made by `make` and written — the
+// bytes made returned even where the write fails. A probe makes nothing: an entry not at hand is noted
+// missing, so the board shows its preparing mark first (`would_render`).
+function stored_bytes(name: string, make: () => Uint8Array): Uint8Array | undefined {
+	const made: { bytes: Uint8Array | undefined } = { bytes: undefined }
+	const handle = cached_file(
+		store.scope(),
+		() => file_name_of(name, [name], 'f64'),
+		() => {
+			made.bytes = make()
+
+			return made.bytes
+		},
+	)
+	const bytes = made.bytes ?? held_bytes(handle)
+
+	if (bytes === undefined && probe.is_active) probe.is_missing = true
+
+	return bytes
+}
+
 // Whether `resolve` would render a sound: run with every missing one only noted — none rendered, none
 // written — so the board can show its preparing mark before the real call renders them
 // (`run-board-preparing.ts`). A sound the store holds is resolved as usual.
@@ -245,6 +276,7 @@ const run_board_sound_wav = {
 	is_reusable,
 	rate_of,
 	resolved_samples,
+	stored_bytes,
 	wav_of,
 	would_render,
 }

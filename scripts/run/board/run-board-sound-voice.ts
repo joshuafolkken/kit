@@ -52,8 +52,12 @@ const DRONE_SHARE = 0.5
 const JITTER_SEED = 8917
 const PULSE_DECAY_SHARE = 0.6
 const EVERY_OTHER = 2
-// The kept sounds' samples by their layers (`sound_samples`, `kept`).
-const SAMPLES = new WeakMap<Sound['layers'], ReadonlyArray<number>>()
+// The kept sounds' samples by their layers (`sound_samples`, `kept`): made, or read back from the
+// sound store and still to be taken out of what was read.
+const SAMPLES = new WeakMap<
+	Sound['layers'],
+	ReadonlyArray<number> | (() => ReadonlyArray<number>)
+>()
 const KEPT = new WeakSet<Sound['layers']>()
 
 function segment_samples(segment: Segment): ReadonlyArray<number> {
@@ -86,25 +90,32 @@ function summed(sound_layers: Sound['layers']): Array<number> {
 // A sound's samples: its layers summed — once per process for a sound kept (`kept`), every track that
 // places it then reusing them. A copy of a kept sound at another peak (`{ ...sound, peak }`) shares
 // its layers, so it is kept too. The samples are shared, so they are read-only: every reader adds them
-// into its own track or maps them into a new array.
+// into its own track or maps them into a new array. Samples read back from the store are taken out of
+// what was read the first time a track places them.
 function sound_samples(sound: Sound): ReadonlyArray<number> {
 	const known = SAMPLES.get(sound.layers)
-
-	if (known !== undefined) return known
-	const samples = summed(sound.layers)
+	const samples = typeof known === 'function' ? known() : (known ?? summed(sound.layers))
 
 	if (KEPT.has(sound.layers)) SAMPLES.set(sound.layers, samples)
 
 	return samples
 }
 
-// `sound` kept in memory from here on, its samples made now (`run-board-sound-prime.ts`): only the
-// sounds a later new ROW or PROGRESS length places are, so the memo holds a few MB per theme, not
-// every NOTICE's and part's materials, whose tracks render once and are cached. Layers made afresh per
-// call are forgotten with them (weak collections), so it never grows with lengths.
-function kept(sound: Sound): void {
+// `sound` kept in memory from here on (`run-board-sound-prime.ts`, which keeps them in the sound store
+// too): its samples made now, or, where `stored` is given, read back from the store by it when a track
+// first places them. Only the sounds a later new ROW or PROGRESS length places are, so the memo holds a
+// few MB per theme, not every NOTICE's and part's materials, whose tracks render once and are cached.
+// Layers made afresh per call are forgotten with them (weak collections), so it never grows with
+// lengths.
+function kept(sound: Sound, stored?: () => ReadonlyArray<number>): void {
 	KEPT.add(sound.layers)
-	sound_samples(sound)
+	if (stored === undefined) sound_samples(sound)
+	else SAMPLES.set(sound.layers, stored)
+}
+
+// Whether `sound`'s samples are kept in memory (`kept`).
+function is_kept(sound: Sound): boolean {
+	return SAMPLES.has(sound.layers)
 }
 
 // One pulse at `share` (0 to 1) through the bed, its pitch moved along with it.
@@ -197,6 +208,7 @@ const run_board_sound_voice = {
 	bed_samples,
 	beep,
 	hiss,
+	is_kept,
 	kept,
 	rest,
 	sample_at,

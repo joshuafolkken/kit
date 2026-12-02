@@ -6,7 +6,7 @@ import { run_board_sound_store } from './run-board-sound-store'
 
 // The terminal's store for the sound cache: WAV files in a directory.
 
-const { handle_of, has, head_of, used, write } = run_board_sound_store
+const { bytes_of, handle_of, has, head_of, used, write } = run_board_sound_store
 const create_directory = temporary_directory()
 const OLD = new Date('2020-01-01')
 const PREFIX = 'run-board-sound-store-'
@@ -41,5 +41,14 @@ describe('run_board_sound_store', () => {
 		used(`${handle}.missing`)
 
 		expect(statSync(handle).mtimeMs).toBeGreaterThan(OLD.getTime())
+	})
+
+	it('reads a whole entry, and gives none for one that is not there', () => {
+		const handle = path.join(create_directory(PREFIX), 'd-0123456789ab.f64')
+
+		writeFileSync(handle, Buffer.from([1, 2, 3, 4, 5]))
+
+		expect([...(bytes_of(handle) ?? [])]).toStrictEqual([1, 2, 3, 4, 5])
+		expect(bytes_of(`${handle}.missing`)).toBeUndefined()
 	})
 })
