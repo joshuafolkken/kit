@@ -28,7 +28,9 @@ import { run_board_type_rows, type Typing } from './run-board-type-rows'
 const { SPOT } = run_board_spin
 
 // The ports a frame is drawn through — no read among them, so the worker thread draws the frames it
-// records through the same ones (`run-board-gather-record.ts`).
+// records through the same ones (`run-board-gather-record.ts`), and a live terminal board's base
+// (`run-board-tick-worker.ts`, joshuafolkken/kit#9216). A draw with no theme run at hand — the worker's —
+// is handed what demo mode's footer names, and its stat row, as data.
 type DrawPorts = Pick<
 	BoardPorts,
 	| 'write'
@@ -49,8 +51,11 @@ type DrawPorts = Pick<
 	| 'sound'
 	| 'typing_sound'
 	| 'theme_run'
-	| 'plain_ports'
->
+> & {
+	plain_ports?: DrawPorts | undefined
+	demo?: DemoShown | undefined
+	frame_stat?: string | undefined
+}
 
 // What one redraw draws with.
 interface Redraw {
@@ -118,14 +123,14 @@ function header_of(display: BoardDisplay, state: BoardState, redraw: Redraw): La
 	}
 }
 
-// What demo mode's footer names: what the ports' run shows.
-function demo_of(ports: Pick<DrawPorts, 'theme_run'>): DemoShown | undefined {
-	return run_board_demo_footer.shown_of(ports.theme_run)
+// What demo mode's footer names: what the ports were handed, else what their run shows.
+function demo_of(ports: Pick<DrawPorts, 'theme_run' | 'demo'>): DemoShown | undefined {
+	return ports.demo ?? run_board_demo_footer.shown_of(ports.theme_run)
 }
 
 // Whether the board is in demo mode, whose lanes section draws its sample lanes where the run has none
 // (`run-board-demo-lanes.ts`, joshuafolkken/kit#8917).
-function is_demo(ports: Pick<DrawPorts, 'theme_run'>): boolean {
+function is_demo(ports: Pick<DrawPorts, 'theme_run' | 'demo'>): boolean {
 	return demo_of(ports) !== undefined
 }
 
@@ -141,7 +146,7 @@ function folded_of(ports: DrawPorts): ReadonlySet<SectionKey> | undefined {
 
 // The pane a live frame is kept within and the footer it ends on, read at every redraw; in demo mode it
 // ends on demo mode's own, pinned (`run-board-demo-footer.ts`), its last row the frames drawn up to
-// `now_ms` (`run-board-timing-frames.ts`).
+// `now_ms` (`run-board-timing-frames.ts`) — or the row the ports were handed, read where the frames are.
 function bounds_of(ports: DrawPorts, now_ms?: number): FrameBounds {
 	const size = ports.size?.()
 	const is_clickable = ports.hits !== undefined
@@ -149,7 +154,7 @@ function bounds_of(ports: DrawPorts, now_ms?: number): FrameBounds {
 	const rows = run_board_demo_footer.rows_for(demo_of(ports), size?.columns, is_clickable)
 
 	if (rows === undefined) return bounds
-	const stat = run_board_timing_frames.live_text(now_ms)
+	const stat = ports.frame_stat ?? run_board_timing_frames.live_text(now_ms)
 
 	return { ...bounds, pinned_footer: run_board_demo_footer.with_stat(rows, stat, size) }
 }
@@ -294,6 +299,7 @@ function draw_display(state: BoardState, display: BoardDisplay, given: Redraw): 
 
 const run_board_tick_draw = {
 	bounds_of,
+	demo_of,
 	draw,
 	draw_display,
 	has_lamps,

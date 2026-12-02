@@ -14,6 +14,7 @@ import { run_board_gather_live } from './run-board-gather-live'
 import { run_board_gather_record } from './run-board-gather-record'
 import { run_board_gather_thread } from './run-board-gather-thread'
 import { run_board_heap } from './run-board-heap'
+import { run_board_live } from './run-board-live'
 import { run_board_look, type BoardLook } from './run-board-look'
 import { run_board_open_url } from './run-board-open-url'
 import { run_board_output_hold } from './run-board-output-hold'
@@ -25,8 +26,8 @@ import { run_board_sound_prune } from './run-board-sound-prune'
 import type { BoardPorts } from './run-board-state'
 import { run_board_theme, type Theme } from './run-board-theme'
 import { run_board_tick } from './run-board-tick'
+import { run_board_tick_thread } from './run-board-tick-thread'
 import { run_board_timing } from './run-board-timing'
-import { run_board_wire_terminal } from './run-board-wire-terminal'
 import { run_board_write_port } from './run-board-write-port'
 
 // `josh run:board` — a full-screen board of the running `backlogrun`, redrawn once a second, its
@@ -97,26 +98,27 @@ const LIVE_PORTS: Omit<BoardPorts, 'gather'> = {
 	},
 }
 
-// A live board's worker gathers, its heap readable for `--timing` (`run-board-heap.ts`); a single
-// frame gathers where it draws.
+// A live board's worker gathers and draws its base (`run-board-tick-thread.ts`, joshuafolkken/kit#9216),
+// its heap readable for `--timing` (`run-board-heap.ts`); a single frame gathers where it draws.
 function gather_ports(
 	is_live: boolean,
 	look?: BoardLook,
-): Pick<BoardPorts, 'gather' | 'worker_heap'> {
+): Pick<BoardPorts, 'gather' | 'worker_heap' | 'tick'> {
 	if (!is_live) {
 		return { gather: run_board_gather.frame_gatherer(run_board_gather_live.ports_of(false)) }
 	}
 
-	const { spawn, heap } = run_board_heap.tracked(
+	const remote = run_board_tick_thread.remote(
 		run_board_gather_thread.spawner(run_board_gather_record.setup_of(look?.theme, look?.icons)),
 	)
+	const { spawn, heap } = run_board_heap.tracked(remote.spawn)
 	const gather = run_board_gather_thread.worker_gatherer(
 		spawn,
 		Date.now,
 		async () => await run_board_saved_state.for_run(run_board_saved_state.file_store()),
 	)
 
-	return { gather, worker_heap: heap }
+	return { gather, worker_heap: heap, tick: remote.tick }
 }
 
 // A live board reads and records its frames on its worker thread, so neither stops its spinner, and
@@ -261,7 +263,7 @@ async function watch(
 		)
 
 		await run_board_exit_record.guarded(exits, async () => {
-			await (look.watch ?? run_board_wire_terminal.watch)(board, look.theme, exits?.failed)
+			await (look.watch ?? run_board_live.watch)(board, look.theme, exits?.failed)
 		})
 	} finally {
 		release()

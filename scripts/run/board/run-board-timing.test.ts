@@ -112,7 +112,7 @@ describe('run_board_timing.timed draws', () => {
 	})
 
 	it('names no kind it never timed', () => {
-		const draws = { tick: [1], turn: [], receive: [], view: [], reveal: [], sound: [] }
+		const draws = { tick: [1], turn: [], receive: [], view: [], reveal: [], sound: [], base: [] }
 
 		expect(report(draws)).not.toContain('turn draw')
 	})

@@ -1,0 +1,178 @@
+import {
+	run_board_draw_ask,
+	type DrawAnswer,
+	type DrawAsk,
+	type DrawReply,
+	type DrawSink,
+} from './run-board-draw-ask'
+import { run_board_fetch } from './run-board-fetch'
+import type { GatherWorker } from './run-board-gather-listen'
+import { run_board_gather_thread } from './run-board-gather-thread'
+import type { HitMap } from './run-board-hit'
+import type { Link } from './run-board-link'
+import { run_board_state, type BoardGather, type BoardPorts } from './run-board-state'
+import { run_board_tick_shown } from './run-board-tick-shown'
+import { run_board_timing } from './run-board-timing'
+import { run_board_wire_terminal } from './run-board-wire-terminal'
+
+// joshuafolkken/kit#9216: a live terminal board's base drawn on its gather worker
+// (`run-board-gather-worker.ts`), so the board's own thread only writes it and turns the frames between
+// seconds. The worker draws each base the board asks for (`run-board-tick-thread.ts`) through the tick a
+// browser draws a round with (`run-board-tick-shown.ts`), over the rounds it posts itself, put through
+// the projection a browser's take (`run-board-wire-terminal.ts`) — one path from the data to the base.
+// A base asked ahead is drawn `LEAD_MS` before its second; an ask a newer one replaced before its draw
+// is answered skipped, and a draw that throws is answered failed.
+
+const { LEAD_MS, is_ask, rebuilt, view_of } = run_board_draw_ask
+const { FRESH_STATE } = run_board_state
+const NO_HITS: HitMap = { hits: [], columns: 0 }
+
+// The worker's own rounds, posted back into a gatherer as a worker's posts reach the board: what reads
+// the rounds — the latest kept, a cue taken once, a failed round said — is the board's own
+// (`run-board-gather-listen.ts`).
+interface Loopback extends GatherWorker {
+	emit: (value: unknown) => void
+}
+
+// A loopback holds no thread to let go of.
+function no_unref(): void {
+	// nothing holds the process
+}
+
+function loopback(): Loopback {
+	const listeners: Array<(value: unknown) => void> = []
+
+	return {
+		on: (event, listener) => {
+			if (event === 'message') listeners.push(listener)
+		},
+		unref: no_unref,
+		emit: (value) => {
+			for (const listener of listeners) listener(value)
+		},
+	}
+}
+
+// Where the worker answers, the links it draws, its clock, and the clock it times its draws on.
+interface DrawerIo {
+	post: (reply: DrawReply) => void
+	link: Link
+	now: () => number
+	clock: () => number
+}
+
+interface Pending {
+	ask: DrawAsk
+	timer: ReturnType<typeof setTimeout>
+}
+
+interface Drawer {
+	io: DrawerIo
+	gather: BoardPorts['gather']
+	pending: Pending | undefined
+	chain: Promise<void>
+}
+
+// What the worker hands the drawer: the board's asks, and every round it posts.
+interface DrawerHandle {
+	ask: (value: unknown) => void
+	feed: (value: unknown) => void
+}
+
+// The round a worker started again was seeded with, its cue left out: the board sounded it.
+function without_cue(round: BoardGather | undefined): BoardGather | undefined {
+	if (round?.display === undefined) return round
+
+	return { ...round, display: { ...round.display, cue: undefined } }
+}
+
+function hits_of(sink: DrawSink): HitMap | undefined {
+	const { current } = sink.hits
+
+	return current === NO_HITS ? undefined : current
+}
+
+// One base drawn as `ask` says, through the tick a browser draws a round with.
+async function answer_of(drawer: Drawer, ask: DrawAsk): Promise<DrawAnswer> {
+	const draws = run_board_timing.no_draws()
+	const sink: DrawSink = { hits: { current: NO_HITS } }
+	const ports = {
+		...rebuilt(ask.setting, sink, drawer.io.link, ask.frame_stat),
+		gather: drawer.gather,
+		now: () => ask.at_ms,
+		time_draw: run_board_timing.draw_timer(draws, drawer.io.clock),
+	}
+	const state = await run_board_tick_shown.tick({ ...FRESH_STATE, ...ask.view }, ports)
+	const { written, cue } = sink
+
+	return {
+		answer: ask.ask,
+		written,
+		cue,
+		hits: hits_of(sink),
+		view: view_of(state),
+		draws: { tick: draws.tick, view: draws.view },
+	}
+}
+
+async function drawn(drawer: Drawer, ask: DrawAsk): Promise<void> {
+	try {
+		drawer.io.post(await answer_of(drawer, ask))
+	} catch (error) {
+		drawer.io.post({ answer: ask.ask, failed: run_board_fetch.reason_of(error) })
+	}
+}
+
+// `ask` drawn once the draw before it is done.
+async function after(previous: Promise<void>, drawer: Drawer, ask: DrawAsk): Promise<void> {
+	await previous
+	await drawn(drawer, ask)
+}
+
+// The ask waiting for its moment, answered skipped: a newer one replaced it.
+function skip_pending(drawer: Drawer): void {
+	const { pending } = drawer
+
+	if (pending === undefined) return
+	clearTimeout(pending.timer)
+	drawer.pending = undefined
+	drawer.io.post({ answer: pending.ask.ask, skipped: true })
+}
+
+// An ask drawn at its moment — ahead, `LEAD_MS` before its second; else at once — one draw at a time.
+function asked(drawer: Drawer, ask: DrawAsk): void {
+	skip_pending(drawer)
+	const wait_ms = ask.is_ahead ? Math.max(0, ask.at_ms - LEAD_MS - drawer.io.now()) : 0
+	const timer = setTimeout(() => {
+		drawer.pending = undefined
+		drawer.chain = after(drawer.chain, drawer, ask)
+	}, wait_ms)
+
+	drawer.pending = { ask, timer }
+}
+
+// The drawer of a worker seeded with `seed`: the round the board held, drawn at once where the worker
+// was started again, so its first base waits on no round.
+function drawer_of(io: DrawerIo, seed: unknown): DrawerHandle {
+	const back = loopback()
+	const saved = without_cue(run_board_gather_thread.seeded_round(seed))
+	const rounds = run_board_gather_thread.worker_gatherer(
+		() => back,
+		io.now,
+		async () => saved,
+	)
+	const gather = run_board_wire_terminal.relayed(rounds)
+	const drawer: Drawer = { io, gather, pending: undefined, chain: Promise.resolve() }
+
+	return {
+		ask: (value) => {
+			if (is_ask(value)) asked(drawer, value)
+		},
+		feed: back.emit,
+	}
+}
+
+const run_board_tick_worker = { drawer_of }
+
+export { run_board_tick_worker }
+export type { DrawerHandle, DrawerIo }

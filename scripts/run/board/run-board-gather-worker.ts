@@ -12,6 +12,7 @@ import {
 } from './run-board-gather-thread'
 import { run_board_saved_state } from './run-board-saved-state'
 import { run_board_spin } from './run-board-spin'
+import { run_board_tick_worker, type DrawerHandle } from './run-board-tick-worker'
 
 // The live board's worker thread: one round a redraw apart of the reads off this machine, with the
 // GitHub, roster and snapshot data stepped over them, each handed to the board as it lands
@@ -27,10 +28,31 @@ function saved_live(): (post: GatherPost | FailedPost) => void {
 	return run_board_saved_state.saver(run_board_saved_state.file_store(), Date.now)
 }
 
+// joshuafolkken/kit#9216: the board's bases drawn here as the board asks (`run-board-tick-worker.ts`),
+// over the rounds this worker posts.
+function drawing(port: MessagePort, seed: unknown): DrawerHandle {
+	const drawer = run_board_tick_worker.drawer_of(
+		{
+			post: (reply) => {
+				port.postMessage(reply)
+			},
+			link: run_board_gather_record.link,
+			now: Date.now,
+			clock: performance.now.bind(performance),
+		},
+		seed,
+	)
+
+	port.on('message', drawer.ask)
+
+	return drawer
+}
+
 async function gather_forever(port: MessagePort, given: unknown): Promise<void> {
 	const ports = { ...run_board_gather_live.ports_of(true), ...run_board_data_ports.live() }
 	const { seed, record } = run_board_gather_record.started_with(given)
 	const save = record === undefined ? undefined : saved_live()
+	const drawer = drawing(port, seed)
 	let state: RoundState = first_round(seed)
 
 	await poll.wait_for(
@@ -38,6 +60,7 @@ async function gather_forever(port: MessagePort, given: unknown): Promise<void> 
 			// eslint-disable-next-line require-atomic-updates -- poll awaits each callback before starting the next gather
 			state = await gather_round(state, ports, (value) => {
 				port.postMessage(value)
+				drawer.feed(value)
 				save?.(value)
 			})
 			record?.(state)
