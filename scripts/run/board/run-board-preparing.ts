@@ -1,6 +1,7 @@
 import { run_board_cells_ansi } from './run-board-cells-ansi'
 import type { TerminalSize } from './run-board-fit'
 import type { Layer } from './run-board-layer'
+import { run_board_paint } from './run-board-paint'
 
 // The mark a live board shows in the middle of the screen while sounds render: a theme's sounds render
 // the first time it is shown after the sound sources change (`run-board-sound-wav.ts`) — a NOTICE up to
@@ -12,36 +13,77 @@ import type { Layer } from './run-board-layer'
 // a frame's cells as a layer, or written as it is before the first frame.
 
 const WORDS = '♪ preparing sound…'
+// joshuafolkken/kit#9216: the same box from the moment the board takes the screen until its first frame,
+// which its worker's start and first read hold; the first frame's full write clears it. Its mark is one
+// no icon set draws, so the board's restyle leaves it as it is.
+const LOADING = '◇ reading the board…'
 const PAD = '  '
-const INNER_WIDTH = WORDS.length + PAD.length + PAD.length
+// One width for both, so the sound's box drawn over the loading one leaves none of it behind.
+const INNER_WIDTH = Math.max(WORDS.length, LOADING.length) + PAD.length + PAD.length
 // The box's sides, one cell each side of the words.
 const SIDES = '││'
 const BOX_WIDTH = INNER_WIDTH + SIDES.length
 const BOX_ROWS = 3
 const HALF = 2
 const BOLD = '\u{1B}[1m'
+// The box takes no theme's look: it shows before a theme is loaded, at the start and at a switch, so it
+// is white wherever the screen draws color, on a terminal and in a browser alike.
+const WHITE = '\u{1B}[97m'
 const RESET = '\u{1B}[0m'
+// A screen of unknown size: the mark is not drawn.
+const NO_ROOM: TerminalSize = { rows: 0, columns: 0 }
+
+function open_of(is_colored: boolean): string {
+	return is_colored ? `${BOLD}${WHITE}` : BOLD
+}
 
 // The box's three lines, its frame around the words.
-function box_lines(): Array<string> {
+function box_lines(words: string): Array<string> {
 	const rule = '─'.repeat(INNER_WIDTH)
 
-	return [`┌${rule}┐`, `│${PAD}${WORDS}${PAD}│`, `└${rule}┘`]
+	return [`┌${rule}┐`, `│${PAD}${words.padEnd(INNER_WIDTH - PAD.length)}│`, `└${rule}┘`]
 }
 
 function moved(row: number, column: number): string {
 	return `\u{1B}[${String(row + 1)};${String(column + 1)}H`
 }
 
-// The mark as positioned text, centered on `size`; none where the screen has no room for the whole box,
-// which is never drawn in part.
-function text_of(size: TerminalSize): string {
+// The mark as positioned text, centered on `size`, bold, and white where the screen draws color; none
+// where the screen has no room for the whole box, which is never drawn in part.
+function text_of(size: TerminalSize, words = WORDS, is_colored = true): string {
 	if (size.columns < BOX_WIDTH || size.rows < BOX_ROWS) return ''
 	const top = Math.floor((size.rows - BOX_ROWS) / HALF)
 	const left = Math.floor((size.columns - BOX_WIDTH) / HALF)
-	const lines = box_lines().map((line, index) => `${moved(top + index, left)}${line}`)
+	const lines = box_lines(words).map((line, index) => `${moved(top + index, left)}${line}`)
 
-	return `${BOLD}${lines.join('')}${RESET}`
+	return `${open_of(is_colored)}${lines.join('')}${RESET}`
+}
+
+// Where the box is written: the board's write, the one past its theme's restyle, its size and colors.
+interface BoxPorts {
+	write: (text: string) => void
+	write_drawn?: ((text: string) => void) | undefined
+	size?: (() => TerminalSize) | undefined
+	color_depth?: (() => number) | undefined
+}
+
+function is_colored_on(ports: BoxPorts): boolean {
+	const depth = ports.color_depth?.() ?? run_board_paint.color_depth()
+
+	return depth > run_board_paint.NO_COLOR_DEPTH
+}
+
+// The write that puts text on the screen as it is: past a theme's restyle, which would draw the box in
+// the theme's look.
+function drawn_write(ports: BoxPorts): (text: string) => void {
+	return ports.write_drawn ?? ports.write
+}
+
+// The mark written before the first frame, as it is; none on a screen of unknown size.
+function write_box(ports: BoxPorts, words = WORDS): void {
+	const box = text_of(ports.size?.() ?? NO_ROOM, words, is_colored_on(ports))
+
+	if (box !== '') drawn_write(ports)(box)
 }
 
 // Whether the frame being made draws the mark, and whether the screen shows it now — the last frame
@@ -86,10 +128,18 @@ function layer(mark: MarkState, is_preparing: (at_ms: number) => boolean): Layer
 	}
 }
 
-// A screen of unknown size: the mark is not drawn.
-const NO_ROOM: TerminalSize = { rows: 0, columns: 0 }
-
-const run_board_preparing = { NO_ROOM, WORDS, layer, mark_of, may_render, shown, text_of, written }
+const run_board_preparing = {
+	LOADING,
+	NO_ROOM,
+	WORDS,
+	layer,
+	mark_of,
+	may_render,
+	shown,
+	text_of,
+	write_box,
+	written,
+}
 
 export { run_board_preparing }
 export type { MarkState }
