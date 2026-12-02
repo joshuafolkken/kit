@@ -125,23 +125,20 @@ describe('run_board_tick_worker.drawer_of — draws', () => {
 	})
 })
 
-// A drawer seeded with a round deciding a cue, asked for one base, its draw handed a cue port: a cue the
-// seeded round still carried would sound on `cue`.
-async function seeded_draw(): Promise<{ reply: DrawReply; cue: ReturnType<typeof vi.fn> }> {
+// A drawer seeded with a round deciding a cue, asked for one base, with the ports its draw was handed:
+// the round's cue sounds only through a `cue` port, and the board sounds it, not the worker.
+async function seeded_draw(): Promise<{ reply: DrawReply; ports: unknown }> {
 	const post = posted()
 	const name: CueName = 'launch'
 	const display = post.display === undefined ? undefined : { ...post.display, cue: name }
 	const latest: BoardGather = { ...post.read, data: post.data, display }
 	const { drawer, next } = drawing({ seed: { data: post.data, carried: undefined, latest } })
-	const cue = vi.fn()
-	const shown = run_board_tick_shown.tick
+	const tick = vi.spyOn(run_board_tick_shown, 'tick')
 
-	vi.spyOn(run_board_tick_shown, 'tick').mockImplementation(
-		async (state, ports, pace) => await shown(state, { ...ports, cue }, pace),
-	)
 	drawer.ask(ask_of(1))
+	const reply = await next()
 
-	return { reply: await next(), cue }
+	return { reply, ports: tick.mock.calls[0]?.[1] }
 }
 
 describe('run_board_tick_worker.drawer_of — the round each draw reads', () => {
@@ -150,10 +147,11 @@ describe('run_board_tick_worker.drawer_of — the round each draw reads', () => 
 	})
 
 	it('draws the round a worker started again was seeded with at once, sounding no cue', async () => {
-		const { reply, cue } = await seeded_draw()
+		const { reply, ports } = await seeded_draw()
 
 		expect(reply).toMatchObject({ ...DRAWN, fed: 0 })
-		expect(cue).not.toHaveBeenCalled()
+		expect(ports).toBeDefined()
+		expect(ports).not.toHaveProperty('cue')
 	})
 
 	it('stamps each answer with the rounds fed before its draw read its round', async () => {
