@@ -124,12 +124,13 @@ async function directory_here(): Promise<string | undefined> {
 	}
 }
 
-// The lanes of this repository a run may be in; an ended lane holds none.
+// The lanes of this repository a run may be in; an ended lane holds none, so no ended record is read
+// (joshuafolkken/kit#9348).
 function open_lanes(directory: string): Array<OpenLane> {
 	const root = lane_paths.lanes_root_of(process.cwd())
 
 	return run_board_records
-		.read_records(directory)
+		.read_records(directory, 'open')
 		.filter((record) => record.state !== 'ended')
 		.map(({ issue }) => ({ issue, directory: lane_paths.lane_directory(root, issue) }))
 }

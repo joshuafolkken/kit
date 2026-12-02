@@ -5,10 +5,14 @@ import { lane_state, type LaneStateRecord } from '#scripts/lane/lane-state'
 import { lane_state_record } from '#scripts/lane/lane-state-record'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_ended_stamps } from './run-board-ended-stamps'
 import { run_board_records } from './run-board-records'
 
 const REPOSITORY = '/repo/.git'
 const CHANGED_AT = '2026-11-19T00:00:00.000Z'
+// The live state folder held 2,152 records, nearly all ended (joshuafolkken/kit#9348).
+const ENDED_COUNT = 2100
+const CHECK_BUDGET_MS = 50
 const create_folder = temporary_directory()
 
 interface Records {
@@ -47,6 +51,38 @@ function arrange(): Records {
 
 function read(): Array<LaneStateRecord> {
 	return run_board_records.read_records(REPOSITORY)
+}
+
+function read_open(): Array<LaneStateRecord> {
+	return run_board_records.read_records(REPOSITORY, 'open')
+}
+
+// Each lane state once, ended twice; listed.
+function write_every_state(records: Records): void {
+	const states: Array<LaneStateRecord['state']> = [
+		'ended',
+		'open',
+		'running',
+		'paused',
+		'human-review',
+		'ended',
+	]
+
+	for (const [index, state] of states.entries()) records.write(String(index + 1), state)
+	records.list(...states.map((_state, index) => String(index + 1)))
+}
+
+// `ENDED_COUNT` ended records and one running, listed.
+function write_many_ended(records: Records): void {
+	const issues = Array.from({ length: ENDED_COUNT }, (_value, index) => String(index + 1))
+
+	for (const issue of issues) records.write(issue, 'ended')
+	records.write('open', 'running')
+	records.list(...issues, 'open')
+}
+
+function reads_of(): number {
+	return vi.mocked(lane_state_record.read_record_file).mock.calls.length
 }
 
 afterEach(() => {
@@ -114,5 +150,77 @@ describe('run_board_records.read_records — holds no more than the records on d
 
 		expect(read()).toEqual([record('1', 'ended')])
 		expect(run_board_records.cached_count(REPOSITORY)).toBe(1)
+	})
+})
+
+describe("run_board_records.read_records 'open' — the full read's lanes not ended", () => {
+	it('returns every record the full read has but the ended ones', () => {
+		write_every_state(arrange())
+
+		const open = read_open()
+
+		expect(open).toEqual(read().filter((entry) => entry.state !== 'ended'))
+		expect(open.map((entry) => entry.issue)).toEqual(['2', '3', '4', '5'])
+	})
+
+	it('reads no ended record again, in this process or the next', () => {
+		write_every_state(arrange())
+		read_open()
+		vi.mocked(lane_state_record.read_record_file).mockClear()
+		read_open()
+		run_board_records.clear()
+		read_open()
+
+		expect(reads_of()).toBe(8)
+	})
+
+	it('reads a record again once it is rewritten, an ended lane reopened', () => {
+		const records = arrange()
+
+		records.write('1', 'ended')
+		records.list('1')
+		read_open()
+		records.write('1', 'open')
+		run_board_records.clear()
+
+		expect(read_open()).toEqual([record('1', 'open')])
+	})
+})
+
+describe("run_board_records.read_records 'open' — the saved ended stamps", () => {
+	it('reads every record, with the same result, where the stamps are missing', () => {
+		write_every_state(arrange())
+		const first = read_open()
+
+		run_board_records.clear()
+		rmSync(run_board_ended_stamps.stamps_path(REPOSITORY))
+		vi.mocked(lane_state_record.read_record_file).mockClear()
+
+		expect(read_open()).toEqual(first)
+		expect(reads_of()).toBe(6)
+	})
+
+	it('reads every record, with the same result, where the stamps are not stamps', () => {
+		write_every_state(arrange())
+		const first = read_open()
+
+		run_board_records.clear()
+		stamp_file.replace_text_stamp(run_board_ended_stamps.stamps_path(REPOSITORY), '{"1": 1')
+		vi.mocked(lane_state_record.read_record_file).mockClear()
+
+		expect(read_open()).toEqual(first)
+		expect(reads_of()).toBe(6)
+	})
+
+	it('reads only the open records among more than 2,000 ended ones, within 50 ms', () => {
+		write_many_ended(arrange())
+		read_open()
+		run_board_records.clear()
+		vi.mocked(lane_state_record.read_record_file).mockClear()
+		const started = performance.now()
+
+		expect(read_open()).toEqual([record('open', 'running')])
+		expect(performance.now() - started).toBeLessThan(CHECK_BUDGET_MS)
+		expect(reads_of()).toBe(1)
 	})
 })
