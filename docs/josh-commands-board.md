@@ -385,13 +385,11 @@ pnpm josh run:handoff backlogrun <E> --only                        # josh backlo
 
 <!-- /usage -->
 
-Consultation main (Fable / Astra): its provider's role profile (`kickoff` / `retrospective` scheduler, else worker); [`josh.handoff.route`](./package-settings.md) puts `kickoff` on Sonnet. Background `kickoff`. Lane children: exit 1 before launch; continue in the current session.
+Consultation main (Fable / Astra): its provider's role profile (`kickoff` / `retrospective` scheduler, else worker); [`josh.handoff.route`](./package-settings.md) puts `kickoff` on Sonnet, in the background. Lane children exit 1.
 
-`--wip <name>` pins `wip/<name>`'s tip into the Issue's `- 取り込むブランチ:` row: on `new` the child's `issue:file` writes it (a `--found-during` filing never does), on one `#N` it is written into #N's body before launch. Any other line, a missing branch or a row #N cannot take exits 1.
+`--wip <name>` pins `wip/<name>`'s tip into the Issue's `- 取り込むブランチ:` row: on `new` the child's `issue:file` writes it (never on `--found-during`), on one `#N` it goes into #N's body. Any other line, missing branch or row #N cannot take exits 1. `--held <name>` (repeatable, `new` only) holds the new Issue until `wip/<name>` lands ([how](./how-to/auto-ok-provenance.md)).
 
-`--held <name>` (repeatable, `new` only) holds the new Issue until `wip/<name>` lands ([how](./how-to/auto-ok-provenance.md)).
-
-A parked Issue (`needs-decision`, `run:stalled`, `already-done`) exits 1 before launch, naming what lifts the park.
+A parked Issue (`needs-decision`, `run:stalled`, `already-done`) exits 1, naming what lifts the park.
 
 A brief a child already got exits 1 naming when and its log; `--again` repeats it.
 
