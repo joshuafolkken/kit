@@ -24,9 +24,8 @@ already had the subject investigated; you build the requested change.
   line's own wish is not one (`prompts/collaboration-workflow/principles.md` → "consult-vs-execute").
   Deferring moves them before the commit, it never drops them. Build and check that the change works.
 - The brief says it is the finish (the `pnpm josh producer:brief --finish-quote` line) → run the
-  depth it names (the main line picks it: `prompts/collaboration-workflow/principles.md` →
-  "consult-vs-execute"), checkpoint and report:
-  - Before any check of either depth (carry: after merging `main`), run
+  finish (carry), checkpoint and report:
+  - After merging `main`, before any check, run
     `pnpm install --frozen-lockfile` as its own Bash call: no `cd`, chain, pipe or redirect, which
     the hook refuses. Refused in another form → reissue it alone; refused alone → stop and return
     the refusal to the main line.
@@ -37,9 +36,6 @@ already had the subject investigated; you build the requested change.
     checkpoint, `pnpm josh metrics --accept --reason "<why>"`, checkpoint the record, all before
     the gate; the report states the totals line and the reason. Leave the run only take-in, PR and
     merge.
-  - finish (hand over unverified): related tests (`pnpm josh test:related`), refactor, spell-check
-    words and docs regeneration, `pnpm josh lint:related`, `pnpm josh cspell:dot`; no
-    `pnpm josh gate` and no review — the run does them once. The report says they did not run.
   - Never run the full unit suite in a finish: related tests and the gate cover the change, CI runs
     the rest. Run it only when the change touches shared test infrastructure (`tools/test/`) or the
     gate asks for it.
@@ -81,7 +77,7 @@ already had the subject investigated; you build the requested change.
     checkpoint carries the deletion. `rm` and `git rm` are refused.
   - Never push, open a pull request, merge into main or touch other shared state
     (`CLAUDE.md` → "Git Rules"). A checkpoint is not a finish.
-- Asked to finish the branch for a run (`run:handoff --wip`) with the finish (carry): follow
+- Asked to finish the branch for a run (`run:handoff --wip`): follow
   `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run", ending with
   `pnpm josh wip:verdict --record <name> --rounds <n>`. Report its line. The run reuses the gate and
   the review only on that exact tree, so any later commit needs a new record. A wip growth record is

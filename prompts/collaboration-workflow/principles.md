@@ -106,9 +106,9 @@ docs・prompts・skills・拒否文・Issue・PR の文章に適用する。
   - 作業ブランチ → すべてがリリースされる時刻が最も早い渡し方を選ぶ（作業の合計や run・指示の数ではない）。既定は 1 本の `wip/<name>`。重なる・順序が要る成果物は 1 本にまとめる。ファイルが重ならない成果物は別の `wip/<name>` で並行して作り、仕上げ前に 1 本へマージして仕上げと run を 1 回にする（ブランチごとに gate・レビュー・run・CI・マージがかかるため）。brief が名指すブランチは 1 本。許す操作は `scripts/hooks/producer-checkpoint.ts`
   - チェックポイント（`WIP checkpoint:`）→ 仕上げではない。lefthook も仕上げのコミット前に通す（`scripts/git/git-checkpoint-tip.ts`）
   - 成果の返信・`run:handoff` の brief → worktree・`wip/<name>`・最新コミットを書く
-  - 「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる（brief は `producer:brief <name> --finish-quote "<言葉>"`）。始める前に `pnpm josh split:assess` が `split`（"Hand the branch to a run"）→ 判定を運ぶ（`--carry`）: 増加は理由付きで記録し報告に載せる → `gate` 緑 → コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す → `wip:verdict --record`。ほかは検証せず渡す（gate とレビューは run が 1 回）。手順（全テストも）は `.claude/agents/producer.md`。gate の前に `pnpm josh lane:limit` → レーンが走っていれば遅くなると伝え、上限を下げるかは利用者が決める。worktree での承認が取り込み後も有効かは仕上げで確かめる。マージは「マージして」でだけ
+  - 「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる（brief は `producer:brief <name> --finish-quote "<言葉>"`）。仕上げは常に判定を運ぶ（"Hand the branch to a run"）: 増加は理由付きで記録し報告に載せる → `gate` 緑 → コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す → `wip:verdict --record`。手順（全テストも）は `.claude/agents/producer.md`。gate の前に `pnpm josh lane:limit` → レーンが走っていれば遅くなると伝え、上限を下げるかは利用者が決める。記録の直後に run へ渡す。記録から取り込みまでに `main` が動くと run が gate とレビューをやり直すと伝える。worktree での承認が取り込み後も有効かは仕上げで確かめる。マージは「マージして」でだけ
   - 仕上げの残り → 人にしかできないことと利用者が先送りを決めたものだけ。返信で一覧にする
-  - brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。やり残しは書かず、検証せず渡したときは「gate とレビューはセッションで未実行」とだけ書く。相談中に見つけた未着手の項目（不具合・改善案・点検の残り）は brief に入れず、返信で一覧にして、起票するかは利用者が決める
+  - brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。やり残しは書かない。相談中に見つけた未着手の項目（不具合・改善案・点検の残り）は brief に入れず、返信で一覧にして、起票するかは利用者が決める
   - brief の「変えてはいけないこと」と受け入れ条件 → `docs/how-to/land-a-wip-branch.md` → "The hand-off brief"
   - メインのチェックアウトに既存の変更（未追跡も） → `producer` を渡す前に変更ファイルを返信で示し、退避（コミット・移動・破棄）は利用者に頼む
 - 判別できないときは相談として扱う。承認済みの起票・Issue 更新・レーン操作と、実装レーン内の Tier A 判断は再確認せず進める。実行が指示された後の判断点は `CLAUDE.md` → "Decision autonomy" の Tier で決まる

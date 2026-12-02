@@ -113,7 +113,7 @@ describe('no-filing finish before the hand-off', () => {
 		'`gate` 緑 → コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す',
 		'worktree での承認が取り込み後も有効かは仕上げで確かめる',
 		'仕上げの残り → 人にしかできないことと利用者が先送りを決めたものだけ',
-		'brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。やり残しは書かず、検証せず渡したときは「gate とレビューはセッションで未実行」とだけ書く',
+		'brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。やり残しは書かない',
 	])('defines the finish in consult-vs-execute: %s', (requirement) => {
 		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
 	})
@@ -124,10 +124,15 @@ describe('no-filing finish before the hand-off', () => {
 })
 
 // 2026-12-01: the verification of a finish ran twice and took over an hour for a 4-file change.
+// 2026-12-02 (#9296): a depth measured before the finish handed a large branch over unverified; every
+// finish now carries its verdict.
 describe('no-filing finish depth, follow-ups, late requests and load', () => {
+	const RETIRED: ReadonlyArray<string> = ['検証せず渡', 'unverified', '--carry', 'split:assess']
+
 	it.each([
-		'始める前に `pnpm josh split:assess` が `split`（"Hand the branch to a run"）→ 判定を運ぶ（`--carry`）: 増加は理由付きで記録し報告に載せる',
-		'ほかは検証せず渡す（gate とレビューは run が 1 回）',
+		'仕上げは常に判定を運ぶ（"Hand the branch to a run"）: 増加は理由付きで記録し報告に載せる',
+		'記録の直後に run へ渡す',
+		'記録から取り込みまでに `main` が動くと run が gate とレビューをやり直すと伝える',
 		'仕上げの指摘と同じブランチの続き → 同じ `producer` に SendMessage で返す',
 		'仕上げ中のブランチには足さず、終わるまで待たせる',
 		'gate の前に `pnpm josh lane:limit` → レーンが走っていれば遅くなると伝え、上限を下げるかは利用者が決める',
@@ -135,22 +140,29 @@ describe('no-filing finish depth, follow-ups, late requests and load', () => {
 		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
 	})
 
-	it.each([
-		'finish (carry)',
-		'finish (hand over unverified)',
-		'Never run the full unit suite in a finish',
-	])('tells the producer how each finish depth is run: %s', (phrase) => {
-		expect(read_unwrapped(PRODUCER)).toContain(phrase)
-	})
+	it.each(['finish (carry)', 'Never run the full unit suite in a finish'])(
+		'tells the producer how the finish is run: %s',
+		(phrase) => {
+			expect(read_unwrapped(PRODUCER)).toContain(phrase)
+		},
+	)
 
 	it.each([
+		'Every finish makes that record',
 		'is recorded on the branch (step 2) and carries',
-		'Otherwise — no `split` — hand the branch over unverified',
-		"run them in the one that holds the branch (the producer's work tree, `HEAD` at the tip of `wip/<name>`)",
+		"run it in the one that holds the branch (the producer's work tree, `HEAD` at the tip of `wip/<name>`)",
 		'do not use a result from an unchanged `main`',
+		'Hand the branch to the run right after the record',
 	])('names when the run may reuse the verdict and where it is checked: %s', (phrase) => {
 		expect(read_unwrapped(LAND_WIP)).toContain(phrase)
 	})
+
+	it.each([PRINCIPLES, PRODUCER, LAND_WIP].flatMap((path) => RETIRED.map((word) => [path, word])))(
+		'leaves no depth switch in %s: %s',
+		(path, word) => {
+			expect(read_unwrapped(path)).not.toContain(word)
+		},
+	)
 })
 
 // joshuafolkken/kit#9179: a handoff brief listed unstarted items and its Issue rebuilt the decided work.
