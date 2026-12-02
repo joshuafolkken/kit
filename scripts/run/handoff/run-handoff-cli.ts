@@ -20,10 +20,11 @@ import {
 } from '#scripts/run/detached-launch'
 import { run_hold, type HoldRead } from '#scripts/run/hold/run-hold'
 import { run_hold_block } from '#scripts/run/hold/run-hold-block'
-import { execa } from 'execa'
 import { run_handoff_args, type WorkflowHandoff } from './run-handoff-args'
+import { run_handoff_backlogrun } from './run-handoff-backlogrun'
 import { run_handoff_brief, type LedgerPorts } from './run-handoff-brief'
 import { run_handoff_final } from './run-handoff-final'
+import { run_handoff_held_wip } from './run-handoff-held-wip'
 import { run_handoff_launch, type BuiltArgv, type HandoffChild } from './run-handoff-launch'
 import { run_handoff_park, type ParkedLabel } from './run-handoff-park'
 import { run_handoff_release } from './run-handoff-release'
@@ -79,6 +80,8 @@ interface HandoffPorts extends LedgerPorts {
 	resolve_commit: (reference: string) => Promise<string | undefined>
 	// `--wip` on `#N`: writes the adopt row into #N's body; the problem when it could not.
 	write_adopt_row: (issue: string, row: AdoptBranch) => Promise<string | undefined>
+	// The session's unlanded wip branches with their takers, for a `new` line's filing to wait on.
+	held_wip: (handoff: WorkflowHandoff) => Promise<Readonly<Record<string, string>>>
 }
 
 interface StartInput {
@@ -111,17 +114,6 @@ function note_to_stderr(note: string): void {
 	console.error(`run:handoff: ${note}`)
 }
 
-// `josh backlogrun` runs as its own command, so it loads its `.env` and owns its output; its CLI module
-// is an entry, never imported (`scripts/build/main-guard-boundary.test.ts`).
-async function josh_backlogrun(argv: ReadonlyArray<string>): Promise<number> {
-	const result = await execa('pnpm', ['josh', 'backlogrun', ...argv], {
-		stdio: 'inherit',
-		reject: false,
-	})
-
-	return result.exitCode ?? FAILURE_EXIT_CODE
-}
-
 const LIVE_PORTS: HandoffPorts = {
 	environment: process.env,
 	cwd: process.cwd(),
@@ -141,13 +133,14 @@ const LIVE_PORTS: HandoffPorts = {
 	brief_path: () => run_handoff_brief.brief_path(process.cwd()),
 	read_ledger: (target) => stamp_file.read_stamp_text(target),
 	append_ledger: run_handoff_brief.append_ledger,
-	backlogrun: josh_backlogrun,
+	backlogrun: run_handoff_backlogrun.josh_backlogrun,
 	is_retrospective_done: (git_directory) =>
 		run_carry.retrospective_done_of(run_carry.read_carry(run_carry.carry_path(git_directory))),
 	release_filing: run_handoff_release.release,
 	write: (line) => process.stdout.write(`${line}\n`),
 	resolve_commit: run_handoff_wip.resolve_commit,
 	write_adopt_row: run_handoff_wip.write_row,
+	held_wip: async (handoff) => await run_handoff_held_wip.environment_of(handoff),
 }
 
 function refuse(note: string, ports: HandoffPorts): number {
@@ -343,6 +336,7 @@ async function handed(
 	const wip = await run_handoff_wip.environment_of(handoff, {
 		resolve: ports.resolve_commit,
 		write_row: ports.write_adopt_row,
+		held: async () => await ports.held_wip(handoff),
 	})
 
 	if ('problem' in wip) return refuse(wip.problem, ports)

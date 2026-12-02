@@ -17,6 +17,7 @@ const BODY = ['## 背景', '', '- 種別: 非不具合', ''].join('\n')
 const UNREACHABLE = { kind: 'unreadable', reason: 'unreachable', status: undefined } as const
 const NEW_LINE = 'fullrun new'
 const ISSUE_LINE = 'fullrun #42'
+const TARGET_NOTE = '--wip needs `new` or one #N on the line'
 
 function ports(problem?: string): {
 	resolve: () => Promise<string | undefined>
@@ -56,6 +57,37 @@ describe('run_handoff_wip.environment_of', () => {
 	})
 })
 
+describe('run_handoff_wip.environment_of with held wip branches (#9304)', () => {
+	const HELD = { JOSH_HANDOFF_HELD_WIP: 'wip/a#9216 wip/b' }
+
+	it('merges the held branches into the environment without --wip', async () => {
+		const held = vi.fn(async (): Promise<Record<string, string>> => HELD)
+		const result = await run_handoff_wip.environment_of({ line: NEW_LINE }, { ...ports(), held })
+
+		expect(result).toStrictEqual({ environment: HELD })
+	})
+
+	it('reads no held branches when --wip is refused', async () => {
+		const held = vi.fn(async (): Promise<Record<string, string>> => HELD)
+		const handoff = { wip: 'wip/x', line: 'kickoff' }
+		const result = await run_handoff_wip.environment_of(handoff, { ...ports(), held })
+
+		expect(result).toStrictEqual({ problem: TARGET_NOTE })
+		expect(held).not.toHaveBeenCalled()
+	})
+})
+
+describe('run_handoff_wip.is_new_line', () => {
+	it.each([
+		[NEW_LINE, true],
+		['kickoff new add a thing', true],
+		[ISSUE_LINE, false],
+		['fullrun newer', false],
+	])('reads %s as %s', (line, expected) => {
+		expect(run_handoff_wip.is_new_line(line)).toBe(expected)
+	})
+})
+
 describe('run_handoff_wip.environment_of on a line naming an Issue', () => {
 	it('writes the row into the one named Issue and hands down nothing', async () => {
 		const fake = ports()
@@ -78,7 +110,7 @@ describe('run_handoff_wip.environment_of on a line naming an Issue', () => {
 			const fake = ports()
 			const result = await run_handoff_wip.environment_of({ wip: 'wip/x', line }, fake)
 
-			expect(result).toStrictEqual({ problem: '--wip needs `new` or one #N on the line' })
+			expect(result).toStrictEqual({ problem: TARGET_NOTE })
 			expect(fake.write_row).not.toHaveBeenCalled()
 		},
 	)

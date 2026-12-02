@@ -386,6 +386,8 @@ Consultation main (Fable / Astra): its provider's role profile (`kickoff` / `ret
 
 `--wip <name>` pins `wip/<name>`'s tip into the Issue's `- 取り込むブランチ:` row: on `new` the child's `issue:file` writes it (a `--found-during` filing never does), on one `#N` it is written into #N's body before launch. Any other line, a missing branch or a row #N cannot take exits 1.
 
+On a `new` line the session's unlanded local `wip/*` branches (tip not on `origin/main`, `--wip`'s own excluded) go down in `JOSH_HANDOFF_HELD_WIP`, each with the open Issue whose adopt row names it. The child's `issue:file` files blocked by each taker; `auto-ok` waits until every branch has one ([Auto-ok provenance](./how-to/auto-ok-provenance.md)).
+
 A parked Issue (`needs-decision`, `run:stalled`, `already-done`) exits 1 before launch, naming what lifts the park.
 
 A brief a child already got exits 1 naming when and its log; `--again` repeats it.

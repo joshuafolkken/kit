@@ -63,3 +63,18 @@ describe('run_handoff_cli.run --wip', () => {
 		expect(lines.join('\n')).toContain('[--wip <name>]')
 	})
 })
+
+// joshuafolkken/kit#9304: the session's held wip branches reach a `new` child beside `--wip`'s row.
+describe('run_handoff_cli.run with held wip branches', () => {
+	it('hands a new child the held branches beside the row', async () => {
+		const held = { JOSH_HANDOFF_HELD_WIP: 'wip/a#9216' }
+		const { ports, requests } = fake({
+			resolve_commit: async () => SHA,
+			held_wip: async () => held,
+		})
+		const argv = ['fullrun', 'new', BRIEF_FLAG, BRIEF_FILE, WIP_FLAG, 'x']
+
+		expect(await run_handoff_cli.run(argv, ports)).toBe(0)
+		expect(requests[0]?.env).toMatchObject({ ...held, JOSH_HANDOFF_WIP: `wip/x@${SHA}` })
+	})
+})
