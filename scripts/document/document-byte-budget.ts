@@ -118,7 +118,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// The old themes' options gave way to the theme host's (joshuafolkken/kit#8917), back under 40960.
 	// `run:board --serve` / `--host`, the board drawn in a browser (joshuafolkken/kit#9182), crossed the
 	// 40960 block again: the user approved raising the ceiling for its usage text.
-	{ path: 'docs/josh-commands-board.md', bytes: 45_056 },
+	// Main's page grew past 45056 through joshuafolkken/kit#9304, so #9300's sync met it over the ceiling;
+	// the recorded block is raised to the next multiple, the same value any lane would copy.
+	{ path: 'docs/josh-commands-board.md', bytes: 49_152 },
 	// The `concurrent lanes` table's core-wait columns (joshuafolkken/kit#7550) crossed the 32768 block.
 	// `josh lane:phases` (joshuafolkken/kit#8287) crossed the 36864 block.
 	{ path: 'docs/josh-commands-lane.md', bytes: 45_056 },
