@@ -7,6 +7,7 @@ import { josh_in_process } from '#tools/test/josh-in-process'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { metrics_base } from './metrics-base'
 import { metrics_command } from './metrics-command'
+import { metrics_ratchet } from './metrics-ratchet'
 
 // The real `josh metrics` and git on a finished wip branch with no issue, and on the numbered branch
 // that takes it in (joshuafolkken/kit#9251).
@@ -27,9 +28,9 @@ const NODE_MODULES = 'node_modules'
 const FEWER_LINES = 2
 const RECORDED_LINES = 5
 const MORE_LINES = 8
-const OTHER_AMOUNTS = [
+const AT_OR_BELOW = [
+	{ name: 'recorded', lines: RECORDED_LINES },
 	{ name: 'smaller', lines: FEWER_LINES },
-	{ name: 'larger', lines: MORE_LINES },
 ]
 
 const environment = josh_harness_fixture.open_environments(['kit'])
@@ -57,6 +58,13 @@ function grow_code(lines: number): void {
 
 function approval_texts(): ReadonlyMap<string, string> {
 	return metrics_base.approval_texts(root())
+}
+
+// The code-line growth the wip record names.
+function recorded_lines(): number | undefined {
+	const text = approval_texts().get(WIP_FILE) ?? ''
+
+	return metrics_ratchet.parse_approval(text)?.growth[CODE_LINES]
 }
 
 async function expect_grown(argv: ReadonlyArray<string> = TOTALS_ONLY): Promise<void> {
@@ -146,16 +154,33 @@ describe('josh metrics --accept on a finished wip branch, refused or repeated', 
 		},
 		SCENARIO_TIMEOUT_MS,
 	)
+})
 
+describe('josh metrics on a finished wip branch with a record, a ceiling', () => {
 	it(
-		'fails the old record once the growth shrank, until a new accept replaces it',
+		'passes a smaller growth under the record, and an accept does not lower it',
 		async () => {
 			await start_wip()
 			await metrics(ACCEPT)
 			grow_code(FEWER_LINES)
 
+			expect(await metrics(TOTALS_ONLY)).toMatchObject({ exit_code: 0 })
+			expect(await metrics(ACCEPT)).toMatchObject({ exit_code: 0 })
+			expect(recorded_lines()).toBe(RECORDED_LINES)
+		},
+		SCENARIO_TIMEOUT_MS,
+	)
+
+	it(
+		'fails a larger growth until an accept raises the record',
+		async () => {
+			await start_wip()
+			await metrics(ACCEPT)
+			grow_code(MORE_LINES)
+
 			await expect_grown()
 			expect(await metrics(ACCEPT)).toMatchObject({ exit_code: 0 })
+			expect(recorded_lines()).toBe(MORE_LINES)
 			expect(await metrics(TOTALS_ONLY)).toMatchObject({ exit_code: 0 })
 		},
 		SCENARIO_TIMEOUT_MS,
@@ -163,10 +188,11 @@ describe('josh metrics --accept on a finished wip branch, refused or repeated', 
 })
 
 describe('josh metrics on the numbered branch that took a wip record in', () => {
-	it(
-		'passes the recorded growth',
-		async () => {
+	it.each(AT_OR_BELOW)(
+		'passes the $name growth',
+		async ({ lines }) => {
 			await take_in()
+			grow_code(lines)
 
 			expect(await metrics(TOTALS_ONLY)).toMatchObject({ exit_code: 0 })
 			expect([...approval_texts().keys()]).toStrictEqual([WIP_FILE])
@@ -174,13 +200,13 @@ describe('josh metrics on the numbered branch that took a wip record in', () => 
 		SCENARIO_TIMEOUT_MS,
 	)
 
-	it.each(OTHER_AMOUNTS)(
-		'fails a $name growth, and --rerecord leaves the record as it is',
-		async ({ lines }) => {
+	it(
+		'fails a larger growth, and --rerecord leaves the record as it is',
+		async () => {
 			await take_in()
 			const before = approval_texts()
 
-			grow_code(lines)
+			grow_code(MORE_LINES)
 
 			await expect_grown()
 			await expect_grown(RERECORD)

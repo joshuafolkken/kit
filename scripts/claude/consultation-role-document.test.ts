@@ -125,8 +125,8 @@ describe('no-filing finish before the hand-off', () => {
 // 2026-12-01: the verification of a finish ran twice and took over an hour for a 4-file change.
 describe('no-filing finish depth, follow-ups, late requests and load', () => {
 	it.each([
-		'始める前に `pnpm josh split:assess` が `split`（"Hand the branch to a run"）→ 判定を運ぶ（`--carry`）: 増加は持ち主の承認で記録',
-		'未承認の増加・ほかは検証せず渡す（gate とレビューは run が 1 回）',
+		'始める前に `pnpm josh split:assess` が `split`（"Hand the branch to a run"）→ 判定を運ぶ（`--carry`）: 増加は `producer` が理由付きで記録し仕上げの報告に載せる',
+		'ほかは検証せず渡す（gate とレビューは run が 1 回）',
 		'仕上げの指摘と同じブランチの続き → 同じ `producer` に SendMessage で返す',
 		'仕上げ中のブランチには足さず、終わるまで待たせる',
 		'gate の前に `pnpm josh lane:limit` → レーンが走っていれば遅くなると伝え、上限を下げるかは利用者が決める',
@@ -143,8 +143,8 @@ describe('no-filing finish depth, follow-ups, late requests and load', () => {
 	})
 
 	it.each([
-		'still carries once the owner approves the growth and it is recorded on the branch (step 2)',
-		'Otherwise — no `split`, or growth the owner has not approved — hand the branch over unverified',
+		'is recorded on the branch (step 2) and carries',
+		'Otherwise — no `split` — hand the branch over unverified',
 		"run them in the one that holds the branch (the producer's work tree, `HEAD` at the tip of `wip/<name>`)",
 		'do not use a result from an unchanged `main`',
 	])('names when the run may reuse the verdict and where it is checked: %s', (phrase) => {

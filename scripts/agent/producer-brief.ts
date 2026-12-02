@@ -115,7 +115,7 @@ function tests_now(quote: string): ReadonlyArray<string> {
 // the finish starts (`principles.md` → "consult-vs-execute").
 const CARRY_LINES: ReadonlyArray<string> = [
 	"Depth: finish (carry) — `main` merged, dependencies installed, related tests, refactor, spell-check words and docs regeneration, `pnpm josh gate --whole-tree` green; the review's findings come back to you to fix; end with `pnpm josh wip:verdict --record`.",
-	'- A total grew → return its growth and wait for the owner\'s approval, quoted in this brief or a later request. Then checkpoint, run `pnpm josh metrics --accept --reason "<why>"` and checkpoint the record: before `pnpm josh gate --whole-tree`, the review and `pnpm josh wip:verdict`. Changed growth needs a new approval.',
+	'- A total grew and no line can go → checkpoint, run `pnpm josh metrics --accept --reason "<why>"` and checkpoint the record, before `pnpm josh gate --whole-tree`, the review and `pnpm josh wip:verdict`; state the totals line and the reason in the finish report.',
 	'- Leave the run only take-in, PR and merge. Anything else left (only what a person must do, or what the user deferred) → list it in the reply.',
 ]
 const UNVERIFIED_LINES: ReadonlyArray<string> = [

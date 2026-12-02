@@ -175,9 +175,9 @@ describe('producer_brief.run — the depth of the finish', () => {
 		)
 		expect(printed()).toContain('`pnpm josh gate --whole-tree` green')
 		expect(printed()).toContain(
-			"A total grew → return its growth and wait for the owner's approval",
+			'A total grew and no line can go → checkpoint, run `pnpm josh metrics --accept --reason',
 		)
-		expect(printed()).toContain('before `pnpm josh gate --whole-tree`, the review')
+		expect(printed()).toContain('state the totals line and the reason in the finish report')
 		expect(printed()).toContain('`pnpm josh wip:verdict --record`')
 		expect(printed()).toContain('Leave the run only take-in, PR and merge')
 	})
