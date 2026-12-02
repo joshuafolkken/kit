@@ -77,6 +77,7 @@ const PATH_LAUNCHED_ENTRIES = [
 	'scripts/run/board/run-board-web-sound-player.ts',
 	'scripts/run/board/run-board-web-sound-store.ts',
 	'scripts/run/board/run-board-web-style-text.ts',
+	'scripts/run/handoff/run-handoff-collect-main.ts',
 	'scripts/run/run-label-main.ts',
 	'scripts/scratch/scratch-resolve-hook.mjs',
 ]
