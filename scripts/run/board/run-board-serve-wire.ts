@@ -12,9 +12,11 @@ import { run_board_wire_relay, type CueCount, type Sender } from './run-board-wi
 // for each, and a round that changed nothing sends nothing. A browser joining is sent the round as it
 // stands. The server keeps the sockets and one previous projection, nothing of any browser.
 
-// One browser's socket, as the rounds are sent to it.
+// One browser's socket, as the rounds are sent to it; `send_last` resolves once its text has left —
+// or could not leave — so a stopping server exits after it.
 interface Viewer {
 	send: (text: string) => void
+	send_last: (text: string) => Promise<void>
 }
 
 // What the server holds: the sockets drawing, the cue count, the one projection last said with its
@@ -30,6 +32,8 @@ interface Wired {
 	join: (viewer: Viewer) => void
 	leave: (viewer: Viewer) => void
 	round: (round: BoardGather) => void
+	// The server stopping cleanly: `stop` said to every viewer, resolved once it has left for each.
+	stop: () => Promise<void>
 }
 
 type Store = NonNullable<BoardPorts['keys']>['store']
@@ -77,6 +81,17 @@ function join(state: WiredState, viewer: Viewer): void {
 	viewer.send(run_board_wire_message.hello_text({ seq, launch: state.launch }, standing))
 }
 
+// The same `stop` to every viewer, the server's last message, waited for until it has left each.
+async function stop(state: WiredState): Promise<void> {
+	const text = run_board_wire_message.stop_text()
+
+	await Promise.all(
+		[...state.viewers].map(async (viewer) => {
+			await viewer.send_last(text)
+		}),
+	)
+}
+
 function wired_of(board: BoardPorts, theme: Theme | undefined): Wired {
 	const state: WiredState = {
 		viewers: new Set(),
@@ -94,6 +109,9 @@ function wired_of(board: BoardPorts, theme: Theme | undefined): Wired {
 		},
 		round: (gathered) => {
 			round(state, gathered)
+		},
+		stop: async () => {
+			await stop(state)
 		},
 	}
 }

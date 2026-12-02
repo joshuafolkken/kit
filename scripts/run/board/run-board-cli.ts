@@ -239,6 +239,15 @@ function leaving(
 	}
 }
 
+// The leave registered, and what a clean signal runs before the exit — none on a test's ports.
+function exiting(
+	exits: ExitGuard | undefined,
+	live: BoardPorts,
+	release: () => void,
+): Pick<BoardPorts, 'on_exit' | 'on_stop'> {
+	return { on_exit: leaving(exits, live, release), on_stop: exits?.on_stop }
+}
+
 // A live board on the process's own ports records why it ends (`run-board-exit-record.ts`); one on a
 // test's ports holds no process handler. It says its timing as it leaves its screen: `watch` only ever
 // returns by throwing.
@@ -256,10 +265,7 @@ async function watch(
 		// The sound cache pruned of files long unused, off the draw path; a test's board leaves it be.
 		if (exits !== undefined) run_board_sound_prune.start()
 		const live = drawn_ports(ports, true, look)
-		const board = run_board_timing.timed(
-			{ ...live, on_exit: leaving(exits, live, release) },
-			is_timing,
-		)
+		const board = run_board_timing.timed({ ...live, ...exiting(exits, live, release) }, is_timing)
 
 		await run_board_exit_record.guarded(exits, async () => {
 			await (look.watch ?? run_board_live.watch)(board, look.theme, exits?.failed)

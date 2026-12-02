@@ -1,6 +1,6 @@
 import type { IUnicodeHandling } from '@xterm/xterm'
 import { run_board_icons } from './run-board-icons'
-import { run_board_keys, type Controls, type KeyInput } from './run-board-keys'
+import { run_board_keys, type Controls, type KeyInput, type StopSwitch } from './run-board-keys'
 import { run_board_paint } from './run-board-paint'
 import { run_board_serve_link } from './run-board-serve-link'
 import { run_board_sound_desk } from './run-board-sound-desk'
@@ -73,6 +73,9 @@ interface Pressed {
 	quit: (() => void) | undefined
 	// Takes keys typed, as the terminal's own listener does; none until the board listens.
 	typed?: ((chunk: string) => void) | undefined
+	// The board's stop where its server stopped cleanly, and its start again as the server is back;
+	// none on a board in no theme, which has no ending to play.
+	stop?: StopSwitch | undefined
 }
 
 // What a browser board is drawn with.
@@ -127,6 +130,9 @@ function controls_of(board: WebBoard): Controls {
 		},
 		quit: (interrupt) => {
 			pressed.quit = interrupt
+		},
+		stop: (stop) => {
+			pressed.stop = stop
 		},
 		shown: (theme, is_demo, effect = '') => {
 			page.state({ theme, demo: is_demo, effect })

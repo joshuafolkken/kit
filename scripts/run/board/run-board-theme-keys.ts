@@ -285,6 +285,47 @@ async function play_ending(
 	done()
 }
 
+// What the ending is played with, and whether it has started — by Ctrl-C or by a stop.
+interface Ending {
+	run: ThemeRun
+	holder: KeyHolder
+	ports: ThemeKeyPorts
+	quitting: { is_quitting: boolean }
+}
+
+function held(): void {
+	// a stopped board's ending holds its last frame, and no key leaves it
+}
+
+// joshuafolkken/kit#9182: the board stopped without leaving — its ending played and held, the keys it
+// takes leaving nothing; an ending Ctrl-C started plays on as it was. False where none plays.
+function stop(ending: Ending): boolean {
+	const { run, holder, ports, quitting } = ending
+
+	if (run_board_theme_run.part_ms(run, 'ending') <= 0) return false
+	if (!quitting.is_quitting) void play_ending(run, holder, ports, held)
+	quitting.is_quitting = true
+
+	return true
+}
+
+// The stopped board started anew: its opening played, any key skipping it, Ctrl-C quitting again.
+function again({ run, holder, ports, quitting }: Ending): void {
+	quitting.is_quitting = false
+	play_part(run, 'opening', ports.now())
+	skip_opening(run, holder, ports.player)
+}
+
+// The board's stop handed to its controls, for a page whose server stops.
+function stop_switch_of(input: KeyInput, ending: Ending): void {
+	input.controls?.stop?.({
+		stop: () => stop(ending),
+		again: () => {
+			again(ending)
+		},
+	})
+}
+
 // The keyboard with Ctrl-C's first press playing the ending; a second leaves at once, and the board
 // leaves once however many paths reach it.
 function ending_input(
@@ -295,14 +336,16 @@ function ending_input(
 ): KeyInput | undefined {
 	if (input === undefined) return undefined
 	const done = once(input.interrupt)
-	let is_quitting = false
+	const ending: Ending = { run, holder, ports, quitting: { is_quitting: false } }
+
+	stop_switch_of(input, ending)
 
 	return {
 		...input,
 		interrupt: () => {
-			const is_first = !is_quitting
+			const is_first = !ending.quitting.is_quitting
 
-			is_quitting = true
+			ending.quitting.is_quitting = true
 			if (is_first) void play_ending(run, holder, ports, done)
 			else done()
 		},

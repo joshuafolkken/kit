@@ -234,7 +234,9 @@ async function sockets_on(server: Server, seats: Seats, allowed: Allowed): Promi
 
 // The served board from here on: the round read once for every socket and sent to them all. The
 // server has no screen of its own to leave and sounds nothing; its exit is registered so what the
-// launch does as a board leaves — the held output said, `--timing`'s report — still happens.
+// launch does as a board leaves — the held output said, `--timing`'s report — still happens. A clean
+// stop says `stop` to every browser before the process exits, so each plays its ending; a kill says
+// nothing.
 function watcher(seats: Seats): Watch {
 	return async (board, theme, failed) => {
 		const shared = run_board_serve_hub.shared_of(board)
@@ -246,6 +248,7 @@ function watcher(seats: Seats): Watch {
 		})
 		seats.wired = wired
 		board.on_exit(ignore)
+		board.on_stop?.(wired.stop)
 		await shared.pump(failed)
 	}
 }
