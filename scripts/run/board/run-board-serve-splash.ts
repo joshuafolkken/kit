@@ -68,6 +68,8 @@ ${LOGO_SVG}
 </div>`
 
 // `board_splash.wait(begin)`: `begin` is run once, inside the gesture that passes the splash.
+// `board_splash.skip()`: the splash is hidden at once, where the page has nothing to start (no bundle),
+// so its notice is not covered by a splash no click passes.
 const SPLASH_SCRIPT = `
 const board_splash = (() => {
 	const splash = document.getElementById('splash')
@@ -99,7 +101,7 @@ const board_splash = (() => {
 		splash.focus()
 	}
 
-	return { wait }
+	return { wait, skip: gone }
 })()
 `
 
