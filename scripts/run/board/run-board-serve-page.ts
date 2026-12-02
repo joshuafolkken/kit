@@ -198,6 +198,8 @@ function show_notice(shown) {
 
 // No bundle, no board: the notice says why, over a page that draws nothing.
 function no_client() {
+	// No splash covers the notice: no click could pass it.
+	board_splash.skip()
 	notice.textContent = '${NO_BUNDLE_NOTICE}'
 	notice.hidden = false
 }

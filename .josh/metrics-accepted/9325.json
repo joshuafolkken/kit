@@ -1,0 +1,7 @@
+{
+	"reason": "the no-bundle page hides its splash (skip) and tests pin it",
+	"date": "2026-12-02",
+	"growth": {
+		"scripts.code_lines": 2
+	}
+}

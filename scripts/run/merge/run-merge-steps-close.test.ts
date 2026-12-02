@@ -59,3 +59,33 @@ describe('run_merge_steps.do_merged — an incomplete lane close', () => {
 		expect(error).toHaveBeenCalledWith(expect.stringContaining('lane:close is incomplete'))
 	})
 })
+
+// joshuafolkken/kit#9336: a `run:handoff` lane is no run's child, so a concurrent `backlogrun`'s carry
+// record, owned by another session, does not refuse its merge.
+describe('run_merge_steps.do_merged — an uncounted child', () => {
+	it('records and closes the lane while a foreign carry record would refuse it', async () => {
+		vi.spyOn(console, 'error').mockReturnValue()
+		vi.spyOn(run_carry, 'repository_directory').mockResolvedValue('/stub')
+		vi.spyOn(run_carry, 'read_carry').mockReturnValue({
+			kind: 'carried',
+			carry: {
+				invocation: 'backlogrun',
+				started_at: new Date().toISOString(),
+				merged: 0,
+				filed: 0,
+				cuts: 0,
+				failures: 0,
+				outages: 0,
+				is_handed_off: true,
+			},
+		})
+		vi.spyOn(run_hold, 'worktree_directory').mockResolvedValue(undefined)
+		const run = vi.spyOn(josh_command, 'josh_run').mockResolvedValue({ code: 0, out: '', err: '' })
+		const record = vi.fn()
+
+		await run_merge_steps.do_merged({ ...CONTEXT, is_uncounted: true }, record)
+
+		expect(record).toHaveBeenCalledWith(CONTEXT.child, expect.any(Date))
+		expect(run).toHaveBeenCalledWith([LANE_CLOSE_COMMAND, CONTEXT.child])
+	})
+})

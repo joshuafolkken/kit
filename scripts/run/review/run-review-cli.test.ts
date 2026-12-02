@@ -1,8 +1,11 @@
 import { run_ship_review } from '#scripts/run/ship/run-ship-review'
 import { time_markers } from '#scripts/time-runtime/time-markers'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GATE_GREEN, GATE_MOVED, GATE_RED, GATE_RUNNING, run_review } from './run-review'
 import { run_review_cli } from './run-review-cli'
+import { run_review_pinned_remaining } from './run-review-pinned-remaining'
+import { run_review_pinned_steps } from './run-review-pinned-steps'
+import { run_review_pinned_tree } from './run-review-pinned-tree'
 
 // joshuafolkken/kit#2179: the CLI seam — that `--join` turns a red gate into a non-zero exit, which is
 // the mechanical form of "a review is not adopted over a red gate", and that the argument grammar is
@@ -55,6 +58,42 @@ describe('JOIN_HINT', () => {
 		const prompt = run_ship_review.round_one_opening('/briefs/brief.md', 'initial')
 
 		expect(time_markers.tool_marker('Agent', { prompt })).toBe(time_markers.REVIEW_MARKER)
+	})
+})
+
+// joshuafolkken/kit#9329: the join says what it waits on, only when it waits.
+describe('waiting note on test:pinned', () => {
+	const TREE = 'tree-a'
+
+	function stub_remaining(is_pending: boolean): ReturnType<typeof vi.spyOn> {
+		vi.spyOn(run_review_pinned_steps, 'is_remaining').mockReturnValue(true)
+		vi.spyOn(run_review_pinned_steps, 'launched_tree').mockReturnValue(TREE)
+		vi.spyOn(run_review_pinned_steps, 'is_pending').mockReturnValue(is_pending)
+		vi.spyOn(run_review_pinned_steps, 'wait_alone').mockResolvedValue(undefined)
+		vi.spyOn(run_review_pinned_tree, 'key').mockResolvedValue(TREE)
+
+		return vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+	}
+
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	it('prints the target and the cap once, before waiting on a check still running', async () => {
+		const write = stub_remaining(true)
+
+		await run_review_pinned_remaining.read('/root')
+
+		expect(write).toHaveBeenCalledTimes(1)
+		expect(write).toHaveBeenCalledWith('waiting on test:pinned, up to 900s\n')
+	})
+
+	it('prints nothing when the check has already finished', async () => {
+		const write = stub_remaining(false)
+
+		await run_review_pinned_remaining.read('/root')
+
+		expect(write).not.toHaveBeenCalled()
 	})
 })
 

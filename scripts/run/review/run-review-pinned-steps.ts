@@ -50,6 +50,7 @@ const FIXING_NOTE =
 // bound only stops a check that hung.
 const ALONE_GRACE_MS = 900_000
 const ALONE_TIMED_OUT_NOTE = `no answer within ${String(ALONE_GRACE_MS / MS_PER_SECOND)}s of the read`
+const ALONE_WAITING_NOTE = `waiting on test:pinned, up to ${String(ALONE_GRACE_MS / MS_PER_SECOND)}s`
 
 type Clock = () => number
 // A start of the rest: launched, already answered on this tree, or failed.
@@ -411,6 +412,7 @@ async function wait_alone(
 }
 
 const run_review_pinned_steps = {
+	ALONE_WAITING_NOTE,
 	FIXING_NOTE,
 	answer_now,
 	carry_reason,

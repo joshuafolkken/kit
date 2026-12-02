@@ -14,6 +14,20 @@ function inline_scripts(page: string): Array<string> {
 	return [...page.matchAll(INLINE_SCRIPT)].map(([, body = '']) => body)
 }
 
+describe('run_board_serve_page — the splash where no bundle is built', () => {
+	it('hides the splash, never waits on it, while a bundle keeps waiting on it', () => {
+		const page = run_board_serve_page.page_of(run_board_serve_bundle.NO_BUNDLE)
+		const no_client = page.slice(
+			page.indexOf('function no_client()'),
+			page.indexOf('if (client ==='),
+		)
+
+		expect(no_client).toContain('board_splash.skip()')
+		expect(no_client).not.toContain('board_splash.wait')
+		expect(page.slice(page.indexOf('function attach_client()'))).toContain('board_splash.wait(')
+	})
+})
+
 describe('run_board_serve_page', () => {
 	it('carries inline scripts that every parse', () => {
 		const scripts = inline_scripts(run_board_serve_page.page_of(BUNDLE_PATH))
