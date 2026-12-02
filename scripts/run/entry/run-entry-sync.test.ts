@@ -6,7 +6,17 @@ const is_child_mock = vi.hoisted(() => vi.fn())
 
 vi.mock('#scripts/josh/josh-run', () => ({ josh_command: { josh_run: josh_run_mock } }))
 vi.mock('#scripts/git/git-worktree', () => ({ git_worktree: { is_linked: is_linked_mock } }))
-vi.mock('#scripts/git/git-command', () => ({ git_command: { branch: vi.fn(async () => 'main') } }))
+const count_beyond_mock = vi.hoisted(() => vi.fn())
+const fetch_mock = vi.hoisted(() => vi.fn())
+
+vi.mock('#scripts/git/git-command', () => ({
+	git_command: {
+		branch: vi.fn(async () => 'main'),
+		get_default_branch: vi.fn(async () => 'main'),
+		fetch_branch: fetch_mock,
+		commit_count_beyond: count_beyond_mock,
+	},
+}))
 vi.mock('#scripts/lane/lane-child-marker', () => ({
 	lane_child_marker: { is_child_of: is_child_mock },
 }))
@@ -44,6 +54,8 @@ beforeEach(() => {
 	josh_run_mock.mockReset()
 	is_linked_mock.mockReset().mockResolvedValue(false)
 	is_child_mock.mockReset().mockReturnValue(false)
+	count_beyond_mock.mockReset().mockResolvedValue(0)
+	fetch_mock.mockReset().mockResolvedValue('')
 })
 
 describe('run_entry_sync.sync — the tree a new entry adopted is set aside, synchronized and restored', () => {
@@ -71,11 +83,38 @@ describe('run_entry_sync.sync — the tree a new entry adopted is set aside, syn
 	it.each([
 		['a new entry', ADOPT],
 		['a #N entry', { ...ADOPT, is_adopt: false }],
-	])('runs nothing for %s in a lane child', async (_label, entry) => {
+	])('runs nothing for %s in a lane child level with origin/main', async (_label, entry) => {
 		is_child_mock.mockReturnValue(true)
 
 		expect(await run_entry_sync.sync(entry)).toBeUndefined()
 		expect(josh_run_mock).not.toHaveBeenCalled()
+		expect(count_beyond_mock).toHaveBeenCalledWith('HEAD', 'origin/main')
+	})
+})
+
+describe('run_entry_sync.sync — a lane child behind origin/main merges it in, unstashed', () => {
+	beforeEach(() => {
+		is_child_mock.mockReturnValue(true)
+		count_beyond_mock.mockResolvedValue(2)
+	})
+
+	it('fetches the default branch and runs main:merge alone', async () => {
+		josh_run_mock.mockResolvedValueOnce(SYNCED)
+
+		expect(await run_entry_sync.sync(ADOPT)).toBeUndefined()
+		expect(fetch_mock).toHaveBeenCalledWith('main')
+		expect(calls()).toStrictEqual([[MAIN_MERGE]])
+	})
+
+	it('returns the stop when main:merge refuses or conflicts', async () => {
+		josh_run_mock.mockResolvedValueOnce(BROKEN)
+
+		const stop = await run_entry_sync.sync(ADOPT)
+
+		expect(stop?.report).toBe(
+			`(\`${MAIN_MERGE}\` failed — see its output above; nothing was stashed)`,
+		)
+		expect(stop?.notice.reason).toBe(run_entry_sync.SYNC_REASON)
 	})
 })
 

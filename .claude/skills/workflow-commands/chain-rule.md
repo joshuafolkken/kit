@@ -48,7 +48,7 @@ Recommendations are informational; severity decides. A CodeRabbit rate-limit war
 
 ## A lane child — step 0
 
-0. **A lane child** (no `main:merge`: ship's sync merges main, stopping `conflict`): the self-check (`prompts/review.md` → "Before round 1 —
+0. **A lane child** (no `main:merge` in the chain: `run:entry` merges main into a relaunched lane behind `origin/main`, ship's sync at the ship, stopping `conflict`): the self-check (`prompts/review.md` → "Before round 1 —
    the implementer's self-check"; 1: `--join`'s `test:pinned`, 2/4/10: `review:selfcheck`), `pnpm josh run:chain <N>` —
    the ship body draft's rows a green `test:related` left pending filled in beside the gate (`report-format.md` → "PR
    本文の受け入れ条件の対応表"), then its `/code-review` subagent (as `run:review` prints) — on two briefs, two `reviewer`s side by side, the second recorded with `review:record --from-slot --interaction --issue <N>` before the join that ships — not backgrounded — a turn end kills it — then `pnpm josh run:chain <N> --join --ship "<title> #<N>"` (step 2; clean records, rechecks metrics and unpinned places with the ship's judgments, and ships with `--detach --review`; every finding holds before recording or shipping, fixed in a fresh session past the cut threshold: the hold's `run:cut --impl`, else in place), the

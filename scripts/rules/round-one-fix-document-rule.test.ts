@@ -94,7 +94,9 @@ describe('chain-rule — one check per edit while implementing, check:related on
 // child's own main:merge and its last check:related before the ship were run twice.
 describe('chain-rule — a lane child leaves the merge and the last check to ship', () => {
 	it('step 0 runs no main:merge and names the conflict stop ship returns', () => {
-		expect(lane_step()).toContain("(no `main:merge`: ship's sync merges main, stopping `conflict`)")
+		expect(lane_step()).toContain(
+			"(no `main:merge` in the chain: `run:entry` merges main into a relaunched lane behind `origin/main`, ship's sync at the ship, stopping `conflict`)",
+		)
 	})
 
 	it('step 0 runs no check:related after the round’s fixes or before a re-detach', () => {
