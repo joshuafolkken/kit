@@ -125,6 +125,28 @@ describe('run_board_gather_thread.worker_gatherer over a worker started again', 
 	})
 })
 
+// joshuafolkken/kit#9299: the terminal's live board starts its first worker before its screen opens.
+describe('run_board_gather_thread.started_gatherer', () => {
+	it('spawns one unref’d worker before any redraw, whose round the first redraw takes', async () => {
+		const post = await planned_post()
+		const spawned: Array<Fake> = []
+		const gather = run_board_gather_thread.started_gatherer(() => {
+			const worker = fake_worker()
+
+			spawned.push(worker)
+
+			return worker
+		})
+
+		expect(spawned).toHaveLength(1)
+		expect(spawned[0]?.unref).toHaveBeenCalledOnce()
+		spawned[0]?.emit('message', post)
+
+		await expect(gather('background')).resolves.toMatchObject({ data: post.data })
+		expect(spawned).toHaveLength(1)
+	})
+})
+
 describe('run_board_gather_thread.first_round', () => {
 	it('starts from fresh data with no seed or a seed that is not posted data', () => {
 		expect(first_round()).toStrictEqual({
