@@ -45,7 +45,7 @@ describe('producer_brief.run — the default brief', () => {
 		'Producer brief — standing part. Append the goal and the investigation conclusion.',
 		'branch: wip/theme',
 		'Build on this branch only',
-		'another branch is never yours to open',
+		'another branch is never yours to open, but merge one in when the main line names it',
 		'`pnpm josh git:checkpoint theme "<what>"`',
 		'`.claude/agents/producer.md`',
 		'After each finished request: checkpoint, then report it',
@@ -53,7 +53,7 @@ describe('producer_brief.run — the default brief', () => {
 		'Delete a file with `pnpm josh git:remove <path>`',
 		DEFERRED_LINE,
 		FINISH_ITEM_LINE,
-		'Never push, merge or open a pull request',
+		'Never push, merge into `main` or open a pull request',
 		'stop that step and report its exact text',
 	])('prints the standing part: %s', (phrase) => {
 		expect(producer_brief.run([NAME])).toBe(0)

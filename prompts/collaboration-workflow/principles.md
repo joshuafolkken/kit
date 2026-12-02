@@ -103,7 +103,7 @@ docs・prompts・skills・拒否文・Issue・PR の文章に適用する。
   - 後回しにした返信 → 締めで「テストと gate は未実行」と毎回明記する
     - 「このセッションは起票せずに」 → 宣言（`scripts/hooks/no-filing-declaration.ts`。進捗は `PROGRESS_RULE`）
   - 依頼 → 来たらすぐ `producer` に渡す。仕上げ中のブランチには足さず、終わるまで待たせる（先端が動くと gate とレビューが無効）。ファイルが重ならない → 別の `producer` に同時でよい（同じ `wip/<name>`）。重なる・順序が要る → 1 体に来た順。途中の依頼も同じ基準。brief は 1 体が読むファイルの塊 1 つに絞る。仕上げの指摘と同じブランチの続き → 同じ `producer` に SendMessage で返す。新しい `producer` は文脈が尽きかけたときか、重ならず並行できる作業だけ
-  - 作業ブランチ → 最後の成果物が main に入る時刻が最も早い渡し方を選ぶ（作業の合計や run・指示の数ではない）。既定は 1 本の `wip/<name>`。重なる・順序が要る成果物は 1 本にまとめる。ファイルが重ならない成果物は、早く入るなら別の `wip/<name>`・別の run で並行してよい: 返信に見込み（並行・待ちの手順と各案の完了時刻）を書き、ブランチごとに仕上げて渡す。brief が名指すブランチは 1 本。許す操作は `scripts/hooks/producer-checkpoint.ts`
+  - 作業ブランチ → すべてがリリースされる時刻が最も早い渡し方を選ぶ（作業の合計や run・指示の数ではない）。既定は 1 本の `wip/<name>`。重なる・順序が要る成果物は 1 本にまとめる。ファイルが重ならない成果物は別の `wip/<name>` で並行して作り、仕上げ前に 1 本へマージして仕上げと run を 1 回にする（ブランチごとに gate・レビュー・run・CI・マージがかかり、後のは main を取り込み直すため）。brief が名指すブランチは 1 本。許す操作は `scripts/hooks/producer-checkpoint.ts`
   - チェックポイント（`WIP checkpoint:`）→ 仕上げではない。lefthook も仕上げのコミット前に通す（`scripts/git/git-checkpoint-tip.ts`）
   - 成果の返信・`run:handoff` の brief → worktree・`wip/<name>`・最新コミットを書く
   - 「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる（brief は `producer:brief <name> --finish-quote "<言葉>"`）。始める前に `pnpm josh split:assess` が `split`（"Hand the branch to a run"）→ 判定を運ぶ（`--carry`）: 増加は理由付きで記録し報告に載せる → `gate` 緑 → コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す → `wip:verdict --record`。ほかは検証せず渡す（gate とレビューは run が 1 回）。手順（全テストも）は `.claude/agents/producer.md`。gate の前に `pnpm josh lane:limit` → レーンが走っていれば遅くなると伝え、上限を下げるかは利用者が決める。worktree での承認が取り込み後も有効かは仕上げで確かめる。マージは「マージして」でだけ

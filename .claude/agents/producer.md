@@ -70,6 +70,7 @@ already had the subject investigated; you build the requested change.
     checkpoint commits first and refuses if the branch moved on. Then reply with an interim report
     for that request. Requests may still arrive batched. The owner lands the branch by hand per
     `docs/how-to/land-a-wip-branch.md`.
+  - Told to merge `wip/<other>` in → `git merge wip/<other>`, resolve a conflict, checkpoint.
   - A checkpoint refused because `wip/<name>` moved on (your commit stays on your branch) →
     `git merge wip/<name>`, re-run the related tests of the files the merge brought in, checkpoint
     again. Resolve a conflict yourself and report it.
