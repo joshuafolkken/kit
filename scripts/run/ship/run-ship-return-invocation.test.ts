@@ -13,7 +13,16 @@ vi.mock('#scripts/run/event/run-event-stream-emit', () => ({
 	run_event_stream_emit: { emit: vi.fn() },
 }))
 vi.mock('#scripts/lane/lane-child-marker', () => ({
-	lane_child_marker: { is_child_of: () => false },
+	lane_child_marker: { is_child_of: () => true },
+}))
+vi.mock('#scripts/lane/lane-registry', () => ({
+	lane_registry: {
+		find_open_lane: async () => ({
+			issue: '5473',
+			directory: '/lanes/5473',
+			profile: { provider: 'openai' },
+		}),
+	},
 }))
 
 const { run_ship_return } = await import('./run-ship-return')

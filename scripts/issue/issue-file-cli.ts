@@ -25,6 +25,7 @@ import { issue_file_fold } from './issue-file-fold'
 import { issue_file_interrupt } from './issue-file-interrupt'
 import { issue_file_pass, type Filing } from './issue-file-pass'
 import { issue_file_worker } from './issue-file-worker'
+import { issue_held_wip } from './issue-held-wip'
 import { has_label_name, has_parked_label, RUN_SOLO_LABEL, SPLIT_ROUTE_LABEL } from './issue-labels'
 import { issue_priority } from './issue-priority'
 import { issue_publication_state } from './issue-publication-state'
@@ -268,7 +269,7 @@ async function record_solo(
 }
 
 async function send(filing: Filing, labels: ReadonlyArray<string>): Promise<string | undefined> {
-	const url = await create(filing, labels)
+	const url = await issue_held_wip.created(filing, labels, create)
 
 	if (url === undefined) return undefined
 	console.info(url)

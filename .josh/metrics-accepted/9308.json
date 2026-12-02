@@ -1,0 +1,7 @@
+{
+	"reason": "Detached ship stops with no lane child now park at once and draw a stopped board row (#9308): new park path, board fallback and their tests",
+	"date": "2026-12-02",
+	"growth": {
+		"scripts.code_lines": 91
+	}
+}

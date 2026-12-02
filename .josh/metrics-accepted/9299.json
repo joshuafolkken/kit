@@ -1,0 +1,7 @@
+{
+	"reason": "Start the live board's gather worker before its screen opens (#9299): started_gatherer and its wiring",
+	"date": "2026-12-02",
+	"growth": {
+		"scripts.code_lines": 16
+	}
+}

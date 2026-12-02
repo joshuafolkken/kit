@@ -67,6 +67,11 @@ vi.mock('#scripts/gh/git-gh-pr-read', () => ({
 vi.mock('#scripts/lane/lane-child-marker', () => ({
 	lane_child_marker: { is_child_of: vi.fn().mockReturnValue(false) },
 }))
+// A supervised stop outside a lane parks at once (`run-ship-return-unattended.test.ts`); no test labels a
+// real issue.
+vi.mock('./run-ship-relaunch-cap', () => ({
+	run_ship_relaunch_cap: { park_unattended: vi.fn().mockResolvedValue(false) },
+}))
 // No lane overlaps (pinned in `run-ship-overlap.test.ts`), so no test lists this repository's work trees.
 vi.spyOn(run_ship_overlap, 'await_overlap').mockResolvedValue(undefined)
 // No `--unpinned-ok` recorded for the branch (`run-ship-recorded-fixture.ts`), so no `--review` ship

@@ -28,6 +28,7 @@ A person starts the Issue with `fullrun` / `prrun` / `halfrun`. No unattended pi
 - Only a person removes it, which hands the Issue back to the backlog; it stays through a stopped run, a merge and a close.
 
 `handoff:implementing` is refused by the same pickups, but runs apply and lift it themselves ([Auto-ok provenance](./how-to/auto-ok-provenance.md)).
+A `new` hand-off naming unlanded `wip/*` branches with `--held` files blocked by each branch's taker, with `auto-ok` withheld while a branch has none (same page).
 
 ## Labels a run applies
 
@@ -42,6 +43,12 @@ A person starts the Issue with `fullrun` / `prrun` / `halfrun`. No unattended pi
 | `epic`           | The Issue tracks child Issues and the order they land in.                                                                                                                                                                                                          |
 
 A live backlogrun retries a `run:stalled` park itself — a `followup` stop once its PR is mergeable and green, `yield cap` after its 15-minute window, `session unfinished`, `cut not relaunched` and `stale hand-off` on the next sweep — 2 times per Issue across driver restarts; then its row shows `auto-retry cap 2 reached — <cause>`. Any other park, or one at the cap, waits for `run:add N --retry`.
+
+A detached ship that stops with no lane child to take the stop parks at once as `run:stalled` (cause `unattended ship stop`) with a comment and a Telegram warning. No backlogrun retries it, even at `followup`: it waits for `run:add N --retry` or `fullrun #N`.
+
+`josh run:board` draws that run stopped from its ship result.
+
+A parked Issue (`needs-decision` / `run:stalled` / `needs-human-merge`) with an open lane keeps its declared paths, not a seat: overlapping candidates wait (board `📂 <N>`) until it resumes, is withdrawn (`lane:withdraw`) or closed. `already-done` does not hold.
 
 ### `needs-human-review` — the opposite label
 

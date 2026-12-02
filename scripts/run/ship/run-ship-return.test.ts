@@ -106,13 +106,6 @@ describe('run_ship_return.return_control', () => {
 		expect(phase).toBe('implementation')
 	})
 
-	it('relaunches nothing outside a dispatched lane child', async () => {
-		is_child_mock.mockReturnValue(false)
-
-		expect(await run_ship_return.return_control(ISSUE, 'gate', RESUME, OUTPUT)).toBe('recorded')
-		expect(relaunch_mock).not.toHaveBeenCalled()
-	})
-
 	it('leaves an OpenAI lane to its own supervisor', async () => {
 		find_lane_mock.mockResolvedValue({ ...LANE, profile: { provider: 'openai' } })
 
@@ -120,6 +113,8 @@ describe('run_ship_return.return_control', () => {
 		expect(relaunch_mock).not.toHaveBeenCalled()
 	})
 })
+
+// The stop outside a dispatched lane child is covered in `run-ship-return-unattended.test.ts`.
 
 // joshuafolkken/kit#4765: a relaunch that started nothing was written only to the ship log, and the dispatch
 // log's header — written before the spawn — made its mtime read the stop as answered.

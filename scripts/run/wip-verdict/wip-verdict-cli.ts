@@ -118,7 +118,10 @@ async function verified(request: VerdictRequest): Promise<VerdictRecord> {
 	const review = review_verdict(request, tree, checkout)
 	const gate = await gate_verdict(tree)
 
-	return { ...here.identity, gate, review, created_at: new Date().toISOString() }
+	const { files } = tree
+	const base = wip_verdict_record.commit_of(tree.base)
+
+	return { ...here.identity, gate, review, created_at: new Date().toISOString(), base, files }
 }
 
 async function record(request: VerdictRequest): Promise<void> {

@@ -32,6 +32,8 @@ interface WipPorts {
 	resolve: (reference: string) => Promise<string | undefined>
 	// Writes `row` into the Issue's body; the problem when it could not, `undefined` once it is there.
 	write_row: (issue: string, row: AdoptBranch) => Promise<string | undefined>
+	// `--held`'s branches with their takers, merged into every successful environment; a refusal stops it.
+	held?: () => Promise<WipEnvironment>
 }
 
 // The commit `reference` names, or `undefined` when it names none.
@@ -114,9 +116,9 @@ async function placed(
 	return problem === undefined ? { environment: {} } : { problem: `--wip: ${problem}` }
 }
 
-// The child's extra environment: none without `--wip`, the resolved row on `new`, none once the row is
-// written into the named Issue.
-async function environment_of(handoff: WipHandoff, ports: WipPorts): Promise<WipEnvironment> {
+// `--wip`'s environment: none without `--wip`, the resolved row on `new`, none once the row is written
+// into the named Issue.
+async function row_environment_of(handoff: WipHandoff, ports: WipPorts): Promise<WipEnvironment> {
 	const branch = handoff.wip
 
 	if (branch === undefined) return { environment: {} }
@@ -132,6 +134,20 @@ async function environment_of(handoff: WipHandoff, ports: WipPorts): Promise<Wip
 	return await placed({ branch, sha }, target, ports)
 }
 
+// The child's extra environment: `--held`'s branches (`run-handoff-held-wip.ts`), read first so a refused
+// `--held` writes no `--wip` row into an Issue, then `--wip`'s row.
+async function environment_of(handoff: WipHandoff, ports: WipPorts): Promise<WipEnvironment> {
+	const held = ports.held === undefined ? { environment: {} } : await ports.held()
+
+	if ('problem' in held) return held
+
+	const row = await row_environment_of(handoff, ports)
+
+	if ('problem' in row) return row
+
+	return { environment: { ...row.environment, ...held.environment } }
+}
+
 function with_environment(
 	request: LaunchRequest,
 	environment: Readonly<Record<string, string>>,
@@ -139,6 +155,19 @@ function with_environment(
 	return { ...request, env: { ...request.env, ...environment } }
 }
 
-const run_handoff_wip = { environment_of, resolve_commit, rewrite_row, with_environment, write_row }
+// Whether the line files a new Issue (`<keyword> new …`).
+function is_new_line(line: string): boolean {
+	return target_of(line).kind === 'new'
+}
 
+const run_handoff_wip = {
+	environment_of,
+	is_new_line,
+	resolve_commit,
+	rewrite_row,
+	with_environment,
+	write_row,
+}
+
+export type { WipEnvironment }
 export { run_handoff_wip }

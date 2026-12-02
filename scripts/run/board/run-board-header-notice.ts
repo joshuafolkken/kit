@@ -22,6 +22,8 @@ const SOUND_OFF = '🔇'
 const NONE = '—'
 const SEPARATOR = ' · '
 const REPEAT = '×2'
+// The cue that sounds without becoming a notice.
+const QUIET_CUE: CueName = 'launch'
 // Each cue as the state its row enters.
 const CUE_ICONS: Readonly<Record<CueName, string>> = {
 	launch: STATE_ICONS.running,
@@ -53,15 +55,23 @@ function is_same(left: Cause, right: Cause): boolean {
 	return left.cue === right.cue && left.issue === right.issue && left.word === right.word
 }
 
+// Whether a cue the board picks becomes the notice the header draws.
+function is_notice_cue(cue: CueName): boolean {
+	return cue !== QUIET_CUE
+}
+
 // The notice a frame leaves for the next: this frame's sounding, else the last one, kept muted or not —
 // settled once its cause is gone from what the frame holds; a frame that reads none keeps the last say.
+// A `launch` is a click for a row that appears (the row's own effect shows it), so it is no notice: it
+// would take the header's say over the row's effect the same frame (joshuafolkken/kit#9311).
 function next(
 	previous: Notice | undefined,
 	sounding: Sounding | undefined,
 	now_ms: number,
 	held?: ReadonlyArray<Cause>,
 ): Notice | undefined {
-	const notice = sounding === undefined ? previous : { ...sounding, at_ms: now_ms }
+	const is_noticed = sounding !== undefined && is_notice_cue(sounding.cause.cue)
+	const notice = is_noticed ? { ...sounding, at_ms: now_ms } : previous
 
 	if (notice === undefined || held === undefined) return notice
 
@@ -130,7 +140,7 @@ function key_of(fields: NoticeFields): string | undefined {
 	return run_board_row_key.key_of('notice', words_of(fields)[1])
 }
 
-const run_board_header_notice = { key_of, next, part_of }
+const run_board_header_notice = { is_notice_cue, key_of, next, part_of }
 
 export { run_board_header_notice }
 export type { Notice, NoticeFields }
