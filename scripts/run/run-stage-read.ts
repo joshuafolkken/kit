@@ -2,12 +2,10 @@ import { backlog_plan_comment } from '#scripts/backlog/backlog-plan-comment'
 import { issue_state } from '#scripts/issue/issue-state'
 import { issue_state_cli, type StateRead } from '#scripts/issue/issue-state-cli'
 import { run_halfrun_resume } from './run-halfrun-resume'
-import { run_open_pr } from './run-open-pr'
-import { run_pr_return } from './run-pr-return'
 import { run_prrun_resume, type PrrunToken } from './run-prrun-resume'
 import { run_stage, type StageState } from './run-stage'
 import type { StepEvidence } from './run-step'
-import { run_step_evidence } from './run-step-evidence'
+import { run_step_evidence, type PullRequestState } from './run-step-evidence'
 
 // The reading half of the stage ladder: the facts `run_stage.state_of` folds
 // into one state, each read from where the stage that produced it left it — never from the
@@ -32,25 +30,16 @@ interface StageRead {
 
 type Progress = Omit<StageRead, 'prrun_token'>
 
-// The text naming what returned the pull request. A read that fails (a gh or API error) answers
-// `undefined` with a warning — the entry goes on to the gate, where `followup` still refuses a red merge.
-async function read_returned(issue: string): Promise<string | undefined> {
-	try {
-		return run_pr_return.format(await run_pr_return.read(issue))
-	} catch (error) {
-		console.warn(`pr-returned check skipped, resuming at the gate: ${String(error)}`)
+// An open pull request returned for a fix resumes at implementation, any other at the gate.
+function pull_request_progress(state: StageState, pull_request: PullRequestState): Progress {
+	if (pull_request === 'none') return { state }
+	if (pull_request === 'open') return { state: run_stage.PR_OPEN }
 
-		return undefined
-	}
+	return { state: run_stage.PR_RETURNED, returned: pull_request.returned }
 }
 
-// An open pull request returned for a fix resumes at implementation, any other at the gate.
-async function read_open_pr(issue: string): Promise<Progress> {
-	const returned = await read_returned(issue)
-
-	return returned === undefined
-		? { state: run_stage.PR_OPEN }
-		: { state: run_stage.PR_RETURNED, returned }
+function labels_of(read: StateRead): ReadonlyArray<string> {
+	return read.kind === 'state' ? read.state.labels : []
 }
 
 function is_closed(read: StateRead): boolean {
@@ -78,13 +67,19 @@ function is_planned_read(issue_read: StateRead, plan: string | undefined): boole
 }
 
 // Only an issue with no recorded stop can have an unread pull request or a checked tree ahead of it.
-async function read_progress(issue: string, state: StageState): Promise<Progress> {
-	if (state !== run_stage.FRESH && state !== run_stage.PLANNED) return { state }
+async function read_progress(
+	issue: string,
+	state: StageState,
+	labels: ReadonlyArray<string>,
+): Promise<Progress> {
+	const is_settled = state !== run_stage.FRESH && state !== run_stage.PLANNED
 
-	const evidence = await run_step_evidence.read(issue)
-	const progress = (await run_open_pr.is_pending(issue)) ? await read_open_pr(issue) : { state }
+	if (is_settled) return { state }
 
-	return evidence === undefined ? progress : { ...progress, evidence }
+	const read = await run_step_evidence.read_state(issue, { is_settled, labels })
+	const progress = pull_request_progress(state, read.pull_request)
+
+	return read.evidence === undefined ? progress : { ...progress, evidence: read.evidence }
 }
 
 // An unreadable issue reads as neither closed nor planned: the ordinary entry that follows reads it
@@ -102,7 +97,9 @@ async function read_stage(issue: string): Promise<StageRead> {
 		is_planned: is_planned_read(issue_read, plan),
 	})
 
-	return { ...(await read_progress(issue, state)), prrun_token: stop.prrun_token }
+	const progress = await read_progress(issue, state, labels_of(issue_read))
+
+	return { ...progress, prrun_token: stop.prrun_token }
 }
 
 const run_stage_read = { read_stage }
