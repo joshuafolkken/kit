@@ -1,7 +1,8 @@
 {
-	"reason": "unit median 1.2s to 1.4s is run-to-run noise from a docs-and-test-only change; the 30.2s row is this lane's cold first unit run",
-	"date": "2026-12-02",
 	"growth": {
-		"ai_cost.on_demand_bytes": 32
-	}
+		"ai_cost.on_demand_bytes": 388,
+		"rules.lines": 1
+	},
+	"reason": "principles.md ceiling raised one block (20480 → 24576) per owner decision; the ceiling's reason comment adds a line to the rules total",
+	"date": "2026-12-02"
 }
