@@ -4,6 +4,7 @@ import { run_board_fixture } from './run-board-fixture'
 import { run_board_frame_fixture } from './run-board-frame-fixture'
 import { run_board_live } from './run-board-live'
 import { run_board_panel_fixture } from './run-board-panel-fixture'
+import { run_board_preparing } from './run-board-preparing'
 import { run_board_theme_layer } from './run-board-theme-layer'
 import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
 import { run_board_theme_registry } from './run-board-theme-registry'
@@ -311,10 +312,13 @@ describe('run_board_live.watch in 24-bit color', () => {
 		expect(run_board_frame_fixture.lines_of(screen).join('\n')).toContain('JOSH-WOPR')
 	})
 
+	// The loading box written as the screen is entered precedes the first frame (joshuafolkken/kit#9216).
 	it('writes every frame in one synchronized write, the screen cleared only by the first', async () => {
 		vi.stubEnv('FORCE_COLOR', '3')
 		const frames = await watched('trace')
-		const drawn = frames.slice(1, -1).filter((frame) => frame !== '')
+		const drawn = frames
+			.slice(1, -1)
+			.filter((frame) => frame !== '' && !frame.includes(run_board_preparing.LOADING))
 
 		expect(drawn.length).toBeGreaterThan(0)
 		expect(drawn.every((frame) => run_board_frame_fixture.is_synced_once(frame))).toBe(true)
