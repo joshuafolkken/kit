@@ -116,6 +116,16 @@ describe('run_entry_sync.sync — a lane child behind origin/main merges it in, 
 		)
 		expect(stop?.notice.reason).toBe(run_entry_sync.SYNC_REASON)
 	})
+
+	it('returns a stop instead of throwing when the fetch fails, and runs no josh command', async () => {
+		vi.spyOn(console, 'error').mockImplementation(vi.fn())
+		fetch_mock.mockRejectedValue(new Error('network down'))
+
+		const stop = await run_entry_sync.sync(ADOPT)
+
+		expect(stop?.report).toContain('`git fetch origin` failed')
+		expect(josh_run_mock).not.toHaveBeenCalled()
+	})
 })
 
 describe('run_entry_sync.sync — a #N entry synchronizes its tree through the same steps', () => {

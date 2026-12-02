@@ -3,6 +3,7 @@ import { git_worktree } from '#scripts/git/git-worktree'
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { josh_command, type JoshResult } from '#scripts/josh/josh-run'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
+import { error_text } from '#scripts/lib/error-message'
 import { run_preflight } from '#scripts/run/run-preflight'
 import { run_entry_branch } from './run-entry-branch'
 
@@ -22,6 +23,7 @@ const STASH_PUSH = 'stash:push'
 const STASH_POP = 'stash:pop'
 const MAIN_SYNC = 'main:sync'
 const MAIN_MERGE = 'main:merge'
+const FETCH_STEP = 'git fetch origin'
 const STASHED_VERDICT = 'stashed'
 const POPPED_VERDICT = 'popped'
 const CONFLICTED_VERDICT = 'conflicted'
@@ -175,9 +177,23 @@ async function is_behind_default(): Promise<boolean> {
 	return (await git_command.commit_count_beyond('HEAD', `origin/${default_branch}`)) > 0
 }
 
+// A failed fetch is a stop, not a throw, so the entry still releases its hold and notifies.
+async function read_lag(): Promise<boolean | undefined> {
+	try {
+		return await is_behind_default()
+	} catch (error) {
+		console.error(error_text.message_of(error))
+
+		return undefined
+	}
+}
+
 // `main:merge`'s own guard refuses a merge that would touch uncommitted paths; the refusal is the stop.
 async function sync_lane(): Promise<EntryStop | undefined> {
-	if (!(await is_behind_default())) return undefined
+	const is_behind = await read_lag()
+
+	if (is_behind === undefined) return unstashed(FETCH_STEP, NOTHING_STASHED)
+	if (!is_behind) return undefined
 
 	const merged = await step([MAIN_MERGE])
 
