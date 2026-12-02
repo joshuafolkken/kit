@@ -1,0 +1,8 @@
+{
+	"reason": "The loading and sound boxes drawn bold white past a theme's restyle on the terminal and in a browser (write_box), with tests for both sides, a theme and a screen without color: +11 code lines over the last record",
+	"date": "2026-12-02",
+	"growth": {
+		"scripts.code_lines": 607,
+		"ai_cost.on_demand_bytes": 36
+	}
+}

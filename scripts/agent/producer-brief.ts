@@ -113,8 +113,8 @@ function tests_now(quote: string): ReadonlyArray<string> {
 // The finish always carries its verdict to the run (`.claude/agents/producer.md` → the finish): a
 // depth picked by measuring before the finish missed the tests the finish adds (#9296).
 const CARRY_LINES: ReadonlyArray<string> = [
-	"Depth: finish (carry) — `main` merged, dependencies installed, related tests, refactor, spell-check words and docs regeneration, `pnpm josh gate --whole-tree` green; the review's findings come back to you to fix; end with `pnpm josh wip:verdict --record`.",
-	'- A total grew → return its growth and wait for the owner\'s approval, quoted in this brief or a later request. Then checkpoint, run `pnpm josh metrics --accept --reason "<why>"` and checkpoint the record: before `pnpm josh gate --whole-tree`, the review and `pnpm josh wip:verdict`. Changed growth needs a new approval.',
+	"Depth: finish (carry) — `main` merged, dependencies installed, related tests, refactor, spell-check words and docs regeneration, then checkpoint and report; `pnpm josh gate --whole-tree` green only once the brief or a later request says the owner has looked; the review's findings come back to you to fix; end with `pnpm josh wip:verdict --record`.",
+	'- A total grew and no line can go → checkpoint, run `pnpm josh metrics --accept --reason "<why>"` and checkpoint the record, before `pnpm josh gate --whole-tree`, the review and `pnpm josh wip:verdict`; state the totals line and the reason in the finish report.',
 	'- Leave the run only take-in, PR and merge. Anything else left (only what a person must do, or what the user deferred) → list it in the reply.',
 ]
 
@@ -172,12 +172,12 @@ function brief(request: BriefRequest): string {
 	return [
 		'Producer brief — standing part. Append the goal and the investigation conclusion.',
 		`branch: wip/${name}`,
-		'- Build on this branch only. The main line picks the branches so the last deliverable lands on main soonest; another branch is never yours to open.',
+		'- Build on this branch only. The main line picks the branches so everything is released soonest; another branch is never yours to open, but merge one in when the main line names it.',
 		`- Start, checkpoint (\`pnpm josh git:checkpoint ${name} "<what>"\`) and reply as \`.claude/agents/producer.md\` states ("Checkpoint your own work branch", "Reply with").`,
 		'- After each finished request: checkpoint, then report it; a report with uncommitted changes is refused (SubagentStop hook).',
 		'- Delete a file with `pnpm josh git:remove <path>` as `.claude/agents/producer.md` states ("Delete a file").',
 		...quote_lines(request.quote),
-		'- Never push, merge or open a pull request. A hook refuses a step → take the route its message names, else stop that step and report its exact text.',
+		'- Never push, merge into `main` or open a pull request. A hook refuses a step → take the route its message names, else stop that step and report its exact text.',
 	].join('\n')
 }
 

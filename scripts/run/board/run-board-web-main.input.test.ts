@@ -19,7 +19,7 @@ const { worked, typing, hellos, watch } = vi.hoisted(() => ({
 	watch: vi.fn(),
 }))
 
-vi.mock('./run-board-live', () => ({ run_board_live: { watch } }))
+vi.mock('./run-board-live', () => ({ run_board_live: { entered: vi.fn(), watch } }))
 vi.mock('./run-board-web-sound-store', () => ({
 	run_board_sound_store: {
 		open: async () => {
