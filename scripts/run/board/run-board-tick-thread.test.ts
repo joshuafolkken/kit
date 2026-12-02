@@ -170,9 +170,10 @@ describe('run_board_tick_thread.remote', () => {
 describe('run_board_tick_thread.remote, demo mode', () => {
 	it('asks a demo base ahead with the stat row read at the ask', async () => {
 		const remote = await remote_of()
-		const demo = { value: 'wopr' as const, effect: 'q IDLE' }
+		// Demo mode as the draw ports read it (`run-board-tick-draw.ts` → `demo_of`).
+		const ports = { ...remote.ports, demo: { value: 'wopr' as const, effect: 'q IDLE' } }
 
-		await remote.tick(run_board_tick.FRESH_STATE, { ...remote.ports, demo })
+		await remote.tick(run_board_tick.FRESH_STATE, ports)
 		const [ask] = remote.worker.asks
 
 		expect(ask?.frame_stat).toBe(run_board_timing_frames.live_text(START))
