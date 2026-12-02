@@ -12,6 +12,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { issue_file_cap } from './issue-file-cap'
 import { issue_file_cli } from './issue-file-cli'
 import { issue_file_fold } from './issue-file-fold'
+import { issue_held_wip } from './issue-held-wip'
 import { issue_scout_cli } from './issue-scout-cli'
 import { issue_wip } from './issue-wip'
 
@@ -155,5 +156,16 @@ describe.each([undefined, '', HERE])('placement with original GH_REPO=%j', (orig
 		expect(place).toHaveBeenCalledExactlyOnceWith(ISSUE_NUMBER, THERE, 'report')
 		expect(scout).not.toHaveBeenCalled()
 		expect(process.env[KEY]).toBe(original)
+	})
+})
+
+// joshuafolkken/kit#9304: every create goes through the held-wip hold, which decides by repository.
+describe('filing through the held wip hold', () => {
+	it('creates the Issue through issue_held_wip.created', async () => {
+		const held = vi.spyOn(issue_held_wip, 'created')
+
+		expect(await issue_file_cli.file_issue(ARGV, CLEAR)).toBe(ISSUE_URL)
+		expect(held).toHaveBeenCalledOnce()
+		await expect(held.mock.results[0]?.value).resolves.toBe(ISSUE_URL)
 	})
 })
