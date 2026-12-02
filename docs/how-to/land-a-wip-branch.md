@@ -41,7 +41,7 @@ If an unanswered round-1 code brief replaced a carried review, run `pnpm josh ru
 
 An entry that resumes a cut carries nothing. After `resume-impl`, run it again. After a pre-gate cut, the process that resumed it runs `pnpm josh run:cut --end` first.
 
-A merge of `main` after the record is carried when the record has a base: the run re-runs only the checks whose inputs the merge touched and prints the skipped ones, and the review stands unless the merge moved a file a reviewed file reads. The skipped checks also go to the pull request body under `## wip verdict`. A record without a base matches only its exact tree. When the review does not stand, `pnpm josh review:brief` scopes the brief to the change since the recorded tree.
+A merge of `main` after the record is carried when the record has a base: the run re-runs only the checks whose inputs the merge touched and prints the skipped ones, and the review stands unless the merge moved a file a reviewed file reads. The skipped checks also go to the pull request body under `## wip verdict`. A record without a base matches only its exact tree. When the review does not stand but the base has not moved, `pnpm josh review:brief` scopes the brief to the change since the recorded tree; a review that fell because a `main` merge moved the base is read as the whole change.
 
 Any other change made after the record leaves nothing for the run to take over. After the run printed `reused`, any change to the files, a move of the base, or an issue update it takes in makes it review again, and only the checks whose inputs did not change are still skipped.
 

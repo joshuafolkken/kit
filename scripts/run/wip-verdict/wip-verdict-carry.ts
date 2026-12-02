@@ -18,6 +18,7 @@ import { run_ship_body_draft } from '#scripts/run/ship/run-ship-body-draft'
 import { wip_verdict_here } from './wip-verdict-here'
 import { wip_verdict_moved, type Crossing } from './wip-verdict-moved'
 import { wip_verdict_record, type VerdictIdentity, type VerdictRecord } from './wip-verdict-record'
+import { wip_verdict_resume } from './wip-verdict-resume'
 
 const SUCCESS = 0
 const VOUCHED = 'nothing to carry — this worktree already has a carried or attested review'
@@ -161,6 +162,8 @@ async function write_carry(checkout: ReviewCheckout, match: Match): Promise<stri
 
 async function carried(issue: string, branch: string): Promise<string> {
 	const checkout = await review_checkout.read_checkout()
+
+	wip_verdict_resume.remember(checkout.branch, branch)
 
 	if (is_reviewed(checkout)) return VOUCHED
 

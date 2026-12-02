@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { wip_verdict_carry } from './wip-verdict-carry'
 import { wip_verdict_here } from './wip-verdict-here'
 import { wip_verdict_record, type VerdictRecord } from './wip-verdict-record'
+import { wip_verdict_resume } from './wip-verdict-resume'
 
 const ISSUE = '42'
 const TAKEN_AT = '2026-11-30T00:00:00.000Z'
@@ -40,6 +41,7 @@ function spy_records(): void {
 	vi.spyOn(wip_verdict_record, 'read').mockReturnValue({ record: RECORD })
 	vi.spyOn(wip_verdict_record, 'latest_for').mockReturnValue(undefined)
 	vi.spyOn(run_ship_body_draft, 'note').mockResolvedValue(true)
+	vi.spyOn(wip_verdict_resume, 'remember').mockReturnValue()
 }
 
 function spy_writers(): void {
@@ -123,6 +125,26 @@ describe('wip_verdict_carry.carry — a matching tree', () => {
 		expect(e2e).not.toHaveBeenCalled()
 		expect(brief).not.toHaveBeenCalled()
 		expect(review_attest.read_pointer(CHECKOUT.root)).toStrictEqual(pointer)
+	})
+})
+
+// A later brief in the lane is looked up by the lane branch, while the record names the wip branch.
+describe('wip_verdict_carry.carry — the lane points at the wip branch it took in', () => {
+	it('remembers the lane branch for the wip branch, on a match', async () => {
+		await wip_verdict_carry.carry(ISSUE, IDENTITY.branch)
+
+		expect(wip_verdict_resume.remember).toHaveBeenCalledExactlyOnceWith(
+			CHECKOUT.branch,
+			IDENTITY.branch,
+		)
+	})
+
+	it('remembers it when nothing is carried, so the brief can still resume', async () => {
+		vi.spyOn(wip_verdict_record, 'read').mockReturnValue({ miss: 'no record' })
+
+		await wip_verdict_carry.carry(ISSUE, IDENTITY.branch)
+
+		expect(wip_verdict_resume.remember).toHaveBeenCalledWith(CHECKOUT.branch, IDENTITY.branch)
 	})
 })
 

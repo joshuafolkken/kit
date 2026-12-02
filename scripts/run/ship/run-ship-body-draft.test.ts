@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { acceptance_map } from '#scripts/review/acceptance-map'
 import { live_evidence } from '#scripts/review/live-evidence'
@@ -27,6 +27,7 @@ const TEMPORARY = make_directory('josh-ship-body-draft-')
 const OWN_BODY = path.join(TEMPORARY, 'own-body.md')
 const GIT_DIRECTORY = path.join(TEMPORARY, 'git')
 const BODY_FLAG = '--body-file'
+const PENDING = `josh-ship-note-${ISSUE}.md`
 const RUNTIME_PATH = 'scripts/run/ship/run-ship-body-draft.ts'
 const ARGS: ShipArguments = {
 	title: 'Satisfy the preconditions #4168',
@@ -44,6 +45,7 @@ mkdirSync(GIT_DIRECTORY)
 
 beforeEach(() => {
 	rmSync(path.join(GIT_DIRECTORY, `josh-ship-body-${ISSUE}.md`), { force: true })
+	rmSync(path.join(GIT_DIRECTORY, PENDING), { force: true })
 	directories_mock.mockReset().mockResolvedValue([GIT_DIRECTORY, TEMPORARY])
 })
 
@@ -106,6 +108,13 @@ describe('run_ship_body_draft.remove — the draft goes once the pull request me
 	it('succeeds when no draft exists', async () => {
 		await expect(run_ship_body_draft.remove(ISSUE)).resolves.toBeUndefined()
 	})
+
+	it('removes a note still waiting for a draft, so a reopened issue never ships it', async () => {
+		await run_ship_body_draft.note(ISSUE, 'wip verdict: old')
+		await run_ship_body_draft.remove(ISSUE)
+
+		expect(existsSync(path.join(GIT_DIRECTORY, PENDING))).toBe(false)
+	})
 })
 
 describe('run_ship_body_draft.note — what a lane did not check again (joshuafolkken/kit#9302)', () => {
@@ -136,8 +145,15 @@ describe('run_ship_body_draft.note — what a lane did not check again (joshuafo
 		expect(text.split('## wip verdict')).toHaveLength(2)
 	})
 
-	it('writes nothing without a draft', async () => {
+	it('keeps the line for the draft prepare writes', async () => {
 		await expect(run_ship_body_draft.note(ISSUE, LINE)).resolves.toBe(false)
+
+		const draft = await run_ship_body_draft.prepare(ISSUE, ROWS)
+		const text = readFileSync(draft, 'utf8')
+
+		expect(text.indexOf(LINE)).toBeGreaterThan(-1)
+		expect(text.indexOf(LINE)).toBeLessThan(text.indexOf(live_evidence.EVIDENCE_HEADING))
+		expect(existsSync(path.join(GIT_DIRECTORY, PENDING))).toBe(false)
 	})
 })
 

@@ -1,3 +1,5 @@
+import { writeFileSync } from 'node:fs'
+import path from 'node:path'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it } from 'vitest'
 import { wip_verdict_record, type VerdictRecord } from './wip-verdict-record'
@@ -55,5 +57,32 @@ describe('wip_verdict_resume.resume_point', () => {
 
 	it('reads the whole change on another branch', () => {
 		expect(wip_verdict_resume.resume_point('wip/other', common_with(RECORD))).toBeUndefined()
+	})
+})
+
+describe('wip_verdict_resume.remember — the lane that took a wip branch in', () => {
+	const LANE = '42-lane'
+
+	it("resumes a lane from the wip branch's record it took in", () => {
+		const common = common_with(RECORD)
+
+		wip_verdict_resume.remember(LANE, BRANCH, common)
+
+		expect(wip_verdict_resume.resume_point(LANE, common)?.files).toStrictEqual(FILES)
+	})
+
+	it('reads the whole change for a lane that took nothing in', () => {
+		expect(wip_verdict_resume.resume_point(LANE, common_with(RECORD))).toBeUndefined()
+	})
+
+	it('swallows a pointer it cannot write, so the brief reads the whole change', () => {
+		const blocked = path.join(common_with(RECORD), 'blocked')
+
+		writeFileSync(blocked, '')
+
+		expect(() => {
+			wip_verdict_resume.remember(LANE, BRANCH, blocked)
+		}).not.toThrow()
+		expect(wip_verdict_resume.resume_point(LANE, blocked)).toBeUndefined()
 	})
 })
