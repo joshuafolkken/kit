@@ -1,9 +1,9 @@
 // The order a `run:board` frame's issue rows, empty lane seats and left headings give way in a short
-// pane (`run-board-fit.ts`): the rows by stage, each stage from its oldest row, an open section's — and
-// the findings' notes' — last
-// `ROW_FLOOR` only once every empty lane seat, every folded heading and every open section's heading
-// drawn with no row has gone, the lowest of those headings first — the lanes' rows and heading in their
-// own place all along.
+// pane (`run-board-fit.ts`): the rows by stage, each stage from its oldest row; the rows above an open
+// section's — or the findings' notes' — last `ROW_FLOOR` first, a section at a time from the lowest;
+// those last rows only once every empty lane seat, every folded heading — those holding no row first —
+// and every open section's heading drawn with no row has gone, the lowest of those headings first — the
+// lanes' rows and heading in their own place all along.
 
 // The stage an issue row gives way in, the earlier first.
 type YieldStage = 'finished' | 'waiting' | 'pending' | 'parked' | 'decision' | 'running'
@@ -133,6 +133,16 @@ function folds_yielding<Part extends Keyed & { is_folded?: boolean | undefined }
 		.toReversed()
 }
 
+// The folded parts that hold no row (`▸ ⌛ queued 0`) first, then those that hold one, each in the
+// order given; the findings and the detail parts count none here and hold rows.
+function folds_by_rows<Part extends { folded_rows?: number | undefined }>(
+	folds: ReadonlyArray<Part>,
+): Array<Part> {
+	const empty = folds.filter((part) => part.folded_rows === 0)
+
+	return [...empty, ...folds.filter((part) => !empty.includes(part))]
+}
+
 // The open sections drawn with no line, each its heading alone (`⌛ queued 0`, joshuafolkken/kit#7281),
 // the lowest first; the lanes' and one whose rule carries a tail (joshuafolkken/kit#8512) stay.
 function empties_yielding<
@@ -154,6 +164,7 @@ const run_board_fit_order = {
 	above_count,
 	above_floor,
 	empties_yielding,
+	folds_by_rows,
 	folds_yielding,
 	heads_yielding,
 	rows_yielding,

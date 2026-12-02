@@ -15,10 +15,12 @@ import { run_board_labels } from './run-board-labels'
 // alternate screen as it is written, and the header — the lines that say whether the run moves and
 // how far it is — is what scrolls off. So the parts below it give way instead, least wanted first
 // (joshuafolkken/kit#4099, joshuafolkken/kit#9228): the footer, the legend, each open section's rows
-// but the lanes' in the order below down to its last `ROW_FLOOR` (`run-board-fit-order.ts`), the
-// findings' notes among them down to theirs, the empty lane seats' reasons from the last, the folded headings from the lowest — the lanes' stays —
-// with their rows counted on the plan's `more N`, the open sections' headings drawn with no row
-// (`⌛ queued 0`) from the lowest, then the rest in this order: the finished and the 🔗 waiting rows
+// but the lanes' down to its last `ROW_FLOOR` (`run-board-fit-order.ts`), a section at a time from the
+// lowest on screen, each in the order below, the findings' notes from the oldest among them; the empty
+// lane seats' reasons from the last; the folded headings holding no row, then those holding rows,
+// each from the lowest — the lanes' stays — with their rows counted on the plan's `more N`; the open
+// sections' headings drawn with no row (`⌛ queued 0`) from the lowest; then the rest in this order:
+// the finished and the 🔗 waiting rows
 // under the notes, the processes — their details, then the section whole — the rows not yet started,
 // the notes from the oldest, the rows waiting on a person's decision but a lane's, the 📈 throughput
 // rows, the ⛽ usage gauges, the parked rows, the running rows and a lane's
@@ -37,6 +39,7 @@ const {
 	above_count,
 	above_floor,
 	empties_yielding,
+	folds_by_rows,
 	folds_yielding,
 	heads_yielding,
 	rows_yielding,
@@ -260,18 +263,20 @@ function lines_of(sections: ReadonlyArray<PlanSection> | undefined): Array<PlanL
 	return (sections ?? []).flatMap((section) => section.lines)
 }
 
-// The folded headings, the lowest on screen first, then the open sections' headings drawn with no row,
-// the lowest first: each gives way as one, its section left out.
+// The folded headings holding no row, the lowest on screen first, then those holding rows, then the
+// open sections' headings drawn with no row, the lowest first: each gives way as one, its section left
+// out.
 function folds_of(parts: FrameParts): Array<FoldedHead> {
 	const { throughput, usage, plan, processes, notes, below = [] } = parts
 	const drawn = [throughput, usage, ...plan, processes, notes, ...below]
-	const heads = [...folds_yielding<Foldable>(drawn), ...empties_yielding(sections_of(parts))]
+	const folds = folds_by_rows(folds_yielding<Foldable & Pick<PlanSection, 'folded_rows'>>(drawn))
+	const heads = [...folds, ...empties_yielding(sections_of(parts))]
 
 	return heads.map((folded) => ({ folded }))
 }
 
 // The notes from the oldest shown: those above the findings' last `ROW_FLOOR` give way with the open
-// sections' rows above theirs.
+// sections' rows above theirs (`floor_order`).
 function notes_yielding(notes: NotesPart): Array<Yielder> {
 	const early = above_count(notes.lines.length)
 
@@ -309,22 +314,34 @@ function is_fold(item: Yielder): item is FoldedHead {
 	return typeof item !== 'string' && 'folded' in item
 }
 
-// Everything that gives way, in the order it does: the footer and the legend, each open section's
-// rows down to its last `ROW_FLOOR` in the order they give way — the findings' notes down to theirs
-// among them — the empty lane seats from the last —
-// an open section's rows are kept over them — the folded headings from the lowest, the open sections'
-// headings drawn with no row from the lowest, then the rest in the order it gives way.
+// What each open section but the lanes' gives up before its last `ROW_FLOOR`, in the order it gives
+// them up, a section at a time from the lowest on screen; the findings' notes at their own place.
+function floor_order(parts: FrameParts, rest: ReadonlyArray<Yielder>): Array<Yielder> {
+	const lines = rest.filter(is_line)
+
+	function above_of(sections: ReadonlyArray<PlanSection>): Array<Array<Yielder>> {
+		return sections.map((section) => [...above_floor(lines, [section])])
+	}
+
+	const notes = rest.filter((item) => item === 'early_note')
+	const drawn = [...above_of(parts.plan), notes, ...above_of(parts.below ?? [])]
+
+	return drawn.toReversed().flat()
+}
+
+// Everything that gives way, in the order it does: the footer and the legend, the open sections' rows
+// down to their last `ROW_FLOOR` (`floor_order`), the empty lane seats from the last — an open
+// section's rows are kept over them — the folded headings (`folds_of`), the open sections' headings
+// drawn with no row from the lowest, then the rest in the order it gives way.
 function order_of(parts: FrameParts): Array<Yielder> {
 	const rest = settled_order(parts)
-	const above: ReadonlySet<Yielder> = new Set([
-		...above_floor(rest.filter(is_line), sections_of(parts)),
-		'early_note',
-	])
+	const floor = floor_order(parts, rest)
+	const above: ReadonlySet<Yielder> = new Set(floor)
 
 	return [
 		'footer',
 		'legend',
-		...rest.filter((item) => above.has(item)),
+		...floor,
 		...seats_yielding(lines_of(parts.plan)),
 		...folds_of(parts),
 		...rest.filter((item) => !above.has(item)),
