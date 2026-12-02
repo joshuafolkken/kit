@@ -165,4 +165,10 @@ describe('run_board_serve_controls — the power button', () => {
 		expect(power?.getAttribute('aria-label')).toBe('Power')
 		expect(CONTROLS_HTML).toContain('<svg viewBox="0 0 24 24" aria-hidden="true"')
 	})
+
+	it('sizes the power glyph to the other buttons’ glyphs, centred', () => {
+		expect(run_board_serve_controls.CONTROLS_STYLE).toContain(
+			'#power-button svg { display: block; width: 18px; height: 18px; margin: 0 auto; }',
+		)
+	})
 })
