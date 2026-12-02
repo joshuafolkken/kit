@@ -27,13 +27,15 @@ const children_schema = z.array(child_schema)
 type RecordedChild = z.infer<typeof child_schema>
 type StartRead = (pid: number) => string | undefined
 
+function path_in(repository: string, issue: string): string {
+	return durable_state.path(PREFIX.HANDOFF_CHILD, repository, `-${issue}.json`)
+}
+
 // Keyed on the common git directory, so every checkout of the clone reads one record.
 function record_path(issue: string): string | undefined {
 	const repository = git_common_directory.repository()
 
-	if (repository === undefined) return undefined
-
-	return durable_state.path(PREFIX.HANDOFF_CHILD, repository, `-${issue}.json`)
+	return repository === undefined ? undefined : path_in(repository, issue)
 }
 
 function parse(text: string): Array<RecordedChild> {
@@ -92,6 +94,15 @@ function live_pids(issue: string, read?: StartRead): Array<number> {
 	return live_children(issue, read).map(({ pid }) => pid)
 }
 
-const lane_child_record = { live_children, live_pids, record }
+/**
+ * The keyword `issue` was last handed off under in `repository`'s shared git directory, alive or not:
+ * the record outlives the child, so a run whose session ended still names its workflow
+ * (joshuafolkken/kit#9308). `undefined` where it was never handed off.
+ */
+function handed_keyword(repository: string, issue: string): string | undefined {
+	return read_children(path_in(repository, issue)).at(-1)?.keyword
+}
+
+const lane_child_record = { handed_keyword, live_children, live_pids, record }
 
 export { lane_child_record }

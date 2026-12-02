@@ -7,6 +7,7 @@ import { run_ship_handover } from './run-ship-handover'
 import { run_ship_lane_close } from './run-ship-lane-close'
 import { run_ship_probe } from './run-ship-probe'
 import { run_ship_recorded_fixture } from './run-ship-recorded-fixture'
+import { run_ship_relaunch_cap } from './run-ship-relaunch-cap'
 import { run_ship_stage } from './run-ship-stage'
 import { run_ship_steps } from './run-ship-steps'
 
@@ -40,6 +41,8 @@ function stub_supervisor(): void {
 	vi.spyOn(run_ship_detach, 'claim_identity').mockResolvedValue()
 	vi.spyOn(run_ship_detach, 'mark_result').mockResolvedValue()
 	vi.spyOn(run_ship_lane_close, 'close_merged').mockResolvedValue()
+	// A stop outside a lane child parks at once; no case labels a real issue.
+	vi.spyOn(run_ship_relaunch_cap, 'park_unattended').mockResolvedValue(false)
 }
 
 beforeEach(() => {
@@ -105,6 +108,14 @@ describe('run_ship_cli.run — the lane close after a merged ship', () => {
 
 		expect(run_ship_lane_close.close_merged).toHaveBeenCalledWith(NUMBER, expect.any(Object))
 		expect(closed).toBeGreaterThan(marked ?? Infinity)
+	})
+
+	// joshuafolkken/kit#9308: only a stop parks a ship that no lane child receives.
+	it('parks nothing after a successful ship', async () => {
+		stub_stage(OK)
+		await run_ship_cli.run([TITLE])
+
+		expect(run_ship_relaunch_cap.park_unattended).not.toHaveBeenCalled()
 	})
 
 	it('keeps the lane when the ship failed', async () => {

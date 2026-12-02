@@ -33,6 +33,15 @@ const STALE_HANDOFF: StallCause = {
 // it (`backlog-drive-restore.ts`).
 const YIELD_CAP = 'yield cap'
 
+// A detached ship that stopped with no lane child to take the stop (joshuafolkken/kit#9308). Its run was
+// handed off, not dispatched, so no auto-retry re-offers it: the drive would take a person's lane. It
+// carries what a timed-out merge wait was blocked on, so a reader keyed on its class still finds it.
+const UNATTENDED_STOP: StallCause = {
+	short: 'unattended ship stop',
+	why: 'a detached ship stopped with no lane child to take the stop.',
+}
+const UNATTENDED_SHIP_STOP = UNATTENDED_STOP.short
+
 const RESUME_COMMAND = 'fullrun'
 const CAUSE_LEAD = `${RUN_STALLED_LABEL}: `
 
@@ -108,7 +117,7 @@ const PARK_LOOP: StallCause = {
 	why: 'the child parked again on an unchanged lane tree after the adopted option, so the option was never taken.',
 }
 
-const CARRYING_CLASSES = [SESSION_UNFINISHED, ESCALATION_REQUESTED]
+const CARRYING_CLASSES = [SESSION_UNFINISHED, ESCALATION_REQUESTED, UNATTENDED_STOP]
 
 function lead_of(cause: StallCause): string {
 	return `${cause.short}: `
@@ -127,6 +136,11 @@ function session_unfinished(message: string): StallCause {
 
 function escalation_requested(reason: string): StallCause {
 	return carrying(ESCALATION_REQUESTED, reason)
+}
+
+// `blocked` is what a timed-out merge wait was still blocked on, carried behind the class.
+function unattended_ship_stop(blocked = ''): StallCause {
+	return carrying(UNATTENDED_STOP, blocked)
 }
 
 // The class a park's cause names: `session unfinished` for one carrying the child's message too.
@@ -194,6 +208,8 @@ const run_stalled = {
 	row_text,
 	session_unfinished,
 	stop_of,
+	UNATTENDED_SHIP_STOP,
+	unattended_ship_stop,
 	waiting_text,
 	YIELD_CAP,
 }
