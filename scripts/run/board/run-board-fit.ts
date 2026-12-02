@@ -1,5 +1,5 @@
+import { run_board_fit_cut, type Cut } from './run-board-fit-cut'
 import { run_board_fit_measure } from './run-board-fit-measure'
-import { run_board_fit_order, type HeadStage } from './run-board-fit-order'
 import { run_board_fit_piece, type Piece } from './run-board-fit-piece'
 import type {
 	DetailPart,
@@ -13,33 +13,16 @@ import { run_board_labels } from './run-board-labels'
 
 // A live `run:board` frame kept within the terminal. A frame taller than the pane scrolls the
 // alternate screen as it is written, and the header — the lines that say whether the run moves and
-// how far it is — is what scrolls off. So the parts below it give way instead, least wanted first
-// (joshuafolkken/kit#4099, joshuafolkken/kit#9228): the footer, the legend, each open section's rows
-// but the lanes' in the order below down to its last `ROW_FLOOR` (`run-board-fit-order.ts`), the
-// folded headings from the lowest — the lanes' stays — with their rows counted on the plan's
-// `more N`, then the rest in this order: the finished and the 🔗 waiting rows under the notes, the
-// processes — their details, then the section whole — the rows not yet started, the notes from the
-// oldest, the rows waiting on a person's decision but a lane's, the 📈 throughput rows, the ⛽ usage
-// gauges, the empty lane seats' reasons from the last, the parked rows, the running rows and a lane's
-// waiting on a person — what a person keeps the board open to see — the headings still left (only to
-// keep the thanks: the others and the plan's `more N`, then the lanes') and, last of all, the
-// reviewers thanked above the legend. Each stage stops once the
-// frame fits, a cut row is counted on the plan's `more N` line — or on its folding section's own last
-// line while that section keeps a row (joshuafolkken/kit#4042) — and the order a row is drawn in never
-// changes. A line wider than the pane wraps, so each counts by the rows it takes on screen.
+// how far it is — is what scrolls off. So the parts below it give way instead, least wanted first, in
+// the order `run-board-fit-cut.ts` sets. Each stage stops once the frame fits, a cut row is counted on
+// the plan's `more N` line — or on its folding section's own last line while that section keeps a row
+// (joshuafolkken/kit#4042) — and the order a row is drawn in never changes. A line wider than the pane
+// wraps, so each counts by the rows it takes on screen.
 
 const { WORDS } = run_board_labels
 const { height_of, heights, width_of } = run_board_fit_measure
 const { headed, joined, piece_of } = run_board_fit_piece
-const {
-	SETTLED_STAGES,
-	above_floor,
-	folds_yielding,
-	heads_yielding,
-	rows_yielding,
-	seats_yielding,
-	stages_but,
-} = run_board_fit_order
+const { cut_of, order_of, sections_of } = run_board_fit_cut
 // The column every section's row starts at (joshuafolkken/kit#8257).
 const ROW_INDENT_WIDTH = 5
 const ROW_INDENT = ' '.repeat(ROW_INDENT_WIDTH)
@@ -47,39 +30,6 @@ const ROW_INDENT = ' '.repeat(ROW_INDENT_WIDTH)
 interface TerminalSize {
 	rows: number
 	columns: number
-}
-
-// A folded part's heading, giving way as one.
-interface FoldedHead {
-	folded: Foldable
-}
-
-// One thing that gives way: a part as a whole, the processes' details, one note (the oldest shown),
-// one issue row, a folded heading, or the headings left.
-type Yielder =
-	| FoldedHead
-	| HeadStage
-	| 'thanks'
-	| 'processes'
-	| 'throughput'
-	| 'usage'
-	| 'footer'
-	| 'legend'
-	| 'details'
-	| 'note'
-	| PlanLine
-
-interface Cut extends Record<HeadStage, boolean> {
-	thanks: boolean
-	processes: boolean
-	throughput: boolean
-	usage: boolean
-	footer: boolean
-	legend: boolean
-	details: boolean
-	notes: number
-	rows: ReadonlySet<PlanLine>
-	folds: ReadonlySet<Foldable>
 }
 
 function plain_more(hidden: number): string {
@@ -119,7 +69,8 @@ function section_lines(section: PlanSection, cut: ReadonlySet<PlanLine>): Array<
 	const kept = kept_lines(section, cut)
 
 	// A section with every line cut goes; one drawn with none keeps its head (joshuafolkken/kit#7281),
-	// as does one with a tail (joshuafolkken/kit#8512): both until the thanks need their room.
+	// until it gives way after the folded headings (`folds_of`), as does one with a tail
+	// (joshuafolkken/kit#8512) until the thanks need its room.
 	if (kept.length === 0 && section.lines.length > 0 && section.tail === undefined) return []
 
 	return [...section.head, ...kept, ...fold_lines(section, cut)]
@@ -199,10 +150,6 @@ function processes_of(parts: FrameParts, cut: Cut): DetailPart | undefined {
 	return is_dropped(parts.processes, cut.processes, cut) ? undefined : parts.processes
 }
 
-function sections_of(parts: FrameParts): Array<PlanSection> {
-	return [...parts.plan, ...(parts.below ?? [])]
-}
-
 // Whether the plan's `more` is led by a blank: it is drawn while no plan section is.
 function is_led(plan: ReadonlyArray<Piece>, more: Piece): boolean {
 	return more.lines.length > 0 && plan.every((piece) => piece.lines.length === 0)
@@ -248,87 +195,6 @@ function compose(parts: FrameParts, cut: Cut): Array<string> {
 		...(cut.legend ? [] : parts.legend),
 		...(cut.footer ? [] : parts.footer),
 	]
-}
-
-function lines_of(sections: ReadonlyArray<PlanSection> | undefined): Array<PlanLine> {
-	return (sections ?? []).flatMap((section) => section.lines)
-}
-
-// The folded headings, the lowest on screen first.
-function folds_of(parts: FrameParts): Array<FoldedHead> {
-	const { throughput, usage, plan, processes, notes, below = [] } = parts
-	const drawn = [throughput, usage, ...plan, processes, notes, ...below]
-
-	return folds_yielding<Foldable>(drawn).map((folded) => ({ folded }))
-}
-
-// What gives way after the footer and the legend, in the order it does: the finished and 🔗 waiting
-// rows under the notes, the processes — their details, then the section whole — before the queued
-// rows, the notes, the rows of the decision stage, the throughput rows, the usage gauges, the empty
-// lane seats, the rest of the rows above them, the headings left where somebody is thanked, and the
-// thanks last of all.
-function settled_order(parts: FrameParts): Array<Yielder> {
-	const [plan, below] = [lines_of(parts.plan), lines_of(parts.below)]
-	const notes = parts.notes.lines.map((): Yielder => 'note')
-
-	return [
-		...rows_yielding(below, SETTLED_STAGES),
-		'details',
-		'processes',
-		...rows_yielding(below, stages_but(SETTLED_STAGES)),
-		...notes,
-		...rows_yielding(plan, ['decision']),
-		'throughput',
-		'usage',
-		...seats_yielding(plan),
-		...rows_yielding(plan, stages_but(['decision'])),
-		...heads_yielding(parts.thanks),
-		'thanks',
-	]
-}
-
-function is_line(item: Yielder): item is PlanLine {
-	return typeof item !== 'string' && !('folded' in item)
-}
-
-function is_fold(item: Yielder): item is FoldedHead {
-	return typeof item !== 'string' && 'folded' in item
-}
-
-// Everything that gives way, in the order it does: the footer and the legend, each open section's
-// rows down to its last `ROW_FLOOR` in the order they give way, the folded headings from the lowest,
-// then the rest in the order it gives way.
-function order_of(parts: FrameParts): Array<Yielder> {
-	const rest = settled_order(parts)
-	const above: ReadonlySet<Yielder> = above_floor(rest.filter(is_line), sections_of(parts))
-
-	return [
-		'footer',
-		'legend',
-		...rest.filter((item) => above.has(item)),
-		...folds_of(parts),
-		...rest.filter((item) => !above.has(item)),
-	]
-}
-
-// What the first `count` of the order cuts.
-function cut_of(order: ReadonlyArray<Yielder>, count: number): Cut {
-	const gone = order.slice(0, count)
-
-	return {
-		heads: gone.includes('heads'),
-		lanes_heads: gone.includes('lanes_heads'),
-		thanks: gone.includes('thanks'),
-		processes: gone.includes('processes'),
-		throughput: gone.includes('throughput'),
-		usage: gone.includes('usage'),
-		footer: gone.includes('footer'),
-		legend: gone.includes('legend'),
-		details: gone.includes('details'),
-		notes: gone.filter((item) => item === 'note').length,
-		rows: new Set(gone.filter((item) => is_line(item))),
-		folds: new Set(gone.filter((item) => is_fold(item)).map((item) => item.folded)),
-	}
 }
 
 // The leading lines that fit, for a pane too short even for the header: the top is what is kept.
