@@ -59,15 +59,18 @@ interface Page {
 	open: (url: string) => void
 	// Tells the page's buttons what they show (`run-board-serve-controls.ts` → `state`).
 	state: (shown: Readonly<Record<string, unknown>>) => void
+	// Loads the page anew, back to its splash: where the board's quit switch leaves, its ending played.
+	reload: () => void
 	stats?: PageStats | undefined
 }
 
-// What the board hands its buttons — the sound switch's flip, a theme shown, demo mode toggled — kept
-// for the page's buttons to press.
+// What the board hands its buttons — the sound switch's flip, a theme shown, demo mode toggled, its
+// quit switch — kept for the page's buttons to press.
 interface Pressed {
 	flip: (() => void) | undefined
 	show: ((value: Theme | '') => void) | undefined
 	toggle: (() => void) | undefined
+	quit: (() => void) | undefined
 	// Takes keys typed, as the terminal's own listener does; none until the board listens.
 	typed?: ((chunk: string) => void) | undefined
 }
@@ -89,11 +92,11 @@ async function not_here(): Promise<never> {
 }
 
 function ignore(): void {
-	// a browser has no terminal mode to set, and its Ctrl-C leaves nothing
+	// a browser has no terminal mode to set and nothing to put back on leaving
 }
 
-// The keys typed, Ctrl-C taken out: on a board a theme run
-// draws it plays the ending the board then stays on, and a browser has its own way to leave.
+// The keys typed, Ctrl-C taken out: a typed Ctrl-C leaves nothing here — the page's power button is
+// the board's quit switch.
 function listened({ page, pressed }: WebBoard): KeyInput['listen'] {
 	return (on_data) => {
 		function typed(chunk: string): void {
@@ -122,6 +125,9 @@ function controls_of(board: WebBoard): Controls {
 		demo: (toggle) => {
 			pressed.toggle = toggle
 		},
+		quit: (interrupt) => {
+			pressed.quit = interrupt
+		},
 		shown: (theme, is_demo, effect = '') => {
 			page.state({ theme, demo: is_demo, effect })
 		},
@@ -139,7 +145,10 @@ function keys_of(board: WebBoard): KeyInput {
 		raw: ignore,
 		listen: listened(board),
 		close: ignore,
-		interrupt: ignore,
+		// Leaving, as Ctrl-C leaves a terminal board: the page loaded anew, back at its splash.
+		interrupt: () => {
+			page.reload()
+		},
 		store,
 		controls: controls_of(board),
 	}
