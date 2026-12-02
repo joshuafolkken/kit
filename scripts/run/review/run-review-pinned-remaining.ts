@@ -56,8 +56,17 @@ async function recover_failed(summary: PinnedSummary, root: string): Promise<Pin
 	}
 }
 
+// A wait that runs for minutes says what it waits on, so a quiet join is not read as hung.
+async function wait_noted(root: string): Promise<PinnedSummary | undefined> {
+	if (run_review_pinned_steps.is_pending(root)) {
+		process.stderr.write(`${run_review_pinned_steps.ALONE_WAITING_NOTE}\n`)
+	}
+
+	return await run_review_pinned_steps.wait_alone(root)
+}
+
 async function current_answer(root: string): Promise<PinnedSummary | undefined> {
-	const summary = await run_review_pinned_steps.wait_alone(root)
+	const summary = await wait_noted(root)
 	const tree = await run_review_pinned_tree.key()
 
 	if (tree === undefined || run_review_pinned_steps.launched_tree(root) !== tree) {
