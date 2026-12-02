@@ -84,6 +84,7 @@ describe('waiting note on test:pinned', () => {
 
 		await run_review_pinned_remaining.read('/root')
 
+		expect(write).toHaveBeenCalledTimes(1)
 		expect(write).toHaveBeenCalledWith('waiting on test:pinned, up to 900s\n')
 	})
 
