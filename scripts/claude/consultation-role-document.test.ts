@@ -60,7 +60,7 @@ describe('no-filing finish', () => {
 		'すべてがリリースされる時刻が最も早い渡し方を選ぶ（作業の合計や run・指示の数ではない）',
 		'既定は 1 本の `wip/<name>`。重なる・順序が要る成果物は 1 本にまとめる',
 		'ファイルが重ならない成果物は別の `wip/<name>` で並行して作り、仕上げ前に 1 本へマージして仕上げと run を 1 回にする',
-		'ブランチごとに gate・レビュー・run・CI・マージがかかり、後のは main を取り込み直すため',
+		'ブランチごとに gate・レビュー・run・CI・マージがかかるため',
 		'brief が名指すブランチは 1 本',
 	])('picks the branches by the time the last deliverable lands: %s', (requirement) => {
 		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
