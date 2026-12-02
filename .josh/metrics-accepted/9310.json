@@ -1,0 +1,7 @@
+{
+	"reason": "the withdrawn-lane check in is_carried_launch plus its two tests; the fix needs them",
+	"date": "2026-12-02",
+	"growth": {
+		"scripts.code_lines": 2
+	}
+}

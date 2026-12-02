@@ -13,8 +13,8 @@ const ESCAPE = '\u{1B}['
 const NARROW = 60
 const ROWS = 30
 const SIZE = { rows: ROWS, columns: NARROW }
-const NOTICE = ['--notice', 'running', '--issue', '8426']
-const NOTICE_TEXT = /🔊 \d{2}:\d{2} 🔄 launch · #8426 running/u
+const NOTICE = ['--notice', 'merged', '--issue', '8426']
+const NOTICE_TEXT = /🔊 \d{2}:\d{2} ✅ lane-end · #8426 merged/u
 
 async function framed(flags: ReadonlyArray<string>): Promise<{ text: string; code: number }> {
 	const { ports, frames } = harness(LOCAL, [plan_titled('a')])
@@ -35,7 +35,7 @@ describe('run_board_frame_preview — the notice', () => {
 	it('marks a repeat and a muted switch', async () => {
 		const { text } = await framed([...NOTICE, '--repeat', '--mute'])
 
-		expect(text).toMatch(/🔇 \d{2}:\d{2} 🔄 launch · #8426 running ×2/u)
+		expect(text).toMatch(/🔇 \d{2}:\d{2} ✅ lane-end · #8426 merged ×2/u)
 	})
 
 	it('draws no notice when none is named', async () => {
@@ -129,7 +129,7 @@ describe('run_board_frame_preview.painted', () => {
 describe('run_board_frame_preview.options_of', () => {
 	it('reads the fixed state the flags name', () => {
 		expect(options_of([...NOTICE, '--repeat', '--rows', '20', '--columns', '70'])).toStrictEqual({
-			cause: { cue: 'launch', word: 'running', issue: 8426 },
+			cause: { cue: 'lane-end', word: 'merged', issue: 8426 },
 			is_repeat: true,
 			is_muted: false,
 			size: { rows: 20, columns: 70 },
@@ -142,6 +142,7 @@ describe('run_board_frame_preview.options_of', () => {
 		['--rows', '0'],
 		['--issue', '-1'],
 		['--notice', 'nowhere'],
+		['--notice', 'running'],
 		['--issue', '8426'],
 		['--repeat'],
 		['--unknown'],
