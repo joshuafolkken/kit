@@ -6,7 +6,7 @@ import {
 	type DrawSink,
 } from './run-board-draw-ask'
 import { run_board_fetch } from './run-board-fetch'
-import type { GatherWorker } from './run-board-gather-listen'
+import { run_board_gather_listen, type GatherWorker } from './run-board-gather-listen'
 import { run_board_gather_thread } from './run-board-gather-thread'
 import type { HitMap } from './run-board-hit'
 import type { Link } from './run-board-link'
@@ -40,21 +40,18 @@ function no_unref(): void {
 	// nothing holds the process
 }
 
-// The gatherer listens from the first base asked for; the rounds posted before it are held for it, so
-// that base draws the latest without waiting on the next round.
+// The gatherer listens from the start (`run-board-gather-listen.ts` → `listening`), so a round is
+// folded in as it is posted and none is held — a worker no board asks to draw (`run:board --serve`)
+// keeps no queue of them.
 function loopback(): Loopback {
 	const listeners: Array<(value: unknown) => void> = []
-	const held: Array<unknown> = []
 
 	return {
 		on: (event, listener) => {
-			if (event !== 'message') return
-			listeners.push(listener)
-			for (const value of held.splice(0)) listener(value)
+			if (event === 'message') listeners.push(listener)
 		},
 		unref: no_unref,
 		emit: (value) => {
-			if (listeners.length === 0) held.push(value)
 			for (const listener of listeners) listener(value)
 		},
 	}
@@ -167,13 +164,7 @@ function counted(drawer: Drawer, rounds: BoardPorts['gather']): BoardPorts['gath
 // The worker's own rounds, from the round `seed` holds: the one the board held, drawn at once where the
 // worker was started again, so its first base waits on no round.
 function seeded_rounds(back: Loopback, io: DrawerIo, seed: unknown): BoardPorts['gather'] {
-	const saved = run_board_gather_thread.seeded_round(seed)
-
-	return run_board_gather_thread.worker_gatherer(
-		() => back,
-		io.now,
-		async () => saved,
-	)
+	return run_board_gather_listen.listening(back, io.now, run_board_gather_thread.seeded_round(seed))
 }
 
 // The drawer of a worker seeded with `seed`, over the rounds it is fed.

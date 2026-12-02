@@ -151,7 +151,40 @@ function keep(thread: Thread, read: BoardGather | undefined): void {
 	thread.latest ??= read
 }
 
-const run_board_gather_listen = { EMPTY_READ, is_round, keep, latest_of, listen, take_cue }
+// What a redraw draws: the latest round handed, its cue taken.
+async function taken(thread: Thread): Promise<BoardGather> {
+	const read = await latest_of(thread)
+
+	take_cue(thread)
+
+	return read
+}
+
+// A gatherer over a worker listened to at once from `seed`, so each round it posts is folded in as it
+// comes and none waits in a queue for the first redraw (joshuafolkken/kit#9216: the worker's own draw,
+// which `run:board --serve` never asks).
+function listening(
+	worker: GatherWorker,
+	now: () => number,
+	seed: BoardGather | undefined,
+): () => Promise<BoardGather> {
+	const thread: Thread = { worker, latest: seed, waiting: [] }
+
+	listen(thread, worker, now)
+
+	return async () => await taken(thread)
+}
+
+const run_board_gather_listen = {
+	EMPTY_READ,
+	is_round,
+	keep,
+	latest_of,
+	listen,
+	listening,
+	take_cue,
+	taken,
+}
 
 export { run_board_gather_listen }
 export type { FailedPost, GatherPost, GatherWorker, Thread }

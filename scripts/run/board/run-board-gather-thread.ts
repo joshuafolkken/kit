@@ -35,7 +35,7 @@ import { run_board_worker_limits } from './run-board-worker-limits'
 // place the reads are taken.
 
 const { launch_of } = run_board_worker_entry
-const { EMPTY_READ, keep, latest_of, listen, take_cue } = run_board_gather_listen
+const { EMPTY_READ, keep, listen, taken } = run_board_gather_listen
 const { assemble_display } = run_board_display
 const { layout_for } = run_board_tick
 const { reason_of } = run_board_fetch
@@ -280,8 +280,7 @@ function spawner(setup: RecordSetup): Spawn {
 	}
 }
 
-// A round already held before the first worker starts — a started-again worker's seeded round
-// (`run-board-tick-worker.ts`) — or none.
+// A round already held before the first worker starts, or none.
 type SavedRead = () => Promise<BoardGather | undefined>
 
 // The first redraw draws the round `saved` reads, and the worker starts from its data
@@ -304,11 +303,8 @@ function worker_gatherer(
 		// wait, so the worker is started at once.
 		if (first !== undefined) keep(thread, await first())
 		thread.worker ??= start(thread, spawn, now)
-		const read = await latest_of(thread)
 
-		take_cue(thread)
-
-		return read
+		return await taken(thread)
 	}
 }
 

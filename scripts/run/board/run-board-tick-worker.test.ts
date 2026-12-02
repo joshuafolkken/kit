@@ -1,3 +1,4 @@
+import { launch_timing } from '#scripts/lane/launch-timing'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_draw_ask, type DrawAsk, type DrawReply } from './run-board-draw-ask'
 import { run_board_fixture } from './run-board-fixture'
@@ -21,6 +22,7 @@ const { LEAD_MS, setting_of, view_of } = run_board_draw_ask
 const READ: GatherState = { ...FRESH_GATHER, local: LOCAL, read_ms: START }
 const LATER_MS = 10_000
 const CLOCK_STEP = 2
+const FEW_ROUNDS = 3
 const DRAWN = { answer: 1, written: { look: 'own' } }
 
 // What the worker hands over for READ on a fresh board: its frame assembled.
@@ -162,6 +164,17 @@ describe('run_board_tick_worker.drawer_of — the round each draw reads', () => 
 		drawer.ask(ask_of(1))
 
 		expect(await next()).toMatchObject({ ...DRAWN, fed: 2 })
+	})
+
+	// The owner's decision on #9216 (2026-12-02): `run:board --serve` asks no draw, so a round held for
+	// the first ask would pile up for as long as it serves.
+	it('takes each round in as it is fed, holding none for a draw never asked', () => {
+		const mark = vi.spyOn(launch_timing, 'mark')
+		const { drawer } = drawing()
+
+		for (let fed = 0; fed < FEW_ROUNDS; fed += 1) drawer.feed(posted())
+
+		expect(mark).toHaveBeenCalledTimes(FEW_ROUNDS)
 	})
 })
 

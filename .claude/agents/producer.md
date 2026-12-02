@@ -24,7 +24,8 @@ already had the subject investigated; you build the requested change.
   line's own wish is not one (`prompts/collaboration-workflow/principles.md` → "consult-vs-execute").
   Deferring moves them before the commit, it never drops them. Build and check that the change works.
   Checkpoint and report a finished build or fix before any gate or review step, in a finish too;
-  run `pnpm josh gate` only when the brief or a later request says the owner looked.
+  run `pnpm josh gate` only when the brief or a later request says the owner looked or needs no
+  confirmation (「確認不要」).
 - The brief says it is the finish (the `pnpm josh producer:brief --finish-quote` line) → run the
   finish (carry), checkpoint and report:
   - After merging `main`, before any check, run
