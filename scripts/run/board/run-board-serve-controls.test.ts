@@ -11,6 +11,7 @@ const { CONTROLS_HTML, CONTROLS_SCRIPT } = run_board_serve_controls
 const { by_id, run_over, tap } = run_board_serve_dom_fixture
 const THEME_BUTTON = 'theme-button'
 const THEME_LIST = 'theme-list'
+const POWER_BUTTON = 'power-button'
 const KEYS = run_board_serve_demo_keys.DEMO_ROWS.flat().map((button) => button.key)
 
 interface Controls {
@@ -109,6 +110,49 @@ describe('run_board_serve_controls — the play key pressed', () => {
 	})
 })
 
+interface Sizing {
+	zoom_of: (kept: object) => number
+	font_of: (percent: number) => number
+}
+
+const SMALLEST = 33
+const USUAL_PERCENT = 100
+const TAPS_DOWN = 20
+
+// joshuafolkken/kit#9288: the text size goes down to 33%, 50% and 67%.
+describe('run_board_serve_controls — the text size', () => {
+	it('steps down from the usual size to 33% and stops there', () => {
+		const { root, value } = run_over(CONTROLS_HTML, CONTROLS_SCRIPT, 'board_controls', {
+			is_full: true,
+		})
+		const sizes: Array<number> = []
+
+		;(value as Controls).attach({
+			send: () => undefined,
+			key: () => undefined,
+			focus: () => undefined,
+			set_zoom: (size: number) => {
+				sizes.push(size)
+			},
+			zoom: USUAL_PERCENT,
+			audio: { is_locked: () => false, unlock: () => undefined, on_change: () => undefined },
+		})
+		for (let tapped = 0; tapped < TAPS_DOWN; tapped += 1) tap(by_id(root, 'zoom-out'))
+
+		expect(sizes).toStrictEqual([90, 80, 75, 67, 50, SMALLEST])
+		expect(by_id(root, 'zoom-out')?.disabled).toBe(true)
+	})
+
+	it('reads a kept 33 back and sizes the font as the exact share', () => {
+		const { value } = run_over(CONTROLS_HTML, CONTROLS_SCRIPT, 'board_controls', { is_full: true })
+		const sizing = value as unknown as Sizing
+
+		expect(sizing.zoom_of({ scale: SMALLEST })).toBe(SMALLEST)
+		expect(sizing.zoom_of({ scale: 34 })).toBe(USUAL_PERCENT)
+		expect(sizing.font_of(SMALLEST)).toBeCloseTo(4.62, 2)
+	})
+})
+
 describe('run_board_serve_controls — the theme menu', () => {
 	it('lists the board themes, none first, and marks the theme shown', () => {
 		const { root, controls } = page_of()
@@ -132,5 +176,42 @@ describe('run_board_serve_controls — the theme menu', () => {
 		tap(wopr)
 
 		expect(sent).toEqual([{ type: 'theme', value: 'wopr' }])
+	})
+})
+
+// The power button at the column's foot: its tap is the board's quit switch, as Ctrl-C is.
+describe('run_board_serve_controls — the power button', () => {
+	it('stands the column sound, full screen, theme, power from the top', () => {
+		const { root } = page_of()
+		const column = by_id(root, 'controls-column')?.children ?? []
+		const ids = column.map((row) => row.children.find((node) => node.tag === 'button')?.id)
+
+		expect(ids).toStrictEqual(['sound-button', 'fullscreen-button', THEME_BUTTON, POWER_BUTTON])
+	})
+
+	// One button (44px) and one gap (8px) higher than with the theme at the foot, so the menu's foot
+	// stays level with the theme button's.
+	it('opens the theme menu with its foot level with the theme button', () => {
+		const { CONTROLS_STYLE } = run_board_serve_controls
+
+		expect(CONTROLS_STYLE).toContain('right: 52px; bottom: 104px;')
+		expect(CONTROLS_STYLE).toContain('max-height: calc(100dvh - 136px')
+	})
+
+	it('sends quit on a tap, its glyph hidden from assistive technology', () => {
+		const { root, sent } = page_of()
+		const power = by_id(root, POWER_BUTTON)
+
+		tap(power)
+
+		expect(sent).toEqual([{ type: 'quit' }])
+		expect(power?.getAttribute('aria-label')).toBe('Power')
+		expect(CONTROLS_HTML).toContain('<svg viewBox="0 0 24 24" aria-hidden="true"')
+	})
+
+	it('sizes the power glyph to the other buttons’ glyphs, centred', () => {
+		expect(run_board_serve_controls.CONTROLS_STYLE).toContain(
+			'#power-button svg { display: block; width: 18px; height: 18px; margin: 0 auto; }',
+		)
 	})
 })

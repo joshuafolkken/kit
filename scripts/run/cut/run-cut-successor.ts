@@ -1,7 +1,5 @@
 import { git_command } from '#scripts/git/git-command'
-import { lane_await } from '#scripts/lane/lane-await'
-import { run_hold_owner } from '#scripts/run/hold/run-hold-owner'
-import { PROCESS_NONE } from '#scripts/run/run-liveness'
+import { run_step_evidence } from '#scripts/run/run-step-evidence'
 import { run_cut, type CutResumeRequest, type RunCut } from './run-cut'
 import { run_cut_report } from './run-cut-report'
 
@@ -26,9 +24,7 @@ async function has_commits(): Promise<boolean> {
 
 // The hold and the process table must both confirm it; anything unread leaves the cut handed off.
 async function is_successor_gone(issue: string, hold_target: string | undefined): Promise<boolean> {
-	if (hold_target === undefined || !run_hold_owner.is_abandoned(hold_target, issue)) return false
-
-	return (await lane_await.other_process_trace(issue)) === PROCESS_NONE
+	return (await run_step_evidence.read_owner(issue, hold_target)) === 'gone'
 }
 
 // `classify_resume`, except that a cut left by an exited successor is classified as if still declared.

@@ -5,11 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const josh_run_mock = vi.hoisted(() => vi.fn())
 const launch = vi.hoisted(() => vi.fn())
-const is_owed = vi.hoisted(() => vi.fn())
+const final_read = vi.hoisted(() => vi.fn())
 const final_round = vi.hoisted(() => ({
 	STATE: { OWED: 'owed', SPENT: 'spent' },
 	clear: vi.fn(),
-	is_owed,
+	read: final_read,
+	is_owed: (): boolean => final_read() === 'owed',
 	mark: vi.fn(() => true),
 }))
 const stamps = vi.hoisted(() => ({
@@ -78,7 +79,7 @@ function checkpoints(): ReadonlyArray<string> {
 
 beforeEach(() => {
 	answer_josh()
-	is_owed.mockReset().mockReturnValue(true)
+	final_read.mockReset().mockReturnValue('owed')
 	launch.mockReset().mockResolvedValue({ kind: 'completed', pid: 1, exit_code: 0 })
 })
 
@@ -90,7 +91,7 @@ describe('run_ship_review_steps.round_two_stage — an owed whole-change round',
 	})
 
 	it('leaves the delta decision to review:round2 when nothing is owed', async () => {
-		is_owed.mockReturnValue(false)
+		final_read.mockReturnValue(undefined)
 		await run_ship_review_steps.round_two_stage(ISSUE)
 
 		expect(commands()).toStrictEqual([DECIDE])

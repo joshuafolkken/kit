@@ -61,7 +61,7 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 
 - A no-filing request → the `producer`: one request starts it; requests arriving while it builds go
   to the same unit, taken in turn; the work is kept on a working branch
-  (`prompts/collaboration-workflow/principles.md` → "consult-vs-execute").
+  (`prompts/collaboration-workflow/no-filing.md`).
 - An Issue → the usual lanes.
 - Decide yourself how what you found maps to IDLE / PROGRESS / ROW / NOTICE / OPENING / ENDING and
   the ground look, and build. The user reviews the result, not a menu of options.
@@ -91,8 +91,8 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 
 - Only after the finish stage, when the user says to file it (`kickoff new`). The Issue describes
   the theme as it then is: an homage with the user's own design. Scope: the finished branch taken
-  in unchanged, a PR and the merge (`prompts/collaboration-workflow/principles.md` →
-  "consult-vs-execute").
+  in unchanged, a PR and the merge (`prompts/collaboration-workflow/no-filing.md` →
+  "finish").
 - Two cases:
   - The look exists only as a description or a demo, and a lane will build it → the bullets from
     "The brief carries the decided numbers" to "leaves the existing themes' look unchanged" and
@@ -104,7 +104,7 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
   - the branch and the commit to take in;
   - this sentence: "Look, sound and wording are whatever that commit's code does. Nothing in this
     body or in the comments is a reason to change an effect. What may change, and the acceptance:
-    `prompts/collaboration-workflow/principles.md` → "consult-vs-execute"." (There: tests; lint,
+    `prompts/collaboration-workflow/no-filing.md` → "finish"." (There: tests; lint,
     type and quality-limit reshaping with no behavior change; merging main. The output recorded
     right after taking the branch in equals the output at the PR.)
   - the correspondence table below.
@@ -160,17 +160,16 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 - Never let two pieces of work touch the same file at once; files apart may go in parallel. The agent
   that built a theme also takes its fixes.
 - While the look is being tuned, tests and the gate wait for the finish:
-  `prompts/collaboration-workflow/principles.md` → "consult-vs-execute".
+  `prompts/collaboration-workflow/no-filing.md` → "finish".
 - Two defects of one shape → stop fixing one at a time; find that shape in every theme's code.
 - Read a request no wider than it is: fixing a value shown as `--` changes no effect.
 - A request on look, effects or sound that holds for every theme → write it into this skill in the
   same work, unasked; say in the reply what was added.
 - A request for one theme, clearly a rule for all → the same. Ask only where it collides with a
   rule of the user's or may not be general.
-- A rule added to this skill → trim or merge no existing sentence to make room; put it in the file
-  it belongs to. That file at its byte ceiling → split the rules into a new file read on demand (its
-  row in the "Read | When" table), or raise the ceiling by the smallest step — the user's standing
-  permission (2026-11-29); report which.
+- A rule added to this skill → put it in the file it belongs to; a file at its byte ceiling →
+  `prompts/collaboration-workflow/residency.md` → "at-ceiling" (a split-off file gets its row in
+  the "Read | When" table); report which.
 
 ## Examples
 

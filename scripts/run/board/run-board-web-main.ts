@@ -63,7 +63,7 @@ const session: Session = {
 	page: undefined,
 	board: undefined,
 	rounds: run_board_web_round.web_round_of(),
-	pressed: { flip: undefined, show: undefined, toggle: undefined },
+	pressed: { flip: undefined, show: undefined, toggle: undefined, quit: undefined },
 	is_stopped: false,
 	is_outdated: false,
 }
@@ -225,6 +225,7 @@ function shown(value: string | undefined): void {
 const PRESSES: ReadonlyMap<string, (message: Press) => void> = new Map([
 	['flip', () => session.pressed.flip?.()],
 	['demo', () => session.pressed.toggle?.()],
+	['quit', () => session.pressed.quit?.()],
 	[
 		'theme',
 		(message: Press) => {

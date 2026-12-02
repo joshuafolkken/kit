@@ -86,6 +86,7 @@ const page: Page = {
 	},
 	open: () => undefined,
 	state: () => undefined,
+	reload: () => undefined,
 }
 
 beforeAll(async () => {

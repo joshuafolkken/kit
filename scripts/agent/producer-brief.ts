@@ -10,7 +10,7 @@ const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 const QUOTE_FLAG = '--tests-now-quote'
 // The user called for the finish, gave a commit instruction or typed an implementing keyword: this
-// producer runs the finish (`prompts/collaboration-workflow/principles.md` → "consult-vs-execute").
+// producer runs the finish (`prompts/collaboration-workflow/no-filing.md` → "finish").
 const FINISH_FLAG = '--finish-quote'
 const FLAG_AND_VALUE = 2
 const USAGE = `usage: pnpm josh producer:brief <name> [${QUOTE_FLAG} "<the user's words>" | ${FINISH_FLAG} "<the user's words>"]`

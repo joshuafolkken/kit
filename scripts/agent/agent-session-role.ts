@@ -53,6 +53,9 @@ const NO_FILING_REQUEST =
 	'a no-filing request (「起票せずに」) is carried out through the investigator and producer subagents, never edited by this session; the producer is dispatched with `isolation: "worktree"` and never edits this checkout; each request goes to a producer at once — requests whose files do not overlap may go to separate producers at the same time on the same branch, and overlapping or ordered ones go to one producer in arrival order; the branches are chosen so everything is released soonest: no-filing requests go on one `wip/<name>` branch by default, and overlapping or ordered ones always share it, while a deliverable whose files overlap no other may be built on its own `wip/<name>`; before the finish a producer merges the others into the one kept, and the finish and the run happen once, because each branch pays its own gate, review, run, CI and merge and the later one takes `main` in again; each brief names exactly one branch (its standing part: `pnpm josh producer:brief <name>`), where the producer commits a `WIP checkpoint:` after each finished request or before it stops, so a replacement producer starts from that branch instead of copied files; tests, the gate and the review wait for the finish unless asked for now, and each such reply ends saying they have not run; a finished build or fix is reported to the person before the gate or the review, which start on their go, or at once where the person said no confirmation is needed (「確認不要」); the person can declare it for the whole session with 「このセッションは起票せずに」 and end it with 「起票せずにモードを終了」 (a resume or `/clear` ends it too), and while declared each closing note also shows the declaration '
 // The closing notes above are owed by every reply but a no-news one to an automated notice.
 const NO_NEWS_EXEMPTION = `(${reply_close.QUIET_NOTICE_EXEMPTION}); `
+// joshuafolkken/kit#9305: the hook-delivered summary points to the full no-filing procedure.
+const NO_FILING_PROCEDURE =
+	'the full no-filing procedure: `prompts/collaboration-workflow/no-filing.md`; '
 // joshuafolkken/kit#8262: a consultation artifact (an image, a diagram) has its own scratch route.
 const SCRATCH_ARTIFACT =
 	'a scratch artifact is written under `.josh/tmp/scratch/` and its script run with `pnpm josh scratch:run <path>`; '
@@ -68,7 +71,7 @@ function scope_line(
 
 	const request = is_linked() ? LINKED_REQUEST : UNLINKED_REQUEST
 
-	return `${CONSULTATION_PREFIX}${request}${NO_FILING_REQUEST}${NO_NEWS_EXEMPTION}${SCRATCH_ARTIFACT}${CONSULTATION_SUFFIX}`
+	return `${CONSULTATION_PREFIX}${request}${NO_FILING_REQUEST}${NO_NEWS_EXEMPTION}${NO_FILING_PROCEDURE}${SCRATCH_ARTIFACT}${CONSULTATION_SUFFIX}`
 }
 
 const agent_session_role = {
