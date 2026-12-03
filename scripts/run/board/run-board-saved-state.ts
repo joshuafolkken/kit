@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { deserialize, serialize } from 'node:v8'
+import { git_common_directory } from '#scripts/git/git-common-directory'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { MS_PER_SECOND } from '#scripts/lib/timeouts'
-import { run_carry } from '#scripts/run/carry/run-carry'
 import { z } from 'zod'
 import type { FailedPost, GatherPost, Seed } from './run-board-gather-thread'
 import { run_board_span_read } from './run-board-span-read'
@@ -147,7 +147,8 @@ function saver(store: SavedStore, now: () => number): (post: GatherPost | Failed
 // The run drawn here, read without the process table, which the worker's first round takes;
 // it reads the repository the worker's local read reads (run-board-read.ts).
 async function started_here(): Promise<number | undefined> {
-	const repository = await run_carry.repository_directory()
+	const repository = await git_common_directory.read_repository()
+
 	const { span } = await run_board_span_read.span_here(repository, undefined)
 
 	return span?.started_ms

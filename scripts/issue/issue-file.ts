@@ -35,6 +35,8 @@ interface FileArguments {
 	body_file: string
 	route: string | undefined
 	labels: ReadonlyArray<string>
+	// A typed `--label handoff:implementing` outside a handed-off run's own filing (`issue-handoff-filing.ts`).
+	handoff_problem?: string | undefined
 	repo: string | undefined
 	distinct: ReadonlyArray<number>
 	// `--found-during <N>`: the work item the filing came from when it is not the checkout's own — a
@@ -151,6 +153,7 @@ function arguments_of(values: ParsedValues, title: string | undefined): FileArgu
 		},
 		...labelled,
 		labels: issue_handoff_filing.with_label(values.label ?? [], process.env),
+		handoff_problem: issue_handoff_filing.typed_problem(values.label, process.env),
 		repo: values.repo,
 		is_over_cap: values['over-cap'] === true,
 		is_auto_ok_opted_out: values['no-auto-ok'] === true,

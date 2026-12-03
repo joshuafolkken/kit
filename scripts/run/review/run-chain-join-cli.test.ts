@@ -1,5 +1,6 @@
 import { metrics_totals } from '#scripts/gate/metrics-totals'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
+import { review_lane_handover } from '#scripts/review/review-lane-handover'
 import { review_record_slot } from '#scripts/review/review-record-slot'
 import { run_ship_pre_detach_pinned } from '#scripts/run/ship/run-ship-pre-detach-pinned'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -46,8 +47,14 @@ function stop_at(name: string): void {
 	}))
 }
 
+function handed_over(is_refused: boolean): void {
+	vi.spyOn(review_lane_handover, 'is_reopen_refused').mockResolvedValue(is_refused)
+}
+
+// Every round is a fresh one, not a lane child's handed-over reopen, unless a test says so.
 function slot_holds(text: string | undefined): void {
 	vi.spyOn(review_record_slot, 'slot_text').mockReturnValue(text)
+	handed_over(false)
 }
 
 function errors(): string {
@@ -99,6 +106,22 @@ describe('run_chain_cli.run --join — a clean round', () => {
 
 		expect(ran()).toStrictEqual(JOIN_LINE.slice(1))
 	})
+})
+
+// joshuafolkken/kit#9339: a lane child whose round 1 is attested has no review to join.
+describe('run_chain_cli.run --join — a lane child handed over to the ship', () => {
+	it.each([[[ISSUE, JOIN]], [SHIPPING]])(
+		'stops before joining and names the ship, not a rerun of the join: %j (ac-90c0e9f1)',
+		async (argv) => {
+			handed_over(true)
+
+			await expect(run_chain_cli.run(argv)).resolves.toBe(1)
+
+			expect(ran()).toStrictEqual([])
+			expect(errors()).toContain('next: hand over to `pnpm josh ship --detach --review')
+			expect(errors()).not.toContain('then rerun')
+		},
+	)
 })
 
 describe('run_chain_cli.run --join — stops', () => {

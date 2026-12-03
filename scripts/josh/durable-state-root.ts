@@ -37,6 +37,7 @@ const PREFIX = {
 	ENDED: 'josh-run-ended-',
 	EVENTS: 'josh-run-events-',
 	LANE_STATE: 'josh-lane-state-',
+	LANE_ENDED: 'josh-lane-ended-',
 	LANE_LEDGER: 'josh-lane-ledger-',
 	WAKE_LOG: 'josh-run-wake-log-',
 	BACKLOGRUN_LAUNCH: 'josh-backlogrun-launch-',

@@ -3,14 +3,17 @@ import { git_worktree } from '#scripts/git/git-worktree'
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { josh_command, type JoshResult } from '#scripts/josh/josh-run'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
+import { error_text } from '#scripts/lib/error-message'
 import { run_preflight } from '#scripts/run/run-preflight'
 import { run_entry_branch } from './run-entry-branch'
 
 // The tree sync every entry runs before its reads — `#N` (joshuafolkken/kit#5943) and `new`
 // (`--adopt`, joshuafolkken/kit#5747) — so no run issues it as commands of its own: pre-existing changes
 // are set aside (`stash:push`), the tree is synchronized — a primary checkout by `main:sync`, a linked
-// one by `main:merge` — and the changes come back (`stash:pop`). A dispatched lane child skips it: its
-// ship's sync merges main.
+// one by `main:merge` — and the changes come back (`stash:pop`). A dispatched lane child runs only
+// `main:merge`, without a stash (`chain-rule.md` → "never stash around the merge"), and only when its
+// tree is behind `origin/<default>`: a lane relaunched from a park would otherwise rerun its chain on
+// the tree a red main fixed since (joshuafolkken/kit#9323). A fresh lane is level and runs nothing.
 //
 // **A failed step stops the entry with the stash kept**, the report and the Telegram naming the stash,
 // rather than popping onto a tree a failed merge left half-done. The message carries the issue number,
@@ -19,6 +22,8 @@ import { run_entry_branch } from './run-entry-branch'
 const STASH_PUSH = 'stash:push'
 const STASH_POP = 'stash:pop'
 const MAIN_SYNC = 'main:sync'
+const MAIN_MERGE = 'main:merge'
+const FETCH_STEP = 'git fetch origin'
 const STASHED_VERDICT = 'stashed'
 const POPPED_VERDICT = 'popped'
 const CONFLICTED_VERDICT = 'conflicted'
@@ -27,6 +32,7 @@ const NEWLINE = '\n'
 const should_forward_stderr = true
 
 const SYNC_REASON = 'the working tree could not be synchronized — see the run:entry output'
+const NOTHING_STASHED = 'nothing was stashed'
 const LATER_PREFIX = 'Leave the Issue for a later session'
 
 // A stop `run:entry` reports and notifies: the note standing in for the report body, and the reason,
@@ -74,7 +80,7 @@ async function is_merged_in_place(issue_number: string): Promise<boolean> {
 }
 
 async function sync_command(issue_number: string): Promise<string> {
-	return (await is_merged_in_place(issue_number)) ? 'main:merge' : MAIN_SYNC
+	return (await is_merged_in_place(issue_number)) ? MAIN_MERGE : MAIN_SYNC
 }
 
 function stopped({ failed, kept, recommended, later }: StopText): EntryStop {
@@ -157,15 +163,46 @@ async function sync_tree(entry: SyncEntry): Promise<EntryStop | undefined> {
 	const synced = await step([command])
 
 	if (synced.code !== SUCCESS_EXIT_CODE) {
-		return is_stashed ? stash_kept(command, message) : unstashed(command, 'nothing was stashed')
+		return is_stashed ? stash_kept(command, message) : unstashed(command, NOTHING_STASHED)
 	}
 
 	return await finish(entry.issue_number, command, await restore(message, is_stashed))
 }
 
-// `undefined` once the tree is synchronized, or in a lane child, whose sync is its ship's; else the stop.
+async function is_behind_default(): Promise<boolean> {
+	const default_branch = await git_command.get_default_branch()
+
+	await git_command.fetch_branch(default_branch)
+
+	return (await git_command.commit_count_beyond('HEAD', `origin/${default_branch}`)) > 0
+}
+
+// A failed fetch is a stop, not a throw, so the entry still releases its hold and notifies.
+async function read_lag(): Promise<boolean | undefined> {
+	try {
+		return await is_behind_default()
+	} catch (error) {
+		console.error(error_text.message_of(error))
+
+		return undefined
+	}
+}
+
+// `main:merge`'s own guard refuses a merge that would touch uncommitted paths; the refusal is the stop.
+async function sync_lane(): Promise<EntryStop | undefined> {
+	const is_behind = await read_lag()
+
+	if (is_behind === undefined) return unstashed(FETCH_STEP, NOTHING_STASHED)
+	if (!is_behind) return undefined
+
+	const merged = await step([MAIN_MERGE])
+
+	return merged.code === SUCCESS_EXIT_CODE ? undefined : unstashed(MAIN_MERGE, NOTHING_STASHED)
+}
+
+// `undefined` once the tree is synchronized; else the stop.
 async function sync(entry: SyncEntry): Promise<EntryStop | undefined> {
-	if (lane_child_marker.is_child_of(process.cwd())) return undefined
+	if (lane_child_marker.is_child_of(process.cwd())) return await sync_lane()
 
 	return await sync_tree(entry)
 }

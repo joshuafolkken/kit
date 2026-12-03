@@ -42,7 +42,10 @@ function arrange_lane(
 	is_single_in_lane: boolean | undefined,
 ): void {
 	arrange(NONE, undefined)
-	vi.spyOn(run_board_records, 'read_records').mockReturnValue([record])
+	// The `'open'` scope keeps its contract: an ended lane's record is not returned.
+	vi.spyOn(run_board_records, 'read_records').mockImplementation((_directory, scope) =>
+		scope === 'open' && record.state === 'ended' ? [] : [record],
+	)
 	vi.spyOn(git_directory, 'own_git_directory').mockReturnValue(own)
 	vi.spyOn(run_hold, 'read_hold').mockImplementation((file) =>
 		file === run_hold.hold_path(LANE_GIT_DIRECTORY)

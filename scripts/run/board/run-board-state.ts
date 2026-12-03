@@ -133,6 +133,9 @@ interface BoardPorts {
 	push: (frame: string) => Promise<void>
 	// Runs `leave` however the process ends: a normal exit, Ctrl+C or SIGTERM.
 	on_exit: (leave: () => void) => void
+	// Runs `stop` as Ctrl-C, SIGTERM or SIGHUP ends the process, its exit waiting for it
+	// (`run-board-exit-record.ts`); none where no process handler is held.
+	on_stop?: ((stop: () => Promise<void>) => void) | undefined
 	sleep: (ms: number) => Promise<void>
 	// joshuafolkken/kit#8917: the colors the board's terminal draws, which decide whether a theme run
 	// draws it (24-bit) — a replay draws 24-bit color; none reads stdout's (`run-board-paint.ts`).

@@ -1,4 +1,5 @@
 import { git_gh_issue_read } from '#scripts/gh/git-gh-issue-read'
+import { git_command } from '#scripts/git/git-command'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // joshuafolkken/kit#5211: a lane child probes the paths dispatch gated on at its entry, before any
@@ -103,6 +104,9 @@ const info_lines: Array<string> = []
 
 beforeEach(() => {
 	open_pr_mock.mockResolvedValue(false)
+	// A lane child's sync reads how far `origin/main` is ahead (joshuafolkken/kit#9323): level, offline.
+	vi.spyOn(git_command, 'fetch_branch').mockResolvedValue('')
+	vi.spyOn(git_command, 'commit_count_beyond').mockResolvedValue(0)
 	vi.mocked(git_gh_issue_read.issue_get_body_classified).mockResolvedValue(EMPTY_BODY)
 	josh_run_mock.mockResolvedValueOnce(FRESH).mockResolvedValueOnce(HELD).mockResolvedValue(UNDER)
 	info_lines.length = 0

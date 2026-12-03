@@ -37,6 +37,20 @@ function with_label(
 	return is_owed ? [...labels, HANDOFF_IMPLEMENTING_LABEL] : labels
 }
 
-const issue_handoff_filing = { is_handed_off, with_label }
+const TYPED_PROBLEM = `\`--label ${HANDOFF_IMPLEMENTING_LABEL}\` is applied by \`issue:file\` itself, only to the filing of a handed-off fullrun/halfrun/prrun \`new\` child — drop the label and rerun.`
+
+// The refusal for a typed `--label handoff:implementing` outside a handed-off implementing run's own
+// filing; `undefined` when the label is not typed or the filing is the run's own (a duplicate is
+// accepted — `with_label` adds none).
+function typed_problem(
+	typed: ReadonlyArray<string> | undefined,
+	environment: NodeJS.ProcessEnv,
+): string | undefined {
+	const is_typed = has_label_name(typed ?? [], HANDOFF_IMPLEMENTING_LABEL)
+
+	return is_typed && !is_handed_off(environment) ? TYPED_PROBLEM : undefined
+}
+
+const issue_handoff_filing = { is_handed_off, with_label, typed_problem }
 
 export { issue_handoff_filing }

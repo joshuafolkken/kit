@@ -1,0 +1,7 @@
+{
+	"reason": "remember() seeds the sync git memo from the async read (+4 code lines incl. pin tests) so started_here spawns git once",
+	"date": "2026-12-02",
+	"growth": {
+		"scripts.code_lines": 4
+	}
+}

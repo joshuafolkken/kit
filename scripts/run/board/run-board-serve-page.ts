@@ -12,6 +12,7 @@
 // draws the board without keeping anything.
 
 import { run_board_serve_controls } from './run-board-serve-controls'
+import { run_board_serve_icons } from './run-board-serve-icons'
 import { run_board_serve_link } from './run-board-serve-link'
 import { run_board_serve_splash } from './run-board-serve-splash'
 import { run_board_serve_stats } from './run-board-serve-stats'
@@ -32,14 +33,24 @@ const INSET_STYLE = `#board .xterm {
 	height: 100%; box-sizing: border-box; background: #000;
 }`
 
+// The notice bar's two states as the board says them (`run-board-web-ports.ts` → `Page.notice`): the
+// socket lost with no word from the server, in the alarm's red, and the server stopped cleanly, in a
+// calm dim slate under the board's held ending.
+const LOST_NOTICE = 'run:board is not running here — retrying…'
+const STOPPED_NOTICE = 'run:board has stopped — it starts again here when the server is back'
+const CALM_BACKGROUND = '#2b3038'
+const CALM_TEXT = '#b4bcc8'
+
 const BUNDLE_SLOT = '%BUNDLE%'
+const HEAD_SLOT = '%HEAD%'
 
 const PAGE = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>josh run:board</title>
+<title>${run_board_serve_icons.NAME}</title>
+${HEAD_SLOT}
 <link rel="stylesheet" href="/xterm.css">
 <style>
 html, body { height: 100%; margin: 0; background: #000; overflow: hidden; }
@@ -52,11 +63,12 @@ ${run_board_serve_link.LINK_STYLE}
 	position: fixed; top: 0; left: 0; right: 0; z-index: 10; padding: 6px 12px;
 	background: #7a1f1f; color: #fff; font: 13px Menlo, Monaco, Consolas, monospace;
 }
+#notice.calm { background: ${CALM_BACKGROUND}; color: ${CALM_TEXT}; }
 </style>
 </head>
 <body>
 <div id="board"></div>
-<div id="notice" hidden>run:board is not running here — retrying…</div>
+<div id="notice" hidden>${LOST_NOTICE}</div>
 ${run_board_serve_link.LINK_HTML}
 ${run_board_serve_controls.CONTROLS_HTML}
 ${run_board_serve_splash.SPLASH_HTML}
@@ -176,8 +188,21 @@ function attach_client() {
 	})
 }
 
+// The notice bar: the alarm where the socket is lost, the calm word where the server stopped cleanly,
+// hidden at 'none'.
+const NOTICES = { lost: '${LOST_NOTICE}', stopped: '${STOPPED_NOTICE}' }
+
+function show_notice(shown) {
+	notice.hidden = shown === 'none'
+	if (shown === 'none') return
+	notice.textContent = NOTICES[shown]
+	notice.classList.toggle('calm', shown === 'stopped')
+}
+
 // No bundle, no board: the notice says why, over a page that draws nothing.
 function no_client() {
+	// No splash covers the notice: no click could pass it.
+	board_splash.skip()
 	notice.textContent = '${NO_BUNDLE_NOTICE}'
 	notice.hidden = false
 }
@@ -192,8 +217,9 @@ function start_client() {
 		terminal,
 		socket_url: (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host,
 		store: { key: STORE_KEY, version: STORE_VERSION },
-		notice: (is_shown) => { notice.hidden = !is_shown },
+		notice: show_notice,
 		stopped: (reason) => {
+			notice.classList.remove('calm')
 			notice.textContent = 'run:board stopped drawing here: ' + reason + ' — reload the page (details in the console)'
 			notice.hidden = false
 		},
@@ -210,9 +236,10 @@ function start_client() {
 `
 
 // joshuafolkken/kit#9182: the page, loading the board's browser bundle from `bundle_path` — a name that
-// carries a digest of the bundle, so a browser keeps it until it changes.
-function page_of(bundle_path: string): string {
-	return PAGE.replace(BUNDLE_SLOT, () => bundle_path)
+// carries a digest of the bundle, so a browser keeps it until it changes. joshuafolkken/kit#9349: its
+// `<head>` points at the manifest and icons `head` names (`run-board-serve-icons.ts`).
+function page_of(bundle_path: string, head: string): string {
+	return PAGE.replace(HEAD_SLOT, () => head).replace(BUNDLE_SLOT, () => bundle_path)
 }
 
 const run_board_serve_page = { STORE_KEY, page_of }

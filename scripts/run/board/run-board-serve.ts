@@ -6,6 +6,7 @@ import type { VerifyClientCallbackAsync } from 'ws'
 import { run_board_serve_bundle, type Bundle } from './run-board-serve-bundle'
 import { run_board_serve_host } from './run-board-serve-host'
 import { run_board_serve_hub } from './run-board-serve-hub'
+import { run_board_serve_icons, type Icons } from './run-board-serve-icons'
 import type { ServeOptions } from './run-board-serve-option'
 import { run_board_serve_page } from './run-board-serve-page'
 import { run_board_serve_seat } from './run-board-serve-seat'
@@ -115,28 +116,50 @@ async function asset_reply(asset: Asset): Promise<Reply> {
 	}
 }
 
-// The page and the board's browser bundle, set as the server starts (`run-board-serve-bundle.ts`).
-const SERVED: { page: string; bundle: Bundle | undefined } = {
-	page: run_board_serve_page.page_of(run_board_serve_bundle.NO_BUNDLE),
+const NO_ICONS = run_board_serve_icons.icons_of([])
+
+// The page, the board's browser bundle and the icons, set as the server starts
+// (`run-board-serve-bundle.ts`, `run-board-serve-icons.ts`).
+const SERVED: { page: string; bundle: Bundle | undefined; icons: Icons } = {
+	page: run_board_serve_page.page_of(run_board_serve_bundle.NO_BUNDLE, NO_ICONS.head),
 	bundle: undefined,
+	icons: NO_ICONS,
 }
 
-// The bundle read, and the page that loads it.
-async function bundled(): Promise<void> {
-	const bundle = await run_board_serve_bundle.bundle_of()
+// The bundle and the icons read from `directories`, and the page that loads them.
+async function bundled(directories?: ReadonlyArray<URL>): Promise<void> {
+	const bundle = await run_board_serve_bundle.bundle_of(directories)
+	const icons = await run_board_serve_icons.served_of(
+		async (file) => await run_board_serve_bundle.built_of(file, directories),
+	)
+	const bundle_path = bundle?.path ?? run_board_serve_bundle.NO_BUNDLE
 
-	SERVED.bundle = bundle
-	SERVED.page = run_board_serve_page.page_of(bundle?.path ?? run_board_serve_bundle.NO_BUNDLE)
+	Object.assign(SERVED, {
+		bundle,
+		icons,
+		page: run_board_serve_page.page_of(bundle_path, icons.head),
+	})
 }
 
-// The page, or the bundle under its digest's name; none for any other path.
+// An icon, the manifest or the favicon; one under its digest's name is kept.
+function icon_reply(path: string): Reply | undefined {
+	const route = SERVED.icons.routes.get(path)
+
+	if (route === undefined) return undefined
+
+	const cache = route.digested ? KEPT : NOT_KEPT
+
+	return { status: OK, type: route.type, body: route.body, cache }
+}
+
+// The page, the bundle under its digest's name, or an icon; none for any other path.
 function own_reply(path: string): Reply | undefined {
 	if (path === PAGE_PATH) return { status: OK, type: HTML, body: SERVED.page }
 	const { bundle } = SERVED
 
-	if (bundle?.path !== path) return undefined
+	if (bundle?.path === path) return { status: OK, type: SCRIPT, body: bundle.body, cache: KEPT }
 
-	return { status: OK, type: SCRIPT, body: bundle.body, cache: KEPT }
+	return icon_reply(path)
 }
 
 async function reply_to(path: string): Promise<Reply> {
@@ -234,7 +257,9 @@ async function sockets_on(server: Server, seats: Seats, allowed: Allowed): Promi
 
 // The served board from here on: the round read once for every socket and sent to them all. The
 // server has no screen of its own to leave and sounds nothing; its exit is registered so what the
-// launch does as a board leaves — the held output said, `--timing`'s report — still happens.
+// launch does as a board leaves — the held output said, `--timing`'s report — still happens. A clean
+// stop says `stop` to every browser before the process exits, so each plays its ending; a kill says
+// nothing.
 function watcher(seats: Seats): Watch {
 	return async (board, theme, failed) => {
 		const shared = run_board_serve_hub.shared_of(board)
@@ -246,6 +271,7 @@ function watcher(seats: Seats): Watch {
 		})
 		seats.wired = wired
 		board.on_exit(ignore)
+		board.on_stop?.(wired.stop)
 		await shared.pump(failed)
 	}
 }
@@ -280,7 +306,7 @@ async function start(options: ServeOptions): Promise<Served | Unbound> {
 	return { surface: { is_tty: true }, watch: watcher(seats), url }
 }
 
-const run_board_serve = { is_own_origin, request_reply, socket_refusal, start }
+const run_board_serve = { bundled, is_own_origin, request_reply, socket_refusal, start }
 
 export { run_board_serve }
 export type { Served, Surface, Watch }

@@ -331,10 +331,10 @@ async function accept_finished(
 	return SUCCESS_EXIT_CODE
 }
 
-function refuse(text: string): number {
-	process.stderr.write(`${text}\n`)
+function refuse(stop: { text: string; code: number }): number {
+	process.stderr.write(`${stop.text}\n`)
 
-	return FAILURE_EXIT_CODE
+	return stop.code
 }
 
 async function open_accepted(is_code_only: boolean, open: OpenArguments): Promise<number> {
@@ -356,7 +356,7 @@ async function open_accepted(is_code_only: boolean, open: OpenArguments): Promis
 async function run_open(is_code_only: boolean, argv: ReadonlyArray<string>): Promise<number> {
 	const open = run_review_open_args.parse(argv)
 
-	if (open === undefined) return refuse(USAGE)
+	if (open === undefined) return refuse({ text: USAGE, code: FAILURE_EXIT_CODE })
 	const printed = is_code_only ? SUCCESS_EXIT_CODE : run_step_section.print_once('run:review')
 
 	return printed === SUCCESS_EXIT_CODE ? await open_accepted(is_code_only, open) : printed

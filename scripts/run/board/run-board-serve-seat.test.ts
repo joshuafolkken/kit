@@ -15,10 +15,13 @@ class StubSocket {
 	readonly OPEN = OPEN
 	readyState = OPEN
 	readonly sent: Array<string> = []
+	// The write callbacks of texts sent, run by hand as the socket writes them.
+	readonly writes: Array<() => void> = []
 	readonly listeners = new Map<string, Array<(value?: unknown) => void>>()
 
-	send(text: string): void {
+	send(text: string, written?: () => void): void {
 		this.sent.push(text)
+		if (written !== undefined) this.writes.push(written)
 	}
 
 	on(name: string, listener: (value?: unknown) => void): void {
@@ -46,6 +49,9 @@ function wired_of(calls: Calls): Wired {
 			calls.left.push(viewer)
 		},
 		round: () => undefined,
+		stop: async () => {
+			// the seat never stops the wire
+		},
 	}
 }
 
@@ -118,6 +124,37 @@ describe('run_board_serve_seat', () => {
 		calls.joined[0]?.send('late')
 
 		expect(calls.left).toHaveLength(['close', 'error'].length)
+		expect(socket.sent).toStrictEqual([])
+	})
+})
+
+// joshuafolkken/kit#9341: a stopping server's last text is waited for until the socket has written it.
+describe('run_board_serve_seat — send_last', () => {
+	it('resolves only once the socket has written the text', async () => {
+		const { socket, calls } = seated()
+		let is_resolved = false
+
+		said(socket, { type: 'draw' })
+		const sending = (async (): Promise<void> => {
+			await calls.joined[0]?.send_last('stop')
+			is_resolved = true
+		})()
+
+		await Promise.resolve()
+		expect(socket.sent).toStrictEqual(['stop'])
+		expect(is_resolved).toBe(false)
+		for (const written of socket.writes) written()
+		await sending
+		expect(is_resolved).toBe(true)
+	})
+
+	it('sends nothing to a socket no longer open, and resolves at once', async () => {
+		const { socket, calls } = seated()
+
+		said(socket, { type: 'draw' })
+		socket.readyState = CLOSED
+		await calls.joined[0]?.send_last('stop')
+
 		expect(socket.sent).toStrictEqual([])
 	})
 })
