@@ -1,0 +1,7 @@
+{
+	"reason": "new test and its extractor for the run:board inspirations table (#9383), +12 code lines",
+	"date": "2026-12-03",
+	"growth": {
+		"scripts.code_lines": 12
+	}
+}
