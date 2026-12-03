@@ -13,7 +13,7 @@ import { lane_reap } from './lane-reap'
 import { lane_registry, type LaneInfo } from './lane-registry'
 import { lane_residents } from './lane-residents'
 import { lane_withdraw_prose, type Withdrawer } from './lane-withdraw-prose'
-import { lane_yield } from './lane-yield'
+import { lane_withdrawer_text } from './lane-withdrawer-text'
 
 // `josh lane:withdraw <N> --reason <text>` — a person takes a running lane child's issue out of the
 // current run: the child is stopped, its work stashed and the lane closed. **The Issue stays open** —
@@ -43,29 +43,7 @@ const UNREADABLE_KIND = 'unreadable'
 
 type Unsaved = Extract<KeptWork, { kind: 'unsaved' }>
 
-// What `describe` says of an open issue's place in the run once its lane is withdrawn.
-const STAYS_OPEN = 'The Issue stays open: this run does not offer it again, the next run does.'
-
-// How each withdrawer is named on the event stream and in the stash note, and what `describe` says of
-// it; the issue comment's sentences are `lane-withdraw-prose.ts`'s.
-const WITHDRAWER_TEXT = {
-	person: {
-		name: 'a person',
-		cause: 'a person withdrew it with `lane:withdraw`',
-		stays: STAYS_OPEN,
-	},
-	supervisor: {
-		name: 'the run:wake supervisor',
-		cause: 'the `run:wake` supervisor withdrew it after its issue was closed',
-		stays: STAYS_OPEN,
-	},
-	merge: {
-		name: 'the run:merge driver',
-		cause: '`run:merge` withdrew it after its issue was closed without a merge',
-		stays: STAYS_OPEN,
-	},
-	yield: lane_yield.YIELD_TEXT,
-} as const satisfies Record<Withdrawer, Record<string, string>>
+const { NAMES: WITHDRAWER_NAMES, PERSON_MARK, TEXT: WITHDRAWER_TEXT } = lane_withdrawer_text
 
 interface Withdrawal {
 	reason: string
@@ -232,15 +210,6 @@ function describe(outcome: WithdrawOutcome, issue: string): string {
 		? withdrawn_text(outcome, issue)
 		: refused_text(outcome, issue)
 }
-
-// How every withdrawer is named in the `withdraw` event — the board reads the reason after it.
-const WITHDRAWER_NAMES: ReadonlyArray<string> = Object.values(WITHDRAWER_TEXT).map(
-	(text) => text.name,
-)
-
-// What a person's withdrawal event carries after its issue; the supervisor's and the merge driver's
-// closes of a closed issue name themselves instead (joshuafolkken/kit#8619).
-const PERSON_MARK = ` withdrawn by ${WITHDRAWER_TEXT.person.name}:`
 
 const lane_withdraw = { PERSON_MARK, WITHDRAW_OCCASION, WITHDRAWER_NAMES, describe, withdraw }
 
