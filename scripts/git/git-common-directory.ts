@@ -79,6 +79,12 @@ function directories(cwd?: string): ReadonlyArray<string> {
 	return read
 }
 
+// Seeds the inherited-environment answer from an asynchronous `git_directories` read, so the next
+// synchronous `directories()` of this process does not spawn git for the same two directories.
+function remember(found: ReadonlyArray<string>): void {
+	if (found.length > 0) answers.set(cache_key(undefined), found)
+}
+
 function own(cwd?: string): string | undefined {
 	return directories(cwd)[OWN_GIT_DIRECTORY]
 }
@@ -87,12 +93,14 @@ function repository(cwd?: string): string | undefined {
 	return directories(cwd)[COMMON_GIT_DIRECTORY]
 }
 
-// The common git directory every lane of the repository shares, asked asynchronously and never
-// remembered — what a ship's stage record, its detached supervisor's log and its pid are keyed on — or
-// `undefined` outside one.
+// The common git directory every lane of the repository shares, asked asynchronously — what a ship's
+// stage record, its detached supervisor's log and its pid are keyed on — or `undefined` outside one.
+// The answer seeds the synchronous memo, so a later `repository()` of this process spawns no second git.
 async function read_repository(): Promise<string | undefined> {
 	try {
 		const found = await git_command.git_directories()
+
+		remember(found)
 
 		return found[COMMON_GIT_DIRECTORY]
 	} catch {

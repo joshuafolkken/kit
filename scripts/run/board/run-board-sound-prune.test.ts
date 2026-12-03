@@ -38,6 +38,17 @@ describe('run_board_sound_prune.prune', () => {
 		expect(new Set(readdirSync(directory))).toStrictEqual(new Set([FRESH, OTHER, UNNAMED, FOLDER]))
 	})
 
+	it('deletes a theme’s primed samples of an old source version, as it does a track', async () => {
+		const directory = create_directory(PREFIX)
+		const fresh = 'rk800-primed-ba9876543210.f64'
+
+		made(directory, 'rk800-primed-0123456789ab.f64', 45)
+		made(directory, fresh, 29)
+
+		expect(await run_board_sound_prune.prune(directory, NOW)).toBe(1)
+		expect(readdirSync(directory)).toStrictEqual([fresh])
+	})
+
 	it('prunes nothing in a directory that is not there', async () => {
 		const missing = path.join(create_directory(PREFIX), 'none')
 

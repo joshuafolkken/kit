@@ -97,6 +97,7 @@ describe('run_merge_collect.collect_merged', () => {
 				over: undefined,
 				owner: { pid: 42, start: 'start', transcript: undefined },
 				merged_pr: undefined,
+				is_uncounted: false,
 			},
 		])
 	})
@@ -114,6 +115,25 @@ describe('run_merge_collect.collect_merged', () => {
 		vi.mocked(lane_handoff.is_ship_running).mockReturnValue(true)
 
 		expect(await collected()).toStrictEqual([])
+	})
+})
+
+// joshuafolkken/kit#9336: a `run:handoff` lane's merge is collected with no carry owner and uncounted.
+describe('run_merge_collect.collect_handed', () => {
+	it('records a merged handed-off lane as uncounted, with no owner', async () => {
+		await run_merge_collect.collect_handed('1')
+
+		expect(run_merge_cli.record_merged).toHaveBeenCalledWith(
+			expect.objectContaining({ child: '1', owner: {}, is_uncounted: true }),
+		)
+	})
+
+	it('leaves a handed-off lane that did not merge, or that a ship still supervises', async () => {
+		await run_merge_collect.collect_handed('2')
+		vi.mocked(lane_handoff.is_ship_running).mockReturnValue(true)
+		await run_merge_collect.collect_handed('1')
+
+		expect(run_merge_cli.record_merged).not.toHaveBeenCalled()
 	})
 })
 

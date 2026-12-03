@@ -1,7 +1,9 @@
+import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type { KeyReading } from './run-board-keys'
 import { run_board_live_sound } from './run-board-live-sound'
 import { run_board_sound_player, type Playing } from './run-board-sound-player'
+import { run_board_sound_store } from './run-board-sound-store'
 import type { EventKind } from './run-board-sound-typing'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_defs } from './run-board-theme-defs'
@@ -21,6 +23,7 @@ const ROW_WAV_FILE = 'row.wav'
 const PROGRESS_WAV = 'progress.wav'
 const PART_WAV = 'part.wav'
 const APPEAR_WAV = 'appear.wav'
+const create_directory = temporary_directory()
 
 interface Child {
 	child: Playing
@@ -76,6 +79,7 @@ function scores_files(): void {
 	vi.spyOn(score, 'progress').mockReturnValue(PROGRESS_WAV)
 	vi.spyOn(score, 'part').mockReturnValue(PART_WAV)
 	vi.spyOn(score, 'appear').mockReturnValue(APPEAR_WAV)
+	vi.spyOn(score, 'prime').mockImplementation(() => undefined)
 }
 
 // `kind`'s sound ranked, then the frame's ranked sounds started as its typing has.
@@ -293,7 +297,9 @@ describe('run_board_live_sound switches', () => {
 
 		expect(typed_end).toHaveBeenCalledOnce()
 	})
+})
 
+describe('run_board_live_sound.warm', () => {
 	it('renders the NOTICE track and the board appearing ahead, opening the resident player', () => {
 		warm('wopr')
 		warm(undefined)
@@ -309,6 +315,20 @@ describe('run_board_live_sound switches', () => {
 		})
 
 		expect(score.notice).toHaveBeenCalledOnce()
+		expect(run_board_sound_player.prepare).not.toHaveBeenCalled()
+	})
+
+	it('primes the theme within the probe, a missing primed entry showing the preparing mark', () => {
+		const make = vi.fn(() => new Uint8Array(8))
+
+		vi.spyOn(run_board_sound_store, 'scope').mockReturnValue(create_directory('josh-warm-'))
+		vi.mocked(score.prime).mockImplementation(() => {
+			run_board_sound_wav.stored_bytes('wopr-primed', make)
+		})
+
+		expect(run_board_sound_wav.would_render(() => warm('wopr'))).toBe(true)
+		expect(score.prime).toHaveBeenCalledOnce()
+		expect(make).not.toHaveBeenCalled()
 		expect(run_board_sound_player.prepare).not.toHaveBeenCalled()
 	})
 })

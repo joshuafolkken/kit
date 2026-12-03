@@ -109,7 +109,7 @@ describe('run_review_cli.run — a lane child after its recorded round 1', () =>
 	it('refuses the open with the ship as the next step, minting no brief and launching nothing', async () => {
 		handed_over.mockResolvedValue(true)
 
-		expect(await run_review_cli.run([])).toBe(FAILURE_EXIT_CODE)
+		expect(await run_review_cli.run([])).toBe(run_review.HANDOVER_EXIT_CODE)
 		expect(stderr_text()).toContain(SHIP_STEP)
 		expect(handed_over).toHaveBeenCalledWith(ISSUE)
 		expect(brief_run).not.toHaveBeenCalled()

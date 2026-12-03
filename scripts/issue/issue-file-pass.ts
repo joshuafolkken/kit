@@ -196,7 +196,7 @@ function labels_of(filing: Filing): ReadonlyArray<string> | undefined {
 
 	console.info(issue_auto_ok.line_of(auto_ok))
 	const labels = issue_file.labels_of(filing.args, filing.body, auto_ok.is_applied)
-	const problem = issue_file.triage_problem(labels)
+	const problem = filing.args.handoff_problem ?? issue_file.triage_problem(labels)
 
 	if (problem === undefined) return labels
 	console.error(`✖ ${problem}`)

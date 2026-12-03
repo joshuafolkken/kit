@@ -70,6 +70,9 @@ interface MergeContext extends Pick<
 	output?: string | undefined
 	// `true` where the caller passed `--stash`: a stopped unit's lane work is kept before classifying.
 	stash?: boolean | undefined
+	// `true` for a child no run launched — a `run:handoff` lane (`run-handoff-collect.ts`): its ending is
+	// recorded without reading the carry record, which a concurrent `backlogrun` would refuse it from.
+	is_uncounted?: boolean | undefined
 }
 
 interface FailedResult {
@@ -108,6 +111,15 @@ async function read_record(): Promise<{ target: string; carry: RunCarry } | unde
 	return { target, carry: read.carry }
 }
 
+// The carry record this child's ending is counted into — none for an uncounted child.
+async function counted_record(
+	ctx: MergeContext,
+): Promise<{ target: string; carry: RunCarry } | undefined> {
+	if (ctx.is_uncounted === true) return undefined
+
+	return await read_record()
+}
+
 // Count the outcome into the carry record, respecting the ownership guard so a session whose record
 // was handed off cannot advance a budget that is no longer its own. Returns `refused` when the
 // ownership check fails — callers treat this as a hard failure so the operation is not silently
@@ -116,7 +128,7 @@ async function apply_carry(
 	ctx: MergeContext,
 	change: CarryChange | undefined,
 ): Promise<ApplyCarryResult> {
-	const record = await read_record()
+	const record = await counted_record(ctx)
 
 	if (record === undefined) return { kind: 'none' }
 
@@ -135,7 +147,7 @@ async function apply_carry(
 // or `undefined`. Asked before an action that counts nothing, like the cut fallback's relaunch, so a
 // stray session is refused rather than relaunching a lane it does not own.
 async function refused_carry(ctx: MergeContext): Promise<RunCarry | undefined> {
-	const record = await read_record()
+	const record = await counted_record(ctx)
 
 	if (record === undefined || !run_carry.is_count_refused(record.carry, ctx.owner)) return undefined
 

@@ -69,7 +69,7 @@ const GOVERNING_SECTIONS: ReadonlyMap<string, SectionReference> = new Map([
 ])
 
 // **A lane child reads its own step of the chain, never the whole of it** (joshuafolkken/kit#5016):
-// the chain's step 1 runs `josh main:merge` (in `josh run:chain`), which a lane child leaves to ship's sync, and a
+// the chain's step 1 runs `josh main:merge` (in `josh run:chain`), which a lane child leaves to ship's sync (and `run:entry`'s on a relaunch behind `origin/main`), and a
 // child handed the whole section ran it, moving the tree its scoped pair was green on. The step is
 // the chain's step 0, a section of its own beside the chain (joshuafolkken/kit#5946), so neither
 // reader is printed the other's steps. A stopped ship's report reads it too.

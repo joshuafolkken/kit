@@ -1,3 +1,4 @@
+import { setTimeout as wait } from 'node:timers/promises'
 import { MS_PER_SECOND } from '#scripts/lib/timeouts'
 import {
 	run_board_exit_store,
@@ -17,6 +18,8 @@ const FAILURE_EXIT_CODE = 1
 const SIGHUP_EXIT_CODE = 129
 const SIGINT_EXIT_CODE = 130
 const SIGTERM_EXIT_CODE = 143
+// The longest a clean signal's exit waits for its stops: a served board's `stop` said to its browsers.
+const STOP_WAIT_MS = 1000
 
 const { file_store, take, write_record } = run_board_exit_store
 
@@ -36,6 +39,8 @@ interface ExitPorts {
 
 interface ExitGuard {
 	on_exit: (leave: () => void) => void
+	// Runs `stop` as a clean signal ends the process, its exit waiting for it (`STOP_WAIT_MS` at most).
+	on_stop: (stop: Stop) => void
 	record: (kind: ExitKind, cause: unknown) => void
 	// A redraw that failed and was survived.
 	failed: (cause: unknown) => void
@@ -43,6 +48,15 @@ interface ExitGuard {
 }
 
 type Listener = (cause?: unknown) => void
+
+type Stop = () => Promise<void>
+
+// What a clean signal runs before the process exits, and whether it is running: a second signal
+// exits at once.
+interface Stopping {
+	stops: Array<Stop>
+	is_stopping: boolean
+}
 
 type Recorder = ExitGuard['record']
 
@@ -171,20 +185,52 @@ function ending(
 	}
 }
 
+// The stops run, then the exit: `STOP_WAIT_MS` at most, a stop that fails or hangs never holding it.
+async function stopped_exit(
+	stops: ReadonlyArray<Stop>,
+	exit: ExitTargets['exit'],
+	code: number,
+): Promise<void> {
+	await Promise.race([
+		Promise.allSettled(
+			stops.map(async (stop) => {
+				await stop()
+			}),
+		),
+		wait(STOP_WAIT_MS, undefined, { ref: false }),
+	])
+	exit(code)
+}
+
+// joshuafolkken/kit#9182: a clean signal's exit, after the stops registered — a served board's `stop`
+// said to its browsers — or at once where none is, or a signal came while they ran.
+function stop_exit(stopping: Stopping, exit: ExitTargets['exit']): ExitTargets['exit'] {
+	return (code) => {
+		if (stopping.stops.length === 0 || stopping.is_stopping) {
+			exit(code)
+
+			return
+		}
+
+		stopping.is_stopping = true
+		void stopped_exit([...stopping.stops], exit, code)
+	}
+}
+
+// Ctrl-C, SIGTERM and SIGHUP exit through `clean` — their stops run first; a failure exits at once.
 function process_listeners(
 	record: Recorder,
 	targets: ExitTargets,
 	leave: () => void,
+	clean: ExitTargets['exit'],
 ): Record<string, Listener> {
-	const { exit } = targets
-
 	return {
 		exit: leave,
 		SIGINT: () => {
-			exit(SIGINT_EXIT_CODE)
+			clean(SIGINT_EXIT_CODE)
 		},
-		SIGTERM: ending(record, 'signal', exit, SIGTERM_EXIT_CODE),
-		SIGHUP: ending(record, 'signal', exit, SIGHUP_EXIT_CODE),
+		SIGTERM: ending(record, 'signal', clean, SIGTERM_EXIT_CODE),
+		SIGHUP: ending(record, 'signal', clean, SIGHUP_EXIT_CODE),
 		uncaughtException: failing(record, 'uncaught', targets, leave),
 		unhandledRejection: failing(record, 'rejection', targets, leave),
 	}
@@ -200,32 +246,48 @@ function attach(emitter: NodeJS.EventEmitter, listeners: Record<string, Listener
 	}
 }
 
+// The process's handlers put on as the screen is, each one's taking off kept in `detached`.
+function holding(
+	record: Recorder,
+	targets: ExitTargets,
+	detached: Array<() => void>,
+	clean: ExitTargets['exit'],
+): ExitGuard['on_exit'] {
+	const stdout = { error: ending(record, 'stdout', targets.exit, FAILURE_EXIT_CODE) }
+
+	return (leave) => {
+		const leave_once = once(leave)
+		const detach = attach(targets.process, process_listeners(record, targets, leave_once, clean))
+
+		// The leave the `exit` listener would have run — `--timing`'s report with it — runs as it comes off.
+		detached.push(
+			() => {
+				leave_once()
+				detach()
+			},
+			attach(targets.stdout, stdout),
+		)
+	}
+}
+
 // A live board's hold on the process: its handlers go on with the screen and come off with `release`,
 // so a `backlogrun` that drew the board keeps none of them.
 function guard(ports: ExitPorts): ExitGuard {
 	const { record, failed } = recorders(ports)
 	const detached: Array<() => void> = []
 	const { targets } = ports
-	const stdout = { error: ending(record, 'stdout', targets.exit, FAILURE_EXIT_CODE) }
+	const stopping: Stopping = { stops: [], is_stopping: false }
 
 	return {
-		on_exit: (leave) => {
-			const leave_once = once(leave)
-			const detach = attach(targets.process, process_listeners(record, targets, leave_once))
-
-			// The leave the `exit` listener would have run — `--timing`'s report with it — runs as it comes off.
-			detached.push(
-				() => {
-					leave_once()
-					detach()
-				},
-				attach(targets.stdout, stdout),
-			)
+		on_exit: holding(record, targets, detached, stop_exit(stopping, targets.exit)),
+		on_stop: (stop) => {
+			stopping.stops.push(stop)
 		},
 		record,
 		failed,
 		release: () => {
 			for (const detach of detached.splice(0)) detach()
+			stopping.stops.length = 0
 		},
 	}
 }

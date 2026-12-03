@@ -165,6 +165,35 @@ describe('run_chain — a held stage and the reports', () => {
 	})
 })
 
+const RERUN_REVIEW = '--from run:review'
+
+async function review_stop_report(code: number): Promise<string> {
+	const { stop } = await run_chain.run_stages(
+		[stage_named(RUN_REVIEW)],
+		ISSUE,
+		vi.fn(),
+		async () => ({ code, out: '' }),
+	)
+
+	if (stop === undefined) throw new Error('no stop')
+
+	return run_chain.stop_report(stop, ISSUE)
+}
+
+// joshuafolkken/kit#9339: a lane child's reopen refused as the ship's round names the ship.
+describe('run_chain — the lane child handover refusal', () => {
+	it('points the next step at the ship, not a rerun of run:review (ac-f306a34c)', async () => {
+		const report = await review_stop_report(run_review.HANDOVER_EXIT_CODE)
+
+		expect(report).toContain('next: hand over to `pnpm josh ship --detach --review')
+		expect(report).not.toContain(RERUN_REVIEW)
+	})
+
+	it('keeps the rerun for every other refusal of run:review', async () => {
+		await expect(review_stop_report(STOP_EXIT)).resolves.toContain(RERUN_REVIEW)
+	})
+})
+
 // joshuafolkken/kit#7728: a hand-edited generated page stops the chain before the review.
 describe('run_chain — the generated pages', () => {
 	const stages = run_chain.review_stages([], true)

@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_cli } from './run-board-cli'
-import { run_board_exit_record } from './run-board-exit-record'
+import { run_board_exit_record, type ExitGuard } from './run-board-exit-record'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_live } from './run-board-live'
 import { run_board_output_hold } from './run-board-output-hold'
 import { run_board_sound_player } from './run-board-sound-player'
 import { run_board_sound_prune } from './run-board-sound-prune'
+import type { BoardPorts } from './run-board-state'
 import { run_board_write_port } from './run-board-write-port'
 
 // joshuafolkken/kit#9008: the screen's leave says what was held meanwhile, and the board's own writes
@@ -14,6 +15,26 @@ import { run_board_write_port } from './run-board-write-port'
 afterEach(() => {
 	vi.restoreAllMocks()
 })
+
+// A live board on the process's own ports, its guard, prune and watch faked; the board it watched.
+async function process_watched(): Promise<{ guard: ExitGuard; board: BoardPorts | undefined }> {
+	const guard = {
+		on_exit: vi.fn(),
+		on_stop: vi.fn(),
+		record: vi.fn(),
+		failed: vi.fn(),
+		release: vi.fn(),
+	}
+
+	vi.spyOn(run_board_exit_record, 'start').mockReturnValue(guard)
+	vi.spyOn(run_board_write_port, 'unblock').mockReturnValue()
+	const watch = vi.spyOn(run_board_live, 'watch').mockRejectedValue(run_board_fixture.STOPPED)
+
+	vi.spyOn(run_board_cli.LIVE_PORTS, 'is_tty', 'get').mockReturnValue(true)
+	await expect(run_board_cli.run([])).rejects.toBe(run_board_fixture.STOPPED)
+
+	return { guard, board: watch.mock.calls[0]?.[0] }
+}
 
 // The sound cache's prune runs on the process's own board alone, never on a test's ports.
 describe('run_board_cli.run sound cache prune', () => {
@@ -27,15 +48,27 @@ describe('run_board_cli.run sound cache prune', () => {
 
 	it('starts one prune for a live board on the process’s own ports', async () => {
 		const start = vi.spyOn(run_board_sound_prune, 'start').mockReturnValue()
-		const guard = { on_exit: vi.fn(), record: vi.fn(), failed: vi.fn(), release: vi.fn() }
 
-		vi.spyOn(run_board_exit_record, 'start').mockReturnValue(guard)
-		vi.spyOn(run_board_write_port, 'unblock').mockReturnValue()
-		vi.spyOn(run_board_live, 'watch').mockRejectedValue(run_board_fixture.STOPPED)
-		vi.spyOn(run_board_cli.LIVE_PORTS, 'is_tty', 'get').mockReturnValue(true)
-
-		await expect(run_board_cli.run([])).rejects.toBe(run_board_fixture.STOPPED)
+		await process_watched()
 		expect(start).toHaveBeenCalledOnce()
+	})
+})
+
+// joshuafolkken/kit#9341: a clean signal's stops reach the guard the live board holds the process with.
+describe('run_board_cli.run on_stop', () => {
+	it('hands the live board the guard’s stop registration', async () => {
+		vi.spyOn(run_board_sound_prune, 'start').mockReturnValue()
+		const { guard, board } = await process_watched()
+
+		expect(board?.on_stop).toBe(guard.on_stop)
+	})
+
+	it('hands a board on a test’s ports no stop registration', async () => {
+		const watch = vi.spyOn(run_board_live, 'watch').mockRejectedValue(run_board_fixture.STOPPED)
+		const { ports } = run_board_fixture.harness(undefined, [])
+
+		await expect(run_board_cli.run([], ports)).rejects.toBe(run_board_fixture.STOPPED)
+		expect(watch.mock.calls[0]?.[0].on_stop).toBeUndefined()
 	})
 })
 

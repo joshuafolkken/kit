@@ -6,6 +6,10 @@ ignorePaths:
   # lane titles cut short and contributors' names included (#8917).
   - "scripts/run/board/__snapshots__/run-board-theme-host-frame.ans"
 words:
+  # The PNG chunk types the served board's icon writer emits (#9349).
+  - IHDR
+  - IDAT
+  - IEND
   # git's `for-each-ref` format atom for a ref's commit, read for the held wip branches (#9304).
   - objectname
   # The browser sound store's tests run over the fake-indexeddb package, and their file names it.

@@ -62,3 +62,15 @@ describe('run maintenance', () => {
 		expect(execa).not.toHaveBeenCalled()
 	})
 })
+
+describe('run_maintenance.collect_handoff', () => {
+	it('launches the detached collector of a handed-off lane (joshuafolkken/kit#9336)', () => {
+		run_maintenance.collect_handoff(ISSUE)
+
+		const [request] = launch.mock.calls[0] ?? []
+
+		expect(request?.argv.args).toEqual(expect.arrayContaining([ISSUE]))
+		expect(request?.argv.args.join(' ')).toContain('run-handoff-collect-main.ts')
+		expect(request?.log_path).toContain(`josh-run-handoff-collect-${ISSUE}-`)
+	})
+})

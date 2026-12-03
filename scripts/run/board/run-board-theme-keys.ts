@@ -264,12 +264,20 @@ function once(interrupt: () => void): () => void {
 	}
 }
 
-// The ending played to its end, a key ending it sooner; none to play leaves at once.
+// What the ending is played with, and whether it has started — by Ctrl-C or by a stop.
+interface Ending {
+	run: ThemeRun
+	holder: KeyHolder
+	ports: ThemeKeyPorts
+	quitting: { is_quitting: boolean }
+}
+
+// The ending played to its end, then `done`; a key calls `on_key` — `done` sooner, unless told
+// otherwise. None to play calls `done` at once.
 async function play_ending(
-	run: ThemeRun,
-	holder: KeyHolder,
-	ports: ThemeKeyPorts,
+	{ run, holder, ports }: Ending,
 	done: () => void,
+	on_key: () => void = done,
 ): Promise<void> {
 	const ending_ms = run_board_theme_run.part_ms(run, 'ending')
 
@@ -280,9 +288,43 @@ async function play_ending(
 	}
 
 	play_part(run, 'ending', ports.now())
-	take_keys(run, holder.keys?.intercept, done)
+	take_keys(run, holder.keys?.intercept, on_key)
 	await ports.sleep(ending_ms)
 	done()
+}
+
+function held(): void {
+	// a stopped board's ending holds its last frame, and no key leaves it
+}
+
+// joshuafolkken/kit#9182: the board stopped without leaving — its ending played and held, the keys it
+// takes leaving nothing, `ended` told once its last frame holds; an ending Ctrl-C started plays on as
+// it was. False where none plays.
+function stop(ending: Ending, ended: () => void): boolean {
+	const { run, quitting } = ending
+
+	if (run_board_theme_run.part_ms(run, 'ending') <= 0) return false
+	if (!quitting.is_quitting) void play_ending(ending, ended, held)
+	quitting.is_quitting = true
+
+	return true
+}
+
+// The stopped board started anew: its opening played, any key skipping it, Ctrl-C quitting again.
+function again({ run, holder, ports, quitting }: Ending): void {
+	quitting.is_quitting = false
+	play_part(run, 'opening', ports.now())
+	skip_opening(run, holder, ports.player)
+}
+
+// The board's stop handed to its controls, for a page whose server stops.
+function stop_switch_of(input: KeyInput, ending: Ending): void {
+	input.controls?.stop?.({
+		stop: (ended) => stop(ending, ended),
+		again: () => {
+			again(ending)
+		},
+	})
 }
 
 // The keyboard with Ctrl-C's first press playing the ending; a second leaves at once, and the board
@@ -295,15 +337,17 @@ function ending_input(
 ): KeyInput | undefined {
 	if (input === undefined) return undefined
 	const done = once(input.interrupt)
-	let is_quitting = false
+	const ending: Ending = { run, holder, ports, quitting: { is_quitting: false } }
+
+	stop_switch_of(input, ending)
 
 	return {
 		...input,
 		interrupt: () => {
-			const is_first = !is_quitting
+			const is_first = !ending.quitting.is_quitting
 
-			is_quitting = true
-			if (is_first) void play_ending(run, holder, ports, done)
+			ending.quitting.is_quitting = true
+			if (is_first) void play_ending(ending, done)
 			else done()
 		},
 	}

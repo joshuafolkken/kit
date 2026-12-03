@@ -17,6 +17,8 @@ interface StartedEntry extends HandedEntry {
 interface StartedPorts extends Pick<LedgerPorts, 'append_ledger'> {
 	now: () => number
 	write: (line: string) => void
+	// Launches the detached collector of the child's merge (`run-handoff-collect.ts`).
+	collect: (issue: string) => void
 }
 
 /** The brief goes on the ledger once its child starts, so a start that failed can be handed off again. */
@@ -51,7 +53,11 @@ async function recorded_child(
 
 	const is_lane = await is_in_lane(issue, directory)
 
-	if (is_lane && lane_child_record.record(issue, pid, handoff.keyword)) return
+	if (is_lane && lane_child_record.record(issue, pid, handoff.keyword)) {
+		ports.collect(issue)
+
+		return
+	}
 
 	const cited = issue_cite.plain_for('terminal', issue)
 

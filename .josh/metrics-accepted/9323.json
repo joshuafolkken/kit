@@ -1,0 +1,8 @@
+{
+	"reason": "A relaunched lane behind origin/main now merges it at run:entry (#9323): the lag check and its step-0 sentence",
+	"date": "2026-12-02",
+	"growth": {
+		"scripts.code_lines": 24,
+		"ai_cost.on_demand_bytes": 106
+	}
+}
