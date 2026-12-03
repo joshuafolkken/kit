@@ -69,8 +69,8 @@ function remove(target: string): void {
 }
 
 // Removes every entry last written before `cutoff_ms` and answers the rest.
-function remove_older(found: ReadonlyArray<Entry>, cutoff_ms: number): Array<Entry> {
-	const survivors: Array<Entry> = []
+function remove_older<T extends Entry>(found: ReadonlyArray<T>, cutoff_ms: number): Array<T> {
+	const survivors: Array<T> = []
 
 	for (const entry of found) {
 		if (entry.mtime_ms < cutoff_ms) remove(entry.target)
@@ -86,18 +86,43 @@ function is_kept(target: string): boolean {
 	return KEPT_NAMES.has(name) || KEPT_PATTERNS.some((pattern) => pattern.test(name))
 }
 
-function size_of(target: string): number {
+interface Visited {
+	readonly bytes: number
+	readonly mtime_ms: number
+	readonly inner: ReadonlyArray<string>
+}
+
+// One path's own bytes and time, and the paths inside it when it is a directory (never a link's target).
+function visit(target: string): Visited {
 	try {
 		const stats = lstatSync(target)
 
-		if (!stats.isDirectory()) return stats.size
+		if (!stats.isDirectory()) return { bytes: stats.size, mtime_ms: stats.mtimeMs, inner: [] }
 
-		const names = durable_state_migrate.list_names(target)
+		const inner = durable_state_migrate.list_names(target).map((name) => path.join(target, name))
 
-		return names.reduce((sum, name) => sum + size_of(path.join(target, name)), 0)
+		return { bytes: 0, mtime_ms: stats.mtimeMs, inner }
 	} catch {
-		return 0
+		return { bytes: 0, mtime_ms: 0, inner: [] }
 	}
+}
+
+// The bytes beneath `target` and its newest write anywhere inside — a folder whose files alone changed
+// keeps its own time, so its age is that of its newest file. One removed mid-walk counts as nothing.
+function measure(target: string): SizedEntry {
+	const pending = [target]
+	let bytes = 0
+	let mtime_ms = 0
+
+	for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+		const seen = visit(next)
+
+		bytes += seen.bytes
+		mtime_ms = Math.max(mtime_ms, seen.mtime_ms)
+		pending.push(...seen.inner)
+	}
+
+	return { target, bytes, mtime_ms }
 }
 
 function by_age(left: Entry, right: Entry): number {
@@ -121,10 +146,11 @@ function retention_cutoff(now_ms: number, days = durable_state_prune.LOG_RETENTI
 }
 
 function prune_scratch(directory: string, now_ms: number, cap_bytes: number): void {
-	const survivors = remove_older(entries(directory), retention_cutoff(now_ms))
-	const sized = survivors.map((entry) => ({ ...entry, bytes: size_of(entry.target) }))
+	const names = durable_state_migrate.list_names(directory)
+	const sized = names.map((name) => measure(path.join(directory, name)))
+	const survivors = remove_older(sized, retention_cutoff(now_ms))
 
-	cap_size(sized, cap_bytes, now_ms - DAY_MS)
+	cap_size(survivors, cap_bytes, now_ms - DAY_MS)
 }
 
 // Whether the last prune of this directory is an hour old or more — a missing stamp is due.

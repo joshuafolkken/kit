@@ -16,6 +16,8 @@ const NOW_MS = Date.parse('2026-10-25T00:00:00Z')
 const STALE_DAYS = durable_state_prune.LOG_RETENTION_DAYS + 1
 const FRESH_DAYS = 1
 const RECENT_DAYS = 0
+// Older than the last day the cap spares, so only the cap's stop keeps the newest.
+const CAPPED_DAYS = 2
 const SMALL_CAP_BYTES = 100
 const LARGE_BYTES = 80
 
@@ -43,6 +45,7 @@ function directory_at(directory: string, name: string, age_days: number): string
 
 	mkdirSync(target, { recursive: true })
 	writeFileSync(path.join(target, 'brief.md'), 'brief')
+	age(path.join(target, 'brief.md'), age_days)
 
 	return age(target, age_days)
 }
@@ -107,9 +110,9 @@ describe('temporary_prune.prune — scratch', () => {
 	it('removes the oldest scratch entries past the cap and keeps the newest', () => {
 		const temporary = make_directory(TEST_PREFIX)
 		const scratch = path.join(temporary, 'scratch')
-		const oldest = file_at(scratch, 'oldest.mp4', FRESH_DAYS + 2, LARGE_BYTES)
-		const older = file_at(scratch, 'older.mp4', FRESH_DAYS + 1, LARGE_BYTES)
-		const newer = file_at(scratch, 'newer.mp4', FRESH_DAYS, LARGE_BYTES)
+		const oldest = file_at(scratch, 'oldest.mp4', CAPPED_DAYS + 2, LARGE_BYTES)
+		const older = file_at(scratch, 'older.mp4', CAPPED_DAYS + 1, LARGE_BYTES)
+		const newer = file_at(scratch, 'newer.mp4', CAPPED_DAYS, LARGE_BYTES)
 
 		prune(temporary, SMALL_CAP_BYTES)
 
@@ -127,6 +130,18 @@ describe('temporary_prune.prune — scratch', () => {
 		prune(temporary, SMALL_CAP_BYTES)
 
 		expect([existsSync(first), existsSync(second)]).toStrictEqual([true, true])
+	})
+
+	it('dates a scratch folder by the newest write inside it', () => {
+		const temporary = make_directory(TEST_PREFIX)
+		const work = path.join(temporary, 'scratch', 'work')
+		const clip = file_at(path.join(work, 'frames'), 'clip.mp4', RECENT_DAYS, LARGE_BYTES * 2)
+
+		age(path.join(work, 'frames'), STALE_DAYS)
+		age(work, STALE_DAYS)
+		prune(temporary, SMALL_CAP_BYTES)
+
+		expect(existsSync(clip)).toBe(true)
 	})
 })
 
