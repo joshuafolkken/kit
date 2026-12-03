@@ -5,6 +5,7 @@ const PICK = '1 the lane moves'
 const CHILD = 'なし'
 const RELAUNCH = '親（lane:launch 9330）'
 const RELAUNCH_TITLE = '1. Relaunch the lane'
+const PUSH_AGAIN_TITLE = '1. head を再 push して CI を起動し直す'
 
 function park_of(title: string, permission: string): string {
 	return [
@@ -21,9 +22,13 @@ function park_of(title: string, permission: string): string {
 // joshuafolkken/kit#9361: an option that pushes the unchanged head again starts no CI.
 describe('run_park_body.problem_of on a push-again option', () => {
 	it('refuses an option pushing the head again with no new commit (ac-5ead11fe)', () => {
-		expect(
-			run_park_body.problem_of(park_of('1. head を再 push して CI を起動し直す', CHILD)),
-		).toContain('option 1 pushes the head again with no new commit')
+		expect(run_park_body.problem_of(park_of(PUSH_AGAIN_TITLE, CHILD))).toContain(
+			'option 1 pushes the head again with no new commit',
+		)
+	})
+
+	it('still reads a push-again park posted before the check as a park', () => {
+		expect(run_park_body.is_park(park_of(PUSH_AGAIN_TITLE, CHILD))).toBe(true)
 	})
 
 	it.each(['1. 修正コミットを積んで再 push する', '1. Re-push with the fix commit'])(

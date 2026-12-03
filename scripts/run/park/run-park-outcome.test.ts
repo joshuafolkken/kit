@@ -32,6 +32,7 @@ describe('run_park_outcome.problem_of', () => {
 	it.each([
 		[PARENT_RELAUNCH, RELAUNCH],
 		['なし', PARAPHRASE],
+		['親（issue:close 9330）', 'pnpm josh backlog:triage --adopt 9330 1'],
 	])('accepts %j with outcome %j (ac-54ffaabb)', (permission, summary) => {
 		expect(run_park_outcome.problem_of(park_of(permission, summary))).toBeUndefined()
 	})
