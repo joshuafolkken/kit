@@ -36,6 +36,24 @@ beforeAll(async () => {
 	await build_commands(out_directory)
 }, BUILD_TIMEOUT)
 
+// Every built JavaScript file's text.
+function built_texts(): Array<string> {
+	const bundles = readdirSync(out_directory).filter((name) => name.endsWith('.js'))
+
+	return bundles.map((name) => readFileSync(path.join(out_directory, name), 'utf8'))
+}
+
+// A static or dynamic import of `name` or a file of it, left for Node to resolve, as esbuild writes
+// one: a statement at a line's start, or an `import()` call — never a comment an inlined package carries.
+function bare_import(name: string): RegExp {
+	const specifier = `"${name}(?:/[^"]*)?"`
+
+	return new RegExp(
+		String.raw`^(?:import|export)\b[^\n]*from ?${specifier}|\bimport\(${specifier}\)`,
+		'mu',
+	)
+}
+
 function bundle_of(script: string): string {
 	const name = path.basename(josh_in_process.bundled_script_path(PACKAGE_DIR, script))
 
@@ -135,10 +153,27 @@ describe('the live board worker is pre-built', () => {
 	})
 
 	it('reads as bundled inside the build, and as source here', () => {
-		const bundles = readdirSync(out_directory).filter((name) => name.endsWith('.js'))
-		const texts = bundles.map((name) => readFileSync(path.join(out_directory, name), 'utf8'))
-
-		expect(texts.some((text) => BUNDLED_READ.test(text))).toBe(false)
+		expect(built_texts().some((text) => BUNDLED_READ.test(text))).toBe(false)
 		expect(bundle_flag.is_bundled()).toBe(false)
+	})
+})
+
+// The light dependencies are inlined as the hooks' are (`build-hooks.ts` → `dependency_boundary`), so
+// a command's start loads no graph of theirs from node_modules; the heavy ones stay runtime imports.
+describe('the command bundles inline the light dependencies', () => {
+	it.each(['execa', 'zod', 'semver', 'js-yaml'])('imports no bare %s', (name) => {
+		const bare = bare_import(name)
+
+		expect(built_texts().filter((text) => bare.test(text))).toStrictEqual([])
+	})
+
+	it('keeps typescript a bare runtime import', () => {
+		const bare = bare_import('typescript')
+
+		expect(built_texts().some((text) => bare.test(text))).toBe(true)
+	})
+
+	it('leaves no dynamic require an inlined package cannot make in an ES module', () => {
+		expect(built_texts().filter((text) => text.includes('Dynamic require of'))).toStrictEqual([])
 	})
 })

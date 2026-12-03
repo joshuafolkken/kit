@@ -234,6 +234,11 @@ describe('egress_guard.ROW — the delivered reason', () => {
 		expect(egress_guard.EGRESS_REASON).toContain('`pnpm josh scratch:run <path>`')
 	})
 
+	it('names the route for an HTTP check: a scratch file the user runs with node', () => {
+		expect(egress_guard.EGRESS_REASON).toContain('`.josh/tmp/scratch/<name>.mjs`')
+		expect(egress_guard.EGRESS_REASON).toContain('`node <path> <url>`')
+	})
+
 	it('fires on a Bash call and not on another tool', () => {
 		expect(egress_guard.ROW.is_trigger({ name: 'Bash', input: { command: LEAK } })).toBe(true)
 		expect(egress_guard.ROW.is_trigger({ name: 'Read', input: { file_path: LEAK } })).toBe(false)

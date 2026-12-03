@@ -1,0 +1,11 @@
+{
+	"reason": "board compile cache, packages inlined into the commands bundle, served board started under its splash, THIRD-PARTY-NOTICES with josh notices and its guards, prompts/performance.md and the five session rules the user asked for; the growth is the new modules, their tests and the approved docs",
+	"date": "2026-12-03",
+	"growth": {
+		"scripts.code_lines": 763,
+		"rules.lines": 36,
+		"ai_cost.on_demand_bytes": 5608,
+		"prose.long_paragraphs": 2,
+		"prose.excess_bold": 4
+	}
+}

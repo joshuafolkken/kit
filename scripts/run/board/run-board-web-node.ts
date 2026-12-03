@@ -1,11 +1,7 @@
-// joshuafolkken/kit#9182: what stands for two more of Node's modules where the board's view is bundled
-// for a browser (`scripts/build/build-board-web.ts`), each as little as the view asks of it.
-//
-// `node:tty` — `run-board-paint.ts` asks `WriteStream.prototype.getColorDepth()` how many colours the
-// terminal draws: a browser's terminal draws 24-bit colour.
-//
-// `buffer` — the cache the theme's restyle keeps (`@cacheable/memory`) asks `Buffer.isBuffer` of what
-// it clones: nothing in a browser is one.
+// joshuafolkken/kit#9182: what stands for `node:tty` where the board's view is bundled for a browser
+// (`scripts/build/build-board-web.ts`), as little as the view asks of it: `run-board-paint.ts` asks
+// `WriteStream.prototype.getColorDepth()` how many colours the terminal draws, and a browser's terminal
+// draws 24-bit colour.
 
 const RGB_COLOR_DEPTH = 24
 
@@ -16,9 +12,4 @@ class WriteStream {
 	}
 }
 
-// eslint-disable-next-line @typescript-eslint/naming-convention -- Node's module export, by Node's name
-const Buffer = {
-	isBuffer: (): boolean => false,
-}
-
-export { Buffer, WriteStream }
+export { WriteStream }

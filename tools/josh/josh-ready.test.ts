@@ -6,6 +6,7 @@ import { launch_timing } from '#scripts/lane/launch-timing'
 import { bundle_rebuild_lock } from '#tools/hooks/bundle-rebuild-lock'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { josh_compile_cache } from './josh-compile-cache'
 import {
 	FAILED_NOTICE,
 	launch,
@@ -13,6 +14,11 @@ import {
 	STILL_STALE_NOTICE,
 	type Rebuild,
 } from './josh-ready'
+
+// The launch would otherwise enable Node's compile cache for the test process itself.
+vi.mock(import('./josh-compile-cache'), () => ({
+	josh_compile_cache: { cache_root: vi.fn<(directory: string) => string>(), enable: vi.fn() },
+}))
 
 const INPUT = 'source.ts'
 const make_directory = temporary_directory('suite')
@@ -239,5 +245,23 @@ describe('josh startup execution', () => {
 
 		expect(process.argv).toStrictEqual([process.execPath, entry, 'help', SPACED_ARGUMENT])
 		expect(process.exitCode).toBe(FAILURE)
+	})
+
+	it.each([
+		[BUNDLE, true],
+		[ENTRY, false],
+	])('enables the compile cache for %s: %s', async (target, is_enabled) => {
+		if (target.endsWith('.js')) ready_bundles()
+		const entry = path.join(root, target)
+
+		mkdirSync(path.dirname(entry), { recursive: true })
+		writeFileSync(entry, '')
+		process.argv = [process.execPath, 'launcher']
+		const { enable } = vi.mocked(josh_compile_cache)
+
+		enable.mockClear()
+		await launch(root, failing_build)
+
+		expect(enable.mock.calls).toStrictEqual(is_enabled ? [[root]] : [])
 	})
 })

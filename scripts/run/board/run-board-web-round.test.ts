@@ -161,6 +161,37 @@ describe('run_board_web_round — a cue decided after a hello sounds once', () =
 	})
 })
 
+// The page takes its rounds under the splash: a cue decided before the splash was passed is not
+// sounded, and one decided after it is.
+describe('run_board_web_round.seen — the splash passed', () => {
+	it('marks the cue of the round in hand heard, and sounds the next', async () => {
+		const base = await framed_round()
+		const server = server_of()
+		const web = run_board_web_round.web_round_of()
+
+		web.take(hello_of(server.sender))
+		web.take(said_change(server, with_cue(base, 'launch')))
+		web.seen()
+		const at_click = await cue_drawn(web)
+
+		web.take(said_change(server, with_cue(base, 'drain')))
+
+		expect([at_click, await cue_drawn(web)]).toStrictEqual([undefined, 'drain'])
+	})
+
+	it('changes nothing before the first round', async () => {
+		const base = await framed_round()
+		const server = server_of()
+		const web = run_board_web_round.web_round_of()
+
+		web.seen()
+		web.take(hello_of(server.sender))
+		web.take(said_change(server, with_cue(base, 'launch')))
+
+		expect(await cue_drawn(web)).toBe('launch')
+	})
+})
+
 describe('run_board_web_round — a hello again or with no cue', () => {
 	it('sounds a cue decided after a first hello that carried none', async () => {
 		const base = await framed_round()

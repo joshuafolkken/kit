@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { run_board_serve_digest } from './run-board-serve-digest'
 import { run_board_serve_icon_png } from './run-board-serve-icon-png'
 import { run_board_serve_logo } from './run-board-serve-logo'
 
@@ -47,7 +47,6 @@ const FAVICON_PATH = '/favicon.ico'
 const PNG = 'image/png'
 const SVG = 'image/svg+xml'
 const MANIFEST = 'application/manifest+json'
-const DIGEST_LENGTH = 12
 // The box's diagonal spans 90% of an icon's side; a maskable icon keeps it within the central 80%,
 // the safe zone a platform's mask never cuts.
 const FULL = 0.9
@@ -91,11 +90,7 @@ ${run_board_serve_logo.rects_svg()}
 </svg>`
 }
 
-function digested_path(stem: string, extension: string, body: string | Buffer): string {
-	const digest = createHash('sha256').update(body).digest('hex').slice(0, DIGEST_LENGTH)
-
-	return `/${stem}.${digest}.${extension}`
-}
+const { digested_path } = run_board_serve_digest
 
 function png_path(drawn: Drawn): string {
 	return digested_path(drawn.icon.stem, 'png', drawn.body)

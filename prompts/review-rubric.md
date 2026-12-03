@@ -149,6 +149,8 @@ Actively try to break the changed code.
 - Obvious hotspots, N+1 queries, unnecessary re-renders / reactive churn
 - Large payloads, unbounded loops, blocking I/O on request paths
 - Flag only concrete impact, not speculative micro-optimization
+- A change on a start or interaction path, or one that accumulates, breaking a rule of
+  `prompts/performance.md` — a missing guard test or timing mark included
 
 ### 4. Project conventions (`CLAUDE.md`)
 

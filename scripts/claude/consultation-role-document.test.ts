@@ -139,7 +139,7 @@ describe('no-filing finish before the hand-off', () => {
 
 	// 2026-12-02: the owner checks the running result before the gate and the review.
 	it.each([
-		'実装・修正（指摘・不具合も）の後 → gate・レビューの前に完了を報告し（変更と動かすコマンドも）、了承で始める。「仕上げまで」でも省かない',
+		'実装・修正（指摘・不具合も）の後 → gate・レビューの前に完了を報告し（変更と動かすコマンドも。関連する変更は 1 か所に集め、1 つのコマンドでまとめて確かめられるようにする）、了承で始める。「仕上げまで」でも省かない',
 		'→ 報告と了承 → `gate` 緑',
 	])('reports a finished build before the gate and the review: %s', (requirement) => {
 		expect(read_unwrapped(NO_FILING)).toContain(requirement)

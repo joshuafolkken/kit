@@ -39,6 +39,14 @@ a browser (`run:board --serve`), and later a Mac or phone app.
 - Adding a message kind (`hello`, change, `pong`, `stop` on a clean stop) is a wire change:
   `scripts/run/board/run-board-wire-message.ts` (header).
 
+## Start
+
+- A step between the user's gesture and the first frame → it waits on no network round trip (a
+  tunnel's is ~370 ms): the socket, the first snapshot and a local store are taken before the
+  gesture; the gesture starts only audio, the opening and the frame loop (`run-board-web-main.ts`).
+- A file the page loads → answered under a digest of its content and kept `immutable`; only the page
+  and the manifest stay `no-store` (`run-board-serve-digest.ts`).
+
 ## One renderer
 
 - The client runs the board's existing code — frame loop, effects, sound, the screen's layout —

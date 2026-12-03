@@ -13,6 +13,7 @@ import { board_web_boundary, build_board_web } from './build-board-web'
 const { BOARD_DIR, node_boundary, resolved } = board_web_boundary
 const BOARD_FILE = path.join(BOARD_DIR, 'run-board-paint.ts')
 const OUTSIDE_FILE = path.join(BOARD_DIR, '..', '..', 'lib', 'home-tilde.ts')
+const SOUND_STORE = './run-board-sound-store'
 const made: Array<string> = []
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 
@@ -33,7 +34,7 @@ describe('board_web_boundary.resolved', () => {
 		expect(resolved(import_of('node:util', BOARD_FILE))).toStrictEqual({
 			path: path.join(BOARD_DIR, 'run-board-web-style-text.ts'),
 		})
-		expect(resolved(import_of('./run-board-sound-store', BOARD_FILE))).toStrictEqual({
+		expect(resolved(import_of(SOUND_STORE, BOARD_FILE))).toStrictEqual({
 			path: path.join(BOARD_DIR, 'run-board-web-sound-store.ts'),
 		})
 	})
@@ -50,11 +51,18 @@ describe('board_web_boundary.resolved', () => {
 		expect(resolved(import_of('node:util', OUTSIDE_FILE))).toHaveProperty('errors')
 	})
 
-	it("leaves a dependency's buffer to its stand-in and any other relative import to esbuild", () => {
-		expect(resolved(import_of('buffer', OUTSIDE_FILE))).toStrictEqual({
-			path: path.join(BOARD_DIR, 'run-board-web-node.ts'),
-		})
+	// joshuafolkken/kit#9377: no dependency of the view asks for `buffer` now, so none is stood in for.
+	it('leaves a dependency import and any other relative import to esbuild', () => {
+		expect(resolved(import_of('buffer', OUTSIDE_FILE))).toBeUndefined()
 		expect(resolved(import_of('./run-board-paint', BOARD_FILE))).toBeUndefined()
+	})
+
+	it("stands in for no board file's `buffer`", () => {
+		expect(resolved(import_of('buffer', BOARD_FILE))).toBeUndefined()
+	})
+
+	it('stands in for no import from outside the board, a sound store specifier included', () => {
+		expect(resolved(import_of(SOUND_STORE, OUTSIDE_FILE))).toBeUndefined()
 	})
 })
 

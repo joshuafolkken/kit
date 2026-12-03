@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { hook_bundle_stamp } from '#scripts/build/hook-bundle-stamp'
 import { launch_timing } from '#scripts/lane/launch-timing'
 import { bundle_rebuild_lock } from '#tools/hooks/bundle-rebuild-lock'
+import { josh_compile_cache } from '#tools/josh/josh-compile-cache'
 
 // kit's own `pnpm josh` (joshuafolkken/kit#6769): plain node shares the hook's freshness check and runs
 // the built dispatcher, so a fresh `dist` loads no TS loader. A stale `dist` — every source edit makes
@@ -96,6 +97,8 @@ async function launch(
 		const { register } = await import('tsx/esm/api')
 
 		register()
+	} else {
+		josh_compile_cache.enable(package_directory)
 	}
 
 	process.argv = [process.execPath, target, ...process.argv.slice(ARGUMENTS_START)]
