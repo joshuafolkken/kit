@@ -64,10 +64,15 @@ function slot_of(theme: string): Slot | undefined {
 	return preparer === undefined || index === -1 ? undefined : { ...preparer, index }
 }
 
+// The preparer started where one can be and none runs.
+function ensure(): void {
+	if (state.preparer === undefined) state.start?.()
+}
+
 // `theme` asked for, the preparer started where none runs, its status pending again: a theme the
 // store lacks is not done, whatever an earlier production left.
 function request(theme: string): void {
-	if (state.preparer === undefined) state.start?.()
+	ensure()
 	const slot = slot_of(theme)
 
 	if (slot === undefined) return
@@ -94,6 +99,7 @@ const run_board_sound_prepare_wait = {
 	attach,
 	can_prepare,
 	detach,
+	ensure,
 	offer,
 	request,
 	until,

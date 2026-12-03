@@ -68,7 +68,9 @@ function spawn({ themes, first }: PrepareStart): void {
 	worker.unref()
 }
 
-// The ports with the preparation started once, as the board's first round is handed over.
+// The ports of a board that prepares its sounds: a preparer offered to its first showings — started at
+// once by one whose sounds are missing (`run-board-sound-prepare-wait.ts`) — and started once the
+// board's first round is handed over where none has been by then.
 function prepared_ports(
 	ports: BoardPorts,
 	start: PrepareStart,
@@ -76,13 +78,17 @@ function prepared_ports(
 ): BoardPorts {
 	const state = { is_started: false }
 
+	run_board_sound_prepare_wait.offer(() => {
+		state.is_started = true
+		spawned(start)
+	})
+
 	return {
 		...ports,
 		gather: async (pace) => {
 			const read = await ports.gather(pace)
 
-			if (!state.is_started) spawned(start)
-			state.is_started = true
+			if (!state.is_started) run_board_sound_prepare_wait.ensure()
 
 			return read
 		},
