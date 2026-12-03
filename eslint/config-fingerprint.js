@@ -4,7 +4,6 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolve } from 'import-meta-resolve'
-import ts from 'typescript'
 
 // joshuafolkken/kit#1347: ESLint decides a cache entry is still valid from the file's own content
 // hash plus a hash of the **serialized** config, and serializing drops every function — so the
@@ -56,6 +55,15 @@ const PRESET_DIRECTORY = path.dirname(fileURLToPath(import.meta.url))
 const PRESET_ENTRY = 'base.js'
 const MODULE_EXTENSIONS = ['.js', '.mjs', '.cjs', '.ts', '.mts', '.cts']
 const CONFIG_ENTRY_NAMES = MODULE_EXTENSIONS.map((extension) => `eslint.config${extension}`)
+const require_from_preset = createRequire(import.meta.url)
+
+// The compiler is loaded when a fingerprint is computed, not with this module: hook start paths reach
+// this module through the gate's inputs (`scripts/gate/verification-inputs.ts`) and most of their runs
+// compute none (joshuafolkken/kit#9376). `require` caches it, so later calls cost nothing.
+/** @returns {typeof import('typescript')} */
+function load_typescript() {
+	return require_from_preset('typescript')
+}
 
 function is_file(file) {
 	return statSync(file, { throwIfNoEntry: false })?.isFile() === true
@@ -135,7 +143,7 @@ function resolve_import(file, specifier) {
 function list_imports(file) {
 	const source = readFileSync(file, 'utf8')
 
-	return ts
+	return load_typescript()
 		.preProcessFile(source, true, true)
 		.importedFiles.flatMap((entry) => resolve_import(file, entry.fileName))
 		.filter((resolved) => resolved !== undefined)
