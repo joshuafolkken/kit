@@ -238,6 +238,8 @@ function daemon_of(directory: string, options: DaemonOptions): Daemon {
 }
 
 function start(directory: string, options: DaemonOptions = {}): Daemon | undefined {
+	josh_compile_cache.enable_hooks(PACKAGE_DIR)
+
 	return claim(directory) ? daemon_of(directory, options) : undefined
 }
 
@@ -258,7 +260,6 @@ async function main(launch_arguments: ReadonlyArray<string>): Promise<void> {
 		return
 	}
 
-	josh_compile_cache.enable_hooks(PACKAGE_DIR)
 	const daemon = start(first)
 
 	if (daemon !== undefined) await serve(daemon)
