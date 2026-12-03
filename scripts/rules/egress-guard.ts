@@ -283,13 +283,10 @@ function is_egress(command: string): boolean {
 }
 
 const EGRESS_REASON =
-	'⛔ egress: no external network send, inline interpreter execution, direct `gh` write, push ' +
-	'without explicit `origin`, or credential/environment print. Use named scripts and `pnpm josh` ' +
-	'write routes (a scratch script: `pnpm josh scratch:run <path>`, which has no network and starts no ' +
-	'child); otherwise ask the user to run it (`SECURITY.md` → "Secrets"). An HTTP or WebSocket check, ' +
-	'localhost included: write `.josh/tmp/scratch/<name>.mjs` that runs as `node <path> <url>` without ' +
-	'kit tooling, give the user that command and what it sends, and read the output they paste; do not ' +
-	'look for another route. ' +
+	'⛔ egress: no network send, inline interpreter run, direct `gh` write, push without explicit ' +
+	'`origin`, or credential print. Use `pnpm josh` routes (scratch: `pnpm josh scratch:run <path>`, ' +
+	'no network); else ask the user to run it. An HTTP check, localhost too: write ' +
+	'`.josh/tmp/scratch/<name>.mjs` for `node <path> <url>` (`SECURITY.md` → "Secrets"). ' +
 	'This rule fires on every occurrence.'
 
 const ROW = {
