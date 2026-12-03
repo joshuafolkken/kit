@@ -35,6 +35,9 @@ interface FrameRun {
 	// joshuafolkken/kit#8917: false once the layers no longer show what the board shows (a theme switched
 	// in demo mode); the second ends within a check, before another frame, so the redraw comes at once.
 	is_current?: (() => boolean) | undefined
+	// The moment a redraw is asked for (`run-board-repaint.ts` → `asked_of`): a sleep ends on it at once,
+	// so a key's switch is seen without waiting for the next check.
+	asked?: (() => Promise<void>) | undefined
 }
 
 type FramePorts = Pick<
@@ -156,10 +159,17 @@ function wake_of(frame_run: FrameRun, last_ms: number): number {
 	return Math.min(until_ms, Math.max(next_ms, last_ms + MIN_FRAME_MS))
 }
 
-// Sleeps from `now_ms` until `due_ms`, handing the wake's due and actual time to the ports that time
-// wakes (joshuafolkken/kit#8902); the time it woke at.
-async function sleep_until(ports: FramePorts, now_ms: number, due_ms: number): Promise<number> {
-	await ports.sleep(Math.max(0, due_ms - now_ms))
+// Sleeps from `now_ms` until `due_ms`, or until a redraw is asked for (`FrameRun.asked`), handing the
+// wake's due and actual time to the ports that time wakes (joshuafolkken/kit#8902); the time it woke at.
+async function sleep_until(
+	ports: FramePorts,
+	frame_run: FrameRun,
+	now_ms: number,
+	due_ms: number,
+): Promise<number> {
+	const slept = ports.sleep(Math.max(0, due_ms - now_ms))
+
+	await (frame_run.asked === undefined ? slept : Promise.race([slept, frame_run.asked()]))
 	const woke_ms = ports.now()
 
 	ports.time_wake?.(Math.max(due_ms, now_ms), woke_ms)
@@ -204,7 +214,7 @@ async function next_frame(
 	const due_ms = checked_wake(frame_run, now_ms, change_ms)
 
 	clock.due_ms = due_ms
-	const woke_ms = await sleep_until(ports, now_ms, due_ms)
+	const woke_ms = await sleep_until(ports, frame_run, now_ms, due_ms)
 
 	// Past the due moment itself, not the wake's start: a frame that ran over its next one's is late too.
 	run_board_timing_frames.woken(woke_ms, woke_ms - due_ms)
@@ -224,7 +234,12 @@ async function wait_still(frame_run: FrameRun, ports: FramePorts): Promise<void>
 		sleeper: async () => {
 			const now_ms = ports.now()
 
-			await sleep_until(ports, now_ms, checked_wake(frame_run, now_ms, frame_run.until_ms))
+			await sleep_until(
+				ports,
+				frame_run,
+				now_ms,
+				checked_wake(frame_run, now_ms, frame_run.until_ms),
+			)
 		},
 	})
 }

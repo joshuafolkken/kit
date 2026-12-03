@@ -5,6 +5,7 @@ import { run_board_screen } from './run-board-screen'
 import { run_board_stall, type StallProbes, type StallWatch } from './run-board-stall'
 import type { BoardPorts, DrawKind, DrawTimer } from './run-board-state'
 import { run_board_switch_mark } from './run-board-switch-mark'
+import { run_board_timing_cpu } from './run-board-timing-cpu'
 import { run_board_timing_frames, type FrameStats } from './run-board-timing-frames'
 
 // `josh run:board --timing` (joshuafolkken/kit#7929): what the first board waited on, said once the
@@ -62,6 +63,8 @@ interface Watching {
 	heap: HeapWatch
 	wakes: Array<number>
 	frames: FrameStats
+	// The CPU time of each tick and turn (`run-board-timing-cpu.ts`).
+	cpu_rows: () => Array<Row>
 }
 
 interface TimingArgv {
@@ -154,6 +157,7 @@ function reporting(
 		timing.draws = undefined
 		const wake_rows = run_board_stall.lag_rows(SPIN_WAKE_ROW, watching.wakes)
 		const frame_rows = [
+			...watching.cpu_rows(),
 			...run_board_timing_frames.rows(watching.frames),
 			...run_board_switch_mark.rows(),
 		]
@@ -169,11 +173,14 @@ function watch(ports: BoardPorts, probes: TimingProbes): Watching {
 	const timer = probes.heap ?? { main: run_board_heap.main, every: probes.every }
 	const heap = run_board_heap.watch({ ...timer, worker: ports.worker_heap })
 
+	run_board_switch_mark.measure_cpu(probes.cpu_ms)
+
 	return {
 		stalls: run_board_stall.watch(probes),
 		heap,
 		wakes: [],
 		frames: run_board_timing_frames.watch(),
+		cpu_rows: () => [],
 	}
 }
 
@@ -245,7 +252,8 @@ function draw_ports(
 ): Pick<BoardPorts, 'cue' | 'enter_stage' | 'on_exit' | 'time_draw' | 'time_wake'> {
 	const draws = no_draws()
 	const watched: { watching?: Watching } = {}
-	const time = timing_into(draws, now)
+	const cpu = run_board_timing_cpu.cpu_timed(timing_into(draws, now), probes.cpu_ms)
+	const time = cpu.timer
 
 	return {
 		cue: timed_cue(ports.cue, time),
@@ -253,9 +261,8 @@ function draw_ports(
 			watched.watching?.stalls.enter(stage)
 		},
 		on_exit: (leave) => {
-			const watching = watch(ports, probes)
+			const watching = { ...watch(ports, probes), cpu_rows: cpu.rows }
 
-			run_board_switch_mark.measure_cpu(probes.cpu_ms)
 			watched.watching = watching
 			ports.on_exit(reporting(ports, leave, draws, watching))
 		},

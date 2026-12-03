@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import type { DrawKind } from './run-board-state'
+import { run_board_timing_cpu } from './run-board-timing-cpu'
+
+// `run:board --timing` says each tick's and turn's CPU time beside its wall time, so a slow draw tells
+// the board's own work from a thread kept waiting.
+
+const TICK_CPU_MS = 12
+const TURN_CPU_MS = 3
+
+// A draw timer that runs the draw as it is, and the kinds it was asked to time.
+function passing(kinds: Array<DrawKind>): <T>(kind: DrawKind, draw: () => T) => T {
+	return function time<T>(kind: DrawKind, draw: () => T): T {
+		kinds.push(kind)
+
+		return draw()
+	}
+}
+
+describe('run_board_timing_cpu.cpu_timed', () => {
+	it('says each tick and turn’s CPU time, the draw timed as it was', () => {
+		const kinds: Array<DrawKind> = []
+		const cpu = { ms: 0 }
+		const timed = run_board_timing_cpu.cpu_timed(passing(kinds), () => cpu.ms)
+
+		timed.timer('tick', () => {
+			cpu.ms += TICK_CPU_MS
+		})
+		timed.timer('turn', () => {
+			cpu.ms += TURN_CPU_MS
+		})
+		timed.timer('base', () => {
+			cpu.ms += TURN_CPU_MS
+		})
+
+		expect(kinds).toStrictEqual(['tick', 'turn', 'base'])
+		expect(timed.rows()).toStrictEqual([
+			['tick cpu', 'max 12.0 · median 12.0 (n 1)'],
+			['turn cpu', 'max 3.0 · median 3.0 (n 1)'],
+		])
+	})
+
+	it('says nothing, and times as it was, where no CPU time can be read', () => {
+		const time = passing([])
+		const timed = run_board_timing_cpu.cpu_timed(time, undefined)
+
+		expect(timed.timer).toBe(time)
+		expect(timed.rows()).toStrictEqual([])
+	})
+})
