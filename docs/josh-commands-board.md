@@ -141,13 +141,13 @@ My life has been inspired by many films, games and other works, and I would like
 | `wopr`   | WarGames                  | film              | 1983 |
 | `trace`  | The Matrix                | film              | 1999 |
 | `flux`   | Back to the Future        | film              | 1985 |
-| `codec`  | Metal Gear Solid          | video game series |      |
+| `codec`  | Metal Gear Solid          | video game series | 1998 |
 | `nixie`  | Steins;Gate               | anime series      | 2011 |
-| `skynet` | Terminator                | film series       |      |
-| `magi`   | Neon Genesis Evangelion   | anime             |      |
+| `skynet` | Terminator                | film series       | 1984 |
+| `magi`   | Neon Genesis Evangelion   | anime             | 1995 |
 | `rk800`  | Detroit: Become Human     | video game        | 2018 |
-| `isac`   | Tom Clancy's The Division | video game series |      |
-| `ghost`  | Ghost in the Shell        | anime             |      |
+| `isac`   | Tom Clancy's The Division | video game series | 2016 |
+| `ghost`  | Ghost in the Shell        | anime             | 1995 |
 
 Each theme is an original theme inspired by its work; kit is not affiliated with, endorsed by or sponsored by the rights holders, and the titles and names belong to their respective owners.
 
