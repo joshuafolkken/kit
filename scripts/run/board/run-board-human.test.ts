@@ -1,4 +1,5 @@
 import { issue_human_stops } from '#scripts/issue/issue-human-stops'
+import { issue_human_stops_labelled } from '#scripts/issue/issue-human-stops-labelled'
 import { NEEDS_DECISION_LABEL } from '#scripts/issue/issue-labels'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_human } from './run-board-human'
@@ -19,8 +20,8 @@ describe('run_board_human.human_labels', () => {
 	})
 
 	it('draws a stop newly added to the registry as waiting on a person', () => {
-		vi.spyOn(issue_human_stops, 'labels').mockReturnValue(
-			new Set([...issue_human_stops.labels(), ADDED_STOP_LABEL]),
+		vi.spyOn(issue_human_stops_labelled, 'labels').mockReturnValue(
+			new Set([...issue_human_stops_labelled.labels(), ADDED_STOP_LABEL]),
 		)
 
 		expect(run_board_human.is_human([ADDED_STOP_LABEL])).toBe(true)
