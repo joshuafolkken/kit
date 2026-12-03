@@ -10,9 +10,9 @@ import { hook_bundle_stamp } from './hook-bundle-stamp'
 const BUILD_TIMEOUT_MS = 60_000
 const REPO_ROOT = process.cwd()
 const DEPENDENCY_SEGMENT = 'node_modules/'
-// `stop-guard` reaches `typescript` through `eslint/config-fingerprint.js`; inlined it would grow the
-// bundles tenfold, so it stays a runtime import.
-const EXTERNAL_PACKAGE = 'typescript'
+// A dependency the hooks import statically but do not inline: it stays a runtime import.
+// (`typescript` was the example until `eslint/config-fingerprint.js` came to load it on use.)
+const EXTERNAL_PACKAGE = 'jsonc-parser'
 
 const out_directory = temporary_directory('suite')('build-hooks-deps-')
 
