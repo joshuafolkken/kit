@@ -170,7 +170,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// #9300: the keyword-during-in-flight-work confirmation rule crossed the 20480 block; raised one
 	// block rather than compacting adjacent sentences (owner decision), whose loss it was meant to avoid.
 	// #9305: the no-filing procedure moved to no-filing.md, read when a no-filing request arrives.
-	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 16_384 },
+	// measured-figures took the paired speed comparison, the relayed-fact check and the remaining-time
+	// answer; raised one block (residency.md → "at-ceiling").
+	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 20_480 },
 	{ path: 'prompts/collaboration-workflow/proposal-request.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/report-format.md', bytes: 12_288 },
 	{ path: 'prompts/collaboration-workflow/residency.md', bytes: 8192 },
