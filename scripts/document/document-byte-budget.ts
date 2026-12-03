@@ -181,6 +181,7 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: 'prompts/collaboration-workflow/turn-batching.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/upstream-interrupt.md', bytes: 8192 },
 	{ path: 'prompts/collaboration-workflow/wip-cap.md', bytes: 8192 },
+	{ path: 'prompts/performance.md', bytes: 4096 },
 	{ path: 'prompts/refactoring.md', bytes: 8192 },
 	{ path: 'prompts/review-rubric.md', bytes: 12_288 },
 	{ path: 'prompts/review.md', bytes: 12_288 },
