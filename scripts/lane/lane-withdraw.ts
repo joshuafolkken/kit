@@ -43,7 +43,7 @@ const UNREADABLE_KIND = 'unreadable'
 
 type Unsaved = Extract<KeptWork, { kind: 'unsaved' }>
 
-const { NAMES: WITHDRAWER_NAMES, PERSON_MARK, TEXT: WITHDRAWER_TEXT } = lane_withdrawer_text
+const { PERSON_MARK, TEXT: WITHDRAWER_TEXT } = lane_withdrawer_text
 
 interface Withdrawal {
 	reason: string
@@ -211,7 +211,7 @@ function describe(outcome: WithdrawOutcome, issue: string): string {
 		: refused_text(outcome, issue)
 }
 
-const lane_withdraw = { PERSON_MARK, WITHDRAW_OCCASION, WITHDRAWER_NAMES, describe, withdraw }
+const lane_withdraw = { PERSON_MARK, WITHDRAW_OCCASION, describe, withdraw }
 
 export type { WithdrawOutcome }
 export { lane_withdraw }

@@ -98,7 +98,7 @@ describe('run_board_serve — the xterm.js assets', () => {
 
 	it.each(['xterm', 'addon-fit'])('serves %s.js under its digested name, kept', async (stem) => {
 		const { scripts } = await run_board_serve_xterm.served_of()
-		const [asset = ''] = new RegExp(`/${stem}\\.[\\da-f]{12}\\.js`, 'u').exec(scripts) ?? []
+		const [asset = ''] = new RegExp(String.raw`/${stem}\.[\da-f]{12}\.js`, 'u').exec(scripts) ?? []
 		const reply = await request_reply(request_to(HOST, asset), ALLOWED)
 
 		expect(asset).not.toBe('')

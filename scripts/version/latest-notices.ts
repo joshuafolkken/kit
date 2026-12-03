@@ -23,6 +23,6 @@ function refresh(run: Runner, directory: string = process.cwd()): number {
 	return status
 }
 
-const latest_notices = { NOTICES_COMMAND, refresh }
+const latest_notices = { refresh }
 
 export { latest_notices }

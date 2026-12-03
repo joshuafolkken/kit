@@ -49,7 +49,7 @@ function bare_import(name: string): RegExp {
 	const specifier = `"${name}(?:/[^"]*)?"`
 
 	return new RegExp(
-		`^(?:import|export)\\b[^\\n]*from ?${specifier}|\\bimport\\(${specifier}\\)`,
+		String.raw`^(?:import|export)\b[^\n]*from ?${specifier}|\bimport\(${specifier}\)`,
 		'mu',
 	)
 }

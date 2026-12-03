@@ -11,6 +11,7 @@ const KEY_TO_MESSAGE_MS = 40
 const MESSAGE_TO_RENDER_MS = 10
 const PING_MS = 7
 const BYTES = 2048
+const NO_START = 'click → start     –'
 
 interface Stats {
 	attach: (
@@ -21,6 +22,8 @@ interface Stats {
 	message: (bytes: number) => void
 	pong: (at: number) => void
 	renderer: (name: string) => void
+	passed: () => void
+	started: () => void
 }
 
 interface StatsPage {
@@ -78,6 +81,18 @@ function keyed(page: StatsPage, renders: ReadonlyArray<() => void>): void {
 	for (const render of renders) render()
 }
 
+function stats_of(page: StatsPage): Stats {
+	if (page.stats === undefined) throw new Error('the page measures nothing')
+
+	return page.stats
+}
+
+// The board's loop started on the page at `now`.
+function started_at(page: StatsPage, now: number): void {
+	page.clock.now = now
+	stats_of(page).started()
+}
+
 function drawn(page: StatsPage): string {
 	for (const tick of page.every) tick()
 
@@ -128,5 +143,42 @@ describe('run_board_serve_stats — with `?stats`', () => {
 
 		expect(text).toContain('renderer          webgl')
 		expect(text).toContain(`ping (network)    p50    ${String(PING_MS)}`)
+	})
+})
+
+// The board's start timed from the splash passed, with the messages that came between: none where the
+// page had its rounds before the click.
+describe('run_board_serve_stats — click → start', () => {
+	it('says no start before the board starts', () => {
+		const page = page_of('?stats')
+
+		attached(page)
+
+		expect(drawn(page)).toContain(NO_START)
+	})
+
+	it('times the start from the click once, counting the messages between', () => {
+		const page = page_of('?stats')
+		const stats = stats_of(page)
+
+		attached(page)
+		stats.message(BYTES)
+		stats.passed()
+		stats.message(BYTES)
+		started_at(page, KEY_TO_MESSAGE_MS)
+		started_at(page, KEY_TO_MESSAGE_MS + MESSAGE_TO_RENDER_MS)
+
+		expect(drawn(page)).toContain(
+			`click → start     ${String(KEY_TO_MESSAGE_MS)} ms  (messages between 1)`,
+		)
+	})
+
+	it('says no start for a board started with no click seen', () => {
+		const page = page_of('?stats')
+
+		attached(page)
+		stats_of(page).started()
+
+		expect(drawn(page)).toContain(NO_START)
 	})
 })
