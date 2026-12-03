@@ -4,6 +4,7 @@ import { bundle_flag } from '#scripts/build/bundle-flag'
 import { launch_timing } from '#scripts/lane/launch-timing'
 import { thread_entry } from '#scripts/run/thread-entry'
 import { run_board_sound_prepare_book, type Link } from './run-board-sound-prepare-book'
+import { run_board_sound_wav } from './run-board-sound-wav'
 import type { BoardPorts } from './run-board-state'
 
 // A live board's sounds prepared ahead of a theme's first showing (`prompts/performance.md`, no
@@ -63,23 +64,8 @@ function noted(value: unknown): void {
 	)
 }
 
-// The thread started and let go, its messages heard by the board's book; its end, whatever the cause,
-// fails what it still held.
-function spawn({ first }: PrepareStart): Link {
-	const launch = thread_entry.launch_of(WORKER_SCRIPT, bundle_flag.is_bundled(), process.execArgv)
-	const worker = new Worker(launch.url, {
-		execArgv: launch.exec_argv,
-		workerData: { first, compile_cache: getCompileCacheDir() },
-	})
-
-	worker.on('message', (value: unknown) => {
-		noted(value)
-		run_board_sound_prepare_book.heard(value)
-	})
-	worker.on('error', run_board_sound_prepare_book.gone)
-	worker.on('exit', run_board_sound_prepare_book.gone)
-	worker.unref()
-
+// How the board reaches `worker`: its asks posted, and its close.
+function link_of(worker: Worker): Link {
 	return {
 		post: (message) => {
 			worker.postMessage(message)
@@ -88,6 +74,33 @@ function spawn({ first }: PrepareStart): Link {
 			worker.postMessage({ close: true })
 		},
 	}
+}
+
+// The thread started and let go, given the board's sources digest (it writes nothing under another),
+// its messages heard by the board's book as its own link's; its end, whatever the cause, fails what it
+// still held while it is the board's current preparer.
+function spawn({ first }: PrepareStart): Link {
+	const launch = thread_entry.launch_of(WORKER_SCRIPT, bundle_flag.is_bundled(), process.execArgv)
+	const digest = run_board_sound_wav.digest()
+	const worker = new Worker(launch.url, {
+		execArgv: launch.exec_argv,
+		workerData: { first, digest, compile_cache: getCompileCacheDir() },
+	})
+	const link = link_of(worker)
+
+	worker.on('message', (value: unknown) => {
+		noted(value)
+		run_board_sound_prepare_book.heard(link, value)
+	})
+	worker.on('error', () => {
+		run_board_sound_prepare_book.gone(link)
+	})
+	worker.on('exit', () => {
+		run_board_sound_prepare_book.gone(link)
+	})
+	worker.unref()
+
+	return link
 }
 
 // The ports of a board that prepares its sounds: a preparer offered to its first showings, and the

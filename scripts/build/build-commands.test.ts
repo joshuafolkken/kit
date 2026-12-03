@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { COMMAND_MAP } from '#scripts/josh/josh-command-map'
 import { josh_in_process } from '#scripts/josh/josh-in-process'
 import { josh_logic } from '#scripts/josh/josh-logic'
+import { run_board_sound_prepare_thread } from '#scripts/run/board/run-board-sound-prepare-thread'
 import { run_board_worker_entry } from '#scripts/run/board/run-board-worker-entry'
 import { cost_audit_read_pool } from '#tools/cost-audit/cost-audit-read-pool'
 import { temporary_directory } from '#tools/test/temporary-directory'
@@ -150,6 +151,16 @@ describe('the live board worker is pre-built', () => {
 		})
 
 		expect(result.status).toBe(0)
+	})
+
+	// The sound preparer's thread a consumer's board starts: a load failure there would only leave every
+	// showing silent.
+	it('builds the sound preparer beside the commands and loads it under plain node', () => {
+		const bundle = bundle_of(run_board_sound_prepare_thread.WORKER_SCRIPT)
+		const result = spawnSync('node', [bundle], { cwd: PACKAGE_DIR, encoding: 'utf8' })
+
+		expect(existsSync(bundle)).toBe(true)
+		expect([result.status, result.stderr]).toStrictEqual([0, ''])
 	})
 
 	it('reads as bundled inside the build, and as source here', () => {

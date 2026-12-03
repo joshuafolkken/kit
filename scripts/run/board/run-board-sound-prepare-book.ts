@@ -127,10 +127,20 @@ function moved(theme: string, event: Event): void {
 }
 
 // The preparer gone: every theme it held failed, so its showing stops waiting; the next ask starts one.
-function gone(): void {
+// A thread closed earlier ends after the board started its successor: its end is not the current one's.
+function gone(link: Link): void {
+	if (link !== book.link) return
 	book.link = undefined
 	// Deleting the entry being visited leaves a map's iteration whole.
 	for (const theme of book.entries.keys()) moved(theme, 'gone')
+}
+
+// The preparer's code names its sounds by another sources digest than the board's (a source file
+// changed on disk since the board started): it wrote nothing, and the board drops it for good, so
+// every showing renders on the board's own thread as a board with no preparer does.
+function dropped(link: Link): void {
+	book.start = undefined
+	gone(link)
 }
 
 // The preparer idle: closed where the board holds no entry, else left to answer the asks on their way.
@@ -156,9 +166,20 @@ function move_of(message: object): { theme: string; event: Event } | undefined {
 	return typeof theme === 'string' && is_event(event) ? { theme, event } : undefined
 }
 
-// A message from the preparer: a theme's move, or its idling.
-function heard(message: unknown): void {
-	if (typeof message !== 'object' || message === null) return
+// `value` as a message of the current preparer; none from another, or for a value no message.
+function current(link: Link, value: unknown): object | undefined {
+	if (link !== book.link) return undefined
+
+	return typeof value === 'object' && value !== null ? value : undefined
+}
+
+// A message from the preparer `link` started, heard only while it is the current one: a theme's move,
+// its idling, or its digest mismatch.
+function heard(link: Link, value: unknown): void {
+	const message = current(link, value)
+
+	if (message === undefined) return
+	if ('mismatch' in message) dropped(link)
 	if ('idle' in message) idle()
 	const move = move_of(message)
 

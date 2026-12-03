@@ -131,11 +131,16 @@ function wav_of(samples: Int16Array, sample_rate: number): Uint8Array {
 	return wav
 }
 
-// A sound's name, known before it is rendered (`run-board-sound-name.ts`).
-function file_name_of(name: string, definition: unknown, extension?: string): string {
+// The digest of the sources this thread's code renders by, read once: every name it gives carries it.
+function digest(): string {
 	source.digest ??= store.sources_digest()
 
-	return run_board_sound_name.file_name_of(name, definition, source.digest, extension)
+	return source.digest
+}
+
+// A sound's name, known before it is rendered (`run-board-sound-name.ts`).
+function file_name_of(name: string, definition: unknown, extension?: string): string {
+	return run_board_sound_name.file_name_of(name, definition, digest(), extension)
 }
 
 // A probe meeting a sound still to render: noted, and nothing rendered.
@@ -321,6 +326,7 @@ const run_board_sound_wav = {
 	HEADER_BYTES,
 	cached_wav,
 	decoded,
+	digest,
 	held,
 	is_holding,
 	is_probing,

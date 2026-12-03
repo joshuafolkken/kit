@@ -222,6 +222,8 @@ The sounds every new row or progress length shares are kept in memory from a the
 
 A live terminal board prunes the files no board has used for 30 days as it starts, then the least recently used past 256 MB, never one used within the last day — every running board touches the files it plays at least daily, so two boards on different builds never delete each other's; a served board prunes its browser's store by age the same way.
 
+The 256 MB cap is judged among the first 5000 sound files a start looks at. A start also deletes a write's staging file (`.tmp`) left behind a day ago by a board that quit mid-write.
+
 `/` opens demo mode; its footer ends dim on a recent second's stats: `62 fps · 27 drawn · frame 0.5 ms (max 5.0)`. A live terminal board reads them when it asks its worker for the next second's frame, so they show a second late.
 
 A missing or broken file opens every section; an unknown section name is dropped. A board that is not a terminal (`--chat`, `--once` into a pipe) neither reads nor writes it.

@@ -57,6 +57,25 @@ describe('run_board_sound_prune.prune — the size cap', () => {
 	})
 })
 
+// A write's staging file for `target` (`atomic-write.ts`): process id, UUID, `.tmp`.
+function staging(target: string): string {
+	return `${target}.4242.0b4c3a8e-5f6d-4e7a-9b1c-2d3e4f5a6b7c.tmp`
+}
+
+describe('run_board_sound_prune.prune — staging files a writer left behind', () => {
+	it('deletes a cache file’s staging file a day old, and keeps a newer one and any other', async () => {
+		const directory = create_directory(PREFIX)
+		const kept = [staging(cached(2)), staging(OTHER)]
+
+		made(directory, staging(cached(1)), 1.5)
+		made(directory, kept[0] ?? '', 0.5)
+		made(directory, kept[1] ?? '', 400)
+
+		expect(await run_board_sound_prune.prune(directory, NOW)).toBe(1)
+		expect(new Set(readdirSync(directory))).toStrictEqual(new Set(kept))
+	})
+})
+
 describe('run_board_sound_prune.prune', () => {
 	it('deletes cache files unused past the age and keeps the rest', async () => {
 		const directory = create_directory(PREFIX)

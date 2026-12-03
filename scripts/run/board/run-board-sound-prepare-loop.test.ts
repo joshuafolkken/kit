@@ -2,6 +2,7 @@ import { setImmediate as turn } from 'node:timers/promises'
 import { describe, expect, it } from 'vitest'
 import type { Prepared } from './run-board-sound-prepare'
 import { run_board_sound_prepare_loop, type LoopPort } from './run-board-sound-prepare-loop'
+import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 
 // The preparer's loop on a port of the test's: it sweeps every theme once, the shown ones first, takes
@@ -9,6 +10,10 @@ import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 // closes it.
 
 const { THEMES } = run_board_theme_defs
+// The board's sources digest, as this code computes it.
+const DIGEST = run_board_sound_wav.digest()
+// A start with no theme first.
+const SETUP = { first: [], digest: DIGEST }
 
 interface Bench {
 	port: LoopPort
@@ -64,15 +69,12 @@ describe('run_board_sound_prepare_loop.run — the sweep', () => {
 	it('produces every theme once, the first ones first, then idles until closed', async () => {
 		const { port, sent, tell } = bench()
 		const produced: Array<Theme> = []
-		const running = run_board_sound_prepare_loop.run(
-			port,
-			{ first: ['rk800', 'wopr'] },
-			(theme) => {
-				produced.push(theme)
+		const first: Array<Theme> = ['rk800', 'wopr']
+		const running = run_board_sound_prepare_loop.run(port, { ...SETUP, first }, (theme) => {
+			produced.push(theme)
 
-				return tally(theme)
-			},
-		)
+			return tally(theme)
+		})
 
 		await idle({ port, sent, tell })
 		tell({ close: true })
@@ -85,7 +87,7 @@ describe('run_board_sound_prepare_loop.run — the sweep', () => {
 
 	it('reports a failed job and goes on to the next', async () => {
 		const { port, sent, tell } = bench()
-		const running = run_board_sound_prepare_loop.run(port, { first: [] }, (theme) => {
+		const running = run_board_sound_prepare_loop.run(port, SETUP, (theme) => {
 			if (theme === 'magi') throw new Error('store not writable')
 
 			return tally(theme)
@@ -100,11 +102,40 @@ describe('run_board_sound_prepare_loop.run — the sweep', () => {
 	})
 })
 
+// A thread whose code computes another sources digest than the board gave it — a source file changed
+// on disk since the board started — never takes the board's: it produces nothing and says so.
+describe('run_board_sound_prepare_loop.run — another digest than the board’s', () => {
+	it.each([['a digest of other sources'], [undefined]])(
+		'produces nothing and reports the mismatch for %j',
+		async (digest) => {
+			const { port, sent } = bench()
+			const produced: Array<Theme> = []
+
+			await run_board_sound_prepare_loop.run(port, { first: ['rk800'], digest }, (theme) => {
+				produced.push(theme)
+
+				return tally(theme)
+			})
+
+			expect([produced, sent]).toStrictEqual([[], [{ mismatch: true }]])
+		},
+	)
+
+	it('reads the board’s digest from the thread’s start data', () => {
+		expect(
+			run_board_sound_prepare_loop.setup_of({ first: ['rk800'], digest: DIGEST }),
+		).toStrictEqual({
+			first: ['rk800'],
+			digest: DIGEST,
+		})
+	})
+})
+
 describe('run_board_sound_prepare_loop.run — the board asks', () => {
 	it('works an ask that arrives while it idles, then idles again', async () => {
 		const { port, sent, tell } = bench()
 		const produced: Array<string> = []
-		const running = run_board_sound_prepare_loop.run(port, { first: [] }, (theme, parts) => {
+		const running = run_board_sound_prepare_loop.run(port, SETUP, (theme, parts) => {
 			produced.push(job_of(theme, parts))
 
 			return tally(theme)
@@ -122,7 +153,7 @@ describe('run_board_sound_prepare_loop.run — the board asks', () => {
 
 	it('takes no ask for a theme it does not know', async () => {
 		const { port, sent, tell } = bench()
-		const running = run_board_sound_prepare_loop.run(port, { first: [] }, (theme) => tally(theme))
+		const running = run_board_sound_prepare_loop.run(port, SETUP, (theme) => tally(theme))
 
 		await idle({ port, sent, tell })
 		sent.length = 0

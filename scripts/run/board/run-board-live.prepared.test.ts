@@ -11,7 +11,11 @@ import { run_board_paint } from './run-board-paint'
 import { run_board_preparing } from './run-board-preparing'
 import type { BoardPlayer } from './run-board-sound-desk'
 import { run_board_sound_prepare, type Prepared } from './run-board-sound-prepare'
-import { run_board_sound_prepare_book, type PartAsk } from './run-board-sound-prepare-book'
+import {
+	run_board_sound_prepare_book,
+	type Link,
+	type PartAsk,
+} from './run-board-sound-prepare-book'
 import { run_board_sound_prepare_thread } from './run-board-sound-prepare-thread'
 import type { TypingSound } from './run-board-sound-typing'
 import { run_board_sound_wav } from './run-board-sound-wav'
@@ -50,10 +54,12 @@ interface Preparer {
 	board_writes: Array<string>
 	writes: number
 	hold: () => boolean
+	link: Link
 }
 
 function preparer_of(): Preparer {
 	return {
+		link: { post: nothing, close: nothing },
 		asks: [],
 		rendered: [],
 		is_producing: false,
@@ -88,7 +94,7 @@ function produced(preparer: Preparer): void {
 	preparer.is_producing = true
 
 	for (const { theme, parts } of asks) {
-		book.heard({ theme, event: 'start' })
+		book.heard(preparer.link, { theme, event: 'start' })
 		preparer.rendered.push(run_board_sound_prepare.prepared(theme, parts))
 	}
 
@@ -98,19 +104,23 @@ function produced(preparer: Preparer): void {
 
 // Every production rendered so far told done.
 function answered(preparer: Preparer): void {
-	for (const tally of preparer.rendered.splice(0)) book.heard({ ...tally, event: 'done' })
+	for (const tally of preparer.rendered.splice(0)) {
+		book.heard(preparer.link, { ...tally, event: 'done' })
+	}
 }
 
 // The test's preparer offered to the board as its thread would be.
 function offered(ports: BoardPorts, preparer: Preparer): BoardPorts {
-	return run_board_sound_prepare_thread.prepared_ports(ports, { first: [] }, () => ({
+	preparer.link = {
 		post: (message) => {
 			const { theme, parts } = message as { theme: Theme; parts: ReadonlyArray<PartAsk> }
 
 			preparer.asks.push({ theme, parts })
 		},
 		close: nothing,
-	}))
+	}
+
+	return run_board_sound_prepare_thread.prepared_ports(ports, { first: [] }, () => preparer.link)
 }
 
 // A step of the test as a redraw begins: a key typed, or the preparer rendering what it was asked —

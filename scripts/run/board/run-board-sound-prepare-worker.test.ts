@@ -6,6 +6,7 @@ import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it } from 'vitest'
 import { run_board_sound_name } from './run-board-sound-name'
 import { run_board_sound_prepare_thread } from './run-board-sound-prepare-thread'
+import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_defs } from './run-board-theme-defs'
 
 // The preparer on a real thread over a scratch store: a sweep of an empty store renders every theme's
@@ -30,7 +31,7 @@ function started(config: string): Worker {
 
 	return new Worker(launch.url, {
 		execArgv: launch.exec_argv,
-		workerData: { first: ['rk800'] },
+		workerData: { first: ['rk800'], digest: run_board_sound_wav.digest() },
 		env: { ...process.env, CLAUDE_CONFIG_DIR: config },
 	})
 }

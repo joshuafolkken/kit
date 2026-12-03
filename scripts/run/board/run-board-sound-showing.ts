@@ -123,20 +123,38 @@ function asked(showing: Showing, theme: Theme): void {
 
 // `theme` made ready with every render held back, then ready from here on: what the store holds is
 // read, and anything gone from it since is skipped rather than rendered here.
-function warm_held(theme: Theme, voice: Voice, board: Warming): void {
-	run_board_sound_wav.held(() => {
+// Whether it met a sound it held back.
+function warm_held(theme: Theme, voice: Voice, board: Warming): boolean {
+	const { is_missing: is_lacking } = run_board_sound_wav.held(() => {
 		warm(theme, board)
 	})
+
 	voice.warmed = theme
+
+	return is_lacking
+}
+
+// A new showing the probe found stored made ready from the store. The probe trusts a sound this
+// process resolved before (`run-board-sound-wav.ts` → `is_reusable`); one gone since — another board's
+// size cap deletes what no board used for a day (`run-board-sound-prune.ts`) — is missed here, and the
+// showing is asked of the preparer instead, as a showing the store lacks. A full store misses nothing.
+function stored(theme: Theme, voice: Voice, board: Warming, showing: Showing): void {
+	const was = voice.warmed
+
+	if (!warm_held(theme, voice, board)) return
+	voice.warmed = was
+	asked(showing, theme)
 }
 
 // The shown theme's showing advanced where a preparer renders for the board: a new showing made ready
-// where the store holds its sounds, else asked of the preparer; an asked one made ready once it is.
+// where the store holds its sounds, else asked of the preparer; an asked one made ready once it is —
+// anything still missing then is skipped, never asked again in that showing.
 function advanced(theme: Theme, voice: Voice, board: Warming, showing: Showing): void {
 	const is_new = showing.theme !== theme
 
 	if (is_new && is_missing(theme, board)) asked(showing, theme)
-	else if (is_new || showing.stage === 'ready') warm_held(theme, voice, board)
+	else if (is_new) stored(theme, voice, board, showing)
+	else if (showing.stage === 'ready') warm_held(theme, voice, board)
 }
 
 // The shown theme made ready: by the preparer where one renders for the board, else on this thread.
@@ -207,12 +225,14 @@ function is_waiting(context: Context): boolean {
 // Whether the shown theme's showing is still to be made ready — the board asks, under a probe, whether
 // that would render on its thread and shows the mark first if so (`run-board-spin.ts`): a stored
 // showing's parts of a new length render there, marked, as on any day. A showing whose production
-// failed is not: it stays silent and unmarked until it is shown again.
+// failed is not, while a preparer renders for the board: it stays silent and unmarked until it is shown
+// again. A board that dropped its preparer renders it here, marked, as a board without one.
 function is_first(context: Context): boolean {
 	const theme = context.shown()
 	const { showing } = context
+	const is_failed = showing.theme === theme && showing.stage === 'failed'
 
-	return theme !== context.voice.warmed && !(showing.theme === theme && showing.stage === 'failed')
+	return theme !== context.voice.warmed && !(is_failed && can_prepare())
 }
 
 // Whether making the shown theme ready would render, or waits on the preparer, which it is asked of.

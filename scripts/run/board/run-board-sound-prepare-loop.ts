@@ -6,6 +6,7 @@ import {
 	type Job,
 	type PrepareQueue,
 } from './run-board-sound-prepare-queue'
+import { run_board_sound_wav } from './run-board-sound-wav'
 import type { Theme } from './run-board-theme-defs'
 
 // The sound preparer's thread (`run-board-sound-prepare-worker.ts`): it sweeps every theme, the ones
@@ -25,9 +26,10 @@ interface LoopPort {
 	postMessage: (value: unknown) => void
 }
 
-// What the thread was started with: the themes to sweep first.
+// What the thread was started with: the themes to sweep first, and the board's sources digest.
 interface Setup {
 	first: Array<Theme>
+	digest: string | undefined
 }
 
 type Produce = (theme: Theme, parts: ReadonlyArray<PartAsk>) => Prepared
@@ -48,9 +50,11 @@ function themes_in(value: unknown): Array<Theme> {
 
 // The setup the thread's start data carries.
 function setup_of(data: unknown): Setup {
-	const first = typeof data === 'object' && data !== null && 'first' in data ? data.first : []
+	const { first, digest } = (typeof data === 'object' && data !== null ? data : {}) as Partial<
+		Record<'first' | 'digest', unknown>
+	>
 
-	return { first: themes_in(first) }
+	return { first: themes_in(first), digest: typeof digest === 'string' ? digest : undefined }
 }
 
 function is_part(value: unknown): value is PartAsk {
@@ -124,12 +128,21 @@ async function step(loop: Loop): Promise<void> {
 	await step(loop)
 }
 
-// The sweep and the board's asks worked until the board closes the thread.
+// The sweep and the board's asks worked until the board closes the thread. A thread whose code names
+// its sounds by another digest than the board's (a source file changed since the board started) says
+// so and ends having written nothing: its sounds would carry names the board never asks for, and it
+// never takes the board's digest, which would put its new code's sounds under the old code's names.
 async function run(
 	port: LoopPort,
 	setup: Setup,
 	produce: Produce = run_board_sound_prepare.prepared,
 ): Promise<void> {
+	if (setup.digest !== run_board_sound_wav.digest()) {
+		port.postMessage({ mismatch: true })
+
+		return
+	}
+
 	const loop: Loop = {
 		port,
 		produce,

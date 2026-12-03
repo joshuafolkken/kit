@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { KeyReading } from './run-board-keys'
 import { run_board_sound_player } from './run-board-sound-player'
 import { run_board_sound_prepare } from './run-board-sound-prepare'
-import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
+import { run_board_sound_prepare_book, type Link } from './run-board-sound-prepare-book'
 import { run_board_sound_showing, type Voice } from './run-board-sound-showing'
 import { run_board_sound_store } from './run-board-sound-store'
 import type { Note } from './run-board-sound-synth'
@@ -35,25 +35,29 @@ function rendered_ahead(theme: Theme): void {
 	tone_of(theme)
 }
 
-// The preparer's messages for one production of `theme`: its start, then its end.
-function answer(theme: Theme, event: 'done' | 'fail'): void {
-	book.heard({ theme, event: 'start' })
-	book.heard({ theme, event })
-}
-
 interface Preparer {
 	posted: Array<unknown>
+}
+
+// The link of the preparer last offered, its messages heard as its own.
+const offer: { link: Link } = { link: { post: () => undefined, close: () => undefined } }
+
+// The preparer's messages for one production of `theme`: its start, then its end.
+function answer(theme: Theme, event: 'done' | 'fail'): void {
+	book.heard(offer.link, { theme, event: 'start' })
+	book.heard(offer.link, { theme, event })
 }
 
 function offered(): Preparer {
 	const preparer: Preparer = { posted: [] }
 
-	book.offer(() => ({
+	offer.link = {
 		post: (message) => {
 			preparer.posted.push(message)
 		},
 		close: () => undefined,
-	}))
+	}
+	book.offer(() => offer.link)
 
 	return preparer
 }
