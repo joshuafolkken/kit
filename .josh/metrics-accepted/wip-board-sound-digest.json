@@ -1,0 +1,7 @@
+{
+	"reason": "design F adds the board's background sound preparer (worker, loop, queue, book, showing) and its tests; no existing line could go without changing behavior",
+	"date": "2026-12-03",
+	"growth": {
+		"scripts.code_lines": 692
+	}
+}
