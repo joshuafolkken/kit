@@ -130,7 +130,19 @@ describe('durable_state_cap.is_previous', () => {
 	it.each([
 		['josh-run-wake-log-0123456789abcdef-previous.log', true],
 		['josh-run-wake-log-0123456789abcdef.log', false],
+		['josh-run-handoff-ledger-0123456789abcdef-previous.tsv', true],
+		['josh-run-handoff-ledger-0123456789abcdef.tsv', false],
 	])('answers %s with %s', (name, expected) => {
 		expect(durable_state_cap.is_previous(name)).toBe(expected)
+	})
+})
+
+// joshuafolkken/kit#9375: the hand-off ledger keeps its `.tsv` suffix in its previous generation.
+describe('durable_state_cap.previous_of', () => {
+	it.each([
+		['x.log', 'x-previous.log'],
+		['x.tsv', 'x-previous.tsv'],
+	])('names the previous generation of %s %s', (name, expected) => {
+		expect(durable_state_cap.previous_of(name)).toBe(expected)
 	})
 })

@@ -13,6 +13,15 @@ function outside_repository(): undefined {
 	return undefined
 }
 
+// joshuafolkken/kit#9375: a record kind added with no declared bound grows unowned.
+describe('durable_state_root.BOUND', () => {
+	it('declares a bound for every record prefix and for nothing else', () => {
+		const declared = new Set(Object.keys(durable_state_root.BOUND))
+
+		expect(declared).toStrictEqual(new Set(Object.keys(durable_state_root.PREFIX)))
+	})
+})
+
 describe('durable_state_root.state_root', () => {
 	it('places the records in the run-state entry of the common git directory', () => {
 		expect(durable_state_root.state_root(undefined, common_git_directory)).toBe(

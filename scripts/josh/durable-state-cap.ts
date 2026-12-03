@@ -7,14 +7,16 @@ import {
 	openSync,
 	writeSync,
 } from 'node:fs'
+import path from 'node:path'
 import { repository_lock } from '#scripts/git/repository-lock'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { transcript_tail } from '#scripts/time-runtime/transcript-tail'
 
 // **A log one owner appends to for ever is cut at a size, not an age** — the run's wake log
 // (`run-wake.ts`) is written on every wake, so its last write never grows two weeks old and the age
-// prune (`durable-state-migrate.ts`) never reaches it (joshuafolkken/kit#9358). Its one reader, the
-// board, reads only its end (`run-board-operation-read.ts`).
+// prune (`durable-state-prune.ts`) never reaches it (joshuafolkken/kit#9358). Its one reader, the
+// board, reads only its end (`run-board-operation-read.ts`). The hand-off ledger (`run-handoff-brief.ts`)
+// is cut the same way: its one reader wants a digest's last whole row (joshuafolkken/kit#9375).
 //
 // Past the limit the log is copied to one previous generation, replacing any older one, and then cut
 // **in place** to its last whole lines — far more than the board's tail read — so the board reads the
@@ -22,13 +24,12 @@ import { transcript_tail } from '#scripts/time-runtime/transcript-tail'
 // holds the log open for its whole life with `O_APPEND` (`detached-launch.ts`), so a renamed log
 // would keep every later line and the board would read a frozen one. `O_APPEND` writes land at the
 // end the cut leaves; a line appended between the copy and the cut is lost, a window of microseconds.
-// The previous generation is a `.log` the age prune removes.
+// The previous generation keeps the log's suffix, so the age prune removes it.
 // One cut at a time, under a lock no cut waits on; the size is read again under it.
 
 const LIMIT_BYTES = 52_428_800
 const KEPT_TAIL_BYTES = 1_048_576
-const PREVIOUS_SUFFIX = '-previous.log'
-const LOG_SUFFIX_PATTERN = /\.log$/u
+const PREVIOUS_MARK = '-previous'
 // eslint-disable-next-line no-bitwise -- POSIX open flags are a bit field, as in `detached-launch.ts`
 const CUT_FLAGS = constants.O_WRONLY | constants.O_APPEND | constants.O_NOFOLLOW
 const EMPTY_BYTES = 0
@@ -45,11 +46,13 @@ interface CapLimits {
 const DEFAULT_LIMITS: CapLimits = { limit_bytes: LIMIT_BYTES, kept_bytes: KEPT_TAIL_BYTES }
 
 function previous_of(target: string): string {
-	return `${target.replace(LOG_SUFFIX_PATTERN, '')}${PREVIOUS_SUFFIX}`
+	const { dir, name, ext } = path.parse(target)
+
+	return path.join(dir, `${name}${PREVIOUS_MARK}${ext}`)
 }
 
 function is_previous(name: string): boolean {
-	return name.endsWith(PREVIOUS_SUFFIX)
+	return path.parse(name).name.endsWith(PREVIOUS_MARK)
 }
 
 function is_over(target: string, limit_bytes: number): boolean {
