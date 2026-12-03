@@ -194,4 +194,8 @@ describe('wip_verdict_cli.run — the command line', () => {
 			await expect_refused('Usage: josh wip:verdict', argv)
 		},
 	)
+
+	it('names the interaction flag in the usage', async () => {
+		await expect_refused('[--interaction <n>=<disposition>...]', [])
+	})
 })
