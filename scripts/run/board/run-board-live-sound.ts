@@ -1,6 +1,8 @@
 import type { KeyReading } from './run-board-keys'
 import { run_board_preparing } from './run-board-preparing'
 import { run_board_sound_desk, type BoardPlayer } from './run-board-sound-desk'
+import { run_board_sound_prepare } from './run-board-sound-prepare'
+import { run_board_sound_prepare_wait } from './run-board-sound-prepare-wait'
 import type { Score } from './run-board-sound-score'
 import type { EventKind, TypingSound } from './run-board-sound-typing'
 import { run_board_sound_wav } from './run-board-sound-wav'
@@ -157,12 +159,12 @@ interface Warming {
 	keys?: KeyReading | undefined
 }
 
-// `theme`'s own sounds resolved — its NOTICE, the board appearing, its typing at the theme's letter
-// pace (the only pace its trill plays: `run-board-theme-sound.ts` → `voice_of`) and its typed end;
-// the ones a player is told of — none without keys whose switch is on.
+// `theme`'s own sounds resolved (`run-board-sound-prepare.ts` → `first_showing`) — its NOTICE, the
+// board appearing, its typing at the theme's letter pace (the only pace its trill plays:
+// `run-board-theme-sound.ts` → `voice_of`), its typed end and its primed samples; the ones a player is
+// told of — none without keys whose switch is on.
 function rendered(theme: Theme, keys: KeyReading | undefined): Array<string | undefined> {
-	const { score, typing, typed_end, intro } = THEME_DEFS[theme]
-	const files = [score.notice(), score.appear(), typing(intro.letter_ms), typed_end()]
+	const files = run_board_sound_prepare.first_showing(theme)
 
 	return keys !== undefined && is_sounding(keys) ? files : []
 }
@@ -170,17 +172,15 @@ function rendered(theme: Theme, keys: KeyReading | undefined): Array<string | un
 // `theme`'s own sounds (`rendered`) made ready as the board first shows it — the NOTICE is the longest
 // track, which would hold the board's frames while it renders as the first NOTICE starts
 // (joshuafolkken/kit#9087) — and the resident player opened. Where `keys` are given and their switch
-// is on, the player is told of them, to make them ready. A probe (`run-board-sound-wav.ts` →
-// `would_render`) opens no player.
+// is on, the player is told of them, to make them ready. Every first showing primes, cached tracks or
+// not: a ROW or PROGRESS length met later then renders only what depends on it. Whatever the store
+// lacks is rendered here unless the theme was prepared ahead (`run-board-sound-prepare-thread.ts`);
+// a probe (`run-board-sound-wav.ts` → `would_render`) notes it and opens no player.
 function warm(theme: Theme | undefined, { player, keys }: Warming = {}): void {
 	if (theme === undefined) return
 	const desk = desk_of(player)
 
 	for (const file of rendered(theme, keys)) run_board_sound_desk.warmed(desk, file)
-	// Every first showing, cached tracks or not: a ROW or PROGRESS length met later then renders only
-	// what depends on it. Its samples are read from the store, or synthesized and written there, which
-	// a probe notes as a sound to render, as it does a track.
-	THEME_DEFS[theme].score.prime()
 	if (run_board_sound_wav.is_probing()) return
 	desk.player.prepare()
 }
@@ -210,31 +210,79 @@ interface Readied {
 	preparing: () => boolean
 	warm_theme: () => void
 	is_first_showing: () => boolean
+	until_ready: () => Promise<void>
+}
+
+// The theme shown whose own sounds are still to be made ready, none once they are — or while the
+// sound switch is off: a board that plays nothing renders nothing and shows no mark, and is made ready
+// as the switch turns on.
+function unready(shown: Shown, voice: Voice, keys: KeyReading | undefined): Theme | undefined {
+	const theme = shown()
+
+	return theme === voice.warmed || (keys !== undefined && !is_sounding(keys)) ? undefined : theme
+}
+
+// Whether making `theme` ready would render a sound (`warm`, run as a probe); where a preparer renders
+// for the board (`run-board-sound-prepare-wait.ts`), one that would is asked of it.
+function is_missing(theme: Theme, board: Warming): boolean {
+	const is_lacking = run_board_sound_wav.would_render(() => {
+		warm(theme, board)
+	})
+
+	if (is_lacking && run_board_sound_prepare_wait.can_prepare()) {
+		run_board_sound_prepare_wait.request(theme)
+	}
+
+	return is_lacking
+}
+
+// `theme` made ready on the board's thread, unless the preparer renders what it lacks: the board then
+// goes on under the mark, and makes it ready on a frame after the preparer is done.
+function warm_unless_prepared(theme: Theme | undefined, voice: Voice, board: Warming): void {
+	const is_probing = run_board_sound_wav.is_probing()
+
+	if (theme === undefined || is_probing) {
+		warm(theme, board)
+
+		return
+	}
+
+	if (run_board_sound_prepare_wait.can_prepare() && is_missing(theme, board)) return
+	// Ready from here on, so nothing of it is held back as it is made ready (`is_withheld`).
+	voice.warmed = theme
+	warm(theme, board)
+}
+
+// Whether the board's thread holds back the shown theme's sounds: a preparer renders what it lacks,
+// and the board has not made it ready yet. Its events and parts then sound nothing rather than render
+// (`run-board-sound-wav.ts` → `withhold`).
+function is_withheld(shown: Shown, voice: Voice, keys: KeyReading | undefined): boolean {
+	return run_board_sound_prepare_wait.can_prepare() && unready(shown, voice, keys) !== undefined
 }
 
 // The shown theme's own sounds made ready once per showing, and whether doing so would render — the
-// board then shows the preparing mark first (`run-board-spin.ts`).
+// board then shows the preparing mark first (`run-board-spin.ts`); the start waits, bounded, for a
+// preparer rendering them (`ready`).
 function readied(shown: Shown, voice: Voice, board: Warming): Readied {
+	run_board_sound_wav.withhold(() => is_withheld(shown, voice, board.keys))
+
 	return {
 		preparing: () => {
-			const theme = shown()
+			const theme = unready(shown, voice, board.keys)
 
-			return (
-				theme !== voice.warmed &&
-				run_board_sound_wav.would_render(() => {
-					warm(theme, board)
-				})
-			)
+			return theme !== undefined && is_missing(theme, board)
 		},
 		warm_theme: () => {
-			const theme = shown()
+			const theme = unready(shown, voice, board.keys)
 
-			if (theme === voice.warmed) return
-			warm(theme, board)
-			// A probe renders nothing, so the theme is not ready after one.
-			if (!run_board_sound_wav.is_probing()) voice.warmed = theme
+			if (theme !== undefined) warm_unless_prepared(theme, voice, board)
 		},
 		is_first_showing: () => shown() !== voice.warmed,
+		until_ready: async () => {
+			const theme = unready(shown, voice, board.keys)
+
+			if (theme !== undefined) await run_board_sound_prepare_wait.until(theme)
+		},
 	}
 }
 
@@ -294,13 +342,20 @@ function is_preparing(trill: TypingSound | undefined): trill is TypingSound {
 
 // A start whose theme's sounds still render: the mark shown, then the theme's own sounds made ready —
 // the first frames make its parts' and events' sounds ready while the mark is still on screen, and
-// draw over it. A start whose files are cached was made ready as its trill was made, and sleeps for
-// none of this.
+// draw over it. Where a preparer renders them, the start waits for it no longer than `READY_WAIT_MS`,
+// its thread free; past that the board goes on under the mark and makes them ready once the preparer
+// is done. A start whose files are cached was made ready as its trill was made, and sleeps for none of
+// this.
 async function prepared(board: ReadyBoard): Promise<void> {
 	const trill = board.typing_sound
 
 	if (!is_preparing(trill)) return
 	await marked(board)
+
+	if (trill.until_ready !== undefined) {
+		await Promise.race([trill.until_ready(), board.sleep(READY_WAIT_MS)])
+	}
+
 	trill.warm_theme?.()
 	run_board_preparing.shown(trill.mark)
 }

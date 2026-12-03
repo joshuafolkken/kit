@@ -2,6 +2,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { COMMAND_MAP } from '#scripts/josh/josh-command-map'
 import { BUNDLED_COMMAND_DIRECTORY, josh_in_process } from '#scripts/josh/josh-in-process'
+import { run_board_sound_prepare_thread } from '#scripts/run/board/run-board-sound-prepare-thread'
 import { run_board_worker_entry } from '#scripts/run/board/run-board-worker-entry'
 import { cost_audit_read_pool } from '#tools/cost-audit/cost-audit-read-pool'
 import { build } from 'esbuild'
@@ -34,9 +35,14 @@ function bundled_scripts(): Array<string> {
 }
 
 // Entries a bundled command starts itself rather than the dispatcher: the live board's worker thread
-// (`run-board-worker-entry.ts`) and the cost audit's transcript readers (`cost-audit-read-pool.ts`), so
-// a command built into `dist/` never starts tsx for them.
-const THREAD_SCRIPTS = [run_board_worker_entry.WORKER_SCRIPT, cost_audit_read_pool.WORKER_SCRIPT]
+// (`run-board-worker-entry.ts`), its sound preparer (`run-board-sound-prepare-thread.ts`) and the cost
+// audit's transcript readers (`cost-audit-read-pool.ts`), so a command built into `dist/` never starts
+// tsx for them.
+const THREAD_SCRIPTS = [
+	run_board_worker_entry.WORKER_SCRIPT,
+	run_board_sound_prepare_thread.WORKER_SCRIPT,
+	cost_audit_read_pool.WORKER_SCRIPT,
+]
 
 function built_scripts(): Array<string> {
 	return [...bundled_scripts(), ...THREAD_SCRIPTS]

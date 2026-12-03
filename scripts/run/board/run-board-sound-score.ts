@@ -310,7 +310,7 @@ function track_wav(name: string, key: string, render: () => Array<number>): stri
 	if (is_resolved(id)) return RENDERED.get(id)
 	const file = rendered_wav(name, key, render)
 
-	if (!run_board_sound_wav.is_probing()) RENDERED.set(id, file)
+	if (!run_board_sound_wav.is_holding()) RENDERED.set(id, file)
 
 	return file
 }

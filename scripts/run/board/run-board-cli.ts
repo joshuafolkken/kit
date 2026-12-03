@@ -21,6 +21,7 @@ import { run_board_output_hold } from './run-board-output-hold'
 import { run_board_screen } from './run-board-screen'
 import { run_board_sound_option } from './run-board-sound-option'
 import { run_board_sound_player } from './run-board-sound-player'
+import { run_board_sound_prepare_thread } from './run-board-sound-prepare-thread'
 import { run_board_sound_prune } from './run-board-sound-prune'
 import type { BoardPorts } from './run-board-state'
 import { run_board_theme, type Theme } from './run-board-theme'
@@ -248,6 +249,19 @@ function exiting(
 	return { on_exit: leaving(exits, live, release), on_stop: exits?.on_stop }
 }
 
+// A terminal's live board on the process's own ports prepares its themes' sounds once its first round
+// is in, the shown theme first, then the saved one (`run-board-sound-prepare-thread.ts`); a served
+// board's sounds render in the browser, and a test's board prepares none.
+function prepared(exits: ExitGuard | undefined, live: BoardPorts, look: BoardLook): BoardPorts {
+	if (exits === undefined || look.surface !== undefined) return live
+	const saved = run_board_theme.choose([], process.env)?.theme
+
+	return run_board_sound_prepare_thread.prepared_ports(live, {
+		themes: run_board_theme.THEMES,
+		first: [look.theme, saved],
+	})
+}
+
 // A live board on the process's own ports records why it ends (`run-board-exit-record.ts`); one on a
 // test's ports holds no process handler. It says its timing as it leaves its screen: `watch` only ever
 // returns by throwing.
@@ -264,7 +278,7 @@ async function watch(
 		if (exits !== undefined) run_board_write_port.unblock(process.stdout)
 		// The sound cache pruned of files long unused, off the draw path; a test's board leaves it be.
 		if (exits !== undefined) run_board_sound_prune.start()
-		const live = drawn_ports(ports, true, look)
+		const live = prepared(exits, drawn_ports(ports, true, look), look)
 		const board = run_board_timing.timed({ ...live, ...exiting(exits, live, release) }, is_timing)
 
 		await run_board_exit_record.guarded(exits, async () => {
