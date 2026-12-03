@@ -68,7 +68,7 @@ function imports_of(file: string): Array<string> {
 }
 
 // The specifiers one file statically value-imports that the walk does not follow: packages, `node:`
-// built-ins and the `#` aliases it does not resolve (`#eslint/*`).
+// built-ins and any `#` alias outside `ALIAS_DIRECTORIES`.
 function externals_of(file: string): Array<string> {
 	return value_specs_of(file).filter((spec) => resolve_spec(spec, file) === undefined)
 }

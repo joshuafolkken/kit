@@ -67,7 +67,9 @@ function drop_others(root: string, kept: string): void {
 
 // The compile cache enabled for this build in this thread. Where one was enabled already — by
 // `NODE_COMPILE_CACHE`, as a hook's launch is (`run-hook.sh`) — or none could be, this build's
-// directory is not the one in use, and no other is deleted.
+// directory is not the one in use, and no other is deleted. An older build's board still running
+// writes its own directory again through each worker it starts; that costs a recompile, never a wrong
+// result, and ends with that board.
 function enable(package_directory: string): void {
 	const id = build_id(package_directory)
 

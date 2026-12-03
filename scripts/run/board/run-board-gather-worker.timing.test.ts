@@ -21,13 +21,24 @@ const START_MS = 90_000
 const POLL_MS = 500
 // Rounds after the first, a redraw apart, before the start rows are taken as missing.
 const POLL_ATTEMPTS = 20
+const ENTRY_ROW = 'worker: entry at'
+const LOADED_ROW = 'worker: modules loaded at'
+const RECEIVED_ROW = 'worker post received at'
 const WORKER_START_ROWS: ReadonlyArray<string> = [
-	'worker: entry at',
-	'worker: modules loaded at',
+	ENTRY_ROW,
+	LOADED_ROW,
 	'worker: first round at',
 	run_board_gather_loop.FIRST_POST_PHASE,
-	'worker post received at',
+	RECEIVED_ROW,
 	'worker: first answer',
+]
+// The marks taken on the process clock, in the order a worker start passes them. The round's end is
+// not among them: an early post of the run's read can come before it.
+const CLOCK_ORDER: ReadonlyArray<string> = [
+	ENTRY_ROW,
+	LOADED_ROW,
+	run_board_gather_loop.FIRST_POST_PHASE,
+	RECEIVED_ROW,
 ]
 const workers: Array<Worker> = []
 
@@ -79,6 +90,27 @@ describe('run:board --timing on a real worker start', () => {
 				'A stage of the worker start has no row in `run:board --timing`: mark it with ' +
 					'`launch_timing.mark_at` where it happens, and list it here.',
 			).toStrictEqual([])
+		},
+		START_MS,
+	)
+
+	// The worker's marks are taken on its own thread, yet read on the board's clock
+	// (`launch_timing.mark_at`): both share the process's time origin, so they fall in the order they
+	// happened, the board's receipt after the worker's post.
+	it(
+		'reads the worker’s marks on the board’s clock, in the order they happened',
+		async () => {
+			launch_timing.clear()
+			const spawned_at = performance.now()
+
+			await started()
+			const marked = new Map(launch_timing.phases().map(({ name, ms }) => [name, ms]))
+			const times = [spawned_at, ...CLOCK_ORDER.map((name) => marked.get(name))]
+
+			expect(times.every((ms) => ms !== undefined)).toBe(true)
+			expect(times, CLOCK_ORDER.join(' ≤ ')).toStrictEqual(
+				times.toSorted((left = 0, right = 0) => left - right),
+			)
 		},
 		START_MS,
 	)
