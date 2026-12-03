@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { git_common_directory } from '#scripts/git/git-common-directory'
 import { durable_state_migrate } from '#scripts/josh/durable-state-migrate'
+import { durable_state_prune } from '#scripts/josh/durable-state-prune'
 import { durable_state_root } from '#scripts/josh/durable-state-root'
 import { PLATFORM_TEMP_ROOT } from '#scripts/josh/platform-temporary'
 import { stamp_file } from '#scripts/josh/stamp-file'
@@ -18,8 +19,8 @@ import { stamp_file } from '#scripts/josh/stamp-file'
 // shares it. A repository's own clone is also where `review-stops.jsonl` already lives.
 // Outside a repository there is no such directory, and the record falls back to the temp root.
 //
-// **Records a run left in `/tmp` are copied in once per directory, and a log not written for two
-// weeks is removed** (`durable-state-migrate.ts`).
+// **Records a run left in `/tmp` are copied in once per directory** (`durable-state-migrate.ts`), **and a
+// record no owner removes goes once unwritten past its retention** (`durable-state-prune.ts`).
 //
 // **`JOSH_TEMP_ROOT` moves this root too**, into a directory of its own beneath the override, so the unit
 // suite's network guard keeps every record of a test run out of the live one exactly as before.
@@ -41,7 +42,7 @@ const ensured = new Set<string>()
 function prepare(directory: string): void {
 	mkdirSync(directory, { recursive: true, mode: STATE_DIRECTORY_MODE })
 	durable_state_migrate.copy_once(PLATFORM_TEMP_ROOT, directory, PREFIXES)
-	durable_state_migrate.prune_stale_logs(directory, PREFIXES, Date.now())
+	durable_state_prune.prune_stale(directory, PREFIXES, Date.now())
 }
 
 // **A directory that cannot be created answers the temp root rather than throwing** — a sandbox that
