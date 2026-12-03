@@ -771,6 +771,21 @@ pnpm josh tree:status
 
 Run it before acting on what the tree holds. It reads the hold record and never claims it (`run:hold` claims), and lists the stash without touching it. The first line is `tree — branch: … · changes: … · stash: … · hold: …`; the hold is `free`, `held`, `stale`, `unreadable` or `unknown`, and the last two exit 1.
 
+### `josh tree:sweep`
+
+<!-- usage: tree:sweep -->
+
+List the producer work trees under .claude/worktrees/agent-* that can go; --apply removes them.
+
+```bash
+pnpm josh tree:sweep
+pnpm josh tree:sweep --apply
+```
+
+<!-- /usage -->
+
+Without `--apply` it only lists each `agent-*` tree as `remove`, `prune` or `keep` with the reason. Removed: a clean tree whose HEAD is in the default branch or on a `wip/` branch, with its `worktree-agent-*` branch. Pruned: a gone directory, unlocked or under an `initializing` lock. No `--force`; a refusal exits 1. `--apply` also runs `git worktree prune` (any unlocked gone tree).
+
 ## Epics and backlog
 
 Track an epic's children and pick what an unattended run takes next.

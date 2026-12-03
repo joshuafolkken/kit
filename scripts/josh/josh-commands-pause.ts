@@ -1,6 +1,6 @@
 import { OPTIONAL_ENV_FILE_FLAGS, type CommandEntry } from './josh-command-types'
 
-// `run:observe`, `run:pause`, `run:split`, `run:stale` and `tree:status`. `RUN_COMMANDS` spreads this
+// `run:observe`, `run:pause`, `run:split`, `run:stale`, `tree:status` and `tree:sweep`. `RUN_COMMANDS` spreads this
 // in after `run:release`, so the map keeps the order the run reads them in.
 
 const PAUSE_COMMANDS: Record<string, CommandEntry> = {
@@ -116,6 +116,17 @@ const PAUSE_COMMANDS: Record<string, CommandEntry> = {
 		is_read_only: true,
 		reference: ['', 'automation', ['git', 'files']],
 		usage: { examples: [{ arguments: '' }] },
+	},
+	'tree:sweep': {
+		script: 'scripts/run/tree-sweep-cli.ts',
+		description:
+			'List the producer work trees under .claude/worktrees/agent-* that can go; --apply removes them',
+		category: 'AI tools',
+		// Without `--apply` it reads the work-tree list and each tree's status only.
+		is_read_only: true,
+		write_flags: ['--apply'],
+		reference: ['', 'automation', ['git', 'files']],
+		usage: { examples: [{ arguments: '' }, { arguments: '--apply' }] },
 	},
 }
 

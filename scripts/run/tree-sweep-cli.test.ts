@@ -1,0 +1,189 @@
+import { existsSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { git_fixture_workspace, type FixtureWorkspace } from '#scripts/git/git-fixture-workspace'
+import { git_worktree } from '#scripts/git/git-worktree'
+import { COMMAND_MAP } from '#scripts/josh/josh-command-map'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { tree_sweep_cli } from './tree-sweep-cli'
+
+// Against a real repository: the sweep's safety is in what git does with the trees, so a mocked git
+// would pin the arguments, not the outcome (joshuafolkken/kit#9367).
+const { git, open_workspace, close_workspace, MAIN_BRANCH } = git_fixture_workspace
+const SUCCESS = 0
+const FAILURE = 1
+const SLOW_MS = 60_000
+const WORKTREE = 'worktree'
+const ORPHAN_BRANCH = 'worktree-agent-orphan'
+const AGENTS = ['merged', 'wip', 'dirty', 'orphan', 'locked', 'gone'] as const
+
+type Agent = (typeof AGENTS)[number]
+
+const fixture: FixtureWorkspace = {
+	previous_cwd: '',
+	restore_environment: undefined,
+	workspace: '',
+}
+
+function root(): string {
+	return realpathSync(fixture.workspace)
+}
+
+function tree(name: Agent): string {
+	return path.join(root(), '.claude', 'worktrees', `agent-${name}`)
+}
+
+function outside_tree(): string {
+	return path.join(root(), '.kit-lanes', 'lane')
+}
+
+async function add(name: Agent, extra: ReadonlyArray<string> = []): Promise<void> {
+	await git(root(), [WORKTREE, 'add', ...extra, '-b', `worktree-agent-${name}`, tree(name)])
+}
+
+// The message names the tree: two empty commits on one parent within a second would share a hash.
+async function commit(directory: string): Promise<void> {
+	await git(directory, ['commit', '--allow-empty', '-m', path.basename(directory)])
+}
+
+// One tree per row of the issue's table, plus a lane outside `.claude/worktrees/agent-*`. Sequential:
+// concurrent `worktree add` calls race on the repository's lock files.
+async function add_trees(): Promise<void> {
+	await add('merged')
+	await add('wip')
+	await add('dirty')
+	await add('orphan')
+	await add('locked', ['--lock', '--reason', 'claude agent'])
+	await add('gone', ['--lock', '--reason', 'initializing'])
+	await git(root(), [WORKTREE, 'add', '-b', 'lane', outside_tree()])
+}
+
+async function change_trees(): Promise<void> {
+	await commit(tree('wip'))
+	await git(root(), ['branch', 'wip/board', 'worktree-agent-wip'])
+	await commit(tree('orphan'))
+	writeFileSync(path.join(tree('dirty'), 'note.txt'), 'unsaved\n')
+	rmSync(tree('gone'), { recursive: true, force: true })
+}
+
+// `git branch` lists in ref order already.
+async function branches(): Promise<Array<string>> {
+	const output = await git(root(), ['branch', '--format=%(refname:short)'])
+
+	return output.split('\n')
+}
+
+async function registrations(): Promise<string> {
+	return await git(root(), [WORKTREE, 'list', '--porcelain'])
+}
+
+function are_listed(listed: string, names: ReadonlyArray<Agent>): ReadonlyArray<boolean> {
+	return names.map((name) => listed.includes(`agent-${name}`))
+}
+
+beforeEach(async () => {
+	Object.assign(fixture, open_workspace('kit-tree-sweep-'))
+	await git(root(), ['init', MAIN_BRANCH])
+	await commit(root())
+	await add_trees()
+	await change_trees()
+	process.chdir(root())
+	vi.spyOn(console, 'info').mockImplementation(() => undefined)
+	vi.spyOn(console, 'error').mockImplementation(() => undefined)
+}, SLOW_MS)
+
+afterEach(async () => {
+	vi.restoreAllMocks()
+	await close_workspace(fixture)
+})
+
+describe('tree:sweep without --apply (ac-7549c95e)', () => {
+	it(
+		'lists the trees and removes, prunes and deletes nothing',
+		async () => {
+			const [before_trees, before_branches] = [await registrations(), await branches()]
+			const present = AGENTS.filter((name) => name !== 'gone').map((name) => existsSync(tree(name)))
+
+			expect(await tree_sweep_cli.run([])).toBe(SUCCESS)
+			expect(await registrations()).toBe(before_trees)
+			expect(await branches()).toEqual(before_branches)
+			expect(present).not.toContain(false)
+			expect(String(vi.mocked(console.info).mock.calls[0]?.[0])).toContain(
+				'remove: 2 · prune: 1 · keep: 3 · outside: 2 · dry run',
+			)
+		},
+		SLOW_MS,
+	)
+
+	it('refuses any other argument', async () => {
+		expect(await tree_sweep_cli.run(['--force'])).toBe(FAILURE)
+		expect(await registrations()).not.toBe('')
+	})
+})
+
+describe('tree:sweep --apply removes and prunes', () => {
+	it(
+		'removes the trees kept in main or on wip/, prunes the gone one, keeps the rest',
+		async () => {
+			expect(await tree_sweep_cli.run(['--apply'])).toBe(SUCCESS)
+
+			const listed = await registrations()
+
+			expect(are_listed(listed, ['merged', 'wip', 'gone'])).not.toContain(true)
+			expect(are_listed(listed, ['dirty', 'orphan', 'locked'])).not.toContain(false)
+			expect(existsSync(outside_tree())).toBe(true)
+		},
+		SLOW_MS,
+	)
+
+	// ac-274daf5a: uncommitted work survives the flag.
+	it(
+		'keeps the tree with uncommitted changes and its file',
+		async () => {
+			await tree_sweep_cli.run(['--apply'])
+			const note = path.join(tree('dirty'), 'note.txt')
+
+			expect(existsSync(note)).toBe(true)
+		},
+		SLOW_MS,
+	)
+})
+
+describe('tree:sweep --apply branches', () => {
+	it(
+		'deletes the removed trees’ worktree-agent-* branches and leaves the wip/ branch',
+		async () => {
+			await tree_sweep_cli.run(['--apply'])
+
+			expect(await branches()).toEqual([
+				'lane',
+				'main',
+				'wip/board',
+				'worktree-agent-dirty',
+				'worktree-agent-gone',
+				'worktree-agent-locked',
+				ORPHAN_BRANCH,
+			])
+		},
+		SLOW_MS,
+	)
+
+	it(
+		'keeps a worktree-agent-* branch that moved after the read',
+		async () => {
+			const reference = `refs/heads/${ORPHAN_BRANCH}`
+			const read_head = await git(root(), ['rev-parse', reference])
+
+			await commit(tree('orphan'))
+
+			await expect(git_worktree.reference_delete_at(reference, read_head)).rejects.toThrow()
+			expect(await branches()).toContain(ORPHAN_BRANCH)
+		},
+		SLOW_MS,
+	)
+})
+
+describe('josh tree:sweep registration', () => {
+	it('is registered as a josh command', () => {
+		expect(COMMAND_MAP['tree:sweep']?.script).toBe('scripts/run/tree-sweep-cli.ts')
+	})
+})

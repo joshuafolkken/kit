@@ -59,6 +59,19 @@ describe('tree status declaration', () => {
 	)
 })
 
+// joshuafolkken/kit#9367: the sweep lists without its flag and removes trees with it.
+describe('tree sweep declaration', () => {
+	const COMMAND = 'tree:sweep'
+
+	it('passes tree:sweep', () => {
+		expect(josh_read_only.refusal([COMMAND])).toBeUndefined()
+	})
+
+	it('refuses tree:sweep --apply', () => {
+		expect(josh_read_only.refusal([COMMAND, '--apply'])).toBeDefined()
+	})
+})
+
 describe('effect audit write flags', () => {
 	const COMMAND = 'effect:audit'
 
