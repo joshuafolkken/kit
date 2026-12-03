@@ -54,7 +54,37 @@ const PREFIX = {
 	UNIT_RUNS: 'josh-unit-runs-',
 } as const
 
+// **How each record stays bounded** — one entry per prefix, so a record added above without one does not
+// compile and fails `durable-state-root.test.ts` (joshuafolkken/kit#9375). `age`: removed once unwritten
+// past a retention (`durable-state-prune.ts`; the lane ledger by `run:tidy`'s rotation and archive trim);
+// `size`: cut in place past a limit (`durable-state-cap.ts`); `count`: its writer keeps the last N
+// entries; `owner`: removed by the command that ends it; `single`: one per repository, overwritten.
+type Bound = 'age' | 'count' | 'owner' | 'single' | 'size'
+
+const BOUND: Readonly<Record<keyof typeof PREFIX, Bound>> = {
+	CARRY: 'owner',
+	ENDED: 'single',
+	EVENTS: 'count',
+	LANE_STATE: 'age',
+	LANE_ENDED: 'age',
+	LANE_LEDGER: 'age',
+	WAKE_LOG: 'size',
+	BACKLOGRUN_LAUNCH: 'owner',
+	BACKLOGRUN_LOG: 'age',
+	HANDOFF_LOG: 'age',
+	HANDOFF_LEDGER: 'size',
+	HANDOFF_CHILD: 'age',
+	SHIP_LOG: 'age',
+	SHIP_RESULT: 'owner',
+	LANE_DISPATCH: 'age',
+	LANE_PLAN: 'owner',
+	INVESTIGATION: 'age',
+	GH_USAGE: 'count',
+	UNIT_RUNS: 'count',
+}
+
 const durable_state_root = {
+	BOUND,
 	PREFIX,
 	STATE_DIRECTORY,
 	STATE_ROOT_OVERRIDE,
