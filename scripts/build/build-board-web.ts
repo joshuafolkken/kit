@@ -90,7 +90,7 @@ function board_web_icons(out_directory: string): Array<Placed> {
 
 // What the bundle is built with, in memory. The third-party notices read the bundle's inputs under the
 // same options (`tools/license/notices-browser.ts`), so what they name is what is sent.
-function bundle_options(): BuildOptions & { plugins: Array<Plugin> } {
+function bundle_options(): BuildOptions & { plugins: Array<Plugin>; write: false } {
 	return {
 		absWorkingDir: PACKAGE_DIR,
 		entryPoints: [{ in: ENTRY, out: run_board_web_asset.BUNDLE_NAME }],
