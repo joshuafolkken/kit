@@ -326,9 +326,14 @@ function check(now: number = Date.now(), root?: string): AttestVerdict {
 }
 
 // Whether the brief the pointer names was attested, on this branch — the half of a finished review
-// that does not depend on where its verdict was written down.
-function is_attested_on(checkout: Pick<ReviewCheckout, 'branch'>, root?: string): boolean {
-	const pointer = read_pointer(root)
+// that does not depend on where its verdict was written down. `slot` names the interaction review's
+// pointer for a finished wip branch's verdict (joshuafolkken/kit#9327).
+function is_attested_on(
+	checkout: Pick<ReviewCheckout, 'branch'>,
+	root?: string,
+	slot: ReviewSlot = REVIEW_SLOT.CODE,
+): boolean {
+	const pointer = read_pointer(root, slot)
 
 	if (pointer === undefined) return false
 

@@ -1,6 +1,7 @@
-// `josh wip:verdict --record <name> --rounds <n> [<finding spec>...]` (joshuafolkken/kit#9236): the last
-// step of finishing a wip branch — its gate and review verdicts, kept for the lane that takes it in. It
-// rereads this worktree's own records first and writes nothing unless each stands on the committed tree.
+// `josh wip:verdict --record <name> --rounds <n> [--interaction <n>=<disposition>...] [<finding spec>...]`
+// (joshuafolkken/kit#9236): the last step of finishing a wip branch — its gate and review verdicts, kept
+// for the lane that takes it in. It rereads this worktree's own records first and writes nothing unless
+// each stands on the committed tree.
 
 import { fileURLToPath } from 'node:url'
 import { check_reuse } from '#scripts/gate/check-reuse'
@@ -13,6 +14,8 @@ import { cli_flags } from '#scripts/lib/cli-flags'
 import { error_text } from '#scripts/lib/error-message'
 import { review_attest } from '#scripts/review/review-attest'
 import { review_checkout, type ReviewCheckout } from '#scripts/review/review-checkout'
+import { review_interaction } from '#scripts/review/review-interaction'
+import { review_record_slot } from '#scripts/review/review-record-slot'
 import { review_round } from '#scripts/review/review-round'
 import { review_stamps } from '#scripts/review/review-stamps'
 import { run_handoff_args } from '#scripts/run/handoff/run-handoff-args'
@@ -21,11 +24,18 @@ import { wip_verdict_here } from './wip-verdict-here'
 import { wip_verdict_record, type VerdictRecord } from './wip-verdict-record'
 
 const USAGE =
-	'Usage: josh wip:verdict --record <name> --rounds <1|2> ["[<disposition> ]<category>:<severity>:<file>"...]'
-const OPTIONS = { record: { type: 'string' }, rounds: { type: 'string' } } as const
+	'Usage: josh wip:verdict --record <name> --rounds <1|2> [--interaction <n>=<disposition>...] ["[<disposition> ]<category>:<severity>:<file>"...]'
+const OPTIONS = {
+	record: { type: 'string' },
+	rounds: { type: 'string' },
+	interaction: { type: 'string', multiple: true },
+} as const
 const GATE_DUE = `run \`pnpm josh gate ${whole_tree_reuse.WHOLE_TREE_FLAG}\` on this tree first`
 const REVIEW_DUE =
 	'no attested review of this branch read this exact tree: brief, review and attest it'
+const INTERACTION_DUE =
+	'this change needs the interaction review and none was attested after the last code brief: run `pnpm josh review:brief --interaction`, its `reviewer` with `review:submit --interaction`, and attest it'
+const INTERACTION_FLAG = '--interaction'
 const SUCCESS = 0
 const FAILURE = 1
 const ARGV_OFFSET = 2
@@ -34,7 +44,10 @@ interface VerdictRequest {
 	branch: string
 	rounds: string
 	findings: Array<string>
+	interaction: Array<string>
 }
+
+type Verdicts = Pick<VerdictRecord, 'gate' | 'review' | 'interaction'>
 
 function request_of(argv: ReadonlyArray<string>): VerdictRequest {
 	const parsed = cli_flags.arguments_of(argv, OPTIONS)
@@ -46,7 +59,12 @@ function request_of(argv: ReadonlyArray<string>): VerdictRequest {
 
 	if (branch === undefined || values.rounds === undefined) throw new Error(USAGE)
 
-	return { branch, rounds: values.rounds, findings: [...positionals] }
+	return {
+		branch,
+		rounds: values.rounds,
+		findings: [...positionals],
+		interaction: [...(values.interaction ?? [])],
+	}
 }
 
 // The gate's pass time, refused unless the ship's own whole-tree gate would reuse it on this tree.
@@ -100,6 +118,52 @@ function review_verdict(
 	return { rounds: Number(round), findings: request.findings }
 }
 
+// A code brief drops the interaction pointer, so an attested one read the tree the code review read.
+function attested_findings(request: VerdictRequest, checkout: ReviewCheckout): Array<string> {
+	const { INTERACTION } = review_attest.REVIEW_SLOT
+
+	if (!review_attest.is_attested_on(checkout, checkout.root, INTERACTION)) {
+		throw new Error(INTERACTION_DUE)
+	}
+
+	const expansion = review_record_slot.expand([
+		'--from-slot',
+		INTERACTION_FLAG,
+		...request.interaction,
+	])
+
+	if (expansion.refusal !== undefined) throw new Error(expansion.refusal)
+
+	return expansion.argv.filter((argument) => argument !== INTERACTION_FLAG)
+}
+
+// The interaction review's findings where the change needs the pass (joshuafolkken/kit#9327), else none.
+async function interaction_verdict(
+	request: VerdictRequest,
+	checkout: ReviewCheckout,
+): Promise<VerdictRecord['interaction']> {
+	if ((await review_interaction.pending()) !== 'missing') return undefined
+
+	const findings = attested_findings(request, checkout)
+	const open = wip_verdict_here.open_finding(findings)
+
+	if (open !== undefined) throw new Error(open)
+
+	return { findings }
+}
+
+async function verdicts_of(
+	request: VerdictRequest,
+	tree: GateTree,
+	checkout: ReviewCheckout,
+): Promise<Verdicts> {
+	const review = review_verdict(request, tree, checkout)
+	const interaction = await interaction_verdict(request, checkout)
+	const gate = await gate_verdict(tree)
+
+	return { gate, review, interaction }
+}
+
 async function assert_at_tip(branch: string, head: string): Promise<void> {
 	if ((await run_handoff_wip.resolve_commit(`refs/heads/${branch}`)) === head) return
 
@@ -115,13 +179,11 @@ async function verified(request: VerdictRequest): Promise<VerdictRecord> {
 	if ('miss' in here) throw new Error(here.miss)
 
 	const tree = await gate_tree.read_gate_tree()
-	const review = review_verdict(request, tree, checkout)
-	const gate = await gate_verdict(tree)
-
+	const verdicts = await verdicts_of(request, tree, checkout)
 	const { files } = tree
 	const base = wip_verdict_record.commit_of(tree.base)
 
-	return { ...here.identity, gate, review, created_at: new Date().toISOString(), base, files }
+	return { ...here.identity, ...verdicts, created_at: new Date().toISOString(), base, files }
 }
 
 async function record(request: VerdictRequest): Promise<void> {

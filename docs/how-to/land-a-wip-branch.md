@@ -29,13 +29,16 @@ A run that takes the branch in (`run:handoff --wip <name>`) repeats the gate and
 3. Run `pnpm josh lint:related && pnpm josh test:related`, checkpoint, report the build and wait for the owner's go. Skip the wait only when the owner said no confirmation is needed (`prompts/collaboration-workflow/no-filing.md` → "finish").
 4. With `HEAD` at the tip of `wip/<name>` and nothing uncommitted, run `pnpm josh gate --whole-tree`. The gate and the brief both refuse without step 3's related-check records for this tree.
 5. Review that exact tree: `pnpm josh review:brief`, the review, `pnpm josh review:attest`. After a fix, checkpoint and report it, and on the owner's go repeat steps 2 to 5 once, with `pnpm josh review:brief --round 2` as the brief: a bare one is round 1 again, and step 6 takes only the last brief's round. A fix made after the last review leaves no record to make.
-6. Run `pnpm josh wip:verdict --record <name> --rounds <1|2> ["<finding>"...]`, each finding as `review:record` takes it, including the ones the review fixed. It rereads the records of steps 4 and 5 and refuses when one is missing or stale, or when a High or Medium is neither `fixed` nor `false-positive`. The record goes to the shared git directory, so every work tree of this clone reads it, together with the base and the file map of its tree.
+   - The change touches `scripts/run/`, `scripts/lane/`, `scripts/backlog/` or `scripts/hooks/` in kit → after the last code brief, also run the interaction review: `pnpm josh review:brief --interaction`, its reviewer with `pnpm josh review:submit --interaction`, and attest it.
+6. Run `pnpm josh wip:verdict --record <name> --rounds <1|2> [--interaction <n>=<disposition>...] ["<finding>"...]`, each finding as `review:record` takes it, including the ones the review fixed; `--interaction` disposes of the interaction review's submitted findings as `review:record --from-slot` does. It rereads the records of steps 4 and 5 and refuses when one is missing or stale, when the change needs the interaction review and none was attested, or when a High or Medium is neither `fixed` nor `false-positive`. The record goes to the shared git directory, so every work tree of this clone reads it, together with the base and the file map of its tree.
 
 After taking the branch in, the run compares its own committed tree, verification inputs and branch name with the record, and prints one line:
 
 - `wip verdict: reused tree <sha>`: it writes the issue's review record and the gate and review stamps, so an unchanged tree skips the gate and the review rounds. A check whose inputs changed runs again.
 - `wip verdict: not reused — <reason>`: another tree, inputs or branch, a missing or broken record, a code brief already open in this work tree, or an issue that already has a review record. It gates and reviews as usual.
 - `wip verdict: nothing to carry`: this work tree already has a carried or attested review.
+- `wip verdict: reused the interaction review of tree <sha>`: the record carries an interaction review, and the run writes it as the issue's `ri:` line when the issue has none.
+- `wip verdict: interaction review not reused — main moved <paths>`: a `main` merge after the record moved the run tooling; the run brings the interaction review again.
 
 If an unanswered round-1 code brief replaced a carried review, run `pnpm josh run:entry <N>` again. While the tree and base still match, it carries the review again and leaves the issue's review record as it is.
 
@@ -45,9 +48,9 @@ A merge of `main` after the record is carried when the record has a base: the ru
 
 Any other change made after the record leaves nothing for the run to take over. After the run printed `reused`, any change to the files, a move of the base, or an issue update it takes in makes it review again, and only the checks whose inputs did not change are still skipped.
 
-While the reused review stands, `pnpm josh run:chain <N>` and `pnpm josh run:review` open no code brief, only the interaction brief where that review is due.
+While the reused review stands, `pnpm josh run:chain <N>` and `pnpm josh run:review` open no code brief, and no interaction brief once the carried interaction review is recorded.
 
-The independent interaction review, E2E, CI, the attestation check and the pull request's `## 消えたテストの処置` / `## 実機証跡` sections are never skipped.
+E2E, CI, the attestation check and the pull request's `## 消えたテストの処置` / `## 実機証跡` sections are never skipped.
 
 ### The hand-off brief
 
