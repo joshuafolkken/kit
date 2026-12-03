@@ -40,23 +40,39 @@ describe('run_board_timing_cpu.cpu_timed', () => {
 		])
 	})
 
-	it('keeps the latest draws only, however long the board is timed', () => {
-		const { HELD, KEEP } = run_board_timing_cpu
-		const timed = run_board_timing_cpu.cpu_timed(passing([]), () => 0)
-
-		// Dropped to the latest KEEP at HELD, then grown back to one short of HELD.
-		for (let index = 0; index < HELD + KEEP - 1; index += 1) timed.timer('turn', () => 0)
-
-		expect(timed.rows()).toStrictEqual([
-			['turn cpu', `max 0.0 · median 0.0 (n ${String(HELD - 1)})`],
-		])
-	})
-
 	it('says nothing, and times as it was, where no CPU time can be read', () => {
 		const time = passing([])
 		const timed = run_board_timing_cpu.cpu_timed(time, undefined)
 
 		expect(timed.timer).toBe(time)
 		expect(timed.rows()).toStrictEqual([])
+	})
+})
+
+describe('run_board_timing_cpu.cpu_timed — the draws kept', () => {
+	it('keeps the latest draws only, however long the board is timed', () => {
+		const { HELD, KEEP } = run_board_timing_cpu
+		const cpu = { ms: 0 }
+		const timed = run_board_timing_cpu.cpu_timed(passing([]), () => cpu.ms)
+		const draws = HELD + KEEP - 1
+
+		// Each draw costs its own index in ms. Dropped to the latest KEEP at HELD, then grown back to one
+		// short of HELD: the draws kept are KEEP to the last, so the latest is the max and the median is
+		// their middle.
+		for (let index = 0; index < draws; index += 1) {
+			timed.timer('turn', () => {
+				cpu.ms += index
+			})
+		}
+
+		const latest = draws - 1
+		const middle = (KEEP + latest) / 2
+
+		expect(timed.rows()).toStrictEqual([
+			[
+				'turn cpu',
+				`max ${latest.toFixed(1)} · median ${middle.toFixed(1)} (n ${String(HELD - 1)})`,
+			],
+		])
 	})
 })
