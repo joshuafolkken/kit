@@ -10,6 +10,25 @@ The registry decides: a repository publishes to npm when public npm already carr
 
 The first version is therefore published by hand, as below — trusted publishing needs the package to exist.
 
+## Third-party notices
+
+`THIRD-PARTY-NOTICES` at the repository root is committed and published (`package.json` `files`).
+It lists every package installed with kit (its dependencies and theirs) or beside it as a peer
+(its peer dependencies and theirs), with each package's license and notice files as the package
+ships them. Entries are marked when their code is inlined into `dist/commands` and `dist/hooks`
+(`INLINED_PACKAGES` in `scripts/build/build-hooks.ts`) or sent to the browser by
+`run:board --serve`. An optional dependency kept to one platform is named, not read, so the file
+is the same on every machine. Dev-only tooling is not listed.
+
+- **Regenerate** with `pnpm josh notices` after any dependency change (`josh latest`, a manual
+  `pnpm add` or `pnpm update`), and commit the file with the change. It reads the installed
+  packages only — no network.
+- **Staleness fails CI**: `tools/license/notices.test.ts` compares the committed file with what the
+  installed packages give, and checks that every package the browser bundle, the command bundles
+  and the hook bundles carry is listed under that reason. `pnpm josh notices --check` runs the same
+  comparison alone.
+- The bundles carry no notice banner: the file ships in the same package beside `dist/`.
+
 ## One-time public npm setup
 
 An npm account that owns the `@joshuafolkken` scope must publish the package once before its trusted publisher can be configured. Confirm that the account controls the scope and [enable two-factor authentication](https://docs.npmjs.com/configuring-two-factor-authentication/): npm requires it for the first direct publish. Complete any browser authentication in the browser; never share authentication or recovery codes. Inspect the tarball before publishing. The repository is public, but the tarball includes the distributed prompts, scripts, and AI configuration as well as compiled code.

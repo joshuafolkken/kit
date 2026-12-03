@@ -280,5 +280,6 @@ export {
 	INLINED_PACKAGES,
 	OUT_DIR,
 	outfile_for,
+	package_name,
 	STAGING_PREFIX,
 }

@@ -106,7 +106,10 @@ const NO_XTERM: Xterm = {
 	...tags_of([STYLESHEET, ...SCRIPTS].map((file) => path_of(file, undefined))),
 }
 
-const run_board_serve_xterm = { NO_XTERM, served_of }
+// The files, for the third-party notices that name the packages they come from (`tools/license/`).
+const FILES: ReadonlyArray<XtermFile> = [STYLESHEET, ...SCRIPTS]
+
+const run_board_serve_xterm = { FILES, NO_XTERM, served_of }
 
 export { run_board_serve_xterm }
 export type { Xterm }
