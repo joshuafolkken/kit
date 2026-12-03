@@ -7,11 +7,11 @@ import { run_board_theme_keys, type KeyHolder } from './run-board-theme-keys'
 import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
 
 // joshuafolkken/kit#9182: demo mode's play keys as the served page's buttons, in keyboard rows beside
-// the controls' column, named from the board's own key table; the key the board last played stands
+// the theme button in the theme panel, named from the board's own key table; the key the board last played stands
 // pressed, whether a tap or the keyboard typed it — a tap types its key into the page's terminal, the
 // keyboard's path — and none once demo mode is left.
 
-const { DEMO_ROWS, rows_beside } = run_board_serve_demo_keys
+const { DEMO_ROWS, rows_html } = run_board_serve_demo_keys
 const NOW_MS = 20_000
 const THEME_BUTTON_ID = 'id="theme-button"'
 
@@ -104,26 +104,20 @@ describe('run_board_serve_demo_keys', () => {
 		}
 	})
 
-	it('aligns the rows to the foot of the column, none beside its top button', () => {
-		const [top, middle, bottom] = rows_beside(3)
+	it('stacks Q W E above A S D in one column, each row hidden', () => {
+		const html = rows_html()
 
-		expect(top).toBe('')
-		expect(middle).toContain('data-key="q"')
-		expect(bottom).toContain('aria-label="D — ROW"')
+		expect(html.startsWith('<div class="demo-column">')).toBe(true)
+		expect(html.indexOf('data-key="e"')).toBeLessThan(html.indexOf('data-key="a"'))
+		expect(html.match(/<div class="demo-keys"[^>]*hidden>/gu)).toHaveLength(DEMO_ROWS.length)
 	})
 
-	it('puts the rows hidden into the page beside full screen and the theme button', () => {
+	it('puts the rows beside the theme button in the theme panel, none in the menu', () => {
 		const html = run_board_serve_controls.CONTROLS_HTML
+		const keys_at = html.indexOf('data-key="q"')
 
-		expect(html).toMatch(/id="fullscreen-row"><div class="demo-keys"[^>]*hidden>/u)
-		expect(html.indexOf('data-key="d"')).toBeLessThan(html.indexOf(THEME_BUTTON_ID))
-	})
-
-	it('puts none beside the power button under the theme button', () => {
-		const html = run_board_serve_controls.CONTROLS_HTML
-		const power_row = html.slice(html.indexOf(THEME_BUTTON_ID), html.indexOf('id="zoom"'))
-
-		expect(power_row).toContain('id="power-button"')
-		expect(power_row).not.toContain('demo-keys')
+		expect(html).toContain(`${rows_html()}<button ${THEME_BUTTON_ID}`)
+		expect(keys_at).toBeGreaterThan(html.indexOf('id="theme-panel"'))
+		expect(html.slice(html.indexOf('id="board-menu"'))).not.toContain('demo-keys')
 	})
 })
