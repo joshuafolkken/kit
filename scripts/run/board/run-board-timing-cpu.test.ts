@@ -7,6 +7,8 @@ import { run_board_timing_cpu } from './run-board-timing-cpu'
 
 const TICK_CPU_MS = 12
 const TURN_CPU_MS = 3
+// The row of one tick that took `TICK_CPU_MS`.
+const TICK_ROW: [string, string] = ['tick cpu', 'max 12.0 · median 12.0 (n 1)']
 
 // A draw timer that runs the draw as it is, and the kinds it was asked to time.
 function passing(kinds: Array<DrawKind>): <T>(kind: DrawKind, draw: () => T) => T {
@@ -34,10 +36,7 @@ describe('run_board_timing_cpu.cpu_timed', () => {
 		})
 
 		expect(kinds).toStrictEqual(['tick', 'turn', 'base'])
-		expect(timed.rows()).toStrictEqual([
-			['tick cpu', 'max 12.0 · median 12.0 (n 1)'],
-			['turn cpu', 'max 3.0 · median 3.0 (n 1)'],
-		])
+		expect(timed.rows()).toStrictEqual([TICK_ROW, ['turn cpu', 'max 3.0 · median 3.0 (n 1)']])
 	})
 
 	it('says nothing, and times as it was, where no CPU time can be read', () => {
@@ -50,6 +49,20 @@ describe('run_board_timing_cpu.cpu_timed', () => {
 })
 
 describe('run_board_timing_cpu.cpu_timed — the draws kept', () => {
+	it('keeps a draw that throws, and throws on', () => {
+		const cpu = { ms: 0 }
+		const timed = run_board_timing_cpu.cpu_timed(passing([]), () => cpu.ms)
+		const failure = new Error('draw failed')
+
+		expect(() =>
+			timed.timer('tick', () => {
+				cpu.ms += TICK_CPU_MS
+				throw failure
+			}),
+		).toThrow(failure)
+		expect(timed.rows()).toStrictEqual([TICK_ROW])
+	})
+
 	it('keeps the latest draws only, however long the board is timed', () => {
 		const { HELD, KEEP } = run_board_timing_cpu
 		const cpu = { ms: 0 }
