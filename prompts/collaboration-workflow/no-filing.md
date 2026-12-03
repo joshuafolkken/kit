@@ -7,7 +7,7 @@
 - 調査 → 計画 → 起票計画によらず実行する。調査は `investigator`、制作は `producer` サブエージェントに渡し、主セッションは編集しない。コミット・マージなど共有状態への書き込みは明示の指示があるときだけ（`operating-rules.md` → "git-rules"。`producer` のチェックポイントは除く）。マージは「マージして」でだけ。案内文は `scope_line`
 - `producer` を渡す → `isolation: "worktree"`。編集先は `.claude/worktrees/<name>` だけ（`.claude/agents/producer.md`）。brief の定型部分 → `pnpm josh producer:brief <name>` の出力を使い、目的と調査の結論だけを足す
 - 依頼 → すぐ `producer` に渡す。仕上げ中のブランチには足さず、終わるまで待たせる（先端が動くと gate とレビューが無効）。ファイルが重ならない → 別の `producer` に同時でよい（同じ `wip/<name>`）。重なる・順序が要る → 1 体に来た順。途中の依頼も同じ基準。brief は 1 体が読むファイルの塊 1 つに絞る。仕上げの指摘と同じブランチの続き → 同じ `producer` に SendMessage で返す。新しい `producer` は文脈が尽きかけたときか、並行作業だけ
-- 「このセッションは起票せずに」 → 宣言（`scripts/hooks/no-filing-declaration.ts`。進捗は `PROGRESS_RULE`）
+- 「このセッションは起票せずに」「このセッションでは起票しない」 → 宣言（「起票しない方がいい？」は宣言にならない）（`scripts/hooks/no-filing-declaration.ts`。進捗は `PROGRESS_RULE`）
 - メインのチェックアウトに既存の変更（未追跡も） → `producer` を渡す前に変更ファイルを返信で示し、退避（コミット・移動・破棄）は利用者に頼む
 
 ## work-branches — 作業ブランチ
