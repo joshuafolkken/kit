@@ -134,6 +134,25 @@ pnpm josh run:board --serve 7373 --allow-host board.example.com   # the same, al
 
 <!-- /usage -->
 
+My life has been inspired by many films, games and other works, and I would like to pay my respects to them here. The works the themes are inspired by:
+
+| Theme    | Work                      | Medium            | Year |
+| -------- | ------------------------- | ----------------- | ---- |
+| `wopr`   | WarGames                  | film              | 1983 |
+| `trace`  | The Matrix                | film              | 1999 |
+| `flux`   | Back to the Future        | film              | 1985 |
+| `codec`  | Metal Gear Solid          | video game series | 1998 |
+| `nixie`  | Steins;Gate               | anime series      | 2011 |
+| `skynet` | Terminator                | film series       | 1984 |
+| `magi`   | Neon Genesis Evangelion   | anime             | 1995 |
+| `rk800`  | Detroit: Become Human     | video game        | 2018 |
+| `isac`   | Tom Clancy's The Division | video game series | 2016 |
+| `ghost`  | Ghost in the Shell        | anime             | 1995 |
+
+Each theme is an original theme inspired by its work; kit is not affiliated with, endorsed by or sponsored by the rights holders, and the titles and names belong to their respective owners.
+
+If a theme raises any concern, please let me know through [GitHub Issues](https://github.com/joshuafolkken/kit/issues) and I will address it promptly.
+
 The served board is an installable app named `josh-kit`: Chrome offers to install it and iOS adds it to the Home Screen, opening in its own window under the logo icon. Its PNG icons are drawn by the build beside the browser bundle (`pnpm build`); without them the tab shows the SVG favicon.
 
 - It installs only over HTTPS or from `localhost` / `127.0.0.1`; open it on a phone through a tunnel's HTTPS URL, not a LAN `http` address.
