@@ -130,6 +130,7 @@ pnpm josh run:board --serve 7373 --allow-host board.example.com   # the same, al
 - `--timing` — after the `--once` frame, or once a live board leaves its screen, writes how long each phase of the first frame took (ms). `--chat`, `--every` and `--frame` ignore it.
 - `--timing` — on a live board, adds each kind of draw's max and median, then its main-thread stalls of 200 ms or more: their count, and the longest ten each with its length, the loop's stage that held it (`redraw` or `turn`), the thread's CPU time within it (`cpu`), the GC within it and when it began (`at`, ms from the screen taken; `run-board-stall.ts`).
 - `--timing` — on a live board, `tick cpu` and `turn cpu` are the thread CPU time of a second’s redraw and of a frame between: max and median. A draw far above its CPU time waited on a loaded machine; one near it is the board’s own work.
+- `--timing` — on a live board, `sound preparer: modules loaded in` is the sound thread's load (time from its start, its CPU), and `sound prepared: <theme>` each theme's renders, CPU and time on that thread.
 - `--timing` — on a live board, `switch → frame` is each theme switch’s time to the end of its first frame: max and median, then the longest five (`switch N`) with the theme, the wait before that frame, its compose and the CPU time (`run-board-switch-mark.ts`). The worker’s start rows print on a board that left after its first frame too.
 - `--timing` — on a live board, `wake lag` is the stall probe’s lateness and `spin wake lag` each spinner wake’s past its due time: max, median and the wakes over 50 ms.
 - `--timing` — on a live terminal board, `tick draw` and `redraw view` include the worker thread’s draws of the second’s base; `redraw base` is its write on the board’s own thread.
@@ -209,11 +210,15 @@ Each is named by its definition and a digest of the code that renders it: an unc
 
 A live board shows a centered `◇ reading the board…` box, its cursor hidden, until its first frame: a terminal from taking the screen, a browser from the splash's dismissal. It and the `♪ preparing sound…` box show before a theme is loaded, so they are bold white in every theme. `board:replay` writes it in the first frame's beat, which covers it.
 
-A theme's first showing — the start or a switch — renders whatever of its sounds is missing under a centered `♪ preparing sound…` mark, in the same box; a row of a new length later renders in its own frame, unmarked.
+A live terminal board renders a theme's first-showing sounds on a thread of its own, never on its frame thread: once its first round is in and its sound switch is on, the thread looks at every theme, the shown one first, renders whatever the store lacks and ends. With every sound stored it renders nothing.
 
-The sounds every new row or progress length shares are kept in memory from a theme's first showing, and in the same store as one `<theme>-primed-<digest>.f64` entry of their samples: a first showing reads them back, and one whose entry is missing synthesizes them under the preparing mark. Preparing runs on the board's frame thread (moving it off: #9277).
+A theme's first showing — the start or a switch — whose sounds are missing asks that thread for the theme and shows a centered `♪ preparing sound…` mark, in the same box, without waiting: the theme's sounds are skipped, never played late, until the thread has them, and play from then on. A theme asked for again — the shown one moved to the front — is rendered once. The start waits for them under the loading box, at most 2 s, then starts under the mark. A showing the thread made ready asks it for an opening or ending whose length is new too, and skips that part meanwhile; a row of a new length renders in its own frame, unmarked. With the sound switch off nothing is prepared and no mark shows; switching it on is a first showing.
 
-A live terminal board prunes the files no board has used for 30 days as it starts; a served board prunes its browser's store the same way.
+A served board, and a board in a browser, render a showing's missing sounds on the frame thread under the mark.
+
+The sounds every new row or progress length shares are kept in memory from a theme's first showing, and in the same store as one `<theme>-primed-<digest>.f64` entry of their samples.
+
+A live terminal board prunes the files no board has used for 30 days as it starts, then the least recently used past 256 MB, never one used within the last day — every running board touches the files it plays at least daily, so two boards on different builds never delete each other's; a served board prunes its browser's store by age the same way.
 
 `/` opens demo mode; its footer ends dim on a recent second's stats: `62 fps · 27 drawn · frame 0.5 ms (max 5.0)`. A live terminal board reads them when it asks its worker for the next second's frame, so they show a second late.
 

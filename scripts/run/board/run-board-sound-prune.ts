@@ -14,7 +14,7 @@ import { run_board_sound_name } from './run-board-sound-name'
 // run off the thread, so the frames draw between them, and one start looks at no more than `MAX_FILES`
 // files.
 
-const { is_cache_file } = run_board_sound_name
+const { IN_USE_MS, is_cache_file } = run_board_sound_name
 const MAX_FILES = 5000
 // The most the cache keeps, in bytes: room for about ten builds' sounds.
 const MAX_BYTES = 256_000_000
@@ -72,9 +72,12 @@ async function kept_of(file: string): Promise<Kept | undefined> {
 
 // The files past `MAX_BYTES` once the most recently used are counted first: each build names every
 // sound anew and its board prepares every theme (`run-board-sound-prepare-thread.ts`), so an age alone
-// lets builds pile up. Several checkouts on different builds share the
-// directory; each board's start touches its own build's files, so the boards in use keep theirs.
-function over_budget(kept: ReadonlyArray<Kept>): Array<string> {
+// lets builds pile up. A file used within `IN_USE_MS` is never one of them: every running board,
+// whichever build it is on, touches each file it plays at least that often and trusts a file it
+// touched for that long unasked (`run-board-sound-store.ts` → `is_kept`), so no board loses a file in
+// the middle of its use, and two boards on different builds never delete each other's — the cache
+// runs over its budget by what the last day used instead.
+function over_budget(kept: ReadonlyArray<Kept>, now_ms: number, max_bytes: number): Array<string> {
 	const newest = kept.toSorted((left, right) => right.used_ms - left.used_ms)
 	let total = 0
 
@@ -82,7 +85,7 @@ function over_budget(kept: ReadonlyArray<Kept>): Array<string> {
 		.filter((entry) => {
 			total += entry.bytes
 
-			return total > MAX_BYTES
+			return total > max_bytes && entry.used_ms < now_ms - IN_USE_MS
 		})
 		.map((entry) => entry.file)
 }
@@ -99,12 +102,20 @@ async function removed(file: string): Promise<boolean> {
 
 // The stale cache files in `directory` deleted, then the least recently used past the size budget,
 // each by its own asynchronous calls; how many were.
-async function prune(directory = usage_state_path.sounds(), now_ms = Date.now()): Promise<number> {
+async function prune(
+	directory = usage_state_path.sounds(),
+	now_ms = Date.now(),
+	max_bytes = MAX_BYTES,
+): Promise<number> {
 	const files = await cache_files(directory)
 	const aged = await Promise.all(files.map(async (file) => await pruned(file, now_ms)))
 	const fresh = files.filter((_, index) => aged[index] !== true)
 	const left = await Promise.all(fresh.map(async (file) => await kept_of(file)))
-	const trimmed = over_budget(left.filter((entry) => entry !== undefined))
+	const trimmed = over_budget(
+		left.filter((entry) => entry !== undefined),
+		now_ms,
+		max_bytes,
+	)
 	const cut = await Promise.all(trimmed.map(async (file) => await removed(file)))
 
 	return [...aged, ...cut].filter(Boolean).length

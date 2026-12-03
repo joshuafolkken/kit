@@ -15,14 +15,47 @@ const OTHER = 'notes.txt'
 const UNNAMED = 'wopr-notice.wav'
 const FOLDER = 'old-0123456789ab.wav'
 
-// A file in `directory` last touched `age_days` before `NOW`.
-function made(directory: string, name: string, age_days: number): void {
+// A file in `directory` last touched `age_days` before `NOW`, `bytes` long.
+function made(directory: string, name: string, age_days: number, bytes = 1): void {
 	const file = path.join(directory, name)
 	const at = new Date(NOW - age_days * MS_PER_DAY)
 
-	writeFileSync(file, 'x')
+	writeFileSync(file, 'x'.repeat(bytes))
 	utimesSync(file, at, at)
 }
+
+// A cache file's name for `index`, its digest unique to it.
+function cached(index: number): string {
+	return `rk800-row-${String(index).padStart(12, '0')}.wav`
+}
+
+describe('run_board_sound_prune.prune — the size cap', () => {
+	const BYTES = 100
+
+	it('deletes the least recently used past the cap, newest kept first', async () => {
+		const directory = create_directory(PREFIX)
+
+		for (const index of [2, 3, 4, 5]) made(directory, cached(index), index, BYTES)
+
+		expect(await run_board_sound_prune.prune(directory, NOW, BYTES * 2)).toBe(2)
+		expect(new Set(readdirSync(directory))).toStrictEqual(new Set([cached(2), cached(3)]))
+	})
+
+	it('keeps every file used within a day, past the cap or not', async () => {
+		const directory = create_directory(PREFIX)
+		const in_use = [0.1, 0.5, 0.9]
+
+		for (const [index, age] of in_use.entries()) made(directory, cached(index), age, BYTES)
+		made(directory, cached(9), 3, BYTES)
+
+		expect(await run_board_sound_prune.prune(directory, NOW, BYTES)).toBe(1)
+		expect(readdirSync(directory)).toHaveLength(in_use.length)
+	})
+
+	it('caps the cache at 256 MB', () => {
+		expect(run_board_sound_prune.MAX_BYTES).toBe(256_000_000)
+	})
+})
 
 describe('run_board_sound_prune.prune', () => {
 	it('deletes cache files unused past the age and keeps the rest', async () => {

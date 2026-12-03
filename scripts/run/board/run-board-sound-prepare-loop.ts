@@ -104,11 +104,18 @@ async function idled(loop: Loop): Promise<void> {
 	})
 }
 
+// Whether the board has closed the thread: read afresh, as a message sets it between awaits.
+function is_closed(loop: Loop): boolean {
+	return loop.is_closed
+}
+
 // Jobs produced one at a time, a turn of the thread's loop between them so asks are read, until the
 // board closes the thread.
 async function step(loop: Loop): Promise<void> {
+	// A close that arrived between jobs ends the loop before it idles again; one that woke it, after.
+	if (is_closed(loop)) return
 	if (is_idle(loop.queue)) await idled(loop)
-	if (loop.is_closed) return
+	if (is_closed(loop)) return
 	const job = take(loop.queue)
 
 	if (job !== undefined) produced(loop, job)

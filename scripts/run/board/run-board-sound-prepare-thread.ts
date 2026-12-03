@@ -17,6 +17,7 @@ import type { BoardPorts } from './run-board-state'
 
 const WORKER_SCRIPT = 'scripts/run/board/run-board-sound-prepare-worker.ts'
 const PHASE_PREFIX = 'sound prepared: '
+const LOAD_PHASE = 'sound preparer: modules loaded in'
 
 // The themes the thread sweeps first: the shown one, then the saved one.
 interface PrepareStart {
@@ -37,8 +38,22 @@ function is_tally(value: unknown): value is Tally {
 	return typeof value === 'object' && value !== null && 'renders' in value && 'wall_ms' in value
 }
 
+// The thread's module load as a `--timing` row: its time from the thread's start, and its CPU.
+function is_load(value: unknown): value is { loaded_ms: number; cpu_ms: number } {
+	if (typeof value !== 'object' || value === null) return false
+	const { loaded_ms, cpu_ms } = value as Partial<Record<'loaded_ms' | 'cpu_ms', unknown>>
+
+	return typeof loaded_ms === 'number' && typeof cpu_ms === 'number'
+}
+
+function noted_load(value: unknown): void {
+	if (!is_load(value)) return
+	launch_timing.mark(`${LOAD_PHASE} (cpu ${value.cpu_ms.toFixed(0)})`, value.loaded_ms)
+}
+
 // Each theme's tally as a `--timing` row: renders, the thread's CPU and the wall time.
 function noted(value: unknown): void {
+	noted_load(value)
 	if (!is_tally(value)) return
 	const { theme, renders, cpu_ms, wall_ms } = value
 

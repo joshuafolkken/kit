@@ -140,8 +140,10 @@ function advanced(theme: Theme, voice: Voice, board: Warming, showing: Showing):
 }
 
 // The shown theme made ready: by the preparer where one renders for the board, else on this thread.
+// A probe (the mark's question, `run-board-spin.ts`) only notes what is missing: it asks nothing and
+// makes nothing ready.
 function settled(theme: Theme, voice: Voice, board: Warming, showing: Showing): void {
-	if (can_prepare()) {
+	if (can_prepare() && !run_board_sound_wav.is_probing()) {
 		advanced(theme, voice, board, showing)
 
 		return
@@ -196,7 +198,21 @@ function theme_of({ shown, voice, board, showing }: Context): Theme | undefined 
 
 // Whether the shown theme's showing waits on the preparer: the board shows the mark meanwhile.
 function is_waiting(context: Context): boolean {
-	return theme_of(context) !== undefined && context.showing.stage === 'asked'
+	const { showing } = context
+	const theme = theme_of(context)
+
+	return theme !== undefined && showing.theme === theme && showing.stage === 'asked'
+}
+
+// Whether the shown theme's showing is still to be made ready — the board asks, under a probe, whether
+// that would render on its thread and shows the mark first if so (`run-board-spin.ts`): a stored
+// showing's parts of a new length render there, marked, as on any day. A showing whose production
+// failed is not: it stays silent and unmarked until it is shown again.
+function is_first(context: Context): boolean {
+	const theme = context.shown()
+	const { showing } = context
+
+	return theme !== context.voice.warmed && !(showing.theme === theme && showing.stage === 'failed')
 }
 
 // Whether making the shown theme ready would render, or waits on the preparer, which it is asked of.
@@ -225,7 +241,7 @@ function readied(shown: Shown, voice: Voice, board: Warming): Readied {
 
 			if (theme !== undefined) settled(theme, voice, board, context.showing)
 		},
-		is_first_showing: () => !can_prepare() && shown() !== voice.warmed,
+		is_first_showing: () => is_first(context),
 		is_waiting: () => is_waiting(context),
 		until_ready: async () => {
 			if (is_waiting(context)) await context.showing.answered
