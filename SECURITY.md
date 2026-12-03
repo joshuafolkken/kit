@@ -47,6 +47,7 @@ The `files` field of `package.json` decides what the published `@joshuafolkken/k
 - `templates/` — the templates `josh init` and `josh sync` write from.
 - `.vscode/`, `.gitattributes`, `.prettierignore`, `pnpm-workspace.yaml` — editor, Git and package-manager settings.
 - `CODE_OF_CONDUCT.md`, `SECURITY.md` — community files.
+- `THIRD-PARTY-NOTICES` — the licenses of the third-party packages the published code bundles or serves to a browser. A text file; nothing runs it.
 
 ## Installing safe-chain
 

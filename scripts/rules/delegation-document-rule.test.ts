@@ -214,12 +214,17 @@ describe.each(RULE_DOCS)('%s — carries the pre-implementation reading rule', (
 		expect(unwrapped.toLowerCase()).toContain(THRESHOLD_SENTENCE)
 	})
 
-	it.each(['never the file text', 'probe script', 'it is not `survey`, and it is not `diagnosis`'])(
+	it.each(['probe script', 'it is not `survey`, and it is not `diagnosis`'])(
 		CARRIES_CASE,
 		(marker) => {
 			expect(unwrapped.toLowerCase()).toContain(marker.toLowerCase())
 		},
 	)
+
+	// delegation.md says "never file text", the command reference "never the file text".
+	it('says the unit returns no file text', () => {
+		expect(unwrapped.toLowerCase()).toMatch(/never (?:the )?file text/u)
+	})
 
 	// The verdict command prints the verifier, so a document that named it as the source of the count
 	// sends an agent to a call that answers without one — and back to judging the count.
