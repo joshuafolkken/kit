@@ -20,4 +20,10 @@ describe('run_board_serve_controls_style', () => {
 	it('makes every button a 44 px target', () => {
 		expect(CONTROLS_STYLE).toMatch(/#controls button \{[^}]*min-width: 44px; height: 44px;/u)
 	})
+
+	it('sizes the power glyph to the menu text beside its word', () => {
+		expect(CONTROLS_STYLE).toContain(
+			'#power-item svg { display: inline-block; width: 18px; height: 18px; margin-right: 4px; vertical-align: -3px; }',
+		)
+	})
 })

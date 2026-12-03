@@ -228,7 +228,21 @@ describe('run_board_serve_controls — the themes pinned open', () => {
 		expect(is_shown(theme_item(root, 'none'))).toBe(true)
 		expect(KEYS.every((key) => is_shown(key_button(root, key)))).toBe(true)
 	})
+})
 
+describe('run_board_serve_controls — the themes pinned open outside demo mode', () => {
+	it('hides the play keys in the pinned themes outside demo mode', () => {
+		const { root, controls } = pinned()
+
+		controls.state({ demo: true })
+		controls.state({ demo: false })
+
+		expect(is_shown(by_id(root, THEME_BUTTON))).toBe(true)
+		expect(KEYS.some((key) => is_shown(key_button(root, key)))).toBe(false)
+	})
+})
+
+describe('run_board_serve_controls — picking in the pinned themes', () => {
 	it('sends a picked theme and demo mode and stays open, a touch outside included', () => {
 		const { root, sent, raise } = pinned()
 
