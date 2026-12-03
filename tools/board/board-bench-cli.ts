@@ -120,19 +120,19 @@ function heading(options: BenchOptions): string {
 	return `board:bench ${size} · ${String(counts.frames)} frames a scene · load ${load} · CPU ms median/max`
 }
 
-// The switch to every theme `switches` times over, after a warm round untimed.
-function switches(options: BenchOptions, hash: Hash): Stages {
-	const stages: Stages = new Map()
+// The switch to every theme: the first, each theme built for the first time in the process as a
+// theme's first showing builds it, then `switches` times over.
+function switches(options: BenchOptions, hash: Hash): { first: Stages; again: Stages } {
+	const first: Stages = new Map()
+	const again: Stages = new Map()
 	const bench: Bench = { board: options.board, frames: 0, hash }
-	const rounds = Array.from({ length: options.counts.switches }, () => stages)
-	const warm: Stages = new Map()
-	const all = [warm, ...rounds]
+	const rounds = Array.from({ length: options.counts.switches }, () => again)
 
-	for (const into of all) {
+	for (const into of [first, ...rounds]) {
 		for (const theme of options.themes) board_bench_theme.switched(into, bench, theme)
 	}
 
-	return stages
+	return { first, again }
 }
 
 // Every theme's turns run a few frames a scene untimed, so the first theme timed pays no warm-up.
@@ -165,11 +165,13 @@ function bench_lines(options: BenchOptions): Array<string> {
 	const tick_hash = createHash('sha256')
 	const tick = board_bench_tick.ticks(tick_hash, options.board, undefined, options.counts.ticks)
 	const lines = [heading(options)]
+	const switched = switches(options, frames_hash)
 	const turns = theme_turns(options, frames_hash, lines)
 
 	lines.push(
 		line_of('turn all', turns),
-		line_of('switch', switches(options, frames_hash)),
+		line_of('switch first', switched.first),
+		line_of('switch', switched.again),
 		line_of('tick idle', tick.idle),
 		line_of('tick change', tick.changed),
 		`hash frames    ${frames_hash.digest('hex')}`,
