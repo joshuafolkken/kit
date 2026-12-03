@@ -12,6 +12,13 @@ import { notices_graph } from './notices-graph'
 
 const REPOSITORY_ROOT = path.join(import.meta.dirname, '..', '..')
 const { license_of } = notices_entry
+// The npm packages the served board's browser bundle may carry: the text measuring the view draws with.
+const BROWSER_BUNDLE_ALLOWED: ReadonlySet<string> = new Set([
+	'ansi-regex',
+	'get-east-asian-width',
+	'string-width',
+	'strip-ansi',
+])
 // The browser bundle's packages, built once for the suite (`notices-browser.ts`).
 const BUNDLED = notices_browser.bundled_keys(
 	REPOSITORY_ROOT,
@@ -45,6 +52,18 @@ describe('THIRD-PARTY-NOTICES', () => {
 		const browser = keys_with(notices.REASONS.browser)
 
 		expect([...BUNDLED].filter((key) => !browser.has(key))).toStrictEqual([])
+	})
+
+	// joshuafolkken/kit#9377: a terminal package once reached the browser through a board module that
+	// borrowed one value of it; the bundle carries only the packages the view draws with.
+	it('bundles for the browser only the packages BROWSER_BUNDLE_ALLOWED names', () => {
+		const names = [...BUNDLED].map((key) => key.slice(0, key.lastIndexOf('@')))
+
+		expect(
+			names.filter((name) => !BROWSER_BUNDLE_ALLOWED.has(name)),
+			'The served board’s browser bundle carries a package not declared for it. Keep it out — move ' +
+				'what the view needs into a light board module — or declare it here.',
+		).toStrictEqual([])
 	})
 
 	it('lists every package inlined into the commands and hooks as an inlined dependency', () => {

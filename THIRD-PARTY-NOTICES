@@ -296,7 +296,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 @cacheable/memory@2.2.0
 License: MIT
 Repository: git+https://github.com/jaredwray/cacheable.git
-Listed as: dependency (installed with the package); sent to the browser by run:board --serve
+Listed as: dependency (installed with the package)
 --------------------------------------------------------------------------------
 [LICENSE]
 
@@ -324,7 +324,7 @@ DEALINGS IN THE SOFTWARE.
 @cacheable/utils@2.5.0
 License: MIT
 Repository: git+https://github.com/jaredwray/cacheable.git
-Listed as: dependency (installed with the package); sent to the browser by run:board --serve
+Listed as: dependency (installed with the package)
 --------------------------------------------------------------------------------
 [LICENSE]
 
@@ -3010,7 +3010,7 @@ SOFTWARE.
 License: MIT
 Repository: git+https://github.com/jaredwray/keyv.git
 Homepage: https://github.com/jaredwray/keyv
-Listed as: dependency (installed with the package); sent to the browser by run:board --serve
+Listed as: dependency (installed with the package)
 --------------------------------------------------------------------------------
 [LICENSE]
 
@@ -4939,7 +4939,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 cli-spinners@3.4.0
 License: MIT
 Repository: sindresorhus/cli-spinners
-Listed as: dependency (installed with the package); sent to the browser by run:board --serve
+Listed as: dependency (installed with the package)
 --------------------------------------------------------------------------------
 [license]
 
@@ -6752,7 +6752,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 hashery@1.5.1
 License: MIT
 Repository: https://github.com/jaredwray/hashery.git
-Listed as: dependency (installed with the package); sent to the browser by run:board --serve
+Listed as: dependency (installed with the package)
 --------------------------------------------------------------------------------
 [LICENSE]
 
@@ -6783,7 +6783,7 @@ hookified@1.15.1
 License: MIT
 Repository: git+https://github.com/jaredwray/hookified.git
 Homepage: https://github.com/jaredwray/hookified#readme
-Listed as: dependency (installed with the package); sent to the browser by run:board --serve
+Listed as: dependency (installed with the package)
 --------------------------------------------------------------------------------
 [LICENSE]
 
@@ -7717,7 +7717,7 @@ keyv@5.6.0
 License: MIT
 Repository: git+https://github.com/jaredwray/keyv.git
 Homepage: https://github.com/jaredwray/keyv
-Listed as: dependency (installed with the package); sent to the browser by run:board --serve
+Listed as: dependency (installed with the package)
 --------------------------------------------------------------------------------
 [LICENSE]
 
