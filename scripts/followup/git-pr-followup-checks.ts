@@ -224,7 +224,7 @@ async function run_checks(input: RunChecksInput): Promise<PrStateSnapshot> {
 		return await wait_with_reruns(input)
 	} catch (error) {
 		if (!(error instanceof NoRunsError)) throw error
-		await followup_no_runs.push_new_commit(error)
+		await followup_no_runs.push_new_commit(error, input.branch_name)
 
 		return await wait_with_reruns(input)
 	}

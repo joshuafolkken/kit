@@ -84,6 +84,17 @@ describe('git_pr_checks_no_runs.guard_fetcher', () => {
 	})
 })
 
+describe('git_pr_checks_no_runs.release_head', () => {
+	it('no longer watches a head a pushed commit replaced', async () => {
+		exec_gh_api.mockResolvedValue(runs(0))
+
+		await read_at(START)
+		git_pr_checks_no_runs.release_head(HEAD)
+		await expect(read_at(START + NO_RUNS_GRACE_MS)).resolves.toBeDefined()
+		expect(exec_gh_api).toHaveBeenCalledOnce()
+	})
+})
+
 describe('git_pr_checks_no_runs.guard_fetcher — when it reads nothing', () => {
 	it('reads nothing while the pull request is CLEAN or no required check is absent', async () => {
 		await read_at(START, make_pr_snapshot({ head_sha: HEAD, merge_state_status: 'BLOCKED' }))

@@ -51,18 +51,26 @@ async function read_run_count(head_sha: string): Promise<number | undefined> {
 	}
 }
 
-// The heads a run was seen on, and when each other head was first read with none.
-const heads_with_runs = new Set<string>()
+// The heads no longer watched — a run was seen on it, or a new head replaced it — and when each other
+// head was first read with none.
+const settled_heads = new Set<string>()
 const first_runless_at = new Map<string, number>()
 
 function forget_no_runs(): void {
-	heads_with_runs.clear()
+	settled_heads.clear()
 	first_runless_at.clear()
+}
+
+// A head replaced by a pushed commit: a read that still returns it while GitHub moves the pull
+// request's head must not end the next wait on the old head's spent grace.
+function release_head(head_sha: string): void {
+	first_runless_at.delete(head_sha)
+	settled_heads.add(head_sha)
 }
 
 function is_watched(snapshot: PrStateSnapshot, head_sha: string): boolean {
 	const is_answered = snapshot.merge_state_status === MERGE_STATE_CLEAN
-	if (is_answered || heads_with_runs.has(head_sha)) return false
+	if (is_answered || settled_heads.has(head_sha)) return false
 
 	return absent_required(snapshot, REQUIRED_CHECKS).length > 0
 }
@@ -79,7 +87,7 @@ function has_outlasted_grace(head_sha: string, now: number): boolean {
 function is_runless(head_sha: string, count: number | undefined, now: number): boolean {
 	if (count === undefined) return false
 	if (count === 0) return has_outlasted_grace(head_sha, now)
-	heads_with_runs.add(head_sha)
+	settled_heads.add(head_sha)
 
 	return false
 }
@@ -110,6 +118,7 @@ const git_pr_checks_no_runs = {
 	forget_no_runs,
 	guard_fetcher,
 	is_no_runs_cause,
+	release_head,
 }
 
 export { git_pr_checks_no_runs, NO_RUNS_GRACE_MS, NoRunsError }

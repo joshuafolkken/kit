@@ -87,7 +87,7 @@ describe('run_checks — a head with no pull_request run', () => {
 		wait.mockRejectedValueOnce(no_runs).mockResolvedValueOnce(SNAPSHOT)
 
 		await expect(run()).resolves.toStrictEqual(SNAPSHOT)
-		expect(push_new_commit).toHaveBeenCalledExactlyOnceWith(no_runs)
+		expect(push_new_commit).toHaveBeenCalledExactlyOnceWith(no_runs, BRANCH_NAME)
 	})
 
 	it('rethrows NoRunsError when the new head has no run either, after one push', async () => {
