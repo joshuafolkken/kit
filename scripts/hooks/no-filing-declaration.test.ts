@@ -82,12 +82,24 @@ describe('no-filing declaration — the phrase', () => {
 	it.each([
 		['the canonical phrase', `${DECLARE}実装して`],
 		['the particle variant', `${VARIANT}実装して`],
+		['the plain form', 'このセッションは起票しない'],
+		['the plain particle variant', 'このセッションでは起票しない'],
 	])('declares from %s', (_name, prompt) => {
 		const transcript_path = session()
 
 		expect(update(submitted(transcript_path, prompt))).toBe(prompt)
 		expect(is_declared(transcript_path)).toBe(true)
 	})
+
+	it.each(['起票しない方がいい？', 'このセッションでは起票しない方がいい？'])(
+		'does not declare from the question %s',
+		(prompt) => {
+			const transcript_path = session()
+
+			expect(update(submitted(transcript_path, prompt))).toBeUndefined()
+			expect(is_declared(transcript_path)).toBe(false)
+		},
+	)
 })
 
 describe('no-filing declaration — its life', () => {

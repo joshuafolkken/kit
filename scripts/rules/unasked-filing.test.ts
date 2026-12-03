@@ -176,6 +176,13 @@ describe('unasked_filing — a negated filing phrase', () => {
 		expect(unasked_filing.is_no_filing(content)).toBe(true)
 	})
 
+	it.each(['起票しない方がいい？', 'このセッションでは起票しない方がいい？'])(
+		'grants nothing for the question %s',
+		(content) => {
+			expect(unasked_filing.is_no_filing(content)).toBe(false)
+		},
+	)
+
 	it('stands down when a positive instruction remains beside the negated one', () => {
 		expect(is_satisfied('A は起票せず、B は起票して')).toBe(true)
 	})
