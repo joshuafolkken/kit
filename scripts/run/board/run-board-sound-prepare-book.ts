@@ -135,10 +135,12 @@ function gone(link: Link): void {
 	for (const theme of book.entries.keys()) moved(theme, 'gone')
 }
 
-// The preparer's code names its sounds by another sources digest than the board's (a source file
-// changed on disk since the board started): it wrote nothing, and the board drops it for good, so
-// every showing renders on the board's own thread as a board with no preparer does.
+// The current preparer cannot serve the board: its code names its sounds by another sources digest
+// than the board's (a source file changed on disk since the board started), or its thread could not
+// run (`run-board-sound-prepare-thread.ts` → `listened`). It wrote nothing, and the board drops it for
+// good, so every showing renders on the board's own thread as a board with no preparer does.
 function dropped(link: Link): void {
+	if (link !== book.link) return
 	book.start = undefined
 	gone(link)
 }
@@ -202,6 +204,7 @@ function reset(): void {
 const run_board_sound_prepare_book = {
 	ask,
 	can_prepare,
+	dropped,
 	gone,
 	heard,
 	is_empty,

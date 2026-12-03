@@ -6,6 +6,7 @@ import { run_board_sound_name } from './run-board-sound-name'
 import { run_board_sound_player } from './run-board-sound-player'
 import { run_board_sound_prepare } from './run-board-sound-prepare'
 import { run_board_sound_prepare_book, type Link } from './run-board-sound-prepare-book'
+import { run_board_sound_prepare_thread } from './run-board-sound-prepare-thread'
 import { run_board_sound_showing, type Voice } from './run-board-sound-showing'
 import { run_board_sound_store } from './run-board-sound-store'
 import { run_board_sound_wav, type SampledSound } from './run-board-sound-wav'
@@ -96,8 +97,18 @@ function pruned_since(): void {
 	vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 2 * run_board_sound_name.IN_USE_MS)
 }
 
+// The preparer's answer for the first theme — done, though its tone is still missing — and the
+// showing warmed over several frames after it.
+async function answered_ready(preparer: Preparer, board: Switched['board']): Promise<void> {
+	book.heard(preparer.link, { theme: THEMES_SHOWN.first, event: 'start' })
+	book.heard(preparer.link, { theme: THEMES_SHOWN.first, event: 'done', renders: 0 })
+	await board.until_ready()
+
+	for (let frame = 0; frame < 3; frame += 1) board.warm_theme()
+}
+
 describe('run_board_sound_showing — a stored theme pruned since the board last used it', () => {
-	it('asks the preparer for it and renders nothing on the board’s thread', () => {
+	it('asks the preparer for it once and renders nothing on the board’s thread', async () => {
 		const preparer = offered()
 		const { theme, board } = switched_away(preparer)
 		const renders = run_board_sound_wav.render_count()
@@ -108,28 +119,48 @@ describe('run_board_sound_showing — a stored theme pruned since the board last
 
 		expect([board.is_waiting(), preparer.posted.length]).toStrictEqual([true, 1])
 		expect(run_board_sound_wav.render_count()).toBe(renders)
+		await answered_ready(preparer, board)
+		expect([board.is_waiting(), preparer.posted.length]).toStrictEqual([false, 1])
 	})
 })
 
-describe('run_board_sound_showing — a preparer running other code', () => {
-	it('is dropped, and the showing renders on the board’s thread under the mark', async () => {
-		const preparer = offered()
-		const board = shown_board({ value: THEMES_SHOWN.first })
-		const renders = run_board_sound_wav.render_count()
+// A thread that errors as soon as the board listens to it: one whose modules could not load.
+function failed_to_load(link: Link): void {
+	run_board_sound_prepare_thread.listened(
+		{
+			on: (event, listener) => {
+				if (event === 'error') listener(new Error('ERR_MODULE_NOT_FOUND'))
+			},
+		},
+		link,
+	)
+}
 
-		board.warm_theme()
-		book.heard(preparer.link, { mismatch: true })
-		await board.until_ready()
+describe('run_board_sound_showing — a preparer that cannot serve the board', () => {
+	it.each<[string, (link: Link) => void]>([
+		['running other code', (link) => book.heard(link, { mismatch: true })],
+		['whose thread could not run', failed_to_load],
+	])(
+		'%s is dropped, and the showing renders on the board’s thread under the mark',
+		async (_name, ended) => {
+			const preparer = offered()
+			const board = shown_board({ value: THEMES_SHOWN.first })
+			const renders = run_board_sound_wav.render_count()
 
-		expect([book.can_prepare(), board.is_first_showing(), board.preparing()]).toStrictEqual([
-			false,
-			true,
-			true,
-		])
-		board.warm_theme()
-		expect([run_board_sound_wav.render_count() - renders, board.is_first_showing()]).toStrictEqual([
-			1,
-			false,
-		])
-	})
+			board.warm_theme()
+			ended(preparer.link)
+			await board.until_ready()
+
+			expect([book.can_prepare(), board.is_first_showing(), board.preparing()]).toStrictEqual([
+				false,
+				true,
+				true,
+			])
+			board.warm_theme()
+			expect([
+				run_board_sound_wav.render_count() - renders,
+				board.is_first_showing(),
+			]).toStrictEqual([1, false])
+		},
+	)
 })

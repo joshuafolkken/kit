@@ -2,10 +2,12 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { Worker } from 'node:worker_threads'
 import { COMMAND_MAP } from '#scripts/josh/josh-command-map'
 import { josh_in_process } from '#scripts/josh/josh-in-process'
 import { josh_logic } from '#scripts/josh/josh-logic'
 import { run_board_sound_prepare_thread } from '#scripts/run/board/run-board-sound-prepare-thread'
+import { run_board_sound_sources } from '#scripts/run/board/run-board-sound-sources'
 import { run_board_worker_entry } from '#scripts/run/board/run-board-worker-entry'
 import { cost_audit_read_pool } from '#tools/cost-audit/cost-audit-read-pool'
 import { temporary_directory } from '#tools/test/temporary-directory'
@@ -59,6 +61,27 @@ function bundle_of(script: string): string {
 	const name = path.basename(josh_in_process.bundled_script_path(PACKAGE_DIR, script))
 
 	return path.join(out_directory, name)
+}
+
+const config_directory = temporary_directory()
+
+// The first move — a production's start, or a digest mismatch — the built preparer at `bundle` tells,
+// run as a thread on this code's sources digest over an empty store; the thread is ended there.
+async function first_move(bundle: string): Promise<unknown> {
+	const worker = new Worker(pathToFileURL(bundle), {
+		workerData: { first: [], digest: run_board_sound_sources.digest() },
+		env: { ...process.env, CLAUDE_CONFIG_DIR: config_directory('josh-built-preparer-') },
+	})
+	const move = await new Promise<unknown>((resolve, reject) => {
+		worker.on('message', (value: Record<string, unknown>) => {
+			if ('event' in value || 'mismatch' in value) resolve(value)
+		})
+		worker.on('error', reject)
+	})
+
+	await worker.terminate()
+
+	return move
 }
 
 // Launched the way `dist/josh.js` launches it (`josh-in-process.ts`): `argv[1]` names the source
@@ -161,6 +184,14 @@ describe('the live board worker is pre-built', () => {
 
 		expect(existsSync(bundle)).toBe(true)
 		expect([result.status, result.stderr]).toStrictEqual([0, ''])
+	})
+
+	// A consumer's board uses its preparer only where both name sounds by one sources digest: the built
+	// thread, given the digest this code computes, starts its first production rather than a mismatch.
+	it('runs the built sound preparer as a thread on the board’s sources digest', async () => {
+		const first = await first_move(bundle_of(run_board_sound_prepare_thread.WORKER_SCRIPT))
+
+		expect(first).toMatchObject({ event: 'start' })
 	})
 
 	it('reads as bundled inside the build, and as source here', () => {

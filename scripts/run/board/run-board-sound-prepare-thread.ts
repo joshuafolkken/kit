@@ -76,9 +76,36 @@ function link_of(worker: Worker): Link {
 	}
 }
 
+// The thread's events the board listens to.
+interface Listened {
+	on: (event: 'message' | 'error' | 'exit', listener: (value: unknown) => void) => unknown
+}
+
+// `worker`'s events heard by the board's book as `link`'s. A thread that could not run — an uncaught
+// error, or an end before its first message, which it posts once its modules are loaded (a module
+// not installed yet after a pull) — is dropped for good, so the board renders on its own thread as a
+// board with no preparer; one that ran and ended fails only what it still held, and the next ask starts
+// another. A production that fails on a running thread is its `fail` message: that entry alone fails.
+function listened(worker: Listened, link: Link): void {
+	const book = run_board_sound_prepare_book
+	const state = { has_run: false }
+
+	worker.on('message', (value) => {
+		state.has_run = true
+		noted(value)
+		book.heard(link, value)
+	})
+	worker.on('error', () => {
+		book.dropped(link)
+	})
+	worker.on('exit', () => {
+		if (state.has_run) book.gone(link)
+		else book.dropped(link)
+	})
+}
+
 // The thread started and let go, given the board's sources digest (it writes nothing under another),
-// its messages heard by the board's book as its own link's; its end, whatever the cause, fails what it
-// still held while it is the board's current preparer.
+// its events heard by the board's book (`listened`).
 function spawn({ first }: PrepareStart): Link {
 	const launch = thread_entry.launch_of(WORKER_SCRIPT, bundle_flag.is_bundled(), process.execArgv)
 	const digest = run_board_sound_wav.digest()
@@ -88,16 +115,7 @@ function spawn({ first }: PrepareStart): Link {
 	})
 	const link = link_of(worker)
 
-	worker.on('message', (value: unknown) => {
-		noted(value)
-		run_board_sound_prepare_book.heard(link, value)
-	})
-	worker.on('error', () => {
-		run_board_sound_prepare_book.gone(link)
-	})
-	worker.on('exit', () => {
-		run_board_sound_prepare_book.gone(link)
-	})
+	listened(worker, link)
 	worker.unref()
 
 	return link
@@ -128,6 +146,6 @@ function prepared_ports(
 	}
 }
 
-const run_board_sound_prepare_thread = { WORKER_SCRIPT, prepared_ports }
+const run_board_sound_prepare_thread = { WORKER_SCRIPT, listened, prepared_ports }
 
 export { run_board_sound_prepare_thread }
