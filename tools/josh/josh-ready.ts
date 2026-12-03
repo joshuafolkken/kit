@@ -28,11 +28,16 @@ const STILL_STALE_NOTICE =
 type Rebuild = (package_directory: string) => void
 
 function rebuild_from_source(package_directory: string): void {
-	const tsx = path.join(package_directory, 'node_modules', '.bin', 'tsx')
-	const { status } = spawnSync(tsx, [path.join(package_directory, 'scripts/build/build.ts')], {
-		cwd: package_directory,
-		stdio: ['ignore', STDERR_FD, 'inherit'],
-	})
+	// tsx is found by Node's resolution, not a `.bin` shim: a `.claude/worktrees/` work tree has no
+	// `node_modules` of its own, and Node finds the checkout's above it (joshuafolkken/kit#9369).
+	const { status } = spawnSync(
+		process.execPath,
+		['--import', 'tsx', path.join(package_directory, 'scripts/build/build.ts')],
+		{
+			cwd: package_directory,
+			stdio: ['ignore', STDERR_FD, 'inherit'],
+		},
+	)
 	if (status !== 0) throw new Error(`build exited with ${String(status)}`)
 }
 

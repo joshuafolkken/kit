@@ -11,7 +11,9 @@ kit's `pnpm josh` script starts `tools/josh/josh-ready.ts` under plain node. The
 `hook_bundle_stamp.is_fresh` with `run-hook.sh`'s launcher and checks both `dist/` and
 `dist/commands/`. Each build records the bytes it bundled, its toolchain inputs and emitted files.
 A fresh build runs `dist/josh.js` with no TS loader. Missing inputs or outputs and edited inputs
-rebuild `dist/` first — `pnpm build`, its progress on stderr — and then run the new `dist/josh.js`, so
+rebuild `dist/` first — `pnpm build`, its progress on stderr, started as `node --import tsx` so
+tsx resolves through Node and a `.claude/worktrees/` work tree without `node_modules` still builds
+(joshuafolkken/kit#9369) — and then run the new `dist/josh.js`, so
 a command never runs a bundle older than the source (joshuafolkken/kit#6769). A lock beside
 `dist/commands/` keeps concurrent launches to one build; the others wait for it. Only a failed
 build, or a source edited during the build, selects the source dispatcher, registering tsx in the
