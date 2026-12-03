@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_data } from './run-board-data'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_gather, type GatherState } from './run-board-gather'
+import { run_board_gather_listen } from './run-board-gather-listen'
 import { run_board_gather_loop } from './run-board-gather-loop'
 import {
 	run_board_gather_thread,
@@ -12,6 +13,7 @@ import {
 	type Seed,
 } from './run-board-gather-thread'
 import { run_board_saved_state } from './run-board-saved-state'
+import { run_board_timing } from './run-board-timing'
 
 // The worker's rounds as its entry runs them (`run-board-gather-worker.ts`), with no reads taken: the
 // round itself, the saved state and the drawer are stood in for, and only what is posted is read.
@@ -55,6 +57,9 @@ const ROUND_POST: GatherPost = run_board_gather_thread.post_of(
 const SAVED_POST: GatherPost = { read: ROUND_POST.read, data: ROUND_POST.data }
 const SAVED_SEED: Seed = { data: run_board_data.posted(FIRST_ROUND.data), carried: undefined }
 const channels: Array<MessageChannel> = []
+// The worker entry's own start marks (`run-board-gather-worker.ts`), taken here as it takes them.
+const ENTRY_ROW = 'worker: entry at'
+const LOADED_ROW = 'worker: modules loaded at'
 
 // A round that takes its phases and posts them, then waits for good: one round per case.
 function one_round(): void {
@@ -82,6 +87,21 @@ async function first_posts(given: unknown, count: number): Promise<Array<unknown
 	})
 
 	return posted
+}
+
+// The rows of `run:board --timing` a board prints once its listener took `post` alone.
+async function board_report_after(post: unknown): Promise<Array<string>> {
+	const worker = { on: vi.fn(), unref: vi.fn() }
+	const taken = run_board_gather_listen.listening(worker, Date.now, undefined)
+	const [, on_message] = worker.on.mock.calls.find(([event]) => event === 'message') ?? []
+
+	on_message?.(post)
+	await taken()
+
+	return run_board_timing
+		.report()
+		.split('\n')
+		.map((line) => line.trim().split(/\s{2,}/u, 1)[0] ?? '')
 }
 
 afterEach(() => {
@@ -115,7 +135,7 @@ describe('run_board_gather_loop.gather_forever', () => {
 
 		const posted = await first_posts({ seed: undefined }, 2)
 
-		expect(posted[0]).toStrictEqual(SAVED_POST)
+		expect(posted[0]).toStrictEqual({ ...SAVED_POST, phases: expect.any(Array) })
 		expect(posted[1]).toHaveProperty('phases')
 		expect(run_board_gather_thread.first_round).toHaveBeenCalledWith(SAVED_SEED)
 	})
@@ -127,5 +147,29 @@ describe('run_board_gather_loop.gather_forever', () => {
 
 		expect(run_board_saved_state.opening).not.toHaveBeenCalled()
 		expect(run_board_gather_thread.first_round).toHaveBeenCalledWith(SAVED_SEED)
+	})
+})
+
+describe('the worker start rows of run:board --timing', () => {
+	// A board that ends right after its first frame took the saved round alone: the worker's start rows
+	// reach `run:board --timing` with it, read by the board's own listener as any round's are.
+	it('carries the worker’s start rows on the saved round, to a board that takes no other', async () => {
+		launch_timing.clear()
+		launch_timing.mark_at(ENTRY_ROW)
+		launch_timing.mark_at(LOADED_ROW)
+		vi.mocked(run_board_gather_thread.gather_round).mockImplementation(
+			async (state) => await new Promise<RoundState>(() => state),
+		)
+		vi.mocked(run_board_saved_state.opening).mockResolvedValue({
+			post: SAVED_POST,
+			seed: SAVED_SEED,
+		})
+
+		const [saved] = await first_posts({ seed: undefined }, 1)
+
+		launch_timing.clear()
+		expect(await board_report_after(saved)).toStrictEqual(
+			expect.arrayContaining([ENTRY_ROW, LOADED_ROW, FIRST_POST_PHASE]),
+		)
 	})
 })
