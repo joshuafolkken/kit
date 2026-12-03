@@ -1,6 +1,9 @@
 import { constants, copyFileSync, lstatSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { durable_state_cap } from '#scripts/josh/durable-state-cap'
+import { durable_state_root } from '#scripts/josh/durable-state-root'
 import { stamp_file } from '#scripts/josh/stamp-file'
+import { lane_state_record } from '#scripts/lane/lane-state-record'
 
 // The two upkeep jobs of the durable run-state directory (`durable-state.ts`), each run at most once
 // per process per directory rather than on every record lookup.
@@ -17,6 +20,9 @@ import { stamp_file } from '#scripts/josh/stamp-file'
 // reboots, and a log is the only record here that grows without an owner ending it. A note — the
 // investigator's saved conclusion — goes the same way: every path that ends its issue without the
 // ship's removal would otherwise hand a reopened run stale citations (joshuafolkken/kit#6153).
+// **An open lane's dispatch log stays at any age** — a lane parked for two weeks is still the board's
+// to read — and the wake log, which every wake writes, is cut at a size instead (`durable-state-cap.ts`,
+// joshuafolkken/kit#9358).
 
 const COPIED_MARKER = '.legacy-copied'
 const MARKER_MODE = 0o600
@@ -29,6 +35,17 @@ const NOTE_SUFFIX = '.md'
 const RECORD_SUFFIXES = ['.json', '.jsonl', LOG_SUFFIX, NOTE_SUFFIX] as const
 // The records pruned once they have not been written for the retention.
 const PRUNED_SUFFIXES = [LOG_SUFFIX, NOTE_SUFFIX] as const
+const { LANE_DISPATCH, LANE_STATE, WAKE_LOG } = durable_state_root.PREFIX
+// `josh-lane-state-<key>-<issue>.json` and `josh-lane-dispatch-<issue>-<key>.log`.
+const STATE_ISSUE_PATTERN = /-(\d+)\.json$/u
+const LEADING_ISSUE_PATTERN = /^(\d+)-/u
+const ENDED_STATE = 'ended'
+
+interface PruneContext {
+	readonly directory: string
+	readonly now_ms: number
+	readonly records: ReadonlyMap<string, ReadonlyArray<string>>
+}
 
 function is_record_name(name: string, prefixes: ReadonlyArray<string>): boolean {
 	const has_prefix = prefixes.some((prefix) => name.startsWith(prefix))
@@ -85,12 +102,67 @@ function is_stale(target: string, now_ms: number): boolean {
 	return age_ms > LOG_RETENTION_DAYS * DAY_MS && stamp_file.is_own_regular_file(target)
 }
 
-function prune_log(target: string, now_ms: number): void {
+function prune_log(target: string, now_ms: number, is_kept: () => boolean = () => false): void {
 	try {
-		if (is_stale(target, now_ms)) rmSync(target, { force: true })
+		if (is_stale(target, now_ms) && !is_kept()) rmSync(target, { force: true })
 	} catch {
 		// Gone already, or not ours to remove.
 	}
+}
+
+function is_pruned_name(name: string, prefixes: ReadonlyArray<string>): boolean {
+	const is_pruned = PRUNED_SUFFIXES.some((suffix) => name.endsWith(suffix))
+
+	return is_pruned && is_record_name(name, prefixes)
+}
+
+function state_issue(name: string): string | undefined {
+	if (!name.startsWith(LANE_STATE)) return undefined
+
+	return STATE_ISSUE_PATTERN.exec(name)?.[1]
+}
+
+function dispatch_issue(name: string): string | undefined {
+	if (!name.startsWith(LANE_DISPATCH)) return undefined
+
+	return LEADING_ISSUE_PATTERN.exec(name.slice(LANE_DISPATCH.length))?.[1]
+}
+
+// A record that cannot be read is an open lane: not knowing keeps the log.
+function is_open_record(source: string): boolean {
+	return lane_state_record.read_record_file(source)?.state !== ENDED_STATE
+}
+
+// Each issue's lane-record names, by name alone: a record is read only for a dispatch log already past
+// the retention, not on every process's first lookup.
+function lane_records(names: ReadonlyArray<string>): ReadonlyMap<string, ReadonlyArray<string>> {
+	const records = new Map<string, Array<string>>()
+
+	for (const name of names) {
+		const issue = state_issue(name)
+
+		if (issue !== undefined) records.set(issue, [...(records.get(issue) ?? []), name])
+	}
+
+	return records
+}
+
+// Whether `name` is the dispatch log of a lane whose record says it is not over, or cannot be read.
+function is_open_dispatch(context: PruneContext, name: string): boolean {
+	const issue = dispatch_issue(name)
+	const records = issue === undefined ? [] : (context.records.get(issue) ?? [])
+
+	return records.some((record) => is_open_record(path.join(context.directory, record)))
+}
+
+function upkeep_log(context: PruneContext, name: string): void {
+	const target = path.join(context.directory, name)
+
+	if (name.startsWith(WAKE_LOG) && !durable_state_cap.is_previous(name)) {
+		durable_state_cap.cap_log(target)
+	}
+
+	prune_log(target, context.now_ms, () => is_open_dispatch(context, name))
 }
 
 function prune_stale_logs(
@@ -98,12 +170,11 @@ function prune_stale_logs(
 	prefixes: ReadonlyArray<string>,
 	now_ms: number,
 ): void {
-	for (const name of list_names(directory)) {
-		const is_pruned = PRUNED_SUFFIXES.some((suffix) => name.endsWith(suffix))
+	const names = list_names(directory)
+	const context = { directory, now_ms, records: lane_records(names) }
 
-		if (is_pruned && is_record_name(name, prefixes)) {
-			prune_log(path.join(directory, name), now_ms)
-		}
+	for (const name of names) {
+		if (is_pruned_name(name, prefixes)) upkeep_log(context, name)
 	}
 }
 
