@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url'
 import { hook_bundle_stamp } from '#scripts/build/hook-bundle-stamp'
 import { error_text } from '#scripts/lib/error-message'
 import { hook_daemon_call, type CallAnswer, type DaemonCall } from '#tools/hooks/hook-daemon-call'
+import { josh_compile_cache } from '#tools/josh/josh-compile-cache'
 
 // The resident `pretool-guard` of one checkout (joshuafolkken/kit#6683, #7125):
 // `scripts/hooks/run-hook.sh` hands it each call through files and FIFOs in its directory instead of
@@ -237,6 +238,8 @@ function daemon_of(directory: string, options: DaemonOptions): Daemon {
 }
 
 function start(directory: string, options: DaemonOptions = {}): Daemon | undefined {
+	josh_compile_cache.enable_hooks(PACKAGE_DIR)
+
 	return claim(directory) ? daemon_of(directory, options) : undefined
 }
 

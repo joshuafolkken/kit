@@ -5,7 +5,7 @@
 # clear the git location variables (`GIT_LOCATION_VARIABLES`) when the checkout resolves without them,
 # then run `dist/hooks/<name>.js`, or josh with `<name>`'s first `-` as `:`. kit's checkout gates the
 # bundles with the built `dist/hooks/ready.js`, or `tools/hooks/hook-bundle-ready.ts` before a first
-# build; a built checkout or package first hands `pretool-guard` to its resident daemon (`daemon_answer`). No
+# build — each enables its own per-build compile cache (`josh-compile-cache.ts`); a built checkout or package first hands `pretool-guard` to its resident daemon (`daemon_answer`). No
 # process the shell can do itself, and `if`/`else`
 # rather than `&&`/`||`: a guard's refusal is a non-zero exit that must not run the hook twice.
 
@@ -41,8 +41,6 @@ if [ -n "$GIT_ALTERNATE_OBJECT_DIRECTORIES$GIT_COMMON_DIR$GIT_DIR$GIT_INDEX_FILE
 	unset $location_variables
 fi
 
-compile_cache="$cache_dir/kit-hook-compile"
-
 # Hand the call to the resident pretool-guard of this checkout (`tools/hooks/hook-daemon.ts`) and exit
 # with its answer. Returns, with the payload back on stdin, when there is none — starting one for the
 # next call — or it answers `stale` or nothing in time. Each call directory sits beside the daemon's, so
@@ -61,7 +59,7 @@ daemon_answer() {
 	*"/daemon.js $daemon_dir") ;;
 	*)
 		rm -rf "$daemon_dir"
-		NODE_COMPILE_CACHE="$compile_cache" node --disable-warning=ExperimentalWarning "$daemon_script" --detach "$daemon_dir" </dev/null >/dev/null 2>&1 &
+		node --disable-warning=ExperimentalWarning "$daemon_script" --detach "$daemon_dir" </dev/null >/dev/null 2>&1 &
 		return
 		;;
 	esac
@@ -113,6 +111,6 @@ case $0 in
 *)
 	gate="$package_dir/dist/hooks/ready.js"
 	if [ ! -f "$gate" ]; then gate="$package_dir/tools/hooks/hook-bundle-ready.ts"; fi
-	NODE_COMPILE_CACHE="$compile_cache" exec node --disable-warning=ExperimentalWarning "$gate" "$hook_name" "$josh_command" "$@"
+	exec node --disable-warning=ExperimentalWarning "$gate" "$hook_name" "$josh_command" "$@"
 	;;
 esac

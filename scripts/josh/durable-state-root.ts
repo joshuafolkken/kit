@@ -102,6 +102,7 @@ type OutsideStore = BoundedStore | UnboundedStore
 // **How each store outside this directory stays bounded** (joshuafolkken/kit#9388) — what `BOUND`, keyed
 // by record prefix, has no row for. A bounded store names the module that bounds it; an unbounded one
 // the open Issue that owns its bound. A store with neither is not listed: it is reported instead.
+const COMPILE_CACHE_SOURCE = 'tools/josh/josh-compile-cache.ts'
 const OUTSIDE_STORE: ReadonlyArray<OutsideStore> = [
 	// Two weeks unwritten, `bash-revert/` 30 days, `scratch/` cut at a size.
 	{ path: '.josh/tmp/', bound: 'age', source: 'scripts/josh/temporary-prune.ts' },
@@ -115,9 +116,14 @@ const OUTSIDE_STORE: ReadonlyArray<OutsideStore> = [
 	{
 		path: 'node_modules/.cache/kit-josh-compile',
 		bound: 'single',
-		source: 'tools/josh/josh-compile-cache.ts',
+		source: COMPILE_CACHE_SOURCE,
 	},
-	{ path: 'node_modules/.cache/kit-hook-compile', bound: 'none', owner_issue: 9368 },
+	// Each hook launch removes every other build's directory.
+	{
+		path: 'node_modules/.cache/kit-hook-compile',
+		bound: 'single',
+		source: COMPILE_CACHE_SOURCE,
+	},
 ]
 
 const durable_state_root = {
