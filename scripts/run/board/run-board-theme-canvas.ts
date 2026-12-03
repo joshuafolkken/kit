@@ -1,7 +1,5 @@
 import string_width from 'string-width'
 import { run_board_cells, type Cells } from './run-board-cells'
-import { run_board_theme_host_cells } from './run-board-theme-host-cells'
-import type { FinalCell, FinalGrid } from './run-board-theme-host-types'
 
 // A theme host frame put on a live board's canvas (joshuafolkken/kit#8917). A cell keeps the hyperlink
 // the base drew it with where the theme left its character as it was — a blank only between words that
@@ -12,6 +10,9 @@ import type { FinalCell, FinalGrid } from './run-board-theme-host-types'
 const { BLANK, CONTINUATION, char_id, char_text, put, style_id, style_of } = run_board_cells
 const WIDE = 2
 
+// A frame cell as the canvas reads it: its character first ('' for a wide character's second half).
+type FrameCell = readonly [string, ...Array<string>]
+
 // A wide character's second half where the cell before it, as just put, is a wide character; else blank.
 function second_half(canvas: Cells, index: number): number {
 	const before = char_text(canvas.chars[index - 1] ?? BLANK)
@@ -20,7 +21,7 @@ function second_half(canvas: Cells, index: number): number {
 }
 
 // Whether the theme took the second half of a wide base character starting at `index`.
-function is_split(canvas: Cells, index: number, next: FinalCell | undefined): boolean {
+function is_split(canvas: Cells, index: number, next: FrameCell | undefined): boolean {
 	return canvas.chars[index + 1] === CONTINUATION && next?.[0] !== ''
 }
 
@@ -28,7 +29,7 @@ function is_split(canvas: Cells, index: number, next: FinalCell | undefined): bo
 function first_half(
 	canvas: Cells,
 	index: number,
-	row: ReadonlyArray<FinalCell>,
+	row: ReadonlyArray<FrameCell>,
 	x: number,
 ): number {
 	if (is_split(canvas, index, row[x + 1])) return BLANK
@@ -37,7 +38,7 @@ function first_half(
 }
 
 // The character a frame cell puts at `index`, the cells before it already put.
-function char_for(canvas: Cells, index: number, row: ReadonlyArray<FinalCell>, x: number): number {
+function char_for(canvas: Cells, index: number, row: ReadonlyArray<FrameCell>, x: number): number {
 	return row[x]?.[0] === '' ? second_half(canvas, index) : first_half(canvas, index, row, x)
 }
 
@@ -52,7 +53,7 @@ function is_base_char(char: number, base: number | undefined): boolean {
 // One frame row being put: the cell before the one put, as the link the base drew it with and the
 // link it was put with.
 interface Line {
-	row: ReadonlyArray<FinalCell>
+	row: ReadonlyArray<FrameCell>
 	y: number
 	before: { base: string; put: string }
 }
@@ -77,7 +78,7 @@ function next_drawn(canvas: Cells, index: number, link: string): number | undefi
 }
 
 // Whether the frame keeps the base's character at `index`, a cell right of those already put.
-function is_kept_at(canvas: Cells, row: ReadonlyArray<FinalCell>, index: number): boolean {
+function is_kept_at(canvas: Cells, row: ReadonlyArray<FrameCell>, index: number): boolean {
 	return is_base_char(first_half(canvas, index, row, index % canvas.columns), canvas.chars[index])
 }
 
@@ -105,26 +106,30 @@ function kept_link(canvas: Cells, line: Line, index: number, char: number): stri
 	return is_joining(canvas, line, index, link) ? link : ''
 }
 
-// The frame cell put in the style the host's converter made it (`run-board-theme-host-cells.ts`),
+// The frame cell put in the style the host worked out for it (`run-board-theme-host-cells.ts`),
 // carrying the base cell's link where it keeps one.
-function put_cell(canvas: Cells, themed: Cells, line: Line, x: number): void {
+function put_cell(canvas: Cells, styles: Uint16Array, line: Line, x: number): void {
 	const index = line.y * canvas.columns + x
 	const char = char_for(canvas, index, line.row, x)
 	const link = kept_link(canvas, line, index, char)
-	const style = themed.styles[index] ?? 0
+	const style = styles[index] ?? 0
 
-	line.before = { base: link_of(canvas, index), put: link }
+	line.before.base = link_of(canvas, index)
+	line.before.put = link
 	put(canvas, index, char, link === '' ? style : style_id(style_of(style).sgr, link))
 }
 
-// `frame` put over `canvas`, which holds the base it was drawn from.
-function put_frame(canvas: Cells, frame: FinalGrid): void {
-	const themed = run_board_theme_host_cells.cells_of_frame(frame, canvas)
-
+// A frame's rows of characters put over `canvas`, which holds the base they were drawn from, each cell
+// in its style id of `styles` (`run_board_theme_host_cells.styles_of`, laid out as `canvas`).
+function put_frame(
+	canvas: Cells,
+	frame: ReadonlyArray<ReadonlyArray<FrameCell>>,
+	styles: Uint16Array,
+): void {
 	for (const [y, row] of frame.slice(0, canvas.rows).entries()) {
 		const line: Line = { row, y, before: { base: '', put: '' } }
 
-		for (let x = 0; x < Math.min(row.length, canvas.columns); x++) put_cell(canvas, themed, line, x)
+		for (let x = 0; x < Math.min(row.length, canvas.columns); x++) put_cell(canvas, styles, line, x)
 	}
 }
 

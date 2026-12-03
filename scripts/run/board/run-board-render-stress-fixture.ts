@@ -132,8 +132,10 @@ const run_board_render_stress_fixture = {
 	RUNNING,
 	STOPPED,
 	WIDE_REASON,
+	board,
 	layout,
 	lines_on,
+	notes,
 }
 
 export { run_board_render_stress_fixture }

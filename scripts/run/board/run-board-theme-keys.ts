@@ -5,6 +5,7 @@ import { run_board_repaint } from './run-board-repaint'
 import type { CueName } from './run-board-sound-cues'
 import type { BoardPlayer } from './run-board-sound-desk'
 import type { BoardPorts } from './run-board-state'
+import { run_board_switch_mark } from './run-board-switch-mark'
 import type { Theme } from './run-board-theme-defs'
 import { run_board_theme_events } from './run-board-theme-events'
 import type { DemoKey } from './run-board-theme-host-sample'
@@ -61,8 +62,9 @@ function played(run: ThemeRun, key: string): void {
 	if (run.demo !== undefined && effect_name(key) !== undefined) run.demo.effect = key
 }
 
-// The work shown from here on, on its idle board.
+// The work shown from here on, on its idle board, the switch timed to its first frame.
 function show(run: ThemeRun, value: ThemeValue): void {
+	run_board_switch_mark.switched(value)
 	run.value = value
 	run.part = undefined
 	if (run.demo !== undefined) run.demo.timeline = run_board_theme_run.IDLE
