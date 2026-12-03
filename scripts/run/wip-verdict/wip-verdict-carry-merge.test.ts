@@ -171,7 +171,9 @@ describe('wip_verdict_carry.carry — the interaction review (ac-3c9e38d4)', () 
 		await wip_verdict_carry.carry(ISSUE, IDENTITY.branch)
 
 		expect(interaction_calls()).toStrictEqual([])
-		expect(console.info).toHaveBeenCalledOnce()
+		expect(console.info).toHaveBeenCalledExactlyOnceWith(
+			expect.stringMatching(/^wip verdict: reused/u),
+		)
 	})
 })
 
