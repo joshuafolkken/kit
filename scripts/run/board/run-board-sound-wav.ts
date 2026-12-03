@@ -30,6 +30,38 @@ const source: { digest: string | undefined } = { digest: undefined }
 const resolved_paths = new Map<string, string>()
 // A probe running (`would_render`) and whether it met a sound still to render.
 const probe = { is_active: false, is_missing: false }
+// How many sounds this thread rendered for the store, and how many it held back: a board's own thread
+// renders none where a preparer renders for it (`run-board-sound-prepare-thread.ts`).
+const rendering = { count: 0, misses: 0 }
+// Whether the board's thread holds back its renders now: a preparer renders the shown theme's sounds
+// (`run-board-sound-showing.ts` → `is_withheld`), so a sound it lacks sounds nothing rather than
+// render; and how many `held` calls run.
+const holding = { is_on: (): boolean => false, depth: 0 }
+
+// Whether a render is held back: by a probe, by the board while a preparer renders for it, or within
+// `held`. A caller that keeps what it resolved keeps nothing resolved then, so it resolves again later.
+function is_holding(): boolean {
+	return probe.is_active || holding.depth > 0 || holding.is_on()
+}
+
+function withhold(is_on: () => boolean): void {
+	holding.is_on = is_on
+}
+
+// What `resolve` gives with every render held back, and whether it met a sound it would have rendered.
+function held<T>(resolve: () => T): { value: T; is_missing: boolean } {
+	const { misses } = rendering
+
+	holding.depth += 1
+
+	try {
+		const value = resolve()
+
+		return { value, is_missing: rendering.misses > misses }
+	} finally {
+		holding.depth -= 1
+	}
+}
 
 // A sound rendered to samples on demand: its name, what tells its renderings apart (a pace, say),
 // the rate it is rendered at and the rendering itself — no samples for a silent one, which writes
@@ -99,11 +131,22 @@ function wav_of(samples: Int16Array, sample_rate: number): Uint8Array {
 	return wav
 }
 
-// A sound's name, known before it is rendered (`run-board-sound-name.ts`).
-function file_name_of(name: string, definition: unknown, extension?: string): string {
+// The digest of the sources this thread's code renders by, read once: every name it gives carries it.
+function digest(): string {
 	source.digest ??= store.sources_digest()
 
-	return run_board_sound_name.file_name_of(name, definition, source.digest, extension)
+	return source.digest
+}
+
+// A sound's name, known before it is rendered (`run-board-sound-name.ts`).
+function file_name_of(name: string, definition: unknown, extension?: string): string {
+	return run_board_sound_name.file_name_of(name, definition, digest(), extension)
+}
+
+// A probe meeting a sound still to render: noted, and nothing rendered.
+function note_missing(): void {
+	probe.is_missing = true
+	rendering.misses += 1
 }
 
 function used(handle: string): string {
@@ -112,12 +155,18 @@ function used(handle: string): string {
 	return handle
 }
 
-// The sound rendered and written under `handle`; none for a silent rendering, or while probing,
-// which renders nothing.
+// The sound rendered and written under `handle`; none for a silent rendering, or while probing or
+// holding back, which renders nothing.
 function written(handle: string, render: () => Uint8Array | undefined): string | undefined {
-	// A probe notes the sound missing, and renders nothing.
-	if (probe.is_active) probe.is_missing = true
-	const wav = probe.is_active ? undefined : render()
+	// A probe notes the sound missing, and renders nothing; so does a board holding back.
+	if (is_holding()) {
+		note_missing()
+
+		return undefined
+	}
+
+	rendering.count += 1
+	const wav = render()
 
 	if (wav === undefined) return undefined
 	store.write(handle, wav)
@@ -242,6 +291,11 @@ function is_probing(): boolean {
 	return probe.is_active
 }
 
+// How many sounds this thread has rendered for the store so far.
+function render_count(): number {
+	return rendering.count
+}
+
 // The sample rate a WAV's fmt chunk records, read from its header alone, so a raw-PCM player plays
 // each sound at its own rate (joshuafolkken/kit#8365); throws when it cannot be read.
 function rate_of(handle: string): number {
@@ -272,12 +326,17 @@ const run_board_sound_wav = {
 	HEADER_BYTES,
 	cached_wav,
 	decoded,
+	digest,
+	held,
+	is_holding,
 	is_probing,
 	is_reusable,
 	rate_of,
+	render_count,
 	resolved_samples,
 	stored_bytes,
 	wav_of,
+	withhold,
 	would_render,
 }
 

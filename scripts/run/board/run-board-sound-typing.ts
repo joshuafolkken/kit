@@ -57,6 +57,12 @@ interface TypingSound {
 	// Whether the shown theme's sounds are not made ready yet: its first showing's preparation, the
 	// only one the board shows the preparing mark for.
 	is_first_showing?: (() => boolean) | undefined
+	// Whether the shown theme's showing waits on a preparer (`run-board-sound-showing.ts`): the frames
+	// draw the preparing mark meanwhile.
+	is_waiting?: (() => boolean) | undefined
+	// Settles once a preparer has answered for the shown theme, at once where the showing waits on none;
+	// the start waits on it, bounded.
+	until_ready?: (() => Promise<void>) | undefined
 	// Whether the board's frames draw the preparing mark and the screen shows it.
 	mark?: MarkState | undefined
 }

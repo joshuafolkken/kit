@@ -3,6 +3,7 @@ import { MS_PER_MINUTE } from '#scripts/lib/timeouts'
 import { telegram_notify } from '#scripts/notify/telegram-notify'
 import { run_progress } from '#scripts/run/progress/run-progress'
 import { run_progress_read } from '#scripts/run/progress/run-progress-read'
+import { run_board_cli_prepared } from './run-board-cli-prepared'
 import { run_board_data_ports } from './run-board-data-ports'
 import { run_board_every } from './run-board-every'
 import { run_board_exit_record, type ExitGuard } from './run-board-exit-record'
@@ -21,7 +22,6 @@ import { run_board_output_hold } from './run-board-output-hold'
 import { run_board_screen } from './run-board-screen'
 import { run_board_sound_option } from './run-board-sound-option'
 import { run_board_sound_player } from './run-board-sound-player'
-import { run_board_sound_prune } from './run-board-sound-prune'
 import type { BoardPorts } from './run-board-state'
 import { run_board_theme, type Theme } from './run-board-theme'
 import { run_board_tick } from './run-board-tick'
@@ -262,9 +262,7 @@ async function watch(
 	try {
 		// A terminal that stops reading must not hold the signal handlers (joshuafolkken/kit#9027).
 		if (exits !== undefined) run_board_write_port.unblock(process.stdout)
-		// The sound cache pruned of files long unused, off the draw path; a test's board leaves it be.
-		if (exits !== undefined) run_board_sound_prune.start()
-		const live = drawn_ports(ports, true, look)
+		const live = run_board_cli_prepared.started(exits, () => drawn_ports(ports, true, look), look)
 		const board = run_board_timing.timed({ ...live, ...exiting(exits, live, release) }, is_timing)
 
 		await run_board_exit_record.guarded(exits, async () => {

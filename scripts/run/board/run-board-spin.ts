@@ -131,16 +131,27 @@ function readied(run: ThemeRun, trill: SpinPorts['typing_sound'], at_ms: number)
 // Whether the frame at `at_ms` is a theme's first showing whose preparation would render a sound
 // (`readied`, run as a probe): it then draws the preparing mark, and renders on the next frame. A
 // sound a theme already shown needs later — a ROW or PROGRESS of a new length, a part — renders in its
-// own frame's `before_write`, with no mark and no wait, so it starts with the frame that shows it.
-function is_preparing(ports: SpinPorts, at_ms: number): boolean {
-	const run = themed_run(ports)
+// own frame's `before_write`, with no mark and no wait, so it starts with the frame that shows it. A
+// showing that waits on a preparer (`run-board-sound-showing.ts`) draws the mark until it is answered.
+function is_waiting(ports: SpinPorts): boolean {
+	return ports.typing_sound?.is_waiting?.() === true
+}
+
+// Whether a first showing's sounds would render on this thread at `at_ms`.
+function would_prepare(run: ThemeRun, ports: SpinPorts, at_ms: number): boolean {
 	const trill = ports.typing_sound
 
-	if (run === undefined || trill?.is_first_showing?.() !== true) return false
+	if (trill?.is_first_showing?.() !== true) return false
 
 	return run_board_sound_wav.would_render(() => {
 		readied(run, trill, at_ms)
 	})
+}
+
+function is_preparing(ports: SpinPorts, at_ms: number): boolean {
+	const run = themed_run(ports)
+
+	return run !== undefined && (is_waiting(ports) || would_prepare(run, ports, at_ms))
 }
 
 // The frame's layers in the order they are drawn, the redraw at the bottom: in no theme the spinners,
