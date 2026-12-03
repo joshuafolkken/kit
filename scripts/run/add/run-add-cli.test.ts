@@ -200,7 +200,8 @@ describe('GitHub retry labels', () => {
 		const clear = vi.spyOn(git_gh_command, 'issue_clear_label').mockResolvedValue(true)
 
 		expect(await run_add_cli.run(RETRY_ARGS)).toBe(exit)
-		expect(clear).toHaveBeenCalledTimes(exit === 0 ? 1 : 0)
+		// `run:stalled`, then the ended lane's `in-progress` (kit#9359).
+		expect(clear).toHaveBeenCalledTimes(exit === 0 ? 2 : 0)
 	})
 })
 
