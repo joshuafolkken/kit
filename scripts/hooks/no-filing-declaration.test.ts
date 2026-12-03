@@ -95,6 +95,9 @@ describe('no-filing declaration — the phrase', () => {
 		'起票しない方がいい？',
 		'このセッションでは起票しない方がいい？',
 		'このセッションでは起票しないほうがいい？',
+		'このセッションは起票しないよね？',
+		'このセッションは起票しないとだめ？',
+		'このセッションは起票しない方針で',
 	])('does not declare from the question %s', (prompt) => {
 		const transcript_path = session()
 
