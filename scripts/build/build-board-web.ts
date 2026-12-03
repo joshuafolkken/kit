@@ -3,7 +3,14 @@ import { fileURLToPath } from 'node:url'
 import { run_board_serve_icons } from '#scripts/run/board/run-board-serve-icons'
 import { run_board_sound_sources } from '#scripts/run/board/run-board-sound-sources'
 import { run_board_web_asset } from '#scripts/run/board/run-board-web-asset'
-import { build, type OnResolveArgs, type OutputFile, type Plugin, type PluginBuild } from 'esbuild'
+import {
+	build,
+	type BuildOptions,
+	type OnResolveArgs,
+	type OutputFile,
+	type Plugin,
+	type PluginBuild,
+} from 'esbuild'
 import { source_recorder, type Placed } from './build-hooks'
 
 // joshuafolkken/kit#9182: the live board's view bundled for a browser — `run_board_live.watch` and
@@ -81,15 +88,12 @@ function board_web_icons(out_directory: string): Array<Placed> {
 	}))
 }
 
-// The bundle's one file, its first-party sources recorded in `sources` as the commands' are.
-async function bundle_of(
-	out_directory: string,
-	sources: Map<string, Uint8Array>,
-): Promise<ReadonlyArray<OutputFile>> {
-	const { outputFiles: files } = await build({
+// What the bundle is built with, in memory. The third-party notices read the bundle's inputs under the
+// same options (`tools/license/notices-browser.ts`), so what they name is what is sent.
+function bundle_options(): BuildOptions & { plugins: Array<Plugin> } {
+	return {
 		absWorkingDir: PACKAGE_DIR,
 		entryPoints: [{ in: ENTRY, out: run_board_web_asset.BUNDLE_NAME }],
-		outdir: out_directory,
 		bundle: true,
 		platform: 'browser',
 		format: 'iife',
@@ -99,7 +103,20 @@ async function bundle_of(
 		inject: [PROCESS_STAND_IN],
 		define: { [SOURCES_DIGEST_DEFINE]: JSON.stringify(run_board_sound_sources.digest()) },
 		write: false,
-		plugins: [node_boundary(), source_recorder(sources, unchanged)],
+		plugins: [node_boundary()],
+	}
+}
+
+// The bundle's one file, its first-party sources recorded in `sources` as the commands' are.
+async function bundle_of(
+	out_directory: string,
+	sources: Map<string, Uint8Array>,
+): Promise<ReadonlyArray<OutputFile>> {
+	const options = bundle_options()
+	const { outputFiles: files } = await build({
+		...options,
+		outdir: out_directory,
+		plugins: [...options.plugins, source_recorder(sources, unchanged)],
 	})
 
 	return files
@@ -113,7 +130,7 @@ async function build_board_web(
 	return [...(await bundle_of(out_directory, sources)), ...board_web_icons(out_directory)]
 }
 
-// The boundary the bundle is built behind, for its own suite.
-const board_web_boundary = { BOARD_DIR, node_boundary, resolved }
+// The boundary the bundle is built behind, for its own suite, and the options it is built with.
+const board_web_boundary = { BOARD_DIR, bundle_options, node_boundary, resolved }
 
 export { board_web_boundary, build_board_web }

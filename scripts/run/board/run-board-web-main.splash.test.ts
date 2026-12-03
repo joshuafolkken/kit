@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Page, PageStats } from './run-board-web-ports'
 import { run_board_wire_fixture } from './run-board-wire-fixture'
-import { run_board_wire_message } from './run-board-wire-message'
-import { run_board_wire_relay } from './run-board-wire-relay'
+import { run_board_wire_message, type Launch } from './run-board-wire-message'
+import { run_board_wire_relay, type Sender } from './run-board-wire-relay'
 
 // The served page opens its socket and takes the board's rounds while its splash still shows, so the
 // click that passes the splash starts the board with no message waited on: nothing is drawn, said on
@@ -11,7 +11,7 @@ import { run_board_wire_relay } from './run-board-wire-relay'
 const OPEN = 1
 const CLOSED = 3
 const RETRY_MS = 1000
-const LAUNCH = { theme: '', icons: undefined, sound: true, folded: [] }
+const LAUNCH: Launch = { theme: '', icons: undefined, sound: true, folded: [] }
 
 type Listener = (event: { data?: unknown }) => void
 
@@ -103,6 +103,13 @@ function last_socket(): StubSocket {
 	return socket
 }
 
+// The server's hello over the round it last said.
+function hello_of(sender: Sender): string {
+	const previous = sender.previous === undefined ? undefined : { ...sender.previous }
+
+	return run_board_wire_message.hello_text({ seq: sender.seq, launch: LAUNCH }, previous)
+}
+
 // The server's hello, its round the fixture's, and one change after it.
 async function server_said(): Promise<{ hello: string; change: string }> {
 	const round = await run_board_wire_fixture.framed_round()
@@ -111,10 +118,7 @@ async function server_said(): Promise<{ hello: string; change: string }> {
 	const project = run_board_wire_fixture.bare
 
 	run_board_wire_relay.change_of(sender, run_board_wire_relay.projected(count, round, project))
-	const hello = run_board_wire_message.hello_text(
-		{ seq: sender.seq, launch: LAUNCH },
-		sender.previous as Record<string, unknown>,
-	)
+	const hello = hello_of(sender)
 	const later = { ...round, display: round.display && { ...round.display, cue: 'launch' as const } }
 	const change = run_board_wire_relay.change_of(
 		sender,
@@ -131,6 +135,9 @@ const said: { hello: string; change: string } = { hello: '', change: '' }
 
 beforeAll(async () => {
 	Object.assign(said, await server_said())
+	// Node has no requestAnimationFrame, which the started board's frame clock waits on; the fake
+	// timers replace only one that is there.
+	vi.stubGlobal('requestAnimationFrame', () => 0)
 	vi.useFakeTimers()
 	vi.stubGlobal('WebSocket', StubSocket)
 	await import('./run-board-web-main')

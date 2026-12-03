@@ -39,6 +39,9 @@ const SCRIPTS: ReadonlyArray<XtermFile> = [
 	{ stem: 'addon-fit', extension: 'js', module: '@xterm/addon-fit/lib/addon-fit.js' },
 	{ stem: 'addon-webgl', extension: 'js', module: '@xterm/addon-webgl/lib/addon-webgl.js' },
 ]
+// Every file, the stylesheet first (`tags_of`); also read by the third-party notices that name the
+// packages they come from (`tools/license/`).
+const FILES: ReadonlyArray<XtermFile> = [STYLESHEET, ...SCRIPTS]
 const REQUIRE = createRequire(import.meta.url)
 
 // A file this install does not have reads as none.
@@ -93,9 +96,7 @@ function tags_of(paths: ReadonlyArray<string>): { style: string; scripts: string
 
 // xterm.js's files as this install has them, read by `read`.
 async function served_of(read: Read = installed): Promise<Xterm> {
-	const found = await Promise.all(
-		[STYLESHEET, ...SCRIPTS].map(async (file) => await found_of(file, read)),
-	)
+	const found = await Promise.all(FILES.map(async (file) => await found_of(file, read)))
 
 	return { routes: routes_of(found), ...tags_of(found.map((each) => each.path)) }
 }
@@ -103,11 +104,8 @@ async function served_of(read: Read = installed): Promise<Xterm> {
 // What a page links before the files are read: names nothing is served on.
 const NO_XTERM: Xterm = {
 	routes: new Map(),
-	...tags_of([STYLESHEET, ...SCRIPTS].map((file) => path_of(file, undefined))),
+	...tags_of(FILES.map((file) => path_of(file, undefined))),
 }
-
-// The files, for the third-party notices that name the packages they come from (`tools/license/`).
-const FILES: ReadonlyArray<XtermFile> = [STYLESHEET, ...SCRIPTS]
 
 const run_board_serve_xterm = { FILES, NO_XTERM, served_of }
 

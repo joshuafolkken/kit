@@ -69,6 +69,9 @@ const PATH_LAUNCHED_ENTRIES = [
 	'scripts/lint/eslint-warm-cli.ts',
 	'scripts/registry-migration/migrate-cli.ts',
 	'scripts/run/board/run-board-gather-worker.ts',
+	// The worker's rounds, which its entry loads by a dynamic `import()` after its first timing mark — an
+	// import the static walk does not follow (`import-closure.ts`).
+	'scripts/run/board/run-board-gather-loop.ts',
 	// The served board's browser bundle (joshuafolkken/kit#9182): bundled by `build-board-web.ts` from
 	// its entry, with the stand-ins its build swaps in for Node's modules — reached by no import.
 	'scripts/run/board/run-board-web-main.ts',

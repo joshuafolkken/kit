@@ -24,7 +24,7 @@ const EDIT_TOOLS: ReadonlySet<string> = new Set(['Edit', 'Write'])
 const PARENT_PREFIX = '..'
 
 const NOTICE =
-	'Before writing any implementation code: present the two-layer work summary (Now / Change / Check, then every change with its test) once per Issue. Full rule: Code Change Rules Step 0 in CLAUDE.md. Decide the approach against `prompts/performance.md` (start and interaction paths, what accumulates, timing marks, the guard test).'
+	'Before writing any implementation code: present the two-layer work summary (Now / Change / Check, then every change with its test) once per Issue, deciding the approach against `prompts/performance.md`. Full rule: Code Change Rules Step 0 in CLAUDE.md.'
 
 const STAMP = hook_decision.create_refusal_stamp(STAMP_PREFIX)
 

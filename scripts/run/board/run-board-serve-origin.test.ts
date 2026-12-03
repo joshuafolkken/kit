@@ -1,8 +1,9 @@
 import { IncomingMessage } from 'node:http'
 import { Socket } from 'node:net'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { run_board_serve } from './run-board-serve'
 import { run_board_serve_host } from './run-board-serve-host'
+import { run_board_serve_xterm } from './run-board-serve-xterm'
 
 // joshuafolkken/kit#9182: a page from another site must not read a served board's rounds — its socket
 // is taken only from the server's own origin, or from a client that names none (no browser).
@@ -79,17 +80,32 @@ describe('run_board_serve — a rebinding page', () => {
 })
 
 // The board's own width provider replaced xterm.js's Unicode 11 addon: the addon is served no more,
-// while the xterm.js files the page loads still are.
+// while the xterm.js files the page loads still are — under their digested names only
+// (`run-board-serve-xterm.ts`), read from this install as the server starts.
 describe('run_board_serve — the xterm.js assets', () => {
-	it.each(['/addon-unicode11.js', '/addon-unknown.js'])('answers %s 404', async (asset) => {
-		const reply = await request_reply(request_to(HOST, asset), ALLOWED)
-
-		expect(reply).toMatchObject({ status: 404, type: TEXT })
+	beforeAll(async () => {
+		await run_board_serve.bundled([])
 	})
 
-	it.each(['/xterm.js', '/addon-fit.js'])('serves %s', async (asset) => {
+	it.each(['/addon-unicode11.js', '/addon-unknown.js', '/xterm.js', '/addon-fit.js'])(
+		'answers %s 404',
+		async (asset) => {
+			const reply = await request_reply(request_to(HOST, asset), ALLOWED)
+
+			expect(reply).toMatchObject({ status: 404, type: TEXT })
+		},
+	)
+
+	it.each(['xterm', 'addon-fit'])('serves %s.js under its digested name, kept', async (stem) => {
+		const { scripts } = await run_board_serve_xterm.served_of()
+		const [asset = ''] = new RegExp(`/${stem}\\.[\\da-f]{12}\\.js`, 'u').exec(scripts) ?? []
 		const reply = await request_reply(request_to(HOST, asset), ALLOWED)
 
-		expect(reply).toMatchObject({ status: 200, type: 'text/javascript; charset=utf-8' })
+		expect(asset).not.toBe('')
+		expect(reply).toMatchObject({
+			status: 200,
+			type: 'text/javascript; charset=utf-8',
+			cache: 'public, max-age=31536000, immutable',
+		})
 	})
 })

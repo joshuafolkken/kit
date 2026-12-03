@@ -27,10 +27,12 @@ const { first_round, gather_round } = run_board_gather_thread
 // When the worker posted its first round, on the board's clock (`run:board --timing`).
 const FIRST_POST_PHASE = 'worker: first post at'
 
-// A round posted to the board, the first one's time marked.
-function post_round(port: MessagePort, value: unknown): void {
+// A round posted to the board, the first one's time marked. A round's phases were read before it is
+// posted (`run-board-gather-thread.ts` → `end_round`), so they are read again after the mark: the first
+// round carries its own post's row, and a board that leaves after one round still shows it.
+function post_round(port: MessagePort, value: GatherPost | FailedPost): void {
 	launch_timing.mark_at(FIRST_POST_PHASE)
-	port.postMessage(value)
+	port.postMessage('phases' in value ? { ...value, phases: launch_timing.phases() } : value)
 }
 
 // Each round a recording worker hands over is saved for the next board on the run

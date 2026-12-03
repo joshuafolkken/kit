@@ -195,6 +195,7 @@ describe('step_zero_notice — what it says', () => {
 		'Now / Change / Check',
 		'every change with its test',
 		'Code Change Rules Step 0 in CLAUDE.md',
+		'against `prompts/performance.md`',
 	])('states %j', (directive) => {
 		expect(step_zero_notice.NOTICE.toLowerCase()).toContain(directive.toLowerCase())
 	})
