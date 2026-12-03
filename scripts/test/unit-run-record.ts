@@ -1,4 +1,4 @@
-import { appendFileSync, readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { core_budget } from '#scripts/gate/core-budget'
 import { machine_capacity, type MachineReading } from '#scripts/gate/machine-capacity'
@@ -186,10 +186,14 @@ function parse_entry(line: string): Array<HistoryEntry> {
 	return parsed.success ? [parsed.data] : []
 }
 
+function last_runs(text: string): Array<string> {
+	return text.split('\n').filter(Boolean).slice(-HISTORY_RUNS)
+}
+
 // The median of the recent whole-suite durations; a missing or unreadable history has none.
 function recent_median(target: string): number | undefined {
 	try {
-		const lines = readFileSync(target, 'utf8').split('\n').filter(Boolean).slice(-HISTORY_RUNS)
+		const lines = last_runs(readFileSync(target, 'utf8'))
 
 		return lane_stats.median(
 			lines.flatMap((line) => parse_entry(line)).map((entry) => entry.duration_ms),
@@ -199,10 +203,24 @@ function recent_median(target: string): number | undefined {
 	}
 }
 
-// A history that cannot be written costs the next run its comparison, never this run its result.
-function remember(target: string, duration_ms: number): void {
+function previous_text(target: string): string {
 	try {
-		appendFileSync(target, `${JSON.stringify({ duration_ms, at: Date.now() })}\n`)
+		return readFileSync(target, 'utf8')
+	} catch {
+		return ''
+	}
+}
+
+// A history that cannot be written costs the next run its comparison, never this run its result. It
+// keeps the last `HISTORY_RUNS` runs, the most the median reads, so the file stays that size
+// (joshuafolkken/kit#9388).
+function remember(target: string, duration_ms: number): void {
+	const entry = JSON.stringify({ duration_ms, at: Date.now() })
+
+	try {
+		const kept = [...last_runs(previous_text(target)), entry].slice(-HISTORY_RUNS)
+
+		writeFileSync(target, `${kept.join('\n')}\n`)
 	} catch {
 		/* the record is a reading aid, not part of the run */
 	}
@@ -236,6 +254,7 @@ async function with_record(
 }
 
 const unit_run_record = {
+	HISTORY_RUNS,
 	bounded_sizing,
 	deciding_bound,
 	is_whole_suite,
