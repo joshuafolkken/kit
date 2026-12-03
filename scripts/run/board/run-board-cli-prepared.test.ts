@@ -73,19 +73,23 @@ describe('run_board_cli_prepared.prepared', () => {
 })
 
 describe('run_board_cli_prepared.started', () => {
-	it.each<[string, ExitGuard | undefined, Array<string>]>([
-		['the process’s ports', EXITS, ['prune', 'drawn']],
-		[TEST_PORTS, undefined, ['drawn']],
-	])('prunes the sound cache before the ports are drawn on %s', (_name, exits, order) => {
-		const steps: Array<string> = []
+	it.each<[string, ExitGuard | undefined, Array<string>, boolean]>([
+		['the process’s ports', EXITS, ['prune', 'drawn'], true],
+		[TEST_PORTS, undefined, ['drawn'], false],
+	])(
+		'prunes the sound cache before the ports are drawn on %s, then offers the drawn ports a preparer',
+		(_name, exits, order, preparing) => {
+			const steps: Array<string> = []
 
-		vi.spyOn(run_board_sound_prune, 'start').mockImplementation(() => {
-			steps.push('prune')
-		})
-		run_board_cli_prepared.started(exits, () => drawn_logged(steps), LOOK)
+			vi.spyOn(run_board_sound_prune, 'start').mockImplementation(() => {
+				steps.push('prune')
+			})
+			run_board_cli_prepared.started(exits, () => drawn_logged(steps), LOOK)
 
-		expect(steps).toStrictEqual(order)
-	})
+			expect(steps).toStrictEqual(order)
+			expect(book.can_prepare()).toBe(preparing)
+		},
+	)
 })
 
 describe('run_board_cli.run — single frames', () => {
