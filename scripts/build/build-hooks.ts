@@ -52,7 +52,8 @@ const INLINED_PACKAGES: ReadonlySet<string> = new Set(['execa', 'js-yaml', 'semv
 // Kit's internal `#scripts/*` graph is inlined. **The light dependencies every hook launch loads are
 // inlined too** (`INLINED_PACKAGES`, with whatever they import): resolving and loading their module
 // graphs file by file from node_modules was most of a bundle's import time on every tool call
-// (joshuafolkken/kit#5641). Every other bare dependency stays a runtime import the consumer resolves
+// (joshuafolkken/kit#5641). The command bundles draw the same boundary (`build-commands.ts`), for
+// the same reason. Every other bare dependency stays a runtime import the consumer resolves
 // from kit's node_modules, exactly as the library bundles do — `typescript` alone would grow the
 // bundles tenfold. No shebang banner is added: unlike `dist/josh.js` (the `bin.josh` entry, executed
 // directly), a hook bundle is always launched as `node <path>`.
@@ -271,6 +272,7 @@ export type { HookBundle, Placed, SourceTransform }
 export {
 	build_hooks,
 	build_inputs,
+	dependency_boundary,
 	place_build,
 	source_recorder,
 	strip_guards,
