@@ -1,7 +1,0 @@
-{
-	"reason": "Served board power button: a quit switch in the board's controls (read_keys binds Ctrl-C's interrupt once), the web ports' reload, the page's fourth button with an inline SVG glyph, and a split of read_keys's listener for the complexity limit",
-	"date": "2026-12-02",
-	"growth": {
-		"scripts.code_lines": 26
-	}
-}

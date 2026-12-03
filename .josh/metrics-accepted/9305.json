@@ -1,9 +1,0 @@
-{
-	"reason": "#9305 restores three no-filing points trimmed to fit principles.md's ceiling, adds the at-ceiling rule to residency.md and its rationale, and points the hook-delivered no-filing summary to no-filing.md",
-	"date": "2026-12-02",
-	"growth": {
-		"scripts.code_lines": 6,
-		"rules.lines": 18,
-		"ai_cost.on_demand_bytes": 960
-	}
-}

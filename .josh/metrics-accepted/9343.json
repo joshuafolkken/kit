@@ -1,8 +1,0 @@
-{
-	"reason": "typed handoff:implementing refusal (typed_problem + one pass check) and its one kickoff.md line",
-	"date": "2026-12-02",
-	"growth": {
-		"scripts.code_lines": 10,
-		"ai_cost.on_demand_bytes": 88
-	}
-}

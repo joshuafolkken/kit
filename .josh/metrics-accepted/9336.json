@@ -1,7 +1,0 @@
-{
-	"reason": "New detached collector that records and closes a run:handoff fullrun lane's merge (#9336)",
-	"date": "2026-12-02",
-	"growth": {
-		"scripts.code_lines": 65
-	}
-}
