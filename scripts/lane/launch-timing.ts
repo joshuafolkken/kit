@@ -63,6 +63,12 @@ function timing<A extends ReadonlyArray<unknown>, R>(
 	return async (...args) => await timed(name, async () => await read(...args))
 }
 
+// Marks `name` at now, counted from the process start: a worker thread's clock shares the process's
+// time origin, so a mark taken on a worker reads on the main thread's clock too.
+function mark_at(name: string): void {
+	mark(name, performance.now())
+}
+
 function phases(): Array<TimedPhase> {
 	return [...phase_map()].map(([name, ms]) => ({ name, ms }))
 }
@@ -105,6 +111,7 @@ const launch_timing = {
 	core_wait_ms,
 	dispatched_ms,
 	mark,
+	mark_at,
 	phases,
 	rebuild_ms,
 	set_core_wait_ms,

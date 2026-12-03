@@ -39,6 +39,10 @@ const { EMPTY_READ, keep, listen, taken } = run_board_gather_listen
 const { assemble_display } = run_board_display
 const { layout_for } = run_board_tick
 const { reason_of } = run_board_fetch
+// When the board started its first worker, and when that worker ended its first round, each on the
+// board's clock (`run:board --timing`).
+const SPAWN_PHASE = 'worker spawn at'
+const FIRST_ROUND_PHASE = 'worker: first round at'
 
 // What the worker keeps between rounds: its reads off this machine, the data folded over them, and the
 // board the last frame was assembled over, which carries the sound it decided and the baseline it
@@ -177,6 +181,7 @@ function end_round(
 		? { read: reads_of(ended.gather) }
 		: hand_over(kept, ended.gather, ended.data, io)
 
+	launch_timing.mark_at(FIRST_ROUND_PHASE)
 	io.post({ ...post, phases: launch_timing.phases() })
 
 	return { ...ended, board: kept.board }
@@ -271,6 +276,8 @@ function spawner(setup: RecordSetup): Spawn {
 	return (seed) => {
 		const worker_data: WorkerSeed = { seed, setup }
 		const launch = launch_of(bundle_flag.is_bundled(), process.execArgv)
+
+		launch_timing.mark_at(SPAWN_PHASE)
 
 		return new Worker(launch.url, {
 			...worker_options(launch),
