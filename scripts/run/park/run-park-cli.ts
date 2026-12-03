@@ -13,6 +13,7 @@ import { run_park } from './run-park'
 import { run_park_answered, type ParkCheck } from './run-park-answered'
 import { run_park_body } from './run-park-body'
 import { run_park_escalate } from './run-park-escalate'
+import { run_park_outcome } from './run-park-outcome'
 import { run_park_post_merge } from './run-park-post-merge'
 import { run_park_release } from './run-park-release'
 import { run_park_write } from './run-park-write'
@@ -82,6 +83,7 @@ async function stop_of(request: CommentRequest, directory: string): Promise<Park
 	if (
 		run_park_write.is_refused(body) ||
 		is_next_missing(body) ||
+		run_park_outcome.is_refused(body) ||
 		(await run_park_post_merge.is_refused(request.issue_number, body))
 	) {
 		return { exit_code: FAILURE_EXIT_CODE }

@@ -73,7 +73,7 @@ describe('lane_resolve.resolve on the branch', () => {
 
 		await expect(lane_resolve.resolve(ISSUE)).resolves.toStrictEqual({
 			kind: 'refused',
-			message: `lane:resolve runs on ${ISSUE}-lane, not main`,
+			message: `lane:resolve runs on ${ISSUE}-lane, not main — run it in the lane's directory`,
 		})
 		expect(list_comments).not.toHaveBeenCalled()
 		expect(merge).not.toHaveBeenCalled()

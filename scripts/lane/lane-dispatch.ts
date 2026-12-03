@@ -1,7 +1,8 @@
 import { agent_role_profile, type AgentProfile } from '#scripts/agent/agent-role-profile'
+import { git_gh_command } from '#scripts/gh/git-gh-command'
 import type { LabelWrite } from '#scripts/gh/git-gh-issue-write'
 import { issue_cite } from '#scripts/issue/issue-cite'
-import { IN_PROGRESS_LABEL } from '#scripts/issue/issue-labels'
+import { IN_PROGRESS_LABEL, NEEDS_DECISION_LABEL } from '#scripts/issue/issue-labels'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { session_cite } from '#scripts/issue/session-cite'
 import { telegram_notify } from '#scripts/notify/telegram-notify'
@@ -234,10 +235,9 @@ async function dispatched_start(
 		: dispatched_of(request, pid, notes)
 }
 
-// **A dispatch takes back any park the issue's earlier child recorded**: the issue is offered
-// again only once `needs-decision` is off, so a record still on disk is one a person cleared by hand on
-// GitHub, and left in place it would silence `lane-park` on this child's own stop
-// (joshuafolkken/kit#4132).
+// **A dispatch takes back any park the issue's earlier child recorded**: left in place, the record
+// would silence `lane-park` on this child's own stop (joshuafolkken/kit#4132). The claim takes its
+// `needs-decision` label off (`mark_in_progress`).
 function worker_environment(lane: LaneInfo): Record<string, string> {
 	return {
 		...lane_child_marker.env_for(lane.issue),
@@ -278,8 +278,16 @@ async function started(request: StartRequest): Promise<DispatchOutcome> {
 // (`git-gh-issue-write.ts`) — so no separate `label_ensure` is needed here, and
 // its unapplied answer is a real refusal to launch rather than a note — confirmed by a read-back, so
 // a write that landed but answered with an error still launches.
+//
+// **A claimed launch takes off the park an earlier child left** (joshuafolkken/kit#9361): launching
+// the parked Issue is the parent's answer to it, and a `needs-decision` left on reads the new child as
+// settled, so a child that later ends without parking is never reported as stopped.
 async function mark_in_progress(issue: string): Promise<LabelWrite> {
-	return await run_label.claim(issue)
+	const claim = await run_label.claim(issue)
+
+	if (claim.is_applied) await git_gh_command.issue_clear_label(issue, NEEDS_DECISION_LABEL)
+
+	return claim
 }
 
 // A started child is recorded on the run's stream, which is where the stall detector ages the last

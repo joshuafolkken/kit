@@ -104,7 +104,9 @@ describe('lane_resolve_record.record refusals', () => {
 	it('refuses on another branch before reading origin', async () => {
 		branch.mockResolvedValue('main')
 
-		await expect(refusal()).resolves.toBe(`lane:resolve runs on ${LANE}, not main`)
+		await expect(refusal()).resolves.toBe(
+			`lane:resolve runs on ${LANE}, not main — run it in the lane's directory`,
+		)
 		expect(ls_remote).not.toHaveBeenCalled()
 	})
 })
