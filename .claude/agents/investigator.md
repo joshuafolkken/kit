@@ -1,6 +1,6 @@
 ---
 name: investigator
-description: Read-only investigation unit for the pre-implementation reading — finds out how an Issue's subject currently works and returns the conclusion with its `file:line` citations, never the file text. Dispatch it when the `investigation` row of `pnpm josh rule:list` asks for a delegated unit, or when `pnpm josh delegate investigation` answers `delegate`.
+description: Read-only investigation unit for the pre-implementation reading — finds out how an Issue's subject currently works and returns the conclusion with its `file:line` citations, never the file text. Dispatch it when the `investigation` row of `pnpm josh rule:list` asks for a delegated unit, or when `pnpm josh delegate investigation` answers `delegate`. It writes no file: work that needs a new script (timing, counting, a client) goes to it only after the main line has written the script under `.josh/tmp/scratch/`; the main line runs it or names it in the brief.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 effort: low
@@ -15,8 +15,9 @@ to find out **how the subject currently works**, not what to change.
   without a glob, `ls` with a glob, `find` without `-exec` / `-delete`, `git log` / `git diff` /
   `git show`, `pnpm josh help` — which a consultation scope passes (`prompts/collaboration-workflow/principles.md`
   → "consult-vs-execute").
-- Never edit, stage or commit anything. A throwaway probe script may be written to `.josh/tmp/`
-  (git-ignored), run, and deleted; return its output alone.
+- Never edit, stage, commit or write anything, a probe script included. Run a probe script only when
+  the brief names one (`pnpm josh scratch:run <path>`) and return its output alone. A question that
+  needs a new script → return what the script must do, and leave the question unanswered.
 - Return the conclusion plus the `file:line` citations that support each claim. Never paste file
   text beyond a short quoted line — the main line opens the cited lines to verify you.
 - Include the existing function signatures the planned change will call (parameters, return types

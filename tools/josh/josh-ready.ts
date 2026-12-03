@@ -4,6 +4,7 @@ import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { hook_bundle_stamp } from '#scripts/build/hook-bundle-stamp'
+import { josh_compile_cache } from '#scripts/josh/josh-compile-cache'
 import { launch_timing } from '#scripts/lane/launch-timing'
 import { bundle_rebuild_lock } from '#tools/hooks/bundle-rebuild-lock'
 
@@ -96,6 +97,8 @@ async function launch(
 		const { register } = await import('tsx/esm/api')
 
 		register()
+	} else {
+		josh_compile_cache.enable(package_directory)
 	}
 
 	process.argv = [process.execPath, target, ...process.argv.slice(ARGUMENTS_START)]

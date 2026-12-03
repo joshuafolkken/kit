@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
+import { run_board_serve_digest } from './run-board-serve-digest'
 import { run_board_web_asset } from './run-board-web-asset'
 
 // joshuafolkken/kit#9182: the board's browser bundle as a served board answers it
@@ -10,7 +10,6 @@ import { run_board_web_asset } from './run-board-web-asset'
 //
 // joshuafolkken/kit#9349: the icons built beside it are read from the same places (`built_of`).
 
-const DIGEST_LENGTH = 12
 const DIRECTORIES = [
 	new URL('./', import.meta.url),
 	new URL('../../../dist/commands/', import.meta.url),
@@ -49,9 +48,11 @@ async function bundle_of(
 	const body = await built_of(run_board_web_asset.BUNDLE_FILE, directories)
 
 	if (body === undefined) return undefined
-	const digest = createHash('sha256').update(body).digest('hex').slice(0, DIGEST_LENGTH)
 
-	return { path: `/${run_board_web_asset.BUNDLE_NAME}.${digest}.js`, body }
+	return {
+		path: run_board_serve_digest.digested_path(run_board_web_asset.BUNDLE_NAME, 'js', body),
+		body,
+	}
 }
 
 // The path a page loads when there is no bundle: one nothing is served on.

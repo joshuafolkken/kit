@@ -6,6 +6,10 @@
 // once, outside the board), the board (`key → message` less the ping) and the browser
 // (`message → render`). `key → message` is to the next message of any kind, so on a board whose
 // spinners turn it reads low; a still board reads it true.
+//
+// `click → start` is from the splash passed (`passed`, the page's) to the board's loop started
+// (`started`, the bundle's), with the messages that arrived between: none where the page had its rounds
+// before the click, so the start waited on no network round trip.
 
 const STATS_SCRIPT = String.raw`
 const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
@@ -27,6 +31,7 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 	const rounds = []
 	const tick_ms = []
 	const key = { at: undefined, is_answered: false }
+	const start = { at: undefined, messages: 0, is_said: false, said: 'click → start     –' }
 	const box = document.createElement('pre')
 	let renderer = 'dom'
 
@@ -81,6 +86,7 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 
 		box.textContent = [
 			'renderer          ' + renderer,
+			start.said,
 			line('ping (network)', pings),
 			line('key → message', key_to_message),
 			line('key → render', key_to_render),
@@ -115,9 +121,19 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 			key.at = performance.now()
 			key.is_answered = false
 		},
+		// The splash passed; the board's start is timed from here, once.
+		passed() {
+			if (start.at === undefined) start.at = performance.now()
+		},
+		started() {
+			if (start.at === undefined || start.is_said) return
+			start.is_said = true
+			start.said = 'click → start     ' + ms(performance.now() - start.at) + ' ms  (messages between ' + start.messages + ')'
+		},
 		message(bytes) {
 			const now = performance.now()
 
+			if (start.at !== undefined && !start.is_said) start.messages += 1
 			arrivals.push({ at: now, bytes })
 			unrendered.push(now)
 			if (key.at === undefined || key.is_answered) return
