@@ -56,6 +56,11 @@ board starts it without tsx or an esbuild service (joshuafolkken/kit#8344,
 - **`tsx_arguments`** (only the optional `.env` flag) are applied in process before the import
   (`josh_environment_file.apply_node_flags`), with the same filter that keeps launch-only switches out
   of the file's reach.
+- **Packages are inlined** — a start pays for each module file it resolves, so the bundles carry
+  their packages rather than resolving them file by file at run time; the inlined list and why the
+  rest stay runtime imports are `INLINED_PACKAGES` / `dependency_boundary` in
+  `scripts/build/build-hooks.ts`. This explains the start-path
+  build rule in `prompts/performance.md`.
 - Claude Code hooks are pre-built separately (`dist/hooks/`, joshuafolkken/kit#2023);
   `main-guard-boundary.test.ts` keeps every imported module guard-free for those single-entry bundles
   (joshuafolkken/kit#4186).

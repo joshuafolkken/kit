@@ -12,6 +12,8 @@ import { run_board_timing } from './run-board-timing'
 
 const EMPTY_READ = run_board_gather.read_of(run_board_gather.FRESH_GATHER)
 const WORKER_PHASE = 'worker: first answer'
+// When the board received the worker's first round, on the board's clock.
+const RECEIVED_PHASE = 'worker post received at'
 const { reason_of } = run_board_fetch
 
 // One round as the worker hands it over: the reads off this machine but the run's own, the GitHub,
@@ -128,6 +130,7 @@ function listen(thread: Thread, worker: GatherWorker, now: () => number): void {
 	worker.on('message', (value) => {
 		if (!is_round(value)) return
 		launch_timing.mark(WORKER_PHASE, now() - spawned_ms)
+		launch_timing.mark_at(RECEIVED_PHASE)
 		if (is_post(value)) run_board_timing.received(receive, thread, value)
 		else said_failed(thread, value.failed, now)
 	})

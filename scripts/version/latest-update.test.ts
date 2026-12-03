@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const execa_sync_mock = vi.hoisted(() => vi.fn().mockReturnValue({ exitCode: 0 }))
 const sync_mock = vi.hoisted(() => vi.fn())
+const refresh_mock = vi.hoisted(() => vi.fn().mockReturnValue(0))
 const write_mock = vi.hoisted(() => vi.fn())
 const build_update_command_mock = vi.hoisted(() =>
 	vi.fn().mockReturnValue(['pnpm', 'update', '--latest']),
@@ -20,6 +21,7 @@ vi.mock('node:fs', () => ({
 vi.mock('./safe-chain-version-update', () => ({
 	safe_chain_version_update: { sync: sync_mock },
 }))
+vi.mock('./latest-notices', () => ({ latest_notices: { refresh: refresh_mock } }))
 vi.mock('#scripts/overrides/overrides-files', () => ({
 	overrides_files: {
 		read_current_sources: vi.fn().mockReturnValue({ package_json: '{}', workspace_yaml: '' }),
@@ -176,6 +178,39 @@ describe('latest_update.main — exit code', () => {
 		latest_update.main()
 
 		expect(process.exitCode).toBeUndefined()
+	})
+})
+
+// In kit, the notices follow the settled versions; a failed regeneration fails the command.
+describe('latest_update.main — third-party notices', () => {
+	beforeEach(() => {
+		process.exitCode = undefined
+		refresh_mock.mockReset()
+		refresh_mock.mockReturnValue(0)
+	})
+
+	afterEach(() => {
+		process.exitCode = undefined
+	})
+
+	it('regenerates the notices after a successful update, and never after a failed one', () => {
+		execa_sync_mock.mockReturnValue({ exitCode: 0 })
+		latest_update.main()
+
+		expect(refresh_mock).toHaveBeenCalledOnce()
+		refresh_mock.mockClear()
+		execa_sync_mock.mockReturnValue({ exitCode: FAILED_UPDATE_EXIT_CODE })
+		latest_update.main()
+
+		expect(refresh_mock).not.toHaveBeenCalled()
+	})
+
+	it('fails the command when the regeneration fails', () => {
+		execa_sync_mock.mockReturnValue({ exitCode: 0 })
+		refresh_mock.mockReturnValue(1)
+		latest_update.main()
+
+		expect(process.exitCode).toBe(1)
 	})
 })
 

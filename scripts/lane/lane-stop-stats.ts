@@ -1,8 +1,8 @@
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_ship_planned } from '#scripts/run/ship/run-ship-planned'
-import { run_ship_pre_detach } from '#scripts/run/ship/run-ship-pre-detach'
 import { run_ship_stage } from '#scripts/run/ship/run-ship-stage'
 import { lane_ledger, type LedgerEntry, type StopEntry } from './lane-ledger'
+import { lane_ledger_schema_ship } from './lane-ledger-schema-ship'
 import type { IssueAt } from './lane-spans'
 import { lane_stage_stats } from './lane-stage-stats'
 import { lane_stats, type StatsWindow } from './lane-stats'
@@ -132,7 +132,7 @@ function noticed(cause: string, stop: IssueAt, notices: ReadonlyArray<IssueAt>):
 // An `unpinned` precondition counts under the path its stop took, `unpinned:no-reason`
 // (joshuafolkken/kit#7552); one recorded before it had the path stays `unpinned`.
 function with_path(kind: string, stop: StopEntry): string {
-	if (kind !== run_ship_pre_detach.UNPINNED || stop.unpinned === undefined) return kind
+	if (kind !== lane_ledger_schema_ship.UNPINNED || stop.unpinned === undefined) return kind
 
 	return `${kind}:${stop.unpinned.path}`
 }

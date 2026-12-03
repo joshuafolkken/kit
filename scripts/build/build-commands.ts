@@ -6,7 +6,7 @@ import { run_board_worker_entry } from '#scripts/run/board/run-board-worker-entr
 import { cost_audit_read_pool } from '#tools/cost-audit/cost-audit-read-pool'
 import { build } from 'esbuild'
 import { build_board_web } from './build-board-web'
-import { build_inputs, place_build, source_recorder } from './build-hooks'
+import { build_inputs, dependency_boundary, place_build, source_recorder } from './build-hooks'
 import { bundle_flag } from './bundle-flag'
 import { hook_bundle_stamp } from './hook-bundle-stamp'
 import { source_location, SOURCE_LOCATION_DEFINE } from './source-location'
@@ -22,6 +22,11 @@ const OUT_DIR = path.join(PACKAGE_DIR, BUNDLED_COMMAND_DIRECTORY)
 // **Each module keeps its source location** (`source-location.ts`): its `import.meta.url` names its
 // source file, not the chunk it landed in, so a main guard fires only for the launched script and a
 // path worked out from the module's own location resolves as it does from the source.
+//
+// **The light dependencies are inlined as the hooks' are** (`dependency_boundary`, `build-hooks.ts`):
+// loading execa's, zod's and semver's graphs file by file from node_modules was most of a command's
+// start, and twice over for the live board, whose worker thread loads its graph again. Every other bare
+// dependency stays a runtime import.
 function bundled_scripts(): Array<string> {
 	const scripts = Object.values(COMMAND_MAP).flatMap((entry) => entry.script ?? [])
 
@@ -56,10 +61,9 @@ async function build_commands(out_directory: string = OUT_DIR): Promise<string> 
 		platform: 'node',
 		format: 'esm',
 		target: 'node22',
-		packages: 'external',
 		define: { ...SOURCE_LOCATION_DEFINE, ...bundle_flag.BUNDLED_DEFINE },
 		write: false,
-		plugins: [source_recorder(sources, source_location(out_directory))],
+		plugins: [dependency_boundary(), source_recorder(sources, source_location(out_directory))],
 	})
 	const placed = [...files, ...(await build_board_web(out_directory, sources))]
 	const stamp = hook_bundle_stamp.stamp_text(

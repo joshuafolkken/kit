@@ -26,8 +26,8 @@ classification lives in `backlogrun-child.md` → "Each child runs in a delegate
 ## The pre-implementation reading — what goes to a unit, and from which file
 
 **Delegate reading that explains the Issue's subject; keep reading files this run will edit in the
-main line.** The unit returns conclusions with `file:line` citations, never the file text. It may run
-a temporary probe script and return its output.
+main line.** The unit returns conclusions with `file:line` citations, never the file text. It runs
+only a probe script the brief names, and returns its output (`.claude/agents/investigator.md`).
 
 **Subject reading beyond the edit targets → dispatch the unit before the first read**
 (`pnpm josh run:prep` → `=== investigation ===`). **The threshold is 3 files, and it is a count, not a

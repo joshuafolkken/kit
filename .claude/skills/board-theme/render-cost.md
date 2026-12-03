@@ -7,6 +7,7 @@ and from [split](theme-split.md).
   every effect at once, reads the workers and prepares the sound on the same thread (how a sound is
   prepared, and its move off the thread: `docs/josh-commands-board.md` → `josh run:board`).
 - Write no limit here; the limits are the budget test's and the baseline's.
+- Work off the frame (a theme switch, a start, a sound) → `prompts/performance.md`.
 
 ## When filing
 

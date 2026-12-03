@@ -266,6 +266,11 @@ describe('the published package boundary', () => {
 		expect([...packed].some((file) => file.startsWith('scripts/time-runtime/'))).toBe(true)
 	})
 
+	it('ships the third-party notices beside the license', () => {
+		expect(packed.has('LICENSE')).toBe(true)
+		expect(packed.has('THIRD-PARTY-NOTICES')).toBe(true)
+	})
+
 	it('ships both Codex project configuration files', () => {
 		expect(packed.has('.codex/config.toml')).toBe(true)
 		expect(packed.has('.codex/hooks.json')).toBe(true)
