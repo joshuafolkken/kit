@@ -22,7 +22,7 @@ const NO_ISSUES_WORDS = ['No issues', '指摘なし']
 const VERDICT_WORDS = ['Traced', 'None', ...NO_ISSUES_WORDS]
 
 // A word, not the start of a longer one: `None` is a verdict, `Nonexistent …` is a finding.
-const WORD_CHAR = '[\\p{L}\\p{N}_]'
+const WORD_CHAR = String.raw`[\p{L}\p{N}_]`
 
 function words_pattern(words: ReadonlyArray<string>): string {
 	return `(?<!${WORD_CHAR})(?:${words.join('|')})(?!${WORD_CHAR})`
