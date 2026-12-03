@@ -177,6 +177,34 @@ describe('wip_verdict_carry.carry — the interaction review (ac-3c9e38d4)', () 
 	})
 })
 
+describe('wip_verdict_carry.carry — the interaction review beside a failure', () => {
+	beforeEach(() => {
+		vi.mocked(wip_verdict_record.latest_for).mockReturnValue(WITH_INTERACTION)
+		vi.spyOn(review_interaction, 'status').mockResolvedValue('missing')
+	})
+
+	it('says the interaction review was not reused when review:record refuses it', async () => {
+		vi.mocked(review_record_cli.run).mockImplementation(async (argv) =>
+			argv.includes(INTERACTION_FLAG) ? 1 : 0,
+		)
+
+		await wip_verdict_carry.carry(ISSUE, IDENTITY.branch)
+
+		expect(console.info).toHaveBeenCalledWith(
+			'wip verdict: interaction review not reused — review:record refused the recorded findings',
+		)
+	})
+
+	it('keeps the recorded interaction line when the code half fails', async () => {
+		vi.mocked(review_reviewed_tree.record).mockRejectedValue(new Error('disk full'))
+
+		await wip_verdict_carry.carry(ISSUE, IDENTITY.branch)
+
+		expect(console.info).toHaveBeenCalledWith('wip verdict: not reused — disk full')
+		expect(console.info).toHaveBeenCalledWith(REUSED_INTERACTION)
+	})
+})
+
 describe('wip_verdict_carry.carry — the interaction review due again (ac-4dda87c9, ac-7c86b5f1)', () => {
 	beforeEach(() => {
 		vi.spyOn(review_interaction, 'status').mockResolvedValue('missing')

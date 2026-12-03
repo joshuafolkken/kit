@@ -1,6 +1,7 @@
-// `josh wip:verdict --record <name> --rounds <n> [<finding spec>...]` (joshuafolkken/kit#9236): the last
-// step of finishing a wip branch — its gate and review verdicts, kept for the lane that takes it in. It
-// rereads this worktree's own records first and writes nothing unless each stands on the committed tree.
+// `josh wip:verdict --record <name> --rounds <n> [--interaction <n>=<disposition>...] [<finding spec>...]`
+// (joshuafolkken/kit#9236): the last step of finishing a wip branch — its gate and review verdicts, kept
+// for the lane that takes it in. It rereads this worktree's own records first and writes nothing unless
+// each stands on the committed tree.
 
 import { fileURLToPath } from 'node:url'
 import { check_reuse } from '#scripts/gate/check-reuse'

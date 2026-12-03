@@ -144,6 +144,8 @@ describe('wip_verdict_cli.run — the review', () => {
 
 // joshuafolkken/kit#9327: the interaction review's findings, where the change needs the pass.
 const INTERACTION_FINDING = 'fixed bug-risks:medium:scripts/run/a.ts:1'
+const INTERACTION_FLAG = '--interaction'
+const DISPOSITION = '1=false-positive'
 
 function stub_interaction_slot(is_attested: boolean, findings: Array<string>): void {
 	vi.mocked(review_interaction.pending).mockResolvedValue('missing')
@@ -151,7 +153,7 @@ function stub_interaction_slot(is_attested: boolean, findings: Array<string>): v
 		(_checkout, _root, slot) => slot !== review_attest.REVIEW_SLOT.INTERACTION || is_attested,
 	)
 	vi.spyOn(review_record_slot, 'expand').mockReturnValue({
-		argv: ['--interaction', ...findings],
+		argv: [INTERACTION_FLAG, ...findings],
 	})
 }
 
@@ -163,6 +165,16 @@ describe('wip_verdict_cli.run — the interaction review', () => {
 
 		expect(wip_verdict_record.write).toHaveBeenCalledWith(
 			expect.objectContaining({ interaction: { findings: [INTERACTION_FINDING] } }),
+		)
+	})
+
+	it('passes the dispositions to the submitted interaction lines', async () => {
+		stub_interaction_slot(true, [INTERACTION_FINDING])
+
+		await wip_verdict_cli.run([...ARGV, INTERACTION_FLAG, DISPOSITION])
+
+		expect(review_record_slot.expand).toHaveBeenCalledWith(
+			expect.arrayContaining([INTERACTION_FLAG, DISPOSITION]),
 		)
 	})
 
@@ -184,6 +196,15 @@ describe('wip_verdict_cli.run — the interaction review', () => {
 		expect(wip_verdict_record.write).toHaveBeenCalledWith(
 			expect.objectContaining({ interaction: undefined }),
 		)
+	})
+})
+
+describe('wip_verdict_cli.run — the interaction slot refused', () => {
+	it('refuses what the slot expansion refuses', async () => {
+		stub_interaction_slot(true, [])
+		vi.mocked(review_record_slot.expand).mockReturnValue({ argv: [], refusal: 'no slot' })
+
+		await expect_refused('no slot')
 	})
 })
 

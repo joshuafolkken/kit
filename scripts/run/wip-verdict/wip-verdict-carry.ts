@@ -175,6 +175,23 @@ async function code_outcome(
 	return refusal === undefined ? await write_carry(checkout, match) : `not reused — ${refusal}`
 }
 
+function not_reused(error: unknown): string {
+	return `not reused — ${error_text.message_of(error)}`
+}
+
+// The code half fails on its own, so an interaction round already recorded keeps its line.
+async function guarded_code(
+	checkout: ReviewCheckout,
+	issue: string,
+	match: Match,
+): Promise<string> {
+	try {
+		return await code_outcome(checkout, issue, match)
+	} catch (error: unknown) {
+		return not_reused(error)
+	}
+}
+
 // **The interaction review's round rides the same match** (joshuafolkken/kit#9327), recorded as the
 // issue's `ri:` line only while the issue still lacks one. A `main` merge that moved the run tooling
 // changes what the pass read, so the lane runs it again. Recorded before the code round, whose
@@ -218,7 +235,7 @@ async function carried(issue: string, branch: string): Promise<ReadonlyArray<str
 	if ('miss' in found) return [`not reused — ${found.miss}`]
 
 	const interaction = await interaction_outcome(issue, found)
-	const code = await code_outcome(checkout, issue, found)
+	const code = await guarded_code(checkout, issue, found)
 
 	return interaction === undefined ? [code] : [code, interaction]
 }
@@ -227,7 +244,7 @@ async function outcome(issue: string, branch: string): Promise<ReadonlyArray<str
 	try {
 		return await carried(issue, branch)
 	} catch (error: unknown) {
-		return [`not reused — ${error_text.message_of(error)}`]
+		return [not_reused(error)]
 	}
 }
 
