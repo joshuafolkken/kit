@@ -17,8 +17,8 @@ import { lane_state_record } from '#scripts/lane/lane-state-record'
 // (`durable-state-cap.ts`, joshuafolkken/kit#9358).
 //
 // **A per-issue record goes once its lane is over** (joshuafolkken/kit#9375): an ended lane's state after
-// 30 days unwritten, the window `lane:stats --period` reads by default — no reader asks an ended record
-// older than that — and a hand-off's child list after two weeks unless its lane is open, so a relaunch
+// 30 days unwritten — twice the log retention, so a reopened lane still finds its record — and a
+// hand-off's child list after two weeks unless its lane is open, so a relaunch
 // still names the workflow it was handed. The board's ended-stamp cache goes after two weeks: a missing
 // one is read again. A record that cannot be read is an open lane: not knowing keeps it.
 
