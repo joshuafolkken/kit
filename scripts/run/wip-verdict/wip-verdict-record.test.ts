@@ -52,6 +52,25 @@ describe('wip_verdict_record — a tree without its own record', () => {
 	})
 })
 
+// joshuafolkken/kit#9327: the interaction review's findings ride the record where the pass was due.
+describe('wip_verdict_record — the interaction review', () => {
+	it('reads back its findings', () => {
+		const common = empty_common()
+		const with_interaction = {
+			...RECORD,
+			interaction: { findings: ['fixed bug-risks:medium:a.ts:1'] },
+		}
+
+		wip_verdict_record.write(with_interaction, common)
+
+		expect(wip_verdict_record.read(HERE, common)).toStrictEqual({ record: with_interaction })
+	})
+
+	it('still reads a record without one', () => {
+		expect(wip_verdict_record.read(HERE, recorded())).toStrictEqual({ record: RECORD })
+	})
+})
+
 // joshuafolkken/kit#9302: the branch's newest record that names its base, measured across a merge.
 describe('wip_verdict_record.latest_for — the newest record of a branch', () => {
 	const BASE = 'd'.repeat(SHA_LENGTH)

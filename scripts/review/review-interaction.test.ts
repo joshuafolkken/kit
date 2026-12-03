@@ -137,6 +137,32 @@ describe('review_interaction.reading — a due change that leaves what executes 
 	})
 })
 
+// joshuafolkken/kit#9327: a finished wip branch asks whether its change needs the pass, no ledger read.
+describe('review_interaction.pending', () => {
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	it('is `not-required` for a change outside the run tooling', async () => {
+		change_since_base([...NOT_DUE], [])
+
+		expect(await review_interaction.pending()).toBe(NOT_REQUIRED)
+		expect(review_code_tree.inert_since).not.toHaveBeenCalled()
+	})
+
+	it('is `missing` where a due path’s code changed', async () => {
+		change_since_base([...DUE], [])
+
+		expect(await review_interaction.pending()).toBe('missing')
+	})
+
+	it('is `not-required` where every due path is inert', async () => {
+		change_since_base([...DUE], [...DUE])
+
+		expect(await review_interaction.pending()).toBe(NOT_REQUIRED)
+	})
+})
+
 describe('review_interaction.brief_block', () => {
 	it('gives the reviewer its one role and lists the due paths', () => {
 		const block = review_interaction.brief_block(DUE)

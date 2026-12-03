@@ -115,6 +115,16 @@ async function reading(issue: number, root?: string): Promise<InteractionReading
 	return await reading_of(issue, await changed_paths.read_changed_paths(false), root)
 }
 
+// Whether this checkout's change needs the pass, no ledger read — a finished wip branch has no issue to
+// record it on yet, so its verdict carries the pass instead (joshuafolkken/kit#9327).
+async function pending(): Promise<InteractionStatus> {
+	const due = due_paths(await changed_paths.read_changed_paths(false))
+	if (due.length === 0) return NOT_REQUIRED
+	const answer = await unrecorded_reading(due)
+
+	return answer.status
+}
+
 // The status over this checkout's change — the reading `review:brief` takes.
 async function status(issue: number, root?: string): Promise<InteractionStatus> {
 	const answer = await reading(issue, root)
@@ -150,6 +160,7 @@ const review_interaction = {
 	brief_block,
 	due_paths,
 	NOT_DUE_LINE,
+	pending,
 	QUESTIONS,
 	reading,
 	refusal,
