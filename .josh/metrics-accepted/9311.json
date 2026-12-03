@@ -1,7 +1,0 @@
-{
-	"reason": "regression tests for the launch no longer being a header notice (+6 code lines, tests only)",
-	"date": "2026-12-02",
-	"growth": {
-		"scripts.code_lines": 6
-	}
-}

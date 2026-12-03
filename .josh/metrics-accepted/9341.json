@@ -1,8 +1,0 @@
-{
-	"reason": "Lands the served board's clean-stop ending (#9341): runtime from the taken-in WIP plus its tests",
-	"date": "2026-12-02",
-	"growth": {
-		"scripts.code_lines": 235,
-		"ai_cost.on_demand_bytes": 150
-	}
-}
