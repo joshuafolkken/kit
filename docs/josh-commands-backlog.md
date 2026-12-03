@@ -784,7 +784,7 @@ pnpm josh tree:sweep --apply
 
 <!-- /usage -->
 
-Without `--apply` it only lists each `agent-*` tree as `remove`, `prune` or `keep` with the reason. Removed: a clean tree whose HEAD is in the default branch or on a `wip/` branch, with its `worktree-agent-*` branch (never a `wip/` one). Pruned: a gone directory, unlocked or under an `initializing` lock. Removal passes no `--force`; a refusal exits 1. Other trees are never touched.
+Without `--apply` it only lists each `agent-*` tree as `remove`, `prune` or `keep` with the reason. Removed: a clean tree whose HEAD is in the default branch or on a `wip/` branch, with its `worktree-agent-*` branch. Pruned: a gone directory, unlocked or under an `initializing` lock. No `--force`; a refusal exits 1. `--apply` also runs `git worktree prune` (any unlocked gone tree).
 
 ## Epics and backlog
 

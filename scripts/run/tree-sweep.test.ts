@@ -118,13 +118,13 @@ describe('tree_sweep.parse', () => {
 	})
 })
 
-describe('tree_sweep.agent_branch', () => {
-	it('names the worktree-agent-* branch', () => {
-		expect(tree_sweep.agent_branch(facts().registration)).toBe('worktree-agent-a1')
+describe('tree_sweep.agent_reference', () => {
+	it('names the worktree-agent-* branch by its full ref', () => {
+		expect(tree_sweep.agent_reference(facts().registration)).toBe(AGENT_BRANCH)
 	})
 
 	it.each(['refs/heads/wip/board', MAIN_BRANCH, undefined])('leaves %s alone', (branch) => {
-		expect(tree_sweep.agent_branch({ ...facts().registration, branch })).toBeUndefined()
+		expect(tree_sweep.agent_reference({ ...facts().registration, branch })).toBeUndefined()
 	})
 })
 

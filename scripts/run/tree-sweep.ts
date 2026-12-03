@@ -34,7 +34,6 @@ interface Verdict {
 
 const AGENT_PREFIX = 'agent-'
 const AGENT_BRANCH_PREFIX = 'refs/heads/worktree-agent-'
-const HEADS_PREFIX = 'refs/heads/'
 // The reason `git worktree add --lock` holds while it builds the tree; a directory gone under it is an
 // add that was cut off, not a running agent.
 const INITIALIZING_LOCK = 'initializing'
@@ -116,13 +115,12 @@ function classify(facts: TreeFacts): Verdict {
 }
 
 // The `worktree-agent-*` branch a removed tree had checked out, deleted with it. Any other branch —
-// `wip/` above all — is left alone.
-function agent_branch(registration: Registration): string | undefined {
+// `wip/` above all — is left alone. The full ref lets the deletion name the HEAD it read as the
+// expected old value.
+function agent_reference(registration: Registration): string | undefined {
 	const { branch } = registration
 
-	if (branch?.startsWith(AGENT_BRANCH_PREFIX) !== true) return undefined
-
-	return branch.slice(HEADS_PREFIX.length)
+	return branch?.startsWith(AGENT_BRANCH_PREFIX) === true ? branch : undefined
 }
 
 function count(verdicts: ReadonlyArray<Verdict>, action: SweepAction): number {
@@ -143,7 +141,7 @@ function format_row(tree: string, verdict: Verdict): string {
 }
 
 const tree_sweep = {
-	agent_branch,
+	agent_reference,
 	classify,
 	format_row,
 	is_agent,

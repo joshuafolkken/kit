@@ -121,6 +121,15 @@ async function read_entries(): Promise<Array<Entry>> {
 	}))
 }
 
+// Deletes the removed tree's `worktree-agent-*` branch only while its tip is still the HEAD read, so a
+// commit landed after the read stays reachable.
+async function delete_agent_reference(registration: Registration): Promise<void> {
+	const reference = tree_sweep.agent_reference(registration)
+
+	if (reference === undefined || registration.head === undefined) return
+	await git_worktree.reference_delete_at(reference, registration.head)
+}
+
 async function apply_entry(entry: Entry): Promise<void> {
 	const { registration, verdict } = entry
 
@@ -131,9 +140,7 @@ async function apply_entry(entry: Entry): Promise<void> {
 	}
 
 	await git_worktree.worktree_remove_clean(registration.path)
-	const branch = tree_sweep.agent_branch(registration)
-
-	if (branch !== undefined) await git_worktree.branch_delete(branch)
+	await delete_agent_reference(registration)
 }
 
 async function is_applied_cleanly(entry: Entry): Promise<boolean> {

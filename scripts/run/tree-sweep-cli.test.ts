@@ -1,6 +1,7 @@
 import { existsSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { git_fixture_workspace, type FixtureWorkspace } from '#scripts/git/git-fixture-workspace'
+import { git_worktree } from '#scripts/git/git-worktree'
 import { COMMAND_MAP } from '#scripts/josh/josh-command-map'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { tree_sweep_cli } from './tree-sweep-cli'
@@ -12,6 +13,7 @@ const SUCCESS = 0
 const FAILURE = 1
 const SLOW_MS = 60_000
 const WORKTREE = 'worktree'
+const ORPHAN_BRANCH = 'worktree-agent-orphan'
 const AGENTS = ['merged', 'wip', 'dirty', 'orphan', 'locked', 'gone'] as const
 
 type Agent = (typeof AGENTS)[number]
@@ -159,8 +161,22 @@ describe('tree:sweep --apply branches', () => {
 				'worktree-agent-dirty',
 				'worktree-agent-gone',
 				'worktree-agent-locked',
-				'worktree-agent-orphan',
+				ORPHAN_BRANCH,
 			])
+		},
+		SLOW_MS,
+	)
+
+	it(
+		'keeps a worktree-agent-* branch that moved after the read',
+		async () => {
+			const reference = `refs/heads/${ORPHAN_BRANCH}`
+			const read_head = await git(root(), ['rev-parse', reference])
+
+			await commit(tree('orphan'))
+
+			await expect(git_worktree.reference_delete_at(reference, read_head)).rejects.toThrow()
+			expect(await branches()).toContain(ORPHAN_BRANCH)
 		},
 		SLOW_MS,
 	)

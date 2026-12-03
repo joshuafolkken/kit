@@ -162,6 +162,12 @@ async function branch_delete(branch_name: string): Promise<string> {
 	return await git_spawn.read(['branch', '-D', branch_name])
 }
 
+// **Deletes the ref only while it still points at `expected`** (`update-ref -d` with an old value), so
+// a commit that landed on the branch after `tree:sweep` read it is never made unreachable.
+async function reference_delete_at(reference: string, expected: string): Promise<string> {
+	return await git_spawn.read(['update-ref', '-d', reference, expected])
+}
+
 async function is_linked(): Promise<boolean> {
 	const [own, common] = await git_command.git_directories()
 
@@ -172,6 +178,7 @@ const git_worktree = {
 	is_linked,
 	branch_delete,
 	ls_remote_branch,
+	reference_delete_at,
 	set_upstream,
 	worktree_add,
 	worktree_add_detached,
