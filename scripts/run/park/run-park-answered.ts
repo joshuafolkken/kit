@@ -79,8 +79,12 @@ function handoff_note(verdict: Answered): string {
 
 // An answer the child cannot act on — its pick needs the parent (filing, closing, folding) — parks
 // as a hand-off carrying the Issue's decision, so the parent adopts it knowingly (joshuafolkken/kit#8726).
+// **A pick asking the parent to relaunch the lane is no hand-off once answered**: this child is that
+// relaunch, so parking again only loops the parent through the same `lane:launch` (joshuafolkken/kit#9361).
 function answered_check(issue_number: string, verdict: Answered, question: string): ParkCheck {
-	if (run_park_body.parent_pick(question)) return { note: handoff_note(verdict) }
+	const is_handoff = run_park_body.parent_pick(question) && !run_park_body.relaunch_pick(question)
+
+	if (is_handoff) return { note: handoff_note(verdict) }
 
 	return { exit_code: answered(issue_number, verdict) }
 }

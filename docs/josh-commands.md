@@ -1166,7 +1166,7 @@ pnpm josh lane:fold 7945 --into 7951 --reason "ships with the wiring"
 
 <!-- usage: lane:resolve -->
 
-Merge the default branch into a lane's branch and print one verdict — resolved, conflict <paths>, or step-back 2 (overlapping hunks, merge aborted) / 3 (a resolution already recorded on the issue); --record posts that resolution comment once the lane is pushed.
+Merge the default branch into a lane's branch and print one verdict — resolved, conflict <paths>, or step-back 2 (overlapping hunks, merge aborted) / 3 (a resolution already recorded on the issue); --record posts that resolution comment once the lane is pushed. Run it in the lane's directory, on the lane's branch — a main checkout is refused.
 
 ```bash
 pnpm josh lane:resolve 3769                      # prints `conflict docs/a.md` on a hand-resolvable conflict

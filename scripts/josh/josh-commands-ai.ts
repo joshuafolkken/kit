@@ -458,7 +458,7 @@ const AI_COMMANDS: Record<string, CommandEntry> = {
 	'lane:resolve': {
 		script: 'scripts/lane/lane-resolve-cli.ts',
 		description:
-			"Merge the default branch into a lane's branch and print one verdict — resolved, conflict <paths>, or step-back 2 (overlapping hunks, merge aborted) / 3 (a resolution already recorded on the issue); --record posts that resolution comment once the lane is pushed",
+			"Merge the default branch into a lane's branch and print one verdict — resolved, conflict <paths>, or step-back 2 (overlapping hunks, merge aborted) / 3 (a resolution already recorded on the issue); --record posts that resolution comment once the lane is pushed. Run it in the lane's directory, on the lane's branch — a main checkout is refused",
 		category: 'AI tools',
 		reference: ['<issue> [--record [<path>...]]', 'developer', ['git', 'network', 'files']],
 		usage: {
