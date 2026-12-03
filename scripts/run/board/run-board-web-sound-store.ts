@@ -29,6 +29,9 @@ const SOUNDS = 'sounds'
 // The digest of the sources that render the sounds, built into the bundle (`build-board-web.ts`);
 // the bundle and its digest are built together, so a sound's name changes with its code.
 const SOURCES_DIGEST = process.env['JOSH_SOUND_SOURCES'] ?? 'none'
+// A theme's primed samples' entry: its name, then its digest and extension.
+const PRIMED = /^(?<primed>.+-primed)-[^-]+\.f64$/u
+const PRIMED_EXTENSION = 'f64'
 
 interface State {
 	database: IDBDatabase | undefined
@@ -122,20 +125,6 @@ async function indexed(database: IDBDatabase): Promise<void> {
 	for (const [index, name] of names.entries()) indexed_one(name, uses[index])
 }
 
-// The page's database opened and its index read; none where IndexedDB is missing or refuses.
-async function open(): Promise<void> {
-	try {
-		const database = await opened()
-
-		if (database === undefined) return
-		database.addEventListener('versionchange', given_up)
-		state.database = database
-		await indexed(database)
-	} catch {
-		given_up()
-	}
-}
-
 // A sound's handle within the browser's one scope.
 function handle_of(_scope: string, file: string): string {
 	return `${KEY_PREFIX}${file}`
@@ -190,6 +179,45 @@ async function loading(name: string): Promise<void> {
 	state.loading.set(name, started)
 
 	await started
+}
+
+// Whether `name` is a theme's primed samples (`run-board-sound-prime.ts`) under this bundle's sources:
+// `<palette>-primed`, then the digest `run-board-sound-wav.ts` → `stored_bytes` names them by. An older
+// bundle's are left to the prune.
+function is_current_primed(name: string): boolean {
+	const primed = PRIMED.exec(name)?.groups?.['primed']
+
+	if (primed === undefined) return false
+
+	return (
+		run_board_sound_name.file_name_of(primed, [primed], SOURCES_DIGEST, PRIMED_EXTENSION) === name
+	)
+}
+
+// Every theme's primed samples this bundle stored, read into memory in the background, never awaited:
+// a theme's first showing then reads its samples back instead of synthesizing them on the page's
+// thread. A switch before they are read synthesizes them, as one without them does; an entry that is
+// short or not samples is synthesized too (`run-board-sound-prime.ts` → `restored`).
+function preloaded(): void {
+	for (const name of state.uses.keys()) {
+		if (is_current_primed(name)) void loading(name)
+	}
+}
+
+// The page's database opened and its index read, then every theme's primed samples this bundle stored
+// read in the background (`preloaded`); none where IndexedDB is missing or refuses.
+async function open(): Promise<void> {
+	try {
+		const database = await opened()
+
+		if (database === undefined) return
+		database.addEventListener('versionchange', given_up)
+		state.database = database
+		await indexed(database)
+		preloaded()
+	} catch {
+		given_up()
+	}
 }
 
 // A sound reused: its bytes read and its last use recorded (`load`), once a page; one rendered on

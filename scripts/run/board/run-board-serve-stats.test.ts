@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { run_board_serve_dom_fixture, type StubNode } from './run-board-serve-dom-fixture'
 import { run_board_serve_stats } from './run-board-serve-stats'
+import type { SwitchFrame } from './run-board-switch-mark'
 
 // joshuafolkken/kit#9182: the lag numbers a served page draws with `?stats` alone — the network's
 // ping, the board's answer to a key and the browser's render told apart.
@@ -10,6 +11,14 @@ const { run_over } = run_board_serve_dom_fixture
 const KEY_TO_MESSAGE_MS = 40
 const MESSAGE_TO_RENDER_MS = 10
 const PING_MS = 7
+// A switch from key to screen, its frame part of it and that frame's compose part of the frame.
+const SWITCH: SwitchFrame = {
+	theme: 'rk800',
+	ms: 30,
+	frame_ms: 12,
+	compose_ms: 9,
+	cpu_ms: undefined,
+}
 const BYTES = 2048
 const NO_START = 'click → start     –'
 
@@ -24,6 +33,7 @@ interface Stats {
 	renderer: (name: string) => void
 	passed: () => void
 	started: () => void
+	switched: (frame: SwitchFrame) => void
 }
 
 interface StatsPage {
@@ -143,6 +153,19 @@ describe('run_board_serve_stats — with `?stats`', () => {
 
 		expect(text).toContain('renderer          webgl')
 		expect(text).toContain(`ping (network)    p50    ${String(PING_MS)}`)
+	})
+})
+
+describe('run_board_serve_stats — switch → frame', () => {
+	it('draws each theme switch’s way to the screen, the last one with its parts', () => {
+		const page = page_of('?stats')
+
+		attached(page)
+		stats_of(page).switched(SWITCH)
+		const text = drawn(page)
+
+		expect(text).toContain('switch → frame    p50   30')
+		expect(text).toContain('last switch       30 ms rk800  compose 9  before frame 18 ms')
 	})
 })
 
