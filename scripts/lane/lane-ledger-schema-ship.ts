@@ -37,6 +37,8 @@ const early_push_schema = z.object({
 // it had it. On a cut check `hunks` is a lower bound and `remaining` counts the hunks it never probed,
 // absent on an uncut one. How long it stayed stopped is derived
 // from the next ship stage, not recorded, so a resumed ship never has to know the stop it ends.
+// `UNPINNED` is that precondition's name, written by the pre-detach checks and read by `lane:stats`.
+const UNPINNED = 'unpinned'
 const UNPINNED_PATHS = ['no-reason', 'new-site', 'truncated'] as const
 const unpinned_stop_schema = z.object({
 	path: z.enum(UNPINNED_PATHS),
@@ -192,6 +194,7 @@ type UnpinnedStop = z.infer<typeof unpinned_stop_schema>
 type UnpinnedPath = UnpinnedStop['path']
 
 const lane_ledger_schema_ship = {
+	UNPINNED,
 	chain_schema,
 	chain_stage_entry_schema,
 	early_push_schema,
