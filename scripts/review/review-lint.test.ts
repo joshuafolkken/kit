@@ -77,6 +77,7 @@ function reports(overrides: Partial<RoundOneBodies>, fragment: string): boolean 
 	return has_violation(lint(round_one(overrides)), fragment)
 }
 
+const WITHOUT_TRACE = 'without a trace'
 const LOW_WITHOUT_SCENARIO = 'low finding without'
 
 describe('review_lint.lint_review — round 1 headings', () => {
@@ -114,7 +115,7 @@ describe('review_lint.lint_review — round 1 headings', () => {
 
 describe('review_lint.lint_review — round 1 verdicts', () => {
 	it('reports a "No issues" on category 1 with no trace', () => {
-		expect(reports({ bug: [BARE] }, 'without a trace')).toBe(true)
+		expect(reports({ bug: [BARE] }, WITHOUT_TRACE)).toBe(true)
 	})
 
 	it('accepts a category-1 trace written as a list item', () => {
@@ -123,11 +124,14 @@ describe('review_lint.lint_review — round 1 verdicts', () => {
 		expect(lint(round_one({ bug }))).toEqual([])
 	})
 
-	it('reports a bare "No issues" where the rubric wants a proof statement', () => {
-		expect(lint(round_one({ tests: [BARE] }))).toContain(
-			'✖ bare "No issues" under ### Tests — say what was checked',
-		)
-	})
+	it.each([BARE, '指摘なし', '指摘なし。'])(
+		'reports a bare "%s" where the rubric wants a proof statement',
+		(tests) => {
+			expect(lint(round_one({ tests: [tests] }))).toContain(
+				'✖ bare "No issues" under ### Tests — say what was checked',
+			)
+		},
+	)
 
 	it.each([[[ASSUMPTION_ONE]], [[ASSUMPTION_ONE, ASSUMPTION_TWO, '3. a', '4. b']]])(
 		'reports an assumptions audit outside 2–3 items',
@@ -140,6 +144,22 @@ describe('review_lint.lint_review — round 1 verdicts', () => {
 		const violations = lint(round_one({ floor: [answer] }))
 
 		expect(has_violation(violations, 'name one concrete thing')).toBe(true)
+	})
+})
+
+describe('review_lint.lint_review — a Japanese verdict', () => {
+	it('is reported on category 1 with no trace', () => {
+		expect(reports({ bug: ['指摘なし — 問題は見つからなかった'] }, WITHOUT_TRACE)).toBe(true)
+	})
+
+	it('is reported with no trace when a particle follows the verdict word', () => {
+		expect(reports({ bug: ['指摘なしです。問題は見つからなかった'] }, WITHOUT_TRACE)).toBe(true)
+	})
+
+	it('is accepted on category 1 when it carries a trace', () => {
+		const bug = ['指摘なし — Traced 空の配列 → `[]` — confirmed because ループが回らない']
+
+		expect(lint(round_one({ bug }))).toEqual([])
 	})
 })
 

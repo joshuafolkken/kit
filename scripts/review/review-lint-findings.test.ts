@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { review_lint_findings } from './review-lint-findings'
 import type { ReviewSection } from './review-lint-sections'
@@ -15,6 +16,33 @@ describe('review_lint_findings.finding_blocks', () => {
 		)
 
 		expect(blocks).toEqual([LOW_FINDING])
+	})
+})
+
+describe('review_lint_findings.finding_blocks — verdict words', () => {
+	it.each([
+		'- 指摘なし — 確認した',
+		'- 指摘なしです',
+		'- None',
+		'- Traced a → b — confirmed because c',
+	])('treats a line opening with a verdict word as no finding: %s', (line) => {
+		expect(review_lint_findings.finding_blocks(section(line))).toEqual([])
+	})
+
+	it.each(['- Nonexistent guard', '- see Traced a → b', '- Noneぶん'])(
+		'treats any other line as a finding: %s',
+		(line) => {
+			expect(review_lint_findings.finding_blocks(section(line))).toEqual([line])
+		},
+	)
+})
+
+describe('the rubric sentence on verdict lines', () => {
+	it('names every word the check reads a verdict line by', () => {
+		const rubric = readFileSync(new URL('../../prompts/review-rubric.md', import.meta.url), 'utf8')
+		const sentence = rubric.split('\n').find((line) => line.startsWith('A verdict line starts'))
+
+		for (const word of review_lint_findings.VERDICT_WORDS) expect(sentence).toContain(`\`${word}\``)
 	})
 })
 

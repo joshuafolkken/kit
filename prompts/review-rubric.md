@@ -83,6 +83,7 @@ For each finding:
 - On its submitted finding line → prefix `kind=<kind> `, e.g. `kind=stale-docs comments:low:a.md:3 — …`;
   values (`other` when none fits): `scripts/review/review-finding-kind.ts` → `KINDS`
 
+A verdict line starts with `Traced`, `No issues`, `None` or `指摘なし`; any other line is a finding.
 A category with no findings needs a proof statement, e.g. `No issues — checked null returns on X,
 verified Y edge case, Z is guarded by type.` A bare `No issues` is allowed only for Security,
 Performance, i18n and Comments when there is genuinely nothing to check (no auth code, hot paths, user
