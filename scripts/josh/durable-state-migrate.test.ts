@@ -196,6 +196,21 @@ describe('durable_state_migrate.prune_stale_logs — dispatch logs', () => {
 	})
 })
 
+describe('durable_state_migrate.prune_stale_logs — fresh dispatch logs', () => {
+	it('keeps a fresh dispatch log without reading its lane record', () => {
+		const directory = directory_of('prune-fresh-dispatch')
+		const record = path.join(directory, `${LANE_STATE_PREFIX}0123456789abcdef-15.json`)
+
+		mkdirSync(record)
+
+		const log = write_aged(path.join(directory, `${DISPATCH_PREFIX}15-0123456789abcdef.log`), 1)
+
+		durable_state_migrate.prune_stale_logs(directory, LANE_PREFIXES, NOW_MS)
+
+		expect(existsSync(log)).toBe(true)
+	})
+})
+
 describe('durable_state_migrate.prune_stale_logs — what it never removes', () => {
 	it('keeps a lane record, a ship result and a state file however old', () => {
 		const directory = directory_of('prune-kept')

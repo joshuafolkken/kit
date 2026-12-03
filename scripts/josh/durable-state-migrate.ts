@@ -44,7 +44,7 @@ const ENDED_STATE = 'ended'
 interface PruneContext {
 	readonly directory: string
 	readonly now_ms: number
-	readonly open: ReadonlySet<string>
+	readonly records: ReadonlyMap<string, ReadonlyArray<string>>
 }
 
 function is_record_name(name: string, prefixes: ReadonlyArray<string>): boolean {
@@ -102,9 +102,9 @@ function is_stale(target: string, now_ms: number): boolean {
 	return age_ms > LOG_RETENTION_DAYS * DAY_MS && stamp_file.is_own_regular_file(target)
 }
 
-function prune_log(target: string, now_ms: number): void {
+function prune_log(target: string, now_ms: number, is_kept: () => boolean = () => false): void {
 	try {
-		if (is_stale(target, now_ms)) rmSync(target, { force: true })
+		if (is_stale(target, now_ms) && !is_kept()) rmSync(target, { force: true })
 	} catch {
 		// Gone already, or not ours to remove.
 	}
@@ -133,17 +133,26 @@ function is_open_record(source: string): boolean {
 	return lane_state_record.read_record_file(source)?.state !== ENDED_STATE
 }
 
-// The issues whose lane record says it is not over, or cannot be read.
-function open_lanes(directory: string, names: ReadonlyArray<string>): ReadonlySet<string> {
-	const open = new Set<string>()
+// Each issue's lane-record names, by name alone: a record is read only for a dispatch log already past
+// the retention, not on every process's first lookup.
+function lane_records(names: ReadonlyArray<string>): ReadonlyMap<string, ReadonlyArray<string>> {
+	const records = new Map<string, Array<string>>()
 
 	for (const name of names) {
 		const issue = state_issue(name)
 
-		if (issue !== undefined && is_open_record(path.join(directory, name))) open.add(issue)
+		if (issue !== undefined) records.set(issue, [...(records.get(issue) ?? []), name])
 	}
 
-	return open
+	return records
+}
+
+// Whether `name` is the dispatch log of a lane whose record says it is not over, or cannot be read.
+function is_open_dispatch(context: PruneContext, name: string): boolean {
+	const issue = dispatch_issue(name)
+	const records = issue === undefined ? [] : (context.records.get(issue) ?? [])
+
+	return records.some((record) => is_open_record(path.join(context.directory, record)))
 }
 
 function upkeep_log(context: PruneContext, name: string): void {
@@ -153,9 +162,7 @@ function upkeep_log(context: PruneContext, name: string): void {
 		durable_state_cap.cap_log(target)
 	}
 
-	const issue = dispatch_issue(name)
-
-	if (issue === undefined || !context.open.has(issue)) prune_log(target, context.now_ms)
+	prune_log(target, context.now_ms, () => is_open_dispatch(context, name))
 }
 
 function prune_stale_logs(
@@ -164,7 +171,7 @@ function prune_stale_logs(
 	now_ms: number,
 ): void {
 	const names = list_names(directory)
-	const context = { directory, now_ms, open: open_lanes(directory, names) }
+	const context = { directory, now_ms, records: lane_records(names) }
 
 	for (const name of names) {
 		if (is_pruned_name(name, prefixes)) upkeep_log(context, name)

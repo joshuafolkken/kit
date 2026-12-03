@@ -2,6 +2,6 @@
 	"reason": "New durable-state upkeep for #9358: wake-log size cap, open-lane dispatch-log protection and 30-day ledger-archive trim",
 	"date": "2026-12-03",
 	"growth": {
-		"scripts.code_lines": 147
+		"scripts.code_lines": 158
 	}
 }

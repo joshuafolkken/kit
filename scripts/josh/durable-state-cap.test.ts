@@ -11,7 +11,8 @@ import { durable_state_cap } from './durable-state-cap'
 // previous generation, and the new log starts with the old log's end so the board's tail read holds.
 
 const TEST_PREFIX = 'josh-durable-state-cap-test-'
-const LIMIT_BYTES = 4096
+// The test log passes the limit and outgrows the kept tail, so a cut drops a partial first line.
+const LIMITS = { limit_bytes: 4096, kept_bytes: 1000 }
 const LINE_COUNT = 2000
 const OLD_TEXT = 'old generation\n'
 const LATE_LINE = 'written after the cut\n'
@@ -46,7 +47,7 @@ describe('durable_state_cap.cap_log', () => {
 
 		writeFileSync(previous, OLD_TEXT, { mode: 0o600 })
 
-		expect(durable_state_cap.cap_log(target, LIMIT_BYTES)).toBe(true)
+		expect(durable_state_cap.cap_log(target, LIMITS)).toBe(true)
 		expect(readFileSync(previous, 'utf8')).toBe(text)
 		expect(previous.endsWith('josh-run-wake-log-cut-previous.log')).toBe(true)
 	})
@@ -55,13 +56,14 @@ describe('durable_state_cap.cap_log', () => {
 		const text = log_text()
 		const target = write_log('josh-run-wake-log-tail.log', text)
 
-		durable_state_cap.cap_log(target, LIMIT_BYTES)
+		durable_state_cap.cap_log(target, LIMITS)
 
 		const kept = readFileSync(target, 'utf8')
 
 		expect(kept).toBe(transcript_tail.read_tail(durable_state_cap.previous_of(target), kept.length))
 		expect(text.endsWith(kept)).toBe(true)
-		expect(kept.startsWith('wake ')).toBe(true)
+		expect(kept.length).toBeLessThan(LIMITS.kept_bytes)
+		expect(text.endsWith(`\n${kept}`)).toBe(true)
 	})
 
 	it('keeps a writer holding the log open with O_APPEND writing to the log, not the previous one', () => {
@@ -69,7 +71,7 @@ describe('durable_state_cap.cap_log', () => {
 		const descriptor = openSync(target, 'a')
 
 		try {
-			durable_state_cap.cap_log(target, LIMIT_BYTES)
+			durable_state_cap.cap_log(target, LIMITS)
 			writeSync(descriptor, LATE_LINE)
 		} finally {
 			closeSync(descriptor)
@@ -86,7 +88,7 @@ describe('durable_state_cap.cap_log — logs it leaves alone', () => {
 	it('leaves a log at or under the limit alone', () => {
 		const target = write_log('josh-run-wake-log-small.log', OLD_TEXT)
 
-		expect(durable_state_cap.cap_log(target, LIMIT_BYTES)).toBe(false)
+		expect(durable_state_cap.cap_log(target, LIMITS)).toBe(false)
 		expect(existsSync(durable_state_cap.previous_of(target))).toBe(false)
 	})
 
@@ -97,7 +99,7 @@ describe('durable_state_cap.cap_log — logs it leaves alone', () => {
 	it('leaves the log to a cut already holding the lock', () => {
 		const target = write_log('josh-run-wake-log-held.log', log_text())
 		const cut = repository_lock.with_lock_sync(
-			() => durable_state_cap.cap_log(target, LIMIT_BYTES),
+			() => durable_state_cap.cap_log(target, LIMITS),
 			`${target}.cap.lock`,
 			0,
 		)
@@ -111,7 +113,7 @@ describe('durable_state_cap — the board’s tail read after a cut', () => {
 	it('reads the same newest operation from the new log as from the previous one', () => {
 		const target = write_log('josh-run-wake-log-board.log', log_text())
 
-		durable_state_cap.cap_log(target, LIMIT_BYTES)
+		durable_state_cap.cap_log(target, LIMITS)
 
 		expect(operation_at(target)).toStrictEqual(operation_at(durable_state_cap.previous_of(target)))
 	})

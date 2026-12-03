@@ -34,6 +34,15 @@ const CUT_FLAGS = constants.O_WRONLY | constants.O_APPEND | constants.O_NOFOLLOW
 const EMPTY_BYTES = 0
 const LOCK_SUFFIX = '.cap.lock'
 const NO_WAIT_MS = 0
+const NEWLINE = '\n'
+
+// The size past which a log is cut, and how much of its end the cut keeps.
+interface CapLimits {
+	readonly limit_bytes: number
+	readonly kept_bytes: number
+}
+
+const DEFAULT_LIMITS: CapLimits = { limit_bytes: LIMIT_BYTES, kept_bytes: KEPT_TAIL_BYTES }
 
 function previous_of(target: string): string {
 	return `${target.replace(LOG_SUFFIX_PATTERN, '')}${PREVIOUS_SUFFIX}`
@@ -59,27 +68,32 @@ function rewrite_in_place(target: string, tail: string): void {
 	}
 }
 
-function cut_held(target: string, limit_bytes: number): boolean {
-	if (!is_over(target, limit_bytes)) return false
+// The last `kept_bytes` of the log from its first whole line; a log no longer than that is kept whole.
+function kept_tail(target: string, kept_bytes: number): string {
+	const tail = transcript_tail.read_tail(target, kept_bytes)
+
+	if (lstatSync(target).size <= kept_bytes) return tail
+
+	return tail.slice(tail.indexOf(NEWLINE) + 1)
+}
+
+function cut_held(target: string, limits: CapLimits): boolean {
+	if (!is_over(target, limits.limit_bytes)) return false
 
 	copyFileSync(target, previous_of(target))
-	rewrite_in_place(target, transcript_tail.read_tail(target, KEPT_TAIL_BYTES))
+	rewrite_in_place(target, kept_tail(target, limits.kept_bytes))
 
 	return true
 }
 
 // Whether the log was cut: false when it is under the limit, gone, not this account's, or another
 // cut holds the lock.
-function cap_log(target: string, limit_bytes: number = LIMIT_BYTES): boolean {
+function cap_log(target: string, limits: CapLimits = DEFAULT_LIMITS): boolean {
 	try {
-		if (!is_over(target, limit_bytes)) return false
+		if (!is_over(target, limits.limit_bytes)) return false
 
 		const lock = `${target}${LOCK_SUFFIX}`
-		const did_cut = repository_lock.with_lock_sync(
-			() => cut_held(target, limit_bytes),
-			lock,
-			NO_WAIT_MS,
-		)
+		const did_cut = repository_lock.with_lock_sync(() => cut_held(target, limits), lock, NO_WAIT_MS)
 
 		return did_cut ?? false
 	} catch {
