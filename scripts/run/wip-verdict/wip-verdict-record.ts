@@ -27,10 +27,12 @@ const TEXTS = z.array(z.string())
 
 // `base` and `files` (joshuafolkken/kit#9302): the merge base and the changed-file map the verdict stood
 // on, so a later `main` merge or a later edit is measured from them. A record without them is reused on
-// its own tree only.
+// its own tree only. `interaction` (joshuafolkken/kit#9327): the interaction review's findings, present
+// only when the change needed the pass, so the lane records its `ri:` round instead of running it again.
 const RECORD = IDENTITY.extend({
 	gate: z.object({ taken_at: z.string().min(1), checks: TEXTS }),
 	review: z.object({ rounds: ROUNDS, findings: TEXTS }),
+	interaction: z.object({ findings: TEXTS }).optional(),
 	created_at: z.string().min(1),
 	base: TREE.optional(),
 	files: z.record(z.string(), z.string()).optional(),

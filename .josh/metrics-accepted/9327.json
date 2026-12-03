@@ -1,0 +1,7 @@
+{
+	"reason": "#9327 carries the interaction review in the wip verdict: the --interaction option and its attested-slot check in wip:verdict, the ri: record in the carry, and review_interaction.pending()",
+	"date": "2026-12-03",
+	"growth": {
+		"scripts.code_lines": 92
+	}
+}

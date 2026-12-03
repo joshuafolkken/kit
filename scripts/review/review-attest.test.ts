@@ -107,6 +107,17 @@ describe('review_attest.is_attested_on', () => {
 	it('answers false where no brief was recorded', () => {
 		expect(review_attest.is_attested_on(LANE, fresh_root())).toBe(false)
 	})
+
+	// joshuafolkken/kit#9327: a finished wip branch's verdict asks the interaction slot.
+	it('reads the slot it names', () => {
+		const root = fresh_root()
+		const { INTERACTION } = review_attest.REVIEW_SLOT
+
+		review_attest.attest(review_attest.record_target(LANE, root, INTERACTION), LANE)
+
+		expect(review_attest.is_attested_on(LANE, root, INTERACTION)).toBe(true)
+		expect(review_attest.is_attested_on(LANE, root)).toBe(false)
+	})
 })
 
 // joshuafolkken/kit#9236: a carried review vouches for its branch and the one reviewed-tree record it
