@@ -202,6 +202,11 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: ['--timing'],
 					description:
+						"on a live board, `sound preparer: modules loaded in` is the sound thread's load (time from its start, its CPU), and `sound prepared: <theme>` each theme's renders, CPU and time on that thread.",
+				},
+				{
+					names: ['--timing'],
+					description:
 						'on a live board, `switch → frame` is each theme switch’s time to the end of its first frame: max and median, then the longest five (`switch N`) with the theme, the wait before that frame, its compose and the CPU time (`run-board-switch-mark.ts`). The worker’s start rows print on a board that left after its first frame too.',
 				},
 				{

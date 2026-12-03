@@ -165,6 +165,50 @@ describe('run_board_sound_showing — a failed production', () => {
 	})
 })
 
+const PART_MS = 500
+const PART_TONE: ReadonlyArray<Note> = [{ pitch: 'C5', ms: 7, wave: 'sine' }]
+
+// An opening's sound of `PART_MS` the showing resolves: one tone of its own.
+function part_tone(): string | undefined {
+	return run_board_sound_wav.cached_wav('fixture-opening', PART_TONE)
+}
+
+// A showing of `theme` the preparer made ready.
+async function prepared_showing(theme: Theme): Promise<ReturnType<typeof shown_board>> {
+	const board = shown_board({ value: theme })
+
+	board.warm_theme()
+	rendered_ahead(theme)
+	answer(theme, 'done')
+	await board.until_ready()
+	board.warm_theme()
+
+	return board
+}
+
+describe('run_board_sound_showing — a part of a new length in a prepared showing', () => {
+	it('asks the preparer for it once, skips it meanwhile, and plays it once it is stored', async () => {
+		const preparer = offered()
+		const board = await prepared_showing(THEMES_SHOWN.first)
+		const renders = run_board_sound_wav.render_count()
+		const asked = preparer.posted.length
+		const skipped = [1, 2].map(() => board.part('opening', PART_MS, part_tone))
+
+		expect([skipped, run_board_sound_wav.render_count()]).toStrictEqual([
+			[undefined, undefined],
+			renders,
+		])
+		expect(preparer.posted.slice(asked)).toStrictEqual([
+			{ theme: THEMES_SHOWN.first, parts: [['opening', PART_MS]] },
+		])
+		// The preparer's render of the part, outside the board's hold.
+		run_board_sound_wav.withhold(() => false)
+		const stored = part_tone()
+
+		expect(board.part('opening', PART_MS, part_tone)).toBe(stored)
+	})
+})
+
 describe('run_board_sound_showing — a full store, and the sound switch', () => {
 	it('asks nothing and waits for nothing where the store holds the showing', () => {
 		const preparer = offered()

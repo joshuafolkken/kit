@@ -115,6 +115,6 @@ function prepared_ports(
 	}
 }
 
-const run_board_sound_prepare_thread = { WORKER_SCRIPT, prepared_ports, spawn }
+const run_board_sound_prepare_thread = { WORKER_SCRIPT, prepared_ports }
 
 export { run_board_sound_prepare_thread }

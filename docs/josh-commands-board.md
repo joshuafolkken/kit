@@ -212,7 +212,9 @@ A live board shows a centered `◇ reading the board…` box, its cursor hidden,
 
 A live terminal board renders a theme's first-showing sounds on a thread of its own, never on its frame thread: once its first round is in and its sound switch is on, the thread looks at every theme, the shown one first, renders whatever the store lacks and ends. With every sound stored it renders nothing.
 
-A theme's first showing — the start or a switch — whose sounds are missing asks that thread for the theme and shows a centered `♪ preparing sound…` mark, in the same box, without waiting: the theme's sounds are skipped, never played late, until the thread has them, and play from then on. A theme asked for again — the shown one moved to the front — is rendered once. The start waits for them under the loading box, at most 2 s, then starts under the mark. A showing the thread made ready asks it for an opening or ending whose length is new too, and skips that part meanwhile; a row of a new length renders in its own frame, unmarked. With the sound switch off nothing is prepared and no mark shows; switching it on is a first showing.
+A theme's first showing — the start or a switch — whose sounds are missing asks that thread for the theme and shows a centered `♪ preparing sound…` mark, in the same box, without waiting: the theme's sounds are skipped, never played late, until the thread has them, and play from then on. A theme asked for again — the shown one moved to the front — is rendered once.
+
+The start waits for them under the loading box, at most 2 s, then starts under the mark. A showing the thread made ready asks it for an opening or ending whose length is new too, and skips that part meanwhile; a row of a new length renders in its own frame, unmarked. With the sound switch off nothing is prepared and no mark shows; switching it on is a first showing.
 
 A served board, and a board in a browser, render a showing's missing sounds on the frame thread under the mark.
 
