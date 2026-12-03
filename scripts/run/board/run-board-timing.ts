@@ -4,6 +4,7 @@ import { run_board_heap, type HeapProbes, type HeapWatch } from './run-board-hea
 import { run_board_screen } from './run-board-screen'
 import { run_board_stall, type StallProbes, type StallWatch } from './run-board-stall'
 import type { BoardPorts, DrawKind, DrawTimer } from './run-board-state'
+import { run_board_switch_mark } from './run-board-switch-mark'
 import { run_board_timing_frames, type FrameStats } from './run-board-timing-frames'
 
 // `josh run:board --timing` (joshuafolkken/kit#7929): what the first board waited on, said once the
@@ -152,7 +153,10 @@ function reporting(
 		timing.receive = undefined
 		timing.draws = undefined
 		const wake_rows = run_board_stall.lag_rows(SPIN_WAKE_ROW, watching.wakes)
-		const frame_rows = run_board_timing_frames.rows(watching.frames)
+		const frame_rows = [
+			...run_board_timing_frames.rows(watching.frames),
+			...run_board_switch_mark.rows(),
+		]
 
 		ports.write(
 			report(draws, [...frame_rows, ...watching.stalls.rows(), ...wake_rows], watching.heap.rows()),
@@ -251,6 +255,7 @@ function draw_ports(
 		on_exit: (leave) => {
 			const watching = watch(ports, probes)
 
+			run_board_switch_mark.measure_cpu(probes.cpu_ms)
 			watched.watching = watching
 			ports.on_exit(reporting(ports, leave, draws, watching))
 		},

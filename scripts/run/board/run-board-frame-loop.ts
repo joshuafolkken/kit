@@ -7,6 +7,7 @@ import { run_board_frame_pace } from './run-board-frame-pace'
 import type { Layer } from './run-board-layer'
 import { run_board_screen } from './run-board-screen'
 import type { BoardPorts } from './run-board-state'
+import { run_board_switch_mark } from './run-board-switch-mark'
 import { run_board_timing_frames } from './run-board-timing-frames'
 
 // The frames of a live `run:board` between redraws (joshuafolkken/kit#8826): every layer composed onto
@@ -48,6 +49,8 @@ interface FrameClock {
 	decor_ms: number | undefined
 	is_thin: boolean
 	due_ms: number
+	// How long the last frame's layers took to compose.
+	compose_ms: number
 }
 
 const { cells_of, is_sized, copy } = run_board_cells
@@ -128,14 +131,15 @@ function frame(
 		const start_ms = ports.now()
 
 		compose(frame_run.layers, canvas, at_ms, decor_ms)
-		const compose_ms = ports.now() - start_ms
+		clock.compose_ms = ports.now() - start_ms
 
 		frame_run.before_write?.(at_ms)
-		run_board_timing_frames.framed(compose_ms, write_frame(ports, screen, canvas))
+		run_board_timing_frames.framed(clock.compose_ms, write_frame(ports, screen, canvas))
 	})
 	const frame_ms = ports.now() - at_ms
 
 	run_board_timing_frames.spanned(at_ms, frame_ms)
+	run_board_switch_mark.framed(frame_ms, clock.compose_ms)
 	clock.is_thin = frame_ms > THIN_AFTER_MS
 	clock.decor_ms = decor_ms
 	clock.last_ms = at_ms
@@ -233,6 +237,7 @@ async function run(frame_run: FrameRun, ports: FramePorts, screen: FrameScreen):
 		decor_ms: undefined,
 		is_thin: false,
 		due_ms: start_ms,
+		compose_ms: 0,
 	}
 
 	frame(frame_run, ports, screen, clock)

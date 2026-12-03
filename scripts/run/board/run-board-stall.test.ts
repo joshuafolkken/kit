@@ -216,6 +216,34 @@ describe('run_board_stall.watch start and wake lag', () => {
 	})
 })
 
+// A stall says how much of it the main thread ran on a CPU: near its length, the board's own work; far
+// below it, the thread kept waiting by the machine.
+describe('run_board_stall.watch CPU time', () => {
+	const CPU_START_MS = 100
+	const CPU_RAN_MS = 40
+
+	it('says the thread’s CPU time over the stalled gap', () => {
+		const fake = fake_probes()
+		const cpu = { ms: CPU_START_MS }
+		const watch = run_board_stall.watch({ ...fake.probes, cpu_ms: () => cpu.ms })
+
+		cpu.ms += CPU_RAN_MS
+		fire_late(fake, STALL_MS)
+
+		expect(watch.stalls()).toStrictEqual([expect.objectContaining({ cpu_ms: CPU_RAN_MS })])
+		expect(watch.rows()[1]?.[1]).toBe(`${STALL_MS.toFixed(1)} redraw · cpu 40.0 · no gc · at 0`)
+	})
+
+	it('says no CPU time where the probes read none', () => {
+		const fake = fake_probes()
+		const watch = run_board_stall.watch(fake.probes)
+
+		fire_late(fake, STALL_MS)
+
+		expect(watch.rows()[1]?.[1]).toBe(`${STALL_MS.toFixed(1)} redraw · no gc · at 0`)
+	})
+})
+
 describe('run_board_stall.watch stop', () => {
 	it('stops its probe and its GC observer', () => {
 		const { probes, stops } = fake_probes()
