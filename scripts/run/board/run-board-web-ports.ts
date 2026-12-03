@@ -41,6 +41,8 @@ interface PageStats {
 	// A second's tick, from its round to its frame written.
 	tick: (ms: number) => void
 	pong: (at: number) => void
+	// The board started its loop, the splash passed (`run-board-web-main.ts` → `played`).
+	started?: () => void
 	key: () => void
 	frame: (ms: number) => void
 }

@@ -72,7 +72,7 @@ function watched(stats?: PageStats): Watched {
 	const board: WebBoard = {
 		page,
 		hello: HELLO,
-		rounds: { take: vi.fn(), gather: vi.fn() },
+		rounds: { take: vi.fn(), seen: vi.fn(), gather: vi.fn() },
 		pressed,
 	}
 
