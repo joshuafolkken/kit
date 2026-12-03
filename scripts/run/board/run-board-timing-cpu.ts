@@ -11,6 +11,8 @@ type Row = [string, string]
 const KINDS: ReadonlyArray<DrawKind> = ['tick', 'turn']
 // The draws kept, by kind; the latest only on a board timed for hours.
 const KEEP = 100_000
+// The most kept at once: the latest `KEEP` and as many before them, dropped together.
+const HELD = KEEP + KEEP
 
 interface CpuDraws {
 	timer: DrawTimer
@@ -36,9 +38,11 @@ function row_of(kind: DrawKind, samples: ReadonlyArray<number>): Array<Row> {
 	]
 }
 
+// `ms` kept with the latest `KEEP` to `HELD` before it: the oldest `KEEP` dropped at once, so a draw
+// moves no samples but every `KEEP`th.
 function kept(samples: Array<number>, ms: number): void {
 	samples.push(ms)
-	if (samples.length > KEEP) samples.shift()
+	if (samples.length >= HELD) samples.splice(0, KEEP)
 }
 
 // `time` with each tick and turn's CPU time taken too, read by `cpu_ms`; `time` as it is without it.
@@ -61,6 +65,6 @@ function cpu_timed(time: DrawTimer, cpu_ms: (() => number) | undefined): CpuDraw
 	return { timer, rows: () => KINDS.flatMap((kind) => row_of(kind, samples.get(kind) ?? [])) }
 }
 
-const run_board_timing_cpu = { cpu_timed }
+const run_board_timing_cpu = { HELD, KEEP, cpu_timed }
 
 export { run_board_timing_cpu }

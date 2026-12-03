@@ -259,21 +259,41 @@ function observe_gc(seen: (gc: Span) => void): () => void {
 	}
 }
 
-// The calling thread's own CPU time, user and system, in ms.
-function thread_cpu_ms(): number {
-	const { user, system } = process.threadCpuUsage()
+type CpuHost = Partial<Pick<NodeJS.Process, 'threadCpuUsage'>>
 
-	return (user + system) / MICROSECONDS_PER_MS
+// The reader of the calling thread's own CPU time, user and system, in ms — none on a runtime without
+// `threadCpuUsage` (kit's engines admit a Node older than its documented start), where every row the
+// stall probe, a switch and a draw print goes without its `cpu`. Every CPU reading of `--timing` comes
+// from here.
+function thread_cpu_of(host: CpuHost): (() => number) | undefined {
+	const usage = host.threadCpuUsage
+
+	if (typeof usage !== 'function') return undefined
+
+	return () => {
+		const { user, system } = usage.call(host)
+
+		return (user + system) / MICROSECONDS_PER_MS
+	}
 }
 
 const PROCESS_PROBES: StallProbes = {
 	now: performance.now.bind(performance),
 	every,
 	observe_gc,
-	cpu_ms: thread_cpu_ms,
+	cpu_ms: thread_cpu_of(process),
 }
 
-const run_board_stall = { LATE_MS, PROBE_MS, PROCESS_PROBES, STALL_MS, lag_rows, longest, watch }
+const run_board_stall = {
+	LATE_MS,
+	PROBE_MS,
+	PROCESS_PROBES,
+	STALL_MS,
+	lag_rows,
+	longest,
+	thread_cpu_of,
+	watch,
+}
 
 export { run_board_stall }
 export type { Stall, StallProbes, StallWatch }

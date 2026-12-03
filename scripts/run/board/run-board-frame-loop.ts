@@ -35,9 +35,9 @@ interface FrameRun {
 	// joshuafolkken/kit#8917: false once the layers no longer show what the board shows (a theme switched
 	// in demo mode); the second ends within a check, before another frame, so the redraw comes at once.
 	is_current?: (() => boolean) | undefined
-	// The moment a redraw is asked for (`run-board-repaint.ts` → `asked_of`): a sleep ends on it at once,
-	// so a key's switch is seen without waiting for the next check.
-	asked?: (() => Promise<void>) | undefined
+	// A sleep that a redraw asked for ends at once (`run-board-repaint.ts` → `asked_of`), so a key's
+	// switch is seen without waiting for the next check.
+	asked?: ((slept: Promise<void>) => Promise<void>) | undefined
 }
 
 type FramePorts = Pick<
@@ -169,7 +169,7 @@ async function sleep_until(
 ): Promise<number> {
 	const slept = ports.sleep(Math.max(0, due_ms - now_ms))
 
-	await (frame_run.asked === undefined ? slept : Promise.race([slept, frame_run.asked()]))
+	await (frame_run.asked === undefined ? slept : frame_run.asked(slept))
 	const woke_ms = ports.now()
 
 	ports.time_wake?.(Math.max(due_ms, now_ms), woke_ms)

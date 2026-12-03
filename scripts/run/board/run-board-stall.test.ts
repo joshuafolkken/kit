@@ -244,6 +244,32 @@ describe('run_board_stall.watch CPU time', () => {
 	})
 })
 
+// A Node without `process.threadCpuUsage` reads no CPU time: no probe throws, every row prints without it.
+describe('run_board_stall.thread_cpu_of', () => {
+	const USER_US = 3000
+	const SYSTEM_US = 1500
+
+	it('reads the thread’s user and system time in ms', () => {
+		const read = run_board_stall.thread_cpu_of({
+			threadCpuUsage: () => ({ user: USER_US, system: SYSTEM_US }),
+		})
+
+		expect(read?.()).toBe(4.5)
+	})
+
+	it('reads none on a runtime without it, and the stall probe still prints', () => {
+		const fake = fake_probes()
+		const cpu_ms = run_board_stall.thread_cpu_of({})
+		const watch = run_board_stall.watch({ ...fake.probes, cpu_ms })
+
+		expect(cpu_ms).toBeUndefined()
+		expect(() => {
+			fire_late(fake, STALL_MS)
+		}).not.toThrow()
+		expect(watch.rows()[1]?.[1]).toBe(`${STALL_MS.toFixed(1)} redraw · no gc · at 0`)
+	})
+})
+
 describe('run_board_stall.watch stop', () => {
 	it('stops its probe and its GC observer', () => {
 		const { probes, stops } = fake_probes()

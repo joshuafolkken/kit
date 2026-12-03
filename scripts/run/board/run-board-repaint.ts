@@ -6,8 +6,9 @@
 
 interface Repaint {
 	count: number
-	// The next request, as one promise every sleeper shares, so sleeping adds no listener per sleep.
-	next?: { asked: Promise<void>; wake: () => void } | undefined
+	// The sleep waiting now, woken by a request: set as a sleep starts and removed as it ends, by its
+	// timer or by a request, so a board left open for hours holds one at most, never one per sleep.
+	waiter?: (() => void) | undefined
 }
 
 function repaint_of(): Repaint {
@@ -17,30 +18,35 @@ function repaint_of(): Repaint {
 function request(repaint: Repaint | undefined): void {
 	if (repaint === undefined) return
 	repaint.count += 1
-	repaint.next?.wake()
-	repaint.next = undefined
+	repaint.waiter?.()
 }
 
-// A promise of the next request and what settles it.
-function next_of(): NonNullable<Repaint['next']> {
-	const woken: { wake: () => void } = { wake: () => 0 }
+// `slept` waited out, or ended by a request; either way the sleep's waiter is gone after it, and the
+// request promise this sleep made, unsettled where the timer won, goes with it.
+async function woken(repaint: Repaint, slept: Promise<void>): Promise<void> {
+	const waiting: { wake: () => void } = { wake: () => 0 }
 	const asked = new Promise<void>((resolve) => {
-		woken.wake = resolve
+		waiting.wake = resolve
+		repaint.waiter = resolve
 	})
 
-	return { asked, wake: woken.wake }
+	try {
+		await Promise.race([slept, asked])
+	} finally {
+		if (repaint.waiter === waiting.wake) repaint.waiter = undefined
+	}
 }
 
-// The moment a redraw is asked for after this was taken — at once where one was asked already; none
-// without a repaint to watch.
-function asked_of(repaint: Repaint | undefined): (() => Promise<void>) | undefined {
+// A sleep that ends on `slept` or on a redraw asked for after this was taken — at once where one was
+// asked already; none without a repaint to watch.
+function asked_of(
+	repaint: Repaint | undefined,
+): ((slept: Promise<void>) => Promise<void>) | undefined {
 	if (repaint === undefined) return undefined
 	const { count } = repaint
 
-	return async () => {
-		if (repaint.count !== count) return
-		repaint.next ??= next_of()
-		await repaint.next.asked
+	return async (slept) => {
+		if (repaint.count === count) await woken(repaint, slept)
 	}
 }
 

@@ -63,6 +63,6 @@ function looked(): number {
 	return counted.looked
 }
 
-const run_board_theme_style_memo = { LIMIT, kept, looked, made, memo_of, owned_of }
+const run_board_theme_style_memo = { kept, looked, made, memo_of, owned_of }
 
 export { run_board_theme_style_memo, type Memo }

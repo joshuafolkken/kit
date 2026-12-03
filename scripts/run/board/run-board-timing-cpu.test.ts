@@ -40,6 +40,18 @@ describe('run_board_timing_cpu.cpu_timed', () => {
 		])
 	})
 
+	it('keeps the latest draws only, however long the board is timed', () => {
+		const { HELD, KEEP } = run_board_timing_cpu
+		const timed = run_board_timing_cpu.cpu_timed(passing([]), () => 0)
+
+		// Dropped to the latest KEEP at HELD, then grown back to one short of HELD.
+		for (let index = 0; index < HELD + KEEP - 1; index += 1) timed.timer('turn', () => 0)
+
+		expect(timed.rows()).toStrictEqual([
+			['turn cpu', `max 0.0 · median 0.0 (n ${String(HELD - 1)})`],
+		])
+	})
+
 	it('says nothing, and times as it was, where no CPU time can be read', () => {
 		const time = passing([])
 		const timed = run_board_timing_cpu.cpu_timed(time, undefined)

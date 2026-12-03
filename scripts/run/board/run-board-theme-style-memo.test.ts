@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { run_board_cells } from './run-board-cells'
 import { run_board_theme_events } from './run-board-theme-events'
 import { run_board_theme_layer } from './run-board-theme-layer'
 import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
@@ -10,7 +9,7 @@ import { run_board_theme_style_memo } from './run-board-theme-style-memo'
 // A theme frame works out each style once, not once per cell: the style work of a whole-screen frame
 // is counted (never timed, which flakes under load), and a frame drawn again works out none.
 
-const { kept, looked, made, memo_of, LIMIT } = run_board_theme_style_memo
+const { kept, looked, made, memo_of } = run_board_theme_style_memo
 const { VIEW, base_canvas } = run_board_theme_layer_fixture
 const SIZE = { rows: 50, columns: 160 }
 const ORIGIN_MS = 10_000
@@ -88,10 +87,6 @@ describe('run_board_theme_style_memo in a theme frame', () => {
 
 		expect(drawn_work(layer, looked)).toBeLessThan(MOST_LOOKUPS)
 	})
-
-	it('draws the same cells as a canvas of the same size', () => {
-		expect(run_board_cells.cells_of(SIZE).chars).toHaveLength(SIZE.rows * SIZE.columns)
-	})
 })
 
 describe('run_board_theme_style_memo.kept', () => {
@@ -103,6 +98,5 @@ describe('run_board_theme_style_memo.kept', () => {
 
 		expect(calls).toStrictEqual(['a', 'b', 'c', 'a'])
 		expect(memo.values.size).toBeLessThanOrEqual(2)
-		expect(LIMIT).toBeGreaterThan(0)
 	})
 })

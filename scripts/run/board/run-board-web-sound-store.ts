@@ -197,7 +197,9 @@ function is_current_primed(name: string): boolean {
 // Every theme's primed samples this bundle stored, read into memory in the background, never awaited:
 // a theme's first showing then reads its samples back instead of synthesizing them on the page's
 // thread. A switch before they are read synthesizes them, as one without them does; an entry that is
-// short or not samples is synthesized too (`run-board-sound-prime.ts` → `restored`).
+// short or not samples is synthesized too (`run-board-sound-prime.ts` → `restored`). Each read records
+// a use, as a real one does: samples the served bundle reads are in use and stay off the prune, while
+// another bundle's, never read, still age out.
 function preloaded(): void {
 	for (const name of state.uses.keys()) {
 		if (is_current_primed(name)) void loading(name)
