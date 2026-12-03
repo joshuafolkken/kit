@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { launch_timing } from './launch-timing'
 
 const REBUILD_MS = 1234.5
+const ENTRY_PHASE = 'worker: entry at'
 
 beforeEach(() => {
 	launch_timing.clear()
@@ -53,6 +54,21 @@ describe('launch_timing phases', () => {
 			{ name: 'worker', ms: REBUILD_MS },
 			{ name: 'quotas', ms: 1 },
 		])
+	})
+
+	it('marks a moment on the process clock, its first mark kept', () => {
+		launch_timing.clear()
+		const before = performance.now()
+
+		launch_timing.mark_at(ENTRY_PHASE)
+		const after = performance.now()
+
+		launch_timing.mark_at(ENTRY_PHASE)
+		const [phase] = launch_timing.phases()
+
+		expect(launch_timing.phases()).toHaveLength(1)
+		expect(phase?.ms).toBeGreaterThanOrEqual(before)
+		expect(phase?.ms).toBeLessThanOrEqual(after)
 	})
 
 	it('records how long a timed read took, even one that throws, and clears the phases', async () => {

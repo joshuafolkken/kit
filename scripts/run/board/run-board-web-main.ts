@@ -31,6 +31,12 @@ import { run_board_wire_names } from './run-board-wire-names'
 // notice instead. A `hello` of another wire version than
 // the bundle's — the server was updated under an open page — stops the page with a notice asking for a
 // reload, and the socket is not opened again.
+//
+// The page calls `open` as it loads, under its splash: the socket opens, says `draw`, and the rounds
+// are taken as they come, and the kept sounds are looked up — so the click passing the splash waits on
+// no network round trip and no store. Under the splash nothing is shown: the board starts, and the
+// notice bar says how the connection stands, only once `start` is called. A page that did not open
+// early, or whose first `hello` has not come by the click, opens or waits then, as it always did.
 
 const RETRY_MS = 1000
 const SOUNDS_WAIT_MS = 1500
@@ -51,6 +57,14 @@ interface Session {
 	// The server stopped cleanly and the board plays its ending, held until the server is back: the
 	// connection's alarm is not shown meanwhile, the calm notice once the ending holds.
 	is_ending: boolean
+	// The splash is passed: the board may start, and the notice bar may show.
+	is_seen: boolean
+	// The connection is lost, said on the notice bar once the splash is passed.
+	is_lost: boolean
+	// The last hello of the server's wire version, the board started from once the splash is passed.
+	hello: Hello | undefined
+	// The kept sounds being looked up, from the page's load.
+	sounds: Promise<void> | undefined
 }
 
 // A press of the page's buttons (`run-board-serve-controls.ts`).
@@ -75,6 +89,10 @@ const session: Session = {
 	is_stopped: false,
 	is_outdated: false,
 	is_ending: false,
+	is_seen: false,
+	is_lost: false,
+	hello: undefined,
+	sounds: undefined,
 }
 
 const input = run_board_web_held.held_of()
@@ -86,10 +104,16 @@ function failed(cause: unknown): void {
 // The sounds kept from earlier pages found before the board starts (`run-board-web-sound-store.ts`), so
 // a theme whose sounds are kept renders none; no longer than `SOUNDS_WAIT_MS`, so a slow or stuck
 // IndexedDB never holds the board — it then renders as a page with no store does. The store's
-// long-unused sounds are pruned after, off the frames.
+// long-unused sounds are pruned after, off the frames. The store is opened once, from the page's load,
+// so by the click it is found already.
+async function sounds_opened(): Promise<void> {
+	session.sounds ??= run_board_sound_store.open()
+	await session.sounds
+}
+
 async function sounds_ready(): Promise<void> {
 	await Promise.race([
-		run_board_sound_store.open(),
+		sounds_opened(),
 		new Promise((resolve) => {
 			setTimeout(resolve, SOUNDS_WAIT_MS)
 		}),
@@ -109,6 +133,7 @@ async function played(board: WebBoard, theme: Theme | undefined): Promise<void> 
 	board.page.terminal.onData(typed_early)
 	board.page.terminal.onBinary(typed_early)
 	await sounds_ready()
+	board.page.stats?.started?.()
 	const watching = run_board_live.watch(run_board_web_ports.ports_of(board, theme), theme, failed)
 
 	run_board_web_held.release(input)
@@ -169,11 +194,12 @@ function round_in(page: Page, message: Change | Hello, bytes: number): void {
 	if (!session.rounds.take(message)) sockets.socket?.close()
 }
 
-// A hello of another wire version: the page stops, says why, and opens no socket again.
+// A hello of another wire version: the page stops, says why once the splash is passed, and opens no
+// socket again.
 function outdated(page: Page): void {
 	session.is_outdated = true
 	session.is_stopped = true
-	page.stopped(OUTDATED)
+	if (session.is_seen) page.stopped(OUTDATED)
 	sockets.socket?.close()
 }
 
@@ -185,7 +211,8 @@ function hello_in(page: Page, hello: Hello, bytes: number): void {
 	}
 
 	round_in(page, hello, bytes)
-	started(page, hello)
+	session.hello = hello
+	if (session.is_seen) started(page, hello)
 }
 
 // The ending of a clean stop over, its last frame held: the calm notice, unless the server came back
@@ -221,9 +248,12 @@ function received(page: Page, text: string): void {
 }
 
 // The connection's alarm, unless the board stopped — that one stays until a reload — or holds the
-// ending of its server's clean stop, whose calm notice stays until the server is back.
-function noticed(page: Page, is_shown: boolean): void {
-	if (!session.is_stopped && !session.is_ending) page.notice(is_shown ? 'lost' : 'none')
+// ending of its server's clean stop, whose calm notice stays until the server is back. Under the splash
+// it is only kept, and said as the splash is passed.
+function noticed(page: Page, is_lost: boolean): void {
+	session.is_lost = is_lost
+	if (!session.is_seen || session.is_stopped || session.is_ending) return
+	page.notice(is_lost ? 'lost' : 'none')
 }
 
 function connect(page: Page): void {
@@ -246,19 +276,44 @@ function connect(page: Page): void {
 	})
 }
 
-// The page's terminal lays its cells out by the board's measure (`run-board-web-widths.ts`) before the
-// first frame is written to it. joshuafolkken/kit#9216: the screen is taken as the splash is passed, its
-// cursor hidden under the board's loading box, so the page reads as the board being read until the first
-// frame, across the socket's retries; the board enters it again as it starts, the same bytes.
-function start(page: Page): void {
+// The page loaded, its splash still up: its terminal lays its cells out by the board's measure
+// (`run-board-web-widths.ts`), the kept sounds are looked up, and the socket opens and takes the rounds.
+function open(page: Page): void {
 	if (session.page !== undefined) return
 	session.page = page
 	run_board_web_widths.register(page.terminal.unicode)
+	void sounds_opened()
+	connect(page)
+}
+
+// The splash passed: the round in hand is the board's from here on, its cue already heard; the notice
+// bar says what was kept for it; the board starts on the hello in hand, or on the first to come.
+function seen(page: Page): void {
+	session.is_seen = true
+	session.rounds.seen()
+
+	if (session.is_outdated) {
+		page.stopped(OUTDATED)
+
+		return
+	}
+
+	noticed(page, session.is_lost)
+	if (session.hello !== undefined) started(page, session.hello)
+}
+
+// joshuafolkken/kit#9216: the screen is taken as the splash is passed, its cursor hidden under the
+// board's loading box, so the page reads as the board being read until the first frame, across the
+// socket's retries; the board enters it again as it starts, the same bytes. A page that did not `open`
+// opens here.
+function start(page: Page): void {
+	if (session.is_seen) return
+	open(page)
 	run_board_live.entered(
 		run_board_web_ports.screen_ports_of(page),
 		run_board_screen.screen_of('live'),
 	)
-	connect(page)
+	seen(page)
 }
 
 // A theme a button picked, shown; a value the board does not know is dropped.
@@ -291,6 +346,13 @@ function resized(): void {
 	// nothing to say: no setting leaves the page
 }
 
-const run_board_web_main = { audio: run_board_web_audio, press, resized, send: send_on, start }
+const run_board_web_main = {
+	audio: run_board_web_audio,
+	open,
+	press,
+	resized,
+	send: send_on,
+	start,
+}
 
 Reflect.set(globalThis, BOARD_GLOBAL, run_board_web_main)

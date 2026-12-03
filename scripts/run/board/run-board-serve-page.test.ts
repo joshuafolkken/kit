@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { run_board_serve_bundle } from './run-board-serve-bundle'
 import { run_board_serve_icons } from './run-board-serve-icons'
 import { run_board_serve_page } from './run-board-serve-page'
+import { run_board_serve_xterm } from './run-board-serve-xterm'
 
 // joshuafolkken/kit#9182: the page a served board is watched on — every inline script it carries
 // parses, it loads the bundle from the path it is handed, and with no bundle built it says so over a
@@ -11,6 +12,8 @@ import { run_board_serve_page } from './run-board-serve-page'
 const BUNDLE_PATH = '/run-board-web.abcdef012345.js'
 const INLINE_SCRIPT = /<script>([\s\S]*?)<\/script\s*>/giu
 const APPLE_SIZE = 180
+const ATTACH_CLIENT = 'function attach_client()'
+const SPLASH_WAIT = 'board_splash.wait('
 
 const NO_ICONS_HEAD = run_board_serve_icons.icons_of([]).head
 
@@ -51,7 +54,7 @@ describe('run_board_serve_page — the splash where no bundle is built', () => {
 
 		expect(no_client).toContain('board_splash.skip()')
 		expect(no_client).not.toContain('board_splash.wait')
-		expect(page.slice(page.indexOf('function attach_client()'))).toContain('board_splash.wait(')
+		expect(page.slice(page.indexOf(ATTACH_CLIENT))).toContain(SPLASH_WAIT)
 	})
 })
 
@@ -94,6 +97,43 @@ describe('run_board_serve_page', () => {
 	// joshuafolkken/kit#9315: the power button's quit, its ending played, reloads the page to its splash.
 	it('hands the client a reload of the page for the board’s quit', () => {
 		expect(page_of(BUNDLE_PATH)).toContain('reload: () => location.reload()')
+	})
+})
+
+// The page loads xterm.js's files by the tags it is handed — under their digests' names — the
+// stylesheet in the `<head>`, the scripts before the board's bundle.
+describe('run_board_serve_page — xterm.js', () => {
+	const XTERM = {
+		style: '<link rel="stylesheet" href="/xterm.abc.css">',
+		scripts: '<script src="/xterm.abc.js"></script>',
+	}
+
+	it('links the stylesheet in the head and the scripts before the bundle', () => {
+		const page = run_board_serve_page.page_of(BUNDLE_PATH, NO_ICONS_HEAD, XTERM)
+
+		expect(page.indexOf(XTERM.style)).toBeLessThan(page.indexOf('</head>'))
+		expect(page.indexOf(XTERM.scripts)).toBeGreaterThan(page.indexOf('<body>'))
+		expect(page.indexOf(XTERM.scripts)).toBeLessThan(page.indexOf(`<script src="${BUNDLE_PATH}">`))
+	})
+
+	it('links names nothing is served on where it is handed no files', () => {
+		expect(page_of(BUNDLE_PATH)).toContain(run_board_serve_xterm.NO_XTERM.style)
+	})
+})
+
+// The socket opens and takes the rounds while the splash shows; the click starts the board, timed.
+describe('run_board_serve_page — under the splash', () => {
+	it('opens the client before it waits on the splash, and marks the click for the stats', () => {
+		const page = page_of(BUNDLE_PATH)
+		const attach = page.slice(page.indexOf(ATTACH_CLIENT))
+		const waited = attach.slice(attach.indexOf(SPLASH_WAIT))
+
+		expect(attach.indexOf('client.open(page_ports)')).toBeLessThan(attach.indexOf(SPLASH_WAIT))
+		expect(waited.indexOf('board_stats?.passed()')).toBeLessThan(waited.indexOf('start_client()'))
+	})
+
+	it('starts the client with the same ports it opened with', () => {
+		expect(page_of(BUNDLE_PATH)).toContain('client.start(page_ports)')
 	})
 })
 

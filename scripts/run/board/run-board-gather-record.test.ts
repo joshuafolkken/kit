@@ -251,7 +251,7 @@ describe('run_board_cli.run --chat over the worker’s record', () => {
 
 describe('run_board_gather_record.started_with', () => {
 	it('reads back the seed and a recorder from a spawned worker’s data', () => {
-		const given: WorkerSeed = { seed: undefined, setup: SETUP }
+		const given: WorkerSeed = { seed: undefined, setup: SETUP, compile_cache: undefined }
 		const start = run_board_gather_record.started_with(given)
 
 		expect(start.seed).toBeUndefined()

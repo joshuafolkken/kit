@@ -143,6 +143,29 @@ const MAINTENANCE_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	notices: {
+		script: 'tools/license/notices-cli.ts',
+		description:
+			'Write THIRD-PARTY-NOTICES from the installed packages: every package installed with kit or beside it as a peer, with the license and notice files each ships',
+		category: 'Maintenance',
+		// A developer command: whoever updates kit's dependencies regenerates the file with them.
+		reference: ['[--check]', 'developer', ['files']],
+		// Kit-only: the file is kit's own, and the script lives under the undistributed `tools/`.
+		is_kit_only: true,
+		usage: {
+			examples: [
+				{ arguments: '', note: 'after a dependency update' },
+				{ arguments: CHECK, note: 'exit non-zero when the committed file is stale' },
+			],
+			flags: [
+				{
+					names: [CHECK],
+					description:
+						'write nothing; exit non-zero when the committed THIRD-PARTY-NOTICES is not what the installed packages give.',
+				},
+			],
+		},
+	},
 	'audit:provision': {
 		script: 'scripts/security/security-audit-provision-main.ts',
 		description: 'Install the pinned osv-scanner when the audit cannot find one (no-op if present)',

@@ -1,7 +1,6 @@
 import { figure_format } from '#scripts/lib/figure-format'
 import type { FiledKind } from '#scripts/run/event/run-event-filed'
 import { run_event_stage } from '#scripts/run/event/run-event-stage'
-import cli_spinners from 'cli-spinners'
 import { run_board_length } from './run-board-length'
 import type { BoardNote } from './run-board-notes'
 import { run_board_paint, type Paint, type Shade, type TextColor } from './run-board-paint'
@@ -20,9 +19,10 @@ const BAR_DONE = '■'
 const BAR_LEFT = '─'
 const BAR_DONE_COLOR: TextColor = 'cyan'
 const BAR_LEFT_COLOR: TextColor = 'dim'
-// The spinner a running run and a running row turn, at the package's own interval.
-const SPINNER_FRAMES = cli_spinners.dots.frames
-const SPINNER_INTERVAL_MS = cli_spinners.dots.interval
+// The spinner a running run and a running row turn: `cli-spinners`' `dots`, its frames and interval
+// held here so a browser is sent no terminal package (joshuafolkken/kit#9377).
+const SPINNER_FRAMES: ReadonlyArray<string> = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏']
+const SPINNER_INTERVAL_MS = 80
 const { painted } = run_board_paint
 
 // The words the board draws, English whatever the session language: one set of words reads the same

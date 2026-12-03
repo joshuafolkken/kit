@@ -1025,6 +1025,23 @@ pnpm josh gh:usage --since 2026-11-08T00:00Z   # the lines at or after an instan
 - A line that does not parse is counted in the heading, not tallied.
 - An unreadable `--since` or an unknown flag prints the usage and exits 1.
 
+### `josh notices`
+
+<!-- usage: notices -->
+
+Write THIRD-PARTY-NOTICES from the installed packages: every package installed with kit or beside it as a peer, with the license and notice files each ships.
+
+```bash
+pnpm josh notices           # after a dependency update
+pnpm josh notices --check   # exit non-zero when the committed file is stale
+```
+
+**Options:**
+
+- `--check` — write nothing; exit non-zero when the committed THIRD-PARTY-NOTICES is not what the installed packages give.
+
+<!-- /usage -->
+
 ## AI tools
 
 Helpers for AI-assisted development workflows.

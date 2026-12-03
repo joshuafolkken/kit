@@ -50,10 +50,9 @@ describe('board_web_boundary.resolved', () => {
 		expect(resolved(import_of('node:util', OUTSIDE_FILE))).toHaveProperty('errors')
 	})
 
-	it("leaves a dependency's buffer to its stand-in and any other relative import to esbuild", () => {
-		expect(resolved(import_of('buffer', OUTSIDE_FILE))).toStrictEqual({
-			path: path.join(BOARD_DIR, 'run-board-web-node.ts'),
-		})
+	// joshuafolkken/kit#9377: no dependency of the view asks for `buffer` now, so none is stood in for.
+	it('leaves a dependency import and any other relative import to esbuild', () => {
+		expect(resolved(import_of('buffer', OUTSIDE_FILE))).toBeUndefined()
 		expect(resolved(import_of('./run-board-paint', BOARD_FILE))).toBeUndefined()
 	})
 })

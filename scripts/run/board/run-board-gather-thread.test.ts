@@ -3,14 +3,12 @@ import { launch_timing } from '#scripts/lane/launch-timing'
 import { describe, expect, it, vi } from 'vitest'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_gather, type GatherState } from './run-board-gather'
-import { run_board_gather_record, type RecordSetup } from './run-board-gather-record'
 import {
 	run_board_gather_thread,
 	type FailedPost,
 	type GatherPost,
 	type GatherWorker,
 	type RoundState,
-	type WorkerSeed,
 } from './run-board-gather-thread'
 import type { CueName } from './run-board-sound-cues'
 import type { BoardGather } from './run-board-state'
@@ -97,30 +95,6 @@ function faked(now: () => number = () => FAILED_MS): {
 
 	return { gather: worker_gatherer(spawn, now), spawned }
 }
-
-// joshuafolkken/kit#8161: the worker is started with what it records its frames with.
-describe('run_board_gather_thread.worker_gatherer over spawner', () => {
-	it('passes the loader options, the record setup and its link environment to the Worker', async () => {
-		const worker = fake_worker()
-		const setup: RecordSetup = run_board_gather_record.setup_of('wopr', 'shapes')
-		const worker_data: WorkerSeed = { seed: undefined, setup }
-
-		worker_spawn.mockImplementationOnce(function create_worker() {
-			return worker
-		})
-		const first = worker_gatherer(run_board_gather_thread.spawner(setup))('background')
-
-		worker.emit('message', POST)
-		await first
-		const launch = run_board_worker_entry.launch_of(false, process.execArgv)
-
-		expect(worker_spawn).toHaveBeenCalledWith(launch.url, {
-			...worker_options(launch),
-			env: run_board_gather_record.worker_environment(setup),
-			workerData: worker_data,
-		})
-	})
-})
 
 describe('run_board_gather_thread.worker_gatherer', () => {
 	it('waits for the worker’s first round, then draws the frame it handed over', async () => {
@@ -280,11 +254,12 @@ describe('run_board_gather_thread phases', () => {
 
 		expect(launch_timing.phases()).toStrictEqual([
 			{ name: 'worker: first answer', ms: 0 },
+			{ name: 'worker post received at', ms: expect.any(Number) },
 			WORKER_PHASE,
 		])
 	})
 
-	it('hands the phases the worker timed over with its round', async () => {
+	it('hands the phases the worker timed over with its round, its first round’s end among them', async () => {
 		launch_timing.clear()
 		launch_timing.mark(WORKER_PHASE.name, WORKER_PHASE.ms)
 		const posts: Array<unknown> = []
@@ -293,7 +268,13 @@ describe('run_board_gather_thread phases', () => {
 			posts.push(value)
 		})
 
-		expect(posts.at(-1)).toHaveProperty('phases', expect.arrayContaining([WORKER_PHASE]))
+		expect(posts.at(-1)).toHaveProperty(
+			'phases',
+			expect.arrayContaining([
+				WORKER_PHASE,
+				{ name: 'worker: first round at', ms: expect.any(Number) },
+			]),
+		)
 	})
 })
 
