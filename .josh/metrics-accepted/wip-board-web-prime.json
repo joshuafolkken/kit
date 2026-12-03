@@ -1,0 +1,10 @@
+{
+	"reason": "board speed-up: switch mark, cpu timing rows, bounded style memos, one-pass style ids with its every-theme equivalence test, and the new board:bench command with its tests and docs; the generated catalog row marks it kit only (one bold span), the theme cost page gains one pointer line",
+	"date": "2026-12-03",
+	"growth": {
+		"scripts.code_lines": 772,
+		"rules.lines": 1,
+		"ai_cost.on_demand_bytes": 276,
+		"prose.excess_bold": 1
+	}
+}
