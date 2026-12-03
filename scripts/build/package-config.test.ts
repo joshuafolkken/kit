@@ -282,7 +282,7 @@ describe('package.json scripts', () => {
 })
 
 const RANGE_GUARD_SCRIPT = 'publishable-range-check'
-const BUILD_ENTRY = 'tsx scripts/build/build.ts'
+const BUILD_ENTRY = 'node --import tsx scripts/build/build.ts'
 const BUILD_CALL = 'pnpm build'
 
 describe('package.json prepack', () => {

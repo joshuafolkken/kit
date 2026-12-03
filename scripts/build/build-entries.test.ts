@@ -23,7 +23,7 @@ function package_build_script(): unknown {
 
 describe('build entry', () => {
 	it('is the one script pnpm build runs', () => {
-		expect(package_build_script()).toMatchObject({ build: `tsx ${BUILD_ENTRY}` })
+		expect(package_build_script()).toMatchObject({ build: `node --import tsx ${BUILD_ENTRY}` })
 	})
 
 	it('keeps its own main guard', () => {

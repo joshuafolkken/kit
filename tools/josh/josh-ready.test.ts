@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { hook_bundle_stamp } from '#scripts/build/hook-bundle-stamp'
@@ -28,7 +28,6 @@ const BUNDLE = 'dist/josh.js'
 const ENTRY = 'scripts/josh/josh.ts'
 const SPACED_ARGUMENT = 'argument with spaces'
 const OTHER_BUILD_MS = 250
-const EXECUTABLE_MODE = 0o755
 const COMMANDS = 'dist/commands'
 
 function write_bundle(directory: string, source: string): void {
@@ -133,6 +132,29 @@ describe('josh startup — the rebuild time handed to the command', () => {
 	})
 })
 
+// joshuafolkken/kit#9369: tsx is a package Node resolves, with no `.bin` shim: a work tree under
+// `.claude/worktrees/` has no `node_modules` of its own, and Node finds the checkout's above it.
+function install_build(build_source: string): void {
+	const loader = path.join(root, 'node_modules/tsx')
+	const build = path.join(root, 'scripts/build/build.ts')
+
+	mkdirSync(loader, { recursive: true })
+	mkdirSync(path.dirname(build), { recursive: true })
+	writeFileSync(path.join(loader, MANIFEST), '{"name":"tsx","main":"index.js"}')
+	writeFileSync(path.join(loader, 'index.js'), '')
+	writeFileSync(build, build_source)
+}
+
+describe('josh rebuild through the resolved tsx', () => {
+	it('runs the build with no .bin shim', async () => {
+		install_build("import { writeFileSync } from 'node:fs'\nwriteFileSync('built', '')")
+
+		await launch_target(root)
+
+		expect(existsSync(path.join(root, 'built'))).toBe(true)
+	})
+})
+
 describe('josh startup when the rebuild fails', () => {
 	it.each(['dist/inputs.json', BUNDLE, 'dist/commands/inputs.json', 'dist/commands/josh.js'])(
 		'falls back to source when %s is missing and the rebuild fails',
@@ -150,10 +172,7 @@ describe('josh startup when the rebuild fails', () => {
 	})
 
 	it('treats a non-zero exit of the checkout build as a failed rebuild', async () => {
-		const tsx = path.join(root, 'node_modules/.bin/tsx')
-
-		mkdirSync(path.dirname(tsx), { recursive: true })
-		writeFileSync(tsx, '#!/bin/sh\nexit 3\n', { mode: EXECUTABLE_MODE })
+		install_build('process.exit(3)')
 
 		await expect(launch_target(root)).resolves.toBe(path.join(root, ENTRY))
 		expect(console.error).toHaveBeenCalledWith(FAILED_NOTICE)

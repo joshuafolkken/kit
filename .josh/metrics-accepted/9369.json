@@ -1,0 +1,7 @@
+{
+	"growth": {
+		"scripts.code_lines": 3
+	},
+	"reason": "new regression test and shared fake-tsx helper",
+	"date": "2026-12-03"
+}
