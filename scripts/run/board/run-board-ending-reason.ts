@@ -1,5 +1,5 @@
 import { has_label_name, RUN_STALLED_LABEL } from '#scripts/issue/issue-labels'
-import { lane_withdraw } from '#scripts/lane/lane-withdraw'
+import { lane_withdrawer_text } from '#scripts/lane/lane-withdrawer-text'
 import { run_event_kind } from '#scripts/run/event/run-event-kind'
 import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_stalled } from '#scripts/run/park/run-stalled'
@@ -20,7 +20,7 @@ const PARK_PREFIX = /^#\d+ (?:parked\s*)?/u
 const PARENTHESES = /^\((?<inner>.*)\)$/u
 // `#<N> withdrawn by <who>: <reason>` — every withdrawer `lane-withdraw.ts` names.
 const WITHDRAW_PREFIX = new RegExp(
-	String.raw`^#\d+ withdrawn by (?:${lane_withdraw.WITHDRAWER_NAMES.join('|')}):\s*`,
+	String.raw`^#\d+ withdrawn by (?:${lane_withdrawer_text.NAMES.join('|')}):\s*`,
 	'u',
 )
 

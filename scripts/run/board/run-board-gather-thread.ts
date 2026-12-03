@@ -1,3 +1,4 @@
+import { getCompileCacheDir } from 'node:module'
 import { Worker, type WorkerOptions } from 'node:worker_threads'
 import { bundle_flag } from '#scripts/build/bundle-flag'
 import { launch_timing } from '#scripts/lane/launch-timing'
@@ -39,6 +40,10 @@ const { EMPTY_READ, keep, listen, taken } = run_board_gather_listen
 const { assemble_display } = run_board_display
 const { layout_for } = run_board_tick
 const { reason_of } = run_board_fetch
+// When the board started its first worker, and when that worker ended its first round, each on the
+// board's clock (`run:board --timing`).
+const SPAWN_PHASE = 'worker spawn at'
+const FIRST_ROUND_PHASE = 'worker: first round at'
 
 // What the worker keeps between rounds: its reads off this machine, the data folded over them, and the
 // board the last frame was assembled over, which carries the sound it decided and the baseline it
@@ -177,6 +182,7 @@ function end_round(
 		? { read: reads_of(ended.gather) }
 		: hand_over(kept, ended.gather, ended.data, io)
 
+	launch_timing.mark_at(FIRST_ROUND_PHASE)
 	io.post({ ...post, phases: launch_timing.phases() })
 
 	return { ...ended, board: kept.board }
@@ -259,18 +265,22 @@ function worker_options(launch: WorkerLaunch): WorkerOptions {
 	return { execArgv: launch.exec_argv, resourceLimits: run_board_worker_limits.WORKER_LIMITS }
 }
 
-// What a worker is started with: the data and the carried sound the last one handed over, and what it
-// records its frames with.
+// What a worker is started with: the data and the carried sound the last one handed over, what it
+// records its frames with, and the board's compile cache directory, none where the board has none
+// (`josh-compile-cache.ts`).
 interface WorkerSeed {
 	seed: Seed | undefined
 	setup: RecordSetup
+	compile_cache: string | undefined
 }
 
 // Starts each worker with the board's record setup (`run-board-gather-record.ts`).
 function spawner(setup: RecordSetup): Spawn {
 	return (seed) => {
-		const worker_data: WorkerSeed = { seed, setup }
+		const worker_data: WorkerSeed = { seed, setup, compile_cache: getCompileCacheDir() }
 		const launch = launch_of(bundle_flag.is_bundled(), process.execArgv)
+
+		launch_timing.mark_at(SPAWN_PHASE)
 
 		return new Worker(launch.url, {
 			...worker_options(launch),
