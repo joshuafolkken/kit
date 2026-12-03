@@ -12,20 +12,26 @@ const counted = { made: 0, looked: 0 }
 interface Memo<V> {
 	values: Map<string, V>
 	limit: number
+	// Whether its work is a cell's style work, counted for the guard: a color parsed for a wash is not.
+	is_counted: boolean
 }
 
-function memo_of<V>(limit = LIMIT): Memo<V> {
-	return { values: new Map(), limit }
+function memo_of<V>(limit = LIMIT, is_counted = true): Memo<V> {
+	return { values: new Map(), limit, is_counted }
+}
+
+function count(memo: Memo<unknown>, key: 'made' | 'looked'): void {
+	if (memo.is_counted) counted[key] += 1
 }
 
 // The value kept under `key`, made by `make` the first time.
 function kept<V>(memo: Memo<V>, key: string, make: () => V): V {
 	const known = memo.values.get(key)
 
-	counted.looked += 1
+	count(memo, 'looked')
 	if (known !== undefined) return known
 	if (memo.values.size >= memo.limit) memo.values.clear()
-	counted.made += 1
+	count(memo, 'made')
 	const value = make()
 
 	memo.values.set(key, value)
