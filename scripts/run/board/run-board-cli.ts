@@ -3,6 +3,7 @@ import { MS_PER_MINUTE } from '#scripts/lib/timeouts'
 import { telegram_notify } from '#scripts/notify/telegram-notify'
 import { run_progress } from '#scripts/run/progress/run-progress'
 import { run_progress_read } from '#scripts/run/progress/run-progress-read'
+import { run_board_cli_prepared } from './run-board-cli-prepared'
 import { run_board_data_ports } from './run-board-data-ports'
 import { run_board_every } from './run-board-every'
 import { run_board_exit_record, type ExitGuard } from './run-board-exit-record'
@@ -21,8 +22,6 @@ import { run_board_output_hold } from './run-board-output-hold'
 import { run_board_screen } from './run-board-screen'
 import { run_board_sound_option } from './run-board-sound-option'
 import { run_board_sound_player } from './run-board-sound-player'
-import { run_board_sound_prepare_thread } from './run-board-sound-prepare-thread'
-import { run_board_sound_prune } from './run-board-sound-prune'
 import type { BoardPorts } from './run-board-state'
 import { run_board_theme, type Theme } from './run-board-theme'
 import { run_board_tick } from './run-board-tick'
@@ -249,20 +248,6 @@ function exiting(
 	return { on_exit: leaving(exits, live, release), on_stop: exits?.on_stop }
 }
 
-// A terminal's live board on the process's own ports prepares its themes' sounds off its thread, the
-// shown theme first, then the saved one (`run-board-sound-prepare-thread.ts`); a served board's sounds
-// render in the browser, a board launched with `--sound off` plays none, and a test's board prepares
-// none.
-function prepared(exits: ExitGuard | undefined, live: BoardPorts, look: BoardLook): BoardPorts {
-	if (exits === undefined || look.surface !== undefined || live.typing_sound === undefined) {
-		return live
-	}
-
-	const saved = run_board_theme.choose([], process.env)?.theme
-
-	return run_board_sound_prepare_thread.prepared_ports(live, { first: [look.theme, saved] })
-}
-
 // A live board on the process's own ports records why it ends (`run-board-exit-record.ts`); one on a
 // test's ports holds no process handler. It says its timing as it leaves its screen: `watch` only ever
 // returns by throwing.
@@ -277,9 +262,7 @@ async function watch(
 	try {
 		// A terminal that stops reading must not hold the signal handlers (joshuafolkken/kit#9027).
 		if (exits !== undefined) run_board_write_port.unblock(process.stdout)
-		// The sound cache pruned of files long unused, off the draw path; a test's board leaves it be.
-		if (exits !== undefined) run_board_sound_prune.start()
-		const live = prepared(exits, drawn_ports(ports, true, look), look)
+		const live = run_board_cli_prepared.started(exits, () => drawn_ports(ports, true, look), look)
 		const board = run_board_timing.timed({ ...live, ...exiting(exits, live, release) }, is_timing)
 
 		await run_board_exit_record.guarded(exits, async () => {
@@ -392,15 +375,6 @@ async function run(given: ReadonlyArray<string>, ports?: BoardPorts): Promise<nu
 	})
 }
 
-const run_board_cli = {
-	DISABLED_NOTICE,
-	LIVE_PORTS,
-	USAGE,
-	leaving,
-	live_ports,
-	ports_for,
-	prepared,
-	run,
-}
+const run_board_cli = { DISABLED_NOTICE, LIVE_PORTS, USAGE, leaving, live_ports, ports_for, run }
 
 export { run_board_cli }
