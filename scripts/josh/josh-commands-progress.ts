@@ -312,6 +312,26 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	'board:bench': {
+		script: 'tools/board/board-bench-cli.ts',
+		description:
+			"The board's frame budget on a stress board: CPU ms per frame kind and stage (median/max), bytes, and a sha256 of every frame's bytes",
+		category: 'AI tools',
+		reference: [
+			'[--columns <n>] [--rows <n>] [--frames <n>] [--ticks <n>] [--switches <n>] [--theme <theme>]',
+			'developer',
+			['processes'],
+		],
+		is_read_only: true,
+		// Kit-only: it draws on the stress boards of kit's own test fixtures, under the undistributed `tools/`.
+		is_kit_only: true,
+		usage: {
+			examples: [
+				{ arguments: '', note: 'every theme on the live 200×50 board' },
+				{ arguments: '--theme wopr --columns 80 --rows 24', note: 'one theme, a small pane' },
+			],
+		},
+	},
 	wait: {
 		script: 'scripts/run/run-wait-main.ts',
 		description:
