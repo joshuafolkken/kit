@@ -27,14 +27,6 @@ const STILL_STALE_NOTICE =
 // Throws when the build fails.
 type Rebuild = (package_directory: string) => void
 
-function is_fresh(package_directory: string): boolean {
-	const distribution = path.join(package_directory, 'dist')
-
-	return [distribution, path.join(distribution, 'commands')].every((directory) =>
-		hook_bundle_stamp.is_fresh(directory, package_directory),
-	)
-}
-
 function rebuild_from_source(package_directory: string): void {
 	const tsx = path.join(package_directory, 'node_modules', '.bin', 'tsx')
 	const { status } = spawnSync(tsx, [path.join(package_directory, 'scripts/build/build.ts')], {
@@ -78,12 +70,12 @@ async function launch_target(
 	rebuild: Rebuild = rebuild_from_source,
 ): Promise<string> {
 	const bundle = path.join(package_directory, 'dist', 'josh.js')
-	if (is_fresh(package_directory)) return bundle
+	if (hook_bundle_stamp.is_josh_fresh(package_directory)) return bundle
 	const rebuild_started = performance.now()
 	const is_built = await rebuild_once(package_directory, rebuild)
 
 	launch_timing.set_rebuild_ms(performance.now() - rebuild_started)
-	if (is_fresh(package_directory)) return bundle
+	if (hook_bundle_stamp.is_josh_fresh(package_directory)) return bundle
 	console.error(is_built ? STILL_STALE_NOTICE : FAILED_NOTICE)
 
 	return path.join(package_directory, 'scripts/josh/josh.ts')
