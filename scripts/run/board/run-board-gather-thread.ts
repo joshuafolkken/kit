@@ -1,3 +1,4 @@
+import { getCompileCacheDir } from 'node:module'
 import { Worker, type WorkerOptions } from 'node:worker_threads'
 import { bundle_flag } from '#scripts/build/bundle-flag'
 import { launch_timing } from '#scripts/lane/launch-timing'
@@ -264,17 +265,19 @@ function worker_options(launch: WorkerLaunch): WorkerOptions {
 	return { execArgv: launch.exec_argv, resourceLimits: run_board_worker_limits.WORKER_LIMITS }
 }
 
-// What a worker is started with: the data and the carried sound the last one handed over, and what it
-// records its frames with.
+// What a worker is started with: the data and the carried sound the last one handed over, what it
+// records its frames with, and the board's compile cache directory, none where the board has none
+// (`josh-compile-cache.ts`).
 interface WorkerSeed {
 	seed: Seed | undefined
 	setup: RecordSetup
+	compile_cache: string | undefined
 }
 
 // Starts each worker with the board's record setup (`run-board-gather-record.ts`).
 function spawner(setup: RecordSetup): Spawn {
 	return (seed) => {
-		const worker_data: WorkerSeed = { seed, setup }
+		const worker_data: WorkerSeed = { seed, setup, compile_cache: getCompileCacheDir() }
 		const launch = launch_of(bundle_flag.is_bundled(), process.execArgv)
 
 		launch_timing.mark_at(SPAWN_PHASE)
