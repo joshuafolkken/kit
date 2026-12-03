@@ -60,7 +60,9 @@ board starts it without tsx or an esbuild service (joshuafolkken/kit#8344,
   their packages rather than resolving them file by file at run time; the inlined list and why the
   rest stay runtime imports are `INLINED_PACKAGES` / `dependency_boundary` in
   `scripts/build/build-hooks.ts`. This explains the start-path
-  build rule in `prompts/performance.md`.
+  build rule in `prompts/performance.md`. An inlined package's code is distributed in kit's
+  bundles, so it carries a permissive license from `SHIPPED_LICENSES` beside them; anything else
+  stays external or waits for the owner (`docs/maintainers/publishing.md` → "License decisions").
 - Claude Code hooks are pre-built separately (`dist/hooks/`, joshuafolkken/kit#2023);
   `main-guard-boundary.test.ts` keeps every imported module guard-free for those single-entry bundles
   (joshuafolkken/kit#4186).

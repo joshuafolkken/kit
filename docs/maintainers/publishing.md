@@ -32,6 +32,28 @@ is the same on every machine. Dev-only tooling is not listed.
   comparison alone.
 - The bundles carry no notice banner: the file ships in the same package beside `dist/`.
 
+### License decisions
+
+The owner's decisions on the licenses outside the common permissive set, made on 2026-12-03. They
+record how kit carries each package and are not legal advice.
+
+| License       | Packages                                                                                  | How kit carries them                                      | Decision and condition                                             |
+| ------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------ |
+| PSF-2.0       | `argparse@3.0.4` (through `js-yaml`)                                                      | Inlined into `dist/commands` and `dist/hooks`             | Accepted, while its license text ships in `THIRD-PARTY-NOTICES`    |
+| LGPL-3.0-only | `eslint-plugin-sonarjs@4.2.2`, `@sonarsource/analyzer-commons-configurations@2.31.0-5284` | Peer dependency the consumer installs, run as a lint tool | Accepted, while never inlined into a bundle or served to a browser |
+| BlueOak-1.0.0 | `minimatch@11.0.9`, `@isaacs/nonrecursive-glob-match@1.1.0`                               | In the peer closure                                       | Accepted                                                           |
+| CC-BY-4.0     | `caniuse-lite@1.0.30001827`                                                               | In the peer closure; kit does not redistribute it         | Accepted                                                           |
+| CC0-1.0       | `mdn-data@2.37.2`                                                                         | In the peer closure                                       | Accepted                                                           |
+
+- **A package inlined into a bundle or sent to the browser carries a license from
+  `SHIPPED_LICENSES`** (`scripts/build/build-hooks.ts`, beside `INLINED_PACKAGES`): the permissive
+  ones only. `tools/license/notices.test.ts` → "ships inlined or browser code only under a license
+  in SHIPPED_LICENSES" enforces it, the LGPL condition above included.
+- **Any other license in the notices is one of the decisions above** (`INSTALLED_LICENSES` in
+  `tools/license/notices.ts`); "lists no license the owner has not accepted" fails on a new one.
+- A license outside `SHIPPED_LICENSES` among the shipped packages, or a new license anywhere in the
+  notices, is the owner's decision: record it here first, and never add it to either list without one.
+
 ## One-time public npm setup
 
 An npm account that owns the `@joshuafolkken` scope must publish the package once before its trusted publisher can be configured. Confirm that the account controls the scope and [enable two-factor authentication](https://docs.npmjs.com/configuring-two-factor-authentication/): npm requires it for the first direct publish. Complete any browser authentication in the browser; never share authentication or recovery codes. Inspect the tarball before publishing. The repository is public, but the tarball includes the distributed prompts, scripts, and AI configuration as well as compiled code.

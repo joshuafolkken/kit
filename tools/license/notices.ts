@@ -16,6 +16,16 @@ const NOTICES_FILE = 'THIRD-PARTY-NOTICES'
 // The npm packages the served board's browser bundle imports (`build-board-web.ts`); `notices.test.ts`
 // holds this to what esbuild bundles.
 const BROWSER_BUNDLE_PACKAGES: ReadonlyArray<string> = ['string-width']
+// The licenses the owner accepted for a package kit installs or has installed beside it but never
+// ships in a bundle, beyond those it may ship (`SHIPPED_LICENSES`): the decisions are in
+// `docs/maintainers/publishing.md` → "License decisions". `notices.test.ts` fails on any other, so a new
+// one is the owner's decision before it is added here.
+const INSTALLED_LICENSES: ReadonlySet<string> = new Set([
+	'BlueOak-1.0.0',
+	'CC-BY-4.0',
+	'CC0-1.0',
+	'LGPL-3.0-only',
+])
 const SORT_LOCALE = 'en'
 const SEPARATOR_WIDTH = 80
 const SEPARATOR = '='.repeat(SEPARATOR_WIDTH)
@@ -172,7 +182,14 @@ function render(listing: Listing): string {
 	return `${sections.join(SECTION_BREAK)}\n`
 }
 
-const notices = { NOTICES_FILE, BROWSER_BUNDLE_PACKAGES, REASONS, gather, render }
+const notices = {
+	NOTICES_FILE,
+	BROWSER_BUNDLE_PACKAGES,
+	INSTALLED_LICENSES,
+	REASONS,
+	gather,
+	render,
+}
 
 export type { Entry, Listing }
 export { notices }

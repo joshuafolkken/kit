@@ -30,7 +30,21 @@ const ENTRY_POINT_KIND = 'entry-point'
 const SCOPE_PREFIX = '@'
 const SCOPED_NAME_SEGMENTS = 2
 const NODE_MODULES_SEGMENT = `${path.sep}node_modules${path.sep}`
+// Adding a package here distributes its code, and that of everything it imports, inside kit's bundles:
+// each must carry a license from `SHIPPED_LICENSES` (`tools/license/notices.test.ts`).
 const INLINED_PACKAGES: ReadonlySet<string> = new Set(['execa', 'js-yaml', 'semver', 'zod'])
+// The licenses a package inlined into a bundle or sent to the browser by `run:board --serve` may
+// carry: permissive ones only. Any other (LGPL, GPL, MPL, none) keeps the package external, or waits
+// for the owner's decision (`docs/maintainers/publishing.md` → "License decisions").
+const SHIPPED_LICENSES: ReadonlySet<string> = new Set([
+	'0BSD',
+	'Apache-2.0',
+	'BSD-2-Clause',
+	'BSD-3-Clause',
+	'ISC',
+	'MIT',
+	'PSF-2.0',
+])
 
 // Each Claude Code hook is bundled to its own `dist/hooks/<name>.js`, so a consumer (and kit itself)
 // invokes `node dist/hooks/<name>.js` directly — no `pnpm` launch and no `tsx` re-spawn from the
@@ -281,5 +295,6 @@ export {
 	OUT_DIR,
 	outfile_for,
 	package_name,
+	SHIPPED_LICENSES,
 	STAGING_PREFIX,
 }
