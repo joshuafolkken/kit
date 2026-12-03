@@ -99,15 +99,16 @@ async function first_failed(
 // The stops a retry clears: `run:stalled` always, and `needs-human-merge` only for an issue whose
 // repair attempt was recorded — a merge wait with no repair stays a person's (joshuafolkken/kit#7487).
 // The ship re-parks it while the diff still needs a person's merge (`followup-human-merge.ts`).
-// A recorded repair also clears the ended lane's `in-progress`, which the offer otherwise reads as
-// another session's work (joshuafolkken/kit#7493): the record is made only once no process holds
-// the issue and its lane tree is clean (`run-repair-attempt.ts`).
+// A retry also clears the ended lane's `in-progress`, which the offer otherwise reads as another
+// session's work (joshuafolkken/kit#7493): `refusal` lets a retry through only with no active lane, and
+// a `run:stalled` stripped while `in-progress` stayed would leave the issue held with no process, which
+// the park comment's own `run:add <N> --retry` then refused (joshuafolkken/kit#9359).
 function stops_of(issue: number, context: AddContext): ReadonlyArray<string> {
 	if (!context.is_retry) return []
 
 	return context.repairs?.has(issue) === true
 		? [RUN_STALLED_LABEL, NEEDS_HUMAN_MERGE_LABEL, IN_PROGRESS_LABEL]
-		: [RUN_STALLED_LABEL]
+		: [RUN_STALLED_LABEL, IN_PROGRESS_LABEL]
 }
 
 function is_stopped(issue: number, labels: ReadonlyArray<string>, context: AddContext): boolean {
@@ -142,17 +143,22 @@ function protected_label(labels: ReadonlyArray<string>): string | undefined {
 }
 
 // The label that bars the issue from a run: `in-progress` bars it only where the shared reader says
-// a run holds it (`issue-run-hold.ts`). A label refusing the pickup says both ways out.
-function label_refusal(issue: number, labels: ReadonlyArray<string>): string | undefined {
-	const label =
-		stop_label(labels) ?? (issue_run_hold.is_held(labels) ? IN_PROGRESS_LABEL : undefined)
+// a run holds it (`issue-run-hold.ts`); a retry leaves that to the `active lane` check, whose lane
+// state is what says a process runs. A label refusing the pickup says both ways out.
+function label_refusal(
+	issue: number,
+	labels: ReadonlyArray<string>,
+	is_retry: boolean,
+): string | undefined {
+	const is_held = !is_retry && issue_run_hold.is_held(labels)
+	const label = stop_label(labels) ?? (is_held ? IN_PROGRESS_LABEL : undefined)
 
 	return label ?? issue_pickup_refusal.refusal_text(labels, issue)
 }
 
 function refusal(issue: number, view: IssueView, context: AddContext): string | undefined {
 	const labels = view.labels ?? []
-	const refused = label_refusal(issue, labels)
+	const refused = label_refusal(issue, labels, context.is_retry)
 
 	if (refused !== undefined) return refused
 	if (context.active.has(String(issue))) return 'active lane'

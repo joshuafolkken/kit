@@ -235,7 +235,24 @@ function is_fresh(out_directory: string, package_directory: string): boolean {
 	return is_digest_current(out_directory, package_directory, stamp, snapshot)
 }
 
-const hook_bundle_stamp = { has_outputs, is_fresh, STAMP_NAME, stamp_text, VERIFIED_NAME }
+// The built `josh` dispatcher (`dist`) and its per-command bundles (`dist/commands`) are both fresh — what
+// a launch runs without rebuilding (`tools/josh/josh-ready.ts`) and what `worktree:seed` builds to.
+function is_josh_fresh(package_directory: string): boolean {
+	const distribution = path.join(package_directory, 'dist')
+
+	return [distribution, path.join(distribution, 'commands')].every((directory) =>
+		is_fresh(directory, package_directory),
+	)
+}
+
+const hook_bundle_stamp = {
+	has_outputs,
+	is_fresh,
+	is_josh_fresh,
+	STAMP_NAME,
+	stamp_text,
+	VERIFIED_NAME,
+}
 
 export type { HookSources }
 export { hook_bundle_stamp }
