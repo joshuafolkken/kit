@@ -233,6 +233,7 @@ async function spin_to_second(
 			// switch — ends this second, so the next redraw draws the new screen before its first frame; the
 			// old base (the green lamp panel a themed board is laid out on) never shows under it.
 			is_current: run_board_repaint.current_of(ports.repaint),
+			asked: run_board_repaint.asked_of(ports.repaint),
 		},
 		ports,
 		screen,

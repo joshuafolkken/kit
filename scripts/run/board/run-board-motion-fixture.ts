@@ -166,7 +166,7 @@ async function motion_run(replay: Omit<Replay, 'write_ms'>, write_ms: number): P
 	}
 }
 
-const run_board_motion_fixture = { SCENES, motion_run }
+const run_board_motion_fixture = { SCENES, START_MS, motion_run, run_in }
 
 export { run_board_motion_fixture }
 export type { Scene }

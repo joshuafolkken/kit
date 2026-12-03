@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { expect } from 'vitest'
+import { run_board_theme_host_final_fixture } from './run-board-theme-host-final-fixture'
 import { run_board_theme_host_fixture } from './run-board-theme-host-fixture'
 import { run_board_theme_host_frame } from './run-board-theme-host-frame'
 import type { DemoKey } from './run-board-theme-host-sample'
@@ -16,7 +17,8 @@ import type { EventKey, FinalGrid, ThemeFactory, ThemeModule } from './run-board
 // `.josh/tmp/handoff-halfrun-1795540927344/snaps-record.mjs` (`node <script>` from the root).
 
 const { HOST, snap_text } = run_board_theme_host_fixture
-const { frame_of, part_frame_of, part_of } = run_board_theme_host_frame
+const { frame_of, part_frame_of } = run_board_theme_host_final_fixture
+const { part_of } = run_board_theme_host_frame
 const { GAP_TICKS, NORMAL_FROM } = run_board_theme_host_state
 
 const SNAPS_URL = new URL('__snapshots__/run-board-theme-host-snaps.jsonl.gz', import.meta.url)

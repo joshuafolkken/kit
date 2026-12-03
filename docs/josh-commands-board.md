@@ -128,7 +128,9 @@ pnpm josh run:board --serve 7373 --allow-host board.example.com   # the same, al
 - `--allow-host <name>` — with `--serve`, one more `Host` name it answers; repeatable, `*.example.com` any name under it. By default it answers `127.0.0.1`, `localhost`, `[::1]`, the `--host` name and `*.trycloudflare.com`; any other `Host` (DNS rebinding) gets 403 naming it.
 - `--allow-host <name>` — a Cloudflare quick tunnel needs no option; a named tunnel on your own domain does (`--allow-host board.example.com`). A tunnelled board is visible to anyone with its URL: access control (Cloudflare Access) protects it, not this check.
 - `--timing` — after the `--once` frame, or once a live board leaves its screen, writes how long each phase of the first frame took (ms). `--chat`, `--every` and `--frame` ignore it.
-- `--timing` — on a live board, adds each kind of draw's max and median, then its main-thread stalls of 200 ms or more: their count, and the longest ten each with its length, the loop's stage that held it (`redraw` or `turn`), the GC within it and when it began (`at`, ms from the screen taken; `run-board-stall.ts`).
+- `--timing` — on a live board, adds each kind of draw's max and median, then its main-thread stalls of 200 ms or more: their count, and the longest ten each with its length, the loop's stage that held it (`redraw` or `turn`), the thread's CPU time within it (`cpu`), the GC within it and when it began (`at`, ms from the screen taken; `run-board-stall.ts`).
+- `--timing` — on a live board, `tick cpu` and `turn cpu` are the thread CPU time of a second’s redraw and of a frame between: max and median. A draw far above its CPU time waited on a loaded machine; one near it is the board’s own work.
+- `--timing` — on a live board, `switch → frame` is each theme switch’s time to the end of its first frame: max and median, then the longest five (`switch N`) with the theme, the wait before that frame, its compose and the CPU time (`run-board-switch-mark.ts`). The worker’s start rows print on a board that left after its first frame too.
 - `--timing` — on a live board, `wake lag` is the stall probe’s lateness and `spin wake lag` each spinner wake’s past its due time: max, median and the wakes over 50 ms.
 - `--timing` — on a live terminal board, `tick draw` and `redraw view` include the worker thread’s draws of the second’s base; `redraw base` is its write on the board’s own thread.
 
@@ -347,6 +349,22 @@ pnpm josh board:compare <demo.mjs> --theme trace --loose   # glyph and color set
 <!-- /usage -->
 
 Both streams (`DEMO_BEATS=1`, `board:replay`) run through `@xterm/headless`; screens pair by write time (`board-compare-diff.ts`).
+
+### `josh board:bench`
+
+<!-- usage: board:bench -->
+
+The board's frame budget on a stress board: CPU ms per frame kind and stage (median/max), bytes, and a sha256 of every frame's bytes.
+
+```bash
+pnpm josh board:bench                                       # every theme on the live 200×50 board
+pnpm josh board:bench --theme wopr --columns 80 --rows 24   # one theme, a small pane
+```
+
+<!-- /usage -->
+
+- Frame kinds: each theme's turns through every scene of the motion check (its heaviest frame named), the switch to each theme, the second's redraw idle and changed.
+- A speed change: run it before and after on a quiet machine, alternating, and compare medians; the `hash frames` and `hash ticks` lines stay equal where the output must not change.
 
 The demo's beat form: with `DEMO_BEATS=1` and `DEMO_STEPS=<n>` it draws no terminal and writes each frame as one JSON `{ text, ms }` line on a virtual clock, ending after n frames; `DEMO_SEED=<n>` seeds its `random()` with mulberry32 (`run-board-seeded-fixture.ts`).
 

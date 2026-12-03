@@ -31,6 +31,8 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 	const rounds = []
 	const tick_ms = []
 	const key = { at: undefined, is_answered: false }
+	// A theme switch's way to the screen (run-board-switch-mark.ts), as the terminal's --timing times it.
+	const switches = []
 	const start = { at: undefined, messages: 0, is_said: false, said: 'click → start     –' }
 	const box = document.createElement('pre')
 	let renderer = 'dom'
@@ -78,6 +80,12 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 		]
 		const parted = (part) => rounds.filter((round) => round[part])
 		const sized = (list) => list.length === 0 ? '–' : String(list[list.length - 1].bytes) + ' B'
+		const last_switch = switches[switches.length - 1]
+		const switched = last_switch === undefined ? [] : [
+			line('switch → frame', switches.map((frame) => frame.ms)),
+			'last switch       ' + ms(last_switch.ms) + ' ms ' + last_switch.theme + '  compose ' +
+				ms(last_switch.compose_ms) + '  before frame ' + ms(last_switch.ms - last_switch.frame_ms) + ' ms',
+		]
 		const received = rounds.length === 0 ? [] : [
 			'rounds            ' + rounds.length + '  fast ' + parted('fast').length + ' (last ' +
 				sized(parted('fast')) + ')  slow ' + parted('slow').length + ' (last ' + sized(parted('slow')) + ')',
@@ -96,6 +104,7 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 				'  max ' + ms(gaps.length === 0 ? undefined : Math.max(...gaps)) + ' ms',
 			...received,
 			...drawn,
+			...switched,
 		].join('\n')
 	}
 
@@ -161,6 +170,9 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 		},
 		pong(at) {
 			keep(pings, performance.now() - at)
+		},
+		switched(frame) {
+			keep(switches, frame)
 		},
 		renderer(name) {
 			renderer = name
