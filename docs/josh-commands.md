@@ -1292,3 +1292,20 @@ The kept rate is the share kept before the rule's trigger fired (`scripts/rules/
 - `--prose` reads the documents instead: each prose rule's class and `file:line`.
 
 Detail: `docs/maintainers/josh-commands-rationale.md` → "`josh rule:value` in detail".
+
+### `josh board:bench`
+
+<!-- usage: board:bench -->
+
+The board's frame budget on a stress board: CPU ms per frame kind and stage (median/max), bytes, and a sha256 of every frame's bytes.
+
+```bash
+pnpm josh board:bench                                       # every theme on the live 200×50 board
+pnpm josh board:bench --theme wopr --columns 80 --rows 24   # one theme, a small pane
+```
+
+<!-- /usage -->
+
+- Frame kinds: each theme's turns through every scene of the motion check (its heaviest frame named), the switch to each theme, the second's redraw idle and changed.
+- A speed change: run it before and after on a quiet machine, alternating, and compare medians; the `hash frames` and `hash ticks` lines stay equal where the output must not change.
+- Its theme work and the replay checks beside it: `docs/josh-commands-board.md` → "`josh board:compare`".

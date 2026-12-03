@@ -350,22 +350,6 @@ pnpm josh board:compare <demo.mjs> --theme trace --loose   # glyph and color set
 
 Both streams (`DEMO_BEATS=1`, `board:replay`) run through `@xterm/headless`; screens pair by write time (`board-compare-diff.ts`).
 
-### `josh board:bench`
-
-<!-- usage: board:bench -->
-
-The board's frame budget on a stress board: CPU ms per frame kind and stage (median/max), bytes, and a sha256 of every frame's bytes.
-
-```bash
-pnpm josh board:bench                                       # every theme on the live 200×50 board
-pnpm josh board:bench --theme wopr --columns 80 --rows 24   # one theme, a small pane
-```
-
-<!-- /usage -->
-
-- Frame kinds: each theme's turns through every scene of the motion check (its heaviest frame named), the switch to each theme, the second's redraw idle and changed.
-- A speed change: run it before and after on a quiet machine, alternating, and compare medians; the `hash frames` and `hash ticks` lines stay equal where the output must not change.
-
 The demo's beat form: with `DEMO_BEATS=1` and `DEMO_STEPS=<n>` it draws no terminal and writes each frame as one JSON `{ text, ms }` line on a virtual clock, ending after n frames; `DEMO_SEED=<n>` seeds its `random()` with mulberry32 (`run-board-seeded-fixture.ts`).
 
 The gate's golden check (`tools/board/board-golden.test.ts`): each theme in `THEMES` (`tools/board/board-golden.ts`) is replayed on the unit-test fixture (one redraw, 100×30; the replay ignores `--seed`).
