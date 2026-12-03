@@ -97,10 +97,13 @@ describe('run_board_cli.run — single frames', () => {
 		'starts no preparer for %j',
 		async (argv) => {
 			const ports = vi.spyOn(run_board_sound_prepare_thread, 'prepared_ports')
+			const started = vi.spyOn(run_board_cli_prepared, 'started')
 
 			vi.spyOn(process.stderr, 'write').mockReturnValue(true)
-			await run_board_cli.run(argv, live_ports())
+			const code = await run_board_cli.run(argv, live_ports())
 
+			expect(code).toBe(0)
+			expect(started).not.toHaveBeenCalled()
 			expect(ports).not.toHaveBeenCalled()
 			expect(book.can_prepare()).toBe(false)
 		},
