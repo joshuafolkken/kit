@@ -77,8 +77,9 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
   `s` `a` `d` `w` `q` `e`.
 - Run from a work tree → `pnpm josh` resolves its dependencies from the checkout's `node_modules`,
   and `run:board --theme <value>` shows the running runs (measured 2026-11-26).
-- Handing the served board's start command (`pnpm josh run:board --serve <port>`) → give the
-  terminal board's (`pnpm josh run:board`) from the same work tree beside it, so the two compare.
+- Handing the served board's start command (`pnpm josh run:board --serve <port>`) → it needs the work
+  tree's own built bundle; quote `pnpm josh worktree:seed`'s last line (`.claude/agents/producer.md`), and
+  give the terminal board's (`pnpm josh run:board`) from the same work tree beside it, so the two compare.
 - Write "behavior checked, look unchecked"; for sounds, "unchecked by ear". You see neither color nor
   motion: check places on a text capture and say which parts you checked.
 - Take fixes as "the theme's key and the event's key". When an instruction reads two ways, say how

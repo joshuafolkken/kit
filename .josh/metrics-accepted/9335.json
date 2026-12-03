@@ -1,0 +1,8 @@
+{
+	"reason": "worktree:seed now installs and builds a producer worktree and reports the board bundle (+57 code lines); producer.md and board-theme SKILL.md gain the served-board precondition (+125 on-demand bytes)",
+	"date": "2026-12-02",
+	"growth": {
+		"scripts.code_lines": 62,
+		"ai_cost.on_demand_bytes": 125
+	}
+}
