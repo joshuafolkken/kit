@@ -1,4 +1,4 @@
-import { issue_human_stops } from '#scripts/issue/issue-human-stops'
+import { issue_human_stops_labelled } from '#scripts/issue/issue-human-stops-labelled'
 import {
 	ALREADY_DONE_LABEL,
 	has_label_name,
@@ -6,7 +6,7 @@ import {
 } from '#scripts/issue/issue-labels'
 
 // joshuafolkken/kit#7097: the board's 🙋 state (`human`) — a stop waiting on a person — is read from the
-// human-stop registry (`issue-human-stops.ts`), so a stop added there is drawn as one without a board
+// human-stop registry's labelled stops (`issue-human-stops-labelled.ts`), so a stop added there is drawn as one without a board
 // change. A registry label the board draws elsewhere is named here with where. A merge wait is one of
 // them: its row leads the 🙋 decision section with 🔏 (joshuafolkken/kit#8026).
 const DRAWN_ELSEWHERE: ReadonlyMap<string, string> = new Map([
@@ -18,7 +18,7 @@ const DRAWN_ELSEWHERE: ReadonlyMap<string, string> = new Map([
 ])
 
 function human_labels(): ReadonlyArray<string> {
-	return [...issue_human_stops.labels()].filter((label) => !DRAWN_ELSEWHERE.has(label))
+	return [...issue_human_stops_labelled.labels()].filter((label) => !DRAWN_ELSEWHERE.has(label))
 }
 
 // Whether label names carry a stop that waits on a person.
