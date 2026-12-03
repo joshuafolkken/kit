@@ -5,8 +5,9 @@
 // bounded: past `LIMIT` entries it starts afresh, so a theme that makes ever-new values holds no more.
 
 const LIMIT = 4096
-// How many values every memo has worked out so far: a guard counts the style work a frame does by it.
-const counted = { made: 0 }
+// How many values every memo has worked out, and how many times one was looked up, so far: a guard
+// counts the style work a frame does by them.
+const counted = { made: 0, looked: 0 }
 
 interface Memo<V> {
 	values: Map<string, V>
@@ -21,6 +22,7 @@ function memo_of<V>(limit = LIMIT): Memo<V> {
 function kept<V>(memo: Memo<V>, key: string, make: () => V): V {
 	const known = memo.values.get(key)
 
+	counted.looked += 1
 	if (known !== undefined) return known
 	if (memo.values.size >= memo.limit) memo.values.clear()
 	counted.made += 1
@@ -51,6 +53,10 @@ function made(): number {
 	return counted.made
 }
 
-const run_board_theme_style_memo = { LIMIT, kept, made, memo_of, owned_of }
+function looked(): number {
+	return counted.looked
+}
+
+const run_board_theme_style_memo = { LIMIT, kept, looked, made, memo_of, owned_of }
 
 export { run_board_theme_style_memo, type Memo }

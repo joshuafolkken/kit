@@ -10,7 +10,7 @@ import { run_board_theme_style_memo } from './run-board-theme-style-memo'
 // A theme frame works out each style once, not once per cell: the style work of a whole-screen frame
 // is counted (never timed, which flakes under load), and a frame drawn again works out none.
 
-const { kept, made, memo_of, LIMIT } = run_board_theme_style_memo
+const { kept, looked, made, memo_of, LIMIT } = run_board_theme_style_memo
 const { VIEW, base_canvas } = run_board_theme_layer_fixture
 const SIZE = { rows: 50, columns: 160 }
 const ORIGIN_MS = 10_000
@@ -20,20 +20,27 @@ const FRAMES = 40
 // washes (skynet's wash shades make the most, about 1,600).
 const MOST_STYLE_WORK = 4000
 const THEMES: ReadonlyArray<ThemeValue> = ['wopr', 'rk800', 'skynet', 'trace']
+// One and a half lookups a cell over all forty frames: a theme whose wash shades every cell (skynet)
+// steps each cell's wash, about one lookup a cell; a frame that looked a cell's role, wash and id up
+// for every cell would make three or more.
+const MOST_LOOKUPS = (SIZE.rows * SIZE.columns * FRAMES * 3) / 2
 
-// The style work of drawing `FRAMES` frames of `layer`.
-function drawn_work(layer: ReturnType<typeof run_board_theme_layer.theme_layer>): number {
-	const before = made()
+// The style work of drawing `FRAMES` frames of `layer`, by `count`.
+function drawn_work(
+	layer: ReturnType<typeof run_board_theme_layer.theme_layer>,
+	count: () => number = made,
+): number {
+	const before = count()
 
 	for (let index = 0; index < FRAMES; index += 1) {
 		layer.draw(base_canvas(SIZE), ORIGIN_MS + index * TICK_MS)
 	}
 
-	return made() - before
+	return count() - before
 }
 
-// The style work of `FRAMES` frames of `theme` on its NOTICE, then of the same frames drawn again.
-function style_work(theme: ThemeValue): { first: number; again: number } {
+// A fresh layer of `theme` on its NOTICE.
+function notice_layer(theme: ThemeValue): ReturnType<typeof run_board_theme_layer.theme_layer> {
 	const run = run_board_theme_run.run_of(theme, run_board_theme_registry.factory_of)
 
 	run.origin_ms = ORIGIN_MS
@@ -44,7 +51,12 @@ function style_work(theme: ThemeValue): { first: number; again: number } {
 		run.demo.timeline = run_board_theme_events.demo_timeline('n', 'row', 0)
 	}
 
-	const layer = run_board_theme_layer.theme_layer(run, VIEW)
+	return run_board_theme_layer.theme_layer(run, VIEW)
+}
+
+// The style work of `FRAMES` frames of `theme` on its NOTICE, then of the same frames drawn again.
+function style_work(theme: ThemeValue): { first: number; again: number } {
+	const layer = notice_layer(theme)
 
 	return { first: drawn_work(layer), again: drawn_work(layer) }
 }
@@ -64,6 +76,17 @@ describe('run_board_theme_style_memo in a theme frame', () => {
 
 		expect(first).toBeLessThan(MOST_STYLE_WORK)
 		expect(again).toBe(0)
+	})
+
+	// A cell beside one of the same style and wash takes its id with no lookup
+	// (`run-board-theme-host-cells.ts` → `styles_of`), so the frames look up far fewer styles than they
+	// have cells.
+	it.each(THEMES)('looks up fewer styles than a frame has cells (%s)', (theme) => {
+		const layer = notice_layer(theme)
+
+		drawn_work(layer, looked)
+
+		expect(drawn_work(layer, looked)).toBeLessThan(MOST_LOOKUPS)
 	})
 
 	it('draws the same cells as a canvas of the same size', () => {
