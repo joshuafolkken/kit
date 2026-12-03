@@ -1,7 +1,17 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import {
+	existsSync,
+	mkdirSync,
+	readFileSync,
+	rmSync,
+	statSync,
+	truncateSync,
+	utimesSync,
+	writeFileSync,
+} from 'node:fs'
 import path from 'node:path'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it } from 'vitest'
+import { durable_state_cap } from './durable-state-cap'
 import { durable_state_migrate } from './durable-state-migrate'
 
 // joshuafolkken/kit#4743: the records a run left in `/tmp` are copied into the durable directory once,
@@ -11,10 +21,15 @@ const TEST_PREFIX = 'josh-durable-state-migrate-test-'
 const LANE_STATE_PREFIX = 'josh-lane-state-'
 const PREFIXES = [LANE_STATE_PREFIX, 'josh-run-wake-log-']
 const INVESTIGATION_PREFIX = 'josh-investigation-record-'
+const DISPATCH_PREFIX = 'josh-lane-dispatch-'
+const SHIP_RESULT_PREFIX = 'josh-ship-result-'
+const CARRY_PREFIX = 'josh-run-carry-'
+const LANE_PREFIXES = [...PREFIXES, DISPATCH_PREFIX, SHIP_RESULT_PREFIX, CARRY_PREFIX]
 const LEGACY_TEXT = '{"state":"running"}'
 const DURABLE_TEXT = '{"state":"ended"}'
 const LANE_STATE_NAME = `${LANE_STATE_PREFIX}0123456789abcdef-4743.json`
 const SHIP_PID_NAME = 'josh-ship-pid-0123456789abcdef.json'
+const WAKE_LOG_NAME = 'josh-run-wake-log-0123456789abcdef.log'
 const DAY_MS = 86_400_000
 const NOW_MS = Date.parse('2026-10-25T00:00:00Z')
 const STALE_DAYS = durable_state_migrate.LOG_RETENTION_DAYS + 1
@@ -42,7 +57,7 @@ function write_aged(target: string, age_days: number): string {
 describe('durable_state_migrate.is_record_name', () => {
 	it.each([
 		[LANE_STATE_NAME, true],
-		['josh-run-wake-log-0123456789abcdef.log', true],
+		[WAKE_LOG_NAME, true],
 		[`${LANE_STATE_NAME}.lock`, false],
 		[`${LANE_STATE_NAME}.123.tmp`, false],
 		['josh-run-wake-0123456789abcdef.json', false],
@@ -129,5 +144,81 @@ describe('durable_state_migrate.prune_stale_logs', () => {
 
 		expect(existsSync(stale_note)).toBe(false)
 		expect(existsSync(fresh_note)).toBe(true)
+	})
+})
+
+function write_state(directory: string, issue: string, state: string): void {
+	const name = `${LANE_STATE_PREFIX}0123456789abcdef-${issue}.json`
+
+	const record = { issue, state, changed_at: '2026-10-01T00:00:00Z', changed_by: 'lane:close' }
+
+	writeFileSync(path.join(directory, name), JSON.stringify(record), { mode: 0o600 })
+}
+
+function dispatch_log(directory: string, issue: string): string {
+	return write_aged(
+		path.join(directory, `${DISPATCH_PREFIX}${issue}-0123456789abcdef.log`),
+		STALE_DAYS,
+	)
+}
+
+// joshuafolkken/kit#9358: a lane parked past the retention keeps its dispatch log.
+describe('durable_state_migrate.prune_stale_logs — dispatch logs', () => {
+	it('keeps an open lane’s stale dispatch log and removes an ended lane’s', () => {
+		const directory = directory_of('prune-dispatch')
+
+		write_state(directory, '11', 'paused')
+		write_state(directory, '12', 'ended')
+
+		const open_log = dispatch_log(directory, '11')
+		const ended_log = dispatch_log(directory, '12')
+		const unrecorded_log = dispatch_log(directory, '13')
+
+		durable_state_migrate.prune_stale_logs(directory, LANE_PREFIXES, NOW_MS)
+
+		expect(existsSync(open_log)).toBe(true)
+		expect(existsSync(ended_log)).toBe(false)
+		expect(existsSync(unrecorded_log)).toBe(false)
+	})
+
+	it('keeps the dispatch log of a lane whose record cannot be read', () => {
+		const directory = directory_of('prune-unreadable')
+
+		writeFileSync(path.join(directory, `${LANE_STATE_PREFIX}0123456789abcdef-14.json`), '{', {
+			mode: 0o600,
+		})
+
+		const log = dispatch_log(directory, '14')
+
+		durable_state_migrate.prune_stale_logs(directory, LANE_PREFIXES, NOW_MS)
+
+		expect(existsSync(log)).toBe(true)
+	})
+})
+
+describe('durable_state_migrate.prune_stale_logs — what it never removes', () => {
+	it('keeps a lane record, a ship result and a state file however old', () => {
+		const directory = directory_of('prune-kept')
+		const kept = [
+			`${LANE_STATE_PREFIX}0123456789abcdef-15.json`,
+			`${SHIP_RESULT_PREFIX}0123456789abcdef.json`,
+			`${CARRY_PREFIX}0123456789abcdef.json`,
+		].map((name) => write_aged(path.join(directory, name), STALE_DAYS))
+
+		durable_state_migrate.prune_stale_logs(directory, LANE_PREFIXES, NOW_MS)
+
+		expect(kept.map((target) => existsSync(target))).toStrictEqual([true, true, true])
+	})
+
+	it('cuts a wake log past the size limit and keeps its previous generation', () => {
+		const directory = directory_of('prune-wake')
+		const target = path.join(directory, WAKE_LOG_NAME)
+
+		writeFileSync(target, 'x', { mode: 0o600 })
+		truncateSync(target, durable_state_cap.LIMIT_BYTES + 1)
+		durable_state_migrate.prune_stale_logs(directory, LANE_PREFIXES, NOW_MS)
+
+		expect(existsSync(durable_state_cap.previous_of(target))).toBe(true)
+		expect(statSync(target).size).toBeLessThanOrEqual(durable_state_cap.KEPT_TAIL_BYTES)
 	})
 })

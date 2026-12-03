@@ -1,6 +1,7 @@
 import { backlog_drive_restore } from '#scripts/backlog/backlog-drive-restore'
 import { issue_merged } from '#scripts/issue/issue-merged'
 import { lane_ledger_archive } from '#scripts/lane/lane-ledger-archive'
+import { lane_ledger_archive_trim } from '#scripts/lane/lane-ledger-archive-trim'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import { run_ship_lap } from '#scripts/run/ship/run-ship-lap'
 import { run_tidy } from './run-tidy'
@@ -9,7 +10,7 @@ import { run_tidy_stashes } from './run-tidy-stashes'
 
 // `josh run:tidy` — sweep what merged work left behind at a run's start: the lanes still holding a
 // seat after their issue merged, and the stashes whose issues are all merged — then rotate the lane
-// ledger's records past the retention into its archive.
+// ledger's records past the retention into its archive, and drop the archive's old non-merge records.
 //
 // `run:hold` calls `sweep` once a claim succeeds, so every `fullrun` / `halfrun` start runs it; a
 // `backlogrun` runs the command itself in its once-per-repository preparation, beside `lane:prune`.
@@ -19,6 +20,7 @@ import { run_tidy_stashes } from './run-tidy-stashes'
 
 const FAILURE_NOTE = 'run:tidy could not finish; merged lanes and stashes may remain:'
 const ROTATE_FAILURE_NOTE = 'run:tidy could not rotate the lane ledger:'
+const TRIM_FAILURE_NOTE = 'run:tidy could not trim the lane ledger archive:'
 
 // One read per issue across both halves — a lane and its stash usually name the same one.
 function memoized(read: IsMerged): IsMerged {
@@ -49,18 +51,20 @@ async function sweep_residue(): Promise<void> {
 	}
 }
 
-// The lane ledger's old records moved to its archive (joshuafolkken/kit#7038).
-async function rotate_ledger(): Promise<void> {
+async function noted(work: () => Promise<number>, note: string): Promise<void> {
 	try {
-		await lane_ledger_archive.rotate_target()
+		await work()
 	} catch (error) {
-		console.error(ROTATE_FAILURE_NOTE, error)
+		console.error(note, error)
 	}
 }
 
+// The lane ledger's old records moved to its archive (joshuafolkken/kit#7038), then the archive's
+// old non-merge records dropped (joshuafolkken/kit#9358); a failed rotation still trims.
 async function sweep_all(): Promise<void> {
 	await sweep_residue()
-	await rotate_ledger()
+	await noted(lane_ledger_archive.rotate_target, ROTATE_FAILURE_NOTE)
+	await noted(lane_ledger_archive_trim.trim_target, TRIM_FAILURE_NOTE)
 }
 
 async function sweep(): Promise<void> {
