@@ -1,0 +1,8 @@
+{
+	"reason": "#9360 adds the no pull_request run detection, its empty-commit recovery and the no-runs park cause (code lines); the followup detail gains one labelled paragraph matching its siblings (bold)",
+	"date": "2026-12-03",
+	"growth": {
+		"scripts.code_lines": 143,
+		"prose.excess_bold": 1
+	}
+}

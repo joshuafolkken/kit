@@ -12,10 +12,12 @@ import {
 	PrConflictError,
 } from '#scripts/gh/git-pr-checks-eval'
 import { MissingContextError } from '#scripts/gh/git-pr-checks-missing'
+import { NoRunsError } from '#scripts/gh/git-pr-checks-no-runs'
 import { CHECK_STATUS_PASS, type PrStateSnapshot } from '#scripts/gh/git-pr-checks-parse'
 import { issue_watch_gate } from '#scripts/issue/issue-watch-gate'
 import { json_value } from '#scripts/lib/json-value'
 import { followup_job_rerun, MAX_CHECK_RERUNS } from './followup-job-rerun'
+import { followup_no_runs } from './followup-no-runs'
 import { followup_run_rerun } from './followup-run-rerun'
 
 // The check wait and the notes read off its snapshot — split out of `git-pr-followup.ts` when it
@@ -207,11 +209,24 @@ async function rejudge_after_rerun(
 	return recovered ?? (await rejudge_failed_jobs(input, error, 0))
 }
 
-async function run_checks(input: RunChecksInput): Promise<PrStateSnapshot> {
+async function wait_with_reruns(input: RunChecksInput): Promise<PrStateSnapshot> {
 	try {
 		return await wait_for_checks(input)
 	} catch (error) {
 		return await rejudge_after_rerun(input, error)
+	}
+}
+
+// A head GitHub ran nothing for gets one new head and one more wait; a second runless head stops the
+// run by name (`followup-no-runs.ts`).
+async function run_checks(input: RunChecksInput): Promise<PrStateSnapshot> {
+	try {
+		return await wait_with_reruns(input)
+	} catch (error) {
+		if (!(error instanceof NoRunsError)) throw error
+		await followup_no_runs.push_new_commit(error)
+
+		return await wait_with_reruns(input)
 	}
 }
 

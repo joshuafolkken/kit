@@ -1,5 +1,6 @@
 import { PrConflictError } from '#scripts/gh/git-pr-checks-eval'
 import { MissingContextError } from '#scripts/gh/git-pr-checks-missing'
+import { NoRunsError } from '#scripts/gh/git-pr-checks-no-runs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_checks } from './git-pr-followup'
 
@@ -38,7 +39,12 @@ vi.mock('./followup-run-rerun', () => ({
 	followup_run_rerun: { recover_missing: vi.fn() },
 }))
 
+vi.mock('./followup-no-runs', () => ({
+	followup_no_runs: { push_new_commit: vi.fn() },
+}))
+
 const { git_pr_checks } = await import('#scripts/gh/git-pr-checks')
+const { followup_no_runs } = await import('./followup-no-runs')
 const { followup_job_rerun, MAX_CHECK_RERUNS, RERUNS_SPENT_MESSAGE } =
 	await import('./followup-job-rerun')
 const { followup_run_rerun } = await import('./followup-run-rerun')
@@ -54,6 +60,7 @@ const wait = vi.mocked(git_pr_checks.wait_for_pr_success)
 const rerun = vi.mocked(followup_job_rerun.rerun_failed_jobs)
 const read_names = vi.mocked(followup_job_rerun.read_rerun_names)
 const recover = vi.mocked(followup_run_rerun.recover_missing)
+const push_new_commit = vi.mocked(followup_no_runs.push_new_commit)
 
 async function run(reran: Array<string> = []): Promise<unknown> {
 	return await run_checks({ branch_name: BRANCH_NAME, is_skip_watch: true, reran })
@@ -68,6 +75,29 @@ beforeEach(() => {
 	rerun.mockReset()
 	read_names.mockReset()
 	recover.mockReset()
+	push_new_commit.mockReset()
+})
+
+// joshuafolkken/kit#9360: a head GitHub ran nothing for gets one new head, and a second runless head
+// stops the run by name.
+describe('run_checks — a head with no pull_request run', () => {
+	it('pushes one new commit and waits again', async () => {
+		const no_runs = new NoRunsError('abc123')
+
+		wait.mockRejectedValueOnce(no_runs).mockResolvedValueOnce(SNAPSHOT)
+
+		await expect(run()).resolves.toStrictEqual(SNAPSHOT)
+		expect(push_new_commit).toHaveBeenCalledExactlyOnceWith(no_runs)
+	})
+
+	it('rethrows NoRunsError when the new head has no run either, after one push', async () => {
+		wait.mockRejectedValueOnce(new NoRunsError('abc123'))
+		wait.mockRejectedValueOnce(new NoRunsError('def456'))
+
+		await expect(run()).rejects.toThrow(NoRunsError)
+		expect(push_new_commit).toHaveBeenCalledOnce()
+		expect(rerun).not.toHaveBeenCalled()
+	})
 })
 
 // joshuafolkken/kit#5778: a required job a partial rerun dropped leaves no failed job to retry.
