@@ -12,6 +12,15 @@ vi.mock(import('node:child_process'), async (import_original) => ({
 	spawnSync: vi.fn(),
 }))
 
+// Node's own `enableCompileCache` would turn the cache on for the test process itself.
+const { enable_hooks } = vi.hoisted(() => ({ enable_hooks: vi.fn() }))
+
+vi.mock(import('#tools/josh/josh-compile-cache'), async (import_original) => {
+	const { josh_compile_cache } = await import_original()
+
+	return { josh_compile_cache: { ...josh_compile_cache, enable_hooks } }
+})
+
 const { launch, SOURCE_GATE } = hook_bundle_fast
 const BUILD_TIMEOUT_MS = 60_000
 const REFUSED = 2
@@ -62,6 +71,7 @@ describe('launch on a fresh build', () => {
 			writeFileSync(path.join(out_directory, `${PROBE_HOOK}.js`), PROBE_BUNDLE)
 			await launch(LAUNCH_ARGUMENTS, out_directory)
 
+			expect(enable_hooks).toHaveBeenCalledTimes(1)
 			expect(spawnSync).not.toHaveBeenCalled()
 			expect(Reflect.get(globalThis, PROBE_KEY)).toEqual(['first', 'second'])
 		},
