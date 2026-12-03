@@ -19,6 +19,10 @@ const SHIFT = 15
 const CACHE_FILE = /^[\w-]+-[\da-f]{12}\.(?:wav|f64)$/u
 const MS_PER_DAY = 86_400_000
 const MAX_AGE_DAYS = 30
+// How long a board trusts a sound it played to be still there, unasked, and so how often a running
+// board touches each sound it plays (`run-board-sound-store.ts` → `is_kept`): a file touched within it
+// is in use, which the size cap never deletes (`run-board-sound-prune.ts`).
+const IN_USE_MS = MS_PER_DAY
 
 // `text`'s 32-bit FNV-1a hash from `seed`, its bits mixed at the end.
 function hash32(text: string, seed: number): number {
@@ -61,6 +65,13 @@ function is_stale(used_ms: number, now_ms: number): boolean {
 	return used_ms < now_ms - MAX_AGE_DAYS * MS_PER_DAY
 }
 
-const run_board_sound_name = { MAX_AGE_DAYS, digest, file_name_of, is_cache_file, is_stale }
+const run_board_sound_name = {
+	IN_USE_MS,
+	MAX_AGE_DAYS,
+	digest,
+	file_name_of,
+	is_cache_file,
+	is_stale,
+}
 
 export { run_board_sound_name }

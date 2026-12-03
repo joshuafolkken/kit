@@ -34,6 +34,13 @@ const START_PATHS: ReadonlyArray<[string, Array<string>]> = [
 		'the run:board worker',
 		['scripts/run/board/run-board-gather-worker.ts', 'scripts/run/board/run-board-gather-loop.ts'],
 	],
+	[
+		'the run:board sound preparer',
+		[
+			'scripts/run/board/run-board-sound-prepare-worker.ts',
+			'scripts/run/board/run-board-sound-prepare-loop.ts',
+		],
+	],
 	['the josh launcher', ['tools/josh/josh-ready.ts']],
 	['the hook launch gate', ['tools/hooks/hook-bundle-fast.ts']],
 	['the hook daemon', ['tools/hooks/hook-daemon.ts']],

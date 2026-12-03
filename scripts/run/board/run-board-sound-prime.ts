@@ -133,7 +133,7 @@ function prime(palette: Palette): void {
 	)
 
 	if (bytes !== undefined) restored(sounds, bytes)
-	else if (!run_board_sound_wav.is_probing()) synthesized(sounds)
+	else if (!run_board_sound_wav.is_holding()) synthesized(sounds)
 }
 
 const run_board_sound_prime = { length_free_sounds, prime }
