@@ -1,7 +1,0 @@
-{
-	"reason": "Open-only lane record read for run:board's start check: ended-stamp cache module (run-board-ended-stamps.ts) plus the 'open' scope in read_records; replaces a full read of 2,000+ ended records",
-	"date": "2026-12-02",
-	"growth": {
-		"scripts.code_lines": 80
-	}
-}

@@ -1,8 +1,0 @@
-{
-	"growth": {
-		"ai_cost.on_demand_bytes": 388,
-		"rules.lines": 1
-	},
-	"reason": "principles.md ceiling raised one block (20480 → 24576) per owner decision; the ceiling's reason comment adds a line to the rules total",
-	"date": "2026-12-02"
-}
