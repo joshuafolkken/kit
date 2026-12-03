@@ -31,7 +31,9 @@ import type { MeasureContext } from './lane-sampler'
 // rotation waits on.
 //
 // The readers of a lane's history — `josh lane:stats`, the per-issue `lane:net` / `lane:why` /
-// `lane:breakdown` / `cost:audit` — read the archive before the ledger (`read_history`).
+// `lane:breakdown` / `cost:audit` — read the archive before the ledger (`read_history`). **The archive
+// keeps a non-merge record for 30 days** (`lane-ledger-archive-trim.ts`): a per-issue read of an older
+// issue, or a `lane:stats --since` reaching past it, sees its merges only.
 
 const RETENTION_DAYS = 14
 const MS_PER_DAY = 86_400_000
@@ -156,6 +158,12 @@ function rotate_open(ledger: string, descriptor: number, cutoff_ms: number): num
 	return split.count
 }
 
+// The work's count under the ledger's one rotation lock, or 0 when another holder has it — the
+// rotation and the archive's trim (`lane-ledger-archive-trim.ts`) never run at once.
+function with_rotation_lock(ledger: string, work: () => number): number {
+	return repository_lock.with_lock_sync(work, `${ledger}${LOCK_SUFFIX}`, NO_WAIT_MS) ?? 0
+}
+
 function rotate_held(ledger: string, cutoff_ms: number): number {
 	const descriptor = openSync(ledger, READ_FLAGS)
 
@@ -172,9 +180,8 @@ function rotate(ledger: string, now_ms: number = Date.now()): number {
 	if (!existsSync(ledger) || !stamp_file.is_own_regular_file(ledger)) return 0
 
 	const cutoff_ms = now_ms - RETENTION_DAYS * MS_PER_DAY
-	const lock = `${ledger}${LOCK_SUFFIX}`
 
-	return repository_lock.with_lock_sync(() => rotate_held(ledger, cutoff_ms), lock, NO_WAIT_MS) ?? 0
+	return with_rotation_lock(ledger, () => rotate_held(ledger, cutoff_ms))
 }
 
 // This repository's ledger rotated; a test run has no ledger (`lane_ledger.target`).
@@ -195,6 +202,16 @@ async function read_history(context: ReadContext): Promise<ReadonlyArray<LedgerE
 	return ledger === undefined ? [] : history_at(ledger)
 }
 
-const lane_ledger_archive = { archive_of, history_at, read_history, rotate, rotate_target }
+const lane_ledger_archive = {
+	LEDGER_FILE_MODE,
+	MS_PER_DAY,
+	archive_of,
+	history_at,
+	partition,
+	read_history,
+	rotate,
+	rotate_target,
+	with_rotation_lock,
+}
 
 export { lane_ledger_archive }

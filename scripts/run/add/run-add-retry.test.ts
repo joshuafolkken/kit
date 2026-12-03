@@ -13,6 +13,7 @@ import { run_add, type AddContext, type AddPorts } from './run-add'
 
 const ISSUE = 5413
 const RETRY_REFUSAL = 'use --retry'
+const ACTIVE_LANE_REFUSAL = 'active lane'
 const CONTEXT: AddContext = { is_retry: true, done: [ISSUE], active: new Set() }
 
 function ports_for(labels: ReadonlyArray<string>): AddPorts {
@@ -127,19 +128,38 @@ describe('retry of a done epic root', () => {
 })
 
 describe('retry and the shared in-progress reader', () => {
-	it('protects an issue a run holds', async () => {
+	it('protects an issue a run holds from a plain add', async () => {
 		const ports = ports_for([IN_PROGRESS_LABEL.toUpperCase()])
+		const context = { ...CONTEXT, is_retry: false }
 
-		expect(await run_add.add_all([ISSUE], true, ports, CONTEXT)).toMatchObject([
+		expect(await run_add.add_all([ISSUE], true, ports, context)).toMatchObject([
 			{ kind: 'refused', reason: IN_PROGRESS_LABEL },
 		])
 		expect(ports.apply_label).not.toHaveBeenCalled()
+	})
+
+	it('protects an issue whose lane is active from a retry', async () => {
+		const ports = ports_for([IN_PROGRESS_LABEL])
+		const context = { ...CONTEXT, active: new Set([String(ISSUE)]) }
+
+		expect(await run_add.add_all([ISSUE], true, ports, context)).toMatchObject([
+			{ kind: 'refused', reason: ACTIVE_LANE_REFUSAL },
+		])
 	})
 
 	it('retries a stalled issue still labelled in-progress', async () => {
 		const ports = ports_for([RUN_STALLED_LABEL, IN_PROGRESS_LABEL])
 
 		expect(await run_add.add_all([ISSUE], true, ports, CONTEXT)).toMatchObject([{ kind: 'queued' }])
+		expect(ports.clear_label).toHaveBeenCalledWith(ISSUE, IN_PROGRESS_LABEL)
+	})
+
+	// joshuafolkken/kit#9359: the park comment's `run:add <N> --retry` on the state a first retry left.
+	it('retries an in-progress issue a first retry left without run:stalled', async () => {
+		const ports = ports_for([IN_PROGRESS_LABEL])
+
+		expect(await run_add.add_all([ISSUE], true, ports, CONTEXT)).toMatchObject([{ kind: 'queued' }])
+		expect(ports.clear_label).toHaveBeenCalledWith(ISSUE, IN_PROGRESS_LABEL)
 	})
 })
 
@@ -162,12 +182,11 @@ describe('retry of an issue waiting on a person merge', () => {
 		expect(ports.clear_label).toHaveBeenCalledWith(ISSUE, IN_PROGRESS_LABEL)
 	})
 
-	it('keeps needs-human-merge and in-progress without a recorded repair', async () => {
+	it('keeps needs-human-merge without a recorded repair', async () => {
 		const ports = ports_for([NEEDS_HUMAN_MERGE_LABEL, IN_PROGRESS_LABEL])
 
 		await run_add.add_all([ISSUE], true, ports, CONTEXT)
 		expect(ports.clear_label).not.toHaveBeenCalledWith(ISSUE, NEEDS_HUMAN_MERGE_LABEL)
-		expect(ports.clear_label).not.toHaveBeenCalledWith(ISSUE, IN_PROGRESS_LABEL)
 	})
 
 	it('refuses when the merge wait does not clear', async () => {
@@ -202,7 +221,7 @@ describe('retry protection', () => {
 		const context = { ...CONTEXT, active: new Set([String(ISSUE)]) }
 
 		expect(await run_add.add_all([ISSUE], true, ports, context)).toMatchObject([
-			{ kind: 'refused', reason: 'active lane' },
+			{ kind: 'refused', reason: ACTIVE_LANE_REFUSAL },
 		])
 		expect(ports.clear_label).not.toHaveBeenCalled()
 	})
