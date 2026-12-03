@@ -20,9 +20,12 @@ ships them. Entries are marked when their code is inlined into `dist/commands` a
 `run:board --serve`. An optional dependency kept to one platform is named, not read, so the file
 is the same on every machine. Dev-only tooling is not listed.
 
-- **Regenerate** with `pnpm josh notices` after any dependency change (`josh latest`, a manual
-  `pnpm add` or `pnpm update`), and commit the file with the change. It reads the installed
-  packages only — no network.
+- **`josh latest` regenerates it** in kit, after a successful update, so the file lands in the
+  same change as the lockfile (`scripts/version/latest-notices.ts`; a consumer's `josh latest`
+  never calls it). A failed regeneration fails `josh latest` and names the command to run.
+- **Run `pnpm josh notices` by hand** when a dependency changes without `josh latest` (`pnpm add`,
+  `pnpm update`, a Dependabot pull request), and commit the file with the change. It reads the
+  installed packages only — no network.
 - **Staleness fails CI**: `tools/license/notices.test.ts` compares the committed file with what the
   installed packages give, and checks that every package the browser bundle, the command bundles
   and the hook bundles carry is listed under that reason. `pnpm josh notices --check` runs the same

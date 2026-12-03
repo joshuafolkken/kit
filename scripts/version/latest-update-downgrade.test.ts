@@ -44,6 +44,7 @@ vi.mock('node:fs', () => ({
 vi.mock('./safe-chain-version-update', () => ({
 	safe_chain_version_update: { sync: sync_mock },
 }))
+vi.mock('./latest-notices', () => ({ latest_notices: { refresh: vi.fn().mockReturnValue(0) } }))
 vi.mock('#scripts/overrides/overrides-files', () => ({
 	overrides_files: {
 		read_current_sources: vi.fn().mockReturnValue({ package_json: '{}', workspace_yaml: '' }),
