@@ -1,0 +1,8 @@
+{
+	"growth": {
+		"scripts.code_lines": 123,
+		"ai_cost.on_demand_bytes": 108
+	},
+	"reason": "New .josh/tmp age and size prune (temporary-prune.ts) and its scratch cap note in the board-theme video doc",
+	"date": "2026-12-03"
+}
