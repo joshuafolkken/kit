@@ -7,6 +7,7 @@ import { run_board_frame_pace } from './run-board-frame-pace'
 import type { Layer } from './run-board-layer'
 import { run_board_screen } from './run-board-screen'
 import type { BoardPorts } from './run-board-state'
+import { run_board_switch_mark } from './run-board-switch-mark'
 import { run_board_timing_frames } from './run-board-timing-frames'
 
 // The frames of a live `run:board` between redraws (joshuafolkken/kit#8826): every layer composed onto
@@ -34,6 +35,9 @@ interface FrameRun {
 	// joshuafolkken/kit#8917: false once the layers no longer show what the board shows (a theme switched
 	// in demo mode); the second ends within a check, before another frame, so the redraw comes at once.
 	is_current?: (() => boolean) | undefined
+	// The moment a redraw is asked for (`run-board-repaint.ts` → `asked_of`): a sleep ends on it at once,
+	// so a key's switch is seen without waiting for the next check.
+	asked?: (() => Promise<void>) | undefined
 }
 
 type FramePorts = Pick<
@@ -48,6 +52,8 @@ interface FrameClock {
 	decor_ms: number | undefined
 	is_thin: boolean
 	due_ms: number
+	// How long the last frame's layers took to compose.
+	compose_ms: number
 }
 
 const { cells_of, is_sized, copy } = run_board_cells
@@ -128,14 +134,15 @@ function frame(
 		const start_ms = ports.now()
 
 		compose(frame_run.layers, canvas, at_ms, decor_ms)
-		const compose_ms = ports.now() - start_ms
+		clock.compose_ms = ports.now() - start_ms
 
 		frame_run.before_write?.(at_ms)
-		run_board_timing_frames.framed(compose_ms, write_frame(ports, screen, canvas))
+		run_board_timing_frames.framed(clock.compose_ms, write_frame(ports, screen, canvas))
 	})
 	const frame_ms = ports.now() - at_ms
 
 	run_board_timing_frames.spanned(at_ms, frame_ms)
+	run_board_switch_mark.framed(frame_ms, clock.compose_ms)
 	clock.is_thin = frame_ms > THIN_AFTER_MS
 	clock.decor_ms = decor_ms
 	clock.last_ms = at_ms
@@ -152,10 +159,17 @@ function wake_of(frame_run: FrameRun, last_ms: number): number {
 	return Math.min(until_ms, Math.max(next_ms, last_ms + MIN_FRAME_MS))
 }
 
-// Sleeps from `now_ms` until `due_ms`, handing the wake's due and actual time to the ports that time
-// wakes (joshuafolkken/kit#8902); the time it woke at.
-async function sleep_until(ports: FramePorts, now_ms: number, due_ms: number): Promise<number> {
-	await ports.sleep(Math.max(0, due_ms - now_ms))
+// Sleeps from `now_ms` until `due_ms`, or until a redraw is asked for (`FrameRun.asked`), handing the
+// wake's due and actual time to the ports that time wakes (joshuafolkken/kit#8902); the time it woke at.
+async function sleep_until(
+	ports: FramePorts,
+	frame_run: FrameRun,
+	now_ms: number,
+	due_ms: number,
+): Promise<number> {
+	const slept = ports.sleep(Math.max(0, due_ms - now_ms))
+
+	await (frame_run.asked === undefined ? slept : Promise.race([slept, frame_run.asked()]))
 	const woke_ms = ports.now()
 
 	ports.time_wake?.(Math.max(due_ms, now_ms), woke_ms)
@@ -200,7 +214,7 @@ async function next_frame(
 	const due_ms = checked_wake(frame_run, now_ms, change_ms)
 
 	clock.due_ms = due_ms
-	const woke_ms = await sleep_until(ports, now_ms, due_ms)
+	const woke_ms = await sleep_until(ports, frame_run, now_ms, due_ms)
 
 	// Past the due moment itself, not the wake's start: a frame that ran over its next one's is late too.
 	run_board_timing_frames.woken(woke_ms, woke_ms - due_ms)
@@ -220,7 +234,12 @@ async function wait_still(frame_run: FrameRun, ports: FramePorts): Promise<void>
 		sleeper: async () => {
 			const now_ms = ports.now()
 
-			await sleep_until(ports, now_ms, checked_wake(frame_run, now_ms, frame_run.until_ms))
+			await sleep_until(
+				ports,
+				frame_run,
+				now_ms,
+				checked_wake(frame_run, now_ms, frame_run.until_ms),
+			)
 		},
 	})
 }
@@ -233,6 +252,7 @@ async function run(frame_run: FrameRun, ports: FramePorts, screen: FrameScreen):
 		decor_ms: undefined,
 		is_thin: false,
 		due_ms: start_ms,
+		compose_ms: 0,
 	}
 
 	frame(frame_run, ports, screen, clock)

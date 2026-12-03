@@ -18,6 +18,7 @@ import type {
 	ThemeState,
 	ThemeTimeline,
 } from './run-board-theme-host-types'
+import { run_board_theme_style_memo } from './run-board-theme-style-memo'
 
 // The theme host's frame (joshuafolkken/kit#8917), ported from the confirmed theme demo: the board
 // with the typed text laid in, named and cased for the theme, its spinner turning, drawn on by the
@@ -28,6 +29,9 @@ const { BOLD, DIM, ESC, bg, cell_at, code_points, fg, in_capitals, put, row_of, 
 const { TICK_MS, state_of } = run_board_theme_host_state
 const { plain_ending, plain_opening } = run_board_theme_host_parts
 const { settle_progress } = run_board_theme_host_settle
+const { kept } = run_board_theme_style_memo
+const roles_of = run_board_theme_style_memo.owned_of<string>()
+const STEPPED = run_board_theme_style_memo.memo_of<string>()
 
 // The spinner keeps kit's own ten-frame cycle and pace, mapping its frame onto the theme's glyphs.
 const SPINNER_MS = 80
@@ -205,7 +209,7 @@ function color_of(colors: ThemeColors, role: string): string {
 }
 
 // A role key's SGR: the theme's color for the role (its body color for an unknown one), dim or bold.
-function role_style(colors: ThemeColors, key: string): string {
+function role_style_of(colors: ThemeColors, key: string): string {
 	const [role = '', attribute] = key.split(':', KEY_PARTS)
 	const color = fg(color_of(colors, role))
 
@@ -214,15 +218,20 @@ function role_style(colors: ThemeColors, key: string): string {
 	return attribute === 'bold' ? `${color}${BOLD}` : color
 }
 
+// `role_style_of`, worked out once per theme's colors and key (`run-board-theme-style-memo.ts`).
+function role_style(colors: ThemeColors, key: string): string {
+	return kept(roles_of(colors), key, () => role_style_of(colors, key))
+}
+
 function step_value(value: string): string {
 	const level = Math.round(Number(value) / WASH_STEP) * WASH_STEP
 
 	return String(Math.min(COLOR_MAX, level))
 }
 
-// Each channel of 'r;g;b' rounded to the nearest step, capped at full.
+// Each channel of 'r;g;b' rounded to the nearest step, capped at full; worked out once per color.
 function stepped(color: string): string {
-	return color.replaceAll(/\d+/gu, (value) => step_value(value))
+	return kept(STEPPED, color, () => color.replaceAll(/\d+/gu, (value) => step_value(value)))
 }
 
 // A cell's painted style, and the theme's wash behind it where the style sets no background of its own.
