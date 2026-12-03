@@ -43,7 +43,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh test:related` · `josh tr` | `[files...]` | developer | processes | Run only the unit tests related to the changed files (full suite on fallback) |
 | `josh test:unit` · `josh tu` | `[filters...]` | developer | processes | Run unit tests with Vitest (without Vitest: a basic project runs its own test script, others skip; fails when Vitest has no tests) |
 | `josh usage:tee` | — | automation | files | Record account-wide Claude statusLine rate limits without printing output |
-| `josh worktree:seed` | — | automation | files | Copy the main checkout’s warm gate caches (`.eslintcache`, `.tsbuildinfo`, `.cspellcache`) into this linked worktree, so its first `josh gate` does not lint from cold (best-effort; a producer’s first step) |
+| `josh worktree:seed` | — | automation | files | Copy the main checkout’s warm gate caches (`.eslintcache`, `.tsbuildinfo`, `.cspellcache`) into this linked worktree, install its dependencies (`--frozen-lockfile`) and build `dist`, then print whether `run:board --serve` finds its bundle (best-effort; a producer’s first step) |
 
 ## Project
 

@@ -35,6 +35,9 @@ const LINT_TIMEOUT_MS = 180_000
 // that fetch and still ends the command when a registry never answers. It is well under
 // `SUITE_TIMEOUT_MS` because it blocks a command a person is waiting on.
 const INSTALL_TIMEOUT_MS = 600_000
+// A full `pnpm build` (`scripts/build/build.ts`): a cold one is under a minute, so ten minutes ends a
+// hung bundler long before anyone gives up on the command waiting for it.
+const BUILD_TIMEOUT_MS = 600_000
 // One unit test that starts a real `tsx` process and loads a TypeScript entry. Unloaded it takes about
 // 4s; on a machine running several lanes at once (load average 6–80) the same start took about 12s and
 // broke the 10s default of the `pure` / `isolated` projects (#9252). 60s is five times that loaded
@@ -46,6 +49,7 @@ const TSX_ENTRY_TEST_TIMEOUT_MS = 60_000
 const SUITE_TIMEOUT_MS = 1_800_000
 
 export {
+	BUILD_TIMEOUT_MS,
 	COMMAND_TIMEOUT_MS,
 	FETCH_TIMEOUT_MS,
 	GH_API_TIMEOUT_MS,
