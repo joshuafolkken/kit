@@ -1,5 +1,6 @@
 import { issue_merged } from '#scripts/issue/issue-merged'
 import { lane_ledger_archive } from '#scripts/lane/lane-ledger-archive'
+import { lane_ledger_archive_trim } from '#scripts/lane/lane-ledger-archive-trim'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
@@ -17,6 +18,9 @@ vi.mock('./run-tidy-lanes', () => ({ run_tidy_lanes: { tidy_lanes: vi.fn() } }))
 vi.mock('./run-tidy-stashes', () => ({ run_tidy_stashes: { tidy_stashes: vi.fn() } }))
 vi.mock('#scripts/lane/lane-ledger-archive', () => ({
 	lane_ledger_archive: { rotate_target: vi.fn() },
+}))
+vi.mock('#scripts/lane/lane-ledger-archive-trim', () => ({
+	lane_ledger_archive_trim: { trim_target: vi.fn() },
 }))
 vi.mock('#scripts/lane/lane-ledger-write', () => ({
 	lane_ledger_write: { record_ship_lap: vi.fn() },
@@ -38,6 +42,7 @@ beforeEach(() => {
 	vi.mocked(run_tidy_lanes.tidy_lanes).mockResolvedValue([])
 	vi.mocked(run_tidy_stashes.tidy_stashes).mockResolvedValue([])
 	vi.mocked(lane_ledger_archive.rotate_target).mockResolvedValue(0)
+	vi.mocked(lane_ledger_archive_trim.trim_target).mockResolvedValue(0)
 })
 
 describe('run_tidy_cli.sweep timing', () => {
@@ -115,6 +120,22 @@ describe('run_tidy_cli.sweep — the lane ledger', () => {
 
 		await expect(run_tidy_cli.sweep()).resolves.toBeUndefined()
 		expect(errors.join('\n')).toContain('could not rotate the lane ledger')
+	})
+
+	// joshuafolkken/kit#9358: the archive's old non-merge records are dropped on the same sweep.
+	it('trims the archive even after a failed rotation', async () => {
+		vi.mocked(lane_ledger_archive.rotate_target).mockRejectedValue(new Error('disk full'))
+
+		await run_tidy_cli.sweep()
+
+		expect(lane_ledger_archive_trim.trim_target).toHaveBeenCalledOnce()
+	})
+
+	it('notes a failed trim instead of throwing', async () => {
+		vi.mocked(lane_ledger_archive_trim.trim_target).mockRejectedValue(new Error('disk full'))
+
+		await expect(run_tidy_cli.sweep()).resolves.toBeUndefined()
+		expect(errors.join('\n')).toContain('could not trim the lane ledger archive')
 	})
 })
 

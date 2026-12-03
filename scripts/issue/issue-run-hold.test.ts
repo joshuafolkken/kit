@@ -15,7 +15,8 @@ import { issue_run_hold } from './issue-run-hold'
 // the same.
 
 const ISSUE = 6498
-const RETRY = { is_retry: true, done: [], active: new Set<string>() }
+// A plain add reads the hold from the labels; a retry leaves it to the active lane (kit#9359).
+const RETRY = { is_retry: false, done: [], active: new Set<string>() }
 
 function lane_list_holds(labels: ReadonlyArray<string>): boolean {
 	const row = { number: ISSUE, title: 'Child', labels: labels.map((name) => ({ name })) }
