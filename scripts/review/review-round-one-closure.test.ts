@@ -6,6 +6,9 @@ import { review_round_one_closure } from './review-round-one-closure'
 
 const ISSUE = 5286
 const DATE = '2026-10-28'
+const FALSE_POSITIVE = 'false-positive'
+const FILED = 'filed:#12'
+const DEFERRED = 'deferred:#34'
 
 function line(severity: string, disposition?: string, issue: number = ISSUE): string {
 	const fields = ['bug-risks', severity, 'a.ts:3', DATE, `#${String(issue)}`]
@@ -32,13 +35,13 @@ describe('review_round_one_closure.of_content', () => {
 	})
 
 	it('reads a fixed High and a false-positive Medium as closed', () => {
-		expect(closure_of(line('high', 'fixed'), line('medium', 'false-positive'))).toStrictEqual({
+		expect(closure_of(line('high', 'fixed'), line('medium', FALSE_POSITIVE))).toStrictEqual({
 			is_closed: true,
 			reason: '',
 		})
 	})
 
-	it.each(['filed:#12', 'deferred:#34', undefined])(
+	it.each([FILED, DEFERRED, undefined])(
 		'reads a Medium with a %s disposition as open, naming it in the reason',
 		(disposition) => {
 			const closure = closure_of(line('high', 'fixed'), line('medium', disposition))
@@ -79,6 +82,40 @@ describe('review_round_one_closure.of_content — the latest round', () => {
 		const other = review_finding_ledger.round_line(DATE, 1)
 
 		expect(closure_of(line('medium'), other, zero_round).is_closed).toBe(false)
+	})
+})
+
+// joshuafolkken/kit#9267: a finding still to fix, which no record and a filed finding are not.
+describe('review_round_one_closure.has_unanswered_in', () => {
+	const boundary = review_finding_ledger.round_line(DATE, ISSUE)
+	const zero_round = `- rf:none | none | - | ${DATE} | #${String(ISSUE)}`
+
+	function has_unanswered(...lines: ReadonlyArray<string>): boolean {
+		return review_round_one_closure.has_unanswered_in(lines.join('\n'), ISSUE)
+	}
+
+	it.each(['high', 'medium'])('holds for a %s with no disposition', (severity) => {
+		expect(has_unanswered(boundary, line('low'), line(severity))).toBe(true)
+	})
+
+	it.each(['fixed', FALSE_POSITIVE, FILED, DEFERRED])(
+		'does not hold for a Medium answered %s',
+		(disposition) => {
+			expect(has_unanswered(boundary, line('medium', disposition))).toBe(false)
+		},
+	)
+
+	it.each([
+		['a Low', [line('low')]],
+		['another issue’s finding', [line('high', undefined, 1)]],
+		['an earlier round’s finding', [boundary, line('high'), boundary, zero_round]],
+		['no record', []],
+	])('does not hold for %s', (_case, lines) => {
+		expect(has_unanswered(...lines)).toBe(false)
+	})
+
+	it('does not hold for a ledger that cannot be read', () => {
+		expect(review_round_one_closure.has_unanswered_in(undefined, ISSUE)).toBe(false)
 	})
 })
 

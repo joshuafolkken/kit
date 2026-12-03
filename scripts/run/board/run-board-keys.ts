@@ -45,12 +45,25 @@ interface KeyInput {
 // by its value, each to call where a key would be pressed, so a button and its key are one switch;
 // `demo` is handed what enters demo mode and leaves it, as its key does; `shown` is told the theme shown,
 // whether demo mode is on and the play key it last played (none until one is, and out of demo mode),
-// each time a key or a pick changes any.
+// each time a key or a pick changes any. `quit` is handed what Ctrl-C does — on a themed board its
+// ending first (`run-board-theme-keys.ts` → `ending_input`) — so a power button and Ctrl-C are one switch.
 interface Controls {
 	sound?: (flip: () => void) => void
 	theme?: (show: (value: Theme | '') => void) => void
 	demo?: (toggle: () => void) => void
+	quit?: (interrupt: () => void) => void
+	// joshuafolkken/kit#9182: handed a themed board's stop without leaving — a served page's, its server
+	// stopped (`run-board-theme-keys.ts` → `stop_switch_of`).
+	stop?: (stop: StopSwitch) => void
 	shown?: (value: Theme | '', is_demo: boolean, effect: string | undefined) => void
+}
+
+// A board stopped where it is: `stop` plays its ending and holds its last frame, no key leaving it,
+// and calls `ended` once that frame holds — false where there is no ending to play; `again` starts it
+// anew from its opening.
+interface StopSwitch {
+	stop: (ended: () => void) => boolean
+	again: () => void
 }
 
 // What `intercept` hands each chunk of keys to; a taker that needs no key reads none.
@@ -172,19 +185,33 @@ function claimed(
 	}
 }
 
+// The board's quit switch handed to its controls: the interrupt Ctrl-C calls, bound here once.
+function bind_quit(input: KeyInput): void {
+	input.controls?.quit?.(input.interrupt)
+}
+
+// Each chunk read: Ctrl-C quits, any other goes to the taker holding the keys, else to `take`.
+function listener(
+	input: KeyInput,
+	take: (chunk: string) => void,
+	held: { taker: KeyTaker | undefined },
+): (chunk: string) => void {
+	return (chunk) => {
+		if (chunk.includes(CTRL_C)) input.interrupt()
+		else if (held.taker === undefined) take(chunk)
+		else held.taker(chunk)
+	}
+}
+
 function read_keys(input: KeyInput | undefined, sounds: KeySounds = {}): KeyReading {
 	if (input?.is_tty !== true) return { folded: undefined }
 
 	const { press, ...reading } = pressing(input, sounds)
-	const take = claimed(press, sounds.claim)
 	const held: { taker: KeyTaker | undefined } = { taker: undefined }
 
+	bind_quit(input)
 	input.raw(true)
-	input.listen((chunk) => {
-		if (chunk.includes(CTRL_C)) input.interrupt()
-		else if (held.taker === undefined) take(chunk)
-		else held.taker(chunk)
-	})
+	input.listen(listener(input, claimed(press, sounds.claim), held))
 
 	return {
 		...reading,
@@ -206,4 +233,4 @@ function read_keys(input: KeyInput | undefined, sounds: KeySounds = {}): KeyRead
 const run_board_keys = { CTRL_C, read_keys }
 
 export { run_board_keys }
-export type { Controls, KeyInput, KeyReading, KeyTaker }
+export type { Controls, KeyInput, KeyReading, KeyTaker, StopSwitch }

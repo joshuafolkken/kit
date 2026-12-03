@@ -45,16 +45,27 @@ async function merge_of(child: string): Promise<Merge | undefined> {
 }
 
 // A lane a detached `josh ship` still supervises is that ship's to merge.
-async function collect_lane(lane: LaneInfo, owner: CarryOwner): Promise<void> {
-	if (lane_handoff.is_ship_running(lane.issue, process.cwd())) return
+async function collect_child(
+	child: string,
+	owner: CarryOwner,
+	is_uncounted = false,
+): Promise<void> {
+	if (lane_handoff.is_ship_running(child, process.cwd())) return
 
-	const merge = await merge_of(lane.issue)
+	const merge = await merge_of(child)
 
 	if (merge === undefined) return
 
-	const ctx = { child: lane.issue, epic: undefined, repo: undefined, over: undefined, owner }
+	const ctx = { child, epic: undefined, repo: undefined, over: undefined, owner }
 
-	await run_merge_cli.record_merged({ ...ctx, merged_pr: merge.merged_pr })
+	await run_merge_cli.record_merged({ ...ctx, merged_pr: merge.merged_pr, is_uncounted })
+}
+
+// A `run:handoff` child is no run's child: its merge is recorded without counting it into a carry
+// record (`run-handoff-collect.ts`). Its lane may already be gone — `run:tidy` closes a merged lane
+// but writes no `merge` event — so it is collected by issue, not by open lane.
+async function collect_handed(child: string): Promise<void> {
+	await collect_child(child, {}, true)
 }
 
 // **Best-effort, one lane at a time**: a close prunes the worktree list, and a lane that fails to
@@ -63,7 +74,7 @@ async function collect_all(lanes: ReadonlyArray<LaneInfo>, owner: CarryOwner): P
 	for (const lane of lanes) {
 		try {
 			// eslint-disable-next-line no-await-in-loop -- a close prunes the worktree list the next one reads
-			await collect_lane(lane, owner)
+			await collect_child(lane.issue, owner)
 		} catch (error) {
 			console.error(
 				`run:carry: lane ${session_cite.issue(lane.issue)} was not collected: ${String(error)}`,
@@ -95,6 +106,6 @@ async function collect_merged(directory: string): Promise<void> {
 	}
 }
 
-const run_merge_collect = { collect_merged }
+const run_merge_collect = { collect_merged, collect_handed }
 
 export { run_merge_collect }

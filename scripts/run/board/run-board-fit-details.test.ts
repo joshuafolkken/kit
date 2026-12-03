@@ -8,7 +8,8 @@ import {
 } from './run-board-fit'
 
 // joshuafolkken/kit#4171: the 💻 section's parts give way after the finished and 🔗 waiting rows under
-// the notes, its groups kept; then the section whole, before the rows not yet started and any note.
+// the notes, its groups kept; then the section whole, before the rows not yet started and the last
+// note — once every open section, the notes among them, is down to its last row.
 
 const { fit, whole } = run_board_fit
 const HEADER = ['state', 'clock']
@@ -36,6 +37,9 @@ const PARTS: FrameParts = {
 	footer: [],
 }
 const GROUPS = ['', 'P', '  ▶ run', '  🌐 apps']
+const MORE = `${run_board_fit.ROW_INDENT}more 1`
+// The notes down to their last, which every open section is cut to before the processes give way.
+const LAST_NOTE = [...NOTES.head, '  new', MORE]
 const LEGEND_ROWS = 2
 
 function fitted(rows: number): Array<string> {
@@ -59,15 +63,14 @@ describe('run_board_fit.fit processes', () => {
 		expect(lines).toStrictEqual(expect.arrayContaining(GROUPS))
 	})
 
-	it('cuts the section whole next, before the rows not yet started and any note', () => {
-		const kept = [...HEADER, '', '  1', ...NOTES.head, '  new', '  old', '', 'W', '  7']
+	it('cuts the section whole next, before the rows not yet started and the last note', () => {
+		const kept = [...HEADER, '', '  1', ...LAST_NOTE, '', 'W', '  7']
 
 		expect(fitted(kept.length)).toStrictEqual(kept)
 	})
 
-	it('cuts the rows not yet started after the section, before any note', () => {
-		const more = `${run_board_fit.ROW_INDENT}more 1`
-		const kept = [...HEADER, '', '  1', more, ...NOTES.head, '  new', '  old']
+	it('cuts the rows not yet started after the section, before the last note', () => {
+		const kept = [...HEADER, '', '  1', MORE, ...LAST_NOTE]
 
 		expect(fitted(kept.length)).toStrictEqual(kept)
 	})

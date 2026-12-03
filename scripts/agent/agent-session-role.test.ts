@@ -69,6 +69,8 @@ const CONSULTATION_ROUTE: ReadonlyArray<string> = [
 	'the producer is dispatched with `isolation: "worktree"` and never edits this checkout',
 	'tests, the gate and the review wait for the finish unless asked for now',
 	'each such reply ends saying they have not run',
+	// 2026-12-02: the owner checks the running result before the gate and the review.
+	'a finished build or fix is reported to the person before the gate or the review, which start on their go, or at once where the person said no confirmation is needed (「確認不要」)',
 	'declare it for the whole session with 「このセッションは起票せずに」',
 	'end it with 「起票せずにモードを終了」 (a resume or `/clear` ends it too)',
 	'each closing note also shows the declaration',
@@ -100,6 +102,13 @@ describe('agent_session_role.scope_line', () => {
 		expect(line).toContain('`pnpm josh scratch:run <path>`')
 	})
 
+	// joshuafolkken/kit#9305: the no-filing summary points to its full procedure.
+	it('points the no-filing summary to its procedure document outside a worker lane', () => {
+		expect(agent_session_role.scope_line({}, linked)).toContain(
+			'`prompts/collaboration-workflow/no-filing.md`',
+		)
+	})
+
 	it('keeps the worker lane line free of the filing plan', () => {
 		const line = agent_session_role.scope_line(
 			agent_session_role.env_for(agent_role_profile.WORKER),
@@ -120,10 +129,11 @@ describe('agent_session_role.scope_line — producer checkpoints', () => {
 		'overlapping or ordered ones go to one producer in arrival order',
 		'commits a `WIP checkpoint:` after each finished request or before it stops',
 		'a replacement producer starts from that branch instead of copied files',
-		// 2026-12-01: the user's measure is the time until the last deliverable is on main.
-		'the branches are chosen so the last deliverable lands on main soonest',
+		// 2026-12-02: the user's measure is the time until everything is released.
+		'the branches are chosen so everything is released soonest',
 		'no-filing requests go on one `wip/<name>` branch by default, and overlapping or ordered ones always share it',
-		'a deliverable whose files overlap no other may get its own `wip/<name>` and its own run when that lands everything earlier, with the estimate stated in the reply',
+		'a deliverable whose files overlap no other may be built on its own `wip/<name>`',
+		'before the finish a producer merges the others into the one kept, and the finish and the run happen once',
 		'each brief names exactly one branch (its standing part: `pnpm josh producer:brief <name>`)',
 	])('names the checkpoint route outside a worker lane: %s', (phrase) => {
 		expect(agent_session_role.scope_line({}, linked)).toContain(phrase)

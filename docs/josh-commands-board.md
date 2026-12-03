@@ -122,7 +122,7 @@ pnpm josh run:board --serve 7373 --allow-host board.example.com   # the same, al
 - `--icons <emoji|letters|shapes>` — `emoji` as drawn; `letters` as ASCII of their width (`🚨` → `P1`; `run-board-theme-glyphs.ts`); `shapes` a state as a shape where it has one (`🔄` → `>>`, `🔗` → `<-`, `⏸` → `║`). Unset: `emoji` with no theme, else `shapes`. No theme: tone color only. `JOSH_BOARD_ICONS` sets it, `--icons` wins; unknown names refused; not for `--chat` / `--every`.
 - `--theme <value>` — drops an icon drawn beside the label that says what it marks (`CPU`, `QUEUED`), keeping one before a value (`CP 67%`): in a column’s rule its place is the rule, a heading reads `V -- NAME`, a row label moves into its place. One helper marks them (`run-board-label-pair.ts`); no theme and `--chat` draw as before.
 - `--sound <on|off>` — sets this launch's sound over the saved switch (`s`, below): `off` starts no sound, not even after `s`; `on` starts on. Neither reads nor writes `board.json`'s `sound`; without it the saved switch decides. A value other than `on` / `off`, or none, is refused with the usage. A pty with no screen (a measurement, a recording) launches with `--sound off`.
-- `--frame` — one live-form frame in a state its flags fix, for reading what only a live board draws; no frame record, cue or screen control (`run-board-frame-preview.ts`). `--notice <row state>` (`running`, `merged`, …) with `--issue <n>` and `--repeat` (`×2`) sets the notice; `--mute` draws `🔇`; `--columns` / `--rows` the size (120×40); `--ansi` keeps SGR.
+- `--frame` — one live-form frame in a state its flags fix, for reading what only a live board draws; no frame record, cue or screen control (`run-board-frame-preview.ts`). `--notice <row state>` (`merged`, `human`, …; not `running`, a launch is no notice) with `--issue <n>` and `--repeat` (`×2`) sets the notice; `--mute` draws `🔇`; `--columns` / `--rows` the size (120×40); `--ansi` keeps SGR.
 - `--serve <port>` — the live board in browsers in place of this terminal, its address printed: every browser gets the same board data over one port and draws it, keys and sound included, with the board’s own code, its settings kept in that browser; a splash, then buttons for a phone. Not with `--once`, `--chat`, `--every`, `--frame`.
 - `--host <address>` — with `--serve`, the address to bind; `127.0.0.1` (this machine only) without it.
 - `--allow-host <name>` — with `--serve`, one more `Host` name it answers; repeatable, `*.example.com` any name under it. By default it answers `127.0.0.1`, `localhost`, `[::1]`, the `--host` name and `*.trycloudflare.com`; any other `Host` (DNS rebinding) gets 403 naming it.
@@ -130,8 +130,14 @@ pnpm josh run:board --serve 7373 --allow-host board.example.com   # the same, al
 - `--timing` — after the `--once` frame, or once a live board leaves its screen, writes how long each phase of the first frame took (ms). `--chat`, `--every` and `--frame` ignore it.
 - `--timing` — on a live board, adds each kind of draw's max and median, then its main-thread stalls of 200 ms or more: their count, and the longest ten each with its length, the loop's stage that held it (`redraw` or `turn`), the GC within it and when it began (`at`, ms from the screen taken; `run-board-stall.ts`).
 - `--timing` — on a live board, `wake lag` is the stall probe’s lateness and `spin wake lag` each spinner wake’s past its due time: max, median and the wakes over 50 ms.
+- `--timing` — on a live terminal board, `tick draw` and `redraw view` include the worker thread’s draws of the second’s base; `redraw base` is its write on the board’s own thread.
 
 <!-- /usage -->
+
+The served board is an installable app named `josh-kit`: Chrome offers to install it and iOS adds it to the Home Screen, opening in its own window under the logo icon. Its PNG icons are drawn by the build beside the browser bundle (`pnpm build`); without them the tab shows the SVG favicon.
+
+- It installs only over HTTPS or from `localhost` / `127.0.0.1`; open it on a phone through a tunnel's HTTPS URL, not a LAN `http` address.
+- An installed app is bound to its origin — another URL or port is another app, so an app installed from a quick tunnel does not reconnect on its next launch; a named tunnel keeps it.
 
 A live board and `--every` record too; a board's age counts from its plan read.
 
@@ -180,13 +186,15 @@ A theme's sounds are rendered once and kept: WAV files in `~/.claude/josh/sounds
 
 Each is named by its definition and a digest of the code that renders it: an unchanged sound is reused after a restart or a reload, an edited one renders anew.
 
-A theme's first showing — the start or a switch — renders whatever of its sounds is missing under a centered `♪ preparing sound…` mark; a row of a new length later renders in its own frame, unmarked.
+A live board shows a centered `◇ reading the board…` box, its cursor hidden, until its first frame: a terminal from taking the screen, a browser from the splash's dismissal. It and the `♪ preparing sound…` box show before a theme is loaded, so they are bold white in every theme. `board:replay` writes it in the first frame's beat, which covers it.
 
-The sounds every new row or progress length shares are kept in memory from a theme's first showing. Preparing runs on the board's frame thread (moving it off: #9277).
+A theme's first showing — the start or a switch — renders whatever of its sounds is missing under a centered `♪ preparing sound…` mark, in the same box; a row of a new length later renders in its own frame, unmarked.
+
+The sounds every new row or progress length shares are kept in memory from a theme's first showing, and in the same store as one `<theme>-primed-<digest>.f64` entry of their samples: a first showing reads them back, and one whose entry is missing synthesizes them under the preparing mark. Preparing runs on the board's frame thread (moving it off: #9277).
 
 A live terminal board prunes the files no board has used for 30 days as it starts; a served board prunes its browser's store the same way.
 
-`/` opens demo mode; its footer ends dim on the last second's stats: `62 fps · 27 drawn · frame 0.5 ms (max 5.0)`.
+`/` opens demo mode; its footer ends dim on a recent second's stats: `62 fps · 27 drawn · frame 0.5 ms (max 5.0)`. A live terminal board reads them when it asks its worker for the next second's frame, so they show a second late.
 
 A missing or broken file opens every section; an unknown section name is dropped. A board that is not a terminal (`--chat`, `--once` into a pipe) neither reads nor writes it.
 
@@ -240,7 +248,7 @@ A queued or waiting row draws `<icon> <condition> <number> <kind> <title>  <tail
 - `🔒 <N>` — running or parked `run:solo` issue `<N>`: nothing starts until it merges, closes or loses the label; a waiting `run:solo` row leads with it too. `epic_solo`'s reading, the parked half `epic_solo_parked`'s.
 - `🧍 <N>` — a `run:solo` issue, the first among the judged, due and unblocked rows, waits for the running lane `<N>` to finish; with more, `<N>+<rest>`, the rest after the title. `epic_solo`'s reading, as `backlog:next`'s "carries `run:solo` and waits …".
 - `🙅 <N>` — ranked behind the waiting `run:solo` issue `<N>`, which nothing is offered past.
-- `📂 <N>` — a path it declares — its recorded plan, else its plan comment, else its body — overlaps one the issue `<N>` declares — running, holding a lane, or stopped with `in-progress` on it, as `backlog:next` reads it — the path after the title (`docs/*.md` and `.josh/tmp/` never count).
+- `📂 <N>` — a path it declares — its recorded plan, else its plan comment, else its body — overlaps one the issue `<N>` declares — running, holding a lane, stopped with `in-progress` on it, or parked (`needs-decision` / `run:stalled` / `needs-human-merge`) with its lane still open, as `backlog:next` reads it — the path after the title (`docs/*.md` and `.josh/tmp/` never count).
 - `🧵 <used>/<limit>` — the open lanes fill the limit `lane:limit` prints, read at the board's last local read. It counts every lane `lane:limit` does, an earlier run's too; an unread limit leaves it blank.
   An empty seat draws a `💺` line under the lanes rule: the first `blocked: #<N>: <cause>` while the newest launch was refused, the rest `no issue ready to start` when no waiting row is free to start, `held — <sentence>` while the ledger's open hold stops one that is.
   A hold that a driver restart ends — the supervisor's for a window's end, else a session's — not a person, reads `driver restart pending — <sentence>`.
@@ -385,6 +393,10 @@ pnpm josh run:handoff backlogrun <E> --only                        # josh backlo
 Consultation main (Fable / Astra): its provider's role profile (`kickoff` / `retrospective` scheduler, else worker); [`josh.handoff.route`](./package-settings.md) puts `kickoff` on Sonnet. Background `kickoff`. Lane children: exit 1 before launch; continue in the current session.
 
 `--wip <name>` pins `wip/<name>`'s tip into the Issue's `- 取り込むブランチ:` row: on `new` the child's `issue:file` writes it (a `--found-during` filing never does), on one `#N` it is written into #N's body before launch. Any other line, a missing branch or a row #N cannot take exits 1.
+
+`--held <name>` (repeatable, `new` only) holds the new Issue until `wip/<name>` lands ([how](./how-to/auto-ok-provenance.md)).
+
+A parked Issue (`needs-decision`, `run:stalled`, `already-done`) exits 1 before launch, naming what lifts the park.
 
 A brief a child already got exits 1 naming when and its log; `--again` repeats it.
 

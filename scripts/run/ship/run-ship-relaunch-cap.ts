@@ -4,7 +4,7 @@ import { telegram_notify } from '#scripts/notify/telegram-notify'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
-import type { ParkStop } from '#scripts/run/park/run-stalled'
+import { run_stalled, type ParkStop } from '#scripts/run/park/run-stalled'
 import { run_stalled_park } from '#scripts/run/park/run-stalled-park'
 import { run_ship_park_prose } from './run-ship-park-prose'
 import { run_ship_stage } from './run-ship-stage'
@@ -111,10 +111,16 @@ function park_comment(issue: string, lead: string, blocked: string | undefined):
 // which `run:merge` books as an unanswered ship stop under its own outage cap.
 // The park event keeps the ship stop beside its text (joshuafolkken/kit#6864), read back with
 // `run_stalled.stop_of`; the text, which `run:board` reads, is unchanged.
-async function park_with(issue: string, notice: ParkNotice, parked: ParkedStop): Promise<boolean> {
+// `cause` is the park event's: the block, else the notice's generic cause, unless the caller names one.
+async function park_with(
+	issue: string,
+	notice: ParkNotice,
+	parked: ParkedStop,
+	cause = parked.blocked ?? notice.cause,
+): Promise<boolean> {
 	const { blocked, stop } = parked
 	const comment = park_comment(issue, notice.lead, blocked)
-	const is_parked = await run_stalled_park.apply(issue, comment, blocked ?? notice.cause, { stop })
+	const is_parked = await run_stalled_park.apply(issue, comment, cause, { stop })
 
 	if (!is_parked) return false
 
@@ -166,6 +172,16 @@ async function park_ci_infra(issue: string, parked: ParkedStop): Promise<boolean
 	)
 }
 
+// A stop no lane child receives parks at once, whatever its cause: no relaunch exists to spend
+// (joshuafolkken/kit#9308). Its event cause keeps the class ahead of any block, so no auto-retry reads
+// the block alone and re-offers a handed-off run.
+async function park_unattended(issue: string, parked: ParkedStop): Promise<boolean> {
+	const prose = run_ship_park_prose.unattended(parked.reason, parked.stop.cause)
+	const cause = run_stalled.unattended_ship_stop(parked.blocked).short
+
+	return await park_with(issue, { ...prose, cause, title: 'Detached ship stopped' }, parked, cause)
+}
+
 // The park of a stop that parks at once (`run-ship-stop-cause.ts` → `parks_at_once`), by its cause.
 async function park_at_once(issue: string, parked: ParkedStop): Promise<boolean> {
 	if (parked.stop.cause === CI_INFRA) return await park_ci_infra(issue, parked)
@@ -181,6 +197,7 @@ const run_ship_relaunch_cap = {
 	park,
 	park_at_once,
 	park_timed_out,
+	park_unattended,
 	stops_since_dispatch,
 }
 

@@ -23,6 +23,13 @@ describe('run_board_sound_name.file_name_of', () => {
 		expect(file_name_of('row', ['row', '41', 48_000], 'sources')).not.toBe(first)
 		expect(file_name_of('row', ['row', '40', 48_000], 'changed')).not.toBe(first)
 	})
+
+	it('ends a theme’s primed samples in `.f64`, with the same digest a WAV would carry', () => {
+		const name = 'rk800-primed'
+		const wav = file_name_of(name, [name], 'sources')
+
+		expect(file_name_of(name, [name], 'sources', 'f64')).toBe(wav.replace(/\.wav$/u, '.f64'))
+	})
 })
 
 describe('run_board_sound_name.digest', () => {
@@ -46,6 +53,12 @@ describe('run_board_sound_name.is_cache_file', () => {
 		expect(is_cache_file('wopr-notice-0123456789ab.wav.tmp')).toBe(false)
 		expect(is_cache_file('notes.txt')).toBe(false)
 		expect(is_cache_file('../x-0123456789ab.wav')).toBe(false)
+	})
+
+	it('takes a theme’s primed samples, `.f64`, as it takes a WAV', () => {
+		expect(is_cache_file('rk800-primed-0123456789ab.f64')).toBe(true)
+		expect(is_cache_file('rk800-primed-0123456789ab.f64.tmp')).toBe(false)
+		expect(is_cache_file('rk800-primed-0123456789ab.f32')).toBe(false)
 	})
 })
 

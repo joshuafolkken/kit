@@ -70,7 +70,7 @@ function timed_board(): Timed {
 
 describe('run_board_timing.report redraw sections', () => {
 	it('says each redraw section timed with its total, apart from the draws', () => {
-		const draws = { tick: [1], turn: [], receive: [2, 4], view: [], reveal: [], sound: [] }
+		const draws = { ...run_board_timing.no_draws(), tick: [1], receive: [2, 4] }
 		const said = report(draws)
 
 		expect(said).toMatch(/tick draw +max 1\.0 · median 1\.0 \(n 1\)/u)

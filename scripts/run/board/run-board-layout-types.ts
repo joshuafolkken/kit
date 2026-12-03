@@ -42,6 +42,9 @@ interface BoardPlan extends PauseRead, RetryClock {
 	review_stops?: ReadonlyMap<number, ReviewStop> | undefined
 	// The same snapshot's worker identities that the header counts as occupied seats.
 	occupied_lanes?: ReadonlyArray<string> | undefined
+	// Every open lane's issue, seat or not, from the same snapshot: a parked issue with one still holds
+	// its declared paths (joshuafolkken/kit#9307).
+	open_lanes?: ReadonlyArray<string> | undefined
 	waves: WavePlan
 	// Which opted-in epic tracks which child (`Plan.tracked`).
 	tracked: ReadonlyMap<number, number>

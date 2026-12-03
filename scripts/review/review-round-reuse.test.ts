@@ -8,6 +8,14 @@ const { check_mock, refusal_mock, stopped_on_mock, movement_mock } = vi.hoisted(
 	movement_mock: vi.fn(),
 }))
 
+const final_round = vi.hoisted(() => ({
+	is_open_here: vi.fn(),
+	read: vi.fn(),
+	stands_here: vi.fn(),
+}))
+
+vi.mock('./review-final-round', () => ({ review_final_round: final_round }))
+
 vi.mock('./review-record', () => ({ review_record: { check: check_mock } }))
 
 vi.mock('./review-reviewed-tree', () => ({
@@ -24,7 +32,15 @@ vi.mock('#scripts/issue/issue-watch-gate', () => ({
 
 const ISSUE = 4763
 const REFUSAL = 'the issue changed after the brief'
+const STALE_CAUSE = "the issue changed after the recorded round's brief"
+const UNFINISHED_CAUSE = 'its final round was opened and did not finish'
 const { REUSE } = review_round_reuse
+
+beforeEach(() => {
+	final_round.is_open_here.mockReset().mockResolvedValue(false)
+	final_round.read.mockReset().mockReturnValue(undefined)
+	final_round.stands_here.mockReset().mockResolvedValue(true)
+})
 
 describe('review_round_reuse.is_reusable', () => {
 	beforeEach(() => {
@@ -57,11 +73,10 @@ describe('review_round_reuse.is_reusable', () => {
 		expect(await review_round_reuse.is_reusable(ISSUE, false)).toBe(true)
 	})
 
-	it('never reuses a round the issue changed after', async () => {
-		movement_mock.mockResolvedValue({ movement: 'delta' })
+	it('never reuses a round of another checkout on an issue that changed', async () => {
+		final_round.stands_here.mockResolvedValue(false)
 
 		expect(await review_round_reuse.is_reusable(ISSUE, true)).toBe(false)
-		expect(check_mock).not.toHaveBeenCalled()
 	})
 
 	it('never reuses a round that is not recorded', async () => {
@@ -93,9 +108,48 @@ describe('review_round_reuse.reuse_here', () => {
 		},
 	)
 
-	it('answers again on a stale issue whatever moved', async () => {
-		movement_mock.mockResolvedValue({ movement: 'delta' })
+	// joshuafolkken/kit#9267: the final round reads everything, so a move merged from main costs nothing.
+	it('answers whole on a stale issue without asking what moved', async () => {
+		movement_mock.mockReset().mockResolvedValue({ movement: 'unsettled' })
 		refusal_mock.mockResolvedValue(REFUSAL)
+
+		expect(await review_round_reuse.reuse_here(ISSUE)).toBe(REUSE.WHOLE)
+		expect(movement_mock).not.toHaveBeenCalled()
+	})
+
+	it('answers again on a stale issue with no recorded round', async () => {
+		check_mock.mockResolvedValue({ status: 'missing' })
+		refusal_mock.mockResolvedValue(REFUSAL)
+
+		expect(await review_round_reuse.reuse_here(ISSUE)).toBe(REUSE.AGAIN)
+		expect(final_round.stands_here).not.toHaveBeenCalled()
+	})
+})
+
+// joshuafolkken/kit#9267: a brief minted between the rounds clears the staleness, not the final round.
+describe('review_round_reuse.answer_here — an unfinished final round on a fresh issue', () => {
+	beforeEach(() => {
+		check_mock.mockReset().mockResolvedValue({ status: 'ok' })
+		refusal_mock.mockReset().mockResolvedValue(undefined)
+		movement_mock.mockReset().mockResolvedValue({ movement: 'unsettled' })
+	})
+
+	it.each([
+		['an owed marker', 'owed', false],
+		['an unattested round-2 brief', undefined, true],
+	])('answers whole on %s', async (_label, mark, is_open) => {
+		final_round.read.mockReturnValue(mark)
+		final_round.is_open_here.mockResolvedValue(is_open)
+
+		expect(await review_round_reuse.answer_here(ISSUE)).toStrictEqual({
+			reuse: REUSE.WHOLE,
+			cause: UNFINISHED_CAUSE,
+		})
+	})
+
+	it('answers again when the owed round follows a record of another checkout', async () => {
+		final_round.read.mockReturnValue('owed')
+		final_round.stands_here.mockResolvedValue(false)
 
 		expect(await review_round_reuse.reuse_here(ISSUE)).toBe(REUSE.AGAIN)
 	})
@@ -116,8 +170,8 @@ describe('review_round_reuse.answer_here — the cause', () => {
 		refusal_mock.mockResolvedValue(REFUSAL)
 
 		expect(await review_round_reuse.answer_here(ISSUE)).toStrictEqual({
-			reuse: REUSE.AGAIN,
-			cause: "the issue changed after the recorded round's brief",
+			reuse: REUSE.WHOLE,
+			cause: STALE_CAUSE,
 		})
 	})
 
@@ -229,9 +283,10 @@ describe('review_round_reuse.is_reusable_here', () => {
 		expect(await review_round_reuse.is_reusable_here(ISSUE)).toBe(true)
 	})
 
-	it('reads the staleness here, so a round the issue changed after is not reused', async () => {
+	it('reads the staleness here, so a round the issue changed after is still reused', async () => {
 		refusal_mock.mockResolvedValue(REFUSAL)
 
-		expect(await review_round_reuse.is_reusable_here(ISSUE)).toBe(false)
+		expect(await review_round_reuse.is_reusable_here(ISSUE)).toBe(true)
+		expect(movement_mock).not.toHaveBeenCalled()
 	})
 })

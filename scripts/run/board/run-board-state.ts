@@ -37,8 +37,9 @@ import { run_board_type_rows, type KeyedLine, type Typing } from './run-board-ty
 // A redraw's whole frame (`tick`) or the spinners and typing written between redraws (`turn`); then the
 // redraw stage's main-thread work outside its draw (joshuafolkken/kit#8825): a worker round received
 // (`receive`), the view stepped over it (`view`), the opening typed and the first frame revealed
-// (`reveal`), and a cue's sound prepared (`sound`).
-type DrawKind = 'tick' | 'turn' | 'receive' | 'view' | 'reveal' | 'sound'
+// (`reveal`), a cue's sound prepared (`sound`), and the base the worker drew written
+// (`base`, joshuafolkken/kit#9216).
+type DrawKind = 'tick' | 'turn' | 'receive' | 'view' | 'reveal' | 'sound' | 'base'
 type DrawTimer = <T>(kind: DrawKind, draw: () => T) => T
 // The stage a live board's loop is in, which `--timing` names a main-thread stall by (joshuafolkken/kit#8148).
 // `turn` is the spinners turned between seconds.
@@ -132,6 +133,9 @@ interface BoardPorts {
 	push: (frame: string) => Promise<void>
 	// Runs `leave` however the process ends: a normal exit, Ctrl+C or SIGTERM.
 	on_exit: (leave: () => void) => void
+	// Runs `stop` as Ctrl-C, SIGTERM or SIGHUP ends the process, its exit waiting for it
+	// (`run-board-exit-record.ts`); none where no process handler is held.
+	on_stop?: ((stop: () => Promise<void>) => void) | undefined
 	sleep: (ms: number) => Promise<void>
 	// joshuafolkken/kit#8917: the colors the board's terminal draws, which decide whether a theme run
 	// draws it (24-bit) — a replay draws 24-bit color; none reads stdout's (`run-board-paint.ts`).

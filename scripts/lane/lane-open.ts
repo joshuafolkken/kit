@@ -5,6 +5,7 @@ import { git_worktree } from '#scripts/git/git-worktree'
 import { session_cite } from '#scripts/issue/session-cite'
 import { file_reader } from '#scripts/lib/read-file'
 import { eslint_warm } from '#scripts/lint/eslint-warm'
+import { review_final_round } from '#scripts/review/review-final-round'
 import { run_event_setup } from '#scripts/run/event/run-event-setup'
 import { lane_cache } from './lane-cache'
 import { lane_environment } from './lane-environment'
@@ -15,6 +16,7 @@ import { lane_pr_branch, type LaneBranch } from './lane-pr-branch'
 import { lane_registry, type LaneInfo } from './lane-registry'
 import { lane_seat, type SeatReservation } from './lane-seat'
 import { lane_setup } from './lane-setup'
+import { lane_start_point } from './lane-start-point'
 import { lane_state } from './lane-state'
 import { lane_state_record } from './lane-state-record'
 
@@ -188,9 +190,17 @@ async function opened(lane: LaneInfo): Promise<OpenOutcome> {
 	return { kind: 'opened', lane }
 }
 
+// A dropped lane's final-round marker must not answer for a branch cut anew (joshuafolkken/kit#9267).
+function drop_final_round({ lane, start_point }: LanePlan, source_root: string): void {
+	if (!lane_start_point.is_new_cut(lane.branch, start_point)) return
+
+	review_final_round.clear(Number(lane.issue), source_root)
+}
+
 async function finish_plan(plan: LanePlan | undefined, source_root: string): Promise<OpenOutcome> {
 	if (plan === undefined) return FULL_OUTCOME
 
+	drop_final_round(plan, source_root)
 	await materialize(plan, source_root)
 
 	return await opened(plan.lane)

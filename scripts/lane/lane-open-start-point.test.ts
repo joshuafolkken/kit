@@ -4,6 +4,7 @@ import { git_gh_pr_auto_merge } from '#scripts/gh/git-gh-pr-auto-merge'
 import { git_command } from '#scripts/git/git-command'
 import { git_fixture_workspace, type FixtureWorkspace } from '#scripts/git/git-fixture-workspace'
 import { git_worktree } from '#scripts/git/git-worktree'
+import { review_final_round } from '#scripts/review/review-final-round'
 import { run_event_setup } from '#scripts/run/event/run-event-setup'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { lane_install } from './lane-install'
@@ -139,6 +140,7 @@ function stub_what_the_fixture_cannot_do(): void {
 	})
 	// The stage an open writes is a run's, and this fixture is no run.
 	vi.spyOn(run_event_setup, 'emit').mockResolvedValue()
+	vi.spyOn(review_final_round, 'clear').mockReturnValue()
 }
 
 beforeEach(async () => {
@@ -246,6 +248,7 @@ describe('reopening a lane whose branch already exists', () => {
 
 			expect(outcome.kind).toBe('opened')
 			expect(lane_holds(PUSHED_FILE)).toBe(true)
+			expect(review_final_round.clear).not.toHaveBeenCalled()
 		},
 		TIMEOUT_MS,
 	)
@@ -278,6 +281,7 @@ describe('reopening a lane whose branch is only on the remote', () => {
 
 			expect(outcome.kind).toBe('opened')
 			expect(lane_holds(PUSHED_FILE)).toBe(true)
+			expect(review_final_round.clear).not.toHaveBeenCalled()
 		},
 		TIMEOUT_MS,
 	)
@@ -290,6 +294,7 @@ describe('reopening a lane whose branch is only on the remote', () => {
 
 			expect(outcome.kind).toBe('opened')
 			expect(lane_holds(PUSHED_FILE)).toBe(false)
+			expect(review_final_round.clear).toHaveBeenCalledOnce()
 		},
 		TIMEOUT_MS,
 	)

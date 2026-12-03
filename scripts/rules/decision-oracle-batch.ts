@@ -120,6 +120,7 @@ const BATCH_ORACLES: ReadonlyArray<DecisionOracle> = [
 		// number is not one for `backlog:next`.
 		vocabulary: [
 			'implement',
+			'gate',
 			HUMAN_REVIEW,
 			'update-deps',
 			'already-done',

@@ -6,6 +6,7 @@ import { issue_state_cli } from '#scripts/issue/issue-state-cli'
 import { lane_await } from '#scripts/lane/lane-await'
 import { lane_registry } from '#scripts/lane/lane-registry'
 import { lane_spent } from '#scripts/lane/lane-spent'
+import { review_final_round } from '#scripts/review/review-final-round'
 import { run_carry } from '#scripts/run/carry/run-carry'
 import { run_cut } from '#scripts/run/cut/run-cut'
 import { run_cut_cli_fixture } from '#scripts/run/cut/run-cut-cli-fixture'
@@ -15,6 +16,7 @@ import { run_halfrun_resume } from '#scripts/run/run-halfrun-resume'
 import { run_open_pr } from '#scripts/run/run-open-pr'
 import { run_pr_return } from '#scripts/run/run-pr-return'
 import { run_prrun_resume } from '#scripts/run/run-prrun-resume'
+import { run_ship_detach } from '#scripts/run/ship/run-ship-detach'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, vi } from 'vitest'
 import type { AddPorts } from './run-add'
@@ -77,6 +79,9 @@ function setup_pr(): void {
 	vi.spyOn(run_open_pr, 'is_pending').mockResolvedValue(true)
 	vi.spyOn(run_halfrun_resume, 'is_pending').mockResolvedValue(false)
 	vi.spyOn(run_prrun_resume, 'resume_token').mockResolvedValue(undefined)
+	vi.spyOn(run_ship_detach, 'read_result').mockReturnValue(undefined)
+	vi.spyOn(git_command, 'branch').mockResolvedValue('main')
+	vi.spyOn(review_final_round, 'read').mockReturnValue(undefined)
 	vi.spyOn(backlog_plan_comment, 'read_plan').mockResolvedValue(undefined)
 	vi.spyOn(issue_state_cli, 'read_issue').mockResolvedValue({
 		kind: 'state',

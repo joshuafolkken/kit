@@ -51,6 +51,7 @@ const EPIC_CHILDREN = reference(PROGRESS, "Running a named epic's children")
 const GOVERNING_SECTIONS: ReadonlyMap<string, SectionReference> = new Map([
 	[ENTRY, reference('split-assessment.md', 'The question')],
 	[run_step.IMPLEMENT, CHAIN],
+	[run_step.GATE, CHAIN],
 	[run_step.HUMAN_REVIEW, HUMAN_REVIEW],
 	[run_step.UPDATE_DEPS, reference('latest-gate.md', 'The dependency update')],
 	['followup', reference('followup.md', 'Run `pnpm josh followup`')],
@@ -68,13 +69,14 @@ const GOVERNING_SECTIONS: ReadonlyMap<string, SectionReference> = new Map([
 ])
 
 // **A lane child reads its own step of the chain, never the whole of it** (joshuafolkken/kit#5016):
-// the chain's step 1 runs `josh main:merge` (in `josh run:chain`), which a lane child leaves to ship's sync, and a
+// the chain's step 1 runs `josh main:merge` (in `josh run:chain`), which a lane child leaves to ship's sync (and `run:entry`'s on a relaunch behind `origin/main`), and a
 // child handed the whole section ran it, moving the tree its scoped pair was green on. The step is
 // the chain's step 0, a section of its own beside the chain (joshuafolkken/kit#5946), so neither
 // reader is printed the other's steps. A stopped ship's report reads it too.
 const LANE_CHILD_STEP = reference(CHAIN_RULE, 'A lane child')
 const LANE_CHILD_SECTIONS: ReadonlyMap<string, SectionReference> = new Map([
 	[run_step.IMPLEMENT, LANE_CHILD_STEP],
+	[run_step.GATE, LANE_CHILD_STEP],
 	[SHIP, LANE_CHILD_STEP],
 	[REVIEW, LANE_CHILD_STEP],
 	[PARK, reference(PRE_GATE_CUT, 'A lane child records its park before it stops')],

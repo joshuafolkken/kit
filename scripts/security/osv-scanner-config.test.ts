@@ -5,10 +5,7 @@ import { describe, expect, it } from 'vitest'
 const CONFIG_PATH = path.resolve(import.meta.dirname, '../../osv-scanner.toml')
 const CONFIG = readFileSync(CONFIG_PATH, 'utf8')
 const ENTRY_HEADER = '[[IgnoredVulns]]'
-const EXPECTED_ENTRIES = [
-	{ id: 'GHSA-fc5q-39xc-vjpf', expiry: '2026-12-02' },
-	{ id: 'GHSA-ghv9-86vm-4v8m', expiry: '2026-12-02T18:50:00Z' },
-]
+const EXPECTED_ENTRIES = [{ id: 'GHSA-fc5q-39xc-vjpf', expiry: '2026-12-02' }]
 
 function read_entries(): Array<string> {
 	return CONFIG.split(ENTRY_HEADER).slice(1)
@@ -21,11 +18,11 @@ function read_value(entry: string, key: string): string | undefined {
 }
 
 describe('osv-scanner.toml', () => {
-	it('ignores exactly two advisories', () => {
+	it('ignores exactly one advisory', () => {
 		expect(read_entries()).toHaveLength(EXPECTED_ENTRIES.length)
 	})
 
-	it('ignores only the picomatch and cross-spawn advisories, in order', () => {
+	it('ignores only the picomatch advisory', () => {
 		const ids = read_entries().map((entry) => read_value(entry, 'id'))
 
 		expect(ids).toStrictEqual(EXPECTED_ENTRIES.map((expected) => `"${expected.id}"`))

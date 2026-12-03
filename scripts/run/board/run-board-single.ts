@@ -14,6 +14,7 @@ import { run_hold, type HoldRead, type RunHold } from '#scripts/run/hold/run-hol
 import { run_hold_ended, type EndedHold } from '#scripts/run/hold/run-hold-ended'
 import type { OperationSources } from './run-board-operation-read'
 import { run_board_records } from './run-board-records'
+import { run_board_ship_stop } from './run-board-ship-stop'
 import { run_board_span, type BoardSpan } from './run-board-span'
 
 // A single `fullrun #N` or `halfrun #N` has no carry record; the only record that says it is running
@@ -23,6 +24,8 @@ import { run_board_span, type BoardSpan } from './run-board-span'
 // unmarked numbered hold is one. A `prrun`'s record written before `is_prrun` existed reads as a `fullrun`.
 // A stopped `halfrun` or `prrun` keeps its hold across a person's latency (`run_hold.is_stop_marked`), so
 // the board draws it stopped under its own command until the next run takes the hold (joshuafolkken/kit#7710).
+// Only those keep their hold: a handed-off run whose detached ship stopped is drawn from the ship's
+// result instead (joshuafolkken/kit#9308).
 
 const FULLRUN = 'fullrun'
 const HALFRUN = 'halfrun'
@@ -121,13 +124,13 @@ async function directory_here(): Promise<string | undefined> {
 	}
 }
 
-// The lanes of this repository a run may be in; an ended lane holds none.
+// The lanes of this repository a run may be in; an ended lane holds none, so no ended record is read
+// (joshuafolkken/kit#9348).
 function open_lanes(directory: string): Array<OpenLane> {
 	const root = lane_paths.lanes_root_of(process.cwd())
 
 	return run_board_records
-		.read_records(directory)
-		.filter((record) => record.state !== 'ended')
+		.read_records(directory, 'open')
 		.map(({ issue }) => ({ issue, directory: lane_paths.lane_directory(root, issue) }))
 }
 
@@ -148,10 +151,16 @@ function starting_span(lane: OpenLane, rows: ProcessTable): BoardSpan | undefine
 // A single run's hold on its lane, read from its own worktree's git directory (joshuafolkken/kit#7653,
 // #8993), else the run starting there; a dispatched child's row is its `backlogrun`'s
 // (`lane-single-hold.ts`). **The hold is read last**, so a claim made in between draws one normal row.
-function lane_span(lane: OpenLane, rows: ProcessTable): BoardSpan | undefined {
+// A handed-off run whose detached ship stopped holds nothing; its ship's result draws it stopped
+// (`run-board-ship-stop.ts`, joshuafolkken/kit#9308).
+function lane_span(lane: OpenLane, repository: string, rows: ProcessTable): BoardSpan | undefined {
 	const starting = starting_span(lane, rows)
 
-	return span_of(lane_single_hold.read(lane.directory)) ?? starting
+	return (
+		span_of(lane_single_hold.read(lane.directory)) ??
+		starting ??
+		run_board_ship_stop.span_of(lane, repository, rows)
+	)
 }
 
 // The processes a starting run is found in, waited on only where a lane is unclaimed; none unread.
@@ -172,7 +181,7 @@ async function spans_in(
 	const lanes = open_lanes(directory)
 	const rows = await rows_for(lanes, table)
 	const own = span_of(run_hold.read_hold(run_hold.hold_path(directory)))
-	const [first, ...rest] = [own, ...lanes.map((lane) => lane_span(lane, rows))].filter(
+	const [first, ...rest] = [own, ...lanes.map((lane) => lane_span(lane, directory, rows))].filter(
 		(span) => span !== undefined,
 	)
 

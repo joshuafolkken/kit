@@ -12,6 +12,9 @@ const TYPED_MS = 10 * SECOND
 const RUNNING: ReadonlyArray<BoardRow> = [
 	{ number: 1, title: undefined, kind: undefined, state: 'running', status: undefined, waits: [] },
 ]
+const MERGED: ReadonlyArray<BoardRow> = [
+	{ number: 1, title: undefined, kind: undefined, state: 'merged', status: undefined, waits: [] },
+]
 
 interface Typed {
 	is_on: boolean
@@ -36,19 +39,19 @@ function notice_keys(state: BoardState): Array<string> {
 // nor when only the sound switch flips.
 describe('run_board_tick_draw.draw_display notice typing', () => {
 	const planned = { ...FRESH_STATE, plan: plan_titled('a'), run_started_ms: LOCAL.started_ms }
-	const base = typed_over(planned, { is_on: true, rows: [], now_ms: START })
-	const launched = typed_over(base, { is_on: true, rows: RUNNING, now_ms: START + SECOND })
-	const later = typed_over(launched, { is_on: true, rows: RUNNING, now_ms: START + TYPED_MS })
+	const base = typed_over(planned, { is_on: true, rows: RUNNING, now_ms: START })
+	const launched = typed_over(base, { is_on: true, rows: MERGED, now_ms: START + SECOND })
+	const later = typed_over(launched, { is_on: true, rows: MERGED, now_ms: START + TYPED_MS })
 
 	it('types a new notice', () => {
 		expect(notice_keys(launched)).toHaveLength(1)
-		expect(notice_keys(launched)[0]).toMatch(/^notice:\d{2}:\d{2} 🔄 launch · #1 running$/u)
+		expect(notice_keys(launched)[0]).toMatch(/^notice:\d{2}:\d{2} ✅ lane-end · #1 merged$/u)
 	})
 
 	it('types it not again on a later redraw, nor when the sound is switched off', () => {
 		const muted = typed_over(later, {
 			is_on: false,
-			rows: RUNNING,
+			rows: MERGED,
 			now_ms: START + TYPED_MS + SECOND,
 		})
 

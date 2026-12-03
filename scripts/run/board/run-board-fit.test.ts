@@ -11,10 +11,11 @@ import {
 
 // joshuafolkken/kit#3486: a live frame is kept within the terminal, so the header stays at the top;
 // every line is counted by the rows it takes on screen. joshuafolkken/kit#3505: what gives way, and in
-// which order. joshuafolkken/kit#4099: the footer, the legend, the rows
-// under the notes, the notes, the rows waiting on a decision, then the rest of the rows above them:
-// not yet started, parked, running — each stage from its oldest — then the headings left
-// (`run-board-fit-heads.test.ts`), and the thanks last of all.
+// which order. joshuafolkken/kit#4099: the footer, the legend, each open section's rows above its floor
+// of three (`run-board-fit-floor.test.ts`), then down to its last row — a section at a time from the
+// lowest, the notes at their own place — then the rows under the notes, the notes, the rows waiting on
+// a decision, then the rest of the rows above them: not yet started, parked, running — each stage
+// from its oldest — then the headings left (`run-board-fit-heads.test.ts`), and the thanks last of all.
 
 const { ROW_INDENT, fit, height_of, whole } = run_board_fit
 const HEADER = ['state', 'clock']
@@ -107,9 +108,17 @@ const ACTIVE = section([
 const WAVE = section([issue(7), issue(8)], ['', '── 1 ──'])
 const ENDED = section([issue(2, 'finished', 20), issue(4, 'finished', 10)], ['', 'D'])
 const STAGED = parts_of([ACTIVE], { notes: NOTES, below: [WAVE, ENDED], footer: FOOTER })
-const KEPT_ACTIVE = ['', '  1', '  3', '  5', '  6']
+// The active section down to its floor of three rows: its oldest parked row gives way first of all.
+const KEPT_ACTIVE = ['', '  1', '  3', '  5']
 const KEPT_NOTES = [...NOTES.head, '  new', '  old', more(1)]
 const KEPT_WAVE = ['', '── 1 ──', '  7', '  8']
+// The notes down to their newest, the oldest shown counted with the one already hidden.
+const LAST_NOTE = [...NOTES.head, '  new', more(2)]
+
+// The finished section down to its last row, the plan's cut rows counted under it.
+function ended(hidden: number): Array<string> {
+	return ['', 'D', '  2', more(hidden)]
+}
 
 describe('run_board_fit.fit order', () => {
 	it('draws every part while the pane holds them', () => {
@@ -124,31 +133,43 @@ describe('run_board_fit.fit order', () => {
 		expect(fit_wide(STAGED, rows)).toStrictEqual(lines)
 	})
 
-	it('cuts the finished rows under the notes next', () => {
-		const lines = [...HEADER, ...KEPT_ACTIVE, ...KEPT_NOTES, ...KEPT_WAVE, more(2)]
+	it('cuts an open section’s rows above its floor, then the finished rows under the notes', () => {
+		const lines = [...HEADER, ...KEPT_ACTIVE, ...KEPT_NOTES, ...KEPT_WAVE, ...ended(2)]
 
 		expect(fit_wide(STAGED, 19)).toStrictEqual(lines)
 	})
+})
 
-	// joshuafolkken/kit#4099: a wave drawn under the notes gives way before them.
-	it('cuts the rows not yet started under the notes before any note, from the plan end', () => {
-		const wave = ['', '── 1 ──', '  7', more(3)]
+describe('run_board_fit.fit order to the last row', () => {
+	it('cuts each open section to its last row from the lowest, the notes at their own place', () => {
+		const wave = ['', '── 1 ──', '  7']
+		const kept = [...HEADER, ...KEPT_ACTIVE]
 
-		expect(fit_wide(STAGED, 16)).toStrictEqual([...HEADER, ...KEPT_ACTIVE, ...KEPT_NOTES, ...wave])
-		expect(fit_wide(STAGED, 15)).toStrictEqual([...HEADER, ...KEPT_ACTIVE, more(4), ...KEPT_NOTES])
+		expect(fit_wide(STAGED, 18)).toStrictEqual([...kept, ...KEPT_NOTES, ...wave, ...ended(3)])
+		expect(fit_wide(STAGED, 17)).toStrictEqual([...kept, ...LAST_NOTE, ...wave, ...ended(3)])
+		expect(fit_wide(STAGED, 15)).toStrictEqual([
+			...HEADER,
+			'',
+			'  5',
+			...LAST_NOTE,
+			...wave,
+			...ended(5),
+		])
 	})
 
-	it('cuts the notes next, the oldest first, and the section with the last', () => {
-		const notes = [...NOTES.head, '  new', more(2)]
+	// joshuafolkken/kit#4099: a wave drawn under the notes gives way before them.
+	it('then cuts the finished and the not yet started rows under the notes, then the last note', () => {
+		const wave = ['', '── 1 ──', '  7', more(6)]
 
-		expect(fit_wide(STAGED, 12)).toStrictEqual([...HEADER, ...KEPT_ACTIVE, more(4), ...notes])
-		expect(fit_wide(STAGED, 11)).toStrictEqual([...HEADER, ...KEPT_ACTIVE, more(4)])
+		expect(fit_wide(STAGED, 14)).toStrictEqual([...HEADER, '', '  5', ...LAST_NOTE, ...wave])
+		expect(fit_wide(STAGED, 11)).toStrictEqual([...HEADER, '', '  5', more(7), ...LAST_NOTE])
+		expect(fit_wide(STAGED, 8)).toStrictEqual([...HEADER, '', '  5', more(7)])
 	})
 
 	it('leads the plan’s more with a blank when no section is left above the notes', () => {
 		const parts = parts_of([], { notes: NOTES, below: [WAVE] })
 
-		expect(fit_wide(parts, 9)).toStrictEqual([...HEADER, '', more(2), ...KEPT_NOTES])
+		expect(fit_wide(parts, 9)).toStrictEqual([...HEADER, '', more(2), ...LAST_NOTE])
 	})
 })
 
@@ -156,20 +177,29 @@ describe('run_board_fit.fit order', () => {
 describe('run_board_fit.fit an empty section under the plan', () => {
 	it('counts the plan’s cut rows after its last row, not under an empty section’s head', () => {
 		const empty = section([], ['', 'Q 0'])
-		const lines = fit_wide(parts_of([issues(5)], { below: [empty] }), 8)
+		const lines = fit_wide(parts_of([issues(5)], { below: [empty] }), 9)
 
-		expect(lines).toStrictEqual([...HEADER, '', '  1', '  2', more(3), '', 'Q 0'])
+		expect(lines).toStrictEqual([...HEADER, '', '  1', '  2', '  3', more(2), '', 'Q 0'])
 	})
 })
 
+// An open section gives way by stage, each from its oldest: the oldest parked row down to the floor,
+// the other parked row and the running row started first down to its last, the running row started
+// last of all.
 describe('run_board_fit.fit order of the rows that stay longest', () => {
 	it.each([
-		['the oldest parked row', 7, ['', '  1', '  3', '  5', more(5)]],
-		['the other parked row', 6, ['', '  1', '  5', more(6)]],
-		['the running row that started first', 5, ['', '  5', more(7)]],
-		['the last running row', 4, ['', more(8)]],
-	])('then cuts %s', (_, rows, plan) => {
-		expect(fit_wide(STAGED, rows)).toStrictEqual([...HEADER, ...plan])
+		['the oldest parked row', 19, ['', '  1', '  3', '  5']],
+		['the other parked row', 16, ['', '  1', '  5']],
+		['the running row that started first', 15, ['', '  5']],
+	])('cuts %s first', (_, rows, plan) => {
+		expect(fit_wide(STAGED, rows).slice(0, HEADER.length + plan.length)).toStrictEqual([
+			...HEADER,
+			...plan,
+		])
+	})
+
+	it('cuts the running row started last after every other row', () => {
+		expect(fit_wide(STAGED, 4)).toStrictEqual([...HEADER, '', more(8)])
 	})
 })
 
@@ -189,17 +219,17 @@ describe('run_board_fit.fit thanks', () => {
 	})
 })
 
-// joshuafolkken/kit#5395: the ⛽ usage gauges under the header give way whole, before any plan row and
-// the thanks.
+// joshuafolkken/kit#5395: the ⛽ usage gauges under the header give way whole, once each open section
+// is down to its last row and before that row, and before the thanks.
 describe('run_board_fit.fit usage', () => {
-	it('drops the usage gauges before any plan row, and the thanks after every row', () => {
+	it('drops the usage gauges before a section’s last row, and the thanks after every row', () => {
 		const usage = { head: ['', '⛽'], lines: [{ text: '  claude', is_detail: false }] }
 		const parts = parts_of([issues(2)], { usage, thanks: THANKS })
 		const gauges = ['', '⛽', '  claude']
 		const rows = ['', '  1', '  2']
 
 		expect(fit_wide(parts, 10)).toStrictEqual([...HEADER, ...gauges, ...rows, ...THANKS])
-		expect(fit_wide(parts, 8)).toStrictEqual([...HEADER, ...rows, ...THANKS])
+		expect(fit_wide(parts, 8)).toStrictEqual([...HEADER, '', '  1', more(1), ...THANKS])
 		expect(fit_wide(parts, 6)).toStrictEqual([...HEADER, '', more(2), ...THANKS])
 	})
 })
@@ -215,11 +245,14 @@ describe('run_board_fit.fit throughput', () => {
 			['', '📈', '  24h'],
 			['', '⛽', '  claude'],
 		]
-		const rows = ['', '  1', '  2']
+		const [rows, last] = [
+			['', '  1', '  2'],
+			['', '  1', more(1)],
+		]
 
 		expect(fit_wide(parts, 11)).toStrictEqual([...HEADER, ...rates, ...gauges, ...rows])
-		expect(fit_wide(parts, 8)).toStrictEqual([...HEADER, ...gauges, ...rows])
-		expect(fit_wide(parts, 5)).toStrictEqual([...HEADER, ...rows])
+		expect(fit_wide(parts, 8)).toStrictEqual([...HEADER, ...gauges, ...last])
+		expect(fit_wide(parts, 5)).toStrictEqual([...HEADER, ...last])
 	})
 })
 
@@ -241,30 +274,42 @@ const CROWDED = parts_of([CROWDED_PLAN], {
 	thanks: THANKS,
 	footer: FOOTER,
 })
-const CROWDED_ROWS = [...HEADER, '', '  1', '  2', '  3', '  4']
+// The plan down to its floor of three rows: the row waiting on a decision gives way first of all.
+const CROWDED_ROWS = [...HEADER, '', '  1', '  3', '  4']
+const CROWDED_NOTE = ['', 'N', '  n1', more(2)]
+const CROWDED_UNDER = ['', 'W', '  6', '', 'D', '  5']
 
 describe('run_board_fit.fit order from the bottom up', () => {
-	it('cuts the finished and the 🔗 waiting rows under the notes before any note', () => {
-		const notes = ['', 'N', '  n1', '  n2', '  n3']
-		const waiting = ['', 'W', '  6', more(1)]
+	it('cuts the plan to its floor, then the notes and the plan to their last row', () => {
+		const last = [...HEADER, '', '  1', ...CROWDED_NOTE, ...CROWDED_UNDER, more(3), ...THANKS]
 
 		expect(whole(CROWDED)).toHaveLength(24)
-		expect(fit_wide(CROWDED, 18)).toStrictEqual([...CROWDED_ROWS, ...notes, ...waiting, ...THANKS])
-		expect(fit_wide(CROWDED, 15)).toStrictEqual([...CROWDED_ROWS, more(2), ...notes, ...THANKS])
+		expect(fit_wide(CROWDED, 19)).toStrictEqual([
+			...CROWDED_ROWS,
+			...CROWDED_NOTE,
+			...CROWDED_UNDER,
+			more(1),
+			...THANKS,
+		])
+		expect(fit_wide(CROWDED, 17)).toStrictEqual(last)
 	})
 
-	it('cuts the notes oldest first, the plan’s more staying above them, the thanks kept', () => {
-		const plan = [...CROWDED_ROWS, more(2)]
+	it('then cuts the finished and the 🔗 waiting rows under the notes before the last note', () => {
+		const [plan, waiting] = [
+			[...HEADER, '', '  1'],
+			['', 'W', '  6', more(4)],
+		]
 
-		expect(fit_wide(CROWDED, 14)).toStrictEqual([...plan, '', 'N', '  n1', more(2), ...THANKS])
-		expect(fit_wide(CROWDED, 13)).toStrictEqual([...plan, ...THANKS])
+		expect(fit_wide(CROWDED, 16)).toStrictEqual([...plan, ...CROWDED_NOTE, ...waiting, ...THANKS])
+		expect(fit_wide(CROWDED, 13)).toStrictEqual([...plan, more(5), ...CROWDED_NOTE, ...THANKS])
 	})
+})
 
+describe('run_board_fit.fit order from the bottom up, the last rows', () => {
 	it.each([
-		['the row waiting on a decision, then a row not yet started', 8, ['', '  1', '  3', more(4)]],
-		['then the parked row', 7, ['', '  1', more(5)]],
+		['the last note', 10, ['', '  1', more(5)]],
 		['then the running row', 6, ['', more(6)]],
-	])('after the notes cuts %s, the thanks kept', (_, rows, plan) => {
+	])('cuts %s, the thanks kept', (_, rows, plan) => {
 		expect(fit_wide(CROWDED, rows)).toStrictEqual([...HEADER, ...plan, ...THANKS])
 	})
 

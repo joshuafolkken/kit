@@ -158,7 +158,7 @@ decision oracles:
   run:step
     decision  The run’s next single action, computed from the event stream, carry and issue state
     command   pnpm josh run:step [<N>]
-    answers   implement | human-review | update-deps | already-done | keep-work | wait | stop | unknown
+    answers   implement | gate | human-review | update-deps | already-done | keep-work | wait | stop | unknown
     no firing the command is itself the governed act; there is no earlier call to gate before it
     source    .claude/skills/workflow-commands/backlogrun.md
   refactor:scan
@@ -200,7 +200,7 @@ decision oracles:
   run:entry
     decision  Where a run on an issue starts, and whether the typed command has already been reached
     command   pnpm josh run:entry <N> [--to kickoff|halfrun|prrun|fullrun]
-    answers   plan | implement | gate | followup | reached
+    answers   plan | implement | gate | followup | reached | wait
     no firing the command is itself the governed act; there is no earlier call to gate before it
     source    docs/how-to/run-issues.md
 automate first: a command > a hook that runs it > a refusal guard > a document — a lower rung states why the higher cannot hold (`principles.md` → "automate-first"; a guard's `why` is `scripts/rules/guard-remedy.ts`)

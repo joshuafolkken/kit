@@ -162,7 +162,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: ['--frame'],
 					description:
-						'one live-form frame in a state its flags fix, for reading what only a live board draws; no frame record, cue or screen control (`run-board-frame-preview.ts`). `--notice <row state>` (`running`, `merged`, …) with `--issue <n>` and `--repeat` (`×2`) sets the notice; `--mute` draws `🔇`; `--columns` / `--rows` the size (120×40); `--ansi` keeps SGR.',
+						'one live-form frame in a state its flags fix, for reading what only a live board draws; no frame record, cue or screen control (`run-board-frame-preview.ts`). `--notice <row state>` (`merged`, `human`, …; not `running`, a launch is no notice) with `--issue <n>` and `--repeat` (`×2`) sets the notice; `--mute` draws `🔇`; `--columns` / `--rows` the size (120×40); `--ansi` keeps SGR.',
 				},
 				{
 					names: ['--serve <port>'],
@@ -198,6 +198,11 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 					names: ['--timing'],
 					description:
 						'on a live board, `wake lag` is the stall probe’s lateness and `spin wake lag` each spinner wake’s past its due time: max, median and the wakes over 50 ms.',
+				},
+				{
+					names: ['--timing'],
+					description:
+						'on a live terminal board, `tick draw` and `redraw view` include the worker thread’s draws of the second’s base; `redraw base` is its write on the board’s own thread.',
 				},
 			],
 		},
@@ -239,7 +244,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 			'Hand a workflow keyword typed in a consultation session to a child on the role profile model',
 		category: 'AI tools',
 		reference: [
-			'<keyword> [N|new ...] --brief-file <path> [--wip <name>] [--again] | brief-path',
+			'<keyword> [N|new ...] --brief-file <path> [--wip <name>] [--held <name>]... [--again] | brief-path',
 			'automation',
 			['processes', 'files'],
 		],

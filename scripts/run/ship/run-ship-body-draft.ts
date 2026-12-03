@@ -1,4 +1,4 @@
-import { access, rm, writeFile } from 'node:fs/promises'
+import { access, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { git_command } from '#scripts/git/git-command'
 import { acceptance_map } from '#scripts/review/acceptance-map'
@@ -19,16 +19,34 @@ import type { ShipArguments } from './run-ship-steps'
 // on, forwarded to `git -y` as a path because it holds commands and their output.
 const BODY_FILE_OPTION = 'body-file' as const
 const DRAFT_PREFIX = 'josh-ship-body-'
+const PENDING_PREFIX = 'josh-ship-note-'
 const DRAFT_SUFFIX = '.md'
 const EXISTS_CODE = 'EEXIST'
 const NO_GIT_DIRECTORY = 'no git directory to hold the ship body draft'
 
-async function path_of(issue_number: string): Promise<string> {
+async function in_git_directory(name: string): Promise<string> {
 	const [git_directory] = await git_command.git_directories()
 
 	if (git_directory === undefined) throw new Error(NO_GIT_DIRECTORY)
 
-	return path.join(git_directory, `${DRAFT_PREFIX}${issue_number}${DRAFT_SUFFIX}`)
+	return path.join(git_directory, name)
+}
+
+async function path_of(issue_number: string): Promise<string> {
+	return await in_git_directory(`${DRAFT_PREFIX}${issue_number}${DRAFT_SUFFIX}`)
+}
+
+// A note made before the draft exists (the entry carry runs long before the preflight's `prepare`).
+async function pending_of(issue_number: string): Promise<string> {
+	return await in_git_directory(`${PENDING_PREFIX}${issue_number}${DRAFT_SUFFIX}`)
+}
+
+async function read_if_present(file: string): Promise<string | undefined> {
+	try {
+		return await readFile(file, 'utf8')
+	} catch {
+		return undefined
+	}
 }
 
 function is_exists_error(error: unknown): boolean {
@@ -54,7 +72,40 @@ function draft_text(acceptance_rows: string): string {
 	return `${acceptance_rows}\n\n${hints}\n\n${live_evidence.EVIDENCE_HEADING}\n`
 }
 
-// Written once: a draft the run has already filled in is never replaced by pending rows.
+const NOTE_HEADING = '## wip verdict'
+
+function without_note(text: string): string {
+	const start = text.indexOf(NOTE_HEADING)
+
+	if (start === -1) return text
+
+	return text.slice(0, start) + text.slice(text.indexOf(live_evidence.EVIDENCE_HEADING, start))
+}
+
+function noted(text: string, line: string): string {
+	const rest = without_note(text)
+	const at = rest.indexOf(live_evidence.EVIDENCE_HEADING)
+	const section = `${NOTE_HEADING}\n\n${line}\n\n`
+
+	return at === -1 ? `${rest}\n${section}` : rest.slice(0, at) + section + rest.slice(at)
+}
+
+async function write_note(target: string, line: string): Promise<void> {
+	await writeFile(target, noted(await readFile(target, 'utf8'), line))
+}
+
+async function take_pending(issue_number: string, target: string): Promise<void> {
+	const pending = await pending_of(issue_number)
+	const line = await read_if_present(pending)
+
+	if (line === undefined) return
+
+	await write_note(target, line)
+	await rm(pending, { force: true })
+}
+
+// Written once: a draft the run has already filled in is never replaced by pending rows. A note that
+// waited for the draft goes into it.
 async function prepare(issue_number: string, acceptance_rows: string): Promise<string> {
 	const target = await path_of(issue_number)
 
@@ -63,6 +114,8 @@ async function prepare(issue_number: string, acceptance_rows: string): Promise<s
 	} catch (error) {
 		if (!is_exists_error(error)) throw error
 	}
+
+	await take_pending(issue_number, target)
 
 	return target
 }
@@ -79,10 +132,28 @@ async function existing(issue_number: string): Promise<string | undefined> {
 	}
 }
 
+// joshuafolkken/kit#9302: what a lane did not check again, kept in the pull request. The section sits
+// above the evidence heading, never under it, so its line is not read as evidence; a second call
+// replaces it. `false` when no draft exists yet: the line waits for `prepare`.
+async function note(issue_number: string, line: string): Promise<boolean> {
+	const target = await existing(issue_number)
+
+	if (target === undefined) {
+		await writeFile(await pending_of(issue_number), line)
+
+		return false
+	}
+
+	await write_note(target, line)
+
+	return true
+}
+
 // Removed once the pull request merged: keyed by issue number alone, a draft left in a git directory
 // no lane close prunes (the main checkout's `.git`) would hand a reopened issue's ship the old body.
 async function remove(issue_number: string): Promise<void> {
 	await rm(await path_of(issue_number), { force: true })
+	await rm(await pending_of(issue_number), { force: true })
 }
 
 function body_arguments(body_path: string | undefined): ReadonlyArray<string> {
@@ -101,6 +172,7 @@ const run_ship_body_draft = {
 	BODY_FILE_OPTION,
 	body_arguments,
 	existing,
+	note,
 	path_of,
 	prepare,
 	remove,

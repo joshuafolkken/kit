@@ -1,6 +1,6 @@
 import type { IUnicodeHandling } from '@xterm/xterm'
 import { run_board_icons } from './run-board-icons'
-import { run_board_keys, type Controls, type KeyInput } from './run-board-keys'
+import { run_board_keys, type Controls, type KeyInput, type StopSwitch } from './run-board-keys'
 import { run_board_paint } from './run-board-paint'
 import { run_board_serve_link } from './run-board-serve-link'
 import { run_board_sound_desk } from './run-board-sound-desk'
@@ -45,13 +45,16 @@ interface PageStats {
 	frame: (ms: number) => void
 }
 
+type NoticeShown = 'lost' | 'stopped' | 'none'
+
 // The page a browser board is drawn in.
 interface Page {
 	terminal: PageTerminal
 	socket_url: string
 	store: StoreAt
-	// Says the board is not running here, or no longer.
-	notice: (is_shown: boolean) => void
+	// The notice bar: `lost` says the board is not running here (the alarm), `stopped` that its server
+	// stopped cleanly and the board comes back by itself (calm), `none` hides it.
+	notice: (shown: NoticeShown) => void
 	// Says the board stopped drawing here, and why, until the page is reloaded — as a terminal board
 	// leaves with the error's stack.
 	stopped: (reason: string) => void
@@ -59,17 +62,23 @@ interface Page {
 	open: (url: string) => void
 	// Tells the page's buttons what they show (`run-board-serve-controls.ts` → `state`).
 	state: (shown: Readonly<Record<string, unknown>>) => void
+	// Loads the page anew, back to its splash: where the board's quit switch leaves, its ending played.
+	reload: () => void
 	stats?: PageStats | undefined
 }
 
-// What the board hands its buttons — the sound switch's flip, a theme shown, demo mode toggled — kept
-// for the page's buttons to press.
+// What the board hands its buttons — the sound switch's flip, a theme shown, demo mode toggled, its
+// quit switch — kept for the page's buttons to press.
 interface Pressed {
 	flip: (() => void) | undefined
 	show: ((value: Theme | '') => void) | undefined
 	toggle: (() => void) | undefined
+	quit: (() => void) | undefined
 	// Takes keys typed, as the terminal's own listener does; none until the board listens.
 	typed?: ((chunk: string) => void) | undefined
+	// The board's stop where its server stopped cleanly, and its start again as the server is back;
+	// none on a board in no theme, which has no ending to play.
+	stop?: StopSwitch | undefined
 }
 
 // What a browser board is drawn with.
@@ -89,11 +98,11 @@ async function not_here(): Promise<never> {
 }
 
 function ignore(): void {
-	// a browser has no terminal mode to set, and its Ctrl-C leaves nothing
+	// a browser has no terminal mode to set and nothing to put back on leaving
 }
 
-// The keys typed, Ctrl-C taken out: on a board a theme run
-// draws it plays the ending the board then stays on, and a browser has its own way to leave.
+// The keys typed, Ctrl-C taken out: a typed Ctrl-C leaves nothing here — the page's power button is
+// the board's quit switch.
 function listened({ page, pressed }: WebBoard): KeyInput['listen'] {
 	return (on_data) => {
 		function typed(chunk: string): void {
@@ -122,6 +131,12 @@ function controls_of(board: WebBoard): Controls {
 		demo: (toggle) => {
 			pressed.toggle = toggle
 		},
+		quit: (interrupt) => {
+			pressed.quit = interrupt
+		},
+		stop: (stop) => {
+			pressed.stop = stop
+		},
 		shown: (theme, is_demo, effect = '') => {
 			page.state({ theme, demo: is_demo, effect })
 		},
@@ -139,7 +154,10 @@ function keys_of(board: WebBoard): KeyInput {
 		raw: ignore,
 		listen: listened(board),
 		close: ignore,
-		interrupt: ignore,
+		// Leaving, as Ctrl-C leaves a terminal board: the page loaded anew, back at its splash.
+		interrupt: () => {
+			page.reload()
+		},
 		store,
 		controls: controls_of(board),
 	}
@@ -213,6 +231,17 @@ const FIXED = {
 	color_depth: () => run_board_paint.RGB_COLOR_DEPTH,
 } satisfies Partial<BoardPorts>
 
+// The page's terminal as the board's screen: what it writes to, its size and its colors.
+function screen_ports_of(page: Page): Pick<BoardPorts, 'write' | 'size' | 'color_depth'> {
+	return {
+		write: (bytes) => {
+			page.terminal.write(bytes)
+		},
+		size: () => ({ columns: page.terminal.cols, rows: page.terminal.rows }),
+		color_depth: FIXED.color_depth,
+	}
+}
+
 // The board's ports in the page, starting in `theme`.
 function ports_of(board: WebBoard, theme: Theme | undefined): BoardPorts {
 	const { page, hello, rounds } = board
@@ -223,10 +252,7 @@ function ports_of(board: WebBoard, theme: Theme | undefined): BoardPorts {
 		...FIXED,
 		now: Date.now,
 		gather: rounds.gather,
-		write: (bytes) => {
-			page.terminal.write(bytes)
-		},
-		size: () => ({ columns: page.terminal.cols, rows: page.terminal.rows }),
+		...screen_ports_of(page),
 		keys: keys_of(board),
 		icons: run_board_icons.following(launch.icons, launched, theme),
 		...sounds_of(theme),
@@ -236,7 +262,7 @@ function ports_of(board: WebBoard, theme: Theme | undefined): BoardPorts {
 	}
 }
 
-const run_board_web_ports = { ports_of }
+const run_board_web_ports = { ports_of, screen_ports_of }
 
 export { run_board_web_ports }
-export type { Page, PageStats, PageTerminal, Pressed, WebBoard }
+export type { NoticeShown, Page, PageStats, PageTerminal, Pressed, WebBoard }

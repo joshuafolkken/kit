@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_draw_ask, type DrawAsk, type DrawReply } from './run-board-draw-ask'
 import type { TerminalSize } from './run-board-fit'
+import { run_board_fixture } from './run-board-fixture'
 import type { LocalRead } from './run-board-read'
 import type { BoardGather } from './run-board-state'
 import type { Theme } from './run-board-theme-defs'
 import { run_board_tick } from './run-board-tick'
+import type { DrawPorts } from './run-board-tick-draw'
 import { run_board_tick_shown } from './run-board-tick-shown'
+import { run_board_tick_worker } from './run-board-tick-worker'
 import { run_board_wire_fixture } from './run-board-wire-fixture'
 import { run_board_wire_relay } from './run-board-wire-relay'
 
@@ -56,6 +60,61 @@ describe.each(CASES)('run_board_wire_terminal — $name', ({ local, size, theme 
 		expect(await frame_of(await relayed(round), run_board_tick_shown.tick, ports)).toBe(terminal)
 	})
 })
+
+// The ask for a base at the fixture's moment over a fresh board, as `ports` read.
+function ask_over(ports: DrawPorts): DrawAsk {
+	const view = run_board_draw_ask.view_of(run_board_tick.FRESH_STATE)
+
+	return {
+		ask: 1,
+		at_ms: run_board_fixture.START,
+		setting: run_board_draw_ask.setting_of(ports),
+		view,
+	}
+}
+
+// joshuafolkken/kit#9216: the base the terminal's worker draws over the round it posted, every message
+// crossing as a thread's do, is the frame the terminal drew from that round on its own thread.
+async function worker_frame(round: BoardGather, ports: Partial<DrawPorts>): Promise<string> {
+	const board = run_board_fixture.harness(RICH, [])
+	const replies: Array<DrawReply> = []
+	const { data, display, ...read } = round
+	const drawn = new Promise<void>((resolve) => {
+		const drawer = run_board_tick_worker.drawer_of(
+			{
+				post: (reply) => {
+					replies.push(structuredClone(reply))
+					resolve()
+				},
+				link: board.ports.link,
+				now: () => run_board_fixture.START,
+				clock: () => 0,
+			},
+			undefined,
+		)
+
+		drawer.feed(structuredClone({ read: { ...read, local: undefined }, data, display }))
+		drawer.ask(structuredClone(ask_over({ ...board.ports, ...ports })))
+	})
+
+	await drawn
+	const [reply] = replies
+
+	return reply !== undefined && 'written' in reply ? (reply.written?.text ?? '') : ''
+}
+
+describe.each(CASES)(
+	'run_board_wire_terminal — the worker draws $name',
+	({ local, size, theme }) => {
+		it('draws on the worker the frame the terminal drew from its own round', async () => {
+			const round = await framed_round(local)
+			const ports = { size: () => size, theme }
+			const direct = await frame_of(round, run_board_tick.tick, ports)
+
+			expect(await worker_frame(round, ports)).toBe(direct)
+		})
+	},
+)
 
 describe('run_board_wire_terminal — the single run crosses', () => {
 	it('draws the single run beside the run, through the projection as before it', async () => {

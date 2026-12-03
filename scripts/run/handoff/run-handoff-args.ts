@@ -10,6 +10,8 @@ import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 
 const BRIEF_FLAG = '--brief-file'
 const WIP_FLAG = '--wip'
+// joshuafolkken/kit#9304: repeatable — each names an unfinished `wip/<name>` the new Issue waits on.
+const HELD_FLAG = '--held'
 // Hands off a brief the ledger already holds — a repeat meant, never one a shared path caused.
 const AGAIN_FLAG = '--again'
 const WIP_PREFIX = 'wip/'
@@ -49,6 +51,8 @@ interface WorkflowHandoff {
 	brief_file: string | undefined
 	// The `wip/<name>` branch `--wip` names for the filed Issue to adopt; `undefined` without the flag.
 	wip?: string | undefined
+	// The `wip/<name>` branches `--held` names for the filed Issue to wait on; empty without the flag.
+	held?: ReadonlyArray<string>
 	// `--again`: the brief is handed off even when the ledger holds it (`run-handoff-brief.ts`).
 	again?: boolean
 }
@@ -57,6 +61,10 @@ type Taken =
 	| { kind: 'taken'; value: string | undefined; rest: ReadonlyArray<string> }
 	| { kind: 'missing' }
 	| { kind: 'twice' }
+
+type TakenAll =
+	| { kind: 'taken'; values: ReadonlyArray<string>; rest: ReadonlyArray<string> }
+	| { kind: 'missing' }
 
 type HandoffArguments =
 	| WorkflowHandoff
@@ -72,19 +80,30 @@ function refused(note: string): HandoffArguments {
 	return { kind: 'refused', note }
 }
 
-// `flag`'s value taken out of `rest`; `missing` when the flag has no value, `twice` when it repeats.
-function take_flag(rest: ReadonlyArray<string>, flag: string): Taken {
+// Every value of `flag` taken out of `rest`, in order; `missing` when one has no value.
+function take_all(rest: ReadonlyArray<string>, flag: string): TakenAll {
 	const at = rest.indexOf(flag)
 
-	if (at === NOT_FOUND) return { kind: 'taken', value: undefined, rest }
+	if (at === NOT_FOUND) return { kind: 'taken', values: [], rest }
 
 	const value = rest[at + 1]
 
 	if (value === undefined || value.startsWith('-')) return { kind: 'missing' }
 
-	const left = [...rest.slice(0, at), ...rest.slice(at + FLAG_AND_VALUE)]
+	const others = take_all([...rest.slice(0, at), ...rest.slice(at + FLAG_AND_VALUE)], flag)
 
-	return left.includes(flag) ? { kind: 'twice' } : { kind: 'taken', value, rest: left }
+	return others.kind === 'taken' ? { ...others, values: [value, ...others.values] } : others
+}
+
+// `flag`'s value taken out of `rest`; `missing` when the flag has no value, `twice` when it repeats.
+function take_flag(rest: ReadonlyArray<string>, flag: string): Taken {
+	const all = take_all(rest, flag)
+
+	if (all.kind === 'missing') return all
+
+	if (all.values.length > 1) return { kind: 'twice' }
+
+	return { kind: 'taken', value: all.values[0], rest: all.rest }
 }
 
 function flag_note(
@@ -95,11 +114,42 @@ function flag_note(
 	return taken.kind === 'twice' ? `${flag} is given more than once` : missing
 }
 
-// `--wip <name>` names the consultation's `wip/<name>` branch; the `wip/` prefix may be typed or not.
-function wip_branch(name: string | undefined): string | undefined {
-	if (name === undefined || name.startsWith(WIP_PREFIX)) return name
+// A `wip/<name>` branch named by `--wip` / `--held`; the `wip/` prefix may be typed or not.
+function prefixed(name: string): string {
+	return name.startsWith(WIP_PREFIX) ? name : `${WIP_PREFIX}${name}`
+}
 
-	return `${WIP_PREFIX}${name}`
+// `--wip <name>` names the consultation's `wip/<name>` branch; `undefined` without the flag.
+function wip_branch(name: string | undefined): string | undefined {
+	return name === undefined ? undefined : prefixed(name)
+}
+
+// The `--wip` and `--held` branches taken out of `rest`; what is left is the child's line.
+function branches_of(
+	keyword: WorkflowKeyword,
+	brief_file: string,
+	rest: ReadonlyArray<string>,
+): HandoffArguments {
+	const wip = take_flag(rest, WIP_FLAG)
+
+	if (wip.kind !== 'taken') return refused(flag_note(wip, WIP_FLAG, `${WIP_FLAG} needs <name>`))
+
+	const held = take_all(wip.rest, HELD_FLAG)
+
+	if (held.kind !== 'taken') return refused(`${HELD_FLAG} needs <name>`)
+
+	const entry = held.rest.filter((token) => token !== AGAIN_FLAG)
+	const line = [keyword, ...entry.map((token) => issue_number_shape.issue_token(token))].join(' ')
+
+	return {
+		kind: 'workflow',
+		keyword,
+		line,
+		brief_file,
+		wip: wip_branch(wip.value),
+		held: held.values.map((name) => prefixed(name)),
+		again: entry.length < held.rest.length,
+	}
 }
 
 function workflow_of(keyword: WorkflowKeyword, rest: ReadonlyArray<string>): HandoffArguments {
@@ -110,22 +160,7 @@ function workflow_of(keyword: WorkflowKeyword, rest: ReadonlyArray<string>): Han
 
 	if (brief.value === undefined) return refused(brief_missing)
 
-	const wip = take_flag(brief.rest, WIP_FLAG)
-
-	if (wip.kind !== 'taken') return refused(flag_note(wip, WIP_FLAG, `${WIP_FLAG} needs <name>`))
-
-	const entry = wip.rest.filter((token) => token !== AGAIN_FLAG)
-	const line = [keyword, ...entry.map((token) => issue_number_shape.issue_token(token))].join(' ')
-	const is_again = entry.length < wip.rest.length
-
-	return {
-		kind: 'workflow',
-		keyword,
-		line,
-		brief_file: brief.value,
-		wip: wip_branch(wip.value),
-		again: is_again,
-	}
+	return branches_of(keyword, brief.value, brief.rest)
 }
 
 function retrospective_of(rest: ReadonlyArray<string>): HandoffArguments {

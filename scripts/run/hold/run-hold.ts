@@ -427,6 +427,7 @@ const run_hold = {
 	hold_path,
 	is_linked_worktree,
 	is_own_hold,
+	is_owner_gone,
 	is_process_gone,
 	is_reentry,
 	lane_mark,

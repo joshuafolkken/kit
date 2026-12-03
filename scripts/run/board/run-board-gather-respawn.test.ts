@@ -11,7 +11,8 @@ import {
 import { run_board_state } from './run-board-state'
 
 // joshuafolkken/kit#8159: a worker started again begins from the data the last one handed over, so the
-// board keeps its plan rows, thanks and allowances until the new worker's reads land.
+// board keeps its plan rows, thanks and allowances until the new worker's reads land; joshuafolkken/kit#9216:
+// it is handed the round the board holds too, which its draw draws at once.
 
 const { FIRST_ROUND, LOCAL, START, harness, plan_titled, round_ports } = run_board_fixture
 const { first_round, gather_round, worker_gatherer } = run_board_gather_thread
@@ -70,6 +71,17 @@ async function planned_post(): Promise<GatherPost> {
 	return { ...last, data: { ...last.data, thanks: THANKS, in_flight: ['plan_fetch'] } }
 }
 
+type Fields = Record<string, unknown>
+
+// What a worker started again after `post` starts from: its data, its sound and the round held.
+function respawn_seed(post: GatherPost, held: Fields = {}): Fields {
+	return {
+		data: post.data,
+		carried: post.display?.carried,
+		latest: expect.objectContaining({ data: post.data, ...held }),
+	}
+}
+
 describe('run_board_gather_thread.worker_gatherer over a worker started again', () => {
 	it('spawns the first worker with no seed and the next from the data and sound last handed over', async () => {
 		const post = await planned_post()
@@ -81,7 +93,7 @@ describe('run_board_gather_thread.worker_gatherer over a worker started again', 
 		spawned[0]?.emit('exit', 1)
 		await gather('background')
 
-		expect(seeds).toStrictEqual([undefined, { data: post.data, carried: post.display?.carried }])
+		expect(seeds).toStrictEqual([undefined, respawn_seed(post, { read_error: 'exit 1' })])
 	})
 
 	// joshuafolkken/kit#8343: a worker past its heap cap errors with ERR_WORKER_OUT_OF_MEMORY, then exits.
@@ -97,7 +109,7 @@ describe('run_board_gather_thread.worker_gatherer over a worker started again', 
 		await gather('background')
 
 		expect(spawned).toHaveLength(2)
-		expect(seeds[1]).toStrictEqual({ data: post.data, carried: post.display?.carried })
+		expect(seeds[1]).toStrictEqual(respawn_seed(post))
 	})
 
 	it('keeps the last data for a post that carries none', async () => {
@@ -110,6 +122,28 @@ describe('run_board_gather_thread.worker_gatherer over a worker started again', 
 		spawned[0]?.emit('message', { ...post, data: undefined })
 
 		await expect(gather('background')).resolves.toMatchObject({ data: post.data })
+	})
+})
+
+// joshuafolkken/kit#9299: the terminal's live board starts its first worker before its screen opens.
+describe('run_board_gather_thread.started_gatherer', () => {
+	it('spawns one unref’d worker before any redraw, whose round the first redraw takes', async () => {
+		const post = await planned_post()
+		const spawned: Array<Fake> = []
+		const gather = run_board_gather_thread.started_gatherer(() => {
+			const worker = fake_worker()
+
+			spawned.push(worker)
+
+			return worker
+		})
+
+		expect(spawned).toHaveLength(1)
+		expect(spawned[0]?.unref).toHaveBeenCalledOnce()
+		spawned[0]?.emit('message', post)
+
+		await expect(gather('background')).resolves.toMatchObject({ data: post.data })
+		expect(spawned).toHaveLength(1)
 	})
 })
 

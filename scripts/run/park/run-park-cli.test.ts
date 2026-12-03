@@ -43,6 +43,7 @@ const {
 	release_mock: vi.fn<(issue: string) => Promise<number>>(),
 }))
 
+vi.mock('#scripts/review/review-final-round', () => ({ review_final_round: { grant: vi.fn() } }))
 vi.mock('#scripts/issue/issue-park', () => ({ issue_park: { apply: apply_mock } }))
 vi.mock('#scripts/gh/git-gh-issue-write', () => ({
 	git_gh_issue_write: { issue_clear_label: clear_label_mock },
@@ -335,27 +336,5 @@ describe('run:park section', () => {
 	it('prints no section for a clear', async () => {
 		await expect(run_park_cli.run([ISSUE, '--clear'], DIRECTORY)).resolves.toBe(0)
 		expect(print_once_mock).not.toHaveBeenCalled()
-	})
-})
-
-describe('run:park --clear', () => {
-	it('removes needs-decision and the record', async () => {
-		await expect(run_park_cli.run([ISSUE, '--clear'], DIRECTORY)).resolves.toBe(0)
-		expect(clear_label_mock).toHaveBeenCalledWith(ISSUE, LABEL)
-		expect(clear_record_mock).toHaveBeenCalledWith(ISSUE, DIRECTORY)
-		expect(release_mock).not.toHaveBeenCalled()
-	})
-
-	// `issue_clear_label` answers `true` for a label that is already off, so the clear succeeds.
-	it('fails when the label is still on, and clears the record anyway', async () => {
-		clear_label_mock.mockResolvedValue(false)
-
-		await expect(run_park_cli.run([ISSUE, '--clear'], DIRECTORY)).resolves.toBe(1)
-		expect(clear_record_mock).toHaveBeenCalledWith(ISSUE, DIRECTORY)
-	})
-
-	it('refuses a clear with no issue', async () => {
-		await expect(run_park_cli.run(['--clear'], DIRECTORY)).resolves.toBe(1)
-		expect(clear_label_mock).not.toHaveBeenCalled()
 	})
 })

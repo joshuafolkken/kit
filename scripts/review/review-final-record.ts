@@ -1,6 +1,7 @@
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { file_map_stamp, type FileMapStampAccess } from '#scripts/josh/file-map-stamp'
 import { review_attest } from './review-attest'
+import { review_final_round } from './review-final-round'
 import type { Finding } from './review-finding-ledger'
 import { review_round } from './review-round'
 import { review_stamps } from './review-stamps'
@@ -29,9 +30,12 @@ function record(issue: number, findings: ReadonlyArray<Finding>, root: string): 
 
 	completion.remove()
 
+	if (!is_attested_final(root)) return
+	// Whatever it found, the round was read: no resume restarts the cap (joshuafolkken/kit#9267).
+	review_final_round.mark(issue, review_final_round.STATE.SPENT, root)
+
 	if (
 		tree === undefined ||
-		!is_attested_final(root) ||
 		!review_attest.is_briefed_since(tree.taken_at, root) ||
 		findings.some((finding) => finding.severity !== 'low')
 	) {

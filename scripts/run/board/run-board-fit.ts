@@ -1,27 +1,28 @@
+import { run_board_fit_cut, type Cut } from './run-board-fit-cut'
 import { run_board_fit_measure } from './run-board-fit-measure'
-import { run_board_fit_order, type HeadStage, type YieldStage } from './run-board-fit-order'
 import { run_board_fit_piece, type Piece } from './run-board-fit-piece'
+import type {
+	DetailPart,
+	Foldable,
+	FrameParts,
+	NotesPart,
+	PlanLine,
+	PlanSection,
+} from './run-board-fit-types'
 import { run_board_labels } from './run-board-labels'
 
 // A live `run:board` frame kept within the terminal. A frame taller than the pane scrolls the
 // alternate screen as it is written, and the header — the lines that say whether the run moves and
-// how far it is — is what scrolls off. So the parts below it give way instead, least wanted first
-// (joshuafolkken/kit#4099, joshuafolkken/kit#9228): the footer, the legend, the finished and the 🔗
-// waiting rows under the notes, the processes — their details, then the section whole — the rows not
-// yet started, the notes from the oldest, the rows waiting on a person's decision but a lane's, the
-// 📈 throughput rows, the ⛽ usage gauges, the empty lane seats' reasons from the last, the parked
-// rows, the running rows and a lane's waiting on a person — what a person keeps the board open to
-// see — the headings still left (only to keep the thanks: the others and the plan's `more N`, then
-// the lanes') and, last of all, the reviewers thanked above the legend. Each stage stops once the
-// frame fits, a cut row is counted on the plan's `more N` line — or on its folding section's own last
-// line while that section keeps a row (joshuafolkken/kit#4042) — and the order a row is drawn in never
-// changes. A line wider than the pane wraps, so each counts by the rows it takes on screen.
+// how far it is — is what scrolls off. So the parts below it give way instead, least wanted first, in
+// the order `run-board-fit-cut.ts` sets. Each stage stops once the frame fits, a cut row is counted on
+// the plan's `more N` line — or on its folding section's own last line while that section keeps a row
+// (joshuafolkken/kit#4042) — and the order a row is drawn in never changes. A line wider than the pane
+// wraps, so each counts by the rows it takes on screen.
 
 const { WORDS } = run_board_labels
 const { height_of, heights, width_of } = run_board_fit_measure
 const { headed, joined, piece_of } = run_board_fit_piece
-const { SETTLED_STAGES, heads_yielding, rows_yielding, seats_yielding, stages_but } =
-	run_board_fit_order
+const { cut_of, order_of, sections_of } = run_board_fit_cut
 // The column every section's row starts at (joshuafolkken/kit#8257).
 const ROW_INDENT_WIDTH = 5
 const ROW_INDENT = ' '.repeat(ROW_INDENT_WIDTH)
@@ -29,133 +30,6 @@ const ROW_INDENT = ' '.repeat(ROW_INDENT_WIDTH)
 interface TerminalSize {
 	rows: number
 	columns: number
-}
-
-// When a row's stage gives it way: the oldest first, a row with no time before every timed one.
-interface RowYield {
-	stage: YieldStage
-	at_ms: number | undefined
-}
-
-// One line of the plan, an issue row with when it gives way; a rule, a blank or an epic's own line none.
-interface PlanLine {
-	text: string
-	row: RowYield | undefined
-	// An empty lane seat's reason: it gives way as a row does but is no issue, so no count names it.
-	is_seat?: boolean | undefined
-}
-
-// A section a person folds and unfolds with one key on a live board (`run-board-fold.ts`).
-type SectionKey =
-	| 'throughput'
-	| 'usage'
-	| 'lanes'
-	| 'decision'
-	| 'processes'
-	| 'findings'
-	| 'queued'
-	| 'waiting'
-	| 'done'
-
-// What a foldable part's rule is labeled, and whether a person folded it to its heading alone.
-interface Foldable {
-	label?: string | undefined
-	is_folded?: boolean | undefined
-	flash_key?: string | undefined
-}
-
-// A plan section drops its heading once none of its rows is left — unless it folds: then its cut rows
-// are counted on its own last line, drawn by `fold`, rather than on the plan's `more N`. A folded one
-// is its heading alone.
-interface PlanSection extends Foldable {
-	head: ReadonlyArray<string>
-	lines: ReadonlyArray<PlanLine>
-	fold?: ((cut: ReadonlyArray<PlanLine>) => string) | undefined
-	key?: SectionKey | undefined
-	// The priorities among its rows after its count, ` (🔺 2)`, open or folded (joshuafolkken/kit#8511).
-	tally?: string | undefined
-	// Drawn at the right end of its rule, open or folded (joshuafolkken/kit#8512).
-	tail?: string | undefined
-}
-
-// The newest notes shown, and how many older ones are already past the section's limit.
-interface NotesPart extends Foldable {
-	head: ReadonlyArray<string>
-	lines: ReadonlyArray<string>
-	hidden: number
-	// The line counting the hidden notes, as the rows' sections count theirs: `💬 15 more`.
-	more?: ((hidden: number) => string) | undefined
-}
-
-// A part drawn after `plan` whose lines a group's parts are, `is_detail`, and give way all at once;
-// `summary` is what its folded heading says; `tail` is drawn at the right end of its rule. A line's
-// `aside` is the trailing note its `text` ends on that may be left off where it would reach a panel;
-// its `full` is the gauged text drawn instead where no panel runs beside a gauge-less row
-// (joshuafolkken/kit#8695).
-interface DetailPart extends Foldable {
-	head: ReadonlyArray<string>
-	lines: ReadonlyArray<{
-		text: string
-		is_detail: boolean
-		aside?: string | undefined
-		full?: string | undefined
-	}>
-	summary?: string | undefined
-	tail?: string | undefined
-	// Whether the rule's row runs the lamp panel too, ended short of it (joshuafolkken/kit#8647).
-	is_rule_lamped?: boolean | undefined
-}
-
-// A frame in its parts, top to bottom: the header above stays. The plan's sections are drawn around
-// the notes: `plan` above them, `below` under them; `processes` between the plan and the notes. The
-// closes per active hour (`throughput`), then the usage-limit gauges (`usage`), stand right under the
-// header.
-interface FrameParts {
-	above: ReadonlyArray<string>
-	more?: ((hidden: number) => string) | undefined
-	throughput?: DetailPart | undefined
-	usage?: DetailPart | undefined
-	// The usage section as drawn where the throughput rows give way: the lamp panel it shares with them
-	// left out (run-board-fold.ts, joshuafolkken/kit#8277); usage where none is set.
-	usage_alone?: DetailPart | undefined
-	plan: ReadonlyArray<PlanSection>
-	processes?: DetailPart | undefined
-	notes: NotesPart
-	below?: ReadonlyArray<PlanSection> | undefined
-	// The reviewers thanked, drawn right above the legend; none where nobody is.
-	thanks?: ReadonlyArray<string> | undefined
-	legend: ReadonlyArray<string>
-	footer: ReadonlyArray<string>
-	// The column every rule runs on to: where a lane row's full title ends (`run-board-rule-width.ts`).
-	rule_width?: number | undefined
-	// The pane's width: a rule's tail that would run past it is left out (joshuafolkken/kit#8514).
-	columns?: number | undefined
-}
-
-// One thing that gives way: a part as a whole, the processes' details, one note (the oldest shown),
-// one issue row, or the headings left.
-type Yielder =
-	| HeadStage
-	| 'thanks'
-	| 'processes'
-	| 'throughput'
-	| 'usage'
-	| 'footer'
-	| 'legend'
-	| 'details'
-	| 'note'
-	| PlanLine
-
-interface Cut extends Record<HeadStage, boolean> {
-	thanks: boolean
-	processes: boolean
-	throughput: boolean
-	usage: boolean
-	footer: boolean
-	legend: boolean
-	details: boolean
-	notes: number
-	rows: ReadonlySet<PlanLine>
 }
 
 function plain_more(hidden: number): string {
@@ -195,7 +69,8 @@ function section_lines(section: PlanSection, cut: ReadonlySet<PlanLine>): Array<
 	const kept = kept_lines(section, cut)
 
 	// A section with every line cut goes; one drawn with none keeps its head (joshuafolkken/kit#7281),
-	// as does one with a tail (joshuafolkken/kit#8512): both until the thanks need their room.
+	// until it gives way after the folded headings (`folds_of`), as does one with a tail
+	// (joshuafolkken/kit#8512) until the thanks need its room.
 	if (kept.length === 0 && section.lines.length > 0 && section.tail === undefined) return []
 
 	return [...section.head, ...kept, ...fold_lines(section, cut)]
@@ -209,23 +84,43 @@ function draws_row(section: PlanSection, cut: ReadonlySet<PlanLine>): boolean {
 	return section.is_folded === true || kept_lines(section, cut).length > 0
 }
 
-// The cut rows no folding section counts; a seat line is no row.
-function unfolded(plan: ReadonlyArray<PlanSection>, cut: ReadonlySet<PlanLine>): number {
-	const folding = plan.filter((section) => is_folding(section, cut))
-	const folded = new Set(folding.flatMap((section) => section.lines))
-
-	return [...cut].filter((line) => !folded.has(line) && line.is_seat !== true).length
+// Whether a folded part's heading has given way.
+function is_gone(part: Foldable | undefined, cut: Cut): boolean {
+	return part !== undefined && cut.folds.has(part)
 }
 
-// The notes give way from the oldest shown; with none left the section goes, heading and all.
-function notes_piece(notes: NotesPart, cut: number): Piece {
-	if (notes.is_folded === true) return piece_of(notes.head, notes)
+// The sections whose folded heading has not given way.
+function shown(sections: ReadonlyArray<PlanSection>, cut: Cut): Array<PlanSection> {
+	return sections.filter((section) => !is_gone(section, cut))
+}
 
-	const kept = notes.lines.slice(0, notes.lines.length - cut)
+// The rows held by the folded sections whose heading has given way.
+function gone_rows(plan: ReadonlyArray<PlanSection>, cut: Cut): number {
+	return plan
+		.filter((section) => is_gone(section, cut))
+		.reduce((sum, section) => sum + (section.folded_rows ?? 0), 0)
+}
+
+// The cut rows no folding section counts, a gone folded heading's rows among them; a seat line is no
+// row.
+function unfolded(plan: ReadonlyArray<PlanSection>, cut: Cut): number {
+	const folding = plan.filter((section) => is_folding(section, cut.rows))
+	const folded = new Set(folding.flatMap((section) => section.lines))
+	const rows = [...cut.rows].filter((line) => !folded.has(line) && line.is_seat !== true)
+
+	return rows.length + gone_rows(plan, cut)
+}
+
+// The notes give way from the oldest shown; with none left the section goes, heading and all. A folded
+// one is its heading until that gives way.
+function notes_piece(notes: NotesPart, cut: Cut): Piece {
+	if (notes.is_folded === true) return piece_of(is_gone(notes, cut) ? [] : notes.head, notes)
+
+	const kept = notes.lines.slice(0, notes.lines.length - cut.notes)
 
 	if (kept.length === 0) return piece_of([])
 
-	return piece_of([...notes.head, ...kept, ...more_lines(notes.hidden + cut, notes.more)])
+	return piece_of([...notes.head, ...kept, ...more_lines(notes.hidden + cut.notes, notes.more)])
 }
 
 function sections_pieces(
@@ -244,9 +139,15 @@ function detail_piece(part: DetailPart | undefined, is_cut: boolean): Piece {
 	return piece_of([...part.head, ...kept.map((line) => line.text)], part)
 }
 
-// The processes as drawn: their details give way first, then the section whole, before the queued rows.
+// Whether a part giving way whole is left out: cut whole, or its folded heading given way.
+function is_dropped(part: Foldable | undefined, is_cut: boolean, cut: Cut): boolean {
+	return is_cut || is_gone(part, cut)
+}
+
+// The processes as drawn: their details give way first, then the section whole, before the queued rows;
+// a folded one's heading gives way with the other folded ones.
 function processes_of(parts: FrameParts, cut: Cut): DetailPart | undefined {
-	return cut.processes ? undefined : parts.processes
+	return is_dropped(parts.processes, cut.processes, cut) ? undefined : parts.processes
 }
 
 // Whether the plan's `more` is led by a blank: it is drawn while no plan section is.
@@ -258,13 +159,14 @@ function is_led(plan: ReadonlyArray<Piece>, more: Piece): boolean {
 // under `below` while any of its rows is drawn, else above the processes and the notes, never under the
 // notes' own `more` — and under a blank when no section is left above it.
 function body_pieces(parts: FrameParts, cut: Cut): Array<Piece> {
-	const below = parts.below ?? []
+	const below = shown(parts.below ?? [], cut)
 	const [plan, notes, under] = [
-		sections_pieces(parts.plan, cut.rows),
-		[detail_piece(processes_of(parts, cut), cut.details), notes_piece(parts.notes, cut.notes)],
+		sections_pieces(shown(parts.plan, cut), cut.rows),
+		[detail_piece(processes_of(parts, cut), cut.details), notes_piece(parts.notes, cut)],
 		sections_pieces(below, cut.rows),
 	]
-	const more = piece_of(more_lines(unfolded([...parts.plan, ...below], cut.rows), parts.more))
+	const hidden = unfolded(sections_of(parts), cut)
+	const more = piece_of(more_lines(hidden, parts.more))
 
 	if (below.some((section) => draws_row(section, cut.rows))) {
 		return [...plan, ...notes, ...under, more]
@@ -277,8 +179,10 @@ function body_pieces(parts: FrameParts, cut: Cut): Array<Piece> {
 
 // The throughput rows and the usage gauges give way whole: their rows are no details to drop.
 function gauge_pieces(parts: FrameParts, cut: Cut): Array<Piece> {
-	const usage = cut.throughput ? (parts.usage_alone ?? parts.usage) : parts.usage
-	const kept = [cut.throughput ? undefined : parts.throughput, cut.usage ? undefined : usage]
+	const is_throughput_cut = is_dropped(parts.throughput, cut.throughput, cut)
+	const is_usage_cut = is_dropped(parts.usage, cut.usage, cut)
+	const usage = is_throughput_cut ? (parts.usage_alone ?? parts.usage) : parts.usage
+	const kept = [is_throughput_cut ? undefined : parts.throughput, is_usage_cut ? undefined : usage]
 
 	return kept.map((part) => detail_piece(part, false))
 }
@@ -291,59 +195,6 @@ function compose(parts: FrameParts, cut: Cut): Array<string> {
 		...(cut.legend ? [] : parts.legend),
 		...(cut.footer ? [] : parts.footer),
 	]
-}
-
-function lines_of(sections: ReadonlyArray<PlanSection> | undefined): Array<PlanLine> {
-	return (sections ?? []).flatMap((section) => section.lines)
-}
-
-// Everything that gives way, in the order it does: the finished and 🔗 waiting rows under the notes,
-// the processes — their details, then the section whole — before the queued rows, the notes, the
-// rows of the decision stage, the throughput rows, the usage gauges, the empty lane seats, the rest
-// of the rows above them, the headings left where somebody is thanked, and the thanks last of all.
-function order_of(parts: FrameParts): Array<Yielder> {
-	const [plan, below] = [lines_of(parts.plan), lines_of(parts.below)]
-	const notes = parts.notes.lines.map((): Yielder => 'note')
-
-	return [
-		'footer',
-		'legend',
-		...rows_yielding(below, SETTLED_STAGES),
-		'details',
-		'processes',
-		...rows_yielding(below, stages_but(SETTLED_STAGES)),
-		...notes,
-		...rows_yielding(plan, ['decision']),
-		'throughput',
-		'usage',
-		...seats_yielding(plan),
-		...rows_yielding(plan, stages_but(['decision'])),
-		...heads_yielding(parts.thanks),
-		'thanks',
-	]
-}
-
-function is_line(item: Yielder): item is PlanLine {
-	return typeof item !== 'string'
-}
-
-// What the first `count` of the order cuts.
-function cut_of(order: ReadonlyArray<Yielder>, count: number): Cut {
-	const gone = order.slice(0, count)
-
-	return {
-		heads: gone.includes('heads'),
-		lanes_heads: gone.includes('lanes_heads'),
-		thanks: gone.includes('thanks'),
-		processes: gone.includes('processes'),
-		throughput: gone.includes('throughput'),
-		usage: gone.includes('usage'),
-		footer: gone.includes('footer'),
-		legend: gone.includes('legend'),
-		details: gone.includes('details'),
-		notes: gone.filter((item) => item === 'note').length,
-		rows: new Set(gone.filter((item) => is_line(item))),
-	}
 }
 
 // The leading lines that fit, for a pane too short even for the header: the top is what is kept.
@@ -380,15 +231,16 @@ function fit(parts: FrameParts, size: TerminalSize): Array<string> {
 const run_board_fit = { ROW_INDENT, fit, height_of, whole, width_of }
 
 export { run_board_fit }
-export type {
-	DetailPart,
-	FrameParts,
-	NotesPart,
-	PlanLine,
-	PlanSection,
-	RowYield,
-	SectionKey,
-	TerminalSize,
-}
+export type { TerminalSize }
 
 export { type YieldStage } from './run-board-fit-order'
+
+export {
+	type DetailPart,
+	type FrameParts,
+	type NotesPart,
+	type PlanLine,
+	type PlanSection,
+	type RowYield,
+	type SectionKey,
+} from './run-board-fit-types'

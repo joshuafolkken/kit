@@ -188,6 +188,9 @@ interface SeparateContext {
 	// The keys of the issues that gave their lane back; one that stops for a person keeps its slot
 	// (`backlog-human-stop-order.ts`). Absent, none did.
 	yielded?: ReadonlySet<string> | undefined
+	// The parked issues whose lane still holds their work (`backlog-gate-scope.ts`,
+	// joshuafolkken/kit#9307): they hold their paths, not a seat. Absent, none does.
+	parked?: ReadonlyArray<number> | undefined
 }
 
 // The path each of `holders` declares, mapped to the issue that holds it.
@@ -204,8 +207,11 @@ function running_numbers(read: BusyRead): Array<number> {
 	return read.kind === 'busy' ? read.issues.map((issue) => issue.number) : []
 }
 
-function running_claims(declared: Declared, read: BusyRead): Map<string, number> {
-	return claims_of(declared, running_numbers(read))
+// The running issues' claims, then the parked ones' — a path both declare names the running holder.
+function held_claims(declared: Declared, context: SeparateContext): Map<string, number> {
+	const parked = context.parked ?? []
+
+	return claims_of(declared, [...parked, ...running_numbers(context.read)])
 }
 
 function paths_of(child: EpicChild, declared: Declared, repo: string): ReadonlySet<string> {
@@ -259,6 +265,8 @@ function holds(declared: Declared, holder: number, waiting: number): boolean {
 	return clash_of(claims_of(declared, [holder]), declared.get(waiting) ?? new Set()) !== undefined
 }
 
+const PARKED_NOTE = 'parked with its work still in its lane, until it resumes or is withdrawn'
+
 // ` — paused since 01:28 by lane:pause` for a holder whose lane is paused: it holds the path while
 // nothing moves, so the wait lasts until someone resumes it.
 function paused_tail(clash: Clash, lanes: LaneRecords): string {
@@ -267,16 +275,24 @@ function paused_tail(clash: Clash, lanes: LaneRecords): string {
 	return note === undefined ? '' : ` — ${note}`
 }
 
-function clash_note(child: EpicChild, clash: Clash, lanes: LaneRecords): string {
+// A parked holder's tail: it waits on a person, so the wait lasts until it resumes or is withdrawn.
+function holder_tail(clash: Clash, walk: Walk): string {
+	if (walk.parked.has(clash.holder)) return ` — ${PARKED_NOTE}`
+
+	return paused_tail(clash, walk.lanes)
+}
+
+function clash_note(child: EpicChild, clash: Clash, walk: Walk): string {
 	const waiting = session_cite.issue(child.number, undefined, child.repo)
 	const holder = session_cite.issue(clash.holder, undefined, child.repo)
 
-	return `${waiting} waits: its \`${clash.path}\` overlaps \`${clash.claimed}\`, which ${holder} declares${paused_tail(clash, lanes)}.`
+	return `${waiting} waits: its \`${clash.path}\` overlaps \`${clash.claimed}\`, which ${holder} declares${holder_tail(clash, walk)}.`
 }
 
 interface Walk {
 	claims: Map<string, number>
 	lanes: LaneRecords
+	parked: ReadonlySet<number>
 	offered: Array<EpicChild>
 	withheld: Array<EpicChild>
 	notes: Array<string>
@@ -293,7 +309,7 @@ function visit(walk: Walk, child: EpicChild, paths: ReadonlySet<string>): void {
 	}
 
 	walk.withheld.push(child)
-	walk.notes.push(clash_note(child, clash, walk.lanes))
+	walk.notes.push(clash_note(child, clash, walk))
 }
 
 function merged_notice(
@@ -318,16 +334,18 @@ function overlapping(declared: Declared, context: SeparateContext): Overlapping 
 	}
 }
 
-// `selection` with every offered candidate that declares a path overlapping one a running lane or
-// an earlier candidate already declares moved to `withheld`, in offer order.
+// `selection` with every offered candidate that declares a path overlapping one a running lane, a
+// parked lane holding its work, or an earlier candidate already declares moved to `withheld`, in offer
+// order.
 function separate(
 	selection: SoloSelection,
 	declared: Declared,
 	context: SeparateContext,
 ): SoloSelection {
 	const walk: Walk = {
-		claims: running_claims(declared, context.read),
+		claims: held_claims(declared, context),
 		lanes: context.lanes ?? new Map(),
+		parked: new Set(context.parked),
 		offered: [],
 		withheld: [],
 		notes: [],

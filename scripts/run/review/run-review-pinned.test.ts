@@ -31,6 +31,7 @@ vi.mock('./run-review-unplanned', () => ({
 vi.mock('#scripts/test/test-pinned', () => ({ test_pinned: { run: pinned_run } }))
 vi.mock('#scripts/josh/stamp-file', () => ({
 	stamp_file: {
+		read_stamp_text: () => undefined,
 		remove_stamp: vi.fn(),
 		stamp_path: (prefix: string) => `/stamps/${prefix}`,
 		write_text_stamp: vi.fn(),

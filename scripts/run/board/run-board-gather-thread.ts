@@ -1,15 +1,17 @@
 import { Worker, type WorkerOptions } from 'node:worker_threads'
 import { bundle_flag } from '#scripts/build/bundle-flag'
-import { launch_timing, type TimedPhase } from '#scripts/lane/launch-timing'
+import { launch_timing } from '#scripts/lane/launch-timing'
 import { run_board_data } from './run-board-data'
 import { run_board_display, type BoardDisplay, type Carried } from './run-board-display'
 import { run_board_fetch } from './run-board-fetch'
+import { run_board_gather, type GatherPorts, type GatherState } from './run-board-gather'
 import {
-	run_board_gather,
-	type GatherPorts,
-	type GatherRead,
-	type GatherState,
-} from './run-board-gather'
+	run_board_gather_listen,
+	type FailedPost,
+	type GatherPost,
+	type GatherWorker,
+	type Thread,
+} from './run-board-gather-listen'
 import { run_board_gather_record, type RecordSetup } from './run-board-gather-record'
 import { run_board_round_change, type RoundInputs } from './run-board-round-change'
 import {
@@ -22,7 +24,6 @@ import {
 	type DataPost,
 } from './run-board-state'
 import { run_board_tick } from './run-board-tick'
-import { run_board_timing } from './run-board-timing'
 import { run_board_worker_entry, type WorkerLaunch } from './run-board-worker-entry'
 import { run_board_worker_limits } from './run-board-worker-limits'
 
@@ -34,25 +35,10 @@ import { run_board_worker_limits } from './run-board-worker-limits'
 // place the reads are taken.
 
 const { launch_of } = run_board_worker_entry
-const EMPTY_READ = run_board_gather.read_of(run_board_gather.FRESH_GATHER)
-const WORKER_PHASE = 'worker: first answer'
+const { EMPTY_READ, keep, listen, taken } = run_board_gather_listen
 const { assemble_display } = run_board_display
 const { layout_for } = run_board_tick
 const { reason_of } = run_board_fetch
-
-// One round as the worker hands it over: the reads off this machine but the run's own, the GitHub,
-// roster and snapshot data folded over them (`run-board-data.ts`), and the frame assembled over the
-// run's read (`run-board-display.ts`) — none before a run starts — so the board draws without the
-// run's read, whatever its size (joshuafolkken/kit#8160). The phases the worker timed ride along, so
-// `run:board --timing` reads them on the board's own thread. A round with no new frame hands over its
-// reads alone, with no `display` key: the board keeps drawing the last frame over them
-// (joshuafolkken/kit#8330).
-interface GatherPost {
-	read: GatherRead & { local: undefined }
-	display?: BoardDisplay | undefined
-	data?: DataPost | undefined
-	phases?: ReadonlyArray<TimedPhase> | undefined
-}
 
 // What the worker keeps between rounds: its reads off this machine, the data folded over them, and the
 // board the last frame was assembled over, which carries the sound it decided and the baseline it
@@ -65,10 +51,13 @@ interface RoundState {
 	handed?: RoundInputs | undefined
 }
 
-// What a worker is started again from: the data and the carried sound the last one handed over.
+// What a worker is started again from: the data and the carried sound the last one handed over, and
+// the round the board holds — said failed where the last worker died — which the new worker's draw
+// draws at once (`run-board-tick-worker.ts`).
 interface Seed {
 	data: DataPost
 	carried: Carried | undefined
+	latest?: BoardGather | undefined
 }
 
 // What a round reads with, and where it hands its posts.
@@ -97,25 +86,8 @@ interface Handed {
 	board: BoardState
 }
 
-// A round whose reads threw, handed over with why; the worker reads again next round.
-interface FailedPost {
-	failed: string
-}
-
-// The part of a worker the board listens to.
-interface GatherWorker {
-	on: (event: 'message' | 'error' | 'exit', listener: (value: unknown) => void) => unknown
-	unref: () => void
-}
-
 // Starts a worker from the data and the carried sound the last one handed over, if any.
 type Spawn = (seed: Seed | undefined) => GatherWorker
-
-interface Thread {
-	worker: GatherWorker | undefined
-	latest: BoardGather | undefined
-	waiting: Array<(read: BoardGather) => void>
-}
 
 // The frame over `data` on the board the last frame left, as `run-board-tick.ts` assembles one over the
 // read it holds; with no run, no frame.
@@ -140,10 +112,6 @@ function post_of(board: BoardState, read: GatherState, data: BoardData, now_ms: 
 	const { display, board: next } = assembled(board, data, now_ms)
 
 	return { post: { read: reads_of(read), display, data: run_board_data.posted(data) }, board: next }
-}
-
-function is_post(value: unknown): value is GatherPost {
-	return typeof value === 'object' && value !== null && 'read' in value
 }
 
 function failed_of(error: unknown): FailedPost {
@@ -264,88 +232,17 @@ async function gather_round(
 	}
 }
 
-function is_failed(value: unknown): value is FailedPost {
-	return typeof value === 'object' && value !== null && 'failed' in value
-}
-
-function settle(thread: Thread, read: BoardGather): void {
-	thread.latest = read
-
-	for (const resolve of thread.waiting.splice(0)) resolve(read)
-}
-
-// A post with no data — none stepped yet this round — keeps the last data handed over.
-function data_of(thread: Thread, post: GatherPost): DataPost | undefined {
-	return post.data ?? thread.latest?.data
-}
-
-// A cue no redraw has sounded yet rides on to the next frame, so the round's end handed over before a
-// redraw does not drop the cue its early hand-over decided.
-function display_of(thread: Thread, display: BoardDisplay | undefined): BoardDisplay | undefined {
-	if (display === undefined) return undefined
-
-	return { ...display, cue: display.cue ?? thread.latest?.display?.cue }
-}
-
-// A post with no frame keeps the last one, drawn over the post's reads.
-function receive(thread: Thread, post: GatherPost): void {
-	const { phases = [] } = post
-
-	for (const phase of phases) launch_timing.mark(phase.name, phase.ms)
-	const data = data_of(thread, post)
-	const display = 'display' in post ? display_of(thread, post.display) : thread.latest?.display
-
-	settle(thread, { ...post.read, data, display, read_failed_ms: undefined, read_error: undefined })
-}
-
-// A frame's cue is sounded once: the redraw that takes it leaves the frame without it.
-function take_cue(thread: Thread): void {
-	const { latest } = thread
-
-	if (latest?.display?.cue === undefined) return
-
-	thread.latest = { ...latest, display: { ...latest.display, cue: undefined } }
-}
-
-// What a worker started again starts from: the data and the sound the last one handed over.
+// What a worker started again starts from: the data and the sound the last one handed over, and the
+// round the board holds.
 function seed_of(latest: BoardGather | undefined): Seed | undefined {
 	const data = latest?.data
 
-	return data === undefined ? undefined : { data, carried: latest?.display?.carried }
+	return data === undefined ? undefined : { data, carried: latest?.display?.carried, latest }
 }
 
-// A failed read keeps the last round on screen, said failed since its first failure and why until the
-// next answers, so the board can say how stale it has gone (joshuafolkken/kit#8475).
-function said_failed(thread: Thread, reason: string, now: () => number): void {
-	const read_failed_ms = thread.latest?.read_failed_ms ?? now()
-
-	settle(thread, { ...(thread.latest ?? EMPTY_READ), read_failed_ms, read_error: reason })
-}
-
-// A worker that threw or exited is started again on the next redraw.
-function fail(thread: Thread, worker: GatherWorker, reason: string, now: () => number): void {
-	if (thread.worker !== worker) return
-
-	thread.worker = undefined
-	said_failed(thread, reason, now)
-}
-
-// The first answer is timed from the spawn: the worker's start, its module load and its first read
-// handed over — the early lane read when it lands first, else the round's end.
-function listen(thread: Thread, worker: GatherWorker, now: () => number): void {
-	const spawned_ms = now()
-
-	worker.on('message', (value) => {
-		launch_timing.mark(WORKER_PHASE, now() - spawned_ms)
-		if (is_post(value)) run_board_timing.received(receive, thread, value)
-		else if (is_failed(value)) said_failed(thread, value.failed, now)
-	})
-	worker.on('error', (error) => {
-		fail(thread, worker, reason_of(error), now)
-	})
-	worker.on('exit', (code) => {
-		fail(thread, worker, `exit ${String(code)}`, now)
-	})
+// The round a worker was started again with, none on a first start.
+function seeded_round(seed: unknown): BoardGather | undefined {
+	return is_seed(seed) ? seed.latest : undefined
 }
 
 function start(thread: Thread, spawn: Spawn, now: () => number): GatherWorker {
@@ -356,14 +253,6 @@ function start(thread: Thread, spawn: Spawn, now: () => number): GatherWorker {
 	worker.unref()
 
 	return worker
-}
-
-async function latest_of(thread: Thread): Promise<BoardGather> {
-	if (thread.latest !== undefined) return thread.latest
-
-	return await new Promise((resolve) => {
-		thread.waiting.push(resolve)
-	})
 }
 
 function worker_options(launch: WorkerLaunch): WorkerOptions {
@@ -391,22 +280,19 @@ function spawner(setup: RecordSetup): Spawn {
 	}
 }
 
-// The last round a board on this run handed over (`run-board-saved-state.ts`), none on another run.
+// A round already held before the first worker starts, or none.
 type SavedRead = () => Promise<BoardGather | undefined>
 
-function keep(thread: Thread, read: BoardGather | undefined): void {
-	thread.latest ??= read
-}
-
-// The first redraw draws the round the last board on this run saved, and the worker starts from its
-// data (joshuafolkken/kit#8219); with none saved, the first redraw waits for the worker's first round.
+// The first redraw draws the round `saved` reads, and the worker starts from its data
+// (joshuafolkken/kit#8219); with none, the first redraw waits for the worker's first round, which a
+// first worker opens with the round the last board on this run saved (`run-board-gather-worker.ts`).
 // Every later redraw draws the last round handed.
-function worker_gatherer(
+function gatherer_of(
+	thread: Thread,
 	spawn: Spawn,
 	now: () => number = Date.now,
 	saved?: SavedRead,
 ): BoardPorts['gather'] {
-	const thread: Thread = { worker: undefined, latest: undefined, waiting: [] }
 	let unread = saved
 
 	return async () => {
@@ -417,31 +303,46 @@ function worker_gatherer(
 		// wait, so the worker is started at once.
 		if (first !== undefined) keep(thread, await first())
 		thread.worker ??= start(thread, spawn, now)
-		const read = await latest_of(thread)
 
-		take_cue(thread)
-
-		return read
+		return await taken(thread)
 	}
+}
+
+function fresh_thread(): Thread {
+	return { worker: undefined, latest: undefined, waiting: [] }
+}
+
+function worker_gatherer(
+	spawn: Spawn,
+	now: () => number = Date.now,
+	saved?: SavedRead,
+): BoardPorts['gather'] {
+	return gatherer_of(fresh_thread(), spawn, now, saved)
+}
+
+// The terminal's live board: its first worker started at once rather than on the first redraw, so the
+// worker's module load and its opening round overlap the screen being opened (joshuafolkken/kit#9299).
+// It is unref'd as every worker is, so a board left before its screen opens leaves no worker behind.
+function started_gatherer(spawn: Spawn, now: () => number = Date.now): BoardPorts['gather'] {
+	const thread = fresh_thread()
+
+	thread.worker = start(thread, spawn, now)
+
+	return gatherer_of(thread, spawn, now)
 }
 
 const run_board_gather_thread = {
 	first_round,
 	gather_round,
 	post_of,
+	seeded_round,
 	spawner,
+	started_gatherer,
 	worker_gatherer,
 	worker_options,
 }
 
 export { run_board_gather_thread }
-export type {
-	FailedPost,
-	GatherPost,
-	GatherWorker,
-	Handed,
-	RoundState,
-	SavedRead,
-	Seed,
-	WorkerSeed,
-}
+export type { Handed, RoundState, SavedRead, Seed, WorkerSeed }
+
+export { type FailedPost, type GatherPost, type GatherWorker } from './run-board-gather-listen'

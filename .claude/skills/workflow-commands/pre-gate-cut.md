@@ -60,7 +60,8 @@ pnpm josh run:entry <N>
   (`scripts/run/cut/run-cut-review.ts`).
 - `handed-off` (0) — a successor adopted this cut and has not been released. **End the turn quietly
   and do nothing**; no Telegram owed. After `run:merge` stops and releases that worker to wait or
-  park, the next resume verifies and adopts the saved cut again.
+  park, the next resume verifies and adopts the saved cut again. A single run's dead successor is
+  taken over instead (`scripts/run/cut/run-cut-successor.ts`).
 - `stale` (1) — the record does not match the tree (branch, clean tree, expired, or unknown hand-off),
   or the hold could not be handed over (stderr says why).
   **A resume failure**: send a `confirmation` Telegram and stop; never gate the wrong tree.
@@ -87,8 +88,8 @@ or re-normalize the title; the plan and decisions are read back from the issue.
 - **Adoption records its session**; only that session may replace its adopted pre-gate record with an
   implementation cut. An unknown adopter stays protected (OpenAI keeps its supervisor owner separately).
 - **The cut is exclusive** — a second cut on the same tree is `busy`.
-- **The resume is unique until release** — a spent record answers `handed-off`, and the take-over is
-  an exclusive create. After stopping the worker, `run:merge` makes its adopted cut resumable again
+- **The resume is unique until release or the successor's death** — otherwise a spent record answers
+  `handed-off`, and the take-over is an exclusive create. After stopping the worker, `run:merge` makes its adopted cut resumable again
   for a later run, preserving the branch, timestamp and handoff.
 
 ## The implementation-phase cut — a lane child cuts before the gate too

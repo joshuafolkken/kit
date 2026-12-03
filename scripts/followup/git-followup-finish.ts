@@ -5,6 +5,7 @@ import { josh_command } from '#scripts/josh/josh-run'
 import { lane_paths } from '#scripts/lane/lane-paths'
 import { lane_registry } from '#scripts/lane/lane-registry'
 import { review_attest } from '#scripts/review/review-attest'
+import { review_final_round } from '#scripts/review/review-final-round'
 import { review_stamps } from '#scripts/review/review-stamps'
 import { run_hold } from '#scripts/run/hold/run-hold'
 import { run_hold_ended } from '#scripts/run/hold/run-hold-ended'
@@ -118,6 +119,27 @@ async function clear_issue_watch(should_merge: boolean): Promise<void> {
 	} catch {
 		/* the next `josh run:entry` replaces the record */
 	}
+}
+
+// The final-round marker is keyed by the issue, so one left behind would answer for a reopened
+// issue's next run (joshuafolkken/kit#9267).
+function build_final_round_steps(
+	issue_number: string | undefined,
+	should_merge: boolean,
+): ReadonlyArray<CleanupStep> {
+	const issue = parse_completed_issue_number(issue_number)
+
+	if (!should_merge || issue === undefined) return []
+
+	return [
+		{
+			label: 'The final-round marker',
+			recovery: undefined,
+			run: async () => {
+				review_final_round.clear(issue)
+			},
+		},
+	]
 }
 
 // The review records and the issue watch are one step of the tail: all are cleared by a merged run
@@ -292,6 +314,7 @@ function build_finish_steps(
 ): ReadonlyArray<CleanupStep> {
 	return [
 		...build_report_steps(issue_number, should_merge),
+		...build_final_round_steps(issue_number, should_merge),
 		...build_record_steps(should_merge),
 		...build_sync_steps(should_merge),
 	]

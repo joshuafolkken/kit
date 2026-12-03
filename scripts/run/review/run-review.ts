@@ -60,6 +60,9 @@ const UNPINNED_EXIT_CODE = 3
 // The exit code of a wait cut at the chunk below the prompt-cache TTL with its work still running —
 // `--join --chunk`'s gate and `run:chain`'s background opening (joshuafolkken/kit#8309, #8705).
 const PENDING_EXIT_CODE = 4
+// The exit code of a dispatched lane child's reopen after an attested round 1, which is the ship's
+// round (joshuafolkken/kit#9339): `run:chain` reads it to point the next step at the ship.
+const HANDOVER_EXIT_CODE = 5
 // `josh ship` opens the interaction brief itself, so its `run:review` opens code's alone.
 const CODE_ONLY_FLAG = '--code-only'
 
@@ -124,6 +127,7 @@ const run_review = {
 	GATE_MOVED,
 	GATE_RED,
 	GATE_RUNNING,
+	HANDOVER_EXIT_CODE,
 	MOVED_EXIT_CODE,
 	PENDING_EXIT_CODE,
 	UNPINNED_EXIT_CODE,

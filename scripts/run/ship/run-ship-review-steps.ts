@@ -10,6 +10,7 @@ import { review_round } from '#scripts/review/review-round'
 import { review_round_reuse, type ReuseAnswer } from '#scripts/review/review-round-reuse'
 import { review_round2, type RoundTwoAnswer } from '#scripts/review/review-round2'
 import { run_review } from '#scripts/run/review/run-review'
+import { run_step_evidence } from '#scripts/run/run-step-evidence'
 import { run_ship_final_review } from './run-ship-final-review'
 import { run_ship_review } from './run-ship-review'
 import { run_ship_review_checkpoint, type RetryPhase } from './run-ship-review-checkpoint'
@@ -20,6 +21,7 @@ import { run_ship_round_two_ledger } from './run-ship-round-two-ledger'
 import { run_ship_scoped } from './run-ship-scoped'
 import { run_ship_stop_cause } from './run-ship-stop-cause'
 import type { StepResult } from './run-ship-sync'
+import { run_ship_whole_round, type FinalBrief } from './run-ship-whole-round'
 
 // The side effects of `josh ship --review`: the round-1 review — open, launch, join, attest and
 // record — run by the supervisor beside the gate rather than across agent turns. Each step is the
@@ -56,7 +58,7 @@ function round_two_decision(issue: string): ReadonlyArray<string> {
 }
 
 const REVIEW_BRIEF = 'review:brief'
-const ROUND_TWO_BRIEF = [REVIEW_BRIEF, '--round', '2']
+const DELTA_FINAL: FinalBrief = { checkpoint: 'two', brief: [REVIEW_BRIEF, '--round', '2'] }
 const INTERACTION_BRIEF = [REVIEW_BRIEF, run_ship_review_record.INTERACTION_FLAG]
 const UNREADABLE_DECISION_NOTE = 'review:round2 printed no decision josh ship can read:'
 
@@ -255,11 +257,24 @@ function round_one_phase(
 }
 
 // A recorded round 1 attested on this branch, its tree held or moved only where round 2 reads: the
-// stage is skipped, and the event stream says why (joshuafolkken/kit#5296).
+// stage is skipped, and the event stream says why (joshuafolkken/kit#5296). One whose issue changed
+// hands the whole change to round 2 (`run-ship-whole-round.ts`).
 async function reused_round(issue: string, reused: ReuseAnswer): Promise<StepResult> {
+	if (reused.reuse === review_round_reuse.REUSE.WHOLE) {
+		return run_ship_whole_round.open(issue, reused)
+	}
+
 	await record_outcome(issue, lane_ledger_write.ROUND_ONE_REUSED)
 
 	return { ...skipped(ROUND_ONE_RECORDED_NOTE), reason: run_ship_review_reason.reused(reused) }
+}
+
+// A stale record narrows nothing: the next round reads the whole change under the new specification,
+// and its launches name the stale rerun (joshuafolkken/kit#8379).
+async function rerun_cause(issue: string, is_stale: boolean): Promise<RetryTrigger | undefined> {
+	if (is_stale) review_reviewed_tree.discard()
+
+	return await review_post_conflict.trigger(Number(issue), is_stale)
 }
 
 // The round-1 review, after the gate `run:review` waits on: scoped pair → open each slot's brief → their reviewers side by
@@ -275,10 +290,10 @@ async function round_one_stage(
 
 	if (reused.reuse !== review_round_reuse.REUSE.AGAIN) return await reused_round(issue, reused)
 
-	// A stale record narrows nothing: the next round reads the whole change under the new specification,
-	// and its launches name the stale rerun (joshuafolkken/kit#8379).
-	if (is_stale) review_reviewed_tree.discard()
-	const cause = await review_post_conflict.trigger(Number(issue), is_stale)
+	const refused = await run_ship_whole_round.rerun_refusal(issue)
+
+	if (refused !== undefined) return refused
+	const cause = await rerun_cause(issue, is_stale)
 	const ran = await run_ship_review_checkpoint.run(
 		issue,
 		`one-${slots.join('-')}`,
@@ -370,12 +385,15 @@ async function review_stage(
 // the period's round-2 runs and skips by their reason code (joshuafolkken/kit#4064): a skip when
 // decided, a required run once it returns (`acted_round_two`). Output it cannot parse stops the
 // ship rather than guessing a verdict.
-async function reviewed_round_two(issue: string): Promise<StepResult> {
-	const provider = reviewed(ROUND_TWO_BRIEF, run_ship_review.verification_prompt, issue, ROUND_TWO)
+async function reviewed_round_two(
+	issue: string,
+	{ checkpoint, brief }: FinalBrief,
+): Promise<StepResult> {
+	const provider = reviewed(brief, run_ship_review.verification_prompt, issue, ROUND_TWO)
 
 	return await run_ship_review_checkpoint.run(
 		issue,
-		'two',
+		checkpoint,
 		[
 			['scoped', tagged_phase(CAUSE.CHECK, scoped_pair)],
 			['provider', async () => await run_phases(provider)],
@@ -390,14 +408,18 @@ async function reviewed_round_two(issue: string): Promise<StepResult> {
 }
 
 // A skip is recorded as decided; a run once it has an outcome (`run-ship-round-two-ledger.ts`).
-async function acted_round_two(issue: string, answer: RoundTwoAnswer): Promise<StepResult> {
+async function acted_round_two(
+	issue: string,
+	answer: RoundTwoAnswer,
+	final: FinalBrief,
+): Promise<StepResult> {
 	if (answer.verdict !== review_round2.REQUIRED_VERDICT) {
 		await run_ship_round_two_ledger.record(issue, answer)
 
 		return skipped(`${answer.verdict}\n${ROUND_TWO_SKIPPED_NOTE}`)
 	}
 
-	const result = await reviewed_round_two(issue)
+	const result = await reviewed_round_two(issue, final)
 
 	await run_ship_round_two_ledger.record(issue, answer, result)
 
@@ -417,11 +439,22 @@ async function execute_round_two_stage(issue: string): Promise<StepResult> {
 
 	note(answer.reason)
 
-	return await acted_round_two(issue, answer)
+	return await acted_round_two(issue, answer, DELTA_FINAL)
+}
+
+// An owed whole-change round is never put to the delta decision, which could skip it.
+async function due_round_two(issue: string): Promise<StepResult> {
+	if (run_step_evidence.read_review(issue) !== 'owed') return await execute_round_two_stage(issue)
+
+	const { ANSWER, FINAL_BRIEF } = run_ship_whole_round
+
+	note(ANSWER.reason)
+
+	return await acted_round_two(issue, ANSWER, FINAL_BRIEF)
 }
 
 async function round_two_stage(issue: string): Promise<StepResult> {
-	return await run_ship_final_review.run(issue, async () => await execute_round_two_stage(issue))
+	return await run_ship_final_review.run(issue, async () => await due_round_two(issue))
 }
 
 const run_ship_review_steps = { review_stage, round_two_stage }

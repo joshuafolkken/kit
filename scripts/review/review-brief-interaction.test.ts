@@ -3,13 +3,14 @@ import { bash_output_cap_reader } from '#scripts/document/bash-output-cap'
 import { scoped_green } from '#scripts/gate/scoped-green'
 import { change_base } from '#scripts/git/change-base'
 import { changed_paths } from '#scripts/git/changed-paths'
+import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { issue_watch_gate } from '#scripts/issue/issue-watch-gate'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
 import { lane_session_broker } from '#scripts/lane/lane-session-broker'
 import { run_ship_review } from '#scripts/run/ship/run-ship-review'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { removed_tests_check } from './removed-tests-check'
-import { review_attest } from './review-attest'
+import { review_attest, type ReviewSlot } from './review-attest'
 import { review_brief } from './review-brief'
 import { review_brief_cli } from './review-brief-cli'
 import { review_brief_paths } from './review-brief-paths'
@@ -22,6 +23,7 @@ import { review_reviewed_tree } from './review-reviewed-tree'
 import { review_round } from './review-round'
 import { review_round_one_skip } from './review-round-one-skip'
 import { review_size } from './review-size'
+import { review_spec_refusal } from './review-spec-refusal'
 import { review_stamps } from './review-stamps'
 import { review_tree } from './review-tree'
 
@@ -32,6 +34,7 @@ const DUE_FILE = 'scripts/run/run-board.ts'
 const OTHER_FILE = 'scripts/gate/scoped-green.ts'
 const COMMIT = 'fedcba9876543210fedcba9876543210fedcba98'
 const OUTPUT_CAP = 30_000
+const FINDINGS_PATH = '/scratch/findings.txt'
 const INTERACTION_FLAG = '--interaction'
 const STALE_REFUSAL = 'issue-updated-after-round-one-sentinel'
 const INTERACTION_HEADING = '## Interaction review'
@@ -61,6 +64,8 @@ function stub_change(paths: ReadonlyArray<string>): void {
 function stub_review(): void {
 	vi.spyOn(scoped_green, 'refusal_for').mockReturnValue(undefined)
 	vi.spyOn(issue_watch_gate, 'review_refusal_here').mockResolvedValue(undefined)
+	// Which update refuses it is `review-spec-refusal.test.ts`'s subject.
+	vi.spyOn(review_spec_refusal, 'interaction_refusal').mockResolvedValue(undefined)
 	vi.spyOn(agent_role_profile, 'warn_of_default').mockReturnValue()
 	vi.spyOn(review_checkout, 'read_checkout').mockResolvedValue({
 		root: '/lanes/4276',
@@ -70,7 +75,7 @@ function stub_review(): void {
 	vi.spyOn(review_attest, 'record_target').mockReturnValue('deadbeefcafef00d')
 	vi.spyOn(lane_session_broker, 'review_paths').mockReturnValue({
 		brief: '/scratch/brief.md',
-		findings: '/scratch/findings.txt',
+		findings: FINDINGS_PATH,
 		log: '/scratch/review.log',
 	})
 	vi.spyOn(bash_output_cap_reader, 'bash_output_cap').mockReturnValue(OUTPUT_CAP)
@@ -277,6 +282,20 @@ describe('review:brief recorded findings', () => {
 		expect(compose).toHaveBeenCalledWith(expect.objectContaining({ fix_round: RECORDED }))
 		expect(resume).toHaveBeenCalledBefore(vi.mocked(review_attest.record_target))
 	})
+
+	it.each<[ReviewSlot, ReadonlyArray<string>]>([
+		['code', []],
+		['interaction', [INTERACTION_FLAG]],
+	])("opens the %s contract on its own slot's findings file", async (slot, argv) => {
+		stub_change([DUE_FILE])
+
+		await expect(review_brief_cli.run_to(argv, vi.fn())).resolves.toBe(0)
+
+		const target = [expect.anything(), expect.any(String), slot, FINDINGS_PATH]
+
+		expect(lane_session_broker.review_paths).toHaveBeenCalledWith(PROJECT_ROOT, slot)
+		expect(review_attest.record_target).toHaveBeenCalledWith(...target)
+	})
 })
 
 describe('review:brief run_to', () => {
@@ -314,10 +333,19 @@ describe('review:brief run_to', () => {
 describe('review:brief --interaction after an issue update', () => {
 	it('refuses, minting no brief, when the update was taken in after round 1 was briefed', async () => {
 		stub_change([DUE_FILE])
-		vi.spyOn(issue_watch_gate, 'review_refusal_here').mockResolvedValue(STALE_REFUSAL)
+		vi.mocked(review_spec_refusal.interaction_refusal).mockResolvedValue(STALE_REFUSAL)
 
 		await expect(review_brief_cli.run([INTERACTION_FLAG])).resolves.toBe(1)
 		expect(console.error).toHaveBeenCalledWith(STALE_REFUSAL)
 		expect(review_attest.record_target).not.toHaveBeenCalled()
+	})
+
+	// joshuafolkken/kit#9267: the owed whole-change round 2 lifts the refusal of a stale round 1.
+	it('mints the brief on a stale round 1 the owed final round will read again', async () => {
+		stub_change([DUE_FILE])
+		vi.mocked(issue_watch_gate.review_refusal_here).mockResolvedValue(STALE_REFUSAL)
+
+		await expect(review_brief_cli.run([INTERACTION_FLAG])).resolves.toBe(0)
+		expect(review_attest.record_target).toHaveBeenCalledOnce()
 	})
 })

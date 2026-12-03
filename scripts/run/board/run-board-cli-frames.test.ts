@@ -180,7 +180,13 @@ describe('run_board_cli.run live board record', () => {
 
 	it('unblocks the process stdout when it draws on the process’s own ports', async () => {
 		const unblock = vi.spyOn(run_board_write_port, 'unblock').mockReturnValue()
-		const guard = { on_exit: vi.fn(), record: vi.fn(), failed: vi.fn(), release: vi.fn() }
+		const guard = {
+			on_exit: vi.fn(),
+			on_stop: vi.fn(),
+			record: vi.fn(),
+			failed: vi.fn(),
+			release: vi.fn(),
+		}
 
 		vi.spyOn(run_board_exit_record, 'start').mockReturnValue(guard)
 		vi.spyOn(run_board_live, 'watch').mockRejectedValue(STOPPED)

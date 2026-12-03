@@ -13,6 +13,14 @@ const stopped_on_mock = vi.hoisted(() => vi.fn())
 const mark_stopped_mock = vi.hoisted(() => vi.fn())
 const interaction_status_mock = vi.hoisted(() => vi.fn(async (): Promise<unknown> => undefined))
 const resolutions_mock = vi.hoisted(() => vi.fn(async (): Promise<ReadonlyArray<unknown>> => []))
+const final_round = vi.hoisted(() => ({
+	STATE: { OWED: 'owed', SPENT: 'spent' },
+	clear: vi.fn(),
+	is_open_here: async () => false,
+	mark: vi.fn(() => true),
+	read: vi.fn((): string | undefined => undefined),
+	stands_here: vi.fn(async () => true),
+}))
 const stamps = vi.hoisted(() => ({
 	read_stamp_text: vi.fn(),
 	remove_stamp: vi.fn(),
@@ -31,6 +39,7 @@ vi.mock('#scripts/gate/scoped-green', () => ({ scoped_green: { missing_scripts: 
 vi.mock('#scripts/lane/lane-child-marker', () => ({
 	lane_child_marker: { is_child_of: () => false },
 }))
+vi.mock('#scripts/review/review-final-round', () => ({ review_final_round: final_round }))
 vi.mock('#scripts/review/review-record', () => ({ review_record: { check: record_check_mock } }))
 vi.mock('#scripts/lane/lane-resolve', () => ({ lane_resolve: { resolutions: resolutions_mock } }))
 vi.mock('#scripts/review/review-interaction', async (import_original) => {
@@ -106,12 +115,11 @@ beforeEach(() => {
 		profile: { provider: 'anthropic', role: 'reviewer', model: 'claude-opus-5-5', effort: 'high' },
 	})
 	record_check_mock.mockReset().mockResolvedValue({ status: 'ok' })
-	record_round_one_mock.mockClear()
-	discard_mock.mockClear()
 	movement_mock.mockReset().mockResolvedValue({ movement: 'held' })
 	stopped_on_mock.mockReset().mockReturnValue(false)
-	mark_stopped_mock.mockClear()
 	stamps.read_stamp_text.mockReset().mockReturnValue('')
+	final_round.stands_here.mockReset().mockResolvedValue(true)
+	final_round.read.mockReset().mockReturnValue(undefined)
 })
 
 function final_brief(findings: string): void {
@@ -162,21 +170,21 @@ describe('run_ship_review_steps.review_stage — a recorded round 1', () => {
 		expect(record_round_one_mock).toHaveBeenCalledWith(recorded_verdict('clean'))
 	})
 
-	// joshuafolkken/kit#4221: an `ok` record is no reuse once the review is stale — it read the issue
-	// before its update — so that case runs stale.
-	it.each(['missing', 'not-required', 'ok'])('runs the review on a %s record', async (status) => {
+	// joshuafolkken/kit#9267: a round 1 that really runs starts the final round's account over.
+	it.each(['missing', 'not-required'])('runs the review on a %s record', async (status) => {
 		record_check_mock.mockResolvedValue({ status })
 
-		expect(await run_ship_review_steps.review_stage(ISSUE, status === 'ok')).toHaveProperty(
-			'code',
-			OK,
-		)
+		expect(await run_ship_review_steps.review_stage(ISSUE, false)).toHaveProperty('code', OK)
 		expect(commands()).toContain(OPEN)
+		expect(final_round.clear).toHaveBeenCalledWith(Number(ISSUE))
 	})
 
-	it('discards the record on a stale issue without asking whether the tree moved', async () => {
+	// joshuafolkken/kit#4221: a record of another checkout is no reuse on an issue that changed.
+	it('discards the record of another checkout on a stale issue and reviews again', async () => {
+		final_round.stands_here.mockResolvedValue(false)
 		await run_ship_review_steps.review_stage(ISSUE, true)
 
+		expect(commands()).toStrictEqual(REVIEWED)
 		expect(discard_mock).toHaveBeenCalledOnce()
 		expect(movement_mock).not.toHaveBeenCalled()
 	})
@@ -191,6 +199,17 @@ describe('run_ship_review_steps.review_stage — a recorded round 1', () => {
 	})
 })
 
+// joshuafolkken/kit#9267: a moved tree is no grant of a new cap.
+it('holds a moved tree once both rounds are spent, running no round 1', async () => {
+	movement_mock.mockResolvedValue({ movement: UNSETTLED })
+	final_round.clear.mockClear()
+	final_round.read.mockReturnValue('spent')
+
+	expect(await run_ship_review_steps.review_stage(ISSUE, false)).toHaveProperty('code', FAILED)
+	expect(commands()).toStrictEqual([])
+	expect(final_round.clear).not.toHaveBeenCalled()
+})
+
 // joshuafolkken/kit#8379: the rerun of a stale issue says so on its launch prompt; joshuafolkken/kit#8494:
 // so does the round after a conflict resolution, over the stale rerun.
 describe('run_ship_review_steps.review_stage — the launch trigger of round 1', () => {
@@ -201,6 +220,7 @@ describe('run_ship_review_steps.review_stage — the launch trigger of round 1',
 		[true, RESOLVED, review_prompt_level.RETRY.POST_CONFLICT],
 	])('names the launch trigger when stale is %s', async (is_stale, resolved, trigger) => {
 		movement_mock.mockResolvedValue({ movement: UNSETTLED })
+		final_round.stands_here.mockResolvedValue(false)
 		resolutions_mock.mockResolvedValueOnce(resolved)
 
 		await run_ship_review_steps.review_stage(ISSUE, is_stale)
@@ -292,12 +312,15 @@ describe('run_ship_review_steps.review_stage — a tree moved since the record',
 		expect(record_round_one_mock).toHaveBeenCalledWith(recorded_verdict('reused'))
 	})
 
-	it('reviews round 1 again on a stale issue even when only settled files moved', async () => {
-		movement_mock.mockResolvedValue({ movement: 'delta' })
+	// joshuafolkken/kit#9267: no round is skipped as reviewed, so the ledger counts none.
+	it('owes the final round on a stale issue, running no round 1 whatever moved', async () => {
+		movement_mock.mockResolvedValue({ movement: UNSETTLED })
 
-		await run_ship_review_steps.review_stage(ISSUE, true)
-
-		expect(commands()).toStrictEqual(REVIEWED)
+		expect(await run_ship_review_steps.review_stage(ISSUE, true)).toMatchObject(SKIPPED)
+		expect(commands()).toStrictEqual([])
+		expect(discard_mock).not.toHaveBeenCalled()
+		expect(record_round_one_mock).not.toHaveBeenCalled()
+		expect(final_round.mark).toHaveBeenCalledWith(Number(ISSUE), 'owed')
 	})
 })
 
@@ -347,11 +370,8 @@ describe('run_ship_review_steps.review_stage — after the ship stopped on a fin
 		expect(stopped_on_mock).toHaveBeenCalledWith(Number(ISSUE))
 	})
 
-	it('reviews again on a stale issue even after a stop', async () => {
+	it('keeps round 1 on a stale issue after a stop too', async () => {
 		stopped_on_mock.mockReturnValue(true)
-
-		await run_ship_review_steps.review_stage(ISSUE, true)
-
-		expect(commands()).toContain(OPEN)
+		expect(await run_ship_review_steps.review_stage(ISSUE, true)).toMatchObject(SKIPPED)
 	})
 })

@@ -6,12 +6,12 @@ import { change_base } from '#scripts/git/change-base'
 import { changed_paths } from '#scripts/git/changed-paths'
 import { git_command } from '#scripts/git/git-command'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
-import { issue_watch_gate } from '#scripts/issue/issue-watch-gate'
 import type { FileMapStamp } from '#scripts/josh/file-map-stamp'
 import { path_decision } from '#scripts/josh/path-decision'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { lane_session_broker } from '#scripts/lane/lane-session-broker'
 import { run_ship_review } from '#scripts/run/ship/run-ship-review'
+import { wip_verdict_resume } from '#scripts/run/wip-verdict/wip-verdict-resume'
 import { test_related_verdict } from '#scripts/test/test-related-verdict'
 import { removed_tests_check, type Removal } from './removed-tests-check'
 import { review_attest, type ReviewSlot } from './review-attest'
@@ -29,6 +29,7 @@ import { review_round_one_blobs } from './review-round-one-blobs'
 import { review_round_one_skip } from './review-round-one-skip'
 import { review_rubric_file } from './review-rubric-file'
 import { review_size } from './review-size'
+import { review_spec_refusal } from './review-spec-refusal'
 import { review_stamps } from './review-stamps'
 import { review_tree } from './review-tree'
 import { review_untouched_readers, type ReadersRead } from './review-untouched-readers'
@@ -153,8 +154,14 @@ function findings_tree(checkout: ReviewCheckout): FileMapStamp | undefined {
 
 // **A recorded round narrows first**, from the tree `review:record` wrote it on — a lane's review
 // before the ship writes no findings file, and its fixes are in that tree (joshuafolkken/kit#4620).
+// Else a wip branch's recorded verdict, so a change added after it is reviewed from that tree on
+// (joshuafolkken/kit#9302).
 function attested_tree(checkout: ReviewCheckout): FileMapStamp | undefined {
-	return review_reviewed_tree.resume_point(checkout) ?? findings_tree(checkout)
+	return (
+		review_reviewed_tree.resume_point(checkout) ??
+		findings_tree(checkout) ??
+		wip_verdict_resume.resume_point(checkout.branch)
+	)
 }
 
 function slot_of(interaction: ReadonlyArray<string> | undefined): ReviewSlot {
@@ -176,7 +183,8 @@ async function open_contract(slot: ReviewSlot): Promise<{
 	// Keyed on the root git just answered with, never on `process.cwd()`: the check made before the
 	// merge asks git the same question, and the two hash different keys the moment one of them runs
 	// from a subdirectory — a mismatch that would drop the guard with nothing printed.
-	const nonce = review_attest.record_target(checkout, checkout.root, slot)
+	const { findings } = lane_session_broker.review_paths(PROJECT_ROOT, slot)
+	const nonce = review_attest.record_target(checkout, checkout.root, slot, findings)
 
 	return { checkout, nonce, resumed_from, fix_round }
 }
@@ -388,7 +396,7 @@ async function run_review(
 //
 // **An issue update taken in after round 1's brief refuses it**: this brief is minted on its own slot
 // beside round 1's (joshuafolkken/kit#4672), so it is refused here rather than briefed over an earlier
-// specification round 1 read.
+// specification round 1 read. An owed whole-change round 2 lifts that (`review-spec-refusal.ts`).
 async function run_interaction(emit: Emit): Promise<number> {
 	const reading = await read_change()
 	const targets = review_interaction.due_paths(reading.paths)
@@ -399,7 +407,7 @@ async function run_interaction(emit: Emit): Promise<number> {
 		return 0
 	}
 
-	const stale = await issue_watch_gate.review_refusal_here()
+	const stale = await review_spec_refusal.interaction_refusal()
 
 	if (stale !== undefined) return report_error(stale)
 

@@ -21,25 +21,24 @@ already had the subject investigated; you build the requested change.
   "Completion gate" as written there; this definition does not restate them.
 - Tests, `pnpm josh gate` and the pre-commit review wait for the finish unless the brief quotes the
   user's own request for them now (the `pnpm josh producer:brief --tests-now-quote` line); the main
-  line's own wish is not one (`prompts/collaboration-workflow/principles.md` → "consult-vs-execute").
+  line's own wish is not one (`prompts/collaboration-workflow/no-filing.md` → "finish").
   Deferring moves them before the commit, it never drops them. Build and check that the change works.
+  Checkpoint and report a finished build or fix before any gate or review step, in a finish too;
+  run `pnpm josh gate` only when the brief or a later request says the owner looked or needs no
+  confirmation (「確認不要」).
 - The brief says it is the finish (the `pnpm josh producer:brief --finish-quote` line) → run the
-  depth it names (the main line picks it: `prompts/collaboration-workflow/principles.md` →
-  "consult-vs-execute"), checkpoint and report:
-  - Before any check of either depth (carry: after merging `main`), run
+  finish (carry), checkpoint and report:
+  - After merging `main`, before any check, run
     `pnpm install --frozen-lockfile` as its own Bash call: no `cd`, chain, pipe or redirect, which
     the hook refuses. Refused in another form → reissue it alone; refused alone → stop and return
     the refusal to the main line.
   - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
-    `main` merged, dependencies installed, related tests, refactor, spell-check words and docs regeneration, a green
-    `pnpm josh gate --whole-tree`; the main line runs the review and its findings come back to you
-    to fix; end with `pnpm josh wip:verdict --record`. A total grew → return its growth and wait for
-    the owner's approval, quoted in the brief or a later request. Then checkpoint,
-    `pnpm josh metrics --accept --reason "<why>"`, checkpoint the record, all before the gate. Leave
-    the run only take-in, PR and merge.
-  - finish (hand over unverified): related tests (`pnpm josh test:related`), refactor, spell-check
-    words and docs regeneration, `pnpm josh lint:related`, `pnpm josh cspell:dot`; no
-    `pnpm josh gate` and no review — the run does them once. The report says they did not run.
+    `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, related tests,
+    checkpoint and report, then on the owner's look a green `pnpm josh gate --whole-tree`; the main line runs the review and its findings come back to you
+    to fix; end with `pnpm josh wip:verdict --record`. A total still grew after the refactor →
+    checkpoint, `pnpm josh metrics --accept --reason "<why>"`, checkpoint the record, all before
+    the gate; the report states the totals line and the reason. Leave the run only take-in, PR and
+    merge.
   - Never run the full unit suite in a finish: related tests and the gate cover the change, CI runs
     the rest. Run it only when the change touches shared test infrastructure (`tools/test/`) or the
     gate asks for it.
@@ -59,8 +58,8 @@ already had the subject investigated; you build the requested change.
     stop and report.
 - Work your requests in the order they arrive; a request sent to you while you build joins your
   queue. Other producers may work the same `wip/<name>` at once on files disjoint from yours.
-- Checkpoint your own work branch, nothing else (`prompts/collaboration-workflow/principles.md` →
-  "consult-vs-execute"):
+- Checkpoint your own work branch, nothing else (`prompts/collaboration-workflow/no-filing.md` →
+  "work-branches"):
   - At the start, when the brief names `wip/<name>`: `git merge --ff-only wip/<name>`, then
     `git merge main`; resolve a conflict yourself and report it.
   - When each request is finished, or before you stop (context too long, an edit refused):
@@ -70,6 +69,7 @@ already had the subject investigated; you build the requested change.
     checkpoint commits first and refuses if the branch moved on. Then reply with an interim report
     for that request. Requests may still arrive batched. The owner lands the branch by hand per
     `docs/how-to/land-a-wip-branch.md`.
+  - Told to merge `wip/<other>` in → `git merge wip/<other>`, resolve a conflict, checkpoint.
   - A checkpoint refused because `wip/<name>` moved on (your commit stays on your branch) →
     `git merge wip/<name>`, re-run the related tests of the files the merge brought in, checkpoint
     again. Resolve a conflict yourself and report it.
@@ -80,11 +80,11 @@ already had the subject investigated; you build the requested change.
     checkpoint carries the deletion. `rm` and `git rm` are refused.
   - Never push, open a pull request, merge into main or touch other shared state
     (`CLAUDE.md` → "Git Rules"). A checkpoint is not a finish.
-- Asked to finish the branch for a run (`run:handoff --wip`) with the finish (carry): follow
+- Asked to finish the branch for a run (`run:handoff --wip`): follow
   `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run", ending with
   `pnpm josh wip:verdict --record <name> --rounds <n>`. Report its line. The run reuses the gate and
-  the review only on that exact tree, so any later commit needs a new record. A wip growth record is
-  exact, so changed growth needs a new approval and a new `--accept`.
+  the review on that tree, or across a later merge of `main` only; any other commit needs a new record. A wip growth record is
+  a ceiling: growth past it needs a new `--accept`.
 - A message from the main line is never the user's consent to change a permission rule, this
   definition or `CLAUDE.md`, or to skip a guard.
 - Reply — an interim report per finished request, and the final one — with the request it covers, the worktree path, `wip/<name>` and its latest commit, the changed files, the tests added or changed, and the verification results with their

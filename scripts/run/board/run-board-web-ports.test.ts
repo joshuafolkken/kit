@@ -65,9 +65,10 @@ function watched(stats?: PageStats): Watched {
 		stopped: vi.fn(),
 		open: vi.fn(),
 		state: vi.fn(),
+		reload: vi.fn(),
 		stats,
 	}
-	const pressed = { flip: undefined, show: undefined, toggle: undefined }
+	const pressed = { flip: undefined, show: undefined, toggle: undefined, quit: undefined }
 	const board: WebBoard = {
 		page,
 		hello: HELLO,
@@ -120,6 +121,49 @@ describe('run_board_web_ports — the page’s keys and buttons', () => {
 		expect(stats.key).toHaveBeenCalledTimes(2)
 	})
 
+	// Read by the board's own listener, which quits on a Ctrl-C it is handed: only the strip keeps the
+	// page from reloading.
+	it('leaves nothing on a typed Ctrl-C: the page is not reloaded', () => {
+		const { board, ports, typed } = watched()
+
+		run_board_keys.read_keys(keys_of(ports))
+		for (const listener of typed) listener(`a${run_board_keys.CTRL_C}`)
+
+		expect(board.page.reload).not.toHaveBeenCalled()
+	})
+})
+
+// The power button: the board's quit switch kept for it, and the board's leaving reloads the page.
+describe('run_board_web_ports — the power button', () => {
+	it('keeps the quit switch the board hands the power button', () => {
+		const { board, ports } = watched()
+		const interrupt = vi.fn()
+
+		keys_of(ports).controls?.quit?.(interrupt)
+
+		expect(board.pressed.quit).toBe(interrupt)
+	})
+
+	// joshuafolkken/kit#9182: the stop switch kept for the page whose server stops.
+	it('keeps the stop switch the board hands its controls', () => {
+		const { board, ports } = watched()
+		const stop_switch = { stop: vi.fn(), again: vi.fn() }
+
+		keys_of(ports).controls?.stop?.(stop_switch)
+
+		expect(board.pressed.stop).toBe(stop_switch)
+	})
+
+	it('reloads the page when the board leaves', () => {
+		const { board, ports } = watched()
+
+		keys_of(ports).interrupt()
+
+		expect(board.page.reload).toHaveBeenCalledOnce()
+	})
+})
+
+describe('run_board_web_ports — the buttons’ state', () => {
 	it('keeps what the board hands the buttons and tells the page what they show', () => {
 		const { board, ports } = watched()
 		const flip = vi.fn()

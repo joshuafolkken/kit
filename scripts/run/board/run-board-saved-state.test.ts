@@ -1,5 +1,6 @@
 import { symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { git_common_directory } from '#scripts/git/git-common-directory'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it, vi, type Mock } from 'vitest'
 import { run_board_fixture } from './run-board-fixture'
@@ -9,6 +10,7 @@ import type { MachineGauges } from './run-board-machine'
 import type { Quotas } from './run-board-quota-read'
 import { run_board_render_fixture } from './run-board-render-fixture'
 import { run_board_saved_state, type Saved, type SavedStore } from './run-board-saved-state'
+import { run_board_span_read } from './run-board-span-read'
 import type { BoardGather } from './run-board-state'
 
 // joshuafolkken/kit#8219: the last round a live board's worker handed over is kept, so the next board
@@ -123,6 +125,43 @@ describe('run_board_saved_state.for_run', () => {
 
 	it('answers none with nothing saved', async () => {
 		await expect(for_run(memory_store(), this_run)).resolves.toBeUndefined()
+	})
+})
+
+const NAMED_REPOSITORY = '/repository/.git'
+
+describe('run_board_saved_state.for_run — the default run check (#9352)', () => {
+	it('reads the run from the repository the one async git read named', async () => {
+		const no_span = await run_board_span_read.span_here(undefined, undefined)
+
+		vi.spyOn(git_common_directory, 'read_repository').mockResolvedValue(NAMED_REPOSITORY)
+
+		const span_here = vi.spyOn(run_board_span_read, 'span_here').mockResolvedValue(no_span)
+
+		await for_run(memory_store(SAVED))
+
+		expect(span_here).toHaveBeenCalledWith(NAMED_REPOSITORY, undefined)
+		vi.restoreAllMocks()
+	})
+})
+
+// joshuafolkken/kit#9216: the worker takes the saved round's run check, which reads every lane record,
+// and posts the round first; the board's own thread reads nothing.
+describe('run_board_saved_state.opening', () => {
+	it("posts the saved round as a worker's first post and seeds the worker from its data", async () => {
+		const opened = await run_board_saved_state.opening(memory_store(SAVED), this_run)
+		const shown = GATHER.display
+
+		expect(opened).toMatchObject({
+			post: { read: { local: undefined }, data: { run_started_ms: START }, display: shown },
+			seed: { data: { run_started_ms: START }, carried: shown?.carried },
+		})
+	})
+
+	it('opens with nothing for a round saved on another run', async () => {
+		await expect(
+			run_board_saved_state.opening(memory_store(SAVED), other_run),
+		).resolves.toBeUndefined()
 	})
 })
 

@@ -77,7 +77,7 @@ function preparation_skip(
 	if (!lane_child_marker.is_child_of(directory, environment)) return 'not-lane-child'
 	if (plan.is_code_only) return 'code-only'
 
-	return is_full_open(plan) ? undefined : 'multiple-slots'
+	return is_full_open(plan) ? undefined : 'carried'
 }
 
 // Whether this open pushes early: due here, and the tree committed for the brief to attest.

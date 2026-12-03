@@ -40,6 +40,11 @@ judgement opts it in, and no unattended pickup takes it
 ([labels](../labels-and-run-states.md#runmanual--a-person-starts-it)). Only the hand-off marks in the environment decide it; a `fullrun new` typed
 into a session directly leaves no mark and is judged as before.
 
+A `new` child handed the unlanded `wip/*` branches `run:handoff --held` names (`JOSH_HANDOFF_HELD_WIP`) creates its
+Issue without `auto-ok`, records it blocked by each branch's taker Issue, then adds the decided
+`auto-ok` back, so no backlog poll sees it opted in and unblocked. A branch no open Issue takes in, or a
+relation that could not be recorded, leaves `auto-ok` off (`issue-held-wip.ts`).
+
 When that child's `run:handoff` into the issue's lane refuses or fails, the child ends: the label is lifted and the filing's `auto-ok`
 decided again without it, so `backlogrun` can take it (`run-handoff-release.ts`).
 

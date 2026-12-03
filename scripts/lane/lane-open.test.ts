@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } 
 import path from 'node:path'
 import { git_gh_pr_auto_merge } from '#scripts/gh/git-gh-pr-auto-merge'
 import { GATE_CACHE_FILES } from '#scripts/josh/josh-command-types'
+import { review_final_round } from '#scripts/review/review-final-round'
 import { run_event_setup } from '#scripts/run/event/run-event-setup'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -108,6 +109,7 @@ beforeEach(lane_seat_fixture.mock_ownership)
 
 beforeEach(() => {
 	vi.spyOn(git_gh_pr_auto_merge, 'pr_list_open_with_head_prefix').mockResolvedValue([])
+	vi.spyOn(review_final_round, 'clear').mockReset().mockReturnValue()
 })
 
 beforeEach(() => {
@@ -133,6 +135,13 @@ it('writes the seat acquired by the shared allocator rather than choosing one in
 	await lane_open.open_lane(ISSUE)
 
 	expect(lane_environment_file(ISSUE)).toContain(`JOSH_LANE_SEAT=${String(RESERVED_SEAT)}`)
+})
+
+// joshuafolkken/kit#9267: the marker a dropped lane left is keyed on the main checkout.
+it('clears the final-round marker of the main checkout for a branch cut anew', async () => {
+	await lane_open.open_lane(ISSUE)
+
+	expect(review_final_round.clear).toHaveBeenCalledWith(Number(ISSUE), REPOSITORY_ROOT)
 })
 
 describe('opening a lane', () => {

@@ -104,7 +104,7 @@ describe('run_review_early_push.prepare', () => {
 	it.each([
 		[CODE_PLAN, {}, 'not-lane-child'],
 		[{ is_code_only: true, slots: ['code'] as const }, LANE, 'code-only'],
-		[{ is_code_only: false, slots: ['interaction'] as const }, LANE, 'multiple-slots'],
+		[{ is_code_only: false, slots: ['interaction'] as const }, LANE, 'carried'],
 	])('records why preparation skips %j', async (plan, environment, reason) => {
 		expect(await run_review_early_push.prepare(plan, environment, LANE_DIRECTORY)).toBe(false)
 		expect(is_tree_dirty).not.toHaveBeenCalled()

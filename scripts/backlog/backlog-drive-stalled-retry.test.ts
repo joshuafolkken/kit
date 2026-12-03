@@ -31,6 +31,7 @@ const REQUIRED_CONTEXT = 'Checks'
 const FOLLOWUP_STOP = { stage: 'followup', cause: 'check' }
 const RETRY_ARGV = ['run:add', String(PARKED), '--retry']
 const FOLLOWUP: Pick<RunEvent, 'stop'> = { stop: FOLLOWUP_STOP }
+const UNATTENDED_BLOCKED = run_stalled.unattended_ship_stop('required check red').short
 const { ADD, PARK } = run_event_stream.EVENT_KIND
 const CARRY = run_carry.fresh_carry('backlogrun', run_carry.owner_of(process.pid), new Date(AT))
 
@@ -231,6 +232,10 @@ describe('backlog_drive_stalled_retry.sweep — parks left for a person (ac-22d3
 		[
 			'a stage with no check',
 			() => mock_stream([park({ stop: { stage: 'review', cause: 'finding' } })]),
+		],
+		[
+			'an unattended ship stop carrying a merge wait’s block (joshuafolkken/kit#9308)',
+			() => mock_stream([park(FOLLOWUP, UNATTENDED_BLOCKED)]),
 		],
 		['the label already gone', () => vi.mocked(run_add_issue.read).mockResolvedValue(issue([]))],
 		[

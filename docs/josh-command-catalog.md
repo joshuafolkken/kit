@@ -82,7 +82,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh observation:record` | `<key> <depth> <where> <what> [--checkout <path>]` | automation | files | Record an observation sighting and answer whether it is now filed |
 | `josh observations:flush` | — | automation | git, network | Commit the observation ledger as a pull request of its own, and merge it |
 | `josh pr` · `josh gp` | `<message>` | developer | network | Create PR only (skip commit and push) |
-| `josh producer:brief` | `<name> [--tests-now-quote <words> \| --finish-quote <words> [--carry]]` | automation | none | Print the standing part of a no-filing producer brief for wip/<name> |
+| `josh producer:brief` | `<name> [--tests-now-quote <words> \| --finish-quote <words>]` | automation | none | Print the standing part of a no-filing producer brief for wip/<name> |
 | `josh review:findings` · `josh rvf` | `[--period <days>]` | developer | files | Count review findings by category from the observation ledger |
 | `josh review:record` | `--issue <N> [--comment \| --interaction] [<category>:<severity>:<file>[ — <reason>] ...] \| --from-slot --issue <N> [--comment \| --interaction] [<n>=<disposition> ...] \| --check [--interaction] --issue <N>` | automation | files, network | Record a review round’s findings, or check a round was recorded |
 | `josh review:stops` · `josh rvs` | `[--period <days>]` | developer | none | List the review findings that stopped a josh ship over a period, by kind, file:line and first sentence |
@@ -247,7 +247,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh run:ending` | `<issue> --output <path> [--repo <owner/repo>]` | automation | network | Classify how a dispatched lane child ended (merged, cut, abandoned, unreadable) |
 | `josh run:entry` | `<issue> [--to <command>] [--adopt]` | automation | git, network, files | Open a run in one call: claim the tree, read the budget, bundle the reads, decide the pre-implementation step |
 | `josh run:event` | `--append <kind> <text> \| --from\|--follow <n> \| --watch [<n>] \| --last` | automation | files | Append to, read or watch the run’s append-only event stream (--append <kind> <text> \| --from\|--follow <n> \| --watch [<n>] \| --last) |
-| `josh run:handoff` | `<keyword> [N\|new ...] --brief-file <path> [--wip <name>] [--again] \| brief-path` | automation | processes, files | Hand a workflow keyword typed in a consultation session to a child on the role profile model |
+| `josh run:handoff` | `<keyword> [N\|new ...] --brief-file <path> [--wip <name>] [--held <name>]... [--again] \| brief-path` | automation | processes, files | Hand a workflow keyword typed in a consultation session to a child on the role profile model |
 | `josh run:handoff-lanes` | — | automation | processes, files, network | Chain a backlogrun hand-off: cost --cut, the lane reading, run:carry --cut, run:board --chat and run:report --handoff, answering under, cut, blocked or capped |
 | `josh run:hold` | `[<issue> [--fullrun \| --prrun \| --halfrun-stop \| --halfrun-round \| --human-review-stop \| --prrun-stop]] \| --adopt <issue>` | automation | files | Claim this working tree for a run, or say which run already holds it |
 | `josh run:liveness` | `<issue> --output <path> [options]` | automation | processes | Say whether a delegated unit is still working, or stopped without reporting |

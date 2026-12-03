@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { deserialize, serialize } from 'node:v8'
+import { git_common_directory } from '#scripts/git/git-common-directory'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { MS_PER_SECOND } from '#scripts/lib/timeouts'
-import { run_carry } from '#scripts/run/carry/run-carry'
 import { z } from 'zod'
-import type { FailedPost, GatherPost } from './run-board-gather-thread'
+import type { FailedPost, GatherPost, Seed } from './run-board-gather-thread'
 import { run_board_span_read } from './run-board-span-read'
 import type { BoardGather } from './run-board-state'
 
@@ -147,7 +147,8 @@ function saver(store: SavedStore, now: () => number): (post: GatherPost | Failed
 // The run drawn here, read without the process table, which the worker's first round takes;
 // it reads the repository the worker's local read reads (run-board-read.ts).
 async function started_here(): Promise<number | undefined> {
-	const repository = await run_carry.repository_directory()
+	const repository = await git_common_directory.read_repository()
+
 	const { span } = await run_board_span_read.span_here(repository, undefined)
 
 	return span?.started_ms
@@ -189,7 +190,30 @@ async function for_run(
 	return reopened(saved.gather)
 }
 
-const run_board_saved_state = { SAVE_EVERY_MS, file_store, for_run, saver }
+// The saved round as a worker's first post, and the seed the worker starts from: the check that the
+// round is this run's reads every lane record, so the worker takes it, never the board's own thread,
+// where it held the first redraw for up to a third of a second (joshuafolkken/kit#9216).
+interface Opening {
+	post: GatherPost
+	seed: Seed
+}
+
+async function opening(
+	store: SavedStore,
+	started: () => Promise<number | undefined> = started_here,
+): Promise<Opening | undefined> {
+	const saved = await for_run(store, started)
+
+	if (saved?.data === undefined) return undefined
+	const { data, display, ...read } = saved
+
+	return {
+		post: { read: { ...read, local: undefined }, data, display },
+		seed: { data, carried: display?.carried },
+	}
+}
+
+const run_board_saved_state = { SAVE_EVERY_MS, file_store, for_run, opening, saver }
 
 export { run_board_saved_state }
 export type { Saved, SavedStore }

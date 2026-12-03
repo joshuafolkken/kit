@@ -1,3 +1,4 @@
+import { epic_blocked_by } from '#scripts/epic/epic-blocked-by'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import {
 	AUTO_OK_LABEL,
@@ -18,6 +19,7 @@ const NOT_NEEDED_BODY = '## 背景\n\n- 種別: 不具合\n- 人の判断: 不�
 const NEEDED_BODY = '## 背景\n\n- 種別: 不具合\n- 人の判断: 要\n'
 const FULLRUN_NEW = 'fullrun new'
 const HANDED_OFF = { JOSH_HANDOFF_CHILD: '1', JOSH_HANDOFF_KEYWORD: FULLRUN_NEW }
+const APPLIED = 'auto-ok: applied'
 
 function handoff(line: string): WorkflowHandoff {
 	return { kind: 'workflow', keyword: 'fullrun', line, brief_file: undefined }
@@ -52,7 +54,7 @@ describe('run_handoff_release.release — a hand-off child whose own filing is r
 
 		expect(remove).toHaveBeenCalledWith(ISSUE, HANDOFF_IMPLEMENTING_LABEL)
 		expect(apply).toHaveBeenCalledWith(ISSUE, AUTO_OK_LABEL)
-		expect(line).toContain('auto-ok: applied')
+		expect(line).toContain(APPLIED)
 	})
 
 	it('lifts only handoff:implementing from an issue a person starts, with no auto-ok', async () => {
@@ -73,6 +75,36 @@ describe('run_handoff_release.release — a hand-off child whose own filing is r
 
 		expect(remove).toHaveBeenCalledOnce()
 		expect(apply).not.toHaveBeenCalled()
+	})
+})
+
+// joshuafolkken/kit#9304: the release re-reads `auto-ok` under the branches the child was handed.
+describe('run_handoff_release.release — a hand-off child holding wip branches', () => {
+	it('withholds auto-ok while a held branch has no taker', async () => {
+		filed([RUN_LANE, HANDOFF_IMPLEMENTING_LABEL])
+		const { remove, apply } = writes()
+		const environment = { ...HANDED_OFF, JOSH_HANDOFF_HELD_WIP: 'wip/orphan' }
+
+		const line = await run_handoff_release.release(handoff(NUMBERED), environment)
+
+		expect(remove).toHaveBeenCalledWith(ISSUE, HANDOFF_IMPLEMENTING_LABEL)
+		expect(apply).not.toHaveBeenCalled()
+		expect(line).toContain('a held wip branch still holds it')
+	})
+
+	it('applies auto-ok once every held branch has its taker recorded', async () => {
+		filed([RUN_LANE, HANDOFF_IMPLEMENTING_LABEL])
+		const { apply } = writes()
+		const record = vi.spyOn(epic_blocked_by, 'record').mockResolvedValue('recorded')
+		const environment = { ...HANDED_OFF, JOSH_HANDOFF_HELD_WIP: 'wip/taken#9200' }
+
+		const line = await run_handoff_release.release(handoff(NUMBERED), environment)
+
+		expect(record).toHaveBeenCalledWith(
+			expect.objectContaining({ issue: ISSUE, prerequisite: '9200' }),
+		)
+		expect(apply).toHaveBeenCalledWith(ISSUE, AUTO_OK_LABEL)
+		expect(line).toContain(APPLIED)
 	})
 })
 

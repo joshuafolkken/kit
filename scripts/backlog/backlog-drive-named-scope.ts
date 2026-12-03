@@ -5,6 +5,7 @@ import { git_gh_command } from '#scripts/gh/git-gh-command'
 import type { OpenIssueData } from '#scripts/git/git-schemas'
 import { lane_plan } from '#scripts/lane/lane-plan'
 import { lane_state, type LaneRecords } from '#scripts/lane/lane-state'
+import { backlog_gate_scope } from './backlog-gate-scope'
 import { backlog_overlap, type Declared } from './backlog-overlap'
 import { backlog_plan_comment, type PoolIssue } from './backlog-plan-comment'
 
@@ -13,6 +14,13 @@ interface NamedScope {
 	repo: string
 	declared: Declared
 	lanes: LaneRecords
+	// The parked issues whose lane still holds their work (`backlog-gate-scope.ts`).
+	parked: ReadonlyArray<number>
+}
+
+interface Holding {
+	declared: Declared
+	parked: ReadonlyArray<number>
 }
 
 // The opted-in listing `lane:plan` reads the bodies from; an unread listing carries none.
@@ -36,13 +44,16 @@ async function declared_among(
 	return await backlog_plan_comment.declared_of(pool, process.cwd())
 }
 
-// The declared paths of the gathered issues, the lanes in flight and the running holders, read from
-// the listing's bodies as `lane:plan` reads them (joshuafolkken/kit#9031), with each holder's plan.
-async function declared_of(numbers: ReadonlyArray<number>, busy: BusyRead): Promise<Declared> {
-	const running = backlog_overlap.running_numbers(busy)
-	const declared = await declared_among([...numbers, ...running], await listed())
+// The declared paths of the gathered issues, the lanes in flight and the holders — running, then
+// parked with an open lane (joshuafolkken/kit#9307) — read from the listing's bodies as `lane:plan`
+// reads them (joshuafolkken/kit#9031), with each holder's plan.
+async function declared_of(numbers: ReadonlyArray<number>, busy: BusyRead): Promise<Holding> {
+	const issues = await listed()
+	const parked = await backlog_gate_scope.parked_holders(issues)
+	const holders = [...backlog_overlap.running_numbers(busy), ...parked]
+	const declared = await declared_among([...numbers, ...holders], issues)
 
-	return lane_plan.with_holder_plans(declared, running, process.cwd())
+	return { declared: lane_plan.with_holder_plans(declared, holders, process.cwd()), parked }
 }
 
 // What the pool's gate reads (`backlog-gate-scope.ts`), for the gathered named issues and the lanes in
@@ -56,10 +67,13 @@ async function read(
 	if (repo === undefined) return undefined
 	const released = await epic_solo_stale.release(await epic_busy.read_repository(repo), repo)
 	if (released.notice !== undefined) console.error(released.notice)
-	const declared = await declared_of([...numbers, ...in_flight.map(Number)], released.read)
+	const { declared, parked } = await declared_of(
+		[...numbers, ...in_flight.map(Number)],
+		released.read,
+	)
 	const lanes = await lane_state.read_states(numbers.map(String))
 
-	return { read: released.read, repo, declared, lanes }
+	return { read: released.read, repo, declared, lanes, parked }
 }
 
 export const backlog_drive_named_scope = { declared_among, listed, read }

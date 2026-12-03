@@ -45,6 +45,8 @@ vi.mock('#scripts/run/ship/run-ship-preflight', () => ({
 
 const load_mock = vi.hoisted(() => vi.fn())
 
+vi.mock('./run-step-evidence', () => ({ run_step_evidence: { read: vi.fn() } }))
+
 vi.mock(import('./run-investigation-record'), async (importOriginal) => {
 	const { run_investigation_record } = await importOriginal()
 

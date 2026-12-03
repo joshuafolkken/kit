@@ -22,7 +22,7 @@ vi.mock('./review-checkout', () => ({
 vi.mock('./review-record', () => ({ review_record: { check: record_mock } }))
 vi.mock('./review-round-reuse', () => ({
 	review_round_reuse: {
-		REUSE: { AGAIN: 'again', DELTA: 'delta', HELD: 'held' },
+		REUSE: { AGAIN: 'again', DELTA: 'delta', HELD: 'held', WHOLE: 'whole' },
 		answer_here: reusable_mock,
 	},
 }))

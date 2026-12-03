@@ -35,6 +35,9 @@ const make_directory = temporary_directory()
 
 const MAX_STEPS = 20
 const NUM_RUNS = 25
+// NUM_RUNS walks each build and dispose a real disk and start a daemon: ~6 s on a quiet machine, 52 s
+// for the file on a loaded CI runner (joshuafolkken/kit#9328), so vitest's 10 s default is too short.
+const TIMEOUT_MS = 120_000
 const CACHE_FILE = '.eslintcache'
 const ABSENT = '<absent>'
 const LINTED_KINDS: ReadonlySet<string> = new Set(['module', 'declaration', 'globals'])
@@ -298,13 +301,17 @@ async function walk_through(choices: ReadonlyArray<readonly [number, number]>): 
 }
 
 describe('reusing an ESLint verdict — the cache guard and the daemon agree with the reference model', () => {
-	it('keeps an entry and a warm daemon only while nothing they read moved', async () => {
-		const steps = { minLength: 1, maxLength: MAX_STEPS, size: 'max' } as const
-		const step = fc.tuple(fc.nat(), fc.nat())
-		const choices = fc.noBias(fc.array(step, steps))
+	it(
+		'keeps an entry and a warm daemon only while nothing they read moved',
+		async () => {
+			const steps = { minLength: 1, maxLength: MAX_STEPS, size: 'max' } as const
+			const step = fc.tuple(fc.nat(), fc.nat())
+			const choices = fc.noBias(fc.array(step, steps))
 
-		await expect(
-			fc.assert(fc.asyncProperty(choices, walk_through), { numRuns: NUM_RUNS }),
-		).resolves.toBeUndefined()
-	})
+			await expect(
+				fc.assert(fc.asyncProperty(choices, walk_through), { numRuns: NUM_RUNS }),
+			).resolves.toBeUndefined()
+		},
+		TIMEOUT_MS,
+	)
 })

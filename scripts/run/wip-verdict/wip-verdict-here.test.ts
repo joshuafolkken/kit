@@ -25,8 +25,16 @@ describe('wip_verdict_here.read_identity', () => {
 		expect(git_spawn.read).toHaveBeenCalledWith(['rev-parse', 'HEAD^{tree}'])
 	})
 
+	it('ac-ed06e700: reads past the ledger lines the first carry left uncommitted', async () => {
+		vi.spyOn(git_command, 'status').mockResolvedValue('?? .josh/observations/9283.md')
+		vi.spyOn(git_spawn, 'read').mockResolvedValue(TREE)
+		vi.spyOn(verification_inputs, 'fingerprint').mockReturnValue('inputs')
+
+		await expect(wip_verdict_here.read_identity(BRANCH)).resolves.toHaveProperty('identity')
+	})
+
 	it('never takes HEAD for the tree of a worktree with uncommitted changes', async () => {
-		vi.spyOn(git_command, 'status').mockResolvedValue('?? new.ts')
+		vi.spyOn(git_command, 'status').mockResolvedValue('?? .josh/observations/9283.md\n?? new.ts')
 		const read = vi.spyOn(git_spawn, 'read')
 
 		await expect(wip_verdict_here.read_identity(BRANCH)).resolves.toStrictEqual({

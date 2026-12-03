@@ -102,6 +102,8 @@ interface OfferInput {
 	lanes?: LaneRecords
 	// The keys of the issues that gave their lane back (`lane-yield.ts`). Absent, none did.
 	yielded?: ReadonlySet<string>
+	// The parked issues whose lane still holds their work; they hold their paths. Absent, none does.
+	parked?: ReadonlyArray<number>
 	// How many standalone rows the cap keeps. Absent, `DISPLAY_LIMIT` — what `backlog:next` prints.
 	limit?: number
 }
@@ -133,7 +135,7 @@ function offer_order(
 // The overlap separation runs before the cap, for the reason the gate does: the cap only ever
 // removes what would otherwise be offered.
 function select(input: OfferInput): SoloSelection {
-	const { read, repo, lanes, yielded } = input
+	const { read, repo, lanes, yielded, parked } = input
 	const ranked = yielded_first(rank(input.candidates, input.pool), yielded ?? new Set())
 	const gated = epic_solo.select(ranked, read, repo)
 	const separated = backlog_overlap.separate(gated, input.declared ?? new Map(), {
@@ -141,6 +143,7 @@ function select(input: OfferInput): SoloSelection {
 		repo,
 		lanes,
 		yielded,
+		parked,
 	})
 
 	return cap(separated, input.standalone, input.limit ?? git_next_issues.DISPLAY_LIMIT)
@@ -151,6 +154,7 @@ interface GateScope {
 	declared: Declared
 	lanes?: LaneRecords
 	yielded?: ReadonlySet<string>
+	parked?: ReadonlyArray<number>
 	// How many standalone rows a planned wave holds — the lane limit; `backlog:next`'s offer ignores
 	// it. Absent, a wave is not capped (joshuafolkken/kit#5300).
 	wave_limit?: number | undefined

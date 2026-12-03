@@ -1,6 +1,7 @@
 import type { FileMapStamp } from '#scripts/josh/file-map-stamp'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { run_ship_review } from '#scripts/run/ship/run-ship-review'
+import { wip_verdict_resume } from '#scripts/run/wip-verdict/wip-verdict-resume'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { review_attest } from './review-attest'
 import { review_brief_cli } from './review-brief-cli'
@@ -31,6 +32,7 @@ beforeEach(() => {
 	vi.spyOn(review_attest, 'is_reviewed_on').mockReturnValue(true)
 	vi.spyOn(stamp_file, 'read_stamp_text').mockReturnValue(undefined)
 	vi.spyOn(run_ship_review, 'is_clean_round_one').mockReturnValue(true)
+	vi.spyOn(wip_verdict_resume, 'resume_point').mockReturnValue(undefined)
 })
 
 afterEach(() => {
@@ -51,10 +53,20 @@ describe('review_brief_cli.attested_tree', () => {
 		expect(review_brief_cli.attested_tree(CHECKOUT)).toBe(BRIEFED)
 	})
 
-	it('narrows from nothing when neither record holds', () => {
+	it('narrows from nothing when no record holds', () => {
 		vi.spyOn(review_reviewed_tree, 'resume_point').mockReturnValue(undefined)
 		vi.spyOn(run_ship_review, 'is_clean_round_one').mockReturnValue(false)
 
 		expect(review_brief_cli.attested_tree(CHECKOUT)).toBeUndefined()
+		expect(wip_verdict_resume.resume_point).toHaveBeenCalledWith(CHECKOUT.branch)
+	})
+
+	// joshuafolkken/kit#9302: a change added after a wip verdict is reviewed from the recorded tree on.
+	it("falls back to the wip branch's recorded verdict", () => {
+		vi.spyOn(review_reviewed_tree, 'resume_point').mockReturnValue(undefined)
+		vi.spyOn(run_ship_review, 'is_clean_round_one').mockReturnValue(false)
+		vi.mocked(wip_verdict_resume.resume_point).mockReturnValue(RECORDED)
+
+		expect(review_brief_cli.attested_tree(CHECKOUT)).toBe(RECORDED)
 	})
 })

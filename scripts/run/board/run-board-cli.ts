@@ -11,13 +11,13 @@ import { run_board_frame_preview } from './run-board-frame-preview'
 import { run_board_frame_store } from './run-board-frame-store'
 import { run_board_gather } from './run-board-gather'
 import { run_board_gather_live } from './run-board-gather-live'
-import { run_board_gather_record } from './run-board-gather-record'
+import { run_board_gather_record, type RecordSetup } from './run-board-gather-record'
 import { run_board_gather_thread } from './run-board-gather-thread'
 import { run_board_heap } from './run-board-heap'
+import { run_board_live } from './run-board-live'
 import { run_board_look, type BoardLook } from './run-board-look'
 import { run_board_open_url } from './run-board-open-url'
 import { run_board_output_hold } from './run-board-output-hold'
-import { run_board_saved_state } from './run-board-saved-state'
 import { run_board_screen } from './run-board-screen'
 import { run_board_sound_option } from './run-board-sound-option'
 import { run_board_sound_player } from './run-board-sound-player'
@@ -25,8 +25,8 @@ import { run_board_sound_prune } from './run-board-sound-prune'
 import type { BoardPorts } from './run-board-state'
 import { run_board_theme, type Theme } from './run-board-theme'
 import { run_board_tick } from './run-board-tick'
+import { run_board_tick_thread } from './run-board-tick-thread'
 import { run_board_timing } from './run-board-timing'
-import { run_board_wire_terminal } from './run-board-wire-terminal'
 import { run_board_write_port } from './run-board-write-port'
 
 // `josh run:board` — a full-screen board of the running `backlogrun`, redrawn once a second, its
@@ -97,39 +97,40 @@ const LIVE_PORTS: Omit<BoardPorts, 'gather'> = {
 	},
 }
 
-// A live board's worker gathers, its heap readable for `--timing` (`run-board-heap.ts`); a single
-// frame gathers where it draws.
-function gather_ports(
-	is_live: boolean,
-	look?: BoardLook,
-): Pick<BoardPorts, 'gather' | 'worker_heap'> {
+type GatherSide = Pick<BoardPorts, 'gather' | 'worker_heap' | 'tick'>
+
+function worker_ports(setup: RecordSetup, is_started: boolean): GatherSide {
+	const remote = run_board_tick_thread.remote(run_board_gather_thread.spawner(setup))
+	const { spawn, heap } = run_board_heap.tracked(remote.spawn)
+	const { started_gatherer, worker_gatherer } = run_board_gather_thread
+	const gather = (is_started ? started_gatherer : worker_gatherer)(spawn)
+
+	return { gather, worker_heap: heap, tick: remote.tick }
+}
+
+// A live board's worker gathers and draws its base (`run-board-tick-thread.ts`, joshuafolkken/kit#9216),
+// and posts first the round the last board on this run saved (`run-board-gather-worker.ts`), its heap
+// readable for `--timing` (`run-board-heap.ts`); a single frame gathers where it draws. A started board's
+// worker starts here, before its screen opens (joshuafolkken/kit#9299); else on its first redraw.
+function gather_ports(is_live: boolean, look?: BoardLook, is_started = false): GatherSide {
 	if (!is_live) {
 		return { gather: run_board_gather.frame_gatherer(run_board_gather_live.ports_of(false)) }
 	}
 
-	const { spawn, heap } = run_board_heap.tracked(
-		run_board_gather_thread.spawner(run_board_gather_record.setup_of(look?.theme, look?.icons)),
-	)
-	const gather = run_board_gather_thread.worker_gatherer(
-		spawn,
-		Date.now,
-		async () => await run_board_saved_state.for_run(run_board_saved_state.file_store()),
-	)
-
-	return { gather, worker_heap: heap }
+	return worker_ports(run_board_gather_record.setup_of(look?.theme, look?.icons), is_started)
 }
 
 // A live board reads and records its frames on its worker thread, so neither stops its spinner, and
 // sounds its cues and the trill (joshuafolkken/kit#8250); a single frame has no spinner to stop, reads
-// where it draws, and stays silent.
-function live_ports(is_live: boolean, look?: BoardLook): BoardPorts {
+// where it draws, and stays silent. `is_started` starts a live board's worker at once (`gather_ports`).
+function live_ports(is_live: boolean, look?: BoardLook, is_started = false): BoardPorts {
 	const cue = is_live ? run_board_sound_player.play_cue : undefined
 	const typing_sound = is_live ? run_board_sound_option.typing_sound_of(look?.theme) : undefined
 
 	// Kept off `LIVE_PORTS`, so the profile that spreads them always reads from scratch.
 	return {
 		...LIVE_PORTS,
-		...gather_ports(is_live, look),
+		...gather_ports(is_live, look, is_started),
 		cue,
 		typing_sound,
 		frames: run_board_frame_store.file_store(),
@@ -200,9 +201,9 @@ async function push_every(minutes: string | undefined, ports: BoardPorts): Promi
 	return SUCCESS_EXIT_CODE
 }
 
-// The ports a test hands in, else the live ones.
+// The ports a test hands in, else the live ones — a live board's worker started at once.
 function ports_for(ports: BoardPorts | undefined, is_live: boolean, look?: BoardLook): BoardPorts {
-	return ports ?? live_ports(is_live, look)
+	return ports ?? live_ports(is_live, look, is_live)
 }
 
 // The ports a board a person sees is drawn through, carrying its icons — a served one's writes, size
@@ -238,6 +239,15 @@ function leaving(
 	}
 }
 
+// The leave registered, and what a clean signal runs before the exit — none on a test's ports.
+function exiting(
+	exits: ExitGuard | undefined,
+	live: BoardPorts,
+	release: () => void,
+): Pick<BoardPorts, 'on_exit' | 'on_stop'> {
+	return { on_exit: leaving(exits, live, release), on_stop: exits?.on_stop }
+}
+
 // A live board on the process's own ports records why it ends (`run-board-exit-record.ts`); one on a
 // test's ports holds no process handler. It says its timing as it leaves its screen: `watch` only ever
 // returns by throwing.
@@ -255,13 +265,10 @@ async function watch(
 		// The sound cache pruned of files long unused, off the draw path; a test's board leaves it be.
 		if (exits !== undefined) run_board_sound_prune.start()
 		const live = drawn_ports(ports, true, look)
-		const board = run_board_timing.timed(
-			{ ...live, on_exit: leaving(exits, live, release) },
-			is_timing,
-		)
+		const board = run_board_timing.timed({ ...live, ...exiting(exits, live, release) }, is_timing)
 
 		await run_board_exit_record.guarded(exits, async () => {
-			await (look.watch ?? run_board_wire_terminal.watch)(board, look.theme, exits?.failed)
+			await (look.watch ?? run_board_live.watch)(board, look.theme, exits?.failed)
 		})
 	} finally {
 		release()
@@ -370,6 +377,6 @@ async function run(given: ReadonlyArray<string>, ports?: BoardPorts): Promise<nu
 	})
 }
 
-const run_board_cli = { DISABLED_NOTICE, LIVE_PORTS, USAGE, leaving, live_ports, run }
+const run_board_cli = { DISABLED_NOTICE, LIVE_PORTS, USAGE, leaving, live_ports, ports_for, run }
 
 export { run_board_cli }

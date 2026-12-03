@@ -1,16 +1,19 @@
 import { check_reuse } from '#scripts/gate/check-reuse'
 import { gate_tree } from '#scripts/gate/gate-tree'
 import { review_attest } from '#scripts/review/review-attest'
+import { review_carried } from '#scripts/review/review-carried'
 import { review_checkout } from '#scripts/review/review-checkout'
 import { review_record } from '#scripts/review/review-record'
 import { review_record_cli } from '#scripts/review/review-record-cli'
 import { review_reviewed_tree } from '#scripts/review/review-reviewed-tree'
 import { review_round_one_blobs } from '#scripts/review/review-round-one-blobs'
 import { review_stamps } from '#scripts/review/review-stamps'
+import { run_ship_body_draft } from '#scripts/run/ship/run-ship-body-draft'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { wip_verdict_carry } from './wip-verdict-carry'
 import { wip_verdict_here } from './wip-verdict-here'
 import { wip_verdict_record, type VerdictRecord } from './wip-verdict-record'
+import { wip_verdict_resume } from './wip-verdict-resume'
 
 const ISSUE = '42'
 const TAKEN_AT = '2026-11-30T00:00:00.000Z'
@@ -33,6 +36,14 @@ function spy_reviewed_stamp(): void {
 	vi.spyOn(review_stamps.reviewed_stamp, 'remove').mockReturnValue()
 }
 
+// The exact record; no newer branch record to cross a merge from, and no draft written to.
+function spy_records(): void {
+	vi.spyOn(wip_verdict_record, 'read').mockReturnValue({ record: RECORD })
+	vi.spyOn(wip_verdict_record, 'latest_for').mockReturnValue(undefined)
+	vi.spyOn(run_ship_body_draft, 'note').mockResolvedValue(true)
+	vi.spyOn(wip_verdict_resume, 'remember').mockReturnValue()
+}
+
 function spy_writers(): void {
 	vi.spyOn(review_record_cli, 'run').mockResolvedValue(0)
 	vi.spyOn(review_reviewed_tree, 'record').mockResolvedValue()
@@ -40,6 +51,8 @@ function spy_writers(): void {
 	vi.spyOn(review_stamps.gate_stamp, 'write').mockReturnValue('')
 	vi.spyOn(check_reuse, 'write_green_labels').mockReturnValue()
 	vi.spyOn(review_attest, 'record_carried').mockReturnValue()
+	vi.spyOn(review_attest, 'drop_code').mockReturnValue()
+	vi.spyOn(review_carried, 'is_lost_carry').mockResolvedValue(false)
 }
 
 beforeEach(() => {
@@ -47,7 +60,7 @@ beforeEach(() => {
 	vi.spyOn(review_checkout, 'read_checkout').mockResolvedValue(CHECKOUT)
 	vi.spyOn(review_attest, 'is_vouched_on').mockReturnValue(false)
 	vi.spyOn(wip_verdict_here, 'read_identity').mockResolvedValue({ identity: IDENTITY })
-	vi.spyOn(wip_verdict_record, 'read').mockReturnValue({ record: RECORD })
+	spy_records()
 	vi.spyOn(review_record, 'check').mockResolvedValue({ status: 'missing', issue: Number(ISSUE) })
 	vi.spyOn(gate_tree, 'read_gate_tree').mockResolvedValue(GATE_TREE)
 	vi.spyOn(review_round_one_blobs, 'capture').mockReturnValue({})
@@ -115,6 +128,26 @@ describe('wip_verdict_carry.carry — a matching tree', () => {
 	})
 })
 
+// A later brief in the lane is looked up by the lane branch, while the record names the wip branch.
+describe('wip_verdict_carry.carry — the lane points at the wip branch it took in', () => {
+	it('remembers the lane branch for the wip branch, on a match', async () => {
+		await wip_verdict_carry.carry(ISSUE, IDENTITY.branch)
+
+		expect(wip_verdict_resume.remember).toHaveBeenCalledExactlyOnceWith(
+			CHECKOUT.branch,
+			IDENTITY.branch,
+		)
+	})
+
+	it('remembers it when nothing is carried, so the brief can still resume', async () => {
+		vi.spyOn(wip_verdict_record, 'read').mockReturnValue({ miss: 'no record' })
+
+		await wip_verdict_carry.carry(ISSUE, IDENTITY.branch)
+
+		expect(wip_verdict_resume.remember).toHaveBeenCalledWith(CHECKOUT.branch, IDENTITY.branch)
+	})
+})
+
 describe('wip_verdict_carry.carry — the reviewed-tree record', () => {
 	it('drops the record an earlier run left before it writes its own', async () => {
 		await wip_verdict_carry.carry(ISSUE, IDENTITY.branch)
@@ -162,6 +195,28 @@ describe('wip_verdict_carry.carry — a code brief an earlier run left', () => {
 		await expect_nothing_carried('wip verdict: not reused — a code brief is already open')
 		expect(review_attest.read_pointer).toHaveBeenCalledWith(CHECKOUT.root)
 		expect(clear).not.toHaveBeenCalled()
+		expect(review_attest.drop_code).not.toHaveBeenCalled()
+	})
+
+	it('carries again the review that brief unmarked, recording nothing on the issue (ac-ed06e700)', async () => {
+		vi.spyOn(review_attest, 'read_pointer').mockReturnValue({ nonce: 'n', taken_at: TAKEN_AT })
+		vi.mocked(review_carried.is_lost_carry).mockResolvedValue(true)
+
+		await wip_verdict_carry.carry(ISSUE, IDENTITY.branch)
+
+		expect(review_carried.is_lost_carry).toHaveBeenCalledWith(CHECKOUT, Number(ISSUE), [FINDING])
+		expect(review_record_cli.run).not.toHaveBeenCalled()
+		expect(console.info).toHaveBeenCalledWith(expect.stringContaining('reused tree'))
+	})
+
+	it('drops the pointer only after the mark (ac-ed06e700)', async () => {
+		vi.spyOn(review_attest, 'read_pointer').mockReturnValue({ nonce: 'n', taken_at: TAKEN_AT })
+		vi.mocked(review_carried.is_lost_carry).mockResolvedValue(true)
+
+		await wip_verdict_carry.carry(ISSUE, IDENTITY.branch)
+
+		expect(review_attest.drop_code).toHaveBeenCalledExactlyOnceWith(CHECKOUT.root)
+		expect(review_attest.drop_code).toHaveBeenCalledAfter(vi.mocked(review_attest.record_carried))
 	})
 })
 

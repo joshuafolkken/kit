@@ -177,11 +177,12 @@ function warm(theme: Theme | undefined, { player, keys }: Warming = {}): void {
 	const desk = desk_of(player)
 
 	for (const file of rendered(theme, keys)) run_board_sound_desk.warmed(desk, file)
+	// Every first showing, cached tracks or not: a ROW or PROGRESS length met later then renders only
+	// what depends on it. Its samples are read from the store, or synthesized and written there, which
+	// a probe notes as a sound to render, as it does a track.
+	THEME_DEFS[theme].score.prime()
 	if (run_board_sound_wav.is_probing()) return
 	desk.player.prepare()
-	// Every first showing, cached tracks or not: a ROW or PROGRESS length met later then renders only
-	// what depends on it. It writes nothing, so it shows no mark of its own.
-	THEME_DEFS[theme].score.prime()
 }
 
 // The theme a board voices, and the last one its own sounds were made ready for.
@@ -274,12 +275,15 @@ function trill_of(
 	}
 }
 
-type ReadyBoard = Pick<BoardPorts, 'sleep' | 'typing_sound' | 'player' | 'write' | 'size'>
+type ReadyBoard = Pick<
+	BoardPorts,
+	'sleep' | 'typing_sound' | 'player' | 'write' | 'write_drawn' | 'size' | 'color_depth'
+>
 
 // The preparing mark written on the entered screen and given time to show: two sleeps, as a browser's
 // sleep resumes on a display frame before that frame is painted.
 async function marked(board: ReadyBoard): Promise<void> {
-	board.write(run_board_preparing.text_of(board.size?.() ?? run_board_preparing.NO_ROOM))
+	run_board_preparing.write_box(board)
 	await board.sleep(0)
 	await board.sleep(0)
 }

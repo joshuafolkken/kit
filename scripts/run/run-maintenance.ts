@@ -9,6 +9,7 @@ import { detached_launch } from './detached-launch'
 
 const LABEL_SCRIPT = 'scripts/run/run-label-main.ts'
 const SWEEP_SCRIPT = 'scripts/run/tidy/run-tidy-main.ts'
+const COLLECT_SCRIPT = 'scripts/run/handoff/run-handoff-collect-main.ts'
 const HOLD_PARENT = 'run:entry › run:hold'
 
 function argv(
@@ -67,6 +68,11 @@ function sweep(): void {
 	background(SWEEP_SCRIPT, [], 'josh-run-sweep-')
 }
 
-const run_maintenance = { label, sweep, unmark_retry }
+// A handed-off fullrun lane has no `backlogrun` parent: this collects its merge once its child is gone.
+function collect_handoff(issue: string): void {
+	background(COLLECT_SCRIPT, [issue], `josh-run-handoff-collect-${issue}-`)
+}
+
+const run_maintenance = { collect_handoff, label, sweep, unmark_retry }
 
 export { run_maintenance }

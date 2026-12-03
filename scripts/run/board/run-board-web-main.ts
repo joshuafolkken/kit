@@ -1,4 +1,5 @@
 import { run_board_live } from './run-board-live'
+import { run_board_screen } from './run-board-screen'
 import type { Theme } from './run-board-theme-defs'
 import { run_board_theme_run } from './run-board-theme-run'
 import { run_board_web_audio } from './run-board-web-audio'
@@ -13,6 +14,7 @@ import {
 	type Change,
 	type Hello,
 	type Pong,
+	type Stop,
 } from './run-board-wire-message'
 import { run_board_wire_names } from './run-board-wire-names'
 
@@ -22,14 +24,18 @@ import { run_board_wire_names } from './run-board-wire-names'
 // page calls `start` once its splash is passed — the gesture that unlocks the audio — and hands its
 // buttons' presses to `press` and its pings to `send`. The socket says `draw` as it opens and nothing
 // more; the board starts on the server's first `hello`, and a socket that closes is opened again a
-// second later, the board drawing its last round meanwhile. A `hello` of another wire version than
+// second later, the board drawing its last round meanwhile. A server that stops cleanly says `stop`
+// first: a themed board plays its ending and holds it, a calm notice over the held frame saying the
+// board comes back by itself, and starts again from its
+// opening on the next `hello`; a board in no theme, or a socket that closes without `stop`, shows the
+// notice instead. A `hello` of another wire version than
 // the bundle's — the server was updated under an open page — stops the page with a notice asking for a
 // reload, and the socket is not opened again.
 
 const RETRY_MS = 1000
 const SOUNDS_WAIT_MS = 1500
 const BOARD_GLOBAL = 'josh_run_board'
-const { DRAW_KIND, HELLO_KIND, PONG_KIND, WIRE_VERSION, is_change, is_said } =
+const { DRAW_KIND, HELLO_KIND, PONG_KIND, STOP_KIND, WIRE_VERSION, is_change, is_said } =
 	run_board_wire_message
 const OUTDATED = 'run:board was updated: reload the page to draw it'
 
@@ -42,6 +48,9 @@ interface Session {
 	is_stopped: boolean
 	// The server speaks another wire version: the page waits for a reload and opens no socket again.
 	is_outdated: boolean
+	// The server stopped cleanly and the board plays its ending, held until the server is back: the
+	// connection's alarm is not shown meanwhile, the calm notice once the ending holds.
+	is_ending: boolean
 }
 
 // A press of the page's buttons (`run-board-serve-controls.ts`).
@@ -62,9 +71,10 @@ const session: Session = {
 	page: undefined,
 	board: undefined,
 	rounds: run_board_web_round.web_round_of(),
-	pressed: { flip: undefined, show: undefined, toggle: undefined },
+	pressed: { flip: undefined, show: undefined, toggle: undefined, quit: undefined },
 	is_stopped: false,
 	is_outdated: false,
+	is_ending: false,
 }
 
 const input = run_board_web_held.held_of()
@@ -117,9 +127,23 @@ async function watched(board: WebBoard, theme: Theme | undefined): Promise<void>
 	}
 }
 
-// The board started on the server's `hello`, once.
+// The server back after a clean stop: the calm notice hidden, and the board, its ending held, starts
+// again from its opening in the page as it is — its socket, keys and sounds kept.
+function resumed(page: Page): void {
+	if (!session.is_ending) return
+	session.is_ending = false
+	page.notice('none')
+	session.pressed.stop?.again()
+}
+
+// The board started on the server's `hello`, once; a later hello after a clean stop opens it again.
 function started(page: Page, hello: Hello): void {
-	if (session.board !== undefined) return
+	if (session.board !== undefined) {
+		resumed(page)
+
+		return
+	}
+
 	const board = { page, hello, rounds: session.rounds, pressed: session.pressed }
 	const theme = run_board_web_store.launch_theme(page.store, hello)
 	const is_sound_on = run_board_web_store.sound_of(page.store, hello)
@@ -164,18 +188,42 @@ function hello_in(page: Page, hello: Hello, bytes: number): void {
 	started(page, hello)
 }
 
-// One message of the server's: its hello, a change, or the answer to a ping.
+// The ending of a clean stop over, its last frame held: the calm notice, unless the server came back
+// while it played.
+function ended(page: Page): void {
+	if (session.is_ending) page.notice('stopped')
+}
+
+// The server stopping cleanly: the board plays its ending and holds it, no alarm shown as the socket
+// closes. A board with no ending — none in no theme, or not started — says the socket closed as a kill.
+function stop_in(page: Page): void {
+	const { stop } = session.pressed
+
+	session.is_ending =
+		stop?.stop(() => {
+			ended(page)
+		}) ?? false
+}
+
+// What the server says beside the rounds: its stop, or the answer to a ping.
+function said_in(page: Page, message: unknown): void {
+	if (is_said<Stop>(message, STOP_KIND)) stop_in(page)
+	if (is_said<Pong>(message, PONG_KIND)) page.stats?.pong(message.at)
+}
+
+// One message of the server's: its hello, a change, its stop, or the answer to a ping.
 function received(page: Page, text: string): void {
 	const message: unknown = JSON.parse(text)
 
 	if (is_said<Hello>(message, HELLO_KIND)) hello_in(page, message, text.length)
 	if (is_change(message)) round_in(page, message, text.length)
-	if (is_said<Pong>(message, PONG_KIND)) page.stats?.pong(message.at)
+	said_in(page, message)
 }
 
-// The connection's notice, unless the board stopped: that one stays until a reload.
+// The connection's alarm, unless the board stopped — that one stays until a reload — or holds the
+// ending of its server's clean stop, whose calm notice stays until the server is back.
 function noticed(page: Page, is_shown: boolean): void {
-	if (!session.is_stopped) page.notice(is_shown)
+	if (!session.is_stopped && !session.is_ending) page.notice(is_shown ? 'lost' : 'none')
 }
 
 function connect(page: Page): void {
@@ -199,11 +247,17 @@ function connect(page: Page): void {
 }
 
 // The page's terminal lays its cells out by the board's measure (`run-board-web-widths.ts`) before the
-// first frame is written to it.
+// first frame is written to it. joshuafolkken/kit#9216: the screen is taken as the splash is passed, its
+// cursor hidden under the board's loading box, so the page reads as the board being read until the first
+// frame, across the socket's retries; the board enters it again as it starts, the same bytes.
 function start(page: Page): void {
 	if (session.page !== undefined) return
 	session.page = page
 	run_board_web_widths.register(page.terminal.unicode)
+	run_board_live.entered(
+		run_board_web_ports.screen_ports_of(page),
+		run_board_screen.screen_of('live'),
+	)
 	connect(page)
 }
 
@@ -218,6 +272,7 @@ function shown(value: string | undefined): void {
 const PRESSES: ReadonlyMap<string, (message: Press) => void> = new Map([
 	['flip', () => session.pressed.flip?.()],
 	['demo', () => session.pressed.toggle?.()],
+	['quit', () => session.pressed.quit?.()],
 	[
 		'theme',
 		(message: Press) => {

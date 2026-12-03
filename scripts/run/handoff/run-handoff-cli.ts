@@ -20,16 +20,19 @@ import {
 } from '#scripts/run/detached-launch'
 import { run_hold, type HoldRead } from '#scripts/run/hold/run-hold'
 import { run_hold_block } from '#scripts/run/hold/run-hold-block'
-import { execa } from 'execa'
+import { run_maintenance } from '#scripts/run/run-maintenance'
 import { run_handoff_args, type WorkflowHandoff } from './run-handoff-args'
+import { run_handoff_backlogrun } from './run-handoff-backlogrun'
 import { run_handoff_brief, type LedgerPorts } from './run-handoff-brief'
 import { run_handoff_final } from './run-handoff-final'
+import { run_handoff_held_wip } from './run-handoff-held-wip'
 import { run_handoff_launch, type BuiltArgv, type HandoffChild } from './run-handoff-launch'
+import { run_handoff_park, type ParkedLabel } from './run-handoff-park'
 import { run_handoff_release } from './run-handoff-release'
 import { run_handoff_started } from './run-handoff-started'
 import { run_handoff_template } from './run-handoff-template'
 import { run_handoff_tree } from './run-handoff-tree'
-import { run_handoff_wip } from './run-handoff-wip'
+import { run_handoff_wip, type WipEnvironment } from './run-handoff-wip'
 
 // `josh run:handoff <keyword> [N|new ...] --brief-file <path>` — hand a workflow keyword typed in a
 // consultation session to a child session on the kit role profile's model, on the main session's own
@@ -42,8 +45,9 @@ const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 // The line `kickoff new …` — `kickoff #N` plans an existing Issue instead.
 const KICKOFF_NEW_LINE = /^kickoff\s+new(?:\s|$)/u
+const CLOSED_NOTE = 'the carry already marks the retrospective as run; nothing is owed'
 const USAGE =
-	'Usage: josh run:handoff kickoff|fullrun|halfrun|prrun [N|new ...] --brief-file <path> [--wip <name>] [--again] | brief-path | retrospective | backlogrun [...]'
+	'Usage: josh run:handoff kickoff|fullrun|halfrun|prrun [N|new ...] --brief-file <path> [--wip <name>] [--held <name>]... [--again] | brief-path | retrospective | backlogrun [...]'
 
 interface HandoffPorts extends LedgerPorts {
 	environment: AgentEnvironment
@@ -54,6 +58,7 @@ interface HandoffPorts extends LedgerPorts {
 	tree_hold: (directory: string) => Promise<HoldRead>
 	branch_at: (directory: string) => Promise<string>
 	lane_directory: (issue: string) => Promise<string | undefined>
+	parked_label: ParkedLabel
 	read_text: (target: string) => string | undefined
 	launch: (request: LaunchRequest) => LaunchResult
 	launch_attached: (
@@ -76,6 +81,9 @@ interface HandoffPorts extends LedgerPorts {
 	resolve_commit: (reference: string) => Promise<string | undefined>
 	// `--wip` on `#N`: writes the adopt row into #N's body; the problem when it could not.
 	write_adopt_row: (issue: string, row: AdoptBranch) => Promise<string | undefined>
+	// `--held`'s unlanded wip branches with their takers, for a `new` line's filing to wait on.
+	held_wip: (handoff: WorkflowHandoff) => Promise<WipEnvironment>
+	collect: (issue: string) => void
 }
 
 interface StartInput {
@@ -108,17 +116,6 @@ function note_to_stderr(note: string): void {
 	console.error(`run:handoff: ${note}`)
 }
 
-// `josh backlogrun` runs as its own command, so it loads its `.env` and owns its output; its CLI module
-// is an entry, never imported (`scripts/build/main-guard-boundary.test.ts`).
-async function josh_backlogrun(argv: ReadonlyArray<string>): Promise<number> {
-	const result = await execa('pnpm', ['josh', 'backlogrun', ...argv], {
-		stdio: 'inherit',
-		reject: false,
-	})
-
-	return result.exitCode ?? FAILURE_EXIT_CODE
-}
-
 const LIVE_PORTS: HandoffPorts = {
 	environment: process.env,
 	cwd: process.cwd(),
@@ -127,6 +124,7 @@ const LIVE_PORTS: HandoffPorts = {
 	tree_hold: run_handoff_tree.tree_hold,
 	branch_at: git_command.branch_at,
 	lane_directory: run_handoff_tree.lane_directory,
+	parked_label: run_handoff_park.parked_label,
 	read_text: (target) => stamp_file.read_stamp_text(target),
 	launch: (request) => detached_launch.launch(request, note_to_stderr),
 	launch_attached: async (request, on_spawn) =>
@@ -137,13 +135,15 @@ const LIVE_PORTS: HandoffPorts = {
 	brief_path: () => run_handoff_brief.brief_path(process.cwd()),
 	read_ledger: (target) => stamp_file.read_stamp_text(target),
 	append_ledger: run_handoff_brief.append_ledger,
-	backlogrun: josh_backlogrun,
+	collect: run_maintenance.collect_handoff,
+	backlogrun: run_handoff_backlogrun.josh_backlogrun,
 	is_retrospective_done: (git_directory) =>
 		run_carry.retrospective_done_of(run_carry.read_carry(run_carry.carry_path(git_directory))),
 	release_filing: run_handoff_release.release,
 	write: (line) => process.stdout.write(`${line}\n`),
 	resolve_commit: run_handoff_wip.resolve_commit,
 	write_adopt_row: run_handoff_wip.write_row,
+	held_wip: async (handoff) => await run_handoff_held_wip.environment_of(handoff),
 }
 
 function refuse(note: string, ports: HandoffPorts): number {
@@ -297,15 +297,18 @@ async function tree_started(input: StartInput, ports: HandoffPorts): Promise<Sta
 }
 
 // A mark already on the record would read as the unit's own close after it ends, so a retrospective
-// no longer owed is refused before any unit starts.
-function is_already_closed(
+// no longer owed is refused before any unit starts. A parked Issue is refused with it
+// (`run-handoff-park.ts`), before `--wip` writes the Issue's adopt row.
+async function start_refusal(
 	handoff: WorkflowHandoff,
 	git_directory: string,
 	ports: HandoffPorts,
-): boolean {
-	if (handoff.keyword !== run_handoff_args.RETROSPECTIVE_KEYWORD) return false
+): Promise<string | undefined> {
+	if (handoff.keyword !== run_handoff_args.RETROSPECTIVE_KEYWORD) {
+		return await run_handoff_park.refusal(handoff, ports.parked_label)
+	}
 
-	return ports.is_retrospective_done(git_directory)
+	return ports.is_retrospective_done(git_directory) ? CLOSED_NOTE : undefined
 }
 
 async function from_input(input: StartInput, ports: HandoffPorts): Promise<number> {
@@ -329,13 +332,14 @@ async function handed(
 
 	if (read.kind === 'problem') return refuse(read.problem, ports)
 
-	if (is_already_closed(handoff, git_directory, ports)) {
-		return refuse('the carry already marks the retrospective as run; nothing is owed', ports)
-	}
+	const refusal = await start_refusal(handoff, git_directory, ports)
+
+	if (refusal !== undefined) return refuse(refusal, ports)
 
 	const wip = await run_handoff_wip.environment_of(handoff, {
 		resolve: ports.resolve_commit,
 		write_row: ports.write_adopt_row,
+		held: async () => await ports.held_wip(handoff),
 	})
 
 	if ('problem' in wip) return refuse(wip.problem, ports)

@@ -17,7 +17,7 @@ File Issues with `pnpm josh issue:file` (it applies the classification labels); 
    In a lane child it runs `lane:plan` on the plan's paths (`timeout` 600000): `docs/josh-commands-backlog.md` → "`josh issue:plan`".
 4. `run:entry` has synchronized the tree; update dependencies only where the `run:prep` report answers
    `latest: required` — `latest-gate.md` is its single source. Load the `dependency-update` skill
-   after an update. **A dispatched lane child skips entry synchronization**; ship syncs before its gate.
+   after an update. **A dispatched lane child merges main at entry only when behind `origin/main`**; ship syncs before its gate.
 5. Implement. The `plan` event `run:board` draws 📝 from is written by code — by `run:entry` for a
    `run:planned` issue, else at the first implementation edit — never by hand; no cut follows the
    plan — a lane child's context is bounded by the threshold-gated implementation cut alone.

@@ -36,6 +36,8 @@ a browser (`run:board --serve`), and later a Mac or phone app.
 - A change → the changed part of the snapshot, in the snapshot's shape; a removed field or row →
   `null`.
 - The client sends nothing in steady state.
+- Adding a message kind (`hello`, change, `pong`, `stop` on a clean stop) is a wire change:
+  `scripts/run/board/run-board-wire-message.ts` (header).
 
 ## One renderer
 

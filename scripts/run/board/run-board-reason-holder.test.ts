@@ -1,8 +1,10 @@
 import type { EpicChild } from '#scripts/epic/epic-graph'
 import {
+	ALREADY_DONE_LABEL,
 	IN_PROGRESS_LABEL,
 	NEEDS_DECISION_LABEL,
 	RUN_LANE_LABEL,
+	RUN_STALLED_LABEL,
 } from '#scripts/issue/issue-labels'
 import { describe, expect, it } from 'vitest'
 import { run_board_labels } from './run-board-labels'
@@ -35,8 +37,14 @@ function child(number: number): EpicChild {
 	return { number, repo: REPO, state: 'OPEN', labels: [RUN_LANE_LABEL], blocked_by: [] }
 }
 
-// What the row `number` says where `HOLDER` carries `labels` and, if given, `status`.
-function reason(number: number, labels: Array<string>, status?: ItemStatus): RowReason | undefined {
+// What the row `number` says where `HOLDER` carries `labels` and, if given, `status`; `open_lanes`
+// names the issues whose lane is open.
+function reason(
+	number: number,
+	labels: Array<string>,
+	status?: ItemStatus,
+	open_lanes: ReadonlyArray<string> = [],
+): RowReason | undefined {
 	const item = child(number)
 	const read: ReasonRead = {
 		plan: {
@@ -45,6 +53,7 @@ function reason(number: number, labels: Array<string>, status?: ItemStatus): Row
 			context: { repo: REPO, titles: new Map(), open_numbers: new Set([ROW, HOLDER]) },
 			labels: new Map([[HOLDER, labels]]),
 			declared: DECLARED,
+			open_lanes,
 		},
 		statuses: new Map(status === undefined ? [] : [[HOLDER, status]]),
 		events: [],
@@ -71,5 +80,27 @@ describe('run_board_reason.reader — a stopped holder that keeps only its in-pr
 
 	it('does not weigh a holder the statuses already read as merged', () => {
 		expect(reason(ROW, STAY, MERGED)).toBeUndefined()
+	})
+})
+
+// joshuafolkken/kit#9307: parking strips `in-progress`, yet a parked issue whose lane is still open
+// holds its declared paths until it resumes or is withdrawn — as `backlog:next` reads it.
+describe('run_board_reason.reader — a parked holder whose lane is still open', () => {
+	const LANE = [String(HOLDER)]
+
+	it('names the parked holder and the path while its lane is open', () => {
+		expect(reason(ROW, [NEEDS_DECISION_LABEL], undefined, LANE)).toStrictEqual(OVERLAP)
+	})
+
+	it('names a stalled holder alike', () => {
+		expect(reason(ROW, [RUN_STALLED_LABEL], undefined, LANE)).toStrictEqual(OVERLAP)
+	})
+
+	it('releases the path once the lane is withdrawn', () => {
+		expect(reason(ROW, [NEEDS_DECISION_LABEL])).toBeUndefined()
+	})
+
+	it('does not weigh an already-done holder, whose work is on the default branch', () => {
+		expect(reason(ROW, [ALREADY_DONE_LABEL], undefined, LANE)).toBeUndefined()
 	})
 })

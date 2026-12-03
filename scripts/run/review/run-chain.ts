@@ -18,8 +18,8 @@ import { run_review } from './run-review'
 // stops at the first stage that exits non-zero and prints the action after a stop there. `run:cut <N>`
 // is never a stage — it is issued alone (`chain-rule.md` → "Run the review-to-merge chain").
 //
-// The review stages are kept apart from `main:merge` so a lane child, which merges main in ship's sync,
-// runs the same list without it (joshuafolkken/kit#5625), and the half after the review is a second
+// The review stages are kept apart from `main:merge` so a lane child, which merges main in ship's sync
+// (and, relaunched behind `origin/main`, in `run:entry`'s, joshuafolkken/kit#9323), runs the same list without it (joshuafolkken/kit#5625), and the half after the review is a second
 // list over the same runner (joshuafolkken/kit#5735).
 
 const SUCCESS_EXIT_CODE = 0
@@ -35,6 +35,9 @@ const RUN_REVIEW = 'run:review'
 const [DERIVE_CHECK = ''] = derive_check.DERIVE_CHECK_ARGV
 
 type NextAction = (issue: string) => string
+
+// The refusal's own destination, never a rerun of the stage it refused (joshuafolkken/kit#9339).
+const HANDOVER_NEXT = `hand over to \`pnpm josh ship --detach --review "<title> #<N>"\` — round 2 is the ship's, and \`run:review\` stays closed (\`chain-rule.md\` step 0)`
 
 // A notice a stage that exited 0 still stops on, with the action after it, read after the stage ends
 // for the issue the run is on; `undefined` lets the run go on. `refusal` names a procedural stop's
@@ -52,6 +55,9 @@ interface ChainStage {
 	argv: ReadonlyArray<string>
 	// The action after a stop here, for the issue the run is on.
 	next: NextAction
+	// The action after a stop that is a lane child's handover to the ship (`HANDOVER_EXIT_CODE`), where
+	// a rerun of this stage cannot pass (joshuafolkken/kit#9339).
+	handed_over?: NextAction
 	hold?: StageHold
 	// Runs alongside the adjacent concurrent stages: it neither writes the tree nor reads what they
 	// write (joshuafolkken/kit#9140).
@@ -174,6 +180,7 @@ function review_stages(
 			argv: [RUN_REVIEW, ...review_args],
 			next: (issue) =>
 				`settle what \`${RUN_REVIEW}\` refused (only where it refused a metrics growth: add \`--accept-metrics "<why>"\`), ${rerun(issue, RUN_REVIEW)}`,
+			handed_over: () => HANDOVER_NEXT,
 		},
 	]
 }
@@ -212,6 +219,12 @@ async function held(stage: ChainStage, issue: string): Promise<ChainStop | undef
 	return stop === undefined ? undefined : { stage, code: SUCCESS_EXIT_CODE, ...stop }
 }
 
+function stop_next(stage: ChainStage, code: number): NextAction {
+	const is_handover = code === run_review.HANDOVER_EXIT_CODE
+
+	return is_handover && stage.handed_over !== undefined ? stage.handed_over : stage.next
+}
+
 // The stage's stdout is printed as it ends; stderr is forwarded as it is written. A stage with no argv
 // runs no command: its hold is the check.
 async function run_stage(
@@ -224,7 +237,10 @@ async function run_stage(
 	const result = await run(stage.argv)
 
 	if (result.out !== '') print(result.out)
-	if (result.code !== SUCCESS_EXIT_CODE) return { stage, code: result.code, next: stage.next }
+
+	if (result.code !== SUCCESS_EXIT_CODE) {
+		return { stage, code: result.code, next: stop_next(stage, result.code) }
+	}
 
 	return await held(stage, issue)
 }
@@ -349,6 +365,7 @@ function done_report(stages: ReadonlyArray<ChainStage>, issue: string): string {
 }
 
 const run_chain = {
+	HANDOVER_NEXT,
 	SUCCESS_EXIT_CODE,
 	done_report,
 	main_line_stages,

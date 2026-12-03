@@ -6,6 +6,7 @@ import { has_label_name, has_parked_label, IN_PROGRESS_LABEL } from '#scripts/is
 import { issue_not_before } from '#scripts/issue/issue-not-before'
 import { issue_observation_gate } from '#scripts/issue/issue-observation-gate'
 import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
+import { issue_run_hold } from '#scripts/issue/issue-run-hold'
 import { issue_sample_gate } from '#scripts/issue/issue-sample-gate'
 import { lane_capacity, type LaneAnswer } from '#scripts/lane/lane-capacity'
 import type { RunCarry } from '#scripts/run/carry/run-carry'
@@ -156,16 +157,29 @@ function labelled_holders(read: ReasonRead): Array<number> {
 		})
 }
 
+// The parked issues whose lane is still open: their work is unfinished, so they hold their declared
+// paths as `backlog:next` reads them (`backlog-gate-scope.ts`, joshuafolkken/kit#9307).
+function parked_holders(read: ReasonRead): Array<number> {
+	const open = new Set(read.plan.open_lanes)
+
+	return parked_labelled(read)
+		.filter((item) => issue_run_hold.is_parked_in_flight(item.labels))
+		.filter((item) => open.has(String(item.number)))
+		.map((item) => item.number)
+}
+
 function pool_of(read: ReasonRead): Pool {
 	const waiting = run_board_layout.waiting_children(read)
 	const running = running_of(read)
 	const candidates = waiting.filter((child) => is_candidate(child, read))
 
-	const labelled = labelled_holders(read)
+	// Parked first, so a path a running issue also declares names the running one, as `backlog:next`'s
+	// `held_claims` does.
+	const holders = [...parked_holders(read), ...running, ...labelled_holders(read)]
 
 	return {
 		running,
-		overlap_holders: [...new Set([...running, ...labelled])],
+		overlap_holders: [...new Set(holders)],
 		withheld: read.plan.withheld ?? new Set(),
 		planning: run_board_planning.planning_of(read, running),
 		solo: epic_solo.queue_of(candidates),
@@ -188,7 +202,7 @@ function paused_of(status: ItemStatus | undefined): RowReason['paused'] {
 	return { since_ms: ended_ms, by: paused_by }
 }
 
-// `📂 4238 … scripts/gate/machine-capacity.ts`: the running, lane-holding or stopped `in-progress` issue holding a path this row declares,
+// `📂 4238 … scripts/gate/machine-capacity.ts`: the running, lane-holding, stopped `in-progress` or parked-with-open-lane issue holding a path this row declares,
 // and the path after the title — with when and by what the holder was paused, where it is.
 function overlap_of(child: EpicChild, read: ReasonRead, pool: Pool): RowReason | undefined {
 	const { declared = new Map(), context } = read.plan

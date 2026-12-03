@@ -44,7 +44,8 @@ function candidates_of(
 
 // **The named issues pass the pool's `run:solo` hold and path-overlap separation**
 // (joshuafolkken/kit#8953): run side by side, a named issue could otherwise start beside a solo holder,
-// an epic child gathered in the same tick, or a lane declaring the same paths. The gate is the pool's
+// an epic child gathered in the same tick, or a lane declaring the same paths — a parked one with its
+// lane open included (joshuafolkken/kit#9307). The gate is the pool's
 // (`backlog-rank.ts` → `select`), without its re-ranking: the typed order is the priority. An
 // unreadable repository admits none, as an unreadable busy listing does.
 async function admitted(
@@ -57,9 +58,9 @@ async function admitted(
 	const children = await gathered_children(gathered)
 	const scope = await backlog_drive_named_scope.read(numbers, [...in_flight, ...gathered])
 	if (children === undefined || scope === undefined) return []
-	const { read, repo, declared, lanes } = scope
+	const { read, repo, declared, lanes, parked } = scope
 	const gated = epic_solo.select(candidates_of(plain, children, repo), read, repo)
-	const separated = backlog_overlap.separate(gated, declared, { read, repo, lanes })
+	const separated = backlog_overlap.separate(gated, declared, { read, repo, lanes, parked })
 
 	return separated.offered.map((child) => child.number).filter((number) => numbers.includes(number))
 }

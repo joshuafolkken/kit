@@ -89,6 +89,19 @@ describe('issue_file_pass.labels_in_one_pass — opt-out provenance', () => {
 	})
 })
 
+describe('issue_file_pass.labels_in_one_pass — a typed handoff:implementing label', () => {
+	it('refuses a filing carrying a hand-off problem and prints it', async () => {
+		const filing = filing_of(CLEAR_BODY, { ...args_of(), handoff_problem: 'drop the label' })
+
+		expect(await issue_file_pass.labels_in_one_pass(filing)).toBeUndefined()
+		expect(printed()).toContain('✖ drop the label')
+	})
+
+	it('returns the labels of a filing without one', async () => {
+		expect(await issue_file_pass.labels_in_one_pass(filing_of(CLEAR_BODY))).toBeDefined()
+	})
+})
+
 // joshuafolkken/kit#8774: a bug filed without a traced origin is shown the candidate merges.
 describe('issue_file_pass.labels_in_one_pass — origin candidates', () => {
 	const listing = 'origin candidates for this body (newest first; …):\n#4201  2026-10-20  Draw'

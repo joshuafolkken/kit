@@ -23,6 +23,10 @@ function viewer(): Seen {
 		send: (text) => {
 			texts.push(text)
 		},
+		send_last: async (text) => {
+			await Promise.resolve()
+			texts.push(text)
+		},
 	}
 }
 
@@ -56,6 +60,26 @@ describe('run_board_serve_wire — the same text to every viewer', () => {
 			is_posted: true,
 			launch: { theme: 'wopr' },
 		})
+	})
+})
+
+// joshuafolkken/kit#9341: a clean stop says `stop` to every viewer still drawing, waited for each.
+describe('run_board_serve_wire — stop', () => {
+	it('says stop to every viewer that joined and not one that left, once each has it', async () => {
+		const { join, leave, stop } = run_board_serve_wire.wired_of(BOARD, undefined)
+		const [left, right, gone] = [viewer(), viewer(), viewer()]
+
+		for (const seen of [left, right, gone]) join(seen)
+		leave(gone)
+		await stop()
+
+		expect(
+			[left, right, gone].map((seen) => seen.texts.map((text) => type_of(text))),
+		).toStrictEqual([['hello', 'stop'], ['hello', 'stop'], ['hello']])
+	})
+
+	it('resolves at once with no viewer', async () => {
+		await expect(run_board_serve_wire.wired_of(BOARD, undefined).stop()).resolves.toBeUndefined()
 	})
 })
 

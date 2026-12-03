@@ -118,7 +118,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// The old themes' options gave way to the theme host's (joshuafolkken/kit#8917), back under 40960.
 	// `run:board --serve` / `--host`, the board drawn in a browser (joshuafolkken/kit#9182), crossed the
 	// 40960 block again: the user approved raising the ceiling for its usage text.
-	{ path: 'docs/josh-commands-board.md', bytes: 45_056 },
+	// Main's page grew past 45056 through joshuafolkken/kit#9304, so #9300's sync met it over the ceiling;
+	// the recorded block is raised to the next multiple, the same value any lane would copy.
+	{ path: 'docs/josh-commands-board.md', bytes: 49_152 },
 	// The `concurrent lanes` table's core-wait columns (joshuafolkken/kit#7550) crossed the 32768 block.
 	// `josh lane:phases` (joshuafolkken/kit#8287) crossed the 36864 block.
 	{ path: 'docs/josh-commands-lane.md', bytes: 45_056 },
@@ -158,13 +160,17 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: 'prompts/collaboration-workflow/issue-template.md', bytes: 24_576 },
 	{ path: 'prompts/collaboration-workflow/lane-instructions.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/measurement.md', bytes: 4096 },
+	{ path: 'prompts/collaboration-workflow/no-filing.md', bytes: 8192 },
 	{ path: 'prompts/collaboration-workflow/operating-rules.md', bytes: 12_288 },
 	{ path: 'prompts/collaboration-workflow/output-bounds.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/overview.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/plan-comment.md', bytes: 4096 },
 	// #7854: concise-reply's hand-back and recommendation lines, durable-rules' guard line.
 	// #9004: concise-reply's close line names when the nothing-left close may be written.
-	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 20_480 },
+	// #9300: the keyword-during-in-flight-work confirmation rule crossed the 20480 block; raised one
+	// block rather than compacting adjacent sentences (owner decision), whose loss it was meant to avoid.
+	// #9305: the no-filing procedure moved to no-filing.md, read when a no-filing request arrives.
+	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 16_384 },
 	{ path: 'prompts/collaboration-workflow/proposal-request.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/report-format.md', bytes: 12_288 },
 	{ path: 'prompts/collaboration-workflow/residency.md', bytes: 8192 },
@@ -199,6 +205,11 @@ function remaining_bytes(recorded_bytes: number, current_bytes: number): number 
 // document's size, so the number to write is `block_ceiling(current)` — a reader raising the ceiling
 // copies it rather than computing it by hand. Two lanes that both cross into the same block copy the
 // same value, so the edit they make merges without conflict.
+// The way out never trims existing sentences to make room (`residency.md` → "at-ceiling").
+const SPLIT_HINT = 'Split a section into a new document read when it is used'
+const NO_TRIM_HINT =
+	'never trim or merge existing sentences to make room (prompts/collaboration-workflow/residency.md → "at-ceiling")'
+
 function over_budget_message(
 	relative_path: string,
 	current_bytes: number,
@@ -209,7 +220,7 @@ function over_budget_message(
 	const next = block_ceiling(current_bytes).toString()
 	const raise_hint = `raise its recorded size to ${next} in scripts/document/document-byte-budget.ts so the reason shows in the PR diff`
 
-	return `${relative_path} is ${current} bytes, over its ${ceiling}-byte ceiling. Shrink the document, or ${raise_hint}.`
+	return `${relative_path} is ${current} bytes, over its ${ceiling}-byte ceiling. ${SPLIT_HINT}, or ${raise_hint}; ${NO_TRIM_HINT}.`
 }
 
 // The failure message the staleness test raises. A recorded ceiling more than a block above the

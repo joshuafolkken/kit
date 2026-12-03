@@ -2,7 +2,7 @@
 
 ## When to use it
 
-A no-filing producer left its work on `wip/<name>` (checkpoints, see `prompts/collaboration-workflow/principles.md` → "consult-vs-execute"), and you, the owner, want to turn it into a merged pull request yourself.
+A no-filing producer left its work on `wip/<name>` (checkpoints, see `prompts/collaboration-workflow/no-filing.md` → "work-branches"), and you, the owner, want to turn it into a merged pull request yourself.
 
 Do not do this in the main checkout (the root). A running `backlogrun` pulls into the root after every merge, so `main` moves under you, and `pnpm josh git` run there switches the root onto the new `<N>-…` branch. Use a work tree of your own.
 
@@ -19,16 +19,17 @@ Do not do this in the main checkout (the root). A running `backlogrun` pulls int
 
 ## Hand the branch to a run
 
-A run that takes the branch in (`run:handoff --wip <name>`) repeats the gate and the review unless a verdict record matches its tree. Make the record only when the finish carries it (`prompts/collaboration-workflow/principles.md` → "consult-vs-execute"): `pnpm josh split:assess` answers `split`. A total that grew — in kit, `pnpm josh metrics --no-startup` (the gate's own metrics check) fails — still carries once the owner approves the growth and it is recorded on the branch (step 2); until then it fails the whole-tree gate. Both checks measure the checkout they run in: run them in the one that holds the branch (the producer's work tree, `HEAD` at the tip of `wip/<name>`), and do not use a result from an unchanged `main`. Otherwise — no `split`, or growth the owner has not approved — hand the branch over unverified, and the run gates and reviews it once. In the producer's work tree:
+A run that takes the branch in (`run:handoff --wip <name>`) repeats the gate and the review unless a verdict record matches its tree. Every finish makes that record (`prompts/collaboration-workflow/no-filing.md` → "finish"). A total that grew — in kit, `pnpm josh metrics --no-startup` (the gate's own metrics check) fails — is recorded on the branch (step 2) and carries. The check measures the checkout it runs in: run it in the one that holds the branch (the producer's work tree, `HEAD` at the tip of `wip/<name>`), and do not use a result from an unchanged `main`. Hand the branch to the run right after the record: a `main` that moves before the take-in (likely while `pnpm josh lane:limit` shows lanes running) is carried only as described below. In the producer's work tree:
 
-1. Merge `main` into the branch and install its dependencies. Fix, refactor, document and checkpoint until nothing is left to change. A run whose `main` has moved since gets another tree.
+1. Merge the session's other `wip/<name>` branches and `main` into the branch, and install its dependencies. Fix, refactor and document until nothing is left to change. A run whose `main` has moved since gets another tree.
    - The install is `pnpm install --frozen-lockfile` as a whole command: a producer's with a `cd`, chain, pipe or redirect is refused. Without it, `test:related`, `metrics` and `build` fail in a fresh work tree.
-2. A total grew (`pnpm josh metrics --totals-only` fails) → get the owner's approval of that growth, quoted in the producer's brief or a later request. Checkpoint, run `pnpm josh metrics --accept --reason "<why>"` and checkpoint the `.josh/metrics-accepted/wip-<name>.json` it writes, before step 3.
-   - That record is exact: any other growth, after a merge of `main` or a review fix too, fails until the owner approves it and a new `--accept` replaces the record.
-   - The run that takes the branch in keeps the file's name; there, a different growth needs a new `--accept` under the issue number. Lane workers still record their own growth.
-3. With `HEAD` at the tip of `wip/<name>` and nothing uncommitted, run `pnpm josh lint:related && pnpm josh test:related`, then `pnpm josh gate --whole-tree`. The gate and the brief both refuse without that pair's records for this tree.
-4. Review that exact tree: `pnpm josh review:brief`, the review, `pnpm josh review:attest`. After a fix, checkpoint it and repeat steps 2 to 4 once, with `pnpm josh review:brief --round 2` as the brief: a bare one is round 1 again, and step 5 takes only the last brief's round. A fix made after the last review leaves no record to make.
-5. Run `pnpm josh wip:verdict --record <name> --rounds <1|2> ["<finding>"...]`, each finding as `review:record` takes it, including the ones the review fixed. It rereads the records of steps 3 and 4 and refuses when one is missing or stale, or when a High or Medium is neither `fixed` nor `false-positive`. The record goes to the shared git directory, so every work tree of this clone reads it.
+2. A total grew (`pnpm josh metrics --totals-only` fails) and step 1 removed what it could → checkpoint, run `pnpm josh metrics --accept --reason "<why>"` and checkpoint the `.josh/metrics-accepted/wip-<name>.json` it writes, before step 4. The finish report states the totals line and the reason.
+   - That record is a ceiling, as an issue's is: growth at or below it passes; growth past it, after a merge of `main` or a review fix too, fails until a new `--accept` raises it.
+   - The run that takes the branch in keeps the file's name; there, growth past it needs a new `--accept` under the issue number. Lane workers still record their own growth.
+3. Run `pnpm josh lint:related && pnpm josh test:related`, checkpoint, report the build and wait for the owner's go. Skip the wait only when the owner said no confirmation is needed (`prompts/collaboration-workflow/no-filing.md` → "finish").
+4. With `HEAD` at the tip of `wip/<name>` and nothing uncommitted, run `pnpm josh gate --whole-tree`. The gate and the brief both refuse without step 3's related-check records for this tree.
+5. Review that exact tree: `pnpm josh review:brief`, the review, `pnpm josh review:attest`. After a fix, checkpoint and report it, and on the owner's go repeat steps 2 to 5 once, with `pnpm josh review:brief --round 2` as the brief: a bare one is round 1 again, and step 6 takes only the last brief's round. A fix made after the last review leaves no record to make.
+6. Run `pnpm josh wip:verdict --record <name> --rounds <1|2> ["<finding>"...]`, each finding as `review:record` takes it, including the ones the review fixed. It rereads the records of steps 4 and 5 and refuses when one is missing or stale, or when a High or Medium is neither `fixed` nor `false-positive`. The record goes to the shared git directory, so every work tree of this clone reads it, together with the base and the file map of its tree.
 
 After taking the branch in, the run compares its own committed tree, verification inputs and branch name with the record, and prints one line:
 
@@ -36,7 +37,15 @@ After taking the branch in, the run compares its own committed tree, verificatio
 - `wip verdict: not reused — <reason>`: another tree, inputs or branch, a missing or broken record, a code brief already open in this work tree, or an issue that already has a review record. It gates and reviews as usual.
 - `wip verdict: nothing to carry`: this work tree already has a carried or attested review.
 
-A change made after the record, a merge of `main` included, leaves nothing for the run to take over. After the run printed `reused`, any change to the files, a move of the base, or an issue update it takes in makes it review again, and only the checks whose inputs did not change are still skipped.
+If an unanswered round-1 code brief replaced a carried review, run `pnpm josh run:entry <N>` again. While the tree and base still match, it carries the review again and leaves the issue's review record as it is.
+
+An entry that resumes a cut carries nothing. After `resume-impl`, run it again. After a pre-gate cut, the process that resumed it runs `pnpm josh run:cut --end` first.
+
+A merge of `main` after the record is carried when the record has a base: the run re-runs only the checks whose inputs the merge touched and prints the skipped ones, and the review stands unless the merge moved a file a reviewed file reads. The skipped checks also go to the pull request body under `## wip verdict`. A record without a base matches only its exact tree. When the review does not stand but the base has not moved, `pnpm josh review:brief` scopes the brief to the change since the recorded tree; a review that fell because a `main` merge moved the base is read as the whole change.
+
+Any other change made after the record leaves nothing for the run to take over. After the run printed `reused`, any change to the files, a move of the base, or an issue update it takes in makes it review again, and only the checks whose inputs did not change are still skipped.
+
+While the reused review stands, `pnpm josh run:chain <N>` and `pnpm josh run:review` open no code brief, only the interaction brief where that review is due.
 
 The independent interaction review, E2E, CI, the attestation check and the pull request's `## 消えたテストの処置` / `## 実機証跡` sections are never skipped.
 

@@ -13,8 +13,9 @@ vi.mock('./review-attest', () => ({
 	review_attest: { check_here: check_mock, refusal_message: () => 'attestation refused' },
 }))
 
-vi.mock('#scripts/issue/issue-watch-gate', () => ({
-	issue_watch_gate: { review_refusal_here: watch_refusal_mock },
+// Which refusal applies is `review-spec-refusal.test.ts`'s subject.
+vi.mock('./review-spec-refusal', () => ({
+	review_spec_refusal: { attest_refusal: watch_refusal_mock },
 }))
 
 const { review_attest_cli } = await import('./review-attest-cli')
