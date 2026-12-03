@@ -21,17 +21,36 @@ function fixture_project(): string {
 	return root
 }
 
+// A browser bundle that reads the files named, as the fixture has no board to build.
+function bundle_of(files: ReadonlyArray<string>): () => Promise<ReadonlyArray<string>> {
+	return async function inputs(): Promise<ReadonlyArray<string>> {
+		return files
+	}
+}
+
 describe('notices_cli.main', () => {
-	it('writes the file, and --check fails only while it is missing or stale', () => {
+	it('writes the file, and --check fails only while it is missing or stale', async () => {
+		const root = fixture_project()
+		const none = bundle_of([])
+
+		expect(await notices_cli.main([notices_cli.CHECK_FLAG], root, none)).toBe(1)
+		expect(await notices_cli.main([], root, none)).toBe(0)
+		expect(await notices_cli.main([notices_cli.CHECK_FLAG], root, none)).toBe(0)
+
+		const text = readFileSync(path.join(root, notices.NOTICES_FILE), 'utf8')
+
+		expect(text).toContain(`a@1.0.0\nLicense: MIT\nListed as: ${notices.REASONS.dependency}\n`)
+		expect(text).toContain(`p@2.0.0\nLicense: ISC\nListed as: ${notices.REASONS.peer}`)
+	})
+
+	it('marks the package of each file the browser bundle reads as sent to the browser', async () => {
 		const root = fixture_project()
 
-		expect(notices_cli.main([notices_cli.CHECK_FLAG], root)).toBe(1)
-		expect(notices_cli.main([], root)).toBe(0)
-		expect(notices_cli.main([notices_cli.CHECK_FLAG], root)).toBe(0)
+		expect(await notices_cli.main([], root, bundle_of(['node_modules/a/index.js']))).toBe(0)
 
 		const text = readFileSync(path.join(root, notices.NOTICES_FILE), 'utf8')
 
 		expect(text).toContain(`a@1.0.0\nLicense: MIT\nListed as: ${notices.REASONS.dependency}`)
-		expect(text).toContain(`p@2.0.0\nLicense: ISC\nListed as: ${notices.REASONS.peer}`)
+		expect(text).toContain(notices.REASONS.browser)
 	})
 })

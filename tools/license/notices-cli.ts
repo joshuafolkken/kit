@@ -4,6 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { file_reader } from '#scripts/lib/read-file'
 import { notices, type Listing } from './notices'
+import { notices_browser } from './notices-browser'
 import { notices_entry } from './notices-entry'
 
 // `josh notices` — write `THIRD-PARTY-NOTICES` at the repository root from the installed packages, or
@@ -43,11 +44,19 @@ function check(root_directory: string, text: string): number {
 	return 1
 }
 
-function main(
+// The installed files the board's browser bundle reads under `root_directory` (`notices-browser.ts`).
+type BundleInputs = (root_directory: string) => Promise<ReadonlyArray<string>>
+
+async function main(
 	argv: ReadonlyArray<string> = process.argv.slice(ARGV_OFFSET),
 	root_directory: string = REPOSITORY_ROOT,
-): number {
-	const listing = notices.gather(root_directory)
+	inputs_of: BundleInputs = notices_browser.bundle_inputs,
+): Promise<number> {
+	const inputs = await inputs_of(root_directory)
+	const listing = notices.gather(
+		root_directory,
+		notices_browser.bundled_keys(root_directory, inputs),
+	)
 	const text = notices.render(listing)
 
 	if (argv.includes(CHECK_FLAG)) return check(root_directory, text)
@@ -57,7 +66,7 @@ function main(
 	return 0
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = main()
+if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = await main()
 
 const notices_cli = { CHECK_FLAG, main }
 

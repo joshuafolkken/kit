@@ -17,7 +17,9 @@ It lists every package installed with kit (its dependencies and theirs) or besid
 (its peer dependencies and theirs), with each package's license and notice files as the package
 ships them. Entries are marked when their code is inlined into `dist/commands` and `dist/hooks`
 (`INLINED_PACKAGES` in `scripts/build/build-hooks.ts`) or sent to the browser by
-`run:board --serve`. An optional dependency kept to one platform is named, not read, so the file
+`run:board --serve`: the packages whose files it serves as installed (`run-board-serve-xterm.ts`),
+and every package esbuild reports as an input of the board's browser bundle, read from an in-memory
+build's metafile (`tools/license/notices-browser.ts`) rather than from the imports. An optional dependency kept to one platform is named, not read, so the file
 is the same on every machine. Dev-only tooling is not listed.
 
 - **`josh latest` regenerates it** in kit, after a successful update, so the file lands in the

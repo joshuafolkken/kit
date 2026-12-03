@@ -13,9 +13,6 @@ import { notices_graph, type Closure, type Installed, type PlatformPackage } fro
 // time and no absolute path, so the file changes only when the dependencies do.
 
 const NOTICES_FILE = 'THIRD-PARTY-NOTICES'
-// The npm packages the served board's browser bundle imports (`build-board-web.ts`); `notices.test.ts`
-// holds this to what esbuild bundles.
-const BROWSER_BUNDLE_PACKAGES: ReadonlyArray<string> = ['string-width']
 // The licenses the owner accepted for a package kit installs or has installed beside it but never
 // ships in a bundle, beyond those it may ship (`SHIPPED_LICENSES`): the decisions are in
 // `docs/maintainers/publishing.md` → "License decisions". `notices.test.ts` fails on any other, so a new
@@ -71,10 +68,9 @@ function read_root(root_directory: string): Root {
 	return ROOT_SCHEMA.parse(JSON.parse(text))
 }
 
-function browser_packages(): Array<string> {
-	const served = run_board_serve_xterm.FILES.map((file) => package_name(file.module))
-
-	return [...new Set([...served, ...BROWSER_BUNDLE_PACKAGES])]
+// The packages whose files the served board sends as they are installed (`run-board-serve-xterm.ts`).
+function served_packages(): Set<string> {
+	return new Set(run_board_serve_xterm.FILES.map((file) => package_name(file.module)))
 }
 
 // The packages those of `names` the manifest depends on reach; `notices.test.ts` holds every shipped
@@ -92,14 +88,16 @@ function reach(root_directory: string, root: Root, names: Iterable<string>): Rea
 	return new Set(notices_graph.walk(root_directory, roots).installed.keys())
 }
 
-function gather_sets(root_directory: string, root: Root): Sets {
+// `bundled` is `name@version` of each package the browser bundle carries (`notices-browser.ts`).
+function gather_sets(root_directory: string, root: Root, bundled: ReadonlySet<string>): Sets {
 	const installed = { ...root.dependencies, ...root.optionalDependencies }
+	const served = reach(root_directory, root, served_packages())
 
 	return {
 		dependency: notices_graph.walk(root_directory, installed),
 		peer: notices_graph.walk(root_directory, { ...root.peerDependencies }),
 		inlined: reach(root_directory, root, INLINED_PACKAGES),
-		browser: reach(root_directory, root, browser_packages()),
+		browser: new Set([...served, ...bundled]),
 	}
 }
 
@@ -129,10 +127,10 @@ function platform_of(sets: Sets): Array<PlatformPackage> {
 	)
 }
 
-// Every package listed, with why, in the file's order.
-function gather(root_directory: string): Listing {
+// Every package listed, with why, in the file's order; `bundled` as `gather_sets` reads it.
+function gather(root_directory: string, bundled: ReadonlySet<string>): Listing {
 	const root = read_root(root_directory)
-	const sets = gather_sets(root_directory, root)
+	const sets = gather_sets(root_directory, root, bundled)
 	const all = new Map([...sets.peer.installed, ...sets.dependency.installed])
 	const entries = [...all.values()].toSorted(by_name_then_version).map((found) => {
 		return { found, reasons: reasons_of(notices_graph.key_of(found.manifest), sets) }
@@ -184,7 +182,6 @@ function render(listing: Listing): string {
 
 const notices = {
 	NOTICES_FILE,
-	BROWSER_BUNDLE_PACKAGES,
 	INSTALLED_LICENSES,
 	REASONS,
 	gather,
