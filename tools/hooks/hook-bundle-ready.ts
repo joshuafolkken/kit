@@ -6,6 +6,7 @@ import { hook_bundle_stamp } from '#scripts/build/hook-bundle-stamp'
 import { error_text } from '#scripts/lib/error-message'
 import { bundle_rebuild_lock } from '#tools/hooks/bundle-rebuild-lock'
 import { hook_bundle_load } from '#tools/hooks/hook-bundle-load'
+import { josh_compile_cache } from '#tools/josh/josh-compile-cache'
 
 // The launch of each of kit's own hook commands in kit's checkout (`scripts/hooks/run-hook.sh`) when
 // the built fast path (`dist/hooks/ready.js`, `hook-bundle-fast.ts`) is absent or finds the bundles
@@ -188,6 +189,7 @@ async function launch(
 		return
 	}
 
+	josh_compile_cache.enable_hooks(PACKAGE_DIR)
 	await hook_bundle_load.run_bundle(bundle, request.hook_arguments)
 }
 

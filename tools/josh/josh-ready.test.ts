@@ -17,7 +17,12 @@ import {
 
 // The launch would otherwise enable Node's compile cache for the test process itself.
 vi.mock(import('./josh-compile-cache'), () => ({
-	josh_compile_cache: { cache_root: vi.fn<(directory: string) => string>(), enable: vi.fn() },
+	josh_compile_cache: {
+		cache_root: vi.fn<(directory: string) => string>(),
+		enable: vi.fn(),
+		enable_hooks: vi.fn(),
+		HOOK_CACHE_NAME: 'kit-hook-compile',
+	},
 }))
 
 const INPUT = 'source.ts'

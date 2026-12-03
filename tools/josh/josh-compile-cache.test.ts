@@ -125,3 +125,22 @@ describe('josh_compile_cache.enable — the other builds’ directories', () => 
 		}).not.toThrow()
 	})
 })
+
+describe('josh_compile_cache.enable — the hooks’ cache', () => {
+	it('keeps one directory per build: the old build’s and a pre-build entry go', async () => {
+		const directory = built_package()
+		const name = josh_compile_cache.HOOK_CACHE_NAME
+		const root = josh_compile_cache.cache_root(directory, name)
+		const stale = [path.join(root, OTHER_BUILD), path.join(root, 'legacy-entry')]
+
+		mkdirSync(stale[0] ?? root, { recursive: true })
+		writeFileSync(stale[1] ?? root, 'compiled')
+		enabled_as(ENABLED)
+		josh_compile_cache.enable(directory, name)
+
+		await vi.waitFor(() => {
+			expect(stale.map((entry) => existsSync(entry))).toStrictEqual([false, false])
+		})
+		expect(path.dirname(enabled_directory())).toBe(root)
+	})
+})
