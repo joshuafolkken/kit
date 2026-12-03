@@ -114,6 +114,8 @@ Fail when a pull request adds any new SonarCloud issue — of any type or severi
 
 The completion notification's `Checks:` list follows the `--notify-message` text in both the Issue comment and the Telegram. A green run with nothing to list adds none; a red run, or a re-run on a merged PR, writes none, so `--notify-message` names the failures by hand.
 
+**No `pull_request` run:** a head GitHub started no `pull_request` run for within 5 minutes, while a required check is absent, ends the wait with `NoRunsError` instead of a timeout. Followup pushes one empty commit to start CI and waits again; a second runless head stops it, and `josh ship` parks that `no-runs` cause at once without spending a relaunch.
+
 **Stage timing:** one `followup stage: <name> <seconds>` row per stage, then `followup stages total:`.
 
 - A failed run prints it up to the stage that threw, named `interrupted`; the `telegram-and-merge`

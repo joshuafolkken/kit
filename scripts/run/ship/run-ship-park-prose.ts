@@ -71,6 +71,22 @@ function ci_infra(reason: string): ParkProse {
 	}
 }
 
+// A head GitHub started no `pull_request` run for, still none after `followup` pushed a new head
+// (joshuafolkken/kit#9360).
+function no_runs(reason: string): ParkProse {
+	if (!is_japanese()) {
+		return {
+			lead: `Parked by the \`josh ship\` supervisor: GitHub started no \`pull_request\` run at \`${reason}\`, even for the empty commit \`followup\` pushed, which a relaunch of the lane child does not clear, so none was started. Resume it once Actions runs the pull request again.`,
+			body: `GitHub started no pull_request run at ${reason}, even for a new head, so the lane child was not relaunched and the issue is parked.`,
+		}
+	}
+
+	return {
+		lead: `\`josh ship\` の監督役が park しました: \`${reason}\` で GitHub が \`pull_request\` の run を開始せず、\`followup\` が push した空コミットでも開始しませんでした。レーン子を再起動しても解消しないため、再起動していません。Actions が pull request を再び実行するようになったら再開してください。`,
+		body: `${reason} で GitHub が新しい head にも pull_request の run を開始しなかったため、レーン子を再起動せずに Issue を park しました。`,
+	}
+}
+
 // A stop of a ship no lane child receives — a `run:handoff` or interactive run whose session ended at the
 // detach — parks at once: nobody is left to read it (joshuafolkken/kit#9308).
 function unattended(reason: string, cause: string): ParkProse {
@@ -95,6 +111,6 @@ function next_step(issue: string): string {
 	return `\`${log}\` で停止を読み、${run_stalled.next_step_ja(issue)}`
 }
 
-const run_ship_park_prose = { cap, ci_infra, next_step, timed_out, unattended }
+const run_ship_park_prose = { cap, ci_infra, next_step, no_runs, timed_out, unattended }
 
 export { run_ship_park_prose }

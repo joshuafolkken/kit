@@ -18,6 +18,7 @@ import {
 	type ReviewDecisionPredicate,
 } from './git-pr-checks-gate'
 import { blocked_cause, missing_context_error } from './git-pr-checks-missing'
+import { git_pr_checks_no_runs, NoRunsError } from './git-pr-checks-no-runs'
 import { parse_pr_state_snapshot, read_string, type PrStateSnapshot } from './git-pr-checks-parse'
 
 const SECONDS_TO_MS = 1000
@@ -207,6 +208,8 @@ async function read_pr_state(
 
 		return { kind: 'read', snapshot }
 	} catch (error) {
+		if (error instanceof NoRunsError) throw error
+
 		return { kind: 'unreadable', cause: error }
 	}
 }
@@ -345,7 +348,9 @@ type SnapshotObserver = (snapshot: PrStateSnapshot) => Promise<void>
 
 // Gated per wait: a poll where the head's checks did not move reuses the last snapshot (#7238).
 function observed_fetcher(observe: SnapshotObserver | undefined): PrStateFetcher {
-	const fetch_gated = git_pr_checks_gate.gate_fetcher(default_fetch_pr_state)
+	const fetch_gated = git_pr_checks_no_runs.guard_fetcher(
+		git_pr_checks_gate.gate_fetcher(default_fetch_pr_state),
+	)
 	if (observe === undefined) return fetch_gated
 
 	return async function fetch_observed(

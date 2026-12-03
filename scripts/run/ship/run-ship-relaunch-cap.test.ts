@@ -259,6 +259,22 @@ describe('run_ship_relaunch_cap — CI-infrastructure reruns spent', () => {
 	})
 })
 
+// joshuafolkken/kit#9360: a head GitHub ran nothing for parks at once and spends no relaunch.
+describe('run_ship_relaunch_cap — no pull_request run', () => {
+	it('leaves its stops out of the count and parks them on their own cause', async () => {
+		const events = [dispatched(ISSUE), ...stops(ISSUE, 6, 'followup', 'no-runs')]
+
+		expect(run_ship_relaunch_cap.stops_since_dispatch(events, ISSUE, MECHANICAL)).toBe(0)
+		expect(await run_ship_relaunch_cap.park_at_once(ISSUE, parked('followup', 'no-runs'))).toBe(
+			true,
+		)
+		expect(String(comment_mock.mock.calls[0]?.[1])).toContain(
+			'GitHub started no `pull_request` run',
+		)
+		expect_park_event('no pull_request run', { stage: 'followup', cause: 'no-runs' })
+	})
+})
+
 // joshuafolkken/kit#9308: a stop no lane child receives parks at once, naming the stage and its cause.
 describe('run_ship_relaunch_cap.park_unattended', () => {
 	it('parks it run:stalled and warns that the detached ship stopped', async () => {

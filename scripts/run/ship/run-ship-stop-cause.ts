@@ -5,6 +5,7 @@ import { gh_retry } from '#scripts/gh/git-gh-retry'
 import { PR_CHECKS_TIMEOUT_MESSAGE } from '#scripts/gh/git-pr-checks'
 import { git_pr_checks_failed } from '#scripts/gh/git-pr-checks-failed'
 import { is_blocked_cause } from '#scripts/gh/git-pr-checks-missing'
+import { git_pr_checks_no_runs } from '#scripts/gh/git-pr-checks-no-runs'
 import { NO_CHECKS_MESSAGE } from '#scripts/gh/git-pr-checks-watch'
 import { git_error } from '#scripts/git/git-error'
 import type { StopRecord } from '#scripts/lane/lane-ledger-schema'
@@ -30,6 +31,9 @@ import { run_ship_stage, type Stage } from './run-ship-stage'
 //
 // **A followup whose CI-infrastructure reruns ran out is its own cause** (joshuafolkken/kit#6848): it
 // stops on `RERUNS_SPENT_MESSAGE`, a relaunch meets the same outage, so it parks at once like a timeout.
+//
+// **A head GitHub started no `pull_request` run for is its own cause** (joshuafolkken/kit#9360): the
+// wait stops on `NoRunsError` after `followup` already pushed one new head, so it parks at once too.
 
 const CAUSE = {
 	FINDING: 'finding',
@@ -40,6 +44,7 @@ const CAUSE = {
 	ATTEST: 'attest',
 	TIMEOUT: 'timeout',
 	CI_INFRA: 'ci-infra',
+	NO_RUNS: 'no-runs',
 } as const
 
 type Cause = (typeof CAUSE)[keyof typeof CAUSE]
@@ -138,11 +143,17 @@ function is_reruns_spent(body: string): boolean {
 	return final_failures(body).some((message) => message.startsWith(RERUNS_SPENT_MESSAGE))
 }
 
-// The cause the stage's own last failure names — no relaunch clears either.
+// A head GitHub ran no `pull_request` run for, still none after `followup` pushed a new one.
+function is_no_runs(body: string): boolean {
+	return final_failures(body).some((message) => git_pr_checks_no_runs.is_no_runs_cause(message))
+}
+
+// The cause the stage's own last failure names — no relaunch clears any of them.
 function ended_cause(body: string): Cause | undefined {
 	if (is_wait_timeout(body)) return CAUSE.TIMEOUT
+	if (is_reruns_spent(body)) return CAUSE.CI_INFRA
 
-	return is_reruns_spent(body) ? CAUSE.CI_INFRA : undefined
+	return is_no_runs(body) ? CAUSE.NO_RUNS : undefined
 }
 
 function is_infra_stop(failed: StoppedOutput): boolean {
@@ -222,15 +233,20 @@ function record_of(issue: number, stage: Stage, failed: StoppedOutput = NO_OUTPU
 	}
 }
 
-// What a merge wait that timed out was still blocked on, as the failure's logged cause names it
-// (`git-pr-checks-missing.ts` → `blocked_cause`) — the park's cause (joshuafolkken/kit#5780).
-function blocked_cause_of(body: string): string | undefined {
-	return final_failures(body).find(is_blocked_cause)
+function is_park_cause(message: string): boolean {
+	return is_blocked_cause(message) || git_pr_checks_no_runs.is_no_runs_cause(message)
 }
 
-const AT_ONCE_CAUSES: ReadonlySet<Cause> = new Set([CAUSE.TIMEOUT, CAUSE.CI_INFRA])
+// What a merge wait that timed out was still blocked on, as the failure's logged cause names it
+// (`git-pr-checks-missing.ts` → `blocked_cause`), or the runless head it stopped on — the park's
+// cause (joshuafolkken/kit#5780, joshuafolkken/kit#9360).
+function blocked_cause_of(body: string): string | undefined {
+	return final_failures(body).find((message) => is_park_cause(message))
+}
 
-// Whether the stop parks at once: no relaunch clears it (joshuafolkken/kit#5775, joshuafolkken/kit#6848).
+const AT_ONCE_CAUSES: ReadonlySet<Cause> = new Set([CAUSE.TIMEOUT, CAUSE.CI_INFRA, CAUSE.NO_RUNS])
+
+// Whether the stop parks at once: no relaunch clears it (joshuafolkken/kit#5775, #6848, #9360).
 function parks_at_once(stage: Stage, failed: StoppedOutput): boolean {
 	return AT_ONCE_CAUSES.has(cause_of(stage, failed))
 }
