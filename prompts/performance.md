@@ -18,6 +18,7 @@
 ## 溜まるもの
 
 - ログ・キャッシュ・保存先・作業ツリーなど溜まるものを作る → 作るときに上限か刈り取りを決める
+- 決めた上限は `scripts/josh/durable-state-root.ts` に宣言する: run-state の記録は `BOUND`、その外の保存先は `OUTSIDE_STORE`
 
 ## 計測と守り
 

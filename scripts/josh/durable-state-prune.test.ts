@@ -6,7 +6,7 @@ import { durable_state_cap } from './durable-state-cap'
 import { durable_state_prune } from './durable-state-prune'
 import { durable_state_root } from './durable-state-root'
 
-// joshuafolkken/kit#4743, #9358, #9375: a record the durable directory would keep for ever is removed
+// joshuafolkken/kit#4743, #9358, #9375, #9388: a record the durable directory would keep for ever is removed
 // once it has not been written for its retention, and a log its owner keeps writing is cut at a size.
 
 const TEST_PREFIX = 'josh-durable-state-prune-test-'
@@ -19,7 +19,7 @@ const {
 	LANE_ENDED,
 	LANE_STATE,
 } = durable_state_root.PREFIX
-const { SHIP_RESULT, WAKE_LOG } = durable_state_root.PREFIX
+const { LANE_PLAN, SHIP_RESULT, WAKE_LOG } = durable_state_root.PREFIX
 const PREFIXES: ReadonlyArray<string> = Object.values(durable_state_root.PREFIX)
 const KEY = '0123456789abcdef'
 const RUNNING_TEXT = '{"state":"running"}'
@@ -132,14 +132,14 @@ describe('durable_state_prune.prune_stale — dispatch logs', () => {
 })
 
 describe('durable_state_prune.prune_stale — what it never removes', () => {
-	it('keeps an unended lane record, a ship result and a state file however old', () => {
+	it('keeps an unended lane record and a state file however old', () => {
 		const directory = directory_of('prune-kept')
-		const kept = [`${LANE_STATE}${KEY}-15.json`, `${SHIP_RESULT}${KEY}.json`, `${CARRY}${KEY}.json`]
+		const kept = [`${LANE_STATE}${KEY}-15.json`, `${CARRY}${KEY}.json`]
 		const targets = kept.map((name) => write_aged(path.join(directory, name), STALE_ENDED_DAYS))
 
 		prune(directory)
 
-		expect(exist(targets)).toStrictEqual([true, true, true])
+		expect(exist(targets)).toStrictEqual([true, true])
 	})
 
 	it('cuts a wake log past the size limit and keeps its previous generation', () => {
@@ -217,6 +217,41 @@ describe('durable_state_prune.prune_stale — ended stamps and hand-off children
 			write_aged(path.join(directory, `${HANDOFF_CHILD}${KEY}-31.json`), STALE_DAYS),
 			write_aged(path.join(directory, `${HANDOFF_CHILD}${KEY}-32.json`), STALE_DAYS),
 			write_aged(path.join(directory, `${HANDOFF_CHILD}${KEY}-33.json`), FRESH_DAYS),
+		]
+
+		prune(directory)
+
+		expect(exist(targets)).toStrictEqual([false, true, true])
+	})
+})
+
+// joshuafolkken/kit#9388: a launched ship's result and a yielded lane's plan had no remover.
+describe('durable_state_prune.prune_stale — ship results and lane plans', () => {
+	it('removes a stale ship result unless its lane is open, and keeps a fresh one', () => {
+		const directory = directory_of('prune-ship-result')
+
+		write_state(directory, '42', 'running', FRESH_DAYS)
+
+		const targets = [
+			write_aged(path.join(directory, `${SHIP_RESULT}41-${KEY}.json`), STALE_DAYS),
+			write_aged(path.join(directory, `${SHIP_RESULT}42-${KEY}.json`), STALE_DAYS),
+			write_aged(path.join(directory, `${SHIP_RESULT}43-${KEY}.json`), FRESH_DAYS),
+		]
+
+		prune(directory)
+
+		expect(exist(targets)).toStrictEqual([false, true, true])
+	})
+
+	it('removes a lane plan past the ended-lane retention unless its lane is open', () => {
+		const directory = directory_of('prune-lane-plan')
+
+		write_state(directory, '52', 'paused', FRESH_DAYS)
+
+		const targets = [
+			write_aged(path.join(directory, `${LANE_PLAN}${KEY}-51.json`), STALE_ENDED_DAYS),
+			write_aged(path.join(directory, `${LANE_PLAN}${KEY}-52.json`), STALE_ENDED_DAYS),
+			write_aged(path.join(directory, `${LANE_PLAN}${KEY}-53.json`), STALE_DAYS),
 		]
 
 		prune(directory)

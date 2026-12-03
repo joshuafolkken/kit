@@ -21,6 +21,11 @@ import { lane_state_record } from '#scripts/lane/lane-state-record'
 // hand-off's child list after two weeks unless its lane is open, so a relaunch
 // still names the workflow it was handed. The board's ended-stamp cache goes after two weeks: a missing
 // one is read again. A record that cannot be read is an open lane: not knowing keeps it.
+//
+// **A ship's result and a lane's plan go the same way** (joshuafolkken/kit#9388): only a failed launch
+// removes its result, and a plan its lane yielded on waits for a next lane that may never come. A result
+// goes after two weeks unwritten — its readers read it while the lane is open, and `run:repair` reads a
+// missing one as a ship that ended — and a plan after 30 days, each kept while its lane is open.
 
 const LOG_RETENTION_DAYS = 14
 const ENDED_LANE_RETENTION_DAYS = 30
@@ -29,9 +34,11 @@ const PRUNED_SUFFIXES = ['.log', '.md', '.tsv'] as const
 const JSON_SUFFIX = '.json'
 const { HANDOFF_CHILD, HANDOFF_LEDGER, LANE_DISPATCH, LANE_ENDED, LANE_STATE, WAKE_LOG } =
 	durable_state_root.PREFIX
+const { LANE_PLAN, SHIP_RESULT } = durable_state_root.PREFIX
 const CAPPED_PREFIXES = [WAKE_LOG, HANDOFF_LEDGER] as const
-// `josh-lane-state-<key>-<issue>.json`, `josh-run-handoff-child-<key>-<issue>.json` and
-// `josh-lane-dispatch-<issue>-<key>.log`.
+// `josh-lane-state-<key>-<issue>.json`, `josh-run-handoff-child-<key>-<issue>.json`,
+// `josh-lane-plan-<key>-<issue>.json`, and `josh-lane-dispatch-<issue>-<key>.log`,
+// `josh-ship-result-<issue>-<key>.json`.
 const TRAILING_ISSUE_PATTERN = /-(\d+)\.json$/u
 const LEADING_ISSUE_PATTERN = /^(\d+)-/u
 const ENDED_STATE = 'ended'
@@ -54,10 +61,10 @@ function trailing_issue(name: string, prefix: string): string | undefined {
 	return TRAILING_ISSUE_PATTERN.exec(name)?.[1]
 }
 
-function dispatch_issue(name: string): string | undefined {
-	if (!name.startsWith(LANE_DISPATCH)) return undefined
+function leading_issue(name: string, prefix: string): string | undefined {
+	if (!name.startsWith(prefix)) return undefined
 
-	return LEADING_ISSUE_PATTERN.exec(name.slice(LANE_DISPATCH.length))?.[1]
+	return LEADING_ISSUE_PATTERN.exec(name.slice(prefix.length))?.[1]
 }
 
 function is_open_record(source: string): boolean {
@@ -86,11 +93,19 @@ function is_open_lane(context: PruneContext, issue: string | undefined): boolean
 }
 
 function keeps_open_dispatch(context: PruneContext, name: string): boolean {
-	return is_open_lane(context, dispatch_issue(name))
+	return is_open_lane(context, leading_issue(name, LANE_DISPATCH))
+}
+
+function keeps_open_ship(context: PruneContext, name: string): boolean {
+	return is_open_lane(context, leading_issue(name, SHIP_RESULT))
 }
 
 function keeps_open_handoff(context: PruneContext, name: string): boolean {
 	return is_open_lane(context, trailing_issue(name, HANDOFF_CHILD))
+}
+
+function keeps_open_plan(context: PruneContext, name: string): boolean {
+	return is_open_lane(context, trailing_issue(name, LANE_PLAN))
 }
 
 function keeps_unended_state(context: PruneContext, name: string): boolean {
@@ -107,6 +122,8 @@ const RECORD_RULES: ReadonlyArray<readonly [string, PruneRule]> = [
 	[LANE_STATE, { days: ENDED_LANE_RETENTION_DAYS, is_kept: keeps_unended_state }],
 	[LANE_ENDED, { days: LOG_RETENTION_DAYS, is_kept: never_kept }],
 	[HANDOFF_CHILD, { days: LOG_RETENTION_DAYS, is_kept: keeps_open_handoff }],
+	[SHIP_RESULT, { days: LOG_RETENTION_DAYS, is_kept: keeps_open_ship }],
+	[LANE_PLAN, { days: ENDED_LANE_RETENTION_DAYS, is_kept: keeps_open_plan }],
 ]
 
 function rule_of(name: string, prefixes: ReadonlyArray<string>): PruneRule | undefined {

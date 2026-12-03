@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it } from 'vitest'
@@ -11,6 +12,7 @@ const SLOW_MS = 2_821_510
 const CLAIM_WEIGHT = 4
 const FLAG_WORKERS = 4
 const DIRECTORY_PREFIX = 'unit-run-record-'
+const HISTORY_NAME = 'runs.jsonl'
 
 const make_directory = temporary_directory()
 
@@ -125,11 +127,26 @@ describe('unit_run_record.record_line — one line per whole-suite run', () => {
 
 describe('unit_run_record.remember and recent_median — the recent history', () => {
 	it('reads the median of the remembered durations', () => {
-		const target = path.join(make_directory(DIRECTORY_PREFIX), 'runs.jsonl')
+		const target = path.join(make_directory(DIRECTORY_PREFIX), HISTORY_NAME)
 
 		for (const duration of [900, 1000, 5000]) unit_run_record.remember(target, duration)
 
 		expect(unit_run_record.recent_median(target)).toBe(1000)
+	})
+
+	// joshuafolkken/kit#9388: the history was declared bounded by its writer while the writer only appended.
+	it('keeps the file to the last runs the median reads however many are written', () => {
+		const target = path.join(make_directory(DIRECTORY_PREFIX), HISTORY_NAME)
+		const written = unit_run_record.HISTORY_RUNS * 2
+
+		for (let run = 1; run <= written; run += 1) unit_run_record.remember(target, run)
+
+		const lines = readFileSync(target, 'utf8').split('\n').filter(Boolean)
+
+		expect(lines).toHaveLength(unit_run_record.HISTORY_RUNS)
+		expect(unit_run_record.recent_median(target)).toBe(
+			(written + unit_run_record.HISTORY_RUNS + 1) / 2,
+		)
 	})
 
 	it('has no median when the history is absent', () => {
