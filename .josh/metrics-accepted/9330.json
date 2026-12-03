@@ -1,8 +1,8 @@
 {
 	"reason": "Japanese verdict word list, its tests and one rubric sentence on leading words (#9330)",
-	"date": "2026-12-02",
+	"date": "2026-12-03",
 	"growth": {
-		"scripts.code_lines": 19,
+		"scripts.code_lines": 23,
 		"rules.lines": 1,
 		"ai_cost.on_demand_bytes": 105,
 		"prose.long_paragraphs": 1

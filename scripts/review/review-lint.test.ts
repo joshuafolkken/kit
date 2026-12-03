@@ -152,6 +152,10 @@ describe('review_lint.lint_review — a Japanese verdict', () => {
 		expect(reports({ bug: ['指摘なし — 問題は見つからなかった'] }, WITHOUT_TRACE)).toBe(true)
 	})
 
+	it('is reported with no trace when a particle follows the verdict word', () => {
+		expect(reports({ bug: ['指摘なしです。問題は見つからなかった'] }, WITHOUT_TRACE)).toBe(true)
+	})
+
 	it('is accepted on category 1 when it carries a trace', () => {
 		const bug = ['指摘なし — Traced 空の配列 → `[]` — confirmed because ループが回らない']
 

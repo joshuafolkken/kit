@@ -21,11 +21,17 @@ const RESOLUTION = /\bresolved\b/u
 const NO_ISSUES_WORDS = ['No issues', '指摘なし']
 const VERDICT_WORDS = ['Traced', 'None', ...NO_ISSUES_WORDS]
 
-// A word, not the start of a longer one: `None` is a verdict, `Nonexistent …` is a finding.
+// A word, not the start of a longer one: `None` is a verdict, `Nonexistent …` is a finding. Japanese
+// has no spaces, so a word ending in a non-ASCII character takes no end boundary.
 const WORD_CHAR = String.raw`[\p{L}\p{N}_]`
+const ASCII_END = /\w$/u
+
+function word_pattern(word: string): string {
+	return ASCII_END.test(word) ? `${word}(?!${WORD_CHAR})` : word
+}
 
 function words_pattern(words: ReadonlyArray<string>): string {
-	return `(?<!${WORD_CHAR})(?:${words.join('|')})(?!${WORD_CHAR})`
+	return `(?<!${WORD_CHAR})(?:${words.map((word) => word_pattern(word)).join('|')})`
 }
 
 // An item that is a trace, a `No issues` proof or an empty section's `None` is the verdict, not a finding.
