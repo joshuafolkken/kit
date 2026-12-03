@@ -25,7 +25,7 @@ const DECLARE = 'このセッションは起票せずに'
 // `wa` declares too — on 2026-11-28 it recorded nothing and the producer was refused. No other
 // spelling is read. The plain "do not file" ending declares too (joshuafolkken/kit#9382), but not
 // when it opens a question about which way is better.
-const DECLARED = /このセッション(?:は|では)起票(?:せずに|しない(?!方))/u
+const DECLARED = /このセッション(?:は|では)起票(?:せずに|しない(?!方|ほう))/u
 const END = '起票せずにモードを終了'
 // The progress rule while declared; `session-language-cli.ts` prints it in place of the board rule.
 const PROGRESS_RULE =
