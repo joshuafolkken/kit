@@ -5,9 +5,10 @@ import { import_closure, SCRIPTS_DIR } from './import-closure-fixture'
 
 // A start path loads only what it uses (`prompts/performance.md`, its start-path section): no module a start path
 // statically imports may import a heavy package — a compiler or a toolchain whose load alone costs a
-// start more than the rest of its graph. `typescript` reached the board's start through the gate's
-// input fingerprint (`scripts/gate/verification-inputs.ts` → `eslint/config-fingerprint.js`) until the
-// constants the board needed moved to light modules. The walk is the static value-import closure
+// start more than the rest of its graph. `typescript` reached the board's start and three hooks through
+// the gate's input fingerprint (`scripts/gate/verification-inputs.ts` → `eslint/config-fingerprint.js`)
+// until the constants the board needed moved to light modules and the fingerprint loaded the compiler
+// only when it computes one (joshuafolkken/kit#9376). The walk is the static value-import closure
 // (`scripts/lib/import-closure.ts`); a dynamic `import()` is followed only where a start runs it at once,
 // by naming its module as an entry of that start.
 
@@ -21,16 +22,10 @@ const HEAVY_PACKAGES: ReadonlySet<string> = new Set([
 	'typescript-eslint',
 	'vitest',
 ])
-// Hook entries that reach `typescript` today through the lint and review family, left out of this guard
-// as known debt until their chains are cut.
-const HEAVY_HOOKS: ReadonlySet<string> = new Set([
-	'codex-hook-adapter',
-	'format-edited',
-	'stop-guard',
+const HOOK_STARTS = HOOK_BUNDLES.map((bundle): [string, Array<string>] => [
+	`the ${bundle.out} hook`,
+	[bundle.source],
 ])
-const HOOK_STARTS = HOOK_BUNDLES.filter((bundle) => !HEAVY_HOOKS.has(bundle.out)).map(
-	(bundle): [string, Array<string>] => [`the ${bundle.out} hook`, [bundle.source]],
-)
 // Each start path and the modules it loads at once: the board's worker loads its rounds' module by a
 // dynamic import as soon as it starts.
 const START_PATHS: ReadonlyArray<[string, Array<string>]> = [
@@ -70,9 +65,11 @@ describe('start path weight', () => {
 		).toStrictEqual([])
 	})
 
-	it('finds typescript behind the gate inputs, through the ESLint configuration', () => {
-		expect(heavy_chains(['scripts/gate/verification-inputs.ts'])).toContain(
-			'scripts/gate/verification-inputs.ts → eslint/config-fingerprint.js → typescript',
-		)
+	it('finds a heavy package a module imports statically', () => {
+		expect(heavy_chains(['eslint/base.js'])).toContain('eslint/base.js → typescript-eslint')
+	})
+
+	it('leaves typescript out of the gate inputs, whose fingerprint loads it on use', () => {
+		expect(heavy_chains(['scripts/gate/verification-inputs.ts'])).toStrictEqual([])
 	})
 })

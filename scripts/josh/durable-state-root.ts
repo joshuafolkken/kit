@@ -59,6 +59,8 @@ const PREFIX = {
 // past a retention (`durable-state-prune.ts`; the lane ledger by `run:tidy`'s rotation and archive trim);
 // `size`: cut in place past a limit (`durable-state-cap.ts`); `count`: its writer keeps the last N
 // entries; `owner`: removed by the command that ends it; `single`: one per repository, overwritten.
+// A `count` or `owner` entry names the test that pins its writer or owner in `durable-state-root.test.ts`
+// (joshuafolkken/kit#9388); a store outside this directory is declared in `OUTSIDE_STORE` below.
 type Bound = 'age' | 'count' | 'owner' | 'single' | 'size'
 
 const BOUND: Readonly<Record<keyof typeof PREFIX, Bound>> = {
@@ -75,20 +77,57 @@ const BOUND: Readonly<Record<keyof typeof PREFIX, Bound>> = {
 	HANDOFF_LEDGER: 'size',
 	HANDOFF_CHILD: 'age',
 	SHIP_LOG: 'age',
-	SHIP_RESULT: 'owner',
+	SHIP_RESULT: 'age',
 	LANE_DISPATCH: 'age',
-	LANE_PLAN: 'owner',
+	LANE_PLAN: 'age',
 	INVESTIGATION: 'age',
 	GH_USAGE: 'count',
 	UNIT_RUNS: 'count',
 }
 
+interface BoundedStore {
+	readonly path: string
+	readonly bound: Bound
+	readonly source: string
+}
+
+interface UnboundedStore {
+	readonly path: string
+	readonly bound: 'none'
+	readonly owner_issue: number
+}
+
+type OutsideStore = BoundedStore | UnboundedStore
+
+// **How each store outside this directory stays bounded** (joshuafolkken/kit#9388) — what `BOUND`, keyed
+// by record prefix, has no row for. A bounded store names the module that bounds it; an unbounded one
+// the open Issue that owns its bound. A store with neither is not listed: it is reported instead.
+const OUTSIDE_STORE: ReadonlyArray<OutsideStore> = [
+	// Two weeks unwritten, `bash-revert/` 30 days, `scratch/` cut at a size.
+	{ path: '.josh/tmp/', bound: 'age', source: 'scripts/josh/temporary-prune.ts' },
+	// 30 days unused.
+	{
+		path: '~/.claude/josh/sounds',
+		bound: 'age',
+		source: 'scripts/run/board/run-board-sound-prune.ts',
+	},
+	// Each launch removes every other build's directory.
+	{
+		path: 'node_modules/.cache/kit-josh-compile',
+		bound: 'single',
+		source: 'tools/josh/josh-compile-cache.ts',
+	},
+	{ path: 'node_modules/.cache/kit-hook-compile', bound: 'none', owner_issue: 9368 },
+]
+
 const durable_state_root = {
 	BOUND,
+	OUTSIDE_STORE,
 	PREFIX,
 	STATE_DIRECTORY,
 	STATE_ROOT_OVERRIDE,
 	state_root,
 }
 
+export type { OutsideStore }
 export { durable_state_root }
