@@ -1,7 +1,7 @@
 {
-	"reason": "design F adds the board's background sound preparer (worker, loop, queue, book, showing) and its tests; no existing line could go without changing behavior",
+	"reason": "design F adds the board's background sound preparer (worker, loop, queue, book, showing) and its tests; review round 1 added the link-bound messages, the digest-mismatch drop, the pruned-showing ask and the staging-file prune with their tests; no existing line could go without changing behavior",
 	"date": "2026-12-03",
 	"growth": {
-		"scripts.code_lines": 692
+		"scripts.code_lines": 768
 	}
 }
