@@ -30,21 +30,37 @@ const source: { digest: string | undefined } = { digest: undefined }
 const resolved_paths = new Map<string, string>()
 // A probe running (`would_render`) and whether it met a sound still to render.
 const probe = { is_active: false, is_missing: false }
-// How many sounds this thread rendered for the store: a board's own thread renders none for a theme
-// prepared ahead of its first showing (`run-board-sound-prepare.ts`).
-const rendering = { count: 0 }
+// How many sounds this thread rendered for the store, and how many it held back: a board's own thread
+// renders none where a preparer renders for it (`run-board-sound-prepare-thread.ts`).
+const rendering = { count: 0, misses: 0 }
 // Whether the board's thread holds back its renders now: a preparer renders the shown theme's sounds
-// (`run-board-live-sound.ts` → `is_withheld`), so a sound it lacks sounds nothing rather than render.
-const holding = { is_on: (): boolean => false }
+// (`run-board-sound-showing.ts` → `is_withheld`), so a sound it lacks sounds nothing rather than
+// render; and how many `held` calls run.
+const holding = { is_on: (): boolean => false, depth: 0 }
 
-// Whether a render is held back: by a probe, or by the board while a preparer renders for it. A
-// caller that keeps what it resolved keeps nothing resolved then, so it resolves again later.
+// Whether a render is held back: by a probe, by the board while a preparer renders for it, or within
+// `held`. A caller that keeps what it resolved keeps nothing resolved then, so it resolves again later.
 function is_holding(): boolean {
-	return probe.is_active || holding.is_on()
+	return probe.is_active || holding.depth > 0 || holding.is_on()
 }
 
 function withhold(is_on: () => boolean): void {
 	holding.is_on = is_on
+}
+
+// What `resolve` gives with every render held back, and whether it met a sound it would have rendered.
+function held<T>(resolve: () => T): { value: T; is_missing: boolean } {
+	const { misses } = rendering
+
+	holding.depth += 1
+
+	try {
+		const value = resolve()
+
+		return { value, is_missing: rendering.misses > misses }
+	} finally {
+		holding.depth -= 1
+	}
 }
 
 // A sound rendered to samples on demand: its name, what tells its renderings apart (a pace, say),
@@ -125,6 +141,7 @@ function file_name_of(name: string, definition: unknown, extension?: string): st
 // A probe meeting a sound still to render: noted, and nothing rendered.
 function note_missing(): void {
 	probe.is_missing = true
+	rendering.misses += 1
 }
 
 function used(handle: string): string {
@@ -304,6 +321,7 @@ const run_board_sound_wav = {
 	HEADER_BYTES,
 	cached_wav,
 	decoded,
+	held,
 	is_holding,
 	is_probing,
 	is_reusable,

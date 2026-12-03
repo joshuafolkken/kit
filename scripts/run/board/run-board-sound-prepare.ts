@@ -1,11 +1,13 @@
+import type { PartAsk } from './run-board-sound-prepare-book'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 
 // What a theme's first showing resolves (`run-board-live-sound.ts` → `warm`), and the same made ready
-// ahead of it (`run-board-sound-prepare-worker.ts`): its NOTICE, the board appearing, its typing at its
-// letter pace, its typed end and its primed samples (`run-board-sound-prime.ts`). Each is named before
-// it is rendered, so a sound the store holds is found and one it lacks is rendered and written once;
-// a first showing after its theme was prepared renders nothing.
+// ahead of it on the preparer's thread (`run-board-sound-prepare-loop.ts`): its NOTICE, the board
+// appearing, its typing at its letter pace, its typed end and its primed samples
+// (`run-board-sound-prime.ts`), with any of its parts the board asked for. Each is named before it is
+// rendered (`run-board-sound-wav.ts`), so a sound the store holds is found and one it lacks is rendered
+// and written once; a first showing after its theme was prepared renders nothing.
 
 const { THEME_DEFS, THEMES } = run_board_theme_defs
 
@@ -18,6 +20,7 @@ interface Prepared {
 }
 
 const MS_PER_MICROSECOND = 0.001
+const FAILED = 'run:board: a prepared theme still lacks a sound — its store could not be written'
 
 // The theme's first-showing sounds resolved, its primed samples kept; the sounds' handles.
 function first_showing(theme: Theme): Array<string | undefined> {
@@ -27,6 +30,19 @@ function first_showing(theme: Theme): Array<string | undefined> {
 	score.prime()
 
 	return files
+}
+
+// The theme's first-showing sounds and `parts` resolved.
+function needed(theme: Theme, parts: ReadonlyArray<PartAsk>): void {
+	first_showing(theme)
+	for (const [name, ms] of parts) THEME_DEFS[theme].score.part(name, ms)
+}
+
+// Whether resolving `theme` and `parts` would render: the cheap look a full store ends at.
+function is_lacking(theme: Theme, parts: ReadonlyArray<PartAsk>): boolean {
+	return run_board_sound_wav.would_render(() => {
+		needed(theme, parts)
+	})
 }
 
 function is_theme(value: unknown): value is Theme {
@@ -45,13 +61,17 @@ function thread_cpu_ms(): number {
 	return (user + system) * MS_PER_MICROSECOND
 }
 
-// `theme` prepared: its first-showing sounds resolved, and what that took.
-function prepared(theme: Theme): Prepared {
+// `theme` and `parts` produced where the store lacks any of them, and what that took; throws where the
+// store still lacks one after (a store that cannot be written), so the board is told it failed.
+function prepared(theme: Theme, parts: ReadonlyArray<PartAsk> = []): Prepared {
 	const renders = run_board_sound_wav.render_count()
 	const cpu_ms = thread_cpu_ms()
 	const started_ms = performance.now()
 
-	first_showing(theme)
+	if (is_lacking(theme, parts)) {
+		needed(theme, parts)
+		if (is_lacking(theme, parts)) throw new Error(FAILED)
+	}
 
 	return {
 		theme,

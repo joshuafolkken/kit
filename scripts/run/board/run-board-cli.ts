@@ -249,17 +249,18 @@ function exiting(
 	return { on_exit: leaving(exits, live, release), on_stop: exits?.on_stop }
 }
 
-// A terminal's live board on the process's own ports prepares its themes' sounds once its first round
-// is in, the shown theme first, then the saved one (`run-board-sound-prepare-thread.ts`); a served
-// board's sounds render in the browser, and a test's board prepares none.
+// A terminal's live board on the process's own ports prepares its themes' sounds off its thread, the
+// shown theme first, then the saved one (`run-board-sound-prepare-thread.ts`); a served board's sounds
+// render in the browser, a board launched with `--sound off` plays none, and a test's board prepares
+// none.
 function prepared(exits: ExitGuard | undefined, live: BoardPorts, look: BoardLook): BoardPorts {
-	if (exits === undefined || look.surface !== undefined) return live
+	if (exits === undefined || look.surface !== undefined || live.typing_sound === undefined) {
+		return live
+	}
+
 	const saved = run_board_theme.choose([], process.env)?.theme
 
-	return run_board_sound_prepare_thread.prepared_ports(live, {
-		themes: run_board_theme.THEMES,
-		first: [look.theme, saved],
-	})
+	return run_board_sound_prepare_thread.prepared_ports(live, { first: [look.theme, saved] })
 }
 
 // A live board on the process's own ports records why it ends (`run-board-exit-record.ts`); one on a

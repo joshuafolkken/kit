@@ -1,133 +1,138 @@
 import { setImmediate as turn } from 'node:timers/promises'
 import { run_board_sound_prepare, type Prepared } from './run-board-sound-prepare'
-import { run_board_sound_prepare_queue, type PrepareQueue } from './run-board-sound-prepare-queue'
-import { run_board_sound_prepare_wait } from './run-board-sound-prepare-wait'
+import type { PartAsk } from './run-board-sound-prepare-book'
+import {
+	run_board_sound_prepare_queue,
+	type Job,
+	type PrepareQueue,
+} from './run-board-sound-prepare-queue'
 import type { Theme } from './run-board-theme-defs'
 
-// The sound preparer's thread (`run-board-sound-prepare-worker.ts`): it prepares each theme of its
-// queue in turn (`run-board-sound-prepare-queue.ts`), the board's asks read between themes — a theme
-// is one synchronous production, so the one in flight finishes before an asked one starts — and sets
-// each theme's status in the memory it shares with the board (`run-board-sound-prepare-wait.ts`). It
-// ends once every theme is done; a failed one waits for the board's next ask.
+// The sound preparer's thread (`run-board-sound-prepare-worker.ts`): it sweeps every theme, the ones
+// the board shows first, producing what the store lacks (`run-board-sound-prepare.ts` → `prepared`),
+// and takes the board's asks between jobs — a job is one synchronous production, so the one in flight
+// finishes before an asked one starts (`run-board-sound-prepare-queue.ts`). It tells the board each
+// job's start and its end, done or failed (`run-board-sound-prepare-book.ts`); once its queue is empty
+// it says it is idle and waits: the board closes it where nothing it asked is outstanding, else its
+// asks on their way arrive and are worked. Only the board's close ends it, so no ask is lost.
 
-const { DONE, FAILED } = run_board_sound_prepare_wait
 const { is_idle, queue_of, request, settle, take } = run_board_sound_prepare_queue
 const { is_theme } = run_board_sound_prepare
 
-// The board's end of the thread: its asks in, each theme's tally out.
+// The board's end of the thread: its asks and its close in, each job's moves out.
 interface LoopPort {
 	on: (event: 'message', listener: (value: unknown) => void) => unknown
 	postMessage: (value: unknown) => void
 }
 
-// What the thread was started with: the themes in their statuses' order, the ones to prepare first,
-// and the statuses.
+// What the thread was started with: the themes to sweep first.
 interface Setup {
-	themes: Array<Theme>
 	first: Array<Theme>
-	status: Int32Array
 }
 
-type Produce = (theme: Theme) => Prepared
+type Produce = (theme: Theme, parts: ReadonlyArray<PartAsk>) => Prepared
 
-// A running loop: its setup, its port, how a theme is produced, its queue, and the wake of a wait for
-// the board's next ask.
+// A running loop: its port, how a job is produced, its queue, whether the board closed it, and the wake
+// of a wait for the board's next message.
 interface Loop {
-	setup: Setup
 	port: LoopPort
 	produce: Produce
 	queue: PrepareQueue
-	asked: { wake: () => void }
+	is_closed: boolean
+	wake: () => void
 }
 
 function themes_in(value: unknown): Array<Theme> {
 	return Array.isArray(value) ? value.filter((theme) => is_theme(theme)) : []
 }
 
-// The setup the thread's start data carries; none where it carries no statuses.
-function setup_of(data: unknown): Setup | undefined {
-	if (typeof data !== 'object' || data === null) return undefined
-	const { themes, first, status } = data as Partial<Record<keyof Setup, unknown>>
+// The setup the thread's start data carries.
+function setup_of(data: unknown): Setup {
+	const first = typeof data === 'object' && data !== null && 'first' in data ? data.first : []
 
-	if (!(status instanceof Int32Array)) return undefined
-
-	return { themes: themes_in(themes), first: themes_in(first), status }
+	return { first: themes_in(first) }
 }
 
-// The theme a board's ask names; none for another message.
-function asked_of(value: unknown): string | undefined {
-	if (typeof value !== 'object' || value === null || !('front' in value)) return undefined
+function is_part(value: unknown): value is PartAsk {
+	if (!Array.isArray(value)) return false
+	const items: ReadonlyArray<unknown> = value
+	const [name, ms] = items
 
-	return typeof value.front === 'string' ? value.front : undefined
+	return (name === 'opening' || name === 'ending') && typeof ms === 'number'
 }
 
-function on_ask(loop: Loop, value: unknown): void {
-	const theme = asked_of(value)
-
-	if (theme === undefined || !is_theme(theme)) return
-	request(loop.queue, theme)
-	loop.asked.wake()
+function parts_in(value: unknown): Array<PartAsk> {
+	return Array.isArray(value) ? value.filter((part) => is_part(part)) : []
 }
 
-function marked(setup: Setup, theme: Theme, value: number): void {
-	const index = setup.themes.indexOf(theme)
+// A board's ask: the theme it names and the parts it asks of it.
+function asked(value: object): Job | undefined {
+	const { theme, parts } = value as Partial<Record<'theme' | 'parts', unknown>>
 
-	if (index === -1) return
-	Atomics.store(setup.status, index, value)
-	Atomics.notify(setup.status, index)
+	return is_theme(theme) ? { theme, parts: parts_in(parts) } : undefined
 }
 
-// One theme produced: its tally posted and its status done, or failed where it threw.
-function produced(loop: Loop, theme: Theme): void {
+// A board's message taken: its close, or its ask queued.
+function on_message(loop: Loop, value: unknown): void {
+	if (typeof value !== 'object' || value === null) return
+	if ('close' in value) loop.is_closed = true
+	const job = asked(value)
+
+	if (job !== undefined) request(loop.queue, job.theme, job.parts)
+	loop.wake()
+}
+
+// One job produced: its start told, then its tally as done, or its failure.
+function produced(loop: Loop, job: Job): void {
+	const { theme, parts } = job
+
+	if (!is_theme(theme)) return
+	loop.port.postMessage({ theme, event: 'start' })
+
 	try {
-		loop.port.postMessage(loop.produce(theme))
-		marked(loop.setup, theme, DONE)
+		loop.port.postMessage({ ...loop.produce(theme, parts), event: 'done' })
 	} catch {
-		marked(loop.setup, theme, FAILED)
+		loop.port.postMessage({ theme, event: 'fail' })
 	}
 }
 
-function is_all_done(setup: Setup): boolean {
-	return setup.themes.every((_, index) => Atomics.load(setup.status, index) === DONE)
+// The board's next message waited for, the board told the thread is idle.
+async function idled(loop: Loop): Promise<void> {
+	loop.port.postMessage({ idle: true })
+	await new Promise<void>((resolve) => {
+		loop.wake = resolve
+	})
 }
 
-// The next theme to produce, waiting for the board's ask while none is queued.
-async function next_theme(loop: Loop): Promise<Theme | undefined> {
-	if (is_idle(loop.queue)) {
-		await new Promise<void>((resolve) => {
-			loop.asked.wake = resolve
-		})
-	}
-
-	const theme = take(loop.queue)
-
-	return theme !== undefined && is_theme(theme) ? theme : undefined
-}
-
-// Themes produced one at a time, a turn of the thread's loop between them so asks are read, until
-// every theme is done.
+// Jobs produced one at a time, a turn of the thread's loop between them so asks are read, until the
+// board closes the thread.
 async function step(loop: Loop): Promise<void> {
-	if (is_all_done(loop.setup)) return
-	const theme = await next_theme(loop)
+	if (is_idle(loop.queue)) await idled(loop)
+	if (loop.is_closed) return
+	const job = take(loop.queue)
 
-	if (theme !== undefined) produced(loop, theme)
+	if (job !== undefined) produced(loop, job)
 	settle(loop.queue)
 	await turn()
 	await step(loop)
 }
 
-// Every theme of the queue prepared in turn, the board's asks taken between them; returns once every
-// theme is done.
+// The sweep and the board's asks worked until the board closes the thread.
 async function run(
 	port: LoopPort,
 	setup: Setup,
 	produce: Produce = run_board_sound_prepare.prepared,
 ): Promise<void> {
-	const queue = queue_of(run_board_sound_prepare.order_of(setup.first))
-	const loop: Loop = { setup, port, produce, queue, asked: { wake: (): void => undefined } }
+	const loop: Loop = {
+		port,
+		produce,
+		queue: queue_of(run_board_sound_prepare.order_of(setup.first)),
+		is_closed: false,
+		wake: (): void => undefined,
+	}
 
 	port.on('message', (value) => {
-		on_ask(loop, value)
+		on_message(loop, value)
 	})
 	await step(loop)
 }
