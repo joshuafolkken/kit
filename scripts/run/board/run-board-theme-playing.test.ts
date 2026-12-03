@@ -33,7 +33,7 @@ function module_of(value: ThemeValue): ThemeModule {
 }
 
 function playing_at(module: ThemeModule, timeline: ThemeTimeline, tick: number): boolean {
-	run_board_theme_host_frame.frame_of(module, HOST.api, timeline, tick)
+	run_board_theme_host_frame.drawn(module, HOST.api, timeline, tick)
 
 	return module.playing?.(run_board_theme_host_state.state_of(HOST.layout, timeline, tick)) ?? true
 }

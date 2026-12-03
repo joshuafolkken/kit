@@ -37,7 +37,7 @@ const { HOST } = run_board_theme_host_fixture
 const { api } = HOST
 const { BOLD } = run_board_theme_host_grid
 const { BLOCKS } = run_board_theme_host_fonts
-const { blink_colons, finalize, lay_spinner, role_style, sgr_of, spinner_frame, stepped } =
+const { blink_colons, lay_spinner, role_style, sgr_of, spinner_frame, stepped } =
 	run_board_theme_host_frame
 const { frame_at } = run_board_theme_host_snap_fixture
 const { state_of } = run_board_theme_host_state
@@ -319,41 +319,8 @@ describe('run_board_theme_host_frame.blink_colons', () => {
 	})
 })
 
-describe('run_board_theme_host_frame.finalize', () => {
-	const washed: ThemeModule = {
-		...PROBE_THEME,
-		background: (x) => (x === 0 ? undefined : '7;8;250'),
-	}
-	// The wash '7;8;250' rounded to steps of six.
-	const stepped_wash = '6;6;252'
-	const raw = '\u{1B}[38;2;1;2;3m'
-	const raw_on_background = `${raw}\u{1B}[48;2;4;5;6m`
-	const grid: Grid = [
-		[
-			['a', 'body'],
-			['b', 'rule:dim'],
-			['c', raw],
-			['d', raw_on_background],
-		],
-	]
-
-	it('paints role keys, keeps raw styles, and washes only cells whose style sets no background', () => {
-		expect(finalize(grid, washed, state_at(0))).toStrictEqual([
-			[
-				['a', api.fg(PROBE_COLORS.body), ''],
-				['b', `${api.fg(PROBE_COLORS.rule)}\u{1B}[2m`, stepped_wash],
-				['c', raw, stepped_wash],
-				['d', raw_on_background, ''],
-			],
-		])
-	})
-
-	it('washes nothing for a theme with no background', () => {
-		const behind = finalize(grid, PROBE_THEME, state_at(0))[0]?.map((cell) => cell[2])
-
-		expect(behind).toStrictEqual(['', '', '', ''])
-	})
-
+// A drawn frame's cells finished from these parts: `run-board-theme-host-cells.test.ts`.
+describe('run_board_theme_host_frame.sgr_of', () => {
 	it('writes the wash after the painted style', () => {
 		expect(sgr_of(['c', BOLD, '6;6;252'])).toBe(`${BOLD}\u{1B}[48;2;6;6;252m`)
 		expect(sgr_of(['c', BOLD, ''])).toBe(BOLD)

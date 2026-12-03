@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_theme_host_final_fixture } from './run-board-theme-host-final-fixture'
 import { run_board_theme_host_fixture } from './run-board-theme-host-fixture'
-import { run_board_theme_host_frame } from './run-board-theme-host-frame'
 import type { Cell, ThemeApi, ThemeModule } from './run-board-theme-host-types'
 
 // joshuafolkken/kit#9023: the board's name takes one style across all its letters, also the ones
@@ -26,7 +26,7 @@ const LONG_NAME = 'josh-probe-long'
 
 function title_styles(board: string): Array<string> {
 	const theme: ThemeModule = { name: 'PROBE', board, colors: COLORS, draw: () => undefined }
-	const frame = run_board_theme_host_frame.frame_of(theme, HOST.api, IDLE, 0)
+	const frame = run_board_theme_host_final_fixture.frame_of(theme, HOST.api, IDLE, 0)
 	const row = frame[0] ?? []
 
 	return row.slice(NAME_X, NAME_X + board.length).map((cell) => cell[1])
@@ -48,7 +48,7 @@ function waiting_api(): ThemeApi {
 // The first row's text of the frame `board` names over `api`.
 function title_text(api: ThemeApi, board: string): string {
 	const theme: ThemeModule = { name: 'PROBE', board, colors: COLORS, draw: () => undefined }
-	const frame = run_board_theme_host_frame.frame_of(theme, api, IDLE, 0)
+	const frame = run_board_theme_host_final_fixture.frame_of(theme, api, IDLE, 0)
 
 	return (frame[0] ?? []).map((cell) => cell[0]).join('')
 }

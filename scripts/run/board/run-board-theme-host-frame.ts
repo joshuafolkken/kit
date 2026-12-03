@@ -6,7 +6,6 @@ import type {
 	Cell,
 	Channel,
 	FinalCell,
-	FinalGrid,
 	Grid,
 	PartName,
 	Point,
@@ -255,28 +254,6 @@ function washed(wash: string): string {
 	return wash ? stepped(wash) : ''
 }
 
-// The theme's wash behind the cell at `at` where its painted style sets no background of its own; ''
-// for none.
-function behind_of(theme: ThemeModule, state: ThemeState, at: Point, painted: string): string {
-	return is_washed(theme, painted) ? washed(wash_at(theme, state, at)) : ''
-}
-
-// A cell's painted style, and the theme's wash behind it where the style sets no background of its own.
-function final_cell(
-	theme: ThemeModule,
-	state: ThemeState,
-	at: Point,
-	[ch, style]: Cell,
-): FinalCell {
-	const painted = painted_of(theme, style)
-
-	return [ch, painted, behind_of(theme, state, at, painted)]
-}
-
-function finalize(grid: Grid, theme: ThemeModule, state: ThemeState): FinalGrid {
-	return grid.map((row, y) => row.map((cell, x) => final_cell(theme, state, { x, y }, cell)))
-}
-
 // A frame as the theme drew it, its styles not yet finished, and the state it was drawn in.
 interface DrawnFrame {
 	grid: Grid
@@ -303,18 +280,6 @@ function drawn(
 	return { grid, state }
 }
 
-// A frame of `timeline` at `tick`: every cell as [character, painted SGR, background 'r;g;b' or ''].
-function frame_of(
-	theme: ThemeModule,
-	api: ThemeApi,
-	timeline: ThemeTimeline,
-	tick: number,
-): FinalGrid {
-	const { grid, state } = drawn(theme, api, timeline, tick)
-
-	return finalize(grid, theme, state)
-}
-
 // The opening or ending a theme plays: its own, or the host's plain one.
 function part_of(theme: ThemeModule, layout: ThemeLayout, name: PartName): ThemePart {
 	const own = theme[name]
@@ -333,13 +298,6 @@ function part_drawn(theme: ThemeModule, api: ThemeApi, name: PartName, tick: num
 	return frame
 }
 
-// A frame of the theme's opening or ending at `tick`, drawn over its idle board.
-function part_frame_of(theme: ThemeModule, api: ThemeApi, name: PartName, tick: number): FinalGrid {
-	const { grid, state } = part_drawn(theme, api, name, tick)
-
-	return finalize(grid, theme, state)
-}
-
 // A finished cell's whole SGR: its painted style, then its wash's background last, so a change of
 // wash alone shows as a change at the end of the sequence.
 function sgr_of([, painted, behind]: FinalCell): string {
@@ -349,13 +307,10 @@ function sgr_of([, painted, behind]: FinalCell): string {
 const run_board_theme_host_frame = {
 	blink_colons,
 	drawn,
-	finalize,
-	frame_of,
 	is_washed,
 	lay_spinner,
 	painted_of,
 	part_drawn,
-	part_frame_of,
 	part_of,
 	role_style,
 	sgr_of,

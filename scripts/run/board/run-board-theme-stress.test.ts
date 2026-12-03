@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_host_api } from './run-board-theme-host-api'
+import { run_board_theme_host_final_fixture } from './run-board-theme-host-final-fixture'
 import { run_board_theme_host_frame } from './run-board-theme-host-frame'
 import { run_board_theme_host_sample, type DemoEvent } from './run-board-theme-host-sample'
 import type { FinalGrid, ThemeApi, ThemeLayout, ThemeModule } from './run-board-theme-host-types'
@@ -20,7 +21,8 @@ import { run_board_theme_stress_fixture, type StressBoard } from './run-board-th
 // design, so their idle is not checked.
 
 const { MIN_PANEL_ROWS, edit_board, layout_of } = run_board_theme_layout
-const { frame_of, part_frame_of, part_of } = run_board_theme_host_frame
+const { frame_of, part_frame_of } = run_board_theme_host_final_fixture
+const { part_of } = run_board_theme_host_frame
 const { MATRIX, SMALLEST, THEMES, stress_board } = run_board_theme_stress_fixture
 // Their idle touches rewrite characters anywhere on the board.
 const SCREEN_WIDE: ReadonlySet<ThemeValue> = new Set(['trace', 'nixie'])

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { run_board_cells } from './run-board-cells'
 import { run_board_cells_ansi } from './run-board-cells-ansi'
 import { run_board_theme_canvas } from './run-board-theme-canvas'
-import { run_board_theme_host_cells } from './run-board-theme-host-cells'
+import { run_board_theme_host_final_fixture } from './run-board-theme-host-final-fixture'
 import type { FinalCell, FinalGrid } from './run-board-theme-host-types'
 
 const PAINT = '\u{1B}[38;2;1;2;3m'
@@ -10,7 +10,7 @@ const LINK = 'https://example.com'
 
 // `frame` put over `canvas` in the style ids the host's converter gives its finished cells.
 function put_frame(canvas: ReturnType<typeof run_board_cells.cells_of>, frame: FinalGrid): void {
-	const { styles } = run_board_theme_host_cells.cells_of_frame(frame, canvas)
+	const { styles } = run_board_theme_host_final_fixture.cells_of_frame(frame, canvas)
 
 	run_board_theme_canvas.put_frame(canvas, frame, styles)
 }
