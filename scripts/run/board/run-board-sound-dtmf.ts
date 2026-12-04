@@ -83,7 +83,7 @@ function silence(ms: number): Array<number> {
 }
 
 // Samples in [-1, 1] as the 16-bit samples a WAV holds.
-function pcm(samples: ReadonlyArray<number>): Int16Array {
+function pcm(samples: ArrayLike<number>): Int16Array {
 	return Int16Array.from(samples, (value) => Math.round(value * run_board_sound_synth.FULL_SCALE))
 }
 

@@ -1,5 +1,5 @@
 import type { Cue } from './run-board-sound-score'
-import { run_board_sound_shape } from './run-board-sound-shape'
+import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import { run_board_theme_wopr_led } from './run-board-theme-wopr-led'
@@ -108,8 +108,8 @@ function partials_at(partials: ReadonlyArray<Overtone>, seconds: number): number
 	return value
 }
 
-function note_samples(note: Note): Array<number> {
-	return Array.from({ length: sample_at(note.ms) }, (_, index) => {
+function note_samples(note: Note): Samples {
+	return Float64Array.from({ length: sample_at(note.ms) }, (_, index) => {
 		const seconds = index / SAMPLE_RATE
 
 		return partials_at(note.partials, seconds) * gain_at(note, seconds * MS_PER_SECOND)

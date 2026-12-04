@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { run_board_sound_shape } from './run-board-sound-shape'
+import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_voice } from './run-board-sound-voice'
 import { run_board_sound_wopr } from './run-board-sound-wopr'
 import { run_board_sound_wopr_norad } from './run-board-sound-wopr-norad'
@@ -32,12 +32,12 @@ function ms_of(samples: { length: number }): number {
 	return (samples.length * MS_PER_SECOND) / SAMPLE_RATE
 }
 
-function span_of(samples: ReadonlyArray<number>, from_ms: number, to_ms: number): Array<number> {
+function span_of(samples: Samples, from_ms: number, to_ms: number): Samples {
 	return samples.slice(sample_at(from_ms), sample_at(to_ms))
 }
 
 // How strongly `samples` sound at `hz`: their projection on a sine and a cosine of that pitch.
-function level_at(samples: ReadonlyArray<number>, hz: number): number {
+function level_at(samples: Samples, hz: number): number {
 	let sine = 0
 	let cosine = 0
 
@@ -52,7 +52,7 @@ function level_at(samples: ReadonlyArray<number>, hz: number): number {
 }
 
 // The loudest sample from `from_ms` to `to_ms`.
-function top_of(samples: ReadonlyArray<number>, from_ms: number, to_ms: number): number {
+function top_of(samples: Samples, from_ms: number, to_ms: number): number {
 	let top = 0
 
 	for (const value of span_of(samples, from_ms, to_ms)) top = Math.max(top, Math.abs(value))

@@ -10,9 +10,9 @@ import { run_board_sound_prepare_loop, type LoopPort } from './run-board-sound-p
 import { run_board_sound_store } from './run-board-sound-store'
 import { run_board_sound_wav } from './run-board-sound-wav'
 
-// The preparer's loop takes the asks that waited while its thread loaded — a recycled thread's
-// successor's among them — before its first job, in their order (joshuafolkken/kit#9399); and it tells the board of each sound it renders, so the board measures its
-// silence by one render (P4).
+// The preparer's loop takes the asks that waited while its thread loaded before its first job, in their
+// order (joshuafolkken/kit#9399); and it tells the board of each sound it renders, so the board measures
+// its silence by one render (P4).
 
 const DIGEST = run_board_sound_wav.digest()
 const OPENING = run_board_sound_prepare_ask.part_ask('rk800', ['opening', 500])

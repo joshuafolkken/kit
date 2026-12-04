@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { run_board_sound_shape } from './run-board-sound-shape'
+import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 import { run_board_sound_wopr } from './run-board-sound-wopr'
 import { run_board_theme_wopr_notice } from './run-board-theme-wopr-notice'
@@ -26,7 +26,7 @@ function ms_of(samples: { length: number }): number {
 }
 
 // How strongly `samples` sound at `hz`: their projection on a sine and a cosine of that pitch.
-function level_at(samples: ReadonlyArray<number>, hz: number): number {
+function level_at(samples: Samples, hz: number): number {
 	let sine = 0
 	let cosine = 0
 
@@ -41,7 +41,7 @@ function level_at(samples: ReadonlyArray<number>, hz: number): number {
 }
 
 // The loudest sample from `from_ms` to `to_ms`.
-function top_of(samples: ReadonlyArray<number>, from_ms: number, to_ms: number): number {
+function top_of(samples: Samples, from_ms: number, to_ms: number): number {
 	const span = samples.slice(sample_at(from_ms), sample_at(to_ms))
 	let top = 0
 

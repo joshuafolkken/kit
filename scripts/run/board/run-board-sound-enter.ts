@@ -1,4 +1,5 @@
 import { run_board_sound_dtmf } from './run-board-sound-dtmf'
+import type { Samples } from './run-board-sound-shape'
 import { run_board_sound_wav } from './run-board-sound-wav'
 
 // joshuafolkken/kit#8697, joshuafolkken/kit#8699: the bttf theme's typed-end sound — the time circuits
@@ -16,15 +17,15 @@ const SPACING_MS = 110
 const KEY = '#'
 
 // The gap, a beep, the rest of the spacing, and the same beep again.
-function enter_samples(): Array<number> {
+function enter_samples(): Samples {
 	const beep = run_board_sound_dtmf.beep(KEY, BEEP_MS)
 
-	return [
+	return Float64Array.from([
 		...run_board_sound_dtmf.silence(GAP_MS),
 		...beep,
 		...run_board_sound_dtmf.silence(SPACING_MS - BEEP_MS),
 		...beep,
-	]
+	])
 }
 
 // The typed-end WAV's path; `undefined` when it cannot be written.

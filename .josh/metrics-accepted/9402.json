@@ -1,0 +1,7 @@
+{
+	"reason": "Float64Array samples need explicit length_of/joined helpers and typed copies in each producer (+16 net after removing the prepare-thread recycle)",
+	"date": "2026-12-04",
+	"growth": {
+		"scripts.code_lines": 16
+	}
+}
