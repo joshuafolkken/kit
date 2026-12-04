@@ -6,10 +6,11 @@ import { run_board_sound_store } from './run-board-web-sound-store'
 
 // The served board's sound preparer in a browser, as a terminal's is a thread of its own
 // (`run-board-sound-prepare-thread.ts`): the worker bundle (`run-board-web-sound-worker.ts`) started as
-// a `Worker` by the board's first ask, or after its first frame (`run-board-sound-prepare-book.ts` →
-// `ahead`), never before, so the worker's file is fetched only once the board is drawn. The board's
-// book is the terminal's, so a theme's first showing, an event's and a part's sound wait and sound by
-// the terminal's rules, and the page's thread synthesizes nothing while the worker serves.
+// a `Worker` by the board's first ask — a sound-on start asks for its theme and opening and waits for
+// the answer under the loading box (`run-board-sound-showing.ts` → `launched`) — or by a showing begun
+// (`run-board-sound-prepare-book.ts` → `ahead`). The board's book is the terminal's, so a theme's first
+// showing, an event's and a part's sound wait and sound by the terminal's rules, and the page's thread
+// synthesizes nothing while the worker serves.
 //
 // Each sound the worker sends (`{ wrote, bytes, digest }`) is written through the page's store —
 // memory, then IndexedDB — before the ask's `done` resolves its waiters, so the board finds it at
@@ -150,23 +151,29 @@ function failed_link(): Link {
 	return link
 }
 
-// A worker started on `url`, given the page's sources digest first, and heard by the board's book.
+// A worker started on `url`, given the page's sources digest first, and heard by the board's book. One
+// closed before its first message — its script still loading when the book took it as hung
+// (`SILENCE_MS`) — is a script that does not load: the page's preparer is withdrawn, so the page
+// synthesizes on its own thread rather than leave the showing silent.
 function started(url: string, construct: Construct): Link {
 	const worker = constructed(url, construct)
 
 	if (worker === undefined) return failed_link()
 	counts.starts += 1
+	const heard = { is_loaded: false }
 	const link: Link = {
 		post: (message) => {
 			counts.asks += 1
 			worker.postMessage(message)
 		},
 		close: () => {
+			if (!heard.is_loaded) book.offer(undefined)
 			worker.terminate()
 		},
 	}
 
 	run_board_sound_prepare_listen.listened(heard_of(worker), link, (value) => {
+		heard.is_loaded = true
 		taken(link, value)
 	})
 	worker.postMessage({ digest: run_board_sound_wav.digest() })

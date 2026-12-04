@@ -236,8 +236,8 @@ function trill_of(
 
 	heard(typing, player)
 	// A start whose sounds still render is made ready by `ready`, once the mark is on screen; one a
-	// preparer renders asks it for the opening on this screen too.
-	if (!start(() => start_parts(voice.theme, ports.size?.()))) ready_parts.warm_theme()
+	// preparer renders asks it for the opening on this screen too, and for the ending ahead.
+	if (!start((theme) => start_parts(theme, ports.size?.()))) ready_parts.warm_theme()
 
 	return {
 		set: set_of(typing, voiced, keys),

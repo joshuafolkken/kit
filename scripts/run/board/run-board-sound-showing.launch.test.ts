@@ -121,7 +121,7 @@ describe('run_board_sound_showing — no preparer at the start', () => {
 			{ keys: KEYS },
 		)
 
-		board.start(() => [])
+		board.start(() => ({ waited: [], ahead: [] }))
 		board.warm_theme()
 
 		expect(preparer.starts).toBe(0)

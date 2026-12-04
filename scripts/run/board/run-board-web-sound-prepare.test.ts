@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
 import { run_board_sound_wav } from './run-board-sound-wav'
-import { run_board_web_sound_prepare, type WebWorker } from './run-board-web-sound-prepare'
+import {
+	run_board_web_sound_prepare,
+	type Construct,
+	type WebWorker,
+} from './run-board-web-sound-prepare'
 import { run_board_sound_store } from './run-board-web-sound-store'
 
 // The page's sound preparer (`run-board-web-sound-prepare.ts`) over a fake `Worker` on a real
@@ -18,6 +22,8 @@ const URL_PATH = '/run-board-web-sound-worker.0123456789ab.js'
 const PAGE = { worker_url: URL_PATH }
 const HANDLE = 'web-sound:fixture-sent.wav'
 const BYTES = [1, 2, 3, 4]
+// A browser that makes no worker.
+const NO_WORKER: Construct | undefined = undefined
 
 // A worker the test plays: what the page posted to it, its own end of the channel, and its errors.
 interface Played {
@@ -79,6 +85,12 @@ function answered(inside: MessagePort, id: string, digest: string): void {
 	inside.postMessage({ id, theme: id, renders: 1, cpu_ms: 0, wall_ms: 0, event: 'done' })
 }
 
+// The test's worker loaded and started on the ask `id`.
+function started_on(inside: MessagePort, id: string): void {
+	inside.postMessage({ loaded_ms: 1 })
+	inside.postMessage({ id, theme: id, event: 'start' })
+}
+
 afterEach(() => {
 	book.reset()
 	vi.restoreAllMocks()
@@ -95,7 +107,7 @@ describe('run_board_web_sound_prepare.offer', () => {
 		run_board_web_sound_prepare.offer({}, () => played().worker)
 		const unserved = book.can_prepare()
 
-		run_board_web_sound_prepare.offer(PAGE, undefined)
+		run_board_web_sound_prepare.offer(PAGE, NO_WORKER)
 
 		expect([unserved, book.can_prepare()]).toStrictEqual([false, false])
 	})
@@ -214,5 +226,31 @@ describe('run_board_web_sound_prepare — a worker that cannot serve', () => {
 
 		expect(await asked).toBe('failed')
 		expect(book.can_prepare()).toBe(true)
+	})
+})
+
+// A worker script slower to arrive than the book's silence (`SILENCE_MS`) — a start's ask is held
+// while it downloads: the page renders the showing on its own thread, never silent; one that ran and
+// then hung is let go as on a terminal, the next ask starting another.
+describe('run_board_web_sound_prepare — a worker taken as hung', () => {
+	it.each([
+		['still loading', false],
+		['that ran', true],
+	])('a worker %s: the preparer still offered after it %s', async (_name, is_loaded) => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+		const worker = played()
+
+		run_board_web_sound_prepare.offer(PAGE, () => worker.worker)
+		const asked = book.ask('wopr')
+
+		if (is_loaded) started_on(worker.inside, 'wopr')
+		await vi.waitFor(() => {
+			expect(book.status_of('wopr')).toBe(is_loaded ? 'in_flight' : 'queued')
+		})
+		vi.advanceTimersByTime(book.SILENCE_MS)
+
+		expect(await asked).toBe('failed')
+		expect([book.can_prepare(), worker.terminated.is_done]).toStrictEqual([is_loaded, true])
+		vi.useRealTimers()
 	})
 })

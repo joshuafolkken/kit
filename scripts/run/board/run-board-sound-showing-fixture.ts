@@ -14,6 +14,7 @@ import { run_board_sound_store } from './run-board-sound-store'
 import type { Note } from './run-board-sound-synth'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import type { Theme } from './run-board-theme-defs'
+import type { ShowingParts } from './run-board-theme-opening-ms'
 
 // A board's showings where a preparer renders for it, in a scratch store: a theme's first-showing
 // sounds stood in for by one short tone named by its theme, its opening by one of its own, and a
@@ -102,10 +103,11 @@ function shown(theme: { value: Theme }): Readied {
 	)
 }
 
-// The showings of a board that shows `theme.value`, its start asking for `parts` — the opening.
+// The showings of a board that shows `theme.value`, its showings asking for `parts` — the start waiting
+// for the opening, nothing asked ahead.
 function started(
 	theme: { value: Theme },
-	parts: () => ReadonlyArray<PartAsk> = () => [OPENING],
+	parts: (theme: Theme) => ShowingParts = () => ({ waited: [OPENING], ahead: [] }),
 ): Readied {
 	const readied = shown(theme)
 

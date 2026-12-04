@@ -175,7 +175,7 @@ describe('run_board_live_sound.ready — the start’s opening', () => {
 		const preparer = offered()
 
 		rendered_ahead(THEME)
-		const parts = vi.fn(() => [OPENING])
+		const parts = vi.fn(() => ({ waited: [OPENING], ahead: [] }))
 		const readied = started({ value: THEME }, parts)
 		const asked = [parts.mock.calls.length, preparer.posted.length, readied.is_waiting()]
 
@@ -190,15 +190,19 @@ describe('run_board_live_sound.ready — the start’s opening', () => {
 // theme, carries the waits an effect holds on, hands a key's part to the gate as a key's, and its
 // leaving closes the preparer it kept.
 describe('run_board_live_sound.trill_of — a board a preparer renders for', () => {
-	it('asks for this screen’s opening beside the theme as the trill is made', () => {
+	it('asks for this screen’s opening beside the theme as the trill is made, then its ending ahead', () => {
 		const preparer = offered()
 
 		live_trill()
-		const asks = run_board_theme_opening_ms
-			.start_parts(THEME, SIZE)
-			.map((part) => run_board_sound_prepare_ask.part_ask(THEME, part))
+		const { waited, ahead } = run_board_theme_opening_ms.start_parts(THEME, SIZE)
+		const asks = [...waited, ...ahead].map((part) =>
+			run_board_sound_prepare_ask.part_ask(THEME, part),
+		)
 
-		expect(asks).not.toHaveLength(0)
+		expect([waited.map(([name]) => name), ahead.map(([name]) => name)]).toStrictEqual([
+			['opening'],
+			['ending'],
+		])
 		expect(preparer.posted).toStrictEqual([{ id: THEME, theme: THEME }, ...asks])
 	})
 

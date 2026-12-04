@@ -11,6 +11,7 @@ import {
 import { run_board_sound_wait, type PartAsks } from './run-board-sound-wait'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import type { Theme } from './run-board-theme-defs'
+import type { ShowingParts } from './run-board-theme-opening-ms'
 
 // A theme's showing made ready (`run-board-live-sound.ts` → `trill_of`): its own sounds resolved once
 // per showing, and whether that would render — the board then shows the preparing mark first
@@ -21,7 +22,8 @@ import type { Theme } from './run-board-theme-defs'
 // under the mark and with the theme's sounds skipped, never played late; once the preparer is done, the
 // showing reads them and sounds from then on. A failed production leaves the showing silent, its
 // failure told in the mark's box for a while (`run-board-preparing.ts` → `FAILED`); the next showing
-// asks again. The start asks for its opening with its theme. A showing the preparer made ready asks it
+// asks again. The start asks for its opening with its theme; it and every later showing begun ask for
+// the theme's ending ahead, which nothing waits for. A showing the preparer made ready asks it
 // for a part whose track is missing too (its length is the screen's), and skips that part meanwhile.
 // With the sound switch off nothing is made ready and no mark or failure shows; switching it on is a
 // showing like any other.
@@ -48,18 +50,16 @@ interface Voice {
 // Where a showing the preparer makes ready stands: asked of it, made ready by it, or failed.
 type Stage = 'asked' | 'ready' | 'failed'
 
-// The parts a start asks of the preparer with its theme (`run-board-theme-opening-ms.ts`).
-type StartParts = () => ReadonlyArray<PartAsk>
+// The parts a showing of a theme asks of the preparer with it (`run-board-theme-opening-ms.ts`).
+type StartParts = (theme: Theme) => ShowingParts
 
 // The showing the preparer was asked for: its theme, its stage and the wait for its answer; the failure
-// the board tells of where its production failed, and, while the start asks, the parts it asks with the
-// theme.
+// the board tells of where its production failed.
 interface Showing {
 	theme: Theme | undefined
 	stage: Stage | undefined
 	answered: Promise<void>
 	failure: Failure | undefined
-	start: StartParts | undefined
 }
 
 interface Readied {
@@ -109,7 +109,6 @@ function showing_of(): Showing {
 		stage: undefined,
 		answered: Promise.resolve(),
 		failure: undefined,
-		start: undefined,
 	}
 }
 
@@ -162,13 +161,25 @@ async function answer(
 	showing.failure = failure_of(outcome)
 }
 
-// The preparer asked for `theme`, with the parts the start asks with it: the showing waits for its
-// answer.
-function asked(showing: Showing, theme: Theme): void {
+// The preparer asked for `theme`, with the `parts` the start waits for with it: the showing waits for
+// its answer.
+function asked(showing: Showing, theme: Theme, parts: ReadonlyArray<PartAsk> = []): void {
 	showing.theme = theme
 	showing.stage = 'asked'
 	showing.failure = undefined
-	showing.answered = answer(showing, theme, showing.start?.() ?? [])
+	showing.answered = answer(showing, theme, parts)
+}
+
+// `theme`'s parts asked ahead of their playing where a preparer renders for the board — its ending —
+// each its own ask that nothing waits for, so no mark and no failure is told of it: the exit's wait
+// joins it (`run-board-sound-wait.ts` → `part_wait`).
+function asked_ahead(theme: Theme, parts: ShowingParts | undefined): void {
+	if (!can_prepare()) return
+	const ahead = parts?.ahead ?? []
+
+	for (const part of ahead) {
+		void run_board_sound_prepare_book.ask(run_board_sound_prepare_ask.part_ask(theme, part))
+	}
 }
 
 // `theme` made ready with every render held back, then ready from here on: what the store holds is
@@ -251,9 +262,9 @@ function is_held_here(context: Context, ask: PartAsk): boolean {
 }
 
 // A showing begun — the shown theme another than when last looked at, or the sound switched back on:
-// the preparer started where none runs, as the start starts it (`launched`), and its parts whose ask
-// failed are asked again as they are next needed (`run-board-sound-wait.ts` → `retried`), as its own
-// sounds are.
+// the preparer started where none runs, as the start starts it (`launched`), its ending asked ahead,
+// and its parts whose ask failed are asked again as they are next needed
+// (`run-board-sound-wait.ts` → `retried`), as its own sounds are.
 function begun(context: Context): void {
 	// The sound switched on is a showing like any other: none is shown while it is off.
 	const theme = is_sounding(context.board.keys) ? context.shown() : undefined
@@ -263,6 +274,7 @@ function begun(context: Context): void {
 	if (theme === undefined) return
 	run_board_sound_prepare_book.ahead()
 	retried(context.asked_parts, theme)
+	context.ahead = theme
 }
 
 // A part's sound where a preparer renders for the board — a demo key's alike — held, and asked ahead
@@ -288,6 +300,10 @@ interface Context {
 	launch: Theme | undefined
 	// The theme shown when last looked at (`begun`).
 	seen: Theme | undefined
+	// The parts a showing asks with its theme, from the start on (`started`).
+	parts: StartParts | undefined
+	// The theme begun whose ending is still to be asked ahead (`warmed`).
+	ahead: Theme | undefined
 }
 
 function theme_of({ shown, voice, board, showing }: Context): Theme | undefined {
@@ -327,28 +343,27 @@ function preparing(context: Context): boolean {
 }
 
 // The start where a preparer renders for the board: its theme asked of it, whatever the store holds —
-// one path, the preparer started with the board — and waited for; a stored theme is answered ready at
-// once. Elsewhere, as any showing: no wait where nothing would render.
+// one path, the preparer started with the board — and waited for with the parts its start waits for,
+// so one production makes them ready and the start's wait ends once (`run-board-live-sound.ts` →
+// `ready`); a stored theme is answered ready at once. Its ending is asked ahead beside them. Elsewhere,
+// as any showing: no wait where nothing would render, and nothing asked.
 function launched(context: Context): boolean {
 	const theme = theme_of(context)
 
 	if (theme === undefined || !can_prepare()) return preparing(context)
-	asked(context.showing, theme)
+	const parts = context.parts?.(theme)
+
+	asked(context.showing, theme, parts?.waited)
+	asked_ahead(theme, parts)
 
 	return true
 }
 
-// The start's `preparing`: a start that asks the preparer asks `parts` with its theme, so one
-// production makes both ready and the start's wait ends once (`run-board-live-sound.ts` → `ready`).
-// They are read only where it asks — the sound off reads none — and never after.
+// The start's `preparing`, its showings asking `parts` with their theme from here on.
 function started(context: Context, parts: StartParts): boolean {
-	context.showing.start = parts
+	context.parts = parts
 
-	try {
-		return launched(context)
-	} finally {
-		context.showing.start = undefined
-	}
+	return launched(context)
 }
 
 // The failure the shown theme's showing tells of: its production failed while a preparer renders for
@@ -359,6 +374,18 @@ function failed_of(context: Context): Failure | undefined {
 	return showing.stage === 'failed' && theme_of(context) === showing.theme
 		? showing.failure
 		: undefined
+}
+
+// The shown theme made ready (`settled`), then the ending of a showing begun asked ahead — behind the
+// showing's own ask, so a switch's wait is not made longer by it. A probe asks nothing.
+function warmed(context: Context): void {
+	begun(context)
+	const theme = theme_of(context)
+
+	if (theme !== undefined) settled(theme, context.voice, context.board, context.showing)
+	if (context.ahead === undefined || run_board_sound_wav.is_probing()) return
+	asked_ahead(context.ahead, context.parts?.(context.ahead))
+	context.ahead = undefined
 }
 
 function context_of(shown: Shown, voice: Voice, board: Warming): Context {
@@ -372,6 +399,8 @@ function context_of(shown: Shown, voice: Voice, board: Warming): Context {
 		asked_parts: part_asks_of(),
 		launch,
 		seen: launch,
+		parts: undefined,
+		ahead: undefined,
 	}
 }
 
@@ -388,10 +417,7 @@ function readied(shown: Shown, voice: Voice, board: Warming): Readied {
 		start: (parts) => started(context, parts),
 		failure: () => failed_of(context),
 		warm_theme: () => {
-			begun(context)
-			const theme = theme_of(context)
-
-			if (theme !== undefined) settled(theme, voice, board, context.showing)
+			warmed(context)
 		},
 		is_first_showing: () => is_first(context),
 		is_waiting: () => is_waiting(context),
