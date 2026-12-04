@@ -250,8 +250,8 @@ function start_client() {
 // carries a digest of the bundle, so a browser keeps it until it changes. joshuafolkken/kit#9349: its
 // `<head>` points at the manifest and icons `head` names (`run-board-serve-icons.ts`). xterm.js's files
 // are loaded by the tags `xterm` carries, under their digests' names too (`run-board-serve-xterm.ts`).
-// The board starts its sound worker from `worker_path`, a digested name as well, only once it is
-// drawn; with none the page renders its sounds itself.
+// The board starts its sound worker from `worker_path`, a digested name as well, by its first ask;
+// with none the page renders its sounds itself.
 function page_of(
 	bundle_path: string,
 	head: string,
