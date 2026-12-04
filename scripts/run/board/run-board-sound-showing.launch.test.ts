@@ -127,12 +127,17 @@ describe('run_board_sound_showing — no preparer at the start', () => {
 		expect(preparer.starts).toBe(0)
 	})
 
-	it('starts none and waits for nothing on a board offered no preparer', () => {
+	it('fails the start at once on a board offered no preparer, its store full or not', async () => {
 		rendered_ahead(THEME)
 		const board = started({ value: THEME })
 
+		await board.until_ready()
 		board.warm_theme()
 
-		expect([book.is_empty(), board.is_waiting()]).toStrictEqual([true, false])
+		expect([book.is_empty(), board.is_waiting(), board.failure()]).toStrictEqual([
+			true,
+			false,
+			{ from_ms: undefined },
+		])
 	})
 })

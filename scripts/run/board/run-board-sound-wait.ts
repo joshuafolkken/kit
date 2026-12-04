@@ -4,30 +4,29 @@ import type { EventKind, TypingSound } from './run-board-sound-typing'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 
-// Where a preparer renders for a live board (`run-board-sound-prepare-thread.ts`), the board's thread
-// synthesizes no ROW or PROGRESS sound and no part: a sound the store lacks is asked of the preparer,
-// and what needs it waits for its answer, with no cap: it starts with its sound once the preparer has it
-// ready, and without it only once the preparation failed — the answer `failed`, the preparer silent for
-// `SILENCE_MS` or gone (`run-board-sound-prepare-book.ts`); a dropped preparer leaves a board with none.
-// An arriving event waits as it arrives (`run-board-theme-held.ts`), a demo key's effect as it is pressed
-// (`run-board-theme-demo-held.ts`); the ending at exit waits before it starts, bounded
-// (`run-board-theme-run.ts` → `play_leaving`). A sound resolved for an event or a part is resolved with
-// every render held back, so one still missing sounds nothing rather than render here. With no preparer,
-// the sound switch off, or the shown theme's own sounds still held back (its first showing), nothing
-// waits and nothing changes.
+// A live board's thread synthesizes no sound (`run-board-sound-showing.ts` → `readied`): a ROW's,
+// PROGRESS's or part's sound the store lacks is asked of the preparer, and what needs it waits for its
+// answer, with no cap: it starts with its sound once the preparer has it ready, and without it only
+// once the preparation failed — the answer `failed`, no preparer that could start, the preparer silent
+// for `SILENCE_MS` or gone (`run-board-sound-prepare-book.ts`). An arriving event waits as it arrives
+// (`run-board-theme-held.ts`), a demo key's effect as it is pressed (`run-board-theme-demo-held.ts`);
+// the ending at exit waits before it starts, bounded (`run-board-theme-run.ts` → `play_leaving`). A
+// sound resolved for an event or a part is read with every render held back, so one still missing
+// sounds nothing. With the sound switch off, or the shown theme's own sounds not made ready yet (its
+// first showing), nothing waits and nothing changes.
 
 const { THEME_DEFS } = run_board_theme_defs
-const { can_prepare } = run_board_sound_prepare_book
-const { is_holding, would_render } = run_board_sound_wav
+const { is_probing, would_render } = run_board_sound_wav
 
-// The board the waits are for: the theme it voices while its sound switch is on.
+// The board the waits are for: the theme it voices while its sound switch is on and its showing is
+// made ready (`run-board-sound-showing.ts` → `voiced`).
 interface WaitBoard {
 	theme: () => Theme | undefined
 }
 
-// The theme whose sounds wait on the preparer now; none where nothing waits.
+// The theme whose sounds wait on the preparer now; none where nothing waits, or under a probe.
 function waiting_theme(board: WaitBoard): Theme | undefined {
-	if (!can_prepare() || is_holding()) return undefined
+	if (is_probing()) return undefined
 
 	return board.theme()
 }
@@ -126,10 +125,8 @@ function held_part<T>(
 }
 
 // An event's sound resolved: a NOTICE's, a ROW's or a PROGRESS's — a demo key's too — with every
-// render held back where a preparer renders for the board: one still missing sounds nothing.
-function event_sound<T>(kind: EventKind, resolve: () => T): T | undefined {
-	if (!can_prepare()) return resolve()
-
+// render held back: one still missing sounds nothing.
+function event_sound<T>(resolve: () => T): T | undefined {
 	return run_board_sound_wav.held(resolve).value
 }
 

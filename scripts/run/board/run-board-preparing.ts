@@ -103,11 +103,6 @@ function mark_of(): MarkState {
 	return { drawn: false, on_screen: false }
 }
 
-// The mark written on the screen by other means than a frame (the board's start).
-function shown(mark: MarkState | undefined): void {
-	if (mark !== undefined) mark.on_screen = true
-}
-
 // Whether the frame being made may render before it is written: it draws no mark, or the mark is on
 // screen already. A frame that draws the mark first puts it on screen and renders nothing.
 function may_render(mark: MarkState | undefined): boolean {
@@ -181,7 +176,6 @@ const run_board_preparing = {
 	layer,
 	mark_of,
 	may_render,
-	shown,
 	text_of,
 	write_box,
 	written,

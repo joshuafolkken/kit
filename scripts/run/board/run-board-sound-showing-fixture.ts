@@ -41,16 +41,22 @@ function opening_tone(): string | undefined {
 	return run_board_sound_wav.cached_wav('fixture-opening', OPENING_TONE)
 }
 
-// The preparer's thread made to have rendered `theme`'s first showing, outside the board's hold.
-function theme_rendered_ahead(theme: Theme): void {
+// `render` run as the preparer's thread would, outside the board's hold, which holds again after it:
+// a live board's thread never synthesizes (`run-board-sound-showing.ts` → `readied`).
+function as_preparer(render: () => unknown): void {
 	run_board_sound_wav.withhold(() => false)
-	tone_of(theme)
+	render()
+	run_board_sound_wav.withhold(() => true)
 }
 
-// The preparer's thread made to have rendered `theme` and its opening, outside the board's hold.
+// The preparer's thread made to have rendered `theme`'s first showing.
+function theme_rendered_ahead(theme: Theme): void {
+	as_preparer(() => tone_of(theme))
+}
+
+// The preparer's thread made to have rendered `theme` and its opening.
 function rendered_ahead(theme: Theme): void {
-	theme_rendered_ahead(theme)
-	opening_tone()
+	as_preparer(() => [tone_of(theme), opening_tone()])
 }
 
 // A preparer that records what reaches it, and how often it was closed.

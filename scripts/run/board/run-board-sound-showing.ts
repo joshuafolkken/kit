@@ -14,22 +14,21 @@ import type { Theme } from './run-board-theme-defs'
 import type { ShowingParts } from './run-board-theme-opening-ms'
 
 // A theme's showing made ready (`run-board-live-sound.ts` → `trill_of`): its own sounds resolved once
-// per showing, and whether that would render — the board then shows the preparing mark first
-// (`run-board-spin.ts`). Where a preparer renders for the board (`run-board-sound-prepare-thread.ts`),
-// the board's thread renders none of a showing's own sounds: the start asks the preparer for its theme
-// whatever the store holds, and waits for the answer (`launched`); a later showing whose sounds the
-// store holds is made ready at once, as it always was; one that lacks any asks the preparer and waits,
-// under the mark and with the theme's sounds skipped, never played late; once the preparer is done, the
-// showing reads them and sounds from then on. A failed production leaves the showing silent, its
-// failure told in the mark's box for a while (`run-board-preparing.ts` → `FAILED`); the next showing
-// asks again. The start asks for its opening with its theme; it and every later showing begun ask for
-// the theme's ending ahead, which nothing waits for. A showing the preparer made ready asks it
-// for a part whose track is missing too (its length is the screen's), and skips that part meanwhile.
-// With the sound switch off nothing is made ready and no mark or failure shows; switching it on is a
-// showing like any other.
+// per showing, and whether any is missing — the board then shows the preparing mark first
+// (`run-board-spin.ts`). On a live board only its preparer synthesizes (`run-board-sound-prepare-thread.ts`,
+// a browser's `run-board-web-sound-prepare.ts`); the board's thread renders nothing at all
+// (`readied`): the start asks the preparer for its theme whatever the store holds, and waits for the
+// answer (`launched`); a later showing whose sounds the store holds is made ready at once; one that
+// lacks any asks the preparer and waits, under the mark and with the theme's sounds skipped, never
+// played late; once the preparer is done, the showing reads them and sounds from then on. A failed
+// production — or no preparer that could start — leaves the showing silent, its failure told in the
+// mark's box for a while (`run-board-preparing.ts` → `FAILED`); the next showing asks again. The start
+// asks for its opening with its theme; it and every later showing begun ask for the theme's ending
+// ahead, which nothing waits for. A showing the preparer made ready asks it for a part whose track is
+// missing too (its length is the screen's), and skips that part meanwhile. With the sound switch off
+// nothing is made ready and no mark or failure shows; switching it on is a showing like any other.
 
 const { desk_of } = run_board_sound_desk
-const { can_prepare } = run_board_sound_prepare_book
 const { held_part, part_asks_of, retried } = run_board_sound_wait
 
 // The theme the board shows this moment, none while it shows none.
@@ -63,6 +62,7 @@ interface Showing {
 }
 
 interface Readied {
+	voiced: Shown
 	preparing: () => boolean
 	start: (parts: StartParts) => boolean
 	failure: () => Failure | undefined
@@ -135,10 +135,10 @@ function is_missing(theme: Theme, board: Warming): boolean {
 	})
 }
 
-// The failure a failed production leaves for the board to tell of; none for a preparer dropped — the
-// board renders on its own thread then, under the mark, as a board without one — or for one ready.
+// The failure a failed production leaves for the board to tell of — a preparer that failed, or none
+// that could start; none for one ready.
 function failure_of(outcome: Outcome): Failure | undefined {
-	return outcome === 'failed' && can_prepare() ? { from_ms: undefined } : undefined
+	return outcome === 'failed' ? { from_ms: undefined } : undefined
 }
 
 // The preparer's answers for `theme` and each of `parts`, each its own ask, taken by the showing where
@@ -170,11 +170,10 @@ function asked(showing: Showing, theme: Theme, parts: ReadonlyArray<PartAsk> = [
 	showing.answered = answer(showing, theme, parts)
 }
 
-// `theme`'s parts asked ahead of their playing where a preparer renders for the board — its ending —
-// each its own ask that nothing waits for, so no mark and no failure is told of it: the exit's wait
-// joins it (`run-board-sound-wait.ts` → `part_wait`).
+// `theme`'s parts asked of the preparer ahead of their playing — its ending — each its own ask that
+// nothing waits for, so no mark and no failure is told of it: the exit's wait joins it
+// (`run-board-sound-wait.ts` → `part_wait`).
 function asked_ahead(theme: Theme, parts: ShowingParts | undefined): void {
-	if (!can_prepare()) return
 	const ahead = parts?.ahead ?? []
 
 	for (const part of ahead) {
@@ -220,26 +219,20 @@ function advanced(theme: Theme, voice: Voice, board: Warming, showing: Showing):
 	else if (showing.stage === 'ready') warm_held(theme, voice, board)
 }
 
-// The shown theme made ready: by the preparer where one renders for the board, else on this thread.
-// A probe (the mark's question, `run-board-spin.ts`) only notes what is missing: it asks nothing and
-// makes nothing ready.
+// The shown theme made ready by the preparer, never on this thread. A probe (the mark's question,
+// `run-board-spin.ts`) only notes what is missing: it asks nothing and makes nothing ready.
 function settled(theme: Theme, voice: Voice, board: Warming, showing: Showing): void {
-	if (can_prepare() && !run_board_sound_wav.is_probing()) {
-		advanced(theme, voice, board, showing)
-
-		return
-	}
-
-	warm(theme, board)
-	// A probe renders nothing, so the theme is not ready after one.
-	if (!run_board_sound_wav.is_probing()) voice.warmed = theme
+	if (run_board_sound_wav.is_probing()) warm(theme, board)
+	else advanced(theme, voice, board, showing)
 }
 
-// Whether the board's thread holds back the shown theme's sounds: a preparer renders what it lacks,
-// and the showing is not made ready yet. Its events and parts then sound nothing rather than render
-// (`run-board-sound-wav.ts` → `withhold`).
-function is_withheld(shown: Shown, voice: Voice, board: Warming, showing: Showing): boolean {
-	return can_prepare() && unready(shown, voice, board, showing) !== undefined
+// The theme whose events and parts wait on the preparer for a sound the store lacks
+// (`run-board-sound-wait.ts`): the shown one once its showing is made ready, the sound switch on; none
+// while its own sounds are not, when they sound nothing and wait for nothing.
+function voiced(shown: Shown, voice: Voice, board: Warming, showing: Showing): Theme | undefined {
+	const is_ready = unready(shown, voice, board, showing) === undefined
+
+	return is_ready && is_sounding(board.keys) ? shown() : undefined
 }
 
 // A showing begun — the shown theme another than when last looked at, or the sound switched back on:
@@ -258,15 +251,15 @@ function begun(context: Context): void {
 	context.ahead = theme
 }
 
-// A part's sound where a preparer renders for the board — the launch's opening and a demo key's alike —
-// held, and asked ahead (`run-board-sound-wait.ts` → `held_part`): the start asked for its opening with
-// its theme and waited, so a launch's opening is at hand unless that ask failed. Without a preparer,
-// resolved as every sound is.
+// A part's sound — the launch's opening and a demo key's alike — read from the store, and asked of the
+// preparer where it lacks it (`run-board-sound-wait.ts` → `held_part`): the start asked for its opening
+// with its theme and waited, so a launch's opening is at hand unless that ask failed. None with no theme
+// shown.
 function part_of<T>(context: Context, ask: PartAsk, resolve: () => T): T | undefined {
 	const theme = context.shown()
 
 	begun(context)
-	if (theme === undefined || !can_prepare()) return resolve()
+	if (theme === undefined) return undefined
 
 	return held_part(context.asked_parts, theme, ask, resolve)
 }
@@ -300,38 +293,36 @@ function is_waiting(context: Context): boolean {
 }
 
 // Whether the shown theme's showing is still to be made ready — the board asks, under a probe, whether
-// that would render on its thread and shows the mark first if so (`run-board-spin.ts`): a stored
-// showing's parts of a new length render there, marked, as on any day. A showing whose production
-// failed is not, while a preparer renders for the board: it stays silent, its failure told for a while
-// (`failed_of`), until it is shown again. A board that dropped its preparer renders it here, marked, as a board without one.
+// its sounds are missing and shows the mark first if so (`run-board-spin.ts`). A showing whose
+// production failed is not: it stays silent, its failure told for a while (`failed_of`), until it is
+// shown again.
 function is_first(context: Context): boolean {
 	const theme = context.shown()
 	const { showing } = context
 	const is_failed = showing.theme === theme && showing.stage === 'failed'
 
-	return theme !== context.voice.warmed && !(is_failed && can_prepare())
+	return theme !== context.voice.warmed && !is_failed
 }
 
-// Whether making the shown theme ready would render, or waits on the preparer, which it is asked of.
+// Whether making the shown theme ready waits on the preparer, which it is asked of.
 function preparing(context: Context): boolean {
 	const theme = theme_of(context)
 
 	if (theme === undefined) return false
-	if (!can_prepare()) return is_missing(theme, context.board)
 	advanced(theme, context.voice, context.board, context.showing)
 
 	return is_waiting(context)
 }
 
-// The start where a preparer renders for the board: its theme asked of it, whatever the store holds —
-// one path, the preparer started with the board — and waited for with the parts its start waits for,
-// so one production makes them ready and the start's wait ends once (`run-board-live-sound.ts` →
-// `ready`); a stored theme is answered ready at once. Its ending is asked ahead beside them. Elsewhere,
-// as any showing: no wait where nothing would render, and nothing asked.
+// The start: its theme asked of the preparer, whatever the store holds — one path, the preparer
+// started with the board — and waited for with the parts its start waits for, so one production makes
+// them ready and the start's wait ends once (`run-board-live-sound.ts` → `ready`); a stored theme is
+// answered ready at once, and one with no preparer to start fails at once. Its ending is asked ahead
+// beside them. With no theme shown, or the sound off, nothing is asked and nothing waits.
 function launched(context: Context): boolean {
 	const theme = theme_of(context)
 
-	if (theme === undefined || !can_prepare()) return preparing(context)
+	if (theme === undefined) return false
 	const parts = context.parts?.(theme)
 
 	asked(context.showing, theme, parts?.waited)
@@ -387,10 +378,12 @@ function context_of(shown: Shown, voice: Voice, board: Warming): Context {
 function readied(shown: Shown, voice: Voice, board: Warming): Readied {
 	const context = context_of(shown, voice, board)
 
-	run_board_sound_wav.withhold(() => is_withheld(shown, voice, board, context.showing))
+	// The board's thread synthesizes nothing: every sound it lacks is the preparer's to make.
+	run_board_sound_wav.withhold(() => true)
 	run_board_sound_prepare_book.want(() => is_sounding(board.keys))
 
 	return {
+		voiced: () => voiced(shown, voice, board, context.showing),
 		preparing: () => preparing(context),
 		start: (parts) => started(context, parts),
 		failure: () => failed_of(context),

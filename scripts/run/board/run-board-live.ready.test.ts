@@ -6,6 +6,8 @@ import { run_board_fixture } from './run-board-fixture'
 import { run_board_live } from './run-board-live'
 import { run_board_live_sound } from './run-board-live-sound'
 import { run_board_sound_player } from './run-board-sound-player'
+import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
+import { run_board_sound_preparer_fixture } from './run-board-sound-preparer-fixture'
 import type { ResidentChild } from './run-board-sound-resident'
 import type { TypingSound } from './run-board-sound-typing'
 import { run_board_theme_registry } from './run-board-theme-registry'
@@ -21,8 +23,9 @@ const { READY_WAIT_MS } = run_board_live_sound
 const TRILL: TypingSound = { set: () => undefined, stop: () => undefined }
 // Sleeps enough for the first frame to be drawn, the board's clock standing still through them.
 const SLEEPS = 20
-// The waits before the first frame on a cold cache: the preparing mark's two, then the player's.
-const START_WAITS = [0, 0, READY_WAIT_MS]
+// The waits before the first frame on a cold cache: the player's alone — the start waits for its
+// preparer under the loading box, asking for no sleep.
+const START_WAITS = [READY_WAIT_MS]
 const sounds_directory = temporary_directory()
 
 // eslint-disable-next-line unicorn/prefer-event-target -- stands in for a spawned child, a Node EventEmitter
@@ -59,8 +62,8 @@ function kept_run(): { current: ThemeRun | undefined } {
 	return kept
 }
 
-// A sleep that moves the board's clock on by the waits before its first frame alone — the mark's, then
-// the player's — and stops the board after `SLEEPS` in all; each wait asked for is kept.
+// A sleep that moves the board's clock on by the waits before its first frame alone — the player's —
+// and stops the board after `SLEEPS` in all; each wait asked for is kept.
 function waiting(clock: { now_ms: number }, asked: Array<number>): (ms: number) => Promise<void> {
 	return async (ms) => {
 		asked.push(ms)
@@ -69,17 +72,24 @@ function waiting(clock: { now_ms: number }, asked: Array<number>): (ms: number) 
 	}
 }
 
+// A cold cache in color, a player still opening, and the board's preparer in this process.
+async function cold_start(): Promise<void> {
+	vi.stubEnv('FORCE_COLOR', '3')
+	vi.stubEnv('CLAUDE_CONFIG_DIR', sounds_directory('josh-ready-'))
+	still_opening()
+	await run_board_sound_preparer_fixture.offered()
+}
+
 afterEach(() => {
 	run_board_sound_player.close()
+	run_board_sound_prepare_book.reset()
 	vi.restoreAllMocks()
 	vi.unstubAllEnvs()
 })
 
 describe('run_board_live.watch waiting for the resident player', () => {
 	it('starts the opening on the first frame drawn after the wait', async () => {
-		vi.stubEnv('FORCE_COLOR', '3')
-		vi.stubEnv('CLAUDE_CONFIG_DIR', sounds_directory('josh-ready-'))
-		still_opening()
+		await cold_start()
 		const run = kept_run()
 		const { ports, clock } = harness(LOCAL, [plan_titled('a')])
 		const asked: Array<number> = []

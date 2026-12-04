@@ -129,8 +129,8 @@ function score_of(keys: KeyReading, shown: Shown): Score | undefined {
 	return theme === undefined || !is_sounding(keys) ? undefined : THEME_DEFS[theme].score
 }
 
-// The shown theme's sound files: an event's — never rendered here for a ROW or PROGRESS where a
-// preparer renders (`run-board-sound-wait.ts`) — and a part's through `gate`.
+// The shown theme's sound files, read and never rendered here (`run-board-sound-wait.ts`): an event's,
+// and a part's through `gate`.
 function scoring(
 	keys: KeyReading,
 	shown: Shown,
@@ -141,7 +141,7 @@ function scoring(
 } {
 	return {
 		event_file: (kind, letters, text) =>
-			event_sound(kind, () => score_of(keys, shown)?.[kind](letters, text)),
+			event_sound(() => score_of(keys, shown)?.[kind](letters, text)),
 		part_file: (name, ms) => gate(name, ms, () => score_of(keys, shown)?.part(name, ms)),
 	}
 }
@@ -232,12 +232,12 @@ function trill_of(
 
 	const voice: Voice = { theme: shown(), warmed: undefined }
 	const voiced = voicer(typing, shown, voice)
-	const { part, start, ...ready_parts } = readied(shown, voice, { player, keys })
+	const { part, start, voiced: theme, ...ready_parts } = readied(shown, voice, { player, keys })
 
 	heard(typing, player)
-	// A start whose sounds still render is made ready by `ready`, once the mark is on screen; one a
-	// preparer renders asks it for the opening on this screen too, and for the ending ahead.
-	if (!start((theme) => start_parts(theme, ports.size?.()))) ready_parts.warm_theme()
+	// The start asks the preparer for its theme, the opening on this screen with it and the ending
+	// ahead, and `ready` waits for it; a start that asks nothing is made ready here.
+	if (!start((shown_theme) => start_parts(shown_theme, ports.size?.()))) ready_parts.warm_theme()
 
 	return {
 		set: set_of(typing, voiced, keys),
@@ -246,53 +246,26 @@ function trill_of(
 		mark: run_board_preparing.mark_of(),
 		...ready_parts,
 		...scored(keys, shown, player, part),
-		...waits_of({ theme: () => (is_sounding(keys) ? shown() : undefined) }),
+		...waits_of({ theme }),
 	}
 }
 
-type ReadyBoard = Pick<
-	BoardPorts,
-	'sleep' | 'typing_sound' | 'player' | 'write' | 'write_drawn' | 'size' | 'color_depth'
->
+type ReadyBoard = Pick<BoardPorts, 'sleep' | 'typing_sound' | 'player'>
 
-// The preparing mark written on the entered screen and given time to show: two sleeps, as a browser's
-// sleep resumes on a display frame before that frame is painted.
-async function marked(board: ReadyBoard): Promise<void> {
-	run_board_preparing.write_box(board)
-	await board.sleep(0)
-	await board.sleep(0)
-}
-
+// A start whose theme's sounds the preparer makes (`run-board-sound-showing.ts`): the loading box
+// stays, the board's thread free, until the preparer answers for the theme and its opening — ready or
+// failed, at once where none could start. It is never left waiting: a preparer silent for
+// `SILENCE_MS` fails (`run-board-sound-prepare-book.ts`), and the first frame tells of a failure.
 function is_preparing(trill: TypingSound | undefined): trill is TypingSound {
 	return trill?.preparing?.() === true
-}
-
-// A start whose theme's sounds still render: the mark shown, then the theme's own sounds made ready —
-// the first frames make its parts' and events' sounds ready while the mark is still on screen, and
-// draw over it. A start whose files are cached was made ready as its trill was made, and sleeps for
-// none of this.
-async function rendered_here(board: ReadyBoard, trill: TypingSound): Promise<void> {
-	await marked(board)
-	trill.warm_theme?.()
-	run_board_preparing.shown(trill.mark)
-}
-
-// A start whose theme's sounds a preparer renders (`run-board-sound-showing.ts`): the loading box stays,
-// the board's thread free, until the preparer answers for the theme and its opening — ready, failed, or
-// dropped, which renders here as a board without one does. It is never left waiting: a preparer silent
-// for `SILENCE_MS` fails (`run-board-sound-prepare-book.ts`), and the first frame tells of a failure.
-async function prepared_ahead(trill: TypingSound): Promise<void> {
-	await trill.until_ready?.()
-	trill.warm_theme?.()
 }
 
 async function prepared(board: ReadyBoard): Promise<void> {
 	const trill = board.typing_sound
 
 	if (!is_preparing(trill)) return
-	await (run_board_sound_prepare_book.can_prepare()
-		? prepared_ahead(trill)
-		: rendered_here(board, trill))
+	await trill.until_ready?.()
+	trill.warm_theme?.()
 }
 
 // The wait a board's first frame owes the resident player, none where no sound of the opening would be
@@ -311,7 +284,7 @@ function awaited(
 // sounds are heard from their start: a `play` and its `stop` sent before then wait in the player's stdin
 // and are read together, the sound never heard. No longer than `READY_WAIT_MS`, so a slow or stuck
 // player never keeps the board; the clock is asked for no sleep where there is nothing to wait for.
-// A theme whose sounds still render is warmed first, under the preparing mark (`prepared`). A sound-on
+// A theme whose sounds the preparer makes is waited for first, under the loading box (`prepared`). A sound-on
 // board starts its preparer, so a board in no theme has its cues made (`run-board-sound-cue-file.ts`).
 async function ready(board: ReadyBoard, keys: KeyReading, shown: Shown | undefined): Promise<void> {
 	if (is_sounding(keys)) run_board_sound_prepare_book.ahead()

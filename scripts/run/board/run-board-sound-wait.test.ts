@@ -82,12 +82,19 @@ describe('run_board_sound_wait — an arriving event', () => {
 		})
 	})
 
-	it('does not wait where no preparer renders, or the sound is stored', () => {
-		expect(board().wait_event?.('row', 32, 'r'.repeat(32))).toBeUndefined()
+	it('does not wait where the sound is stored', () => {
 		offered()
 		score.row(33, 'r'.repeat(33))
 
 		expect(board().wait_event?.('row', 33, 'r'.repeat(33))).toBeUndefined()
+	})
+
+	it('ends its wait at once, silent, where no preparer is offered', async () => {
+		const check = board().wait_event?.('row', 32, 'r'.repeat(32))
+
+		await vi.waitFor(() => {
+			expect([check?.(), book.is_empty()]).toStrictEqual([true, true])
+		})
 	})
 })
 
@@ -179,19 +186,17 @@ describe('run_board_sound_wait.event_sound — no render on the board’s thread
 	it('renders a missing sound nowhere here where a preparer renders — a demo key’s alike', () => {
 		offered()
 
-		expect(renders_of(() => run_board_sound_wait.event_sound('row', () => score.row(34)))).toBe(0)
+		expect(renders_of(() => run_board_sound_wait.event_sound(() => score.row(34)))).toBe(0)
 	})
 
 	it('renders a missing NOTICE nowhere here either: it is made ready with its theme', () => {
 		offered()
 
-		expect(renders_of(() => run_board_sound_wait.event_sound('notice', () => score.notice()))).toBe(
-			0,
-		)
+		expect(renders_of(() => run_board_sound_wait.event_sound(() => score.notice()))).toBe(0)
 	})
 
-	it('renders every one without a preparer, as before', () => {
-		expect(renders_of(() => run_board_sound_wait.event_sound('row', () => score.row(35)))).toBe(1)
+	it('renders none without a preparer either: the board’s thread never synthesizes', () => {
+		expect(renders_of(() => run_board_sound_wait.event_sound(() => score.row(35)))).toBe(0)
 	})
 })
 

@@ -165,7 +165,7 @@ describe('run_board_live_sound.ready with nothing to wait for', () => {
 			const start = vi.fn(() => ({ post: vi.fn(), close: vi.fn() }))
 
 			run_board_sound_prepare_book.offer(start)
-			await ready({ sleep: clock_of().sleep, write: vi.fn() }, keys, undefined)
+			await ready({ sleep: clock_of().sleep }, keys, undefined)
 			run_board_sound_prepare_book.reset()
 
 			expect(start).toHaveBeenCalledTimes(starts)

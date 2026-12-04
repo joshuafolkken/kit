@@ -241,3 +241,42 @@ describe('run_board_sound_showing — a full store, and the sound switch', () =>
 		expect(preparer.posted).toHaveLength(1)
 	})
 })
+
+// A sound no preparer made, resolved as the board's thread would.
+function never_made(): string | undefined {
+	return run_board_sound_wav.cached_wav('never-made', PART_TONE)
+}
+
+describe('run_board_sound_showing — the board’s thread never synthesizes', () => {
+	it('resolves no sound the store lacks once a board is readied, its showing made ready or not', async () => {
+		const preparer = offered()
+		const board = shown_board({ value: THEMES_SHOWN.first })
+		const renders = run_board_sound_wav.render_count()
+		const unready = never_made()
+
+		answer(preparer, THEMES_SHOWN.first, 'done')
+		await board.until_ready()
+		board.warm_theme()
+
+		expect([unready, never_made(), run_board_sound_wav.render_count()]).toStrictEqual([
+			undefined,
+			undefined,
+			renders,
+		])
+	})
+
+	it('voices the shown theme for its events’ waits only once its showing is made ready', async () => {
+		const preparer = offered()
+		const board = shown_board({ value: THEMES_SHOWN.first })
+
+		board.warm_theme()
+		const while_asked = board.voiced()
+
+		rendered_ahead(THEMES_SHOWN.first)
+		answer(preparer, THEMES_SHOWN.first, 'done')
+		await board.until_ready()
+		board.warm_theme()
+
+		expect([while_asked, board.voiced()]).toStrictEqual([undefined, THEMES_SHOWN.first])
+	})
+})

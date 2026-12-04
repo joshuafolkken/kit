@@ -2,6 +2,7 @@ import { setImmediate as turn } from 'node:timers/promises'
 import { MessageChannel, receiveMessageOnPort, type MessagePort } from 'node:worker_threads'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_sound_cue_file } from './run-board-sound-cue-file'
 import type { Prepared } from './run-board-sound-prepare'
 import { run_board_sound_prepare_ask } from './run-board-sound-prepare-ask'
 import { run_board_sound_prepare_host } from './run-board-sound-prepare-host'
@@ -148,6 +149,7 @@ describe('run_board_sound_prepare_loop.run — asks waiting on a real MessagePor
 describe('run_board_sound_prepare_loop.run — each sound rendered', () => {
 	it('tells the board of each render a job makes', async () => {
 		vi.spyOn(run_board_sound_store, 'scope').mockReturnValue(create_directory('josh-loop-'))
+		vi.spyOn(run_board_sound_cue_file, 'made').mockReturnValue()
 		const { port, sent, tell } = bench([{ id: 'rk800', theme: 'rk800' }])
 		const running = run_board_sound_prepare_loop.run(
 			port,
