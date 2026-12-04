@@ -1,0 +1,8 @@
+{
+	"reason": "Issue #9401 adds three consult-vs-execute rule lines (consultation, decision-point answers, premise-changing consultation) that are not machine-checkable",
+	"date": "2026-12-04",
+	"growth": {
+		"rules.lines": 3,
+		"ai_cost.on_demand_bytes": 801
+	}
+}
