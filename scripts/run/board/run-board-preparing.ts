@@ -5,7 +5,8 @@ import { run_board_paint } from './run-board-paint'
 
 // The mark a live board shows in the middle of the screen while sounds render: a theme's sounds render
 // the first time it is shown after the sound sources change (`run-board-sound-wav.ts`) — a NOTICE up to
-// about a second — and the board draws no frame while they do. Whenever a frame would render, it draws
+// about a second — and the board draws no frame while they do. It shows too, for as long as it lasts,
+// while an effect waits for its sound from a preparer (`run-board-theme-held.ts` → `is_holding`). Whenever a frame would render, it draws
 // the mark and renders nothing; the next frame renders under the mark already on screen
 // (`run-board-spin.ts`), so the mark stays, still, for as long as the render holds the thread, and the
 // frame after it draws the board without it. Nothing is drawn while no sound renders, so every theme's
@@ -144,16 +145,27 @@ function told_until(failure: Failure | undefined, now_ms: number): number {
 	return now_ms < until_ms ? until_ms : Infinity
 }
 
-// The mark over the frame while `is_preparing` says a render is due at its moment, else the failure
-// `failed` tells of, for its time; nothing otherwise. The mark has no motion of its own: the frame
-// after the render is the next one the other layers wake for.
-function layer(mark: MarkState, is_preparing: (at_ms: number) => boolean, failed?: Failed): Layer {
+function is_none(): boolean {
+	return false
+}
+
+// The mark over the frame while `is_preparing` says a render is due at its moment, or while `is_held`
+// says an effect waits for a sound the preparer makes; else the failure `failed` tells of, for its time;
+// nothing otherwise. Only a render due holds back the frame's own (`may_render`): a held effect renders
+// nothing on the board's thread, so the frames under its mark go on as ever. The mark has no motion of
+// its own: the frame after the render or the release is the next one the other layers wake for.
+function layer(
+	mark: MarkState,
+	is_preparing: (at_ms: number) => boolean,
+	failed?: Failed,
+	is_held: () => boolean = is_none,
+): Layer {
 	return {
 		is_decor: false,
 		next_change_ms: (now_ms) => told_until(failed?.(), now_ms),
 		draw: (canvas, at_ms) => {
 			mark.drawn = is_preparing(at_ms)
-			const words = mark.drawn ? WORDS : told_words(failed?.(), at_ms)
+			const words = mark.drawn || is_held() ? WORDS : told_words(failed?.(), at_ms)
 
 			if (words !== undefined) run_board_cells_ansi.paint(canvas, text_of(canvas, words))
 		},

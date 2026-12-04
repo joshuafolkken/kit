@@ -220,11 +220,11 @@ A failed preparation — the store not writable, or the thread failing, ending, 
 
 The start waits for them and its opening under the loading box until the thread answers: ready, failed, or unusable (the board then renders them).
 
-A row or progress line — a demo key's alike — whose sound of its length is not stored waits for the thread, unmarked, until it answers, then starts, picture and sound together; later ones wait behind it in order. It starts silent only when the preparation failed: the thread failing, ending or unusable (the board then renders as without one), or silent for 5 s.
+A row or progress line — a demo key's alike — whose sound of its length is not stored waits for the thread until it answers, then starts, picture and sound together; later ones wait behind it in order. The `♪ preparing sound…` mark shows from the frame it is held until the frame it starts, however short the wait; the board's animation and keys go on under it. It starts silent only when the preparation failed: the thread failing, ending or unusable (the board then renders as without one), or silent for 5 s.
 
 A loaded thread answers a new length in tens of ms; the longest wait is the work ahead of it on the thread — a production in flight, which for a theme takes seconds — and the 5 s silence bounds a hang, not a long render.
 
-An opening or ending of a new length — the screen resized, a theme switched to — is asked as its length is known and silent until stored — but a launch's opening at a new length renders on the frame thread under the loading box and plays, as without the thread. One a demo key plays waits for it as a row does; the ending at Ctrl-C waits for it up to 200 ms, so a quit stays prompt.
+An opening or ending of a new length — the screen resized, a theme switched to — is asked as its length is known and silent until stored — but a launch's opening at a new length renders on the frame thread under the loading box and plays, as without the thread. One a demo key plays waits for it as a row does, under the mark; the ending at Ctrl-C waits for it under the mark up to 1 s, so a quit stays prompt.
 
 A part whose preparation failed is asked again when its theme is next shown; a row or progress sound, by its next event.
 

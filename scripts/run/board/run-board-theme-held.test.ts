@@ -10,6 +10,8 @@ import type { TypingLine } from './run-board-type-rows'
 // Q1, Q2). The ending at exit waits for its sound no longer than `EXIT_WAIT_MS`.
 
 const { EXIT_WAIT_MS } = run_board_theme_run
+// The owner's cap on the ending's wait at exit.
+const EXIT_CAP_MS = 1000
 const TICK_MS = 50
 // Far past the cap an effect once waited at most (joshuafolkken/kit#9399).
 const LONG_WAIT_MS = 10_000
@@ -165,18 +167,19 @@ describe('run_board_theme_run.play_leaving — the ending at exit', () => {
 		expect(run.part?.name).toBe('ending')
 	})
 
-	it('starts without its sound once `EXIT_WAIT_MS` pass unanswered, so a quit stays prompt', async () => {
+	it('starts without its sound once a second passes unanswered, under the mark meanwhile', async () => {
 		const { run } = run_with(new Set())
 		const { clock, slept, wake } = clock_of()
 
 		run.waits = { wait_part: async () => await new Promise<void>(() => undefined) }
 		const played = run_board_theme_run.play_leaving(run, 900, clock)
 
-		expect([run.part, slept]).toStrictEqual([undefined, [EXIT_WAIT_MS]])
+		expect([run.part, slept, EXIT_WAIT_MS]).toStrictEqual([undefined, [EXIT_CAP_MS], EXIT_CAP_MS])
+		expect(run_board_theme_held.is_holding(run)).toBe(true)
 		wake()
 		await played
 
-		expect(run.part?.name).toBe('ending')
+		expect([run.part?.name, run_board_theme_held.is_holding(run)]).toStrictEqual(['ending', false])
 	})
 
 	it('starts at once, in the same turn, where nothing waits', () => {
