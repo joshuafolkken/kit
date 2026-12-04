@@ -218,7 +218,7 @@ A failed preparation — the store not writable, or the thread failing, ending, 
 
 The start waits for them and its opening under the loading box until the thread answers: ready, failed, or unusable (the board then renders them).
 
-A row or progress line whose sound of its length is not stored waits for the thread, unmarked, at most 200 ms from its arrival, then starts, picture and sound together, or silent; later ones wait behind it in order. An opening or ending of a new length — the screen resized, a theme switched to — is asked as its length is known and silent until stored; the ending at Ctrl-C waits for it up to 200 ms. A demo key never waits. With the sound switch off nothing is prepared and no mark shows; switching it on is a first showing.
+A row or progress line whose sound of its length is not stored waits for the thread, unmarked, at most 200 ms from its arrival, then starts, picture and sound together, or silent; later ones wait behind it in order. An opening or ending of a new length — the screen resized, a theme switched to — is asked as its length is known and silent until stored — but a launch's opening at a new length renders on the frame thread under the loading box and plays, as without the thread; the ending at Ctrl-C waits for it up to 200 ms. A demo key never waits. With the sound switch off nothing is prepared and no mark shows; switching it on is a first showing.
 
 A served board, and a board in a browser, render a showing's missing sounds on the frame thread under the mark.
 

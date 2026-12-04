@@ -249,6 +249,25 @@ function keyed_part<T>(showing: Showing, ask: PartAsk, resolve: () => T): T | un
 	return held_part(showing.parts, theme, ask, resolve)
 }
 
+// Whether `ask` is the launch's opening — the launch theme's, the first resolved for real; a theme
+// switched to is never the launch's — resolved as on a board without
+// a preparer — a length not stored is rendered on this thread in the first frame's `before_write`
+// (`run-board-spin.ts` → `warmed`), under the loading box, which stays until that frame is written — and
+// played on that start. A probe or a held resolve consumes nothing; every later opening is the board's own.
+function is_launch_opening(context: Context, [name]: PartAsk): boolean {
+	const is_launch = context.launch === context.shown() && name === 'opening'
+
+	if (is_launch && !run_board_sound_wav.is_holding()) context.launch = undefined
+
+	return is_launch
+}
+
+// Whether the board's own part is held back here: a preparer renders for the board, and it is not the
+// launch's opening.
+function is_held_here(context: Context, ask: PartAsk): boolean {
+	return can_prepare() && !is_launch_opening(context, ask)
+}
+
 // A part's sound where a preparer renders for the board: a demo key's as `keyed_part`; the board's own
 // held, and asked ahead (`run-board-sound-wait.ts` → `held_part`). Without a preparer, resolved as
 // every sound is.
@@ -261,7 +280,7 @@ function part_of<T>(
 	const theme = context.shown()
 
 	if (is_key) return keyed_part(context.showing, ask, resolve)
-	if (theme === undefined || !can_prepare()) return resolve()
+	if (theme === undefined || !is_held_here(context, ask)) return resolve()
 
 	return held_part(context.asked_parts, theme, ask, resolve)
 }
@@ -274,6 +293,8 @@ interface Context {
 	showing: Showing
 	// The board's own parts asked of the preparer, by theme, part and length (`held_part`).
 	asked_parts: Set<string>
+	// The theme the board launched in, until its opening is resolved (`is_launch_opening`).
+	launch: Theme | undefined
 }
 
 function theme_of({ shown, voice, board, showing }: Context): Theme | undefined {
@@ -335,10 +356,14 @@ function failed_of(context: Context): Failure | undefined {
 		: undefined
 }
 
+function context_of(shown: Shown, voice: Voice, board: Warming): Context {
+	return { shown, voice, board, showing: showing_of(), asked_parts: new Set(), launch: shown() }
+}
+
 // The shown theme's own sounds made ready once per showing, and whether that would render or waits on
 // the preparer; the start waits for the preparer's answer (`run-board-live-sound.ts` → `ready`).
 function readied(shown: Shown, voice: Voice, board: Warming): Readied {
-	const context: Context = { shown, voice, board, showing: showing_of(), asked_parts: new Set() }
+	const context = context_of(shown, voice, board)
 
 	run_board_sound_wav.withhold(() => is_withheld(shown, voice, board, context.showing))
 	run_board_sound_prepare_book.want(() => is_sounding(board.keys))
