@@ -102,6 +102,33 @@ describe('run_board_theme_held — one ask per event', () => {
 	})
 })
 
+describe('run_board_theme_run.play_ready — the ending at exit', () => {
+	it('starts once its sound’s wait settles', async () => {
+		const { run } = run_with(new Set())
+		const gate: { open: () => void } = { open: () => undefined }
+		const waiting = new Promise<void>((resolve) => {
+			gate.open = resolve
+		})
+
+		run.waits = { wait_part: async () => await waiting }
+		const played = run_board_theme_run.play_ready(run, 'ending', 900, () => ORIGIN_MS)
+
+		expect(run.part).toBeUndefined()
+		gate.open()
+		await played
+
+		expect(run.part?.name).toBe('ending')
+	})
+
+	it('starts at once, in the same turn, where nothing waits', () => {
+		const { run } = run_with(new Set())
+
+		run_board_theme_run.play_ready(run, 'ending', 900, () => ORIGIN_MS)
+
+		expect(run.part?.name).toBe('ending')
+	})
+})
+
 describe('run_board_theme_held — nothing waits', () => {
 	const lines = [
 		line('lanes:1', ORIGIN_MS - 3 * TICK_MS, 'row a'),
