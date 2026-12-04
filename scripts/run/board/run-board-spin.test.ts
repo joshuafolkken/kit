@@ -3,6 +3,7 @@ import { run_board_frame_fixture } from './run-board-frame-fixture'
 import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
 import { run_board_row_key } from './run-board-row-key'
+import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
 import { run_board_spin, type Spot } from './run-board-spin'
 import { run_board_type_rows } from './run-board-type-rows'
 
@@ -125,23 +126,23 @@ describe('run_board_spin.spin_to_second', () => {
 	})
 })
 
-// The sound preparer starts ahead of any ask after the first frame, so neither that frame nor its write
-// waits on the thread's start (`run-board-sound-showing.ts` → `ahead`).
-describe('run_board_spin.spin_to_second — the sound preparer started ahead', () => {
-	it('is asked for only once a frame is written, never before it', async () => {
+// The sound preparer starts with the board's start, never from a frame written
+// (`run-board-sound-showing.ts` → `launched`).
+describe('run_board_spin.spin_to_second — no sound preparer started by its frames', () => {
+	it('starts none however many frames it writes', async () => {
 		const { ports, writes } = spin_ports(START)
-		const written_at: Array<number> = []
-		const typing_sound = {
-			set: (): void => undefined,
-			stop: (): void => undefined,
-			prepare_ahead: (): void => {
-				written_at.push(writes.length)
-			},
-		}
+		const starts = { count: 0 }
+		const typing_sound = { set: (): void => undefined, stop: (): void => undefined }
 
+		run_board_sound_prepare_book.offer(() => {
+			starts.count += 1
+
+			return { post: () => undefined, close: () => undefined }
+		})
 		await spin_to_second(SPINNING, { ...ports, typing_sound })
+		run_board_sound_prepare_book.reset()
 
-		expect([written_at.length > 0, Math.min(...written_at)]).toStrictEqual([true, 1])
+		expect([writes.length > 1, starts.count]).toStrictEqual([true, 0])
 	})
 })
 

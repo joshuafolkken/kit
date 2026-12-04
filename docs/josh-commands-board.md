@@ -212,13 +212,13 @@ A live board shows a centered `◇ reading the board…` box, its cursor hidden,
 
 A live terminal board renders the sounds of the theme it shows on a thread of its own, never on its frame thread, and only what the store lacks: no other theme. Once started, the thread stays while the sound switch is on, until the board leaves; one holding more than 48 MB as it idles — a render leaves that much — is replaced by a fresh one.
 
-With the sound on and a theme shown, the board starts the thread right after its first frame, so the first effect to ask finds it loaded; `s` turning the sound on starts it then, and `--sound off`, a served board, `--once`, `--frame` and `--chat` start none.
+With the sound on and a theme shown, the board starts the thread with itself and asks it for the shown theme and its opening, whatever the store holds; the opening waits for its answer under the loading box — a stored theme's comes as soon as the thread has loaded — then picture and sound start together. `s` turning the sound on, or a theme switched to, starts it where none runs; `--sound off`, a served board, `--once`, `--frame` and `--chat` start none and wait for nothing.
 
-A theme's first showing — the start or a switch — whose sounds are missing asks that thread for the theme and shows a centered `♪ preparing sound…` mark, in the same box, without waiting: the theme's sounds are skipped, never played late, until the thread has them, and play from then on. A theme asked for again — the shown one moved to the front — is rendered once.
+A theme switched to, or the sound switched on, whose sounds are missing asks that thread for the theme and shows a centered `♪ preparing sound…` mark, in the same box, without waiting: the theme's sounds are skipped, never played late, until the thread has them, and play from then on. A theme asked for again — the shown one moved to the front — is rendered once.
 
 A failed preparation — the store not writable, or the thread failing, ending, or silent for 5 s while it holds an ask (it speaks at each sound it renders, every 250 ms within a long one, and each second while it loads) — shows `♪ sound not prepared` in the same box for 5 s; the theme stays silent until it is shown again.
 
-The start waits for them and its opening under the loading box until the thread answers: ready, failed, or unusable (the board then renders them).
+The start's wait ends on the thread's answer: ready, failed — the opening then starts silent, the failure told — or unusable (the board then renders them); the 5 s silence bounds it, so a launch never hangs.
 
 A row or progress line — a demo key's alike — whose sound of its length is not stored waits for the thread until it answers, then starts, picture and sound together; later ones wait behind it in order. The `♪ preparing sound…` mark shows from the frame it is held until the frame it starts, however short the wait; the board's animation and keys go on under it. It starts silent only when the preparation failed: the thread failing, ending or unusable (the board then renders as without one), or silent for 5 s.
 

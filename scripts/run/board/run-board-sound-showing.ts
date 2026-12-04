@@ -15,8 +15,9 @@ import type { Theme } from './run-board-theme-defs'
 // A theme's showing made ready (`run-board-live-sound.ts` → `trill_of`): its own sounds resolved once
 // per showing, and whether that would render — the board then shows the preparing mark first
 // (`run-board-spin.ts`). Where a preparer renders for the board (`run-board-sound-prepare-thread.ts`),
-// the board's thread renders none of a showing's own sounds: a showing whose sounds the store holds is
-// made ready at once, as it always was; one that lacks any asks the preparer for the theme and waits,
+// the board's thread renders none of a showing's own sounds: the start asks the preparer for its theme
+// whatever the store holds, and waits for the answer (`launched`); a later showing whose sounds the
+// store holds is made ready at once, as it always was; one that lacks any asks the preparer and waits,
 // under the mark and with the theme's sounds skipped, never played late; once the preparer is done, the
 // showing reads them and sounds from then on. A failed production leaves the showing silent, its
 // failure told in the mark's box for a while (`run-board-preparing.ts` → `FAILED`); the next showing
@@ -70,7 +71,6 @@ interface Readied {
 	is_waiting: () => boolean
 	until_ready: () => Promise<void>
 	part: <T>(name: PartAsk[0], ms: number, resolve: () => T) => T | undefined
-	prepare_ahead: () => void
 }
 
 // Whether the sound switch is on; on where the keys carry none.
@@ -251,8 +251,9 @@ function is_held_here(context: Context, ask: PartAsk): boolean {
 }
 
 // A showing begun — the shown theme another than when last looked at, or the sound switched back on:
-// its parts whose ask failed are asked again as they are next needed (`run-board-sound-wait.ts` →
-// `retried`), as its own sounds are.
+// the preparer started where none runs, as the start starts it (`launched`), and its parts whose ask
+// failed are asked again as they are next needed (`run-board-sound-wait.ts` → `retried`), as its own
+// sounds are.
 function begun(context: Context): void {
 	// The sound switched on is a showing like any other: none is shown while it is off.
 	const theme = is_sounding(context.board.keys) ? context.shown() : undefined
@@ -260,6 +261,7 @@ function begun(context: Context): void {
 	if (theme === context.seen) return
 	context.seen = theme
 	if (theme === undefined) return
+	run_board_sound_prepare_book.ahead()
 	retried(context.asked_parts, theme)
 }
 
@@ -286,8 +288,6 @@ interface Context {
 	launch: Theme | undefined
 	// The theme shown when last looked at (`begun`).
 	seen: Theme | undefined
-	// Whether the board voiced a theme when a frame was last written (`ahead`).
-	is_voiced: boolean
 }
 
 function theme_of({ shown, voice, board, showing }: Context): Theme | undefined {
@@ -326,14 +326,26 @@ function preparing(context: Context): boolean {
 	return is_waiting(context)
 }
 
+// The start where a preparer renders for the board: its theme asked of it, whatever the store holds —
+// one path, the preparer started with the board — and waited for; a stored theme is answered ready at
+// once. Elsewhere, as any showing: no wait where nothing would render.
+function launched(context: Context): boolean {
+	const theme = theme_of(context)
+
+	if (theme === undefined || !can_prepare()) return preparing(context)
+	asked(context.showing, theme)
+
+	return true
+}
+
 // The start's `preparing`: a start that asks the preparer asks `parts` with its theme, so one
 // production makes both ready and the start's wait ends once (`run-board-live-sound.ts` → `ready`).
-// They are read only where it asks — a full store or the sound off reads none — and never after.
+// They are read only where it asks — the sound off reads none — and never after.
 function started(context: Context, parts: StartParts): boolean {
 	context.showing.start = parts
 
 	try {
-		return preparing(context)
+		return launched(context)
 	} finally {
 		context.showing.start = undefined
 	}
@@ -360,20 +372,7 @@ function context_of(shown: Shown, voice: Voice, board: Warming): Context {
 		asked_parts: part_asks_of(),
 		launch,
 		seen: launch,
-		is_voiced: false,
 	}
-}
-
-// A frame written: the preparer started ahead of any ask as the board comes to voice a theme — after
-// its first frame, so neither that frame nor its load waits on the thread's start, and as the sound is
-// switched on or a theme is shown — so the first effect to ask finds it loaded
-// (`run-board-sound-prepare-book.ts` → `ahead`). Once per such turn, never a frame: a thread that ends
-// as it starts is not started again until the board turns again.
-function ahead(context: Context): void {
-	const is_voiced = is_sounding(context.board.keys) && context.shown() !== undefined
-
-	if (is_voiced && !context.is_voiced) run_board_sound_prepare_book.ahead()
-	context.is_voiced = is_voiced
 }
 
 // The shown theme's own sounds made ready once per showing, and whether that would render or waits on
@@ -400,9 +399,6 @@ function readied(shown: Shown, voice: Voice, board: Warming): Readied {
 			if (is_waiting(context)) await context.showing.answered
 		},
 		part: (name, ms, resolve) => part_of(context, [name, ms], resolve),
-		prepare_ahead: () => {
-			ahead(context)
-		},
 	}
 }
 

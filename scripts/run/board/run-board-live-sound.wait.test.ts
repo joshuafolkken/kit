@@ -170,20 +170,19 @@ describe('run_board_live_sound.ready — the start’s opening', () => {
 		expect(preparer.posted).toHaveLength(2)
 	})
 
-	it('reads no opening and asks nothing on a full store', async () => {
+	// One path at the start: a full store asks and waits as a missing theme does, answered at once.
+	it('asks for the theme and its opening on a full store too, and waits for the answer', async () => {
 		const preparer = offered()
 
 		rendered_ahead(THEME)
 		const parts = vi.fn(() => [OPENING])
 		const readied = started({ value: THEME }, parts)
+		const asked = [parts.mock.calls.length, preparer.posted.length, readied.is_waiting()]
 
+		answer(preparer, THEME, 'done')
 		await readied.until_ready()
 
-		expect([parts.mock.calls.length, preparer.posted, readied.is_waiting()]).toStrictEqual([
-			0,
-			[],
-			false,
-		])
+		expect([asked, readied.is_waiting()]).toStrictEqual([[1, 2, true], false])
 	})
 })
 

@@ -48,9 +48,6 @@ interface TypingSound {
 	wait_event?: EventWait | undefined
 	// None where a part's sound is at hand, else settles once the preparer answered its ask.
 	wait_part?: ((name: 'opening' | 'ending', ms: number) => Promise<unknown> | undefined) | undefined
-	// The preparer started ahead of any ask, after a frame is written, as the board comes to want one
-	// (`run-board-sound-showing.ts` → `ahead`).
-	prepare_ahead?: (() => void) | undefined
 	// The trill sounded in the voice `file` gives from here on (joshuafolkken/kit#8917).
 	revoice?: ((file: () => string | undefined) => void) | undefined
 	// joshuafolkken/kit#9087: the event and part sounds a frame ranked started, after its typing.

@@ -224,13 +224,10 @@ function warmed(ports: SpinPorts, at_ms: number): void {
 	run_board_theme_layer.rebased(run, at_ms, ports.now())
 }
 
-// A frame on screen: the preparing mark told it shows, the frame's sounds started, then the sound
-// preparer started where the board now wants one — never before its first frame, nor ahead of the
-// frame's sounds (`run-board-sound-showing.ts` → `ahead`).
+// A frame on screen: the preparing mark told it shows, then the frame's sounds started.
 function written(turning: Turning, ports: SpinPorts, at_ms: number): void {
 	run_board_preparing.written(ports.typing_sound?.mark)
 	sounded(turning, ports, at_ms)
-	ports.typing_sound?.prepare_ahead?.()
 }
 
 // Draws the redraw on `screen`, then turns the spinners — or draws the theme — until the next second;

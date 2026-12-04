@@ -13,8 +13,8 @@ import type { BoardPorts } from './run-board-state'
 // so a theme's first showing on it would render its sounds on the board's thread. A thread of its own
 // (`run-board-sound-prepare-worker.ts`) renders them instead, only what the board asks: the theme it
 // shows — at the start, or switched to — whose sounds the store lacks, and an effect's or a part's sound
-// it lacks. No ask, no thread: a board whose shown theme is stored starts none. A theme never shown is
-// never prepared. The board's side (`run-board-sound-prepare-book.ts`) keeps it once started, while its
+// it lacks. A sound-on board starts it with its start, which asks for the theme it shows whatever the
+// store holds, and as its sound is switched on. A theme never shown is never prepared. The board's side (`run-board-sound-prepare-book.ts`) keeps it once started, while its
 // sound switch is on, and closes it as the board leaves. The thread never holds the board open;
 // `run:board --timing` says each ask's time.
 
@@ -155,7 +155,7 @@ function let_go_timer(fire: () => void, ms: number): () => void {
 }
 
 // The ports of a board that prepares its sounds: a preparer offered to its showings and their effects,
-// started by the first ask — none where the shown theme's sounds are all stored.
+// started by the start's ask (`run-board-sound-showing.ts` → `launched`).
 function prepared_ports(
 	ports: BoardPorts,
 	spawned: Spawn = spawn,
