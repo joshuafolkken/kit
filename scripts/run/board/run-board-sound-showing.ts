@@ -1,7 +1,12 @@
 import type { KeyReading } from './run-board-keys'
+import type { Failure } from './run-board-preparing'
 import { run_board_sound_desk, type BoardPlayer } from './run-board-sound-desk'
 import { run_board_sound_prepare } from './run-board-sound-prepare'
-import { run_board_sound_prepare_book, type PartAsk } from './run-board-sound-prepare-book'
+import {
+	run_board_sound_prepare_book,
+	type Outcome,
+	type PartAsk,
+} from './run-board-sound-prepare-book'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import type { Theme } from './run-board-theme-defs'
 
@@ -11,10 +16,12 @@ import type { Theme } from './run-board-theme-defs'
 // the board's thread renders none of a showing's own sounds: a showing whose sounds the store holds is
 // made ready at once, as it always was; one that lacks any asks the preparer for the theme and waits,
 // under the mark and with the theme's sounds skipped, never played late; once the preparer is done, the
-// showing reads them and sounds from then on. A failed production leaves the showing silent and
-// unmarked; the next showing asks again. A showing the preparer made ready asks it for a part whose
-// track is missing too (its length is the screen's), and skips that part meanwhile. With the sound
-// switch off nothing is made ready and no mark shows; switching it on is a showing like any other.
+// showing reads them and sounds from then on. A failed production leaves the showing silent, its
+// failure told in the mark's box for a while (`run-board-preparing.ts` → `FAILED`); the next showing
+// asks again. The start asks for its opening with its theme. A showing the preparer made ready asks it
+// for a part whose track is missing too (its length is the screen's), and skips that part meanwhile.
+// With the sound switch off nothing is made ready and no mark or failure shows; switching it on is a
+// showing like any other.
 
 const { desk_of } = run_board_sound_desk
 const { can_prepare } = run_board_sound_prepare_book
@@ -37,17 +44,25 @@ interface Voice {
 // Where a showing the preparer makes ready stands: asked of it, made ready by it, or failed.
 type Stage = 'asked' | 'ready' | 'failed'
 
+// The parts a start asks of the preparer with its theme (`run-board-theme-opening-ms.ts`).
+type StartParts = () => ReadonlyArray<PartAsk>
+
 // The showing the preparer was asked for: its theme, its stage, the wait for its answer and the parts
-// asked of it since.
+// asked of it since; the failure the board tells of where its production failed, and, while the start
+// asks, the parts it asks with the theme.
 interface Showing {
 	theme: Theme | undefined
 	stage: Stage | undefined
 	answered: Promise<void>
 	parts: Set<string>
+	failure: Failure | undefined
+	start: StartParts | undefined
 }
 
 interface Readied {
 	preparing: () => boolean
+	start: (parts: StartParts) => boolean
+	failure: () => Failure | undefined
 	warm_theme: () => void
 	is_first_showing: () => boolean
 	is_waiting: () => boolean
@@ -86,7 +101,20 @@ function warm(theme: Theme | undefined, { player, keys }: Warming = {}): void {
 }
 
 function showing_of(): Showing {
-	return { theme: undefined, stage: undefined, answered: Promise.resolve(), parts: new Set() }
+	return {
+		theme: undefined,
+		stage: undefined,
+		answered: Promise.resolve(),
+		parts: new Set(),
+		failure: undefined,
+		start: undefined,
+	}
+}
+
+// The showing forgotten, and its failure with it: the theme's next showing asks afresh.
+function forgot(showing: Showing): void {
+	showing.theme = undefined
+	showing.failure = undefined
 }
 
 // The theme shown whose own sounds are still to be made ready, none once they are — or while the
@@ -95,7 +123,7 @@ function showing_of(): Showing {
 function unready(shown: Shown, voice: Voice, board: Warming, showing: Showing): Theme | undefined {
 	const theme = shown()
 
-	if (!is_sounding(board.keys)) showing.theme = undefined
+	if (!is_sounding(board.keys)) forgot(showing)
 
 	return theme === voice.warmed || !is_sounding(board.keys) ? undefined : theme
 }
@@ -106,19 +134,36 @@ function is_missing(theme: Theme, board: Warming): boolean {
 	})
 }
 
-// The preparer's answer for `theme` taken by the showing, where it still shows it and waits.
-async function answer(showing: Showing, theme: Theme): Promise<void> {
-	const outcome = await run_board_sound_prepare_book.ask(theme)
-
-	if (showing.theme === theme && showing.stage === 'asked') showing.stage = outcome
+// The failure a failed production leaves for the board to tell of; none for a preparer dropped — the
+// board renders on its own thread then, under the mark, as a board without one — or for one ready.
+function failure_of(outcome: Outcome): Failure | undefined {
+	return outcome === 'failed' && can_prepare() ? { from_ms: undefined } : undefined
 }
 
-// The preparer asked for `theme`: the showing waits for its answer.
+// The preparer's answer for `theme` and `parts` taken by the showing, where it still shows it and
+// waits.
+async function answer(
+	showing: Showing,
+	theme: Theme,
+	parts: ReadonlyArray<PartAsk>,
+): Promise<void> {
+	const outcome = await run_board_sound_prepare_book.ask(theme, parts)
+
+	if (showing.theme !== theme || showing.stage !== 'asked') return
+	showing.stage = outcome
+	showing.failure = failure_of(outcome)
+}
+
+// The preparer asked for `theme`, with the parts the start asks with it: the showing waits for its
+// answer, and asks none of those parts again.
 function asked(showing: Showing, theme: Theme): void {
+	const parts = showing.start?.() ?? []
+
 	showing.theme = theme
 	showing.stage = 'asked'
-	showing.parts.clear()
-	showing.answered = answer(showing, theme)
+	showing.failure = undefined
+	showing.parts = new Set(parts.map((part) => part.join(':')))
+	showing.answered = answer(showing, theme, parts)
 }
 
 // `theme` made ready with every render held back, then ready from here on: what the store holds is
@@ -138,9 +183,11 @@ function warm_held(theme: Theme, voice: Voice, board: Warming): boolean {
 // process resolved before (`run-board-sound-wav.ts` → `is_reusable`); one gone since — another board's
 // size cap deletes what no board used for a day (`run-board-sound-prune.ts`) — is missed here, and the
 // showing is asked of the preparer instead, as a showing the store lacks. A full store misses nothing.
+// A failed showing of another theme is forgotten, so that theme shown again asks again.
 function stored(theme: Theme, voice: Voice, board: Warming, showing: Showing): void {
 	const was = voice.warmed
 
+	if (showing.stage === 'failed') forgot(showing)
 	if (!warm_held(theme, voice, board)) return
 	voice.warmed = was
 	asked(showing, theme)
@@ -200,8 +247,6 @@ function part_of<T>(showing: Showing, ask: PartAsk, resolve: () => T): T | undef
 	return value
 }
 
-// The shown theme's own sounds made ready once per showing, and whether that would render or waits on
-// the preparer; the start waits, bounded, for the preparer (`run-board-live-sound.ts` → `ready`).
 // A board's showing: what it shows, its voice, the board and the showing the preparer was asked for.
 interface Context {
 	shown: Shown
@@ -246,8 +291,31 @@ function preparing(context: Context): boolean {
 	return is_waiting(context)
 }
 
+// The start's `preparing`: a start that asks the preparer asks `parts` with its theme, so one
+// production makes both ready and the start's wait ends once (`run-board-live-sound.ts` → `ready`).
+// They are read only where it asks — a full store or the sound off reads none — and never after.
+function started(context: Context, parts: StartParts): boolean {
+	context.showing.start = parts
+
+	try {
+		return preparing(context)
+	} finally {
+		context.showing.start = undefined
+	}
+}
+
+// The failure the shown theme's showing tells of: its production failed while a preparer renders for
+// the board, the sound switch on.
+function failed_of(context: Context): Failure | undefined {
+	const { showing } = context
+
+	return showing.stage === 'failed' && theme_of(context) === showing.theme
+		? showing.failure
+		: undefined
+}
+
 // The shown theme's own sounds made ready once per showing, and whether that would render or waits on
-// the preparer; the start waits, bounded, for the preparer (`run-board-live-sound.ts` → `ready`).
+// the preparer; the start waits for the preparer's answer (`run-board-live-sound.ts` → `ready`).
 function readied(shown: Shown, voice: Voice, board: Warming): Readied {
 	const context: Context = { shown, voice, board, showing: showing_of() }
 
@@ -256,6 +324,8 @@ function readied(shown: Shown, voice: Voice, board: Warming): Readied {
 
 	return {
 		preparing: () => preparing(context),
+		start: (parts) => started(context, parts),
+		failure: () => failed_of(context),
 		warm_theme: () => {
 			const theme = theme_of(context)
 

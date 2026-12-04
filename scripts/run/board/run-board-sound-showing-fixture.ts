@@ -1,0 +1,127 @@
+import { temporary_directory } from '#tools/test/temporary-directory'
+import { vi } from 'vitest'
+import type { KeyReading } from './run-board-keys'
+import { run_board_sound_player } from './run-board-sound-player'
+import { run_board_sound_prepare } from './run-board-sound-prepare'
+import {
+	run_board_sound_prepare_book,
+	type Link,
+	type PartAsk,
+	type Timer,
+} from './run-board-sound-prepare-book'
+import { run_board_sound_showing, type Readied } from './run-board-sound-showing'
+import { run_board_sound_store } from './run-board-sound-store'
+import type { Note } from './run-board-sound-synth'
+import { run_board_sound_wav } from './run-board-sound-wav'
+import type { Theme } from './run-board-theme-defs'
+
+// A board's showings where a preparer renders for it, in a scratch store: a theme's first-showing
+// sounds stood in for by one short tone named by its theme, its opening by one of its own, and a
+// preparer that records its asks and is answered by the test.
+
+const book = run_board_sound_prepare_book
+const TONE: ReadonlyArray<Note> = [{ pitch: 'A4', ms: 5, wave: 'sine' }]
+const OPENING_TONE: ReadonlyArray<Note> = [{ pitch: 'C5', ms: 7, wave: 'sine' }]
+const OPENING_MS = 500
+const OPENING: PartAsk = ['opening', OPENING_MS]
+const create_directory = temporary_directory()
+
+// The sound switch the board's keys read.
+const switch_ = { is_on: true }
+const KEYS: KeyReading = { folded: undefined, sound: () => switch_.is_on }
+
+// The first-showing sound a theme's showing resolves.
+function tone_of(theme: Theme): string | undefined {
+	return run_board_sound_wav.cached_wav(`fixture-${theme}`, TONE)
+}
+
+// The theme's opening of `OPENING_MS`.
+function opening_tone(): string | undefined {
+	return run_board_sound_wav.cached_wav('fixture-opening', OPENING_TONE)
+}
+
+// The preparer's thread made to have rendered `theme` and its opening, outside the board's hold.
+function rendered_ahead(theme: Theme): void {
+	run_board_sound_wav.withhold(() => false)
+	tone_of(theme)
+	opening_tone()
+}
+
+// A preparer that records what reaches it, and how often it was closed.
+interface Preparer {
+	link: Link
+	posted: Array<unknown>
+	closes: number
+}
+
+function offered(timer?: Timer): Preparer {
+	const preparer: Preparer = {
+		posted: [],
+		closes: 0,
+		link: {
+			post: (message) => {
+				preparer.posted.push(message)
+			},
+			close: () => {
+				preparer.closes += 1
+			},
+		},
+	}
+
+	book.offer(() => preparer.link, timer)
+
+	return preparer
+}
+
+// The preparer's messages for one production of `theme`: its start, then its end.
+function answer(preparer: Preparer, theme: Theme, event: 'done' | 'fail'): void {
+	book.heard(preparer.link, { theme, event: 'start' })
+	book.heard(preparer.link, { theme, event })
+}
+
+// The showings of a board that shows `theme.value`, its start asking for `parts` — the opening.
+function started(
+	theme: { value: Theme },
+	parts: () => ReadonlyArray<PartAsk> = () => [OPENING],
+): Readied {
+	const readied = run_board_sound_showing.readied(
+		() => theme.value,
+		{ theme: theme.value, warmed: undefined },
+		{ keys: KEYS },
+	)
+
+	readied.start(parts)
+
+	return readied
+}
+
+// A scratch store, stand-in first showings and no player; the sound switch on.
+function set_up(): void {
+	vi.spyOn(run_board_sound_store, 'scope').mockReturnValue(create_directory('josh-showing-'))
+	vi.spyOn(run_board_sound_prepare, 'first_showing').mockImplementation((theme) => [tone_of(theme)])
+	vi.spyOn(run_board_sound_player, 'prepare').mockReturnValue(undefined)
+	switch_.is_on = true
+}
+
+function tear_down(): void {
+	book.reset()
+	run_board_sound_wav.withhold(() => false)
+	vi.restoreAllMocks()
+}
+
+const run_board_sound_showing_fixture = {
+	KEYS,
+	OPENING,
+	OPENING_MS,
+	answer,
+	offered,
+	opening_tone,
+	rendered_ahead,
+	set_up,
+	started,
+	switch_,
+	tear_down,
+	tone_of,
+}
+
+export { run_board_sound_showing_fixture, type Preparer }

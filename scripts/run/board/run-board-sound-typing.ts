@@ -1,5 +1,5 @@
 import { unref_timer } from '#scripts/lib/unref-timer'
-import type { MarkState } from './run-board-preparing'
+import type { Failed, MarkState } from './run-board-preparing'
 import { run_board_sound_player, type Playing, type StartHandlers } from './run-board-sound-player'
 import type { Note } from './run-board-sound-synth'
 import { run_board_sound_wav } from './run-board-sound-wav'
@@ -65,6 +65,8 @@ interface TypingSound {
 	until_ready?: (() => Promise<void>) | undefined
 	// Whether the board's frames draw the preparing mark and the screen shows it.
 	mark?: MarkState | undefined
+	// The shown theme's failed preparation the mark's box tells of, none where it did not fail.
+	failure?: Failed | undefined
 }
 
 interface TypingPorts {

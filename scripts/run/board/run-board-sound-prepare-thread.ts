@@ -2,6 +2,7 @@ import { getCompileCacheDir } from 'node:module'
 import { Worker } from 'node:worker_threads'
 import { bundle_flag } from '#scripts/build/bundle-flag'
 import { launch_timing } from '#scripts/lane/launch-timing'
+import { unref_timer } from '#scripts/lib/unref-timer'
 import { thread_entry } from '#scripts/run/thread-entry'
 import { run_board_sound_prepare_book, type Link, type Timer } from './run-board-sound-prepare-book'
 import { run_board_sound_wav } from './run-board-sound-wav'
@@ -127,9 +128,7 @@ function spawn({ first }: PrepareStart): Link {
 // The book's silence deadline (`run-board-sound-prepare-book.ts` → `watched`): it never holds the
 // board's process open.
 function let_go_timer(fire: () => void, ms: number): () => void {
-	const timer = setTimeout(fire, ms)
-
-	timer.unref()
+	const timer = unref_timer.detached(setTimeout(fire, ms))
 
 	return () => {
 		clearTimeout(timer)

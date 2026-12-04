@@ -168,6 +168,7 @@ function layers_of(turning: Turning, ports: SpinPorts, screen: FrameScreen): Arr
 			run_board_preparing.layer(
 				ports.typing_sound?.mark ?? run_board_preparing.mark_of(),
 				(at_ms) => is_preparing(ports, at_ms),
+				() => ports.typing_sound?.failure?.(),
 			),
 		]
 	}
