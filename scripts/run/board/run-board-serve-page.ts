@@ -44,6 +44,7 @@ const CALM_BACKGROUND = '#2b3038'
 const CALM_TEXT = '#b4bcc8'
 
 const BUNDLE_SLOT = '%BUNDLE%'
+const WORKER_SLOT = '%WORKER%'
 const HEAD_SLOT = '%HEAD%'
 const STYLE_SLOT = '%XTERM_STYLE%'
 const SCRIPTS_SLOT = '%XTERM_SCRIPTS%'
@@ -228,6 +229,8 @@ const page_ports = {
 	// The power button's quit, its ending played: the page anew, back at its splash.
 	reload: () => location.reload(),
 	stats: board_stats,
+	// The sound preparer's worker script (\`run-board-web-sound-prepare.ts\`); none where none is built.
+	worker_url: ${WORKER_SLOT},
 }
 
 if (client === undefined) no_client()
@@ -247,15 +250,21 @@ function start_client() {
 // carries a digest of the bundle, so a browser keeps it until it changes. joshuafolkken/kit#9349: its
 // `<head>` points at the manifest and icons `head` names (`run-board-serve-icons.ts`). xterm.js's files
 // are loaded by the tags `xterm` carries, under their digests' names too (`run-board-serve-xterm.ts`).
+// The board starts its sound worker from `worker_path`, a digested name as well, only once it is
+// drawn; with none the page renders its sounds itself.
 function page_of(
 	bundle_path: string,
 	head: string,
 	xterm: XtermTags = run_board_serve_xterm.NO_XTERM,
+	worker_path?: string,
 ): string {
 	return PAGE.replace(HEAD_SLOT, () => head)
 		.replace(STYLE_SLOT, () => xterm.style)
 		.replace(SCRIPTS_SLOT, () => xterm.scripts)
 		.replace(BUNDLE_SLOT, () => bundle_path)
+		.replace(WORKER_SLOT, () =>
+			worker_path === undefined ? 'undefined' : JSON.stringify(worker_path),
+		)
 }
 
 const run_board_serve_page = { STORE_KEY, page_of }
