@@ -49,10 +49,22 @@ function row_of(line: string, style: string, width: number): Array<Cell> {
 		.map((ch): Cell => [ch, style])
 }
 
+// The item at a share (`value`, 0 up to 1) of the list's length. An empty list and an index that
+// lands off the list (a negative fraction or `NaN`) throw apart, each naming the length and the
+// value; neither is rounded to a valid item nor answered with the first, so a caller's mistake
+// stays visible. A whole-number share, such as 1, wraps by the modulo as it always did.
 function pick<T>(list: ArrayLike<T>, value: number): T {
+	if (list.length === 0) {
+		throw new Error(`pick: the list is empty (length 0, value ${String(value)})`)
+	}
+
 	const item = list[Math.floor(value * list.length) % list.length]
 
-	if (item === undefined) throw new Error('pick: the list is empty')
+	if (item === undefined) {
+		const detail = `length ${String(list.length)}, value ${String(value)}`
+
+		throw new Error(`pick: the index is out of range (${detail})`)
+	}
 
 	return item
 }
