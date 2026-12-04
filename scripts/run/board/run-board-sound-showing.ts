@@ -269,10 +269,12 @@ function is_held_here(context: Context, ask: PartAsk): boolean {
 	return can_prepare() && !is_launch_opening(context, ask)
 }
 
-// A showing begun — the shown theme another than when last looked at: its parts whose ask failed are
-// asked again as they are next needed (`run-board-sound-wait.ts` → `retried`), as its own sounds are.
+// A showing begun — the shown theme another than when last looked at, or the sound switched back on:
+// its parts whose ask failed are asked again as they are next needed (`run-board-sound-wait.ts` →
+// `retried`), as its own sounds are.
 function begun(context: Context): void {
-	const theme = context.shown()
+	// The sound switched on is a showing like any other: none is shown while it is off.
+	const theme = is_sounding(context.board.keys) ? context.shown() : undefined
 
 	if (theme === context.seen) return
 	context.seen = theme

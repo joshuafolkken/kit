@@ -173,6 +173,30 @@ describe('run_board_sound_showing — a part whose ask failed', () => {
 	})
 })
 
+// A frame of the board with the sound switched to `is_on`: its ending resolved. (Switched on, the
+// theme's showing is asked afresh, and a demo key's part in a showing not yet ready resolves as on a
+// board without a preparer, so the board's own part is the one followed.)
+function frame_with_sound(board: Readied, is_on: boolean): void {
+	switch_.is_on = is_on
+	board.warm_theme()
+	board.part('ending', ENDING_MS, opening_tone)
+}
+
+describe('run_board_sound_showing — a part whose ask failed, the sound switched off and on', () => {
+	it('is asked once more as the sound comes back on, not while off, and not per frame', async () => {
+		const preparer = offered()
+		const board = await parts_failed(preparer, { value: THEMES.first })
+		const asks: Array<number> = [asks_of(preparer, ENDING_ID)]
+
+		for (const is_on of [false, false, true, true, true]) {
+			frame_with_sound(board, is_on)
+			asks.push(asks_of(preparer, ENDING_ID))
+		}
+
+		expect(asks).toStrictEqual([1, 1, 1, 2, 2, 2])
+	})
+})
+
 describe('run_board_sound_showing — a failed theme shown again', () => {
 	it('asks again, telling of nothing meanwhile, after a stored theme was shown between', async () => {
 		const preparer = offered()
