@@ -1,5 +1,6 @@
 import { setImmediate as turn } from 'node:timers/promises'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_sound_cue_file } from './run-board-sound-cue-file'
 import type { Prepared } from './run-board-sound-prepare'
 import { run_board_sound_prepare_host } from './run-board-sound-prepare-host'
 import { run_board_sound_prepare_loop, type LoopPort } from './run-board-sound-prepare-loop'
@@ -60,6 +61,10 @@ function job_of(theme: string, { part }: { part?: readonly [string, number] | un
 	return [theme, ...(part ?? []).map(String)].join(' ')
 }
 
+afterEach(() => {
+	vi.restoreAllMocks()
+})
+
 describe('run_board_sound_prepare_loop.run — no sweep', () => {
 	it('produces no theme it was not asked for: idle at once, until closed', async () => {
 		const { port, sent, tell } = bench()
@@ -76,7 +81,29 @@ describe('run_board_sound_prepare_loop.run — no sweep', () => {
 
 		expect([produced, events_of(sent, 'done')]).toStrictEqual([[], []])
 	})
+})
 
+describe('run_board_sound_prepare_loop.run — the board’s cues', () => {
+	it('makes the board’s cues as it starts, before its first job', async () => {
+		const { port, sent, tell } = bench()
+		const made = vi.spyOn(run_board_sound_cue_file, 'made').mockReturnValue()
+		const running = run_board_sound_prepare_loop.run(port, SETUP, node_host, (theme) => {
+			expect(made).toHaveBeenCalledOnce()
+
+			return tally(theme)
+		})
+
+		await idle({ port, sent, tell })
+		tell({ id: 'magi', theme: 'magi' })
+		await idle({ port, sent, tell }, 2)
+		tell({ close: true })
+		await running
+
+		expect([made.mock.calls.length, events_of(sent, 'done')]).toStrictEqual([1, ['magi']])
+	})
+})
+
+describe('run_board_sound_prepare_loop.run — jobs', () => {
 	it('reports a failed job and goes on to the next', async () => {
 		const { port, sent, tell } = bench()
 		const running = run_board_sound_prepare_loop.run(port, SETUP, node_host, (theme) => {

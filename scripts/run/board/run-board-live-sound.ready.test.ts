@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { KeyReading } from './run-board-keys'
 import { run_board_live_sound, type Shown } from './run-board-live-sound'
 import { run_board_sound_player } from './run-board-sound-player'
+import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
 import type { ResidentChild } from './run-board-sound-resident'
 import type { TypingSound } from './run-board-sound-typing'
 
@@ -154,6 +155,22 @@ describe('run_board_live_sound.ready with nothing to wait for', () => {
 		expect(done).toHaveBeenCalledOnce()
 		expect(clock.sleep).not.toHaveBeenCalled()
 	})
+
+	it.each<[string, KeyReading, number]>([
+		['starts', SOUND_ON, 1],
+		['starts no', SOUND_OFF, 0],
+	])(
+		'%s preparer for a board in no theme whose sound is on or off',
+		async (_name, keys, starts) => {
+			const start = vi.fn(() => ({ post: vi.fn(), close: vi.fn() }))
+
+			run_board_sound_prepare_book.offer(start)
+			await ready({ sleep: clock_of().sleep, write: vi.fn() }, keys, undefined)
+			run_board_sound_prepare_book.reset()
+
+			expect(start).toHaveBeenCalledTimes(starts)
+		},
+	)
 
 	it('asks the clock for no sleep where no resident player was opened', async () => {
 		const clock = clock_of()

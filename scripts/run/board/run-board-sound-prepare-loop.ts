@@ -1,4 +1,5 @@
 import { run_board_sound_beat } from './run-board-sound-beat'
+import { run_board_sound_cue_file } from './run-board-sound-cue-file'
 import { run_board_sound_prepare, type Prepared } from './run-board-sound-prepare'
 import { run_board_sound_prepare_ask } from './run-board-sound-prepare-ask'
 import {
@@ -141,7 +142,9 @@ async function step(loop: Loop): Promise<void> {
 }
 
 // Each sound rendered told, and a beat through a long one, so the board hears from a thread at work at
-// least once a `BEAT_MS` (`run-board-sound-prepare-book.ts` → `SILENCE_MS`).
+// least once a `BEAT_MS` (`run-board-sound-prepare-book.ts` → `SILENCE_MS`); then the board's cues the
+// store lacks made, before the first job — a few ms, and a board only reads them
+// (`run-board-sound-cue-file.ts`).
 function beating(port: LoopPort): void {
 	function told(): void {
 		port.postMessage({ rendered: true })
@@ -149,6 +152,7 @@ function beating(port: LoopPort): void {
 
 	run_board_sound_wav.on_render(told)
 	run_board_sound_beat.on_beat(told, BEAT_MS)
+	run_board_sound_cue_file.made()
 }
 
 // The board's asks worked until the board closes the thread, each produced by `produce` — by default

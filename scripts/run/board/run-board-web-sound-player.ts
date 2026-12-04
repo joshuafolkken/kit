@@ -1,4 +1,5 @@
-import { run_board_sound_cues, type CueName } from './run-board-sound-cues'
+import { run_board_sound_cue_file } from './run-board-sound-cue-file'
+import type { CueName } from './run-board-sound-cues'
 import type { Playing, StartHandlers } from './run-board-sound-player'
 import { run_board_sound_wav, type Decoded } from './run-board-sound-wav'
 import { run_board_web_audio } from './run-board-web-audio'
@@ -140,8 +141,10 @@ function warm(file: string): void {
 	run_board_sound_store.used(file)
 }
 
+// A cue's WAV as the store holds it, never made on the page (`run-board-sound-cue-file.ts`); none —
+// silent — where it is not stored.
 function cue_file(name: CueName): string | undefined {
-	return run_board_sound_wav.cached_wav(name, run_board_sound_cues.CUES[name].notes)
+	return run_board_sound_cue_file.stored(name)
 }
 
 const run_board_sound_player = {

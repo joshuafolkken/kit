@@ -311,8 +311,10 @@ function awaited(
 // sounds are heard from their start: a `play` and its `stop` sent before then wait in the player's stdin
 // and are read together, the sound never heard. No longer than `READY_WAIT_MS`, so a slow or stuck
 // player never keeps the board; the clock is asked for no sleep where there is nothing to wait for.
-// A theme whose sounds still render is warmed first, under the preparing mark (`prepared`).
+// A theme whose sounds still render is warmed first, under the preparing mark (`prepared`). A sound-on
+// board starts its preparer, so a board in no theme has its cues made (`run-board-sound-cue-file.ts`).
 async function ready(board: ReadyBoard, keys: KeyReading, shown: Shown | undefined): Promise<void> {
+	if (is_sounding(keys)) run_board_sound_prepare_book.ahead()
 	await prepared(board)
 	const opening = awaited(board, keys, shown)
 
