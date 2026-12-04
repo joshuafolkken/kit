@@ -16,7 +16,8 @@ import type { Theme } from './run-board-theme-defs'
 // flight finishes before an asked one starts (`run-board-sound-prepare-queue.ts`). It tells the board each
 // job's start, each sound it renders and the job's end, done or failed
 // (`run-board-sound-prepare-book.ts`); once its queue is empty it says it is idle and waits with no
-// timer running: the board keeps it or closes it, and its asks on their way arrive and are worked. Only the board's close ends it, so no ask is lost.
+// timer running: the board keeps it or closes it, and its asks on their way arrive and are worked.
+// Only the board's close ends it, so no ask is lost.
 
 const { is_idle, queue_of, request, settle, take } = run_board_sound_prepare_queue
 const { is_theme } = run_board_sound_prepare

@@ -193,8 +193,8 @@ function bed_samples(bed: Bed, ms: number): Samples {
 	const both = bed_voices(bed, ms)
 	const rise = 1 - bed.from_gain
 
-	for (const [index, value] of both.entries()) {
-		both[index] = value * (bed.from_gain + (rise * index) / both.length)
+	for (let index = 0; index < both.length; index += 1) {
+		both[index] = (both[index] ?? 0) * (bed.from_gain + (rise * index) / both.length)
 	}
 
 	return both
