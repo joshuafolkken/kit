@@ -56,6 +56,22 @@ order is about how to build, not whether the result works. Duplication stays ins
 because no-clones is part of keeping one implementation; the owner's words did not rank it
 separately.
 
+## Why a shape other than the simplest stops before it is built
+
+On `wip/board-sound-ready` a builder met a failure case (the browser's sound worker script did not
+arrive within 5 s) and, on its own, built a backup path: the page's main thread synthesized instead,
+a second way to do the same job with a branch to switch between them. The main line then
+recommended keeping it, although the owner had just set simplicity above performance and cost. The
+simple shape was no second path: fail visibly (silent plus the failure mark) and try the worker
+again at the next ask. On 2026-12-04 the owner said, in their words translated: "Do not implement a
+wrong decision like this one on your own. Update the instructions. This needs confirmation."
+
+Tier A let a reversible design choice proceed, and a fallback path looked reversible and
+clearly better. quality-priority now names every non-simple shape as complexity that stops for the
+owner before it is built, with the simple shape as the recommendation; decision-autonomy excepts it
+from Tier A, and the human-stop registry lists it. An agreed requirement that forces a second path
+(here, "never silence") goes back to the owner too, rather than being implemented.
+
 ## Why every wait shows a signal
 
 The rule lives in `prompts/performance.md` → "待ちの印"; it is recorded here because it is a principle

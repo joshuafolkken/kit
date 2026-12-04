@@ -1,12 +1,12 @@
 {
-	"reason": "Board sound readiness: effects wait for their sound under a mark, the served page prepares sounds in a Web Worker on the terminal's book, the ending is asked ahead; quality-priority rewrite and the owner-approved resident no-silent-waits pointer (ceiling raised)",
+	"reason": "Board sound readiness: effects wait for their sound under a mark, the served page prepares sounds in a Web Worker on the terminal's book, the ending is asked ahead; quality-priority rewrite, the owner-approved resident no-silent-waits pointer (ceiling raised), and the owner's stop-before-building-a-non-simple-shape rule (principles, decision-autonomy exception, complex-shape human stop)",
 	"date": "2026-12-04",
 	"growth": {
-		"scripts.code_lines": 508,
-		"rules.lines": 11,
+		"scripts.code_lines": 513,
+		"rules.lines": 12,
 		"ai_cost.resident_bytes": 159,
-		"ai_cost.on_demand_bytes": 1637,
+		"ai_cost.on_demand_bytes": 2334,
 		"prose.long_paragraphs": 6,
-		"prose.excess_bold": 3
+		"prose.excess_bold": 4
 	}
 }
