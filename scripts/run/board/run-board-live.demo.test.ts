@@ -1,3 +1,4 @@
+import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Cells } from './run-board-cells'
 import type { TerminalSize } from './run-board-fit'
@@ -12,6 +13,7 @@ import type { BoardPlayer } from './run-board-sound-desk'
 import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
 import { run_board_sound_preparer_fixture } from './run-board-sound-preparer-fixture'
 import { run_board_sound_typing } from './run-board-sound-typing'
+import { run_board_sound_wav } from './run-board-sound-wav'
 import type { BoardPorts } from './run-board-state'
 
 // Demo mode on a live board ends the frame on its own footer — the work picked and every key, the
@@ -254,10 +256,16 @@ function browser_timers(armed: Array<number>): Record<string, unknown> {
 	}
 }
 
+const sounds_directory = temporary_directory()
+
 // A board that sounds: its trill and every event's sound handed to a player that records the files,
-// its preparer answering each ask.
+// its preparer answering each ask. A live board renders nothing itself, so its own sound store already
+// holds wopr's teletype trill, as a preparer leaves it; a cold store left the trill silent.
 function sounded(started: Array<string>): Partial<BoardPorts> {
 	run_board_sound_preparer_fixture.answering()
+	vi.stubEnv('CLAUDE_CONFIG_DIR', sounds_directory('josh-demo-'))
+	run_board_sound_wav.withhold(() => false)
+	run_board_sound_typing.teletype_wav()
 
 	function start(file: string): void {
 		started.push(file)
