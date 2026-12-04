@@ -1,8 +1,8 @@
 {
-	"reason": "board sound ready: only the preparer synthesizes — cues made by every preparer (run-board-sound-cue-file.ts), an in-process preparer test fixture, and tests rewritten to assert the board's thread renders nothing; the foreground synthesis branches it removes are fewer lines than the fixture and pins it adds",
+	"reason": "Round-1 review fixes on the preparer-only sound rule: the sound switch turned on starts the preparer (a small helper in run-board-keys.ts), and a browser worker that errs is ended; no line can go without inlining a duplicated condition",
 	"date": "2026-12-04",
 	"growth": {
-		"scripts.code_lines": 522,
+		"scripts.code_lines": 528,
 		"rules.lines": 12,
 		"ai_cost.resident_bytes": 159,
 		"ai_cost.on_demand_bytes": 2334,
