@@ -115,6 +115,15 @@ function linked(): Link | undefined {
 	return book.link
 }
 
+// A preparer started ahead of any ask, where none runs and the board offers one: a live board that
+// voices a theme starts it after its first frame (`run-board-sound-showing.ts` → `ahead`), so an
+// effect's first ask is answered by a loaded thread rather than wait out its start. It holds no entry,
+// so no silence is watched; it idles as one that answered every ask, and is kept while the board wants
+// sounds.
+function ahead(): void {
+	linked()
+}
+
 function status_of(id: string): Status {
 	return book.entries.get(id)?.status ?? 'missing'
 }
@@ -326,6 +335,7 @@ function reset(): void {
 const run_board_sound_prepare_book = {
 	RECYCLE_BYTES,
 	SILENCE_MS,
+	ahead,
 	ask,
 	can_prepare,
 	close: closed,
