@@ -1,8 +1,8 @@
 {
-	"reason": "Board sound readiness: effects wait for their sound under a mark, the served page prepares sounds in a Web Worker on the terminal's book, the ending is asked ahead; quality-priority rewrite, the owner-approved resident no-silent-waits pointer (ceiling raised), and the owner's stop-before-building-a-non-simple-shape rule (principles, decision-autonomy exception, complex-shape human stop)",
+	"reason": "board sound ready: only the preparer synthesizes — cues made by every preparer (run-board-sound-cue-file.ts), an in-process preparer test fixture, and tests rewritten to assert the board's thread renders nothing; the foreground synthesis branches it removes are fewer lines than the fixture and pins it adds",
 	"date": "2026-12-04",
 	"growth": {
-		"scripts.code_lines": 513,
+		"scripts.code_lines": 522,
 		"rules.lines": 12,
 		"ai_cost.resident_bytes": 159,
 		"ai_cost.on_demand_bytes": 2334,
