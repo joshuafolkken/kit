@@ -107,9 +107,19 @@ function can_prepare(): boolean {
 	return book.start !== undefined
 }
 
+// A preparer started: none where the board offers none, or where starting it throws — a thread or a
+// browser's worker that cannot be made — so the ask that started it fails, and the next starts another.
+function started_link(): Link | undefined {
+	try {
+		return book.start?.()
+	} catch {
+		return undefined
+	}
+}
+
 function linked(): Link | undefined {
 	if (book.link !== undefined) return book.link
-	book.link = book.start?.()
+	book.link = started_link()
 	book.has_produced = false
 
 	return book.link
@@ -228,16 +238,6 @@ function gone(link: Link): void {
 	failed_all('gone')
 }
 
-// The current preparer cannot serve the board: its code names its sounds by another sources digest
-// than the board's (a source file changed on disk since the board started), or its thread could not
-// run (`run-board-sound-prepare-thread.ts` → `listened`). It wrote nothing, and the board drops it for
-// good, so every showing renders on the board's own thread as a board with no preparer does.
-function dropped(link: Link): void {
-	if (link !== book.link) return
-	book.start = undefined
-	gone(link)
-}
-
 // The current preparer closed and let go: its late messages and its end are another's from here on.
 // The board leaving closes it so.
 function closed(): void {
@@ -304,12 +304,14 @@ function current(link: Link, value: unknown): object | undefined {
 }
 
 // A message from the preparer `link` started, heard only while it is the current one: an ask's move,
-// its idling, or its digest mismatch.
+// its idling, or its digest mismatch — its code names its sounds by another sources digest than the
+// board's (a source file changed on disk since the board started): it wrote nothing, and is gone as a
+// thread that ended is, what it held failed and the next ask starting another.
 function heard(link: Link, value: unknown): void {
 	const message = current(link, value)
 
 	if (message === undefined) return
-	if ('mismatch' in message) dropped(link)
+	if ('mismatch' in message) gone(link)
 	noted(message)
 	if ('idle' in message) idle(held_bytes(message))
 	watched()
@@ -339,7 +341,6 @@ const run_board_sound_prepare_book = {
 	ask,
 	can_prepare,
 	close: closed,
-	dropped,
 	gone,
 	heard,
 	is_empty,

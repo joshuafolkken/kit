@@ -8,7 +8,7 @@ import type { Theme } from './run-board-theme-defs'
 // theme it shows and its opening, whatever the store holds — one path — and waits for the answer, a
 // stored theme's at once. The sound switched on starts one too; the sound off at the start, no theme
 // shown, or a board offered no preparer (a browser, a served board, a test's) start none and wait for
-// nothing. A failed answer or a dropped preparer ends the wait, the failure told.
+// nothing. A failed answer or a preparer gone ends the wait, the failure told.
 
 const book = run_board_sound_prepare_book
 const fixture = run_board_sound_showing_fixture
@@ -85,14 +85,14 @@ describe('run_board_sound_showing — the start’s wait ended', () => {
 		])
 	})
 
-	it('ends when the preparer is dropped', async () => {
+	it('ends when the preparer is gone, the failure told', async () => {
 		const preparer = offered()
 		const board = started({ value: THEME })
 
-		book.dropped(preparer.link)
+		book.gone(preparer.link)
 		await board.until_ready()
 
-		expect(board.is_waiting()).toBe(false)
+		expect([board.is_waiting(), board.failure()]).toStrictEqual([false, { from_ms: undefined }])
 	})
 })
 

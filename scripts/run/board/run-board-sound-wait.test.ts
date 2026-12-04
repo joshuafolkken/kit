@@ -11,7 +11,7 @@ import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 // Where a preparer renders for the board, its thread renders no ROW, PROGRESS or part sound — a demo
 // key's alike: a missing one is asked once, and an arriving event or a part waits for the answer with no
 // cap, ending only on ready or on the preparation's failure — failed, silent past `SILENCE_MS`, or
-// dropped (joshuafolkken/kit#9399 Q1–Q3).
+// gone (joshuafolkken/kit#9399 Q1–Q3).
 
 const book = run_board_sound_prepare_book
 const THEME: Theme = 'wopr'
@@ -163,14 +163,14 @@ describe('run_board_sound_wait — an event whose preparation failed otherwise',
 		})
 	})
 
-	it('ends its wait as the preparer is dropped, and the board has none from then on', async () => {
+	it('ends its wait as the preparer runs other code, which stays offered', async () => {
 		const { link } = offered()
 		const check = board().wait_event?.('row', 31, 'd'.repeat(31))
 
-		book.dropped(link)
+		book.heard(link, { mismatch: true })
 
 		await vi.waitFor(() => {
-			expect([check?.(), book.can_prepare()]).toStrictEqual([true, false])
+			expect([check?.(), book.can_prepare()]).toStrictEqual([true, true])
 		})
 	})
 })

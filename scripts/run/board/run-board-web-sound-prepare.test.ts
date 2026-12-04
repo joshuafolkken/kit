@@ -14,8 +14,8 @@ import { run_board_sound_store } from './run-board-web-sound-store'
 // `MessageChannel`, the test playing the worker: a page offers one only where a worker bundle is
 // served and a worker can be made; a sound the worker sends lands in the page's store once before the
 // ask resolves, nothing rendered on the page; bytes of another digest are refused and the worker
-// dropped; a worker that cannot be made, or errs before its first message, is dropped and the page
-// renders as it did.
+// ended; a worker that cannot be made, errs before its first message or never loads fails the ask, and
+// the next ask starts another.
 
 vi.mock('./run-board-sound-store', async () => await import('./run-board-web-sound-store'))
 
@@ -67,6 +67,22 @@ function played(): Played {
 		received,
 		fail: () => errors.dispatchEvent(new Event('error', { cancelable: true })),
 		terminated,
+	}
+}
+
+// A browser that makes a fresh played worker at each start, each kept in `workers`.
+function made(): { workers: Array<Played>; construct: Construct } {
+	const workers: Array<Played> = []
+
+	return {
+		workers,
+		construct: () => {
+			const worker = played()
+
+			workers.push(worker)
+
+			return worker.worker
+		},
 	}
 }
 
@@ -202,43 +218,46 @@ describe('run_board_web_sound_prepare — the digest', () => {
 		])
 	})
 
-	it('refuses bytes of another digest, drops the worker and ends it, the page rendering from here', async () => {
-		const worker = played()
+	it('refuses bytes of another digest and ends the worker: the ask fails, the next starts another', async () => {
+		const { workers, construct } = made()
 		const write = vi.spyOn(run_board_sound_store, 'write')
 
-		run_board_web_sound_prepare.offer(PAGE, () => worker.worker)
+		run_board_web_sound_prepare.offer(PAGE, construct)
 		const asked = book.ask('wopr')
 
-		await until(() => worker.received.length === 2)
-		answered(worker.inside, 'wopr', 'another digest')
+		await until(() => workers[0]?.received.length === 2)
+		answered(workers[0]?.inside ?? played().inside, 'wopr', 'another digest')
 
-		expect(await asked).toBe('failed')
-		expect(write).not.toHaveBeenCalled()
-		expect([book.can_prepare(), worker.terminated.is_done]).toStrictEqual([false, true])
-		expect(run_board_web_sound_prepare.stats_line()).toContain('refused (page renders)')
+		expect([await asked, write.mock.calls.length]).toStrictEqual(['failed', 0])
+		expect(run_board_web_sound_prepare.stats_line()).toContain('refused 1')
+		void book.ask('wopr')
+		expect([workers[0]?.terminated.is_done, workers.length]).toStrictEqual([true, 2])
 	})
 })
 
 describe('run_board_web_sound_prepare — a worker that cannot serve', () => {
-	it('drops a worker the browser cannot make: the ask fails and the page renders', async () => {
-		run_board_web_sound_prepare.offer(PAGE, () => {
+	it('fails the ask where the browser cannot make the worker, and tries again at the next ask', async () => {
+		const construct = vi.fn((): WebWorker => {
 			throw new Error('blocked')
 		})
 
-		expect(await book.ask('wopr')).toBe('failed')
-		expect(book.can_prepare()).toBe(false)
+		run_board_web_sound_prepare.offer(PAGE, construct)
+
+		expect([await book.ask('wopr'), await book.ask('wopr')]).toStrictEqual(['failed', 'failed'])
+		expect([book.can_prepare(), construct.mock.calls.length]).toStrictEqual([true, 2])
 	})
 
-	it('drops a worker whose script errs before its first message', async () => {
-		const worker = played()
+	it('fails what a worker held whose script errs before its first message, the next ask starting another', async () => {
+		const { workers, construct } = made()
 
-		run_board_web_sound_prepare.offer(PAGE, () => worker.worker)
+		run_board_web_sound_prepare.offer(PAGE, construct)
 		const asked = book.ask('wopr')
 
-		worker.fail()
+		workers[0]?.fail()
 
 		expect(await asked).toBe('failed')
-		expect(book.can_prepare()).toBe(false)
+		void book.ask('wopr')
+		expect([book.can_prepare(), workers.length]).toStrictEqual([true, 2])
 	})
 
 	it('keeps offering after an error once the worker ran: only what it held fails', async () => {
@@ -258,27 +277,30 @@ describe('run_board_web_sound_prepare — a worker that cannot serve', () => {
 })
 
 // A worker script slower to arrive than the book's silence (`SILENCE_MS`) — a start's ask is held
-// while it downloads: the page renders the showing on its own thread, never silent; one that ran and
-// then hung is let go as on a terminal, the next ask starting another.
+// while it downloads: it is let go as one that ran and then hung is, as on a terminal — what it held
+// fails, the showing starts silent, and the next ask starts another.
 describe('run_board_web_sound_prepare — a worker taken as hung', () => {
 	it.each([
 		['still loading', false],
 		['that ran', true],
-	])('a worker %s: the preparer still offered after it %s', async (_name, is_loaded) => {
-		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-		const worker = played()
+	])(
+		'a worker %s (%s): let go, what it held failed, the preparer still offered',
+		async (_name, is_loaded) => {
+			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+			const worker = played()
 
-		run_board_web_sound_prepare.offer(PAGE, () => worker.worker)
-		const asked = book.ask('wopr')
+			run_board_web_sound_prepare.offer(PAGE, () => worker.worker)
+			const asked = book.ask('wopr')
 
-		if (is_loaded) started_on(worker.inside, 'wopr')
-		await vi.waitFor(() => {
-			expect(book.status_of('wopr')).toBe(is_loaded ? 'in_flight' : 'queued')
-		})
-		vi.advanceTimersByTime(book.SILENCE_MS)
+			if (is_loaded) started_on(worker.inside, 'wopr')
+			await vi.waitFor(() => {
+				expect(book.status_of('wopr')).toBe(is_loaded ? 'in_flight' : 'queued')
+			})
+			vi.advanceTimersByTime(book.SILENCE_MS)
 
-		expect(await asked).toBe('failed')
-		expect([book.can_prepare(), worker.terminated.is_done]).toStrictEqual([is_loaded, true])
-		vi.useRealTimers()
-	})
+			expect(await asked).toBe('failed')
+			expect([book.can_prepare(), worker.terminated.is_done]).toStrictEqual([true, true])
+			vi.useRealTimers()
+		},
+	)
 })

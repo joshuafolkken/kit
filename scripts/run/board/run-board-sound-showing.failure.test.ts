@@ -8,8 +8,8 @@ import type { Theme } from './run-board-theme-defs'
 
 // A failed preparation is told: a showing whose production failed — the store not writable or the
 // production failing (the preparer's `fail`), the preparer gone, or silent past `SILENCE_MS` — gives
-// the board a failure to tell of (`run-board-preparing.ts`); a dropped preparer, the sound off and a
-// full store give none. The theme stays silent until it is shown again, which asks again.
+// the board a failure to tell of (`run-board-preparing.ts`), as does a preparer running other code; the
+// sound off and a full store give none. The theme stays silent until it is shown again, which asks again.
 
 const book = run_board_sound_prepare_book
 const fixture = run_board_sound_showing_fixture
@@ -48,6 +48,7 @@ describe('run_board_sound_showing — a failure told', () => {
 	const causes: ReadonlyArray<[string, (preparer: Preparer, clock: Clock) => void]> = [
 		['its production failed', (preparer) => answer(preparer, THEMES.first, 'fail')],
 		['the preparer is gone', (preparer) => book.gone(preparer.link)],
+		['the preparer runs other code', (preparer) => book.heard(preparer.link, { mismatch: true })],
 		['the preparer is silent', (_preparer, clock) => clock.fire()],
 	]
 
@@ -68,16 +69,6 @@ describe('run_board_sound_showing — a failure told', () => {
 })
 
 describe('run_board_sound_showing — no failure told', () => {
-	it('tells of none for a dropped preparer, which renders on the board’s thread', async () => {
-		const preparer = offered()
-		const board = started({ value: THEMES.first })
-
-		book.heard(preparer.link, { mismatch: true })
-		await turn()
-
-		expect([board.failure(), board.is_first_showing()]).toStrictEqual([undefined, true])
-	})
-
 	it('tells of none with the sound off, or on a full store', async () => {
 		const preparer = offered()
 		const failed = started({ value: THEMES.first })

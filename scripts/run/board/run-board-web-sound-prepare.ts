@@ -15,9 +15,9 @@ import { run_board_sound_store } from './run-board-web-sound-store'
 // Each sound the worker sends (`{ wrote, bytes, digest }`) is written through the page's store —
 // memory, then IndexedDB — before the ask's `done` resolves its waiters, so the board finds it at
 // once. Bytes of another digest than the page's are refused and the worker dropped: a sound must never
-// be kept under a name its bytes were not made by. A page that cannot start a worker — none in the
-// browser, none served, one that throws, a script that does not load, or an error before its first
-// message — drops it and synthesizes on its own thread, as it did before.
+// be kept under a name its bytes were not made by. A worker that cannot serve — one that throws as it
+// is made, a script that does not load, an error, a refused digest — fails what was asked of it: what
+// waited starts silent, and the next ask starts another worker.
 
 // What of a browser's `Worker` the page uses.
 interface WebWorker {
@@ -94,11 +94,11 @@ function is_wrote(value: unknown): value is Wrote {
 	)
 }
 
-// The worker `link` reaches dropped for good and ended: its bytes were made by other code than the
-// page's, so nothing more of it is taken, and the page synthesizes on its own thread.
+// The worker `link` reaches gone and ended: its bytes were made by other code than the page's, so
+// nothing more of it is taken; what it held fails, and the next ask starts another.
 function refused(link: Link): void {
 	counts.refused += 1
-	book.dropped(link)
+	book.gone(link)
 	link.close()
 }
 
@@ -126,54 +126,25 @@ function taken(link: Link, value: unknown): void {
 	counts.written += 1
 }
 
-// The worker started, or none where it cannot be: what `construct` throws drops it.
-function constructed(url: string, construct: Construct): WebWorker | undefined {
-	try {
-		return construct(url)
-	} catch {
-		return undefined
-	}
-}
-
-function nothing(): void {
-	// a worker never started takes no ask and has nothing to end
-}
-
-// The link a worker that could not be constructed gives: dropped once the ask that started it is
-// booked, so the board renders on its own thread, as for a worker whose script fails to load.
-function failed_link(): Link {
-	const link: Link = { post: nothing, close: nothing }
-
-	queueMicrotask(() => {
-		book.dropped(link)
-	})
-
-	return link
-}
-
 // A worker started on `url`, given the page's sources digest first, and heard by the board's book. One
-// closed before its first message — its script still loading when the book took it as hung
-// (`SILENCE_MS`) — is a script that does not load: the page's preparer is withdrawn, so the page
-// synthesizes on its own thread rather than leave the showing silent.
+// `construct` cannot make throws, and the book fails the ask that started it
+// (`run-board-sound-prepare-book.ts` → `linked`); one whose script does not load within the book's
+// `SILENCE_MS` is taken as hung, closed, and what it held fails.
 function started(url: string, construct: Construct): Link {
-	const worker = constructed(url, construct)
+	const worker = construct(url)
 
-	if (worker === undefined) return failed_link()
 	counts.starts += 1
-	const heard = { is_loaded: false }
 	const link: Link = {
 		post: (message) => {
 			counts.asks += 1
 			worker.postMessage(message)
 		},
 		close: () => {
-			if (!heard.is_loaded) book.offer(undefined)
 			worker.terminate()
 		},
 	}
 
 	run_board_sound_prepare_listen.listened(heard_of(worker), link, (value) => {
-		heard.is_loaded = true
 		taken(link, value)
 	})
 	worker.postMessage({ digest: run_board_sound_wav.digest() })
@@ -197,20 +168,17 @@ function serving(): string {
 	return counts.loaded_ms === undefined ? 'loading' : `loaded in ${counts.loaded_ms.toFixed(0)} ms`
 }
 
-// Where the worker stands, as the `?stats` box says it.
+// Where the worker stands, as the `?stats` box says it: none where none is served.
 function standing(): string {
-	if (!counts.is_offered) return 'none (page renders)'
-	if (book.can_prepare()) return serving()
-
-	return `${counts.refused > 0 ? 'refused' : 'dropped'} (page renders)`
+	return counts.is_offered ? serving() : 'none'
 }
 
-// The `?stats` line: the worker's standing, its asks and the sounds it sent, and the sounds the page's
-// own thread rendered — none while a worker serves.
+// The `?stats` line: the worker's standing, its asks, the sounds it sent and those refused, and the
+// sounds the page's own thread rendered.
 function stats_line(): string {
 	const renders = String(run_board_sound_wav.render_count())
 
-	return `${STATS_LABEL}${standing()}  asks ${String(counts.asks)}  sent ${String(counts.written)}  page renders ${renders}`
+	return `${STATS_LABEL}${standing()}  asks ${String(counts.asks)}  sent ${String(counts.written)}  refused ${String(counts.refused)}  page renders ${renders}`
 }
 
 // The `?stats` box given the worker's line; none without `?stats`.

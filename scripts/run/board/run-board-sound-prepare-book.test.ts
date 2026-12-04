@@ -157,16 +157,31 @@ describe('run_board_sound_prepare_book — a preparer recycled at its idle', () 
 })
 
 describe('run_board_sound_prepare_book — a preparer whose digest is not the board’s', () => {
-	it('is dropped: what it held fails, and no preparer is started again', async () => {
+	it('is gone: what it held fails, and the next ask starts another', async () => {
 		const links = offered_each()
 		const held = book.ask('rk800')
 
 		book.heard(nth(links, 0), { mismatch: true })
 
 		await expect(held).resolves.toBe('failed')
-		expect([book.can_prepare(), book.is_empty()]).toStrictEqual([false, true])
+		expect([book.can_prepare(), book.is_empty()]).toStrictEqual([true, true])
+		void book.ask('wopr')
+		expect(links).toHaveLength(2)
+	})
+})
+
+describe('run_board_sound_prepare_book — a preparer that cannot be started', () => {
+	it('fails the ask whose start threw, and the next ask tries again', async () => {
+		const starts = { count: 0 }
+
+		book.offer(() => {
+			starts.count += 1
+			throw new Error('no worker')
+		})
+
+		await expect(book.ask('rk800')).resolves.toBe('failed')
 		await expect(book.ask('wopr')).resolves.toBe('failed')
-		expect(links).toHaveLength(1)
+		expect([starts.count, book.is_empty(), book.can_prepare()]).toStrictEqual([2, true, true])
 	})
 })
 

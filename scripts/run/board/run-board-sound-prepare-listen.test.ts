@@ -3,8 +3,8 @@ import { run_board_sound_prepare_book, type Link } from './run-board-sound-prepa
 import { run_board_sound_prepare_listen, type Listened } from './run-board-sound-prepare-listen'
 
 // How the board hears a preparer's thread, a Node thread's or a browser worker's alike: each message
-// seen by the link's own `noted` before the book takes it, a load beat no sign the thread ran, and an
-// error before the first message drops the preparer. `run-board-sound-prepare-thread.listened.test.ts`
+// seen by the link's own `noted` before the book takes it, and an error, before the first message too,
+// failing what it held. `run-board-sound-prepare-thread.listened.test.ts`
 // covers the rest through the Node link.
 
 const book = run_board_sound_prepare_book
@@ -66,7 +66,7 @@ describe('run_board_sound_prepare_listen.listened', () => {
 		])
 	})
 
-	it('drops a preparer that errs having sent nothing but load beats', async () => {
+	it('fails what a preparer held that errs having sent nothing but load beats, keeping it offered', async () => {
 		const emit = offered()
 		const asked = book.ask('wopr')
 
@@ -74,7 +74,7 @@ describe('run_board_sound_prepare_listen.listened', () => {
 		emit('error', new Error('no script'))
 
 		expect(await asked).toBe('failed')
-		expect(book.can_prepare()).toBe(false)
+		expect([book.can_prepare(), book.is_empty()]).toStrictEqual([true, true])
 	})
 
 	it('keeps a preparer that ran and then ended, failing only what it held', async () => {

@@ -9,7 +9,7 @@ import type { TypingSound } from './run-board-sound-typing'
 import { run_board_theme_opening_ms } from './run-board-theme-opening-ms'
 
 // The start after a new build, where a preparer renders the theme's sounds: the loading box stays until
-// the preparer answers for the theme and its opening on this screen — ready, failed, or dropped — and
+// the preparer answers for the theme and its opening on this screen — ready, failed, or gone — and
 // for no length of time alone. Its opening, asked with the theme, plays on that first start; a full
 // store asks nothing and waits for nothing.
 
@@ -105,7 +105,7 @@ describe('run_board_live_sound.ready — the start waits on the preparer alone',
 	const outcomes: ReadonlyArray<[string, (preparer: Preparer) => void, boolean]> = [
 		['ready', (preparer) => answer(preparer, THEME, 'done'), false],
 		['failed', (preparer) => answer(preparer, THEME, 'fail'), true],
-		['dropped', (preparer) => book.heard(preparer.link, { mismatch: true }), false],
+		['mismatched', (preparer) => book.heard(preparer.link, { mismatch: true }), true],
 	]
 
 	it.each(outcomes)('ends once the preparer answers %s', async (_name, answered, is_told) => {
