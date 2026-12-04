@@ -1,13 +1,14 @@
 import { lstat, readdir, unlink } from 'node:fs/promises'
 import path from 'node:path'
 import { usage_state_path } from '#scripts/usage/usage-state-path'
+import { run_board_sound_budget, type Kept } from './run-board-sound-budget'
 import { run_board_sound_name } from './run-board-sound-name'
 
 // The sound cache pruned of the files no board has used for a while. The cache directory is shared by
 // every repository and kit version on the machine, so a file is judged by its age alone, never by
 // whether this kit still names it: a reused file has its modification time moved to the moment of use
 // (`run-board-sound-wav.ts` → `used`), so a file untouched for 30 days is one nothing played (`run-board-sound-name.ts` → `is_stale`).
-// Past `MAX_BYTES`, the least recently used go too (`over_budget`), and a write's staging file a day
+// Past `MAX_BYTES`, the least recently used go too (`run-board-sound-budget.ts`), and a write's staging file a day
 // old (`is_left_behind`). Only regular files directly in the directory whose names have the cache's own
 // shape, or a staging file's for one, are deleted.
 //
@@ -16,9 +17,8 @@ import { run_board_sound_name } from './run-board-sound-name'
 // cache files — the size budget is judged among them — and as many staging files.
 
 const { IN_USE_MS, is_cache_file } = run_board_sound_name
+const { MAX_BYTES } = run_board_sound_budget
 const MAX_FILES = 5000
-// The most the cache keeps, in bytes: room for about ten builds' sounds.
-const MAX_BYTES = 256_000_000
 
 // A write's staging file (`atomic-write.ts`): its target's name, the writer's process id, a UUID and
 // `.tmp`. A writer that exits between the write and the rename leaves it.
@@ -83,41 +83,16 @@ async function listing_of(directory: string): Promise<Listing> {
 	return { cache: of(is_cache_file), staging: of(is_staging) }
 }
 
-// A cache file's size and last use; none where it is not a regular file or cannot be read.
-interface Kept {
-	file: string
-	bytes: number
-	used_ms: number
-}
-
+// A cache file's size and last use, named by its path; none where it is not a regular file or cannot
+// be read.
 async function kept_of(file: string): Promise<Kept | undefined> {
 	try {
 		const stats = await lstat(file)
 
-		return stats.isFile() ? { file, bytes: stats.size, used_ms: stats.mtimeMs } : undefined
+		return stats.isFile() ? { name: file, bytes: stats.size, used_ms: stats.mtimeMs } : undefined
 	} catch {
 		return undefined
 	}
-}
-
-// The files past `MAX_BYTES` once the most recently used are counted first: each build names every
-// sound anew and its board prepares every theme (`run-board-sound-prepare-thread.ts`), so an age alone
-// lets builds pile up. A file used within `IN_USE_MS` is never one of them: every running board,
-// whichever build it is on, touches each file it plays at least that often and trusts a file it
-// touched for that long unasked (`run-board-sound-store.ts` → `is_kept`), so no board loses a file in
-// the middle of its use, and two boards on different builds never delete each other's — the cache
-// runs over its budget by what the last day used instead.
-function over_budget(kept: ReadonlyArray<Kept>, now_ms: number, max_bytes: number): Array<string> {
-	const newest = kept.toSorted((left, right) => right.used_ms - left.used_ms)
-	let total = 0
-
-	return newest
-		.filter((entry) => {
-			total += entry.bytes
-
-			return total > max_bytes && entry.used_ms < now_ms - IN_USE_MS
-		})
-		.map((entry) => entry.file)
 }
 
 async function removed(file: string): Promise<boolean> {
@@ -146,7 +121,7 @@ async function capped(
 	max_bytes: number,
 ): Promise<Array<boolean>> {
 	const left = await Promise.all(fresh.map(async (file) => await kept_of(file)))
-	const trimmed = over_budget(
+	const trimmed = run_board_sound_budget.over_budget(
 		left.filter((entry) => entry !== undefined),
 		now_ms,
 		max_bytes,

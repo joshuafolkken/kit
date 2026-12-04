@@ -1,4 +1,5 @@
 /// <reference lib="dom" />
+import { run_board_sound_budget, type Kept } from './run-board-sound-budget'
 import { run_board_sound_name } from './run-board-sound-name'
 
 // The browser's store for the board's sound cache, in place of `run-board-sound-store.ts` where the
@@ -23,7 +24,7 @@ import { run_board_sound_name } from './run-board-sound-name'
 const KEY_PREFIX = 'web-sound:'
 const DATABASE = 'josh-run-board-sounds'
 const VERSION = 1
-// Each sound's last use, by its name; and its WAV bytes, by its name.
+// Each sound's last use and size (`Use`), by its name; and its WAV bytes, by its name.
 const USES = 'uses'
 const SOUNDS = 'sounds'
 // The digest of the sources that render the sounds, built into the bundle (`build-board-web.ts`);
@@ -33,10 +34,17 @@ const SOURCES_DIGEST = process.env['JOSH_SOUND_SOURCES'] ?? 'none'
 const PRIMED = /^(?<primed>.+-primed)-[^-]+\.f64$/u
 const PRIMED_EXTENSION = 'f64'
 
+// A stored sound's last use and size. An entry an older bundle wrote holds its last use alone: its size
+// reads as 0, so the size budget passes it over and it ages out (`prune`).
+interface Use {
+	used_ms: number
+	bytes: number
+}
+
 interface State {
 	database: IDBDatabase | undefined
-	// Every stored sound's name and last use, read at `open`.
-	uses: Map<string, number>
+	// Every stored sound's name, last use and size, read at `open`.
+	uses: Map<string, Use>
 	// The WAVs at hand: rendered on this page, or read from the database.
 	bytes: Map<string, Uint8Array>
 	loading: Map<string, Promise<void>>
@@ -110,8 +118,29 @@ async function opened(): Promise<IDBDatabase | undefined> {
 	return await settled(request)
 }
 
-function indexed_one(name: unknown, used_ms: unknown): void {
-	if (typeof name === 'string' && typeof used_ms === 'number') state.uses.set(name, used_ms)
+function is_use(value: unknown): value is Use {
+	if (typeof value !== 'object' || value === null) return false
+
+	return [Reflect.get(value, 'used_ms'), Reflect.get(value, 'bytes')].every(
+		(field: unknown) => typeof field === 'number',
+	)
+}
+
+function use_of(value: unknown): Use | undefined {
+	if (typeof value === 'number') return { used_ms: value, bytes: 0 }
+
+	return is_use(value) ? value : undefined
+}
+
+// A use recorded now of `wav`.
+function use_now(wav: Uint8Array): Use {
+	return { used_ms: Date.now(), bytes: wav.byteLength }
+}
+
+function indexed_one(name: unknown, value: unknown): void {
+	const use = use_of(value)
+
+	if (typeof name === 'string' && use !== undefined) state.uses.set(name, use)
 }
 
 // Every stored sound's name and last use read into memory.
@@ -146,7 +175,7 @@ async function read_used(transaction: IDBTransaction, name: string): Promise<unk
 	const request: IDBRequest<unknown> = transaction.objectStore(SOUNDS).get(name)
 
 	request.addEventListener('success', () => {
-		if (request.result instanceof Uint8Array) uses.put(Date.now(), name)
+		if (request.result instanceof Uint8Array) uses.put(use_now(request.result), name)
 		else uses.delete(name)
 	})
 
@@ -239,7 +268,7 @@ function write(handle: string, wav: Uint8Array): void {
 	state.touched.add(name)
 	changed([USES, SOUNDS], (transaction) => {
 		transaction.objectStore(SOUNDS).put(wav, name)
-		transaction.objectStore(USES).put(Date.now(), name)
+		transaction.objectStore(USES).put(use_now(wav), name)
 	})
 }
 
@@ -259,16 +288,40 @@ async function when_loaded(key: string): Promise<void> {
 	await state.loading.get(name_of(key))
 }
 
-// The stored sounds no board has used for a while deleted (`run-board-sound-name.ts`, the terminal's
-// rule), off the frame path; a sound in use on this page is kept.
-function prune(now_ms = Date.now()): void {
-	const stale = [...state.uses].filter(
-		([name, used_ms]) => !state.touched.has(name) && run_board_sound_name.is_stale(used_ms, now_ms),
-	)
+// Whether this page uses `name`: it played or wrote it, or is reading it (`preloaded`).
+function in_use(name: string): boolean {
+	return state.touched.has(name) || state.loading.has(name)
+}
 
-	for (const [name] of stale) state.uses.delete(name)
+// Every stored sound as the size budget weighs it: one in use on this page counts as used now.
+function weighed(now_ms: number): Array<Kept> {
+	return [...state.uses].map(([name, use]) => ({
+		name,
+		bytes: use.bytes,
+		used_ms: in_use(name) ? now_ms : use.used_ms,
+	}))
+}
+
+// `names` dropped from the index in memory; the same names.
+function forgotten(names: Array<string>): Array<string> {
+	for (const name of names) state.uses.delete(name)
+
+	return names
+}
+
+// The stored sounds no board has used for a while deleted (`run-board-sound-name.ts`), then the least
+// recently used past `max_bytes` (`run-board-sound-budget.ts`) — the terminal's rules — off the frame
+// path; a sound in use on this page is kept.
+function prune(now_ms = Date.now(), max_bytes = run_board_sound_budget.MAX_BYTES): void {
+	const stale = forgotten(
+		[...state.uses]
+			.filter(([name, use]) => !in_use(name) && run_board_sound_name.is_stale(use.used_ms, now_ms))
+			.map(([name]) => name),
+	)
+	const cut = forgotten(run_board_sound_budget.over_budget(weighed(now_ms), now_ms, max_bytes))
+
 	changed([USES, SOUNDS], (transaction) => {
-		for (const [name] of stale) {
+		for (const name of [...stale, ...cut]) {
 			transaction.objectStore(USES).delete(name)
 			transaction.objectStore(SOUNDS).delete(name)
 		}
