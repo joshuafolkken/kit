@@ -125,10 +125,10 @@ function held_part<T>(
 	return value
 }
 
-// An event's sound resolved: a ROW's or a PROGRESS's — a demo key's too — with every render held back
-// where a preparer renders for the board: one still missing sounds nothing.
+// An event's sound resolved: a NOTICE's, a ROW's or a PROGRESS's — a demo key's too — with every
+// render held back where a preparer renders for the board: one still missing sounds nothing.
 function event_sound<T>(kind: EventKind, resolve: () => T): T | undefined {
-	if (kind === 'notice' || !can_prepare()) return resolve()
+	if (!can_prepare()) return resolve()
 
 	return run_board_sound_wav.held(resolve).value
 }

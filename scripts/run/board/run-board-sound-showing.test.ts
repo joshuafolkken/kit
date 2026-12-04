@@ -175,24 +175,39 @@ function warmed_board(theme: Theme): ReturnType<typeof shown_board> {
 	return board
 }
 
-// The owner's decision: a stored theme launched at a screen size whose opening is not stored plays its
-// opening on that start, rendered here under the loading box as on a board without a preparer.
-describe('run_board_sound_showing — the launch’s opening at a new size', () => {
-	it('renders it here once and plays it; a probe first consumes nothing; later openings are held', () => {
+// The owner's rule (only the preparer synthesizes): the launch's opening is held as any part is — the
+// start asked for it with its theme and waited — so one not stored sounds nothing, and is asked of the
+// preparer; nothing is rendered here.
+describe('run_board_sound_showing — the launch’s opening at a size not stored', () => {
+	it('holds it, renders nothing here, and asks the preparer for it once', () => {
 		const preparer = offered()
 
 		rendered_ahead(THEMES_SHOWN.first)
 		const board = warmed_board(THEMES_SHOWN.first)
 		const renders = run_board_sound_wav.render_count()
-		const probed = run_board_sound_wav.would_render(() => board.part('opening', PART_MS, part_tone))
-		const played = board.part('opening', PART_MS, part_tone)
-		const resized = board.part('opening', PART_MS + 1, resized_tone)
+		const played = board.part('opening', PART_MS + 1, resized_tone)
+		const again = board.part('opening', PART_MS + 1, resized_tone)
 
-		expect([probed, played === part_tone(), resized]).toStrictEqual([true, true, undefined])
-		expect(run_board_sound_wav.render_count() - renders).toBe(1)
+		expect([played, again, run_board_sound_wav.render_count() - renders]).toStrictEqual([
+			undefined,
+			undefined,
+			0,
+		])
 		expect(preparer.posted).toStrictEqual([
 			run_board_sound_prepare_ask.part_ask(THEMES_SHOWN.first, ['opening', PART_MS + 1]),
 		])
+	})
+
+	it('plays the launch’s opening the start had made ready', () => {
+		offered()
+		rendered_ahead(THEMES_SHOWN.first)
+		const board = warmed_board(THEMES_SHOWN.first)
+
+		// The preparer's render of the opening the start waited for, outside the board's hold.
+		run_board_sound_wav.withhold(() => false)
+		const stored = part_tone()
+
+		expect(board.part('opening', PART_MS, part_tone)).toBe(stored)
 	})
 })
 

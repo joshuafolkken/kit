@@ -182,6 +182,14 @@ describe('run_board_sound_wait.event_sound — no render on the board’s thread
 		expect(renders_of(() => run_board_sound_wait.event_sound('row', () => score.row(34)))).toBe(0)
 	})
 
+	it('renders a missing NOTICE nowhere here either: it is made ready with its theme', () => {
+		offered()
+
+		expect(renders_of(() => run_board_sound_wait.event_sound('notice', () => score.notice()))).toBe(
+			0,
+		)
+	})
+
 	it('renders every one without a preparer, as before', () => {
 		expect(renders_of(() => run_board_sound_wait.event_sound('row', () => score.row(35)))).toBe(1)
 	})
