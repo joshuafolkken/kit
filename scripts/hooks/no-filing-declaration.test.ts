@@ -246,6 +246,7 @@ describe('no-filing declaration — the progress rule', () => {
 		expect(section).toContain('**H** やめたもの')
 		expect(section).toContain('`A1`')
 		expect(section).toContain('以後の報告から外す')
+		expect(section).toContain('別の項目に使い回さない')
 	})
 
 	it('returns the board only when the person explicitly asks for it', () => {
