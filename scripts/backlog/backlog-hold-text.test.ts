@@ -60,7 +60,10 @@ describe('backlog_hold_text.text_of — offer holds', () => {
 		['offer:wait:exhausted', 'the backlog has nothing left to start'],
 		['offer:wait:untriaged', AWAIT_TRIAGE],
 		['offer:wait:parked', 'parked issues await your decision'],
-		['offer:wait:unreadable', 'the backlog could not be read'],
+		[
+			'offer:wait:unreadable',
+			'the backlog could not be read; check `gh auth status` from the run checkout',
+		],
 		['offer:wait:named:8845', 'named #8845 runs first; the auto-ok queue starts when it ends'],
 		['offer:wait:only', 'the run closes once its named issues finish'],
 		['offer:wait', 'the backlog is waiting (wait)'],

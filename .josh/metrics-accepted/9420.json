@@ -1,0 +1,7 @@
+{
+	"growth": {
+		"scripts.code_lines": 13
+	},
+	"reason": "setup-failure finality in gh retry and per-tick wake log cap (#9420)",
+	"date": "2026-12-04"
+}
