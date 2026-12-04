@@ -11,8 +11,12 @@ describe('run_board_sound_prepare_host.node_host', () => {
 	it('turns after the work already queued', async () => {
 		const order: Array<string> = []
 
-		setTimeout(() => order.push('timer'), 0)
-		queueMicrotask(() => order.push('queued'))
+		setTimeout(() => {
+			order.push('timer')
+		}, 0)
+		queueMicrotask(() => {
+			order.push('queued')
+		})
 		await node_host.turn()
 
 		expect(order).toContain('queued')
