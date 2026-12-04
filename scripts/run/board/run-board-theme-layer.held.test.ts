@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, type Mock } from 'vitest'
 import type { TypingSound } from './run-board-sound-typing'
 import { run_board_theme_held } from './run-board-theme-held'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
@@ -53,7 +53,10 @@ function waiting_run(): Waiting {
 	}
 }
 
-type Trill = Pick<TypingSound, 'set' | 'event'> & { event: ReturnType<typeof vi.fn> }
+interface Trill {
+	set: Mock<TypingSound['set']>
+	event: Mock<NonNullable<TypingSound['event']>>
+}
 
 // One frame of the board at `tick`: the theme layer drawn, then the frame's sounds started.
 function frame(run: ThemeRun, trill: Trill, tick: number): void {
@@ -77,7 +80,10 @@ function arrived(run: ThemeRun, trill: Trill): void {
 describe('run_board_theme_layer — a held ROW on the board’s frames', () => {
 	it('starts its effect and its sound together on the frame it is released on', () => {
 		const { run, answer } = waiting_run()
-		const trill: Trill = { set: vi.fn(), event: vi.fn() }
+		const trill: Trill = {
+			set: vi.fn<TypingSound['set']>(),
+			event: vi.fn<NonNullable<TypingSound['event']>>(),
+		}
 
 		arrived(run, trill)
 		expect([row_start(run, ARRIVAL_TICK + 1), trill.event.mock.calls]).toStrictEqual([
