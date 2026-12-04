@@ -174,6 +174,14 @@ function watched(is_reset = true): void {
 	book.deadline = deadline_of(book.link, book.timer)
 }
 
+// Whether an ask is posted: a new one, or a theme queued again, which moves it to the front; never one
+// in flight, nor a single sound queued already, which keeps its place among the single ones.
+function is_posted(was: Status, message: Ask): boolean {
+	if (was === 'in_flight') return false
+
+	return was !== 'queued' || !run_board_sound_prepare_ask.is_single(message)
+}
+
 // `asked` of the preparer — a theme's name asks for its first-showing sounds: settles as the preparer
 // answers that ask, failed at once where none can be started.
 async function ask(asked: Ask | string): Promise<Outcome> {
@@ -186,7 +194,7 @@ async function ask(asked: Ask | string): Promise<Outcome> {
 
 	entry.status = step(was, 'ask')
 	book.entries.set(message.id, entry)
-	if (was !== 'in_flight') link.post(message)
+	if (is_posted(was, message)) link.post(message)
 	// Silence counts from the first entry the preparer holds; a later ask does not put it off.
 	watched(false)
 

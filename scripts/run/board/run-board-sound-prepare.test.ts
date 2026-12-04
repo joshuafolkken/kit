@@ -31,12 +31,15 @@ describe('run_board_sound_prepare.prepared', () => {
 	)
 
 	it(
-		'renders a part asked with the theme, and nothing for it once it is stored',
+		'renders the part or the event sound asked alone, and nothing for it once it is stored',
 		() => {
-			run_board_sound_prepare.prepared(THEME)
+			const part = { part: ['opening', 1500] } as const
+			const sound = { sound: { kind: 'row', letters: 9, text: 'abcdefghi', key: '9' } } as const
 
-			expect(run_board_sound_prepare.prepared(THEME, [['opening', 1500]]).renders).toBe(1)
-			expect(run_board_sound_prepare.prepared(THEME, [['opening', 1500]]).renders).toBe(0)
+			expect(run_board_sound_prepare.prepared(THEME, part).renders).toBe(1)
+			expect(run_board_sound_prepare.prepared(THEME, part).renders).toBe(0)
+			expect(run_board_sound_prepare.prepared(THEME, sound).renders).toBe(1)
+			expect(run_board_sound_prepare.prepared(THEME, sound).renders).toBe(0)
 		},
 		PREPARE_MS,
 	)
@@ -46,9 +49,7 @@ describe('run_board_sound_prepare.prepared', () => {
 			throw new Error('read-only store')
 		})
 
-		expect(() => run_board_sound_prepare.prepared(THEME, [['ending', 1700]])).toThrow(
-			/could not be written/u,
-		)
+		expect(() => run_board_sound_prepare.prepared(THEME, {})).toThrow(/could not be written/u)
 	})
 
 	it('orders the shown theme, then the saved one, before the rest, each once', () => {

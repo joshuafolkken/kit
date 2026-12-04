@@ -11,11 +11,8 @@ import { run_board_paint } from './run-board-paint'
 import { run_board_preparing } from './run-board-preparing'
 import type { BoardPlayer } from './run-board-sound-desk'
 import { run_board_sound_prepare, type Prepared } from './run-board-sound-prepare'
-import {
-	run_board_sound_prepare_book,
-	type Link,
-	type PartAsk,
-} from './run-board-sound-prepare-book'
+import type { Ask } from './run-board-sound-prepare-ask'
+import { run_board_sound_prepare_book, type Link } from './run-board-sound-prepare-book'
 import { run_board_sound_prepare_thread } from './run-board-sound-prepare-thread'
 import type { TypingSound } from './run-board-sound-typing'
 import { run_board_sound_wav } from './run-board-sound-wav'
@@ -48,8 +45,8 @@ const TRILL: TypingSound = { set: nothing, stop: nothing, revoice: nothing }
 
 // What the test's preparer was asked, and who wrote each sound: the preparer or the board's thread.
 interface Preparer {
-	asks: Array<{ theme: Theme; parts: ReadonlyArray<PartAsk> }>
-	rendered: Array<Prepared>
+	asks: Array<Ask>
+	rendered: Array<Prepared & { id: string }>
 	is_producing: boolean
 	board_writes: Array<string>
 	writes: number
@@ -93,9 +90,9 @@ function produced(preparer: Preparer): void {
 	run_board_sound_wav.withhold(() => false)
 	preparer.is_producing = true
 
-	for (const { theme, parts } of asks) {
-		book.heard(preparer.link, { theme, event: 'start' })
-		preparer.rendered.push(run_board_sound_prepare.prepared(theme, parts))
+	for (const { id, theme, ...ask } of asks) {
+		book.heard(preparer.link, { id, event: 'start' })
+		preparer.rendered.push({ ...run_board_sound_prepare.prepared(theme as Theme, ask), id })
 	}
 
 	preparer.is_producing = false
@@ -113,9 +110,7 @@ function answered(preparer: Preparer): void {
 function offered(ports: BoardPorts, preparer: Preparer): BoardPorts {
 	preparer.link = {
 		post: (message) => {
-			const { theme, parts } = message as { theme: Theme; parts: ReadonlyArray<PartAsk> }
-
-			preparer.asks.push({ theme, parts })
+			preparer.asks.push(message as Ask)
 		},
 		close: nothing,
 	}

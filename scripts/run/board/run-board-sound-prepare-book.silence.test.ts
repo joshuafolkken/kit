@@ -100,7 +100,10 @@ describe('run_board_sound_prepare_book — a preparer silent with work outstandi
 		await expect(held).resolves.toBe('failed')
 		expect([nth(links, 0).closes, book.is_empty()]).toStrictEqual([1, true])
 		void book.ask('rk800')
-		expect([links.length, nth(links, 1).posted]).toStrictEqual([2, [{ theme: 'rk800', parts: [] }]])
+		expect([links.length, nth(links, 1).posted]).toStrictEqual([
+			2,
+			[{ id: 'rk800', theme: 'rk800' }],
+		])
 	})
 })
 

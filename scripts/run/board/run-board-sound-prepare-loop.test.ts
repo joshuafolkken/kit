@@ -60,9 +60,9 @@ function by_name(left: string, right: string): number {
 	return left.localeCompare(right)
 }
 
-// A job as the test records it: the theme, then each part's name and length.
-function job_of(theme: string, parts: ReadonlyArray<readonly [string, number]>): string {
-	return [theme, ...parts.flat().map(String)].join(' ')
+// A job as the test records it: the theme, then the part's name and length, if it asks one.
+function job_of(theme: string, { part }: { part?: readonly [string, number] | undefined }): string {
+	return [theme, ...(part ?? []).map(String)].join(' ')
 }
 
 describe('run_board_sound_prepare_loop.run — the sweep', () => {
@@ -135,14 +135,14 @@ describe('run_board_sound_prepare_loop.run — the board asks', () => {
 	it('works an ask that arrives while it idles, then idles again', async () => {
 		const { port, sent, tell } = bench()
 		const produced: Array<string> = []
-		const running = run_board_sound_prepare_loop.run(port, SETUP, (theme, parts) => {
-			produced.push(job_of(theme, parts))
+		const running = run_board_sound_prepare_loop.run(port, SETUP, (theme, ask) => {
+			produced.push(job_of(theme, ask))
 
 			return tally(theme)
 		})
 
 		await idle({ port, sent, tell })
-		tell({ theme: 'rk800', parts: [['opening', 3000]] })
+		tell({ id: 'rk800:opening:3000', theme: 'rk800', part: ['opening', 3000] })
 		await idle({ port, sent, tell }, 2)
 		tell({ close: true })
 		await running
