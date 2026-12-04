@@ -133,7 +133,8 @@ function readied(run: ThemeRun, trill: SpinPorts['typing_sound'], at_ms: number)
 // (`readied`, run as a probe): it then draws the preparing mark, and renders on the next frame. A
 // sound a theme already shown needs later — a ROW or PROGRESS of a new length, a part — renders in its
 // own frame's `before_write`, with no mark and no wait, so it starts with the frame that shows it. A
-// showing that waits on a preparer (`run-board-sound-showing.ts`) draws the mark until it is answered.
+// showing that waits on a preparer (`run-board-sound-showing.ts`) draws the mark until it is answered;
+// an effect held for a preparer's sound draws it too, as a held one (`layers_of`), rendering nothing here.
 function is_waiting(ports: SpinPorts): boolean {
 	return ports.typing_sound?.is_waiting?.() === true
 }
@@ -170,6 +171,7 @@ function layers_of(turning: Turning, ports: SpinPorts, screen: FrameScreen): Arr
 				ports.typing_sound?.mark ?? run_board_preparing.mark_of(),
 				(at_ms) => is_preparing(ports, at_ms),
 				() => ports.typing_sound?.failure?.(),
+				() => run_board_theme_held.is_holding(run),
 			),
 		]
 	}

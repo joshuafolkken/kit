@@ -31,9 +31,9 @@ const THEME_VALUES: ReadonlyArray<ThemeValue> = ['', ...run_board_theme_defs.THE
 const VALUE_SET: ReadonlySet<string> = new Set(THEME_VALUES)
 const IDLE: ThemeTimeline = { notice: [], progress: [], row: [] }
 const NO_LASTS: Lasts = {}
-// The longest a leaving board's ending waits for its sound before it plays without it (`play_leaving`):
-// below what a viewer notices between Ctrl-C and the ending.
-const EXIT_WAIT_MS = 200
+// The longest a leaving board's ending waits for its sound, under the preparing mark, before it plays
+// without it (`play_leaving`): a quit stays prompt.
+const EXIT_WAIT_MS = 1000
 
 // The factory each theme value is drawn by; none for none.
 type ThemeRegistry = (value: ThemeValue) => ThemeFactory | undefined
@@ -104,6 +104,8 @@ interface ThemeRun {
 	// (`run-board-theme-held.ts`); none on a board where nothing waits.
 	held?: Array<HeldEvent>
 	waits?: Pick<TypingSound, 'wait_event' | 'wait_part'> | undefined
+	// Whether the ending at exit waits for its sound (`play_leaving`).
+	is_leaving?: boolean
 	// Counts the switches of what the board shows — demo mode entered or left, a work picked — so the
 	// second drawing the old look ends and the board is redrawn in the new one at once; the board's own
 	// repaint, which its keys ask too (`run-board-repaint.ts`).
@@ -221,7 +223,9 @@ async function played_after(
 	run: ThemeRun,
 	clock: LeaveClock,
 ): Promise<void> {
+	run.is_leaving = true
 	await Promise.race([waiting, clock.sleep(EXIT_WAIT_MS)])
+	run.is_leaving = false
 	play_part(run, 'ending', clock.now())
 }
 

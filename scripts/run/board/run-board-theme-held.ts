@@ -72,6 +72,15 @@ function observe(run: ThemeRun, lines: ReadonlyArray<TypingLine>, now_ms: number
 	release(run, now_ms, run.held.length === arriving.length)
 }
 
-const run_board_theme_held = { observe, release }
+// Whether the run holds an effect for a sound the preparer makes: an arriving event, a demo key's effect
+// or the ending at exit. The board shows the preparing mark meanwhile (`run-board-preparing.ts`); with
+// nothing waiting — no preparer, every sound stored — it holds none.
+function is_holding(run: ThemeRun): boolean {
+	const is_keyed_or_leaving = run.demo?.waiting !== undefined || run.is_leaving === true
+
+	return is_keyed_or_leaving || (run.held ?? []).length > 0
+}
+
+const run_board_theme_held = { is_holding, observe, release }
 
 export { run_board_theme_held, type HeldEvent }
