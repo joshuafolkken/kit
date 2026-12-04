@@ -175,7 +175,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// answer; raised one block (residency.md → "at-ceiling").
 	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 20_480 },
 	{ path: 'prompts/collaboration-workflow/proposal-request.md', bytes: 4096 },
-	{ path: 'prompts/collaboration-workflow/report-format.md', bytes: 12_288 },
+	// The no-filing progress report's format moved here from the hook's progress rule, which now points
+	// at it; the document sat at its ceiling, so raised one block (residency.md → "at-ceiling").
+	{ path: 'prompts/collaboration-workflow/report-format.md', bytes: 16_384 },
 	{ path: 'prompts/collaboration-workflow/residency.md', bytes: 8192 },
 	{ path: 'prompts/collaboration-workflow/rule-delivery.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/shell-body.md', bytes: 4096 },

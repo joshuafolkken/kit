@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { run_board_theme_held } from './run-board-theme-held'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import { run_board_theme_layer } from './run-board-theme-layer'
 import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
@@ -79,7 +80,7 @@ describe('run_board_theme_notice_sound.sound_events', () => {
 		sound_events(run, trill, at_tick(3))
 		sound_events(run, trill, at_tick(4))
 
-		expect(trill.event.mock.calls).toStrictEqual([['row', 4, '8917']])
+		expect(trill.event.mock.calls).toStrictEqual([['row', 4, '8917', true]])
 	})
 })
 
@@ -96,7 +97,7 @@ function typing(key: string, tick: number): TypingLine {
 function board_types(run: ThemeRun, keys: ReadonlyArray<string>, tick: number): void {
 	const lines = keys.map((key) => typing(key, tick))
 
-	run_board_theme_run.observe(run, lines, at_tick(tick))
+	run_board_theme_held.observe(run, lines, at_tick(tick))
 }
 
 // A run whose board typed its rows before its first frame, drawn on `LIVE_TICK`.
@@ -139,7 +140,8 @@ describe('run_board_theme_notice_sound.sound_events around demo mode', () => {
 			run.demo = { timeline: notice_at(DEMO_TICK + 1), entered: 'wopr' }
 		})
 
-		expect(calls).toStrictEqual([['notice', 3, 'abc']])
+		// A demo key's: it never waits on a preparer.
+		expect(calls).toStrictEqual([['notice', 3, 'abc', true]])
 	})
 
 	it('keeps a NOTICE the board began in demo mode silent on leaving, the next one sounding', () => {
@@ -153,7 +155,7 @@ describe('run_board_theme_notice_sound.sound_events around demo mode', () => {
 		sound_events(run, trill, at_tick(LEFT_TICK + 2))
 
 		expect(calls).toStrictEqual([])
-		expect(trill.event.mock.calls).toStrictEqual([['notice', 3, 'abc']])
+		expect(trill.event.mock.calls).toStrictEqual([['notice', 3, 'abc', false]])
 	})
 })
 
@@ -192,7 +194,7 @@ describe('run_board_theme_notice_sound.warm_events', () => {
 
 		warm_events(run, trill, at_tick(NOTICE_TICK - 1))
 
-		expect(trill.warm_event.mock.calls).toStrictEqual([['notice', 4, 'aaaa']])
+		expect(trill.warm_event.mock.calls).toStrictEqual([['notice', 4, 'aaaa', true]])
 	})
 
 	it('renders both parts once the theme is built, none before', () => {

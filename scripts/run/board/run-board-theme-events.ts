@@ -95,6 +95,11 @@ function event_of(line: TypingLine, origin_ms: number): BoardEvent | undefined {
 	}
 }
 
+// An event's letters as its sound counts them (`run-board-theme-notice-sound.ts`): its plain text's.
+function letters_of(text: string): number {
+	return code_points(stripVTControlCharacters(text)).length
+}
+
 // The tick an event's effect ends on: a NOTICE builds to its peak and runs its trace; the others end
 // with their typing; a theme's own length for the event (`lasts`) in place of either.
 function end_of(event: BoardEvent, lasts: Lasts): number {
@@ -145,6 +150,20 @@ function added(
 	return [...kept, { ...event, has_effect }].slice(-MAX_EVENTS)
 }
 
+// The events the newly typing `lines` start that none of `known` is, in the order they start.
+function fresh_of(
+	known: ReadonlyArray<BoardEvent>,
+	lines: ReadonlyArray<TypingLine>,
+	origin_ms: number,
+): Array<BoardEvent> {
+	const seen = new Set(known.map((event) => event.key))
+
+	return lines
+		.map((line) => event_of(line, origin_ms))
+		.filter((event): event is BoardEvent => event !== undefined && !seen.has(event.key))
+		.toSorted((first, second) => first.start - second.start)
+}
+
 // The events the newly typing `lines` start, added in the order they start; a row seen before adds none.
 function observed(
 	events: ReadonlyArray<BoardEvent>,
@@ -152,14 +171,9 @@ function observed(
 	origin_ms: number,
 	lasts: Lasts,
 ): ReadonlyArray<BoardEvent> {
-	const seen = new Set(events.map((event) => event.key))
-	const fresh = lines
-		.map((line) => event_of(line, origin_ms))
-		.filter((event): event is BoardEvent => event !== undefined && !seen.has(event.key))
-		.toSorted((first, second) => first.start - second.start)
 	let all = events
 
-	for (const event of fresh) all = added(all, event, lasts)
+	for (const event of fresh_of(events, lines, origin_ms)) all = added(all, event, lasts)
 
 	return all
 }
@@ -234,7 +248,9 @@ const run_board_theme_events = {
 	demo_timeline,
 	end_of,
 	event_of,
+	fresh_of,
 	is_playing_at,
+	letters_of,
 	observed,
 	row_key_of,
 	tick_of,

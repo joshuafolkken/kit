@@ -130,7 +130,7 @@ pnpm josh run:board --serve 7373 --allow-host board.example.com   # the same, al
 - `--timing` — after the `--once` frame, or once a live board leaves its screen, writes how long each phase of the first frame took (ms). `--chat`, `--every` and `--frame` ignore it.
 - `--timing` — on a live board, adds each kind of draw's max and median, then its main-thread stalls of 200 ms or more: their count, and the longest ten each with its length, the loop's stage that held it (`redraw` or `turn`), the thread's CPU time within it (`cpu`), the GC within it and when it began (`at`, ms from the screen taken; `run-board-stall.ts`).
 - `--timing` — on a live board, `tick cpu` and `turn cpu` are the thread CPU time of a second’s redraw and of a frame between: max and median. A draw far above its CPU time waited on a loaded machine; one near it is the board’s own work.
-- `--timing` — on a live board, `sound preparer: modules loaded in` is the sound thread's load (time from its start, its CPU), and `sound prepared: <theme>` each theme's renders, CPU and time on that thread.
+- `--timing` — on a live board, `sound preparer <k>: modules loaded in` is the k-th sound thread's load (time from its start, its CPU), `sound prepared: <ask>` each ask's renders, CPU and time there, and `sound preparer <k> closed: board thread renders <n>` the frame thread's renders by the k-th close.
 - `--timing` — on a live board, `switch → frame` is each theme switch’s time to the end of its first frame: max and median, then the longest five (`switch N`) with the theme, the wait before that frame, its compose and the CPU time (`run-board-switch-mark.ts`). The worker’s start rows print on a board that left after its first frame too.
 - `--timing` — on a live board, `wake lag` is the stall probe’s lateness and `spin wake lag` each spinner wake’s past its due time: max, median and the wakes over 50 ms.
 - `--timing` — on a live terminal board, `tick draw` and `redraw view` include the worker thread’s draws of the second’s base; `redraw base` is its write on the board’s own thread.
@@ -210,11 +210,21 @@ Each is named by its definition and a digest of the code that renders it: an unc
 
 A live board shows a centered `◇ reading the board…` box, its cursor hidden, until its first frame: a terminal from taking the screen, a browser from the splash's dismissal. It and the `♪ preparing sound…` box show before a theme is loaded, so they are bold white in every theme. `board:replay` writes it in the first frame's beat, which covers it.
 
-A live terminal board renders a theme's first-showing sounds on a thread of its own, never on its frame thread: once its first round is in and its sound switch is on, the thread looks at every theme, the shown one first, renders whatever the store lacks and ends. With every sound stored it renders nothing.
+A live terminal board renders the sounds of the theme it shows on a thread of its own, never on its frame thread, and only what the store lacks: no other theme, and no thread at all while the shown theme is stored. Once started, the thread stays while the sound switch is on, until the board leaves; one holding more than 48 MB as it idles — a render leaves that much — is replaced by a fresh one.
 
 A theme's first showing — the start or a switch — whose sounds are missing asks that thread for the theme and shows a centered `♪ preparing sound…` mark, in the same box, without waiting: the theme's sounds are skipped, never played late, until the thread has them, and play from then on. A theme asked for again — the shown one moved to the front — is rendered once.
 
-The start waits for them under the loading box, at most 2 s, then starts under the mark. A showing the thread made ready asks it for an opening or ending whose length is new too, and skips that part meanwhile; a row of a new length renders in its own frame, unmarked. With the sound switch off nothing is prepared and no mark shows; switching it on is a first showing.
+A failed preparation — the store not writable, or the thread failing, ending, or silent for 5 s while it holds an ask (it speaks at each sound it renders, every 250 ms within a long one, and each second while it loads) — shows `♪ sound not prepared` in the same box for 5 s; the theme stays silent until it is shown again.
+
+The start waits for them and its opening under the loading box until the thread answers: ready, failed, or unusable (the board then renders them).
+
+A row or progress line whose sound of its length is not stored waits for the thread, unmarked, at most 200 ms from its arrival, then starts, picture and sound together, or silent; later ones wait behind it in order. A demo key never waits.
+
+An opening or ending of a new length — the screen resized, a theme switched to — is asked as its length is known and silent until stored — but a launch's opening at a new length renders on the frame thread under the loading box and plays, as without the thread; the ending at Ctrl-C waits for it up to 200 ms.
+
+A part whose preparation failed is asked again when its theme is next shown; a row or progress sound, by its next event.
+
+With the sound switch off nothing is prepared and no mark shows; switching it on is a first showing.
 
 A served board, and a board in a browser, render a showing's missing sounds on the frame thread under the mark.
 

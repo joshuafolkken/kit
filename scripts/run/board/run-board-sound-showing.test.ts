@@ -1,12 +1,8 @@
 import { setImmediate as turn } from 'node:timers/promises'
-import { temporary_directory } from '#tools/test/temporary-directory'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { KeyReading } from './run-board-keys'
-import { run_board_sound_player } from './run-board-sound-player'
-import { run_board_sound_prepare } from './run-board-sound-prepare'
-import { run_board_sound_prepare_book, type Link } from './run-board-sound-prepare-book'
-import { run_board_sound_showing, type Voice } from './run-board-sound-showing'
-import { run_board_sound_store } from './run-board-sound-store'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { run_board_sound_prepare_ask } from './run-board-sound-prepare-ask'
+import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
+import { run_board_sound_showing_fixture, type Preparer } from './run-board-sound-showing-fixture'
 import type { Note } from './run-board-sound-synth'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import type { Theme } from './run-board-theme-defs'
@@ -18,67 +14,19 @@ import type { Theme } from './run-board-theme-defs'
 // first-showing sounds are stood in for by one short tone in a scratch store.
 
 const book = run_board_sound_prepare_book
-const create_directory = temporary_directory()
-const TONE: ReadonlyArray<Note> = [{ pitch: 'A4', ms: 5, wave: 'sine' }]
+const fixture = run_board_sound_showing_fixture
+const { answer, offered, switch_ } = fixture
 const THEMES_SHOWN = { first: 'rk800', second: 'wopr' } as const
-const switch_ = { is_on: true }
-const KEYS: KeyReading = { folded: undefined, sound: () => switch_.is_on }
-
-// The first-showing sound a theme's showing resolves: one tone named by its theme.
-function tone_of(theme: Theme): string | undefined {
-	return run_board_sound_wav.cached_wav(`fixture-${theme}`, TONE)
-}
-
-// The preparer's thread made to have rendered `theme`: its tone written, outside the board's hold.
-function rendered_ahead(theme: Theme): void {
-	run_board_sound_wav.withhold(() => false)
-	tone_of(theme)
-}
-
-interface Preparer {
-	posted: Array<unknown>
-}
-
-// The link of the preparer last offered, its messages heard as its own.
-const offer: { link: Link } = { link: { post: () => undefined, close: () => undefined } }
-
-// The preparer's messages for one production of `theme`: its start, then its end.
-function answer(theme: Theme, event: 'done' | 'fail'): void {
-	book.heard(offer.link, { theme, event: 'start' })
-	book.heard(offer.link, { theme, event })
-}
-
-function offered(): Preparer {
-	const preparer: Preparer = { posted: [] }
-
-	offer.link = {
-		post: (message) => {
-			preparer.posted.push(message)
-		},
-		close: () => undefined,
-	}
-	book.offer(() => offer.link)
-
-	return preparer
-}
-
-function shown_board(theme: { value: Theme }): ReturnType<typeof run_board_sound_showing.readied> {
-	const voice: Voice = { theme: theme.value, warmed: undefined }
-
-	return run_board_sound_showing.readied(() => theme.value, voice, { keys: KEYS })
-}
+// Its theme's first showing alone: no part's sound is stored with it.
+const rendered_ahead = fixture.theme_rendered_ahead
+const shown_board = fixture.shown
 
 beforeEach(() => {
-	vi.spyOn(run_board_sound_store, 'scope').mockReturnValue(create_directory('josh-showing-'))
-	vi.spyOn(run_board_sound_prepare, 'first_showing').mockImplementation((theme) => [tone_of(theme)])
-	vi.spyOn(run_board_sound_player, 'prepare').mockImplementation(() => undefined)
-	switch_.is_on = true
+	fixture.set_up()
 })
 
 afterEach(() => {
-	book.reset()
-	run_board_sound_wav.withhold(() => false)
-	vi.restoreAllMocks()
+	fixture.tear_down()
 })
 
 describe('run_board_sound_showing — a showing the store lacks', () => {
@@ -96,14 +44,14 @@ describe('run_board_sound_showing — a showing the store lacks', () => {
 	})
 
 	it('is ready once the preparer is done, reading what it wrote and rendering nothing', async () => {
-		offered()
+		const preparer = offered()
 		const board = shown_board({ value: THEMES_SHOWN.first })
 
 		board.warm_theme()
 		rendered_ahead(THEMES_SHOWN.first)
 		const renders = run_board_sound_wav.render_count()
 
-		answer(THEMES_SHOWN.first, 'done')
+		answer(preparer, THEMES_SHOWN.first, 'done')
 		await board.until_ready()
 		board.warm_theme()
 
@@ -155,7 +103,7 @@ describe('run_board_sound_showing — a failed production', () => {
 		const board = shown_board(theme)
 
 		board.warm_theme()
-		answer(theme.value, 'fail')
+		answer(preparer, theme.value, 'fail')
 		await turn()
 		board.warm_theme()
 
@@ -169,21 +117,21 @@ describe('run_board_sound_showing — a failed production', () => {
 	})
 })
 
-const PART_MS = 500
+const PART_MS = fixture.OPENING_MS
 const PART_TONE: ReadonlyArray<Note> = [{ pitch: 'C5', ms: 7, wave: 'sine' }]
-
-// An opening's sound of `PART_MS` the showing resolves: one tone of its own.
-function part_tone(): string | undefined {
-	return run_board_sound_wav.cached_wav('fixture-opening', PART_TONE)
-}
+// A part's sound of `PART_MS` the showing resolves: one tone of its own.
+const part_tone = fixture.opening_tone
 
 // A showing of `theme` the preparer made ready.
-async function prepared_showing(theme: Theme): Promise<ReturnType<typeof shown_board>> {
+async function prepared_showing(
+	preparer: Preparer,
+	theme: Theme,
+): Promise<ReturnType<typeof shown_board>> {
 	const board = shown_board({ value: theme })
 
 	board.warm_theme()
 	rendered_ahead(theme)
-	answer(theme, 'done')
+	answer(preparer, theme, 'done')
 	await board.until_ready()
 	board.warm_theme()
 
@@ -193,23 +141,58 @@ async function prepared_showing(theme: Theme): Promise<ReturnType<typeof shown_b
 describe('run_board_sound_showing — a part of a new length in a prepared showing', () => {
 	it('asks the preparer for it once, skips it meanwhile, and plays it once it is stored', async () => {
 		const preparer = offered()
-		const board = await prepared_showing(THEMES_SHOWN.first)
+		const board = await prepared_showing(preparer, THEMES_SHOWN.first)
 		const renders = run_board_sound_wav.render_count()
 		const asked = preparer.posted.length
-		const skipped = [1, 2].map(() => board.part('opening', PART_MS, part_tone))
+		const skipped = [1, 2].map(() => board.part('ending', PART_MS, part_tone))
 
 		expect([skipped, run_board_sound_wav.render_count()]).toStrictEqual([
 			[undefined, undefined],
 			renders,
 		])
 		expect(preparer.posted.slice(asked)).toStrictEqual([
-			{ theme: THEMES_SHOWN.first, parts: [['opening', PART_MS]] },
+			run_board_sound_prepare_ask.part_ask(THEMES_SHOWN.first, ['ending', PART_MS]),
 		])
 		// The preparer's render of the part, outside the board's hold.
 		run_board_sound_wav.withhold(() => false)
 		const stored = part_tone()
 
-		expect(board.part('opening', PART_MS, part_tone)).toBe(stored)
+		expect(board.part('ending', PART_MS, part_tone)).toBe(stored)
+	})
+})
+
+// The opening at another length: a sound of its own.
+function resized_tone(): string | undefined {
+	return run_board_sound_wav.cached_wav('fixture-resized', PART_TONE)
+}
+
+// A board showing `theme`, its showing made ready from the store.
+function warmed_board(theme: Theme): ReturnType<typeof shown_board> {
+	const board = shown_board({ value: theme })
+
+	board.warm_theme()
+
+	return board
+}
+
+// The owner's decision: a stored theme launched at a screen size whose opening is not stored plays its
+// opening on that start, rendered here under the loading box as on a board without a preparer.
+describe('run_board_sound_showing — the launch’s opening at a new size', () => {
+	it('renders it here once and plays it; a probe first consumes nothing; later openings are held', () => {
+		const preparer = offered()
+
+		rendered_ahead(THEMES_SHOWN.first)
+		const board = warmed_board(THEMES_SHOWN.first)
+		const renders = run_board_sound_wav.render_count()
+		const probed = run_board_sound_wav.would_render(() => board.part('opening', PART_MS, part_tone))
+		const played = board.part('opening', PART_MS, part_tone)
+		const resized = board.part('opening', PART_MS + 1, resized_tone)
+
+		expect([probed, played === part_tone(), resized]).toStrictEqual([true, true, undefined])
+		expect(run_board_sound_wav.render_count() - renders).toBe(1)
+		expect(preparer.posted).toStrictEqual([
+			run_board_sound_prepare_ask.part_ask(THEMES_SHOWN.first, ['opening', PART_MS + 1]),
+		])
 	})
 })
 

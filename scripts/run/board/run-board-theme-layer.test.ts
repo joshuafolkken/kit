@@ -5,6 +5,7 @@ import { run_board_frame_fixture } from './run-board-frame-fixture'
 import { run_board_live } from './run-board-live'
 import { run_board_panel_fixture } from './run-board-panel-fixture'
 import { run_board_preparing } from './run-board-preparing'
+import { run_board_theme_held } from './run-board-theme-held'
 import { run_board_theme_layer } from './run-board-theme-layer'
 import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
 import { run_board_theme_registry } from './run-board-theme-registry'
@@ -137,7 +138,7 @@ function typing_row(run: ReturnType<typeof ticking_run>, key: string, at_ms: num
 	run.part = undefined
 	drawn_at(theme_layer(run, VIEW), ORIGIN_MS)
 	run.part = part
-	run_board_theme_run.observe(run, [line], at_ms)
+	run_board_theme_held.observe(run, [line], at_ms)
 }
 
 describe('run_board_theme_layer.after_frame', () => {
@@ -243,7 +244,8 @@ describe('run_board_theme_layer sound timing', () => {
 			(mock) => mock.mock.invocationCallOrder.at(-1) ?? 0,
 		)
 
-		expect(trill.event).toHaveBeenCalledWith('notice', 3, 'abc')
+		// Demo mode's event, a key's: it never waits on a preparer.
+		expect(trill.event).toHaveBeenCalledWith('notice', 3, 'abc', true)
 		expect(order).toStrictEqual(order.toSorted((first, second) => first - second))
 	})
 

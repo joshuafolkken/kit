@@ -32,7 +32,21 @@ const resolved_paths = new Map<string, string>()
 const probe = { is_active: false, is_missing: false }
 // How many sounds this thread rendered for the store, and how many it held back: a board's own thread
 // renders none where a preparer renders for it (`run-board-sound-prepare-thread.ts`).
-const rendering = { count: 0, misses: 0 }
+// Who is told as each render ends: nobody but on a preparer's thread, which tells the board, so the
+// board measures its silence by one render rather than a theme's (`run-board-sound-prepare-loop.ts`).
+// How many sounds could not be rendered or written: a caller that keeps what it resolved keeps no
+// failure as a silent sound (`run-board-sound-score.ts` → `track_wav`).
+const rendering = { count: 0, misses: 0, failures: 0, told: (): void => undefined }
+
+function failure_count(): number {
+	return rendering.failures
+}
+
+// `listener` told as each render of this thread ends.
+function on_render(listener: () => void): void {
+	rendering.told = listener
+}
+
 // Whether the board's thread holds back its renders now: a preparer renders the shown theme's sounds
 // (`run-board-sound-showing.ts` → `is_withheld`), so a sound it lacks sounds nothing rather than
 // render; and how many `held` calls run.
@@ -168,6 +182,7 @@ function written(handle: string, render: () => Uint8Array | undefined): string |
 	rendering.count += 1
 	const wav = render()
 
+	rendering.told()
 	if (wav === undefined) return undefined
 	store.write(handle, wav)
 
@@ -187,6 +202,8 @@ function cached_file(
 
 		return store.has(handle) ? used(handle) : written(handle, render)
 	} catch {
+		rendering.failures += 1
+
 		return undefined
 	}
 }
@@ -327,10 +344,12 @@ const run_board_sound_wav = {
 	cached_wav,
 	decoded,
 	digest,
+	failure_count,
 	held,
 	is_holding,
 	is_probing,
 	is_reusable,
+	on_render,
 	rate_of,
 	render_count,
 	resolved_samples,

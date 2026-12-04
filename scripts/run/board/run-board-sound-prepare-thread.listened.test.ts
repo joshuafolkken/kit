@@ -1,3 +1,4 @@
+import { launch_timing } from '#scripts/lane/launch-timing'
 import { afterEach, describe, expect, it } from 'vitest'
 import { run_board_sound_prepare_book, type Link } from './run-board-sound-prepare-book'
 import { run_board_sound_prepare_thread } from './run-board-sound-prepare-thread'
@@ -69,6 +70,13 @@ describe('run_board_sound_prepare_thread.listened — a thread that could not ru
 	it.each<[string, (thread: Thread) => void]>([
 		['an error', (thread) => thread.emit('error', new Error('ERR_MODULE_NOT_FOUND'))],
 		['an end before any message', (thread) => thread.emit('exit', 1)],
+		[
+			'an end after loading beats alone',
+			(thread) => {
+				thread.emit('message', { loading: true })
+				thread.emit('exit', 1)
+			},
+		],
 	])('drops the preparer on %s and starts no other over later asks', async (_name, end) => {
 		const threads = offered()
 		const asked = book.ask('rk800')
@@ -80,6 +88,32 @@ describe('run_board_sound_prepare_thread.listened — a thread that could not ru
 
 		expect([await asked, ...later]).toStrictEqual(['failed', 'failed', 'failed', 'failed'])
 		expect([book.can_prepare(), threads.started.length]).toStrictEqual([false, 1])
+	})
+})
+
+// The `--timing` rows of the threads a board starts: each thread's load and close its own row, though
+// two have the same figures (`launch_timing.mark` keeps the first row of a name).
+describe('run_board_sound_prepare_thread — the timing rows of many threads', () => {
+	afterEach(() => {
+		launch_timing.clear()
+	})
+
+	it('prints a row for each thread’s load and each close', () => {
+		const threads = offered()
+
+		for (const theme of ['rk800', 'wopr']) {
+			void book.ask(theme)
+			last(threads).emit('message', LOADED)
+			last(threads).emit('exit', 0)
+		}
+
+		for (let close = 0; close < 2; close += 1) {
+			run_board_sound_prepare_thread.link_of({ postMessage: () => undefined }).close()
+		}
+
+		const rows = launch_timing.phases().map(({ name }) => name.replace(/ \(cpu.*$/u, ''))
+
+		expect(rows.filter((name) => name.startsWith('sound preparer'))).toHaveLength(4)
 	})
 })
 
