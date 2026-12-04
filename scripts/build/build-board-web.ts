@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { import_closure } from '#scripts/lib/import-closure'
 import { run_board_serve_icons } from '#scripts/run/board/run-board-serve-icons'
 import { run_board_sound_sources } from '#scripts/run/board/run-board-sound-sources'
 import { run_board_web_asset } from '#scripts/run/board/run-board-web-asset'
@@ -33,12 +34,30 @@ const PACKAGE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'
 const BOARD_DIR = path.join(PACKAGE_DIR, 'scripts', 'run', 'board')
 const ENTRY = path.join(BOARD_DIR, 'run-board-web-main.ts')
 const PROCESS_STAND_IN = path.join(BOARD_DIR, 'run-board-web-process.ts')
+// joshuafolkken/kit#9398: a stand-in that writes, reads back or names what the browser stores seeds the
+// browser's sound digest (`sources_digest`), so changing how it stores names every stored sound anew;
+// any other says why it cannot change a stored sound's bytes or name.
+type StandIn = { file: string; stores: true } | { file: string; stores: false; because: string }
+
 // What an import of the board's own files resolves to in a browser, by its specifier.
-const STAND_INS: ReadonlyMap<string, string> = new Map([
-	['node:util', 'run-board-web-style-text.ts'],
-	['node:tty', 'run-board-web-node.ts'],
-	['./run-board-sound-store', 'run-board-web-sound-store.ts'],
-	['./run-board-sound-player', 'run-board-web-sound-player.ts'],
+const STAND_INS: ReadonlyMap<string, StandIn> = new Map([
+	[
+		'node:util',
+		{ file: 'run-board-web-style-text.ts', stores: false, because: 'paints text; stores nothing' },
+	],
+	[
+		'node:tty',
+		{ file: 'run-board-web-node.ts', stores: false, because: 'answers the colour depth only' },
+	],
+	['./run-board-sound-store', { file: 'run-board-web-sound-store.ts', stores: true }],
+	[
+		'./run-board-sound-player',
+		{
+			file: 'run-board-web-sound-player.ts',
+			stores: false,
+			because: 'plays what the store holds, by the key the store names; never writes it',
+		},
+	],
 ])
 const NODE_PREFIX = 'node:'
 // The specifiers a stand-in may answer: Node's own, and the board's sound store and player.
@@ -59,7 +78,7 @@ type Import = Pick<OnResolveArgs, 'importer' | 'path'>
 function resolved(args: Import): Resolved {
 	const stand_in = args.importer.startsWith(BOARD_DIR) ? STAND_INS.get(args.path) : undefined
 
-	if (stand_in !== undefined) return { path: path.join(BOARD_DIR, stand_in) }
+	if (stand_in !== undefined) return { path: path.join(BOARD_DIR, stand_in.file) }
 	if (!args.path.startsWith(NODE_PREFIX)) return undefined
 	const importer = path.relative(PACKAGE_DIR, args.importer)
 
@@ -73,6 +92,24 @@ function node_boundary(): Plugin {
 			plugin_build.onResolve({ filter: BOUNDARY }, resolved)
 		},
 	}
+}
+
+// The sources the browser's stored sounds depend on, in a stable order: the terminal's, and the closure
+// of the stand-ins that decide what the browser stores. Composed here rather than in
+// `run-board-sound-sources.ts`, which hashes its own text: changing it would rename a terminal's sounds.
+function browser_sources(): Array<string> {
+	const stored = [...STAND_INS.values()]
+		.filter((stand_in) => stand_in.stores)
+		.map((stand_in) => path.join(BOARD_DIR, stand_in.file))
+	const files = new Set([...run_board_sound_sources.sources(), ...import_closure.closure(stored)])
+
+	return [...files].toSorted((left, right) => left.localeCompare(right))
+}
+
+// The digest the browser's stored sounds are named by; a terminal's leaves the stand-ins out, so its
+// stored sounds are kept.
+function sources_digest(): string {
+	return run_board_sound_sources.digest(browser_sources())
 }
 
 function unchanged(source: string): string {
@@ -101,7 +138,7 @@ function bundle_options(): BuildOptions & { plugins: Array<Plugin>; write: false
 		minify: true,
 		legalComments: 'none',
 		inject: [PROCESS_STAND_IN],
-		define: { [SOURCES_DIGEST_DEFINE]: JSON.stringify(run_board_sound_sources.digest()) },
+		define: { [SOURCES_DIGEST_DEFINE]: JSON.stringify(sources_digest()) },
 		write: false,
 		plugins: [node_boundary()],
 	}
@@ -131,6 +168,14 @@ async function build_board_web(
 }
 
 // The boundary the bundle is built behind, for its own suite, and the options it is built with.
-const board_web_boundary = { BOARD_DIR, bundle_options, node_boundary, resolved }
+const board_web_boundary = {
+	BOARD_DIR,
+	STAND_INS,
+	browser_sources,
+	bundle_options,
+	node_boundary,
+	resolved,
+	sources_digest,
+}
 
 export { board_web_boundary, build_board_web }

@@ -1,16 +1,21 @@
+import { readFileSync } from 'node:fs'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { file_reader } from '#scripts/lib/read-file'
 import { run_board_serve_icons } from '#scripts/run/board/run-board-serve-icons'
 import { run_board_sound_sources } from '#scripts/run/board/run-board-sound-sources'
 import { build, type OnResolveArgs } from 'esbuild'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { board_web_boundary, build_board_web } from './build-board-web'
 
 // joshuafolkken/kit#9182: nothing of Node reaches the browser bundle — the board's own imports of Node
 // resolve to its browser stand-ins, and any other `node:` import fails the build naming its importer.
 
-const { BOARD_DIR, node_boundary, resolved } = board_web_boundary
+const { BOARD_DIR, STAND_INS, browser_sources, node_boundary, resolved, sources_digest } =
+	board_web_boundary
+const WEB_SOUND_STORE_FILE = 'run-board-web-sound-store.ts'
+const WEB_SOUND_STORE = path.join(BOARD_DIR, WEB_SOUND_STORE_FILE)
 const BOARD_FILE = path.join(BOARD_DIR, 'run-board-paint.ts')
 const OUTSIDE_FILE = path.join(BOARD_DIR, '..', '..', 'lib', 'home-tilde.ts')
 const SOUND_STORE = './run-board-sound-store'
@@ -25,8 +30,48 @@ async function removed(directory: string): Promise<void> {
 	await rm(directory, { recursive: true })
 }
 
+// Every source read as it is, but the browser's sound store's text changed.
+function with_store_changed(file: string): string | undefined {
+	const text = readFileSync(file, 'utf8')
+
+	return file === WEB_SOUND_STORE ? `${text}\n// changed` : text
+}
+
 afterEach(async () => {
+	vi.restoreAllMocks()
 	await Promise.all(made.splice(0).map(async (directory) => await removed(directory)))
+})
+
+// joshuafolkken/kit#9398: the browser names its stored sounds by a digest that covers the stand-ins
+// deciding what it stores; a terminal's digest, and so its stored sounds, stay as they were.
+describe('board_web_boundary.sources_digest', () => {
+	it("changes with the browser's sound store, and the terminal's digest does not", () => {
+		const browser = sources_digest()
+		const terminal = run_board_sound_sources.digest()
+
+		vi.spyOn(file_reader, 'read_if_readable').mockImplementation(with_store_changed)
+
+		expect(sources_digest()).not.toBe(browser)
+		expect(run_board_sound_sources.digest()).toBe(terminal)
+	})
+
+	it('covers every stand-in that stores, and each other one says why it cannot', () => {
+		const browser = browser_sources()
+
+		for (const stand_in of STAND_INS.values()) {
+			const file = path.join(BOARD_DIR, stand_in.file)
+
+			if (stand_in.stores) expect(browser).toContain(file)
+			else expect(stand_in.because).not.toBe('')
+		}
+
+		expect(STAND_INS.get(SOUND_STORE)).toStrictEqual({
+			file: WEB_SOUND_STORE_FILE,
+			stores: true,
+		})
+		expect(browser).toStrictEqual(expect.arrayContaining(run_board_sound_sources.sources()))
+		expect(run_board_sound_sources.sources()).not.toContain(WEB_SOUND_STORE)
+	})
 })
 
 describe('board_web_boundary.resolved', () => {
@@ -35,7 +80,7 @@ describe('board_web_boundary.resolved', () => {
 			path: path.join(BOARD_DIR, 'run-board-web-style-text.ts'),
 		})
 		expect(resolved(import_of(SOUND_STORE, BOARD_FILE))).toStrictEqual({
-			path: path.join(BOARD_DIR, 'run-board-web-sound-store.ts'),
+			path: WEB_SOUND_STORE,
 		})
 	})
 
@@ -76,7 +121,7 @@ describe('build_board_web', () => {
 		const files = await build_board_web(directory, new Map())
 		const text = files.map((file) => Buffer.from(file.contents).toString()).join('')
 
-		expect(text).toContain(run_board_sound_sources.digest())
+		expect(text).toContain(sources_digest())
 	})
 
 	it('places every icon beside the bundle as a PNG', async () => {
