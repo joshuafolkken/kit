@@ -10,6 +10,9 @@ const KIND = run_event_stream.EVENT_KIND
 const { PHASE, STAGE } = run_ship_stage
 const { history_after, phase_of } = run_board_phase
 const IMPLEMENT_TEXT = '#3444 implement'
+const GATE_TEXT = '#3444 gate'
+const REVIEW_TEXT = '#3444 review'
+const LAUNCH_TEXT = '#3444 ship supervisor launched'
 
 function event_of(kind: string, text: string): RunEvent {
 	return { pos: 1, at: '2026-10-08T09:00:00.000Z', kind, text }
@@ -35,7 +38,7 @@ describe('run_board_phase.phase_of', () => {
 	it('reads plan, implement, the ship launch and its stop from their own records', () => {
 		expect(phase_of(event_of(KIND.PLAN, 'planned #3444'))).toBe('plan')
 		expect(phase_of(event_of(KIND.LANE_PHASE, IMPLEMENT_TEXT))).toBe('implement')
-		expect(phase_of(event_of(KIND.SHIP_LAUNCH, '#3444 ship supervisor launched'))).toBe('ship')
+		expect(phase_of(event_of(KIND.SHIP_LAUNCH, LAUNCH_TEXT))).toBe('ship')
 		expect(phase_of(event_of(KIND.SHIP_STOP, '#3444 review failed'))).toBe('failed')
 	})
 
@@ -61,6 +64,30 @@ describe('run_board_phase.phase_of', () => {
 	it('marks no phase for an event that names none', () => {
 		expect(phase_of(event_of(KIND.NOTE, '#3444 a note'))).toBeUndefined()
 		expect(phase_of(event_of(KIND.LANE_PHASE, '#3444 bogus'))).toBeUndefined()
+	})
+
+	it('reads the gate and review `run:chain` marks before the ship launch', () => {
+		expect(phase_of(event_of(KIND.LANE_PHASE, GATE_TEXT))).toBe('gate')
+		expect(phase_of(event_of(KIND.LANE_PHASE, REVIEW_TEXT))).toBe('review')
+	})
+})
+
+// joshuafolkken/kit#9422: a lane child's records from its first edit through the ship each move the
+// row, so a child past its PR is never drawn as implementing.
+describe('run_board_phase — a lane child from implement to the ship', () => {
+	it('moves the phase at each section the child passes', () => {
+		const records = [
+			event_of(KIND.LANE_PHASE, IMPLEMENT_TEXT),
+			event_of(KIND.LANE_PHASE, GATE_TEXT),
+			event_of(KIND.LANE_PHASE, REVIEW_TEXT),
+			event_of(KIND.LANE_PHASE, REVIEW_TEXT),
+			ship(STAGE.PREFLIGHT),
+			event_of(KIND.SHIP_LAUNCH, LAUNCH_TEXT),
+			ship(STAGE.SYNC),
+		]
+		const phases = records.flatMap((record) => phase_of(record) ?? [])
+
+		expect(history_of(...phases)).toStrictEqual(['implement', 'gate', 'review', 'ship', 'sync'])
 	})
 })
 

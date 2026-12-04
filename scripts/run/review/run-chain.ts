@@ -7,6 +7,7 @@ import type {
 	ChainStageResult,
 } from '#scripts/lane/lane-ledger-schema-ship'
 import { lane_ledger_write_chain_stage } from '#scripts/lane/lane-ledger-write-chain-stage'
+import { lane_phase, type ChainPhase } from '#scripts/lane/lane-phase'
 import { run_ship_pre_detach } from '#scripts/run/ship/run-ship-pre-detach'
 import { test_related_caller } from '#scripts/test/test-related-caller'
 import { run_chain_reuse } from './run-chain-reuse'
@@ -62,6 +63,8 @@ interface ChainStage {
 	// Runs alongside the adjacent concurrent stages: it neither writes the tree nor reads what they
 	// write (joshuafolkken/kit#9140).
 	concurrent?: boolean
+	// The board phase the run marks as it reaches this stage (joshuafolkken/kit#9422).
+	phase?: ChainPhase
 }
 
 interface ChainStop {
@@ -159,12 +162,25 @@ const SELFCHECK_STAGE: ChainStage = {
 }
 
 // `review_args` — `--unpinned-ok "<reason>"` and `--accept-metrics "<reason>"` as given — goes to
-// `run:review` alone; empty when absent. `is_kit` adds the generated-page check.
+// `run:review` alone; empty when absent.
+function run_review_stage(review_args: ReadonlyArray<string>): ChainStage {
+	return {
+		name: RUN_REVIEW,
+		argv: [RUN_REVIEW, ...review_args],
+		next: (issue) =>
+			`settle what \`${RUN_REVIEW}\` refused (only where it refused a metrics growth: add \`--accept-metrics "<why>"\`), ${rerun(issue, RUN_REVIEW)}`,
+		handed_over: () => HANDOVER_NEXT,
+		phase: 'review',
+	}
+}
+
+// `is_kit` adds the generated-page check. The stages before `run:review` are the gate, which
+// `run:review` leaves for the review.
 function review_stages(
 	review_args: ReadonlyArray<string>,
 	is_kit: boolean,
 ): ReadonlyArray<ChainStage> {
-	return [
+	const stages: ReadonlyArray<ChainStage> = [
 		SELFCHECK_STAGE,
 		{
 			name: CHECK_RELATED,
@@ -175,14 +191,10 @@ function review_stages(
 		ACCEPTANCE_STAGE,
 		PREFLIGHT_STAGE,
 		...pre_detach_stages(),
-		{
-			name: RUN_REVIEW,
-			argv: [RUN_REVIEW, ...review_args],
-			next: (issue) =>
-				`settle what \`${RUN_REVIEW}\` refused (only where it refused a metrics growth: add \`--accept-metrics "<why>"\`), ${rerun(issue, RUN_REVIEW)}`,
-			handed_over: () => HANDOVER_NEXT,
-		},
+		run_review_stage(review_args),
 	]
+
+	return stages.map((stage) => ({ phase: 'gate', ...stage }))
 }
 
 function main_line_stages(
@@ -330,6 +342,23 @@ async function timed_group(
 	return ran.map((each) => each.timed)
 }
 
+function phase_of(group: ReadonlyArray<ChainStage> | undefined): ChainPhase | undefined {
+	return group?.[0]?.phase
+}
+
+// The phase a group reaches, marked where it differs from the group before it; a run's first group
+// always writes, so a rerun from a later stage still moves the row (joshuafolkken/kit#9422).
+async function mark_reached(
+	groups: ReadonlyArray<ReadonlyArray<ChainStage>>,
+	index: number,
+	issue: string,
+): Promise<void> {
+	const phase = phase_of(groups[index])
+
+	if (phase === undefined || phase === phase_of(groups[index - 1])) return
+	await lane_phase.mark_phase(issue, phase)
+}
+
 // Each stage that ran, the stopped one included, so the run's `chain` line shows where a long run
 // spent its time (joshuafolkken/kit#7736). A group's stop is its first stopped stage in stage order,
 // the stop a one-at-a-time run would report.
@@ -340,8 +369,11 @@ async function run_stages(
 	run: StageRunner = run_chain_reuse.reusing(josh_stage),
 ): Promise<ChainRun> {
 	const timed: Array<ChainStageEntry> = []
+	const groups = stage_groups(stages)
 
-	for (const group of stage_groups(stages)) {
+	for (const [index, group] of groups.entries()) {
+		// eslint-disable-next-line no-await-in-loop -- each phase is marked as its group starts
+		await mark_reached(groups, index, issue)
 		// eslint-disable-next-line no-await-in-loop -- each group runs on the tree the earlier ones left
 		const ran = await timed_group(group, issue, print, run)
 		const stop = ran.find((stage) => stage.stop !== undefined)?.stop

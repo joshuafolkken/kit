@@ -1,0 +1,7 @@
+{
+	"reason": "run:chain marks lane-phase gate/review so the board shows those phases (#9422): mark_phase, its options type, and the per-group mark",
+	"date": "2026-12-04",
+	"growth": {
+		"scripts.code_lines": 43
+	}
+}

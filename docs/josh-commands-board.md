@@ -51,7 +51,7 @@ Keyed to the common git directory `run:carry` uses, so parent and lane children 
 
 `<kind>` is one the single enumeration names (`plan`, `child-launch`, `merge`, `park`, `outage`, `usage-limit`, `cut`,
 `resume`, `stop`, `pr-opened`, `review-round`, `filed`, `note`, `lane-phase`, `step`, `setup`, `pr-checks`); a kind outside it is refused.
-`lane-phase` is a child's first implementation edit (PreToolUse hook) or a driver step.
+`lane-phase` sets a row's phase: `implement` (first edit), `gate` (`run:chain` checks), `review` (`run:review` on); a driver step's draws none.
 `pr-checks` is `josh followup`'s poll of a PR's checks, written on change.
 `setup` is one stage the run works through (`planning`, `dispatching #<N>`, …) — a trace `run:board` times, never a position.
 `filed` is an Issue `issue:file` created, and `note` a one-line

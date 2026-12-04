@@ -141,6 +141,28 @@ describe('mark_implement', () => {
 	})
 })
 
+// joshuafolkken/kit#9422: `run:chain` marks the gate and the review for the run's own issue only.
+describe('mark_phase', () => {
+	const source = { [lane_child_marker.KEY]: ISSUE }
+
+	it('writes the phase for the lane child of this checkout', async () => {
+		await lane_phase.mark_phase(ISSUE, 'gate', { directory: LANE, source })
+		await lane_phase.mark_phase(ISSUE, 'review', { directory: LANE, source })
+
+		expect(emit.mock.calls).toStrictEqual([
+			[run_event_stream.EVENT_KIND.LANE_PHASE, `#${ISSUE} gate`],
+			[run_event_stream.EVENT_KIND.LANE_PHASE, `#${ISSUE} review`],
+		])
+	})
+
+	it('writes nothing for another issue or a person session', async () => {
+		await lane_phase.mark_phase('9999', 'gate', { directory: LANE, source })
+		await lane_phase.mark_phase(ISSUE, 'gate', { directory: LANE, source: {} })
+
+		expect(emit).not.toHaveBeenCalled()
+	})
+})
+
 // joshuafolkken/kit#8922: a run in the root checkout carries no lane mark; its live hold names it.
 describe('mark_implement — a run holding the root checkout', () => {
 	const RUN_ISSUE = '8922'
