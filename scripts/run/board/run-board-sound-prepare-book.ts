@@ -76,6 +76,9 @@ interface Book {
 	timer: Timer | undefined
 	// Cancels the silence deadline running; none while none runs.
 	deadline: (() => void) | undefined
+	// Whether the current preparer has produced anything since it started: a render, or an ask
+	// answered (`idle`).
+	has_produced: boolean
 }
 
 const book: Book = {
@@ -85,6 +88,7 @@ const book: Book = {
 	is_wanted: () => false,
 	timer: undefined,
 	deadline: undefined,
+	has_produced: false,
 }
 
 // How this board starts a preparer, and the timer its silence is measured by; none on a board without
@@ -104,7 +108,9 @@ function can_prepare(): boolean {
 }
 
 function linked(): Link | undefined {
-	book.link ??= book.start?.()
+	if (book.link !== undefined) return book.link
+	book.link = book.start?.()
+	book.has_produced = false
 
 	return book.link
 }
@@ -231,12 +237,19 @@ function closed(): void {
 	book.link = undefined
 }
 
+// Whether an idle preparer holding `bytes` is kept: it holds no more than `RECYCLE_BYTES`, or has
+// produced nothing since it started — a fresh one replaced would be no smaller, so never in a loop.
+function is_kept(bytes: number): boolean {
+	return bytes <= RECYCLE_BYTES || !book.has_produced
+}
+
 // The preparer idle, holding `bytes`: left to answer the asks on their way where the board holds an
 // entry; else kept where the board wants sounds — closed and a fresh one started at once where it holds
-// more than `RECYCLE_BYTES`, which is no failure and tells nothing — and closed where it wants none.
+// more than `RECYCLE_BYTES` having produced something, which is no failure and tells nothing — and
+// closed where it wants none.
 function idle(bytes: number): void {
 	if (book.entries.size > 0) return
-	if (book.is_wanted() && bytes <= RECYCLE_BYTES) return
+	if (book.is_wanted() && is_kept(bytes)) return
 	closed()
 	if (book.is_wanted()) linked()
 }
@@ -261,6 +274,19 @@ function held_bytes(message: object): number {
 	return typeof bytes === 'number' ? bytes : 0
 }
 
+// Whether a preparer's message tells it produced something: a render, or an ask's end.
+function is_production(message: object, event: Event | undefined): boolean {
+	return 'rendered' in message || event === 'done' || event === 'fail'
+}
+
+// The ask's move a current preparer's message reports, and whether it produced something.
+function noted(message: object): void {
+	const move = move_of(message)
+
+	book.has_produced ||= is_production(message, move?.event)
+	if (move !== undefined) moved(move.id, move.event)
+}
+
 // `value` as a message of the current preparer; none from another, or for a value no message.
 function current(link: Link, value: unknown): object | undefined {
 	if (link !== book.link) return undefined
@@ -275,9 +301,7 @@ function heard(link: Link, value: unknown): void {
 
 	if (message === undefined) return
 	if ('mismatch' in message) dropped(link)
-	const move = move_of(message)
-
-	if (move !== undefined) moved(move.id, move.event)
+	noted(message)
 	if ('idle' in message) idle(held_bytes(message))
 	watched()
 }
@@ -296,6 +320,7 @@ function reset(): void {
 	book.link = undefined
 	book.start = undefined
 	book.is_wanted = () => false
+	book.has_produced = false
 }
 
 const run_board_sound_prepare_book = {

@@ -81,11 +81,38 @@ function part_wait(
 	return Promise.race([run_board_sound_prepare_book.ask(ask), sleep(WAIT_CAP_MS)])
 }
 
+// A board's part asks of the preparer, by id: each asked once, and those answered failed — the store
+// not writable, the preparer gone or silent — asked again once their theme is shown again (`retried`),
+// the rule a theme's own sounds follow; never on every frame, which a read-only store would turn into an
+// ask a frame.
+interface PartAsks {
+	asked: Set<string>
+	failed: Set<string>
+}
+
+function part_asks_of(ids: Iterable<string> = []): PartAsks {
+	return { asked: new Set(ids), failed: new Set() }
+}
+
+// `ask` asked of the preparer, kept among `asks`' failed ones where it is answered so.
+async function failure_noted(asks: PartAsks, ask: Ask): Promise<void> {
+	if ((await run_board_sound_prepare_book.ask(ask)) === 'failed') asks.failed.add(ask.id)
+}
+
+// `theme` shown again: its failed parts asked afresh when next needed.
+function retried(asks: PartAsks, theme: Theme): void {
+	for (const id of asks.failed) {
+		if (!id.startsWith(`${theme}:`)) continue
+		asks.failed.delete(id)
+		asks.asked.delete(id)
+	}
+}
+
 // What the store holds of a part, never rendered here: a missing one asked of the preparer once per
-// theme, part and length in `asked` — as the screen's size sets a new length, or a theme is switched to,
+// theme, part and length in `asks` — as the screen's size sets a new length, or a theme is switched to,
 // its parts are asked ahead of their playing — and skipped meanwhile.
 function held_part<T>(
-	asked: Set<string>,
+	asks: PartAsks,
 	theme: Theme,
 	part: PartAsk,
 	resolve: () => T,
@@ -93,9 +120,9 @@ function held_part<T>(
 	const { value, is_missing } = run_board_sound_wav.held(resolve)
 	const ask = run_board_sound_prepare_ask.part_ask(theme, part)
 
-	if (is_missing && !asked.has(ask.id)) {
-		asked.add(ask.id)
-		void run_board_sound_prepare_book.ask(ask)
+	if (is_missing && !asks.asked.has(ask.id)) {
+		asks.asked.add(ask.id)
+		void failure_noted(asks, ask)
 	}
 
 	return value
@@ -116,6 +143,13 @@ function waits_of(board: WaitBoard): Pick<TypingSound, 'wait_event' | 'wait_part
 	}
 }
 
-const run_board_sound_wait = { event_sound, held_part, waits_of }
+const run_board_sound_wait = {
+	event_sound,
+	failure_noted,
+	held_part,
+	part_asks_of,
+	retried,
+	waits_of,
+}
 
-export { run_board_sound_wait, type WaitBoard }
+export { run_board_sound_wait, type PartAsks, type WaitBoard }

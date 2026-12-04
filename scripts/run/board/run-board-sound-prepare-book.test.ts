@@ -125,6 +125,26 @@ describe('run_board_sound_prepare_book — a preparer recycled at its idle', () 
 		expect([links.length, nth(links, 1).closes, book.is_empty()]).toStrictEqual([2, 0, false])
 	})
 
+	// No recycle loop: a fresh preparer replaced would be no smaller.
+	it('keeps the fresh one, which produced nothing, though it idles over the cap', () => {
+		const links = swept(OVER)
+
+		book.heard(nth(links, 1), { idle: true, held_bytes: OVER })
+		book.heard(nth(links, 1), { idle: true, held_bytes: OVER })
+
+		expect([links.length, nth(links, 0).closes, nth(links, 1).closes]).toStrictEqual([2, 1, 0])
+	})
+
+	it('recycles the fresh one once it has rendered, then keeps its fresh successor', () => {
+		const links = swept(OVER)
+
+		book.heard(nth(links, 1), { rendered: true })
+		book.heard(nth(links, 1), { idle: true, held_bytes: OVER })
+		book.heard(nth(links, 2), { idle: true, held_bytes: OVER })
+
+		expect([links.length, nth(links, 1).closes, nth(links, 2).closes]).toStrictEqual([3, 1, 0])
+	})
+
 	it('keeps one idle under the cap until the board closes it as it leaves', () => {
 		const links = swept(book.RECYCLE_BYTES)
 

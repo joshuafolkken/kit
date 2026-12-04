@@ -70,6 +70,7 @@ function observe(run: ThemeRun, lines: ReadonlyArray<TypingLine>, now_ms: number
 	const arriving = fresh_of(run, lines).map((event) => ({
 		event,
 		until_ms: now_ms + WAIT_CAP_MS,
+		// The event's text is its plain words already (`run-board-theme-events.ts` → `text_of`).
 		is_answered:
 			wait?.(event.name, run_board_theme_events.letters_of(event.text), event.text) ?? answered_now,
 	}))

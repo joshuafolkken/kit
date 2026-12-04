@@ -130,7 +130,7 @@ pnpm josh run:board --serve 7373 --allow-host board.example.com   # the same, al
 - `--timing` — after the `--once` frame, or once a live board leaves its screen, writes how long each phase of the first frame took (ms). `--chat`, `--every` and `--frame` ignore it.
 - `--timing` — on a live board, adds each kind of draw's max and median, then its main-thread stalls of 200 ms or more: their count, and the longest ten each with its length, the loop's stage that held it (`redraw` or `turn`), the thread's CPU time within it (`cpu`), the GC within it and when it began (`at`, ms from the screen taken; `run-board-stall.ts`).
 - `--timing` — on a live board, `tick cpu` and `turn cpu` are the thread CPU time of a second’s redraw and of a frame between: max and median. A draw far above its CPU time waited on a loaded machine; one near it is the board’s own work.
-- `--timing` — on a live board, `sound preparer: modules loaded in` is the sound thread's load (time from its start, its CPU), `sound prepared: <ask>` each theme's, part's or sound's renders, CPU and time on that thread, and `sound preparer closed: board thread renders <n>` the sounds the frame thread rendered by each close.
+- `--timing` — on a live board, `sound preparer <k>: modules loaded in` is the k-th sound thread's load (time from its start, its CPU), `sound prepared: <ask>` each ask's renders, CPU and time there, and `sound preparer <k> closed: board thread renders <n>` the frame thread's renders by the k-th close.
 - `--timing` — on a live board, `switch → frame` is each theme switch’s time to the end of its first frame: max and median, then the longest five (`switch N`) with the theme, the wait before that frame, its compose and the CPU time (`run-board-switch-mark.ts`). The worker’s start rows print on a board that left after its first frame too.
 - `--timing` — on a live board, `wake lag` is the stall probe’s lateness and `spin wake lag` each spinner wake’s past its due time: max, median and the wakes over 50 ms.
 - `--timing` — on a live terminal board, `tick draw` and `redraw view` include the worker thread’s draws of the second’s base; `redraw base` is its write on the board’s own thread.
@@ -221,6 +221,8 @@ The start waits for them and its opening under the loading box until the thread 
 A row or progress line whose sound of its length is not stored waits for the thread, unmarked, at most 200 ms from its arrival, then starts, picture and sound together, or silent; later ones wait behind it in order. A demo key never waits.
 
 An opening or ending of a new length — the screen resized, a theme switched to — is asked as its length is known and silent until stored — but a launch's opening at a new length renders on the frame thread under the loading box and plays, as without the thread; the ending at Ctrl-C waits for it up to 200 ms.
+
+A part whose preparation failed is asked again when its theme is next shown; a row or progress sound, by its next event.
 
 With the sound switch off nothing is prepared and no mark shows; switching it on is a first showing.
 

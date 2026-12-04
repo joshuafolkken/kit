@@ -121,6 +121,28 @@ describe('run_board_sound_prepare_book — the silence deadline put off', () => 
 	})
 })
 
+// A thread whose modules load past `SILENCE_MS` says it is loading each second
+// (`run-board-sound-prepare-load.ts`): each beat puts the deadline off, so the load fails nothing.
+describe('run_board_sound_prepare_book — a load longer than the silence', () => {
+	it('fails nothing while the loading beats come, however long', () => {
+		const { links, deadlines } = offered()
+
+		void book.ask('rk800')
+
+		for (let beat = 0; beat < SILENCE_MS; beat += 1000) {
+			book.heard(nth(links, 0), { loading: true })
+		}
+
+		expect([
+			running(deadlines).length,
+			book.status_of('rk800'),
+			nth(links, 0).closes,
+		]).toStrictEqual([1, 'queued', 0])
+		// The first ask's deadline, then a fresh one at each of the five beats, each replacing the last.
+		expect(deadlines).toHaveLength(SILENCE_MS / 1000 + 1)
+	})
+})
+
 describe('run_board_sound_prepare_book — no silence deadline', () => {
 	it('runs none once every ask is answered, nor while a kept preparer idles', () => {
 		const { links, deadlines } = offered()

@@ -1,6 +1,8 @@
 import { setImmediate as turn } from 'node:timers/promises'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { run_board_sound_prepare_ask } from './run-board-sound-prepare-ask'
 import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
+import type { Readied } from './run-board-sound-showing'
 import { run_board_sound_showing_fixture, type Preparer } from './run-board-sound-showing-fixture'
 import type { Theme } from './run-board-theme-defs'
 
@@ -11,7 +13,8 @@ import type { Theme } from './run-board-theme-defs'
 
 const book = run_board_sound_prepare_book
 const fixture = run_board_sound_showing_fixture
-const { answer, offered, rendered_ahead, started, switch_ } = fixture
+const { OPENING, OPENING_MS, answer, offered, opening_tone, rendered_ahead, started, switch_ } =
+	fixture
 const THEMES = { first: 'rk800', stored: 'wopr' } as const
 
 // A timer whose one deadline the test fires.
@@ -87,6 +90,86 @@ describe('run_board_sound_showing — no failure told', () => {
 		const full = started({ value: THEMES.stored })
 
 		expect([failed.failure(), full.failure()]).toStrictEqual([undefined, undefined])
+	})
+})
+
+const ENDING_MS = 600
+
+// How many times the ask `id` reached the preparer.
+function asks_of(preparer: Preparer, id: string): number {
+	return preparer.posted.filter((message) => (message as { id?: unknown }).id === id).length
+}
+
+// The preparer's start and failure of the ask `id`.
+function failed_ask(preparer: Preparer, id: string): void {
+	book.heard(preparer.link, { id, event: 'start' })
+	book.heard(preparer.link, { id, event: 'fail' })
+}
+
+// `theme` shown away from and back to: the stored theme between.
+function shown_again(board: Readied, theme: { value: Theme }): void {
+	const was = theme.value
+
+	theme.value = THEMES.stored
+	board.warm_theme()
+	theme.value = was
+	board.warm_theme()
+}
+
+// Each of `parts` resolved twice, as frames do.
+function resolved(parts: ReadonlyArray<() => unknown>): void {
+	for (const part of [...parts, ...parts]) part()
+}
+
+// The asks of the board's ending (its own part) and of the start's opening (a demo key's replay).
+const ENDING_ID = run_board_sound_prepare_ask.part_ask(THEMES.first, ['ending', ENDING_MS]).id
+const OPENING_ID = run_board_sound_prepare_ask.part_ask(THEMES.first, OPENING).id
+
+function part_resolves(board: Readied): ReadonlyArray<() => unknown> {
+	return [
+		() => board.part('ending', ENDING_MS, opening_tone),
+		() => board.part('opening', OPENING_MS, opening_tone, true),
+	]
+}
+
+// How many times the ending's and the opening's asks reached the preparer.
+function part_asks(preparer: Preparer): Array<number> {
+	return [asks_of(preparer, ENDING_ID), asks_of(preparer, OPENING_ID)]
+}
+
+// A start whose theme is made ready and whose opening's ask failed, then the ending asked and failed:
+// the board's ending and a demo key's opening each resolved twice after.
+async function parts_failed(preparer: Preparer, theme: { value: Theme }): Promise<Readied> {
+	const board = started(theme)
+	const parts = part_resolves(board)
+
+	failed_ask(preparer, OPENING_ID)
+	answer(preparer, THEMES.first, 'done')
+	await turn()
+	resolved(parts)
+	failed_ask(preparer, ENDING_ID)
+	await turn()
+	resolved(parts)
+
+	return board
+}
+
+describe('run_board_sound_showing — a part whose ask failed', () => {
+	it('is asked once more as its theme is shown again, and not before', async () => {
+		const preparer = offered()
+		const theme: { value: Theme } = { value: THEMES.first }
+		const board = await parts_failed(preparer, theme)
+		const before = part_asks(preparer)
+
+		// The theme between stored, its parts not.
+		fixture.theme_rendered_ahead(THEMES.stored)
+		shown_again(board, theme)
+		resolved(part_resolves(board))
+
+		expect([before, part_asks(preparer)]).toStrictEqual([
+			[1, 1],
+			[2, 2],
+		])
 	})
 })
 

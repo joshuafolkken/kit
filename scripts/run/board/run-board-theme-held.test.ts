@@ -13,6 +13,8 @@ import type { TypingLine } from './run-board-type-rows'
 const { WAIT_CAP_MS } = run_board_sound_prepare_ask
 const TICK_MS = 50
 const ORIGIN_MS = 1000
+const YELLOW = '\u{1B}[33m'
+const RESET = '\u{1B}[0m'
 
 function line(key: string, start_ms: number, text: string): TypingLine {
 	return { key, index: 0, row: 1, text: `  ${text}`, prefix_columns: 2, start_ms }
@@ -85,6 +87,20 @@ describe('run_board_theme_held — an event waiting for its sound', () => {
 			['row a', 2],
 			['next', 2],
 		])
+	})
+})
+
+describe('run_board_theme_held — the words an event’s sound is asked by', () => {
+	it('are its plain words, as the sound played reads them, its styling left out', () => {
+		const { run, asked } = run_with(new Set())
+
+		run_board_theme_held.observe(
+			run,
+			[line('lanes:1', ORIGIN_MS, `${YELLOW}row b${RESET}`)],
+			ORIGIN_MS,
+		)
+
+		expect(asked).toStrictEqual(['row b'])
 	})
 })
 

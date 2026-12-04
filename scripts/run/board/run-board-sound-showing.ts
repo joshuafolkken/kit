@@ -8,7 +8,7 @@ import {
 	type Outcome,
 	type PartAsk,
 } from './run-board-sound-prepare-book'
-import { run_board_sound_wait } from './run-board-sound-wait'
+import { run_board_sound_wait, type PartAsks } from './run-board-sound-wait'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import type { Theme } from './run-board-theme-defs'
 
@@ -27,7 +27,7 @@ import type { Theme } from './run-board-theme-defs'
 
 const { desk_of } = run_board_sound_desk
 const { can_prepare } = run_board_sound_prepare_book
-const { held_part } = run_board_sound_wait
+const { failure_noted, held_part, part_asks_of, retried } = run_board_sound_wait
 
 // The theme the board shows this moment, none while it shows none.
 type Shown = () => Theme | undefined
@@ -57,7 +57,7 @@ interface Showing {
 	theme: Theme | undefined
 	stage: Stage | undefined
 	answered: Promise<void>
-	parts: Set<string>
+	parts: PartAsks
 	failure: Failure | undefined
 	start: StartParts | undefined
 }
@@ -108,7 +108,7 @@ function showing_of(): Showing {
 		theme: undefined,
 		stage: undefined,
 		answered: Promise.resolve(),
-		parts: new Set(),
+		parts: part_asks_of(),
 		failure: undefined,
 		start: undefined,
 	}
@@ -150,11 +150,10 @@ async function answer(
 	theme: Theme,
 	parts: ReadonlyArray<PartAsk>,
 ): Promise<void> {
-	const { ask } = run_board_sound_prepare_book
-	const asked_theme = ask(theme)
-	const asks = parts.map(
-		async (part) => await ask(run_board_sound_prepare_ask.part_ask(theme, part)),
-	)
+	const asked_theme = run_board_sound_prepare_book.ask(theme)
+	const asks = parts.map(async (part) => {
+		await failure_noted(showing.parts, run_board_sound_prepare_ask.part_ask(theme, part))
+	})
 	const [outcome] = await Promise.all([asked_theme, ...asks])
 
 	if (showing.theme !== theme || showing.stage !== 'asked') return
@@ -170,7 +169,9 @@ function asked(showing: Showing, theme: Theme): void {
 	showing.theme = theme
 	showing.stage = 'asked'
 	showing.failure = undefined
-	showing.parts = new Set(parts.map((part) => run_board_sound_prepare_ask.part_ask(theme, part).id))
+	showing.parts = part_asks_of(
+		parts.map((part) => run_board_sound_prepare_ask.part_ask(theme, part).id),
+	)
 	showing.answered = answer(showing, theme, parts)
 }
 
@@ -268,6 +269,18 @@ function is_held_here(context: Context, ask: PartAsk): boolean {
 	return can_prepare() && !is_launch_opening(context, ask)
 }
 
+// A showing begun — the shown theme another than when last looked at: its parts whose ask failed are
+// asked again as they are next needed (`run-board-sound-wait.ts` → `retried`), as its own sounds are.
+function begun(context: Context): void {
+	const theme = context.shown()
+
+	if (theme === context.seen) return
+	context.seen = theme
+	if (theme === undefined) return
+	retried(context.asked_parts, theme)
+	retried(context.showing.parts, theme)
+}
+
 // A part's sound where a preparer renders for the board: a demo key's as `keyed_part`; the board's own
 // held, and asked ahead (`run-board-sound-wait.ts` → `held_part`). Without a preparer, resolved as
 // every sound is.
@@ -279,6 +292,7 @@ function part_of<T>(
 ): T | undefined {
 	const theme = context.shown()
 
+	begun(context)
 	if (is_key) return keyed_part(context.showing, ask, resolve)
 	if (theme === undefined || !is_held_here(context, ask)) return resolve()
 
@@ -292,9 +306,11 @@ interface Context {
 	board: Warming
 	showing: Showing
 	// The board's own parts asked of the preparer, by theme, part and length (`held_part`).
-	asked_parts: Set<string>
+	asked_parts: PartAsks
 	// The theme the board launched in, until its opening is resolved (`is_launch_opening`).
 	launch: Theme | undefined
+	// The theme shown when last looked at (`begun`).
+	seen: Theme | undefined
 }
 
 function theme_of({ shown, voice, board, showing }: Context): Theme | undefined {
@@ -357,7 +373,17 @@ function failed_of(context: Context): Failure | undefined {
 }
 
 function context_of(shown: Shown, voice: Voice, board: Warming): Context {
-	return { shown, voice, board, showing: showing_of(), asked_parts: new Set(), launch: shown() }
+	const launch = shown()
+
+	return {
+		shown,
+		voice,
+		board,
+		showing: showing_of(),
+		asked_parts: part_asks_of(),
+		launch,
+		seen: launch,
+	}
 }
 
 // The shown theme's own sounds made ready once per showing, and whether that would render or waits on
@@ -373,6 +399,7 @@ function readied(shown: Shown, voice: Voice, board: Warming): Readied {
 		start: (parts) => started(context, parts),
 		failure: () => failed_of(context),
 		warm_theme: () => {
+			begun(context)
 			const theme = theme_of(context)
 
 			if (theme !== undefined) settled(theme, voice, board, context.showing)

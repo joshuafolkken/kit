@@ -20,8 +20,12 @@ import type { BoardPorts } from './run-board-state'
 
 const WORKER_SCRIPT = 'scripts/run/board/run-board-sound-prepare-worker.ts'
 const PHASE_PREFIX = 'sound prepared: '
-const LOAD_PHASE = 'sound preparer: modules loaded in'
-const BOARD_RENDERS_PHASE = 'sound preparer closed: board thread renders'
+// A thread's own rows: its load, and its close with the sounds the board's thread rendered by then.
+const THREAD_PHASE = 'sound preparer'
+// How many threads loaded and closed so far: each row carries its own number, so a second thread's
+// row with the same figures is printed rather than taken for the first's (`launch_timing.mark` keeps
+// the first row of a name).
+const counts = { loads: 0, closes: 0 }
 
 // What starts the thread, and the link to it.
 type Spawn = () => Link
@@ -47,7 +51,11 @@ function is_load(value: unknown): value is { loaded_ms: number; cpu_ms: number }
 
 function noted_load(value: unknown): void {
 	if (!is_load(value)) return
-	launch_timing.mark(`${LOAD_PHASE} (cpu ${value.cpu_ms.toFixed(0)})`, value.loaded_ms)
+	counts.loads += 1
+	launch_timing.mark(
+		`${THREAD_PHASE} ${String(counts.loads)}: modules loaded in (cpu ${value.cpu_ms.toFixed(0)})`,
+		value.loaded_ms,
+	)
 }
 
 // Each theme's tally as a `--timing` row: renders, the thread's CPU and the wall time.
@@ -63,7 +71,7 @@ function noted(value: unknown): void {
 }
 
 // How the board reaches `worker`: its asks posted, and its close.
-function link_of(worker: Worker): Link {
+function link_of(worker: Pick<Worker, 'postMessage'>): Link {
 	return {
 		post: (message) => {
 			worker.postMessage(message)
@@ -71,7 +79,13 @@ function link_of(worker: Worker): Link {
 		close: () => {
 			worker.postMessage({ close: true })
 			// How many sounds the board's own thread rendered by now, the last row at the board's leave.
-			launch_timing.mark(`${BOARD_RENDERS_PHASE} ${String(run_board_sound_wav.render_count())}`, 0)
+			counts.closes += 1
+			const renders = String(run_board_sound_wav.render_count())
+
+			launch_timing.mark(
+				`${THREAD_PHASE} ${String(counts.closes)} closed: board thread renders ${renders}`,
+				0,
+			)
 		},
 	}
 }
@@ -152,6 +166,12 @@ function prepared_ports(
 	return ports
 }
 
-const run_board_sound_prepare_thread = { WORKER_SCRIPT, let_go_timer, listened, prepared_ports }
+const run_board_sound_prepare_thread = {
+	WORKER_SCRIPT,
+	let_go_timer,
+	link_of,
+	listened,
+	prepared_ports,
+}
 
 export { run_board_sound_prepare_thread }

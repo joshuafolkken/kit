@@ -87,6 +87,30 @@ describe('run_board_sound_wait — an arriving event', () => {
 	})
 })
 
+// The preparer's start and failure of the ask `id`.
+function failed(link: Link, id: string): void {
+	book.heard(link, { id, event: 'start' })
+	book.heard(link, { id, event: 'fail' })
+}
+
+describe('run_board_sound_wait — an event whose sound’s ask failed', () => {
+	it('is asked again by a later event of its letters, once, and never by a check', async () => {
+		const { link, posted } = offered()
+		const text = 'q'.repeat(31)
+		const check = board().wait_event?.('row', 31, text)
+
+		failed(link, ROW_ID)
+		await vi.waitFor(() => {
+			expect(check?.()).toBe(true)
+		})
+		check?.()
+		expect(posted).toHaveLength(1)
+		board().wait_event?.('row', 31, text)
+
+		expect(posted).toStrictEqual([posted[0], posted[0]])
+	})
+})
+
 describe('run_board_sound_wait.event_sound — no render on the board’s thread', () => {
 	it('renders a board event’s missing sound nowhere here where a preparer renders', () => {
 		offered()
@@ -125,7 +149,7 @@ describe('run_board_sound_wait — a part', () => {
 
 	it('asks a part the board holds back once per theme, part and length, rendering none', () => {
 		const { posted } = offered()
-		const asked = new Set<string>()
+		const asked = run_board_sound_wait.part_asks_of()
 		const renders = renders_of(() => {
 			for (let count = 0; count < 3; count += 1) {
 				run_board_sound_wait.held_part(asked, THEME, ['opening', OPENING_MS], opening)
