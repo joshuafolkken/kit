@@ -224,6 +224,8 @@ A theme switched to, or the sound switched on, whose sounds are missing asks tha
 
 A failed preparation — the store not writable, or the thread failing, ending, or silent for 5 s while it holds an ask (it speaks at each sound it renders, every 250 ms within a long one, and each second while it loads) — shows `♪ sound not prepared` in the same box for 5 s; the theme stays silent until it is shown again.
 
+Every failed sound shows that mark — rows, progress, parts, demo keys alike; a new one extends it.
+
 The start's wait ends on the thread's answer: ready, or failed — the thread failing, ending, unable to start, or running other code (a source file changed since the board started) — the opening then starts silent, the failure told, even where the store holds every sound; the 5 s silence bounds it, so a launch never hangs.
 
 A failed thread is never given up: the next ask starts another. Later events and parts whose sounds are stored still play.

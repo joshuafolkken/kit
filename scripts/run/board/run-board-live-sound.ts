@@ -246,7 +246,7 @@ function trill_of(
 		mark: run_board_preparing.mark_of(),
 		...ready_parts,
 		...scored(keys, shown, player, part),
-		...waits_of({ theme }),
+		...waits_of({ theme, failed: ready_parts.noted }),
 	}
 }
 

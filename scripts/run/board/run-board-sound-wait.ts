@@ -1,5 +1,5 @@
 import { run_board_sound_prepare_ask, type Ask, type PartAsk } from './run-board-sound-prepare-ask'
-import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
+import { run_board_sound_prepare_book, type Outcome } from './run-board-sound-prepare-book'
 import type { EventKind, TypingSound } from './run-board-sound-typing'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
@@ -19,9 +19,11 @@ const { THEME_DEFS } = run_board_theme_defs
 const { held, is_probing } = run_board_sound_wav
 
 // The board the waits are for: the theme it voices while its sound switch is on and its showing is
-// made ready (`run-board-sound-showing.ts` → `voiced`).
+// made ready (`run-board-sound-showing.ts` → `voiced`), and where a failed ask is told — the showing's
+// failure mark (`run-board-sound-showing.ts` → `noted`).
 interface WaitBoard {
 	theme: () => Theme | undefined
+	failed?: (() => void) | undefined
 }
 
 // The theme whose sounds wait on the preparer now; none where nothing waits, or under a probe.
@@ -31,9 +33,22 @@ function waiting_theme(board: WaitBoard): Theme | undefined {
 	return board.theme()
 }
 
-// `state` answered once the preparer answers `ask`.
-async function answered(ask: Ask, state: { is_answered: boolean }): Promise<void> {
-	await run_board_sound_prepare_book.ask(ask)
+// `ask` asked of the preparer, a failed answer told to `failed`.
+async function told_ask(ask: Ask, failed: (() => void) | undefined): Promise<Outcome> {
+	const outcome = await run_board_sound_prepare_book.ask(ask)
+
+	if (outcome === 'failed') failed?.()
+
+	return outcome
+}
+
+// `state` answered once the preparer answers `ask`, a failure told to the board.
+async function answered(
+	board: WaitBoard,
+	ask: Ask,
+	state: { is_answered: boolean },
+): Promise<void> {
+	await told_ask(ask, board.failed)
 	state.is_answered = true
 }
 
@@ -55,7 +70,11 @@ function event_wait(
 	const key = score.key(kind, letters, text)
 	const state = { is_answered: false }
 
-	void answered(run_board_sound_prepare_ask.sound_ask(theme, { kind, letters, text, key }), state)
+	void answered(
+		board,
+		run_board_sound_prepare_ask.sound_ask(theme, { kind, letters, text, key }),
+		state,
+	)
 
 	return () => state.is_answered
 }
@@ -74,25 +93,26 @@ function part_wait(
 
 	if (!held(() => score.part(name, ms)).is_missing) return undefined
 
-	return run_board_sound_prepare_book.ask(run_board_sound_prepare_ask.part_ask(theme, [name, ms]))
+	return told_ask(run_board_sound_prepare_ask.part_ask(theme, [name, ms]), board.failed)
 }
 
 // A board's part asks of the preparer, by id: each asked once, and those answered failed — the store
 // not writable, the preparer gone or silent — asked again once their theme is shown again (`retried`),
 // the rule a theme's own sounds follow; never on every frame, which a read-only store would turn into an
-// ask a frame.
+// ask a frame. A failure is told where `noted` is given (`WaitBoard` → `failed`).
 interface PartAsks {
 	asked: Set<string>
 	failed: Set<string>
+	noted?: (() => void) | undefined
 }
 
-function part_asks_of(ids: Iterable<string> = []): PartAsks {
-	return { asked: new Set(ids), failed: new Set() }
+function part_asks_of(ids: Iterable<string> = [], noted?: () => void): PartAsks {
+	return { asked: new Set(ids), failed: new Set(), noted }
 }
 
 // `ask` asked of the preparer, kept among `asks`' failed ones where it is answered so.
 async function failure_noted(asks: PartAsks, ask: Ask): Promise<void> {
-	if ((await run_board_sound_prepare_book.ask(ask)) === 'failed') asks.failed.add(ask.id)
+	if ((await told_ask(ask, asks.noted)) === 'failed') asks.failed.add(ask.id)
 }
 
 // `theme` shown again: its failed parts asked afresh when next needed.

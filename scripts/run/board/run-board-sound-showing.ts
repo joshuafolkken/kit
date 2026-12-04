@@ -66,6 +66,8 @@ interface Readied {
 	preparing: () => boolean
 	start: (parts: StartParts) => boolean
 	failure: () => Failure | undefined
+	// A failed ask of an event's or a part's sound told (`noted`).
+	noted: () => void
 	warm_theme: () => void
 	is_first_showing: () => boolean
 	is_waiting: () => boolean
@@ -339,14 +341,18 @@ function started(context: Context, parts: StartParts): boolean {
 	return launched(context)
 }
 
-// The failure the shown theme's showing tells of: its production failed while a preparer renders for
-// the board, the sound switch on.
-function failed_of(context: Context): Failure | undefined {
-	const { showing } = context
+// A failed ask of a ROW's, a PROGRESS's or a part's sound (`run-board-sound-wait.ts`) told by the
+// showing's one failure, fresh: one already shown stays, its end moved on.
+function noted(showing: Showing): void {
+	showing.failure = { from_ms: undefined }
+}
 
-	return showing.stage === 'failed' && theme_of(context) === showing.theme
-		? showing.failure
-		: undefined
+// The failure the board tells of while a theme is shown, the sound switch on: its showing's production
+// failed, or a sound it asked of the preparer since.
+function failed_of(context: Context): Failure | undefined {
+	const is_told = context.shown() !== undefined && is_sounding(context.board.keys)
+
+	return is_told ? context.showing.failure : undefined
 }
 
 // The shown theme made ready (`settled`), then the ending of a showing begun asked ahead — behind the
@@ -362,12 +368,16 @@ function warmed(context: Context): void {
 }
 
 function context_of(shown: Shown, voice: Voice, board: Warming): Context {
+	const showing = showing_of()
+
 	return {
 		shown,
 		voice,
 		board,
-		showing: showing_of(),
-		asked_parts: part_asks_of(),
+		showing,
+		asked_parts: part_asks_of([], () => {
+			noted(showing)
+		}),
 		seen: shown(),
 		parts: undefined,
 		ahead: undefined,
@@ -388,6 +398,9 @@ function readied(shown: Shown, voice: Voice, board: Warming): Readied {
 		preparing: () => preparing(context),
 		start: (parts) => started(context, parts),
 		failure: () => failed_of(context),
+		noted: () => {
+			noted(context.showing)
+		},
 		warm_theme: () => {
 			warmed(context)
 		},
