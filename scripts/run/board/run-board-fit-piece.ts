@@ -1,4 +1,5 @@
 import type { HeadStage } from './run-board-fit-order'
+import type { Foldable } from './run-board-fit-types'
 
 // The parts of a `run:board` frame between the header and the thanks, joined top to bottom
 // (`run-board-fit.ts`). A folded section is its `['', rule]` head alone, as is an open one with nothing
@@ -14,11 +15,7 @@ interface Piece {
 
 function piece_of(
 	lines: ReadonlyArray<string>,
-	part: {
-		is_folded?: boolean | undefined
-		is_empty?: boolean | undefined
-		key?: string | undefined
-	} = {},
+	part: Foldable & { key?: string | undefined } = {},
 ): Piece {
 	return { lines, is_tight: part.is_folded === true || part.is_empty === true, key: part.key }
 }

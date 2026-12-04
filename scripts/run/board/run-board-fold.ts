@@ -89,7 +89,6 @@ interface Headed {
 	head: ReadonlyArray<string>
 	lines: ReadonlyArray<unknown>
 	is_folded?: boolean | undefined
-	is_empty?: boolean | undefined
 	tail?: string | undefined
 }
 
