@@ -125,9 +125,10 @@ function linked(): Link | undefined {
 	return book.link
 }
 
-// A preparer started ahead of any ask, where none runs and the board offers one: a showing begun with
-// the sound on — switched on, or a theme switched to — starts it (`run-board-sound-showing.ts` →
-// `begun`), as the start does by its ask, so an effect's first ask is answered by a loaded thread rather
+// A preparer started ahead of any ask, where none runs and the board offers one: a sound-on start
+// (`run-board-live-sound.ts` → `ready`), the sound switched on (`run-board-keys.ts` → `switched_on`),
+// and a showing begun (`run-board-sound-showing.ts` → `begun`) start it, so an effect's first ask is
+// answered by a loaded thread rather
 // than wait out its start. It holds no entry, so no silence is watched; it idles as one that answered
 // every ask, and is kept while the board wants sounds.
 function ahead(): void {

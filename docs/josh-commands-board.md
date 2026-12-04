@@ -212,7 +212,9 @@ A live board shows a centered `◇ reading the board…` box, its cursor hidden,
 
 A live board synthesizes no sound on its frame thread: a terminal's renders on a thread of its own the sounds of the theme it shows, and only what the store lacks: no other theme. Once started, the thread stays while the sound switch is on, until the board leaves; one holding more than 48 MB as it idles — a render leaves that much — is replaced by a fresh one.
 
-Each thread first makes the five cues of a board in no theme that the store lacks (a few ms); a sound-on board starts one as it starts, so its cues are made. A cue plays only from the store: one not stored yet rings the terminal bell that once, and is silent in a browser.
+Each thread first makes the five cues of a board in no theme that the store lacks (a few ms); a sound-on board starts one as it starts, and `s` turning the sound on starts one, so its cues are made.
+
+A cue plays only from the store: one not stored yet rings the terminal bell that once, and is silent in a browser — `s`'s own cue too, where its cues were never made.
 
 With the sound on and a theme shown, the board starts the thread with itself and asks it for the shown theme and its opening, whatever the store holds; the opening waits for its answer under the loading box — a stored theme's comes as soon as the thread has loaded — then picture and sound start together.
 

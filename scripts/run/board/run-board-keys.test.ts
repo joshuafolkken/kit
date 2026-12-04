@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { run_board_keys, type KeyInput } from './run-board-keys'
+import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
 
 // joshuafolkken/kit#4172: a live board reads its keys in raw mode, folds a section per key, quits on
 // Ctrl-C and puts the terminal back when it leaves.
@@ -264,6 +265,32 @@ describe('run_board_keys.read_keys sound', () => {
 		keys.type('s')
 		reading.cue?.('alert')
 		expect(played).toStrictEqual(['drain'])
+	})
+})
+
+// A sound-on live board has its preparer started — switched on with `s` too, in no theme as in one — so
+// its cues are made; the launch cue of that very flip plays as the store holds it then: one not stored
+// yet rings the bell (`run-board-sound-player.test.ts` → `play_cue`).
+describe('run_board_keys.read_keys sound switched on', () => {
+	afterEach(() => {
+		run_board_sound_prepare_book.reset()
+	})
+
+	it('starts the preparer, then plays launch, and starts none as it is switched off', () => {
+		const order: Array<string> = []
+
+		run_board_sound_prepare_book.offer(() => {
+			order.push('preparer')
+
+			return { post: () => undefined, close: () => undefined }
+		})
+		const { keys, played } = sound_rig(false)
+
+		keys.type('s')
+		order.push(...played)
+		keys.type('s')
+
+		expect(order).toStrictEqual(['preparer', 'launch'])
 	})
 })
 
