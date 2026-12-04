@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { run_board_fit_piece } from './run-board-fit-piece'
 
-// A run of folded sections stands as one block: a folded head right under another drops its blank.
+// A run of folded or empty open sections stands as one block: such a head right under another drops
+// its blank.
 
 const { headed, joined, piece_of } = run_board_fit_piece
 const FOLDED = { is_folded: true }
+const EMPTY = { is_empty: true }
 
 describe('run_board_fit_piece.headed', () => {
 	const lanes = piece_of(['', 'LANES'], { key: 'lanes' })
@@ -43,5 +45,26 @@ describe('run_board_fit_piece.joined', () => {
 		const pieces = [piece_of(['', '▸ A'], FOLDED), piece_of(['', 'B'])]
 
 		expect(joined(pieces)).toStrictEqual(['', '▸ A', '', 'B'])
+	})
+
+	it('drops the blank of an empty open head right under a folded head', () => {
+		const pieces = [piece_of(['', '▸ A'], FOLDED), piece_of(['', '▾ B 0'], EMPTY)]
+
+		expect(joined(pieces)).toStrictEqual(['', '▸ A', '▾ B 0'])
+	})
+
+	it('drops the blank of a folded head right under an empty open head', () => {
+		const pieces = [piece_of(['', '▾ A 0'], EMPTY), piece_of(['', '▸ B'], FOLDED)]
+
+		expect(joined(pieces)).toStrictEqual(['', '▾ A 0', '▸ B'])
+	})
+
+	it('keeps the blank of an open section with rows under an empty open head', () => {
+		const pieces = [
+			piece_of(['', '▾ A 0'], EMPTY),
+			piece_of(['', '▾ B', 'row'], { is_empty: false }),
+		]
+
+		expect(joined(pieces)).toStrictEqual(['', '▾ A 0', '', '▾ B', 'row'])
 	})
 })
