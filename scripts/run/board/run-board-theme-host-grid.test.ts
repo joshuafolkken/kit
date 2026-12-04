@@ -75,6 +75,24 @@ describe('run_board_theme_host_grid.restyle', () => {
 	})
 })
 
+describe('run_board_theme_host_grid.pick on a bad input', () => {
+	it('throws for an empty list, naming its length and the value', () => {
+		expect(() => pick([], 0.5)).toThrow('pick: the list is empty (length 0, value 0.5)')
+	})
+
+	it('throws an out-of-range message for a negative value', () => {
+		expect(() => pick(['a', 'b'], -0.5)).toThrow(
+			'pick: the index is out of range (length 2, value -0.5)',
+		)
+	})
+
+	it('throws an out-of-range message for NaN', () => {
+		expect(() => pick(['a', 'b'], NaN)).toThrow(
+			'pick: the index is out of range (length 2, value NaN)',
+		)
+	})
+})
+
 describe('run_board_theme_host_grid small helpers', () => {
 	it('picks from a list by a share of its length', () => {
 		expect(pick(['a', 'b', 'c'], 0)).toBe('a')

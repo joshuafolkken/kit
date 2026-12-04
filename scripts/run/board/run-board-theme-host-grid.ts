@@ -49,10 +49,21 @@ function row_of(line: string, style: string, width: number): Array<Cell> {
 		.map((ch): Cell => [ch, style])
 }
 
+// The item at a share (`value`) of the list's length. A bad input throws, never rounds to a valid
+// item or returns the first one, so a caller's mistake stays visible: an empty list and an index
+// out of range (a negative or `NaN` value) throw apart, each naming the length and the value.
 function pick<T>(list: ArrayLike<T>, value: number): T {
+	if (list.length === 0) {
+		throw new Error(`pick: the list is empty (length 0, value ${String(value)})`)
+	}
+
 	const item = list[Math.floor(value * list.length) % list.length]
 
-	if (item === undefined) throw new Error('pick: the list is empty')
+	if (item === undefined) {
+		const detail = `length ${String(list.length)}, value ${String(value)}`
+
+		throw new Error(`pick: the index is out of range (${detail})`)
+	}
 
 	return item
 }
