@@ -21,10 +21,12 @@ import type { Theme } from './run-board-theme-defs'
 const { is_idle, queue_of, request, settle, take } = run_board_sound_prepare_queue
 const { is_theme } = run_board_sound_prepare
 
-// The board's end of the thread: its asks and its close in, each job's moves out.
+// The board's end of the thread: its asks and its close in, each job's moves out; `receive` takes a
+// message already waiting, none where none waits (`node:worker_threads` → `receiveMessageOnPort`).
 interface LoopPort {
 	on: (event: 'message', listener: (value: unknown) => void) => unknown
 	postMessage: (value: unknown) => void
+	receive?: (() => { message: unknown } | undefined) | undefined
 }
 
 // What the thread was started with: the themes to sweep first, and the board's sources digest.
@@ -101,6 +103,17 @@ function produced(loop: Loop, job: Job): void {
 	}
 }
 
+// The asks the board posted while the thread loaded, taken before the first job: the start's theme is
+// then produced once with the parts it asks, rather than swept bare first and its parts after — the
+// board would take the bare job's end for the start's answer.
+function drained(loop: Loop): void {
+	const waiting = loop.port.receive?.()
+
+	if (waiting === undefined) return
+	on_message(loop, waiting.message)
+	drained(loop)
+}
+
 // The board's next message waited for, the board told the thread is idle.
 async function idled(loop: Loop): Promise<void> {
 	loop.port.postMessage({ idle: true })
@@ -160,6 +173,7 @@ async function run(
 	run_board_sound_wav.on_render(() => {
 		port.postMessage({ rendered: true })
 	})
+	drained(loop)
 	await step(loop)
 }
 

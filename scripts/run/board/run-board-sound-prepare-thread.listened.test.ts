@@ -69,6 +69,13 @@ describe('run_board_sound_prepare_thread.listened — a thread that could not ru
 	it.each<[string, (thread: Thread) => void]>([
 		['an error', (thread) => thread.emit('error', new Error('ERR_MODULE_NOT_FOUND'))],
 		['an end before any message', (thread) => thread.emit('exit', 1)],
+		[
+			'an end after loading beats alone',
+			(thread) => {
+				thread.emit('message', { loading: true })
+				thread.emit('exit', 1)
+			},
+		],
 	])('drops the preparer on %s and starts no other over later asks', async (_name, end) => {
 		const threads = offered()
 		const asked = book.ask('rk800')

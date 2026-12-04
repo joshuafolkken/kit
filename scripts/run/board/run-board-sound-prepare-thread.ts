@@ -77,6 +77,12 @@ function link_of(worker: Worker): Link {
 	}
 }
 
+// A thread's beat while its modules still load (`run-board-sound-prepare-worker.ts`): heard as from a
+// live thread, not as one that ran.
+function is_loading(value: unknown): boolean {
+	return typeof value === 'object' && value !== null && 'loading' in value
+}
+
 // The thread's events the board listens to.
 interface Listened {
 	on: (event: 'message' | 'error' | 'exit', listener: (value: unknown) => void) => unknown
@@ -100,7 +106,7 @@ function listened(worker: Listened, link: Link): void {
 	}
 
 	worker.on('message', (value) => {
-		state.has_run = true
+		state.has_run ||= !is_loading(value)
 		noted(value)
 		book.heard(link, value)
 	})
