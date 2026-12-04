@@ -176,6 +176,19 @@ async function settled(
 	state.is_settled = true
 }
 
+// With no preparer the ask still goes out and fails as it is made: the event is held until that answer
+// lands, a turn later — on a board, its next frame (`run-board-theme-held.ts`).
+describe('run_board_sound_wait — an event on a board with no preparer', () => {
+	it('is held until its failed answer lands, a turn later, not released as it arrives', async () => {
+		const check = board().wait_event?.('row', 37, 'n'.repeat(37))
+		const at_once = check?.()
+
+		await turned()
+
+		expect([at_once, check?.()]).toStrictEqual([false, true])
+	})
+})
+
 describe('run_board_sound_wait — an event whose preparation failed otherwise', () => {
 	it('ends its wait as the preparer is taken for hung, silent past `SILENCE_MS`', async () => {
 		const { timer, fire } = timer_of()

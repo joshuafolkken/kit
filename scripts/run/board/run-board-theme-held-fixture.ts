@@ -37,8 +37,8 @@ interface Waiting {
 	answer: () => void
 }
 
-// The board's sounds: each `missing` from the store and asked of a preparer, all `stored`, or a board
-// with no preparer (`unprepared`), where nothing waits.
+// The board's sounds: each `missing` from the store and asked of a preparer, all `stored`, or a run
+// that carries no waits (`unprepared`, as with the sound off), where nothing waits.
 type Store = 'missing' | 'stored' | 'unprepared'
 
 function waits_of(

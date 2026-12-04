@@ -10,8 +10,9 @@ import type { TypingLine } from './run-board-type-rows'
 // needs no wait but arrived behind a held one waits behind it: each is added to the timeline by the
 // priority rules (`run-board-theme-events.ts` → `added`) in the same order as on a board where nothing
 // waits, so no event's cut changes but by the shift. An event released as it arrives keeps its own
-// start, so a board where nothing waits — no preparer, the sound off, every sound stored, demo mode,
-// whose real events sound nothing — is today's.
+// start, so a board where nothing waits — the sound off, every sound stored, demo mode, whose real
+// events sound nothing — is today's. A board with no preparer still asks: its ask fails as it is made,
+// and the event is released on the next frame, held that one frame under the mark.
 
 const { added } = run_board_theme_events
 
@@ -74,7 +75,8 @@ function observe(run: ThemeRun, lines: ReadonlyArray<TypingLine>, now_ms: number
 
 // Whether the run holds an effect for a sound the preparer makes: an arriving event, a demo key's effect
 // or the ending at exit. The board shows the preparing mark meanwhile (`run-board-preparing.ts`); with
-// nothing waiting — no preparer, every sound stored — it holds none.
+// nothing waiting — the sound off, every sound stored — it holds none, and with no preparer it holds
+// one only until its failed answer, a frame.
 function is_holding(run: ThemeRun): boolean {
 	const is_keyed_or_leaving = run.demo?.waiting !== undefined || run.is_leaving === true
 

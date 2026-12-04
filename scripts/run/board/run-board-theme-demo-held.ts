@@ -8,8 +8,8 @@ import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
 // board's own do (`run-board-sound-wait.ts`). A ROW's or a PROGRESS's sound the store lacks, or a part's,
 // is asked of the preparer, and the effect starts once it answers — its picture and its sound together,
 // on the first frame drawn after the answer (`release`); its own timeline is the same, from that frame.
-// One whose sound is at hand, or on a board with no preparer, starts as the key is pressed, as it always
-// did. A key pressed meanwhile replaces the effect waiting, as it replaces one playing; leaving demo mode
+// One whose sound is at hand starts as the key is pressed, as it always did; on a board with no preparer
+// the ask fails as it is made, and the effect starts, silent, on the next frame. A key pressed meanwhile replaces the effect waiting, as it replaces one playing; leaving demo mode
 // drops it.
 
 const { demo_timeline } = run_board_theme_events
