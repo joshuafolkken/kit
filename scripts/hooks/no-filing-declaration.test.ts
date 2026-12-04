@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { document_section } from '#scripts/document/document-section'
 import { reply_close } from '#scripts/rules/reply-close'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it } from 'vitest'
@@ -218,17 +220,32 @@ describe('no-filing declaration — the life of an approval', () => {
 	})
 })
 
-// joshuafolkken/kit#9279: wording contract for the progress rule in force while declared.
+// joshuafolkken/kit#9279: wording contract for the progress rule in force while declared. The
+// report's format lives once, in the document section the rule points at.
+const SECTION_REFERENCE = /`(?<file>[^`]+\.md)` → "(?<heading>[^"]+)"/u
+
+function pointed_section(): string | undefined {
+	const [, file = '', heading = ''] = SECTION_REFERENCE.exec(PROGRESS_RULE) ?? []
+
+	return document_section.section(readFileSync(file, 'utf8'), heading)?.text
+}
+
 describe('no-filing declaration — the progress rule', () => {
-	it.each([
-		"report this session's own work per request",
-		'done, in progress or not started',
-		'branch and commit',
-		'running producers',
-		'handed-off runs with Issue number and stage',
-		'not the board',
-	])('asks for the session report: %s', (text) => {
-		expect(PROGRESS_RULE).toContain(text)
+	it.each(["report this session's own work", 'not the board'])(
+		'asks for the session report: %s',
+		(text) => {
+			expect(PROGRESS_RULE).toContain(text)
+		},
+	)
+
+	it('points at a document section that holds the bucket format', () => {
+		const section = pointed_section()
+
+		expect(section).toBeDefined()
+		expect(section).toContain('**A** 実装したが')
+		expect(section).toContain('**H** やめたもの')
+		expect(section).toContain('`A1`')
+		expect(section).toContain('以後の報告から外す')
 	})
 
 	it('returns the board only when the person explicitly asks for it', () => {
