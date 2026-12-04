@@ -19,7 +19,6 @@ interface Prepared {
 	wall_ms: number
 }
 
-const MS_PER_MICROSECOND = 0.001
 const FAILED = 'run:board: a prepared theme still lacks a sound — its store could not be written'
 
 // The theme's first-showing sounds resolved, its primed samples kept; the sounds' handles.
@@ -55,15 +54,19 @@ function is_theme(value: unknown): value is Theme {
 	return typeof value === 'string' && Object.hasOwn(THEME_DEFS, value)
 }
 
-function thread_cpu_ms(): number {
-	const { user, system } = process.threadCpuUsage()
-
-	return (user + system) * MS_PER_MICROSECOND
+// A thread whose CPU time is not read: a test's, or one whose host cannot (`LoopHost.cpu_ms`).
+function no_cpu_ms(): number {
+	return 0
 }
 
-// The ask of `theme` produced where the store lacks what it names, and what that took; throws where the
-// store still lacks it after (a store that cannot be written), so the board is told it failed.
-function prepared(theme: Theme, ask: Omit<Ask, 'id' | 'theme'> = {}): Prepared {
+// The ask of `theme` produced where the store lacks what it names, and what that took — the thread's
+// CPU read by `thread_cpu_ms`; throws where the store still lacks it after (a store that cannot be
+// written), so the board is told it failed.
+function prepared(
+	theme: Theme,
+	ask: Omit<Ask, 'id' | 'theme'> = {},
+	thread_cpu_ms: () => number = no_cpu_ms,
+): Prepared {
 	const renders = run_board_sound_wav.render_count()
 	const cpu_ms = thread_cpu_ms()
 	const started_ms = performance.now()

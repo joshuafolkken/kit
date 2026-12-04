@@ -4,6 +4,7 @@ import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Prepared } from './run-board-sound-prepare'
 import { run_board_sound_prepare_ask } from './run-board-sound-prepare-ask'
+import { run_board_sound_prepare_host } from './run-board-sound-prepare-host'
 import { run_board_sound_prepare_loop, type LoopPort } from './run-board-sound-prepare-loop'
 import { run_board_sound_store } from './run-board-sound-store'
 import { run_board_sound_wav } from './run-board-sound-wav'
@@ -71,6 +72,7 @@ describe('run_board_sound_prepare_loop.run — asks waiting as it starts', () =>
 		const running = run_board_sound_prepare_loop.run(
 			port,
 			{ digest: DIGEST },
+			run_board_sound_prepare_host.node_host,
 			(theme, ask): Prepared => {
 				jobs.push(ask.part === undefined && ask.sound === undefined ? theme : `${theme}+`)
 
@@ -129,6 +131,7 @@ describe('run_board_sound_prepare_loop.run — asks waiting on a real MessagePor
 		const running = run_board_sound_prepare_loop.run(
 			wired(port1),
 			{ digest: DIGEST },
+			run_board_sound_prepare_host.node_host,
 			(theme): Prepared => ({ theme, renders: 0, cpu_ms: 0, wall_ms: 0 }),
 		)
 		const told = await told_until_idle(port2)
@@ -149,6 +152,7 @@ describe('run_board_sound_prepare_loop.run — each sound rendered', () => {
 		const running = run_board_sound_prepare_loop.run(
 			port,
 			{ digest: DIGEST },
+			run_board_sound_prepare_host.node_host,
 			(theme): Prepared => {
 				if (theme === 'rk800') {
 					run_board_sound_wav.cached_wav(`fixture-${String(sent.length)}`, [])
