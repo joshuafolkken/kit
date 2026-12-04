@@ -274,6 +274,21 @@ describe('run_board_web_sound_store.prune', () => {
 	})
 })
 
+describe('run_board_web_sound_store over an unreadable use', () => {
+	it('skips an entry whose use is neither a record nor a time, and reads the rest', async () => {
+		await stored((transaction) => {
+			transaction.objectStore(USES).put('unknown', FILE)
+			transaction.objectStore(USES).put(days_ago(1), PRIMED)
+		})
+		const store = await page()
+
+		expect([FILE, PRIMED].map((name) => store.has(store.handle_of('', name)))).toStrictEqual([
+			false,
+			true,
+		])
+	})
+})
+
 // Five sounds of one size: one this page plays though an earlier page last used it weeks ago, one used
 // today, and three used days ago, the oldest last.
 const BUDGET_FILES = ['played', 'today', 'three', 'five', 'ten'].map(
