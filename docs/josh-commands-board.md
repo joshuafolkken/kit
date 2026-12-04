@@ -212,7 +212,9 @@ A live board shows a centered `◇ reading the board…` box, its cursor hidden,
 
 A live terminal board renders the sounds of the theme it shows on a thread of its own, never on its frame thread, and only what the store lacks: no other theme. Once started, the thread stays while the sound switch is on, until the board leaves; one holding more than 48 MB as it idles — a render leaves that much — is replaced by a fresh one.
 
-With the sound on and a theme shown, the board starts the thread with itself and asks it for the shown theme and its opening, whatever the store holds; the opening waits for its answer under the loading box — a stored theme's comes as soon as the thread has loaded — then picture and sound start together. It asks for the theme's ending at the screen's size beside them, which nothing waits for. `s` turning the sound on, or a theme switched to, starts it where none runs; `--sound off`, `--once`, `--frame` and `--chat` start none and wait for nothing.
+With the sound on and a theme shown, the board starts the thread with itself and asks it for the shown theme and its opening, whatever the store holds; the opening waits for its answer under the loading box — a stored theme's comes as soon as the thread has loaded — then picture and sound start together.
+
+The start also asks for the theme's ending at the screen's size, which nothing waits for. `s` turning the sound on, or a theme switched to, starts the thread where none runs; `--sound off`, `--once`, `--frame` and `--chat` start none and wait for nothing.
 
 A theme switched to, or the sound switched on, whose sounds are missing asks that thread for the theme and shows a centered `♪ preparing sound…` mark, in the same box, without waiting: the theme's sounds are skipped, never played late, until the thread has them, and play from then on. A theme asked for again — the shown one moved to the front — is rendered once.
 
@@ -220,17 +222,23 @@ A failed preparation — the store not writable, or the thread failing, ending, 
 
 The start's wait ends on the thread's answer: ready, failed — the opening then starts silent, the failure told — or unusable (the board then renders them); the 5 s silence bounds it, so a launch never hangs.
 
-A row or progress line — a demo key's alike — whose sound of its length is not stored waits for the thread until it answers, then starts, picture and sound together; later ones wait behind it in order. The `♪ preparing sound…` mark shows from the frame it is held until the frame it starts, however short the wait; the board's animation and keys go on under it. It starts silent only when the preparation failed: the thread failing, ending or unusable (the board then renders as without one), or silent for 5 s.
+A row or progress line — a demo key's alike — whose sound of its length is not stored waits for the thread until it answers, then starts, picture and sound together; later ones wait behind it in order.
+
+The `♪ preparing sound…` mark shows from the frame it is held until the frame it starts, however short the wait; the board's animation and keys go on under it. It starts silent only when the preparation failed: the thread failing, ending or unusable (the board then renders as without one), or silent for 5 s.
 
 A loaded thread answers a new length in tens of ms; the longest wait is the work ahead of it on the thread — a production in flight, which for a theme takes seconds — and the 5 s silence bounds a hang, not a long render.
 
-An opening or ending of a new length — the screen resized, a theme switched to — is asked as its length is known and silent until stored — but a launch's opening at a new length renders on the frame thread under the loading box and plays, as without the thread. One a demo key plays waits for it as a row does, under the mark. The ending is asked ahead — with the start, and with each theme switched to — and no mark shows while only it is being made; at Ctrl-C a stored ending plays at once, one still being made (the same ask, never rendered twice) waits under the mark up to 1 s, so a quit stays prompt.
+An opening or ending of a new length — the screen resized, a theme switched to — is asked as its length is known and silent until stored — but a launch's opening at a new length renders on the frame thread under the loading box and plays, as without the thread. One a demo key plays waits for it as a row does, under the mark.
+
+The ending is asked ahead — with the start, and with each theme switched to — and no mark shows while only it is being made; at Ctrl-C a stored ending plays at once, one still being made (the same ask, never rendered twice) waits under the mark up to 1 s, so a quit stays prompt.
 
 A part whose preparation failed is asked again when its theme is next shown; a row or progress sound, by its next event.
 
 With the sound switch off nothing is prepared and no mark shows; switching it on is a first showing.
 
-A served board makes its sounds in a Web Worker the page starts, in place of the thread, by the same rules: the start, the waits, the mark and the asks ahead are a terminal's. `?stats` shows its `sound worker` line: its standing, asks, sounds sent and the page's own renders. A page with no worker — none in the browser, its script failing or still loading when the 5 s silence ends, or sounds of another digest than the page's — renders a showing's missing sounds on the frame thread under the mark, never silent.
+A served board makes its sounds in a Web Worker the page starts, in place of the thread, by the same rules: the start, the waits, the mark and the asks ahead are a terminal's. `?stats` shows its `sound worker` line: its standing, asks, sounds sent and the page's own renders.
+
+A page with no worker — none in the browser, its script failing or still loading when the 5 s silence ends, or sounds of another digest than the page's — renders a showing's missing sounds on the frame thread under the mark, never silent.
 
 The sounds every new row or progress length shares are kept in memory from a theme's first showing, and in the same store as one `<theme>-primed-<digest>.f64` entry of their samples.
 
