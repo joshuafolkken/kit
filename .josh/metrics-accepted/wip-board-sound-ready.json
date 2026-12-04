@@ -1,11 +1,11 @@
 {
-	"reason": "Round-1 review fixes on the preparer-only sound rule: the sound switch turned on starts the preparer (a small helper in run-board-keys.ts), and a browser worker that errs is ended; no line can go without inlining a duplicated condition",
+	"reason": "Round-1 review fixes on the preparer-only sound rule: the sound switch turned on starts the preparer (a small helper in run-board-keys.ts), and a browser worker that errs is ended; no line can go without inlining a duplicated condition. Interaction-review fixes: backlogrun-park.md and josh-commands-run.md name the complex-shape park as one left for a person (owner-comment options the driver never takes), so the owner's stop rule holds unattended; no line can go without dropping that route",
 	"date": "2026-12-04",
 	"growth": {
 		"scripts.code_lines": 528,
 		"rules.lines": 12,
 		"ai_cost.resident_bytes": 159,
-		"ai_cost.on_demand_bytes": 2334,
+		"ai_cost.on_demand_bytes": 2553,
 		"prose.long_paragraphs": 6,
 		"prose.excess_bold": 4
 	}
