@@ -28,10 +28,12 @@ type SectionKey =
 	| 'waiting'
 	| 'done'
 
-// What a foldable part's rule is labeled, and whether a person folded it to its heading alone.
+// What a foldable part's rule is labeled, whether a person folded it to its heading alone, and whether
+// it is open with nothing under its heading — spaced as a folded one is (`run-board-fit-piece.ts`).
 interface Foldable {
 	label?: string | undefined
 	is_folded?: boolean | undefined
+	is_empty?: boolean | undefined
 	flash_key?: string | undefined
 }
 

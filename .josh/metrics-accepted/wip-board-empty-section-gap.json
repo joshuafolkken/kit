@@ -1,0 +1,7 @@
+{
+	"reason": "An open empty board section carries one is_empty fact, decided where its lines are known, so the spacing rule reads one tight flag instead of a second special case",
+	"date": "2026-12-04",
+	"growth": {
+		"scripts.code_lines": 2
+	}
+}
