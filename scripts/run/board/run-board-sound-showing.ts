@@ -238,12 +238,13 @@ function voiced(shown: Shown, voice: Voice, board: Warming, showing: Showing): T
 // A showing begun — the shown theme another than when last looked at, or the sound switched back on:
 // the preparer started where none runs, as the start starts it (`launched`), its ending asked ahead,
 // and its parts whose ask failed are asked again as they are next needed
-// (`run-board-sound-wait.ts` → `retried`), as its own sounds are.
+// (`run-board-sound-wait.ts` → `retried`), as its own sounds are. A probe begins none: it starts and
+// asks nothing, and leaves the showing to the frame's own warm.
 function begun(context: Context): void {
 	// The sound switched on is a showing like any other: none is shown while it is off.
 	const theme = is_sounding(context.board.keys) ? context.shown() : undefined
 
-	if (theme === context.seen) return
+	if (theme === context.seen || run_board_sound_wav.is_probing()) return
 	context.seen = theme
 	if (theme === undefined) return
 	run_board_sound_prepare_book.ahead()

@@ -107,6 +107,26 @@ describe('run_board_sound_showing — the ending asked ahead on a switch', () =>
 	})
 })
 
+// The mark's probe (`run-board-spin.ts` → `would_prepare`) only looks: a showing it meets begun starts
+// no preparer and is left for the frame's own warm to begin.
+describe('run_board_sound_showing — a switch met first by the mark’s probe', () => {
+	it('starts no preparer under the probe; the frame’s own warm begins the showing', () => {
+		const preparer = offered()
+		const theme: { value: Theme } = { value: THEMES.first }
+		const board = fixture.shown(theme)
+
+		theme.value = THEMES.next
+		run_board_sound_wav.would_render(() => {
+			board.warm_theme()
+		})
+		const is_idle = book.is_empty()
+
+		board.warm_theme()
+
+		expect([is_idle, ids_of(preparer)]).toStrictEqual([true, [THEMES.next]])
+	})
+})
+
 describe('run_board_sound_showing — nothing asked ahead', () => {
 	it('with the sound off', () => {
 		const preparer = offered()
