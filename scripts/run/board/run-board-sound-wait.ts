@@ -16,7 +16,7 @@ import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 // first showing), nothing waits and nothing changes.
 
 const { THEME_DEFS } = run_board_theme_defs
-const { is_probing, would_render } = run_board_sound_wav
+const { held, is_probing } = run_board_sound_wav
 
 // The board the waits are for: the theme it voices while its sound switch is on and its showing is
 // made ready (`run-board-sound-showing.ts` → `voiced`).
@@ -51,7 +51,7 @@ function event_wait(
 	if (theme === undefined || kind === 'notice') return undefined
 	const { score } = THEME_DEFS[theme]
 
-	if (!would_render(() => score[kind](letters, text))) return undefined
+	if (!held(() => score[kind](letters, text)).is_missing) return undefined
 	const key = score.key(kind, letters, text)
 	const state = { is_answered: false }
 
@@ -72,7 +72,7 @@ function part_wait(
 	if (theme === undefined) return undefined
 	const { score } = THEME_DEFS[theme]
 
-	if (!would_render(() => score.part(name, ms))) return undefined
+	if (!held(() => score.part(name, ms)).is_missing) return undefined
 
 	return run_board_sound_prepare_book.ask(run_board_sound_prepare_ask.part_ask(theme, [name, ms]))
 }
@@ -113,7 +113,7 @@ function held_part<T>(
 	part: PartAsk,
 	resolve: () => T,
 ): T | undefined {
-	const { value, is_missing } = run_board_sound_wav.held(resolve)
+	const { value, is_missing } = held(resolve)
 	const ask = run_board_sound_prepare_ask.part_ask(theme, part)
 
 	if (is_missing && !asks.asked.has(ask.id)) {
@@ -127,7 +127,7 @@ function held_part<T>(
 // An event's sound resolved: a NOTICE's, a ROW's or a PROGRESS's — a demo key's too — with every
 // render held back: one still missing sounds nothing.
 function event_sound<T>(resolve: () => T): T | undefined {
-	return run_board_sound_wav.held(resolve).value
+	return held(resolve).value
 }
 
 function waits_of(board: WaitBoard): Pick<TypingSound, 'wait_event' | 'wait_part'> {

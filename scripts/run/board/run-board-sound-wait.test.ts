@@ -1,3 +1,4 @@
+import { rmSync } from 'node:fs'
 import { setImmediate } from 'node:timers/promises'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -18,6 +19,8 @@ const THEME: Theme = 'wopr'
 const ROW_ID = 'wopr:row:31'
 const ENDING_MS = 1234
 const OPENING_MS = 1357
+// Past the store's check interval (a day), so the store is asked whether it still keeps a sound.
+const DAY_AND_MORE_MS = 2 * 24 * 60 * 60 * 1000
 const { score } = run_board_theme_defs.THEME_DEFS[THEME]
 const create_directory = temporary_directory()
 
@@ -95,6 +98,25 @@ describe('run_board_sound_wait — an arriving event', () => {
 		await vi.waitFor(() => {
 			expect([check?.(), book.is_empty()]).toStrictEqual([true, true])
 		})
+	})
+})
+
+describe('run_board_sound_wait — an event whose stored sound was pruned since', () => {
+	it('asks the preparer for it again on its next use, so it plays again', () => {
+		const scope = create_directory('josh-wait-pruned-')
+		const text = 'u'.repeat(36)
+
+		vi.spyOn(run_board_sound_store, 'scope').mockReturnValue(scope)
+		const { posted } = offered()
+
+		score.row(36, text)
+		rmSync(scope, { recursive: true })
+		vi.spyOn(Date, 'now').mockReturnValue(Date.now() + DAY_AND_MORE_MS)
+
+		expect([board().wait_event?.('row', 36, text), posted]).toStrictEqual([
+			expect.any(Function),
+			[expect.objectContaining({ id: 'wopr:row:36' })],
+		])
 	})
 })
 
