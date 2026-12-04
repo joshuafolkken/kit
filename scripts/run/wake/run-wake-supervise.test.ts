@@ -1,7 +1,8 @@
+import { durable_state_cap } from '#scripts/josh/durable-state-cap'
 import { claude_lane_broker } from '#scripts/lane/claude-lane-broker'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { WakeContext } from './run-wake-describe'
-import type { LoopPorts, LoopStop } from './run-wake-loop'
+import { run_wake_loop, type LoopPorts, type LoopStop } from './run-wake-loop'
 import { run_wake_restart } from './run-wake-restart'
 import { run_wake_supervise } from './run-wake-supervise'
 
@@ -66,4 +67,34 @@ it('runs the restarting loop inside the Claude lane broker and returns its stop'
 
 	expect(stop).toBe(STOPPED)
 	expect(order).toStrictEqual([OPENED, SUPERVISED, CLOSED])
+})
+
+// joshuafolkken/kit#9420: the wake log is cut on every tick of the supervisor, not only by a prune pass.
+it('cuts the wake log on every tick before the loop refreshes', async () => {
+	const order: Array<string> = []
+	const refresh = vi.fn(() => {
+		order.push('refresh')
+	})
+
+	vi.spyOn(claude_lane_broker, 'serve_during').mockImplementation(async (run) => await run())
+	vi.spyOn(durable_state_cap, 'cap_log').mockImplementation((target) => {
+		order.push(`cap ${target}`)
+
+		return true
+	})
+	vi.spyOn(run_wake_loop, 'run_loop').mockImplementation(async (_target, ports) => {
+		ports.refresh?.()
+
+		return STOPPED
+	})
+	vi.spyOn(run_wake_restart, 'supervise').mockImplementation(async (ports) => await ports.pass())
+
+	await run_wake_supervise.supervise({
+		context: CONTEXT,
+		ports: { ...PORTS, refresh },
+		interval_ms: 0,
+		note: vi.fn(),
+	})
+
+	expect(order).toStrictEqual([`cap ${CONTEXT.log_target}`, 'refresh'])
 })
