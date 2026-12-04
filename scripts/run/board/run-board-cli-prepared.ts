@@ -9,7 +9,7 @@ import type { BoardPorts } from './run-board-state'
 
 // A terminal's live board on the process's own ports prepares the sounds of the theme it shows off its
 // thread, as it asks (`run-board-sound-prepare-thread.ts`); a served board's sounds
-// render in the browser, a board launched with `--sound off` plays none, and a test's board prepares
+// render in the browser, in its page's worker (`run-board-web-sound-prepare.ts`), a board launched with `--sound off` plays none, and a test's board prepares
 // none.
 function prepared(exits: ExitGuard | undefined, live: BoardPorts, look: BoardLook): BoardPorts {
 	if (exits === undefined || look.surface !== undefined || live.typing_sound === undefined) {

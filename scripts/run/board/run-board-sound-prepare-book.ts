@@ -92,7 +92,7 @@ const book: Book = {
 }
 
 // How this board starts a preparer, and the timer its silence is measured by; none on a board without
-// one (a browser, a server, a test).
+// one (a browser with no worker, a server, a test).
 function offer(start: (() => Link) | undefined, timer?: Timer): void {
 	book.start = start
 	book.timer = timer

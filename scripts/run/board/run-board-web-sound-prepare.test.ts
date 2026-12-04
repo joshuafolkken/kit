@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_sound_prepare_ask, type PartAsk } from './run-board-sound-prepare-ask'
 import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
+import { run_board_sound_showing } from './run-board-sound-showing'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import {
 	run_board_web_sound_prepare,
@@ -22,6 +24,7 @@ const URL_PATH = '/run-board-web-sound-worker.0123456789ab.js'
 const PAGE = { worker_url: URL_PATH }
 const HANDLE = 'web-sound:fixture-sent.wav'
 const BYTES = [1, 2, 3, 4]
+const OPENING: PartAsk = ['opening', 500]
 // A browser that makes no worker.
 const NO_WORKER: Construct | undefined = undefined
 
@@ -157,6 +160,31 @@ describe('run_board_web_sound_prepare — an answer', () => {
 		await asked
 
 		expect(run_board_sound_wav.render_count()).toBe(renders)
+	})
+})
+
+// The page's start takes the terminal's path (`run-board-sound-showing.ts` → `launched`): a sound-on
+// start asks the page's worker for its theme and opening and waits for the answer.
+describe('run_board_web_sound_prepare — the page’s start', () => {
+	it('asks the worker for the shown theme and its opening, and waits for the answer', async () => {
+		const worker = played()
+		const board = run_board_sound_showing.readied(
+			() => 'wopr',
+			{ theme: 'wopr', warmed: undefined },
+			{ keys: { folded: undefined, sound: () => true } },
+		)
+
+		run_board_web_sound_prepare.offer(PAGE, () => worker.worker)
+		const is_asked = board.start(() => ({ waited: [OPENING], ahead: [] }))
+
+		await until(() => worker.received.length === 3)
+		run_board_sound_wav.withhold(() => false)
+
+		expect([is_asked, board.is_waiting()]).toStrictEqual([true, true])
+		expect(worker.received.slice(1)).toStrictEqual([
+			{ id: 'wopr', theme: 'wopr' },
+			run_board_sound_prepare_ask.part_ask('wopr', OPENING),
+		])
 	})
 })
 
