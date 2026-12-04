@@ -125,6 +125,26 @@ describe('run_board_spin.spin_to_second', () => {
 	})
 })
 
+// The sound preparer starts ahead of any ask after the first frame, so neither that frame nor its write
+// waits on the thread's start (`run-board-sound-showing.ts` → `ahead`).
+describe('run_board_spin.spin_to_second — the sound preparer started ahead', () => {
+	it('is asked for only once a frame is written, never before it', async () => {
+		const { ports, writes } = spin_ports(START)
+		const written_at: Array<number> = []
+		const typing_sound = {
+			set: (): void => undefined,
+			stop: (): void => undefined,
+			prepare_ahead: (): void => {
+				written_at.push(writes.length)
+			},
+		}
+
+		await spin_to_second(SPINNING, { ...ports, typing_sound })
+
+		expect([written_at.length > 0, Math.min(...written_at)]).toStrictEqual([true, 1])
+	})
+})
+
 describe('run_board_frame_fixture.spin_ports — a terminal slow to take a write (joshuafolkken/kit#8936)', () => {
 	it('moves the clock by the write time each write takes', () => {
 		const write_ms = 15

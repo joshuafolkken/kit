@@ -210,7 +210,9 @@ Each is named by its definition and a digest of the code that renders it: an unc
 
 A live board shows a centered `◇ reading the board…` box, its cursor hidden, until its first frame: a terminal from taking the screen, a browser from the splash's dismissal. It and the `♪ preparing sound…` box show before a theme is loaded, so they are bold white in every theme. `board:replay` writes it in the first frame's beat, which covers it.
 
-A live terminal board renders the sounds of the theme it shows on a thread of its own, never on its frame thread, and only what the store lacks: no other theme, and no thread at all while the shown theme is stored. Once started, the thread stays while the sound switch is on, until the board leaves; one holding more than 48 MB as it idles — a render leaves that much — is replaced by a fresh one.
+A live terminal board renders the sounds of the theme it shows on a thread of its own, never on its frame thread, and only what the store lacks: no other theme. Once started, the thread stays while the sound switch is on, until the board leaves; one holding more than 48 MB as it idles — a render leaves that much — is replaced by a fresh one.
+
+With the sound on and a theme shown, the board starts the thread right after its first frame, so the first effect to ask finds it loaded; `s` turning the sound on starts it then, and `--sound off`, a served board, `--once`, `--frame` and `--chat` start none.
 
 A theme's first showing — the start or a switch — whose sounds are missing asks that thread for the theme and shows a centered `♪ preparing sound…` mark, in the same box, without waiting: the theme's sounds are skipped, never played late, until the thread has them, and play from then on. A theme asked for again — the shown one moved to the front — is rendered once.
 
@@ -218,9 +220,11 @@ A failed preparation — the store not writable, or the thread failing, ending, 
 
 The start waits for them and its opening under the loading box until the thread answers: ready, failed, or unusable (the board then renders them).
 
-A row or progress line whose sound of its length is not stored waits for the thread, unmarked, at most 200 ms from its arrival, then starts, picture and sound together, or silent; later ones wait behind it in order. A demo key never waits.
+A row or progress line — a demo key's alike — whose sound of its length is not stored waits for the thread, unmarked, until it answers, then starts, picture and sound together; later ones wait behind it in order. It starts silent only when the preparation failed: the thread failing, ending or unusable (the board then renders as without one), or silent for 5 s.
 
-An opening or ending of a new length — the screen resized, a theme switched to — is asked as its length is known and silent until stored — but a launch's opening at a new length renders on the frame thread under the loading box and plays, as without the thread; the ending at Ctrl-C waits for it up to 200 ms.
+A loaded thread answers a new length in tens of ms; the longest wait is the work ahead of it on the thread — a production in flight, which for a theme takes seconds — and the 5 s silence bounds a hang, not a long render.
+
+An opening or ending of a new length — the screen resized, a theme switched to — is asked as its length is known and silent until stored — but a launch's opening at a new length renders on the frame thread under the loading box and plays, as without the thread. One a demo key plays waits for it as a row does; the ending at Ctrl-C waits for it up to 200 ms, so a quit stays prompt.
 
 A part whose preparation failed is asked again when its theme is next shown; a row or progress sound, by its next event.
 

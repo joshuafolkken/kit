@@ -1,19 +1,22 @@
+import { setImmediate } from 'node:timers/promises'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_board_sound_prepare_ask } from './run-board-sound-prepare-ask'
-import { run_board_sound_prepare_book, type Link } from './run-board-sound-prepare-book'
+import { run_board_sound_prepare_book, type Link, type Timer } from './run-board-sound-prepare-book'
 import { run_board_sound_store } from './run-board-sound-store'
 import { run_board_sound_wait } from './run-board-sound-wait'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 
-// Where a preparer renders for the board, its thread renders no ROW, PROGRESS or part sound: a missing
-// one is asked once, an arriving event waits for the answer, a part waits at most the cap, and a demo
-// key's sound renders here as before (joshuafolkken/kit#9399 Q1–Q3).
+// Where a preparer renders for the board, its thread renders no ROW, PROGRESS or part sound — a demo
+// key's alike: a missing one is asked once, and an arriving event or a part waits for the answer with no
+// cap, ending only on ready or on the preparation's failure — failed, silent past `SILENCE_MS`, or
+// dropped (joshuafolkken/kit#9399 Q1–Q3).
 
 const book = run_board_sound_prepare_book
 const THEME: Theme = 'wopr'
 const ROW_ID = 'wopr:row:31'
+const ENDING_MS = 1234
 const OPENING_MS = 1357
 const { score } = run_board_theme_defs.THEME_DEFS[THEME]
 const create_directory = temporary_directory()
@@ -23,7 +26,8 @@ interface Offered {
 	posted: Array<unknown>
 }
 
-function offered(): Offered {
+// A preparer offered, its silence measured by `timer` where one is given.
+function offered(timer?: Timer): Offered {
 	const posted: Array<unknown> = []
 	const link: Link = {
 		post: (message) => {
@@ -32,15 +36,15 @@ function offered(): Offered {
 		close: () => undefined,
 	}
 
-	book.offer(() => link)
+	book.offer(() => link, timer)
 
 	return { link, posted }
 }
 
 type Waits = ReturnType<typeof run_board_sound_wait.waits_of>
 
-function board(sleep?: (ms: number) => Promise<void>): Waits {
-	return run_board_sound_wait.waits_of({ theme: () => THEME, sleep })
+function board(): Waits {
+	return run_board_sound_wait.waits_of({ theme: () => THEME })
 }
 
 function renders_of(resolve: () => unknown): number {
@@ -111,40 +115,96 @@ describe('run_board_sound_wait — an event whose sound’s ask failed', () => {
 	})
 })
 
-describe('run_board_sound_wait.event_sound — no render on the board’s thread', () => {
-	it('renders a board event’s missing sound nowhere here where a preparer renders', () => {
-		offered()
+// A silence timer whose deadline fires only when `fire` is called.
+function timer_of(): { timer: Timer; fire: () => void } {
+	const due: Array<() => void> = []
 
-		expect(
-			renders_of(() => run_board_sound_wait.event_sound('row', false, () => score.row(34))),
-		).toBe(0)
+	return {
+		timer: (fire) => {
+			due.push(fire)
+
+			return () => {
+				due.splice(due.indexOf(fire), 1)
+			}
+		},
+		fire: () => {
+			for (const each of due.splice(0)) each()
+		},
+	}
+}
+
+// A turn of the event loop, for answers that would settle within it.
+async function turned(): Promise<void> {
+	await setImmediate()
+}
+
+// `state` settled once `waiting` does.
+async function settled(
+	waiting: Promise<unknown> | undefined,
+	state: { is_settled: boolean },
+): Promise<void> {
+	await waiting
+	state.is_settled = true
+}
+
+describe('run_board_sound_wait — an event whose preparation failed otherwise', () => {
+	it('ends its wait as the preparer is taken for hung, silent past `SILENCE_MS`', async () => {
+		const { timer, fire } = timer_of()
+
+		offered(timer)
+		const check = board().wait_event?.('row', 31, 'h'.repeat(31))
+
+		await turned()
+		expect(check?.()).toBe(false)
+		fire()
+
+		await vi.waitFor(() => {
+			expect(check?.()).toBe(true)
+		})
 	})
 
-	it('renders a demo key’s, and every one without a preparer, as before', () => {
-		expect(
-			renders_of(() => run_board_sound_wait.event_sound('row', false, () => score.row(35))),
-		).toBe(1)
+	it('ends its wait as the preparer is dropped, and the board has none from then on', async () => {
+		const { link } = offered()
+		const check = board().wait_event?.('row', 31, 'd'.repeat(31))
+
+		book.dropped(link)
+
+		await vi.waitFor(() => {
+			expect([check?.(), book.can_prepare()]).toStrictEqual([true, false])
+		})
+	})
+})
+
+describe('run_board_sound_wait.event_sound — no render on the board’s thread', () => {
+	it('renders a missing sound nowhere here where a preparer renders — a demo key’s alike', () => {
 		offered()
 
-		expect(
-			renders_of(() => run_board_sound_wait.event_sound('row', true, () => score.row(36))),
-		).toBe(1)
+		expect(renders_of(() => run_board_sound_wait.event_sound('row', () => score.row(34)))).toBe(0)
+	})
+
+	it('renders every one without a preparer, as before', () => {
+		expect(renders_of(() => run_board_sound_wait.event_sound('row', () => score.row(35)))).toBe(1)
 	})
 })
 
 describe('run_board_sound_wait — a part', () => {
-	it('starts at the cap where the preparer has not answered', async () => {
-		const { posted } = offered()
-		const slept: Array<number> = []
+	it('waits for the preparer’s answer with no cap, then settles', async () => {
+		const { link, posted } = offered()
+		const { id } = run_board_sound_prepare_ask.part_ask(THEME, ['ending', ENDING_MS])
+		const state = { is_settled: false }
 
-		async function sleep(ms: number): Promise<void> {
-			slept.push(ms)
-		}
+		void settled(board().wait_part?.('ending', ENDING_MS), state)
+		await turned()
+		expect([state.is_settled, posted]).toStrictEqual([
+			false,
+			[run_board_sound_prepare_ask.part_ask(THEME, ['ending', ENDING_MS])],
+		])
+		book.heard(link, { id, event: 'start' })
+		book.heard(link, { id, event: 'done' })
 
-		await board(sleep).wait_part?.('ending', 1234)
-
-		expect(slept).toStrictEqual([run_board_sound_prepare_ask.WAIT_CAP_MS])
-		expect(posted).toStrictEqual([run_board_sound_prepare_ask.part_ask(THEME, ['ending', 1234])])
+		await vi.waitFor(() => {
+			expect(state.is_settled).toBe(true)
+		})
 	})
 
 	it('asks a part the board holds back once per theme, part and length, rendering none', () => {

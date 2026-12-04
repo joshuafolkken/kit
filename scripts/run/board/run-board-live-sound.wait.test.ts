@@ -70,9 +70,6 @@ function live_trill(): TypingSound | undefined {
 			typing_sound: { set: () => undefined, stop: () => undefined },
 			player: undefined,
 			size: () => SIZE,
-			sleep: async () => {
-				await turn()
-			},
 		},
 		fixture.KEYS,
 		() => THEME,
@@ -214,14 +211,6 @@ describe('run_board_live_sound.trill_of — a board a preparer renders for', () 
 			'function',
 			'function',
 		])
-	})
-
-	it('hands a part a key started to the gate as a key’s', () => {
-		const gate = vi.fn(() => undefined)
-
-		run_board_live_sound.scored(fixture.KEYS, () => THEME, undefined, gate).part?.(...OPENING, true)
-
-		expect(gate).toHaveBeenCalledWith(...OPENING, expect.any(Function), true)
 	})
 
 	it('closes the preparer it kept as the board leaves', () => {

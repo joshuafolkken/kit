@@ -222,6 +222,15 @@ function warmed(ports: SpinPorts, at_ms: number): void {
 	run_board_theme_layer.rebased(run, at_ms, ports.now())
 }
 
+// A frame on screen: the preparing mark told it shows, the frame's sounds started, then the sound
+// preparer started where the board now wants one — never before its first frame, nor ahead of the
+// frame's sounds (`run-board-sound-showing.ts` → `ahead`).
+function written(turning: Turning, ports: SpinPorts, at_ms: number): void {
+	run_board_preparing.written(ports.typing_sound?.mark)
+	sounded(turning, ports, at_ms)
+	ports.typing_sound?.prepare_ahead?.()
+}
+
 // Draws the redraw on `screen`, then turns the spinners — or draws the theme — until the next second;
 // a still frame just waits — one the theme draws never is; a theme run showing none (a board launched
 // in no theme, Issue 4-4) is still as a board without one.
@@ -241,8 +250,7 @@ async function spin_to_second(
 				warmed(ports, at_ms)
 			},
 			after_frame: (at_ms) => {
-				run_board_preparing.written(ports.typing_sound?.mark)
-				sounded(turning, ports, at_ms)
+				written(turning, ports, at_ms)
 			},
 			// joshuafolkken/kit#8917, #8939: a redraw asked for — a switch in demo mode, a fold, the sound
 			// switch — ends this second, so the next redraw draws the new screen before its first frame; the

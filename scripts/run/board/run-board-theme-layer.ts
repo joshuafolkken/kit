@@ -2,6 +2,7 @@ import type { Cells } from './run-board-cells'
 import type { Layer } from './run-board-layer'
 import type { TypingSound } from './run-board-sound-typing'
 import { run_board_theme_canvas } from './run-board-theme-canvas'
+import { run_board_theme_demo_held } from './run-board-theme-demo-held'
 import { run_board_theme_demo_sound, type Typing } from './run-board-theme-demo-sound'
 import { run_board_theme_held } from './run-board-theme-held'
 import { run_board_theme_host_api } from './run-board-theme-host-api'
@@ -147,8 +148,9 @@ function theme_layer(run: ThemeRun, view: LayoutView, delay: () => number = () =
 			const built = built_of(memo, run, view, canvas)
 
 			if (built === undefined) return
-			// An event whose sound arrived, or whose wait is over, starts on this frame, in sound time.
+			// An event or a demo key's effect whose sound arrived starts on this frame, in sound time.
 			run_board_theme_held.release(run, at_ms)
+			run_board_theme_demo_held.release(run, at_ms)
 			// A part starts in sound time, as its sound does; only the picture trails it.
 			if (run.part !== undefined) run.part.start_ms ??= at_ms
 			put_at(canvas, run, built, at_ms - delay())

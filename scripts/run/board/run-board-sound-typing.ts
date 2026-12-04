@@ -39,22 +39,24 @@ interface TypingSound {
 	hush?: (() => void) | undefined
 	typed?: (() => void) | undefined
 	// The theme's sound of an event played once as the event starts, `letters` its text's length
-	// (joshuafolkken/kit#8917); `is_key` where a demo key started it, which never waits on a preparer.
-	event?: ((kind: EventKind, letters: number, text?: string, is_key?: boolean) => void) | undefined
+	// (joshuafolkken/kit#8917).
+	event?: ((kind: EventKind, letters: number, text?: string) => void) | undefined
 	// The theme's sound of a part played once as the part starts, `ms` its length.
-	part?: ((name: 'opening' | 'ending', ms: number, is_key?: boolean) => void) | undefined
+	part?: ((name: 'opening' | 'ending', ms: number) => void) | undefined
 	// Where a preparer renders for the board, whether an arriving event waits for its sound: none where
 	// its sound is at hand, else a check true once the preparer answered (`run-board-sound-wait.ts`).
 	wait_event?: EventWait | undefined
-	// Settles once a part's sound is at hand, the preparer answered, or the wait's cap passed.
+	// None where a part's sound is at hand, else settles once the preparer answered its ask.
 	wait_part?: ((name: 'opening' | 'ending', ms: number) => Promise<unknown> | undefined) | undefined
+	// The preparer started ahead of any ask, after a frame is written, as the board comes to want one
+	// (`run-board-sound-showing.ts` → `ahead`).
+	prepare_ahead?: (() => void) | undefined
 	// The trill sounded in the voice `file` gives from here on (joshuafolkken/kit#8917).
 	revoice?: ((file: () => string | undefined) => void) | undefined
 	// joshuafolkken/kit#9087: the event and part sounds a frame ranked started, after its typing.
 	flush?: (() => void) | undefined
 	// An event's or a part's sound rendered ahead, before the frame that starts it is written.
-	warm_event?:
-		((kind: EventKind, letters: number, text?: string, is_key?: boolean) => unknown) | undefined
+	warm_event?: ((kind: EventKind, letters: number, text?: string) => unknown) | undefined
 	warm_part?: ((name: 'opening' | 'ending', ms: number) => unknown) | undefined
 	// How far the picture is drawn behind the sounds it starts: the output's delay.
 	delay_ms?: (() => number) | undefined
