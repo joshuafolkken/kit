@@ -12,6 +12,7 @@ headless のレーン子とレビューセッションは、`CLAUDE.md` を読�
 ## Communication
 
 <!-- include: CLAUDE.md → "Simplicity first" -->
+<!-- include: CLAUDE.md → "No silent waits" -->
 <!-- include: CLAUDE.md → "Fix root causes, not symptoms." -->
 <!-- include: CLAUDE.md → "Cross-package problems" -->
 <!-- include: CLAUDE.md → "Third-party repositories are Tier C." -->

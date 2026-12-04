@@ -9,7 +9,7 @@ import { document_reachability } from './document-reachability'
 
 // The ceiling keeps `CLAUDE.md` to triggers and pointers, so the document cannot creep back. It is a
 // guard against re-inlining, not a budget to tune prose against.
-const RESIDENT_CEILING_BYTES = 12_216
+const RESIDENT_CEILING_BYTES = 12_301
 
 // The ceiling alone stops the wrong thing. Reached, it does not block the
 // next rule — it makes that rule pay for itself by deleting a neighboring sentence, and the

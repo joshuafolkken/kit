@@ -31,7 +31,7 @@ const FIXTURE_HANDLE = 'web-sound:fixture.wav'
 
 // The worker bundle as the build writes it.
 async function worker_code(): Promise<string> {
-	const { outputFiles } = await build({ ...board_web_boundary.bundle_options(), outdir: '/tmp' })
+	const { outputFiles } = await build(board_web_boundary.bundle_options('/tmp'))
 	const file = outputFiles.find((each) => each.path.endsWith(run_board_web_asset.WORKER_FILE))
 
 	return file?.text ?? ''
