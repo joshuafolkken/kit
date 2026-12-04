@@ -1,7 +1,7 @@
 import { run_board_sound_codec } from './run-board-sound-codec'
 import { run_board_sound_nixie } from './run-board-sound-nixie'
 import type { Palette } from './run-board-sound-score'
-import { run_board_sound_shape } from './run-board-sound-shape'
+import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_skynet } from './run-board-sound-skynet'
 import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 
@@ -18,17 +18,17 @@ function one(peak: number, ...segments: Sound['layers'][number]): Sound {
 	return { peak, layers: [segments] }
 }
 
-function made(peak: number, samples: () => Array<number>): Sound {
+function made(peak: number, samples: () => Samples): Sound {
 	return one(peak, { samples })
 }
 
 // A made sound twice, a short rest between.
-function twice(samples: () => ReadonlyArray<number>): Sound['layers'][number] {
+function twice(samples: () => Samples): Sound['layers'][number] {
 	return [{ samples }, rest(60), { samples }]
 }
 
 // magi's letter: a hard, short, lowish click.
-function magi_click(): ReadonlyArray<number> {
+function magi_click(): Samples {
 	return run_board_sound_voice.sound_samples({
 		peak: 1,
 		layers: [[beep(520, 8, 'square', { decay_ms: 3 })], [hiss(4, 2, 3)]],

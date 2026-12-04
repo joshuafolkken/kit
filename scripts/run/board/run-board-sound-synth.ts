@@ -96,29 +96,46 @@ function sample_count_of(ms: number, sample_rate: number): number {
 	return Math.round((ms * sample_rate) / MS_PER_SECOND)
 }
 
+// A pitched note's `count` samples.
+function sounded(note: Note, count: number, sample_rate: number): Int16Array {
+	const frequency = frequency_of(note.pitch)
+	const fade_count = Math.max(1, sample_count_of(FADE_MS, sample_rate))
+	const amplitude = (TARGET_RMS / WAVE_RMS[note.wave]) * FULL_SCALE
+	const out = new Int16Array(count)
+
+	// Written into the sized array, without a callback per sample (joshuafolkken/kit#9402).
+	for (let index = 0; index < count; index += 1) {
+		const phase = ((index * frequency) / sample_rate) % 1
+		const gain = fade_gain(index, count, fade_count)
+
+		out[index] = Math.round(wave_value(note.wave, phase) * gain * amplitude)
+	}
+
+	return out
+}
+
 function note_samples(note: Note, sample_rate: number): Int16Array {
 	const count = sample_count_of(note.ms, sample_rate)
 
 	// A rest is silent whatever its wave: a square wave's value at phase 0 is not 0.
 	if (note.pitch === REST) return new Int16Array(count)
 
-	const frequency = frequency_of(note.pitch)
-	const fade_count = Math.max(1, sample_count_of(FADE_MS, sample_rate))
-	const amplitude = (TARGET_RMS / WAVE_RMS[note.wave]) * FULL_SCALE
-
-	return Int16Array.from({ length: count }, (_, index) => {
-		const phase = ((index * frequency) / sample_rate) % 1
-		const gain = fade_gain(index, count, fade_count)
-
-		return Math.round(wave_value(note.wave, phase) * gain * amplitude)
-	})
+	return sounded(note, count, sample_rate)
 }
 
-// The notes' samples back to back, as 16-bit mono PCM at the sample rate.
+// The notes' samples back to back, as 16-bit mono PCM at the sample rate: one array, each note's
+// samples set into it in turn.
 function samples_of(notes: ReadonlyArray<Note>, sample_rate: number): Int16Array {
 	const parts = notes.map((note) => note_samples(note, sample_rate))
+	const out = new Int16Array(parts.reduce((sum, part) => sum + part.length, 0))
+	let at = 0
 
-	return new Int16Array(parts.flatMap((part) => [...part]))
+	for (const part of parts) {
+		out.set(part, at)
+		at += part.length
+	}
+
+	return out
 }
 
 const run_board_sound_synth = { REST, TARGET_RMS, FULL_SCALE, frequency_of, samples_of }

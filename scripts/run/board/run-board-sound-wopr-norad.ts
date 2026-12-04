@@ -1,6 +1,6 @@
 import { run_board_sound_click } from './run-board-sound-click'
 import { run_board_sound_score, type Cue } from './run-board-sound-score'
-import { run_board_sound_shape } from './run-board-sound-shape'
+import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
 import { run_board_sound_wopr, type Note, type Overtone } from './run-board-sound-wopr'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
@@ -142,7 +142,7 @@ function ending_cues(): Array<Cue> {
 }
 
 // `signal` through one low-pass pole at `hz`.
-function low_passed(signal: ReadonlyArray<number>, hz: number): Array<number> {
+function low_passed(signal: Samples, hz: number): Samples {
 	const share = 1 - Math.exp((-RADIANS_PER_CYCLE * hz) / SAMPLE_RATE)
 	let held = 0
 
@@ -154,7 +154,7 @@ function low_passed(signal: ReadonlyArray<number>, hz: number): Array<number> {
 }
 
 // Noise under the rumble's ceiling, `count` samples, at the rumble's level.
-function rumble(count: number): ReadonlyArray<number> {
+function rumble(count: number): Samples {
 	const random = run_board_sound_click.seeded(ROOM.seed)
 	let signal = silence_of(count)
 
@@ -166,7 +166,7 @@ function rumble(count: number): ReadonlyArray<number> {
 }
 
 // The tick's pairs laid into `out`, `ms` long.
-function lay_ticks(out: Array<number>, ms: number): void {
+function lay_ticks(out: Samples, ms: number): void {
 	const tick = scaled(note_samples(flat_note(ROOM_TICK, ROOM.tick_ms)), ROOM.tick)
 
 	for (let at_ms = ROOM.first_ms; at_ms < ms; at_ms += ROOM.every_ms) {
@@ -176,7 +176,7 @@ function lay_ticks(out: Array<number>, ms: number): void {
 }
 
 // The cabinet's ambience `ms` long: the hum in the rumble, the ticks over them, faded at both ends.
-function ambience(ms: number): Array<number> {
+function ambience(ms: number): Samples {
 	const count = sample_at(ms)
 	const fade = sample_at(ROOM.fade_ms)
 	const out = rumble(count).map((value, index) => {
@@ -210,7 +210,7 @@ function finale_cue(): Cue {
 	return { at_ms, sound: sound_of(note, FINALE.peak) }
 }
 
-function spin_samples(ms: number): Array<number> {
+function spin_samples(ms: number): Samples {
 	const out = silence(ms)
 	const tick = note_samples(flat_note(SPIN_TICK, SPIN.tick_ms))
 

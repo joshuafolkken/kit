@@ -15,8 +15,7 @@ import { run_board_sound_prepare_ask, type Ask } from './run-board-sound-prepare
 // a time across every requester, and a production answers only the ask it was made for. `ready` and
 // `failed` leave no entry: a later ask starts afresh, so a failed one is retried by the next request.
 // The preparer is started by the first ask while none runs. A board that wants sounds keeps it once it
-// is idle, so an effect waiting on a sound is answered without a thread's start; one holding more than
-// `RECYCLE_BYTES` at its idle is closed and a fresh one started at once, and the board closes it as it
+// is idle, so an effect waiting on a sound is answered without a thread's start, and closes it as it
 // leaves (`close`). A board that wants none closes it at its idle with no entry left (`heard`), so no
 // ask is lost to a thread ending. A preparer that holds an entry and says nothing for `SILENCE_MS` is
 // taken as hung (`watched`): what it held fails, so nothing waits on it for good, and the next ask
@@ -41,13 +40,6 @@ const REPORTED: ReadonlySet<unknown> = new Set<Event>(['start', 'done', 'fail'])
 // at each sound it renders, and through a long render at a beat (`run-board-sound-beat.ts`), so this
 // bounds the beat's gap, not a render's or a theme's.
 const SILENCE_MS = 5000
-const BYTES_PER_MB = 1_048_576
-// The most a kept preparer may hold at its idle — its heap's physical pages and its external memory
-// (`run-board-sound-prepare-loop.ts` → `held_bytes`) — before it is closed and a fresh one started:
-// about twice what one holds having rendered nothing; a render leaves far more, which V8 never gives
-// back while the thread idles (`docs/josh-commands-board.md`).
-const RECYCLE_MB = 48
-const RECYCLE_BYTES = RECYCLE_MB * BYTES_PER_MB
 
 function step(status: Status, event: Event): Status {
 	return MOVES[status][event] ?? status
@@ -76,9 +68,6 @@ interface Book {
 	timer: Timer | undefined
 	// Cancels the silence deadline running; none while none runs.
 	deadline: (() => void) | undefined
-	// Whether the current preparer has produced anything since it started: a render, or an ask
-	// answered (`idle`).
-	has_produced: boolean
 }
 
 const book: Book = {
@@ -88,7 +77,6 @@ const book: Book = {
 	is_wanted: () => false,
 	timer: undefined,
 	deadline: undefined,
-	has_produced: false,
 }
 
 // How this board starts a preparer, and the timer its silence is measured by; none on a board without
@@ -110,7 +98,6 @@ function can_prepare(): boolean {
 function linked(): Link | undefined {
 	if (book.link !== undefined) return book.link
 	book.link = book.start?.()
-	book.has_produced = false
 
 	return book.link
 }
@@ -211,7 +198,7 @@ async function ask(asked: Ask | string): Promise<Outcome> {
 }
 
 // The preparer gone: every ask it held failed, so nothing waits on it; the next ask starts one. A thread
-// closed earlier — at its idle, or recycled — ends after the board started its successor: its end is
+// closed earlier — at its idle, or as hung — ends after the board started its successor: its end is
 // not the current one's.
 function gone(link: Link): void {
 	if (link !== book.link) return
@@ -237,21 +224,11 @@ function closed(): void {
 	book.link = undefined
 }
 
-// Whether an idle preparer holding `bytes` is kept: it holds no more than `RECYCLE_BYTES`, or has
-// produced nothing since it started — a fresh one replaced would be no smaller, so never in a loop.
-function is_kept(bytes: number): boolean {
-	return bytes <= RECYCLE_BYTES || !book.has_produced
-}
-
-// The preparer idle, holding `bytes`: left to answer the asks on their way where the board holds an
-// entry; else kept where the board wants sounds — closed and a fresh one started at once where it holds
-// more than `RECYCLE_BYTES` having produced something, which is no failure and tells nothing — and
-// closed where it wants none.
-function idle(bytes: number): void {
-	if (book.entries.size > 0) return
-	if (book.is_wanted() && is_kept(bytes)) return
+// The preparer idle: left to answer the asks on their way where the board holds an entry; else kept
+// where the board wants sounds, and closed where it wants none.
+function idle(): void {
+	if (book.entries.size > 0 || book.is_wanted()) return
 	closed()
-	if (book.is_wanted()) linked()
 }
 
 function is_event(value: unknown): value is Event {
@@ -267,23 +244,10 @@ function move_of(message: object): { id: string; event: Event } | undefined {
 	return typeof key === 'string' && is_event(event) ? { id: key, event } : undefined
 }
 
-// The bytes an idle preparer says it holds; none said, none held.
-function held_bytes(message: object): number {
-	const { held_bytes: bytes } = message as Partial<Record<'held_bytes', unknown>>
-
-	return typeof bytes === 'number' ? bytes : 0
-}
-
-// Whether a preparer's message tells it produced something: a render, or an ask's end.
-function is_production(message: object, event: Event | undefined): boolean {
-	return 'rendered' in message || event === 'done' || event === 'fail'
-}
-
-// The ask's move a current preparer's message reports, and whether it produced something.
+// The ask's move a current preparer's message reports.
 function noted(message: object): void {
 	const move = move_of(message)
 
-	book.has_produced ||= is_production(message, move?.event)
 	if (move !== undefined) moved(move.id, move.event)
 }
 
@@ -302,7 +266,7 @@ function heard(link: Link, value: unknown): void {
 	if (message === undefined) return
 	if ('mismatch' in message) dropped(link)
 	noted(message)
-	if ('idle' in message) idle(held_bytes(message))
+	if ('idle' in message) idle()
 	watched()
 }
 
@@ -320,11 +284,9 @@ function reset(): void {
 	book.link = undefined
 	book.start = undefined
 	book.is_wanted = () => false
-	book.has_produced = false
 }
 
 const run_board_sound_prepare_book = {
-	RECYCLE_BYTES,
 	SILENCE_MS,
 	ask,
 	can_prepare,

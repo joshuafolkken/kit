@@ -1,5 +1,4 @@
 import { setImmediate as turn } from 'node:timers/promises'
-import { getHeapStatistics } from 'node:v8'
 import { run_board_sound_beat } from './run-board-sound-beat'
 import { run_board_sound_prepare, type Prepared } from './run-board-sound-prepare'
 import { run_board_sound_prepare_ask } from './run-board-sound-prepare-ask'
@@ -16,9 +15,8 @@ import type { Theme } from './run-board-theme-defs'
 // is never prepared — taking the asks between jobs: a job is one synchronous production, so the one in
 // flight finishes before an asked one starts (`run-board-sound-prepare-queue.ts`). It tells the board each
 // job's start, each sound it renders and the job's end, done or failed
-// (`run-board-sound-prepare-book.ts`); once its queue is empty it says it is idle and what it holds,
-// and waits with no timer running: the board keeps it, recycles it or closes it, and its asks on their
-// way arrive and are worked. Only the board's close ends it, so no ask is lost.
+// (`run-board-sound-prepare-book.ts`); once its queue is empty it says it is idle and waits with no
+// timer running: the board keeps it or closes it, and its asks on their way arrive and are worked. Only the board's close ends it, so no ask is lost.
 
 const { is_idle, queue_of, request, settle, take } = run_board_sound_prepare_queue
 const { is_theme } = run_board_sound_prepare
@@ -90,8 +88,7 @@ function produced(loop: Loop, job: Job): void {
 	}
 }
 
-// The asks the board posted while the thread loaded — a recycled thread's successor's among them —
-// taken before the first job, in their order.
+// The asks the board posted while the thread loaded, taken before the first job, in their order.
 function drained(loop: Loop): void {
 	const waiting = loop.port.receive?.()
 
@@ -100,18 +97,9 @@ function drained(loop: Loop): void {
 	drained(loop)
 }
 
-// What the thread holds as it idles: its heap's physical pages and its external memory — what stays
-// resident after a render, which V8 does not give back while the thread waits — so the board recycles a
-// thread its renders left large (`run-board-sound-prepare-book.ts` → `RECYCLE_BYTES`).
-function held_bytes(): number {
-	const { total_physical_size, external_memory } = getHeapStatistics()
-
-	return total_physical_size + external_memory
-}
-
-// The board's next message waited for, the board told the thread is idle and what it holds.
+// The board's next message waited for, the board told the thread is idle.
 async function idled(loop: Loop): Promise<void> {
-	loop.port.postMessage({ idle: true, held_bytes: held_bytes() })
+	loop.port.postMessage({ idle: true })
 	await new Promise<void>((resolve) => {
 		loop.wake = resolve
 	})

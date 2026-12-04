@@ -92,63 +92,39 @@ afterEach(() => {
 	book.reset()
 })
 
-// A preparer started by an ask, which it answered, then idle holding `bytes`; every preparer started
-// kept in the list returned.
-function swept(bytes: number): Array<FakeLink> {
+// A preparer started by an ask, which it rendered and answered, then idle; every preparer started kept
+// in the list returned.
+function swept(): Array<FakeLink> {
 	const links = offered_each()
 
 	book.want(() => true)
 	void book.ask('isac')
 	book.heard(nth(links, 0), { id: 'isac', event: 'start' })
+	book.heard(nth(links, 0), { rendered: true })
 	book.heard(nth(links, 0), { id: 'isac', event: 'done' })
-	book.heard(nth(links, 0), { idle: true, held_bytes: bytes })
+	book.heard(nth(links, 0), { idle: true })
 
 	return links
 }
 
-const OVER = book.RECYCLE_BYTES + 1
-
-// The sweep's preparer idles holding more than the cap: it is closed and a fresh one started at once;
-// the closed one's late idle and its end leave the fresh one be, which answers the asks after.
-describe('run_board_sound_prepare_book — a preparer recycled at its idle', () => {
-	it('closes it once and starts one fresh, which answers the next ask and is kept', async () => {
-		const links = swept(OVER)
+// The sweep's preparer, having rendered, idles: the board wants sounds, so it is kept and answers the
+// next ask with no fresh thread started, until the board closes it as it leaves.
+describe('run_board_sound_prepare_book — a preparer kept at its idle', () => {
+	it('answers the next ask itself, no fresh thread started', async () => {
+		const links = swept()
 		const answer = book.ask('rk800')
 
-		book.heard(nth(links, 0), { idle: true, held_bytes: OVER })
-		book.gone(nth(links, 0))
-		expect([links.length, nth(links, 0).closes, nth(links, 1).closes]).toStrictEqual([2, 1, 0])
-		expect(nth(links, 1).posted).toStrictEqual([{ id: 'rk800', theme: 'rk800' }])
-		answered(nth(links, 1), 'rk800')
+		expect(nth(links, 0).posted).toContainEqual({ id: 'rk800', theme: 'rk800' })
+		answered(nth(links, 0), 'rk800')
 
 		await expect(answer).resolves.toBe('ready')
-		expect([links.length, nth(links, 1).closes, book.is_empty()]).toStrictEqual([2, 0, false])
+		expect([links.length, nth(links, 0).closes, book.is_empty()]).toStrictEqual([1, 0, false])
 	})
 
-	// No recycle loop: a fresh preparer replaced would be no smaller.
-	it('keeps the fresh one, which produced nothing, though it idles over the cap', () => {
-		const links = swept(OVER)
+	it('stays kept through idles until the board closes it as it leaves', () => {
+		const links = swept()
 
-		book.heard(nth(links, 1), { idle: true, held_bytes: OVER })
-		book.heard(nth(links, 1), { idle: true, held_bytes: OVER })
-
-		expect([links.length, nth(links, 0).closes, nth(links, 1).closes]).toStrictEqual([2, 1, 0])
-	})
-
-	it('recycles the fresh one once it has rendered, then keeps its fresh successor', () => {
-		const links = swept(OVER)
-
-		book.heard(nth(links, 1), { rendered: true })
-		book.heard(nth(links, 1), { idle: true, held_bytes: OVER })
-		book.heard(nth(links, 2), { idle: true, held_bytes: OVER })
-
-		expect([links.length, nth(links, 1).closes, nth(links, 2).closes]).toStrictEqual([3, 1, 0])
-	})
-
-	it('keeps one idle under the cap until the board closes it as it leaves', () => {
-		const links = swept(book.RECYCLE_BYTES)
-
-		book.heard(nth(links, 0), { idle: true, held_bytes: book.RECYCLE_BYTES })
+		book.heard(nth(links, 0), { idle: true })
 		expect([links.length, nth(links, 0).closes]).toStrictEqual([1, 0])
 		book.close()
 

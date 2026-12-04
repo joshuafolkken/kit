@@ -151,7 +151,7 @@ describe('run_board_sound_prepare_book — no silence deadline', () => {
 		void book.ask('rk800')
 		book.heard(nth(links, 0), { theme: 'rk800', event: 'start' })
 		book.heard(nth(links, 0), { theme: 'rk800', event: 'done' })
-		book.heard(nth(links, 0), { idle: true, held_bytes: 1 })
+		book.heard(nth(links, 0), { idle: true })
 		book.heard(nth(links, 0), { rendered: true })
 
 		expect([running(deadlines), nth(links, 0).closes]).toStrictEqual([[], 0])

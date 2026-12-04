@@ -1,4 +1,5 @@
 import type { Palette } from './run-board-sound-score'
+import type { Samples } from './run-board-sound-shape'
 import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 import { run_board_sound_wav } from './run-board-sound-wav'
 
@@ -47,7 +48,7 @@ function total(lengths: ReadonlyArray<number>): number {
 }
 
 // The runs of samples as 64-bit floats: their count, each one's length, then each run in turn.
-function encoded(runs: ReadonlyArray<ReadonlyArray<number>>): Uint8Array {
+function encoded(runs: ReadonlyArray<Samples>): Uint8Array {
 	const lengths = runs.map((run) => run.length)
 	const values = new Float64Array(1 + runs.length + total(lengths))
 	let at = 1 + runs.length
@@ -93,15 +94,6 @@ function decoded(bytes: Uint8Array, count: number): Array<Float64Array> | undefi
 	return runs_of(values.subarray(1 + count), lengths)
 }
 
-// A run's floats as the plain numbers a sound's samples are.
-function numbers_of(run: Float64Array): Array<number> {
-	const numbers = Array.from<number>({ length: run.length })
-
-	for (const [index, value] of run.entries()) numbers[index] = value
-
-	return numbers
-}
-
 // Every sound synthesized and kept, their samples encoded for the store.
 function synthesized(sounds: ReadonlyArray<Sound>): Uint8Array {
 	for (const sound of sounds) kept(sound)
@@ -109,8 +101,8 @@ function synthesized(sounds: ReadonlyArray<Sound>): Uint8Array {
 	return encoded(sounds.map((sound) => sound_samples(sound)))
 }
 
-// Every sound kept with its samples read back — taken out of the bytes as a track first places them —
-// and synthesized where the bytes do not hold them.
+// Every sound kept with its samples read back — each a view of the bytes, its sound's samples as they
+// are (joshuafolkken/kit#9402) — and synthesized where the bytes do not hold them.
 function restored(sounds: ReadonlyArray<Sound>, bytes: Uint8Array): void {
 	if (sounds.every((sound) => is_kept(sound))) return
 	const runs = decoded(bytes, sounds.length)
@@ -118,7 +110,7 @@ function restored(sounds: ReadonlyArray<Sound>, bytes: Uint8Array): void {
 	for (const [index, sound] of sounds.entries()) {
 		const run = runs?.[index]
 
-		kept(sound, run && (() => numbers_of(run)))
+		kept(sound, run && (() => run))
 	}
 }
 
