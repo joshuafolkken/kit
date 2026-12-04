@@ -1,59 +1,34 @@
-import type { PartAsk } from './run-board-sound-prepare-book'
+import { run_board_sound_prepare_ask, type Ask } from './run-board-sound-prepare-ask'
 
-// The sound preparer's queue (`run-board-sound-prepare-loop.ts`): each theme waiting at most once, with
-// the parts asked of it, and at most one job in flight. A theme asked for again moves to the front of
-// the waiting ones — the one the board shows now goes next — its new parts added; one in flight is left
-// to finish, and an ask for it carrying no part it is producing starts nothing. Parts asked of a theme
-// in flight wait behind it as a job of their own, so one production of a theme runs at a time.
+// The sound preparer's queue (`run-board-sound-prepare-loop.ts`): each ask waiting at most once, by its
+// id, and at most one job in flight. A single sound an effect waits on — a part, an event's — goes
+// before every theme, behind the single ones asked before it; a theme asked for again goes to the front
+// of the themes — the one the board shows now goes next. One in flight is left to
+// finish, and an ask for it starts nothing, so each sound is produced once at a time.
 
-interface Job {
-	theme: string
-	parts: Array<PartAsk>
-}
+type Job = Ask
 
 interface PrepareQueue {
 	waiting: Array<Job>
 	in_flight: Job | undefined
 }
 
-function queue_of(themes: ReadonlyArray<string>): PrepareQueue {
-	return {
-		waiting: [...new Set(themes)].map((theme) => ({ theme, parts: [] })),
-		in_flight: undefined,
-	}
+const { is_single, theme_ask } = run_board_sound_prepare_ask
+
+// A queue holding `themes` waiting, none by default: a thread starts with the board's asks alone.
+function queue_of(themes: ReadonlyArray<string> = []): PrepareQueue {
+	return { waiting: [...new Set(themes)].map((theme) => theme_ask(theme)), in_flight: undefined }
 }
 
-function is_same(left: PartAsk, right: PartAsk): boolean {
-	return left[0] === right[0] && left[1] === right[1]
-}
+// `job` asked for: behind the single sounds waiting and before the themes, unless it is in flight.
+function request(queue: PrepareQueue, job: Job): void {
+	if (queue.in_flight?.id === job.id) return
+	const others = queue.waiting.filter((each) => each.id !== job.id)
 
-// `parts` less those `job` holds.
-function new_parts(job: Job | undefined, parts: ReadonlyArray<PartAsk>): Array<PartAsk> {
-	return parts.filter((part) => !(job?.parts.some((held) => is_same(held, part)) ?? false))
-}
-
-// The job in flight where it is `theme`'s.
-function flying_job(queue: PrepareQueue, theme: string): Job | undefined {
-	return queue.in_flight?.theme === theme ? queue.in_flight : undefined
-}
-
-// The job `theme` waits as, with `parts` added.
-function joined(queue: PrepareQueue, theme: string, parts: ReadonlyArray<PartAsk>): Job {
-	const waiting = queue.waiting.find((job) => job.theme === theme)
-
-	return { theme, parts: [...(waiting?.parts ?? []), ...new_parts(waiting, parts)] }
-}
-
-// `theme` asked for, with `parts`: to the front of the waiting ones, unless it is in flight and asks
-// for no part beyond those it is producing.
-function request(queue: PrepareQueue, theme: string, parts: ReadonlyArray<PartAsk> = []): void {
-	const flying = flying_job(queue, theme)
-	const asked = new_parts(flying, parts)
-
-	if (flying !== undefined && asked.length === 0) return
 	queue.waiting = [
-		joined(queue, theme, asked),
-		...queue.waiting.filter((job) => job.theme !== theme),
+		...others.filter((each) => is_single(each)),
+		job,
+		...others.filter((each) => !is_single(each)),
 	]
 }
 

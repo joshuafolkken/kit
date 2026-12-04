@@ -1,8 +1,9 @@
 import type { KeyTaker } from './run-board-keys'
 import { run_board_repaint, type Repaint } from './run-board-repaint'
-import type { EventKind } from './run-board-sound-typing'
+import type { EventKind, TypingSound } from './run-board-sound-typing'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 import { run_board_theme_events, type BoardEvent, type Lasts } from './run-board-theme-events'
+import type { HeldEvent } from './run-board-theme-held'
 import { run_board_theme_host_frame } from './run-board-theme-host-frame'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type {
@@ -14,7 +15,6 @@ import type {
 	ThemeTimeline,
 } from './run-board-theme-host-types'
 import { run_board_theme_sound, type OpeningSound } from './run-board-theme-sound'
-import type { TypingLine } from './run-board-type-rows'
 
 // A live board's theme run (joshuafolkken/kit#8917): what lasts across its redraws while the theme host
 // draws it — the theme chosen (demo mode may switch it), the moment its ticks count from, the events on
@@ -89,6 +89,10 @@ interface ThemeRun {
 	// read from, and the last part sounded (`run-board-theme-notice-sound.ts`).
 	event_starts?: EventStarts
 	part_sounded?: PlayingPart
+	// The events held until their sounds exist, and how the board waits on a sound
+	// (`run-board-theme-held.ts`); none on a board where nothing waits.
+	held?: Array<HeldEvent>
+	waits?: Pick<TypingSound, 'wait_event' | 'wait_part'> | undefined
 	// Counts the switches of what the board shows — demo mode entered or left, a work picked — so the
 	// second drawing the old look ends and the board is redrawn in the new one at once; the board's own
 	// repaint, which its keys ask too (`run-board-repaint.ts`).
@@ -144,8 +148,12 @@ function origin_of(run: ThemeRun, now_ms: number): number {
 	return run.origin_ms
 }
 
+// The run's tick at `at_ms`, never before its first: the origin is fixed by whichever caller asks first
+// — a key, the second's observe, at the moment itself — while the theme layer draws its frame the
+// sound's delay behind that moment (joshuafolkken/kit#9399), so a moment before the origin is tick 0. A
+// theme picks from its lists by the tick (`run-board-theme-host-grid.ts` → `pick`).
 function tick_at(run: ThemeRun, at_ms: number): number {
-	return run_board_theme_events.tick_of(at_ms, origin_of(run, at_ms))
+	return Math.max(0, run_board_theme_events.tick_of(at_ms, origin_of(run, at_ms)))
 }
 
 // The first boundary of the run's ticks after `now_ms`.
@@ -157,13 +165,6 @@ function next_tick_ms(run: ThemeRun, now_ms: number): number {
 
 function lasts_of(run: ThemeRun): Lasts {
 	return run.built?.module.lasts ?? NO_LASTS
-}
-
-// The events the rows newly typing start, on the run's timeline.
-function observe(run: ThemeRun, lines: ReadonlyArray<TypingLine>, now_ms: number): void {
-	const origin = origin_of(run, now_ms)
-
-	run.events = run_board_theme_events.observed(run.events, lines, origin, lasts_of(run))
 }
 
 // The timeline drawn at `tick`: demo mode's keys', else the board's events'.
@@ -196,6 +197,32 @@ function free_keys(run: ThemeRun): void {
 function play_part(run: ThemeRun, name: PartName, at_ms: number, is_once = false): void {
 	run.part = { name, start_ms: at_ms, ...(is_once && { is_once }) }
 	run.sound_ms = undefined
+}
+
+async function played_after(
+	waiting: Promise<unknown>,
+	run: ThemeRun,
+	name: PartName,
+	now: () => number,
+): Promise<void> {
+	await waiting
+	play_part(run, name, now())
+}
+
+// `name`, `ms` long, played as its sound is ready to start with it (`run-board-sound-wait.ts`): at once
+// where nothing waits — the same turn, as `play_part` — else once the wait settles, at most its cap.
+function play_ready(
+	run: ThemeRun,
+	name: PartName,
+	ms: number,
+	now: () => number,
+): Promise<void> | undefined {
+	const waiting = run.waits?.wait_part?.(name, ms)
+
+	if (waiting !== undefined) return played_after(waiting, run, name, now)
+	play_part(run, name, now())
+
+	return undefined
 }
 
 // The part over: the keys the launch's opening took are given back (demo mode keeps its own).
@@ -274,11 +301,12 @@ const run_board_theme_run = {
 	is_own_level,
 	is_passing,
 	is_value,
+	lasts_of,
 	leave_demo,
 	next_tick_ms,
-	observe,
 	part_ms,
 	play_part,
+	play_ready,
 	run_of,
 	settle,
 	switched,

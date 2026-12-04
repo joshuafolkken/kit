@@ -7,14 +7,16 @@ import { describe, expect, it } from 'vitest'
 import { run_board_sound_name } from './run-board-sound-name'
 import { run_board_sound_prepare_thread } from './run-board-sound-prepare-thread'
 import { run_board_sound_wav } from './run-board-sound-wav'
-import { run_board_theme_defs } from './run-board-theme-defs'
+import type { Theme } from './run-board-theme-defs'
 
-// The preparer on a real thread over a scratch store: a sweep of an empty store renders every theme's
-// first showing and is closed once idle; a sweep of the full store renders nothing on any theme, and
-// the thread ends as it is closed — no thread left running.
+// The preparer on a real thread over a scratch store: asked for themes on an empty store it renders
+// their first showings — those alone, no sweep — and is closed once idle; asked again on the full store
+// it renders nothing, and the thread ends as it is closed — no thread left running.
 
 const create_directory = temporary_directory()
-const { THEMES } = run_board_theme_defs
+// Asked in this order; the theme asked last goes first, so rk800 is produced first.
+const ASKED: ReadonlyArray<Theme> = ['skynet', 'rk800']
+const PRODUCED = ASKED.toReversed()
 // The thread starts tsx and renders every theme, rk800 the longest, on a loaded machine too.
 const SWEEP_MS = 120_000
 
@@ -25,15 +27,18 @@ interface Swept {
 
 const PREFIX = 'josh-preparer-'
 
-// The preparer's thread started on the store under `config`, rk800 first.
+// The preparer's thread started on the store under `config`, asked for each of `ASKED`, rk800 first.
 function started(config: string): Worker {
 	const launch = thread_entry.launch_of(run_board_sound_prepare_thread.WORKER_SCRIPT, false, [])
-
-	return new Worker(launch.url, {
+	const worker = new Worker(launch.url, {
 		execArgv: launch.exec_argv,
-		workerData: { first: ['rk800'], digest: run_board_sound_wav.digest() },
+		workerData: { digest: run_board_sound_wav.digest() },
 		env: { ...process.env, CLAUDE_CONFIG_DIR: config },
 	})
+
+	for (const theme of ASKED) worker.postMessage({ id: theme, theme })
+
+	return worker
 }
 
 // One sweep of the store under `config`, the thread closed as it says it is idle.
@@ -122,9 +127,9 @@ describe('the sound preparer thread', () => {
 			const files = readdirSync(`${config}/josh/sounds`).length
 			const full = await swept(config)
 
-			expect(empty.renders.size).toBe(THEMES.length)
+			expect([...empty.renders.keys()]).toStrictEqual(PRODUCED)
 			expect(total(empty.renders)).toBeGreaterThan(0)
-			expect(full.renders.size).toBe(THEMES.length)
+			expect([...full.renders.keys()]).toStrictEqual(PRODUCED)
 			expect(total(full.renders)).toBe(0)
 			expect(readdirSync(`${config}/josh/sounds`)).toHaveLength(files)
 			expect([empty.exit_code, full.exit_code]).toStrictEqual([0, 0])

@@ -51,12 +51,12 @@ afterEach(() => {
 })
 
 describe('run_board_cli_prepared.prepared', () => {
-	it('offers a preparer to a terminal’s live board on the process’s ports, its theme first', () => {
+	it('offers a preparer to a terminal’s live board on the process’s ports', () => {
 		const ports = vi.spyOn(run_board_sound_prepare_thread, 'prepared_ports')
 
 		run_board_cli_prepared.prepared(EXITS, live_ports(), LOOK)
 
-		expect(ports.mock.calls[0]?.[1].first[0]).toBe(LOOK.theme)
+		expect(ports).toHaveBeenCalledTimes(1)
 		expect(book.can_prepare()).toBe(true)
 	})
 

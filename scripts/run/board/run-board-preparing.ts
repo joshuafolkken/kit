@@ -17,9 +17,14 @@ const WORDS = '♪ preparing sound…'
 // which its worker's start and first read hold; the first frame's full write clears it. Its mark is one
 // no icon set draws, so the board's restyle leaves it as it is.
 const LOADING = '◇ reading the board…'
+// A showing whose preparation failed — its store not writable, its preparer failed, gone or silent
+// (`run-board-sound-prepare-book.ts`): the same box says so for `FAILURE_SHOWN_MS`, then goes; the
+// theme stays silent until it is shown again.
+const FAILED = '♪ sound not prepared'
+const FAILURE_SHOWN_MS = 5000
 const PAD = '  '
-// One width for both, so the sound's box drawn over the loading one leaves none of it behind.
-const INNER_WIDTH = Math.max(WORDS.length, LOADING.length) + PAD.length + PAD.length
+// One width for all, so a box drawn over another leaves none of it behind.
+const INNER_WIDTH = Math.max(WORDS.length, LOADING.length, FAILED.length) + PAD.length + PAD.length
 // The box's sides, one cell each side of the words.
 const SIDES = '││'
 const BOX_WIDTH = INNER_WIDTH + SIDES.length
@@ -115,20 +120,49 @@ function written(mark: MarkState | undefined): void {
 	mark.drawn = false
 }
 
-// The mark over the frame while `is_preparing` says a render is due at its moment; nothing otherwise.
-// It has no motion of its own: the frame after the render is the next one the other layers wake for.
-function layer(mark: MarkState, is_preparing: (at_ms: number) => boolean): Layer {
+// A failed preparation the box tells of, from the first frame that draws it.
+interface Failure {
+	from_ms: number | undefined
+}
+
+// The failure that frames tell of now, none where there is none.
+type Failed = () => Failure | undefined
+
+// The words the frame at `at_ms` tells of `failure` in: for `FAILURE_SHOWN_MS` from the first frame
+// that does; none after, or with no failure.
+function told_words(failure: Failure | undefined, at_ms: number): string | undefined {
+	if (failure === undefined) return undefined
+	failure.from_ms ??= at_ms
+
+	return at_ms < failure.from_ms + FAILURE_SHOWN_MS ? FAILED : undefined
+}
+
+// The moment the box telling of `failure` goes, so a frame is drawn without it then; none otherwise.
+function told_until(failure: Failure | undefined, now_ms: number): number {
+	const until_ms = (failure?.from_ms ?? -Infinity) + FAILURE_SHOWN_MS
+
+	return now_ms < until_ms ? until_ms : Infinity
+}
+
+// The mark over the frame while `is_preparing` says a render is due at its moment, else the failure
+// `failed` tells of, for its time; nothing otherwise. The mark has no motion of its own: the frame
+// after the render is the next one the other layers wake for.
+function layer(mark: MarkState, is_preparing: (at_ms: number) => boolean, failed?: Failed): Layer {
 	return {
 		is_decor: false,
-		next_change_ms: () => Infinity,
+		next_change_ms: (now_ms) => told_until(failed?.(), now_ms),
 		draw: (canvas, at_ms) => {
 			mark.drawn = is_preparing(at_ms)
-			if (mark.drawn) run_board_cells_ansi.paint(canvas, text_of(canvas))
+			const words = mark.drawn ? WORDS : told_words(failed?.(), at_ms)
+
+			if (words !== undefined) run_board_cells_ansi.paint(canvas, text_of(canvas, words))
 		},
 	}
 }
 
 const run_board_preparing = {
+	FAILED,
+	FAILURE_SHOWN_MS,
 	LOADING,
 	NO_ROOM,
 	WORDS,
@@ -142,4 +176,4 @@ const run_board_preparing = {
 }
 
 export { run_board_preparing }
-export type { MarkState }
+export type { Failed, Failure, MarkState }

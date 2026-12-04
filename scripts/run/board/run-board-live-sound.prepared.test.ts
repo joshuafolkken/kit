@@ -8,9 +8,9 @@ import type { TypingSound } from './run-board-sound-typing'
 
 // The start after a new build, where a preparer renders the theme's sounds (design F, F1): the loading
 // box stays — no preparing box is written — while the start waits for the preparer, its thread free,
-// and no longer than `READY_WAIT_MS`; past that the board starts.
+// until it answers (`run-board-live-sound.wait.test.ts`).
 
-const { READY_WAIT_MS, ready } = run_board_live_sound
+const { ready } = run_board_live_sound
 const SOUND_OFF: KeyReading = { folded: undefined, sound: () => false }
 
 interface Start {
@@ -70,34 +70,20 @@ afterEach(() => {
 })
 
 describe('run_board_live_sound.ready — a start whose sounds a preparer renders', () => {
-	it('waits no longer than the cap, under the loading box, then starts', async () => {
-		run_board_sound_prepare_book.offer(() => ({ post: () => undefined, close: () => undefined }))
-		const start = waiting_start()
-		const sleep = vi.fn(async () => {
-			await turn()
-		})
-		const { board, writes } = board_of(start.trill, sleep)
-
-		await ready(board, SOUND_OFF, undefined)
-
-		expect(sleep).toHaveBeenCalledWith(READY_WAIT_MS)
-		expect(start.warm_theme).toHaveBeenCalledTimes(1)
-		expect(writes.join('')).not.toContain(run_board_preparing.WORDS)
-	})
-
-	it('starts as soon as the preparer answers, inside the cap', async () => {
+	it('starts as soon as the preparer answers, under the loading box', async () => {
 		run_board_sound_prepare_book.offer(() => ({ post: () => undefined, close: () => undefined }))
 		const start = waiting_start()
 		const never = vi.fn(async () => {
 			await new Promise<void>(() => undefined)
 		})
-		const { board } = board_of(start.trill, never)
+		const { board, writes } = board_of(start.trill, never)
 		const started = ready(board, SOUND_OFF, undefined)
 
 		start.answer()
 		await started
 
 		expect(start.warm_theme).toHaveBeenCalledTimes(1)
+		expect(writes.join('')).not.toContain(run_board_preparing.WORDS)
 	})
 
 	it('writes the preparing box and renders on its thread where no preparer is offered', async () => {
