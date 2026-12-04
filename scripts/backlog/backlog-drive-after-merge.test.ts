@@ -3,6 +3,7 @@ import { issue_read } from '#scripts/issue/issue-read'
 import { josh_command } from '#scripts/josh/josh-run'
 import { telegram_notify } from '#scripts/notify/telegram-notify'
 import type { MergeResult } from '#scripts/run/merge/run-merge-cli'
+import { run_park_body } from '#scripts/run/park/run-park-body'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { backlog_drive_after_merge, type ParkPorts } from './backlog-drive-after-merge'
 import { backlog_drive_named } from './backlog-drive-named'
@@ -194,17 +195,27 @@ describe('backlog_drive_after_merge — a park left to a person', () => {
 function complex_shape_park(pick: string): string {
 	const options = ['1. The simplest shape', '2. A fallback path'].flatMap((title) => [
 		title,
-		'   - 層: B',
+		'   - 層: C',
 		'   - 必要な権限: owner コメント',
 	])
 
 	return ['### 選択肢', ...options, '', '### 推奨', pick].join('\n')
 }
 
-// A `complex-shape` stop (`issue-human-stops.ts`) writes every shape as tier B needing the owner's
-// comment (`backlogrun-park.md` → "A park left for a person"), so the driver takes none of them.
+// A `complex-shape` stop (`issue-human-stops.ts`) writes every shape as tier C needing the owner's
+// comment (`backlogrun-park.md` → "A park left for a person"), so neither the driver nor a parent's
+// `backlog:triage --adopt` takes any of them.
+const SIMPLEST_PICK = '1 the simplest shape'
+
 describe('backlog_drive_after_merge — a complex-shape park', () => {
-	it.each(['1 the simplest shape', '推奨なし the owner weighs the shapes'])(
+	it('offers the parent no option to adopt, its recommendation included', () => {
+		const body = complex_shape_park(SIMPLEST_PICK)
+
+		expect(run_park_body.adoptable_pick(body)).toBeUndefined()
+		expect(run_park_body.adopt_problem(body, 1)).toContain('is tier C')
+	})
+
+	it.each([SIMPLEST_PICK, '推奨なし the owner weighs the shapes'])(
 		'leaves it to the owner (%s)',
 		async (pick) => {
 			const { ports, runs } = recorded([complex_shape_park(pick)])
