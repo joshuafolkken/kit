@@ -66,25 +66,44 @@ async function read(store_name: string, key: string): Promise<unknown> {
 	return value
 }
 
-// `files` stored as an earlier page left them, each last used `age_days` ago, its bytes or none.
-async function seeded(
-	files: ReadonlyArray<[string, number, Uint8Array | undefined]>,
-): Promise<void> {
+// The database created by a page, then `write` run in one transaction over it.
+async function stored(write: (transaction: IDBTransaction) => void): Promise<void> {
 	const store = await page()
 
 	store.prune()
 	const database = await raw()
 	const transaction = database.transaction([USES, SOUNDS], 'readwrite')
 
-	for (const [file, age_days, wav] of files) {
-		transaction.objectStore(USES).put(Date.now() - age_days * MS_PER_DAY, file)
-		if (wav !== undefined) transaction.objectStore(SOUNDS).put(wav, file)
-	}
-
+	write(transaction)
 	await new Promise((resolve) => {
 		transaction.addEventListener('complete', resolve)
 	})
 	database.close()
+}
+
+function days_ago(age_days: number): number {
+	return Date.now() - age_days * MS_PER_DAY
+}
+
+// `files` stored as an earlier page left them, each last used `age_days` ago, its bytes or none.
+async function seeded(
+	files: ReadonlyArray<[string, number, Uint8Array | undefined]>,
+): Promise<void> {
+	await stored((transaction) => {
+		for (const [file, age_days, wav] of files) {
+			const use = { used_ms: days_ago(age_days), bytes: wav?.byteLength ?? 0 }
+
+			transaction.objectStore(USES).put(use, file)
+			if (wav !== undefined) transaction.objectStore(SOUNDS).put(wav, file)
+		}
+	})
+}
+
+// The last use the index records of `file`.
+async function used_ms_of(file: string): Promise<unknown> {
+	const use = await read(USES, file)
+
+	return typeof use === 'object' && use !== null ? Reflect.get(use, 'used_ms') : undefined
 }
 
 // Lets the store's own asynchronous writes and reads finish.
@@ -117,7 +136,10 @@ describe('run_board_web_sound_store across pages', () => {
 		await drained()
 
 		expect([...((await read(SOUNDS, FILE)) as Uint8Array)]).toStrictEqual([...WAV])
-		expect(typeof (await read(USES, FILE))).toBe('number')
+		expect(await read(USES, FILE)).toStrictEqual({
+			used_ms: expect.any(Number),
+			bytes: WAV.byteLength,
+		})
 	})
 
 	it('records a reused sound’s last use, once a page', async () => {
@@ -129,7 +151,7 @@ describe('run_board_web_sound_store across pages', () => {
 		store.used(key)
 		await drained()
 
-		expect(Date.now() - ((await read(USES, FILE)) as number)).toBeLessThan(MS_PER_DAY)
+		expect(await used_ms_of(FILE)).toBeGreaterThan(days_ago(1))
 	})
 })
 
@@ -235,5 +257,55 @@ describe('run_board_web_sound_store.prune', () => {
 		expect(store.has(store.handle_of('', old_file))).toBe(false)
 		expect(await read(SOUNDS, old_file)).toBeUndefined()
 		expect(await read(USES, new_file)).toBeDefined()
+	})
+
+	it('ages out an entry an older bundle wrote with its last use alone', async () => {
+		await stored((transaction) => {
+			transaction.objectStore(USES).put(days_ago(45), FILE)
+			transaction.objectStore(SOUNDS).put(WAV, FILE)
+		})
+		const store = await page()
+
+		expect(store.has(store.handle_of('', FILE))).toBe(true)
+		store.prune()
+		await drained()
+
+		expect(await read(SOUNDS, FILE)).toBeUndefined()
+	})
+})
+
+// Five sounds of one size: one this page plays though an earlier page last used it weeks ago, one used
+// today, and three used days ago, the oldest last.
+const BUDGET_FILES = ['played', 'today', 'three', 'five', 'ten'].map(
+	(name) => `${name}-0123456789ab.wav`,
+)
+
+// Each budget file still stored after this page's prune within `max_bytes`.
+async function left_within(max_bytes: number): Promise<Array<boolean>> {
+	await seeded(BUDGET_FILES.map((file, index) => [file, [20, 0, 3, 5, 10][index] ?? 0, WAV]))
+	const store = await page()
+
+	store.used(store.handle_of('', BUDGET_FILES[0] ?? ''))
+	store.prune(Date.now(), max_bytes)
+	await drained()
+
+	return await Promise.all(
+		BUDGET_FILES.map(async (file) => (await read(SOUNDS, file)) !== undefined),
+	)
+}
+
+describe('run_board_web_sound_store.prune within a size budget', () => {
+	it('deletes the least recently used past the budget, keeping the played and the recent', async () => {
+		expect(await left_within(3 * WAV.byteLength)).toStrictEqual([true, true, true, false, false])
+	})
+
+	it('deletes nothing while the store is within the budget', async () => {
+		expect(await left_within(BUDGET_FILES.length * WAV.byteLength)).toStrictEqual([
+			true,
+			true,
+			true,
+			true,
+			true,
+		])
 	})
 })

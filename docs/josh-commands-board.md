@@ -230,7 +230,7 @@ A served board, and a board in a browser, render a showing's missing sounds on t
 
 The sounds every new row or progress length shares are kept in memory from a theme's first showing, and in the same store as one `<theme>-primed-<digest>.f64` entry of their samples.
 
-A live terminal board prunes the files no board has used for 30 days as it starts, then the least recently used past 256 MB, never one used within the last day — every running board touches the files it plays at least daily, so two boards on different builds never delete each other's; a served board prunes its browser's store by age the same way.
+A live terminal board prunes the files no board has used for 30 days as it starts, then the least recently used past 256 MB, never one used within the last day — every running board touches the files it plays at least daily, so two boards on different builds never delete each other's; a served board prunes its browser's store by age and size the same way, keeping the sounds its page uses.
 
 The 256 MB cap is judged among the first 5000 sound files a start looks at. A start also deletes a write's staging file (`.tmp`) left behind a day ago by a board that quit mid-write.
 
