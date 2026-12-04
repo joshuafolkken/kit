@@ -15,7 +15,6 @@ import type {
 	ThemeTimeline,
 } from './run-board-theme-host-types'
 import { run_board_theme_sound, type OpeningSound } from './run-board-theme-sound'
-import type { TypingLine } from './run-board-type-rows'
 
 // A live board's theme run (joshuafolkken/kit#8917): what lasts across its redraws while the theme host
 // draws it — the theme chosen (demo mode may switch it), the moment its ticks count from, the events on
@@ -168,13 +167,6 @@ function lasts_of(run: ThemeRun): Lasts {
 	return run.built?.module.lasts ?? NO_LASTS
 }
 
-// The events the rows newly typing start, on the run's timeline.
-function observe(run: ThemeRun, lines: ReadonlyArray<TypingLine>, now_ms: number): void {
-	const origin = origin_of(run, now_ms)
-
-	run.events = run_board_theme_events.observed(run.events, lines, origin, lasts_of(run))
-}
-
 // The timeline drawn at `tick`: demo mode's keys', else the board's events'.
 function timeline_at(run: ThemeRun, tick: number): ThemeTimeline {
 	return run.demo?.timeline ?? run_board_theme_events.timeline_at(run.events, tick)
@@ -312,7 +304,6 @@ const run_board_theme_run = {
 	lasts_of,
 	leave_demo,
 	next_tick_ms,
-	observe,
 	part_ms,
 	play_part,
 	play_ready,

@@ -40,10 +40,15 @@ function opening_tone(): string | undefined {
 	return run_board_sound_wav.cached_wav('fixture-opening', OPENING_TONE)
 }
 
-// The preparer's thread made to have rendered `theme` and its opening, outside the board's hold.
-function rendered_ahead(theme: Theme): void {
+// The preparer's thread made to have rendered `theme`'s first showing, outside the board's hold.
+function theme_rendered_ahead(theme: Theme): void {
 	run_board_sound_wav.withhold(() => false)
 	tone_of(theme)
+}
+
+// The preparer's thread made to have rendered `theme` and its opening, outside the board's hold.
+function rendered_ahead(theme: Theme): void {
+	theme_rendered_ahead(theme)
 	opening_tone()
 }
 
@@ -88,16 +93,21 @@ function answer(preparer: Preparer, theme: Theme, event: 'done' | 'fail'): void 
 	book.heard(preparer.link, { theme, event })
 }
 
+// The showings of a board that shows `theme.value`, not started.
+function shown(theme: { value: Theme }): Readied {
+	return run_board_sound_showing.readied(
+		() => theme.value,
+		{ theme: theme.value, warmed: undefined },
+		{ keys: KEYS },
+	)
+}
+
 // The showings of a board that shows `theme.value`, its start asking for `parts` — the opening.
 function started(
 	theme: { value: Theme },
 	parts: () => ReadonlyArray<PartAsk> = () => [OPENING],
 ): Readied {
-	const readied = run_board_sound_showing.readied(
-		() => theme.value,
-		{ theme: theme.value, warmed: undefined },
-		{ keys: KEYS },
-	)
+	const readied = shown(theme)
 
 	readied.start(parts)
 
@@ -127,10 +137,11 @@ const run_board_sound_showing_fixture = {
 	opening_tone,
 	rendered_ahead,
 	set_up,
+	shown,
 	started,
 	switch_,
 	tear_down,
-	tone_of,
+	theme_rendered_ahead,
 }
 
 export { run_board_sound_showing_fixture, type Preparer }

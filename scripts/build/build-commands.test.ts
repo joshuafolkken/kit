@@ -65,19 +65,24 @@ function bundle_of(script: string): string {
 
 const config_directory = temporary_directory()
 
-// The first move — a production's start, or a digest mismatch — the built preparer at `bundle` tells,
-// run as a thread on this code's sources digest over an empty store and asked for one theme — it
-// prepares nothing unasked; the thread is ended there.
-async function first_move(bundle: string): Promise<unknown> {
+const SKYNET_ASK = { id: 'skynet', theme: 'skynet' }
+
+// The first move — a production's start, a digest mismatch, or its idle — the built preparer at
+// `bundle` tells, run as a thread on this code's sources digest over an empty store and given `asks`
+// as it starts (one theme by default); the thread is ended there.
+async function first_move(
+	bundle: string,
+	asks: ReadonlyArray<unknown> = [SKYNET_ASK],
+): Promise<unknown> {
 	const worker = new Worker(pathToFileURL(bundle), {
 		workerData: { digest: run_board_sound_sources.digest() },
 		env: { ...process.env, CLAUDE_CONFIG_DIR: config_directory('josh-built-preparer-') },
 	})
 
-	worker.postMessage({ id: 'skynet', theme: 'skynet' })
+	for (const ask of asks) worker.postMessage(ask)
 	const move = await new Promise<unknown>((resolve, reject) => {
 		worker.on('message', (value: Record<string, unknown>) => {
-			if ('event' in value || 'mismatch' in value) resolve(value)
+			if ('event' in value || 'mismatch' in value || 'idle' in value) resolve(value)
 		})
 		worker.on('error', reject)
 	})
@@ -195,6 +200,13 @@ describe('the live board worker is pre-built', () => {
 		const first = await first_move(bundle_of(run_board_sound_prepare_thread.WORKER_SCRIPT))
 
 		expect(first).toMatchObject({ event: 'start' })
+	})
+
+	// No sweep: a thread asked nothing prepares nothing — its first move is its idle.
+	it('idles at once, preparing nothing, where the board asks nothing', async () => {
+		const first = await first_move(bundle_of(run_board_sound_prepare_thread.WORKER_SCRIPT), [])
+
+		expect(first).toMatchObject({ idle: true })
 	})
 
 	it('reads as bundled inside the build, and as source here', () => {

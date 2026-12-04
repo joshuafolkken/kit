@@ -14,7 +14,7 @@ import type { TypingLine } from './run-board-type-rows'
 // off, every sound stored, demo mode, whose real events sound nothing — is today's.
 
 const { WAIT_CAP_MS } = run_board_sound_prepare_ask
-const { added, event_of } = run_board_theme_events
+const { added } = run_board_theme_events
 
 // An event waiting to be added: until when at most, and whether its sound's ask is answered.
 interface HeldEvent {
@@ -34,13 +34,8 @@ function is_due(held: HeldEvent, now_ms: number): boolean {
 // The events the newly typing `lines` start that are neither on the timeline nor held, in start order.
 function fresh_of(run: ThemeRun, lines: ReadonlyArray<TypingLine>): Array<BoardEvent> {
 	const known = [...run.events, ...(run.held ?? []).map((held) => held.event)]
-	const seen = new Set(known.map((event) => event.key))
-	const origin = run.origin_ms ?? 0
 
-	return lines
-		.map((line) => event_of(line, origin))
-		.filter((event): event is BoardEvent => event !== undefined && !seen.has(event.key))
-		.toSorted((first, second) => first.start - second.start)
+	return run_board_theme_events.fresh_of(known, lines, run.origin_ms ?? 0)
 }
 
 // How many held events lead the queue due by `now_ms`: up to the first still waiting.

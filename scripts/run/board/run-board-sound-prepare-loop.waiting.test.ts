@@ -1,4 +1,5 @@
 import { setImmediate as turn } from 'node:timers/promises'
+import { MessageChannel, receiveMessageOnPort, type MessagePort } from 'node:worker_threads'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Prepared } from './run-board-sound-prepare'
@@ -82,6 +83,62 @@ describe('run_board_sound_prepare_loop.run — asks waiting as it starts', () =>
 		await running
 
 		expect(jobs).toStrictEqual(['rk800+', 'wopr+', 'magi'])
+	})
+})
+
+// Each move the loop told through `port`, as `<id>:<event>` or `idle`, up to its first idle.
+async function told_until_idle(
+	port: MessagePort,
+	told: Array<string> = [],
+): Promise<Array<string>> {
+	const waiting = receiveMessageOnPort(port)
+
+	if (waiting === undefined) {
+		await turn()
+
+		return await told_until_idle(port, told)
+	}
+
+	const message = waiting.message as Record<string, unknown>
+
+	if ('idle' in message) return [...told, 'idle']
+	if (!('event' in message)) return await told_until_idle(port, told)
+
+	return await told_until_idle(port, [
+		...told,
+		`${String(message['id'])}:${String(message['event'])}`,
+	])
+}
+
+// The loop on the thread's end of a real channel, as the worker wires it.
+function wired(port: MessagePort): LoopPort {
+	return {
+		on: (event, listener) => port.on(event, listener),
+		postMessage: (value) => {
+			port.postMessage(value)
+		},
+		receive: () => receiveMessageOnPort(port),
+	}
+}
+
+describe('run_board_sound_prepare_loop.run — asks waiting on a real MessagePort', () => {
+	it('works the asks posted before it listened before it first idles, in their order', async () => {
+		const { port1, port2 } = new MessageChannel()
+
+		for (const theme of ['magi', 'wopr']) port2.postMessage({ id: theme, theme })
+		const running = run_board_sound_prepare_loop.run(
+			wired(port1),
+			{ digest: DIGEST },
+			(theme): Prepared => ({ theme, renders: 0, cpu_ms: 0, wall_ms: 0 }),
+		)
+		const told = await told_until_idle(port2)
+
+		port2.postMessage({ close: true })
+		await running
+		port1.close()
+
+		// The theme asked last goes first among the themes (`run-board-sound-prepare-queue.ts`).
+		expect(told).toStrictEqual(['wopr:start', 'wopr:done', 'magi:start', 'magi:done', 'idle'])
 	})
 })
 

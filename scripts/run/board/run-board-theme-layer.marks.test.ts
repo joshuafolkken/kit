@@ -4,10 +4,10 @@ import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_row_key } from './run-board-row-key'
 import { run_board_spin } from './run-board-spin'
 import { run_board_spot } from './run-board-spot'
+import { run_board_theme_held } from './run-board-theme-held'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import { run_board_theme_layer } from './run-board-theme-layer'
 import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
-import { run_board_theme_run } from './run-board-theme-run'
 
 // joshuafolkken/kit#9191: on a clickable board the header's left column is a marked link, in the
 // columns drawn whole before the NOTICE row's key. The theme layer's other tests feed it rows with no
@@ -54,7 +54,7 @@ function typed_at(ticks: ReadonlyArray<number>): Array<string> {
 	const typing = keyed.map((line) => ({ ...line, start_ms: ORIGIN_MS }))
 	const prefix_columns = keyed[0]?.prefix_columns ?? 0
 
-	run_board_theme_run.observe(run, typing, ORIGIN_MS)
+	run_board_theme_held.observe(run, typing, ORIGIN_MS)
 
 	return ticks.map((tick) => {
 		const cells: Cells = base_canvas()

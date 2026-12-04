@@ -102,6 +102,37 @@ describe('run_board_live_sound.ready — the start waits on the preparer alone',
 	})
 })
 
+// The opening's ask's id, as the start posted it with its theme.
+const OPENING_ID = run_board_sound_prepare_ask.part_ask(THEME, OPENING).id
+
+// The preparer's start and end of the ask `id`.
+function produced(preparer: Preparer, id: string): void {
+	book.heard(preparer.link, { id, event: 'start' })
+	book.heard(preparer.link, { id, event: 'done' })
+}
+
+// A preparer idling with more than the recycle cap held, between the opening's answer and the theme's:
+// it is not recycled while the theme is outstanding, and the start ends on those two answers alone.
+describe('run_board_live_sound.ready — an idle past the recycle cap between the two answers', () => {
+	it('neither ends the start nor recycles the preparer; the theme’s answer ends it', async () => {
+		const preparer = offered()
+		const { ended } = start_of()
+
+		produced(preparer, OPENING_ID)
+		book.heard(preparer.link, { idle: true, held_bytes: book.RECYCLE_BYTES + 1 })
+		await turned()
+		expect([ended.value, preparer.closes, book.status_of(THEME)]).toStrictEqual([
+			false,
+			0,
+			'queued',
+		])
+		produced(preparer, THEME)
+		await turned()
+
+		expect(ended.value).toBe(true)
+	})
+})
+
 describe('run_board_live_sound.ready — the start’s opening', () => {
 	it('is asked with the theme, waited for, and played on the first start', async () => {
 		const preparer = offered()

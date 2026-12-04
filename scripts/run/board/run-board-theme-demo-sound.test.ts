@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { run_board_theme_demo_sound } from './run-board-theme-demo-sound'
+import { run_board_theme_held } from './run-board-theme-held'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import { run_board_theme_layer } from './run-board-theme-layer'
 import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
-import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
+import type { ThemeRun } from './run-board-theme-run'
 
 // joshuafolkken/kit#8917: demo mode's sound follows the demo's timeline — the trill on while its text
 // types — and the board's real events, which the screen does not show, sound nothing; the board's cue
@@ -100,7 +101,7 @@ function live_run(key: string): ThemeRun {
 	const line = { key, index: 14, row: 15, text: ROW_TEXT, prefix_columns: 0, start_ms: 0 }
 
 	run.demo = undefined
-	run_board_theme_run.observe(run, [line], 0)
+	run_board_theme_held.observe(run, [line], 0)
 
 	return run
 }

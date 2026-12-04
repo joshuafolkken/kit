@@ -123,9 +123,9 @@ describe('run_board_theme_run.play_ready — the ending at exit', () => {
 	it('starts at once, in the same turn, where nothing waits', () => {
 		const { run } = run_with(new Set())
 
-		run_board_theme_run.play_ready(run, 'ending', 900, () => ORIGIN_MS)
+		const played = run_board_theme_run.play_ready(run, 'ending', 900, () => ORIGIN_MS)
 
-		expect(run.part?.name).toBe('ending')
+		expect([played, run.part?.name]).toStrictEqual([undefined, 'ending'])
 	})
 })
 
@@ -136,14 +136,12 @@ describe('run_board_theme_held — nothing waits', () => {
 		line('now:p', ORIGIN_MS - 2 * TICK_MS, 'progress'),
 	]
 
-	it('adds each event as it arrives with its own start, as the board’s own observe does', () => {
+	it('adds each event as it arrives with its own start, as a board with no wait observes them', () => {
 		const run = run_board_theme_run.run_of('', () => undefined)
-		const today = run_board_theme_run.run_of('', () => undefined)
 
 		run_board_theme_held.observe(run, lines, ORIGIN_MS)
-		run_board_theme_run.observe(today, lines, ORIGIN_MS)
 
-		expect(run.events).toStrictEqual(today.events)
+		expect(run.events).toStrictEqual(run_board_theme_events.observed([], lines, ORIGIN_MS, {}))
 	})
 
 	it('asks nothing in demo mode, whose real events sound nothing', () => {
