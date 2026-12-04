@@ -1,0 +1,12 @@
+{
+	"reason": "Decision B (worker built at page load), the build-board-web sources test and the demo fixture's microtask answer add 14 code lines over the approved growth",
+	"date": "2026-12-04",
+	"growth": {
+		"scripts.code_lines": 542,
+		"rules.lines": 12,
+		"ai_cost.resident_bytes": 159,
+		"ai_cost.on_demand_bytes": 2553,
+		"prose.long_paragraphs": 4,
+		"prose.excess_bold": 4
+	}
+}

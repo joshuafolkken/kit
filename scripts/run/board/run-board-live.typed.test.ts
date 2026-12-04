@@ -4,7 +4,8 @@ import { run_board_fixture } from './run-board-fixture'
 import { run_board_live } from './run-board-live'
 import { run_board_sound_enter } from './run-board-sound-enter'
 import { run_board_sound_player } from './run-board-sound-player'
-import { run_board_sound_prepare_book, type Link } from './run-board-sound-prepare-book'
+import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
+import { run_board_sound_preparer_fixture } from './run-board-sound-preparer-fixture'
 import { run_board_sound_quiet } from './run-board-sound-quiet-fixture'
 import type { TypingSound } from './run-board-sound-typing'
 import { run_board_sound_wav } from './run-board-sound-wav'
@@ -52,26 +53,9 @@ function trill_with(
 	return { ...test, trill }
 }
 
-// A preparer that answers each ask made ready on a later turn.
-function answering(): void {
-	const link: Link = {
-		post: (message) => {
-			const { id } = message as { id: string }
-
-			setImmediate(() => {
-				run_board_sound_prepare_book.heard(link, { id, event: 'start' })
-				run_board_sound_prepare_book.heard(link, { id, event: 'done' })
-			})
-		},
-		close: () => undefined,
-	}
-
-	run_board_sound_prepare_book.offer(() => link)
-}
-
 // The trill of a board showing `shown`, its start answered by its preparer and made ready.
 async function started_trill(shown: () => 'wopr' | 'flux'): Promise<TypingSound | undefined> {
-	answering()
+	run_board_sound_preparer_fixture.answering()
 	const trill = run_board_live.trill_of(
 		{ typing_sound: heard().typing_sound },
 		{ folded: undefined },

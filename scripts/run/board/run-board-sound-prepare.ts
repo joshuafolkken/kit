@@ -60,15 +60,15 @@ function no_cpu_ms(): number {
 }
 
 // The ask of `theme` produced where the store lacks what it names, and what that took — the thread's
-// CPU read by `thread_cpu_ms`; throws where the store still lacks it after (a store that cannot be
+// CPU read by `read_cpu_ms`; throws where the store still lacks it after (a store that cannot be
 // written), so the board is told it failed.
 function prepared(
 	theme: Theme,
 	ask: Omit<Ask, 'id' | 'theme'> = {},
-	thread_cpu_ms: () => number = no_cpu_ms,
+	read_cpu_ms: () => number = no_cpu_ms,
 ): Prepared {
 	const renders = run_board_sound_wav.render_count()
-	const cpu_ms = thread_cpu_ms()
+	const cpu_ms = read_cpu_ms()
 	const started_ms = performance.now()
 
 	if (is_lacking(theme, ask)) {
@@ -79,7 +79,7 @@ function prepared(
 	return {
 		theme,
 		renders: run_board_sound_wav.render_count() - renders,
-		cpu_ms: thread_cpu_ms() - cpu_ms,
+		cpu_ms: read_cpu_ms() - cpu_ms,
 		wall_ms: performance.now() - started_ms,
 	}
 }

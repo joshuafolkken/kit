@@ -79,6 +79,25 @@ async function offered(): Promise<void> {
 	book.offer(() => started(modules))
 }
 
-const run_board_sound_preparer_fixture = { offered }
+// A preparer offered to the board's book that answers each ask made ready once the asking code yields —
+// on a microtask, so a board whose test sleep awaits no timer still hears it before its next frame —
+// rendering nothing: what the store lacks stays missing, and sounds nothing.
+function answering(): void {
+	const link: Link = {
+		post: (message) => {
+			const { id } = message as { id: string }
+
+			queueMicrotask(() => {
+				book.heard(link, { id, event: 'start' })
+				book.heard(link, { id, event: 'done' })
+			})
+		},
+		close: vi.fn<() => void>(),
+	}
+
+	book.offer(() => link)
+}
+
+const run_board_sound_preparer_fixture = { offered, answering }
 
 export { run_board_sound_preparer_fixture }

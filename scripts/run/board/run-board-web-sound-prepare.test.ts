@@ -131,12 +131,15 @@ describe('run_board_web_sound_prepare.offer', () => {
 		expect([unserved, book.can_prepare()]).toStrictEqual([false, false])
 	})
 
-	it('starts no worker until the board asks', () => {
+	it('starts the worker as the page loads; an ask after it starts no other', () => {
 		const construct = vi.fn(() => played().worker)
 
 		run_board_web_sound_prepare.offer(PAGE, construct)
+		const on_load = construct.mock.calls.length
 
-		expect(construct).not.toHaveBeenCalled()
+		void book.ask('wopr')
+
+		expect([on_load, construct.mock.calls.length]).toStrictEqual([1, 1])
 	})
 
 	it("gives the `?stats` box the worker's line", () => {
@@ -250,7 +253,7 @@ describe('run_board_web_sound_prepare — a worker that cannot serve', () => {
 		run_board_web_sound_prepare.offer(PAGE, construct)
 
 		expect([await book.ask('wopr'), await book.ask('wopr')]).toStrictEqual(['failed', 'failed'])
-		expect([book.can_prepare(), construct.mock.calls.length]).toStrictEqual([true, 2])
+		expect([book.can_prepare(), construct.mock.calls.length]).toStrictEqual([true, 3])
 	})
 
 	it('fails what a worker held whose script errs before its first message, the next ask starting another', async () => {

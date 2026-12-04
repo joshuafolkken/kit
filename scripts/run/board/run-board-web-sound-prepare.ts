@@ -6,9 +6,9 @@ import { run_board_sound_store } from './run-board-web-sound-store'
 
 // The served board's sound preparer in a browser, as a terminal's is a thread of its own
 // (`run-board-sound-prepare-thread.ts`): the worker bundle (`run-board-web-sound-worker.ts`) started as
-// a `Worker` by the board's first ask — a sound-on start asks for its theme and opening and waits for
-// the answer under the loading box (`run-board-sound-showing.ts` → `launched`) — or by a showing begun
-// (`run-board-sound-prepare-book.ts` → `ahead`). The board's book is the terminal's, so a theme's first
+// a `Worker` as the page loads (`offer`), and again by the next ask after one is dropped — a sound-on
+// start asks for its theme and opening and waits for the answer under the loading box
+// (`run-board-sound-showing.ts` → `launched`). The board's book is the terminal's, so a theme's first
 // showing, an event's and a part's sound wait and sound by the terminal's rules; the page's thread
 // synthesizes nothing (`run-board-sound-showing.ts` → `readied`), worker or none.
 //
@@ -194,7 +194,9 @@ function native(): Construct | undefined {
 
 // The page's preparer offered to the board's book where a worker bundle is served and the browser can
 // start a worker; none otherwise, and every ask fails: the page plays only what its store holds, and
-// synthesizes nothing. The `?stats` box is given its line either way.
+// synthesizes nothing. The `?stats` box is given its line either way. The worker starts as the page
+// loads (`book.ahead`), so a sound-on start fetches no worker script between the gesture and the first
+// frame (`.claude/skills/board-theme/serve-design.md` → "Start").
 function offer(page: PreparerPage, construct: Construct | undefined = native()): void {
 	told(page)
 	const url = page.worker_url
@@ -202,6 +204,7 @@ function offer(page: PreparerPage, construct: Construct | undefined = native()):
 	if (url === undefined || construct === undefined) return
 	counts.is_offered = true
 	book.offer(() => started(url, construct), timer)
+	book.ahead()
 }
 
 const run_board_web_sound_prepare = { offer, stats_line }

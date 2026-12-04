@@ -82,14 +82,18 @@ function is_whole(file: string): boolean {
 	return bytes.length > 0 && bytes.length % F64_BYTES === 0
 }
 
-// The thread started on the store in `sounds` and terminated as its first entry lands there, in the
-// middle of its first production; each production's moves it told.
+// The thread started on the store in `sounds` and terminated as an entry lands there once its first
+// production has started — in the middle of it; each production's moves it told. The cues the thread
+// makes before its first job (`run-board-sound-prepare-loop.ts` → `beating`) land earlier, and end
+// nothing.
 async function interrupted(config: string, sounds: string): Promise<Array<string>> {
 	mkdirSync(sounds, { recursive: true })
 	const worker = started(config)
 	const moves: Array<string> = []
 	const watcher = watch(sounds, (_kind, name) => {
-		if (name !== null && run_board_sound_name.is_cache_file(name)) void worker.terminate()
+		if (name !== null && moves.length > 0 && run_board_sound_name.is_cache_file(name)) {
+			void worker.terminate()
+		}
 	})
 
 	worker.on('message', (value: Record<string, unknown>) => {
