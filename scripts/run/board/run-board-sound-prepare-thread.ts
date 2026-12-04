@@ -3,7 +3,7 @@ import { Worker } from 'node:worker_threads'
 import { bundle_flag } from '#scripts/build/bundle-flag'
 import { launch_timing } from '#scripts/lane/launch-timing'
 import { thread_entry } from '#scripts/run/thread-entry'
-import { run_board_sound_prepare_book, type Link } from './run-board-sound-prepare-book'
+import { run_board_sound_prepare_book, type Link, type Timer } from './run-board-sound-prepare-book'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import type { BoardPorts } from './run-board-state'
 
@@ -124,6 +124,18 @@ function spawn({ first }: PrepareStart): Link {
 	return link
 }
 
+// The book's silence deadline (`run-board-sound-prepare-book.ts` → `watched`): it never holds the
+// board's process open.
+function let_go_timer(fire: () => void, ms: number): () => void {
+	const timer = setTimeout(fire, ms)
+
+	timer.unref()
+
+	return () => {
+		clearTimeout(timer)
+	}
+}
+
 // The ports of a board that prepares its sounds: a preparer offered to its first showings, and the
 // sweep started once the board's first round is handed over, so neither its first frame nor its
 // worker's first round waits on the thread's start.
@@ -131,10 +143,11 @@ function prepared_ports(
 	ports: BoardPorts,
 	start: PrepareStart,
 	spawned: Spawn = spawn,
+	timer: Timer = let_go_timer,
 ): BoardPorts {
 	const state = { is_swept: false }
 
-	run_board_sound_prepare_book.offer(() => spawned(start))
+	run_board_sound_prepare_book.offer(() => spawned(start), timer)
 
 	return {
 		...ports,
@@ -149,6 +162,6 @@ function prepared_ports(
 	}
 }
 
-const run_board_sound_prepare_thread = { WORKER_SCRIPT, listened, prepared_ports }
+const run_board_sound_prepare_thread = { WORKER_SCRIPT, let_go_timer, listened, prepared_ports }
 
 export { run_board_sound_prepare_thread }

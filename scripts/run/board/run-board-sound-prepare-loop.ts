@@ -13,9 +13,10 @@ import type { Theme } from './run-board-theme-defs'
 // the board shows first, producing what the store lacks (`run-board-sound-prepare.ts` → `prepared`),
 // and takes the board's asks between jobs — a job is one synchronous production, so the one in flight
 // finishes before an asked one starts (`run-board-sound-prepare-queue.ts`). It tells the board each
-// job's start and its end, done or failed (`run-board-sound-prepare-book.ts`); once its queue is empty
-// it says it is idle and waits: the board closes it where nothing it asked is outstanding, else its
-// asks on their way arrive and are worked. Only the board's close ends it, so no ask is lost.
+// job's start, each sound it renders and the job's end, done or failed
+// (`run-board-sound-prepare-book.ts`); once its queue is empty it says it is idle and waits: the board
+// closes it where nothing it asked is outstanding, else its asks on their way arrive and are worked.
+// Only the board's close ends it, so no ask is lost.
 
 const { is_idle, queue_of, request, settle, take } = run_board_sound_prepare_queue
 const { is_theme } = run_board_sound_prepare
@@ -153,6 +154,11 @@ async function run(
 
 	port.on('message', (value) => {
 		on_message(loop, value)
+	})
+	// Each sound rendered told, so the board hears from a thread at work at least once a render
+	// (`run-board-sound-prepare-book.ts` → `SILENCE_MS`).
+	run_board_sound_wav.on_render(() => {
+		port.postMessage({ rendered: true })
 	})
 	await step(loop)
 }
