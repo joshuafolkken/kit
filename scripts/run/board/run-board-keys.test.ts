@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { run_board_keys, type KeyInput } from './run-board-keys'
-import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
+import { run_board_sound_prepare_book, type Link } from './run-board-sound-prepare-book'
 
 // joshuafolkken/kit#4172: a live board reads its keys in raw mode, folds a section per key, quits on
 // Ctrl-C and puts the terminal back when it leaves.
@@ -213,10 +213,9 @@ interface SoundRig {
 	reading: ReturnType<typeof read_keys>
 }
 
-function sound_rig(is_on: boolean): SoundRig {
+function sound_rig(is_on: boolean, played: Array<string> = []): SoundRig {
 	const keys = fake_keys()
 	const saved: Array<boolean> = []
-	const played: Array<string> = []
 	const store = {
 		load: (): ReadonlySet<never> => new Set(),
 		save: () => undefined,
@@ -276,18 +275,23 @@ describe('run_board_keys.read_keys sound switched on', () => {
 		run_board_sound_prepare_book.reset()
 	})
 
+	// The first preparer gone before the flip off, so a start there would show as a second one.
 	it('starts the preparer, then plays launch, and starts none as it is switched off', () => {
 		const order: Array<string> = []
+		const links: Array<Link> = []
 
 		run_board_sound_prepare_book.offer(() => {
-			order.push('preparer')
+			const link = { post: () => undefined, close: () => undefined }
 
-			return { post: () => undefined, close: () => undefined }
+			order.push('preparer')
+			links.push(link)
+
+			return link
 		})
-		const { keys, played } = sound_rig(false)
+		const { keys } = sound_rig(false, order)
 
 		keys.type('s')
-		order.push(...played)
+		for (const link of links) run_board_sound_prepare_book.gone(link)
 		keys.type('s')
 
 		expect(order).toStrictEqual(['preparer', 'launch'])

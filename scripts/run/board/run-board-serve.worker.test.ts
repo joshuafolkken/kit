@@ -11,7 +11,7 @@ import { run_board_web_asset } from './run-board-web-asset'
 
 // The sound worker as a served board answers it (`run-board-serve-bundle.ts` → `worker_of`): under a
 // name carrying its digest, kept as the bundle is, and named on the page, which starts it once the
-// board is drawn; where none is built the page names none and renders its sounds itself.
+// board is drawn; where none is built the page names none, and every sound it asks for fails.
 
 const HOST = '127.0.0.1:7373'
 const ALLOWED = run_board_serve_host.allowed_of({ port: 7373, host: '127.0.0.1', allow_hosts: [] })

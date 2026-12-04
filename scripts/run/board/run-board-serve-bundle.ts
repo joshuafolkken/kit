@@ -61,7 +61,8 @@ async function bundle_of(
 }
 
 // The sound preparer's worker script (`run-board-web-sound-worker.ts`), answered as the bundle is;
-// none where it is not built, and the page then renders its sounds itself.
+// none where it is not built, and every ask the page makes then fails: it plays only what its store
+// holds.
 async function worker_of(
 	directories: ReadonlyArray<URL> = DIRECTORIES,
 ): Promise<Bundle | undefined> {
