@@ -10,6 +10,8 @@ const CURL_EXIT = '2026-11-08T08:59:02.6053812Z ##[error]Process completed with 
 const UNIT_LOG = `2026-10-27T10:00:00.0000000Z  FAIL  scripts/run/board/run-board-frame-budget.test.ts > frame budget > reads the budget\n`
 const SONAR_FETCH_FAILED = `2026-11-23T12:26:40.7559275Z 12:26:40.755 ERROR Something went wrong while trying to get the pullrequest with key '8853': Illegal base64 character 2d\n`
 
+const SONAR_CE_FAILED = `2026-12-04T08:10:00.0000000Z 08:10:00.123 ERROR CE Task finished abnormally with status: FAILED, you can check details here: https://sonarcloud.io/api/ce/task?id=x\n`
+
 function curl_failed(status: number): string {
 	return `${CURL_ERROR} ${String(status)}\n${CURL_EXIT}\n`
 }
@@ -39,6 +41,7 @@ describe('is_download_failure — a log of a job red because a download failed',
 			'2026-11-08T10:12:01.0000000Z ##[error]Unable to download and extract CodeQL CLI: Unexpected HTTP response: 504\n',
 		],
 		['the SonarCloud scanner could not fetch the pull request', SONAR_FETCH_FAILED],
+		['the SonarCloud compute-engine task ended abnormally', SONAR_CE_FAILED],
 	])('is one when %s', (_label, log) => {
 		expect(followup_infra_log.is_download_failure(log)).toBe(true)
 	})
