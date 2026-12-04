@@ -31,7 +31,13 @@ const SHIP_PHASES: Readonly<Partial<Record<string, Phase>>> = {
 	[STAGE.REPORT]: 'report',
 }
 
-const LANE_PHASES: Readonly<Partial<Record<string, Phase>>> = { implement: 'implement' }
+// The hook's first edit, and the gate and review `run:chain` reaches before the ship launch
+// (`lane-phase.ts` → `mark_phase`).
+const LANE_PHASES: Readonly<Partial<Record<string, Phase>>> = {
+	implement: 'implement',
+	gate: 'gate',
+	review: 'review',
+}
 
 // The kinds that mark one phase whatever their text says.
 const KIND_PHASES: Readonly<Partial<Record<string, Phase>>> = {

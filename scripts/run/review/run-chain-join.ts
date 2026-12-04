@@ -120,11 +120,11 @@ const HANDOVER_STAGE: ChainStage = {
 	hold: handover_hold,
 }
 
-// Printed resumptions preserve the selected mode and quote the title as one shell word.
+// Printed resumptions preserve the selected mode and quote the title as one shell word. The whole half
+// is the review until the ship's own launch moves the row (joshuafolkken/kit#9422).
 function join_stages(issue: string, is_fixing: boolean, title?: string): ReadonlyArray<ChainStage> {
 	const mode = join_mode(is_fixing, title)
-
-	return [
+	const stages: ReadonlyArray<ChainStage> = [
 		HANDOVER_STAGE,
 		{
 			name: RUN_REVIEW,
@@ -142,6 +142,8 @@ function join_stages(issue: string, is_fixing: boolean, title?: string): Readonl
 		run_chain_recheck.stage(mode),
 		...(title === undefined ? [] : [ship_stage(title, mode)]),
 	]
+
+	return stages.map((stage) => ({ ...stage, phase: 'review' }))
 }
 
 const run_chain_join = { join_stages }
