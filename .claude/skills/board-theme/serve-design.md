@@ -51,6 +51,7 @@ a browser (`run:board --serve`), and later a Mac or phone app.
 
 - The client runs the board's existing code — frame loop, effects, sound, the screen's layout —
   from the same sources as the terminal board. No second implementation of a look.
+- Sound synthesis in a browser → the terminal's preparer in a `Worker`: `run-board-web-sound-prepare.ts`.
 - A new kind of client reuses that code and the same payload.
 - The terminal board and every client share one path from received data to drawn base: the same
   projection of the round, the same reassembly, the same tick. Only transport and port

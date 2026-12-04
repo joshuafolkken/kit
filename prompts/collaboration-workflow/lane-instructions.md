@@ -11,11 +11,11 @@ headless のレーン子とレビューセッションは、`CLAUDE.md` を読�
 
 ## Communication
 
+<!-- include: CLAUDE.md → "Simplicity first" -->
 <!-- include: CLAUDE.md → "Fix root causes, not symptoms." -->
 <!-- include: CLAUDE.md → "Cross-package problems" -->
 <!-- include: CLAUDE.md → "Third-party repositories are Tier C." -->
 <!-- include: CLAUDE.md → "No clones" -->
-<!-- include: CLAUDE.md → "Design for elegance and simplicity first." -->
 <!-- include: CLAUDE.md → "Write concise prose" -->
 <!-- include: CLAUDE.md → "Route distributed-doc / config changes upstream to kit." -->
 <!-- include: CLAUDE.md → "Latest-first" -->

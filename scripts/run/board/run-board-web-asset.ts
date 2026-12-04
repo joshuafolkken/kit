@@ -4,7 +4,10 @@
 
 const BUNDLE_NAME = 'run-board-web'
 const BUNDLE_FILE = `${BUNDLE_NAME}.js`
+// The served board's sound preparer, a worker script beside the bundle (`run-board-web-sound-worker.ts`).
+const WORKER_NAME = 'run-board-web-sound-worker'
+const WORKER_FILE = `${WORKER_NAME}.js`
 
-const run_board_web_asset = { BUNDLE_FILE, BUNDLE_NAME }
+const run_board_web_asset = { BUNDLE_FILE, BUNDLE_NAME, WORKER_FILE, WORKER_NAME }
 
 export { run_board_web_asset }

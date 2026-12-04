@@ -16,7 +16,7 @@
 - **文字列も定数化する**: 繰り返す文字列や識別子にも意味の分かる名前の定数を付ける
 - **既存のコード体系に寄り添う**: そのうえで、より良く書けるなら目指す
 - **仕組みを足す前に原因を問う**: `prompts/collaboration-workflow/principles.md` → "elegant-design"。重複の撲滅は "no-clones"
-- 開始経路・操作経路・溜まるものに触れる → `prompts/performance.md`
+- 開始経路・操作経路・溜まるものに触れる → `prompts/performance.md`。画面が背景の処理を待つ → 同 → "待ちの印"
 
 ## 📁 新規作成時の手順
 

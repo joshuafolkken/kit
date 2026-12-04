@@ -48,6 +48,8 @@ interface PageStats {
 	frame: (ms: number) => void
 	// A theme switch reached the screen (`run-board-switch-mark.ts`), as the terminal's `--timing` times it.
 	switched?: (frame: SwitchFrame) => void
+	// The sound worker's line, read at each draw (`run-board-web-sound-prepare.ts`).
+	sound?: (line: () => string) => void
 }
 
 type NoticeShown = 'lost' | 'stopped' | 'none'
@@ -70,6 +72,8 @@ interface Page {
 	// Loads the page anew, back to its splash: where the board's quit switch leaves, its ending played.
 	reload: () => void
 	stats?: PageStats | undefined
+	// The sound preparer's worker script, digested; none where none is built.
+	worker_url?: string | undefined
 }
 
 // What the board hands its buttons — the sound switch's flip, a theme shown, demo mode toggled, its

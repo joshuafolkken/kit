@@ -46,6 +46,24 @@ whole reply be reissued, which duplicated it. The naive answer was to strengthen
 scolds; the elegant answer was to fix the printer that supplied the bare `#N`. With the material
 gone, the scolding fires less often by itself.
 
+## Why quality-priority puts simplicity above performance and cost
+
+quality-priority used to hold complexity, duplication, performance and AI cost equal, and sent an
+unresolvable conflict to the owner. On 2026-12-04 the owner set the order for production:
+「制作の優先順位。実装のシンプルさ＞パフォーマンス＞コスト … 制作にとって一番重要。複雑にしないこと。」
+Simplicity matters most when building; complexity is what to avoid. Correctness stays above it — the
+order is about how to build, not whether the result works. Duplication stays inside simplicity
+because no-clones is part of keeping one implementation; the owner's words did not rank it
+separately.
+
+## Why every wait shows a signal
+
+The rule lives in `prompts/performance.md` → "待ちの印"; it is recorded here because it is a principle
+for everything built, not a board detail. The owner asked repeatedly for a box on `run:board` while
+the foreground waited for background work, and on 2026-12-04 made it general:
+「バックグラウンド処理のためにフォアグラウンドが待機をする場合は、箱を出してと強く言っているが、この方針も kit や board だけでなく全ての方針に当てはまる。」
+The form is free (a box, a spinner, a progress sign); a silent wait is the violation.
+
 ## Why concise-prose exists
 
 Prose the agent wrote kept coming out long, and the owner trimmed it afterwards: 20 commits titled
