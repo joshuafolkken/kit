@@ -85,6 +85,24 @@ function offered(timer?: Timer): Preparer {
 	return preparer
 }
 
+// A silence timer whose deadlines fire only when `fire` is called.
+function timer_of(): { timer: Timer; fire: () => void } {
+	const due: Array<() => void> = []
+
+	return {
+		timer: (fire) => {
+			due.push(fire)
+
+			return () => {
+				due.splice(due.indexOf(fire), 1)
+			}
+		},
+		fire: () => {
+			for (const each of due.splice(0)) each()
+		},
+	}
+}
+
 // The preparer's messages for the production of `theme` — its start, then its end — and each part
 // asked with it done, each by its own ask's id.
 function answer(preparer: Preparer, theme: Theme, event: 'done' | 'fail'): void {
@@ -150,6 +168,7 @@ const run_board_sound_showing_fixture = {
 	switch_,
 	tear_down,
 	theme_rendered_ahead,
+	timer_of,
 }
 
 export { run_board_sound_showing_fixture, type Preparer }
