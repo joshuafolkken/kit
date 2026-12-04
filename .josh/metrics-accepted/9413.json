@@ -1,0 +1,7 @@
+{
+	"reason": "Splitting the download-log matching into followup-infra-log.ts adds the new module's import and export wrapper (+4 code lines); no logic grew, and both original files drop below the line cap",
+	"date": "2026-12-04",
+	"growth": {
+		"scripts.code_lines": 18
+	}
+}
