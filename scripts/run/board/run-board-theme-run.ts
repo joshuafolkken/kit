@@ -1,8 +1,9 @@
 import type { KeyTaker } from './run-board-keys'
 import { run_board_repaint, type Repaint } from './run-board-repaint'
-import type { EventKind } from './run-board-sound-typing'
+import type { EventKind, TypingSound } from './run-board-sound-typing'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 import { run_board_theme_events, type BoardEvent, type Lasts } from './run-board-theme-events'
+import type { HeldEvent } from './run-board-theme-held'
 import { run_board_theme_host_frame } from './run-board-theme-host-frame'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type {
@@ -89,6 +90,10 @@ interface ThemeRun {
 	// read from, and the last part sounded (`run-board-theme-notice-sound.ts`).
 	event_starts?: EventStarts
 	part_sounded?: PlayingPart
+	// The events held until their sounds exist, and how the board waits on a sound
+	// (`run-board-theme-held.ts`); none on a board where nothing waits.
+	held?: Array<HeldEvent>
+	waits?: Pick<TypingSound, 'wait_event' | 'wait_part'> | undefined
 	// Counts the switches of what the board shows — demo mode entered or left, a work picked — so the
 	// second drawing the old look ends and the board is redrawn in the new one at once; the board's own
 	// repaint, which its keys ask too (`run-board-repaint.ts`).
@@ -191,6 +196,12 @@ function part_ms(run: ThemeRun, name: PartName): number {
 	return part_of(built.module, built.layout, name).ticks * TICK_MS
 }
 
+// Settles once the part's sound is ready to start with it, at once where nothing waits
+// (`run-board-sound-wait.ts`).
+async function part_ready(run: ThemeRun, name: PartName, ms: number): Promise<void> {
+	await run.waits?.wait_part?.(name, ms)
+}
+
 function free_keys(run: ThemeRun): void {
 	run.release?.()
 	run.release = undefined
@@ -278,10 +289,12 @@ const run_board_theme_run = {
 	is_own_level,
 	is_passing,
 	is_value,
+	lasts_of,
 	leave_demo,
 	next_tick_ms,
 	observe,
 	part_ms,
+	part_ready,
 	play_part,
 	run_of,
 	settle,

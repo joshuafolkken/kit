@@ -113,6 +113,8 @@ interface Score {
 	// `text`: the row's own plain words, for a palette whose beats are laid out by them.
 	row: (letters: number, text?: string) => string | undefined
 	progress: (letters: number) => string | undefined
+	// What tells a ROW's or a PROGRESS's tracks apart: one track, and one preparer's ask, per key.
+	key: (kind: 'row' | 'progress', letters: number, text: string) => string
 	// Whether the typing trill sounds while a PROGRESS types (`Palette.progress_untrilled`).
 	is_progress_trilled: boolean
 	part: (name: PartName, ms: number) => string | undefined
@@ -325,10 +327,17 @@ function progress_wav(palette: Palette, letters: number): string | undefined {
 	)
 }
 
-// A ROW's WAV, keyed by its letters and by what of its words its beats are laid out by.
+// A ROW's or a PROGRESS's track key: its letters, and for a ROW what of its words its beats are laid
+// out by.
+function key_of(palette: Palette, kind: 'row' | 'progress', letters: number, text: string): string {
+	const words = kind === 'row' ? palette.row.words_key?.(text) : undefined
+
+	return words === undefined ? String(letters) : `${String(letters)}-${words}`
+}
+
+// A ROW's WAV, by its key.
 function row_wav(palette: Palette, letters: number, text: string): string | undefined {
-	const words = palette.row.words_key?.(text)
-	const key = words === undefined ? String(letters) : `${String(letters)}-${words}`
+	const key = key_of(palette, 'row', letters, text)
 
 	return track_wav(`${palette.name}-row`, key, () => row_track(palette, letters, text))
 }
@@ -340,6 +349,7 @@ function score_of(palette: Palette): Score {
 		notice: () => track_wav(`${name}-notice`, '', () => notice_track(palette)),
 		row: (letters, text = '') => row_wav(palette, letters, text),
 		progress: (letters) => progress_wav(palette, letters),
+		key: (kind, letters, text) => key_of(palette, kind, letters, text),
 		is_progress_trilled: palette.progress_untrilled !== true,
 		part: (part, ms) =>
 			track_wav(`${name}-${part}`, String(ms), () => part_track(palette, part, ms)),

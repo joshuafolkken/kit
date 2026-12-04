@@ -12,6 +12,7 @@ import { run_board_spin_place } from './run-board-spin-place'
 import { run_board_spin_turn, type SpinPorts, type Turning } from './run-board-spin-turn'
 import { run_board_spot, type Spot } from './run-board-spot'
 import { run_board_theme_events } from './run-board-theme-events'
+import { run_board_theme_held } from './run-board-theme-held'
 import { run_board_theme_layer } from './run-board-theme-layer'
 import type { LayoutView } from './run-board-theme-layout'
 import { run_board_theme_notice_sound } from './run-board-theme-notice-sound'
@@ -188,7 +189,9 @@ function observed(turning: Turning, ports: SpinPorts): void {
 	const restyle = ports.restyle ?? String
 	const lines = turning.typing.lines.map((line) => ({ ...line, text: restyle(line.text) }))
 
-	run_board_theme_run.observe(run, lines, ports.now())
+	// An arriving event whose sound a preparer still renders waits for it (`run-board-theme-held.ts`).
+	run.waits = ports.typing_sound
+	run_board_theme_held.observe(run, lines, ports.now())
 	run_board_theme_run.settle(run, themed_run(ports) !== undefined)
 }
 

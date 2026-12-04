@@ -1,3 +1,4 @@
+import { run_board_sound_beat } from './run-board-sound-beat'
 import { run_board_sound_click } from './run-board-sound-click'
 import { run_board_sound_synth } from './run-board-sound-synth'
 import { run_board_sound_typing } from './run-board-sound-typing'
@@ -52,8 +53,11 @@ function wave_value(wave: Wave, phase: number): number {
 const FADE_COUNT = count_of(FADE_MS)
 
 // `count` samples of silence, sized and filled at once: `Array.from` walks an array-like element by
-// element, a large share of a render.
+// element, a large share of a render. Every tone, burst and mix starts here: a beat of a long render
+// (`run-board-sound-beat.ts`).
 function silence_of(count: number): Array<number> {
+	run_board_sound_beat.beat()
+
 	// eslint-disable-next-line unicorn/no-new-array -- sized and filled at once, see above
 	return new Array<number>(count).fill(0)
 }

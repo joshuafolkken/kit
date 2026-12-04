@@ -1,6 +1,8 @@
 import { setImmediate as turn } from 'node:timers/promises'
+import { getHeapStatistics } from 'node:v8'
+import { run_board_sound_beat } from './run-board-sound-beat'
 import { run_board_sound_prepare, type Prepared } from './run-board-sound-prepare'
-import type { PartAsk } from './run-board-sound-prepare-book'
+import { run_board_sound_prepare_ask } from './run-board-sound-prepare-ask'
 import {
 	run_board_sound_prepare_queue,
 	type Job,
@@ -14,12 +16,14 @@ import type { Theme } from './run-board-theme-defs'
 // and takes the board's asks between jobs — a job is one synchronous production, so the one in flight
 // finishes before an asked one starts (`run-board-sound-prepare-queue.ts`). It tells the board each
 // job's start, each sound it renders and the job's end, done or failed
-// (`run-board-sound-prepare-book.ts`); once its queue is empty it says it is idle and waits: the board
-// closes it where nothing it asked is outstanding, else its asks on their way arrive and are worked.
-// Only the board's close ends it, so no ask is lost.
+// (`run-board-sound-prepare-book.ts`); once its queue is empty it says it is idle and what it holds,
+// and waits with no timer running: the board keeps it, recycles it or closes it, and its asks on their
+// way arrive and are worked. Only the board's close ends it, so no ask is lost.
 
 const { is_idle, queue_of, request, settle, take } = run_board_sound_prepare_queue
 const { is_theme } = run_board_sound_prepare
+// How often a long render says the thread is alive: well inside the board's `SILENCE_MS`.
+const BEAT_MS = 250
 
 // The board's end of the thread: its asks and its close in, each job's moves out; `receive` takes a
 // message already waiting, none where none waits (`node:worker_threads` → `receiveMessageOnPort`).
@@ -35,7 +39,7 @@ interface Setup {
 	digest: string | undefined
 }
 
-type Produce = (theme: Theme, parts: ReadonlyArray<PartAsk>) => Prepared
+type Produce = (theme: Theme, ask: Omit<Job, 'id' | 'theme'>) => Prepared
 
 // A running loop: its port, how a job is produced, its queue, whether the board closed it, and the wake
 // of a wait for the board's next message.
@@ -60,23 +64,11 @@ function setup_of(data: unknown): Setup {
 	return { first: themes_in(first), digest: typeof digest === 'string' ? digest : undefined }
 }
 
-function is_part(value: unknown): value is PartAsk {
-	if (!Array.isArray(value)) return false
-	const items: ReadonlyArray<unknown> = value
-	const [name, ms] = items
-
-	return (name === 'opening' || name === 'ending') && typeof ms === 'number'
-}
-
-function parts_in(value: unknown): Array<PartAsk> {
-	return Array.isArray(value) ? value.filter((part) => is_part(part)) : []
-}
-
-// A board's ask: the theme it names and the parts it asks of it.
+// A board's ask of a theme this thread knows (`run-board-sound-prepare-ask.ts`).
 function asked(value: object): Job | undefined {
-	const { theme, parts } = value as Partial<Record<'theme' | 'parts', unknown>>
+	const job = run_board_sound_prepare_ask.ask_in(value)
 
-	return is_theme(theme) ? { theme, parts: parts_in(parts) } : undefined
+	return job !== undefined && is_theme(job.theme) ? job : undefined
 }
 
 // A board's message taken: its close, or its ask queued.
@@ -85,27 +77,26 @@ function on_message(loop: Loop, value: unknown): void {
 	if ('close' in value) loop.is_closed = true
 	const job = asked(value)
 
-	if (job !== undefined) request(loop.queue, job.theme, job.parts)
+	if (job !== undefined) request(loop.queue, job)
 	loop.wake()
 }
 
-// One job produced: its start told, then its tally as done, or its failure.
+// One job produced: its start told, then its tally as done, or its failure, each by the ask's id.
 function produced(loop: Loop, job: Job): void {
-	const { theme, parts } = job
+	const { id, theme, ...ask } = job
 
 	if (!is_theme(theme)) return
-	loop.port.postMessage({ theme, event: 'start' })
+	loop.port.postMessage({ id, theme, event: 'start' })
 
 	try {
-		loop.port.postMessage({ ...loop.produce(theme, parts), event: 'done' })
+		loop.port.postMessage({ ...loop.produce(theme, ask), id, theme: id, event: 'done' })
 	} catch {
-		loop.port.postMessage({ theme, event: 'fail' })
+		loop.port.postMessage({ id, theme, event: 'fail' })
 	}
 }
 
-// The asks the board posted while the thread loaded, taken before the first job: the start's theme is
-// then produced once with the parts it asks, rather than swept bare first and its parts after — the
-// board would take the bare job's end for the start's answer.
+// The asks the board posted while the thread loaded — a recycled thread's successor's among them —
+// taken before the first job, so an effect waiting on a sound goes before the sweep.
 function drained(loop: Loop): void {
 	const waiting = loop.port.receive?.()
 
@@ -114,9 +105,18 @@ function drained(loop: Loop): void {
 	drained(loop)
 }
 
-// The board's next message waited for, the board told the thread is idle.
+// What the thread holds as it idles: its heap's physical pages and its external memory — what stays
+// resident after a render, which V8 does not give back while the thread waits — so the board recycles a
+// thread a sweep left large (`run-board-sound-prepare-book.ts` → `RECYCLE_BYTES`).
+function held_bytes(): number {
+	const { total_physical_size, external_memory } = getHeapStatistics()
+
+	return total_physical_size + external_memory
+}
+
+// The board's next message waited for, the board told the thread is idle and what it holds.
 async function idled(loop: Loop): Promise<void> {
-	loop.port.postMessage({ idle: true })
+	loop.port.postMessage({ idle: true, held_bytes: held_bytes() })
 	await new Promise<void>((resolve) => {
 		loop.wake = resolve
 	})
@@ -140,6 +140,17 @@ async function step(loop: Loop): Promise<void> {
 	settle(loop.queue)
 	await turn()
 	await step(loop)
+}
+
+// Each sound rendered told, and a beat through a long one, so the board hears from a thread at work at
+// least once a `BEAT_MS` (`run-board-sound-prepare-book.ts` → `SILENCE_MS`).
+function beating(port: LoopPort): void {
+	function told(): void {
+		port.postMessage({ rendered: true })
+	}
+
+	run_board_sound_wav.on_render(told)
+	run_board_sound_beat.on_beat(told, BEAT_MS)
 }
 
 // The sweep and the board's asks worked until the board closes the thread. A thread whose code names
@@ -168,11 +179,7 @@ async function run(
 	port.on('message', (value) => {
 		on_message(loop, value)
 	})
-	// Each sound rendered told, so the board hears from a thread at work at least once a render
-	// (`run-board-sound-prepare-book.ts` → `SILENCE_MS`).
-	run_board_sound_wav.on_render(() => {
-		port.postMessage({ rendered: true })
-	})
+	beating(port)
 	drained(loop)
 	await step(loop)
 }

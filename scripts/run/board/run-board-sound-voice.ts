@@ -1,3 +1,4 @@
+import { run_board_sound_beat } from './run-board-sound-beat'
 import { run_board_sound_click } from './run-board-sound-click'
 import { run_board_sound_shape, type Tone } from './run-board-sound-shape'
 
@@ -71,6 +72,8 @@ function segment_samples(segment: Segment): ReadonlyArray<number> {
 // `part` added into `out` from sample `start` at `gain`, cut at `out`'s end.
 function add_into(out: Array<number>, part: ReadonlyArray<number>, start: number, gain = 1): void {
 	const end = Math.min(part.length, out.length - start)
+
+	run_board_sound_beat.beat()
 
 	for (let index = 0; index < end; index += 1) {
 		out[start + index] = (out[start + index] ?? 0) + (part[index] ?? 0) * gain

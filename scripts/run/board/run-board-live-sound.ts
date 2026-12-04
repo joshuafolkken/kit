@@ -10,6 +10,7 @@ import {
 	type Voice,
 } from './run-board-sound-showing'
 import type { EventKind, TypingSound } from './run-board-sound-typing'
+import { run_board_sound_wait } from './run-board-sound-wait'
 import type { BoardPorts } from './run-board-state'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 import type { PartName } from './run-board-theme-host-types'
@@ -25,6 +26,7 @@ const { THEME_DEFS } = run_board_theme_defs
 const { desk_of } = run_board_sound_desk
 const { is_sounding, readied, warm } = run_board_sound_showing
 const { start_parts } = run_board_theme_opening_ms
+const { event_sound, waits_of } = run_board_sound_wait
 
 // An event's or a part's rank: NOTICE > ROW > PROGRESS, as their effects cut in
 // (`run-board-theme-events.ts`), and a part over all.
@@ -57,6 +59,8 @@ function ended(trill: Trill | undefined, player: BoardPlayer | undefined): Array
 			run_board_sound_desk.hush(desk)
 		},
 		desk.player.close,
+		// The preparer kept while the board ran (`run-board-sound-prepare-book.ts`).
+		run_board_sound_prepare_book.close,
 	]
 }
 
@@ -111,6 +115,9 @@ type Scored = Pick<
 // a missing one (`run-board-sound-showing.ts` → `part`).
 type PartGate = Readied['part']
 
+// A sound's handle, none for a silent one or one skipped.
+type File = string | undefined
+
 function as_is<T>(_name: unknown, _ms: number, resolve: () => T): T {
 	return resolve()
 }
@@ -122,18 +129,21 @@ function score_of(keys: KeyReading, shown: Shown): Score | undefined {
 	return theme === undefined || !is_sounding(keys) ? undefined : THEME_DEFS[theme].score
 }
 
-// The shown theme's score, and a part's file from it through `gate`.
+// The shown theme's sound files: an event's — never rendered here for a board's own ROW or PROGRESS
+// where a preparer renders (`run-board-sound-wait.ts`) — and a part's through `gate`.
 function scoring(
 	keys: KeyReading,
 	shown: Shown,
 	gate: PartGate,
 ): {
-	score: () => Score | undefined
-	part_file: (name: PartName, ms: number) => string | undefined
+	event_file: (kind: EventKind, letters: number, text?: string, is_key?: boolean) => File
+	part_file: (name: PartName, ms: number, is_key?: boolean) => File
 } {
 	return {
-		score: () => score_of(keys, shown),
-		part_file: (name, ms) => gate(name, ms, () => score_of(keys, shown)?.part(name, ms)),
+		event_file: (kind, letters, text, is_key = false) =>
+			event_sound(kind, is_key, () => score_of(keys, shown)?.[kind](letters, text)),
+		part_file: (name, ms, is_key) =>
+			gate(name, ms, () => score_of(keys, shown)?.part(name, ms), is_key),
 	}
 }
 
@@ -148,19 +158,20 @@ function scored(
 ): Scored {
 	const desk = desk_of(player)
 	const { ranked, warmed } = run_board_sound_desk
-	const { score, part_file } = scoring(keys, shown, gate)
+	const { event_file, part_file } = scoring(keys, shown, gate)
 
 	return {
-		event: (kind, letters, text) => {
-			ranked(desk, score()?.[kind](letters, text), RANK[kind])
+		event: (kind, letters, text, is_key) => {
+			ranked(desk, event_file(kind, letters, text, is_key), RANK[kind])
 		},
-		part: (name, ms) => {
-			ranked(desk, part_file(name, ms), RANK[name])
+		part: (name, ms, is_key) => {
+			ranked(desk, part_file(name, ms, is_key), RANK[name])
 		},
 		flush: () => {
 			run_board_sound_desk.flush(desk)
 		},
-		warm_event: (kind, letters, text) => warmed(desk, score()?.[kind](letters, text)),
+		warm_event: (kind, letters, text, is_key) =>
+			warmed(desk, event_file(kind, letters, text, is_key)),
 		warm_part: (name, ms) => warmed(desk, part_file(name, ms)),
 		delay_ms: () => (is_sounding(keys) ? desk.player.delay_ms() : 0),
 	}
@@ -197,13 +208,22 @@ function voicer(typing: TypingSound, shown: Shown, voice: Voice): Shown {
 	}
 }
 
+// The trill turned on only while a theme is shown and the sound switch is on.
+function set_of(typing: TypingSound, voiced: Shown, keys: KeyReading): TypingSound['set'] {
+	return (is_on, left_ms) => {
+		const is_shown = voiced() !== undefined
+
+		typing.set(is_on && is_shown && is_sounding(keys), left_ms)
+	}
+}
+
 // The trill reaches the draws only of a board a theme run draws, sounds only while a theme is shown and
 // the sound switch is on (joshuafolkken/kit#8250), and in the shown theme's voice; `stop` stays the
 // board's, called as it leaves. `typed_end` sounds, under the same switch, as the opening's line types
 // through (joshuafolkken/kit#8697); an event's and a part's own sounds, the typed end of a ROW or a
 // PROGRESS among them, sound from the shown theme's score (joshuafolkken/kit#8917).
 function trill_of(
-	ports: Pick<BoardPorts, 'typing_sound' | 'player' | 'size'>,
+	ports: Pick<BoardPorts, 'typing_sound' | 'player' | 'size'> & Partial<Pick<BoardPorts, 'sleep'>>,
 	keys: KeyReading,
 	shown: Shown | undefined,
 	typed_end?: () => void,
@@ -222,16 +242,13 @@ function trill_of(
 	if (!start(() => start_parts(voice.theme, ports.size?.()))) ready_parts.warm_theme()
 
 	return {
-		set: (is_on, left_ms) => {
-			const is_shown = voiced() !== undefined
-
-			typing.set(is_on && is_shown && is_sounding(keys), left_ms)
-		},
+		set: set_of(typing, voiced, keys),
 		stop: typing.stop,
 		typed: switched_end(keys, typed_end),
 		mark: run_board_preparing.mark_of(),
 		...ready_parts,
 		...scored(keys, shown, player, part),
+		...waits_of({ theme: () => (is_sounding(keys) ? shown() : undefined), sleep: ports.sleep }),
 	}
 }
 

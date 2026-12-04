@@ -20,6 +20,7 @@ import type { BoardPorts } from './run-board-state'
 const WORKER_SCRIPT = 'scripts/run/board/run-board-sound-prepare-worker.ts'
 const PHASE_PREFIX = 'sound prepared: '
 const LOAD_PHASE = 'sound preparer: modules loaded in'
+const BOARD_RENDERS_PHASE = 'sound preparer closed: board thread renders'
 
 // The themes the thread sweeps first: the shown one, then the saved one.
 interface PrepareStart {
@@ -73,6 +74,8 @@ function link_of(worker: Worker): Link {
 		},
 		close: () => {
 			worker.postMessage({ close: true })
+			// How many sounds the board's own thread rendered by now, the last row at the board's leave.
+			launch_timing.mark(`${BOARD_RENDERS_PHASE} ${String(run_board_sound_wav.render_count())}`, 0)
 		},
 	}
 }

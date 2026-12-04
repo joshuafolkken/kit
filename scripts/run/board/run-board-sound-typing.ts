@@ -29,6 +29,9 @@ const NOTES: ReadonlyArray<Note> = Array.from({ length: TRILL_PAIRS }, () => TEL
 // trill stops itself that way — its letters typed through, or an off that arrives once they have by the
 // clock though the timer has not yet fired — and never on an earlier `set(false)` or `stop`; `typed`
 // sounds the theme's typed-end once (joshuafolkken/kit#8697).
+// An arriving event's wait for its sound: none, or a check true once the preparer answered.
+type EventWait = (kind: EventKind, letters: number, text: string) => (() => boolean) | undefined
+
 interface TypingSound {
 	set: (is_on: boolean, left_ms?: number, ended?: () => void) => void
 	stop: () => void
@@ -36,16 +39,22 @@ interface TypingSound {
 	hush?: (() => void) | undefined
 	typed?: (() => void) | undefined
 	// The theme's sound of an event played once as the event starts, `letters` its text's length
-	// (joshuafolkken/kit#8917).
-	event?: ((kind: EventKind, letters: number, text?: string) => void) | undefined
+	// (joshuafolkken/kit#8917); `is_key` where a demo key started it, which never waits on a preparer.
+	event?: ((kind: EventKind, letters: number, text?: string, is_key?: boolean) => void) | undefined
 	// The theme's sound of a part played once as the part starts, `ms` its length.
-	part?: ((name: 'opening' | 'ending', ms: number) => void) | undefined
+	part?: ((name: 'opening' | 'ending', ms: number, is_key?: boolean) => void) | undefined
+	// Where a preparer renders for the board, whether an arriving event waits for its sound: none where
+	// its sound is at hand, else a check true once the preparer answered (`run-board-sound-wait.ts`).
+	wait_event?: EventWait | undefined
+	// Settles once a part's sound is at hand, the preparer answered, or the wait's cap passed.
+	wait_part?: ((name: 'opening' | 'ending', ms: number) => Promise<void>) | undefined
 	// The trill sounded in the voice `file` gives from here on (joshuafolkken/kit#8917).
 	revoice?: ((file: () => string | undefined) => void) | undefined
 	// joshuafolkken/kit#9087: the event and part sounds a frame ranked started, after its typing.
 	flush?: (() => void) | undefined
 	// An event's or a part's sound rendered ahead, before the frame that starts it is written.
-	warm_event?: ((kind: EventKind, letters: number, text?: string) => unknown) | undefined
+	warm_event?:
+		((kind: EventKind, letters: number, text?: string, is_key?: boolean) => unknown) | undefined
 	warm_part?: ((name: 'opening' | 'ending', ms: number) => unknown) | undefined
 	// How far the picture is drawn behind the sounds it starts: the output's delay.
 	delay_ms?: (() => number) | undefined

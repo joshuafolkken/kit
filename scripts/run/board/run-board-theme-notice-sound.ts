@@ -1,6 +1,6 @@
 import { stripVTControlCharacters } from 'node:util'
 import type { EventKind, TypingSound } from './run-board-sound-typing'
-import { run_board_theme_host_grid } from './run-board-theme-host-grid'
+import { run_board_theme_events } from './run-board-theme-events'
 import type { PartName } from './run-board-theme-host-types'
 import { run_board_theme_run, type EventStarts, type ThemeRun } from './run-board-theme-run'
 
@@ -13,7 +13,7 @@ import { run_board_theme_run, type EventStarts, type ThemeRun } from './run-boar
 // opening, the ending) sounds the same way, once as it starts.
 
 const { part_ms, tick_at, timeline_at } = run_board_theme_run
-const { code_points } = run_board_theme_host_grid
+const { letters_of } = run_board_theme_events
 const KINDS: ReadonlyArray<EventKind> = ['notice', 'row', 'progress']
 const PARTS: ReadonlyArray<PartName> = ['opening', 'ending']
 
@@ -22,10 +22,6 @@ interface Started {
 	letters: number
 	// The event's own words, plain: a ROW's sound may be laid out by them.
 	text: string
-}
-
-function letters_of(text: string): number {
-	return code_points(stripVTControlCharacters(text)).length
 }
 
 // The latest `kind` event begun by `tick` and its text's length; start -1 where none has.
@@ -73,7 +69,7 @@ function sound_part(run: ThemeRun, trill: Pick<TypingSound, 'part'> | undefined)
 
 	if (part === undefined || part === run.part_sounded) return
 	run.part_sounded = part
-	trill?.part?.(part.name, part_ms(run, part.name))
+	trill?.part?.(part.name, part_ms(run, part.name), part.is_once === true)
 }
 
 // The theme's sounds through the trill's ports, for each event and part that started.
@@ -87,7 +83,8 @@ function sound_events(
 	for (const kind of KINDS) {
 		const found = started(run, kind, at_ms)
 
-		if (found !== undefined) trill?.event?.(kind, found.letters, found.text)
+		// Demo mode's events are its keys': they never wait on a preparer (`run-board-sound-wait.ts`).
+		if (found !== undefined) trill?.event?.(kind, found.letters, found.text, run.demo !== undefined)
 	}
 }
 
@@ -113,8 +110,10 @@ function warm_events(run: ThemeRun, trill: Warming | undefined, at_ms: number): 
 	if (trill === undefined) return
 	const tick = tick_at(run, at_ms)
 
+	const is_key = run.demo !== undefined
+
 	for (const kind of KINDS) {
-		for (const due of due_events(run, kind, tick)) trill.warm_event?.(kind, ...due)
+		for (const due of due_events(run, kind, tick)) trill.warm_event?.(kind, ...due, is_key)
 	}
 
 	warm_parts(run, trill)

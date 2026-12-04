@@ -95,6 +95,11 @@ function event_of(line: TypingLine, origin_ms: number): BoardEvent | undefined {
 	}
 }
 
+// An event's letters as its sound counts them (`run-board-theme-notice-sound.ts`): its plain text's.
+function letters_of(text: string): number {
+	return code_points(stripVTControlCharacters(text)).length
+}
+
 // The tick an event's effect ends on: a NOTICE builds to its peak and runs its trace; the others end
 // with their typing; a theme's own length for the event (`lasts`) in place of either.
 function end_of(event: BoardEvent, lasts: Lasts): number {
@@ -235,6 +240,7 @@ const run_board_theme_events = {
 	end_of,
 	event_of,
 	is_playing_at,
+	letters_of,
 	observed,
 	row_key_of,
 	tick_of,
