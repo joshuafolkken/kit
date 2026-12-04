@@ -1,9 +1,9 @@
-import { run_board_sound_shape } from './run-board-sound-shape'
+import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 
 // The codec theme's voices (joshuafolkken/kit#8917): a short radio pip a letter, a short burst of
 // static as a line ends, and a high two-tone call for the NOTICE — new tones, not a game's call.
 
-const { noise, silence, tone, voice_wav } = run_board_sound_shape
+const { joined, noise, silence, tone, voice_wav } = run_board_sound_shape
 
 const PIP_HZ = 1200
 const PIP_MS = 15
@@ -21,20 +21,20 @@ const CALL_SECOND_MS = 200
 const CALL_DECAY_MS = 150
 const CALL_PEAK = 0.18
 
-function pip(): Array<number> {
+function pip(): Samples {
 	return tone({ hz: PIP_HZ, ms: PIP_MS, wave: 'sine' })
 }
 
-function burst(): Array<number> {
+function burst(): Samples {
 	return noise(STATIC_MS, STATIC_DECAY_MS, STATIC_SEED)
 }
 
-function call(): Array<number> {
-	return [
-		...tone({ hz: CALL_FIRST_HZ, ms: CALL_FIRST_MS, wave: 'sine' }),
-		...silence(CALL_GAP_MS),
-		...tone({ hz: CALL_SECOND_HZ, ms: CALL_SECOND_MS, wave: 'sine', decay_ms: CALL_DECAY_MS }),
-	]
+function call(): Samples {
+	return joined(
+		tone({ hz: CALL_FIRST_HZ, ms: CALL_FIRST_MS, wave: 'sine' }),
+		silence(CALL_GAP_MS),
+		tone({ hz: CALL_SECOND_HZ, ms: CALL_SECOND_MS, wave: 'sine', decay_ms: CALL_DECAY_MS }),
+	)
 }
 
 function typing_wav(letter_ms: number, directory?: string): string | undefined {

@@ -21,7 +21,7 @@ const samples = run_board_sound_enter.enter_samples()
 const beep = run_board_sound_dtmf.beep(run_board_sound_enter.KEY, BEEP_MS)
 
 function slice_ms(from_ms: number, to_ms: number): Array<number> {
-	return samples.slice(from_ms * SAMPLES_PER_MS, to_ms * SAMPLES_PER_MS)
+	return [...samples.subarray(from_ms * SAMPLES_PER_MS, to_ms * SAMPLES_PER_MS)]
 }
 
 describe('run_board_sound_enter.enter_samples — the bttf ENTER double beep', () => {

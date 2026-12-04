@@ -3,15 +3,14 @@ import type { Ask } from './run-board-sound-prepare-ask'
 import { run_board_sound_prepare_book, type Link, type Timer } from './run-board-sound-prepare-book'
 
 // An effect's ask waits for its answer with no cap (`run-board-sound-wait.ts`), so an ask must never be
-// lost or failed merely because the preparer is being replaced or is still loading: an ask that lands
-// as the board recycles its preparer is answered — by the old one where it still held work as it idled,
-// else by the fresh one — and a fresh preparer still loading is kept alive by its loading beats, so the
-// watchdog fires on none of it. The same holds for a preparer started ahead of any ask.
+// lost or failed merely because the preparer idled or is still loading: an idle preparer is kept while
+// the board wants sounds and answers the next ask, and a preparer still loading is kept alive by its
+// loading beats, so the watchdog fires on none of it. The same holds for a preparer started ahead of
+// any ask.
 
 const book = run_board_sound_prepare_book
-const { RECYCLE_BYTES, SILENCE_MS } = book
+const { SILENCE_MS } = book
 const LOAD_BEAT_MS = 1000
-const OVER = RECYCLE_BYTES + 1
 const ID = 'rk800:row:31'
 const ASK: Ask = {
 	id: ID,
@@ -103,11 +102,11 @@ function nth<T>(list: ReadonlyArray<T>, index: number): T {
 	return item
 }
 
-// A first preparer that rendered, then idles holding more than the cap: recycled.
-function recycled(links: ReadonlyArray<FakeLink>): void {
+// A first preparer that rendered, then idles.
+function rendered_then_idle(links: ReadonlyArray<FakeLink>): void {
 	book.ahead()
 	book.heard(nth(links, 0), { rendered: true })
-	book.heard(nth(links, 0), { idle: true, held_bytes: OVER })
+	book.heard(nth(links, 0), { idle: true })
 }
 
 // `link` loading for twice `SILENCE_MS` on the clock, a beat every `LOAD_BEAT_MS`, then the ask `ID`
@@ -126,31 +125,32 @@ afterEach(() => {
 	book.reset()
 })
 
-describe('run_board_sound_prepare_book — an ask landing as the preparer is recycled', () => {
-	it('is posted to the fresh one and answered by it, through a load longer than the silence', async () => {
+describe('run_board_sound_prepare_book — an idle preparer on a board that wants sounds', () => {
+	it('is kept after a render and answers the next ask through a long load', async () => {
 		const { links, deadlines } = offered()
 
-		recycled(links)
+		rendered_then_idle(links)
 		const answer = book.ask(ASK)
 
-		loaded_then_answered(nth(links, 1), deadlines)
+		loaded_then_answered(nth(links, 0), deadlines)
 
 		await expect(answer).resolves.toBe('ready')
-		expect([nth(links, 0).posted, nth(links, 1).posted, running(deadlines)]).toStrictEqual([
-			[],
-			[ASK],
-			[],
-		])
+		expect([
+			links.length,
+			nth(links, 0).closes,
+			nth(links, 0).posted,
+			running(deadlines),
+		]).toStrictEqual([1, 0, [ASK], []])
 	})
 
-	it('keeps the old one where the ask reached it before its idle was heard', async () => {
+	it('answers an ask that reached it before its idle was heard', async () => {
 		const { links } = offered()
 
 		book.ahead()
 		book.heard(nth(links, 0), { rendered: true })
 		const answer = book.ask(ASK)
 
-		book.heard(nth(links, 0), { idle: true, held_bytes: OVER })
+		book.heard(nth(links, 0), { idle: true })
 		book.heard(nth(links, 0), { id: ID, event: 'start' })
 		book.heard(nth(links, 0), { id: ID, event: 'done' })
 

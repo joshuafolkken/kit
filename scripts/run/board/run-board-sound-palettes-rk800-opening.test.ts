@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { run_board_sound_palettes_rk800 } from './run-board-sound-palettes-rk800'
 import { run_board_sound_palettes_rk800_voice } from './run-board-sound-palettes-rk800-voice'
 import type { Cue } from './run-board-sound-score'
+import type { Samples } from './run-board-sound-shape'
 import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
@@ -61,7 +62,7 @@ function cues_of(): ReadonlyArray<Cue> {
 	return RK800.opening_cues ?? []
 }
 
-function made_of(sound: Sound): { peak: number; samples: ReadonlyArray<number> } {
+function made_of(sound: Sound): { peak: number; samples: Samples } {
 	return { peak: sound.peak, samples: sound_samples(sound) }
 }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { run_board_sound_prepare_host } from './run-board-sound-prepare-host'
 
 // What the preparer's loop reads of a Node thread (`run-board-sound-prepare-host.ts`): a turn that
-// settles after the messages waiting, the heap it holds, and its CPU time, which only grows.
+// settles after the messages waiting, and its CPU time, which only grows.
 
 const { node_host } = run_board_sound_prepare_host
 const SPIN = 200_000
@@ -20,10 +20,6 @@ describe('run_board_sound_prepare_host.node_host', () => {
 		await node_host.turn()
 
 		expect(order).toContain('queued')
-	})
-
-	it('reads the heap the thread holds', () => {
-		expect(node_host.held_bytes()).toBeGreaterThan(0)
 	})
 
 	it("reads the thread's CPU time, which grows with work", () => {

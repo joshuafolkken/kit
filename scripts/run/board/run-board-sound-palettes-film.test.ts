@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_sound_palettes_film } from './run-board-sound-palettes-film'
 import { run_board_sound_score, type Cue, type Palette } from './run-board-sound-score'
-import { run_board_sound_shape } from './run-board-sound-shape'
+import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_sound_wopr } from './run-board-sound-wopr'
@@ -28,11 +28,11 @@ const SPILL_MS = 300
 // A 16-bit sample's bytes.
 const SAMPLE_BYTES = 2
 
-function heard(sound: Sound | undefined): ReadonlyArray<number> {
-	return sound === undefined ? [] : run_board_sound_voice.sound_samples(sound)
+function heard(sound: Sound | undefined): Samples {
+	return sound === undefined ? new Float64Array(0) : run_board_sound_voice.sound_samples(sound)
 }
 
-function heard_cues(cues: ReadonlyArray<Cue> | undefined): Array<[number, ReadonlyArray<number>]> {
+function heard_cues(cues: ReadonlyArray<Cue> | undefined): Array<[number, Samples]> {
 	return (cues ?? []).map(({ at_ms, sound }) => [at_ms, heard(sound)])
 }
 
@@ -40,7 +40,7 @@ function ms_of(samples: { length: number }): number {
 	return (samples.length * MS_PER_SECOND) / run_board_sound_shape.SAMPLE_RATE
 }
 
-function is_silent(samples: ReadonlyArray<number>): boolean {
+function is_silent(samples: Samples): boolean {
 	return samples.every((value) => value === 0)
 }
 
@@ -89,7 +89,7 @@ describe('run_board_sound_palettes_film palettes', () => {
 })
 
 describe('run_board_sound_palettes_film wopr after its peak', () => {
-	const after = WOPR.notice.after_peak?.() ?? []
+	const after = WOPR.notice.after_peak?.() ?? new Float64Array(0)
 	const typed_at = sample_at(CLOSE_TYPED * TICK_MS)
 
 	it('runs from the peak to the effect’s end', () => {

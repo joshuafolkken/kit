@@ -40,8 +40,8 @@ function palette_of(name: string): Palette {
 }
 
 // The palette's length-free sounds' samples, made afresh from copies no memo holds.
-function fresh_samples(palette: Palette): Array<ReadonlyArray<number>> {
-	return length_free_sounds(palette).map((sound) => sound_samples(structuredClone(sound)))
+function fresh_samples(palette: Palette): Array<Array<number>> {
+	return length_free_sounds(palette).map((sound) => [...sound_samples(structuredClone(sound))])
 }
 
 function entries(): Array<string> {
@@ -104,7 +104,7 @@ describe('run_board_sound_prime.prime', () => {
 
 		prime(palette)
 
-		expect(length_free_sounds(palette).map((sound) => sound_samples(sound))).toStrictEqual([
+		expect(length_free_sounds(palette).map((sound) => [...sound_samples(sound)])).toStrictEqual([
 			[0.25],
 			[0.5],
 			[-0.5, 0.75],

@@ -77,6 +77,23 @@ describe('run_board_sound_synth.samples_of', () => {
 	})
 })
 
+// joshuafolkken/kit#9402: the notes laid into one sized buffer give the samples they gave joined.
+describe('run_board_sound_synth.samples_of joined', () => {
+	it('lays each note’s own samples back to back, in order', () => {
+		const notes: Array<Note> = [
+			{ pitch: 'C5', ms: NOTE_MS, wave: 'square' },
+			{ pitch: REST, ms: NOTE_MS, wave: 'sine' },
+			{ pitch: 'E5', ms: SECOND_MS, wave: 'triangle' },
+		]
+		const parts = notes.map((note) => [...samples_of([note], SAMPLE_RATE)])
+		const samples = samples_of(notes, SAMPLE_RATE)
+
+		expect(samples).toBeInstanceOf(Int16Array)
+		expect(samples).toHaveLength(parts.reduce((sum, part) => sum + part.length, 0))
+		expect([...samples]).toStrictEqual(parts.flat())
+	})
+})
+
 describe('run_board_sound_synth.samples_of loudness', () => {
 	it('sounds the same note at the target RMS on all three waves, never clipping', () => {
 		const tones = WAVES.map((wave) =>

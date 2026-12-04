@@ -1,4 +1,4 @@
-import { run_board_sound_shape } from './run-board-sound-shape'
+import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
 
 // The rk800 board's sounds one by one, built from values measured on the work's own sound effects:
@@ -24,7 +24,7 @@ type Partial = readonly [hz: number, strength: number]
 type Part = readonly [at_ms: number, level: number, sound: Sound]
 
 // The parts summed sample by sample, in their order.
-function summed(parts: ReadonlyArray<ReadonlyArray<number>>): Array<number> {
+function summed(parts: ReadonlyArray<Samples>): Samples {
 	const out = silence_of(Math.max(0, ...parts.map((part) => part.length)))
 
 	for (let index = 0; index < out.length; index += 1) {
@@ -38,7 +38,7 @@ function summed(parts: ReadonlyArray<ReadonlyArray<number>>): Array<number> {
 }
 
 // A sound of one layer of computed samples.
-function computed(samples: () => Array<number>): Sound {
+function computed(samples: () => Samples): Sound {
 	return { peak: 1, layers: [[{ samples }]] }
 }
 

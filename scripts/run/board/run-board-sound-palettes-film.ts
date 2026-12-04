@@ -1,7 +1,7 @@
 import { run_board_sound_click } from './run-board-sound-click'
 import { run_board_sound_enter } from './run-board-sound-enter'
 import { run_board_sound_score, type Cue, type Palette } from './run-board-sound-score'
-import { run_board_sound_shape } from './run-board-sound-shape'
+import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-voice'
 import { run_board_sound_wopr } from './run-board-sound-wopr'
 import { run_board_sound_wopr_norad } from './run-board-sound-wopr-norad'
@@ -43,7 +43,7 @@ const WOPR_TABLE_EVERY_MS = 150
 
 // Sounds of `sound` from `from_ms` to `to_ms`, `every(ms)` apart, into `out`.
 function strewn(
-	out: Array<number>,
+	out: Samples,
 	sound: Sound,
 	span: [number, number],
 	every: (at_ms: number) => number,
@@ -57,7 +57,7 @@ function strewn(
 }
 
 // Each cue's sound at its own peak, into `out` at its time.
-function lay(out: Array<number>, cues: ReadonlyArray<Cue>): void {
+function lay(out: Samples, cues: ReadonlyArray<Cue>): void {
 	for (const { at_ms, sound } of cues) {
 		add_into(out, scaled(sound_samples(sound), sound.peak), sample_at(at_ms))
 	}
@@ -66,7 +66,7 @@ function lay(out: Array<number>, cues: ReadonlyArray<Cue>): void {
 // wopr after its peak, from the peak on: the war's white flashes, ever closer, with the table's short
 // beeps and the alarm's drone under them, then the last three lines typed in the terminal's pips while
 // they type, and the typed end once they are through.
-function wopr_after_peak(): Array<number> {
+function wopr_after_peak(): Samples {
 	const war: [number, number] = [WAR_START * TICK_MS, CLOSE_FROM * TICK_MS]
 	const typed_ms = CLOSE_TYPED * TICK_MS
 	const out = silence(EFFECT_END * TICK_MS)

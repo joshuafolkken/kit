@@ -15,7 +15,7 @@ const RISE_MS = 600 + 220
 const LETTER_MS = 50
 const create_directory = temporary_directory()
 
-function ms_of(samples: ReadonlyArray<number>): number {
+function ms_of(samples: ArrayLike<number>): number {
 	return (samples.length * MS_PER_SECOND) / run_board_sound_shape.SAMPLE_RATE
 }
 

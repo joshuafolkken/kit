@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_sound_score, type Cue, type Palette, type Score } from './run-board-sound-score'
-import { run_board_sound_shape } from './run-board-sound-shape'
+import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_synth } from './run-board-sound-synth'
 import { run_board_sound_voice } from './run-board-sound-voice'
 import { run_board_sound_wav } from './run-board-sound-wav'
@@ -67,7 +67,7 @@ function writes(): Array<Written> {
 		written.push({
 			name: track.name,
 			ms: (pcm.length * MS_PER_SECOND) / SAMPLE_RATE,
-			top: loudest([...pcm]),
+			top: loudest(Float64Array.from(pcm)),
 		})
 
 		return `/sounds/${track.name}-${track.key}.wav`
@@ -177,27 +177,27 @@ describe('run_board_sound_score.score_of tracks gone from the store', () => {
 })
 
 // The samples the first track `play` asks of the palette's score renders, the writer stubbed.
-function track_pcm(palette: Palette, play: (score: Score) => void): Array<number> {
-	const rendered: Array<Array<number>> = []
+function track_pcm(palette: Palette, play: (score: Score) => void): Samples {
+	const rendered: Array<Samples> = []
 
 	vi.spyOn(run_board_sound_wav, 'resolved_samples').mockImplementation((track) => {
-		rendered.push([...track.render()])
+		rendered.push(Float64Array.from(track.render()))
 
 		return '/sounds/track.wav'
 	})
 	play(score_of(palette))
 	vi.restoreAllMocks()
 
-	return rendered[0] ?? []
+	return rendered[0] ?? new Float64Array(0)
 }
 
 // The samples a part's track renders, the writer stubbed.
-function part_pcm(palette: Palette, part: 'opening' | 'ending'): Array<number> {
+function part_pcm(palette: Palette, part: 'opening' | 'ending'): Samples {
 	return track_pcm(palette, (score) => score.part(part, PART_MS))
 }
 
 // The samples a ROW of `LETTERS` renders, the writer stubbed.
-function row_pcm(palette: Palette): Array<number> {
+function row_pcm(palette: Palette): Samples {
 	return track_pcm(palette, (score) => score.row(LETTERS))
 }
 
@@ -323,15 +323,18 @@ describe('run_board_sound_score.score_of PROGRESS trill and part bed', () => {
 
 describe('run_board_sound_score helpers', () => {
 	it('lays parts into a track long enough for the last of them', () => {
-		const track = laid([{ at_ms: SOUND_MS, samples: [1, 1], gain: 1 }], 0)
+		const track = laid(
+			[{ at_ms: SOUND_MS, samples: Float64Array.of(1, 1), gain: 1, peak: 1, top: 1 }],
+			0,
+		)
 
 		expect(track).toHaveLength((SOUND_MS * SAMPLE_RATE) / MS_PER_SECOND + 2)
 		expect(track.at(-1)).toBe(1)
 	})
 
 	it('scales samples to a peak, silence left as it is', () => {
-		expect(scaled([0.5, -1], PEAK)).toStrictEqual([PEAK / 2, -PEAK])
-		expect(scaled([0, 0], PEAK)).toStrictEqual([0, 0])
+		expect(scaled(Float64Array.of(0.5, -1), PEAK)).toStrictEqual(Float64Array.of(PEAK / 2, -PEAK))
+		expect(scaled(Float64Array.of(0, 0), PEAK)).toStrictEqual(Float64Array.of(0, 0))
 	})
 
 	it('peaks after the host’s peak ticks', () => {
