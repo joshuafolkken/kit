@@ -3,15 +3,15 @@ import type { TerminalSize } from './run-board-fit'
 import type { Layer } from './run-board-layer'
 import { run_board_paint } from './run-board-paint'
 
-// The mark a live board shows in the middle of the screen while sounds render: a theme's sounds render
-// the first time it is shown after the sound sources change (`run-board-sound-wav.ts`) — a NOTICE up to
-// about a second — and the board draws no frame while they do. It shows too, for as long as it lasts,
-// while an effect waits for its sound from a preparer (`run-board-theme-held.ts` → `is_holding`). Whenever a frame would render, it draws
-// the mark and renders nothing; the next frame renders under the mark already on screen
-// (`run-board-spin.ts`), so the mark stays, still, for as long as the render holds the thread, and the
-// frame after it draws the board without it. Nothing is drawn while no sound renders, so every theme's
-// look is unchanged then. One string draws it on the terminal and on a served board alike: painted onto
-// a frame's cells as a layer, or written as it is before the first frame.
+// The mark a live board shows in the middle of the screen while its preparer makes the sounds of a
+// showing the store lacks: a theme's sounds are made the first time it is shown after the sound
+// sources change (`run-board-sound-wav.ts`), off the board's thread. It shows too, for as long as it
+// lasts, while an effect waits for its sound from the preparer (`run-board-theme-held.ts` →
+// `is_holding`). A frame that first finds the showing's sounds missing draws the mark and asks nothing;
+// the next one, the mark on screen, asks (`run-board-spin.ts`), and the mark stays until the preparer
+// answers. Nothing is drawn while nothing waits, so every theme's look is unchanged then. One string
+// draws it on the terminal and on a served board alike: painted onto a frame's cells as a layer, or
+// written as it is before the first frame.
 
 const WORDS = '♪ preparing sound…'
 // joshuafolkken/kit#9216: the same box from the moment the board takes the screen until its first frame,

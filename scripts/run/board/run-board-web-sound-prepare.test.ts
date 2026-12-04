@@ -146,6 +146,12 @@ describe('run_board_web_sound_prepare.offer', () => {
 
 		expect(sound).toHaveBeenCalledWith(run_board_web_sound_prepare.stats_line)
 	})
+
+	it('says the worker’s standing, asks, sent and refused — and no page renders, as it makes none', () => {
+		expect(run_board_web_sound_prepare.stats_line()).toMatch(
+			/^sound worker {6}\S.* {2}asks \d+ {2}sent \d+ {2}refused \d+$/u,
+		)
+	})
 })
 
 describe('run_board_web_sound_prepare — an answer', () => {

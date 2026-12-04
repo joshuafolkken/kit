@@ -202,7 +202,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: ['--timing'],
 					description:
-						"on a live board, `sound preparer <k>: modules loaded in` is the k-th sound thread's load (time from its start, its CPU), `sound prepared: <ask>` each ask's renders, CPU and time there, and `sound preparer <k> closed: board thread renders <n>` the frame thread's renders by the k-th close.",
+						"on a live board, `sound preparer <k>: modules loaded in` is the k-th sound thread's load (time from its start, its CPU), `sound prepared: <ask>` each ask's renders, CPU and time there, and `sound preparer <k> closed` the k-th thread's close.",
 				},
 				{
 					names: ['--timing'],

@@ -10,8 +10,9 @@ import { run_board_sound_store } from './run-board-web-sound-store'
 // sound desk plays through (`run-board-sound-desk.ts` → `HOST`), so every sound the board makes — the
 // events' and parts' scores, the trill's loop, the typed ends and the cues — is played here, by the page
 // that draws it, with no message to or from the server. A sound is named by the key the browser's store
-// handed out (`run-board-web-sound-store.ts`): its WAV rendered on this page, or kept from an earlier
-// one and read from IndexedDB — a play that comes before that read waits for it.
+// handed out (`run-board-web-sound-store.ts`): its WAV made by the page's sound worker
+// (`run-board-web-sound-prepare.ts`), or kept from an earlier page and read from IndexedDB — a play
+// that comes before that read waits for it.
 //
 // The browser does not say when a one-shot sound ends before it does: its `exit` is told as the audio
 // reports the end, or at its `kill`.
@@ -135,7 +136,7 @@ function nothing(): undefined {
 	// a browser has no player process to open, wait for or close
 }
 
-// A sound a coming frame may start: rendered already as it was named (`run-board-sound-wav.ts`), its
+// A sound a coming frame may start: made by the page's worker (`run-board-web-sound-prepare.ts`), its
 // WAV read ahead here where the store kept it from an earlier page.
 function warm(file: string): void {
 	run_board_sound_store.used(file)

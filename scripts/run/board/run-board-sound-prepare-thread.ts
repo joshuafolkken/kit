@@ -11,8 +11,9 @@ import type { BoardPorts } from './run-board-state'
 
 // A live board's sounds prepared ahead of a theme's first showing (`prompts/performance.md`, no
 // waiting at the moment of an action): a new build names every sound anew (`run-board-sound-name.ts`),
-// so a theme's first showing on it would render its sounds on the board's thread. A thread of its own
-// (`run-board-sound-prepare-worker.ts`) renders them instead, only what the board asks: the theme it
+// and the board's thread synthesizes none (`run-board-sound-showing.ts` → `readied`). A thread of its
+// own (`run-board-sound-prepare-worker.ts`) renders them, the board's cues as it starts
+// (`run-board-sound-cue-file.ts`), then only what the board asks: the theme it
 // shows — at the start, or switched to — whose sounds the store lacks, and an effect's or a part's sound
 // it lacks. A sound-on board starts it with its start, which asks for the theme it shows whatever the
 // store holds, and as its sound is switched on. A theme never shown is never prepared. The board's side (`run-board-sound-prepare-book.ts`) keeps it once started, while its
@@ -21,7 +22,7 @@ import type { BoardPorts } from './run-board-state'
 
 const WORKER_SCRIPT = 'scripts/run/board/run-board-sound-prepare-worker.ts'
 const PHASE_PREFIX = 'sound prepared: '
-// A thread's own rows: its load, and its close with the sounds the board's thread rendered by then.
+// A thread's own rows: its load, and its close.
 const THREAD_PHASE = 'sound preparer'
 // How many threads loaded and closed so far: each row carries its own number, so a second thread's
 // row with the same figures is printed rather than taken for the first's (`launch_timing.mark` keeps
@@ -79,14 +80,8 @@ function link_of(worker: Pick<Worker, 'postMessage'>): Link {
 		},
 		close: () => {
 			worker.postMessage({ close: true })
-			// How many sounds the board's own thread rendered by now, the last row at the board's leave.
 			counts.closes += 1
-			const renders = String(run_board_sound_wav.render_count())
-
-			launch_timing.mark(
-				`${THREAD_PHASE} ${String(counts.closes)} closed: board thread renders ${renders}`,
-				0,
-			)
+			launch_timing.mark(`${THREAD_PHASE} ${String(counts.closes)} closed`, 0)
 		},
 	}
 }

@@ -10,7 +10,8 @@ import { run_board_sound_store } from './run-board-web-sound-store'
 // The served board's sound preparer in a browser: the entry of the worker bundle
 // (`scripts/build/build-board-web.ts`), a classic script the page starts as a `Worker`
 // (`run-board-web-sound-prepare.ts`). It runs the terminal's own loop (`run-board-sound-prepare-loop.ts`)
-// over the worker's messages, so the page's thread synthesizes nothing while it runs.
+// over the worker's messages: the page's thread synthesizes nothing, so every sound the page plays is
+// one made here — the board's cues first, as it starts.
 //
 // The page's first message is the setup — its sources digest — and every later one is an ask or the
 // close. Its store is the page's code (`run-board-web-sound-store.ts`) never opened, so it keeps what

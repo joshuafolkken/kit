@@ -9,8 +9,8 @@ import { run_board_sound_store } from './run-board-web-sound-store'
 // a `Worker` by the board's first ask — a sound-on start asks for its theme and opening and waits for
 // the answer under the loading box (`run-board-sound-showing.ts` → `launched`) — or by a showing begun
 // (`run-board-sound-prepare-book.ts` → `ahead`). The board's book is the terminal's, so a theme's first
-// showing, an event's and a part's sound wait and sound by the terminal's rules, and the page's thread
-// synthesizes nothing while the worker serves.
+// showing, an event's and a part's sound wait and sound by the terminal's rules; the page's thread
+// synthesizes nothing (`run-board-sound-showing.ts` → `readied`), worker or none.
 //
 // Each sound the worker sends (`{ wrote, bytes, digest }`) is written through the page's store —
 // memory, then IndexedDB — before the ask's `done` resolves its waiters, so the board finds it at
@@ -173,12 +173,9 @@ function standing(): string {
 	return counts.is_offered ? serving() : 'none'
 }
 
-// The `?stats` line: the worker's standing, its asks, the sounds it sent and those refused, and the
-// sounds the page's own thread rendered.
+// The `?stats` line: the worker's standing, its asks, the sounds it sent and those refused.
 function stats_line(): string {
-	const renders = String(run_board_sound_wav.render_count())
-
-	return `${STATS_LABEL}${standing()}  asks ${String(counts.asks)}  sent ${String(counts.written)}  refused ${String(counts.refused)}  page renders ${renders}`
+	return `${STATS_LABEL}${standing()}  asks ${String(counts.asks)}  sent ${String(counts.written)}  refused ${String(counts.refused)}`
 }
 
 // The `?stats` box given the worker's line; none without `?stats`.
@@ -194,8 +191,8 @@ function native(): Construct | undefined {
 }
 
 // The page's preparer offered to the board's book where a worker bundle is served and the browser can
-// start a worker; none otherwise, and the board synthesizes on the page's thread. The `?stats` box is
-// given its line either way.
+// start a worker; none otherwise, and every ask fails: the page plays only what its store holds, and
+// synthesizes nothing. The `?stats` box is given its line either way.
 function offer(page: PreparerPage, construct: Construct | undefined = native()): void {
 	told(page)
 	const url = page.worker_url

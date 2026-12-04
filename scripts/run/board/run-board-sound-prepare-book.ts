@@ -1,7 +1,7 @@
 import { run_board_sound_prepare_ask, type Ask } from './run-board-sound-prepare-ask'
 
-// The board's side of its sound preparer (`run-board-sound-prepare-thread.ts`), with nothing of Node's,
-// so a browser's board reads it too and finds no preparer. It keeps one entry per ask the board has
+// The board's side of its sound preparer (`run-board-sound-prepare-thread.ts`, a browser's
+// `run-board-web-sound-prepare.ts`), with nothing of Node's, so a browser's board reads it too. It keeps one entry per ask the board has
 // made and the preparer has not answered yet (`run-board-sound-prepare-ask.ts`: a theme, a part, or one
 // event's sound, each by its id), and nothing else: empty once every ask is answered. Each ask's status
 // moves by `step` alone:
@@ -92,7 +92,7 @@ const book: Book = {
 }
 
 // How this board starts a preparer, and the timer its silence is measured by; none on a board without
-// one (a browser with no worker, a server, a test).
+// one (a browser with no worker, a server, a test's), whose every ask fails at once.
 function offer(start: (() => Link) | undefined, timer?: Timer): void {
 	book.start = start
 	book.timer = timer

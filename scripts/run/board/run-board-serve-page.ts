@@ -251,7 +251,7 @@ function start_client() {
 // `<head>` points at the manifest and icons `head` names (`run-board-serve-icons.ts`). xterm.js's files
 // are loaded by the tags `xterm` carries, under their digests' names too (`run-board-serve-xterm.ts`).
 // The board starts its sound worker from `worker_path`, a digested name as well, by its first ask;
-// with none the page renders its sounds itself.
+// with none the page plays only the sounds its store holds.
 function page_of(
 	bundle_path: string,
 	head: string,

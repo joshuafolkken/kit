@@ -129,17 +129,16 @@ function readied(run: ThemeRun, trill: SpinPorts['typing_sound'], at_ms: number)
 	run_board_theme_notice_sound.warm_events(run, trill, at_ms)
 }
 
-// Whether the frame at `at_ms` is a theme's first showing whose preparation would render a sound
-// (`readied`, run as a probe): it then draws the preparing mark, and renders on the next frame. A
-// sound a theme already shown needs later — a ROW or PROGRESS of a new length, a part — renders in its
-// own frame's `before_write`, with no mark and no wait, so it starts with the frame that shows it. A
-// showing that waits on a preparer (`run-board-sound-showing.ts`) draws the mark until it is answered;
-// an effect held for a preparer's sound draws it too, as a held one (`layers_of`), rendering nothing here.
+// Whether the frame at `at_ms` is a theme's first showing whose sounds the store lacks (`readied`, run
+// as a probe, which renders nothing): it then draws the preparing mark, and asks the preparer on the
+// next frame. A showing that waits on the preparer (`run-board-sound-showing.ts`) draws the mark until
+// it is answered; an effect held for the preparer's sound draws it too, as a held one (`layers_of`).
+// This thread renders nothing at all.
 function is_waiting(ports: SpinPorts): boolean {
 	return ports.typing_sound?.is_waiting?.() === true
 }
 
-// Whether a first showing's sounds would render on this thread at `at_ms`.
+// Whether a first showing's sounds are missing at `at_ms`, to be asked of the preparer.
 function would_prepare(run: ThemeRun, ports: SpinPorts, at_ms: number): boolean {
 	const trill = ports.typing_sound
 
@@ -210,10 +209,10 @@ function sounded(turning: Turning, ports: SpinPorts, at_ms: number): void {
 	else run_board_theme_layer.after_frame(ports.theme_run, ports.typing_sound, at_ms, board)
 }
 
-// The sounds a themed frame may start rendered ahead, before it is written (joshuafolkken/kit#9087); a
-// part the frame begins then begins as the rendering is over, not before it. A frame that draws the
-// preparing mark while the screen does not show it yet renders nothing: it puts the mark on screen,
-// and the next frame renders under it (`run-board-preparing.ts`).
+// The sounds a themed frame may start read ahead from the store, before it is written
+// (joshuafolkken/kit#9087), and those it lacks asked of the preparer. A frame that draws the preparing
+// mark while the screen does not show it yet does neither: it puts the mark on screen, and the next
+// frame does them under it (`run-board-preparing.ts`).
 function warmed(ports: SpinPorts, at_ms: number): void {
 	const run = themed_run(ports)
 

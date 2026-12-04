@@ -2,8 +2,8 @@ import type { Ask } from './run-board-sound-prepare-ask'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 
-// What a theme's first showing resolves (`run-board-live-sound.ts` → `warm`), and the same made ready
-// ahead of it on the preparer's thread (`run-board-sound-prepare-loop.ts`): its NOTICE, the board
+// What a theme's first showing resolves (`run-board-sound-showing.ts` → `warm`), only ever made on the
+// preparer's thread (`run-board-sound-prepare-loop.ts`): its NOTICE, the board
 // appearing, its typing at its letter pace, its typed end and its primed samples
 // (`run-board-sound-prime.ts`), with any of its parts the board asked for. Each is named before it is
 // rendered (`run-board-sound-wav.ts`), so a sound the store holds is found and one it lacks is rendered
