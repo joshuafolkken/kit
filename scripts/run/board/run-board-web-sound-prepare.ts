@@ -62,12 +62,14 @@ function data_of(event: Event): unknown {
 }
 
 // A worker's failures as an `error`: one its script could not load or threw, or a message it could not
-// send. The browser is kept from reporting it again as uncaught.
+// send. The browser is kept from reporting it again as uncaught. An error does not stop a worker: once
+// the book has let it go, it is ended, as a refused one is, so no orphan stays alive.
 function failing(worker: WebWorker, listener: (value: unknown) => void): void {
 	for (const type of ['error', 'messageerror'] as const) {
 		worker.addEventListener(type, (event) => {
 			event.preventDefault()
 			listener(event)
+			worker.terminate()
 		})
 	}
 }

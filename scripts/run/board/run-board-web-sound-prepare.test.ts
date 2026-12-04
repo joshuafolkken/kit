@@ -282,6 +282,19 @@ describe('run_board_web_sound_prepare — a worker that cannot serve', () => {
 	})
 })
 
+describe('run_board_web_sound_prepare — a worker that errs', () => {
+	it('is ended, so no orphan stays alive for the page’s life', async () => {
+		const worker = played()
+
+		run_board_web_sound_prepare.offer(PAGE, () => worker.worker)
+		const asked = book.ask('wopr')
+
+		worker.fail()
+
+		expect([await asked, worker.terminated.is_done]).toStrictEqual(['failed', true])
+	})
+})
+
 // A worker script slower to arrive than the book's silence (`SILENCE_MS`) — a start's ask is held
 // while it downloads: it is let go as one that ran and then hung is, as on a terminal — what it held
 // fails, the showing starts silent, and the next ask starts another.
