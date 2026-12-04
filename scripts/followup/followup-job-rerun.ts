@@ -1,4 +1,3 @@
-import { stripVTControlCharacters } from 'node:util'
 import { git_gh_api_path } from '#scripts/gh/git-gh-api-path'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { git_gh_exec } from '#scripts/gh/git-gh-exec'
@@ -15,6 +14,7 @@ import {
 	type FailedTests,
 	type TestVerdict,
 } from './followup-failed-tests'
+import { followup_infra_log } from './followup-infra-log'
 import { followup_job_needs, type NeedsGraph } from './followup-job-needs'
 import { followup_main_move } from './followup-main-move'
 
@@ -45,19 +45,6 @@ const ACTIONS_APP_SLUG = 'github-actions'
 const PASSING_STEP_CONCLUSIONS: ReadonlySet<string> = new Set(['success', 'skipped'])
 const RUN_COMPLETED = 'completed'
 const FIRST_ATTEMPT = 1
-
-// A download that failed before the change ran: the runner's last word after its action download
-// retries, or its failure to look the action up at all; a `curl` whose last retry got a server error
-// and so ended its step — a retry that got through leaves its earlier error lines behind; the CodeQL
-// bundle answered with a server error; the SonarCloud scanner failed to fetch the pull request from
-// the ALM before analyzing anything (joshuafolkken/kit#8848).
-const DOWNLOAD_ERRORS = [
-	/^\S+ [\d:.]+ ERROR Something went wrong while trying to get the pullrequest with key '\d+': /mu,
-	/^\S+ ##\[error\]Failed to (?:download archive|resolve action download info)/mu,
-	/^\S+ curl: \(22\) The requested URL returned error: 5\d\d\r?\n\S+ ##\[error\]Process completed with exit code 22\.$/mu,
-	/^\S+ curl: \(22\) The requested URL returned error: 5\d\d\r?\n\S+ \[ERROR\] Failed to download from https:\/\/\S+\r?\n\S+ ##\[error\]Process completed with exit code 1\.$/mu,
-	/^\S+ ##\[error\]Unable to download and extract CodeQL CLI: Unexpected HTTP response: 5\d\d$/mu,
-]
 
 // The longest `timeout-minutes` in `ci.yml` is 10; a run still going past that is not one a rerun helps.
 // Each poll here backs off while its reading stays the same (`poll.ts`): the attempts and interval
@@ -181,13 +168,6 @@ async function read_job_log(job: Job): Promise<string> {
 	})
 }
 
-function is_download_failure(log: string): boolean {
-	const plain_log = stripVTControlCharacters(log)
-	if (followup_failed_tests.read_failed_tests(plain_log).import_failure !== undefined) return false
-
-	return DOWNLOAD_ERRORS.some((error) => error.test(plain_log))
-}
-
 // A job whose every step passed stopped on the runner; a red one is rerun on any attempt when its log
 // shows a download failing (joshuafolkken/kit#6834), and on its first attempt only is otherwise judged
 // by the failed tests its log names; a later one names none, left to `settle_unnamed`.
@@ -196,7 +176,7 @@ async function judge_job(job: Job, changed: ReadonlySet<string>): Promise<Judged
 	if (job.conclusion !== FAILURE_CONCLUSION) return { job, verdict: KEPT_VERDICT }
 
 	const log = await read_job_log(job)
-	if (is_download_failure(log)) return { job, verdict: RERUN_VERDICT }
+	if (followup_infra_log.is_download_failure(log)) return { job, verdict: RERUN_VERDICT }
 	if (!is_first_attempt(job)) return { job, verdict: UNNAMED_VERDICT }
 	const tests = followup_failed_tests.read_failed_tests(log)
 
