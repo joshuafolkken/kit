@@ -6,24 +6,23 @@ import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 
 // Where a preparer renders for a live board (`run-board-sound-prepare-thread.ts`), the board's thread
 // synthesizes no ROW or PROGRESS sound and no part: a sound the store lacks is asked of the preparer,
-// and what needs it waits for its answer — at most `WAIT_CAP_MS`, below notice, then it starts without
-// that sound, which the preparer still stores for next time. An arriving event waits as it arrives
-// (`run-board-theme-held.ts`); the ending at exit waits before it starts (`run-board-theme-keys.ts`).
-// A sound resolved for an event or a part is resolved with every render held back, so one still
-// missing sounds nothing rather than render here. A demo key never waits: its event and its part resolve
-// as on a board without a preparer. With no preparer, the sound switch off, or the shown theme's own
-// sounds still held back (its first showing), nothing waits and nothing changes.
+// and what needs it waits for its answer, with no cap: it starts with its sound once the preparer has it
+// ready, and without it only once the preparation failed — the answer `failed`, the preparer silent for
+// `SILENCE_MS` or gone (`run-board-sound-prepare-book.ts`); a dropped preparer leaves a board with none.
+// An arriving event waits as it arrives (`run-board-theme-held.ts`), a demo key's effect as it is pressed
+// (`run-board-theme-demo-held.ts`); the ending at exit waits before it starts, bounded
+// (`run-board-theme-run.ts` → `play_leaving`). A sound resolved for an event or a part is resolved with
+// every render held back, so one still missing sounds nothing rather than render here. With no preparer,
+// the sound switch off, or the shown theme's own sounds still held back (its first showing), nothing
+// waits and nothing changes.
 
 const { THEME_DEFS } = run_board_theme_defs
 const { can_prepare } = run_board_sound_prepare_book
 const { is_holding, would_render } = run_board_sound_wav
-const { WAIT_CAP_MS } = run_board_sound_prepare_ask
 
-// The board the waits are for: the theme it voices while its sound switch is on, and its clock.
+// The board the waits are for: the theme it voices while its sound switch is on.
 interface WaitBoard {
 	theme: () => Theme | undefined
-	// None: nothing waits for a part (a test's board).
-	sleep?: ((ms: number) => Promise<void>) | undefined
 }
 
 // The theme whose sounds wait on the preparer now; none where nothing waits.
@@ -63,22 +62,20 @@ function event_wait(
 }
 
 // A part's wait before it starts: none where its sound is at hand or nothing waits, else one settled
-// once the preparer answers its ask or `WAIT_CAP_MS` pass.
+// once the preparer answers its ask.
 function part_wait(
 	board: WaitBoard,
 	name: 'opening' | 'ending',
 	ms: number,
 ): Promise<unknown> | undefined {
 	const theme = waiting_theme(board)
-	const { sleep } = board
 
-	if (theme === undefined || sleep === undefined) return undefined
+	if (theme === undefined) return undefined
 	const { score } = THEME_DEFS[theme]
 
 	if (!would_render(() => score.part(name, ms))) return undefined
-	const ask = run_board_sound_prepare_ask.part_ask(theme, [name, ms])
 
-	return Promise.race([run_board_sound_prepare_book.ask(ask), sleep(WAIT_CAP_MS)])
+	return run_board_sound_prepare_book.ask(run_board_sound_prepare_ask.part_ask(theme, [name, ms]))
 }
 
 // A board's part asks of the preparer, by id: each asked once, and those answered failed — the store
@@ -128,10 +125,10 @@ function held_part<T>(
 	return value
 }
 
-// An event's sound resolved: a ROW's or a PROGRESS's with every render held back where a preparer
-// renders for the board — one still missing sounds nothing — unless a demo key started it.
-function event_sound<T>(kind: EventKind, is_key: boolean, resolve: () => T): T | undefined {
-	if (kind === 'notice' || is_key || !can_prepare()) return resolve()
+// An event's sound resolved: a ROW's or a PROGRESS's — a demo key's too — with every render held back
+// where a preparer renders for the board: one still missing sounds nothing.
+function event_sound<T>(kind: EventKind, resolve: () => T): T | undefined {
+	if (kind === 'notice' || !can_prepare()) return resolve()
 
 	return run_board_sound_wav.held(resolve).value
 }
@@ -139,13 +136,12 @@ function event_sound<T>(kind: EventKind, is_key: boolean, resolve: () => T): T |
 function waits_of(board: WaitBoard): Pick<TypingSound, 'wait_event' | 'wait_part'> {
 	return {
 		wait_event: (kind, letters, text) => event_wait(board, kind, letters, text),
-		wait_part: (name, ms): Promise<unknown> | undefined => part_wait(board, name, ms),
+		wait_part: async (name, ms) => await part_wait(board, name, ms),
 	}
 }
 
 const run_board_sound_wait = {
 	event_sound,
-	failure_noted,
 	held_part,
 	part_asks_of,
 	retried,

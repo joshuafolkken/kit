@@ -7,7 +7,7 @@ import type { BoardPlayer } from './run-board-sound-desk'
 import type { BoardPorts } from './run-board-state'
 import { run_board_switch_mark } from './run-board-switch-mark'
 import type { Theme } from './run-board-theme-defs'
-import { run_board_theme_events } from './run-board-theme-events'
+import { run_board_theme_demo_held } from './run-board-theme-demo-held'
 import type { DemoKey } from './run-board-theme-host-sample'
 import {
 	run_board_theme_run,
@@ -28,7 +28,7 @@ const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, THEME_KEYS, effect_name, theme_inde
 	run_board_demo_keys
 const NOTICE_EVENT: DemoKey = 'n'
 const NOTICE_CUE: CueName = 'alert'
-const { THEME_VALUES, play_part, take_keys, tick_at } = run_board_theme_run
+const { THEME_VALUES, play_part, take_keys } = run_board_theme_run
 
 // The clock and pauses the keys time the ending by, where a switched theme is saved, the cue demo
 // mode's NOTICE sounds, and the keys as read, whose sound switch gates a skipped opening's close.
@@ -81,25 +81,25 @@ function demo_value(run: ThemeRun, key: string): boolean {
 	return true
 }
 
-// `s` `a` `d` `w`: the demo's event started on this tick, over the lane's own row text for a ROW.
+// `s` `a` `d` `w`: the demo's event started on this tick, over the lane's own row text for a ROW — on
+// the tick its sound is ready, where it waits for it (`run-board-theme-demo-held.ts`).
 function demo_event(run: ThemeRun, key: string, now_ms: number): boolean {
 	const event = EVENT_OF_KEY.get(key)
 
 	if (event === undefined || run.demo === undefined) return false
 	const row_text = run.built?.layout.row_text ?? ''
 
-	run.demo.timeline = run_board_theme_events.demo_timeline(event, row_text, tick_at(run, now_ms))
-	run.part = undefined
+	run_board_theme_demo_held.event(run, event, row_text, now_ms)
 
 	return true
 }
 
-// `q` `e`: the opening or the ending from now.
+// `q` `e`: the opening or the ending from now, or from when its sound is ready.
 function demo_part(run: ThemeRun, key: string, now_ms: number): boolean {
 	const name = PART_OF_KEY.get(key)
 
 	if (name === undefined) return false
-	play_part(run, name, now_ms, true)
+	run_board_theme_demo_held.part(run, name, now_ms)
 
 	return true
 }
@@ -285,8 +285,8 @@ async function play_ending(
 
 	if (ending_ms > 0) {
 		take_keys(run, holder.keys?.intercept, on_key)
-		// Its sound the store lacks waits for the preparer, at most its cap (`run-board-sound-wait.ts`).
-		await run_board_theme_run.play_ready(run, 'ending', ending_ms, ports.now)
+		// Its sound the store lacks waits for the preparer, bounded as the board leaves.
+		await run_board_theme_run.play_leaving(run, ending_ms, ports)
 		await ports.sleep(ending_ms)
 	}
 

@@ -129,21 +129,20 @@ function score_of(keys: KeyReading, shown: Shown): Score | undefined {
 	return theme === undefined || !is_sounding(keys) ? undefined : THEME_DEFS[theme].score
 }
 
-// The shown theme's sound files: an event's — never rendered here for a board's own ROW or PROGRESS
-// where a preparer renders (`run-board-sound-wait.ts`) — and a part's through `gate`.
+// The shown theme's sound files: an event's — never rendered here for a ROW or PROGRESS where a
+// preparer renders (`run-board-sound-wait.ts`) — and a part's through `gate`.
 function scoring(
 	keys: KeyReading,
 	shown: Shown,
 	gate: PartGate,
 ): {
-	event_file: (kind: EventKind, letters: number, text?: string, is_key?: boolean) => File
-	part_file: (name: PartName, ms: number, is_key?: boolean) => File
+	event_file: (kind: EventKind, letters: number, text?: string) => File
+	part_file: (name: PartName, ms: number) => File
 } {
 	return {
-		event_file: (kind, letters, text, is_key = false) =>
-			event_sound(kind, is_key, () => score_of(keys, shown)?.[kind](letters, text)),
-		part_file: (name, ms, is_key) =>
-			gate(name, ms, () => score_of(keys, shown)?.part(name, ms), is_key),
+		event_file: (kind, letters, text) =>
+			event_sound(kind, () => score_of(keys, shown)?.[kind](letters, text)),
+		part_file: (name, ms) => gate(name, ms, () => score_of(keys, shown)?.part(name, ms)),
 	}
 }
 
@@ -161,17 +160,16 @@ function scored(
 	const { event_file, part_file } = scoring(keys, shown, gate)
 
 	return {
-		event: (kind, letters, text, is_key) => {
-			ranked(desk, event_file(kind, letters, text, is_key), RANK[kind])
+		event: (kind, letters, text) => {
+			ranked(desk, event_file(kind, letters, text), RANK[kind])
 		},
-		part: (name, ms, is_key) => {
-			ranked(desk, part_file(name, ms, is_key), RANK[name])
+		part: (name, ms) => {
+			ranked(desk, part_file(name, ms), RANK[name])
 		},
 		flush: () => {
 			run_board_sound_desk.flush(desk)
 		},
-		warm_event: (kind, letters, text, is_key) =>
-			warmed(desk, event_file(kind, letters, text, is_key)),
+		warm_event: (kind, letters, text) => warmed(desk, event_file(kind, letters, text)),
 		warm_part: (name, ms) => warmed(desk, part_file(name, ms)),
 		delay_ms: () => (is_sounding(keys) ? desk.player.delay_ms() : 0),
 	}
@@ -223,7 +221,7 @@ function set_of(typing: TypingSound, voiced: Shown, keys: KeyReading): TypingSou
 // through (joshuafolkken/kit#8697); an event's and a part's own sounds, the typed end of a ROW or a
 // PROGRESS among them, sound from the shown theme's score (joshuafolkken/kit#8917).
 function trill_of(
-	ports: Pick<BoardPorts, 'typing_sound' | 'player' | 'size'> & Partial<Pick<BoardPorts, 'sleep'>>,
+	ports: Pick<BoardPorts, 'typing_sound' | 'player' | 'size'>,
 	keys: KeyReading,
 	shown: Shown | undefined,
 	typed_end?: () => void,
@@ -248,7 +246,7 @@ function trill_of(
 		mark: run_board_preparing.mark_of(),
 		...ready_parts,
 		...scored(keys, shown, player, part),
-		...waits_of({ theme: () => (is_sounding(keys) ? shown() : undefined), sleep: ports.sleep }),
+		...waits_of({ theme: () => (is_sounding(keys) ? shown() : undefined) }),
 	}
 }
 

@@ -13,8 +13,7 @@ import type { Theme } from './run-board-theme-defs'
 
 const book = run_board_sound_prepare_book
 const fixture = run_board_sound_showing_fixture
-const { OPENING, OPENING_MS, answer, offered, opening_tone, rendered_ahead, started, switch_ } =
-	fixture
+const { OPENING, answer, offered, opening_tone, rendered_ahead, started, switch_ } = fixture
 const THEMES = { first: 'rk800', stored: 'wopr' } as const
 
 // A timer whose one deadline the test fires.
@@ -121,24 +120,21 @@ function resolved(parts: ReadonlyArray<() => unknown>): void {
 	for (const part of [...parts, ...parts]) part()
 }
 
-// The asks of the board's ending (its own part) and of the start's opening (a demo key's replay).
+// The asks of the board's ending (its own part, a demo key's alike) and of the start's opening.
 const ENDING_ID = run_board_sound_prepare_ask.part_ask(THEMES.first, ['ending', ENDING_MS]).id
 const OPENING_ID = run_board_sound_prepare_ask.part_ask(THEMES.first, OPENING).id
 
 function part_resolves(board: Readied): ReadonlyArray<() => unknown> {
-	return [
-		() => board.part('ending', ENDING_MS, opening_tone),
-		() => board.part('opening', OPENING_MS, opening_tone, true),
-	]
+	return [() => board.part('ending', ENDING_MS, opening_tone)]
 }
 
-// How many times the ending's and the opening's asks reached the preparer.
+// How many times the ending's ask reached the preparer.
 function part_asks(preparer: Preparer): Array<number> {
-	return [asks_of(preparer, ENDING_ID), asks_of(preparer, OPENING_ID)]
+	return [asks_of(preparer, ENDING_ID)]
 }
 
 // A start whose theme is made ready and whose opening's ask failed, then the ending asked and failed:
-// the board's ending and a demo key's opening each resolved twice after.
+// the board's ending resolved twice after each.
 async function parts_failed(preparer: Preparer, theme: { value: Theme }): Promise<Readied> {
 	const board = started(theme)
 	const parts = part_resolves(board)
@@ -166,16 +162,12 @@ describe('run_board_sound_showing — a part whose ask failed', () => {
 		shown_again(board, theme)
 		resolved(part_resolves(board))
 
-		expect([before, part_asks(preparer)]).toStrictEqual([
-			[1, 1],
-			[2, 2],
-		])
+		expect([before, part_asks(preparer)]).toStrictEqual([[1], [2]])
 	})
 })
 
 // A frame of the board with the sound switched to `is_on`: its ending resolved. (Switched on, the
-// theme's showing is asked afresh, and a demo key's part in a showing not yet ready resolves as on a
-// board without a preparer, so the board's own part is the one followed.)
+// theme's showing is asked afresh.)
 function frame_with_sound(board: Readied, is_on: boolean): void {
 	switch_.is_on = is_on
 	board.warm_theme()
