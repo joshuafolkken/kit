@@ -6,6 +6,7 @@ import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
 import type { Readied } from './run-board-sound-showing'
 import { run_board_sound_showing_fixture, type Preparer } from './run-board-sound-showing-fixture'
 import type { TypingSound } from './run-board-sound-typing'
+import { run_board_theme_opening_ms } from './run-board-theme-opening-ms'
 
 // The start after a new build, where a preparer renders the theme's sounds: the loading box stays until
 // the preparer answers for the theme and its opening on this screen — ready, failed, or dropped — and
@@ -57,6 +58,25 @@ function start_of(): Start {
 	})()
 
 	return { readied, ended }
+}
+
+// A terminal's screen, for the opening asked on it.
+const SIZE = { rows: 24, columns: 80 }
+
+// The live board's own trill under `THEME`, on `SIZE`, its clock's sleeps ending at once.
+function live_trill(): TypingSound | undefined {
+	return run_board_live_sound.trill_of(
+		{
+			typing_sound: { set: () => undefined, stop: () => undefined },
+			player: undefined,
+			size: () => SIZE,
+			sleep: async () => {
+				await turn()
+			},
+		},
+		fixture.KEYS,
+		() => THEME,
+	)
 }
 
 async function turned(left = TURNS): Promise<void> {
@@ -167,5 +187,49 @@ describe('run_board_live_sound.ready — the start’s opening', () => {
 			[],
 			false,
 		])
+	})
+})
+
+// The live board's own trill where a preparer renders: it asks for this screen's opening beside the
+// theme, carries the waits an effect holds on, hands a key's part to the gate as a key's, and its
+// leaving closes the preparer it kept.
+describe('run_board_live_sound.trill_of — a board a preparer renders for', () => {
+	it('asks for this screen’s opening beside the theme as the trill is made', () => {
+		const preparer = offered()
+
+		live_trill()
+		const asks = run_board_theme_opening_ms
+			.start_parts(THEME, SIZE)
+			.map((part) => run_board_sound_prepare_ask.part_ask(THEME, part))
+
+		expect(asks).not.toHaveLength(0)
+		expect(preparer.posted).toStrictEqual([{ id: THEME, theme: THEME }, ...asks])
+	})
+
+	it('carries the waits an effect holds on for its sound', () => {
+		offered()
+		const trill = live_trill()
+
+		expect([typeof trill?.wait_event, typeof trill?.wait_part]).toStrictEqual([
+			'function',
+			'function',
+		])
+	})
+
+	it('hands a part a key started to the gate as a key’s', () => {
+		const gate = vi.fn(() => undefined)
+
+		run_board_live_sound.scored(fixture.KEYS, () => THEME, undefined, gate).part?.(...OPENING, true)
+
+		expect(gate).toHaveBeenCalledWith(...OPENING, expect.any(Function), true)
+	})
+
+	it('closes the preparer it kept as the board leaves', () => {
+		const preparer = offered()
+
+		live_trill()
+		run_board_live_sound.leave_with(undefined, [])
+
+		expect(preparer.closes).toBe(1)
 	})
 })
