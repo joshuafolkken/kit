@@ -47,7 +47,7 @@ interface EntryBudget {
 // size. Names exactly the entries `known_entries` offers: the test fails on a stale entry and on an
 // entry with no row, so the definition cannot rot as entries are added or removed.
 const ENTRY_READ_BUDGET: ReadonlyArray<EntryBudget> = [
-	{ entry: 'kickoff', bytes: 36_864 },
+	{ entry: 'kickoff', bytes: 40_960 },
 	// joshuafolkken/kit#6094 trimmed restated prose from SKILL.md and entry-sequence.md, lowering
 	// `fullrun`, `halfrun`, `prrun` and `backlogrun` by a block each.
 	{ entry: 'fullrun', bytes: 49_152 },

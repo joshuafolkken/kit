@@ -31,6 +31,9 @@ const THEME_VALUES: ReadonlyArray<ThemeValue> = ['', ...run_board_theme_defs.THE
 const VALUE_SET: ReadonlySet<string> = new Set(THEME_VALUES)
 const IDLE: ThemeTimeline = { notice: [], progress: [], row: [] }
 const NO_LASTS: Lasts = {}
+// The longest a leaving board's ending waits for its sound, under the preparing mark, before it plays
+// without it (`play_leaving`): a quit stays prompt.
+const EXIT_WAIT_MS = 1000
 
 // The factory each theme value is drawn by; none for none.
 type ThemeRegistry = (value: ThemeValue) => ThemeFactory | undefined
@@ -61,6 +64,14 @@ interface DemoMode {
 	// The play key last played (`q` `w` `e` `a` `s` `d`), none until one is, which a served page's demo
 	// buttons show pressed (joshuafolkken/kit#9182).
 	effect?: string | undefined
+	// The effect a demo key pressed last, waiting for its sound (`run-board-theme-demo-held.ts`).
+	waiting?: DemoWaiting | undefined
+}
+
+// A demo key's effect waiting for its sound: whether the preparer answered, and its start at a moment.
+interface DemoWaiting {
+	is_answered: () => boolean
+	start: (at_ms: number) => void
 }
 
 // The latest start tick seen of each kind of event, and the timeline they are on: demo mode's or the
@@ -93,6 +104,8 @@ interface ThemeRun {
 	// (`run-board-theme-held.ts`); none on a board where nothing waits.
 	held?: Array<HeldEvent>
 	waits?: Pick<TypingSound, 'wait_event' | 'wait_part'> | undefined
+	// Whether the ending at exit waits for its sound (`play_leaving`).
+	is_leaving?: boolean
 	// Counts the switches of what the board shows — demo mode entered or left, a work picked — so the
 	// second drawing the old look ends and the board is redrawn in the new one at once; the board's own
 	// repaint, which its keys ask too (`run-board-repaint.ts`).
@@ -199,28 +212,32 @@ function play_part(run: ThemeRun, name: PartName, at_ms: number, is_once = false
 	run.sound_ms = undefined
 }
 
+// The clock a leaving board's ending is timed by.
+interface LeaveClock {
+	now: () => number
+	sleep: (ms: number) => Promise<void>
+}
+
 async function played_after(
 	waiting: Promise<unknown>,
 	run: ThemeRun,
-	name: PartName,
-	now: () => number,
+	clock: LeaveClock,
 ): Promise<void> {
-	await waiting
-	play_part(run, name, now())
+	run.is_leaving = true
+	await Promise.race([waiting, clock.sleep(EXIT_WAIT_MS)])
+	run.is_leaving = false
+	play_part(run, 'ending', clock.now())
 }
 
-// `name`, `ms` long, played as its sound is ready to start with it (`run-board-sound-wait.ts`): at once
-// where nothing waits — the same turn, as `play_part` — else once the wait settles, at most its cap.
-function play_ready(
-	run: ThemeRun,
-	name: PartName,
-	ms: number,
-	now: () => number,
-): Promise<void> | undefined {
-	const waiting = run.waits?.wait_part?.(name, ms)
+// The ending, `ms` long, played as the board leaves, as its sound is ready to start with it
+// (`run-board-sound-wait.ts`): at once where nothing waits — the same turn, as `play_part` — else once
+// the preparer answers, but no later than `EXIT_WAIT_MS`: a quit stays prompt where the preparer is
+// gone or hung, whose watchdog alone would hold it for seconds. Every other wait has no cap.
+function play_leaving(run: ThemeRun, ms: number, clock: LeaveClock): Promise<void> | undefined {
+	const waiting = run.waits?.wait_part?.('ending', ms)
 
-	if (waiting !== undefined) return played_after(waiting, run, name, now)
-	play_part(run, name, now())
+	if (waiting !== undefined) return played_after(waiting, run, clock)
+	play_part(run, 'ending', clock.now())
 
 	return undefined
 }
@@ -291,6 +308,7 @@ function leave_demo(run: ThemeRun): ThemeValue | undefined {
 }
 
 const run_board_theme_run = {
+	EXIT_WAIT_MS,
 	IDLE,
 	THEME_VALUES,
 	demo_over,
@@ -305,8 +323,8 @@ const run_board_theme_run = {
 	leave_demo,
 	next_tick_ms,
 	part_ms,
+	play_leaving,
 	play_part,
-	play_ready,
 	run_of,
 	settle,
 	switched,
@@ -316,4 +334,13 @@ const run_board_theme_run = {
 }
 
 export { run_board_theme_run }
-export type { Built, EventStarts, OpeningSounds, PlayingPart, ThemeRegistry, ThemeRun, ThemeValue }
+export type {
+	Built,
+	DemoWaiting,
+	EventStarts,
+	OpeningSounds,
+	PlayingPart,
+	ThemeRegistry,
+	ThemeRun,
+	ThemeValue,
+}

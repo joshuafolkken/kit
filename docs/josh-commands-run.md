@@ -435,7 +435,7 @@ A body on the schema is then judged against the Issue's trusted sources before a
 
 The parent reads the tiers and the recommendation with `backlog:triage --apply <N> --adopt <k>` (`docs/josh-commands-backlog.md` → "`josh backlog:triage`"): a tier A or B option of a recommending park is the parent's.
 
-`backlog:drive` decides a `推奨なし` park over a reversible option needing no permission or size approval (`backlogrun-park.md` → "A park the driver decides"); any other `推奨なし` park or a tier C option stays a person's (`backlogrun-park.md` → "A park left for a person").
+`backlog:drive` decides a `推奨なし` park over a reversible option needing no permission or size approval (`backlogrun-park.md` → "A park the driver decides"); any other `推奨なし` park, a tier C option or a `complex-shape` park stays a person's (`backlogrun-park.md` → "A park left for a person").
 
 The `lane-park` guard reads the local park record, so a parked child is not asked again. `--clear` succeeds with the label already off, releasing nothing; it also grants one more final review round. A landed park then runs `run:release <N>`'s implementation, so the hold and `in-progress` come off in one call; a tree whose hold names another run releases nothing — that run's ending does.
 

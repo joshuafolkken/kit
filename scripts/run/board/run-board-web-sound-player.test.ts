@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { run_board_sound_cue_file } from './run-board-sound-cue-file'
 import type { Playing, StartHandlers } from './run-board-sound-player'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import type { Play } from './run-board-web-audio'
@@ -148,7 +149,14 @@ describe('run_board_web_sound_player — what a browser has no process for', () 
 		expect(used).toHaveBeenCalledWith(KEY)
 	})
 
-	it('names each cue a key of its own', () => {
+	it('finds no cue the store does not hold, and makes none', () => {
+		expect(run_board_sound_player.cue_file('alert')).toBeUndefined()
+		expect(run_board_sound_player.cue_file('alert')).toBeUndefined()
+	})
+
+	it('names each cue a key of its own, as a preparer made it', () => {
+		run_board_sound_cue_file.made()
+
 		expect(run_board_sound_player.cue_file('launch')).toMatch(
 			/^web-sound:launch-[\da-f]{12}\.wav$/u,
 		)

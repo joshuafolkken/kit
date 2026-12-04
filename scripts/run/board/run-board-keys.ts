@@ -2,6 +2,7 @@ import type { SectionKey } from './run-board-fit'
 import { run_board_fold } from './run-board-fold'
 import type { BoardStore, FoldStore, ThemeStore } from './run-board-fold-store'
 import type { CueName } from './run-board-sound-cues'
+import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
 import type { TypingSound } from './run-board-sound-typing'
 import type { Theme } from './run-board-theme-defs'
 
@@ -126,6 +127,14 @@ function saved(input: KeyInput, is_on: boolean): boolean {
 	return is_on
 }
 
+// The sound switched on: the preparer started where none runs, as a sound-on start starts it
+// (`run-board-live-sound.ts` → `ready`), so the board's cues are made — in no theme as in one — and the
+// launch cue played once, as the store holds it now: one not stored yet rings the bell.
+function switched_on(cue: Cue | undefined): void {
+	run_board_sound_prepare_book.ahead()
+	cue?.(SWITCHED_ON_CUE)
+}
+
 // The sound switch, on as the store last left it, saved on every flip; switching it on plays the launch
 // cue once, so a person hears at once that it works, and switching it off silences the trill sounding
 // then (joshuafolkken/kit#8250).
@@ -140,7 +149,7 @@ function sounding(
 	return {
 		flip: () => {
 			is_on = saved(input, !is_on)
-			if (is_on) cue?.(SWITCHED_ON_CUE)
+			if (is_on) switched_on(cue)
 			else trill?.set(false)
 			redraw?.()
 		},

@@ -78,7 +78,7 @@ lint が一部の面しか見ない項目だけを挙げる。コーディング
 
 ## 基本方針
 
-- 可読性・保守性・パフォーマンス・AI コストは同列で、どれも悪化させない（`prompts/collaboration-workflow/principles.md` → "quality-priority"）
+- 優先順位は 実装のシンプルさ（可読性・保守性）＞ パフォーマンス ＞ コスト（`prompts/collaboration-workflow/principles.md` → "quality-priority"）
 - コードクローンの排除・メソッド抽出・共通コンポーネント化は必ず分析・提案に含める
 - `async () => await fn()` → `() => fn()` の簡素化は提案しない
 - 提案が無ければ無理に提案しない

@@ -33,6 +33,9 @@ import { source_recorder, type Placed } from './build-hooks'
 const PACKAGE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const BOARD_DIR = path.join(PACKAGE_DIR, 'scripts', 'run', 'board')
 const ENTRY = path.join(BOARD_DIR, 'run-board-web-main.ts')
+// The sound preparer's worker, built beside the page's bundle in the same build — the same stand-ins,
+// `process` and sources digest — so its sounds carry the names the page's do.
+const WORKER_ENTRY = path.join(BOARD_DIR, 'run-board-web-sound-worker.ts')
 const PROCESS_STAND_IN = path.join(BOARD_DIR, 'run-board-web-process.ts')
 // joshuafolkken/kit#9398: a stand-in that writes, reads back or names what the browser stores seeds the
 // browser's sound digest (`sources_digest`), so changing how it stores names every stored sound anew;
@@ -125,12 +128,19 @@ function board_web_icons(out_directory: string): Array<Placed> {
 	}))
 }
 
-// What the bundle is built with, in memory. The third-party notices read the bundle's inputs under the
-// same options (`tools/license/notices-browser.ts`), so what they name is what is sent.
-function bundle_options(): BuildOptions & { plugins: Array<Plugin>; write: false } {
+// What the bundle is built with, in memory, its files named under `out_directory` — required, as the
+// page and its worker are two entries. The third-party notices read the bundle's inputs under the same
+// options (`tools/license/notices-browser.ts`), so what they name is what is sent.
+function bundle_options(
+	out_directory: string,
+): BuildOptions & { plugins: Array<Plugin>; write: false } {
 	return {
 		absWorkingDir: PACKAGE_DIR,
-		entryPoints: [{ in: ENTRY, out: run_board_web_asset.BUNDLE_NAME }],
+		outdir: out_directory,
+		entryPoints: [
+			{ in: ENTRY, out: run_board_web_asset.BUNDLE_NAME },
+			{ in: WORKER_ENTRY, out: run_board_web_asset.WORKER_NAME },
+		],
 		bundle: true,
 		platform: 'browser',
 		format: 'iife',
@@ -149,10 +159,9 @@ async function bundle_of(
 	out_directory: string,
 	sources: Map<string, Uint8Array>,
 ): Promise<ReadonlyArray<OutputFile>> {
-	const options = bundle_options()
+	const options = bundle_options(out_directory)
 	const { outputFiles: files } = await build({
 		...options,
-		outdir: out_directory,
 		plugins: [...options.plugins, source_recorder(sources, unchanged)],
 	})
 

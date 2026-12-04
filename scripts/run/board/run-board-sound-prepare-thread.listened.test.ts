@@ -4,8 +4,8 @@ import { run_board_sound_prepare_book, type Link } from './run-board-sound-prepa
 import { run_board_sound_prepare_thread } from './run-board-sound-prepare-thread'
 
 // The board listening to its preparer's thread (`listened`): a thread that could not run — an error,
-// or an end before its first message — is dropped for good and never started again; one that ran and
-// ended, or whose production failed, leaves the preparer offered, and the next ask is worked again.
+// or an end before its first message — fails what it held as one that ran and ended does, and the
+// preparer stays offered: the next ask starts another thread.
 
 const book = run_board_sound_prepare_book
 const LOADED = { loaded_ms: 1, cpu_ms: 1 }
@@ -77,17 +77,17 @@ describe('run_board_sound_prepare_thread.listened — a thread that could not ru
 				thread.emit('exit', 1)
 			},
 		],
-	])('drops the preparer on %s and starts no other over later asks', async (_name, end) => {
+	])('fails the ask on %s, and the next ask starts another thread', async (_name, end) => {
 		const threads = offered()
 		const asked = book.ask('rk800')
 
 		end(last(threads))
-		const later = await Promise.all(
-			['wopr', 'trace', 'flux'].map(async (theme) => await book.ask(theme)),
-		)
+		const later = book.ask('wopr')
 
-		expect([await asked, ...later]).toStrictEqual(['failed', 'failed', 'failed', 'failed'])
-		expect([book.can_prepare(), threads.started.length]).toStrictEqual([false, 1])
+		end(last(threads))
+
+		expect([await asked, await later]).toStrictEqual(['failed', 'failed'])
+		expect([book.can_prepare(), threads.started.length]).toStrictEqual([true, 2])
 	})
 })
 

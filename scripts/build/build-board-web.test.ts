@@ -124,6 +124,23 @@ describe('build_board_web', () => {
 		expect(text).toContain(sources_digest())
 	})
 
+	it("records the first-party sources it bundles, the page's and the worker's entries among them", async () => {
+		const directory = await mkdtemp(path.join(tmpdir(), 'board-web-sources-'))
+		const sources = new Map<string, Uint8Array>()
+
+		made.push(directory)
+
+		await build_board_web(directory, sources)
+
+		expect([...sources.keys()]).toEqual(
+			expect.arrayContaining([
+				'scripts/run/board/run-board-web-main.ts',
+				'scripts/run/board/run-board-web-sound-worker.ts',
+			]),
+		)
+		expect([...sources.keys()]).not.toContainEqual(expect.stringContaining('node_modules'))
+	})
+
 	it('places every icon beside the bundle as a PNG', async () => {
 		const directory = await mkdtemp(path.join(tmpdir(), 'board-web-icons-'))
 

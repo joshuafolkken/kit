@@ -14,8 +14,8 @@ import type { Theme } from './run-board-theme-defs'
 
 // A showing whose stored sounds are no longer what the board took them for: a theme's files deleted by
 // another board's size cap after this board last used them a day ago is asked of the preparer, never
-// rendered on the board's thread; and a board whose preparer runs other code (another sources digest)
-// drops it and renders on its own thread under the mark, as a board with no preparer. A theme's
+// rendered on the board's thread; and a board whose preparer runs other code (another sources digest),
+// or whose thread could not run, leaves the showing silent with its failure told. A theme's
 // first-showing sound is stood in for by one short sampled tone in a scratch store.
 
 const book = run_board_sound_prepare_book
@@ -141,7 +141,7 @@ describe('run_board_sound_showing — a preparer that cannot serve the board', (
 		['running other code', (link) => book.heard(link, { mismatch: true })],
 		['whose thread could not run', failed_to_load],
 	])(
-		'%s is dropped, and the showing renders on the board’s thread under the mark',
+		'%s fails the showing: silent, its failure told, nothing rendered on the board’s thread',
 		async (_name, ended) => {
 			const preparer = offered()
 			const board = shown_board({ value: THEMES_SHOWN.first })
@@ -150,17 +150,17 @@ describe('run_board_sound_showing — a preparer that cannot serve the board', (
 			board.warm_theme()
 			ended(preparer.link)
 			await board.until_ready()
+			board.warm_theme()
 
 			expect([book.can_prepare(), board.is_first_showing(), board.preparing()]).toStrictEqual([
+				true,
 				false,
-				true,
-				true,
+				false,
 			])
-			board.warm_theme()
-			expect([
-				run_board_sound_wav.render_count() - renders,
-				board.is_first_showing(),
-			]).toStrictEqual([1, false])
+			expect([run_board_sound_wav.render_count() - renders, board.failure()]).toStrictEqual([
+				0,
+				{ from_ms: undefined },
+			])
 		},
 	)
 })

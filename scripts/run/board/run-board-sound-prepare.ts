@@ -2,8 +2,8 @@ import type { Ask } from './run-board-sound-prepare-ask'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 
-// What a theme's first showing resolves (`run-board-live-sound.ts` → `warm`), and the same made ready
-// ahead of it on the preparer's thread (`run-board-sound-prepare-loop.ts`): its NOTICE, the board
+// What a theme's first showing resolves (`run-board-sound-showing.ts` → `warm`), only ever made on the
+// preparer's thread (`run-board-sound-prepare-loop.ts`): its NOTICE, the board
 // appearing, its typing at its letter pace, its typed end and its primed samples
 // (`run-board-sound-prime.ts`), with any of its parts the board asked for. Each is named before it is
 // rendered (`run-board-sound-wav.ts`), so a sound the store holds is found and one it lacks is rendered
@@ -19,7 +19,6 @@ interface Prepared {
 	wall_ms: number
 }
 
-const MS_PER_MICROSECOND = 0.001
 const FAILED = 'run:board: a prepared theme still lacks a sound — its store could not be written'
 
 // The theme's first-showing sounds resolved, its primed samples kept; the sounds' handles.
@@ -55,17 +54,21 @@ function is_theme(value: unknown): value is Theme {
 	return typeof value === 'string' && Object.hasOwn(THEME_DEFS, value)
 }
 
-function thread_cpu_ms(): number {
-	const { user, system } = process.threadCpuUsage()
-
-	return (user + system) * MS_PER_MICROSECOND
+// A thread whose CPU time is not read: a test's, or one whose host cannot (`LoopHost.cpu_ms`).
+function no_cpu_ms(): number {
+	return 0
 }
 
-// The ask of `theme` produced where the store lacks what it names, and what that took; throws where the
-// store still lacks it after (a store that cannot be written), so the board is told it failed.
-function prepared(theme: Theme, ask: Omit<Ask, 'id' | 'theme'> = {}): Prepared {
+// The ask of `theme` produced where the store lacks what it names, and what that took — the thread's
+// CPU read by `read_cpu_ms`; throws where the store still lacks it after (a store that cannot be
+// written), so the board is told it failed.
+function prepared(
+	theme: Theme,
+	ask: Omit<Ask, 'id' | 'theme'> = {},
+	read_cpu_ms: () => number = no_cpu_ms,
+): Prepared {
 	const renders = run_board_sound_wav.render_count()
-	const cpu_ms = thread_cpu_ms()
+	const cpu_ms = read_cpu_ms()
 	const started_ms = performance.now()
 
 	if (is_lacking(theme, ask)) {
@@ -76,7 +79,7 @@ function prepared(theme: Theme, ask: Omit<Ask, 'id' | 'theme'> = {}): Prepared {
 	return {
 		theme,
 		renders: run_board_sound_wav.render_count() - renders,
-		cpu_ms: thread_cpu_ms() - cpu_ms,
+		cpu_ms: read_cpu_ms() - cpu_ms,
 		wall_ms: performance.now() - started_ms,
 	}
 }
