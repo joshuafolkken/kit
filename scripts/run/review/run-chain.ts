@@ -346,16 +346,18 @@ function phase_of(group: ReadonlyArray<ChainStage> | undefined): ChainPhase | un
 	return group?.[0]?.phase
 }
 
-// The phase a group reaches, marked where it differs from the group before it; a run's first group
-// always writes, so a rerun from a later stage still moves the row (joshuafolkken/kit#9422).
+// The phase a group reaches, marked where it differs from the last phase an earlier group carried — a
+// phase-less group between two of one phase marks nothing; a run's first phase always writes, so a
+// rerun from a later stage still moves the row (joshuafolkken/kit#9422).
 async function mark_reached(
 	groups: ReadonlyArray<ReadonlyArray<ChainStage>>,
 	index: number,
 	issue: string,
 ): Promise<void> {
 	const phase = phase_of(groups[index])
+	const earlier = groups.slice(0, index).findLast((group) => phase_of(group) !== undefined)
 
-	if (phase === undefined || phase === phase_of(groups[index - 1])) return
+	if (phase === undefined || phase === phase_of(earlier)) return
 	await lane_phase.mark_phase(issue, phase)
 }
 
