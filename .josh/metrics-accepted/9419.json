@@ -2,6 +2,6 @@
 	"reason": "the failed callbacks that tell every failed board sound (ROW, PROGRESS, parts, demo key) to the showing's one failure mark #9419",
 	"date": "2026-12-04",
 	"growth": {
-		"scripts.code_lines": 23
+		"scripts.code_lines": 38
 	}
 }

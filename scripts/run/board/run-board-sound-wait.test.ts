@@ -4,6 +4,7 @@ import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_board_sound_prepare_ask } from './run-board-sound-prepare-ask'
 import { run_board_sound_prepare_book, type Link, type Timer } from './run-board-sound-prepare-book'
+import { run_board_sound_showing_fixture } from './run-board-sound-showing-fixture'
 import { run_board_sound_store } from './run-board-sound-store'
 import { run_board_sound_wait } from './run-board-sound-wait'
 import { run_board_sound_wav } from './run-board-sound-wav'
@@ -144,24 +145,6 @@ describe('run_board_sound_wait — an event whose sound’s ask failed', () => {
 	})
 })
 
-// A silence timer whose deadline fires only when `fire` is called.
-function timer_of(): { timer: Timer; fire: () => void } {
-	const due: Array<() => void> = []
-
-	return {
-		timer: (fire) => {
-			due.push(fire)
-
-			return () => {
-				due.splice(due.indexOf(fire), 1)
-			}
-		},
-		fire: () => {
-			for (const each of due.splice(0)) each()
-		},
-	}
-}
-
 // A turn of the event loop, for answers that would settle within it.
 async function turned(): Promise<void> {
 	await setImmediate()
@@ -191,7 +174,7 @@ describe('run_board_sound_wait — an event on a board with no preparer', () => 
 
 describe('run_board_sound_wait — an event whose preparation failed otherwise', () => {
 	it('ends its wait as the preparer is taken for hung, silent past `SILENCE_MS`', async () => {
-		const { timer, fire } = timer_of()
+		const { timer, fire } = run_board_sound_showing_fixture.timer_of()
 
 		offered(timer)
 		const check = board().wait_event?.('row', 31, 'h'.repeat(31))

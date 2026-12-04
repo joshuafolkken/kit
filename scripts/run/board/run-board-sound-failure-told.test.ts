@@ -4,7 +4,7 @@ import type { Layer } from './run-board-layer'
 import { run_board_live_sound } from './run-board-live-sound'
 import { run_board_preparing } from './run-board-preparing'
 import { run_board_sound_prepare_ask } from './run-board-sound-prepare-ask'
-import { run_board_sound_prepare_book, type Timer } from './run-board-sound-prepare-book'
+import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
 import { run_board_sound_showing_fixture, type Preparer } from './run-board-sound-showing-fixture'
 import type { TypingSound } from './run-board-sound-typing'
 import { run_board_sound_wait } from './run-board-sound-wait'
@@ -19,7 +19,7 @@ import type { Theme } from './run-board-theme-defs'
 
 const book = run_board_sound_prepare_book
 const fixture = run_board_sound_showing_fixture
-const { OPENING, answer, offered, opening_tone, started } = fixture
+const { OPENING, answer, offered, opening_tone, started, timer_of } = fixture
 const { FAILURE_SHOWN_MS } = run_board_preparing
 const THEME: Theme = 'rk800'
 const SIZE = { rows: 24, columns: 80 }
@@ -29,24 +29,6 @@ const LETTERS = 31
 const PART_MS = 1357
 const LATER_MS = 3000
 const SILENT: TypingSound = { set: () => undefined, stop: () => undefined }
-
-// A silence timer whose deadlines fire only when `fire` is called.
-function timer_of(): { timer: Timer; fire: () => void } {
-	const due: Array<() => void> = []
-
-	return {
-		timer: (fire) => {
-			due.push(fire)
-
-			return () => {
-				due.splice(due.indexOf(fire), 1)
-			}
-		},
-		fire: () => {
-			for (const each of due.splice(0)) each()
-		},
-	}
-}
 
 async function turned(left = TURNS): Promise<void> {
 	if (left === 0) return
