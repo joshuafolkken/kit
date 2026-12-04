@@ -270,8 +270,8 @@ function is_waiting(context: Context): boolean {
 // Whether the shown theme's showing is still to be made ready — the board asks, under a probe, whether
 // that would render on its thread and shows the mark first if so (`run-board-spin.ts`): a stored
 // showing's parts of a new length render there, marked, as on any day. A showing whose production
-// failed is not, while a preparer renders for the board: it stays silent and unmarked until it is shown
-// again. A board that dropped its preparer renders it here, marked, as a board without one.
+// failed is not, while a preparer renders for the board: it stays silent, its failure told for a while
+// (`failed_of`), until it is shown again. A board that dropped its preparer renders it here, marked, as a board without one.
 function is_first(context: Context): boolean {
 	const theme = context.shown()
 	const { showing } = context

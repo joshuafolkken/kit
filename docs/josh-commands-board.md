@@ -214,7 +214,11 @@ A live terminal board renders a theme's first-showing sounds on a thread of its 
 
 A theme's first showing — the start or a switch — whose sounds are missing asks that thread for the theme and shows a centered `♪ preparing sound…` mark, in the same box, without waiting: the theme's sounds are skipped, never played late, until the thread has them, and play from then on. A theme asked for again — the shown one moved to the front — is rendered once.
 
-The start waits for them under the loading box, at most 2 s, then starts under the mark. A showing the thread made ready asks it for an opening or ending whose length is new too, and skips that part meanwhile; a row of a new length renders in its own frame, unmarked. With the sound switch off nothing is prepared and no mark shows; switching it on is a first showing.
+A failed preparation — the store not writable, or the thread failing, ending, or silent for 5 s while it holds an ask (it speaks at each sound it renders, and each second while it loads) — shows `♪ sound not prepared` in the same box for 5 s; the theme stays silent until it is shown again.
+
+The start waits for them and its opening under the loading box until the thread answers: ready, failed, or unusable (the board then renders them).
+
+A showing the thread made ready asks it for an opening or ending whose length is new too, and skips that part meanwhile; a row of a new length renders in its own frame, unmarked. With the sound switch off nothing is prepared and no mark shows; switching it on is a first showing.
 
 A served board, and a board in a browser, render a showing's missing sounds on the frame thread under the mark.
 
