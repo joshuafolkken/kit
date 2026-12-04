@@ -144,8 +144,12 @@ function origin_of(run: ThemeRun, now_ms: number): number {
 	return run.origin_ms
 }
 
+// The run's tick at `at_ms`, never before its first: the origin is fixed by whichever caller asks first
+// — a key, the second's observe, at the moment itself — while the theme layer draws its frame the
+// sound's delay behind that moment (joshuafolkken/kit#9399), so a moment before the origin is tick 0. A
+// theme picks from its lists by the tick (`run-board-theme-host-grid.ts` → `pick`).
 function tick_at(run: ThemeRun, at_ms: number): number {
-	return run_board_theme_events.tick_of(at_ms, origin_of(run, at_ms))
+	return Math.max(0, run_board_theme_events.tick_of(at_ms, origin_of(run, at_ms)))
 }
 
 // The first boundary of the run's ticks after `now_ms`.
