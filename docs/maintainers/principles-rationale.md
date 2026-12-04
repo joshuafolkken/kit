@@ -49,9 +49,9 @@ gone, the scolding fires less often by itself.
 ## Why quality-priority puts simplicity above performance and cost
 
 quality-priority used to hold complexity, duplication, performance and AI cost equal, and sent an
-unresolvable conflict to the owner. On 2026-12-04 the owner set the order for production:
-「制作の優先順位。実装のシンプルさ＞パフォーマンス＞コスト … 制作にとって一番重要。複雑にしないこと。」
-Simplicity matters most when building; complexity is what to avoid. Correctness stays above it — the
+unresolvable conflict to the owner. On 2026-12-04 the owner set the order for production, in
+their words translated: "The priority in production: simple implementation > performance > cost …
+the most important thing in production. Do not make it complex." Simplicity matters most when building; complexity is what to avoid. Correctness stays above it — the
 order is about how to build, not whether the result works. Duplication stays inside simplicity
 because no-clones is part of keeping one implementation; the owner's words did not rank it
 separately.
@@ -60,9 +60,9 @@ separately.
 
 The rule lives in `prompts/performance.md` → "待ちの印"; it is recorded here because it is a principle
 for everything built, not a board detail. The owner asked repeatedly for a box on `run:board` while
-the foreground waited for background work, and on 2026-12-04 made it general:
-「バックグラウンド処理のためにフォアグラウンドが待機をする場合は、箱を出してと強く言っているが、この方針も kit や board だけでなく全ての方針に当てはまる。」
-The form is free (a box, a spinner, a progress sign); a silent wait is the violation.
+the foreground waited for background work, and on 2026-12-04 made it general, in their words
+translated: "I have insisted on a box whenever the foreground waits for background work; this policy
+applies to everything, not only kit or the board." The form is free (a box, a spinner, a progress sign); a silent wait is the violation.
 
 ## Why concise-prose exists
 
