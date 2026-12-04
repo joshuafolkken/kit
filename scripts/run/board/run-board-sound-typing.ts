@@ -47,7 +47,7 @@ interface TypingSound {
 	// its sound is at hand, else a check true once the preparer answered (`run-board-sound-wait.ts`).
 	wait_event?: EventWait | undefined
 	// Settles once a part's sound is at hand, the preparer answered, or the wait's cap passed.
-	wait_part?: ((name: 'opening' | 'ending', ms: number) => Promise<void>) | undefined
+	wait_part?: ((name: 'opening' | 'ending', ms: number) => Promise<unknown> | undefined) | undefined
 	// The trill sounded in the voice `file` gives from here on (joshuafolkken/kit#8917).
 	revoice?: ((file: () => string | undefined) => void) | undefined
 	// joshuafolkken/kit#9087: the event and part sounds a frame ranked started, after its typing.

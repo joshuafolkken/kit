@@ -11,10 +11,10 @@ import {
 import { run_board_sound_wav } from './run-board-sound-wav'
 import type { Theme } from './run-board-theme-defs'
 
-// The sound preparer's thread (`run-board-sound-prepare-worker.ts`): it sweeps every theme, the ones
-// the board shows first, producing what the store lacks (`run-board-sound-prepare.ts` → `prepared`),
-// and takes the board's asks between jobs — a job is one synchronous production, so the one in flight
-// finishes before an asked one starts (`run-board-sound-prepare-queue.ts`). It tells the board each
+// The sound preparer's thread (`run-board-sound-prepare-worker.ts`): it produces what the board asks
+// and the store lacks (`run-board-sound-prepare.ts` → `prepared`), nothing else — a theme never shown
+// is never prepared — taking the asks between jobs: a job is one synchronous production, so the one in
+// flight finishes before an asked one starts (`run-board-sound-prepare-queue.ts`). It tells the board each
 // job's start, each sound it renders and the job's end, done or failed
 // (`run-board-sound-prepare-book.ts`); once its queue is empty it says it is idle and what it holds,
 // and waits with no timer running: the board keeps it, recycles it or closes it, and its asks on their
@@ -33,9 +33,8 @@ interface LoopPort {
 	receive?: (() => { message: unknown } | undefined) | undefined
 }
 
-// What the thread was started with: the themes to sweep first, and the board's sources digest.
+// What the thread was started with: the board's sources digest.
 interface Setup {
-	first: Array<Theme>
 	digest: string | undefined
 }
 
@@ -51,17 +50,13 @@ interface Loop {
 	wake: () => void
 }
 
-function themes_in(value: unknown): Array<Theme> {
-	return Array.isArray(value) ? value.filter((theme) => is_theme(theme)) : []
-}
-
 // The setup the thread's start data carries.
 function setup_of(data: unknown): Setup {
-	const { first, digest } = (typeof data === 'object' && data !== null ? data : {}) as Partial<
-		Record<'first' | 'digest', unknown>
+	const { digest } = (typeof data === 'object' && data !== null ? data : {}) as Partial<
+		Record<'digest', unknown>
 	>
 
-	return { first: themes_in(first), digest: typeof digest === 'string' ? digest : undefined }
+	return { digest: typeof digest === 'string' ? digest : undefined }
 }
 
 // A board's ask of a theme this thread knows (`run-board-sound-prepare-ask.ts`).
@@ -96,7 +91,7 @@ function produced(loop: Loop, job: Job): void {
 }
 
 // The asks the board posted while the thread loaded — a recycled thread's successor's among them —
-// taken before the first job, so an effect waiting on a sound goes before the sweep.
+// taken before the first job, in their order.
 function drained(loop: Loop): void {
 	const waiting = loop.port.receive?.()
 
@@ -107,7 +102,7 @@ function drained(loop: Loop): void {
 
 // What the thread holds as it idles: its heap's physical pages and its external memory — what stays
 // resident after a render, which V8 does not give back while the thread waits — so the board recycles a
-// thread a sweep left large (`run-board-sound-prepare-book.ts` → `RECYCLE_BYTES`).
+// thread its renders left large (`run-board-sound-prepare-book.ts` → `RECYCLE_BYTES`).
 function held_bytes(): number {
 	const { total_physical_size, external_memory } = getHeapStatistics()
 
@@ -153,7 +148,7 @@ function beating(port: LoopPort): void {
 	run_board_sound_beat.on_beat(told, BEAT_MS)
 }
 
-// The sweep and the board's asks worked until the board closes the thread. A thread whose code names
+// The board's asks worked until the board closes the thread. A thread whose code names
 // its sounds by another digest than the board's (a source file changed since the board started) says
 // so and ends having written nothing: its sounds would carry names the board never asks for, and it
 // never takes the board's digest, which would put its new code's sounds under the old code's names.
@@ -171,7 +166,7 @@ async function run(
 	const loop: Loop = {
 		port,
 		produce,
-		queue: queue_of(run_board_sound_prepare.order_of(setup.first)),
+		queue: queue_of(),
 		is_closed: false,
 		wake: (): void => undefined,
 	}

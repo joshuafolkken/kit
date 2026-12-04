@@ -28,7 +28,9 @@ describe('run_board_sound_beat.beat', () => {
 		const told: Array<number> = []
 
 		clocked(1)
-		run_board_sound_beat.on_beat(() => told.push(clock.now_ms), BEAT_MS)
+		run_board_sound_beat.on_beat(() => {
+			told.push(clock.now_ms)
+		}, BEAT_MS)
 		for (let step = 0; step < 1000; step += 1) run_board_sound_beat.beat()
 
 		expect(told).toHaveLength(1000 / BEAT_MS)
@@ -43,7 +45,9 @@ describe('run_board_sound_beat.beat', () => {
 		const out = run_board_sound_shape.silence(100)
 
 		clocked(BEAT_MS)
-		run_board_sound_beat.on_beat(() => told.push(clock.now_ms), BEAT_MS)
+		run_board_sound_beat.on_beat(() => {
+			told.push(clock.now_ms)
+		}, BEAT_MS)
 		run_board_sound_voice.add_into(out, run_board_sound_shape.tone(tone), 0)
 		run_board_sound_shape.mixed(out, out, 1)
 

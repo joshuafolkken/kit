@@ -1,6 +1,7 @@
 import { setImmediate as turn } from 'node:timers/promises'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_board_live_sound } from './run-board-live-sound'
+import { run_board_sound_prepare_ask } from './run-board-sound-prepare-ask'
 import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
 import type { Readied } from './run-board-sound-showing'
 import { run_board_sound_showing_fixture, type Preparer } from './run-board-sound-showing-fixture'
@@ -106,7 +107,10 @@ describe('run_board_live_sound.ready — the start’s opening', () => {
 		const preparer = offered()
 		const { ended, readied } = start_of()
 
-		expect(preparer.posted).toStrictEqual([{ theme: THEME, parts: [OPENING] }])
+		expect(preparer.posted).toStrictEqual([
+			{ id: THEME, theme: THEME },
+			run_board_sound_prepare_ask.part_ask(THEME, OPENING),
+		])
 		rendered_ahead(THEME)
 		answer(preparer, THEME, 'done')
 		await turned()
@@ -114,7 +118,8 @@ describe('run_board_live_sound.ready — the start’s opening', () => {
 
 		expect(ended.value).toBe(true)
 		expect(readied.part('opening', OPENING_MS, opening_tone)).toBe(stored)
-		expect(preparer.posted).toHaveLength(1)
+		// The theme and its opening, each its own ask; nothing asked again once they are stored.
+		expect(preparer.posted).toHaveLength(2)
 	})
 
 	it('reads no opening and asks nothing on a full store', async () => {

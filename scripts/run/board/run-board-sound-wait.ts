@@ -62,19 +62,23 @@ function event_wait(
 	return () => state.is_answered
 }
 
-// A part's wait before it starts: at once where its sound is at hand, else until the preparer answers
-// its ask or `WAIT_CAP_MS` pass.
-async function part_wait(board: WaitBoard, name: 'opening' | 'ending', ms: number): Promise<void> {
+// A part's wait before it starts: none where its sound is at hand or nothing waits, else one settled
+// once the preparer answers its ask or `WAIT_CAP_MS` pass.
+function part_wait(
+	board: WaitBoard,
+	name: 'opening' | 'ending',
+	ms: number,
+): Promise<unknown> | undefined {
 	const theme = waiting_theme(board)
 	const { sleep } = board
 
-	if (theme === undefined || sleep === undefined) return
+	if (theme === undefined || sleep === undefined) return undefined
 	const { score } = THEME_DEFS[theme]
 
-	if (!would_render(() => score.part(name, ms))) return
+	if (!would_render(() => score.part(name, ms))) return undefined
 	const ask = run_board_sound_prepare_ask.part_ask(theme, [name, ms])
 
-	await Promise.race([run_board_sound_prepare_book.ask(ask), sleep(WAIT_CAP_MS)])
+	return Promise.race([run_board_sound_prepare_book.ask(ask), sleep(WAIT_CAP_MS)])
 }
 
 // What the store holds of a part, never rendered here: a missing one asked of the preparer once per
@@ -108,9 +112,7 @@ function event_sound<T>(kind: EventKind, is_key: boolean, resolve: () => T): T |
 function waits_of(board: WaitBoard): Pick<TypingSound, 'wait_event' | 'wait_part'> {
 	return {
 		wait_event: (kind, letters, text) => event_wait(board, kind, letters, text),
-		wait_part: async (name, ms) => {
-			await part_wait(board, name, ms)
-		},
+		wait_part: (name, ms): Promise<unknown> | undefined => part_wait(board, name, ms),
 	}
 }
 

@@ -3,17 +3,14 @@ import { describe, expect, it } from 'vitest'
 import type { Prepared } from './run-board-sound-prepare'
 import { run_board_sound_prepare_loop, type LoopPort } from './run-board-sound-prepare-loop'
 import { run_board_sound_wav } from './run-board-sound-wav'
-import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
+import type { Theme } from './run-board-theme-defs'
 
-// The preparer's loop on a port of the test's: it sweeps every theme once, the shown ones first, takes
-// asks between jobs, tells each job's start and end, says it is idle, and ends only as the board
-// closes it.
+// The preparer's loop on a port of the test's: it produces only what it is asked, takes asks between
+// jobs, tells each job's start and end, says it is idle, and ends only as the board closes it.
 
-const { THEMES } = run_board_theme_defs
 // The board's sources digest, as this code computes it.
 const DIGEST = run_board_sound_wav.digest()
-// A start with no theme first.
-const SETUP = { first: [], digest: DIGEST }
+const SETUP = { digest: DIGEST }
 
 interface Bench {
 	port: LoopPort
@@ -56,21 +53,16 @@ async function idle(bench_: Bench, times = 1): Promise<void> {
 	await idle(bench_, times)
 }
 
-function by_name(left: string, right: string): number {
-	return left.localeCompare(right)
-}
-
 // A job as the test records it: the theme, then the part's name and length, if it asks one.
 function job_of(theme: string, { part }: { part?: readonly [string, number] | undefined }): string {
 	return [theme, ...(part ?? []).map(String)].join(' ')
 }
 
-describe('run_board_sound_prepare_loop.run — the sweep', () => {
-	it('produces every theme once, the first ones first, then idles until closed', async () => {
+describe('run_board_sound_prepare_loop.run — no sweep', () => {
+	it('produces no theme it was not asked for: idle at once, until closed', async () => {
 		const { port, sent, tell } = bench()
 		const produced: Array<Theme> = []
-		const first: Array<Theme> = ['rk800', 'wopr']
-		const running = run_board_sound_prepare_loop.run(port, { ...SETUP, first }, (theme) => {
+		const running = run_board_sound_prepare_loop.run(port, SETUP, (theme) => {
 			produced.push(theme)
 
 			return tally(theme)
@@ -80,9 +72,7 @@ describe('run_board_sound_prepare_loop.run — the sweep', () => {
 		tell({ close: true })
 		await running
 
-		expect(produced.slice(0, 2)).toStrictEqual(['rk800', 'wopr'])
-		expect(produced.toSorted(by_name)).toStrictEqual([...THEMES].toSorted(by_name))
-		expect(events_of(sent, 'done')).toHaveLength(THEMES.length)
+		expect([produced, events_of(sent, 'done')]).toStrictEqual([[], []])
 	})
 
 	it('reports a failed job and goes on to the next', async () => {
@@ -94,11 +84,13 @@ describe('run_board_sound_prepare_loop.run — the sweep', () => {
 		})
 
 		await idle({ port, sent, tell })
+		tell({ id: 'magi', theme: 'magi' })
+		tell({ id: 'wopr', theme: 'wopr' })
+		await idle({ port, sent, tell }, 2)
 		tell({ close: true })
 		await running
 
-		expect(events_of(sent, 'fail')).toStrictEqual(['magi'])
-		expect(events_of(sent, 'done')).toHaveLength(THEMES.length - 1)
+		expect([events_of(sent, 'fail'), events_of(sent, 'done')]).toStrictEqual([['magi'], ['wopr']])
 	})
 })
 
@@ -111,7 +103,7 @@ describe('run_board_sound_prepare_loop.run — another digest than the board’s
 			const { port, sent } = bench()
 			const produced: Array<Theme> = []
 
-			await run_board_sound_prepare_loop.run(port, { first: ['rk800'], digest }, (theme) => {
+			await run_board_sound_prepare_loop.run(port, { digest }, (theme) => {
 				produced.push(theme)
 
 				return tally(theme)
@@ -122,10 +114,7 @@ describe('run_board_sound_prepare_loop.run — another digest than the board’s
 	)
 
 	it('reads the board’s digest from the thread’s start data', () => {
-		expect(
-			run_board_sound_prepare_loop.setup_of({ first: ['rk800'], digest: DIGEST }),
-		).toStrictEqual({
-			first: ['rk800'],
+		expect(run_board_sound_prepare_loop.setup_of({ digest: DIGEST })).toStrictEqual({
 			digest: DIGEST,
 		})
 	})
@@ -147,8 +136,8 @@ describe('run_board_sound_prepare_loop.run — the board asks', () => {
 		tell({ close: true })
 		await running
 
-		expect(produced.at(-1)).toBe('rk800 opening 3000')
-		expect(events_of(sent, 'start')).toHaveLength(THEMES.length + 1)
+		expect(produced).toStrictEqual(['rk800 opening 3000'])
+		expect(events_of(sent, 'start')).toHaveLength(1)
 	})
 
 	it('takes no ask for a theme it does not know', async () => {

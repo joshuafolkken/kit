@@ -122,19 +122,17 @@ describe('run_board_sound_prepare_book — the silence deadline put off', () => 
 })
 
 describe('run_board_sound_prepare_book — no silence deadline', () => {
-	it('runs none while nothing is outstanding: a sweep at work, and once every ask is answered', () => {
+	it('runs none once every ask is answered, nor while a kept preparer idles', () => {
 		const { links, deadlines } = offered()
 
 		book.want(() => true)
-		book.sweep()
-		book.heard(nth(links, 0), { theme: 'isac', event: 'start' })
-		book.heard(nth(links, 0), { rendered: true })
-		expect(deadlines).toHaveLength(0)
 		void book.ask('rk800')
 		book.heard(nth(links, 0), { theme: 'rk800', event: 'start' })
 		book.heard(nth(links, 0), { theme: 'rk800', event: 'done' })
+		book.heard(nth(links, 0), { idle: true, held_bytes: 1 })
+		book.heard(nth(links, 0), { rendered: true })
 
-		expect(running(deadlines)).toStrictEqual([])
+		expect([running(deadlines), nth(links, 0).closes]).toStrictEqual([[], 0])
 	})
 
 	it('leaves a later preparer be when one no longer current comes due', async () => {

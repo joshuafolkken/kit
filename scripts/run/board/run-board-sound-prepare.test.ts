@@ -43,19 +43,27 @@ describe('run_board_sound_prepare.prepared', () => {
 		},
 		PREPARE_MS,
 	)
+})
 
-	it('fails where the store cannot be written', () => {
-		vi.spyOn(run_board_sound_store, 'write').mockImplementation(() => {
-			throw new Error('read-only store')
-		})
+function read_only(): void {
+	vi.spyOn(run_board_sound_store, 'write').mockImplementation(() => {
+		throw new Error('read-only store')
+	})
+}
+
+describe('run_board_sound_prepare.prepared — a store that cannot be written', () => {
+	it('fails a theme', () => {
+		read_only()
 
 		expect(() => run_board_sound_prepare.prepared(THEME, {})).toThrow(/could not be written/u)
 	})
 
-	it('orders the shown theme, then the saved one, before the rest, each once', () => {
-		const order = run_board_sound_prepare.order_of(['rk800', 'nope', 'wopr', 'rk800'])
+	it('fails a part or an event sound whose write fails, every time it is asked, never as silent', () => {
+		read_only()
+		const sound = { sound: { kind: 'row', letters: 41, text: 'x'.repeat(41), key: '41' } } as const
 
-		expect(order.slice(0, 2)).toStrictEqual(['rk800', 'wopr'])
-		expect(new Set(order).size).toBe(order.length)
+		for (const ask of [{ part: ['ending', 1701] } as const, sound, sound]) {
+			expect(() => run_board_sound_prepare.prepared(THEME, ask)).toThrow(/could not be written/u)
+		}
 	})
 })

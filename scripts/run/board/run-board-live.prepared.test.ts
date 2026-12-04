@@ -115,7 +115,7 @@ function offered(ports: BoardPorts, preparer: Preparer): BoardPorts {
 		close: nothing,
 	}
 
-	return run_board_sound_prepare_thread.prepared_ports(ports, { first: [] }, () => preparer.link)
+	return run_board_sound_prepare_thread.prepared_ports(ports, () => preparer.link)
 }
 
 // A step of the test as a redraw begins: a key typed, or the preparer rendering what it was asked —

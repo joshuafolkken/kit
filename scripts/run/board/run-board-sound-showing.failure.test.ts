@@ -105,8 +105,9 @@ describe('run_board_sound_showing — a failed theme shown again', () => {
 			board.warm_theme()
 		}
 
+		// The start's theme and opening, each its own ask, then the theme asked again.
 		expect([preparer.posted.length, board.is_waiting(), board.failure()]).toStrictEqual([
-			2,
+			3,
 			true,
 			undefined,
 		])

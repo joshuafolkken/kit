@@ -44,8 +44,8 @@ const SILENCE_MS = 5000
 const BYTES_PER_MB = 1_048_576
 // The most a kept preparer may hold at its idle — its heap's physical pages and its external memory
 // (`run-board-sound-prepare-loop.ts` → `held_bytes`) — before it is closed and a fresh one started:
-// about twice what one holds on a full store, well under what a sweep that rendered every theme leaves,
-// which V8 never gives back while the thread idles (`docs/josh-commands-board.md`).
+// about twice what one holds having rendered nothing; a render leaves far more, which V8 never gives
+// back while the thread idles (`docs/josh-commands-board.md`).
 const RECYCLE_MB = 48
 const RECYCLE_BYTES = RECYCLE_MB * BYTES_PER_MB
 
@@ -123,7 +123,8 @@ function answered(id: string, outcome: Outcome): void {
 	for (const resolve of waiters) resolve(outcome)
 }
 
-// An ask's move the preparer reports; one the board never made (a sweep's theme) leaves no entry.
+// An ask's move the preparer reports; one the board holds no entry for (one answered already) does
+// nothing.
 function moved(id: string, event: Event): void {
 	const entry = book.entries.get(id)
 
@@ -240,11 +241,6 @@ function idle(bytes: number): void {
 	if (book.is_wanted()) linked()
 }
 
-// The preparer started to sweep every theme where the board wants sounds and none runs.
-function sweep(): void {
-	if (book.link === undefined && book.is_wanted()) linked()
-}
-
 function is_event(value: unknown): value is Event {
 	return REPORTED.has(value)
 }
@@ -316,7 +312,6 @@ const run_board_sound_prepare_book = {
 	reset,
 	status_of,
 	step,
-	sweep,
 	want,
 }
 

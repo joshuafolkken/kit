@@ -310,9 +310,12 @@ function track_wav(name: string, key: string, render: () => Array<number>): stri
 	const id = `${name}\0${key}`
 
 	if (is_resolved(id)) return RENDERED.get(id)
+	const failures = run_board_sound_wav.failure_count()
 	const file = rendered_wav(name, key, render)
+	// A failed render or write is resolved again next time, never kept as a silent track.
+	const is_failed = run_board_sound_wav.failure_count() > failures
 
-	if (!run_board_sound_wav.is_holding()) RENDERED.set(id, file)
+	if (!is_failed && !run_board_sound_wav.is_holding()) RENDERED.set(id, file)
 
 	return file
 }

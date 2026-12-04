@@ -10,7 +10,7 @@ import {
 } from './run-board-sound-prepare-book'
 import { run_board_sound_wait } from './run-board-sound-wait'
 import { run_board_sound_wav } from './run-board-sound-wav'
-import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
+import type { Theme } from './run-board-theme-defs'
 
 // A theme's showing made ready (`run-board-live-sound.ts` → `trill_of`): its own sounds resolved once
 // per showing, and whether that would render — the board then shows the preparing mark first
@@ -151,10 +151,11 @@ async function answer(
 	parts: ReadonlyArray<PartAsk>,
 ): Promise<void> {
 	const { ask } = run_board_sound_prepare_book
+	const asked_theme = ask(theme)
 	const asks = parts.map(
 		async (part) => await ask(run_board_sound_prepare_ask.part_ask(theme, part)),
 	)
-	const [outcome] = await Promise.all([ask(theme), ...asks])
+	const [outcome] = await Promise.all([asked_theme, ...asks])
 
 	if (showing.theme !== theme || showing.stage !== 'asked') return
 	showing.stage = outcome
@@ -186,20 +187,6 @@ function warm_held(theme: Theme, voice: Voice, board: Warming): boolean {
 	return is_lacking
 }
 
-// Whether the start asks for a part the store lacks though it holds the theme's own sounds — its
-// opening at a screen size it has not had: the start then waits for it as for its theme.
-function is_start_lacking(theme: Theme, showing: Showing): boolean {
-	const parts = showing.start?.() ?? []
-	const { score } = run_board_theme_defs.THEME_DEFS[theme]
-
-	return (
-		parts.length > 0 &&
-		run_board_sound_wav.would_render(() => {
-			for (const part of parts) score.part(...part)
-		})
-	)
-}
-
 // A new showing the probe found stored made ready from the store. The probe trusts a sound this
 // process resolved before (`run-board-sound-wav.ts` → `is_reusable`); one gone since — another board's
 // size cap deletes what no board used for a day (`run-board-sound-prune.ts`) — is missed here, and the
@@ -209,7 +196,7 @@ function stored(theme: Theme, voice: Voice, board: Warming, showing: Showing): v
 	const was = voice.warmed
 
 	if (showing.stage === 'failed') forgot(showing)
-	if (!warm_held(theme, voice, board) && !is_start_lacking(theme, showing)) return
+	if (!warm_held(theme, voice, board)) return
 	voice.warmed = was
 	asked(showing, theme)
 }

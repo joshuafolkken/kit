@@ -3,7 +3,7 @@ import { run_board_sound_prepare_ask, type Ask } from './run-board-sound-prepare
 // The sound preparer's queue (`run-board-sound-prepare-loop.ts`): each ask waiting at most once, by its
 // id, and at most one job in flight. A single sound an effect waits on — a part, an event's — goes
 // before every theme, behind the single ones asked before it; a theme asked for again goes to the front
-// of the themes — the one the board shows now goes next, before the sweep's. One in flight is left to
+// of the themes — the one the board shows now goes next. One in flight is left to
 // finish, and an ask for it starts nothing, so each sound is produced once at a time.
 
 type Job = Ask
@@ -15,7 +15,8 @@ interface PrepareQueue {
 
 const { is_single, theme_ask } = run_board_sound_prepare_ask
 
-function queue_of(themes: ReadonlyArray<string>): PrepareQueue {
+// A queue holding `themes` waiting, none by default: a thread starts with the board's asks alone.
+function queue_of(themes: ReadonlyArray<string> = []): PrepareQueue {
 	return { waiting: [...new Set(themes)].map((theme) => theme_ask(theme)), in_flight: undefined }
 }
 

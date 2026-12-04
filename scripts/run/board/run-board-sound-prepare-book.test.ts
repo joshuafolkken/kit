@@ -92,13 +92,15 @@ afterEach(() => {
 	book.reset()
 })
 
-// A sweep's preparer started and idle holding `bytes`; every preparer started kept in the list
-// returned.
+// A preparer started by an ask, which it answered, then idle holding `bytes`; every preparer started
+// kept in the list returned.
 function swept(bytes: number): Array<FakeLink> {
 	const links = offered_each()
 
 	book.want(() => true)
-	book.sweep()
+	void book.ask('isac')
+	book.heard(nth(links, 0), { id: 'isac', event: 'start' })
+	book.heard(nth(links, 0), { id: 'isac', event: 'done' })
 	book.heard(nth(links, 0), { idle: true, held_bytes: bytes })
 
 	return links
@@ -276,11 +278,9 @@ describe('run_board_sound_prepare_book — the preparer closed once idle', () =>
 		const link = offered()
 		const wanted = { is_on: true }
 
-		book.sweep()
 		book.want(() => wanted.is_on)
-		book.sweep()
-		book.heard(link, { theme: 'flux', event: 'done', renders: 0 })
-		book.heard(link, { idle: true, held_bytes: 1 })
+		void book.ask('magi')
+		answered(link, 'magi')
 		expect([link.starts, link.closes]).toStrictEqual([1, 0])
 		wanted.is_on = false
 		void book.ask('flux')
@@ -292,8 +292,7 @@ describe('run_board_sound_prepare_book — the preparer closed once idle', () =>
 	it('leaves an idle preparer open while an ask is on its way', () => {
 		const link = offered()
 
-		book.want(() => true)
-		book.sweep()
+		book.want(() => false)
 		void book.ask('codec')
 		book.heard(link, { idle: true })
 
@@ -301,11 +300,11 @@ describe('run_board_sound_prepare_book — the preparer closed once idle', () =>
 		expect(book.is_empty()).toBe(false)
 	})
 
-	it('sweeps nothing while the board does not want sounds', () => {
+	it('starts nothing until something is asked', () => {
 		const link = offered()
 
-		book.sweep()
+		book.want(() => true)
 
-		expect(link.starts).toBe(0)
+		expect([link.starts, book.is_empty()]).toStrictEqual([0, true])
 	})
 })

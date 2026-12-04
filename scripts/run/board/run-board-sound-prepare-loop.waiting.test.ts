@@ -8,8 +8,7 @@ import { run_board_sound_store } from './run-board-sound-store'
 import { run_board_sound_wav } from './run-board-sound-wav'
 
 // The preparer's loop takes the asks that waited while its thread loaded — a recycled thread's
-// successor's among them — before its first job, so a sound an effect waits on goes before the sweep
-// (joshuafolkken/kit#9399); and it tells the board of each sound it renders, so the board measures its
+// successor's among them — before its first job, in their order (joshuafolkken/kit#9399); and it tells the board of each sound it renders, so the board measures its
 // silence by one render (P4).
 
 const DIGEST = run_board_sound_wav.digest()
@@ -65,12 +64,12 @@ async function idle(sent: ReadonlyArray<Record<string, unknown>>): Promise<void>
 }
 
 describe('run_board_sound_prepare_loop.run — asks waiting as it starts', () => {
-	it('produces the asks that waited first, in their order, then the sweep, each once', async () => {
-		const { port, sent, tell } = bench([OPENING, ROW])
+	it('produces the asks that waited, in their order, each once, and nothing else', async () => {
+		const { port, sent, tell } = bench([OPENING, ROW, { id: 'magi', theme: 'magi' }])
 		const jobs: Array<string> = []
 		const running = run_board_sound_prepare_loop.run(
 			port,
-			{ first: ['rk800'], digest: DIGEST },
+			{ digest: DIGEST },
 			(theme, ask): Prepared => {
 				jobs.push(ask.part === undefined && ask.sound === undefined ? theme : `${theme}+`)
 
@@ -82,18 +81,17 @@ describe('run_board_sound_prepare_loop.run — asks waiting as it starts', () =>
 		tell({ close: true })
 		await running
 
-		expect(jobs.slice(0, 3)).toStrictEqual(['rk800+', 'wopr+', 'rk800'])
-		expect(jobs.filter((job) => job.endsWith('+'))).toHaveLength(2)
+		expect(jobs).toStrictEqual(['rk800+', 'wopr+', 'magi'])
 	})
 })
 
 describe('run_board_sound_prepare_loop.run — each sound rendered', () => {
 	it('tells the board of each render a job makes', async () => {
 		vi.spyOn(run_board_sound_store, 'scope').mockReturnValue(create_directory('josh-loop-'))
-		const { port, sent, tell } = bench([])
+		const { port, sent, tell } = bench([{ id: 'rk800', theme: 'rk800' }])
 		const running = run_board_sound_prepare_loop.run(
 			port,
-			{ first: [], digest: DIGEST },
+			{ digest: DIGEST },
 			(theme): Prepared => {
 				if (theme === 'rk800') {
 					run_board_sound_wav.cached_wav(`fixture-${String(sent.length)}`, [])

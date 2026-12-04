@@ -73,8 +73,17 @@ function offered(timer?: Timer): Preparer {
 	return preparer
 }
 
-// The preparer's messages for one production of `theme`: its start, then its end.
+// The preparer's messages for the production of `theme` — its start, then its end — and each part
+// asked with it done, each by its own ask's id.
 function answer(preparer: Preparer, theme: Theme, event: 'done' | 'fail'): void {
+	const ids = preparer.posted.map((message) => String((message as { id?: unknown }).id))
+	const parts = ids.filter((id) => id.startsWith(`${theme}:`))
+
+	for (const id of parts) {
+		book.heard(preparer.link, { id, event: 'start' })
+		book.heard(preparer.link, { id, event: 'done' })
+	}
+
 	book.heard(preparer.link, { theme, event: 'start' })
 	book.heard(preparer.link, { theme, event })
 }

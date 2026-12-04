@@ -196,12 +196,6 @@ function part_ms(run: ThemeRun, name: PartName): number {
 	return part_of(built.module, built.layout, name).ticks * TICK_MS
 }
 
-// Settles once the part's sound is ready to start with it, at once where nothing waits
-// (`run-board-sound-wait.ts`).
-async function part_ready(run: ThemeRun, name: PartName, ms: number): Promise<void> {
-	await run.waits?.wait_part?.(name, ms)
-}
-
 function free_keys(run: ThemeRun): void {
 	run.release?.()
 	run.release = undefined
@@ -211,6 +205,32 @@ function free_keys(run: ThemeRun): void {
 function play_part(run: ThemeRun, name: PartName, at_ms: number, is_once = false): void {
 	run.part = { name, start_ms: at_ms, ...(is_once && { is_once }) }
 	run.sound_ms = undefined
+}
+
+async function played_after(
+	waiting: Promise<unknown>,
+	run: ThemeRun,
+	name: PartName,
+	now: () => number,
+): Promise<void> {
+	await waiting
+	play_part(run, name, now())
+}
+
+// `name`, `ms` long, played as its sound is ready to start with it (`run-board-sound-wait.ts`): at once
+// where nothing waits — the same turn, as `play_part` — else once the wait settles, at most its cap.
+function play_ready(
+	run: ThemeRun,
+	name: PartName,
+	ms: number,
+	now: () => number,
+): Promise<void> | undefined {
+	const waiting = run.waits?.wait_part?.(name, ms)
+
+	if (waiting !== undefined) return played_after(waiting, run, name, now)
+	play_part(run, name, now())
+
+	return undefined
 }
 
 // The part over: the keys the launch's opening took are given back (demo mode keeps its own).
@@ -294,8 +314,8 @@ const run_board_theme_run = {
 	next_tick_ms,
 	observe,
 	part_ms,
-	part_ready,
 	play_part,
+	play_ready,
 	run_of,
 	settle,
 	switched,

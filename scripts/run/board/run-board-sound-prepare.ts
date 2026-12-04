@@ -9,7 +9,7 @@ import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 // rendered (`run-board-sound-wav.ts`), so a sound the store holds is found and one it lacks is rendered
 // and written once; a first showing after its theme was prepared renders nothing.
 
-const { THEME_DEFS, THEMES } = run_board_theme_defs
+const { THEME_DEFS } = run_board_theme_defs
 
 // One theme prepared: how many sounds it rendered, and the thread's CPU and the wall time it took.
 interface Prepared {
@@ -55,12 +55,6 @@ function is_theme(value: unknown): value is Theme {
 	return typeof value === 'string' && Object.hasOwn(THEME_DEFS, value)
 }
 
-// The themes to prepare, in order: each of `first` that names one (the shown theme, then the saved
-// one), then every other as the board lists them.
-function order_of(first: ReadonlyArray<unknown>): Array<Theme> {
-	return [...new Set([...first.filter((theme) => is_theme(theme)), ...THEMES])]
-}
-
 function thread_cpu_ms(): number {
 	const { user, system } = process.threadCpuUsage()
 
@@ -87,6 +81,6 @@ function prepared(theme: Theme, ask: Omit<Ask, 'id' | 'theme'> = {}): Prepared {
 	}
 }
 
-const run_board_sound_prepare = { first_showing, is_theme, order_of, prepared }
+const run_board_sound_prepare = { first_showing, is_theme, prepared }
 
 export { run_board_sound_prepare, type Prepared }

@@ -66,12 +66,15 @@ function bundle_of(script: string): string {
 const config_directory = temporary_directory()
 
 // The first move — a production's start, or a digest mismatch — the built preparer at `bundle` tells,
-// run as a thread on this code's sources digest over an empty store; the thread is ended there.
+// run as a thread on this code's sources digest over an empty store and asked for one theme — it
+// prepares nothing unasked; the thread is ended there.
 async function first_move(bundle: string): Promise<unknown> {
 	const worker = new Worker(pathToFileURL(bundle), {
-		workerData: { first: [], digest: run_board_sound_sources.digest() },
+		workerData: { digest: run_board_sound_sources.digest() },
 		env: { ...process.env, CLAUDE_CONFIG_DIR: config_directory('josh-built-preparer-') },
 	})
+
+	worker.postMessage({ id: 'skynet', theme: 'skynet' })
 	const move = await new Promise<unknown>((resolve, reject) => {
 		worker.on('message', (value: Record<string, unknown>) => {
 			if ('event' in value || 'mismatch' in value) resolve(value)

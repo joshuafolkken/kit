@@ -11,24 +11,20 @@ import type { BoardPorts } from './run-board-state'
 // A live board's sounds prepared ahead of a theme's first showing (`prompts/performance.md`, no
 // waiting at the moment of an action): a new build names every sound anew (`run-board-sound-name.ts`),
 // so a theme's first showing on it would render its sounds on the board's thread. A thread of its own
-// (`run-board-sound-prepare-worker.ts`) renders them instead: started by the first showing that lacks
-// them, or once the board's first round is in where its sound switch is on — the sweep, which looks
-// at every theme, renders what the store lacks and, with a full store, renders nothing and is closed.
-// The board's side (`run-board-sound-prepare-book.ts`) asks it for the theme shown and closes it once
-// it is idle. The thread never holds the board open; `run:board --timing` says each theme's time.
+// (`run-board-sound-prepare-worker.ts`) renders them instead, only what the board asks: the theme it
+// shows — at the start, or switched to — whose sounds the store lacks, and an effect's or a part's sound
+// it lacks. No ask, no thread: a board whose shown theme is stored starts none. A theme never shown is
+// never prepared. The board's side (`run-board-sound-prepare-book.ts`) keeps it once started, while its
+// sound switch is on, and closes it as the board leaves. The thread never holds the board open;
+// `run:board --timing` says each ask's time.
 
 const WORKER_SCRIPT = 'scripts/run/board/run-board-sound-prepare-worker.ts'
 const PHASE_PREFIX = 'sound prepared: '
 const LOAD_PHASE = 'sound preparer: modules loaded in'
 const BOARD_RENDERS_PHASE = 'sound preparer closed: board thread renders'
 
-// The themes the thread sweeps first: the shown one, then the saved one.
-interface PrepareStart {
-	first: ReadonlyArray<string | undefined>
-}
-
 // What starts the thread, and the link to it.
-type Spawn = (start: PrepareStart) => Link
+type Spawn = () => Link
 
 interface Tally {
 	theme: string
@@ -119,12 +115,12 @@ function listened(worker: Listened, link: Link): void {
 
 // The thread started and let go, given the board's sources digest (it writes nothing under another),
 // its events heard by the board's book (`listened`).
-function spawn({ first }: PrepareStart): Link {
+function spawn(): Link {
 	const launch = thread_entry.launch_of(WORKER_SCRIPT, bundle_flag.is_bundled(), process.execArgv)
 	const digest = run_board_sound_wav.digest()
 	const worker = new Worker(launch.url, {
 		execArgv: launch.exec_argv,
-		workerData: { first, digest, compile_cache: getCompileCacheDir() },
+		workerData: { digest, compile_cache: getCompileCacheDir() },
 	})
 	const link = link_of(worker)
 
@@ -144,30 +140,16 @@ function let_go_timer(fire: () => void, ms: number): () => void {
 	}
 }
 
-// The ports of a board that prepares its sounds: a preparer offered to its first showings, and the
-// sweep started once the board's first round is handed over, so neither its first frame nor its
-// worker's first round waits on the thread's start.
+// The ports of a board that prepares its sounds: a preparer offered to its showings and their effects,
+// started by the first ask — none where the shown theme's sounds are all stored.
 function prepared_ports(
 	ports: BoardPorts,
-	start: PrepareStart,
 	spawned: Spawn = spawn,
 	timer: Timer = let_go_timer,
 ): BoardPorts {
-	const state = { is_swept: false }
+	run_board_sound_prepare_book.offer(spawned, timer)
 
-	run_board_sound_prepare_book.offer(() => spawned(start), timer)
-
-	return {
-		...ports,
-		gather: async (pace) => {
-			const read = await ports.gather(pace)
-
-			if (!state.is_swept) run_board_sound_prepare_book.sweep()
-			state.is_swept = true
-
-			return read
-		},
-	}
+	return ports
 }
 
 const run_board_sound_prepare_thread = { WORKER_SCRIPT, let_go_timer, listened, prepared_ports }

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { KeyReading } from './run-board-keys'
 import { run_board_sound_player } from './run-board-sound-player'
 import { run_board_sound_prepare } from './run-board-sound-prepare'
+import { run_board_sound_prepare_ask } from './run-board-sound-prepare-ask'
 import { run_board_sound_prepare_book, type Link } from './run-board-sound-prepare-book'
 import { run_board_sound_showing, type Voice } from './run-board-sound-showing'
 import { run_board_sound_store } from './run-board-sound-store'
@@ -203,7 +204,7 @@ describe('run_board_sound_showing — a part of a new length in a prepared showi
 			renders,
 		])
 		expect(preparer.posted.slice(asked)).toStrictEqual([
-			{ theme: THEMES_SHOWN.first, parts: [['opening', PART_MS]] },
+			run_board_sound_prepare_ask.part_ask(THEMES_SHOWN.first, ['opening', PART_MS]),
 		])
 		// The preparer's render of the part, outside the board's hold.
 		run_board_sound_wav.withhold(() => false)
