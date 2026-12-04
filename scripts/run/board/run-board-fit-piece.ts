@@ -1,21 +1,23 @@
 import type { HeadStage } from './run-board-fit-order'
+import type { Foldable } from './run-board-fit-types'
 
 // The parts of a `run:board` frame between the header and the thanks, joined top to bottom
-// (`run-board-fit.ts`). A folded section is its `['', rule]` head alone; a run of folded sections
-// stands as one block, no blank between them.
+// (`run-board-fit.ts`). A folded section is its `['', rule]` head alone, as is an open one with nothing
+// under it; a run of such heads stands as one block, no blank between them.
 
-// A part's lines as drawn, whether it is folded to its head alone, and the key of the section it is.
+// A part's lines as drawn, whether it is a head alone spaced tight — folded, or open and empty — and
+// the key of the section it is.
 interface Piece {
 	lines: ReadonlyArray<string>
-	is_folded: boolean
+	is_tight: boolean
 	key: string | undefined
 }
 
 function piece_of(
 	lines: ReadonlyArray<string>,
-	part: { is_folded?: boolean | undefined; key?: string | undefined } = {},
+	part: Foldable & { key?: string | undefined } = {},
 ): Piece {
-	return { lines, is_folded: part.is_folded === true, key: part.key }
+	return { lines, is_tight: part.is_folded === true || part.is_empty === true, key: part.key }
 }
 
 // The pieces left as the headings give way to the thanks, every row cut before them: the lanes' alone
@@ -26,9 +28,9 @@ function headed(pieces: ReadonlyArray<Piece>, cut: Record<HeadStage, boolean>): 
 	return pieces.filter((piece) => !cut.heads || piece.key === 'lanes')
 }
 
-// A folded head right under another folded head drops the blank it is led by.
+// A tight head right under another tight head drops the blank it is led by.
 function tightened(piece: Piece, before: Piece | undefined): ReadonlyArray<string> {
-	const is_tight = piece.is_folded && before?.is_folded === true && piece.lines[0] === ''
+	const is_tight = piece.is_tight && before?.is_tight === true && piece.lines[0] === ''
 
 	return is_tight ? piece.lines.slice(1) : piece.lines
 }

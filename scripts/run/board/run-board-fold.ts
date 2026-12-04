@@ -87,6 +87,7 @@ interface Heading {
 
 interface Headed {
 	head: ReadonlyArray<string>
+	lines: ReadonlyArray<unknown>
 	is_folded?: boolean | undefined
 	tail?: string | undefined
 }
@@ -117,15 +118,16 @@ function clickable(head: ReadonlyArray<string>, at: Heading): Array<string> {
 	return [...head.slice(0, -1), `${marked}${last.slice(title)}`]
 }
 
-// A part's heading: ▾ while it is open, its one ▸ line saying `summary` once it is folded.
+// A part's heading: ▾ while it is open, empty when nothing is under it, its one ▸ line saying
+// `summary` once it is folded.
 function headed<Part extends Headed>(part: Part, at: Heading, fold: Fold, summary?: string): Part {
 	const head =
 		summary === undefined ? open_head(part.head, at.label) : folded_head(at.label, summary)
 	const shown = fold.is_clickable ? clickable(head, at) : head
 
-	return summary === undefined
-		? { ...part, head: shown }
-		: { ...part, head: shown, is_folded: true }
+	if (summary === undefined) return { ...part, head: shown, is_empty: part.lines.length === 0 }
+
+	return { ...part, head: shown, is_folded: true }
 }
 
 // A folded section counts its rows, the priorities among them after the count.
