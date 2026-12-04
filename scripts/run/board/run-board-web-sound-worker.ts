@@ -34,12 +34,12 @@ async function turned(): Promise<void> {
 	})
 }
 
-// A browser holds no heap figures nor thread CPU time to read: nothing is recycled, no CPU told.
+// A browser holds no thread CPU time to read: no CPU told.
 function none(): number {
 	return 0
 }
 
-const WORKER_HOST: LoopHost = { turn: turned, held_bytes: none, cpu_ms: none }
+const WORKER_HOST: LoopHost = { turn: turned, cpu_ms: none }
 
 // Each sound the loop writes sent to the page too, copied by the message as any value is.
 function forwarding(scope: WorkerScope): void {

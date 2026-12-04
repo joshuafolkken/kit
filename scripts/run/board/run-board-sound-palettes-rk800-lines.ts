@@ -1,5 +1,5 @@
 import { run_board_sound_score } from './run-board-sound-score'
-import { run_board_sound_shape } from './run-board-sound-shape'
+import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import type { Sound } from './run-board-sound-voice'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import { run_board_theme_rk800_notice } from './run-board-theme-rk800-notice'
@@ -122,7 +122,7 @@ function is_in_order(marks: ReadonlyArray<Mark>): boolean {
 }
 
 // A line added into `out` at `full`: a sine whose gain runs through its marks, eased out at the end.
-function add_line(out: Array<number>, line: Line, ms: number, full: number): void {
+function add_line(out: Samples, line: Line, ms: number, full: number): void {
 	const marks = marks_of(line)
 	const is_ordered = is_in_order(marks)
 	const turn = (2 * Math.PI * line.hz) / SAMPLE_RATE
@@ -139,7 +139,7 @@ function add_line(out: Array<number>, line: Line, ms: number, full: number): voi
 }
 
 // The lines together for `ms`, the shatter's loudest at `full`.
-function mixed(lines: ReadonlyArray<Line>, ms: number, full: number): Array<number> {
+function mixed(lines: ReadonlyArray<Line>, ms: number, full: number): Samples {
 	const out = silence(ms)
 
 	for (const line of lines) add_line(out, line, ms, full)
@@ -151,9 +151,9 @@ function mixed(lines: ReadonlyArray<Line>, ms: number, full: number): Array<numb
 // shatter at `full`. It is computed when first played: its peak is its own loudest sample, so the
 // score lays it as it is.
 function held(lines: ReadonlyArray<Line>, ms: number, full: number): Sound {
-	const cache: { samples?: Array<number>; peak?: number } = {}
+	const cache: { samples?: Samples; peak?: number } = {}
 
-	function samples(): Array<number> {
+	function samples(): Samples {
 		cache.samples ??= mixed(lines, ms, full)
 
 		return cache.samples

@@ -210,7 +210,7 @@ Each is named by its definition and a digest of the code that renders it: an unc
 
 A live board shows a centered `◇ reading the board…` box, its cursor hidden, until its first frame: a terminal from taking the screen, a browser from the splash's dismissal. It and the `♪ preparing sound…` box show before a theme is loaded, so they are bold white in every theme. `board:replay` writes it in the first frame's beat, which covers it.
 
-A live board synthesizes no sound on its frame thread: a terminal's renders on a thread of its own the sounds of the theme it shows, and only what the store lacks: no other theme. Once started, the thread stays while the sound switch is on, until the board leaves; one holding more than 48 MB as it idles — a render leaves that much — is replaced by a fresh one.
+A live board synthesizes no sound on its frame thread: a terminal's renders on a thread of its own the sounds of the theme it shows, and only what the store lacks: no other theme. Once started, the thread stays while the sound switch is on, until the board leaves.
 
 Each thread first makes the five cues of a board in no theme that the store lacks (a few ms); a sound-on board starts one as it starts, and `s` turning the sound on starts one, so its cues are made.
 

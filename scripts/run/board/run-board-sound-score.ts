@@ -1,6 +1,6 @@
 import { run_board_sound_prime } from './run-board-sound-prime'
-import { run_board_sound_shape } from './run-board-sound-shape'
-import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-voice'
+import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
+import { run_board_sound_voice, type Bed, type Level, type Sound } from './run-board-sound-voice'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 
@@ -13,7 +13,7 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 const { TICK_MS, PEAK_TICKS, NOTICE_END, TRACE_EVERY, TRACE_END } = run_board_theme_host_state
 const { add_into, bed_samples, sample_at, sinking, sound_samples } = run_board_sound_voice
-const { SAMPLE_RATE, pcm, silence } = run_board_sound_shape
+const { SAMPLE_RATE, loudest, pcm, silence, silence_of } = run_board_sound_shape
 
 const MS_PER_SECOND = 1000
 const PEAK_MS = PEAK_TICKS * TICK_MS
@@ -48,7 +48,7 @@ interface Palette {
 		close: Sound
 		// A theme whose NOTICE plays on past the blinks: its length and its track from the peak.
 		ms?: number
-		after_peak?: () => Array<number>
+		after_peak?: () => Samples
 		// The bed rising to the peak where it is not `bed`; `bed` stays the held one after the peak, the
 		// opening's and the ending's (joshuafolkken/kit#9137).
 		build?: Bed
@@ -99,12 +99,12 @@ interface Cue {
 	sound: Sound
 }
 
-// A timed part of a track: its samples from `at_ms`, at `gain`.
-interface Placed {
+// A timed part of a track: its samples from `at_ms`, at its level (`Level`: scaled from their loudest
+// `top` to `peak`, then at `gain`) — scaled as they are added, never as a copy (joshuafolkken/kit#9402).
+interface Placed extends Level {
 	at_ms: number
 	// Read only: a placed sound's samples may be the ones its sound keeps (`sound_samples`).
-	samples: ReadonlyArray<number>
-	gain: number
+	samples: Samples
 }
 
 // The WAV each event and part plays from its start.
@@ -125,46 +125,52 @@ interface Score {
 	prime: () => void
 }
 
-function loudest(samples: ReadonlyArray<number>): number {
-	let top = 0
-
-	for (const value of samples) top = Math.max(top, Math.abs(value))
-
-	return top
-}
-
-function scaled(samples: ReadonlyArray<number>, peak: number): ReadonlyArray<number> {
+// `samples` with their loudest at `peak`, as a copy: for a theme's own materials; a track's parts are
+// scaled as they are laid (`Placed`).
+function scaled(samples: Samples, peak: number): Samples {
 	const top = loudest(samples)
 
 	return top === 0 ? samples : samples.map((value) => (value * peak) / top)
 }
 
+// `samples` at `gain` with their loudest at `peak`; silent samples are laid as they are.
+function at_level(at_ms: number, samples: Samples, peak: number, gain = 1): Placed {
+	const top = loudest(samples)
+
+	return top === 0 ? { at_ms, samples, gain, peak: 1, top: 1 } : { at_ms, samples, gain, peak, top }
+}
+
 // A sound at its own peak, so parts mixed keep their loudness to one another.
 function placed(sound: Sound, at_ms: number): Placed {
-	return { at_ms, samples: scaled(sound_samples(sound), sound.peak), gain: 1 }
+	return at_level(at_ms, sound_samples(sound), sound.peak)
 }
 
 function bed_part(bed: Bed, at_ms: number, ms: number, gain = 1): Placed {
-	return { at_ms, samples: scaled(bed_samples(bed, ms), bed.peak), gain }
+	return at_level(at_ms, bed_samples(bed, ms), bed.peak, gain)
 }
 
-function ms_of(samples: ReadonlyArray<number>): number {
+function ms_of(samples: Samples): number {
 	return (samples.length * MS_PER_SECOND) / SAMPLE_RATE
 }
 
-// The parts laid into one track, long enough for the last of them to finish.
-function laid(parts: ReadonlyArray<Placed>, ms: number): Array<number> {
-	const end_ms = Math.max(ms, ...parts.map((part) => part.at_ms + ms_of(part.samples)))
-	const out = silence(end_ms)
-
-	for (const part of parts) add_into(out, part.samples, sample_at(part.at_ms), part.gain)
+// The parts added into `out` in turn, each cut at its end.
+function laid_into(out: Samples, parts: ReadonlyArray<Placed>): Samples {
+	for (const part of parts) add_into(out, part.samples, sample_at(part.at_ms), part)
 
 	return out
 }
 
-// The parts laid into a track no longer than its event shows on screen (`ms`): what runs past is cut.
-function fitted(parts: ReadonlyArray<Placed>, ms: number): Array<number> {
-	return laid(parts, ms).slice(0, sample_at(ms))
+// The parts laid into one track, long enough for the last of them to finish.
+function laid(parts: ReadonlyArray<Placed>, ms: number): Samples {
+	const end_ms = Math.max(ms, ...parts.map((part) => part.at_ms + ms_of(part.samples)))
+
+	return laid_into(silence(end_ms), parts)
+}
+
+// The parts laid into a track no longer than its event shows on screen (`ms`): what runs past is cut
+// as it is added, so no longer track is made.
+function fitted(parts: ReadonlyArray<Placed>, ms: number): Samples {
+	return laid_into(silence_of(sample_at(ms)), parts)
 }
 
 // A sound placed to end at `end_ms`, from the track's start at the soonest.
@@ -204,12 +210,12 @@ function cues_within(cues: ReadonlyArray<Cue> | undefined, ms: number): Array<Pl
 
 // A NOTICE's track, no longer than it shows: call, rising bed, peak, blinks over the held bed, close; a
 // theme with its own after-peak lays that from the peak, and its cues sound on the way.
-function notice_track(palette: Palette): Array<number> {
+function notice_track(palette: Palette): Samples {
 	const { notice } = palette
 	const ms = notice.ms ?? NOTICE_MS
 	const { held_to, close } = closing_of(notice, ms)
 	const held = { ...notice.bed, from_gain: 1 }
-	const after = notice.after_peak?.() ?? []
+	const after = notice.after_peak?.() ?? silence_of(0)
 
 	return fitted(
 		[
@@ -218,7 +224,7 @@ function notice_track(palette: Palette): Array<number> {
 			bed_part(held, PEAK_MS, held_to - PEAK_MS, HELD_GAIN),
 			placed(notice.peak, PEAK_MS),
 			...blinks_of(notice.blink),
-			{ at_ms: PEAK_MS, samples: after, gain: 1 },
+			{ at_ms: PEAK_MS, samples: after, gain: 1, peak: 1, top: 1 },
 			close,
 			...cues_within(notice.cues, ms),
 		],
@@ -232,7 +238,7 @@ function letters_ms(letters: number): number {
 
 // A ROW's track over the letters typing, as long as they: its start, its bed, its beats, and its end
 // ending as they finish — or, for a row that rings, starting as they finish and ringing on.
-function row_track(palette: Palette, letters: number, text: string): Array<number> {
+function row_track(palette: Palette, letters: number, text: string): Samples {
 	const { row } = palette
 	const typing_ms = letters_ms(letters)
 	const { ring_ms } = row
@@ -247,7 +253,7 @@ function row_track(palette: Palette, letters: number, text: string): Array<numbe
 
 // A PROGRESS's track over the letters typing, as long as they: its typed end ending as they finish —
 // or, for one that rings, starting as they finish and ringing on — and its cues on the way.
-function progress_track(palette: Palette, end: Sound, letters: number): Array<number> {
+function progress_track(palette: Palette, end: Sound, letters: number): Samples {
 	const typing_ms = letters_ms(letters)
 	const ring_ms = palette.progress_ring_ms
 	const last = ring_ms === undefined ? ending_at(end, typing_ms) : placed(end, typing_ms)
@@ -264,7 +270,7 @@ function part_bed_of(palette: Palette, is_opening: boolean): Bed {
 	return is_opening ? own : sinking(own)
 }
 
-function part_track(palette: Palette, name: PartName, ms: number): Array<number> {
+function part_track(palette: Palette, name: PartName, ms: number): Samples {
 	const is_opening = name === 'opening'
 	const bed = part_bed_of(palette, is_opening)
 	const last = is_opening ? palette.appear : palette.vanish
@@ -278,7 +284,7 @@ function part_track(palette: Palette, name: PartName, ms: number): Array<number>
 
 // A track at its own loudness: `pcm` scales to the loudest sample, so it is given that loudest, held
 // under `TRACK_LIMIT`. A silent track has no samples.
-function track_pcm(render: () => Array<number>): Int16Array {
+function track_pcm(render: () => Samples): Int16Array {
 	const samples = render()
 	const top = loudest(samples)
 
@@ -287,7 +293,7 @@ function track_pcm(render: () => Array<number>): Int16Array {
 
 // A track's WAV, named by its name and key before it is rendered, so a file already written is
 // reused unrendered (`run-board-sound-wav.ts`); a silent track writes none.
-function rendered_wav(name: string, key: string, render: () => Array<number>): string | undefined {
+function rendered_wav(name: string, key: string, render: () => Samples): string | undefined {
 	return run_board_sound_wav.resolved_samples({
 		name,
 		key,
@@ -306,7 +312,7 @@ function is_resolved(id: string): boolean {
 // A track's WAV, resolved on its first call, and again only where its WAV is gone since
 // (`run-board-sound-wav.ts` → `is_reusable`); a probe (`would_render`) reads what was kept and keeps
 // nothing, as it renders nothing.
-function track_wav(name: string, key: string, render: () => Array<number>): string | undefined {
+function track_wav(name: string, key: string, render: () => Samples): string | undefined {
 	const id = `${name}\0${key}`
 
 	if (is_resolved(id)) return RENDERED.get(id)

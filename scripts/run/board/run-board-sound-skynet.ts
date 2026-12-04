@@ -1,9 +1,9 @@
-import { run_board_sound_shape } from './run-board-sound-shape'
+import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 
 // The skynet theme's voices (joshuafolkken/kit#8917): a hard, high square blip a letter, one low buzz
 // as a line ends, and a two-tone alarm three times over, quickly, for the NOTICE.
 
-const { silence, tone, voice_wav } = run_board_sound_shape
+const { joined, silence, tone, voice_wav } = run_board_sound_shape
 
 const BLIP_HZ = 2400
 const BLIP_MS = 12
@@ -19,22 +19,22 @@ const ALARM_GAP_MS = 40
 const ALARM_REPEATS = 3
 const ALARM_PEAK = 0.12
 
-function blip(): Array<number> {
+function blip(): Samples {
 	return tone({ hz: BLIP_HZ, ms: BLIP_MS, wave: 'square' })
 }
 
-function buzz(): Array<number> {
+function buzz(): Samples {
 	return tone({ hz: BUZZ_HZ, ms: BUZZ_MS, wave: 'square' })
 }
 
-function alarm(): Array<number> {
-	const figure = [
-		...tone({ hz: ALARM_HIGH_HZ, ms: ALARM_TONE_MS, wave: 'square' }),
-		...tone({ hz: ALARM_LOW_HZ, ms: ALARM_TONE_MS, wave: 'square' }),
-		...silence(ALARM_GAP_MS),
-	]
+function alarm(): Samples {
+	const figure = joined(
+		tone({ hz: ALARM_HIGH_HZ, ms: ALARM_TONE_MS, wave: 'square' }),
+		tone({ hz: ALARM_LOW_HZ, ms: ALARM_TONE_MS, wave: 'square' }),
+		silence(ALARM_GAP_MS),
+	)
 
-	return Array.from({ length: ALARM_REPEATS }, () => figure).flat()
+	return joined(...Array.from({ length: ALARM_REPEATS }, () => figure))
 }
 
 function typing_wav(letter_ms: number, directory?: string): string | undefined {

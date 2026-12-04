@@ -21,8 +21,8 @@ type LoopModules = [
 
 const book = run_board_sound_prepare_book
 
-// A turn of this process's event loop, as a thread's own; nothing held, no CPU read.
-const HOST: LoopHost = { turn: turned, held_bytes: () => 0, cpu_ms: () => 0 }
+// A turn of this process's event loop, as a thread's own; no CPU read.
+const HOST: LoopHost = { turn: turned, cpu_ms: () => 0 }
 
 // `deliver` called on a later turn.
 function later(deliver: () => void): void {
