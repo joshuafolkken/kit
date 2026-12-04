@@ -47,7 +47,8 @@ const OFFER_TEXT: ReadonlyMap<string, string> = new Map([
 	['exhausted', 'the backlog has nothing left to start'],
 	['untriaged', AWAIT_TRIAGE],
 	['parked', 'parked issues await your decision'],
-	['unreadable', 'the backlog could not be read'],
+	// gh's own reason stays in the wake log; the person is told where to look (joshuafolkken/kit#9420).
+	['unreadable', 'the backlog could not be read; check `gh auth status` from the run checkout'],
 	[ONLY_WAIT, 'the run closes once its named issues finish'],
 ])
 
