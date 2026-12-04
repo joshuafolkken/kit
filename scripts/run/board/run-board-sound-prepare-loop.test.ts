@@ -1,6 +1,8 @@
 import { setImmediate as turn } from 'node:timers/promises'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_sound_cue_file } from './run-board-sound-cue-file'
 import type { Prepared } from './run-board-sound-prepare'
+import { run_board_sound_prepare_host } from './run-board-sound-prepare-host'
 import { run_board_sound_prepare_loop, type LoopPort } from './run-board-sound-prepare-loop'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import type { Theme } from './run-board-theme-defs'
@@ -11,6 +13,7 @@ import type { Theme } from './run-board-theme-defs'
 // The board's sources digest, as this code computes it.
 const DIGEST = run_board_sound_wav.digest()
 const SETUP = { digest: DIGEST }
+const { node_host } = run_board_sound_prepare_host
 
 interface Bench {
 	port: LoopPort
@@ -58,11 +61,15 @@ function job_of(theme: string, { part }: { part?: readonly [string, number] | un
 	return [theme, ...(part ?? []).map(String)].join(' ')
 }
 
+afterEach(() => {
+	vi.restoreAllMocks()
+})
+
 describe('run_board_sound_prepare_loop.run — no sweep', () => {
 	it('produces no theme it was not asked for: idle at once, until closed', async () => {
 		const { port, sent, tell } = bench()
 		const produced: Array<Theme> = []
-		const running = run_board_sound_prepare_loop.run(port, SETUP, (theme) => {
+		const running = run_board_sound_prepare_loop.run(port, SETUP, node_host, (theme) => {
 			produced.push(theme)
 
 			return tally(theme)
@@ -74,10 +81,32 @@ describe('run_board_sound_prepare_loop.run — no sweep', () => {
 
 		expect([produced, events_of(sent, 'done')]).toStrictEqual([[], []])
 	})
+})
 
+describe('run_board_sound_prepare_loop.run — the board’s cues', () => {
+	it('makes the board’s cues as it starts, before its first job', async () => {
+		const { port, sent, tell } = bench()
+		const made = vi.spyOn(run_board_sound_cue_file, 'made').mockReturnValue()
+		const running = run_board_sound_prepare_loop.run(port, SETUP, node_host, (theme) => {
+			expect(made).toHaveBeenCalledOnce()
+
+			return tally(theme)
+		})
+
+		await idle({ port, sent, tell })
+		tell({ id: 'magi', theme: 'magi' })
+		await idle({ port, sent, tell }, 2)
+		tell({ close: true })
+		await running
+
+		expect([made.mock.calls.length, events_of(sent, 'done')]).toStrictEqual([1, ['magi']])
+	})
+})
+
+describe('run_board_sound_prepare_loop.run — jobs', () => {
 	it('reports a failed job and goes on to the next', async () => {
 		const { port, sent, tell } = bench()
-		const running = run_board_sound_prepare_loop.run(port, SETUP, (theme) => {
+		const running = run_board_sound_prepare_loop.run(port, SETUP, node_host, (theme) => {
 			if (theme === 'magi') throw new Error('store not writable')
 
 			return tally(theme)
@@ -103,7 +132,7 @@ describe('run_board_sound_prepare_loop.run — another digest than the board’s
 			const { port, sent } = bench()
 			const produced: Array<Theme> = []
 
-			await run_board_sound_prepare_loop.run(port, { digest }, (theme) => {
+			await run_board_sound_prepare_loop.run(port, { digest }, node_host, (theme) => {
 				produced.push(theme)
 
 				return tally(theme)
@@ -124,7 +153,7 @@ describe('run_board_sound_prepare_loop.run — the board asks', () => {
 	it('works an ask that arrives while it idles, then idles again', async () => {
 		const { port, sent, tell } = bench()
 		const produced: Array<string> = []
-		const running = run_board_sound_prepare_loop.run(port, SETUP, (theme, ask) => {
+		const running = run_board_sound_prepare_loop.run(port, SETUP, node_host, (theme, ask) => {
 			produced.push(job_of(theme, ask))
 
 			return tally(theme)
@@ -142,7 +171,9 @@ describe('run_board_sound_prepare_loop.run — the board asks', () => {
 
 	it('takes no ask for a theme it does not know', async () => {
 		const { port, sent, tell } = bench()
-		const running = run_board_sound_prepare_loop.run(port, SETUP, (theme) => tally(theme))
+		const running = run_board_sound_prepare_loop.run(port, SETUP, node_host, (theme) =>
+			tally(theme),
+		)
 
 		await idle({ port, sent, tell })
 		sent.length = 0

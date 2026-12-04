@@ -1,7 +1,7 @@
 import { run_board_sound_prepare_ask, type Ask } from './run-board-sound-prepare-ask'
 
-// The board's side of its sound preparer (`run-board-sound-prepare-thread.ts`), with nothing of Node's,
-// so a browser's board reads it too and finds no preparer. It keeps one entry per ask the board has
+// The board's side of its sound preparer (`run-board-sound-prepare-thread.ts`, a browser's
+// `run-board-web-sound-prepare.ts`), with nothing of Node's, so a browser's board reads it too. It keeps one entry per ask the board has
 // made and the preparer has not answered yet (`run-board-sound-prepare-ask.ts`: a theme, a part, or one
 // event's sound, each by its id), and nothing else: empty once every ask is answered. Each ask's status
 // moves by `step` alone:
@@ -92,7 +92,7 @@ const book: Book = {
 }
 
 // How this board starts a preparer, and the timer its silence is measured by; none on a board without
-// one (a browser, a server, a test).
+// one (a browser with no worker, a server, a test's), whose every ask fails at once.
 function offer(start: (() => Link) | undefined, timer?: Timer): void {
 	book.start = start
 	book.timer = timer
@@ -107,12 +107,32 @@ function can_prepare(): boolean {
 	return book.start !== undefined
 }
 
+// A preparer started: none where the board offers none, or where starting it throws — a thread or a
+// browser's worker that cannot be made — so the ask that started it fails, and the next starts another.
+function started_link(): Link | undefined {
+	try {
+		return book.start?.()
+	} catch {
+		return undefined
+	}
+}
+
 function linked(): Link | undefined {
 	if (book.link !== undefined) return book.link
-	book.link = book.start?.()
+	book.link = started_link()
 	book.has_produced = false
 
 	return book.link
+}
+
+// A preparer started ahead of any ask, where none runs and the board offers one: a sound-on start
+// (`run-board-live-sound.ts` → `ready`), the sound switched on (`run-board-keys.ts` → `switched_on`),
+// and a showing begun (`run-board-sound-showing.ts` → `begun`) start it, so an effect's first ask is
+// answered by a loaded thread rather
+// than wait out its start. It holds no entry, so no silence is watched; it idles as one that answered
+// every ask, and is kept while the board wants sounds.
+function ahead(): void {
+	linked()
 }
 
 function status_of(id: string): Status {
@@ -219,16 +239,6 @@ function gone(link: Link): void {
 	failed_all('gone')
 }
 
-// The current preparer cannot serve the board: its code names its sounds by another sources digest
-// than the board's (a source file changed on disk since the board started), or its thread could not
-// run (`run-board-sound-prepare-thread.ts` → `listened`). It wrote nothing, and the board drops it for
-// good, so every showing renders on the board's own thread as a board with no preparer does.
-function dropped(link: Link): void {
-	if (link !== book.link) return
-	book.start = undefined
-	gone(link)
-}
-
 // The current preparer closed and let go: its late messages and its end are another's from here on.
 // The board leaving closes it so.
 function closed(): void {
@@ -295,12 +305,14 @@ function current(link: Link, value: unknown): object | undefined {
 }
 
 // A message from the preparer `link` started, heard only while it is the current one: an ask's move,
-// its idling, or its digest mismatch.
+// its idling, or its digest mismatch — its code names its sounds by another sources digest than the
+// board's (a source file changed on disk since the board started): it wrote nothing, and is gone as a
+// thread that ended is, what it held failed and the next ask starting another.
 function heard(link: Link, value: unknown): void {
 	const message = current(link, value)
 
 	if (message === undefined) return
-	if ('mismatch' in message) dropped(link)
+	if ('mismatch' in message) gone(link)
 	noted(message)
 	if ('idle' in message) idle(held_bytes(message))
 	watched()
@@ -326,10 +338,10 @@ function reset(): void {
 const run_board_sound_prepare_book = {
 	RECYCLE_BYTES,
 	SILENCE_MS,
+	ahead,
 	ask,
 	can_prepare,
 	close: closed,
-	dropped,
 	gone,
 	heard,
 	is_empty,

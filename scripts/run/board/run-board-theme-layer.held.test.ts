@@ -93,7 +93,7 @@ describe('run_board_theme_layer — a held ROW on the board’s frames', () => {
 		answer()
 		frame(run, trill, RELEASE_TICK)
 		expect(row_start(run, RELEASE_TICK)).toBe(RELEASE_TICK)
-		expect(trill.event.mock.calls).toStrictEqual([['row', ROW_TEXT.length, ROW_TEXT, false]])
+		expect(trill.event.mock.calls).toStrictEqual([['row', ROW_TEXT.length, ROW_TEXT]])
 		frame(run, trill, RELEASE_TICK + 1)
 
 		expect(trill.event).toHaveBeenCalledOnce()

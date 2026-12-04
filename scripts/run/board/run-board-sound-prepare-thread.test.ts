@@ -1,3 +1,4 @@
+import { launch_timing } from '#scripts/lane/launch-timing'
 import { unref_timer } from '#scripts/lib/unref-timer'
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { run_board_fixture } from './run-board-fixture'
@@ -57,5 +58,22 @@ describe('run_board_sound_prepare_thread.prepared_ports', () => {
 		void book.ask('rk800')
 
 		expect([spawn.mock.calls.length, book.can_prepare()]).toStrictEqual([1, true])
+	})
+})
+
+// The board's thread renders no sound, so a thread's close row tells of no renders of the board's.
+describe('run_board_sound_prepare_thread.link_of', () => {
+	afterEach(() => {
+		vi.restoreAllMocks()
+	})
+
+	it('closes the thread and marks its close as the row `sound preparer <k> closed`', () => {
+		const mark = vi.spyOn(launch_timing, 'mark').mockReturnValue(undefined)
+		const worker = { postMessage: vi.fn() }
+
+		run_board_sound_prepare_thread.link_of(worker).close()
+
+		expect(worker.postMessage).toHaveBeenCalledWith({ close: true })
+		expect(mark.mock.calls[0]?.[0]).toMatch(/^sound preparer \d+ closed$/u)
 	})
 })

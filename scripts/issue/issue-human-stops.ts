@@ -62,6 +62,11 @@ const HUMAN_STOPS = [
 		reason: 'A prrun stops at a mergeable pull request; merging is Tier C.',
 	},
 	{
+		key: 'complex-shape',
+		reason:
+			'Any shape but the simplest (a fallback path, a second way to one job, an added branch, exception, cache or state) waits for the owner to approve it before it is built; the stop carries the simple shape as the recommendation (`principles.md` → "quality-priority").',
+	},
+	{
 		key: 'upstream-interrupt',
 		reason: 'A defect in another package is filed and the work stops until it is fixed upstream.',
 	},

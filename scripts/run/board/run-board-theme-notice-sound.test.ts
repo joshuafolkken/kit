@@ -80,7 +80,7 @@ describe('run_board_theme_notice_sound.sound_events', () => {
 		sound_events(run, trill, at_tick(3))
 		sound_events(run, trill, at_tick(4))
 
-		expect(trill.event.mock.calls).toStrictEqual([['row', 4, '8917', true]])
+		expect(trill.event.mock.calls).toStrictEqual([['row', 4, '8917']])
 	})
 })
 
@@ -140,8 +140,7 @@ describe('run_board_theme_notice_sound.sound_events around demo mode', () => {
 			run.demo = { timeline: notice_at(DEMO_TICK + 1), entered: 'wopr' }
 		})
 
-		// A demo key's: it never waits on a preparer.
-		expect(calls).toStrictEqual([['notice', 3, 'abc', true]])
+		expect(calls).toStrictEqual([['notice', 3, 'abc']])
 	})
 
 	it('keeps a NOTICE the board began in demo mode silent on leaving, the next one sounding', () => {
@@ -155,7 +154,7 @@ describe('run_board_theme_notice_sound.sound_events around demo mode', () => {
 		sound_events(run, trill, at_tick(LEFT_TICK + 2))
 
 		expect(calls).toStrictEqual([])
-		expect(trill.event.mock.calls).toStrictEqual([['notice', 3, 'abc', false]])
+		expect(trill.event.mock.calls).toStrictEqual([['notice', 3, 'abc']])
 	})
 })
 
@@ -194,7 +193,7 @@ describe('run_board_theme_notice_sound.warm_events', () => {
 
 		warm_events(run, trill, at_tick(NOTICE_TICK - 1))
 
-		expect(trill.warm_event.mock.calls).toStrictEqual([['notice', 4, 'aaaa', true]])
+		expect(trill.warm_event.mock.calls).toStrictEqual([['notice', 4, 'aaaa']])
 	})
 
 	it('renders both parts once the theme is built, none before', () => {

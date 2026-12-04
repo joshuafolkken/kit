@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { run_board_sound_prepare_ask } from './run-board-sound-prepare-ask'
 import { run_board_theme_events, type BoardEvent } from './run-board-theme-events'
 import { run_board_theme_held } from './run-board-theme-held'
 import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
 import type { TypingLine } from './run-board-type-rows'
 
-// An event whose sound a preparer still renders waits for it, at most the cap from its arrival, then
-// starts with its timeline shifted to the tick it is released on; held events go out in arrival order,
-// an event behind a held one waits behind it, and a board where nothing waits is today's
-// (joshuafolkken/kit#9399 Q1, Q2).
+// An event whose sound a preparer still renders waits for its answer, however long, then starts with
+// its timeline shifted to the tick it is released on; held events go out in arrival order, an event
+// behind a held one waits behind it, and a board where nothing waits is today's (joshuafolkken/kit#9399
+// Q1, Q2). The ending at exit waits for its sound no longer than `EXIT_WAIT_MS`.
 
-const { WAIT_CAP_MS } = run_board_sound_prepare_ask
+const { EXIT_WAIT_MS } = run_board_theme_run
+// The owner's cap on the ending's wait at exit.
+const EXIT_CAP_MS = 1000
 const TICK_MS = 50
+// Far past the cap an effect once waited at most (joshuafolkken/kit#9399).
+const LONG_WAIT_MS = 10_000
 const ORIGIN_MS = 1000
 const YELLOW = '\u{1B}[33m'
 const RESET = '\u{1B}[0m'
@@ -63,15 +66,16 @@ describe('run_board_theme_held — an event waiting for its sound', () => {
 		expect(event === undefined ? 0 : run_board_theme_events.end_of(event, {}) - event.start).toBe(5)
 	})
 
-	it('starts without waiting further once the cap passes unanswered', () => {
-		const { run } = run_with(new Set(['row b']))
+	it('stays held however long the answer takes, with no cap, and starts on it', () => {
+		const { run, answers } = run_with(new Set(['row b']))
 
 		run_board_theme_held.observe(run, [line('lanes:1', ORIGIN_MS, 'row b')], ORIGIN_MS)
-		run_board_theme_held.release(run, ORIGIN_MS + WAIT_CAP_MS - 1)
+		run_board_theme_held.release(run, ORIGIN_MS + LONG_WAIT_MS)
 		expect(run.events).toHaveLength(0)
-		run_board_theme_held.release(run, ORIGIN_MS + WAIT_CAP_MS)
+		answers.add('row b')
+		run_board_theme_held.release(run, ORIGIN_MS + LONG_WAIT_MS + TICK_MS)
 
-		expect(starts(run)).toStrictEqual([['row b', WAIT_CAP_MS / TICK_MS]])
+		expect(starts(run)).toStrictEqual([['row b', LONG_WAIT_MS / TICK_MS + 1]])
 	})
 
 	it('keeps arrival order: one needing no wait waits behind a held one, then both go in order', () => {
@@ -106,19 +110,46 @@ describe('run_board_theme_held — the words an event’s sound is asked by', ()
 
 describe('run_board_theme_held — one ask per event', () => {
 	it('asks once per event, never again for one held or on the timeline', () => {
-		const { run, asked } = run_with(new Set(['row a']))
+		const { run, answers, asked } = run_with(new Set(['row a']))
 		const lines = [line('lanes:1', ORIGIN_MS, 'row a')]
 
 		run_board_theme_held.observe(run, lines, ORIGIN_MS)
 		run_board_theme_held.observe(run, lines, ORIGIN_MS + TICK_MS)
-		run_board_theme_held.release(run, ORIGIN_MS + WAIT_CAP_MS)
-		run_board_theme_held.observe(run, lines, ORIGIN_MS + WAIT_CAP_MS)
+		answers.add('row a')
+		run_board_theme_held.release(run, ORIGIN_MS + 2 * TICK_MS)
+		run_board_theme_held.observe(run, lines, ORIGIN_MS + 2 * TICK_MS)
 
 		expect([asked, run.events.length]).toStrictEqual([['row a'], 1])
 	})
 })
 
-describe('run_board_theme_run.play_ready — the ending at exit', () => {
+// A leaving board's clock: `now` fixed, each sleep recorded and settled once `wake` is called.
+function clock_of(): {
+	clock: { now: () => number; sleep: (ms: number) => Promise<void> }
+	slept: Array<number>
+	wake: () => void
+} {
+	const slept: Array<number> = []
+	const wakes: Array<() => void> = []
+
+	return {
+		clock: {
+			now: () => ORIGIN_MS,
+			sleep: async (ms) => {
+				slept.push(ms)
+				await new Promise<void>((resolve) => {
+					wakes.push(resolve)
+				})
+			},
+		},
+		slept,
+		wake: () => {
+			for (const resolve of wakes) resolve()
+		},
+	}
+}
+
+describe('run_board_theme_run.play_leaving — the ending at exit', () => {
 	it('starts once its sound’s wait settles', async () => {
 		const { run } = run_with(new Set())
 		const gate: { open: () => void } = { open: () => undefined }
@@ -127,7 +158,7 @@ describe('run_board_theme_run.play_ready — the ending at exit', () => {
 		})
 
 		run.waits = { wait_part: async () => await waiting }
-		const played = run_board_theme_run.play_ready(run, 'ending', 900, () => ORIGIN_MS)
+		const played = run_board_theme_run.play_leaving(run, 900, clock_of().clock)
 
 		expect(run.part).toBeUndefined()
 		gate.open()
@@ -136,10 +167,25 @@ describe('run_board_theme_run.play_ready — the ending at exit', () => {
 		expect(run.part?.name).toBe('ending')
 	})
 
+	it('starts without its sound once a second passes unanswered, under the mark meanwhile', async () => {
+		const { run } = run_with(new Set())
+		const { clock, slept, wake } = clock_of()
+
+		run.waits = { wait_part: async () => await new Promise<void>(() => undefined) }
+		const played = run_board_theme_run.play_leaving(run, 900, clock)
+
+		expect([run.part, slept, EXIT_WAIT_MS]).toStrictEqual([undefined, [EXIT_CAP_MS], EXIT_CAP_MS])
+		expect(run_board_theme_held.is_holding(run)).toBe(true)
+		wake()
+		await played
+
+		expect([run.part?.name, run_board_theme_held.is_holding(run)]).toStrictEqual(['ending', false])
+	})
+
 	it('starts at once, in the same turn, where nothing waits', () => {
 		const { run } = run_with(new Set())
 
-		const played = run_board_theme_run.play_ready(run, 'ending', 900, () => ORIGIN_MS)
+		const played = run_board_theme_run.play_leaving(run, 900, clock_of().clock)
 
 		expect([played, run.part?.name]).toStrictEqual([undefined, 'ending'])
 	})

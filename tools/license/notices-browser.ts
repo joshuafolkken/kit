@@ -14,7 +14,7 @@ const NODE_MODULES_SEGMENT = 'node_modules/'
 // The installed files the bundle reads, relative to `root_directory`.
 async function bundle_inputs(root_directory: string): Promise<Array<string>> {
 	const { metafile } = await build({
-		...board_web_boundary.bundle_options(),
+		...board_web_boundary.bundle_options(root_directory),
 		absWorkingDir: root_directory,
 		metafile: true,
 		logLevel: 'silent',

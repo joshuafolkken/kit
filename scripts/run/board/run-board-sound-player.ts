@@ -1,7 +1,8 @@
 import { spawn, type SpawnOptions } from 'node:child_process'
 import type { Writable } from 'node:stream'
 import { run_board_output_hold } from './run-board-output-hold'
-import { run_board_sound_cues, type CueName } from './run-board-sound-cues'
+import { run_board_sound_cue_file } from './run-board-sound-cue-file'
+import type { CueName } from './run-board-sound-cues'
 import {
 	run_board_sound_resident,
 	type Resident,
@@ -285,13 +286,13 @@ function play(
 	start(file, handlers, { platform, ports })
 }
 
-// A cue's WAV, synthesized once into the cache (`run-board-sound-wav.ts`); none where it could not be
-// written.
+// A cue's WAV as the store holds it, never made here (`run-board-sound-cue-file.ts`); none where it is
+// not stored.
 function cue_file(name: CueName, directory?: string): string | undefined {
-	return run_board_sound_wav.cached_wav(name, run_board_sound_cues.CUES[name].notes, directory)
+	return run_board_sound_cue_file.stored(name, directory)
 }
 
-// A cue's WAV played; a cue whose file could not be written rings BEL, as a missing player does.
+// A cue's WAV played; a cue the store does not hold rings BEL, as a missing player does.
 function play_cue(
 	name: CueName,
 	platform: NodeJS.Platform = process.platform,
@@ -304,9 +305,9 @@ function play_cue(
 	else play(file, { platform, ports })
 }
 
-// A sound a coming frame may start: a path here names a WAV already on disk — resolving it rendered and
-// wrote any that was missing (`run-board-sound-wav.ts`) — so nothing is left to render; the browser's
-// player synthesizes it ahead (`run-board-web-sound-player.ts`).
+// A sound a coming frame may start: a path here names a WAV already on disk — the board resolves only
+// what its preparer wrote (`run-board-sound-wav.ts`) — so nothing is left to read ahead; the browser's
+// player reads it ahead from its store (`run-board-web-sound-player.ts`).
 function warm(_file: string): void {
 	// nothing to render ahead of the play
 }

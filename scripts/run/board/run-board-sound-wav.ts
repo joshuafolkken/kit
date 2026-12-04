@@ -30,8 +30,8 @@ const source: { digest: string | undefined } = { digest: undefined }
 const resolved_paths = new Map<string, string>()
 // A probe running (`would_render`) and whether it met a sound still to render.
 const probe = { is_active: false, is_missing: false }
-// How many sounds this thread rendered for the store, and how many it held back: a board's own thread
-// renders none where a preparer renders for it (`run-board-sound-prepare-thread.ts`).
+// How many sounds this thread rendered for the store, and how many it held back: a live board's own
+// thread renders none (`withhold`).
 // Who is told as each render ends: nobody but on a preparer's thread, which tells the board, so the
 // board measures its silence by one render rather than a theme's (`run-board-sound-prepare-loop.ts`).
 // How many sounds could not be rendered or written: a caller that keeps what it resolved keeps no
@@ -47,13 +47,13 @@ function on_render(listener: () => void): void {
 	rendering.told = listener
 }
 
-// Whether the board's thread holds back its renders now: a preparer renders the shown theme's sounds
-// (`run-board-sound-showing.ts` → `is_withheld`), so a sound it lacks sounds nothing rather than
-// render; and how many `held` calls run.
+// Whether this thread holds back its renders now — a live board's always does: only its preparer
+// synthesizes (`run-board-sound-showing.ts` → `readied`), so a sound the store lacks sounds nothing
+// here — and how many `held` calls run.
 const holding = { is_on: (): boolean => false, depth: 0 }
 
-// Whether a render is held back: by a probe, by the board while a preparer renders for it, or within
-// `held`. A caller that keeps what it resolved keeps nothing resolved then, so it resolves again later.
+// Whether a render is held back: by a probe, by a live board's thread, or within `held`. A caller that
+// keeps what it resolved keeps nothing resolved then, so it resolves again later.
 function is_holding(): boolean {
 	return probe.is_active || holding.depth > 0 || holding.is_on()
 }

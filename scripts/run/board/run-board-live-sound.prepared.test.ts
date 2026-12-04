@@ -2,13 +2,13 @@ import { setImmediate as turn } from 'node:timers/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { KeyReading } from './run-board-keys'
 import { run_board_live_sound } from './run-board-live-sound'
-import { run_board_preparing } from './run-board-preparing'
 import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
 import type { TypingSound } from './run-board-sound-typing'
 
-// The start after a new build, where a preparer renders the theme's sounds (design F, F1): the loading
-// box stays — no preparing box is written — while the start waits for the preparer, its thread free,
-// until it answers (`run-board-live-sound.wait.test.ts`).
+// The start after a new build, where the preparer makes the theme's sounds (design F, F1): the loading
+// box stays — the start has no write, so it writes no other box — while the start waits for the
+// preparer, its thread free, until it answers (`run-board-live-sound.wait.test.ts`); a board with no
+// preparer offered waits for the same answer, failed at once, and renders nothing on its thread.
 
 const { ready } = run_board_live_sound
 const SOUND_OFF: KeyReading = { folded: undefined, sound: () => false }
@@ -43,57 +43,32 @@ function waiting_start(): Start {
 	}
 }
 
-// A start's board: its trill, its sleep, and a screen that records what is written.
-interface StartBoard {
-	writes: Array<string>
-	board: Parameters<typeof ready>[0]
-}
-
-function board_of(trill: TypingSound, sleep: (ms: number) => Promise<void>): StartBoard {
-	const writes: Array<string> = []
-
-	return {
-		writes,
-		board: {
-			typing_sound: trill,
-			sleep,
-			write: (text: string) => {
-				writes.push(text)
-			},
-			size: () => ({ rows: 40, columns: 120 }),
-		},
-	}
+// A sleep that never ends: the start asks for none.
+async function never(): Promise<void> {
+	await new Promise<void>(() => undefined)
 }
 
 afterEach(() => {
 	run_board_sound_prepare_book.reset()
 })
 
-describe('run_board_live_sound.ready — a start whose sounds a preparer renders', () => {
-	it('starts as soon as the preparer answers, under the loading box', async () => {
-		run_board_sound_prepare_book.offer(() => ({ post: () => undefined, close: () => undefined }))
-		const start = waiting_start()
-		const never = vi.fn(async () => {
-			await new Promise<void>(() => undefined)
-		})
-		const { board, writes } = board_of(start.trill, never)
-		const started = ready(board, SOUND_OFF, undefined)
+describe('run_board_live_sound.ready — a start whose sounds the preparer makes', () => {
+	it.each([
+		['a preparer is offered', true],
+		['no preparer is offered', false],
+	])('starts as soon as the showing is answered where %s', async (_name, is_offered) => {
+		if (is_offered) {
+			run_board_sound_prepare_book.offer(() => ({ post: () => undefined, close: () => undefined }))
+		}
 
+		const start = waiting_start()
+		const started = ready({ typing_sound: start.trill, sleep: never }, SOUND_OFF, undefined)
+
+		await turn()
+		expect(start.warm_theme).not.toHaveBeenCalled()
 		start.answer()
 		await started
 
-		expect(start.warm_theme).toHaveBeenCalledTimes(1)
-		expect(writes.join('')).not.toContain(run_board_preparing.WORDS)
-	})
-
-	it('writes the preparing box and renders on its thread where no preparer is offered', async () => {
-		const start = waiting_start()
-		const { board, writes } = board_of(start.trill, async () => {
-			await turn()
-		})
-
-		await ready(board, SOUND_OFF, undefined)
-
-		expect(writes.join('')).toContain(run_board_preparing.WORDS)
+		expect(start.warm_theme).toHaveBeenCalledOnce()
 	})
 })

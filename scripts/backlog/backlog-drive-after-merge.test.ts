@@ -190,6 +190,31 @@ describe('backlog_drive_after_merge — a park left to a person', () => {
 	})
 })
 
+// A `complex-shape` park over the simplest shape and a fallback path, with `pick` as its recommendation.
+function complex_shape_park(pick: string): string {
+	const options = ['1. The simplest shape', '2. A fallback path'].flatMap((title) => [
+		title,
+		'   - 層: B',
+		'   - 必要な権限: owner コメント',
+	])
+
+	return ['### 選択肢', ...options, '', '### 推奨', pick].join('\n')
+}
+
+// A `complex-shape` stop (`issue-human-stops.ts`) writes every shape as tier B needing the owner's
+// comment (`backlogrun-park.md` → "A park left for a person"), so the driver takes none of them.
+describe('backlog_drive_after_merge — a complex-shape park', () => {
+	it.each(['1 the simplest shape', '推奨なし the owner weighs the shapes'])(
+		'leaves it to the owner (%s)',
+		async (pick) => {
+			const { ports, runs } = recorded([complex_shape_park(pick)])
+
+			await expect(backlog_drive_after_merge.resolve(ISSUE, ports)).resolves.toBe(false)
+			expect(runs).toStrictEqual([])
+		},
+	)
+})
+
 // joshuafolkken/kit#7077: a park with no recommendation is decided by the default rule, recorded as
 // `Auto-decided: …`, cleared for the next offer, and announced after the fact — once per issue.
 const PERSON_THEN_B: ReadonlyArray<readonly [string, string]> = [

@@ -6,6 +6,7 @@ import { run_board_web_audio } from './run-board-web-audio'
 import { run_board_web_held } from './run-board-web-held'
 import { run_board_web_ports, type Page, type Pressed, type WebBoard } from './run-board-web-ports'
 import { run_board_web_round, type WebRound } from './run-board-web-round'
+import { run_board_web_sound_prepare } from './run-board-web-sound-prepare'
 import { run_board_sound_store } from './run-board-web-sound-store'
 import { run_board_web_store } from './run-board-web-store'
 import { run_board_web_widths } from './run-board-web-widths'
@@ -133,6 +134,7 @@ async function played(board: WebBoard, theme: Theme | undefined): Promise<void> 
 	board.page.terminal.onData(typed_early)
 	board.page.terminal.onBinary(typed_early)
 	await sounds_ready()
+	run_board_web_sound_prepare.offer(board.page)
 	board.page.stats?.started?.()
 	const watching = run_board_live.watch(run_board_web_ports.ports_of(board, theme), theme, failed)
 
