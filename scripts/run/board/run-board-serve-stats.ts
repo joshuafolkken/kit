@@ -36,6 +36,8 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 	const start = { at: undefined, messages: 0, is_said: false, said: 'click → start     –' }
 	const box = document.createElement('pre')
 	let renderer = 'dom'
+	// The sound worker's line, the bundle's (run-board-web-sound-prepare.ts): read at each draw.
+	let sound = undefined
 
 	box.style.cssText = 'position:fixed;left:0;bottom:0;z-index:11;margin:0;padding:6px 10px;' +
 		'background:rgba(0,0,0,.8);color:#9f9;font:11px/1.35 Menlo,Monaco,Consolas,monospace;pointer-events:none'
@@ -105,6 +107,7 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 			...received,
 			...drawn,
 			...switched,
+			...(sound === undefined ? [] : [sound()]),
 		].join('\n')
 	}
 
@@ -176,6 +179,9 @@ const board_stats = new URLSearchParams(location.search).has('stats') ? (() => {
 		},
 		renderer(name) {
 			renderer = name
+		},
+		sound(line) {
+			sound = line
 		},
 	}
 })() : undefined

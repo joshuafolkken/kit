@@ -31,6 +31,11 @@ const SERVER_ERROR_FLOOR = 500
 // wait logs anyone in.
 const GH_AUTH_REQUIRED_EXIT_CODE = 4
 
+// gh's own words for a setup it cannot work from: no remote it maps to a GitHub host, or no login for
+// that host. Neither writes a status or a body, so they would read as a request that got no answer,
+// and no wait changes them — a supervisor waited six hours on the first (joshuafolkken/kit#9420).
+const SETUP_FAILURE_PATTERN = /known GitHub host|gh auth login/u
+
 const SPENT_NOTE = 'gh: request failed transiently on every attempt'
 
 // gh's own summary line for a failed request, e.g. `gh: Server Error (HTTP 502)`. It is the only
@@ -75,11 +80,13 @@ function is_transient_status(
 	return status >= SERVER_ERROR_FLOOR
 }
 
-// A timed-out write may have landed; a read can safely be repeated. Auth never improves by waiting.
-function is_final_spawn(spawn_error: unknown, is_read: boolean): boolean {
+// A timed-out write may have landed; a read can safely be repeated. Auth and setup never improve by
+// waiting.
+function is_final(error: Error, is_read: boolean): boolean {
 	return (
-		(!is_read && has_timed_out(spawn_error)) ||
-		get_exit_code(spawn_error) === GH_AUTH_REQUIRED_EXIT_CODE
+		(!is_read && has_timed_out(error.cause)) ||
+		get_exit_code(error.cause) === GH_AUTH_REQUIRED_EXIT_CODE ||
+		SETUP_FAILURE_PATTERN.test(error.message)
 	)
 }
 
@@ -90,7 +97,7 @@ function is_transient_request(error: unknown, is_read: boolean): boolean {
 
 	const status = failure.status ?? summary_status(error)
 
-	return !is_final_spawn(error.cause, is_read) && is_transient_status(status, error.cause, is_read)
+	return !is_final(error, is_read) && is_transient_status(status, error.cause, is_read)
 }
 
 function is_transient(error: unknown): boolean {

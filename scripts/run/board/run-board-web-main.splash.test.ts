@@ -70,6 +70,8 @@ const stats: PageStats = {
 	started: noting('started'),
 	key: () => undefined,
 	frame: () => undefined,
+	// The sound worker's line, given as the page's preparer is offered (`run-board-web-sound-prepare.ts`).
+	sound: noting('sound'),
 }
 
 const page: Page = {
@@ -178,6 +180,7 @@ describe('run_board_web_main under the splash', () => {
 })
 
 describe('run_board_web_main at the click', () => {
+	// The page's sound preparer is offered before the board starts, so the start's ask reaches it.
 	it('starts the board on the round in hand, with no message waited on', async () => {
 		told.length = 0
 		entry().start(page)
@@ -188,6 +191,7 @@ describe('run_board_web_main at the click', () => {
 			'write',
 			'notice none',
 			'state',
+			'sound',
 			'started',
 		])
 		expect(told).not.toContain('round')

@@ -106,11 +106,17 @@ const COMPILE_CACHE_SOURCE = 'tools/josh/josh-compile-cache.ts'
 const OUTSIDE_STORE: ReadonlyArray<OutsideStore> = [
 	// Two weeks unwritten, `bash-revert/` 30 days, `scratch/` cut at a size.
 	{ path: '.josh/tmp/', bound: 'age', source: 'scripts/josh/temporary-prune.ts' },
-	// 30 days unused.
+	// 30 days unused, then the least recently used past a size (`run-board-sound-budget.ts`).
 	{
 		path: '~/.claude/josh/sounds',
-		bound: 'age',
+		bound: 'size',
 		source: 'scripts/run/board/run-board-sound-prune.ts',
+	},
+	// A served board's sounds in its browser's IndexedDB, by the same two rules.
+	{
+		path: 'IndexedDB josh-run-board-sounds',
+		bound: 'size',
+		source: 'scripts/run/board/run-board-web-sound-store.ts',
 	},
 	// Each launch removes every other build's directory.
 	{

@@ -46,6 +46,40 @@ whole reply be reissued, which duplicated it. The naive answer was to strengthen
 scolds; the elegant answer was to fix the printer that supplied the bare `#N`. With the material
 gone, the scolding fires less often by itself.
 
+## Why quality-priority puts simplicity above performance and cost
+
+quality-priority used to hold complexity, duplication, performance and AI cost equal, and sent an
+unresolvable conflict to the owner. On 2026-12-04 the owner set the order for production, in
+their words translated: "The priority in production: simple implementation > performance > cost …
+the most important thing in production. Do not make it complex." Simplicity matters most when building; complexity is what to avoid. Correctness stays above it — the
+order is about how to build, not whether the result works. Duplication stays inside simplicity
+because no-clones is part of keeping one implementation; the owner's words did not rank it
+separately.
+
+## Why a shape other than the simplest stops before it is built
+
+On `wip/board-sound-ready` a builder met a failure case (the browser's sound worker script did not
+arrive within 5 s) and, on its own, built a backup path: the page's main thread synthesized instead,
+a second way to do the same job with a branch to switch between them. The main line then
+recommended keeping it, although the owner had just set simplicity above performance and cost. The
+simple shape was no second path: fail visibly (silent plus the failure mark) and try the worker
+again at the next ask. On 2026-12-04 the owner said, in their words translated: "Do not implement a
+wrong decision like this one on your own. Update the instructions. This needs confirmation."
+
+Tier A let a reversible design choice proceed, and a fallback path looked reversible and
+clearly better. quality-priority now names every non-simple shape as complexity that stops for the
+owner before it is built, with the simple shape as the recommendation; decision-autonomy excepts it
+from Tier A, and the human-stop registry lists it. An agreed requirement that forces a second path
+(here, "never silence") goes back to the owner too, rather than being implemented.
+
+## Why every wait shows a signal
+
+The rule lives in `prompts/performance.md` → "待ちの印"; it is recorded here because it is a principle
+for everything built, not a board detail. The owner asked repeatedly for a box on `run:board` while
+the foreground waited for background work, and on 2026-12-04 made it general, in their words
+translated: "I have insisted on a box whenever the foreground waits for background work; this policy
+applies to everything, not only kit or the board." The form is free (a box, a spinner, a progress sign); a silent wait is the violation.
+
 ## Why concise-prose exists
 
 Prose the agent wrote kept coming out long, and the owner trimmed it afterwards: 20 commits titled

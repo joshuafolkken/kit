@@ -244,8 +244,7 @@ describe('run_board_theme_layer sound timing', () => {
 			(mock) => mock.mock.invocationCallOrder.at(-1) ?? 0,
 		)
 
-		// Demo mode's event, a key's: it never waits on a preparer.
-		expect(trill.event).toHaveBeenCalledWith('notice', 3, 'abc', true)
+		expect(trill.event).toHaveBeenCalledWith('notice', 3, 'abc')
 		expect(order).toStrictEqual(order.toSorted((first, second) => first - second))
 	})
 

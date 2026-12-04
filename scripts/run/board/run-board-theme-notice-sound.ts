@@ -24,15 +24,17 @@ interface Started {
 	text: string
 }
 
+// An event on a timeline as its sound is asked for: its start, its text's length and its plain words.
+function started_of({ start, text }: Pick<Started, 'start' | 'text'>): Started {
+	return { start, letters: letters_of(text), text: stripVTControlCharacters(text) }
+}
+
 // The latest `kind` event begun by `tick` and its text's length; start -1 where none has.
 function latest(run: ThemeRun, kind: EventKind, tick: number): Started {
 	const begun = timeline_at(run, tick)[kind].filter(({ start }) => start <= tick)
 	const last = begun.toSorted((first, second) => second.start - first.start).at(0)
 
-	if (last === undefined) return { start: -1, letters: 0, text: '' }
-	const text = stripVTControlCharacters(last.text)
-
-	return { start: last.start, letters: letters_of(last.text), text }
+	return last === undefined ? { start: -1, letters: 0, text: '' } : started_of(last)
 }
 
 // The starts kept of the timeline drawn. Kept of the other one — demo mode entered or left since — they
@@ -69,7 +71,7 @@ function sound_part(run: ThemeRun, trill: Pick<TypingSound, 'part'> | undefined)
 
 	if (part === undefined || part === run.part_sounded) return
 	run.part_sounded = part
-	trill?.part?.(part.name, part_ms(run, part.name), part.is_once === true)
+	trill?.part?.(part.name, part_ms(run, part.name))
 }
 
 // The theme's sounds through the trill's ports, for each event and part that started.
@@ -83,8 +85,7 @@ function sound_events(
 	for (const kind of KINDS) {
 		const found = started(run, kind, at_ms)
 
-		// Demo mode's events are its keys': they never wait on a preparer (`run-board-sound-wait.ts`).
-		if (found !== undefined) trill?.event?.(kind, found.letters, found.text, run.demo !== undefined)
+		if (found !== undefined) trill?.event?.(kind, found.letters, found.text)
 	}
 }
 
@@ -110,15 +111,19 @@ function warm_events(run: ThemeRun, trill: Warming | undefined, at_ms: number): 
 	if (trill === undefined) return
 	const tick = tick_at(run, at_ms)
 
-	const is_key = run.demo !== undefined
-
 	for (const kind of KINDS) {
-		for (const due of due_events(run, kind, tick)) trill.warm_event?.(kind, ...due, is_key)
+		for (const due of due_events(run, kind, tick)) trill.warm_event?.(kind, ...due)
 	}
 
 	warm_parts(run, trill)
 }
 
-const run_board_theme_notice_sound = { is_notice_started, sound_events, sound_part, warm_events }
+const run_board_theme_notice_sound = {
+	is_notice_started,
+	sound_events,
+	sound_part,
+	started_of,
+	warm_events,
+}
 
 export { run_board_theme_notice_sound }

@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { run_board_keys, type KeyInput } from './run-board-keys'
+import { run_board_sound_prepare_book, type Link } from './run-board-sound-prepare-book'
 
 // joshuafolkken/kit#4172: a live board reads its keys in raw mode, folds a section per key, quits on
 // Ctrl-C and puts the terminal back when it leaves.
@@ -212,10 +213,9 @@ interface SoundRig {
 	reading: ReturnType<typeof read_keys>
 }
 
-function sound_rig(is_on: boolean): SoundRig {
+function sound_rig(is_on: boolean, played: Array<string> = []): SoundRig {
 	const keys = fake_keys()
 	const saved: Array<boolean> = []
-	const played: Array<string> = []
 	const store = {
 		load: (): ReadonlySet<never> => new Set(),
 		save: () => undefined,
@@ -264,6 +264,37 @@ describe('run_board_keys.read_keys sound', () => {
 		keys.type('s')
 		reading.cue?.('alert')
 		expect(played).toStrictEqual(['drain'])
+	})
+})
+
+// A sound-on live board has its preparer started — switched on with `s` too, in no theme as in one — so
+// its cues are made; the launch cue of that very flip plays as the store holds it then: one not stored
+// yet rings the bell (`run-board-sound-player.test.ts` → `play_cue`).
+describe('run_board_keys.read_keys sound switched on', () => {
+	afterEach(() => {
+		run_board_sound_prepare_book.reset()
+	})
+
+	// The first preparer gone before the flip off, so a start there would show as a second one.
+	it('starts the preparer, then plays launch, and starts none as it is switched off', () => {
+		const order: Array<string> = []
+		const links: Array<Link> = []
+
+		run_board_sound_prepare_book.offer(() => {
+			const link = { post: () => undefined, close: () => undefined }
+
+			order.push('preparer')
+			links.push(link)
+
+			return link
+		})
+		const { keys } = sound_rig(false, order)
+
+		keys.type('s')
+		for (const link of links) run_board_sound_prepare_book.gone(link)
+		keys.type('s')
+
+		expect(order).toStrictEqual(['preparer', 'launch'])
 	})
 })
 

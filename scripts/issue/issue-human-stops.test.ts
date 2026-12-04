@@ -20,6 +20,10 @@ describe('issue_human_stops — the registry', () => {
 		expect(stop.reason.trim()).not.toBe('')
 	})
 
+	it('holds the stop before building any shape but the simplest', () => {
+		expect(issue_human_stops.is_key('complex-shape')).toBe(true)
+	})
+
 	it('names each stop once', () => {
 		const keys = HUMAN_STOPS.map((stop) => stop.key)
 

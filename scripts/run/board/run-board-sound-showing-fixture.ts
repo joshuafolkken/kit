@@ -14,6 +14,7 @@ import { run_board_sound_store } from './run-board-sound-store'
 import type { Note } from './run-board-sound-synth'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import type { Theme } from './run-board-theme-defs'
+import type { ShowingParts } from './run-board-theme-opening-ms'
 
 // A board's showings where a preparer renders for it, in a scratch store: a theme's first-showing
 // sounds stood in for by one short tone named by its theme, its opening by one of its own, and a
@@ -40,16 +41,22 @@ function opening_tone(): string | undefined {
 	return run_board_sound_wav.cached_wav('fixture-opening', OPENING_TONE)
 }
 
-// The preparer's thread made to have rendered `theme`'s first showing, outside the board's hold.
-function theme_rendered_ahead(theme: Theme): void {
+// `render` run as the preparer's thread would, outside the board's hold, which holds again after it:
+// a live board's thread never synthesizes (`run-board-sound-showing.ts` → `readied`).
+function as_preparer(render: () => unknown): void {
 	run_board_sound_wav.withhold(() => false)
-	tone_of(theme)
+	render()
+	run_board_sound_wav.withhold(() => true)
 }
 
-// The preparer's thread made to have rendered `theme` and its opening, outside the board's hold.
+// The preparer's thread made to have rendered `theme`'s first showing.
+function theme_rendered_ahead(theme: Theme): void {
+	as_preparer(() => tone_of(theme))
+}
+
+// The preparer's thread made to have rendered `theme` and its opening.
 function rendered_ahead(theme: Theme): void {
-	theme_rendered_ahead(theme)
-	opening_tone()
+	as_preparer(() => [tone_of(theme), opening_tone()])
 }
 
 // A preparer that records what reaches it, and how often it was closed.
@@ -102,10 +109,11 @@ function shown(theme: { value: Theme }): Readied {
 	)
 }
 
-// The showings of a board that shows `theme.value`, its start asking for `parts` — the opening.
+// The showings of a board that shows `theme.value`, its showings asking for `parts` — the start waiting
+// for the opening, nothing asked ahead.
 function started(
 	theme: { value: Theme },
-	parts: () => ReadonlyArray<PartAsk> = () => [OPENING],
+	parts: (theme: Theme) => ShowingParts = () => ({ waited: [OPENING], ahead: [] }),
 ): Readied {
 	const readied = shown(theme)
 

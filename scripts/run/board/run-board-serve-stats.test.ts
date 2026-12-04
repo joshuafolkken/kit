@@ -34,6 +34,7 @@ interface Stats {
 	passed: () => void
 	started: () => void
 	switched: (frame: SwitchFrame) => void
+	sound: (line: () => string) => void
 }
 
 interface StatsPage {
@@ -166,6 +167,26 @@ describe('run_board_serve_stats — switch → frame', () => {
 
 		expect(text).toContain('switch → frame    p50   30')
 		expect(text).toContain('last switch       30 ms rk800  compose 9  before frame 18 ms')
+	})
+})
+
+// The sound worker's line, the bundle's (`run-board-web-sound-prepare.ts`), read at each draw.
+describe('run_board_serve_stats — the sound worker', () => {
+	it('draws the line the bundle gives, read anew at each draw, and none before it is given', () => {
+		const page = page_of('?stats')
+		const loaded = 'sound worker      loaded in 80 ms'
+		const line = { text: 'sound worker      loading' }
+
+		attached(page)
+		const before = drawn(page)
+
+		stats_of(page).sound(() => line.text)
+		line.text = loaded
+
+		expect([before.includes('sound worker'), drawn(page)]).toStrictEqual([
+			false,
+			expect.stringContaining(loaded),
+		])
 	})
 })
 

@@ -65,6 +65,7 @@ describe('durable_state_root.BOUND', () => {
 const OUTSIDE_STORE_NAMES = [
 	'.josh/tmp/',
 	'~/.claude/josh/sounds',
+	'IndexedDB josh-run-board-sounds',
 	'node_modules/.cache/kit-josh-compile',
 	'node_modules/.cache/kit-hook-compile',
 ]

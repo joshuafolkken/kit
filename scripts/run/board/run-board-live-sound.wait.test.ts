@@ -9,7 +9,7 @@ import type { TypingSound } from './run-board-sound-typing'
 import { run_board_theme_opening_ms } from './run-board-theme-opening-ms'
 
 // The start after a new build, where a preparer renders the theme's sounds: the loading box stays until
-// the preparer answers for the theme and its opening on this screen — ready, failed, or dropped — and
+// the preparer answers for the theme and its opening on this screen — ready, failed, or gone — and
 // for no length of time alone. Its opening, asked with the theme, plays on that first start; a full
 // store asks nothing and waits for nothing.
 
@@ -70,9 +70,6 @@ function live_trill(): TypingSound | undefined {
 			typing_sound: { set: () => undefined, stop: () => undefined },
 			player: undefined,
 			size: () => SIZE,
-			sleep: async () => {
-				await turn()
-			},
 		},
 		fixture.KEYS,
 		() => THEME,
@@ -108,7 +105,7 @@ describe('run_board_live_sound.ready — the start waits on the preparer alone',
 	const outcomes: ReadonlyArray<[string, (preparer: Preparer) => void, boolean]> = [
 		['ready', (preparer) => answer(preparer, THEME, 'done'), false],
 		['failed', (preparer) => answer(preparer, THEME, 'fail'), true],
-		['dropped', (preparer) => book.heard(preparer.link, { mismatch: true }), false],
+		['mismatched', (preparer) => book.heard(preparer.link, { mismatch: true }), true],
 	]
 
 	it.each(outcomes)('ends once the preparer answers %s', async (_name, answered, is_told) => {
@@ -173,20 +170,19 @@ describe('run_board_live_sound.ready — the start’s opening', () => {
 		expect(preparer.posted).toHaveLength(2)
 	})
 
-	it('reads no opening and asks nothing on a full store', async () => {
+	// One path at the start: a full store asks and waits as a missing theme does, answered at once.
+	it('asks for the theme and its opening on a full store too, and waits for the answer', async () => {
 		const preparer = offered()
 
 		rendered_ahead(THEME)
-		const parts = vi.fn(() => [OPENING])
+		const parts = vi.fn(() => ({ waited: [OPENING], ahead: [] }))
 		const readied = started({ value: THEME }, parts)
+		const asked = [parts.mock.calls.length, preparer.posted.length, readied.is_waiting()]
 
+		answer(preparer, THEME, 'done')
 		await readied.until_ready()
 
-		expect([parts.mock.calls.length, preparer.posted, readied.is_waiting()]).toStrictEqual([
-			0,
-			[],
-			false,
-		])
+		expect([asked, readied.is_waiting()]).toStrictEqual([[1, 2, true], false])
 	})
 })
 
@@ -194,15 +190,19 @@ describe('run_board_live_sound.ready — the start’s opening', () => {
 // theme, carries the waits an effect holds on, hands a key's part to the gate as a key's, and its
 // leaving closes the preparer it kept.
 describe('run_board_live_sound.trill_of — a board a preparer renders for', () => {
-	it('asks for this screen’s opening beside the theme as the trill is made', () => {
+	it('asks for this screen’s opening beside the theme as the trill is made, then its ending ahead', () => {
 		const preparer = offered()
 
 		live_trill()
-		const asks = run_board_theme_opening_ms
-			.start_parts(THEME, SIZE)
-			.map((part) => run_board_sound_prepare_ask.part_ask(THEME, part))
+		const { waited, ahead } = run_board_theme_opening_ms.start_parts(THEME, SIZE)
+		const asks = [...waited, ...ahead].map((part) =>
+			run_board_sound_prepare_ask.part_ask(THEME, part),
+		)
 
-		expect(asks).not.toHaveLength(0)
+		expect([waited.map(([name]) => name), ahead.map(([name]) => name)]).toStrictEqual([
+			['opening'],
+			['ending'],
+		])
 		expect(preparer.posted).toStrictEqual([{ id: THEME, theme: THEME }, ...asks])
 	})
 
@@ -214,14 +214,6 @@ describe('run_board_live_sound.trill_of — a board a preparer renders for', () 
 			'function',
 			'function',
 		])
-	})
-
-	it('hands a part a key started to the gate as a key’s', () => {
-		const gate = vi.fn(() => undefined)
-
-		run_board_live_sound.scored(fixture.KEYS, () => THEME, undefined, gate).part?.(...OPENING, true)
-
-		expect(gate).toHaveBeenCalledWith(...OPENING, expect.any(Function), true)
 	})
 
 	it('closes the preparer it kept as the board leaves', () => {

@@ -4,10 +4,6 @@
 // a burst of events of one letter count shares it, and a theme's answer never answers a part or a sound
 // it did not produce. Nothing of Node's, so a browser's board reads it too.
 
-// The longest an effect waits for an asked sound before it starts without it
-// (`run-board-sound-wait.ts`): under what a viewer notices between a row arriving and its effect.
-const WAIT_CAP_MS = 200
-
 // A part of a theme whose length the screen sets (`run-board-sound-score.ts`).
 type PartAsk = readonly [name: 'opening' | 'ending', ms: number]
 
@@ -84,7 +80,6 @@ function ask_in(value: object): Ask | undefined {
 }
 
 const run_board_sound_prepare_ask = {
-	WAIT_CAP_MS,
 	ask_in,
 	is_single,
 	part_ask,

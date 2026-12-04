@@ -1,4 +1,3 @@
-import { stripVTControlCharacters } from 'node:util'
 import { git_gh_api_path } from '#scripts/gh/git-gh-api-path'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { git_gh_exec } from '#scripts/gh/git-gh-exec'
@@ -6,7 +5,7 @@ import { git_gh_helpers } from '#scripts/gh/git-gh-helpers'
 import { changed_paths } from '#scripts/git/changed-paths'
 import { git_branch } from '#scripts/git/git-branch'
 import { poll, POLL_BACKOFF } from '#scripts/lib/poll'
-import { z } from 'zod'
+import type { z } from 'zod'
 import {
 	followup_failed_tests,
 	KEPT_VERDICT,
@@ -15,7 +14,9 @@ import {
 	type FailedTests,
 	type TestVerdict,
 } from './followup-failed-tests'
+import { followup_infra_log } from './followup-infra-log'
 import { followup_job_needs, type NeedsGraph } from './followup-job-needs'
+import { followup_job_schema, type Job } from './followup-job-schema'
 import { followup_main_move } from './followup-main-move'
 
 // A GitHub Actions job whose every step succeeded can still end `cancelled` or `timed_out`: the runner
@@ -38,26 +39,9 @@ import { followup_main_move } from './followup-main-move'
 // qualifies: a run holding a job that failed on the change itself is never rerun, or a test the change
 // broke could be retried into a merge.
 
-const FAILURE_CONCLUSION = 'failure'
-const FAILED_CONCLUSIONS = [FAILURE_CONCLUSION, 'cancelled', 'timed_out'] as const
-const FAILED_JOB_CONCLUSIONS: ReadonlySet<string> = new Set(FAILED_CONCLUSIONS)
-const ACTIONS_APP_SLUG = 'github-actions'
 const PASSING_STEP_CONCLUSIONS: ReadonlySet<string> = new Set(['success', 'skipped'])
 const RUN_COMPLETED = 'completed'
 const FIRST_ATTEMPT = 1
-
-// A download that failed before the change ran: the runner's last word after its action download
-// retries, or its failure to look the action up at all; a `curl` whose last retry got a server error
-// and so ended its step — a retry that got through leaves its earlier error lines behind; the CodeQL
-// bundle answered with a server error; the SonarCloud scanner failed to fetch the pull request from
-// the ALM before analyzing anything (joshuafolkken/kit#8848).
-const DOWNLOAD_ERRORS = [
-	/^\S+ [\d:.]+ ERROR Something went wrong while trying to get the pullrequest with key '\d+': /mu,
-	/^\S+ ##\[error\]Failed to (?:download archive|resolve action download info)/mu,
-	/^\S+ curl: \(22\) The requested URL returned error: 5\d\d\r?\n\S+ ##\[error\]Process completed with exit code 22\.$/mu,
-	/^\S+ curl: \(22\) The requested URL returned error: 5\d\d\r?\n\S+ \[ERROR\] Failed to download from https:\/\/\S+\r?\n\S+ ##\[error\]Process completed with exit code 1\.$/mu,
-	/^\S+ ##\[error\]Unable to download and extract CodeQL CLI: Unexpected HTTP response: 5\d\d$/mu,
-]
 
 // The longest `timeout-minutes` in `ci.yml` is 10; a run still going past that is not one a rerun helps.
 // Each poll here backs off while its reading stays the same (`poll.ts`): the attempts and interval
@@ -81,33 +65,6 @@ const RERUN_BACKOFF_FACTOR = 2
 const MS_PER_SECOND = 1000
 const RERUNS_SPENT_MESSAGE = 'CI infrastructure failures outlasted every followup rerun'
 
-const failed_check_schema = z.looseObject({
-	id: z.number(),
-	conclusion: z.enum(FAILED_CONCLUSIONS),
-	app: z.looseObject({ slug: z.literal(ACTIONS_APP_SLUG) }),
-})
-
-const rollup_schema = z.looseObject({ statusCheckRollup: z.array(z.unknown()) })
-
-// REST answers `null` for a step that never finished; a test fixture may leave the field out.
-const step_schema = z.looseObject({ name: z.string().optional(), conclusion: z.string().nullish() })
-
-const job_schema = z.looseObject({
-	id: z.number(),
-	name: z.string(),
-	run_id: z.number(),
-	run_attempt: z.number().nullish(),
-	conclusion: z.string().nullish(),
-	steps: z.array(step_schema),
-})
-
-// `path` is the workflow file's, relative to the repository root.
-const run_schema = z.looseObject({ status: z.string(), path: z.string().optional() })
-
-const jobs_page_schema = z.looseObject({ jobs: z.array(job_schema) })
-
-type Job = z.infer<typeof job_schema>
-
 // A failed job and what its reading says, with the failed tests when its log named some.
 interface Judged {
 	job: Job
@@ -127,10 +84,10 @@ async function read_actions<T>(rest: string, schema: z.ZodType<T>): Promise<T> {
 
 async function read_failed_check_ids(branch_name: string): Promise<Array<number>> {
 	const { snapshot_json } = await git_gh_command.pr_get_checks_snapshot(branch_name)
-	const rollup = rollup_schema.parse(JSON.parse(snapshot_json)).statusCheckRollup
+	const rollup = followup_job_schema.rollup.parse(JSON.parse(snapshot_json)).statusCheckRollup
 
 	return rollup.flatMap((item) => {
-		const parsed = failed_check_schema.safeParse(item)
+		const parsed = followup_job_schema.failed_check.safeParse(item)
 
 		return parsed.success ? parsed.data.id : []
 	})
@@ -140,7 +97,7 @@ async function read_failed_check_ids(branch_name: string): Promise<Array<number>
 async function read_failed_run_ids(branch_name: string): Promise<Array<number>> {
 	const ids = await read_failed_check_ids(branch_name)
 	const jobs = await Promise.all(
-		ids.map(async (id) => await read_actions(`jobs/${String(id)}`, job_schema)),
+		ids.map(async (id) => await read_actions(`jobs/${String(id)}`, followup_job_schema.job)),
 	)
 
 	return [...new Set(jobs.map((job) => job.run_id))]
@@ -151,7 +108,7 @@ async function await_run_completed(run_id: number): Promise<boolean> {
 
 	return await poll.poll_until(
 		async () => {
-			;({ status } = await read_actions(`runs/${String(run_id)}`, run_schema))
+			;({ status } = await read_actions(`runs/${String(run_id)}`, followup_job_schema.run))
 
 			return status === RUN_COMPLETED
 		},
@@ -181,22 +138,15 @@ async function read_job_log(job: Job): Promise<string> {
 	})
 }
 
-function is_download_failure(log: string): boolean {
-	const plain_log = stripVTControlCharacters(log)
-	if (followup_failed_tests.read_failed_tests(plain_log).import_failure !== undefined) return false
-
-	return DOWNLOAD_ERRORS.some((error) => error.test(plain_log))
-}
-
 // A job whose every step passed stopped on the runner; a red one is rerun on any attempt when its log
 // shows a download failing (joshuafolkken/kit#6834), and on its first attempt only is otherwise judged
 // by the failed tests its log names; a later one names none, left to `settle_unnamed`.
 async function judge_job(job: Job, changed: ReadonlySet<string>): Promise<Judged> {
 	if (has_every_step_passed(job)) return { job, verdict: RERUN_VERDICT }
-	if (job.conclusion !== FAILURE_CONCLUSION) return { job, verdict: KEPT_VERDICT }
+	if (job.conclusion !== followup_job_schema.failure) return { job, verdict: KEPT_VERDICT }
 
 	const log = await read_job_log(job)
-	if (is_download_failure(log)) return { job, verdict: RERUN_VERDICT }
+	if (followup_infra_log.is_download_failure(log)) return { job, verdict: RERUN_VERDICT }
 	if (!is_first_attempt(job)) return { job, verdict: UNNAMED_VERDICT }
 	const tests = followup_failed_tests.read_failed_tests(log)
 
@@ -248,7 +198,7 @@ async function read_needs_graph(
 ): Promise<NeedsGraph> {
 	if (judged.every(({ verdict }) => verdict !== UNNAMED_VERDICT)) return []
 
-	const run = await read_actions(`runs/${String(run_id)}`, run_schema)
+	const run = await read_actions(`runs/${String(run_id)}`, followup_job_schema.run)
 
 	return run.path === undefined ? [] : await followup_job_needs.read_graph(run.path)
 }
@@ -262,9 +212,11 @@ async function read_rerun_jobs(
 	if (!(await await_run_completed(run_id))) return undefined
 	const { jobs } = await read_actions(
 		`runs/${String(run_id)}/jobs?filter=latest&per_page=100`,
-		jobs_page_schema,
+		followup_job_schema.jobs_page,
 	)
-	const failed = jobs.filter((job) => FAILED_JOB_CONCLUSIONS.has(job.conclusion ?? ''))
+	const failed = jobs.filter((job) =>
+		followup_job_schema.failed_conclusions.has(job.conclusion ?? ''),
+	)
 	const judged = await Promise.all(failed.map(async (job) => await judge_job(job, changed)))
 	const graph = await read_needs_graph(run_id, judged)
 	const settled = settle_unnamed(judged, graph, jobs)

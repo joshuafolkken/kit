@@ -1,5 +1,5 @@
-import { setImmediate as turn } from 'node:timers/promises'
 import { run_board_sound_beat } from './run-board-sound-beat'
+import { run_board_sound_cue_file } from './run-board-sound-cue-file'
 import { run_board_sound_prepare, type Prepared } from './run-board-sound-prepare'
 import { run_board_sound_prepare_ask } from './run-board-sound-prepare-ask'
 import {
@@ -10,8 +10,9 @@ import {
 import { run_board_sound_wav } from './run-board-sound-wav'
 import type { Theme } from './run-board-theme-defs'
 
-// The sound preparer's thread (`run-board-sound-prepare-worker.ts`): it produces what the board asks
-// and the store lacks (`run-board-sound-prepare.ts` → `prepared`), nothing else — a theme never shown
+// The sound preparer's thread — a Node thread (`run-board-sound-prepare-worker.ts`) or a browser's
+// worker (`run-board-web-sound-worker.ts`), each with its own host (`LoopHost`): it produces what the
+// board asks and the store lacks (`run-board-sound-prepare.ts` → `prepared`), nothing else — a theme never shown
 // is never prepared — taking the asks between jobs: a job is one synchronous production, so the one in
 // flight finishes before an asked one starts (`run-board-sound-prepare-queue.ts`). It tells the board each
 // job's start, each sound it renders and the job's end, done or failed
@@ -32,6 +33,14 @@ interface LoopPort {
 	receive?: (() => { message: unknown } | undefined) | undefined
 }
 
+// What the loop reads of the thread it runs on, nothing of Node's here, so a browser's worker runs it
+// too: a turn of the thread's own loop between jobs, so asks are read; and the thread's CPU time so
+// far, for `run:board --timing` (`run-board-sound-prepare-host.ts` is Node's).
+interface LoopHost {
+	turn: () => Promise<unknown>
+	cpu_ms: () => number
+}
+
 // What the thread was started with: the board's sources digest.
 interface Setup {
 	digest: string | undefined
@@ -39,10 +48,11 @@ interface Setup {
 
 type Produce = (theme: Theme, ask: Omit<Job, 'id' | 'theme'>) => Prepared
 
-// A running loop: its port, how a job is produced, its queue, whether the board closed it, and the wake
-// of a wait for the board's next message.
+// A running loop: its port, its host, how a job is produced, its queue, whether the board closed it,
+// and the wake of a wait for the board's next message.
 interface Loop {
 	port: LoopPort
+	host: LoopHost
 	produce: Produce
 	queue: PrepareQueue
 	is_closed: boolean
@@ -122,12 +132,14 @@ async function step(loop: Loop): Promise<void> {
 
 	if (job !== undefined) produced(loop, job)
 	settle(loop.queue)
-	await turn()
+	await loop.host.turn()
 	await step(loop)
 }
 
 // Each sound rendered told, and a beat through a long one, so the board hears from a thread at work at
-// least once a `BEAT_MS` (`run-board-sound-prepare-book.ts` → `SILENCE_MS`).
+// least once a `BEAT_MS` (`run-board-sound-prepare-book.ts` → `SILENCE_MS`); then the board's cues the
+// store lacks made, before the first job — a few ms, and a board only reads them
+// (`run-board-sound-cue-file.ts`).
 function beating(port: LoopPort): void {
 	function told(): void {
 		port.postMessage({ rendered: true })
@@ -135,16 +147,19 @@ function beating(port: LoopPort): void {
 
 	run_board_sound_wav.on_render(told)
 	run_board_sound_beat.on_beat(told, BEAT_MS)
+	run_board_sound_cue_file.made()
 }
 
-// The board's asks worked until the board closes the thread. A thread whose code names
+// The board's asks worked until the board closes the thread, each produced by `produce` — by default
+// the ask prepared (`run-board-sound-prepare.ts`), its CPU read off `host`. A thread whose code names
 // its sounds by another digest than the board's (a source file changed since the board started) says
 // so and ends having written nothing: its sounds would carry names the board never asks for, and it
 // never takes the board's digest, which would put its new code's sounds under the old code's names.
 async function run(
 	port: LoopPort,
 	setup: Setup,
-	produce: Produce = run_board_sound_prepare.prepared,
+	host: LoopHost,
+	produce: Produce = (theme, ask) => run_board_sound_prepare.prepared(theme, ask, host.cpu_ms),
 ): Promise<void> {
 	if (setup.digest !== run_board_sound_wav.digest()) {
 		port.postMessage({ mismatch: true })
@@ -154,6 +169,7 @@ async function run(
 
 	const loop: Loop = {
 		port,
+		host,
 		produce,
 		queue: queue_of(),
 		is_closed: false,
@@ -170,4 +186,4 @@ async function run(
 
 const run_board_sound_prepare_loop = { run, setup_of }
 
-export { run_board_sound_prepare_loop, type LoopPort, type Setup }
+export { run_board_sound_prepare_loop, type LoopHost, type LoopPort, type Setup }
