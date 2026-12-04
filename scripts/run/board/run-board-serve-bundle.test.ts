@@ -59,6 +59,18 @@ describe('run_board_serve_bundle', () => {
 		expect(run_board_serve_bundle.NO_BUNDLE).not.toMatch(NAMED)
 	})
 
+	it('answers the sound worker under its own digested name, none where it is not built', async () => {
+		const { bundle, missing } = await built(BODY)
+		const worker = await run_board_serve_bundle.worker_of([bundle])
+
+		expect(worker).toBeUndefined()
+		await writeFile(new URL('run-board-web-sound-worker.js', bundle), BODY)
+
+		const answered = await run_board_serve_bundle.worker_of([missing, bundle])
+
+		expect(answered?.path).toMatch(/^\/run-board-web-sound-worker\.[\da-f]{12}\.js$/u)
+	})
+
 	it('reads another built file from the first directory that has it', async () => {
 		const { bundle, missing } = await built(BODY)
 

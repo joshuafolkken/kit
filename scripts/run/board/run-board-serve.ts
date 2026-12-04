@@ -97,17 +97,25 @@ const { NO_XTERM } = run_board_serve_xterm
 
 // The page, the board's browser bundle, the icons and xterm.js's files, set as the server starts
 // (`run-board-serve-bundle.ts`, `run-board-serve-icons.ts`, `run-board-serve-xterm.ts`).
-const SERVED: { page: string; bundle: Bundle | undefined; icons: Icons; xterm: Xterm } = {
+const SERVED: {
+	page: string
+	bundle: Bundle | undefined
+	worker: Bundle | undefined
+	icons: Icons
+	xterm: Xterm
+} = {
 	page: run_board_serve_page.page_of(run_board_serve_bundle.NO_BUNDLE, NO_ICONS.head, NO_XTERM),
 	bundle: undefined,
+	worker: undefined,
 	icons: NO_ICONS,
 	xterm: NO_XTERM,
 }
 
-// The bundle and the icons read from `directories`, xterm.js's files from this install, and the page
-// that loads them.
+// The bundle, its sound worker and the icons read from `directories`, xterm.js's files from this
+// install, and the page that loads them.
 async function bundled(directories?: ReadonlyArray<URL>): Promise<void> {
 	const bundle = await run_board_serve_bundle.bundle_of(directories)
+	const worker = await run_board_serve_bundle.worker_of(directories)
 	const icons = await run_board_serve_icons.served_of(
 		async (file) => await run_board_serve_bundle.built_of(file, directories),
 	)
@@ -116,9 +124,10 @@ async function bundled(directories?: ReadonlyArray<URL>): Promise<void> {
 
 	Object.assign(SERVED, {
 		bundle,
+		worker,
 		icons,
 		xterm,
-		page: run_board_serve_page.page_of(bundle_path, icons.head, xterm),
+		page: run_board_serve_page.page_of(bundle_path, icons.head, xterm, worker?.path),
 	})
 }
 
@@ -133,13 +142,13 @@ function route_reply(path: string): Reply | undefined {
 	return { status: OK, type: route.type, body: route.body, cache }
 }
 
-// The page, the bundle under its digest's name, an icon or one of xterm.js's files; none for any
-// other path.
+// The page, the bundle or its sound worker under its digest's name, an icon or one of xterm.js's
+// files; none for any other path.
 function own_reply(path: string): Reply | undefined {
 	if (path === PAGE_PATH) return { status: OK, type: HTML, body: SERVED.page }
-	const { bundle } = SERVED
+	const script = [SERVED.bundle, SERVED.worker].find((each) => each?.path === path)
 
-	if (bundle?.path === path) return { status: OK, type: SCRIPT, body: bundle.body, cache: KEPT }
+	if (script !== undefined) return { status: OK, type: SCRIPT, body: script.body, cache: KEPT }
 
 	return route_reply(path)
 }

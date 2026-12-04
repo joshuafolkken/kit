@@ -5,6 +5,7 @@ import { launch_timing } from '#scripts/lane/launch-timing'
 import { unref_timer } from '#scripts/lib/unref-timer'
 import { thread_entry } from '#scripts/run/thread-entry'
 import { run_board_sound_prepare_book, type Link, type Timer } from './run-board-sound-prepare-book'
+import { run_board_sound_prepare_listen, type Listened } from './run-board-sound-prepare-listen'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import type { BoardPorts } from './run-board-state'
 
@@ -90,41 +91,10 @@ function link_of(worker: Pick<Worker, 'postMessage'>): Link {
 	}
 }
 
-// A thread's beat while its modules still load (`run-board-sound-prepare-worker.ts`): heard as from a
-// live thread, not as one that ran.
-function is_loading(value: unknown): boolean {
-	return typeof value === 'object' && value !== null && 'loading' in value
-}
-
-// The thread's events the board listens to.
-interface Listened {
-	on: (event: 'message' | 'error' | 'exit', listener: (value: unknown) => void) => unknown
-}
-
-// `worker`'s events heard by the board's book as `link`'s. A thread that never ran — an uncaught error
-// or an end before its first message, which it posts once its modules are loaded (a module not
-// installed yet after a pull) — is dropped for good, so the board renders on its own thread as a board
-// with no preparer. A thread that ran — its first message heard — and then errors or ends fails only
-// what it still held, and the next ask starts another. Only an ask starts one, and a showing asks once
-// (its failed entry leaves it silent until it is shown again), so a thread that errors on every start
-// costs one start per showing. A production that fails on a running thread is its `fail` message: that
-// entry alone fails.
+// `worker`'s events heard by the board's book as `link`'s (`run-board-sound-prepare-listen.ts`), each
+// load and tally a `--timing` row.
 function listened(worker: Listened, link: Link): void {
-	const book = run_board_sound_prepare_book
-	const state = { has_run: false }
-
-	function ended(): void {
-		if (state.has_run) book.gone(link)
-		else book.dropped(link)
-	}
-
-	worker.on('message', (value) => {
-		state.has_run ||= !is_loading(value)
-		noted(value)
-		book.heard(link, value)
-	})
-	worker.on('error', ended)
-	worker.on('exit', ended)
+	run_board_sound_prepare_listen.listened(worker, link, noted)
 }
 
 // The thread started and let go, given the board's sources digest (it writes nothing under another),
