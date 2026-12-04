@@ -3,13 +3,12 @@ import type { BoardLook } from './run-board-look'
 import { run_board_sound_prepare_thread } from './run-board-sound-prepare-thread'
 import { run_board_sound_prune } from './run-board-sound-prune'
 import type { BoardPorts } from './run-board-state'
-import { run_board_theme } from './run-board-theme'
 
 // The sound cache's work a live `run:board` starts on the process's own ports (`run-board-cli.ts` →
 // `watch`): its pruning, and which live boards get a sound preparer.
 
-// A terminal's live board on the process's own ports prepares its themes' sounds off its thread, the
-// shown theme first, then the saved one (`run-board-sound-prepare-thread.ts`); a served board's sounds
+// A terminal's live board on the process's own ports prepares the sounds of the theme it shows off its
+// thread, as it asks (`run-board-sound-prepare-thread.ts`); a served board's sounds
 // render in the browser, a board launched with `--sound off` plays none, and a test's board prepares
 // none.
 function prepared(exits: ExitGuard | undefined, live: BoardPorts, look: BoardLook): BoardPorts {
@@ -17,9 +16,7 @@ function prepared(exits: ExitGuard | undefined, live: BoardPorts, look: BoardLoo
 		return live
 	}
 
-	const saved = run_board_theme.choose([], process.env)?.theme
-
-	return run_board_sound_prepare_thread.prepared_ports(live, { first: [look.theme, saved] })
+	return run_board_sound_prepare_thread.prepared_ports(live)
 }
 
 // The live board's ports `drawn` gives, its sound cache seen to: pruned of files long unused, off the

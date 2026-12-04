@@ -283,15 +283,13 @@ async function play_ending(
 ): Promise<void> {
 	const ending_ms = run_board_theme_run.part_ms(run, 'ending')
 
-	if (ending_ms <= 0) {
-		done()
-
-		return
+	if (ending_ms > 0) {
+		take_keys(run, holder.keys?.intercept, on_key)
+		// Its sound the store lacks waits for the preparer, at most its cap (`run-board-sound-wait.ts`).
+		await run_board_theme_run.play_ready(run, 'ending', ending_ms, ports.now)
+		await ports.sleep(ending_ms)
 	}
 
-	play_part(run, 'ending', ports.now())
-	take_keys(run, holder.keys?.intercept, on_key)
-	await ports.sleep(ending_ms)
 	done()
 }
 

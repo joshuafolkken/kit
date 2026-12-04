@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { run_board_sound_prepare_ask } from './run-board-sound-prepare-ask'
 import {
 	run_board_sound_prepare_book,
 	type Link,
@@ -80,10 +81,10 @@ function nth(links: ReadonlyArray<FakeLink>, index: number): FakeLink {
 	return link
 }
 
-// `theme`'s production started and done by `link`, which then idles.
-function answered(link: FakeLink, theme: string): void {
-	book.heard(link, { theme, event: 'start' })
-	book.heard(link, { theme, event: 'done', renders: 1 })
+// The ask `id`'s production started and done by `link`, which then idles.
+function answered(link: FakeLink, id: string): void {
+	book.heard(link, { id, event: 'start' })
+	book.heard(link, { id, event: 'done', renders: 1 })
 	book.heard(link, { idle: true })
 }
 
@@ -91,32 +92,47 @@ afterEach(() => {
 	book.reset()
 })
 
-// A sweep's preparer started, idle and closed; every preparer started kept in the list returned.
-function swept_and_closed(): Array<FakeLink> {
+// A preparer started by an ask, which it answered, then idle holding `bytes`; every preparer started
+// kept in the list returned.
+function swept(bytes: number): Array<FakeLink> {
 	const links = offered_each()
 
 	book.want(() => true)
-	book.sweep()
-	book.heard(nth(links, 0), { idle: true })
+	void book.ask('isac')
+	book.heard(nth(links, 0), { id: 'isac', event: 'start' })
+	book.heard(nth(links, 0), { id: 'isac', event: 'done' })
+	book.heard(nth(links, 0), { idle: true, held_bytes: bytes })
 
 	return links
 }
 
-// The sweep's preparer idles and is closed; a showing asks before its thread has ended, starting the
-// next; the closed one's end and any late message of it then leave the next one be.
-describe('run_board_sound_prepare_book — a closed preparer ending after the next one started', () => {
-	it('answers the next one’s ask, keeps one preparer open, and closes it at its idle', async () => {
-		const links = swept_and_closed()
+const OVER = book.RECYCLE_BYTES + 1
+
+// The sweep's preparer idles holding more than the cap: it is closed and a fresh one started at once;
+// the closed one's late idle and its end leave the fresh one be, which answers the asks after.
+describe('run_board_sound_prepare_book — a preparer recycled at its idle', () => {
+	it('closes it once and starts one fresh, which answers the next ask and is kept', async () => {
+		const links = swept(OVER)
 		const answer = book.ask('rk800')
 
-		// The closed thread's late idle, then its end.
-		book.heard(nth(links, 0), { idle: true })
+		book.heard(nth(links, 0), { idle: true, held_bytes: OVER })
 		book.gone(nth(links, 0))
 		expect([links.length, nth(links, 0).closes, nth(links, 1).closes]).toStrictEqual([2, 1, 0])
+		expect(nth(links, 1).posted).toStrictEqual([{ id: 'rk800', theme: 'rk800' }])
 		answered(nth(links, 1), 'rk800')
 
 		await expect(answer).resolves.toBe('ready')
-		expect([nth(links, 1).closes, book.is_empty()]).toStrictEqual([1, true])
+		expect([links.length, nth(links, 1).closes, book.is_empty()]).toStrictEqual([2, 0, false])
+	})
+
+	it('keeps one idle under the cap until the board closes it as it leaves', () => {
+		const links = swept(book.RECYCLE_BYTES)
+
+		book.heard(nth(links, 0), { idle: true, held_bytes: book.RECYCLE_BYTES })
+		expect([links.length, nth(links, 0).closes]).toStrictEqual([1, 0])
+		book.close()
+
+		expect([nth(links, 0).closes, book.is_empty()]).toStrictEqual([1, true])
 	})
 })
 
@@ -144,6 +160,9 @@ describe('run_board_sound_prepare_book.step — the status machine', () => {
 		['in_flight', 'done', 'ready'],
 		['in_flight', 'fail', 'failed'],
 		['in_flight', 'gone', 'failed'],
+		['queued', 'silent', 'failed'],
+		['in_flight', 'silent', 'failed'],
+		['ready', 'silent', 'ready'],
 		['ready', 'ask', 'queued'],
 		['failed', 'ask', 'queued'],
 		['missing', 'done', 'missing'],
@@ -162,7 +181,7 @@ describe('run_board_sound_prepare_book.ask — one production per theme', () => 
 		void book.ask('rk800')
 
 		expect(link.starts).toBe(1)
-		expect(link.posted).toStrictEqual([{ theme: 'rk800', parts: [] }])
+		expect(link.posted).toStrictEqual([{ id: 'rk800', theme: 'rk800' }])
 		expect(book.status_of('rk800')).toBe('queued')
 	})
 
@@ -191,15 +210,33 @@ describe('run_board_sound_prepare_book.ask — one production per theme', () => 
 	})
 })
 
-describe('run_board_sound_prepare_book.ask — parts, and no preparer', () => {
-	it('posts parts asked of a theme in flight, so they follow its production', () => {
+describe('run_board_sound_prepare_book.ask — answers per ask, and no preparer', () => {
+	it('answers a part asked while its theme is in flight only by the part’s own production', async () => {
 		const link = offered()
+		const theme = book.ask('rk800')
+		const part = run_board_sound_prepare_ask.part_ask('rk800', ['opening', 3000])
 
-		void book.ask('rk800')
-		book.heard(link, { theme: 'rk800', event: 'start' })
-		void book.ask('rk800', [['opening', 3000]])
+		book.heard(link, { id: 'rk800', theme: 'rk800', event: 'start' })
+		const answer = book.ask(part)
 
-		expect(link.posted.at(-1)).toStrictEqual({ theme: 'rk800', parts: [['opening', 3000]] })
+		book.heard(link, { id: 'rk800', theme: 'rk800', event: 'done', renders: 3 })
+		await expect(theme).resolves.toBe('ready')
+		expect([book.status_of(part.id), link.posted.at(-1)]).toStrictEqual(['queued', part])
+		answered(link, part.id)
+		await expect(answer).resolves.toBe('ready')
+	})
+
+	it('posts one ask for a sound however many events ask for it', () => {
+		const link = offered()
+		const sound = { kind: 'row', letters: 7, text: 'abcdefg', key: '7' } as const
+		const ask = run_board_sound_prepare_ask.sound_ask('rk800', sound)
+
+		void book.ask(ask)
+		book.heard(link, { id: ask.id, theme: 'rk800', event: 'start' })
+		void book.ask(ask)
+		void book.ask(ask)
+
+		expect(link.posted).toStrictEqual([ask])
 	})
 
 	it('fails at once where no preparer can be started', async () => {
@@ -237,25 +274,25 @@ describe('run_board_sound_prepare_book — a failed production is retried', () =
 })
 
 describe('run_board_sound_prepare_book — the preparer closed once idle', () => {
-	it('closes an idle preparer with nothing outstanding, leaving the book empty', () => {
+	it('keeps an idle preparer while the board wants sounds, and closes it once the board wants none', () => {
 		const link = offered()
+		const wanted = { is_on: true }
 
-		book.sweep()
-		book.want(() => true)
-		book.sweep()
-		book.heard(link, { theme: 'flux', event: 'done', renders: 0 })
-		book.heard(link, { idle: true })
+		book.want(() => wanted.is_on)
+		void book.ask('magi')
+		answered(link, 'magi')
+		expect([link.starts, link.closes]).toStrictEqual([1, 0])
+		wanted.is_on = false
+		void book.ask('flux')
+		answered(link, 'flux')
 
-		expect(link.starts).toBe(1)
-		expect(link.closes).toBe(1)
-		expect(book.is_empty()).toBe(true)
+		expect([link.starts, link.closes, book.is_empty()]).toStrictEqual([1, 1, true])
 	})
 
 	it('leaves an idle preparer open while an ask is on its way', () => {
 		const link = offered()
 
-		book.want(() => true)
-		book.sweep()
+		book.want(() => false)
 		void book.ask('codec')
 		book.heard(link, { idle: true })
 
@@ -263,11 +300,11 @@ describe('run_board_sound_prepare_book — the preparer closed once idle', () =>
 		expect(book.is_empty()).toBe(false)
 	})
 
-	it('sweeps nothing while the board does not want sounds', () => {
+	it('starts nothing until something is asked', () => {
 		const link = offered()
 
-		book.sweep()
+		book.want(() => true)
 
-		expect(link.starts).toBe(0)
+		expect([link.starts, book.is_empty()]).toStrictEqual([0, true])
 	})
 })
