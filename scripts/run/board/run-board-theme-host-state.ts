@@ -321,7 +321,6 @@ const run_board_theme_host_state = {
 	letters_at,
 	ms_of,
 	next_letter,
-	read_ms,
 	read_time,
 	state_of,
 	step_after,

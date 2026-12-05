@@ -85,6 +85,6 @@ function start_parts(theme: Theme, size: TerminalSize | undefined): ShowingParts
 	}
 }
 
-const run_board_theme_opening_ms = { paces_of, part_ms, start_parts }
+const run_board_theme_opening_ms = { part_ms, start_parts }
 
 export { run_board_theme_opening_ms, type ShowingParts }

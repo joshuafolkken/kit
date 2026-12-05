@@ -1300,8 +1300,9 @@ Detail: `docs/maintainers/josh-commands-rationale.md` → "`josh rule:value` in 
 The board's frame budget on a stress board: CPU ms per frame kind and stage (median/max), bytes, and a sha256 of every frame's bytes.
 
 ```bash
-pnpm josh board:bench                                       # every theme on the live 200×50 board
-pnpm josh board:bench --theme wopr --columns 80 --rows 24   # one theme, a small pane
+pnpm josh board:bench                                                # every theme on the live 200×50 board
+pnpm josh board:bench --theme wopr --columns 80 --rows 24            # one theme, a small pane
+pnpm josh board:bench --smooth --theme wopr --scene n --size 80x24   # each frame timed, smoothness on and off
 ```
 
 <!-- /usage -->
@@ -1309,6 +1310,8 @@ pnpm josh board:bench --theme wopr --columns 80 --rows 24   # one theme, a small
 - Frame kinds: each theme's turns through every scene of the motion check (its heaviest frame named), the switch to each theme, the second's redraw idle and changed.
 - A speed change: run it before and after on a quiet machine, alternating, and compare medians; the `hash frames` and `hash ticks` lines stay equal where the output must not change.
 - Its theme work and the replay checks beside it: `docs/josh-commands-board.md` → "`josh board:compare`".
+- `--smooth`: each theme × scene × board, smoothness on then off, replayed through the real frame loop as `board:smooth-check` replays it and timed frame by frame. Each theme's cold first frame first, then a line a pair: frames, writes, kB, frame ms median/p95/p99/max, the frames over the ceiling's 8 ms and a 120 Hz refresh, CPU ms a second.
+- `--smooth` options: `--theme`, `--scene`, `--size <WxH,…>` (default `200x50,80x24`), `--seconds <n>` (default 14), `--reverse` (the pairs the other way round, for runs alternating order), `--save <file>` (every pair's figures as JSON).
 
 ### `josh board:smooth-check`
 
@@ -1330,7 +1333,8 @@ pnpm josh board:smooth-check --against before.json                  # SAME or DI
 - A difference of an accepted kind (`tools/board/board-smooth-exceptions.ts`: a background wash, a ROW's settling tail) is not a DIFFER; the line and the summary count it as `(accepted: wash 13, row tail 8)`.
 - `--against`: SAME, DIFF or NEW per mode. Exit 1 on a differing boundary or a smoothness-off DIFF; 2 on bad arguments.
 - Not measured: CPU or wall time (`josh board:bench`), the look.
-- The record: each scene's default run is kept as `--save` keeps it in `tools/board/golden/smooth-<scene>.json` and checked by `tools/board/board-smooth-golden-<scene>.test.ts` (unit tests). A failure names each theme × scene whose `off` or `on` is DIFF or NEW, or whose boundaries differ. The unit suite blanks `JOSH_BOARD_MAX_FPS`, so the record is the default ceiling's; a set ceiling makes `on` DIFF by design.
+- The record: each scene's default run, kept as `--save` keeps it in `tools/board/golden/smooth-<scene>.json`, checked by `tools/board/board-smooth-golden-<scene>.test.ts` (unit tests). A failure names each theme × scene whose `off` or `on` is DIFF or NEW, or whose boundaries differ.
+- The unit suite blanks `JOSH_BOARD_MAX_FPS`, so the record is the default ceiling's; a set ceiling makes `on` DIFF by design.
 - An intended motion change → record again in the same PR and commit `tools/board/golden/`:
 
   ```bash

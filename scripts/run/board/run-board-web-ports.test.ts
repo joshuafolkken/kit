@@ -189,7 +189,7 @@ describe('run_board_web_ports — the buttons’ state', () => {
 		const { board, ports } = watched()
 
 		run_board_frame_pace.set_max_fps(60)
-		keys_of(ports).controls?.shown('', false, undefined, false)
+		keys_of(ports).controls?.shown?.('', false, undefined, false)
 		run_board_frame_pace.set_max_fps()
 
 		expect(board.page.state).toHaveBeenCalledWith(

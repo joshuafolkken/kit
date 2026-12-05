@@ -256,7 +256,6 @@ const run_board_theme_flux_idle = {
 	idle_touches,
 	is_rule_moving,
 	rule_lit,
-	rule_reach,
 	shimmer,
 	shimmer_next,
 	under_event_touches,

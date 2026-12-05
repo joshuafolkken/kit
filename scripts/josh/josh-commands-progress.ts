@@ -333,17 +333,22 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 			"The board's frame budget on a stress board: CPU ms per frame kind and stage (median/max), bytes, and a sha256 of every frame's bytes",
 		category: 'AI tools',
 		reference: [
-			'[--columns <n>] [--rows <n>] [--frames <n>] [--ticks <n>] [--switches <n>] [--theme <theme>]',
+			'[--columns <n>] [--rows <n>] [--frames <n>] [--ticks <n>] [--switches <n>] [--theme <theme>] [--smooth]',
 			'developer',
-			['processes'],
+			['files', 'processes'],
 		],
 		is_read_only: true,
+		write_flags: ['--save'],
 		// Kit-only: it draws on the stress boards of kit's own test fixtures, under the undistributed `tools/`.
 		is_kit_only: true,
 		usage: {
 			examples: [
 				{ arguments: '', note: 'every theme on the live 200×50 board' },
 				{ arguments: '--theme wopr --columns 80 --rows 24', note: 'one theme, a small pane' },
+				{
+					arguments: '--smooth --theme wopr --scene n --size 80x24',
+					note: 'each frame timed, smoothness on and off',
+				},
 			],
 		},
 	},
