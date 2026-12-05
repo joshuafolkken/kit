@@ -2,7 +2,7 @@
 	"reason": "run:board's theme motion freed from the 50 ms tick (frame ceiling, smooth effects, no-theme typing, board:smooth-check / board:bench --smooth) with their tests and docs, plus the consult-rules list-form and unordered-stop rules merged in",
 	"date": "2026-12-05",
 	"growth": {
-		"scripts.code_lines": 3676,
+		"scripts.code_lines": 3677,
 		"rules.lines": 10,
 		"ai_cost.on_demand_bytes": 14992,
 		"prose.long_paragraphs": 1,
