@@ -74,6 +74,18 @@ const DOCUMENT_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	'http:local': {
+		script: 'scripts/http/http-local-cli.ts',
+		description:
+			'GET a URL on this machine (127.0.0.1, localhost, [::1]) and print its status and body; other hosts are refused',
+		category: 'AI tools',
+		reference: ['<url>', 'automation', ['network']],
+		usage: {
+			examples: [
+				{ arguments: 'http://127.0.0.1:7373/', note: 'checks a server this session started' },
+			],
+		},
+	},
 	'scratch:path': {
 		script: 'scripts/scratch/scratch-path-cli.ts',
 		description:

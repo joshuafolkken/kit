@@ -53,4 +53,11 @@ describe('implementation_shell scratch scripts', () => {
 	it.each(RUNS)('lets a scratch path through as data: %s', (command) => {
 		expect(implementation_shell.refusal(command)).toBeUndefined()
 	})
+
+	// joshuafolkken/kit#9425: scratch:run has no network, so the refusal names the local HTTP route.
+	it('points an HTTP check at the local route', () => {
+		expect(implementation_shell.refusal(`node ${SCRIPT} http://127.0.0.1:7391/`)).toContain(
+			'`pnpm josh http:local <url>`',
+		)
+	})
 })
