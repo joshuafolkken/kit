@@ -29,7 +29,7 @@ const { RGB, STAMP } = run_board_theme_rk800_data
 const { grid_lines, grid_nodes } = run_board_theme_rk800_grid
 const { dots, overlay } = run_board_theme_rk800_guide
 const { lights } = run_board_theme_rk800_light
-const { ink, lapse, mix } = run_board_theme_rk800_parts
+const { ink, mix } = run_board_theme_rk800_parts
 const { panel } = run_board_theme_rk800_recon
 const { scrub_of, timeline } = run_board_theme_rk800_scrub
 const { SETTLED, VIEW, is_leaving, mode_of, scan_mode } = run_board_theme_rk800_mode
@@ -56,7 +56,7 @@ function area(draw: ThemeDraw, scrub: Scrub): void {
 // the text's until tick `clear`, on every frame.
 function fade_in(draw: ThemeDraw, age: number): void {
 	const { x, y, w, h } = data_pane(draw).box
-	const share = share_of(age + lapse(draw.s), VIEW.from, VIEW.clear - VIEW.from)
+	const share = share_of(age + draw.s.row.lapse, VIEW.from, VIEW.clear - VIEW.from)
 	const style = ink(mix(SETTLED, RGB.text, share))
 
 	restyle(
@@ -89,7 +89,7 @@ function stamp(draw: ThemeDraw): void {
 function held_since(draw: ThemeDraw): number | undefined {
 	const is_held = is_stamping(draw.s) && !is_leaving(mode_of(draw))
 
-	return is_held ? draw.s.row.start : undefined
+	return is_held ? draw.s.row.start_tick : undefined
 }
 
 // Whether the reconstruction view fades in through the tick of `draw`.

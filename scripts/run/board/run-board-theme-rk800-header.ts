@@ -19,7 +19,7 @@ const { PEAK_TICKS } = run_board_theme_host_state
 const { PAIR, clamped, clear_pane, put_in, share_of } = run_board_theme_draw
 const { RGB, WALL } = run_board_theme_rk800_data
 const { GAUGES, HEAD, ODDS, ORDER, PROMPT } = run_board_theme_rk800_notice
-const { bold, duo, ink, lapse, typed_at } = run_board_theme_rk800_parts
+const { bold, duo, ink, typed_at } = run_board_theme_rk800_parts
 const { glitched, hits_passed } = run_board_theme_rk800_wall
 
 // The header's rows as they were before the blocks were taken.
@@ -70,7 +70,7 @@ function word_of(text: string, draw: ThemeDraw, age: number, seed: number): stri
 // a time across each tick.
 function order_prompt(draw: ThemeDraw, age: number): void {
 	const pane = block_pane(draw.grid, draw.api.layout.head_left, WALL.header_rows)
-	const shown = typed_at(age + lapse(draw.s), PROMPT.pace)
+	const shown = typed_at(age + draw.s.notice.lapse, PROMPT.pace)
 	const word = word_of(ORDER.word, draw, age, PROMPT.order_seed).slice(0, shown)
 	const tail = ORDER.tail.slice(0, Math.max(0, shown - ORDER.tail_x))
 
@@ -90,7 +90,7 @@ function gauge(pane: Pane, index: number, draw: ThemeDraw, age: number): void {
 	const segment = Math.floor(pane.box.w / GAUGES.words.length)
 	const x = index * segment + GAUGES.label_w
 	const width = Math.max(0, segment - GAUGES.label_w - GAUGES.gap)
-	const lit = Math.round(gauge_level(index, age, age + lapse(draw.s)) * width)
+	const lit = Math.round(gauge_level(index, age, age + draw.s.notice.lapse) * width)
 	const [bright, track] = age < PEAK_TICKS ? [RGB.red, RGB.track] : [RGB.blue, RGB.plate]
 	const label = word_of(GAUGES.words[index] ?? '', draw, age, GAUGES.seed + index)
 
@@ -170,7 +170,7 @@ function restore(draw: ThemeDraw, kept: Kept, ease: number): void {
 function close(draw: ThemeDraw, age: number, kept: Kept): void {
 	const { api, grid } = draw
 	const { head_right, head_top } = api.layout
-	const moment = age + lapse(draw.s)
+	const moment = age + draw.s.notice.lapse
 
 	if (!is_shown(age)) return
 	order_prompt(draw, age)

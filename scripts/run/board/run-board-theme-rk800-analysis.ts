@@ -24,8 +24,7 @@ const { PAIR, clear_pane, data_pane, put_in, share_of, typed_share } = run_board
 const { ANALYSIS, PANEL, RGB, SCAN_MODE } = run_board_theme_rk800_data
 // The subject line's places: where its text starts, and the cells its chip and margins take.
 const SUBJECT = { text_x: 3, chip_w: 5 }
-const { bar_width, bold, duo, ink, lapse, mix, on, plate, ring, stage_of } =
-	run_board_theme_rk800_parts
+const { bar_width, bold, duo, ink, mix, on, plate, ring, stage_of } = run_board_theme_rk800_parts
 // The readout's label through the analysis, timed on the source's frames in ticks of the line's
 // typing: SYNC IN PROGRESS while its underline grows and is held, SYNC DONE as long again, then
 // COLLECTING DATA until the line has typed — PROCESSING DATA from then on.
@@ -111,7 +110,7 @@ function head(stage: Stage, progress: Channel, state: ThemeState): void {
 	const since = prompt_age(progress)
 
 	if (since < 0) running_head(stage, !progress.is_typing, state.tick)
-	else finished_head(stage, since, { tick: state.tick, gone: lapse(state) })
+	else finished_head(stage, since, { tick: state.tick, gone: progress.lapse })
 }
 
 // Whether the analysis's head moves through the tick of `state`: the prompt's marker slides in.
@@ -145,15 +144,14 @@ function reticle(pane: Pane, center: Point, share: number, tick: number): void {
 	put_in(pane, center, share < 1 ? '·' : '+', bold(RGB.white))
 }
 
-// The label's phase `tick` finds the analysis in, `gone` of the tick by: the underline grows on
-// every frame.
-function phase_of(progress: Channel, tick: number, gone: number): Phase {
+// The label's phase the analysis is in, on the line's own ticks: the underline grows on every frame.
+function phase_of(progress: Channel): Phase {
 	if (!progress.is_typing) return PROCESSING
-	const age = tick - progress.start
+	const { age, lapse } = progress
 
 	if (age >= PHASES.sync + PHASES.done) return COLLECTING
 	if (age >= PHASES.sync) return SYNC_DONE
-	const rule = share_of(age + 1 + gone, 0, PHASES.grow)
+	const rule = share_of(age + 1 + lapse, 0, PHASES.grow)
 
 	return { words: ['SYNC', 'IN PROGRESS'], color: RGB.red, rule }
 }
@@ -204,7 +202,7 @@ function bar(stage: Stage, reading: Reading): void {
 }
 
 function foot(stage: Stage, reading: Reading, state: ThemeState): void {
-	tally(stage, reading, state.progress, lapse(state))
+	tally(stage, reading, state.progress, state.progress.lapse)
 	bar(stage, reading)
 }
 
@@ -225,7 +223,7 @@ function analysis(draw: ThemeDraw): void {
 	head(stage, s.progress, s)
 	subject(stage, s.progress)
 	reticle(stage.pane, { x: ANALYSIS.reticle_x, y: stage.body + 1 }, reading.share, tick)
-	readout(stage, reading, phase_of(s.progress, tick, lapse(s)))
+	readout(stage, reading, phase_of(s.progress))
 	foot(stage, reading, s)
 }
 
@@ -234,12 +232,12 @@ function analysis(draw: ThemeDraw): void {
 function scan_share(progress: Channel, time: number): number {
 	if (progress.is_typing) return share_of(time, progress.start, SCAN_MODE.ease_in)
 
-	return 1 - share_of(progress.cooled + time - Math.floor(time), 0, SCAN_MODE.ease_out)
+	return 1 - share_of(progress.cooled + progress.lapse, 0, SCAN_MODE.ease_out)
 }
 
-// Whether the board eases into or out of scan mode through `tick`.
-function is_scan_easing(progress: Channel, tick: number): boolean {
-	if (progress.is_typing) return tick - progress.start < SCAN_MODE.ease_in
+// Whether the board eases into or out of scan mode through the line's own tick.
+function is_scan_easing(progress: Channel): boolean {
+	if (progress.is_typing) return progress.age < SCAN_MODE.ease_in
 
 	return progress.cooled < SCAN_MODE.ease_out
 }
