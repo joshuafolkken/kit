@@ -194,6 +194,12 @@ function read_ms(time: number): number {
 	return time * TICK_MS + CLOCK_GRAIN_MS
 }
 
+// `time` as a picture reads it (`read_ms`), in ticks: an effect that returns a moment of its own from
+// `next_change` draws by it, so the frame woken for that moment shows what changes there.
+function read_time(time: number): number {
+	return read_ms(time) / TICK_MS
+}
+
 // The step of a period `period_ms` long that `time` ticks fall in, counted from the time's own zero: an
 // effect with a period of its own reads it, so each step lands on its own moment, not on a tick.
 function step_of(time: number, period_ms: number): number {
@@ -223,6 +229,7 @@ const run_board_theme_host_state = {
 	held,
 	ms_of,
 	read_ms,
+	read_time,
 	state_of,
 	step_after,
 	step_of,

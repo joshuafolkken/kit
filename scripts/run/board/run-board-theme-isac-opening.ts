@@ -28,9 +28,10 @@ function ring_half(): Point {
 	return { x: OPEN.radius.x + OPEN.pad.x, y: OPEN.radius.y + OPEN.pad.y }
 }
 
-// Half the brackets' rectangle: the ring's window at first, the whole screen once they have run out.
-function rect_half(layout: ThemeLayout, tick: number): Point {
-	const grown = eased(share_of(tick, OPEN.expand_from, OPEN.expand_ticks))
+// Half the brackets' rectangle at `time`: the ring's window at first, the whole screen once they have
+// run out, a cell at a time.
+function rect_half(layout: ThemeLayout, time: number): Point {
+	const grown = eased(share_of(time, OPEN.expand_from, OPEN.expand_ticks))
 	const from = ring_half()
 
 	return {
@@ -50,9 +51,16 @@ function faded(draw: ThemeDraw, share: number): void {
 	)
 }
 
-// The ring as far as it has drawn, clockwise from the top, and the title typing under its middle.
-function ring_and_title(pane: Pane, center: Point, tick: number): void {
-	const shown = Math.ceil(share_of(tick + 1, 0, OPEN.ring_ticks) * OPEN.points)
+// The part's moment: its tick and the share of it gone by.
+function moment(draw: ThemeDraw): number {
+	return draw.tick + draw.s.time - draw.s.tick
+}
+
+// The ring as far as it has drawn at `time`, clockwise from the top, a point at a time, and the title
+// typing under its middle a letter a tick.
+function ring_and_title(pane: Pane, center: Point, time: number): void {
+	const tick = Math.floor(time)
+	const shown = Math.ceil(share_of(time + 1, 0, OPEN.ring_ticks) * OPEN.points)
 	const title_x = center.x - Math.floor(OPEN.title.length / PAIR)
 
 	for (let index = 0; index < shown; index++) {
@@ -80,7 +88,7 @@ function running_out(draw: ThemeDraw): void {
 	const { api, grid, tick } = draw
 	const pane = screen_pane(draw)
 	const center = center_of(api.layout)
-	const half = rect_half(api.layout, tick)
+	const half = rect_half(api.layout, moment(draw))
 	const is_open = tick >= OPEN.expand_from
 
 	blank_unless(
@@ -89,7 +97,7 @@ function running_out(draw: ThemeDraw): void {
 			is_open && is_inside({ x, y }, center, half) && !is_inside({ x, y }, center, ring_half()),
 	)
 	faded(draw, 0)
-	ring_and_title(pane, center, tick)
+	ring_and_title(pane, center, moment(draw))
 	if (is_open) brackets(pane, center, half)
 }
 
@@ -98,9 +106,11 @@ function opening_draw(draw: ThemeDraw): void {
 
 	if (tick >= OPEN.fade_from + OPEN.fade_ticks) return
 	if (tick < OPEN.fade_from) running_out(draw)
-	else faded(draw, share_of(tick, OPEN.fade_from, OPEN.fade_ticks))
+	else faded(draw, share_of(moment(draw), OPEN.fade_from, OPEN.fade_ticks))
 }
 
+// The ring drawing, the brackets running out and the fade move between ticks; the board after it is
+// still.
 function opening_of(api: ThemeApi): ThemePart {
 	return {
 		ticks: OPEN.ticks,
@@ -108,6 +118,7 @@ function opening_of(api: ThemeApi): ThemePart {
 		draw: (grid, tick, state) => {
 			opening_draw({ api, grid, s: state, tick })
 		},
+		moving: (state) => state.tick < OPEN.fade_from + OPEN.fade_ticks,
 	}
 }
 

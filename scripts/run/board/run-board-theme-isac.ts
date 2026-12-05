@@ -21,7 +21,7 @@ const { put_level } = run_board_theme_host_grid
 const { glint_next, rule_glint } = run_board_theme_draw
 const { alert_area, is_alert, red_flip } = run_board_theme_isac_alert
 const { INKS, RGB, theme_colors, theme_notes } = run_board_theme_isac_data
-const { is_receiving, panel } = run_board_theme_isac_panel
+const { is_receiving, panel, panel_next } = run_board_theme_isac_panel
 const { activation, is_activating, lane_mark } = run_board_theme_isac_pulse
 
 // Whether an event plays: the alert up, the pulse sweeping, or the transmission in the panel.
@@ -70,8 +70,11 @@ function theme(api: ThemeApi): ThemeModule {
 			hud({ api, grid, s: state, tick })
 		},
 		playing: is_playing,
-		// The rules' glint steps a cell at a time, on its own moments.
-		next_change: (state) => glint_next(api.layout, state),
+		// The alert's rings and its red draining, and the ROW's rings, run on the continuous time.
+		moving: (state) => is_alert(state) || is_activating(state),
+		// The rules' glint, the scanner's ring and the transmission's brackets step a cell at a time, on
+		// their own moments.
+		next_change: (state) => Math.min(glint_next(api.layout, state), panel_next(state)),
 	}
 }
 
