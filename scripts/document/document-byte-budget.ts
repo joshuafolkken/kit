@@ -68,8 +68,11 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// block with each stage's scope (work tree only; what lands on main), under the user's standing
 	// permission to raise rather than trim (2026-11-29).
 	{ path: '.claude/skills/board-theme/theme-fidelity.md', bytes: 8192 },
-	// An effect's time, motion and frame rate (the user's rules, 2026-12-05).
-	{ path: '.claude/skills/board-theme/theme-motion.md', bytes: 4096 },
+	// An effect's time, motion and frame rate (the user's rules, 2026-12-05). Crossed the 4096 block
+	// with periods of an effect's own (`next_change`) and the boundary rules, its checking split out.
+	{ path: '.claude/skills/board-theme/theme-motion.md', bytes: 8192 },
+	// Checking and reporting a motion change, split out of theme-motion.md (2026-12-06).
+	{ path: '.claude/skills/board-theme/theme-motion-check.md', bytes: 4096 },
 	// The finish stage's rules: wording, reading time, placing, working (the user's, 2026-11-29).
 	{ path: '.claude/skills/board-theme/theme-finish.md', bytes: 4096 },
 	// The theme rules, sound and wiring split out of SKILL.md (joshuafolkken/kit#8917). The rules,

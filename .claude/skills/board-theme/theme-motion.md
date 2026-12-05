@@ -21,16 +21,36 @@ pace (the user's rules, 2026-12-05). Simplicity first: `CLAUDE.md` → "Communic
 - While it moves, the whole effect moves smoothly: hold no part of it on the tick to save writes or
   frames, and propose no lower frame rate for load — the board need be steady only on a lightly
   loaded machine.
+- Smoothness first (the user): convert every motion that can be; a heavy one too, reported with its
+  numbers ([check](theme-motion-check.md)). One that keeps `moving` true through idle draws the idle
+  board at the ceiling: report that too.
 - A pattern, not a motion — a flicker re-rolled each tick, a blink's period — keeps its own period;
   it does not speed up with the frame rate.
+
+## A period of its own
+
+- A period not the tick's (80, 75, 70, 45 ms, 560/350) is not read through the tick and sets no
+  `moving`: read it with `step_of`, and return its next step (`step_after`) from
+  `next_change?: (s: ThemeState) => number` on `ThemeModule` / `ThemePart` — ticks as `s.time`,
+  Infinity while nothing changes. The arithmetic lives only in `run-board-theme-host-state.ts`
+  (`ms_of`, `step_of`, `step_after`). The layer wakes at the earliest of the tick, the spinner and
+  that; smoothness off, at the tick.
+- `moving` for continuous motion; `next_change` for steps at known moments, a slow motion whose
+  picture changes only when an edge crosses a cell included.
+- Never write a frame rate into an effect to limit it; to draw less often, declare when its picture
+  changes.
+- An effect that re-derives a glyph the host lays (spinner, frozen ring) reads the host's `s.time`,
+  not the tick (rk800's `still_rings` flickered).
 
 ## Steps in space
 
 - Check an effect's step in space as well as in time: a gauge, bar, band, wipe or line that moves
   several cells or rows a step (a lamp's width, rows a tick, a rounded length).
 - With smoothness on, move it by the finest unit its own glyphs allow — a cell, a row.
-- Below a cell or row needs another glyph family (partial blocks) or look → offer it with what it
-  would look like, and ask.
+- Rows do not split: between ticks switch the rows one at a time, each at its own moment.
+- Below a cell or row needs another glyph family (partial blocks) or look — another bar width,
+  following a value continuously so boundaries differ → build none; offer each with what it would
+  look like, and ask.
 - A block that is the effect's design unit and cannot divide without changing the 20 fps look →
   leave it and list it in the report.
 
@@ -44,6 +64,11 @@ pace (the user's rules, 2026-12-05). Simplicity first: `CLAUDE.md` → "Communic
 - So a look added between ticks takes the old value at every tick boundary and fills only between
   them: a fade into "on" ends on the boundary where the light used to switch on, it does not start
   there.
+- A motion that begins right after another ends starts at the boundary where the earlier picture has
+  closed, so its first tick has no jump (codec's and magi's endings).
+- A value stepped per tick (quarters, tenths) fades linearly toward the next boundary's step (flux's
+  thaw); a length in blocks takes the tick's cell count at each boundary, one cell at a time between
+  (flux's `rule_reach`).
 - A look that cannot (a fade longer than a tick, a changed speed) → stop and ask before building.
 
 ## Changing a look or a pace
@@ -55,8 +80,4 @@ pace (the user's rules, 2026-12-05). Simplicity first: `CLAUDE.md` → "Communic
 
 ## Check and report
 
-- Smoothness off → every theme's output identical to before the change.
-- Smoothness on → only the intended effect differs.
-- State both in the report, with what you compared (`board:replay` goldens, a replay's hashes).
-- For each effect converted, its step before and after (cells or rows a step), and each coarse
-  block left with why.
+Before reporting a motion change: [check](theme-motion-check.md).
