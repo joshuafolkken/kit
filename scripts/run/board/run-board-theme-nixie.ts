@@ -34,7 +34,7 @@ const { mail } = run_board_theme_nixie_mail
 const { divergence_meter } = run_board_theme_nixie_meter
 const { aftershocks, discharge, dissolve, is_aftershock, resettle } = run_board_theme_nixie_notice
 const { nixie_opening } = run_board_theme_nixie_opening
-const { ripple, world_line_shift } = run_board_theme_nixie_shift
+const { is_ripple_moving, ripple, world_line_shift } = run_board_theme_nixie_shift
 const { rolling_letters, sparks, spinning_digits } = run_board_theme_nixie_typing
 
 // A new lane's newest eight letters roll.
@@ -117,6 +117,8 @@ function theme(api: ThemeApi): ThemeModule {
 		},
 		// Until the idle life is back (`run-board-theme-nixie-idle.ts`) and a notice's aftershocks end.
 		playing: (state) => !is_idle(state) || is_aftershock(state.notice),
+		// The ripple's band crosses between ticks.
+		moving: (state) => is_ripple_moving(state, api.layout.w),
 	}
 }
 
