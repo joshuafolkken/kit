@@ -84,7 +84,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: '.claude/skills/board-theme/theme-split.md', bytes: 4096 },
 	// Building a theme from a gameplay video (joshuafolkken/kit#9096).
 	{ path: '.claude/skills/board-theme/theme-video.md', bytes: 8192 },
-	{ path: '.claude/skills/board-theme/theme-wiring.md', bytes: 4096 },
+	// Crossed the 4096 block with demo mode's switches, the served page's FPS entry and the colour of a
+	// new mark (2026-12-06), raised one block per `residency.md` → "at-ceiling".
+	{ path: '.claude/skills/board-theme/theme-wiring.md', bytes: 8192 },
 	{ path: '.claude/skills/dependency-update/SKILL.md', bytes: 4096 },
 	{ path: '.claude/skills/epic-commands/SKILL.md', bytes: 8192 },
 	{ path: '.claude/skills/epic-commands/epic-bundle.md', bytes: 4096 },

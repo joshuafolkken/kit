@@ -13,6 +13,10 @@ pace (the user's rules, 2026-12-05). Simplicity first: `CLAUDE.md` → "Communic
   `run-board-frame-pace.ts`; it may be raised, or held to 60 or 20, and the effect looks right at each.
 - The 50 ms tick is one period among others, not the unit everything is written in. A motion, a
   period or a typing pace takes the time that suits it.
+- An effect tied to an event → its channel's own `age`, `lapse`, `time`, `tick`, and `start_tick` for
+  seeds and tables (`Channel`, `run-board-theme-host-types.ts`; `aged` in
+  `run-board-theme-host-state.ts`) — never `s.tick` less its start, nor the run's lapse. Smoothness on,
+  an event starts at its own moment; off, on its tick (`run-board-theme-run.ts` → `ticks_in`).
 
 ## Moving
 
@@ -59,12 +63,14 @@ pace (the user's rules, 2026-12-05). Simplicity first: `CLAUDE.md` → "Communic
 - Smoothness off — demo mode's `f` (`f SMOOTH` in the footer), and `JOSH_BOARD_MAX_FPS=20` draws the
   same frames — rounds the theme's time down to the tick. It stays, for load.
 - With smoothness off, every frame equals what the effect drew before any change: a look added later
-  (a fade, a gradient, a finer motion) never shows there. A blink given a fade still shows only off
-  and on.
+  (a fade, a gradient, a finer motion) does not show there unless the user decides so for a named
+  effect. A blink given a fade still shows only off and on.
+- So decided: the NOTICE flashes' afterglow shows there a step a tick; codec's dissolve does not; `v`
+  off draws the old blink in both modes (`run-board-theme-host-flash.ts`, `run-board-theme-host-glow.ts`).
 - So a look added between ticks takes the old value at every tick boundary and fills only between
   them: a fade into "on" ends on the boundary where the light used to switch on, it does not start
   there.
-- The one exception: with smoothness on, a background wash is not rounded to steps of 6 (commit
+- An exception: with smoothness on, a background wash is not rounded to steps of 6 (commit
   6e58bd87e), so at a boundary its colour may differ from the off picture by up to 3 of 255. With
   smoothness off it stays byte-identical.
 - An unrounded wash that costs more than it shows → the theme rounds its own:

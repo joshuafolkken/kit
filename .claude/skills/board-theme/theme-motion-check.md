@@ -26,6 +26,8 @@ Read from [motion](theme-motion.md) → "Check and report" before reporting a mo
   processes; a frame over the budget in one run of three is noise.
 - Mark each number hand-computed or measured. Screen not seen → say so. Measured while other work
   shared the machine → say so; a single CPU spike is noise.
+- A wall-time number → the load average beside it. Low-power mode or other load (over 100 was seen)
+  gives no usable frame times: wait, or say the numbers are not usable.
 
 ## The table for the user
 

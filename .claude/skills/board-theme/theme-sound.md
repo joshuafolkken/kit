@@ -76,6 +76,9 @@ The user's rules (2026-11-27, 11-28, 11-29); the study, finish and land stages
 - Each event plays one premixed WAV from its start, on the drawn timeline (`run-board-sound-score.ts`).
 - A sound at a moment of its own: `opening_cues` / `ending_cues` / `notice.cues` (`at_ms`),
   `row.beats` (by the row's letters), `row.ring_ms` (the end rings on), `notice.after_peak`.
+- The typing loop clicks at the pace of the place typing (its channel's `letter_ms`; an opening at its
+  own): `run-board-theme-sound.ts` → `voice_of`. A module's own paces are prepared ahead with its
+  first showing (`run-board-sound-prepare*.ts`, `run-board-theme-opening-ms.ts`).
 - `notice.build`: a NOTICE's rise apart from its held bed.
 - `Bed.own`: a theme-computed bed in place of `drone` / `pulse`; ENDING does not sink it.
 - No theme plays the board's cues (`run-board-sound-cues.ts`); a shown theme mutes them.

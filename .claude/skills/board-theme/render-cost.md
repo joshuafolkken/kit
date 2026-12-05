@@ -9,6 +9,8 @@ and from [split](theme-split.md).
 - Write no limit here; the limits are the budget test's and the baseline's.
 - Compare a theme's frame cost before and after a change → `pnpm josh board:bench --theme <theme>`.
 - Work off the frame (a theme switch, a start, a sound) → `prompts/performance.md`.
+- A proposal → it holds as the themes grow: no work for every theme at start-up or per frame (the
+  user rejected drawing every selectable theme off screen ahead of time).
 
 ## When filing
 
@@ -40,6 +42,12 @@ and from [split](theme-split.md).
 - The weight comes from effects that change every cell's background each frame. Lighten in order:
   write changed cells only, write only the background of a cell whose background alone changed, round
   backgrounds to steps of six, write a frame as one synchronized-output block.
+- A value many cells share → work it out once and let the cells look it up: per layout where it does
+  not depend on time, else per frame or per call, keyed on all the function reads (`wall_washes` and
+  the opening's bar tables, rk800; `vignettes`, skynet; `washed_of`, flux). The bytes stay the same.
+- Colour count → style ids top out at 65,535, the table renewed at half (`renew_styles`,
+  `run-board-cells.ts`); a wash that costs more than it shows → [motion](theme-motion.md) → "The 20
+  fps mode".
 - Keep a row's background one color where possible: a band moving over a flat color changes only at
   its edges, a smooth gradient changes everywhere.
 - Aim a NOTICE frame's average write under 60 kB; measure the whole NOTICE.
