@@ -85,6 +85,19 @@ An unattended agent runs with `Bash(*)`, so an instruction planted in text it re
 
 An agent that needs an HTTP check of a server on this machine runs `pnpm josh http:local <url>`: one `GET` in kit's own process, refused for any host but `127.0.0.1`, `localhost` or `[::1]`, with a redirect printed rather than followed (`scripts/http/http-local-cli.ts`). Any other HTTP or WebSocket check, another host's included, writes `.josh/tmp/scratch/<name>.mjs` that runs as `node <path> <url>` without kit tooling, gives the user that command and what it sends, and reads the output they paste; the agent does not run it and does not look for another route. `pnpm josh scratch:run <path>` has no network and starts no child, so it is neither route.
 
+These checks read the command string, not the files a command runs. A network call written into a file and run from it is not refused, to localhost or to another host alike. No sandbox, permission setting or OS rule closes the network for an agent session, so nothing else stops it either. What is refused, by route and session scope (checked 2026-12-05, [#9430](https://github.com/joshuafolkken/kit/issues/9430)):
+
+| Route                                                                     | Lane child (implementation role)                  | Producer, investigator, consultation, reviewer                                                                                                     |
+| ------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Typed as a command (`curl`, `wget`, `nc`, `ssh`, `node -e`, `bash -c`, …) | Refused (`egress` row, settings deny list)        | Refused (same)                                                                                                                                     |
+| `bash` / `node` on a file under `.josh/tmp/scratch/`                      | **Not refused**                                   | Refused — the scratch-run rule (`scripts/hooks/implementation-shell-scratch.ts`) refuses running scratch at all; the implementation role is exempt |
+| `bash` / `node` on a file elsewhere (`/tmp/x.mjs`, …)                     | **Not refused**                                   | **Not refused**                                                                                                                                    |
+| A `package.json` script through `pnpm run`                                | **Not refused**                                   | **Not refused**                                                                                                                                    |
+| A test that makes a network call                                          | **Not refused**                                   | **Not refused**                                                                                                                                    |
+| `pnpm josh scratch:run <path>`                                            | Refused (Node permission model, no `--allow-net`) | Refused (same)                                                                                                                                     |
+
+A check that reads file contents would not close these routes, since the same call can be written another way or in another file. Only closing the network at the process or OS level does, as `scratch:run` does for its own process. Doing that for agent sessions is a change to permissions and trust settings, so it is left to the user.
+
 ## MCP External Endpoints
 
 This project ships `.mcp.json` which connects to external MCP servers at runtime (e.g. `https://mcp.svelte.dev/mcp`). These servers are treated as trusted third-party services. Consumers should be aware that:
