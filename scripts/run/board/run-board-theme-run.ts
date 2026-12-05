@@ -110,6 +110,9 @@ interface ThemeRun {
 	// second drawing the old look ends and the board is redrawn in the new one at once; the board's own
 	// repaint, which its keys ask too (`run-board-repaint.ts`).
 	repaint: Repaint
+	// Whether an effect moves between ticks (`ThemeState.time`), on by default; off, every frame is drawn
+	// on its tick, as before effects could, and with the same bytes — demo mode's `f` switches it.
+	is_smooth: boolean
 }
 
 // The opening's sound in a theme value.
@@ -142,6 +145,7 @@ function run_of(
 		opening_sound,
 		sound_ms: undefined,
 		repaint: run_board_repaint.repaint_of(),
+		is_smooth: true,
 	}
 }
 
@@ -167,6 +171,19 @@ function origin_of(run: ThemeRun, now_ms: number): number {
 // theme picks from its lists by the tick (`run-board-theme-host-grid.ts` → `pick`).
 function tick_at(run: ThemeRun, at_ms: number): number {
 	return Math.max(0, run_board_theme_events.tick_of(at_ms, origin_of(run, at_ms)))
+}
+
+// The ticks from `start_ms` to `at_ms`, none before it: with the share of the last one gone by while the
+// run is smooth, else whole, so `Math.floor` of it is the tick either way.
+function ticks_since(run: ThemeRun, start_ms: number, at_ms: number): number {
+	const ticks = Math.max(0, (at_ms - start_ms) / TICK_MS)
+
+	return run.is_smooth ? ticks : Math.floor(ticks)
+}
+
+// The run's time at `at_ms` in ticks, as `tick_at` counts them (`ThemeState.time`).
+function time_at(run: ThemeRun, at_ms: number): number {
+	return ticks_since(run, origin_of(run, at_ms), at_ms)
 }
 
 // The first boundary of the run's ticks after `now_ms`.
@@ -278,6 +295,12 @@ function switched(run: ThemeRun): void {
 	run_board_repaint.request(run.repaint)
 }
 
+// Smoothness switched on or off, the board redrawn at once in the new pace.
+function toggle_smooth(run: ThemeRun): void {
+	run.is_smooth = !run.is_smooth
+	switched(run)
+}
+
 // Demo mode entered: the current theme's idle board, nothing playing.
 function enter_demo(run: ThemeRun): void {
 	run.demo = { timeline: IDLE, entered: run.value, over: IDLE }
@@ -330,7 +353,10 @@ const run_board_theme_run = {
 	switched,
 	take_keys,
 	tick_at,
+	ticks_since,
+	time_at,
 	timeline_at,
+	toggle_smooth,
 }
 
 export { run_board_theme_run }

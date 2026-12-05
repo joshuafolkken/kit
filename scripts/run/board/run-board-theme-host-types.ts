@@ -84,6 +84,9 @@ interface Channel {
 // Everything an effect reads: the three channels, whether any types, the one that finished last.
 interface ThemeState {
 	tick: number
+	// The moment in ticks: `tick` and the share of it gone by. An effect that reads it moves between ticks,
+	// at up to the frame loop's own pace; it equals `tick` while the run's smoothness is off.
+	time: number
 	event: ThemeEvent
 	notice: Channel
 	notice_text: Channel
@@ -159,6 +162,8 @@ interface ThemePart {
 	ticks: number
 	note: string
 	draw: (grid: Grid, tick: number, s: ThemeState) => void
+	// Whether the part moves between ticks at `s`, as `ThemeModule.moving`.
+	moving?: (s: ThemeState) => boolean
 	typing?: PartTyping
 }
 
@@ -194,6 +199,9 @@ interface ThemeModule {
 	// Whether an event's effect plays at `s`, by the very condition `draw` paints it by; false once the
 	// board is back on its idle look. Demo mode's footer reads it (`run-board-demo-footer.ts`).
 	playing?: (s: ThemeState) => boolean
+	// Whether `draw` paints something else at a later `s.time` in the same tick — an effect that reads the
+	// time is moving — so the board's next frame comes a refresh later, not on the next tick.
+	moving?: (s: ThemeState) => boolean
 	opening?: ThemePart
 	ending?: ThemePart
 	lasts?: Partial<Record<EventKey, number>>
