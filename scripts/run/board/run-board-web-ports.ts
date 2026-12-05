@@ -6,10 +6,10 @@ import { run_board_serve_link } from './run-board-serve-link'
 import { run_board_sound_desk } from './run-board-sound-desk'
 import { run_board_sound_option } from './run-board-sound-option'
 import { run_board_sound_player } from './run-board-sound-player'
-import type { BoardPorts, DrawKind } from './run-board-state'
+import type { BoardPorts, BoardState, DrawKind, Pace } from './run-board-state'
 import { run_board_switch_mark, type SwitchFrame } from './run-board-switch-mark'
 import type { Theme } from './run-board-theme-defs'
-import { run_board_tick_shown } from './run-board-tick-shown'
+import { run_board_tick_shown, type ShownPorts } from './run-board-tick-shown'
 import { run_board_web_clock } from './run-board-web-clock'
 import type { WebRound } from './run-board-web-round'
 import { run_board_web_store, type StoreAt } from './run-board-web-store'
@@ -263,6 +263,17 @@ function switches_told(stats: PageStats | undefined): void {
 	)
 }
 
+// The tick with no open moment of its own: the page opens at its own load, not the server's start, so
+// the server's judgement of the saved plan, sent on the wire, is the one drawn
+// (joshuafolkken/kit#9436).
+async function unjudged_tick(
+	state: BoardState,
+	ports: ShownPorts,
+	pace?: Pace,
+): Promise<BoardState> {
+	return await run_board_tick_shown.tick(state, { ...ports, opened_ms: undefined }, pace)
+}
+
 // The board's ports in the page, starting in `theme`.
 function ports_of(board: WebBoard, theme: Theme | undefined): BoardPorts {
 	const { page, hello, rounds } = board
@@ -279,13 +290,13 @@ function ports_of(board: WebBoard, theme: Theme | undefined): BoardPorts {
 		keys: keys_of(board),
 		icons: run_board_icons.following(launch.icons, launched, theme),
 		...sounds_of(theme),
-		tick: run_board_tick_shown.tick,
+		tick: unjudged_tick,
 		open_url: opened(page),
 		time_draw: timer_of(page.stats),
 	}
 }
 
-const run_board_web_ports = { ports_of, screen_ports_of }
+const run_board_web_ports = { ports_of, screen_ports_of, unjudged_tick }
 
 export { run_board_web_ports }
 export type { NoticeShown, Page, PageStats, PageTerminal, Pressed, WebBoard }
