@@ -87,7 +87,9 @@ function closing_line(
 
 // The closing's typing time at the moment `state.time`, in ticks from CLOSE_FROM.
 function closing_time(state: ThemeState): number {
-	return state.notice.cooled - CLOSE_FROM + state.notice.lapse
+	const { notice } = state
+
+	return notice.cooled - CLOSE_FROM + notice.time - notice.tick
 }
 
 // When the closing's next letter shows, as `ThemeModule.next_change`: Infinity but while it types.
@@ -164,7 +166,8 @@ function flash(wopr: Wopr, grid: Grid, state: ThemeState): void {
 // The build's lines: the match and the countdown, its hundredths turning between ticks.
 function build_lines(state: ThemeState): HeaderLines {
 	const look = notice_look(state)
-	const countdown = seconds_left(notice_age(state, state.time), COUNTDOWN_END)
+	const { notice } = state
+	const countdown = seconds_left(notice.age + notice.time - notice.tick, COUNTDOWN_END)
 
 	return [LAUNCH_CODE, `MATCH ${count(matched(look))}/10`, `LAUNCH T-${countdown}`]
 }

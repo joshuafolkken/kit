@@ -69,7 +69,7 @@ function crosshair(draw: SkynetDraw): void {
 
 	if (!notice.is_typing) return
 	const { notice: span, edge } = api.layout
-	const typed = notice.length + notice.lapse
+	const typed = notice.length + notice.time - notice.tick
 	const center = crosshair_center(api.layout, typed / notice.total)
 
 	restyle(

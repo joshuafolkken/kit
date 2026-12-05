@@ -232,7 +232,7 @@ function analysis(draw: ThemeDraw): void {
 function scan_share(progress: Channel, time: number): number {
 	if (progress.is_typing) return share_of(time, progress.start, SCAN_MODE.ease_in)
 
-	return 1 - share_of(progress.cooled + progress.lapse, 0, SCAN_MODE.ease_out)
+	return 1 - share_of(progress.cooled + progress.time - progress.tick, 0, SCAN_MODE.ease_out)
 }
 
 // Whether the board eases into or out of scan mode through the line's own tick.

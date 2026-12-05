@@ -29,7 +29,7 @@ interface Marks {
 function is_washing(view: TraceView): boolean {
 	const { notice } = view.s
 
-	return notice.index >= 0 && view.tick >= notice.start && active(notice, NOTICE_END)
+	return notice.index >= 0 && view.tick >= notice.start_tick && active(notice, NOTICE_END)
 }
 
 function mark(reached: Map<number, Marks>, shape: Shape): void {
@@ -74,7 +74,7 @@ function is_progress_pouring(state: ThemeState, tick: number): boolean {
 
 	return (
 		progress.index >= 0 &&
-		tick >= progress.start &&
+		tick >= progress.start_tick &&
 		tick < typing_end(progress, state.tick) + PROGRESS_TAIL
 	)
 }
@@ -82,13 +82,17 @@ function is_progress_pouring(state: ThemeState, tick: number): boolean {
 function is_row_pouring(state: ThemeState, tick: number): boolean {
 	const { row } = state
 
-	return row.index >= 0 && tick >= row.start && tick < typing_end(row, state.tick)
+	return row.index >= 0 && tick >= row.start_tick && tick < typing_end(row, state.tick)
 }
 
 function is_notice_pouring(state: ThemeState, tick: number): boolean {
 	const { notice } = state
 
-	return notice.index >= 0 && tick >= notice.start && tick < notice.start + PEAK_TICKS + NOTICE_END
+	return (
+		notice.index >= 0 &&
+		tick >= notice.start_tick &&
+		tick < notice.start_tick + PEAK_TICKS + NOTICE_END
+	)
 }
 
 function is_pouring_at(state: ThemeState, tick: number): boolean {

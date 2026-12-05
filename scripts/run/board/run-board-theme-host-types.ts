@@ -77,7 +77,9 @@ type LetterPaces = Partial<Record<ChannelName, number>>
 // `start_tick` the tick that moment falls in, which seeds and tables read. `age` counts the whole ticks
 // since `start`, and `lapse` the share of the current one gone by: an effect steps on `age` every tick
 // from its own start, and moves between its steps by `lapse` (0 with smoothness off). `cooled` counts
-// from the same moment, so it moves by `lapse` too.
+// from the same moment, so it moves by `lapse` too. `time` and `tick` are the run's (`ThemeState`) on
+// the place's own ticks, counted so its start falls on one: `x + time - tick` moves a whole-tick count
+// `x` on between them, the run's own where the start is whole.
 interface Channel {
 	name: ChannelName
 	index: number
@@ -89,6 +91,8 @@ interface Channel {
 	start_tick: number
 	age: number
 	lapse: number
+	time: number
+	tick: number
 	span: Span
 	text: string
 	icon: string | undefined

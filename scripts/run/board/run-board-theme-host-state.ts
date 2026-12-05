@@ -98,15 +98,18 @@ function message_total(message: TimelineMessage, span: Span): number {
 	return message.ticks ?? total_of(message.text, span)
 }
 
-type Aged = Pick<Channel, 'age' | 'lapse' | 'start' | 'start_tick'>
+type Aged = Pick<Channel, 'age' | 'lapse' | 'start' | 'start_tick' | 'tick' | 'time'>
 
 // A place's moment `start` read `time` ticks in: the tick it falls in, the whole ticks since it and the
-// share of the current one gone by — the one place an effect's age is worked out.
+// share of the current one gone by, and the run's time and tick on the place's own ticks — the one
+// place an effect's age is worked out. A whole start keeps the run's time as it is, to the bit.
 function aged(start: number, time: number): Aged {
+	const start_tick = Math.floor(start)
+	const own_time = time - (start - start_tick)
 	const since = time - start
 	const age = Math.floor(since)
 
-	return { start, start_tick: Math.floor(start), age, lapse: since - age }
+	return { start, start_tick, age, lapse: since - age, time: own_time, tick: Math.floor(own_time) }
 }
 
 function unstarted(name: ChannelName, span: Span, time: number): Channel {
