@@ -27,6 +27,10 @@ type KeySection =
 	| 'plan'
 	| 'flash'
 
+// The sections keyed by their own words — the now line's text, the notice's words, an empty seat's
+// reason — so a change of words gives the line a new key; every other key is a number or a fixed id.
+const WORDED: ReadonlySet<string> = new Set<KeySection>(['now', 'notice', 'seat'])
+
 // joshuafolkken/kit#8607: a keyed line's end mark — what follows it (the watch panel beside the header)
 // is drawn whole in its own columns, never typed with the row.
 // `run-board-spot.ts` holds E000 and E003–E007.
@@ -52,6 +56,14 @@ function keyed(section: KeySection | undefined, id: number | string, text: strin
 	if (section === undefined) return text
 
 	return `${OPEN}${key_of(section, id)}${CLOSE}${text}`
+}
+
+// Whether `key` (`key_of`'s) names its line by the line's own words, so a new key may be the same line
+// with other words rather than a line newly there.
+function is_worded(key: string): boolean {
+	const [section = ''] = key.split(':', 1)
+
+	return WORDED.has(section)
 }
 
 function split_key(line: string): Split {
@@ -110,6 +122,7 @@ function trailing_flash(line: string): string {
 
 const run_board_row_key = {
 	flashed,
+	is_worded,
 	key_of,
 	keyed,
 	rekeyed,
