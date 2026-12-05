@@ -127,3 +127,72 @@ describe('run_board_web_clock.half_frame_ms', () => {
 		expect(woke.at).toBeLessThan(SLEEP_MS + FAKE_FRAME_MS)
 	})
 })
+
+// A display of `hz` frames a second: each frame asked for comes on the next refresh, stamped with it.
+function display_at(hz: number): (frame: FrameRequestCallback) => number {
+	const refresh_ms = MS_PER_SECOND / hz
+
+	return (frame) => {
+		const now = performance.now()
+		const next = (Math.floor(now / refresh_ms) + 1) * refresh_ms
+
+		setTimeout(() => {
+			frame(next)
+		}, next - now)
+
+		return 0
+	}
+}
+
+// The display's frame as the sleep measured it.
+function frame_ms(): number {
+	return run_board_web_clock.half_frame_ms() * 2
+}
+
+// The display's frame on a 120 Hz screen: a gap a late ask spans is no slower display.
+describe('run_board_web_clock — the display frame on a 120 Hz screen', () => {
+	const FAST_HZ = 120
+	const SLOW_HZ = 60
+	const CEILING_FRAME_MS = MS_PER_SECOND / SLOW_HZ
+	// A draw longer than the 120 Hz display's frame, so the next frame is asked for after one passed.
+	const DRAW_MS = 10
+	const DRAWS = 100
+
+	async function draw_slowly(left: number): Promise<void> {
+		if (left === 0) return
+		await run_board_web_clock.sleep(CEILING_FRAME_MS - DRAW_MS)
+		await new Promise<void>((resolve) => setTimeout(resolve, DRAW_MS))
+		await draw_slowly(left - 1)
+	}
+
+	it('keeps the display’s frame while each draw runs past it at a ceiling of 60', async () => {
+		vi.stubGlobal('requestAnimationFrame', display_at(FAST_HZ))
+		const measured = run_board_web_clock.sleep(CEILING_FRAME_MS)
+
+		await vi.advanceTimersByTimeAsync(CEILING_FRAME_MS * 2)
+		await measured
+		const drawn = draw_slowly(DRAWS)
+
+		await vi.advanceTimersByTimeAsync(DRAWS * CEILING_FRAME_MS * 2)
+		await drawn
+
+		expect(frame_ms()).toBeCloseTo(MS_PER_SECOND / FAST_HZ)
+	})
+
+	it('reaches a slower display from the frames it shows back to back', async () => {
+		vi.stubGlobal('requestAnimationFrame', display_at(FAST_HZ))
+		const fast = run_board_web_clock.sleep(CEILING_FRAME_MS)
+
+		await vi.advanceTimersByTimeAsync(CEILING_FRAME_MS * 2)
+		await fast
+
+		expect(frame_ms()).toBeCloseTo(MS_PER_SECOND / FAST_HZ)
+		vi.stubGlobal('requestAnimationFrame', display_at(SLOW_HZ))
+		const slow = run_board_web_clock.sleep(MS_PER_SECOND)
+
+		await vi.advanceTimersByTimeAsync(MS_PER_SECOND * 2)
+		await slow
+
+		expect(frame_ms()).toBeCloseTo(MS_PER_SECOND / SLOW_HZ)
+	})
+})

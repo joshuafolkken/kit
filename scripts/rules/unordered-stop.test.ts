@@ -1,8 +1,9 @@
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { hook_context_fixture } from '#tools/hooks/hook-context-fixture'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { delivered_rules } from './delivered-rules'
 import { unordered_stop } from './unordered-stop'
 
@@ -13,25 +14,37 @@ const make_directory = temporary_directory('suite')
 const WORK_DIRECTORY = make_directory('unordered-stop-')
 const INTERACTIVE = hook_context_fixture.of(WORK_DIRECTORY, {})
 const LAUNCHED = hook_context_fixture.of(WORK_DIRECTORY, { JOSH_AGENT_ROLE: 'worker' })
-const TASK_STOP = { name: 'TaskStop', input: { task_id: 'a1b2c3' } }
+const AGENT_ID = 'a1b2c3'
+const SHELL_ID = 'b9x8y7'
+const TASK_STOP = { name: 'TaskStop', input: { task_id: AGENT_ID } }
+const SHELL_STOP = { name: 'TaskStop', input: { task_id: SHELL_ID } }
 const QUESTION = '並列数を制限できるか？'
 const ORDER = 'producer を止めて'
 const NOW_MS = 1_700_000_000_000
 const REASON = unordered_stop.ROW.reason
+const TIMESTAMP = '2026-12-05T00:00:00.000Z'
 
 function prompt_line(content: string): string {
+	return JSON.stringify({ type: 'user', timestamp: TIMESTAMP, message: { role: 'user', content } })
+}
+
+// The tool result the harness writes for a launch: its body names the task's id.
+function result_line(content: string): string {
 	return JSON.stringify({
 		type: 'user',
-		timestamp: '2026-12-05T00:00:00.000Z',
-		message: { role: 'user', content },
+		timestamp: TIMESTAMP,
+		message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_1', content }] },
 	})
 }
 
-// A `TaskStop` payload whose transcript holds the person's one prompt.
+const AGENT_LAUNCH = result_line(`Async agent launched successfully.\nagentId: ${AGENT_ID}`)
+const SHELL_LAUNCH = result_line(`Command running in background with ID: ${SHELL_ID}`)
+
+// A `TaskStop` payload whose transcript holds a subagent's launch and the person's one prompt.
 function stop_payload(name: string, prompt: string): string {
 	const transcript = path.join(WORK_DIRECTORY, `${name}.jsonl`)
 
-	writeFileSync(transcript, `${prompt_line(prompt)}\n`)
+	writeFileSync(transcript, `${AGENT_LAUNCH}\n${prompt_line(prompt)}\n`)
 
 	return JSON.stringify({
 		hook_event_name: 'PreToolUse',
@@ -42,11 +55,24 @@ function stop_payload(name: string, prompt: string): string {
 }
 
 // A run whose transcript is missing, so only the tail is read.
+function stands_down(tail: string, call = SHELL_STOP): boolean {
+	const read = { transcript: '', now_ms: 0, is_unit: false, context: INTERACTIVE }
+
+	return unordered_stop.ROW.already_satisfied?.(tail, call, read) === true
+}
+
+// A `TaskStop` of the subagent the tail shows launched, the prompt lines after the launch.
 function is_stand_down(tail: string, context = INTERACTIVE, is_unit = false): boolean {
 	const read = { transcript: '', now_ms: 0, is_unit, context }
 
-	return unordered_stop.ROW.already_satisfied?.(tail, TASK_STOP, read) === true
+	return (
+		unordered_stop.ROW.already_satisfied?.(`${AGENT_LAUNCH}\n${tail}`, TASK_STOP, read) === true
+	)
 }
+
+afterEach(() => {
+	vi.restoreAllMocks()
+})
 
 describe('unordered_stop.is_ordered — the person orders a stop', () => {
 	it.each([
@@ -96,6 +122,8 @@ describe('unordered_stop.is_stop_call', () => {
 
 	it.each([
 		['a plain shell', { name: 'Bash', input: { command: 'ls -la' } }],
+		['a kill -0 liveness probe', { name: 'Bash', input: { command: 'kill -0 4242' } }],
+		['a kill -l signal list', { name: 'Bash', input: { command: 'kill -l' } }],
 		['the word in an argument', { name: 'Bash', input: { command: 'grep -n kill a.ts' } }],
 		['an agent launch', { name: 'Agent', input: { prompt: 'stop' } }],
 	])('stays silent on %s', (_name, call) => {
@@ -126,6 +154,34 @@ describe('unordered_stop.ROW.already_satisfied', () => {
 
 	it('stands down for a launched session', () => {
 		expect(is_stand_down(prompt_line(QUESTION), LAUNCHED)).toBe(true)
+	})
+
+	it('stands down for a lane child', () => {
+		vi.spyOn(lane_child_marker, 'is_child_of').mockReturnValue(true)
+
+		expect(is_stand_down(prompt_line(QUESTION))).toBe(true)
+	})
+})
+
+// The session stopping a background shell it started for its own check (a served board read with
+// `ws:local`) is its own cleanup, not work the person's requests set running.
+describe('unordered_stop.ROW.already_satisfied — which task a TaskStop stops', () => {
+	it('stands down for a background shell this session started', () => {
+		expect(stands_down([SHELL_LAUNCH, prompt_line('サーブしたボードを確かめて')].join('\n'))).toBe(
+			true,
+		)
+	})
+
+	it('stands down for an id the transcript shows no subagent launch for', () => {
+		expect(stands_down(prompt_line(QUESTION))).toBe(true)
+	})
+
+	it('refuses a subagent the transcript shows launched, under no order', () => {
+		expect(stands_down([AGENT_LAUNCH, prompt_line(QUESTION)].join('\n'), TASK_STOP)).toBe(false)
+	})
+
+	it('stands down for that subagent when the current prompt orders the stop', () => {
+		expect(stands_down([AGENT_LAUNCH, prompt_line(ORDER)].join('\n'), TASK_STOP)).toBe(true)
 	})
 })
 

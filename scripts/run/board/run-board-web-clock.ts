@@ -29,14 +29,20 @@ const display: { frame_ms: number; last_at: number | undefined } = {
 	last_at: undefined,
 }
 
-// A display frame seen at `at`: the gap since the last one measures the display's frame, which the live
-// rate reads as the least time between two frames this screen can show.
-function seen(at: number): void {
-	const gap = at - (display.last_at ?? at)
+// A display frame seen at `at`, asked for at `asked_at`: the gap since the last one measures the
+// display's frame, which the live rate reads as the least time between two frames this screen can show.
+// A gap is a whole number of display frames, so a shorter one is taken at once; a longer one raises the
+// frame only where it was asked for in its first half — then no frame passed unseen in it. A draw longer
+// than a display frame asks late and its gap spans two: the page's lateness, not a slower display.
+function seen(at: number, asked_at: number): void {
+	const last_at = display.last_at ?? at
+	const gap = at - last_at
 
 	display.last_at = at
 	if (gap <= 0 || gap > SLOWEST_FRAME_MS) return
-	display.frame_ms = Math.min(gap, display.frame_ms * RISE)
+	const is_next = asked_at - last_at < gap / HALF
+
+	display.frame_ms = Math.min(gap, is_next ? display.frame_ms * RISE : display.frame_ms)
 	run_board_timing_frames.display_frame(display.frame_ms)
 }
 
@@ -52,20 +58,23 @@ async function sleep(ms: number): Promise<void> {
 	await new Promise<void>((resolve) => {
 		const timer = setTimeout(resolve, Math.max(0, ms) + FALLBACK_MS)
 
-		function on_frame(at: number): void {
-			seen(at)
+		// The frame asked for at `asked_at`: it wakes the sleep, or asks for the next.
+		function frame_asked_at(asked_at: number): FrameRequestCallback {
+			return (at) => {
+				seen(at, asked_at)
 
-			if (at < due - half_frame_ms()) {
-				requestAnimationFrame(on_frame)
+				if (at < due - half_frame_ms()) {
+					requestAnimationFrame(frame_asked_at(performance.now()))
 
-				return
+					return
+				}
+
+				clearTimeout(timer)
+				resolve()
 			}
-
-			clearTimeout(timer)
-			resolve()
 		}
 
-		requestAnimationFrame(on_frame)
+		requestAnimationFrame(frame_asked_at(performance.now()))
 	})
 }
 

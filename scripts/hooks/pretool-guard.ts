@@ -34,7 +34,7 @@ import { step_zero_notice } from './step-zero-notice'
 // exactly what the three separate entries did — `AskUserQuestion` is matched for the rule guard's
 // lane-child interactive-ask row, `Agent|Task` for its `agent-model` row, `Glob|Grep|WebFetch` for
 // its `consultation-investigation` row and `TaskStop` for its `unordered-stop` row; the investigation guard self-gates away from all of them, and
-// the batching guard counts the last three as the bundleable calls they are. A refusal from any
+// the batching guard counts `Glob|Grep|WebFetch` as the bundleable calls they are. A refusal from any
 // guard wins first; only when none refuses is a guard's non-blocking notice or fault (the
 // whole-file-write notice, a lane child's duplicate-read notice) emitted. Each guard still honours
 // its own switch (`JOSH_BATCH_GUARD` / `JOSH_INVESTIGATION_GUARD` / `JOSH_RULE_GUARD`) internally, so this
