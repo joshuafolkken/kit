@@ -3,9 +3,11 @@
 // (`run-board-frame-loop.ts`) and by the live rate that says how well it was kept
 // (`run-board-timing-frames.ts`).
 
-// joshuafolkken/kit#8825: no frame follows the last sooner than one 60 Hz refresh, the most a terminal
-// shows.
-const MIN_FRAME_MS = 16
+// joshuafolkken/kit#8825: no frame follows the last sooner than this — the board's frame ceiling, stated
+// here alone: everything paced by it reads it, so a higher or lower ceiling is this one value. Eight
+// milliseconds caps a board at 125 frames a second, and an effect moving between theme ticks at 120, a
+// tick spaced evenly into six (`run-board-theme-layer.ts` → `moving_step`), as a 120 Hz display shows.
+const MIN_FRAME_MS = 8
 const MS_PER_SECOND = 1000
 // The frames a second a board that is never late could draw.
 const CEILING_FPS = Math.floor(MS_PER_SECOND / MIN_FRAME_MS)
