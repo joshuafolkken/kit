@@ -192,7 +192,7 @@ pnpm josh ws:local http://127.0.0.1:7373/ --seconds 2 --keys rows   # prints the
 - One line per message: arrival in ms from the connect, bytes, kind (`hello`, `change seq <n>`, or the message's `type`) and its top-level keys. `--keys` adds those keys' bodies, each up to 4096 characters.
 - Reads for `--seconds` (default 5, above 0 and at most 60). Printed lines stop past 7000 characters; the summary line says so.
 
-**Output / exit codes:** the message lines, then the ending and a summary; exits 0 when the socket opened, 1 on a refused URL, a failed or timed-out connection.
+**Output / exit codes:** the message lines, then the ending and a summary; exits 0 when the socket opened and ended without an error, 1 on a refused URL, a failed or timed-out connection, or a socket error.
 
 ### `josh scratch:path`
 
