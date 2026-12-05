@@ -22,7 +22,9 @@ import { unasked_filing } from './unasked-filing'
 // id it does not show as a subagent passes, so the session's own cleanup is never refused. **A shell
 // `kill` / `pkill` / `killall` is not guarded**: reading shell text for kills gave false refusals that
 // stall runs; `principles.md` still binds the agent. Left unguarded too: a subagent whose launch line
-// is gone from the transcript. **The order is the person's last prompt**
+// is gone from the transcript, and a session whose last prompt lies further back than the prompt reach
+// (`last_prompt.prompt_reach`): with no prompt found the row cannot tell a consultation turn, so it
+// lets the stop through, as for an unknown task id. **The order is the person's last prompt**
 // (`last_prompt.person_prompt`, read as `unasked-filing` reads it): a clause of their own words —
 // quotes and code removed — that is a stop, reduce or change verb in its plain request form, not a
 // question. Japanese: the te-form of one of the stop or reduce verbs in `ORDERS`, or "make it N
@@ -128,7 +130,7 @@ function is_off_main_line(run: GuardRun): boolean {
 function is_stand_down(tail: string, call: GuardedCall, run: GuardRun): boolean {
 	if (is_own_task_stop(tail, call, run) || is_off_main_line(run)) return true
 	const prompt = last_prompt.person_prompt(last_prompt.prompt_reach(tail, run.transcript))
-	if (prompt === undefined) return false
+	if (prompt === undefined) return true
 
 	return is_ordered(prompt) || unasked_filing.is_run_command(prompt)
 }
@@ -145,7 +147,7 @@ const ROW: DeliveredRule = {
 		fires:
 			'`TaskStop` of a subagent the transcript shows launched, on the consultation main line when the person’s last prompt orders no stop and is no run command — a resumed `fullrun` / `halfrun` / `prrun` / `kickoff` under a prompt that is not its keyword included. A shell `kill` / `pkill` / `killall` is not guarded: reading shell text for kills gave false refusals that stall runs, and `principles.md` still binds it. Every occurrence',
 		quiet:
-			'a prompt whose own words order it (「止めて」「停止して」「中断して」「減らして」「3 人にして」, “stop …”, not a question) or that is a run command (`fullrun #N`, `backlogrun`, …), a `TaskStop` of a background shell or of an id the transcript shows no subagent launch for, a subagent, a launched session, a lane child or an unattended run (headless, the `backlogrun` parent)',
+			'a prompt whose own words order it (「止めて」「停止して」「中断して」「減らして」「3 人にして」, “stop …”, not a question) or that is a run command (`fullrun #N`, `backlogrun`, …), a `TaskStop` of a background shell or of an id the transcript shows no subagent launch for, no prompt of the person’s within the prompt reach, a subagent, a launched session, a lane child or an unattended run (headless, the `backlogrun` parent)',
 	},
 }
 

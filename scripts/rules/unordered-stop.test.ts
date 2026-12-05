@@ -141,8 +141,9 @@ describe('unordered_stop.ROW.already_satisfied', () => {
 		expect(is_stand_down(prompt_line(QUESTION))).toBe(false)
 	})
 
-	it('refuses with no prompt of the person’s on the tail', () => {
-		expect(is_stand_down('')).toBe(false)
+	// No prompt within the reach (a long run that compacted): not known to be a consultation turn.
+	it('stands down for a launched subagent with no prompt of the person’s on the tail', () => {
+		expect(is_stand_down('')).toBe(true)
 	})
 
 	it('stands down under an order', () => {

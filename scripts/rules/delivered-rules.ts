@@ -232,7 +232,7 @@ const DELIVERED_RULES: ReadonlyArray<DeliveredRule> = [
 	consultation_investigation.ROW,
 	consultation_investigation.CODEX_ROW,
 	consultation_handoff.ROW,
-	// A `TaskStop` call or a shell `kill` on the consultation main line; disjoint from every other row.
+	// A `TaskStop` call on the consultation main line; disjoint from every other row.
 	unordered_stop.ROW,
 	lane_carry_conflict.ROW,
 	lane_switch_main.ROW,
