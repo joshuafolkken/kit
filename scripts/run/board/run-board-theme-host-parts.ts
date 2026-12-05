@@ -37,15 +37,15 @@ interface PlainTitle {
 	reveal_from: number
 }
 
-// The name typing at the board's pace `time` ticks in, its cursor after it until it is whole.
+// The name typing at the board's pace `time` ticks in, its cursor after it through the tick it is
+// whole on.
 function plain_title(grid: Grid, layout: ThemeLayout, title: string, time: number): void {
-	const letters = letters_at(time)
-	const cursor = letters < title.length ? '█' : ''
+	const cursor = Math.floor(time) < typing_ticks(title.length) ? '█' : ''
 
 	put(
 		grid,
 		{ y: Math.floor(layout.h / PLAIN.title_third), x: PLAIN.title_x },
-		`${title.slice(0, letters)}${cursor}`,
+		`${title.slice(0, letters_at(time))}${cursor}`,
 		'type',
 	)
 }

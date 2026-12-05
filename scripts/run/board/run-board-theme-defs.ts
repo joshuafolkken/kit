@@ -12,6 +12,7 @@ import { run_board_sound_palettes_rk800 } from './run-board-sound-palettes-rk800
 import { run_board_sound_score, type Palette, type Score } from './run-board-sound-score'
 import { run_board_sound_skynet } from './run-board-sound-skynet'
 import { run_board_sound_typing } from './run-board-sound-typing'
+import { run_board_theme_flux_data } from './run-board-theme-flux-data'
 import { run_board_theme_ghost_data } from './run-board-theme-ghost-data'
 import { run_board_theme_isac_data } from './run-board-theme-isac-data'
 import { run_board_theme_magi_data } from './run-board-theme-magi-data'
@@ -142,7 +143,10 @@ const THEME_DEFS = {
 	// The time machine's board: the time-circuit keypad while a line types, its ENTER once typed through.
 	flux: {
 		name: 'josh-flux',
-		intro: { line: run_board_sound_keypad.LINE, letter_ms: 50 },
+		intro: {
+			line: run_board_sound_keypad.LINE,
+			letter_ms: run_board_theme_flux_data.KEYPAD_LETTER_MS,
+		},
 		typing: run_board_sound_keypad.typing_wav,
 		typed_end: run_board_sound_enter.enter_wav,
 		score: score_of(FLUX),
@@ -160,7 +164,10 @@ const THEME_DEFS = {
 			},
 			MAGI,
 		),
-		intro: { line: run_board_theme_magi_data.MAGI_OPEN.title, letter_ms: TELETYPE.intro.letter_ms },
+		intro: {
+			line: run_board_theme_magi_data.MAGI_OPEN.title,
+			letter_ms: run_board_theme_magi_data.TITLE_LETTER_MS,
+		},
 	},
 	// Each of the three below types its own opening from the first tick, so its sound counts those letters:
 	// rk800's date card, two letters a tick.
