@@ -51,7 +51,8 @@ function scramble({ api, grid, tick }: SkynetDraw): void {
 	for (const y of api.layout.lane_rows) scramble_row(grid, y, tick)
 }
 
-// The crosshair's centre: its upright follows the typing, its bar climbs to the notice's row.
+// The crosshair's centre: its upright follows the typing, its bar climbs to the notice's row. `share`
+// runs on between ticks, so the upright crosses a cell and the bar a row at a time.
 function crosshair_center(layout: ThemeLayout, share: number): Point {
 	const { notice, h } = layout
 	const x = notice.x + Math.round(share * (notice.end - notice.x - 1))
@@ -68,7 +69,8 @@ function crosshair(draw: SkynetDraw): void {
 
 	if (!notice.is_typing) return
 	const { notice: span, edge } = api.layout
-	const center = crosshair_center(api.layout, notice.length / notice.total)
+	const typed = notice.length + s.time - s.tick
+	const center = crosshair_center(api.layout, typed / notice.total)
 
 	restyle(
 		grid,
@@ -79,17 +81,17 @@ function crosshair(draw: SkynetDraw): void {
 }
 
 // How bright the vision is at `at`: darker toward the edges, the whole of it pulsing while a notice
-// types.
-function vision_level(layout: ThemeLayout, at: Point, tick: number, state: ThemeState): number {
+// types — the pulse on the continuous time, so it swells between ticks too.
+function vision_level(layout: ThemeLayout, at: Point, state: ThemeState): number {
 	const dx = Math.abs(at.x - layout.w / HALF) / (layout.w / HALF)
 	const dy = Math.abs(at.y - layout.h / HALF) / (layout.h / HALF)
-	const swing = VIGNETTE.pulse * Math.sin(tick * VIGNETTE.pulse_pace)
+	const swing = VIGNETTE.pulse * Math.sin(state.time * VIGNETTE.pulse_pace)
 	const pulse = state.notice.is_typing ? 1 + swing : 1
 
 	return (1 - VIGNETTE.edge * Math.max(dx * dx, dy * dy)) * pulse
 }
 
-// The bright band rolling down: its head row and the row behind it.
+// The bright band rolling down: its head row and the row behind it, a row every other tick.
 function band_sweep(layout: ThemeLayout, y: number, tick: number): number {
 	const cycle = layout.h + VIGNETTE.band_gap
 	const band = ((Math.floor(tick / VIGNETTE.band_pace) % cycle) - y + cycle) % cycle
@@ -102,7 +104,7 @@ function band_sweep(layout: ThemeLayout, y: number, tick: number): number {
 // The red vision: darker toward the edges, scan lines, a flicker, a bright band rolling down — and
 // the whole of it pulsing while a notice types.
 function vignette(layout: ThemeLayout, at: Point, tick: number, state: ThemeState): string {
-	const level = vision_level(layout, at, tick, state)
+	const level = vision_level(layout, at, state)
 	const flicker = hash(Math.floor(tick / HALF), at.y, VIGNETTE.flicker_salt) * VIGNETTE.flicker
 	const sweep = band_sweep(layout, at.y, tick)
 	const scan = at.y % HALF ? VIGNETTE.scan_line : 1
