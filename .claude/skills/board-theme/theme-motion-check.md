@@ -20,6 +20,10 @@ Read from [motion](theme-motion.md) → "Check and report" before reporting a mo
   block left with why.
 - A heavy motion: frames, bytes, CPU, frames over the frame time. A motion through idle: idle frames
   a second, bytes a second and CPU, smoothness on vs off.
+- Something slow → its numbers and a proposal that makes one frame cheaper; never propose a lower
+  frame rate.
+- Time smooth frames with `pnpm josh board:bench --smooth`: a quiet machine, 3 runs in separate
+  processes; a frame over the budget in one run of three is noise.
 - Mark each number hand-computed or measured. Screen not seen → say so. Measured while other work
   shared the machine → say so; a single CPU spike is noise.
 

@@ -1,5 +1,6 @@
 import { run_board_cut_styled } from './run-board-cut-styled'
 import { run_board_demo_keys } from './run-board-demo-keys'
+import { run_board_demo_switches } from './run-board-demo-switches'
 import { run_board_faint } from './run-board-faint'
 import { run_board_fit, type TerminalSize } from './run-board-fit'
 import { run_board_frame_pace } from './run-board-frame-pace'
@@ -33,6 +34,7 @@ const {
 	effect_name,
 } = run_board_demo_keys
 const { MAX_FPS, max_fps } = run_board_frame_pace
+const { ceiling_stops } = run_board_demo_switches
 const { is_fade_on } = run_board_theme_host_flash
 const { THEME_VALUES } = run_board_theme_run
 const { GAUGE_SHADES, painted } = run_board_labels
@@ -91,15 +93,32 @@ const SMOOTH_ITEM = `${SMOOTH_KEY} ${SMOOTH_NAME}`
 // The flashes' fade switch, lit while it is on.
 const FADE_ITEM = `${FADE_KEY} ${FADE_NAME}`
 
-// The frame ceiling's key and the ceiling in force, lit while it is another than the configured one.
-function ceiling_item(fps: number): string {
-	return `${CEILING_KEY} ${CEILING_NAME} ${String(fps)}`
+// The frame ceiling's key and every stop it steps through, in order (`c FPS 125 60 20`); the one in
+// force is lit (`ceiling_lit`).
+const CEILING_LEAD = `${CEILING_KEY} ${CEILING_NAME}`
+const CEILING_ITEM = [CEILING_LEAD, ...ceiling_stops().map(String)].join(' ')
+
+// A part of a keys row lit: `text`, right after `after` where that is said, else its first place.
+interface LitSpan {
+	text: string
+	after?: string
+}
+
+// The stop in force lit within the ceiling's item, found right after the stops before it, so a stop
+// that is the start of another (`6`, `60`) is never taken for it; none where it is no stop.
+function ceiling_lit(fps: number): Array<LitSpan> {
+	const stops = ceiling_stops()
+	const at = stops.indexOf(fps)
+
+	if (at === -1) return []
+
+	return [{ text: String(fps), after: `${[CEILING_LEAD, ...stops.slice(0, at)].join(' ')} ` }]
 }
 
 // Every key and what it does, in two groups, each starting a row of its own at every width: the works
 // a digit picks, then the works a letter picks, what a key plays — the events, the parts — the
-// switches, the frame ceiling's naming `fps`, and the exit.
-function groups_of(fps: number): ReadonlyArray<ReadonlyArray<string>> {
+// switches, the frame ceiling's naming its stops, and the exit.
+function groups_of(): ReadonlyArray<ReadonlyArray<string>> {
 	return [
 		THEME_ITEMS.slice(0, DIGIT_COUNT),
 		[
@@ -107,7 +126,7 @@ function groups_of(fps: number): ReadonlyArray<ReadonlyArray<string>> {
 			...EVENT_ITEMS.values(),
 			...PART_ITEMS.values(),
 			SMOOTH_ITEM,
-			ceiling_item(fps),
+			CEILING_ITEM,
 			FADE_ITEM,
 			`${DEMO_KEY} ${EXIT_WORD}`,
 		],
@@ -161,21 +180,29 @@ function dim(text: string): string {
 	return run_board_hit_mark.unmarked(text) === '' ? text : run_board_faint.faint(text)
 }
 
+// Where a span to light starts in a row, -1 where the row does not hold it.
+function lit_at(row: string, { text, after }: LitSpan): number {
+	if (after === undefined) return row.indexOf(text)
+	const lead = row.indexOf(after)
+
+	return lead === -1 || !row.startsWith(text, lead + after.length) ? -1 : lead + after.length
+}
+
 // A keys row faint, those of `chosen` it holds lit, left to right — the second row may hold both a
 // work and what plays on it.
-function lit(row: string, chosen: ReadonlyArray<string>): string {
-	const held = chosen.filter((item) => row.includes(item))
-	const spans = held.toSorted((first, second) => row.indexOf(first) - row.indexOf(second))
-	let [out, rest] = ['', row]
+function lit(row: string, chosen: ReadonlyArray<LitSpan>): string {
+	const spans = chosen
+		.map((span) => ({ at: lit_at(row, span), text: span.text }))
+		.filter(({ at }) => at >= 0)
+		.toSorted((first, second) => first.at - second.at)
+	let [out, from] = ['', 0]
 
-	for (const span of spans) {
-		const at = rest.indexOf(span)
-
-		out += `${dim(rest.slice(0, at))}${painted(GAUGE_SHADES.yellow, span)}`
-		rest = rest.slice(at + span.length)
+	for (const { at, text } of spans) {
+		out += `${dim(row.slice(from, at))}${painted(GAUGE_SHADES.yellow, text)}`
+		from = at + text.length
 	}
 
-	return `${out}${dim(rest)}`
+	return `${out}${dim(row.slice(from))}`
 }
 
 // A row kept within the pane: one wider than it would wrap and take two of the pane's rows.
@@ -192,12 +219,10 @@ function clickable(item: string): string {
 interface FooterView {
 	columns: number
 	is_clickable: boolean
-	// The frame ceiling in force, as its key names it.
-	fps: number
 }
 
-function keys_rows(chosen: ReadonlyArray<string>, view: FooterView): Array<string> {
-	const rows = groups_of(view.fps).flatMap((group) => wrapped(group, view.columns - LEAD.length))
+function keys_rows(chosen: ReadonlyArray<LitSpan>, view: FooterView): Array<string> {
+	const rows = groups_of().flatMap((group) => wrapped(group, view.columns - LEAD.length))
 	const shown = view.is_clickable ? rows.map((row) => row.map((item) => clickable(item))) : rows
 
 	return shown.map((row, index) => lit(`${index === 0 ? LEAD : HANGING}${joined(row)}`, chosen))
@@ -226,14 +251,17 @@ function shown_of(run: DemoRun | undefined): DemoShown | undefined {
 	return { value, effect, is_smooth, fps: max_fps(), is_fade: is_fade_on() }
 }
 
-// The items lit beside the work and what plays: the smoothness switch while on, the frame ceiling
-// while another than the configured one, the fade while on.
-function switches_lit(shown: DemoShown, fps: number): Array<string> {
+// The spans lit beside the work and what plays: the smoothness switch while on, the frame ceiling's
+// stop in force, the fade while on.
+function switches_lit(shown: DemoShown): Array<LitSpan> {
 	const smooth = shown.is_smooth === true ? [SMOOTH_ITEM] : []
-	const ceiling = fps === MAX_FPS ? [] : [ceiling_item(fps)]
 	const fade = shown.is_fade === true ? [FADE_ITEM] : []
 
-	return [...smooth, ...ceiling, ...fade]
+	return [
+		...smooth.map((text) => ({ text })),
+		...ceiling_lit(shown.fps ?? MAX_FPS),
+		...fade.map((text) => ({ text })),
+	]
 }
 
 // The rows a frame in demo mode ends on, none outside it; `columns` is the pane's width, unbounded where
@@ -246,9 +274,8 @@ function rows_for(
 	if (shown === undefined) return undefined
 	const chosen = [theme_item(shown.value), shown.effect].filter((item) => item !== undefined)
 	const title = `${INDENT}${chosen.map((item) => captioned(item)).join(TITLE_GAP)}`
-	const fps = shown.fps ?? MAX_FPS
-	const lit_items = [...chosen, ...switches_lit(shown, fps)]
-	const rows = ['', title, ...keys_rows(lit_items, { columns, is_clickable, fps })]
+	const lit_items = [...chosen.map((text) => ({ text })), ...switches_lit(shown)]
+	const rows = ['', title, ...keys_rows(lit_items, { columns, is_clickable })]
 
 	return rows.map((row) => clipped(row, columns))
 }

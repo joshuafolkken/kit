@@ -76,8 +76,9 @@ function options_of(argv: ReadonlyArray<string>): SmoothOptions | undefined {
 		scenes === undefined ||
 		boards === undefined ||
 		!COUNT.test(values.seconds)
-	)
+	) {
 		return undefined
+	}
 
 	return {
 		values: themes,
