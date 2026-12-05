@@ -32,7 +32,7 @@ const { giant_meter } = run_board_theme_nixie_giant
 const { idle_current, idle_misread, idle_noise, is_current_moving, is_idle } =
 	run_board_theme_nixie_idle
 const { mail } = run_board_theme_nixie_mail
-const { divergence_meter } = run_board_theme_nixie_meter
+const { divergence_meter, meter_next } = run_board_theme_nixie_meter
 const {
 	aftershocks,
 	discharge,
@@ -133,6 +133,8 @@ function theme(api: ThemeApi): ThemeModule {
 			is_band_moving(state) ||
 			is_settle_moving(state) ||
 			is_current_moving(state, api.layout.edge),
+		// The tubes' breath fades between ticks: a frame only where a written color changes.
+		next_change: (state) => meter_next(api, state),
 	}
 }
 
