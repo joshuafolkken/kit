@@ -25,7 +25,14 @@ const { known_of } = run_board_github
 
 // The header fields read off the board's own ports, which the draw adds.
 type PortField =
-	'form' | 'spinner' | 'is_keyed' | 'is_clickable' | 'theme' | 'is_sound_on' | keyof BoardLinks
+	| 'form'
+	| 'spinner'
+	| 'is_keyed'
+	| 'is_clickable'
+	| 'theme'
+	| 'is_sound_on'
+	| 'demo_now'
+	| keyof BoardLinks
 
 type DisplayHeader = Omit<BoardHeader, PortField> & { layout: BoardLayout }
 

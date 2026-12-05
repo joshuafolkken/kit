@@ -20,7 +20,7 @@ const { NOTICE_END, PEAK_TICKS, active } = run_board_theme_host_state
 const { BLANK, PAIR, clamped, share_of } = run_board_theme_draw
 const { RGB, WALL } = run_board_theme_rk800_data
 const { ORDER, ORDERS } = run_board_theme_rk800_notice
-const { bold, ink, lapse, mix, on } = run_board_theme_rk800_parts
+const { bold, ink, mix, on } = run_board_theme_rk800_parts
 const { center_of, cracks } = run_board_theme_rk800_break
 
 // A stretch of the board the wall grows over: its rows and columns, how far the wall has grown on
@@ -35,9 +35,10 @@ interface Slab {
 	hit_age?: number | undefined
 }
 
-// The ticks since the NOTICE started, through its build and its play-out; -1 while none plays.
-function wall_age(state: ThemeState, tick: number): number {
-	return active(state.notice, NOTICE_END) ? tick - state.notice.start : -1
+// The whole ticks since the NOTICE started, through its build and its play-out; -1 while none plays.
+// Between them it moves on by `state.notice.lapse`.
+function wall_age(state: ThemeState): number {
+	return active(state.notice, NOTICE_END) ? state.notice.age : -1
 }
 
 // Whether a hit lands `age` ticks into the wall's build.
@@ -191,7 +192,7 @@ function prompts(draw: ThemeDraw, age: number): void {
 // The wall `age` ticks into its build, over the frozen board: it thickens and its cracks run on every
 // frame; the hits flash, the orders glitch and the prompts pulse on the tick.
 function build(draw: ThemeDraw, age: number): void {
-	const moment = age + lapse(draw.s)
+	const moment = age + draw.s.notice.lapse
 
 	freeze(draw, age)
 

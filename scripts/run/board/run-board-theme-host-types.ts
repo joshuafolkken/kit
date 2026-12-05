@@ -41,8 +41,9 @@ interface Box {
 	h: number
 }
 
-// One message of a typed place: the tick it starts on, its text, the progress line's icon, and
-// (for a NOTICE's effect) a fixed length in ticks in place of its text's.
+// One message of a typed place: the moment it starts, in ticks (with their fraction where the run is
+// smooth), its text, the progress line's icon, and (for a NOTICE's effect) a fixed length in ticks in
+// place of its text's.
 interface TimelineMessage {
 	start: number
 	text: string
@@ -72,6 +73,13 @@ type ChannelName = 'notice' | 'progress' | 'row'
 type LetterPaces = Partial<Record<ChannelName, number>>
 
 // One place's typed state: which message, how much of it shows, and the ticks since it finished.
+// `start` is the moment its message started, in ticks with their fraction where the run is smooth;
+// `start_tick` the tick that moment falls in, which seeds and tables read. `age` counts the whole ticks
+// since `start`, and `lapse` the share of the current one gone by: an effect steps on `age` every tick
+// from its own start, and moves between its steps by `lapse` (0 with smoothness off). `cooled` counts
+// from the same moment, so it moves by `lapse` too. `time` and `tick` are the run's (`ThemeState`) on
+// the place's own ticks, counted so its start falls on one: `x + time - tick` moves a whole-tick count
+// `x` on between them, the run's own where the start is whole.
 interface Channel {
 	name: ChannelName
 	index: number
@@ -80,6 +88,11 @@ interface Channel {
 	total: number
 	cooled: number
 	start: number
+	start_tick: number
+	age: number
+	lapse: number
+	time: number
+	tick: number
 	span: Span
 	text: string
 	icon: string | undefined
@@ -103,6 +116,8 @@ interface ThemeState {
 	latest: ChannelName | undefined
 	since: number
 	last_start: number
+	// The whole ticks since `last_start` (`Channel.age` of the place that started last).
+	last_age: number
 	busy_ticks: number
 	done: number
 }
@@ -271,7 +286,7 @@ interface ThemeApi {
 	finished: (typed: Channel) => number
 	trace_on: (s: ThemeState) => boolean
 	notice_trace: (grid: Grid, s: ThemeState, color: string) => void
-	start_flash: (grid: Grid, s: ThemeState, tick: number, style: string) => void
+	start_flash: (grid: Grid, s: ThemeState, style: string) => void
 	peak_flash: (grid: Grid, s: ThemeState, style: string) => void
 	blank_row: (grid: Grid, y: number) => void
 	blank_screen: (grid: Grid) => void

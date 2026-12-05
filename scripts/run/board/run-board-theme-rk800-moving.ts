@@ -96,11 +96,11 @@ function is_rest_moving(board: Board, draw: ThemeDraw): boolean {
 // red bar grows along the rules and the label's underline grows; once it has typed, the light runs
 // out along the rules and they ease back, the tally fades and the prompt's marker slides in.
 function is_analysis_moving(state: ThemeState): boolean {
-	const { progress, tick } = state
+	const { progress } = state
 	const is_rule = progress.is_typing || is_running(progress.cooled)
 	const is_head = is_tally_fading(state) || is_head_sliding(state)
 
-	return is_scan_easing(progress, tick) || is_rule || is_head
+	return is_scan_easing(progress) || is_rule || is_head
 }
 
 // The board under no NOTICE: a ROW's reconstruction over a line's analysis, else at rest.
@@ -116,7 +116,7 @@ function is_board_moving(board: Board, draw: ThemeDraw): boolean {
 function is_moving(board: Board, state: ThemeState): boolean {
 	const { api } = board
 	const draw = { api, grid: api.board, s: state, tick: state.tick }
-	const age = wall_age(state, state.tick)
+	const age = wall_age(state)
 	const is_part = age >= 0 ? is_notice_moving(age) : is_board_moving(board, draw)
 
 	return is_part || is_note_fading(api.layout, state)

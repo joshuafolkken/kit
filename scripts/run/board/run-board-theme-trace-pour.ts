@@ -104,12 +104,12 @@ function notice_pour(step: number, peak: number): number {
 }
 
 function notice_pour_of(notice: Channel): Pour {
-	const peak = notice.start + PEAK_TICKS
+	const peak = notice.start_tick + PEAK_TICKS
 	const burst_end = peak + NOTICE_POUR.burst_steps
 
 	return {
 		salt: POUR_SALT.notice,
-		from: notice.start,
+		from: notice.start_tick,
 		to: burst_end + NOTICE_POUR.after_steps,
 		count: (step) => notice_pour(step, peak),
 		covers: (step) => step >= peak && step < burst_end,
@@ -119,7 +119,7 @@ function notice_pour_of(notice: Channel): Pour {
 function progress_pour_of(progress: Channel, tick: number): Pour {
 	return {
 		salt: POUR_SALT.progress,
-		from: progress.start,
+		from: progress.start_tick,
 		to: typing_end(progress, tick) + PROGRESS_TAIL,
 		count: (step) => (hash(step, POUR_JITTER.progress, SALT.pour) < PROGRESS_RAIN ? 1 : 0),
 	}
@@ -128,7 +128,7 @@ function progress_pour_of(progress: Channel, tick: number): Pour {
 function row_pour_of(row: Channel, tick: number): Pour {
 	return {
 		salt: POUR_SALT.row,
-		from: row.start,
+		from: row.start_tick,
 		to: typing_end(row, tick),
 		count: () => POUR.per_step,
 	}

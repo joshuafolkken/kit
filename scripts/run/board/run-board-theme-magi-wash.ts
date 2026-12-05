@@ -67,7 +67,7 @@ function banded_lamp(level: number, x: number, time: number): number {
 // ticks, a row at a time.
 function wash_reach(layout: ThemeLayout, state: ThemeState): number {
 	const { notice } = state
-	const typed = notice.length + state.time - state.tick
+	const typed = notice.length + notice.time - notice.tick
 
 	return notice.is_typing ? (typed / notice.total) * layout.h * REACH : layout.h
 }

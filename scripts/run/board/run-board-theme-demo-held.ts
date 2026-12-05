@@ -13,7 +13,7 @@ import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
 // drops it.
 
 const { demo_timeline } = run_board_theme_events
-const { part_ms, play_part, tick_at } = run_board_theme_run
+const { part_ms, play_part, time_at } = run_board_theme_run
 const { started_of } = run_board_theme_notice_sound
 const WAITED_KINDS = ['row', 'progress'] as const
 
@@ -63,11 +63,11 @@ function waited(
 	if (demo.waiting === undefined) start(now_ms)
 }
 
-// `s` `a` `d` `w`: the demo's event `key`, over `row_text` for a ROW, from the tick it starts on; any
-// part playing cut as it starts.
+// `s` `a` `d` `w`: the demo's event `key`, over `row_text` for a ROW, from the moment it starts — the
+// key's, or its sound's answer's; any part playing cut as it starts.
 function event(run: ThemeRun, key: DemoKey, row_text: string, now_ms: number): void {
 	function timeline_from(at_ms: number): ThemeTimeline {
-		return demo_timeline(key, row_text, tick_at(run, at_ms))
+		return demo_timeline(key, row_text, time_at(run, at_ms))
 	}
 
 	const timeline = timeline_from(now_ms)

@@ -119,12 +119,13 @@ function part_at(
 	return undefined
 }
 
-// The timeline drawn at `tick`, carrying the board's real level while no event plays (Issue 4-3): the
-// theme draws its own indicator either way, showing that level where its indicator carries one.
-function leveled(run: ThemeRun, tick: number): ThemeTimeline {
-	const timeline = timeline_at(run, tick)
+// The timeline drawn `time` ticks in, carrying the board's real level while no event plays (Issue 4-3):
+// the theme draws its own indicator either way, showing that level where its indicator carries one. An
+// event shows from its own moment, which may fall inside a tick.
+function leveled(run: ThemeRun, time: number): ThemeTimeline {
+	const timeline = timeline_at(run, time)
 
-	if (is_own_level(run, tick) || run.level === undefined) return timeline
+	if (is_own_level(run, time) || run.level === undefined) return timeline
 
 	return { ...timeline, level: run.level }
 }
@@ -146,7 +147,7 @@ function frame_at(
 	}
 
 	const time = time_at(run, at_ms)
-	const frame = drawn(built.module, built.api, leveled(run, Math.floor(time)), time)
+	const frame = drawn(built.module, built.api, leveled(run, time), time)
 
 	return { frame, zero_ms: run.origin_ms ?? at_ms }
 }
@@ -283,7 +284,7 @@ function sound_starts(
 	run_board_theme_notice_sound.sound_events(run, trill, at_ms)
 }
 
-type FrameTrill = Pick<TypingSound, 'set' | 'typed' | 'event' | 'part' | 'flush'>
+type FrameTrill = Pick<TypingSound, 'set' | 'pace' | 'typed' | 'event' | 'part' | 'flush'>
 
 // The typing a frame sounds: the trill of the typing on screen — the board's own, or in demo mode the
 // demo's (`run-board-theme-demo-sound.ts`) — and through a part the letters it types; an opening
@@ -295,7 +296,7 @@ function sound_typing(
 	typing: ReturnType<typeof run_board_theme_demo_sound.heard>,
 ): void {
 	if (since === undefined) {
-		trill?.set(typing.is_on, typing.left_ms)
+		if (trill !== undefined) run_board_theme_sound.switched(trill, 0, typing)
 
 		return
 	}

@@ -16,7 +16,7 @@ const { code_points, put } = run_board_theme_host_grid
 const { NOTICE_END } = run_board_theme_host_state
 const { RGB } = run_board_theme_rk800_data
 const PAIR = 2
-const { bold, ink, lapse, mix } = run_board_theme_rk800_parts
+const { bold, ink, mix } = run_board_theme_rk800_parts
 const { NOTE } = run_board_theme_rk800_tables
 
 const NOTE_TICKS = NOTE.fade + NOTE.hold + NOTE.fade
@@ -66,7 +66,7 @@ function note(draw: ThemeDraw): void {
 	const x = note_x(api.layout)
 
 	if (age >= 0 && age < NOTE_TICKS && x >= NOTE.min_x) {
-		lay(grid, { y: api.layout.level_spot.y, x }, age + lapse(s))
+		lay(grid, { y: api.layout.level_spot.y, x }, age + s.notice.lapse)
 	}
 }
 

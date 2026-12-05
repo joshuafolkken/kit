@@ -27,14 +27,14 @@ import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 const { PAIR, data_pane, put_in, share_of } = run_board_theme_draw
 const { TICK_MS } = run_board_theme_host_state
 const { RGB, STAMP, TIMELINE } = run_board_theme_rk800_data
-const { bold, ink, lapse, on } = run_board_theme_rk800_parts
+const { bold, ink, on } = run_board_theme_rk800_parts
 const { MOMENTS, STRETCHES, clue_times, fields_of, lead_ticks } = run_board_theme_rk800_clues
 
 // The scrub at a tick: the area's pane, the track's width and the head's cell on it; how far the
 // lane's typing has played (`share`, 0 to 1) over how many ticks (`span`); the lane's clues, the
 // shares each is read at and how many are; how many of the reconstruction's two clues are confirmed
-// and the ticks since the latest was; the share of the tick gone by at the moment drawn (`lapse`),
-// which the head and the bands of light move on.
+// and the ticks since the latest was; the share of the lane's own tick gone by at the moment drawn
+// (`lapse`), which the head and the bands of light move on.
 interface Scrub {
 	pane: Pane
 	width: number
@@ -184,7 +184,7 @@ function scrub_of(draw: ThemeDraw): Scrub {
 	const reached = reached_of(draw.s, draw.api.layout)
 	const { share } = reached
 	const is_rewinding = row.is_typing && share >= MOMENTS.first && share < MOMENTS.back
-	const moment = lapse(draw.s)
+	const moment = row.lapse
 	const head = head_cell(play_share(row, moment), width)
 
 	return { ...reached, pane, width, head, lapse: moment, is_rewinding }

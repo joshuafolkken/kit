@@ -33,11 +33,13 @@ function is_intruded(state: ThemeState): boolean {
 function build_share(state: ThemeState): number {
 	const { notice } = state
 
-	return typed_share({ ...notice, length: notice.length + state.time - state.tick })
+	return typed_share({ ...notice, length: notice.length + notice.time - notice.tick })
 }
 
 function cooled_at(state: ThemeState): number {
-	return state.notice.cooled + state.time - state.tick
+	const { notice } = state
+
+	return notice.cooled + notice.time - notice.tick
 }
 
 // The share of the area's blocks scrambled: rising through the build, restored over the play-out; on

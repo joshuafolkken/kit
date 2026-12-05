@@ -12,7 +12,7 @@ import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 const { is_rule, restyle } = run_board_theme_host_grid
 const { BLANK, clamped } = run_board_theme_draw
 const { RGB, RULES, RULE_ROW } = run_board_theme_rk800_data
-const { bold, ink, lapse, mix } = run_board_theme_rk800_parts
+const { bold, ink, mix } = run_board_theme_rk800_parts
 
 // A column's style on the bar.
 type BarInk = (x: number) => string
@@ -55,7 +55,7 @@ function lit_share(progress: Channel, gone: number): number {
 function bar_ink(draw: ThemeDraw): BarInk | undefined {
 	const { progress } = draw.s
 	const { edge } = draw.api.layout
-	const gone = lapse(draw.s)
+	const gone = progress.lapse
 	const lit = lit_share(progress, gone) * edge
 	const [bright, track] = [bold(RGB.red), ink(RGB.track)]
 

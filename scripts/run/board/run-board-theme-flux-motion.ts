@@ -39,11 +39,14 @@ const ROW_CEILING = 87
 type MotionState = Pick<ThemeState, 'notice' | 'progress' | 'row' | 'tick'> &
 	Partial<Pick<ThemeState, 'time'>>
 
-// The speed and the gauge's range at any tick; `t` counts from the jump (undefined with no notice).
-// `lapse`: the share of the tick gone by, the speed, the gauge's steps and the jump's flood read
-// between ticks (0 on the tick, and always while smoothness is off).
+// The speed and the gauge's range at any tick; `t` counts the whole ticks from the jump, on the
+// notice's own ticks (undefined with no notice), `t_lapse` the share of its current one gone by, which
+// the jump's flood, run up, thaw and trails read between them. `lapse`: the share of the run's tick
+// gone by, the speed and the gauge's steps read between ticks (0 on the tick, and always while
+// smoothness is off).
 interface Motion {
 	t: number | undefined
+	t_lapse: number
 	speed_at: (tick: number) => number
 	range_at: (tick: number) => number
 	gauge: GaugeLook
@@ -161,15 +164,20 @@ function is_jump(t: number | undefined, letters: number): t is number {
 	return t !== undefined && t >= -letters && t < WASH_TICKS + THAW_TICKS
 }
 
-// The jump's looks `t` whole ticks after it, `lapse` into the tick: the gauge's climb and the flood go
-// on between ticks.
-function jump_looks(t: number, letters: number, lapse: number): Pick<Motion, 'flux' | 'gauge'> {
+// The jump's looks `t` whole ticks after it: the gauge's climb goes on between the run's ticks, `lapse`
+// into the run's tick, the flood between the jump's own, `t_lapse` into it.
+function jump_looks(
+	t: number,
+	letters: number,
+	lapse: number,
+	t_lapse: number,
+): Pick<Motion, 'flux' | 'gauge'> {
 	const flood = flood_of(t, letters)
 
 	return {
 		gauge: { climb: climb_of(letters), is_flooded: flood !== undefined, lapse },
 		flux: {
-			flood: flood === undefined ? undefined : flood + lapse,
+			flood: flood === undefined ? undefined : flood + t_lapse,
 			is_orange: is_orange(t, letters),
 		},
 	}
@@ -185,16 +193,23 @@ function still_looks(lapse: number): Pick<Motion, 'flux' | 'gauge' | 'lapse'> {
 	return { gauge: { lapse }, flux: undefined, lapse }
 }
 
+// The whole ticks from the jump, counted from the notice's own start.
+function jump_t(notice: Channel): number | undefined {
+	return notice.index >= 0 ? notice.age - notice.total : undefined
+}
+
 function motion_of(state: MotionState): Motion {
-	const t = t_at(state.notice, state.tick)
-	const letters = state.notice.total
+	const { notice } = state
+	const t = jump_t(notice)
+	const letters = notice.total
 	const lapse = lapse_of(state)
 	const looks = is_jump(t, letters)
-		? { ...jump_looks(t, letters, lapse), lapse }
+		? { ...jump_looks(t, letters, lapse, notice.lapse), lapse }
 		: still_looks(lapse)
 
 	return {
 		t,
+		t_lapse: notice.lapse,
 		speed_at: (tick) => speed_at(state, tick),
 		range_at: (tick) => range_at(state, tick),
 		...looks,

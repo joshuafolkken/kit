@@ -30,7 +30,9 @@ function answered_now(): boolean {
 function fresh_of(run: ThemeRun, lines: ReadonlyArray<TypingLine>): Array<BoardEvent> {
 	const known = [...run.events, ...(run.held ?? []).map((held) => held.event)]
 
-	return run_board_theme_events.fresh_of(known, lines, run.origin_ms ?? 0)
+	return run_board_theme_events.fresh_of(known, lines, (at_ms) =>
+		run_board_theme_run.moment_at(run, at_ms),
+	)
 }
 
 // How many held events lead the queue due: up to the first still waiting.
@@ -41,15 +43,15 @@ function due_count(held: ReadonlyArray<HeldEvent>): number {
 }
 
 // The held events due added in order, up to the first still waiting; one that waited past its arrival
-// starts no sooner than the tick it is released on, `now_ms`'s.
+// starts no sooner than the moment it is released at, `now_ms`.
 function release(run: ThemeRun, now_ms: number, is_arrival = false): void {
 	const held = run.held ?? []
-	const tick = run_board_theme_run.tick_at(run, now_ms)
+	const time = run_board_theme_run.time_at(run, now_ms)
 	const lasts = run_board_theme_run.lasts_of(run)
 	const count = due_count(held)
 
 	for (const { event } of held.slice(0, count)) {
-		const start = is_arrival ? event.start : Math.max(event.start, tick)
+		const start = is_arrival ? event.start : Math.max(event.start, time)
 
 		run.events = added(run.events, { ...event, start }, lasts)
 	}

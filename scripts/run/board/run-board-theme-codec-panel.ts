@@ -108,8 +108,8 @@ function mark_beat(typed: Channel, look: Mark, age: number): number {
 // "!" on a notice, "?" on a new lane: the row flashes, then the mark blinks beside it. A mark with
 // `repeat` stays, blinking, until its row has typed through (and a second more), and the row's
 // flash comes back every `repeat` ticks while it types.
-function mark(grid: Grid, typed: Channel, tick: number, look: Mark): void {
-	const age = tick - typed.start
+function mark(grid: Grid, typed: Channel, look: Mark): void {
+	const { age } = typed
 
 	if (!is_mark_shown(typed, look, age)) return
 	const { y } = typed.span

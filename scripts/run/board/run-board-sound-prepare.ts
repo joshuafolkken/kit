@@ -1,6 +1,7 @@
-import type { Ask } from './run-board-sound-prepare-ask'
+import { run_board_sound_prepare_ask, type Ask } from './run-board-sound-prepare-ask'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 // What a theme's first showing resolves (`run-board-sound-showing.ts` → `warm`), only ever made on the
 // preparer's thread (`run-board-sound-prepare-loop.ts`): its NOTICE, the board
@@ -10,6 +11,7 @@ import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 // and written once; a first showing after its theme was prepared renders nothing.
 
 const { THEME_DEFS } = run_board_theme_defs
+const { LETTER_MS } = run_board_theme_host_state
 
 // One theme prepared: how many sounds it rendered, and the thread's CPU and the wall time it took.
 interface Prepared {
@@ -21,26 +23,35 @@ interface Prepared {
 
 const FAILED = 'run:board: a prepared theme still lacks a sound — its store could not be written'
 
-// The theme's first-showing sounds resolved, its primed samples kept; the sounds' handles.
+// The theme's first-showing sounds resolved, its primed samples kept; the sounds' handles. Its typing
+// at its opening line's pace and at the pace its events type at where the theme sets none of its own
+// (F53: the trill clicks at the pace of the place typing, `run-board-theme-sound.ts` → `voice_of`); a
+// pace its module sets is asked ahead on its own (`typing_ask`, `run-board-sound-showing.ts`).
 function first_showing(theme: Theme): Array<string | undefined> {
 	const { score, typing, typed_end, intro } = THEME_DEFS[theme]
-	const files = [score.notice(), score.appear(), typing(intro.letter_ms), typed_end()]
+	const paces = new Set([intro.letter_ms, LETTER_MS])
+	const typings = [...paces].map((letter_ms) => typing(letter_ms))
+	const files = [score.notice(), score.appear(), ...typings, typed_end()]
 
 	score.prime()
 
 	return files
 }
 
-// What an ask of `theme` resolves: its first-showing sounds, the part it names, or the event's sound.
-function needed(theme: Theme, { part, sound }: Omit<Ask, 'id' | 'theme'>): void {
-	const { score } = THEME_DEFS[theme]
+// What a single ask of `theme` resolves: the part it names, the event's sound, or its typing loop at
+// the pace it names.
+function single(theme: Theme, { part, sound, typing }: Omit<Ask, 'id' | 'theme'>): void {
+	const definition = THEME_DEFS[theme]
 
-	if (part !== undefined) score.part(...part)
-	else if (sound === undefined) {
-		first_showing(theme)
-	} else {
-		score[sound.kind](sound.letters, sound.text)
-	}
+	if (part !== undefined) definition.score.part(...part)
+	else if (sound === undefined) definition.typing(typing ?? definition.intro.letter_ms)
+	else definition.score[sound.kind](sound.letters, sound.text)
+}
+
+// What an ask of `theme` resolves: its first-showing sounds, or the single sound it names.
+function needed(theme: Theme, ask: Omit<Ask, 'id' | 'theme'>): void {
+	if (run_board_sound_prepare_ask.is_single(ask)) single(theme, ask)
+	else first_showing(theme)
 }
 
 // Whether resolving the ask would render: the cheap look a full store ends at.

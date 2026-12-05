@@ -151,7 +151,7 @@ function sync_display(kit: MagiKit, grid: Grid, state: ThemeState, tick: number)
 	kit.api.clear_area(grid, 0, kit.sync_end)
 	sync_title(kit, grid)
 	sync_waves(kit, grid, rate, tick + lapse)
-	borderline(kit, grid, rate, filled_rate(state, rate, lapse))
+	borderline(kit, grid, rate, filled_rate(state, rate, state.row.lapse))
 	sync_checks(kit, grid, rate, tick)
 	sync_digits(kit, grid, rate, tick)
 }

@@ -27,7 +27,7 @@ const { put_in, share_of } = run_board_theme_draw
 const { lead_ticks } = run_board_theme_rk800_clues
 const { RGB } = run_board_theme_rk800_data
 const { VIEW } = run_board_theme_rk800_mode
-const { bold, ink, lapse, mix, on, thin_on } = run_board_theme_rk800_parts
+const { bold, ink, mix, on, thin_on } = run_board_theme_rk800_parts
 
 // The menu's moments, in shares of its stay: each part's fade starts at its own and ends at `full`.
 const MENU = {
@@ -139,7 +139,7 @@ function menu(stage: Stage, cards: ReadonlyArray<Card>, share: number): void {
 function is_standing(draw: ThemeDraw): boolean {
 	const { row } = draw.s
 
-	return row.is_typing && stay_share(draw.tick - row.start, row.total) < 1
+	return row.is_typing && stay_share(row.age, row.total) < 1
 }
 
 // The menu in the panel, for the ROW's age with its fraction: it fades, rises and leaves on every
@@ -147,15 +147,16 @@ function is_standing(draw: ThemeDraw): boolean {
 function objective(draw: ThemeDraw, stage: Stage, cards: ReadonlyArray<Card>): void {
 	const { row } = draw.s
 
-	menu(stage, cards, stay_share(draw.tick - row.start + lapse(draw.s), row.total))
+	menu(stage, cards, stay_share(row.age + row.lapse, row.total))
 }
 
-// Whether the menu's look changes through the tick of `state`: anywhere but where it holds whole —
-// between its fades and its rise, between its rise and its leaving — or before its band fades in.
+// Whether the menu's look changes through the ROW's own tick of `state`: anywhere but where it holds
+// whole — between its fades and its rise, between its rise and its leaving — or before its band fades
+// in.
 function is_menu_moving(state: ThemeState): boolean {
-	const { row, tick } = state
-	const from = stay_share(tick - row.start, row.total)
-	const to = stay_share(tick + 1 - row.start, row.total)
+	const { row } = state
+	const from = stay_share(row.age, row.total)
+	const to = stay_share(row.age + 1, row.total)
 	const is_held = HOLDS.some((hold) => from >= hold.low && to <= hold.high)
 
 	return row.is_typing && from < 1 && !is_held

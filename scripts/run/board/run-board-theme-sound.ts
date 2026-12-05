@@ -77,30 +77,61 @@ function timed_ms(opening_left_ms: number, board_left_ms: number): number | unde
 	return opening_left_ms > 0 ? undefined : board_left_ms
 }
 
+// The typing a frame hears (`run-board-theme-demo-sound.ts`): whether its text types, how long it
+// still types and the pace its letters type at — the trill clicks at it (`TypingSound.pace`); none
+// where the theme's own line's pace holds.
+interface BoardTyping {
+	is_on: boolean
+	left_ms: number
+	letter_ms?: number | undefined
+}
+
+// The pace of whichever types: none — the part's own line's, its theme's intro pace — while the part's
+// letters type, else the board's typing's.
+function pace_of(is_opening: boolean, board: BoardTyping): number | undefined {
+	return is_opening ? undefined : board.letter_ms
+}
+
+// The trill switched on while the part's letters (`opening_left_ms`) or the board's type, at the pace
+// of whichever types; an off keeps the pace, so a sounding loop is never put in another voice as it
+// stops.
+function switched(
+	trill: Pick<TypingSound, 'set' | 'pace'>,
+	opening_left_ms: number,
+	board: BoardTyping,
+): void {
+	const is_opening = opening_left_ms > 0
+	const is_on = board.is_on || is_opening
+
+	if (is_on) trill.pace?.(pace_of(is_opening, board))
+	trill.set(is_on, timed_ms(opening_left_ms, board.left_ms))
+}
+
 // What one frame `since_ms` into the opening sounds, the last frame having been `last_ms` into it: the
-// trill set with the board's own typing's, and the typed end where its moment was crossed. While the
-// opening's letters type the trill takes no `left_ms`, so it sounds until a frame past them turns it off
-// and never calls its `ended` itself: the typed end is the opening's own, once, or none in a theme whose
-// intro has none.
+// trill set with the board's own typing's, at the pace of whichever types, and the typed end where its
+// moment was crossed. While the opening's letters type the trill takes no `left_ms`, so it sounds until
+// a frame past them turns it off and never calls its `ended` itself: the typed end is the opening's
+// own, once, or none in a theme whose intro has none.
 function sounded(
-	trill: Pick<TypingSound, 'set' | 'typed'> | undefined,
+	trill: Pick<TypingSound, 'set' | 'typed' | 'pace'> | undefined,
 	sound: OpeningSound,
 	at: { last_ms: number | undefined; since_ms: number },
-	board: { is_on: boolean; left_ms: number },
+	board: BoardTyping,
 ): void {
 	if (trill === undefined) return
-	const left_ms = trill_left(sound, at.since_ms)
 
-	trill.set(board.is_on || left_ms > 0, timed_ms(left_ms, board.left_ms))
+	switched(trill, trill_left(sound, at.since_ms), board)
 	if (is_crossed(sound, at.last_ms, at.since_ms)) trill.typed?.()
 }
 
-// The trill's voice in `theme`: its row's typing WAV at its opening's letter pace
-// (joshuafolkken/kit#8365), read by the trill as it starts.
-function voice_of(theme: Theme): () => string | undefined {
+// The trill's voice in `theme`: its row's typing WAV at `letter_ms`, the pace of the place typing —
+// its opening's letter pace where none is given (joshuafolkken/kit#8365) — read by the trill as it
+// starts.
+function voice_of(theme: Theme, letter_ms?: number): () => string | undefined {
 	const { typing, intro } = run_board_theme_defs.THEME_DEFS[theme]
+	const pace = letter_ms ?? intro.letter_ms
 
-	return () => typing(intro.letter_ms)
+	return () => typing(pace)
 }
 
 const run_board_theme_sound = {
@@ -108,9 +139,10 @@ const run_board_theme_sound = {
 	is_crossed,
 	opening_sound_of,
 	sounded,
+	switched,
 	trill_left,
 	voice_of,
 }
 
 export { run_board_theme_sound }
-export type { OpeningSound, TrillSpan }
+export type { BoardTyping, OpeningSound, TrillSpan }

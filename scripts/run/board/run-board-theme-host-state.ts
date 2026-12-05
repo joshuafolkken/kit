@@ -98,7 +98,21 @@ function message_total(message: TimelineMessage, span: Span): number {
 	return message.ticks ?? total_of(message.text, span)
 }
 
-function unstarted(name: ChannelName, span: Span): Channel {
+type Aged = Pick<Channel, 'age' | 'lapse' | 'start' | 'start_tick' | 'tick' | 'time'>
+
+// A place's moment `start` read `time` ticks in: the tick it falls in, the whole ticks since it and the
+// share of the current one gone by, and the run's time and tick on the place's own ticks — the one
+// place an effect's age is worked out. A whole start keeps the run's time as it is, to the bit.
+function aged(start: number, time: number): Aged {
+	const start_tick = Math.floor(start)
+	const own_time = time - (start - start_tick)
+	const since = time - start
+	const age = Math.floor(since)
+
+	return { start, start_tick, age, lapse: since - age, time: own_time, tick: Math.floor(own_time) }
+}
+
+function unstarted(name: ChannelName, span: Span, time: number): Channel {
 	const index = -1
 
 	return {
@@ -108,7 +122,7 @@ function unstarted(name: ChannelName, span: Span): Channel {
 		length: 0,
 		total: 0,
 		cooled: FAR,
-		start: -FAR,
+		...aged(-FAR, time),
 		span,
 		text: '',
 		icon: undefined,
@@ -118,12 +132,12 @@ function unstarted(name: ChannelName, span: Span): Channel {
 
 type Typed = Pick<Channel, 'cooled' | 'is_typing' | 'length'>
 
-// How much of `total` letters started at `start` shows at `time` ticks, and the ticks since the last
-// showed (0 on the tick its boundary shows it, counting up from there).
-function typed_of(total: number, start: number, at: { time: number; letter_ms: number }): Typed {
-	const length = Math.min(total, letters_at(at.time - start, at.letter_ms))
+// How much of `total` letters started `age` whole ticks and `since` ticks ago shows, and the whole ticks
+// since the last showed (0 through the tick its boundary shows it, counting up from there).
+function typed_of(total: number, at: { since: number; age: number; letter_ms: number }): Typed {
+	const length = Math.min(total, letters_at(at.since, at.letter_ms))
 	const is_typing = length < total
-	const done = Math.floor(at.time) - start - typing_ticks(total, at.letter_ms) + 1
+	const done = at.age - typing_ticks(total, at.letter_ms) + 1
 
 	return { length, is_typing, cooled: is_typing ? 0 : Math.max(0, done) }
 }
@@ -131,30 +145,30 @@ function typed_of(total: number, start: number, at: { time: number; letter_ms: n
 // One place's typed state: which message, how much of it shows, and the ticks since it finished.
 function channel(name: ChannelName, messages: Array<TimelineMessage>, timing: Timing): Channel {
 	const { span, time, letter_ms = LETTER_MS } = timing
-	const index = messages.findLastIndex(({ start }) => Math.floor(time) >= start)
+	const index = messages.findLastIndex(({ start }) => time >= start)
 	const message = messages[index]
 
-	if (!message) return unstarted(name, span)
-	const { start, icon } = message
+	if (!message) return unstarted(name, span, time)
 	const total = message_total(message, span)
-	const { is_typing, length, cooled } = typed_of(total, start, { time, letter_ms })
+	const age = aged(message.start, time)
+	const since = time - message.start
+	const typed = typed_of(total, { since, age: age.age, letter_ms })
 
 	return {
 		name,
 		index,
-		is_typing,
-		length,
+		...typed,
 		total,
-		cooled,
-		start,
+		...age,
 		span,
 		text: message.text.slice(0, total),
-		icon,
+		icon: message.icon,
 		letter_ms,
 	}
 }
 
-// The ticks the messages have spent typing by `tick`.
+// The ticks the messages have spent typing by `tick` — a whole tick, the grid a count of busy ticks
+// keeps whatever moment a message started at.
 function typed_ticks(
 	messages: Array<TimelineMessage>,
 	span: Span,
@@ -166,7 +180,7 @@ function typed_ticks(
 	for (const message of messages) {
 		const ticks = typing_ticks(message_total(message, span), letter_ms)
 
-		sum += Math.max(0, Math.min(tick - message.start + 1, ticks))
+		sum += Math.max(0, Math.min(Math.floor(tick - message.start) + 1, ticks))
 	}
 
 	return sum
@@ -205,7 +219,7 @@ function active(typed: Channel, tail: number): boolean {
 	return typed.index >= 0 && (typed.is_typing || typed.cooled < tail)
 }
 
-type Summary = Pick<ThemeState, 'done' | 'last_start' | 'latest' | 'since'>
+type Summary = Pick<ThemeState, 'done' | 'last_age' | 'last_start' | 'latest' | 'since'>
 
 function summary_of(all: Array<Channel>, is_busy: boolean): Summary {
 	const ended = all
@@ -219,6 +233,7 @@ function summary_of(all: Array<Channel>, is_busy: boolean): Summary {
 		latest: ended[0]?.name,
 		since: is_busy ? 0 : Math.min(...all.map((each) => each.cooled)),
 		last_start: Math.max(...all.map((each) => each.start)),
+		last_age: Math.min(...all.map((each) => each.age)),
 		done,
 	}
 }

@@ -68,7 +68,7 @@ function metal_gear_area(codec: Codec, paint: Paint, now: Phase | undefined): vo
 
 // Whether an event plays: an alert phase, CAUTION too, or either screen up.
 function is_playing(state: ThemeState): boolean {
-	return phase_of(state, state.tick) !== undefined || is_contact(state) || is_talking(state)
+	return phase_of(state) !== undefined || is_contact(state) || is_talking(state)
 }
 
 // The alert overflows: every section below the area pulses red and the header shouts.
@@ -80,17 +80,17 @@ function alert_overflow(codec: Codec, paint: Paint, now: Phase | undefined): voi
 
 // The whole screen flashes as a notice starts and peaks; "!" and "?" blink beside their rows.
 function flashes(codec: Codec, paint: Paint): void {
-	const { grid, s, tick } = paint
+	const { grid, s } = paint
 
-	start_flash(grid, s, tick, START_FLASH)
+	start_flash(grid, s, START_FLASH)
 	peak_flash(grid, s, PEAK_FLASH)
-	mark(grid, s.notice, tick, codec.alert_mark)
-	mark(grid, s.row, tick, codec.query_mark)
+	mark(grid, s.notice, codec.alert_mark)
+	mark(grid, s.row, codec.query_mark)
 }
 
 function metal_gear(codec: Codec, paint: Paint): void {
 	const { grid, s, tick } = paint
-	const now = phase_of(s, tick)
+	const now = phase_of(s)
 
 	notice_trace(grid, s, TRACE_COLOR)
 	if (now) alert_wave(codec.layout, grid, now, tick + s.time - s.tick)
@@ -105,7 +105,7 @@ function metal_gear(codec: Codec, paint: Paint): void {
 function is_moving(codec: Codec, state: ThemeState): boolean {
 	const is_linking = is_contact(state) && state.row.is_typing
 
-	return phase_of(state, state.tick) !== undefined || is_linking || is_idle_sweeping(codec, state)
+	return phase_of(state) !== undefined || is_linking || is_idle_sweeping(codec, state)
 }
 
 // The codec's subtitles and the game's own text are written in mixed case; only its HUD labels
