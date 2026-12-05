@@ -10,7 +10,8 @@ import type { Write } from './board-smooth-replay'
 const { MIN_FRAME_MS } = run_board_frame_pace
 const ENCODER = new TextEncoder()
 const HASH_SHOWN = 16
-const JSON_INDENT = 2
+// A tab, as Prettier formats the repository's JSON, so a saved run committed as a record stays formatted.
+const JSON_INDENT = '\t'
 
 // One replay's figures.
 interface Figures {

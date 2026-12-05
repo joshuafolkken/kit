@@ -157,7 +157,7 @@ function frame_at(
 // step is past too: none then.
 function put_at(canvas: Cells, run: ThemeRun, built: Built, at_ms: number): Put {
 	const { frame, zero_ms } = frame_at(run, built, at_ms)
-	const styles = run_board_theme_host_cells.styles_of(frame, built.module, canvas)
+	const styles = run_board_theme_host_cells.styles_of(frame, built.module, canvas, run.is_smooth)
 
 	run_board_theme_canvas.put_frame(canvas, frame.grid, styles)
 	if (!run.is_smooth) return { is_moving: false, next_ms: Infinity }

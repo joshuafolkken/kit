@@ -1329,3 +1329,9 @@ pnpm josh board:smooth-check --against before.json                  # SAME or DI
 - Per theme × scene: on/off frames, bytes, frames closer than the frame time, and the boundaries where on differs from off (`--cells`: row, column, both contents).
 - `--against`: SAME, DIFF or NEW per mode. Exit 1 on a differing boundary or a smoothness-off DIFF; 2 on bad arguments.
 - Not measured: CPU or wall time (`josh board:bench`), the look.
+- The record: each scene's default run is kept as `--save` keeps it in `tools/board/golden/smooth-<scene>.json` and checked by `tools/board/board-smooth-golden-<scene>.test.ts` (unit tests). A failure names each theme × scene whose `off` or `on` is DIFF or NEW, or whose boundaries differ. The unit suite blanks `JOSH_BOARD_MAX_FPS`, so the record is the default ceiling's; a set ceiling makes `on` DIFF by design.
+- An intended motion change → record again in the same PR and commit `tools/board/golden/`:
+
+  ```bash
+  BOARD_GOLDEN_UPDATE=1 pnpm josh test:unit tools/board/board-smooth-golden
+  ```

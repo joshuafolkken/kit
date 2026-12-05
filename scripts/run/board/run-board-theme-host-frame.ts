@@ -60,7 +60,8 @@ const NAME_AT = { y: 0, x: 2, w: 14 }
 // The progress line's icon sits three cells before its words; a typed lane's newest three cells glow.
 const ICON_BACK = 3
 const TYPE_TAIL = 3
-// A wash's color is rounded to steps of six in each channel, so adjacent cells share it more often.
+// With smoothness off a wash's color is rounded to steps of six in each channel, so adjacent cells share
+// it more often; with it on, drawn as the theme gave it, so a slow change moves one level at a time.
 const WASH_STEP = 6
 const COLOR_MAX = 255
 // A role key is a role and at most one attribute ('body', 'rule:dim').
@@ -275,7 +276,8 @@ function wash_at(theme: ThemeModule, state: ThemeState, at: Point): string {
 	return theme.background?.(at.x, at.y, state.tick, state) ?? ''
 }
 
-// A wash as it is drawn: stepped, '' for none.
+// A wash as it is drawn with smoothness off: stepped, '' for none. With it on the wash is drawn as the
+// theme gave it (`run-board-theme-host-cells.ts` → `rewashed`).
 function washed(wash: string): string {
 	return wash ? stepped(wash) : ''
 }
