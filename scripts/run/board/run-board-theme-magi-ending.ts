@@ -132,13 +132,16 @@ function last_line(kit: MagiKit, grid: Grid, state: ThemeState): void {
 	})
 }
 
-// Power cut: two red flashes, the board dims, the panels go offline, then the bands close in.
-function shutdown(kit: MagiKit, grid: Grid, tick: number): void {
+// Power cut: two red flashes, the board dims, the panels go offline, then the bands close in a row a
+// side at a time, their march kept to the tick.
+function shutdown(kit: MagiKit, grid: Grid, state: ThemeState): void {
+	const { tick } = state
+
 	if (tick >= MAGI_END.dim) dimmed(grid, fg(DIM))
 	magi_power(kit, grid, tick)
 
 	if (tick >= MAGI_END.collapse) {
-		const share = (tick - MAGI_END.collapse + 1) / (MAGI_END.line - MAGI_END.collapse)
+		const share = (state.time - MAGI_END.collapse + 1) / (MAGI_END.line - MAGI_END.collapse)
 
 		collapse(kit, grid, Math.floor((1 - eased(share)) * (kit.api.layout.h / HALF)), tick)
 	}
@@ -167,12 +170,13 @@ function ending_draw(kit: MagiKit, grid: Grid, state: ThemeState): void {
 		return
 	}
 
-	shutdown(kit, grid, tick)
+	shutdown(kit, grid, state)
 }
 
-// Whether the last band draws in between ticks at `state`, the ending's own tick and time.
+// Whether the bands close in or the last band draws in between ticks at `state`, the ending's own
+// tick and time.
 function is_drawing_in(state: ThemeState): boolean {
-	return state.tick >= LINE_FROM && state.tick < MAGI_END.gone - 1
+	return state.tick >= MAGI_END.collapse && state.tick < MAGI_END.gone - 1
 }
 
 function magi_ending(kit: MagiKit): ThemePart {
