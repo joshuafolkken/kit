@@ -39,6 +39,8 @@ const NETWORK_PROGRAMS: ReadonlySet<string> = new Set([
 // The one route an agent checks a server it started on this machine (joshuafolkken/kit#9425): a GET in
 // kit's own process that refuses every other host, so it passes this row and the scratch rule alike.
 const LOCAL_HTTP_ROUTE = 'pnpm josh http:local'
+// Its socket counterpart for a served board (joshuafolkken/kit#9437): loopback only, sends only draw.
+const LOCAL_WS_ROUTE = 'pnpm josh ws:local'
 const LOCAL_URL =
 	/^['"]?(?:https?:\/\/)?(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:[/?#]\S*)?['"]?$/u
 
@@ -288,8 +290,9 @@ function is_egress(command: string): boolean {
 const EGRESS_REASON =
 	'⛔ egress: no network send, inline interpreter run, direct `gh` write, push without explicit ' +
 	'`origin`, or credential print. Use `pnpm josh` routes (scratch: `pnpm josh scratch:run <path>`, ' +
-	'no network); else ask the user to run it. An HTTP check of a server on this machine: ' +
-	`\`${LOCAL_HTTP_ROUTE} <url>\` (\`SECURITY.md\` → "Secrets"). ` +
+	'no network); else ask the user to run it. A server on this machine: ' +
+	`\`${LOCAL_HTTP_ROUTE} <url>\`; its board socket: \`${LOCAL_WS_ROUTE} <url>\` ` +
+	'(`SECURITY.md` → "Secrets"). ' +
 	'This rule fires on every occurrence.'
 
 const ROW = {
@@ -307,6 +310,6 @@ const ROW = {
 	},
 }
 
-const egress_guard = { EGRESS_REASON, LOCAL_HTTP_ROUTE, ROW, is_egress }
+const egress_guard = { EGRESS_REASON, LOCAL_HTTP_ROUTE, LOCAL_WS_ROUTE, ROW, is_egress }
 
 export { egress_guard }
