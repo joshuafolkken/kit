@@ -27,7 +27,7 @@ import { run_board_theme_sound, type OpeningSound } from './run-board-theme-soun
 // factory's precomputed tables) once per base and layout, not per frame.
 
 const { MIN_FRAME_MS } = run_board_frame_pace
-const { TICK_MS } = run_board_theme_host_state
+const { CLOCK_GRAIN_MS, TICK_MS } = run_board_theme_host_state
 const { drawn, part_drawn, part_of } = run_board_theme_host_frame
 const { end_part, factory_of, is_own_level, ticks_since, time_at, timeline_at } =
 	run_board_theme_run
@@ -167,24 +167,31 @@ function put_at(canvas: Cells, run: ThemeRun, built: Built, at_ms: number): Put 
 }
 
 // The next moving frame after the last, drawn at `last_ms`, before the change due at `change_ms`: the
-// frames between them as many as the board's ceiling fits, to the nearest, evenly spaced and counted
-// back from the change, so it lands on a frame of its own and no error adds up across them. The ceiling
-// alone sets the count — a tick in six at eight milliseconds, in three at sixteen, none in one as long
-// as it. To the nearest, not fewer: a wake a hair late leaves a hair less than whole frames, which
-// would drop one a tick; a step a hair short of the ceiling is held to it by the frame loop.
+// frames between them as many whole ceiling frames as fit, evenly spaced and counted back from the
+// change, so it lands on a frame of its own and no error adds up across them. The ceiling alone sets
+// the count — a tick in six at eight milliseconds, in three at sixteen, none in one as long as it. Never
+// more than fit: a frame spaced short of the ceiling is held to it by the frame loop, and the change
+// after it lands late — a short span between two steps, or a tick a ceiling's frames do not divide.
+// The last frame's moment is the one it was planned for, so the span carries only the clock's grain.
 function moving_step(change_ms: number, last_ms: number): number {
 	const span_ms = change_ms - last_ms
-	const frames = Math.round(span_ms / MIN_FRAME_MS)
+	const frames = Math.floor((span_ms + CLOCK_GRAIN_MS) / MIN_FRAME_MS)
 
 	if (frames <= 1) return change_ms
 
 	return change_ms - ((frames - 1) * span_ms) / frames
 }
 
-// The next change after `now_ms` in the run's time: the next tick, or the last frame's own next step
-// before it — a spinner's, a theme's period — so the step falls on its own moment, not the tick after.
-function next_change(run: ThemeRun, memo: Memo, now_ms: number): number {
-	return Math.min(run_board_theme_run.next_tick_ms(run, now_ms), memo.next_ms)
+// The next change after the last frame, drawn at `last_ms` in the run's time: the next tick, or the last
+// frame's own next step before it — a spinner's, a theme's period — so the step falls on its own moment,
+// not the tick after. A step the frame loop would draw less than a frame before the tick — due there, or
+// held there by the ceiling after the last frame — is left to the tick's frame, which shows it less than
+// a frame late: drawn on its own, it would hold the tick's frame past its boundary.
+function next_change(run: ThemeRun, memo: Memo, last_ms: number): number {
+	const tick_ms = run_board_theme_run.next_tick_ms(run, last_ms)
+	const drawn_ms = Math.max(memo.next_ms, last_ms + MIN_FRAME_MS)
+
+	return drawn_ms > tick_ms - MIN_FRAME_MS ? tick_ms : memo.next_ms
 }
 
 // The theme layer over `screen`'s base for the second `view` was laid out in, drawn `delay` behind the

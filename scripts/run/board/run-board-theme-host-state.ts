@@ -12,6 +12,8 @@ import type {
 // timeline of notices, progress lines and lanes added, the state of each typed place at a tick.
 
 const TICK_MS = 50
+// A microsecond: how near a moment a frame's time read off the clock counts as at it (`read_ms`).
+const CLOCK_GRAIN_MS = 0.001
 // A place with no message yet: finished this long ago, started this long before.
 const FAR = 9999
 // A NOTICE's effect builds for four seconds before it peaks, whatever the notice says: the same
@@ -184,10 +186,18 @@ function ms_of(time: number): number {
 	return Math.round(time * TICK_MS)
 }
 
+// `time` ticks in ms as a picture reads it: a frame woken for a moment is drawn at it, but its time,
+// read back off a clock counted from a far origin, can land a hair before it. Read within the clock's
+// grain of a moment, a frame is at it, whatever the moment's fraction of a millisecond — a period that
+// is no whole number of them, a moment an effect worked out.
+function read_ms(time: number): number {
+	return time * TICK_MS + CLOCK_GRAIN_MS
+}
+
 // The step of a period `period_ms` long that `time` ticks fall in, counted from the time's own zero: an
 // effect with a period of its own reads it, so each step lands on its own moment, not on a tick.
 function step_of(time: number, period_ms: number): number {
-	return Math.floor(ms_of(time) / period_ms)
+	return Math.floor(read_ms(time) / period_ms)
 }
 
 // The time in ticks the next step after `time`'s starts (`ThemeModule.next_change`).
@@ -196,6 +206,7 @@ function step_after(time: number, period_ms: number): number {
 }
 
 const run_board_theme_host_state = {
+	CLOCK_GRAIN_MS,
 	FAR,
 	GAP_TICKS,
 	LINGER,
@@ -211,6 +222,7 @@ const run_board_theme_host_state = {
 	finished,
 	held,
 	ms_of,
+	read_ms,
 	state_of,
 	step_after,
 	step_of,

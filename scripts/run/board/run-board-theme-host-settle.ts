@@ -57,12 +57,22 @@ function blended(colors: ThemeColors, since: number, base: string): string {
 	return `${fg(mixed(colors[ROLE], look.rgb, share))}${look.ink}`
 }
 
-// Only the cells still in the typing role: a theme's own drawing over them stays.
-function settle_progress(frame: Settle, colors: ThemeColors): void {
-	const { api, grid, state } = frame
+// Whether the progress line's color is on its way back at `state`: it moves between ticks, the blend
+// read on the continuous time.
+function is_settling(state: ThemeState): boolean {
 	const since = since_of(state.progress)
 
-	if (since === undefined) return
+	return since !== undefined && since < SETTLE_TICKS
+}
+
+// Only the cells still in the typing role: a theme's own drawing over them stays. The blend moves on the
+// continuous time, each tick's boundary at the tick's own.
+function settle_progress(frame: Settle, colors: ThemeColors): void {
+	const { api, grid, state } = frame
+	const cooled = since_of(state.progress)
+
+	if (cooled === undefined) return
+	const since = cooled + state.time - state.tick
 	const { y, x, end } = state.progress.span
 
 	for (let at = Math.max(0, x - ICON_LEAD); at < end; at++) {
@@ -73,6 +83,12 @@ function settle_progress(frame: Settle, colors: ThemeColors): void {
 	}
 }
 
-const run_board_theme_host_settle = { SETTLE_TICKS, look_of, settle_progress, since_of }
+const run_board_theme_host_settle = {
+	SETTLE_TICKS,
+	is_settling,
+	look_of,
+	settle_progress,
+	since_of,
+}
 
 export { run_board_theme_host_settle }

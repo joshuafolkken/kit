@@ -28,7 +28,7 @@ const { BOLD, DIM, ESC, bg, cell_at, code_points, fg, in_capitals, put, row_of, 
 	run_board_theme_host_grid
 const { TICK_MS, state_of, step_after, step_of } = run_board_theme_host_state
 const { plain_ending, plain_opening } = run_board_theme_host_parts
-const { settle_progress } = run_board_theme_host_settle
+const { is_settling, settle_progress } = run_board_theme_host_settle
 const { kept } = run_board_theme_style_memo
 const roles_of = run_board_theme_style_memo.owned_of<string>()
 const STEPPED = run_board_theme_style_memo.memo_of<string>()
@@ -311,7 +311,7 @@ function drawn(
 	return {
 		grid,
 		state,
-		is_moving: theme.moving?.(state) === true,
+		is_moving: theme.moving?.(state) === true || is_settling(state),
 		next_time: own_next(theme, api.layout, state),
 	}
 }
