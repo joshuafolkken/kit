@@ -18,7 +18,7 @@ import { run_board_theme_isac_pulse } from './run-board-theme-isac-pulse'
 
 const { notice_trace, peak_flash } = run_board_theme_host_flash
 const { put_level } = run_board_theme_host_grid
-const { rule_glint } = run_board_theme_draw
+const { glint_next, rule_glint } = run_board_theme_draw
 const { alert_area, is_alert, red_flip } = run_board_theme_isac_alert
 const { INKS, RGB, theme_colors, theme_notes } = run_board_theme_isac_data
 const { is_receiving, panel } = run_board_theme_isac_panel
@@ -70,6 +70,8 @@ function theme(api: ThemeApi): ThemeModule {
 			hud({ api, grid, s: state, tick })
 		},
 		playing: is_playing,
+		// The rules' glint steps a cell at a time, on its own moments.
+		next_change: (state) => glint_next(api.layout, state),
 	}
 }
 
