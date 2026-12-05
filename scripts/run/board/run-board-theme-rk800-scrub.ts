@@ -27,17 +27,19 @@ import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 const { PAIR, data_pane, put_in, share_of } = run_board_theme_draw
 const { TICK_MS } = run_board_theme_host_state
 const { RGB, STAMP, TIMELINE } = run_board_theme_rk800_data
-const { bold, ink, on } = run_board_theme_rk800_parts
+const { bold, ink, lapse, on } = run_board_theme_rk800_parts
 const { MOMENTS, STRETCHES, clue_times, fields_of, lead_ticks } = run_board_theme_rk800_clues
 
 // The scrub at a tick: the area's pane, the track's width and the head's cell on it; how far the
 // lane's typing has played (`share`, 0 to 1) over how many ticks (`span`); the lane's clues, the
 // shares each is read at and how many are; how many of the reconstruction's two clues are confirmed
-// and the ticks since the latest was.
+// and the ticks since the latest was; the share of the tick gone by at the moment drawn (`lapse`),
+// which the head and the bands of light move on.
 interface Scrub {
 	pane: Pane
 	width: number
 	head: number
+	lapse: number
 	is_rewinding: boolean
 	is_done: boolean
 	share: number
@@ -167,16 +169,17 @@ function reached_of(draw: ThemeDraw): Reached {
 
 // The scrub at the tick, its head where it stands at the moment drawn: it moves on every frame.
 function scrub_of(draw: ThemeDraw): Scrub {
-	const { row, time, tick } = draw.s
+	const { row } = draw.s
 	const pane = data_pane(draw)
 	const taken = TIMELINE.track_x + TIMELINE.box_w + TIMELINE.tail + PAIR
 	const width = Math.max(TIMELINE.min, pane.box.w - taken)
 	const reached = reached_of(draw)
 	const { share } = reached
 	const is_rewinding = row.is_typing && share >= MOMENTS.first && share < MOMENTS.back
-	const head = head_cell(play_share(row, time - tick), width)
+	const moment = lapse(draw.s)
+	const head = head_cell(play_share(row, moment), width)
 
-	return { ...reached, pane, width, head, is_rewinding, is_done: !row.is_typing }
+	return { ...reached, pane, width, head, lapse: moment, is_rewinding, is_done: !row.is_typing }
 }
 
 // The stretch cell `index` of the track lies on: 0 the first, 1 the second, -1 none.

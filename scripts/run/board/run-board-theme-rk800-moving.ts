@@ -1,6 +1,7 @@
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_rk800_after } from './run-board-theme-rk800-after'
+import { run_board_theme_rk800_light } from './run-board-theme-rk800-light'
 import { run_board_theme_rk800_scrub } from './run-board-theme-rk800-scrub'
 import { run_board_theme_rk800_stamp } from './run-board-theme-rk800-stamp'
 import { run_board_theme_rk800_wall } from './run-board-theme-rk800-wall'
@@ -11,7 +12,8 @@ import { run_board_theme_rk800_wall } from './run-board-theme-rk800-wall'
 
 const { PEAK_TICKS } = run_board_theme_host_state
 const { is_returning } = run_board_theme_rk800_after
-const { is_head_moving } = run_board_theme_rk800_scrub
+const { is_sweeping } = run_board_theme_rk800_light
+const { is_head_moving, played_of } = run_board_theme_rk800_scrub
 const { is_stamping } = run_board_theme_rk800_stamp
 const { wall_age } = run_board_theme_rk800_wall
 
@@ -20,9 +22,11 @@ function is_notice_moving(age: number): boolean {
 	return age >= PEAK_TICKS && is_returning(age - PEAK_TICKS)
 }
 
-// A ROW's reconstruction: the timeline's head plays or rewinds.
+// A ROW's reconstruction: the timeline's head plays or rewinds; the completion's light sweeps.
 function is_stamp_moving(state: ThemeState): boolean {
-	return is_head_moving(state)
+	const { row } = state
+
+	return is_head_moving(state) || is_sweeping({ ...played_of(row), is_done: !row.is_typing })
 }
 
 function moving(state: ThemeState): boolean {
