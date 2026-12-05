@@ -159,9 +159,9 @@ function departure_of(context: FluxContext, state: Pick<ThemeState, 'tick' | 'ti
 	return {
 		tick,
 		time,
-		notice: channel('notice', leaving, { span: notice, tick }),
-		progress: channel('progress', [], { span: progress, tick }),
-		row: channel('row', [], { span: row, tick }),
+		notice: channel('notice', leaving, { span: notice, time: tick }),
+		progress: channel('progress', [], { span: progress, time: tick }),
+		row: channel('row', [], { span: row, time: tick }),
 	}
 }
 

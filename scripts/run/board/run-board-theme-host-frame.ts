@@ -297,8 +297,8 @@ function drawn(
 	timeline: ThemeTimeline,
 	time: number,
 ): DrawnFrame {
-	const tick = Math.floor(time)
-	const state = { ...state_of(api.layout, timeline, tick), time }
+	const state = state_of(api.layout, timeline, time, theme.letter_ms)
+	const { tick } = state
 	const grid = grid_of(api, state)
 
 	board_name(grid, theme)

@@ -245,6 +245,6 @@ function nixie_opening(api: ThemeApi): ThemePart {
 	}
 }
 
-const run_board_theme_nixie_opening = { SG_OPEN, nixie_opening, settle_at, warm_glow }
+const run_board_theme_nixie_opening = { SG_OPEN, is_due, nixie_opening, settle_at, warm_glow }
 
 export { run_board_theme_nixie_opening }

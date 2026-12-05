@@ -7,10 +7,10 @@ import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
 // Demo mode's sound (joshuafolkken/kit#8917): the screen plays the demo's events, so the trill and the
 // typed end follow the demo's timeline — on while its NOTICE, PROGRESS or ROW text types, the typed end
 // once it types through — and the board's real events, which the screen does not show, sound nothing.
-// The demo's letters type one a tick, as the host types them (`run-board-theme-host-state.ts`). Out of
+// The letters type at the theme's pace, as the host types them (`run-board-theme-host-state.ts`). Out of
 // demo mode the trill follows the same three places on the timeline of the board's own events.
 
-const { TICK_MS, state_of } = run_board_theme_host_state
+const { state_of } = run_board_theme_host_state
 const { THEME_DEFS } = run_board_theme_defs
 const TYPED_CHANNELS = ['notice_text', 'progress', 'row'] as const
 const UNTRILLED_PROGRESS = ['notice_text', 'row'] as const
@@ -25,9 +25,12 @@ type Cue = ((name: CueName) => void) | undefined
 
 const SILENT: Typing = { is_on: false, left_ms: 0 }
 
-// The ticks the longest of `channels` still typing takes; 0 where none types.
-function left_ticks(channels: ReadonlyArray<Channel>): number {
-	const lefts = channels.filter((each) => each.is_typing).map((each) => each.total - each.length)
+// The ms the longest of `channels` still typing takes, each at its own letters' pace; 0 where none
+// types.
+function left_ms(channels: ReadonlyArray<Channel>): number {
+	const lefts = channels
+		.filter((each) => each.is_typing)
+		.map((each) => (each.total - each.length) * each.letter_ms)
 
 	return Math.max(0, ...lefts)
 }
@@ -44,14 +47,15 @@ function trilled_channels(run: ThemeRun): ReadonlyArray<(typeof TYPED_CHANNELS)[
 // board's events'; silent while a part plays — its own sound is the opening's
 // (`run-board-theme-sound.ts`) — or before a theme is built.
 function shown_typing(run: ThemeRun, at_ms: number): Typing {
-	const layout = run.built?.layout
+	const { built } = run
 
-	if (layout === undefined || run.part !== undefined) return SILENT
+	if (built === undefined || run.part !== undefined) return SILENT
 	const tick = run_board_theme_run.tick_at(run, at_ms)
-	const state = state_of(layout, run_board_theme_run.timeline_at(run, tick), tick)
-	const left = left_ticks(trilled_channels(run).map((name) => state[name]))
+	const timeline = run_board_theme_run.timeline_at(run, tick)
+	const state = state_of(built.layout, timeline, tick, built.module.letter_ms)
+	const left = left_ms(trilled_channels(run).map((name) => state[name]))
 
-	return { is_on: left > 0, left_ms: left * TICK_MS }
+	return { is_on: left > 0, left_ms: left }
 }
 
 // The demo timeline's typing at `at_ms`; silent out of demo mode.

@@ -67,6 +67,10 @@ interface ThemeEvent extends ThemeTimeline {
 
 type ChannelName = 'notice' | 'progress' | 'row'
 
+// The ms between letters an event kind's text types at, where a theme sets its own
+// (`run-board-theme-host-state.ts` → `LETTER_MS`, the default).
+type LetterPaces = Partial<Record<ChannelName, number>>
+
 // One place's typed state: which message, how much of it shows, and the ticks since it finished.
 interface Channel {
 	name: ChannelName
@@ -79,6 +83,8 @@ interface Channel {
 	span: Span
 	text: string
 	icon: string | undefined
+	// The ms between its letters.
+	letter_ms: number
 }
 
 // Everything an effect reads: the three channels, whether any types, the one that finished last.
@@ -211,6 +217,8 @@ interface ThemeModule {
 	opening?: ThemePart
 	ending?: ThemePart
 	lasts?: Partial<Record<EventKey, number>>
+	// The pace its events' text types at, where not the board's own (`LetterPaces`).
+	letter_ms?: LetterPaces
 }
 
 // How a digit or a number in three-row digits is drawn: its style, and the unlit segments' under it.
@@ -292,6 +300,7 @@ export type {
 	FinalCell,
 	FinalGrid,
 	Grid,
+	LetterPaces,
 	PartName,
 	PartTyping,
 	Point,

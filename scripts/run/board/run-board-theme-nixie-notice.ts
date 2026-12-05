@@ -146,13 +146,27 @@ function resettle_row(frame: NixieDraw, line: Line, open: number): void {
 	}
 }
 
+// Whether the afterglow settles back at `state`: its open share thins on between ticks.
+function is_settle_moving(state: ThemeState): boolean {
+	return is_afterglow(state.notice, SETTLE_TICKS)
+}
+
+// The share of the board still unsettled at `state`: on the continuous time, so the cells that settle
+// on one tick settle one at a time across the tick before it, each at its own moment, and on each tick
+// the share is the whole-tick one.
+function open_share(state: ThemeState): number {
+	const cooled = state.notice.cooled + state.time - state.tick
+
+	return SETTLE.open * (1 - cooled / SETTLE_TICKS)
+}
+
 // The afterglow of a NOTICE, first part: the shift leaves the board as digits, and cell by cell it
 // settles back into its own text, each cell at its own moment, the unsettled ones dim and rolling.
 function resettle(frame: NixieDraw): void {
 	const { grid, state, api } = frame
 
-	if (!is_afterglow(state.notice, SETTLE_TICKS)) return
-	const open = SETTLE.open * (1 - state.notice.cooled / SETTLE_TICKS)
+	if (!is_settle_moving(state)) return
+	const open = open_share(state)
 
 	for (const [y, row] of grid.entries()) {
 		if (!is_kept_row(api.layout, y)) resettle_row(frame, { row, y }, open)
@@ -227,6 +241,7 @@ const run_board_theme_nixie_notice = {
 	dissolve,
 	is_aftershock,
 	is_band_moving,
+	is_settle_moving,
 	next_y,
 	resettle,
 }

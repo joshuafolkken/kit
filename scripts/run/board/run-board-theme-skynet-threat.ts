@@ -1,7 +1,11 @@
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_skynet_data, type SkynetDraw } from './run-board-theme-skynet-data'
 import { run_board_theme_skynet_hud } from './run-board-theme-skynet-hud'
-import { run_board_theme_skynet_listing } from './run-board-theme-skynet-listing'
+import {
+	run_board_theme_skynet_listing,
+	type LineAt,
+	type ScrollView,
+} from './run-board-theme-skynet-listing'
 
 // The TERMINATOR theme's NOTICE screens (joshuafolkken/kit#8917), ported from the confirmed theme
 // demo: the threat assessment in the area, its overflow into the header, the response list after.
@@ -9,7 +13,8 @@ import { run_board_theme_skynet_listing } from './run-board-theme-skynet-listing
 const { block, cells_bar, centered, put } = run_board_theme_host_grid
 const { BLINK, CURSOR_PATH, INKS, LISTING, RESPONSES, area_rows_at } = run_board_theme_skynet_data
 const { data_reading, match_gauge, match_of, mode_of, sight } = run_board_theme_skynet_hud
-const { listing_column, race_columns, ticker_text } = run_board_theme_skynet_listing
+const { listing_column, race_columns, race_line, scroll_next, scrolled, ticker_text } =
+	run_board_theme_skynet_listing
 
 // The threat assessment's places, its meter and its salts.
 const THREAT = {
@@ -117,12 +122,23 @@ function threat_typing(draw: SkynetDraw): void {
 		columns: LISTING.race_columns,
 		width: LISTING.race_w,
 		rows: area_rows_at(LISTING.threat_rows, top),
-		step: s.busy_ticks,
-		offset: Math.floor(tick / LISTING.idle_pace),
+		line_of: (column) => scrolled(draw, race_line(column)),
 		salt: THREAT.salt,
 		salt_step: THREAT.salt_step,
 		is_racing: true,
 	})
+}
+
+// Once typed, a side listing's first line: column k passes k + 1 lines every six ticks.
+function side_line(column: number): LineAt {
+	return (_, tick) => Math.floor(tick / LISTING.notice_pace) * (column + 1)
+}
+
+// When a side listing next passes a line between ticks: the second's two lines pass one at a time.
+function after_next(view: ScrollView): number {
+	if (view.s.notice.is_typing) return Infinity
+
+	return Math.min(...LISTING.side_columns.map((_, column) => scroll_next(view, side_line(column))))
 }
 
 // Once typed: the listings slow either side of the response list.
@@ -131,8 +147,7 @@ function threat_after(draw: SkynetDraw): void {
 		columns: LISTING.side_columns,
 		width: LISTING.side_w,
 		rows: area_rows_at(LISTING.threat_rows, draw.api.layout.area_top),
-		step: Math.floor(draw.tick / LISTING.notice_pace),
-		offset: 0,
+		line_of: (column) => scrolled(draw, side_line(column)),
 		salt: THREAT.salt,
 		salt_step: THREAT.salt_step,
 		is_racing: false,
@@ -159,11 +174,12 @@ function threat_screen(draw: SkynetDraw): void {
 	threat_after(draw)
 }
 
-// A ticker of the listing along the header's gauge row.
-function header_ticker({ api, grid, s }: SkynetDraw): void {
+// A ticker of the listing along the header's gauge row: two characters a typing tick, one at a time.
+function header_ticker(draw: SkynetDraw): void {
+	const { api, grid, s } = draw
 	const { head_top } = api.layout
 	const text = ticker_text(Math.floor(s.busy_ticks / OVERFLOW.ticker_every))
-	const from = (s.busy_ticks * OVERFLOW.ticker_pace) % text.length
+	const from = scrolled(draw, (busy) => busy * OVERFLOW.ticker_pace) % text.length
 
 	put(grid, { y: 0, x: head_top.x }, `${text}${text}`.slice(from, from + head_top.w), INKS.PINK)
 }
@@ -179,7 +195,7 @@ function threat_header(draw: SkynetDraw): void {
 		x: OVERFLOW.listing_x,
 		width: LISTING.side_w,
 		rows: LISTING.head_rows,
-		from: s.busy_ticks * OVERFLOW.lead + Math.floor(tick / LISTING.idle_pace),
+		from: scrolled(draw, (busy, at) => busy * OVERFLOW.lead + Math.floor(at / LISTING.idle_pace)),
 		salt: OVERFLOW.salt,
 		is_racing: s.busy,
 	})
@@ -193,6 +209,12 @@ function threat_header(draw: SkynetDraw): void {
 	header_ticker(draw)
 }
 
-const run_board_theme_skynet_threat = { cursor_of, response_list, threat_header, threat_screen }
+const run_board_theme_skynet_threat = {
+	after_next,
+	cursor_of,
+	response_list,
+	threat_header,
+	threat_screen,
+}
 
 export { run_board_theme_skynet_threat }
