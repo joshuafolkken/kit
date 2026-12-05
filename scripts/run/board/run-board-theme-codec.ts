@@ -32,7 +32,7 @@ const { alert_header, alert_pulse, alert_screen, alert_wave, phase_of } =
 	run_board_theme_codec_alert
 const { codec_screen } = run_board_theme_codec_talk
 const { contact_screen } = run_board_theme_codec_field
-const { idle_panel, idle_sweep, mark } = run_board_theme_codec_panel
+const { idle_panel, idle_sweep, is_idle_sweeping, mark } = run_board_theme_codec_panel
 const { ending_of } = run_board_theme_codec_ending
 const { opening_of } = run_board_theme_codec_opening
 
@@ -93,7 +93,7 @@ function metal_gear(codec: Codec, paint: Paint): void {
 	const now = phase_of(s, tick)
 
 	notice_trace(grid, s, TRACE_COLOR)
-	if (now) alert_wave(codec.layout, grid, now, tick)
+	if (now) alert_wave(codec.layout, grid, now, tick + s.time - s.tick)
 	metal_gear_area(codec, paint, now)
 	idle_sweep(codec, paint)
 	alert_overflow(codec, paint, now)
@@ -118,6 +118,8 @@ function theme(api: ThemeApi): ThemeModule {
 			metal_gear(codec, { grid, s: state, tick })
 		},
 		playing: is_playing,
+		// An alert phase's wave (and EVASION's guards with it) and the idle sweep move between ticks.
+		moving: (state) => phase_of(state, state.tick) !== undefined || is_idle_sweeping(codec, state),
 	}
 }
 
