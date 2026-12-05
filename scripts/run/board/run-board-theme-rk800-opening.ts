@@ -18,7 +18,8 @@ const { hash } = run_board_theme_host_hash
 const { PAIR, screen_pane, share_of } = run_board_theme_draw
 const { MENU, MODEL, OPEN, REVEAL, RGB, TRIANGLE } = run_board_theme_rk800_data
 const { TILE, bar_style, entrance, lane_labels } = run_board_theme_rk800_menu
-const { bold, card_of, ink, lay_date, mix, on, ring, ring_glyph } = run_board_theme_rk800_parts
+const { bold, card_of, ink, lapse, lay_date, mix, on, ring, ring_glyph } =
+	run_board_theme_rk800_parts
 
 // The chapter card's rows under its tile: the title's and the date's.
 const CARD_ROWS = { title: 3, date: 4 }
@@ -165,14 +166,20 @@ function chapter_card(draw: ThemeDraw, at: Point, shown: number): void {
 	on_ice(grid, { y: y + CARD_ROWS.date, x: x + name.length + PAIR }, '·', faded(RGB.steel, shown))
 }
 
-// Between the menu and the reveal: the menu slides away to the left, then the chapter card fades in.
+// Whether the menu slides away through the opening's `tick`.
+function is_sliding(tick: number): boolean {
+	return tick >= OPEN.chapter_from && tick < OPEN.chapter_from + OPEN.slide
+}
+
+// Between the menu and the reveal: the menu slides away to the left, on every frame, then the
+// chapter card fades in.
 function chapter_screen(draw: ThemeDraw): void {
 	const { api, grid, tick } = draw
 	const { w, h } = api.layout
 	const since = tick - OPEN.chapter_from
 	const middle = Math.max(MENU.margin + MENU.left, Math.floor(w / PAIR))
 	const top = Math.max(1, Math.floor(h * MENU.top))
-	const slid = middle - since * Math.ceil(w / OPEN.slide)
+	const slid = Math.round(middle - (since + lapse(draw.s)) * Math.ceil(w / OPEN.slide))
 
 	ice(grid, 1)
 
@@ -230,6 +237,11 @@ function opening_draw(draw: ThemeDraw): void {
 	else date_screen(draw)
 }
 
+// Whether the opening moves between ticks at its `tick`: the menu slides away.
+function is_moving(tick: number): boolean {
+	return is_sliding(tick)
+}
+
 function opening_of(api: ThemeApi): ThemePart {
 	return {
 		ticks: OPEN.reveal_from + OPEN.reveal_ticks,
@@ -237,6 +249,7 @@ function opening_of(api: ThemeApi): ThemePart {
 		draw: (grid, tick, state) => {
 			opening_draw({ api, grid, s: state, tick })
 		},
+		moving: (state) => is_moving(state.tick),
 	}
 }
 
