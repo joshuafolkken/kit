@@ -1,5 +1,6 @@
 import { run_board_theme_draw, type Pane, type ThemeDraw } from './run-board-theme-draw'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { Point, ThemeApi, ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 
@@ -8,6 +9,7 @@ import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 // the triangle.
 
 const { BOLD, bg, code_points, fg, mixed, pick } = run_board_theme_host_grid
+const { TICK_MS, letters_at } = run_board_theme_host_state
 const { PAIR, clamped, panel_pane, put_in } = run_board_theme_draw
 const { BAR, CARD, FACE, MONTHS, ORDINALS, ORNAMENT, PANEL, PLATE, RGB, RING, TRIANGLE } =
 	run_board_theme_rk800_data
@@ -148,10 +150,11 @@ function card_of(api: ThemeApi): DateCard | undefined {
 	}
 }
 
-// The letters `ticks` (with their fraction) of typing at `pace` letters a tick show: one at a time,
-// each as its share of the tick comes, so on each tick as many as `ticks * pace`.
+// The letters `ticks` (with their fraction) of typing at `pace` letters a tick show (none at once,
+// `letters_at`): one at a time, each as its share of the tick comes, so on each tick as many as
+// `ticks * pace`.
 function typed_at(ticks: number, pace: number): number {
-	return Math.floor(ticks * pace)
+	return letters_at(ticks, TICK_MS / pace, 0)
 }
 
 // The letters the card takes to type, the gaps between its parts counted.

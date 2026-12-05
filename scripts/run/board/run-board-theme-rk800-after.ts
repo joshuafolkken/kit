@@ -93,7 +93,9 @@ const OBJECTIVE_LETTERS = Math.max(
 
 // Whether the objective types through the tick `since` ticks after the peak.
 function is_objective_typing(since: number): boolean {
-	return is_objective_shown(since) && (since - OBJECTIVE.from) * OBJECTIVE.pace < OBJECTIVE_LETTERS
+	const typed = typed_at(since - OBJECTIVE.from, OBJECTIVE.pace)
+
+	return is_objective_shown(since) && typed < OBJECTIVE_LETTERS
 }
 
 // The objective over the data left of the panel: a thin line, a bold line, a blue chip beside them;

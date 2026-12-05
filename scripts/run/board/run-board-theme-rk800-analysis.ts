@@ -19,7 +19,7 @@ import { run_board_theme_rk800_parts, type Stage } from './run-board-theme-rk800
 
 const { repeated, restyle } = run_board_theme_host_grid
 const { hash } = run_board_theme_host_hash
-const { active, finished } = run_board_theme_host_state
+const { LETTER_MS, active, finished, letters_at } = run_board_theme_host_state
 const { PAIR, clear_pane, data_pane, put_in, share_of, typed_share } = run_board_theme_draw
 const { ANALYSIS, PANEL, RGB, SCAN_MODE } = run_board_theme_rk800_data
 // The subject line's places: where its text starts, and the cells its chip and margins take.
@@ -83,7 +83,7 @@ function is_marker_sliding(since: number): boolean {
 // word's end on every frame, where it stays.
 function finish_prompt(stage: Stage, since: number, gone: number): void {
 	const { pane, right } = stage
-	const typed = FINISH.word.slice(0, Math.max(0, since))
+	const typed = FINISH.word.slice(0, letters_at(since + gone, LETTER_MS, 0))
 	const from = right - FINISH.marker_back
 	const slid = share_of(since + gone, FINISH.word.length, FINISH.slide)
 	const to = FINISH.word_x + FINISH.word.length + 1

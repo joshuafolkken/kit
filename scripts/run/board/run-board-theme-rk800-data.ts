@@ -216,10 +216,10 @@ const STRESS = { calm: 5, step: 20, base: 10, full: 99 }
 
 // OPENING: the date card on black, the ice-white menu, the light bars lifting off the board.
 const OPEN = {
-	// The card's letters as the opening's sound counts them, two a tick.
+	// The card's letters, two a tick: the picture types them and the opening's sound counts them at
+	// this one pace.
 	line: 'NOV 27TH  AM 11:17',
 	letter_ms: 25,
-	per_tick: 2,
 	card_x: 2,
 	card_up: 3,
 	ring_back: 4,

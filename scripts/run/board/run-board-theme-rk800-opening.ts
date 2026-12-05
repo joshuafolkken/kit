@@ -1,6 +1,7 @@
 import { run_board_theme_draw, type ThemeDraw } from './run-board-theme-draw'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_hash } from './run-board-theme-host-hash'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { Cell, Grid, Point, ThemeApi, ThemePart } from './run-board-theme-host-types'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_menu } from './run-board-theme-rk800-menu'
@@ -18,8 +19,9 @@ const { hash } = run_board_theme_host_hash
 const { PAIR, screen_pane, share_of } = run_board_theme_draw
 const { MENU, MODEL, OPEN, REVEAL, RGB, TRIANGLE } = run_board_theme_rk800_data
 const { TILE, bar_style, entrance, is_entering, lane_labels } = run_board_theme_rk800_menu
-const { bold, card_of, date_letters, ink, lapse, lay_date, mix, on, ring, ring_glyph, typed_at } =
+const { bold, card_of, date_letters, ink, lapse, lay_date, mix, on, ring, ring_glyph } =
 	run_board_theme_rk800_parts
+const { letters_at } = run_board_theme_host_state
 
 // The chapter card's rows under its tile: the title's and the date's.
 const CARD_ROWS = { title: 3, date: 4 }
@@ -231,7 +233,7 @@ function date_screen(draw: ThemeDraw): void {
 	const at = { x: OPEN.card_x, y: Math.max(0, h - OPEN.card_up) }
 
 	api.blank_screen(grid)
-	if (card) lay_date(pane, at, card, typed_at(tick + lapse(draw.s), OPEN.per_tick))
+	if (card) lay_date(pane, at, card, letters_at(tick + lapse(draw.s), OPEN.letter_ms, 0))
 	ring(pane, { x: w - OPEN.ring_back, y: 1 }, tick, RGB.blue)
 }
 
@@ -247,8 +249,9 @@ function opening_draw(draw: ThemeDraw): void {
 // Whether the date card types through the opening's `tick`.
 function is_dating(api: ThemeApi, tick: number): boolean {
 	const card = card_of(api)
+	const is_short = card !== undefined && letters_at(tick, OPEN.letter_ms, 0) < date_letters(card)
 
-	return tick < OPEN.menu_from && card !== undefined && tick * OPEN.per_tick < date_letters(card)
+	return tick < OPEN.menu_from && is_short
 }
 
 // Whether the menu screen's colours fade through the opening's `tick`: the ice comes up, the menu
