@@ -229,7 +229,8 @@ function seen_samples(typing: Typing, redraw: Redraw): Typing {
 }
 
 // The rows this frame types where the board types them — a themed board, whose theme layer types them
-// (joshuafolkken/kit#8917); a frame before the plan is read is no base — the rows the plan brings were
+// (joshuafolkken/kit#8917), and one in no theme while it moves smoothly, whose typing layer does
+// (`run-board-layer-typing.ts`); a frame before the plan is read is no base — the rows the plan brings were
 // already there — so the frame the plan arrives on is the first base. What counts as known is
 // `run_board_row_sections.known_of`'s, over the notes the frame was drawn from; the lines a saved plan's
 // frame draws faint type over it on the frame the live plan lands on (joshuafolkken/kit#8457).
@@ -290,7 +291,8 @@ function laid_of(display: BoardDisplay, state: BoardState, redraw: Redraw): Laid
 
 // The assembled frame drawn, its cue sounded through `cue` where the board passes one — before the
 // frame is written, so the notice shows on the frame it sounds on. Every row is written whole: a themed
-// board's theme layer types the rows typing (joshuafolkken/kit#8917), and the level it shows where its
+// board's theme layer types the rows typing (joshuafolkken/kit#8917), a smooth one in no theme its typing
+// layer, and the level it shows where its
 // theme shows its own is the header's.
 function draw_display(state: BoardState, display: BoardDisplay, given: Redraw): BoardState {
 	if (display.cue !== undefined) given.ports.cue?.(display.cue)
