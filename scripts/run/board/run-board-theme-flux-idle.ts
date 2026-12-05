@@ -10,7 +10,7 @@ import { run_board_theme_flux_motion, type Motion } from './run-board-theme-flux
 import { run_board_theme_flux_paint } from './run-board-theme-flux-paint'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import type { Grid, Point } from './run-board-theme-host-types'
+import type { Grid, Point, ThemeState } from './run-board-theme-host-types'
 
 // The BTTF theme's whole-screen touches (joshuafolkken/kit#8917): the rule gauge that mirrors the
 // speed on every section rule, the shimmer passing down the board, and idle's residual crackle.
@@ -20,8 +20,8 @@ const { bolt_of, draw_bolt } = run_board_theme_flux_bolts
 const { GAUGE_LAMPS, is_kept } = run_board_theme_flux_context
 const { BANDS, ICE, WHITE, numbers_of } = run_board_theme_flux_data
 const { SPRING } = run_board_theme_flux_gauge
-const { ROW_FALL, TOP_SPEED } = run_board_theme_flux_motion
-const { chance, is_blank, mix, paint, recolor } = run_board_theme_flux_paint
+const { ROW_FALL, TOP_SPEED, lapse_of, motion_of } = run_board_theme_flux_motion
+const { between, chance, is_blank, mix, paint, recolor } = run_board_theme_flux_paint
 const { cell_at, is_rule, set_cell } = run_board_theme_host_grid
 const { NOTICE_END, active } = run_board_theme_host_state
 
@@ -151,6 +151,24 @@ function rule_lit(context: FluxContext, motion: Motion, tick: number): number {
 	return cells_of_lamps(context, Math.min(top, Math.max(0, lamps)))
 }
 
+// The lit end `lapse` into the tick: the tick's own cells on the tick, as before, going on cell by
+// cell to the next tick's between ticks, so a step of a lamp or more fills the tick before it.
+function rule_reach(context: FluxContext, motion: Motion, tick: number, lapse: number): number {
+	const from = rule_lit(context, motion, tick)
+
+	if (lapse === 0) return from
+
+	return Math.round(between(from, rule_lit(context, motion, tick + 1), lapse))
+}
+
+// Whether the rule gauge drawn at `state` moves between ticks: while its lit end steps to the next
+// tick's.
+function is_rule_moving(context: FluxContext, state: ThemeState): boolean {
+	const motion = motion_of(state)
+
+	return rule_lit(context, motion, state.tick) !== rule_lit(context, motion, state.tick + 1)
+}
+
 function rule_band(context: FluxContext, x: number): Rgb {
 	if (x < context.green_end) return BANDS.green.color
 
@@ -172,8 +190,9 @@ function rule_row(context: FluxContext, grid: Grid, y: number, lit: number): voi
 	}
 }
 
-function rule_gauge(context: FluxContext, grid: Grid, motion: Motion, tick: number): void {
-	const lit = rule_lit(context, motion, tick)
+function rule_gauge(context: FluxContext, grid: Grid, moment: Moment): void {
+	const { state, motion, tick } = moment
+	const lit = rule_reach(context, motion, tick, lapse_of(state))
 
 	for (const y of context.rule_rows) rule_row(context, grid, y, lit)
 }
@@ -199,9 +218,9 @@ function shimmer(context: FluxContext, grid: Grid, tick: number): void {
 // The NOTICE stops the shimmer (its bolts, flash and thaw recolor everything), as does ROW (it would
 // blur the row's own ice-white bursts); the crackle is idle only (stray bolts would read as the event's).
 function under_event_touches(context: FluxContext, grid: Grid, moment: Moment): void {
-	const { state, motion, tick } = moment
+	const { state, tick } = moment
 
-	rule_gauge(context, grid, motion, tick)
+	rule_gauge(context, grid, moment)
 	if (active(state.notice, NOTICE_END) || active(state.row, ROW_FALL)) return
 	shimmer(context, grid, tick)
 }
@@ -216,7 +235,9 @@ function idle_touches(context: FluxContext, grid: Grid, moment: Moment): void {
 const run_board_theme_flux_idle = {
 	crackle,
 	idle_touches,
+	is_rule_moving,
 	rule_lit,
+	rule_reach,
 	shimmer,
 	under_event_touches,
 }
