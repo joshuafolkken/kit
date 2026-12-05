@@ -50,6 +50,10 @@ interface TypingSound {
 	wait_part?: ((name: 'opening' | 'ending', ms: number) => Promise<unknown> | undefined) | undefined
 	// The trill sounded in the voice `file` gives from here on (joshuafolkken/kit#8917).
 	revoice?: ((file: () => string | undefined) => void) | undefined
+	// The trill clicked at `letter_ms` a letter from here on — the pace of the place typing, the
+	// shown theme's own line's (its intro's) where none is given: its voice is put in at that pace
+	// as the pace changes (`run-board-live-sound.ts` → `trill_of`).
+	pace?: ((letter_ms: number | undefined) => void) | undefined
 	// joshuafolkken/kit#9087: the event and part sounds a frame ranked started, after its typing.
 	flush?: (() => void) | undefined
 	// An event's or a part's sound rendered ahead, before the frame that starts it is written.
