@@ -167,7 +167,10 @@ describe('parallel no-filing producers', () => {
 	// 2026-12-05: producers on one branch misread a request, crossed files and loaded the CPU.
 	it.each([
 		'依頼の指すもの（どの部品・どの値か）が一つに決まらない → 作る前に `investigator` にコードから候補を挙げさせ',
-		'同時に動かす `producer` の数は利用者が決める。複数を同時に渡す前に数を返信で示し、利用者が示した上限を守る',
+		'同時に動かす `producer` の数は利用者が決める',
+		// 2026-12-05 (F26): the user set the default to six.
+		'セッションで示されていない → 同時に 6 体まで。利用者が示した上限はこれに代わる',
+		'複数を同時に渡す前に数を返信で示し、上限を守る',
 		'その `producer` が持つファイルとほかが持つファイル、ブランチが動いたら `git merge wip/<name>` で取り込むこと',
 		'共有ファイルに触る前に止めて報告すること、マシンを共有していること',
 		'その場でそのファイルの持ち主の `producer`（いなければ新しい 1 体）に渡し、返信でそう示す',
