@@ -100,6 +100,14 @@ function metal_gear(codec: Codec, paint: Paint): void {
 	flashes(codec, paint)
 }
 
+// Whether the board moves between ticks at `state`: an alert phase's wave (and EVASION's guards with
+// it), the link's bar while the new lane's row types, the idle sweep.
+function is_moving(codec: Codec, state: ThemeState): boolean {
+	const is_linking = is_contact(state) && state.row.is_typing
+
+	return phase_of(state, state.tick) !== undefined || is_linking || is_idle_sweeping(codec, state)
+}
+
 // The codec's subtitles and the game's own text are written in mixed case; only its HUD labels
 // (ALERT, LIFE, PTT) are capitals, and those are this theme's own drawings.
 function theme(api: ThemeApi): ThemeModule {
@@ -118,8 +126,7 @@ function theme(api: ThemeApi): ThemeModule {
 			metal_gear(codec, { grid, s: state, tick })
 		},
 		playing: is_playing,
-		// An alert phase's wave (and EVASION's guards with it) and the idle sweep move between ticks.
-		moving: (state) => phase_of(state, state.tick) !== undefined || is_idle_sweeping(codec, state),
+		moving: (state) => is_moving(codec, state),
 	}
 }
 

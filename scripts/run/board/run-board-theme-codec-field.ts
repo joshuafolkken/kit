@@ -4,7 +4,7 @@ import { run_board_theme_codec_data } from './run-board-theme-codec-data'
 import { run_board_theme_codec_radar } from './run-board-theme-codec-radar'
 import { run_board_theme_host_fonts } from './run-board-theme-host-fonts'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
-import type { Grid } from './run-board-theme-host-types'
+import type { Channel, Grid } from './run-board-theme-host-types'
 
 // The codec theme's field display (joshuafolkken/kit#8917), ported from the confirmed theme demo:
 // ROW takes the area — LIFE and two equipment boxes on the left, the mission log typing in the
@@ -104,11 +104,19 @@ function lane_secured(codec: Codec, grid: Grid, tick: number): void {
 	put(grid, { y: codec.layout.area_end, x: LOG.x }, ' LANE SECURED ', style)
 }
 
+// The bar's share of the link `lapse` into the tick: it runs on a cell at a time toward the next
+// letter's share while the row types.
+function link_fill(row: Channel, lapse: number): number {
+	if (!row.total) return 0
+
+	return Math.min(row.total, row.length + (row.is_typing ? lapse : 0)) / row.total
+}
+
 // The link's progress: how much of the new lane's row has typed.
 function link_bar(codec: Codec, paint: Paint, width: number): void {
 	const { grid, s, tick } = paint
 	const link = s.row.total ? s.row.length / s.row.total : 0
-	const cells = Math.round(link * (width - LINK.trim))
+	const cells = Math.round(link_fill(s.row, s.time - s.tick) * (width - LINK.trim))
 	const percent = String(Math.round(link * LINK.percent)).padStart(LINK.digits)
 	const bar = `${cells_bar(cells, width - LINK.trim)} ${percent}%`
 	const is_secured = link >= 1
