@@ -202,23 +202,41 @@ function chapter_screen(draw: ThemeDraw): void {
 	on_ice(grid, { y: 1, x: w - OPEN.ring_back }, ring_glyph(tick), bold(RGB.steel))
 }
 
-// A cell `since` ticks after its light bar lifts: ice before, a white flash as it shows, then itself.
-function revealed(cell: Cell, x: number, since: number): Cell {
-	if (since < 0) return [' ', bg(ice_at(x, 1))]
+// The light bars as each column has them, whatever the moment: how much later than the first its bar
+// lifts, and the ice cell it shows until then. Both depend on the column alone, so they are worked out
+// once a theme, a column at a time as the rows reach it; every row of a column shares its ice cell,
+// which no one changes in place (a grid is drawn afresh each frame and only read once drawn).
+interface Bars {
+	delays: Array<number>
+	covered: Array<Cell>
+}
+
+// The bars' tables reaching `width` columns.
+function widened(bars: Bars, width: number): void {
+	for (let x = bars.covered.length; x < width; x++) {
+		bars.delays.push(hash(Math.floor(x / REVEAL.column), REVEAL.salt, REVEAL.salt) * REVEAL.spread)
+		bars.covered.push([' ', bg(ice_at(x, 1))])
+	}
+}
+
+// The cell at column `x` `since` ticks after its light bar lifts: ice before, a white flash as it
+// shows, then itself.
+function revealed(bars: Bars, cell: Cell, x: number, since: number): Cell {
+	if (since < 0) return bars.covered[x] ?? cell
 
 	return since < REVEAL.flash ? [cell[0], on(RGB.ink, RGB.ice_bright)] : cell
 }
 
 // The light bars lift, each a few columns wide at a moment of its own, the lower rows a little later;
 // `elapsed` runs on through the tick, so a bar's edge falls a row at a time.
-function reveal(grid: Grid, elapsed: number): void {
+function reveal(grid: Grid, elapsed: number, bars: Bars): void {
 	for (const [y, row] of grid.entries()) {
 		const rise = Math.min(REVEAL.rise_max, y * REVEAL.rise)
 
-		for (const [x, cell] of row.entries()) {
-			const bar = hash(Math.floor(x / REVEAL.column), REVEAL.salt, REVEAL.salt)
+		widened(bars, row.length)
 
-			row[x] = revealed(cell, x, elapsed - REVEAL.lead - bar * REVEAL.spread - rise)
+		for (const [x, cell] of row.entries()) {
+			row[x] = revealed(bars, cell, x, elapsed - REVEAL.lead - (bars.delays[x] ?? 0) - rise)
 		}
 	}
 }
@@ -237,10 +255,10 @@ function date_screen(draw: ThemeDraw): void {
 	ring(pane, { x: w - OPEN.ring_back, y: 1 }, tick, RGB.blue)
 }
 
-function opening_draw(draw: ThemeDraw): void {
+function opening_draw(draw: ThemeDraw, bars: Bars): void {
 	const { grid, tick } = draw
 
-	if (tick >= OPEN.reveal_from) reveal(grid, tick + lapse(draw.s) - OPEN.reveal_from)
+	if (tick >= OPEN.reveal_from) reveal(grid, tick + lapse(draw.s) - OPEN.reveal_from, bars)
 	else if (tick >= OPEN.chapter_from) chapter_screen(draw)
 	else if (tick >= OPEN.menu_from) menu_screen(draw)
 	else date_screen(draw)
@@ -293,11 +311,13 @@ function is_moving(api: ThemeApi, tick: number): boolean {
 }
 
 function opening_of(api: ThemeApi): ThemePart {
+	const bars: Bars = { delays: [], covered: [] }
+
 	return {
 		ticks: OPEN.reveal_from + OPEN.reveal_ticks,
 		note: 'the date card types on black · the ice-white menu, its plate on CONTINUE · the light panels lift off the board',
 		draw: (grid, tick, state) => {
-			opening_draw({ api, grid, s: state, tick })
+			opening_draw({ api, grid, s: state, tick }, bars)
 		},
 		moving: (state) => is_moving(api, state.tick),
 	}
