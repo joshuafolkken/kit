@@ -192,7 +192,7 @@ function theme(api: ThemeApi): ThemeModule {
 			rk800({ api, grid, s: state, tick })
 		},
 		playing: is_playing,
-		moving: run_board_theme_rk800_moving.moving,
+		moving: run_board_theme_rk800_moving.moving_of(api),
 	}
 }
 

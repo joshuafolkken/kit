@@ -1,7 +1,10 @@
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import type { ThemeState } from './run-board-theme-host-types'
+import type { ThemeApi, ThemeLayout, ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_rk800_after } from './run-board-theme-rk800-after'
+import { run_board_theme_rk800_analysis } from './run-board-theme-rk800-analysis'
+import { run_board_theme_rk800_idle } from './run-board-theme-rk800-idle'
 import { run_board_theme_rk800_light } from './run-board-theme-rk800-light'
+import { run_board_theme_rk800_rules } from './run-board-theme-rk800-rules'
 import { run_board_theme_rk800_scrub } from './run-board-theme-rk800-scrub'
 import { run_board_theme_rk800_stamp } from './run-board-theme-rk800-stamp'
 import { run_board_theme_rk800_wall } from './run-board-theme-rk800-wall'
@@ -10,8 +13,17 @@ import { run_board_theme_rk800_wall } from './run-board-theme-rk800-wall'
 // `run-board-theme-rk800.ts` draws it by: true exactly while one of its effects that reads the
 // moment's share of the tick moves, so the idle board takes a frame a tick.
 
+// What the predicate reads of the board: its layout and how many section rules it has.
+interface Board {
+	layout: ThemeLayout
+	rules: number
+}
+
 const { PEAK_TICKS } = run_board_theme_host_state
 const { is_returning } = run_board_theme_rk800_after
+const { is_analyzing } = run_board_theme_rk800_analysis
+const { is_glinting } = run_board_theme_rk800_idle
+const { is_rule_row, is_running } = run_board_theme_rk800_rules
 const { is_sweeping } = run_board_theme_rk800_light
 const { is_head_moving, played_of } = run_board_theme_rk800_scrub
 const { is_stamping } = run_board_theme_rk800_stamp
@@ -29,14 +41,45 @@ function is_stamp_moving(state: ThemeState): boolean {
 	return is_head_moving(state) || is_sweeping({ ...played_of(row), is_done: !row.is_typing })
 }
 
-function moving(state: ThemeState): boolean {
+// The idle board: the glints run along the rules.
+function is_rest_moving(board: Board, state: ThemeState): boolean {
+	return is_glinting(board.layout, state.tick, board.rules)
+}
+
+// A PROGRESS line's analysis: once the line has typed, the light runs out along the rules.
+function is_analysis_moving(state: ThemeState): boolean {
+	const { progress } = state
+
+	return !progress.is_typing && is_running(progress.cooled)
+}
+
+// The board under no NOTICE: a ROW's reconstruction over a line's analysis, else at rest.
+function is_board_moving(board: Board, state: ThemeState): boolean {
+	if (is_stamping(state)) return is_stamp_moving(state)
+	if (is_analyzing(state)) return is_analysis_moving(state)
+
+	return is_rest_moving(board, state)
+}
+
+function is_moving(board: Board, state: ThemeState): boolean {
 	const age = wall_age(state, state.tick)
 
 	if (age >= 0) return is_notice_moving(age)
 
-	return is_stamping(state) && is_stamp_moving(state)
+	return is_board_moving(board, state)
 }
 
-const run_board_theme_rk800_moving = { moving }
+// The theme's `moving` over the board `api` lays it on, what it reads of the board found once.
+function moving_of(api: ThemeApi): (state: ThemeState) => boolean {
+	const { board, layout } = api
+	const found: Board = {
+		layout,
+		rules: [...board.keys()].filter((y) => is_rule_row(board, y)).length,
+	}
+
+	return (state) => is_moving(found, state)
+}
+
+const run_board_theme_rk800_moving = { moving_of }
 
 export { run_board_theme_rk800_moving }
