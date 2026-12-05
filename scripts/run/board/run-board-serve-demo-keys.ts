@@ -8,7 +8,8 @@ import { run_board_demo_keys } from './run-board-demo-keys'
 // and its key are one. Which keys play what is the board's
 // own table (`run-board-demo-keys.ts`); the page holds only where each key sits on a keyboard. The key
 // the board says it last played — a tap's or a keyboard's alike, one key path — stands pressed, in the
-// theme menu's checked look, until another is played or demo mode is left.
+// theme menu's checked look, until another is played or demo mode is left; `F`, the smoothness switch,
+// stands pressed while the board says it is on (`run-board-serve-controls.ts` → `is_pressed`).
 
 // A keyboard's letter rows, top to bottom: a play key's row and place among its row's buttons.
 const KEYBOARD_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']

@@ -1,3 +1,4 @@
+import { run_board_demo_keys } from './run-board-demo-keys'
 import { run_board_serve_controls_style } from './run-board-serve-controls-style'
 import { run_board_serve_demo_keys } from './run-board-serve-demo-keys'
 import { run_board_theme_run } from './run-board-theme-run'
@@ -68,6 +69,8 @@ ${BOARD_MENU}
 const CONTROLS_SCRIPT = `
 const board_controls = (() => {
 	const THEMES = ${JSON.stringify(THEMES)}
+	// Demo mode's smoothness switch (\`run-board-demo-keys.ts\`), pressed by the board's \`is_smooth\`.
+	const SMOOTH_KEY = ${JSON.stringify(run_board_demo_keys.SMOOTH_KEY)}
 	// The text sizes, as a browser's zoom names them: percent of the usual font size, these and no
 	// others. The font size is the exact share — xterm.js takes a fractional one as it is — so every
 	// step is its own size; rounded to whole pixels, 75 and 80 would be one.
@@ -87,7 +90,7 @@ const board_controls = (() => {
 	const zoom_value = by_id('zoom-value')
 	const full_item = by_id('fullscreen-item')
 	const demo_item = document.createElement('button')
-	const shown = { theme: '', is_demo: false, effect: '', sound: true, zoom: USUAL }
+	const shown = { theme: '', is_demo: false, effect: '', is_smooth: false, sound: true, zoom: USUAL }
 	let ports
 
 	// A stored size that is no whole number within the bounds is the usual one.
@@ -124,11 +127,16 @@ const board_controls = (() => {
 		full_item.setAttribute('aria-checked', String(document.fullscreenElement !== null && document.fullscreenElement !== undefined))
 	}
 
-	// Demo mode's play keys, shown while the board is in it, the one it last played pressed.
+	// Demo mode's keys, shown while the board is in it: the play key it last played pressed, and the
+	// smoothness switch pressed while the board says it is on, as its footer lights it.
+	function is_pressed(key) {
+		return key === SMOOTH_KEY ? shown.is_smooth : key === shown.effect
+	}
+
 	function draw_demo() {
 		for (const group of root.querySelectorAll('.demo-keys')) group.hidden = !shown.is_demo
 		for (const key of root.querySelectorAll('.demo-keys button')) {
-			key.setAttribute('aria-pressed', String(shown.is_demo && key.dataset.key === shown.effect))
+			key.setAttribute('aria-pressed', String(shown.is_demo && is_pressed(key.dataset.key)))
 		}
 	}
 
@@ -271,11 +279,13 @@ const board_controls = (() => {
 		draw_demo()
 	}
 
-	// What the board says the buttons show: the theme, demo mode, its last effect, the sound switch.
+	// What the board says the buttons show: the theme, demo mode, its last effect, the smoothness, the
+	// sound switch.
 	function state(message) {
 		if (typeof message.theme === 'string') shown.theme = message.theme
 		if (typeof message.demo === 'boolean') shown.is_demo = message.demo
 		if (typeof message.effect === 'string') shown.effect = message.effect
+		if (typeof message.smooth === 'boolean') shown.is_smooth = message.smooth
 		if (typeof message.sound === 'boolean') shown.sound = message.sound
 		draw_theme()
 		draw_sound()
