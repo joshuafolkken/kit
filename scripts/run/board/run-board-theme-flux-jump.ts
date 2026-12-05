@@ -18,7 +18,7 @@ const { ROLL_AT } = run_board_theme_flux_clocks
 const { FIRE, FLASH_BACK, ICE, TINTS, WHITE } = run_board_theme_flux_data
 const { AREA_UNTIL, is_revealing } = run_board_theme_flux_display
 const { draw_figure } = run_board_theme_flux_figure
-const { THAW_TICKS, WASH_TICKS, lapse_of, motion_of } = run_board_theme_flux_motion
+const { THAW_TICKS, WASH_TICKS, motion_of } = run_board_theme_flux_motion
 const { between, is_blank, mix, noise, paint, recolor, scaled } = run_board_theme_flux_paint
 const { draw_arcs, draw_bolts, lane_of, lane_share, whiten_lane } = run_board_theme_flux_run
 const { cell_at, code_points, set_cell } = run_board_theme_host_grid
@@ -131,10 +131,11 @@ function is_burning(context: FluxContext, t: number): boolean {
 	return t >= 0 && t < context.layout.w / TRAIL_COLUMNS_PER_TICK + FIRE_TICKS
 }
 
-// A trail's time `t` whole ticks after it lit, in a frame drawn at `state`, with the share of the tick
-// gone by: the head runs and the flames burn down on every frame. Their flicker keeps the tick's seed.
-function trail_t(t: number, state: ThemeState): number {
-	return t + lapse_of(state)
+// A trail's time `t` whole ticks after it lit, with `t_lapse` of the jump's own tick gone by
+// (`Motion.t_lapse`): the head runs and the flames burn down on every frame. Their flicker keeps the
+// run's tick's seed.
+function trail_t(t: number, t_lapse: number): number {
+	return t + t_lapse
 }
 
 // Whether the area thaws back from ice `t` whole ticks after the jump, once its display has gone.
@@ -195,10 +196,14 @@ function thaw_back(context: FluxContext, grid: Grid, t: number, lapse: number): 
 // After the flash: the board thaws back, the trails burn, the clocks roll; the wash lies over all of
 // it for the flash's ticks.
 function after_jump(context: FluxContext, grid: Grid, moment: Moment, t: number): void {
-	const { state, tick } = moment
+	const { motion, tick } = moment
 
-	thaw_back(context, grid, t, lapse_of(state))
-	burn_trails(context, grid, { t: trail_t(t, state), tick, pace: TRAIL_COLUMNS_PER_TICK })
+	thaw_back(context, grid, t, motion.t_lapse)
+	burn_trails(context, grid, {
+		t: trail_t(t, motion.t_lapse),
+		tick,
+		pace: TRAIL_COLUMNS_PER_TICK,
+	})
 	if (t < ROLL_AT + 1) wash(context, grid, tint_of(t))
 }
 
@@ -206,7 +211,7 @@ function run_up(context: FluxContext, grid: Grid, moment: Moment, t: number): vo
 	const { state, tick } = moment
 	const letters = state.notice.total
 	const lane = lane_of(context, state)
-	const share = between(lane_share(t, letters), lane_share(t + 1, letters), lapse_of(state))
+	const share = between(lane_share(t, letters), lane_share(t + 1, letters), moment.motion.t_lapse)
 
 	whiten_lane(context, grid, lane, share)
 	draw_arcs(context, grid, { lane, t, tick })
