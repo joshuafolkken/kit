@@ -18,6 +18,9 @@ interface ImplementSignals {
 	lint_related: number
 	investigations: number
 	unplanned: number
+	// The planned files the lane never edited — a declaration wider than the edit holds other lanes back
+	// for nothing (joshuafolkken/kit#9424). Recorded, never a cause key.
+	untouched: number
 }
 
 const LABEL = 'signals'
@@ -32,6 +35,7 @@ const FIELDS = {
 	lint_related: 'lint-related',
 	investigations: 'investigations',
 	unplanned: 'unplanned',
+	untouched: 'untouched',
 } as const satisfies Record<keyof ImplementSignals, string>
 // Outside the repository, and its untracked scratch (`.josh/tmp/` bodies), are not the lane's edits.
 const OUTSIDE_PREFIXES = ['..', '.josh/']
@@ -50,6 +54,7 @@ const FIELD_ORDER: ReadonlyArray<keyof ImplementSignals> = [
 	'lint_related',
 	'investigations',
 	'unplanned',
+	'untouched',
 ]
 
 interface CauseBar {
@@ -95,6 +100,7 @@ function counts_of(
 	const edits = edited_files(calls, root)
 	const plan = new Set(planned)
 	const outside = edits.filter((file) => !plan.has(file) && !test_declared_logic.is_test_file(file))
+	const edited = new Set(edits)
 
 	return {
 		edits: edits.length,
@@ -102,6 +108,7 @@ function counts_of(
 		lint_related: command_count(calls, LINT_RELATED),
 		investigations: calls.filter((call) => is_investigator(call)).length,
 		unplanned: outside.length,
+		untouched: [...plan].filter((file) => !edited.has(file)).length,
 	}
 }
 
@@ -140,6 +147,7 @@ function parse(text: string): ImplementSignals {
 		lint_related: read('lint_related'),
 		investigations: read('investigations'),
 		unplanned: read('unplanned'),
+		untouched: read('untouched'),
 	}
 }
 

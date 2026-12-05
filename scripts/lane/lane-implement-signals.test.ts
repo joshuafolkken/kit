@@ -15,7 +15,17 @@ const QUIET: ImplementSignals = {
 	lint_related: 1,
 	investigations: 1,
 	unplanned: 0,
+	untouched: 0,
 }
+const PAST_BARS: ImplementSignals = {
+	edits: 9,
+	test_related: 3,
+	lint_related: 3,
+	investigations: 2,
+	unplanned: 1,
+	untouched: 0,
+}
+const PLANNED_FILE = 'scripts/a.ts'
 
 function call(overrides: Partial<ToolCall>): ToolCall {
 	return {
@@ -52,13 +62,23 @@ describe('lane_implement_signals.counts_of', () => {
 			call({ tool: 'Agent', subagent: { type: 'reviewer', model: undefined } }),
 		]
 
-		expect(lane_implement_signals.counts_of(calls, ['scripts/a.ts'], ROOT)).toEqual({
+		expect(lane_implement_signals.counts_of(calls, [PLANNED_FILE], ROOT)).toEqual({
 			edits: 3,
 			test_related: 2,
 			lint_related: 1,
 			investigations: 1,
 			unplanned: 1,
+			untouched: 0,
 		})
+	})
+
+	// joshuafolkken/kit#9424: a declaration wider than the edit is recorded as the planned files left
+	// unedited.
+	it('counts the planned files the lane never edited', () => {
+		const calls = [call({ tool: 'Edit', file_path: `${ROOT}/${PLANNED_FILE}` })]
+		const planned = [PLANNED_FILE, 'scripts/b.ts', 'prompts/performance.md']
+
+		expect(lane_implement_signals.counts_of(calls, planned, ROOT).untouched).toBe(2)
 	})
 })
 
@@ -79,7 +99,7 @@ describe('lane_implement_signals.counts_of related commands', () => {
 })
 
 describe('lane_implement_signals.signals_of', () => {
-	const signals = { ...QUIET, test_related: 4, unplanned: 2 }
+	const signals = { ...QUIET, test_related: 4, unplanned: 2, untouched: 3 }
 
 	it('reads back the newest signals the issue recorded', () => {
 		const events = [
@@ -103,7 +123,7 @@ describe('lane_implement_signals.signals_of', () => {
 
 describe('lane_implement_signals.keys_of', () => {
 	it('names each signal past its bar', () => {
-		const signals = { edits: 9, test_related: 3, lint_related: 3, investigations: 2, unplanned: 1 }
+		const signals = { ...PAST_BARS, untouched: 5 }
 
 		expect(lane_implement_signals.keys_of(signals)).toEqual([
 			'plan divergence',
@@ -115,7 +135,7 @@ describe('lane_implement_signals.keys_of', () => {
 	})
 
 	it('names nothing at every bar', () => {
-		const at_bars = { edits: 8, test_related: 2, lint_related: 2, investigations: 1, unplanned: 0 }
+		const at_bars = { ...QUIET, edits: 8, test_related: 2, lint_related: 2, untouched: 3 }
 
 		expect(lane_implement_signals.keys_of(at_bars)).toEqual([])
 	})
