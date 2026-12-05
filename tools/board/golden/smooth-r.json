@@ -1,0 +1,45 @@
+{
+	"seconds": 14,
+	"runs": {
+		"wopr r": {
+			"off": "632014b1a29cf1cd",
+			"on": "15364f624f08b708"
+		},
+		"trace r": {
+			"off": "6a59aa1b4be932d3",
+			"on": "e2a33d5d5c55256c"
+		},
+		"flux r": {
+			"off": "407f8ae5c1cbd2c6",
+			"on": "01176e9bdc471f24"
+		},
+		"codec r": {
+			"off": "4a3a797a6ac85d5c",
+			"on": "c309836d6e0f00fc"
+		},
+		"nixie r": {
+			"off": "7a07cc7519299552",
+			"on": "c2b25c7e5a87bf13"
+		},
+		"skynet r": {
+			"off": "c3f04a1a00b1691a",
+			"on": "acbb7b917117a210"
+		},
+		"magi r": {
+			"off": "cf5469e60ec2ebfb",
+			"on": "a9e201f547bdd9d6"
+		},
+		"rk800 r": {
+			"off": "afbc339ba35e7c94",
+			"on": "e9907d429c766abd"
+		},
+		"isac r": {
+			"off": "8783560503588dee",
+			"on": "20fd31b04e8579a7"
+		},
+		"ghost r": {
+			"off": "2afb0eef7dcce081",
+			"on": "10454e26f6814bcd"
+		}
+	}
+}
