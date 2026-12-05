@@ -148,8 +148,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// (joshuafolkken/kit#5664) crossed the 61440 block; `test:related`'s own-change hub
 	// (joshuafolkken/kit#6193) crossed the 65536 block; project gate steps narrowed by `paths`
 	// (joshuafolkken/kit#7205) crossed the 69632 block; one gate per worktree (joshuafolkken/kit#8846)
-	// crossed the 73728 block.
-	{ path: 'docs/josh-commands.md', bytes: 77_824 },
+	// crossed the 73728 block; `board:smooth-check` (the smooth board's on/off boundary check) crossed
+	// the 77824 block.
+	{ path: 'docs/josh-commands.md', bytes: 81_920 },
 	// The auto-retry of every `run:stalled` cause (joshuafolkken/kit#7076) crossed the 8192 block.
 	{ path: 'docs/labels-and-run-states.md', bytes: 12_288 },
 	{ path: 'prompts/coding-standards.md', bytes: 4096 },
