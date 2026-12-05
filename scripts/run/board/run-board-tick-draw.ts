@@ -130,9 +130,13 @@ function sampled_of(state: BoardState): Sampled {
 // (joshuafolkken/kit#8160).
 function header_of(display: BoardDisplay, state: BoardState, redraw: Redraw): LaidHeader {
 	const { ports } = redraw
+	const samples = demo_of(ports)?.samples
+	const demo_notice = run_board_demo_typed.notice_of(samples, ports.types_rows === true)
 
 	return {
 		...display.header,
+		// Demo mode's NOTICE on the board in no theme, laid out as a real notice (`run-board-demo-typed.ts`).
+		notice: demo_notice ?? display.header.notice,
 		...sampled_of(state),
 		now_ms: redraw.now_ms,
 		read_failed_ms: state.read_failed_ms,
@@ -143,13 +147,10 @@ function header_of(display: BoardDisplay, state: BoardState, redraw: Redraw): La
 	}
 }
 
-// The frame ceiling the throughput rule marks: what the ports were handed, else the one in force where
-// it is another than the configured one (`run-board-frame-pace.ts`); none at the configured one.
-function ceiling_of(ports: Pick<DrawPorts, 'ceiling_fps'>): number | undefined {
-	if (ports.ceiling_fps !== undefined) return ports.ceiling_fps
-	const fps = run_board_frame_pace.max_fps()
-
-	return fps === run_board_frame_pace.MAX_FPS ? undefined : fps
+// The frame ceiling the throughput rule marks: what the ports were handed, else the one in force
+// (`run-board-frame-pace.ts`).
+function ceiling_of(ports: Pick<DrawPorts, 'ceiling_fps'>): number {
+	return ports.ceiling_fps ?? run_board_frame_pace.max_fps()
 }
 
 // Whether the board is in demo mode, whose lanes section draws its sample lanes where the run has none
@@ -229,7 +230,7 @@ function frame_of(display: BoardDisplay, header: LaidHeader, redraw: Redraw): Dr
 		...bounds,
 	})
 	const samples = demo_of(redraw.ports)?.samples
-	const lines = run_board_demo_typed.shown(rendered, samples, bounds.size?.columns)
+	const lines = run_board_demo_typed.shown(rendered, samples)
 	const spinner = run_board_labels.spinner_of(redraw.now_ms)
 	const spun = run_board_spin.spun(lines, spinner, { size: bounds.size })
 

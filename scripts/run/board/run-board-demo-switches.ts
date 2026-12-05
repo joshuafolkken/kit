@@ -9,8 +9,9 @@ import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
 // through its stops — the configured one, a common display's 60, and 20, one frame a theme tick — and
 // back to the first, so frame rates compare live; `v` turns the NOTICE's flashes' fade — an afterglow,
 // codec's dissolve (`run-board-theme-host-flash.ts`) — off and on, so it compares live against the hard
-// blink. Leaving demo mode turns the fade back on (`leave`); the ceiling stays as it was stepped. A served page's menu
-// steps the same ceiling, in demo mode or out of it (`step_ceiling`).
+// blink. Leaving demo mode turns the fade back on (`leave`); the ceiling stays as it was stepped. A
+// served page's menu steps the same ceiling by the same switch, in demo mode or out of it
+// (`run-board-theme-keys.ts` → `controlled`).
 
 const { CEILING_KEY, FADE_KEY, SMOOTH_KEY } = run_board_demo_keys
 const { MAX_FPS, max_fps, set_max_fps } = run_board_frame_pace
@@ -31,14 +32,9 @@ function next_ceiling(fps: number): number {
 	return stops[(stops.indexOf(fps) + 1) % stops.length] ?? MAX_FPS
 }
 
-// The ceiling in force stepped to its next stop; the frames take it as each is planned.
-function step_ceiling(): void {
-	set_max_fps(next_ceiling(max_fps()))
-}
-
-// `c`: the ceiling stepped, the board redrawn at once.
+// `c`: the ceiling in force stepped to its next stop, the board redrawn at once.
 function step_redrawn(run: ThemeRun): void {
-	step_ceiling()
+	set_max_fps(next_ceiling(max_fps()))
 	run_board_theme_run.switched(run)
 }
 
@@ -77,7 +73,6 @@ const run_board_demo_switches = {
 	leave,
 	max_fps,
 	next_ceiling,
-	step_ceiling,
 	switch_of,
 }
 

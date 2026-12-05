@@ -1,9 +1,12 @@
+import type { Notice } from './run-board-header-notice'
 import { run_board_labels } from './run-board-labels'
 import type { NowLine } from './run-board-now'
 import { run_board_row_key } from './run-board-row-key'
+import type { CueName } from './run-board-sound-cues'
+import { run_board_theme_host_sample } from './run-board-theme-host-sample'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { ThemeTimeline, TimelineMessage } from './run-board-theme-host-types'
 import type { ThemeRun } from './run-board-theme-run'
-import { run_board_watch_panel } from './run-board-watch-panel'
 
 // Demo mode's NOTICE, PROGRESS and ROW on the board in no theme (`w`, `a`, `d`): what demo mode's timeline
 // holds — the demo's own sample texts (`run-board-theme-host-sample.ts`) — drawn where the real board
@@ -16,9 +19,16 @@ import { run_board_watch_panel } from './run-board-watch-panel'
 // Marks a key made here, so a frame counts it known and it types once per press.
 const MARK = '#demo'
 const { NOW_ICONS, WORDS } = run_board_labels
+const { NOTICE_ISSUE } = run_board_theme_host_sample
+const { TICK_MS } = run_board_theme_host_state
+// The cue the sample notice is, as demo mode's NOTICE key sounds it (`run-board-theme-keys.ts` → `cued`).
+const NOTICE_CUE: CueName = 'alert'
 
-// The first message of each of demo mode's channels, as data the board's worker can be handed.
-type DemoSamples = Partial<Record<keyof Omit<ThemeTimeline, 'level'>, TimelineMessage | undefined>>
+// The first message of each of demo mode's channels, and the moment the run's ticks count from, as data
+// the board's worker can be handed.
+type DemoSamples = Partial<
+	Record<keyof Omit<ThemeTimeline, 'level'>, TimelineMessage | undefined>
+> & { origin_ms?: number | undefined }
 
 // What demo mode's timeline shows on the board in no theme; none in a theme, whose layer draws its own,
 // and none out of demo mode.
@@ -26,16 +36,11 @@ function samples_of(run: ThemeRun): DemoSamples | undefined {
 	const timeline = run.demo?.timeline
 
 	if (timeline === undefined || run.value !== '') return undefined
+	const [notice] = timeline.notice
+	const [progress] = timeline.progress
+	const [row] = timeline.row
 
-	return { notice: timeline.notice[0], progress: timeline.progress[0], row: timeline.row[0] }
-}
-
-// One kind's sample: the section it is drawn in, its message, and the words it puts there, where it
-// puts its own — the now line's are the header's already (`now_of`), a ROW types the lane's own.
-interface Sample {
-	section: string
-	message: TimelineMessage | undefined
-	words?: string | undefined
+	return { notice, progress, row, origin_ms: run.origin_ms }
 }
 
 // The key `key` takes for the message started at `start`.
@@ -50,39 +55,51 @@ function last_in(lines: ReadonlyArray<string>, section: string): number {
 	)
 }
 
-// `lines` with the line keyed in `section` rekeyed for `message`, its words `words` where given.
-function placed(lines: Array<string>, sample: Sample, columns: number): void {
-	const index = last_in(lines, sample.section)
+// `lines` with the line keyed in `section` keyed afresh for `message`, its words, its width and what
+// follows it — the watch panel — as the board drew them.
+function placed(lines: Array<string>, section: string, message: TimelineMessage | undefined): void {
+	const index = last_in(lines, section)
 	const line = lines[index]
 
-	if (line === undefined || sample.message === undefined) return
+	if (line === undefined || message === undefined) return
 	const key = run_board_row_key.split_key(line).key ?? ''
-	const placed_line = run_board_row_key.rekeyed_as(
-		line,
-		marked(key, sample.message.start),
-		sample.words,
-	)
 
-	lines[index] = run_board_watch_panel.within(placed_line, columns)
+	lines[index] = run_board_row_key.rekeyed_as(line, marked(key, message.start))
 }
 
-// The frame's lines with demo mode's samples where the board draws their kinds, each kept within the
-// pane's `columns` as the board keeps its own header lines (`run-board-render.ts` → `above_of`).
-function shown(
-	lines: ReadonlyArray<string>,
-	samples: DemoSamples | undefined,
-	columns = Infinity,
-): Array<string> {
+// The frame's lines with each line demo mode's samples are drawn on keyed afresh, so each types once
+// per press. The words are the board's own — the sample notice and progress reach the header as data
+// (`notice_of`, `now_of`) and are laid out, cut and panelled as a real one.
+function shown(lines: ReadonlyArray<string>, samples: DemoSamples | undefined): Array<string> {
 	const out = [...lines]
 
 	if (samples === undefined) return out
-	const { notice, progress, row } = samples
-
-	placed(out, { section: 'notice', message: notice, words: notice?.text }, columns)
-	placed(out, { section: 'now', message: progress }, columns)
-	placed(out, { section: 'lanes', message: row }, columns)
+	placed(out, 'notice', samples.notice)
+	placed(out, 'now', samples.progress)
+	placed(out, 'lanes', samples.row)
 
 	return out
+}
+
+// The sample notice's cause: the sample's issue, and its words after it.
+function cause_of(text: string): Notice['cause'] {
+	const word = text.slice(text.indexOf(NOTICE_ISSUE) + NOTICE_ISSUE.length).trim()
+
+	return { cue: NOTICE_CUE, issue: Number(NOTICE_ISSUE.slice(1)), word }
+}
+
+// The sample notice as the real board's notice (`run-board-header-notice.ts` → `text_of` draws it): an
+// alert cue for the sample's issue with the sample's words after it, at the moment the key was pressed.
+// None while no NOTICE plays, or where the board types no rows — smoothness off.
+function notice_of(samples: DemoSamples | undefined, is_keyed: boolean): Notice | undefined {
+	if (!is_keyed || samples?.notice === undefined) return undefined
+	const { notice, origin_ms = 0 } = samples
+
+	return {
+		cause: cause_of(notice.text),
+		is_repeat: false,
+		at_ms: origin_ms + notice.start * TICK_MS,
+	}
 }
 
 // The now line demo mode's PROGRESS draws: its sample words, in the real line's operation icon and
@@ -101,7 +118,7 @@ function with_shown(known: ReadonlySet<string>, keys: ReadonlyArray<string>): Se
 	return new Set([...known, ...keys.filter((key) => key.includes(MARK))])
 }
 
-const run_board_demo_typed = { now_of, samples_of, shown, with_shown }
+const run_board_demo_typed = { notice_of, now_of, samples_of, shown, with_shown }
 
 export { run_board_demo_typed }
 export type { DemoSamples }

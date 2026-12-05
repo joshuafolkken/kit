@@ -247,7 +247,8 @@ function toggle(run: ThemeRun, holder: KeyHolder, ports: ThemeKeyPorts): void {
 	else leave(run, ports)
 }
 
-// The board's controls handed what works it: a theme picked, demo mode toggled.
+// The board's controls handed what works it: a theme picked, demo mode toggled, the frame ceiling
+// stepped as its demo key steps it, in demo mode or out of it — redrawn at once, the controls told.
 function controlled(
 	run: ThemeRun,
 	{ holder, ports }: { holder: KeyHolder; ports: ThemeKeyPorts },
@@ -258,6 +259,9 @@ function controlled(
 	})
 	controls.demo?.(() => {
 		toggle(run, holder, ports)
+	})
+	controls.ceiling?.(() => {
+		switch_pressed(run, run_board_demo_keys.CEILING_KEY, ports)
 	})
 }
 

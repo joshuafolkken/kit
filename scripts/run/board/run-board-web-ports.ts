@@ -84,6 +84,8 @@ interface Pressed {
 	show: ((value: Theme | '') => void) | undefined
 	toggle: (() => void) | undefined
 	quit: (() => void) | undefined
+	// Steps the frame ceiling as demo mode's key does; none until the board listens.
+	ceiling?: (() => void) | undefined
 	// Takes keys typed, as the terminal's own listener does; none until the board listens.
 	typed?: ((chunk: string) => void) | undefined
 	// The board's stop where its server stopped cleanly, and its start again as the server is back;
@@ -136,9 +138,8 @@ function switches_shown(): Readonly<Record<string, boolean | number>> {
 	return { ceiling: is_switched_ceiling(), fps: max_fps(), fade: is_fade_on() }
 }
 
-function controls_of(board: WebBoard): Controls {
-	const { pressed, page } = board
-
+// The switches the board hands its controls, kept for the page's buttons to press.
+function handed(pressed: Pressed): Omit<Controls, 'shown'> {
 	return {
 		sound: (flip) => {
 			pressed.flip = flip
@@ -149,12 +150,23 @@ function controls_of(board: WebBoard): Controls {
 		demo: (toggle) => {
 			pressed.toggle = toggle
 		},
+		ceiling: (step) => {
+			pressed.ceiling = step
+		},
 		quit: (interrupt) => {
 			pressed.quit = interrupt
 		},
 		stop: (stop) => {
 			pressed.stop = stop
 		},
+	}
+}
+
+function controls_of(board: WebBoard): Controls {
+	const { pressed, page } = board
+
+	return {
+		...handed(pressed),
 		shown: (theme, is_demo, effect = '', is_smooth?) => {
 			page.state({ theme, demo: is_demo, effect, smooth: is_smooth, ...switches_shown() })
 		},
