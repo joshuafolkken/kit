@@ -27,24 +27,32 @@ function is_intruded(state: ThemeState): boolean {
 	return active(state.notice, INTRUSION.play)
 }
 
-// The share of the area's blocks scrambled: rising through the build, restored over the play-out.
-function scrambled_share(state: ThemeState): number {
+// The build's share, 0 to 1, and the ticks since the build ended, both on the continuous time: the
+// build's letters and the play-out's ticks on by the share of the tick gone by, so what follows them
+// moves between ticks and lands on its old place on each.
+function build_share(state: ThemeState): number {
 	const { notice } = state
-	const restored = share_of(notice.cooled, INTRUSION.restore_from, INTRUSION.restore_ticks)
 
-	return (notice.is_typing ? typed_share(notice) : 1 - restored) * INTRUSION.most
+	return typed_share({ ...notice, length: notice.length + state.time - state.tick })
 }
 
-// How far the ring has grown out of the panel: eased out through the build, back in at the end; on
-// the continuous time, the build's letters and the play-out's ticks on by the share of the tick gone
-// by, so it grows and shrinks between ticks and lands on its old size on each.
+function cooled_at(state: ThemeState): number {
+	return state.notice.cooled + state.time - state.tick
+}
+
+// The share of the area's blocks scrambled: rising through the build, restored over the play-out; on
+// the continuous time, so each block scrambles and is restored at its own moment, not with the tick's.
+function scrambled_share(state: ThemeState): number {
+	const restored = share_of(cooled_at(state), INTRUSION.restore_from, INTRUSION.restore_ticks)
+
+	return (state.notice.is_typing ? build_share(state) : 1 - restored) * INTRUSION.most
+}
+
+// How far the ring has grown out of the panel: eased out through the build, back in at the end.
 function grown(state: ThemeState): number {
-	const { notice } = state
-	const share = state.time - state.tick
+	if (state.notice.is_typing) return eased(build_share(state))
 
-	if (notice.is_typing) return eased(typed_share({ ...notice, length: notice.length + share }))
-
-	return 1 - eased(share_of(notice.cooled + share, INTRUSION.shrink_from, INTRUSION.shrink_ticks))
+	return 1 - eased(share_of(cooled_at(state), INTRUSION.shrink_from, INTRUSION.shrink_ticks))
 }
 
 function noise_cell(pane: Pane, at: Point, tick: number): void {
