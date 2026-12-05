@@ -153,15 +153,17 @@ function frame_at(
 
 // The frame at `at_ms` put over `canvas`, its styles finished in one pass straight into style ids;
 // whether it moves before the next tick and when it next changes on a period of its own, neither while
-// the run's smoothness is off.
+// the run's smoothness is off. A part held on its last frame draws a moment it has passed, whose next
+// step is past too: none then.
 function put_at(canvas: Cells, run: ThemeRun, built: Built, at_ms: number): Put {
 	const { frame, zero_ms } = frame_at(run, built, at_ms)
 	const styles = run_board_theme_host_cells.styles_of(frame, built.module, canvas)
 
 	run_board_theme_canvas.put_frame(canvas, frame.grid, styles)
 	if (!run.is_smooth) return { is_moving: false, next_ms: Infinity }
+	const next_ms = zero_ms + frame.next_time * TICK_MS
 
-	return { is_moving: frame.is_moving, next_ms: zero_ms + frame.next_time * TICK_MS }
+	return { is_moving: frame.is_moving, next_ms: next_ms > at_ms ? next_ms : Infinity }
 }
 
 // The next moving frame after the last, drawn at `last_ms`, before the change due at `change_ms`: the

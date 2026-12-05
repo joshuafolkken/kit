@@ -148,7 +148,7 @@ function board_name(grid: Grid, theme: ThemeModule): void {
 }
 
 // The spinner's frame `time` ticks into the run, its fraction kept, so it turns on its own step's
-// moment (`spinner_next`).
+// moment (`own_next`).
 function spinner_frame(glyphs: string, time: number): string {
 	const cycle = SPINNER_FRAMES.length
 	const turn = step_of(time, SPINNER_INTERVAL_MS) % cycle
