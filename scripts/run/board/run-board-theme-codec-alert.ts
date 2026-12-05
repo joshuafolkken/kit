@@ -36,8 +36,8 @@ const EVASION_TICKS = 40
 const RATE = { alert: 0.05, after: 0.3 }
 const COUNTER = { top: 99.99, places: 2, w: 5 }
 
-function alert_phase(notice: ThemeState['notice'], tick: number): Phase {
-	const count = tick - notice.start
+function alert_phase(notice: ThemeState['notice']): Phase {
+	const count = notice.age
 
 	return {
 		label: 'ALERT',
@@ -79,11 +79,11 @@ function later_phase(cooled: number): Phase | undefined {
 }
 
 // The alert phases follow the notice: ALERT while it types and a second after, then EVASION, CAUTION.
-function phase_of(state: ThemeState, tick: number): Phase | undefined {
+function phase_of(state: ThemeState): Phase | undefined {
 	const { notice } = state
 
 	if (notice.index < 0) return undefined
-	if (notice.is_typing || notice.cooled < ALERT_TAIL) return alert_phase(notice, tick)
+	if (notice.is_typing || notice.cooled < ALERT_TAIL) return alert_phase(notice)
 
 	return later_phase(notice.cooled)
 }

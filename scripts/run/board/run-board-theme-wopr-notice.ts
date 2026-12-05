@@ -87,7 +87,7 @@ function closing_line(
 
 // The closing's typing time at the moment `state.time`, in ticks from CLOSE_FROM.
 function closing_time(state: ThemeState): number {
-	return state.notice.cooled - CLOSE_FROM + state.time - state.tick
+	return state.notice.cooled - CLOSE_FROM + state.notice.lapse
 }
 
 // When the closing's next letter shows, as `ThemeModule.next_change`: Infinity but while it types.
@@ -162,18 +162,18 @@ function flash(wopr: Wopr, grid: Grid, state: ThemeState): void {
 }
 
 // The build's lines: the match and the countdown, its hundredths turning between ticks.
-function build_lines(state: ThemeState, tick: number): HeaderLines {
-	const look = notice_look(state, tick)
-	const countdown = seconds_left(notice_age(state, tick) + state.time - state.tick, COUNTDOWN_END)
+function build_lines(state: ThemeState): HeaderLines {
+	const look = notice_look(state)
+	const countdown = seconds_left(notice_age(state, state.time), COUNTDOWN_END)
 
 	return [LAUNCH_CODE, `MATCH ${count(matched(look))}/10`, `LAUNCH T-${countdown}`]
 }
 
 // WOPR's work in the header: the match and the countdown, then the war, then the table.
-function header_lines(wopr: Wopr, state: ThemeState, tick: number): HeaderLines {
+function header_lines(wopr: Wopr, state: ThemeState): HeaderLines {
 	const { cooled, is_typing: is_building } = state.notice
 
-	if (is_building) return build_lines(state, tick)
+	if (is_building) return build_lines(state)
 
 	if (cooled < WAR_START) {
 		return [LAUNCH_CODE, 'MATCH 10/10 · CPE 1704 TKS', `LAUNCH T+${seconds(cooled)}`]
@@ -205,8 +205,8 @@ function missiles(wopr: Wopr, grid: Grid, state: ThemeState): void {
 }
 
 // The header overflow, from the build's second half to the third bar.
-function is_overflowing(state: ThemeState, tick: number): boolean {
-	return notice_age(state, tick) >= PEAK_TICKS / PAIR && state.notice.cooled < CLOSE_FROM
+function is_overflowing(state: ThemeState): boolean {
+	return state.notice.age >= PEAK_TICKS / PAIR && state.notice.cooled < CLOSE_FROM
 }
 
 // WOPR's name blinks through the build, then pulses with the trace's bars.
@@ -217,9 +217,9 @@ function is_name_lit(state: ThemeState, tick: number): boolean {
 }
 
 function header_overflow(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): void {
-	if (!is_overflowing(state, tick)) return
+	if (!is_overflowing(state)) return
 	const is_lit = is_name_lit(state, tick)
-	const [name, status, clock] = header_lines(wopr, state, tick)
+	const [name, status, clock] = header_lines(wopr, state)
 
 	block(grid, wopr.api.layout.head_left, INK.red_on)
 	put(grid, { y: 0, x: 1 }, name, is_lit ? INK.white_on : INK.orange_on)
@@ -232,7 +232,7 @@ function header_overflow(wopr: Wopr, grid: Grid, state: ThemeState, tick: number
 // Whether the beacon's lobe turns between this tick and the next, as `ThemeModule.moving`: while the
 // header overflow shows it.
 function beacon_moving(state: ThemeState): boolean {
-	return is_notice(state) && is_overflowing(state, state.tick)
+	return is_notice(state) && is_overflowing(state)
 }
 
 // When the countdown's next hundredth shows, as `ThemeModule.next_change`: Infinity but while the
@@ -272,8 +272,8 @@ function notice_pace(game: number): number {
 }
 
 // The build: the LAUNCH panel and the game beside it, ever faster.
-function notice_panel(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): void {
-	const look = notice_look(state, tick)
+function notice_panel(wopr: Wopr, grid: Grid, state: ThemeState): void {
+	const look = notice_look(state)
 	const done = matched(look)
 	const is_done = done === ALL_MATCHED
 	const status = is_done ? 'CODE ACCEPTED · LAUNCH' : `SEARCHING · ${count(done)}/10`
@@ -298,7 +298,7 @@ function marks_next(state: ThemeState): number {
 function notice_area(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): void {
 	const { cooled, is_typing: is_building } = state.notice
 
-	if (is_building || cooled < WAR_START) notice_panel(wopr, grid, state, tick)
+	if (is_building || cooled < WAR_START) notice_panel(wopr, grid, state)
 	else if (cooled < CLOSE_FROM) split(wopr, grid, state, tick)
 	else closing(wopr, grid, state)
 }

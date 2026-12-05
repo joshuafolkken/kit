@@ -107,7 +107,7 @@ function mg_call_look(tick: number): UnitLook {
 		label: 'CALL',
 		is_lit: tick % CALL.blink < CALL.lit,
 		level: Math.min(CALL.full, Math.floor(tick / CALL.rise)),
-		freq: codec_freq({ index: 0, start: CALL.dial_from }, tick),
+		freq: codec_freq({ index: 0, age: tick - CALL.dial_from }, tick),
 	}
 }
 

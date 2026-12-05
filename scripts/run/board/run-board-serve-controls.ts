@@ -12,8 +12,11 @@ import { run_board_theme_run } from './run-board-theme-run'
 // plays its ending, and the page then loads anew, back at its splash.
 //
 // One button stands in the corner, `⋯`, never dimmed (`run-board-serve-controls-style.ts`). It opens a
-// menu of entries named in words — the sound, the full screen, the theme, the text size and the power.
-// An entry picked closes the menu; the text size does not, so it can be stepped while watched. A touch
+// menu of entries named in words — the sound, the full screen, the frame ceiling, the theme, the text
+// size and the power. An entry picked closes the menu; the frame ceiling and the text size do not, so
+// either can be stepped while watched. The frame ceiling's entry names the one in force, as the board
+// says it (`FPS 125`), and steps it to the next of demo mode's stops, in demo mode or out of it
+// (`run-board-demo-switches.ts` → `step_kept`); it changes this browser's board alone. A touch
 // anywhere outside the menu — the board, or another button — only closes it, as Esc does, which then
 // is not the board's. Touch first: nothing waits on a hover. A tap never moves the focus, so it neither
 // takes the keys from the terminal nor opens an on-screen keyboard; a button worked from a keyboard
@@ -48,6 +51,7 @@ const THEME_PANEL = `<div id="theme-panel" hidden>
 const BOARD_MENU = `<div id="board-menu" role="menu" aria-label="Board" hidden>
 <button id="sound-item" type="button" role="menuitemcheckbox" aria-checked="true">&#9835; Sound</button>
 <button id="fullscreen-item" type="button" role="menuitemcheckbox" aria-checked="false" hidden>&#10530; Full screen</button>
+<button id="fps-item" type="button" role="menuitem"></button>
 <button id="theme-item" type="button" role="menuitem">&#9680; Theme</button>
 <div id="zoom" role="group" aria-label="Text size"><span id="zoom-label">Text size</span>
 <button id="zoom-out" type="button" aria-label="Smaller text">&minus;</button>
@@ -93,8 +97,9 @@ const board_controls = (() => {
 	const sound_item = by_id('sound-item')
 	const zoom_value = by_id('zoom-value')
 	const full_item = by_id('fullscreen-item')
+	const fps_item = by_id('fps-item')
 	const demo_item = document.createElement('button')
-	const shown = { theme: '', is_demo: false, effect: '', is_smooth: false, is_ceiling: false, is_fade: false, sound: true, zoom: USUAL }
+	const shown = { theme: '', is_demo: false, effect: '', is_smooth: false, is_ceiling: false, fps: undefined, is_fade: false, sound: true, zoom: USUAL }
 	let ports
 
 	// A stored size that is no whole number within the bounds is the usual one.
@@ -125,6 +130,11 @@ const board_controls = (() => {
 		zoom_value.textContent = String(shown.zoom) + '%'
 		by_id('zoom-out').disabled = shown.zoom === STEPS[0]
 		by_id('zoom-in').disabled = shown.zoom === STEPS.at(-1)
+	}
+
+	// The frame ceiling in force, as the board says it: the chosen stop, not what the display shows.
+	function draw_fps() {
+		fps_item.textContent = shown.fps === undefined ? 'FPS' : 'FPS ' + String(shown.fps)
 	}
 
 	function draw_full() {
@@ -207,9 +217,10 @@ const board_controls = (() => {
 		'power-item': () => ports.send({ type: 'quit' }),
 	}
 
-	// The buttons that leave the menu as it is: the text size steps within it.
+	// The buttons that leave the menu as it is: the frame ceiling and the text size step within it.
 	const TAPS = {
 		'more-button': () => (menu.hidden ? open_menu() : close_menu()),
+		'fps-item': () => ports.send({ type: 'ceiling' }),
 		'theme-button': close_themes,
 		'zoom-out': () => zoom_to(step(-1)),
 		'zoom-in': () => zoom_to(step(1)),
@@ -283,21 +294,24 @@ const board_controls = (() => {
 		draw_theme()
 		draw_zoom()
 		draw_full()
+		draw_fps()
 		draw_demo()
 	}
 
 	// What the board says the buttons show: the theme, demo mode, its last effect, the smoothness, the
-	// frame ceiling switched, the sound switch.
+	// frame ceiling switched and the one in force, the sound switch.
 	function state(message) {
 		if (typeof message.theme === 'string') shown.theme = message.theme
 		if (typeof message.demo === 'boolean') shown.is_demo = message.demo
 		if (typeof message.effect === 'string') shown.effect = message.effect
 		if (typeof message.smooth === 'boolean') shown.is_smooth = message.smooth
 		if (typeof message.ceiling === 'boolean') shown.is_ceiling = message.ceiling
+		if (typeof message.fps === 'number') shown.fps = message.fps
 		if (typeof message.fade === 'boolean') shown.is_fade = message.fade
 		if (typeof message.sound === 'boolean') shown.sound = message.sound
 		draw_theme()
 		draw_sound()
+		draw_fps()
 		draw_demo()
 	}
 

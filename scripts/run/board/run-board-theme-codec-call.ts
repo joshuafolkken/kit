@@ -64,10 +64,10 @@ function dialing(freq: string, age: number, tick: number, salt: number): string 
 		.join('')
 }
 
-function codec_freq(talk: Pick<Channel, 'index' | 'start'>, tick: number): string {
+function codec_freq(talk: Pick<Channel, 'age' | 'index'>, tick: number): string {
 	const freq = freq_at(Math.max(0, talk.index))
 
-	return dialing(freq, tick - talk.start, tick, DIAL.call_salt)
+	return dialing(freq, talk.age, tick, DIAL.call_salt)
 }
 
 // The voice while it talks: jumping every other tick.

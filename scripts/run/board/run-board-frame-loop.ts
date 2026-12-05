@@ -83,7 +83,7 @@ function size_of(ports: Pick<BoardPorts, 'size'>): TerminalSize {
 }
 
 // The cells on the terminal for `size`: a cleared screen, and the bytes that clear it, where they are
-// unknown, another size, or of a style table since started afresh — the frame is then drawn whole.
+// unknown, another size, or of a style table started afresh more than once since.
 function front_of(screen: FrameScreen, size: TerminalSize): { front: Cells; prefix: string } {
 	if (is_current(screen.front, size)) return { front: screen.front, prefix: '' }
 	screen.front = cells_of(size)
@@ -107,9 +107,10 @@ function write_frame(ports: FramePorts, screen: FrameScreen, canvas: Cells): num
 }
 
 // A blank canvas for a frame, the style table started afresh first where it is half taken: between
-// frames no grid being drawn holds an id, and the stale front and base are made again.
-function canvas_of(ports: FramePorts): Cells {
-	renew_styles()
+// frames no grid being drawn holds an id, and the screen's front and base are re-encoded, so the frame
+// writes only what changed, as it would have.
+function canvas_of(ports: FramePorts, screen: FrameScreen): Cells {
+	renew_styles([screen.front, screen.base_cells])
 
 	return cells_of(size_of(ports))
 }
@@ -157,7 +158,7 @@ function frame(
 	const decor_ms = clock.is_thin ? (clock.decor_ms ?? at_ms) : at_ms
 	const frame_ms = spent(ports, () => {
 		run_board_timing_frames.drawn(ports, 'turn', () => {
-			const canvas = canvas_of(ports)
+			const canvas = canvas_of(ports, screen)
 
 			clock.compose_ms = spent(ports, () => {
 				compose(frame_run.layers, canvas, at_ms, decor_ms)

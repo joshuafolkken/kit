@@ -1,7 +1,7 @@
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_hash } from './run-board-theme-host-hash'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import type { Grid, Point, ThemeState } from './run-board-theme-host-types'
+import type { Channel, Grid, Point, ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_wopr_data } from './run-board-theme-wopr-data'
 import { run_board_theme_wopr_font_data } from './run-board-theme-wopr-font-data'
 import { run_board_theme_wopr_phase } from './run-board-theme-wopr-phase'
@@ -14,7 +14,7 @@ const { hash } = run_board_theme_host_hash
 const { LED, ORDER, THE_CODE } = run_board_theme_wopr_data
 const { JOINS, K_STEPS, ROW_SPANS, SEGMENTS, SEGMENT_AT } = run_board_theme_wopr_font_data
 const { TICK_MS, step_after, step_of } = run_board_theme_host_state
-const { cycled, cycled_besides, is_notice, is_row, notice_age } = run_board_theme_wopr_phase
+const { cycled, cycled_besides, is_notice, is_row } = run_board_theme_wopr_phase
 
 // A position as it shows: its character, its lit segments' color ('r;g;b', none for the whole
 // character dark), and whether it holds the code's character.
@@ -126,30 +126,32 @@ function spin(position: number, tick: number): string {
 	return cycled(pool_of(position), tick, hash(position, tick, SPIN_SALT))
 }
 
-// The tick whose boundary falls in the spin's step at `time` ticks, its steps counted from `start`;
-// undefined for a step between two boundaries. A step is shorter than a tick: it holds one at most.
-function step_tick(time: number, start: number): number | undefined {
-	const step = step_of(time - start, SPIN_MS)
+// The tick of `typed`'s own whose boundary falls in the spin's step at `time` ticks, its steps counted
+// from `typed`'s start; undefined for a step between two boundaries. A step is shorter than a tick: it
+// holds one at most.
+function step_tick(time: number, typed: Channel): number | undefined {
+	const step = step_of(time - typed.start, SPIN_MS)
 	const age = Math.ceil((step * SPIN_MS) / TICK_MS)
 
-	return age * TICK_MS < (step + 1) * SPIN_MS ? start + age : undefined
+	return age * TICK_MS < (step + 1) * SPIN_MS ? typed.start_tick + age : undefined
 }
 
-// A spinning position at `time` ticks, re-rolled on each step of the sound's tick from `start`: a step
-// holding a tick's boundary shows that tick's character (`spin`), so every boundary shows what the
-// tick always did; a step between two shows one unlike either. The whole tick: `spin` of it.
-function spin_at(position: number, time: number, start: number): string {
-	const tick = step_tick(time, start)
+// A spinning position at `time` ticks (`typed`'s), re-rolled on each step of the sound's tick from its
+// start: a step holding a boundary of its own ticks shows that tick's character (`spin`), so every
+// boundary shows what the tick always did; a step between two shows one unlike either. The whole tick:
+// `spin` of it.
+function spin_at(position: number, time: number, typed: Channel): string {
+	const tick = step_tick(time, typed)
 
 	if (tick !== undefined) return spin(position, tick)
-	const before = Math.floor(time)
-	const other = hash(position, step_of(time - start, SPIN_MS), BETWEEN_SALT)
+	const before = typed.start_tick + typed.age
+	const other = hash(position, step_of(time - typed.start, SPIN_MS), BETWEEN_SALT)
 
 	return cycled_besides(pool_of(position), before, hash(position, before, SPIN_SALT), other)
 }
 
-function spun(position: number, time: number, start: number): Look {
-	return { ch: spin_at(position, time, start), ink: LED.spin, locked: false }
+function spun(position: number, time: number, typed: Channel): Look {
+	return { ch: spin_at(position, time, typed), ink: LED.spin, locked: false }
 }
 
 function lock_ink(since: number): string {
@@ -157,17 +159,16 @@ function lock_ink(since: number): string {
 }
 
 // ROW: WOPR works the code as the row types, and never gets it — two positions still spinning.
-function row_look(state: ThemeState, tick: number): LookAt {
-	const { row } = state
-	const age = tick - row.start
+function row_look(state: ThemeState): LookAt {
+	const { row, time } = state
+	const { age } = row
 	const total = Math.max(1, row.total)
 	const reached = Math.min(ROW_REACH, Math.floor((row.length * ROW_PACE) / total))
-	const time = tick + state.time - state.tick
 
 	return (position) => {
 		const rank = rank_of(position)
 
-		if (rank >= reached) return spun(position, time, row.start)
+		if (rank >= reached) return spun(position, time, row)
 		const lock_age = age - (Math.ceil(((rank + 1) * total) / ROW_PACE) - 1)
 
 		return { ch: THE_CODE.charAt(position), ink: lock_ink(lock_age), locked: true }
@@ -176,16 +177,16 @@ function row_look(state: ThemeState, tick: number): LookAt {
 
 // NOTICE's build: each position spins until its lock, flashes three ticks, then holds; then the
 // matched code blinks to the peak.
-function notice_look(state: ThemeState, tick: number): LookAt {
-	const age = notice_age(state, tick)
+function notice_look(state: ThemeState): LookAt {
+	const { notice, time } = state
+	const { age } = notice
 	const blink = age - MATCHED_AT - BLINK_TICKS
 	const is_dark = blink >= 0 && Math.floor(blink / BLINK_TICKS) % HALF === 0
-	const time = tick + state.time - state.tick
 
 	return (position) => {
 		const since = age - (rank_of(position) + 1) * LOCK_TICKS
 
-		if (since < 0) return spun(position, time, state.notice.start)
+		if (since < 0) return spun(position, time, notice)
 
 		return {
 			ch: THE_CODE.charAt(position),
@@ -201,9 +202,7 @@ function spin_next(state: ThemeState): number {
 	if (is_row(state)) return state.row.start + step_after(state.time - state.row.start, SPIN_MS)
 	const { start, is_typing } = state.notice
 
-	if (!is_typing || !is_notice(state) || notice_age(state, state.tick) >= MATCHED_AT) {
-		return Infinity
-	}
+	if (!is_typing || !is_notice(state) || state.notice.age >= MATCHED_AT) return Infinity
 
 	return start + step_after(state.time - start, SPIN_MS)
 }

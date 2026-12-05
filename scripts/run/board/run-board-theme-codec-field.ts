@@ -70,7 +70,7 @@ function picked_box(codec: Codec, paint: Paint, age: number): void {
 // The field display's left: the LIFE bar over two equipment boxes.
 function equipment(codec: Codec, paint: Paint): void {
 	const { grid, s, tick } = paint
-	const age = tick - s.row.start
+	const { age } = s.row
 	const y = codec.layout.area_top
 
 	put(grid, { y, x: LIFE_ROW.label_x }, 'LIFE', `${STYLE.body}${BOLD}`)
@@ -121,7 +121,7 @@ function link_fill(row: Channel, lapse: number): number {
 function link_bar(codec: Codec, paint: Paint, width: number): void {
 	const { grid, s, tick } = paint
 	const link = s.row.total ? s.row.length / s.row.total : 0
-	const cells = Math.round(link_fill(s.row, s.time - s.tick) * (width - LINK.trim))
+	const cells = Math.round(link_fill(s.row, s.row.lapse) * (width - LINK.trim))
 	const percent = String(Math.round(link * LINK.percent)).padStart(LINK.digits)
 	const bar = `${cells_bar(cells, width - LINK.trim)} ${percent}%`
 	const is_secured = link >= 1

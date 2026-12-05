@@ -92,9 +92,10 @@ function is_progress(state: ThemeState): boolean {
 	return state.progress.is_typing && !is_notice(state) && !is_row(state)
 }
 
-// The notice's age: ticks since it began (the build is 0..79, the peak at 79).
-function notice_age(state: ThemeState, tick: number): number {
-	return tick - state.notice.start
+// The notice's age `time` ticks in, with its fraction: ticks since it began (the build is 0..79, the
+// peak at 79). Its whole ticks are `Channel.age`.
+function notice_age(state: ThemeState, time: number): number {
+	return time - state.notice.start
 }
 
 function notice_level(notice: Channel): number {

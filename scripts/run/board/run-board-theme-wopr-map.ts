@@ -193,7 +193,7 @@ function screen_blobs(wopr: Wopr, grid: Grid, state: ThemeState): void {
 
 	if (!now) return
 	const paint = { ink: INK.blob_out, may: (y: number, x: number): boolean => on_screen(wopr, y, x) }
-	const lapse = state.time - state.tick
+	const { lapse } = state.notice
 
 	for (const blob of now.blobs) {
 		screen_blob(grid, blob, { age: cooled - now.start - blob.from, lapse }, paint)
@@ -277,7 +277,7 @@ function padded(value: number): string {
 
 // The area from the spark to the ending: the war left, the table right, under one rule.
 function split(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): void {
-	const { cooled } = state.notice
+	const { cooled, lapse } = state.notice
 	const now = war_at(wopr.wars, cooled)
 	const scenario = (now ? wopr.wars.indexOf(now) : -1) + 1
 	const strategies = arrived_at(wopr, cooled)
@@ -286,7 +286,7 @@ function split(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): void {
 	wopr.api.clear_area(grid)
 	war_rule(wopr, grid, tick, `NORAD · WAR SIMULATION · SCENARIO ${padded(scenario)}`)
 	put(grid, at, ` WOPR · STRATEGY TABLE · ${padded(strategies)} RUN `, INK.orange_on)
-	if (now) war(wopr, rows_to(grid, wopr.bottom), now, { cooled, lapse: state.time - state.tick })
+	if (now) war(wopr, rows_to(grid, wopr.bottom), now, { cooled, lapse })
 	table(wopr, grid, state)
 }
 

@@ -85,7 +85,7 @@ function terminator(draw: SkynetDraw): void {
 	for (const typed of s.all) target(draw, typed)
 
 	crosshair(draw)
-	start_flash(grid, s, tick, INKS.FLASH)
+	start_flash(grid, s, INKS.FLASH)
 	peak_flash(grid, s, INKS.FLASH)
 }
 
