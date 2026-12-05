@@ -84,8 +84,8 @@ function flicker(wopr: Wopr, grid: Grid, tick: number, flock: Flock): void {
 // ROW: the LAUNCH panel SEARCHING, the scan, four strays below the area.
 function row_event(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): boolean {
 	if (!is_row(state)) return false
-	const look = row_look(state, tick)
-	const play = game_at(tick - state.row.start, () => ROW_MOVE_TICKS)
+	const look = row_look(state)
+	const play = game_at(state.row.age, () => ROW_MOVE_TICKS)
 	const status = `SEARCHING · ${count(matched(look))}/10`
 
 	panel(wopr, grid, { status, status_ink: INK.orange_on, look, play })
