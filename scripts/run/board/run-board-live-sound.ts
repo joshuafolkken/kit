@@ -198,11 +198,24 @@ function voicer(typing: TypingSound, shown: Shown, voice: Voice): Shown {
 		const theme = shown()
 
 		if (theme !== undefined && theme !== voice.theme) {
-			typing.revoice?.(run_board_theme_sound.voice_of(theme))
+			typing.revoice?.(run_board_theme_sound.voice_of(theme, voice.letter_ms))
 			voice.theme = theme
 		}
 
 		return theme
+	}
+}
+
+// The trill put in the voice of the theme it sounds at each new pace (F53): it clicks at the pace of
+// the place typing, as the picture types it.
+function pacer(typing: TypingSound, voice: Voice): TypingSound['pace'] {
+	return (letter_ms) => {
+		if (letter_ms === voice.letter_ms) return
+		voice.letter_ms = letter_ms
+
+		if (voice.theme !== undefined) {
+			typing.revoice?.(run_board_theme_sound.voice_of(voice.theme, letter_ms))
+		}
 	}
 }
 
@@ -241,6 +254,7 @@ function trill_of(
 
 	return {
 		set: set_of(typing, voiced, keys),
+		pace: pacer(typing, voice),
 		stop: typing.stop,
 		typed: switched_end(keys, typed_end),
 		mark: run_board_preparing.mark_of(),

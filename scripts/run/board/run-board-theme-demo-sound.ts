@@ -3,6 +3,7 @@ import { run_board_theme_defs } from './run-board-theme-defs'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { Channel } from './run-board-theme-host-types'
 import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
+import type { BoardTyping } from './run-board-theme-sound'
 
 // Demo mode's sound (joshuafolkken/kit#8917): the screen plays the demo's events, so the trill and the
 // typed end follow the demo's timeline — on while its NOTICE, PROGRESS or ROW text types, the typed end
@@ -15,24 +16,27 @@ const { THEME_DEFS } = run_board_theme_defs
 const TYPED_CHANNELS = ['notice_text', 'progress', 'row'] as const
 const UNTRILLED_PROGRESS = ['notice_text', 'row'] as const
 
-// Whether a frame's text types and how long it still types.
-interface Typing {
-	is_on: boolean
-	left_ms: number
-}
+// Whether a frame's text types, how long it still types and at what pace.
+type Typing = BoardTyping
 
 type Cue = ((name: CueName) => void) | undefined
 
 const SILENT: Typing = { is_on: false, left_ms: 0 }
 
-// The ms the longest of `channels` still typing takes, each at its own letters' pace; 0 where none
-// types.
-function left_ms(channels: ReadonlyArray<Channel>): number {
-	const lefts = channels
-		.filter((each) => each.is_typing)
-		.map((each) => (each.total - each.length) * each.letter_ms)
+// The ms `channel`'s letters still take at its own pace.
+function left_of(channel: Channel): number {
+	return (channel.total - channel.length) * channel.letter_ms
+}
 
-	return Math.max(0, ...lefts)
+// The typing of the longest of `channels` still typing, at its own letters' pace — the pace the
+// picture types it at (`Channel.letter_ms`); silent where none types.
+function longest_typing(channels: ReadonlyArray<Channel>): Typing {
+	const typing = channels.filter((each) => each.is_typing)
+	const [longest] = typing.toSorted((first, second) => left_of(second) - left_of(first))
+
+	if (longest === undefined) return SILENT
+
+	return { is_on: true, left_ms: left_of(longest), letter_ms: longest.letter_ms }
 }
 
 // The channels whose typing trills in the theme `run` shows: all three, but a PROGRESS whose theme's
@@ -53,9 +57,8 @@ function shown_typing(run: ThemeRun, at_ms: number): Typing {
 	const tick = run_board_theme_run.tick_at(run, at_ms)
 	const timeline = run_board_theme_run.timeline_at(run, tick)
 	const state = state_of(built.layout, timeline, tick, built.module.letter_ms)
-	const left = left_ms(trilled_channels(run).map((name) => state[name]))
 
-	return { is_on: left > 0, left_ms: left }
+	return longest_typing(trilled_channels(run).map((name) => state[name]))
 }
 
 // The demo timeline's typing at `at_ms`; silent out of demo mode.

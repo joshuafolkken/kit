@@ -1,6 +1,7 @@
 import type { Ask } from './run-board-sound-prepare-ask'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 // What a theme's first showing resolves (`run-board-sound-showing.ts` → `warm`), only ever made on the
 // preparer's thread (`run-board-sound-prepare-loop.ts`): its NOTICE, the board
@@ -10,6 +11,7 @@ import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 // and written once; a first showing after its theme was prepared renders nothing.
 
 const { THEME_DEFS } = run_board_theme_defs
+const { LETTER_MS } = run_board_theme_host_state
 
 // One theme prepared: how many sounds it rendered, and the thread's CPU and the wall time it took.
 interface Prepared {
@@ -21,10 +23,14 @@ interface Prepared {
 
 const FAILED = 'run:board: a prepared theme still lacks a sound — its store could not be written'
 
-// The theme's first-showing sounds resolved, its primed samples kept; the sounds' handles.
+// The theme's first-showing sounds resolved, its primed samples kept; the sounds' handles. Its typing
+// at its opening line's pace and at the pace its events type at where the theme sets none of its own
+// (F53: the trill clicks at the pace of the place typing, `run-board-theme-sound.ts` → `voice_of`).
 function first_showing(theme: Theme): Array<string | undefined> {
 	const { score, typing, typed_end, intro } = THEME_DEFS[theme]
-	const files = [score.notice(), score.appear(), typing(intro.letter_ms), typed_end()]
+	const paces = new Set([intro.letter_ms, LETTER_MS])
+	const typings = [...paces].map((letter_ms) => typing(letter_ms))
+	const files = [score.notice(), score.appear(), ...typings, typed_end()]
 
 	score.prime()
 

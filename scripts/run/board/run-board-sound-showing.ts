@@ -40,10 +40,12 @@ interface Warming {
 	keys?: KeyReading | undefined
 }
 
-// The theme a board voices, and the last one its own sounds were made ready for.
+// The theme a board voices, the last one its own sounds were made ready for, and the pace its trill
+// clicks at — none for the theme's own line's (`TypingSound.pace`).
 interface Voice {
 	theme: Theme | undefined
 	warmed: Theme | undefined
+	letter_ms?: number | undefined
 }
 
 // Where a showing the preparer makes ready stands: asked of it, made ready by it, or failed.

@@ -283,7 +283,7 @@ function sound_starts(
 	run_board_theme_notice_sound.sound_events(run, trill, at_ms)
 }
 
-type FrameTrill = Pick<TypingSound, 'set' | 'typed' | 'event' | 'part' | 'flush'>
+type FrameTrill = Pick<TypingSound, 'set' | 'pace' | 'typed' | 'event' | 'part' | 'flush'>
 
 // The typing a frame sounds: the trill of the typing on screen — the board's own, or in demo mode the
 // demo's (`run-board-theme-demo-sound.ts`) — and through a part the letters it types; an opening
@@ -295,7 +295,7 @@ function sound_typing(
 	typing: ReturnType<typeof run_board_theme_demo_sound.heard>,
 ): void {
 	if (since === undefined) {
-		trill?.set(typing.is_on, typing.left_ms)
+		if (trill !== undefined) run_board_theme_sound.switched(trill, 0, typing)
 
 		return
 	}
