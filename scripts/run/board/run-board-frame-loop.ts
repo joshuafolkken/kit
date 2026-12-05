@@ -124,11 +124,21 @@ function planned_from(due_ms: number, at_ms: number): number {
 	return lost_frames(at_ms - due_ms) === 0 ? due_ms : at_ms
 }
 
+// The ms `work` took: the clock read after it less the clock read before it.
+function spent(ports: Pick<FramePorts, 'now'>, work: () => void): number {
+	const start_ms = ports.now()
+
+	work()
+
+	return ports.now() - start_ms
+}
+
 // One frame at the moment it was woken for, or now where that has passed, timed as a turn where
 // `--timing` times draws; a thin frame draws its decor at the moment the last was drawn at. Its span is
 // counted for demo mode's stat row. A browser's sleep wakes on the display frame nearest its due, up to
 // half a refresh early (`run-board-web-clock.ts`): drawn at the earlier clock that frame would show the
-// last frame again and leave the change it woke for to one more frame.
+// last frame again and leave the change it woke for to one more frame. Its span is `spent` on the clock
+// itself, never measured from `at_ms`, which an early wake puts ahead of the clock.
 function frame(
 	frame_run: FrameRun,
 	ports: FramePorts,
@@ -137,18 +147,17 @@ function frame(
 ): void {
 	const at_ms = Math.max(ports.now(), clock.due_ms)
 	const decor_ms = clock.is_thin ? (clock.decor_ms ?? at_ms) : at_ms
+	const frame_ms = spent(ports, () => {
+		run_board_timing_frames.drawn(ports, 'turn', () => {
+			const canvas = cells_of(size_of(ports))
 
-	run_board_timing_frames.drawn(ports, 'turn', () => {
-		const canvas = cells_of(size_of(ports))
-		const start_ms = ports.now()
-
-		compose(frame_run.layers, canvas, at_ms, decor_ms)
-		clock.compose_ms = ports.now() - start_ms
-
-		frame_run.before_write?.(at_ms)
-		run_board_timing_frames.framed(clock.compose_ms, write_frame(ports, screen, canvas))
+			clock.compose_ms = spent(ports, () => {
+				compose(frame_run.layers, canvas, at_ms, decor_ms)
+			})
+			frame_run.before_write?.(at_ms)
+			run_board_timing_frames.framed(clock.compose_ms, write_frame(ports, screen, canvas))
+		})
 	})
-	const frame_ms = ports.now() - at_ms
 
 	run_board_timing_frames.spanned(at_ms, frame_ms)
 	run_board_switch_mark.framed(frame_ms, clock.compose_ms)

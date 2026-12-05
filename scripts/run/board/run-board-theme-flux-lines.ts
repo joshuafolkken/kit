@@ -1,7 +1,8 @@
 import { run_board_theme_flux_bolts } from './run-board-theme-flux-bolts'
 import type { FluxContext, Line } from './run-board-theme-flux-context'
-import { run_board_theme_flux_data } from './run-board-theme-flux-data'
+import { run_board_theme_flux_data, type Rgb } from './run-board-theme-flux-data'
 import { run_board_theme_flux_jump } from './run-board-theme-flux-jump'
+import { run_board_theme_flux_motion } from './run-board-theme-flux-motion'
 import { run_board_theme_flux_paint } from './run-board-theme-flux-paint'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_hash } from './run-board-theme-host-hash'
@@ -16,7 +17,8 @@ import type { Channel, Grid, ThemeState } from './run-board-theme-host-types'
 const { BOLT_TURNS, draw_swarm, place_in } = run_board_theme_flux_bolts
 const { EMBER, FLUX, ICE, WHITE } = run_board_theme_flux_data
 const { stepped } = run_board_theme_flux_jump
-const { HEAD_BACK, is_blank, mix, paint, recolor, scaled } = run_board_theme_flux_paint
+const { lapse_of } = run_board_theme_flux_motion
+const { HEAD_BACK, between, is_blank, mix, paint, recolor, scaled } = run_board_theme_flux_paint
 const { BOLD, cell_at, pick, set_cell } = run_board_theme_host_grid
 const { hash } = run_board_theme_host_hash
 const { active } = run_board_theme_host_state
@@ -52,6 +54,21 @@ const LIFE_SALT = 51
 const PLACE_SALT = 52
 const HALF = 2
 
+// A line's typing moment: the ticks since it started, at the frame's tick, and the share of the tick
+// gone by.
+interface Typed {
+	age: number
+	lapse: number
+}
+
+// PROGRESS's finish at a frame: its channel, the whole ticks since it finished, the share of the tick
+// gone by.
+interface Settle {
+	channel: Channel
+	cooled: number
+	lapse: number
+}
+
 // The flashes' level `age` ticks into a line, or undefined between them. A line with `repeat` plays
 // its opening burst again, whole, every `repeat` ticks while it types.
 function flash_level(line: Line, age: number): number | undefined {
@@ -81,22 +98,31 @@ function letter_share(line: Line, letter_age: number, x: number): number {
 	return stepped((letter_age - white - (x % ROW_SPREAD)) / (line.thaw ?? ROW_THAW))
 }
 
-function thaw_letter(grid: Grid, line: Line, age: number, x: number): void {
-	if (is_blank(cell_at(grid, line.y, x))) return
-	const letter_age = age - (x - line.x)
-	const is_white = letter_age < (line.white ?? ROW_WHITE)
+// A letter's color `letter_age` ticks old over its own `own`: white, then thawing from ice white;
+// undefined once it is its own again.
+function letter_color(line: Line, letter_age: number, x: number, own: Rgb): Rgb | undefined {
+	if (letter_age < (line.white ?? ROW_WHITE)) return WHITE
 	const share = letter_share(line, letter_age, x)
 
-	if (share >= 1) return
-	recolor(grid, { y: line.y, x }, (look) => ({
-		f: is_white ? WHITE : mix(ICE, look.f, share),
-		b: look.b,
-	}))
+	return share < 1 ? mix(ICE, own, share) : undefined
+}
+
+// Every tick shows a letter's color as before; between ticks it goes on to the next tick's.
+function thaw_letter(grid: Grid, line: Line, typed: Typed, x: number): void {
+	const letter_age = typed.age - (x - line.x)
+
+	if (is_blank(cell_at(grid, line.y, x)) || letter_share(line, letter_age, x) >= 1) return
+	recolor(grid, { y: line.y, x }, (look) => {
+		const from = letter_color(line, letter_age, x, look.f) ?? look.f
+		const to = letter_color(line, letter_age + 1, x, look.f) ?? look.f
+
+		return { f: mix(from, to, typed.lapse), b: look.b }
+	})
 }
 
 // Typed letters arrive white, then thaw from ice white to their own color (the typing demo's thaw).
-function line_thaw(grid: Grid, line: Line, age: number, shown: number): void {
-	for (let { x } = line; x < shown; x++) thaw_letter(grid, line, age, x)
+function line_thaw(grid: Grid, line: Line, typed: Typed, shown: number): void {
+	for (let { x } = line; x < shown; x++) thaw_letter(grid, line, typed, x)
 	if (shown < line.end) set_cell(grid, { y: line.y, x: shown }, [CURSOR, paint(WHITE) + BOLD])
 }
 
@@ -127,12 +153,15 @@ function cursor_sparks(grid: Grid, line: Line, shown: number, tick: number): voi
 	set_cell(grid, { y: line.y, x }, [turn.ch, paint(WHITE, HEAD_BACK)])
 }
 
-function arrive_line(grid: Grid, line: Line, channel: Channel, tick: number): void {
+// A line typed `time` ticks into the run (the tick and the share of it gone by): its flashes, sparks and
+// cursor keep the tick's; its letters' thaw goes on between ticks.
+function arrive_line(grid: Grid, line: Line, channel: Channel, time: number): void {
+	const tick = Math.floor(time)
 	const age = tick - channel.start
 	const shown = line.x + channel.length
 
 	line_flash(grid, line, age)
-	line_thaw(grid, line, age, shown)
+	line_thaw(grid, line, { age, lapse: time - tick }, shown)
 	line_sparks(grid, line, shown, tick)
 	cursor_sparks(grid, line, shown, tick)
 }
@@ -146,9 +175,10 @@ function settle_letters(context: FluxContext, grid: Grid, end: number, share: nu
 	}
 }
 
-function ember(context: FluxContext, grid: Grid, channel: Channel, index: number): void {
+// An ember keeps its glyph and its life on the tick; its light dies down between ticks too.
+function ember(context: FluxContext, grid: Grid, settle: Settle, index: number): void {
 	const { progress } = context.layout
-	const cooled = Math.max(0, channel.cooled)
+	const { channel, cooled, lapse } = settle
 	const end = progress.x + channel.total
 	const life =
 		EMBER_LIFE + Math.floor(hash(channel.start, index, LIFE_SALT) * (SETTLE_TICKS - EMBER_LIFE))
@@ -157,15 +187,24 @@ function ember(context: FluxContext, grid: Grid, channel: Channel, index: number
 	if (cooled >= life || x >= progress.end) return
 	const glyph = cooled < life / HALF ? '●' : '∙'
 
-	set_cell(grid, { y: progress.y, x }, [glyph, paint(scaled(EMBER, 1 - cooled / life))])
+	set_cell(grid, { y: progress.y, x }, [glyph, paint(scaled(EMBER, 1 - (cooled + lapse) / life))])
 }
 
-function settle_line(context: FluxContext, grid: Grid, channel: Channel): void {
+// The glow `cooled` whole ticks into the finish, in quarter steps.
+function glow_of(cooled: number): number {
+	return stepped(1 - cooled / SETTLE_TICKS) * SETTLE_GLOW
+}
+
+// Every tick shows the glow's quarter as before; between ticks it goes on to the next tick's.
+function settle_line(context: FluxContext, grid: Grid, channel: Channel, lapse: number): void {
 	const cooled = Math.max(0, channel.cooled)
-	const share = stepped(1 - cooled / SETTLE_TICKS) * SETTLE_GLOW
+	const share = between(glow_of(cooled), glow_of(cooled + 1), lapse)
 
 	settle_letters(context, grid, context.layout.progress.x + channel.total, share)
-	for (let index = 0; index < EMBERS; index++) ember(context, grid, channel, index)
+
+	for (let index = 0; index < EMBERS; index++) {
+		ember(context, grid, { channel, cooled, lapse }, index)
+	}
 }
 
 // PROGRESS: v14's ROW on the progress line, then the quiet finish.
@@ -173,8 +212,10 @@ function draw_progress(context: FluxContext, grid: Grid, state: ThemeState, tick
 	const { progress } = state
 
 	if (!active(progress, SETTLE_TICKS)) return
-	if (progress.is_typing) arrive_line(grid, context.lines.progress, progress, tick)
-	else settle_line(context, grid, progress)
+	const lapse = lapse_of(state)
+
+	if (progress.is_typing) arrive_line(grid, context.lines.progress, progress, tick + lapse)
+	else settle_line(context, grid, progress, lapse)
 }
 
 // While the lane types, bolts crawl over the whole event area as well.
@@ -196,8 +237,33 @@ function draw_row(context: FluxContext, grid: Grid, state: ThemeState, tick: num
 	const { row } = state
 
 	if (!row.is_typing) return
-	arrive_line(grid, context.lines.row, row, tick)
+	arrive_line(grid, context.lines.row, row, tick + lapse_of(state))
 	area_bolts(context, grid, tick)
+}
+
+// Whether a line typing in `channel` moves between ticks: once its first letter leaves the white for
+// the ice, a letter is always on its way.
+function is_thawing(line: Line, channel: Channel, tick: number): boolean {
+	return channel.is_typing && tick - channel.start >= (line.white ?? ROW_WHITE) - 1
+}
+
+// Whether PROGRESS's finish moves between ticks: the glow and the embers die down until the last tick
+// that still shows them.
+function is_settling(progress: Channel): boolean {
+	return progress.index >= 0 && !progress.is_typing && progress.cooled < SETTLE_TICKS - 1
+}
+
+// Whether the typed lines drawn at `state` move between ticks.
+function is_lines_moving(context: FluxContext, state: ThemeState): boolean {
+	const { lines } = context
+	const { tick } = state
+
+	return (
+		is_thawing(lines.progress, state.progress, tick) ||
+		is_settling(state.progress) ||
+		is_thawing(lines.row, state.row, tick) ||
+		is_thawing(lines.notice, state.notice_text, tick)
+	)
 }
 
 const run_board_theme_flux_lines = {
@@ -205,6 +271,7 @@ const run_board_theme_flux_lines = {
 	draw_progress,
 	draw_row,
 	flash_level,
+	is_lines_moving,
 	letter_share,
 }
 
