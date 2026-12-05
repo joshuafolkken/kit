@@ -39,21 +39,26 @@ const { is_rule_row, is_running } = run_board_theme_rk800_rules
 const { is_sweeping } = run_board_theme_rk800_light
 const { is_head_moving, played_of } = run_board_theme_rk800_scrub
 const { is_stamping, is_view_fading, is_view_shown } = run_board_theme_rk800_stamp
-const { is_draining, wall_age } = run_board_theme_rk800_wall
+const { is_building, is_draining, wall_age } = run_board_theme_rk800_wall
 const { is_note_fading } = run_board_theme_rk800_note
 const { is_menu_moving, is_standing } = run_board_theme_rk800_objective
 const { is_menu_fading } = run_board_theme_rk800_panel
 const { is_watching } = run_board_theme_rk800_watch
 
-// A NOTICE `age` ticks old: the order's prompt types; after the peak the shards fall, the colour's
-// ring grows back and the objective types.
+// After a NOTICE's peak, `since` ticks on: the shards fall, the colour's ring grows back and the
+// objective types.
+function is_after_moving(since: number): boolean {
+	return is_falling(since) || is_returning(since) || is_objective_typing(since)
+}
+
+// A NOTICE `age` ticks old: the order's prompt types and the wall builds; after the peak the red
+// drains and the rest moves.
 function is_notice_moving(age: number): boolean {
 	const since = age - PEAK_TICKS
 
-	if (since < 0) return is_prompting(age)
-	const is_after = is_falling(since) || is_returning(since) || is_objective_typing(since)
+	if (since < 0) return is_prompting(age) || is_building(age)
 
-	return is_draining(age) || is_after
+	return is_draining(age) || is_after_moving(since)
 }
 
 // A ROW's panel in the view: the objective's menu fades, rises and leaves; then a clue's card
