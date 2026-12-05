@@ -173,11 +173,16 @@ function lane_lines(
 	lane_frame: RowFrame,
 	is_demo_lanes: boolean | undefined,
 ): Array<PlanLine> {
+	const { header } = lane_frame
+
 	if (is_demo_lanes === true && lead.length === 0) {
-		return run_board_demo_lanes.lines_of(lane_frame.header.is_keyed === true, lane_frame.columns)
+		return run_board_demo_lanes.lines_of(
+			header.is_keyed === true,
+			lane_frame.columns,
+			header.spinner,
+		)
 	}
 
-	const { header } = lane_frame
 	const shared = shared_overrun(lead, lane_frame)
 	const frame: RowFrame = { ...lane_frame, shared, section: 'lanes' }
 
