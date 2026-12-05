@@ -27,7 +27,7 @@ const { beacon_light } = run_board_theme_wopr_alarm
 const { COLORS, GROUND, INK, RED } = run_board_theme_wopr_data
 const { crack_row, draw_codes, draw_defcon, draw_lamps, draw_sweep, progress_strip, rest_roles } =
 	run_board_theme_wopr_idle
-const { screen_blobs } = run_board_theme_wopr_map
+const { screen_blobs, trails_moving } = run_board_theme_wopr_map
 const { darken, flash, notice_event } = run_board_theme_wopr_notice
 const { ending_of, opening_of } = run_board_theme_wopr_parts
 const { is_notice, is_progress, is_row } = run_board_theme_wopr_phase
@@ -103,6 +103,8 @@ function theme(api: ThemeApi): ThemeModule {
 		},
 		// The phases the drawings read (`run-board-theme-wopr-phase.ts`).
 		playing: (state) => is_notice(state) || is_row(state) || is_progress(state),
+		// The war's missile trails grow between ticks (`run-board-theme-wopr-map.ts` → `war_track`).
+		moving: (state) => trails_moving(wopr, state),
 		opening: opening_of(wopr),
 		ending: ending_of(wopr),
 	}

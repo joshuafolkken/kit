@@ -52,14 +52,19 @@ function lane_of(context: FluxContext, state: Pick<ThemeState, 'notice'>): numbe
 	)
 }
 
-// The notice's lane whitens through the run, in tenths so a cell changes a few times only.
+// How white the notice's lane is `t` whole ticks from the jump: it whitens through the run of `letters`
+// ticks in tenths, so on the ticks a cell changes a few times only.
+function lane_share(t: number, letters: number): number {
+	return Math.floor(((t + letters) / letters) * TENTHS) / TENTHS
+}
+
+// The notice's lane `share` of the way to white.
 function whiten_lane(context: FluxContext, grid: Grid, y: number | undefined, share: number): void {
 	if (y === undefined) return
-	const stepped = Math.floor(share * TENTHS) / TENTHS
 
 	for (let x = 0; x < context.layout.w; x++) {
 		if (is_blank(cell_at(grid, y, x))) continue
-		recolor(grid, { y, x }, (look) => ({ f: mix(look.f, WHITE, stepped * LANE_WHITE), b: look.b }))
+		recolor(grid, { y, x }, (look) => ({ f: mix(look.f, WHITE, share * LANE_WHITE), b: look.b }))
 	}
 }
 
@@ -113,7 +118,14 @@ function draw_bolts(context: FluxContext, grid: Grid, t: number, letters: number
 	})
 }
 
-const run_board_theme_flux_run = { bolts_born, draw_arcs, draw_bolts, lane_of, whiten_lane }
+const run_board_theme_flux_run = {
+	bolts_born,
+	draw_arcs,
+	draw_bolts,
+	lane_of,
+	lane_share,
+	whiten_lane,
+}
 
 export { run_board_theme_flux_run }
 export type { Run }

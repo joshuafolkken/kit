@@ -23,20 +23,19 @@ function resolve_tick(draw: ThemeDraw, at: Point): number {
 }
 
 // A cell before the wave: a flickering digit where the board has a character, and on a few of its
-// blanks; its own cell once the wave has passed.
+// blanks; its own cell once the wave has passed. The wave runs on the continuous time, the flicker on
+// its own period of whole ticks.
 function assembled(draw: ThemeDraw, at: Point, cell: Cell): Cell {
-	const { tick } = draw
-
-	if (tick >= resolve_tick(draw, at)) return cell
+	if (draw.s.time >= resolve_tick(draw, at)) return cell
 	if (!is_drawn(cell) && hash(at.x, at.y, ASSEMBLE.salt) >= ASSEMBLE.sparse) return BLANK
 
-	return [digit(hash(at.x, at.y, Math.floor(tick / ASSEMBLE.flicker))), INKS.DIM]
+	return [digit(hash(at.x, at.y, Math.floor(draw.tick / ASSEMBLE.flicker))), INKS.DIM]
 }
 
 // The scan line on the row the wave has reached at the left edge: bright over the board's cells.
 function scan_line(draw: ThemeDraw): void {
-	const { api, grid, tick } = draw
-	const reached = (tick + 1) / (ASSEMBLE.wave_ticks * (1 - ASSEMBLE.slant))
+	const { api, grid, s } = draw
+	const reached = (s.time + 1) / (ASSEMBLE.wave_ticks * (1 - ASSEMBLE.slant))
 	const row = grid[Math.floor(reached * api.layout.h)] ?? []
 
 	for (const [x, cell] of row.entries()) {
@@ -63,6 +62,8 @@ function opening_of(api: ThemeApi): ThemePart {
 		draw: (grid, tick, state) => {
 			opening_draw({ api, grid, s: state, tick })
 		},
+		// The wave and its scan line run between ticks until the wave has passed.
+		moving: (state) => state.tick < ASSEMBLE.wave_ticks,
 	}
 }
 
