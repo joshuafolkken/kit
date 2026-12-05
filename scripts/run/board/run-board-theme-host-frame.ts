@@ -26,7 +26,7 @@ import { run_board_theme_style_memo } from './run-board-theme-style-memo'
 
 const { BOLD, DIM, ESC, bg, cell_at, code_points, fg, in_capitals, put, row_of, set_cell } =
 	run_board_theme_host_grid
-const { TICK_MS, state_of } = run_board_theme_host_state
+const { TICK_MS, state_of, step_after, step_of } = run_board_theme_host_state
 const { plain_ending, plain_opening } = run_board_theme_host_parts
 const { settle_progress } = run_board_theme_host_settle
 const { kept } = run_board_theme_style_memo
@@ -148,11 +148,10 @@ function board_name(grid: Grid, theme: ThemeModule): void {
 }
 
 // The spinner's frame `time` ticks into the run, its fraction kept, so it turns on its own step's
-// moment (`run-board-theme-layer.ts` wakes for it). Counted in whole milliseconds, so a frame drawn at a
-// step's boundary is past it however the ticks' fraction rounded.
+// moment (`spinner_next`).
 function spinner_frame(glyphs: string, time: number): string {
 	const cycle = SPINNER_FRAMES.length
-	const turn = Math.floor(Math.round(time * TICK_MS) / SPINNER_INTERVAL_MS) % cycle
+	const turn = step_of(time, SPINNER_INTERVAL_MS) % cycle
 	const frames = code_points(glyphs)
 
 	return frames[Math.floor((turn * frames.length) / cycle)] ?? ''
@@ -169,6 +168,14 @@ function is_spinning(theme: ThemeModule, layout: ThemeLayout): boolean {
 	const spots = layout.lane_spin_rows.length + (layout.other_spins?.length ?? 0)
 
 	return layout.sign_x >= 0 || spots > 0
+}
+
+// When the board drawn at `state` next changes on a period of its own: the spinner's next step, or the
+// theme's own (`ThemeModule.next_change`) where sooner; Infinity where neither turns.
+function own_next(theme: ThemeModule, layout: ThemeLayout, state: ThemeState): number {
+	const spin = is_spinning(theme, layout) ? step_after(state.time, SPINNER_INTERVAL_MS) : Infinity
+
+	return Math.min(spin, theme.next_change?.(state) ?? Infinity)
 }
 
 // The first cell of each running lane; the lane a ROW adds turns only once it arrives.
@@ -272,12 +279,14 @@ function washed(wash: string): string {
 	return wash ? stepped(wash) : ''
 }
 
-// A frame as the theme drew it, its styles not yet finished, the state it was drawn in, and whether it
-// moves before the next tick (`ThemeModule.moving`).
+// A frame as the theme drew it, its styles not yet finished, the state it was drawn in, whether it
+// moves before the next tick (`ThemeModule.moving`), and the time it next changes on a period of its own
+// — the spinner's or the theme's (`own_next`), in ticks as its state's `time`.
 interface DrawnFrame {
 	grid: Grid
 	state: ThemeState
 	is_moving: boolean
+	next_time: number
 }
 
 // The board as the theme draws it `time` ticks into its run — the tick, and the share of it gone by an
@@ -299,7 +308,12 @@ function drawn(
 	settle_progress({ grid, api, state }, theme.colors)
 	blink_colons(grid, api.layout, theme, tick)
 
-	return { grid, state, is_moving: theme.moving?.(state) === true }
+	return {
+		grid,
+		state,
+		is_moving: theme.moving?.(state) === true,
+		next_time: own_next(theme, api.layout, state),
+	}
 }
 
 // The opening or ending a theme plays: its own, or the host's plain one.
@@ -312,14 +326,18 @@ function part_of(theme: ThemeModule, layout: ThemeLayout, name: PartName): Theme
 }
 
 // The theme's opening or ending `time` ticks into it, drawn over its idle board, before styles finish;
-// it moves as the part does.
+// it moves as the part does, and changes next where the part or the board under it does.
 function part_drawn(theme: ThemeModule, api: ThemeApi, name: PartName, time: number): DrawnFrame {
 	const frame = drawn(theme, api, IDLE, time)
 	const part = part_of(theme, api.layout, name)
 
 	part.draw(frame.grid, frame.state.tick, frame.state)
 
-	return { ...frame, is_moving: part.moving?.(frame.state) === true }
+	return {
+		...frame,
+		is_moving: part.moving?.(frame.state) === true,
+		next_time: Math.min(frame.next_time, part.next_change?.(frame.state) ?? Infinity),
+	}
 }
 
 // A finished cell's whole SGR: its painted style, then its wash's background last, so a change of
@@ -331,7 +349,6 @@ function sgr_of([, painted, behind]: FinalCell): string {
 const run_board_theme_host_frame = {
 	blink_colons,
 	drawn,
-	is_spinning,
 	is_washed,
 	lay_spinner,
 	painted_of,

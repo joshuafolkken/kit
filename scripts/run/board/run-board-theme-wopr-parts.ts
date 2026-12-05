@@ -13,10 +13,10 @@ import { run_board_theme_wopr_reveal } from './run-board-theme-wopr-reveal'
 
 const { put, repeated, rows_to, set_cell } = run_board_theme_host_grid
 const { hash } = run_board_theme_host_hash
-const { TICK_MS } = run_board_theme_host_state
+const { TICK_MS, ms_of } = run_board_theme_host_state
 const { INTRO, LAST_WORDS, SHADES } = run_board_theme_wopr_data
 const { out_ink, paint_lamps, sweep_at } = run_board_theme_wopr_idle
-const { revealed_to } = run_board_theme_wopr_reveal
+const { next_block_ms, row_ends, written_to } = run_board_theme_wopr_reveal
 
 // `SHALL WE PLAY A GAME?` types a letter a tick and holds forty ticks; then the first frame is
 // written a line every one and a half ticks, two ticks of slack after the last.
@@ -56,30 +56,50 @@ function intro(wopr: Wopr, grid: Grid, tick: number): void {
 	put(grid, { y: 0, x: 0 }, `${INTRO.slice(0, letters)}${cursor}`, 'body')
 }
 
-// The board written so far; no spinner, sweep or blink runs until the frame is out: the lamps are
-// drawn out.
-function reveal(wopr: Wopr, grid: Grid, tick: number): void {
+// The whole ms into the reveal `time` ticks into the opening is, on its own line's and block's moment.
+function reveal_ms(time: number): number {
+	return ms_of(time) - REVEAL_FROM * TICK_MS
+}
+
+// The board written so far `time` ticks into the opening, each row's block count kept in `blocks` for
+// `next_block_ms`; no spinner, sweep or blink runs until the frame is out: the lamps are drawn out.
+function reveal(wopr: Wopr, grid: Grid, time: number, blocks: Array<number>): void {
 	const { h, w } = wopr.api.layout
 	const { sweep } = wopr
-	const ms = (tick - REVEAL_FROM) * TICK_MS
+	const ms = reveal_ms(time)
 
 	paint_lamps(wopr, grid, out_ink)
 	put(grid, { y: sweep.y, x: sweep.left }, repeated(' ', sweep.cells), 'body')
 
 	for (let y = 0; y < h; y++) {
-		const to = revealed_to(grid, y, ms, { w, line_ms: LINE_MS })
+		const ends = row_ends(grid, y)
+		const to = written_to(ends, y, ms, { w, line_ms: LINE_MS })
 
+		blocks[y] = ends.length
 		put(grid, { y, x: to }, ' '.repeat(Math.max(0, w - to)), 'body')
 	}
 }
 
 function opening_of(wopr: Wopr): ThemePart {
+	const { h } = wopr.api.layout
+	// The blocks of each row the reveal last drew, which its next block's moment reads.
+	const blocks: Array<number> = []
+
 	return {
-		ticks: REVEAL_FROM + Math.ceil((wopr.api.layout.h * LINE_MS) / TICK_MS) + SLACK_TICKS,
+		ticks: REVEAL_FROM + Math.ceil((h * LINE_MS) / TICK_MS) + SLACK_TICKS,
 		note: 'SHALL WE PLAY A GAME? types (50 ms a letter) and holds 2 s; the board is written in a line every 75 ms, block by block',
-		draw: (grid, tick) => {
+		draw: (grid, tick, state) => {
 			if (tick < REVEAL_FROM) intro(wopr, grid, tick)
-			else reveal(wopr, grid, tick)
+			else reveal(wopr, grid, state.time, blocks)
+		},
+		// Each block is written on its own moment, not on the tick after it.
+		next_change: (state) => {
+			if (state.tick < REVEAL_FROM) return Infinity
+
+			return (
+				REVEAL_FROM +
+				next_block_ms(reveal_ms(state.time), blocks, { h, line_ms: LINE_MS }) / TICK_MS
+			)
 		},
 	}
 }
