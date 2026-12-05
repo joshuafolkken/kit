@@ -194,8 +194,11 @@ function next_tick_ms(run: ThemeRun, now_ms: number): number {
 	return origin + (ticks + 1) * TICK_MS
 }
 
+// How long the built theme's events last: its own lengths, and its letters' pace for the rest.
 function lasts_of(run: ThemeRun): Lasts {
-	return run.built?.module.lasts ?? NO_LASTS
+	const module = run.built?.module
+
+	return module === undefined ? NO_LASTS : { ...module.lasts, letter_ms: module.letter_ms }
 }
 
 // The timeline drawn at `tick`: demo mode's keys', else the board's events'.

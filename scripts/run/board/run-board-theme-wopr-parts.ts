@@ -92,7 +92,7 @@ function opening_of(wopr: Wopr): ThemePart {
 		ticks: REVEAL_FROM + Math.ceil((h * LINE_MS) / TICK_MS) + SLACK_TICKS,
 		note: 'SHALL WE PLAY A GAME? types (50 ms a letter) and holds 2 s; the board is written in a line every 75 ms, block by block',
 		draw: (grid, tick, state) => {
-			if (tick < REVEAL_FROM) intro(wopr, grid, state.time)
+			if (tick < REVEAL_FROM) intro(wopr, grid, tick + state.time - state.tick)
 			else reveal(wopr, grid, state.time, blocks)
 		},
 		// Each letter and each block is written on its own moment, not on the tick after it.
@@ -200,7 +200,7 @@ function ending_of(wopr: Wopr): ThemePart {
 		note: 'the lamps go out, the board leaves from the bottom up, and WOPR types HOW ABOUT A NICE GAME OF CHESS?',
 		draw: (grid, tick, state) => {
 			if (tick >= WORDS_FROM) {
-				last_words(wopr, grid, state.time)
+				last_words(wopr, grid, tick + state.time - state.tick)
 
 				return
 			}

@@ -144,7 +144,7 @@ function opening_of(context: FluxContext): ThemePart {
 		ticks: ARRIVE_AT + ARRIVE_TICKS,
 		note: 'the time-circuit keypad line types on an empty screen, holds, then the board arrives: three flashes, a thaw from ice, 88 braking',
 		draw(grid, tick, state) {
-			if (tick < ARRIVE_AT) intro_line(context, grid, state.time)
+			if (tick < ARRIVE_AT) intro_line(context, grid, tick + state.time - state.tick)
 			else if (tick - ARRIVE_AT < THAW_AT) arrive_flash(context, grid, tick - ARRIVE_AT)
 			else arrive(context, grid, state)
 		},

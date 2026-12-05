@@ -6,6 +6,7 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type {
 	ChannelName,
 	EventKey,
+	LetterPaces,
 	ThemeTimeline,
 	TimelineMessage,
 } from './run-board-theme-host-types'
@@ -21,7 +22,7 @@ import type { TypingLine } from './run-board-type-rows'
 // text only, never its area effect. A PROGRESS effect starts again no sooner than
 // `PROGRESS_THROTTLE_MS` after the last one started — 0, so every progress line plays it.
 
-const { FAR, NOTICE_END, PEAK_TICKS, TICK_MS } = run_board_theme_host_state
+const { FAR, NOTICE_END, PEAK_TICKS, TICK_MS, typing_ticks } = run_board_theme_host_state
 const { code_points } = run_board_theme_host_grid
 const PRIORITY: Readonly<Record<ChannelName, number>> = { progress: 0, row: 1, notice: 2 }
 const EVENT_KEY: Readonly<Record<ChannelName, EventKey>> = { notice: 'n', progress: 'p', row: 'r' }
@@ -48,8 +49,8 @@ interface BoardEvent {
 }
 
 // A theme's whole length in ticks of an event's effect from its start (`ThemeModule.lasts`), in place
-// of the host's own.
-type Lasts = Readonly<Partial<Record<EventKey, number>>>
+// of the host's own, and the pace its events type at (`ThemeModule.letter_ms`), which times the host's.
+type Lasts = Readonly<Partial<Record<EventKey, number>> & { letter_ms?: LetterPaces | undefined }>
 
 function tick_of(ms: number, origin_ms: number): number {
 	return Math.floor((ms - origin_ms) / TICK_MS)
@@ -101,9 +102,13 @@ function letters_of(text: string): number {
 }
 
 // The tick an event's effect ends on: a NOTICE builds to its peak and runs its trace; the others end
-// with their typing; a theme's own length for the event (`lasts`) in place of either.
+// with their typing at the theme's pace; a theme's own length for the event (`lasts`) in place of either.
 function end_of(event: BoardEvent, lasts: Lasts): number {
-	const own = event.name === 'notice' ? PEAK_TICKS + NOTICE_END : code_points(event.text).length
+	const letters = code_points(event.text).length
+	const own =
+		event.name === 'notice'
+			? PEAK_TICKS + NOTICE_END
+			: typing_ticks(letters, lasts.letter_ms?.[event.name])
 
 	return event.start + (lasts[EVENT_KEY[event.name]] ?? own)
 }
