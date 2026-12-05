@@ -20,7 +20,7 @@ const { AREA_UNTIL } = run_board_theme_flux_display
 const { draw_figure } = run_board_theme_flux_figure
 const { THAW_TICKS, WASH_TICKS, lapse_of, motion_of } = run_board_theme_flux_motion
 const { between, is_blank, mix, noise, paint, recolor, scaled } = run_board_theme_flux_paint
-const { draw_arcs, draw_bolts, lane_of, whiten_lane } = run_board_theme_flux_run
+const { draw_arcs, draw_bolts, lane_of, lane_share, whiten_lane } = run_board_theme_flux_run
 const { cell_at, code_points, set_cell } = run_board_theme_host_grid
 const { NOTICE_END, active } = run_board_theme_host_state
 
@@ -137,11 +137,7 @@ function trail_t(t: number, state: ThemeState): number {
 	return t + lapse_of(state)
 }
 
-// Whether the board thaws back from ice `t` whole ticks after the jump: the whole board, then the area.
-function is_thawing(t: number): boolean {
-	return t >= WASH_TICKS && t < WASH_TICKS + THAW_TICKS
-}
-
+// Whether the area thaws back from ice `t` whole ticks after the jump, once its display has gone.
 function is_area_thawing(t: number): boolean {
 	return t >= AREA_UNTIL && t < AREA_UNTIL + AREA_THAW
 }
@@ -210,8 +206,9 @@ function run_up(context: FluxContext, grid: Grid, moment: Moment, t: number): vo
 	const { state, tick } = moment
 	const letters = state.notice.total
 	const lane = lane_of(context, state)
+	const share = between(lane_share(t, letters), lane_share(t + 1, letters), lapse_of(state))
 
-	whiten_lane(context, grid, lane, (t + letters) / letters)
+	whiten_lane(context, grid, lane, share)
 	draw_arcs(context, grid, { lane, t, tick })
 }
 
@@ -239,13 +236,15 @@ function draw_jump(context: FluxContext, grid: Grid, moment: Moment): void {
 	draw_bolts(context, grid, t, state.notice.total)
 }
 
-// Whether the NOTICE's jump drawn at `state` moves between ticks: its trails burn, the board thaws.
+// Whether the NOTICE's jump drawn at `state` moves between ticks: while it plays (the run up, the speed,
+// the flood, the thaw) and its trails burn, then the area thaws.
 function is_jump_moving(context: FluxContext, state: ThemeState): boolean {
-	const t = jump_t({ state, motion: motion_of(state), tick: state.tick })
+	const motion = motion_of(state)
+	const t = jump_t({ state, motion, tick: state.tick })
 
 	if (t === undefined) return false
 
-	return is_burning(context, t) || is_thawing(t) || is_area_thawing(t)
+	return motion.flux !== undefined || is_burning(context, t) || is_area_thawing(t)
 }
 
 const run_board_theme_flux_jump = {

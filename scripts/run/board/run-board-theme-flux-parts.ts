@@ -106,6 +106,7 @@ function arrive_motion(): Motion {
 		range_at: (tick) => range_of(arrive_speed(tick)),
 		gauge: {},
 		flux: undefined,
+		lapse: 0,
 	}
 }
 
@@ -130,13 +131,16 @@ function opening_of(context: FluxContext): ThemePart {
 	}
 }
 
-// The departure as the JUMP's state: a notice of DEPART_RUN ticks from tick 0, nothing else typed.
-function departure_of(context: FluxContext, tick: number): MotionState {
+// The departure as the JUMP's state: a notice of DEPART_RUN ticks from tick 0, nothing else typed;
+// at the ending's own tick and time.
+function departure_of(context: FluxContext, state: Pick<ThemeState, 'tick' | 'time'>): MotionState {
 	const { notice, progress, row } = context.layout
 	const leaving = [{ start: 0, text: '', ticks: DEPART_RUN }]
+	const { tick, time } = state
 
 	return {
 		tick,
+		time,
 		notice: channel('notice', leaving, { span: notice, tick }),
 		progress: channel('progress', [], { span: progress, tick }),
 		row: channel('row', [], { span: row, tick }),
@@ -147,14 +151,14 @@ function depart_run(context: FluxContext, grid: Grid, motion: Motion, tick: numb
 	const t = motion.t ?? 0
 
 	draw_figure(context, grid, motion, tick)
-	speed_line(context, grid, motion.speed_at(tick), tick)
+	speed_line(context, grid, motion.speed_at(tick + motion.lapse), tick)
 	draw_arcs(context, grid, { lane: undefined, t, tick })
 	draw_bolts(context, grid, t, DEPART_RUN)
 }
 
 // The departure drawn at `state`, the ending's own tick and time.
 function depart(context: FluxContext, grid: Grid, state: ThemeState): void {
-	const motion = motion_of(departure_of(context, state.tick))
+	const motion = motion_of(departure_of(context, state))
 	const t = motion.t ?? 0
 
 	if (t < 0) {
@@ -174,6 +178,12 @@ function depart(context: FluxContext, grid: Grid, state: ThemeState): void {
 	draw_figure(context, grid, motion, state.tick)
 }
 
+// Whether the departure `t` whole ticks from its flash moves between ticks: the run up's speed and
+// flood, then the trails (the flood goes on over the flash).
+function is_departing(context: FluxContext, t: number): boolean {
+	return (t >= -DEPART_RUN && t < 0) || is_burning(context, t)
+}
+
 function ending_of(context: FluxContext): ThemePart {
 	const trails_out = FIRE_TICKS + Math.ceil(context.layout.w / DEMO_TRAIL_COLUMNS_PER_TICK)
 
@@ -183,8 +193,8 @@ function ending_of(context: FluxContext): ThemePart {
 		draw(grid, _tick, state) {
 			depart(context, grid, state)
 		},
-		// The trails burn between ticks.
-		moving: (state) => is_burning(context, motion_of(departure_of(context, state.tick)).t ?? 0),
+		// The run up's speed and flood, then the trails, move between ticks.
+		moving: (state) => is_departing(context, motion_of(departure_of(context, state)).t ?? 0),
 	}
 }
 
