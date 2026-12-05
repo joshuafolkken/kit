@@ -42,7 +42,7 @@ const POWER_ICON =
 
 const THEME_PANEL = `<div id="theme-panel" hidden>
 <div id="theme-menu" role="menu" aria-label="Theme"><div id="theme-list" role="none"></div></div>
-<div class="controls-row">${run_board_serve_demo_keys.rows_html()}<button id="theme-button" type="button" aria-label="Hide themes">&#9680; Theme</button></div>
+<div class="controls-row">${run_board_serve_demo_keys.rows_html()}<button id="theme-button" type="button" aria-label="Hide themes" title="Hide themes">&#9680;</button></div>
 </div>`
 
 const BOARD_MENU = `<div id="board-menu" role="menu" aria-label="Board" hidden>
