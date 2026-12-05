@@ -2,6 +2,7 @@ import { read_unwrapped } from '#scripts/document/ai-document-fixture'
 import { describe, expect, it } from 'vitest'
 
 const PRINCIPLES = 'prompts/collaboration-workflow/principles.md'
+const OPERATING_RULES = 'prompts/collaboration-workflow/operating-rules.md'
 const WORKFLOW = '.claude/skills/workflow-commands'
 const PRODUCER = '.claude/agents/producer.md'
 const LAND_WIP = 'docs/how-to/land-a-wip-branch.md'
@@ -31,7 +32,7 @@ describe('consultation main-session responsibilities', () => {
 	)
 
 	it('keeps legacy implementation handoff from authorizing consultation edits', () => {
-		const text = read_unwrapped('prompts/collaboration-workflow/operating-rules.md')
+		const text = read_unwrapped(OPERATING_RULES)
 
 		expect(text).not.toContain('会話で作った実装')
 		expect(text).toContain('担当範囲は `principles.md` → "consult-vs-execute"')
@@ -42,6 +43,26 @@ describe('consultation main-session responsibilities', () => {
 
 		expect(text).toContain('**stop** (do not implement)')
 		expect(text).toContain('it touches GitHub, never the tree')
+	})
+})
+
+// A question about how the session runs changes nothing the user set in motion until they order it.
+describe('question about running work', () => {
+	it.each([
+		'走っている作業やセッションの変更もしない',
+		'「X を制限できる？」「多すぎない？」「なぜ Y している？」',
+		'答える（できるか・代償・選択肢・推奨）だけで、何も変えない',
+		'利用者がそう指示してから変える',
+		'急ぐべきに見えても、そう伝えて推奨し、待つ',
+		'作る物の前提を変える相談が始まった（進め方・負荷への問いは除く）',
+	])('answers without acting: %s', (requirement) => {
+		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+
+	it('keeps reversible decision autonomy inside the ordered work', () => {
+		const text = read_unwrapped(OPERATING_RULES)
+
+		expect(text).toContain('可逆でも Tier A ではない。Tier A は指示された作業の中の選択だけ')
 	})
 })
 
