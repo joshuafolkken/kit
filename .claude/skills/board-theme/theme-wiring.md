@@ -47,7 +47,10 @@ is built in kit directly; kit's layout places it.
 - Adding a theme → its `playing` (`ThemeModule`, `run-board-theme-host-types.ts`); checked by
   `scripts/run/board/run-board-theme-playing.test.ts`.
 - Keys: `0` to `9` and `y` pick a theme (`run-board-demo-keys.ts` → `THEME_KEYS`; the footer lists
-  `Y`'s on its second keys row), `s` IDLE, `a` PROGRESS, `d` ROW, `w` NOTICE, `q` OPENING, `e` ENDING.
+  `Y`'s on its second keys row), `s` IDLE, `a` PROGRESS, `d` ROW, `w` NOTICE, `q` OPENING, `e` ENDING,
+  `f` smoothness on and off ([motion](theme-motion.md) → "The 20 fps mode").
+- The footer's last row is the last second's frames: `125 fps · 120 drawn · 0 lost · frame 1.6 ms
+  (max 4.3)` — the ceiling less the frames lateness cost, frames drawn, frames lost, frame time.
 - It enters on the current theme's IDLE. Leaving on another theme keeps it and saves it to `.env`
   (`JOSH_BOARD_THEME`).
 - With no lane, sample lane rows show the ROW; folded LANES open while in demo mode and return after.

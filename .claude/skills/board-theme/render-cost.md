@@ -35,7 +35,8 @@ and from [split](theme-split.md).
 ## Frame weight
 
 - Keep the effect; make it lighter without changing its look. Shrinking the drawn area is the last
-  resort.
+  resort; holding part of a motion on the tick or lowering the frame rate is no remedy
+  ([motion](theme-motion.md) → "Moving").
 - The weight comes from effects that change every cell's background each frame. Lighten in order:
   write changed cells only, write only the background of a cell whose background alone changed, round
   backgrounds to steps of six, write a frame as one synchronized-output block.
