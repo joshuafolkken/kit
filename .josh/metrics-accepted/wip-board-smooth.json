@@ -1,8 +1,8 @@
 {
-	"reason": "run:board's theme motion freed from the 50 ms tick (frame ceiling, smooth effects, no-theme typing, board:smooth-check / board:bench --smooth) with their tests and docs, plus the consult-rules list-form and unordered-stop rules merged in; review round 1 fixes: unordered-stop binds a TaskStop only to a subagent the transcript shows launched and lets kill -0 / kill -l pass, and the browser sleep measures the display frame only from frames asked for back to back",
+	"reason": "run:board's theme motion freed from the 50 ms tick (frame ceiling, smooth effects, no-theme typing, board:smooth-check / board:bench --smooth) with their tests and docs, plus the consult-rules list-form and unordered-stop rules merged in; review fixes: unordered-stop binds a TaskStop only to a subagent the transcript shows launched, stands down for a run the person ordered or an unattended run, lets kill signals 0 / l / CONT pass and reads a kill xargs runs; the browser sleep measures the display frame only from frames asked for back to back",
 	"date": "2026-12-05",
 	"growth": {
-		"scripts.code_lines": 3710,
+		"scripts.code_lines": 3735,
 		"rules.lines": 10,
 		"ai_cost.on_demand_bytes": 14992,
 		"prose.long_paragraphs": 1,
