@@ -115,7 +115,7 @@ function destination_part(context: FluxContext, grid: Grid, moment: Moment): voi
 
 function speed_part(context: FluxContext, grid: Grid, moment: Moment): void {
 	const top = context.layout.area_top
-	const speed = moment.motion.speed_at(moment.tick)
+	const speed = moment.motion.speed_at(moment.tick + moment.motion.lapse)
 	const is_top = speed >= TOP_SPEED && moment.tick % BLINK === 0
 	const ink = paint(is_top ? WHITE : SPEED_COLOR) + BOLD
 	const text = Math.min(TOP_SPEED, speed).toFixed(1).padStart(SPEED_DIGITS, '0')

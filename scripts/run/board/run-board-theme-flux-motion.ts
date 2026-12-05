@@ -40,12 +40,15 @@ type MotionState = Pick<ThemeState, 'notice' | 'progress' | 'row' | 'tick'> &
 	Partial<Pick<ThemeState, 'time'>>
 
 // The speed and the gauge's range at any tick; `t` counts from the jump (undefined with no notice).
+// `lapse`: the share of the tick gone by while the jump plays, its speed and its flood read between
+// ticks; 0 otherwise.
 interface Motion {
 	t: number | undefined
 	speed_at: (tick: number) => number
 	range_at: (tick: number) => number
 	gauge: GaugeLook
 	flux: FluxJump | undefined
+	lapse: number
 }
 
 interface Span {
@@ -158,12 +161,16 @@ function is_jump(t: number | undefined, letters: number): t is number {
 	return t !== undefined && t >= -letters && t < WASH_TICKS + THAW_TICKS
 }
 
-function jump_looks(t: number, letters: number): Pick<Motion, 'flux' | 'gauge'> {
+// The jump's looks `t` whole ticks after it, `lapse` into the tick: the flood fades on between ticks.
+function jump_looks(t: number, letters: number, lapse: number): Pick<Motion, 'flux' | 'gauge'> {
 	const flood = flood_of(t, letters)
 
 	return {
 		gauge: { climb: climb_of(letters), is_flooded: flood !== undefined },
-		flux: { flood, is_orange: is_orange(t, letters) },
+		flux: {
+			flood: flood === undefined ? undefined : flood + lapse,
+			is_orange: is_orange(t, letters),
+		},
 	}
 }
 
@@ -172,10 +179,15 @@ function lapse_of(state: MotionState): number {
 	return (state.time ?? state.tick) - state.tick
 }
 
+function still_looks(): Pick<Motion, 'flux' | 'gauge' | 'lapse'> {
+	return { gauge: {}, flux: undefined, lapse: 0 }
+}
+
 function motion_of(state: MotionState): Motion {
 	const t = t_at(state.notice, state.tick)
 	const letters = state.notice.total
-	const looks = is_jump(t, letters) ? jump_looks(t, letters) : { gauge: {}, flux: undefined }
+	const lapse = lapse_of(state)
+	const looks = is_jump(t, letters) ? { ...jump_looks(t, letters, lapse), lapse } : still_looks()
 
 	return {
 		t,
