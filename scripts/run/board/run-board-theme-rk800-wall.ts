@@ -223,12 +223,6 @@ function is_draining(age: number): boolean {
 	return age >= PEAK_TICKS && age < PEAK_TICKS + WALL.drain
 }
 
-// Whether the wall builds through the tick of a NOTICE `age` ticks old: its red grows, it thickens
-// and its cracks run.
-function is_building(age: number): boolean {
-	return age >= WALL.from && age < PEAK_TICKS
-}
-
 // The wash behind column `x` through a NOTICE `age` ticks old, `gone` of the tick by: the night until
 // the wall starts; the red growing from the left through its build, flashing on a hit; the red
 // draining after the peak — both on every frame.
@@ -249,7 +243,6 @@ const run_board_theme_rk800_wall = {
 	glitched,
 	grid_glyph,
 	hits_passed,
-	is_building,
 	is_draining,
 	is_hit,
 	wall_age,

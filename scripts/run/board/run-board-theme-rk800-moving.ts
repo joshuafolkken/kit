@@ -31,7 +31,7 @@ const { PEAK_TICKS } = run_board_theme_host_state
 const { is_falling, is_objective_typing, is_returning } = run_board_theme_rk800_after
 const { is_analyzing, is_head_sliding, is_scan_easing, is_tally_fading } =
 	run_board_theme_rk800_analysis
-const { is_prompting } = run_board_theme_rk800_header
+const { is_heading } = run_board_theme_rk800_header
 const { is_dot_moving } = run_board_theme_rk800_link
 const { is_card_typing, is_prompt_sliding } = run_board_theme_rk800_recon
 const { is_glinting, is_scanning } = run_board_theme_rk800_idle
@@ -39,7 +39,7 @@ const { is_rule_row, is_running } = run_board_theme_rk800_rules
 const { is_sweeping } = run_board_theme_rk800_light
 const { is_head_moving, played_of } = run_board_theme_rk800_scrub
 const { is_stamping, is_view_fading, is_view_shown } = run_board_theme_rk800_stamp
-const { is_building, is_draining, wall_age } = run_board_theme_rk800_wall
+const { is_draining, wall_age } = run_board_theme_rk800_wall
 const { is_note_fading } = run_board_theme_rk800_note
 const { is_menu_moving, is_standing } = run_board_theme_rk800_objective
 const { is_menu_fading } = run_board_theme_rk800_panel
@@ -51,14 +51,14 @@ function is_after_moving(since: number): boolean {
 	return is_falling(since) || is_returning(since) || is_objective_typing(since)
 }
 
-// A NOTICE `age` ticks old: the order's prompt types and the wall builds; after the peak the red
-// drains and the rest moves.
+// A NOTICE `age` ticks old: up to the peak the stress climbs, with the order's prompt typing and the
+// wall building; after it the header's blocks and the red drain and the rest moves.
 function is_notice_moving(age: number): boolean {
 	const since = age - PEAK_TICKS
 
-	if (since < 0) return is_prompting(age) || is_building(age)
+	if (since < 0) return true
 
-	return is_draining(age) || is_after_moving(since)
+	return is_heading(age) || is_draining(age) || is_after_moving(since)
 }
 
 // A ROW's panel: out of the view, the idle panel's menu page fades; in it, the objective's menu
