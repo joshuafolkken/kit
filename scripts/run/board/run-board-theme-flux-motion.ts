@@ -34,8 +34,10 @@ const ROW_CLIMB = 40
 const ROW_FALL = 24
 const ROW_CEILING = 87
 
-// What the motion reads of the state: the three channels at a tick.
-type MotionState = Pick<ThemeState, 'notice' | 'progress' | 'row' | 'tick'>
+// What the motion reads of the state: the three channels at a tick, and the moment in it (the tick's own
+// start without one).
+type MotionState = Pick<ThemeState, 'notice' | 'progress' | 'row' | 'tick'> &
+	Partial<Pick<ThemeState, 'time'>>
 
 // The speed and the gauge's range at any tick; `t` counts from the jump (undefined with no notice).
 interface Motion {
@@ -165,6 +167,11 @@ function jump_looks(t: number, letters: number): Pick<Motion, 'flux' | 'gauge'> 
 	}
 }
 
+// The share of the tick gone by at `state`: 0 on the tick, and always while smoothness is off.
+function lapse_of(state: MotionState): number {
+	return (state.time ?? state.tick) - state.tick
+}
+
 function motion_of(state: MotionState): Motion {
 	const t = t_at(state.notice, state.tick)
 	const letters = state.notice.total
@@ -188,6 +195,7 @@ const run_board_theme_flux_motion = {
 	cruise_of,
 	eased,
 	jump_speed,
+	lapse_of,
 	motion_of,
 	stage_of,
 }
