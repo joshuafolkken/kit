@@ -54,11 +54,11 @@ function activation(draw: ThemeDraw): void {
 // The lane's own mark, in the blank before its text; the row's typed letters go white as a ring
 // crosses it.
 function lane_mark(draw: ThemeDraw): void {
-	const { grid, s, tick } = draw
+	const { grid, s } = draw
 	const { y, x } = s.row.span
 
 	if (!is_activating(s)) return
-	const phase = (tick - s.row.start) % PULSE.period
+	const phase = s.row.age % PULSE.period
 	const is_crossed = phase >= PULSE.cross_from && phase < PULSE.cross_from + PULSE.cross_ticks
 
 	put(grid, { y, x: x - PAIR }, '◆', is_crossed ? INKS.WHITE : INKS.ORANGE)

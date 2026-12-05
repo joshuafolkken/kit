@@ -77,7 +77,7 @@ function is_flashing(notice: Channel): boolean {
 // the columns of the eight a tick moves take the next one a column at a time, left to right.
 function wave_ticks(state: ThemeState, x: number): number {
 	const share = ((x % WAVE.columns) + 1) / WAVE.columns
-	const cooled = state.notice.cooled + state.time - state.tick
+	const cooled = state.notice.cooled + state.notice.lapse
 
 	return Math.floor(cooled - share) + 1 - Math.floor(x / WAVE.columns)
 }
@@ -87,7 +87,7 @@ function wave_ticks(state: ThemeState, x: number): number {
 function wave_fade(state: ThemeState, x: number, age: number): number {
 	const stepped = wave_ticks(state, x) - (state.notice.cooled - Math.floor(x / WAVE.columns))
 
-	return age - stepped + state.time - state.tick
+	return age - stepped + state.notice.lapse
 }
 
 // How many ticks into its change flash a cell is, or -1 when no wave reaches it.
