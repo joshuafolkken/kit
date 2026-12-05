@@ -1309,3 +1309,23 @@ pnpm josh board:bench --theme wopr --columns 80 --rows 24   # one theme, a small
 - Frame kinds: each theme's turns through every scene of the motion check (its heaviest frame named), the switch to each theme, the second's redraw idle and changed.
 - A speed change: run it before and after on a quiet machine, alternating, and compare medians; the `hash frames` and `hash ticks` lines stay equal where the output must not change.
 - Its theme work and the replay checks beside it: `docs/josh-commands-board.md` → "`josh board:compare`".
+
+### `josh board:smooth-check`
+
+<!-- usage: board:smooth-check -->
+
+Replay each theme × scene with smoothness on and off on a virtual clock; exit 1 where a 50 ms boundary differs.
+
+```bash
+pnpm josh board:smooth-check                                        # every theme and scene
+pnpm josh board:smooth-check --theme wopr --scene opening --cells   # one, with its differing cells
+pnpm josh board:smooth-check --save before.json                     # keep the hashes before a change
+pnpm josh board:smooth-check --against before.json                  # SAME or DIFF after it
+```
+
+<!-- /usage -->
+
+- The live 200×50 stress board through the real frame loop, the terminal emulated from the base. Scenes: `opening`, `ending`, `idle`, events `n` (NOTICE), `p` (PROGRESS), `r` (ROW); `none` replays `idle` only.
+- Per theme × scene: on/off frames, bytes, frames closer than the frame time, and the boundaries where on differs from off (`--cells`: row, column, both contents).
+- `--against`: SAME, DIFF or NEW per mode. Exit 1 on a differing boundary or a smoothness-off DIFF; 2 on bad arguments.
+- Not measured: CPU or wall time (`josh board:bench`), the look.

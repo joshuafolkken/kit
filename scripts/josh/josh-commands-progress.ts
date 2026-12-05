@@ -347,6 +347,32 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	'board:smooth-check': {
+		script: 'tools/board/board-smooth-check-cli.ts',
+		description:
+			'Replay each theme × scene with smoothness on and off on a virtual clock; exit 1 where a 50 ms boundary differs',
+		category: 'AI tools',
+		reference: [
+			'[--theme <theme,…|none>] [--scene <scene,…>] [--seconds <n>] [--cells] [--save <file>] [--against <file>]',
+			'developer',
+			['files', 'processes'],
+		],
+		is_read_only: true,
+		write_flags: ['--save'],
+		// Kit-only: it draws on the stress boards of kit's own test fixtures, under the undistributed `tools/`.
+		is_kit_only: true,
+		usage: {
+			examples: [
+				{ arguments: '', note: 'every theme and scene' },
+				{
+					arguments: '--theme wopr --scene opening --cells',
+					note: 'one, with its differing cells',
+				},
+				{ arguments: '--save before.json', note: 'keep the hashes before a change' },
+				{ arguments: '--against before.json', note: 'SAME or DIFF after it' },
+			],
+		},
+	},
 	wait: {
 		script: 'scripts/run/run-wait-main.ts',
 		description:
