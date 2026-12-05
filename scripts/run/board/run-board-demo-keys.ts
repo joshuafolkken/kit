@@ -6,11 +6,14 @@ import type { PartName } from './run-board-theme-host-types'
 // and leaves it, `s` `a` `d` `w` play the demo's IDLE, PROGRESS, ROW and NOTICE, `q` and `e` the opening
 // and the ending. The works' keys are `THEME_KEYS`, one per place in `run_board_theme_run.THEME_VALUES`:
 // the digits for the first ten, then `y`. `f` switches the effects' motion between ticks off and on
-// (`ThemeRun.is_smooth`), so the steps of the tick and the smooth motion compare live.
+// (`ThemeRun.is_smooth`), so the steps of the tick and the smooth motion compare live; `c` steps the
+// frame ceiling through its stops (`run-board-demo-switches.ts`), so frame rates compare live too.
 
 const DEMO_KEY = '/'
 const SMOOTH_KEY = 'f'
 const SMOOTH_NAME = 'SMOOTH'
+const CEILING_KEY = 'c'
+const CEILING_NAME = 'FPS'
 const THEME_KEYS = '0123456789y'
 const EVENT_OF_KEY: ReadonlyMap<string, DemoKey> = new Map([
 	['s', 'i'],
@@ -21,6 +24,11 @@ const EVENT_OF_KEY: ReadonlyMap<string, DemoKey> = new Map([
 const PART_OF_KEY: ReadonlyMap<string, PartName> = new Map([
 	['q', 'opening'],
 	['e', 'ending'],
+])
+// The switches' keys and what each switches, as the footer and the served page's buttons say it.
+const SWITCH_NAMES: ReadonlyMap<string, string> = new Map([
+	[SMOOTH_KEY, SMOOTH_NAME],
+	[CEILING_KEY, CEILING_NAME],
 ])
 
 const EVENTS = run_board_theme_host_sample.demo_events('')
@@ -35,10 +43,10 @@ function effect_name(key: string): string | undefined {
 	return PART_OF_KEY.get(key)?.toUpperCase()
 }
 
-// The name of what a demo key does but pick a work — what it plays, or the smoothness it switches — as a
-// served page's buttons say it; none for any other key.
+// The name of what a demo key does but pick a work — what it plays, or what it switches — as a served
+// page's buttons say it; none for any other key.
 function key_name(key: string): string | undefined {
-	return key === SMOOTH_KEY ? SMOOTH_NAME : effect_name(key)
+	return SWITCH_NAMES.get(key) ?? effect_name(key)
 }
 
 // The place among the works a key picks, none for any other key; the letter in either case.
@@ -49,6 +57,8 @@ function theme_index(key: string): number | undefined {
 }
 
 const run_board_demo_keys = {
+	CEILING_KEY,
+	CEILING_NAME,
 	DEMO_KEY,
 	EVENT_OF_KEY,
 	PART_OF_KEY,

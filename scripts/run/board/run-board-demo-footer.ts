@@ -2,6 +2,7 @@ import { run_board_cut_styled } from './run-board-cut-styled'
 import { run_board_demo_keys } from './run-board-demo-keys'
 import { run_board_faint } from './run-board-faint'
 import { run_board_fit, type TerminalSize } from './run-board-fit'
+import { run_board_frame_pace } from './run-board-frame-pace'
 import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
 import type { DemoKey } from './run-board-theme-host-sample'
@@ -17,8 +18,18 @@ import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board
 // holds — IDLE's is empty — while the theme's own frame says it plays. The frame keeps these rows
 // however short the pane (`run-board-pinned-footer.ts`).
 
-const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, SMOOTH_KEY, SMOOTH_NAME, THEME_KEYS, effect_name } =
-	run_board_demo_keys
+const {
+	CEILING_KEY,
+	CEILING_NAME,
+	DEMO_KEY,
+	EVENT_OF_KEY,
+	PART_OF_KEY,
+	SMOOTH_KEY,
+	SMOOTH_NAME,
+	THEME_KEYS,
+	effect_name,
+} = run_board_demo_keys
+const { MAX_FPS, max_fps } = run_board_frame_pace
 const { THEME_VALUES } = run_board_theme_run
 const { GAUGE_SHADES, painted } = run_board_labels
 const INDENT = '  '
@@ -74,19 +85,27 @@ const THEME_ITEMS = THEME_VALUES.map((value) => theme_item(value))
 // The smoothness switch, lit while it is on.
 const SMOOTH_ITEM = `${SMOOTH_KEY} ${SMOOTH_NAME}`
 
+// The frame ceiling's key and the ceiling in force, lit while it is another than the configured one.
+function ceiling_item(fps: number): string {
+	return `${CEILING_KEY} ${CEILING_NAME} ${String(fps)}`
+}
+
 // Every key and what it does, in two groups, each starting a row of its own at every width: the works
 // a digit picks, then the works a letter picks, what a key plays — the events, the parts — the
-// smoothness switch and the exit.
-const GROUPS: ReadonlyArray<ReadonlyArray<string>> = [
-	THEME_ITEMS.slice(0, DIGIT_COUNT),
-	[
-		...THEME_ITEMS.slice(DIGIT_COUNT),
-		...EVENT_ITEMS.values(),
-		...PART_ITEMS.values(),
-		SMOOTH_ITEM,
-		`${DEMO_KEY} ${EXIT_WORD}`,
-	],
-]
+// switches, the frame ceiling's naming `fps`, and the exit.
+function groups_of(fps: number): ReadonlyArray<ReadonlyArray<string>> {
+	return [
+		THEME_ITEMS.slice(0, DIGIT_COUNT),
+		[
+			...THEME_ITEMS.slice(DIGIT_COUNT),
+			...EVENT_ITEMS.values(),
+			...PART_ITEMS.values(),
+			SMOOTH_ITEM,
+			ceiling_item(fps),
+			`${DEMO_KEY} ${EXIT_WORD}`,
+		],
+	]
+}
 
 // The event a demo timeline is: the one whose channel it fills.
 function event_of(timeline: ThemeTimeline): PlayedEvent {
@@ -166,10 +185,12 @@ function clickable(item: string): string {
 interface FooterView {
 	columns: number
 	is_clickable: boolean
+	// The frame ceiling in force, as its key names it.
+	fps: number
 }
 
 function keys_rows(chosen: ReadonlyArray<string>, view: FooterView): Array<string> {
-	const rows = GROUPS.flatMap((group) => wrapped(group, view.columns - LEAD.length))
+	const rows = groups_of(view.fps).flatMap((group) => wrapped(group, view.columns - LEAD.length))
 	const shown = view.is_clickable ? rows.map((row) => row.map((item) => clickable(item))) : rows
 
 	return shown.map((row, index) => lit(`${index === 0 ? LEAD : HANGING}${joined(row)}`, chosen))
@@ -182,13 +203,25 @@ interface DemoShown {
 	effect?: string | undefined
 	// Whether the effects move between ticks (`ThemeRun.is_smooth`); off where it is not said.
 	is_smooth?: boolean
+	// The frame ceiling in force (`run-board-frame-pace.ts` → `max_fps`); the configured one where it is
+	// not said.
+	fps?: number
 }
 
 // What the footer names, none outside demo mode.
 function shown_of(run: DemoRun | undefined): DemoShown | undefined {
 	if (run?.demo === undefined) return undefined
+	const { value, is_smooth } = run
 
-	return { value: run.value, effect: effect_item(run, run.demo), is_smooth: run.is_smooth }
+	return { value, effect: effect_item(run, run.demo), is_smooth, fps: max_fps() }
+}
+
+// The items lit beside the work and what plays: the smoothness switch while on, the frame ceiling
+// while another than the configured one.
+function switches_lit(shown: DemoShown, fps: number): Array<string> {
+	const smooth = shown.is_smooth === true ? [SMOOTH_ITEM] : []
+
+	return fps === MAX_FPS ? smooth : [...smooth, ceiling_item(fps)]
 }
 
 // The rows a frame in demo mode ends on, none outside it; `columns` is the pane's width, unbounded where
@@ -201,8 +234,9 @@ function rows_for(
 	if (shown === undefined) return undefined
 	const chosen = [theme_item(shown.value), shown.effect].filter((item) => item !== undefined)
 	const title = `${INDENT}${chosen.map((item) => captioned(item)).join(TITLE_GAP)}`
-	const lit_items = shown.is_smooth === true ? [...chosen, SMOOTH_ITEM] : chosen
-	const rows = ['', title, ...keys_rows(lit_items, { columns, is_clickable })]
+	const fps = shown.fps ?? MAX_FPS
+	const lit_items = [...chosen, ...switches_lit(shown, fps)]
+	const rows = ['', title, ...keys_rows(lit_items, { columns, is_clickable, fps })]
 
 	return rows.map((row) => clipped(row, columns))
 }

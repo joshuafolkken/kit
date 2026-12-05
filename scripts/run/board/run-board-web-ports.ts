@@ -1,4 +1,5 @@
 import type { IUnicodeHandling } from '@xterm/xterm'
+import { run_board_demo_switches } from './run-board-demo-switches'
 import { run_board_icons } from './run-board-icons'
 import { run_board_keys, type Controls, type KeyInput, type StopSwitch } from './run-board-keys'
 import { run_board_paint } from './run-board-paint'
@@ -147,7 +148,9 @@ function controls_of(board: WebBoard): Controls {
 			pressed.stop = stop
 		},
 		shown: (theme, is_demo, effect = '', is_smooth?) => {
-			page.state({ theme, demo: is_demo, effect, smooth: is_smooth })
+			const is_ceiling = run_board_demo_switches.is_switched_ceiling()
+
+			page.state({ theme, demo: is_demo, effect, smooth: is_smooth, ceiling: is_ceiling })
 		},
 	}
 }

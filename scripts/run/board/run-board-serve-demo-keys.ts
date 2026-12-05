@@ -4,12 +4,13 @@ import { run_board_demo_keys } from './run-board-demo-keys'
 // (`run-board-serve-controls.ts`), for a phone with no keyboard. Shown only while the board is in demo
 // mode and while the themes are pinned open (joshuafolkken/kit#9371), they stand with the theme button
 // in one grid of four equal columns at the right, in the keys' own keyboard rows — `Q W E` and the
-// theme button's icon above `A S D F` — and a tap types the key into the page's terminal, the path a
+// theme button's icon above `A S D F`, `C` under them — and a tap types the key into the page's terminal, the path a
 // key press takes, so a button and its key are one. Which keys play what is the board's
 // own table (`run-board-demo-keys.ts`); the page holds only where each key sits on a keyboard. The key
 // the board says it last played — a tap's or a keyboard's alike, one key path — stands pressed, in the
 // theme menu's checked look, until another is played or demo mode is left; `F`, the smoothness switch,
-// stands pressed while the board says it is on (`run-board-serve-controls.ts` → `is_pressed`).
+// stands pressed while the board says it is on, and `C`, the frame ceiling's key, while the board says
+// the ceiling is switched off the configured one (`run-board-serve-controls.ts` → `is_pressed`).
 
 // A keyboard's letter rows, top to bottom: a play key's row and place among its row's buttons.
 const KEYBOARD_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']

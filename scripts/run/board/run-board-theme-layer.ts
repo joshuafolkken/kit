@@ -26,7 +26,7 @@ import { run_board_theme_sound, type OpeningSound } from './run-board-theme-soun
 // moment is the same cells however many frames were skipped. The theme is built (its helpers and the
 // factory's precomputed tables) once per base and layout, not per frame.
 
-const { MIN_FRAME_MS } = run_board_frame_pace
+const { least_frame_ms } = run_board_frame_pace
 const { CLOCK_GRAIN_MS, TICK_MS } = run_board_theme_host_state
 const { drawn, part_drawn, part_of } = run_board_theme_host_frame
 const { end_part, factory_of, is_own_level, ticks_since, time_at, timeline_at } =
@@ -175,7 +175,7 @@ function put_at(canvas: Cells, run: ThemeRun, built: Built, at_ms: number): Put 
 // The last frame's moment is the one it was planned for, so the span carries only the clock's grain.
 function moving_step(change_ms: number, last_ms: number): number {
 	const span_ms = change_ms - last_ms
-	const frames = Math.floor((span_ms + CLOCK_GRAIN_MS) / MIN_FRAME_MS)
+	const frames = Math.floor((span_ms + CLOCK_GRAIN_MS) / least_frame_ms())
 
 	if (frames <= 1) return change_ms
 
@@ -189,9 +189,10 @@ function moving_step(change_ms: number, last_ms: number): number {
 // a frame late: drawn on its own, it would hold the tick's frame past its boundary.
 function next_change(run: ThemeRun, memo: Memo, last_ms: number): number {
 	const tick_ms = run_board_theme_run.next_tick_ms(run, last_ms)
-	const drawn_ms = Math.max(memo.next_ms, last_ms + MIN_FRAME_MS)
+	const floor_ms = least_frame_ms()
+	const drawn_ms = Math.max(memo.next_ms, last_ms + floor_ms)
 
-	return drawn_ms > tick_ms - MIN_FRAME_MS ? tick_ms : memo.next_ms
+	return drawn_ms > tick_ms - floor_ms ? tick_ms : memo.next_ms
 }
 
 // The theme layer over `screen`'s base for the second `view` was laid out in, drawn `delay` behind the
