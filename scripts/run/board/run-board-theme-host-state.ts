@@ -1,6 +1,7 @@
 import type {
 	Channel,
 	ChannelName,
+	LetterPaces,
 	Span,
 	ThemeLayout,
 	ThemeState,
@@ -22,8 +23,9 @@ const PEAK_TICKS = 80
 // Normal display between two plays of an event; its ticks count from NORMAL_FROM.
 const GAP_TICKS = 40
 const NORMAL_FROM = 5000
-// The board's pace everywhere: a letter a tick.
-const ROW_PACE = 1
+// The board's typing pace, a letter a tick, where a theme, an event kind or an action sets none of its
+// own (`ThemeModule.letter_ms`, `letters_at`).
+const LETTER_MS = TICK_MS
 // A PROGRESS or ROW effect returns to the board at its own ending: no extra linger.
 const LINGER = 0
 // The notice's trace: an inverse bar lies over the text for a second, three times, a second apart,
@@ -34,150 +36,11 @@ const TRACE_END = TRACE_EVERY + TRACE_EVERY + TRACE_ON
 const NOTICE_TAIL = 20
 const NOTICE_END = TRACE_END + NOTICE_TAIL
 
+// Where a place types, the moment in ticks (with its fraction) it is read at, and its letters' pace.
 interface Timing {
 	span: Span
-	tick: number
-	pace?: number
-}
-
-function total_of(text: string, span: Span): number {
-	return Math.min(span.end - span.x - 1, text.length)
-}
-
-function message_total(message: TimelineMessage, span: Span): number {
-	return message.ticks ?? total_of(message.text, span)
-}
-
-function unstarted(name: ChannelName, span: Span): Channel {
-	const index = -1
-
-	return {
-		name,
-		index,
-		is_typing: false,
-		length: 0,
-		total: 0,
-		cooled: FAR,
-		start: -FAR,
-		span,
-		text: '',
-		icon: undefined,
-	}
-}
-
-// One place's typed state: which message, how much of it shows, and the ticks since it finished
-// (0 on the tick the last letter lands, counting up from there).
-function channel(name: ChannelName, messages: Array<TimelineMessage>, timing: Timing): Channel {
-	const { span, tick, pace = 1 } = timing
-	const index = messages.findLastIndex(({ start }) => tick >= start)
-	const message = messages[index]
-
-	if (!message) return unstarted(name, span)
-	const { start, icon } = message
-	const total = message_total(message, span)
-	const length = Math.min(total, (tick - start + 1) * pace)
-	const is_typing = length < total
-	const cooled = is_typing ? 0 : tick - start - Math.ceil(total / pace) + 1
-
-	return {
-		name,
-		index,
-		is_typing,
-		length,
-		total,
-		cooled,
-		start,
-		span,
-		text: message.text.slice(0, total),
-		icon,
-	}
-}
-
-function typing_ticks(message: TimelineMessage, span: Span, pace: number): number {
-	return Math.ceil(message_total(message, span) / pace)
-}
-
-// The ticks the messages have spent typing by `tick`.
-function typed_ticks(messages: Array<TimelineMessage>, span: Span, tick: number, pace = 1): number {
-	let sum = 0
-
-	for (const message of messages) {
-		sum += Math.max(0, Math.min(tick - message.start + 1, typing_ticks(message, span, pace)))
-	}
-
-	return sum
-}
-
-function held(messages: Array<TimelineMessage>): Array<TimelineMessage> {
-	return messages.map((message) => ({ ...message, ticks: PEAK_TICKS }))
-}
-
-function ticks_of(layout: ThemeLayout, timeline: ThemeTimeline, tick: number): number {
-	const notice = typed_ticks(held(timeline.notice), layout.notice, tick)
-
-	return (
-		notice +
-		typed_ticks(timeline.progress, layout.progress, tick) +
-		typed_ticks(timeline.row, layout.row, tick, ROW_PACE)
-	)
-}
-
-// How many of a channel's messages have finished typing.
-function finished(typed: Channel): number {
-	if (typed.index < 0) return 0
-
-	return typed.index + (typed.is_typing ? 0 : 1)
-}
-
-// An event's effect plays while its text types and for `tail` ticks after.
-function active(typed: Channel, tail: number): boolean {
-	return typed.index >= 0 && (typed.is_typing || typed.cooled < tail)
-}
-
-type Summary = Pick<ThemeState, 'done' | 'last_start' | 'latest' | 'since'>
-
-function summary_of(all: Array<Channel>, is_busy: boolean): Summary {
-	const ended = all
-		.filter((each) => each.index >= 0 && !each.is_typing)
-		.toSorted((first, second) => first.cooled - second.cooled)
-	let done = 0
-
-	for (const each of all) done += finished(each)
-
-	return {
-		latest: ended[0]?.name,
-		since: is_busy ? 0 : Math.min(...all.map((each) => each.cooled)),
-		last_start: Math.max(...all.map((each) => each.start)),
-		done,
-	}
-}
-
-// Everything an effect reads at `tick`, its `time` the tick itself (the theme host's frame sets the share
-// of the tick gone by, `run-board-theme-host-frame.ts` → `drawn`). `notice` times the NOTICE's effect (a
-// fixed length); `notice_text` is the notice's text as it types.
-function state_of(layout: ThemeLayout, timeline: ThemeTimeline, tick: number): ThemeState {
-	const notice = channel('notice', held(timeline.notice), { span: layout.notice, tick })
-	const notice_text = channel('notice', timeline.notice, { span: layout.notice, tick })
-	const progress = channel('progress', timeline.progress, { span: layout.progress, tick })
-	const row = channel('row', timeline.row, { span: layout.row, tick, pace: ROW_PACE })
-	const all = [notice, progress, row]
-	const is_busy = all.some((each) => each.is_typing)
-	const event = { ...timeline, total: ticks_of(layout, timeline, FAR) }
-	const busy_ticks = ticks_of(layout, timeline, tick)
-
-	return {
-		tick,
-		time: tick,
-		event,
-		notice,
-		notice_text,
-		progress,
-		row,
-		all,
-		busy: is_busy,
-		busy_ticks,
-		...summary_of(all, is_busy),
-	}
+	time: number
+	letter_ms?: number | undefined
 }
 
 // `time` ticks in whole milliseconds: a frame drawn at a step's boundary is past it however the ticks'
@@ -211,10 +74,223 @@ function step_after(time: number, period_ms: number): number {
 	return ((step_of(time, period_ms) + 1) * period_ms) / TICK_MS
 }
 
+// The one typing every place shares: the letters showing `time` ticks after a typing starts (none
+// before it), `lead` of them at once, then one more every `letter_ms`, each on its own moment — so
+// letters that fall in one tick appear one at a time across it. A theme's own typing passes its pace;
+// the default is the board's.
+function letters_at(time: number, letter_ms = LETTER_MS, lead = 1): number {
+	return time < 0 ? 0 : step_of(time, letter_ms) + lead
+}
+
+// The ticks typing `letters` takes as `letters_at` types them, `lead` at once: from the tick it starts
+// through the tick whose boundary shows the last letter; none for no letters.
+function typing_ticks(letters: number, letter_ms = LETTER_MS, lead = 1): number {
+	if (letters <= 0) return 0
+
+	return Math.ceil((Math.max(0, letters - lead) * letter_ms - CLOCK_GRAIN_MS) / TICK_MS) + 1
+}
+
+function total_of(text: string, span: Span): number {
+	return Math.min(span.end - span.x - 1, text.length)
+}
+
+function message_total(message: TimelineMessage, span: Span): number {
+	return message.ticks ?? total_of(message.text, span)
+}
+
+function unstarted(name: ChannelName, span: Span): Channel {
+	const index = -1
+
+	return {
+		name,
+		index,
+		is_typing: false,
+		length: 0,
+		total: 0,
+		cooled: FAR,
+		start: -FAR,
+		span,
+		text: '',
+		icon: undefined,
+		letter_ms: LETTER_MS,
+	}
+}
+
+type Typed = Pick<Channel, 'cooled' | 'is_typing' | 'length'>
+
+// How much of `total` letters started at `start` shows at `time` ticks, and the ticks since the last
+// showed (0 on the tick its boundary shows it, counting up from there).
+function typed_of(total: number, start: number, at: { time: number; letter_ms: number }): Typed {
+	const length = Math.min(total, letters_at(at.time - start, at.letter_ms))
+	const is_typing = length < total
+	const done = Math.floor(at.time) - start - typing_ticks(total, at.letter_ms) + 1
+
+	return { length, is_typing, cooled: is_typing ? 0 : Math.max(0, done) }
+}
+
+// One place's typed state: which message, how much of it shows, and the ticks since it finished.
+function channel(name: ChannelName, messages: Array<TimelineMessage>, timing: Timing): Channel {
+	const { span, time, letter_ms = LETTER_MS } = timing
+	const index = messages.findLastIndex(({ start }) => Math.floor(time) >= start)
+	const message = messages[index]
+
+	if (!message) return unstarted(name, span)
+	const { start, icon } = message
+	const total = message_total(message, span)
+	const { is_typing, length, cooled } = typed_of(total, start, { time, letter_ms })
+
+	return {
+		name,
+		index,
+		is_typing,
+		length,
+		total,
+		cooled,
+		start,
+		span,
+		text: message.text.slice(0, total),
+		icon,
+		letter_ms,
+	}
+}
+
+// The ticks the messages have spent typing by `tick`.
+function typed_ticks(
+	messages: Array<TimelineMessage>,
+	span: Span,
+	tick: number,
+	letter_ms = LETTER_MS,
+): number {
+	let sum = 0
+
+	for (const message of messages) {
+		const ticks = typing_ticks(message_total(message, span), letter_ms)
+
+		sum += Math.max(0, Math.min(tick - message.start + 1, ticks))
+	}
+
+	return sum
+}
+
+function held(messages: Array<TimelineMessage>): Array<TimelineMessage> {
+	return messages.map((message) => ({ ...message, ticks: PEAK_TICKS }))
+}
+
+// The ticks the timeline's places have spent typing by `tick`, each at its pace in `paces`; the
+// NOTICE's fixed build counts its ticks whatever its letters' pace.
+function ticks_of(
+	layout: ThemeLayout,
+	timeline: ThemeTimeline,
+	tick: number,
+	paces: LetterPaces = {},
+): number {
+	const notice = typed_ticks(held(timeline.notice), layout.notice, tick)
+
+	return (
+		notice +
+		typed_ticks(timeline.progress, layout.progress, tick, paces.progress) +
+		typed_ticks(timeline.row, layout.row, tick, paces.row)
+	)
+}
+
+// How many of a channel's messages have finished typing.
+function finished(typed: Channel): number {
+	if (typed.index < 0) return 0
+
+	return typed.index + (typed.is_typing ? 0 : 1)
+}
+
+// An event's effect plays while its text types and for `tail` ticks after.
+function active(typed: Channel, tail: number): boolean {
+	return typed.index >= 0 && (typed.is_typing || typed.cooled < tail)
+}
+
+type Summary = Pick<ThemeState, 'done' | 'last_start' | 'latest' | 'since'>
+
+function summary_of(all: Array<Channel>, is_busy: boolean): Summary {
+	const ended = all
+		.filter((each) => each.index >= 0 && !each.is_typing)
+		.toSorted((first, second) => first.cooled - second.cooled)
+	let done = 0
+
+	for (const each of all) done += finished(each)
+
+	return {
+		latest: ended[0]?.name,
+		since: is_busy ? 0 : Math.min(...all.map((each) => each.cooled)),
+		last_start: Math.max(...all.map((each) => each.start)),
+		done,
+	}
+}
+
+type Places = Pick<ThemeState, 'notice' | 'notice_text' | 'progress' | 'row'>
+
+// The places typed `time` ticks into the timeline, each at its pace in `paces`. `notice` times the
+// NOTICE's effect (a fixed length, a tick a step); `notice_text` is the notice's text as it types.
+function places_of(
+	layout: ThemeLayout,
+	timeline: ThemeTimeline,
+	time: number,
+	paces: LetterPaces,
+): Places {
+	return {
+		notice: channel('notice', held(timeline.notice), { span: layout.notice, time }),
+		notice_text: channel('notice', timeline.notice, {
+			span: layout.notice,
+			time,
+			letter_ms: paces.notice,
+		}),
+		progress: channel('progress', timeline.progress, {
+			span: layout.progress,
+			time,
+			letter_ms: paces.progress,
+		}),
+		row: channel('row', timeline.row, { span: layout.row, time, letter_ms: paces.row }),
+	}
+}
+
+// Everything an effect reads `time` ticks into the timeline (the tick and the share of it gone by; a
+// whole tick where the run's smoothness is off), its places typing at `paces`.
+function state_of(
+	layout: ThemeLayout,
+	timeline: ThemeTimeline,
+	time: number,
+	paces: LetterPaces = {},
+): ThemeState {
+	const tick = Math.floor(time)
+	const places = places_of(layout, timeline, time, paces)
+	const all = [places.notice, places.progress, places.row]
+	const is_busy = all.some((each) => each.is_typing)
+	const event = { ...timeline, total: ticks_of(layout, timeline, FAR, paces) }
+
+	return {
+		tick,
+		time,
+		event,
+		...places,
+		all,
+		busy: is_busy,
+		busy_ticks: ticks_of(layout, timeline, tick, paces),
+		...summary_of(all, is_busy),
+	}
+}
+
+// When the next letter of a place typing at `state` lands, in ticks as `state.time` — the layer draws
+// then, so letters at a pace of their own land on their moments; Infinity where none types.
+function next_letter(state: ThemeState): number {
+	const typing = [state.notice_text, state.progress, state.row].filter((each) => each.is_typing)
+	const moments = typing.map(
+		(each) => each.start + step_after(state.time - each.start, each.letter_ms),
+	)
+
+	return Math.min(Infinity, ...moments)
+}
+
 const run_board_theme_host_state = {
 	CLOCK_GRAIN_MS,
 	FAR,
 	GAP_TICKS,
+	LETTER_MS,
 	LINGER,
 	NOTICE_END,
 	NORMAL_FROM,
@@ -227,7 +303,9 @@ const run_board_theme_host_state = {
 	channel,
 	finished,
 	held,
+	letters_at,
 	ms_of,
+	next_letter,
 	read_ms,
 	read_time,
 	state_of,
@@ -236,6 +314,7 @@ const run_board_theme_host_state = {
 	ticks_of,
 	total_of,
 	typed_ticks,
+	typing_ticks,
 }
 
 export { run_board_theme_host_state }

@@ -68,10 +68,13 @@ function opening_of(api: ThemeApi): ThemePart {
 	}
 }
 
-// A character `age` ticks after its own moment: a dot, risen and fading, gone once thinned out.
+// A character `age` ticks after its own moment: a dot, risen and fading, gone once thinned out. The
+// fade and the thinning run on the continuous time, each dot dimming between ticks and going at its own
+// moment; the rise keeps the tick's (`tick_age`, none before its first tick).
 function dot_cell(draw: ThemeDraw, at: Point, age: number): void {
 	const ink = fg(mixed(RGB.cyan, RGB.dim, share_of(age, 0, DRIFT.fade)))
-	const y = at.y - Math.floor(age * DRIFT.rise)
+	const tick_age = Math.max(0, age - (draw.s.time - draw.tick))
+	const y = at.y - Math.floor(tick_age * DRIFT.rise)
 
 	if (hash(at.x, at.y, DRIFT.thin_salt) < age / DRIFT.thin) return
 	set_cell(draw.grid, { x: at.x, y }, [pick(DRIFT.glyphs, hash(at.x, at.y, DRIFT.glyph_salt)), ink])
@@ -79,7 +82,7 @@ function dot_cell(draw: ThemeDraw, at: Point, age: number): void {
 
 // A character in its place until its own moment, a drifting dot after; one risen off the top is gone.
 function drift_cell(draw: ThemeDraw, at: Point, cell: Cell): void {
-	const age = draw.tick - hash(at.x, at.y, DRIFT.delay_salt) * DRIFT.delay
+	const age = draw.s.time - hash(at.x, at.y, DRIFT.delay_salt) * DRIFT.delay
 
 	if (age < 0) set_cell(draw.grid, at, cell)
 	else dot_cell(draw, at, age)
@@ -108,6 +111,9 @@ function ending_of(api: ThemeApi): ThemePart {
 		draw: (grid, tick, state) => {
 			ending_draw({ api, grid, s: state, tick })
 		},
+		// The dots fade and thin out between ticks until the last has thinned; the rise and the rest keep
+		// the tick.
+		moving: (state) => state.time < DRIFT.delay + DRIFT.thin,
 	}
 }
 

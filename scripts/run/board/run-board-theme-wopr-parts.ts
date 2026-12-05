@@ -13,15 +13,16 @@ import { run_board_theme_wopr_reveal } from './run-board-theme-wopr-reveal'
 
 const { put, repeated, rows_to, set_cell } = run_board_theme_host_grid
 const { hash } = run_board_theme_host_hash
-const { TICK_MS, ms_of, step_after, step_of } = run_board_theme_host_state
-const { INTRO, LAST_WORDS, SHADES } = run_board_theme_wopr_data
+const { TICK_MS, letters_at, ms_of, step_after, step_of, typing_ticks } = run_board_theme_host_state
+const { INTRO, LAST_WORDS, SHADES, TELETYPE_LETTER_MS } = run_board_theme_wopr_data
 const { out_ink, paint_lamps, sweep_at } = run_board_theme_wopr_idle
 const { next_block_ms, row_ends, written_to } = run_board_theme_wopr_reveal
 
-// `SHALL WE PLAY A GAME?` types a letter a tick and holds forty ticks; then the first frame is
+// `SHALL WE PLAY A GAME?` types at the teletype's pace and holds forty ticks; then the first frame is
 // written a line every one and a half ticks, two ticks of slack after the last.
 const HOLD_TICKS = 40
-const REVEAL_FROM = INTRO.length + HOLD_TICKS
+const INTRO_TICKS = typing_ticks(INTRO.length, TELETYPE_LETTER_MS)
+const REVEAL_FROM = INTRO_TICKS + HOLD_TICKS
 const LINE_MS = 75
 const SLACK_TICKS = 2
 // The ending: the lamps go out over its first twenty ticks (each group by four before the end), the
@@ -35,6 +36,7 @@ const ROWS_FROM = LAMPS_OUT
 const ROWS_TICKS = 20
 const DARK_TICKS = 6
 const WORDS_FROM = ROWS_FROM + ROWS_TICKS + DARK_TICKS
+const WORDS_TICKS = typing_ticks(LAST_WORDS.length, TELETYPE_LETTER_MS)
 const WORDS_HOLD = 30
 const EMPTY_TICKS = 20
 const CURSOR_BLINK = 5
@@ -45,11 +47,12 @@ const BEATS = {
 	reveal: REVEAL_FROM,
 	dark: ROWS_FROM + ROWS_TICKS,
 	words: WORDS_FROM,
-	empty: WORDS_FROM + LAST_WORDS.length + WORDS_HOLD,
+	empty: WORDS_FROM + WORDS_TICKS + WORDS_HOLD,
 }
 
-function intro(wopr: Wopr, grid: Grid, tick: number): void {
-	const letters = Math.min(INTRO.length, tick + 1)
+// The opening's line typed `time` ticks in.
+function intro(wopr: Wopr, grid: Grid, time: number): void {
+	const letters = Math.min(INTRO.length, letters_at(time, TELETYPE_LETTER_MS))
 	const cursor = letters < INTRO.length ? '█' : ''
 
 	for (let y = 0; y < wopr.api.layout.h; y++) wopr.api.blank_row(grid, y)
@@ -89,11 +92,12 @@ function opening_of(wopr: Wopr): ThemePart {
 		ticks: REVEAL_FROM + Math.ceil((h * LINE_MS) / TICK_MS) + SLACK_TICKS,
 		note: 'SHALL WE PLAY A GAME? types (50 ms a letter) and holds 2 s; the board is written in a line every 75 ms, block by block',
 		draw: (grid, tick, state) => {
-			if (tick < REVEAL_FROM) intro(wopr, grid, tick)
+			if (tick < REVEAL_FROM) intro(wopr, grid, state.time)
 			else reveal(wopr, grid, state.time, blocks)
 		},
-		// Each block is written on its own moment, not on the tick after it.
+		// Each letter and each block is written on its own moment, not on the tick after it.
 		next_change: (state) => {
+			if (state.tick < INTRO_TICKS) return step_after(state.time, TELETYPE_LETTER_MS)
 			if (state.tick < REVEAL_FROM) return Infinity
 
 			return (
@@ -161,12 +165,13 @@ function rows_next(wopr: Wopr, time: number): number {
 }
 
 // WOPR's last line at the top left, where the opening typed, its block blinking while it holds.
-function last_words(wopr: Wopr, grid: Grid, tick: number): void {
-	const typed = tick - WORDS_FROM + 1
+// `time` ticks into the ending, the line typed at the teletype's pace; its hold counted in ticks.
+function last_words(wopr: Wopr, grid: Grid, time: number): void {
+	const typed = letters_at(time - WORDS_FROM, TELETYPE_LETTER_MS)
+	const held = Math.floor(time) - WORDS_FROM + 1 - WORDS_TICKS
 
 	for (let y = 0; y < wopr.api.layout.h; y++) wopr.api.blank_row(grid, y)
-	if (typed > LAST_WORDS.length + WORDS_HOLD) return
-	const held = typed - LAST_WORDS.length
+	if (held > WORDS_HOLD) return
 	const has_cursor = held <= 0 || Math.floor(held / CURSOR_BLINK) % PAIR === 0
 
 	put(grid, { y: 0, x: 0 }, `${LAST_WORDS.slice(0, typed)}${has_cursor ? '█' : ''}`, 'body')
@@ -176,17 +181,26 @@ function last_words(wopr: Wopr, grid: Grid, tick: number): void {
 // once through, as the opening's line (joshuafolkken/kit#8917).
 const WORDS_TYPED = {
 	from_ms: WORDS_FROM * TICK_MS,
-	to_ms: (WORDS_FROM + LAST_WORDS.length) * TICK_MS,
+	to_ms: WORDS_FROM * TICK_MS + LAST_WORDS.length * TELETYPE_LETTER_MS,
+}
+
+// When the last line's next letter lands, as `ThemePart.next_change`: Infinity but while it types.
+function words_next(time: number): number {
+	const since = time - WORDS_FROM
+
+	if (since < 0 || since >= WORDS_TICKS) return Infinity
+
+	return WORDS_FROM + step_after(since, TELETYPE_LETTER_MS)
 }
 
 function ending_of(wopr: Wopr): ThemePart {
 	return {
-		ticks: WORDS_FROM + LAST_WORDS.length + WORDS_HOLD + EMPTY_TICKS,
+		ticks: WORDS_FROM + WORDS_TICKS + WORDS_HOLD + EMPTY_TICKS,
 		typing: { spans: [WORDS_TYPED], typed_ms: WORDS_TYPED.to_ms },
 		note: 'the lamps go out, the board leaves from the bottom up, and WOPR types HOW ABOUT A NICE GAME OF CHESS?',
 		draw: (grid, tick, state) => {
 			if (tick >= WORDS_FROM) {
-				last_words(wopr, grid, tick)
+				last_words(wopr, grid, state.time)
 
 				return
 			}
@@ -194,7 +208,7 @@ function ending_of(wopr: Wopr): ThemePart {
 			lamps_out(wopr, grid, tick)
 			rows_leave(wopr, grid, state.time)
 		},
-		next_change: (state) => rows_next(wopr, state.time),
+		next_change: (state) => Math.min(rows_next(wopr, state.time), words_next(state.time)),
 	}
 }
 

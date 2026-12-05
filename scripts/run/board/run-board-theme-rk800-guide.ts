@@ -205,7 +205,7 @@ function dress(scrub: Scrub, event: number): Pick<Caption, 'code' | 'rgb'> {
 
 // A lane of `letters` typing alone from tick 0, at `tick`, as the host times it.
 function lane_at(letters: number, tick: number): Channel {
-	return channel('row', [{ start: 0, text: '', ticks: letters }], { span: NO_SPAN, tick })
+	return channel('row', [{ start: 0, text: '', ticks: letters }], { span: NO_SPAN, time: tick })
 }
 
 // The tick of a ROW of `letters` on which the first clue's caption is first drawn: the first one

@@ -4,6 +4,7 @@ import { run_board_theme_codec_data } from './run-board-theme-codec-data'
 import { run_board_theme_codec_radar } from './run-board-theme-codec-radar'
 import { run_board_theme_host_fonts } from './run-board-theme-host-fonts'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { Channel, Grid } from './run-board-theme-host-types'
 
 // The codec theme's field display (joshuafolkken/kit#8917), ported from the confirmed theme demo:
@@ -14,6 +15,7 @@ const { BOLD, cells_bar, centered, framed, put, repeated } = run_board_theme_hos
 const { big_digit, big_number } = run_board_theme_host_fonts
 const { STYLE, life_color } = run_board_theme_codec_data
 const { radar } = run_board_theme_codec_radar
+const { LETTER_MS, letters_at } = run_board_theme_host_state
 
 const BLINK = { every: 4, lit: 2 }
 const STEP = { at: 14, glow: 26 }
@@ -79,6 +81,8 @@ function equipment(codec: Codec, paint: Paint): void {
 
 // The log's and the link's rows count from the area's rule (joshuafolkken/kit#8917: the demo's 5, 10).
 const LOG = { x: 38, gap: 2, title: 15, first_y: 1, delay: 4, spacing: 16, value_x: 13 }
+// The log's values type at the board's pace, none at once.
+const LOG_LETTER_MS = LETTER_MS
 const LINK = { y: 6, trim: 20, percent: 100, digits: 3, blink: 6, lit: 3 }
 
 // Log line `index`, on row `y`.
@@ -88,7 +92,8 @@ function log_line(
 	{ index, y }: { index: number; y: number },
 ): void {
 	const [name, value] = entry
-	const shown = Math.max(0, paint.tick - paint.s.row.start - LOG.delay - index * LOG.spacing)
+	const from = paint.s.row.start + LOG.delay + index * LOG.spacing
+	const shown = letters_at(paint.s.time - from, LOG_LETTER_MS, 0)
 
 	if (shown === 0) return
 	const is_typing = shown < value.length

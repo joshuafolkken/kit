@@ -38,6 +38,7 @@ function channel_of(cooled: number, is_typing = false): Channel {
 		start: 0,
 		span: SPAN,
 		text: 'done',
+		letter_ms: run_board_theme_host_state.LETTER_MS,
 		icon: undefined,
 	}
 }

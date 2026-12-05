@@ -27,14 +27,15 @@ const { trace_on } = run_board_theme_host_flash
 const { ESC, block, put, restyle } = run_board_theme_host_grid
 const { beacon_bar } = run_board_theme_wopr_alarm
 const { hash } = run_board_theme_host_hash
-const { PEAK_TICKS, TICK_MS, step_after, step_of } = run_board_theme_host_state
+const { PEAK_TICKS, letters_at, step_after } = run_board_theme_host_state
 const { CLOSING, INK, LEVEL_INKS, SPARK } = run_board_theme_wopr_data
 const { matched, notice_look } = run_board_theme_wopr_led
 const { arrived_at, split } = run_board_theme_wopr_map
 const { game_at, next_mark, panel } = run_board_theme_wopr_panel
 const {
 	CLOSE_FROM,
-	CLOSE_PACE: TYPE_PACE,
+	CLOSE_LEAD,
+	CLOSE_LETTER_MS,
 	CLOSE_TYPED,
 	WAR_START,
 	count,
@@ -60,8 +61,6 @@ const GAME_PACES = { first: 1, quick: 0.5, quick_games: 3, rest_moves: 3 }
 const ALL_MATCHED = 10
 const { WASHED } = run_board_theme_wopr_alarm
 const LAUNCH_CODE = 'WOPR · LAUNCH CODE'
-// The closing's letters come TYPE_PACE a tick, a letter every LETTER_MS.
-const LETTER_MS = TICK_MS / TYPE_PACE
 
 // The header's three lines: WOPR's name and work, its state, its clock.
 type HeaderLines = [string, string, string]
@@ -82,9 +81,9 @@ function closing_line(
 	put(grid, { y: y + PAIR * line.index, x }, `${line.text.slice(0, left)}${cursor}`, INK.close)
 }
 
-// The closing's typing time at the moment `state.time`, in ticks from the tick before CLOSE_FROM.
+// The closing's typing time at the moment `state.time`, in ticks from CLOSE_FROM.
 function closing_time(state: ThemeState): number {
-	return state.notice.cooled - CLOSE_FROM + 1 + state.time - state.tick
+	return state.notice.cooled - CLOSE_FROM + state.time - state.tick
 }
 
 // When the closing's next letter shows, as `ThemeModule.next_change`: Infinity but while it types.
@@ -97,7 +96,7 @@ function closing_next(state: ThemeState): number {
 
 	const typed = closing_time(state)
 
-	return state.time - typed + step_after(typed, LETTER_MS)
+	return state.time - typed + step_after(typed, CLOSE_LETTER_MS)
 }
 
 // The ending, as the film's last screen: the area dark, and three left-aligned lines typing two
@@ -105,7 +104,7 @@ function closing_next(state: ThemeState): number {
 // ending's end.
 function closing(wopr: Wopr, grid: Grid, state: ThemeState): void {
 	const { area_top, area_end } = wopr.api.layout
-	let left = step_of(closing_time(state), LETTER_MS)
+	let left = letters_at(closing_time(state), CLOSE_LETTER_MS, CLOSE_LEAD)
 
 	for (let y = area_top; y <= area_end; y++) wopr.api.blank_row(grid, y)
 

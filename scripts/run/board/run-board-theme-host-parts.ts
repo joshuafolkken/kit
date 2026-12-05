@@ -1,4 +1,5 @@
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 import { run_board_theme_host_tube } from './run-board-theme-host-tube'
 import type { Grid, ThemeLayout, ThemePart } from './run-board-theme-host-types'
 
@@ -7,6 +8,7 @@ import type { Grid, ThemeLayout, ThemePart } from './run-board-theme-host-types'
 // theme without its own gets.
 
 const { BOLD, blank_row, fg, put, restyle } = run_board_theme_host_grid
+const { letters_at, typing_ticks } = run_board_theme_host_state
 
 const WHITE = fg('255;255;255')
 const HALF = 2
@@ -35,14 +37,15 @@ interface PlainTitle {
 	reveal_from: number
 }
 
-// The name typing, its cursor after it until it is whole.
-function plain_title(grid: Grid, layout: ThemeLayout, title: string, tick: number): void {
-	const cursor = tick < title.length ? '█' : ''
+// The name typing at the board's pace `time` ticks in, its cursor after it through the tick it is
+// whole on.
+function plain_title(grid: Grid, layout: ThemeLayout, title: string, time: number): void {
+	const cursor = Math.floor(time) < typing_ticks(title.length) ? '█' : ''
 
 	put(
 		grid,
 		{ y: Math.floor(layout.h / PLAIN.title_third), x: PLAIN.title_x },
-		`${title.slice(0, tick + 1)}${cursor}`,
+		`${title.slice(0, letters_at(time))}${cursor}`,
 		'type',
 	)
 }
@@ -51,27 +54,28 @@ function plain_opening_draw(
 	grid: Grid,
 	layout: ThemeLayout,
 	plain: PlainTitle,
-	tick: number,
+	time: number,
 ): void {
 	const { title, reveal_from } = plain
+	const tick = Math.floor(time)
 	const shown = Math.max(0, (tick - reveal_from) * PLAIN.pace)
 
 	for (let y = shown; y < layout.h; y++) blank_row(grid, y, layout.w)
 	if (shown > 0 && shown <= layout.h) plain_lead(grid, shown)
-	if (tick < reveal_from) plain_title(grid, layout, title, tick)
+	if (tick < reveal_from) plain_title(grid, layout, title, time)
 }
 
 // A theme with no opening of its own: its name types on an empty screen, holds a second, and the
 // board comes in two rows a tick behind a bright leading row.
 function plain_opening(name: string, layout: ThemeLayout): ThemePart {
 	const title = `> ${name}`
-	const reveal_from = title.length + PLAIN_HOLD
+	const reveal_from = typing_ticks(title.length) + PLAIN_HOLD
 
 	return {
 		ticks: reveal_from + Math.ceil(layout.h / HALF) + PLAIN.tail,
 		note: 'no opening of its own yet: the name types, then the board comes in from the top',
-		draw: (grid, tick) => {
-			plain_opening_draw(grid, layout, { title, reveal_from }, tick)
+		draw: (grid, _tick, state) => {
+			plain_opening_draw(grid, layout, { title, reveal_from }, state.time)
 		},
 	}
 }

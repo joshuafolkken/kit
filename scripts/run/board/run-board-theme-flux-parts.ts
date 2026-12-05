@@ -1,3 +1,4 @@
+import { run_board_sound_keypad } from './run-board-sound-keypad'
 import type { FluxContext } from './run-board-theme-flux-context'
 import { run_board_theme_flux_data } from './run-board-theme-flux-data'
 import { run_board_theme_flux_figure } from './run-board-theme-flux-figure'
@@ -18,7 +19,7 @@ import type { Grid, ThemePart, ThemeState } from './run-board-theme-host-types'
 // arrival; and the departure, built from the JUMP's own parts. Ported from the confirmed theme demo's
 // `fixed-v21-theme-bttf.mjs`.
 
-const { BODY, WHITE } = run_board_theme_flux_data
+const { BODY, KEYPAD_LETTER_MS, WHITE } = run_board_theme_flux_data
 const { draw_figure, speed_line } = run_board_theme_flux_figure
 const { range_of } = run_board_theme_flux_gauge
 const {
@@ -37,16 +38,17 @@ const { THAW_TICKS, TOP_SPEED, WASH_TICKS, cruise_of, lapse_of, motion_of } =
 const { paint, scaled } = run_board_theme_flux_paint
 const { draw_arcs, draw_bolts } = run_board_theme_flux_run
 const { put } = run_board_theme_host_grid
-const { channel } = run_board_theme_host_state
+const { channel, letters_at, step_after, typing_ticks } = run_board_theme_host_state
 
-// Main's bttf intro, its modules since removed (`run-board-theme-defs.ts` → `run_board_sound_keypad.LINE`, a letter a tick,
+// Main's bttf intro, its modules since removed (`run-board-theme-defs.ts` → `run_board_sound_keypad.LINE`, at `KEYPAD_LETTER_MS`,
 // then a forty-tick hold), typed at the top left of an empty screen as `run-board-intro.ts` does; then
 // the arrival (`run-board-jump.ts` ARRIVE_FLASHES, THAW_AT, ARRIVE_THAW_TICKS; `run-board-jump-paint.ts`
 // `arrive_cells`): the board black, lit by three flashes each whiter than the last, then thawing from
 // ice white while the speed brakes from 88.
-const INTRO_LINE = "Roads? Where we're going, we don't need roads."
+const INTRO_LINE = run_board_sound_keypad.LINE
+const INTRO_TICKS = typing_ticks(INTRO_LINE.length, KEYPAD_LETTER_MS)
 const INTRO_HOLD = 40
-const ARRIVE_AT = INTRO_LINE.length + INTRO_HOLD
+const ARRIVE_AT = INTRO_TICKS + INTRO_HOLD
 const FLASH_ONE = 0.35
 const FLASH_TWO = 0.65
 const ARRIVE_FLASHES = [
@@ -69,8 +71,9 @@ function blank_all(context: FluxContext, grid: Grid): void {
 	for (let y = 0; y < grid.length; y++) context.api.blank_row(grid, y)
 }
 
-function intro_line(context: FluxContext, grid: Grid, tick: number): void {
-	const shown = INTRO_LINE.slice(0, tick + 1)
+// The keypad line typed `time` ticks into the opening.
+function intro_line(context: FluxContext, grid: Grid, time: number): void {
+	const shown = INTRO_LINE.slice(0, letters_at(time, KEYPAD_LETTER_MS))
 
 	blank_all(context, grid)
 	put(grid, { y: 0, x: 0 }, shown === INTRO_LINE ? shown : `${shown}${CURSOR}`, paint(BODY))
@@ -141,11 +144,14 @@ function opening_of(context: FluxContext): ThemePart {
 		ticks: ARRIVE_AT + ARRIVE_TICKS,
 		note: 'the time-circuit keypad line types on an empty screen, holds, then the board arrives: three flashes, a thaw from ice, 88 braking',
 		draw(grid, tick, state) {
-			if (tick < ARRIVE_AT) intro_line(context, grid, tick)
+			if (tick < ARRIVE_AT) intro_line(context, grid, state.time)
 			else if (tick - ARRIVE_AT < THAW_AT) arrive_flash(context, grid, tick - ARRIVE_AT)
 			else arrive(context, grid, state)
 		},
 		moving: (state) => is_arriving(state.tick),
+		// Each of the line's letters lands on its own moment.
+		next_change: (state) =>
+			state.tick < INTRO_TICKS ? step_after(state.time, KEYPAD_LETTER_MS) : Infinity,
 	}
 }
 
@@ -159,9 +165,9 @@ function departure_of(context: FluxContext, state: Pick<ThemeState, 'tick' | 'ti
 	return {
 		tick,
 		time,
-		notice: channel('notice', leaving, { span: notice, tick }),
-		progress: channel('progress', [], { span: progress, tick }),
-		row: channel('row', [], { span: row, tick }),
+		notice: channel('notice', leaving, { span: notice, time: tick }),
+		progress: channel('progress', [], { span: progress, time: tick }),
+		row: channel('row', [], { span: row, time: tick }),
 	}
 }
 
