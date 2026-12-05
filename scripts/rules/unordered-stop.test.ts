@@ -139,11 +139,6 @@ describe('unordered_stop.is_stop_call', () => {
 		'kill 4242',
 		'pkill -f vitest',
 		'ls && killall node',
-		'pgrep -f lane | xargs kill',
-		'pgrep x | xargs -n1 kill',
-		'pgrep x | xargs -I {} kill {}',
-		'pgrep x | xargs -0 -P 4 kill',
-		'pgrep x | xargs -- kill',
 		// 18 resumes on Linux but stops a process on macOS, so a signal number is read as a stop.
 		'kill -18 4242',
 	])('triggers on `%s`', (command) => {
@@ -158,14 +153,34 @@ describe('unordered_stop.is_stop_call', () => {
 		'kill -CONT 4242',
 		'kill -SIGCONT 4242',
 		'kill -s CONT 4242',
-		'pgrep x | xargs kill -0',
-		'pgrep x | xargs -I{} kill -0 {}',
-		'ls | xargs wc -l',
-		'ls | xargs grep kill',
 		'grep -n kill a.ts',
 	])('stays silent on `%s`', (command) => {
 		expect(unordered_stop.is_stop_call(shell(command))).toBe(false)
 	})
+})
+
+// Any kill word among `xargs`' arguments is a stop, its options not parsed; the signal is read after it.
+describe('unordered_stop.is_stop_call — under xargs', () => {
+	it.each([
+		'xargs kill',
+		'xargs -n1 kill',
+		'xargs -n 1 kill',
+		'xargs -rn 1 kill',
+		'xargs --max-procs 4 kill',
+		'xargs -I {} kill {}',
+		'xargs -- kill',
+		// The stated over-refusal: a kill word `xargs` passes to another program reads as a stop.
+		'xargs grep kill',
+	])('triggers on `pgrep x | %s`', (command) => {
+		expect(unordered_stop.is_stop_call(shell(`pgrep x | ${command}`))).toBe(true)
+	})
+
+	it.each(['xargs kill -0', 'xargs -I{} kill -0 {}', 'xargs wc -l'])(
+		'stays silent on `pgrep x | %s`',
+		(command) => {
+			expect(unordered_stop.is_stop_call(shell(`pgrep x | ${command}`))).toBe(false)
+		},
+	)
 })
 
 describe('unordered_stop.ROW.already_satisfied', () => {

@@ -18,7 +18,8 @@ import { unasked_filing } from './unasked-filing'
 // acted on (`principles.md` → "consult-vs-execute").
 //
 // **The trigger is the call that stops a running task**: the harness's `TaskStop` (the stop tool
-// `claude-agent-argv.ts` launches) or a shell `kill` / `pkill` / `killall`, one `xargs` runs too — a
+// `claude-agent-argv.ts` launches) or a shell `kill` / `pkill` / `killall`, one among `xargs`'
+// arguments too — a
 // `kill` whose signal is `0` (a liveness probe), `l` (the signal list) or `CONT` (a resume) stops
 // nothing. **What the row guards is work the person's
 // requests set running**: a `TaskStop` binds only where its `task_id` is a subagent the transcript shows
@@ -34,7 +35,9 @@ import { unasked_filing } from './unasked-filing'
 // people", at the clause end, bare or with a request ending. English: a clause that opens with stop /
 // kill / cancel / halt / abort / reduce. A clause ending in a question mark orders nothing. **When
 // unsure it refuses**: a false refusal costs one question to the person, a false allow is the
-// failure this row exists for. The rows each phrase takes: `unordered-stop.test.ts`.
+// failure this row exists for. Known over-refusal: a kill word `xargs` passes to another program
+// (`xargs grep kill`) reads as a stop, which costs one rephrase. The rows each phrase takes:
+// `unordered-stop.test.ts`.
 //
 // Quiet off the consultation main line: a subagent stopping its own children, a launched session, a
 // lane child, an unattended run. **A run the person ordered is no consultation turn**: under a last
@@ -56,22 +59,6 @@ const SIGNAL_OPTIONS: ReadonlySet<string> = new Set(['-s', '-n'])
 // `CONT` resumes one. By name only: a signal's number differs by platform (18 resumes on Linux
 // but stops a process on macOS).
 const NON_STOP_SIGNALS: ReadonlySet<string> = new Set(['0', 'L', 'CONT', 'SIGCONT'])
-// The `xargs` options whose value is the next word when not attached (BSD and GNU).
-const XARGS_VALUE_OPTIONS: ReadonlySet<string> = new Set([
-	'-I',
-	'-J',
-	'-L',
-	'-n',
-	'-P',
-	'-R',
-	'-S',
-	'-s',
-	'-E',
-	'-d',
-	'-a',
-])
-const VALUE_OPTION_WORDS = 2
-const END_OF_OPTIONS = '--'
 // Splits after each run of closing marks, so a clause holds marks only at its end.
 const CLAUSE_SPLIT = /(?<=[。．.!！?？、,，\n])(?![。．.!！?？、,，\n])/u
 const MARKS = /[。．.!！?？、,，\n]/gu
@@ -108,30 +95,13 @@ function is_stopping_kill(name: string, args: ReadonlyArray<string>): boolean {
 	return name !== KILL || !NON_STOP_SIGNALS.has(signal_of(args))
 }
 
-// Where `xargs`' program stands in its arguments: the first word past its options and `--`; an option
-// in `XARGS_VALUE_OPTIONS` takes the next word (`-n 1`), an attached value (`-n1`, `-I{}`) none.
-function is_option(word: string | undefined): word is string {
-	return word !== undefined && word.startsWith('-') && word !== END_OF_OPTIONS
-}
-
-function option_words(option: string): number {
-	return XARGS_VALUE_OPTIONS.has(option) ? VALUE_OPTION_WORDS : 1
-}
-
-function xargs_program_at(args: ReadonlyArray<string>): number {
-	let at = 0
-
-	for (let word = args[at]; is_option(word); word = args[at]) at += option_words(word)
-
-	return args[at] === END_OF_OPTIONS ? at + 1 : at
-}
-
-// The same, where `xargs` runs the program: read from it on (`pgrep … | xargs -n1 kill`).
+// The same under `xargs`: any argument word that is a kill program makes it one, its signal read from
+// the words after it (`pgrep … | xargs -n1 kill`). `xargs`' options are not parsed.
 function is_kill_program(name: string, args: ReadonlyArray<string>): boolean {
 	if (name !== XARGS) return is_stopping_kill(name, args)
-	const at = xargs_program_at(args)
+	const at = args.findIndex((word) => KILL_PROGRAMS.has(word))
 
-	return is_stopping_kill(args[at] ?? '', args.slice(at + 1))
+	return at !== -1 && is_stopping_kill(args[at] ?? '', args.slice(at + 1))
 }
 
 function is_kill_segment(segment: string): boolean {
@@ -227,7 +197,7 @@ const ROW: DeliveredRule = {
 		title: 'Running work stops only on the person’s order',
 		topic: TOPIC,
 		fires:
-			'`TaskStop` of a subagent the transcript shows launched, or a shell `kill` / `pkill` / `killall`, one `xargs` runs too (not a `kill` of signal `0` / `l` / `CONT`; not one a nested `sh -c` or `eval` runs), on the consultation main line when the person’s last prompt orders no stop — a resumed `fullrun` / `halfrun` / `prrun` / `kickoff` under a prompt that is not its keyword included. Every occurrence',
+			'`TaskStop` of a subagent the transcript shows launched, or a shell `kill` / `pkill` / `killall`, one named among `xargs`’ arguments too (not a `kill` of signal `0` / `l` / `CONT`; not one a nested `sh -c` or `eval` runs), on the consultation main line when the person’s last prompt orders no stop — a resumed `fullrun` / `halfrun` / `prrun` / `kickoff` under a prompt that is not its keyword included. Every occurrence',
 		quiet:
 			'a prompt whose own words order it (「止めて」「停止して」「中断して」「減らして」「3 人にして」, “stop …”, not a question) or that is a run command (`fullrun #N`, `backlogrun`, …), a `TaskStop` of a background shell or of an id the transcript shows no subagent launch for, a subagent, a launched session, a lane child or an unattended run (headless, the `backlogrun` parent)',
 	},
