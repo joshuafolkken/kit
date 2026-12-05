@@ -114,12 +114,13 @@ interface Aged {
 }
 
 // A track: its line drawn as far as it has flown — growing from nothing at the tick before its launch
-// to whole at its last tick in the air, so it takes the stepped length on each tick — then its blob.
+// to whole at its last tick in the air, so it takes the stepped length on each tick — then its blob,
+// growing between ticks to the stepped radius on each.
 function war_track(wopr: Wopr, grid: Grid, track: Track, at: Aged): void {
 	const { age, lapse } = at
 
 	if (age >= track.to) {
-		const radius = Math.min(MAP_BLOB.most, (age - track.to + 1) * MAP_BLOB.growth)
+		const radius = Math.min(MAP_BLOB.most, (age + lapse - track.to + 1) * MAP_BLOB.growth)
 		const paint = { ink: INK.blob, may: (y: number, x: number): boolean => in_area(wopr, y, x) }
 
 		draw_blob(grid, { y: track.y1, x: track.x1, radius }, paint)
@@ -142,9 +143,24 @@ function war(wopr: Wopr, grid: Grid, now: War, at: { cooled: number; lapse: numb
 	}
 }
 
-// Whether a track's line grows between this tick and the next, as `ThemeModule.moving`.
+// Whether a landed track's blob, `age` ticks into its war, grows before the next tick.
+function is_blob_growing(track: Track, age: number): boolean {
+	return age >= track.to && (age - track.to + 1) * MAP_BLOB.growth < MAP_BLOB.most
+}
+
+function is_landing(wars: ReadonlyArray<War>, cooled: number): boolean {
+	const now = war_at(wars, cooled)
+
+	return now?.tracks.some((track) => is_blob_growing(track, cooled - now.start)) ?? false
+}
+
+// Whether a track's line or its blob grows between this tick and the next, as `ThemeModule.moving`.
 function trails_moving(wopr: Wopr, state: ThemeState): boolean {
-	return is_notice(state) && !state.notice.is_typing && is_flying(wopr.wars, state.notice.cooled)
+	const { cooled, is_typing } = state.notice
+
+	if (is_typing || !is_notice(state)) return false
+
+	return is_flying(wopr.wars, cooled) || is_landing(wopr.wars, cooled)
 }
 
 // One blob over the screen, `age` ticks after its bloom (none before it).
