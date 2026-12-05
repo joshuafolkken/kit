@@ -44,10 +44,13 @@ function static_row(row: Array<Cell>, y: number, tick: number, share: number): v
 	}
 }
 
-// The board dims, then breaks up into static from a few cells to all of them.
-function mg_static(grid: Grid, tick: number): void {
+// The board dims, then breaks up into static from a few cells to all of them, each cell at its own
+// moment; the static's flicker keeps to the tick.
+function mg_static(grid: Grid, time: number): void {
+	const tick = Math.floor(time)
+
 	if (tick >= STATIC.dim_from) dimmed(grid, MG_DIM)
-	const share = Math.min(1, Math.max(0, (tick - STATIC.from) / STATIC.spread))
+	const share = Math.min(1, Math.max(0, (time - STATIC.from) / STATIC.spread))
 
 	for (const [y, row] of grid.entries()) static_row(row, y, tick, share)
 }
@@ -77,9 +80,10 @@ function mg_sign_off_look(tick: number): UnitLook {
 	}
 }
 
-function closing_tube(codec: Codec, grid: Grid, tick: number): void {
+// The picture closes from top and bottom to a line, a row a side at a time.
+function closing_tube(codec: Codec, grid: Grid, time: number): void {
 	const { w, h } = codec.layout
-	const closing = 1 - eased((tick - MG_END.close + 1) / (MG_END.line - MG_END.close))
+	const closing = 1 - eased((time - MG_END.close + 1) / (MG_END.line - MG_END.close))
 
 	codec.api.tube_picture(grid, { w, h: Math.floor(closing * (h / HALF)) }, MG_GLOW)
 }
@@ -93,29 +97,40 @@ function drawing_tube(codec: Codec, grid: Grid, time: number): void {
 	codec.api.tube_picture(grid, { w: half_w, h: 0 }, MG_GLOW)
 }
 
-// Whether the line draws in between ticks at `state`, the ending's own tick and time.
-function is_drawing(state: ThemeState): boolean {
-	return state.tick >= DRAW_FROM && state.tick < MG_END.dot - 1
+// The ending's ticks that move on between ticks, each span from its first up to its end: the codec
+// opening from a line, the static spreading, the picture closing and the line drawing in, the dot fading.
+const MOVING: ReadonlyArray<readonly [number, number]> = [
+	[0, MG_END.opened - 1],
+	[STATIC.from, STATIC.from + STATIC.spread],
+	[MG_END.close, MG_END.dot - 1],
+	[MG_END.dot, MG_END.gone],
+]
+
+// Whether the ending moves between ticks at `state`, its own tick and time.
+function is_ending_moving(state: ThemeState): boolean {
+	return MOVING.some(([from, to]) => state.tick >= from && state.tick < to)
 }
 
-function dot_tube(codec: Codec, grid: Grid, tick: number): void {
-	const fade = (tick - MG_END.dot) / (MG_END.gone - MG_END.dot)
+// The dot blinks out, its glow fading as it goes.
+function dot_tube(codec: Codec, grid: Grid, time: number): void {
+	const fade = (time - MG_END.dot) / (MG_END.gone - MG_END.dot)
 	const glow = bg(mixed(GREEN.ok, '10;40;20', fade))
+	const is_lit = Math.floor(time) % DOT.every < DOT.lit
 
-	codec.api.tube_picture(grid, { w: tick % DOT.every < DOT.lit ? 1 : 0, h: 0 }, glow)
+	codec.api.tube_picture(grid, { w: is_lit ? 1 : 0, h: 0 }, glow)
 }
 
 // The whole picture closes to a green line, the line draws in to a dot, the dot blinks out.
 function ending_tube(codec: Codec, grid: Grid, state: ThemeState): void {
-	const { tick } = state
+	const { tick, time } = state
 
-	if (tick < DRAW_FROM) closing_tube(codec, grid, tick)
-	else if (tick < MG_END.dot) drawing_tube(codec, grid, state.time)
-	else dot_tube(codec, grid, tick)
+	if (tick < DRAW_FROM) closing_tube(codec, grid, time)
+	else if (tick < MG_END.dot) drawing_tube(codec, grid, time)
+	else dot_tube(codec, grid, time)
 }
 
 function ending_draw(codec: Codec, grid: Grid, state: ThemeState): void {
-	const { tick } = state
+	const { tick, time } = state
 
 	if (tick >= MG_END.gone) {
 		codec.api.blank_screen(grid)
@@ -123,13 +138,14 @@ function ending_draw(codec: Codec, grid: Grid, state: ThemeState): void {
 		return
 	}
 
-	mg_static(grid, tick)
+	mg_static(grid, time)
 	const under = grid.map((row) => [...row])
 
 	codec_unit(codec, grid, mg_sign_off_look(tick))
 
+	// The codec opens from a line, a row either side at a time.
 	if (tick < MG_END.opened) {
-		codec_window(codec, grid, under, Math.round((WINDOW_HALF * (tick + 1)) / MG_END.opened))
+		codec_window(codec, grid, under, Math.round((WINDOW_HALF * (time + 1)) / MG_END.opened))
 	}
 
 	if (tick >= MG_END.close) ending_tube(codec, grid, state)
@@ -142,7 +158,7 @@ function ending_of(codec: Codec): ThemePart {
 		draw: (grid, _tick, state) => {
 			ending_draw(codec, grid, state)
 		},
-		moving: is_drawing,
+		moving: is_ending_moving,
 	}
 }
 

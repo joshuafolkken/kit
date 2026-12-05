@@ -172,7 +172,7 @@ function background(layout: ThemeLayout, at: Point, state: ThemeState): string {
 
 	if (age >= 0) return wall_wash(layout, at.x, age, lapse(state))
 	if (is_playing(state)) return RGB.night
-	const tint = scan_tint(layout, at.y, state.tick)
+	const tint = scan_tint(layout, at.y, state.time)
 
 	return tint > 0 ? mix(RGB.night, RGB.blue, tint * SCAN.tint) : RGB.night
 }
