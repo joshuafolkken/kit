@@ -94,30 +94,55 @@ function blended(mark: Mark, own: Colors, wash: string, body: string): string {
 	return `${fg(lit)}${own.rest}${blended_ground(flash, own, mark.share, wash)}`
 }
 
-// One frame's blends, each worked out once: by mark, and by mark and wash where the wash is read.
-interface GlowPass {
-	look: GlowLook
-	kept: Map<string, string>
+// A mark as a frame finishes it, worked out once a frame: its parts, the own style's colors, whether its
+// blend reads the wash, and the blend — the one blend where it does not, one a wash where it does.
+interface Glow {
+	mark: Mark
+	own: Colors
+	is_washed: boolean
+	sgr: string
+	by_wash: Map<string, string>
 }
 
-function needs_wash(mark: Mark, own: Colors): boolean {
-	return own.bg === undefined && BG_OF.test(mark.flash)
+// One frame's blends, keyed in two levels: by style, then by wash where the wash is read — so a cell
+// takes one lookup on its style (and one on its wash), nothing parsed or joined a cell.
+interface GlowPass {
+	look: GlowLook
+	by_style: Map<string, Glow>
+}
+
+function glow_of(look: GlowLook, style: string): Glow {
+	const mark = mark_of(style)
+	const own = colors_of(mark.own.startsWith(ESC) ? mark.own : look.painted(mark.own))
+	const is_washed = own.bg === undefined && BG_OF.test(mark.flash)
+	const sgr = is_washed ? '' : blended(mark, own, '', look.body)
+
+	return { mark, own, is_washed, sgr, by_wash: new Map() }
+}
+
+// The blend of `glow` over the wash at `at`, once a wash a frame.
+function washed_sgr(pass: GlowPass, glow: Glow, at: Point): string {
+	const wash = pass.look.wash(at)
+	const known = glow.by_wash.get(wash)
+
+	if (known !== undefined) return known
+	const sgr = blended(glow.mark, glow.own, wash, pass.look.body)
+
+	glow.by_wash.set(wash, sgr)
+
+	return sgr
 }
 
 // The finished SGR of a marked style at `at`.
 function resolved(pass: GlowPass, style: string, at: Point): string {
-	const mark = mark_of(style)
-	const own = colors_of(mark.own.startsWith(ESC) ? mark.own : pass.look.painted(mark.own))
-	const wash = needs_wash(mark, own) ? pass.look.wash(at) : ''
-	const key = `${style}${SEP}${wash}`
-	const known = pass.kept.get(key)
+	let glow = pass.by_style.get(style)
 
-	if (known !== undefined) return known
-	const sgr = blended(mark, own, wash, pass.look.body)
+	if (glow === undefined) {
+		glow = glow_of(pass.look, style)
+		pass.by_style.set(style, glow)
+	}
 
-	pass.kept.set(key, sgr)
-
-	return sgr
+	return glow.is_washed ? washed_sgr(pass, glow, at) : glow.sgr
 }
 
 function glow_row(pass: GlowPass, row: Grid[number], y: number): void {
@@ -128,7 +153,7 @@ function glow_row(pass: GlowPass, row: Grid[number], y: number): void {
 
 // Every marked cell of `grid` finished in the look the frame gives.
 function glowed(grid: Grid, look: GlowLook): void {
-	const pass: GlowPass = { look, kept: new Map() }
+	const pass: GlowPass = { look, by_style: new Map() }
 
 	for (const [y, row] of grid.entries()) glow_row(pass, row, y)
 }
