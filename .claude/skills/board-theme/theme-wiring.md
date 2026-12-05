@@ -46,7 +46,7 @@ is built in kit directly; kit's layout places it.
   plays, every key) in place of the legend and the footer: `scripts/run/board/run-board-demo-footer.ts`.
 - Adding a theme → its `playing` (`ThemeModule`, `run-board-theme-host-types.ts`); checked by
   `scripts/run/board/run-board-theme-playing.test.ts`.
-- Keys: `0` to `9` and `y` pick a theme (`run-board-demo-keys.ts` → `THEME_KEYS`; the footer lists
+- Keys: `1` to `9` and `y` (ghost) pick a theme, `0` none (`run-board-demo-keys.ts` → `THEME_KEYS`; the footer lists
   `Y`'s on its second keys row), `s` IDLE, `a` PROGRESS, `d` ROW, `w` NOTICE, `q` OPENING, `e` ENDING,
   `f` smoothness on and off ([motion](theme-motion.md) → "The 20 fps mode").
 - The footer's last row is the last second's frames: `125 fps · 120 drawn · 0 lost · frame 1.6 ms
