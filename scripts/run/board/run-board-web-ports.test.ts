@@ -3,7 +3,6 @@ import { run_board_keys, type KeyInput } from './run-board-keys'
 import { run_board_paint } from './run-board-paint'
 import type { BoardPorts } from './run-board-state'
 import { run_board_switch_mark } from './run-board-switch-mark'
-import { run_board_tick_shown } from './run-board-tick-shown'
 import {
 	run_board_web_ports,
 	type Page,
@@ -96,7 +95,7 @@ describe('run_board_web_ports — the page’s screen', () => {
 		expect(written).toStrictEqual(['frame'])
 		expect(ports.size?.()).toStrictEqual({ columns: COLUMNS, rows: ROWS })
 		expect(ports.color_depth?.()).toBe(run_board_paint.RGB_COLOR_DEPTH)
-		expect(ports.tick).toBe(run_board_tick_shown.tick)
+		expect(ports.tick).toBe(run_board_web_ports.unjudged_tick)
 	})
 
 	it('reads nothing: a read is the server’s', async () => {

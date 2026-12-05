@@ -86,12 +86,17 @@ function port_header(ports: DrawPorts): PortHeader {
 	}
 }
 
-// A plan read before the board opened is the saved one it first drew (joshuafolkken/kit#8219).
+// A plan read before the board opened is the saved one it first drew (joshuafolkken/kit#8219). A board
+// with no open moment of its own — the browser's, where the server judged it — draws the saved moment the
+// display carries (joshuafolkken/kit#9436).
 function saved_of(
-	fetched_ms: number | undefined,
+	header: Pick<BoardHeader, 'plan_fetched_ms' | 'plan_saved_ms'>,
 	opened_ms: number | undefined,
 ): number | undefined {
-	if (fetched_ms === undefined || opened_ms === undefined) return undefined
+	const { plan_fetched_ms: fetched_ms, plan_saved_ms: carried_ms } = header
+
+	if (opened_ms === undefined) return carried_ms
+	if (fetched_ms === undefined) return undefined
 
 	return fetched_ms < opened_ms ? fetched_ms : undefined
 }
@@ -119,7 +124,7 @@ function header_of(display: BoardDisplay, state: BoardState, redraw: Redraw): La
 		now_ms: redraw.now_ms,
 		read_failed_ms: state.read_failed_ms,
 		read_error: state.read_error,
-		plan_saved_ms: saved_of(display.header.plan_fetched_ms, ports.opened_ms),
+		plan_saved_ms: saved_of(display.header, ports.opened_ms),
 		...port_header(ports),
 		...run_board_link.links_of(display.header.repo, ports.link),
 	}
