@@ -20,7 +20,7 @@ const { NOTICE_END, PEAK_TICKS, active } = run_board_theme_host_state
 const { BLANK, PAIR, clamped, share_of } = run_board_theme_draw
 const { RGB, WALL } = run_board_theme_rk800_data
 const { ORDER, ORDERS } = run_board_theme_rk800_notice
-const { bold, ink, mix, on } = run_board_theme_rk800_parts
+const { bold, ink, lapse, mix, on } = run_board_theme_rk800_parts
 const { center_of, cracks } = run_board_theme_rk800_break
 
 // A stretch of the board the wall grows over: its rows and columns, how far the wall has grown on
@@ -115,13 +115,13 @@ function lay_slab(grid: Grid, slab: Slab): void {
 }
 
 // The area whole, then the header's borrowed columns and its first row's gauges once the build is
-// half through.
-function slabs_of(layout: ThemeLayout, age: number): Array<Slab> {
+// half through; `moment` is `age` on through the tick, so the wall thickens on every frame.
+function slabs_of(layout: ThemeLayout, age: number, moment: number): Array<Slab> {
 	const { edge, head_left, head_right, head_top } = layout
-	const late = share_of(age, WALL.header_from, WALL.header_ticks)
+	const late = share_of(moment, WALL.header_from, WALL.header_ticks)
 	const head = { top: 0, bottom: WALL.header_rows - 1, share: late, edge }
 	const hit_age = is_hit(age) ? age : undefined
-	const share = Math.min(1, age / WALL.build)
+	const share = Math.min(1, moment / WALL.build)
 
 	return [
 		{ top: layout.area_top, bottom: layout.area_end, left: 0, right: edge, share, edge, hit_age },
@@ -188,13 +188,16 @@ function prompts(draw: ThemeDraw, age: number): void {
 	key_prompt(draw, { y: center.y, x: center.x + ORDERS.prompt_on }, '○', ORDERS.prompt_lag)
 }
 
-// The wall `age` ticks into its build, over the frozen board.
+// The wall `age` ticks into its build, over the frozen board: it thickens and its cracks run on every
+// frame; the hits flash, the orders glitch and the prompts pulse on the tick.
 function build(draw: ThemeDraw, age: number): void {
+	const moment = age + lapse(draw.s)
+
 	freeze(draw, age)
 
-	for (const slab of slabs_of(draw.api.layout, age)) lay_slab(draw.grid, slab)
+	for (const slab of slabs_of(draw.api.layout, age, moment)) lay_slab(draw.grid, slab)
 
-	cracks(draw, age)
+	cracks(draw, age, moment)
 	orders(draw, age)
 	prompts(draw, age)
 }
@@ -207,11 +210,12 @@ function drained_wash(across: number, since: number): string {
 	return mix(RGB.night, RGB.wash, (WALL.wash - across) * kept)
 }
 
-// The red growing from the left `built` ticks into the wall's build, flashing on a hit.
-function built_wash(across: number, built: number): string {
+// The red growing from the left `built` ticks into the wall's build, `gone` of the tick by, flashing
+// on a hit.
+function built_wash(across: number, built: number, gone: number): string {
 	if (is_hit(built)) return mix(RGB.red, RGB.night, WALL.flash)
 
-	return mix(RGB.night, RGB.wash, (built / WALL.build) * WALL.wash - across)
+	return mix(RGB.night, RGB.wash, ((built + gone) / WALL.build) * WALL.wash - across)
 }
 
 // Whether the red drains through the tick of a NOTICE `age` ticks old.
@@ -219,9 +223,15 @@ function is_draining(age: number): boolean {
 	return age >= PEAK_TICKS && age < PEAK_TICKS + WALL.drain
 }
 
+// Whether the wall builds through the tick of a NOTICE `age` ticks old: its red grows, it thickens
+// and its cracks run.
+function is_building(age: number): boolean {
+	return age >= WALL.from && age < PEAK_TICKS
+}
+
 // The wash behind column `x` through a NOTICE `age` ticks old, `gone` of the tick by: the night until
 // the wall starts; the red growing from the left through its build, flashing on a hit; the red
-// draining after the peak, on every frame.
+// draining after the peak — both on every frame.
 function wall_wash(layout: ThemeLayout, x: number, age: number, gone = 0): string {
 	const built = age - WALL.from
 
@@ -230,7 +240,7 @@ function wall_wash(layout: ThemeLayout, x: number, age: number, gone = 0): strin
 
 	if (age >= PEAK_TICKS) return drained_wash(across, age - PEAK_TICKS + gone)
 
-	return built_wash(across, built)
+	return built_wash(across, built, gone)
 }
 
 const run_board_theme_rk800_wall = {
@@ -239,6 +249,7 @@ const run_board_theme_rk800_wall = {
 	glitched,
 	grid_glyph,
 	hits_passed,
+	is_building,
 	is_draining,
 	is_hit,
 	wall_age,
