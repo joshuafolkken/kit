@@ -64,12 +64,12 @@ function crosshair_center(layout: ThemeLayout, share: number): Point {
 // NOTICE: a crosshair spans the whole screen — its upright follows the typing, its bar climbs to the
 // notice's row — and the lanes scramble to hex for the first half second.
 function crosshair(draw: SkynetDraw): void {
-	const { api, grid, s, tick } = draw
+	const { api, grid, s } = draw
 	const { notice } = s
 
 	if (!notice.is_typing) return
 	const { notice: span, edge } = api.layout
-	const typed = notice.length + s.time - s.tick
+	const typed = notice.length + notice.lapse
 	const center = crosshair_center(api.layout, typed / notice.total)
 
 	restyle(
@@ -77,7 +77,7 @@ function crosshair(draw: SkynetDraw): void {
 		(_, x, y) => y !== span.y && (x === center.x || (y === center.y && x < edge)),
 		() => INKS.CROSS,
 	)
-	if (tick - notice.start < CROSSHAIR.scramble_ticks) scramble(draw)
+	if (notice.age < CROSSHAIR.scramble_ticks) scramble(draw)
 }
 
 // How bright the vision is at `at`: darker toward the edges, the whole of it pulsing while a notice

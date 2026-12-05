@@ -125,10 +125,7 @@ function mode_of(state: ThemeState, tick: number): string {
 function match_of(state: ThemeState, tick: number): number {
 	if (!state.busy) return HUD.full
 
-	return Math.min(
-		HUD.match_top,
-		(tick - state.last_start) * HUD.match_pace + hash(tick) * HUD.match_noise,
-	)
+	return Math.min(HUD.match_top, state.last_age * HUD.match_pace + hash(tick) * HUD.match_noise)
 }
 
 function engaged_hud({ api, grid, s, tick }: SkynetDraw): void {
