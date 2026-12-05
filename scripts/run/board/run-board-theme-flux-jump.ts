@@ -122,17 +122,16 @@ function burn_trails(context: FluxContext, grid: Grid, run: Burn): void {
 	for (const y of context.trail_rows) burn_row(context, grid, y, run)
 }
 
-// Whether a trail `t` ticks after it lit still has its white-hot head on the board.
-function is_running(context: FluxContext, t: number): boolean {
-	return t >= 0 && t < context.layout.w / TRAIL_COLUMNS_PER_TICK + HEAD_TICKS
+// Whether a trail `t` whole ticks after it lit still burns: from its lighting until the flame its head
+// lit at the board's last column is out.
+function is_burning(context: FluxContext, t: number): boolean {
+	return t >= 0 && t < context.layout.w / TRAIL_COLUMNS_PER_TICK + FIRE_TICKS
 }
 
-// A trail's time `t` whole ticks after it lit, in a frame drawn at `state`: while its head runs, the
-// share of the tick gone by is added, so the head moves on every frame at its pace; once the head has
-// left, the flames burn out on the tick, as before, so a frame between ticks rewrites none of them.
-// Their flicker keeps the tick's seed either way.
-function trail_t(context: FluxContext, t: number, state: ThemeState): number {
-	return is_running(context, t) ? t + state.time - state.tick : t
+// A trail's time `t` whole ticks after it lit, in a frame drawn at `state`, with the share of the tick
+// gone by: the head runs and the flames burn down on every frame. Their flicker keeps the tick's seed.
+function trail_t(t: number, state: ThemeState): number {
+	return t + state.time - state.tick
 }
 
 function stepped(share: number): number {
@@ -172,7 +171,7 @@ function after_jump(context: FluxContext, grid: Grid, moment: Moment, t: number)
 		thaw(context, grid, { since, rows: area_rows, x_end: area_right })
 	}
 
-	burn_trails(context, grid, { t: trail_t(context, t, state), tick, pace: TRAIL_COLUMNS_PER_TICK })
+	burn_trails(context, grid, { t: trail_t(t, state), tick, pace: TRAIL_COLUMNS_PER_TICK })
 	if (t < ROLL_AT + 1) wash(context, grid, tint_of(t))
 }
 
@@ -209,11 +208,11 @@ function draw_jump(context: FluxContext, grid: Grid, moment: Moment): void {
 	draw_bolts(context, grid, t, state.notice.total)
 }
 
-// Whether the NOTICE's jump drawn at `state` moves between ticks: its trails' heads run.
+// Whether the NOTICE's jump drawn at `state` moves between ticks: its trails burn.
 function is_jump_moving(context: FluxContext, state: ThemeState): boolean {
 	const t = jump_t({ state, motion: motion_of(state), tick: state.tick })
 
-	return t !== undefined && is_running(context, t)
+	return t !== undefined && is_burning(context, t)
 }
 
 const run_board_theme_flux_jump = {
@@ -223,8 +222,8 @@ const run_board_theme_flux_jump = {
 	burn_trails,
 	draw_jump,
 	flame_of,
+	is_burning,
 	is_jump_moving,
-	is_running,
 	stepped,
 	thaw,
 	tint_of,

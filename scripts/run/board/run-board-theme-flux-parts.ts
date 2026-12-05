@@ -26,7 +26,7 @@ const {
 	FIRE_TICKS,
 	TRAIL_COLUMNS_PER_TICK,
 	burn_trails,
-	is_running,
+	is_burning,
 	thaw,
 	tint_of,
 	trail_t,
@@ -165,7 +165,7 @@ function depart(context: FluxContext, grid: Grid, state: ThemeState): void {
 
 	if (t >= WASH_TICKS) blank_all(context, grid)
 	burn_trails(context, grid, {
-		t: trail_t(context, t, state),
+		t: trail_t(t, state),
 		tick: state.tick,
 		pace: TRAIL_COLUMNS_PER_TICK,
 	})
@@ -183,8 +183,8 @@ function ending_of(context: FluxContext): ThemePart {
 		draw(grid, _tick, state) {
 			depart(context, grid, state)
 		},
-		// The trails' heads run between ticks.
-		moving: (state) => is_running(context, motion_of(departure_of(context, state.tick)).t ?? 0),
+		// The trails burn between ticks.
+		moving: (state) => is_burning(context, motion_of(departure_of(context, state.tick)).t ?? 0),
 	}
 }
 
