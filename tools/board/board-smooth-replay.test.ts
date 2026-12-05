@@ -4,8 +4,19 @@ import { board_smooth_replay } from './board-smooth-replay'
 // `josh board:smooth-check`'s replay: the live stress board through the real frame loop on a virtual
 // clock, its writes timed from the scene's start; smoothness off draws only on tick boundaries.
 
-const { replay } = board_smooth_replay
+const { SCENES, picked, replay } = board_smooth_replay
 const TICK_MS = 50
+
+describe('board_smooth_replay.picked', () => {
+	it('picks the names given, in their order; all where none is given', () => {
+		expect(picked('r,n', SCENES, String)).toStrictEqual(['r', 'n'])
+		expect(picked(undefined, SCENES, String)).toStrictEqual([...SCENES])
+	})
+
+	it('picks none where one name is unknown', () => {
+		expect(picked('n,x', SCENES, String)).toBeUndefined()
+	})
+})
 const MS_PER_SECOND = 1000
 const LIVE = { rows: 50, columns: 200 }
 const TIMEOUT_MS = 60_000

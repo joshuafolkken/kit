@@ -31,8 +31,7 @@ const ARGV_OFFSET = 2
 const DIFFER_EXIT_CODE = 1
 const FAILURE_EXIT_CODE = 2
 const COUNT = /^[1-9]\d*$/u
-// The opening, the ending, the idle board and the demo's events NOTICE, PROGRESS and ROW.
-const SCENES: ReadonlyArray<Scene> = ['opening', 'ending', 'idle', 'n', 'p', 'r']
+const { SCENES, picked } = board_smooth_replay
 const NONE = 'none'
 const RGB_COLOR_LEVEL = '3'
 const FRAME_DIGITS = 2
@@ -48,18 +47,6 @@ interface CheckOptions {
 
 function value_name(value: ThemeValue): string {
 	return value === '' ? NONE : value
-}
-
-// The names in comma-separated `text` that `known` holds, by name; all of `known` where none is given.
-function picked<T>(
-	text: string | undefined,
-	known: ReadonlyArray<T>,
-	name: (item: T) => string,
-): Array<T> | undefined {
-	if (text === undefined) return [...known]
-	const found = text.split(',').map((part) => known.find((item) => name(item) === part))
-
-	return found.every((item) => item !== undefined) ? found : undefined
 }
 
 // Every theme in every scene; no theme only on the idle board, where it draws nothing else.
@@ -202,6 +189,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 	})
 }
 
-const board_smooth_check_cli = { SCENES, picked, run }
+const board_smooth_check_cli = { run }
 
 export { board_smooth_check_cli }

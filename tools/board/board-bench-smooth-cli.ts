@@ -10,7 +10,7 @@ import {
 } from '#scripts/run/board/run-board-theme-stress-fixture'
 import { board_bench_smooth, type Measured, type SmoothPair } from './board-bench-smooth'
 import { board_bench_smooth_lines, type PairResult } from './board-bench-smooth-lines'
-import { board_smooth_check_cli } from './board-smooth-check-cli'
+import { board_smooth_replay } from './board-smooth-replay'
 
 // `josh board:bench --smooth`: each theme × scene × board × smoothness timed frame by frame through the
 // real frame loop (`board-bench-smooth.ts`). The process first warms the shared code on no theme, then
@@ -63,12 +63,12 @@ function board_name(board: StressBoard): string {
 	return `${String(board.columns)}x${String(board.rows)}`
 }
 
-const { picked } = board_smooth_check_cli
+const { SCENES, picked } = board_smooth_replay
 
 function options_of(argv: ReadonlyArray<string>): SmoothOptions | undefined {
 	const { values } = parseArgs({ args: [...argv], options: OPTIONS, strict: true })
 	const themes = picked(values.theme, VALUES, value_name)
-	const scenes = picked(values.scene, board_smooth_check_cli.SCENES, String)
+	const scenes = picked(values.scene, SCENES, String)
 	const boards = picked(values.size, run_board_theme_stress_fixture.MATRIX, board_name)
 
 	if (

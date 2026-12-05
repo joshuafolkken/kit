@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { board_smooth_check_cli } from './board-smooth-check-cli'
 import { board_smooth_golden } from './board-smooth-golden'
+import { board_smooth_replay } from './board-smooth-replay'
 
 // The smooth motion's record: where each scene's is kept, the arguments that check or record it, and
 // what a run that moved from it prints. The replays themselves: `board-smooth-golden-<scene>.test.ts`.
@@ -27,9 +27,7 @@ function test_file_of(scene: string): string {
 
 describe('board_smooth_golden — the scenes', () => {
 	it('replays every scene the command checks in a test file of its own', () => {
-		const missing = board_smooth_check_cli.SCENES.filter(
-			(scene) => !existsSync(test_file_of(scene)),
-		)
+		const missing = board_smooth_replay.SCENES.filter((scene) => !existsSync(test_file_of(scene)))
 
 		expect(missing).toStrictEqual([])
 	})

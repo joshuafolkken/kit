@@ -51,7 +51,25 @@ async function replay(smooth: SmoothReplay): Promise<Replayed> {
 	}
 }
 
-const board_smooth_replay = { copy_of, replay }
+// The scenes replayed: the opening, the ending, the idle board and the demo's events NOTICE, PROGRESS
+// and ROW.
+const SCENES: ReadonlyArray<Scene> = ['opening', 'ending', 'idle', 'n', 'p', 'r']
+
+// The names in comma-separated `text` that `known` holds, by name; all of `known` where none is given,
+// none where one is unknown — how `board:smooth-check` and `board:bench --smooth` pick themes, scenes
+// and boards.
+function picked<T>(
+	text: string | undefined,
+	known: ReadonlyArray<T>,
+	name: (item: T) => string,
+): Array<T> | undefined {
+	if (text === undefined) return [...known]
+	const found = text.split(',').map((part) => known.find((item) => name(item) === part))
+
+	return found.every((item) => item !== undefined) ? found : undefined
+}
+
+const board_smooth_replay = { SCENES, copy_of, picked, replay }
 
 export { board_smooth_replay }
 export type { Replayed, SmoothReplay, Write }
