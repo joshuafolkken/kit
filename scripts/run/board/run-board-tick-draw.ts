@@ -4,6 +4,7 @@ import { run_board_demo_typed } from './run-board-demo-typed'
 import type { BoardDisplay } from './run-board-display'
 import type { SectionKey, TerminalSize } from './run-board-fit'
 import type { FrameBounds } from './run-board-fold'
+import { run_board_frame_pace } from './run-board-frame-pace'
 import { run_board_header, type BoardHeader } from './run-board-header'
 import { run_board_header_defcon } from './run-board-header-defcon'
 import { run_board_hit_mark } from './run-board-hit-mark'
@@ -58,6 +59,8 @@ type DrawPorts = Pick<
 	// Demo mode's stat row as the board read it when it asked its worker for this base, a second
 	// before it shows (`run-board-draw-ask.ts` → `DrawAsk`); none where the board draws it, read then.
 	frame_stat?: string | undefined
+	// The frame ceiling as the board read it when it asked its worker for this base (`ceiling_of`).
+	ceiling_fps?: number | undefined
 }
 
 // What one redraw draws with.
@@ -140,6 +143,15 @@ function header_of(display: BoardDisplay, state: BoardState, redraw: Redraw): La
 	}
 }
 
+// The frame ceiling the throughput rule marks: what the ports were handed, else the one in force where
+// it is another than the configured one (`run-board-frame-pace.ts`); none at the configured one.
+function ceiling_of(ports: Pick<DrawPorts, 'ceiling_fps'>): number | undefined {
+	if (ports.ceiling_fps !== undefined) return ports.ceiling_fps
+	const fps = run_board_frame_pace.max_fps()
+
+	return fps === run_board_frame_pace.MAX_FPS ? undefined : fps
+}
+
 // Whether the board is in demo mode, whose lanes section draws its sample lanes where the run has none
 // (`run-board-demo-lanes.ts`, joshuafolkken/kit#8917).
 function is_demo(ports: Pick<DrawPorts, 'theme_run' | 'demo'>): boolean {
@@ -209,6 +221,7 @@ function frame_of(display: BoardDisplay, header: LaidHeader, redraw: Redraw): Dr
 		throughput: display.throughput,
 		has_lamps: is_lamped,
 		has_rule_lamps: is_lamped,
+		ceiling_fps: ceiling_of(redraw.ports),
 		thanks: display.thanks,
 		pinned: display.pinned,
 		link: redraw.ports.link,
@@ -317,6 +330,7 @@ function draw_display(state: BoardState, display: BoardDisplay, given: Redraw): 
 
 const run_board_tick_draw = {
 	bounds_of,
+	ceiling_of,
 	demo_of,
 	draw,
 	draw_display,

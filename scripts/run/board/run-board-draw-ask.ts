@@ -9,7 +9,8 @@ import { run_board_tick_draw, type DrawPorts } from './run-board-tick-draw'
 // joshuafolkken/kit#9216: what a live terminal board asks its worker to draw a base with
 // (`run-board-tick-thread.ts` → `run-board-tick-worker.ts`), and what the worker answers. A board's draw
 // ports hold functions, its theme run among them, so they cannot cross to the worker: the board sends
-// what they read — the pane, the folds, the look, the sound switch, demo mode's footer — and the worker
+// what they read — the pane, the folds, the look, the sound switch, demo mode's footer, the frame
+// ceiling — and the worker
 // builds draw ports that read the same again, writing into its answer.
 
 // How long before the second a base asked ahead is drawn, so it is there when the second starts.
@@ -32,6 +33,9 @@ interface DrawSetting {
 	is_sound_on?: boolean | undefined
 	is_clickable: boolean
 	demo?: DemoShown | undefined
+	// The frame ceiling the throughput rule marks (`run-board-tick-draw.ts` → `ceiling_of`); none at the
+	// configured one, so a switch draws its base here at once, the worker's ahead being for another key.
+	ceiling_fps?: number | undefined
 }
 
 // What the frame keeps between redraws, and the run it was drawn for, which the next is compared with.
@@ -147,6 +151,7 @@ function setting_of(ports: DrawPorts): DrawSetting {
 		is_sound_on: ports.sound?.(),
 		is_clickable: ports.hits !== undefined,
 		demo: run_board_tick_draw.demo_of(ports),
+		ceiling_fps: run_board_tick_draw.ceiling_of(ports),
 	}
 }
 
@@ -179,6 +184,7 @@ function shared_of(setting: DrawSetting, sink: DrawSink, link: Link): Omit<DrawP
 		opened_ms: setting.opened_ms,
 		sound: reading(setting.is_sound_on),
 		demo: setting.demo,
+		ceiling_fps: setting.ceiling_fps,
 	}
 }
 

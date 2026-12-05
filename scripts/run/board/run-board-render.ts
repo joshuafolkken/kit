@@ -69,6 +69,9 @@ interface BoardView extends FrameBounds {
 	throughput?: ReadonlyArray<ThroughputRow> | undefined
 	// Whether the throughput rows end on the lamp panel (`run-board-lamps.ts`).
 	has_lamps?: boolean | undefined
+	// The frame ceiling in force where it is another than the configured one, marked on the throughput
+	// rule (`run-board-render-throughput.ts`); none draws no mark.
+	ceiling_fps?: number | undefined
 	// Whether the usage rule's row carries the lamp panel as well (joshuafolkken/kit#8702).
 	has_rule_lamps?: boolean | undefined
 	// The repository's pinned issues, drawn as the watch panel at the header's right.
@@ -275,6 +278,7 @@ function figure_parts(view: BoardView): Pick<FrameParts, 'throughput' | 'usage'>
 			view.throughput,
 			has_lamps,
 			run_board_header.alert_part(header),
+			view.ceiling_fps,
 		),
 		usage: run_board_render_quota.usage_part({
 			...header,
