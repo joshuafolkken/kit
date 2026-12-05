@@ -37,6 +37,7 @@ const { ANALYSIS, PANEL, RGB, STAMP } = run_board_theme_rk800_data
 const { COLLECTING, FINISH, PROCESSING, bar, finished_head, readout, reticle, running_head } =
 	run_board_theme_rk800_analysis.parts
 const { finish_prompt, tally_line } = run_board_theme_rk800_analysis.parts
+const { is_marker_sliding } = run_board_theme_rk800_analysis
 const { duo, on, ring, stage_of } = run_board_theme_rk800_parts
 const { CLUE_LAND: LAND, MOMENTS } = run_board_theme_rk800_clues
 const { HINTS, hint } = run_board_theme_rk800_guide
@@ -191,10 +192,17 @@ function analysing(view: View): void {
 
 // The ticks since the RECONSTRUCT prompt began to type: from the last clue's reading, once its
 // count has faded; endless for a row that gives no clue, whose prompt stands whole.
-function prompt_since(view: View): number {
+function prompt_since(view: Pick<View, 'cards' | 'scrub'>): number {
 	const last = view.cards.length - 1
 
 	return last < 0 ? Infinity : Math.floor(read_age(view.scrub, last) - FINISH.fade)
+}
+
+// Whether the RECONSTRUCT prompt's marker slides in through the tick of `state`.
+function is_prompt_sliding(state: ThemeState, layout: ThemeLayout): boolean {
+	const reached = reached_of(state, layout)
+
+	return is_marker_sliding(prompt_since({ cards: reached.cards, scrub: reached }))
 }
 
 // Every clue read: the readout processed, the bar blue, then the RECONSTRUCT prompt typing.
@@ -203,7 +211,7 @@ function prompting(view: View): void {
 	const since = prompt_since(view)
 
 	if (since < 0) running_head(stage, true, draw.tick)
-	else finished_head(stage, since, draw.tick)
+	else finished_head(stage, since, { tick: draw.tick, gone: view.scrub.lapse })
 	reticle(stage.pane, { x: ANALYSIS.reticle_x, y: stage.body + 1 }, 1, draw.tick)
 	readout(stage, { share: 1, is_done: true, accent: RGB.blue }, PROCESSING)
 	cards(view)
@@ -238,7 +246,7 @@ function replaying(view: View): void {
 	const { stage, scrub, draw } = view
 	const is_open = !scrub.is_done
 
-	finish_prompt(stage, prompt_since(view))
+	finish_prompt(stage, prompt_since(view), scrub.lapse)
 	ring(
 		stage.pane,
 		{ x: stage.right - 1, y: 0 },
@@ -274,6 +282,12 @@ function panel(draw: ThemeDraw, scrub: Scrub): void {
 	else investigation({ stage, scrub, cards: scrub.cards, draw })
 }
 
-const run_board_theme_rk800_recon = { clue_share, is_card_typing, is_replaying, panel }
+const run_board_theme_rk800_recon = {
+	clue_share,
+	is_card_typing,
+	is_prompt_sliding,
+	is_replaying,
+	panel,
+}
 
 export { run_board_theme_rk800_recon }

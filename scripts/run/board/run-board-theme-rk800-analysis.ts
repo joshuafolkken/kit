@@ -73,14 +73,19 @@ function running_head(stage: Stage, is_done: boolean, tick: number): void {
 	ring(pane, { x: right - 1, y: 0 }, is_done ? tick : tick * PAIR, is_done ? RGB.blue : RGB.yellow)
 }
 
-// The prompt once the count has faded, `since` ticks on: a small key box, RECONSTRUCT typed a
-// letter a tick, then a small blue marker sliding in from the right to the word's end, where it
-// stays.
-function finish_prompt(stage: Stage, since: number): void {
+// Whether the prompt's marker slides in through the tick `since` ticks after the count faded.
+function is_marker_sliding(since: number): boolean {
+	return since >= FINISH.word.length && since < FINISH.word.length + FINISH.slide
+}
+
+// The prompt once the count has faded, `since` ticks on and `gone` of the tick by: a small key box,
+// RECONSTRUCT typed a letter a tick, then a small blue marker sliding in from the right to the
+// word's end on every frame, where it stays.
+function finish_prompt(stage: Stage, since: number, gone: number): void {
 	const { pane, right } = stage
 	const typed = FINISH.word.slice(0, Math.max(0, since))
 	const from = right - FINISH.marker_back
-	const slid = share_of(since, FINISH.word.length, FINISH.slide)
+	const slid = share_of(since + gone, FINISH.word.length, FINISH.slide)
 	const to = FINISH.word_x + FINISH.word.length + 1
 
 	put_in(pane, { x: 1, y: 0 }, FINISH.key, on(RGB.white, RGB.blue))
@@ -91,17 +96,27 @@ function finish_prompt(stage: Stage, since: number): void {
 	}
 }
 
-// The head once the count has faded: the prompt and the ring.
-function finished_head(stage: Stage, since: number, tick: number): void {
-	finish_prompt(stage, since)
-	ring(stage.pane, { x: stage.right - 1, y: 0 }, tick, RGB.blue)
+// The head once the count has faded, `gone` of the tick by: the prompt and the ring.
+function finished_head(stage: Stage, since: number, moment: { tick: number; gone: number }): void {
+	finish_prompt(stage, since, moment.gone)
+	ring(stage.pane, { x: stage.right - 1, y: 0 }, moment.tick, RGB.blue)
 }
 
-function head(stage: Stage, progress: Channel, tick: number): void {
-	const since = progress.is_typing ? -1 : progress.cooled - FINISH.fade
+// The ticks since the count faded once the line has typed; under 0 before.
+function prompt_age(progress: Channel): number {
+	return progress.is_typing ? -1 : progress.cooled - FINISH.fade
+}
 
-	if (since < 0) running_head(stage, !progress.is_typing, tick)
-	else finished_head(stage, since, tick)
+function head(stage: Stage, progress: Channel, state: ThemeState): void {
+	const since = prompt_age(progress)
+
+	if (since < 0) running_head(stage, !progress.is_typing, state.tick)
+	else finished_head(stage, since, { tick: state.tick, gone: lapse(state) })
+}
+
+// Whether the analysis's head moves through the tick of `state`: the prompt's marker slides in.
+function is_head_sliding(state: ThemeState): boolean {
+	return is_marker_sliding(prompt_age(state.progress))
 }
 
 // The analysis header under the plate, where the panel has the row: a blue chip, the progress
@@ -206,7 +221,7 @@ function analysis(draw: ThemeDraw): void {
 	const reading = reading_of(s.progress)
 
 	clear_pane(stage.pane)
-	head(stage, s.progress, tick)
+	head(stage, s.progress, s)
 	subject(stage, s.progress)
 	reticle(stage.pane, { x: ANALYSIS.reticle_x, y: stage.body + 1 }, reading.share, tick)
 	readout(stage, reading, phase_of(s.progress, tick, lapse(s)))
@@ -273,6 +288,8 @@ const run_board_theme_rk800_analysis = {
 	parts,
 	hopping_brackets,
 	is_analyzing,
+	is_head_sliding,
+	is_marker_sliding,
 	is_underlining,
 	scan_mode,
 	scan_share,
