@@ -172,6 +172,8 @@ describe('parallel no-filing producers', () => {
 		'セッションで示されていない → 同時に 6 体まで。利用者が示した上限はこれに代わる',
 		'複数を同時に渡す前に数を返信で示し、上限を守る',
 		'その `producer` が持つファイルとほかが持つファイル、ブランチが動いたら `git merge wip/<name>` で取り込むこと',
+		// 2026-12-05 (F28): the brief prints these lines instead of the main line hand-writing them.
+		'各 brief に書く（`producer:brief <name> --owns "<…>" --others "<…>"` が出す）',
 		'共有ファイルに触る前に止めて報告すること、マシンを共有していること',
 		'その場でそのファイルの持ち主の `producer`（いなければ新しい 1 体）に渡し、返信でそう示す',
 		'検査が食い違う → 原因を特定させる',

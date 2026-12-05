@@ -12,8 +12,12 @@ const QUOTE_FLAG = '--tests-now-quote'
 // The user called for the finish, gave a commit instruction or typed an implementing keyword: this
 // producer runs the finish (`prompts/collaboration-workflow/no-filing.md` → "finish").
 const FINISH_FLAG = '--finish-quote'
+// Several producers on one branch at once: the files this one owns and what the others own, given
+// together (`prompts/collaboration-workflow/no-filing.md` → "handoff").
+const OWNS_FLAG = '--owns'
+const OTHERS_FLAG = '--others'
 const FLAG_AND_VALUE = 2
-const USAGE = `usage: pnpm josh producer:brief <name> [${QUOTE_FLAG} "<the user's words>" | ${FINISH_FLAG} "<the user's words>"]`
+const USAGE = `usage: pnpm josh producer:brief <name> [${QUOTE_FLAG} "<the user's words>" | ${FINISH_FLAG} "<the user's words>"] [${OWNS_FLAG} "<files>" ${OTHERS_FLAG} "<files>"]`
 const REFUSAL =
 	`josh producer:brief: ${QUOTE_FLAG} does not carry the user's own request for the tests and the ` +
 	'gate now (「テストと gate も」, "tests and the gate too") — pass their words bare. The main ' +
@@ -85,10 +89,19 @@ interface Quoted {
 	rule: QuoteRule
 }
 
+interface Ownership {
+	owns: string
+	others: string
+}
+
 interface BriefRequest {
 	name: string
 	quote: Quoted | undefined
+	ownership: Ownership | undefined
 }
+
+type Flags = ReadonlyMap<string, string>
+type FlagPair = readonly [string, string]
 
 // The person's own words call for the finish; a quoted phrase is not their call.
 function is_finish(quote: string): boolean {
@@ -132,27 +145,68 @@ const QUOTES: ReadonlyMap<string, QuoteRule> = new Map([
 	[FINISH_FLAG, { accepts: is_finish, refusal: FINISH_REFUSAL, lines: finish_carry }],
 ])
 
-// One flag with its one value.
-function is_flag_and_value(rest: ReadonlyArray<string>): rest is readonly [string, string] {
-	return rest.length === FLAG_AND_VALUE
+const KNOWN_FLAGS: ReadonlySet<string> = new Set([...QUOTES.keys(), OWNS_FLAG, OTHERS_FLAG])
+
+// The arguments after the name read as flag-value pairs.
+function pairs_of(rest: ReadonlyArray<string>): ReadonlyArray<FlagPair> {
+	return rest.flatMap((flag, index): Array<FlagPair> =>
+		index % FLAG_AND_VALUE === 0 ? [[flag, rest[index + 1] ?? '']] : [],
+	)
 }
 
-// Nothing after the name — no quote — or one flag with its one value; undefined for anything else.
-function quoted_of(rest: ReadonlyArray<string>): Pick<BriefRequest, 'quote'> | undefined {
-	if (rest.length === 0) return { quote: undefined }
-	if (!is_flag_and_value(rest)) return undefined
-	const [flag, words] = rest
-	const rule = QUOTES.get(flag)
+// Every flag known and given once, and at most one quote flag.
+function is_each_once(pairs: ReadonlyArray<FlagPair>, flags: Flags): boolean {
+	const quotes = [...QUOTES.keys()].filter((flag) => flags.has(flag))
 
-	return rule === undefined ? undefined : { quote: { words, rule } }
+	return (
+		pairs.every(([flag]) => KNOWN_FLAGS.has(flag)) &&
+		flags.size === pairs.length &&
+		quotes.length <= 1
+	)
+}
+
+// Neither ownership flag, or both with words.
+function is_owned_pair(flags: Flags): boolean {
+	const values = [flags.get(OWNS_FLAG), flags.get(OTHERS_FLAG)]
+
+	return (
+		values.every((value) => value === undefined) ||
+		values.every((value) => value !== undefined && words_of(value) !== '')
+	)
+}
+
+// The flags after the name; undefined for an odd count, an unknown or repeated flag, both quote
+// flags, or an ownership flag without its partner.
+function flags_of(rest: ReadonlyArray<string>): Flags | undefined {
+	if (rest.length % FLAG_AND_VALUE !== 0) return undefined
+	const pairs = pairs_of(rest)
+	const flags: Flags = new Map(pairs)
+
+	return is_each_once(pairs, flags) && is_owned_pair(flags) ? flags : undefined
+}
+
+function quote_of(flags: Flags): Quoted | undefined {
+	const found = [...QUOTES].find(([flag]) => flags.has(flag))
+	if (found === undefined) return undefined
+	const [flag, rule] = found
+
+	return { words: flags.get(flag) ?? '', rule }
+}
+
+function ownership_of(flags: Flags): Ownership | undefined {
+	const owns = flags.get(OWNS_FLAG)
+	const others = flags.get(OTHERS_FLAG)
+	if (owns === undefined || others === undefined) return undefined
+
+	return { owns: words_of(owns), others: words_of(others) }
 }
 
 function request_of(argv: ReadonlyArray<string>): BriefRequest | undefined {
 	const [name = '', ...rest] = argv
-	const quoted = quoted_of(rest)
-	if (quoted === undefined || !git_checkpoint.is_name(name)) return undefined
+	const flags = flags_of(rest)
+	if (flags === undefined || !git_checkpoint.is_name(name)) return undefined
 
-	return { name, ...quoted }
+	return { name, quote: quote_of(flags), ownership: ownership_of(flags) }
 }
 
 // The refusal for a quote that does not say what its flag needs; none where it does.
@@ -166,6 +220,18 @@ function quote_lines(quote: Quoted | undefined): ReadonlyArray<string> {
 	return quote === undefined ? DEFERRED : quote.rule.lines(quote.words)
 }
 
+// What a brief for one of several producers on the branch carries (`no-filing.md` → "handoff").
+function ownership_lines(name: string, ownership: Ownership | undefined): ReadonlyArray<string> {
+	if (ownership === undefined) return []
+
+	return [
+		`- Other producers work wip/${name} at once (\`prompts/collaboration-workflow/no-filing.md\` → "handoff"). Files you own: ${ownership.owns}. Files the others own: ${ownership.others}.`,
+		`- When wip/${name} moves, take it in with \`git merge wip/${name}\`.`,
+		'- Before touching a shared file nobody owns, stop and report it.',
+		'- The machine is shared: run only the checks you need.',
+	]
+}
+
 function brief(request: BriefRequest): string {
 	const { name } = request
 
@@ -176,6 +242,7 @@ function brief(request: BriefRequest): string {
 		`- Start, checkpoint (\`pnpm josh git:checkpoint ${name} "<what>"\`) and reply as \`.claude/agents/producer.md\` states ("Checkpoint your own work branch", "Reply with").`,
 		'- After each finished request: checkpoint, then report it; a report with uncommitted changes is refused (SubagentStop hook).',
 		'- Delete a file with `pnpm josh git:remove <path>` as `.claude/agents/producer.md` states ("Delete a file").',
+		...ownership_lines(name, request.ownership),
 		...quote_lines(request.quote),
 		'- Never push, merge into `main` or open a pull request. A hook refuses a step → take the route its message names, else stop that step and report its exact text.',
 	].join('\n')
