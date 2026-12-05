@@ -238,6 +238,41 @@ function wall_wash(layout: ThemeLayout, x: number, age: number, gone = 0): strin
 	return built_wash(across, built, gone)
 }
 
+// `wall_wash` at one column, as read through a frame.
+type WallWash = (x: number, age: number, gone: number) => string
+
+// One moment's washes, column by column: all `wall_wash` reads besides the column is the layout's
+// width, the NOTICE's age and the share of its tick gone by, so they key the table.
+interface WashTable {
+	width: number
+	age: number
+	gone: number
+	washes: Array<string | undefined>
+}
+
+// Whether the table was worked out for another moment or width.
+function is_stale(table: WashTable, width: number, age: number, gone: number): boolean {
+	return table.width !== width || table.age !== age || table.gone !== gone
+}
+
+// `wall_wash` for `layout`, each column worked out once a moment: the host asks for every cell of a
+// frame, and a column's wash is the same down all its rows.
+function wall_washes(layout: ThemeLayout): WallWash {
+	const table: WashTable = { width: -1, age: -1, gone: -1, washes: [] }
+
+	return function wash(x: number, age: number, gone: number): string {
+		if (is_stale(table, layout.w, age, gone)) {
+			Object.assign(table, { width: layout.w, age, gone, washes: [] })
+		}
+
+		const kept = table.washes[x] ?? wall_wash(layout, x, age, gone)
+
+		table.washes[x] = kept
+
+		return kept
+	}
+}
+
 const run_board_theme_rk800_wall = {
 	build,
 	freeze,
@@ -248,6 +283,8 @@ const run_board_theme_rk800_wall = {
 	is_hit,
 	wall_age,
 	wall_wash,
+	wall_washes,
 }
 
+export type { WallWash }
 export { run_board_theme_rk800_wall }

@@ -24,7 +24,7 @@ import { run_board_theme_rk800_panel, type PanelLook } from './run-board-theme-r
 import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 import { run_board_theme_rk800_rules } from './run-board-theme-rk800-rules'
 import { run_board_theme_rk800_stamp } from './run-board-theme-rk800-stamp'
-import { run_board_theme_rk800_wall } from './run-board-theme-rk800-wall'
+import { run_board_theme_rk800_wall, type WallWash } from './run-board-theme-rk800-wall'
 import { run_board_theme_rk800_watch } from './run-board-theme-rk800-watch'
 
 // The rk800 theme: the screens of Detroit: Become Human — night navy, grey-blue text, steel-blue
@@ -62,7 +62,7 @@ const { idle } = run_board_theme_rk800_panel
 const { ink, mix } = run_board_theme_rk800_parts
 const { rule_bar, rule_inks } = run_board_theme_rk800_rules
 const { held_since, is_stamping, stamp } = run_board_theme_rk800_stamp
-const { build, freeze, hits_passed, wall_age, wall_wash } = run_board_theme_rk800_wall
+const { build, freeze, hits_passed, wall_age, wall_washes } = run_board_theme_rk800_wall
 const { watch } = run_board_theme_rk800_watch
 
 // Whether an event plays: the wall or its mark, the reconstruction, or the analysis.
@@ -168,12 +168,12 @@ function rk800(draw: ThemeDraw): void {
 	note(draw)
 }
 
-// The wash behind every cell: the night; the wall's red through a NOTICE's build; the scan band's
-// faint blue on the idle board.
-function background(layout: ThemeLayout, at: Point, state: ThemeState): string {
+// The wash behind every cell: the night; the wall's red through a NOTICE's build, worked out a column
+// at a time by `wash`; the scan band's faint blue on the idle board.
+function background(layout: ThemeLayout, at: Point, state: ThemeState, wash: WallWash): string {
 	const age = wall_age(state)
 
-	if (age >= 0) return wall_wash(layout, at.x, age, state.notice.lapse)
+	if (age >= 0) return wash(at.x, age, state.notice.lapse)
 	if (is_playing(state)) return RGB.night
 	const tint = scan_tint(layout, at.y, state.time)
 
@@ -182,6 +182,7 @@ function background(layout: ThemeLayout, at: Point, state: ThemeState): string {
 
 function theme(api: ThemeApi): ThemeModule {
 	const is_moving = moving_of(api)
+	const wash = wall_washes(api.layout)
 
 	return {
 		name: 'RK800',
@@ -190,7 +191,7 @@ function theme(api: ThemeApi): ThemeModule {
 		colons: true,
 		notes: theme_notes,
 		colors: theme_colors,
-		background: (x, y, _, state) => background(api.layout, { x, y }, state),
+		background: (x, y, _, state) => background(api.layout, { x, y }, state, wash),
 		opening: run_board_theme_rk800_opening.opening_of(api),
 		ending: run_board_theme_rk800_ending.ending_of(api),
 		draw: (grid, state, tick) => {
