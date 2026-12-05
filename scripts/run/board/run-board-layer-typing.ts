@@ -6,17 +6,21 @@ import { run_board_row_key } from './run-board-row-key'
 import { run_board_type_rows, type Typing, type TypingLine } from './run-board-type-rows'
 
 // The typing layer of a live `run:board` frame in no theme while it moves smoothly: a row new to the
-// board types in, its cells past the typed columns blank until each letter's moment, plain — no cursor,
-// no typing color; so does a new notice (NOTICE) and new words on the now line (PROGRESS). A row typing
+// board types in, its cells past the typed columns blank until each letter's moment, a cursor `█` right
+// after the last letter typed, no typing color; so does a new notice (NOTICE) and new words on the now line (PROGRESS). A row typing
 // over its saved line (joshuafolkken/kit#8457) and an empty seat's line whose words merely changed are
 // drawn whole, as before.
 // A themed board's theme layer types its own (`run-board-theme-layer.ts`; joshuafolkken/kit#8917).
 
 const { BLANK, DEFAULT_STYLE } = run_board_cells
 const { columns_at, next_letter_ms } = run_board_type_rows
+// The cursor after the last letter typed, in the default style so it reads on any terminal.
+const CURSOR = run_board_cells.char_id('█')
 
-// The cells of `line`'s screen row from its typed columns at `at_ms` to its text's end blanked; the
-// columns after it — what follows its end mark — stay whole.
+// The cells of `line`'s screen row from its typed columns at `at_ms` to its text's end blanked, the
+// cursor in the first of them; the columns after it — what follows its end mark — stay whole. The
+// cursor stands within the text's own columns, cut to the pane, so it never takes a cell the line has
+// not: it is never past the pane's edge nor on the end mark, and it is gone once the line is typed.
 function blanked(canvas: Cells, line: TypingLine, at_ms: number): void {
 	const start = (line.row - 1) * canvas.columns
 	const end = start + Math.min(run_board_fit.width_of(line.text), canvas.columns)
@@ -26,6 +30,7 @@ function blanked(canvas: Cells, line: TypingLine, at_ms: number): void {
 	run_board_cells_ansi.unpair(canvas, from)
 	canvas.chars.fill(BLANK, from, end)
 	canvas.styles.fill(DEFAULT_STYLE, from, end)
+	canvas.chars[from] = CURSOR
 }
 
 // The first moment after `now_ms` a letter shows on any row; none once every row is typed through.
