@@ -56,8 +56,17 @@ describe('question about running work', () => {
 		'利用者がそう指示してから変える',
 		'急ぐべきに見えても、そう伝えて推奨し、待つ',
 		'作る物の前提を変える相談が始まった（進め方・負荷への問いは除く）',
+		'自分では止めず、走っている作業の前提が問われていると伝えて停止を推奨し、利用者の指示を待つ',
+		'止める指示 → その `producer` をまとまりのよい所で止めて状態を報告させ',
 	])('answers without acting: %s', (requirement) => {
 		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+
+	// 2026-12-05 (F22): a premise-changing consultation stopped a running producer without the user's order.
+	it('leaves no unordered stop of a running producer', () => {
+		expect(read_unwrapped(PRINCIPLES)).not.toContain(
+			'（進め方・負荷への問いは除く）→ その `producer` をまとまりのよい所で止めて',
+		)
 	})
 
 	it('keeps reversible decision autonomy inside the ordered work', () => {
