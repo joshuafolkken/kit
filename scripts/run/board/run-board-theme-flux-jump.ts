@@ -19,7 +19,8 @@ const { FIRE, FLASH_BACK, ICE, TINTS, WHITE } = run_board_theme_flux_data
 const { AREA_UNTIL, is_revealing } = run_board_theme_flux_display
 const { draw_figure } = run_board_theme_flux_figure
 const { THAW_TICKS, WASH_TICKS, motion_of } = run_board_theme_flux_motion
-const { between, is_blank, mix, noise, paint, recolor, scaled } = run_board_theme_flux_paint
+const { between, is_blank, look_of, mix, noise, paint, recolor, scaled } =
+	run_board_theme_flux_paint
 const { draw_arcs, draw_bolts, lane_of, lane_share, whiten_lane } = run_board_theme_flux_run
 const { cell_at, code_points, set_cell } = run_board_theme_host_grid
 const { NOTICE_END, active } = run_board_theme_host_state
@@ -75,16 +76,46 @@ function tint_of(t: number): Tint {
 	return tint ? { color: tint, share: TINT_SHARE } : { color: FLASH_BACK, share: FLASH_SHARE }
 }
 
-// Every cell's letters go most of the way to `color`, on a darker ground of it.
-function wash(context: FluxContext, grid: Grid, tint: Tint, rows = context.all_rows): void {
+// A washed cell's style: its letters most of the way to `to`, its ground its own or `ground`.
+type Washed = (style: string) => string
+
+// The style `tint` washes each style to, for one wash: each style worked out once a call (a board has
+// a few hundred over its ten thousand cells), nothing kept past the call.
+function washed_of(tint: Tint): Washed {
 	const { color, share } = tint
 	const to = share > WHITE_FROM ? WHITE : color
 	const ground = scaled(color, WASH_GROUND)
+	const kept = new Map<string, string>()
+
+	return function washed(style: string): string {
+		const known = kept.get(style)
+
+		if (known !== undefined) return known
+		const look = look_of(style)
+		const next = paint(mix(look.f, to, share), look.b ?? ground)
+
+		kept.set(style, next)
+
+		return next
+	}
+}
+
+function wash_row(row: Array<Cell>, width: number, washed: Washed): void {
+	for (let x = 0; x < width; x++) {
+		const cell = row[x]
+
+		if (cell) row[x] = [cell[0], washed(cell[1])]
+	}
+}
+
+// Every cell's letters go most of the way to `color`, on a darker ground of it.
+function wash(context: FluxContext, grid: Grid, tint: Tint, rows = context.all_rows): void {
+	const washed = washed_of(tint)
 
 	for (const y of rows) {
-		for (let x = 0; x < context.layout.w; x++) {
-			recolor(grid, { y, x }, (look) => ({ f: mix(look.f, to, share), b: look.b ?? ground }))
-		}
+		const row = grid[y]
+
+		if (row) wash_row(row, context.layout.w, washed)
 	}
 }
 
