@@ -82,12 +82,12 @@ function letters_at(time: number, letter_ms = LETTER_MS, lead = 1): number {
 	return time < 0 ? 0 : step_of(time, letter_ms) + lead
 }
 
-// The ticks typing `letters` takes as `letters_at` types them, the first at once: from the tick it
-// starts through the tick whose boundary shows the last letter; none for no letters.
-function typing_ticks(letters: number, letter_ms = LETTER_MS): number {
+// The ticks typing `letters` takes as `letters_at` types them, `lead` at once: from the tick it starts
+// through the tick whose boundary shows the last letter; none for no letters.
+function typing_ticks(letters: number, letter_ms = LETTER_MS, lead = 1): number {
 	if (letters <= 0) return 0
 
-	return Math.ceil(((letters - 1) * letter_ms - CLOCK_GRAIN_MS) / TICK_MS) + 1
+	return Math.ceil((Math.max(0, letters - lead) * letter_ms - CLOCK_GRAIN_MS) / TICK_MS) + 1
 }
 
 function total_of(text: string, span: Span): number {
@@ -275,6 +275,17 @@ function state_of(
 	}
 }
 
+// When the next letter of a place typing at `state` lands, in ticks as `state.time` — the layer draws
+// then, so letters at a pace of their own land on their moments; Infinity where none types.
+function next_letter(state: ThemeState): number {
+	const typing = [state.notice_text, state.progress, state.row].filter((each) => each.is_typing)
+	const moments = typing.map(
+		(each) => each.start + step_after(state.time - each.start, each.letter_ms),
+	)
+
+	return Math.min(Infinity, ...moments)
+}
+
 const run_board_theme_host_state = {
 	CLOCK_GRAIN_MS,
 	FAR,
@@ -294,6 +305,7 @@ const run_board_theme_host_state = {
 	held,
 	letters_at,
 	ms_of,
+	next_letter,
 	read_ms,
 	read_time,
 	state_of,
