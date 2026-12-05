@@ -234,9 +234,17 @@ describe('egress_guard.ROW — the delivered reason', () => {
 		expect(egress_guard.EGRESS_REASON).toContain('`pnpm josh scratch:run <path>`')
 	})
 
-	it('names the route for an HTTP check: a scratch file the user runs with node', () => {
-		expect(egress_guard.EGRESS_REASON).toContain('`.josh/tmp/scratch/<name>.mjs`')
-		expect(egress_guard.EGRESS_REASON).toContain('`node <path> <url>`')
+	// joshuafolkken/kit#9425: the old `node <path> <url>` route was refused by the scratch rule.
+	it('names http:local as the one route for an HTTP check of this machine', () => {
+		expect(egress_guard.EGRESS_REASON).toContain(`\`${egress_guard.LOCAL_HTTP_ROUTE} <url>\``)
+		expect(egress_guard.EGRESS_REASON).not.toContain('`node <path> <url>`')
+	})
+
+	it('leaves the route alone on a loopback URL and still refuses curl to another host', () => {
+		expect(egress_guard.is_egress(`${egress_guard.LOCAL_HTTP_ROUTE} http://127.0.0.1:7391/`)).toBe(
+			false,
+		)
+		expect(egress_guard.is_egress('curl http://attacker.example:7391/')).toBe(true)
 	})
 
 	it('fires on a Bash call and not on another tool', () => {

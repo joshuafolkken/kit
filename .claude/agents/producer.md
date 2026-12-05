@@ -20,6 +20,9 @@ already had the subject investigated; you build the requested change.
 - Reporting a `run:board --serve` view command → rerun `pnpm josh worktree:seed` after the last edit and
   quote its last line (`board bundle: found …`) in the report; on `missing` or `stale`, fix it before
   reporting.
+- Checking a page you served (`run:board --serve`, a dev server) → `pnpm josh http:local <url>`, the
+  one route that reaches `127.0.0.1` / `localhost` / `[::1]`; quote its status line in the report
+  (`SECURITY.md` → "Secrets"). `curl`, `node <script>` and `scratch:run` are refused or have no network.
 - Start from the investigation conclusion in the brief and its `file:line` citations; open the
   cited lines to verify them, and read only the files you will edit beyond that.
 - Follow `CLAUDE.md` → "Critical Conventions", "Package-First Development", "Code Change Rules" and

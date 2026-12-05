@@ -1,0 +1,7 @@
+{
+	"growth": {
+		"scripts.code_lines": 60
+	},
+	"reason": "http:local, the one loopback GET route the egress and scratch refusals now name (#9425, owner-chosen option 1)",
+	"date": "2026-12-05"
+}

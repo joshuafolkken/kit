@@ -155,6 +155,25 @@ pnpm josh scratch:run .josh/tmp/scratch/chart.mjs   # writes only under .josh/tm
 
 **Output / exit codes:** a refusal prints its reason and exits 1; otherwise the script's own exit code.
 
+### `josh http:local`
+
+<!-- usage: http:local -->
+
+GET a URL on this machine (127.0.0.1, localhost, [::1]) and print its status and body; other hosts are refused.
+
+```bash
+pnpm josh http:local http://127.0.0.1:7373/   # checks a server this session started
+```
+
+<!-- /usage -->
+
+- The one route an agent checks a server it started on this machine: the `egress` row refuses `curl` / `wget`, the scratch rule refuses `node <script>`, and `scratch:run` has no network.
+- One `GET` in kit's own process. A host other than `127.0.0.1`, `localhost` or `[::1]`, or a scheme other than `http:`, is refused before any request.
+- A redirect is printed with its `location`, never followed, so a local server cannot send the request off the machine.
+- The body is printed up to 4096 characters, then its full length.
+
+**Output / exit codes:** the status line and body; exits 0 on a 2xx status, 1 on any other status, a refused URL or a failed connection.
+
 ### `josh scratch:path`
 
 <!-- usage: scratch:path -->
