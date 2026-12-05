@@ -86,16 +86,19 @@ interface Change {
 	since: number
 }
 
-// The gauge's look during a jump: the ticks its climb takes, and whether the capacitor floods.
+// The gauge's look during a jump: the ticks its climb takes, whether the capacitor floods, and the
+// share of the tick gone by, which the climb goes on by between ticks.
 interface GaugeLook {
 	climb?: number
 	is_flooded?: boolean
+	lapse?: number
 }
 
 interface Moment {
 	range: number
 	change: Change | undefined
 	climb: number | undefined
+	lapse: number
 	is_blink: boolean
 }
 
@@ -149,7 +152,9 @@ function height_of(moment: Moment): Height {
 		return (to, from, rows) => sprung(to, from, change?.since, rows)
 	}
 
-	return (to, from) => Math.round(from + (to - from) * Math.min(1, (change.since + 1) / climb))
+	const share = Math.min(1, (change.since + 1 + moment.lapse) / climb)
+
+	return (to, from) => Math.round(from + (to - from) * share)
 }
 
 // A gauge's move: the range it shows, the one it comes from, and how a height grows between them.
@@ -241,7 +246,7 @@ function moment_of(tick: number, range_at: RangeAt, look: GaugeLook): Moment {
 	const phase = Math.floor(tick / BLINK_TICKS) % BLINK_PHASES
 	const is_blink = range === TOP_RANGE && change === undefined && phase === 1
 
-	return { range, change, climb: look.climb, is_blink }
+	return { range, change, climb: look.climb, lapse: look.lapse ?? 0, is_blink }
 }
 
 function gauge_cells(

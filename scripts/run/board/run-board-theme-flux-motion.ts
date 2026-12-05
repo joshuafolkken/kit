@@ -161,12 +161,13 @@ function is_jump(t: number | undefined, letters: number): t is number {
 	return t !== undefined && t >= -letters && t < WASH_TICKS + THAW_TICKS
 }
 
-// The jump's looks `t` whole ticks after it, `lapse` into the tick: the flood fades on between ticks.
+// The jump's looks `t` whole ticks after it, `lapse` into the tick: the gauge's climb and the flood go
+// on between ticks.
 function jump_looks(t: number, letters: number, lapse: number): Pick<Motion, 'flux' | 'gauge'> {
 	const flood = flood_of(t, letters)
 
 	return {
-		gauge: { climb: climb_of(letters), is_flooded: flood !== undefined },
+		gauge: { climb: climb_of(letters), is_flooded: flood !== undefined, lapse },
 		flux: {
 			flood: flood === undefined ? undefined : flood + lapse,
 			is_orange: is_orange(t, letters),
