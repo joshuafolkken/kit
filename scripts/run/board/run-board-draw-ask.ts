@@ -33,9 +33,10 @@ interface DrawSetting {
 	is_sound_on?: boolean | undefined
 	is_clickable: boolean
 	demo?: DemoShown | undefined
-	// The frame ceiling the throughput rule marks (`run-board-tick-draw.ts` → `ceiling_of`); none at the
-	// configured one, so a switch draws its base here at once, the worker's ahead being for another key.
-	ceiling_fps?: number | undefined
+	// The frame ceiling the throughput rule marks (`run-board-tick-draw.ts` → `ceiling_of`), read on the
+	// board's thread, whose holder the switches step; a switch draws its base here at once, the worker's
+	// ahead being for another key.
+	ceiling_fps: number
 }
 
 // What the frame keeps between redraws, and the run it was drawn for, which the next is compared with.

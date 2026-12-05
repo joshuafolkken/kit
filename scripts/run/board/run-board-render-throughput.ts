@@ -130,10 +130,11 @@ function summary_of(rows: ReadonlyArray<ThroughputRow>, mark: string | undefined
 	return [...(mark === undefined ? [] : [mark]), ...rates].join(' · ')
 }
 
-// The frame ceiling in force, where it is another than the configured one (`run-board-tick-draw.ts` →
-// `ceiling_of`): `60 fps`, after the label on the rule. It is the rule's text, as its column labels are,
-// so each look styles it as it styles them; none where the rule before the first column label could not
-// give up its cells and still keep `RULE_LEAD` and a blank, so no label moves.
+// The frame ceiling in force (`run-board-tick-draw.ts` → `ceiling_of`): `125 fps`, after the label on
+// the rule. It is the rule's text, as its column labels are, so each look styles it as it styles them;
+// none where no ceiling is given (a frame drawn outside a board's tick), or where the rule before the
+// first column label could not give up its cells and still keep `RULE_LEAD` and a blank, so no label
+// moves.
 function mark_of(fps: number | undefined, first_start: number): string | undefined {
 	if (fps === undefined) return undefined
 	const mark = `${String(fps)} ${FPS_WORD}`

@@ -15,8 +15,9 @@ import { run_board_theme_run } from './run-board-theme-run'
 // menu of entries named in words — the sound, the full screen, the frame ceiling, the theme, the text
 // size and the power. An entry picked closes the menu; the frame ceiling and the text size do not, so
 // either can be stepped while watched. The frame ceiling's entry names the one in force, as the board
-// says it (`FPS 125`), and steps it to the next of demo mode's stops, in demo mode or out of it
-// (`run-board-demo-switches.ts` → `step_ceiling`); it changes this browser's board alone. A touch
+// says it (`FPS 125`), and steps it to the next of demo mode's stops as demo mode's key does, in demo
+// mode or out of it, the board redrawn at once (`run-board-theme-keys.ts` → `controlled`); it changes
+// this browser's board alone. A touch
 // anywhere outside the menu — the board, or another button — only closes it, as Esc does, which then
 // is not the board's. Touch first: nothing waits on a hover. A tap never moves the focus, so it neither
 // takes the keys from the terminal nor opens an on-screen keyboard; a button worked from a keyboard

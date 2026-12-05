@@ -143,13 +143,10 @@ function header_of(display: BoardDisplay, state: BoardState, redraw: Redraw): La
 	}
 }
 
-// The frame ceiling the throughput rule marks: what the ports were handed, else the one in force where
-// it is another than the configured one (`run-board-frame-pace.ts`); none at the configured one.
-function ceiling_of(ports: Pick<DrawPorts, 'ceiling_fps'>): number | undefined {
-	if (ports.ceiling_fps !== undefined) return ports.ceiling_fps
-	const fps = run_board_frame_pace.max_fps()
-
-	return fps === run_board_frame_pace.MAX_FPS ? undefined : fps
+// The frame ceiling the throughput rule marks: what the ports were handed, else the one in force
+// (`run-board-frame-pace.ts`).
+function ceiling_of(ports: Pick<DrawPorts, 'ceiling_fps'>): number {
+	return ports.ceiling_fps ?? run_board_frame_pace.max_fps()
 }
 
 // Whether the board is in demo mode, whose lanes section draws its sample lanes where the run has none

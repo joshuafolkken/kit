@@ -52,6 +52,9 @@ interface Controls {
 	sound?: (flip: () => void) => void
 	theme?: (show: (value: Theme | '') => void) => void
 	demo?: (toggle: () => void) => void
+	// Handed what steps the frame ceiling as demo mode's key does, the board redrawn at once — a served
+	// page's menu entry, in demo mode or out of it (`run-board-theme-keys.ts` → `controlled`).
+	ceiling?: (step: () => void) => void
 	quit?: (interrupt: () => void) => void
 	// joshuafolkken/kit#9182: handed a themed board's stop without leaving — a served page's, its server
 	// stopped (`run-board-theme-keys.ts` → `stop_switch_of`).

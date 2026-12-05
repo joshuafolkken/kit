@@ -1,4 +1,3 @@
-import { run_board_demo_switches } from './run-board-demo-switches'
 import { run_board_live } from './run-board-live'
 import { run_board_screen } from './run-board-screen'
 import type { Theme } from './run-board-theme-defs'
@@ -331,17 +330,11 @@ function shown(value: string | undefined): void {
 	if (theme !== undefined) session.pressed.show?.(theme)
 }
 
-// The menu's frame ceiling entry: the ceiling stepped to its next stop and the buttons told
-// (`run-board-demo-switches.ts` → `step_ceiling`).
-function ceiling_stepped(): void {
-	run_board_demo_switches.step_ceiling()
-	session.page?.state(run_board_web_ports.switches_shown())
-}
-
-// The page's buttons, worked as the board's keys work them (`run-board-keys.ts` → `Controls`).
+// The page's buttons, worked as the board's keys work them (`run-board-keys.ts` → `Controls`): the
+// menu's frame ceiling entry steps it as demo mode's key does, the board redrawn and the buttons told.
 const PRESSES: ReadonlyMap<string, (message: Press) => void> = new Map([
 	['flip', () => session.pressed.flip?.()],
-	['ceiling', ceiling_stepped],
+	['ceiling', () => session.pressed.ceiling?.()],
 	['demo', () => session.pressed.toggle?.()],
 	['quit', () => session.pressed.quit?.()],
 	[
