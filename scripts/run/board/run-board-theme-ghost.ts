@@ -18,7 +18,7 @@ import type { ThemeApi, ThemeModule, ThemeState } from './run-board-theme-host-t
 
 const { notice_trace, peak_flash } = run_board_theme_host_flash
 const { put_level } = run_board_theme_host_grid
-const { rule_glint } = run_board_theme_draw
+const { glint_next, rule_glint } = run_board_theme_draw
 const { decloak, is_linking, linking } = run_board_theme_ghost_cloak
 const { INKS, RGB, theme_colors, theme_notes } = run_board_theme_ghost_data
 const { intrusion, is_intruded, scrambled_share } = run_board_theme_ghost_intrusion
@@ -85,9 +85,12 @@ function theme(api: ThemeApi): ThemeModule {
 		playing: is_playing,
 		// The notice's ring growing and its header's bar, and the dive's rectangles, move every frame, and
 		// the ring of text with them; else the panel's ring turns slowly, a letter to its next cell at its
-		// own moment.
+		// own moment, and the rules' glint a cell at its own.
 		moving: is_moving,
-		next_change: (state) => (is_moving(state) ? Infinity : ring_next(api.layout, state)),
+		next_change: (state) =>
+			is_moving(state)
+				? Infinity
+				: Math.min(glint_next(api.layout, state), ring_next(api.layout, state)),
 	}
 }
 
