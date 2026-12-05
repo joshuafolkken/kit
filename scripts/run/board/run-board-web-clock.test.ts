@@ -94,3 +94,36 @@ describe('run_board_web_clock.sleep under the frame loop', () => {
 		expect(Math.max(...lateness_ms)).toBeLessThan(DISPLAY_FRAME_MS)
 	})
 })
+
+// The display's frame measured from the frames' own timestamps (the fake timers' frames, `FAKE_FRAME_MS`
+// apart): a frame starting half of one before a due moment is the one nearest it.
+describe('run_board_web_clock.half_frame_ms', () => {
+	const FAKE_FRAME_MS = 16
+	const SLEEP_MS = 200
+
+	it('reads half the display’s frame once frames were seen', async () => {
+		const slept = run_board_web_clock.sleep(SLEEP_MS)
+
+		await vi.advanceTimersByTimeAsync(SLEEP_MS + FAKE_FRAME_MS)
+		await slept
+
+		expect(run_board_web_clock.half_frame_ms()).toBeCloseTo(FAKE_FRAME_MS / 2)
+	})
+
+	it('wakes on the first frame within half a frame of its due, never sooner', async () => {
+		const woke = { at: NaN }
+
+		async function sleeper(): Promise<void> {
+			await run_board_web_clock.sleep(SLEEP_MS)
+			woke.at = performance.now()
+		}
+
+		const slept = sleeper()
+
+		await vi.advanceTimersByTimeAsync(SLEEP_MS + FAKE_FRAME_MS)
+		await slept
+
+		expect(woke.at).toBeGreaterThanOrEqual(SLEEP_MS - run_board_web_clock.half_frame_ms())
+		expect(woke.at).toBeLessThan(SLEEP_MS + FAKE_FRAME_MS)
+	})
+})

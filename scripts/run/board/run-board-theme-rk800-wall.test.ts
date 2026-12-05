@@ -91,3 +91,33 @@ describe('run_board_theme_rk800_wall.build', () => {
 		expect(draw.grid[0]).not.toStrictEqual(HOST.board[0])
 	})
 })
+
+// The wall's red worked out a column at a time, once a moment: every cell the per-cell formula's.
+describe('run_board_theme_rk800_wall.wall_washes', () => {
+	const MOMENTS = [
+		[WALL_FROM, 0],
+		[WALL_FROM, 0.5],
+		[FIRST_HIT, 0.25],
+		[PEAK, 0],
+	] as const
+
+	it.each(MOMENTS)(
+		'gives each column the wash of its own at age %d, %d into the tick',
+		(age, gone) => {
+			const wash = run_board_theme_rk800_wall.wall_washes(HOST.layout)
+			const columns = Array.from({ length: HOST.layout.w }, (_, x) => x)
+
+			expect(columns.map((x) => wash(x, age, gone))).toStrictEqual(
+				columns.map((x) => wall_wash(HOST.layout, x, age, gone)),
+			)
+		},
+	)
+
+	it('works the column out again for another moment', () => {
+		const wash = run_board_theme_rk800_wall.wall_washes(HOST.layout)
+
+		wash(0, WALL_FROM, 0)
+
+		expect(wash(0, LAST_HIT, 0)).toBe(wall_wash(HOST.layout, 0, LAST_HIT, 0))
+	})
+})
