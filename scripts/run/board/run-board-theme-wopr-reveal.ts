@@ -99,9 +99,15 @@ function block_ends(text: string, is_rule_row: boolean): Array<number> {
 	return ends
 }
 
-// The columns of row `y` written `ms` into the reveal, a line every `line_ms`, of a `w`-wide screen.
-function revealed_to(
-	grid: Grid,
+// Where each block of row `y` ends.
+function row_ends(grid: Grid, y: number): Array<number> {
+	return block_ends(plain_of(grid, y), run_board_theme_rules.is_rule_row(grid, y))
+}
+
+// The columns of row `y`, its blocks ending at `ends`, written `ms` into the reveal, a line every
+// `line_ms`, of a `w`-wide screen.
+function written_to(
+	ends: ReadonlyArray<number>,
 	y: number,
 	ms: number,
 	screen: { w: number; line_ms: number },
@@ -110,9 +116,6 @@ function revealed_to(
 	const since = ms - y * line_ms
 
 	if (since < 0) return 0
-	const text = plain_of(grid, y)
-	const ends = block_ends(text, run_board_theme_rules.is_rule_row(grid, y))
-
 	if (ends.length === 0) return w
 	// Block j is written j / n of the line's beat in, the first at once.
 	const shown = Math.floor((since * ends.length) / line_ms) + 1
@@ -120,6 +123,41 @@ function revealed_to(
 	return shown >= ends.length ? w : (ends[shown - 1] ?? w)
 }
 
-const run_board_theme_wopr_reveal = { block_ends, revealed_to }
+// The columns of row `y` written `ms` into the reveal (`written_to`).
+function revealed_to(
+	grid: Grid,
+	y: number,
+	ms: number,
+	screen: { w: number; line_ms: number },
+): number {
+	return written_to(row_ends(grid, y), y, ms, screen)
+}
+
+// The moment, in whole ms into the reveal, after `ms` that its next block is written: the line being
+// written's next, as `written_to` shares its beat between its `blocks[y]` blocks, else the next line's
+// first; Infinity once the last of `h` lines is out.
+function next_block_ms(
+	ms: number,
+	blocks: ReadonlyArray<number>,
+	screen: { h: number; line_ms: number },
+): number {
+	const { h, line_ms } = screen
+	const y = Math.floor(ms / line_ms)
+
+	if (y >= h) return Infinity
+	const count = Math.max(1, blocks[y] ?? 1)
+	const block = Math.floor(((ms - y * line_ms) * count) / line_ms) + 1
+	const into = block < count ? Math.ceil((block * line_ms) / count) : line_ms
+
+	return y * line_ms + into
+}
+
+const run_board_theme_wopr_reveal = {
+	block_ends,
+	next_block_ms,
+	revealed_to,
+	row_ends,
+	written_to,
+}
 
 export { run_board_theme_wopr_reveal }

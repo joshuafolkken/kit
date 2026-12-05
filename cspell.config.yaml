@@ -8,6 +8,8 @@ ignorePaths:
   # Third-party license texts reproduced as their packages ship them, written by `josh notices`.
   - "THIRD-PARTY-NOTICES"
 words:
+  # The shell's kill-by-name program, which the `unordered-stop` row names as not guarded (it binds `TaskStop` only).
+  - killall
   # The British spelling of a package's license file (`LICENCE`), and the manifest field naming the C
   # library an optional package is built for, both read by `josh notices`.
   - licence

@@ -103,3 +103,22 @@ describe('composed in a theme', () => {
 		expect(themed.map((line) => width_of(line))).toEqual(lines.map((line) => width_of(line)))
 	})
 })
+
+// A header row longer than the pane is cut to it with `…`, its key and what follows its end mark kept,
+// so it never wraps onto a second screen row.
+describe('run_board_watch_panel.within', () => {
+	const { within } = run_board_watch_panel
+	const NOTICE = keyed('notice', 'a', '  🔊 12:41 ✅ lane-end · #8426 merged after a long wait')
+
+	it('cuts a keyed header row to the pane, the key kept', () => {
+		const cut = within(NOTICE, 20)
+
+		expect(width_of(cut)).toBe(20)
+		expect(run_board_row_key.split_key(cut).text.endsWith('…')).toBe(true)
+		expect(run_board_row_key.split_key(cut).key).toBe('notice:a')
+	})
+
+	it('leaves a row that fits as it is', () => {
+		expect(within(NOTICE, 200)).toBe(NOTICE)
+	})
+})

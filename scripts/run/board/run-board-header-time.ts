@@ -40,10 +40,17 @@ interface TimeHeader {
 	form: 'screen' | 'chat'
 	theme?: Theme | undefined
 	is_keyed?: boolean | undefined
+	is_demo?: boolean | undefined
 }
 
 // The marks of a run that is working: they turn the spinner, and only they can go stale.
 const WORKING_MARKS: ReadonlySet<RunMark> = new Set<RunMark>(['running', 'setup'])
+
+// Whether the signs column turns the spinner: while the run works, and in demo mode on any board, so
+// the board's spinner is in sight there whatever the run is doing.
+function is_turning(header: TimeHeader, mark: RunMark): boolean {
+	return header.is_demo === true || WORKING_MARKS.has(mark)
+}
 
 // A part aged as a working run's quiet is: yellow once stale, red once alarming — a row's newest
 // activity (`run-board-render-tail.ts`).
@@ -119,7 +126,7 @@ function now_time(
 ): string {
 	if (header.ended_ms !== undefined) return ENDED_TIME.padStart(SIGN_WIDTH + width)
 	if (now === undefined) return ''
-	const spinner = WORKING_MARKS.has(mark) ? header.spinner : undefined
+	const spinner = is_turning(header, mark) ? header.spinner : undefined
 	const age = span_or_blank(now.age_ms)
 	const fresh = aged_fresh(age, fresh_age(now, header), header)
 

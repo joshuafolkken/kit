@@ -11,7 +11,8 @@
 // **The hook-deliverable set — the single source is the list `pnpm josh rule:list` renders.** The
 // `PreToolUse` guard is wired to the tools below (`scripts/hooks/pretool-guard.ts`), the
 // lane-child interactive-ask row triggers on `AskUserQuestion`, the `agent-model` row on
-// `Agent|Task`, and the `consultation-investigation` row on `Glob|Grep|WebFetch`; the `Stop` hook's
+// `Agent|Task`, the `consultation-investigation` row on `Glob|Grep|WebFetch`, and the
+// `unordered-stop` row on `TaskStop`; the `Stop` hook's
 // `pnpm josh stop:guard` judges every finished reply. A firing point naming one of these can be
 // delivered at the moment it binds; anything else cannot.
 const HOOK_DELIVERABLE_TOOLS: ReadonlyArray<string> = [
@@ -25,6 +26,7 @@ const HOOK_DELIVERABLE_TOOLS: ReadonlyArray<string> = [
 	'Glob',
 	'Grep',
 	'WebFetch',
+	'TaskStop',
 	'Stop',
 ]
 

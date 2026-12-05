@@ -20,9 +20,14 @@ interface Ring {
 	closed: number
 }
 
+// The part's moment: its tick and the share of it gone by; the flare and the ring move on it.
+function moment(draw: ThemeDraw): number {
+	return draw.tick + draw.s.time - draw.s.tick
+}
+
 function ring_at(draw: ThemeDraw): Ring {
 	const { w, h, screen_cx, screen_cy } = draw.api.layout
-	const closed = eased(share_of(draw.tick, FLARE.close_from, FLARE.close_ticks))
+	const closed = eased(share_of(moment(draw), FLARE.close_from, FLARE.close_ticks))
 	const open = (1 - closed) * FLARE.reach
 
 	return {
@@ -36,7 +41,7 @@ function ring_at(draw: ThemeDraw): Ring {
 function flare(draw: ThemeDraw, ring: Ring): void {
 	const pane = screen_pane(draw)
 	const last = pane.box.h - 1
-	const risen = share_of(draw.tick + 1, 0, FLARE.rise_ticks)
+	const risen = share_of(moment(draw) + 1, 0, FLARE.rise_ticks)
 	const head = last - Math.round(risen * (last - ring.center.y))
 
 	for (let y = head + 1; y <= last; y++) put_in(pane, { x: ring.center.x, y }, '│', INKS.BRIGHT)
@@ -88,6 +93,7 @@ function ending_of(api: ThemeApi): ThemePart {
 		draw: (grid, tick, state) => {
 			ending_draw({ api, grid, s: state, tick })
 		},
+		moving: (state) => state.tick < FLARE.close_from + FLARE.close_ticks,
 	}
 }
 

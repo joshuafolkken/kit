@@ -17,7 +17,7 @@ const MID_WAVE = 20
 function part_frame(part: typeof OPENING, tick: number): Grid {
 	const grid = fresh_grid()
 
-	part.draw(grid, tick, state_at('i', 0))
+	part.draw(grid, tick, state_at('i', tick))
 
 	return grid
 }

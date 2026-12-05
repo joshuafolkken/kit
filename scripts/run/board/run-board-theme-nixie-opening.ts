@@ -29,7 +29,7 @@ const SG_OPEN = {
 const SG_VALUE = FIRST_ALPHA
 const SG_AMBER = `${fg(COLOR.amber)}${BOLD}`
 const HALF = 2
-const SALT = { ember: 70, spin: 23, settle: 71, rolling: 72, slip: 73 }
+const SALT = { ember: 70, spin: 23, settle: 71, rolling: 72, slip: 73, lead: 74 }
 // A tube flashes white for two ticks as it locks; lit, it glows on four ticks in eight.
 const WHITE_TICKS = 2
 const GLOW_BEAT = { every: 8, lit: 4 }
@@ -39,6 +39,11 @@ const BLINK = { every: 4, lit: 2 }
 const SETTLE = { area: 12, rows: 26, scatter: 14 }
 // The shift lands: rows tear for six ticks, fewer each tick, up to four cells either way.
 const LANDING = { ticks: 6, odds: 0.3, center: 0.5, reach: 8 }
+
+// The opening's part at its moment: the tick and the continuous time in ticks.
+interface RollPart extends NixiePart {
+	time: number
+}
 
 interface WarmTube {
 	x: number
@@ -150,20 +155,28 @@ function settle_at(layout: ThemeLayout, x: number, y: number): number {
 	return SG_OPEN.roll + row_at + Math.floor(hash(x, y, SALT.settle) * SETTLE.scatter)
 }
 
-// A cell of the board rolling in: none yet, a rolling digit, then its own.
-function rolled_cell(part: NixiePart, board: Grid, x: number, y: number): Cell | undefined {
-	const { tick, api } = part
-	const at = settle_at(api.layout, x, y)
+// Whether a cell's change due on the tick `at` has come at `time`: at its own moment `lead` of the way
+// through the tick before, so the cells due on one tick come one by one across it and on each tick the
+// board is as before.
+function is_due(time: number, at: number, lead: number): boolean {
+	return time > at - 1 + lead
+}
 
-	if (tick < at - SG_OPEN.rolling) return undefined
+// A cell of the board rolling in: none yet, a rolling digit, then its own.
+function rolled_cell(part: RollPart, board: Grid, x: number, y: number): Cell | undefined {
+	const { tick, time, api } = part
+	const at = settle_at(api.layout, x, y)
+	const lead = hash(x, y, SALT.lead)
+
+	if (!is_due(time, at - SG_OPEN.rolling, lead)) return undefined
 	const cell = cell_at(board, y, x)
 
-	if (tick >= at || cell[0] === ' ') return cell
+	if (is_due(time, at, lead) || cell[0] === ' ') return cell
 
 	return [digit(hash(x, Math.floor(tick / HALF), y)), `${fg(COLOR.landed)}${BOLD}`]
 }
 
-function roll_row(part: NixiePart, board: Grid, y: number): void {
+function roll_row(part: RollPart, board: Grid, y: number): void {
 	for (let x = 0; x < part.api.layout.w; x++) {
 		const cell = rolled_cell(part, board, x, y)
 
@@ -172,8 +185,14 @@ function roll_row(part: NixiePart, board: Grid, y: number): void {
 }
 
 // The board rolling in: a cell rolls as a digit for a moment before it settles into its own text.
-function roll_in(part: NixiePart, board: Grid): void {
+function roll_in(part: RollPart, board: Grid): void {
 	for (let y = 0; y < part.api.layout.h; y++) roll_row(part, board, y)
+}
+
+// Whether a cell of the board rolls in or settles before the next tick: from the tick before the first
+// appears to the last settling in the area, which settles after every row.
+function is_rolling(time: number): boolean {
+	return time >= SG_OPEN.roll - SG_OPEN.rolling - 1 && time < SG_OPEN.area + SETTLE.area - 1
 }
 
 // The world line shift lands: one flash, and a few rows tear.
@@ -196,7 +215,7 @@ function shift_landing(part: NixiePart): void {
 	}
 }
 
-function opening_draw(part: NixiePart): void {
+function opening_draw(part: RollPart): void {
 	const { grid, tick, api } = part
 
 	if (tick >= SG_OPEN.done) return
@@ -218,12 +237,14 @@ function nixie_opening(api: ThemeApi): ThemePart {
 	return {
 		ticks: SG_OPEN.ticks,
 		note: 'the tubes warm one by one, spin and lock on 0.571024 · the board rolls in as digits that settle into text · a shift lands',
-		draw: (grid, tick) => {
-			opening_draw({ api, grid, tick })
+		draw: (grid, tick, state) => {
+			opening_draw({ api, grid, tick, time: state.time })
 		},
+		// The board's cells roll in and settle one by one between ticks.
+		moving: (state) => is_rolling(state.time),
 	}
 }
 
-const run_board_theme_nixie_opening = { SG_OPEN, nixie_opening, settle_at, warm_glow }
+const run_board_theme_nixie_opening = { SG_OPEN, is_due, nixie_opening, settle_at, warm_glow }
 
 export { run_board_theme_nixie_opening }

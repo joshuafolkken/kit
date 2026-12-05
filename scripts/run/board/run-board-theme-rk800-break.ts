@@ -54,10 +54,11 @@ function ray(draw: ThemeDraw, index: number, reach: number): void {
 	}
 }
 
-// The cracks, radiating further with every tick from the hit that starts them.
-function cracks(draw: ThemeDraw, age: number): void {
+// The cracks, radiating further from the hit that starts them, `age` ticks into the build: they run
+// on every frame, `moment` being `age` on through the tick.
+function cracks(draw: ThemeDraw, age: number, moment = age): void {
 	if (age < CRACKS.from) return
-	const reach = (age - CRACKS.from) * CRACKS.pace
+	const reach = (moment - CRACKS.from) * CRACKS.pace
 
 	for (let index = 0; index < CRACKS.rays; index++) ray(draw, index, reach)
 }

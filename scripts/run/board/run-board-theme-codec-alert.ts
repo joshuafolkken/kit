@@ -36,8 +36,8 @@ const EVASION_TICKS = 40
 const RATE = { alert: 0.05, after: 0.3 }
 const COUNTER = { top: 99.99, places: 2, w: 5 }
 
-function alert_phase(notice: ThemeState['notice'], tick: number): Phase {
-	const count = tick - notice.start
+function alert_phase(notice: ThemeState['notice']): Phase {
+	const count = notice.age
 
 	return {
 		label: 'ALERT',
@@ -79,11 +79,11 @@ function later_phase(cooled: number): Phase | undefined {
 }
 
 // The alert phases follow the notice: ALERT while it types and a second after, then EVASION, CAUTION.
-function phase_of(state: ThemeState, tick: number): Phase | undefined {
+function phase_of(state: ThemeState): Phase | undefined {
 	const { notice } = state
 
 	if (notice.index < 0) return undefined
-	if (notice.is_typing || notice.cooled < ALERT_TAIL) return alert_phase(notice, tick)
+	if (notice.is_typing || notice.cooled < ALERT_TAIL) return alert_phase(notice)
 
 	return later_phase(notice.cooled)
 }
@@ -256,11 +256,11 @@ function alert_pulse(codec: Codec, paint: Paint): void {
 
 const WAVE = { alert: 0.9, after: 0.5, spread: 0.6, steps: 4 }
 
-// How far along the wave a cell is, in five steps from dark to bright; the wave runs down and to
-// the right, faster while the alert itself holds.
-function wave_share(now: Phase, x: number, y: number, tick: number): number {
+// How far along the wave a cell is `time` ticks in, in five steps from dark to bright; the wave runs
+// down and to the right, faster while the alert itself holds, each cell stepping at its own moment.
+function wave_share(now: Phase, x: number, y: number, time: number): number {
 	const speed = now.label === 'ALERT' ? WAVE.alert : WAVE.after
-	const wave = (Math.sin((x + y) * WAVE.spread - tick * speed) + 1) / SIDES
+	const wave = (Math.sin((x + y) * WAVE.spread - time * speed) + 1) / SIDES
 
 	return Math.round(wave * WAVE.steps) / WAVE.steps
 }
@@ -287,11 +287,11 @@ function lead_end(row: Array<Cell>): number {
 	return end
 }
 
-function wave_row(grid: Grid, y: number, now: Phase, tick: number): void {
+function wave_row(grid: Grid, y: number, now: Phase, time: number): void {
 	const end = lead_end(grid[y] ?? [])
 
 	for (let x = LEAD_X; x < end; x++) {
-		const color = mixed(now.dim[1], now.color, wave_share(now, x, y, tick))
+		const color = mixed(now.dim[1], now.color, wave_share(now, x, y, time))
 
 		set_cell(grid, { y, x }, [cell_at(grid, y, x)[0], `${fg(color)}${BOLD}`])
 	}
@@ -300,9 +300,9 @@ function wave_row(grid: Grid, y: number, now: Phase, tick: number): void {
 // While an alert phase holds, a gradient wave runs along every rule and through the first word of
 // every row in every section below the header — LANES, PROCESSES, FINDINGS, QUEUED, WAITING, DONE —
 // the rules in the phase's dim colors, the first words up to its full color.
-function alert_wave(layout: ThemeLayout, grid: Grid, now: Phase, tick: number): void {
-	restyle(grid, is_rule, (x, y) => fg(mixed(now.dim[1], now.dim[0], wave_share(now, x, y, tick))))
-	for (let y = layout.area_end + 1; y < grid.length; y++) wave_row(grid, y, now, tick)
+function alert_wave(layout: ThemeLayout, grid: Grid, now: Phase, time: number): void {
+	restyle(grid, is_rule, (x, y) => fg(mixed(now.dim[1], now.dim[0], wave_share(now, x, y, time))))
+	for (let y = layout.area_end + 1; y < grid.length; y++) wave_row(grid, y, now, time)
 }
 
 const run_board_theme_codec_alert = {

@@ -16,11 +16,14 @@ interface SoundAsk {
 	key: string
 }
 
+// `typing`: the theme's typing loop at a letter pace its events type at (F53, the module's
+// `letter_ms`), asked ahead as a showing begins.
 interface Ask {
 	id: string
 	theme: string
 	part?: PartAsk | undefined
 	sound?: SoundAsk | undefined
+	typing?: number | undefined
 }
 
 // A theme's first-showing sounds.
@@ -36,9 +39,18 @@ function sound_ask(theme: string, sound: SoundAsk): Ask {
 	return { id: `${theme}:${sound.kind}:${sound.key}`, theme, sound }
 }
 
-// Whether an ask is a single sound an effect waits on — a part or an event's — rather than a theme.
-function is_single(ask: Pick<Ask, 'part' | 'sound'>): boolean {
-	return ask.part !== undefined || ask.sound !== undefined
+function typing_ask(theme: string, letter_ms: number): Ask {
+	return { id: `${theme}:typing:${String(letter_ms)}`, theme, typing: letter_ms }
+}
+
+// Whether an ask is a single sound — a part's, an event's or a typing loop's — rather than a theme.
+function is_single(ask: Pick<Ask, 'part' | 'sound' | 'typing'>): boolean {
+	return [ask.part, ask.sound, ask.typing].some((each) => each !== undefined)
+}
+
+// A letter pace: a whole number of ms above none.
+function is_pace(value: unknown): value is number {
+	return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
 }
 
 function is_part(value: unknown): value is PartAsk {
@@ -65,18 +77,27 @@ function is_sound(value: unknown): value is SoundAsk {
 	return is_typed && (fields.kind === 'row' || fields.kind === 'progress')
 }
 
-// An ask a message carries, its part or sound kept only where well formed; none for another message.
+// The part, sound or typing pace a message carries, each kept only where well formed.
+function singles_in({
+	part,
+	sound,
+	typing,
+}: Partial<Record<'part' | 'sound' | 'typing', unknown>>): Omit<Ask, 'id' | 'theme'> {
+	return {
+		...(is_part(part) && { part }),
+		...(is_sound(sound) && { sound }),
+		...(is_pace(typing) && { typing }),
+	}
+}
+
+// An ask a message carries, its part, sound or typing pace kept only where well formed; none for
+// another message.
 function ask_in(value: object): Ask | undefined {
-	const { id, theme, part, sound } = value as Partial<Record<keyof Ask, unknown>>
+	const { id, theme, ...rest } = value as Partial<Record<keyof Ask, unknown>>
 
 	if (typeof id !== 'string' || typeof theme !== 'string') return undefined
 
-	return {
-		id,
-		theme,
-		...(is_part(part) && { part }),
-		...(is_sound(sound) && { sound }),
-	}
+	return { id, theme, ...singles_in(rest) }
 }
 
 const run_board_sound_prepare_ask = {
@@ -85,6 +106,7 @@ const run_board_sound_prepare_ask = {
 	part_ask,
 	sound_ask,
 	theme_ask,
+	typing_ask,
 }
 
 export { run_board_sound_prepare_ask, type Ask, type PartAsk, type SoundAsk }

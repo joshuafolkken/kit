@@ -249,6 +249,17 @@ function in_air(wars: ReadonlyArray<War>, cooled: number): number {
 	return now.tracks.filter((track) => age >= track.from && age < track.to).length
 }
 
+// Whether a track of the war on at `cooled` grows its line before the next tick: from the tick before
+// its launch to its last tick in the air, when the line is whole.
+function is_flying(wars: ReadonlyArray<War>, cooled: number): boolean {
+	const now = war_at(wars, cooled)
+
+	if (!now) return false
+	const age = cooled - now.start
+
+	return now.tracks.some((track) => age >= track.from - 1 && age < track.to - 1)
+}
+
 function impacts(wars: ReadonlyArray<War>, cooled: number): number {
 	return wars.reduce(
 		(sum, each) => sum + each.tracks.filter((track) => cooled - each.start >= track.to).length,
@@ -260,6 +271,7 @@ const run_board_theme_wopr_wars = {
 	impacts,
 	in_air,
 	in_area,
+	is_flying,
 	land_cells_of,
 	on_screen,
 	table_at,

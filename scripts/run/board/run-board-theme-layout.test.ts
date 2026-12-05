@@ -155,3 +155,14 @@ describe('run_board_theme_layout.edit_board', () => {
 		).toBe('')
 	})
 })
+
+// A pane of four rows or fewer holds no rule, so its edge is 0, left of the pins column: the header's
+// right part is then no width, never a negative one a theme would draw.
+describe('run_board_theme_layout.layout_of on a board with no rule in sight', () => {
+	it('gives the header’s right part no width', () => {
+		const tiny = { rows: 4, columns: 80 }
+		const layout = layout_of(VIEW, board_of(tiny), tiny)
+
+		expect(layout?.head_right.w).toBeGreaterThanOrEqual(0)
+	})
+})

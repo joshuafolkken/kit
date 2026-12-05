@@ -37,15 +37,16 @@ const CHECK = { x: 2, width: 18, word: 21 }
 const DIGITS = { places: 5, end_gap: 4, sign_below: 2, sign_gap: 2, green: 12 }
 
 // Two waves a phase apart that fall into step as the rate climbs; where they meet they glow white.
+// They run on between ticks, each column's dot taking its row at its own moment.
 function wave_column(
 	grid: Grid,
 	at: { x: number; top: number },
-	tick: number,
+	time: number,
 	apart: number,
 ): void {
 	const { x, top } = at
-	const above = Math.round(1 + Math.sin(x * WAVE.spacing + tick * WAVE.speed))
-	const below = Math.round(1 + Math.sin(x * WAVE.spacing + tick * WAVE.speed + apart))
+	const above = Math.round(1 + Math.sin(x * WAVE.spacing + time * WAVE.speed))
+	const below = Math.round(1 + Math.sin(x * WAVE.spacing + time * WAVE.speed + apart))
 
 	if (above === below) {
 		put(grid, { y: top + above, x }, '◉', `${fg(WHITE)}${BOLD}`)
@@ -57,11 +58,11 @@ function wave_column(
 	put(grid, { y: top + below, x }, '○', `${fg('120;190;255')}${BOLD}`)
 }
 
-function sync_waves(kit: MagiKit, grid: Grid, rate: number, tick: number): void {
+function sync_waves(kit: MagiKit, grid: Grid, rate: number, time: number): void {
 	const apart = (1 - rate / FULL) * Math.PI
 	const top = kit.rows.limit
 
-	for (let { x } = WAVE; x < kit.sync_w; x++) wave_column(grid, { x, top }, tick, apart)
+	for (let { x } = WAVE; x < kit.sync_w; x++) wave_column(grid, { x, top }, time, apart)
 }
 
 // The area's rule retitled: its lead kept as the board has it (a live rule's fold marker), the title on
@@ -77,9 +78,11 @@ function sync_title(kit: MagiKit, grid: Grid): void {
 	put(grid, { y, x: TITLE.rule + shift }, rule, 'rule')
 }
 
-function borderline(kit: MagiKit, grid: Grid, rate: number): void {
+// The borderline bar at `rate`, its cells running on toward the next letter's share between ticks
+// (`filled`), its color by the rate itself.
+function borderline(kit: MagiKit, grid: Grid, rate: number, filled: number): void {
 	const bar = kit.sync_w - BORDER.short
-	const cells = Math.round((rate / FULL) * bar)
+	const cells = Math.round((Math.min(FULL, filled) / FULL) * bar)
 
 	put(grid, { y: kit.rows.links, x: BORDER.x }, 'BORDERLINE ', ORANGE)
 	const style = rate >= FULL ? GREEN : ORANGE
@@ -126,19 +129,33 @@ function sync_digits(kit: MagiKit, grid: Grid, rate: number, tick: number): void
 	put(grid, { y, x: x - DIGITS.green }, ' ALL GREEN ', is_lit(tick, BLINK.slow) ? GREEN_ON : GREEN)
 }
 
+// Whether the synchronization display is up at `state`; its waves move between ticks while it is.
+function is_syncing(state: ThemeState): boolean {
+	return active(state.row, EFFECT_TAIL)
+}
+
+// The rate `lapse` into the tick as the borderline bar fills to it: on toward the next letter's while
+// the row types.
+function filled_rate(state: ThemeState, rate: number, lapse: number): number {
+	const { row } = state
+
+	return rate + (row.is_typing ? (lapse * FULL) / row.total : 0)
+}
+
 // ROW: the synchronization display takes the area left of the panel.
 function sync_display(kit: MagiKit, grid: Grid, state: ThemeState, tick: number): void {
-	if (!active(state.row, EFFECT_TAIL)) return
+	if (!is_syncing(state)) return
 	const rate = sync_rate(state, tick) ?? 0
+	const lapse = state.time - state.tick
 
 	kit.api.clear_area(grid, 0, kit.sync_end)
 	sync_title(kit, grid)
-	sync_waves(kit, grid, rate, tick)
-	borderline(kit, grid, rate)
+	sync_waves(kit, grid, rate, tick + lapse)
+	borderline(kit, grid, rate, filled_rate(state, rate, state.row.lapse))
 	sync_checks(kit, grid, rate, tick)
 	sync_digits(kit, grid, rate, tick)
 }
 
-const run_board_theme_magi_sync = { sync_display, sync_waves }
+const run_board_theme_magi_sync = { is_syncing, sync_display, sync_waves }
 
 export { run_board_theme_magi_sync }

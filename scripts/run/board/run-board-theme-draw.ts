@@ -1,4 +1,5 @@
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type {
 	Box,
 	Cell,
@@ -15,7 +16,8 @@ import type {
 // and the area as boxes, a write kept inside a box, and the small geometry their rings, links and
 // screen-wide parts are laid out by.
 
-const { code_points, is_rule, put, restyle } = run_board_theme_host_grid
+const { code_points, is_rule, put, repeated, restyle } = run_board_theme_host_grid
+const { TICK_MS, step_of } = run_board_theme_host_state
 
 // One frame being drawn: what the host handed the theme, the grid, the state and the tick.
 interface ThemeDraw {
@@ -28,8 +30,9 @@ interface ThemeDraw {
 const PAIR = 2
 const TURN = Math.PI * PAIR
 const BLANK: Cell = [' ', 'body']
-// The rules' glint: its width in cells and the cells it runs a tick.
+// The rules' glint: its width in cells and the cells it runs a tick, one at a time.
 const GLINT = { w: 6, pace: 2 }
+const GLINT_MS = TICK_MS / GLINT.pace
 
 function clamped(share: number): number {
 	return Math.min(1, Math.max(0, share))
@@ -102,7 +105,7 @@ function screen_pane(draw: ThemeDraw): Pane {
 
 // A pane's cells blanked.
 function clear_pane(pane: Pane): void {
-	for (let y = 0; y < pane.box.h; y++) put_in(pane, { x: 0, y }, ' '.repeat(pane.box.w), 'body')
+	for (let y = 0; y < pane.box.h; y++) put_in(pane, { x: 0, y }, repeated(' ', pane.box.w), 'body')
 }
 
 // Whether a mark may sit on row `y` beside a typed lane: another lane's row or the LANES rule, never
@@ -151,13 +154,32 @@ function is_drawn([ch]: Cell): boolean {
 	return ch !== ' ' && ch !== ''
 }
 
+// The glint's step, in its cells from the start of its run: a cell at a time, each at its own moment —
+// the pace's cells a tick spread evenly over it, so each tick's boundary has the tick's place.
+function glint_step(time: number): number {
+	return step_of(time, GLINT_MS)
+}
+
+// When the glint next moves at `state`: its next cell; past the board's edge, waiting, its first cell
+// back on the rules; never while anything types (a tick's change).
+function glint_next(layout: ThemeLayout, state: ThemeState): number {
+	if (state.busy) return Infinity
+	const step = glint_step(state.time)
+	const cycle = layout.edge * PAIR
+	const into = step % cycle
+	const next = (into >= layout.edge + GLINT.w ? step - into + cycle : step) + 1
+
+	return (next * GLINT_MS) / TICK_MS
+}
+
 // The idle board's one quiet screen-wide effect: a short glint in `ink` runs along every rule, left
-// to right, then waits as long as it ran; nothing while anything types.
+// to right, then waits as long as it ran; nothing while anything types. A theme that draws it reports
+// its moves through `next_change` (`glint_next`).
 function rule_glint(draw: ThemeDraw, ink: string): void {
-	const { api, grid, s, tick } = draw
+	const { api, grid, s } = draw
 
 	if (s.busy) return
-	const from = ((tick * GLINT.pace) % (api.layout.edge * PAIR)) - GLINT.w
+	const from = (glint_step(s.time) % (api.layout.edge * PAIR)) - GLINT.w
 
 	restyle(
 		grid,
@@ -176,6 +198,7 @@ const run_board_theme_draw = {
 	screen_pane,
 	blank_unless,
 	clamped,
+	glint_next,
 	is_drawn,
 	is_lane_side,
 	line_points,

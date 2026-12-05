@@ -15,7 +15,7 @@ const SIZE = { rows: 15, columns: 80 }
 const SECOND_MS = 1000
 const SPAN_MS = 0.5
 // What a second holding one frame and no lateness says.
-const ONE_FRAME = '62 fps · 1 drawn · frame 0.5 ms (max 0.5)'
+const ONE_FRAME = '125 fps · 1 drawn · 0 lost · frame 0.5 ms (max 0.5)'
 
 beforeEach(() => {
 	run_board_timing_frames.reset_live()

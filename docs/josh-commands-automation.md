@@ -124,7 +124,7 @@ Detail: `docs/maintainers/josh-commands-automation-rationale.md` → "`josh pret
 ```json
 "PreToolUse": [
 	{
-		"matcher": "Bash|Edit|Read|Write|AskUserQuestion|Agent|Task|Glob|Grep|WebFetch",
+		"matcher": "Bash|Edit|Read|Write|AskUserQuestion|Agent|Task|Glob|Grep|WebFetch|TaskStop",
 		"hooks": [
 			{
 				"type": "command",
@@ -908,6 +908,7 @@ pnpm josh producer:brief theme --tests-now-quote "テストと gate も"   # the
 
 - `--tests-now-quote <words>` — the user's own words asking for the tests and the gate now; anything else is refused.
 - `--finish-quote <words>` — the user's own words calling for the finish; anything else is refused. The finish runs the whole-tree gate and the review and records the verdict for the run.
+- `--owns <files>` / `--others <files>` — given together for several producers on the branch: the files this one owns and the files the others own; the brief adds the merge, shared-file and shared-machine lines.
 
 <!-- /usage -->
 

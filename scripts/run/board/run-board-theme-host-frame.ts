@@ -1,3 +1,4 @@
+import { run_board_labels } from './run-board-labels'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_parts } from './run-board-theme-host-parts'
 import { run_board_theme_host_settle } from './run-board-theme-host-settle'
@@ -25,16 +26,16 @@ import { run_board_theme_style_memo } from './run-board-theme-style-memo'
 
 const { BOLD, DIM, ESC, bg, cell_at, code_points, fg, in_capitals, put, row_of, set_cell } =
 	run_board_theme_host_grid
-const { TICK_MS, state_of } = run_board_theme_host_state
+const { TICK_MS, next_letter, state_of, step_after, step_of } = run_board_theme_host_state
 const { plain_ending, plain_opening } = run_board_theme_host_parts
-const { settle_progress } = run_board_theme_host_settle
+const { is_settling, is_tail_typed, settle_typed, tail_of } = run_board_theme_host_settle
 const { kept } = run_board_theme_style_memo
 const roles_of = run_board_theme_style_memo.owned_of<string>()
 const STEPPED = run_board_theme_style_memo.memo_of<string>()
 
-// The spinner keeps kit's own ten-frame cycle and pace, mapping its frame onto the theme's glyphs.
-const SPINNER_MS = 80
-const SPINNER_CYCLE = 10
+// The spinner keeps kit's own cycle and pace (`run-board-labels.ts`), mapping its frame onto the theme's
+// glyphs.
+const { SPINNER_FRAMES, SPINNER_INTERVAL_MS } = run_board_labels
 const SPINNERS: ReadonlyMap<string, string> = new Map([
 	['WARGAMES', '│╱─╲'],
 	['BTTF', '│╱─╲'],
@@ -56,10 +57,10 @@ const BOARD_NAMES: ReadonlyMap<string, string> = new Map([
 	['WARGAMES', 'josh-wopr'],
 ])
 const NAME_AT = { y: 0, x: 2, w: 14 }
-// The progress line's icon sits three cells before its words; a typed lane's newest three cells glow.
+// The progress line's icon sits three cells before its words.
 const ICON_BACK = 3
-const TYPE_TAIL = 3
-// A wash's color is rounded to steps of six in each channel, so adjacent cells share it more often.
+// With smoothness off a wash's color is rounded to steps of six in each channel, so adjacent cells share
+// it more often; with it on, drawn as the theme gave it, so a slow change moves one level at a time.
 const WASH_STEP = 6
 const COLOR_MAX = 255
 // A role key is a role and at most one attribute ('body', 'rule:dim').
@@ -80,15 +81,16 @@ function lay_text(grid: Grid, typed: Channel, role: string): void {
 	if (typed.icon) put(grid, { y, x: x - ICON_BACK }, `${typed.icon} `, role)
 }
 
-function type_row(row: Array<Cell>, x: number, shown: number): void {
-	for (let at = Math.max(x, shown - TYPE_TAIL); at < shown; at++) {
-		row[at] = [row[at]?.[0] ?? ' ', 'type']
-	}
+// The lane's newest cells in the typing color, and the cursor after them while it types.
+function type_row(row: Array<Cell>, typed: Channel): void {
+	const { from, to } = tail_of(typed)
 
-	row[shown] = ['█', 'type']
+	for (let at = from; at < to; at++) row[at] = [row[at]?.[0] ?? ' ', 'type']
+	if (typed.is_typing) row[to] = ['█', 'type']
 }
 
-// A lane added: the frame's own row shows as far as it has typed, its newest cells in the typing color.
+// A lane added: the frame's own row shows as far as it has typed, its newest cells in the typing color
+// while it types and while they settle back (`run-board-theme-host-settle.ts`).
 function lay_row(grid: Grid, layout: ThemeLayout, state: ThemeState): void {
 	const row = grid[layout.row.y]
 
@@ -96,7 +98,7 @@ function lay_row(grid: Grid, layout: ThemeLayout, state: ThemeState): void {
 	const shown = layout.row.x + state.row.length
 
 	for (let at = shown; at < layout.w; at++) row[at] = [' ', 'body']
-	if (state.row.is_typing) type_row(row, layout.row.x, shown)
+	if (is_tail_typed(state)) type_row(row, state.row)
 }
 
 function grid_of(api: ThemeApi, state: ThemeState): Grid {
@@ -146,11 +148,36 @@ function board_name(grid: Grid, theme: ThemeModule): void {
 	put(grid, { y: NAME_AT.y, x: x + name.length }, ' '.repeat(width - name.length))
 }
 
-function spinner_frame(glyphs: string, tick: number): string {
-	const turn = Math.floor((tick * TICK_MS) / SPINNER_MS) % SPINNER_CYCLE
+// The spinner's frame `time` ticks into the run, its fraction kept, so it turns on its own step's
+// moment (`own_next`).
+function spinner_frame(glyphs: string, time: number): string {
+	const cycle = SPINNER_FRAMES.length
+	const turn = step_of(time, SPINNER_INTERVAL_MS) % cycle
 	const frames = code_points(glyphs)
 
-	return frames[Math.floor((turn * frames.length) / SPINNER_CYCLE)] ?? ''
+	return frames[Math.floor((turn * frames.length) / cycle)] ?? ''
+}
+
+// The theme's spinner glyphs: its own, else the host's for its name; none where it turns none.
+function spinner_of(theme: ThemeModule): string | undefined {
+	return theme.spinner ?? SPINNERS.get(theme.name)
+}
+
+// Whether the theme turns a spinner on the board `layout` lays out.
+function is_spinning(theme: ThemeModule, layout: ThemeLayout): boolean {
+	if (!spinner_of(theme)) return false
+	const spots = layout.lane_spin_rows.length + (layout.other_spins?.length ?? 0)
+
+	return layout.sign_x >= 0 || spots > 0
+}
+
+// When the board drawn at `state` next changes on a period of its own: the spinner's next step, the
+// next letter typed (`next_letter`), or the theme's own (`ThemeModule.next_change`), the soonest;
+// Infinity where none turns.
+function own_next(theme: ThemeModule, layout: ThemeLayout, state: ThemeState): number {
+	const spin = is_spinning(theme, layout) ? step_after(state.time, SPINNER_INTERVAL_MS) : Infinity
+
+	return Math.min(spin, next_letter(state), theme.next_change?.(state) ?? Infinity)
 }
 
 // The first cell of each running lane; the lane a ROW adds turns only once it arrives.
@@ -174,10 +201,10 @@ function other_spinners(grid: Grid, layout: ThemeLayout, frame: string): void {
 
 // Laid before the theme draws, so an effect that takes those cells covers it.
 function lay_spinner(grid: Grid, layout: ThemeLayout, theme: ThemeModule, state: ThemeState): void {
-	const glyphs = theme.spinner ?? SPINNERS.get(theme.name)
+	const glyphs = spinner_of(theme)
 
 	if (!glyphs) return
-	const frame = spinner_frame(glyphs, state.tick)
+	const frame = spinner_frame(glyphs, state.time)
 
 	if (layout.sign_x >= 0) set_cell(grid, { y: SIGN_ROW, x: layout.sign_x }, [frame, 'body'])
 	lane_spinners(grid, layout, state, frame)
@@ -249,35 +276,53 @@ function wash_at(theme: ThemeModule, state: ThemeState, at: Point): string {
 	return theme.background?.(at.x, at.y, state.tick, state) ?? ''
 }
 
-// A wash as it is drawn: stepped, '' for none.
+// A wash as it is drawn with smoothness off: stepped, '' for none. With it on the wash is drawn as the
+// theme gave it (`run-board-theme-host-cells.ts` → `rewashed`).
 function washed(wash: string): string {
 	return wash ? stepped(wash) : ''
 }
 
-// A frame as the theme drew it, its styles not yet finished, and the state it was drawn in.
+// A frame as the theme drew it, its styles not yet finished, the state it was drawn in, whether it
+// moves before the next tick (`ThemeModule.moving`), and the time it next changes on a period of its own
+// — the spinner's or the theme's (`own_next`), in ticks as its state's `time`.
 interface DrawnFrame {
 	grid: Grid
 	state: ThemeState
+	is_moving: boolean
+	next_time: number
 }
 
-// The board as the theme draws it at `tick`, before an opening or ending and before styles finish.
+// What the host lays over a theme's drawing: the progress line and a ROW's newest cells settling, the
+// colons blinking.
+function laid_over(grid: Grid, api: ThemeApi, theme: ThemeModule, state: ThemeState): void {
+	settle_typed({ grid, api, state }, theme.colors)
+	blink_colons(grid, api.layout, theme, state.tick)
+}
+
+// The board as the theme draws it `time` ticks into its run — the tick, and the share of it gone by an
+// effect may move on — before an opening or ending and before styles finish.
 function drawn(
 	theme: ThemeModule,
 	api: ThemeApi,
 	timeline: ThemeTimeline,
-	tick: number,
+	time: number,
 ): DrawnFrame {
-	const state = state_of(api.layout, timeline, tick)
+	const state = state_of(api.layout, timeline, time, theme.letter_ms)
+	const { tick } = state
 	const grid = grid_of(api, state)
 
 	board_name(grid, theme)
 	if (theme.capitals) in_capitals(grid)
 	lay_spinner(grid, api.layout, theme, state)
 	theme.draw(grid, state, tick)
-	settle_progress({ grid, api, state }, theme.colors)
-	blink_colons(grid, api.layout, theme, tick)
+	laid_over(grid, api, theme, state)
 
-	return { grid, state }
+	return {
+		grid,
+		state,
+		is_moving: theme.moving?.(state) === true || is_settling(state),
+		next_time: own_next(theme, api.layout, state),
+	}
 }
 
 // The opening or ending a theme plays: its own, or the host's plain one.
@@ -289,13 +334,19 @@ function part_of(theme: ThemeModule, layout: ThemeLayout, name: PartName): Theme
 	return name === 'opening' ? plain_opening(theme.name, layout) : plain_ending(theme.name, layout)
 }
 
-// The theme's opening or ending at `tick`, drawn over its idle board, before styles finish.
-function part_drawn(theme: ThemeModule, api: ThemeApi, name: PartName, tick: number): DrawnFrame {
-	const frame = drawn(theme, api, IDLE, tick)
+// The theme's opening or ending `time` ticks into it, drawn over its idle board, before styles finish;
+// it moves as the part does, and changes next where the part or the board under it does.
+function part_drawn(theme: ThemeModule, api: ThemeApi, name: PartName, time: number): DrawnFrame {
+	const frame = drawn(theme, api, IDLE, time)
+	const part = part_of(theme, api.layout, name)
 
-	part_of(theme, api.layout, name).draw(frame.grid, tick, frame.state)
+	part.draw(frame.grid, frame.state.tick, frame.state)
 
-	return frame
+	return {
+		...frame,
+		is_moving: part.moving?.(frame.state) === true,
+		next_time: Math.min(frame.next_time, part.next_change?.(frame.state) ?? Infinity),
+	}
 }
 
 // A finished cell's whole SGR: its painted style, then its wash's background last, so a change of

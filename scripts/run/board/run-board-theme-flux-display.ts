@@ -115,7 +115,7 @@ function destination_part(context: FluxContext, grid: Grid, moment: Moment): voi
 
 function speed_part(context: FluxContext, grid: Grid, moment: Moment): void {
 	const top = context.layout.area_top
-	const speed = moment.motion.speed_at(moment.tick)
+	const speed = moment.motion.speed_at(moment.tick + moment.motion.lapse)
 	const is_top = speed >= TOP_SPEED && moment.tick % BLINK === 0
 	const ink = paint(is_top ? WHITE : SPEED_COLOR) + BOLD
 	const text = Math.min(TOP_SPEED, speed).toFixed(1).padStart(SPEED_DIGITS, '0')
@@ -136,6 +136,18 @@ function restore(grid: Grid, top: number, reach: number, kept: Array<Array<Cell>
 	}
 }
 
+// The columns the display has reached `time` ticks after the jump (whole on a tick, between ticks
+// on the way to the next tick's).
+function reach_of(time: number): number {
+	return Math.floor((time - AREA_FROM + 1) * AREA_REVEAL)
+}
+
+// Whether the display `t` whole ticks from the jump comes in between ticks: until it has reached the
+// panel.
+function is_revealing(context: FluxContext, t: number | undefined): boolean {
+	return is_shown(t) && reach_of(t) < context.area_right
+}
+
 // Late in the build the area left of the panel becomes the time circuit and the speed in large
 // digits; it comes in from the left at the trails' pace and stays until the board has thawed.
 function big_display(context: FluxContext, grid: Grid, moment: Moment): void {
@@ -143,7 +155,7 @@ function big_display(context: FluxContext, grid: Grid, moment: Moment): void {
 
 	if (!is_shown(t)) return
 	const { area_end, area_top } = context.layout
-	const reach = (t - AREA_FROM + 1) * AREA_REVEAL
+	const reach = reach_of(t + moment.motion.t_lapse)
 	const rows = grid.slice(area_top, area_end + 1)
 	const kept = rows.map((row) => row.slice(reach, context.area_right))
 
@@ -153,6 +165,6 @@ function big_display(context: FluxContext, grid: Grid, moment: Moment): void {
 	restore(grid, area_top, reach, kept)
 }
 
-const run_board_theme_flux_display = { AREA_UNTIL, big_display }
+const run_board_theme_flux_display = { AREA_UNTIL, big_display, is_revealing }
 
 export { run_board_theme_flux_display }

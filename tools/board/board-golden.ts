@@ -121,6 +121,7 @@ function is_update(environment: NodeJS.ProcessEnv): boolean {
 
 const board_golden = {
 	THEMES,
+	UPDATE_VARIABLE,
 	beat_at,
 	is_update,
 	read_golden,
