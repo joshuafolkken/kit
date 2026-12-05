@@ -11,8 +11,8 @@ interface WebProcess {
 	stdout: { isTTY: boolean }
 }
 
-// The window's name for what the page hands over.
-const PAGE_ENV = 'JOSH_BOARD_PAGE_ENV'
+// The window's name for what the page hands over: a page global, not an environment variable.
+const PAGE_ENV = 'josh_board_page_env'
 
 // The settings the page handed over, each a string; none where it handed none.
 function page_environment(): Record<string, string> {
