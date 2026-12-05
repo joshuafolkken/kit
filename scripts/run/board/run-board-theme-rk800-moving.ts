@@ -23,7 +23,7 @@ interface Board {
 
 const { PEAK_TICKS } = run_board_theme_host_state
 const { is_objective_typing, is_returning } = run_board_theme_rk800_after
-const { is_analyzing } = run_board_theme_rk800_analysis
+const { is_analyzing, is_underlining } = run_board_theme_rk800_analysis
 const { is_prompting } = run_board_theme_rk800_header
 const { is_card_typing } = run_board_theme_rk800_recon
 const { is_glinting } = run_board_theme_rk800_idle
@@ -57,11 +57,13 @@ function is_rest_moving(board: Board, state: ThemeState): boolean {
 	return is_glinting(board.layout, state.tick, board.rules)
 }
 
-// A PROGRESS line's analysis: once the line has typed, the light runs out along the rules.
+// A PROGRESS line's analysis: the label's underline grows; once the line has typed, the light runs
+// out along the rules.
 function is_analysis_moving(state: ThemeState): boolean {
 	const { progress } = state
+	const is_lit = !progress.is_typing && is_running(progress.cooled)
 
-	return !progress.is_typing && is_running(progress.cooled)
+	return is_underlining(progress, state.tick) || is_lit
 }
 
 // The board under no NOTICE: a ROW's reconstruction over a line's analysis, else at rest.

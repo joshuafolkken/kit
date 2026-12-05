@@ -24,7 +24,8 @@ const { PAIR, clear_pane, data_pane, put_in, share_of, typed_share } = run_board
 const { ANALYSIS, PANEL, RGB, SCAN_MODE } = run_board_theme_rk800_data
 // The subject line's places: where its text starts, and the cells its chip and margins take.
 const SUBJECT = { text_x: 3, chip_w: 5 }
-const { bar_width, bold, duo, ink, mix, on, plate, ring, stage_of } = run_board_theme_rk800_parts
+const { bar_width, bold, duo, ink, lapse, mix, on, plate, ring, stage_of } =
+	run_board_theme_rk800_parts
 // The readout's label through the analysis, timed on the source's frames in ticks of the line's
 // typing: SYNC IN PROGRESS while its underline grows and is held, SYNC DONE as long again, then
 // COLLECTING DATA until the line has typed — PROCESSING DATA from then on.
@@ -129,15 +130,24 @@ function reticle(pane: Pane, center: Point, share: number, tick: number): void {
 	put_in(pane, center, share < 1 ? '·' : '+', bold(RGB.white))
 }
 
-// The label's phase `tick` finds the analysis in.
-function phase_of(progress: Channel, tick: number): Phase {
+// The label's phase `tick` finds the analysis in, `gone` of the tick by: the underline grows on
+// every frame.
+function phase_of(progress: Channel, tick: number, gone: number): Phase {
 	if (!progress.is_typing) return PROCESSING
 	const age = tick - progress.start
 
 	if (age >= PHASES.sync + PHASES.done) return COLLECTING
 	if (age >= PHASES.sync) return SYNC_DONE
+	const rule = share_of(age + 1 + gone, 0, PHASES.grow)
 
-	return { words: ['SYNC', 'IN PROGRESS'], color: RGB.red, rule: share_of(age + 1, 0, PHASES.grow) }
+	return { words: ['SYNC', 'IN PROGRESS'], color: RGB.red, rule }
+}
+
+// Whether the label's underline grows through `tick`.
+function is_underlining(progress: Channel, tick: number): boolean {
+	const age = tick - progress.start
+
+	return progress.is_typing && age >= 0 && age < PHASES.grow - 1
 }
 
 // The readout beside the reticle: the percent, counting with every letter typed, the label in two
@@ -199,7 +209,7 @@ function analysis(draw: ThemeDraw): void {
 	head(stage, s.progress, tick)
 	subject(stage, s.progress)
 	reticle(stage.pane, { x: ANALYSIS.reticle_x, y: stage.body + 1 }, reading.share, tick)
-	readout(stage, reading, phase_of(s.progress, tick))
+	readout(stage, reading, phase_of(s.progress, tick, lapse(s)))
 	foot(stage, reading, s.progress)
 }
 
@@ -263,6 +273,7 @@ const run_board_theme_rk800_analysis = {
 	parts,
 	hopping_brackets,
 	is_analyzing,
+	is_underlining,
 	scan_mode,
 	scan_share,
 }

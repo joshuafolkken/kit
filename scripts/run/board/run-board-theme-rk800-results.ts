@@ -164,26 +164,38 @@ function title_rule(shown: number): string {
 	return glyphs.slice(0, Math.ceil(shown * RESULTS.rule_w)).join('')
 }
 
-// The title block: its rule running out, the board's name spaced, and the status line as far as
-// `age` has typed it, a letter at a time across each tick.
-function title(draw: ThemeDraw, top: number, age: number): void {
-	const { grid } = draw
-	const { x, word, rest } = RESULTS
-	const shown = share_of(age, RESULTS.title_from, RESULTS.title_fade)
+// Whether the title block's rule runs out and its name fades in through the tick `age` ticks into
+// the ENDING.
+function is_titling(age: number): boolean {
+	return age >= RESULTS.title_from && age < RESULTS.title_from + RESULTS.title_fade
+}
 
-	if (shown <= 0) return
-	const typed = Math.max(0, typed_at(age + lapse(draw.s) - RESULTS.status_from, RESULTS.pace))
-	const status = { y: top + RESULTS.status_row, x }
+// The status line at `at`, as far as it has typed `moment` ticks into the ENDING.
+function status_line(grid: Grid, at: Point, moment: number): void {
+	const { word, rest } = RESULTS
+	const typed = Math.max(0, typed_at(moment - RESULTS.status_from, RESULTS.pace))
 
-	put(grid, { y: top, x }, title_rule(shown), faded(RGB.steel, shown))
-	put(grid, { y: top + RESULTS.title_row, x }, TITLE, faded(RGB.ink, shown))
-	put(grid, status, word.slice(0, typed), bold(RGB.blue))
+	put(grid, at, word.slice(0, typed), bold(RGB.blue))
 	put(
 		grid,
-		{ ...status, x: x + word.length + 1 },
+		{ ...at, x: at.x + word.length + 1 },
 		rest.slice(0, Math.max(0, typed - word.length)),
 		faded(RGB.steel, 1),
 	)
+}
+
+// The title block: its rule running out and the board's name spaced fading in, on every frame, and
+// the status line as far as `age` has typed it, a letter at a time across each tick.
+function title(draw: ThemeDraw, top: number, age: number): void {
+	const { grid } = draw
+	const { x } = RESULTS
+	const moment = age + lapse(draw.s)
+	const shown = share_of(moment, RESULTS.title_from, RESULTS.title_fade)
+
+	if (shown <= 0) return
+	put(grid, { y: top, x }, title_rule(shown), faded(RGB.steel, shown))
+	put(grid, { y: top + RESULTS.title_row, x }, TITLE, faded(RGB.ink, shown))
+	status_line(grid, { y: top + RESULTS.status_row, x }, moment)
 }
 
 // A row's cells each on its own column's ice, what was drawn keeping its ink.
@@ -213,6 +225,6 @@ function is_status_typing(age: number): boolean {
 	return age >= RESULTS.status_from && typed < STATUS_LETTERS
 }
 
-const run_board_theme_rk800_results = { STATUS_LETTERS, is_status_typing, results }
+const run_board_theme_rk800_results = { STATUS_LETTERS, is_status_typing, is_titling, results }
 
 export { run_board_theme_rk800_results }

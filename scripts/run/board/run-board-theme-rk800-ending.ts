@@ -20,7 +20,7 @@ const { BLANK } = run_board_theme_draw
 const { RGB } = run_board_theme_rk800_data
 const { ice_at } = run_board_theme_rk800_opening
 const { ink, mix } = run_board_theme_rk800_parts
-const { STATUS_LETTERS, is_status_typing, results } = run_board_theme_rk800_results
+const { STATUS_LETTERS, is_status_typing, is_titling, results } = run_board_theme_rk800_results
 const { RESULTS } = run_board_theme_rk800_tables
 // The tick the last light bar has closed on: the results stand from here.
 const BARS_SHUT = RESULTS.bars_from + RESULTS.bars_spread
@@ -86,9 +86,10 @@ function ending_draw(draw: ThemeDraw): void {
 	if (tick >= RESULTS.shut_from) shut_bars(grid, tick - RESULTS.shut_from)
 }
 
-// Whether the ending moves between ticks at its `tick`: the results' status line types.
+// Whether the ending moves between ticks at its `tick`: the results' title block runs out, its
+// status line types.
 function is_moving(tick: number): boolean {
-	return is_results(tick) && is_status_typing(tick)
+	return is_results(tick) && (is_titling(tick) || is_status_typing(tick))
 }
 
 function ending_of(api: ThemeApi): ThemePart {
