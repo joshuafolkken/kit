@@ -1,6 +1,6 @@
 import { run_board_theme_draw, type Pane, type ThemeDraw } from './run-board-theme-draw'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import type { Channel } from './run-board-theme-host-types'
+import type { Channel, ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_rk800_clues, type Card } from './run-board-theme-rk800-clues'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
@@ -63,13 +63,24 @@ const LABEL = { events: 'EVENTS ANALYZED', exit: '○ Exit', over: '▾' }
 // The stops of the head: the middle of each stretch.
 const STOPS = STRETCHES.map(({ from, until }) => (from + until) / PAIR)
 
-// How far the lane's typing has played: from its first ticks' end to its last letter.
-function play_share(row: Channel): number {
+// How far the lane's typing has played: from its first ticks' end to its last letter; `between` letters
+// past the typed ones, the share of the tick gone by (the row types a letter a tick).
+function play_share(row: Channel, between = 0): number {
 	if (!row.is_typing) return 1
 
 	const lead = lead_ticks(row.total)
 
-	return share_of(row.length, lead, Math.max(1, row.total - lead))
+	return share_of(row.length + between, lead, Math.max(1, row.total - lead))
+}
+
+// Whether the head moves through the tick of `state`: the typing has passed its lead, and the head
+// plays forward or rewinds.
+function is_head_moving(state: ThemeState): boolean {
+	const { row } = state
+	const share = play_share(row)
+	const is_running = share < MOMENTS.analysed || (share >= MOMENTS.first && share < MOMENTS.back)
+
+	return row.is_typing && row.length >= lead_ticks(row.total) && is_running
 }
 
 // Where on the track the head stands once the typing has played `share`: forward to the first
@@ -154,15 +165,16 @@ function reached_of(draw: ThemeDraw): Reached {
 	return { ...played, cards, times, found: found_of(played.share, times) }
 }
 
+// The scrub at the tick, its head where it stands at the moment drawn: it moves on every frame.
 function scrub_of(draw: ThemeDraw): Scrub {
-	const { row } = draw.s
+	const { row, time, tick } = draw.s
 	const pane = data_pane(draw)
 	const taken = TIMELINE.track_x + TIMELINE.box_w + TIMELINE.tail + PAIR
 	const width = Math.max(TIMELINE.min, pane.box.w - taken)
 	const reached = reached_of(draw)
 	const { share } = reached
 	const is_rewinding = row.is_typing && share >= MOMENTS.first && share < MOMENTS.back
-	const head = head_cell(share, width)
+	const head = head_cell(play_share(row, time - tick), width)
 
 	return { ...reached, pane, width, head, is_rewinding, is_done: !row.is_typing }
 }
@@ -264,9 +276,11 @@ function timeline(scrub: Scrub): void {
 const run_board_theme_rk800_scrub = {
 	EVENTS,
 	event_rgb,
+	head_cell,
 	head_ms,
 	head_share,
 	is_confirming,
+	is_head_moving,
 	play_share,
 	played_of,
 	read_age,
