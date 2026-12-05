@@ -117,8 +117,8 @@ function theme_of(run: ThemeRun): Theme | undefined {
 	return run.value === '' ? undefined : run.value
 }
 
-// Demo mode left: a switched theme saved, the demo's sound ended with its effect, the configured frame
-// ceiling back in force.
+// Demo mode left: a switched theme saved, the demo's sound ended with its effect, the flashes' fade
+// off; the frame ceiling stays as it was stepped.
 function leave(run: ThemeRun, ports: ThemeKeyPorts): void {
 	const switched = run_board_theme_run.leave_demo(run)
 

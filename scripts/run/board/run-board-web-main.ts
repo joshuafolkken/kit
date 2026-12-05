@@ -332,9 +332,9 @@ function shown(value: string | undefined): void {
 }
 
 // The menu's frame ceiling entry: the ceiling stepped to its next stop and the buttons told
-// (`run-board-demo-switches.ts` → `step_kept`).
+// (`run-board-demo-switches.ts` → `step_ceiling`).
 function ceiling_stepped(): void {
-	run_board_demo_switches.step_kept()
+	run_board_demo_switches.step_ceiling()
 	session.page?.state(run_board_web_ports.switches_shown())
 }
 

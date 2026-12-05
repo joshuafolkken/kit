@@ -33,8 +33,8 @@ const MIN_FRAME_MS = MS_PER_SECOND / MAX_FPS
 // The whole frames a second a board that is never late could draw.
 const CEILING_FPS = Math.floor(MAX_FPS)
 
-// The ceiling in force: the configured one, unless demo mode switched it for a while (its ceiling key,
-// `run-board-demo-keys.ts`). The frames' pace reads it as each frame is planned — the frame loop's floor,
+// The ceiling in force: the configured one, until demo mode's ceiling key or a served page's menu steps
+// it (`run-board-demo-switches.ts`), which then holds for the life of the board. The frames' pace reads it as each frame is planned — the frame loop's floor,
 // the theme layer's spacing, the live rate — so a switch shows on the next frame; `MAX_FPS`,
 // `MIN_FRAME_MS` and `CEILING_FPS` stay the configured ceiling's.
 const ceiling = { fps: MAX_FPS }
