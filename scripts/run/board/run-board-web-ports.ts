@@ -128,11 +128,12 @@ function listened({ page, pressed }: WebBoard): KeyInput['listen'] {
 	}
 }
 
-// Demo mode's switches as the page's buttons show them: the frame ceiling switched, the flashes' fade on.
-function switches_shown(): Readonly<Record<string, boolean>> {
-	const { is_fade_on, is_switched_ceiling } = run_board_demo_switches
+// Demo mode's switches as the page's buttons show them: the frame ceiling switched and the one in force,
+// the flashes' fade on.
+function switches_shown(): Readonly<Record<string, boolean | number>> {
+	const { is_fade_on, is_switched_ceiling, max_fps } = run_board_demo_switches
 
-	return { ceiling: is_switched_ceiling(), fade: is_fade_on() }
+	return { ceiling: is_switched_ceiling(), fps: max_fps(), fade: is_fade_on() }
 }
 
 function controls_of(board: WebBoard): Controls {
@@ -304,7 +305,7 @@ function ports_of(board: WebBoard, theme: Theme | undefined): BoardPorts {
 	}
 }
 
-const run_board_web_ports = { ports_of, screen_ports_of, unjudged_tick }
+const run_board_web_ports = { ports_of, screen_ports_of, switches_shown, unjudged_tick }
 
 export { run_board_web_ports }
 export type { NoticeShown, Page, PageStats, PageTerminal, Pressed, WebBoard }
