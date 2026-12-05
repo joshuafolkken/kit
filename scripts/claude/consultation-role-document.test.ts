@@ -71,6 +71,9 @@ describe('question about running work', () => {
 describe('decisions and re-shown tables', () => {
 	it.each([
 		'前の表の列を全部残して新しい列を足す',
+		'ユーザーが選ぶ・指す・確かめる一覧（選択肢・提案・判断待ち・残作業・指摘・確認用の表）',
+		'表は行ごとに一番左の列に番号を置き、番号の付いた項目の下の表は枝番にする（`A11` の下は `A11-1`・`A11-2`）',
+		'ユーザーは番号で答えられる（1 行だけの確認・質問も）',
 		'列は「何の話か／今の状態／選択肢／推奨と理由／選んだ場合の作業」（進捗報告でも）',
 	])('states it in principles.md: %s', (requirement) => {
 		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
@@ -80,7 +83,7 @@ describe('decisions and re-shown tables', () => {
 		'答える・見送ると言うまで、推奨を添えて毎回 F に載せる',
 		'「あとでまとめて答える」は確認ではなく、どれも外さない',
 		'見て・動かして確かめる A は、載せるたびに確かめる材料を添える',
-		'演出は作業を報告したときの確認用の表（列を落とさない。',
+		'演出は作業を報告したときの確認用の表（行に枝番、列を落とさない。',
 		'状態の数語だけでは足りない',
 	])('keeps unanswered items in the progress report: %s', (requirement) => {
 		expect(read_unwrapped(REPORT_FORMAT)).toContain(requirement)
