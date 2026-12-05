@@ -71,8 +71,13 @@ function options_of(argv: ReadonlyArray<string>): SmoothOptions | undefined {
 	const scenes = picked(values.scene, board_smooth_check_cli.SCENES, String)
 	const boards = picked(values.size, run_board_theme_stress_fixture.MATRIX, board_name)
 
-	if (themes === undefined || scenes === undefined || boards === undefined) return undefined
-	if (!COUNT.test(values.seconds)) return undefined
+	if (
+		themes === undefined ||
+		scenes === undefined ||
+		boards === undefined ||
+		!COUNT.test(values.seconds)
+	)
+		return undefined
 
 	return {
 		values: themes,
