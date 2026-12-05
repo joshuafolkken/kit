@@ -26,7 +26,7 @@ import type { ThemeApi, ThemeModule, ThemeState } from './run-board-theme-host-t
 
 const { BOLD, bg, fg } = run_board_theme_host_grid
 const { active, LINGER } = run_board_theme_host_state
-const { notice_trace, peak_flash, start_flash } = run_board_theme_host_flash
+const { flash_fading, notice_trace, peak_flash, start_flash } = run_board_theme_host_flash
 const { COLORS, NOTES, SPINNER } = run_board_theme_codec_data
 const { alert_header, alert_pulse, alert_screen, alert_wave, phase_of } =
 	run_board_theme_codec_alert
@@ -126,7 +126,7 @@ function theme(api: ThemeApi): ThemeModule {
 			metal_gear(codec, { grid, s: state, tick })
 		},
 		playing: is_playing,
-		moving: (state) => is_moving(codec, state),
+		moving: (state) => is_moving(codec, state) || flash_fading(state),
 	}
 }
 

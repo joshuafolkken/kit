@@ -16,7 +16,7 @@ import type { ThemeApi, ThemeModule, ThemeState } from './run-board-theme-host-t
 // NOTICE: the ring grows to take the area, blocks scramble, a bar sweeps the header; the barrier
 // restores them block by block.
 
-const { notice_trace, peak_flash } = run_board_theme_host_flash
+const { flash_fading, notice_trace, peak_flash } = run_board_theme_host_flash
 const { put_level } = run_board_theme_host_grid
 const { glint_next, rule_glint } = run_board_theme_draw
 const { decloak, is_linking, linking } = run_board_theme_ghost_cloak
@@ -86,7 +86,7 @@ function theme(api: ThemeApi): ThemeModule {
 		// The notice's ring growing and its header's bar, and the dive's rectangles, move every frame, and
 		// the ring of text with them; else the panel's ring turns slowly, a letter to its next cell at its
 		// own moment, and the rules' glint a cell at its own.
-		moving: is_moving,
+		moving: (state) => is_moving(state) || flash_fading(state),
 		next_change: (state) =>
 			is_moving(state)
 				? Infinity

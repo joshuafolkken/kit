@@ -128,6 +128,13 @@ function listened({ page, pressed }: WebBoard): KeyInput['listen'] {
 	}
 }
 
+// Demo mode's switches as the page's buttons show them: the frame ceiling switched, the flashes' fade on.
+function switches_shown(): Readonly<Record<string, boolean>> {
+	const { is_fade_on, is_switched_ceiling } = run_board_demo_switches
+
+	return { ceiling: is_switched_ceiling(), fade: is_fade_on() }
+}
+
 function controls_of(board: WebBoard): Controls {
 	const { pressed, page } = board
 
@@ -148,9 +155,7 @@ function controls_of(board: WebBoard): Controls {
 			pressed.stop = stop
 		},
 		shown: (theme, is_demo, effect = '', is_smooth?) => {
-			const is_ceiling = run_board_demo_switches.is_switched_ceiling()
-
-			page.state({ theme, demo: is_demo, effect, smooth: is_smooth, ceiling: is_ceiling })
+			page.state({ theme, demo: is_demo, effect, smooth: is_smooth, ...switches_shown() })
 		},
 	}
 }

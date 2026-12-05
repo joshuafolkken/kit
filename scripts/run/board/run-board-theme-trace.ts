@@ -23,7 +23,7 @@ import { run_board_theme_trace_wash } from './run-board-theme-trace-wash'
 // is a function of the state and the tick.
 
 const { BOLD, bg, fg } = run_board_theme_host_grid
-const { notice_trace, peak_flash } = run_board_theme_host_flash
+const { flash_fading, notice_trace, peak_flash } = run_board_theme_host_flash
 const { COLORS, SHADE } = run_board_theme_trace_data
 const { clock_fields, clock_flash, clock_inks, clock_next, lay_clocks } =
 	run_board_theme_trace_clock
@@ -125,7 +125,10 @@ function theme(api: ThemeApi): ThemeModule {
 		playing: (state) => is_pouring_at(state, state.tick) || is_glowing(state.progress),
 		// The change flash's wave crosses the board a column at a time; a pour's drops fall a row at a
 		// time.
-		moving: (state) => is_wave_moving(state, api.layout.w) || is_pour_falling(api.layout, state),
+		moving: (state) =>
+			is_wave_moving(state, api.layout.w) ||
+			is_pour_falling(api.layout, state) ||
+			flash_fading(state),
 		// The panel rain's frames, the gauge's blink, the drop a second's rows and a clock's fading
 		// flash change on their own moments.
 		next_change: (state) => next_of(board, state),

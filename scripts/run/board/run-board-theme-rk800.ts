@@ -45,7 +45,8 @@ import { run_board_theme_rk800_watch } from './run-board-theme-rk800-watch'
 // Always: the lanes' marks as LEDs (`run-board-theme-rk800-led.ts`) and the small notices on the
 // THROUGHPUT rule (`run-board-theme-rk800-note.ts`).
 
-const { notice_trace } = run_board_theme_host_flash
+const { flash_fading, notice_trace } = run_board_theme_host_flash
+const { moving_of } = run_board_theme_rk800_moving
 const { put_level } = run_board_theme_host_grid
 const { NOTICE_END, PEAK_TICKS } = run_board_theme_host_state
 const { share_of } = run_board_theme_draw
@@ -180,6 +181,8 @@ function background(layout: ThemeLayout, at: Point, state: ThemeState): string {
 }
 
 function theme(api: ThemeApi): ThemeModule {
+	const is_moving = moving_of(api)
+
 	return {
 		name: 'RK800',
 		board: MODEL.board,
@@ -194,7 +197,7 @@ function theme(api: ThemeApi): ThemeModule {
 			rk800({ api, grid, s: state, tick })
 		},
 		playing: is_playing,
-		moving: run_board_theme_rk800_moving.moving_of(api),
+		moving: (state) => is_moving(state) || flash_fading(state),
 	}
 }
 
