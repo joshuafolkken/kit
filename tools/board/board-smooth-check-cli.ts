@@ -103,13 +103,16 @@ async function checked(
 		key: `${value_name(pair.value)} ${pair.scene}`,
 		on: board_smooth_record.figures_of(on.writes),
 		off: board_smooth_record.figures_of(off.writes),
-		differs: board_smooth_boundary.boundaries(on, off, options.seconds, options.is_cells),
+		differs: board_smooth_boundary.boundaries(on, off, options.seconds, {
+			scene: pair.scene,
+			is_cells: options.is_cells,
+		}),
 	}
 }
 
 // `one` as the summary needs it once its lines are written: its boundaries without their cells.
 function shown(one: Checked): Checked {
-	return { ...one, differs: one.differs.map(({ at_ms }) => ({ at_ms, cells: [] })) }
+	return { ...one, differs: one.differs.map((boundary) => ({ ...boundary, cells: [] })) }
 }
 
 // A run checked: its options, the saved run it is compared against, and where its lines go.

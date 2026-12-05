@@ -6,9 +6,23 @@ import { board_smooth_boundary } from './board-smooth-boundary'
 // `josh board:smooth-check`'s boundaries: the screens compared at each tick boundary, each terminal
 // started from the base, every write made by the boundary painted.
 
-const { boundaries } = board_smooth_boundary
 const HOME_A = '\u{1B}[1;1HA'
 const HOME_B = '\u{1B}[1;1HB'
+const LOOK = { scene: 'idle' as const, is_cells: false }
+
+// The first cell, a red `A` on the background 'r;g;b' `bg`.
+function red_on(bg: string): string {
+	return `\u{1B}[1;1H\u{1B}[38;2;255;0;0m\u{1B}[48;2;${bg}mA`
+}
+
+function boundaries(
+	on: Parameters<typeof board_smooth_boundary.boundaries>[0],
+	off: Parameters<typeof board_smooth_boundary.boundaries>[1],
+	seconds: number,
+	is_cells = false,
+): ReturnType<typeof board_smooth_boundary.boundaries> {
+	return board_smooth_boundary.boundaries(on, off, seconds, { ...LOOK, is_cells })
+}
 
 // A one-row base reading `xyz`.
 function base_of(): ReturnType<typeof run_board_cells.cells_of> {
@@ -62,6 +76,20 @@ describe('board_smooth_boundary.boundaries — its cells', () => {
 		const on = { base, writes: [{ at_ms: 60, raw: HOME_A }] }
 		const off = { base, writes: [{ at_ms: 50, raw: HOME_A }] }
 
-		expect(boundaries(on, off, 1)).toStrictEqual([{ at_ms: 50, cells: [] }])
+		expect(boundaries(on, off, 1)).toStrictEqual([
+			{ at_ms: 50, counts: { real: 1, wash: 0, row_tail: 0 }, cells: [] },
+		])
+	})
+})
+
+describe('board_smooth_boundary.boundaries — accepted exceptions', () => {
+	it('accepts a background a wash rounding apart, and not one further', () => {
+		const base = base_of()
+		const off = { base, writes: [{ at_ms: 0, raw: red_on('6;6;6') }] }
+		const near = { base, writes: [{ at_ms: 0, raw: red_on('9;4;8') }] }
+		const far = { base, writes: [{ at_ms: 0, raw: red_on('18;6;6') }] }
+
+		expect(boundaries(near, off, 1, true)[0]?.cells[0]?.kind).toBe('wash')
+		expect(boundaries(far, off, 1)[0]?.counts).toStrictEqual({ real: 1, wash: 0, row_tail: 0 })
 	})
 })
