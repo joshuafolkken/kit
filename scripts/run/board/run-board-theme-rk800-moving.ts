@@ -29,7 +29,7 @@ interface Board {
 
 const { PEAK_TICKS } = run_board_theme_host_state
 const { is_falling, is_objective_typing, is_returning } = run_board_theme_rk800_after
-const { is_analyzing, is_head_sliding, is_tally_fading, is_underlining } =
+const { is_analyzing, is_head_sliding, is_scan_easing, is_tally_fading } =
 	run_board_theme_rk800_analysis
 const { is_prompting } = run_board_theme_rk800_header
 const { is_dot_moving } = run_board_theme_rk800_link
@@ -87,14 +87,15 @@ function is_rest_moving(board: Board, draw: ThemeDraw): boolean {
 	return is_light || is_dot_moving(draw) || is_panel
 }
 
-// A PROGRESS line's analysis: the label's underline grows; once the line has typed, the light runs
-// out along the rules, the tally fades and the prompt's marker slides in.
+// A PROGRESS line's analysis: the board eases into and out of scan mode; while the line types the
+// red bar grows along the rules and the label's underline grows; once it has typed, the light runs
+// out along the rules and they ease back, the tally fades and the prompt's marker slides in.
 function is_analysis_moving(state: ThemeState): boolean {
-	const { progress } = state
-	const is_lit = !progress.is_typing && is_running(progress.cooled)
+	const { progress, tick } = state
+	const is_rule = progress.is_typing || is_running(progress.cooled)
 	const is_head = is_tally_fading(state) || is_head_sliding(state)
 
-	return is_underlining(progress, state.tick) || is_lit || is_head
+	return is_scan_easing(progress, tick) || is_rule || is_head
 }
 
 // The board under no NOTICE: a ROW's reconstruction over a line's analysis, else at rest.
