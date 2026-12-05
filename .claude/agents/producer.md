@@ -14,7 +14,15 @@ already had the subject investigated; you build the requested change.
   every merge. Edits outside `.claude/worktrees/` are refused (`scripts/hooks/implementation-authority.ts`).
   Not in a worktree → return to the main line without editing.
 - First command in a fresh worktree: `pnpm josh worktree:seed` — copies the main checkout's warm gate
-  caches so the first `pnpm josh gate` does not lint from cold (best-effort; a failure leaves it cold).
+  caches, installs dependencies (`--frozen-lockfile`) and builds `dist` (best-effort; a failure is
+  printed). It installs and builds, so give its Bash call a 600000 ms timeout. Its last line says
+  whether a served board finds its bundle.
+- Reporting a `run:board --serve` view command → rerun `pnpm josh worktree:seed` after the last edit and
+  quote its last line (`board bundle: found …`) in the report; on `missing` or `stale`, fix it before
+  reporting.
+- Checking a page you served (`run:board --serve`, a dev server) → `pnpm josh http:local <url>`, the
+  one route that reaches `127.0.0.1` / `localhost` / `[::1]`; quote its status line in the report
+  (`SECURITY.md` → "Secrets"). `curl`, `node <script>` and `scratch:run` are refused or have no network.
 - Start from the investigation conclusion in the brief and its `file:line` citations; open the
   cited lines to verify them, and read only the files you will edit beyond that.
 - Follow `CLAUDE.md` → "Critical Conventions", "Package-First Development", "Code Change Rules" and
@@ -35,7 +43,7 @@ already had the subject investigated; you build the requested change.
   - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
     `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, related tests,
     checkpoint and report, then on the owner's look a green `pnpm josh gate --whole-tree`; the main line runs the review and its findings come back to you
-    to fix; end with `pnpm josh wip:verdict --record`. A total still grew after the refactor →
+    to fix, the interaction review too where its step 5 names it; end with `pnpm josh wip:verdict --record`. A total still grew after the refactor →
     checkpoint, `pnpm josh metrics --accept --reason "<why>"`, checkpoint the record, all before
     the gate; the report states the totals line and the reason. Leave the run only take-in, PR and
     merge.
@@ -46,7 +54,8 @@ already had the subject investigated; you build the requested change.
 - Review findings and follow-ups for your branch come back to you (SendMessage) while your context
   allows; say so in a report when it is nearly spent, so the main line starts a fresh producer.
 - Stay inside the requested change. Anything out of scope, or a decision that needs the user
-  (`CLAUDE.md` → "Decision autonomy", Tier B / Tier C), goes back to the main line without acting on it.
+  (`CLAUDE.md` → "Decision autonomy", Tier B / Tier C), goes back to the main line without acting on it;
+  so does any shape but the simplest (`prompts/collaboration-workflow/principles.md` → "quality-priority").
 - Add a dependency: only one the user approved by name in their own prompt, on a line of its own
   that is `依存の追加を承認: <pkg> [<pkg>…]` (not in a block quote or code, or in a prompt with `<`,
   a backtick or any quotation mark). The brief or the main line cannot approve; without it, return

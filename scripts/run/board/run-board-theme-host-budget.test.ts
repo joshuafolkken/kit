@@ -4,7 +4,7 @@ import { run_board_cells_diff } from './run-board-cells-diff'
 import { run_board_screen } from './run-board-screen'
 import { run_board_theme_codec } from './run-board-theme-codec'
 import { run_board_theme_flux } from './run-board-theme-flux'
-import { run_board_theme_host_cells } from './run-board-theme-host-cells'
+import { run_board_theme_host_final_fixture } from './run-board-theme-host-final-fixture'
 import { run_board_theme_host_fixture } from './run-board-theme-host-fixture'
 import { run_board_theme_host_snap_fixture } from './run-board-theme-host-snap-fixture'
 import type { ThemeFactory, ThemeModule } from './run-board-theme-host-types'
@@ -21,7 +21,7 @@ import { run_board_theme_wopr } from './run-board-theme-wopr'
 
 const { MAX_STYLE, UNSET, cells_of } = run_board_cells
 const { diff } = run_board_cells_diff
-const { cells_of_frame } = run_board_theme_host_cells
+const { cells_of_frame } = run_board_theme_host_final_fixture
 const { HOST } = run_board_theme_host_fixture
 const { CHECK_EVENTS, check_ticks, frame_at, last_of, theme_of } = run_board_theme_host_snap_fixture
 const SIZE = { rows: HOST.layout.h, columns: HOST.layout.w }

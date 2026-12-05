@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { hook_bundle_stamp } from '#scripts/build/hook-bundle-stamp'
 import { hook_bundle_load } from '#tools/hooks/hook-bundle-load'
+import { josh_compile_cache } from '#tools/josh/josh-compile-cache'
 
 // The built fast path of kit's own hook launch (`dist/hooks/ready.js`, joshuafolkken/kit#6948):
 // `scripts/hooks/run-hook.sh` runs `node dist/hooks/ready.js <name> <josh command> [arguments...]`
@@ -46,6 +47,7 @@ async function launch(
 	const [hook_name = ''] = launch_arguments
 	const bundle = path.join(out_directory, `${hook_name}.js`)
 
+	josh_compile_cache.enable_hooks(PACKAGE_DIR)
 	await hook_bundle_load.run_bundle(bundle, launch_arguments.slice(HOOK_ARGUMENTS_START))
 }
 

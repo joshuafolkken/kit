@@ -4,6 +4,7 @@ import { UNREADABLE_COMMENTS_STOP } from '#scripts/gh/git-gh-comments-unreadable
 import { MERGE_UNCONFIRMED_MESSAGE } from '#scripts/gh/git-gh-pr'
 import { gh_retry } from '#scripts/gh/git-gh-retry'
 import { PR_CHECKS_TIMEOUT_MESSAGE } from '#scripts/gh/git-pr-checks'
+import { NoRunsError } from '#scripts/gh/git-pr-checks-no-runs'
 import { NO_CHECKS_MESSAGE } from '#scripts/gh/git-pr-checks-watch'
 import { git_error } from '#scripts/git/git-error'
 import { describe, expect, it } from 'vitest'
@@ -326,5 +327,23 @@ describe('run_ship_stop_cause.cause_of — CI-infrastructure reruns spent', () =
 		expect(
 			cause_of('followup', { body: `${SPENT}${git_error.FAILURE_PREFIX} ${RED_CHECK}\n` }),
 		).toBe(CAUSE.CHECK)
+	})
+})
+
+// joshuafolkken/kit#9360: a head GitHub ran no `pull_request` run for read as `check`, so each relaunch
+// met the same runless head until the stop cap parked it.
+describe('run_ship_stop_cause.cause_of — no pull_request run', () => {
+	const NO_RUNS = `${git_error.FAILURE_PREFIX} ${new NoRunsError('abc123').message}\n`
+
+	it('reads a followup stop on it as a no-runs stop that parks at once, naming the head', () => {
+		expect(cause_of('followup', { body: NO_RUNS })).toBe(CAUSE.NO_RUNS)
+		expect(run_ship_stop_cause.parks_at_once('followup', { body: NO_RUNS })).toBe(true)
+		expect(run_ship_stop_cause.blocked_cause_of(NO_RUNS)).toBe(
+			'no pull_request run for head abc123',
+		)
+	})
+
+	it('reads the text in a gate as a check', () => {
+		expect(cause_of('gate', { body: NO_RUNS })).toBe(CAUSE.CHECK)
 	})
 })

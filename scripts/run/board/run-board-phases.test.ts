@@ -17,3 +17,22 @@ describe('run_board_phases', () => {
 		expect(new Set(PHASES).size).toBe(PHASES.length)
 	})
 })
+
+// joshuafolkken/kit#9428: `run:chain`'s gate and review before the ship launch are not the ship's own.
+describe('run_board_phases.is_pre_ship', () => {
+	const { is_pre_ship } = run_board_phases
+
+	it('reads a gate or review with no ship since the last implement as before the ship', () => {
+		expect(is_pre_ship(['implement', 'gate'])).toBe(true)
+		expect(is_pre_ship(['implement', 'gate', 'review'])).toBe(true)
+		expect(is_pre_ship(['gate'])).toBe(true)
+		expect(is_pre_ship(['ship', 'failed', 'implement', 'review'])).toBe(true)
+	})
+
+	it('reads the ship’s own gate and review, and any other phase, as not before the ship', () => {
+		expect(is_pre_ship(['implement', 'review', 'ship', 'review'])).toBe(false)
+		expect(is_pre_ship(['implement', 'ship', 'sync', 'gate'])).toBe(false)
+		expect(is_pre_ship(['implement'])).toBe(false)
+		expect(is_pre_ship([])).toBe(false)
+	})
+})

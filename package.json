@@ -1,5 +1,5 @@
 {
-	"version": "1.3884.0",
+	"version": "1.3924.0",
 	"name": "@joshuafolkken/kit",
 	"description": "Hand-off kit for Claude Code and Codex: backlogrun takes your GitHub Issues to tested, reviewed, merged PRs — in parallel and unattended — with the rules, hooks and checks that keep the agent on track",
 	"keywords": [
@@ -56,7 +56,7 @@
 	"scripts": {
 		"preinstall": "node -e \"if(!process.env.CI&&!process.env.GLOBAL_AGENT_HTTP_PROXY)console.warn('Warning: safe-chain (@aikidosec/safe-chain) is not scanning this install because its shell integration is not active. Install it with the hash-verified steps at https://github.com/joshuafolkken/kit/blob/main/SECURITY.md#installing-safe-chain - then restart your terminal.')\"",
 		"prepare": "(command -v lefthook >/dev/null 2>&1 && { lefthook install || echo 'lefthook install failed: git hooks are NOT installed. A set core.hooksPath is the usual cause. See https://github.com/joshuafolkken/kit/blob/main/docs/init.md#corehookspath-stops-lefthook-installing-anything' >&2; } || true)",
-		"build": "tsx scripts/build/build.ts",
+		"build": "node --import tsx scripts/build/build.ts",
 		"prepack": "tsx scripts/version/publishable-range-check.ts && pnpm build",
 		"josh": "node --disable-warning=ExperimentalWarning tools/josh/josh-ready.ts"
 	},
@@ -86,6 +86,7 @@
 		"GEMINI.md",
 		"CODE_OF_CONDUCT.md",
 		"SECURITY.md",
+		"THIRD-PARTY-NOTICES",
 		".cursorrules",
 		".coderabbit.yaml",
 		".gitattributes",
@@ -290,11 +291,9 @@
 		"vitest": "^5.1.1"
 	},
 	"dependencies": {
-		"@cacheable/memory": "^2.2.0",
 		"@xterm/addon-fit": "^0.11.0",
 		"@xterm/addon-webgl": "^0.19.0",
 		"@xterm/xterm": "^6.0.0",
-		"cli-spinners": "^3.4.0",
 		"csv-parse": "^7.0.3",
 		"execa": "^10.2.1",
 		"flatted": "^3.4.4",

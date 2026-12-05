@@ -10,6 +10,52 @@ The registry decides: a repository publishes to npm when public npm already carr
 
 The first version is therefore published by hand, as below — trusted publishing needs the package to exist.
 
+## Third-party notices
+
+`THIRD-PARTY-NOTICES` at the repository root is committed and published (`package.json` `files`).
+It lists every package installed with kit (its dependencies and theirs) or beside it as a peer
+(its peer dependencies and theirs), with each package's license and notice files as the package
+ships them. Entries are marked when their code is inlined into `dist/commands` and `dist/hooks`
+(`INLINED_PACKAGES` in `scripts/build/build-hooks.ts`) or sent to the browser by
+`run:board --serve`: the packages whose files it serves as installed (`run-board-serve-xterm.ts`),
+and every package esbuild reports as an input of the board's browser bundle, read from an in-memory
+build's metafile (`tools/license/notices-browser.ts`) rather than from the imports. An optional dependency kept to one platform is named, not read, so the file
+is the same on every machine. Dev-only tooling is not listed.
+
+- **`josh latest` regenerates it** in kit, after a successful update, so the file lands in the
+  same change as the lockfile (`scripts/version/latest-notices.ts`; a consumer's `josh latest`
+  never calls it). A failed regeneration fails `josh latest` and names the command to run.
+- **Run `pnpm josh notices` by hand** when a dependency changes without `josh latest` (`pnpm add`,
+  `pnpm update`, a Dependabot pull request), and commit the file with the change. It reads the
+  installed packages only — no network.
+- **Staleness fails CI**: `tools/license/notices.test.ts` compares the committed file with what the
+  installed packages give, and checks that every package the browser bundle, the command bundles
+  and the hook bundles carry is listed under that reason. `pnpm josh notices --check` runs the same
+  comparison alone.
+- The bundles carry no notice banner: the file ships in the same package beside `dist/`.
+
+### License decisions
+
+The owner's decisions on the licenses outside the common permissive set, made on 2026-12-03. They
+record how kit carries each package and are not legal advice.
+
+| License       | Packages                                                                                  | How kit carries them                                      | Decision and condition                                             |
+| ------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------ |
+| PSF-2.0       | `argparse@3.0.4` (through `js-yaml`)                                                      | Inlined into `dist/commands` and `dist/hooks`             | Accepted, while its license text ships in `THIRD-PARTY-NOTICES`    |
+| LGPL-3.0-only | `eslint-plugin-sonarjs@4.2.2`, `@sonarsource/analyzer-commons-configurations@2.31.0-5284` | Peer dependency the consumer installs, run as a lint tool | Accepted, while never inlined into a bundle or served to a browser |
+| BlueOak-1.0.0 | `minimatch@11.0.9`, `@isaacs/nonrecursive-glob-match@1.1.0`                               | In the peer closure                                       | Accepted                                                           |
+| CC-BY-4.0     | `caniuse-lite@1.0.30001827`                                                               | In the peer closure; kit does not redistribute it         | Accepted                                                           |
+| CC0-1.0       | `mdn-data@2.37.2`                                                                         | In the peer closure                                       | Accepted                                                           |
+
+- **A package inlined into a bundle or sent to the browser carries a license from
+  `SHIPPED_LICENSES`** (`scripts/build/build-hooks.ts`, beside `INLINED_PACKAGES`): the permissive
+  ones only. `tools/license/notices.test.ts` → "ships inlined or browser code only under a license
+  in SHIPPED_LICENSES" enforces it, the LGPL condition above included.
+- **Any other license in the notices is one of the decisions above** (`INSTALLED_LICENSES` in
+  `tools/license/notices.ts`); "lists no license the owner has not accepted" fails on a new one.
+- A license outside `SHIPPED_LICENSES` among the shipped packages, or a new license anywhere in the
+  notices, is the owner's decision: record it here first, and never add it to either list without one.
+
 ## One-time public npm setup
 
 An npm account that owns the `@joshuafolkken` scope must publish the package once before its trusted publisher can be configured. Confirm that the account controls the scope and [enable two-factor authentication](https://docs.npmjs.com/configuring-two-factor-authentication/): npm requires it for the first direct publish. Complete any browser authentication in the browser; never share authentication or recovery codes. Inspect the tarball before publishing. The repository is public, but the tarball includes the distributed prompts, scripts, and AI configuration as well as compiled code.

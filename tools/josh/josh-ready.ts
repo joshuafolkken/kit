@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { hook_bundle_stamp } from '#scripts/build/hook-bundle-stamp'
 import { launch_timing } from '#scripts/lane/launch-timing'
 import { bundle_rebuild_lock } from '#tools/hooks/bundle-rebuild-lock'
+import { josh_compile_cache } from '#tools/josh/josh-compile-cache'
 
 // kit's own `pnpm josh` (joshuafolkken/kit#6769): plain node shares the hook's freshness check and runs
 // the built dispatcher, so a fresh `dist` loads no TS loader. A stale `dist` — every source edit makes
@@ -27,20 +28,17 @@ const STILL_STALE_NOTICE =
 // Throws when the build fails.
 type Rebuild = (package_directory: string) => void
 
-function is_fresh(package_directory: string): boolean {
-	const distribution = path.join(package_directory, 'dist')
-
-	return [distribution, path.join(distribution, 'commands')].every((directory) =>
-		hook_bundle_stamp.is_fresh(directory, package_directory),
-	)
-}
-
 function rebuild_from_source(package_directory: string): void {
-	const tsx = path.join(package_directory, 'node_modules', '.bin', 'tsx')
-	const { status } = spawnSync(tsx, [path.join(package_directory, 'scripts/build/build.ts')], {
-		cwd: package_directory,
-		stdio: ['ignore', STDERR_FD, 'inherit'],
-	})
+	// tsx is found by Node's resolution, not a `.bin` shim: a `.claude/worktrees/` work tree has no
+	// `node_modules` of its own, and Node finds the checkout's above it (joshuafolkken/kit#9369).
+	const { status } = spawnSync(
+		process.execPath,
+		['--import', 'tsx', path.join(package_directory, 'scripts/build/build.ts')],
+		{
+			cwd: package_directory,
+			stdio: ['ignore', STDERR_FD, 'inherit'],
+		},
+	)
 	if (status !== 0) throw new Error(`build exited with ${String(status)}`)
 }
 
@@ -78,12 +76,12 @@ async function launch_target(
 	rebuild: Rebuild = rebuild_from_source,
 ): Promise<string> {
 	const bundle = path.join(package_directory, 'dist', 'josh.js')
-	if (is_fresh(package_directory)) return bundle
+	if (hook_bundle_stamp.is_josh_fresh(package_directory)) return bundle
 	const rebuild_started = performance.now()
 	const is_built = await rebuild_once(package_directory, rebuild)
 
 	launch_timing.set_rebuild_ms(performance.now() - rebuild_started)
-	if (is_fresh(package_directory)) return bundle
+	if (hook_bundle_stamp.is_josh_fresh(package_directory)) return bundle
 	console.error(is_built ? STILL_STALE_NOTICE : FAILED_NOTICE)
 
 	return path.join(package_directory, 'scripts/josh/josh.ts')
@@ -99,6 +97,8 @@ async function launch(
 		const { register } = await import('tsx/esm/api')
 
 		register()
+	} else {
+		josh_compile_cache.enable(package_directory)
 	}
 
 	process.argv = [process.execPath, target, ...process.argv.slice(ARGUMENTS_START)]

@@ -11,7 +11,9 @@ kit's `pnpm josh` script starts `tools/josh/josh-ready.ts` under plain node. The
 `hook_bundle_stamp.is_fresh` with `run-hook.sh`'s launcher and checks both `dist/` and
 `dist/commands/`. Each build records the bytes it bundled, its toolchain inputs and emitted files.
 A fresh build runs `dist/josh.js` with no TS loader. Missing inputs or outputs and edited inputs
-rebuild `dist/` first — `pnpm build`, its progress on stderr — and then run the new `dist/josh.js`, so
+rebuild `dist/` first — `pnpm build`, its progress on stderr, started as `node --import tsx` so
+tsx resolves through Node and a `.claude/worktrees/` work tree without `node_modules` still builds
+(joshuafolkken/kit#9369) — and then run the new `dist/josh.js`, so
 a command never runs a bundle older than the source (joshuafolkken/kit#6769). A lock beside
 `dist/commands/` keeps concurrent launches to one build; the others wait for it. Only a failed
 build, or a source edited during the build, selects the source dispatcher, registering tsx in the
@@ -54,6 +56,13 @@ board starts it without tsx or an esbuild service (joshuafolkken/kit#8344,
 - **`tsx_arguments`** (only the optional `.env` flag) are applied in process before the import
   (`josh_environment_file.apply_node_flags`), with the same filter that keeps launch-only switches out
   of the file's reach.
+- **Packages are inlined** — a start pays for each module file it resolves, so the bundles carry
+  their packages rather than resolving them file by file at run time; the inlined list and why the
+  rest stay runtime imports are `INLINED_PACKAGES` / `dependency_boundary` in
+  `scripts/build/build-hooks.ts`. This explains the start-path
+  build rule in `prompts/performance.md`. An inlined package's code is distributed in kit's
+  bundles, so it carries a permissive license from `SHIPPED_LICENSES` beside them; anything else
+  stays external or waits for the owner (`docs/maintainers/publishing.md` → "License decisions").
 - Claude Code hooks are pre-built separately (`dist/hooks/`, joshuafolkken/kit#2023);
   `main-guard-boundary.test.ts` keeps every imported module guard-free for those single-entry bundles
   (joshuafolkken/kit#4186).

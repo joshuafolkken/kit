@@ -1,9 +1,17 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { import_closure } from '#scripts/lib/import-closure'
 import { run_board_serve_icons } from '#scripts/run/board/run-board-serve-icons'
 import { run_board_sound_sources } from '#scripts/run/board/run-board-sound-sources'
 import { run_board_web_asset } from '#scripts/run/board/run-board-web-asset'
-import { build, type OnResolveArgs, type OutputFile, type Plugin, type PluginBuild } from 'esbuild'
+import {
+	build,
+	type BuildOptions,
+	type OnResolveArgs,
+	type OutputFile,
+	type Plugin,
+	type PluginBuild,
+} from 'esbuild'
 import { source_recorder, type Placed } from './build-hooks'
 
 // joshuafolkken/kit#9182: the live board's view bundled for a browser — `run_board_live.watch` and
@@ -16,7 +24,7 @@ import { source_recorder, type Placed } from './build-hooks'
 //
 // **Nothing of Node is bundled.** What the view imports of Node resolves to a browser stand-in, each
 // named in `STAND_INS`: `node:util`'s `styleText` and `stripVTControlCharacters`, in the files that
-// paint; `node:tty`'s colour depth; the `buffer` a cache asks of; and the two modules through which
+// paint; `node:tty`'s colour depth; and the two modules through which
 // the board's sounds reach the machine — the WAV cache and the OS player — which in a browser are the
 // synth's samples played by the page. Any other `node:` import fails the build and names its importer,
 // so the gather side or a file read can never ride in unnoticed. A `process` the view reads is the
@@ -25,22 +33,40 @@ import { source_recorder, type Placed } from './build-hooks'
 const PACKAGE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const BOARD_DIR = path.join(PACKAGE_DIR, 'scripts', 'run', 'board')
 const ENTRY = path.join(BOARD_DIR, 'run-board-web-main.ts')
+// The sound preparer's worker, built beside the page's bundle in the same build — the same stand-ins,
+// `process` and sources digest — so its sounds carry the names the page's do.
+const WORKER_ENTRY = path.join(BOARD_DIR, 'run-board-web-sound-worker.ts')
 const PROCESS_STAND_IN = path.join(BOARD_DIR, 'run-board-web-process.ts')
-// The stand-in for `node:tty` and `buffer` both.
-const NODE_STAND_IN = 'run-board-web-node.ts'
+// joshuafolkken/kit#9398: a stand-in that writes, reads back or names what the browser stores seeds the
+// browser's sound digest (`sources_digest`), so changing how it stores names every stored sound anew;
+// any other says why it cannot change a stored sound's bytes or name.
+type StandIn = { file: string; stores: true } | { file: string; stores: false; because: string }
+
 // What an import of the board's own files resolves to in a browser, by its specifier.
-const STAND_INS: ReadonlyMap<string, string> = new Map([
-	['node:util', 'run-board-web-style-text.ts'],
-	['node:tty', NODE_STAND_IN],
-	['buffer', NODE_STAND_IN],
-	['./run-board-sound-store', 'run-board-web-sound-store.ts'],
-	['./run-board-sound-player', 'run-board-web-sound-player.ts'],
+const STAND_INS: ReadonlyMap<string, StandIn> = new Map([
+	[
+		'node:util',
+		{ file: 'run-board-web-style-text.ts', stores: false, because: 'paints text; stores nothing' },
+	],
+	[
+		'node:tty',
+		{ file: 'run-board-web-node.ts', stores: false, because: 'answers the colour depth only' },
+	],
+	['./run-board-sound-store', { file: 'run-board-web-sound-store.ts', stores: true }],
+	[
+		'./run-board-sound-player',
+		{
+			file: 'run-board-web-sound-player.ts',
+			stores: false,
+			because: 'plays what the store holds, by the key the store names; never writes it',
+		},
+	],
 ])
 const NODE_PREFIX = 'node:'
-// The specifiers a stand-in may answer: Node's own, `buffer`, and the board's sound store and player.
+// The specifiers a stand-in may answer: Node's own, and the board's sound store and player.
 // esbuild compiles a plugin filter as a Go regexp, which rejects the `u` flag.
 // eslint-disable-next-line require-unicode-regexp
-const BOUNDARY = /^(node:|buffer$|\.\/run-board-sound-(store|player)$)/
+const BOUNDARY = /^(node:|\.\/run-board-sound-(store|player)$)/
 // The define the browser's sound store reads the sources' digest by (`run-board-web-sound-store.ts`):
 // the sound cache names a sound by it, and a browser cannot read the sources.
 const SOURCES_DIGEST_DEFINE = 'process.env.JOSH_SOUND_SOURCES'
@@ -49,18 +75,13 @@ type Resolved = { path: string } | { errors: Array<{ text: string }> } | undefin
 // What of an import the boundary reads.
 type Import = Pick<OnResolveArgs, 'importer' | 'path'>
 
-// Whether a stand-in answers this import: a board file's, or a dependency's `buffer`. A module outside
-// the board that imports Node is one the view must not reach, so it gets none.
-function is_stood_in(args: Import): boolean {
-	return args.importer.startsWith(BOARD_DIR) || !args.path.startsWith(NODE_PREFIX)
-}
-
 // A stand-in, the import left as it is for esbuild (a relative one no stand-in answers), or — for one
-// of Node's — the build's failure.
+// of Node's — the build's failure. Only a board file's import is stood in for: a module outside the
+// board that imports Node is one the view must not reach.
 function resolved(args: Import): Resolved {
-	const stand_in = is_stood_in(args) ? STAND_INS.get(args.path) : undefined
+	const stand_in = args.importer.startsWith(BOARD_DIR) ? STAND_INS.get(args.path) : undefined
 
-	if (stand_in !== undefined) return { path: path.join(BOARD_DIR, stand_in) }
+	if (stand_in !== undefined) return { path: path.join(BOARD_DIR, stand_in.file) }
 	if (!args.path.startsWith(NODE_PREFIX)) return undefined
 	const importer = path.relative(PACKAGE_DIR, args.importer)
 
@@ -76,6 +97,24 @@ function node_boundary(): Plugin {
 	}
 }
 
+// The sources the browser's stored sounds depend on, in a stable order: the terminal's, and the closure
+// of the stand-ins that decide what the browser stores. Composed here rather than in
+// `run-board-sound-sources.ts`, which hashes its own text: changing it would rename a terminal's sounds.
+function browser_sources(): Array<string> {
+	const stored = [...STAND_INS.values()]
+		.filter((stand_in) => stand_in.stores)
+		.map((stand_in) => path.join(BOARD_DIR, stand_in.file))
+	const files = new Set([...run_board_sound_sources.sources(), ...import_closure.closure(stored)])
+
+	return [...files].toSorted((left, right) => left.localeCompare(right))
+}
+
+// The digest the browser's stored sounds are named by; a terminal's leaves the stand-ins out, so its
+// stored sounds are kept.
+function sources_digest(): string {
+	return run_board_sound_sources.digest(browser_sources())
+}
+
 function unchanged(source: string): string {
 	return source
 }
@@ -89,15 +128,19 @@ function board_web_icons(out_directory: string): Array<Placed> {
 	}))
 }
 
-// The bundle's one file, its first-party sources recorded in `sources` as the commands' are.
-async function bundle_of(
+// What the bundle is built with, in memory, its files named under `out_directory` — required, as the
+// page and its worker are two entries. The third-party notices read the bundle's inputs under the same
+// options (`tools/license/notices-browser.ts`), so what they name is what is sent.
+function bundle_options(
 	out_directory: string,
-	sources: Map<string, Uint8Array>,
-): Promise<ReadonlyArray<OutputFile>> {
-	const { outputFiles: files } = await build({
+): BuildOptions & { plugins: Array<Plugin>; write: false } {
+	return {
 		absWorkingDir: PACKAGE_DIR,
-		entryPoints: [{ in: ENTRY, out: run_board_web_asset.BUNDLE_NAME }],
 		outdir: out_directory,
+		entryPoints: [
+			{ in: ENTRY, out: run_board_web_asset.BUNDLE_NAME },
+			{ in: WORKER_ENTRY, out: run_board_web_asset.WORKER_NAME },
+		],
 		bundle: true,
 		platform: 'browser',
 		format: 'iife',
@@ -105,9 +148,21 @@ async function bundle_of(
 		minify: true,
 		legalComments: 'none',
 		inject: [PROCESS_STAND_IN],
-		define: { [SOURCES_DIGEST_DEFINE]: JSON.stringify(run_board_sound_sources.digest()) },
+		define: { [SOURCES_DIGEST_DEFINE]: JSON.stringify(sources_digest()) },
 		write: false,
-		plugins: [node_boundary(), source_recorder(sources, unchanged)],
+		plugins: [node_boundary()],
+	}
+}
+
+// The bundle's one file, its first-party sources recorded in `sources` as the commands' are.
+async function bundle_of(
+	out_directory: string,
+	sources: Map<string, Uint8Array>,
+): Promise<ReadonlyArray<OutputFile>> {
+	const options = bundle_options(out_directory)
+	const { outputFiles: files } = await build({
+		...options,
+		plugins: [...options.plugins, source_recorder(sources, unchanged)],
 	})
 
 	return files
@@ -121,7 +176,15 @@ async function build_board_web(
 	return [...(await bundle_of(out_directory, sources)), ...board_web_icons(out_directory)]
 }
 
-// The boundary the bundle is built behind, for its own suite.
-const board_web_boundary = { BOARD_DIR, node_boundary, resolved }
+// The boundary the bundle is built behind, for its own suite, and the options it is built with.
+const board_web_boundary = {
+	BOARD_DIR,
+	STAND_INS,
+	browser_sources,
+	bundle_options,
+	node_boundary,
+	resolved,
+	sources_digest,
+}
 
 export { board_web_boundary, build_board_web }

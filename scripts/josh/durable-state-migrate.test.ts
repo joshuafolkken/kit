@@ -1,23 +1,21 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it } from 'vitest'
 import { durable_state_migrate } from './durable-state-migrate'
 
-// joshuafolkken/kit#4743: the records a run left in `/tmp` are copied into the durable directory once,
-// and a log the durable directory keeps forever is pruned once it has not been written for two weeks.
+// joshuafolkken/kit#4743: the records a run left in `/tmp` are copied into the durable directory once.
+// The age prune is `durable-state-prune.test.ts`.
 
 const TEST_PREFIX = 'josh-durable-state-migrate-test-'
 const LANE_STATE_PREFIX = 'josh-lane-state-'
-const PREFIXES = [LANE_STATE_PREFIX, 'josh-run-wake-log-']
-const INVESTIGATION_PREFIX = 'josh-investigation-record-'
+const PREFIXES = [LANE_STATE_PREFIX, 'josh-run-wake-log-', 'josh-run-handoff-ledger-']
 const LEGACY_TEXT = '{"state":"running"}'
 const DURABLE_TEXT = '{"state":"ended"}'
 const LANE_STATE_NAME = `${LANE_STATE_PREFIX}0123456789abcdef-4743.json`
 const SHIP_PID_NAME = 'josh-ship-pid-0123456789abcdef.json'
-const DAY_MS = 86_400_000
-const NOW_MS = Date.parse('2026-10-25T00:00:00Z')
-const STALE_DAYS = durable_state_migrate.LOG_RETENTION_DAYS + 1
+const WAKE_LOG_NAME = 'josh-run-wake-log-0123456789abcdef.log'
+const HANDOFF_LEDGER_NAME = 'josh-run-handoff-ledger-0123456789abcdef.tsv'
 
 const make_directory = temporary_directory('suite')
 const scratch = make_directory(TEST_PREFIX)
@@ -30,19 +28,11 @@ function directory_of(name: string): string {
 	return directory
 }
 
-function write_aged(target: string, age_days: number): string {
-	const seconds = (NOW_MS - age_days * DAY_MS) / 1000
-
-	writeFileSync(target, LEGACY_TEXT, { mode: 0o600 })
-	utimesSync(target, seconds, seconds)
-
-	return target
-}
-
 describe('durable_state_migrate.is_record_name', () => {
 	it.each([
 		[LANE_STATE_NAME, true],
-		['josh-run-wake-log-0123456789abcdef.log', true],
+		[WAKE_LOG_NAME, true],
+		[HANDOFF_LEDGER_NAME, true],
 		[`${LANE_STATE_NAME}.lock`, false],
 		[`${LANE_STATE_NAME}.123.tmp`, false],
 		['josh-run-wake-0123456789abcdef.json', false],
@@ -101,33 +91,5 @@ describe('durable_state_migrate.copy_once with names that are not records', () =
 
 		expect(existsSync(path.join(to, `${LANE_STATE_NAME}.lock`))).toBe(false)
 		expect(existsSync(path.join(to, SHIP_PID_NAME))).toBe(false)
-	})
-})
-
-describe('durable_state_migrate.prune_stale_logs', () => {
-	it('removes only a log older than the retention', () => {
-		const directory = directory_of('prune')
-		const stale_log = write_aged(path.join(directory, 'josh-run-wake-log-stale.log'), STALE_DAYS)
-		const fresh_log = write_aged(path.join(directory, 'josh-run-wake-log-fresh.log'), 1)
-		const stale_record = write_aged(path.join(directory, LANE_STATE_NAME), STALE_DAYS)
-
-		durable_state_migrate.prune_stale_logs(directory, PREFIXES, NOW_MS)
-
-		expect(existsSync(stale_log)).toBe(false)
-		expect(existsSync(fresh_log)).toBe(true)
-		expect(existsSync(stale_record)).toBe(true)
-	})
-
-	// joshuafolkken/kit#6153: an investigation record its issue's ship never removed does not live on.
-	it('removes an investigation note older than the retention and keeps a fresh one', () => {
-		const directory = directory_of('prune-note')
-		const prefixes = [...PREFIXES, INVESTIGATION_PREFIX]
-		const stale_note = write_aged(path.join(directory, `${INVESTIGATION_PREFIX}a-1.md`), STALE_DAYS)
-		const fresh_note = write_aged(path.join(directory, `${INVESTIGATION_PREFIX}a-2.md`), 1)
-
-		durable_state_migrate.prune_stale_logs(directory, prefixes, NOW_MS)
-
-		expect(existsSync(stale_note)).toBe(false)
-		expect(existsSync(fresh_note)).toBe(true)
 	})
 })

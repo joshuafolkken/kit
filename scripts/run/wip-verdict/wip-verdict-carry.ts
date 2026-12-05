@@ -1,7 +1,8 @@
 // joshuafolkken/kit#9236: a lane that took a wip branch in reuses that branch's gate and review verdicts
 // when its own committed tree is the recorded one. **No skip of its own**: on a match it writes the
-// records the existing "nothing changed" checks read, from this worktree's own tree. The interaction
-// review, E2E, CI and the attestation check read none of them. Anything but a match writes nothing.
+// records the existing "nothing changed" checks read, from this worktree's own tree — the interaction
+// review's `ri:` round among them where the verdict carries one (joshuafolkken/kit#9327). E2E, CI and the
+// attestation check read none of them. Anything but a match writes nothing.
 
 import { check_reuse } from '#scripts/gate/check-reuse'
 import { gate_tree } from '#scripts/gate/gate-tree'
@@ -9,6 +10,7 @@ import { error_text } from '#scripts/lib/error-message'
 import { review_attest } from '#scripts/review/review-attest'
 import { review_carried } from '#scripts/review/review-carried'
 import { review_checkout, type ReviewCheckout } from '#scripts/review/review-checkout'
+import { review_interaction } from '#scripts/review/review-interaction'
 import { review_record } from '#scripts/review/review-record'
 import { review_record_cli } from '#scripts/review/review-record-cli'
 import { review_reviewed_tree } from '#scripts/review/review-reviewed-tree'
@@ -160,30 +162,89 @@ async function write_carry(checkout: ReviewCheckout, match: Match): Promise<stri
 	return summary(match)
 }
 
-async function carried(issue: string, branch: string): Promise<string> {
+async function code_outcome(
+	checkout: ReviewCheckout,
+	issue: string,
+	match: Match,
+): Promise<string> {
+	const is_briefed = review_attest.read_pointer(checkout.root) !== undefined
+	const refusal = is_briefed
+		? await brief_refusal(checkout, issue, match.record)
+		: await record_review(issue, match.record)
+
+	return refusal === undefined ? await write_carry(checkout, match) : `not reused — ${refusal}`
+}
+
+function not_reused(error: unknown): string {
+	return `not reused — ${error_text.message_of(error)}`
+}
+
+// The code half fails on its own, so an interaction round already recorded keeps its line.
+async function guarded_code(
+	checkout: ReviewCheckout,
+	issue: string,
+	match: Match,
+): Promise<string> {
+	try {
+		return await code_outcome(checkout, issue, match)
+	} catch (error: unknown) {
+		return not_reused(error)
+	}
+}
+
+// **The interaction review's round rides the same match** (joshuafolkken/kit#9327), recorded as the
+// issue's `ri:` line only while the issue still lacks one. A `main` merge that moved the run tooling
+// changes what the pass read, so the lane runs it again. Recorded before the code round, whose
+// `review:record` would otherwise announce the pass as due.
+async function record_interaction(
+	issue: string,
+	tree: string,
+	findings: ReadonlyArray<string>,
+): Promise<string | undefined> {
+	if ((await review_interaction.status(Number(issue))) !== 'missing') return undefined
+
+	const code = await review_record_cli.run(
+		['--issue', issue, '--interaction', ...findings],
+		new Date(),
+	)
+
+	return code === SUCCESS
+		? `reused the interaction review of tree ${wip_verdict_record.short(tree)}`
+		: `interaction review not reused — ${REFUSED}`
+}
+
+async function interaction_outcome(issue: string, match: Match): Promise<string | undefined> {
+	const { interaction, tree } = match.record
+	if (interaction === undefined) return undefined
+	const moved = review_interaction.due_paths(match.crossing?.moved ?? [])
+
+	if (moved.length > 0) return `interaction review not reused — main moved ${moved.join(', ')}`
+
+	return await record_interaction(issue, tree, interaction.findings)
+}
+
+async function carried(issue: string, branch: string): Promise<ReadonlyArray<string>> {
 	const checkout = await review_checkout.read_checkout()
 
 	wip_verdict_resume.remember(checkout.branch, branch)
 
-	if (is_reviewed(checkout)) return VOUCHED
+	if (is_reviewed(checkout)) return [VOUCHED]
 
 	const found = await matched(branch)
 
-	if ('miss' in found) return `not reused — ${found.miss}`
+	if ('miss' in found) return [`not reused — ${found.miss}`]
 
-	const is_briefed = review_attest.read_pointer(checkout.root) !== undefined
-	const refusal = is_briefed
-		? await brief_refusal(checkout, issue, found.record)
-		: await record_review(issue, found.record)
+	const interaction = await interaction_outcome(issue, found)
+	const code = await guarded_code(checkout, issue, found)
 
-	return refusal === undefined ? await write_carry(checkout, found) : `not reused — ${refusal}`
+	return interaction === undefined ? [code] : [code, interaction]
 }
 
-async function outcome(issue: string, branch: string): Promise<string> {
+async function outcome(issue: string, branch: string): Promise<ReadonlyArray<string>> {
 	try {
 		return await carried(issue, branch)
 	} catch (error: unknown) {
-		return `not reused — ${error_text.message_of(error)}`
+		return [not_reused(error)]
 	}
 }
 
@@ -198,10 +259,11 @@ async function note(issue: string, line: string): Promise<void> {
 }
 
 async function carry(issue: string, branch: string): Promise<void> {
-	const line = `wip verdict: ${await outcome(issue, branch)}`
+	const outcomes = await outcome(issue, branch)
+	const lines = outcomes.map((text) => `wip verdict: ${text}`)
 
-	console.info(line)
-	await note(issue, line)
+	for (const line of lines) console.info(line)
+	await note(issue, lines.join('\n'))
 }
 
 const wip_verdict_carry = { carry }

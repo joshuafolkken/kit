@@ -1,4 +1,5 @@
 import { run_board_sound_palettes_rk800_voice } from './run-board-sound-palettes-rk800-voice'
+import type { Samples } from './run-board-sound-shape'
 import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 
 // The rk800 board's NOTICE sounds: the wall of orders breaking, sound by sound. Source: video
@@ -35,7 +36,7 @@ const LEVEL = {
 function noise(ms: number, seed: number, gain: (share: number) => number): Sound {
 	const flat: Sound = { peak: 1, layers: [[hiss(ms, ms * 8, seed)]] }
 
-	function samples(): Array<number> {
+	function samples(): Samples {
 		return sound_samples(flat).map((value, index, all) => value * gain(index / all.length))
 	}
 

@@ -77,18 +77,9 @@ const FAILED_TEST = `${OUTSIDE_TEST} > frame budget > reads the budget`
 const UNIT_LOG = `2026-10-27T10:00:00.0000000Z  FAIL  ${FAILED_TEST}\n`
 const CURL_ERROR = '2026-11-08T08:58:56.5220933Z curl: (22) The requested URL returned error:'
 const CURL_EXIT = '2026-11-08T08:59:02.6053812Z ##[error]Process completed with exit code 22.'
-const SONAR_FETCH_FAILED = `2026-11-23T12:26:40.7559275Z 12:26:40.755 ERROR Something went wrong while trying to get the pullrequest with key '8853': Illegal base64 character 2d\n`
 
 function curl_failed(status: number): string {
 	return `${CURL_ERROR} ${String(status)}\n${CURL_EXIT}\n`
-}
-
-function installer_failed(status: number): string {
-	return [
-		`${CURL_ERROR} ${String(status)}`,
-		'2026-11-08T11:54:13.0207669Z \u{1B}[0;31m[ERROR]\u{1B}[0m Failed to download from https://github.com/AikidoSec/safe-chain/releases/download/1.5.27/safe-chain-linuxstatic-x64',
-		'2026-11-08T11:54:13.0242832Z ##[error]Process completed with exit code 1.',
-	].join('\n')
 }
 
 const DETECT_E2E = job({ id: DETECT_E2E_ID, name: DETECT_E2E_NAME, conclusion: CANCELLED })
@@ -251,66 +242,15 @@ describe('rerun_failed_jobs — a job red only on tests outside the change', () 
 	})
 })
 
-// joshuafolkken/kit#6673: the runner timed out fetching `pnpm/setup` and no test ran, yet `followup`
-// stopped the lane on the red job; joshuafolkken/kit#6748: the same for a setup `curl` answered 504.
-const ARCHIVE = `'https://codeload.github.com/pnpm/setup/tar.gz/a0881977'`
-
-// A repository step that prints the same words is still a failure of the change, and a client error
-// is not one a rerun helps.
-const NOT_DOWNLOAD_FAILURES = [
-	[
-		'whose own step printed the download failure',
-		`2026-11-07T13:52:11.1370349Z Error: Failed to download archive ${ARCHIVE}\n`,
-	],
-	['whose curl got a client error', curl_failed(404)],
-	['whose installer got a client error', installer_failed(404)],
-	[
-		'whose own step exited with code one after a server error',
-		`${CURL_ERROR} 504\n${CURL_EXIT.replace('22.', '1.')}`,
-	],
-	[
-		'whose installer retried successfully before a test failed',
-		`${installer_failed(504).replace('exit code 1.', 'exit code 0.')}\n${UNIT_LOG}`,
-	],
-	[
-		'whose curl got through on a retry and a test of the change failed',
-		`${CURL_ERROR} 504\n${UNIT_LOG}`,
-	],
-	['whose Sonar quality gate failed', '12:26:40Z 12:26:40.755 ERROR QUALITY GATE STATUS: FAILED\n'],
-]
-
+// The download-log matching is tested in `followup-infra-log.test.ts`; here only that a match reruns.
 describe('rerun_failed_jobs — a job red because a download failed', () => {
-	it.each([
-		[
-			'the download timed out',
-			`2026-11-07T13:52:11.1370349Z ##[error]Failed to download archive ${ARCHIVE} after 3 attempts.\n`,
-		],
-		[
-			'the download could not be resolved',
-			'2026-11-07T13:46:37.4787283Z ##[error]Failed to resolve action download info.\n',
-		],
-		['a setup curl got a server error', curl_failed(504)],
-		['an installer reported a terminal server error', installer_failed(504)],
-		[
-			'the CodeQL bundle got a server error',
-			'2026-11-08T10:12:01.0000000Z ##[error]Unable to download and extract CodeQL CLI: Unexpected HTTP response: 504\n',
-		],
-		['the SonarCloud scanner could not fetch the pull request', SONAR_FETCH_FAILED],
-	])('reruns the run once when %s', async (_label, log) => {
+	it('reruns the run once when a setup curl got a server error', async () => {
 		answer_checks([as_check(failed_unit())])
-		answer_actions({ jobs: [failed_unit()], log })
+		answer_actions({ jobs: [failed_unit()], log: curl_failed(504) })
 
 		expect(await followup_job_rerun.rerun_failed_jobs(BRANCH_NAME)).toStrictEqual([UNIT_NAME])
 		expect(rerun_paths()).toStrictEqual([`${ACTIONS}runs/${String(RUN_ID)}/rerun-failed-jobs`])
 		expect(assess).not.toHaveBeenCalled()
-	})
-
-	it.each(NOT_DOWNLOAD_FAILURES)('does not rerun a job %s', async (_label, log) => {
-		read_changed.mockResolvedValue([OUTSIDE_TEST])
-		answer_checks([as_check(failed_unit())])
-		answer_actions({ jobs: [failed_unit()], log })
-
-		await expect_no_rerun()
 	})
 })
 

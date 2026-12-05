@@ -16,7 +16,9 @@ import { run_board_serve_icons } from './run-board-serve-icons'
 import { run_board_serve_link } from './run-board-serve-link'
 import { run_board_serve_splash } from './run-board-serve-splash'
 import { run_board_serve_stats } from './run-board-serve-stats'
+import { run_board_serve_xterm, type Xterm } from './run-board-serve-xterm'
 
+type XtermTags = Pick<Xterm, 'scripts' | 'style'>
 const STORE_KEY = 'josh-run-board'
 // The version of what a page keeps; content of another version is read as nothing kept.
 const STORE_VERSION = 1
@@ -42,7 +44,10 @@ const CALM_BACKGROUND = '#2b3038'
 const CALM_TEXT = '#b4bcc8'
 
 const BUNDLE_SLOT = '%BUNDLE%'
+const WORKER_SLOT = '%WORKER%'
 const HEAD_SLOT = '%HEAD%'
+const STYLE_SLOT = '%XTERM_STYLE%'
+const SCRIPTS_SLOT = '%XTERM_SCRIPTS%'
 
 const PAGE = `<!doctype html>
 <html lang="en">
@@ -51,7 +56,7 @@ const PAGE = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${run_board_serve_icons.NAME}</title>
 ${HEAD_SLOT}
-<link rel="stylesheet" href="/xterm.css">
+${STYLE_SLOT}
 <style>
 html, body { height: 100%; margin: 0; background: #000; overflow: hidden; }
 #board { height: 100%; height: 100dvh; overflow: hidden; }
@@ -72,9 +77,7 @@ ${run_board_serve_link.LINK_STYLE}
 ${run_board_serve_link.LINK_HTML}
 ${run_board_serve_controls.CONTROLS_HTML}
 ${run_board_serve_splash.SPLASH_HTML}
-<script src="/xterm.js"></script>
-<script src="/addon-fit.js"></script>
-<script src="/addon-webgl.js"></script>
+${SCRIPTS_SLOT}
 <script src="${BUNDLE_SLOT}"></script>
 <script>${run_board_serve_stats.STATS_SCRIPT}</script>
 <script>${run_board_serve_link.LINK_SCRIPT}</script>
@@ -163,9 +166,10 @@ function fit_viewport() {
 	refit()
 }
 
-// The board drawn here, once the splash is passed: the gesture that passes it lets the page sound,
-// and the board is asked for only then, so its opening is heard. The buttons' presses — the sound
-// switch, a theme, demo mode, the power — work it directly.
+// The board drawn here, once the splash is passed: the gesture that passes it lets the page sound, and
+// the board starts only then, so its opening is heard. Its socket opens and takes the rounds while the
+// splash still shows, so the click waits on no network. The buttons' presses — the sound switch, a
+// theme, demo mode, the power — work it directly.
 function attach_client() {
 	board_stats?.attach(terminal, client.send)
 	board_controls.attach({
@@ -181,7 +185,9 @@ function attach_client() {
 	if (window.visualViewport !== undefined && window.visualViewport !== null) {
 		visualViewport.addEventListener('resize', fit_viewport)
 	}
+	client.open(page_ports)
 	board_splash.wait(() => {
+		board_stats?.passed()
 		client.audio.unlock()
 		start_client()
 		terminal.focus()
@@ -207,28 +213,33 @@ function no_client() {
 	notice.hidden = false
 }
 
+// The page's terminal, storage, bar, links, buttons and stats, handed to the board.
+const page_ports = {
+	terminal,
+	socket_url: (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host,
+	store: { key: STORE_KEY, version: STORE_VERSION },
+	notice: show_notice,
+	stopped: (reason) => {
+		notice.classList.remove('calm')
+		notice.textContent = 'run:board stopped drawing here: ' + reason + ' — reload the page (details in the console)'
+		notice.hidden = false
+	},
+	open: (url) => board_links.open(url),
+	state: (message) => board_controls.state(message),
+	// The power button's quit, its ending played: the page anew, back at its splash.
+	reload: () => location.reload(),
+	stats: board_stats,
+	// The sound preparer's worker script (\`run-board-web-sound-prepare.ts\`); none where none is built.
+	worker_url: ${WORKER_SLOT},
+}
+
 if (client === undefined) no_client()
 else attach_client()
 
-// The board drawn here: the page's terminal, storage, bar, links, buttons and stats handed to it.
+// The board started, the terminal fitted to the window first.
 function start_client() {
 	fit.fit()
-	client.start({
-		terminal,
-		socket_url: (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host,
-		store: { key: STORE_KEY, version: STORE_VERSION },
-		notice: show_notice,
-		stopped: (reason) => {
-			notice.classList.remove('calm')
-			notice.textContent = 'run:board stopped drawing here: ' + reason + ' — reload the page (details in the console)'
-			notice.hidden = false
-		},
-		open: (url) => board_links.open(url),
-		state: (message) => board_controls.state(message),
-		// The power button's quit, its ending played: the page anew, back at its splash.
-		reload: () => location.reload(),
-		stats: board_stats,
-	})
+	client.start(page_ports)
 }
 </script>
 </body>
@@ -237,9 +248,23 @@ function start_client() {
 
 // joshuafolkken/kit#9182: the page, loading the board's browser bundle from `bundle_path` — a name that
 // carries a digest of the bundle, so a browser keeps it until it changes. joshuafolkken/kit#9349: its
-// `<head>` points at the manifest and icons `head` names (`run-board-serve-icons.ts`).
-function page_of(bundle_path: string, head: string): string {
-	return PAGE.replace(HEAD_SLOT, () => head).replace(BUNDLE_SLOT, () => bundle_path)
+// `<head>` points at the manifest and icons `head` names (`run-board-serve-icons.ts`). xterm.js's files
+// are loaded by the tags `xterm` carries, under their digests' names too (`run-board-serve-xterm.ts`).
+// The board starts its sound worker from `worker_path`, a digested name as well, by its first ask;
+// with none the page plays only the sounds its store holds.
+function page_of(
+	bundle_path: string,
+	head: string,
+	xterm: XtermTags = run_board_serve_xterm.NO_XTERM,
+	worker_path?: string,
+): string {
+	return PAGE.replace(HEAD_SLOT, () => head)
+		.replace(STYLE_SLOT, () => xterm.style)
+		.replace(SCRIPTS_SLOT, () => xterm.scripts)
+		.replace(BUNDLE_SLOT, () => bundle_path)
+		.replace(WORKER_SLOT, () =>
+			worker_path === undefined ? 'undefined' : JSON.stringify(worker_path),
+		)
 }
 
 const run_board_serve_page = { STORE_KEY, page_of }

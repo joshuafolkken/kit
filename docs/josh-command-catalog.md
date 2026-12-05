@@ -43,7 +43,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh test:related` · `josh tr` | `[files...]` | developer | processes | Run only the unit tests related to the changed files (full suite on fallback) |
 | `josh test:unit` · `josh tu` | `[filters...]` | developer | processes | Run unit tests with Vitest (without Vitest: a basic project runs its own test script, others skip; fails when Vitest has no tests) |
 | `josh usage:tee` | — | automation | files | Record account-wide Claude statusLine rate limits without printing output |
-| `josh worktree:seed` | — | automation | files | Copy the main checkout’s warm gate caches (`.eslintcache`, `.tsbuildinfo`, `.cspellcache`) into this linked worktree, so its first `josh gate` does not lint from cold (best-effort; a producer’s first step) |
+| `josh worktree:seed` | — | automation | files | Copy the main checkout’s warm gate caches (`.eslintcache`, `.tsbuildinfo`, `.cspellcache`) into this linked worktree, install its dependencies (`--frozen-lockfile`) and build `dist`, then print whether `run:board --serve` finds its bundle (best-effort; a producer’s first step) |
 
 ## Project
 
@@ -116,6 +116,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh latest:scope` | `[--record] [--json]` | automation | files | Say whether this run has to update dependencies, from when josh latest last finished (--record notes a run) |
 | `josh latest:update` · `josh lu` | — | developer | files, network | Update all dependencies to latest |
 | `josh lockfile:policy` · **kit only** | — | automation | network | Verify the lockfile against pnpm's supply-chain policy (minimumReleaseAge) when it or the policy moved from the merge-base |
+| `josh notices` · `josh nt` · **kit only** | `[--check]` | developer | files | Write THIRD-PARTY-NOTICES from the installed packages: every package installed with kit or beside it as a peer, with the license and notice files each ships |
 | `josh overrides` · `josh ov` | `[--save] [--diff <base>[...<head>]]` | developer | files | Check pnpm overrides for drift |
 | `josh reconcile-templates` · `josh rt` | — | maintainer | files | Record template source hashes (--check to verify drift) |
 | `josh ruleset:check` · `josh rc` | `[--apply]` | maintainer | network | Check that the default branch requires every status check kit's workflows report (--apply adds the missing ones) |
@@ -146,6 +147,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh backlog:plan` | `[issue...] [--only] [--waves] [--pending-publication] [--exclude <n>[,<n>...]]` | automation | network | Print the whole backlog as a plan: ready now, waiting on what, waiting on a person, out of scope |
 | `josh backlog:triage` | `--pass [--exclude <n>] \| --decide --defect yes\|no\|unknown --verification yes\|no\|unknown --every-run yes\|no\|unknown \| --apply <n> [--lane \| --solo --defect yes --verification yes --every-run yes] [--blocked-by <m> \| --unblock <m>] --reason <text> [--clear] \| --apply <n> --adopt <k> --reason <text> [--done <text>]` | automation | files, network | Run a parent triage pass, decide solo/lane from three conditions, or apply one issue's verdict |
 | `josh backlogrun` · `josh blr` | `[<n>...] [--only] [--max <n>] [--idle <minutes>] [--agent claude\|codex] \| --stop \| --restart` | developer | files, network, processes | Start a backlogrun in the background and show its board; with one already running, only show the board, or replace it when it is idle and the invocation differs; --stop stops it; --restart replaces its processes and keeps its record |
+| `josh board:bench` · `josh bbn` · **kit only** | `[--columns <n>] [--rows <n>] [--frames <n>] [--ticks <n>] [--switches <n>] [--theme <theme>]` | developer | processes | The board's frame budget on a stress board: CPU ms per frame kind and stage (median/max), bytes, and a sha256 of every frame's bytes |
 | `josh board:compare` · **kit only** | `<demo.mjs> --theme <theme> [--scene <n>] [--seed <n>] [--steps <n>] [--loose] [--columns <n>] [--rows <n>]` | automation | files, network, processes | Compare a theme demo and the replayed board cell by cell per beat; exit 1 at the first divergence |
 | `josh board:replay` | `[--theme wopr\|trace\|flux\|codec\|nixie\|skynet\|magi\|rk800\|isac\|ghost] [--icons emoji\|letters\|shapes] [--seed <n>] [--at <epoch ms>] [--ticks <n>] [--mute] [--columns <n>] [--rows <n>]` | automation | files, network | Replay the live board on a virtual clock, one JSON beat line per beat it writes; `--seed` is taken and ignored |
 | `josh cases` | `<path...>` | automation | files | Read changed paths and print the boundaries crossed and their mandatory abnormal cases: network \| process \| fs \| time \| state \| env \| none |
@@ -169,6 +171,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh epic:next` | `<epic>... [--repo <owner/repo>] [--lanes]` | automation | network | List an epic's runnable children, bundled per repository |
 | `josh eval` · `josh ev` · **kit only** | `[scenario...]` | maintainer | processes, network | Run the agent rule-compliance scenarios (real Claude sessions) |
 | `josh fanout` | `<unit-files> <unit-files> [<unit-files> …]` | automation | none | Say whether proposed implementation units are file-disjoint, so they may run in parallel |
+| `josh http:local` | `<url>` | automation | network | GET a URL on this machine (127.0.0.1, localhost, [::1]) and print its status and body; other hosts are refused |
 | `josh issue:ack` | `<issue>` | automation | network | Record that the run read a person's update to its issue, printing the update it acknowledges |
 | `josh issue:already-done` | `<issue> --evidence-file <path>` | automation | network, files | Exit an issue whose work is already merged: post the evidence, apply already-done, close it when a cited PR is merged or a cited commit is on main, release the hold |
 | `josh issue:body` | `<issue> --body-file <path>` | automation | network | Replace an issue's body with a file that passes issue:lint |
@@ -210,7 +213,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh lane:phases` · `josh lph` | `<issue>... \| --since <date> [--until <date>]` | maintainer | none | Print the lanes' median minutes and sample count by phase, across Issues or a date range |
 | `josh lane:plan` | `<issue> <path>... [--probe] [--single "<reason>"] [--estimate <json-file>] [--size-approval <json-file>] [--imports <path>...]` | automation | files, network | Record a lane child's planned files; yield its lane, naming file and holder, when an earlier-planned running lane declares or plans one; `--size-approval` bounds lines/files |
 | `josh lane:prune` | — | automation | files, git | Close every lane an interruption left without its work tree and every spent lane, then sweep unregistered leftovers under the lanes root |
-| `josh lane:resolve` · `josh lrv` | `<issue> [--record [<path>...]]` | developer | git, network, files | Merge the default branch into a lane's branch and print one verdict — resolved, conflict <paths>, or step-back 2 (overlapping hunks, merge aborted) / 3 (a resolution already recorded on the issue); --record posts that resolution comment once the lane is pushed |
+| `josh lane:resolve` · `josh lrv` | `<issue> [--record [<path>...]]` | developer | git, network, files | Merge the default branch into a lane's branch and print one verdict — resolved, conflict <paths>, or step-back 2 (overlapping hunks, merge aborted) / 3 (a resolution already recorded on the issue); --record posts that resolution comment once the lane is pushed. Run it in the lane's directory, on the lane's branch — a main checkout is refused |
 | `josh lane:restart` · `josh lrs` | `<issue>` | developer | files, git, processes, network | Stop a running lane child, stash its uncommitted work and re-dispatch its issue in a fresh session — not counted as an outage or a failure |
 | `josh lane:resume` · `josh lru` | `<issue> \| --all` | developer | processes | Let a paused lane child carry on from where it stopped (SIGCONT) |
 | `josh lane:sample` · `josh lsm` | `[--every <seconds>]` | maintainer | files | Record the machine load (load average, swap, free memory, working lanes) to the lane ledger — a backlogrun samples itself, this is for a reading outside one |
@@ -283,6 +286,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh time` · `josh tm` · **kit only** | `[options]` | maintainer | none | Report where a run's wall clock went: model wait, tool execution, human wait |
 | `josh time:density` · `josh tmd` · **kit only** | `[--lanes <n>] [--path <dir>]` | maintainer | none | Report tool calls per round trip across the recent lane sessions |
 | `josh tree:status` | — | automation | git, files | Bundle the working tree’s read-only pre-check: branch, status, stash list, run hold |
+| `josh tree:sweep` | — | automation | git, files | List the producer work trees under .claude/worktrees/agent-* that can go; --apply removes them |
 | `josh upstream:interrupt` | `<finder> <title> --repo <owner/repo> --body-file <path> [--blocks-finder]` | automation | git, network, notifications | Stop for a defect in another package in one call: stash, file the upstream issue, backlink it on the finder, send the confirmation |
 | `josh wait` | `[--pid <pid> \| --process <pattern> \| --file <path> \| --result <dir>]` | automation | processes, files | Wait until a pid or process ends or a file exists, or one ship:wait chunk (done \| pending) |
-| `josh wip:verdict` | `--record <name> --rounds <1\|2> [<finding>...]` | automation | files | Record a finished wip branch's gate and review verdicts for the run taking it in |
+| `josh wip:verdict` | `--record <name> --rounds <1\|2> [--interaction <n>=<disposition>...] [<finding>...]` | automation | files | Record a finished wip branch's gate and review verdicts for the run taking it in |

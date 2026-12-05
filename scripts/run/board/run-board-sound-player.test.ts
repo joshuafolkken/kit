@@ -1,7 +1,8 @@
-import { existsSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
+import { run_board_sound_cues } from './run-board-sound-cues'
 import {
 	run_board_sound_player,
 	type Playing,
@@ -368,10 +369,11 @@ describe('run_board_sound_player.start', () => {
 
 // joshuafolkken/kit#7951: the live board's cue port — the cue's cached WAV, played.
 describe('run_board_sound_player.play_cue', () => {
-	it('plays the cue’s WAV, written into the cache', () => {
+	it('plays the cue’s WAV the store holds', () => {
 		const test = harness()
 		const directory = create_directory(DIRECTORY_PREFIX)
 
+		run_board_sound_wav.cached_wav('launch', run_board_sound_cues.CUES.launch.notes, directory)
 		run_board_sound_player.play_cue('launch', 'darwin', test.ports, directory)
 
 		const [command, [file = ''] = []] = test.spawner.mock.calls[0] ?? []
@@ -382,14 +384,14 @@ describe('run_board_sound_player.play_cue', () => {
 		expect(existsSync(file)).toBe(true)
 	})
 
-	it('rings the bell when the WAV cannot be written', () => {
+	it('rings the bell, making nothing, where the store does not hold the cue', () => {
 		const test = harness()
-		const blocked = path.join(create_directory(DIRECTORY_PREFIX), 'file')
+		const directory = create_directory(DIRECTORY_PREFIX)
 
-		writeFileSync(blocked, '')
-		run_board_sound_player.play_cue('launch', 'darwin', test.ports, path.join(blocked, 'sounds'))
+		run_board_sound_player.play_cue('launch', 'darwin', test.ports, directory)
 
 		expect(test.spawner).not.toHaveBeenCalled()
 		expect(test.write).toHaveBeenCalledWith(run_board_sound_player.BEL)
+		expect(readdirSync(directory)).toStrictEqual([])
 	})
 })

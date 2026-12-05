@@ -2,7 +2,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { agent_diagnostics } from '#scripts/agent/agent-diagnostics'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
-import { NEEDS_HUMAN_MERGE_LABEL } from '#scripts/issue/issue-labels'
+import { NEEDS_DECISION_LABEL, NEEDS_HUMAN_MERGE_LABEL } from '#scripts/issue/issue-labels'
 import { agent_session_environment } from '#scripts/josh/agent-session-environment'
 import { detached_launch } from '#scripts/run/detached-launch'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
@@ -94,5 +94,26 @@ describe('lane_dispatch.dispatch_child — the park a dispatch takes off', () =>
 		expect(clear_label.mock.invocationCallOrder[0] ?? 0).toBeLessThan(
 			vi.mocked(detached_launch.launch).mock.invocationCallOrder[0] ?? 0,
 		)
+	})
+})
+
+// joshuafolkken/kit#9361: a relaunch left the parked issue's needs-decision on, so the new child read
+// as settled and its stop without a park went unreported.
+describe('lane_dispatch.dispatch_child — the needs-decision a claim takes off', () => {
+	it('takes needs-decision off once the in-progress claim applied (ac-46e67507)', async () => {
+		await lane_dispatch.dispatch_child(ISSUE)
+
+		expect(clear_label).toHaveBeenCalledWith(ISSUE, NEEDS_DECISION_LABEL)
+	})
+
+	it('leaves needs-decision on when the claim was refused (ac-46e67507)', async () => {
+		vi.mocked(git_gh_command.issue_apply_label).mockResolvedValue({
+			is_applied: false,
+			reason: 'gh: Not Found (HTTP 404)',
+		})
+
+		await lane_dispatch.dispatch_child(ISSUE)
+
+		expect(clear_label).not.toHaveBeenCalledWith(ISSUE, NEEDS_DECISION_LABEL)
 	})
 })

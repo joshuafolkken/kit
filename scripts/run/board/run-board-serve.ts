@@ -1,6 +1,4 @@
-import { readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
-import { createRequire } from 'node:module'
 import type { AddressInfo } from 'node:net'
 import type { VerifyClientCallbackAsync } from 'ws'
 import { run_board_serve_bundle, type Bundle } from './run-board-serve-bundle'
@@ -11,6 +9,7 @@ import type { ServeOptions } from './run-board-serve-option'
 import { run_board_serve_page } from './run-board-serve-page'
 import { run_board_serve_seat } from './run-board-serve-seat'
 import { run_board_serve_wire, type Wired } from './run-board-serve-wire'
+import { run_board_serve_xterm, type Xterm } from './run-board-serve-xterm'
 import type { BoardPorts } from './run-board-state'
 import type { Theme } from './run-board-theme-defs'
 
@@ -55,11 +54,6 @@ interface Handshake {
 	req: IncomingMessage
 }
 
-interface Asset {
-	module: string
-	type: string
-}
-
 interface Reply {
 	status: number
 	type: string
@@ -74,21 +68,12 @@ const NOT_FOUND = 404
 const FOREIGN_ORIGIN = 'josh run:board: a page from another site is not served\n'
 const HTML = 'text/html; charset=utf-8'
 const SCRIPT = 'text/javascript; charset=utf-8'
-const STYLE = 'text/css; charset=utf-8'
 const TEXT = 'text/plain; charset=utf-8'
 const PAGE_PATH = '/'
 const QUERY_START = '?'
 const MISSING: Reply = { status: NOT_FOUND, type: TEXT, body: 'not found\n' }
-// xterm.js as its packages ship it, read where this install keeps them.
-const ASSETS: ReadonlyMap<string, Asset> = new Map([
-	['/xterm.js', { module: '@xterm/xterm/lib/xterm.js', type: SCRIPT }],
-	['/xterm.css', { module: '@xterm/xterm/css/xterm.css', type: STYLE }],
-	['/addon-fit.js', { module: '@xterm/addon-fit/lib/addon-fit.js', type: SCRIPT }],
-	['/addon-webgl.js', { module: '@xterm/addon-webgl/lib/addon-webgl.js', type: SCRIPT }],
-])
 const NOT_KEPT = 'no-store'
 const KEPT = 'public, max-age=31536000, immutable'
-const REQUIRE = createRequire(import.meta.url)
 const UNBOUND_NOTICE = 'josh run:board: cannot serve on'
 // The colors xterm.js draws, whatever terminal the server was started from — or none: the board's
 // text is colored by what stdout answers (`run-board-paint.ts`).
@@ -107,43 +92,48 @@ const DEFLATE = {
 	clientNoContextTakeover: true,
 }
 
-// A file this install does not have answers as a path nothing is served on.
-async function asset_reply(asset: Asset): Promise<Reply> {
-	try {
-		return { status: OK, type: asset.type, body: await readFile(REQUIRE.resolve(asset.module)) }
-	} catch {
-		return MISSING
-	}
-}
-
 const NO_ICONS = run_board_serve_icons.icons_of([])
+const { NO_XTERM } = run_board_serve_xterm
 
-// The page, the board's browser bundle and the icons, set as the server starts
-// (`run-board-serve-bundle.ts`, `run-board-serve-icons.ts`).
-const SERVED: { page: string; bundle: Bundle | undefined; icons: Icons } = {
-	page: run_board_serve_page.page_of(run_board_serve_bundle.NO_BUNDLE, NO_ICONS.head),
+// The page, the board's browser bundle, the icons and xterm.js's files, set as the server starts
+// (`run-board-serve-bundle.ts`, `run-board-serve-icons.ts`, `run-board-serve-xterm.ts`).
+const SERVED: {
+	page: string
+	bundle: Bundle | undefined
+	worker: Bundle | undefined
+	icons: Icons
+	xterm: Xterm
+} = {
+	page: run_board_serve_page.page_of(run_board_serve_bundle.NO_BUNDLE, NO_ICONS.head, NO_XTERM),
 	bundle: undefined,
+	worker: undefined,
 	icons: NO_ICONS,
+	xterm: NO_XTERM,
 }
 
-// The bundle and the icons read from `directories`, and the page that loads them.
+// The bundle, its sound worker and the icons read from `directories`, xterm.js's files from this
+// install, and the page that loads them.
 async function bundled(directories?: ReadonlyArray<URL>): Promise<void> {
 	const bundle = await run_board_serve_bundle.bundle_of(directories)
+	const worker = await run_board_serve_bundle.worker_of(directories)
 	const icons = await run_board_serve_icons.served_of(
 		async (file) => await run_board_serve_bundle.built_of(file, directories),
 	)
+	const xterm = await run_board_serve_xterm.served_of()
 	const bundle_path = bundle?.path ?? run_board_serve_bundle.NO_BUNDLE
 
 	Object.assign(SERVED, {
 		bundle,
+		worker,
 		icons,
-		page: run_board_serve_page.page_of(bundle_path, icons.head),
+		xterm,
+		page: run_board_serve_page.page_of(bundle_path, icons.head, xterm, worker?.path),
 	})
 }
 
-// An icon, the manifest or the favicon; one under its digest's name is kept.
-function icon_reply(path: string): Reply | undefined {
-	const route = SERVED.icons.routes.get(path)
+// An icon, the manifest, the favicon or one of xterm.js's files; one under its digest's name is kept.
+function route_reply(path: string): Reply | undefined {
+	const route = SERVED.icons.routes.get(path) ?? SERVED.xterm.routes.get(path)
 
 	if (route === undefined) return undefined
 
@@ -152,23 +142,19 @@ function icon_reply(path: string): Reply | undefined {
 	return { status: OK, type: route.type, body: route.body, cache }
 }
 
-// The page, the bundle under its digest's name, or an icon; none for any other path.
+// The page, the bundle or its sound worker under its digest's name, an icon or one of xterm.js's
+// files; none for any other path.
 function own_reply(path: string): Reply | undefined {
 	if (path === PAGE_PATH) return { status: OK, type: HTML, body: SERVED.page }
-	const { bundle } = SERVED
+	const script = [SERVED.bundle, SERVED.worker].find((each) => each?.path === path)
 
-	if (bundle?.path === path) return { status: OK, type: SCRIPT, body: bundle.body, cache: KEPT }
+	if (script !== undefined) return { status: OK, type: SCRIPT, body: script.body, cache: KEPT }
 
-	return icon_reply(path)
+	return route_reply(path)
 }
 
-async function reply_to(path: string): Promise<Reply> {
-	const own = own_reply(path)
-
-	if (own !== undefined) return own
-	const asset = ASSETS.get(path)
-
-	return asset === undefined ? MISSING : await asset_reply(asset)
+function reply_to(path: string): Reply {
+	return own_reply(path) ?? MISSING
 }
 
 // A request whose `Host` the server does not answer to is refused before any path is read.
@@ -178,7 +164,7 @@ async function request_reply(request: IncomingMessage, allowed: Allowed): Promis
 	if (refusal !== undefined) return { status: FORBIDDEN, type: TEXT, body: refusal }
 	const [path = PAGE_PATH] = (request.url ?? PAGE_PATH).split(QUERY_START)
 
-	return await reply_to(path)
+	return reply_to(path)
 }
 
 async function respond(

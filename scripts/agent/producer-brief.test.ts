@@ -172,6 +172,9 @@ describe('producer_brief.run — the depth of the finish', () => {
 		)
 		expect(printed()).toContain('state the totals line and the reason in the finish report')
 		expect(printed()).toContain('`pnpm josh wip:verdict --record`')
+		expect(printed()).toContain(
+			"the interaction review's, where the change touches the run tooling",
+		)
 		expect(printed()).toContain('Leave the run only take-in, PR and merge')
 		expect(printed()).not.toContain('unverified')
 	})

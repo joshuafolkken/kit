@@ -220,6 +220,26 @@ describe('no-filing production authority — a checkpoint commit', () => {
 	})
 })
 
+// joshuafolkken/kit#9382: the refusal names the missing grant and the way through.
+const GRANT_MISSING = 'has no no-filing phrase'
+
+describe('no-filing production authority — the refusal names the missing grant', () => {
+	it('names the missing grant when only the grant is missing', () => {
+		const refusal = shell_at({ transcript_path: under(PLAIN), command: CHECKPOINT })
+
+		expect(refusal).toContain(REFUSED)
+		expect(refusal).toContain(GRANT_MISSING)
+		expect(refusal).toContain('「このセッションは起票せずに」')
+		expect(refusal).toContain('dispatched again')
+	})
+
+	it('does not name the grant when the call is outside a worktree', () => {
+		const refusal = shell_at({ transcript_path: asked(), cwd: ROOT, command: CHECKPOINT })
+
+		expect(refusal).not.toContain(GRANT_MISSING)
+	})
+})
+
 // joshuafolkken/kit#9195: a granted producer installs its worktree's locked dependencies.
 const DEPENDENCY_CHANGE = '`install`, a dependency change'
 const ADD_OTHER = 'pnpm add zod'

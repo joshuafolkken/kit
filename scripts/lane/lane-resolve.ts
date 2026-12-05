@@ -93,7 +93,10 @@ async function wrong_branch(issue: string): Promise<ResolveOutcome | undefined> 
 
 	if (branch === expected) return undefined
 
-	return { kind: 'refused', message: `lane:resolve runs on ${expected}, not ${branch}` }
+	return {
+		kind: 'refused',
+		message: `lane:resolve runs on ${expected}, not ${branch} — run it in the lane's directory`,
+	}
 }
 
 async function judge(issue: string): Promise<ResolveOutcome> {

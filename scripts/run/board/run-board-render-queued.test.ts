@@ -110,6 +110,30 @@ describe('run_board_render.render an empty queue', () => {
 	})
 })
 
+// An open section with nothing under its heading is spaced as a folded one: a run of such heads
+// stands as one block, while a section with rows keeps its blank.
+const OPEN_EMPTY_QUEUED = '▾ ⌛ queued 0 '
+
+// The line `offset` lines under the empty open queue heading.
+function under_queue(lines: ReadonlyArray<string>, offset: number): string | undefined {
+	return lines[lines.findIndex((line) => line.startsWith(OPEN_EMPTY_QUEUED)) + offset]
+}
+
+describe('run_board_render.render an empty open queue', () => {
+	it('draws a folded heading right under it with no blank', () => {
+		const lines = frame(new Set(['waiting']))
+
+		expect(under_queue(lines, 1)).toMatch(/^▸ 🎀 waiting ─+ 1 ─+$/u)
+	})
+
+	it('keeps the blank before an open section with rows under it', () => {
+		const lines = frame(new Set())
+
+		expect(under_queue(lines, 1)).toBe('')
+		expect(under_queue(lines, 2)).toMatch(/^▾ 🎀 waiting 1 ─+$/u)
+	})
+})
+
 // joshuafolkken/kit#8115: a themed board keys a queued epic's 📁 line by the epic's number, after its
 // indent, so the line types as it appears and the indent is drawn whole.
 const EPIC_LAYOUT = {

@@ -1,8 +1,8 @@
 import { stripVTControlCharacters } from 'node:util'
-import { CacheableMemory } from '@cacheable/memory'
 import { run_board_icons, type Icons } from './run-board-icons'
 import { run_board_label_pair } from './run-board-label-pair'
 import { run_board_labels, type Paint } from './run-board-labels'
+import { run_board_line_memo, type LineMemo } from './run-board-line-memo'
 import { run_board_option, type OptionSpec } from './run-board-option'
 import type { BoardPorts } from './run-board-state'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
@@ -45,13 +45,13 @@ const COLOR_INPUTS = [
 interface Memo {
 	inputs: string | undefined
 	open: string
-	lines: CacheableMemory
+	lines: LineMemo
 }
 
 const memo: Memo = {
 	inputs: undefined,
 	open: '',
-	lines: new CacheableMemory({ lruSize: LINE_LIMIT, useClone: false }),
+	lines: run_board_line_memo.line_memo(LINE_LIMIT),
 }
 
 interface ThemeChoice {
@@ -130,7 +130,7 @@ function restyled_line(open: string, look: Look, line: string): string {
 // joshuafolkken/kit#8207: a line drawn before is taken from the cache — most lines of a redraw, and of
 // a spinner's write, are the ones the write before drew. The cache is cleared with the look.
 function remembered(open: string, look: Look, line: string): string {
-	const kept = memo.lines.get<string>(line)
+	const kept = memo.lines.get(line)
 
 	if (kept !== undefined) return kept
 	const drawn = restyled_line(open, look, line)
@@ -187,7 +187,7 @@ function restyle(theme: Theme | undefined, frame: string, icons?: Icons): string
 
 // The lines the cache holds, never past `LINE_LIMIT`.
 function kept_lines(): number {
-	return memo.lines.size
+	return memo.lines.size()
 }
 
 // Ports whose every write is put through the theme and the ports' icons, named so the header draws

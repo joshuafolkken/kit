@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { run_board_sound_shape } from './run-board-sound-shape'
+import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_voice, type Bed, type Pulse, type Sound } from './run-board-sound-voice'
 
 // joshuafolkken/kit#8917: a theme's voices as data — a sound's layers summed, a bed's pulses and drone
@@ -7,7 +7,7 @@ import { run_board_sound_voice, type Bed, type Pulse, type Sound } from './run-b
 
 const { add_into, bed_samples, beep, hiss, rest, sample_at, sinking, sound_samples } =
 	run_board_sound_voice
-const { SAMPLE_RATE, silence, tone } = run_board_sound_shape
+const { SAMPLE_RATE, loudest, silence, tone } = run_board_sound_shape
 const MS_PER_SECOND = 1000
 const HZ = 440
 const TO_HZ = 880
@@ -20,17 +20,17 @@ const HALF = 0.5
 const PULSE_DECAY = 0.6
 const PULSE: Pulse = { wave: 'sine', hz: HZ, to_hz: TO_HZ, ms: 20, every_ms: 100, to_every_ms: 50 }
 
-function ms_of(samples: ReadonlyArray<number>): number {
+function ms_of(samples: ArrayLike<number>): number {
 	return (samples.length * MS_PER_SECOND) / SAMPLE_RATE
 }
 
 // A theme's own bed samples: full on for `ms`.
-function ones(ms: number): Array<number> {
-	return Array.from({ length: sample_at(ms) }, () => 1)
+function ones(ms: number): Samples {
+	return new Float64Array(sample_at(ms)).fill(1)
 }
 
 // The indices at which two sample runs part, by `!==` so a -0 matches a 0; a length gap parts too.
-function parted(actual: ReadonlyArray<number>, expected: ReadonlyArray<number>): Array<number> {
+function parted(actual: ArrayLike<number>, expected: ArrayLike<number>): Array<number> {
 	const length = Math.max(actual.length, expected.length)
 
 	return Array.from({ length }, (_, index) => index).filter(
@@ -40,11 +40,38 @@ function parted(actual: ReadonlyArray<number>, expected: ReadonlyArray<number>):
 
 describe('run_board_sound_voice.add_into', () => {
 	it('adds a part from its start at its gain, cut at the end', () => {
-		const out = [1, 1, 1]
+		const out = Float64Array.of(1, 1, 1)
 
-		add_into(out, [1, 1, 1], 1, HALF)
+		add_into(out, Float64Array.of(1, 1, 1), 1, { gain: HALF, peak: 1, top: 1 })
 
-		expect(out).toStrictEqual([1, 1 + HALF, 1 + HALF])
+		expect(out).toStrictEqual(Float64Array.of(1, 1 + HALF, 1 + HALF))
+	})
+
+	it('scales a part so its loudest is the peak, then adds it at its gain, as the two steps did', () => {
+		const part = Float64Array.of(0.1, -0.4, 0.25)
+		const level = { gain: HALF, peak: PEAK, top: loudest(part) }
+		const out = Float64Array.of(1, 1, 1, 1)
+		const scaled = part.map((value) => (value * level.peak) / level.top)
+		const expected = Float64Array.of(1, 1, 1, 1)
+
+		for (const [index, value] of scaled.entries()) {
+			expected[index + 1] = (expected[index + 1] ?? 0) + value * level.gain
+		}
+
+		add_into(out, part, 1, level)
+
+		expect(out).toStrictEqual(expected)
+	})
+
+	it('takes only Samples, not a plain number array', () => {
+		const out = Float64Array.of(0)
+
+		// @ts-expect-error -- a plain number array is not Samples
+		add_into([0], out, 0)
+		// @ts-expect-error -- a plain number array is not Samples
+		add_into(out, [0], 0)
+
+		expect(out).toStrictEqual(Float64Array.of(0))
 	})
 })
 
@@ -106,7 +133,7 @@ describe('run_board_sound_voice.kept', () => {
 
 	it('reads samples kept with a store’s reader only when a track first places them, then keeps them', () => {
 		const sound = sound_of(660)
-		const stored = [0.1, 0.2]
+		const stored = Float64Array.of(0.1, 0.2)
 		const read = vi.fn(() => stored)
 
 		run_board_sound_voice.kept(sound, read)
@@ -123,7 +150,7 @@ describe('run_board_sound_voice.kept', () => {
 
 		expect(run_board_sound_voice.is_kept(made)).toBe(false)
 		run_board_sound_voice.kept(made)
-		run_board_sound_voice.kept(read, () => [0])
+		run_board_sound_voice.kept(read, () => Float64Array.of(0))
 
 		expect(run_board_sound_voice.is_kept(made)).toBe(true)
 		expect(run_board_sound_voice.is_kept({ ...read, peak: 0.5 })).toBe(true)

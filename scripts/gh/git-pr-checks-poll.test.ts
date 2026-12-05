@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { git_gh_exec } from './git-gh-exec'
 import { check_runs_pages, status_pages } from './git-gh-pr-fixture'
 import { to_status_check_rollup } from './git-gh-pr-rollup'
 import {
@@ -18,7 +19,14 @@ import {
 	pending_rollup_snapshot,
 	SONAR_QUBE,
 } from './git-pr-checks-fixture'
+import { git_pr_checks_no_runs, NO_RUNS_GRACE_MS, NoRunsError } from './git-pr-checks-no-runs'
 import { parse_pr_state_snapshot, type PrStateSnapshot } from './git-pr-checks-parse'
+
+vi.mock(import('./git-gh-exec'), async (import_original) => {
+	const actual = await import_original()
+
+	return { ...actual, git_gh_exec: { ...actual.git_gh_exec, exec_gh_api: vi.fn() } }
+})
 
 // `wait_for_pr_success` driven by an injected fetcher, one describe per aspect of the poll loop. A
 // separate suite from `git-pr-checks.test.ts`, which is at its length limit.
@@ -348,5 +356,22 @@ describe('wait_for_pr_success — the evaluator seam', () => {
 		const snapshot = make_pr_snapshot()
 
 		await expect(wait_constant(snapshot)).resolves.toBe(snapshot)
+	})
+})
+
+// joshuafolkken/kit#9360: a head GitHub ran nothing for ends the wait by name, not by its budget, and
+// the stop is a verdict the read-failure retry does not swallow.
+describe('wait_for_pr_success — a head with no pull_request run', () => {
+	it('stops with NoRunsError before the attempts run out', async () => {
+		const runless = make_pr_snapshot({ rollup: [], merge_state_status: 'BLOCKED', head_sha: 'abc' })
+		let now = 0
+
+		vi.mocked(git_gh_exec.exec_gh_api).mockResolvedValue(JSON.stringify({ total_count: 0 }))
+		vi.spyOn(Date, 'now').mockImplementation(() => (now += NO_RUNS_GRACE_MS))
+		git_pr_checks_no_runs.forget_no_runs()
+		const fetcher = git_pr_checks_no_runs.guard_fetcher(async () => runless)
+
+		await expect(wait_on({ fetcher })).rejects.toThrow(NoRunsError)
+		vi.restoreAllMocks()
 	})
 })

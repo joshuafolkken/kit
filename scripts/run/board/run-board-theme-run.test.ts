@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { run_board_repaint } from './run-board-repaint'
+import { run_board_theme_held } from './run-board-theme-held'
 import type { ThemeTimeline } from './run-board-theme-host-types'
 import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
 import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
@@ -17,7 +18,6 @@ const {
 	play_part,
 	leave_demo,
 	next_tick_ms,
-	observe,
 	run_of,
 	settle,
 	take_keys,
@@ -25,6 +25,7 @@ const {
 	timeline_at,
 } = run_board_theme_run
 const { TICKING, ticking_run } = run_board_theme_layer_fixture
+const { observe } = run_board_theme_held
 const ORIGIN_MS = 3000
 
 function now_line(start_ms: number): TypingLine {
@@ -121,7 +122,9 @@ describe('run_board_theme_run ticks', () => {
 	})
 })
 
-describe('run_board_theme_run.observe', () => {
+// The board's events reach the run through `run_board_theme_held.observe`, which adds each as it
+// arrives where nothing waits.
+describe('run_board_theme_run.timeline_at and is_own_level — the board events observed', () => {
 	it('puts the board events on its timeline, demo mode playing its own instead', () => {
 		const run = ticking_run(ORIGIN_MS)
 

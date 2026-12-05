@@ -6,7 +6,6 @@ import type {
 	Cell,
 	Channel,
 	FinalCell,
-	FinalGrid,
 	Grid,
 	PartName,
 	Point,
@@ -18,6 +17,7 @@ import type {
 	ThemeState,
 	ThemeTimeline,
 } from './run-board-theme-host-types'
+import { run_board_theme_style_memo } from './run-board-theme-style-memo'
 
 // The theme host's frame (joshuafolkken/kit#8917), ported from the confirmed theme demo: the board
 // with the typed text laid in, named and cased for the theme, its spinner turning, drawn on by the
@@ -28,6 +28,9 @@ const { BOLD, DIM, ESC, bg, cell_at, code_points, fg, in_capitals, put, row_of, 
 const { TICK_MS, state_of } = run_board_theme_host_state
 const { plain_ending, plain_opening } = run_board_theme_host_parts
 const { settle_progress } = run_board_theme_host_settle
+const { kept } = run_board_theme_style_memo
+const roles_of = run_board_theme_style_memo.owned_of<string>()
+const STEPPED = run_board_theme_style_memo.memo_of<string>()
 
 // The spinner keeps kit's own ten-frame cycle and pace, mapping its frame onto the theme's glyphs.
 const SPINNER_MS = 80
@@ -205,7 +208,7 @@ function color_of(colors: ThemeColors, role: string): string {
 }
 
 // A role key's SGR: the theme's color for the role (its body color for an unknown one), dim or bold.
-function role_style(colors: ThemeColors, key: string): string {
+function role_style_of(colors: ThemeColors, key: string): string {
 	const [role = '', attribute] = key.split(':', KEY_PARTS)
 	const color = fg(color_of(colors, role))
 
@@ -214,34 +217,47 @@ function role_style(colors: ThemeColors, key: string): string {
 	return attribute === 'bold' ? `${color}${BOLD}` : color
 }
 
+// `role_style_of`, worked out once per theme's colors and key (`run-board-theme-style-memo.ts`).
+function role_style(colors: ThemeColors, key: string): string {
+	return kept(roles_of(colors), key, () => role_style_of(colors, key))
+}
+
 function step_value(value: string): string {
 	const level = Math.round(Number(value) / WASH_STEP) * WASH_STEP
 
 	return String(Math.min(COLOR_MAX, level))
 }
 
-// Each channel of 'r;g;b' rounded to the nearest step, capped at full.
+// Each channel of 'r;g;b' rounded to the nearest step, capped at full; worked out once per color.
 function stepped(color: string): string {
-	return color.replaceAll(/\d+/gu, (value) => step_value(value))
+	return kept(STEPPED, color, () => color.replaceAll(/\d+/gu, (value) => step_value(value)))
 }
 
-// A cell's painted style, and the theme's wash behind it where the style sets no background of its own.
-function final_cell(
-	theme: ThemeModule,
-	state: ThemeState,
-	at: Point,
-	[ch, style]: Cell,
-): FinalCell {
-	const painted = style.startsWith(ESC) ? style : role_style(theme.colors, style)
-
-	if (!theme.background || painted.includes('48;2;')) return [ch, painted, '']
-	const behind = theme.background(at.x, at.y, state.tick, state)
-
-	return [ch, painted, behind ? stepped(behind) : '']
+// A cell's painted style: an SGR the theme wrote, or its role's.
+function painted_of(theme: ThemeModule, style: string): string {
+	return style.startsWith(ESC) ? style : role_style(theme.colors, style)
 }
 
-function finalize(grid: Grid, theme: ThemeModule, state: ThemeState): FinalGrid {
-	return grid.map((row, y) => row.map((cell, x) => final_cell(theme, state, { x, y }, cell)))
+// Whether the theme washes behind a cell painted `painted`: it has a wash and the style sets no
+// background of its own.
+function is_washed(theme: ThemeModule, painted: string): boolean {
+	return theme.background !== undefined && !painted.includes('48;2;')
+}
+
+// The wash the theme asks for at `at`, as it gave it: '' for none.
+function wash_at(theme: ThemeModule, state: ThemeState, at: Point): string {
+	return theme.background?.(at.x, at.y, state.tick, state) ?? ''
+}
+
+// A wash as it is drawn: stepped, '' for none.
+function washed(wash: string): string {
+	return wash ? stepped(wash) : ''
+}
+
+// A frame as the theme drew it, its styles not yet finished, and the state it was drawn in.
+interface DrawnFrame {
+	grid: Grid
+	state: ThemeState
 }
 
 // The board as the theme draws it at `tick`, before an opening or ending and before styles finish.
@@ -250,7 +266,7 @@ function drawn(
 	api: ThemeApi,
 	timeline: ThemeTimeline,
 	tick: number,
-): { grid: Grid; state: ThemeState } {
+): DrawnFrame {
 	const state = state_of(api.layout, timeline, tick)
 	const grid = grid_of(api, state)
 
@@ -264,18 +280,6 @@ function drawn(
 	return { grid, state }
 }
 
-// A frame of `timeline` at `tick`: every cell as [character, painted SGR, background 'r;g;b' or ''].
-function frame_of(
-	theme: ThemeModule,
-	api: ThemeApi,
-	timeline: ThemeTimeline,
-	tick: number,
-): FinalGrid {
-	const { grid, state } = drawn(theme, api, timeline, tick)
-
-	return finalize(grid, theme, state)
-}
-
 // The opening or ending a theme plays: its own, or the host's plain one.
 function part_of(theme: ThemeModule, layout: ThemeLayout, name: PartName): ThemePart {
 	const own = theme[name]
@@ -285,13 +289,13 @@ function part_of(theme: ThemeModule, layout: ThemeLayout, name: PartName): Theme
 	return name === 'opening' ? plain_opening(theme.name, layout) : plain_ending(theme.name, layout)
 }
 
-// A frame of the theme's opening or ending at `tick`, drawn over its idle board.
-function part_frame_of(theme: ThemeModule, api: ThemeApi, name: PartName, tick: number): FinalGrid {
-	const { grid, state } = drawn(theme, api, IDLE, tick)
+// The theme's opening or ending at `tick`, drawn over its idle board, before styles finish.
+function part_drawn(theme: ThemeModule, api: ThemeApi, name: PartName, tick: number): DrawnFrame {
+	const frame = drawn(theme, api, IDLE, tick)
 
-	part_of(theme, api.layout, name).draw(grid, tick, state)
+	part_of(theme, api.layout, name).draw(frame.grid, tick, frame.state)
 
-	return finalize(grid, theme, state)
+	return frame
 }
 
 // A finished cell's whole SGR: its painted style, then its wash's background last, so a change of
@@ -302,15 +306,19 @@ function sgr_of([, painted, behind]: FinalCell): string {
 
 const run_board_theme_host_frame = {
 	blink_colons,
-	finalize,
-	frame_of,
+	drawn,
+	is_washed,
 	lay_spinner,
-	part_frame_of,
+	painted_of,
+	part_drawn,
 	part_of,
 	role_style,
 	sgr_of,
 	spinner_frame,
 	stepped,
+	wash_at,
+	washed,
 }
 
 export { run_board_theme_host_frame }
+export type { DrawnFrame }

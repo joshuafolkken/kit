@@ -2,9 +2,12 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { Worker } from 'node:worker_threads'
 import { COMMAND_MAP } from '#scripts/josh/josh-command-map'
 import { josh_in_process } from '#scripts/josh/josh-in-process'
 import { josh_logic } from '#scripts/josh/josh-logic'
+import { run_board_sound_prepare_thread } from '#scripts/run/board/run-board-sound-prepare-thread'
+import { run_board_sound_sources } from '#scripts/run/board/run-board-sound-sources'
 import { run_board_worker_entry } from '#scripts/run/board/run-board-worker-entry'
 import { cost_audit_read_pool } from '#tools/cost-audit/cost-audit-read-pool'
 import { temporary_directory } from '#tools/test/temporary-directory'
@@ -36,10 +39,57 @@ beforeAll(async () => {
 	await build_commands(out_directory)
 }, BUILD_TIMEOUT)
 
+// Every built JavaScript file's text.
+function built_texts(): Array<string> {
+	const bundles = readdirSync(out_directory).filter((name) => name.endsWith('.js'))
+
+	return bundles.map((name) => readFileSync(path.join(out_directory, name), 'utf8'))
+}
+
+// A static or dynamic import of `name` or a file of it, left for Node to resolve, as esbuild writes
+// one: a statement at a line's start, or an `import()` call — never a comment an inlined package carries.
+function bare_import(name: string): RegExp {
+	const specifier = `"${name}(?:/[^"]*)?"`
+
+	return new RegExp(
+		String.raw`^(?:import|export)\b[^\n]*from ?${specifier}|\bimport\(${specifier}\)`,
+		'mu',
+	)
+}
+
 function bundle_of(script: string): string {
 	const name = path.basename(josh_in_process.bundled_script_path(PACKAGE_DIR, script))
 
 	return path.join(out_directory, name)
+}
+
+const config_directory = temporary_directory()
+
+const SKYNET_ASK = { id: 'skynet', theme: 'skynet' }
+
+// The first move — a production's start, a digest mismatch, or its idle — the built preparer at
+// `bundle` tells, run as a thread on this code's sources digest over an empty store and given `asks`
+// as it starts (one theme by default); the thread is ended there.
+async function first_move(
+	bundle: string,
+	asks: ReadonlyArray<unknown> = [SKYNET_ASK],
+): Promise<unknown> {
+	const worker = new Worker(pathToFileURL(bundle), {
+		workerData: { digest: run_board_sound_sources.digest() },
+		env: { ...process.env, CLAUDE_CONFIG_DIR: config_directory('josh-built-preparer-') },
+	})
+
+	for (const ask of asks) worker.postMessage(ask)
+	const move = await new Promise<unknown>((resolve, reject) => {
+		worker.on('message', (value: Record<string, unknown>) => {
+			if ('event' in value || 'mismatch' in value || 'idle' in value) resolve(value)
+		})
+		worker.on('error', reject)
+	})
+
+	await worker.terminate()
+
+	return move
 }
 
 // Launched the way `dist/josh.js` launches it (`josh-in-process.ts`): `argv[1]` names the source
@@ -134,11 +184,53 @@ describe('the live board worker is pre-built', () => {
 		expect(result.status).toBe(0)
 	})
 
-	it('reads as bundled inside the build, and as source here', () => {
-		const bundles = readdirSync(out_directory).filter((name) => name.endsWith('.js'))
-		const texts = bundles.map((name) => readFileSync(path.join(out_directory, name), 'utf8'))
+	// The sound preparer's thread a consumer's board starts: a load failure there would only leave every
+	// showing silent.
+	it('builds the sound preparer beside the commands and loads it under plain node', () => {
+		const bundle = bundle_of(run_board_sound_prepare_thread.WORKER_SCRIPT)
+		const result = spawnSync('node', [bundle], { cwd: PACKAGE_DIR, encoding: 'utf8' })
 
-		expect(texts.some((text) => BUNDLED_READ.test(text))).toBe(false)
+		expect(existsSync(bundle)).toBe(true)
+		expect([result.status, result.stderr]).toStrictEqual([0, ''])
+	})
+
+	// A consumer's board uses its preparer only where both name sounds by one sources digest: the built
+	// thread, given the digest this code computes, starts its first production rather than a mismatch.
+	it('runs the built sound preparer as a thread on the board’s sources digest', async () => {
+		const first = await first_move(bundle_of(run_board_sound_prepare_thread.WORKER_SCRIPT))
+
+		expect(first).toMatchObject({ event: 'start' })
+	})
+
+	// No sweep: a thread asked nothing prepares nothing — its first move is its idle.
+	it('idles at once, preparing nothing, where the board asks nothing', async () => {
+		const first = await first_move(bundle_of(run_board_sound_prepare_thread.WORKER_SCRIPT), [])
+
+		expect(first).toMatchObject({ idle: true })
+	})
+
+	it('reads as bundled inside the build, and as source here', () => {
+		expect(built_texts().some((text) => BUNDLED_READ.test(text))).toBe(false)
 		expect(bundle_flag.is_bundled()).toBe(false)
+	})
+})
+
+// The light dependencies are inlined as the hooks' are (`build-hooks.ts` → `dependency_boundary`), so
+// a command's start loads no graph of theirs from node_modules; the heavy ones stay runtime imports.
+describe('the command bundles inline the light dependencies', () => {
+	it.each(['execa', 'zod', 'semver', 'js-yaml'])('imports no bare %s', (name) => {
+		const bare = bare_import(name)
+
+		expect(built_texts().filter((text) => bare.test(text))).toStrictEqual([])
+	})
+
+	it('keeps typescript a bare runtime import', () => {
+		const bare = bare_import('typescript')
+
+		expect(built_texts().some((text) => bare.test(text))).toBe(true)
+	})
+
+	it('leaves no dynamic require an inlined package cannot make in an ES module', () => {
+		expect(built_texts().filter((text) => text.includes('Dynamic require of'))).toStrictEqual([])
 	})
 })

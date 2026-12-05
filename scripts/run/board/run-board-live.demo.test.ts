@@ -1,3 +1,4 @@
+import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Cells } from './run-board-cells'
 import type { TerminalSize } from './run-board-fit'
@@ -9,7 +10,10 @@ import { run_board_labels } from './run-board-labels'
 import { run_board_live } from './run-board-live'
 import { run_board_paint } from './run-board-paint'
 import type { BoardPlayer } from './run-board-sound-desk'
+import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
+import { run_board_sound_preparer_fixture } from './run-board-sound-preparer-fixture'
 import { run_board_sound_typing } from './run-board-sound-typing'
+import { run_board_sound_wav } from './run-board-sound-wav'
 import type { BoardPorts } from './run-board-state'
 
 // Demo mode on a live board ends the frame on its own footer — the work picked and every key, the
@@ -252,8 +256,17 @@ function browser_timers(armed: Array<number>): Record<string, unknown> {
 	}
 }
 
-// A board that sounds: its trill and every event's sound handed to a player that records the files.
+const sounds_directory = temporary_directory()
+
+// A board that sounds: its trill and every event's sound handed to a player that records the files,
+// its preparer answering each ask. A live board renders nothing itself, so its own sound store already
+// holds wopr's teletype trill, as a preparer leaves it; a cold store left the trill silent.
 function sounded(started: Array<string>): Partial<BoardPorts> {
+	run_board_sound_preparer_fixture.answering()
+	vi.stubEnv('CLAUDE_CONFIG_DIR', sounds_directory('josh-demo-'))
+	run_board_sound_wav.withhold(() => false)
+	run_board_sound_typing.teletype_wav()
+
 	function start(file: string): void {
 		started.push(file)
 	}
@@ -273,19 +286,25 @@ function sounded(started: Array<string>): Partial<BoardPorts> {
 }
 
 // joshuafolkken/kit#9182: a browser's timer has no `unref`; a call of it in the typing's timer stopped
-// a served board's frame loop as the NOTICE and the ROW typed.
+// a served board's frame loop as the NOTICE and the ROW typed. The ROW waits for its preparer's answer
+// (`run-board-sound-wait.ts`), so a preparer answers here.
 describe('run_board_live.watch demo keys on a browser’s timers', () => {
+	afterEach(() => {
+		run_board_sound_prepare_book.reset()
+	})
+
 	it('keeps drawing through the NOTICE and the ROW, its timers plain numbers', async () => {
 		const armed: Array<number> = []
 		const started: Array<string> = []
-		const presses = ['/', '1', 'w', 'd', 'w', 'd']
+		// The ROW waits for its preparer's answer, so frames follow the `d` with nothing typed over it.
+		const presses = ['/', '1', 'w', 'd', '', '']
 		const timers = Object.entries(browser_timers(armed))
 
 		for (const [name, timer] of timers) vi.stubGlobal(name, timer)
 		const screens = await watched(presses, { extra: sounded(started) })
 
-		expect(screens.length).toBeGreaterThan(presses.length)
-		expect([has(screens[3], '[W] NOTICE'), has(screens[4], '[D] ROW')]).toStrictEqual([true, true])
+		expect(has(screens[3], '[W] NOTICE')).toBe(true)
+		expect(screens.slice(4).some((screen) => has(screen, '[D] ROW'))).toBe(true)
 		expect(armed).not.toHaveLength(0)
 		// The trill typed, so its stop timer was armed on the browser's timers.
 		expect(started.some((file) => file.includes(run_board_sound_typing.NAME))).toBe(true)

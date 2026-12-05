@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest'
+import { run_board_sound_prepare_ask } from './run-board-sound-prepare-ask'
+
+// A preparer's asks are told apart by their ids — a theme, one part at one length, one sound by its
+// key — and a message is taken as an ask only where it is well formed.
+
+const { ask_in, is_single, part_ask, sound_ask, theme_ask } = run_board_sound_prepare_ask
+const ROW = { kind: 'row', letters: 12, text: 'twelve words', key: '12-a' } as const
+
+describe('run_board_sound_prepare_ask — ids', () => {
+	it('names a theme, a part at a length and a sound by its key apart', () => {
+		const ids = [
+			theme_ask('rk800').id,
+			part_ask('rk800', ['opening', 3000]).id,
+			part_ask('rk800', ['opening', 3050]).id,
+			sound_ask('rk800', ROW).id,
+			sound_ask('wopr', ROW).id,
+		]
+
+		expect(new Set(ids).size).toBe(ids.length)
+		expect(sound_ask('rk800', { ...ROW, text: 'other words!' }).id).toBe(sound_ask('rk800', ROW).id)
+	})
+
+	it('tells a single sound an effect waits on from a theme', () => {
+		expect(
+			[theme_ask('magi'), part_ask('magi', ['ending', 900]), sound_ask('magi', ROW)].map((ask) =>
+				is_single(ask),
+			),
+		).toStrictEqual([false, true, true])
+	})
+})
+
+describe('run_board_sound_prepare_ask.ask_in — a message read as an ask', () => {
+	it('keeps a well-formed part or sound, drops a malformed one, and takes no message without an id', () => {
+		expect(ask_in(sound_ask('rk800', ROW))).toStrictEqual(sound_ask('rk800', ROW))
+		expect(
+			ask_in({ id: 'x', theme: 'rk800', part: ['middle', 1], sound: { kind: 'notice' } }),
+		).toStrictEqual({ id: 'x', theme: 'rk800' })
+		expect(ask_in({ theme: 'rk800' })).toBeUndefined()
+	})
+})

@@ -23,12 +23,16 @@ import { z } from 'zod'
 const DECLARE = 'このセッションは起票せずに'
 // `DECLARE` is the phrase the documents show; the same phrase with the particle `de-wa` in place of
 // `wa` declares too — on 2026-11-28 it recorded nothing and the producer was refused. No other
-// spelling is read.
-const DECLARED = /このセッション(?:は|では)起票せずに/u
+// spelling is read. The plain "do not file" ending declares too (joshuafolkken/kit#9382), but only
+// as a closed statement: followed by the end, a space or a stop, never by a word that turns it into a
+// question or a plan.
+const DECLARED = /このセッション(?:は|では)起票(?:せずに|しない(?=$|[\s。、，．,.!！]))/mu
 const END = '起票せずにモードを終了'
 // The progress rule while declared; `session-language-cli.ts` prints it in place of the board rule.
+// It carries the trigger and the pointer only: the report's buckets and line rules live once, in the
+// section it names.
 const PROGRESS_RULE =
-	"No-filing declared: for progress-only questions, report this session's own work per request (done, in progress or not started; branch and commit; running producers; handed-off runs with Issue number and stage), not the board unless the person explicitly asks for 「ボード」: then run `pnpm josh run:board --chat`; relay output verbatim in one code block."
+	'No-filing declared: for progress-only questions, report this session\'s own work in the buckets and identifiers of `prompts/collaboration-workflow/report-format.md` → "起票せずの進捗報告", not the board unless the person explicitly asks for 「ボード」: then run `pnpm josh run:board --chat`; relay output verbatim in one code block.'
 const RECORD_FILE = 'no-filing-declaration.json'
 
 // **The person approves a dependency by name** (joshuafolkken/kit#9217): a line of their own prompt

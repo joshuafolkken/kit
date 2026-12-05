@@ -9,6 +9,7 @@ import type {
 	Spot,
 	StyleAt,
 } from './run-board-theme-host-types'
+import { run_board_theme_style_memo } from './run-board-theme-style-memo'
 
 // The theme host's drawing helpers (joshuafolkken/kit#8917), ported from the confirmed theme demo. A
 // grid's rows are each as wide as the screen, so a write clips to its row: the demo's `W`.
@@ -23,6 +24,10 @@ const HALF = 2
 const LABEL_TRIM = 5
 const SIDES = 2
 const BLANK_CELL: Cell = [' ', 'body']
+const { kept } = run_board_theme_style_memo
+// The colors a theme mixes from: its palette's few dozen, bounded (`run-board-theme-style-memo.ts`).
+const MIXED_COLORS = 256
+const CHANNELS = run_board_theme_style_memo.memo_of<ReadonlyArray<number>>(MIXED_COLORS, false)
 
 function fg(color: string): string {
 	return `${ESC}38;2;${color}m`
@@ -44,10 +49,22 @@ function row_of(line: string, style: string, width: number): Array<Cell> {
 		.map((ch): Cell => [ch, style])
 }
 
+// The item at a share (`value`, 0 up to 1) of the list's length. An empty list and an index that
+// lands off the list (a negative fraction or `NaN`) throw apart, each naming the length and the
+// value; neither is rounded to a valid item nor answered with the first, so a caller's mistake
+// stays visible. A whole-number share, such as 1, wraps by the modulo as it always did.
 function pick<T>(list: ArrayLike<T>, value: number): T {
+	if (list.length === 0) {
+		throw new Error(`pick: the list is empty (length 0, value ${String(value)})`)
+	}
+
 	const item = list[Math.floor(value * list.length) % list.length]
 
-	if (item === undefined) throw new Error('pick: the list is empty')
+	if (item === undefined) {
+		const detail = `length ${String(list.length)}, value ${String(value)}`
+
+		throw new Error(`pick: the index is out of range (${detail})`)
+	}
 
 	return item
 }
@@ -200,14 +217,25 @@ function rect_frame(grid: Grid, corners: Corners, style: string): void {
 	}
 }
 
-// The color `share` of the way from `dark` to `bright`, both 'r;g;b'.
-function mixed(dark: string, bright: string, share: number): string {
-	const from = dark.split(';').map(Number)
-	const to = bright.split(';').map(Number)
+// A color 'r;g;b' as its channels, split once per color: a wash mixes from a few colors every cell.
+function channels(color: string): ReadonlyArray<number> {
+	return kept(CHANNELS, color, () => color.split(';').map(Number))
+}
 
-	return from
-		.map((value, index) => Math.round(value + ((to[index] ?? value) - value) * share))
-		.join(';')
+// The color `share` of the way from `dark` to `bright`, both 'r;g;b': each of `dark`'s channels moved
+// toward `bright`'s, joined by ';' as a list of them joins.
+function mixed(dark: string, bright: string, share: number): string {
+	const from = channels(dark)
+	const to = channels(bright)
+	let color = ''
+
+	for (const [index, value] of from.entries()) {
+		const channel = String(Math.round(value + ((to[index] ?? value) - value) * share))
+
+		color = index === 0 ? channel : `${color};${channel}`
+	}
+
+	return color
 }
 
 // A gauge of `total` cells, the first `lit` filled and the rest empty; `lit` is held to 0..total and a

@@ -119,14 +119,16 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// `run:board --serve` / `--host`, the board drawn in a browser (joshuafolkken/kit#9182), crossed the
 	// 40960 block again: the user approved raising the ceiling for its usage text.
 	// Main's page grew past 45056 through joshuafolkken/kit#9304, so #9300's sync met it over the ceiling;
-	// the recorded block is raised to the next multiple, the same value any lane would copy.
-	{ path: 'docs/josh-commands-board.md', bytes: 49_152 },
+	// the recorded block is raised to the next multiple, the same value any lane would copy. The board's
+	// sound preparer (design F) then stated the prune's size-cap bound and its staging-file pass there.
+	{ path: 'docs/josh-commands-board.md', bytes: 53_248 },
 	// The `concurrent lanes` table's core-wait columns (joshuafolkken/kit#7550) crossed the 32768 block.
 	// `josh lane:phases` (joshuafolkken/kit#8287) crossed the 36864 block.
 	{ path: 'docs/josh-commands-lane.md', bytes: 45_056 },
 	// `cost:audit`'s dated period and usage breakdown (joshuafolkken/kit#7042) crossed the 16384 block.
 	// `josh scratch:run` (joshuafolkken/kit#8263) crossed the 20480 block.
-	{ path: 'docs/josh-commands-session.md', bytes: 24_576 },
+	// `josh http:local` (joshuafolkken/kit#9425) crossed the 24576 block.
+	{ path: 'docs/josh-commands-session.md', bytes: 28_672 },
 	// `josh effect:audit` (joshuafolkken/kit#4958) and `issue:priority`'s usage section (joshuafolkken/kit#4960) crossed the 57344 block;
 	// `josh prose:stale` (joshuafolkken/kit#5287) crossed the 61440 block; `josh diff:summary`
 	// (joshuafolkken/kit#5547) crossed the 65536 block; solo evidence in `backlog:triage`
@@ -170,15 +172,20 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// #9300: the keyword-during-in-flight-work confirmation rule crossed the 20480 block; raised one
 	// block rather than compacting adjacent sentences (owner decision), whose loss it was meant to avoid.
 	// #9305: the no-filing procedure moved to no-filing.md, read when a no-filing request arrives.
-	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 16_384 },
+	// measured-figures took the paired speed comparison, the relayed-fact check and the remaining-time
+	// answer; raised one block (residency.md → "at-ceiling").
+	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 20_480 },
 	{ path: 'prompts/collaboration-workflow/proposal-request.md', bytes: 4096 },
-	{ path: 'prompts/collaboration-workflow/report-format.md', bytes: 12_288 },
+	// The no-filing progress report's format moved here from the hook's progress rule, which now points
+	// at it; the document sat at its ceiling, so raised one block (residency.md → "at-ceiling").
+	{ path: 'prompts/collaboration-workflow/report-format.md', bytes: 16_384 },
 	{ path: 'prompts/collaboration-workflow/residency.md', bytes: 8192 },
 	{ path: 'prompts/collaboration-workflow/rule-delivery.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/shell-body.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/turn-batching.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/upstream-interrupt.md', bytes: 8192 },
 	{ path: 'prompts/collaboration-workflow/wip-cap.md', bytes: 8192 },
+	{ path: 'prompts/performance.md', bytes: 4096 },
 	{ path: 'prompts/refactoring.md', bytes: 8192 },
 	{ path: 'prompts/review-rubric.md', bytes: 12_288 },
 	{ path: 'prompts/review.md', bytes: 12_288 },

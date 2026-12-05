@@ -247,6 +247,34 @@ describe('run_board_frame_loop.run — wakes on a redraw asked', () => {
 	})
 })
 
+describe('run_board_frame_loop.run — a redraw asked ends the sleep', () => {
+	// A key's redraw waits on no check: a sleep that would not end for the rest of the second ends as
+	// the redraw is asked, still or spinning, so the switch reaches the screen within a refresh.
+	it.each([true, false])(
+		'ends a long sleep at once when a redraw is asked (still: %s)',
+		async (is_still) => {
+			const fake = fake_of()
+			const repaint = repaint_of()
+			const ports: FramePorts = { ...fake.ports, sleep: async () => await new Promise(() => 0) }
+			const ran = run(
+				{
+					...run_of(is_still ? [] : [spinner()]),
+					is_still,
+					is_current: current_of(repaint),
+					asked: run_board_repaint.asked_of(repaint),
+				},
+				ports,
+				screen_of(),
+			)
+
+			fake.clock.now_ms += ASK_MS
+			request(repaint)
+
+			await expect(ran).resolves.toBeUndefined()
+		},
+	)
+})
+
 interface Moments {
 	spin: Array<number>
 	decor: Array<number>

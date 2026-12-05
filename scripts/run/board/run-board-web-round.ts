@@ -10,6 +10,10 @@ import { run_board_wire_relay, type Ear, type Follower } from './run-board-wire-
 // again — marks its own cue heard, so a cue decided before it is not sounded. A change whose count does
 // not follow the last says one was missed: `take` answers false, the page opens its socket again for a
 // whole round, and the board draws the last whole one meanwhile.
+//
+// The page takes its rounds while its splash still shows, so the board starts at the click with no wait
+// on the network. As the splash is passed (`seen`) the cue of the round in hand is marked heard, as a
+// hello's is: decided before the board was seen, it is not sounded.
 
 interface WebRoundState {
 	ear: Ear
@@ -21,6 +25,7 @@ interface WebRoundState {
 
 interface WebRound {
 	take: (message: Change | Hello) => boolean
+	seen: () => void
 	gather: BoardPorts['gather']
 }
 
@@ -50,6 +55,10 @@ function take(state: WebRoundState, message: Change | Hello): boolean {
 	return true
 }
 
+function seen(state: WebRoundState): void {
+	state.ear.heard = state.wire?.cue?.round ?? state.ear.heard
+}
+
 async function latest_of(state: WebRoundState): Promise<WireRound> {
 	if (state.wire !== undefined) return state.wire
 	await new Promise<void>((resolve) => {
@@ -73,6 +82,9 @@ function web_round_of(): WebRound {
 
 	return {
 		take: (message) => take(state, message),
+		seen: () => {
+			seen(state)
+		},
 		gather: async () => await gather(state),
 	}
 }

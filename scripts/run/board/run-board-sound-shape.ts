@@ -1,3 +1,4 @@
+import { run_board_sound_beat } from './run-board-sound-beat'
 import { run_board_sound_click } from './run-board-sound-click'
 import { run_board_sound_synth } from './run-board-sound-synth'
 import { run_board_sound_typing } from './run-board-sound-typing'
@@ -18,12 +19,17 @@ interface Tone {
 	decay_ms?: number
 }
 
+// A sound's samples in [-1, 1]: 64-bit floats, so every value is the number plain arithmetic gives,
+// held in one buffer rather than as an array of numbers (joshuafolkken/kit#9402). A plain array of
+// numbers is not one.
+type Samples = Float64Array
+
 // A voice to cache: its name, the key its samples vary by, the peak it is scaled to, and its samples.
 interface Voice {
 	name: string
 	key: string
 	peak: number
-	render: () => ReadonlyArray<number>
+	render: () => Samples
 }
 
 const SAMPLE_RATE = 48_000
@@ -51,14 +57,15 @@ function wave_value(wave: Wave, phase: number): number {
 // The edge fade's length in samples.
 const FADE_COUNT = count_of(FADE_MS)
 
-// `count` samples of silence, sized and filled at once: `Array.from` walks an array-like element by
-// element, a large share of a render.
-function silence_of(count: number): Array<number> {
-	// eslint-disable-next-line unicorn/no-new-array -- sized and filled at once, see above
-	return new Array<number>(count).fill(0)
+// `count` samples of silence. Every tone, burst and mix starts here: a beat of a long render
+// (`run-board-sound-beat.ts`).
+function silence_of(count: number): Samples {
+	run_board_sound_beat.beat()
+
+	return new Float64Array(count)
 }
 
-function silence(ms: number): Array<number> {
+function silence(ms: number): Samples {
 	return silence_of(count_of(ms))
 }
 
@@ -71,7 +78,7 @@ function gain_at(index: number, count: number, decay: number | undefined): numbe
 
 // A tone's samples; its phase runs on, so a glide sweeps without a jump. Plain loops over a sized
 // array: the samples are computed as they always were, without a callback per sample.
-function tone(spec: Tone): Array<number> {
+function tone(spec: Tone): Samples {
 	const count = count_of(spec.ms)
 	const to_hz = spec.to_hz ?? spec.hz
 	const decay = spec.decay_ms === undefined ? undefined : count_of(spec.decay_ms)
@@ -89,7 +96,7 @@ function tone(spec: Tone): Array<number> {
 }
 
 // A burst of noise `ms` long dying away by `decay_ms`, the same burst for the same `seed`.
-function noise(ms: number, decay_ms: number, seed: number): Array<number> {
+function noise(ms: number, decay_ms: number, seed: number): Samples {
 	const random = run_board_sound_click.seeded(seed)
 	const count = count_of(ms)
 	const decay = count_of(decay_ms)
@@ -103,7 +110,7 @@ function noise(ms: number, decay_ms: number, seed: number): Array<number> {
 }
 
 // Two parts sounding together, `weight` the share of the second.
-function mixed(first: Array<number>, second: Array<number>, weight: number): Array<number> {
+function mixed(first: Samples, second: Samples, weight: number): Samples {
 	const out = silence_of(Math.max(first.length, second.length))
 
 	for (let index = 0; index < out.length; index += 1) {
@@ -113,15 +120,35 @@ function mixed(first: Array<number>, second: Array<number>, weight: number): Arr
 	return out
 }
 
-// `part` cut or padded with silence to `ms`.
-function fitted(part: ReadonlyArray<number>, ms: number): Array<number> {
-	const count = count_of(ms)
+// The parts' total length in samples.
+function length_of(parts: ReadonlyArray<Samples>): number {
+	return parts.reduce((sum, part) => sum + part.length, 0)
+}
 
-	return Array.from({ length: count }, (_, index) => part[index] ?? 0)
+// The parts back to back, in one array.
+function joined(...parts: ReadonlyArray<Samples>): Samples {
+	const out = silence_of(length_of(parts))
+	let at = 0
+
+	for (const part of parts) {
+		out.set(part, at)
+		at += part.length
+	}
+
+	return out
+}
+
+// `part` cut or padded with silence to `ms`.
+function fitted(part: Samples, ms: number): Samples {
+	const out = new Float64Array(count_of(ms))
+
+	out.set(part.subarray(0, out.length))
+
+	return out
 }
 
 // The loudest sample's size; a loop's samples are too many to spread into `Math.max`.
-function loudest(samples: ReadonlyArray<number>): number {
+function loudest(samples: Samples): number {
 	let top = 0
 
 	for (const value of samples) top = Math.max(top, Math.abs(value))
@@ -131,7 +158,7 @@ function loudest(samples: ReadonlyArray<number>): number {
 
 // The samples scaled so their loudest reaches `peak` of full scale; `top` their loudest where the
 // caller has it already.
-function pcm(samples: ReadonlyArray<number>, peak: number, top = loudest(samples)): Int16Array {
+function pcm(samples: Samples, peak: number, top = loudest(samples)): Int16Array {
 	const scale = top === 0 ? 0 : (peak * run_board_sound_synth.FULL_SCALE) / top
 	const out = new Int16Array(samples.length)
 
@@ -156,15 +183,18 @@ function voice_wav(voice: Voice, directory?: string): string | undefined {
 }
 
 // A typing loop: `part` once a letter.
-function looped(part: ReadonlyArray<number>, letter_ms: number): Array<number> {
+function looped(part: Samples, letter_ms: number): Samples {
 	const unit = fitted(part, letter_ms)
+	const out = new Float64Array(unit.length * LOOP_LETTERS)
 
-	return Array.from({ length: LOOP_LETTERS }, () => unit).flat()
+	for (let letter = 0; letter < LOOP_LETTERS; letter += 1) out.set(unit, letter * unit.length)
+
+	return out
 }
 
 // A theme's typing WAV: its `part` once a letter at `letter_ms`.
 function typing_wav(
-	voice: Omit<Voice, 'key' | 'render'> & { part: () => ReadonlyArray<number> },
+	voice: Omit<Voice, 'key' | 'render'> & { part: () => Samples },
 	letter_ms: number,
 	directory?: string,
 ): string | undefined {
@@ -179,7 +209,10 @@ function typing_wav(
 const run_board_sound_shape = {
 	SAMPLE_RATE,
 	fitted,
+	joined,
+	length_of,
 	looped,
+	loudest,
 	typing_wav,
 	mixed,
 	noise,
@@ -191,4 +224,4 @@ const run_board_sound_shape = {
 }
 
 export { run_board_sound_shape }
-export type { Tone, Voice }
+export type { Samples, Tone, Voice }

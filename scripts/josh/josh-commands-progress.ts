@@ -192,7 +192,22 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: ['--timing'],
 					description:
-						"on a live board, adds each kind of draw's max and median, then its main-thread stalls of 200 ms or more: their count, and the longest ten each with its length, the loop's stage that held it (`redraw` or `turn`), the GC within it and when it began (`at`, ms from the screen taken; `run-board-stall.ts`).",
+						"on a live board, adds each kind of draw's max and median, then its main-thread stalls of 200 ms or more: their count, and the longest ten each with its length, the loop's stage that held it (`redraw` or `turn`), the thread's CPU time within it (`cpu`), the GC within it and when it began (`at`, ms from the screen taken; `run-board-stall.ts`).",
+				},
+				{
+					names: ['--timing'],
+					description:
+						'on a live board, `tick cpu` and `turn cpu` are the thread CPU time of a second’s redraw and of a frame between: max and median. A draw far above its CPU time waited on a loaded machine; one near it is the board’s own work.',
+				},
+				{
+					names: ['--timing'],
+					description:
+						"on a live board, `sound preparer <k>: modules loaded in` is the k-th sound thread's load (time from its start, its CPU), `sound prepared: <ask>` each ask's renders, CPU and time there, and `sound preparer <k> closed` the k-th thread's close.",
+				},
+				{
+					names: ['--timing'],
+					description:
+						'on a live board, `switch → frame` is each theme switch’s time to the end of its first frame: max and median, then the longest five (`switch N`) with the theme, the wait before that frame, its compose and the CPU time (`run-board-switch-mark.ts`). The worker’s start rows print on a board that left after its first frame too.',
 				},
 				{
 					names: ['--timing'],
@@ -309,6 +324,26 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 			examples: [
 				{ arguments: `<demo.mjs> ${FLUX_THEME}`, note: 'cell by cell' },
 				{ arguments: `<demo.mjs> ${TRACE_THEME} --loose`, note: 'glyph and color sets' },
+			],
+		},
+	},
+	'board:bench': {
+		script: 'tools/board/board-bench-cli.ts',
+		description:
+			"The board's frame budget on a stress board: CPU ms per frame kind and stage (median/max), bytes, and a sha256 of every frame's bytes",
+		category: 'AI tools',
+		reference: [
+			'[--columns <n>] [--rows <n>] [--frames <n>] [--ticks <n>] [--switches <n>] [--theme <theme>]',
+			'developer',
+			['processes'],
+		],
+		is_read_only: true,
+		// Kit-only: it draws on the stress boards of kit's own test fixtures, under the undistributed `tools/`.
+		is_kit_only: true,
+		usage: {
+			examples: [
+				{ arguments: '', note: 'every theme on the live 200×50 board' },
+				{ arguments: '--theme wopr --columns 80 --rows 24', note: 'one theme, a small pane' },
 			],
 		},
 	},

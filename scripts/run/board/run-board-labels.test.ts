@@ -16,6 +16,26 @@ const MINUTE = 60 * SECOND
 const HOUR = 60 * MINUTE
 const JAPANESE = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u
 
+// joshuafolkken/kit#9377: the spinner is `cli-spinners`' `dots`, held as its own values so the browser
+// bundle does not carry the package.
+describe('run_board_labels.SPINNER_FRAMES', () => {
+	it('is the dots spinner: ten braille frames turned every 80 ms', () => {
+		expect(run_board_labels.SPINNER_FRAMES).toStrictEqual([
+			'⠋',
+			'⠙',
+			'⠹',
+			'⠸',
+			'⠼',
+			'⠴',
+			'⠦',
+			'⠧',
+			'⠇',
+			'⠏',
+		])
+		expect(SPINNER_INTERVAL_MS).toBe(80)
+	})
+})
+
 describe('run_board_labels.WORDS', () => {
 	it('carries one non-empty English word per key and no Japanese', () => {
 		const words: Array<string> = Object.values(WORDS)

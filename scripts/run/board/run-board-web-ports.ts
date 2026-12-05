@@ -7,6 +7,7 @@ import { run_board_sound_desk } from './run-board-sound-desk'
 import { run_board_sound_option } from './run-board-sound-option'
 import { run_board_sound_player } from './run-board-sound-player'
 import type { BoardPorts, DrawKind } from './run-board-state'
+import { run_board_switch_mark, type SwitchFrame } from './run-board-switch-mark'
 import type { Theme } from './run-board-theme-defs'
 import { run_board_tick_shown } from './run-board-tick-shown'
 import { run_board_web_clock } from './run-board-web-clock'
@@ -41,8 +42,14 @@ interface PageStats {
 	// A second's tick, from its round to its frame written.
 	tick: (ms: number) => void
 	pong: (at: number) => void
+	// The board started its loop, the splash passed (`run-board-web-main.ts` → `played`).
+	started?: () => void
 	key: () => void
 	frame: (ms: number) => void
+	// A theme switch reached the screen (`run-board-switch-mark.ts`), as the terminal's `--timing` times it.
+	switched?: (frame: SwitchFrame) => void
+	// The sound worker's line, read at each draw (`run-board-web-sound-prepare.ts`).
+	sound?: (line: () => string) => void
 }
 
 type NoticeShown = 'lost' | 'stopped' | 'none'
@@ -65,6 +72,8 @@ interface Page {
 	// Loads the page anew, back to its splash: where the board's quit switch leaves, its ending played.
 	reload: () => void
 	stats?: PageStats | undefined
+	// The sound preparer's worker script, digested; none where none is built.
+	worker_url?: string | undefined
 }
 
 // What the board hands its buttons — the sound switch's flip, a theme shown, demo mode toggled, its
@@ -242,11 +251,25 @@ function screen_ports_of(page: Page): Pick<BoardPorts, 'write' | 'size' | 'color
 	}
 }
 
+// Each theme switch's way to the screen told to the page's stats, by the mark the terminal times it
+// with; none without `?stats`.
+function switches_told(stats: PageStats | undefined): void {
+	run_board_switch_mark.listen(
+		stats?.switched === undefined
+			? undefined
+			: (frame) => {
+					stats.switched?.(frame)
+				},
+	)
+}
+
 // The board's ports in the page, starting in `theme`.
 function ports_of(board: WebBoard, theme: Theme | undefined): BoardPorts {
 	const { page, hello, rounds } = board
 	const { launch } = hello
 	const launched = launch.theme === '' ? undefined : launch.theme
+
+	switches_told(page.stats)
 
 	return {
 		...FIXED,

@@ -360,6 +360,7 @@ pnpm josh wip:verdict --record review-fix --rounds 1
 
 - `--record <name>` — the `wip/<name>` branch (prefix optional), whose tip must be HEAD.
 - `--rounds <1|2>` — the round of the last review here.
+- `--interaction <n>=<disposition>` — a disposition for the interaction review's submitted line `<n>`, as `review:record --from-slot` takes it. A change that needs that pass is refused without its attested review.
 - `<finding>` — each finding, as `review:record` takes it.
 
 <!-- /usage -->
@@ -769,6 +770,21 @@ pnpm josh tree:status
 <!-- /usage -->
 
 Run it before acting on what the tree holds. It reads the hold record and never claims it (`run:hold` claims), and lists the stash without touching it. The first line is `tree — branch: … · changes: … · stash: … · hold: …`; the hold is `free`, `held`, `stale`, `unreadable` or `unknown`, and the last two exit 1.
+
+### `josh tree:sweep`
+
+<!-- usage: tree:sweep -->
+
+List the producer work trees under .claude/worktrees/agent-* that can go; --apply removes them.
+
+```bash
+pnpm josh tree:sweep
+pnpm josh tree:sweep --apply
+```
+
+<!-- /usage -->
+
+Without `--apply` it only lists each `agent-*` tree as `remove`, `prune` or `keep` with the reason. Removed: a clean tree whose HEAD is in the default branch or on a `wip/` branch, with its `worktree-agent-*` branch. Pruned: a gone directory, unlocked or under an `initializing` lock. No `--force`; a refusal exits 1. `--apply` also runs `git worktree prune` (any unlocked gone tree).
 
 ## Epics and backlog
 

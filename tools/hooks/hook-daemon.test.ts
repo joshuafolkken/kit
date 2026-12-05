@@ -12,6 +12,15 @@ import { hook_daemon_call } from './hook-daemon-call'
 
 vi.setConfig({ testTimeout: TSX_ENTRY_TEST_TIMEOUT_MS })
 
+// Node's own `enableCompileCache` would turn the cache on for the test process itself.
+const { enable_hooks } = vi.hoisted(() => ({ enable_hooks: vi.fn() }))
+
+vi.mock(import('#tools/josh/josh-compile-cache'), async (import_original) => {
+	const { josh_compile_cache } = await import_original()
+
+	return { josh_compile_cache: { ...josh_compile_cache, enable_hooks } }
+})
+
 const make_directory = temporary_directory()
 const PAYLOAD = '{"tool_name":"Bash"}'
 const LAUNCH_DIRECTORY = '/launched/here'
@@ -128,6 +137,12 @@ describe('hook_daemon', () => {
 		expect(readFileSync(path.join(request, 'out'), 'utf8')).toBe('denied')
 		expect(readFileSync(path.join(request, 'err'), 'utf8')).toBe('why')
 		expect(daemon.answer).toHaveBeenCalledWith(EXPECTED_CALL)
+	})
+
+	it('enables the hooks’ per-build compile cache when it starts', () => {
+		serving(path.join(make_directory(ROOT_PREFIX), 'daemon'), () => true)
+
+		expect(enable_hooks).toHaveBeenCalledTimes(1)
 	})
 
 	it('replies stale and goes once its bundles are no longer current', async () => {

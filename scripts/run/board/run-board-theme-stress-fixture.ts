@@ -230,16 +230,24 @@ function view_of(board: StressBoard, lines: ReadonlyArray<Line>): LayoutView {
 	}
 }
 
-// The board painted onto a canvas of its terminal's size, and the places kit laid out on it.
-function stress_board(board: StressBoard): { cells: Cells; view: LayoutView; size: TerminalSize } {
+// The board painted onto a canvas of its terminal's size, the places kit laid out on it, and the text
+// it was painted from.
+function stress_board(board: StressBoard): {
+	cells: Cells
+	view: LayoutView
+	size: TerminalSize
+	text: string
+} {
 	const size = { rows: board.rows, columns: board.columns }
 	const lines = lines_of(board)
 	const cells = run_board_cells.cells_of(size)
-	const text = lines.map((line) => `${line.is_rule ? RULE : BODY}${cut(line.text, board.columns)}`)
+	const text = lines
+		.map((line) => `${line.is_rule ? RULE : BODY}${cut(line.text, board.columns)}`)
+		.join('\n')
 
-	run_board_cells_ansi.paint(cells, text.join('\n'))
+	run_board_cells_ansi.paint(cells, text)
 
-	return { cells, view: view_of(board, lines), size }
+	return { cells, view: view_of(board, lines), size, text }
 }
 
 const { MIN_PANEL_ROWS, MIN_PANEL_WIDTH } = run_board_theme_layout

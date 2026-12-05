@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { document_section } from '#scripts/document/document-section'
 import { reply_close } from '#scripts/rules/reply-close'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it } from 'vitest'
@@ -82,11 +84,27 @@ describe('no-filing declaration — the phrase', () => {
 	it.each([
 		['the canonical phrase', `${DECLARE}実装して`],
 		['the particle variant', `${VARIANT}実装して`],
+		['the plain form', 'このセッションは起票しない'],
+		['the plain particle variant', 'このセッションでは起票しない'],
 	])('declares from %s', (_name, prompt) => {
 		const transcript_path = session()
 
 		expect(update(submitted(transcript_path, prompt))).toBe(prompt)
 		expect(is_declared(transcript_path)).toBe(true)
+	})
+
+	it.each([
+		'起票しない方がいい？',
+		'このセッションでは起票しない方がいい？',
+		'このセッションでは起票しないほうがいい？',
+		'このセッションは起票しないよね？',
+		'このセッションは起票しないとだめ？',
+		'このセッションは起票しない方針で',
+	])('does not declare from the question %s', (prompt) => {
+		const transcript_path = session()
+
+		expect(update(submitted(transcript_path, prompt))).toBeUndefined()
+		expect(is_declared(transcript_path)).toBe(false)
 	})
 })
 
@@ -202,17 +220,33 @@ describe('no-filing declaration — the life of an approval', () => {
 	})
 })
 
-// joshuafolkken/kit#9279: wording contract for the progress rule in force while declared.
+// joshuafolkken/kit#9279: wording contract for the progress rule in force while declared. The
+// report's format lives once, in the document section the rule points at.
+const SECTION_REFERENCE = /`(?<file>[^`]+\.md)` → "(?<heading>[^"]+)"/u
+
+function pointed_section(): string | undefined {
+	const [, file = '', heading = ''] = SECTION_REFERENCE.exec(PROGRESS_RULE) ?? []
+
+	return document_section.section(readFileSync(file, 'utf8'), heading)?.text
+}
+
 describe('no-filing declaration — the progress rule', () => {
-	it.each([
-		"report this session's own work per request",
-		'done, in progress or not started',
-		'branch and commit',
-		'running producers',
-		'handed-off runs with Issue number and stage',
-		'not the board',
-	])('asks for the session report: %s', (text) => {
-		expect(PROGRESS_RULE).toContain(text)
+	it.each(["report this session's own work", 'not the board'])(
+		'asks for the session report: %s',
+		(text) => {
+			expect(PROGRESS_RULE).toContain(text)
+		},
+	)
+
+	it('points at a document section that holds the bucket format', () => {
+		const section = pointed_section()
+
+		expect(section).toBeDefined()
+		expect(section).toContain('**A** 実装したが')
+		expect(section).toContain('**H** やめたもの')
+		expect(section).toContain('`A1`')
+		expect(section).toContain('以後の報告から外す')
+		expect(section).toContain('別の項目に使い回さない')
 	})
 
 	it('returns the board only when the person explicitly asks for it', () => {

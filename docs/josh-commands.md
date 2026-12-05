@@ -1025,6 +1025,23 @@ pnpm josh gh:usage --since 2026-11-08T00:00Z   # the lines at or after an instan
 - A line that does not parse is counted in the heading, not tallied.
 - An unreadable `--since` or an unknown flag prints the usage and exits 1.
 
+### `josh notices`
+
+<!-- usage: notices -->
+
+Write THIRD-PARTY-NOTICES from the installed packages: every package installed with kit or beside it as a peer, with the license and notice files each ships.
+
+```bash
+pnpm josh notices           # after a dependency update
+pnpm josh notices --check   # exit non-zero when the committed file is stale
+```
+
+**Options:**
+
+- `--check` — write nothing; exit non-zero when the committed THIRD-PARTY-NOTICES is not what the installed packages give.
+
+<!-- /usage -->
+
 ## AI tools
 
 Helpers for AI-assisted development workflows.
@@ -1166,7 +1183,7 @@ pnpm josh lane:fold 7945 --into 7951 --reason "ships with the wiring"
 
 <!-- usage: lane:resolve -->
 
-Merge the default branch into a lane's branch and print one verdict — resolved, conflict <paths>, or step-back 2 (overlapping hunks, merge aborted) / 3 (a resolution already recorded on the issue); --record posts that resolution comment once the lane is pushed.
+Merge the default branch into a lane's branch and print one verdict — resolved, conflict <paths>, or step-back 2 (overlapping hunks, merge aborted) / 3 (a resolution already recorded on the issue); --record posts that resolution comment once the lane is pushed. Run it in the lane's directory, on the lane's branch — a main checkout is refused.
 
 ```bash
 pnpm josh lane:resolve 3769                      # prints `conflict docs/a.md` on a hand-resolvable conflict
@@ -1216,6 +1233,9 @@ pnpm josh lane:resume --all   # every open lane
 - `run:board` draws a lane whose live processes are all stopped (also a hand-sent `kill -STOP`) as `🧊 paused`, its time frozen when first seen.
 - Each lane has one state record, `josh-lane-state-<key>-<N>.json` in `<common git dir>/josh/run-state/`, keyed on the common git directory like the carry record (`JOSH_TEMP_ROOT` moves it), so it survives a reboot.
 - The record holds the Issue, the run that launched it (the carry's start and owner), the state (`open` / `running` / `paused` / `ended`), the last launch time, and when and by which command the state last changed. It outlives `lane:close`.
+- The first lookup of each process prunes the directory (`durable-state-prune.ts`): an `ended` record after 30 days unwritten (one that cannot be read is kept), a hand-off child list after 14 days unless its lane is open, the board's ended-stamp cache after 14 days; the hand-off ledger is cut at a size like the wake log.
+- The same first lookup prunes the main checkout's `.josh/tmp/` at most once an hour (`temporary-prune.ts`): an entry after 14 days unwritten, a `bash-revert/` copy after 30 days, `scratch/` after 14 days and then oldest first over 512 MB, sparing the last day's writes. `JOSH_TEMP_ROOT` turns it off.
+- Kept at any age: `handoff-<N>.json`, `size-approval-<N>.json`, `run-board-exit.json` and `bounded-check/`. A symbolic link is removed as a link.
 - Only the lane commands write it: `lane:open` and `lane:adopt` (`open`), `lane:dispatch` / `lane:launch` / `lane:restart` (`running`, a launch), `lane:pause` / `lane:resume`, `lane:withdraw` / `lane:close` and `run:merge` (`ended`). The write is atomic; a transition the lifecycle lacks (an `ended` lane paused) is warned about and not written, and a failed write never fails the command.
 - A lane with no record is never guessed at from its processes: it is counted in use, its state unknown. `lane:adopt` gives it a record again.
 
@@ -1272,3 +1292,20 @@ The kept rate is the share kept before the rule's trigger fired (`scripts/rules/
 - `--prose` reads the documents instead: each prose rule's class and `file:line`.
 
 Detail: `docs/maintainers/josh-commands-rationale.md` → "`josh rule:value` in detail".
+
+### `josh board:bench`
+
+<!-- usage: board:bench -->
+
+The board's frame budget on a stress board: CPU ms per frame kind and stage (median/max), bytes, and a sha256 of every frame's bytes.
+
+```bash
+pnpm josh board:bench                                       # every theme on the live 200×50 board
+pnpm josh board:bench --theme wopr --columns 80 --rows 24   # one theme, a small pane
+```
+
+<!-- /usage -->
+
+- Frame kinds: each theme's turns through every scene of the motion check (its heaviest frame named), the switch to each theme, the second's redraw idle and changed.
+- A speed change: run it before and after on a quiet machine, alternating, and compare medians; the `hash frames` and `hash ticks` lines stay equal where the output must not change.
+- Its theme work and the replay checks beside it: `docs/josh-commands-board.md` → "`josh board:compare`".

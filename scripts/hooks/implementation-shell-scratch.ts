@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { egress_guard } from '#scripts/rules/egress-guard'
 import { git_argv, type ProgramCall } from '#scripts/rules/git-argv'
 import { interpreter_options } from '#scripts/rules/interpreter-options'
 import { step_zero_notice } from './step-zero-notice'
@@ -9,8 +10,10 @@ import { step_zero_notice } from './step-zero-notice'
 // it is refused where it is run as code: the program word itself, an interpreter's script operand, a
 // code-flag value (`make -f`, `node --import`) or a file whose extension is code.
 
+// `scratch:run` has no network, so an HTTP check of this machine is pointed at its own route (joshuafolkken/kit#9425).
 const SCRATCH_RUN =
-	'a scratch script run directly, whose writes cannot be verified; run it with `pnpm josh scratch:run <path>`'
+	'a scratch script run directly, whose writes cannot be verified; run it with `pnpm josh scratch:run <path>`' +
+	` (no network: an HTTP check of a server on this machine is \`${egress_guard.LOCAL_HTTP_ROUTE} <url>\`)`
 const SCRIPT_RUNNERS: ReadonlySet<string> = new Set(
 	'node nodejs perl ruby bun deno tsx ts-node bash sh zsh dash ksh fish source . php lua'.split(
 		' ',

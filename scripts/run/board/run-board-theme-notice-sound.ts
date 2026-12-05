@@ -1,6 +1,6 @@
 import { stripVTControlCharacters } from 'node:util'
 import type { EventKind, TypingSound } from './run-board-sound-typing'
-import { run_board_theme_host_grid } from './run-board-theme-host-grid'
+import { run_board_theme_events } from './run-board-theme-events'
 import type { PartName } from './run-board-theme-host-types'
 import { run_board_theme_run, type EventStarts, type ThemeRun } from './run-board-theme-run'
 
@@ -13,7 +13,7 @@ import { run_board_theme_run, type EventStarts, type ThemeRun } from './run-boar
 // opening, the ending) sounds the same way, once as it starts.
 
 const { part_ms, tick_at, timeline_at } = run_board_theme_run
-const { code_points } = run_board_theme_host_grid
+const { letters_of } = run_board_theme_events
 const KINDS: ReadonlyArray<EventKind> = ['notice', 'row', 'progress']
 const PARTS: ReadonlyArray<PartName> = ['opening', 'ending']
 
@@ -24,8 +24,9 @@ interface Started {
 	text: string
 }
 
-function letters_of(text: string): number {
-	return code_points(stripVTControlCharacters(text)).length
+// An event on a timeline as its sound is asked for: its start, its text's length and its plain words.
+function started_of({ start, text }: Pick<Started, 'start' | 'text'>): Started {
+	return { start, letters: letters_of(text), text: stripVTControlCharacters(text) }
 }
 
 // The latest `kind` event begun by `tick` and its text's length; start -1 where none has.
@@ -33,10 +34,7 @@ function latest(run: ThemeRun, kind: EventKind, tick: number): Started {
 	const begun = timeline_at(run, tick)[kind].filter(({ start }) => start <= tick)
 	const last = begun.toSorted((first, second) => second.start - first.start).at(0)
 
-	if (last === undefined) return { start: -1, letters: 0, text: '' }
-	const text = stripVTControlCharacters(last.text)
-
-	return { start: last.start, letters: letters_of(last.text), text }
+	return last === undefined ? { start: -1, letters: 0, text: '' } : started_of(last)
 }
 
 // The starts kept of the timeline drawn. Kept of the other one — demo mode entered or left since — they
@@ -120,6 +118,12 @@ function warm_events(run: ThemeRun, trill: Warming | undefined, at_ms: number): 
 	warm_parts(run, trill)
 }
 
-const run_board_theme_notice_sound = { is_notice_started, sound_events, sound_part, warm_events }
+const run_board_theme_notice_sound = {
+	is_notice_started,
+	sound_events,
+	sound_part,
+	started_of,
+	warm_events,
+}
 
 export { run_board_theme_notice_sound }

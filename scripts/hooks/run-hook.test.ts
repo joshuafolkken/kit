@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { GIT_LOCATION_VARIABLES } from '#scripts/git/git-location-environment'
@@ -43,7 +43,6 @@ function stub_script(name: string): string {
 
 const GATE_STUB = stub_script('gate')
 const BUNDLE_STUB = stub_script('bundle')
-const COMPILE_CACHE_NAME = 'kit-hook-compile'
 const COMPILE_CACHE_STUB = "process.stdout.write(process.env.NODE_COMPILE_CACHE ?? '')\n"
 const DISPATCHER_STUB = "process.stdout.write(`dispatcher ${process.argv.slice(2).join(' ')}`)\n"
 
@@ -168,16 +167,11 @@ describe('run-hook.sh in kit checkout', () => {
 		expect(result).toMatchObject({ status: REFUSED, stdout: GATE_RAN, node_launches: 1 })
 	})
 
-	it('hands the gate a compile cache under the checkout node_modules/.cache', () => {
+	it('leaves the compile cache to the gate, which keeps one directory per build', () => {
 		write_file(workspace.root, GATE, COMPILE_CACHE_STUB)
 		mkdirSync(path.join(workspace.root, 'node_modules'))
 
-		const cache_directory = launch(LAUNCHER).stdout
-
-		expect(path.basename(cache_directory)).toBe(COMPILE_CACHE_NAME)
-		expect(realpathSync(path.resolve(cache_directory, '..', '..'))).toBe(
-			realpathSync(path.join(workspace.root, 'node_modules')),
-		)
+		expect(launch(LAUNCHER, { NODE_COMPILE_CACHE: '' }).stdout).toBe('')
 	})
 })
 

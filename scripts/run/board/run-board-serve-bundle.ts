@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
+import { run_board_serve_digest } from './run-board-serve-digest'
 import { run_board_web_asset } from './run-board-web-asset'
 
 // joshuafolkken/kit#9182: the board's browser bundle as a served board answers it
@@ -10,7 +10,6 @@ import { run_board_web_asset } from './run-board-web-asset'
 //
 // joshuafolkken/kit#9349: the icons built beside it are read from the same places (`built_of`).
 
-const DIGEST_LENGTH = 12
 const DIRECTORIES = [
 	new URL('./', import.meta.url),
 	new URL('../../../dist/commands/', import.meta.url),
@@ -42,22 +41,38 @@ async function built_of(
 	return await read_first(directories.map((directory) => new URL(file, directory)))
 }
 
+// The script built as `<name>.js` and the path it is answered on; none where it is not built.
+async function script_of(
+	name: string,
+	directories: ReadonlyArray<URL>,
+): Promise<Bundle | undefined> {
+	const body = await built_of(`${name}.js`, directories)
+
+	if (body === undefined) return undefined
+
+	return { path: run_board_serve_digest.digested_path(name, 'js', body), body }
+}
+
 // The bundle and the path it is answered on; none where it is not built.
 async function bundle_of(
 	directories: ReadonlyArray<URL> = DIRECTORIES,
 ): Promise<Bundle | undefined> {
-	const body = await built_of(run_board_web_asset.BUNDLE_FILE, directories)
+	return await script_of(run_board_web_asset.BUNDLE_NAME, directories)
+}
 
-	if (body === undefined) return undefined
-	const digest = createHash('sha256').update(body).digest('hex').slice(0, DIGEST_LENGTH)
-
-	return { path: `/${run_board_web_asset.BUNDLE_NAME}.${digest}.js`, body }
+// The sound preparer's worker script (`run-board-web-sound-worker.ts`), answered as the bundle is;
+// none where it is not built, and every ask the page makes then fails: it plays only what its store
+// holds.
+async function worker_of(
+	directories: ReadonlyArray<URL> = DIRECTORIES,
+): Promise<Bundle | undefined> {
+	return await script_of(run_board_web_asset.WORKER_NAME, directories)
 }
 
 // The path a page loads when there is no bundle: one nothing is served on.
 const NO_BUNDLE = `/${run_board_web_asset.BUNDLE_NAME}.missing.js`
 
-const run_board_serve_bundle = { NO_BUNDLE, built_of, bundle_of }
+const run_board_serve_bundle = { NO_BUNDLE, built_of, bundle_of, worker_of }
 
 export { run_board_serve_bundle }
 export type { Bundle }

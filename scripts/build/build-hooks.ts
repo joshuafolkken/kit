@@ -30,7 +30,21 @@ const ENTRY_POINT_KIND = 'entry-point'
 const SCOPE_PREFIX = '@'
 const SCOPED_NAME_SEGMENTS = 2
 const NODE_MODULES_SEGMENT = `${path.sep}node_modules${path.sep}`
+// Adding a package here distributes its code, and that of everything it imports, inside kit's bundles:
+// each must carry a license from `SHIPPED_LICENSES` (`tools/license/notices.test.ts`).
 const INLINED_PACKAGES: ReadonlySet<string> = new Set(['execa', 'js-yaml', 'semver', 'zod'])
+// The licenses a package inlined into a bundle or sent to the browser by `run:board --serve` may
+// carry: permissive ones only. Any other (LGPL, GPL, MPL, none) keeps the package external, or waits
+// for the owner's decision (`docs/maintainers/publishing.md` → "License decisions").
+const SHIPPED_LICENSES: ReadonlySet<string> = new Set([
+	'0BSD',
+	'Apache-2.0',
+	'BSD-2-Clause',
+	'BSD-3-Clause',
+	'ISC',
+	'MIT',
+	'PSF-2.0',
+])
 
 // Each Claude Code hook is bundled to its own `dist/hooks/<name>.js`, so a consumer (and kit itself)
 // invokes `node dist/hooks/<name>.js` directly — no `pnpm` launch and no `tsx` re-spawn from the
@@ -52,7 +66,8 @@ const INLINED_PACKAGES: ReadonlySet<string> = new Set(['execa', 'js-yaml', 'semv
 // Kit's internal `#scripts/*` graph is inlined. **The light dependencies every hook launch loads are
 // inlined too** (`INLINED_PACKAGES`, with whatever they import): resolving and loading their module
 // graphs file by file from node_modules was most of a bundle's import time on every tool call
-// (joshuafolkken/kit#5641). Every other bare dependency stays a runtime import the consumer resolves
+// (joshuafolkken/kit#5641). The command bundles draw the same boundary (`build-commands.ts`), for
+// the same reason. Every other bare dependency stays a runtime import the consumer resolves
 // from kit's node_modules, exactly as the library bundles do — `typescript` alone would grow the
 // bundles tenfold. No shebang banner is added: unlike `dist/josh.js` (the `bin.josh` entry, executed
 // directly), a hook bundle is always launched as `node <path>`.
@@ -271,6 +286,7 @@ export type { HookBundle, Placed, SourceTransform }
 export {
 	build_hooks,
 	build_inputs,
+	dependency_boundary,
 	place_build,
 	source_recorder,
 	strip_guards,
@@ -278,5 +294,7 @@ export {
 	INLINED_PACKAGES,
 	OUT_DIR,
 	outfile_for,
+	package_name,
+	SHIPPED_LICENSES,
 	STAGING_PREFIX,
 }

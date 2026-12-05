@@ -1,8 +1,9 @@
 import type { KeyTaker } from './run-board-keys'
 import { run_board_repaint, type Repaint } from './run-board-repaint'
-import type { EventKind } from './run-board-sound-typing'
+import type { EventKind, TypingSound } from './run-board-sound-typing'
 import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 import { run_board_theme_events, type BoardEvent, type Lasts } from './run-board-theme-events'
+import type { HeldEvent } from './run-board-theme-held'
 import { run_board_theme_host_frame } from './run-board-theme-host-frame'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type {
@@ -14,7 +15,6 @@ import type {
 	ThemeTimeline,
 } from './run-board-theme-host-types'
 import { run_board_theme_sound, type OpeningSound } from './run-board-theme-sound'
-import type { TypingLine } from './run-board-type-rows'
 
 // A live board's theme run (joshuafolkken/kit#8917): what lasts across its redraws while the theme host
 // draws it — the theme chosen (demo mode may switch it), the moment its ticks count from, the events on
@@ -31,6 +31,9 @@ const THEME_VALUES: ReadonlyArray<ThemeValue> = ['', ...run_board_theme_defs.THE
 const VALUE_SET: ReadonlySet<string> = new Set(THEME_VALUES)
 const IDLE: ThemeTimeline = { notice: [], progress: [], row: [] }
 const NO_LASTS: Lasts = {}
+// The longest a leaving board's ending waits for its sound, under the preparing mark, before it plays
+// without it (`play_leaving`): a quit stays prompt.
+const EXIT_WAIT_MS = 1000
 
 // The factory each theme value is drawn by; none for none.
 type ThemeRegistry = (value: ThemeValue) => ThemeFactory | undefined
@@ -61,6 +64,14 @@ interface DemoMode {
 	// The play key last played (`q` `w` `e` `a` `s` `d`), none until one is, which a served page's demo
 	// buttons show pressed (joshuafolkken/kit#9182).
 	effect?: string | undefined
+	// The effect a demo key pressed last, waiting for its sound (`run-board-theme-demo-held.ts`).
+	waiting?: DemoWaiting | undefined
+}
+
+// A demo key's effect waiting for its sound: whether the preparer answered, and its start at a moment.
+interface DemoWaiting {
+	is_answered: () => boolean
+	start: (at_ms: number) => void
 }
 
 // The latest start tick seen of each kind of event, and the timeline they are on: demo mode's or the
@@ -89,6 +100,12 @@ interface ThemeRun {
 	// read from, and the last part sounded (`run-board-theme-notice-sound.ts`).
 	event_starts?: EventStarts
 	part_sounded?: PlayingPart
+	// The events held until their sounds exist, and how the board waits on a sound
+	// (`run-board-theme-held.ts`); none on a board where nothing waits.
+	held?: Array<HeldEvent>
+	waits?: Pick<TypingSound, 'wait_event' | 'wait_part'> | undefined
+	// Whether the ending at exit waits for its sound (`play_leaving`).
+	is_leaving?: boolean
 	// Counts the switches of what the board shows — demo mode entered or left, a work picked — so the
 	// second drawing the old look ends and the board is redrawn in the new one at once; the board's own
 	// repaint, which its keys ask too (`run-board-repaint.ts`).
@@ -144,8 +161,12 @@ function origin_of(run: ThemeRun, now_ms: number): number {
 	return run.origin_ms
 }
 
+// The run's tick at `at_ms`, never before its first: the origin is fixed by whichever caller asks first
+// — a key, the second's observe, at the moment itself — while the theme layer draws its frame the
+// sound's delay behind that moment (joshuafolkken/kit#9399), so a moment before the origin is tick 0. A
+// theme picks from its lists by the tick (`run-board-theme-host-grid.ts` → `pick`).
 function tick_at(run: ThemeRun, at_ms: number): number {
-	return run_board_theme_events.tick_of(at_ms, origin_of(run, at_ms))
+	return Math.max(0, run_board_theme_events.tick_of(at_ms, origin_of(run, at_ms)))
 }
 
 // The first boundary of the run's ticks after `now_ms`.
@@ -157,13 +178,6 @@ function next_tick_ms(run: ThemeRun, now_ms: number): number {
 
 function lasts_of(run: ThemeRun): Lasts {
 	return run.built?.module.lasts ?? NO_LASTS
-}
-
-// The events the rows newly typing start, on the run's timeline.
-function observe(run: ThemeRun, lines: ReadonlyArray<TypingLine>, now_ms: number): void {
-	const origin = origin_of(run, now_ms)
-
-	run.events = run_board_theme_events.observed(run.events, lines, origin, lasts_of(run))
 }
 
 // The timeline drawn at `tick`: demo mode's keys', else the board's events'.
@@ -196,6 +210,36 @@ function free_keys(run: ThemeRun): void {
 function play_part(run: ThemeRun, name: PartName, at_ms: number, is_once = false): void {
 	run.part = { name, start_ms: at_ms, ...(is_once && { is_once }) }
 	run.sound_ms = undefined
+}
+
+// The clock a leaving board's ending is timed by.
+interface LeaveClock {
+	now: () => number
+	sleep: (ms: number) => Promise<void>
+}
+
+async function played_after(
+	waiting: Promise<unknown>,
+	run: ThemeRun,
+	clock: LeaveClock,
+): Promise<void> {
+	run.is_leaving = true
+	await Promise.race([waiting, clock.sleep(EXIT_WAIT_MS)])
+	run.is_leaving = false
+	play_part(run, 'ending', clock.now())
+}
+
+// The ending, `ms` long, played as the board leaves, as its sound is ready to start with it
+// (`run-board-sound-wait.ts`): at once where nothing waits — the same turn, as `play_part` — else once
+// the preparer answers, but no later than `EXIT_WAIT_MS`: a quit stays prompt where the preparer is
+// gone or hung, whose watchdog alone would hold it for seconds. Every other wait has no cap.
+function play_leaving(run: ThemeRun, ms: number, clock: LeaveClock): Promise<void> | undefined {
+	const waiting = run.waits?.wait_part?.('ending', ms)
+
+	if (waiting !== undefined) return played_after(waiting, run, clock)
+	play_part(run, 'ending', clock.now())
+
+	return undefined
 }
 
 // The part over: the keys the launch's opening took are given back (demo mode keeps its own).
@@ -264,6 +308,7 @@ function leave_demo(run: ThemeRun): ThemeValue | undefined {
 }
 
 const run_board_theme_run = {
+	EXIT_WAIT_MS,
 	IDLE,
 	THEME_VALUES,
 	demo_over,
@@ -274,10 +319,11 @@ const run_board_theme_run = {
 	is_own_level,
 	is_passing,
 	is_value,
+	lasts_of,
 	leave_demo,
 	next_tick_ms,
-	observe,
 	part_ms,
+	play_leaving,
 	play_part,
 	run_of,
 	settle,
@@ -288,4 +334,13 @@ const run_board_theme_run = {
 }
 
 export { run_board_theme_run }
-export type { Built, EventStarts, OpeningSounds, PlayingPart, ThemeRegistry, ThemeRun, ThemeValue }
+export type {
+	Built,
+	DemoWaiting,
+	EventStarts,
+	OpeningSounds,
+	PlayingPart,
+	ThemeRegistry,
+	ThemeRun,
+	ThemeValue,
+}

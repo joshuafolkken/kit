@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { run_board_keys, type KeyInput } from './run-board-keys'
 import { run_board_paint } from './run-board-paint'
 import type { BoardPorts } from './run-board-state'
+import { run_board_switch_mark } from './run-board-switch-mark'
 import { run_board_tick_shown } from './run-board-tick-shown'
 import {
 	run_board_web_ports,
@@ -72,7 +73,7 @@ function watched(stats?: PageStats): Watched {
 	const board: WebBoard = {
 		page,
 		hello: HELLO,
-		rounds: { take: vi.fn(), gather: vi.fn() },
+		rounds: { take: vi.fn(), seen: vi.fn(), gather: vi.fn() },
 		pressed,
 	}
 
@@ -214,5 +215,22 @@ describe('run_board_web_ports — links and stats', () => {
 		expect(stats.frame).toHaveBeenCalledWith(DRAWN_MS)
 		expect(stats.tick).not.toHaveBeenCalled()
 		now.mockRestore()
+	})
+
+	it('tells the stats each theme switch the switch mark times, and none without `?stats`', () => {
+		const stats = { ...stats_spy(), switched: vi.fn() }
+
+		watched(stats)
+		run_board_switch_mark.switched('wopr')
+		run_board_switch_mark.framed(DRAWN_MS, DRAWN_MS)
+		watched()
+		run_board_switch_mark.switched('trace')
+		run_board_switch_mark.framed(DRAWN_MS, DRAWN_MS)
+
+		expect(stats.switched).toHaveBeenCalledOnce()
+		expect(stats.switched).toHaveBeenCalledWith(
+			expect.objectContaining({ theme: 'wopr', compose_ms: DRAWN_MS }),
+		)
+		run_board_switch_mark.reset()
 	})
 })

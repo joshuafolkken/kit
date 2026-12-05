@@ -76,7 +76,11 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 		script: 'scripts/run/wip-verdict/wip-verdict-cli.ts',
 		description: "Record a finished wip branch's gate and review verdicts for the run taking it in",
 		category: 'AI tools',
-		reference: ['--record <name> --rounds <1|2> [<finding>...]', 'automation', ['files']],
+		reference: [
+			'--record <name> --rounds <1|2> [--interaction <n>=<disposition>...] [<finding>...]',
+			'automation',
+			['files'],
+		],
 		usage: {
 			examples: [{ arguments: '--record review-fix --rounds 1' }],
 			flags: [
@@ -85,6 +89,11 @@ const REVIEW_COMMANDS: Record<string, CommandEntry> = {
 					description: 'the `wip/<name>` branch (prefix optional), whose tip must be HEAD.',
 				},
 				{ names: ['--rounds <1|2>'], description: 'the round of the last review here.' },
+				{
+					names: ['--interaction <n>=<disposition>'],
+					description:
+						"a disposition for the interaction review's submitted line `<n>`, as `review:record --from-slot` takes it. A change that needs that pass is refused without its attested review.",
+				},
 				{ names: ['<finding>'], description: 'each finding, as `review:record` takes it.' },
 			],
 		},

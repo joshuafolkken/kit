@@ -144,7 +144,14 @@ describe('lane_why.table ship cause cells', () => {
 
 // joshuafolkken/kit#6983: an implement row's causes are the keys of its recorded signals.
 describe('lane_why.table implement cause cells', () => {
-	const signals = { edits: 2, test_related: 4, lint_related: 0, investigations: 1, unplanned: 1 }
+	const signals = {
+		edits: 2,
+		test_related: 4,
+		lint_related: 0,
+		investigations: 1,
+		unplanned: 1,
+		untouched: 0,
+	}
 	const text = lane_implement_signals.text_of(String(ISSUE), signals)
 	const events = [{ pos: 2, at: at(30), kind: lane_implement_signals.KIND, text }]
 	const issues = [{ number: 7001, title: 'Cut test:related reruns in lanes' }]
@@ -158,7 +165,14 @@ describe('lane_why.table implement cause cells', () => {
 	})
 
 	it('falls back to the Issues naming the stage when no signal passed its bar', () => {
-		const quiet = { edits: 1, test_related: 1, lint_related: 0, investigations: 0, unplanned: 0 }
+		const quiet = {
+			edits: 1,
+			test_related: 1,
+			lint_related: 0,
+			investigations: 0,
+			unplanned: 0,
+			untouched: 0,
+		}
 		const quiet_text = lane_implement_signals.text_of(String(ISSUE), quiet)
 		const quiet_events = [
 			{ pos: 2, at: at(30), kind: lane_implement_signals.KIND, text: quiet_text },

@@ -7,6 +7,8 @@ and from [split](theme-split.md).
   every effect at once, reads the workers and prepares the sound on the same thread (how a sound is
   prepared, and its move off the thread: `docs/josh-commands-board.md` → `josh run:board`).
 - Write no limit here; the limits are the budget test's and the baseline's.
+- Compare a theme's frame cost before and after a change → `pnpm josh board:bench --theme <theme>`.
+- Work off the frame (a theme switch, a start, a sound) → `prompts/performance.md`.
 
 ## When filing
 

@@ -2,6 +2,7 @@ import { closeSync, existsSync, openSync, readFileSync, readSync, utimesSync } f
 import path from 'node:path'
 import { atomic_write } from '#scripts/lib/atomic-write'
 import { usage_state_path } from '#scripts/usage/usage-state-path'
+import { run_board_sound_name } from './run-board-sound-name'
 import { run_board_sound_sources } from './run-board-sound-sources'
 
 // Where a terminal board keeps its rendered sounds: WAV files in the josh state directory, shared by
@@ -10,8 +11,9 @@ import { run_board_sound_sources } from './run-board-sound-sources'
 // IndexedDB (`run-board-web-sound-store.ts`, stood in by `scripts/build/build-board-web.ts`). Every
 // call is synchronous; a failing one throws, and the cache falls back to no file.
 
-// A day, far inside the age a file is pruned at (`run-board-sound-name.ts` → `is_stale`).
-const CHECK_MS = 86_400_000
+// A day, far inside the age a file is pruned at (`run-board-sound-name.ts` → `is_stale`), and the time
+// within which a file used is kept by the size cap (`run-board-sound-prune.ts`).
+const CHECK_MS = run_board_sound_name.IN_USE_MS
 // When this process last wrote, used or found each file.
 const checked_ms = new Map<string, number>()
 

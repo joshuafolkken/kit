@@ -134,15 +134,15 @@ function shell_cwd(raw_payload: string, hook_cwd: string): string {
 // **A granted producer's shell in its own worktree is the producer's work** (joshuafolkken/kit#9097):
 // `bash-revert.ts` leaves what it writes in place, and its checkpoint passes here. A shell running
 // outside a worktree is a consultation shell, and keeps both guards.
-function is_producer_worktree_shell(raw_payload: string, cwd: string): boolean {
-	if (
-		hook_tool_payload.parse(raw_payload)?.tool_name !== 'Bash' ||
-		!is_in_worktree('.', shell_cwd(raw_payload, cwd))
-	) {
-		return false
-	}
+function is_producer_worktree_call(raw_payload: string, cwd: string): boolean {
+	return (
+		hook_tool_payload.parse(raw_payload)?.tool_name === 'Bash' &&
+		is_in_worktree('.', shell_cwd(raw_payload, cwd))
+	)
+}
 
-	return is_no_filing_production(raw_payload)
+function is_producer_worktree_shell(raw_payload: string, cwd: string): boolean {
+	return is_producer_worktree_call(raw_payload, cwd) && is_no_filing_production(raw_payload)
 }
 
 // **A granted producer installs its worktree's locked dependencies** (joshuafolkken/kit#9195). A fresh
@@ -183,14 +183,37 @@ function is_approved_add(command: string, raw_payload: string): boolean {
 
 // A granted producer's checkpoint, frozen install or approved add in its own worktree
 // (`producer-checkpoint.ts`).
-function is_producer_work(raw_payload: string, cwd: string): boolean {
+function is_allowed_command(raw_payload: string): boolean {
 	const command = time_shell.bash_command(hook_tool_payload.parse(raw_payload)?.tool_input)
-	const is_allowed =
+
+	return (
 		producer_checkpoint.allows(command) ||
 		is_frozen_install(command) ||
 		is_approved_add(command, raw_payload)
+	)
+}
 
-	return is_allowed && is_producer_worktree_shell(raw_payload, cwd)
+function is_producer_work(raw_payload: string, cwd: string): boolean {
+	return is_allowed_command(raw_payload) && is_producer_worktree_shell(raw_payload, cwd)
+}
+
+// **A refusal that lacks only the grant names it** (joshuafolkken/kit#9382): an allowed command in a
+// producer's own worktree is refused when the dispatching prompt carried no no-filing phrase and no
+// session declaration was recorded — which reads as a guard that mistook the producer for the main
+// session.
+const GRANT_MISSING =
+	' The command and the worktree are the producer’s, but the prompt this producer was dispatched under has no no-filing phrase (e.g. 「起票せずに」) and no session declaration (「このセッションは起票せずに」) is recorded. The person declares it, or the producer is dispatched again by a prompt carrying the phrase; a declaration made after the dispatch does not reach a producer already running.'
+
+function grant_hint(raw_payload: string, cwd: string): string {
+	const call = SUBAGENT_CALL_SCHEMA.safeParse(json_value.parse_or_undefined(raw_payload))
+
+	const is_missing =
+		call.success &&
+		PRODUCERS.has(call.data.agent_type) &&
+		is_allowed_command(raw_payload) &&
+		is_producer_worktree_call(raw_payload, cwd)
+
+	return is_missing ? GRANT_MISSING : ''
 }
 
 // **A refused install names the one form that passes** (joshuafolkken/kit#9280): a producer whose
@@ -202,6 +225,10 @@ function install_hint(raw_payload: string, cwd: string): string {
 	const command = time_shell.bash_command(hook_tool_payload.parse(raw_payload)?.tool_input)
 
 	return INSTALL.test(command) && is_producer_worktree_shell(raw_payload, cwd) ? INSTALL_ALONE : ''
+}
+
+function refusal_hints(raw_payload: string, cwd: string): string {
+	return `${install_hint(raw_payload, cwd)}${grant_hint(raw_payload, cwd)}`
 }
 
 function unverified_rule(raw_payload: string, cwd: string): string | undefined {
@@ -228,7 +255,7 @@ function reason(
 	const rule = unverified_rule(raw_payload, context.cwd)
 	if (rule === undefined) return undefined
 
-	return `${scope}${HANDOFF}${UNKNOWN}${MATCHED}${rule}.${install_hint(raw_payload, context.cwd)}`
+	return `${scope}${HANDOFF}${UNKNOWN}${MATCHED}${rule}.${refusal_hints(raw_payload, context.cwd)}`
 }
 
 function is_producer(agent_type: string): boolean {

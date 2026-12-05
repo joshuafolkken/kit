@@ -98,6 +98,32 @@ async function mark_implement(
 	)
 }
 
-const lane_phase = { is_implement_event, mark_implement }
+// The phases `run:chain` marks between the first edit and the ship launch (joshuafolkken/kit#9422):
+// the self-check and scoped checks are the gate, the review and the half after it the review.
+type ChainPhase = 'gate' | 'review'
+
+// The checkout and environment the run is read from; the current ones when absent.
+interface MarkPlace {
+	readonly directory?: string
+	readonly source?: MarkerSource
+}
+
+// Written for the run's own issue only, as `mark_implement` is; each call writes, since the board
+// writes a phase repeated in a row once.
+async function mark_phase(
+	issue: string,
+	phase: ChainPhase,
+	{ directory = process.cwd(), source = process.env }: MarkPlace = {},
+): Promise<void> {
+	if (run_issue_of(directory, source, lane_reap.own_ancestry) !== issue) return
+
+	await run_event_stream_emit.emit(
+		run_event_stream.EVENT_KIND.LANE_PHASE,
+		`${issue_cite.plain_for('program', issue)} ${phase}`,
+	)
+}
+
+const lane_phase = { is_implement_event, mark_implement, mark_phase }
 
 export { lane_phase }
+export type { ChainPhase }

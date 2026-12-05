@@ -4,6 +4,8 @@ import { gate_tree } from '#scripts/gate/gate-tree'
 import { whole_tree_reuse } from '#scripts/gate/whole-tree-reuse'
 import { review_attest } from '#scripts/review/review-attest'
 import { review_checkout } from '#scripts/review/review-checkout'
+import { review_interaction } from '#scripts/review/review-interaction'
+import { review_record_slot } from '#scripts/review/review-record-slot'
 import { review_round } from '#scripts/review/review-round'
 import { review_stamps } from '#scripts/review/review-stamps'
 import { run_handoff_wip } from '#scripts/run/handoff/run-handoff-wip'
@@ -20,6 +22,7 @@ const FINDING = 'fixed bug-risks:high:a.ts:1'
 const IDENTITY = { tree: 'a'.repeat(40), inputs: 'inputs', branch: 'wip/x' }
 const ARGV = ['--record', 'x', '--rounds', '2', FINDING]
 const NO_REVIEW = 'no attested review'
+const OPEN_FINDING = 'neither fixed nor a false positive'
 
 function stub_review(): void {
 	vi.spyOn(review_stamps.briefed_stamp, 'read').mockReturnValue(STAMP)
@@ -46,6 +49,7 @@ beforeEach(() => {
 	vi.spyOn(run_handoff_wip, 'resolve_commit').mockResolvedValue(HEAD)
 	vi.spyOn(wip_verdict_here, 'read_identity').mockResolvedValue({ identity: IDENTITY })
 	vi.spyOn(wip_verdict_record, 'write').mockReturnValue('/common/record.json')
+	vi.spyOn(review_interaction, 'pending').mockResolvedValue('not-required')
 	stub_gate()
 	stub_review()
 })
@@ -134,7 +138,73 @@ describe('wip_verdict_cli.run — the review', () => {
 	it('refuses an open High', async () => {
 		const argv = ['--record', 'x', '--rounds', '2', 'bug-risks:high:a.ts:1']
 
-		await expect_refused('neither fixed nor a false positive', argv)
+		await expect_refused(OPEN_FINDING, argv)
+	})
+})
+
+// joshuafolkken/kit#9327: the interaction review's findings, where the change needs the pass.
+const INTERACTION_FINDING = 'fixed bug-risks:medium:scripts/run/a.ts:1'
+const INTERACTION_FLAG = '--interaction'
+const DISPOSITION = '1=false-positive'
+
+function stub_interaction_slot(is_attested: boolean, findings: Array<string>): void {
+	vi.mocked(review_interaction.pending).mockResolvedValue('missing')
+	vi.mocked(review_attest.is_attested_on).mockImplementation(
+		(_checkout, _root, slot) => slot !== review_attest.REVIEW_SLOT.INTERACTION || is_attested,
+	)
+	vi.spyOn(review_record_slot, 'expand').mockReturnValue({
+		argv: [INTERACTION_FLAG, ...findings],
+	})
+}
+
+describe('wip_verdict_cli.run — the interaction review', () => {
+	it('records its findings when the change needs the pass', async () => {
+		stub_interaction_slot(true, [INTERACTION_FINDING])
+
+		await expect(wip_verdict_cli.run(ARGV)).resolves.toBe(0)
+
+		expect(wip_verdict_record.write).toHaveBeenCalledWith(
+			expect.objectContaining({ interaction: { findings: [INTERACTION_FINDING] } }),
+		)
+	})
+
+	it('passes the dispositions to the submitted interaction lines', async () => {
+		stub_interaction_slot(true, [INTERACTION_FINDING])
+
+		await wip_verdict_cli.run([...ARGV, INTERACTION_FLAG, DISPOSITION])
+
+		expect(review_record_slot.expand).toHaveBeenCalledWith(
+			expect.arrayContaining([INTERACTION_FLAG, DISPOSITION]),
+		)
+	})
+
+	it('refuses a due pass nobody attested', async () => {
+		stub_interaction_slot(false, [])
+
+		await expect_refused('needs the interaction review')
+	})
+
+	it('refuses an open interaction High', async () => {
+		stub_interaction_slot(true, ['bug-risks:high:scripts/run/a.ts:1'])
+
+		await expect_refused(OPEN_FINDING)
+	})
+
+	it('records no interaction field when the pass is not due', async () => {
+		await expect(wip_verdict_cli.run(ARGV)).resolves.toBe(0)
+
+		expect(wip_verdict_record.write).toHaveBeenCalledWith(
+			expect.objectContaining({ interaction: undefined }),
+		)
+	})
+})
+
+describe('wip_verdict_cli.run — the interaction slot refused', () => {
+	it('refuses what the slot expansion refuses', async () => {
+		stub_interaction_slot(true, [])
+		vi.mocked(review_record_slot.expand).mockReturnValue({ argv: [], refusal: 'no slot' })
+
+		await expect_refused('no slot')
 	})
 })
 
@@ -145,4 +215,8 @@ describe('wip_verdict_cli.run — the command line', () => {
 			await expect_refused('Usage: josh wip:verdict', argv)
 		},
 	)
+
+	it('names the interaction flag in the usage', async () => {
+		await expect_refused('[--interaction <n>=<disposition>...]', [])
+	})
 })

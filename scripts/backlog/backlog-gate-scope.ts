@@ -91,8 +91,8 @@ async function lane_labels(
 // read in place of the body (joshuafolkken/kit#4937). A running lane in `read` the listing misses
 // declares its recorded plan (joshuafolkken/kit#7185).
 // A parked issue whose lane is still open holds its declared paths until it resumes or is withdrawn
-// (joshuafolkken/kit#9307): parking strips `in-progress`, but the lane keeps the unfinished work
-// whenever it is not vacant (`run-merge-steps.ts` `close_vacant_lane`). It starts from the open lanes,
+// (joshuafolkken/kit#9307): a park leaves `in-progress` on, and the lane keeps the unfinished
+// work whenever it is not vacant (`run-merge-steps.ts` `close_vacant_lane`). It starts from the open lanes,
 // so a lane the opted-in listing misses (a named run without `auto-ok`) holds too: its labels are read
 // on their own, and an unreadable or closed one holds nothing.
 async function parked_holders(issues: ReadonlyArray<OpenIssueData>): Promise<Array<number>> {

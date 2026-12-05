@@ -118,6 +118,19 @@ async function worktree_remove(directory: string): Promise<string> {
 	return await locked([WORKTREE, 'remove', '--force', directory], INSTALL_TIMEOUT_MS)
 }
 
+// **Without `--force`, so git itself refuses a tree with uncommitted or untracked work** — the
+// opposite of `worktree_remove`. `josh tree:sweep` removes only trees its own reading found clean, and
+// this is the second check that holds if the tree changed between that reading and the removal.
+async function worktree_remove_clean(directory: string): Promise<string> {
+	return await locked([WORKTREE, 'remove', directory], INSTALL_TIMEOUT_MS)
+}
+
+// A lock keeps `prune` from dropping a registration whose directory is gone; `tree:sweep` lifts the
+// one an interrupted `worktree add` left (reason `initializing`) before pruning.
+async function worktree_unlock(directory: string): Promise<string> {
+	return await locked([WORKTREE, 'unlock', directory])
+}
+
 // Drops the registrations whose directories are already gone — what makes a lane whose directory was
 // deleted by hand recoverable rather than a permanent `worktree add` refusal on that path.
 async function worktree_prune(): Promise<string> {
@@ -149,6 +162,12 @@ async function branch_delete(branch_name: string): Promise<string> {
 	return await git_spawn.read(['branch', '-D', branch_name])
 }
 
+// **Deletes the ref only while it still points at `expected`** (`update-ref -d` with an old value), so
+// a commit that landed on the branch after `tree:sweep` read it is never made unreachable.
+async function reference_delete_at(reference: string, expected: string): Promise<string> {
+	return await git_spawn.read(['update-ref', '-d', reference, expected])
+}
+
 async function is_linked(): Promise<boolean> {
 	const [own, common] = await git_command.git_directories()
 
@@ -159,12 +178,15 @@ const git_worktree = {
 	is_linked,
 	branch_delete,
 	ls_remote_branch,
+	reference_delete_at,
 	set_upstream,
 	worktree_add,
 	worktree_add_detached,
 	worktree_list,
 	worktree_prune,
 	worktree_remove,
+	worktree_remove_clean,
+	worktree_unlock,
 }
 
 export { git_worktree }

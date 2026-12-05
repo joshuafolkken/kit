@@ -38,6 +38,7 @@ vi.mock('node:fs', () => ({
 vi.mock('./safe-chain-version-update', () => ({
 	safe_chain_version_update: { sync: vi.fn() },
 }))
+vi.mock('./latest-notices', () => ({ latest_notices: { refresh: vi.fn().mockReturnValue(0) } }))
 
 const { latest_update } = await import('./latest-update')
 

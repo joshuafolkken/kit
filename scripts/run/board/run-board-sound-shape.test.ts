@@ -8,8 +8,20 @@ import { run_board_sound_typing } from './run-board-sound-typing'
 // joshuafolkken/kit#8917: the building blocks of the themes' own voices — tones, noise, silence, a
 // voice scaled to its peak and written once, and a typing loop of one part a letter.
 
-const { SAMPLE_RATE, fitted, looped, mixed, noise, pcm, silence, tone, typing_wav, voice_wav } =
-	run_board_sound_shape
+const {
+	SAMPLE_RATE,
+	fitted,
+	joined,
+	length_of,
+	looped,
+	mixed,
+	noise,
+	pcm,
+	silence,
+	tone,
+	typing_wav,
+	voice_wav,
+} = run_board_sound_shape
 const MS_PER_SECOND = 1000
 const TONE_MS = 100
 const HZ = 440
@@ -28,8 +40,8 @@ function count_of(ms: number): number {
 	return Math.round((ms * SAMPLE_RATE) / MS_PER_SECOND)
 }
 
-function top_of(samples: ReadonlyArray<number>): number {
-	return Math.max(0, ...samples.map((value) => Math.abs(value)))
+function top_of(samples: ArrayLike<number>): number {
+	return Math.max(0, ...Array.from(samples, (value) => Math.abs(value)))
 }
 
 describe('run_board_sound_shape.tone', () => {
@@ -64,13 +76,15 @@ describe('run_board_sound_shape.noise and silence', () => {
 	})
 
 	it('makes silence of its length', () => {
-		expect(silence(TONE_MS)).toStrictEqual(Array.from({ length: count_of(TONE_MS) }, () => 0))
+		expect(silence(TONE_MS)).toStrictEqual(new Float64Array(count_of(TONE_MS)))
 	})
 })
 
 describe('run_board_sound_shape.mixed and fitted', () => {
 	it('mixes two parts by the second’s share, as long as the longer', () => {
-		expect(mixed([1, 1], [-1], WEIGHT)).toStrictEqual([1 - WEIGHT - WEIGHT, 1 - WEIGHT])
+		expect(mixed(Float64Array.of(1, 1), Float64Array.of(-1), WEIGHT)).toStrictEqual(
+			Float64Array.of(1 - WEIGHT - WEIGHT, 1 - WEIGHT),
+		)
 	})
 
 	it('cuts or pads a part to its length', () => {
@@ -78,28 +92,46 @@ describe('run_board_sound_shape.mixed and fitted', () => {
 
 		expect(fitted(part, LETTER_MS)).toHaveLength(count_of(LETTER_MS))
 		expect(
-			fitted([1], PART_MS)
+			fitted(Float64Array.of(1), PART_MS)
 				.slice(1)
 				.every((value) => value === 0),
 		).toBe(true)
 	})
 })
 
+describe('run_board_sound_shape.length_of and joined', () => {
+	it('sums the parts’ lengths', () => {
+		expect(length_of([Float64Array.of(1, 2), new Float64Array(0), Float64Array.of(3)])).toBe(3)
+		expect(length_of([])).toBe(0)
+	})
+
+	it('lays the parts back to back in one buffer', () => {
+		const out = joined(Float64Array.of(1, 2), new Float64Array(0), Float64Array.of(3))
+
+		expect(out).toBeInstanceOf(Float64Array)
+		expect(out).toStrictEqual(Float64Array.of(1, 2, 3))
+	})
+
+	it('joins nothing into an empty buffer', () => {
+		expect(joined()).toStrictEqual(new Float64Array(0))
+	})
+})
+
 describe('run_board_sound_shape.pcm', () => {
 	it('scales the loudest sample to its peak of full scale', () => {
-		const scaled = pcm([0.1, -0.2], PEAK)
+		const scaled = pcm(Float64Array.of(0.1, -0.2), PEAK)
 
 		expect(scaled[1]).toBe(Math.round(-PEAK * run_board_sound_synth.FULL_SCALE))
 	})
 
 	it('keeps silence silent', () => {
-		expect([...pcm([0, 0], PEAK)]).toStrictEqual([0, 0])
+		expect([...pcm(Float64Array.of(0, 0), PEAK)]).toStrictEqual([0, 0])
 	})
 })
 
 describe('run_board_sound_shape.looped', () => {
 	it('loops one part a letter, as many letters as the teletype trill', () => {
-		const loop = looped([1], LETTER_MS)
+		const loop = looped(Float64Array.of(1), LETTER_MS)
 
 		expect(loop).toHaveLength(count_of(LETTER_MS) * run_board_sound_typing.TRILL_PAIRS)
 		expect(loop[count_of(LETTER_MS)]).toBe(1)
@@ -109,7 +141,12 @@ describe('run_board_sound_shape.looped', () => {
 describe('run_board_sound_shape WAVs', () => {
 	it('writes a voice once under the directory, the same path asked again', () => {
 		const directory = create_directory(DIRECTORY_PREFIX)
-		const voice = { name: 'shape-test', key: '', peak: PEAK, render: () => [0.5, -0.5] }
+		const voice = {
+			name: 'shape-test',
+			key: '',
+			peak: PEAK,
+			render: () => Float64Array.of(0.5, -0.5),
+		}
 		const file = voice_wav(voice, directory)
 
 		expect(file).toBeDefined()
@@ -119,7 +156,7 @@ describe('run_board_sound_shape WAVs', () => {
 
 	it('writes a typing loop keyed by its letter pace', () => {
 		const directory = create_directory(DIRECTORY_PREFIX)
-		const voice = { name: 'shape-typing', peak: PEAK, part: () => [1] }
+		const voice = { name: 'shape-typing', peak: PEAK, part: () => Float64Array.of(1) }
 		const slow = typing_wav(voice, LETTER_MS, directory)
 
 		expect(slow).toBeDefined()

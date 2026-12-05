@@ -13,6 +13,7 @@ import { overrides_files } from '#scripts/overrides/overrides-files'
 import { overrides_check } from '#scripts/overrides/overrides-logic'
 import { execaSync } from 'execa'
 import { fresh_metadata_cache } from './fresh-metadata-cache'
+import { latest_notices } from './latest-notices'
 import { latest_prerelease } from './latest-prerelease'
 import { latest_regression, type VersionRegression } from './latest-regression'
 import { playwright_browsers } from './playwright-browsers'
@@ -190,6 +191,14 @@ function install_browsers(playwright_version: string | undefined): void {
 	if (playwright_browsers.install_when_needed(playwright_version) !== 0) process.exitCode = 1
 }
 
+// What follows the versions the update settled on: the workflows' safe-chain pin and, in kit itself,
+// `THIRD-PARTY-NOTICES`. A failed regeneration fails the command as a failed browser install does —
+// the update stays, and the exit code stops the chain before it is recorded as done.
+function sync_settled_versions(): void {
+	safe_chain_version_update.sync()
+	if (latest_notices.refresh(run) !== 0) process.exitCode = 1
+}
+
 // The sync acts on the versions the update settled on, so it runs neither after a failed update nor
 // after a rollback — the latter so the files really are left exactly as they were found: it rewrites
 // the workflows' pinned safe-chain installer, which would contradict the notice that nothing changed.
@@ -209,7 +218,7 @@ function main(): void {
 	report_overrides(overrides)
 	report_lockfile_overrides()
 
-	if (outcome.status === 0 && !outcome.is_rolled_back) safe_chain_version_update.sync()
+	if (outcome.status === 0 && !outcome.is_rolled_back) sync_settled_versions()
 
 	install_browsers(playwright_version)
 }

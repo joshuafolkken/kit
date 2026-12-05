@@ -1,3 +1,4 @@
+import { durable_state_cap } from '#scripts/josh/durable-state-cap'
 import { claude_lane_broker } from '#scripts/lane/claude-lane-broker'
 import { poll } from '#scripts/lib/poll'
 import { run_carry } from '#scripts/run/carry/run-carry'
@@ -19,8 +20,21 @@ interface SuperviseTarget {
 	note: (text: string) => void
 }
 
+// **The wake log is cut on every tick, not only by the prune**: the supervisor's detached sessions
+// append to it for the run's whole life, and a prune pass may not come for days (joshuafolkken/kit#9420).
+function capping(ports: LoopPorts, log_target: string): LoopPorts {
+	return {
+		...ports,
+		refresh: () => {
+			durable_state_cap.cap_log(log_target)
+			ports.refresh?.()
+		},
+	}
+}
+
 function restart_ports(target: SuperviseTarget): RestartPorts {
-	const { context, ports, interval_ms } = target
+	const { context, interval_ms } = target
+	const ports = capping(target.ports, context.log_target)
 
 	return {
 		pass: async () => await run_wake_loop.run_loop(context.wake_target, ports, interval_ms),

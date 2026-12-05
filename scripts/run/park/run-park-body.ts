@@ -2,6 +2,7 @@ import { markdown_section } from '#scripts/issue/markdown-section'
 import { run_park_approval, type ApprovalRange, type ParkApproval } from './run-park-approval'
 import { run_park_fold } from './run-park-fold'
 import { run_park_permission } from './run-park-permission'
+import { run_park_push_again } from './run-park-push-again'
 import { run_park_serial } from './run-park-serial'
 
 // The `run:park` body schema (joshuafolkken/kit#6669): numbered options under the options heading,
@@ -17,6 +18,7 @@ import { run_park_serial } from './run-park-serial'
 
 interface ParkOption {
 	number: number
+	title?: string | undefined
 	tier?: string | undefined
 	permission?: string | undefined
 	approval?: ParkApproval | undefined
@@ -47,6 +49,7 @@ const { AUTO_PERMISSION, PARENT_PERMISSION, PERSON_TIER } = run_park_permission
 const { FILING_COMMAND, CLOSE_COMMAND, FOLD_COMMAND } = run_park_permission
 const PARENT_ACTION_NOTE = ' · 親の操作'
 const PARENT_COMMANDS = [FILING_COMMAND, CLOSE_COMMAND, FOLD_COMMAND] as const
+const RELAUNCH_COMMAND = 'lane:launch'
 
 const FORMAT = [
 	'Park body schema:',
@@ -98,7 +101,7 @@ function with_detail(option: ParkOption, raw_line: string): ParkOption {
 function next_options(options: ReadonlyArray<ParkOption>, line: string): ReadonlyArray<ParkOption> {
 	const number = ITEM.exec(line)?.[1]
 
-	if (number !== undefined) return [...options, { number: Number(number) }]
+	if (number !== undefined) return [...options, { number: Number(number), title: line.trim() }]
 	const last = options.at(-1)
 
 	return last === undefined ? options : [...options.slice(0, -1), with_detail(last, line)]
@@ -199,6 +202,15 @@ function serial_problem(park: ParkBody): string | undefined {
 		.find(Boolean)
 }
 
+// Checked by `problem_of` only, not the structure: a park posted before the check still reads as a park.
+function push_again_problem(park: ParkBody): string | undefined {
+	return park.options
+		.map((option) =>
+			run_park_push_again.problem_of(option.title, `option ${String(option.number)}`),
+		)
+		.find(Boolean)
+}
+
 function permission_problem(park: ParkBody): string | undefined {
 	return park.options
 		.map((option) => run_park_permission.option_problem(`option ${String(option.number)}`, option))
@@ -210,7 +222,12 @@ function permission_problem(park: ParkBody): string | undefined {
 function problem_of(body: string): string | undefined {
 	const park = parse(body)
 
-	return shape_problem(park) ?? permission_problem(park) ?? serial_problem(park)
+	return (
+		shape_problem(park) ??
+		permission_problem(park) ??
+		serial_problem(park) ??
+		push_again_problem(park)
+	)
 }
 
 // Whether `body` meets the schema's structure — a park, even one whose permission `problem_of` names.
@@ -231,6 +248,18 @@ function picked_option(body: string): ParkOption | undefined {
 // Whether the recommended option needs the parent's permission — an act the child cannot carry out.
 function parent_pick(body: string): boolean {
 	return is_parent_action(picked_option(body))
+}
+
+// The permission of a recommended parent action, as written; `undefined` for any other pick.
+function parent_pick_permission(body: string): string | undefined {
+	const option = picked_option(body)
+
+	return is_parent_action(option) ? option?.permission : undefined
+}
+
+// Whether the recommendation asks the parent to relaunch the lane — the launch the child already is.
+function relaunch_pick(body: string): boolean {
+	return parent_pick_permission(body)?.includes(RELAUNCH_COMMAND) === true
 }
 
 // The recommended option and its tier, or no recommendation; `undefined` for a body off the schema's
@@ -379,6 +408,7 @@ function approval_range(body: string, number: number): ApprovalRange | undefined
 const run_park_body = {
 	FORMAT,
 	HEADINGS: [OPTIONS_HEADING, PICK_HEADING],
+	RELAUNCH_COMMAND,
 	adopt_problem,
 	adoptable_pick,
 	approval_range,
@@ -392,7 +422,9 @@ const run_park_body = {
 	is_park,
 	parent_action,
 	parent_pick,
+	parent_pick_permission,
 	permission_of: permission_of_option,
+	relaunch_pick,
 	permissions_of,
 	problem_of,
 	summary_of,

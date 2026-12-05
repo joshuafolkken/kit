@@ -34,7 +34,9 @@ const MAX_SHIP_STOP_RELAUNCHES = 4
 const PARK_CAUSE = 'ship-stop cap'
 const TIMEOUT_PARK_CAUSE = 'merge-wait timeout'
 const CI_INFRA_PARK_CAUSE = 'CI infrastructure failure'
-const { CI_INFRA } = run_ship_stop_cause.CAUSE
+const NO_RUNS_PARK_CAUSE = 'no pull_request run'
+const { CI_INFRA, NO_RUNS } = run_ship_stop_cause.CAUSE
+const UNCAPPED_CAUSES: ReadonlySet<string> = new Set([CI_INFRA, NO_RUNS])
 const { CHILD_LAUNCH, SHIP_STOP } = run_event_stream.EVENT_KIND
 const STOP_KIND = { REVIEW: 'review', MECHANICAL: 'mechanical' } as const
 const REVIEW_REASONS: ReadonlySet<string> = new Set([
@@ -50,10 +52,12 @@ function kind_of(reason: string | undefined): StopKind {
 		: STOP_KIND.MECHANICAL
 }
 
-// A CI-infrastructure stop spends no relaunch: it parks at once, and its resume is a re-run once CI
-// recovers, which must not find the cap spent (joshuafolkken/kit#6848).
+// A CI-infrastructure or no-runs stop spends no relaunch: it parks at once, and its resume is a re-run
+// once CI recovers, which must not find the cap spent (joshuafolkken/kit#6848, #9360).
 function is_capped_stop(text: string): boolean {
-	return run_ship_stop_text.cause_of(text) !== CI_INFRA
+	const cause = run_ship_stop_text.cause_of(text)
+
+	return cause === undefined || !UNCAPPED_CAUSES.has(cause)
 }
 
 function is_stop_of(event: RunEvent, kind: StopKind): boolean {
@@ -172,6 +176,18 @@ async function park_ci_infra(issue: string, parked: ParkedStop): Promise<boolean
 	)
 }
 
+// A head GitHub ran nothing for, even after `followup` pushed a new one, parks at once: a relaunch
+// meets the same Actions (joshuafolkken/kit#9360).
+async function park_no_runs(issue: string, parked: ParkedStop): Promise<boolean> {
+	const prose = run_ship_park_prose.no_runs(parked.reason)
+
+	return await park_with(
+		issue,
+		{ ...prose, cause: NO_RUNS_PARK_CAUSE, title: 'No pull_request run' },
+		parked,
+	)
+}
+
 // A stop no lane child receives parks at once, whatever its cause: no relaunch exists to spend
 // (joshuafolkken/kit#9308). Its event cause keeps the class ahead of any block, so no auto-retry reads
 // the block alone and re-offers a handed-off run.
@@ -185,6 +201,7 @@ async function park_unattended(issue: string, parked: ParkedStop): Promise<boole
 // The park of a stop that parks at once (`run-ship-stop-cause.ts` → `parks_at_once`), by its cause.
 async function park_at_once(issue: string, parked: ParkedStop): Promise<boolean> {
 	if (parked.stop.cause === CI_INFRA) return await park_ci_infra(issue, parked)
+	if (parked.stop.cause === NO_RUNS) return await park_no_runs(issue, parked)
 
 	return await park_timed_out(issue, parked)
 }

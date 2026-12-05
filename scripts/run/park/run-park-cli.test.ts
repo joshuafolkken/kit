@@ -170,6 +170,21 @@ describe('run:park next action', () => {
 	})
 })
 
+// joshuafolkken/kit#9361: a parent-action park names the command the parent runs.
+describe('run:park parent-action outcome', () => {
+	it.each([
+		['parent: relaunch', 1],
+		['pnpm josh lane:launch 9330', 0],
+	])('answers a relaunch pick with outcome %j by exit %j (ac-54ffaabb)', async (next, code) => {
+		writeFileSync(BODY_FILE, BODY.replace('owner コメント', '親（lane:launch 9330）'))
+
+		await expect(
+			run_park_cli.run([ISSUE, BODY_FILE_FLAG, BODY_FILE, OUTCOME_FLAG, next], DIRECTORY),
+		).resolves.toBe(code)
+		expect(apply_mock).toHaveBeenCalledTimes(code === 0 ? 1 : 0)
+	})
+})
+
 function mock_judgment_sources(): void {
 	vi.spyOn(agent_diagnostics, 'check').mockReturnValue({ kind: 'ready' })
 	vi.spyOn(issue_sources, 'read_sources').mockResolvedValue({

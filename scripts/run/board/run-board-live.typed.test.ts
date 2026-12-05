@@ -4,6 +4,8 @@ import { run_board_fixture } from './run-board-fixture'
 import { run_board_live } from './run-board-live'
 import { run_board_sound_enter } from './run-board-sound-enter'
 import { run_board_sound_player } from './run-board-sound-player'
+import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
+import { run_board_sound_preparer_fixture } from './run-board-sound-preparer-fixture'
 import { run_board_sound_quiet } from './run-board-sound-quiet-fixture'
 import type { TypingSound } from './run-board-sound-typing'
 import { run_board_sound_wav } from './run-board-sound-wav'
@@ -51,6 +53,22 @@ function trill_with(
 	return { ...test, trill }
 }
 
+// The trill of a board showing `shown`, its start answered by its preparer and made ready.
+async function started_trill(shown: () => 'wopr' | 'flux'): Promise<TypingSound | undefined> {
+	run_board_sound_preparer_fixture.answering()
+	const trill = run_board_live.trill_of(
+		{ typing_sound: heard().typing_sound },
+		{ folded: undefined },
+		shown,
+	)
+
+	await trill?.until_ready?.()
+	trill?.warm_theme?.()
+	run_board_sound_prepare_book.reset()
+
+	return trill
+}
+
 run_board_sound_quiet.each()
 
 describe('run_board_live.trill_of typed end', () => {
@@ -91,18 +109,16 @@ describe('run_board_live.trill_of typed end', () => {
 	})
 })
 
-// joshuafolkken/kit#8917: the shown theme's NOTICE track is rendered ahead, as the board starts and as
-// it switches to another, and a NOTICE sounds nothing while the sound is off.
+// joshuafolkken/kit#8917: the shown theme's NOTICE track is made ready ahead, as the board starts —
+// once its preparer answers — and as it switches to another, and a NOTICE sounds nothing while the
+// sound is off.
 describe('run_board_live.trill_of NOTICE', () => {
-	it('renders the shown theme’s NOTICE ahead at the start and at a switch', () => {
+	it('reads the shown theme’s NOTICE ahead at the start and at a switch', async () => {
 		const shown: { theme: 'wopr' | 'flux' } = { theme: 'wopr' }
 		const wopr = vi.spyOn(run_board_theme_defs.THEME_DEFS.wopr.score, 'notice').mockReturnValue('')
 		const flux = vi.spyOn(run_board_theme_defs.THEME_DEFS.flux.score, 'notice').mockReturnValue('')
-		const trill = run_board_live.trill_of(
-			{ typing_sound: heard().typing_sound },
-			{ folded: undefined },
-			() => shown.theme,
-		)
+
+		const trill = await started_trill(() => shown.theme)
 		const at_start = wopr.mock.calls.length
 
 		shown.theme = 'flux'

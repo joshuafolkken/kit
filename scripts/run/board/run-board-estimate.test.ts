@@ -27,16 +27,29 @@ function row(number: number, state: ItemState): BoardRow {
 	return { number, title: undefined, kind: undefined, state, status: undefined, waits: [] }
 }
 
-// A running child launched `elapsed` minutes ago that entered `phase` `spent` minutes ago.
+// A running child launched `elapsed` minutes ago that entered `phase` `spent` minutes ago, its ship
+// launched — so a gate or review is the ship's own.
 function running(number: number, phase: Phase, spent: number, elapsed = spent): BoardRow {
 	const status = {
 		state: 'running' as const,
-		track: [phase],
+		track: ['ship' as const, phase],
 		phase_ms: NOW - spent * MINUTE,
 		started_ms: NOW - elapsed * MINUTE,
 	}
 
 	return { ...row(number, 'running'), status }
+}
+
+// A child longer than every lane, just entered `run:chain`'s `phase` before its ship launch.
+function pre_ship(phase: Phase): BoardRow {
+	const child = running(1, phase, 0, 50)
+	const status = {
+		...child.status,
+		state: 'running' as const,
+		track: ['implement' as const, phase],
+	}
+
+	return { ...child, status }
 }
 
 function queue(...rows: ReadonlyArray<BoardRow>): Array<QueuedEntry> {
@@ -55,6 +68,11 @@ function read(layout: Partial<BoardLayout>, extra: Partial<EstimateRead> = {}): 
 		lane_limit: 2,
 		...extra,
 	}
+}
+
+// The run's time left with only `child` running.
+function left_of(child: BoardRow, usual: UsualTimes): number | undefined {
+	return run_board_estimate.left_ms(read({ active: [child] }, { usual }))
 }
 
 describe('run_board_estimate.left_ms for a running child', () => {
@@ -117,6 +135,16 @@ describe('run_board_estimate.left_ms for a child longer than every lane', () => 
 
 		// 20′ + 6′ + 4′ from implement on.
 		expect(run_board_estimate.left_ms(read({ active }))).toBe(30 * MINUTE)
+	})
+
+	// joshuafolkken/kit#9428: `run:chain`'s gate and review come before the ship launch.
+	it('counts the ship, its sync and its own gate ahead of a gate or review before the ship launch', () => {
+		const usual = new Map<Phase, number>([...USUAL, ['ship', 3 * MINUTE], ['sync', 2 * MINUTE]])
+
+		// The gate's own 6′, then 3′ + 2′ + 6′ + 4′ from the ship on — implement is not counted again.
+		expect(left_of(pre_ship('gate'), usual)).toBe(21 * MINUTE)
+		// No usual review time, then 3′ + 2′ + 6′ + 4′ from the ship on.
+		expect(left_of(pre_ship('review'), usual)).toBe(15 * MINUTE)
 	})
 })
 

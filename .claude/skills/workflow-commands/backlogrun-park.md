@@ -64,6 +64,8 @@ An interrupt filed for a parked child turns the park into a wait — `issue:file
 
 - a Tier B toss-up with no recommendation, or a Tier C action (decision-autonomy below) — the
   driver decides the first only once (`A park the driver decides`);
+- a shape other than the simplest (`complex-shape`, `principles.md` → "quality-priority" step 3) —
+  every option tier C with `必要な権限: owner コメント`, the simplest recommended, so no parent adopts it;
 - an upstream defect in another package, whose wait-or-defer is the person's (`upstream-interrupt.md`);
 - information only the web holds — no lane launches a web tool (`scripts/agent/claude-agent-argv.ts`),
   so a person fetches it.
@@ -112,7 +114,8 @@ overrides it with a later decision comment (`issue-comments.md`).
 ### A park left for a person
 
 `推奨なし` with no option the driver may take, a second park after its decision, a trust or security
-setting, an upstream defect, a third-party write, a destructive operation, or web-only information.
+setting, an upstream defect, a third-party write, a destructive operation, web-only information, or a
+`complex-shape` park.
 
 ## `in-progress` is removed by whoever finds it stale
 

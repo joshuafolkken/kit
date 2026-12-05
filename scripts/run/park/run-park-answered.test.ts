@@ -125,11 +125,14 @@ describe('run_park_answered.refusal_of a recommendation by permission', () => {
 		},
 	)
 
-	it('still refuses an answered question whose pick the child can run (ac-0a784e00)', async () => {
+	it.each([
+		['the child can run (ac-0a784e00)', 'なし'],
+		['asks the parent to relaunch the lane (ac-643135cc)', '親（lane:launch 9330）'],
+	])('still refuses an answered question whose pick %s', async (_case, permission) => {
 		judge_mock.mockResolvedValue(ANSWERED)
 
 		await expect(
-			run_park_answered.refusal_of(ISSUE, park_body('なし'), DIRECTORY),
+			run_park_answered.refusal_of(ISSUE, park_body(permission), DIRECTORY),
 		).resolves.toEqual({ exit_code: 1 })
 		expect(printed()).toContain('already answers this question')
 	})

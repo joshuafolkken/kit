@@ -83,6 +83,7 @@ For each finding:
 - On its submitted finding line → prefix `kind=<kind> `, e.g. `kind=stale-docs comments:low:a.md:3 — …`;
   values (`other` when none fits): `scripts/review/review-finding-kind.ts` → `KINDS`
 
+A verdict line starts with `Traced`, `No issues`, `None` or `指摘なし`; any other line is a finding.
 A category with no findings needs a proof statement, e.g. `No issues — checked null returns on X,
 verified Y edge case, Z is guarded by type.` A bare `No issues` is allowed only for Security,
 Performance, i18n and Comments when there is genuinely nothing to check (no auth code, hot paths, user
@@ -148,6 +149,8 @@ Actively try to break the changed code.
 - Obvious hotspots, N+1 queries, unnecessary re-renders / reactive churn
 - Large payloads, unbounded loops, blocking I/O on request paths
 - Flag only concrete impact, not speculative micro-optimization
+- A change on a start or interaction path, or one that accumulates, breaking a rule of
+  `prompts/performance.md` — a missing guard test or timing mark included
 
 ### 4. Project conventions (`CLAUDE.md`)
 

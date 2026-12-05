@@ -1,17 +1,18 @@
+import { run_board_sound_beat } from './run-board-sound-beat'
 import { run_board_sound_click } from './run-board-sound-click'
-import { run_board_sound_shape, type Tone } from './run-board-sound-shape'
+import { run_board_sound_shape, type Samples, type Tone } from './run-board-sound-shape'
 
 // A theme's voices as data (joshuafolkken/kit#8917): a sound is a run of tones, noise bursts, rests and
 // samples a theme already renders, layered where several sound at once; a bed is a pulse train (and an
 // optional drone) whose pitch and pace move across its length. Every voice is computed, none recorded.
 
-const { noise, silence, silence_of, tone, SAMPLE_RATE } = run_board_sound_shape
+const { length_of, noise, silence, silence_of, tone, SAMPLE_RATE } = run_board_sound_shape
 
 type Segment =
 	| { tone: Tone }
 	| { noise: { ms: number; decay_ms: number; seed: number } }
 	| { rest: number }
-	| { samples: () => ReadonlyArray<number> }
+	| { samples: () => Samples }
 
 // A one-shot: its layers sound together, each a run of segments; `peak` is its loudest sample.
 interface Sound {
@@ -43,9 +44,18 @@ interface Bed {
 	from_gain: number
 	pulse?: Pulse | undefined
 	drone?: Voice | undefined
-	own?: ((ms: number) => Array<number>) | undefined
+	own?: ((ms: number) => Samples) | undefined
 }
 
+// How a part is added into a track: each sample scaled from its loudest `top` to `peak`, then at
+// `gain` — in that order, so the sums are the ones a scaled copy of the part gave (joshuafolkken/kit#9402).
+interface Level {
+	gain: number
+	peak: number
+	top: number
+}
+
+const AS_IS: Level = { gain: 1, peak: 1, top: 1 }
 const MS_PER_SECOND = 1000
 const HALF = 0.5
 const DRONE_SHARE = 0.5
@@ -54,13 +64,10 @@ const PULSE_DECAY_SHARE = 0.6
 const EVERY_OTHER = 2
 // The kept sounds' samples by their layers (`sound_samples`, `kept`): made, or read back from the
 // sound store and still to be taken out of what was read.
-const SAMPLES = new WeakMap<
-	Sound['layers'],
-	ReadonlyArray<number> | (() => ReadonlyArray<number>)
->()
+const SAMPLES = new WeakMap<Sound['layers'], Samples | (() => Samples)>()
 const KEPT = new WeakSet<Sound['layers']>()
 
-function segment_samples(segment: Segment): ReadonlyArray<number> {
+function segment_samples(segment: Segment): Samples {
 	if ('tone' in segment) return tone(segment.tone)
 	if ('noise' in segment) return noise(segment.noise.ms, segment.noise.decay_ms, segment.noise.seed)
 	if ('samples' in segment) return segment.samples()
@@ -68,21 +75,34 @@ function segment_samples(segment: Segment): ReadonlyArray<number> {
 	return silence(segment.rest)
 }
 
-// `part` added into `out` from sample `start` at `gain`, cut at `out`'s end.
-function add_into(out: Array<number>, part: ReadonlyArray<number>, start: number, gain = 1): void {
+// `part` added into `out` from sample `start` at its `level`, cut at `out`'s end.
+function add_into(out: Samples, part: Samples, start: number, level: Level = AS_IS): void {
 	const end = Math.min(part.length, out.length - start)
+	const { gain, peak, top } = level
+
+	run_board_sound_beat.beat()
 
 	for (let index = 0; index < end; index += 1) {
-		out[start + index] = (out[start + index] ?? 0) + (part[index] ?? 0) * gain
+		out[start + index] = (out[start + index] ?? 0) + (((part[index] ?? 0) * peak) / top) * gain
+	}
+}
+
+// A layer's segments added into `out` back to back, with no copy of the layer as a whole.
+function add_layer(out: Samples, segments: ReadonlyArray<Samples>): void {
+	let at = 0
+
+	for (const segment of segments) {
+		add_into(out, segment, at)
+		at += segment.length
 	}
 }
 
 // The layers summed.
-function summed(sound_layers: Sound['layers']): Array<number> {
-	const layers = sound_layers.map((layer) => layer.flatMap((segment) => segment_samples(segment)))
-	const out = silence_of(Math.max(0, ...layers.map((layer) => layer.length)))
+function summed(sound_layers: Sound['layers']): Samples {
+	const layers = sound_layers.map((layer) => layer.map((segment) => segment_samples(segment)))
+	const out = silence_of(Math.max(0, ...layers.map((segments) => length_of(segments))))
 
-	for (const layer of layers) add_into(out, layer, 0)
+	for (const segments of layers) add_layer(out, segments)
 
 	return out
 }
@@ -92,7 +112,7 @@ function summed(sound_layers: Sound['layers']): Array<number> {
 // its layers, so it is kept too. The samples are shared, so they are read-only: every reader adds them
 // into its own track or maps them into a new array. Samples read back from the store are taken out of
 // what was read the first time a track places them.
-function sound_samples(sound: Sound): ReadonlyArray<number> {
+function sound_samples(sound: Sound): Samples {
 	const known = SAMPLES.get(sound.layers)
 	const samples = typeof known === 'function' ? known() : (known ?? summed(sound.layers))
 
@@ -107,7 +127,7 @@ function sound_samples(sound: Sound): ReadonlyArray<number> {
 // few MB per theme, not every NOTICE's and part's materials, whose tracks render once and are cached.
 // Layers made afresh per call are forgotten with them (weak collections), so it never grows with
 // lengths.
-function kept(sound: Sound, stored?: () => ReadonlyArray<number>): void {
+function kept(sound: Sound, stored?: () => Samples): void {
 	KEPT.add(sound.layers)
 	if (stored === undefined) sound_samples(sound)
 	else SAMPLES.set(sound.layers, stored)
@@ -119,7 +139,7 @@ function is_kept(sound: Sound): boolean {
 }
 
 // One pulse at `share` (0 to 1) through the bed, its pitch moved along with it.
-function pulse_at(pulse: Pulse, share: number, count: number): Array<number> {
+function pulse_at(pulse: Pulse, share: number, count: number): Samples {
 	const base = pulse.hz + (pulse.to_hz - pulse.hz) * share
 	const hz = pulse.alt_hz !== undefined && count % EVERY_OTHER === 1 ? pulse.alt_hz : base
 	const decay_ms = pulse.ms * PULSE_DECAY_SHARE
@@ -134,7 +154,7 @@ function sample_at(ms: number): number {
 }
 
 // The pulse train across `ms`: each pulse written into the track where it starts.
-function pulse_train(pulse: Pulse, ms: number): Array<number> {
+function pulse_train(pulse: Pulse, ms: number): Samples {
 	const out = silence(ms)
 	const random = run_board_sound_click.seeded(JITTER_SEED)
 	const at = { ms: 0, count: 0 }
@@ -151,14 +171,15 @@ function pulse_train(pulse: Pulse, ms: number): Array<number> {
 	return out
 }
 
-function drone_samples(drone: Voice, ms: number): Array<number> {
+function drone_samples(drone: Voice, ms: number): Samples {
 	if (drone.wave === 'noise') return noise(ms, ms * ms, JITTER_SEED)
 
 	return tone({ hz: drone.hz, to_hz: drone.to_hz, ms, wave: drone.wave })
 }
 
-// A bed's voices `ms` long before it swells: its own samples, else its drone under its pulses.
-function bed_voices(bed: Bed, ms: number): Array<number> {
+// A bed's voices `ms` long before it swells: its own samples, else its drone under its pulses — a
+// fresh array each call, which `bed_samples` swells in place.
+function bed_voices(bed: Bed, ms: number): Samples {
 	if (bed.own !== undefined) return bed.own(ms)
 	const pulses = bed.pulse === undefined ? silence(ms) : pulse_train(bed.pulse, ms)
 	const drone = bed.drone === undefined ? silence(ms) : drone_samples(bed.drone, ms)
@@ -168,11 +189,15 @@ function bed_voices(bed: Bed, ms: number): Array<number> {
 }
 
 // A bed `ms` long: its voices (`bed_voices`), swelling from `from_gain` to full.
-function bed_samples(bed: Bed, ms: number): Array<number> {
+function bed_samples(bed: Bed, ms: number): Samples {
 	const both = bed_voices(bed, ms)
 	const rise = 1 - bed.from_gain
 
-	return both.map((value, index) => value * (bed.from_gain + (rise * index) / both.length))
+	for (let index = 0; index < both.length; index += 1) {
+		both[index] = (both[index] ?? 0) * (bed.from_gain + (rise * index) / both.length)
+	}
+
+	return both
 }
 
 // The bed reversed in pitch and pace: it sinks and slows.
@@ -217,4 +242,4 @@ const run_board_sound_voice = {
 }
 
 export { run_board_sound_voice }
-export type { Bed, Pulse, Segment, Sound, Voice }
+export type { Bed, Level, Pulse, Segment, Sound, Voice }

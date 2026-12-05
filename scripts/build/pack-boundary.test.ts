@@ -69,9 +69,18 @@ const PATH_LAUNCHED_ENTRIES = [
 	'scripts/lint/eslint-warm-cli.ts',
 	'scripts/registry-migration/migrate-cli.ts',
 	'scripts/run/board/run-board-gather-worker.ts',
+	// The worker's rounds, which its entry loads by a dynamic `import()` after its first timing mark — an
+	// import the static walk does not follow (`import-closure.ts`).
+	'scripts/run/board/run-board-gather-loop.ts',
+	// The board's sound preparer thread, and its loop and host, which its entry loads by a dynamic `import()`.
+	'scripts/run/board/run-board-sound-prepare-worker.ts',
+	'scripts/run/board/run-board-sound-prepare-loop.ts',
+	'scripts/run/board/run-board-sound-prepare-host.ts',
 	// The served board's browser bundle (joshuafolkken/kit#9182): bundled by `build-board-web.ts` from
-	// its entry, with the stand-ins its build swaps in for Node's modules — reached by no import.
+	// its entry and its sound worker's, with the stand-ins its build swaps in for Node's modules — reached
+	// by no import.
 	'scripts/run/board/run-board-web-main.ts',
+	'scripts/run/board/run-board-web-sound-worker.ts',
 	'scripts/run/board/run-board-web-node.ts',
 	'scripts/run/board/run-board-web-process.ts',
 	'scripts/run/board/run-board-web-sound-player.ts',
@@ -264,6 +273,11 @@ describe('the published package boundary', () => {
 	it('still ships the runtime analysis the hooks, guards and cost --over rely on', () => {
 		expect(packed.has('scripts/cost-runtime/cost-cli.ts')).toBe(true)
 		expect([...packed].some((file) => file.startsWith('scripts/time-runtime/'))).toBe(true)
+	})
+
+	it('ships the third-party notices beside the license', () => {
+		expect(packed.has('LICENSE')).toBe(true)
+		expect(packed.has('THIRD-PARTY-NOTICES')).toBe(true)
 	})
 
 	it('ships both Codex project configuration files', () => {

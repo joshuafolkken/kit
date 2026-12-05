@@ -7,7 +7,7 @@ import { run_board_preparing } from './run-board-preparing'
 // The preparing mark: centered, whole or not at all, drawn only while a render is due, and the state
 // that lets a frame render only once the mark is on screen.
 
-const { LOADING, WORDS, layer, mark_of, may_render, shown, text_of, written } = run_board_preparing
+const { LOADING, WORDS, layer, mark_of, may_render, text_of, written } = run_board_preparing
 const { lines_of } = run_board_frame_fixture
 const SIZE = { rows: 24, columns: 80 }
 // The box around the longer of the two messages: two blanks and a side each way.
@@ -74,13 +74,8 @@ describe('run_board_preparing mark state', () => {
 		expect(may_render(mark)).toBe(true)
 	})
 
-	it('lets a frame with no mark render, and counts a mark written at the start as on screen', () => {
-		const mark = mark_of()
-
-		expect(may_render(mark)).toBe(true)
+	it('lets a frame with no mark render', () => {
+		expect(may_render(mark_of())).toBe(true)
 		expect(may_render(undefined)).toBe(true)
-		shown(mark)
-		mark.drawn = true
-		expect(may_render(mark)).toBe(true)
 	})
 })

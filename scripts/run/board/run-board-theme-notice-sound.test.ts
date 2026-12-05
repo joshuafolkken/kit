@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { run_board_theme_held } from './run-board-theme-held'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import { run_board_theme_layer } from './run-board-theme-layer'
 import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
@@ -96,7 +97,7 @@ function typing(key: string, tick: number): TypingLine {
 function board_types(run: ThemeRun, keys: ReadonlyArray<string>, tick: number): void {
 	const lines = keys.map((key) => typing(key, tick))
 
-	run_board_theme_run.observe(run, lines, at_tick(tick))
+	run_board_theme_held.observe(run, lines, at_tick(tick))
 }
 
 // A run whose board typed its rows before its first frame, drawn on `LIVE_TICK`.
