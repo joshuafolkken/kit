@@ -14,7 +14,7 @@ const { LINGER } = run_board_theme_host_state
 const { BEAM_TRAIL, BLINK, DATA_LABELS, INKS, LINE, LISTING, MODES, SIGHT_CORES } =
 	run_board_theme_skynet_data
 const { area_rows_at } = run_board_theme_skynet_data
-const { listing_column } = run_board_theme_skynet_listing
+const { listing_column, scrolled } = run_board_theme_skynet_listing
 
 // The panel's rows and columns, the gauge's cells and the HUD's beats.
 const HUD = {
@@ -76,16 +76,21 @@ function panel_data({ api, grid, s, tick }: SkynetDraw): void {
 	}
 }
 
-// The panel's listing scrolls a line a tick while anything types, and a line every eight ticks idle.
+// The panel's listing's first line: a line a tick while anything types, and a line every eight ticks.
+function panel_line(busy: number, tick: number): number {
+	return busy + Math.floor(tick / LISTING.idle_pace)
+}
+
+// The panel's listing scrolls a line a tick while anything types, and a line every eight ticks idle;
+// two in one tick pass one at a time.
 function panel_listing(draw: SkynetDraw): void {
-	const { api, grid, s, tick } = draw
-	const from = s.busy_ticks + Math.floor(tick / LISTING.idle_pace)
+	const { api, grid, s } = draw
 
 	listing_column(grid, {
 		x: api.layout.px,
 		width: LISTING.panel_w,
 		rows: area_rows_at(LISTING.rows, api.layout.area_top),
-		from,
+		from: scrolled(draw, panel_line),
 		salt: LINE.salt,
 		is_racing: s.busy,
 	})
