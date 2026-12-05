@@ -1,7 +1,0 @@
-{
-	"reason": "#9424: the descriptive-section filter for declared paths and the untouched-files signal are new code",
-	"date": "2026-12-05",
-	"growth": {
-		"scripts.code_lines": 36
-	}
-}

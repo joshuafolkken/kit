@@ -1,7 +1,0 @@
-{
-	"reason": "design F adds the board's background sound preparer (worker, loop, queue, book, showing) and its tests; review rounds 1 and 2 added the link-bound messages, the drop of a preparer that runs other code or could not run, the pruned-showing ask and the staging-file prune with their tests; the preparer choice moved to its own module so run-board-cli.ts adds no line; no existing line could go without changing behavior",
-	"date": "2026-12-03",
-	"growth": {
-		"scripts.code_lines": 784
-	}
-}

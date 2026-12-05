@@ -19,7 +19,7 @@ const { bg, code_points, put, repeated } = run_board_theme_host_grid
 const { PAIR, share_of } = run_board_theme_draw
 const { MODEL, RGB } = run_board_theme_rk800_data
 const { faded, ice_at } = run_board_theme_rk800_opening
-const { bold } = run_board_theme_rk800_parts
+const { bold, lapse, typed_at } = run_board_theme_rk800_parts
 const { RESULTS } = run_board_theme_rk800_tables
 
 const CLOCK = /^\d\d-\d\d \d\d:\d\d$/u
@@ -165,14 +165,14 @@ function title_rule(shown: number): string {
 }
 
 // The title block: its rule running out, the board's name spaced, and the status line as far as
-// `age` has typed it.
+// `age` has typed it, a letter at a time across each tick.
 function title(draw: ThemeDraw, top: number, age: number): void {
 	const { grid } = draw
 	const { x, word, rest } = RESULTS
 	const shown = share_of(age, RESULTS.title_from, RESULTS.title_fade)
 
 	if (shown <= 0) return
-	const typed = Math.max(0, (age - RESULTS.status_from) * RESULTS.pace)
+	const typed = Math.max(0, typed_at(age + lapse(draw.s) - RESULTS.status_from, RESULTS.pace))
 	const status = { y: top + RESULTS.status_row, x }
 
 	put(grid, { y: top, x }, title_rule(shown), faded(RGB.steel, shown))
@@ -203,6 +203,16 @@ function results(draw: ThemeDraw, age: number): void {
 	for (const row of grid) row.splice(0, row.length, ...grounded(row, columns))
 }
 
-const run_board_theme_rk800_results = { results }
+// The status line's letters.
+const STATUS_LETTERS = RESULTS.word.length + 1 + RESULTS.rest.length
+
+// Whether the results' status line types through the tick `age` ticks into the ENDING.
+function is_status_typing(age: number): boolean {
+	const typed = (age - RESULTS.status_from) * RESULTS.pace
+
+	return age >= RESULTS.status_from && typed < STATUS_LETTERS
+}
+
+const run_board_theme_rk800_results = { STATUS_LETTERS, is_status_typing, results }
 
 export { run_board_theme_rk800_results }

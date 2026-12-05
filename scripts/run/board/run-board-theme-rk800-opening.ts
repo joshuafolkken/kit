@@ -18,7 +18,8 @@ const { hash } = run_board_theme_host_hash
 const { PAIR, screen_pane, share_of } = run_board_theme_draw
 const { MENU, MODEL, OPEN, REVEAL, RGB, TRIANGLE } = run_board_theme_rk800_data
 const { TILE, bar_style, entrance, lane_labels } = run_board_theme_rk800_menu
-const { bold, card_of, ink, lay_date, mix, on, ring, ring_glyph } = run_board_theme_rk800_parts
+const { bold, card_of, date_letters, ink, lapse, lay_date, mix, on, ring, ring_glyph, typed_at } =
+	run_board_theme_rk800_parts
 
 // The chapter card's rows under its tile: the title's and the date's.
 const CARD_ROWS = { title: 3, date: 4 }
@@ -165,14 +166,20 @@ function chapter_card(draw: ThemeDraw, at: Point, shown: number): void {
 	on_ice(grid, { y: y + CARD_ROWS.date, x: x + name.length + PAIR }, '·', faded(RGB.steel, shown))
 }
 
-// Between the menu and the reveal: the menu slides away to the left, then the chapter card fades in.
+// Whether the menu slides away through the opening's `tick`.
+function is_sliding(tick: number): boolean {
+	return tick >= OPEN.chapter_from && tick < OPEN.chapter_from + OPEN.slide
+}
+
+// Between the menu and the reveal: the menu slides away to the left, on every frame, then the
+// chapter card fades in.
 function chapter_screen(draw: ThemeDraw): void {
 	const { api, grid, tick } = draw
 	const { w, h } = api.layout
 	const since = tick - OPEN.chapter_from
 	const middle = Math.max(MENU.margin + MENU.left, Math.floor(w / PAIR))
 	const top = Math.max(1, Math.floor(h * MENU.top))
-	const slid = middle - since * Math.ceil(w / OPEN.slide)
+	const slid = Math.round(middle - (since + lapse(draw.s)) * Math.ceil(w / OPEN.slide))
 
 	ice(grid, 1)
 
@@ -208,7 +215,8 @@ function reveal(grid: Grid, elapsed: number): void {
 	}
 }
 
-// The date card typing on the empty screen, two letters a tick, the ring waiting top right.
+// The date card typing on the empty screen, two letters a tick one at a time, the ring waiting top
+// right.
 function date_screen(draw: ThemeDraw): void {
 	const { api, grid, tick } = draw
 	const { w, h } = api.layout
@@ -217,7 +225,7 @@ function date_screen(draw: ThemeDraw): void {
 	const at = { x: OPEN.card_x, y: Math.max(0, h - OPEN.card_up) }
 
 	api.blank_screen(grid)
-	if (card) lay_date(pane, at, card, tick * OPEN.per_tick)
+	if (card) lay_date(pane, at, card, typed_at(tick + lapse(draw.s), OPEN.per_tick))
 	ring(pane, { x: w - OPEN.ring_back, y: 1 }, tick, RGB.blue)
 }
 
@@ -230,6 +238,18 @@ function opening_draw(draw: ThemeDraw): void {
 	else date_screen(draw)
 }
 
+// Whether the date card types through the opening's `tick`.
+function is_dating(api: ThemeApi, tick: number): boolean {
+	const card = card_of(api)
+
+	return tick < OPEN.menu_from && card !== undefined && tick * OPEN.per_tick < date_letters(card)
+}
+
+// Whether the opening moves between ticks at its `tick`: the date card types, the menu slides away.
+function is_moving(api: ThemeApi, tick: number): boolean {
+	return is_dating(api, tick) || is_sliding(tick)
+}
+
 function opening_of(api: ThemeApi): ThemePart {
 	return {
 		ticks: OPEN.reveal_from + OPEN.reveal_ticks,
@@ -237,6 +257,7 @@ function opening_of(api: ThemeApi): ThemePart {
 		draw: (grid, tick, state) => {
 			opening_draw({ api, grid, s: state, tick })
 		},
+		moving: (state) => is_moving(api, state.tick),
 	}
 }
 

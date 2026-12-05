@@ -1,7 +1,0 @@
-{
-	"growth": {
-		"scripts.code_lines": 57
-	},
-	"reason": "#9375 bounds three more run-state kinds (lane-state, lane-ended, handoff-child) and the handoff ledger with per-kind prune rules and a BOUND table; prune split into durable-state-prune.ts",
-	"date": "2026-12-03"
-}

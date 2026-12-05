@@ -1,7 +1,0 @@
-{
-	"reason": "pick now throws separate messages for an empty list and an out-of-range index, with tests (+6 code lines)",
-	"date": "2026-12-04",
-	"growth": {
-		"scripts.code_lines": 6
-	}
-}

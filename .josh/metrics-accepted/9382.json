@@ -1,8 +1,0 @@
-{
-	"reason": "The refusal now names a missing no-filing grant and the declaration accepts the plain form; both add code and one message (#9382)",
-	"date": "2026-12-03",
-	"growth": {
-		"scripts.code_lines": 17,
-		"ai_cost.on_demand_bytes": 114
-	}
-}

@@ -1,7 +1,0 @@
-{
-	"reason": "Browser sound store gains a size budget; shared run-board-sound-budget module (+47 code lines)",
-	"date": "2026-12-04",
-	"growth": {
-		"scripts.code_lines": 47
-	}
-}

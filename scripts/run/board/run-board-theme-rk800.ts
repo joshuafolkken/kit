@@ -17,6 +17,7 @@ import { run_board_theme_rk800_header } from './run-board-theme-rk800-header'
 import { run_board_theme_rk800_idle } from './run-board-theme-rk800-idle'
 import { run_board_theme_rk800_led } from './run-board-theme-rk800-led'
 import { run_board_theme_rk800_link } from './run-board-theme-rk800-link'
+import { run_board_theme_rk800_moving } from './run-board-theme-rk800-moving'
 import { run_board_theme_rk800_note } from './run-board-theme-rk800-note'
 import { run_board_theme_rk800_opening } from './run-board-theme-rk800-opening'
 import { run_board_theme_rk800_panel, type PanelLook } from './run-board-theme-rk800-panel'
@@ -191,6 +192,7 @@ function theme(api: ThemeApi): ThemeModule {
 			rk800({ api, grid, s: state, tick })
 		},
 		playing: is_playing,
+		moving: run_board_theme_rk800_moving.moving_of(api),
 	}
 }
 

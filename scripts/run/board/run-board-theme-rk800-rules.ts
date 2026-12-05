@@ -12,7 +12,7 @@ import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 const { is_rule, restyle } = run_board_theme_host_grid
 const { BLANK, typed_share } = run_board_theme_draw
 const { RGB, RULES, RULE_ROW } = run_board_theme_rk800_data
-const { bold, ink, mix } = run_board_theme_rk800_parts
+const { bold, ink, lapse, mix } = run_board_theme_rk800_parts
 
 // A column's style on the bar.
 type BarInk = (x: number) => string
@@ -27,9 +27,15 @@ function rule_rows(draw: ThemeDraw): Array<number> {
 	return [...draw.grid.keys()].filter((y) => is_rule_row(draw.grid, y))
 }
 
-// Once the line has typed: blue with a light running out to the edge, then easing to the rule's color.
-function done_ink(cooled: number, edge: number): BarInk | undefined {
-	const head = (cooled / RULES.run) * edge
+// Whether the light runs out along the rules through the tick, `cooled` ticks after the line typed.
+function is_running(cooled: number): boolean {
+	return cooled >= 0 && cooled < RULES.run
+}
+
+// Once the line has typed: blue with a light running out to the edge — on through the tick, `gone`
+// of it by — then easing to the rule's color.
+function done_ink(cooled: number, edge: number, gone: number): BarInk | undefined {
+	const head = ((cooled + gone) / RULES.run) * edge
 	const [light, blue] = [bold(mix(RGB.blue, RGB.white, RULES.glow)), bold(RGB.blue)]
 	const eased = ink(mix(RGB.blue, RGB.steel, (cooled - RULES.run) / RULES.ease))
 
@@ -45,7 +51,7 @@ function bar_ink(draw: ThemeDraw): BarInk | undefined {
 	const lit = typed_share(progress) * edge
 	const [bright, track] = [bold(RGB.red), ink(RGB.track)]
 
-	if (!progress.is_typing) return done_ink(progress.cooled, edge)
+	if (!progress.is_typing) return done_ink(progress.cooled, edge, lapse(draw.s))
 
 	return (x) => (x < lit ? bright : track)
 }
@@ -155,6 +161,6 @@ function rule_inks(draw: ThemeDraw): void {
 	for (const row of rows) if (row) ink_row(row)
 }
 
-const run_board_theme_rk800_rules = { is_rule_row, rule_bar, rule_inks, rule_rows }
+const run_board_theme_rk800_rules = { is_rule_row, is_running, rule_bar, rule_inks, rule_rows }
 
 export { run_board_theme_rk800_rules }
