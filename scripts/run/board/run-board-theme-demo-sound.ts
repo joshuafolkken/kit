@@ -54,9 +54,9 @@ function shown_typing(run: ThemeRun, at_ms: number): Typing {
 	const { built } = run
 
 	if (built === undefined || run.part !== undefined) return SILENT
-	const tick = run_board_theme_run.tick_at(run, at_ms)
-	const timeline = run_board_theme_run.timeline_at(run, tick)
-	const state = state_of(built.layout, timeline, tick, built.module.letter_ms)
+	const time = run_board_theme_run.time_at(run, at_ms)
+	const timeline = run_board_theme_run.timeline_at(run, time)
+	const state = state_of(built.layout, timeline, time, built.module.letter_ms)
 
 	return longest_typing(trilled_channels(run).map((name) => state[name]))
 }

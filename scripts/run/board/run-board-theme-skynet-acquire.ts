@@ -53,7 +53,7 @@ function brackets(
 function acquisition_brackets({ api, grid, s, tick }: SkynetDraw): void {
 	const { row } = s
 	const x = ACQUIRE.number_x
-	const closing = ACQUIRE.slack - Math.floor((tick - row.start) / ACQUIRE.close_pace)
+	const closing = ACQUIRE.slack - Math.floor(row.age / ACQUIRE.close_pace)
 	const slack = row.is_typing ? Math.max(1, closing) : 1
 	const lit = row.is_typing ? blink_ink(tick) : INKS.INK
 	const right = x + big_width(api.layout.new_lane) + slack - ACQUIRE.left

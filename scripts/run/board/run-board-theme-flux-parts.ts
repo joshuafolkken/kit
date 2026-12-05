@@ -107,6 +107,7 @@ function arrive_speed(tick: number): number {
 function arrive_motion(lapse: number): Motion {
 	return {
 		t: undefined,
+		t_lapse: lapse,
 		speed_at: arrive_speed,
 		range_at: (tick) => range_of(arrive_speed(tick)),
 		gauge: { lapse },
@@ -156,7 +157,7 @@ function opening_of(context: FluxContext): ThemePart {
 }
 
 // The departure as the JUMP's state: a notice of DEPART_RUN ticks from tick 0, nothing else typed;
-// at the ending's own tick and time.
+// at the ending's own tick and time, which its notice's ticks keep (`Channel.lapse`).
 function departure_of(context: FluxContext, state: Pick<ThemeState, 'tick' | 'time'>): MotionState {
 	const { notice, progress, row } = context.layout
 	const leaving = [{ start: 0, text: '', ticks: DEPART_RUN }]
@@ -165,9 +166,9 @@ function departure_of(context: FluxContext, state: Pick<ThemeState, 'tick' | 'ti
 	return {
 		tick,
 		time,
-		notice: channel('notice', leaving, { span: notice, time: tick }),
-		progress: channel('progress', [], { span: progress, time: tick }),
-		row: channel('row', [], { span: row, time: tick }),
+		notice: channel('notice', leaving, { span: notice, time }),
+		progress: channel('progress', [], { span: progress, time }),
+		row: channel('row', [], { span: row, time }),
 	}
 }
 
@@ -193,7 +194,7 @@ function depart(context: FluxContext, grid: Grid, state: ThemeState): void {
 
 	if (t >= WASH_TICKS) blank_all(context, grid)
 	burn_trails(context, grid, {
-		t: trail_t(t, state),
+		t: trail_t(t, motion.t_lapse),
 		tick: state.tick,
 		pace: TRAIL_COLUMNS_PER_TICK,
 	})

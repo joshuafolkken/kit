@@ -14,7 +14,7 @@ import { run_board_theme_rules } from './run-board-theme-rules'
 
 const { char_color, clock_chars, is_dark_at } = run_board_theme_flux_clocks
 const { BODY, DESTINATION, DIM, RULE, SPEED_COLOR, WHITE } = run_board_theme_flux_data
-const { TOP_SPEED, lapse_of } = run_board_theme_flux_motion
+const { TOP_SPEED } = run_board_theme_flux_motion
 const { paint, scaled } = run_board_theme_flux_paint
 const { big_digit, big_number } = run_board_theme_host_fonts
 const { BOLD, put, repeated } = run_board_theme_host_grid
@@ -155,7 +155,7 @@ function big_display(context: FluxContext, grid: Grid, moment: Moment): void {
 
 	if (!is_shown(t)) return
 	const { area_end, area_top } = context.layout
-	const reach = reach_of(t + lapse_of(moment.state))
+	const reach = reach_of(t + moment.motion.t_lapse)
 	const rows = grid.slice(area_top, area_end + 1)
 	const kept = rows.map((row) => row.slice(reach, context.area_right))
 

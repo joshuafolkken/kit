@@ -37,8 +37,9 @@ const THROTTLE_TICKS = PROGRESS_THROTTLE_MS / TICK_MS
 const MAX_EVENTS = 64
 const NO_EVENTS: ReadonlyArray<BoardEvent> = []
 
-// One event: its channel, its first tick, its text, the typed row's key it came from, whether it plays
-// its area effect, and the tick a higher event cut it at.
+// One event: its channel, the moment it starts (ticks, with their fraction where the run is smooth),
+// its text, the typed row's key it came from, whether it plays its area effect, and the moment a higher
+// event cut it at.
 interface BoardEvent {
 	name: ChannelName
 	start: number
@@ -81,15 +82,18 @@ function text_of(line: Pick<TypingLine, 'text' | 'prefix_columns'>): string {
 	return points.slice(points_in(points, line.prefix_columns)).join('').trimEnd()
 }
 
-// The event a newly typing row starts, ticked from `origin_ms`; none for a row that is no event.
-function event_of(line: TypingLine, origin_ms: number): BoardEvent | undefined {
+// The moment on a run's timeline, in ticks, of a moment in ms (`run-board-theme-run.ts` → `moment_at`).
+type MomentOf = (at_ms: number) => number
+
+// The event a newly typing row starts, at its moment by `moment_of`; none for a row that is no event.
+function event_of(line: TypingLine, moment_of: MomentOf): BoardEvent | undefined {
 	const name = name_of(line.key)
 
 	if (name === undefined) return undefined
 
 	return {
 		name,
-		start: tick_of(line.start_ms, origin_ms),
+		start: moment_of(line.start_ms),
 		text: text_of(line),
 		key: `${line.key}@${String(line.start_ms)}`,
 		has_effect: true,
@@ -101,7 +105,7 @@ function letters_of(text: string): number {
 	return code_points(stripVTControlCharacters(text)).length
 }
 
-// The tick an event's effect ends on: a NOTICE builds to its peak and runs its trace; the others end
+// The moment an event's effect ends at: a NOTICE builds to its peak and runs its trace; the others end
 // with their typing at the theme's pace; a theme's own length for the event (`lasts`) in place of either.
 function end_of(event: BoardEvent, lasts: Lasts): number {
 	const letters = code_points(event.text).length
@@ -113,10 +117,11 @@ function end_of(event: BoardEvent, lasts: Lasts): number {
 	return event.start + (lasts[EVENT_KEY[event.name]] ?? own)
 }
 
-function is_playing(event: BoardEvent, tick: number, lasts: Lasts): boolean {
-	if (!event.has_effect || tick < event.start) return false
+// Whether an event's effect plays `time` ticks into the run.
+function is_playing(event: BoardEvent, time: number, lasts: Lasts): boolean {
+	if (!event.has_effect || time < event.start) return false
 
-	return tick < Math.min(end_of(event, lasts), event.cut ?? Infinity)
+	return time < Math.min(end_of(event, lasts), event.cut ?? Infinity)
 }
 
 // Whether a PROGRESS comes sooner after the last PROGRESS effect than the throttle allows.
@@ -159,12 +164,12 @@ function added(
 function fresh_of(
 	known: ReadonlyArray<BoardEvent>,
 	lines: ReadonlyArray<TypingLine>,
-	origin_ms: number,
+	moment_of: MomentOf,
 ): Array<BoardEvent> {
 	const seen = new Set(known.map((event) => event.key))
 
 	return lines
-		.map((line) => event_of(line, origin_ms))
+		.map((line) => event_of(line, moment_of))
 		.filter((event): event is BoardEvent => event !== undefined && !seen.has(event.key))
 		.toSorted((first, second) => first.start - second.start)
 }
@@ -173,20 +178,20 @@ function fresh_of(
 function observed(
 	events: ReadonlyArray<BoardEvent>,
 	lines: ReadonlyArray<TypingLine>,
-	origin_ms: number,
+	moment_of: MomentOf,
 	lasts: Lasts,
 ): ReadonlyArray<BoardEvent> {
 	let all = events
 
-	for (const event of fresh_of(events, lines, origin_ms)) all = added(all, event, lasts)
+	for (const event of fresh_of(events, lines, moment_of)) all = added(all, event, lasts)
 
 	return all
 }
 
-// An event as the host's timeline holds it at `tick`: one with no effect, or cut by then, as typed
-// through long before, so its text shows whole and no effect reads it as playing.
-function message_at(event: BoardEvent, tick: number): TimelineMessage {
-	const is_through = !event.has_effect || (event.cut !== undefined && tick >= event.cut)
+// An event as the host's timeline holds it `time` ticks in: one with no effect, or cut by then, as
+// typed through long before, so its text shows whole and no effect reads it as playing.
+function message_at(event: BoardEvent, time: number): TimelineMessage {
+	const is_through = !event.has_effect || (event.cut !== undefined && time >= event.cut)
 
 	return { start: is_through ? event.start - FAR : event.start, text: event.text }
 }
@@ -194,25 +199,25 @@ function message_at(event: BoardEvent, tick: number): TimelineMessage {
 function channel_at(
 	events: ReadonlyArray<BoardEvent>,
 	name: ChannelName,
-	tick: number,
+	time: number,
 ): Array<TimelineMessage> {
 	return events
-		.filter((event) => event.name === name && event.start <= tick)
-		.map((event) => message_at(event, tick))
+		.filter((event) => event.name === name && event.start <= time)
+		.map((event) => message_at(event, time))
 }
 
-// The timeline the host draws at `tick`, from the events started by then.
-function timeline_at(events: ReadonlyArray<BoardEvent>, tick: number): ThemeTimeline {
+// The timeline the host draws `time` ticks in, from the events started by then.
+function timeline_at(events: ReadonlyArray<BoardEvent>, time: number): ThemeTimeline {
 	return {
-		notice: channel_at(events, 'notice', tick),
-		progress: channel_at(events, 'progress', tick),
-		row: channel_at(events, 'row', tick),
+		notice: channel_at(events, 'notice', time),
+		progress: channel_at(events, 'progress', time),
+		row: channel_at(events, 'row', time),
 	}
 }
 
-// Whether an event's effect plays at `tick`: the theme's own level display shows then.
-function is_playing_at(events: ReadonlyArray<BoardEvent>, tick: number, lasts: Lasts): boolean {
-	return events.some((event) => is_playing(event, tick, lasts))
+// Whether an event's effect plays `time` ticks in: the theme's own level display shows then.
+function is_playing_at(events: ReadonlyArray<BoardEvent>, time: number, lasts: Lasts): boolean {
+	return events.some((event) => is_playing(event, time, lasts))
 }
 
 // The key of the lane row the latest ROW typed, which the layout places the ROW on.
@@ -230,14 +235,14 @@ function rebased(messages: ReadonlyArray<TimelineMessage>, shift: number): Array
 	}))
 }
 
-// The demo's event `key` (joshuafolkken/kit#8917 demo mode) started on `tick`: its sample texts with
-// their icons, the lane's own row text for a ROW, moved so its first message starts on `tick`. A
+// The demo's event `key` (joshuafolkken/kit#8917 demo mode) started `time` ticks in: its sample texts
+// with their icons, the lane's own row text for a ROW, moved so its first message starts at `time`. A
 // PROGRESS is its first text alone: the demo's scene types a second one after it, which plays the
 // effect again, and a key of demo mode plays it once.
-function demo_timeline(key: DemoKey, row_text: string, tick: number): ThemeTimeline {
+function demo_timeline(key: DemoKey, row_text: string, time: number): ThemeTimeline {
 	const event = run_board_theme_host_sample.demo_events(row_text)[key]
 	const starts = [...event.notice, ...event.progress, ...event.row].map(({ start }) => start)
-	const shift = tick - (starts.length === 0 ? tick : Math.min(...starts))
+	const shift = time - (starts.length === 0 ? time : Math.min(...starts))
 
 	return {
 		notice: rebased(event.notice, shift),

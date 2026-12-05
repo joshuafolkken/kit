@@ -1,16 +1,19 @@
 import { run_board_fit } from './run-board-fit'
 import { run_board_theme_defs } from './run-board-theme-defs'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 // joshuafolkken/kit#8003: a live board's issue rows that appear after the base frame type a letter at a
 // time, until the row is out. A row is known by its key — its section and number (`run-board-row-key.ts`)
 // — so a row that moves from the lanes to done types again in done, and one whose times alone change types
 // once. In a theme the theme layer draws the typing (joshuafolkken/kit#8917, `run-board-theme-events.ts`)
 // and the typing sound follows the letters it draws (`run-board-theme-demo-sound.ts` → `shown_typing`);
-// this module's timing sounds only through an ending, never through an opening. Only a row within one
-// screen row types (`run-board-spin.ts`).
+// in no theme, while the board moves smoothly, the typing layer draws it, silent
+// (`run-board-layer-typing.ts`). This module's timing sounds only through an ending, never through an
+// opening. Only a row within one screen row types (`run-board-spin.ts`).
 
 // joshuafolkken/kit#8349: the rows type at the wargames opening's pace.
 const LETTER_MS = run_board_theme_defs.THEME_DEFS.wopr.intro.letter_ms
+const { TICK_MS, letters_at, step_after } = run_board_theme_host_state
 
 // A keyed row on screen: its key, its line in the frame, its row on screen (1-based), its text as the
 // frame draws it and the columns before its key — drawn whole, so only the rest types
@@ -59,14 +62,27 @@ type TypingStart = Pick<TypingLine, 'start_ms' | 'under'>
 const NO_TYPING: Typing = { seen: undefined, lines: [] }
 const NO_SAVED: ReadonlyMap<string, string> = new Map()
 
+// The ticks since the row started, as the typing every place shares reads them.
+function time_of(line: TypingLine, now_ms: number): number {
+	return (now_ms - line.start_ms) / TICK_MS
+}
+
 // The columns drawn by `now_ms`: the prefix, then one typed the moment a row starts and one more every
-// letter's pause.
+// letter's pause (`run-board-theme-host-state.ts` → `letters_at`).
 function columns_at(line: TypingLine, now_ms: number): number {
-	return line.prefix_columns + Math.floor((now_ms - line.start_ms) / LETTER_MS) + 1
+	return line.prefix_columns + letters_at(time_of(line, now_ms), LETTER_MS)
 }
 
 function is_typed(line: TypingLine, now_ms: number): boolean {
 	return columns_at(line, now_ms) >= run_board_fit.width_of(line.text)
+}
+
+// The moment the row's next letter shows after `now_ms`, each on its own moment; none once it is typed
+// through.
+function next_letter_ms(line: TypingLine, now_ms: number): number {
+	if (is_typed(line, now_ms)) return Infinity
+
+	return line.start_ms + step_after(time_of(line, now_ms), LETTER_MS) * TICK_MS
 }
 
 // The letters the row types: its columns past the prefix.
@@ -167,10 +183,12 @@ function left_ms(typing: Typing, now_ms: number): number {
 
 const run_board_type_rows = {
 	NO_TYPING,
+	columns_at,
 	done_ms,
 	is_typing,
 	left_ms,
 	next,
+	next_letter_ms,
 }
 
 export { run_board_type_rows }

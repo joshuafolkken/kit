@@ -59,12 +59,12 @@ const NOTES = {
 }
 
 // The NOTICE's whole-screen layers over everything drawn.
-function notice_layers(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): void {
+function notice_layers(wopr: Wopr, grid: Grid, state: ThemeState): void {
 	screen_blobs(wopr, grid, state)
 	darken(grid, state)
 	beacon_light(wopr, grid, state)
 	notice_trace(grid, state, RED)
-	start_flash(grid, state, tick, INK.red_on)
+	start_flash(grid, state, INK.red_on)
 	flash(wopr, grid, state)
 }
 
@@ -92,7 +92,7 @@ function draw(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): void {
 	if (event === 'r') scan_over_codes(wopr, grid, state)
 	draw_defcon(wopr, grid, state, tick)
 	progress_strip(wopr, grid, state, tick)
-	if (is_notice(state)) notice_layers(wopr, grid, state, tick)
+	if (is_notice(state)) notice_layers(wopr, grid, state)
 }
 
 function theme(api: ThemeApi): ThemeModule {

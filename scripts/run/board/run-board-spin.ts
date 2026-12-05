@@ -5,6 +5,7 @@ import { run_board_hit, type HitMap } from './run-board-hit'
 import { run_board_lamp_spots, type Lamp } from './run-board-lamp-spots'
 import { run_board_layer, type Layer } from './run-board-layer'
 import { run_board_layer_spin } from './run-board-layer-spin'
+import { run_board_layer_typing } from './run-board-layer-typing'
 import { run_board_preparing } from './run-board-preparing'
 import { run_board_repaint } from './run-board-repaint'
 import { run_board_sound_wav } from './run-board-sound-wav'
@@ -156,8 +157,9 @@ function is_preparing(ports: SpinPorts, at_ms: number): boolean {
 }
 
 // The frame's layers in the order they are drawn, the redraw at the bottom: in no theme the spinners,
-// restyled by the theme's restyle; a themed second the theme layer alone over the redraw — it types,
-// turns the spinners and blinks the colons itself.
+// restyled by the theme's restyle, then the rows typing over them — none unless the board moves smoothly
+// (`run-board-live.ts` → `tick_ports`); a themed second the theme layer alone over the redraw — it
+// types, turns the spinners and blinks the colons itself.
 function layers_of(turning: Turning, ports: SpinPorts, screen: FrameScreen): Array<Layer> {
 	const base = run_board_frame_loop.base_layer(screen)
 	const run = themed_run(ports)
@@ -175,7 +177,11 @@ function layers_of(turning: Turning, ports: SpinPorts, screen: FrameScreen): Arr
 		]
 	}
 
-	return [base, run_board_layer_spin.spin_layer(turning, ports.restyle ?? String)]
+	return [
+		base,
+		run_board_layer_spin.spin_layer(turning, ports.restyle ?? String),
+		run_board_layer_typing.typing_layer(turning.typing),
+	]
 }
 
 // The theme run told of this second: the board's level, the events its newly typing rows start, and an
@@ -186,9 +192,11 @@ function observed(turning: Turning, ports: SpinPorts): void {
 	if (run === undefined) return
 	run.level = turning.alert_level
 	// The rows' words as the board draws them — the theme's marks for the board's emoji — so the theme
-	// types what the base shows (joshuafolkken/kit#8917).
+	// types what the base shows (joshuafolkken/kit#8917); a board in no theme types its own and starts
+	// no event.
 	const restyle = ports.restyle ?? String
-	const lines = turning.typing.lines.map((line) => ({ ...line, text: restyle(line.text) }))
+	const typing = themed_run(ports) === undefined ? [] : turning.typing.lines
+	const lines = typing.map((line) => ({ ...line, text: restyle(line.text) }))
 
 	// An arriving event whose sound a preparer still renders waits for it (`run-board-theme-held.ts`).
 	run.waits = ports.typing_sound

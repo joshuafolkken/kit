@@ -128,13 +128,13 @@ function contact_tag(view: RadarView, at: Point, new_lane: string): void {
 	put(view.grid, at, ` ? ${issue_cite.plain_for('terminal', new_lane)} `, STYLE.query)
 }
 
-// A lane added: a new contact blinks on the radar inside a ring that widens.
-function radar_contact(view: RadarView, start: number, new_lane: string): void {
+// A lane added `age` whole ticks ago: a new contact blinks on the radar inside a ring that widens.
+function radar_contact(view: RadarView, age: number, new_lane: string): void {
 	const { grid, box, tick, iw, ih } = view
 	const cx = Math.round(iw * CONTACT.share)
 	const cy = Math.floor(ih / HALF)
 	const span = Math.min(CONTACT.ring_max, Math.floor(iw / CONTACT.ring_cells))
-	const ring = { cx, cy, radius: (((tick - start) / HALF) % span) + RING_EDGE }
+	const ring = { cx, cy, radius: ((age / HALF) % span) + RING_EDGE }
 
 	for (let iy = 0; iy < ih; iy++) ring_row(view, ring, iy, `${fg('255;230;90')}${BOLD}`)
 	const at = { y: box.y + 1 + cy, x: box.x + 1 + cx }
@@ -180,7 +180,7 @@ function radar(codec: Codec, paint: Paint, box: Box, look: RadarLook): void {
 
 	radar_field(view, look.jam)
 	if (look.jam < JAM_GUARDS) radar_guards(view)
-	if (look.is_contact) radar_contact(view, paint.s.row.start, codec.layout.new_lane)
+	if (look.is_contact) radar_contact(view, paint.s.row.age, codec.layout.new_lane)
 	radar_frame(paint.grid, box, `${fg(look.frame)}${BOLD}`)
 }
 

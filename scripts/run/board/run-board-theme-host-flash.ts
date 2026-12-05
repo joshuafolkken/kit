@@ -88,15 +88,16 @@ function flash_screen(grid: Grid, share: number, style: string): void {
 	)
 }
 
-function is_start_lit(state: ThemeState, tick: number): boolean {
-	const age = tick - state.notice.start
+// Whether a start's flash is lit: on every other whole tick from the notice's own start.
+function is_start_lit(state: ThemeState): boolean {
+	const { age, index } = state.notice
 
-	return state.notice.index >= 0 && age < START_TICKS && age % FLASH_BEAT === 0
+	return index >= 0 && age < START_TICKS && age % FLASH_BEAT === 0
 }
 
 // A NOTICE starting: the whole screen flashes three times.
-function start_flash(grid: Grid, state: ThemeState, tick: number, style: string): void {
-	if (is_start_lit(state, tick)) flash_screen(grid, lit_share(state), style)
+function start_flash(grid: Grid, state: ThemeState, style: string): void {
+	if (is_start_lit(state)) flash_screen(grid, lit_share(state), style)
 }
 
 function is_sparking(state: ThemeState): boolean {
@@ -124,7 +125,7 @@ function is_trace_fading(state: ThemeState): boolean {
 function flash_fading(state: ThemeState): boolean {
 	if (!fade.is_on) return false
 
-	return is_start_lit(state, state.tick) || is_peak_lit(state) || is_trace_fading(state)
+	return is_start_lit(state) || is_peak_lit(state) || is_trace_fading(state)
 }
 
 const run_board_theme_host_flash = {

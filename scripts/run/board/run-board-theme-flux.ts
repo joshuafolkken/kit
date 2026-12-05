@@ -60,7 +60,7 @@ function draw(context: FluxContext, grid: Grid, state: ThemeState, tick: number)
 
 	// The notice types in with the theme's typewriter, louder than the progress line's.
 	if (state.notice_text.is_typing) {
-		arrive_line(grid, context.lines.notice, state.notice_text, state.time)
+		arrive_line(grid, context.lines.notice, state.notice_text, tick)
 	}
 
 	big_display(context, grid, moment)
