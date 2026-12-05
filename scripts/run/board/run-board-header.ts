@@ -140,6 +140,9 @@ interface BoardHeader
 	// The spinner's frame a running run and a running row turn, `undefined` where the output is not a
 	// terminal and they draw their still icons.
 	spinner: string | undefined
+	// Whether the board is in demo mode, whose third line turns the spinner on any board
+	// (`run-board-header-time.ts`).
+	is_demo?: boolean | undefined
 	// Whether each issue row leads its text with its key (`run-board-row-key.ts`) — only where the board
 	// types the rows that appear, so every other frame is drawn as it was.
 	is_keyed?: boolean | undefined
