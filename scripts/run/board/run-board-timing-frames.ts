@@ -130,12 +130,12 @@ function span_text(window: LiveWindow): string {
 
 // A whole window as the stat row says it: the rate the board kept — the most a board draws less the
 // frames its lateness cost, so one drawing only on change reads at the most unless it fell behind — then
-// the frames it drew a second and their span.
+// the frames it drew a second, the frames its lateness cost on their own, and the frames' span.
 function rate_text(window: LiveWindow, elapsed_ms: number): string {
 	const fps = Math.max(0, CEILING_FPS - window.lost)
 	const per_second = Math.round((window.count * MS_PER_SECOND) / elapsed_ms)
 
-	return `${String(fps)} fps · ${String(per_second)} drawn · ${span_text(window)}`
+	return `${String(fps)} fps · ${String(per_second)} drawn · ${String(window.lost)} lost · ${span_text(window)}`
 }
 
 // The window open at `at_ms`, a frame's moment or a read's: the open one, or a new one once that is a
