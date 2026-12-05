@@ -3,6 +3,7 @@ import type { NowLine } from './run-board-now'
 import { run_board_row_key } from './run-board-row-key'
 import type { ThemeTimeline, TimelineMessage } from './run-board-theme-host-types'
 import type { ThemeRun } from './run-board-theme-run'
+import { run_board_watch_panel } from './run-board-watch-panel'
 
 // Demo mode's NOTICE, PROGRESS and ROW on the board in no theme (`w`, `a`, `d`): what demo mode's timeline
 // holds — the demo's own sample texts (`run-board-theme-host-sample.ts`) — drawn where the real board
@@ -29,6 +30,14 @@ function samples_of(run: ThemeRun): DemoSamples | undefined {
 	return { notice: timeline.notice[0], progress: timeline.progress[0], row: timeline.row[0] }
 }
 
+// One kind's sample: the section it is drawn in, its message, and the words it puts there, where it
+// puts its own — the now line's are the header's already (`now_of`), a ROW types the lane's own.
+interface Sample {
+	section: string
+	message: TimelineMessage | undefined
+	words?: string | undefined
+}
+
 // The key `key` takes for the message started at `start`.
 function marked(key: string, start: number): string {
 	return `${key}${MARK}${String(start)}`
@@ -42,29 +51,36 @@ function last_in(lines: ReadonlyArray<string>, section: string): number {
 }
 
 // `lines` with the line keyed in `section` rekeyed for `message`, its words `words` where given.
-function placed(
-	lines: Array<string>,
-	section: string,
-	message: TimelineMessage | undefined,
-	words?: string,
-): void {
-	const index = last_in(lines, section)
+function placed(lines: Array<string>, sample: Sample, columns: number): void {
+	const index = last_in(lines, sample.section)
 	const line = lines[index]
 
-	if (message === undefined || line === undefined) return
+	if (line === undefined || sample.message === undefined) return
 	const key = run_board_row_key.split_key(line).key ?? ''
+	const placed_line = run_board_row_key.rekeyed_as(
+		line,
+		marked(key, sample.message.start),
+		sample.words,
+	)
 
-	lines[index] = run_board_row_key.rekeyed_as(line, marked(key, message.start), words)
+	lines[index] = run_board_watch_panel.within(placed_line, columns)
 }
 
-// The frame's lines with demo mode's samples where the board draws their kinds.
-function shown(lines: ReadonlyArray<string>, samples: DemoSamples | undefined): Array<string> {
+// The frame's lines with demo mode's samples where the board draws their kinds, each kept within the
+// pane's `columns` as the board keeps its own header lines (`run-board-render.ts` → `above_of`).
+function shown(
+	lines: ReadonlyArray<string>,
+	samples: DemoSamples | undefined,
+	columns = Infinity,
+): Array<string> {
 	const out = [...lines]
 
 	if (samples === undefined) return out
-	placed(out, 'notice', samples.notice, samples.notice?.text)
-	placed(out, 'now', samples.progress, samples.progress?.text)
-	placed(out, 'lanes', samples.row)
+	const { notice, progress, row } = samples
+
+	placed(out, { section: 'notice', message: notice, words: notice?.text }, columns)
+	placed(out, { section: 'now', message: progress }, columns)
+	placed(out, { section: 'lanes', message: row }, columns)
 
 	return out
 }

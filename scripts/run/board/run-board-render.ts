@@ -260,11 +260,14 @@ function plan_parts(
 	return { plan, ...widths, below: below_sections(layout, frame) }
 }
 
-// The header with the pinned issues' watch panel at its right (joshuafolkken/kit#8607), then the
-// session a stopped run resumes from.
+// The header within the pane's columns where one is read, with the pinned issues' watch panel at its
+// right (joshuafolkken/kit#8607), then the session a stopped run resumes from.
 function above_of(view: BoardView, rule_width: number): Array<string> {
 	const pins = (view.pinned ?? []).map((pin) => run_board_watch_row.watch_row(view.header, pin))
-	const header = run_board_header.header_lines({ ...view.header, is_demo: view.is_demo_lanes })
+	const lines = run_board_header.header_lines({ ...view.header, is_demo: view.is_demo_lanes })
+	const columns = view.size?.columns
+	const header =
+		columns === undefined ? lines : lines.map((line) => run_board_watch_panel.within(line, columns))
 
 	return [...run_board_watch_panel.composed(header, pins, rule_width), ...resume_lines(view.resume)]
 }
