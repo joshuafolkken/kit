@@ -105,8 +105,8 @@
   - silent: a lane child, a main line on any other model, an unnamed model, a delegated unit, or filing and operating (`issue:file`, `issue:plan`, `epic`)
   - not automated: the right act is another command, whose arguments the call does not carry
 - **Running work stops only on the person’s order** (`unordered-stop`, `prompts/collaboration-workflow/principles.md` → "consult-vs-execute")
-  - fires: `pnpm josh pretool:guard` — `TaskStop` of a subagent the transcript shows launched, or a shell `kill` / `pkill` / `killall` (not `kill -0` / `kill -l`), on the consultation main line when the person’s last prompt orders no stop. Every occurrence
-  - silent: a prompt whose own words order it (「止めて」「停止して」「中断して」「減らして」「3 人にして」, “stop …”, not a question), a `TaskStop` of a background shell or of an id the transcript shows no subagent launch for, a subagent, a launched session or a lane child
+  - fires: `pnpm josh pretool:guard` — `TaskStop` of a subagent the transcript shows launched, or a shell `kill` / `pkill` / `killall`, one `xargs` runs too (not a `kill` of signal `0` / `l` / `CONT`), on the consultation main line when the person’s last prompt orders no stop. Every occurrence
+  - silent: a prompt whose own words order it (「止めて」「停止して」「中断して」「減らして」「3 人にして」, “stop …”, not a question) or that is a run command (`fullrun #N`, `backlogrun`, …), a `TaskStop` of a background shell or of an id the transcript shows no subagent launch for, a subagent, a launched session, a lane child or an unattended run (headless, the `backlogrun` parent)
   - not automated: the call must not run at all, or only on a person's word — refusing is the remedy
 - **Lane child carry commands** (`lane-carry-conflict`, `.claude/skills/workflow-commands/backlogrun-lanes.md`)
   - fires: `pnpm josh pretool:guard` — a dispatched lane child running `pnpm josh run:merge` / `run:carry` / `run:handoff-lanes`. Every occurrence
