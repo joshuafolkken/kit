@@ -30,7 +30,7 @@ function pulse_phase(state: ThemeState, time: number): number {
 	const { notice } = state
 	const age = Math.min(time - notice.start, PEAK_TICKS)
 	const rush = (age / PEAK_TICKS) ** PAIR * ALERT.rush
-	const after = notice.is_typing ? 0 : (notice.cooled + notice.lapse) / ALERT.after
+	const after = notice.is_typing ? 0 : (notice.cooled + notice.time - notice.tick) / ALERT.after
 
 	return age / ALERT.slow + rush + after
 }
@@ -100,7 +100,7 @@ function red_flip(draw: ThemeDraw): void {
 	const { notice } = s
 
 	if (notice.is_typing || !is_alert(s)) return
-	const cooled = notice.cooled + notice.lapse
+	const cooled = notice.cooled + notice.time - notice.tick
 	const drain = share_of(cooled, ALERT.drain_from, ALERT.drain_ticks) * api.layout.w
 
 	restyle(

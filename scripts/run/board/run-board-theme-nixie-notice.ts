@@ -155,7 +155,7 @@ function is_settle_moving(state: ThemeState): boolean {
 // on one tick settle one at a time across the tick before it, each at its own moment, and on each tick
 // the share is the whole-tick one.
 function open_share(state: ThemeState): number {
-	const cooled = state.notice.cooled + state.notice.lapse
+	const cooled = state.notice.cooled + state.notice.time - state.notice.tick
 
 	return SETTLE.open * (1 - cooled / SETTLE_TICKS)
 }
@@ -195,7 +195,7 @@ function band_ticks(state: ThemeState): number | undefined {
 
 	if (!is_aftershock(state.notice) || cooled >= TRACE_END || since_bar >= TRACE_ON) return undefined
 
-	return since_bar + state.notice.lapse
+	return since_bar + state.notice.time - state.notice.tick
 }
 
 // The band's cells a tick: it crosses a board `width` columns wide in one bar.
