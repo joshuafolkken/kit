@@ -1,6 +1,6 @@
 import { run_board_theme_draw, type Pane, type ThemeDraw } from './run-board-theme-draw'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import type { Channel, ThemeState } from './run-board-theme-host-types'
+import type { Channel, ThemeLayout, ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_rk800_clues, type Card } from './run-board-theme-rk800-clues'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
@@ -112,7 +112,10 @@ function found_of(share: number, times: ReadonlyArray<number>): number {
 }
 
 // The ticks since clue `index` was read: under 0 while it is unread, endless once the lane has typed.
-function read_age(scrub: Scrub, index: number): number {
+function read_age(
+	scrub: Pick<Scrub, 'times' | 'is_done' | 'share' | 'span'>,
+	index: number,
+): number {
 	const at = scrub.times[index] ?? 1
 
 	return scrub.is_done ? Infinity : (scrub.share - at) * scrub.span
@@ -143,12 +146,15 @@ function event_rgb(scrub: Pick<Scrub, 'confirmed' | 'since'>, event: number): st
 }
 
 // The row's own words: the event's text, the layout's where a state carries none.
-function row_words(draw: ThemeDraw): string {
-	return draw.s.row.text === '' ? draw.api.layout.row_text : draw.s.row.text
+function row_words(state: ThemeState, layout: ThemeLayout): string {
+	return state.row.text === '' ? layout.row_text : state.row.text
 }
 
 // What the lane's typing has reached: its clues read and the reconstruction's confirmed.
-type Reached = Pick<Scrub, 'share' | 'span' | 'cards' | 'times' | 'found' | 'confirmed' | 'since'>
+type Reached = Pick<
+	Scrub,
+	'share' | 'span' | 'cards' | 'times' | 'found' | 'confirmed' | 'since' | 'is_done'
+>
 
 // How far the lane's typing `row` has played, and the reconstruction's clues it has confirmed.
 function played_of(row: Channel): Pick<Scrub, 'share' | 'span' | 'confirmed' | 'since'> {
@@ -159,12 +165,14 @@ function played_of(row: Channel): Pick<Scrub, 'share' | 'span' | 'confirmed' | '
 	return { share, span, confirmed, since }
 }
 
-function reached_of(draw: ThemeDraw): Reached {
-	const played = played_of(draw.s.row)
-	const cards = fields_of(row_words(draw))
+// What the lane's typing has reached at `state` on the board laid out as `layout`.
+function reached_of(state: ThemeState, layout: ThemeLayout): Reached {
+	const played = played_of(state.row)
+	const cards = fields_of(row_words(state, layout))
 	const times = clue_times(cards.length)
+	const found = found_of(played.share, times)
 
-	return { ...played, cards, times, found: found_of(played.share, times) }
+	return { ...played, cards, times, found, is_done: !state.row.is_typing }
 }
 
 // The scrub at the tick, its head where it stands at the moment drawn: it moves on every frame.
@@ -173,13 +181,13 @@ function scrub_of(draw: ThemeDraw): Scrub {
 	const pane = data_pane(draw)
 	const taken = TIMELINE.track_x + TIMELINE.box_w + TIMELINE.tail + PAIR
 	const width = Math.max(TIMELINE.min, pane.box.w - taken)
-	const reached = reached_of(draw)
+	const reached = reached_of(draw.s, draw.api.layout)
 	const { share } = reached
 	const is_rewinding = row.is_typing && share >= MOMENTS.first && share < MOMENTS.back
 	const moment = lapse(draw.s)
 	const head = head_cell(play_share(row, moment), width)
 
-	return { ...reached, pane, width, head, lapse: moment, is_rewinding, is_done: !row.is_typing }
+	return { ...reached, pane, width, head, lapse: moment, is_rewinding }
 }
 
 // The stretch cell `index` of the track lies on: 0 the first, 1 the second, -1 none.
@@ -286,6 +294,7 @@ const run_board_theme_rk800_scrub = {
 	is_head_moving,
 	play_share,
 	played_of,
+	reached_of,
 	read_age,
 	scrub_of,
 	stop_cell,

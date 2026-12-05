@@ -18,7 +18,7 @@ const { hash } = run_board_theme_host_hash
 const { PAIR, screen_pane, share_of } = run_board_theme_draw
 const { MENU, MODEL, OPEN, REVEAL, RGB, TRIANGLE } = run_board_theme_rk800_data
 const { TILE, bar_style, entrance, lane_labels } = run_board_theme_rk800_menu
-const { bold, card_of, ink, lapse, lay_date, mix, on, ring, ring_glyph } =
+const { bold, card_of, date_letters, ink, lapse, lay_date, mix, on, ring, ring_glyph, typed_at } =
 	run_board_theme_rk800_parts
 
 // The chapter card's rows under its tile: the title's and the date's.
@@ -215,7 +215,8 @@ function reveal(grid: Grid, elapsed: number): void {
 	}
 }
 
-// The date card typing on the empty screen, two letters a tick, the ring waiting top right.
+// The date card typing on the empty screen, two letters a tick one at a time, the ring waiting top
+// right.
 function date_screen(draw: ThemeDraw): void {
 	const { api, grid, tick } = draw
 	const { w, h } = api.layout
@@ -224,7 +225,7 @@ function date_screen(draw: ThemeDraw): void {
 	const at = { x: OPEN.card_x, y: Math.max(0, h - OPEN.card_up) }
 
 	api.blank_screen(grid)
-	if (card) lay_date(pane, at, card, tick * OPEN.per_tick)
+	if (card) lay_date(pane, at, card, typed_at(tick + lapse(draw.s), OPEN.per_tick))
 	ring(pane, { x: w - OPEN.ring_back, y: 1 }, tick, RGB.blue)
 }
 
@@ -237,9 +238,16 @@ function opening_draw(draw: ThemeDraw): void {
 	else date_screen(draw)
 }
 
-// Whether the opening moves between ticks at its `tick`: the menu slides away.
-function is_moving(tick: number): boolean {
-	return is_sliding(tick)
+// Whether the date card types through the opening's `tick`.
+function is_dating(api: ThemeApi, tick: number): boolean {
+	const card = card_of(api)
+
+	return tick < OPEN.menu_from && card !== undefined && tick * OPEN.per_tick < date_letters(card)
+}
+
+// Whether the opening moves between ticks at its `tick`: the date card types, the menu slides away.
+function is_moving(api: ThemeApi, tick: number): boolean {
+	return is_dating(api, tick) || is_sliding(tick)
 }
 
 function opening_of(api: ThemeApi): ThemePart {
@@ -249,7 +257,7 @@ function opening_of(api: ThemeApi): ThemePart {
 		draw: (grid, tick, state) => {
 			opening_draw({ api, grid, s: state, tick })
 		},
-		moving: (state) => is_moving(state.tick),
+		moving: (state) => is_moving(api, state.tick),
 	}
 }
 

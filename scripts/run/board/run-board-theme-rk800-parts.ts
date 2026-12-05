@@ -148,6 +148,17 @@ function card_of(api: ThemeApi): DateCard | undefined {
 	}
 }
 
+// The letters `ticks` (with their fraction) of typing at `pace` letters a tick show: one at a time,
+// each as its share of the tick comes, so on each tick as many as `ticks * pace`.
+function typed_at(ticks: number, pace: number): number {
+	return Math.floor(ticks * pace)
+}
+
+// The letters the card takes to type, the gaps between its parts counted.
+function date_letters(card: DateCard): number {
+	return (card.date === '' ? 0 : card.date.length + CARD.gap) + CARD.half + card.time.length
+}
+
 // The card's first `limit` letters: the date and the half-day soft, the time white.
 function lay_date(pane: Pane, at: Point, card: DateCard, limit: number): void {
 	const lead = card.date === '' ? 0 : card.date.length + CARD.gap
@@ -196,6 +207,7 @@ const run_board_theme_rk800_parts = {
 	bar_width,
 	bold,
 	card_of,
+	date_letters,
 	duo,
 	ink,
 	lapse,
@@ -209,6 +221,7 @@ const run_board_theme_rk800_parts = {
 	stage_of,
 	thin_on,
 	triangle,
+	typed_at,
 }
 
 export { run_board_theme_rk800_parts }
