@@ -28,13 +28,13 @@ interface Board {
 }
 
 const { PEAK_TICKS } = run_board_theme_host_state
-const { is_objective_typing, is_returning } = run_board_theme_rk800_after
+const { is_falling, is_objective_typing, is_returning } = run_board_theme_rk800_after
 const { is_analyzing, is_head_sliding, is_tally_fading, is_underlining } =
 	run_board_theme_rk800_analysis
 const { is_prompting } = run_board_theme_rk800_header
 const { is_dot_moving } = run_board_theme_rk800_link
 const { is_card_typing, is_prompt_sliding } = run_board_theme_rk800_recon
-const { is_glinting } = run_board_theme_rk800_idle
+const { is_glinting, is_scanning } = run_board_theme_rk800_idle
 const { is_rule_row, is_running } = run_board_theme_rk800_rules
 const { is_sweeping } = run_board_theme_rk800_light
 const { is_head_moving, played_of } = run_board_theme_rk800_scrub
@@ -45,14 +45,15 @@ const { is_menu_moving, is_standing } = run_board_theme_rk800_objective
 const { is_menu_fading } = run_board_theme_rk800_panel
 const { is_watching } = run_board_theme_rk800_watch
 
-// A NOTICE `age` ticks old: the order's prompt types; after the peak the colour's ring grows back
-// and the objective types.
+// A NOTICE `age` ticks old: the order's prompt types; after the peak the shards fall, the colour's
+// ring grows back and the objective types.
 function is_notice_moving(age: number): boolean {
 	const since = age - PEAK_TICKS
 
 	if (since < 0) return is_prompting(age)
+	const is_after = is_falling(since) || is_returning(since) || is_objective_typing(since)
 
-	return is_draining(age) || is_returning(since) || is_objective_typing(since)
+	return is_draining(age) || is_after
 }
 
 // A ROW's panel in the view: the objective's menu fades, rises and leaves; then a clue's card
@@ -76,12 +77,14 @@ function is_stamp_moving(draw: ThemeDraw): boolean {
 	return is_view || is_panel_moving(draw) || is_lit
 }
 
-// The idle board: the glints run along the rules; the link's dot travels its line; the panel's
-// menu page fades; the reticle closes in or fades.
+// The idle board: the scan band runs down it; the glints run along the rules; the link's dot travels
+// its line; the panel's menu page fades; the reticle closes in or fades.
 function is_rest_moving(board: Board, draw: ThemeDraw): boolean {
+	const { layout } = draw.api
 	const is_panel = is_menu_fading(draw) || is_watching(draw)
+	const is_light = is_scanning(layout, draw.tick) || is_glinting(layout, draw.tick, board.rules)
 
-	return is_glinting(draw.api.layout, draw.tick, board.rules) || is_dot_moving(draw) || is_panel
+	return is_light || is_dot_moving(draw) || is_panel
 }
 
 // A PROGRESS line's analysis: the label's underline grows; once the line has typed, the light runs
