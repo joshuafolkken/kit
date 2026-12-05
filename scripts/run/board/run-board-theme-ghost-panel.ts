@@ -12,7 +12,7 @@ import type { Point, ThemeState } from './run-board-theme-host-types'
 
 const { cell_at, cells_bar, code_points, pick, set_cell } = run_board_theme_host_grid
 const { hash } = run_board_theme_host_hash
-const { active } = run_board_theme_host_state
+const { active, ticks_of } = run_board_theme_host_state
 const { PAIR, panel_box, panel_pane, put_in, ring_point } = run_board_theme_draw
 const { DIVE, GRAPH, HEX_DIGITS, INKS, RING, RIPPLE, STATUS } = run_board_theme_ghost_data
 
@@ -30,9 +30,23 @@ function is_diving(state: ThemeState): boolean {
 	return active(state.progress, DIVE.linger)
 }
 
-// The ring's turns so far: slowly always, faster for every tick anything has typed.
-function spin_of(state: ThemeState, tick: number): number {
-	return tick * RING.idle_pace + state.busy_ticks * (RING.busy_pace - RING.idle_pace)
+// The ring's turns by `tick`: slowly always, faster for every tick anything has typed by then.
+function turns_by(draw: ThemeDraw, tick: number): number {
+	const busy_ticks = ticks_of(draw.api.layout, draw.s.event, tick)
+
+	return tick * RING.idle_pace + busy_ticks * (RING.busy_pace - RING.idle_pace)
+}
+
+// The ring's turns at the moment drawn: the whole tick's, then on toward the next tick's by the share
+// of the tick gone by, so it turns between ticks at the pace the next tick takes.
+function spin_of(draw: ThemeDraw): number {
+	const { s, tick } = draw
+	const turns = tick * RING.idle_pace + s.busy_ticks * (RING.busy_pace - RING.idle_pace)
+	const share = s.time - tick
+
+	if (share === 0) return turns
+
+	return turns + share * (turns_by(draw, tick + 1) - turns)
 }
 
 // The ring's words round the ellipse, clockwise, as many letters as its width carries.
@@ -114,11 +128,12 @@ function ripple(draw: ThemeDraw): void {
 	for (let row = 0; row < RIPPLE.h; row++) slip_row(draw, { x: at.x, y: at.y + row })
 }
 
-// One of the nested rectangles: born wide and dim, shrinking to the ring's centre and brightening.
+// One of the nested rectangles: born wide and dim, shrinking to the ring's centre and brightening, on
+// the continuous time, so its sides draw in a cell at a time between ticks.
 function dive_rect(draw: ThemeDraw, index: number): void {
-	const { api, grid, tick } = draw
+	const { api, grid, s } = draw
 	const box = panel_box(api.layout)
-	const phase = (tick * DIVE.pace + index / DIVE.rects) % 1
+	const phase = (s.time * DIVE.pace + index / DIVE.rects) % 1
 	const half = { x: (1 - phase) * DIVE.half_x, y: (1 - phase) * (RING.radius.y - 1) }
 	const center = { x: box.x + RING.x, y: box.y + RING.y }
 	const corners = {
@@ -163,7 +178,7 @@ function panel(draw: ThemeDraw): void {
 	status_block(draw, STATUS.barrier_lit)
 	if (is_diving(s)) dive(draw, pane)
 	else graph(pane, tick)
-	text_ring(pane, { center: { x: RING.x, y: RING.y }, radius: RING.radius, spin: spin_of(s, tick) })
+	text_ring(pane, { center: { x: RING.x, y: RING.y }, radius: RING.radius, spin: spin_of(draw) })
 	if (!s.busy) ripple(draw)
 }
 

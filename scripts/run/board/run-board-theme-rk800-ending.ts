@@ -19,7 +19,7 @@ const { TICK_MS } = run_board_theme_host_state
 const { BLANK } = run_board_theme_draw
 const { RGB } = run_board_theme_rk800_data
 const { ice_at } = run_board_theme_rk800_opening
-const { ink, mix } = run_board_theme_rk800_parts
+const { ink, lapse, mix } = run_board_theme_rk800_parts
 const { STATUS_LETTERS, is_figure_fading, is_status_typing, is_titling, results } =
 	run_board_theme_rk800_results
 const { RESULTS } = run_board_theme_rk800_tables
@@ -69,7 +69,7 @@ function frozen(draw: ThemeDraw): void {
 		() => true,
 		() => grey,
 	)
-	if (tick >= RESULTS.bars_from) close_bars(grid, tick - RESULTS.bars_from)
+	if (tick >= RESULTS.bars_from) close_bars(grid, tick + lapse(draw.s) - RESULTS.bars_from)
 }
 
 // Whether the results screen stands at the ending's `tick`.
@@ -84,16 +84,27 @@ function ending_draw(draw: ThemeDraw): void {
 	else if (tick < BARS_SHUT) frozen(draw)
 	else results(draw, tick)
 
-	if (tick >= RESULTS.shut_from) shut_bars(grid, tick - RESULTS.shut_from)
+	if (tick >= RESULTS.shut_from) shut_bars(grid, tick + lapse(draw.s) - RESULTS.shut_from)
 }
 
-// Whether the ending moves between ticks at the tick of `draw`: the results' title block runs out,
-// its status line types, its figures fade in.
+// Whether the light bars close or go dark through the ending's `tick`, each bar at its own moment.
+function is_barring(tick: number): boolean {
+	const closing = tick - RESULTS.bars_from
+	const shutting = tick - RESULTS.shut_from
+
+	return (
+		(closing >= 0 && closing < RESULTS.bars_spread) ||
+		(shutting >= 0 && shutting < RESULTS.shut_spread)
+	)
+}
+
+// Whether the ending moves between ticks at the tick of `draw`: the light bars close, the results'
+// title block runs out, its status line types, its figures fade in, the bars go dark.
 function is_moving(draw: ThemeDraw): boolean {
 	const { tick } = draw
 	const is_title = is_titling(tick) || is_status_typing(tick)
 
-	return is_results(tick) && (is_title || is_figure_fading(draw))
+	return is_barring(tick) || (is_results(tick) && (is_title || is_figure_fading(draw)))
 }
 
 function ending_of(api: ThemeApi): ThemePart {

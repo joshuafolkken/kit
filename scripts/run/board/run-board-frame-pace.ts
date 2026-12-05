@@ -30,9 +30,10 @@ const MIN_FRAME_MS = MS_PER_SECOND / MAX_FPS
 const CEILING_FPS = Math.floor(MAX_FPS)
 
 // The whole frames a frame drawn `late_ms` past its due moment cost: none under one frame's time, so a
-// timer's jitter costs nothing and a stall costs every frame it ran over.
-function lost_frames(late_ms: number): number {
-	return Math.max(0, Math.floor(late_ms / MIN_FRAME_MS))
+// timer's jitter costs nothing and a stall costs every frame it ran over. A frame's time is the
+// ceiling's, or a longer one where the screen cannot show frames that often (a browser's display).
+function lost_frames(late_ms: number, frame_ms = MIN_FRAME_MS): number {
+	return Math.max(0, Math.floor(late_ms / frame_ms))
 }
 
 const run_board_frame_pace = {

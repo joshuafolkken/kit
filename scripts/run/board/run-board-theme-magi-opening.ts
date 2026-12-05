@@ -125,12 +125,20 @@ function unfold_row(
 	if (off === half) edge_band(grid, kit.api.layout, y, tick)
 }
 
-// The board from the middle row out to `half` rows either side, a WARNING band on each edge.
-function unfold(kit: MagiKit, grid: Grid, board: Grid, at: { half: number; tick: number }): void {
-	for (let y = 0; y < kit.api.layout.h; y++) unfold_row(kit, grid, board, { y, ...at })
+// The board from the middle row out either side `time` ticks in, a row a side at a time between ticks,
+// a WARNING band on each edge marching on the tick.
+function unfold(kit: MagiKit, grid: Grid, board: Grid, time: number): void {
+	const share = (time - MAGI_OPEN.unfold + 1) / (MAGI_OPEN.bloom - MAGI_OPEN.unfold)
+	const half = Math.ceil(eased(share) * (kit.api.layout.h / HALF))
+	const tick = Math.floor(time)
+
+	for (let y = 0; y < kit.api.layout.h; y++) unfold_row(kit, grid, board, { y, half, tick })
 }
 
-function opening_draw(kit: MagiKit, grid: Grid, tick: number): void {
+// The opening `time` ticks in.
+function opening_draw(kit: MagiKit, grid: Grid, time: number): void {
+	const tick = Math.floor(time)
+
 	if (tick >= MAGI_OPEN.done) return
 
 	if (tick >= MAGI_OPEN.bloom) {
@@ -147,19 +155,22 @@ function opening_draw(kit: MagiKit, grid: Grid, tick: number): void {
 
 	kit.api.blank_screen(grid)
 	magi_boot(kit, grid, tick)
-	if (tick < MAGI_OPEN.unfold) return
-	const share = (tick - MAGI_OPEN.unfold + 1) / (MAGI_OPEN.bloom - MAGI_OPEN.unfold)
+	if (tick >= MAGI_OPEN.unfold) unfold(kit, grid, board, time)
+}
 
-	unfold(kit, grid, board, { half: Math.ceil(eased(share) * (kit.api.layout.h / HALF)), tick })
+// Whether the board unfolds between ticks at `tick`; it has unfolded fully on the tick before the bloom.
+function is_unfolding(tick: number): boolean {
+	return tick >= MAGI_OPEN.unfold && tick < MAGI_OPEN.bloom - 1
 }
 
 function magi_opening(kit: MagiKit): ThemePart {
 	return {
 		ticks: MAGI_OPEN.ticks,
 		note: 'start-up: MELCHIOR, BALTHASAR, CASPER come up and check one by one · ALL GREEN · the board unfolds between WARNING bands',
-		draw: (grid, tick) => {
-			opening_draw(kit, grid, tick)
+		draw: (grid, tick, state) => {
+			opening_draw(kit, grid, tick + state.time - state.tick)
 		},
+		moving: (state) => is_unfolding(state.tick),
 	}
 }
 

@@ -70,12 +70,14 @@ function is_playing(state: ThemeState): boolean {
 }
 
 // The stress the level reads: the board's real level, calm where none is given; through a NOTICE
-// its own climb to the peak and its ease back.
+// its own climb to the peak, counting on every frame, and its ease back, on the tick: under a step a
+// tick, it skips no number there.
 function stress_of(state: ThemeState, age: number): number {
 	if (age < 0) return (STRESS.calm - (state.event.level ?? STRESS.calm)) * STRESS.step + STRESS.base
 
 	const { notice } = state
-	const share = notice.is_typing ? age / PEAK_TICKS : 1 - share_of(notice.cooled, 0, NOTICE_END)
+	const climb = (age + lapse(state)) / PEAK_TICKS
+	const share = notice.is_typing ? climb : 1 - share_of(notice.cooled, 0, NOTICE_END)
 
 	return Math.round(share * STRESS.full)
 }
@@ -172,7 +174,7 @@ function background(layout: ThemeLayout, at: Point, state: ThemeState): string {
 
 	if (age >= 0) return wall_wash(layout, at.x, age, lapse(state))
 	if (is_playing(state)) return RGB.night
-	const tint = scan_tint(layout, at.y, state.tick)
+	const tint = scan_tint(layout, at.y, state.time)
 
 	return tint > 0 ? mix(RGB.night, RGB.blue, tint * SCAN.tint) : RGB.night
 }

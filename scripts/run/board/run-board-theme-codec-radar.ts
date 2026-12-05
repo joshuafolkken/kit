@@ -20,11 +20,13 @@ interface RadarLook {
 	frame: string
 }
 
-// The radar's inside: its box and its inner width and height, for one tick.
+// The radar's inside: its box and its inner width and height, for one tick; `time` is that tick with the
+// share of it gone by, which the guards walk on.
 interface RadarView {
 	grid: Grid
 	box: Box
 	tick: number
+	time: number
 	iw: number
 	ih: number
 }
@@ -82,10 +84,11 @@ function sight_cell(view: RadarView, y: number, sx: number): void {
 	put(view.grid, { y, x: view.box.x + 1 + sx }, '░', fg('255;210;60'))
 }
 
-// A guard walks back and forth along its row, a trail of its sight ahead of it.
+// A guard walks back and forth along its row, a trail of its sight ahead of it, a cell at a time
+// between ticks.
 function radar_guard(view: RadarView, guard: Guard, trail: number): void {
-	const { grid, box, tick, iw } = view
-	const angle = tick * guard.speed + guard.phase
+	const { grid, box, time, iw } = view
+	const angle = time * guard.speed + guard.phase
 	const ix = Math.round(iw * (guard.a + (guard.b * (Math.sin(angle) + 1)) / HALF))
 	const direction = Math.cos(angle) > 0 ? 1 : -1
 	const y = box.y + 1 + guard.iy
@@ -155,8 +158,8 @@ function radar_frame(grid: Grid, box: Box, style: string): void {
 	}
 }
 
-function view_of(grid: Grid, box: Box, tick: number): RadarView {
-	return { grid, box, tick, iw: box.w - FRAME_TRIM.sides, ih: box.h - FRAME_TRIM.sides }
+function view_of(grid: Grid, box: Box, tick: number, time = tick): RadarView {
+	return { grid, box, tick, time, iw: box.w - FRAME_TRIM.sides, ih: box.h - FRAME_TRIM.sides }
 }
 
 function radar_field(view: RadarView, jam: number): void {
@@ -172,7 +175,8 @@ function radar_field(view: RadarView, jam: number): void {
 const JAM_GUARDS = 0.9
 
 function radar(codec: Codec, paint: Paint, box: Box, look: RadarLook): void {
-	const view = view_of(paint.grid, box, paint.tick)
+	const { grid, s, tick } = paint
+	const view = view_of(grid, box, tick, tick + s.time - s.tick)
 
 	radar_field(view, look.jam)
 	if (look.jam < JAM_GUARDS) radar_guards(view)

@@ -158,13 +158,6 @@ function phase_of(progress: Channel, tick: number, gone: number): Phase {
 	return { words: ['SYNC', 'IN PROGRESS'], color: RGB.red, rule }
 }
 
-// Whether the label's underline grows through `tick`.
-function is_underlining(progress: Channel, tick: number): boolean {
-	const age = tick - progress.start
-
-	return progress.is_typing && age >= 0 && age < PHASES.grow - 1
-}
-
 // The readout beside the reticle: the percent, counting with every letter typed, the label in two
 // weights and its underline in the label's color.
 function readout(stage: Stage, reading: Reading, phase: Phase): void {
@@ -236,16 +229,25 @@ function analysis(draw: ThemeDraw): void {
 	foot(stage, reading, s)
 }
 
-// How far the board has gone into scan mode: easing in as the line starts, back out once it has typed.
-function scan_share(progress: Channel, tick: number): number {
-	if (progress.is_typing) return share_of(tick, progress.start, SCAN_MODE.ease_in)
+// How far the board has gone into scan mode at `time` (`cooled` on through the tick by its fraction):
+// easing in as the line starts, back out once it has typed.
+function scan_share(progress: Channel, time: number): number {
+	if (progress.is_typing) return share_of(time, progress.start, SCAN_MODE.ease_in)
 
-	return 1 - share_of(progress.cooled, 0, SCAN_MODE.ease_out)
+	return 1 - share_of(progress.cooled + time - Math.floor(time), 0, SCAN_MODE.ease_out)
 }
 
-// Scan mode: the board's own text under the header eases to grey-blue; what the theme draws stays bright.
+// Whether the board eases into or out of scan mode through `tick`.
+function is_scan_easing(progress: Channel, tick: number): boolean {
+	if (progress.is_typing) return tick - progress.start < SCAN_MODE.ease_in
+
+	return progress.cooled < SCAN_MODE.ease_out
+}
+
+// Scan mode: the board's own text under the header eases to grey-blue, on every frame; what the theme
+// draws stays bright.
 function scan_mode(draw: ThemeDraw): void {
-	const share = scan_share(draw.s.progress, draw.tick)
+	const share = scan_share(draw.s.progress, draw.s.time)
 
 	if (share <= 0) return
 	const dimmed = ink(mix(RGB.text, RGB.steel, share * SCAN_MODE.dim))
@@ -298,8 +300,8 @@ const run_board_theme_rk800_analysis = {
 	is_analyzing,
 	is_head_sliding,
 	is_marker_sliding,
+	is_scan_easing,
 	is_tally_fading,
-	is_underlining,
 	scan_mode,
 	scan_share,
 }
