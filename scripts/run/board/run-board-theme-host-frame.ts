@@ -26,7 +26,7 @@ import { run_board_theme_style_memo } from './run-board-theme-style-memo'
 
 const { BOLD, DIM, ESC, bg, cell_at, code_points, fg, in_capitals, put, row_of, set_cell } =
 	run_board_theme_host_grid
-const { TICK_MS, state_of, step_after, step_of } = run_board_theme_host_state
+const { TICK_MS, next_letter, state_of, step_after, step_of } = run_board_theme_host_state
 const { plain_ending, plain_opening } = run_board_theme_host_parts
 const { is_settling, settle_progress } = run_board_theme_host_settle
 const { kept } = run_board_theme_style_memo
@@ -170,12 +170,13 @@ function is_spinning(theme: ThemeModule, layout: ThemeLayout): boolean {
 	return layout.sign_x >= 0 || spots > 0
 }
 
-// When the board drawn at `state` next changes on a period of its own: the spinner's next step, or the
-// theme's own (`ThemeModule.next_change`) where sooner; Infinity where neither turns.
+// When the board drawn at `state` next changes on a period of its own: the spinner's next step, the
+// next letter typed (`next_letter`), or the theme's own (`ThemeModule.next_change`), the soonest;
+// Infinity where none turns.
 function own_next(theme: ThemeModule, layout: ThemeLayout, state: ThemeState): number {
 	const spin = is_spinning(theme, layout) ? step_after(state.time, SPINNER_INTERVAL_MS) : Infinity
 
-	return Math.min(spin, theme.next_change?.(state) ?? Infinity)
+	return Math.min(spin, next_letter(state), theme.next_change?.(state) ?? Infinity)
 }
 
 // The first cell of each running lane; the lane a ROW adds turns only once it arrives.
