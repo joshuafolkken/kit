@@ -58,7 +58,7 @@ const { SPINNER, leds, still_rings } = run_board_theme_rk800_led
 const { link } = run_board_theme_rk800_link
 const { note } = run_board_theme_rk800_note
 const { idle } = run_board_theme_rk800_panel
-const { ink, mix } = run_board_theme_rk800_parts
+const { ink, lapse, mix } = run_board_theme_rk800_parts
 const { rule_bar, rule_inks } = run_board_theme_rk800_rules
 const { held_since, is_stamping, stamp } = run_board_theme_rk800_stamp
 const { build, freeze, hits_passed, wall_age, wall_wash } = run_board_theme_rk800_wall
@@ -170,7 +170,7 @@ function rk800(draw: ThemeDraw): void {
 function background(layout: ThemeLayout, at: Point, state: ThemeState): string {
 	const age = wall_age(state, state.tick)
 
-	if (age >= 0) return wall_wash(layout, at.x, age)
+	if (age >= 0) return wall_wash(layout, at.x, age, lapse(state))
 	if (is_playing(state)) return RGB.night
 	const tint = scan_tint(layout, at.y, state.tick)
 
