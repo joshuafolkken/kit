@@ -3,6 +3,7 @@ import type { Grid, ThemeApi, ThemeModule, ThemeState } from './run-board-theme-
 import { run_board_theme_wopr_alarm } from './run-board-theme-wopr-alarm'
 import { run_board_theme_wopr_data } from './run-board-theme-wopr-data'
 import { run_board_theme_wopr_idle } from './run-board-theme-wopr-idle'
+import { run_board_theme_wopr_led } from './run-board-theme-wopr-led'
 import { run_board_theme_wopr_map } from './run-board-theme-wopr-map'
 import { run_board_theme_wopr_notice } from './run-board-theme-wopr-notice'
 import { run_board_theme_wopr_parts } from './run-board-theme-wopr-parts'
@@ -36,8 +37,9 @@ const {
 	rest_roles,
 } = run_board_theme_wopr_idle
 const { screen_blobs, war_moving } = run_board_theme_wopr_map
-const { beacon_moving, closing_next, darken, flash, marks_next, notice_event } =
+const { beacon_moving, closing_next, countdown_next, darken, flash, marks_next, notice_event } =
 	run_board_theme_wopr_notice
+const { spin_next } = run_board_theme_wopr_led
 const { ending_of, opening_of } = run_board_theme_wopr_parts
 const { is_notice, is_progress, is_row } = run_board_theme_wopr_phase
 const { wopr_of } = run_board_theme_wopr_place
@@ -115,9 +117,14 @@ function theme(api: ThemeApi): ThemeModule {
 		// Between ticks: the war's trails and blobs grow (`run-board-theme-wopr-map.ts`), the beacon's
 		// lobe and its pink light turn (`-alarm.ts`), ROW's scan column crosses (`-row.ts`).
 		moving: (state) => war_moving(wopr, state) || beacon_moving(state) || is_row(state),
-		// On periods of their own: the lamps' steps (`-idle.ts`), the build's game marks and the
-		// closing's letters, each one at a time across its tick (`-notice.ts`).
-		next_change: (state) => Math.min(lamps_next(state), marks_next(state), closing_next(state)),
+		// On periods of their own: the lamps' steps (`-idle.ts`), the build's game marks, its
+		// countdown's hundredths and the closing's letters, each one at a time across its tick
+		// (`-notice.ts`), the code's spin on its sound's ticks (`-led.ts`).
+		next_change: (state) => {
+			const marks = Math.min(marks_next(state), countdown_next(state), closing_next(state))
+
+			return Math.min(lamps_next(state), marks, spin_next(state))
+		},
 		opening: opening_of(wopr),
 		ending: ending_of(wopr),
 	}
