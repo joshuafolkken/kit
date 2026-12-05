@@ -27,7 +27,7 @@ describe('lane_implement_signals_record.record', () => {
 		await lane_implement_signals_record.record(ISSUE, io_of([], emitted))
 
 		expect(emitted).toEqual([
-			'#6983 signals edits=0 test-related=0 lint-related=0 investigations=0 unplanned=0',
+			'#6983 signals edits=0 test-related=0 lint-related=0 investigations=0 unplanned=0 untouched=0',
 		])
 	})
 

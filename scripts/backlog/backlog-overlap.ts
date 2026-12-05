@@ -4,6 +4,7 @@ import type { SoloSelection } from '#scripts/epic/epic-solo'
 import { session_cite } from '#scripts/issue/session-cite'
 import { lane_state, type LaneRecords } from '#scripts/lane/lane-state'
 import { JOSH_TMP_DIRECTORY } from '#scripts/lib/josh-temporary-directory'
+import { backlog_declared_text } from './backlog-declared-text'
 import { backlog_human_stop_order, type Overlapping } from './backlog-human-stop-order'
 import { backlog_overlap_glob } from './backlog-overlap-glob'
 
@@ -73,9 +74,12 @@ function path_claims(tokens: ReadonlyArray<string>): ReadonlySet<string> {
 	return new Set(paths.filter((path) => path !== undefined))
 }
 
-// The backticked files and directories `body` declares.
+// The backticked files and directories `body` declares, outside its descriptive sections
+// (`backlog-declared-text.ts`).
 function declared_paths(body: string): ReadonlySet<string> {
-	return path_claims([...body.matchAll(CODE_SPAN)].map((match) => match[1] ?? ''))
+	const text = backlog_declared_text.editing_text(body)
+
+	return path_claims([...text.matchAll(CODE_SPAN)].map((match) => match[1] ?? ''))
 }
 
 function declared_of(issues: ReadonlyArray<DeclaringIssue>): Declared {
