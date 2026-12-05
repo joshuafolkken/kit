@@ -71,7 +71,9 @@ describe('lane_implement_signals.counts_of', () => {
 			untouched: 0,
 		})
 	})
+})
 
+describe('lane_implement_signals.counts_of untouched planned files', () => {
 	// joshuafolkken/kit#9424: a declaration wider than the edit is recorded as the planned files left
 	// unedited.
 	it('counts the planned files the lane never edited', () => {
@@ -79,6 +81,16 @@ describe('lane_implement_signals.counts_of', () => {
 		const planned = [PLANNED_FILE, 'scripts/b.ts', 'prompts/performance.md']
 
 		expect(lane_implement_signals.counts_of(calls, planned, ROOT).untouched).toBe(2)
+	})
+
+	it('counts a planned directory, glob or bare file name as touched by an edit it meets', () => {
+		const calls = [
+			call({ tool: 'Edit', file_path: `${ROOT}/scripts/lane/lane-plan-probe.ts` }),
+			call({ tool: 'Edit', file_path: `${ROOT}/scripts/run/run-step.ts` }),
+		]
+		const planned = ['scripts/lane/', 'scripts/run/*.ts', 'lane-plan-probe.ts', 'scripts/epic/']
+
+		expect(lane_implement_signals.counts_of(calls, planned, ROOT).untouched).toBe(1)
 	})
 })
 
