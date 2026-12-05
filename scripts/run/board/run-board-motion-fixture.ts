@@ -33,6 +33,20 @@ interface Replay {
 	write_ms: number
 }
 
+// A replay spun for whole seconds, smoothness on or off.
+interface Spin extends Replay {
+	seconds: number
+	is_smooth: boolean
+}
+
+// What a spin wrote over its base, the board the terminal starts from: every write and when (on the
+// fixture's clock, from `START_MS`), and the index of the write each sleep ends a frame at.
+interface Spun {
+	base: Cells
+	writes: ReturnType<typeof run_board_frame_fixture.spin_ports>['writes']
+	marks: Array<number>
+}
+
 const { cells_of, copy } = run_board_cells
 const { end_part, play_part, run_of, tick_at } = run_board_theme_run
 
@@ -91,9 +105,9 @@ function changed_by(terminal: Cells, writes: ReadonlyArray<string>): number {
 }
 
 // The writes split into frames at the marks, each with when it was made and the cells it changed.
-function frames_of(spun: ReturnType<typeof recorded>, cells: Cells): Array<MotionFrame> {
+function frames_of(spun: Spun): Array<MotionFrame> {
 	const ends = [...spun.marks, spun.writes.length]
-	const terminal = copy_of(cells)
+	const terminal = copy_of(spun.base)
 
 	return ends.map((end, index) => {
 		const group = spun.writes.slice(ends[index - 1] ?? 0, end)
@@ -130,19 +144,26 @@ async function spin_seconds(
 	await spin_seconds(turning, spun, screen, left - 1)
 }
 
-// The frames `SECONDS` seconds of `replay` write.
-async function replay_frames(replay: Replay): Promise<Array<MotionFrame>> {
-	const { cells, view, size } = run_board_theme_stress_fixture.stress_board(replay.board)
+// `spin` from `START_MS`: the stress board laid out, the theme run in its scene with smoothness set,
+// through the real frame loop on the virtual clock, a frame begun at each second.
+async function spun_writes(spin: Spin): Promise<Spun> {
+	const { cells, view, size } = run_board_theme_stress_fixture.stress_board(spin.board)
 	const layout = run_board_theme_layout.layout_of(view, run_board_theme_roles.grid_of(cells), size)
-	const run = run_in(replay.scene, replay.value, layout?.row_text ?? '')
-	const spun = recorded(replay.write_ms)
+	const run = run_in(spin.scene, spin.value, layout?.row_text ?? '')
+	const spun = recorded(spin.write_ms)
 	const turning: Turning = { ...view, typing: run_board_type_rows.NO_TYPING }
 	const screen: FrameScreen = { base: '', base_cells: cells, front: copy_of(cells) }
 
-	spun.ports = ports_of(spun, replay.value, run, size)
-	await spin_seconds(turning, spun, screen, SECONDS)
+	run.is_smooth = spin.is_smooth
+	spun.ports = ports_of(spun, spin.value, run, size)
+	await spin_seconds(turning, spun, screen, spin.seconds)
 
-	return frames_of(spun, cells)
+	return { base: cells, writes: spun.writes, marks: spun.marks }
+}
+
+// The frames `SECONDS` seconds of `replay` write, smoothness on as a fresh run starts it.
+async function replay_frames(replay: Replay): Promise<Array<MotionFrame>> {
+	return frames_of(await spun_writes({ ...replay, seconds: SECONDS, is_smooth: true }))
 }
 
 function label_of(replay: Omit<Replay, 'write_ms'>): string {
@@ -166,7 +187,7 @@ async function motion_run(replay: Omit<Replay, 'write_ms'>, write_ms: number): P
 	}
 }
 
-const run_board_motion_fixture = { SCENES, START_MS, motion_run, run_in }
+const run_board_motion_fixture = { SCENES, START_MS, copy_of, motion_run, run_in, spun_writes }
 
 export { run_board_motion_fixture }
-export type { Scene }
+export type { Scene, Spun }
