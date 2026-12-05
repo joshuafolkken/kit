@@ -1,5 +1,6 @@
 import type { Cells } from './run-board-cells'
 import { run_board_frame_pace } from './run-board-frame-pace'
+import { run_board_labels } from './run-board-labels'
 import type { Layer } from './run-board-layer'
 import type { TypingSound } from './run-board-sound-typing'
 import { run_board_theme_canvas } from './run-board-theme-canvas'
@@ -19,23 +20,25 @@ import { run_board_theme_sound, type OpeningSound } from './run-board-theme-soun
 // A themed live board's theme layer (joshuafolkken/kit#8917): drawn over the base, it reads the base's
 // cells back as roles, lays the theme host's frame of the moment over them and puts it on the canvas.
 // The host counts time in ticks — `time = (at_ms - start_ms) / TICK_MS`, its tick `Math.floor(time)` —
-// so the layer changes on each tick's boundary, and on every frame the board's ceiling allows while an
+// so the layer changes on each tick's boundary and, while smooth, each spinner step's, and on every frame the board's ceiling allows while an
 // effect that reads the share of the tick gone by moves (`ThemeModule.moving`); the same moment is the
 // same cells however many frames were skipped. The theme is built (its helpers and the factory's
 // precomputed tables) once per base and layout, not per frame.
 
 const { MIN_FRAME_MS } = run_board_frame_pace
-const { drawn, part_drawn, part_of } = run_board_theme_host_frame
+const { SPINNER_INTERVAL_MS } = run_board_labels
+const { drawn, is_spinning, part_drawn, part_of } = run_board_theme_host_frame
 const { end_part, factory_of, is_own_level, ticks_since, time_at, timeline_at } =
 	run_board_theme_run
 const KEY_JOIN = '\u{0}'
 
-// What a layer last built for — the base, the theme, the canvas's size and the ROW's lane — and whether
-// its last frame moves before the next tick.
+// What a layer last built for — the base, the theme, the canvas's size and the ROW's lane — whether its
+// last frame moves before the next tick, and whether it turns a spinner.
 interface Memo {
 	key: string | undefined
 	built: Built | undefined
 	is_moving: boolean
+	is_spinning: boolean
 }
 
 function key_of(run: ThemeRun, view: LayoutView, canvas: Cells): string {
@@ -153,26 +156,37 @@ function moving_step(change_ms: number, last_ms: number): number {
 	return change_ms - ((frames - 1) * span_ms) / frames
 }
 
+// The next change after `now_ms` in the run's time: the next tick, or the spinner's next step before it
+// while the run is smooth and a spinner turns — the step falls on its own moment, not the tick after.
+function next_change(run: ThemeRun, memo: Memo, now_ms: number): number {
+	const tick_ms = run_board_theme_run.next_tick_ms(run, now_ms)
+
+	if (!run.is_smooth || !memo.is_spinning) return tick_ms
+
+	return Math.min(tick_ms, run_board_theme_run.next_tick_ms(run, now_ms, SPINNER_INTERVAL_MS))
+}
+
 // The theme layer over `screen`'s base for the second `view` was laid out in, drawn `delay` behind the
 // moment — the sound output's delay, so the picture lands with the sounds started on time and every
 // effect's timing shifts together (joshuafolkken/kit#9087); none by default.
 function theme_layer(run: ThemeRun, view: LayoutView, delay: () => number = () => 0): Layer {
 	// One layer is drawn over one second's base, so what it built holds for the whole of its second.
-	const memo: Memo = { key: undefined, built: undefined, is_moving: false }
+	const memo: Memo = { key: undefined, built: undefined, is_moving: false, is_spinning: false }
 
 	return {
 		is_decor: true,
-		// The next tick, or its next step where the last frame moves.
+		// The next change, or its next step where the last frame moves.
 		next_change_ms: (now_ms) => {
 			const delay_ms = delay()
-			const tick_ms = run_board_theme_run.next_tick_ms(run, now_ms - delay_ms) + delay_ms
+			const change_ms = next_change(run, memo, now_ms - delay_ms) + delay_ms
 
-			return memo.is_moving ? moving_step(tick_ms, now_ms) : tick_ms
+			return memo.is_moving ? moving_step(change_ms, now_ms) : change_ms
 		},
 		draw: (canvas, at_ms) => {
 			const built = built_of(memo, run, view, canvas)
 
 			memo.is_moving = false
+			memo.is_spinning = built !== undefined && is_spinning(built.module, built.layout)
 			if (built === undefined) return
 			// An event or a demo key's effect whose sound arrived starts on this frame, in sound time.
 			run_board_theme_held.release(run, at_ms)

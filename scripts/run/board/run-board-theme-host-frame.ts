@@ -1,3 +1,4 @@
+import { run_board_labels } from './run-board-labels'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_parts } from './run-board-theme-host-parts'
 import { run_board_theme_host_settle } from './run-board-theme-host-settle'
@@ -32,9 +33,9 @@ const { kept } = run_board_theme_style_memo
 const roles_of = run_board_theme_style_memo.owned_of<string>()
 const STEPPED = run_board_theme_style_memo.memo_of<string>()
 
-// The spinner keeps kit's own ten-frame cycle and pace, mapping its frame onto the theme's glyphs.
-const SPINNER_MS = 80
-const SPINNER_CYCLE = 10
+// The spinner keeps kit's own cycle and pace (`run-board-labels.ts`), mapping its frame onto the theme's
+// glyphs.
+const { SPINNER_FRAMES, SPINNER_INTERVAL_MS } = run_board_labels
 const SPINNERS: ReadonlyMap<string, string> = new Map([
 	['WARGAMES', '│╱─╲'],
 	['BTTF', '│╱─╲'],
@@ -146,11 +147,28 @@ function board_name(grid: Grid, theme: ThemeModule): void {
 	put(grid, { y: NAME_AT.y, x: x + name.length }, ' '.repeat(width - name.length))
 }
 
-function spinner_frame(glyphs: string, tick: number): string {
-	const turn = Math.floor((tick * TICK_MS) / SPINNER_MS) % SPINNER_CYCLE
+// The spinner's frame `time` ticks into the run, its fraction kept, so it turns on its own step's
+// moment (`run-board-theme-layer.ts` wakes for it). Counted in whole milliseconds, so a frame drawn at a
+// step's boundary is past it however the ticks' fraction rounded.
+function spinner_frame(glyphs: string, time: number): string {
+	const cycle = SPINNER_FRAMES.length
+	const turn = Math.floor(Math.round(time * TICK_MS) / SPINNER_INTERVAL_MS) % cycle
 	const frames = code_points(glyphs)
 
-	return frames[Math.floor((turn * frames.length) / SPINNER_CYCLE)] ?? ''
+	return frames[Math.floor((turn * frames.length) / cycle)] ?? ''
+}
+
+// The theme's spinner glyphs: its own, else the host's for its name; none where it turns none.
+function spinner_of(theme: ThemeModule): string | undefined {
+	return theme.spinner ?? SPINNERS.get(theme.name)
+}
+
+// Whether the theme turns a spinner on the board `layout` lays out.
+function is_spinning(theme: ThemeModule, layout: ThemeLayout): boolean {
+	if (!spinner_of(theme)) return false
+	const spots = layout.lane_spin_rows.length + (layout.other_spins?.length ?? 0)
+
+	return layout.sign_x >= 0 || spots > 0
 }
 
 // The first cell of each running lane; the lane a ROW adds turns only once it arrives.
@@ -174,10 +192,10 @@ function other_spinners(grid: Grid, layout: ThemeLayout, frame: string): void {
 
 // Laid before the theme draws, so an effect that takes those cells covers it.
 function lay_spinner(grid: Grid, layout: ThemeLayout, theme: ThemeModule, state: ThemeState): void {
-	const glyphs = theme.spinner ?? SPINNERS.get(theme.name)
+	const glyphs = spinner_of(theme)
 
 	if (!glyphs) return
-	const frame = spinner_frame(glyphs, state.tick)
+	const frame = spinner_frame(glyphs, state.time)
 
 	if (layout.sign_x >= 0) set_cell(grid, { y: SIGN_ROW, x: layout.sign_x }, [frame, 'body'])
 	lane_spinners(grid, layout, state, frame)
@@ -313,6 +331,7 @@ function sgr_of([, painted, behind]: FinalCell): string {
 const run_board_theme_host_frame = {
 	blink_colons,
 	drawn,
+	is_spinning,
 	is_washed,
 	lay_spinner,
 	painted_of,
