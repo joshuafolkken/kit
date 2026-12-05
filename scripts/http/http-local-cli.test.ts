@@ -13,20 +13,28 @@ const OFF_MACHINE = 'http://attacker.example/'
 const ROUTE_IN_TEXT = /`(?<route>pnpm josh (?<name>[\w:]+)) <url>`/u
 const SERVER: { instance?: Server; base: string } = { base: '' }
 
+const BODY_PRINT_LIMIT = 4096
+const LONG_PAGE = 'x'.repeat(BODY_PRINT_LIMIT + 1)
+
 function answer(request_url: string | undefined): {
 	status: number
 	headers: Record<string, string>
+	body: string
 } {
-	if (request_url === '/away') return { status: 302, headers: { location: OFF_MACHINE } }
+	if (request_url === '/away') {
+		return { status: 302, headers: { location: OFF_MACHINE }, body: PAGE }
+	}
 
-	return { status: 200, headers: { 'content-type': 'text/html' } }
+	if (request_url === '/long') return { status: 200, headers: {}, body: LONG_PAGE }
+
+	return { status: 200, headers: { 'content-type': 'text/html' }, body: PAGE }
 }
 
 beforeAll(async () => {
 	const server = createServer((request, response) => {
-		const { status, headers } = answer(request.url)
+		const { status, headers, body } = answer(request.url)
 
-		response.writeHead(status, headers).end(PAGE)
+		response.writeHead(status, headers).end(body)
 	})
 
 	await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -104,6 +112,16 @@ describe('http:local — loopback only', () => {
 		vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
 		expect(await http_local_cli.run(['http://127.0.0.1:1/'])).toBe(1)
+	})
+})
+
+describe('http:local — body print limit', () => {
+	it('prints a long body up to the limit, then its full length', async () => {
+		const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+
+		expect(await http_local_cli.run([`${SERVER.base}/long`])).toBe(0)
+		expect(info).toHaveBeenCalledWith(LONG_PAGE.slice(0, BODY_PRINT_LIMIT))
+		expect(info).toHaveBeenCalledWith(`… (${String(LONG_PAGE.length)} characters in all)`)
 	})
 })
 

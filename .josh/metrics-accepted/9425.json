@@ -1,7 +1,8 @@
 {
+	"reason": "rule-delivery.md now names the http:local route instead of a stale HTTP/WebSocket pointer (review finding, #9425)",
+	"date": "2026-12-05",
 	"growth": {
-		"scripts.code_lines": 60
-	},
-	"reason": "http:local, the one loopback GET route the egress and scratch refusals now name (#9425, owner-chosen option 1)",
-	"date": "2026-12-05"
+		"scripts.code_lines": 60,
+		"ai_cost.on_demand_bytes": 80
+	}
 }
