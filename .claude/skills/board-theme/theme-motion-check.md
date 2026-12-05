@@ -4,19 +4,17 @@ Read from [motion](theme-motion.md) → "Check and report" before reporting a mo
 
 ## Compare by running
 
-- Run the real frame loop on a virtual clock; hash every write with smoothness on and off, and
-  compare the screen at every 50 ms boundary.
-- Start the emulated terminal from the base (`copy_of(cells)`, as `run-board-motion-fixture.ts`
-  does): a blank start leaves never-written cells and shows false boundary differences (trace).
-- Smoothness off → every theme's output identical to before the change.
-- Smoothness on → only the intended effect differs; its boundaries equal.
+- `pnpm josh board:smooth-check --save <before.json>` before the change, `--against <before.json>`
+  after (`docs/josh-commands.md`); `--theme`, `--scene` narrow it, `--cells` lists the cells.
+- Smoothness off → `saved: off SAME` for every theme × scene.
+- Smoothness on → only the intended effect's `on` is DIFF; its boundaries EQUAL.
 - A period's step less than a frame before a tick delays that tick's frame by up to a frame:
   expected; list it, do not call those boundaries equal.
 - A spinner or frozen ring shows only while the board has a running lane: check on a base with one.
 
 ## Report
 
-- What you compared (`board:replay` goldens, a replay's hashes), for both modes.
+- What you compared (`board:replay` goldens, `board:smooth-check`), for both modes.
 - For each effect converted, its step before and after (cells or rows a step), and each coarse
   block left with why.
 - A heavy motion: frames, bytes, CPU, frames over the frame time. A motion through idle: idle frames
