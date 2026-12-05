@@ -16,7 +16,7 @@ import type {
 // and the area as boxes, a write kept inside a box, and the small geometry their rings, links and
 // screen-wide parts are laid out by.
 
-const { code_points, is_rule, put, restyle } = run_board_theme_host_grid
+const { code_points, is_rule, put, repeated, restyle } = run_board_theme_host_grid
 const { TICK_MS, step_of } = run_board_theme_host_state
 
 // One frame being drawn: what the host handed the theme, the grid, the state and the tick.
@@ -105,7 +105,7 @@ function screen_pane(draw: ThemeDraw): Pane {
 
 // A pane's cells blanked.
 function clear_pane(pane: Pane): void {
-	for (let y = 0; y < pane.box.h; y++) put_in(pane, { x: 0, y }, ' '.repeat(pane.box.w), 'body')
+	for (let y = 0; y < pane.box.h; y++) put_in(pane, { x: 0, y }, repeated(' ', pane.box.w), 'body')
 }
 
 // Whether a mark may sit on row `y` beside a typed lane: another lane's row or the LANES rule, never

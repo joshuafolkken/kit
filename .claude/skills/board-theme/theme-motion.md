@@ -64,6 +64,9 @@ pace (the user's rules, 2026-12-05). Simplicity first: `CLAUDE.md` → "Communic
 - So a look added between ticks takes the old value at every tick boundary and fills only between
   them: a fade into "on" ends on the boundary where the light used to switch on, it does not start
   there.
+- The one exception: with smoothness on, a background wash is not rounded to steps of 6 (commit
+  6e58bd87e), so at a boundary its colour may differ from the off picture by up to 3 of 255. With
+  smoothness off it stays byte-identical.
 - A motion that begins right after another ends starts at the boundary where the earlier picture has
   closed, so its first tick has no jump (codec's and magi's endings).
 - A value stepped per tick (quarters, tenths) fades linearly toward the next boundary's step (flux's
