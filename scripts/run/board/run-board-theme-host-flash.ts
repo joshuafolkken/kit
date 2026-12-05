@@ -33,10 +33,11 @@ const PEAK_SPARKS = 2
 const SCATTER_SEED = 9173
 const LAST_TRACE_TICK = TRACE_ON - 1
 // The afterglow: the share of the flash left as it goes out, falling to a third of itself each tick,
-// over two ticks — 45 %, 15 %, then none.
+// over two ticks — 45 %, 15 %, then none — in steps of 1/32: 14/32, 5/32 a tick later.
 const GLOW_FIRST = 0.45
 const GLOW_FALL = 3
 const GLOW_TICKS = 2
+const GLOW_STEPS = 32
 
 // Whether flashes fade as they go out; on by default.
 const fade = { is_on: true }
@@ -50,9 +51,13 @@ function set_fade(is_on = true): void {
 	fade.is_on = is_on
 }
 
-// The share of the flash an afterglow shows `since` ticks after the flash went out; none past it.
+// The share of the flash an afterglow shows `since` ticks after the flash went out, to the nearest of
+// its steps; none past it. Stepped so a frame's blends reuse the colors of the frames before it: the
+// style table keeps a few dozen per flash, not a new set every frame.
 function glow_share(since: number): number {
-	return since >= 0 && since < GLOW_TICKS ? GLOW_FIRST * GLOW_FALL ** -since : 0
+	if (since < 0 || since >= GLOW_TICKS) return 0
+
+	return Math.round(GLOW_FIRST * GLOW_FALL ** -since * GLOW_STEPS) / GLOW_STEPS
 }
 
 // A flash's beat: lit on every other whole tick of its own count `n` from 0, `count` times; `lapse` the
