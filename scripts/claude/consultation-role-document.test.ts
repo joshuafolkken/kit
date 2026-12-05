@@ -55,6 +55,8 @@ describe('question about running work', () => {
 		'答える（できるか・代償・選択肢・推奨）だけで、何も変えない',
 		'利用者がそう指示してから変える',
 		'急ぐべきに見えても、そう伝えて推奨し、待つ',
+		// 2026-12-05 (F23): the stop itself is refused by a hook unless the person ordered it.
+		'指示のない停止はフックが拒否: `scripts/rules/unordered-stop.ts`',
 		'作る物の前提を変える相談が始まった（進め方・負荷への問いは除く）',
 		'自分では止めず、走っている作業の前提が問われていると伝えて停止を推奨し、利用者の指示を待つ',
 		'止める指示 → その `producer` をまとまりのよい所で止めて状態を報告させ',

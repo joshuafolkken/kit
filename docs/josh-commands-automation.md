@@ -124,7 +124,7 @@ Detail: `docs/maintainers/josh-commands-automation-rationale.md` → "`josh pret
 ```json
 "PreToolUse": [
 	{
-		"matcher": "Bash|Edit|Read|Write|AskUserQuestion|Agent|Task|Glob|Grep|WebFetch",
+		"matcher": "Bash|Edit|Read|Write|AskUserQuestion|Agent|Task|Glob|Grep|WebFetch|TaskStop",
 		"hooks": [
 			{
 				"type": "command",

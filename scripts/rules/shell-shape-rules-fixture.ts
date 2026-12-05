@@ -76,6 +76,7 @@ const LANE_RULES: Record<string, ReadonlyArray<ShellShapeId>> = {
 	'consultation-investigation': [],
 	'consultation-investigation-codex': [],
 	'consultation-handoff': [],
+	'unordered-stop': [],
 	'lane-carry-conflict': [HEREDOC],
 	'lane-switch-main': [SUBSHELL, HEREDOC],
 	'round-one-check-related': [],

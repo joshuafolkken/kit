@@ -68,8 +68,8 @@ const FORMAT_TOOLS = ['Edit', 'Write', 'Bash']
 // (joshuafolkken/kit#1848); `AskUserQuestion` is where the lane-child interactive-ask rule binds
 // (joshuafolkken/kit#2201) — without it in the matcher the hook never sees the ask a headless child
 // must be routed away from; `Agent` / `Task` is where the `agent-model` row binds (joshuafolkken/kit#3927);
-// `Glob` / `Grep` / `WebFetch` is where the `consultation-investigation` row binds (joshuafolkken/kit#5351).
-// Each composed guard self-gates on the tool name inside its own candidate test, so naming the union is
+// `Glob` / `Grep` / `WebFetch` is where the `consultation-investigation` row binds (joshuafolkken/kit#5351);
+// `TaskStop` is where the `unordered-stop` row binds (2026-12-05). Each composed guard self-gates on the tool name inside its own candidate test, so naming the union is
 // safe — a guard the call does not concern returns "allow" without ever reading the transcript.
 const PRETOOL_GUARD_TOOLS = [
 	'Bash',
@@ -82,6 +82,7 @@ const PRETOOL_GUARD_TOOLS = [
 	'Glob',
 	'Grep',
 	'WebFetch',
+	'TaskStop',
 ]
 // The audit provisioner (joshuafolkken/kit#1563). `SessionStart` is the one event that fires before
 // any work is attempted, which is what makes the pre-push audit's missing binary a solved problem
