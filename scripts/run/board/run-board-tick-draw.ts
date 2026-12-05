@@ -130,9 +130,13 @@ function sampled_of(state: BoardState): Sampled {
 // (joshuafolkken/kit#8160).
 function header_of(display: BoardDisplay, state: BoardState, redraw: Redraw): LaidHeader {
 	const { ports } = redraw
+	const samples = demo_of(ports)?.samples
+	const demo_notice = run_board_demo_typed.notice_of(samples, ports.types_rows === true)
 
 	return {
 		...display.header,
+		// Demo mode's NOTICE on the board in no theme, laid out as a real notice (`run-board-demo-typed.ts`).
+		notice: demo_notice ?? display.header.notice,
 		...sampled_of(state),
 		now_ms: redraw.now_ms,
 		read_failed_ms: state.read_failed_ms,
@@ -229,7 +233,7 @@ function frame_of(display: BoardDisplay, header: LaidHeader, redraw: Redraw): Dr
 		...bounds,
 	})
 	const samples = demo_of(redraw.ports)?.samples
-	const lines = run_board_demo_typed.shown(rendered, samples, bounds.size?.columns)
+	const lines = run_board_demo_typed.shown(rendered, samples)
 	const spinner = run_board_labels.spinner_of(redraw.now_ms)
 	const spun = run_board_spin.spun(lines, spinner, { size: bounds.size })
 
