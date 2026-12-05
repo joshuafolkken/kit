@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { agent_headless } from '#scripts/agent/agent-headless'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
 import { hook_context_fixture } from '#tools/hooks/hook-context-fixture'
@@ -38,6 +39,18 @@ function result_line(content: string): string {
 		message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'toolu_1', content }] },
 	})
 }
+
+// Claude Code's compaction summary: a `user` line with no `isMeta` and no `origin`.
+const COMPACT_SUMMARY = JSON.stringify({
+	type: 'user',
+	isCompactSummary: true,
+	isVisibleInTranscriptOnly: true,
+	timestamp: TIMESTAMP,
+	message: {
+		role: 'user',
+		content: 'This session is being continued from a previous conversation.',
+	},
+})
 
 const AGENT_LAUNCH = result_line(`Async agent launched successfully.\nagentId: ${AGENT_ID}`)
 const SHELL_LAUNCH = result_line(`Command running in background with ID: ${SHELL_ID}`)
@@ -112,33 +125,46 @@ describe('unordered_stop.is_ordered — the person orders a stop', () => {
 	})
 })
 
+function shell(command: string): GuardedCall {
+	return { name: 'Bash', input: { command } }
+}
+
 describe('unordered_stop.is_stop_call', () => {
-	it.each([
-		['TaskStop', TASK_STOP],
-		['kill', { name: 'Bash', input: { command: 'kill 4242' } }],
-		['pkill', { name: 'Bash', input: { command: 'pkill -f vitest' } }],
-		['a chained killall', { name: 'Bash', input: { command: 'ls && killall node' } }],
-		['a kill xargs runs', { name: 'Bash', input: { command: 'pgrep -f lane | xargs kill' } }],
-		// 18 resumes on Linux but stops a process on macOS, so a signal number is read as a stop.
-		['a kill -18', { name: 'Bash', input: { command: 'kill -18 4242' } }],
-	])('triggers on %s', (_name, call) => {
-		expect(unordered_stop.is_stop_call(call)).toBe(true)
+	it('triggers on TaskStop and stays silent on an agent launch', () => {
+		expect(unordered_stop.is_stop_call(TASK_STOP)).toBe(true)
+		expect(unordered_stop.is_stop_call({ name: 'Agent', input: { prompt: 'stop' } })).toBe(false)
 	})
 
 	it.each([
-		['a plain shell', { name: 'Bash', input: { command: 'ls -la' } }],
-		['a kill -0 liveness probe', { name: 'Bash', input: { command: 'kill -0 4242' } }],
-		['a kill -l signal list', { name: 'Bash', input: { command: 'kill -l' } }],
-		['a kill -s 0 liveness probe', { name: 'Bash', input: { command: 'kill -s 0 4242' } }],
-		['a kill -CONT resume', { name: 'Bash', input: { command: 'kill -CONT 4242' } }],
-		['a kill -SIGCONT resume', { name: 'Bash', input: { command: 'kill -SIGCONT 4242' } }],
-		['a kill -s CONT resume', { name: 'Bash', input: { command: 'kill -s CONT 4242' } }],
-		['a kill -0 xargs runs', { name: 'Bash', input: { command: 'pgrep x | xargs kill -0' } }],
-		['an xargs that runs no kill', { name: 'Bash', input: { command: 'ls | xargs wc -l' } }],
-		['the word in an argument', { name: 'Bash', input: { command: 'grep -n kill a.ts' } }],
-		['an agent launch', { name: 'Agent', input: { prompt: 'stop' } }],
-	])('stays silent on %s', (_name, call) => {
-		expect(unordered_stop.is_stop_call(call)).toBe(false)
+		'kill 4242',
+		'pkill -f vitest',
+		'ls && killall node',
+		'pgrep -f lane | xargs kill',
+		'pgrep x | xargs -n1 kill',
+		'pgrep x | xargs -I {} kill {}',
+		'pgrep x | xargs -0 -P 4 kill',
+		'pgrep x | xargs -- kill',
+		// 18 resumes on Linux but stops a process on macOS, so a signal number is read as a stop.
+		'kill -18 4242',
+	])('triggers on `%s`', (command) => {
+		expect(unordered_stop.is_stop_call(shell(command))).toBe(true)
+	})
+
+	it.each([
+		'ls -la',
+		'kill -0 4242',
+		'kill -l',
+		'kill -s 0 4242',
+		'kill -CONT 4242',
+		'kill -SIGCONT 4242',
+		'kill -s CONT 4242',
+		'pgrep x | xargs kill -0',
+		'pgrep x | xargs -I{} kill -0 {}',
+		'ls | xargs wc -l',
+		'ls | xargs grep kill',
+		'grep -n kill a.ts',
+	])('stays silent on `%s`', (command) => {
+		expect(unordered_stop.is_stop_call(shell(command))).toBe(false)
 	})
 })
 
@@ -205,10 +231,10 @@ describe('unordered_stop.ROW.already_satisfied — which task a TaskStop stops',
 })
 
 // A run the person ordered is no consultation turn: it stops what it started itself.
-describe('unordered_stop.ROW.already_satisfied — a run on the main line', () => {
-	const RUN = 'fullrun #12'
-	const KILL_PREVIEW = { name: 'Bash', input: { command: 'kill %1' } }
+const RUN = 'fullrun #12'
+const KILL_PREVIEW = shell('kill %1')
 
+describe('unordered_stop.ROW.already_satisfied — a run on the main line', () => {
 	it('stands down for the run’s own kill under a run command', () => {
 		expect(stands_down(prompt_line(RUN), KILL_PREVIEW)).toBe(true)
 	})
@@ -221,10 +247,40 @@ describe('unordered_stop.ROW.already_satisfied — a run on the main line', () =
 		expect(stands_down(prompt_line(QUESTION), KILL_PREVIEW)).toBe(false)
 	})
 
+	it('refuses under a question that names a run mid-sentence', () => {
+		expect(stands_down(prompt_line('この fullrun の preview は残る？'), KILL_PREVIEW)).toBe(false)
+	})
+
 	it('stands down for a resumed backlogrun its carry record names, whatever the prompt', () => {
 		vi.spyOn(unasked_filing, 'is_unattended').mockReturnValue(true)
 
 		expect(stands_down(prompt_line('続けて'), KILL_PREVIEW)).toBe(true)
+	})
+})
+
+// A compaction summary is no prompt of the person's, and an unattended session is read by the filing
+// rule's own check, unstubbed.
+describe('unordered_stop.ROW.already_satisfied — compaction and an unattended session', () => {
+	it('stands down for the run’s own kill after the session compacted', () => {
+		expect(stands_down([prompt_line(RUN), COMPACT_SUMMARY].join('\n'), KILL_PREVIEW)).toBe(true)
+	})
+
+	it('still refuses a subagent’s TaskStop under a question after the session compacted', () => {
+		const tail = [AGENT_LAUNCH, prompt_line(QUESTION), COMPACT_SUMMARY].join('\n')
+
+		expect(stands_down(tail, TASK_STOP)).toBe(false)
+	})
+
+	it('stands down for a headless session through the filing rule’s own unattended check', () => {
+		const context = hook_context_fixture.of(WORK_DIRECTORY, agent_headless.environment())
+		const read = { transcript: '', now_ms: 0, is_unit: false, context }
+		const satisfied = unordered_stop.ROW.already_satisfied?.(
+			prompt_line(QUESTION),
+			KILL_PREVIEW,
+			read,
+		)
+
+		expect(satisfied).toBe(true)
 	})
 })
 
