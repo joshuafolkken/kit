@@ -31,7 +31,7 @@ const { is_rule_row, is_running } = run_board_theme_rk800_rules
 const { is_sweeping } = run_board_theme_rk800_light
 const { is_head_moving, played_of } = run_board_theme_rk800_scrub
 const { is_stamping } = run_board_theme_rk800_stamp
-const { wall_age } = run_board_theme_rk800_wall
+const { is_draining, wall_age } = run_board_theme_rk800_wall
 
 // A NOTICE `age` ticks old: the order's prompt types; after the peak the colour's ring grows back
 // and the objective types.
@@ -40,7 +40,7 @@ function is_notice_moving(age: number): boolean {
 
 	if (since < 0) return is_prompting(age)
 
-	return is_returning(since) || is_objective_typing(since)
+	return is_draining(age) || is_returning(since) || is_objective_typing(since)
 }
 
 // A ROW's reconstruction: the timeline's head plays or rewinds; a clue's card types; the
