@@ -192,23 +192,23 @@ function analysing(view: View): void {
 
 // The ticks since the RECONSTRUCT prompt began to type: from the last clue's reading, once its
 // count has faded; endless for a row that gives no clue, whose prompt stands whole.
-function prompt_since(view: Pick<View, 'cards' | 'scrub'>): number {
-	const last = view.cards.length - 1
+function prompt_since(
+	reached: Pick<Scrub, 'cards' | 'times' | 'is_done' | 'share' | 'span'>,
+): number {
+	const last = reached.cards.length - 1
 
-	return last < 0 ? Infinity : Math.floor(read_age(view.scrub, last) - FINISH.fade)
+	return last < 0 ? Infinity : Math.floor(read_age(reached, last) - FINISH.fade)
 }
 
 // Whether the RECONSTRUCT prompt's marker slides in through the tick of `state`.
 function is_prompt_sliding(state: ThemeState, layout: ThemeLayout): boolean {
-	const reached = reached_of(state, layout)
-
-	return is_marker_sliding(prompt_since({ cards: reached.cards, scrub: reached }))
+	return is_marker_sliding(prompt_since(reached_of(state, layout)))
 }
 
 // Every clue read: the readout processed, the bar blue, then the RECONSTRUCT prompt typing.
 function prompting(view: View): void {
 	const { stage, draw } = view
-	const since = prompt_since(view)
+	const since = prompt_since(view.scrub)
 
 	if (since < 0) running_head(stage, true, draw.tick)
 	else finished_head(stage, since, { tick: draw.tick, gone: view.scrub.lapse })
@@ -246,7 +246,7 @@ function replaying(view: View): void {
 	const { stage, scrub, draw } = view
 	const is_open = !scrub.is_done
 
-	finish_prompt(stage, prompt_since(view), scrub.lapse)
+	finish_prompt(stage, prompt_since(scrub), scrub.lapse)
 	ring(
 		stage.pane,
 		{ x: stage.right - 1, y: 0 },
