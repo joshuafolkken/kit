@@ -63,11 +63,13 @@ function banded_lamp(level: number, x: number, time: number): number {
 	return even * (LAMP.base + lamp_lift(at))
 }
 
-// How far from the notice's row the wash reaches.
+// How far from the notice's row the wash reaches: it spreads on toward the next letter's reach between
+// ticks, a row at a time.
 function wash_reach(layout: ThemeLayout, state: ThemeState): number {
 	const { notice } = state
+	const typed = notice.length + state.time - state.tick
 
-	return notice.is_typing ? (notice.length / notice.total) * layout.h * REACH : layout.h
+	return notice.is_typing ? (typed / notice.total) * layout.h * REACH : layout.h
 }
 
 // The red wash behind every cell: it spreads out from the notice's row as the notice builds, and a

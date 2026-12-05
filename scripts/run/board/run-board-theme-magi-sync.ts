@@ -78,9 +78,11 @@ function sync_title(kit: MagiKit, grid: Grid): void {
 	put(grid, { y, x: TITLE.rule + shift }, rule, 'rule')
 }
 
-function borderline(kit: MagiKit, grid: Grid, rate: number): void {
+// The borderline bar at `rate`, its cells running on toward the next letter's share between ticks
+// (`filled`), its color by the rate itself.
+function borderline(kit: MagiKit, grid: Grid, rate: number, filled: number): void {
 	const bar = kit.sync_w - BORDER.short
-	const cells = Math.round((rate / FULL) * bar)
+	const cells = Math.round((Math.min(FULL, filled) / FULL) * bar)
 
 	put(grid, { y: kit.rows.links, x: BORDER.x }, 'BORDERLINE ', ORANGE)
 	const style = rate >= FULL ? GREEN : ORANGE
@@ -132,15 +134,24 @@ function is_syncing(state: ThemeState): boolean {
 	return active(state.row, EFFECT_TAIL)
 }
 
+// The rate `lapse` into the tick as the borderline bar fills to it: on toward the next letter's while
+// the row types.
+function filled_rate(state: ThemeState, rate: number, lapse: number): number {
+	const { row } = state
+
+	return rate + (row.is_typing ? (lapse * FULL) / row.total : 0)
+}
+
 // ROW: the synchronization display takes the area left of the panel.
 function sync_display(kit: MagiKit, grid: Grid, state: ThemeState, tick: number): void {
 	if (!is_syncing(state)) return
 	const rate = sync_rate(state, tick) ?? 0
+	const lapse = state.time - state.tick
 
 	kit.api.clear_area(grid, 0, kit.sync_end)
 	sync_title(kit, grid)
-	sync_waves(kit, grid, rate, tick + state.time - state.tick)
-	borderline(kit, grid, rate)
+	sync_waves(kit, grid, rate, tick + lapse)
+	borderline(kit, grid, rate, filled_rate(state, rate, lapse))
 	sync_checks(kit, grid, rate, tick)
 	sync_digits(kit, grid, rate, tick)
 }
