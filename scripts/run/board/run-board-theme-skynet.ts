@@ -103,6 +103,8 @@ function theme(api: ThemeApi): ThemeModule {
 			terminator({ api, grid, s: state, tick })
 		},
 		playing: is_playing,
+		// While anything types, its beam sweeps between ticks — and a NOTICE's crosshair and pulse with it.
+		moving: (state) => state.busy,
 	}
 }
 

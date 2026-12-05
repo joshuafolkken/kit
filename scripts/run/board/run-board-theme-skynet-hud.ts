@@ -181,10 +181,12 @@ function panel_hud(draw: SkynetDraw, lane: string): void {
 	idle_hud(draw, lane)
 }
 
-// The white beam sweeping along the row being typed, a short trail behind it.
-function beam_sweep(grid: Grid, span: Channel['span'], tick: number): void {
+// The white beam sweeping along the row being typed, a short trail behind it: three cells a tick, one
+// at a time between ticks.
+function beam_sweep(grid: Grid, span: Channel['span'], state: ThemeState): void {
 	const { y, x, end } = span
-	const beam = x + ((tick * RETICLE.beam_pace) % (end - x))
+	const between = Math.floor((state.time - state.tick) * RETICLE.beam_pace)
+	const beam = x + ((state.tick * RETICLE.beam_pace + between) % (end - x))
 
 	restyle(
 		grid,
@@ -194,7 +196,7 @@ function beam_sweep(grid: Grid, span: Channel['span'], tick: number): void {
 }
 
 // A blinking reticle round the row being typed, and a white beam sweeping along it.
-function target({ api, grid, tick }: SkynetDraw, typed: Channel): void {
+function target({ api, grid, s, tick }: SkynetDraw, typed: Channel): void {
 	if (!typed.is_typing) return
 	const { y, x, end } = typed.span
 	const lit = blink_ink(tick)
@@ -204,7 +206,7 @@ function target({ api, grid, tick }: SkynetDraw, typed: Channel): void {
 	put(grid, { y: y + 1, x: left }, '└', lit)
 	put(grid, { y: y - 1, x: end + 1 }, '┐', lit)
 	put(grid, { y: y + 1, x: end + 1 }, '┘', lit)
-	beam_sweep(grid, typed.span, tick)
+	beam_sweep(grid, typed.span, s)
 }
 
 // The lane the idle reticle is on: it hops from one lane to the next every 24 ticks.
