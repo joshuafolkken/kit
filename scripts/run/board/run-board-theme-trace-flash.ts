@@ -70,6 +70,15 @@ function is_flashing(notice: Channel): boolean {
 	return notice.index >= 0 && !notice.is_typing && notice.cooled < TRACE_END
 }
 
+// The ticks since the wave's bar lit that column `x` reads: the tick's count at each boundary; between,
+// the columns of the eight a tick moves take the next one a column at a time, left to right.
+function wave_ticks(state: ThemeState, x: number): number {
+	const share = ((x % WAVE.columns) + 1) / WAVE.columns
+	const cooled = state.notice.cooled + state.time - state.tick
+
+	return Math.floor(cooled - share) + 1 - Math.floor(x / WAVE.columns)
+}
+
 // How many ticks into its change flash a cell is, or -1 when no wave reaches it.
 function flash_age(state: ThemeState, x: number, y: number): number {
 	const { notice } = state
@@ -79,7 +88,15 @@ function flash_age(state: ThemeState, x: number, y: number): number {
 
 	if (hash(x * CELL_KEY.x + y, bar, SALT.flash) >= WAVE.share) return -1
 
-	return notice.cooled - bar * TRACE_EVERY - Math.floor(x / WAVE.columns) - (y % WAVE.rows)
+	return wave_ticks(state, x) - bar * TRACE_EVERY - (y % WAVE.rows)
+}
+
+// Whether a bar's wave is still crossing the board `columns` wide or fading behind it at `state`.
+function is_wave_moving(state: ThemeState, columns: number): boolean {
+	const { notice } = state
+	const crossed = FADE_TICKS + Math.floor((columns - 1) / WAVE.columns) + WAVE.rows
+
+	return is_flashing(notice) && notice.cooled % TRACE_EVERY <= crossed
 }
 
 function own_color(style: string): string {
@@ -136,7 +153,14 @@ function change_flash(view: TraceView): void {
 	for (let y = 0; y < view.grid.length; y++) flash_row(view, y)
 }
 
-const run_board_theme_trace_flash = { burst_of, change_flash, deja_vu, flash_age, flash_cell }
+const run_board_theme_trace_flash = {
+	burst_of,
+	change_flash,
+	deja_vu,
+	flash_age,
+	flash_cell,
+	is_wave_moving,
+}
 
 export { run_board_theme_trace_flash }
 export type { Beat }
