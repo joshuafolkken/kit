@@ -16,7 +16,7 @@ import type { Cell, Grid, Point, ThemeState } from './run-board-theme-host-types
 
 const { ROLL_AT } = run_board_theme_flux_clocks
 const { FIRE, FLASH_BACK, ICE, TINTS, WHITE } = run_board_theme_flux_data
-const { AREA_UNTIL } = run_board_theme_flux_display
+const { AREA_UNTIL, is_revealing } = run_board_theme_flux_display
 const { draw_figure } = run_board_theme_flux_figure
 const { THAW_TICKS, WASH_TICKS, lapse_of, motion_of } = run_board_theme_flux_motion
 const { between, is_blank, mix, noise, paint, recolor, scaled } = run_board_theme_flux_paint
@@ -236,12 +236,13 @@ function draw_jump(context: FluxContext, grid: Grid, moment: Moment): void {
 	draw_bolts(context, grid, t, state.notice.total)
 }
 
-// Whether the NOTICE's jump drawn at `state` moves between ticks: while it plays (the run up, the speed,
-// the flood, the thaw) and its trails burn, then the area thaws.
+// Whether the NOTICE's jump drawn at `state` moves between ticks: the area's display comes in, the jump
+// plays (the run up, the speed, the flood, the thaw), its trails burn, then the area thaws.
 function is_jump_moving(context: FluxContext, state: ThemeState): boolean {
 	const motion = motion_of(state)
 	const t = jump_t({ state, motion, tick: state.tick })
 
+	if (is_revealing(context, motion.t)) return true
 	if (t === undefined) return false
 
 	return motion.flux !== undefined || is_burning(context, t) || is_area_thawing(t)
