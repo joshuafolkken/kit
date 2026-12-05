@@ -108,7 +108,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// `usage:tee`'s usage section (joshuafolkken/kit#6316) crossed the 53248 block.
 	// `issue:consolidate`'s usage section (joshuafolkken/kit#6609) crossed the 57344 block.
 	// `session:resume`'s usage section (joshuafolkken/kit#9076) crossed the 61440 block.
-	{ path: 'docs/josh-commands-automation.md', bytes: 65_536 },
+	// `producer:brief`'s `--owns` / `--others` (2026-12-05, no-filing F28) crossed the 65536 block.
+	{ path: 'docs/josh-commands-automation.md', bytes: 69_632 },
 	// The run reference crossed a block in eleven lanes (joshuafolkken/kit#4775 …
 	// joshuafolkken/kit#6540), so joshuafolkken/kit#6676 split its board, lane and session commands
 	// into pages of their own, each at its smallest block.
@@ -182,7 +183,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// #9305: the no-filing procedure moved to no-filing.md, read when a no-filing request arrives.
 	// measured-figures took the paired speed comparison, the relayed-fact check and the remaining-time
 	// answer; raised one block (residency.md → "at-ceiling").
-	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 20_480 },
+	// consult-vs-execute took the rule that a question about running work changes nothing until
+	// ordered; the document sat at its ceiling, so raised one block (residency.md → "at-ceiling").
+	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 24_576 },
 	{ path: 'prompts/collaboration-workflow/proposal-request.md', bytes: 4096 },
 	// The no-filing progress report's format moved here from the hook's progress rule, which now points
 	// at it; the document sat at its ceiling, so raised one block (residency.md → "at-ceiling").

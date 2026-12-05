@@ -46,6 +46,7 @@ import { test_declared_commit } from './test-declared-commit'
 import { third_party_write } from './third-party-write'
 import { timed_rerun } from './timed-rerun'
 import { unasked_filing } from './unasked-filing'
+import { unordered_stop } from './unordered-stop'
 import { worktree_guard } from './worktree-guard'
 
 // The rules delivered by a `PreToolUse` refusal at the moment they bind, rather than carried resident
@@ -231,6 +232,8 @@ const DELIVERED_RULES: ReadonlyArray<DeliveredRule> = [
 	consultation_investigation.ROW,
 	consultation_investigation.CODEX_ROW,
 	consultation_handoff.ROW,
+	// A `TaskStop` call or a shell `kill` on the consultation main line; disjoint from every other row.
+	unordered_stop.ROW,
 	lane_carry_conflict.ROW,
 	lane_switch_main.ROW,
 	// Before `timed-rerun` and `lane-direct-tool`, its overlaps (a timed or lane `vitest run`):
