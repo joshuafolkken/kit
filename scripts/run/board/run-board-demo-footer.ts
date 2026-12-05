@@ -1,6 +1,7 @@
 import { run_board_cut_styled } from './run-board-cut-styled'
 import { run_board_demo_keys } from './run-board-demo-keys'
 import { run_board_demo_switches } from './run-board-demo-switches'
+import { run_board_demo_typed, type DemoSamples } from './run-board-demo-typed'
 import { run_board_faint } from './run-board-faint'
 import { run_board_fit, type TerminalSize } from './run-board-fit'
 import { run_board_frame_pace } from './run-board-frame-pace'
@@ -140,10 +141,17 @@ function event_of(timeline: ThemeTimeline): PlayedEvent {
 	return filled?.[1] ?? IDLE_EVENT
 }
 
-// What plays: nothing but IDLE where no theme is built over the board; the part while one plays; else
-// the event of demo mode's timeline, until the theme's own frame of it said its play is over
-// (`ThemeModule.playing`, told through `run_board_theme_run.demo_over`).
+// Whether the run shows the board in no theme moving smoothly, which types demo mode's events.
+function is_typed_plain(run: DemoRun): boolean {
+	return run.value === '' && run.is_smooth
+}
+
+// What plays: on the board in no theme moving smoothly the event of demo mode's timeline, which it shows
+// as its own (`run-board-demo-typed.ts`); nothing but IDLE where no theme is built over the board; the
+// part while one plays; else the event of demo mode's timeline, until the theme's own frame of it said
+// its play is over (`ThemeModule.playing`, told through `run_board_theme_run.demo_over`).
 function effect_item(run: DemoRun, demo: DemoMode): string | undefined {
+	if (is_typed_plain(run)) return EVENT_ITEMS.get(event_of(demo.timeline))
 	if (run.built === undefined) return EVENT_ITEMS.get(IDLE_EVENT)
 	if (run.part !== undefined) return PART_ITEMS.get(run.part.name)
 
@@ -240,6 +248,8 @@ interface DemoShown {
 	fps?: number
 	// Whether the flashes fade (`run-board-theme-host-flash.ts` → `is_fade_on`); off where it is not said.
 	is_fade?: boolean
+	// What demo mode's timeline shows on the board in no theme (`run-board-demo-typed.ts`).
+	samples?: DemoSamples | undefined
 }
 
 // What the footer names, none outside demo mode.
@@ -247,8 +257,9 @@ function shown_of(run: DemoRun | undefined): DemoShown | undefined {
 	if (run?.demo === undefined) return undefined
 	const { value, is_smooth } = run
 	const effect = effect_item(run, run.demo)
+	const samples = run_board_demo_typed.samples_of(run)
 
-	return { value, effect, is_smooth, fps: max_fps(), is_fade: is_fade_on() }
+	return { value, effect, is_smooth, fps: max_fps(), is_fade: is_fade_on(), samples }
 }
 
 // The spans lit beside the work and what plays: the smoothness switch while on, the frame ceiling's

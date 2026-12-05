@@ -1,5 +1,6 @@
 import { run_board_demo_footer, type DemoShown } from './run-board-demo-footer'
 import { run_board_demo_lanes } from './run-board-demo-lanes'
+import { run_board_demo_typed } from './run-board-demo-typed'
 import type { BoardDisplay } from './run-board-display'
 import type { SectionKey, TerminalSize } from './run-board-fit'
 import type { FrameBounds } from './run-board-fold'
@@ -70,19 +71,28 @@ type LaidHeader = BoardHeader & { layout: BoardLayout }
 
 type PortHeader = Pick<
 	BoardHeader,
-	'form' | 'spinner' | 'is_keyed' | 'is_clickable' | 'theme' | 'is_sound_on'
+	'form' | 'spinner' | 'is_keyed' | 'is_clickable' | 'theme' | 'is_sound_on' | 'demo_now'
 >
 
+// What demo mode's footer names: what the ports were handed, else what their run shows.
+function demo_of(ports: Pick<DrawPorts, 'theme_run' | 'demo'>): DemoShown | undefined {
+	return ports.demo ?? run_board_demo_footer.shown_of(ports.theme_run)
+}
+
 // What the header reads off the board's own ports: only a live board reads the sound switch, and only
-// one that reads clicks marks it for one.
+// one that reads clicks marks it for one; demo mode's PROGRESS on the board in no theme
+// (`run-board-demo-typed.ts`).
 function port_header(ports: DrawPorts): PortHeader {
+	const is_keyed = ports.types_rows === true
+
 	return {
 		form: ports.form,
 		spinner: ports.is_tty ? SPOT : undefined,
-		is_keyed: ports.types_rows === true,
+		is_keyed,
 		is_clickable: ports.hits !== undefined,
 		theme: ports.theme,
 		is_sound_on: ports.sound?.(),
+		demo_now: run_board_demo_typed.now_of(demo_of(ports)?.samples, is_keyed),
 	}
 }
 
@@ -128,11 +138,6 @@ function header_of(display: BoardDisplay, state: BoardState, redraw: Redraw): La
 		...port_header(ports),
 		...run_board_link.links_of(display.header.repo, ports.link),
 	}
-}
-
-// What demo mode's footer names: what the ports were handed, else what their run shows.
-function demo_of(ports: Pick<DrawPorts, 'theme_run' | 'demo'>): DemoShown | undefined {
-	return ports.demo ?? run_board_demo_footer.shown_of(ports.theme_run)
 }
 
 // Whether the board is in demo mode, whose lanes section draws its sample lanes where the run has none
@@ -197,7 +202,7 @@ function frame_of(display: BoardDisplay, header: LaidHeader, redraw: Redraw): Dr
 	const bounds = bounds_of(redraw.ports, redraw.now_ms)
 	const notes = [...display.notes, ...run_board_standing.notes_of(header)]
 	const is_lamped = has_lamps(redraw.ports)
-	const lines = run_board_render.render({
+	const rendered = run_board_render.render({
 		header,
 		notes,
 		resume: display.resume,
@@ -210,6 +215,7 @@ function frame_of(display: BoardDisplay, header: LaidHeader, redraw: Redraw): Dr
 		is_demo_lanes: is_demo(redraw.ports),
 		...bounds,
 	})
+	const lines = run_board_demo_typed.shown(rendered, demo_of(redraw.ports)?.samples)
 	const spinner = run_board_labels.spinner_of(redraw.now_ms)
 	const spun = run_board_spin.spun(lines, spinner, { size: bounds.size })
 
@@ -241,7 +247,10 @@ function typing_of(
 	redraw: Redraw,
 ): Typing {
 	const is_on = redraw.ports.types_rows === true && drawn.is_planned
-	const known = run_board_row_sections.known_of(header, drawn.notes)
+	const known = run_board_demo_typed.with_shown(
+		run_board_row_sections.known_of(header, drawn.notes),
+		drawn.keyed.map((line) => line.key),
+	)
 	const frame = {
 		keyed: drawn.keyed,
 		known: is_demo(redraw.ports) ? run_board_demo_lanes.with_samples(known) : known,

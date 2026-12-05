@@ -7,8 +7,9 @@ import { run_board_type_rows, type Typing, type TypingLine } from './run-board-t
 
 // The typing layer of a live `run:board` frame in no theme while it moves smoothly: a row new to the
 // board types in, its cells past the typed columns blank until each letter's moment, plain — no cursor,
-// no typing color. A row typing over its saved line (joshuafolkken/kit#8457) and a line whose words
-// merely changed — the header's now line, its notice, an empty seat's line — are drawn whole, as before.
+// no typing color; so does a new notice (NOTICE) and new words on the now line (PROGRESS). A row typing
+// over its saved line (joshuafolkken/kit#8457) and an empty seat's line whose words merely changed are
+// drawn whole, as before.
 // A themed board's theme layer types its own (`run-board-theme-layer.ts`; joshuafolkken/kit#8917).
 
 const { BLANK, DEFAULT_STYLE } = run_board_cells
@@ -32,10 +33,10 @@ function next_of(lines: ReadonlyArray<TypingLine>, now_ms: number): number {
 	return Math.min(Infinity, ...lines.map((line) => next_letter_ms(line, now_ms)))
 }
 
-// Whether `line` is a row newly on the board: not one typing over its saved line, and not one keyed by
-// its own words (`run-board-row-key.ts` → `is_worded`), whose new key may be only new words.
+// Whether `line` types: a row newly on the board, a new NOTICE or PROGRESS — not one typing over its
+// saved line, nor one whose new key means only new words (`run-board-row-key.ts` → `is_reworded`).
 function is_new_row(line: TypingLine): boolean {
-	return line.under === undefined && !run_board_row_key.is_worded(line.key)
+	return line.under === undefined && !run_board_row_key.is_reworded(line.key)
 }
 
 function typing_layer(typing: Typing): Layer {
