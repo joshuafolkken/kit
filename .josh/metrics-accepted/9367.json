@@ -1,7 +1,0 @@
-{
-	"growth": {
-		"scripts.code_lines": 300
-	},
-	"reason": "#9367 adds josh tree:sweep (classifier, CLI, git worktree helpers) and its real-git fixture tests",
-	"date": "2026-12-03"
-}

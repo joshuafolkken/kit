@@ -1,9 +1,0 @@
-{
-	"reason": "Bounds for UNIT_RUNS/SHIP_RESULT/LANE_PLAN, the OUTSIDE_STORE declaration table and one performance.md line pointing at it (#9388)",
-	"date": "2026-12-03",
-	"growth": {
-		"scripts.code_lines": 49,
-		"rules.lines": 1,
-		"ai_cost.on_demand_bytes": 149
-	}
-}
