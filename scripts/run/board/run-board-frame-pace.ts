@@ -29,11 +29,37 @@ const MIN_FRAME_MS = MS_PER_SECOND / MAX_FPS
 // The whole frames a second a board that is never late could draw.
 const CEILING_FPS = Math.floor(MAX_FPS)
 
+// The ceiling in force: the configured one, unless demo mode switched it for a while (its ceiling key,
+// `run-board-demo-keys.ts`). The frames' pace reads it as each frame is planned — the frame loop's floor,
+// the theme layer's spacing, the live rate — so a switch shows on the next frame; `MAX_FPS`,
+// `MIN_FRAME_MS` and `CEILING_FPS` stay the configured ceiling's.
+const ceiling = { fps: MAX_FPS }
+
+function max_fps(): number {
+	return ceiling.fps
+}
+
+// The least time between two frames under the ceiling in force.
+function least_frame_ms(): number {
+	return MS_PER_SECOND / ceiling.fps
+}
+
+// The whole frames a second a board never late could draw under the ceiling in force.
+function ceiling_fps(): number {
+	return Math.floor(ceiling.fps)
+}
+
+// The ceiling in force set to `fps`; the configured one where none is given.
+function set_max_fps(fps = MAX_FPS): void {
+	ceiling.fps = fps
+}
+
 // The whole frames a frame drawn `late_ms` past its due moment cost: none under one frame's time, so a
 // timer's jitter costs nothing and a stall costs every frame it ran over. A frame's time is the
-// ceiling's, or a longer one where the screen cannot show frames that often (a browser's display).
-function lost_frames(late_ms: number, frame_ms = MIN_FRAME_MS): number {
-	return Math.max(0, Math.floor(late_ms / frame_ms))
+// ceiling's in force, or a longer one where the screen cannot show frames that often (a browser's
+// display).
+function lost_frames(late_ms: number, frame = least_frame_ms()): number {
+	return Math.max(0, Math.floor(late_ms / frame))
 }
 
 const run_board_frame_pace = {
@@ -42,7 +68,11 @@ const run_board_frame_pace = {
 	MAX_FPS_ENV,
 	MIN_FRAME_MS,
 	MS_PER_SECOND,
+	ceiling_fps,
+	least_frame_ms,
 	lost_frames,
+	max_fps,
+	set_max_fps,
 }
 
 export { run_board_frame_pace }
