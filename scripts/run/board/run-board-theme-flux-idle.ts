@@ -23,7 +23,7 @@ const { SPRING } = run_board_theme_flux_gauge
 const { ROW_FALL, TOP_SPEED, lapse_of, motion_of } = run_board_theme_flux_motion
 const { between, chance, is_blank, mix, paint, recolor } = run_board_theme_flux_paint
 const { cell_at, is_rule, set_cell } = run_board_theme_host_grid
-const { NOTICE_END, active } = run_board_theme_host_state
+const { NOTICE_END, TICK_MS, active, step_after, step_of } = run_board_theme_host_state
 
 // They play only when nothing has happened for 7.5 s, and never touch the notice or progress text
 // or the board's name on row 0.
@@ -63,6 +63,7 @@ const HALF = 2
 const SHIMMER_EVERY = 140
 const SHIMMER_ROWS = 2
 const SHIMMER_LIFT = 0.4
+const SHIMMER_STEP_MS = TICK_MS / SHIMMER_ROWS
 
 function is_spared(context: FluxContext, x: number, y: number): boolean {
 	return is_kept(context.layout, x, y) || (y === 0 && x < NAME_END)
@@ -204,8 +205,14 @@ function shimmer_cell(context: FluxContext, grid: Grid, at: Point): void {
 	recolor(grid, at, (look) => ({ f: mix(look.f, ICE, SHIMMER_LIFT), b: look.b }))
 }
 
-function shimmer(context: FluxContext, grid: Grid, tick: number): void {
-	const top = (tick % SHIMMER_EVERY) * SHIMMER_ROWS
+// The shimmer's top row `time` ticks into the run: two rows on every tick as before, the rows one at a
+// time between ticks, each on its own step.
+function shimmer_top(time: number): number {
+	return step_of(time, SHIMMER_STEP_MS) % (SHIMMER_EVERY * SHIMMER_ROWS)
+}
+
+function shimmer(context: FluxContext, grid: Grid, time: number): void {
+	const top = shimmer_top(time)
 	const { edge, h } = context.layout
 
 	for (let y = top; y < Math.min(top + SHIMMER_ROWS, h); y++) {
@@ -213,16 +220,28 @@ function shimmer(context: FluxContext, grid: Grid, tick: number): void {
 	}
 }
 
-// Drawn under the event's own drawing, so the event wins where both land. The rule gauge mirrors the
-// speed, so it runs in every event, the NOTICE included (the area display, wash and thaw cover it).
 // The NOTICE stops the shimmer (its bolts, flash and thaw recolor everything), as does ROW (it would
-// blur the row's own ice-white bursts); the crackle is idle only (stray bolts would read as the event's).
+// blur the row's own ice-white bursts).
+function is_shimmer_held(state: ThemeState): boolean {
+	return active(state.notice, NOTICE_END) || active(state.row, ROW_FALL)
+}
+
+// When the shimmer drawn at `state` next moves a row: its next step while it is on the board.
+function shimmer_next(context: FluxContext, state: ThemeState): number {
+	if (is_shimmer_held(state) || shimmer_top(state.time) >= context.layout.h) return Infinity
+
+	return step_after(state.time, SHIMMER_STEP_MS)
+}
+
+// Drawn under the event's own drawing, so the event wins where both land. The rule gauge mirrors the
+// speed, so it runs in every event, the NOTICE included (the area display, wash and thaw cover it);
+// the crackle is idle only (stray bolts would read as the event's).
 function under_event_touches(context: FluxContext, grid: Grid, moment: Moment): void {
-	const { state, tick } = moment
+	const { state } = moment
 
 	rule_gauge(context, grid, moment)
-	if (active(state.notice, NOTICE_END) || active(state.row, ROW_FALL)) return
-	shimmer(context, grid, tick)
+	if (is_shimmer_held(state)) return
+	shimmer(context, grid, state.time)
 }
 
 function idle_touches(context: FluxContext, grid: Grid, moment: Moment): void {
@@ -239,6 +258,7 @@ const run_board_theme_flux_idle = {
 	rule_lit,
 	rule_reach,
 	shimmer,
+	shimmer_next,
 	under_event_touches,
 }
 

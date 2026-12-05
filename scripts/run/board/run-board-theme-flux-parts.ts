@@ -32,7 +32,8 @@ const {
 	trail_t,
 	wash,
 } = run_board_theme_flux_jump
-const { THAW_TICKS, TOP_SPEED, WASH_TICKS, cruise_of, motion_of } = run_board_theme_flux_motion
+const { THAW_TICKS, TOP_SPEED, WASH_TICKS, cruise_of, lapse_of, motion_of } =
+	run_board_theme_flux_motion
 const { paint, scaled } = run_board_theme_flux_paint
 const { draw_arcs, draw_bolts } = run_board_theme_flux_run
 const { put } = run_board_theme_host_grid
@@ -99,35 +100,52 @@ function arrive_speed(tick: number): number {
 	return TOP_SPEED + (cruise_of(tick) - TOP_SPEED) * share
 }
 
-function arrive_motion(): Motion {
+// The arrival `lapse` into its tick: the braking speed and the gauge's steps go on between ticks.
+function arrive_motion(lapse: number): Motion {
 	return {
 		t: undefined,
 		speed_at: arrive_speed,
 		range_at: (tick) => range_of(arrive_speed(tick)),
-		gauge: {},
+		gauge: { lapse },
 		flux: undefined,
-		lapse: 0,
+		lapse,
 	}
 }
 
-function arrive(context: FluxContext, grid: Grid, tick: number): void {
-	const motion = arrive_motion()
-	const since = (tick - ARRIVE_AT - THAW_AT) * (THAW_TICKS / ARRIVE_THAW)
+// Every tick shows the arrival as before; between ticks its thaw and its braking go on to the next
+// tick's.
+function arrive(context: FluxContext, grid: Grid, state: ThemeState): void {
+	const { tick } = state
+	const motion = arrive_motion(lapse_of(state))
+	const pace = THAW_TICKS / ARRIVE_THAW
+	const since = (tick - ARRIVE_AT - THAW_AT) * pace
 
 	draw_figure(context, grid, motion, tick)
-	speed_line(context, grid, motion.speed_at(tick), tick)
-	thaw(context, grid, { since, rows: context.all_rows, x_end: context.layout.w })
+	speed_line(context, grid, motion.speed_at(tick + motion.lapse), tick)
+	thaw(context, grid, {
+		since,
+		rows: context.all_rows,
+		x_end: context.layout.w,
+		pace,
+		lapse: motion.lapse,
+	})
+}
+
+// Whether the opening at `tick` is in its arrival's thaw and braking, which move between ticks.
+function is_arriving(tick: number): boolean {
+	return tick - ARRIVE_AT >= THAW_AT
 }
 
 function opening_of(context: FluxContext): ThemePart {
 	return {
 		ticks: ARRIVE_AT + ARRIVE_TICKS,
 		note: 'the time-circuit keypad line types on an empty screen, holds, then the board arrives: three flashes, a thaw from ice, 88 braking',
-		draw(grid, tick) {
+		draw(grid, tick, state) {
 			if (tick < ARRIVE_AT) intro_line(context, grid, tick)
 			else if (tick - ARRIVE_AT < THAW_AT) arrive_flash(context, grid, tick - ARRIVE_AT)
-			else arrive(context, grid, tick)
+			else arrive(context, grid, state)
 		},
+		moving: (state) => is_arriving(state.tick),
 	}
 }
 
