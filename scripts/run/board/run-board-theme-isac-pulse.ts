@@ -35,11 +35,11 @@ function activation_label(draw: ThemeDraw, pane: Pane): void {
 }
 
 // ROW: the field takes the area, lit out from the panel's middle as far as the first ring has run;
-// a new ring follows every two seconds.
+// a new ring follows every two seconds. The rings run on the continuous time, a cell at a time.
 function activation(draw: ThemeDraw): void {
-	const { api, s, tick } = draw
+	const { api, s } = draw
 	const pane = area_pane(draw)
-	const age = tick - s.row.start
+	const age = s.time - s.row.start
 	const center = { x: api.layout.px + api.layout.pw / PAIR, y: (pane.box.h - 1) / PAIR }
 
 	clear_pane(pane)

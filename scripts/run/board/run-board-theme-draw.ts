@@ -167,7 +167,7 @@ function glint_next(layout: ThemeLayout, state: ThemeState): number {
 	const step = glint_step(state.time)
 	const cycle = layout.edge * PAIR
 	const into = step % cycle
-	const next = into >= layout.edge + GLINT.w ? step - into + cycle + 1 : step + 1
+	const next = (into >= layout.edge + GLINT.w ? step - into + cycle : step) + 1
 
 	return (next * GLINT_MS) / TICK_MS
 }
