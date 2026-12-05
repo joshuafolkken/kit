@@ -13,9 +13,9 @@ import { run_board_theme_wopr_wars, type Track, type War } from './run-board-the
 const { put, repeated, rows_to, set_cell } = run_board_theme_host_grid
 const { TICK_MS } = run_board_theme_host_state
 const { CODE, INK } = run_board_theme_wopr_data
-const { mixed } = run_board_theme_wopr_phase
+const { is_notice, mixed } = run_board_theme_wopr_phase
 const { SCENARIOS } = run_board_theme_wopr_scenario_data
-const { in_area, on_screen, war_at } = run_board_theme_wopr_wars
+const { in_area, is_flying, on_screen, war_at } = run_board_theme_wopr_wars
 
 // A blob of `radius` rows (twice that in columns): solid in the middle, shaded at its rim.
 interface Blot extends Point {
@@ -107,27 +107,44 @@ function draw_blob(grid: Grid, blot: Blot, paint: Paint): void {
 	for (let dy = -reach; dy <= reach; dy++) blob_row(grid, blot, dy, paint)
 }
 
-function war_track(wopr: Wopr, grid: Grid, track: Track, age: number): void {
-	if (age < track.from) return
+// A track's moment: the whole ticks since its war began, and the share of the tick gone by.
+interface Aged {
+	age: number
+	lapse: number
+}
 
-	if (age < track.to) {
-		draw_line(wopr, grid, track, (age - track.from + 1) / (track.to - track.from))
+// A track: its line drawn as far as it has flown — growing from nothing at the tick before its launch
+// to whole at its last tick in the air, so it takes the stepped length on each tick — then its blob.
+function war_track(wopr: Wopr, grid: Grid, track: Track, at: Aged): void {
+	const { age, lapse } = at
+
+	if (age >= track.to) {
+		const radius = Math.min(MAP_BLOB.most, (age - track.to + 1) * MAP_BLOB.growth)
+		const paint = { ink: INK.blob, may: (y: number, x: number): boolean => in_area(wopr, y, x) }
+
+		draw_blob(grid, { y: track.y1, x: track.x1, radius }, paint)
 
 		return
 	}
 
-	const radius = Math.min(MAP_BLOB.most, (age - track.to + 1) * MAP_BLOB.growth)
-	const paint = { ink: INK.blob, may: (y: number, x: number): boolean => in_area(wopr, y, x) }
+	const share = Math.min(1, (age + lapse - track.from + 1) / (track.to - track.from))
 
-	draw_blob(grid, { y: track.y1, x: track.x1, radius }, paint)
+	if (share > 0) draw_line(wopr, grid, track, share)
 }
 
 // One war on the map: the tracks fanning out (each line drawn as far as it has flown), then the
 // blobs growing where they landed — to three rows, so they merge — in white.
-function war(wopr: Wopr, grid: Grid, now: War, cooled: number): void {
+function war(wopr: Wopr, grid: Grid, now: War, at: { cooled: number; lapse: number }): void {
 	draw_map(wopr, grid)
 
-	for (const track of now.tracks) war_track(wopr, grid, track, cooled - now.start)
+	for (const track of now.tracks) {
+		war_track(wopr, grid, track, { age: at.cooled - now.start, lapse: at.lapse })
+	}
+}
+
+// Whether a track's line grows between this tick and the next, as `ThemeModule.moving`.
+function trails_moving(wopr: Wopr, state: ThemeState): boolean {
+	return is_notice(state) && !state.notice.is_typing && is_flying(wopr.wars, state.notice.cooled)
 }
 
 // One blob over the screen, `age` ticks after its bloom (none before it).
@@ -234,7 +251,7 @@ function split(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): void {
 	wopr.api.clear_area(grid)
 	war_rule(wopr, grid, tick, `NORAD · WAR SIMULATION · SCENARIO ${padded(scenario)}`)
 	put(grid, at, ` WOPR · STRATEGY TABLE · ${padded(strategies)} RUN `, INK.orange_on)
-	if (now) war(wopr, rows_to(grid, wopr.bottom), now, cooled)
+	if (now) war(wopr, rows_to(grid, wopr.bottom), now, { cooled, lapse: state.time - state.tick })
 	table(wopr, grid, state)
 }
 
@@ -245,6 +262,7 @@ const run_board_theme_wopr_map = {
 	screen_blobs,
 	slope_glyph,
 	split,
+	trails_moving,
 }
 
 export { run_board_theme_wopr_map }
