@@ -6,7 +6,8 @@ import type { TerminalSize } from './run-board-fit'
 // several; a wide character's second cell holds `CONTINUATION`. A style id names one SGR run and
 // hyperlink, interned once for every screen, so the same id means the same style on each.
 // A smooth theme makes ever-new colors, so the style table starts afresh between frames once half its
-// ids are taken (`renew_styles`); a grid made before then is stale and is made again (`is_current`).
+// ids are taken (`renew_styles`): the grids the frame loop keeps are re-encoded into the new table, and
+// any other grid made before then is stale and is made again (`is_current`).
 
 // A grid of `rows` × `columns` cells, row by row, and the style table's generation its ids name.
 interface Cells {
@@ -72,12 +73,32 @@ function style_of(id: number): Style {
 	return table.styles[id] ?? NO_STYLE
 }
 
-// The table started afresh where half its ids are taken, its generation moved on, so every grid and
-// memo of ids made before is stale. Call it only between frames, when no grid being drawn holds an id.
-function renew_styles(): void {
+// `cells`, of the generation before, given the ids its styles have in the new table: the same look.
+function translated(cells: Cells, before: ReadonlyArray<Style>): void {
+	if (cells.generation !== table.generation - 1) return
+	const ids = new Map<number, number>()
+
+	cells.styles = cells.styles.map((id) => {
+		const style = before[id] ?? NO_STYLE
+		const known = ids.get(id) ?? style_id(style.sgr, style.link)
+
+		ids.set(id, known)
+
+		return known
+	})
+	cells.generation = table.generation
+}
+
+// The table started afresh where half its ids are taken, its generation moved on, and `holders`
+// re-encoded into it; every other grid and memo of ids made before is stale. Call it only between
+// frames, when no grid being drawn holds an id.
+function renew_styles(holders: ReadonlyArray<Cells | undefined>): void {
 	if (table.styles.length < RENEW_AT) return
+	const before = table.styles
+
 	reset_table()
 	table.generation += 1
+	for (const cells of holders) if (cells !== undefined) translated(cells, before)
 }
 
 function style_generation(): number {
