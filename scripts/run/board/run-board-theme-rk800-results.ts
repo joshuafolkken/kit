@@ -141,7 +141,15 @@ function joined(draw: ThemeDraw, entry: Entry, top: number, shown: number): void
 	if (is_last) put(draw.grid, { y: line, x: found.x + found.w }, '·', bold(RGB.steel))
 }
 
-// The figures due by `age`, one after another.
+// Whether a figure fades in through the tick of `draw`, the ENDING's own.
+function is_figure_fading(draw: ThemeDraw): boolean {
+	const since = draw.tick - RESULTS.first_from
+	const last = (figures_of(draw).length - 1) * RESULTS.step
+
+	return since >= 0 && since < last + RESULTS.fade && since % RESULTS.step < RESULTS.fade
+}
+
+// The figures due by `age`, with its fraction, one after another, each fading in on every frame.
 function figures(draw: ThemeDraw, top: number, age: number): void {
 	const found = figures_of(draw)
 
@@ -211,7 +219,7 @@ function results(draw: ThemeDraw, age: number): void {
 
 	for (const row of grid) row.splice(0, row.length, ...row.map((): Cell => [' ', '']))
 	title(draw, RESULTS.top, age)
-	figures(draw, RESULTS.top + RESULTS.numbers_row, age)
+	figures(draw, RESULTS.top + RESULTS.numbers_row, age + lapse(draw.s))
 	for (const row of grid) row.splice(0, row.length, ...grounded(row, columns))
 }
 
@@ -225,6 +233,12 @@ function is_status_typing(age: number): boolean {
 	return age >= RESULTS.status_from && typed < STATUS_LETTERS
 }
 
-const run_board_theme_rk800_results = { STATUS_LETTERS, is_status_typing, is_titling, results }
+const run_board_theme_rk800_results = {
+	STATUS_LETTERS,
+	is_figure_fading,
+	is_status_typing,
+	is_titling,
+	results,
+}
 
 export { run_board_theme_rk800_results }

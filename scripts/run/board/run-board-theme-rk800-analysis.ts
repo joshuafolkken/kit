@@ -191,10 +191,11 @@ function tally_line(stage: Stage, count: string, accent: string, faded: number):
 	put_in(pane, { x: ANALYSIS.tally_gap + count.length, y }, ANALYSIS.tally, soft)
 }
 
-// The clues read of those the board has written, over the bar; it fades once the line has typed.
-function tally(stage: Stage, reading: Reading, progress: Channel): void {
+// The clues read of those the board has written, over the bar; it fades once the line has typed,
+// on every frame, `gone` of the tick by.
+function tally(stage: Stage, reading: Reading, progress: Channel, gone: number): void {
 	const count = `${String(finished(progress))}/${String(progress.index + 1)}`
-	const faded = reading.is_done ? share_of(progress.cooled, 0, FINISH.fade) : 0
+	const faded = reading.is_done ? share_of(progress.cooled + gone, 0, FINISH.fade) : 0
 
 	tally_line(stage, count, reading.accent, faded)
 }
@@ -209,9 +210,16 @@ function bar(stage: Stage, reading: Reading): void {
 	put_in(pane, { x: 1 + lit, y: bottom }, repeated('━', width - lit), ink(RGB.track))
 }
 
-function foot(stage: Stage, reading: Reading, progress: Channel): void {
-	tally(stage, reading, progress)
+function foot(stage: Stage, reading: Reading, state: ThemeState): void {
+	tally(stage, reading, state.progress, lapse(state))
 	bar(stage, reading)
+}
+
+// Whether the tally fades through the tick of `state`.
+function is_tally_fading(state: ThemeState): boolean {
+	const { progress } = state
+
+	return !progress.is_typing && progress.cooled < FINISH.fade
 }
 
 // The panel as the clue analysis.
@@ -225,7 +233,7 @@ function analysis(draw: ThemeDraw): void {
 	subject(stage, s.progress)
 	reticle(stage.pane, { x: ANALYSIS.reticle_x, y: stage.body + 1 }, reading.share, tick)
 	readout(stage, reading, phase_of(s.progress, tick, lapse(s)))
-	foot(stage, reading, s.progress)
+	foot(stage, reading, s)
 }
 
 // How far the board has gone into scan mode: easing in as the line starts, back out once it has typed.
@@ -290,6 +298,7 @@ const run_board_theme_rk800_analysis = {
 	is_analyzing,
 	is_head_sliding,
 	is_marker_sliding,
+	is_tally_fading,
 	is_underlining,
 	scan_mode,
 	scan_share,

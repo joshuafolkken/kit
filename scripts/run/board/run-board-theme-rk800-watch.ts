@@ -17,7 +17,7 @@ const { cell_at, pick, put, set_cell } = run_board_theme_host_grid
 const { hash } = run_board_theme_host_hash
 const { PAIR, share_of } = run_board_theme_draw
 const { RGB, SCAN, WATCH } = run_board_theme_rk800_data
-const { bold, ink, mix, on } = run_board_theme_rk800_parts
+const { bold, ink, lapse, mix, on } = run_board_theme_rk800_parts
 const { is_kept_row } = run_board_theme_rk800_break
 const { is_rule_row } = run_board_theme_rk800_rules
 
@@ -106,11 +106,14 @@ function lock(draw: ThemeDraw, target: Target, faded: number): void {
 	put_blank(grid, { y, x: end + WATCH.reach - 1 }, '▌', bold(mix(RGB.blue, RGB.night, faded)))
 }
 
+// The reticle `age` ticks into its turn: its brackets close in and it fades out on every frame; the
+// lock comes on the tick.
 function reticle(draw: ThemeDraw, target: Target, age: number): void {
 	const { grid } = draw
 	const { y, x, end } = target
-	const gap = gap_at(age)
-	const faded = faded_at(age)
+	const moment = age + lapse(draw.s)
+	const gap = gap_at(moment)
+	const faded = faded_at(moment)
 
 	if (age >= WATCH.close) lock(draw, target, faded)
 	put(grid, { y, x: x - gap }, '⌜', bold(mix(RGB.yellow, RGB.night, faded)))
@@ -140,6 +143,24 @@ function watch(draw: ThemeDraw): void {
 	if (target) reticle(draw, target, turn.age)
 }
 
-const run_board_theme_rk800_watch = { gap_at, open_rows, row_limit, target_of, turn_at, watch }
+// Whether the reticle drawn at `draw` closes in or fades out through its tick.
+function is_watching(draw: ThemeDraw): boolean {
+	const turn = turn_at(draw.tick)
+
+	if (turn === undefined || target_of(draw, turn.cycle) === undefined) return false
+	const is_closing = turn.age < WATCH.close
+
+	return is_closing || turn.age >= WATCH.close + WATCH.hold
+}
+
+const run_board_theme_rk800_watch = {
+	gap_at,
+	is_watching,
+	open_rows,
+	row_limit,
+	target_of,
+	turn_at,
+	watch,
+}
 
 export { run_board_theme_rk800_watch }
