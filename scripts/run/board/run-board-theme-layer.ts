@@ -139,12 +139,14 @@ function put_at(canvas: Cells, run: ThemeRun, built: Built, at_ms: number): bool
 }
 
 // The next moving frame after the last, drawn at `last_ms`, before the change due at `change_ms`: the
-// frames between them as many as the board's ceiling allows, evenly spaced and counted back from the
-// change, so it lands on a frame of its own and no error adds up across them. The ceiling alone sets
-// the count — a tick in six at eight milliseconds, in three at sixteen, none in one as long as it.
+// frames between them as many as the board's ceiling fits, to the nearest, evenly spaced and counted
+// back from the change, so it lands on a frame of its own and no error adds up across them. The ceiling
+// alone sets the count — a tick in six at eight milliseconds, in three at sixteen, none in one as long
+// as it. To the nearest, not fewer: a wake a hair late leaves a hair less than whole frames, which
+// would drop one a tick; a step a hair short of the ceiling is held to it by the frame loop.
 function moving_step(change_ms: number, last_ms: number): number {
 	const span_ms = change_ms - last_ms
-	const frames = Math.floor(span_ms / MIN_FRAME_MS)
+	const frames = Math.round(span_ms / MIN_FRAME_MS)
 
 	if (frames <= 1) return change_ms
 
