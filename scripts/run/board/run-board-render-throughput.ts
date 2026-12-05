@@ -32,6 +32,8 @@ const NOW_WIDTH = 4
 const MINUTES_PER_HOUR = 60
 const MS_PER_HOUR = MINUTES_PER_HOUR * MS_PER_MINUTE
 const NONE = '-'
+const FPS_WORD = 'fps'
+const { RULE_LEAD } = run_board_render_section
 
 // A label stands over its column's figures, at their right end (joshuafolkken/kit#8257,
 // joshuafolkken/kit#8280).
@@ -120,26 +122,49 @@ function rule_columns(widths: ReadonlyArray<number>): Array<{ label: string; sta
 	})
 }
 
-// A folded section says each row's closes per active hour: `24h 4.0/h · 7d 2.9/h`.
-function summary_of(rows: ReadonlyArray<ThroughputRow>): string {
-	return rows.map((row) => `${row.label} ${rate_of(row.per_hour)}/h`).join(' · ')
+// A folded section says each row's closes per active hour, after the ceiling's mark where one is
+// shown: `60 fps · 24h 4.0/h · 7d 2.9/h`.
+function summary_of(rows: ReadonlyArray<ThroughputRow>, mark: string | undefined): string {
+	const rates = rows.map((row) => `${row.label} ${rate_of(row.per_hour)}/h`)
+
+	return [...(mark === undefined ? [] : [mark]), ...rates].join(' · ')
+}
+
+// The frame ceiling in force, where it is another than the configured one (`run-board-tick-draw.ts` →
+// `ceiling_of`): `60 fps`, after the label on the rule. It is the rule's text, as its column labels are,
+// so each look styles it as it styles them; none where the rule before the first column label could not
+// give up its cells and still keep `RULE_LEAD` and a blank, so no label moves.
+function mark_of(fps: number | undefined, first_start: number): string | undefined {
+	if (fps === undefined) return undefined
+	const mark = `${String(fps)} ${FPS_WORD}`
+	const used = run_board_fit.width_of(`${RULE_LEAD} ${LABEL} ${mark} ${RULE_LEAD} `)
+
+	return used > first_start ? undefined : mark
+}
+
+// The rule, the frame ceiling's mark after its label where one is shown.
+function rule_of(label: string, widths: ReadonlyArray<number>): string {
+	return run_board_render_section.tight_columns_rule(label, rule_columns(widths))
 }
 
 // Where the frame `has_lamps`, each row ends on where its lamp panel starts (`run-board-lamps.ts`);
 // `tail` is drawn at the right end of the rule — a themed screen's alert level (joshuafolkken/kit#8513);
+// `ceiling_fps` is the frame ceiling's mark (`mark_of`).
 function rows_part(
 	rows: ReadonlyArray<ThroughputRow>,
 	has_lamps = false,
 	tail?: string,
+	ceiling_fps?: number,
 ): DetailPart {
 	const widths = widths_of(rows)
 	const lines = rows.map((row, index) => ({
 		text: line_of(row, widths, has_lamps ? run_board_lamps.start_of(index) : undefined),
 		is_detail: false,
 	}))
-	const rule = run_board_render_section.tight_columns_rule(LABEL, rule_columns(widths))
+	const mark = mark_of(ceiling_fps, rule_columns(widths)[0]?.start ?? 0)
+	const rule = rule_of(mark === undefined ? LABEL : `${LABEL} ${mark}`, widths)
 
-	return { head: ['', rule], lines, label: LABEL, summary: summary_of(rows), tail }
+	return { head: ['', rule], lines, label: LABEL, summary: summary_of(rows, mark), tail }
 }
 
 // None where no rows were read — a frame drawn with no throughput.
@@ -147,8 +172,9 @@ function throughput_part(
 	rows: ReadonlyArray<ThroughputRow> | undefined,
 	has_lamps = false,
 	tail?: string,
+	ceiling_fps?: number,
 ): DetailPart | undefined {
-	return rows === undefined ? undefined : rows_part(rows, has_lamps, tail)
+	return rows === undefined ? undefined : rows_part(rows, has_lamps, tail, ceiling_fps)
 }
 
 const run_board_render_throughput = { rows_part, throughput_part }
