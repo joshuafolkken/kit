@@ -18,6 +18,7 @@ import { board_smooth_replay } from './board-smooth-replay'
 
 const USAGE =
 	'Usage: josh board:smooth-check [--theme <theme,…|none>] [--scene <scene,…>] [--seconds <n>] [--cells] [--save <file>] [--against <file>]'
+// The seconds a scene by default: past the longest part (trace's opening) and the events' own lengths.
 const OPTIONS = {
 	theme: { type: 'string' },
 	scene: { type: 'string' },
