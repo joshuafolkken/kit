@@ -127,7 +127,6 @@ describe('run_board_phase.history_after', () => {
 		expect(history_of('implement', 'failed')).toStrictEqual(['failed'])
 	})
 })
-
 // joshuafolkken/kit#3552: a stage line that carries its attempt redraws that attempt on the track.
 describe('run_board_phase.attempt_of', () => {
 	const { attempt_of } = run_board_phase

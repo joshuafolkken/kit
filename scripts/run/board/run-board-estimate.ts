@@ -31,6 +31,8 @@ const FINISH_STATES: ReadonlySet<ItemState> = new Set(['running', 'parked'])
 // A failed ship sends its child back to implement, so it has that phase and every later one left.
 const FAILED_PHASE: Phase = 'failed'
 const RESUMED_PHASE: Phase = 'implement'
+// The gate and review before the ship launch have the ship next.
+const SHIP_PHASE: Phase = 'ship'
 // The phases a child passes in order, a failed ship aside.
 const PATH: ReadonlyArray<Phase> = run_board_phases.PHASES.filter((phase) => phase !== FAILED_PHASE)
 const MIN_LANES = 1
@@ -63,11 +65,24 @@ function usual_sum(phases: ReadonlyArray<Phase>, usual: UsualTimes): number {
 	return phases.reduce((sum, phase) => sum + (usual.get(phase) ?? 0), 0)
 }
 
-// The phase a child stands at, as the path counts it.
+function track_of(status: ItemStatus | undefined): ReadonlyArray<Phase> {
+	return status?.track ?? []
+}
+
+// The phase a child stands at, as the path counts it: a failed ship still has implement and every phase
+// after it ahead.
 function phase_of(status: ItemStatus | undefined): Phase {
-	const phase = status?.track?.at(-1) ?? run_board_phases.LAUNCHED_PHASE
+	const phase = track_of(status).at(-1) ?? run_board_phases.LAUNCHED_PHASE
 
 	return phase === FAILED_PHASE ? RESUMED_PHASE : phase
+}
+
+// Where on the path the phases after a child's own begin: the gate and review before the ship launch
+// still have the ship and every phase after it ahead (joshuafolkken/kit#9428).
+function next_index(status: ItemStatus | undefined, phase: Phase): number {
+	if (run_board_phases.is_pre_ship(track_of(status))) return PATH.indexOf(SHIP_PHASE)
+
+	return PATH.indexOf(phase) + 1
 }
 
 /**
@@ -95,7 +110,7 @@ function phase_left(row: BoardRow, read: EstimateRead): number {
 	const spent = phase_spent(row.status, read.now_ms) ?? 0
 	const current = Math.max(0, (usual.get(phase) ?? 0) - spent)
 
-	return current + usual_sum(PATH.slice(PATH.indexOf(phase) + 1), usual)
+	return current + usual_sum(PATH.slice(next_index(row.status, phase)), usual)
 }
 
 // A child's latest launch, as the ledger times a lane from its latest dispatch; now for one not read.

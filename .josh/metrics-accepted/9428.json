@@ -1,0 +1,7 @@
+{
+	"reason": "#9428 pre-ship phase check (is_pre_ship) and its use in the estimate's next_index and the tint's usual_of",
+	"date": "2026-12-05",
+	"growth": {
+		"scripts.code_lines": 18
+	}
+}

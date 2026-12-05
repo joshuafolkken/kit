@@ -36,7 +36,7 @@ function running(number: number, title = `Issue ${String(number)}`): BoardRow {
 	const status = {
 		state: 'running' as const,
 		started_ms: NOW - number * MINUTE,
-		track: ['implement' as const, 'review' as const],
+		track: ['implement' as const, 'ship' as const, 'review' as const],
 		phase_ms: NOW - 8 * MINUTE,
 	}
 
@@ -94,6 +94,21 @@ function operated_activity(minutes: number): string | undefined {
 
 afterEach(() => {
 	vi.unstubAllEnvs()
+})
+
+// joshuafolkken/kit#9428: the ship's review time does not measure `run:chain`'s review before it.
+describe('run_board_render_tail.phase_time before the ship launch', () => {
+	it('draws a review before the ship launch plain however far past the ship’s review time', () => {
+		vi.stubEnv('FORCE_COLOR', '1')
+		const row = running(2)
+		const status = {
+			...row.status,
+			state: 'running' as const,
+			track: ['implement' as const, 'review' as const],
+		}
+
+		expect(time_of({ ...row, status }, { usual: usual(2) })).toBe(PHASE_PART)
+	})
 })
 
 describe('run_board_render_tail.tail_of phase time', () => {
