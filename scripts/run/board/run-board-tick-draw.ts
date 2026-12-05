@@ -228,7 +228,8 @@ function frame_of(display: BoardDisplay, header: LaidHeader, redraw: Redraw): Dr
 		is_demo_lanes: is_demo(redraw.ports),
 		...bounds,
 	})
-	const lines = run_board_demo_typed.shown(rendered, demo_of(redraw.ports)?.samples)
+	const samples = demo_of(redraw.ports)?.samples
+	const lines = run_board_demo_typed.shown(rendered, samples, bounds.size?.columns)
 	const spinner = run_board_labels.spinner_of(redraw.now_ms)
 	const spun = run_board_spin.spun(lines, spinner, { size: bounds.size })
 
