@@ -179,7 +179,14 @@ describe('lane_why_period — cause key rows', () => {
 
 describe('lane_why_period.table — recorded implement signals', () => {
 	it('reads the lane recorded signals into the period table', () => {
-		const signals = { edits: 12, test_related: 0, lint_related: 0, investigations: 0, unplanned: 0 }
+		const signals = {
+			edits: 12,
+			test_related: 0,
+			lint_related: 0,
+			investigations: 0,
+			unplanned: 0,
+			untouched: 0,
+		}
 		const records: SinkRecords = {
 			entries: entries_of(ISSUE, 60),
 			events: [

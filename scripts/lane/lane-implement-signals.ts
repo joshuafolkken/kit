@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { backlog_overlap } from '#scripts/backlog/backlog-overlap'
 import { delegation_policy } from '#scripts/delegation/delegation-policy'
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
@@ -18,6 +19,9 @@ interface ImplementSignals {
 	lint_related: number
 	investigations: number
 	unplanned: number
+	// The planned files the lane never edited — a declaration wider than the edit holds other lanes back
+	// for nothing (joshuafolkken/kit#9424). Recorded, never a cause key.
+	untouched: number
 }
 
 const LABEL = 'signals'
@@ -32,6 +36,7 @@ const FIELDS = {
 	lint_related: 'lint-related',
 	investigations: 'investigations',
 	unplanned: 'unplanned',
+	untouched: 'untouched',
 } as const satisfies Record<keyof ImplementSignals, string>
 // Outside the repository, and its untracked scratch (`.josh/tmp/` bodies), are not the lane's edits.
 const OUTSIDE_PREFIXES = ['..', '.josh/']
@@ -50,6 +55,7 @@ const FIELD_ORDER: ReadonlyArray<keyof ImplementSignals> = [
 	'lint_related',
 	'investigations',
 	'unplanned',
+	'untouched',
 ]
 
 interface CauseBar {
@@ -86,6 +92,17 @@ function is_investigator(call: ToolCall): boolean {
 	return call.subagent?.type.split(':').at(-1) === delegation_policy.INVESTIGATOR_AGENT
 }
 
+// The plan's claims no edit meets — a file, directory, glob or bare file name compared as the overlap
+// check does (`backlog_overlap.claims_meet`), a bare name resolved against the edited files.
+function untouched_count(planned: ReadonlyArray<string>, edits: ReadonlyArray<string>): number {
+	const plan = new Map([[0, new Set(planned)]])
+	const resolved = backlog_overlap.with_resolved_names(plan, edits)
+	const claims = [...resolved.values()].flatMap((paths) => [...paths])
+
+	return claims.filter((claim) => edits.every((file) => !backlog_overlap.claims_meet(claim, file)))
+		.length
+}
+
 // `planned` are the repository-relative paths the lane's plan holds; a test file is never planned.
 function counts_of(
 	calls: ReadonlyArray<ToolCall>,
@@ -102,6 +119,7 @@ function counts_of(
 		lint_related: command_count(calls, LINT_RELATED),
 		investigations: calls.filter((call) => is_investigator(call)).length,
 		unplanned: outside.length,
+		untouched: untouched_count(planned, edits),
 	}
 }
 
@@ -140,6 +158,7 @@ function parse(text: string): ImplementSignals {
 		lint_related: read('lint_related'),
 		investigations: read('investigations'),
 		unplanned: read('unplanned'),
+		untouched: read('untouched'),
 	}
 }
 
