@@ -21,8 +21,8 @@ const LAST_HIT = 37
 
 describe('run_board_theme_rk800_wall.wall_age', () => {
 	it('counts from the notice’s start, -1 while none plays', () => {
-		expect(wall_age(state_at('n', START + WALL_FROM), START + WALL_FROM)).toBe(WALL_FROM)
-		expect(wall_age(state_at('i', START), START)).toBe(-1)
+		expect(wall_age(state_at('n', START + WALL_FROM))).toBe(WALL_FROM)
+		expect(wall_age(state_at('i', START))).toBe(-1)
 	})
 })
 

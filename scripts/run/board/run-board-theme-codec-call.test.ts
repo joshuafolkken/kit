@@ -26,8 +26,8 @@ describe('run_board_theme_codec_call.dialing', () => {
 	})
 
 	it('dials the channel of the progress line from its start', () => {
-		expect(codec_freq({ index: 1, start: 0 }, 20)).toBe('141.12')
-		expect(codec_freq({ index: -1, start: 0 }, 20)).toBe('140.85')
+		expect(codec_freq({ index: 1, age: 20 }, 20)).toBe('141.12')
+		expect(codec_freq({ index: -1, age: 20 }, 20)).toBe('140.85')
 	})
 })
 

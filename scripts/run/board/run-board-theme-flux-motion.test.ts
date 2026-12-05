@@ -41,6 +41,6 @@ describe('run_board_theme_flux_motion', () => {
 		expect(jump.t).toBe(0)
 		expect(jump.speed_at(90)).toBe(TOP_SPEED)
 		expect(jump.flux).toStrictEqual({ flood: 15, is_orange: false })
-		expect(jump.gauge).toStrictEqual({ climb: 26, is_flooded: true })
+		expect(jump.gauge).toStrictEqual({ climb: 26, is_flooded: true, lapse: 0 })
 	})
 })

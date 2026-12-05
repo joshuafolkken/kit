@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { run_board_frame_pace } from './run-board-frame-pace'
 import { run_board_keys, type KeyInput } from './run-board-keys'
 import { run_board_paint } from './run-board-paint'
 import type { BoardPorts } from './run-board-state'
@@ -171,10 +172,29 @@ describe('run_board_web_ports — the buttons’ state', () => {
 		const { sound, shown } = keys_of(ports).controls ?? {}
 
 		sound?.(flip)
-		shown?.('wopr', true, undefined)
+		shown?.('wopr', true, undefined, true)
 
 		expect(board.pressed.flip).toBe(flip)
-		expect(board.page.state).toHaveBeenCalledWith({ theme: 'wopr', demo: true, effect: '' })
+		expect(board.page.state).toHaveBeenCalledWith({
+			theme: 'wopr',
+			demo: true,
+			effect: '',
+			smooth: true,
+			ceiling: false,
+			fps: 125,
+		})
+	})
+
+	it('tells the page the frame ceiling in force, lit once it is stepped off the configured one', () => {
+		const { board, ports } = watched()
+
+		run_board_frame_pace.set_max_fps(60)
+		keys_of(ports).controls?.shown('', false, undefined, false)
+		run_board_frame_pace.set_max_fps()
+
+		expect(board.page.state).toHaveBeenCalledWith(
+			expect.objectContaining({ ceiling: true, fps: 60, smooth: false }),
+		)
 	})
 
 	it('tells the sound button the switch it saved', () => {

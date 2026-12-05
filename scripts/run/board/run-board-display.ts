@@ -32,6 +32,7 @@ type PortField =
 	| 'theme'
 	| 'is_sound_on'
 	| 'demo_now'
+	| 'is_demo'
 	| keyof BoardLinks
 
 type DisplayHeader = Omit<BoardHeader, PortField> & { layout: BoardLayout }

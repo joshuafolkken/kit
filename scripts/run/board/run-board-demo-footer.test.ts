@@ -16,8 +16,10 @@ import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board
 const { VIEW, base_canvas, ticking_run } = run_board_theme_layer_fixture
 const KEYS_ROWS = [
 	'  KEYS  0 none   1 wopr   2 trace   3 flux   4 codec   5 nixie   6 skynet   7 magi   8 rk800   9 isac',
-	'        Y ghost   s IDLE   a PROGRESS   d ROW   w NOTICE   q OPENING   e ENDING   / EXIT',
+	'        Y ghost   s IDLE   a PROGRESS   d ROW   w NOTICE   q OPENING   e ENDING   f SMOOTH   c FPS 125 60 20   / EXIT',
 ]
+// The switches lit while they are on: smoothness, and the frame ceiling in force among its stops.
+const SWITCHES_LIT = ['f SMOOTH', '125']
 const ITEMS = KEYS_ROWS.flatMap((row) => row.trim().split(/ {2,}/u)).filter(
 	(item) => item !== 'KEYS',
 )
@@ -146,9 +148,9 @@ describe('run_board_demo_footer.rows_of', () => {
 		expect(
 			['', 'trace', 'magi'].map((value) => lit_in(demo_run(value as ThemeValue))),
 		).toStrictEqual([
-			['0 none', 's IDLE'],
-			['2 trace', 's IDLE'],
-			['7 magi', 's IDLE'],
+			['0 none', 's IDLE', ...SWITCHES_LIT],
+			['2 trace', 's IDLE', ...SWITCHES_LIT],
+			['7 magi', 's IDLE', ...SWITCHES_LIT],
 		])
 	})
 })
@@ -161,7 +163,7 @@ describe('run_board_demo_footer.rows_of naming what plays', () => {
 		const titles = (['r', 'n'] as const).map((key) => title_of(playing(built_demo(), key)))
 
 		expect(title_of(run)).toBe('  [1] wopr - [a] PROGRESS')
-		expect(lit_in(run)).toStrictEqual(['1 wopr', 'a PROGRESS'])
+		expect(lit_in(run)).toStrictEqual(['1 wopr', 'a PROGRESS', ...SWITCHES_LIT])
 		expect(titles).toStrictEqual(['  [1] wopr - [d] ROW', '  [1] wopr - [w] NOTICE'])
 	})
 
@@ -209,14 +211,14 @@ describe('run_board_demo_footer.rows_of in a narrow pane', () => {
 			'KEYS',
 			'7 magi',
 			'Y ghost',
-			'/ EXIT',
+			'f SMOOTH',
 		])
 	})
 
 	it('keeps the picked work lit on the row the wrap puts it on', () => {
 		vi.stubEnv('FORCE_COLOR', '3')
 
-		expect(lit_in(demo_run('magi'), NARROW)).toStrictEqual(['7 magi', 's IDLE'])
+		expect(lit_in(demo_run('magi'), NARROW)).toStrictEqual(['7 magi', 's IDLE', ...SWITCHES_LIT])
 	})
 
 	it('cuts a row wider than the pane, so none takes two of its rows', () => {

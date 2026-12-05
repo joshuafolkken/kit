@@ -71,7 +71,7 @@ describe('run_board_theme_host_flash.notice_trace', () => {
 function start_at(tick: number): boolean {
 	const grid = board_copy()
 
-	start_flash(grid, notice_at(tick), tick, 'X')
+	start_flash(grid, notice_at(tick), 'X')
 
 	return flashed(grid)
 }

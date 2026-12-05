@@ -43,12 +43,9 @@ function stop_payload(name: string, prompt: string): string {
 
 // A run whose transcript is missing, so only the tail is read.
 function is_stand_down(tail: string, context = INTERACTIVE, is_unit = false): boolean {
-	return unordered_stop.ROW.already_satisfied(tail, TASK_STOP, {
-		transcript: '',
-		now_ms: 0,
-		is_unit,
-		context,
-	})
+	const read = { transcript: '', now_ms: 0, is_unit, context }
+
+	return unordered_stop.ROW.already_satisfied?.(tail, TASK_STOP, read) === true
 }
 
 describe('unordered_stop.is_ordered — the person orders a stop', () => {

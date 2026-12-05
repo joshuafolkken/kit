@@ -185,7 +185,7 @@ describe('run_board_tick_thread.remote, demo mode', () => {
 		expect(ask?.frame_stat).toBe('-- fps · frame -- ms')
 		expect(ask?.at_ms).toBe(START + SECOND_MS)
 		expect(run_board_timing_frames.live_text(START + SECOND_MS)).toBe(
-			'62 fps · 1 drawn · frame 10.0 ms (max 10.0)',
+			'125 fps · 1 drawn · 0 lost · frame 10.0 ms (max 10.0)',
 		)
 	})
 })

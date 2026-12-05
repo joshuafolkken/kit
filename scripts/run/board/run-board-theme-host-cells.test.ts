@@ -55,7 +55,9 @@ const TICK_STRIDE = 10
 const HEAVY_TIMEOUT_MS = 60_000
 
 function frame_of(grid: Grid): DrawnFrame {
-	return { grid, state: run_board_theme_host_state.state_of(HOST.layout, HOST.events.i, 0) }
+	const state = run_board_theme_host_state.state_of(HOST.layout, HOST.events.i, 0)
+
+	return { grid, state, is_moving: false, next_time: Infinity }
 }
 
 function codes_of(theme: ThemeModule, size = SIZE): Array<string> {

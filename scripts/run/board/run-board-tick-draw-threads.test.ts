@@ -78,6 +78,10 @@ function link_hits_of(drawer: Drawer): Array<string> {
 // The events the theme run is told of over the seconds `drawers` draw in turn after the base frame,
 // whose run has no row yet; the row that launches next is no notice (joshuafolkken/kit#9311), the lane
 // that ends after it sounds one.
+function moment_of(at_ms: number): number {
+	return run_board_theme_events.tick_of(at_ms, START)
+}
+
 function events_over(drawers: ReadonlyArray<Drawer>): ReadonlyArray<BoardEvent> {
 	const planned = { ...FRESH_STATE, plan: plan_titled('a'), run_started_ms: LOCAL.started_ms }
 	let state = drawn_by('board', planned, 0)
@@ -85,7 +89,7 @@ function events_over(drawers: ReadonlyArray<Drawer>): ReadonlyArray<BoardEvent> 
 
 	for (const [second, drawer] of drawers.entries()) {
 		state = drawn_by(drawer, state, second + 1)
-		events = run_board_theme_events.observed(events, state.typing.lines, START, {})
+		events = run_board_theme_events.observed(events, state.typing.lines, moment_of, {})
 	}
 
 	return events

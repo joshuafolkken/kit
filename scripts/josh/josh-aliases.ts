@@ -16,6 +16,7 @@ const ALIASES: Record<string, string> = {
 	mt: 'metrics',
 	nt: 'notices',
 	bbn: 'board:bench',
+	bsc: 'board:smooth-check',
 	f: 'format',
 	sd: 'cspell:dot',
 	bh: 'behavior',

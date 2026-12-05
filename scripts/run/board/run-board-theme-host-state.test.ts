@@ -17,16 +17,24 @@ const PROBE_URL = new URL('__snapshots__/run-board-theme-host-probe.json', impor
 const STATES = (JSON.parse(readFileSync(PROBE_URL, 'utf8')) as { states: Record<string, unknown> })
 	.states
 
+// The channel's own clock, which kit adds so an effect moves between ticks: the demo had none.
+type ChannelClock = 'age' | 'lapse' | 'start_tick' | 'tick' | 'time'
+
 function without_span({
 	span: _span,
 	letter_ms: _letter_ms,
+	start_tick: _start_tick,
+	age: _age,
+	lapse: _lapse,
+	time: _time,
+	tick: _tick,
 	...rest
-}: Channel): Omit<Channel, 'letter_ms' | 'span'> {
+}: Channel): Omit<Channel, ChannelClock | 'letter_ms' | 'span'> {
 	return rest
 }
 
-// The state as the demo probe recorded it: channels without their span and pace (the demo typed at
-// one), the summary, the total.
+// The state as the demo probe recorded it: channels without their span, pace (the demo typed at one)
+// and own clock, the summary, the total.
 // Compared as JSON, an absent icon reads as the demo's.
 function recorded(state: ThemeState): unknown {
 	const { notice, notice_text, progress, row, busy, latest, since, last_start, busy_ticks, done } =
@@ -45,15 +53,16 @@ function recorded(state: ThemeState): unknown {
 describe('run_board_theme_host_state.state_of against the demo host', () => {
 	it('gives every recorded channel and summary the demo gave', () => {
 		const keys = Object.keys(STATES)
-		const differing = keys.filter((key) => {
+		const states = keys.map((key) => {
 			const event = HOST.events[key.slice(0, 1) as 'a' | 'i' | 'n' | 'p' | 'r']
 			const state = state_of(HOST.layout, event, Number(key.slice(1)))
 
-			return JSON.stringify(recorded(state)) !== JSON.stringify(STATES[key])
+			return [key, recorded(state)]
 		})
 
+		// Compared field by field, in any order: an absent icon reads as the demo's.
 		expect(keys).toHaveLength(75)
-		expect(differing).toStrictEqual([])
+		expect(Object.fromEntries(states)).toEqual(STATES)
 	})
 
 	it('peaks a NOTICE eighty ticks after it starts, whatever its length', () => {

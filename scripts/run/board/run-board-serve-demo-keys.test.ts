@@ -83,7 +83,9 @@ describe('run_board_serve_demo_keys — the effect shown pressed', () => {
 		const { CONTROLS_HTML, CONTROLS_SCRIPT, CONTROLS_STYLE } = run_board_serve_controls
 
 		expect(CONTROLS_HTML).toContain('data-key="w" aria-label="W — NOTICE" aria-pressed="false"')
-		expect(CONTROLS_SCRIPT).toContain('key.dataset.key === shown.effect')
+		expect(CONTROLS_SCRIPT).toContain('key === shown.effect')
+		expect(CONTROLS_SCRIPT).toContain('key === SMOOTH_KEY ? shown.is_smooth')
+		expect(CONTROLS_SCRIPT).toContain('if (key === CEILING_KEY) return shown.is_ceiling')
 		expect(CONTROLS_STYLE).toContain(
 			'.demo-keys button[aria-pressed="true"] { background: rgba(255, 255, 255, .16); }',
 		)
@@ -91,23 +93,27 @@ describe('run_board_serve_demo_keys — the effect shown pressed', () => {
 })
 
 describe('run_board_serve_demo_keys', () => {
-	it('places the play keys in their keyboard rows, Q W E above A S D', () => {
+	it('places the keys in their keyboard rows, Q W E above A S D F, C under them', () => {
 		expect(DEMO_ROWS.map((row) => row.map((button) => button.key).join(''))).toStrictEqual([
 			'qwe',
-			'asd',
+			'asdf',
+			'c',
 		])
 	})
 
-	it('names each button from the board table', () => {
+	it('names each button from the board table, a switch by what it switches', () => {
 		for (const button of DEMO_ROWS.flat()) {
-			expect(button.name).toBe(run_board_demo_keys.effect_name(button.key))
+			expect(button.name).toBe(run_board_demo_keys.key_name(button.key))
 		}
+
+		expect(DEMO_ROWS.flat().map((button) => button.name)).toContain('SMOOTH')
+		expect(DEMO_ROWS.flat().map((button) => button.name)).toContain('FPS')
 	})
 
-	it('stacks Q W E above A S D in one column, each row hidden', () => {
+	it('stacks Q W E above A S D, each row hidden', () => {
 		const html = rows_html()
 
-		expect(html.startsWith('<div class="demo-column">')).toBe(true)
+		expect(html.startsWith('<div class="demo-keys"')).toBe(true)
 		expect(html.indexOf('data-key="e"')).toBeLessThan(html.indexOf('data-key="a"'))
 		expect(html.match(/<div class="demo-keys"[^>]*hidden>/gu)).toHaveLength(DEMO_ROWS.length)
 	})

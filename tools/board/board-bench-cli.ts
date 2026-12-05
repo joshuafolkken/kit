@@ -207,7 +207,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 	const argv = process.argv.slice(ARGV_OFFSET)
 
 	if (argv.includes('--smooth')) {
-		process.env.FORCE_COLOR = RGB_COLOR_LEVEL
+		process.env['FORCE_COLOR'] = RGB_COLOR_LEVEL
 		Reflect.deleteProperty(process.env, 'NO_COLOR')
 		process.exitCode = await board_bench_smooth_cli.run(argv, printed)
 	} else process.exitCode = run(argv, printed)

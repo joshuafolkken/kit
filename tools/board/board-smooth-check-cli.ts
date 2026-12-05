@@ -195,7 +195,7 @@ async function run(argv: ReadonlyArray<string>, write: (text: string) => void): 
 // The board colors and lays out its themes by what stdout draws (`run-board-paint.ts`): the command's
 // process draws in 24-bit color whatever its stdout is, so a pipe and a terminal replay alike.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-	process.env.FORCE_COLOR = RGB_COLOR_LEVEL
+	process.env['FORCE_COLOR'] = RGB_COLOR_LEVEL
 	Reflect.deleteProperty(process.env, 'NO_COLOR')
 	process.exitCode = await run(process.argv.slice(ARGV_OFFSET), (text) => {
 		process.stdout.write(`${text}\n`)
