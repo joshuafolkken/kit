@@ -17,8 +17,9 @@ const { bg, code_points, put } = run_board_theme_host_grid
 const { hash } = run_board_theme_host_hash
 const { PAIR, screen_pane, share_of } = run_board_theme_draw
 const { MENU, MODEL, OPEN, REVEAL, RGB, TRIANGLE } = run_board_theme_rk800_data
-const { TILE, bar_style, entrance, lane_labels } = run_board_theme_rk800_menu
-const { bold, card_of, ink, lay_date, mix, on, ring, ring_glyph } = run_board_theme_rk800_parts
+const { TILE, bar_style, entrance, is_entering, lane_labels } = run_board_theme_rk800_menu
+const { bold, card_of, date_letters, ink, lapse, lay_date, mix, on, ring, ring_glyph, typed_at } =
+	run_board_theme_rk800_parts
 
 // The chapter card's rows under its tile: the title's and the date's.
 const CARD_ROWS = { title: 3, date: 4 }
@@ -66,10 +67,12 @@ function title(draw: ThemeDraw, top: number, middle: number): void {
 	on_ice(grid, { y: top + MENU.sub_row, x: middle - MENU.sub_back }, MENU.sub, ink(RGB.steel))
 }
 
-// The plate on the menu's first label: it fades in last, and pulses twice as the label is confirmed.
+// The plate on the menu's first label, `age` ticks into the menu with their fraction: it fades in
+// last, on every frame, and pulses twice, on the tick, as the label is confirmed.
 function menu_plate(grid: Grid, at: Point, age: number): void {
 	const shown = entrance(age - OPEN.ice_ticks, 0, MENU.words.length).cursor
-	const is_pulse = age > MENU.pulse_after && age % MENU.pulse_beat < MENU.pulse_lit
+	const tick = Math.floor(age)
+	const is_pulse = tick > MENU.pulse_after && tick % MENU.pulse_beat < MENU.pulse_lit
 	const corner = faded(RGB.steel, shown)
 	const ground = mix(RGB.ice_bright, is_pulse ? RGB.blue : RGB.steel, shown)
 
@@ -93,7 +96,9 @@ function menu_item(draw: ThemeDraw, at: Point, index: number, age: number): void
 	}
 }
 
-// The menu's parts round the column `middle`: the triangle and the title, and the menu row entering.
+// The menu's parts round the column `middle`: the triangle and the title, and the menu row entering,
+// `age` ticks into the menu with their fraction — its bars show on the tick, its fades run on every
+// frame.
 function menu_parts(draw: ThemeDraw, top: number, middle: number, age: number): void {
 	const at = { y: top + MENU.row, x: middle - MENU.left }
 
@@ -108,12 +113,13 @@ function menu_screen(draw: ThemeDraw): void {
 	const { api, grid, tick } = draw
 	const { w, h } = api.layout
 	const age = tick - OPEN.menu_from
+	const moment = age + lapse(draw.s)
 	const middle = Math.max(MENU.margin + MENU.left, Math.floor(w / PAIR))
 	const top = Math.max(1, Math.floor(h * MENU.top))
 
-	ice(grid, age / OPEN.ice_ticks)
+	ice(grid, moment / OPEN.ice_ticks)
 	if (age < OPEN.ice_ticks) return
-	menu_parts(draw, top, middle, age)
+	menu_parts(draw, top, middle, moment)
 	on_ice(grid, { y: 1, x: w - OPEN.ring_back }, ring_glyph(tick), bold(RGB.steel))
 }
 
@@ -165,14 +171,20 @@ function chapter_card(draw: ThemeDraw, at: Point, shown: number): void {
 	on_ice(grid, { y: y + CARD_ROWS.date, x: x + name.length + PAIR }, '·', faded(RGB.steel, shown))
 }
 
-// Between the menu and the reveal: the menu slides away to the left, then the chapter card fades in.
+// Whether the menu slides away through the opening's `tick`.
+function is_sliding(tick: number): boolean {
+	return tick >= OPEN.chapter_from && tick < OPEN.chapter_from + OPEN.slide
+}
+
+// Between the menu and the reveal: the menu slides away to the left, on every frame, then the
+// chapter card fades in.
 function chapter_screen(draw: ThemeDraw): void {
 	const { api, grid, tick } = draw
 	const { w, h } = api.layout
 	const since = tick - OPEN.chapter_from
 	const middle = Math.max(MENU.margin + MENU.left, Math.floor(w / PAIR))
 	const top = Math.max(1, Math.floor(h * MENU.top))
-	const slid = middle - since * Math.ceil(w / OPEN.slide)
+	const slid = Math.round(middle - (since + lapse(draw.s)) * Math.ceil(w / OPEN.slide))
 
 	ice(grid, 1)
 
@@ -181,7 +193,7 @@ function chapter_screen(draw: ThemeDraw): void {
 		chapter_card(
 			draw,
 			{ y: top + OPEN.card_row, x: middle },
-			share_of(since, OPEN.slide, OPEN.card_fade),
+			share_of(since + lapse(draw.s), OPEN.slide, OPEN.card_fade),
 		)
 	}
 
@@ -208,7 +220,8 @@ function reveal(grid: Grid, elapsed: number): void {
 	}
 }
 
-// The date card typing on the empty screen, two letters a tick, the ring waiting top right.
+// The date card typing on the empty screen, two letters a tick one at a time, the ring waiting top
+// right.
 function date_screen(draw: ThemeDraw): void {
 	const { api, grid, tick } = draw
 	const { w, h } = api.layout
@@ -217,7 +230,7 @@ function date_screen(draw: ThemeDraw): void {
 	const at = { x: OPEN.card_x, y: Math.max(0, h - OPEN.card_up) }
 
 	api.blank_screen(grid)
-	if (card) lay_date(pane, at, card, tick * OPEN.per_tick)
+	if (card) lay_date(pane, at, card, typed_at(tick + lapse(draw.s), OPEN.per_tick))
 	ring(pane, { x: w - OPEN.ring_back, y: 1 }, tick, RGB.blue)
 }
 
@@ -230,6 +243,36 @@ function opening_draw(draw: ThemeDraw): void {
 	else date_screen(draw)
 }
 
+// Whether the date card types through the opening's `tick`.
+function is_dating(api: ThemeApi, tick: number): boolean {
+	const card = card_of(api)
+
+	return tick < OPEN.menu_from && card !== undefined && tick * OPEN.per_tick < date_letters(card)
+}
+
+// Whether the menu screen's colours fade through the opening's `tick`: the ice comes up, the menu
+// row's labels, bars and plate fade in and out.
+function is_menu_fading(tick: number): boolean {
+	const age = tick - OPEN.menu_from
+
+	return age >= 0 && (age < OPEN.ice_ticks || is_entering(age - OPEN.ice_ticks, MENU.words.length))
+}
+
+// Whether the chapter card fades in through the opening's `tick`.
+function is_card_fading(tick: number): boolean {
+	const since = tick - OPEN.chapter_from
+
+	return since >= OPEN.slide && since < OPEN.slide + OPEN.card_fade
+}
+
+// Whether the opening moves between ticks at its `tick`: the date card types, the menu screen
+// fades, the menu slides away, the chapter card fades in.
+function is_moving(api: ThemeApi, tick: number): boolean {
+	const is_fading = (tick < OPEN.chapter_from && is_menu_fading(tick)) || is_card_fading(tick)
+
+	return is_dating(api, tick) || is_sliding(tick) || is_fading
+}
+
 function opening_of(api: ThemeApi): ThemePart {
 	return {
 		ticks: OPEN.reveal_from + OPEN.reveal_ticks,
@@ -237,6 +280,7 @@ function opening_of(api: ThemeApi): ThemePart {
 		draw: (grid, tick, state) => {
 			opening_draw({ api, grid, s: state, tick })
 		},
+		moving: (state) => is_moving(api, state.tick),
 	}
 }
 

@@ -26,7 +26,7 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 |---|---|---|
 | Survey | One every 5 s, as contact sheets | Where the UI moments are |
 | Scene | 4 to 8 a second over the 20 to 40 s found | The scene's parts, text and order |
-| Motion | Every frame of one 1 to 3 s movement | Its steps, counted and written in ticks of 50 ms |
+| Motion | Every frame of one 1 to 3 s movement | Its steps and their times in ms ([motion](theme-motion.md)) |
 
 - Before looking: `ffmpeg` `signalstats` per frame; list the largest color jumps with their times —
   they find transitions a 5 s sample misses.

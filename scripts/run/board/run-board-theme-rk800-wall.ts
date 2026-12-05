@@ -207,18 +207,30 @@ function drained_wash(across: number, since: number): string {
 	return mix(RGB.night, RGB.wash, (WALL.wash - across) * kept)
 }
 
-// The wash behind column `x` through a NOTICE `age` ticks old: the night until the wall starts; the
-// red growing from the left through its build, flashing on a hit; the red draining after the peak.
-function wall_wash(layout: ThemeLayout, x: number, age: number): string {
+// The red growing from the left `built` ticks into the wall's build, flashing on a hit.
+function built_wash(across: number, built: number): string {
+	if (is_hit(built)) return mix(RGB.red, RGB.night, WALL.flash)
+
+	return mix(RGB.night, RGB.wash, (built / WALL.build) * WALL.wash - across)
+}
+
+// Whether the red drains through the tick of a NOTICE `age` ticks old.
+function is_draining(age: number): boolean {
+	return age >= PEAK_TICKS && age < PEAK_TICKS + WALL.drain
+}
+
+// The wash behind column `x` through a NOTICE `age` ticks old, `gone` of the tick by: the night until
+// the wall starts; the red growing from the left through its build, flashing on a hit; the red
+// draining after the peak, on every frame.
+function wall_wash(layout: ThemeLayout, x: number, age: number, gone = 0): string {
 	const built = age - WALL.from
 
 	if (built < 0 || age >= PEAK_TICKS + WALL.drain) return RGB.night
 	const across = x / Math.max(1, layout.w)
 
-	if (age >= PEAK_TICKS) return drained_wash(across, age - PEAK_TICKS)
-	if (is_hit(built)) return mix(RGB.red, RGB.night, WALL.flash)
+	if (age >= PEAK_TICKS) return drained_wash(across, age - PEAK_TICKS + gone)
 
-	return mix(RGB.night, RGB.wash, (built / WALL.build) * WALL.wash - across)
+	return built_wash(across, built)
 }
 
 const run_board_theme_rk800_wall = {
@@ -227,6 +239,7 @@ const run_board_theme_rk800_wall = {
 	glitched,
 	grid_glyph,
 	hits_passed,
+	is_draining,
 	is_hit,
 	wall_age,
 	wall_wash,

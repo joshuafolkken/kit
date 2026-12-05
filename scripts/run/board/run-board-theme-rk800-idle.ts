@@ -19,7 +19,7 @@ const { is_rule, pick, set_cell } = run_board_theme_host_grid
 const { hash } = run_board_theme_host_hash
 const { RGB, SCAN } = run_board_theme_rk800_data
 const { ORDER } = run_board_theme_rk800_notice
-const { bold, ink, mix } = run_board_theme_rk800_parts
+const { bold, ink, lapse, mix } = run_board_theme_rk800_parts
 const { is_rule_row } = run_board_theme_rk800_rules
 const { open_rows, row_limit } = run_board_theme_rk800_watch
 
@@ -60,24 +60,40 @@ function glint_cell(row: Array<Cell> | undefined, x: number, back: number): void
 	if (row && cell && is_rule(cell)) row[x] = [cell[0], glint_ink(back)]
 }
 
-// One rule's glint `since` ticks after its turn came: a short segment on the rule's own cells.
+// One rule's glint `since` ticks after its turn came: a short segment on the rule's own cells, its
+// head running on through the tick.
 function glint(draw: ThemeDraw, y: number, since: number): void {
 	if (since < 0 || since >= GLINT.cross) return
-	const head = Math.round((since / GLINT.cross) * (draw.api.layout.edge + GLINT.w))
+	const run = (since + lapse(draw.s)) / GLINT.cross
+	const head = Math.round(run * (draw.api.layout.edge + GLINT.w))
 
 	for (let back = 0; back < GLINT.w; back++) glint_cell(draw.grid[y], head - back, back)
+}
+
+// The ticks since the first rule's glint of the run at `tick` started.
+function glint_since(tick: number): number {
+	const phase = tick % SCAN.every
+
+	return phase - (phase >= GLINT.second ? GLINT.second : GLINT.first)
 }
 
 // The glints along every rule, top to bottom a few ticks apart; none while the scan band passes.
 function rule_glints(draw: ThemeDraw): void {
 	const { api, grid, tick } = draw
-	const phase = tick % SCAN.every
 
 	if (scan_band(api.layout, tick) !== undefined) return
-	const since = phase - (phase >= GLINT.second ? GLINT.second : GLINT.first)
+	const since = glint_since(tick)
 	const rows = [...grid.keys()].filter((y) => is_rule_row(grid, y))
 
 	for (const [index, y] of rows.entries()) glint(draw, y, since - index * GLINT.stagger)
+}
+
+// Whether a glint runs along one of the board's `rules` rules through `tick`.
+function is_glinting(layout: ThemeLayout, tick: number, rules: number): boolean {
+	const since = glint_since(tick)
+	const turns = Array.from({ length: rules }, (_, index) => since - index * GLINT.stagger)
+
+	return scan_band(layout, tick) === undefined && turns.some((t) => t >= 0 && t < GLINT.cross)
 }
 
 // The letter this cycle's glitch lands on: one of a data row's own, never under the panel.
@@ -107,6 +123,6 @@ function glitch(draw: ThemeDraw): void {
 	set_cell(grid, spot, [pick(ORDER.glitch, hash(cycle, GLITCH.glyph_salt)), bold(RGB.order)])
 }
 
-const run_board_theme_rk800_idle = { glitch, rule_glints, scan_band, scan_tint }
+const run_board_theme_rk800_idle = { glitch, is_glinting, rule_glints, scan_band, scan_tint }
 
 export { run_board_theme_rk800_idle }
