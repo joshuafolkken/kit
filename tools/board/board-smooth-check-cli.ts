@@ -199,6 +199,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 	})
 }
 
-const board_smooth_check_cli = { SCENES, run }
+const board_smooth_check_cli = { SCENES, picked, run }
 
 export { board_smooth_check_cli }

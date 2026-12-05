@@ -5,6 +5,7 @@ import { run_board_frame_fixture } from './run-board-frame-fixture'
 import type { FrameScreen } from './run-board-frame-loop'
 import type { MotionFrame, MotionRun } from './run-board-motion-check-fixture'
 import type { SpinPorts, Turning } from './run-board-spin-turn'
+import type { DrawTimer } from './run-board-state'
 import { run_board_theme_events } from './run-board-theme-events'
 import type { DemoKey } from './run-board-theme-host-sample'
 import { run_board_theme_layout } from './run-board-theme-layout'
@@ -33,10 +34,12 @@ interface Replay {
 	write_ms: number
 }
 
-// A replay spun for whole seconds, smoothness on or off.
+// A replay spun for whole seconds, smoothness on or off; `timer`, handed the fixture's clock, times the
+// frame loop's draws as `--timing` does (`josh board:bench --smooth`).
 interface Spin extends Replay {
 	seconds: number
 	is_smooth: boolean
+	timer?: ((now: () => number) => DrawTimer) | undefined
 }
 
 // What a spin wrote over its base, the board the terminal starts from: every write and when (on the
@@ -119,15 +122,16 @@ function frames_of(spun: Spun): Array<MotionFrame> {
 
 function ports_of(
 	spun: ReturnType<typeof recorded>,
-	value: ThemeValue,
+	spin: Spin,
 	run: ThemeRun,
 	size: TerminalSize,
 ): SpinPorts {
 	return {
 		...spun.ports,
 		size: () => size,
-		theme: value === '' ? undefined : value,
+		theme: spin.value === '' ? undefined : spin.value,
 		theme_run: run,
+		time_draw: spin.timer?.(spun.ports.now),
 	}
 }
 
@@ -155,7 +159,7 @@ async function spun_writes(spin: Spin): Promise<Spun> {
 	const screen: FrameScreen = { base: '', base_cells: cells, front: copy_of(cells) }
 
 	run.is_smooth = spin.is_smooth
-	spun.ports = ports_of(spun, spin.value, run, size)
+	spun.ports = ports_of(spun, spin, run, size)
 	await spin_seconds(turning, spun, screen, spin.seconds)
 
 	return { base: cells, writes: spun.writes, marks: spun.marks }
@@ -190,4 +194,4 @@ async function motion_run(replay: Omit<Replay, 'write_ms'>, write_ms: number): P
 const run_board_motion_fixture = { SCENES, START_MS, copy_of, motion_run, run_in, spun_writes }
 
 export { run_board_motion_fixture }
-export type { Scene, Spun }
+export type { Scene, Spin, Spun }
