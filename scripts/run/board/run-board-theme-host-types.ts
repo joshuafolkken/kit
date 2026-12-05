@@ -53,12 +53,15 @@ interface TimelineMessage {
 
 // What happens on the board, in ticks: the notices, the progress lines and the lanes added. `level` is
 // the board's real alert level (5 calm .. 1), given only while no demo, part or event plays: a theme
-// whose level indicator carries a level shows it in place of its own.
+// whose level indicator carries a level shows it in place of its own. `is_smooth` is the run's
+// smoothness, for a look shown only while it moves between ticks (a ROW's newest cells settling,
+// `run-board-theme-host-settle.ts`); off where it is not said.
 interface ThemeTimeline {
 	notice: Array<TimelineMessage>
 	progress: Array<TimelineMessage>
 	row: Array<TimelineMessage>
 	level?: number
+	is_smooth?: boolean
 }
 
 // A timeline with the ticks all its text takes to type.
