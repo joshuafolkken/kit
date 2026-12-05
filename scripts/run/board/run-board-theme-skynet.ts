@@ -7,6 +7,7 @@ import { run_board_theme_skynet_data, type SkynetDraw } from './run-board-theme-
 import { run_board_theme_skynet_hud } from './run-board-theme-skynet-hud'
 import { run_board_theme_skynet_listing } from './run-board-theme-skynet-listing'
 import { run_board_theme_skynet_threat } from './run-board-theme-skynet-threat'
+import { run_board_theme_skynet_vignette } from './run-board-theme-skynet-vignette'
 import { run_board_theme_skynet_vision } from './run-board-theme-skynet-vision'
 
 // The TERMINATOR theme (joshuafolkken/kit#8917), ported from the confirmed theme demo
@@ -26,7 +27,8 @@ const { idle_reticle, is_engaged, panel_hud, panel_listing, reticle_lane, target
 	run_board_theme_skynet_hud
 const { is_racing_on } = run_board_theme_skynet_listing
 const { after_next, threat_header, threat_screen } = run_board_theme_skynet_threat
-const { crosshair, vignette } = run_board_theme_skynet_vision
+const { crosshair } = run_board_theme_skynet_vision
+const { vignettes } = run_board_theme_skynet_vignette
 
 // ROW's screen holds 24 ticks after the lane types.
 const ROW_TAIL = 24
@@ -98,7 +100,7 @@ function theme(api: ThemeApi): ThemeModule {
 		spinner: '▖▘▝▗',
 		notes: theme_notes,
 		colors: theme_colors,
-		background: (x, y, tick, state) => vignette(api.layout, { y, x }, tick, state),
+		background: vignettes(api.layout),
 		opening: api.tube_on,
 		ending: api.tube_off,
 		draw: (grid, state, tick) => {

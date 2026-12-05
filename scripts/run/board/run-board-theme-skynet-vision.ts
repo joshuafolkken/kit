@@ -80,15 +80,19 @@ function crosshair(draw: SkynetDraw): void {
 	if (notice.age < CROSSHAIR.scramble_ticks) scramble(draw)
 }
 
-// How bright the vision is at `at`: darker toward the edges, the whole of it pulsing while a notice
-// types — the pulse on the continuous time, so it swells between ticks too.
-function vision_level(layout: ThemeLayout, at: Point, state: ThemeState): number {
-	const dx = Math.abs(at.x - layout.w / HALF) / (layout.w / HALF)
-	const dy = Math.abs(at.y - layout.h / HALF) / (layout.h / HALF)
-	const swing = VIGNETTE.pulse * Math.sin(state.time * VIGNETTE.pulse_pace)
-	const pulse = state.notice.is_typing ? 1 + swing : 1
+// How far a column or row lies from the screen's middle, as a share of half the screen, squared: the
+// place-only part of the vision's darkening.
+function squared_reach(at: number, size: number): number {
+	const reach = Math.abs(at - size / HALF) / (size / HALF)
 
-	return (1 - VIGNETTE.edge * Math.max(dx * dx, dy * dy)) * pulse
+	return reach * reach
+}
+
+// The whole vision's pulse while a notice types — on the continuous time, so it swells between ticks.
+function pulse_of(state: ThemeState): number {
+	const swing = VIGNETTE.pulse * Math.sin(state.time * VIGNETTE.pulse_pace)
+
+	return state.notice.is_typing ? 1 + swing : 1
 }
 
 // The bright band rolling down: its head row and the row behind it, a row every other tick.
@@ -101,13 +105,26 @@ function band_sweep(layout: ThemeLayout, y: number, tick: number): number {
 	return band === 1 ? VIGNETTE.band_tail : 0
 }
 
-// The red vision: darker toward the edges, scan lines, a flicker, a bright band rolling down — and
-// the whole of it pulsing while a notice types.
-function vignette(layout: ThemeLayout, at: Point, tick: number, state: ThemeState): string {
-	const level = vision_level(layout, at, state)
-	const flicker = hash(Math.floor(tick / HALF), at.y, VIGNETTE.flicker_salt) * VIGNETTE.flicker
-	const sweep = band_sweep(layout, at.y, tick)
-	const scan = at.y % HALF ? VIGNETTE.scan_line : 1
+// A row's share of the vision at one tick: its flicker, the rolling band, its scan line.
+interface VisionRow {
+	flicker: number
+	sweep: number
+	scan: number
+}
+
+function vision_row(layout: ThemeLayout, y: number, tick: number): VisionRow {
+	return {
+		flicker: hash(Math.floor(tick / HALF), y, VIGNETTE.flicker_salt) * VIGNETTE.flicker,
+		sweep: band_sweep(layout, y, tick),
+		scan: y % HALF ? VIGNETTE.scan_line : 1,
+	}
+}
+
+// One cell's colour from its row's share, its place's reach (the larger of the column's and the row's)
+// and the pulse: darker toward the edges, the whole of it pulsing.
+function shade(row: VisionRow, reach: number, pulse: number): string {
+	const { flicker, sweep, scan } = row
+	const level = (1 - VIGNETTE.edge * reach) * pulse
 	const red = Math.round((VIGNETTE.red * level + flicker) * scan + sweep)
 	const green = Math.round(VIGNETTE.green * level + sweep / VIGNETTE.band_share)
 	const blue = Math.round(VIGNETTE.blue * level + sweep / VIGNETTE.band_share)
@@ -115,6 +132,23 @@ function vignette(layout: ThemeLayout, at: Point, tick: number, state: ThemeStat
 	return `${String(Math.min(VIGNETTE.top, red))};${String(green)};${String(blue)}`
 }
 
-const run_board_theme_skynet_vision = { band_sweep, crosshair, crosshair_center, vignette }
+// The red vision: darker toward the edges, scan lines, a flicker, a bright band rolling down — and
+// the whole of it pulsing while a notice types.
+function vignette(layout: ThemeLayout, at: Point, tick: number, state: ThemeState): string {
+	const reach = Math.max(squared_reach(at.x, layout.w), squared_reach(at.y, layout.h))
+
+	return shade(vision_row(layout, at.y, tick), reach, pulse_of(state))
+}
+
+const run_board_theme_skynet_vision = {
+	band_sweep,
+	crosshair,
+	crosshair_center,
+	pulse_of,
+	shade,
+	squared_reach,
+	vignette,
+	vision_row,
+}
 
 export { run_board_theme_skynet_vision }
