@@ -33,6 +33,8 @@ const MAX_STYLE = 0xff_ff
 // The table starts afresh between frames past half its ids: the half left is far more than one frame
 // registers (a 200×50 frame has 10,000 cells; a smooth NOTICE registers a few thousand over seconds).
 const RENEW_AT = 0x80_00
+// An old id not yet given its new one, while the table starts afresh.
+const UNKNOWN_ID = -1
 const FIRST_GRAPHEME = 0x11_00_00
 const STYLE_KEY_JOIN = '\u{0}'
 const NO_STYLE: Style = { sgr: '', link: '' }
@@ -73,19 +75,29 @@ function style_of(id: number): Style {
 	return table.styles[id] ?? NO_STYLE
 }
 
-// `cells`, of the generation before, given the ids its styles have in the new table: the same look.
-function translated(cells: Cells, before: ReadonlyArray<Style>): void {
+// The new id of old id `id`, interned from its style in `before` the first time (`ids`, by old id).
+function new_id(id: number, before: ReadonlyArray<Style>, ids: Int32Array): number {
+	const known = ids[id] ?? UNKNOWN_ID
+
+	if (known !== UNKNOWN_ID) return known
+	const style = before[id] ?? NO_STYLE
+	const fresh = style_id(style.sgr, style.link)
+
+	ids[id] = fresh
+
+	return fresh
+}
+
+// `cells`, of the generation before, given in place the ids its styles have in the new table: the
+// same look, so the next frame's diff against it writes only what changed.
+function translated(cells: Cells, before: ReadonlyArray<Style>, ids: Int32Array): void {
 	if (cells.generation !== table.generation - 1) return
-	const ids = new Map<number, number>()
+	const { styles } = cells
 
-	cells.styles = cells.styles.map((id) => {
-		const style = before[id] ?? NO_STYLE
-		const known = ids.get(id) ?? style_id(style.sgr, style.link)
+	for (let index = 0; index < styles.length; index += 1) {
+		styles[index] = new_id(styles[index] ?? DEFAULT_STYLE, before, ids)
+	}
 
-		ids.set(id, known)
-
-		return known
-	})
 	cells.generation = table.generation
 }
 
@@ -95,10 +107,11 @@ function translated(cells: Cells, before: ReadonlyArray<Style>): void {
 function renew_styles(holders: ReadonlyArray<Cells | undefined>): void {
 	if (table.styles.length < RENEW_AT) return
 	const before = table.styles
+	const ids = new Int32Array(before.length).fill(UNKNOWN_ID)
 
 	reset_table()
 	table.generation += 1
-	for (const cells of holders) if (cells !== undefined) translated(cells, before)
+	for (const cells of holders) if (cells !== undefined) translated(cells, before, ids)
 }
 
 function style_generation(): number {
