@@ -78,6 +78,9 @@ function theme(api: ThemeApi): ThemeModule {
 			dive({ api, grid, s: state, tick })
 		},
 		playing: is_playing,
+		// The ring of text turns between ticks always; so do the dive's rectangles, the notice's ring
+		// growing and the header's bar.
+		moving: () => true,
 	}
 }
 
