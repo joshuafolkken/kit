@@ -61,12 +61,12 @@ function is_notice_moving(age: number): boolean {
 	return is_draining(age) || is_after_moving(since)
 }
 
-// A ROW's panel in the view: the objective's menu fades, rises and leaves; then a clue's card
-// types and the prompt's marker slides in.
+// A ROW's panel: out of the view, the idle panel's menu page fades; in it, the objective's menu
+// fades, rises and leaves, then a clue's card types and the prompt's marker slides in.
 function is_panel_moving(draw: ThemeDraw): boolean {
 	const { api, s } = draw
 
-	if (!is_view_shown(draw)) return false
+	if (!is_view_shown(draw)) return is_menu_fading(draw)
 	if (is_standing(draw)) return is_menu_moving(s)
 
 	return is_card_typing(s, api.layout) || is_prompt_sliding(s, api.layout)
