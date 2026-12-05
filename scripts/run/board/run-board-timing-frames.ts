@@ -36,7 +36,7 @@ function drawn<T>(ports: Pick<BoardPorts, 'time_draw'>, kind: DrawKind, draw: ()
 
 const COMPOSE_ROW = 'frame compose'
 const BYTES_ROW = 'frame bytes'
-const { CEILING_FPS, MS_PER_SECOND, lost_frames } = run_board_frame_pace
+const { CEILING_FPS, MIN_FRAME_MS, MS_PER_SECOND, lost_frames } = run_board_frame_pace
 // The window the live rate is read over.
 const WINDOW_MS = 1000
 // What the stat row says before a whole window was drawn.
@@ -53,6 +53,11 @@ interface LiveWindow {
 
 // The window frames are counted into and the last whole one as the stat row says it.
 const live: { window?: LiveWindow | undefined; text: string } = { text: NO_RATE }
+
+// The least time between two frames the screen can show: the ceiling's, or a browser display's frame
+// where that is longer (`display_frame`). A frame the display could never have shown is no lost frame,
+// and the most the board can draw is what the display shows.
+const screen = { frame_ms: MIN_FRAME_MS }
 
 // The frames being collected, from when a board under `--timing` takes its screen until its report.
 const collecting: { stats?: FrameStats | undefined } = {}
@@ -132,7 +137,8 @@ function span_text(window: LiveWindow): string {
 // frames its lateness cost, so one drawing only on change reads at the most unless it fell behind — then
 // the frames it drew a second, the frames its lateness cost on their own, and the frames' span.
 function rate_text(window: LiveWindow, elapsed_ms: number): string {
-	const fps = Math.max(0, CEILING_FPS - window.lost)
+	const most = Math.min(CEILING_FPS, Math.round(MS_PER_SECOND / screen.frame_ms))
+	const fps = Math.max(0, most - window.lost)
 	const per_second = Math.round((window.count * MS_PER_SECOND) / elapsed_ms)
 
 	return `${String(fps)} fps · ${String(per_second)} drawn · ${String(window.lost)} lost · ${span_text(window)}`
@@ -164,7 +170,14 @@ function spanned(at_ms: number, frame_ms: number): void {
 // cost count in the window the wake falls in, whether or not a frame is drawn on it — a stall past its
 // second's end draws none.
 function woken(woke_ms: number, late_ms: number): void {
-	window_at(woke_ms).lost += lost_frames(late_ms)
+	window_at(woke_ms).lost += lost_frames(late_ms, screen.frame_ms)
+}
+
+// joshuafolkken/kit#9182: a browser's display frame, measured by the page's sleep
+// (`run-board-web-clock.ts`); the live rate counts against it where it is longer than the ceiling's.
+// The terminal board never sets it.
+function display_frame(frame_ms: number): void {
+	screen.frame_ms = Math.max(MIN_FRAME_MS, frame_ms)
 }
 
 // The last whole window's frame rate and frame span, as demo mode's stat row says them; read at
@@ -180,11 +193,13 @@ function live_text(now_ms?: number): string {
 function reset_live(): void {
 	live.window = undefined
 	live.text = NO_RATE
+	screen.frame_ms = MIN_FRAME_MS
 }
 
 const run_board_timing_frames = {
 	BYTES_ROW,
 	COMPOSE_ROW,
+	display_frame,
 	drawn,
 	framed,
 	fresh,
