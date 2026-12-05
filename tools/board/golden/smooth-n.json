@@ -3,7 +3,7 @@
 	"runs": {
 		"wopr n": {
 			"off": "874d29a3de893fd3",
-			"on": "256b36b3a85a79d5"
+			"on": "11af882218cc66de"
 		},
 		"trace n": {
 			"off": "18fe1440f64dcc38",
@@ -27,11 +27,11 @@
 		},
 		"magi n": {
 			"off": "f7edbe8a9d9664e1",
-			"on": "d901e9c507583233"
+			"on": "684d74c94914727c"
 		},
 		"rk800 n": {
 			"off": "db6ed47de7b8ff1c",
-			"on": "f164b9d0a6b0012e"
+			"on": "fa173bb765d75a49"
 		},
 		"isac n": {
 			"off": "dd97aadced32a892",

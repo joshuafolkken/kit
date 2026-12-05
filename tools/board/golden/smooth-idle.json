@@ -3,7 +3,7 @@
 	"runs": {
 		"wopr idle": {
 			"off": "05c2e8f004057157",
-			"on": "ce4e8c2a821ac126"
+			"on": "7871a0cb18b1e88c"
 		},
 		"trace idle": {
 			"off": "fbcbafb1d40d97ab",
@@ -31,7 +31,7 @@
 		},
 		"rk800 idle": {
 			"off": "b53bba21b56526c9",
-			"on": "3e934de1e2dd6026"
+			"on": "a7288e46ec5c436e"
 		},
 		"isac idle": {
 			"off": "8bfe63586d0bcbf6",

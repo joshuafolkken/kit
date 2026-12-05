@@ -74,6 +74,37 @@ describe('run_board_theme_host_state.state_of against the demo host', () => {
 	})
 })
 
+// An event's own clock (`aged`): smoothness on, an event starts at its own moment, a fraction of a tick
+// in; its age, lapse, time and tick are read on its own ticks, and `start_tick` seeds its tables.
+function at(start: number, time: number): Channel {
+	const timeline = { notice: [], progress: [{ start, text: 'abc' }], row: [] }
+
+	return state_of(HOST.layout, timeline, time).progress
+}
+
+describe('run_board_theme_host_state.state_of — an event’s own clock', () => {
+	it('reads a fractional start on the event’s own ticks', () => {
+		expect(at(10.5, 12.25)).toMatchObject({
+			start: 10.5,
+			start_tick: 10,
+			age: 1,
+			lapse: 0.75,
+			time: 11.75,
+			tick: 11,
+		})
+	})
+
+	it('keeps the run’s time as it is for a whole start', () => {
+		expect(at(10, 12.25)).toMatchObject({
+			start_tick: 10,
+			age: 2,
+			lapse: 0.25,
+			time: 12.25,
+			tick: 12,
+		})
+	})
+})
+
 describe('run_board_theme_host_state timing', () => {
 	it('keeps the demo host’s timing constants', () => {
 		const host = run_board_theme_host_state

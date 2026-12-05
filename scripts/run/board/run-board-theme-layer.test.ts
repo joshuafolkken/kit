@@ -2,10 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_cells, type Cells } from './run-board-cells'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_frame_fixture } from './run-board-frame-fixture'
+import { run_board_frame_pace } from './run-board-frame-pace'
 import { run_board_live } from './run-board-live'
 import { run_board_panel_fixture } from './run-board-panel-fixture'
 import { run_board_preparing } from './run-board-preparing'
 import { run_board_theme_held } from './run-board-theme-held'
+import type { ThemeApi, ThemeModule } from './run-board-theme-host-types'
 import { run_board_theme_layer } from './run-board-theme-layer'
 import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
 import { run_board_theme_registry } from './run-board-theme-registry'
@@ -61,6 +63,52 @@ describe('run_board_theme_layer.theme_layer', () => {
 
 		expect(after_skip.chars).toEqual(after_steps.chars)
 		expect(after_skip.styles).toEqual(after_steps.styles)
+	})
+})
+
+function always(): boolean {
+	return true
+}
+
+// The stand-in theme, its effects moving between ticks all the time.
+function moving_theme(api: ThemeApi): ThemeModule {
+	return { ...run_board_theme_layer_fixture.TICKING(api), moving: always }
+}
+
+// A run of the moving theme, its ticks counted from `ORIGIN_MS`, smooth or not.
+function moving_run(is_smooth: boolean): ReturnType<typeof ticking_run> {
+	const run = ticking_run(ORIGIN_MS)
+
+	run.registry = () => moving_theme
+	run.is_smooth = is_smooth
+
+	return run
+}
+
+// The moment the layer of `run` asks its next frame for, after a frame drawn at the run's origin, under
+// the frame ceiling `fps`.
+function next_after_origin(run: ReturnType<typeof ticking_run>, fps: number): number {
+	const layer = theme_layer(run, VIEW)
+
+	run_board_frame_pace.set_max_fps(fps)
+	drawn_at(layer, ORIGIN_MS)
+
+	return layer.next_change_ms(ORIGIN_MS) - ORIGIN_MS
+}
+
+describe('run_board_theme_layer.theme_layer while an effect moves', () => {
+	afterEach(() => {
+		run_board_frame_pace.set_max_fps()
+	})
+
+	it('spaces the frames evenly into the tick by the ceiling: six at 125, three at 60', () => {
+		expect(next_after_origin(moving_run(true), 125)).toBeCloseTo(TICK_MS / 6)
+		expect(next_after_origin(moving_run(true), 60)).toBeCloseTo(TICK_MS / 3)
+	})
+
+	it('draws a frame a tick at 20, and with smoothness off at any ceiling', () => {
+		expect(next_after_origin(moving_run(true), 20)).toBe(TICK_MS)
+		expect(next_after_origin(moving_run(false), 125)).toBe(TICK_MS)
 	})
 })
 

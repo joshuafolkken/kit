@@ -3,7 +3,7 @@
 	"runs": {
 		"wopr r": {
 			"off": "632014b1a29cf1cd",
-			"on": "15364f624f08b708"
+			"on": "50e945fcece2018f"
 		},
 		"trace r": {
 			"off": "6a59aa1b4be932d3",
@@ -15,31 +15,31 @@
 		},
 		"codec r": {
 			"off": "4a3a797a6ac85d5c",
-			"on": "c309836d6e0f00fc"
+			"on": "e2c9f7efd909e880"
 		},
 		"nixie r": {
 			"off": "7a07cc7519299552",
-			"on": "c2b25c7e5a87bf13"
+			"on": "6c3fbbde2836bec7"
 		},
 		"skynet r": {
 			"off": "c3f04a1a00b1691a",
-			"on": "acbb7b917117a210"
+			"on": "9c4619ae37876125"
 		},
 		"magi r": {
 			"off": "cf5469e60ec2ebfb",
-			"on": "a9e201f547bdd9d6"
+			"on": "30e464fc402075a8"
 		},
 		"rk800 r": {
 			"off": "afbc339ba35e7c94",
-			"on": "e9907d429c766abd"
+			"on": "aab8d539115703e1"
 		},
 		"isac r": {
 			"off": "8783560503588dee",
-			"on": "20fd31b04e8579a7"
+			"on": "a839b92ee6e081a0"
 		},
 		"ghost r": {
 			"off": "2afb0eef7dcce081",
-			"on": "10454e26f6814bcd"
+			"on": "2f9931c3c452bc3b"
 		}
 	}
 }

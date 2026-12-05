@@ -3,7 +3,7 @@
 	"runs": {
 		"wopr opening": {
 			"off": "3250de429952ad5b",
-			"on": "e4747d1e06c0092c"
+			"on": "5b34a4d0aa632979"
 		},
 		"trace opening": {
 			"off": "cd1ed1709563da56",
@@ -31,7 +31,7 @@
 		},
 		"rk800 opening": {
 			"off": "83d940b39299af5f",
-			"on": "316a1caa0a0e280c"
+			"on": "53bcddea33a3a12f"
 		},
 		"isac opening": {
 			"off": "6efbfd463193633d",
