@@ -29,6 +29,11 @@ function is_playing(state: ThemeState): boolean {
 	return is_intruded(state) || is_linking(state) || is_diving(state)
 }
 
+// Whether anything moves every frame: the intrusion, or the dive.
+function is_moving(state: ThemeState): boolean {
+	return is_intruded(state) || is_diving(state)
+}
+
 // A breach while any block of the area is still scrambled.
 function is_breached(state: ThemeState): boolean {
 	return is_intruded(state) && scrambled_share(state) > 0
@@ -78,11 +83,11 @@ function theme(api: ThemeApi): ThemeModule {
 			dive({ api, grid, s: state, tick })
 		},
 		playing: is_playing,
-		// The notice's ring growing and its header's bar, and the dive's rectangles, move every frame;
-		// the panel's ring of text turns slowly, a letter to its next cell at its own moment, and is not
-		// drawn while the notice's ring takes the area.
-		moving: (state) => is_intruded(state) || is_diving(state),
-		next_change: (state) => (is_intruded(state) ? Infinity : ring_next(api.layout, state)),
+		// The notice's ring growing and its header's bar, and the dive's rectangles, move every frame, and
+		// the ring of text with them; else the panel's ring turns slowly, a letter to its next cell at its
+		// own moment.
+		moving: is_moving,
+		next_change: (state) => (is_moving(state) ? Infinity : ring_next(api.layout, state)),
 	}
 }
 
