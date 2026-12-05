@@ -228,7 +228,7 @@ const STATUS_LETTERS = RESULTS.word.length + 1 + RESULTS.rest.length
 
 // Whether the results' status line types through the tick `age` ticks into the ENDING.
 function is_status_typing(age: number): boolean {
-	const typed = (age - RESULTS.status_from) * RESULTS.pace
+	const typed = typed_at(age - RESULTS.status_from, RESULTS.pace)
 
 	return age >= RESULTS.status_from && typed < STATUS_LETTERS
 }

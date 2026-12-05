@@ -74,8 +74,8 @@ function plain_opening(name: string, layout: ThemeLayout): ThemePart {
 	return {
 		ticks: reveal_from + Math.ceil(layout.h / HALF) + PLAIN.tail,
 		note: 'no opening of its own yet: the name types, then the board comes in from the top',
-		draw: (grid, _tick, state) => {
-			plain_opening_draw(grid, layout, { title, reveal_from }, state.time)
+		draw: (grid, tick, state) => {
+			plain_opening_draw(grid, layout, { title, reveal_from }, tick + state.time - state.tick)
 		},
 	}
 }
