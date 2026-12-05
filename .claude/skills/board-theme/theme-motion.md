@@ -67,6 +67,8 @@ pace (the user's rules, 2026-12-05). Simplicity first: `CLAUDE.md` → "Communic
 - The one exception: with smoothness on, a background wash is not rounded to steps of 6 (commit
   6e58bd87e), so at a boundary its colour may differ from the off picture by up to 3 of 255. With
   smoothness off it stays byte-identical.
+- An unrounded wash that costs more than it shows → the theme rounds its own:
+  `run-board-theme-skynet-vignette.ts` (`stepped`).
 - A motion that begins right after another ends starts at the boundary where the earlier picture has
   closed, so its first tick has no jump (codec's and magi's endings).
 - A value stepped per tick (quarters, tenths) fades linearly toward the next boundary's step (flux's

@@ -1,10 +1,15 @@
+import { run_board_theme_host_frame } from './run-board-theme-host-frame'
 import type { ThemeLayout, ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_skynet_vision } from './run-board-theme-skynet-vision'
 
 // The TERMINATOR theme's red vision worked out once a frame (joshuafolkken/kit#8917): the host asks
 // for every cell's background each frame, yet a cell's colour depends on its place only through its
 // reach, so a row's cells sharing a reach share one colour, worked out once.
+// The vision rounds its own wash to the steps smoothness off draws, smoothness on too: unrounded, every
+// cell's colour changes every frame the red pulses — three times the bytes and ten times the styles
+// for a difference of at most 3 of 255. Smoothness off draws the same as before; the motion stays.
 
+const { stepped } = run_board_theme_host_frame
 const { pulse_of, shade, squared_reach, vignette, vision_row } = run_board_theme_skynet_vision
 
 // `vignette` at one cell, as the host's `background` reads it.
@@ -72,7 +77,8 @@ function shaded_row(table: VignetteTable, layout: ThemeLayout, y: number): Shade
 // The colour at a cell of row `y` whose reach has place `place`.
 function shade_at(table: VignetteTable, layout: ThemeLayout, y: number, place: number): string {
 	const { row, shades } = shaded_row(table, layout, y)
-	const kept = shades[place] ?? shade(row, table.reaches[place] ?? 0, table.pulse)
+	// `stepped` keeps one string per colour, so cells whose colours round alike share it.
+	const kept = shades[place] ?? stepped(shade(row, table.reaches[place] ?? 0, table.pulse))
 
 	shades[place] = kept
 
@@ -101,7 +107,9 @@ function vignettes(layout: ThemeLayout): Vignette {
 		const across = table.across[x]
 		const down = table.down[y]
 
-		if (across === undefined || down === undefined) return vignette(layout, { y, x }, tick, state)
+		if (across === undefined || down === undefined) {
+			return stepped(vignette(layout, { y, x }, tick, state))
+		}
 
 		return shade_at(table, layout, y, Math.max(across, down))
 	}
