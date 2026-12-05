@@ -3,7 +3,7 @@ import { run_board_cells } from './run-board-cells'
 
 // joshuafolkken/kit#8826: a screen as cells — characters and style ids in typed arrays.
 
-const { BLANK, DEFAULT_STYLE, UNSET, cells_of, char_id, char_text, copy, is_sized, put } =
+const { BLANK, DEFAULT_STYLE, UNSET, cells_of, char_id, char_text, copy, is_current, put } =
 	run_board_cells
 const { style_id, style_of } = run_board_cells
 const SIZE = { rows: 2, columns: 3 }
@@ -47,11 +47,11 @@ describe('run_board_cells.char_id', () => {
 	})
 })
 
-describe('run_board_cells.is_sized', () => {
+describe('run_board_cells.is_current', () => {
 	it('is true only for cells of the same size', () => {
-		expect(is_sized(cells_of(SIZE), SIZE)).toBe(true)
-		expect(is_sized(cells_of(SIZE), { rows: 2, columns: 4 })).toBe(false)
-		expect(is_sized(undefined, SIZE)).toBe(false)
+		expect(is_current(cells_of(SIZE), SIZE)).toBe(true)
+		expect(is_current(cells_of(SIZE), { rows: 2, columns: 4 })).toBe(false)
+		expect(is_current(undefined, SIZE)).toBe(false)
 	})
 })
 

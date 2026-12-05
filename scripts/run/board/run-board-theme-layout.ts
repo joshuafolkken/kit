@@ -136,7 +136,8 @@ function header_of(view: LayoutView, edge: number): Header {
 		notice: { ...spans.notice, end },
 		progress: { ...spans.progress, end },
 		head_left: { x: 0, w: column_x - 1 },
-		head_right: { x: pins_x, w: edge - pins_x },
+		// No rule on screen (a pane of four rows or fewer) leaves the edge at 0, left of the pins column.
+		head_right: { x: pins_x, w: Math.max(0, edge - pins_x) },
 		head_top: { x: column_x, w: end - column_x },
 	}
 }

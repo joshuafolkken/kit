@@ -56,7 +56,7 @@ interface FrameClock {
 	compose_ms: number
 }
 
-const { cells_of, is_sized, copy } = run_board_cells
+const { cells_of, is_current, copy, renew_styles } = run_board_cells
 const { MIN_FRAME_MS, lost_frames, paced } = run_board_frame_pace
 // joshuafolkken/kit#8917: a frame composed slower than one theme tick thins the next one's decor; it
 // matches the theme layers' step, so a frame slower than a refresh but within a tick freezes none of them.
@@ -83,9 +83,9 @@ function size_of(ports: Pick<BoardPorts, 'size'>): TerminalSize {
 }
 
 // The cells on the terminal for `size`: a cleared screen, and the bytes that clear it, where they are
-// unknown or another size.
+// unknown, another size, or of a style table started afresh more than once since.
 function front_of(screen: FrameScreen, size: TerminalSize): { front: Cells; prefix: string } {
-	if (is_sized(screen.front, size)) return { front: screen.front, prefix: '' }
+	if (is_current(screen.front, size)) return { front: screen.front, prefix: '' }
 	screen.front = cells_of(size)
 
 	return { front: screen.front, prefix: CLEAR }
@@ -104,6 +104,15 @@ function write_frame(ports: FramePorts, screen: FrameScreen, canvas: Cells): num
 	write(text)
 
 	return ENCODER.encode(text).length
+}
+
+// A blank canvas for a frame, the style table started afresh first where it is half taken: between
+// frames no grid being drawn holds an id, and the screen's front and base are re-encoded, so the frame
+// writes only what changed, as it would have.
+function canvas_of(ports: FramePorts, screen: FrameScreen): Cells {
+	renew_styles([screen.front, screen.base_cells])
+
+	return cells_of(size_of(ports))
 }
 
 function compose(
@@ -149,7 +158,7 @@ function frame(
 	const decor_ms = clock.is_thin ? (clock.decor_ms ?? at_ms) : at_ms
 	const frame_ms = spent(ports, () => {
 		run_board_timing_frames.drawn(ports, 'turn', () => {
-			const canvas = cells_of(size_of(ports))
+			const canvas = canvas_of(ports, screen)
 
 			clock.compose_ms = spent(ports, () => {
 				compose(frame_run.layers, canvas, at_ms, decor_ms)
@@ -290,9 +299,9 @@ async function run(frame_run: FrameRun, ports: FramePorts, screen: FrameScreen):
 	})
 }
 
-// The base's cells for `size`, painted once per redraw and size.
+// The base's cells for `size`, painted once per redraw, size and style table.
 function base_cells(screen: FrameScreen, size: TerminalSize): Cells {
-	if (is_sized(screen.base_cells, size)) return screen.base_cells
+	if (is_current(screen.base_cells, size)) return screen.base_cells
 	screen.base_cells = cells_of(size)
 	run_board_cells_ansi.paint(screen.base_cells, screen.base)
 
