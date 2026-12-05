@@ -72,7 +72,7 @@ function settle_progress(frame: Settle, colors: ThemeColors): void {
 	const cooled = since_of(state.progress)
 
 	if (cooled === undefined) return
-	const since = cooled + state.time - state.tick
+	const since = cooled + state.progress.lapse
 	const { y, x, end } = state.progress.span
 
 	for (let at = Math.max(0, x - ICON_LEAD); at < end; at++) {

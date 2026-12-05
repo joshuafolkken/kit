@@ -30,9 +30,12 @@ function is_rippling(state: ThemeState): boolean {
 }
 
 // Where the band's left edge is at the moment `state` is drawn: on from its whole-tick place by the
-// share of the tick gone by, so it crosses between ticks and lands on the old place on each.
+// share of the latest place's own tick gone by, so it crosses between ticks and lands on the old place
+// on each.
 function ripple_at(state: ThemeState): number {
-	return (state.since + state.time - state.tick) * RIPPLE.speed
+	const lapse = state.latest === undefined ? state.time - state.tick : state[state.latest].lapse
+
+	return (state.since + lapse) * RIPPLE.speed
 }
 
 // Whether the band still crosses a board `width` columns wide: the band from the left edge leaves last,

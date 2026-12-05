@@ -24,13 +24,13 @@ function is_alert(state: ThemeState): boolean {
 	return active(state.notice, ALERT.play)
 }
 
-// How many pulses have run `time` ticks in: slowly at first, rushing into the peak, steadily after it —
-// on the continuous time, so each ring runs out a cell at a time.
+// How many pulses have run at `state`, `time` being its own: slowly at first, rushing into the peak,
+// steadily after it — on the continuous time, so each ring runs out a cell at a time.
 function pulse_phase(state: ThemeState, time: number): number {
 	const { notice } = state
 	const age = Math.min(time - notice.start, PEAK_TICKS)
 	const rush = (age / PEAK_TICKS) ** PAIR * ALERT.rush
-	const after = notice.is_typing ? 0 : (notice.cooled + time - state.tick) / ALERT.after
+	const after = notice.is_typing ? 0 : (notice.cooled + notice.lapse) / ALERT.after
 
 	return age / ALERT.slow + rush + after
 }
@@ -100,7 +100,7 @@ function red_flip(draw: ThemeDraw): void {
 	const { notice } = s
 
 	if (notice.is_typing || !is_alert(s)) return
-	const cooled = notice.cooled + s.time - s.tick
+	const cooled = notice.cooled + notice.lapse
 	const drain = share_of(cooled, ALERT.drain_from, ALERT.drain_ticks) * api.layout.w
 
 	restyle(
