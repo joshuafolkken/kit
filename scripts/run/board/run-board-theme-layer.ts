@@ -147,7 +147,8 @@ function frame_at(
 	}
 
 	const time = time_at(run, at_ms)
-	const frame = drawn(built.module, built.api, leveled(run, time), time)
+	const timeline = { ...leveled(run, time), is_smooth: run.is_smooth }
+	const frame = drawn(built.module, built.api, timeline, time)
 
 	return { frame, zero_ms: run.origin_ms ?? at_ms }
 }

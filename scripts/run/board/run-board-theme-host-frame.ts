@@ -30,7 +30,7 @@ const { BOLD, DIM, ESC, bg, cell_at, code_points, fg, in_capitals, put, row_of, 
 	run_board_theme_host_grid
 const { TICK_MS, next_letter, state_of, step_after, step_of } = run_board_theme_host_state
 const { plain_ending, plain_opening } = run_board_theme_host_parts
-const { is_settling, settle_progress } = run_board_theme_host_settle
+const { is_settling, is_tail_typed, settle_typed, tail_of } = run_board_theme_host_settle
 const { kept } = run_board_theme_style_memo
 const { is_glowing } = run_board_theme_host_flash
 const { glowed } = run_board_theme_host_glow
@@ -61,9 +61,8 @@ const BOARD_NAMES: ReadonlyMap<string, string> = new Map([
 	['WARGAMES', 'josh-wopr'],
 ])
 const NAME_AT = { y: 0, x: 2, w: 14 }
-// The progress line's icon sits three cells before its words; a typed lane's newest three cells glow.
+// The progress line's icon sits three cells before its words.
 const ICON_BACK = 3
-const TYPE_TAIL = 3
 // With smoothness off a wash's color is rounded to steps of six in each channel, so adjacent cells share
 // it more often; with it on, drawn as the theme gave it, so a slow change moves one level at a time.
 const WASH_STEP = 6
@@ -86,15 +85,16 @@ function lay_text(grid: Grid, typed: Channel, role: string): void {
 	if (typed.icon) put(grid, { y, x: x - ICON_BACK }, `${typed.icon} `, role)
 }
 
-function type_row(row: Array<Cell>, x: number, shown: number): void {
-	for (let at = Math.max(x, shown - TYPE_TAIL); at < shown; at++) {
-		row[at] = [row[at]?.[0] ?? ' ', 'type']
-	}
+// The lane's newest cells in the typing color, and the cursor after them while it types.
+function type_row(row: Array<Cell>, typed: Channel): void {
+	const { from, to } = tail_of(typed)
 
-	row[shown] = ['█', 'type']
+	for (let at = from; at < to; at++) row[at] = [row[at]?.[0] ?? ' ', 'type']
+	if (typed.is_typing) row[to] = ['█', 'type']
 }
 
-// A lane added: the frame's own row shows as far as it has typed, its newest cells in the typing color.
+// A lane added: the frame's own row shows as far as it has typed, its newest cells in the typing color
+// while it types and while they settle back (`run-board-theme-host-settle.ts`).
 function lay_row(grid: Grid, layout: ThemeLayout, state: ThemeState): void {
 	const row = grid[layout.row.y]
 
@@ -102,7 +102,7 @@ function lay_row(grid: Grid, layout: ThemeLayout, state: ThemeState): void {
 	const shown = layout.row.x + state.row.length
 
 	for (let at = shown; at < layout.w; at++) row[at] = [' ', 'body']
-	if (state.row.is_typing) type_row(row, layout.row.x, shown)
+	if (is_tail_typed(state)) type_row(row, state.row)
 }
 
 function grid_of(api: ThemeApi, state: ThemeState): Grid {
@@ -308,10 +308,10 @@ function glow_over(grid: Grid, theme: ThemeModule, state: ThemeState): void {
 	})
 }
 
-// What the host lays over a theme's drawing: the progress line settling, the colons blinking, a flash's
-// afterglow finished.
+// What the host lays over a theme's drawing: the progress line and a ROW's newest cells settling, the
+// colons blinking, a flash's afterglow finished.
 function laid_over(grid: Grid, api: ThemeApi, theme: ThemeModule, state: ThemeState): void {
-	settle_progress({ grid, api, state }, theme.colors)
+	settle_typed({ grid, api, state }, theme.colors)
 	blink_colons(grid, api.layout, theme, state.tick)
 	if (is_glowing(state)) glow_over(grid, theme, state)
 }
