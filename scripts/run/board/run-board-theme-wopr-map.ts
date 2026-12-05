@@ -154,20 +154,36 @@ function is_landing(wars: ReadonlyArray<War>, cooled: number): boolean {
 	return now?.tracks.some((track) => is_blob_growing(track, cooled - now.start)) ?? false
 }
 
-// Whether a track's line or its blob grows between this tick and the next, as `ThemeModule.moving`.
-function trails_moving(wopr: Wopr, state: ThemeState): boolean {
+// A blob over the screen's radius `age` ticks (with their fraction) after its bloom.
+function screen_radius(age: number): number {
+	return Math.min(SCREEN_BLOB.most, (age + 1) / SCREEN_BLOB.ticks)
+}
+
+// Whether a blob over the screen of the war on at `cooled` grows before the next tick.
+function is_blooming(wars: ReadonlyArray<War>, cooled: number): boolean {
+	const now = war_at(wars, cooled)
+	const ages = now?.blobs.map((blob) => cooled - now.start - blob.from) ?? []
+
+	return ages.some((age) => age >= 0 && screen_radius(age) < SCREEN_BLOB.most)
+}
+
+// Whether a track's line, its blob or a blob over the screen grows between this tick and the next, as
+// `ThemeModule.moving`.
+function war_moving(wopr: Wopr, state: ThemeState): boolean {
 	const { cooled, is_typing } = state.notice
 
 	if (is_typing || !is_notice(state)) return false
+	const { wars } = wopr
 
-	return is_flying(wopr.wars, cooled) || is_landing(wopr.wars, cooled)
+	return is_flying(wars, cooled) || is_landing(wars, cooled) || is_blooming(wars, cooled)
 }
 
-// One blob over the screen, `age` ticks after its bloom (none before it).
-function screen_blob(grid: Grid, blob: Point, age: number, paint: Paint): void {
-	const radius = Math.min(SCREEN_BLOB.most, (age + 1) / SCREEN_BLOB.ticks)
+// One blob over the screen, `age` ticks after its bloom (none before it), growing between ticks to its
+// stepped radius on each.
+function screen_blob(grid: Grid, blob: Point, at: Aged, paint: Paint): void {
+	const radius = screen_radius(at.age + at.lapse)
 
-	if (age >= 0) draw_blob(grid, { y: blob.y, x: blob.x, radius }, paint)
+	if (at.age >= 0) draw_blob(grid, { y: blob.y, x: blob.x, radius }, paint)
 }
 
 // The blobs over the rest of the screen, from each war's middle on.
@@ -177,8 +193,11 @@ function screen_blobs(wopr: Wopr, grid: Grid, state: ThemeState): void {
 
 	if (!now) return
 	const paint = { ink: INK.blob_out, may: (y: number, x: number): boolean => on_screen(wopr, y, x) }
+	const lapse = state.time - state.tick
 
-	for (const blob of now.blobs) screen_blob(grid, blob, cooled - now.start - blob.from, paint)
+	for (const blob of now.blobs) {
+		screen_blob(grid, blob, { age: cooled - now.start - blob.from, lapse }, paint)
+	}
 }
 
 // A war rule's character at `x`: the rule's lead as the base has it (the demo's `--`, a live rule's fold
@@ -278,7 +297,7 @@ const run_board_theme_wopr_map = {
 	screen_blobs,
 	slope_glyph,
 	split,
-	trails_moving,
+	war_moving,
 }
 
 export { run_board_theme_wopr_map }

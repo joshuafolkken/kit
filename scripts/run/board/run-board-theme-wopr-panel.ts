@@ -1,4 +1,5 @@
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { Grid } from './run-board-theme-host-types'
 import { run_board_theme_wopr_data } from './run-board-theme-wopr-data'
 import { run_board_theme_wopr_led, type LookAt } from './run-board-theme-wopr-led'
@@ -9,6 +10,7 @@ import { run_board_theme_wopr_place, type Wopr } from './run-board-theme-wopr-pl
 
 const { put, repeated, restyle, rows_to } = run_board_theme_host_grid
 const { GAMES, INK, MARKS, TALLY } = run_board_theme_wopr_data
+const { TICK_MS, step_after, step_of } = run_board_theme_host_state
 const { led } = run_board_theme_wopr_led
 const { BOARD_W, CELLS_ACROSS, CELL_W } = run_board_theme_wopr_place
 
@@ -39,8 +41,6 @@ const SIDES = 2
 const MOVES = 9
 const FLASH_TICKS = 2
 const GONE_TICKS = 2
-// Rounding room for a pace under one tick, which puts several marks down in the same tick.
-const EPSILON = 1e-9
 // The tally from the area's third row: games played, WINNER: NONE.
 const TALLY_ROW = 2
 const PLAYED_WIDTH = 3
@@ -99,15 +99,19 @@ function phase_of(into: number, filled: number): Phase {
 	return into < filled + FLASH_TICKS ? 'flash' : 'gone'
 }
 
+// The marks down `into` ticks (with their fraction) into a game: one at a time, each on its own
+// moment, so on each tick as many as `into / pace` gives.
 function play_of(game: number, into: number, pace: number): Play {
-	const marks = Math.min(MOVES, Math.floor(into / pace + EPSILON) + 1)
+	const marks = Math.min(MOVES, step_of(into, pace * TICK_MS) + 1)
 	const phase = phase_of(into, Math.ceil(MOVES * pace))
 
 	return { game, moves: GAMES[game % GAMES.length] ?? '', marks, phase }
 }
 
-// The game playing `t` ticks in, each game's moves `pace_of(game)` ticks apart.
-function game_at(t: number, pace_of: (game: number) => number): Play {
+type PaceOf = (game: number) => number
+
+// The game on `t` ticks in, each game's moves `pace_of(game)` ticks apart, and the tick it started.
+function game_on(t: number, pace_of: PaceOf): { game: number; start: number } {
 	let start = 0
 	let game = 0
 
@@ -116,7 +120,25 @@ function game_at(t: number, pace_of: (game: number) => number): Play {
 		game += 1
 	}
 
+	return { game, start }
+}
+
+// The game playing `t` ticks in.
+function game_at(t: number, pace_of: PaceOf): Play {
+	const { game, start } = game_on(t, pace_of)
+
 	return play_of(game, t - start, pace_of(game))
+}
+
+// When, in ticks as `t`, the game playing at `t` next puts a mark down: a pace under a tick puts its
+// marks down one at a time across the tick (`ThemeModule.next_change`); Infinity once the board is full.
+function next_mark(t: number, pace_of: PaceOf): number {
+	const { game, start } = game_on(t, pace_of)
+	const pace = pace_of(game)
+
+	if (t - start >= Math.ceil(MOVES * pace)) return Infinity
+
+	return start + step_after(t - start, pace * TICK_MS)
 }
 
 function cell_rows(wopr: Wopr): Array<number> {
@@ -216,7 +238,7 @@ function panel(wopr: Wopr, grid: Grid, view: PanelView): void {
 	tic_tac_toe(wopr, area, view.play)
 }
 
-const run_board_theme_wopr_panel = { game_at, panel }
+const run_board_theme_wopr_panel = { game_at, next_mark, panel }
 
 export { run_board_theme_wopr_panel }
 export type { PanelView, Play }

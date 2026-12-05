@@ -35,8 +35,9 @@ const {
 	progress_strip,
 	rest_roles,
 } = run_board_theme_wopr_idle
-const { screen_blobs, trails_moving } = run_board_theme_wopr_map
-const { darken, flash, notice_event } = run_board_theme_wopr_notice
+const { screen_blobs, war_moving } = run_board_theme_wopr_map
+const { beacon_moving, closing_next, darken, flash, marks_next, notice_event } =
+	run_board_theme_wopr_notice
 const { ending_of, opening_of } = run_board_theme_wopr_parts
 const { is_notice, is_progress, is_row } = run_board_theme_wopr_phase
 const { wopr_of } = run_board_theme_wopr_place
@@ -59,7 +60,7 @@ const NOTES = {
 function notice_layers(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): void {
 	screen_blobs(wopr, grid, state)
 	darken(grid, state)
-	beacon_light(wopr, grid, state, tick)
+	beacon_light(wopr, grid, state)
 	notice_trace(grid, state, RED)
 	start_flash(grid, state, tick, INK.red_on)
 	flash(wopr, grid, state)
@@ -86,7 +87,7 @@ function draw(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): void {
 
 	if (event === undefined) draw_lamps(wopr, grid, state)
 	draw_codes(wopr, grid, state, tick)
-	if (event === 'r') scan_over_codes(wopr, grid, state, tick)
+	if (event === 'r') scan_over_codes(wopr, grid, state)
 	draw_defcon(wopr, grid, state, tick)
 	progress_strip(wopr, grid, state, tick)
 	if (is_notice(state)) notice_layers(wopr, grid, state, tick)
@@ -111,10 +112,12 @@ function theme(api: ThemeApi): ThemeModule {
 		},
 		// The phases the drawings read (`run-board-theme-wopr-phase.ts`).
 		playing: (state) => is_notice(state) || is_row(state) || is_progress(state),
-		// The war's missile trails grow between ticks (`run-board-theme-wopr-map.ts` → `war_track`).
-		moving: (state) => trails_moving(wopr, state),
-		// The lamps step on their own period (`run-board-theme-wopr-idle.ts` → `lamps_next`).
-		next_change: lamps_next,
+		// Between ticks: the war's trails and blobs grow (`run-board-theme-wopr-map.ts`), the beacon's
+		// lobe and its pink light turn (`-alarm.ts`), ROW's scan column crosses (`-row.ts`).
+		moving: (state) => war_moving(wopr, state) || beacon_moving(state) || is_row(state),
+		// On periods of their own: the lamps' steps (`-idle.ts`), the build's game marks and the
+		// closing's letters, each one at a time across its tick (`-notice.ts`).
+		next_change: (state) => Math.min(lamps_next(state), marks_next(state), closing_next(state)),
 		opening: opening_of(wopr),
 		ending: ending_of(wopr),
 	}

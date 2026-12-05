@@ -34,8 +34,8 @@ const BEACON_ROW = 0
 const WASHED = '48;2;'
 
 // How far through its turn the beacon is, 0 to 1; the alarm's start begins a turn.
-function turn_share(alarm_age: number): number {
-	const into = ((alarm_age % ALARM.turn) + ALARM.turn) % ALARM.turn
+function turn_share(age: number): number {
+	const into = ((age % ALARM.turn) + ALARM.turn) % ALARM.turn
 
 	return into / ALARM.turn
 }
@@ -47,11 +47,17 @@ function lobe_ink(distance: number): string {
 	return BEACON.at(shade) ?? ''
 }
 
+// The alarm's age at the moment `state.time`, in ticks with their fraction: the beacon and its light
+// move between ticks, at their stepped places on each.
+function alarm_age(state: ThemeState): number {
+	return notice_age(state, state.time) - ALARM.from
+}
+
 // The beacon along the header's first row, over the machine's gauges: a lamp a cell, the lit lobe
 // running left to right once a turn and coming round again.
-function beacon_bar(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): void {
+function beacon_bar(wopr: Wopr, grid: Grid, state: ThemeState): void {
 	const { x, w } = wopr.api.layout.head_top
-	const centre = turn_share(notice_age(state, tick) - ALARM.from) * w
+	const centre = turn_share(alarm_age(state)) * w
 
 	for (let at = 0; at < w; at++) {
 		const apart = Math.abs(at - centre)
@@ -63,11 +69,11 @@ function beacon_bar(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): vo
 
 // The pink light crossing the screen with the beacon's first turns: what is drawn under the band turns
 // pink, a cell with a ground of its own left alone.
-function beacon_light(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): void {
-	const alarm_age = notice_age(state, tick) - ALARM.from
+function beacon_light(wopr: Wopr, grid: Grid, state: ThemeState): void {
+	const age = alarm_age(state)
 
-	if (alarm_age < 0 || alarm_age >= ALARM.crossings * ALARM.turn) return
-	const head = Math.floor(turn_share(alarm_age) * (wopr.api.layout.w + BAND))
+	if (age < 0 || age >= ALARM.crossings * ALARM.turn) return
+	const head = Math.floor(turn_share(age) * (wopr.api.layout.w + BAND))
 
 	restyle(
 		grid,

@@ -13,7 +13,7 @@ import { run_board_theme_wopr_reveal } from './run-board-theme-wopr-reveal'
 
 const { put, repeated, rows_to, set_cell } = run_board_theme_host_grid
 const { hash } = run_board_theme_host_hash
-const { TICK_MS, ms_of } = run_board_theme_host_state
+const { TICK_MS, ms_of, step_after, step_of } = run_board_theme_host_state
 const { INTRO, LAST_WORDS, SHADES } = run_board_theme_wopr_data
 const { out_ink, paint_lamps, sweep_at } = run_board_theme_wopr_idle
 const { next_block_ms, row_ends, written_to } = run_board_theme_wopr_reveal
@@ -133,14 +133,31 @@ function lamps_out(wopr: Wopr, grid: Grid, tick: number): void {
 	sweep_at(wopr, grid, tick < LAMPS_OUT ? 0 : undefined)
 }
 
-// The board's rows leave from the bottom up, all of them over a second; the rows past the last
-// with text are gone from the start.
-function rows_leave(wopr: Wopr, grid: Grid, tick: number): void {
+// The rows leaving count their time from the tick before ROWS_FROM: none gone there, all a second on.
+const ROWS_ZERO = ROWS_FROM - 1
+
+// A row leaving's period in ms: a second shared between the rows with text.
+function row_ms(wopr: Wopr): number {
+	return (ROWS_TICKS * TICK_MS) / (wopr.last_row + 1)
+}
+
+// The board's rows leave from the bottom up, all of them over a second, one at a time, each on its own
+// moment — on each tick as many as before; the rows past the last with text are gone from the start.
+function rows_leave(wopr: Wopr, grid: Grid, time: number): void {
 	const { last_row } = wopr
-	const gone = Math.floor(((tick - ROWS_FROM + 1) * (last_row + 1)) / ROWS_TICKS)
-	const from = tick >= ROWS_FROM ? Math.max(0, last_row + 1 - gone) : last_row + 1
+	const gone = time > ROWS_ZERO ? step_of(time - ROWS_ZERO, row_ms(wopr)) : 0
+	const from = Math.max(0, last_row + 1 - gone)
 
 	for (let y = from; y < wopr.api.layout.h; y++) wopr.api.blank_row(grid, y)
+}
+
+// When the next row leaves, as `ThemePart.next_change`: Infinity outside their second.
+function rows_next(wopr: Wopr, time: number): number {
+	const since = time - ROWS_ZERO
+
+	if (since < 0 || since >= ROWS_TICKS) return Infinity
+
+	return ROWS_ZERO + step_after(since, row_ms(wopr))
 }
 
 // WOPR's last line at the top left, where the opening typed, its block blinking while it holds.
@@ -167,7 +184,7 @@ function ending_of(wopr: Wopr): ThemePart {
 		ticks: WORDS_FROM + LAST_WORDS.length + WORDS_HOLD + EMPTY_TICKS,
 		typing: { spans: [WORDS_TYPED], typed_ms: WORDS_TYPED.to_ms },
 		note: 'the lamps go out, the board leaves from the bottom up, and WOPR types HOW ABOUT A NICE GAME OF CHESS?',
-		draw: (grid, tick) => {
+		draw: (grid, tick, state) => {
 			if (tick >= WORDS_FROM) {
 				last_words(wopr, grid, tick)
 
@@ -175,8 +192,9 @@ function ending_of(wopr: Wopr): ThemePart {
 			}
 
 			lamps_out(wopr, grid, tick)
-			rows_leave(wopr, grid, tick)
+			rows_leave(wopr, grid, state.time)
 		},
+		next_change: (state) => rows_next(wopr, state.time),
 	}
 }
 
