@@ -111,7 +111,12 @@ function objective(draw: ThemeDraw, since: number): void {
 	objective_lines(pane, shown)
 }
 
-// NOTICE `since` ticks after its peak.
+// Whether the shards drift and thin out through the tick `since` ticks after the peak.
+function is_falling(since: number): boolean {
+	return since >= SHARDS.spark && since < SHARDS.ticks
+}
+
+// NOTICE `since` ticks after its peak; the shards drift and thin out on every frame.
 function after(draw: ThemeDraw, since: number): void {
 	if (since < SHARDS.spark) {
 		spark(draw)
@@ -121,10 +126,15 @@ function after(draw: ThemeDraw, since: number): void {
 
 	color_return(draw, since)
 	objective_ground(draw, since)
-	if (since < SHARDS.ticks) shards(draw, since)
+	if (since < SHARDS.ticks) shards(draw, since + lapse(draw.s))
 	objective(draw, since)
 }
 
-const run_board_theme_rk800_after = { after, is_objective_typing, is_returning }
+const run_board_theme_rk800_after = {
+	after,
+	is_falling,
+	is_objective_typing,
+	is_returning,
+}
 
 export { run_board_theme_rk800_after }

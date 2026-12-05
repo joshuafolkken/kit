@@ -186,13 +186,12 @@ function time_at(run: ThemeRun, at_ms: number): number {
 	return ticks_since(run, origin_of(run, at_ms), at_ms)
 }
 
-// The first boundary of the run's ticks after `now_ms` — or of another period counted from the same
-// origin, `period_ms` long, as the spinner's step.
-function next_tick_ms(run: ThemeRun, now_ms: number, period_ms = TICK_MS): number {
+// The first boundary of the run's ticks after `now_ms`.
+function next_tick_ms(run: ThemeRun, now_ms: number): number {
 	const origin = origin_of(run, now_ms)
-	const periods = Math.floor(Math.max(0, now_ms - origin) / period_ms)
+	const ticks = Math.floor(Math.max(0, now_ms - origin) / TICK_MS)
 
-	return origin + (periods + 1) * period_ms
+	return origin + (ticks + 1) * TICK_MS
 }
 
 function lasts_of(run: ThemeRun): Lasts {

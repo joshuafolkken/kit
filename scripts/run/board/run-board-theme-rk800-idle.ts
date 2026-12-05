@@ -30,20 +30,27 @@ const GLINT = { first: 15, second: 80, cross: 30, stagger: 3, w: 6, glow: 0.45 }
 const GLITCH = { at: 45, ticks: 3, row_salt: 93, cell_salt: 94, glyph_salt: 95 }
 const LETTER = /^[A-Za-z]$/u
 
-// The row the scan band's middle is on at `tick`; none while it is not passing.
-function scan_band(layout: ThemeLayout, tick: number): number | undefined {
-	const phase = (tick % SCAN.every) - (SCAN.every - SCAN.ticks)
+// The row the scan band's middle is on at `time` (a tick, or the moment with its fraction); none
+// while it is not passing.
+function scan_band(layout: ThemeLayout, time: number): number | undefined {
+	const phase = (time % SCAN.every) - (SCAN.every - SCAN.ticks)
 
 	if (phase < 0) return undefined
 
 	return (phase / SCAN.ticks) * (layout.h + SCAN.reach) - SCAN.reach
 }
 
-// How much of the scan band lies on row `y`: full on its middle row, falling off over its reach.
-function scan_tint(layout: ThemeLayout, y: number, tick: number): number {
-	const band = scan_band(layout, tick)
+// How much of the scan band lies on row `y` at `time`: full on its middle row, falling off over its
+// reach. The band runs down on every frame.
+function scan_tint(layout: ThemeLayout, y: number, time: number): number {
+	const band = scan_band(layout, time)
 
 	return band === undefined ? 0 : Math.max(0, 1 - Math.abs(y - band) / SCAN.reach)
+}
+
+// Whether the scan band passes through the tick `tick`.
+function is_scanning(layout: ThemeLayout, tick: number): boolean {
+	return scan_band(layout, tick) !== undefined
 }
 
 // A glint's style `back` cells behind its head: brightest at the head, fading to the rule's color.
@@ -123,6 +130,13 @@ function glitch(draw: ThemeDraw): void {
 	set_cell(grid, spot, [pick(ORDER.glitch, hash(cycle, GLITCH.glyph_salt)), bold(RGB.order)])
 }
 
-const run_board_theme_rk800_idle = { glitch, is_glinting, rule_glints, scan_band, scan_tint }
+const run_board_theme_rk800_idle = {
+	glitch,
+	is_glinting,
+	is_scanning,
+	rule_glints,
+	scan_band,
+	scan_tint,
+}
 
 export { run_board_theme_rk800_idle }

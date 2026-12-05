@@ -25,8 +25,16 @@ import { run_board_theme_wopr_row } from './run-board-theme-wopr-row'
 const { notice_trace, start_flash } = run_board_theme_host_flash
 const { beacon_light } = run_board_theme_wopr_alarm
 const { COLORS, GROUND, INK, RED } = run_board_theme_wopr_data
-const { crack_row, draw_codes, draw_defcon, draw_lamps, draw_sweep, progress_strip, rest_roles } =
-	run_board_theme_wopr_idle
+const {
+	crack_row,
+	draw_codes,
+	draw_defcon,
+	draw_lamps,
+	draw_sweep,
+	lamps_next,
+	progress_strip,
+	rest_roles,
+} = run_board_theme_wopr_idle
 const { screen_blobs, trails_moving } = run_board_theme_wopr_map
 const { darken, flash, notice_event } = run_board_theme_wopr_notice
 const { ending_of, opening_of } = run_board_theme_wopr_parts
@@ -76,7 +84,7 @@ function draw(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): void {
 	draw_sweep(wopr, grid, tick)
 	const event = event_drawn(wopr, grid, state, tick)
 
-	if (event === undefined) draw_lamps(wopr, grid, state, tick)
+	if (event === undefined) draw_lamps(wopr, grid, state)
 	draw_codes(wopr, grid, state, tick)
 	if (event === 'r') scan_over_codes(wopr, grid, state, tick)
 	draw_defcon(wopr, grid, state, tick)
@@ -105,6 +113,8 @@ function theme(api: ThemeApi): ThemeModule {
 		playing: (state) => is_notice(state) || is_row(state) || is_progress(state),
 		// The war's missile trails grow between ticks (`run-board-theme-wopr-map.ts` → `war_track`).
 		moving: (state) => trails_moving(wopr, state),
+		// The lamps step on their own period (`run-board-theme-wopr-idle.ts` → `lamps_next`).
+		next_change: lamps_next,
 		opening: opening_of(wopr),
 		ending: ending_of(wopr),
 	}
