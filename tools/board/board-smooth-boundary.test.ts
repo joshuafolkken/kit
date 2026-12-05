@@ -38,7 +38,7 @@ describe('board_smooth_boundary.boundaries', () => {
 		const base = base_of()
 		const on = { base, writes: [{ at_ms: 60, raw: HOME_A }] }
 		const off = { base, writes: [{ at_ms: 50, raw: HOME_A }] }
-		const [found, ...rest] = boundaries(on, off, 1)
+		const [found, ...rest] = boundaries(on, off, 1, true)
 
 		expect(rest).toStrictEqual([])
 		expect(found?.at_ms).toBe(50)
@@ -53,5 +53,15 @@ describe('board_smooth_boundary.boundaries', () => {
 		const off = { base, writes: [] }
 
 		expect(boundaries(on, off, 1)).toStrictEqual([])
+	})
+})
+
+describe('board_smooth_boundary.boundaries — its cells', () => {
+	it('lists a boundary without its cells unless asked, so a run holds none it does not show', () => {
+		const base = base_of()
+		const on = { base, writes: [{ at_ms: 60, raw: HOME_A }] }
+		const off = { base, writes: [{ at_ms: 50, raw: HOME_A }] }
+
+		expect(boundaries(on, off, 1)).toStrictEqual([{ at_ms: 50, cells: [] }])
 	})
 })

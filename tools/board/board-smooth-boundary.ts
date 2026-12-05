@@ -67,17 +67,42 @@ function differing(on: Cells, off: Cells): Array<CellDiff> {
 	return indices.map((index) => cell_diff(on, off, index))
 }
 
-// The boundaries in `seconds` where the screen with smoothness on differs from the one with it off.
-function boundaries(on: Replayed, off: Replayed, seconds: number): Array<BoundaryDiff> {
+// Whether any cell of `on` differs from `off`.
+function is_differing(on: Cells, off: Cells): boolean {
+	return on.chars.some((_char, index) => !is_same(on, off, index))
+}
+
+// The boundary at `at_ms` where both walks' screens differ, every write made by then painted; its cells
+// only where `is_cells` asks — a run that differs at most boundaries would hold every cell of each.
+function boundary_at(
+	walks: { on: Walk; off: Walk },
+	at_ms: number,
+	is_cells: boolean,
+): BoundaryDiff | undefined {
+	advance(walks.on, at_ms)
+	advance(walks.off, at_ms)
+	const [on, off] = [walks.on.terminal, walks.off.terminal]
+
+	if (!is_differing(on, off)) return undefined
+
+	return { at_ms, cells: is_cells ? differing(on, off) : [] }
+}
+
+// The boundaries in `seconds` where the screen with smoothness on differs from the one with it off, with
+// their cells where `is_cells` asks.
+function boundaries(
+	on: Replayed,
+	off: Replayed,
+	seconds: number,
+	is_cells = false,
+): Array<BoundaryDiff> {
 	const walks = { on: walk_of(on), off: walk_of(off) }
 	const found: Array<BoundaryDiff> = []
 
 	for (let at_ms = 0; at_ms < seconds * MS_PER_SECOND; at_ms += TICK_MS) {
-		advance(walks.on, at_ms)
-		advance(walks.off, at_ms)
-		const cells = differing(walks.on.terminal, walks.off.terminal)
+		const boundary = boundary_at(walks, at_ms, is_cells)
 
-		if (cells.length > 0) found.push({ at_ms, cells })
+		if (boundary !== undefined) found.push(boundary)
 	}
 
 	return found
