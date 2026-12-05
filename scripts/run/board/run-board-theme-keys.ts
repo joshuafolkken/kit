@@ -21,10 +21,10 @@ import {
 // `/` toggles demo mode, whose footer names the work picked and its keys in place of the legend
 // (`run-board-demo-footer.ts`). In demo mode `0`-`9` and `y` pick the work, `s` `a` `d`
 // `w` play IDLE, PROGRESS, ROW and NOTICE from the demo's sample texts, `q` and `e` the opening and the
-// ending, and every other key — the folds, the sound switch — is taken by it. Leaving it after a switch
+// ending, `f` the effects' smoothness, and every other key — the folds, the sound switch — is taken by it. Leaving it after a switch
 // keeps the new theme and saves it as `JOSH_BOARD_THEME` in `.env`, that line alone.
 
-const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, THEME_KEYS, effect_name, theme_index } =
+const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, SMOOTH_KEY, THEME_KEYS, effect_name, theme_index } =
 	run_board_demo_keys
 const NOTICE_EVENT: DemoKey = 'n'
 const NOTICE_CUE: CueName = 'alert'
@@ -145,6 +145,13 @@ function replaced(run: ThemeRun, before: PlayingPart | undefined, ports: ThemeKe
 // frame it starts on — a work or what plays on it alike; the sound of the effect it replaces ended, and
 // the cue of the event it starts sounded.
 function pressed(run: ThemeRun, key: string, ports: ThemeKeyPorts): void {
+	// `f` switches the motion's smoothness alone: what plays plays on, its sound too.
+	if (key === SMOOTH_KEY) {
+		run_board_theme_run.toggle_smooth(run)
+
+		return
+	}
+
 	const before = run.part
 
 	if (!press_demo(run, key, ports.now())) return

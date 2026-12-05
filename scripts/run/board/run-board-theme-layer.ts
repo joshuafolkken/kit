@@ -8,7 +8,6 @@ import { run_board_theme_held } from './run-board-theme-held'
 import { run_board_theme_host_api } from './run-board-theme-host-api'
 import { run_board_theme_host_cells } from './run-board-theme-host-cells'
 import { run_board_theme_host_frame, type DrawnFrame } from './run-board-theme-host-frame'
-import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { PartName, ThemeModule, ThemeTimeline } from './run-board-theme-host-types'
 import { run_board_theme_layout, type LayoutView } from './run-board-theme-layout'
 import { run_board_theme_notice_sound } from './run-board-theme-notice-sound'
@@ -18,19 +17,23 @@ import { run_board_theme_sound, type OpeningSound } from './run-board-theme-soun
 
 // A themed live board's theme layer (joshuafolkken/kit#8917): drawn over the base, it reads the base's
 // cells back as roles, lays the theme host's frame of the moment over them and puts it on the canvas.
-// The host counts in ticks — `tick = floor((at_ms - start_ms) / TICK_MS)` — so the layer changes on each
-// tick's boundary, and the same moment is the same cells however many frames were skipped. The theme is
-// built (its helpers and the factory's precomputed tables) once per base and layout, not per frame.
+// The host counts time in ticks — `time = (at_ms - start_ms) / TICK_MS`, its tick `Math.floor(time)` —
+// so the layer changes on each tick's boundary, or on every frame while an effect that reads the share
+// of the tick gone by moves (`ThemeModule.moving`); the same moment is the same cells however many
+// frames were skipped. The theme is built (its helpers and the factory's precomputed tables) once per
+// base and layout, not per frame.
 
-const { TICK_MS } = run_board_theme_host_state
 const { drawn, part_drawn, part_of } = run_board_theme_host_frame
-const { end_part, factory_of, is_own_level, tick_at, timeline_at } = run_board_theme_run
+const { end_part, factory_of, is_own_level, ticks_since, time_at, timeline_at } =
+	run_board_theme_run
 const KEY_JOIN = '\u{0}'
 
-// What a layer last built for: the base, the theme, the canvas's size and the ROW's lane.
+// What a layer last built for — the base, the theme, the canvas's size and the ROW's lane — and whether
+// its last frame moves before the next tick.
 interface Memo {
 	key: string | undefined
 	built: Built | undefined
+	is_moving: boolean
 }
 
 function key_of(run: ThemeRun, view: LayoutView, canvas: Cells): string {
@@ -80,23 +83,23 @@ function built_of(memo: Memo, run: ThemeRun, view: LayoutView, canvas: Cells): B
 	return memo.built
 }
 
-// The part playing at `at_ms` and its tick: an ending holds its last frame once through; an opening
-// through ends, giving the board back, as does an ending a demo key played.
+// The part playing at `at_ms` and its time in ticks: an ending holds its last frame once through; an
+// opening through ends, giving the board back, as does an ending a demo key played.
 function part_at(
 	run: ThemeRun,
 	built: Built,
 	at_ms: number,
-): { name: PartName; tick: number } | undefined {
+): { name: PartName; time: number } | undefined {
 	const { part } = run
 
 	if (part === undefined) return undefined
 	part.start_ms ??= at_ms
 	const { ticks } = part_of(built.module, built.layout, part.name)
-	const tick = Math.max(0, Math.floor((at_ms - part.start_ms) / TICK_MS))
+	const time = ticks_since(run, part.start_ms, at_ms)
 
-	const is_on = tick < ticks || !run_board_theme_run.is_passing(part)
+	const is_on = Math.floor(time) < ticks || !run_board_theme_run.is_passing(part)
 
-	if (is_on) return { name: part.name, tick: Math.min(tick, ticks - 1) }
+	if (is_on) return { name: part.name, time: Math.min(time, ticks - 1) }
 	end_part(run)
 
 	return undefined
@@ -116,18 +119,21 @@ function leveled(run: ThemeRun, tick: number): ThemeTimeline {
 function frame_at(run: ThemeRun, built: Built, at_ms: number): DrawnFrame {
 	const part = part_at(run, built, at_ms)
 
-	if (part !== undefined) return part_drawn(built.module, built.api, part.name, part.tick)
-	const tick = tick_at(run, at_ms)
+	if (part !== undefined) return part_drawn(built.module, built.api, part.name, part.time)
+	const time = time_at(run, at_ms)
 
-	return drawn(built.module, built.api, leveled(run, tick), tick)
+	return drawn(built.module, built.api, leveled(run, Math.floor(time)), time)
 }
 
-// The frame at `at_ms` put over `canvas`, its styles finished in one pass straight into style ids.
-function put_at(canvas: Cells, run: ThemeRun, built: Built, at_ms: number): void {
+// The frame at `at_ms` put over `canvas`, its styles finished in one pass straight into style ids;
+// whether it moves before the next tick, never while the run's smoothness is off.
+function put_at(canvas: Cells, run: ThemeRun, built: Built, at_ms: number): boolean {
 	const frame = frame_at(run, built, at_ms)
 	const styles = run_board_theme_host_cells.styles_of(frame, built.module, canvas)
 
 	run_board_theme_canvas.put_frame(canvas, frame.grid, styles)
+
+	return run.is_smooth && frame.is_moving
 }
 
 // The theme layer over `screen`'s base for the second `view` was laid out in, drawn `delay` behind the
@@ -135,11 +141,13 @@ function put_at(canvas: Cells, run: ThemeRun, built: Built, at_ms: number): void
 // effect's timing shifts together (joshuafolkken/kit#9087); none by default.
 function theme_layer(run: ThemeRun, view: LayoutView, delay: () => number = () => 0): Layer {
 	// One layer is drawn over one second's base, so what it built holds for the whole of its second.
-	const memo: Memo = { key: undefined, built: undefined }
+	const memo: Memo = { key: undefined, built: undefined, is_moving: false }
 
 	return {
 		is_decor: true,
+		// A frame that moves changes at once — the frame loop's refresh floor paces it — else on the tick.
 		next_change_ms: (now_ms) => {
+			if (memo.is_moving) return now_ms
 			const delay_ms = delay()
 
 			return run_board_theme_run.next_tick_ms(run, now_ms - delay_ms) + delay_ms
@@ -147,13 +155,14 @@ function theme_layer(run: ThemeRun, view: LayoutView, delay: () => number = () =
 		draw: (canvas, at_ms) => {
 			const built = built_of(memo, run, view, canvas)
 
+			memo.is_moving = false
 			if (built === undefined) return
 			// An event or a demo key's effect whose sound arrived starts on this frame, in sound time.
 			run_board_theme_held.release(run, at_ms)
 			run_board_theme_demo_held.release(run, at_ms)
 			// A part starts in sound time, as its sound does; only the picture trails it.
 			if (run.part !== undefined) run.part.start_ms ??= at_ms
-			put_at(canvas, run, built, at_ms - delay())
+			memo.is_moving = put_at(canvas, run, built, at_ms - delay())
 		},
 	}
 }

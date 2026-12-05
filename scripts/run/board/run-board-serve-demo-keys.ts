@@ -19,7 +19,7 @@ interface DemoButton {
 }
 
 function button_of(key: string): DemoButton | undefined {
-	const name = run_board_demo_keys.effect_name(key)
+	const name = run_board_demo_keys.key_name(key)
 
 	return name === undefined ? undefined : { key, name }
 }
