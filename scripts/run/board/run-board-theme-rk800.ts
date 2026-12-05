@@ -17,6 +17,7 @@ import { run_board_theme_rk800_header } from './run-board-theme-rk800-header'
 import { run_board_theme_rk800_idle } from './run-board-theme-rk800-idle'
 import { run_board_theme_rk800_led } from './run-board-theme-rk800-led'
 import { run_board_theme_rk800_link } from './run-board-theme-rk800-link'
+import { run_board_theme_rk800_moving } from './run-board-theme-rk800-moving'
 import { run_board_theme_rk800_note } from './run-board-theme-rk800-note'
 import { run_board_theme_rk800_opening } from './run-board-theme-rk800-opening'
 import { run_board_theme_rk800_panel, type PanelLook } from './run-board-theme-rk800-panel'
@@ -57,7 +58,7 @@ const { SPINNER, leds, still_rings } = run_board_theme_rk800_led
 const { link } = run_board_theme_rk800_link
 const { note } = run_board_theme_rk800_note
 const { idle } = run_board_theme_rk800_panel
-const { ink, mix } = run_board_theme_rk800_parts
+const { ink, lapse, mix } = run_board_theme_rk800_parts
 const { rule_bar, rule_inks } = run_board_theme_rk800_rules
 const { held_since, is_stamping, stamp } = run_board_theme_rk800_stamp
 const { build, freeze, hits_passed, wall_age, wall_wash } = run_board_theme_rk800_wall
@@ -169,7 +170,7 @@ function rk800(draw: ThemeDraw): void {
 function background(layout: ThemeLayout, at: Point, state: ThemeState): string {
 	const age = wall_age(state, state.tick)
 
-	if (age >= 0) return wall_wash(layout, at.x, age)
+	if (age >= 0) return wall_wash(layout, at.x, age, lapse(state))
 	if (is_playing(state)) return RGB.night
 	const tint = scan_tint(layout, at.y, state.tick)
 
@@ -191,6 +192,7 @@ function theme(api: ThemeApi): ThemeModule {
 			rk800({ api, grid, s: state, tick })
 		},
 		playing: is_playing,
+		moving: run_board_theme_rk800_moving.moving_of(api),
 	}
 }
 

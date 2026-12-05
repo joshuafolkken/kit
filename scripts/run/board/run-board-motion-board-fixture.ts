@@ -1,4 +1,5 @@
 import { expect, vi } from 'vitest'
+import { run_board_frame_pace } from './run-board-frame-pace'
 import { run_board_motion_check_fixture, type MotionRun } from './run-board-motion-check-fixture'
 import { run_board_motion_fixture, type Scene } from './run-board-motion-fixture'
 import type { ThemeValue } from './run-board-theme-run'
@@ -12,8 +13,9 @@ import { run_board_theme_stress_fixture, type StressBoard } from './run-board-th
 const { MATRIX, THEMES } = run_board_theme_stress_fixture
 const { SCENES, motion_run } = run_board_motion_fixture
 const { motion_failures } = run_board_motion_check_fixture
-// Just under the one refresh the frame loop may hold a frame back by.
-const WRITE_MS = 15
+// Just under the one refresh the frame loop may hold a frame back by: a millisecond short of the
+// board's frame floor, whatever ceiling sets it.
+const WRITE_MS = run_board_frame_pace.MIN_FRAME_MS - 1
 const TIMEOUT_MS = 60_000
 const VALUES: ReadonlyArray<ThemeValue> = [...THEMES, '']
 

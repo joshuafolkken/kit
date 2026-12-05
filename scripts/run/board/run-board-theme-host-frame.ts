@@ -254,20 +254,24 @@ function washed(wash: string): string {
 	return wash ? stepped(wash) : ''
 }
 
-// A frame as the theme drew it, its styles not yet finished, and the state it was drawn in.
+// A frame as the theme drew it, its styles not yet finished, the state it was drawn in, and whether it
+// moves before the next tick (`ThemeModule.moving`).
 interface DrawnFrame {
 	grid: Grid
 	state: ThemeState
+	is_moving: boolean
 }
 
-// The board as the theme draws it at `tick`, before an opening or ending and before styles finish.
+// The board as the theme draws it `time` ticks into its run — the tick, and the share of it gone by an
+// effect may move on — before an opening or ending and before styles finish.
 function drawn(
 	theme: ThemeModule,
 	api: ThemeApi,
 	timeline: ThemeTimeline,
-	tick: number,
+	time: number,
 ): DrawnFrame {
-	const state = state_of(api.layout, timeline, tick)
+	const tick = Math.floor(time)
+	const state = { ...state_of(api.layout, timeline, tick), time }
 	const grid = grid_of(api, state)
 
 	board_name(grid, theme)
@@ -277,7 +281,7 @@ function drawn(
 	settle_progress({ grid, api, state }, theme.colors)
 	blink_colons(grid, api.layout, theme, tick)
 
-	return { grid, state }
+	return { grid, state, is_moving: theme.moving?.(state) === true }
 }
 
 // The opening or ending a theme plays: its own, or the host's plain one.
@@ -289,13 +293,15 @@ function part_of(theme: ThemeModule, layout: ThemeLayout, name: PartName): Theme
 	return name === 'opening' ? plain_opening(theme.name, layout) : plain_ending(theme.name, layout)
 }
 
-// The theme's opening or ending at `tick`, drawn over its idle board, before styles finish.
-function part_drawn(theme: ThemeModule, api: ThemeApi, name: PartName, tick: number): DrawnFrame {
-	const frame = drawn(theme, api, IDLE, tick)
+// The theme's opening or ending `time` ticks into it, drawn over its idle board, before styles finish;
+// it moves as the part does.
+function part_drawn(theme: ThemeModule, api: ThemeApi, name: PartName, time: number): DrawnFrame {
+	const frame = drawn(theme, api, IDLE, time)
+	const part = part_of(theme, api.layout, name)
 
-	part_of(theme, api.layout, name).draw(frame.grid, tick, frame.state)
+	part.draw(frame.grid, frame.state.tick, frame.state)
 
-	return frame
+	return { ...frame, is_moving: part.moving?.(frame.state) === true }
 }
 
 // A finished cell's whole SGR: its painted style, then its wash's background last, so a change of

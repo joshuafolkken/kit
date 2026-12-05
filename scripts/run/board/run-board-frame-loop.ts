@@ -45,8 +45,8 @@ type FramePorts = Pick<
 	'now' | 'sleep' | 'write' | 'write_drawn' | 'time_draw' | 'time_wake' | 'size' | 'drained'
 >
 
-// When the last frame was made, the moment its decor was drawn at, whether it ran over its budget, and
-// the moment the next frame was woken for.
+// The moment the next frame is planned from (`planned_from`), the moment the last frame's decor was drawn
+// at, whether it ran over its budget, and the moment the next frame was woken for.
 interface FrameClock {
 	last_ms: number
 	decor_ms: number | undefined
@@ -57,7 +57,7 @@ interface FrameClock {
 }
 
 const { cells_of, is_sized, copy } = run_board_cells
-const { MIN_FRAME_MS } = run_board_frame_pace
+const { MIN_FRAME_MS, lost_frames } = run_board_frame_pace
 // joshuafolkken/kit#8917: a frame composed slower than one theme tick thins the next one's decor; it
 // matches the theme layers' step, so a frame slower than a refresh but within a tick freezes none of them.
 const THIN_AFTER_MS = 50
@@ -115,6 +115,15 @@ function compose(
 	for (const layer of layers) layer.draw(canvas, layer.is_decor ? decor_ms : at_ms)
 }
 
+// The moment the next frame is planned from, a frame drawn at `at_ms` having been due at `due_ms`: the
+// due moment where its lateness cost no frame, so a timer's jitter never adds up across frames paced at
+// the ceiling — measured from when each ran, a frame a hair late would push every one after it until
+// one dropped; else the moment it ran, so a stall starts the pace again from there and no frame is
+// drawn sooner than a ceiling's frame after it.
+function planned_from(due_ms: number, at_ms: number): number {
+	return lost_frames(at_ms - due_ms) === 0 ? due_ms : at_ms
+}
+
 // One frame at the moment it was woken for, or now where that has passed, timed as a turn where
 // `--timing` times draws; a thin frame draws its decor at the moment the last was drawn at. Its span is
 // counted for demo mode's stat row. A browser's sleep wakes on the display frame nearest its due, up to
@@ -145,7 +154,7 @@ function frame(
 	run_board_switch_mark.framed(frame_ms, clock.compose_ms)
 	clock.is_thin = frame_ms > THIN_AFTER_MS
 	clock.decor_ms = decor_ms
-	clock.last_ms = at_ms
+	clock.last_ms = planned_from(clock.due_ms, at_ms)
 	frame_run.after_frame?.(at_ms)
 }
 

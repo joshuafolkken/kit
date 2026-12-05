@@ -198,7 +198,8 @@ describe('run_board_frame_loop.run — wakes', () => {
 			.map((at_ms, index) => at_ms - (offsets(fake)[index] ?? 0))
 
 		expect(gaps.length).toBeGreaterThan(0)
-		expect(gaps.every((gap) => gap === MIN_FRAME_MS)).toBe(true)
+		// A ceiling whose frame time has a fraction sums it with a float's rounding.
+		for (const gap of gaps) expect(gap).toBeCloseTo(MIN_FRAME_MS)
 	})
 
 	it('waits for the terminal to drain, then draws one frame at the moment it drained', async () => {

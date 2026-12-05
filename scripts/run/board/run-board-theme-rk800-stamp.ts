@@ -29,7 +29,7 @@ const { RGB, STAMP } = run_board_theme_rk800_data
 const { grid_lines, grid_nodes } = run_board_theme_rk800_grid
 const { dots, overlay } = run_board_theme_rk800_guide
 const { lights } = run_board_theme_rk800_light
-const { ink, mix } = run_board_theme_rk800_parts
+const { ink, lapse, mix } = run_board_theme_rk800_parts
 const { panel } = run_board_theme_rk800_recon
 const { scrub_of, timeline } = run_board_theme_rk800_scrub
 const { SETTLED, VIEW, is_leaving, mode_of, scan_mode } = run_board_theme_rk800_mode
@@ -53,10 +53,11 @@ function area(draw: ThemeDraw, scrub: Scrub): void {
 }
 
 // The view fading in where it stands, as the menu does: one ink easing from the settled room's to
-// the text's until tick `clear`.
+// the text's until tick `clear`, on every frame.
 function fade_in(draw: ThemeDraw, age: number): void {
 	const { x, y, w, h } = data_pane(draw).box
-	const style = ink(mix(SETTLED, RGB.text, share_of(age, VIEW.from, VIEW.clear - VIEW.from)))
+	const share = share_of(age + lapse(draw.s), VIEW.from, VIEW.clear - VIEW.from)
+	const style = ink(mix(SETTLED, RGB.text, share))
 
 	restyle(
 		draw.grid,
@@ -91,6 +92,27 @@ function held_since(draw: ThemeDraw): number | undefined {
 	return is_held ? draw.s.row.start : undefined
 }
 
-const run_board_theme_rk800_stamp = { held_since, is_stamping, stamp }
+// Whether the reconstruction view fades in through the tick of `draw`.
+function is_view_fading(draw: ThemeDraw): boolean {
+	const mode = mode_of(draw)
+
+	return mode.age >= VIEW.from && mode.age < VIEW.clear && !is_leaving(mode)
+}
+
+// Whether the view stands over the board at the tick of `draw`, the panel's objective menu or
+// investigation in it.
+function is_view_shown(draw: ThemeDraw): boolean {
+	const mode = mode_of(draw)
+
+	return mode.age >= VIEW.from && !is_leaving(mode)
+}
+
+const run_board_theme_rk800_stamp = {
+	held_since,
+	is_stamping,
+	is_view_fading,
+	is_view_shown,
+	stamp,
+}
 
 export { run_board_theme_rk800_stamp }
