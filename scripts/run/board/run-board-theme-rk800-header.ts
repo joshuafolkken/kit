@@ -19,7 +19,7 @@ const { PEAK_TICKS } = run_board_theme_host_state
 const { PAIR, clamped, clear_pane, put_in, share_of } = run_board_theme_draw
 const { RGB, WALL } = run_board_theme_rk800_data
 const { GAUGES, HEAD, ODDS, ORDER, PROMPT } = run_board_theme_rk800_notice
-const { bold, duo, ink } = run_board_theme_rk800_parts
+const { bold, duo, ink, lapse, typed_at } = run_board_theme_rk800_parts
 const { glitched, hits_passed } = run_board_theme_rk800_wall
 
 // The header's rows as they were before the blocks were taken.
@@ -66,10 +66,11 @@ function word_of(text: string, draw: ThemeDraw, age: number, seed: number): stri
 }
 
 // The left block: the order stamped in two weights, as it stands beside the android before the
-// freeze (video v9C24l-zNEs, 191 to 196 s). The scene shows no choice there.
+// freeze (video v9C24l-zNEs, 191 to 196 s). The scene shows no choice there. Its letters type one at
+// a time across each tick.
 function order_prompt(draw: ThemeDraw, age: number): void {
 	const pane = block_pane(draw.grid, draw.api.layout.head_left, WALL.header_rows)
-	const shown = age * PROMPT.pace
+	const shown = typed_at(age + lapse(draw.s), PROMPT.pace)
 	const word = word_of(ORDER.word, draw, age, PROMPT.order_seed).slice(0, shown)
 	const tail = ORDER.tail.slice(0, Math.max(0, shown - ORDER.tail_x))
 
@@ -178,6 +179,11 @@ function close(draw: ThemeDraw, age: number, kept: Kept): void {
 	restore(draw, kept, share_of(age, PEAK_TICKS + HEAD.fade_from, HEAD.fade_ticks))
 }
 
-const run_board_theme_rk800_header = { close, odds_of, open }
+// Whether the order's prompt types through the tick `age` ticks into the NOTICE.
+function is_prompting(age: number): boolean {
+	return is_shown(age) && age * PROMPT.pace < ORDER.tail_x + ORDER.tail.length
+}
+
+const run_board_theme_rk800_header = { close, is_prompting, odds_of, open }
 
 export { run_board_theme_rk800_header }

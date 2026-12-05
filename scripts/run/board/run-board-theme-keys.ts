@@ -21,10 +21,10 @@ import {
 // `/` toggles demo mode, whose footer names the work picked and its keys in place of the legend
 // (`run-board-demo-footer.ts`). In demo mode `0`-`9` and `y` pick the work, `s` `a` `d`
 // `w` play IDLE, PROGRESS, ROW and NOTICE from the demo's sample texts, `q` and `e` the opening and the
-// ending, and every other key — the folds, the sound switch — is taken by it. Leaving it after a switch
+// ending, `f` the effects' smoothness, and every other key — the folds, the sound switch — is taken by it. Leaving it after a switch
 // keeps the new theme and saves it as `JOSH_BOARD_THEME` in `.env`, that line alone.
 
-const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, THEME_KEYS, effect_name, theme_index } =
+const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, SMOOTH_KEY, THEME_KEYS, effect_name, theme_index } =
 	run_board_demo_keys
 const NOTICE_EVENT: DemoKey = 'n'
 const NOTICE_CUE: CueName = 'alert'
@@ -54,7 +54,7 @@ type DemoPress = (run: ThemeRun, key: string, now_ms: number) => boolean
 
 // Who watches the board's controls told what it shows now.
 function told(run: ThemeRun, ports: ThemeKeyPorts): void {
-	ports.shown?.(run.value, run.demo !== undefined, run.demo?.effect)
+	ports.shown?.(run.value, run.demo !== undefined, run.demo?.effect, run.is_smooth)
 }
 
 // A play key played is the effect demo mode shows; a work's key leaves the effect as it was.
@@ -141,10 +141,21 @@ function replaced(run: ThemeRun, before: PlayingPart | undefined, ports: ThemeKe
 	} else run_board_live_sound.hush(ports.player)
 }
 
+// `f`: the motion's smoothness switched alone — what plays plays on, its sound too — and who watches the
+// controls told; false for any other key.
+function smooth_pressed(run: ThemeRun, key: string, ports: ThemeKeyPorts): boolean {
+	if (key !== SMOOTH_KEY) return false
+	run_board_theme_run.toggle_smooth(run)
+	told(run, ports)
+
+	return true
+}
+
 // A key in demo mode played: the board redrawn at once, so its footer names what the key picked on the
 // frame it starts on — a work or what plays on it alike; the sound of the effect it replaces ended, and
 // the cue of the event it starts sounded.
 function pressed(run: ThemeRun, key: string, ports: ThemeKeyPorts): void {
+	if (smooth_pressed(run, key, ports)) return
 	const before = run.part
 
 	if (!press_demo(run, key, ports.now())) return

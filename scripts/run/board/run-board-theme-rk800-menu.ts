@@ -78,6 +78,12 @@ function entrance_ticks(count: number): number {
 	return count * ENTER.step + ENTER.pause + ENTER.fade * PAIR
 }
 
+// Whether an entrance of `count` items fades through the tick `age` ticks into it: its labels fade
+// in, its bars away, then the cursor plate in.
+function is_entering(age: number, count: number): boolean {
+	return age >= count * ENTER.step + ENTER.pause && age < entrance_ticks(count) + ENTER.fade
+}
+
 function has_entered(enter: Entrance): boolean {
 	return enter.bar > 0 || enter.label > 0
 }
@@ -156,20 +162,26 @@ function chapters_of(draw: ThemeDraw, stage: Stage): Array<Chapter> {
 	return chapters
 }
 
+// A plate's share of the selection at the moment drawn, and as it stood on the tick.
+interface Selected {
+	now: number
+	tick: number
+}
+
 // A plate after the entrance: lighter blue, and dark steel blue with white bold text and corner
-// brackets by its share of the selection.
-function settled_plate(pane: Pane, chapter: Chapter, share: number): void {
+// brackets by its share of the selection — its colours on every frame, its weight on the tick.
+function settled_plate(pane: Pane, chapter: Chapter, share: Selected): void {
 	const { label, x, y } = chapter
-	const corner = ink(mix(RGB.night, RGB.soft, share))
-	const weight = share > HALF ? BOLD : ''
-	const ground = bg(mix(RGB.soft, RGB.plate, share))
+	const corner = ink(mix(RGB.night, RGB.soft, share.now))
+	const weight = share.tick > HALF ? BOLD : ''
+	const ground = bg(mix(RGB.soft, RGB.plate, share.now))
 
 	put_in(pane, { x, y }, '⌜', corner)
 	put_in(
 		pane,
 		{ x: x + 1, y },
 		` ${label} `,
-		`${fg(mix(RGB.ink, RGB.white, share))}${weight}${ground}`,
+		`${fg(mix(RGB.ink, RGB.white, share.now))}${weight}${ground}`,
 	)
 	put_in(pane, { x: x + label.length + CHAPTERS.plate_w - 1, y }, '⌟', corner)
 }
@@ -204,9 +216,18 @@ function time_line(draw: ThemeDraw, pane: Pane, chapter: Chapter): void {
 }
 
 // A plate after the entrance, by its share of the selection, the board's time under the selected one.
-function selected_plate(draw: ThemeDraw, stage: Stage, chapter: Chapter, share: number): void {
+function selected_plate(draw: ThemeDraw, stage: Stage, chapter: Chapter, share: Selected): void {
 	settled_plate(stage.pane, chapter, share)
-	if (share > HALF) time_line(draw, stage.pane, chapter)
+	if (share.tick > HALF) time_line(draw, stage.pane, chapter)
+}
+
+// Plate `index`'s share of the selection `since` ticks after the entrance, with their fraction; its
+// weight and the time under it switch on the tick, as its share stood there.
+function selected_of(index: number, since: number, count: number): Selected {
+	return {
+		now: plate_share(index, since, count) ?? 0,
+		tick: plate_share(index, Math.floor(since), count) ?? 0,
+	}
 }
 
 function chapter_item(draw: ThemeDraw, stage: Stage, page: ChapterPage, index: number): void {
@@ -219,7 +240,7 @@ function chapter_item(draw: ThemeDraw, stage: Stage, page: ChapterPage, index: n
 
 	fittings(stage, page.chapters, index)
 	if (since < 0) entering_plate(stage.pane, chapter, enter)
-	else selected_plate(draw, stage, chapter, plate_share(index, since, count) ?? 0)
+	else selected_plate(draw, stage, chapter, selected_of(index, since, count))
 }
 
 // The LANES page, `age` ticks after it turned up: its thin title with its small ornaments, and
@@ -245,6 +266,7 @@ const run_board_theme_rk800_menu = {
 	entrance,
 	entrance_ticks,
 	has_entered,
+	is_entering,
 	lane_labels,
 	lanes_of,
 	page_of,

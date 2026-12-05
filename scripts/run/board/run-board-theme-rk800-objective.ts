@@ -1,5 +1,5 @@
 import { run_board_theme_draw, type ThemeDraw } from './run-board-theme-draw'
-import type { Point } from './run-board-theme-host-types'
+import type { Point, ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_rk800_clues, type Card } from './run-board-theme-rk800-clues'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_mode } from './run-board-theme-rk800-mode'
@@ -27,7 +27,7 @@ const { put_in, share_of } = run_board_theme_draw
 const { lead_ticks } = run_board_theme_rk800_clues
 const { RGB } = run_board_theme_rk800_data
 const { VIEW } = run_board_theme_rk800_mode
-const { bold, ink, mix, on, thin_on } = run_board_theme_rk800_parts
+const { bold, ink, lapse, mix, on, thin_on } = run_board_theme_rk800_parts
 
 // The menu's moments, in shares of its stay: each part's fade starts at its own and ends at `full`.
 const MENU = {
@@ -46,6 +46,13 @@ const MENU = {
 	subject: ' THE NEW LANE',
 	item: 'ANALYZE',
 }
+// The stretches of its stay the menu holds still: before its band fades in, between its fades and
+// its rise, between its rise and its leaving.
+const HOLDS = [
+	{ low: -Infinity, high: MENU.band_from },
+	{ low: MENU.full, high: MENU.rise_from },
+	{ low: MENU.rise_from + MENU.rise, high: MENU.out_from },
+]
 // Measured from pixels: the heading's band and its text, the first item's bar and text, the other
 // items' text and box.
 const TONE = {
@@ -135,15 +142,28 @@ function is_standing(draw: ThemeDraw): boolean {
 	return row.is_typing && stay_share(draw.tick - row.start, row.total) < 1
 }
 
-// The menu in the panel, for the ROW's age.
+// The menu in the panel, for the ROW's age with its fraction: it fades, rises and leaves on every
+// frame.
 function objective(draw: ThemeDraw, stage: Stage, cards: ReadonlyArray<Card>): void {
 	const { row } = draw.s
 
-	menu(stage, cards, stay_share(draw.tick - row.start, row.total))
+	menu(stage, cards, stay_share(draw.tick - row.start + lapse(draw.s), row.total))
+}
+
+// Whether the menu's look changes through the tick of `state`: anywhere but where it holds whole —
+// between its fades and its rise, between its rise and its leaving — or before its band fades in.
+function is_menu_moving(state: ThemeState): boolean {
+	const { row, tick } = state
+	const from = stay_share(tick - row.start, row.total)
+	const to = stay_share(tick + 1 - row.start, row.total)
+	const is_held = HOLDS.some((hold) => from >= hold.low && to <= hold.high)
+
+	return row.is_typing && from < 1 && !is_held
 }
 
 const run_board_theme_rk800_objective = {
 	MENU,
+	is_menu_moving,
 	is_standing,
 	objective,
 	opacity,

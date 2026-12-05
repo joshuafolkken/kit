@@ -150,8 +150,9 @@ function summary_of(all: Array<Channel>, is_busy: boolean): Summary {
 	}
 }
 
-// Everything an effect reads at `tick`. `notice` times the NOTICE's effect (a fixed length);
-// `notice_text` is the notice's text as it types.
+// Everything an effect reads at `tick`, its `time` the tick itself (the theme host's frame sets the share
+// of the tick gone by, `run-board-theme-host-frame.ts` → `drawn`). `notice` times the NOTICE's effect (a
+// fixed length); `notice_text` is the notice's text as it types.
 function state_of(layout: ThemeLayout, timeline: ThemeTimeline, tick: number): ThemeState {
 	const notice = channel('notice', held(timeline.notice), { span: layout.notice, tick })
 	const notice_text = channel('notice', timeline.notice, { span: layout.notice, tick })
@@ -164,6 +165,7 @@ function state_of(layout: ThemeLayout, timeline: ThemeTimeline, tick: number): T
 
 	return {
 		tick,
+		time: tick,
 		event,
 		notice,
 		notice_text,

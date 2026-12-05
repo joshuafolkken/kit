@@ -146,8 +146,8 @@ function controls_of(board: WebBoard): Controls {
 		stop: (stop) => {
 			pressed.stop = stop
 		},
-		shown: (theme, is_demo, effect = '') => {
-			page.state({ theme, demo: is_demo, effect })
+		shown: (theme, is_demo, effect = '', is_smooth?) => {
+			page.state({ theme, demo: is_demo, effect, smooth: is_smooth })
 		},
 	}
 }
