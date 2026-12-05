@@ -151,12 +151,13 @@ async function spin_seconds(
 // `spin` from `START_MS`: the stress board laid out, the theme run in its scene with smoothness set,
 // through the real frame loop on the virtual clock, a frame begun at each second.
 async function spun_writes(spin: Spin): Promise<Spun> {
-	const { cells, view, size } = run_board_theme_stress_fixture.stress_board(spin.board)
+	const { cells, view, size, text } = run_board_theme_stress_fixture.stress_board(spin.board)
 	const layout = run_board_theme_layout.layout_of(view, run_board_theme_roles.grid_of(cells), size)
 	const run = run_in(spin.scene, spin.value, layout?.row_text ?? '')
 	const spun = recorded(spin.write_ms)
 	const turning: Turning = { ...view, typing: run_board_type_rows.NO_TYPING }
-	const screen: FrameScreen = { base: '', base_cells: cells, front: copy_of(cells) }
+	// The base's text too, so a style table started afresh mid-replay paints the same board again.
+	const screen: FrameScreen = { base: text, base_cells: cells, front: copy_of(cells) }
 
 	run.is_smooth = spin.is_smooth
 	spun.ports = ports_of(spun, spin, run, size)
