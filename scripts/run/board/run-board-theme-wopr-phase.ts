@@ -7,16 +7,18 @@ import { run_board_theme_wopr_data } from './run-board-theme-wopr-data'
 // event plays, the DEFCON level, the rules' cooling and the deterministic sources it draws from.
 
 const { hash } = run_board_theme_host_hash
-const { PEAK_TICKS, active } = run_board_theme_host_state
+const { PEAK_TICKS, active, typing_ticks } = run_board_theme_host_state
 const { CLOSING, CODE } = run_board_theme_wopr_data
 
 // The NOTICE's timeline, in ticks since the peak (c): the wars from c 4, the ending's three lines from
-// c 147 for 91 ticks; the effect ends there. The three lines type `CLOSE_PACE` letters a tick, through
-// by `CLOSE_TYPED` — the sound's pips stop and its typed end sounds there (joshuafolkken/kit#8917).
+// c 147 for 91 ticks; the effect ends there. The three lines type a letter every `CLOSE_LETTER_MS`, the
+// first tick's `CLOSE_LEAD` at once, through by `CLOSE_TYPED` — the sound's pips stop and its typed end
+// sounds there (joshuafolkken/kit#8917).
 const WAR_START = 4
 const CLOSE_FROM = 147
-const CLOSE_PACE = 2
-const CLOSE_TYPED = CLOSE_FROM + Math.ceil(CLOSING.join('').length / CLOSE_PACE)
+const CLOSE_LETTER_MS = 25
+const CLOSE_LEAD = 2
+const CLOSE_TYPED = CLOSE_FROM + typing_ticks(CLOSING.join('').length, CLOSE_LETTER_MS, CLOSE_LEAD)
 const ENDING_TICKS = 91
 const EFFECT_END = CLOSE_FROM + ENDING_TICKS
 // The NOTICE's whole length from its start: the build to the peak, then `is_notice` holds while the
@@ -129,7 +131,8 @@ function seconds(ticks: number): string {
 
 const run_board_theme_wopr_phase = {
 	CLOSE_FROM,
-	CLOSE_PACE,
+	CLOSE_LEAD,
+	CLOSE_LETTER_MS,
 	CLOSE_TYPED,
 	EFFECT_END,
 	NOTICE_TICKS,

@@ -17,6 +17,7 @@ import { run_board_theme_isac_data } from './run-board-theme-isac-data'
 import { run_board_theme_magi_data } from './run-board-theme-magi-data'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_tones } from './run-board-theme-tones'
+import { run_board_theme_wopr_data } from './run-board-theme-wopr-data'
 
 // joshuafolkken/kit#8349: what each theme carries, one row per theme — a theme is added by adding its
 // row, and the theme values the CLI and the worker accept are this table's keys. joshuafolkken/kit#8917:
@@ -94,11 +95,12 @@ const { GHOST, GHOST_VOICES, ISAC, ISAC_VOICES } = run_board_sound_palettes_extr
 const { OPEN: RK800_OPEN } = run_board_theme_rk800_data
 const { OPEN: ISAC_OPEN } = run_board_theme_isac_data
 const { ASSEMBLE: GHOST_ASSEMBLE } = run_board_theme_ghost_data
+const WOPR_DATA = run_board_theme_wopr_data
 const { score_of } = run_board_sound_score
 
 // The teletype the wargames board types in.
 const TELETYPE: Omit<ThemeDefinition, 'name'> = {
-	intro: { line: 'SHALL WE PLAY A GAME?', letter_ms: 50 },
+	intro: { line: WOPR_DATA.INTRO, letter_ms: WOPR_DATA.TELETYPE_LETTER_MS },
 	typing: run_board_sound_typing.teletype_wav,
 	typed_end: run_board_sound_palettes_film.wopr_typed_wav,
 	score: score_of(WOPR),
