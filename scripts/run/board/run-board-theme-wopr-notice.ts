@@ -37,12 +37,14 @@ const {
 	CLOSE_LEAD,
 	CLOSE_LETTER_MS,
 	CLOSE_TYPED,
+	HUNDREDTH_MS,
 	WAR_START,
 	count,
 	is_notice,
 	level_of,
 	notice_age,
 	seconds,
+	seconds_left,
 } = run_board_theme_wopr_phase
 const { flicker } = run_board_theme_wopr_row
 const { impacts, in_air, war_at, white_ticks } = run_board_theme_wopr_wars
@@ -61,6 +63,8 @@ const GAME_PACES = { first: 1, quick: 0.5, quick_games: 3, rest_moves: 3 }
 const ALL_MATCHED = 10
 const { WASHED } = run_board_theme_wopr_alarm
 const LAUNCH_CODE = 'WOPR · LAUNCH CODE'
+// The build's countdown reaches zero on the peak's tick.
+const COUNTDOWN_END = PEAK_TICKS - 1
 
 // The header's three lines: WOPR's name and work, its state, its clock.
 type HeaderLines = [string, string, string]
@@ -157,10 +161,10 @@ function flash(wopr: Wopr, grid: Grid, state: ThemeState): void {
 	if (is_glaring) restyle(grid, is_drawn, () => INK.wash)
 }
 
-// The build's lines: the match and the countdown.
+// The build's lines: the match and the countdown, its hundredths turning between ticks.
 function build_lines(state: ThemeState, tick: number): HeaderLines {
 	const look = notice_look(state, tick)
-	const countdown = seconds(PEAK_TICKS - 1 - notice_age(state, tick))
+	const countdown = seconds_left(notice_age(state, tick) + state.time - state.tick, COUNTDOWN_END)
 
 	return [LAUNCH_CODE, `MATCH ${count(matched(look))}/10`, `LAUNCH T-${countdown}`]
 }
@@ -229,6 +233,16 @@ function header_overflow(wopr: Wopr, grid: Grid, state: ThemeState, tick: number
 // header overflow shows it.
 function beacon_moving(state: ThemeState): boolean {
 	return is_notice(state) && is_overflowing(state, state.tick)
+}
+
+// When the countdown's next hundredth shows, as `ThemeModule.next_change`: Infinity but while the
+// build's header carries it and it runs.
+function countdown_next(state: ThemeState): number {
+	const age = notice_age(state, state.time)
+
+	if (!beacon_moving(state) || !state.notice.is_typing || age >= COUNTDOWN_END) return Infinity
+
+	return state.notice.start + step_after(age, HUNDREDTH_MS)
 }
 
 // The board below the area reddens as the level drops — a color a level, held between steps — and at
@@ -302,6 +316,7 @@ const run_board_theme_wopr_notice = {
 	beacon_moving,
 	closing,
 	closing_next,
+	countdown_next,
 	darken,
 	flash,
 	header_lines,

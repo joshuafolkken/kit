@@ -7,7 +7,7 @@ import { run_board_theme_wopr_data } from './run-board-theme-wopr-data'
 // event plays, the DEFCON level, the rules' cooling and the deterministic sources it draws from.
 
 const { hash } = run_board_theme_host_hash
-const { PEAK_TICKS, active, typing_ticks } = run_board_theme_host_state
+const { PEAK_TICKS, TICK_MS, active, step_of, typing_ticks } = run_board_theme_host_state
 const { CLOSING, CODE } = run_board_theme_wopr_data
 
 // The NOTICE's timeline, in ticks since the peak (c): the wars from c 4, the ending's three lines from
@@ -33,6 +33,9 @@ const PAIR = 2
 const SECOND_TICKS = 20
 const SECONDS_WIDTH = 5
 const SECONDS_DIGITS = 2
+// The countdown's last digit turns every hundredth of a second (`seconds_left`).
+const HUNDREDTH_MS = 10
+const HUNDREDTHS = 100
 
 function mixed(values: ReadonlyArray<number>): number {
 	let mix = 1
@@ -48,14 +51,29 @@ function code_char(first: number, second: number, third: number): string {
 	return CODE.charAt(Math.floor(hash(first, second, third) * CODE.length))
 }
 
+// `pool`'s places `tick` picks from in `cycled`: its parity's, and how many there are.
+function places_of(pool: string, tick: number): { parity: number; places: number } {
+	const parity = Math.abs(tick) % PAIR
+
+	return { parity, places: Math.ceil((pool.length - parity) / PAIR) }
+}
+
 // A character of `pool` picked by `share` (0 to 1), never the one of the tick before: an even tick
 // picks from the pool's even places, an odd tick from its odd ones. Measured on the film's frames: a
 // code character not yet locked changes on every tick.
 function cycled(pool: string, tick: number, share: number): string {
-	const parity = Math.abs(tick) % PAIR
-	const places = Math.ceil((pool.length - parity) / PAIR)
+	const { parity, places } = places_of(pool, tick)
 
 	return pool.charAt(PAIR * Math.floor(share * places) + parity)
+}
+
+// A character of `pool` from `tick`'s places, never the one `cycled` picks there at `share`: `other`
+// (0 to 1) picks among the rest, so a character shown between two ticks' differs from both.
+function cycled_besides(pool: string, tick: number, share: number, other: number): string {
+	const { parity, places } = places_of(pool, tick)
+	const skip = 1 + Math.floor(other * (places - 1))
+
+	return pool.charAt(PAIR * ((Math.floor(share * places) + skip) % places) + parity)
 }
 
 // NOTICE from its start to EFFECT_END ticks after the peak (longer than the host's NOTICE_END: the
@@ -125,8 +143,19 @@ function count(value: number): string {
 	return String(value).padStart(COUNT_WIDTH, '0')
 }
 
+// `value` seconds as the header shows them, none below zero: `01.95`.
+function shown(value: number): string {
+	return Math.max(0, value).toFixed(SECONDS_DIGITS).padStart(SECONDS_WIDTH, '0')
+}
+
 function seconds(ticks: number): string {
-	return (Math.max(0, ticks) / SECOND_TICKS).toFixed(SECONDS_DIGITS).padStart(SECONDS_WIDTH, '0')
+	return shown(ticks / SECOND_TICKS)
+}
+
+// The seconds left until `end` ticks, `age` ticks (with their fraction) in: each hundredth on its own
+// moment, so between ticks the last digits turn, and on each tick `seconds` of the ticks left.
+function seconds_left(age: number, end: number): string {
+	return shown(((end * TICK_MS) / HUNDREDTH_MS - step_of(age, HUNDREDTH_MS)) / HUNDREDTHS)
 }
 
 const run_board_theme_wopr_phase = {
@@ -135,12 +164,14 @@ const run_board_theme_wopr_phase = {
 	CLOSE_LETTER_MS,
 	CLOSE_TYPED,
 	EFFECT_END,
+	HUNDREDTH_MS,
 	NOTICE_TICKS,
 	WAR_START,
 	code_char,
 	cooled_of,
 	count,
 	cycled,
+	cycled_besides,
 	is_notice,
 	is_progress,
 	is_row,
@@ -149,6 +180,7 @@ const run_board_theme_wopr_phase = {
 	mixed,
 	notice_age,
 	seconds,
+	seconds_left,
 }
 
 export { run_board_theme_wopr_phase }

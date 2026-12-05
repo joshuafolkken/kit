@@ -57,7 +57,7 @@ interface FrameClock {
 }
 
 const { cells_of, is_sized, copy } = run_board_cells
-const { MIN_FRAME_MS, least_frame_ms, lost_frames } = run_board_frame_pace
+const { MIN_FRAME_MS, lost_frames, paced } = run_board_frame_pace
 // joshuafolkken/kit#8917: a frame composed slower than one theme tick thins the next one's decor; it
 // matches the theme layers' step, so a frame slower than a refresh but within a tick freezes none of them.
 const THIN_AFTER_MS = 50
@@ -174,7 +174,7 @@ function wake_of(frame_run: FrameRun, last_ms: number): number {
 	const { layers, until_ms } = frame_run
 	const next_ms = Math.min(until_ms, ...layers.map((layer) => layer.next_change_ms(last_ms)))
 
-	return Math.min(until_ms, Math.max(next_ms, last_ms + least_frame_ms()))
+	return Math.min(until_ms, paced(next_ms, last_ms))
 }
 
 // Sleeps from `now_ms` until `due_ms`, or until a redraw is asked for (`FrameRun.asked`), handing the

@@ -19,7 +19,7 @@ const { BUILD_GAP_TICKS, GAME, build_cues, flat_note, note_samples, sound_of } =
 	run_board_sound_wopr
 const { PEAK_TICKS, TICK_MS } = run_board_theme_host_state
 const { ALARM } = run_board_theme_wopr_alarm
-const { MATCHED_AT } = run_board_theme_wopr_led
+const { MATCHED_AT, SPIN_MS } = run_board_theme_wopr_led
 const { BEATS } = run_board_theme_wopr_parts
 const { LOCK_HIGH, LOCK_LOW } = run_board_sound_wopr
 
@@ -82,10 +82,11 @@ const FINALE_PARTIALS: ReadonlyArray<Overtone> = [
 ]
 const FINALE = { peak: 0.06 }
 
-// The code spinning (measured): a faint tick every `every_ms`, the middle of the measured range.
-// Invented: the tick's length and its peak.
+// The code spinning (measured): a faint tick every `every_ms`, the middle of the measured range — the
+// LED's re-roll with smoothness on (`run-board-theme-wopr-led.ts` → `SPIN_MS`). Invented: the tick's
+// length and its peak.
 const SPIN_TICK: ReadonlyArray<Overtone> = [{ hz: 4930, level: 0 }]
-const SPIN = { every_ms: 37, tick_ms: 6, peak: 0.015 }
+const SPIN = { every_ms: SPIN_MS, tick_ms: 6, peak: 0.015 }
 // The spin sounds of the lengths used last (`spin_sound`), by length, the latest last.
 const SPIN_LENGTHS = 8
 const spins = new Map<number, Sound>()

@@ -3,6 +3,10 @@
 // (`run-board-frame-loop.ts`) and by the live rate that says how well it was kept
 // (`run-board-timing-frames.ts`).
 
+import { run_board_theme_host_state } from './run-board-theme-host-state'
+
+const { CLOCK_GRAIN_MS } = run_board_theme_host_state
+
 // The setting the board's frame ceiling is read from, in frames a second; a served page is handed the
 // server's (`run-board-serve-page.ts`), so a browser and the terminal board keep one ceiling.
 const MAX_FPS_ENV = 'JOSH_BOARD_MAX_FPS'
@@ -44,6 +48,18 @@ function least_frame_ms(): number {
 	return MS_PER_SECOND / ceiling.fps
 }
 
+// The moment a change due at `change_ms` is drawn, the last frame planned for `last_ms`: no sooner than a
+// frame's time under the ceiling in force after it, unless that floor passes the change by no more than
+// the clock's grain (`run-board-theme-host-state.ts` → `CLOCK_GRAIN_MS`) — then at the change itself. A
+// frame time with a fraction (a ceiling of 120 or 144) sums to no exact moment: added to a frame planned
+// a whole number of frames before a tick boundary, it lands a hair past the boundary, and the tick's
+// frame would be drawn after the moment it shows.
+function paced(change_ms: number, last_ms: number): number {
+	const floor_ms = last_ms + least_frame_ms()
+
+	return floor_ms - change_ms <= CLOCK_GRAIN_MS ? change_ms : floor_ms
+}
+
 // The whole frames a second a board never late could draw under the ceiling in force.
 function ceiling_fps(): number {
 	return Math.floor(ceiling.fps)
@@ -72,6 +88,7 @@ const run_board_frame_pace = {
 	least_frame_ms,
 	lost_frames,
 	max_fps,
+	paced,
 	set_max_fps,
 }
 

@@ -11,6 +11,7 @@ Read from [motion](theme-motion.md) → "Check and report" before reporting a mo
 - A period's step less than a frame before a tick delays that tick's frame by up to a frame:
   expected; list it, do not call those boundaries equal.
 - A spinner or frozen ring shows only while the board has a running lane: check on a base with one.
+- An intended `on` DIFF → record again: `docs/josh-commands.md` → "`josh board:smooth-check`".
 
 ## Report
 
