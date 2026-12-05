@@ -164,6 +164,8 @@ interface ThemePart {
 	draw: (grid: Grid, tick: number, s: ThemeState) => void
 	// Whether the part moves between ticks at `s`, as `ThemeModule.moving`.
 	moving?: (s: ThemeState) => boolean
+	// When the part next paints something else, as `ThemeModule.next_change`.
+	next_change?: (s: ThemeState) => number
 	typing?: PartTyping
 }
 
@@ -202,6 +204,10 @@ interface ThemeModule {
 	// Whether `draw` paints something else at a later `s.time` in the same tick — an effect that reads the
 	// time is moving — so the board's next frame comes a refresh later, not on the next tick.
 	moving?: (s: ThemeState) => boolean
+	// The time (ticks, as `s.time`) at which `draw` next paints something else on a period of its own —
+	// a lamp's step, a rain's frame — Infinity where nothing does: the board's next frame comes then, not
+	// on the tick after (`run-board-theme-host-state.ts` → `step_after`).
+	next_change?: (s: ThemeState) => number
 	opening?: ThemePart
 	ending?: ThemePart
 	lasts?: Partial<Record<EventKey, number>>

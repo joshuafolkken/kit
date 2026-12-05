@@ -178,6 +178,23 @@ function state_of(layout: ThemeLayout, timeline: ThemeTimeline, tick: number): T
 	}
 }
 
+// `time` ticks in whole milliseconds: a frame drawn at a step's boundary is past it however the ticks'
+// fraction rounded.
+function ms_of(time: number): number {
+	return Math.round(time * TICK_MS)
+}
+
+// The step of a period `period_ms` long that `time` ticks fall in, counted from the time's own zero: an
+// effect with a period of its own reads it, so each step lands on its own moment, not on a tick.
+function step_of(time: number, period_ms: number): number {
+	return Math.floor(ms_of(time) / period_ms)
+}
+
+// The time in ticks the next step after `time`'s starts (`ThemeModule.next_change`).
+function step_after(time: number, period_ms: number): number {
+	return ((step_of(time, period_ms) + 1) * period_ms) / TICK_MS
+}
+
 const run_board_theme_host_state = {
 	FAR,
 	GAP_TICKS,
@@ -193,7 +210,10 @@ const run_board_theme_host_state = {
 	channel,
 	finished,
 	held,
+	ms_of,
 	state_of,
+	step_after,
+	step_of,
 	ticks_of,
 	total_of,
 	typed_ticks,

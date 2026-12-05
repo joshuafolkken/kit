@@ -24,6 +24,16 @@ pace (the user's rules, 2026-12-05). Simplicity first: `CLAUDE.md` → "Communic
 - A pattern, not a motion — a flicker re-rolled each tick, a blink's period — keeps its own period;
   it does not speed up with the frame rate.
 
+## Steps in space
+
+- Check an effect's step in space as well as in time: a gauge, bar, band, wipe or line that moves
+  several cells or rows a step (a lamp's width, rows a tick, a rounded length).
+- With smoothness on, move it by the finest unit its own glyphs allow — a cell, a row.
+- Below a cell or row needs another glyph family (partial blocks) or look → offer it with what it
+  would look like, and ask.
+- A block that is the effect's design unit and cannot divide without changing the 20 fps look →
+  leave it and list it in the report.
+
 ## The 20 fps mode
 
 - Smoothness off — demo mode's `f` (`f SMOOTH` in the footer), and `JOSH_BOARD_MAX_FPS=20` draws the
@@ -48,3 +58,5 @@ pace (the user's rules, 2026-12-05). Simplicity first: `CLAUDE.md` → "Communic
 - Smoothness off → every theme's output identical to before the change.
 - Smoothness on → only the intended effect differs.
 - State both in the report, with what you compared (`board:replay` goldens, a replay's hashes).
+- For each effect converted, its step before and after (cells or rows a step), and each coarse
+  block left with why.

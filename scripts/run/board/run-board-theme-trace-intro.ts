@@ -14,7 +14,7 @@ import { run_board_theme_trace_pass, type PassScene } from './run-board-theme-tr
 
 const { put } = run_board_theme_host_grid
 const { BRIGHT_ON } = run_board_theme_trace_paint
-const { heads_of, pass, pass_ticks } = run_board_theme_trace_pass
+const { heads_of, pass, pass_next, pass_ticks } = run_board_theme_trace_pass
 
 const SECOND_TICKS = 20
 const REVEAL: PassScene = {
@@ -75,15 +75,21 @@ function opening_of(api: ThemeApi, fallen: ReadonlyArray<number>): ThemePart {
 	return {
 		ticks: REVEAL_FROM + pass_ticks(sweep, api.layout.h),
 		note: 'three lead lines type and erase, Knock, knock, Josh. — then the code rain reveals the board behind its tails',
-		draw(grid, tick) {
+		draw(grid, tick, state) {
 			if (tick >= REVEAL_FROM) {
-				pass(grid, sweep, tick - REVEAL_FROM, api.layout.h)
+				pass(grid, sweep, state.time - REVEAL_FROM, api.layout.h)
 
 				return
 			}
 
 			api.blank_screen(grid)
 			put(grid, ORIGIN, intro_line(tick), BRIGHT_ON)
+		},
+		// The rain's frames fall on their own moments (`pass_next`).
+		next_change: (state) => {
+			if (state.tick < REVEAL_FROM) return Infinity
+
+			return REVEAL_FROM + pass_next(sweep, state.time - REVEAL_FROM)
 		},
 	}
 }
@@ -95,10 +101,11 @@ function ending_of(api: ThemeApi, fallen: ReadonlyArray<number>): ThemePart {
 	return {
 		ticks: wipe_ticks + SECOND_TICKS,
 		note: 'the code rain wipes the board away, twice the reveal’s pace, then a second of empty screen',
-		draw(grid, tick) {
+		draw(grid, tick, state) {
 			if (tick >= wipe_ticks) api.blank_screen(grid)
-			else pass(grid, sweep, tick, api.layout.h)
+			else pass(grid, sweep, state.time, api.layout.h)
 		},
+		next_change: (state) => (state.tick < wipe_ticks ? pass_next(sweep, state.time) : Infinity),
 	}
 }
 

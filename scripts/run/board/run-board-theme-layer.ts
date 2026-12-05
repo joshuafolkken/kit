@@ -1,6 +1,5 @@
 import type { Cells } from './run-board-cells'
 import { run_board_frame_pace } from './run-board-frame-pace'
-import { run_board_labels } from './run-board-labels'
 import type { Layer } from './run-board-layer'
 import type { TypingSound } from './run-board-sound-typing'
 import { run_board_theme_canvas } from './run-board-theme-canvas'
@@ -10,6 +9,7 @@ import { run_board_theme_held } from './run-board-theme-held'
 import { run_board_theme_host_api } from './run-board-theme-host-api'
 import { run_board_theme_host_cells } from './run-board-theme-host-cells'
 import { run_board_theme_host_frame, type DrawnFrame } from './run-board-theme-host-frame'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { PartName, ThemeModule, ThemeTimeline } from './run-board-theme-host-types'
 import { run_board_theme_layout, type LayoutView } from './run-board-theme-layout'
 import { run_board_theme_notice_sound } from './run-board-theme-notice-sound'
@@ -20,25 +20,33 @@ import { run_board_theme_sound, type OpeningSound } from './run-board-theme-soun
 // A themed live board's theme layer (joshuafolkken/kit#8917): drawn over the base, it reads the base's
 // cells back as roles, lays the theme host's frame of the moment over them and puts it on the canvas.
 // The host counts time in ticks — `time = (at_ms - start_ms) / TICK_MS`, its tick `Math.floor(time)` —
-// so the layer changes on each tick's boundary and, while smooth, each spinner step's, and on every frame the board's ceiling allows while an
-// effect that reads the share of the tick gone by moves (`ThemeModule.moving`); the same moment is the
-// same cells however many frames were skipped. The theme is built (its helpers and the factory's
-// precomputed tables) once per base and layout, not per frame.
+// so the layer changes on each tick's boundary and, while smooth, at each step of a period of the
+// frame's own (the spinner's, a theme's: `DrawnFrame.next_time`), and on every frame the board's ceiling
+// allows while an effect that reads the share of the tick gone by moves (`ThemeModule.moving`); the same
+// moment is the same cells however many frames were skipped. The theme is built (its helpers and the
+// factory's precomputed tables) once per base and layout, not per frame.
 
 const { MIN_FRAME_MS } = run_board_frame_pace
-const { SPINNER_INTERVAL_MS } = run_board_labels
-const { drawn, is_spinning, part_drawn, part_of } = run_board_theme_host_frame
+const { TICK_MS } = run_board_theme_host_state
+const { drawn, part_drawn, part_of } = run_board_theme_host_frame
 const { end_part, factory_of, is_own_level, ticks_since, time_at, timeline_at } =
 	run_board_theme_run
 const KEY_JOIN = '\u{0}'
 
 // What a layer last built for — the base, the theme, the canvas's size and the ROW's lane — whether its
-// last frame moves before the next tick, and whether it turns a spinner.
+// last frame moves before the next tick, and the moment it next changes on a period of its own while
+// the run is smooth (Infinity for none).
 interface Memo {
 	key: string | undefined
 	built: Built | undefined
 	is_moving: boolean
-	is_spinning: boolean
+	next_ms: number
+}
+
+// A frame drawn: whether it moves, and the moment it next changes on a period of its own.
+interface Put {
+	is_moving: boolean
+	next_ms: number
 }
 
 function key_of(run: ThemeRun, view: LayoutView, canvas: Cells): string {
@@ -88,13 +96,14 @@ function built_of(memo: Memo, run: ThemeRun, view: LayoutView, canvas: Cells): B
 	return memo.built
 }
 
-// The part playing at `at_ms` and its time in ticks: an ending holds its last frame once through; an
-// opening through ends, giving the board back, as does an ending a demo key played.
+// The part playing at `at_ms`, its time in ticks and the moment that time counts from: an ending holds
+// its last frame once through; an opening through ends, giving the board back, as does an ending a demo
+// key played.
 function part_at(
 	run: ThemeRun,
 	built: Built,
 	at_ms: number,
-): { name: PartName; time: number } | undefined {
+): { name: PartName; time: number; zero_ms: number } | undefined {
 	const { part } = run
 
 	if (part === undefined) return undefined
@@ -104,7 +113,7 @@ function part_at(
 
 	const is_on = Math.floor(time) < ticks || !run_board_theme_run.is_passing(part)
 
-	if (is_on) return { name: part.name, time: Math.min(time, ticks - 1) }
+	if (is_on) return { name: part.name, time: Math.min(time, ticks - 1), zero_ms: part.start_ms }
 	end_part(run)
 
 	return undefined
@@ -120,25 +129,39 @@ function leveled(run: ThemeRun, tick: number): ThemeTimeline {
 	return { ...timeline, level: run.level }
 }
 
-// The frame at `at_ms` as the theme drew it: the part playing, else the board on its timeline.
-function frame_at(run: ThemeRun, built: Built, at_ms: number): DrawnFrame {
+// The frame at `at_ms` as the theme drew it — the part playing, else the board on its timeline — and the
+// moment its time counts from.
+function frame_at(
+	run: ThemeRun,
+	built: Built,
+	at_ms: number,
+): { frame: DrawnFrame; zero_ms: number } {
 	const part = part_at(run, built, at_ms)
 
-	if (part !== undefined) return part_drawn(built.module, built.api, part.name, part.time)
-	const time = time_at(run, at_ms)
+	if (part !== undefined) {
+		return {
+			frame: part_drawn(built.module, built.api, part.name, part.time),
+			zero_ms: part.zero_ms,
+		}
+	}
 
-	return drawn(built.module, built.api, leveled(run, Math.floor(time)), time)
+	const time = time_at(run, at_ms)
+	const frame = drawn(built.module, built.api, leveled(run, Math.floor(time)), time)
+
+	return { frame, zero_ms: run.origin_ms ?? at_ms }
 }
 
 // The frame at `at_ms` put over `canvas`, its styles finished in one pass straight into style ids;
-// whether it moves before the next tick, never while the run's smoothness is off.
-function put_at(canvas: Cells, run: ThemeRun, built: Built, at_ms: number): boolean {
-	const frame = frame_at(run, built, at_ms)
+// whether it moves before the next tick and when it next changes on a period of its own, neither while
+// the run's smoothness is off.
+function put_at(canvas: Cells, run: ThemeRun, built: Built, at_ms: number): Put {
+	const { frame, zero_ms } = frame_at(run, built, at_ms)
 	const styles = run_board_theme_host_cells.styles_of(frame, built.module, canvas)
 
 	run_board_theme_canvas.put_frame(canvas, frame.grid, styles)
+	if (!run.is_smooth) return { is_moving: false, next_ms: Infinity }
 
-	return run.is_smooth && frame.is_moving
+	return { is_moving: frame.is_moving, next_ms: zero_ms + frame.next_time * TICK_MS }
 }
 
 // The next moving frame after the last, drawn at `last_ms`, before the change due at `change_ms`: the
@@ -156,14 +179,10 @@ function moving_step(change_ms: number, last_ms: number): number {
 	return change_ms - ((frames - 1) * span_ms) / frames
 }
 
-// The next change after `now_ms` in the run's time: the next tick, or the spinner's next step before it
-// while the run is smooth and a spinner turns — the step falls on its own moment, not the tick after.
+// The next change after `now_ms` in the run's time: the next tick, or the last frame's own next step
+// before it — a spinner's, a theme's period — so the step falls on its own moment, not the tick after.
 function next_change(run: ThemeRun, memo: Memo, now_ms: number): number {
-	const tick_ms = run_board_theme_run.next_tick_ms(run, now_ms)
-
-	if (!run.is_smooth || !memo.is_spinning) return tick_ms
-
-	return Math.min(tick_ms, run_board_theme_run.next_tick_ms(run, now_ms, SPINNER_INTERVAL_MS))
+	return Math.min(run_board_theme_run.next_tick_ms(run, now_ms), memo.next_ms)
 }
 
 // The theme layer over `screen`'s base for the second `view` was laid out in, drawn `delay` behind the
@@ -171,7 +190,7 @@ function next_change(run: ThemeRun, memo: Memo, now_ms: number): number {
 // effect's timing shifts together (joshuafolkken/kit#9087); none by default.
 function theme_layer(run: ThemeRun, view: LayoutView, delay: () => number = () => 0): Layer {
 	// One layer is drawn over one second's base, so what it built holds for the whole of its second.
-	const memo: Memo = { key: undefined, built: undefined, is_moving: false, is_spinning: false }
+	const memo: Memo = { key: undefined, built: undefined, is_moving: false, next_ms: Infinity }
 
 	return {
 		is_decor: true,
@@ -186,14 +205,14 @@ function theme_layer(run: ThemeRun, view: LayoutView, delay: () => number = () =
 			const built = built_of(memo, run, view, canvas)
 
 			memo.is_moving = false
-			memo.is_spinning = built !== undefined && is_spinning(built.module, built.layout)
+			memo.next_ms = Infinity
 			if (built === undefined) return
 			// An event or a demo key's effect whose sound arrived starts on this frame, in sound time.
 			run_board_theme_held.release(run, at_ms)
 			run_board_theme_demo_held.release(run, at_ms)
 			// A part starts in sound time, as its sound does; only the picture trails it.
 			if (run.part !== undefined) run.part.start_ms ??= at_ms
-			memo.is_moving = put_at(canvas, run, built, at_ms - delay())
+			Object.assign(memo, put_at(canvas, run, built, at_ms - delay()))
 		},
 	}
 }

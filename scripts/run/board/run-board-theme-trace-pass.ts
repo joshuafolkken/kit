@@ -10,7 +10,7 @@ import { run_board_theme_trace_paint } from './run-board-theme-trace-paint'
 // the board in behind its tails; the exit wipe takes it away behind them.
 
 const { hash } = run_board_theme_host_hash
-const { TICK_MS } = run_board_theme_host_state
+const { TICK_MS, step_after, step_of } = run_board_theme_host_state
 const { CELL_KEY, REROLL, SHADE } = run_board_theme_trace_data
 const { HEAD_CELLS, HEAD_PAINTS, glyph, mix, paint, settled_glyph } = run_board_theme_trace_paint
 
@@ -153,14 +153,27 @@ function pass_row(grid: Grid, sweep: Sweep, y: number, frame: number): void {
 	}
 }
 
-// One frame of a pass over the board.
-function pass(grid: Grid, sweep: Sweep, tick: number, rows: number): void {
-	const frame = Math.min(sweep.fallen.length - 1, Math.floor((tick * TICK_MS) / RAIN_MS))
+// The rain frame of a pass `time` ticks into it, on its own moment, held at the last.
+function frame_at(sweep: Sweep, time: number): number {
+	return Math.min(sweep.fallen.length - 1, step_of(time, RAIN_MS))
+}
+
+// One frame of a pass over the board, `time` ticks into it.
+function pass(grid: Grid, sweep: Sweep, time: number, rows: number): void {
+	const frame = frame_at(sweep, time)
 
 	for (let y = 0; y < rows; y++) pass_row(grid, sweep, y, frame)
 }
 
-const run_board_theme_trace_pass = { fallen_of, heads_of, pass, pass_cell, pass_ticks }
+// When a pass `time` ticks into it next steps, in ticks from its start: its next rain frame's moment,
+// Infinity once held at its last.
+function pass_next(sweep: Sweep, time: number): number {
+	if (frame_at(sweep, time) >= sweep.fallen.length - 1) return Infinity
+
+	return step_after(time, RAIN_MS)
+}
+
+const run_board_theme_trace_pass = { fallen_of, heads_of, pass, pass_cell, pass_next, pass_ticks }
 
 export { run_board_theme_trace_pass }
 export type { Head, PassScene, Shows, Sweep }

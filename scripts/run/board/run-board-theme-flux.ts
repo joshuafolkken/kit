@@ -31,7 +31,7 @@ const { context_of } = run_board_theme_flux_context
 const { COLORS, NOTES, SPEED_COLOR, text_of } = run_board_theme_flux_data
 const { big_display } = run_board_theme_flux_display
 const { draw_figure, draw_speed, is_event } = run_board_theme_flux_figure
-const { idle_touches, under_event_touches } = run_board_theme_flux_idle
+const { idle_touches, is_rule_moving, under_event_touches } = run_board_theme_flux_idle
 const { draw_jump, is_jump_moving } = run_board_theme_flux_jump
 const { arrive_line, draw_progress, draw_row } = run_board_theme_flux_lines
 const { motion_of } = run_board_theme_flux_motion
@@ -77,7 +77,7 @@ function theme(api: ThemeApi): ThemeModule {
 			draw(context, grid, state, tick)
 		},
 		playing: is_event,
-		moving: (state) => is_jump_moving(context, state),
+		moving: (state) => is_jump_moving(context, state) || is_rule_moving(context, state),
 	}
 }
 

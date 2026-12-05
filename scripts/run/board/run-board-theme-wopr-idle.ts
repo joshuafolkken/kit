@@ -14,10 +14,10 @@ import { run_board_theme_wopr_place, type RuleCell, type Wopr } from './run-boar
 const { BOLD, ESC, cell_at, level_x, put, repeated, restyle, rows_to, set_cell } =
 	run_board_theme_host_grid
 const { hash } = run_board_theme_host_hash
-const { TICK_MS } = run_board_theme_host_state
+const { ms_of, step_after } = run_board_theme_host_state
 const { CODE, INK, NAMED, SHADES, STRIP_RANK, THE_CODE } = run_board_theme_wopr_data
 const { LETTER_POOL } = run_board_theme_wopr_led
-const { code_char, cooled_of, cycled, is_progress, is_row, is_typing, level_of, mixed } =
+const { code_char, cooled_of, cycled, is_notice, is_progress, is_row, is_typing, level_of, mixed } =
 	run_board_theme_wopr_phase
 const { SCATTER_STEPS } = run_board_theme_wopr_place
 
@@ -66,13 +66,20 @@ function out_ink(row: number): string {
 	return SHADES[row]?.out ?? ''
 }
 
-// A lamp's look: kit's blink. (ROW and NOTICE cover the panel.)
-function lamp_style(tick: number, lamp: { row: number; index: number }, is_burst: boolean): string {
+// A lamp's look `time` ticks in: kit's blink, on its own step's moment. (ROW and NOTICE cover the panel.)
+function lamp_style(time: number, lamp: { row: number; index: number }, is_burst: boolean): string {
 	const { row, index } = lamp
 	const group = row * LAMP.row_groups + Math.floor(index / LAMP.group)
-	const is_on = is_lit(tick * TICK_MS, group, index % LAMP.group, is_burst)
+	const is_on = is_lit(ms_of(time), group, index % LAMP.group, is_burst)
 
 	return (is_on ? SHADES[row]?.lit : undefined) ?? out_ink(row)
+}
+
+// When the lamps next step, where they show: no ROW or NOTICE covers the panel (`event_drawn`).
+function lamps_next(state: ThemeState): number {
+	if (is_notice(state) || is_row(state)) return Infinity
+
+	return step_after(state.time, LAMP.step_ms)
 }
 
 type LampStyle = (row: number, index: number) => string
@@ -90,10 +97,10 @@ function paint_lamps(wopr: Wopr, grid: Grid, style_at: LampStyle): void {
 	}
 }
 
-function draw_lamps(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): void {
+function draw_lamps(wopr: Wopr, grid: Grid, state: ThemeState): void {
 	const is_burst = is_typing(state)
 
-	paint_lamps(wopr, grid, (row, index) => lamp_style(tick, { row, index }, is_burst))
+	paint_lamps(wopr, grid, (row, index) => lamp_style(state.time, { row, index }, is_burst))
 }
 
 // The sweep's twenty cells on the empty line under the header, its dot `dot` cells in; none when the
@@ -237,6 +244,7 @@ const run_board_theme_wopr_idle = {
 	draw_lamps,
 	draw_sweep,
 	is_lit,
+	lamps_next,
 	out_ink,
 	paint_lamps,
 	progress_strip,
