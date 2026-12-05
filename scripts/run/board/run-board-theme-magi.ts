@@ -28,7 +28,7 @@ import { run_board_theme_magi_wash } from './run-board-theme-magi-wash'
 // step, the borderline bar, the checks, the rate in tall digits — while the clock runs.
 // NOTICE: EMERGENCY and PATTERN BLUE borrow the header, WARNING bands march, the panels flash ALERT.
 
-const { flash_fading, notice_trace, peak_flash } = run_board_theme_host_flash
+const { notice_trace, peak_flash } = run_board_theme_host_flash
 const { emergency_header, emergency_screen, warning_bands } = run_board_theme_magi_alert
 const { BOOT_PLACES, BOOT_W, COLORS, NOTES, PALE, PANEL_NAMES, RED_ON, SIDE_W, rows_at } =
 	run_board_theme_magi_data
@@ -131,8 +131,7 @@ function theme(api: ThemeApi): ThemeModule {
 		},
 		playing: is_event,
 		// The lamp's band, the rules' lights, the heartbeat and the sync display's waves move between ticks.
-		moving: (state) =>
-			is_wash_moving(api.layout, state) || is_syncing(state) || flash_fading(state),
+		moving: (state) => is_wash_moving(api.layout, state) || is_syncing(state),
 	}
 }
 

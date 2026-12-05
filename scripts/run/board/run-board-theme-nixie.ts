@@ -25,7 +25,7 @@ import { run_board_theme_nixie_typing } from './run-board-theme-nixie-typing'
 // NOTICE: a D-mail — discharges cross the whole area, the board dissolves into digits, the screen
 // flashes three times and tears for over a second, and the meter locks on a β value.
 
-const { flash_fading, notice_trace } = run_board_theme_host_flash
+const { notice_trace } = run_board_theme_host_flash
 const { COLOR } = run_board_theme_nixie_data
 const { nixie_ending } = run_board_theme_nixie_ending
 const { giant_meter } = run_board_theme_nixie_giant
@@ -132,8 +132,7 @@ function theme(api: ThemeApi): ThemeModule {
 			is_ripple_moving(state, api.layout.w) ||
 			is_band_moving(state) ||
 			is_settle_moving(state) ||
-			is_current_moving(state, api.layout.edge) ||
-			flash_fading(state),
+			is_current_moving(state, api.layout.edge),
 		// The tubes' breath fades between ticks: a frame only where a written color changes.
 		next_change: (state) => meter_next(api, state),
 	}

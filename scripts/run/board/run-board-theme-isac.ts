@@ -16,7 +16,7 @@ import { run_board_theme_isac_pulse } from './run-board-theme-isac-pulse'
 // NOTICE: the pulses rush, hazard stripes march; at the peak every orange flips to red under a
 // WARNING banner, and the red drains back left to right.
 
-const { flash_fading, notice_trace, peak_flash } = run_board_theme_host_flash
+const { notice_trace, peak_flash } = run_board_theme_host_flash
 const { put_level } = run_board_theme_host_grid
 const { glint_next, rule_glint } = run_board_theme_draw
 const { alert_area, is_alert, red_flip } = run_board_theme_isac_alert
@@ -71,7 +71,7 @@ function theme(api: ThemeApi): ThemeModule {
 		},
 		playing: is_playing,
 		// The alert's rings and its red draining, and the ROW's rings, run on the continuous time.
-		moving: (state) => is_alert(state) || is_activating(state) || flash_fading(state),
+		moving: (state) => is_alert(state) || is_activating(state),
 		// The rules' glint, the scanner's ring and the transmission's brackets step a cell at a time, on
 		// their own moments.
 		next_change: (state) => Math.min(glint_next(api.layout, state), panel_next(state)),

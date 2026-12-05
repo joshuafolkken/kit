@@ -78,8 +78,6 @@ const board_controls = (() => {
 	const SMOOTH_KEY = ${JSON.stringify(run_board_demo_keys.SMOOTH_KEY)}
 	// Its frame ceiling's key, pressed while the board says the ceiling is switched off the configured one.
 	const CEILING_KEY = ${JSON.stringify(run_board_demo_keys.CEILING_KEY)}
-	// Its flashes' fade switch, pressed while the board says the fade is on.
-	const FADE_KEY = ${JSON.stringify(run_board_demo_keys.FADE_KEY)}
 	// The text sizes, as a browser's zoom names them: percent of the usual font size, these and no
 	// others. The font size is the exact share — xterm.js takes a fractional one as it is — so every
 	// step is its own size; rounded to whole pixels, 75 and 80 would be one.
@@ -100,7 +98,7 @@ const board_controls = (() => {
 	const full_item = by_id('fullscreen-item')
 	const fps_item = by_id('fps-item')
 	const demo_item = document.createElement('button')
-	const shown = { theme: '', is_demo: false, effect: '', is_smooth: false, is_ceiling: false, fps: undefined, is_fade: false, sound: true, zoom: USUAL }
+	const shown = { theme: '', is_demo: false, effect: '', is_smooth: false, is_ceiling: false, fps: undefined, sound: true, zoom: USUAL }
 	let ports
 
 	// A stored size that is no whole number within the bounds is the usual one.
@@ -144,10 +142,9 @@ const board_controls = (() => {
 
 	// Demo mode's keys, shown while the board is in it: the play key it last played pressed, and the
 	// smoothness switch pressed while the board says it is on, and the frame ceiling's while it says it is
-	// switched, and the fade's while it says it is on, as its footer lights them.
+	// switched, as its footer lights them.
 	function is_pressed(key) {
 		if (key === CEILING_KEY) return shown.is_ceiling
-		if (key === FADE_KEY) return shown.is_fade
 		return key === SMOOTH_KEY ? shown.is_smooth : key === shown.effect
 	}
 
@@ -308,7 +305,6 @@ const board_controls = (() => {
 		if (typeof message.smooth === 'boolean') shown.is_smooth = message.smooth
 		if (typeof message.ceiling === 'boolean') shown.is_ceiling = message.ceiling
 		if (typeof message.fps === 'number') shown.fps = message.fps
-		if (typeof message.fade === 'boolean') shown.is_fade = message.fade
 		if (typeof message.sound === 'boolean') shown.sound = message.sound
 		draw_theme()
 		draw_sound()

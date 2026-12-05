@@ -7,17 +7,13 @@ import type { PartName } from './run-board-theme-host-types'
 // and the ending. The works' keys are `THEME_KEYS`, one per place in `run_board_theme_run.THEME_VALUES`:
 // the digits for the first ten, then `y`. `f` switches the effects' motion between ticks off and on
 // (`ThemeRun.is_smooth`), so the steps of the tick and the smooth motion compare live; `c` steps the
-// frame ceiling through its stops (`run-board-demo-switches.ts`), so frame rates compare live too; `v`
-// turns the NOTICE's flashes' fade off and on (`run-board-theme-host-flash.ts`), so the fade compares
-// live against the hard blink.
+// frame ceiling through its stops (`run-board-demo-switches.ts`), so frame rates compare live too.
 
 const DEMO_KEY = '/'
 const SMOOTH_KEY = 'f'
 const SMOOTH_NAME = 'SMOOTH'
 const CEILING_KEY = 'c'
 const CEILING_NAME = 'FPS'
-const FADE_KEY = 'v'
-const FADE_NAME = 'FADE'
 const THEME_KEYS = '0123456789y'
 const EVENT_OF_KEY: ReadonlyMap<string, DemoKey> = new Map([
 	['s', 'i'],
@@ -33,7 +29,6 @@ const PART_OF_KEY: ReadonlyMap<string, PartName> = new Map([
 const SWITCH_NAMES: ReadonlyMap<string, string> = new Map([
 	[SMOOTH_KEY, SMOOTH_NAME],
 	[CEILING_KEY, CEILING_NAME],
-	[FADE_KEY, FADE_NAME],
 ])
 
 const EVENTS = run_board_theme_host_sample.demo_events('')
@@ -66,8 +61,6 @@ const run_board_demo_keys = {
 	CEILING_NAME,
 	DEMO_KEY,
 	EVENT_OF_KEY,
-	FADE_KEY,
-	FADE_NAME,
 	PART_OF_KEY,
 	SMOOTH_KEY,
 	SMOOTH_NAME,

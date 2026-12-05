@@ -18,7 +18,7 @@ import { run_board_theme_skynet_vision } from './run-board-theme-skynet-vision'
 // NOTICE: the screen flashes, a crosshair spans the whole screen and closes on the notice, the red
 // vision pulses, the area fills with listings, the header carries the HUD; then POSSIBLE RESPONSE.
 
-const { flash_fading, notice_trace, peak_flash, start_flash } = run_board_theme_host_flash
+const { notice_trace, peak_flash, start_flash } = run_board_theme_host_flash
 const { put_level } = run_board_theme_host_grid
 const { LINGER, NOTICE_END, TRACE_ON, active } = run_board_theme_host_state
 const { acquisition } = run_board_theme_skynet_acquire
@@ -109,7 +109,7 @@ function theme(api: ThemeApi): ThemeModule {
 		playing: is_playing,
 		// While anything types, its beam sweeps between ticks — a NOTICE's crosshair and pulse with it — and
 		// the listings race past their lines one at a time, from the tick before the typing starts.
-		moving: (state) => is_racing_on({ api, s: state }) || flash_fading(state),
+		moving: (state) => is_racing_on({ api, s: state }),
 		next_change: (state) => (is_threat(state) ? after_next({ api, s: state }) : Infinity),
 	}
 }

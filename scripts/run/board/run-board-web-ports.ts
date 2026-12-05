@@ -130,12 +130,11 @@ function listened({ page, pressed }: WebBoard): KeyInput['listen'] {
 	}
 }
 
-// Demo mode's switches as the page's buttons show them: the frame ceiling switched and the one in force,
-// the flashes' fade on.
+// Demo mode's switches as the page's buttons show them: the frame ceiling switched and the one in force.
 function switches_shown(): Readonly<Record<string, boolean | number>> {
-	const { is_fade_on, is_switched_ceiling, max_fps } = run_board_demo_switches
+	const { is_switched_ceiling, max_fps } = run_board_demo_switches
 
-	return { ceiling: is_switched_ceiling(), fps: max_fps(), fade: is_fade_on() }
+	return { ceiling: is_switched_ceiling(), fps: max_fps() }
 }
 
 // The switches the board hands its controls, kept for the page's buttons to press.

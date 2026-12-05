@@ -7,7 +7,6 @@ import { run_board_fit, type TerminalSize } from './run-board-fit'
 import { run_board_frame_pace } from './run-board-frame-pace'
 import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
-import { run_board_theme_host_flash } from './run-board-theme-host-flash'
 import type { DemoKey } from './run-board-theme-host-sample'
 import type { ThemeTimeline } from './run-board-theme-host-types'
 import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board-theme-run'
@@ -26,8 +25,6 @@ const {
 	CEILING_NAME,
 	DEMO_KEY,
 	EVENT_OF_KEY,
-	FADE_KEY,
-	FADE_NAME,
 	PART_OF_KEY,
 	SMOOTH_KEY,
 	SMOOTH_NAME,
@@ -36,7 +33,6 @@ const {
 } = run_board_demo_keys
 const { MAX_FPS, max_fps } = run_board_frame_pace
 const { ceiling_stops } = run_board_demo_switches
-const { is_fade_on } = run_board_theme_host_flash
 const { THEME_VALUES } = run_board_theme_run
 const { GAUGE_SHADES, painted } = run_board_labels
 const INDENT = '  '
@@ -91,8 +87,6 @@ const PART_ITEMS = new Map(
 const THEME_ITEMS = THEME_VALUES.map((value) => theme_item(value))
 // The smoothness switch, lit while it is on.
 const SMOOTH_ITEM = `${SMOOTH_KEY} ${SMOOTH_NAME}`
-// The flashes' fade switch, lit while it is on.
-const FADE_ITEM = `${FADE_KEY} ${FADE_NAME}`
 
 // The frame ceiling's key and every stop it steps through, in order (`c FPS 125 60 20`); the one in
 // force is lit (`ceiling_lit`).
@@ -128,7 +122,6 @@ function groups_of(): ReadonlyArray<ReadonlyArray<string>> {
 			...PART_ITEMS.values(),
 			SMOOTH_ITEM,
 			CEILING_ITEM,
-			FADE_ITEM,
 			`${DEMO_KEY} ${EXIT_WORD}`,
 		],
 	]
@@ -246,8 +239,6 @@ interface DemoShown {
 	// The frame ceiling in force (`run-board-frame-pace.ts` → `max_fps`); the configured one where it is
 	// not said.
 	fps?: number
-	// Whether the flashes fade (`run-board-theme-host-flash.ts` → `is_fade_on`); off where it is not said.
-	is_fade?: boolean
 	// What demo mode's timeline shows on the board in no theme (`run-board-demo-typed.ts`).
 	samples?: DemoSamples | undefined
 }
@@ -259,20 +250,15 @@ function shown_of(run: DemoRun | undefined): DemoShown | undefined {
 	const effect = effect_item(run, run.demo)
 	const samples = run_board_demo_typed.samples_of(run)
 
-	return { value, effect, is_smooth, fps: max_fps(), is_fade: is_fade_on(), samples }
+	return { value, effect, is_smooth, fps: max_fps(), samples }
 }
 
 // The spans lit beside the work and what plays: the smoothness switch while on, the frame ceiling's
-// stop in force, the fade while on.
+// stop in force.
 function switches_lit(shown: DemoShown): Array<LitSpan> {
 	const smooth = shown.is_smooth === true ? [SMOOTH_ITEM] : []
-	const fade = shown.is_fade === true ? [FADE_ITEM] : []
 
-	return [
-		...smooth.map((text) => ({ text })),
-		...ceiling_lit(shown.fps ?? MAX_FPS),
-		...fade.map((text) => ({ text })),
-	]
+	return [...smooth.map((text) => ({ text })), ...ceiling_lit(shown.fps ?? MAX_FPS)]
 }
 
 // The rows a frame in demo mode ends on, none outside it; `columns` is the pane's width, unbounded where

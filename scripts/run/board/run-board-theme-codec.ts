@@ -26,7 +26,7 @@ import type { ThemeApi, ThemeModule, ThemeState } from './run-board-theme-host-t
 
 const { BOLD, bg, fg } = run_board_theme_host_grid
 const { active, LINGER } = run_board_theme_host_state
-const { flash_fading, notice_trace, peak_flash, start_flash } = run_board_theme_host_flash
+const { notice_trace, peak_flash, start_flash } = run_board_theme_host_flash
 const { COLORS, NOTES, SPINNER } = run_board_theme_codec_data
 const { alert_header, alert_pulse, alert_screen, alert_wave, phase_of } =
 	run_board_theme_codec_alert
@@ -82,8 +82,8 @@ function alert_overflow(codec: Codec, paint: Paint, now: Phase | undefined): voi
 function flashes(codec: Codec, paint: Paint): void {
 	const { grid, s } = paint
 
-	start_flash(grid, s, START_FLASH, 'dissolve')
-	peak_flash(grid, s, PEAK_FLASH, 'dissolve')
+	start_flash(grid, s, START_FLASH)
+	peak_flash(grid, s, PEAK_FLASH)
 	mark(grid, s.notice, codec.alert_mark)
 	mark(grid, s.row, codec.query_mark)
 }
@@ -92,7 +92,7 @@ function metal_gear(codec: Codec, paint: Paint): void {
 	const { grid, s, tick } = paint
 	const now = phase_of(s)
 
-	notice_trace(grid, s, TRACE_COLOR, 'dissolve')
+	notice_trace(grid, s, TRACE_COLOR)
 	if (now) alert_wave(codec.layout, grid, now, tick + s.time - s.tick)
 	metal_gear_area(codec, paint, now)
 	idle_sweep(codec, paint)
@@ -126,7 +126,7 @@ function theme(api: ThemeApi): ThemeModule {
 			metal_gear(codec, { grid, s: state, tick })
 		},
 		playing: is_playing,
-		moving: (state) => is_moving(codec, state) || flash_fading(state, 'dissolve'),
+		moving: (state) => is_moving(codec, state),
 	}
 }
 

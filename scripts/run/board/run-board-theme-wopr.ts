@@ -23,7 +23,7 @@ import { run_board_theme_wopr_row } from './run-board-theme-wopr-row'
 //   the beacon's pink light; then dark, the film's last three lines.
 // The ending is the film's last exchange. Every drawing is a function of (state, tick).
 
-const { flash_fading, notice_trace, start_flash } = run_board_theme_host_flash
+const { notice_trace, start_flash } = run_board_theme_host_flash
 const { beacon_light } = run_board_theme_wopr_alarm
 const { COLORS, GROUND, INK, RED } = run_board_theme_wopr_data
 const {
@@ -116,8 +116,7 @@ function theme(api: ThemeApi): ThemeModule {
 		playing: (state) => is_notice(state) || is_row(state) || is_progress(state),
 		// Between ticks: the war's trails and blobs grow (`run-board-theme-wopr-map.ts`), the beacon's
 		// lobe and its pink light turn (`-alarm.ts`), ROW's scan column crosses (`-row.ts`).
-		moving: (state) =>
-			war_moving(wopr, state) || beacon_moving(state) || is_row(state) || flash_fading(state),
+		moving: (state) => war_moving(wopr, state) || beacon_moving(state) || is_row(state),
 		// On periods of their own: the lamps' steps (`-idle.ts`), the build's game marks, its
 		// countdown's hundredths and the closing's letters, each one at a time across its tick
 		// (`-notice.ts`), the code's spin on its sound's ticks (`-led.ts`).

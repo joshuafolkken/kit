@@ -63,14 +63,12 @@ pace (the user's rules, 2026-12-05). Simplicity first: `CLAUDE.md` → "Communic
 - Smoothness off — demo mode's `f` (`f SMOOTH` in the footer), and `JOSH_BOARD_MAX_FPS=20` draws the
   same frames — rounds the theme's time down to the tick. It stays, for load.
 - With smoothness off, every frame equals what the effect drew before any change: a look added later
-  (a fade, a gradient, a finer motion) does not show there unless the user decides so for a named
-  effect. A blink given a fade still shows only off and on.
-- So decided: the NOTICE flashes' afterglow shows there a step a tick; codec's dissolve does not; `v`
-  off draws the old blink in both modes (`run-board-theme-host-flash.ts`, `run-board-theme-host-glow.ts`).
+  (a fade, a gradient, a finer motion) never shows there. A blink given a fade still shows only off
+  and on.
 - So a look added between ticks takes the old value at every tick boundary and fills only between
   them: a fade into "on" ends on the boundary where the light used to switch on, it does not start
   there.
-- An exception: with smoothness on, a background wash is not rounded to steps of 6 (commit
+- The one exception: with smoothness on, a background wash is not rounded to steps of 6 (commit
   6e58bd87e), so at a boundary its colour may differ from the off picture by up to 3 of 255. With
   smoothness off it stays byte-identical.
 - An unrounded wash that costs more than it shows → the theme rounds its own:

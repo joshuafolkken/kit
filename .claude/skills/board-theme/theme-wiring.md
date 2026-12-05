@@ -52,8 +52,7 @@ is built in kit directly; kit's layout places it.
   `Y`'s on its second keys row), `s` IDLE, `a` PROGRESS, `d` ROW, `w` NOTICE, `q` OPENING, `e` ENDING.
 - Switches, each redrawing at once (`run-board-demo-switches.ts`): `f` smoothness
   ([motion](theme-motion.md) → "The 20 fps mode"); `c` steps the frame ceiling through its stops — the
-  footer lists every stop, the one in force lit; leaving demo mode keeps it; `v` turns the flashes'
-  fade off and on — on by default, on again when demo mode is left.
+  footer lists every stop, the one in force lit; leaving demo mode keeps it.
 - No theme, smoothness on: `w` / `a` / `d` type the sample NOTICE / PROGRESS / ROW in with a cursor
   where the real board types them (`run-board-demo-typed.ts`).
 - The served page: the menu's FPS entry under Full screen steps the same ceiling, in demo mode or out,
