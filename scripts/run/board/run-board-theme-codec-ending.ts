@@ -5,7 +5,7 @@ import { run_board_theme_codec_unit, type UnitLook } from './run-board-theme-cod
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_hash } from './run-board-theme-host-hash'
 import { run_board_theme_host_parts } from './run-board-theme-host-parts'
-import type { Cell, Grid, ThemePart } from './run-board-theme-host-types'
+import type { Cell, Grid, ThemePart, ThemeState } from './run-board-theme-host-types'
 
 // The codec theme's ending (joshuafolkken/kit#8917), ported from the confirmed theme demo: the codec
 // opens from a line over the board, which dims; the voice falls away, the board breaks up into
@@ -26,6 +26,8 @@ const STATIC_GREYS: ReadonlyArray<string> = ['60;60;60', '110;110;110', GREEN.sh
 const SIGN_OFF = { digits: 6, from: 6, pace: 2 }
 const DOT = { every: 4, lit: 2 }
 const WINDOW_HALF = 5
+// The tick the picture has closed to a full-width line on: the line draws in from here.
+const DRAW_FROM = MG_END.line - 1
 const HALF = 2
 
 // A cell of the board breaking up: a few of them flicker as the static drifts.
@@ -82,11 +84,18 @@ function closing_tube(codec: Codec, grid: Grid, tick: number): void {
 	codec.api.tube_picture(grid, { w, h: Math.floor(closing * (h / HALF)) }, MG_GLOW)
 }
 
-function drawing_tube(codec: Codec, grid: Grid, tick: number): void {
-	const drawing = 1 - eased((tick - MG_END.line + 1) / (MG_END.dot - MG_END.line))
+// The line draws in from both sides, from the full width on the tick the picture has closed to it
+// down to one cell, running on between ticks.
+function drawing_tube(codec: Codec, grid: Grid, time: number): void {
+	const drawing = 1 - eased((time - DRAW_FROM) / (MG_END.dot - MG_END.line))
 	const half_w = Math.max(1, Math.floor(drawing * (codec.layout.w / HALF)))
 
 	codec.api.tube_picture(grid, { w: half_w, h: 0 }, MG_GLOW)
+}
+
+// Whether the line draws in between ticks at `state`, the ending's own tick and time.
+function is_drawing(state: ThemeState): boolean {
+	return state.tick >= DRAW_FROM && state.tick < MG_END.dot - 1
 }
 
 function dot_tube(codec: Codec, grid: Grid, tick: number): void {
@@ -97,13 +106,17 @@ function dot_tube(codec: Codec, grid: Grid, tick: number): void {
 }
 
 // The whole picture closes to a green line, the line draws in to a dot, the dot blinks out.
-function ending_tube(codec: Codec, grid: Grid, tick: number): void {
-	if (tick < MG_END.line) closing_tube(codec, grid, tick)
-	else if (tick < MG_END.dot) drawing_tube(codec, grid, tick)
+function ending_tube(codec: Codec, grid: Grid, state: ThemeState): void {
+	const { tick } = state
+
+	if (tick < DRAW_FROM) closing_tube(codec, grid, tick)
+	else if (tick < MG_END.dot) drawing_tube(codec, grid, state.time)
 	else dot_tube(codec, grid, tick)
 }
 
-function ending_draw(codec: Codec, grid: Grid, tick: number): void {
+function ending_draw(codec: Codec, grid: Grid, state: ThemeState): void {
+	const { tick } = state
+
 	if (tick >= MG_END.gone) {
 		codec.api.blank_screen(grid)
 
@@ -119,16 +132,17 @@ function ending_draw(codec: Codec, grid: Grid, tick: number): void {
 		codec_window(codec, grid, under, Math.round((WINDOW_HALF * (tick + 1)) / MG_END.opened))
 	}
 
-	if (tick >= MG_END.close) ending_tube(codec, grid, tick)
+	if (tick >= MG_END.close) ending_tube(codec, grid, state)
 }
 
 function ending_of(codec: Codec): ThemePart {
 	return {
 		ticks: MG_END.ticks,
 		note: 'the codec signs off: the board dims and breaks into static, 140.85 drifts, the picture closes to a green line and a dot',
-		draw: (grid, tick) => {
-			ending_draw(codec, grid, tick)
+		draw: (grid, _tick, state) => {
+			ending_draw(codec, grid, state)
 		},
+		moving: is_drawing,
 	}
 }
 
