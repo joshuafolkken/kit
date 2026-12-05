@@ -24,7 +24,8 @@ const { PAIR, clear_pane, data_pane, put_in, share_of, typed_share } = run_board
 const { ANALYSIS, PANEL, RGB, SCAN_MODE } = run_board_theme_rk800_data
 // The subject line's places: where its text starts, and the cells its chip and margins take.
 const SUBJECT = { text_x: 3, chip_w: 5 }
-const { bar_width, bold, duo, ink, mix, on, plate, ring, stage_of } = run_board_theme_rk800_parts
+const { bar_width, bold, duo, ink, lapse, mix, on, plate, ring, stage_of } =
+	run_board_theme_rk800_parts
 // The readout's label through the analysis, timed on the source's frames in ticks of the line's
 // typing: SYNC IN PROGRESS while its underline grows and is held, SYNC DONE as long again, then
 // COLLECTING DATA until the line has typed — PROCESSING DATA from then on.
@@ -72,14 +73,19 @@ function running_head(stage: Stage, is_done: boolean, tick: number): void {
 	ring(pane, { x: right - 1, y: 0 }, is_done ? tick : tick * PAIR, is_done ? RGB.blue : RGB.yellow)
 }
 
-// The prompt once the count has faded, `since` ticks on: a small key box, RECONSTRUCT typed a
-// letter a tick, then a small blue marker sliding in from the right to the word's end, where it
-// stays.
-function finish_prompt(stage: Stage, since: number): void {
+// Whether the prompt's marker slides in through the tick `since` ticks after the count faded.
+function is_marker_sliding(since: number): boolean {
+	return since >= FINISH.word.length && since < FINISH.word.length + FINISH.slide
+}
+
+// The prompt once the count has faded, `since` ticks on and `gone` of the tick by: a small key box,
+// RECONSTRUCT typed a letter a tick, then a small blue marker sliding in from the right to the
+// word's end on every frame, where it stays.
+function finish_prompt(stage: Stage, since: number, gone: number): void {
 	const { pane, right } = stage
 	const typed = FINISH.word.slice(0, Math.max(0, since))
 	const from = right - FINISH.marker_back
-	const slid = share_of(since, FINISH.word.length, FINISH.slide)
+	const slid = share_of(since + gone, FINISH.word.length, FINISH.slide)
 	const to = FINISH.word_x + FINISH.word.length + 1
 
 	put_in(pane, { x: 1, y: 0 }, FINISH.key, on(RGB.white, RGB.blue))
@@ -90,17 +96,27 @@ function finish_prompt(stage: Stage, since: number): void {
 	}
 }
 
-// The head once the count has faded: the prompt and the ring.
-function finished_head(stage: Stage, since: number, tick: number): void {
-	finish_prompt(stage, since)
-	ring(stage.pane, { x: stage.right - 1, y: 0 }, tick, RGB.blue)
+// The head once the count has faded, `gone` of the tick by: the prompt and the ring.
+function finished_head(stage: Stage, since: number, moment: { tick: number; gone: number }): void {
+	finish_prompt(stage, since, moment.gone)
+	ring(stage.pane, { x: stage.right - 1, y: 0 }, moment.tick, RGB.blue)
 }
 
-function head(stage: Stage, progress: Channel, tick: number): void {
-	const since = progress.is_typing ? -1 : progress.cooled - FINISH.fade
+// The ticks since the count faded once the line has typed; under 0 before.
+function prompt_age(progress: Channel): number {
+	return progress.is_typing ? -1 : progress.cooled - FINISH.fade
+}
 
-	if (since < 0) running_head(stage, !progress.is_typing, tick)
-	else finished_head(stage, since, tick)
+function head(stage: Stage, progress: Channel, state: ThemeState): void {
+	const since = prompt_age(progress)
+
+	if (since < 0) running_head(stage, !progress.is_typing, state.tick)
+	else finished_head(stage, since, { tick: state.tick, gone: lapse(state) })
+}
+
+// Whether the analysis's head moves through the tick of `state`: the prompt's marker slides in.
+function is_head_sliding(state: ThemeState): boolean {
+	return is_marker_sliding(prompt_age(state.progress))
 }
 
 // The analysis header under the plate, where the panel has the row: a blue chip, the progress
@@ -129,15 +145,24 @@ function reticle(pane: Pane, center: Point, share: number, tick: number): void {
 	put_in(pane, center, share < 1 ? '·' : '+', bold(RGB.white))
 }
 
-// The label's phase `tick` finds the analysis in.
-function phase_of(progress: Channel, tick: number): Phase {
+// The label's phase `tick` finds the analysis in, `gone` of the tick by: the underline grows on
+// every frame.
+function phase_of(progress: Channel, tick: number, gone: number): Phase {
 	if (!progress.is_typing) return PROCESSING
 	const age = tick - progress.start
 
 	if (age >= PHASES.sync + PHASES.done) return COLLECTING
 	if (age >= PHASES.sync) return SYNC_DONE
+	const rule = share_of(age + 1 + gone, 0, PHASES.grow)
 
-	return { words: ['SYNC', 'IN PROGRESS'], color: RGB.red, rule: share_of(age + 1, 0, PHASES.grow) }
+	return { words: ['SYNC', 'IN PROGRESS'], color: RGB.red, rule }
+}
+
+// Whether the label's underline grows through `tick`.
+function is_underlining(progress: Channel, tick: number): boolean {
+	const age = tick - progress.start
+
+	return progress.is_typing && age >= 0 && age < PHASES.grow - 1
 }
 
 // The readout beside the reticle: the percent, counting with every letter typed, the label in two
@@ -166,10 +191,11 @@ function tally_line(stage: Stage, count: string, accent: string, faded: number):
 	put_in(pane, { x: ANALYSIS.tally_gap + count.length, y }, ANALYSIS.tally, soft)
 }
 
-// The clues read of those the board has written, over the bar; it fades once the line has typed.
-function tally(stage: Stage, reading: Reading, progress: Channel): void {
+// The clues read of those the board has written, over the bar; it fades once the line has typed,
+// on every frame, `gone` of the tick by.
+function tally(stage: Stage, reading: Reading, progress: Channel, gone: number): void {
 	const count = `${String(finished(progress))}/${String(progress.index + 1)}`
-	const faded = reading.is_done ? share_of(progress.cooled, 0, FINISH.fade) : 0
+	const faded = reading.is_done ? share_of(progress.cooled + gone, 0, FINISH.fade) : 0
 
 	tally_line(stage, count, reading.accent, faded)
 }
@@ -184,9 +210,16 @@ function bar(stage: Stage, reading: Reading): void {
 	put_in(pane, { x: 1 + lit, y: bottom }, repeated('━', width - lit), ink(RGB.track))
 }
 
-function foot(stage: Stage, reading: Reading, progress: Channel): void {
-	tally(stage, reading, progress)
+function foot(stage: Stage, reading: Reading, state: ThemeState): void {
+	tally(stage, reading, state.progress, lapse(state))
 	bar(stage, reading)
+}
+
+// Whether the tally fades through the tick of `state`.
+function is_tally_fading(state: ThemeState): boolean {
+	const { progress } = state
+
+	return !progress.is_typing && progress.cooled < FINISH.fade
 }
 
 // The panel as the clue analysis.
@@ -196,11 +229,11 @@ function analysis(draw: ThemeDraw): void {
 	const reading = reading_of(s.progress)
 
 	clear_pane(stage.pane)
-	head(stage, s.progress, tick)
+	head(stage, s.progress, s)
 	subject(stage, s.progress)
 	reticle(stage.pane, { x: ANALYSIS.reticle_x, y: stage.body + 1 }, reading.share, tick)
-	readout(stage, reading, phase_of(s.progress, tick))
-	foot(stage, reading, s.progress)
+	readout(stage, reading, phase_of(s.progress, tick, lapse(s)))
+	foot(stage, reading, s)
 }
 
 // How far the board has gone into scan mode: easing in as the line starts, back out once it has typed.
@@ -263,6 +296,10 @@ const run_board_theme_rk800_analysis = {
 	parts,
 	hopping_brackets,
 	is_analyzing,
+	is_head_sliding,
+	is_marker_sliding,
+	is_tally_fading,
+	is_underlining,
 	scan_mode,
 	scan_share,
 }

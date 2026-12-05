@@ -5,9 +5,12 @@ import type { PartName } from './run-board-theme-host-types'
 // (`run-board-theme-keys.ts`) and by the footer that names them (`run-board-demo-footer.ts`): `/` enters
 // and leaves it, `s` `a` `d` `w` play the demo's IDLE, PROGRESS, ROW and NOTICE, `q` and `e` the opening
 // and the ending. The works' keys are `THEME_KEYS`, one per place in `run_board_theme_run.THEME_VALUES`:
-// the digits for the first ten, then `y`.
+// the digits for the first ten, then `y`. `f` switches the effects' motion between ticks off and on
+// (`ThemeRun.is_smooth`), so the steps of the tick and the smooth motion compare live.
 
 const DEMO_KEY = '/'
+const SMOOTH_KEY = 'f'
+const SMOOTH_NAME = 'SMOOTH'
 const THEME_KEYS = '0123456789y'
 const EVENT_OF_KEY: ReadonlyMap<string, DemoKey> = new Map([
 	['s', 'i'],
@@ -32,6 +35,12 @@ function effect_name(key: string): string | undefined {
 	return PART_OF_KEY.get(key)?.toUpperCase()
 }
 
+// The name of what a demo key does but pick a work — what it plays, or the smoothness it switches — as a
+// served page's buttons say it; none for any other key.
+function key_name(key: string): string | undefined {
+	return key === SMOOTH_KEY ? SMOOTH_NAME : effect_name(key)
+}
+
 // The place among the works a key picks, none for any other key; the letter in either case.
 function theme_index(key: string): number | undefined {
 	const index = key.length === 1 ? THEME_KEYS.indexOf(key.toLowerCase()) : -1
@@ -43,8 +52,11 @@ const run_board_demo_keys = {
 	DEMO_KEY,
 	EVENT_OF_KEY,
 	PART_OF_KEY,
+	SMOOTH_KEY,
+	SMOOTH_NAME,
 	THEME_KEYS,
 	effect_name,
+	key_name,
 	theme_index,
 }
 

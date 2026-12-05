@@ -17,7 +17,8 @@ import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board
 // holds — IDLE's is empty — while the theme's own frame says it plays. The frame keeps these rows
 // however short the pane (`run-board-pinned-footer.ts`).
 
-const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, THEME_KEYS, effect_name } = run_board_demo_keys
+const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, SMOOTH_KEY, SMOOTH_NAME, THEME_KEYS, effect_name } =
+	run_board_demo_keys
 const { THEME_VALUES } = run_board_theme_run
 const { GAUGE_SHADES, painted } = run_board_labels
 const INDENT = '  '
@@ -70,15 +71,19 @@ const PART_ITEMS = new Map(
 )
 
 const THEME_ITEMS = THEME_VALUES.map((value) => theme_item(value))
+// The smoothness switch, lit while it is on.
+const SMOOTH_ITEM = `${SMOOTH_KEY} ${SMOOTH_NAME}`
 
 // Every key and what it does, in two groups, each starting a row of its own at every width: the works
-// a digit picks, then the works a letter picks, what a key plays — the events, the parts — and the exit.
+// a digit picks, then the works a letter picks, what a key plays — the events, the parts — the
+// smoothness switch and the exit.
 const GROUPS: ReadonlyArray<ReadonlyArray<string>> = [
 	THEME_ITEMS.slice(0, DIGIT_COUNT),
 	[
 		...THEME_ITEMS.slice(DIGIT_COUNT),
 		...EVENT_ITEMS.values(),
 		...PART_ITEMS.values(),
+		SMOOTH_ITEM,
 		`${DEMO_KEY} ${EXIT_WORD}`,
 	],
 ]
@@ -175,13 +180,15 @@ function keys_rows(chosen: ReadonlyArray<string>, view: FooterView): Array<strin
 interface DemoShown {
 	value: ThemeValue
 	effect?: string | undefined
+	// Whether the effects move between ticks (`ThemeRun.is_smooth`); off where it is not said.
+	is_smooth?: boolean
 }
 
 // What the footer names, none outside demo mode.
 function shown_of(run: DemoRun | undefined): DemoShown | undefined {
 	if (run?.demo === undefined) return undefined
 
-	return { value: run.value, effect: effect_item(run, run.demo) }
+	return { value: run.value, effect: effect_item(run, run.demo), is_smooth: run.is_smooth }
 }
 
 // The rows a frame in demo mode ends on, none outside it; `columns` is the pane's width, unbounded where
@@ -194,7 +201,8 @@ function rows_for(
 	if (shown === undefined) return undefined
 	const chosen = [theme_item(shown.value), shown.effect].filter((item) => item !== undefined)
 	const title = `${INDENT}${chosen.map((item) => captioned(item)).join(TITLE_GAP)}`
-	const rows = ['', title, ...keys_rows(chosen, { columns, is_clickable })]
+	const lit_items = shown.is_smooth === true ? [...chosen, SMOOTH_ITEM] : chosen
+	const rows = ['', title, ...keys_rows(lit_items, { columns, is_clickable })]
 
 	return rows.map((row) => clipped(row, columns))
 }
