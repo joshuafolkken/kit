@@ -5,11 +5,8 @@ import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { json_value } from '#scripts/lib/json-value'
 import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
 import { time_transcript_line } from '#scripts/time-runtime/time-transcript-line'
-import { bash_triggers } from './bash-triggers'
 import type { DeliveredRule } from './delivered-rules'
-import { git_argv } from './git-argv'
 import { last_prompt } from './last-prompt'
-import { shell_segments } from './shell-segments'
 import { unasked_filing } from './unasked-filing'
 
 // The consultation main line stops running work only on the person's order (2026-12-05). Asked
@@ -17,32 +14,27 @@ import { unasked_filing } from './unasked-filing'
 // four running producers with `TaskStop`. A question about how the session runs is answered, never
 // acted on (`principles.md` → "consult-vs-execute").
 //
-// **The trigger is the call that stops a running task**: the harness's `TaskStop` (the stop tool
-// `claude-agent-argv.ts` launches) or a shell `kill` / `pkill` / `killall`, one among `xargs`'
-// arguments too — a
-// `kill` whose signal is `0` (a liveness probe), `l` (the signal list) or `CONT` (a resume) stops
-// nothing. **What the row guards is work the person's
-// requests set running**: a `TaskStop` binds only where its `task_id` is a subagent the transcript shows
-// launched or resumed (`time_background.agent_launch_id`), so the session stopping a background shell
-// it started for its own check (a served board read with `ws:local`) passes. The call carries the id
-// alone; the transcript is what tells the two apart, and an id it does not show as a subagent passes,
-// so the session's own cleanup is never refused. Left unguarded: a subagent whose launch line is gone
-// from the transcript, a background shell that itself runs a lane, and a kill a nested shell or script
-// runs (`sh -c "kill …"`, `eval`), whose command is not read. **The order is the person's last prompt**
+// **The trigger is the harness's `TaskStop`** (the stop tool `claude-agent-argv.ts` launches), and
+// **what the row guards is work the person's requests set running**: it binds only where the call's
+// `task_id` is a subagent the transcript shows launched or resumed (`time_background.agent_launch_id`),
+// so the session stopping a background shell it started for its own check (a served board read with
+// `ws:local`) passes. The call carries the id alone; the transcript is what tells the two apart, and an
+// id it does not show as a subagent passes, so the session's own cleanup is never refused. **A shell
+// `kill` / `pkill` / `killall` is not guarded**: reading shell text for kills gave false refusals that
+// stall runs; `principles.md` still binds the agent. Left unguarded too: a subagent whose launch line
+// is gone from the transcript. **The order is the person's last prompt**
 // (`last_prompt.person_prompt`, read as `unasked-filing` reads it): a clause of their own words —
 // quotes and code removed — that is a stop, reduce or change verb in its plain request form, not a
 // question. Japanese: the te-form of one of the stop or reduce verbs in `ORDERS`, or "make it N
 // people", at the clause end, bare or with a request ending. English: a clause that opens with stop /
 // kill / cancel / halt / abort / reduce. A clause ending in a question mark orders nothing. **When
 // unsure it refuses**: a false refusal costs one question to the person, a false allow is the
-// failure this row exists for. Known over-refusal: a kill word `xargs` passes to another program
-// (`xargs grep kill`) reads as a stop, which costs one rephrase. The rows each phrase takes:
-// `unordered-stop.test.ts`.
+// failure this row exists for. The rows each phrase takes: `unordered-stop.test.ts`.
 //
 // Quiet off the consultation main line: a subagent stopping its own children, a launched session, a
 // lane child, an unattended run. **A run the person ordered is no consultation turn**: under a last
 // prompt that is a run command (`fullrun #N`, `backlogrun`, …) the run stops what it started — its
-// preview server, its reviewer. A resumed `backlogrun` is read from its carry record, whatever the
+// reviewer, its producer. A resumed `backlogrun` is read from its carry record, whatever the
 // prompt; a resumed `fullrun` / `halfrun` / `prrun` / `kickoff` whose last prompt is not the keyword
 // has no such record and is held to the rule. A compaction summary is no prompt (`last-prompt.ts`), so
 // a run that compacted still reads its keyword. The harness's own lifecycle makes no tool call, so it
@@ -50,15 +42,6 @@ import { unasked_filing } from './unasked-filing'
 
 const STOP_TOOL = 'TaskStop'
 const TASK_ID_KEY = 'task_id'
-const KILL = 'kill'
-const XARGS = 'xargs'
-const KILL_PROGRAMS: ReadonlySet<string> = new Set([KILL, 'pkill', 'killall'])
-// The `kill` options that name the signal in the next word.
-const SIGNAL_OPTIONS: ReadonlySet<string> = new Set(['-s', '-n'])
-// The `kill` signals that stop nothing, upper-cased: `0` probes a process, `l` / `L` lists the signals,
-// `CONT` resumes one. By name only: a signal's number differs by platform (18 resumes on Linux
-// but stops a process on macOS).
-const NON_STOP_SIGNALS: ReadonlySet<string> = new Set(['0', 'L', 'CONT', 'SIGCONT'])
 // Splits after each run of closing marks, so a clause holds marks only at its end.
 const CLAUSE_SPLIT = /(?<=[。．.!！?？、,，\n])(?![。．.!！?？、,，\n])/u
 const MARKS = /[。．.!！?？、,，\n]/gu
@@ -79,45 +62,8 @@ const REASON =
 	'not order a stop. Answer the question with what can be done, its cost and your recommendation, ' +
 	`then wait for their order (「止めて」, “stop it”). Fires on every occurrence (${TOPIC}).`
 
-// The signal a `kill`'s arguments name, upper-cased: `-s CONT`, `-CONT`, `-0`; '' for none.
-function signal_of(args: ReadonlyArray<string>): string {
-	const [first = '', second = ''] = args
-	if (SIGNAL_OPTIONS.has(first)) return second.toUpperCase()
-
-	return first.startsWith('-') ? first.slice(1).toUpperCase() : ''
-}
-
-// A call that sends a stopping signal: `kill` / `pkill` / `killall`, but not a `kill` whose signal
-// stops nothing.
-function is_stopping_kill(name: string, args: ReadonlyArray<string>): boolean {
-	if (!KILL_PROGRAMS.has(name)) return false
-
-	return name !== KILL || !NON_STOP_SIGNALS.has(signal_of(args))
-}
-
-// The same under `xargs`: any argument word that is a kill program makes it one, its signal read from
-// the words after it (`pgrep … | xargs -n1 kill`). `xargs`' options are not parsed.
-function is_kill_program(name: string, args: ReadonlyArray<string>): boolean {
-	if (name !== XARGS) return is_stopping_kill(name, args)
-	const at = args.findIndex((word) => KILL_PROGRAMS.has(word))
-
-	return at !== -1 && is_stopping_kill(args[at] ?? '', args.slice(at + 1))
-}
-
-function is_kill_segment(segment: string): boolean {
-	const call = git_argv.program_of(segment)
-
-	return call !== undefined && is_kill_program(call.name, call.args)
-}
-
-function is_kill_command(command: string): boolean {
-	return shell_segments.commands_of(command).some((segment) => is_kill_segment(segment))
-}
-
-const is_kill_call = bash_triggers.on_bash_command(is_kill_command)
-
 function is_stop_call(call: GuardedCall): boolean {
-	return call.name === STOP_TOOL || is_kill_call(call)
+	return call.name === STOP_TOOL
 }
 
 function task_id_of(call: GuardedCall): string {
@@ -144,9 +90,9 @@ function is_subagent_task(id: string, tail: string, transcript_path: string): bo
 }
 
 // A `TaskStop` of anything but a subagent: a background shell this session started, or an id the
-// transcript does not show — the session's own cleanup, which the row never refuses.
+// transcript does not show — the session's own cleanup, which the row never refuses. An empty id would
+// match every line whose blocks name no subagent, so it passes first.
 function is_own_task_stop(tail: string, call: GuardedCall, run: GuardRun): boolean {
-	if (call.name !== STOP_TOOL) return false
 	const id = task_id_of(call)
 
 	return id === '' || !is_subagent_task(id, tail, run.transcript)
@@ -197,7 +143,7 @@ const ROW: DeliveredRule = {
 		title: 'Running work stops only on the person’s order',
 		topic: TOPIC,
 		fires:
-			'`TaskStop` of a subagent the transcript shows launched, or a shell `kill` / `pkill` / `killall`, one named among `xargs`’ arguments too (not a `kill` of signal `0` / `l` / `CONT`; not one a nested `sh -c` or `eval` runs), on the consultation main line when the person’s last prompt orders no stop — a resumed `fullrun` / `halfrun` / `prrun` / `kickoff` under a prompt that is not its keyword included. Every occurrence',
+			'`TaskStop` of a subagent the transcript shows launched, on the consultation main line when the person’s last prompt orders no stop and is no run command — a resumed `fullrun` / `halfrun` / `prrun` / `kickoff` under a prompt that is not its keyword included. A shell `kill` / `pkill` / `killall` is not guarded: reading shell text for kills gave false refusals that stall runs, and `principles.md` still binds it. Every occurrence',
 		quiet:
 			'a prompt whose own words order it (「止めて」「停止して」「中断して」「減らして」「3 人にして」, “stop …”, not a question) or that is a run command (`fullrun #N`, `backlogrun`, …), a `TaskStop` of a background shell or of an id the transcript shows no subagent launch for, a subagent, a launched session, a lane child or an unattended run (headless, the `backlogrun` parent)',
 	},

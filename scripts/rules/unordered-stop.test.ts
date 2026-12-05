@@ -125,62 +125,15 @@ describe('unordered_stop.is_ordered — the person orders a stop', () => {
 	})
 })
 
-function shell(command: string): GuardedCall {
-	return { name: 'Bash', input: { command } }
-}
-
+// A shell `kill` is not guarded: reading shell text for kills gave false refusals that stall runs.
 describe('unordered_stop.is_stop_call', () => {
-	it('triggers on TaskStop and stays silent on an agent launch', () => {
-		expect(unordered_stop.is_stop_call(TASK_STOP)).toBe(true)
-		expect(unordered_stop.is_stop_call({ name: 'Agent', input: { prompt: 'stop' } })).toBe(false)
-	})
-
 	it.each([
-		'kill 4242',
-		'pkill -f vitest',
-		'ls && killall node',
-		// 18 resumes on Linux but stops a process on macOS, so a signal number is read as a stop.
-		'kill -18 4242',
-	])('triggers on `%s`', (command) => {
-		expect(unordered_stop.is_stop_call(shell(command))).toBe(true)
+		['a TaskStop', TASK_STOP, true],
+		['an agent launch', { name: 'Agent', input: { prompt: 'stop' } }, false],
+		['a shell kill', { name: 'Bash', input: { command: 'kill 4242' } }, false],
+	])('reads %s', (_name, call, is_trigger) => {
+		expect(unordered_stop.is_stop_call(call)).toBe(is_trigger)
 	})
-
-	it.each([
-		'ls -la',
-		'kill -0 4242',
-		'kill -l',
-		'kill -s 0 4242',
-		'kill -CONT 4242',
-		'kill -SIGCONT 4242',
-		'kill -s CONT 4242',
-		'grep -n kill a.ts',
-	])('stays silent on `%s`', (command) => {
-		expect(unordered_stop.is_stop_call(shell(command))).toBe(false)
-	})
-})
-
-// Any kill word among `xargs`' arguments is a stop, its options not parsed; the signal is read after it.
-describe('unordered_stop.is_stop_call — under xargs', () => {
-	it.each([
-		'xargs kill',
-		'xargs -n1 kill',
-		'xargs -n 1 kill',
-		'xargs -rn 1 kill',
-		'xargs --max-procs 4 kill',
-		'xargs -I {} kill {}',
-		'xargs -- kill',
-		// The stated over-refusal: a kill word `xargs` passes to another program reads as a stop.
-		'xargs grep kill',
-	])('triggers on `pgrep x | %s`', (command) => {
-		expect(unordered_stop.is_stop_call(shell(`pgrep x | ${command}`))).toBe(true)
-	})
-
-	it.each(['xargs kill -0', 'xargs -I{} kill -0 {}', 'xargs wc -l'])(
-		'stays silent on `pgrep x | %s`',
-		(command) => {
-			expect(unordered_stop.is_stop_call(shell(`pgrep x | ${command}`))).toBe(false)
-		},
-	)
 })
 
 describe('unordered_stop.ROW.already_satisfied', () => {
@@ -247,55 +200,45 @@ describe('unordered_stop.ROW.already_satisfied — which task a TaskStop stops',
 
 // A run the person ordered is no consultation turn: it stops what it started itself.
 const RUN = 'fullrun #12'
-const KILL_PREVIEW = shell('kill %1')
+
+// A `TaskStop` of the subagent the tail shows launched, under the prompt lines given.
+function stands_down_for_subagent(...lines: ReadonlyArray<string>): boolean {
+	return stands_down([AGENT_LAUNCH, ...lines].join('\n'), TASK_STOP)
+}
 
 describe('unordered_stop.ROW.already_satisfied — a run on the main line', () => {
-	it('stands down for the run’s own kill under a run command', () => {
-		expect(stands_down(prompt_line(RUN), KILL_PREVIEW)).toBe(true)
-	})
-
 	it('stands down for a TaskStop of a subagent the run dispatched', () => {
-		expect(stands_down([prompt_line(RUN), AGENT_LAUNCH].join('\n'), TASK_STOP)).toBe(true)
-	})
-
-	it('still refuses that kill under a question', () => {
-		expect(stands_down(prompt_line(QUESTION), KILL_PREVIEW)).toBe(false)
+		expect(stands_down_for_subagent(prompt_line(RUN))).toBe(true)
 	})
 
 	it('refuses under a question that names a run mid-sentence', () => {
-		expect(stands_down(prompt_line('この fullrun の preview は残る？'), KILL_PREVIEW)).toBe(false)
+		expect(stands_down_for_subagent(prompt_line('この fullrun の reviewer は残る？'))).toBe(false)
 	})
 
 	it('stands down for a resumed backlogrun its carry record names, whatever the prompt', () => {
 		vi.spyOn(unasked_filing, 'is_unattended').mockReturnValue(true)
 
-		expect(stands_down(prompt_line('続けて'), KILL_PREVIEW)).toBe(true)
+		expect(stands_down_for_subagent(prompt_line('続けて'))).toBe(true)
 	})
 })
 
 // A compaction summary is no prompt of the person's, and an unattended session is read by the filing
 // rule's own check, unstubbed.
 describe('unordered_stop.ROW.already_satisfied — compaction and an unattended session', () => {
-	it('stands down for the run’s own kill after the session compacted', () => {
-		expect(stands_down([prompt_line(RUN), COMPACT_SUMMARY].join('\n'), KILL_PREVIEW)).toBe(true)
+	it('stands down for the run’s TaskStop after the session compacted', () => {
+		expect(stands_down_for_subagent(prompt_line(RUN), COMPACT_SUMMARY)).toBe(true)
 	})
 
 	it('still refuses a subagent’s TaskStop under a question after the session compacted', () => {
-		const tail = [AGENT_LAUNCH, prompt_line(QUESTION), COMPACT_SUMMARY].join('\n')
-
-		expect(stands_down(tail, TASK_STOP)).toBe(false)
+		expect(stands_down_for_subagent(prompt_line(QUESTION), COMPACT_SUMMARY)).toBe(false)
 	})
 
 	it('stands down for a headless session through the filing rule’s own unattended check', () => {
 		const context = hook_context_fixture.of(WORK_DIRECTORY, agent_headless.environment())
 		const read = { transcript: '', now_ms: 0, is_unit: false, context }
-		const satisfied = unordered_stop.ROW.already_satisfied?.(
-			prompt_line(QUESTION),
-			KILL_PREVIEW,
-			read,
-		)
+		const tail = [AGENT_LAUNCH, prompt_line(QUESTION)].join('\n')
 
-		expect(satisfied).toBe(true)
+		expect(unordered_stop.ROW.already_satisfied?.(tail, TASK_STOP, read)).toBe(true)
 	})
 })
 

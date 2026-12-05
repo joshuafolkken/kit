@@ -10,8 +10,6 @@ ignorePaths:
 words:
   # The shell's kill-by-name program, a stop the `unordered-stop` row refuses without an order.
   - killall
-  # GNU `xargs --max-procs`, an option the `unordered-stop` row's xargs rows name.
-  - procs
   # The British spelling of a package's license file (`LICENCE`), and the manifest field naming the C
   # library an optional package is built for, both read by `josh notices`.
   - licence
