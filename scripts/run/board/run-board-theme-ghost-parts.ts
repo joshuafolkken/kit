@@ -111,6 +111,9 @@ function ending_of(api: ThemeApi): ThemePart {
 		draw: (grid, tick, state) => {
 			ending_draw({ api, grid, s: state, tick })
 		},
+		// The dots fade and thin out between ticks until the last has thinned; the rise and the rest keep
+		// the tick.
+		moving: (state) => state.time < DRIFT.delay + DRIFT.thin,
 	}
 }
 
