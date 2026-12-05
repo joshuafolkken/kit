@@ -7,9 +7,9 @@ import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
 // too — and the board redrawn at once in the new pace: `f` turns the effects' motion between ticks off
 // and on (`ThemeRun.is_smooth`); `c` steps the frame ceiling (`run-board-frame-pace.ts` → `set_max_fps`)
 // through its stops — the configured one, a common display's 60, and 20, one frame a theme tick — and
-// back to the first, so frame rates compare live; `v` lets the NOTICE's flashes fade out across their
-// lit ticks (`run-board-theme-host-flash.ts`), so the fade compares live against the hard blink. Leaving
-// demo mode turns the fade off (`leave`); the ceiling stays as it was stepped. A served page's menu
+// back to the first, so frame rates compare live; `v` turns the NOTICE's flashes' fade — an afterglow,
+// codec's dissolve (`run-board-theme-host-flash.ts`) — off and on, so it compares live against the hard
+// blink. Leaving demo mode turns the fade back on (`leave`); the ceiling stays as it was stepped. A served page's menu
 // steps the same ceiling, in demo mode or out of it (`step_ceiling`).
 
 const { CEILING_KEY, FADE_KEY, SMOOTH_KEY } = run_board_demo_keys
@@ -59,7 +59,7 @@ function switch_of(key: string): ((run: ThemeRun) => void) | undefined {
 	return SWITCHES.get(key)
 }
 
-// Demo mode left: the flashes' fade off.
+// Demo mode left: the flashes' fade on again, as the board draws it outside demo mode.
 function leave(): void {
 	set_fade()
 }

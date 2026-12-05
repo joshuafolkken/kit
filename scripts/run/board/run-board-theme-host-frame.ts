@@ -1,4 +1,6 @@
 import { run_board_labels } from './run-board-labels'
+import { run_board_theme_host_flash } from './run-board-theme-host-flash'
+import { run_board_theme_host_glow } from './run-board-theme-host-glow'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_parts } from './run-board-theme-host-parts'
 import { run_board_theme_host_settle } from './run-board-theme-host-settle'
@@ -30,6 +32,8 @@ const { TICK_MS, next_letter, state_of, step_after, step_of } = run_board_theme_
 const { plain_ending, plain_opening } = run_board_theme_host_parts
 const { is_settling, settle_progress } = run_board_theme_host_settle
 const { kept } = run_board_theme_style_memo
+const { is_glowing } = run_board_theme_host_flash
+const { glowed } = run_board_theme_host_glow
 const roles_of = run_board_theme_style_memo.owned_of<string>()
 const STEPPED = run_board_theme_style_memo.memo_of<string>()
 
@@ -294,6 +298,24 @@ interface DrawnFrame {
 
 // The board as the theme draws it `time` ticks into its run — the tick, and the share of it gone by an
 // effect may move on — before an opening or ending and before styles finish.
+// A flash's afterglow finished: each cell it marked blended in the theme's colors over its wash
+// (`run-board-theme-host-glow.ts`).
+function glow_over(grid: Grid, theme: ThemeModule, state: ThemeState): void {
+	glowed(grid, {
+		painted: (style) => painted_of(theme, style),
+		wash: (at) => wash_at(theme, state, at),
+		body: theme.colors.body,
+	})
+}
+
+// What the host lays over a theme's drawing: the progress line settling, the colons blinking, a flash's
+// afterglow finished.
+function laid_over(grid: Grid, api: ThemeApi, theme: ThemeModule, state: ThemeState): void {
+	settle_progress({ grid, api, state }, theme.colors)
+	blink_colons(grid, api.layout, theme, state.tick)
+	if (is_glowing(state)) glow_over(grid, theme, state)
+}
+
 function drawn(
 	theme: ThemeModule,
 	api: ThemeApi,
@@ -308,8 +330,7 @@ function drawn(
 	if (theme.capitals) in_capitals(grid)
 	lay_spinner(grid, api.layout, theme, state)
 	theme.draw(grid, state, tick)
-	settle_progress({ grid, api, state }, theme.colors)
-	blink_colons(grid, api.layout, theme, tick)
+	laid_over(grid, api, theme, state)
 
 	return {
 		grid,
