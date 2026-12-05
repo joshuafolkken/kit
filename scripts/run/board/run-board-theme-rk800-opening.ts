@@ -207,7 +207,8 @@ function revealed(cell: Cell, x: number, since: number): Cell {
 	return since < REVEAL.flash ? [cell[0], on(RGB.ink, RGB.ice_bright)] : cell
 }
 
-// The light bars lift, each a few columns wide at a moment of its own, the lower rows a little later.
+// The light bars lift, each a few columns wide at a moment of its own, the lower rows a little later;
+// `elapsed` runs on through the tick, so a bar's edge falls a row at a time.
 function reveal(grid: Grid, elapsed: number): void {
 	for (const [y, row] of grid.entries()) {
 		const rise = Math.min(REVEAL.rise_max, y * REVEAL.rise)
@@ -237,7 +238,7 @@ function date_screen(draw: ThemeDraw): void {
 function opening_draw(draw: ThemeDraw): void {
 	const { grid, tick } = draw
 
-	if (tick >= OPEN.reveal_from) reveal(grid, tick - OPEN.reveal_from)
+	if (tick >= OPEN.reveal_from) reveal(grid, tick + lapse(draw.s) - OPEN.reveal_from)
 	else if (tick >= OPEN.chapter_from) chapter_screen(draw)
 	else if (tick >= OPEN.menu_from) menu_screen(draw)
 	else date_screen(draw)
@@ -265,12 +266,27 @@ function is_card_fading(tick: number): boolean {
 	return since >= OPEN.slide && since < OPEN.slide + OPEN.card_fade
 }
 
+// Whether the light bars lift through the opening's `tick`: from the first bar's moment to the last
+// cell's flash.
+function is_revealing(tick: number): boolean {
+	const elapsed = tick - OPEN.reveal_from
+	const last = REVEAL.lead + REVEAL.spread + REVEAL.rise_max + REVEAL.flash
+
+	return elapsed >= REVEAL.lead && elapsed < last
+}
+
+// Whether something leaves the screen through the opening's `tick`: the menu slides away, the light
+// bars lift.
+function is_leaving(tick: number): boolean {
+	return is_sliding(tick) || is_revealing(tick)
+}
+
 // Whether the opening moves between ticks at its `tick`: the date card types, the menu screen
-// fades, the menu slides away, the chapter card fades in.
+// fades, the menu slides away, the chapter card fades in, the light bars lift.
 function is_moving(api: ThemeApi, tick: number): boolean {
 	const is_fading = (tick < OPEN.chapter_from && is_menu_fading(tick)) || is_card_fading(tick)
 
-	return is_dating(api, tick) || is_sliding(tick) || is_fading
+	return is_dating(api, tick) || is_leaving(tick) || is_fading
 }
 
 function opening_of(api: ThemeApi): ThemePart {

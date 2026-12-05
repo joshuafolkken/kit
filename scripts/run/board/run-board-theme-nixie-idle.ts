@@ -64,11 +64,22 @@ function current_row(frame: NixieDraw, y: number, head: number): void {
 	}
 }
 
+// The current's head at `state`: on the continuous time, so between ticks it moves on a cell at a time
+// and lands on its whole-tick place on each.
+function current_head(state: ThemeState): number {
+	return Math.floor((state.time % CURRENT.every) * CURRENT.step)
+}
+
+// Whether the current runs at `state`: idle, until its tail has passed the rules' end at `edge`.
+function is_current_moving(state: ThemeState, edge: number): boolean {
+	return is_idle(state) && current_head(state) - CURRENT.tail < edge
+}
+
 function idle_current(frame: NixieDraw): void {
 	const { area_top, area_end } = frame.api.layout
 
 	if (!is_idle(frame.state)) return
-	const head = (frame.tick % CURRENT.every) * CURRENT.step
+	const head = current_head(frame.state)
 
 	for (let y = area_top; y <= area_end; y++) current_row(frame, y, head)
 }
@@ -99,6 +110,7 @@ const run_board_theme_nixie_idle = {
 	idle_current,
 	idle_misread,
 	idle_noise,
+	is_current_moving,
 	is_idle,
 	is_swelling,
 }

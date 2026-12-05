@@ -62,8 +62,9 @@ function opening_of(api: ThemeApi): ThemePart {
 		draw: (grid, tick, state) => {
 			opening_draw({ api, grid, s: state, tick })
 		},
-		// The wave and its scan line run between ticks until the wave has passed.
-		moving: (state) => state.tick < ASSEMBLE.wave_ticks,
+		// The wave and its scan line run between ticks until the wave has passed, and the ring of text on
+		// the board it resolves to turns throughout.
+		moving: () => true,
 	}
 }
 

@@ -29,7 +29,7 @@ interface Board {
 
 const { PEAK_TICKS } = run_board_theme_host_state
 const { is_falling, is_objective_typing, is_returning } = run_board_theme_rk800_after
-const { is_analyzing, is_head_sliding, is_tally_fading, is_underlining } =
+const { is_analyzing, is_head_sliding, is_scan_easing, is_tally_fading } =
 	run_board_theme_rk800_analysis
 const { is_prompting } = run_board_theme_rk800_header
 const { is_dot_moving } = run_board_theme_rk800_link
@@ -39,29 +39,34 @@ const { is_rule_row, is_running } = run_board_theme_rk800_rules
 const { is_sweeping } = run_board_theme_rk800_light
 const { is_head_moving, played_of } = run_board_theme_rk800_scrub
 const { is_stamping, is_view_fading, is_view_shown } = run_board_theme_rk800_stamp
-const { is_draining, wall_age } = run_board_theme_rk800_wall
+const { is_building, is_draining, wall_age } = run_board_theme_rk800_wall
 const { is_note_fading } = run_board_theme_rk800_note
 const { is_menu_moving, is_standing } = run_board_theme_rk800_objective
 const { is_menu_fading } = run_board_theme_rk800_panel
 const { is_watching } = run_board_theme_rk800_watch
 
-// A NOTICE `age` ticks old: the order's prompt types; after the peak the shards fall, the colour's
-// ring grows back and the objective types.
+// After a NOTICE's peak, `since` ticks on: the shards fall, the colour's ring grows back and the
+// objective types.
+function is_after_moving(since: number): boolean {
+	return is_falling(since) || is_returning(since) || is_objective_typing(since)
+}
+
+// A NOTICE `age` ticks old: the order's prompt types and the wall builds; after the peak the red
+// drains and the rest moves.
 function is_notice_moving(age: number): boolean {
 	const since = age - PEAK_TICKS
 
-	if (since < 0) return is_prompting(age)
-	const is_after = is_falling(since) || is_returning(since) || is_objective_typing(since)
+	if (since < 0) return is_prompting(age) || is_building(age)
 
-	return is_draining(age) || is_after
+	return is_draining(age) || is_after_moving(since)
 }
 
-// A ROW's panel in the view: the objective's menu fades, rises and leaves; then a clue's card
-// types and the prompt's marker slides in.
+// A ROW's panel: out of the view, the idle panel's menu page fades; in it, the objective's menu
+// fades, rises and leaves, then a clue's card types and the prompt's marker slides in.
 function is_panel_moving(draw: ThemeDraw): boolean {
 	const { api, s } = draw
 
-	if (!is_view_shown(draw)) return false
+	if (!is_view_shown(draw)) return is_menu_fading(draw)
 	if (is_standing(draw)) return is_menu_moving(s)
 
 	return is_card_typing(s, api.layout) || is_prompt_sliding(s, api.layout)
@@ -87,14 +92,15 @@ function is_rest_moving(board: Board, draw: ThemeDraw): boolean {
 	return is_light || is_dot_moving(draw) || is_panel
 }
 
-// A PROGRESS line's analysis: the label's underline grows; once the line has typed, the light runs
-// out along the rules, the tally fades and the prompt's marker slides in.
+// A PROGRESS line's analysis: the board eases into and out of scan mode; while the line types the
+// red bar grows along the rules and the label's underline grows; once it has typed, the light runs
+// out along the rules and they ease back, the tally fades and the prompt's marker slides in.
 function is_analysis_moving(state: ThemeState): boolean {
-	const { progress } = state
-	const is_lit = !progress.is_typing && is_running(progress.cooled)
+	const { progress, tick } = state
+	const is_rule = progress.is_typing || is_running(progress.cooled)
 	const is_head = is_tally_fading(state) || is_head_sliding(state)
 
-	return is_underlining(progress, state.tick) || is_lit || is_head
+	return is_scan_easing(progress, tick) || is_rule || is_head
 }
 
 // The board under no NOTICE: a ROW's reconstruction over a line's analysis, else at rest.
