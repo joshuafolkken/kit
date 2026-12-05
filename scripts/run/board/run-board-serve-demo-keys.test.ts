@@ -118,6 +118,14 @@ describe('run_board_serve_demo_keys', () => {
 		expect(html.match(/<div class="demo-keys"[^>]*hidden>/gu)).toHaveLength(DEMO_ROWS.length)
 	})
 
+	it('names the frame ceiling in force on the menu’s FPS entry, which asks the board to step it', () => {
+		const { CONTROLS_HTML, CONTROLS_SCRIPT } = run_board_serve_controls
+
+		expect(CONTROLS_HTML).toContain('<button id="fps-item" type="button" role="menuitem"></button>')
+		expect(CONTROLS_SCRIPT).toContain("'FPS ' + String(shown.fps)")
+		expect(CONTROLS_SCRIPT).toContain("'fps-item': () => ports.send({ type: 'ceiling' })")
+	})
+
 	it('puts the rows beside the theme button in the theme panel, none in the menu', () => {
 		const html = run_board_serve_controls.CONTROLS_HTML
 		const keys_at = html.indexOf('data-key="q"')

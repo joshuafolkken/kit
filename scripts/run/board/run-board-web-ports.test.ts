@@ -145,6 +145,16 @@ describe('run_board_web_ports — the power button', () => {
 		expect(board.pressed.quit).toBe(interrupt)
 	})
 
+	// The menu's FPS entry steps the frame ceiling as demo mode's `c` does, through the step kept here.
+	it('keeps the frame ceiling’s step the board hands its controls', () => {
+		const { board, ports } = watched()
+		const step = vi.fn()
+
+		keys_of(ports).controls?.ceiling?.(step)
+
+		expect(board.pressed.ceiling).toBe(step)
+	})
+
 	// joshuafolkken/kit#9182: the stop switch kept for the page whose server stops.
 	it('keeps the stop switch the board hands its controls', () => {
 		const { board, ports } = watched()
