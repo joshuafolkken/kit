@@ -89,17 +89,27 @@ function options_of(argv: ReadonlyArray<string>): CheckOptions | undefined {
 	}
 }
 
-async function checked(value: ThemeValue, scene: Scene, seconds: number): Promise<Checked> {
-	const replay = { value, scene, seconds }
+// One theme × scene checked; the differing cells kept only where `--cells` shows them. Its writes are
+// dropped as it returns, so a run holds one pair's writes at a time.
+async function checked(
+	pair: CheckOptions['pairs'][number],
+	options: CheckOptions,
+): Promise<Checked> {
+	const replay = { ...pair, seconds: options.seconds }
 	const on = await board_smooth_replay.replay({ ...replay, is_smooth: true })
 	const off = await board_smooth_replay.replay({ ...replay, is_smooth: false })
 
 	return {
-		key: `${value_name(value)} ${scene}`,
+		key: `${value_name(pair.value)} ${pair.scene}`,
 		on: board_smooth_record.figures_of(on.writes),
 		off: board_smooth_record.figures_of(off.writes),
-		differs: board_smooth_boundary.boundaries(on, off, seconds),
+		differs: board_smooth_boundary.boundaries(on, off, options.seconds, options.is_cells),
 	}
+}
+
+// `one` as the summary needs it once its lines are written: its boundaries without their cells.
+function shown(one: Checked): Checked {
+	return { ...one, differs: one.differs.map(({ at_ms }) => ({ at_ms, cells: [] })) }
 }
 
 // A run checked: its options, the saved run it is compared against, and where its lines go.
@@ -114,13 +124,12 @@ async function all_checked(check: Check, left: CheckOptions['pairs']): Promise<A
 	const [next, ...rest] = left
 
 	if (next === undefined) return []
-	const one = await checked(next.value, next.scene, check.options.seconds)
-
-	const cells = check.options.is_cells ? board_smooth_lines.cell_lines(one) : []
+	const one = await checked(next, check.options)
+	const cells = board_smooth_lines.cell_lines(one)
 
 	for (const line of [board_smooth_lines.line_of(one, check.saved), ...cells]) check.write(line)
 
-	return [one, ...(await all_checked(check, rest))]
+	return [shown(one), ...(await all_checked(check, rest))]
 }
 
 // The run saved at `--against`, which must have replayed as many seconds a scene.

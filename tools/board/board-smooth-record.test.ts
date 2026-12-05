@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { run_board_frame_pace } from '#scripts/run/board/run-board-frame-pace'
+import { run_board_theme_host_state } from '#scripts/run/board/run-board-theme-host-state'
 import { describe, expect, it } from 'vitest'
 import { board_smooth_record } from './board-smooth-record'
 
@@ -9,7 +10,10 @@ import { board_smooth_record } from './board-smooth-record'
 // moved by a write's time or bytes, and a saved run read back as written.
 
 const { figures_of, read_saved, verdict, write_saved } = board_smooth_record
-const { MIN_FRAME_MS } = run_board_frame_pace
+const { MIN_FRAME_MS, least_frame_ms, set_max_fps } = run_board_frame_pace
+const { CLOCK_GRAIN_MS } = run_board_theme_host_state
+// A ceiling whose frame time has a fraction (8.333… ms).
+const FRACTION_FPS = 120
 const WRITES = [
 	{ at_ms: 0, raw: 'ab' },
 	{ at_ms: MIN_FRAME_MS - 1, raw: 'é' },
@@ -25,6 +29,23 @@ describe('board_smooth_record.figures_of', () => {
 		const figures = figures_of(WRITES)
 
 		expect(figures).toMatchObject({ frames: 3, bytes: 5, close: 1 })
+	})
+
+	it('reads the ceiling in force and counts no gap within the clock grain of its frame time', () => {
+		set_max_fps(FRACTION_FPS)
+
+		try {
+			const frame_ms = least_frame_ms()
+			const writes = [
+				{ at_ms: 0, raw: 'a' },
+				{ at_ms: frame_ms - CLOCK_GRAIN_MS / 2, raw: 'b' },
+				{ at_ms: frame_ms * 2 - CLOCK_GRAIN_MS * 2, raw: 'c' },
+			]
+
+			expect(figures_of(writes).close).toBe(1)
+		} finally {
+			set_max_fps()
+		}
 	})
 
 	it('hashes every write with its time', () => {
