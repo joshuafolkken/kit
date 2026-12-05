@@ -9,6 +9,7 @@ const LAND_WIP = 'docs/how-to/land-a-wip-branch.md'
 const NO_FILING = 'prompts/collaboration-workflow/no-filing.md'
 const RESIDENCY = 'prompts/collaboration-workflow/residency.md'
 const BOARD_THEME = '.claude/skills/board-theme/SKILL.md'
+const REPORT_FORMAT = 'prompts/collaboration-workflow/report-format.md'
 
 describe('consultation main-session responsibilities', () => {
 	it.each([
@@ -66,6 +67,26 @@ describe('question about running work', () => {
 	})
 })
 
+// 2026-12-05: re-shown tables dropped columns, and unanswered proposals fell out of progress reports.
+describe('decisions and re-shown tables', () => {
+	it.each([
+		'前の表の列を全部残して新しい列を足す',
+		'列は「何の話か／今の状態／選択肢／推奨と理由／選んだ場合の作業」（進捗報告でも）',
+	])('states it in principles.md: %s', (requirement) => {
+		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+
+	it.each([
+		'答える・見送ると言うまで、推奨を添えて毎回 F に載せる',
+		'「あとでまとめて答える」は確認ではなく、どれも外さない',
+		'見て・動かして確かめる A は、載せるたびに確かめる材料を添える',
+		'演出は作業を報告したときの確認用の表（列を落とさない。',
+		'状態の数語だけでは足りない',
+	])('keeps unanswered items in the progress report: %s', (requirement) => {
+		expect(read_unwrapped(REPORT_FORMAT)).toContain(requirement)
+	})
+})
+
 // joshuafolkken/kit#9300: a workflow keyword that arrives mid-work is confirmed, then handed over in the reply turn.
 describe('workflow keyword during in-flight work', () => {
 	it.each([
@@ -113,7 +134,7 @@ describe('no-filing finish', () => {
 		expect(read_unwrapped(PRODUCER)).toContain(phrase)
 	})
 
-	it.each([PRODUCER, BOARD_THEME, 'prompts/collaboration-workflow/report-format.md'])(
+	it.each([PRODUCER, BOARD_THEME, REPORT_FORMAT])(
 		'%s defers to the shared no-filing finish',
 		(document) => {
 			expect(read_unwrapped(document)).toContain('no-filing.md')
@@ -128,6 +149,18 @@ describe('parallel no-filing producers', () => {
 		'重なる・順序が要る → 1 体に来た順。途中の依頼も同じ基準',
 		'brief は 1 体が読むファイルの塊 1 つに絞る',
 	])('lets disjoint requests run on parallel producers: %s', (requirement) => {
+		expect(read_unwrapped(NO_FILING)).toContain(requirement)
+	})
+
+	// 2026-12-05: producers on one branch misread a request, crossed files and loaded the CPU.
+	it.each([
+		'依頼の指すもの（どの部品・どの値か）が一つに決まらない → 作る前に `investigator` にコードから候補を挙げさせ',
+		'同時に動かす `producer` の数は利用者が決める。複数を同時に渡す前に数を返信で示し、利用者が示した上限を守る',
+		'その `producer` が持つファイルとほかが持つファイル、ブランチが動いたら `git merge wip/<name>` で取り込むこと',
+		'共有ファイルに触る前に止めて報告すること、マシンを共有していること',
+		'その場でそのファイルの持ち主の `producer`（いなければ新しい 1 体）に渡し、返信でそう示す',
+		'検査が食い違う → 原因を特定させる',
+	])('coordinates parallel producers: %s', (requirement) => {
 		expect(read_unwrapped(NO_FILING)).toContain(requirement)
 	})
 
