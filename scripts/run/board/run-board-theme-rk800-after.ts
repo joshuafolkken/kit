@@ -15,7 +15,7 @@ const { repeated, restyle } = run_board_theme_host_grid
 const { PAIR, clear_pane, data_pane, put_in } = run_board_theme_draw
 const { RGB } = run_board_theme_rk800_data
 const { OBJECTIVE, RETURN, SHARDS } = run_board_theme_rk800_notice
-const { bold, ink } = run_board_theme_rk800_parts
+const { bold, ink, lapse } = run_board_theme_rk800_parts
 const { center_of, shards, spark } = run_board_theme_rk800_break
 
 // How far a cell is from the wall's middle, in rows.
@@ -23,12 +23,17 @@ function reach_of(center: Point, x: number, y: number): number {
 	return Math.hypot((x - center.x) / RETURN.wide, y - center.y)
 }
 
+// Whether the ring grows through the tick `since` ticks after the peak.
+function is_returning(since: number): boolean {
+	return since >= Math.max(SHARDS.spark, RETURN.from) && since < RETURN.from + RETURN.ticks
+}
+
 // Color returns inside a ring growing from the wall's middle; outside it the board is still grey,
-// and the ring's edge is white. The notice's own row keeps its color.
+// and the ring's edge is white. The notice's own row keeps its color. The ring grows on every frame.
 function color_return(draw: ThemeDraw, since: number): void {
 	const { layout } = draw.api
 
-	const passed = Math.max(0, since - RETURN.from)
+	const passed = Math.max(0, since + lapse(draw.s) - RETURN.from)
 
 	if (passed >= RETURN.ticks) return
 	const center = center_of(layout)
@@ -108,6 +113,6 @@ function after(draw: ThemeDraw, since: number): void {
 	objective(draw, since)
 }
 
-const run_board_theme_rk800_after = { after }
+const run_board_theme_rk800_after = { after, is_returning }
 
 export { run_board_theme_rk800_after }

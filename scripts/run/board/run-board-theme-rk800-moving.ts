@@ -1,4 +1,6 @@
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { ThemeState } from './run-board-theme-host-types'
+import { run_board_theme_rk800_after } from './run-board-theme-rk800-after'
 import { run_board_theme_rk800_scrub } from './run-board-theme-rk800-scrub'
 import { run_board_theme_rk800_stamp } from './run-board-theme-rk800-stamp'
 import { run_board_theme_rk800_wall } from './run-board-theme-rk800-wall'
@@ -7,9 +9,16 @@ import { run_board_theme_rk800_wall } from './run-board-theme-rk800-wall'
 // `run-board-theme-rk800.ts` draws it by: true exactly while one of its effects that reads the
 // moment's share of the tick moves, so the idle board takes a frame a tick.
 
+const { PEAK_TICKS } = run_board_theme_host_state
+const { is_returning } = run_board_theme_rk800_after
 const { is_head_moving } = run_board_theme_rk800_scrub
 const { is_stamping } = run_board_theme_rk800_stamp
 const { wall_age } = run_board_theme_rk800_wall
+
+// A NOTICE `age` ticks old: the colour's ring grows back after the peak.
+function is_notice_moving(age: number): boolean {
+	return age >= PEAK_TICKS && is_returning(age - PEAK_TICKS)
+}
 
 // A ROW's reconstruction: the timeline's head plays or rewinds.
 function is_stamp_moving(state: ThemeState): boolean {
@@ -17,7 +26,9 @@ function is_stamp_moving(state: ThemeState): boolean {
 }
 
 function moving(state: ThemeState): boolean {
-	if (wall_age(state, state.tick) >= 0) return false
+	const age = wall_age(state, state.tick)
+
+	if (age >= 0) return is_notice_moving(age)
 
 	return is_stamping(state) && is_stamp_moving(state)
 }

@@ -1,6 +1,6 @@
 import { run_board_theme_draw, type Pane, type ThemeDraw } from './run-board-theme-draw'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
-import type { Point, ThemeApi } from './run-board-theme-host-types'
+import type { Point, ThemeApi, ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 
 // The rk800 theme's small parts, drawn alike on every screen of it: the inks, the cursor plate with
@@ -29,6 +29,12 @@ interface DateCard {
 }
 
 const CLOCK = /(?:(?<month>\d\d)-(?<day>\d\d) )?(?<hour>\d\d):(?<minute>\d\d)/u
+
+// The share of the tick gone by at the moment `state` is drawn: a motion counted in whole ticks adds
+// it to run on between them, and takes its stepped value on each tick (0 with smoothness off).
+function lapse(state: ThemeState): number {
+	return state.time - state.tick
+}
 
 function mix(from: string, to: string, share: number): string {
 	return mixed(from, to, clamped(share))
@@ -192,6 +198,7 @@ const run_board_theme_rk800_parts = {
 	card_of,
 	duo,
 	ink,
+	lapse,
 	lay_date,
 	mix,
 	on,
