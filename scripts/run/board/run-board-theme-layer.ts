@@ -8,6 +8,7 @@ import { run_board_theme_held } from './run-board-theme-held'
 import { run_board_theme_host_api } from './run-board-theme-host-api'
 import { run_board_theme_host_cells } from './run-board-theme-host-cells'
 import { run_board_theme_host_frame, type DrawnFrame } from './run-board-theme-host-frame'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { PartName, ThemeModule, ThemeTimeline } from './run-board-theme-host-types'
 import { run_board_theme_layout, type LayoutView } from './run-board-theme-layout'
 import { run_board_theme_notice_sound } from './run-board-theme-notice-sound'
@@ -18,15 +19,26 @@ import { run_board_theme_sound, type OpeningSound } from './run-board-theme-soun
 // A themed live board's theme layer (joshuafolkken/kit#8917): drawn over the base, it reads the base's
 // cells back as roles, lays the theme host's frame of the moment over them and puts it on the canvas.
 // The host counts time in ticks — `time = (at_ms - start_ms) / TICK_MS`, its tick `Math.floor(time)` —
-// so the layer changes on each tick's boundary, or on every frame while an effect that reads the share
-// of the tick gone by moves (`ThemeModule.moving`); the same moment is the same cells however many
+// so the layer changes on each tick's boundary, and three times a tick while an effect that reads the
+// share of the tick gone by moves (`ThemeModule.moving`); the same moment is the same cells however many
 // frames were skipped. The theme is built (its helpers and the factory's precomputed tables) once per
 // base and layout, not per frame.
 
+const { TICK_MS } = run_board_theme_host_state
 const { drawn, part_drawn, part_of } = run_board_theme_host_frame
 const { end_part, factory_of, is_own_level, ticks_since, time_at, timeline_at } =
 	run_board_theme_run
 const KEY_JOIN = '\u{0}'
+// A moving frame's steps a tick: each a refresh long, near enough, and the last on the tick itself
+// (`run-board-frame-pace.ts` → `MIN_FRAME_MS` paces no faster); the steps before the tick's own, in
+// order, counted back from it.
+const MOVING_STEPS = 3
+const MOVING_MS = TICK_MS / MOVING_STEPS
+const STEPS_BEFORE = Array.from(
+	{ length: MOVING_STEPS - 1 },
+	(_, index) => MOVING_STEPS - 1 - index,
+)
+const HALF = 2
 
 // What a layer last built for — the base, the theme, the canvas's size and the ROW's lane — and whether
 // its last frame moves before the next tick.
@@ -136,6 +148,15 @@ function put_at(canvas: Cells, run: ThemeRun, built: Built, at_ms: number): bool
 	return run.is_smooth && frame.is_moving
 }
 
+// The first step of a moving tick ending at `tick_ms` that is at least half a step after `now_ms`, the
+// tick itself where none is: the steps are counted back from the tick, so the tick's own changes land
+// on a frame as before and a frame drawn on a step, or a hair either side of it, wakes for the next.
+function moving_step(tick_ms: number, now_ms: number): number {
+	const steps = STEPS_BEFORE.map((left) => tick_ms - left * MOVING_MS)
+
+	return steps.find((step) => step - now_ms >= MOVING_MS / HALF) ?? tick_ms
+}
+
 // The theme layer over `screen`'s base for the second `view` was laid out in, drawn `delay` behind the
 // moment — the sound output's delay, so the picture lands with the sounds started on time and every
 // effect's timing shifts together (joshuafolkken/kit#9087); none by default.
@@ -145,12 +166,12 @@ function theme_layer(run: ThemeRun, view: LayoutView, delay: () => number = () =
 
 	return {
 		is_decor: true,
-		// A frame that moves changes at once — the frame loop's refresh floor paces it — else on the tick.
+		// The next tick, or its next step where the last frame moves.
 		next_change_ms: (now_ms) => {
-			if (memo.is_moving) return now_ms
 			const delay_ms = delay()
+			const tick_ms = run_board_theme_run.next_tick_ms(run, now_ms - delay_ms) + delay_ms
 
-			return run_board_theme_run.next_tick_ms(run, now_ms - delay_ms) + delay_ms
+			return memo.is_moving ? moving_step(tick_ms, now_ms) : tick_ms
 		},
 		draw: (canvas, at_ms) => {
 			const built = built_of(memo, run, view, canvas)

@@ -12,7 +12,7 @@ import { run_board_theme_flux_paint } from './run-board-theme-flux-paint'
 import { run_board_theme_flux_run } from './run-board-theme-flux-run'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import type { Grid, ThemePart } from './run-board-theme-host-types'
+import type { Grid, ThemePart, ThemeState } from './run-board-theme-host-types'
 
 // The BTTF theme's opening and ending (joshuafolkken/kit#8917): the keypad line, then the board's
 // arrival; and the departure, built from the JUMP's own parts. Ported from the confirmed theme demo's
@@ -26,8 +26,10 @@ const {
 	FIRE_TICKS,
 	TRAIL_COLUMNS_PER_TICK,
 	burn_trails,
+	is_running,
 	thaw,
 	tint_of,
+	trail_t,
 	wash,
 } = run_board_theme_flux_jump
 const { THAW_TICKS, TOP_SPEED, WASH_TICKS, cruise_of, motion_of } = run_board_theme_flux_motion
@@ -150,21 +152,26 @@ function depart_run(context: FluxContext, grid: Grid, motion: Motion, tick: numb
 	draw_bolts(context, grid, t, DEPART_RUN)
 }
 
-function depart(context: FluxContext, grid: Grid, tick: number): void {
-	const motion = motion_of(departure_of(context, tick))
+// The departure drawn at `state`, the ending's own tick and time.
+function depart(context: FluxContext, grid: Grid, state: ThemeState): void {
+	const motion = motion_of(departure_of(context, state.tick))
 	const t = motion.t ?? 0
 
 	if (t < 0) {
-		depart_run(context, grid, motion, tick)
+		depart_run(context, grid, motion, state.tick)
 
 		return
 	}
 
 	if (t >= WASH_TICKS) blank_all(context, grid)
-	burn_trails(context, grid, { t, tick, pace: TRAIL_COLUMNS_PER_TICK })
+	burn_trails(context, grid, {
+		t: trail_t(context, t, state),
+		tick: state.tick,
+		pace: TRAIL_COLUMNS_PER_TICK,
+	})
 	if (t >= WASH_TICKS) return
 	wash(context, grid, tint_of(t))
-	draw_figure(context, grid, motion, tick)
+	draw_figure(context, grid, motion, state.tick)
 }
 
 function ending_of(context: FluxContext): ThemePart {
@@ -173,9 +180,11 @@ function ending_of(context: FluxContext): ThemePart {
 	return {
 		ticks: DEPART_RUN + trails_out + EMPTY_HOLD,
 		note: 'new: the departure — speed to 88, bolts and arcs, the flash, the board gone, twin fire trails burn out, a second of empty screen',
-		draw(grid, tick) {
-			depart(context, grid, tick)
+		draw(grid, _tick, state) {
+			depart(context, grid, state)
 		},
+		// The trails' heads run between ticks.
+		moving: (state) => is_running(context, motion_of(departure_of(context, state.tick)).t ?? 0),
 	}
 }
 

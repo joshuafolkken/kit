@@ -8,7 +8,7 @@ import { run_board_theme_flux_paint } from './run-board-theme-flux-paint'
 import { run_board_theme_flux_run } from './run-board-theme-flux-run'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import type { Cell, Grid, Point } from './run-board-theme-host-types'
+import type { Cell, Grid, Point, ThemeState } from './run-board-theme-host-types'
 
 // The BTTF theme's JUMP (joshuafolkken/kit#8917): the run up, then at the peak the screen washes
 // blue-white to white, fire trails burn along the two gaps and the board thaws back from ice. Ported
@@ -18,7 +18,7 @@ const { ROLL_AT } = run_board_theme_flux_clocks
 const { FIRE, FLASH_BACK, ICE, TINTS, WHITE } = run_board_theme_flux_data
 const { AREA_UNTIL } = run_board_theme_flux_display
 const { draw_figure } = run_board_theme_flux_figure
-const { THAW_TICKS, WASH_TICKS } = run_board_theme_flux_motion
+const { THAW_TICKS, WASH_TICKS, motion_of } = run_board_theme_flux_motion
 const { is_blank, mix, noise, paint, recolor, scaled } = run_board_theme_flux_paint
 const { draw_arcs, draw_bolts, lane_of, whiten_lane } = run_board_theme_flux_run
 const { cell_at, code_points, set_cell } = run_board_theme_host_grid
@@ -122,6 +122,19 @@ function burn_trails(context: FluxContext, grid: Grid, run: Burn): void {
 	for (const y of context.trail_rows) burn_row(context, grid, y, run)
 }
 
+// Whether a trail `t` ticks after it lit still has its white-hot head on the board.
+function is_running(context: FluxContext, t: number): boolean {
+	return t >= 0 && t < context.layout.w / TRAIL_COLUMNS_PER_TICK + HEAD_TICKS
+}
+
+// A trail's time `t` whole ticks after it lit, in a frame drawn at `state`: while its head runs, the
+// share of the tick gone by is added, so the head moves on every frame at its pace; once the head has
+// left, the flames burn out on the tick, as before, so a frame between ticks rewrites none of them.
+// Their flicker keeps the tick's seed either way.
+function trail_t(context: FluxContext, t: number, state: ThemeState): number {
+	return is_running(context, t) ? t + state.time - state.tick : t
+}
+
 function stepped(share: number): number {
 	return Math.round(Math.min(1, Math.max(0, share)) * THAW_STEPS) / THAW_STEPS
 }
@@ -145,8 +158,9 @@ function thaw(context: FluxContext, grid: Grid, place: Thaw): void {
 
 // After the flash: the board thaws back from ice white as on arrival, the trails burn, the clocks
 // roll; the wash lies over all of it for the flash's ticks.
-function after_jump(context: FluxContext, grid: Grid, t: number, tick: number): void {
+function after_jump(context: FluxContext, grid: Grid, moment: Moment, t: number): void {
 	const { all_rows, area_right, area_rows, layout } = context
+	const { state, tick } = moment
 
 	if (t >= WASH_TICKS) {
 		thaw(context, grid, { since: t - WASH_TICKS, rows: all_rows, x_end: layout.w })
@@ -158,7 +172,7 @@ function after_jump(context: FluxContext, grid: Grid, t: number, tick: number): 
 		thaw(context, grid, { since, rows: area_rows, x_end: area_right })
 	}
 
-	burn_trails(context, grid, { t, tick, pace: TRAIL_COLUMNS_PER_TICK })
+	burn_trails(context, grid, { t: trail_t(context, t, state), tick, pace: TRAIL_COLUMNS_PER_TICK })
 	if (t < ROLL_AT + 1) wash(context, grid, tint_of(t))
 }
 
@@ -189,10 +203,17 @@ function draw_jump(context: FluxContext, grid: Grid, moment: Moment): void {
 
 	if (t === undefined) return
 	if (t < 0) run_up(context, grid, moment, t)
-	else after_jump(context, grid, t, tick)
+	else after_jump(context, grid, moment, t)
 	// Through the flood the capacitor and the lamps keep their own light over the wash.
 	if (motion.flux?.flood !== undefined) draw_figure(context, grid, motion, tick)
 	draw_bolts(context, grid, t, state.notice.total)
+}
+
+// Whether the NOTICE's jump drawn at `state` moves between ticks: its trails' heads run.
+function is_jump_moving(context: FluxContext, state: ThemeState): boolean {
+	const t = jump_t({ state, motion: motion_of(state), tick: state.tick })
+
+	return t !== undefined && is_running(context, t)
 }
 
 const run_board_theme_flux_jump = {
@@ -202,9 +223,12 @@ const run_board_theme_flux_jump = {
 	burn_trails,
 	draw_jump,
 	flame_of,
+	is_jump_moving,
+	is_running,
 	stepped,
 	thaw,
 	tint_of,
+	trail_t,
 	wash,
 }
 
