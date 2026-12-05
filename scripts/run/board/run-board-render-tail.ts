@@ -11,6 +11,7 @@ import { run_board_layout_rows } from './run-board-layout-rows'
 import { run_board_length } from './run-board-length'
 import { run_board_now, type TimedLine } from './run-board-now'
 import type { Phase } from './run-board-phase'
+import { run_board_phases } from './run-board-phases'
 import { run_board_render_checks } from './run-board-render-checks'
 import { run_board_render_shed } from './run-board-render-shed'
 import { run_board_render_waits } from './run-board-render-waits'
@@ -94,6 +95,14 @@ function phase_end(row: BoardRow, header: BoardHeader): number | undefined {
 	return row.state === 'stopped' ? row.status?.ended_ms : undefined
 }
 
+// The usual time a phase is colored against; none for the gate and review before the ship launch,
+// which the ship's own stages' times do not measure (joshuafolkken/kit#9428).
+function usual_of(row: BoardRow, header: BoardHeader, phase: Phase): number | undefined {
+	if (run_board_phases.is_pre_ship(row.status?.track ?? [])) return undefined
+
+	return header.usual?.get(phase)
+}
+
 // How long the child has stood at its phase, the host's stops left out (joshuafolkken/kit#7905),
 // right-aligned to `width` and colored against the phase's usual time; blanks where no event said when
 // it got there, so what follows still starts in its column.
@@ -106,7 +115,7 @@ function phase_time(row: BoardRow, header: BoardHeader, width: number): string {
 	const elapsed = run_board_estimate.phase_spent(row.status, end) ?? 0
 	const text = fitted_span_of(elapsed, width, 'down').padStart(width)
 
-	return tinted(text, phase_color(elapsed, header.usual?.get(current.phase)))
+	return tinted(text, phase_color(elapsed, usual_of(row, header, current.phase)))
 }
 
 // The icon of the phase a running row's end draws, `undefined` where it draws blanks — named by the
