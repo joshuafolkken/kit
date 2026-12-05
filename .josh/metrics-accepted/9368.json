@@ -1,7 +1,0 @@
-{
-	"reason": "The hooks' compile cache is enabled per build (enable_hooks and its calls in the gate, fast path and daemon), +10 code lines, replacing the run-hook.sh env setting.",
-	"date": "2026-12-03",
-	"growth": {
-		"scripts.code_lines": 15
-	}
-}

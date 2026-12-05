@@ -1,7 +1,0 @@
-{
-	"reason": "Split the labelled human stops into their own module so the served board bundle no longer carries issue-body-keys and session-language (#9377)",
-	"date": "2026-12-03",
-	"growth": {
-		"scripts.code_lines": 8
-	}
-}

@@ -1,7 +1,0 @@
-{
-	"reason": "run:add --retry now clears in-progress and skips the label-only hold check, plus its is_retry parameter (+4 code lines, kit#9359)",
-	"date": "2026-12-03",
-	"growth": {
-		"scripts.code_lines": 4
-	}
-}
