@@ -31,6 +31,9 @@ Read from `SKILL.md` → "1. Pick the subject" and [fidelity](theme-fidelity.md)
 - Text is shown only as long as it can be read: a message that is shown stays whole on screen for
   about 1.35 s (27 ticks) at the least. The scene's time cannot hold that → show fewer messages or
   none, never a flash.
+- An effect reproducing a scene → the original's speed and timing win over this minimum; a text the
+  original shows too briefly to read is reported, not stretched (the user's rule, 2026-12-06;
+  [fidelity](theme-fidelity.md) → "Inspired by the original").
 - A caption replaced before it can be read → shown whole at once, or dropped.
 - A part keeps its place and its style across a page turn inside one effect: no jump to another row,
   no redraw in another style right after it arrived.

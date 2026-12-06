@@ -109,7 +109,7 @@ function theme(api: ThemeApi): ThemeModule {
 		colors: theme_colors,
 		background: vignettes(api.layout),
 		// The film's reboot, its panel a circuit board (`OPENINGS.reroute`); the first reboot, kept whole:
-		// `OPENINGS.reboot` (with `REBOOT_CUES` in `run-board-sound-palettes-skynet.ts`); the shared
+		// `OPENINGS.reboot` (the same `OPENING_CUES` in `run-board-sound-palettes-skynet.ts`); the shared
 		// picture tube it replaced: `opening: api.tube_on,`.
 		opening: OPENINGS.reroute(api.layout),
 		ending: api.tube_off,

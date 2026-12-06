@@ -27,6 +27,13 @@ first, then arranges it. Name, for every part, the original part it imitates or 
 was changed (pitch, length, count, envelope, level, colour, timing). A part without that derivation is
 no arrangement → rebuild it from the original or remove it.
 
+- Imitating an original → reproduce exactly what a console can: speed and timing, colours (24-bit,
+  from frame pixels), the order and place of actions, text, blink patterns; arrange only what the
+  character grid cannot show (pixel detail, translucency, sub-cell motion, the picture), naming each
+  arrangement and how it keeps the original's feel. The medium is the only allowed cause of a loss
+  (`SKILL.md` → "2. Measure the original"); sound and staging are never cut down by choice (the
+  user's rule, 2026-12-06).
+
 ## One event, one scene
 
 - An event reproduces ONE continuous scene of the original with its sounds — entry → action →

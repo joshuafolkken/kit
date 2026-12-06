@@ -5,7 +5,6 @@ import { run_board_sound_skynet_hud } from './run-board-sound-skynet-hud'
 import { run_board_sound_trace, type Knot, type Partial } from './run-board-sound-trace'
 import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import { run_board_theme_skynet_reroute } from './run-board-theme-skynet-reroute'
 
 // OPENING — T2's reboot, the vision switching on, the whole sequence from the cut (video D8kezWRetKA
 // from 7.00 s, measured full-band; https://youtu.be/D8kezWRetKA?t=7), each sound at the film's own
@@ -21,30 +20,22 @@ import { run_board_theme_skynet_reroute } from './run-board-theme-skynet-reroute
 const { TICK_MS } = run_board_theme_host_state
 const { HELD_MS, REBOOT_BAND } = run_board_sound_skynet_film
 const { vision_cues } = run_board_sound_skynet_hud
-const { REROUTE_TIMES } = run_board_theme_skynet_reroute
 const { family } = run_board_sound_trace
 const { band_hiss } = run_board_sound_voice
 const { tone } = run_board_sound_shape
 
-// The moments a drawn part puts the film's later sounds on: how much later than the film its
-// REROUTE hold runs (from REROUTE complete on), ALTERNATE POWER whole, the cut.
-interface OpeningTimes {
-	shift_ms: number
-	done_ms: number
-	cut_ms: number
-}
-
-// The first reboot (`run-board-theme-skynet-opening.ts`) on the film's own times: ALTERNATE POWER
-// whole at 3.40 s, the cut (`BOOT.cut`) at 5.50 s.
-const FILM_TIMES: OpeningTimes = { shift_ms: 0, done_ms: 3400, cut_ms: 110 * TICK_MS }
+// ALTERNATE POWER whole and the cut, on the film's own times, which both versions of the opening keep
+// (`run-board-theme-skynet-opening.ts` → `BOOT.cut`, `run-board-theme-skynet-reroute-times.ts`).
+const DONE_MS = 3400
+const CUT_MS = 110 * TICK_MS
 
 // A tone at `level` of its sound's loudest part.
 function toned(level: number, spec: Tone): Segment {
 	return { samples: () => tone(spec).map((value) => value * level) }
 }
 
-// A burst in the reboot's combed band, with the thump read under the bursts (its length and decay
-// filled).
+// A burst in the reboot's combed band, with the thump read under the later bursts (its length and
+// decay filled).
 function burst(ms: number, decay_ms: number, seed: number): Sound {
 	return {
 		peak: 0.07,
@@ -55,17 +46,21 @@ function burst(ms: number, decay_ms: number, seed: number): Sound {
 	}
 }
 
+// The first burst, the band alone: the film shows no low part starting and ending with it.
+function first_burst(): Sound {
+	return { peak: 0.07, layers: [[band_hiss(REBOOT_BAND, 200, 100, 9001)]] }
+}
+
 // The bursts' onsets and lengths from the cut: four as the picture glitches, two short ones as
-// REROUTE's square flickers and as ALTERNATE POWER types — those two after REROUTE is complete, so
-// as much later as the part's hold runs.
-function bursts(times: OpeningTimes): Array<Cue> {
+// REROUTE's square flickers and as ALTERNATE POWER types.
+function bursts(): Array<Cue> {
 	return [
-		{ at_ms: 0, sound: burst(200, 100, 9001) },
+		{ at_ms: 0, sound: first_burst() },
 		{ at_ms: 550, sound: burst(490, HELD_MS, 9002) },
 		{ at_ms: 1300, sound: burst(200, 100, 9010) },
 		{ at_ms: 1650, sound: burst(250, HELD_MS, 9011) },
-		{ at_ms: 2650 + times.shift_ms, sound: burst(70, 40, 9013) },
-		{ at_ms: 3150 + times.shift_ms, sound: burst(100, 50, 9014) },
+		{ at_ms: 2650, sound: burst(70, 40, 9013) },
+		{ at_ms: 3150, sound: burst(100, 50, 9014) },
 	]
 }
 
@@ -116,19 +111,19 @@ const CHIRP_LINES: ReadonlyArray<Partial> = [
 		],
 	},
 ]
-// Raised from the film's level, ~28 dB under the beeps there, so the chirps are heard on the board.
+// At the film's level against the beeps: ~23 dB under them, read as each one's RMS in the chirps' band
+// over the chirps and over the first beep; the moment is nearly silent there, so the beeps stand out.
 const CHIRPS: Sound = {
-	peak: 0.02,
+	peak: 0.007,
 	layers: [[{ samples: () => family(CHIRP_PITCH, CHIRP_LINES) }]],
 }
 
 // The ~718 Hz tone: on as REROUTE types, a short gap, then on to the cut under the beeps; ~16 dB
-// under the beeps as read. Its second stretch starts as much later as the part's hold runs and, a
-// steady tone, carries the part's longer typing to the cut.
+// under the beeps as read.
 const LOW_PEAK = 0.015
 
-function low_tone(times: OpeningTimes): Array<Cue> {
-	const second_ms = 2750 + times.shift_ms
+function low_tone(): Array<Cue> {
+	const second_ms = 2750
 
 	return [
 		{
@@ -139,7 +134,7 @@ function low_tone(times: OpeningTimes): Array<Cue> {
 			at_ms: second_ms,
 			sound: {
 				peak: LOW_PEAK,
-				layers: [[toned(1, { hz: 718, ms: times.cut_ms - second_ms, wave: 'sine' })]],
+				layers: [[toned(1, { hz: 718, ms: CUT_MS - second_ms, wave: 'sine' })]],
 			},
 		},
 	]
@@ -159,32 +154,26 @@ const BEEP: Sound = {
 	],
 }
 
-function beeps(times: OpeningTimes): Array<Cue> {
+function beeps(): Array<Cue> {
 	return Array.from({ length: BEEP_COUNT }, (_, index) => ({
-		at_ms: times.done_ms + BEEP_AFTER_MS + BEEP_EVERY_MS * index,
+		at_ms: DONE_MS + BEEP_AFTER_MS + BEEP_EVERY_MS * index,
 		sound: BEEP,
 	}))
 }
 
 // The vision's tone from the red vision coming on (`run-board-theme-skynet-opening.ts`: at 0.3 s) to
-// the cut; a steady tone, it carries the part's longer hold.
+// the cut.
 const VISION_ON_MS = 300
 
-function opening_cues(times: OpeningTimes): ReadonlyArray<Cue> {
-	return [
-		...bursts(times),
-		...vision_cues(times.cut_ms, VISION_ON_MS),
-		{ at_ms: CHIRP_AT_MS, sound: CHIRPS },
-		...low_tone(times),
-		...beeps(times),
-	]
-}
+// The opening's sound, the same for both versions of the reboot: they share the film's timeline.
+const OPENING_CUES: ReadonlyArray<Cue> = [
+	...bursts(),
+	...vision_cues(CUT_MS, VISION_ON_MS),
+	{ at_ms: CHIRP_AT_MS, sound: CHIRPS },
+	...low_tone(),
+	...beeps(),
+]
 
-// The opening's sound: on the reboot with the circuit panel (`run-board-theme-skynet-reroute.ts`),
-// and on the first reboot, kept for it.
-const OPENING_CUES = opening_cues(REROUTE_TIMES)
-const REBOOT_CUES = opening_cues(FILM_TIMES)
-
-const run_board_sound_skynet_opening = { OPENING_CUES, REBOOT_CUES }
+const run_board_sound_skynet_opening = { OPENING_CUES }
 
 export { run_board_sound_skynet_opening }

@@ -64,7 +64,7 @@ function rows_of(face: Face, lines: number): number {
 }
 
 function cursor_room(face: Face): number {
-	return face.is_big ? GAP + CURSOR_W : GAP + 1
+	return GAP + (face.is_big ? CURSOR_W : 1)
 }
 
 function fits_across(face: Face, panel: Area, words: ReadonlyArray<string>): boolean {
