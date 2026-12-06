@@ -1,10 +1,27 @@
 import type { JoshResult } from '#scripts/josh/josh-run'
-import { describe, expect, it } from 'vitest'
+import type { MergeResult } from '#scripts/run/merge/run-merge-cli'
+import { describe, expect, it, vi } from 'vitest'
 import { backlog_drive_after_merge, type ParkPorts } from './backlog-drive-after-merge'
 import { backlog_drive_latest, type LatestPorts } from './backlog-drive-latest'
 import { backlog_drive_launch } from './backlog-drive-launch'
+import { backlog_drive_named } from './backlog-drive-named'
+
+vi.mock('./backlog-drive-retry', () => ({
+	backlog_drive_retry: { after_merge: vi.fn(async () => undefined) },
+}))
+
+vi.mock('./backlog-drive-named', () => ({
+	backlog_drive_named: { mark_done: vi.fn(async () => undefined) },
+}))
 
 const ISSUE = '9440'
+const OTHER = '9441'
+const OWNER = '4242'
+const OFFLINE = 'network down'
+const DECIDED = [
+	['issue:comment', ISSUE],
+	['run:park', ISSUE],
+]
 const OWN_STASH = backlog_drive_launch.issue_latest_stash(ISSUE)
 const FAILED_STASH = backlog_drive_latest.failed_stash(ISSUE)
 const OWED_NOW = { JOSH_LATEST_MAX_AGE_HOURS: '0.0001' }
@@ -143,6 +160,96 @@ function park_ports(is_updated: boolean, calls: Array<ReadonlyArray<string>>): P
 	}
 }
 
+// An update that ends once the test opens the gate.
+async function open(gate: { is_open: boolean }): Promise<boolean> {
+	await vi.waitUntil(() => gate.is_open)
+
+	return true
+}
+
+function merged(): MergeResult {
+	return { token: '', code: 0, is_offer: true, outcome: 'merged' }
+}
+
+function parked(): MergeResult {
+	return { token: '', code: 0, is_offer: true, outcome: 'parked' }
+}
+
+describe('backlog_drive_after_merge.after_merge while josh latest runs', () => {
+	it('collects another lane before the update ends (ac-cf3e83fb)', async () => {
+		const calls: Array<ReadonlyArray<string>> = []
+		const gate = { is_open: false }
+		const ports: ParkPorts = { ...park_ports(true, calls), update: async () => await open(gate) }
+
+		await backlog_drive_after_merge.after_merge(ISSUE, parked(), OWNER, ports)
+		await backlog_drive_after_merge.after_merge(OTHER, merged(), OWNER, ports)
+
+		expect(vi.mocked(backlog_drive_named.mark_done)).toHaveBeenCalledWith(OTHER, merged(), OWNER)
+		expect(calls).toStrictEqual([])
+
+		gate.is_open = true
+		await backlog_drive_after_merge.settled()
+
+		expect(calls.map((argv) => argv.slice(0, 2))).toStrictEqual(DECIDED)
+	})
+})
+
+describe('backlog_drive_after_merge.after_merge when josh latest throws', () => {
+	it('reports the error on stderr and does not reject the collection', async () => {
+		const write = vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
+		const ports: ParkPorts = {
+			...park_ports(true, []),
+			update: async () => {
+				throw new Error(OFFLINE)
+			},
+		}
+
+		await backlog_drive_after_merge.after_merge(ISSUE, parked(), OWNER, ports)
+		await backlog_drive_after_merge.settled()
+
+		expect(write).toHaveBeenCalledWith(expect.stringContaining(OFFLINE))
+		write.mockRestore()
+	})
+})
+
+describe('backlog_drive_latest.update on overlapping requests', () => {
+	it('runs josh latest once for the same Issue (ac-f30d21d0)', async () => {
+		const { ports, calls } = runs([
+			{ code: 0, out: KEPT },
+			{ code: 0, out: STASHED },
+		])
+
+		const results = await Promise.all([
+			backlog_drive_latest.update(ISSUE, ports),
+			backlog_drive_latest.update(ISSUE, ports),
+		])
+
+		expect(results).toStrictEqual([true, true])
+		expect(calls.filter((call) => call.argv[0] === LATEST)).toHaveLength(1)
+	})
+
+	it('queues another Issue behind the running update', async () => {
+		const { ports, calls } = runs([
+			{ code: 0, out: KEPT },
+			{ code: 0, out: STASHED },
+			{ code: 0, out: KEPT },
+			{ code: 0, out: STASHED },
+		])
+
+		await Promise.all([
+			backlog_drive_latest.update(ISSUE, ports),
+			backlog_drive_latest.update(OTHER, ports),
+		])
+
+		expect(calls.map((call) => call.argv[0])).toStrictEqual([
+			LATEST,
+			STASH_PUSH,
+			LATEST,
+			STASH_PUSH,
+		])
+	})
+})
+
 describe('backlog_drive_after_merge.resolve on a josh latest park', () => {
 	it('records the decision and clears the park once the update is stashed', async () => {
 		const calls: Array<ReadonlyArray<string>> = []
@@ -150,10 +257,7 @@ describe('backlog_drive_after_merge.resolve on a josh latest park', () => {
 		const resolved = backlog_drive_after_merge.resolve(ISSUE, park_ports(true, calls))
 
 		await expect(resolved).resolves.toBe(true)
-		expect(calls.map((argv) => argv.slice(0, 2))).toStrictEqual([
-			['issue:comment', ISSUE],
-			['run:park', ISSUE],
-		])
+		expect(calls.map((argv) => argv.slice(0, 2))).toStrictEqual(DECIDED)
 	})
 
 	it('leaves the park for a person when the update does not land', async () => {

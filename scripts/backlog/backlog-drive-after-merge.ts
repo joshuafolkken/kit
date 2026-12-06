@@ -3,6 +3,7 @@ import { issue_cite } from '#scripts/issue/issue-cite'
 import { issue_read } from '#scripts/issue/issue-read'
 import { josh_command } from '#scripts/josh/josh-run'
 import { session_language } from '#scripts/josh/session-language'
+import { error_text } from '#scripts/lib/error-message'
 import { telegram_notify } from '#scripts/notify/telegram-notify'
 import type { MergeResult } from '#scripts/run/merge/run-merge-cli'
 import { run_park_body } from '#scripts/run/park/run-park-body'
@@ -198,18 +199,80 @@ async function resolve(issue: string, ports: ParkPorts = PORTS): Promise<boolean
 	return true
 }
 
+async function finish(issue: string, result: MergeResult, owner: string): Promise<void> {
+	await backlog_drive_named.mark_done(issue, result, owner)
+	if (result.outcome === 'merged') await backlog_drive_retry.after_merge(Number(issue))
+}
+
+async function is_latest_parked(issue: string, ports: ParkPorts): Promise<boolean> {
+	const park = undecided_park(await ports.bodies(issue))
+
+	return park !== undefined && backlog_drive_latest.is_latest_pick(park)
+}
+
+// `josh latest` takes minutes (joshuafolkken/kit#9447): the update, its decision comment and the park's
+// clear run beside the driver, which keeps collecting and launching; the waiting lane resumes at the clear.
+const background = new Set<Promise<void>>()
+
+async function resolve_or_finish(
+	issue: string,
+	result: MergeResult,
+	owner: string,
+	ports: ParkPorts,
+): Promise<void> {
+	try {
+		if (!(await resolve(issue, ports))) await finish(issue, result, owner)
+	} catch (error) {
+		process.stderr.write(
+			`backlog:drive: josh latest for ${issue_cite.plain_for('program', issue)}: ${error_text.message_of(error)}\n`,
+		)
+	}
+}
+
+async function tracked(run: Promise<void>): Promise<void> {
+	background.add(run)
+
+	try {
+		await run
+	} finally {
+		background.delete(run)
+	}
+}
+
+function start_latest(issue: string, result: MergeResult, owner: string, ports: ParkPorts): void {
+	void tracked(resolve_or_finish(issue, result, owner, ports))
+}
+
+// Whether the park was handed to the background (`josh latest`) or decided in place.
+async function is_parked_handled(
+	issue: string,
+	result: MergeResult,
+	owner: string,
+	ports: ParkPorts,
+): Promise<boolean> {
+	if (result.outcome !== 'parked') return false
+	if (!(await is_latest_parked(issue, ports))) return await resolve(issue, ports)
+	start_latest(issue, result, owner, ports)
+
+	return true
+}
+
+// Resolves once every update started by `after_merge` has ended.
+async function settled(): Promise<void> {
+	await Promise.all(background)
+}
+
 async function after_merge(
 	issue: string,
 	result: MergeResult,
 	owner: string,
 	ports: ParkPorts = PORTS,
 ): Promise<void> {
-	if (result.outcome === 'parked' && (await resolve(issue, ports))) return
-	await backlog_drive_named.mark_done(issue, result, owner)
-	if (result.outcome === 'merged') await backlog_drive_retry.after_merge(Number(issue))
+	if (await is_parked_handled(issue, result, owner, ports)) return
+	await finish(issue, result, owner)
 }
 
-const backlog_drive_after_merge = { DECISION_HEADING, after_merge, resolve }
+const backlog_drive_after_merge = { DECISION_HEADING, after_merge, resolve, settled }
 
 export type { ParkPorts }
 export { backlog_drive_after_merge }
