@@ -262,25 +262,29 @@ const LAMBDA: Sound = {
 	],
 }
 
+// The scene's balance read on cmmbBo8RYoE (`run-board-sound-skynet-ending-cues.ts`): beside the
+// first sweep, the second ~1.3 dB louder and the click with its swirl ~4.9 dB softer than LAPo1dgrHms
+// gave them.
 const SHUTDOWN: Sound = {
 	peak: 0.1,
 	layers: [
 		[traced(GLIDE_PITCH, GLIDE)],
-		[traced(SECOND_PITCH, SECOND)],
+		[at_level(1.16, traced(SECOND_PITCH, SECOND))],
 		[traced(THIRD_PITCH, [THIRD])],
-		[traced(SWIRL_PITCH, SWIRL)],
-		[at_level(0.1, band_hiss(CLICK_BAND, 25, 8, 9008))],
+		[at_level(0.57, traced(SWIRL_PITCH, SWIRL))],
+		[at_level(0.057, band_hiss(CLICK_BAND, 25, 8, 9008))],
 	],
 }
 
-// The board's tube switching off: the picture closes over 16 ticks, the line draws in over 12, the
-// dot holds 8 and fades 10 (`run-board-theme-host-tube.ts`). The Λ's top on the line; the click two
-// ticks before the dot, as on the film.
+// Kept for the shared tube's ending (`api.tube_off`, the revert in `run-board-theme-skynet.ts`): the
+// picture closes over 16 ticks, the line draws in over 12, the dot holds 8 and fades 10
+// (`run-board-theme-host-tube.ts`); the Λ's top on the line, the click two ticks before the dot. The
+// film-faithful ending's cues: `run-board-sound-skynet-ending-cues.ts`.
 const LINE_MS = 16 * TICK_MS
 const CLICK_MS = 26 * TICK_MS
 const LAMBDA_TOP_MS = 170
 
-const ENDING_CUES: ReadonlyArray<Cue> = [
+const TUBE_ENDING_CUES: ReadonlyArray<Cue> = [
 	{ at_ms: 0, sound: LEAD_IN },
 	{ at_ms: 0, sound: { peak: 0.07, layers: [[band_hiss(BURST_BAND, 100, HELD_MS, 9003)]] } },
 	{ at_ms: 250, sound: { peak: 0.07, layers: [[band_hiss(BURST_BAND, 150, HELD_MS, 9004)]] } },
@@ -288,6 +292,6 @@ const ENDING_CUES: ReadonlyArray<Cue> = [
 	{ at_ms: CLICK_MS, sound: SHUTDOWN },
 ]
 
-const run_board_sound_skynet_ending = { ENDING_CUES }
+const run_board_sound_skynet_ending = { LAMBDA, SHUTDOWN, TUBE_ENDING_CUES }
 
 export { run_board_sound_skynet_ending }

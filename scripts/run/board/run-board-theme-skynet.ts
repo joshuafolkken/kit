@@ -4,6 +4,7 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { ThemeApi, ThemeModule, ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_skynet_acquire } from './run-board-theme-skynet-acquire'
 import { run_board_theme_skynet_data, type SkynetDraw } from './run-board-theme-skynet-data'
+import { run_board_theme_skynet_ending } from './run-board-theme-skynet-ending'
 import { run_board_theme_skynet_hud } from './run-board-theme-skynet-hud'
 import { run_board_theme_skynet_listing } from './run-board-theme-skynet-listing'
 import { run_board_theme_skynet_opening } from './run-board-theme-skynet-opening'
@@ -24,6 +25,7 @@ const { notice_trace, peak_flash, start_flash } = run_board_theme_host_flash
 const { put_level } = run_board_theme_host_grid
 const { LINGER, NOTICE_END, TRACE_ON, active } = run_board_theme_host_state
 const { acquisition } = run_board_theme_skynet_acquire
+const { skynet_ending } = run_board_theme_skynet_ending
 const { INKS, WHITE_RGB, theme_colors, theme_notes } = run_board_theme_skynet_data
 const { idle_reticle, is_engaged, panel_hud, panel_listing, reticle_lane, target } =
 	run_board_theme_skynet_hud
@@ -112,7 +114,9 @@ function theme(api: ThemeApi): ThemeModule {
 		// `OPENINGS.reboot` (the same `OPENING_CUES` in `run-board-sound-palettes-skynet.ts`); the shared
 		// picture tube it replaced: `opening: api.tube_on,`.
 		opening: OPENINGS.reroute(api.layout),
-		ending: api.tube_off,
+		// The film's shutdown on its own time table; the shared picture tube it replaced:
+		// `ending: api.tube_off,`.
+		ending: skynet_ending(api.layout),
 		draw: (grid, state, tick) => {
 			terminator({ api, grid, s: state, tick })
 		},

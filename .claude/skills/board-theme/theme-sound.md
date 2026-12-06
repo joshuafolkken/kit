@@ -88,6 +88,10 @@ The user's rules (2026-11-27, 11-28, 11-29); the study, finish and land stages
 - Take the teletype typing's peak (~0.14 of full scale) as the reference.
 - NOTICE's peak is the loudest (~0.22), still not sudden; the call ~0.16; ROW's sounds ~0.11;
   PROGRESS's typed end ~0.09.
+- An effect reproducing a scene → its sounds' levels relative to one another are the scene's: band
+  RMS per element on the clip, matched on the board's render, the loudest at the event's level — a
+  right sound at a wrong balance reads as a different sound (the user's rule, 2026-12-06;
+  `run-board-sound-skynet-ending-cues.ts`).
 
 ## How kit plays them
 

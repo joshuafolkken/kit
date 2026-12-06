@@ -36,10 +36,15 @@ const REBOOT_BAND: Band = {
 // decay's time constant (`HELD_MS`: none).
 type Stretch = readonly [ms: number, level: number, decay_ms: number]
 
-// A reboot burst: its stretches one after another, at `peak`.
-function reboot_burst(stretches: ReadonlyArray<Stretch>, seed: number, peak: number): Sound {
+// A burst: its stretches one after another, at `peak`, in `band` (the reboot's by default).
+function reboot_burst(
+	stretches: ReadonlyArray<Stretch>,
+	seed: number,
+	peak: number,
+	band: Band = REBOOT_BAND,
+): Sound {
 	const layer = stretches.map(([ms, level, decay_ms], index) =>
-		level === 0 ? rest(ms) : at_level(level, band_hiss(REBOOT_BAND, ms, decay_ms, seed + index)),
+		level === 0 ? rest(ms) : at_level(level, band_hiss(band, ms, decay_ms, seed + index)),
 	)
 
 	return { peak, layers: [layer] }

@@ -1,6 +1,6 @@
 import { run_board_sound_palettes_extra } from './run-board-sound-palettes-extra'
 import type { Cue, Palette } from './run-board-sound-score'
-import { run_board_sound_skynet_ending } from './run-board-sound-skynet-ending'
+import { run_board_sound_skynet_ending_cues } from './run-board-sound-skynet-ending-cues'
 import { run_board_sound_skynet_film } from './run-board-sound-skynet-film'
 import { run_board_sound_skynet_hud } from './run-board-sound-skynet-hud'
 import { run_board_sound_skynet_notice } from './run-board-sound-skynet-notice'
@@ -16,7 +16,9 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 const { LETTER, TYPED_END } = run_board_sound_skynet_film
 const { OPENING_CUES } = run_board_sound_skynet_opening
-const { ENDING_CUES } = run_board_sound_skynet_ending
+// The film's shutdown on its own time table; with the shared tube's ending (the revert in
+// `run-board-theme-skynet.ts`) its own: `run_board_sound_skynet_ending.TUBE_ENDING_CUES`.
+const { ENDING_CUES } = run_board_sound_skynet_ending_cues
 const { RING_MS, ROW_DURING, ROW_END, ROW_START, row_beats } = run_board_sound_skynet_row
 const { CALL, CLOSE, PEAK, blink_cues, cursor_cues } = run_board_sound_skynet_notice
 const { vision_cues } = run_board_sound_skynet_hud
