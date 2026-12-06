@@ -36,5 +36,5 @@ pnpm josh notify --task-type confirmation --issue-url "<url>" --body=$'<reason>'
 `rule-body` の拒否（「rule written into prose」）が出し直しに求める形。1 行に「引き金（状況・呼び出し）→ 動作」を書き、詳細は単一ソースへの参照を括弧で添える。経緯・理由の物語は書かない。フックは形を検査しない: `pnpm josh oracle:list` と `pnpm josh run:step`（`unknown` で終わってもよい）がトランスクリプトの末尾 256 KB（`transcript-tail.ts` の `TAIL_BYTES`）にあれば通す（`scripts/rules/rule-body-guard.ts`）。拒否されたら 2 つを走らせ直し、同じ編集を出し直す。通る例:
 
 ```text
-- A blink or any on/off pattern → read every frame of its life, never a sparse sample ([from video](theme-video.md) → "Three passes").
+- A blink or any on/off pattern → read every frame of its life, never a sparse sample (`.claude/skills/board-theme/theme-video.md` → "Three passes").
 ```
