@@ -72,10 +72,11 @@ async function whole_lines(root: string, hits: ReadonlyArray<Hit>): Promise<Arra
 	}))
 }
 
-async function reference_of(term: Term, root: string): Promise<Reference> {
+async function reference_of(term: Term, root: string, tree: Tree): Promise<Reference> {
 	const { target, flags } = prose_stale_scan.pattern(term)
 	const { hits, has_failed } = await git_grep_hits.search(target, flags, SEARCH_PATHS, root)
-	const read = prose_stale_scan.VALUE_KINDS.has(term.kind) ? await whole_lines(root, hits) : hits
+	const own = hits.filter((hit) => tree.locals?.get(hit.path)?.has(term.word) !== true)
+	const read = prose_stale_scan.VALUE_KINDS.has(term.kind) ? await whole_lines(root, own) : own
 
 	return { term, hits: read, has_failed }
 }
@@ -187,7 +188,7 @@ async function references(root: string, hunks: ReadonlyArray<Hunk>): Promise<Arr
 	const tree = await tree_of(root, hunks)
 	const terms = prose_stale_scan.stale_terms(hunks, registered, tree)
 
-	return await Promise.all(terms.map(async (term) => await reference_of(term, root)))
+	return await Promise.all(terms.map(async (term) => await reference_of(term, root, tree)))
 }
 
 const prose_stale_read = { read_hunks, references }

@@ -173,6 +173,21 @@ describe('prose_stale_read.references — a renamed name a parameter still decla
 // joshuafolkken/kit#9442: a parameter keeps a renamed word only in its own file.
 describe('prose_stale_read.references — a parameter of another changed file', () => {
 	it(
+		'still flags a doc outside the file that names a word the file keeps as a parameter',
+		async () => {
+			const kept = 'const styles = 1\nfunction put(styles: string): void {}\n'
+
+			await write(DOC_B, 'Read `styles`.\n')
+			await write(KEPT, kept)
+			await commit('styles with a parameter')
+			await write(KEPT, kept.replace('const styles', 'const StyleTable'))
+
+			expect(prose_stale_scan.report(await found_references()).text).toContain('styles')
+		},
+		TIMEOUT_MS,
+	)
+
+	it(
 		'does not keep a renamed name another file declares as a parameter',
 		async () => {
 			await write(KEPT, 'const styles = 1\n')

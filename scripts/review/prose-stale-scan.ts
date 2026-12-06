@@ -178,8 +178,8 @@ function is_removed(term: Term, kept: Kept): boolean {
 
 // The working tree's answer for the change's code files: `surviving` the names they still declare, on
 // an unchanged line too; `deleted` the files the change removed.
-// `locals` the parameters and locals each of them declares (joshuafolkken/kit#9442): they keep a term only
-// of their own file's hunks, unlike a top-level name, which another file may import.
+// `locals` the parameters and locals each of them declares (joshuafolkken/kit#9442): a hit in that file
+// names one of them, not the renamed word; a hit in any other file still names the term.
 interface Tree {
 	surviving: ReadonlySet<string>
 	deleted: ReadonlySet<string>
@@ -207,11 +207,9 @@ function stale_terms(
 	registered: ReadonlySet<string>,
 	tree: Tree = EMPTY_TREE,
 ): Array<Term> {
-	const { surviving, deleted, locals } = tree
+	const { surviving, deleted } = tree
 	const kept = kept_of(hunks, registered)
-	const terms = hunks.flatMap((hunk) =>
-		hunk_terms(hunk, deleted).filter((term) => locals?.get(hunk.file)?.has(term.word) !== true),
-	)
+	const terms = hunks.flatMap((hunk) => hunk_terms(hunk, deleted))
 	const unique = new Map(terms.map((term) => [term.word, term]))
 
 	// A name a file still declares is kept, whatever a hunk did to it: renamed, moved or left unchanged.
