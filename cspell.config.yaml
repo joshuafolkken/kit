@@ -85,6 +85,12 @@ words:
   - signalstats
   - showspectrumpic
   - drawtext
+  # The Terminator films' videos the skynet board's sounds were measured on, and their buzzy chirps.
+  - Vrssp
+  - Lyis
+  - lomk
+  - Nmnc
+  - buzzy
   # Dual-tone multi-frequency, the keypad tone the bttf board's typing sound is made from (#8697).
   - dtmf
   # The launch-code alphabet a wargames board's rules run while a row types, `I` and `O` left out (#8375).
