@@ -15,7 +15,7 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 const { TICK_MS } = run_board_theme_host_state
 const { tone } = run_board_sound_shape
-const { band_hiss, beep, rest, sample_at } = run_board_sound_voice
+const { at_level, band_hiss, beep, rest, sample_at } = run_board_sound_voice
 const { family } = run_board_sound_trace
 // Filled: no decay was measured on a held burst, so it holds its level to its end.
 const HELD_MS = 60_000
@@ -146,12 +146,41 @@ const LETTER: Sound = {
 	],
 }
 
-// Typed end — T2's bar scene, MATCH finishing (video XPtVZ69lomk, 127.64 s): a short pure tone with
-// a lower partial at under half its level. The pitch as read between the bins on the clip (the
-// investigation's bin read 1120 Hz); the length as reported. PROGRESS's and a typed line's alike.
+// Typed end — T2's bar scene, MATCH finishing (video XPtVZ69lomk, 127.64 s; the same on CZlEiD6Nmnc
+// 99.77 s and zzcdPA6qYAU 23.83 s): a short pure tone with a lower partial at under half its level,
+// and with it a high part — noise across 2-9 kHz with partials at ~4.19 and ~4.42 kHz — that starts a
+// little before the tone, swells with it, holds and fades after it, some 8 dB under the tone. The
+// tone's pitch as read between the bins; its length as read. PROGRESS's and a typed line's alike.
+const END_LEAD_MS = 45
+const END_HIGH_BAND: Band = { low_hz: 2500, high_hz: 9000 }
+const END_HIGH: ReadonlyArray<Partial> = [
+	{
+		ratio: 1,
+		levels: [
+			[0, 0],
+			[45, 0.12],
+			[200, 0.1],
+			[260, 0],
+		],
+	},
+	{
+		ratio: 4420 / 4190,
+		levels: [
+			[0, 0],
+			[45, 0.08],
+			[200, 0.07],
+			[260, 0],
+		],
+	},
+]
 const TYPED_END: Sound = {
 	peak: 0.09,
-	layers: [[beep(1095, 41, 'sine')], [toned(0.45, { hz: 818, ms: 41, wave: 'sine' })]],
+	layers: [
+		[rest(END_LEAD_MS), beep(1095, 41, 'sine')],
+		[rest(END_LEAD_MS), toned(0.45, { hz: 818, ms: 41, wave: 'sine' })],
+		[{ samples: () => family([[0, 4190]], END_HIGH) }],
+		[at_level(0.3, band_hiss(END_HIGH_BAND, 260, 120, 9012))],
+	],
 }
 
 // ROW — T2's bar scene, the biker analysed (video XPtVZ69lomk, 124-129 s; chirps cross-checked on
