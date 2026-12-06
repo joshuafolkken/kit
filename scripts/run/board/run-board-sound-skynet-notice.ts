@@ -53,10 +53,10 @@ function pulses(hz: number, level: number): Array<Segment> {
 const PEAK: Sound = { peak: 0.22, layers: [pulses(2097, 1), pulses(4194, LINE_LEVEL)] }
 
 // A blink the pulse train does not cover — the board's second and third, as the train has stopped:
-// one pulse of the same train, its second harmonic beside it, under the peak's level. The first
-// blink falls under the train and adds none.
+// one pulse of the same train, its second harmonic beside it, at the train's level, as the film's ten
+// pulses are level to ~1.5 dB. The first blink falls under the train and adds none.
 const BLINK: Sound = {
-	peak: 0.16,
+	peak: 0.22,
 	layers: [
 		[toned(1, { hz: 2097, ms: PULSE_MS, wave: 'sine' })],
 		[toned(LINE_LEVEL, { hz: 4194, ms: PULSE_MS, wave: 'sine' })],
@@ -71,6 +71,17 @@ function blink_cues(): Array<Cue> {
 		sound: BLINK,
 	}))
 }
+
+// The motel's levels (zqNUtAar0s4 37.19-39.45 s, band RMS per element: a burst's loudest frame, a
+// held tone's mean), each beside its loudest, the cursor's bursts (`BURST_PEAK`): the choice's bursts
+// 3.9 dB under them, the HUD's stepped tones (the bed, held after the peak) 26.5 dB and the vision's
+// tone 25.6 dB under. The bed's rise ends at the peak 4.4 dB over its hold, as the tones-only shot
+// before (34.8-37.1 s) has the stepped tones 3.1 dB over the vision's tone. The cursor's bursts sit
+// under the call, low enough that one over the peak's train stays under the track's limit.
+const BURST_PEAK = 0.08
+const CHOSEN_PEAK = BURST_PEAK * 0.64
+const BED_PEAK = BURST_PEAK * 0.24
+const VISION_PEAK = BURST_PEAK * 0.068
 
 // The choice made — The Terminator's motel, as the chosen response is written large (video
 // zqNUtAar0s4, 38.5-39.45 s, re-measured): not a held tone but a run of short ~1.16 kHz bursts, each
@@ -98,7 +109,7 @@ function chosen_run(): Array<Segment> {
 	})
 }
 
-const CHOSEN: Sound = { peak: 0.12, layers: [chosen_run()] }
+const CHOSEN: Sound = { peak: CHOSEN_PEAK, layers: [chosen_run()] }
 
 // Close — the film's vision just cuts, with no sound of its own; the readout finishing elsewhere in
 // the films sounds as T2's MATCH (`TYPED_END`, video XPtVZ69lomk 127.64 s), taken as it is for the
@@ -108,8 +119,7 @@ const CLOSE: Sound = { peak: 0.12, layers: run_board_sound_skynet_film.TYPED_END
 // The same scene, as the highlight bar jumps down the list (video zqNUtAar0s4, 37.19-38.11 s,
 // re-measured full-band): six pure bursts ~0.17 s apart, ~1.14-1.18 kHz over the scene's steady
 // ~1.12 / ~1.33 kHz hum (not built), each at its read pitch and length; one burst on each move of the
-// POSSIBLE RESPONSE cursor, in the film's order. Their level under the close's, as on the film, and
-// low enough that one over a blink stays under the peak.
+// POSSIBLE RESPONSE cursor, in the film's order, at `BURST_PEAK`.
 const BURSTS: ReadonlyArray<readonly [hz: number, ms: number]> = [
 	[1168, 82],
 	[1152, 80],
@@ -118,7 +128,6 @@ const BURSTS: ReadonlyArray<readonly [hz: number, ms: number]> = [
 	[1160, 78],
 	[1175, 68],
 ]
-const BURST_PEAK = 0.08
 
 // The NOTICE's ticks since its peak's typing finished, at which the cursor lands on a new line
 // (`run-board-theme-skynet-threat.ts` → `cursor_of`, which the picture draws by).
@@ -147,6 +156,14 @@ function cursor_cues(): Array<Cue> {
 	return [...bursts, { at_ms: at_age(last + last - before), sound: CHOSEN }]
 }
 
-const run_board_sound_skynet_notice = { CALL, CLOSE, PEAK, blink_cues, cursor_cues }
+const run_board_sound_skynet_notice = {
+	BED_PEAK,
+	CALL,
+	CLOSE,
+	PEAK,
+	VISION_PEAK,
+	blink_cues,
+	cursor_cues,
+}
 
 export { run_board_sound_skynet_notice }

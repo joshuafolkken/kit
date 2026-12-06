@@ -21,7 +21,8 @@ const { OPENING_CUES } = run_board_sound_skynet_opening
 const { ENDING_CUES } = run_board_sound_skynet_ending_cues
 const { RING_MS, ROW_DURING, ROW_END, ROW_START, ROW_VISION, row_beats } =
 	run_board_sound_skynet_row
-const { CALL, CLOSE, PEAK, blink_cues, cursor_cues } = run_board_sound_skynet_notice
+const { BED_PEAK, CALL, CLOSE, PEAK, VISION_PEAK, blink_cues, cursor_cues } =
+	run_board_sound_skynet_notice
 const { vision_cues } = run_board_sound_skynet_hud
 const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
 const SILENT: Sound = { peak: 0, layers: [] }
@@ -38,13 +39,17 @@ const SKYNET: Palette = {
 	name: 'skynet',
 	notice: {
 		call: CALL,
-		// The Terminator's HUD tones, held under the NOTICE from its call to its close.
-		bed: { peak: 0.08, from_gain: 0.5, own: run_board_sound_skynet_hud.bed },
+		// The Terminator's HUD tones, held under the NOTICE from its call to its close, at the motel's
+		// balance (`run-board-sound-skynet-notice.ts`).
+		bed: { peak: BED_PEAK, from_gain: 0.5, own: run_board_sound_skynet_hud.bed },
 		peak: PEAK,
 		close: CLOSE,
-		cues: [...cursor_cues(), ...blink_cues(), ...vision_cues(NOTICE_MS)],
+		cues: [...cursor_cues(), ...blink_cues(), ...vision_cues(NOTICE_MS, undefined, VISION_PEAK)],
 	},
 	progress_end: TYPED_END,
+	// The bar scene's listing racing as T2's vision reads it: the vision's tone under the typing, at its
+	// level there beside the tick (`run-board-sound-skynet-hud.ts` → `VISION_LEVEL`).
+	progress_cues: (letters) => vision_cues(letters * TICK_MS),
 	row: {
 		start: ROW_START,
 		// The steady tone on through the typing; its blips fall on the row's beats.

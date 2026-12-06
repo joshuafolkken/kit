@@ -70,8 +70,9 @@ const UPPER: ReadonlyArray<Step> = [
 	[0, 420],
 ]
 
-// The upper layer's level beside the lower's, as on the clip.
-const UPPER_LEVEL = 0.3
+// The upper layer's level beside the lower's, as on the clip: band RMS over both motel clips (6.5-7.7
+// against 4.55-5.75 kHz), the upper ~6.8 dB under the lower.
+const UPPER_LEVEL = 0.58
 
 // The tones' flutter, measured full-band on both motel clips (eight held steps, each tone's own
 // band): every tone is gated, one burst per ~161 of its own cycles (29.3 Hz at 4.7 kHz, 32.8 Hz at
@@ -139,12 +140,12 @@ function bed(ms: number): Samples {
 // The vision's own tone — T2's HUD, on with the POV and off at its cuts, in every vision scene (video
 // XPtVZ69lomk from 67.78 s, measured full-band; the bar scene's typing and the biker's ROW over it):
 // a steady ~3.97 kHz line with a ~8.48 kHz line about 8 dB under it, coming on ~0.13 s after the
-// vision's cut. Its level as measured beside the typing tick: about 12 dB under the tick's main
-// partial, which puts it near 0.013 of full scale beside the board's tick. Plays under the ROW and
-// the NOTICE from their start to their end; `VISION_LEVEL` at 0 silences it everywhere.
+// vision's cut. Its level as measured beside the typing tick (band RMS, the tick's loudest frame
+// against the tone's mean, 68.8-70.66 s): 13.2 dB under the tick. Plays under the PROGRESS at that
+// level, and under the ROW and the NOTICE at their scenes' own (`peak`).
 const VISION_LAG_MS = 130
 const VISION_UPPER = 0.4
-const VISION_LEVEL = 0.013
+const VISION_LEVEL = 0.012
 
 // The vision's tone for an event `ms` long, as a cue from `from_ms` (by default the film's lag after
 // the vision's cut) to the event's end, at `peak` where a scene has its own level.
