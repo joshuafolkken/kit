@@ -13,7 +13,6 @@ import { run_board_sound_wav } from './run-board-sound-wav'
 
 const { body_of, tones_of, at_peak } = run_board_sound_flux_body
 const { rest, sound_samples } = run_board_sound_voice
-const { silence } = run_board_sound_shape
 const WHINE_HZ = 5640
 const LOW_TONE_HZ = 612
 
@@ -117,11 +116,18 @@ function diode_beep(peak: number): Sound {
 	return { peak, layers: [[DIODE_BEEP]] }
 }
 
-// The beep at its own rhythm for `ms` from the start: every beat that ends within it, at least one.
-function diode_beeps(ms: number): Samples {
+// The beep at its own rhythm for `ms` from the start: when each beat that ends within it starts, at
+// least one.
+function beep_starts(ms: number): Array<number> {
 	const beats = Math.max(1, Math.floor((ms - BEEP_MS) / BEEP_EVERY_MS) + 1)
+
+	return Array.from({ length: beats }, (_, beat) => beat * BEEP_EVERY_MS)
+}
+
+// Those beats as one bed.
+function diode_beeps(ms: number): Samples {
 	const gap = rest(BEEP_EVERY_MS - BEEP_MS)
-	const layer = Array.from({ length: beats }, () => [DIODE_BEEP, gap]).flat()
+	const layer = beep_starts(ms).flatMap(() => [DIODE_BEEP, gap])
 
 	return sound_samples({ peak: BEEP_PEAK, layers: [layer.slice(0, -1)] })
 }
@@ -256,7 +262,9 @@ const CONFIRM_SET: BodyPart = {
 }
 
 const CONFIRM_GAP_MS = 120
-const CONFIRM_PEAK = 0.09
+// The typed end sounds in the OPENING, at its level: at the ROW's level and below, the set sat far
+// under the typing's presses, where the clip has its click over them.
+const CONFIRM_PEAK = 0.2
 const CONFIRM_SET_AT_MS = 500
 
 // The confirm's "pii": the whine held from the click to the second chirp, rising a little at its end;
@@ -272,10 +280,11 @@ const CONFIRM_WHINE: Segment = tones_of(
 	[
 		{
 			ratio: 1,
+			// Under the click as far as on the clip (it sat further under before).
 			levels: [
 				[0, 0],
-				[10, 0.008],
-				[670, 0.008],
+				[10, 0.0142],
+				[670, 0.0142],
 				[690, 0],
 			],
 		},
@@ -291,20 +300,25 @@ const CONFIRM_LOW: ReadonlyArray<Knot> = [
 // The set's "kyu, kyu": two short falling chirps on the set's two crackle bursts.
 const CHIRP_AT_MS = [530, 630] as const
 
-function confirm_samples(): Samples {
-	const out = sound_samples({
-		peak: CONFIRM_PEAK,
-		layers: [
-			[body_of(CONFIRM_CLICK)],
-			[CONFIRM_WHINE],
-			[tone_at(LOW_TONE_HZ, CONFIRM_LOW)],
-			[rest(CONFIRM_SET_AT_MS), body_of(CONFIRM_SET)],
-			[rest(CHIRP_AT_MS[0]), chirp({ from_hz: 570, to_hz: 430, level: 0.009, ms: 50 })],
-			[rest(CHIRP_AT_MS[1]), chirp({ from_hz: 650, to_hz: 410, level: 0.01, ms: 50 })],
-		],
-	})
+// The whole set after the pause, at `peak`: the typed end, and a PROGRESS's end.
+function confirm_set(peak: number): Sound {
+	const gap = rest(CONFIRM_GAP_MS)
 
-	return Float64Array.from([...silence(CONFIRM_GAP_MS), ...at_peak(out, CONFIRM_PEAK)])
+	return {
+		peak,
+		layers: [
+			[gap, body_of(CONFIRM_CLICK)],
+			[gap, CONFIRM_WHINE],
+			[gap, tone_at(LOW_TONE_HZ, CONFIRM_LOW)],
+			[gap, rest(CONFIRM_SET_AT_MS), body_of(CONFIRM_SET)],
+			[gap, rest(CHIRP_AT_MS[0]), chirp({ from_hz: 570, to_hz: 430, level: 0.009, ms: 50 })],
+			[gap, rest(CHIRP_AT_MS[1]), chirp({ from_hz: 650, to_hz: 410, level: 0.01, ms: 50 })],
+		],
+	}
+}
+
+function confirm_samples(): Samples {
+	return at_peak(sound_samples(confirm_set(CONFIRM_PEAK)), CONFIRM_PEAK)
 }
 
 // The typed-end WAV's path; `undefined` when it cannot be written.
@@ -324,7 +338,9 @@ const run_board_sound_flux_circuits = {
 	BEEP_AFTER_SWITCH_MS,
 	BEEP_EVERY_MS,
 	SWITCH_ON_PART,
+	beep_starts,
 	confirm_samples,
+	confirm_set,
 	confirm_wav,
 	diode_beep,
 	diode_beeps,

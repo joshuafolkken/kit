@@ -4,6 +4,7 @@ import { run_board_sound_flux_circuits_on } from './run-board-sound-flux-circuit
 import { run_board_sound_flux_film } from './run-board-sound-flux-film'
 import { run_board_sound_flux_travel } from './run-board-sound-flux-travel'
 import type { Cue, Palette } from './run-board-sound-score'
+import { run_board_sound_shape } from './run-board-sound-shape'
 import type { Bed, Sound } from './run-board-sound-voice'
 import { run_board_theme_flux_context } from './run-board-theme-flux-context'
 import { run_board_theme_flux_lines } from './run-board-theme-flux-lines'
@@ -19,7 +20,15 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
 const { STOPWATCH, crack } = run_board_sound_flux_film
-const { diode_beep, diode_beeps, switch_off, switch_on } = run_board_sound_flux_circuits
+const {
+	beep_starts,
+	confirm_samples,
+	confirm_set,
+	diode_beep,
+	diode_beeps,
+	switch_off,
+	switch_on,
+} = run_board_sound_flux_circuits
 const { circuits_on } = run_board_sound_flux_circuits_on
 const { door_close, door_open, drive, engine_off, engine_on, frozen, re_entry } =
 	run_board_sound_flux_car
@@ -45,6 +54,20 @@ const OPENING_PEAK = 0.2
 // The engine's level; the door, the drive and the rise sound with it, the sum staying under the
 // NOTICE's.
 const ENDING_PEAK = 0.17
+
+// The confirm set's click is its loudest; the set sits as loud as it can under the ROW's.
+const PROGRESS_PEAK = 0.1
+// Under the typing, below the ROW's beep.
+const PROGRESS_BEEP_PEAK = 0.035
+const CONFIRM_MS = (confirm_samples().length * 1000) / run_board_sound_shape.SAMPLE_RATE
+
+// A PROGRESS's beeps: the diode beep at its own rhythm from the start, each beat that ends within the
+// typing.
+function progress_beeps(letters: number): Array<Cue> {
+	const beep = diode_beep(PROGRESS_BEEP_PEAK)
+
+	return beep_starts(Math.max(1, letters) * TICK_MS).map((at_ms) => ({ at_ms, sound: beep }))
+}
 
 // The NOTICE's thaw: the frozen car's vents from the wash's end to the close.
 function notice_cues(): Array<Cue> {
@@ -83,7 +106,8 @@ function opening_cues(): Array<Cue> {
 	const parked_ms = thaw_ms + ARRIVE_THAW * TICK_MS
 
 	return [
-		{ at_ms: arrive_ms, sound: departure(OPENING_PEAK * 0.49) },
+		// Half the compilation's level, so the circuits' glide over its trails is heard.
+		{ at_ms: arrive_ms, sound: departure(OPENING_PEAK * 0.245) },
 		{ at_ms: thaw_ms, sound: frozen(ARRIVE_THAW * TICK_MS, OPENING_PEAK * 0.127) },
 		{ at_ms: parked_ms, sound: engine_off(OPENING_PEAK * 0.586) },
 		{ at_ms: parked_ms + 1750, sound: door_open(OPENING_PEAK * 0.886) },
@@ -119,8 +143,11 @@ const FLUX: Palette = {
 		close: STOPWATCH,
 		cues: notice_cues(),
 	},
-	// The diode beep as a PROGRESS is typed through.
-	progress_end: diode_beep(0.09),
+	// A PROGRESS: the diode beep under its typing, the whole confirm set as its letters finish (the
+	// beep was its end before; the main line's choice, the user may reverse).
+	progress_cues: progress_beeps,
+	progress_end: confirm_set(PROGRESS_PEAK),
+	progress_ring_ms: CONFIRM_MS,
 	row: {
 		// The time circuits on as the row starts, the diode beeping at its own rhythm from the start while
 		// it types, under the typing, off at its end. The switch-on and the first beep sound together; their
@@ -132,8 +159,8 @@ const FLUX: Palette = {
 		ring_ms: ROW_RING_MS,
 	},
 	// The time circuits coming on as the film plays it, ending as the OPENING ends: the score lays the
-	// last sound so.
-	appear: circuits_on(OPENING_PEAK * 0.7),
+	// last sound so; the OPENING's loudest, so its glide is heard over the arrival.
+	appear: circuits_on(OPENING_PEAK),
 	vanish: SILENT,
 	opening_cues: opening_cues(),
 	ending_cues: ending_cues(),

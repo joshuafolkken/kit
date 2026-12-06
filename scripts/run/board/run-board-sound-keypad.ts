@@ -20,6 +20,11 @@ const ROW_SHARE = 0.32
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- the passes are measured numbers */
 
+// The loop at the board's typing reference (`theme-sound.md` → "Loudness"), so the typed end and the
+// row's sounds are not drowned by it: a press's two tones peak at `PEAK` × (1 + `ROW_SHARE`) / 2.
+const TYPING_PEAK = 0.14
+const GAIN = (TYPING_PEAK * 2) / (run_board_sound_dtmf.PEAK * (1 + ROW_SHARE))
+
 // A press: its key and how long it is held.
 type Press = readonly [key: string, ms: number]
 
@@ -50,7 +55,7 @@ const PASSES: ReadonlyArray<ReadonlyArray<Press>> = [
 function unit_of([key, ms]: Press, unit_ms: number): Array<number> {
 	const beep = run_board_sound_dtmf.beep(key, ms, ROW_SHARE)
 
-	return run_board_sound_dtmf.silence(unit_ms).map((_, index) => beep[index] ?? 0)
+	return run_board_sound_dtmf.silence(unit_ms).map((_, index) => (beep[index] ?? 0) * GAIN)
 }
 
 // The three passes' presses, a unit of `LETTERS_PER_PRESS` letters each, as 16-bit samples.
