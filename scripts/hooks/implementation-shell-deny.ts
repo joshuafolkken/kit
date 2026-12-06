@@ -124,6 +124,7 @@ const JOSH_SHARED_WRITES: ReadonlySet<string> = new Set([
 	'init',
 	'latest',
 	'latest:corepack',
+	'latest:if-required',
 	'latest:update',
 	'overrides',
 	'pr',
@@ -205,7 +206,9 @@ function josh_refusal(args: ReadonlyArray<string>): Refusal {
 
 	const rule = josh_read_only.refusal(args)
 
-	return rule === undefined ? undefined : `\`josh ${command}\`, a shared-state write: ${rule}`
+	return rule === undefined
+		? undefined
+		: `\`josh ${command}\`, a shared-state write: ${rule}. Leave it to the lane parent.`
 }
 
 // The irreversible operation the call is, or `undefined` when it runs.
