@@ -19,6 +19,16 @@ const BODY: Rgb = { r: 190, g: 198, b: 206 }
 const RULE: Rgb = { r: 80, g: 88, b: 98 }
 const HI: Rgb = { r: 235, g: 255, b: 252 }
 const CIRCUITS: ReadonlyArray<Rgb> = [DESTINATION, PRESENT, DEPARTED]
+// The circuits' lamps — the hour:minute colon and the lit AM/PM lamp — measured on the film's
+// time-circuit panel (OCT 26 1985 still): yellow on every row, not the row's digit color. The unlit
+// lamp is the three rows' dark lamp bodies averaged.
+const DESTINATION_LAMP: Rgb = { r: 250, g: 242, b: 109 }
+const PRESENT_LAMP: Rgb = { r: 201, g: 239, b: 111 }
+const DEPARTED_LAMP: Rgb = { r: 247, g: 234, b: 106 }
+const LAMP_OFF: Rgb = { r: 46, g: 36, b: 30 }
+const CIRCUIT_LAMPS: ReadonlyArray<Rgb> = [DESTINATION_LAMP, PRESENT_LAMP, DEPARTED_LAMP]
+// The header's clocks take the film's lamp on DESTINATION only; `CIRCUIT_LAMPS` gives them all three.
+const HEADER_LAMPS: ReadonlyArray<Rgb> = [DESTINATION_LAMP, PRESENT, DEPARTED]
 const WHITE: Rgb = { r: 255, g: 255, b: 255 }
 const BLACK: Rgb = { r: 0, g: 0, b: 0 }
 const ARC: Rgb = { r: 150, g: 210, b: 255 }
@@ -136,10 +146,12 @@ const run_board_theme_flux_data = {
 	BLACK,
 	BODY,
 	CIRCUITS,
+	CIRCUIT_LAMPS,
 	COLON_TICKS,
 	COLORS,
 	DARK,
 	DESTINATION,
+	DESTINATION_LAMP,
 	DIM,
 	EMBER,
 	FIRE,
@@ -150,7 +162,9 @@ const run_board_theme_flux_data = {
 	FLUX,
 	FLUX_GLOW,
 	GEOMETRY,
+	HEADER_LAMPS,
 	ICE,
+	LAMP_OFF,
 	LED_COLUMNS,
 	NOTES,
 	ORANGE,
