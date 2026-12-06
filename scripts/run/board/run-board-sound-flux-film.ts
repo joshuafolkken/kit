@@ -158,7 +158,7 @@ const STOPWATCH: Sound = {
 }
 
 // One key of the time circuits: a single short square beep (FWG3Dfss3Jc 222 s).
-const KEY: Sound = { peak: 0.1, layers: [[pip(ROOT * 8, 50)]] }
+const KEY: Sound = { peak: 0.07, layers: [[pip(ROOT * 8, 50)]] }
 
 // A lightning crack at `peak`: a bright crack and a short low roll (59p0f7HydLc 117 s, the strike).
 function crack(peak: number): Sound {
@@ -174,7 +174,7 @@ function crack(peak: number): Sound {
 // The clock tower's hand moving on: a low knock a fifth over the root's octave, with its click
 // (59p0f7HydLc 114 s).
 const CLUNK: Sound = {
-	peak: 0.1,
+	peak: 0.085,
 	layers: [
 		[beep(ROOT * 3, 140, 'sine', { decay_ms: 60 })],
 		[at_level(0.4, band_hiss(KNOCK_BAND, 15, 5, 104))],

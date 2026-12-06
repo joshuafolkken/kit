@@ -35,7 +35,7 @@ const CHARGE_PEAK = 0.11
 const VENT_PEAK = 0.07
 // The loudest bang of the arrival and the loudest crack of a ROW.
 const ARRIVAL_PEAK = 0.2
-const ROW_PEAK = 0.08
+const ROW_PEAK = 0.06
 const ROW_RING_MS = 150
 
 // The run-up as a one-shot `ms` long (the ENDING's departure).
@@ -113,7 +113,7 @@ const FLUX: Palette = {
 	row: {
 		start: KEY,
 		// The capacitor's low hum while the row types.
-		during: { peak: 0.04, from_gain: 1, drone: { wave: 'triangle', hz: 110, to_hz: 110 } },
+		during: { peak: 0.025, from_gain: 1, drone: { wave: 'triangle', hz: 110, to_hz: 110 } },
 		beats: row_beats,
 		// The clock tower's hand moving on as the row is through.
 		end: CLUNK,
