@@ -14,7 +14,7 @@ const { day_of } = figure_format
 const NOW_ICON = '🕒'
 const START_ICON = '🚀'
 const UNKNOWN_TIME = '--:--'
-const UNKNOWN_DATED = `----- ${UNKNOWN_TIME}`
+const UNKNOWN_DATED = `---------- ${UNKNOWN_TIME}`
 const { COLON } = run_board_spot
 
 // What the clocks read off the header (`BoardHeader`).
@@ -56,13 +56,16 @@ function clocks_of(header: ClockHeader, finish_ms: number | undefined): Array<st
 	})
 }
 
-// joshuafolkken/kit#8917: the same three times always dated (`MM-DD HH:MM`), with no icon and no colon
-// placeholder — what a theme's own time readouts show while the header drops a shared date (the BTTF
-// time circuits). An unknown finish keeps the width.
+// joshuafolkken/kit#8917: the same three times always dated with their year (`YYYY-MM-DD HH:MM`), with
+// no icon and no colon placeholder — what a theme's own time readouts show while the header drops a
+// shared date (the BTTF time circuits read the film's month-day-year form from it). An unknown finish
+// keeps the width.
 function dated_of(header: ClockHeader, finish_ms: number | undefined): Array<string> {
 	const times = [header.ended_ms ?? finish_ms, header.now_ms, header.started_ms]
 
-	return times.map((ms) => (ms === undefined ? UNKNOWN_DATED : day_minute_of(ms)))
+	return times.map((ms) =>
+		ms === undefined ? UNKNOWN_DATED : `${String(new Date(ms).getFullYear())}-${day_minute_of(ms)}`,
+	)
 }
 
 const run_board_clocks = { clocks_of, dated_of }
