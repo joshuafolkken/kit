@@ -218,6 +218,28 @@ describe('run_ship_body_draft.note — an old section ends at the next heading (
 		expect(text).not.toContain(OLDER)
 		expect(text.split(NOTE_HEADING)).toHaveLength(2)
 	})
+
+	it('keeps the text of a level-1 heading that follows the old section', async () => {
+		const kept = '# Top\n\nkept top\n'
+		const text = await noted_over(`\n${kept}`)
+
+		expect(text).not.toContain(OLDER)
+		expect(text).toContain(kept)
+	})
+})
+
+describe('run_ship_body_draft.note — a lone inline fence hides nothing (joshuafolkken/kit#9446)', () => {
+	it('places the line before the real evidence heading', async () => {
+		const row = `${ROWS}\n- \`ac-87654321\` a row with a lone \`\`\` fence — 未記入`
+		const draft = await run_ship_body_draft.prepare(ISSUE, row)
+
+		await run_ship_body_draft.note(ISSUE, NOTE_LINE)
+
+		const text = readFileSync(draft, 'utf8')
+
+		expect(text.indexOf(NOTE_LINE)).toBeLessThan(text.lastIndexOf(live_evidence.EVIDENCE_HEADING))
+		expect(text.indexOf(NOTE_LINE)).toBeGreaterThan(text.indexOf(row))
+	})
 })
 
 describe('run_ship_body_draft.with_draft — the body josh ship delivers', () => {

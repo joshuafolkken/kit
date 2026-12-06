@@ -74,8 +74,8 @@ function draft_text(acceptance_rows: string): string {
 
 const NOTE_HEADING = '## wip verdict'
 
-const ANY_HEADING = '## .*'
-const CODE_BLOCK = /```[\s\S]*?```/gu
+const ANY_HEADING = '#{1,2} .*'
+const CODE_BLOCK = /^```[\s\S]*?^```/gmu
 
 // joshuafolkken/kit#9446: a heading is a whole line. Text inside a line, in backticks or in a code block
 // (blanked to spaces of the same length, so offsets hold) is never one. `-1` when there is none.
