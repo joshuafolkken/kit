@@ -35,7 +35,7 @@ const LETTERS = letter_moments()
 const { at_share, tiny_row, traces } = run_board_theme_skynet_circuit
 const { pads_of, route_of } = run_board_theme_skynet_route
 const { band_of, draw_words } = run_board_theme_skynet_words
-const { FILM, TEAR_SHIFT, is_within, next_moment, step_value } =
+const { FILM, is_within, next_moment, step_value, tear_shift } =
 	run_board_theme_skynet_reroute_times
 
 // Film words (D8kezWRetKA 9.20 and 9.92). REROUTE's glyphs 3-4 are smeared in every frame read; the
@@ -193,7 +193,7 @@ function route(grid: Grid, scene: Scene, ms: number): void {
 	marks(grid, drawn.node.region, styles.region)
 	marks(grid, drawn.node.outline, styles.outline)
 	if (reach === 0) return
-	const edge = at_share(scene.area, [reach, 0]).x
+	const edge = at_share(scene.area, { x: reach, y: 0 }).x
 
 	marks(grid, drawn.label, styles.route)
 	marks(
@@ -233,7 +233,7 @@ function torn(grid: Grid, panel: Area, ms: number): void {
 	const tick = Math.floor(ms / TICK_MS)
 
 	for (let { y } = panel; y < panel.y + panel.h; y++) {
-		tear(grid, y, TEAR_SHIFT[(y + tick) % TEAR_SHIFT.length] ?? 0)
+		tear(grid, y, tear_shift(y, tick))
 	}
 }
 

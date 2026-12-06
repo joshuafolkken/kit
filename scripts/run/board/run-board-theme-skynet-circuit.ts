@@ -8,8 +8,6 @@ import type { Point } from './run-board-theme-host-types'
 // the bundles below keep its character, their lines more as the panel grows. Every place is a share of
 // its area, so the picture is fixed per size.
 
-/* eslint-disable @typescript-eslint/no-magic-numbers -- a picture is its numbers: shares of the panel */
-
 // A box of cells: its left column, top row, width and height.
 interface Area {
 	x: number
@@ -18,7 +16,11 @@ interface Area {
 	h: number
 }
 
-type Share = readonly [number, number]
+// A place as shares of an area: across, then down.
+interface Share {
+	x: number
+	y: number
+}
 
 // One drawn character at a cell.
 interface Mark {
@@ -62,94 +64,100 @@ const HEAVY_INK: Ink = {
 interface Bundle {
 	path: ReadonlyArray<Share>
 	thick: number
-	step: Share
+	step: Point
 	pad?: boolean
 }
+
+// The cells each next line of a bundle is moved by.
+const DOWN_LEFT: Point = { x: -1, y: 1 }
+const DOWN_RIGHT: Point = { x: 1, y: 1 }
+const DOWN: Point = { x: 0, y: 1 }
+const RIGHT: Point = { x: 1, y: 0 }
 
 const BUNDLES: ReadonlyArray<Bundle> = [
 	// The diagonal bundle at the left.
 	{
 		path: [
-			[0, 0.12],
-			[0.05, 0.12],
-			[0.17, 0.62],
-			[0.17, 1],
+			{ x: 0, y: 0.12 },
+			{ x: 0.05, y: 0.12 },
+			{ x: 0.17, y: 0.62 },
+			{ x: 0.17, y: 1 },
 		],
 		thick: 0.2,
-		step: [-1, 1],
+		step: DOWN_LEFT,
 	},
 	{
 		path: [
-			[0.08, 0.05],
-			[0.42, 0.05],
-			[0.5, 0.22],
-			[1, 0.22],
+			{ x: 0.08, y: 0.05 },
+			{ x: 0.42, y: 0.05 },
+			{ x: 0.5, y: 0.22 },
+			{ x: 1, y: 0.22 },
 		],
 		thick: 0.12,
-		step: [-1, 1],
+		step: DOWN_LEFT,
 	},
 	// 90° bends on the right.
 	{
 		path: [
-			[1, 0.36],
-			[0.8, 0.36],
-			[0.8, 0.52],
-			[0.62, 0.52],
+			{ x: 1, y: 0.36 },
+			{ x: 0.8, y: 0.36 },
+			{ x: 0.8, y: 0.52 },
+			{ x: 0.62, y: 0.52 },
 		],
 		thick: 0.12,
-		step: [1, 1],
+		step: DOWN_RIGHT,
 		pad: true,
 	},
 	{
 		path: [
-			[0, 0.8],
-			[0.28, 0.8],
-			[0.36, 0.94],
-			[0.7, 0.94],
-			[0.78, 0.8],
-			[1, 0.8],
+			{ x: 0, y: 0.8 },
+			{ x: 0.28, y: 0.8 },
+			{ x: 0.36, y: 0.94 },
+			{ x: 0.7, y: 0.94 },
+			{ x: 0.78, y: 0.8 },
+			{ x: 1, y: 0.8 },
 		],
 		thick: 0.1,
-		step: [0, 1],
+		step: DOWN,
 	},
 	{
 		path: [
-			[0.92, 0],
-			[0.92, 0.28],
-			[0.86, 0.4],
-			[0.86, 0.72],
+			{ x: 0.92, y: 0 },
+			{ x: 0.92, y: 0.28 },
+			{ x: 0.86, y: 0.4 },
+			{ x: 0.86, y: 0.72 },
 		],
 		thick: 0.1,
-		step: [1, 0],
+		step: RIGHT,
 		pad: true,
 	},
 	{
 		path: [
-			[0.28, 0.3],
-			[0.4, 0.3],
-			[0.46, 0.44],
+			{ x: 0.28, y: 0.3 },
+			{ x: 0.4, y: 0.3 },
+			{ x: 0.46, y: 0.44 },
 		],
 		thick: 0.06,
-		step: [-1, 1],
+		step: DOWN_LEFT,
 		pad: true,
 	},
 	{
 		path: [
-			[0.24, 0.48],
-			[0.36, 0.48],
+			{ x: 0.24, y: 0.48 },
+			{ x: 0.36, y: 0.48 },
 		],
 		thick: 0.06,
-		step: [0, 1],
+		step: DOWN,
 		pad: true,
 	},
 	{
 		path: [
-			[0.54, 0.68],
-			[0.66, 0.68],
-			[0.66, 0.6],
+			{ x: 0.54, y: 0.68 },
+			{ x: 0.66, y: 0.68 },
+			{ x: 0.66, y: 0.6 },
 		],
 		thick: 0.06,
-		step: [1, 1],
+		step: DOWN_RIGHT,
 		pad: true,
 	},
 ]
@@ -158,33 +166,37 @@ const BUNDLES: ReadonlyArray<Bundle> = [
 // unreadable).
 const TINY = '⠶⠖⠆⠲ ⠖⠶⠒⠄ ⠶⠲⠆ ⠒⠖⠶⠂  ⠲⠒⠆ '
 const TINY_INSET = 2
+const SIDES = 2
 
 // The route, as shares of the area given to it: a small rounded label box at the left edge, then S1
 // to S4 as read; S5 rises up-right from S4's end at 0.56 to the node's base (it ends at 0.66 in the
 // film, under the base).
-const LABEL: Share = [0.01, 0.35]
+const LABEL: Share = { x: 0.01, y: 0.35 }
 const LABEL_BOX = ['╭──╮', '│▪▪┝', '╰──╯']
 const LABEL_W = 4
 const ROUTE: ReadonlyArray<Share> = [
-	[0.12, 0.35],
-	[0.3, 0.37],
-	[0.42, 0.77],
-	[0.475, 0.76],
+	{ x: 0.12, y: 0.35 },
+	{ x: 0.3, y: 0.37 },
+	{ x: 0.42, y: 0.77 },
+	{ x: 0.475, y: 0.76 },
 ]
 const ROUTE_END_X = 0.56
 // The triangle node: apex, the base's ends; a small unreadable marker inside.
-const NODE = {
-	apex: [0.59, 0.39] as Share,
-	left: [0.52, 0.59] as Share,
-	right: [0.66, 0.59] as Share,
+const NODE: Readonly<Record<'apex' | 'left' | 'right', Share>> = {
+	apex: { x: 0.59, y: 0.39 },
+	left: { x: 0.52, y: 0.59 },
+	right: { x: 0.66, y: 0.59 },
 }
 const BASE = '▁'
 const MARKER = '▪'
 const PAD = '▪'
 const THIRDS = 3
 
-function at_share(area: Area, [fx, fy]: Share): Point {
-	return { x: area.x + Math.round(fx * (area.w - 1)), y: area.y + Math.round(fy * (area.h - 1)) }
+function at_share(area: Area, share: Share): Point {
+	return {
+		x: area.x + Math.round(share.x * (area.w - 1)),
+		y: area.y + Math.round(share.y * (area.h - 1)),
+	}
 }
 
 function is_inside(area: Area, at: Point): boolean {
@@ -275,7 +287,7 @@ function bundle_line(area: Area, bundle: Bundle, line: number): Array<Mark> {
 	const points = bundle.path.map((share) => {
 		const at = at_share(area, share)
 
-		return { x: at.x + line * bundle.step[0], y: at.y + line * bundle.step[1] }
+		return { x: at.x + line * bundle.step.x, y: at.y + line * bundle.step.y }
 	})
 	const marks = inked(path_cells(points), THIN_INK)
 	const end = points.at(-1)
@@ -298,7 +310,7 @@ function traces(panel: Area): Array<Mark> {
 
 // The panel's top or bottom row of tiny text.
 function tiny_row(panel: Area, y: number): Array<Mark> {
-	const width = Math.max(0, panel.w - TINY_INSET * 2)
+	const width = Math.max(0, panel.w - TINY_INSET * SIDES)
 
 	return Array.from({ length: width }, (_, index) => ({
 		x: panel.x + TINY_INSET + index,

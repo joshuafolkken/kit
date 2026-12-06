@@ -9,17 +9,19 @@ import { run_board_theme_skynet_glyphs } from './run-board-theme-skynet-glyphs'
 // screen's middle. The face, largest first, as the panel allows: the large letters on one line,
 // ALTERNATE / POWER on two, plain capitals letter-spaced, plain capitals.
 
-const { put } = run_board_theme_host_grid
+const { code_points, put } = run_board_theme_host_grid
 const { BIG_CURSOR, GAP, GLYPH_ROWS, big_rows, big_width } = run_board_theme_skynet_glyphs
 
 // The route's rows kept above the words, and the columns kept clear at each side.
 const ROUTE_MIN = 6
 const MARGIN = 1
-const CURSOR_W = [...BIG_CURSOR[0]].length
+const SIDES = 2
+const HALF = 2
+const CURSOR_W = code_points(BIG_CURSOR[0]).length
+// Rows between the words and a panel edge: a clear row and the edge's row of tiny text.
+const EDGE = 2
 // Rows from the panel's top to the words' first: the top's row of tiny text, the route, a clear row.
-const ABOVE = ROUTE_MIN + 2
-// Rows from the words' last to the panel's bottom: a clear row, the bottom's row of tiny text.
-const BELOW = 2
+const ABOVE = ROUTE_MIN + EDGE
 const PLAIN_CURSOR = '█'
 
 interface Face {
@@ -42,7 +44,7 @@ const FACES: ReadonlyArray<Face> = [
 const PLAIN: Face = { is_big: false, is_split: false, is_spaced: false }
 
 function shown_text(text: string, face: Face): string {
-	return face.is_spaced ? [...text].join(' ') : text
+	return face.is_spaced ? code_points(text).join(' ') : text
 }
 
 function lines_of(word: string, face: Face): Array<string> {
@@ -68,7 +70,7 @@ function cursor_room(face: Face): number {
 }
 
 function fits_across(face: Face, panel: Area, words: ReadonlyArray<string>): boolean {
-	const room = panel.w - MARGIN * 2 - cursor_room(face)
+	const room = panel.w - MARGIN * SIDES - cursor_room(face)
 
 	return words.flatMap((word) => lines_of(word, face)).every((line) => width_of(line, face) <= room)
 }
@@ -85,26 +87,38 @@ function top_of(
 ): number | undefined {
 	const rows = rows_of(face, lines_of(words.last, face).length)
 	const lowest = panel.y + ABOVE
-	const highest = panel.y + panel.h - BELOW - rows
+	const highest = panel.y + panel.h - EDGE - rows
 
 	if (lowest > highest) return undefined
 
-	return clamp(Math.floor(words.screen_h / 2) - Math.floor(rows / 2), lowest, highest)
+	return clamp(Math.floor(words.screen_h / HALF) - Math.floor(rows / HALF), lowest, highest)
+}
+
+// Where `face` sets the words in the panel, or undefined where it does not hold them.
+function band_in(
+	face: Face,
+	panel: Area,
+	screen_h: number,
+	words: ReadonlyArray<string>,
+): Band | undefined {
+	if (!fits_across(face, panel, words)) return undefined
+	const last = words.at(-1) ?? ''
+	const top = top_of(face, panel, { last, screen_h })
+
+	return top === undefined
+		? undefined
+		: { ...face, top, rows: rows_of(face, lines_of(last, face).length) }
 }
 
 // The largest face the panel holds both words in; plain capitals on the middle row else.
 function band_of(panel: Area, screen_h: number, words: ReadonlyArray<string>): Band {
-	const last = words.at(-1) ?? ''
-
 	for (const face of FACES) {
-		const top = fits_across(face, panel, words)
-			? top_of(face, panel, { last, screen_h })
-			: undefined
+		const band = band_in(face, panel, screen_h, words)
 
-		if (top !== undefined) return { ...face, top, rows: rows_of(face, lines_of(last, face).length) }
+		if (band) return band
 	}
 
-	const top = clamp(Math.floor(screen_h / 2), panel.y + 1, panel.y + panel.h - BELOW)
+	const top = clamp(Math.floor(screen_h / HALF), panel.y + 1, panel.y + panel.h - EDGE)
 
 	return { ...PLAIN, top, rows: 1 }
 }
@@ -147,36 +161,69 @@ function square_gap(band: Band, typing: Typing): number {
 	return typing.letters >= typing.word.length ? lead + 1 : lead
 }
 
-// The word's lines, each centred on its own whole width, typed up to `letters`; the square after the
-// last letter (`square_gap`), or at the first line's start before any.
-function draw_words(
-	grid: Grid,
-	place: { panel: Area; band: Band },
-	typing: Typing,
-	styles: readonly [string, string],
-): void {
+// Where the words stand: the panel and the band in it.
+interface Place {
+	panel: Area
+	band: Band
+}
+
+// One line of the word: its letters typed so far and where it starts.
+interface LinePlace {
+	part: string
+	at: Point
+}
+
+// Line `index`, centred on its own whole width.
+function line_at(place: Place, line: string, index: number): Point {
 	const { band, panel } = place
-	const gap = square_gap(band, typing)
+
+	return {
+		x: panel.x + Math.floor((panel.w - width_of(line, band)) / HALF),
+		y: band.top + index * line_pitch(band),
+	}
+}
+
+// The word's lines, each typed up to `letters` (a line's end counts one letter, as the space does).
+function line_places(place: Place, typing: Typing): Array<LinePlace> {
+	const places: Array<LinePlace> = []
 	let left = typing.letters
-	let cursor: Point = { x: panel.x, y: band.top }
 
-	for (const [index, line] of lines_of(typing.word, band).entries()) {
-		const part = line.slice(0, Math.max(0, left))
-		const at = {
-			x: panel.x + Math.floor((panel.w - width_of(line, band)) / 2),
-			y: band.top + index * line_pitch(band),
-		}
-
-		if (typing.is_text_on) put_text(grid, at, { shown: shown_text(part, band), band }, styles[0])
-
-		if (part !== '' || index === 0) {
-			cursor = { x: at.x + width_of(part, band) + (part === '' ? 0 : gap), y: at.y }
-		}
-
+	for (const [index, line] of lines_of(typing.word, place.band).entries()) {
+		places.push({ part: line.slice(0, Math.max(0, left)), at: line_at(place, line, index) })
 		left -= line.length + 1
 	}
 
-	if (typing.is_cursor_on) put_cursor(grid, cursor, band, styles[1])
+	return places
+}
+
+// The square after the last letter typed (`square_gap` off), or at the first line's start before any.
+function cursor_of(place: Place, places: ReadonlyArray<LinePlace>, gap: number): Point {
+	const last = places.findLast((line, index) => index === 0 || line.part !== '')
+
+	if (!last) return { x: place.panel.x, y: place.band.top }
+	const lead = last.part === '' ? 0 : gap
+
+	return { x: last.at.x + width_of(last.part, place.band) + lead, y: last.at.y }
+}
+
+// The word's lines typed up to `letters`, and the square after them.
+function draw_words(
+	grid: Grid,
+	place: Place,
+	typing: Typing,
+	styles: readonly [string, string],
+): void {
+	const { band } = place
+	const places = line_places(place, typing)
+
+	if (typing.is_text_on) {
+		for (const line of places) {
+			put_text(grid, line.at, { shown: shown_text(line.part, band), band }, styles[0])
+		}
+	}
+
+	if (!typing.is_cursor_on) return
+	put_cursor(grid, cursor_of(place, places, square_gap(band, typing)), band, styles[1])
 }
 
 const run_board_theme_skynet_words = { band_of, draw_words }
