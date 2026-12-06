@@ -33,7 +33,8 @@ const { BLANK, PAIR, put_in } = run_board_theme_draw
 const { lane_card } = run_board_theme_rk800_clues
 const { PANEL, RGB, STAMP, TIMELINE } = run_board_theme_rk800_data
 const { bold, ink, mix } = run_board_theme_rk800_parts
-const { EVENTS, event_rgb, played_of, stop_cell, time_code } = run_board_theme_rk800_scrub
+const { EVENTS, event_rgb, head_cell, played_of, stop_cell, time_code } =
+	run_board_theme_rk800_scrub
 const { channel } = run_board_theme_host_state
 // A lane timed by its ticks alone reads no span.
 const NO_SPAN = { y: 0, x: 0, end: 0 }
@@ -141,7 +142,8 @@ function has_stood(scrub: Pick<Scrub, 'confirmed' | 'since'>, event: number): bo
 // while it travels, as the game's marker does (video JASyd9kQqnM: 230.3 s, 358.8 s).
 function pinned(scrub: Scrub): Array<number> {
 	const open = scrub.confirmed
-	const is_reached = open < EVENTS && scrub.head === stop_cell(open, scrub.width)
+	const is_reached =
+		open < EVENTS && head_cell(scrub.share, scrub.width) === stop_cell(open, scrub.width)
 	const is_held = open > 0 && !has_stood(scrub, open - 1)
 
 	return [...(is_held ? [open - 1] : []), ...(is_reached ? [open] : [])]
@@ -203,7 +205,7 @@ function dress(scrub: Scrub, event: number): Pick<Caption, 'code' | 'rgb'> {
 
 // A lane of `letters` typing alone from tick 0, at `tick`, as the host times it.
 function lane_at(letters: number, tick: number): Channel {
-	return channel('row', [{ start: 0, text: '', ticks: letters }], { span: NO_SPAN, tick })
+	return channel('row', [{ start: 0, text: '', ticks: letters }], { span: NO_SPAN, time: tick })
 }
 
 // The tick of a ROW of `letters` on which the first clue's caption is first drawn: the first one

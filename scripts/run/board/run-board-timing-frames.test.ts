@@ -63,13 +63,17 @@ describe('run_board_timing_frames.framed', () => {
 })
 
 // joshuafolkken/kit#9200: demo mode's stat row says the last whole second's rate and frame span.
-const { live_text, reset_live, spanned, woken } = run_board_timing_frames
+const { display_frame, live_text, reset_live, spanned, woken } = run_board_timing_frames
 const SPAN_MS = 0.5
 const NO_RATE = '-- fps · frame -- ms'
+// The configured ceiling's most frames a second and its frame time (`run-board-frame-pace.ts`).
+const MOST = 125
+const FRAME_MS = 8
+const DISPLAY_60_MS = 1000 / 60
 
-// The stat row of a second whose every frame took `SPAN_MS`.
-function said(fps: number, drawn: number): string {
-	return `${String(fps)} fps · ${String(drawn)} drawn · frame 0.5 ms (max 0.5)`
+// The stat row of a second whose every frame took `SPAN_MS`, `lost` frames cost by its lateness.
+function said(fps: number, drawn: number, lost = 0): string {
+	return `${String(fps)} fps · ${String(drawn)} drawn · ${String(lost)} lost · frame 0.5 ms (max 0.5)`
 }
 
 // A wake at `at_ms`, `late_ms` past its due moment, and the frame drawn on it.
@@ -98,20 +102,20 @@ describe('run_board_timing_frames.live_text', () => {
 	it('says the second a frame closes, the frame counted in the next', () => {
 		paced(100, 1000)
 
-		expect(live_text()).toBe(said(62, 10))
+		expect(live_text()).toBe(said(MOST, 10))
 	})
 
 	it('says the second a read closes, its drawn rate over the second’s whole length', () => {
 		drawn_at(0)
 		drawn_at(500)
 
-		expect(live_text(1200)).toBe(said(62, 2))
+		expect(live_text(1200)).toBe(said(MOST, 2))
 	})
 
 	it('reads a second with no frame and no lateness at the most a board draws', () => {
 		live_text(0)
 
-		expect(live_text(1000)).toBe('62 fps · 0 drawn · frame -- ms')
+		expect(live_text(1000)).toBe('125 fps · 0 drawn · 0 lost · frame -- ms')
 	})
 
 	it('says the average span and the longest', () => {
@@ -119,7 +123,7 @@ describe('run_board_timing_frames.live_text', () => {
 		drawn_at(100, 0, 2)
 		drawn_at(200, 0, 6)
 
-		expect(live_text(1000)).toBe('62 fps · 3 drawn · frame 3.0 ms (max 6.0)')
+		expect(live_text(1000)).toBe('125 fps · 3 drawn · 0 lost · frame 3.0 ms (max 6.0)')
 	})
 
 	it('opens a new second where the clock ran back, saying none of the old', () => {
@@ -127,7 +131,28 @@ describe('run_board_timing_frames.live_text', () => {
 		drawn_at(500)
 
 		expect(live_text(1499)).toBe(NO_RATE)
-		expect(live_text(1500)).toBe(said(62, 1))
+		expect(live_text(1500)).toBe(said(MOST, 1))
+	})
+})
+
+// joshuafolkken/kit#9182: a browser's display frame, longer than the ceiling's, is the most it shows.
+describe('run_board_timing_frames.live_text on a browser display', () => {
+	beforeEach(() => {
+		reset_live()
+	})
+
+	it('reads the most at the display’s rate and counts a frame lost by its frame', () => {
+		display_frame(DISPLAY_60_MS)
+		drawn_at(0, DISPLAY_60_MS)
+
+		expect(live_text(1000)).toBe(said(59, 1, 1))
+	})
+
+	it('keeps the ceiling’s most where the display shows frames more often', () => {
+		display_frame(FRAME_MS / 2)
+		drawn_at(0, FRAME_MS)
+
+		expect(live_text(1000)).toBe(said(MOST - 1, 1, 1))
 	})
 })
 
@@ -136,45 +161,44 @@ describe('run_board_timing_frames.live_text lateness on a fake clock', () => {
 		reset_live()
 	})
 
-	// 1000 / 16 is 62.5 frames a second, drawn rounded half up.
-	it('reads a 16 ms pace that is never late at the most', () => {
-		paced(16, 1008)
+	it('reads an 8 ms pace that is never late at the most', () => {
+		paced(FRAME_MS, 1000)
 
-		expect(live_text()).toBe(said(62, 63))
+		expect(live_text()).toBe(said(MOST, MOST))
 	})
 
 	it('keeps the most through a timer’s jitter under one frame', () => {
-		paced(16, 1008, 3)
+		paced(FRAME_MS, 1000, 3)
 
-		expect(live_text()).toBe(said(62, 63))
+		expect(live_text()).toBe(said(MOST, MOST))
 	})
 
 	it('adds the frames every late wake of a second cost', () => {
 		drawn_at(0, 32)
 		woken(100, 48)
 
-		expect(live_text(1000)).toBe(said(57, 1))
+		expect(live_text(1000)).toBe(said(115, 1, 10))
 	})
 
 	it('halves the rate for one 500 ms stall', () => {
 		drawn_at(0)
 		drawn_at(500, 500)
 
-		expect(live_text(1000)).toBe(said(31, 2))
+		expect(live_text(1000)).toBe(said(63, 2, 62))
 	})
 
 	it('reads a 2500 ms stall at 0, never below', () => {
 		drawn_at(0, 2500)
 
-		expect(live_text(1000)).toBe(said(0, 1))
+		expect(live_text(1000)).toBe(said(0, 1, 312))
 	})
 
 	it('counts a stall past its second in the second its late wake falls in', () => {
 		drawn_at(0)
 		drawn_at(1500, 1500)
 
-		expect(live_text()).toBe(said(62, 1))
-		expect(live_text(2500)).toBe(said(0, 1))
+		expect(live_text()).toBe(said(MOST, 1))
+		expect(live_text(2500)).toBe(said(0, 1, 187))
 	})
 })
 

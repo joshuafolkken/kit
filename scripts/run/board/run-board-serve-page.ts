@@ -11,14 +11,25 @@
 // another `version` is read as nothing kept, and a browser that refuses the storage (private mode)
 // draws the board without keeping anything.
 
+import { run_board_frame_pace } from './run-board-frame-pace'
 import { run_board_serve_controls } from './run-board-serve-controls'
 import { run_board_serve_icons } from './run-board-serve-icons'
 import { run_board_serve_link } from './run-board-serve-link'
 import { run_board_serve_splash } from './run-board-serve-splash'
 import { run_board_serve_stats } from './run-board-serve-stats'
 import { run_board_serve_xterm, type Xterm } from './run-board-serve-xterm'
+import { run_board_web_process } from './run-board-web-process'
 
 type XtermTags = Pick<Xterm, 'scripts' | 'style'>
+// The server's settings the board's bundle reads as its `process.env` (`run-board-web-process.ts`), set
+// on the window before the bundle runs: the frame ceiling, as the server resolved it, so a page draws at
+// the terminal board's own. It rides in the page, not in the socket's `hello` (`launch`), because the
+// frame pace is a constant the bundle computes as it loads, before any socket opens, and it is the
+// same for every client of this server. A page left open across a restart with another ceiling keeps
+// the one it loaded with until it is loaded again.
+const PAGE_ENV_SCRIPT = `globalThis.${run_board_web_process.PAGE_ENV} = ${JSON.stringify({
+	[run_board_frame_pace.MAX_FPS_ENV]: String(run_board_frame_pace.MAX_FPS),
+})}`
 const STORE_KEY = 'josh-run-board'
 // The version of what a page keeps; content of another version is read as nothing kept.
 const STORE_VERSION = 1
@@ -78,6 +89,7 @@ ${run_board_serve_link.LINK_HTML}
 ${run_board_serve_controls.CONTROLS_HTML}
 ${run_board_serve_splash.SPLASH_HTML}
 ${SCRIPTS_SLOT}
+<script>${PAGE_ENV_SCRIPT}</script>
 <script src="${BUNDLE_SLOT}"></script>
 <script>${run_board_serve_stats.STATS_SCRIPT}</script>
 <script>${run_board_serve_link.LINK_SCRIPT}</script>

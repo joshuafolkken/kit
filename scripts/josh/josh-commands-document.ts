@@ -4,6 +4,8 @@ import type { CommandEntry } from './josh-command-types'
 // commands stay grouped under the 'AI tools' category. `read:files` and
 // `edit:files` are the read/write halves of the round-trip fold.
 
+const BOARD_PAGE_URL = 'http://127.0.0.1:7373/'
+
 const DOCUMENT_COMMANDS: Record<string, CommandEntry> = {
 	'doc:section': {
 		script: 'scripts/document/document-section-main.ts',
@@ -81,8 +83,22 @@ const DOCUMENT_COMMANDS: Record<string, CommandEntry> = {
 		category: 'AI tools',
 		reference: ['<url>', 'automation', ['network']],
 		usage: {
+			examples: [{ arguments: BOARD_PAGE_URL, note: 'checks a server this session started' }],
+		},
+	},
+	'ws:local': {
+		script: 'scripts/http/ws-local-cli.ts',
+		description:
+			"Join a served board's socket on this machine, send draw, and print each message's arrival, size and kind; other hosts are refused",
+		category: 'AI tools',
+		reference: ['<url> [--seconds <n>] [--keys <key,key…>]', 'automation', ['network']],
+		usage: {
 			examples: [
-				{ arguments: 'http://127.0.0.1:7373/', note: 'checks a server this session started' },
+				{ arguments: BOARD_PAGE_URL, note: 'reads the board served on 7373 for 5 s' },
+				{
+					arguments: `${BOARD_PAGE_URL} --seconds 2 --keys rows`,
+					note: 'prints the rows body too',
+				},
 			],
 		},
 	},

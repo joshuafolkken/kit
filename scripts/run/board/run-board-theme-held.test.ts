@@ -203,7 +203,14 @@ describe('run_board_theme_held — nothing waits', () => {
 
 		run_board_theme_held.observe(run, lines, ORIGIN_MS)
 
-		expect(run.events).toStrictEqual(run_board_theme_events.observed([], lines, ORIGIN_MS, {}))
+		const expected = run_board_theme_events.observed(
+			[],
+			lines,
+			(at_ms) => run_board_theme_run.moment_at(run, at_ms),
+			{},
+		)
+
+		expect(run.events).toStrictEqual(expected)
 	})
 
 	it('asks nothing in demo mode, whose real events sound nothing', () => {

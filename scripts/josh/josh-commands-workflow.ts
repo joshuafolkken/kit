@@ -327,7 +327,7 @@ const WORKFLOW_COMMANDS: Record<string, CommandEntry> = {
 		description: 'Print the standing part of a no-filing producer brief for wip/<name>',
 		category: 'Workflow',
 		reference: [
-			'<name> [--tests-now-quote <words> | --finish-quote <words>]',
+			'<name> [--tests-now-quote <words> | --finish-quote <words>] [--owns <files> --others <files>]',
 			'automation',
 			['none'],
 		],
@@ -349,6 +349,11 @@ const WORKFLOW_COMMANDS: Record<string, CommandEntry> = {
 					names: ['--finish-quote <words>'],
 					description:
 						"the user's own words calling for the finish; anything else is refused. The finish runs the whole-tree gate and the review and records the verdict for the run.",
+				},
+				{
+					names: ['--owns <files>', '--others <files>'],
+					description:
+						'given together for several producers on the branch: the files this one owns and the files the others own; the brief adds the merge, shared-file and shared-machine lines.',
 				},
 			],
 		},

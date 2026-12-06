@@ -26,10 +26,11 @@ const SALT = { y: 31, x: 32 }
 // Beside the code, WOPR plays tic-tac-toe at a steady move every 4 ticks.
 const ROW_MOVE_TICKS = 4
 
-// The scan column's head at `tick`.
-function scan_x(wopr: Wopr, state: ThemeState, tick: number): number {
+// The scan column's head at the moment `state.time`: a column at a time between ticks, at its stepped
+// place on each.
+function scan_x(wopr: Wopr, state: ThemeState): number {
 	const { w } = wopr.api.layout
-	const age = tick - state.row.start
+	const age = state.time - state.row.start
 
 	return Math.floor(((age % SCAN.ticks) * (w + SCAN.lead + SCAN.lead)) / SCAN.ticks) - SCAN.lead
 }
@@ -44,19 +45,19 @@ function light(grid: Grid, x: number, is_lit_row: (y: number) => boolean): void 
 }
 
 // The demo's scan: keeps off the notice and the progress line.
-function scan(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): void {
+function scan(wopr: Wopr, grid: Grid, state: ThemeState): void {
 	const { notice, progress } = wopr.api.layout
 
-	light(grid, scan_x(wopr, state, tick), (y) => !(y === notice.y || y === progress.y))
+	light(grid, scan_x(wopr, state), (y) => !(y === notice.y || y === progress.y))
 }
 
 // A kit-only touch over the demo (joshuafolkken/kit#8917): after the rules turn to code, the scan
 // lights them too, and the header's notice and progress lines; their letters stay, only their color.
-function scan_over_codes(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): void {
+function scan_over_codes(wopr: Wopr, grid: Grid, state: ThemeState): void {
 	const { notice, progress } = wopr.api.layout
 	const rows = new Set([notice.y, progress.y, ...wopr.rule_cells.map((cell) => cell.y)])
 
-	light(grid, scan_x(wopr, state, tick), (y) => rows.has(y))
+	light(grid, scan_x(wopr, state), (y) => rows.has(y))
 }
 
 interface Flock {
@@ -83,12 +84,12 @@ function flicker(wopr: Wopr, grid: Grid, tick: number, flock: Flock): void {
 // ROW: the LAUNCH panel SEARCHING, the scan, four strays below the area.
 function row_event(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): boolean {
 	if (!is_row(state)) return false
-	const look = row_look(state, tick)
-	const play = game_at(tick - state.row.start, () => ROW_MOVE_TICKS)
+	const look = row_look(state)
+	const play = game_at(state.row.age, () => ROW_MOVE_TICKS)
 	const status = `SEARCHING · ${count(matched(look))}/10`
 
 	panel(wopr, grid, { status, status_ink: INK.orange_on, look, play })
-	scan(wopr, grid, state, tick)
+	scan(wopr, grid, state)
 	flicker(wopr, grid, tick, { strays: STRAYS, from_y: wopr.bottom + 1, ink: INK.white_on })
 
 	return true

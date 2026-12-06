@@ -125,6 +125,8 @@ interface TraceBoard {
 	layout: ThemeLayout
 	row_last: number
 	clock_fields: ReadonlyArray<ClockField>
+	// The own colors of the clocks' cells, each once: the colors a clock's flash fades to.
+	clock_inks: ReadonlyArray<string>
 }
 
 // One frame being drawn.

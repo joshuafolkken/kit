@@ -17,7 +17,7 @@ const { is_rule } = run_board_theme_host_grid
 const { PAIR, line_points } = run_board_theme_draw
 const { CHOICES, RGB, SCAN } = run_board_theme_rk800_data
 const { chapters_of, cursor_at, entrance_ticks, lanes_of, page_of } = run_board_theme_rk800_menu
-const { bold, ink, mix, stage_of } = run_board_theme_rk800_parts
+const { bold, ink, lapse, mix, stage_of } = run_board_theme_rk800_parts
 const { is_rule_row } = run_board_theme_rk800_rules
 
 // The line's dimness and the ticks the dot takes.
@@ -144,16 +144,21 @@ function lay_step(grid: Grid, step: Step, style: string): boolean {
 	return true
 }
 
-// The step the dot is on; none once it has arrived.
-function dot_at(tick: number, route: Route): number {
+// The ticks the dot has traveled at `tick`: it starts a tick late where another effect starts.
+function traveled(tick: number, route: Route): number {
 	const lag = STARTS.has((tick - route.moved) % SCAN.every) ? 1 : 0
 
-	return Math.floor(((route.moved - lag) / LINK.travel) * route.steps.length)
+	return route.moved - lag
+}
+
+// The step the dot is on, `gone` of the tick by: it runs on every frame; none once it has arrived.
+function dot_at(tick: number, route: Route, gone: number): number {
+	return Math.floor(((traveled(tick, route) + gone) / LINK.travel) * route.steps.length)
 }
 
 // The line laid as far as it can go, the dot on it.
 function lay(draw: ThemeDraw, route: Route): void {
-	const dot = dot_at(draw.tick, route)
+	const dot = dot_at(draw.tick, route, lapse(draw.s))
 	const looks = route.steps.map((step, index) =>
 		index === dot ? { step: { ...step, ch: '•' }, style: DOT } : { step, style: WIRE },
 	)
@@ -169,14 +174,29 @@ const ROUTES: Partial<Record<Page['name'], typeof choice_route>> = {
 	choices: choice_route,
 }
 
-function link(draw: ThemeDraw): void {
-	const stage = stage_of(draw)
+// The line the page drawn at `draw` shows; none on the status page.
+function route_of(draw: ThemeDraw): Route | undefined {
 	const page = page_of(draw.tick)
-	const route = ROUTES[page.name]?.(draw, stage, page.age)
+
+	return ROUTES[page.name]?.(draw, stage_of(draw), page.age)
+}
+
+function link(draw: ThemeDraw): void {
+	const route = route_of(draw)
 
 	if (route !== undefined) lay(draw, route)
 }
 
-const run_board_theme_rk800_link = { lane_path, link, rule_path }
+// Whether the dot travels its line through the tick of `draw`.
+function is_dot_moving(draw: ThemeDraw): boolean {
+	const route = route_of(draw)
+
+	if (route === undefined) return false
+	const ticks = traveled(draw.tick, route)
+
+	return ticks >= 0 && ticks < LINK.travel
+}
+
+const run_board_theme_rk800_link = { is_dot_moving, lane_path, link, rule_path }
 
 export { run_board_theme_rk800_link }

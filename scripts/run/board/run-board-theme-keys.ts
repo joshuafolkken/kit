@@ -1,4 +1,5 @@
 import { run_board_demo_keys } from './run-board-demo-keys'
+import { run_board_demo_switches } from './run-board-demo-switches'
 import { run_board_keys, type Controls, type KeyInput, type KeyReading } from './run-board-keys'
 import { run_board_live_sound } from './run-board-live-sound'
 import { run_board_repaint } from './run-board-repaint'
@@ -21,7 +22,7 @@ import {
 // `/` toggles demo mode, whose footer names the work picked and its keys in place of the legend
 // (`run-board-demo-footer.ts`). In demo mode `0`-`9` and `y` pick the work, `s` `a` `d`
 // `w` play IDLE, PROGRESS, ROW and NOTICE from the demo's sample texts, `q` and `e` the opening and the
-// ending, and every other key — the folds, the sound switch — is taken by it. Leaving it after a switch
+// ending, `f` the effects' smoothness, `c` the frame ceiling, and every other key — the folds, the sound switch — is taken by it. Leaving it after a switch
 // keeps the new theme and saves it as `JOSH_BOARD_THEME` in `.env`, that line alone.
 
 const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, THEME_KEYS, effect_name, theme_index } =
@@ -54,7 +55,7 @@ type DemoPress = (run: ThemeRun, key: string, now_ms: number) => boolean
 
 // Who watches the board's controls told what it shows now.
 function told(run: ThemeRun, ports: ThemeKeyPorts): void {
-	ports.shown?.(run.value, run.demo !== undefined, run.demo?.effect)
+	ports.shown?.(run.value, run.demo !== undefined, run.demo?.effect, run.is_smooth)
 }
 
 // A play key played is the effect demo mode shows; a work's key leaves the effect as it was.
@@ -116,7 +117,8 @@ function theme_of(run: ThemeRun): Theme | undefined {
 	return run.value === '' ? undefined : run.value
 }
 
-// Demo mode left: a switched theme saved, the demo's sound ended with its effect.
+// Demo mode left: a switched theme saved, the demo's sound ended with its effect; the frame ceiling
+// stays as it was stepped.
 function leave(run: ThemeRun, ports: ThemeKeyPorts): void {
 	const switched = run_board_theme_run.leave_demo(run)
 
@@ -141,10 +143,23 @@ function replaced(run: ThemeRun, before: PlayingPart | undefined, ports: ThemeKe
 	} else run_board_live_sound.hush(ports.player)
 }
 
+// `f`, `c`: the smoothness or the frame ceiling switched alone (`run-board-demo-switches.ts`) and who
+// watches the controls told; false for any other key.
+function switch_pressed(run: ThemeRun, key: string, ports: ThemeKeyPorts): boolean {
+	const flip = run_board_demo_switches.switch_of(key)
+
+	if (flip === undefined) return false
+	flip(run)
+	told(run, ports)
+
+	return true
+}
+
 // A key in demo mode played: the board redrawn at once, so its footer names what the key picked on the
 // frame it starts on — a work or what plays on it alike; the sound of the effect it replaces ended, and
 // the cue of the event it starts sounded.
 function pressed(run: ThemeRun, key: string, ports: ThemeKeyPorts): void {
+	if (switch_pressed(run, key, ports)) return
 	const before = run.part
 
 	if (!press_demo(run, key, ports.now())) return
@@ -231,7 +246,8 @@ function toggle(run: ThemeRun, holder: KeyHolder, ports: ThemeKeyPorts): void {
 	else leave(run, ports)
 }
 
-// The board's controls handed what works it: a theme picked, demo mode toggled.
+// The board's controls handed what works it: a theme picked, demo mode toggled, the frame ceiling
+// stepped as its demo key steps it, in demo mode or out of it — redrawn at once, the controls told.
 function controlled(
 	run: ThemeRun,
 	{ holder, ports }: { holder: KeyHolder; ports: ThemeKeyPorts },
@@ -242,6 +258,9 @@ function controlled(
 	})
 	controls.demo?.(() => {
 		toggle(run, holder, ports)
+	})
+	controls.ceiling?.(() => {
+		switch_pressed(run, run_board_demo_keys.CEILING_KEY, ports)
 	})
 }
 

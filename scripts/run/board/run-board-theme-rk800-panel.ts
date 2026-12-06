@@ -11,11 +11,20 @@ import { run_board_theme_rk800_status, type StatusLook } from './run-board-theme
 // readout takes the triangle's place; each page turns up by the menus' entrance. Through a NOTICE
 // the panel shows the status page, and after its peak the model line carries PIPELINE INSTABILITY.
 
-const { bar_style, chapters_page, entrance, entrance_ticks, has_entered, page_of, plate_share } =
-	run_board_theme_rk800_menu
+const {
+	bar_style,
+	chapters_of,
+	chapters_page,
+	entrance,
+	entrance_ticks,
+	has_entered,
+	is_entering,
+	page_of,
+	plate_share,
+} = run_board_theme_rk800_menu
 const { PAIR, clear_pane, put_in } = run_board_theme_draw
 const { CARD, CHOICES, CURSOR, FACE, MODEL, PANEL, RGB } = run_board_theme_rk800_data
-const { bold, card_of, duo, ink, lay_date, mix, on, ornament, ring, stage_of, triangle } =
+const { bold, card_of, duo, ink, lapse, lay_date, mix, on, ornament, ring, stage_of, triangle } =
 	run_board_theme_rk800_parts
 const { is_notice, status_page } = run_board_theme_rk800_status
 
@@ -104,11 +113,33 @@ function foot(draw: ThemeDraw, stage: Stage): void {
 	put_in(pane, { x: right - MODEL.brand_back, y: bottom }, MODEL.brand, bold(RGB.soft))
 }
 
-// A menu's page and the triangle beside it.
+// A menu's page and the triangle beside it; the page's entrance and its cursor fade on every frame.
 function menu_page(draw: ThemeDraw, stage: Stage, page: Page): void {
-	if (page.name === 'chapters') chapters_page(draw, stage, page.age)
-	else choices_page(stage, page.age)
+	const age = page.age + lapse(draw.s)
+
+	if (page.name === 'chapters') chapters_page(draw, stage, age)
+	else choices_page(stage, age)
 	triangle(stage.pane, { x: stage.right - FACE.back, y: stage.body }, draw.tick, RGB.blue)
+}
+
+// Whether a menu page of `count` items fades through the tick `age` ticks after it turned up: its
+// entrance, or its cursor plate moving on.
+function is_page_fading(age: number, count: number): boolean {
+	const since = age - entrance_ticks(count)
+
+	if (since < 0) return is_entering(age, count)
+
+	return (count === 1 ? since : since % CURSOR.hold) < CURSOR.fade
+}
+
+// Whether the idle panel drawn at `draw` fades through its tick: a menu page's entrance or cursor.
+function is_menu_fading(draw: ThemeDraw): boolean {
+	const page = page_of(draw.tick)
+
+	if (page.name === 'status') return false
+	const count = page.name === 'chapters' ? chapters_of(draw, stage_of(draw)).length : CHOICES.length
+
+	return count > 0 && is_page_fading(page.age, count)
 }
 
 // The idle panel, as `look` has it: at rest on the page whose turn it is, or through a NOTICE on
@@ -125,7 +156,7 @@ function idle(draw: ThemeDraw, look: PanelLook): void {
 	foot(draw, stage)
 }
 
-const run_board_theme_rk800_panel = { idle }
+const run_board_theme_rk800_panel = { idle, is_menu_fading }
 
 export { run_board_theme_rk800_panel }
 export type { PanelLook }

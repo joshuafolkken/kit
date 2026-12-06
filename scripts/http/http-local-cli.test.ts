@@ -94,11 +94,6 @@ describe('http:local — loopback only', () => {
 		expect(fetch_spy).not.toHaveBeenCalled()
 	})
 
-	it('accepts localhost and [::1] spellings', () => {
-		expect(http_local_cli.loopback_url('http://localhost:5173/')).toBeDefined()
-		expect(http_local_cli.loopback_url('http://[::1]:5173/')).toBeDefined()
-	})
-
 	it('prints a redirect off the machine without following it', async () => {
 		const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
 		const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)

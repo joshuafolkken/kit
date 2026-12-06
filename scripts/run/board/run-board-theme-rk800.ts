@@ -17,13 +17,14 @@ import { run_board_theme_rk800_header } from './run-board-theme-rk800-header'
 import { run_board_theme_rk800_idle } from './run-board-theme-rk800-idle'
 import { run_board_theme_rk800_led } from './run-board-theme-rk800-led'
 import { run_board_theme_rk800_link } from './run-board-theme-rk800-link'
+import { run_board_theme_rk800_moving } from './run-board-theme-rk800-moving'
 import { run_board_theme_rk800_note } from './run-board-theme-rk800-note'
 import { run_board_theme_rk800_opening } from './run-board-theme-rk800-opening'
 import { run_board_theme_rk800_panel, type PanelLook } from './run-board-theme-rk800-panel'
 import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 import { run_board_theme_rk800_rules } from './run-board-theme-rk800-rules'
 import { run_board_theme_rk800_stamp } from './run-board-theme-rk800-stamp'
-import { run_board_theme_rk800_wall } from './run-board-theme-rk800-wall'
+import { run_board_theme_rk800_wall, type WallWash } from './run-board-theme-rk800-wall'
 import { run_board_theme_rk800_watch } from './run-board-theme-rk800-watch'
 
 // The rk800 theme: the screens of Detroit: Become Human — night navy, grey-blue text, steel-blue
@@ -60,21 +61,23 @@ const { idle } = run_board_theme_rk800_panel
 const { ink, mix } = run_board_theme_rk800_parts
 const { rule_bar, rule_inks } = run_board_theme_rk800_rules
 const { held_since, is_stamping, stamp } = run_board_theme_rk800_stamp
-const { build, freeze, hits_passed, wall_age, wall_wash } = run_board_theme_rk800_wall
+const { build, freeze, hits_passed, wall_age, wall_washes } = run_board_theme_rk800_wall
 const { watch } = run_board_theme_rk800_watch
 
 // Whether an event plays: the wall or its mark, the reconstruction, or the analysis.
 function is_playing(state: ThemeState): boolean {
-	return wall_age(state, state.tick) >= 0 || is_stamping(state) || is_analyzing(state)
+	return wall_age(state) >= 0 || is_stamping(state) || is_analyzing(state)
 }
 
 // The stress the level reads: the board's real level, calm where none is given; through a NOTICE
-// its own climb to the peak and its ease back.
+// its own climb to the peak, counting on every frame, and its ease back, on the tick: under a step a
+// tick, it skips no number there.
 function stress_of(state: ThemeState, age: number): number {
 	if (age < 0) return (STRESS.calm - (state.event.level ?? STRESS.calm)) * STRESS.step + STRESS.base
 
 	const { notice } = state
-	const share = notice.is_typing ? age / PEAK_TICKS : 1 - share_of(notice.cooled, 0, NOTICE_END)
+	const climb = (age + notice.lapse) / PEAK_TICKS
+	const share = notice.is_typing ? climb : 1 - share_of(notice.cooled, 0, NOTICE_END)
 
 	return Math.round(share * STRESS.full)
 }
@@ -150,8 +153,8 @@ function notice_acts(draw: ThemeDraw, age: number): void {
 }
 
 function rk800(draw: ThemeDraw): void {
-	const { grid, s, tick } = draw
-	const age = wall_age(s, tick)
+	const { grid, s } = draw
+	const age = wall_age(s)
 	const held = age < 0 ? held_since(draw) : undefined
 
 	if (held !== undefined) still_rings(draw, held)
@@ -164,19 +167,21 @@ function rk800(draw: ThemeDraw): void {
 	note(draw)
 }
 
-// The wash behind every cell: the night; the wall's red through a NOTICE's build; the scan band's
-// faint blue on the idle board.
-function background(layout: ThemeLayout, at: Point, state: ThemeState): string {
-	const age = wall_age(state, state.tick)
+// The wash behind every cell: the night; the wall's red through a NOTICE's build, worked out a column
+// at a time by `wash`; the scan band's faint blue on the idle board.
+function background(layout: ThemeLayout, at: Point, state: ThemeState, wash: WallWash): string {
+	const age = wall_age(state)
 
-	if (age >= 0) return wall_wash(layout, at.x, age)
+	if (age >= 0) return wash(at.x, age, state.notice.lapse)
 	if (is_playing(state)) return RGB.night
-	const tint = scan_tint(layout, at.y, state.tick)
+	const tint = scan_tint(layout, at.y, state.time)
 
 	return tint > 0 ? mix(RGB.night, RGB.blue, tint * SCAN.tint) : RGB.night
 }
 
 function theme(api: ThemeApi): ThemeModule {
+	const wash = wall_washes(api.layout)
+
 	return {
 		name: 'RK800',
 		board: MODEL.board,
@@ -184,13 +189,14 @@ function theme(api: ThemeApi): ThemeModule {
 		colons: true,
 		notes: theme_notes,
 		colors: theme_colors,
-		background: (x, y, _, state) => background(api.layout, { x, y }, state),
+		background: (x, y, _, state) => background(api.layout, { x, y }, state, wash),
 		opening: run_board_theme_rk800_opening.opening_of(api),
 		ending: run_board_theme_rk800_ending.ending_of(api),
 		draw: (grid, state, tick) => {
 			rk800({ api, grid, s: state, tick })
 		},
 		playing: is_playing,
+		moving: run_board_theme_rk800_moving.moving_of(api),
 	}
 }
 

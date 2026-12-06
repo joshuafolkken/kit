@@ -28,8 +28,9 @@ function board_copy(): Grid {
 	return HOST.board.map((row) => row.map((cell): Cell => [cell[0], cell[1]]))
 }
 
-function draw_of(grid: Grid): ThemeDraw {
-	return { api: HOST.api, grid, s: state_of(HOST.layout, HOST.events.i, 0), tick: 0 }
+// A draw of `grid` at `tick`, its state's time with it.
+function draw_of(grid: Grid, tick = 0): ThemeDraw {
+	return { api: HOST.api, grid, s: state_of(HOST.layout, HOST.events.i, tick), tick }
 }
 
 // A tick whose ring frame is not tick 0's, and the cells a ring is laid on: the signs column's and a
@@ -58,7 +59,7 @@ describe('run_board_theme_rk800_led.still_rings', () => {
 	it('stands every ring the host laid on the frame of the tick time stopped at', () => {
 		const grid = ringed(TURNED, 'body')
 
-		still_rings({ ...draw_of(grid), tick: LATER }, 0)
+		still_rings(draw_of(grid, LATER), 0)
 
 		expect(TURNED).not.toBe(HELD)
 		expect(rings(grid)).toStrictEqual([
@@ -70,7 +71,7 @@ describe('run_board_theme_rk800_led.still_rings', () => {
 	it('leaves the rings on the tick’s own frame while they are not held', () => {
 		const grid = ringed(TURNED, 'body')
 
-		still_rings({ ...draw_of(grid), tick: LATER }, LATER)
+		still_rings(draw_of(grid, LATER), LATER)
 
 		expect(rings(grid)).toStrictEqual([
 			[TURNED, 'body'],
@@ -82,8 +83,8 @@ describe('run_board_theme_rk800_led.still_rings', () => {
 		const taken = ringed(TURNED, 'hi')
 		const other = ringed('x', 'body')
 
-		still_rings({ ...draw_of(taken), tick: LATER }, 0)
-		still_rings({ ...draw_of(other), tick: LATER }, 0)
+		still_rings(draw_of(taken, LATER), 0)
+		still_rings(draw_of(other, LATER), 0)
 
 		expect(rings(taken)).toStrictEqual(rings(ringed(TURNED, 'hi')))
 		expect(rings(other)).toStrictEqual(rings(ringed('x', 'body')))

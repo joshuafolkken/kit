@@ -32,7 +32,13 @@ describe('run_board_theme_flux_gauge', () => {
 	})
 
 	it('lights the red lamps only at the top, held still', () => {
-		const still = { range: TOP_RANGE, change: undefined, climb: undefined, is_blink: false }
+		const still = {
+			range: TOP_RANGE,
+			change: undefined,
+			climb: undefined,
+			lapse: 0,
+			is_blink: false,
+		}
 
 		expect(bars_at(still).filter((bars) => bars.is_red)).toHaveLength(9)
 		expect(bars_at({ ...still, range: 0 }).some((bars) => bars.is_red)).toBe(false)

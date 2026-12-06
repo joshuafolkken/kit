@@ -240,6 +240,13 @@ describe('egress_guard.ROW — the delivered reason', () => {
 		expect(egress_guard.EGRESS_REASON).not.toContain('`node <path> <url>`')
 	})
 
+	it('names ws:local as the route for a served board socket', () => {
+		expect(egress_guard.EGRESS_REASON).toContain(`\`${egress_guard.LOCAL_WS_ROUTE} <url>\``)
+		expect(egress_guard.is_egress(`${egress_guard.LOCAL_WS_ROUTE} http://127.0.0.1:7373/`)).toBe(
+			false,
+		)
+	})
+
 	it('leaves the route alone on a loopback URL and still refuses curl to another host', () => {
 		expect(egress_guard.is_egress(`${egress_guard.LOCAL_HTTP_ROUTE} http://127.0.0.1:7391/`)).toBe(
 			false,

@@ -36,7 +36,7 @@ describe('run_board_theme_flux_parts', () => {
 		const ending = ending_of(CONTEXT)
 		const gone = board_grid()
 
-		ending.draw(gone, ending.ticks - 1, STATE)
+		ending.draw(gone, ending.ticks - 1, state_at('i', ending.ticks - 1))
 
 		expect(gone.every((row) => row.every(([ch]) => ch === ' '))).toBe(true)
 		expect(DEPART_RUN).toBe(30)

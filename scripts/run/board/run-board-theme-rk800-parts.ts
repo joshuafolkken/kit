@@ -1,6 +1,7 @@
 import { run_board_theme_draw, type Pane, type ThemeDraw } from './run-board-theme-draw'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
-import type { Point, ThemeApi } from './run-board-theme-host-types'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
+import type { Point, ThemeApi, ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 
 // The rk800 theme's small parts, drawn alike on every screen of it: the inks, the cursor plate with
@@ -8,6 +9,7 @@ import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 // the triangle.
 
 const { BOLD, bg, code_points, fg, mixed, pick } = run_board_theme_host_grid
+const { TICK_MS, letters_at } = run_board_theme_host_state
 const { PAIR, clamped, panel_pane, put_in } = run_board_theme_draw
 const { BAR, CARD, FACE, MONTHS, ORDINALS, ORNAMENT, PANEL, PLATE, RGB, RING, TRIANGLE } =
 	run_board_theme_rk800_data
@@ -29,6 +31,12 @@ interface DateCard {
 }
 
 const CLOCK = /(?:(?<month>\d\d)-(?<day>\d\d) )?(?<hour>\d\d):(?<minute>\d\d)/u
+
+// The share of the tick gone by at the moment `state` is drawn: a motion counted in whole ticks adds
+// it to run on between them, and takes its stepped value on each tick (0 with smoothness off).
+function lapse(state: ThemeState): number {
+	return state.time - state.tick
+}
 
 function mix(from: string, to: string, share: number): string {
 	return mixed(from, to, clamped(share))
@@ -142,6 +150,18 @@ function card_of(api: ThemeApi): DateCard | undefined {
 	}
 }
 
+// The letters `ticks` (with their fraction) of typing at `pace` letters a tick show (none at once,
+// `letters_at`): one at a time, each as its share of the tick comes, so on each tick as many as
+// `ticks * pace`.
+function typed_at(ticks: number, pace: number): number {
+	return letters_at(ticks, TICK_MS / pace, 0)
+}
+
+// The letters the card takes to type, the gaps between its parts counted.
+function date_letters(card: DateCard): number {
+	return (card.date === '' ? 0 : card.date.length + CARD.gap) + CARD.half + card.time.length
+}
+
 // The card's first `limit` letters: the date and the half-day soft, the time white.
 function lay_date(pane: Pane, at: Point, card: DateCard, limit: number): void {
 	const lead = card.date === '' ? 0 : card.date.length + CARD.gap
@@ -190,8 +210,10 @@ const run_board_theme_rk800_parts = {
 	bar_width,
 	bold,
 	card_of,
+	date_letters,
 	duo,
 	ink,
+	lapse,
 	lay_date,
 	mix,
 	on,
@@ -202,6 +224,7 @@ const run_board_theme_rk800_parts = {
 	stage_of,
 	thin_on,
 	triangle,
+	typed_at,
 }
 
 export { run_board_theme_rk800_parts }

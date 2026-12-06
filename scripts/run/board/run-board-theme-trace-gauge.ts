@@ -7,7 +7,7 @@ import { run_board_theme_trace_paint } from './run-board-theme-trace-paint'
 // MATRIX's TRACE gauge and its rules (joshuafolkken/kit#8917), from the confirmed theme demo.
 
 const { fg, level_x, put, repeated, restyle } = run_board_theme_host_grid
-const { NOTICE_END, TICK_MS, active } = run_board_theme_host_state
+const { NOTICE_END, TICK_MS, active, ms_of } = run_board_theme_host_state
 const { RED, SHADE } = run_board_theme_trace_data
 const { BRIGHT_ON, DARK_ON, paint } = run_board_theme_trace_paint
 
@@ -34,19 +34,38 @@ function gauge_x(view: TraceView): number {
 	return level_x(view.layout.level_spot, FULL.length)
 }
 
+// The ms into the blink's beat `time` ticks in.
+function beat_ms(time: number): number {
+	return ms_of(time) % BLINK.beat_ms
+}
+
 function alarm_gauge(view: TraceView): void {
 	const { y } = view.layout.level_spot
 	const x = gauge_x(view)
-	const is_lit = (view.tick * TICK_MS) % BLINK.beat_ms < BLINK.lit_ms
+	const is_lit = beat_ms(view.s.time) < BLINK.lit_ms
 
 	put(view.grid, { y, x }, FULL, fg(RED))
 	put(view.grid, { y, x }, 'T', fg(is_lit ? RED : SHADE.darkest))
 }
 
-// TRACE climbs as a notice builds, and at level 1 is all red, its first character blinking: the
-// board's real level where the host gives one, else the theme's own.
+// The level the gauge shows: the board's real level where the host gives one, else the theme's own.
+function gauge_level(state: ThemeState): number {
+	return state.event.level ?? trace_level(state)
+}
+
+// When the gauge's blink next switches, in ticks: at level 1 its first character goes dark or lights on
+// its own moment; Infinity at any other level, which changes only on a tick.
+function blink_next(state: ThemeState): number {
+	if (gauge_level(state) !== LEVEL.alarm) return Infinity
+	const into = beat_ms(state.time)
+	const switch_ms = into < BLINK.lit_ms ? BLINK.lit_ms : BLINK.beat_ms
+
+	return (ms_of(state.time) - into + switch_ms) / TICK_MS
+}
+
+// TRACE climbs as a notice builds, and at level 1 is all red, its first character blinking.
 function trace_gauge(view: TraceView): void {
-	const level = view.s.event.level ?? trace_level(view.s)
+	const level = gauge_level(view.s)
 	const { y } = view.layout.level_spot
 	const x = gauge_x(view)
 
@@ -72,6 +91,6 @@ function dark_dashes(grid: Grid): void {
 	)
 }
 
-const run_board_theme_trace_gauge = { dark_dashes, trace_gauge, trace_level }
+const run_board_theme_trace_gauge = { blink_next, dark_dashes, trace_gauge, trace_level }
 
 export { run_board_theme_trace_gauge }

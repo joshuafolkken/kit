@@ -256,7 +256,13 @@ A live terminal board prunes the files no board has used for 30 days as it start
 
 The 256 MB cap is judged among the first 5000 sound files a start looks at. A start also deletes a write's staging file (`.tmp`) left behind a day ago by a board that quit mid-write.
 
-`/` opens demo mode; its footer ends dim on a recent second's stats: `62 fps · 27 drawn · frame 0.5 ms (max 5.0)`. A live terminal board reads them when it asks its worker for the next second's frame, so they show a second late.
+`/` opens demo mode; its footer ends dim on a recent second's stats: `125 fps · 27 drawn · 0 lost · frame 0.5 ms (max 5.0)` — the rate kept (the frame ceiling, or a browser display's lower rate, less the frames lateness cost), the frames drawn, the frames lost, and the frame span. A live terminal board reads them when it asks its worker for the next second's frame, so they show a second late.
+
+The frame ceiling is `JOSH_BOARD_MAX_FPS` (default 125; a served page gets the server's). The throughput rule shows the ceiling in force after its label (`── 📈 throughput 125 fps ──`; folded: `125 fps · 24h 4.0/h · 7d 2.9/h`), dropped where the rule is too short to hold it.
+
+Demo mode's switches, lit in its footer while on: `f` (`f SMOOTH`) turns the theme effects' motion between ticks off and on — off draws every frame as the 20 fps board did; `c` (`c FPS 125 60 20`) steps the ceiling through the configured one, 60 and 20, and back. A served page's menu `FPS` entry steps the same ceiling, in demo mode or out of it. Rules: `.claude/skills/board-theme/theme-motion.md`.
+
+In no theme, with smoothness on, a row new to the board, a new NOTICE and new now-line words type in: the untyped cells blank, a cursor `█` after the last letter. A row typing over its saved line and an empty seat's reworded line are drawn whole. Demo mode's `w`, `a` and `d` type the sample NOTICE, PROGRESS and ROW there. A header row longer than the pane is cut to it with `…`.
 
 A missing or broken file opens every section; an unknown section name is dropped. A board that is not a terminal (`--chat`, `--once` into a pipe) neither reads nor writes it.
 

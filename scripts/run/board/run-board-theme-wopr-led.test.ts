@@ -34,11 +34,11 @@ function faults_of(now: ReadonlyArray<Look>, next: LookAt): Array<number> {
 
 // The demo's NOTICE and ROW panels' looks at `tick`.
 function notice_at(tick: number): LookAt {
-	return notice_look(state_at('n', tick), tick)
+	return notice_look(state_at('n', tick))
 }
 
 function row_at(tick: number): LookAt {
-	return row_look(state_at('r', tick), tick)
+	return row_look(state_at('r', tick))
 }
 
 function faults_over(
@@ -83,15 +83,15 @@ describe('run_board_theme_wopr_led', () => {
 	it('locks at most eight positions while a lane types', () => {
 		const state = state_at('r', 10 + 200)
 
-		expect(matched(row_look(state, 210))).toBeLessThanOrEqual(8)
+		expect(matched(row_look(state))).toBeLessThanOrEqual(8)
 	})
 
 	it('matches the whole code by the NOTICE’s fiftieth tick', () => {
 		const start = state_at('n', 10)
 		const matching = state_at('n', 60)
 
-		expect(matched(notice_look(start, 10))).toBe(0)
-		expect(matched(notice_look(matching, 60))).toBe(10)
+		expect(matched(notice_look(start))).toBe(0)
+		expect(matched(notice_look(matching))).toBe(10)
 		expect(MATCHED_AT).toBe(50)
 	})
 })

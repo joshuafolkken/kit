@@ -36,6 +36,12 @@ function mix(from: Rgb, to: Rgb, share: number): Rgb {
 	}
 }
 
+// A value between its whole-tick steps: `from` on the tick, going on to `to`, the next tick's, by the
+// share of the tick gone by, so every tick shows its own step and a step fills the tick before it.
+function between(from: number, to: number, lapse: number): number {
+	return from + (to - from) * lapse
+}
+
 function scaled(color: Rgb, share: number): Rgb {
 	return mix(BLACK, color, share)
 }
@@ -100,6 +106,7 @@ function chance(born: number, index: number, salt: number): number {
 const run_board_theme_flux_paint = {
 	HEAD_BACK,
 	OLD_BACK,
+	between,
 	chance,
 	is_blank,
 	look_of,

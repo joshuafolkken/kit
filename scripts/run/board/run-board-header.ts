@@ -140,6 +140,12 @@ interface BoardHeader
 	// The spinner's frame a running run and a running row turn, `undefined` where the output is not a
 	// terminal and they draw their still icons.
 	spinner: string | undefined
+	// Whether the board is in demo mode, whose third line turns the spinner on any board
+	// (`run-board-header-time.ts`).
+	is_demo?: boolean | undefined
+	// The third line demo mode's PROGRESS draws on the board in no theme (`run-board-demo-typed.ts`);
+	// none elsewhere, where the run's own is drawn.
+	demo_now?: NowLine | undefined
 	// Whether each issue row leads its text with its key (`run-board-row-key.ts`) — only where the board
 	// types the rows that appear, so every other frame is drawn as it was.
 	is_keyed?: boolean | undefined
@@ -320,8 +326,10 @@ function running_issues(layout: BoardLayout): ReadonlySet<number> {
 	return new Set(running.map((row) => row.number))
 }
 
-// What the run is doing now (`run-board-now.ts`).
+// What the run is doing now (`run-board-now.ts`); demo mode's PROGRESS where the board shows one.
 function now_line(counts: BoardCounts, header: BoardHeader): NowLine | undefined {
+	if (header.demo_now !== undefined) return header.demo_now
+
 	return run_board_now.line_of({
 		now_ms: header.now_ms,
 		ended_ms: header.ended_ms,

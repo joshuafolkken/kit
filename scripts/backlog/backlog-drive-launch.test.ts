@@ -45,6 +45,14 @@ it('records distinct measurement and split phases without adding launches or own
 	expect(lane_launch_cli.launch_ready_lane).toHaveBeenCalledOnce()
 })
 
+// The stack each `git_stash.list` call answers in turn, then an empty one. A launch reads it twice:
+// for its own Issue stash (joshuafolkken/kit#9441), then for the shared one.
+function stack_reads(reads: ReadonlyArray<Array<StashEntry>>): void {
+	const queue = [...reads]
+
+	vi.spyOn(git_stash, 'list').mockImplementation(async () => queue.shift() ?? [])
+}
+
 function launched_with(): ReadonlyArray<string | undefined> {
 	return vi.mocked(lane_launch_cli.launch_ready_lane).mock.calls.map(([context]) => context.stash)
 }
@@ -174,7 +182,7 @@ describe('backlog_drive_launch.launch', () => {
 	})
 
 	it('launches the second lane without a stash once the first popped it', async () => {
-		vi.spyOn(git_stash, 'list').mockResolvedValueOnce([LATEST]).mockResolvedValueOnce([])
+		stack_reads([[LATEST], [LATEST]])
 
 		await backlog_drive_launch.launch(FIRST, OWNER)
 		await backlog_drive_launch.launch(SECOND, OWNER)

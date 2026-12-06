@@ -174,6 +174,26 @@ pnpm josh http:local http://127.0.0.1:7373/   # checks a server this session sta
 
 **Output / exit codes:** the status line and body; exits 0 on a 2xx status, 1 on any other status, a refused URL or a failed connection.
 
+### `josh ws:local`
+
+<!-- usage: ws:local -->
+
+Join a served board's socket on this machine, send draw, and print each message's arrival, size and kind; other hosts are refused.
+
+```bash
+pnpm josh ws:local http://127.0.0.1:7373/                           # reads the board served on 7373 for 5 s
+pnpm josh ws:local http://127.0.0.1:7373/ --seconds 2 --keys rows   # prints the rows body too
+```
+
+<!-- /usage -->
+
+- Reads what a served board (`josh run:board --serve <port>`) sends, as its page does: the URL is the page's, the socket joins `ws://` on the same host with the page's Origin, and sends the one fixed `{"type":"draw"}` that starts the rounds. Nothing else can be sent.
+- The same loopback test as `http:local` (`scripts/http/local-route.ts`), before any connection.
+- One line per message: arrival in ms from the connect, bytes, kind (`hello`, `change seq <n>`, or the message's `type`) and its top-level keys. `--keys` adds those keys' bodies, each up to 4096 characters.
+- Reads for `--seconds` (default 5, above 0 and at most 60). Printed lines stop past 7000 characters; the summary line says so.
+
+**Output / exit codes:** the message lines, then the ending and a summary; exits 0 when the socket opened and ended without an error, 1 on a refused URL, a failed or timed-out connection, or a socket error.
+
 ### `josh scratch:path`
 
 <!-- usage: scratch:path -->
