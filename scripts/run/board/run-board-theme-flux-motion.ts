@@ -28,6 +28,9 @@ const NOTICE_TICKS = Math.ceil(run_board_sound_flux_lines.TAIL_END_MS / TICK_MS)
 // The arcs crackle from the pass's zap to the jump.
 const LEAD_TICKS = Math.round((JUMP_MS - ZAP_MS) / TICK_MS)
 const LEAD_SHARE = 3
+// The speed is pinned at 88 this many ticks before the jump (the user's timing, 2026-12-07), a little
+// ahead of the zap; the panel gauge's red lamp and the rules' light with it.
+const PIN_TICKS = 45
 // The flash washes the screen through the jump's three bangs.
 const WASH_TICKS = Math.ceil(((BANG_MS.at(-1) ?? JUMP_MS) - JUMP_MS) / TICK_MS)
 const THAW_TICKS = 45
@@ -41,6 +44,7 @@ const CRUISE = 28
 const SWAY = 5
 const SWAY_TICKS = 9
 const HALF = 2
+const TENTHS = 10
 
 // The smaller events' own climbs: PROGRESS to just over the first range, ROW to the third.
 // PROGRESS plays what ROW played in v14 (to 72, the third range); ROW climbs to the fourth range.
@@ -86,8 +90,9 @@ function lead_of(letters: number): number {
 	return Math.min(LEAD_TICKS, Math.floor(letters / LEAD_SHARE))
 }
 
+// The climb to 88, up to the pin.
 function run_of(letters: number): number {
-	return Math.max(1, letters - lead_of(letters))
+	return Math.max(1, letters - Math.min(PIN_TICKS, Math.floor(letters / LEAD_SHARE)))
 }
 
 function jump_speed(t: number, letters: number, cruise: number): number | undefined {
@@ -97,8 +102,8 @@ function jump_speed(t: number, letters: number, cruise: number): number | undefi
 		return TOP_SPEED + (cruise - TOP_SPEED) * Math.min(1, (t - WASH_TICKS) / THAW_TICKS)
 	}
 
-	// The whole run-up: 88 on the jump, as the pass's engine reaches it.
-	const share = Math.min(1, (t + letters) / letters)
+	// 88 at the pin, just before the zap where the pass's engine tops out, held to the jump.
+	const share = Math.min(1, (t + letters) / run_of(letters))
 
 	return t < 0 ? cruise + (TOP_SPEED - cruise) * share ** CLIMB_POWER : TOP_SPEED
 }
@@ -110,8 +115,16 @@ function stage_of(t: number, letters: number): number | undefined {
 	return STAGES.findLastIndex((stage) => share >= stage) + 1
 }
 
+// The panel gauge's climb from the last stage's first tick: its red lamp lights as the speed reaches 88.
 function climb_of(letters: number): number {
-	return Math.ceil(run_of(letters) * (1 - LAST_STAGE))
+	const run = run_of(letters)
+
+	return run - Math.ceil(run * LAST_STAGE)
+}
+
+// The speed as a readout shows it, to a tenth: cut, not rounded, so it reads 88.0 only at 88.
+function readout_of(speed: number): string {
+	return (Math.floor(Math.min(TOP_SPEED, speed) * TENTHS) / TENTHS).toFixed(1)
 }
 
 function flood_of(t: number, letters: number): number | undefined {
@@ -251,6 +264,7 @@ const run_board_theme_flux_motion = {
 	jump_speed,
 	lapse_of,
 	motion_of,
+	readout_of,
 	stage_of,
 }
 

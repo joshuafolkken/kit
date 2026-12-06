@@ -19,12 +19,13 @@ import { run_board_theme_rules } from './run-board-theme-rules'
 const { char_color, clock_chars, is_dark_at } = run_board_theme_flux_clocks
 const { BODY, DESTINATION, DESTINATION_LAMP, DIM, RULE, SPEED_COLOR, WHITE } =
 	run_board_theme_flux_data
-const { TOP_SPEED } = run_board_theme_flux_motion
+const { LEAD_TICKS, RUN_FLASHES, TOP_SPEED, readout_of } = run_board_theme_flux_motion
 const { paint, scaled } = run_board_theme_flux_paint
 const { big_digit, big_number } = run_board_theme_host_fonts
 const { BOLD, put, repeated } = run_board_theme_host_grid
 
-const AREA_FROM = -45
+// The display comes in on the run-up's first flash, the sound's own (`RUN_FLASHES`).
+const [AREA_FROM = -LEAD_TICKS] = RUN_FLASHES
 const AREA_UNTIL = 60
 // The columns the area's left side comes back by a tick: half again the demo's 13 (a kit-only touch,
 // joshuafolkken/kit#8917); it holds the whole picture until AREA_UNTIL as before.
@@ -126,7 +127,7 @@ function speed_part(context: FluxContext, grid: Grid, moment: Moment): void {
 	const speed = moment.motion.speed_at(moment.tick + moment.motion.lapse)
 	const is_top = speed >= TOP_SPEED && moment.tick % BLINK === 0
 	const ink = paint(is_top ? WHITE : SPEED_COLOR) + BOLD
-	const text = Math.min(TOP_SPEED, speed).toFixed(1).padStart(SPEED_DIGITS, '0')
+	const text = readout_of(speed).padStart(SPEED_DIGITS, '0')
 
 	area_rule(context, grid, top + SPEED_RULE, 'SPEED')
 	put(grid, { y: top + MPH_ROW, x: LABEL_X }, 'MPH', paint(scaled(SPEED_COLOR, DIM)))

@@ -129,8 +129,8 @@ function cells_of_lamps(context: FluxContext, lamps: number): number {
 
 // A change of stage moves the lit end the panel gauge's way: one tick halfway, then the gauge's own
 // spring (`SPRING`, lamps past the new height by ticks since the change: 1, 2, 2, 1, -1, 0), the
-// same both ways — past it going up, under it going down — and then it holds still. Below 88 the
-// spring never lights the red lamp.
+// same both ways — past it going up, under it going down — and then it holds still. Below 88 only
+// (`rule_lit`), so it never lights the red lamp.
 function sprung_lamps(motion: Motion, tick: number, since: number): number {
 	const to = lamps_at(motion, tick)
 	const from = lamps_at(motion, tick - since - 1)
@@ -145,11 +145,14 @@ function rule_lit(context: FluxContext, motion: Motion, tick: number): number {
 		(_, ago) => lamps_at(motion, tick - ago) !== lamps_at(motion, tick - ago - 1),
 	)
 
-	if (since === -1) return cells_of_lamps(context, lamps_at(motion, tick))
-	const top = motion.speed_at(tick) >= TOP_SPEED ? GAUGE_LAMPS : GAUGE_LAMPS - 1
+	// At 88 every lamp is lit, the red one with the readout's 88.0; the spring plays below it only.
+	if (since === -1 || motion.speed_at(tick) >= TOP_SPEED) {
+		return cells_of_lamps(context, lamps_at(motion, tick))
+	}
+
 	const lamps = sprung_lamps(motion, tick, since)
 
-	return cells_of_lamps(context, Math.min(top, Math.max(0, lamps)))
+	return cells_of_lamps(context, Math.min(GAUGE_LAMPS - 1, Math.max(0, lamps)))
 }
 
 // The lit end `lapse` into the tick: the tick's own cells on the tick, as before, going on cell by
@@ -158,8 +161,11 @@ function rule_reach(context: FluxContext, motion: Motion, tick: number, lapse: n
 	const from = rule_lit(context, motion, tick)
 
 	if (lapse === 0) return from
+	// Below 88 the way to the next tick stops short of the red lamp, which lights on 88's own tick.
+	const top = motion.speed_at(tick) >= TOP_SPEED ? context.layout.edge : context.red_from
+	const to = Math.min(top, rule_lit(context, motion, tick + 1))
 
-	return Math.round(between(from, rule_lit(context, motion, tick + 1), lapse))
+	return Math.round(between(from, to, lapse))
 }
 
 // Whether the rule gauge drawn at `state` moves between ticks: while its lit end steps to the next
