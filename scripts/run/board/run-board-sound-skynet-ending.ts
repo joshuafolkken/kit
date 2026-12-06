@@ -30,7 +30,7 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
 const { TICK_MS } = run_board_theme_host_state
-const { BURST_BAND, HELD_MS, LETTER } = run_board_sound_skynet_film
+const { BURST_BAND, HELD_MS, LETTER, LETTER_MS } = run_board_sound_skynet_film
 const { family } = run_board_sound_trace
 const { at_level, band_hiss, rest } = run_board_sound_voice
 // The images above the original's band: the glide's mirror, and the swirl's (read 7.86 kHz at speed).
@@ -246,9 +246,7 @@ const STEADY: Partial = {
 }
 
 function ticking(layer: ReadonlyArray<Segment>): Array<Segment> {
-	const tick_ms = 23
-
-	return Array.from({ length: TICKS }, () => [...layer, rest(TICK_EVERY_MS - tick_ms)]).flat()
+	return Array.from({ length: TICKS }, () => [...layer, rest(TICK_EVERY_MS - LETTER_MS)]).flat()
 }
 
 const LEAD_IN: Sound = {
