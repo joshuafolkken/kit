@@ -29,11 +29,14 @@ function toned(level: number, spec: Tone): Segment {
 	return { samples: () => tone(spec).map((value) => value * level) }
 }
 
-// OPENING — T2's reboot, the vision switching on (video D8kezWRetKA from 7.06 s; cross-checked on
-// zvRQonLjhFw from 6.0 s). Noise bursts tied to the picture's glitches, a thump under each; a rising
-// chirp as the first text shows; then a train of pure beeps as the second text types.
-// The bursts in their combed band (`REBOOT_BAND`). The thump's pitch as read under the bursts; its
-// length and decay are filled.
+// OPENING — T2's reboot, the vision switching on (video D8kezWRetKA from 7.06 s, measured full-band;
+// zvRQonLjhFw from 6.0 s runs ~4% apart and no third upload settled which is the film's speed, so
+// D8kezWRetKA's values stand). What the scene plays, picture by picture (video seconds): the red eye
+// silent; the picture comes on as a line (7.0) and glitches with four noise bursts (onsets 7.08,
+// 7.63, 8.38, 8.73) over a faint steady ~4 kHz tone; rising chirps and a ~650 Hz tone as REROUTE
+// types (8.9-9.5); more bursts; nine beeps as ALTERNATE POWER types (10.65-12.5), the ~650 Hz tone
+// under them to the eye's return. The bursts in their combed band (`REBOOT_BAND`). The thump's pitch
+// as read under the bursts; its length and decay are filled.
 function burst(ms: number, decay_ms: number, seed: number): Sound {
 	return {
 		peak: 0.07,
@@ -44,28 +47,40 @@ function burst(ms: number, decay_ms: number, seed: number): Sound {
 	}
 }
 
-// The chirp: one rising sweep, read on both sources (filled: one, where several were reported), at
-// about a thirteenth of the beeps' level; its wave is filled as sine.
-const CHIRP: Sound = { peak: 0.007, layers: [[beep(1450, 400, 'sine', { to_hz: 1850 })]] }
+// The beep train: each beep on for its measured length at its measured period, with its 2nd and 3rd
+// partials at their read levels. Pitch unconfirmed between two sources (1852-1895 Hz on D8kezWRetKA,
+// 1938-1981 Hz on zvRQonLjhFw), built between them. The board's appearing holds three of the nine:
+// the drawn opening ends before the film's typing would start (see `OPENING_CUES`).
+const BEEP_MS = 128
+const BEEP_GAP = rest(227.5 - BEEP_MS)
 
-// The beep train: each beep on for its measured length at its measured period, pure. Pitch
-// unconfirmed between two sources (1852-1895 Hz on D8kezWRetKA, 1938-1981 Hz on zvRQonLjhFw), built
-// between them. The faint partials near 4 and 6 kHz are not built: their level was not measured. The
-// opening holds three of the nine.
-const BEEP = beep(1874, 128, 'sine')
-const BEEP_GAP = rest(227.5 - 128)
-const BEEPS: Sound = { peak: 0.1, layers: [[BEEP, BEEP_GAP, BEEP, BEEP_GAP, BEEP]] }
+function beep_train(level: number, hz: number): Array<Segment> {
+	const one = toned(level, { hz, ms: BEEP_MS, wave: 'sine' })
 
-// The first burst with the sparking dot and the second with the line running out, at their measured
-// starts; the third and fourth are left out, as the board's opening is shorter than the film's. The
-// chirp as the picture opens on the board's text; the beeps are the board appearing (`appear`),
-// ending with the opening.
+	return [one, BEEP_GAP, one, BEEP_GAP, one]
+}
+
+const BEEPS: Sound = {
+	peak: 0.1,
+	layers: [beep_train(1, 1874), beep_train(0.045, 3748), beep_train(0.015, 5622)],
+}
+
+// The steady tone under the glitching picture, ~-25 dB under the bursts. Filled: its onset as the
+// first burst's end and its level held.
+const STEADY: Sound = { peak: 0.004, layers: [[beep(3990, 2300, 'sine')]] }
+
+// The film's sequence from the line on, at its own intervals and lengths: the first burst as the
+// board's line runs out, the rest after it as on the film. The drawn opening ends 1.7 s after the
+// line; the film's REROUTE chirps and ~650 Hz tone would start 0.12 s past it and the nine beeps 3.6 s
+// past it, so they do not play here (the option: let the opening's track ring past the drawn
+// opening). The fourth burst is cut by the opening's end.
+const LINE_MS = 8 * TICK_MS
 const OPENING_CUES: ReadonlyArray<Cue> = [
-	// The first burst, its decay as read.
-	{ at_ms: 0, sound: burst(410, 120, 9001) },
-	{ at_ms: 610, sound: burst(460, HELD_MS, 9002) },
-	// The tube's line has run out to both edges: the picture opens.
-	{ at_ms: 20 * TICK_MS, sound: CHIRP },
+	{ at_ms: LINE_MS, sound: burst(200, 100, 9001) },
+	{ at_ms: LINE_MS + 550, sound: burst(490, HELD_MS, 9002) },
+	{ at_ms: LINE_MS + 220, sound: STEADY },
+	{ at_ms: LINE_MS + 1300, sound: burst(200, 100, 9010) },
+	{ at_ms: LINE_MS + 1650, sound: burst(250, HELD_MS, 9011) },
 ]
 
 // Typing — T2's bar scene, text scrolling (video XPtVZ69lomk from 68.8 s): a tick of three partials,
