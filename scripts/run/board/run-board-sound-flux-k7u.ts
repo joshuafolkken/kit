@@ -1,4 +1,5 @@
 import { run_board_sound_flux_body } from './run-board-sound-flux-body'
+import { run_board_sound_flux_k7u_lines } from './run-board-sound-flux-k7u-lines'
 import { run_board_sound_flux_lines } from './run-board-sound-flux-lines'
 import { run_board_sound_flux_track, type BandTrack } from './run-board-sound-flux-track'
 import type { Knot } from './run-board-sound-trace'
@@ -14,6 +15,8 @@ import type { Segment } from './run-board-sound-voice'
 
 const { tones_of } = run_board_sound_flux_body
 const { bangs, track_samples } = run_board_sound_flux_track
+const { BEEPS, BEEP_STARTS, HIGH_LINE, KO, LINE_CUT_MS, PI, SWEEPS } =
+	run_board_sound_flux_k7u_lines
 
 // The jump: the first bang's low thump, 12.46 s of the upload.
 const JUMP_MS = 11_260
@@ -22,10 +25,17 @@ const ZAP_MS = 9140
 // The jump's three bangs, evenly apart, the second the sharpest.
 const BANG_MS = [11_380, 11_800, 12_220]
 
-// The noise's share under the whine and under the engine (amplitude): the residual 6 dB under the
-// pitched layer, raw and A-weighted (scratch `split.mjs`), up to the zap.
-const TRIM_WHINE = 0.3
-const TRIM_ENGINE = 0.12
+// The first flash, 7.54 s of the upload: a burst over the run-up, the high line ducking under it.
+const FLASH_MS = 6340
+// The second, as the high line cuts: a hiss swelling to the cut, then a hush.
+const SECOND_FLASH_MS = LINE_CUT_MS
+
+// The noise's share under the whine and under the engine (amplitude): the clip's pitched-to-noise
+// ratio per stage, A-weighted (scratch `split.mjs`), up to the zap; whole on the flashes, as the clip
+// has them.
+const TRIM_WHINE = 0.5
+const TRIM_ENGINE = 0.38
+const FLASH_EDGE_MS = 60
 
 // The noise, per band, a level each step (the partials below left out up to the jump).
 const ROAR: BandTrack = {
@@ -184,9 +194,19 @@ const ROAR: BandTrack = {
 		[0, TRIM_WHINE],
 		[2900, TRIM_WHINE],
 		[3400, TRIM_ENGINE],
+		[FLASH_MS - FLASH_EDGE_MS, TRIM_ENGINE],
+		[FLASH_MS, 1],
+		[FLASH_MS + 300, 1],
+		[FLASH_MS + 450, TRIM_ENGINE],
+		[SECOND_FLASH_MS - 240, TRIM_ENGINE],
+		[SECOND_FLASH_MS - 180, 1],
+		[SECOND_FLASH_MS + 420, 1],
+		[SECOND_FLASH_MS + 520, TRIM_ENGINE],
 		[8900, TRIM_ENGINE],
-		[9140, 1],
+		[ZAP_MS, 1],
 	],
+	// The clip's top: nothing over its cut-off.
+	top_hz: 14_000,
 }
 
 // The spin-up whine, the first sound: a harmonic family (lines up to 6.5 kHz) whose fundamental
@@ -281,32 +301,28 @@ const ENGINE: Segment = tones_of(ENGINE_PITCH, [
 	},
 ])
 
-// The time circuits' beeps at 4.61 kHz: short pulses, two, then two runs of four, at the clip's starts.
-const BEEP_STARTS = [4240, 4350, 4520, 4580, 4640, 4690, 4860, 4920, 4980, 5030]
-// 6 dB over the first build, to the clip's margin over the roar.
-const BEEP_LEVEL = 0.05
-
-function beep_levels(): Array<Knot> {
-	return BEEP_STARTS.flatMap((at): Array<Knot> => [
-		[at, 0],
-		[at + 5, BEEP_LEVEL],
-		[at + 35, BEEP_LEVEL],
-		[at + 40, 0],
-	])
-}
-
-const BEEPS: Segment = tones_of([[0, 4610]], [{ ratio: 1, levels: beep_levels() }])
-
 const K7U_LAYERS: ReadonlyArray<ReadonlyArray<Segment>> = [
 	[{ samples: () => track_samples(ROAR) }],
 	[WHINE],
 	[ENGINE],
+	[HIGH_LINE],
+	[PI],
+	[KO],
 	[BEEPS],
+	...SWEEPS.map((sweep) => [sweep]),
 	[{ samples: () => bangs(BANG_MS, 0.3, 120) }],
 	[run_board_sound_flux_lines.TAIL_HIGH],
 	[run_board_sound_flux_lines.TAIL_LOW],
 ]
 
-const run_board_sound_flux_k7u = { BANG_MS, JUMP_MS, K7U_LAYERS, ZAP_MS }
+const run_board_sound_flux_k7u = {
+	BANG_MS,
+	BEEP_STARTS,
+	FLASH_MS,
+	JUMP_MS,
+	K7U_LAYERS,
+	SECOND_FLASH_MS,
+	ZAP_MS,
+}
 
 export { run_board_sound_flux_k7u }

@@ -21,12 +21,14 @@ type BandRow = readonly [
 
 // A clip stretch's bands, a level each `step_ms`, the first at the stretch's start; `trim` scales the
 // whole noise along its time (amplitude knots), where it lies under a pitched layer that carries the
-// sound (the method's pitched-to-noise ratio per stage).
+// sound (the method's pitched-to-noise ratio per stage); `top_hz` is the clip's own cut-off, the
+// bands' skirts held under it as the clip's are.
 interface BandTrack {
 	step_ms: number
 	bands: ReadonlyArray<BandRow>
 	seed: number
 	trim?: ReadonlyArray<Knot>
+	top_hz?: number
 }
 
 const { silence_of } = run_board_sound_shape
@@ -40,6 +42,9 @@ const DB_PER_DECADE = 20
 const DECADE = 10
 // Each sub-band's noise seeded apart from its neighbours'.
 const SUB_SEED = 97
+// The cut-off's order, and the floor its high-pass leaves untouched.
+const TOP_PASSES = 3
+const TOP_FLOOR_HZ = 1
 
 function rms_of(samples: Samples): number {
 	let sum = 0
@@ -99,6 +104,17 @@ function band_samples(row: BandRow, step_ms: number, seed: number): Samples {
 	)
 }
 
+// `samples` held under `top_hz` at the bands' own order (`run-board-sound-flux-body.ts` → `held_to`).
+function under(samples: Samples, top_hz: number): Samples {
+	let out = samples
+
+	for (let pass = 0; pass < TOP_PASSES; pass += 1) {
+		out = run_board_sound_filter.banded(out, { low_hz: TOP_FLOOR_HZ, high_hz: top_hz })
+	}
+
+	return out
+}
+
 function summed_bands(track: BandTrack): Samples {
 	const bands = track.bands.map((row, index) =>
 		band_samples(row, track.step_ms, track.seed + index),
@@ -106,8 +122,9 @@ function summed_bands(track: BandTrack): Samples {
 	const out = silence_of(Math.max(0, ...bands.map((band) => band.length)))
 
 	for (const band of bands) run_board_sound_voice.add_into(out, band, 0)
+	const topped = track.top_hz === undefined ? out : under(out, track.top_hz)
 
-	return track.trim === undefined ? out : run_board_sound_flux_body.shaped(out, track.trim)
+	return track.trim === undefined ? topped : run_board_sound_flux_body.shaped(topped, track.trim)
 }
 
 // A track's bands summed, at the clip's own levels (full scale 1); made once a process, the same

@@ -18,7 +18,8 @@ const { ROLL_AT } = run_board_theme_flux_clocks
 const { FIRE, FLASH_BACK, ICE, TINTS, WHITE } = run_board_theme_flux_data
 const { AREA_UNTIL, is_revealing } = run_board_theme_flux_display
 const { draw_figure } = run_board_theme_flux_figure
-const { THAW_TICKS, WASH_TICKS, motion_of } = run_board_theme_flux_motion
+const { RUN_FLASHES, RUN_FLASH_TICKS, THAW_TICKS, WASH_TICKS, motion_of } =
+	run_board_theme_flux_motion
 const { between, is_blank, look_of, mix, noise, paint, recolor, scaled } =
 	run_board_theme_flux_paint
 const { draw_arcs, draw_bolts, lane_of, lane_share, whiten_lane } = run_board_theme_flux_run
@@ -238,6 +239,11 @@ function after_jump(context: FluxContext, grid: Grid, moment: Moment, t: number)
 	if (t < ROLL_AT + 1) wash(context, grid, tint_of(t))
 }
 
+// Whether the run-up at `t` is on one of its sound's flashes (`RUN_FLASHES`).
+function is_run_flash(t: number): boolean {
+	return RUN_FLASHES.some((at) => t >= at && t < at + RUN_FLASH_TICKS)
+}
+
 function run_up(context: FluxContext, grid: Grid, moment: Moment, t: number): void {
 	const { state, tick } = moment
 	const letters = state.notice.total
@@ -246,6 +252,8 @@ function run_up(context: FluxContext, grid: Grid, moment: Moment, t: number): vo
 
 	whiten_lane(context, grid, lane, share)
 	draw_arcs(context, grid, { lane, t, tick })
+	// The board flashes blue-white on each flash the pass's sound has before the jump.
+	if (is_run_flash(t)) wash(context, grid, { color: FLASH_BACK, share: FLASH_SHARE })
 }
 
 // The ticks from the jump while the NOTICE's effect plays from the start of its run, or undefined.

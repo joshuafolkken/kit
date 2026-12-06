@@ -10,13 +10,19 @@ import type { Channel, ThemeState } from './run-board-theme-host-types'
 // and its thaw. Ported from the confirmed theme demo's `fixed-v21-theme-bttf.mjs`.
 
 const { range_of } = run_board_theme_flux_gauge
-const { BANG_MS, JUMP_MS, ZAP_MS } = run_board_sound_flux_k7u
+const { BANG_MS, FLASH_MS, JUMP_MS, SECOND_FLASH_MS, ZAP_MS } = run_board_sound_flux_k7u
 const { TICK_MS } = run_board_theme_host_state
 
 const TOP_SPEED = 88
 // The NOTICE's whole run-up as the pass's sound has it (`ThemeModule.peak_ticks`): the speed reaches 88
 // on the jump at the sound's own moment.
 const JUMP_TICKS = Math.round(JUMP_MS / TICK_MS)
+// The run-up's flashes, ticks from the jump, each on its sound: the first flash, the second as the
+// high line cuts, the zap; each a short blue-white wash.
+const RUN_FLASHES = [FLASH_MS, SECOND_FLASH_MS, ZAP_MS].map((ms) =>
+	Math.round((ms - JUMP_MS) / TICK_MS),
+)
+const RUN_FLASH_TICKS = 3
 // The NOTICE's whole length (`ThemeModule.lasts`): it ends with the pass's tail, its last sound.
 const NOTICE_TICKS = Math.ceil(run_board_sound_flux_lines.TAIL_END_MS / TICK_MS)
 // The arcs crackle from the pass's zap to the jump.
@@ -235,6 +241,8 @@ const run_board_theme_flux_motion = {
 	NOTICE_TICKS,
 	PROGRESS_FALL,
 	ROW_FALL,
+	RUN_FLASHES,
+	RUN_FLASH_TICKS,
 	THAW_TICKS,
 	TOP_SPEED,
 	WASH_TICKS,
