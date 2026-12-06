@@ -250,6 +250,7 @@ function confirm_wav(directory?: string): string | undefined {
 const run_board_sound_flux_circuits = {
 	BEEP_AFTER_SWITCH_MS,
 	BEEP_EVERY_MS,
+	SWITCH_ON_PART,
 	confirm_samples,
 	confirm_wav,
 	diode_beep,

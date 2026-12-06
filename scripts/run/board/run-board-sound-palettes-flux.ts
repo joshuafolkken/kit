@@ -1,5 +1,6 @@
 import { run_board_sound_flux_car } from './run-board-sound-flux-car'
 import { run_board_sound_flux_circuits } from './run-board-sound-flux-circuits'
+import { run_board_sound_flux_circuits_on } from './run-board-sound-flux-circuits-on'
 import { run_board_sound_flux_film } from './run-board-sound-flux-film'
 import { run_board_sound_flux_travel } from './run-board-sound-flux-travel'
 import type { Cue, Palette } from './run-board-sound-score'
@@ -18,8 +19,8 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
 const { STOPWATCH, crack } = run_board_sound_flux_film
-const { BEEP_AFTER_SWITCH_MS, BEEP_EVERY_MS, diode_beep, switch_off, switch_on } =
-	run_board_sound_flux_circuits
+const { diode_beep, switch_off, switch_on } = run_board_sound_flux_circuits
+const { circuits_on } = run_board_sound_flux_circuits_on
 const { capacitor, door_close, door_open, drive, engine_off, engine_on, frozen, re_entry } =
 	run_board_sound_flux_car
 const { RISE_MS, departure, k7_build, k7_jump, rise } = run_board_sound_flux_travel
@@ -73,30 +74,14 @@ function row_beats(letters: number): Array<Cue> {
 	).flat()
 }
 
-// The OPENING's diode beeps: from the switch-on, one each beat until the car arrives, at the beep's
-// level beside the switch-on in the clip.
-function opening_beeps(switch_peak: number): Array<Cue> {
-	const until_ms = ARRIVE_AT * TICK_MS
-	const count = Math.max(0, Math.ceil((until_ms - BEEP_AFTER_SWITCH_MS) / BEEP_EVERY_MS))
-	const sound = diode_beep(switch_peak * 0.09)
-
-	return Array.from({ length: count }, (_, index) => ({
-		at_ms: BEEP_AFTER_SWITCH_MS + index * BEEP_EVERY_MS,
-		sound,
-	}))
-}
-
-// The OPENING's arrival: the time circuits on and beeping while the keypad line types, the re-entry
-// on the first flash, the vents through the thaw, the engine off as it ends and the door opening.
+// The OPENING's arrival: the re-entry on the first flash, the vents through the thaw, the engine off
+// as it ends and the door opening; the time circuits coming on is its last sound (`appear`).
 function opening_cues(): Array<Cue> {
-	const switch_peak = OPENING_PEAK * 0.7
 	const arrive_ms = (ARRIVE_AT + (ARRIVE_FLASHES[0]?.start ?? 0)) * TICK_MS
 	const thaw_ms = (ARRIVE_AT + THAW_AT) * TICK_MS
 	const parked_ms = thaw_ms + ARRIVE_THAW * TICK_MS
 
 	return [
-		{ at_ms: 0, sound: switch_on(switch_peak) },
-		...opening_beeps(switch_peak),
 		{ at_ms: arrive_ms, sound: re_entry(OPENING_PEAK) },
 		{ at_ms: thaw_ms, sound: frozen(ARRIVE_THAW * TICK_MS, OPENING_PEAK * 0.127) },
 		{ at_ms: parked_ms, sound: engine_off(OPENING_PEAK * 0.586) },
@@ -142,7 +127,9 @@ const FLUX: Palette = {
 		end: switch_off(ROW_PEAK),
 		ring_ms: ROW_RING_MS,
 	},
-	appear: SILENT,
+	// The time circuits coming on as the film plays it, ending as the OPENING ends: the score lays the
+	// last sound so.
+	appear: circuits_on(OPENING_PEAK * 0.7),
 	vanish: SILENT,
 	opening_cues: opening_cues(),
 	ending_cues: ending_cues(),
