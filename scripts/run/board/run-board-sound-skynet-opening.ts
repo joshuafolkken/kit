@@ -8,7 +8,7 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 // OPENING — T2's reboot, the vision switching on, the whole sequence from the cut (video D8kezWRetKA
 // from 7.00 s, measured full-band; https://youtu.be/D8kezWRetKA?t=7), each sound at the film's own
 // offset from the cut, which the drawn part follows action by action
-// (`run-board-theme-skynet-opening.ts`: its time 0 is the film's 7.00 s). What the scene plays: noise
+// (`run-board-theme-skynet-reroute-times.ts`: its time 0 is the film's 7.00 s). What the scene plays: noise
 // bursts on the static and glitch frames; the vision's steady tone once the red vision is on; rising
 // chirps as REROUTE types; a ~718 Hz tone from then on, with a short gap; nine beeps as ALTERNATE
 // POWER completes and holds, the ~718 Hz tone under them to the cut. No letter ticks: the film plays
@@ -24,8 +24,8 @@ const { at_level } = run_board_sound_voice
 const BURST_SEED = 9001
 const SEEDS_EACH = 10
 
-// ALTERNATE POWER whole and the cut, on the film's own times, which both versions of the opening keep
-// (`run-board-theme-skynet-opening.ts` → `BOOT.cut`, `run-board-theme-skynet-reroute-times.ts`).
+// ALTERNATE POWER whole and the cut, on the film's own times the drawn opening keeps
+// (`run-board-theme-skynet-reroute-times.ts` → `FILM.node`, `FILM.cut`).
 const DONE_MS = 3400
 const CUT_MS = 110 * TICK_MS
 
@@ -200,7 +200,7 @@ const VISION_PEAK = 0.0005
 // The side blocks (`run-board-theme-skynet-blocks.ts`) type silently: the reboot scene plays no tick
 // while they type, and the user kept it so (2026-12-06).
 
-// The opening's sound, the same for both versions of the reboot: they share the film's timeline.
+// The opening's sound, on the drawn reboot's film timeline.
 const OPENING_CUES: ReadonlyArray<Cue> = [
 	...bursts(),
 	...vision_cues(CUT_MS, VISION_ON_MS, VISION_PEAK),

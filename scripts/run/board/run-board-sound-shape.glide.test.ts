@@ -25,8 +25,8 @@ describe('run_board_sound_shape.tone glide curve', () => {
 		expect(Math.abs(crossings(sweep, 0, 50) - expected)).toBeLessThan(4)
 	})
 
-	it('leaves a tone with the curve left undefined as one without it', () => {
-		expect(tone({ ...SWEEP, curve: undefined })).toStrictEqual(tone(SWEEP))
+	it('glides a tone with no curve otherwise than an exponential one', () => {
+		expect(tone({ ...SWEEP, curve: 'exponential' })).not.toStrictEqual(tone(SWEEP))
 	})
 
 	it('holds a steady tone alike on either curve', () => {

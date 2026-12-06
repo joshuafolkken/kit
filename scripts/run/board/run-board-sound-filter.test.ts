@@ -70,11 +70,10 @@ describe('run_board_sound_filter.banded — its peak and its comb', () => {
 		expect(combed[delay]).toBe((plain[delay] ?? 0) + (plain[0] ?? 0))
 	})
 
-	it('leaves a band with neither peak nor comb the same as one with both left undefined', () => {
+	it('leaves a band with neither peak nor comb a plain band-pass, built from its two edges alone', () => {
 		const white = noise(MS, MS, 3)
+		const edges: Band = { low_hz: BAND.low_hz, high_hz: BAND.high_hz }
 
-		expect(banded(white, BAND)).toStrictEqual(
-			banded(white, { ...BAND, peak: undefined, comb_hz: undefined }),
-		)
+		expect(banded(white, BAND)).toStrictEqual(banded(white, edges))
 	})
 })

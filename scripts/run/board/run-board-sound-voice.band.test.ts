@@ -31,7 +31,7 @@ describe('run_board_sound_voice.band_hiss', () => {
 
 	it('leaves a noise burst without a band white, as it was', () => {
 		const white = noise(40, 20, 9101)
-		const no_band = { noise: { ms: 40, decay_ms: 20, seed: 9101, band: undefined } }
+		const no_band = { noise: { ms: 40, decay_ms: 20, seed: 9101 } }
 		const segment = hiss(40, 20, 9101)
 
 		expect(renders(segment, white)).toBe(true)
