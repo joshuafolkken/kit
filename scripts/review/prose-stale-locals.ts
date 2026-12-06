@@ -2,8 +2,11 @@
 // `const` / `let` (joshuafolkken/kit#9442): a comment naming one in backticks names that declaration, not a
 // renamed top-level word of the same spelling. `review-readers-scan.ts`'s `declarations` reads top level only.
 
-const FUNCTION_PARAMETERS = /\bfunction\*?\s+\w+\s*(?:<[^>]*>)?\((?<text>[^)]*)\)/gu
-const ARROW_PARAMETERS = /\((?<text>[^()]*)\)\s*(?::[^=;]+)?=>/gu
+// A parameter list may hold one level of parentheses: a callback's own `(value: T) => void` type.
+const FUNCTION_PARAMETERS = /\bfunction\*?\s+\w+\s*(?:<[^>]*>)?\((?<text>(?:[^()]|\([^()]*\))*)\)/gu
+const CALLBACK_PARAMETERS = /\([^()]*\)/gu
+// An arrow expression follows `=`, `(`, `,`, `>` or `async`; one after a `:` is a function type, no declaration.
+const ARROW_PARAMETERS = /(?<=[=(,>] ?|\basync )\((?<text>[^()]*)\)\s*(?::[^=;]+)?=>/gu
 const PARAMETER_START = /^[\s{]*(?:readonly\s+)?(?<text>[A-Za-z_$][\w$]*)/u
 const LOCAL = /^[\t ]+(?:const|let)\s+(?<text>[A-Za-z_$][\w$]*)/gmu
 const TYPE_LITERAL = /:\s*\{[^{}]*\}/gu
@@ -24,6 +27,7 @@ function names_of(list: string): Array<string> {
 	return list
 		.replaceAll(TYPE_LITERAL, '')
 		.replaceAll(GENERIC_ARGUMENTS, '')
+		.replaceAll(CALLBACK_PARAMETERS, '')
 		.split(SEPARATOR)
 		.map((piece) => PARAMETER_START.exec(piece)?.groups?.['text'])
 		.filter(is_text)

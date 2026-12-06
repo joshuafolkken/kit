@@ -170,6 +170,23 @@ describe('prose_stale_read.references — a renamed name a parameter still decla
 	)
 })
 
+// joshuafolkken/kit#9442: a parameter keeps a renamed word only in its own file.
+describe('prose_stale_read.references — a parameter of another changed file', () => {
+	it(
+		'does not keep a renamed name another file declares as a parameter',
+		async () => {
+			await write(KEPT, 'const styles = 1\n')
+			await write(CODE, 'function other(): void {}\n')
+			await commit('styles in two files')
+			await write(KEPT, 'const Table = 1\n// of `styles`\n')
+			await write(CODE, 'function other(styles: number): void {}\n')
+
+			expect(prose_stale_scan.report(await found_references()).text).toContain('styles')
+		},
+		TIMEOUT_MS,
+	)
+})
+
 // joshuafolkken/kit#6737: a test file's own names removed, with English and another scope's
 // parameter that spell them left in prose.
 describe('prose_stale_read.references — a test file’s local names', () => {

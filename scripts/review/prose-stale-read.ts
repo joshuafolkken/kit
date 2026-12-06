@@ -94,10 +94,18 @@ async function declared_in(root: string, files: ReadonlyArray<string>): Promise<
 
 // A parameter or local a file declares (joshuafolkken/kit#9442): a comment naming it is not stale
 // because a top-level word of the same spelling was renamed.
-async function locals_in(root: string, files: ReadonlyArray<string>): Promise<Array<string>> {
+async function locals_in(
+	root: string,
+	files: ReadonlyArray<string>,
+): Promise<Map<string, ReadonlySet<string>>> {
 	const sources = await sources_of(root, files)
 
-	return sources.flatMap((source) => prose_stale_locals.local_names(source))
+	return new Map(
+		files.map((file, index) => [
+			file,
+			new Set(prose_stale_locals.local_names(sources[index] ?? '')),
+		]),
+	)
 }
 
 // The working tree's code files that write any of `names`, the deleted ones aside.
@@ -161,12 +169,16 @@ async function tree_of(root: string, hunks: ReadonlyArray<Hunk>): Promise<Tree> 
 		prose_stale_scan.CODE_FILE.test(file),
 	)
 	const present = files.filter((file) => existsSync(path.join(root, file)))
-	const names = [...(await declared_in(root, present)), ...(await locals_in(root, present))]
+	const names = await declared_in(root, present)
 	const deleted = files.filter((file) => !present.includes(file))
 	const elsewhere = await declared_elsewhere(root, hunks, deleted)
 	const flags = await live_flags(root, hunks)
 
-	return { surviving: new Set([...names, ...elsewhere, ...flags]), deleted: new Set(deleted) }
+	return {
+		surviving: new Set([...names, ...elsewhere, ...flags]),
+		deleted: new Set(deleted),
+		locals: await locals_in(root, present),
+	}
 }
 
 // `hunks` is the whole change: a declaration moved into another file of it is kept, not removed.

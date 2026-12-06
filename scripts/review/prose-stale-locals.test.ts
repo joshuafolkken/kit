@@ -17,6 +17,11 @@ describe('prose_stale_locals.local_names', () => {
 			['map', 'box'],
 		],
 		[
+			'a parameter after a callback type',
+			'function put(each: (value: number) => void, styles: Uint16Array): void {}',
+			['each', 'styles'],
+		],
+		[
 			'an indented local',
 			'function f(): void {\n\tconst inner = 1\n\tlet other = 2\n}',
 			['inner', 'other'],
