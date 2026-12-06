@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest'
+import { prose_stale_locals } from './prose-stale-locals'
+
+describe('prose_stale_locals.local_names', () => {
+	it.each([
+		[
+			'a typed parameter',
+			'function put(frame: number, styles: Uint16Array): void {}',
+			['frame', 'styles'],
+		],
+		['an optional parameter', 'function put(styles?: number): void {}', ['styles']],
+		[
+			'an indented local',
+			'function f(): void {\n\tconst inner = 1\n\tlet other = 2\n}',
+			['inner', 'other'],
+		],
+	])('reads %s', (_name, source, expected) => {
+		expect(prose_stale_locals.local_names(source)).toEqual(expected)
+	})
+
+	it('reads no top-level declaration', () => {
+		expect(prose_stale_locals.local_names('const styles = 1\nfunction put(): void {}')).toEqual([])
+	})
+})

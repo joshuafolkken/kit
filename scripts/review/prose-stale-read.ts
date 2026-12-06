@@ -5,6 +5,7 @@ import { git_grep_hits, type Hit } from '#scripts/git/git-grep-hits'
 import { git_spawn } from '#scripts/git/git-spawn'
 import { COMMAND_MAP } from '#scripts/josh/josh-command-map'
 import { test_pinned_logic, type Hunk } from '#scripts/test/test-pinned-logic'
+import { prose_stale_locals } from './prose-stale-locals'
 import { prose_stale_scan, type Reference, type Term, type Tree } from './prose-stale-scan'
 import { prose_stale_values } from './prose-stale-values'
 import { review_readers_scan } from './review-readers-scan'
@@ -79,14 +80,24 @@ async function reference_of(term: Term, root: string): Promise<Reference> {
 	return { term, hits: read, has_failed }
 }
 
+async function sources_of(root: string, files: ReadonlyArray<string>): Promise<Array<string>> {
+	return await Promise.all(files.map(async (file) => await readFile(path.join(root, file), 'utf8')))
+}
+
 async function declared_in(root: string, files: ReadonlyArray<string>): Promise<Array<string>> {
-	const sources = await Promise.all(
-		files.map(async (file) => await readFile(path.join(root, file), 'utf8')),
-	)
+	const sources = await sources_of(root, files)
 
 	return sources.flatMap((source) =>
 		review_readers_scan.declarations(source).map(({ name }) => name),
 	)
+}
+
+// A parameter or local a file declares (joshuafolkken/kit#9442): a comment naming it is not stale
+// because a top-level word of the same spelling was renamed.
+async function locals_in(root: string, files: ReadonlyArray<string>): Promise<Array<string>> {
+	const sources = await sources_of(root, files)
+
+	return sources.flatMap((source) => prose_stale_locals.local_names(source))
 }
 
 // The working tree's code files that write any of `names`, the deleted ones aside.
@@ -150,7 +161,7 @@ async function tree_of(root: string, hunks: ReadonlyArray<Hunk>): Promise<Tree> 
 		prose_stale_scan.CODE_FILE.test(file),
 	)
 	const present = files.filter((file) => existsSync(path.join(root, file)))
-	const names = await declared_in(root, present)
+	const names = [...(await declared_in(root, present)), ...(await locals_in(root, present))]
 	const deleted = files.filter((file) => !present.includes(file))
 	const elsewhere = await declared_elsewhere(root, hunks, deleted)
 	const flags = await live_flags(root, hunks)

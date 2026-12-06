@@ -136,6 +136,40 @@ describe('prose_stale_read.references — a name an unchanged line still declare
 	)
 })
 
+// joshuafolkken/kit#9442: a renamed top-level word a function parameter still spells.
+describe('prose_stale_read.references — a renamed name a parameter still declares', () => {
+	const BEFORE = 'const styles = 1\nfunction put(styles: number): void {}\n'
+	const AFTER = 'const StyleTable = 1\nfunction put(styles: number): void {}\n'
+
+	async function rename_with(comment: string): Promise<string> {
+		await write(KEPT, BEFORE)
+		await commit('top-level styles')
+		await write(KEPT, `${AFTER}${comment}\n`)
+
+		return prose_stale_scan.report(await found_references()).text
+	}
+
+	it(
+		'does not flag a comment naming the parameter in backticks',
+		async () => {
+			expect(await rename_with('// the style id of `styles`')).toBe('ok')
+		},
+		TIMEOUT_MS,
+	)
+
+	it(
+		'still flags a renamed name no declaration keeps',
+		async () => {
+			await write(KEPT, 'const gone_name = 1\n')
+			await commit('gone_name')
+			await write(KEPT, 'const fresh_name = 1\n// see `gone_name`\n')
+
+			expect(prose_stale_scan.report(await found_references()).text).toContain('gone_name')
+		},
+		TIMEOUT_MS,
+	)
+})
+
 // joshuafolkken/kit#6737: a test file's own names removed, with English and another scope's
 // parameter that spell them left in prose.
 describe('prose_stale_read.references — a test file’s local names', () => {
