@@ -27,6 +27,8 @@ const TEMPORARY = make_directory('josh-ship-body-draft-')
 const OWN_BODY = path.join(TEMPORARY, 'own-body.md')
 const GIT_DIRECTORY = path.join(TEMPORARY, 'git')
 const BODY_FLAG = '--body-file'
+const NOTE_HEADING = '## wip verdict'
+const NOTE_LINE = 'wip verdict: reused tree aaaaaaaaaaaa (gate + review rounds)'
 const PENDING = `josh-ship-note-${ISSUE}.md`
 const RUNTIME_PATH = 'scripts/run/ship/run-ship-body-draft.ts'
 const ARGS: ShipArguments = {
@@ -118,7 +120,7 @@ describe('run_ship_body_draft.remove — the draft goes once the pull request me
 })
 
 describe('run_ship_body_draft.note — what a lane did not check again (joshuafolkken/kit#9302)', () => {
-	const LINE = 'wip verdict: reused tree aaaaaaaaaaaa (gate + review rounds)'
+	const LINE = NOTE_LINE
 
 	it('puts the line above the evidence heading', async () => {
 		const draft = await run_ship_body_draft.prepare(ISSUE, ROWS)
@@ -127,7 +129,7 @@ describe('run_ship_body_draft.note — what a lane did not check again (joshuafo
 
 		const text = readFileSync(draft, 'utf8')
 
-		expect(text.indexOf(LINE)).toBeLessThan(text.indexOf(live_evidence.EVIDENCE_HEADING))
+		expect(text.indexOf(LINE)).toBeLessThan(text.lastIndexOf(live_evidence.EVIDENCE_HEADING))
 		expect(text.endsWith(`\n\n${live_evidence.EVIDENCE_HEADING}\n`)).toBe(true)
 	})
 
@@ -142,7 +144,7 @@ describe('run_ship_body_draft.note — what a lane did not check again (joshuafo
 		const text = readFileSync(draft, 'utf8')
 
 		expect(text).not.toContain(first)
-		expect(text.split('## wip verdict')).toHaveLength(2)
+		expect(text.split(NOTE_HEADING)).toHaveLength(2)
 	})
 
 	it('keeps the line for the draft prepare writes', async () => {
@@ -152,8 +154,52 @@ describe('run_ship_body_draft.note — what a lane did not check again (joshuafo
 		const text = readFileSync(draft, 'utf8')
 
 		expect(text.indexOf(LINE)).toBeGreaterThan(-1)
-		expect(text.indexOf(LINE)).toBeLessThan(text.indexOf(live_evidence.EVIDENCE_HEADING))
+		expect(text.indexOf(LINE)).toBeLessThan(text.lastIndexOf(live_evidence.EVIDENCE_HEADING))
 		expect(existsSync(path.join(GIT_DIRECTORY, PENDING))).toBe(false)
+	})
+})
+
+describe('run_ship_body_draft.note — only a real heading places the section (joshuafolkken/kit#9446)', () => {
+	const LINE = NOTE_LINE
+
+	it('ignores a quoted evidence heading inside a criterion row, and adds one section on two calls', async () => {
+		const row = `${ROWS}\n- \`ac-87654321\` a row naming \`${live_evidence.EVIDENCE_HEADING}\` in text — 未記入`
+		const draft = await run_ship_body_draft.prepare(ISSUE, row)
+
+		await run_ship_body_draft.note(ISSUE, LINE)
+		await run_ship_body_draft.note(ISSUE, LINE)
+
+		const text = readFileSync(draft, 'utf8')
+
+		expect(text).toContain(`${row}\n\n`)
+		expect(text.split(NOTE_HEADING)).toHaveLength(2)
+		expect(text.indexOf(LINE)).toBeGreaterThan(text.indexOf(row) + row.length)
+		expect(text.endsWith(`\n\n${live_evidence.EVIDENCE_HEADING}\n`)).toBe(true)
+	})
+
+	it('replaces an old section that has no evidence heading after it', async () => {
+		const draft = await run_ship_body_draft.prepare(ISSUE, ROWS)
+
+		writeFileSync(draft, `${ROWS}\n\n${NOTE_HEADING}\n\nan older line\n`)
+		await run_ship_body_draft.note(ISSUE, LINE)
+
+		const text = readFileSync(draft, 'utf8')
+
+		expect(text).not.toContain('an older line')
+		expect(text.split(NOTE_HEADING)).toHaveLength(2)
+		expect(text).toContain(LINE)
+	})
+
+	it('ignores a heading inside a code block', async () => {
+		const fenced = `${ROWS}\n\n\`\`\`\n${live_evidence.EVIDENCE_HEADING}\n\`\`\``
+		const draft = await run_ship_body_draft.prepare(ISSUE, fenced)
+
+		await run_ship_body_draft.note(ISSUE, LINE)
+
+		const text = readFileSync(draft, 'utf8')
+
+		expect(text).toContain(`${fenced}\n\n`)
+		expect(text.indexOf(LINE)).toBeGreaterThan(text.indexOf('```\n\n'))
 	})
 })
 

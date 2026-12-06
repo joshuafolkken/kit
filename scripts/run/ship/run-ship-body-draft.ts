@@ -74,17 +74,32 @@ function draft_text(acceptance_rows: string): string {
 
 const NOTE_HEADING = '## wip verdict'
 
+const CODE_BLOCK = /```[\s\S]*?```/gu
+
+// joshuafolkken/kit#9446: a heading is a whole line. Text inside a line, in backticks or in a code block
+// (blanked to spaces of the same length, so offsets hold) is never one. `-1` when there is none.
+function heading_at(text: string, heading: string, from: number): number {
+	const blanked = text.replaceAll(CODE_BLOCK, (block) => ' '.repeat(block.length))
+	const pattern = new RegExp(`^${heading}$`, 'gmu')
+
+	pattern.lastIndex = from
+
+	return pattern.exec(blanked)?.index ?? -1
+}
+
 function without_note(text: string): string {
-	const start = text.indexOf(NOTE_HEADING)
+	const start = heading_at(text, NOTE_HEADING, 0)
 
 	if (start === -1) return text
 
-	return text.slice(0, start) + text.slice(text.indexOf(live_evidence.EVIDENCE_HEADING, start))
+	const end = heading_at(text, live_evidence.EVIDENCE_HEADING, start)
+
+	return text.slice(0, start) + (end === -1 ? '' : text.slice(end))
 }
 
 function noted(text: string, line: string): string {
 	const rest = without_note(text)
-	const at = rest.indexOf(live_evidence.EVIDENCE_HEADING)
+	const at = heading_at(rest, live_evidence.EVIDENCE_HEADING, 0)
 	const section = `${NOTE_HEADING}\n\n${line}\n\n`
 
 	return at === -1 ? `${rest}\n${section}` : rest.slice(0, at) + section + rest.slice(at)
