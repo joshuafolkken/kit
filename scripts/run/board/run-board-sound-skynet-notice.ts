@@ -35,21 +35,21 @@ const CALL: Sound = { peak: 0.16, layers: [[band_hiss(REBOOT_BAND, 200, 100, 902
 
 // Peak, the crosshair closing on the notice: the film has no lock sound; this one is the film's own
 // for the same meaning, kept for it — T2's Galleria, the pulse train while IDENT POSITIVE and then
-// TARGET ACQUIRED show (video bhL8WlDHKaY, 21.36-22.76 s): pure
-// ~2.1 kHz pulses at their measured length and period, all nine of them, their second harmonic weak
-// beside each; they stop at once as the shot ends. The ~0.5-0.75 kHz band under them runs on before
-// and after the pulses at the same level — the scene's score — and is not built. The film's pulses
-// carry the text's flicker, so the first blink, under them, plays none of its own (`BLINK`).
-const PULSE_MS = 134
-const PULSE_GAP_MS = 145 - PULSE_MS
-const PEAK_PULSES = 9
-const LINE_LEVEL = 0.17
+// TARGET ACQUIRED show (video bhL8WlDHKaY, 21.36-22.76 s, re-measured on the 2097 Hz line): pure
+// ~2.1 kHz pulses at their measured length and period, all ten of them — the tenth cut short as the
+// shot ends — their second harmonic ~13.5 dB under each. The ~0.5-0.75 kHz band under them runs on
+// before and after the pulses at the same level — the scene's score — and is not built. The film's
+// pulses carry the text's flicker, so the first blink, under them, plays none of its own (`BLINK`).
+const PULSE_MS = 124
+const PULSE_GAP_MS = 144 - PULSE_MS
+const PULSE_LENGTHS = [...Array.from({ length: 9 }, () => PULSE_MS), 100]
+const LINE_LEVEL = 0.21
 
 function pulses(hz: number, level: number): Array<Segment> {
-	return Array.from({ length: PEAK_PULSES }, (_, index) => [
+	return PULSE_LENGTHS.flatMap((ms, index) => [
 		...(index === 0 ? [] : [rest(PULSE_GAP_MS)]),
-		toned(level, { hz, ms: PULSE_MS, wave: 'sine' }),
-	]).flat()
+		toned(level, { hz, ms, wave: 'sine' }),
+	])
 }
 
 const PEAK: Sound = { peak: 0.22, layers: [pulses(2097, 1), pulses(4194, LINE_LEVEL)] }
@@ -74,28 +74,51 @@ function blink_cues(): Array<Cue> {
 	}))
 }
 
-// The choice made — The Terminator's motel, the tone as the chosen response is written large (video
-// zqNUtAar0s4, 37.9 s): a held 1163 Hz stretch, as measured, as the cursor settles on its line.
-const CHOSEN: Sound = { peak: 0.12, layers: [[beep(1163, 575, 'sine')]] }
+// The choice made — The Terminator's motel, as the chosen response is written large (video
+// zqNUtAar0s4, 38.5-39.45 s, re-measured): not a held tone but a run of short ~1.16 kHz bursts, each
+// at its read start and length (beating with the scene's steady ~1.12 kHz hum blurs their edges),
+// on to the vision's cut; played as the cursor settles on its line.
+const CHOSEN_BURSTS: ReadonlyArray<readonly [at_ms: number, ms: number]> = [
+	[0, 30],
+	[90, 15],
+	[175, 25],
+	[250, 30],
+	[330, 35],
+	[405, 45],
+	[575, 40],
+	[660, 35],
+	[745, 40],
+	[850, 20],
+	[915, 40],
+]
+
+function chosen_run(): Array<Segment> {
+	return CHOSEN_BURSTS.flatMap(([at_ms, ms], index) => {
+		const [before = 0, before_ms = 0] = CHOSEN_BURSTS[index - 1] ?? []
+
+		return [rest(index === 0 ? 0 : at_ms - before - before_ms), beep(1163, ms, 'sine')]
+	})
+}
+
+const CHOSEN: Sound = { peak: 0.12, layers: [chosen_run()] }
 
 // Close — the film's vision just cuts, with no sound of its own; the readout finishing elsewhere in
 // the films sounds as T2's MATCH (`TYPED_END`, video XPtVZ69lomk 127.64 s), taken as it is for the
 // threat screen's readout closing, at the close's level.
 const CLOSE: Sound = { peak: 0.12, layers: run_board_sound_skynet_film.TYPED_END.layers }
 
-// The same scene, as the highlight bar jumps down the list (video zqNUtAar0s4, from 37.1 s): pure
-// bursts, the first two as reported (37.18 s, 37.35 s), the next six as read on the clip after them;
-// one burst on each move of the POSSIBLE RESPONSE cursor, in the film's order. Their level under the
-// close's, as on the film, and low enough that one over a blink stays under the peak.
+// The same scene, as the highlight bar jumps down the list (video zqNUtAar0s4, 37.19-38.11 s,
+// re-measured full-band): six pure bursts ~0.17 s apart, ~1.14-1.18 kHz over the scene's steady
+// ~1.12 / ~1.33 kHz hum (not built), each at its read pitch and length; one burst on each move of the
+// POSSIBLE RESPONSE cursor, in the film's order. Their level under the close's, as on the film, and
+// low enough that one over a blink stays under the peak.
 const BURSTS: ReadonlyArray<readonly [hz: number, ms: number]> = [
-	[1120, 104],
-	[1163, 99],
-	[1206, 52],
-	[1120, 52],
-	[1206, 29],
-	[1120, 70],
-	[1206, 29],
-	[1120, 58],
+	[1168, 82],
+	[1152, 80],
+	[1138, 62],
+	[1143, 76],
+	[1160, 78],
+	[1175, 68],
 ]
 const BURST_PEAK = 0.08
 
