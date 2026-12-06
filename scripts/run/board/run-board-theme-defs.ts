@@ -2,7 +2,7 @@ import { run_board_header_trace } from './run-board-header-trace'
 import type { Paint } from './run-board-labels'
 import { run_board_sound_click } from './run-board-sound-click'
 import { run_board_sound_codec } from './run-board-sound-codec'
-import { run_board_sound_enter } from './run-board-sound-enter'
+import { run_board_sound_flux_circuits } from './run-board-sound-flux-circuits'
 import { run_board_sound_keypad } from './run-board-sound-keypad'
 import { run_board_sound_nixie } from './run-board-sound-nixie'
 import { run_board_sound_palettes_extra } from './run-board-sound-palettes-extra'
@@ -151,7 +151,7 @@ const THEME_DEFS = {
 			letter_ms: run_board_theme_flux_data.KEYPAD_LETTER_MS,
 		},
 		typing: run_board_sound_keypad.typing_wav,
-		typed_end: run_board_sound_enter.enter_wav,
+		typed_end: run_board_sound_flux_circuits.confirm_wav,
 		score: score_of(FLUX),
 	},
 	codec: { name: 'josh-codec', ...voiced(run_board_sound_codec, CODEC) },

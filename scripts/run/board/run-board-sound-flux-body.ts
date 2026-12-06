@@ -1,6 +1,6 @@
 import { run_board_sound_filter, type Band } from './run-board-sound-filter'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
-import { run_board_sound_trace, type Knot } from './run-board-sound-trace'
+import { run_board_sound_trace, type Knot, type Partial } from './run-board-sound-trace'
 import { run_board_sound_voice, type Segment } from './run-board-sound-voice'
 
 // A measured noise body: the clip's loudness per band (the bands the analysis reads: 20-150-500-1500-
@@ -10,6 +10,14 @@ import { run_board_sound_voice, type Segment } from './run-board-sound-voice'
 
 // Each band of a body: its edges and its level in dB.
 type Spectrum = ReadonlyArray<readonly [low_hz: number, high_hz: number, level_db: number]>
+
+// One measured stretch of a clip: its bands, its loudness knots, its noise seed and its loudest sample.
+interface BodyPart {
+	spectrum: Spectrum
+	knots: ReadonlyArray<Knot>
+	seed: number
+	peak: number
+}
 
 const { SAMPLE_RATE, noise, silence } = run_board_sound_shape
 const { level_at } = run_board_sound_trace
@@ -53,12 +61,36 @@ function body(spectrum: Spectrum, knots: ReadonlyArray<Knot>, seed: number): Sam
 	return shaped(out, knots)
 }
 
-// A body as a segment.
-function body_of(spectrum: Spectrum, knots: ReadonlyArray<Knot>, seed: number): Segment {
-	return { samples: () => body(spectrum, knots, seed) }
+// `samples` scaled so its loudest sample is `peak`, as a new array.
+function at_peak(samples: Samples, peak: number): Samples {
+	let top = 0
+
+	for (const value of samples) top = Math.max(top, Math.abs(value))
+
+	return top === 0 ? samples : samples.map((value) => (value * peak) / top)
 }
 
-const run_board_sound_flux_body = { body, body_of, shaped }
+// A body as a segment, its loudest sample at the clip's own `peak` for that stretch, so the parts of one
+// film sound keep the clip's balance.
+function body_of(part: BodyPart): Segment {
+	return { samples: () => at_peak(body(part.spectrum, part.knots, part.seed), part.peak) }
+}
+
+// Sine partials on one pitch track as a segment, each at the clip's own amplitude (full scale 1).
+function tones_of(pitch: ReadonlyArray<Knot>, partials: ReadonlyArray<Partial>): Segment {
+	return { samples: () => run_board_sound_trace.family(pitch, partials) }
+}
+
+// The first `ms` of a held body's `knots`, falling to silence over its last `fade_ms`: a held texture
+// (a hiss, a hum) laid on a board moment shorter than the clip.
+function knots_for(knots: ReadonlyArray<Knot>, ms: number, fade_ms: number): Array<Knot> {
+	const end = Math.max(fade_ms, ms)
+	const held = knots.filter(([at]) => at < end - fade_ms)
+
+	return [...held, [end - fade_ms, level_at(knots, end - fade_ms)], [end, 0]]
+}
+
+const run_board_sound_flux_body = { at_peak, body, body_of, knots_for, shaped, tones_of }
 
 export { run_board_sound_flux_body }
-export type { Spectrum }
+export type { BodyPart, Spectrum }

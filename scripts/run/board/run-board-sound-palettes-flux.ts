@@ -1,22 +1,30 @@
+import { run_board_sound_flux_car } from './run-board-sound-flux-car'
+import { run_board_sound_flux_circuits } from './run-board-sound-flux-circuits'
 import { run_board_sound_flux_film } from './run-board-sound-flux-film'
+import { run_board_sound_flux_travel } from './run-board-sound-flux-travel'
 import type { Cue, Palette } from './run-board-sound-score'
 import type { Bed, Sound } from './run-board-sound-voice'
 import { run_board_theme_flux_context } from './run-board-theme-flux-context'
-import { run_board_theme_flux_jump } from './run-board-theme-flux-jump'
 import { run_board_theme_flux_lines } from './run-board-theme-flux-lines'
 import { run_board_theme_flux_motion } from './run-board-theme-flux-motion'
 import { run_board_theme_flux_parts } from './run-board-theme-flux-parts'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 // The flux board's palette: each event's sounds laid on the moments its picture draws, the times read
-// from the theme's own time line so sound follows picture. The sounds: `run-board-sound-flux-film.ts`.
-// IDLE stays silent; typing and its typed end are the keypad's.
+// from the theme's own time line so sound follows picture. The sounds: `run-board-sound-flux-*.ts`.
+// Within an event, each sound's level is its clip's peak beside the event's loudest, as the clips have
+// them. IDLE stays silent; typing is the keypad's.
 
-const { CLUNK, JUMP, KEY, SCAN, STOPWATCH, SWITCH_ON, bang, charge, crack, roar, vent } =
-	run_board_sound_flux_film
+/* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
+
+const { STOPWATCH, crack } = run_board_sound_flux_film
+const { BEEP_AFTER_SWITCH_MS, BEEP_EVERY_MS, diode_beep, switch_off, switch_on } =
+	run_board_sound_flux_circuits
+const { capacitor, door_close, door_open, drive, engine_off, engine_on, frozen, re_entry } =
+	run_board_sound_flux_car
+const { RISE_MS, departure, k7_build, k7_jump, rise } = run_board_sound_flux_travel
 const { TICK_MS, PEAK_TICKS, TRACE_END } = run_board_theme_host_state
-const { LEAD_TICKS, THAW_TICKS, WASH_TICKS } = run_board_theme_flux_motion
-const { FIRE_TICKS } = run_board_theme_flux_jump
+const { THAW_TICKS, WASH_TICKS } = run_board_theme_flux_motion
 const { ARRIVE_AT, ARRIVE_FLASHES, ARRIVE_THAW, DEPART_RUN, THAW_AT } = run_board_theme_flux_parts
 const { REPEAT_EVERY } = run_board_theme_flux_context
 const { ROW_FLASHES } = run_board_theme_flux_lines
@@ -24,30 +32,26 @@ const { ROW_FLASHES } = run_board_theme_flux_lines
 const SILENT: Sound = { peak: 0, layers: [] }
 const QUIET: Bed = { peak: 0, from_gain: 1 }
 const PEAK_MS = PEAK_TICKS * TICK_MS
-const LEAD_MS = LEAD_TICKS * TICK_MS
-const FIRE_MS = FIRE_TICKS * TICK_MS
 // The host closes a NOTICE as its trace ends; the vents hiss on to it.
 const CLOSE_AT_MS = (PEAK_TICKS + TRACE_END) * TICK_MS
 const THAW_FROM_MS = PEAK_MS + WASH_TICKS * TICK_MS
-// The run-up's level beside the jump, the flames' and the vents'.
-const CHARGE_PEAK = 0.11
-const VENT_PEAK = 0.07
-// The loudest bang of the arrival and the loudest crack of a ROW.
-const ARRIVAL_PEAK = 0.2
-const ROW_PEAK = 0.06
-const ROW_RING_MS = 150
+const NOTICE_PEAK = 0.22
+const ROW_PEAK = 0.11
+const ROW_CRACK_PEAK = 0.06
+// The switch-off rings on past the row's typing.
+const ROW_RING_MS = 1140
+const OPENING_PEAK = 0.2
+// The engine's level; the door, the drive and the rise sound with it, the sum staying under the
+// NOTICE's.
+const ENDING_PEAK = 0.17
 
-// The run-up as a one-shot `ms` long (the ENDING's departure).
-function run_up(ms: number): Sound {
-	return { peak: CHARGE_PEAK, layers: [[{ samples: () => charge(ms, LEAD_MS) }]] }
-}
-
-// The NOTICE's JUMP after its peak: the flames burning as the trails run, the vents hissing from the
-// wash's end through the thaw to the close.
+// The NOTICE's thaw: the frozen car's vents from the wash's end to the close.
 function notice_cues(): Array<Cue> {
 	return [
-		{ at_ms: PEAK_MS, sound: roar(FIRE_MS) },
-		{ at_ms: THAW_FROM_MS, sound: vent(CLOSE_AT_MS - THAW_FROM_MS, VENT_PEAK) },
+		{
+			at_ms: THAW_FROM_MS,
+			sound: frozen(CLOSE_AT_MS - THAW_FROM_MS, NOTICE_PEAK * 0.26),
+		},
 	]
 }
 
@@ -55,7 +59,7 @@ function notice_cues(): Array<Cue> {
 // every `REPEAT_EVERY` ticks while it types.
 const ROW_CRACKS = ROW_FLASHES.map(({ start, level }) => ({
 	start,
-	sound: crack(ROW_PEAK * level),
+	sound: crack(ROW_CRACK_PEAK * level),
 }))
 
 function row_beats(letters: number): Array<Cue> {
@@ -69,30 +73,49 @@ function row_beats(letters: number): Array<Cue> {
 	).flat()
 }
 
-// The OPENING's arrival: a bang on each of its three flashes at the flash's level, then the vents
-// hissing through the thaw.
-function opening_cues(): Array<Cue> {
-	const bangs = ARRIVE_FLASHES.map(({ start, level }) => ({
-		at_ms: (ARRIVE_AT + start) * TICK_MS,
-		sound: bang(ARRIVAL_PEAK * level),
-	}))
-	const thaw = {
-		at_ms: (ARRIVE_AT + THAW_AT) * TICK_MS,
-		sound: vent(ARRIVE_THAW * TICK_MS, VENT_PEAK),
-	}
+// The OPENING's diode beeps: from the switch-on, one each beat until the car arrives, at the beep's
+// level beside the switch-on in the clip.
+function opening_beeps(switch_peak: number): Array<Cue> {
+	const until_ms = ARRIVE_AT * TICK_MS
+	const count = Math.max(0, Math.ceil((until_ms - BEEP_AFTER_SWITCH_MS) / BEEP_EVERY_MS))
+	const sound = diode_beep(switch_peak * 0.09)
 
-	// The time circuits switch on before the keypad line types, in the scene's order.
-	return [{ at_ms: 0, sound: SWITCH_ON }, ...bangs, thaw]
+	return Array.from({ length: count }, (_, index) => ({
+		at_ms: BEEP_AFTER_SWITCH_MS + index * BEEP_EVERY_MS,
+		sound,
+	}))
 }
 
-// The ENDING's departure: the run-up, the jump on its flash, the flames burning out on the empty screen.
-function ending_cues(): Array<Cue> {
-	const flash_ms = DEPART_RUN * TICK_MS
+// The OPENING's arrival: the time circuits on and beeping while the keypad line types, the re-entry
+// on the first flash, the vents through the thaw, the engine off as it ends and the door opening.
+function opening_cues(): Array<Cue> {
+	const switch_peak = OPENING_PEAK * 0.7
+	const arrive_ms = (ARRIVE_AT + (ARRIVE_FLASHES[0]?.start ?? 0)) * TICK_MS
+	const thaw_ms = (ARRIVE_AT + THAW_AT) * TICK_MS
+	const parked_ms = thaw_ms + ARRIVE_THAW * TICK_MS
 
 	return [
-		{ at_ms: 0, sound: run_up(flash_ms) },
-		{ at_ms: flash_ms, sound: JUMP },
-		{ at_ms: flash_ms, sound: roar(FIRE_MS) },
+		{ at_ms: 0, sound: switch_on(switch_peak) },
+		...opening_beeps(switch_peak),
+		{ at_ms: arrive_ms, sound: re_entry(OPENING_PEAK) },
+		{ at_ms: thaw_ms, sound: frozen(ARRIVE_THAW * TICK_MS, OPENING_PEAK * 0.127) },
+		{ at_ms: parked_ms, sound: engine_off(OPENING_PEAK * 0.586) },
+		{ at_ms: parked_ms + 1750, sound: door_open(OPENING_PEAK * 0.886) },
+	]
+}
+
+// The ENDING's departure: the door shut, the engine on and the car driving off as the run-up starts,
+// the rise into the boom on the flash, the trails burning out on the empty screen.
+function ending_cues(): Array<Cue> {
+	const flash_ms = DEPART_RUN * TICK_MS
+	const level = ENDING_PEAK / 0.503
+
+	return [
+		{ at_ms: 0, sound: door_close(level * 0.327) },
+		{ at_ms: 0, sound: engine_on(ENDING_PEAK) },
+		{ at_ms: 0, sound: drive(level * 0.235) },
+		{ at_ms: Math.max(0, flash_ms - RISE_MS), sound: rise(level * 0.195) },
+		{ at_ms: flash_ms, sound: departure(level * 0.49) },
 	]
 }
 
@@ -100,24 +123,23 @@ const FLUX: Palette = {
 	name: 'flux',
 	notice: {
 		// The time circuits switching on as the NOTICE starts, as Doc's do before he keys in a date.
-		call: SWITCH_ON,
-		// Nothing held under it: the run-up builds to the peak, the jump's own sounds follow it.
+		call: switch_on(0.16),
+		// Nothing held under it: the run-up builds to the peak, the jump's own trails follow it.
 		bed: QUIET,
-		build: { peak: CHARGE_PEAK, from_gain: 1, own: (ms) => charge(ms, LEAD_MS) },
-		peak: JUMP,
+		build: { peak: NOTICE_PEAK * (0.475 / 0.819), from_gain: 1, own: () => k7_build() },
+		peak: k7_jump(NOTICE_PEAK),
 		// The stopwatches' alarm as the NOTICE closes: the trip timed out.
 		close: STOPWATCH,
 		cues: notice_cues(),
 	},
-	// A quiet scan blip as a PROGRESS is typed through.
-	progress_end: SCAN,
+	// The diode beep as a PROGRESS is typed through.
+	progress_end: diode_beep(0.09),
 	row: {
-		start: KEY,
-		// The capacitor's low hum while the row types.
-		during: { peak: 0.025, from_gain: 1, drone: { wave: 'triangle', hz: 110, to_hz: 110 } },
+		// The time circuits on as the row starts, the capacitor fluxing while it types, off at its end.
+		start: switch_on(ROW_PEAK),
+		during: { peak: ROW_PEAK * 0.55, from_gain: 1, own: capacitor },
 		beats: row_beats,
-		// The clock tower's hand moving on as the row is through.
-		end: CLUNK,
+		end: switch_off(ROW_PEAK),
 		ring_ms: ROW_RING_MS,
 	},
 	appear: SILENT,
