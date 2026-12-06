@@ -2,13 +2,11 @@ import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it, vi, type MockInstance } from 'vitest'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_live } from './run-board-live'
-import { run_board_sound_enter } from './run-board-sound-enter'
 import { run_board_sound_player } from './run-board-sound-player'
 import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
 import { run_board_sound_preparer_fixture } from './run-board-sound-preparer-fixture'
 import { run_board_sound_quiet } from './run-board-sound-quiet-fixture'
 import type { TypingSound } from './run-board-sound-typing'
-import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_defs } from './run-board-theme-defs'
 
 // joshuafolkken/kit#8697: the theme's typed-end sound reaches the trill, and sounds only while the sound
@@ -104,7 +102,7 @@ describe('run_board_live.trill_of typed end', () => {
 	})
 
 	it('ac-f9b98b75 hands the flux trill over every row to the draws', () => {
-		expect(run_board_theme_defs.THEME_DEFS.flux.typed_end).toBe(run_board_sound_enter.enter_wav)
+		expect(run_board_theme_defs.THEME_DEFS.flux.typed_end()).toBeUndefined()
 		expect(trill_with(true, () => undefined).trill).toBeDefined()
 	})
 })
@@ -158,26 +156,14 @@ describe('run_board_live.watch leave', () => {
 })
 
 describe('run_board_live.typed_end_of', () => {
-	it('plays the bttf ENTER WAV once', () => {
-		const start = vi.spyOn(run_board_sound_player, 'start').mockImplementation(() => undefined)
-		const write = vi.spyOn(run_board_sound_wav, 'resolved_samples').mockReturnValue(ENTER_FILE)
-
-		run_board_live.typed_end_of('flux')()
-
-		expect(write.mock.calls[0]?.[0].name).toBe(run_board_sound_enter.NAME)
-		expect(start.mock.calls.map((call) => call[0])).toStrictEqual([ENTER_FILE])
-		start.mockRestore()
-		write.mockRestore()
-	})
-
 	// The typing voice falls silent where no player starts; the bell is a cue's fallback alone.
 	it('rings no bell where no player starts', () => {
 		const start = vi.spyOn(run_board_sound_player, 'start').mockImplementation(() => undefined)
 
-		vi.spyOn(run_board_sound_wav, 'resolved_samples').mockReturnValue(ENTER_FILE)
+		vi.spyOn(run_board_theme_defs.THEME_DEFS.wopr, 'typed_end').mockReturnValue(ENTER_FILE)
 		const out = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
 
-		run_board_live.typed_end_of('flux')()
+		run_board_live.typed_end_of('wopr')()
 		start.mock.calls[0]?.[1].failed()
 
 		expect(out).not.toHaveBeenCalled()
@@ -194,7 +180,7 @@ describe('run_board_live.typed_end_of', () => {
 		vi.restoreAllMocks()
 	})
 
-	it.each(['trace', undefined] as const)('plays nothing in %s', (theme) => {
+	it.each(['trace', 'flux', undefined] as const)('plays nothing in %s', (theme) => {
 		const start = vi.spyOn(run_board_sound_player, 'start').mockImplementation(() => undefined)
 
 		run_board_live.typed_end_of(theme)()

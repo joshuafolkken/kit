@@ -1,7 +1,7 @@
 import { run_board_sound_synth } from './run-board-sound-synth'
 
 // joshuafolkken/kit#8697: the bttf time circuits' keypad tone, the source the keypad loop
-// (`run-board-sound-keypad.ts`) and the ENTER beeps (`run-board-sound-enter.ts`) are made from — a key's
+// (`run-board-sound-keypad.ts`) is made from — a key's
 // DTMF pair, its row and column tones summed and halved, peaking at `PEAK` of full scale, with a linear
 // attack over `ATTACK_MS` and a linear release over the last `RELEASE_MS`. The values are the ones the
 // user heard and approved (the Issue's demo, scene `1 ENTER`).

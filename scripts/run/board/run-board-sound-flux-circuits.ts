@@ -156,7 +156,7 @@ function switch_off(peak: number): Sound {
 // display shows it at 22.5 s), the user's "pii-kyu-kyu": confirmed, a click on the start of a 5640 Hz
 // whine ("pii") with a 612 Hz tone under it; set, a short falling chirp and two "kyu" units
 // (`run-board-sound-flux-kyu.ts`) as the whine ends. The same parts as the compilations' "off". As
-// measured, uncut; the pause before it is the old typed end's (`run-board-sound-enter.ts` GAP_MS).
+// measured, uncut, after a short pause.
 const CONFIRM_CLICK: BodyPart = {
 	spectrum: [
 		[20, 150, -30],

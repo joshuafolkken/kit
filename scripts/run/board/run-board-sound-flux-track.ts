@@ -2,7 +2,7 @@ import { run_board_sound_filter } from './run-board-sound-filter'
 import { run_board_sound_flux_body } from './run-board-sound-flux-body'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import type { Knot } from './run-board-sound-trace'
-import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
+import { run_board_sound_voice } from './run-board-sound-voice'
 
 // A clip's noise as it moves in time: each analysis band's loudness read off the clip at even steps
 // (scratch `gen.mjs`: band rms in dB, the partials the tonal layers carry left out), rebuilt as
@@ -159,22 +159,7 @@ function bangs(starts: ReadonlyArray<number>, level: number, decay_ms: number): 
 	return out
 }
 
-// `sound` ending at `ms`, falling to silence over its last `fade_ms`: a sound whose source leaves the
-// picture there. Its loudest sample stays where it was, so its level beside the others holds.
-function ended(sound: Sound, ms: number, fade_ms: number): Sound {
-	function samples(): Samples {
-		const kept = cut(run_board_sound_voice.sound_samples(sound), 0, ms)
-		const fade_from = kept.length - sample_at(fade_ms)
-
-		return kept.map((value, index) =>
-			index < fade_from ? value : (value * (kept.length - index)) / (kept.length - fade_from),
-		)
-	}
-
-	return { peak: sound.peak, layers: [[{ samples }]] }
-}
-
-const run_board_sound_flux_track = { bangs, cut, ended, track_samples }
+const run_board_sound_flux_track = { bangs, cut, track_samples }
 
 export { run_board_sound_flux_track }
 export type { BandRow, BandTrack }

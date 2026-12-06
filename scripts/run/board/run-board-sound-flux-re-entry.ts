@@ -1,6 +1,6 @@
 import { run_board_sound_flux_body } from './run-board-sound-flux-body'
 import { run_board_sound_flux_track, type BandTrack } from './run-board-sound-flux-track'
-import type { Segment } from './run-board-sound-voice'
+import type { Segment, Sound } from './run-board-sound-voice'
 
 // BTTF1 RE-ENTRY, ejleQd-l8Qg 65.575-67.775 s, the car breaking back in, layer by layer as measured on
 // it (scratch `gen.mjs` at a 1024-sample window, `tilt.mjs`, `pk.mjs`, `tr.mjs`, `split.mjs`): the
@@ -13,11 +13,10 @@ import type { Segment } from './run-board-sound-voice'
 const { tones_of } = run_board_sound_flux_body
 const { bangs, track_samples } = run_board_sound_flux_track
 
-// The stages the picture follows: the crack's burst, the dip in the roar, the low rumble breaking in,
-// the falling line's start and end, and the sound's end.
+// The stages the picture follows: the crack's burst, the dip in the roar, the falling line's start
+// and end, and the sound's end.
 const CRACK_MS = 20
 const DIP_MS = 425
-const RUMBLE_MS = 470
 const FALL_FROM_MS = 875
 const FALL_TO_MS = 1625
 const END_MS = 2200
@@ -196,14 +195,16 @@ const RE_ENTRY_LAYERS: ReadonlyArray<ReadonlyArray<Segment>> = [
 	[{ samples: () => bangs(THUMPS_MS, 0.8, 60) }],
 ]
 
+// The RE-ENTRY whole at `peak`.
+function re_entry(peak: number): Sound {
+	return { peak, layers: RE_ENTRY_LAYERS }
+}
+
 const run_board_sound_flux_re_entry = {
 	CRACK_MS,
 	DIP_MS,
 	END_MS,
-	FALL_FROM_MS,
-	FALL_TO_MS,
-	RE_ENTRY_LAYERS,
-	RUMBLE_MS,
+	re_entry,
 }
 
 export { run_board_sound_flux_re_entry }

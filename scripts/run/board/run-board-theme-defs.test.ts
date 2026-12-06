@@ -3,7 +3,6 @@ import { z } from 'zod'
 import { run_board_header_trace } from './run-board-header-trace'
 import { run_board_sound_click } from './run-board-sound-click'
 import { run_board_sound_codec } from './run-board-sound-codec'
-import { run_board_sound_enter } from './run-board-sound-enter'
 import { run_board_sound_keypad } from './run-board-sound-keypad'
 import { run_board_sound_nixie } from './run-board-sound-nixie'
 import { run_board_sound_palettes_film } from './run-board-sound-palettes-film'
@@ -127,10 +126,10 @@ describe('run_board_theme_defs.THEME_DEFS voice', () => {
 		expect(THEME_DEFS.trace.typing).toBe(run_board_sound_click.typing_wav)
 	})
 
-	// joshuafolkken/kit#8731: flux types every row to the keypad and sounds ENTER after each line.
-	it('ac-f9b98b75 types every flux row to the keypad and ends each typed line with ENTER', () => {
+	// joshuafolkken/kit#8731: flux types to the keypad; once typed through it sounds nothing more.
+	it('ac-f9b98b75 types every flux row to the keypad and ends each typed line in silence', () => {
 		expect(THEME_DEFS.flux.typing).toBe(run_board_sound_keypad.typing_wav)
-		expect(THEME_DEFS.flux.typed_end).toBe(run_board_sound_enter.enter_wav)
+		expect(THEME_DEFS.flux.typed_end()).toBeUndefined()
 	})
 
 	it('ends a wopr line in its own typed end and a trace line in none', () => {

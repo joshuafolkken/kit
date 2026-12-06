@@ -81,16 +81,7 @@ function tones_of(pitch: ReadonlyArray<Knot>, partials: ReadonlyArray<Partial>):
 	return { samples: () => run_board_sound_trace.family(pitch, partials) }
 }
 
-// The first `ms` of a held body's `knots`, falling to silence over its last `fade_ms`: a held texture
-// (a hiss, a hum) laid on a board moment shorter than the clip.
-function knots_for(knots: ReadonlyArray<Knot>, ms: number, fade_ms: number): Array<Knot> {
-	const end = Math.max(fade_ms, ms)
-	const held = knots.filter(([at]) => at < end - fade_ms)
-
-	return [...held, [end - fade_ms, level_at(knots, end - fade_ms)], [end, 0]]
-}
-
-const run_board_sound_flux_body = { at_peak, body, body_of, held_to, knots_for, shaped, tones_of }
+const run_board_sound_flux_body = { at_peak, body, body_of, held_to, shaped, tones_of }
 
 export { run_board_sound_flux_body }
 export type { BodyPart, Spectrum }

@@ -1,6 +1,6 @@
-import { run_board_sound_flux_car } from './run-board-sound-flux-car'
 import { run_board_sound_flux_circuits } from './run-board-sound-flux-circuits'
 import { run_board_sound_flux_circuits_on } from './run-board-sound-flux-circuits-on'
+import { run_board_sound_flux_re_entry } from './run-board-sound-flux-re-entry'
 import { run_board_sound_flux_travel } from './run-board-sound-flux-travel'
 import type { Cue, Palette } from './run-board-sound-score'
 import { run_board_sound_shape } from './run-board-sound-shape'
@@ -26,10 +26,10 @@ const {
 	switch_on,
 } = run_board_sound_flux_circuits
 const { buun, switched_on } = run_board_sound_flux_circuits_on
-const { re_entry } = run_board_sound_flux_car
+const { re_entry } = run_board_sound_flux_re_entry
 const { k7_build, k7_jump } = run_board_sound_flux_travel
 const { TICK_MS } = run_board_theme_host_state
-const { JUMP_TICKS, THAW_TICKS } = run_board_theme_flux_motion
+const { JUMP_TICKS } = run_board_theme_flux_motion
 const { INTRO_AT, INTRO_TICKS, RE_ENTRY_AT_MS } = run_board_theme_flux_parts
 
 const SILENT: Sound = { peak: 0, layers: [] }
@@ -74,8 +74,7 @@ function opening_cues(): Array<Cue> {
 }
 
 // The ENDING: the RE-ENTRY whole, its crack on the flash, the picture timed to it
-// (`run-board-theme-flux-parts.ts`). Unplaced (the user places them): the door close, the engine on,
-// the drive, and BTTF1's rise and departure (`run-board-sound-flux-travel.ts`).
+// (`run-board-theme-flux-parts.ts`).
 function ending_cues(): Array<Cue> {
 	return [{ at_ms: RE_ENTRY_AT_MS, sound: re_entry(ENDING_PEAK) }]
 }
@@ -120,6 +119,6 @@ const FLUX: Palette = {
 // When the OPENING's keypad line starts typing: its trill sounds from there.
 const INTRO_FROM_MS = INTRO_AT * TICK_MS
 
-const run_board_sound_palettes_flux = { FLUX, INTRO_FROM_MS, THAW_TICKS }
+const run_board_sound_palettes_flux = { FLUX, INTRO_FROM_MS }
 
 export { run_board_sound_palettes_flux }
