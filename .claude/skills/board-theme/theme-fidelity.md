@@ -20,6 +20,13 @@ A faithful reproduction is a working step, never the finished theme.
   replaced every title, coined name and signature phrase and added their own touches. Who replaces,
   and what may stay on the user's decision: [finishing](theme-finish.md) → "Wording".
 
+## Inspired by the original
+
+The user's rule (2026-12-06), for look and sound alike: an arrangement or homage imitates the original
+first, then arranges it. Name, for every part, the original part it imitates or derives from and what
+was changed (pitch, length, count, envelope, level, colour, timing). A part without that derivation is
+no arrangement → rebuild it from the original or remove it.
+
 ## One event, one scene
 
 - An event reproduces ONE continuous scene of the original with its sounds — entry → action →

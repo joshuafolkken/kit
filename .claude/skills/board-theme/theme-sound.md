@@ -51,8 +51,20 @@ The user's rules (2026-11-27, 11-28, 11-29); the study, finish and land stages
   only as the user directs.
 - Study stage: a sound effect (a tick, a beep, a sweep, a confirm) and a tune (background music, a
   melody, a jingle) alike → reproduce it as measured: analyse the source's waveform, write the
-  values down as text, synthesise from those values. Arrange, alter or hold back none on your own.
-  The user listens.
+  values down as text, synthesise from those values. Arrange, alter or hold back none on your own —
+  but for rule C below. The user listens.
+- Where a film sound plays (the user's rules, 2026-12-06):
+  - A. A sound from the original plays on the board moment that reproduces its action in the
+    original's scene.
+  - B. A sound that also suits another moment may play there too; say why.
+  - C. A moment that wants a sound where the original is silent, or none can be attributed → a new
+    sound in harmony with the theme's film sounds, never an unrelated film sound borrowed unchanged
+    nor a generic buzz or sweep. State its tie in values: pitches from the measured set or simple
+    ratios of it, the same wave classes, lengths and envelopes in the measured ranges, levels per
+    "Loudness". List each as "new, harmonized, not from the film".
+  - D. A sound out of harmony with the film sounds → replace or remove it.
+  - Every sound, C's included, names the original sound it imitates or derives from and what was
+    changed ([fidelity](theme-fidelity.md) → "Inspired by the original").
 - Finish stage: the user listens, judges and directs each arrangement. With every built sound →
   list what is still on the original's values or note sequence, each with where it plays. Change a
   value only as the user directs.

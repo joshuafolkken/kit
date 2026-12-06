@@ -5,10 +5,11 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 import { run_board_theme_skynet_threat } from './run-board-theme-skynet-threat'
 
 // The skynet theme's NOTICE one-shots from the Terminator films (the bed: `run-board-sound-skynet-hud.ts`):
-// its call, its peak, a sound on each blink, a burst on each move of the POSSIBLE RESPONSE cursor and
-// its close. Pitches, lengths and spacings as measured, each beside its source (video id and second);
-// levels by the board's loudness, kept in their measured order within a sound. "Filled: nearest
-// measured sound" marks a slot whose action has no attributable sound on the film.
+// its call, its peak, a sound on each blink, a burst on each move of the POSSIBLE RESPONSE cursor, the
+// choice's tone as the cursor settles, and its close. Pitches, lengths and spacings as measured, each
+// beside its source (video id and second); levels by the board's loudness, kept in their measured
+// order within a sound. Each sound plays on the board's moment for its film action, or names why it
+// suits another (`.claude/skills/board-theme/theme-sound.md` → "The original's sound").
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
@@ -25,7 +26,8 @@ function toned(level: number, spec: Tone): Segment {
 // read on the clip: a first bit of stacked tones (904 Hz strongest, 1348, 1034 and 1185 Hz under it),
 // then, after a short gap, a pure 1348 Hz beep with weaker 904 and 1185 Hz beside it; no glide. The
 // beep's length as reported; the bit's as read. Confidence low: it may be the scene's ambience.
-// Two stacked events of several pitches: flagged to the user as possibly heard as a phrase.
+// Two stacked events of several pitches: flagged to the user as possibly heard as a phrase. On the
+// board it opens the NOTICE, where the threat screen takes the vision over: the film's vision coming on.
 const CALL: Sound = {
 	peak: 0.16,
 	layers: [
@@ -39,8 +41,9 @@ const CALL: Sound = {
 	],
 }
 
-// Filled: nearest measured sound, not the film's sound for this action — T2's Galleria, the pulse
-// train while IDENT POSITIVE and then TARGET ACQUIRED show (video bhL8WlDHKaY, 21.5-22.77 s): pure
+// Peak, the crosshair closing on the notice: the film has no lock sound; this one is the film's own
+// for the same meaning, kept for it — T2's Galleria, the pulse train while IDENT POSITIVE and then
+// TARGET ACQUIRED show (video bhL8WlDHKaY, 21.5-22.77 s): pure
 // 2110 Hz pulses at their measured length and period, a weak line near 4.2 kHz with each, and a
 // 732 Hz drone under them, louder than the pulses as on the film. The peak sounds until the first
 // blink's, so it holds three of the film's nine pulses.
@@ -75,10 +78,14 @@ const BLINK: Sound = {
 	],
 }
 
-// Close (filled: nearest measured sound, not the film's sound for this action) — The Terminator's
-// motel, the tone as the chosen response is written large (video zqNUtAar0s4, 37.9 s): a held
-// 1163 Hz stretch, after which the vision's sounds simply stop, with no tail.
-const CLOSE: Sound = { peak: 0.12, layers: [[beep(1163, 575, 'sine')]] }
+// The choice made — The Terminator's motel, the tone as the chosen response is written large (video
+// zqNUtAar0s4, 37.9 s): a held 1163 Hz stretch, as measured, as the cursor settles on its line.
+const CHOSEN: Sound = { peak: 0.12, layers: [[beep(1163, 575, 'sine')]] }
+
+// Close — new, harmonized, not from the film: the film's vision just cuts. Derived from the choice's
+// tone above: its pitch kept, cut to the longest measured pulse's length and dying away, at the
+// close's level.
+const CLOSE: Sound = { peak: 0.12, layers: [[beep(1163, 140, 'sine', { decay_ms: 70 })]] }
 
 // The same scene, as the highlight bar jumps down the list (video zqNUtAar0s4, from 37.1 s): pure
 // bursts, the first two as reported (37.18 s, 37.35 s), the next six as read on the clip after them;
@@ -104,16 +111,23 @@ function cursor_moves(): Array<number> {
 	return ages.filter((age) => cursor_of(age) >= 0 && cursor_of(age) !== cursor_of(age - 1))
 }
 
-// A burst on each cursor move, from the NOTICE's start: its age 0 is the peak's last typing tick.
+// The NOTICE's time at the cursor's age `age`: its age 0 is the peak's last typing tick.
+function at_age(age: number): number {
+	return (PEAK_TICKS - 1 + age) * TICK_MS
+}
+
+// A burst on each cursor move, then the choice's tone as the cursor settles: one cursor step after
+// its last move, where its line starts to blink.
 function cursor_cues(): Array<Cue> {
-	return cursor_moves().map((age, index) => {
+	const moves = cursor_moves()
+	const bursts = moves.map((age, index) => {
 		const [hz, ms] = BURSTS[index % BURSTS.length] ?? [0, 0]
 
-		return {
-			at_ms: (PEAK_TICKS - 1 + age) * TICK_MS,
-			sound: { peak: BURST_PEAK, layers: [[beep(hz, ms, 'sine')]] },
-		}
+		return { at_ms: at_age(age), sound: { peak: BURST_PEAK, layers: [[beep(hz, ms, 'sine')]] } }
 	})
+	const [before = 0, last = 0] = moves.slice(-2)
+
+	return [...bursts, { at_ms: at_age(last + last - before), sound: CHOSEN }]
 }
 
 const run_board_sound_skynet_notice = { BLINK, CALL, CLOSE, PEAK, cursor_cues }
