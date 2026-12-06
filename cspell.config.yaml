@@ -16,8 +16,9 @@ words:
   - ljlqlt
   - Tajf
   - Pmo
-  # The car's make as a sound compilation's on-screen label spells it (DELOREAN DRIVING), quoted in a flux sound's code comment.
-  - DELOREAN
+  # The user's names for two flux sounds as heard (the gauges' "buun", the circuits' "zukyuun"), used as their code names.
+  - buun
+  - zukyuun
   # The SonarJS property `sonar.javascript.node.maxspace` (the analyzer's Node.js heap limit), set in `sonar-project.properties`.
   - maxspace
   # The shell's kill-by-name program, which the `unordered-stop` row names as not guarded (it binds `TaskStop` only).

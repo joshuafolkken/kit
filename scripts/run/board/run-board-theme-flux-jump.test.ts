@@ -35,7 +35,8 @@ describe('run_board_theme_flux_jump', () => {
 		burn_trails(CONTEXT, grid, { t: 0, tick: 0, pace: 13 })
 
 		expect(grid[0]).not.toStrictEqual(board_grid()[0])
-		expect(grid[CONTEXT.trail_rows[0] ?? 0]?.[0]?.[0]).toBe('█')
+		// The trail's head lights at the board's last column and runs to its first.
+		expect(grid[CONTEXT.trail_rows[0] ?? 0]?.[CONTEXT.layout.w - 1]?.[0]).toBe('█')
 	})
 
 	it('draws nothing with no notice', () => {

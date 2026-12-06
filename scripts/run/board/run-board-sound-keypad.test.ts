@@ -7,43 +7,19 @@ import { run_board_sound_keypad } from './run-board-sound-keypad'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_defs } from './run-board-theme-defs'
 
-const { BEEP_MS, LETTERS_PER_BEEP, LINE, beat_keys, key_of, typing_samples, typing_wav } =
-	run_board_sound_keypad
-const { SAMPLE_RATE, beep, pcm } = run_board_sound_dtmf
+// The flux typing loop: Doc's three keying passes, one press every two letters, each press its
+// measured key held its measured length, cut at the unit's end.
+
+const { LETTERS_PER_PRESS, LINE, PASSES, typing_samples, typing_wav } = run_board_sound_keypad
+const { SAMPLE_RATE } = run_board_sound_dtmf
 const create_directory = temporary_directory()
 const LETTER_MS = 50
-const UNIT_MS = 100
 const MS_PER_SECOND = 1000
 const CHANNELS_OFFSET = 22
 const RATE_OFFSET = 24
 const BITS_OFFSET = 34
 const BITS = 16
-// "Roads? Where we're going, we don't need roads." at characters 0, 2, 4, …, a space taking the next key.
-const OPENING_BEATS = [
-	'7',
-	'2',
-	'7',
-	'9',
-	'4',
-	'7',
-	'9',
-	'3',
-	'7',
-	'4',
-	'6',
-	'6',
-	'*',
-	'9',
-	'3',
-	'6',
-	'*',
-	'6',
-	'3',
-	'3',
-	'7',
-	'2',
-	'7',
-]
+const PRESSES = PASSES.flat()
 
 function samples_in(ms: number): number {
 	return Math.round((ms * SAMPLE_RATE) / MS_PER_SECOND)
@@ -53,62 +29,45 @@ function unit_at(samples: Int16Array, index: number, unit: number): Int16Array {
 	return samples.slice(index * unit, (index + 1) * unit)
 }
 
-describe('run_board_sound_keypad.key_of — a character pressed on the phone keypad', () => {
-	it('takes a letter to its keypad digit, a digit to itself and a symbol to # or *', () => {
-		expect(
-			['R', 'a', 'd', 'w', 'q', 'z', '5', '?', ',', "'", '.'].map((character) => key_of(character)),
-		).toEqual(['7', '2', '3', '9', '7', '9', '5', '#', '*', '*', '*'])
-	})
-
-	it('has no key for a space', () => {
-		expect(key_of(' ')).toBeUndefined()
-	})
-})
-
-describe('run_board_sound_keypad.beat_keys — a key every two letters of the opening line', () => {
-	it('keys the opening line every two letters, a beat on a space taking the next key', () => {
-		expect(LETTERS_PER_BEEP).toBe(2)
-		expect(beat_keys()).toEqual(OPENING_BEATS)
-	})
-
-	it('keys a beat on a space with the next character that has a key', () => {
-		expect(beat_keys('ab  gh')).toEqual(['2', '4', '4'])
+describe('run_board_sound_keypad.PASSES — the three keying passes as measured', () => {
+	it('keys 5369, 87085 and 36711 in order, a press every two letters', () => {
+		expect(PASSES.map((pass) => pass.map(([key]) => key).join(''))).toStrictEqual([
+			'5369',
+			'87085',
+			'36711',
+		])
+		expect(LETTERS_PER_PRESS).toBe(2)
 	})
 })
 
-describe('run_board_sound_keypad.typing_samples — one unit per beat, a beep at its head', () => {
-	it('makes 100 ms units at a 50 ms letter, each a 42 ms beep of its key then silence', () => {
-		const unit = samples_in(UNIT_MS)
-		const length = samples_in(BEEP_MS)
+describe('run_board_sound_keypad.typing_samples — one unit per press, its beep at its head', () => {
+	it('makes a unit of two letters per press, silent once the press is released', () => {
+		const unit = samples_in(LETTER_MS * LETTERS_PER_PRESS)
 		const samples = typing_samples(LETTER_MS)
+		const [, held_ms = 0] = PRESSES[0] ?? []
+		const first = unit_at(samples, 0, unit)
 
-		expect(BEEP_MS).toBe(42)
-		expect(samples).toHaveLength(unit * OPENING_BEATS.length)
-
-		for (const [index, key] of OPENING_BEATS.entries()) {
-			const at = unit_at(samples, index, unit)
-
-			expect(at.slice(0, length)).toEqual(pcm(beep(key, BEEP_MS)))
-			expect(at.slice(length).every((sample) => sample === 0)).toBe(true)
-		}
+		expect(samples).toHaveLength(unit * PRESSES.length)
+		expect(first.some((value) => value !== 0)).toBe(true)
+		expect(first.slice(samples_in(held_ms)).every((value) => value === 0)).toBe(true)
 	})
 
-	it('cuts each beep off at the unit end at a pace faster than the beep', () => {
+	it('cuts a press held past its unit at the unit end', () => {
 		const fast_ms = 10
-		const unit = samples_in(fast_ms * LETTERS_PER_BEEP)
+		const unit = samples_in(fast_ms * LETTERS_PER_PRESS)
 		const samples = typing_samples(fast_ms)
 
-		expect(samples).toHaveLength(unit * OPENING_BEATS.length)
-		expect(unit_at(samples, 1, unit)).toEqual(pcm(beep('2', BEEP_MS).slice(0, unit)))
+		expect(samples).toHaveLength(unit * PRESSES.length)
+		expect(unit_at(samples, 1, unit).at(-1)).not.toBe(0)
 	})
 })
 
-describe('run_board_sound_keypad.typing_wav — the bttf keypad loop as a cached WAV', () => {
-	it('writes a 48 kHz 16-bit mono keypad-<hash>.wav of the samples', () => {
+describe('run_board_sound_keypad.typing_wav — the flux keypad loop as a cached WAV', () => {
+	it('writes a 48 kHz 16-bit mono keypad-passes WAV of the samples', () => {
 		const file = typing_wav(LETTER_MS, create_directory('josh-keypad-')) ?? ''
 		const bytes = readFileSync(file)
 
-		expect(path.basename(file)).toMatch(/^keypad-[\da-f]+\.wav$/u)
+		expect(path.basename(file)).toMatch(/^keypad-passes-[\da-f]+\.wav$/u)
 		expect(bytes.readUInt16LE(CHANNELS_OFFSET)).toBe(1)
 		expect(bytes.readUInt32LE(RATE_OFFSET)).toBe(48_000)
 		expect(bytes.readUInt16LE(BITS_OFFSET)).toBe(BITS)
