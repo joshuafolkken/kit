@@ -20,7 +20,7 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
-const { STOPWATCH, crack } = run_board_sound_flux_film
+const { crack } = run_board_sound_flux_film
 const {
 	beep_starts,
 	confirm_samples,
@@ -125,9 +125,8 @@ function ending_cues(): Array<Cue> {
 
 const FLUX: Palette = {
 	name: 'flux',
-	// The first pass whole: its run-up from the whine's first sound to the jump, the jump on the
-	// picture's peak, the trails and the tail. No call (the whine is the first sound) and no vents (the
-	// tail sounds on under the thaw).
+	// The first pass whole, the video's sounds only: its run-up from the whine's first sound to the jump,
+	// the jump on the picture's peak, the trails and the tail. No call, no vents, no close.
 	notice: {
 		peak_ticks: JUMP_TICKS,
 		call: SILENT,
@@ -135,8 +134,8 @@ const FLUX: Palette = {
 		bed: QUIET,
 		build: { peak: NOTICE_PEAK * (0.473 / 0.822), from_gain: 1, own: k7_build },
 		peak: k7_jump(NOTICE_PEAK),
-		// The stopwatches' alarm as the NOTICE closes, past the pass's tail: the trip timed out.
-		close: STOPWATCH,
+		// The video's sounds only: the pass's tail is the NOTICE's last sound.
+		close: SILENT,
 	},
 	// A PROGRESS: the diode beep under its typing, the whole confirm set as its letters finish (the
 	// beep was its end before; the main line's choice, the user may reverse).
