@@ -1,0 +1,10 @@
+{
+	"reason": "docs-only: 10 reply and board-theme instructions from the #9440 session written into the rules",
+	"date": "2026-12-06",
+	"growth": {
+		"rules.lines": 5,
+		"ai_cost.on_demand_bytes": 2314,
+		"prose.long_paragraphs": 1,
+		"prose.excess_bold": 2
+	}
+}

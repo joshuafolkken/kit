@@ -114,7 +114,9 @@ overrides it with a later decision comment (`issue-comments.md`).
 A park recommending `親（josh latest）` (an advisory reddened a lane's push mid-run) → the driver updates
 a clean primary checkout and stashes it for that Issue's relaunch alone; a dirty primary, a moved pin,
 a failed update (stashed aside) or a second park stays a person's
-(`scripts/backlog/backlog-drive-latest.ts`).
+(`scripts/backlog/backlog-drive-latest.ts`). By hand, the parent runs `latest:if-required` →
+`stash:push "backlogrun: josh latest before lanes"` → records the stash's origin and the verdict on the
+Issue → `run:park <N> --clear` → `lane:launch <N> --stash "<same text>"`.
 
 A park recommending `親（backlog:triage --apply <N> --blocked-by <M>）` → the driver records the wait;
 which parent acts it takes: `scripts/backlog/backlog-drive-parent-act.ts`.
