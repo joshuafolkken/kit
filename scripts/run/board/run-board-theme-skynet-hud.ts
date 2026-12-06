@@ -11,7 +11,7 @@ import { run_board_theme_skynet_listing } from './run-board-theme-skynet-listing
 const { BOLD, bg, pick, put, repeated, restyle } = run_board_theme_host_grid
 const { hash } = run_board_theme_host_hash
 const { LINGER } = run_board_theme_host_state
-const { BEAM_TRAIL, BLINK, DATA_LABELS, INKS, LINE, LISTING, MODES, SIGHT_CORES } =
+const { BEAM_TRAIL, BLINK, DATA_LABELS, INKS, LINE, LISTING, MODES, MODE_DONE, SIGHT_CORES } =
 	run_board_theme_skynet_data
 const { area_rows_at } = run_board_theme_skynet_data
 const { listing_column, scrolled } = run_board_theme_skynet_listing
@@ -117,7 +117,7 @@ function match_gauge(grid: Grid, at: Point, match: number, tick: number): void {
 }
 
 function mode_of(state: ThemeState, tick: number): string {
-	if (!state.busy) return 'LOCKED'
+	if (!state.busy) return MODE_DONE
 
 	return pick(MODES, (Math.floor(tick / HUD.mode_pace) % MODES.length) / MODES.length)
 }

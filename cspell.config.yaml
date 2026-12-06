@@ -89,6 +89,28 @@ words:
   - signalstats
   - showspectrumpic
   - drawtext
+  # The Terminator films' videos the skynet board's sounds were measured on, and their buzzy chirps.
+  - Vrssp
+  - Lyis
+  - lomk
+  - Nmnc
+  - zzcd
+  - cmmb
+  - buzzy
+  # The film's four-letter data labels the skynet board's HUD shows (RNGE, TSPD, HPWR).
+  - RNGE
+  - TSPD
+  - HPWR
+  # The shutdown HUD's label column as T2's frames read it (cmmbBo8RYoE): RESV FRAM REGU SERV PSTN HDSK VLSI OPTC ORGN.
+  - RESV
+  - FRAM
+  - REGU
+  - SERV
+  - PSTN
+  - HDSK
+  - VLSI
+  - OPTC
+  - ORGN
   # Dual-tone multi-frequency, the keypad tone the bttf board's typing sound is made from (#8697).
   - dtmf
   # The launch-code alphabet a wargames board's rules run while a row types, `I` and `O` left out (#8375).

@@ -1,5 +1,7 @@
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_cells, type Cells } from './run-board-cells'
+import { run_board_cells_ansi } from './run-board-cells-ansi'
 import type { TerminalSize } from './run-board-fit'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_frame_fixture } from './run-board-frame-fixture'
@@ -22,7 +24,7 @@ import type { Theme } from './run-board-theme-defs'
 // directory.
 
 const { LOCAL, STOPPED, harness, plan_titled } = run_board_fixture
-const { lines_of, terminal_of } = run_board_frame_fixture
+const { lines_of } = run_board_frame_fixture
 const PANE: TerminalSize = { rows: 24, columns: 80 }
 const RGB = { color_depth: () => run_board_paint.RGB_COLOR_DEPTH }
 const MARKED = 'W+'
@@ -82,9 +84,18 @@ function scratch(): void {
 	vi.stubEnv('FORCE_COLOR', '3')
 }
 
-// What the screen the writes leave shows of the box: the mark, the failure, or neither.
-function box_of(frames: ReadonlyArray<string>): string {
-	const lines = lines_of(terminal_of(frames, PANE))
+// A screen the board's writes are painted onto as they are made, and how many it has taken.
+interface Painted {
+	cells: Cells
+	count: number
+}
+
+// What the screen the writes leave shows of the box: the mark, the failure, or neither. Each write is
+// painted once onto `screen`, so a long opening costs its frames, not their square.
+function box_of(screen: Painted, frames: ReadonlyArray<string>): string {
+	for (const frame of frames.slice(screen.count)) run_board_cells_ansi.paint(screen.cells, frame)
+	screen.count = frames.length
+	const lines = lines_of(screen.cells)
 
 	if (lines.some((line) => line.includes(run_board_preparing.WORDS))) return MARKED
 
@@ -97,6 +108,7 @@ function logged_ports(log: Array<string>, presses: ReadonlyArray<string>): Board
 	const board = harness(LOCAL, [plan_titled('a')])
 	const { input, type } = keyboard()
 	const redraws = { count: 0 }
+	const screen: Painted = { cells: run_board_cells.cells_of(PANE), count: 0 }
 
 	return {
 		...board.ports,
@@ -107,7 +119,7 @@ function logged_ports(log: Array<string>, presses: ReadonlyArray<string>): Board
 		size: () => PANE,
 		write: (frame) => {
 			board.ports.write(frame)
-			log.push(box_of(board.frames))
+			log.push(box_of(screen, board.frames))
 		},
 		enter_stage: (stage) => {
 			if (stage !== 'redraw') return

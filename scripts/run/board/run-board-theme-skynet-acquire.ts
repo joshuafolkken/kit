@@ -10,7 +10,7 @@ import { run_board_theme_skynet_listing } from './run-board-theme-skynet-listing
 
 const { big_number, big_width } = run_board_theme_host_fonts
 const { BOLD, pick, put } = run_board_theme_host_grid
-const { BLINK, DOTS, INKS, LISTING, area_rows_at } = run_board_theme_skynet_data
+const { BLINK, DOTS, IDENT, INKS, LISTING, area_rows_at } = run_board_theme_skynet_data
 const { blink_ink, match_gauge } = run_board_theme_skynet_hud
 const { race_columns, race_line, scrolled } = run_board_theme_skynet_listing
 
@@ -86,7 +86,7 @@ function acquisition_match({ api, grid, s, tick }: SkynetDraw): void {
 	const gauge = { y: api.layout.area_top + ACQUIRE.gauge_y, x: ACQUIRE.left }
 
 	match_gauge(grid, gauge, Math.min(ACQUIRE.full, match), tick)
-	if (!row.is_typing) put(grid, at, ' ID CONFIRMED ', confirmed)
+	if (!row.is_typing) put(grid, at, IDENT, confirmed)
 }
 
 // ROW: target acquisition takes the area — brackets close on the lane's number, the match climbs,

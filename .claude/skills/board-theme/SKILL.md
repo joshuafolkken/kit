@@ -47,7 +47,8 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 
 - The study stage ([fidelity](theme-fidelity.md) → "Three stages"): reproduce the original
   faithfully, stricter than `principles.md` → "reproduce-first": invent no element, shape, motion,
-  value or sound. A degraded copy is not acceptable.
+  value or sound. A degraded copy is not acceptable ([fidelity](theme-fidelity.md) → "Inspired by
+  the original").
 - An addition of our own → none: such touches are the user's, in the finish stage.
 - Find and read the original yourself from video: [from video](theme-video.md). Do not ask the user
   for timestamps or screenshots.
