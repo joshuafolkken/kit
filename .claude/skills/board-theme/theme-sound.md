@@ -51,8 +51,29 @@ The user's rules (2026-11-27, 11-28, 11-29); the study, finish and land stages
   only as the user directs.
 - Study stage: a sound effect (a tick, a beep, a sweep, a confirm) and a tune (background music, a
   melody, a jingle) alike → reproduce it as measured: analyse the source's waveform, write the
-  values down as text, synthesise from those values. Arrange, alter or hold back none on your own.
-  The user listens.
+  values down as text, synthesise from those values. Arrange, alter or hold back none on your own —
+  but for rule C below. The user listens.
+- Choosing any effect's sound → in this order (the user's rule, 2026-12-06; it orders A-D below):
+  1. the original's sound for that action as it is — synthesised from measured values as close as
+  possible, never a recording embedded; 2. else a suitable sound from another scene of the original,
+  as it is; 3. else an arrangement (C). Never cut or time-stretch the scene's sequence to fit →
+  report what does not fit, with the option.
+- A sound whose source is disqualified → refill it by step 2 or 3, never leave silent a moment the
+  event's shape wants a sound for; a rebuilt sound → keep a before/after render for the user (the
+  user's rule, 2026-12-06).
+- Where a film sound plays (the user's rules, 2026-12-06):
+  - A. A sound from the original plays on the board moment that reproduces its action in the
+    original's scene.
+  - B. A sound that also suits another moment may play there too; say why.
+  - C. A moment that wants a sound where the original is silent there and no other scene's sound
+    suits, or none can be attributed → a new
+    sound in harmony with the theme's film sounds, never an unrelated film sound borrowed unchanged
+    nor a generic buzz or sweep. State its tie in values: pitches from the measured set or simple
+    ratios of it, the same wave classes, lengths and envelopes in the measured ranges, levels per
+    "Loudness". List each as "new, harmonized, not from the film".
+  - D. A sound out of harmony with the film sounds → replace or remove it.
+  - Every sound, C's included, names the original sound it imitates or derives from and what was
+    changed ([fidelity](theme-fidelity.md) → "Inspired by the original").
 - Finish stage: the user listens, judges and directs each arrangement. With every built sound →
   list what is still on the original's values or note sequence, each with where it plays. Change a
   value only as the user directs.
@@ -98,5 +119,9 @@ OPENING's and ENDING's sounds.
 
 - Report per theme and event: pitch, length, peak and when it plays.
 - Record one NOTICE's, ROW's and PROGRESS's play calls: one each, at the event's start.
-- Give the user the steps to listen (restart the board, demo mode keys).
+- Handing a sound over → give the board view command only; give a per-sound play command only when
+  the user asks (the user's preference, 2026-12-06).
 - Every sound late → the output device first ([from video](theme-video.md) → "Sound").
+- Asking the user to check or judge a sound or a look → the original's time link (URL with its
+  second) beside each item, every time ([from video](theme-video.md) → "Catalogue"; the user's rule,
+  2026-12-06).
