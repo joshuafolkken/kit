@@ -1,5 +1,5 @@
 import { run_board_sound_flux_body, type BodyPart } from './run-board-sound-flux-body'
-import { run_board_sound_flux_ejle } from './run-board-sound-flux-ejle'
+import { run_board_sound_flux_re_entry } from './run-board-sound-flux-re-entry'
 import type { Knot } from './run-board-sound-trace'
 import type { Segment, Sound } from './run-board-sound-voice'
 
@@ -218,8 +218,11 @@ const run_board_sound_flux_car = {
 	engine_off: (peak: number): Sound => sound_of(ENGINE_OFF, peak),
 	engine_on: (peak: number): Sound => sound_of(ENGINE_ON, peak, [IDLE]),
 	frozen,
-	// BTTF1 RE-ENTRY, rebuilt layer by layer (`run-board-sound-flux-ejle.ts`).
-	re_entry: (peak: number): Sound => ({ peak, layers: run_board_sound_flux_ejle.RE_ENTRY_LAYERS }),
+	// BTTF1 RE-ENTRY, rebuilt layer by layer (`run-board-sound-flux-re-entry.ts`).
+	re_entry: (peak: number): Sound => ({
+		peak,
+		layers: run_board_sound_flux_re_entry.RE_ENTRY_LAYERS,
+	}),
 }
 
 export { run_board_sound_flux_car }

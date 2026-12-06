@@ -17,8 +17,6 @@ const BOOM_MS = 6550
 // The rise's noise (amplitude): its residual to the rise's note and engine no higher than the clip's
 // (scratch `split.mjs`).
 const TRIM_RISE = 0.2
-// The RE-ENTRY's bangs, each standing out of the roar as an onset as on the clip.
-const RE_BANG_LEVEL = 0.8
 
 // The noise, per band, a level each step (the partials below left out until the engine has gone).
 const ROAR: BandTrack = {
@@ -231,77 +229,6 @@ const EJLE_LAYERS: ReadonlyArray<ReadonlyArray<Segment>> = [
 	[{ samples: () => bangs([6700, 6960, 7370], 0.15, 120) }],
 ]
 
-// BTTF1 RE-ENTRY, 65.50-67.70 s of the upload: the car breaking back in — a crack, a roar loudest in
-// 1.5-4 kHz with its dip, the bangs after it, the swell and its fall.
-const RE_ENTRY_ROAR: BandTrack = {
-	step_ms: 50,
-	seed: 6550,
-	bands: [
-		[
-			20,
-			150,
-			[
-				-90, -90, -37, -37, -36, -34, -35, -36, -34, -41, -35, -38, -28, -30, -39, -29, -27, -31,
-				-30, -35, -35, -31, -29, -29, -37, -38, -34, -35, -41, -34, -34, -34, -34, -33, -23, -27,
-				-29, -35, -36, -31, -35, -45, -46, -49, -60,
-			],
-		],
-		[
-			150,
-			500,
-			[
-				-90, -90, -31, -22, -26, -24, -23, -24, -27, -27, -28, -19, -21, -16, -17, -15, -18, -18,
-				-16, -15, -17, -17, -17, -21, -21, -22, -25, -23, -24, -25, -27, -27, -21, -19, -20, -26,
-				-28, -26, -19, -27, -30, -30, -32, -39, -47,
-			],
-		],
-		[
-			500,
-			1500,
-			[
-				-90, -90, -20, -15, -18, -18, -16, -17, -19, -22, -23, -22, -22, -14, -14, -15, -16, -17,
-				-17, -18, -19, -18, -19, -17, -18, -16, -15, -15, -16, -17, -15, -14, -15, -17, -18, -15,
-				-15, -14, -17, -20, -21, -22, -23, -26, -34,
-			],
-		],
-		[
-			1500,
-			4000,
-			[
-				-90, -90, -16, -12, -12, -14, -12, -10, -10, -12, -13, -16, -16, -12, -12, -13, -13, -13,
-				-13, -13, -13, -13, -12, -13, -12, -12, -12, -14, -15, -14, -15, -16, -17, -19, -17, -16,
-				-16, -16, -18, -19, -20, -21, -26, -29, -35,
-			],
-		],
-		[
-			4000,
-			10_000,
-			[
-				-90, -90, -29, -22, -23, -24, -24, -22, -20, -21, -23, -21, -22, -19, -19, -16, -16, -15,
-				-17, -16, -17, -18, -19, -17, -17, -20, -21, -21, -22, -24, -26, -26, -26, -28, -28, -28,
-				-27, -26, -28, -28, -29, -31, -35, -40, -46,
-			],
-			[4, -4, -7],
-		],
-		[
-			10_000,
-			20_000,
-			[
-				-90, -90, -71, -81, -67, -73, -75, -67, -64, -68, -84, -89, -73, -52, -51, -52, -56, -54,
-				-53, -54, -50, -54, -57, -59, -56, -57, -53, -64, -74, -81, -68, -86, -71, -85, -90, -85,
-				-78, -88, -90, -88, -87, -90, -90, -90, -90,
-			],
-			[2, 1, -7],
-		],
-	],
-}
-
-const RE_ENTRY_LAYERS: ReadonlyArray<ReadonlyArray<Segment>> = [
-	[{ samples: () => track_samples(RE_ENTRY_ROAR) }],
-	// The crack it breaks in on, then the bangs after the dip, as the clip spaces them.
-	[{ samples: () => bangs([80, 600, 740, 840, 1280], RE_BANG_LEVEL, 120) }],
-]
-
-const run_board_sound_flux_ejle = { BOOM_MS, EJLE_LAYERS, RE_ENTRY_LAYERS }
+const run_board_sound_flux_ejle = { BOOM_MS, EJLE_LAYERS }
 
 export { run_board_sound_flux_ejle }

@@ -1,7 +1,6 @@
 import { run_board_sound_flux_car } from './run-board-sound-flux-car'
 import { run_board_sound_flux_circuits } from './run-board-sound-flux-circuits'
 import { run_board_sound_flux_circuits_on } from './run-board-sound-flux-circuits-on'
-import { run_board_sound_flux_track } from './run-board-sound-flux-track'
 import { run_board_sound_flux_travel } from './run-board-sound-flux-travel'
 import type { Cue, Palette } from './run-board-sound-score'
 import { run_board_sound_shape } from './run-board-sound-shape'
@@ -27,12 +26,11 @@ const {
 	switch_on,
 } = run_board_sound_flux_circuits
 const { buun, switched_on } = run_board_sound_flux_circuits_on
-const { door_close, drive, engine_on, re_entry } = run_board_sound_flux_car
-const { k7_build, k7_jump, rise } = run_board_sound_flux_travel
-const { ended } = run_board_sound_flux_track
+const { re_entry } = run_board_sound_flux_car
+const { k7_build, k7_jump } = run_board_sound_flux_travel
 const { TICK_MS } = run_board_theme_host_state
 const { JUMP_TICKS, THAW_TICKS } = run_board_theme_flux_motion
-const { DEPART_RUN, INTRO_AT, INTRO_TICKS } = run_board_theme_flux_parts
+const { INTRO_AT, INTRO_TICKS, RE_ENTRY_AT_MS } = run_board_theme_flux_parts
 
 const SILENT: Sound = { peak: 0, layers: [] }
 const QUIET: Bed = { peak: 0, from_gain: 1 }
@@ -45,11 +43,8 @@ const OPENING_PEAK = 0.2
 const BUUN_SHARE = 0.344
 // The diode beep under the keypad line, at the ROW's level under its typing.
 const OPENING_BEEP_PEAK = ROW_PEAK * 0.4
-// The engine's level; the door, the drive and the rise sound with it, the sum staying under the
-// NOTICE's.
+// The RE-ENTRY's level, under the NOTICE's.
 const ENDING_PEAK = 0.17
-// The engine's and the drive's fall to silence as the car leaves at the flash.
-const GONE_FADE_MS = 60
 
 // The confirm set's click is its loudest; the set sits as loud as it can under the ROW's.
 const PROGRESS_PEAK = 0.1
@@ -78,23 +73,11 @@ function opening_cues(): Array<Cue> {
 	]
 }
 
-// The ENDING's departure: the door shut, the engine on and the car driving off as the run-up starts,
-// the rise into the flash, the re-entry on the flash's black screen.
+// The ENDING: the RE-ENTRY whole, its crack on the flash, the picture timed to it
+// (`run-board-theme-flux-parts.ts`). Unplaced (the user places them): the door close, the engine on,
+// the drive, and BTTF1's rise and departure (`run-board-sound-flux-travel.ts`).
 function ending_cues(): Array<Cue> {
-	const flash_ms = DEPART_RUN * TICK_MS
-	const level = ENDING_PEAK / 0.503
-
-	return [
-		{ at_ms: 0, sound: door_close(level * 0.327) },
-		// The car is gone at the flash: its engine and its drive end there, so the RE-ENTRY is heard alone.
-		{ at_ms: 0, sound: ended(engine_on(ENDING_PEAK), flash_ms, GONE_FADE_MS) },
-		// The drive's loudest before the flash is its clip's quieter start, so it is placed at that.
-		{ at_ms: 0, sound: ended(drive(level * 0.076), flash_ms, GONE_FADE_MS) },
-		// The pass's last stretch before its boom, as long as the run-up, uncut.
-		{ at_ms: 0, sound: rise(level * 0.452, flash_ms) },
-		// The ENDING's loudest from the flash on.
-		{ at_ms: flash_ms, sound: re_entry(ENDING_PEAK) },
-	]
+	return [{ at_ms: RE_ENTRY_AT_MS, sound: re_entry(ENDING_PEAK) }]
 }
 
 const FLUX: Palette = {
