@@ -100,6 +100,9 @@ function switch_on_layers(): Array<Array<Segment>> {
 	]
 }
 
-const run_board_sound_flux_switch_on = { switch_on_layers }
+// The switch-on's length, to the hit's end on the clip: what follows it starts here.
+const SWITCH_ON_MS = 930
+
+const run_board_sound_flux_switch_on = { SWITCH_ON_MS, switch_on_layers }
 
 export { run_board_sound_flux_switch_on }

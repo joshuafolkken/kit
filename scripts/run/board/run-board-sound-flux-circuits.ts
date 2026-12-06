@@ -14,7 +14,7 @@ import { run_board_sound_voice, type Segment, type Sound } from './run-board-sou
 const { body_of, tones_of, at_peak } = run_board_sound_flux_body
 const { rest, sound_samples } = run_board_sound_voice
 const { kyu_layers } = run_board_sound_flux_kyu
-const { switch_on_layers } = run_board_sound_flux_switch_on
+const { SWITCH_ON_MS, switch_on_layers } = run_board_sound_flux_switch_on
 const WHINE_HZ = 5640
 const LOW_TONE_HZ = 612
 
@@ -29,11 +29,10 @@ function switch_on(peak: number): Sound {
 }
 
 // The diode beep: ejleQd-l8Qg 9.22-15.26 s (zZoBTajfBuE 81.1 s reads the same partials): a 600 Hz
-// sine, its third and fifth harmonics 40 and 42 dB under it, on for half of each beat, the first beat
-// a little after the switch-on's hit (the constants below). As measured; nothing changed.
+// sine, its third and fifth harmonics 40 and 42 dB under it, on for half of each beat. As measured;
+// nothing changed.
 const BEEP_MS = 500
 const BEEP_EVERY_MS = 1000
-const BEEP_AFTER_SWITCH_MS = 480
 const BEEP_PEAK = 0.09
 
 function beep_levels(level: number): Array<Knot> {
@@ -66,12 +65,17 @@ function beep_starts(ms: number): Array<number> {
 	return Array.from({ length: beats }, (_, beat) => beat * BEEP_EVERY_MS)
 }
 
-// Those beats as one bed.
+// A ROW's beep bed `ms` long: the switch-on sounds alone, then the beep at its own rhythm, each beat
+// that ends within the row's typing (the user's order, 2026-12-07); none on a row too short for one.
 function diode_beeps(ms: number): Samples {
+	const beats = Math.max(0, Math.floor((ms - SWITCH_ON_MS - BEEP_MS) / BEEP_EVERY_MS) + 1)
 	const gap = rest(BEEP_EVERY_MS - BEEP_MS)
-	const layer = beep_starts(ms).flatMap(() => [DIODE_BEEP, gap])
+	const layer = Array.from({ length: beats }, () => [gap, DIODE_BEEP]).flat()
 
-	return sound_samples({ peak: BEEP_PEAK, layers: [layer.slice(0, -1)] })
+	return sound_samples({
+		peak: BEEP_PEAK,
+		layers: [[rest(SWITCH_ON_MS - BEEP_EVERY_MS + BEEP_MS), ...layer]],
+	})
 }
 
 // Switching off: ejleQd-l8Qg 15.73-16.86 s (zZoBTajfBuE 96.1 s reads the same partials): a click, a
@@ -236,8 +240,6 @@ function confirm_samples(): Samples {
 }
 
 const run_board_sound_flux_circuits = {
-	BEEP_AFTER_SWITCH_MS,
-	BEEP_EVERY_MS,
 	beep_starts,
 	confirm_samples,
 	confirm_set,

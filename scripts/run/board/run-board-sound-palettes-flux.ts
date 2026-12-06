@@ -117,10 +117,10 @@ const FLUX: Palette = {
 	progress_end: confirm_set(PROGRESS_PEAK),
 	progress_ring_ms: CONFIRM_MS,
 	row: {
-		// The time circuits on as the row starts, the diode beeping at its own rhythm from the start while
-		// it types, under the typing, off at its end. The switch-on and the first beep sound together; their
-		// sum is the row's loudest. The flashes are silent (the user's choice, 2026-12-07).
-		start: switch_on(ROW_PEAK * 0.65),
+		// The time circuits on as the row starts, the diode beeping at its own rhythm once the switch-on
+		// has ended while it types, under the typing, off at its end; the switch-on is the row's loudest.
+		// The flashes are silent (the user's choice, 2026-12-07).
+		start: switch_on(ROW_PEAK),
 		during: { peak: ROW_PEAK * 0.4, from_gain: 1, own: diode_beeps },
 		end: switch_off(ROW_PEAK),
 		ring_ms: ROW_RING_MS,

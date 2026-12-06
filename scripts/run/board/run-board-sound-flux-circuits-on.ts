@@ -17,12 +17,11 @@ import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 
 const { body_of, tones_of } = run_board_sound_flux_body
 const { rest } = run_board_sound_voice
-const { switch_on_layers } = run_board_sound_flux_switch_on
+const { SWITCH_ON_MS, switch_on_layers } = run_board_sound_flux_switch_on
 const { unit_layers } = run_board_sound_flux_kyu
 
 // The switch-on's hit ends on the clip's line light; the kyu units follow it, spaced as in the confirm set
 // (`run-board-sound-flux-circuits.ts` → CONFIRM_KYU), at that set's balance against its loudest.
-const SWITCH_ON_MS = 930
 const KYU_UNITS_AT_MS = [SWITCH_ON_MS, SWITCH_ON_MS + 95] as const
 // The confirm set's kyu scale, times the switch-on's loudest over that set's click.
 const KYU_SCALE = 0.79
