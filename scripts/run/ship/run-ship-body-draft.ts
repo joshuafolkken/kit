@@ -74,6 +74,7 @@ function draft_text(acceptance_rows: string): string {
 
 const NOTE_HEADING = '## wip verdict'
 
+const ANY_HEADING = '## .*'
 const CODE_BLOCK = /```[\s\S]*?```/gu
 
 // joshuafolkken/kit#9446: a heading is a whole line. Text inside a line, in backticks or in a code block
@@ -92,7 +93,7 @@ function without_note(text: string): string {
 
 	if (start === -1) return text
 
-	const end = heading_at(text, live_evidence.EVIDENCE_HEADING, start)
+	const end = heading_at(text, ANY_HEADING, start + NOTE_HEADING.length)
 
 	return text.slice(0, start) + (end === -1 ? '' : text.slice(end))
 }

@@ -177,19 +177,6 @@ describe('run_ship_body_draft.note — only a real heading places the section (j
 		expect(text.endsWith(`\n\n${live_evidence.EVIDENCE_HEADING}\n`)).toBe(true)
 	})
 
-	it('replaces an old section that has no evidence heading after it', async () => {
-		const draft = await run_ship_body_draft.prepare(ISSUE, ROWS)
-
-		writeFileSync(draft, `${ROWS}\n\n${NOTE_HEADING}\n\nan older line\n`)
-		await run_ship_body_draft.note(ISSUE, LINE)
-
-		const text = readFileSync(draft, 'utf8')
-
-		expect(text).not.toContain('an older line')
-		expect(text.split(NOTE_HEADING)).toHaveLength(2)
-		expect(text).toContain(LINE)
-	})
-
 	it('ignores a heading inside a code block', async () => {
 		const fenced = `${ROWS}\n\n\`\`\`\n${live_evidence.EVIDENCE_HEADING}\n\`\`\``
 		const draft = await run_ship_body_draft.prepare(ISSUE, fenced)
@@ -200,6 +187,36 @@ describe('run_ship_body_draft.note — only a real heading places the section (j
 
 		expect(text).toContain(`${fenced}\n\n`)
 		expect(text.indexOf(LINE)).toBeGreaterThan(text.indexOf('```\n\n'))
+	})
+})
+
+describe('run_ship_body_draft.note — an old section ends at the next heading (joshuafolkken/kit#9446)', () => {
+	const OLDER = 'an older line'
+
+	async function noted_over(old_text: string): Promise<string> {
+		const draft = await run_ship_body_draft.prepare(ISSUE, ROWS)
+
+		writeFileSync(draft, `${ROWS}\n\n${NOTE_HEADING}\n\n${OLDER}\n${old_text}`)
+		await run_ship_body_draft.note(ISSUE, NOTE_LINE)
+
+		return readFileSync(draft, 'utf8')
+	}
+
+	it('keeps the text of a heading that follows the old section', async () => {
+		const kept = '## Notes\n\nkept text\n'
+		const text = await noted_over(`\n${kept}`)
+
+		expect(text).not.toContain(OLDER)
+		expect(text).toContain(kept)
+		expect(text.split(NOTE_HEADING)).toHaveLength(2)
+		expect(text).toContain(NOTE_LINE)
+	})
+
+	it('replaces an old section that ends the text', async () => {
+		const text = await noted_over('')
+
+		expect(text).not.toContain(OLDER)
+		expect(text.split(NOTE_HEADING)).toHaveLength(2)
 	})
 })
 
