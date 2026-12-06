@@ -136,6 +136,72 @@ describe('prose_stale_read.references — a name an unchanged line still declare
 	)
 })
 
+// joshuafolkken/kit#9442: a renamed top-level word a function parameter still spells.
+describe('prose_stale_read.references — a renamed name a parameter still declares', () => {
+	const BEFORE = 'const styles = 1\nfunction put(styles: number): void {}\n'
+	const AFTER = 'const StyleTable = 1\nfunction put(styles: number): void {}\n'
+
+	async function rename_with(comment: string): Promise<string> {
+		await write(KEPT, BEFORE)
+		await commit('top-level styles')
+		await write(KEPT, `${AFTER}${comment}\n`)
+
+		return prose_stale_scan.report(await found_references()).text
+	}
+
+	it(
+		'does not flag a comment naming the parameter in backticks',
+		async () => {
+			expect(await rename_with('// the style id of `styles`')).toBe('ok')
+		},
+		TIMEOUT_MS,
+	)
+
+	it(
+		'still flags a renamed name no declaration keeps',
+		async () => {
+			await write(KEPT, 'const gone_name = 1\n')
+			await commit('gone_name')
+			await write(KEPT, 'const fresh_name = 1\n// see `gone_name`\n')
+
+			expect(prose_stale_scan.report(await found_references()).text).toContain('gone_name')
+		},
+		TIMEOUT_MS,
+	)
+})
+
+// joshuafolkken/kit#9442: a parameter keeps a renamed word only in its own file.
+describe('prose_stale_read.references — a parameter of another changed file', () => {
+	it(
+		'still flags a doc outside the file that names a word the file keeps as a parameter',
+		async () => {
+			const kept = 'const styles = 1\nfunction put(styles: string): void {}\n'
+
+			await write(DOC_B, 'Read `styles`.\n')
+			await write(KEPT, kept)
+			await commit('styles with a parameter')
+			await write(KEPT, kept.replace('const styles', 'const StyleTable'))
+
+			expect(prose_stale_scan.report(await found_references()).text).toContain('styles')
+		},
+		TIMEOUT_MS,
+	)
+
+	it(
+		'does not keep a renamed name another file declares as a parameter',
+		async () => {
+			await write(KEPT, 'const styles = 1\n')
+			await write(CODE, 'function other(): void {}\n')
+			await commit('styles in two files')
+			await write(KEPT, 'const Table = 1\n// of `styles`\n')
+			await write(CODE, 'function other(styles: number): void {}\n')
+
+			expect(prose_stale_scan.report(await found_references()).text).toContain('styles')
+		},
+		TIMEOUT_MS,
+	)
+})
+
 // joshuafolkken/kit#6737: a test file's own names removed, with English and another scope's
 // parameter that spell them left in prose.
 describe('prose_stale_read.references — a test file’s local names', () => {

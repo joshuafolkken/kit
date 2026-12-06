@@ -5,6 +5,7 @@ import { git_grep_hits, type Hit } from '#scripts/git/git-grep-hits'
 import { git_spawn } from '#scripts/git/git-spawn'
 import { COMMAND_MAP } from '#scripts/josh/josh-command-map'
 import { test_pinned_logic, type Hunk } from '#scripts/test/test-pinned-logic'
+import { prose_stale_locals } from './prose-stale-locals'
 import { prose_stale_scan, type Reference, type Term, type Tree } from './prose-stale-scan'
 import { prose_stale_values } from './prose-stale-values'
 import { review_readers_scan } from './review-readers-scan'
@@ -71,21 +72,40 @@ async function whole_lines(root: string, hits: ReadonlyArray<Hit>): Promise<Arra
 	}))
 }
 
-async function reference_of(term: Term, root: string): Promise<Reference> {
+async function reference_of(term: Term, root: string, tree: Tree): Promise<Reference> {
 	const { target, flags } = prose_stale_scan.pattern(term)
 	const { hits, has_failed } = await git_grep_hits.search(target, flags, SEARCH_PATHS, root)
-	const read = prose_stale_scan.VALUE_KINDS.has(term.kind) ? await whole_lines(root, hits) : hits
+	const own = hits.filter((hit) => tree.locals?.get(hit.path)?.has(term.word) !== true)
+	const read = prose_stale_scan.VALUE_KINDS.has(term.kind) ? await whole_lines(root, own) : own
 
 	return { term, hits: read, has_failed }
 }
 
+async function sources_of(root: string, files: ReadonlyArray<string>): Promise<Array<string>> {
+	return await Promise.all(files.map(async (file) => await readFile(path.join(root, file), 'utf8')))
+}
+
 async function declared_in(root: string, files: ReadonlyArray<string>): Promise<Array<string>> {
-	const sources = await Promise.all(
-		files.map(async (file) => await readFile(path.join(root, file), 'utf8')),
-	)
+	const sources = await sources_of(root, files)
 
 	return sources.flatMap((source) =>
 		review_readers_scan.declarations(source).map(({ name }) => name),
+	)
+}
+
+// A parameter or local a file declares (joshuafolkken/kit#9442): a comment naming it is not stale
+// because a top-level word of the same spelling was renamed.
+async function locals_in(
+	root: string,
+	files: ReadonlyArray<string>,
+): Promise<Map<string, ReadonlySet<string>>> {
+	const sources = await sources_of(root, files)
+
+	return new Map(
+		files.map((file, index) => [
+			file,
+			new Set(prose_stale_locals.local_names(sources[index] ?? '')),
+		]),
 	)
 }
 
@@ -155,7 +175,11 @@ async function tree_of(root: string, hunks: ReadonlyArray<Hunk>): Promise<Tree> 
 	const elsewhere = await declared_elsewhere(root, hunks, deleted)
 	const flags = await live_flags(root, hunks)
 
-	return { surviving: new Set([...names, ...elsewhere, ...flags]), deleted: new Set(deleted) }
+	return {
+		surviving: new Set([...names, ...elsewhere, ...flags]),
+		deleted: new Set(deleted),
+		locals: await locals_in(root, present),
+	}
 }
 
 // `hunks` is the whole change: a declaration moved into another file of it is kept, not removed.
@@ -164,7 +188,7 @@ async function references(root: string, hunks: ReadonlyArray<Hunk>): Promise<Arr
 	const tree = await tree_of(root, hunks)
 	const terms = prose_stale_scan.stale_terms(hunks, registered, tree)
 
-	return await Promise.all(terms.map(async (term) => await reference_of(term, root)))
+	return await Promise.all(terms.map(async (term) => await reference_of(term, root, tree)))
 }
 
 const prose_stale_read = { read_hunks, references }
