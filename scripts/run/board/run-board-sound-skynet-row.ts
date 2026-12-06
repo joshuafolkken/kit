@@ -1,8 +1,9 @@
+import { run_board_sound_filter, type Band } from './run-board-sound-filter'
 import type { Cue } from './run-board-sound-score'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_skynet_film } from './run-board-sound-skynet-film'
 import { run_board_sound_trace, type Knot, type Partial } from './run-board-sound-trace'
-import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
+import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 // ROW — T2's bar scene, the biker analysed (video XPtVZ69lomk, 124.30-128.85 s, measured full-band;
@@ -16,27 +17,34 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
 const { TICK_MS } = run_board_theme_host_state
-const { BURST_BAND, TYPED_END } = run_board_sound_skynet_film
+const { TYPED_END } = run_board_sound_skynet_film
 const { family } = run_board_sound_trace
-const { at_level, band_hiss, rest, sample_at } = run_board_sound_voice
-const { tone } = run_board_sound_shape
+const { at_level, rest, sample_at } = run_board_sound_voice
+const { noise, tone } = run_board_sound_shape
+const { banded } = run_board_sound_filter
+const GRIT_SEED = 9006
 
-// The blip's pitch track, ms from its start: held, falling, held.
+// The blip, read frame by frame over the seven (each nearly the same): the first tone (`BLIP_PITCH`)
+// with partials at 2/3 and 2× of it, a second tone (`SECOND`) coming in under it, the first then
+// falling fast onto the second's pitch and held; and a gritty noise all through it (`BLIP_NOISE`) —
+// a two-part burst at the onset, the sharpest burst under the second tone's entry, a broad one at the
+// end, a hiss between — about as loud as the tones at its bursts.
 const BLIP_PITCH: ReadonlyArray<Knot> = [
 	[0, 4975],
 	[65, 4975],
-	[100, 4120],
-	[140, 4170],
+	[88, 4160],
+	[105, 4100],
+	[125, 4190],
+	[140, 4200],
 ]
 const BLIP: ReadonlyArray<Partial> = [
 	{
 		ratio: 1,
 		levels: [
 			[0, 0],
-			[2, 0.57],
-			[65, 0.5],
-			[75, 0.45],
-			[100, 0.67],
+			[2, 0.67],
+			[65, 0.62],
+			[75, 0.67],
 			[135, 0.6],
 			[145, 0],
 		],
@@ -45,37 +53,95 @@ const BLIP: ReadonlyArray<Partial> = [
 		ratio: 2 / 3,
 		levels: [
 			[0, 0],
-			[2, 0.34],
-			[62, 0.3],
-			[70, 0],
+			[2, 0.35],
+			[62, 0.32],
+			[68, 0],
+		],
+	},
+	{
+		ratio: 2,
+		levels: [
+			[0, 0],
+			[15, 0],
+			[20, 0.2],
+			[62, 0.2],
+			[68, 0],
 		],
 	},
 ]
-const HIT_AT_MS = 140
-// The blip's loudest sample against the tone's: its two first partials together.
-const BLIP_TOP = 0.91
+// The second tone, coming in under the first until the first falls onto it.
+const SECOND_PITCH: ReadonlyArray<Knot> = [[0, 4190]]
+const SECOND: ReadonlyArray<Partial> = [
+	{
+		ratio: 1,
+		levels: [
+			[0, 0],
+			[40, 0],
+			[46, 0.3],
+			[70, 0.3],
+			[88, 0],
+		],
+	},
+]
+// The noise's bands as read: the bursts flat over the band below, falling off either side; the hiss
+// between them highest in its narrower band; the last burst reaching lower. Each band is passed twice,
+// for the film's steeper sides.
+const BURST: Band = { low_hz: 4000, high_hz: 10_000 }
+const HISS: Band = { low_hz: 4000, high_hz: 6500 }
+const LAST_BURST: Band = { low_hz: 2000, high_hz: 6000 }
+const NOISE_ONSET = 11.2
+const NOISE_SHARP = 21.3
+const NOISE_LAST = 9.5
+const NOISE_HISS = 4.7
+
+// A noise `level` of the blip, `ms` long and dying by `decay_ms`, held twice to `band`.
+function grit(level: number, band: Band, ms: number, decay_ms: number): Segment {
+	const seed = GRIT_SEED + ms
+
+	return {
+		samples: () =>
+			banded(banded(noise(ms, decay_ms, seed), band), band).map((value) => value * level),
+	}
+}
+
+const BLIP_NOISE: Sound['layers'] = [
+	[grit(NOISE_ONSET, BURST, 6, 3)],
+	[rest(9), grit(NOISE_ONSET * 0.8, BURST, 9, 4)],
+	[rest(35), grit(NOISE_SHARP, BURST, 8, 2.5)],
+	[rest(130), grit(NOISE_LAST, LAST_BURST, 16, 20)],
+	[grit(NOISE_HISS, HISS, 128, 250)],
+]
+// The blip's loudest sample, its tones and noise together (the noise's sharpest burst), against its
+// first tone's held level.
+const BLIP_TOP = 2.885
 const BLIP_LAYERS: Sound['layers'] = [
 	[{ samples: () => family(BLIP_PITCH, BLIP) }],
-	[rest(HIT_AT_MS), at_level(0.6, band_hiss(BURST_BAND, 20, 10, 9006))],
+	[{ samples: () => family(SECOND_PITCH, SECOND) }],
+	...BLIP_NOISE,
 ]
-// The levels in the ROW, in the film's order — the MATCH the loudest, the tone under it, each blip
-// under the tone — with the MATCH at the ROW's loudness. The film's MATCH sounds about four times
-// the tone; that gap is narrowed so the tone and the blips stay clearly heard at the board's level:
-// the tone at under half the MATCH, the blips at their measured share of the tone.
+// The levels in the ROW, in the film's order — the MATCH the loudest, the tone under it — with the
+// blip's loudest sample (a noise burst) at the ROW's loudness, as loud as the MATCH's, and the tone
+// set from the blip as the film has them: the blip's first tone (its partials' scale, `BLIP`) a little
+// under the tone (`TONE_OVER_BLIP`). The MATCH then sounds about three times the tone, as near the
+// film's four as the ROW's loudness allows.
 const ROW_LOUD = 0.11
-const TONE_PEAK = 0.05
-// The ringing tone in the end sound at the MATCH's main partial's level: under the MATCH as a whole
-// and near the tone's level while the row typed.
-const RING_LEVEL = 1
-const BLIP_SOUND: Sound = { peak: TONE_PEAK * BLIP_TOP, layers: BLIP_LAYERS }
+const TONE_OVER_BLIP = 0.8
+const TONE_PEAK = (ROW_LOUD / BLIP_TOP) * TONE_OVER_BLIP
+// The ringing tone in the end sound, of the MATCH's main partial: on at the tone's level while the row
+// typed, as the film's tone runs on unchanged past the MATCH.
+const RING_LEVEL = 0.79
+const BLIP_SOUND: Sound = { peak: ROW_LOUD, layers: BLIP_LAYERS }
 // The tone: lower from the first blip, a short gap, then a little higher on to the cut.
 const START_TONE_MS = 1550
 const TONE_GAP_MS = 100
 // The ROW screen holds 24 ticks after the lane types (`run-board-theme-skynet.ts` → ROW_TAIL), as
 // the film's tone rings past the MATCH to the vision's cut.
 const RING_MS = 24 * TICK_MS
-const BLIP_EVERY_MS = 420
-const BLIPS = 7
+// Each blip's start, from the first: the film's, a little uneven, the last coming early.
+const BLIP_AT_MS: ReadonlyArray<number> = [419, 832, 1257, 1664, 2084, 2457]
+// The vision's tone's peak in this scene (its two lines together, `run-board-sound-skynet-hud.ts`):
+// far under the scan's tone, against its level beside the typing.
+const ROW_VISION = TONE_PEAK * 0.056 * 1.4
 
 function row_tone(ms: number): Samples {
 	const first = Math.min(ms, START_TONE_MS)
@@ -97,12 +163,9 @@ const ROW_END: Sound = {
 	],
 }
 
-// The blips after the first, at the film's spacing and count, while the row types.
+// The blips after the first, at the film's times and count, while the row types.
 function row_beats(): Array<Cue> {
-	return Array.from({ length: BLIPS - 1 }, (_, index) => ({
-		at_ms: (index + 1) * BLIP_EVERY_MS,
-		sound: BLIP_SOUND,
-	}))
+	return BLIP_AT_MS.map((at_ms) => ({ at_ms, sound: BLIP_SOUND }))
 }
 
 const ROW_DURING = { peak: TONE_PEAK, from_gain: 1, own: row_tone }
@@ -113,6 +176,7 @@ const run_board_sound_skynet_row = {
 	ROW_DURING,
 	ROW_END,
 	ROW_START,
+	ROW_VISION,
 	row_beats,
 }
 
