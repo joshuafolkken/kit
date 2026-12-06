@@ -16,7 +16,13 @@ const { tones_of } = run_board_sound_flux_body
 const PULSE_EDGE_MS = 4
 const PULSE_MS = 25
 
-function pulses(starts: ReadonlyArray<number>, level: number): Array<Knot> {
+// The user's by-ear direction (2026-12-07), above the measured value: the pi-ko and the beeps 3 dB
+// louder than the clip has them over the roar, so they carry.
+const HEARD_GAIN = 10 ** (3 / 20)
+
+function pulses(starts: ReadonlyArray<number>, measured: number): Array<Knot> {
+	const level = measured * HEARD_GAIN
+
 	return starts.flatMap((at): Array<Knot> => [
 		[at, 0],
 		[at + PULSE_EDGE_MS, level],
@@ -25,7 +31,7 @@ function pulses(starts: ReadonlyArray<number>, level: number): Array<Knot> {
 	])
 }
 
-// The beeps' level: the clip's pulses over the roar.
+// The beeps' level as measured: the clip's pulses over the roar.
 const BEEP_LEVEL = 0.05
 // Three runs of four pulses, at the clip's onsets.
 const RUN_STARTS = [4175, 4508, 4838]

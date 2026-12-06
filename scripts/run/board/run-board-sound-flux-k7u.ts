@@ -205,8 +205,6 @@ const ROAR: BandTrack = {
 		[8900, TRIM_ENGINE],
 		[ZAP_MS, 1],
 	],
-	// The clip's top: nothing over its cut-off.
-	top_hz: 14_000,
 }
 
 // The spin-up whine, the first sound: a harmonic family (lines up to 6.5 kHz) whose fundamental
