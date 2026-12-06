@@ -211,7 +211,9 @@ function next_tick_ms(run: ThemeRun, now_ms: number): number {
 function lasts_of(run: ThemeRun): Lasts {
 	const module = run.built?.module
 
-	return module === undefined ? NO_LASTS : { ...module.lasts, letter_ms: module.letter_ms }
+	return module === undefined
+		? NO_LASTS
+		: { ...module.lasts, letter_ms: module.letter_ms, peak_ticks: module.peak_ticks }
 }
 
 // The timeline drawn at `time` ticks: demo mode's keys', else the board's events'.

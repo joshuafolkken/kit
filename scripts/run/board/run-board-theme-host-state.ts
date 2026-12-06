@@ -1,9 +1,9 @@
 import type {
 	Channel,
 	ChannelName,
-	LetterPaces,
 	Span,
 	ThemeLayout,
+	ThemeOwn,
 	ThemeState,
 	ThemeTimeline,
 	TimelineMessage,
@@ -186,19 +186,21 @@ function typed_ticks(
 	return sum
 }
 
-function held(messages: Array<TimelineMessage>): Array<TimelineMessage> {
-	return messages.map((message) => ({ ...message, ticks: PEAK_TICKS }))
+// The NOTICE's messages built for `peak` ticks, the theme's own or the host's.
+function held(messages: Array<TimelineMessage>, peak = PEAK_TICKS): Array<TimelineMessage> {
+	return messages.map((message) => ({ ...message, ticks: peak }))
 }
 
-// The ticks the timeline's places have spent typing by `tick`, each at its pace in `paces`; the
-// NOTICE's fixed build counts its ticks whatever its letters' pace.
+// The ticks the timeline's places have spent typing by `tick`, each at the theme's pace (`own`); the
+// NOTICE's fixed build counts its ticks to the theme's peak whatever its letters' pace.
 function ticks_of(
 	layout: ThemeLayout,
 	timeline: ThemeTimeline,
 	tick: number,
-	paces: LetterPaces = {},
+	own: ThemeOwn = {},
 ): number {
-	const notice = typed_ticks(held(timeline.notice), layout.notice, tick)
+	const notice = typed_ticks(held(timeline.notice, own.peak_ticks), layout.notice, tick)
+	const paces = own.letter_ms ?? {}
 
 	return (
 		notice +
@@ -240,16 +242,19 @@ function summary_of(all: Array<Channel>, is_busy: boolean): Summary {
 
 type Places = Pick<ThemeState, 'notice' | 'notice_text' | 'progress' | 'row'>
 
-// The places typed `time` ticks into the timeline, each at its pace in `paces`. `notice` times the
-// NOTICE's effect (a fixed length, a tick a step); `notice_text` is the notice's text as it types.
+// The places typed `time` ticks into the timeline, each at the theme's pace (`own`). `notice` times
+// the NOTICE's effect (to the theme's peak, a tick a step); `notice_text` is its text as it types.
 function places_of(
 	layout: ThemeLayout,
 	timeline: ThemeTimeline,
 	time: number,
-	paces: LetterPaces,
+	own: ThemeOwn,
 ): Places {
+	const paces = own.letter_ms ?? {}
+	const notice = held(timeline.notice, own.peak_ticks)
+
 	return {
-		notice: channel('notice', held(timeline.notice), { span: layout.notice, time }),
+		notice: channel('notice', notice, { span: layout.notice, time }),
 		notice_text: channel('notice', timeline.notice, {
 			span: layout.notice,
 			time,
@@ -265,18 +270,18 @@ function places_of(
 }
 
 // Everything an effect reads `time` ticks into the timeline (the tick and the share of it gone by; a
-// whole tick where the run's smoothness is off), its places typing at `paces`.
+// whole tick where the run's smoothness is off), its places timed by the theme's pace and peak.
 function state_of(
 	layout: ThemeLayout,
 	timeline: ThemeTimeline,
 	time: number,
-	paces: LetterPaces = {},
+	own: ThemeOwn = {},
 ): ThemeState {
 	const tick = Math.floor(time)
-	const places = places_of(layout, timeline, time, paces)
+	const places = places_of(layout, timeline, time, own)
 	const all = [places.notice, places.progress, places.row]
 	const is_busy = all.some((each) => each.is_typing)
-	const event = { ...timeline, total: ticks_of(layout, timeline, FAR, paces) }
+	const event = { ...timeline, total: ticks_of(layout, timeline, FAR, own) }
 
 	return {
 		tick,
@@ -285,7 +290,7 @@ function state_of(
 		...places,
 		all,
 		busy: is_busy,
-		busy_ticks: ticks_of(layout, timeline, tick, paces),
+		busy_ticks: ticks_of(layout, timeline, tick, own),
 		...summary_of(all, is_busy),
 	}
 }

@@ -50,8 +50,14 @@ interface BoardEvent {
 }
 
 // A theme's whole length in ticks of an event's effect from its start (`ThemeModule.lasts`), in place
-// of the host's own, and the pace its events type at (`ThemeModule.letter_ms`), which times the host's.
-type Lasts = Readonly<Partial<Record<EventKey, number>> & { letter_ms?: LetterPaces | undefined }>
+// of the host's own, the pace its events type at (`ThemeModule.letter_ms`) and its NOTICE's peak
+// (`ThemeModule.peak_ticks`), which time the host's.
+type Lasts = Readonly<
+	Partial<Record<EventKey, number>> & {
+		letter_ms?: LetterPaces | undefined
+		peak_ticks?: number | undefined
+	}
+>
 
 function tick_of(ms: number, origin_ms: number): number {
 	return Math.floor((ms - origin_ms) / TICK_MS)
@@ -111,7 +117,7 @@ function end_of(event: BoardEvent, lasts: Lasts): number {
 	const letters = code_points(event.text).length
 	const own =
 		event.name === 'notice'
-			? PEAK_TICKS + NOTICE_END
+			? (lasts.peak_ticks ?? PEAK_TICKS) + NOTICE_END
 			: typing_ticks(letters, lasts.letter_ms?.[event.name])
 
 	return event.start + (lasts[EVENT_KEY[event.name]] ?? own)

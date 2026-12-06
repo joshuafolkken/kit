@@ -1,5 +1,7 @@
+import { run_board_sound_flux_k7u } from './run-board-sound-flux-k7u'
 import type { FluxJump } from './run-board-theme-flux-capacitor'
 import { run_board_theme_flux_gauge, type GaugeLook } from './run-board-theme-flux-gauge'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { Channel, ThemeState } from './run-board-theme-host-types'
 
 // The BTTF theme's motion (joshuafolkken/kit#8917, run-board-jump.ts): the speed and the gauge's range
@@ -7,11 +9,18 @@ import type { Channel, ThemeState } from './run-board-theme-host-types'
 // and its thaw. Ported from the confirmed theme demo's `fixed-v21-theme-bttf.mjs`.
 
 const { range_of } = run_board_theme_flux_gauge
+const { BANG_MS, JUMP_MS, ZAP_MS } = run_board_sound_flux_k7u
+const { TICK_MS } = run_board_theme_host_state
 
 const TOP_SPEED = 88
-const LEAD_TICKS = 15
+// The NOTICE's whole run-up as the pass's sound has it (`ThemeModule.peak_ticks`): the speed reaches 88
+// on the jump at the sound's own moment.
+const JUMP_TICKS = Math.round(JUMP_MS / TICK_MS)
+// The arcs crackle from the pass's zap to the jump.
+const LEAD_TICKS = Math.round((JUMP_MS - ZAP_MS) / TICK_MS)
 const LEAD_SHARE = 3
-const WASH_TICKS = 13
+// The flash washes the screen through the jump's three bangs.
+const WASH_TICKS = Math.ceil(((BANG_MS.at(-1) ?? JUMP_MS) - JUMP_MS) / TICK_MS)
 const THAW_TICKS = 45
 const ORANGE_TICKS = 2
 const STAGE_SECOND = 0.22
@@ -79,7 +88,8 @@ function jump_speed(t: number, letters: number, cruise: number): number | undefi
 		return TOP_SPEED + (cruise - TOP_SPEED) * Math.min(1, (t - WASH_TICKS) / THAW_TICKS)
 	}
 
-	const share = Math.min(1, (t + letters) / run_of(letters))
+	// The whole run-up: 88 on the jump, as the pass's engine reaches it.
+	const share = Math.min(1, (t + letters) / letters)
 
 	return t < 0 ? cruise + (TOP_SPEED - cruise) * share ** CLIMB_POWER : TOP_SPEED
 }
@@ -217,6 +227,7 @@ function motion_of(state: MotionState): Motion {
 }
 
 const run_board_theme_flux_motion = {
+	JUMP_TICKS,
 	LEAD_TICKS,
 	PROGRESS_FALL,
 	ROW_FALL,

@@ -35,18 +35,14 @@ const { door_close, door_open, drive, engine_off, engine_on, frozen, re_entry } 
 	run_board_sound_flux_car
 const { departure, k7_build, k7_jump, rise } = run_board_sound_flux_travel
 const { ended } = run_board_sound_flux_track
-const { TICK_MS, PEAK_TICKS, TRACE_END } = run_board_theme_host_state
-const { THAW_TICKS, WASH_TICKS } = run_board_theme_flux_motion
+const { TICK_MS } = run_board_theme_host_state
+const { JUMP_TICKS, THAW_TICKS } = run_board_theme_flux_motion
 const { ARRIVE_AT, ARRIVE_FLASHES, ARRIVE_THAW, DEPART_RUN, THAW_AT } = run_board_theme_flux_parts
 const { REPEAT_EVERY } = run_board_theme_flux_context
 const { ROW_FLASHES } = run_board_theme_flux_lines
 
 const SILENT: Sound = { peak: 0, layers: [] }
 const QUIET: Bed = { peak: 0, from_gain: 1 }
-const PEAK_MS = PEAK_TICKS * TICK_MS
-// The host closes a NOTICE as its trace ends; the vents hiss on to it.
-const CLOSE_AT_MS = (PEAK_TICKS + TRACE_END) * TICK_MS
-const THAW_FROM_MS = PEAK_MS + WASH_TICKS * TICK_MS
 const NOTICE_PEAK = 0.22
 const ROW_PEAK = 0.11
 const ROW_CRACK_PEAK = 0.06
@@ -71,16 +67,6 @@ function progress_beeps(letters: number): Array<Cue> {
 	const beep = diode_beep(PROGRESS_BEEP_PEAK)
 
 	return beep_starts(Math.max(1, letters) * TICK_MS).map((at_ms) => ({ at_ms, sound: beep }))
-}
-
-// The NOTICE's thaw: the frozen car's vents from the wash's end to the close.
-function notice_cues(): Array<Cue> {
-	return [
-		{
-			at_ms: THAW_FROM_MS,
-			sound: frozen(CLOSE_AT_MS - THAW_FROM_MS, NOTICE_PEAK * 0.26),
-		},
-	]
 }
 
 // A ROW's cracks: one on each flash of its triple flash, at the flash's level, the burst coming back
@@ -139,16 +125,18 @@ function ending_cues(): Array<Cue> {
 
 const FLUX: Palette = {
 	name: 'flux',
+	// The first pass whole: its run-up from the whine's first sound to the jump, the jump on the
+	// picture's peak, the trails and the tail. No call (the whine is the first sound) and no vents (the
+	// tail sounds on under the thaw).
 	notice: {
-		// The time circuits switching on as the NOTICE starts, as Doc's do before he keys in a date.
-		call: switch_on(0.16),
+		peak_ticks: JUMP_TICKS,
+		call: SILENT,
 		// Nothing held under it: the run-up builds to the peak, the jump's own trails follow it.
 		bed: QUIET,
 		build: { peak: NOTICE_PEAK * (0.473 / 0.822), from_gain: 1, own: k7_build },
 		peak: k7_jump(NOTICE_PEAK),
-		// The stopwatches' alarm as the NOTICE closes: the trip timed out.
+		// The stopwatches' alarm as the NOTICE closes, past the pass's tail: the trip timed out.
 		close: STOPWATCH,
-		cues: notice_cues(),
 	},
 	// A PROGRESS: the diode beep under its typing, the whole confirm set as its letters finish (the
 	// beep was its end before; the main line's choice, the user may reverse).

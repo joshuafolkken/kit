@@ -23,7 +23,8 @@ import type { Grid, ThemeApi, ThemeModule, ThemeState } from './run-board-theme-
 // PROGRESS: the line types in the body grey; the speed climbs a little and falls back.
 // ROW: the new lane arrives cold — the row strip flashes, sparks crackle ahead of the cursor, the
 // typed letters thaw from ice white, a short fire trail burns off its tail; the figure pulses faster.
-// NOTICE: the JUMP — the speed climbs to 88, the figure quickens, bolts crawl over the screen, the
+// NOTICE: the JUMP, on the first pass's own time line from its first sound (`JUMP_TICKS`) — the speed
+// climbs to 88, the figure quickens, bolts crawl over the screen, the
 // time circuits and the speed take the area in large digits; at the peak the screen washes blue-white
 // to white, fire trails burn along the two gaps, the clocks roll and the board thaws back from ice.
 
@@ -37,7 +38,7 @@ const { idle_touches, is_rule_moving, shimmer_next, under_event_touches } =
 	run_board_theme_flux_idle
 const { draw_jump, is_jump_moving } = run_board_theme_flux_jump
 const { arrive_line, draw_progress, draw_row, is_lines_moving } = run_board_theme_flux_lines
-const { motion_of } = run_board_theme_flux_motion
+const { JUMP_TICKS, motion_of } = run_board_theme_flux_motion
 const { ending_of, opening_of } = run_board_theme_flux_parts
 const { notice_trace } = run_board_theme_host_flash
 
@@ -90,6 +91,7 @@ function theme(api: ThemeApi): ThemeModule {
 	return {
 		name: 'BTTF',
 		colons: true,
+		peak_ticks: JUMP_TICKS,
 		opening: opening_of(context),
 		ending: ending_of(context),
 		notes: NOTES,

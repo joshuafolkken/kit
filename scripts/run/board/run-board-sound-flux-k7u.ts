@@ -16,6 +16,10 @@ const { bangs, track_samples } = run_board_sound_flux_track
 
 // The jump: the first bang's low thump, 12.46 s of the upload.
 const JUMP_MS = 11_260
+// The zap, 10.34 s of the upload: the arcs crackle from it to the jump.
+const ZAP_MS = 9140
+// The jump's three bangs, evenly apart, the second the sharpest.
+const BANG_MS = [11_380, 11_800, 12_220]
 
 // The noise, per band, a level each step (the partials below left out up to the jump).
 const ROAR: BandTrack = {
@@ -279,10 +283,9 @@ const K7U_LAYERS: ReadonlyArray<ReadonlyArray<Segment>> = [
 	[WHINE],
 	[ENGINE],
 	[BEEPS],
-	// The jump's three bangs, evenly apart, the second the sharpest.
-	[{ samples: () => bangs([11_380, 11_800, 12_220], 0.3, 120) }],
+	[{ samples: () => bangs(BANG_MS, 0.3, 120) }],
 ]
 
-const run_board_sound_flux_k7u = { JUMP_MS, K7U_LAYERS }
+const run_board_sound_flux_k7u = { BANG_MS, JUMP_MS, K7U_LAYERS, ZAP_MS }
 
 export { run_board_sound_flux_k7u }

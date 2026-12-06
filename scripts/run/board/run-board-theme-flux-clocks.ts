@@ -1,5 +1,6 @@
 import type { Face, FluxContext, Moment } from './run-board-theme-flux-context'
 import { run_board_theme_flux_data, type Rgb } from './run-board-theme-flux-data'
+import { run_board_theme_flux_motion } from './run-board-theme-flux-motion'
 import { run_board_theme_flux_paint } from './run-board-theme-flux-paint'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_hash } from './run-board-theme-host-hash'
@@ -15,8 +16,10 @@ const { paint, scaled } = run_board_theme_flux_paint
 const { BOLD, put } = run_board_theme_host_grid
 const { hash } = run_board_theme_host_hash
 const { NOTICE_END, active } = run_board_theme_host_state
+const { WASH_TICKS } = run_board_theme_flux_motion
 
-const ROLL_AT = 12
+// The clocks roll from the wash's last tick, the flash's wash lying over them till then.
+const ROLL_AT = WASH_TICKS - 1
 const ROLL_LEAD = 6
 const ROLL_ROW_LAG = 4
 const ROLL_PACE = 2
