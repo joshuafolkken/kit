@@ -69,8 +69,8 @@ already had the subject investigated; you build the requested change.
   queue. Other producers may work the same `wip/<name>` at once on files disjoint from yours.
 - Checkpoint your own work branch, nothing else (`prompts/collaboration-workflow/no-filing.md` →
   "work-branches"):
-  - At the start, when the brief names `wip/<name>`: `git merge --ff-only wip/<name>`, then
-    `git merge main`; resolve a conflict yourself and report it.
+  - At the start, when the brief names `wip/<name>`: `git merge wip/<name>` (the worktree starts
+    at the current `main` tip, so this takes `main` in too); resolve a conflict yourself and report it.
   - When each request is finished, or before you stop (context too long, an edit refused):
     `pnpm josh git:checkpoint <name> "<what>"` — it stages, commits `WIP checkpoint: <what>` and
     moves `wip/<name>` forward to it; a raw `git add` / `git commit` is refused. On a clean tree you

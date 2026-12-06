@@ -1,0 +1,91 @@
+import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
+import { run_board_sound_voice } from './run-board-sound-voice'
+
+// A partial traced through breakpoints, as a film sound's partial is read on its spectrogram: a pitch
+// track and a level track, each a few knots — the pitch moving by even ratios between two knots, the
+// level by even steps. A family of partials shares one pitch track, each at its `ratio` of it (a
+// harmonic, a slightly lower double), or mirrored below `mirror_hz` (an image the original carries above
+// its band). Sines; computed, never recorded.
+
+type Knot = readonly [ms: number, value: number]
+
+// A partial on a pitch track: its share of the track's pitch, its level knots (the partial lasts to
+// the last), and the pitch it is mirrored below where given.
+interface Partial {
+	ratio: number
+	levels: ReadonlyArray<Knot>
+	mirror_hz?: number
+}
+
+const { SAMPLE_RATE, silence, silence_of } = run_board_sound_shape
+const MS_PER_SECOND = 1000
+const RADIANS_PER_CYCLE = Math.PI + Math.PI
+const NO_KNOT: Knot = [0, 0]
+// The knots a stretch lies between: the one at or before a moment and the next.
+const PAIR = 2
+
+// The knots on either side of `ms`, clamped to the first and the last.
+function around(knots: ReadonlyArray<Knot>, ms: number): [Knot, Knot] {
+	const last_at_or_before = knots.findLastIndex((knot) => knot[0] <= ms)
+	const index = Math.max(0, Math.min(last_at_or_before, knots.length - PAIR))
+	const from = knots[index] ?? NO_KNOT
+
+	return [from, knots[index + 1] ?? from]
+}
+
+// How far `ms` lies from `from` to `to`, 0 to 1.
+function share_of(from: Knot, to: Knot, ms: number): number {
+	const span = to[0] - from[0]
+
+	return span <= 0 ? 0 : Math.min(1, Math.max(0, (ms - from[0]) / span))
+}
+
+// The level at `ms`, moving by even steps between knots.
+function level_at(knots: ReadonlyArray<Knot>, ms: number): number {
+	const [from, to] = around(knots, ms)
+
+	return from[1] + (to[1] - from[1]) * share_of(from, to, ms)
+}
+
+// The pitch at `ms`, moving by even ratios between knots.
+function pitch_at(knots: ReadonlyArray<Knot>, ms: number): number {
+	const [from, to] = around(knots, ms)
+
+	return from[1] * (to[1] / from[1]) ** share_of(from, to, ms)
+}
+
+function partial_hz(pitch: ReadonlyArray<Knot>, partial: Partial, ms: number): number {
+	const hz = pitch_at(pitch, ms) * partial.ratio
+
+	return partial.mirror_hz === undefined ? hz : partial.mirror_hz - hz
+}
+
+// One partial's samples, its phase running on so its glide never jumps.
+function traced(pitch: ReadonlyArray<Knot>, partial: Partial): Samples {
+	const out = silence(partial.levels.at(-1)?.[0] ?? 0)
+	let phase = 0
+
+	for (let index = 0; index < out.length; index += 1) {
+		const ms = (index * MS_PER_SECOND) / SAMPLE_RATE
+
+		phase = (phase + partial_hz(pitch, partial, ms) / SAMPLE_RATE) % 1
+		out[index] = Math.sin(RADIANS_PER_CYCLE * phase) * level_at(partial.levels, ms)
+	}
+
+	return out
+}
+
+// A family of partials on one pitch track, summed.
+function family(pitch: ReadonlyArray<Knot>, partials: ReadonlyArray<Partial>): Samples {
+	const parts = partials.map((partial) => traced(pitch, partial))
+	const out = silence_of(Math.max(0, ...parts.map((part) => part.length)))
+
+	for (const part of parts) run_board_sound_voice.add_into(out, part, 0)
+
+	return out
+}
+
+const run_board_sound_trace = { family, level_at, traced }
+
+export { run_board_sound_trace }
+export type { Knot, Partial }

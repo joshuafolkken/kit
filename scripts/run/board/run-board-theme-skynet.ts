@@ -4,8 +4,10 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { ThemeApi, ThemeModule, ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_skynet_acquire } from './run-board-theme-skynet-acquire'
 import { run_board_theme_skynet_data, type SkynetDraw } from './run-board-theme-skynet-data'
+import { run_board_theme_skynet_ending } from './run-board-theme-skynet-ending'
 import { run_board_theme_skynet_hud } from './run-board-theme-skynet-hud'
 import { run_board_theme_skynet_listing } from './run-board-theme-skynet-listing'
+import { run_board_theme_skynet_reroute } from './run-board-theme-skynet-reroute'
 import { run_board_theme_skynet_threat } from './run-board-theme-skynet-threat'
 import { run_board_theme_skynet_vignette } from './run-board-theme-skynet-vignette'
 import { run_board_theme_skynet_vision } from './run-board-theme-skynet-vision'
@@ -22,10 +24,12 @@ const { notice_trace, peak_flash, start_flash } = run_board_theme_host_flash
 const { put_level } = run_board_theme_host_grid
 const { LINGER, NOTICE_END, TRACE_ON, active } = run_board_theme_host_state
 const { acquisition } = run_board_theme_skynet_acquire
+const { skynet_ending } = run_board_theme_skynet_ending
 const { INKS, WHITE_RGB, theme_colors, theme_notes } = run_board_theme_skynet_data
 const { idle_reticle, is_engaged, panel_hud, panel_listing, reticle_lane, target } =
 	run_board_theme_skynet_hud
 const { is_racing_on } = run_board_theme_skynet_listing
+const { skynet_reroute } = run_board_theme_skynet_reroute
 const { after_next, threat_header, threat_screen } = run_board_theme_skynet_threat
 const { crosshair } = run_board_theme_skynet_vision
 const { vignettes } = run_board_theme_skynet_vignette
@@ -91,7 +95,7 @@ function terminator(draw: SkynetDraw): void {
 	peak_flash(grid, s, INKS.FLASH)
 }
 
-// The machine's vision prints everything in capitals; the picture tube switches it on and off.
+// The machine's vision prints everything in capitals; it reboots to open and shuts down to end.
 function theme(api: ThemeApi): ThemeModule {
 	return {
 		name: 'TERMINATOR',
@@ -101,8 +105,9 @@ function theme(api: ThemeApi): ThemeModule {
 		notes: theme_notes,
 		colors: theme_colors,
 		background: vignettes(api.layout),
-		opening: api.tube_on,
-		ending: api.tube_off,
+		// The film's reboot, its panel a circuit board; its shutdown, each on the film's own time table.
+		opening: skynet_reroute(api.layout),
+		ending: skynet_ending(api.layout),
 		draw: (grid, state, tick) => {
 			terminator({ api, grid, s: state, tick })
 		},

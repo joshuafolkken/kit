@@ -80,7 +80,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// for the session's rules went back to their wording: the user authorised raising the skill's
 	// ceilings rather than trimming (2026-11-29, as relayed to the producing agent).
 	{ path: '.claude/skills/board-theme/theme-rules.md', bytes: 12_288 },
-	{ path: '.claude/skills/board-theme/theme-sound.md', bytes: 8192 },
+	// Crossed the 8192 block with the scene rules' precedence over the per-event shape (2026-12-06).
+	{ path: '.claude/skills/board-theme/theme-sound.md', bytes: 12_288 },
 	{ path: '.claude/skills/board-theme/theme-split.md', bytes: 4096 },
 	// Building a theme from a gameplay video (joshuafolkken/kit#9096).
 	{ path: '.claude/skills/board-theme/theme-video.md', bytes: 8192 },
@@ -191,9 +192,12 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: 'prompts/collaboration-workflow/proposal-request.md', bytes: 4096 },
 	// The no-filing progress report's format moved here from the hook's progress rule, which now points
 	// at it; the document sat at its ceiling, so raised one block (residency.md → "at-ceiling").
-	{ path: 'prompts/collaboration-workflow/report-format.md', bytes: 16_384 },
+	// The progress report's A and D tables joined the A rows' checking material (2026-12-06), raised
+	// one block (residency.md → "at-ceiling").
+	{ path: 'prompts/collaboration-workflow/report-format.md', bytes: 20_480 },
 	{ path: 'prompts/collaboration-workflow/residency.md', bytes: 8192 },
-	{ path: 'prompts/collaboration-workflow/rule-delivery.md', bytes: 4096 },
+	// The trigger-plus-pointer line the rule-body refusal names (2026-12-06), raised one block.
+	{ path: 'prompts/collaboration-workflow/rule-delivery.md', bytes: 8192 },
 	{ path: 'prompts/collaboration-workflow/shell-body.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/turn-batching.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/upstream-interrupt.md', bytes: 8192 },

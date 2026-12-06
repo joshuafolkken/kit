@@ -9,8 +9,8 @@ import { run_board_sound_palettes_extra } from './run-board-sound-palettes-extra
 import { run_board_sound_palettes_film } from './run-board-sound-palettes-film'
 import { run_board_sound_palettes_more } from './run-board-sound-palettes-more'
 import { run_board_sound_palettes_rk800 } from './run-board-sound-palettes-rk800'
+import { run_board_sound_palettes_skynet } from './run-board-sound-palettes-skynet'
 import { run_board_sound_score, type Palette, type Score } from './run-board-sound-score'
-import { run_board_sound_skynet } from './run-board-sound-skynet'
 import { run_board_sound_typing } from './run-board-sound-typing'
 import { run_board_theme_flux_data } from './run-board-theme-flux-data'
 import { run_board_theme_ghost_data } from './run-board-theme-ghost-data'
@@ -89,7 +89,8 @@ function no_sound(): undefined {
 	// A theme with no typed-end sound writes no WAV.
 }
 
-const { CODEC, MAGI, NIXIE, SKYNET } = run_board_sound_palettes_more
+const { CODEC, MAGI, NIXIE } = run_board_sound_palettes_more
+const { SKYNET, SKYNET_VOICES } = run_board_sound_palettes_skynet
 const { FLUX, TRACE, WOPR } = run_board_sound_palettes_film
 const { RK800, RK800_VOICES } = run_board_sound_palettes_rk800
 const { GHOST, GHOST_VOICES, ISAC, ISAC_VOICES } = run_board_sound_palettes_extra
@@ -153,7 +154,7 @@ const THEME_DEFS = {
 	},
 	codec: { name: 'josh-codec', ...voiced(run_board_sound_codec, CODEC) },
 	nixie: { name: 'josh-nixie', ...voiced(run_board_sound_nixie, NIXIE) },
-	skynet: { name: 'josh-skynet', ...voiced(run_board_sound_skynet, SKYNET) },
+	skynet: { name: 'josh-skynet', ...voiced(SKYNET_VOICES, SKYNET) },
 	// joshuafolkken/kit#8917: magi's opening types its own title, so its sound counts that title's letters.
 	magi: {
 		name: 'josh-magi',

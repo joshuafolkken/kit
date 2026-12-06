@@ -6,11 +6,10 @@ import { run_board_sound_typing } from './run-board-sound-typing'
 import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 
-// joshuafolkken/kit#8917: the other boards' palettes — codec, nixie, skynet and magi — and magi's own
-// typing and typed end. No WAV is written and no sound plays: the writer is stubbed.
+// joshuafolkken/kit#8917: the other boards' palettes — codec, nixie and magi — and magi's own typing
+// and typed end. No WAV is written and no sound plays: the writer is stubbed.
 
-const { CODEC, MAGI, NIXIE, SKYNET, magi_typed_wav, magi_typing_wav } =
-	run_board_sound_palettes_more
+const { CODEC, MAGI, NIXIE, magi_typed_wav, magi_typing_wav } = run_board_sound_palettes_more
 const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
 const MS_PER_SECOND = 1000
 const LETTER_MS = 50
@@ -48,15 +47,10 @@ afterEach(() => {
 
 describe('run_board_sound_palettes_more palettes', () => {
 	it('names each palette after its theme', () => {
-		expect([CODEC, NIXIE, SKYNET, MAGI].map(({ name }) => name)).toStrictEqual([
-			'codec',
-			'nixie',
-			'skynet',
-			'magi',
-		])
+		expect([CODEC, NIXIE, MAGI].map(({ name }) => name)).toStrictEqual(['codec', 'nixie', 'magi'])
 	})
 
-	it.each([CODEC, NIXIE, SKYNET, MAGI])(
+	it.each([CODEC, NIXIE, MAGI])(
 		'lays the $name NOTICE and ROW no longer than they show',
 		(palette) => {
 			const tracks = written()

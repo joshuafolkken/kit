@@ -39,6 +39,8 @@ function area_rows_at(rows: ReadonlyArray<number>, area_top: number): Array<numb
 	return rows.map((y) => y - DEMO_AREA_TOP + area_top)
 }
 
+// The 1984 film's listing (CZlEiD6Nmnc 17.5-24 s, read from a sheet): the demo's twelve and
+// `LDY DEY BPL EOR`.
 const MNEMONICS = [
 	'LDA',
 	'STA',
@@ -52,17 +54,27 @@ const MNEMONICS = [
 	'ORA',
 	'BEQ',
 	'ADC',
+	'LDY',
+	'DEY',
+	'BPL',
+	'EOR',
 ]
-const DATA_LABELS = ['RNG', 'AZM', 'ELV', 'VEL', 'TMP']
-const MODES = ['SCAN MODE', 'ACQUIRING', 'TRACKING', 'LOCKING ON']
+// The film's four-letter labels from its data table (XPtVZ69lomk 68-70 s: "798 RNGE 29687",
+// "600 TSPD 23022", "287 HPWR 12048", "690 SIZE 38022", "105 CODE 20673").
+const DATA_LABELS = ['RNGE', 'TSPD', 'HPWR', 'SIZE', 'CODE']
+// The analysis modes, each the film's own word: SCAN MODE (XPtVZ69lomk 68 s), ASSESSING ("ASSESSING
+// PROBABILITY", 77 s), TRACKING ("TRACKING MODE", 80 s), MATCH MODE ("MATCH MODE 5498", bhL8WlDHKaY
+// 20.3 s).
+const MODES = ['SCAN MODE', 'ASSESSING', 'TRACKING', 'MATCH MODE']
+// Not busy, the analysis reads the film's "ASSESSMENT COMPLETE" (XPtVZ69lomk 128 s).
+const MODE_DONE = 'COMPLETE'
+// The ROW's blinking confirmation, the film's "IDENT POSITIVE" (bhL8WlDHKaY 21.5 s), 14 wide as its
+// slot.
+const IDENT = 'IDENT POSITIVE'
 const DOTS = ['· · ·', ' · · ', '  ·  ']
-const RESPONSES = [
-	'RETRY THE GATE',
-	'MERGE NOW',
-	'PARK THE LANE',
-	'ASK THE HUMAN',
-	'REVERT AND REFILE',
-]
+// The film's response list (zqNUtAar0s4 36-38 s) without its two profane lines, the board's
+// `ASK THE HUMAN` kept fifth.
+const RESPONSES = ['YES/NO', 'OR WHAT?', 'GO AWAY', 'PLEASE COME BACK LATER', 'ASK THE HUMAN']
 // The response cursor walks down the list and back up, then settles on the second line.
 const CURSOR_PATH = [...run_of({ from: 0, count: 5 }), ...run_of({ from: 3, count: 3, step: -1 })]
 const HEX_DIGITS = '0123456789ABCDEF'
@@ -182,11 +194,13 @@ const run_board_theme_skynet_data = {
 	DATA_LABELS,
 	DOTS,
 	HEX_DIGITS,
+	IDENT,
 	INKS,
 	LINE,
 	LISTING,
 	MNEMONICS,
 	MODES,
+	MODE_DONE,
 	RESPONSES,
 	SIGHT_CORES,
 	theme_colors,

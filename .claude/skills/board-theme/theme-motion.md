@@ -90,6 +90,8 @@ pace (the user's rules, 2026-12-05). Simplicity first: `CLAUDE.md` → "Communic
   current look; the current look stays the default until the user chooses.
 - Typing: a letter every 50 ms by default. The pace is a setting a theme, an event or an action may
   change, not a fixed rule; letters that fall in one tick appear one at a time across it.
+- An effect reproducing a scene → its letters and motion at the original's own moments, between
+  ticks where they fall there, not the board's pace ([finishing](theme-finish.md) → "Reading").
 - Setting or typing at a pace → `ThemeModule.letter_ms`, `letters_at`, `typing_ticks`
   (`run-board-theme-host-state.ts`).
 

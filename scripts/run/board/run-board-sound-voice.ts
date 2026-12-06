@@ -1,5 +1,6 @@
 import { run_board_sound_beat } from './run-board-sound-beat'
 import { run_board_sound_click } from './run-board-sound-click'
+import { run_board_sound_filter, type Band } from './run-board-sound-filter'
 import { run_board_sound_shape, type Samples, type Tone } from './run-board-sound-shape'
 
 // A theme's voices as data (joshuafolkken/kit#8917): a sound is a run of tones, noise bursts, rests and
@@ -10,7 +11,8 @@ const { length_of, noise, silence, silence_of, tone, SAMPLE_RATE } = run_board_s
 
 type Segment =
 	| { tone: Tone }
-	| { noise: { ms: number; decay_ms: number; seed: number } }
+	// A noise burst, held to `band` where given (`run-board-sound-filter.ts`), else white.
+	| { noise: { ms: number; decay_ms: number; seed: number; band?: Band } }
 	| { rest: number }
 	| { samples: () => Samples }
 
@@ -67,9 +69,16 @@ const EVERY_OTHER = 2
 const SAMPLES = new WeakMap<Sound['layers'], Samples | (() => Samples)>()
 const KEPT = new WeakSet<Sound['layers']>()
 
+// A noise segment's samples: white, or held to its band.
+function noise_samples(spec: { ms: number; decay_ms: number; seed: number; band?: Band }): Samples {
+	const white = noise(spec.ms, spec.decay_ms, spec.seed)
+
+	return spec.band === undefined ? white : run_board_sound_filter.banded(white, spec.band)
+}
+
 function segment_samples(segment: Segment): Samples {
 	if ('tone' in segment) return tone(segment.tone)
-	if ('noise' in segment) return noise(segment.noise.ms, segment.noise.decay_ms, segment.noise.seed)
+	if ('noise' in segment) return noise_samples(segment.noise)
 	if ('samples' in segment) return segment.samples()
 
 	return silence(segment.rest)
@@ -224,12 +233,24 @@ function hiss(ms: number, decay_ms: number, seed = JITTER_SEED): Segment {
 	return { noise: { ms, decay_ms, seed } }
 }
 
+// A noise burst held to `band` (`run-board-sound-filter.ts`).
+function band_hiss(band: Band, ms: number, decay_ms: number, seed: number): Segment {
+	return { noise: { ms, decay_ms, seed, band } }
+}
+
+// `segment` at `level` of itself, so parts of one sound keep their measured levels beside each other.
+function at_level(level: number, segment: Segment): Segment {
+	return { samples: () => segment_samples(segment).map((value) => value * level) }
+}
+
 function rest(ms: number): Segment {
 	return { rest: ms }
 }
 
 const run_board_sound_voice = {
 	add_into,
+	at_level,
+	band_hiss,
 	bed_samples,
 	beep,
 	hiss,
