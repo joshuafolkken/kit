@@ -297,8 +297,6 @@ interface ThemeApi {
 	rect_frame: (grid: Grid, corners: Corners, style: string) => void
 	eased: (share: number) => number
 	tube_picture: (grid: Grid, half: { w: number; h: number }, glow?: string) => void
-	tube_on: ThemePart
-	tube_off: ThemePart
 }
 
 // A theme file's export: the theme built for the host's layout (it may precompute tables from it).
