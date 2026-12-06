@@ -1,4 +1,6 @@
+import type { Cue } from './run-board-sound-score'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
+import { run_board_sound_voice } from './run-board-sound-voice'
 
 // The skynet theme's NOTICE bed: the HUD tones of The Terminator's (1984) vision in the motel room
 // (video zqNUtAar0s4, 49.35-53.2 s; read from its cleanest clip, HUD tones only; the same family at
@@ -6,14 +8,15 @@ import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 // of a few pitches and stepping to another: the lower among ~4.7 / 5.0 / 5.3 / 5.6 kHz, the upper
 // among ~6.6 / 7.1 / 7.5 kHz, at ~0.3 of the lower's level. Each step below is as read from the clip,
 // in the order it plays them; the bed plays the cycle round.
-// The constant lines near 4 kHz and 8.5 kHz on every upload are taken for upload artifacts and not
-// built; the faint low ripple's depth was not measured and is not built.
+// The constant lines near 4 kHz and 8.5 kHz are the vision's own tone (`vision_cues`), not part of
+// this bed; the faint low ripple's depth was not measured and is not built.
 // Several pitches in turn: flagged to the user as possibly heard as a phrase (theme-sound.md → "The
 // original's sound").
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
 const { joined, silence, tone } = run_board_sound_shape
+const { at_level } = run_board_sound_voice
 
 // A step: its pitch (0: silent) and how long it holds.
 type Step = readonly [hz: number, ms: number]
@@ -102,6 +105,28 @@ function bed(ms: number): Samples {
 	return out
 }
 
-const run_board_sound_skynet_hud = { bed }
+// The vision's own tone — T2's HUD, on with the POV and off at its cuts, in every vision scene (video
+// XPtVZ69lomk from 67.78 s, measured full-band; the bar scene's typing and the biker's ROW over it):
+// a steady ~3.97 kHz line with a ~8.48 kHz line about 8 dB under it, coming on ~0.13 s after the
+// vision's cut. Its level as measured beside the typing tick: about 12 dB under the tick's main
+// partial, which puts it near 0.013 of full scale beside the board's tick. Plays under the ROW and
+// the NOTICE from their start to their end; `VISION_LEVEL` at 0 silences it everywhere.
+const VISION_LAG_MS = 130
+const VISION_UPPER = 0.4
+const VISION_LEVEL = 0.013
+
+// The vision's tone for an event `ms` long, as a cue from its start.
+function vision_cues(ms: number): Array<Cue> {
+	const held = Math.max(0, ms - VISION_LAG_MS)
+	const upper = { tone: { hz: 8480, ms: held, wave: 'sine' as const } }
+	const layers = [
+		[{ tone: { hz: 3970, ms: held, wave: 'sine' as const } }],
+		[at_level(VISION_UPPER, upper)],
+	]
+
+	return [{ at_ms: VISION_LAG_MS, sound: { peak: VISION_LEVEL * (1 + VISION_UPPER), layers } }]
+}
+
+const run_board_sound_skynet_hud = { bed, vision_cues }
 
 export { run_board_sound_skynet_hud }

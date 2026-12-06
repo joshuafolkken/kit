@@ -1,11 +1,12 @@
 import { run_board_sound_palettes_extra } from './run-board-sound-palettes-extra'
-import type { Palette } from './run-board-sound-score'
+import type { Cue, Palette } from './run-board-sound-score'
 import { run_board_sound_skynet_ending } from './run-board-sound-skynet-ending'
 import { run_board_sound_skynet_film } from './run-board-sound-skynet-film'
 import { run_board_sound_skynet_hud } from './run-board-sound-skynet-hud'
 import { run_board_sound_skynet_notice } from './run-board-sound-skynet-notice'
 import { run_board_sound_skynet_row } from './run-board-sound-skynet-row'
 import type { Sound } from './run-board-sound-voice'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 // The skynet board's palette, every sound from the Terminator films' measured sounds
 // (`run-board-sound-skynet-film.ts`, `-skynet-hud.ts`, `-skynet-notice.ts`), each laid on its event's
@@ -16,7 +17,16 @@ const { BEEPS, LETTER, OPENING_CUES, TYPED_END } = run_board_sound_skynet_film
 const { ENDING_CUES } = run_board_sound_skynet_ending
 const { RING_MS, ROW_DURING, ROW_END, ROW_START, row_beats } = run_board_sound_skynet_row
 const { CALL, CLOSE, PEAK, blink_cues, cursor_cues } = run_board_sound_skynet_notice
+const { vision_cues } = run_board_sound_skynet_hud
+const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
 const SILENT: Sound = { peak: 0, layers: [] }
+// The NOTICE on screen, as `run-board-sound-score.ts` lays its track: the vision's tone runs to it.
+const NOTICE_MS = (PEAK_TICKS + NOTICE_END - 1) * TICK_MS
+
+// A ROW's beats: its blips, and the vision's tone under it to the end of its ring.
+function row_cues(letters: number): Array<Cue> {
+	return [...row_beats(), ...vision_cues(letters * TICK_MS + RING_MS)]
+}
 
 const SKYNET: Palette = {
 	name: 'skynet',
@@ -26,14 +36,14 @@ const SKYNET: Palette = {
 		bed: { peak: 0.08, from_gain: 0.5, own: run_board_sound_skynet_hud.bed },
 		peak: PEAK,
 		close: CLOSE,
-		cues: [...cursor_cues(), ...blink_cues()],
+		cues: [...cursor_cues(), ...blink_cues(), ...vision_cues(NOTICE_MS)],
 	},
 	progress_end: TYPED_END,
 	row: {
 		start: ROW_START,
 		// The steady tone on through the typing; its blips fall on the row's beats.
 		during: ROW_DURING,
-		beats: row_beats,
+		beats: row_cues,
 		end: ROW_END,
 		ring_ms: RING_MS,
 	},
