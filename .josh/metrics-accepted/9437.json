@@ -1,8 +1,0 @@
-{
-	"growth": {
-		"scripts.code_lines": 186,
-		"ai_cost.on_demand_bytes": 179
-	},
-	"reason": "#9437 adds josh ws:local (new CLI + shared local-route module) and names it in the egress reason, rule-delivery and the session command doc",
-	"date": "2026-12-05"
-}
