@@ -100,3 +100,4 @@ OPENING's and ENDING's sounds.
 - Record one NOTICE's, ROW's and PROGRESS's play calls: one each, at the event's start.
 - Give the user the steps to listen (restart the board, demo mode keys).
 - Every sound late → the output device first ([from video](theme-video.md) → "Sound").
+- A picture and a sound out of step in some themes is intended (the user's decision); do not align them.
