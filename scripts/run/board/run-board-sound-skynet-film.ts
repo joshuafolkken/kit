@@ -1,6 +1,6 @@
 import type { Band } from './run-board-sound-filter'
 import type { Cue } from './run-board-sound-score'
-import { run_board_sound_shape, type Samples, type Tone } from './run-board-sound-shape'
+import { run_board_sound_shape, type Tone } from './run-board-sound-shape'
 import { run_board_sound_trace, type Knot, type Partial } from './run-board-sound-trace'
 import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
@@ -15,7 +15,7 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 const { TICK_MS } = run_board_theme_host_state
 const { tone } = run_board_sound_shape
-const { at_level, band_hiss, beep, rest, sample_at } = run_board_sound_voice
+const { at_level, band_hiss, beep, rest } = run_board_sound_voice
 const { family } = run_board_sound_trace
 // Filled: no decay was measured on a held burst, so it holds its level to its end.
 const HELD_MS = 60_000
@@ -183,80 +183,6 @@ const TYPED_END: Sound = {
 	],
 }
 
-// ROW — T2's bar scene, the biker analysed (video XPtVZ69lomk, 124-129 s; chirps cross-checked on
-// CZlEiD6Nmnc, 119.95-121.1 s). The click: a broadband hit, then a second one after it, as read on
-// the clean clip, strongest at 3-5 kHz and reaching past 14 kHz: the bursts' band. Filled: the
-// first's length as reported, the second's as one read, both decays, the band's edges.
-const CLICK: ReadonlyArray<Segment> = [
-	band_hiss(BURST_BAND, 50, 20, 9005),
-	rest(90),
-	band_hiss(BURST_BAND, 20, 10, 9006),
-]
-// The steady tone beside the clicks, at its level beside the click's: the start's pitch for its
-// measured length from the first click, then, after a short gap, a little higher on past the MATCH.
-// Unconfirmed: HUD or the scene's ambience.
-const TONE_LEVEL = 0.16
-// The chirp train's level beside the click's (filled, see below); the click is set so a click over
-// the train and the tone under them stays at ROW's loudness.
-const CHIRP_SHARE = 0.5
-const ROW_PEAK = 0.11 / (1 + CHIRP_SHARE + TONE_LEVEL)
-const START_TONE_MS = 1450
-const TONE_GAP_MS = 100
-// The ROW screen holds 24 ticks after the lane types (`run-board-theme-skynet.ts` → ROW_TAIL), as
-// long as the film's tone rings past the MATCH.
-const RING_MS = 24 * TICK_MS
-// The clicks repeat a little slower on the film; on the board every eight ticks — every second step of
-// the brackets closing.
-const CLICK_EVERY_MS = 8 * TICK_MS
-
-const ROW_START: Sound = {
-	peak: ROW_PEAK,
-	layers: [CLICK, [toned(TONE_LEVEL, { hz: 713, ms: START_TONE_MS, wave: 'sine' })]],
-}
-const ROW_CLICK: Sound = { peak: ROW_PEAK, layers: [CLICK] }
-const ROW_END: Sound = {
-	peak: ROW_PEAK,
-	layers: [CLICK, [toned(TONE_LEVEL, { hz: 719, ms: RING_MS, wave: 'sine' })]],
-}
-
-// The tone on through the typing, after the start's own and its gap.
-function row_tone(ms: number): Samples {
-	const quiet = Math.min(ms, START_TONE_MS + TONE_GAP_MS)
-	const out = run_board_sound_shape.silence(ms)
-
-	out.set(tone({ hz: 719, ms: ms - quiet, wave: 'sine' }), sample_at(quiet))
-
-	return out
-}
-
-// The chirp train while the match climbs: sweeps climbing from 1766 to 2519 Hz, buzzy. Filled: how
-// many, their length and spacing, each from 0.85 to 1.31 of its step's pitch (so the train spans the
-// measured range), at half the click's level; its trigger on screen is unconfirmed, so it starts with
-// the row.
-const CHIRPS = 13
-
-function chirp_step(index: number): Array<Segment> {
-	const hz = 1766 + ((2519 - 1766) * index) / (CHIRPS - 1)
-
-	return [beep(hz * 0.85, 60, 'square', { to_hz: hz * 1.31 }), rest(10)]
-}
-
-const CHIRP_TRAIN: Sound = {
-	peak: ROW_PEAK * CHIRP_SHARE,
-	layers: [Array.from({ length: CHIRPS }, (_, index) => chirp_step(index)).flat()],
-}
-
-// A ROW's beats: the chirp train from its start, and the click every eight ticks while it types.
-function row_beats(letters: number): Array<Cue> {
-	const clicks = Math.ceil((Math.max(1, letters) * TICK_MS) / CLICK_EVERY_MS)
-	const beats = Array.from({ length: clicks }, (_, index) => ({
-		at_ms: (index + 1) * CLICK_EVERY_MS,
-		sound: ROW_CLICK,
-	}))
-
-	return [{ at_ms: 0, sound: CHIRP_TRAIN }, ...beats]
-}
-
 const run_board_sound_skynet_film = {
 	BEEPS,
 	BURST_BAND,
@@ -264,14 +190,7 @@ const run_board_sound_skynet_film = {
 	LETTER,
 	LETTER_MS,
 	OPENING_CUES,
-	RING_MS,
-	ROW_END,
-	ROW_PEAK,
-	ROW_START,
-	TONE_LEVEL,
 	TYPED_END,
-	row_beats,
-	row_tone,
 }
 
 export { run_board_sound_skynet_film }

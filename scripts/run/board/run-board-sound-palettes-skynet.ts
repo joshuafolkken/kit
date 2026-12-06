@@ -4,6 +4,7 @@ import { run_board_sound_skynet_ending } from './run-board-sound-skynet-ending'
 import { run_board_sound_skynet_film } from './run-board-sound-skynet-film'
 import { run_board_sound_skynet_hud } from './run-board-sound-skynet-hud'
 import { run_board_sound_skynet_notice } from './run-board-sound-skynet-notice'
+import { run_board_sound_skynet_row } from './run-board-sound-skynet-row'
 import type { Sound } from './run-board-sound-voice'
 
 // The skynet board's palette, every sound from the Terminator films' measured sounds
@@ -11,10 +12,9 @@ import type { Sound } from './run-board-sound-voice'
 // own time line. The provisional palette (`run-board-sound-palettes-more.ts` → `SKYNET_PROVISIONAL`)
 // and its voices (`run-board-sound-skynet.ts`) are kept whole, unread here, so the user may go back.
 
-const { BEEPS, LETTER, OPENING_CUES, RING_MS, ROW_END, ROW_PEAK, ROW_START } =
-	run_board_sound_skynet_film
+const { BEEPS, LETTER, OPENING_CUES, TYPED_END } = run_board_sound_skynet_film
 const { ENDING_CUES } = run_board_sound_skynet_ending
-const { TONE_LEVEL, TYPED_END, row_beats, row_tone } = run_board_sound_skynet_film
+const { RING_MS, ROW_DURING, ROW_END, ROW_START, row_beats } = run_board_sound_skynet_row
 const { BLINK, CALL, CLOSE, PEAK, cursor_cues } = run_board_sound_skynet_notice
 const SILENT: Sound = { peak: 0, layers: [] }
 
@@ -32,8 +32,8 @@ const SKYNET: Palette = {
 	progress_end: TYPED_END,
 	row: {
 		start: ROW_START,
-		// The steady tone on through the typing; its clicks and chirps fall on the row's beats.
-		during: { peak: ROW_PEAK * TONE_LEVEL, from_gain: 1, own: row_tone },
+		// The steady tone on through the typing; its blips fall on the row's beats.
+		during: ROW_DURING,
 		beats: row_beats,
 		end: ROW_END,
 		ring_ms: RING_MS,
