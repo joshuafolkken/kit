@@ -1,5 +1,6 @@
 import { josh_command } from '#scripts/josh/josh-run'
 import { afterEach, expect, it, vi } from 'vitest'
+import { backlog_drive_after_merge } from './backlog-drive-after-merge'
 import { backlog_drive_finish } from './backlog-drive-finish'
 
 const STOP = {
@@ -25,6 +26,17 @@ it('sends the stopped reason for a limit or guarded ending', async () => {
 		['run:report'],
 		['run:carry', '--end', '--stopped', STOP.detail],
 	])
+})
+
+it('waits for a josh latest started beside the loop before it reports', async () => {
+	const settled = vi.spyOn(backlog_drive_after_merge, 'settled').mockResolvedValue(undefined)
+	const run = vi.spyOn(josh_command, 'josh_run').mockResolvedValue({ code: 0, out: 'report' })
+
+	vi.spyOn(console, 'error').mockImplementation(vi.fn())
+
+	await backlog_drive_finish.finish(STOP)
+
+	expect(settled).toHaveBeenCalledBefore(run)
 })
 
 it('keeps the carry record when the report fails', async () => {

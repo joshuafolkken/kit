@@ -100,7 +100,7 @@ async function is_latest_kept(run: LatestRunner): Promise<boolean> {
 // a person. A dirty primary checkout is never updated, since the stash would carry a person's work
 // into the lane; a failed or pin-moving update is stashed aside under its own name, so the primary
 // stays clean for the next `main:sync` and the person finds it there.
-async function update(issue: string, ports: LatestPorts = PORTS): Promise<boolean> {
+async function run_update(issue: string, ports: LatestPorts): Promise<boolean> {
 	const message = backlog_drive_launch.issue_latest_stash(issue)
 
 	if (!(await is_ready(message, ports))) return false
@@ -109,6 +109,46 @@ async function update(issue: string, ports: LatestPorts = PORTS): Promise<boolea
 	if (!is_updated) await is_stashed(failed_stash(issue), ports.run)
 
 	return is_updated && (await is_stashed(message, ports.run))
+}
+
+// One update at a time (joshuafolkken/kit#9447): the primary checkout carries one stash, so a request
+// for another Issue queues behind the running one, and a repeated request for the same Issue shares
+// its run. The caller need not await it — the driver keeps collecting and launching meanwhile.
+const in_flight = new Map<string, Promise<boolean>>()
+const queue = { tail: Promise.resolve() }
+
+async function ended(run: Promise<unknown>): Promise<void> {
+	try {
+		await run
+	} catch {
+		// The run's own caller sees the error; the queue only needs to know it ended.
+	}
+}
+
+async function queued(
+	issue: string,
+	ports: LatestPorts,
+	previous: Promise<void>,
+): Promise<boolean> {
+	await previous
+
+	try {
+		return await run_update(issue, ports)
+	} finally {
+		in_flight.delete(issue)
+	}
+}
+
+async function update(issue: string, ports: LatestPorts = PORTS): Promise<boolean> {
+	const running = in_flight.get(issue)
+
+	if (running !== undefined) return await running
+	const next = queued(issue, ports, queue.tail)
+
+	queue.tail = ended(next)
+	in_flight.set(issue, next)
+
+	return await next
 }
 
 const backlog_drive_latest = { failed_stash, is_latest_pick, update }
