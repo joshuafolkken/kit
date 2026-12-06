@@ -1,7 +1,0 @@
-{
-	"reason": "q2 now reads parameters and locals: new prose-stale-locals.ts plus tests (#9442 fix)",
-	"date": "2026-12-06",
-	"growth": {
-		"scripts.code_lines": 61
-	}
-}

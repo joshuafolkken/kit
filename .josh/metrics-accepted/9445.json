@@ -1,7 +1,0 @@
-{
-	"reason": "Reads a human mid-turn queued_command as the person's prompt, passes a filing when the transcript is longer than the prompt reach, and adds their tests (#9445)",
-	"date": "2026-12-06",
-	"growth": {
-		"scripts.code_lines": 24
-	}
-}
