@@ -12,7 +12,7 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 // from the theme's own time line so sound follows picture. The sounds: `run-board-sound-flux-film.ts`.
 // IDLE stays silent; typing and its typed end are the keypad's.
 
-const { CIRCUITS, CLUNK, JUMP, KEY, SCAN, STOPWATCH, bang, charge, crack, roar, vent } =
+const { CLUNK, JUMP, KEY, SCAN, STOPWATCH, SWITCH_ON, bang, charge, crack, roar, vent } =
 	run_board_sound_flux_film
 const { TICK_MS, PEAK_TICKS, TRACE_END } = run_board_theme_host_state
 const { LEAD_TICKS, THAW_TICKS, WASH_TICKS } = run_board_theme_flux_motion
@@ -81,7 +81,8 @@ function opening_cues(): Array<Cue> {
 		sound: vent(ARRIVE_THAW * TICK_MS, VENT_PEAK),
 	}
 
-	return [...bangs, thaw]
+	// The time circuits switch on before the keypad line types, in the scene's order.
+	return [{ at_ms: 0, sound: SWITCH_ON }, ...bangs, thaw]
 }
 
 // The ENDING's departure: the run-up, the jump on its flash, the flames burning out on the empty screen.
@@ -98,8 +99,8 @@ function ending_cues(): Array<Cue> {
 const FLUX: Palette = {
 	name: 'flux',
 	notice: {
-		// The time circuits set as the NOTICE starts.
-		call: CIRCUITS,
+		// The time circuits switching on as the NOTICE starts, as Doc's do before he keys in a date.
+		call: SWITCH_ON,
 		// Nothing held under it: the run-up builds to the peak, the jump's own sounds follow it.
 		bed: QUIET,
 		build: { peak: CHARGE_PEAK, from_gain: 1, own: (ms) => charge(ms, LEAD_MS) },

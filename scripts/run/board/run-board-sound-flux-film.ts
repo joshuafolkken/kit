@@ -1,6 +1,7 @@
 import { run_board_sound_click } from './run-board-sound-click'
 import type { Band } from './run-board-sound-filter'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
+import { run_board_sound_trace, type Knot, type Partial } from './run-board-sound-trace'
 import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
 
 // The flux theme's sounds: new computed sounds of the kinds the time-machine scenes play at each
@@ -14,6 +15,7 @@ import { run_board_sound_voice, type Segment, type Sound } from './run-board-sou
 const { SAMPLE_RATE, silence } = run_board_sound_shape
 const { add_into, at_level, band_hiss, beep, rest, sample_at, sound_samples } =
 	run_board_sound_voice
+const { family } = run_board_sound_trace
 const MS_PER_SECOND = 1000
 const HALF = 0.5
 const ROOT = 110
@@ -148,17 +150,58 @@ function pip(hz: number, ms: number): Segment {
 	return beep(hz, ms, 'square', { decay_ms: ms * 0.7 })
 }
 
-// The time circuits set: two short square beeps, an octave and a fifth (FWG3Dfss3Jc 222-237 s).
-const CIRCUITS: Sound = { peak: 0.16, layers: [[pip(ROOT * 8, 60), rest(40), pip(ROOT * 12, 80)]] }
+// The time circuits switching on (FWG3Dfss3Jc 218.2 s, Doc turning the handle): from the scene, its
+// length and its loudness shape (`SWITCH_ON_SHAPE`) — a hit at once, a dip, a second swell, sinking to
+// its end. Ours: the timbre — sines at the root's second octave with a fifth and an octave over it, a
+// short bright crack on the hit.
+const SWITCH_ON_SHAPE: ReadonlyArray<Knot> = [
+	[0, 0],
+	[20, 1],
+	[100, 0.25],
+	[220, 0.9],
+	[700, 0.5],
+	[880, 0],
+]
 
-// A stopwatch's alarm: two high square pips (FWG3Dfss3Jc 189 s, Doc's two stopwatches).
-const STOPWATCH: Sound = {
-	peak: 0.12,
-	layers: [[pip(ROOT * 16, 40), rest(60), pip(ROOT * 16, 40)]],
+function switch_partial(ratio: number, level: number): Partial {
+	return { ratio, levels: SWITCH_ON_SHAPE.map(([ms, share]) => [ms, share * level] as const) }
 }
 
-// One key of the time circuits: a single short square beep (FWG3Dfss3Jc 222 s).
-const KEY: Sound = { peak: 0.07, layers: [[pip(ROOT * 8, 50)]] }
+const SWITCH_ON: Sound = {
+	peak: 0.16,
+	layers: [
+		[
+			{
+				samples: () =>
+					family(
+						[[0, ROOT * 4]],
+						[1, 1.5, 2].map((ratio) => switch_partial(ratio, 1 / ratio)),
+					),
+			},
+		],
+		[at_level(0.6, band_hiss(CRACK_BAND, 40, 15, 218))],
+	],
+}
+
+// The stopwatches' alarm as Doc reads them (FWG3Dfss3Jc 189.6 s): from the scene, each beep's length
+// and their spacing — two read clear, more under the talk after. Ours: the square wave and its pitch
+// on the family (the root's fourth octave).
+const STOPWATCH_BEEP_MS = 260
+const STOPWATCH_EVERY_MS = 520
+const STOPWATCH: Sound = {
+	peak: 0.12,
+	layers: [
+		[
+			pip(ROOT * 16, STOPWATCH_BEEP_MS),
+			rest(STOPWATCH_EVERY_MS - STOPWATCH_BEEP_MS),
+			pip(ROOT * 16, STOPWATCH_BEEP_MS),
+		],
+	],
+}
+
+// One key of the time circuits (FWG3Dfss3Jc 231.8 s): from the scene, a click's length. Ours: a square
+// pip on the family.
+const KEY: Sound = { peak: 0.07, layers: [[pip(ROOT * 8, 20)]] }
 
 // A lightning crack at `peak`: a bright crack and a short low roll (59p0f7HydLc 117 s, the strike).
 function crack(peak: number): Sound {
@@ -186,12 +229,12 @@ const CLUNK: Sound = {
 }
 
 const run_board_sound_flux_film = {
-	CIRCUITS,
 	CLUNK,
 	JUMP,
 	KEY,
 	SCAN,
 	STOPWATCH,
+	SWITCH_ON,
 	bang,
 	charge,
 	crack,
