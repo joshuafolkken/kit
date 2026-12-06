@@ -12,6 +12,7 @@ import { hook_context_fixture } from '#tools/hooks/hook-context-fixture'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { delivered_rules } from './delivered-rules'
+import { last_prompt } from './last-prompt'
 import { unasked_filing } from './unasked-filing'
 
 // joshuafolkken/kit#7293: a consultation session filed an Issue the person never asked for. The row
@@ -332,8 +333,22 @@ describe('unasked_filing.ROW.already_satisfied — a prompt off the tail', () =>
 		expect(is_asked_after_read([reply_line(PROPOSAL_REPLY), yes])).toBe(true)
 	})
 
-	it('holds when no prompt of the person’s is in the transcript', () => {
+	it('holds when no prompt of the person’s is in a transcript the read covers whole', () => {
 		expect(is_asked_after_read([NOTICE, reply_line(OTHER_REPLY)])).toBe(false)
+	})
+
+	// #9445: in a transcript longer than the reach a prompt not found is unknown, and a long run's lawful
+	// filing passes, as the `unordered-stop` row passes a stop.
+	it('stands down when the transcript is longer than the reach and shows no prompt', () => {
+		const filler = reply_line('x'.repeat(last_prompt.prompt_reach_bytes))
+
+		expect(is_asked_after_read([NOTICE, filler])).toBe(true)
+	})
+
+	it('holds on a prompt within the reach that asks no filing', () => {
+		const question = origin_line('原因を調べて', 'human')
+
+		expect(is_asked_after_read([question])).toBe(false)
 	})
 })
 

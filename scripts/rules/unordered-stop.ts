@@ -30,8 +30,9 @@ import { unasked_filing } from './unasked-filing'
 // question. Japanese: the te-form of one of the stop or reduce verbs in `ORDERS`, or "make it N
 // people", at the clause end, bare or with a request ending. English: a clause that opens with stop /
 // kill / cancel / halt / abort / reduce. A clause ending in a question mark orders nothing. **When
-// unsure it refuses**: a false refusal costs one question to the person, a false allow is the
-// failure this row exists for. The rows each phrase takes: `unordered-stop.test.ts`.
+// a prompt is found and unsure it refuses**: a false refusal costs one question to the person, a false
+// allow is the failure this row exists for. A prompt not found is the exception above: it passes.
+// The rows each phrase takes: `unordered-stop.test.ts`.
 //
 // Quiet off the consultation main line: a subagent stopping its own children, a launched session, a
 // lane child, an unattended run. **A run the person ordered is no consultation turn**: under a last
