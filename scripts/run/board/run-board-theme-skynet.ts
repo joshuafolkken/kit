@@ -7,7 +7,6 @@ import { run_board_theme_skynet_data, type SkynetDraw } from './run-board-theme-
 import { run_board_theme_skynet_ending } from './run-board-theme-skynet-ending'
 import { run_board_theme_skynet_hud } from './run-board-theme-skynet-hud'
 import { run_board_theme_skynet_listing } from './run-board-theme-skynet-listing'
-import { run_board_theme_skynet_opening } from './run-board-theme-skynet-opening'
 import { run_board_theme_skynet_reroute } from './run-board-theme-skynet-reroute'
 import { run_board_theme_skynet_threat } from './run-board-theme-skynet-threat'
 import { run_board_theme_skynet_vignette } from './run-board-theme-skynet-vignette'
@@ -30,10 +29,7 @@ const { INKS, WHITE_RGB, theme_colors, theme_notes } = run_board_theme_skynet_da
 const { idle_reticle, is_engaged, panel_hud, panel_listing, reticle_lane, target } =
 	run_board_theme_skynet_hud
 const { is_racing_on } = run_board_theme_skynet_listing
-const { skynet_opening } = run_board_theme_skynet_opening
 const { skynet_reroute } = run_board_theme_skynet_reroute
-// The opening's versions: the first reboot, and the reboot with the circuit panel.
-const OPENINGS = { reboot: skynet_opening, reroute: skynet_reroute }
 const { after_next, threat_header, threat_screen } = run_board_theme_skynet_threat
 const { crosshair } = run_board_theme_skynet_vision
 const { vignettes } = run_board_theme_skynet_vignette
@@ -99,8 +95,7 @@ function terminator(draw: SkynetDraw): void {
 	peak_flash(grid, s, INKS.FLASH)
 }
 
-// The machine's vision prints everything in capitals; it reboots to open, the picture tube switches
-// it off.
+// The machine's vision prints everything in capitals; it reboots to open and shuts down to end.
 function theme(api: ThemeApi): ThemeModule {
 	return {
 		name: 'TERMINATOR',
@@ -110,12 +105,8 @@ function theme(api: ThemeApi): ThemeModule {
 		notes: theme_notes,
 		colors: theme_colors,
 		background: vignettes(api.layout),
-		// The film's reboot, its panel a circuit board (`OPENINGS.reroute`); the first reboot, kept whole:
-		// `OPENINGS.reboot` (the same `OPENING_CUES` in `run-board-sound-palettes-skynet.ts`); the shared
-		// picture tube it replaced: `opening: api.tube_on,`.
-		opening: OPENINGS.reroute(api.layout),
-		// The film's shutdown on its own time table; the shared picture tube it replaced:
-		// `ending: api.tube_off,`.
+		// The film's reboot, its panel a circuit board; its shutdown, each on the film's own time table.
+		opening: skynet_reroute(api.layout),
 		ending: skynet_ending(api.layout),
 		draw: (grid, state, tick) => {
 			terminator({ api, grid, s: state, tick })

@@ -95,6 +95,10 @@ words:
   - zzcd
   - cmmb
   - buzzy
+  # The film's four-letter data labels the skynet board's HUD shows (RNGE, TSPD, HPWR).
+  - RNGE
+  - TSPD
+  - HPWR
   # Dual-tone multi-frequency, the keypad tone the bttf board's typing sound is made from (#8697).
   - dtmf
   # The launch-code alphabet a wargames board's rules run while a row types, `I` and `O` left out (#8375).

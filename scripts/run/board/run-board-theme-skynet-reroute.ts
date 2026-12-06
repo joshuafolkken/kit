@@ -16,9 +16,9 @@ import {
 	type Typing,
 } from './run-board-theme-skynet-words'
 
-// The TERMINATOR theme's opening, second version: the reboot as before up to the orange panel
-// (`run-board-theme-skynet-opening.ts`, kept whole as the earlier version), then the panel as the
-// 1080p section of YouTube D8kezWRetKA shows it, every action at the film's own moment
+// The TERMINATOR theme's opening: the reboot's static and glitches up to the orange panel
+// (`run-board-theme-skynet-opening.ts`), the square waiting over them, then the panel as the 1080p
+// section of YouTube D8kezWRetKA shows it, every action at the film's own moment
 // (`run-board-theme-skynet-reroute-times.ts`), drawn between ticks where it falls between them: the
 // panel growing from its centre as it fades in (the growth the user's; the film only fades), the
 // circuit in dark red, white pads scattered over it, REROUTE typed at the film's speed, ALTERNATE
@@ -28,7 +28,7 @@ import {
 
 const { BOLD, bg, fg, put, tear } = run_board_theme_host_grid
 const { CLOCK_GRAIN_MS, TICK_MS } = run_board_theme_host_state
-const { PLACE, WORDS, is_glitch, share_of, skynet_opening } = run_board_theme_skynet_opening
+const { draw_reboot, is_glitch } = run_board_theme_skynet_opening
 const { draw_blocks, letter_moments } = run_board_theme_skynet_blocks
 // The side blocks' letters' moments, for the frames between ticks.
 const LETTERS = letter_moments()
@@ -38,6 +38,11 @@ const { band_of, draw_words } = run_board_theme_skynet_words
 const { FILM, TEAR_SHIFT, is_within, next_moment, step_value } =
 	run_board_theme_skynet_reroute_times
 
+// Film words (D8kezWRetKA 9.20 and 9.92). REROUTE's glyphs 3-4 are smeared in every frame read; the
+// 1080p frame at 9.60 reads them O and U.
+const WORDS = { first: 'REROUTE', second: 'ALTERNATE POWER' }
+// The panel's sides as shares of the picture.
+const PLACE = { left: 0.15, right: 0.83, top: 0.11, bottom: 0.84 }
 // The panel's share of its size as it starts to grow (value ours).
 const GROW_FROM = 0.2
 const HALF = 2
@@ -81,6 +86,10 @@ interface Scene {
 // The film's moment, in ms from the cut, a frame `tick` (and the share of it gone by) into the part.
 function film_ms(tick: number, state: ThemeState): number {
 	return (tick + state.time - state.tick) * TICK_MS + CLOCK_GRAIN_MS
+}
+
+function share_of(size: number, share: number): number {
+	return Math.round(share * (size - 1))
 }
 
 function panel_of(layout: ThemeLayout): Area {
@@ -252,37 +261,52 @@ function waiting(grid: Grid, scene: Scene, ms: number): void {
 	draw_words(grid, scene, typing, [STYLES.words[0], STYLES.waiting])
 }
 
+// One frame `tick` into the part: the reboot with the square waiting over it before the panel, then
+// the panel; the side blocks over either but a glitch frame.
+function reroute_draw(
+	grid: Grid,
+	place: { scene: Scene; layout: ThemeLayout },
+	tick: number,
+	ms: number,
+): void {
+	const { layout, scene } = place
+
+	if (ms < FILM.panel.from) {
+		draw_reboot(grid, layout, tick, (over) => {
+			waiting(over, scene, ms)
+		})
+	} else {
+		panel_draw(grid, scene, ms)
+	}
+
+	if (!is_glitch(tick)) draw_blocks(grid, { panel: scene.panel, layout }, ms)
+}
+
+// The panel grows between the film's moments; everything else changes on one of them.
+function is_growing(state: ThemeState): boolean {
+	const ms = film_ms(state.tick, state)
+
+	return ms >= FILM.panel.from && growth(ms) < 1
+}
+
+function next_change(state: ThemeState): number {
+	const ms = film_ms(state.tick, state)
+	const letter = LETTERS.find((moment) => moment > ms) ?? Infinity
+
+	return Math.min(next_moment(ms), letter) / TICK_MS
+}
+
 function skynet_reroute(layout: ThemeLayout): ThemePart {
-	// The scene, worked out on the waiting square's first frame.
-	const made: { scene?: Scene } = {}
-	const earlier = skynet_opening(layout, (grid, tick, state) => {
-		made.scene ??= scene_of(layout)
-		waiting(grid, made.scene, film_ms(tick, state))
-	})
+	const place = { scene: scene_of(layout), layout }
 
 	return {
 		ticks: FILM.cut / TICK_MS,
 		note: 'the machine reboots: static, the red vision through glitches, an orange circuit panel, REROUTE · ALTERNATE POWER as the route connects',
 		draw: (grid, tick, state) => {
-			const ms = film_ms(tick, state)
-
-			made.scene ??= scene_of(layout)
-			if (ms < FILM.panel.from) earlier.draw(grid, tick, state)
-			else panel_draw(grid, made.scene, ms)
-			if (!is_glitch(tick)) draw_blocks(grid, { panel: made.scene.panel, layout }, ms)
+			reroute_draw(grid, place, tick, film_ms(tick, state))
 		},
-		// The panel grows between the film's moments; everything else changes on one of them.
-		moving: (state) => {
-			const ms = film_ms(state.tick, state)
-
-			return ms >= FILM.panel.from && growth(ms) < 1
-		},
-		next_change: (state) => {
-			const ms = film_ms(state.tick, state)
-			const letter = LETTERS.find((moment) => moment > ms) ?? Infinity
-
-			return Math.min(next_moment(ms), letter) / TICK_MS
-		},
+		moving: is_growing,
+		next_change,
 	}
 }
 
