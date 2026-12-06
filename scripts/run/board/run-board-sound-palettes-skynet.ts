@@ -1,5 +1,6 @@
 import { run_board_sound_palettes_extra } from './run-board-sound-palettes-extra'
 import type { Palette } from './run-board-sound-score'
+import { run_board_sound_skynet_ending } from './run-board-sound-skynet-ending'
 import { run_board_sound_skynet_film } from './run-board-sound-skynet-film'
 import { run_board_sound_skynet_hud } from './run-board-sound-skynet-hud'
 import { run_board_sound_skynet_notice } from './run-board-sound-skynet-notice'
@@ -10,8 +11,9 @@ import type { Sound } from './run-board-sound-voice'
 // own time line. The provisional palette (`run-board-sound-palettes-more.ts` → `SKYNET_PROVISIONAL`)
 // and its voices (`run-board-sound-skynet.ts`) are kept whole, unread here, so the user may go back.
 
-const { BEEPS, ENDING_CUES, LETTER, OPENING_CUES, RING_MS, ROW_END, ROW_PEAK, ROW_START } =
+const { BEEPS, LETTER, OPENING_CUES, RING_MS, ROW_END, ROW_PEAK, ROW_START } =
 	run_board_sound_skynet_film
+const { ENDING_CUES } = run_board_sound_skynet_ending
 const { TONE_LEVEL, TYPED_END, row_beats, row_tone } = run_board_sound_skynet_film
 const { BLINK, CALL, CLOSE, PEAK, cursor_cues } = run_board_sound_skynet_notice
 const SILENT: Sound = { peak: 0, layers: [] }
@@ -37,7 +39,7 @@ const SKYNET: Palette = {
 		ring_ms: RING_MS,
 	},
 	appear: BEEPS,
-	// The glide is the screen going, on the collapse (`ENDING_CUES`); nothing sounds past it.
+	// The shutdown is the screen going, on the collapse (`ENDING_CUES`); nothing sounds past it.
 	vanish: SILENT,
 	opening_cues: OPENING_CUES,
 	ending_cues: ENDING_CUES,

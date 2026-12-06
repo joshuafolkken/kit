@@ -68,65 +68,6 @@ const OPENING_CUES: ReadonlyArray<Cue> = [
 	{ at_ms: 20 * TICK_MS, sound: CHIRP },
 ]
 
-// ENDING — T2's final shutdown, the vision switching off (glide: video YnIFq2VAUzE from 2.33 s; bursts:
-// oeBxKWZLyis from 245.6 s). The glide falls from 1700 to 689 Hz, exponential-like (it fits the
-// measured points within a few percent), its level swelling to the middle and easing off as read on
-// the clip; a 2× partial early. Confirmed on one source only. Filled: its wave (sine); the faint hiss
-// is not built.
-type Point = readonly [ms: number, gain: number]
-
-const GLIDE_GAIN: ReadonlyArray<Point> = [
-	[0, 0.2],
-	[200, 0.4],
-	[400, 0.4],
-	[560, 1],
-	[700, 0.7],
-	[900, 0.5],
-]
-
-// The samples from `from` to `to` scaled by the level between the two points.
-function leveled_between(samples: Samples, from: Point, to: Point): void {
-	const start = sample_at(from[0])
-	const end = Math.min(samples.length, sample_at(to[0]))
-
-	for (let index = start; index < end; index += 1) {
-		const gain = from[1] + ((to[1] - from[1]) * (index - start)) / (end - start)
-
-		samples[index] = (samples[index] ?? 0) * gain
-	}
-}
-
-function glide(): Samples {
-	const samples = tone({ hz: 1700, to_hz: 689, ms: 900, wave: 'sine', curve: 'exponential' })
-
-	for (const [index, from] of GLIDE_GAIN.entries()) {
-		leveled_between(samples, from, GLIDE_GAIN[index + 1] ?? from)
-	}
-
-	return samples
-}
-
-const GLIDE: Sound = {
-	peak: 0.1,
-	layers: [
-		[{ samples: glide }],
-		[rest(160), toned(0.4, { hz: 2900, to_hz: 2500, ms: 110, wave: 'sine' })],
-	],
-}
-
-// The bursts while the picture glitches: the first two as the picture closes; the third and fourth
-// are left out, as they fall past the closing. Filled: their level, the opening's bursts' (no common
-// source measured them beside the glide); held, in the bursts' band — no comb could be read on the
-// shutdown's. The quieter clicks the investigation heard read on the clip as a steady tick near
-// 2.36 kHz all through it, before, during and after the bursts: the scene's own, not built. The glide
-// on the collapse: from the line, through the dot.
-const ENDING_CUES: ReadonlyArray<Cue> = [
-	{ at_ms: 0, sound: { peak: 0.07, layers: [[band_hiss(BURST_BAND, 100, HELD_MS, 9003)]] } },
-	{ at_ms: 250, sound: { peak: 0.07, layers: [[band_hiss(BURST_BAND, 150, HELD_MS, 9004)]] } },
-	// The picture has closed to the tube's line.
-	{ at_ms: 16 * TICK_MS, sound: GLIDE },
-]
-
 // Typing — T2's bar scene, text scrolling (video XPtVZ69lomk from 68.8 s): a tick of three partials,
 // the middle one the strongest. Filled: its wave (sine), its length (the longest read) and decay. The
 // board keeps its own pace, a letter a tick.
@@ -223,7 +164,8 @@ function row_beats(letters: number): Array<Cue> {
 
 const run_board_sound_skynet_film = {
 	BEEPS,
-	ENDING_CUES,
+	BURST_BAND,
+	HELD_MS,
 	LETTER,
 	OPENING_CUES,
 	RING_MS,

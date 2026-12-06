@@ -238,12 +238,18 @@ function band_hiss(band: Band, ms: number, decay_ms: number, seed: number): Segm
 	return { noise: { ms, decay_ms, seed, band } }
 }
 
+// `segment` at `level` of itself, so parts of one sound keep their measured levels beside each other.
+function at_level(level: number, segment: Segment): Segment {
+	return { samples: () => segment_samples(segment).map((value) => value * level) }
+}
+
 function rest(ms: number): Segment {
 	return { rest: ms }
 }
 
 const run_board_sound_voice = {
 	add_into,
+	at_level,
 	band_hiss,
 	bed_samples,
 	beep,
