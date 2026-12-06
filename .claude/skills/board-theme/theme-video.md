@@ -13,6 +13,8 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - Search for the videos yourself.
 - Prefer no-commentary gameplay; for sound, effect-only uploads. A fan compilation with voice and
   music measures badly.
+- Sound: search `<work> sound effects` first — effect-only uploads surface that way (the user's rule,
+  2026-12-06).
 - A fan-made re-design of the work's sounds or UI is not the original: skip it.
 - `yt-dlp`: an SDR stream (HDR gives wrong colors); 480p to survey; 720p or more only for a section
   studied closely; audio separately.

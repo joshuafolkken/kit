@@ -1,0 +1,64 @@
+import { run_board_sound_filter, type Band } from './run-board-sound-filter'
+import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
+import { run_board_sound_trace, type Knot } from './run-board-sound-trace'
+import { run_board_sound_voice, type Segment } from './run-board-sound-voice'
+
+// A measured noise body: the clip's loudness per band (the bands the analysis reads: 20-150-500-1500-
+// 4000-10 000-20 000 Hz) as band-held noise, each at its level in dB, shaped by the clip's loudness
+// knots. How the flux sounds rebuild a film sound whose loudness is mostly noise (a crackle, a roar, a
+// door) from its numbers; a pitched part rides beside it as a traced family. Computed, never recorded.
+
+// Each band of a body: its edges and its level in dB.
+type Spectrum = ReadonlyArray<readonly [low_hz: number, high_hz: number, level_db: number]>
+
+const { SAMPLE_RATE, noise, silence } = run_board_sound_shape
+const { level_at } = run_board_sound_trace
+const { add_into } = run_board_sound_voice
+const MS_PER_SECOND = 1000
+const DB_PER_DECADE = 20
+const DECADE = 10
+// Held: noise held to its end, its shape given by its knots.
+const HELD_MS = 600_000
+const BAND_PASSES = 3
+
+// `samples` shaped by level `knots` along its length, as a new array.
+function shaped(samples: Samples, knots: ReadonlyArray<Knot>): Samples {
+	return samples.map(
+		(value, index) => value * level_at(knots, (index * MS_PER_SECOND) / SAMPLE_RATE),
+	)
+}
+
+// Noise `ms` long held to a band three times over, so its edges fall at third order and the bands of
+// a body overlap little.
+function held_to(band: Band, ms: number, seed: number): Samples {
+	let out = noise(ms, HELD_MS, seed)
+
+	for (let pass = 0; pass < BAND_PASSES; pass += 1) out = run_board_sound_filter.banded(out, band)
+
+	return out
+}
+
+// A body: band-held noise per band of `spectrum` at its level, lasting to the last of `knots` and
+// shaped by them; each band's noise seeded from `seed` on.
+function body(spectrum: Spectrum, knots: ReadonlyArray<Knot>, seed: number): Samples {
+	const ms = knots.at(-1)?.[0] ?? 0
+	const out = silence(ms)
+
+	for (const [index, [low_hz, high_hz, level_database]] of spectrum.entries()) {
+		const band = held_to({ low_hz, high_hz }, ms, seed + index)
+
+		add_into(out, band, 0, { gain: DECADE ** (level_database / DB_PER_DECADE), peak: 1, top: 1 })
+	}
+
+	return shaped(out, knots)
+}
+
+// A body as a segment.
+function body_of(spectrum: Spectrum, knots: ReadonlyArray<Knot>, seed: number): Segment {
+	return { samples: () => body(spectrum, knots, seed) }
+}
+
+const run_board_sound_flux_body = { body, body_of, shaped }
+
+export { run_board_sound_flux_body }
+export type { Spectrum }
