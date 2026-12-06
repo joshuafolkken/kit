@@ -23,9 +23,10 @@ const BEEP_AT_MS = 930
 const HISS_AT_MS = 2330
 const GLIDE_AT_MS = 2580
 const BEEP_HZ = 612
-// The film clip has the beeps near its noise floor; the compilation's clean copy has them far louder
-// against the switch-on, and so they are here.
-const BEEP_LEVEL = 0.03
+// At the film clip's own level: 39 dB under the switch-on, a few dB over its noise floor. Raised to
+// the compilation's clean copy (18 dB under) they stood out as a separate "pin · pin" the user did
+// not want after the switch-on.
+const BEEP_LEVEL = 0.0027
 
 const BEEPS: ReadonlyArray<Knot> = [
 	[0, 0],
