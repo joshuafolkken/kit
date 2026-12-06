@@ -15,7 +15,7 @@ import type { Sound } from './run-board-sound-voice'
 const { BEEPS, LETTER, OPENING_CUES, TYPED_END } = run_board_sound_skynet_film
 const { ENDING_CUES } = run_board_sound_skynet_ending
 const { RING_MS, ROW_DURING, ROW_END, ROW_START, row_beats } = run_board_sound_skynet_row
-const { BLINK, CALL, CLOSE, PEAK, cursor_cues } = run_board_sound_skynet_notice
+const { CALL, CLOSE, PEAK, cursor_cues } = run_board_sound_skynet_notice
 const SILENT: Sound = { peak: 0, layers: [] }
 
 const SKYNET: Palette = {
@@ -25,7 +25,6 @@ const SKYNET: Palette = {
 		// The Terminator's HUD tones, held under the NOTICE from its call to its close.
 		bed: { peak: 0.08, from_gain: 0.5, own: run_board_sound_skynet_hud.bed },
 		peak: PEAK,
-		blink: BLINK,
 		close: CLOSE,
 		cues: cursor_cues(),
 	},

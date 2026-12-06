@@ -1,11 +1,12 @@
 import type { Cue } from './run-board-sound-score'
 import { run_board_sound_shape, type Tone } from './run-board-sound-shape'
+import { run_board_sound_skynet_film } from './run-board-sound-skynet-film'
 import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import { run_board_theme_skynet_threat } from './run-board-theme-skynet-threat'
 
 // The skynet theme's NOTICE one-shots from the Terminator films (the bed: `run-board-sound-skynet-hud.ts`):
-// its call, its peak, a sound on each blink, a burst on each move of the POSSIBLE RESPONSE cursor, the
+// its call, its peak, a burst on each move of the POSSIBLE RESPONSE cursor, the
 // choice's tone as the cursor settles, and its close. Pitches, lengths and spacings as measured, each
 // beside its source (video id and second); levels by the board's loudness, kept in their measured
 // order within a sound. Each sound plays on the board's moment for its film action, or names why it
@@ -22,34 +23,21 @@ function toned(level: number, spec: Tone): Segment {
 	return { samples: () => run_board_sound_shape.tone(spec).map((value) => value * level) }
 }
 
-// Call — T2's bar scene, the beeps just before the vision switches on (video XPtVZ69lomk, 67.15-67.44 s),
-// read on the clip: a first bit of stacked tones (904 Hz strongest, 1348, 1034 and 1185 Hz under it),
-// then, after a short gap, a pure 1348 Hz beep with weaker 904 and 1185 Hz beside it; no glide. The
-// beep's length as reported; the bit's as read. Confidence low: it may be the scene's ambience.
-// Two stacked events of several pitches: flagged to the user as possibly heard as a phrase. On the
-// board it opens the NOTICE, where the threat screen takes the vision over: the film's vision coming on.
-const CALL: Sound = {
-	peak: 0.16,
-	layers: [
-		[beep(904, 130, 'sine')],
-		[toned(0.55, { hz: 1348, ms: 130, wave: 'sine' })],
-		[toned(0.45, { hz: 1034, ms: 130, wave: 'sine' })],
-		[toned(0.45, { hz: 1185, ms: 130, wave: 'sine' })],
-		[rest(150), toned(0.75, { hz: 1348, ms: 110, wave: 'sine' })],
-		[rest(150), toned(0.35, { hz: 904, ms: 110, wave: 'sine' })],
-		[rest(150), toned(0.25, { hz: 1185, ms: 110, wave: 'sine' })],
-	],
-}
+// Call — none. The stacked tones once used (video XPtVZ69lomk, 67.15-67.44 s: 904 / 1352 Hz, a fifth,
+// with 1034 and 1185 Hz) play over the bar's ordinary picture before the vision is on, and their 904
+// Hz runs on unevenly past them: the scene's score, not the HUD's. The NOTICE opens on its bed.
+const CALL: Sound = { peak: 0, layers: [] }
 
 // Peak, the crosshair closing on the notice: the film has no lock sound; this one is the film's own
 // for the same meaning, kept for it — T2's Galleria, the pulse train while IDENT POSITIVE and then
-// TARGET ACQUIRED show (video bhL8WlDHKaY, 21.5-22.77 s): pure
-// 2110 Hz pulses at their measured length and period, a weak line near 4.2 kHz with each, and a
-// 732 Hz drone under them, louder than the pulses as on the film. The peak sounds until the first
-// blink's, so it holds three of the film's nine pulses.
+// TARGET ACQUIRED show (video bhL8WlDHKaY, 21.36-22.76 s): pure
+// ~2.1 kHz pulses at their measured length and period, all nine of them, their second harmonic weak
+// beside each; they stop at once as the shot ends. The ~0.5-0.75 kHz band under them runs on before
+// and after the pulses at the same level — the scene's score — and is not built. The film's pulses
+// carry the text's flicker, so the board's blinks play no sound of their own (`BLINK` is left out).
 const PULSE_MS = 134
 const PULSE_GAP_MS = 145 - PULSE_MS
-const PEAK_PULSES = 3
+const PEAK_PULSES = 9
 const LINE_LEVEL = 0.17
 
 function pulses(hz: number, level: number): Array<Segment> {
@@ -59,33 +47,16 @@ function pulses(hz: number, level: number): Array<Segment> {
 	]).flat()
 }
 
-const PEAK: Sound = {
-	peak: 0.22,
-	layers: [
-		pulses(2110, 1),
-		pulses(4199, LINE_LEVEL),
-		[toned(1.8, { hz: 732, ms: 145 * (PEAK_PULSES - 1) + PULSE_MS, wave: 'sine' })],
-	],
-}
-
-// The blink: the same film sound, one pulse a blink with its weak line. On the film the pulses run
-// at a fixed rate, not timed to the text's flicker; the board places one on each blink.
-const BLINK: Sound = {
-	peak: 0.14,
-	layers: [
-		[beep(2110, PULSE_MS, 'sine')],
-		[toned(LINE_LEVEL, { hz: 4199, ms: PULSE_MS, wave: 'sine' })],
-	],
-}
+const PEAK: Sound = { peak: 0.22, layers: [pulses(2097, 1), pulses(4194, LINE_LEVEL)] }
 
 // The choice made — The Terminator's motel, the tone as the chosen response is written large (video
 // zqNUtAar0s4, 37.9 s): a held 1163 Hz stretch, as measured, as the cursor settles on its line.
 const CHOSEN: Sound = { peak: 0.12, layers: [[beep(1163, 575, 'sine')]] }
 
-// Close — new, harmonized, not from the film: the film's vision just cuts. Derived from the choice's
-// tone above: its pitch kept, cut to the longest measured pulse's length and dying away, at the
-// close's level.
-const CLOSE: Sound = { peak: 0.12, layers: [[beep(1163, 140, 'sine', { decay_ms: 70 })]] }
+// Close — the film's vision just cuts, with no sound of its own; the readout finishing elsewhere in
+// the films sounds as T2's MATCH (`TYPED_END`, video XPtVZ69lomk 127.64 s), taken as it is for the
+// threat screen's readout closing, at the close's level.
+const CLOSE: Sound = { peak: 0.12, layers: run_board_sound_skynet_film.TYPED_END.layers }
 
 // The same scene, as the highlight bar jumps down the list (video zqNUtAar0s4, from 37.1 s): pure
 // bursts, the first two as reported (37.18 s, 37.35 s), the next six as read on the clip after them;
@@ -130,6 +101,6 @@ function cursor_cues(): Array<Cue> {
 	return [...bursts, { at_ms: at_age(last + last - before), sound: CHOSEN }]
 }
 
-const run_board_sound_skynet_notice = { BLINK, CALL, CLOSE, PEAK, cursor_cues }
+const run_board_sound_skynet_notice = { CALL, CLOSE, PEAK, cursor_cues }
 
 export { run_board_sound_skynet_notice }
