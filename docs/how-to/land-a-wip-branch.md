@@ -27,7 +27,8 @@ A run that takes the branch in (`run:handoff --wip <name>`) repeats the gate and
    - That record is a ceiling, as an issue's is: growth at or below it passes; growth past it, after a merge of `main` or a review fix too, fails until a new `--accept` raises it.
    - The run that takes the branch in keeps the file's name; there, growth past it needs a new `--accept` under the issue number. Lane workers still record their own growth.
 3. Run `pnpm josh lint:related && pnpm josh test:related`, checkpoint, report the build and wait for the owner's go. Skip the wait only when the owner said no confirmation is needed (`prompts/collaboration-workflow/no-filing.md` → "finish").
-4. With `HEAD` at the tip of `wip/<name>` and nothing uncommitted, run `pnpm josh gate --whole-tree`. The gate and the brief both refuse without step 3's related-check records for this tree.
+4. With `HEAD` at the tip of `wip/<name>` and nothing uncommitted, run `pnpm josh gate --whole-tree`, then `pnpm josh review:selfcheck` (the first stage of the run's `run:chain`). The gate and the brief both refuse without step 3's related-check records for this tree.
+   - A red selfcheck does not go on to step 6: fix it. A false positive that cannot pass goes in the finish report to the owner; it is not carried to the run that takes the branch in.
 5. Review that exact tree: `pnpm josh review:brief`, the review, `pnpm josh review:attest`. After a fix, checkpoint and report it, and on the owner's go repeat steps 2 to 5 once, with `pnpm josh review:brief --round 2` as the brief: a bare one is round 1 again, and step 6 takes only the last brief's round. A fix made after the last review leaves no record to make.
    - The change touches `scripts/run/`, `scripts/lane/`, `scripts/backlog/` or `scripts/hooks/` in kit → after the last code brief, also run the interaction review: `pnpm josh review:brief --interaction`, its reviewer with `pnpm josh review:submit --interaction`, and attest it.
 6. Run `pnpm josh wip:verdict --record <name> --rounds <1|2> [--interaction <n>=<disposition>...] ["<finding>"...]`, each finding as `review:record` takes it, including the ones the review fixed; `--interaction` disposes of the interaction review's submitted findings as `review:record --from-slot` does. It rereads the records of steps 4 and 5 and refuses when one is missing or stale, when the change needs the interaction review and none was attested, or when a High or Medium is neither `fixed` nor `false-positive`. The record goes to the shared git directory, so every work tree of this clone reads it, together with the base and the file map of its tree.
@@ -54,8 +55,11 @@ E2E, CI, the attestation check and the pull request's `## 消えたテストの�
 
 ### The hand-off brief
 
-- What must not change: the branch's behavior (rendering, sound, wording, document sentences) stays as the finished commit has it. Only behavior-preserving changes are allowed: adding or updating tests, formatting and function splits for lint, types and the quality limits, and merging `main`. A red test is fitted to the implementation; a finding that cannot pass without a behavior change stops and goes to a person.
+- What must not change: the branch's behavior (rendering, sound, wording, document sentences) stays as the finished commit has it.
+- Behavior-preserving fixes are Tier A: comments, formatting, following a type, updating a test, rewrites for lint and the quality limits — those that follow a `main` merge or a dependency update too. The run makes them without asking and logs them on the Issue. A red test is fitted to the implementation.
+- The run hands back to a person only for a fix that changes the taken-in behavior (rendering, sound, wording, output), a hand edit of a protected pin (`overrides`, `devEngines`), a version pinned back, or a check weakened or skipped.
 - Acceptance: right after the take-in, before any edit, record the output (for a board theme, the golden replay); at the pull request it still matches.
+- Things to fix later go in neither the acceptance nor "What must not change"; list them in the reply (`prompts/collaboration-workflow/no-filing.md` → "finish").
 
 ## Check it worked
 

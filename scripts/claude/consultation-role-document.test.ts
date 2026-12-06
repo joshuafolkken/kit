@@ -198,7 +198,7 @@ describe('no-filing finish before the hand-off', () => {
 	it.each([
 		'「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる',
 		'`producer:brief <name> --finish-quote "<言葉>"`',
-		'`gate` 緑 → コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す',
+		'`gate` と `review:selfcheck` が緑（手順 4）→ コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す',
 		'worktree での承認が取り込み後も有効かは仕上げで確かめる',
 		'仕上げの残り → 人にしかできないことと利用者が先送りを決めたものだけ',
 		'brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。やり残しは書かない',
@@ -213,7 +213,7 @@ describe('no-filing finish before the hand-off', () => {
 	// 2026-12-02: the owner checks the running result before the gate and the review.
 	it.each([
 		'実装・修正（指摘・不具合も）の後 → gate・レビューの前に完了を報告し（変更と動かすコマンドも。関連する変更は 1 か所に集め、1 つのコマンドでまとめて確かめられるようにする）、了承で始める。「仕上げまで」でも省かない',
-		'→ 報告と了承 → `gate` 緑',
+		'→ 報告と了承 → `gate` と `review:selfcheck` が緑',
 	])('reports a finished build before the gate and the review: %s', (requirement) => {
 		expect(read_unwrapped(NO_FILING)).toContain(requirement)
 	})
@@ -280,10 +280,28 @@ describe('no-filing handoff brief', () => {
 
 	it.each([
 		"the branch's behavior (rendering, sound, wording, document sentences) stays as the finished commit has it",
-		'A red test is fitted to the implementation; a finding that cannot pass without a behavior change stops and goes to a person',
+		'The run makes them without asking and logs them on the Issue. A red test is fitted to the implementation.',
+		'those that follow a `main` merge or a dependency update too',
+		'The run hands back to a person only for a fix that changes the taken-in behavior (rendering, sound, wording, output), a hand edit of a protected pin (`overrides`, `devEngines`), a version pinned back, or a check weakened or skipped.',
+		'Things to fix later go in neither the acceptance nor "What must not change"',
 		'before any edit, record the output (for a board theme, the golden replay); at the pull request it still matches',
 	])('keeps what must not change in the hand-off brief: %s', (requirement) => {
 		expect(read_unwrapped(LAND_WIP)).toContain(requirement)
+	})
+})
+
+// joshuafolkken/kit#9444: a finish skipped the run's first verification stage and the take-in stopped on it.
+describe('review:selfcheck in the finish', () => {
+	it.each([
+		'run `pnpm josh gate --whole-tree`, then `pnpm josh review:selfcheck`',
+		'A red selfcheck does not go on to step 6',
+		'it is not carried to the run that takes the branch in',
+	])('states it once in land-a-wip-branch.md: %s', (requirement) => {
+		expect(read_unwrapped(LAND_WIP)).toContain(requirement)
+	})
+
+	it('points the producer at that step', () => {
+		expect(read_unwrapped(PRODUCER)).toContain('`pnpm josh review:selfcheck` (its step 4)')
 	})
 })
 
