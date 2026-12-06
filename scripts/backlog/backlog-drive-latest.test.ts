@@ -1,14 +1,19 @@
 import type { JoshResult } from '#scripts/josh/josh-run'
 import { describe, expect, it } from 'vitest'
 import { backlog_drive_after_merge, type ParkPorts } from './backlog-drive-after-merge'
-import { backlog_drive_latest, type LatestRunner } from './backlog-drive-latest'
+import { backlog_drive_latest, type LatestPorts } from './backlog-drive-latest'
 import { backlog_drive_launch } from './backlog-drive-launch'
 
 const ISSUE = '9440'
+const OWN_STASH = backlog_drive_launch.issue_latest_stash(ISSUE)
+const FAILED_STASH = backlog_drive_latest.failed_stash(ISSUE)
+const OWED_NOW = { JOSH_LATEST_MAX_AGE_HOURS: '0.0001' }
+const LATEST = 'latest:if-required'
+const STASH_PUSH = 'stash:push'
 const KEPT = 'required\ndevEngines: kept\n✔ overrides unchanged since HEAD\noverrides: keep'
 const RESTORE =
 	'required\ndevEngines: unchanged\noverrides: restore (package.json changed since HEAD)'
-const STASHED = `stashed\nStashed as "${backlog_drive_launch.LATEST_STASH_MESSAGE}".`
+const STASHED = `stashed\nStashed as "${OWN_STASH}".`
 const FAILED = 1
 
 const LATEST_PARK = [
@@ -21,43 +26,74 @@ const LATEST_PARK = [
 	'1 the advisory is on main too',
 ].join('\n')
 
-interface Runs {
-	runner: LatestRunner
-	calls: Array<ReadonlyArray<string>>
+interface Call {
+	argv: ReadonlyArray<string>
+	environment: Record<string, string> | undefined
 }
 
-function runs(results: ReadonlyArray<JoshResult>): Runs {
-	const calls: Array<ReadonlyArray<string>> = []
+interface Primary {
+	is_clean: boolean
+	is_free: boolean
+}
+
+interface Runs {
+	ports: LatestPorts
+	calls: Array<Call>
+}
+
+const READY: Primary = { is_clean: true, is_free: true }
+
+function runs(results: ReadonlyArray<JoshResult>, primary: Primary = READY): Runs {
+	const calls: Array<Call> = []
 	const queue = [...results]
 
-	async function runner(argv: ReadonlyArray<string>): Promise<JoshResult> {
-		calls.push(argv)
+	async function run(
+		argv: ReadonlyArray<string>,
+		environment?: Record<string, string>,
+	): Promise<JoshResult> {
+		calls.push({ argv, environment })
 
 		return queue.shift() ?? { code: 0, out: '' }
 	}
 
-	return { runner, calls }
+	const ports: LatestPorts = {
+		run,
+		is_clean: async () => primary.is_clean,
+		is_free: async () => primary.is_free,
+	}
+
+	return { ports, calls }
 }
 
 describe('backlog_drive_latest.update', () => {
-	it('updates, then stashes under the relaunch stash name (ac-dbc85a6d)', async () => {
-		const { runner, calls } = runs([
+	it('updates, then stashes under the Issue own stash name (ac-dbc85a6d)', async () => {
+		const { ports, calls } = runs([
 			{ code: 0, out: KEPT },
 			{ code: 0, out: STASHED },
 		])
 
-		await expect(backlog_drive_latest.update(runner)).resolves.toBe(true)
+		await expect(backlog_drive_latest.update(ISSUE, ports)).resolves.toBe(true)
 		expect(calls).toStrictEqual([
-			['latest:if-required'],
-			['stash:push', backlog_drive_launch.LATEST_STASH_MESSAGE],
+			{ argv: [LATEST], environment: OWED_NOW },
+			{ argv: [STASH_PUSH, OWN_STASH], environment: undefined },
 		])
 	})
 
-	it('leaves a restore verdict to a person without stashing (ac-d18b3bfb)', async () => {
-		const { runner, calls } = runs([{ code: 0, out: RESTORE }])
+	it('stashes a restore verdict aside for a person (ac-d18b3bfb)', async () => {
+		const { ports, calls } = runs([{ code: 0, out: RESTORE }])
 
-		await expect(backlog_drive_latest.update(runner)).resolves.toBe(false)
-		expect(calls).toHaveLength(1)
+		await expect(backlog_drive_latest.update(ISSUE, ports)).resolves.toBe(false)
+		expect(calls.map((call) => call.argv)).toStrictEqual([[LATEST], [STASH_PUSH, FAILED_STASH]])
+	})
+
+	it.each([
+		['a dirty primary checkout', { is_clean: false, is_free: true }],
+		['an existing stash for the Issue', { is_clean: true, is_free: false }],
+	])('never updates on %s', async (_name, primary) => {
+		const { ports, calls } = runs([{ code: 0, out: KEPT }], primary)
+
+		await expect(backlog_drive_latest.update(ISSUE, ports)).resolves.toBe(false)
+		expect(calls).toStrictEqual([])
 	})
 })
 
@@ -80,7 +116,7 @@ describe('backlog_drive_latest.update on a failure', () => {
 			],
 		],
 	])('leaves %s to a person (ac-711aba28)', async (_name, results) => {
-		await expect(backlog_drive_latest.update(runs(results).runner)).resolves.toBe(false)
+		await expect(backlog_drive_latest.update(ISSUE, runs(results).ports)).resolves.toBe(false)
 	})
 })
 
@@ -94,7 +130,7 @@ describe('backlog_drive_latest.is_latest_pick', () => {
 	})
 })
 
-function ports(is_updated: boolean, calls: Array<ReadonlyArray<string>>): ParkPorts {
+function park_ports(is_updated: boolean, calls: Array<ReadonlyArray<string>>): ParkPorts {
 	return {
 		bodies: async () => [LATEST_PARK],
 		run: async (argv) => {
@@ -111,7 +147,9 @@ describe('backlog_drive_after_merge.resolve on a josh latest park', () => {
 	it('records the decision and clears the park once the update is stashed', async () => {
 		const calls: Array<ReadonlyArray<string>> = []
 
-		await expect(backlog_drive_after_merge.resolve(ISSUE, ports(true, calls))).resolves.toBe(true)
+		const resolved = backlog_drive_after_merge.resolve(ISSUE, park_ports(true, calls))
+
+		await expect(resolved).resolves.toBe(true)
 		expect(calls.map((argv) => argv.slice(0, 2))).toStrictEqual([
 			['issue:comment', ISSUE],
 			['run:park', ISSUE],
@@ -121,7 +159,9 @@ describe('backlog_drive_after_merge.resolve on a josh latest park', () => {
 	it('leaves the park for a person when the update does not land', async () => {
 		const calls: Array<ReadonlyArray<string>> = []
 
-		await expect(backlog_drive_after_merge.resolve(ISSUE, ports(false, calls))).resolves.toBe(false)
+		const resolved = backlog_drive_after_merge.resolve(ISSUE, park_ports(false, calls))
+
+		await expect(resolved).resolves.toBe(false)
 		expect(calls).toStrictEqual([])
 	})
 })

@@ -1,4 +1,6 @@
+import { git_stash } from '#scripts/git/stash/git-stash'
 import { stash_push_cli } from '#scripts/git/stash/stash-push-cli'
+import { issue_cite } from '#scripts/issue/issue-cite'
 import { josh_command, type JoshResult } from '#scripts/josh/josh-run'
 import { run_park_body } from '#scripts/run/park/run-park-body'
 import { run_park_permission } from '#scripts/run/park/run-park-permission'
@@ -7,10 +9,10 @@ import { backlog_drive_launch } from './backlog-drive-launch'
 
 // A park recommending the parent's `josh latest` (joshuafolkken/kit#9441): a new advisory reddened a
 // lane's pre-push audit mid-run, and a lane may not update dependencies (`latest-lane-guard.ts`). The
-// driver updates in the primary checkout and stashes the update under the name its next `lane:launch
-// --stash` hands the relaunched lane. A moved protected pin or a failed update stays a person's; an
-// audit still red after the update parks the lane again, which the driver's once-per-Issue rule leaves
-// to a person. Procedure: `backlogrun-park.md` → "A park the driver decides".
+// driver updates a clean primary checkout and stashes the update under `backlogrun: josh latest for
+// #<N>`, which only that Issue's relaunch pops. A dirty primary, a moved protected pin or a failed
+// update (stashed aside as `backlogrun: failed josh latest for #<N>`) stays a person's; an audit still
+// red after the update parks the lane again, which the driver's once-per-Issue rule leaves to a person. Procedure: `backlogrun-park.md` → "A park the driver decides".
 
 // The park itself shows the update is owed, so the session's fresh stamp must not answer `skip`
 // (`latest-stamp.ts` reads the window from this variable; zero falls back to its default).
@@ -25,11 +27,29 @@ type LatestRunner = (
 	environment?: Record<string, string>,
 ) => Promise<JoshResult>
 
+interface LatestPorts {
+	run: LatestRunner
+	// Nothing outside the observation ledger to stash, so the stash carries the update alone.
+	is_clean: () => Promise<boolean>
+	// No entry under the message yet, so the relaunch's pop finds exactly one.
+	is_free: (message: string) => Promise<boolean>
+}
+
 async function run_josh(
 	argv: ReadonlyArray<string>,
 	environment?: Record<string, string>,
 ): Promise<JoshResult> {
 	return await josh_command.josh_run(argv, { should_forward_stderr: true, environment })
+}
+
+const PORTS: LatestPorts = {
+	run: run_josh,
+	is_clean: async () => !(await git_stash.has_stashable_changes()),
+	is_free: async (message) => git_stash.select(await git_stash.list(), message).kind === 'none',
+}
+
+function failed_stash(issue: string): string {
+	return `backlogrun: failed josh latest for ${issue_cite.plain_for('program', issue)}`
 }
 
 // Whether the recommended option of a schema-conforming park is the parent's `josh latest`.
@@ -60,17 +80,38 @@ function is_kept(out: string): boolean {
 	)
 }
 
-// The update run and stashed for the relaunch; `false` leaves the park for a person.
-async function update(run: LatestRunner = run_josh): Promise<boolean> {
-	const latest = await run(['latest:if-required'], OWED_NOW)
-
-	if (latest.code !== SUCCESS_EXIT_CODE || !is_kept(latest.out)) return false
-	const stash = await run(['stash:push', backlog_drive_launch.LATEST_STASH_MESSAGE])
+async function is_stashed(message: string, run: LatestRunner): Promise<boolean> {
+	const stash = await run(['stash:push', message])
 
 	return stash.code === SUCCESS_EXIT_CODE && stash.out.startsWith(stash_push_cli.STASHED_VERDICT)
 }
 
-const backlog_drive_latest = { is_latest_pick, update }
+async function is_ready(message: string, ports: LatestPorts): Promise<boolean> {
+	return (await ports.is_clean()) && (await ports.is_free(message))
+}
 
-export type { LatestRunner }
+async function is_latest_kept(run: LatestRunner): Promise<boolean> {
+	const latest = await run(['latest:if-required'], OWED_NOW)
+
+	return latest.code === SUCCESS_EXIT_CODE && is_kept(latest.out)
+}
+
+// The update run and stashed under the Issue's own name for its relaunch; `false` leaves the park for
+// a person. A dirty primary checkout is never updated, since the stash would carry a person's work
+// into the lane; a failed or pin-moving update is stashed aside under its own name, so the primary
+// stays clean for the next `main:sync` and the person finds it there.
+async function update(issue: string, ports: LatestPorts = PORTS): Promise<boolean> {
+	const message = backlog_drive_launch.issue_latest_stash(issue)
+
+	if (!(await is_ready(message, ports))) return false
+	const is_updated = await is_latest_kept(ports.run)
+
+	if (!is_updated) await is_stashed(failed_stash(issue), ports.run)
+
+	return is_updated && (await is_stashed(message, ports.run))
+}
+
+const backlog_drive_latest = { failed_stash, is_latest_pick, update }
+
+export type { LatestPorts, LatestRunner }
 export { backlog_drive_latest }

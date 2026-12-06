@@ -26,7 +26,6 @@ import { backlog_drive_retry } from './backlog-drive-retry'
 const DECISION_HEADING = '## Decision (backlog:drive)'
 const DECISION_PREFIX = 'Auto-decided: '
 const SUCCESS_EXIT_CODE = 0
-const LATEST_STASH = backlog_drive_launch.LATEST_STASH_MESSAGE
 
 interface DecisionWords {
 	recommended: (pick: string) => string
@@ -34,7 +33,15 @@ interface DecisionWords {
 	no_other: string
 	other: (options: string) => string
 	reason: string
-	latest: string
+	latest: (stash: string) => string
+}
+
+function english_latest(stash: string): string {
+	return `Taking the recommended josh latest: updated in the primary checkout with the protected pins kept, stashed as "${stash}" for this Issue's relaunch.`
+}
+
+function japanese_latest(stash: string): string {
+	return `推奨の josh latest を実行した。メインのチェックアウトで更新し、保護された pin は変わらず、この Issue の再開に渡す stash「${stash}」に入れた。`
 }
 
 function english_recommended(pick: string): string {
@@ -68,7 +75,7 @@ const EN: DecisionWords = {
 	other: english_other,
 	reason:
 		' because the park had no recommendation and it is the first reversible option with the smallest change (not tier C, no permission, no size approval).',
-	latest: `Taking the recommended josh latest: updated in the primary checkout with the protected pins kept, stashed as "${LATEST_STASH}" for the relaunch.`,
+	latest: english_latest,
 }
 
 const JA: DecisionWords = {
@@ -78,7 +85,7 @@ const JA: DecisionWords = {
 	other: japanese_other,
 	reason:
 		'。推奨案が無く、戻せる案（tier C でなく、許可もサイズ承認も要らない）のうち変更が最も小さい最初の案だから。',
-	latest: `推奨の josh latest を実行した。メインのチェックアウトで更新し、保護された pin は変わらず、再開に渡す stash「${LATEST_STASH}」に入れた。`,
+	latest: japanese_latest,
 }
 
 function words(): DecisionWords {
@@ -89,7 +96,7 @@ interface ParkPorts {
 	bodies: (issue: string) => Promise<ReadonlyArray<string>>
 	run: (argv: ReadonlyArray<string>) => Promise<number>
 	notify: (line: string) => Promise<unknown>
-	update: () => Promise<boolean>
+	update: (issue: string) => Promise<boolean>
 }
 
 interface Decision {
@@ -121,7 +128,7 @@ const PORTS: ParkPorts = {
 	bodies: trusted_bodies,
 	run: run_josh,
 	notify: notify_decided,
-	update: async () => await backlog_drive_latest.update(),
+	update: async (issue) => await backlog_drive_latest.update(issue),
 }
 
 function recommended(pick: number): Decision {
@@ -150,8 +157,10 @@ function undecided_park(bodies: ReadonlyArray<string>): string | undefined {
 }
 
 // A recommended `josh latest` (joshuafolkken/kit#9441) is decided only once the update is stashed.
-async function latest_decision(ports: ParkPorts): Promise<Decision | undefined> {
-	return (await ports.update()) ? { text: words().latest } : undefined
+async function latest_decision(issue: string, ports: ParkPorts): Promise<Decision | undefined> {
+	if (!(await ports.update(issue))) return undefined
+
+	return { text: words().latest(backlog_drive_launch.issue_latest_stash(issue)) }
 }
 
 async function decision_of(
@@ -162,7 +171,7 @@ async function decision_of(
 	const park = undecided_park(bodies)
 
 	if (park === undefined) return undefined
-	if (backlog_drive_latest.is_latest_pick(park)) return await latest_decision(ports)
+	if (backlog_drive_latest.is_latest_pick(park)) return await latest_decision(issue, ports)
 	const pick = run_park_body.auto_pick(park)
 
 	return pick === undefined ? defaulted(issue, park) : recommended(pick)

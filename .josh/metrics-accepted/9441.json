@@ -1,8 +1,8 @@
 {
 	"growth": {
-		"scripts.code_lines": 77,
-		"ai_cost.on_demand_bytes": 353
+		"scripts.code_lines": 121,
+		"ai_cost.on_demand_bytes": 431
 	},
-	"reason": "#9441 one trigger-plus-pointer paragraph in backlogrun-park.md and its latest-gate.md pointer",
+	"reason": "The josh latest park path gains a per-Issue stash, a clean-primary and free-name check, and a failed-update stash from the round-1 review fixes",
 	"date": "2026-12-06"
 }
