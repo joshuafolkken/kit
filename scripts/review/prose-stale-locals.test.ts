@@ -34,3 +34,12 @@ describe('prose_stale_locals.local_names', () => {
 		expect(prose_stale_locals.local_names('const styles = 1\nfunction put(): void {}')).toEqual([])
 	})
 })
+
+describe('prose_stale_locals.local_names nesting', () => {
+	it('reads parameters after nested generics and a function-typed generic', () => {
+		const source =
+			'function put(a: Map<string, Array<number>>, b: Set<() => void>, c: number): void {}'
+
+		expect(prose_stale_locals.local_names(source)).toEqual(['a', 'b', 'c'])
+	})
+})

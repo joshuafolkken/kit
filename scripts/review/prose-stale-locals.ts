@@ -4,14 +4,14 @@
 
 // A parameter list may hold one level of parentheses: a callback's own `(value: T) => void` type.
 const FUNCTION_PARAMETERS = /\bfunction\*?\s+\w+\s*(?:<[^>]*>)?\((?<text>(?:[^()]|\([^()]*\))*)\)/gu
-const CALLBACK_PARAMETERS = /\([^()]*\)/gu
 // An arrow expression follows `=`, `(`, `,`, `>` or `async`; one after a `:` is a function type, no declaration.
 const ARROW_PARAMETERS = /(?<=[=(,>] ?|\basync )\((?<text>[^()]*)\)\s*(?::[^=;]+)?=>/gu
 const PARAMETER_START = /^[\s{]*(?:readonly\s+)?(?<text>[A-Za-z_$][\w$]*)/u
 const LOCAL = /^[\t ]+(?:const|let)\s+(?<text>[A-Za-z_$][\w$]*)/gmu
 const TYPE_LITERAL = /:\s*\{[^{}]*\}/gu
-const GENERIC_ARGUMENTS = /<[^<>]*>/gu
 const SEPARATOR = ','
+const OPENERS = '(<'
+const CLOSERS = ')>'
 
 function is_text(value: string | undefined): value is string {
 	return value !== undefined
@@ -21,14 +21,33 @@ function texts_of(source: string, pattern: RegExp): Array<string> {
 	return [...source.matchAll(pattern)].map((match) => match.groups?.['text']).filter(is_text)
 }
 
+// How a character moves the nesting of `(…)` and `<…>`; the `>` of an `=>` closes nothing.
+function depth_change(char: string, previous: string): number {
+	if (previous === '=' && char === '>') return 0
+	if (OPENERS.includes(char)) return 1
+
+	return CLOSERS.includes(char) ? -1 : 0
+}
+
+// The comma-separated pieces of a list, cut only at the top level — no text is removed.
+function pieces_of(list: string): Array<string> {
+	const cuts = [-1]
+	let depth = 0
+
+	for (let index = 0; index < list.length; index += 1) {
+		depth += depth_change(list.charAt(index), list.charAt(index - 1))
+		if (depth === 0 && list.charAt(index) === SEPARATOR) cuts.push(index)
+	}
+
+	cuts.push(list.length)
+
+	return cuts.slice(1).map((end, index) => list.slice((cuts[index] ?? -1) + 1, end))
+}
+
 // Each comma-separated piece of a parameter list starts with its name (a destructured entry too);
 // a comma inside a type (`Map<string, number>`, `: { a: string, b: number }`) separates no parameter.
 function names_of(list: string): Array<string> {
-	return list
-		.replaceAll(TYPE_LITERAL, '')
-		.replaceAll(GENERIC_ARGUMENTS, '')
-		.replaceAll(CALLBACK_PARAMETERS, '')
-		.split(SEPARATOR)
+	return pieces_of(list.replaceAll(TYPE_LITERAL, ''))
 		.map((piece) => PARAMETER_START.exec(piece)?.groups?.['text'])
 		.filter(is_text)
 }
