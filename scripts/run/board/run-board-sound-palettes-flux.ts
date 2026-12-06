@@ -1,4 +1,3 @@
-import { run_board_sound_enter } from './run-board-sound-enter'
 import { run_board_sound_flux_film } from './run-board-sound-flux-film'
 import type { Cue, Palette } from './run-board-sound-score'
 import type { Bed, Sound } from './run-board-sound-voice'
@@ -13,7 +12,7 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 // from the theme's own time line so sound follows picture. The sounds: `run-board-sound-flux-film.ts`.
 // IDLE stays silent; typing and its typed end are the keypad's.
 
-const { CIRCUITS, CLUNK, JUMP, KEY, STOPWATCH, bang, charge, crack, roar, vent } =
+const { CIRCUITS, CLUNK, JUMP, KEY, SCAN, STOPWATCH, bang, charge, crack, roar, vent } =
 	run_board_sound_flux_film
 const { TICK_MS, PEAK_TICKS, TRACE_END } = run_board_theme_host_state
 const { LEAD_TICKS, THAW_TICKS, WASH_TICKS } = run_board_theme_flux_motion
@@ -109,7 +108,8 @@ const FLUX: Palette = {
 		close: STOPWATCH,
 		cues: notice_cues(),
 	},
-	progress_end: { peak: 0.1, layers: [[{ samples: run_board_sound_enter.enter_samples }]] },
+	// A quiet scan blip as a PROGRESS is typed through.
+	progress_end: SCAN,
 	row: {
 		start: KEY,
 		// The capacitor's low hum while the row types.

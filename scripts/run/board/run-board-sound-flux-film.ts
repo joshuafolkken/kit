@@ -171,8 +171,12 @@ function crack(peak: number): Sound {
 	}
 }
 
+// A quiet scan blip: one short sine a fifth over the root's third octave, of the kind Doc's viewer
+// plays in Part II (E8eTOZ46Ajg 112 s; kind only).
+const SCAN: Sound = { peak: 0.08, layers: [[beep(ROOT * 12, 60, 'sine', { decay_ms: 40 })]] }
+
 // The clock tower's hand moving on: a low knock a fifth over the root's octave, with its click
-// (59p0f7HydLc 114 s).
+// (59p0f7HydLc 115.5 s).
 const CLUNK: Sound = {
 	peak: 0.085,
 	layers: [
@@ -186,6 +190,7 @@ const run_board_sound_flux_film = {
 	CLUNK,
 	JUMP,
 	KEY,
+	SCAN,
 	STOPWATCH,
 	bang,
 	charge,
