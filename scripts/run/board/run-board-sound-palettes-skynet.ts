@@ -17,7 +17,8 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 const { LETTER, TYPED_END } = run_board_sound_skynet_film
 const { OPENING_CUES } = run_board_sound_skynet_opening
 const { ENDING_CUES } = run_board_sound_skynet_ending
-const { RING_MS, ROW_DURING, ROW_END, ROW_START, row_beats } = run_board_sound_skynet_row
+const { RING_MS, ROW_DURING, ROW_END, ROW_START, ROW_VISION, row_beats } =
+	run_board_sound_skynet_row
 const { CALL, CLOSE, PEAK, blink_cues, cursor_cues } = run_board_sound_skynet_notice
 const { vision_cues } = run_board_sound_skynet_hud
 const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
@@ -25,9 +26,10 @@ const SILENT: Sound = { peak: 0, layers: [] }
 // The NOTICE on screen, as `run-board-sound-score.ts` lays its track: the vision's tone runs to it.
 const NOTICE_MS = (PEAK_TICKS + NOTICE_END - 1) * TICK_MS
 
-// A ROW's beats: its blips, and the vision's tone under it to the end of its ring.
+// A ROW's beats: its blips, and the vision's tone under it to the end of its ring, at its level in the
+// ROW's scene.
 function row_cues(letters: number): Array<Cue> {
-	return [...row_beats(), ...vision_cues(letters * TICK_MS + RING_MS)]
+	return [...row_beats(), ...vision_cues(letters * TICK_MS + RING_MS, undefined, ROW_VISION)]
 }
 
 const SKYNET: Palette = {
