@@ -54,6 +54,7 @@ const SKYNET: Palette = {
 	appear: SILENT,
 	// The shutdown is the screen going, on the collapse (`ENDING_CUES`); nothing sounds past it.
 	vanish: SILENT,
+	// On the reboot with the circuit panel; the first reboot's: `REBOOT_CUES`.
 	opening_cues: OPENING_CUES,
 	ending_cues: ENDING_CUES,
 	// The films' switching on and off has no bed under it.

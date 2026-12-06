@@ -126,8 +126,9 @@ function marks(grid: Grid, list: ReadonlyArray<Mark>, style: string): void {
 }
 
 function fill(grid: Grid, panel: Area, style: string): void {
-	for (let { y } = panel; y < panel.y + panel.h; y++)
+	for (let { y } = panel; y < panel.y + panel.h; y++) {
 		put(grid, { x: panel.x, y }, ' '.repeat(panel.w), style)
+	}
 }
 
 // The route's letters: ALTERNATE POWER's typed, the route as far along as the word.
@@ -203,9 +204,9 @@ function skynet_reroute(layout: ThemeLayout): ThemePart {
 	return {
 		ticks: CUT,
 		note: 'the machine reboots: static, the red vision through glitches, an orange circuit panel, REROUTE · ALTERNATE POWER as the route connects',
-		draw: (grid, tick) => {
+		draw: (grid, tick, state) => {
 			if (tick < PANEL_AT) {
-				earlier.draw(grid, tick)
+				earlier.draw(grid, tick, state)
 
 				return
 			}
