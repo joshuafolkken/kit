@@ -6,6 +6,7 @@ import { run_board_theme_skynet_acquire } from './run-board-theme-skynet-acquire
 import { run_board_theme_skynet_data, type SkynetDraw } from './run-board-theme-skynet-data'
 import { run_board_theme_skynet_hud } from './run-board-theme-skynet-hud'
 import { run_board_theme_skynet_listing } from './run-board-theme-skynet-listing'
+import { run_board_theme_skynet_opening } from './run-board-theme-skynet-opening'
 import { run_board_theme_skynet_threat } from './run-board-theme-skynet-threat'
 import { run_board_theme_skynet_vignette } from './run-board-theme-skynet-vignette'
 import { run_board_theme_skynet_vision } from './run-board-theme-skynet-vision'
@@ -26,6 +27,7 @@ const { INKS, WHITE_RGB, theme_colors, theme_notes } = run_board_theme_skynet_da
 const { idle_reticle, is_engaged, panel_hud, panel_listing, reticle_lane, target } =
 	run_board_theme_skynet_hud
 const { is_racing_on } = run_board_theme_skynet_listing
+const { skynet_opening } = run_board_theme_skynet_opening
 const { after_next, threat_header, threat_screen } = run_board_theme_skynet_threat
 const { crosshair } = run_board_theme_skynet_vision
 const { vignettes } = run_board_theme_skynet_vignette
@@ -91,7 +93,8 @@ function terminator(draw: SkynetDraw): void {
 	peak_flash(grid, s, INKS.FLASH)
 }
 
-// The machine's vision prints everything in capitals; the picture tube switches it on and off.
+// The machine's vision prints everything in capitals; it reboots to open, the picture tube switches
+// it off.
 function theme(api: ThemeApi): ThemeModule {
 	return {
 		name: 'TERMINATOR',
@@ -101,7 +104,8 @@ function theme(api: ThemeApi): ThemeModule {
 		notes: theme_notes,
 		colors: theme_colors,
 		background: vignettes(api.layout),
-		opening: api.tube_on,
+		// The film's reboot; the shared picture tube it replaced: `opening: api.tube_on,`.
+		opening: skynet_opening(api.layout),
 		ending: api.tube_off,
 		draw: (grid, state, tick) => {
 			terminator({ api, grid, s: state, tick })
