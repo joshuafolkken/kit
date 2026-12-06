@@ -50,9 +50,10 @@ function opening_sound_of(theme: Theme | undefined): OpeningSound {
 		}
 	}
 
-	const typed_ms = intro.line.length * intro.letter_ms
+	const from_ms = intro.from_ms ?? 0
+	const typed_ms = from_ms + intro.line.length * intro.letter_ms
 
-	return { spans: [{ from_ms: 0, to_ms: typed_ms }], typed_ms }
+	return { spans: [{ from_ms, to_ms: typed_ms }], typed_ms }
 }
 
 // How long the trill still sounds `since_ms` into the opening; 0 where it is silent then.

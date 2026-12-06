@@ -38,7 +38,7 @@ const { idle_touches, is_rule_moving, shimmer_next, under_event_touches } =
 	run_board_theme_flux_idle
 const { draw_jump, is_jump_moving } = run_board_theme_flux_jump
 const { arrive_line, draw_progress, draw_row, is_lines_moving } = run_board_theme_flux_lines
-const { JUMP_TICKS, motion_of } = run_board_theme_flux_motion
+const { JUMP_TICKS, NOTICE_TICKS, motion_of } = run_board_theme_flux_motion
 const { ending_of, opening_of } = run_board_theme_flux_parts
 const { notice_trace } = run_board_theme_host_flash
 
@@ -92,6 +92,7 @@ function theme(api: ThemeApi): ThemeModule {
 		name: 'BTTF',
 		colons: true,
 		peak_ticks: JUMP_TICKS,
+		lasts: { n: NOTICE_TICKS },
 		opening: opening_of(context),
 		ending: ending_of(context),
 		notes: NOTES,

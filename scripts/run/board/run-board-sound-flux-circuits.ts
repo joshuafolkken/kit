@@ -1,11 +1,9 @@
-import { run_board_sound_dtmf } from './run-board-sound-dtmf'
 import { run_board_sound_flux_body, type BodyPart } from './run-board-sound-flux-body'
 import { run_board_sound_flux_kyu, type KyuSet } from './run-board-sound-flux-kyu'
 import { run_board_sound_flux_switch_on } from './run-board-sound-flux-switch-on'
-import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
+import type { Samples } from './run-board-sound-shape'
 import type { Knot } from './run-board-sound-trace'
 import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
-import { run_board_sound_wav } from './run-board-sound-wav'
 
 // The time circuits' sounds, each rebuilt from the values measured on a clip (scratch `feat.mjs` /
 // `fit.ts`: bands, loudness knots, partials, the clip's own peak per part): switching on, the diode
@@ -175,8 +173,7 @@ const CONFIRM_CLICK: BodyPart = {
 }
 
 const CONFIRM_GAP_MS = 120
-// The typed end sounds in the OPENING, at its level: at the ROW's level and below, the set sat far
-// under the typing's presses, where the clip has its click over them.
+// The level its samples are made at, for their length.
 const CONFIRM_PEAK = 0.2
 
 // The confirm's "pii": the whine held from the click to the second chirp, rising a little at its end;
@@ -219,7 +216,7 @@ const CONFIRM_KYU: KyuSet = {
 	scale: CONFIRM_KYU_SCALE,
 }
 
-// The whole set after the pause, at `peak`: the typed end, and a PROGRESS's end.
+// The whole set after the pause, at `peak`: a PROGRESS's end.
 function confirm_set(peak: number): Sound {
 	const gap = rest(CONFIRM_GAP_MS)
 
@@ -238,26 +235,12 @@ function confirm_samples(): Samples {
 	return at_peak(sound_samples(confirm_set(CONFIRM_PEAK)), CONFIRM_PEAK)
 }
 
-// The typed-end WAV's path; `undefined` when it cannot be written.
-function confirm_wav(directory?: string): string | undefined {
-	return run_board_sound_wav.resolved_samples(
-		{
-			name: 'flux-confirm',
-			key: '',
-			sample_rate: run_board_sound_shape.SAMPLE_RATE,
-			render: () => run_board_sound_dtmf.pcm(confirm_samples()),
-		},
-		directory,
-	)
-}
-
 const run_board_sound_flux_circuits = {
 	BEEP_AFTER_SWITCH_MS,
 	BEEP_EVERY_MS,
 	beep_starts,
 	confirm_samples,
 	confirm_set,
-	confirm_wav,
 	diode_beep,
 	diode_beeps,
 	switch_off,

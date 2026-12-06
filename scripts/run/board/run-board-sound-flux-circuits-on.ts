@@ -1,51 +1,39 @@
 import { run_board_sound_flux_body, type BodyPart } from './run-board-sound-flux-body'
+import { run_board_sound_flux_kyu } from './run-board-sound-flux-kyu'
 import { run_board_sound_flux_switch_on } from './run-board-sound-flux-switch-on'
 import type { Knot } from './run-board-sound-trace'
 import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 
-// The time circuits coming on as the film plays it: ljlqltAzzKE 7.77-11.45 s (the user's 0:07-0:11),
-// rebuilt from the values measured on it (scratch `ev.mjs`), in its own order and spacing: the user's
-// three sounds. Doc's line before it (6.23-7.54 s: a voice, its pitch and vowels moving per
-// syllable, absent from the compilation's clean copy) and after it (from 11.8 s) left out. The
-// switch-on (`run-board-sound-flux-switch-on.ts`); the diode beeping twice at 612 Hz as the readouts
-// light; the plutonium gauges lighting with a hiss and a tone gliding down from 447 to 246 Hz.
-// Computed, never recorded.
+// The time circuits coming on as the film plays it (ljlqltAzzKE 7.77-11.45 s, the user's 0:07-0:11),
+// rebuilt from the values measured on it (scratch `ev.mjs`), as the OPENING's two sounds in the user's
+// order (2026-12-07): the switch-on, the "zukyuun" (`run-board-sound-flux-switch-on.ts`), with the
+// "kyu-kyu" right after it; and, once the keypad line has typed, the "buun" the board comes up on: the
+// plutonium gauges lighting with a hiss and a tone gliding down from 447 to 246 Hz. The clip has no
+// onset between the switch-on's end (8.70 s) and the gauges (scratch `onsets.mjs`, 7.7-9.6 s), so the
+// kyu units are the confirm set's, placed at the switch-on's end with that set's spacing. The film's
+// two faint 612 Hz beeps between them are left out. Computed, never recorded.
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a measured sound is its numbers */
 
 const { body_of, tones_of } = run_board_sound_flux_body
 const { rest } = run_board_sound_voice
 const { switch_on_layers } = run_board_sound_flux_switch_on
+const { unit_layers } = run_board_sound_flux_kyu
 
-// From the switch-on's start: the beep heard from the hit's end (8.70 s) to 9.35 s and from 9.90 s to
-// 10.28 s, the gauges' hiss from 10.10 s, their tone from 10.35 s.
-const BEEP_AT_MS = 930
-const HISS_AT_MS = 2330
-const GLIDE_AT_MS = 2580
-const BEEP_HZ = 612
-// At the film clip's own level: 39 dB under the switch-on, a few dB over its noise floor. Raised to
-// the compilation's clean copy (18 dB under) they stood out as a separate "pin · pin" the user did
-// not want after the switch-on.
-const BEEP_LEVEL = 0.0027
+// The switch-on's hit ends on the clip's line light; the kyu units follow it, spaced as in the confirm set
+// (`run-board-sound-flux-circuits.ts` → CONFIRM_KYU), at that set's balance against its loudest.
+const SWITCH_ON_MS = 930
+const KYU_UNITS_AT_MS = [SWITCH_ON_MS, SWITCH_ON_MS + 95] as const
+// The confirm set's kyu scale, times the switch-on's loudest over that set's click.
+const KYU_SCALE = 0.79
+// The unit's tone and its burst after it.
+const KYU_UNIT_MS = 80
+// The switch-on and its kyu-kyu, to the second unit's end.
+const SWITCHED_ON_MS = KYU_UNITS_AT_MS[1] + KYU_UNIT_MS
 
-const BEEPS: ReadonlyArray<Knot> = [
-	[0, 0],
-	[10, BEEP_LEVEL],
-	[640, BEEP_LEVEL],
-	[650, 0],
-	[1200, 0],
-	[1210, BEEP_LEVEL],
-	[1570, BEEP_LEVEL],
-	[1580, 0],
-]
-// Its third harmonic as the diode beep has it.
-const BEEP = tones_of(
-	[[0, BEEP_HZ]],
-	[
-		{ ratio: 1, levels: BEEPS },
-		{ ratio: 3, levels: BEEPS.map(([at, level]) => [at, level * 0.01] as const) },
-	],
-)
+// From the gauges' hiss (10.10 s): their tone from 10.35 s, both over by 11.45 s.
+const GLIDE_AT_MS = 250
+const BUUN_MS = 1350
 
 // The gauges' hiss: 10.10-11.45 s, the tone's share taken off its peak.
 const GAUGE_HISS: BodyPart = {
@@ -135,13 +123,17 @@ const THIRD: ReadonlyArray<Knot> = [
 // The gauges' tone against the switch-on: the switch-on now carries its lines on top of its crackle.
 const GLIDE_GAIN = 1.7
 
-function circuits_on(peak: number): Sound {
+// "zukyuun · kyu-kyu": the switch-on, its loudest at `peak`, the two kyu units after it.
+function switched_on(peak: number): Sound {
+	return { peak, layers: [...switch_on_layers(), ...unit_layers(KYU_UNITS_AT_MS, KYU_SCALE)] }
+}
+
+// The gauges' tone over their hiss, the loudest at `peak`.
+function buun(peak: number): Sound {
 	return {
 		peak,
 		layers: [
-			...switch_on_layers(),
-			[rest(BEEP_AT_MS), BEEP],
-			[rest(HISS_AT_MS), body_of(GAUGE_HISS)],
+			[body_of(GAUGE_HISS)],
 			[
 				rest(GLIDE_AT_MS),
 				tones_of(
@@ -156,6 +148,6 @@ function circuits_on(peak: number): Sound {
 	}
 }
 
-const run_board_sound_flux_circuits_on = { circuits_on }
+const run_board_sound_flux_circuits_on = { BUUN_MS, SWITCHED_ON_MS, buun, switched_on }
 
 export { run_board_sound_flux_circuits_on }

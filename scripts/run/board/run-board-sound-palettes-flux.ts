@@ -1,14 +1,11 @@
 import { run_board_sound_flux_car } from './run-board-sound-flux-car'
 import { run_board_sound_flux_circuits } from './run-board-sound-flux-circuits'
 import { run_board_sound_flux_circuits_on } from './run-board-sound-flux-circuits-on'
-import { run_board_sound_flux_film } from './run-board-sound-flux-film'
 import { run_board_sound_flux_track } from './run-board-sound-flux-track'
 import { run_board_sound_flux_travel } from './run-board-sound-flux-travel'
 import type { Cue, Palette } from './run-board-sound-score'
 import { run_board_sound_shape } from './run-board-sound-shape'
 import type { Bed, Sound } from './run-board-sound-voice'
-import { run_board_theme_flux_context } from './run-board-theme-flux-context'
-import { run_board_theme_flux_lines } from './run-board-theme-flux-lines'
 import { run_board_theme_flux_motion } from './run-board-theme-flux-motion'
 import { run_board_theme_flux_parts } from './run-board-theme-flux-parts'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
@@ -20,7 +17,6 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
-const { crack } = run_board_sound_flux_film
 const {
 	beep_starts,
 	confirm_samples,
@@ -30,25 +26,25 @@ const {
 	switch_off,
 	switch_on,
 } = run_board_sound_flux_circuits
-const { circuits_on } = run_board_sound_flux_circuits_on
-const { door_close, door_open, drive, engine_off, engine_on, frozen, re_entry } =
-	run_board_sound_flux_car
-const { departure, k7_build, k7_jump, rise } = run_board_sound_flux_travel
+const { buun, switched_on } = run_board_sound_flux_circuits_on
+const { door_close, drive, engine_on, re_entry } = run_board_sound_flux_car
+const { k7_build, k7_jump, rise } = run_board_sound_flux_travel
 const { ended } = run_board_sound_flux_track
 const { TICK_MS } = run_board_theme_host_state
 const { JUMP_TICKS, THAW_TICKS } = run_board_theme_flux_motion
-const { ARRIVE_AT, ARRIVE_FLASHES, ARRIVE_THAW, DEPART_RUN, THAW_AT } = run_board_theme_flux_parts
-const { REPEAT_EVERY } = run_board_theme_flux_context
-const { ROW_FLASHES } = run_board_theme_flux_lines
+const { DEPART_RUN, INTRO_AT, INTRO_TICKS } = run_board_theme_flux_parts
 
 const SILENT: Sound = { peak: 0, layers: [] }
 const QUIET: Bed = { peak: 0, from_gain: 1 }
 const NOTICE_PEAK = 0.22
 const ROW_PEAK = 0.11
-const ROW_CRACK_PEAK = 0.06
 // The switch-off rings on past the row's typing.
 const ROW_RING_MS = 1140
 const OPENING_PEAK = 0.2
+// The buun's loudest against the switch-on's on the clip (scratch `parts-peak.ts`).
+const BUUN_SHARE = 0.344
+// The diode beep under the keypad line, at the ROW's level under its typing.
+const OPENING_BEEP_PEAK = ROW_PEAK * 0.4
 // The engine's level; the door, the drive and the rise sound with it, the sum staying under the
 // NOTICE's.
 const ENDING_PEAK = 0.17
@@ -69,38 +65,16 @@ function progress_beeps(letters: number): Array<Cue> {
 	return beep_starts(Math.max(1, letters) * TICK_MS).map((at_ms) => ({ at_ms, sound: beep }))
 }
 
-// A ROW's cracks: one on each flash of its triple flash, at the flash's level, the burst coming back
-// every `REPEAT_EVERY` ticks while it types.
-const ROW_CRACKS = ROW_FLASHES.map(({ start, level }) => ({
-	start,
-	sound: crack(ROW_CRACK_PEAK * level),
-}))
-
-function row_beats(letters: number): Array<Cue> {
-	const bursts = Math.ceil(letters / REPEAT_EVERY)
-
-	return Array.from({ length: bursts }, (_, burst) =>
-		ROW_CRACKS.map(({ start, sound }) => ({
-			at_ms: (burst * REPEAT_EVERY + start) * TICK_MS,
-			sound,
-		})),
-	).flat()
-}
-
-// The OPENING's arrival: the boom and its trails on the first flash (interim, the user decides; the
-// re-entry moved to the ENDING), the vents through the thaw, the engine off as it ends and the door
-// opening, at the compilation's levels; the time circuits coming on is its last sound (`appear`).
+// The OPENING in the user's order, no sound over another: the switch-on and its kyu-kyu from the
+// start, the diode beep under the keypad line while it types, as under a ROW's; the buun the board
+// comes up on is its last sound (`appear`). The arrival has no other sound.
 function opening_cues(): Array<Cue> {
-	const arrive_ms = (ARRIVE_AT + (ARRIVE_FLASHES[0]?.start ?? 0)) * TICK_MS
-	const thaw_ms = (ARRIVE_AT + THAW_AT) * TICK_MS
-	const parked_ms = thaw_ms + ARRIVE_THAW * TICK_MS
+	const typing_ms = INTRO_TICKS * TICK_MS
+	const beep = diode_beep(OPENING_BEEP_PEAK)
 
 	return [
-		// Half the compilation's level, so the circuits' glide over its trails is heard.
-		{ at_ms: arrive_ms, sound: departure(OPENING_PEAK * 0.245) },
-		{ at_ms: thaw_ms, sound: frozen(ARRIVE_THAW * TICK_MS, OPENING_PEAK * 0.127) },
-		{ at_ms: parked_ms, sound: engine_off(OPENING_PEAK * 0.586) },
-		{ at_ms: parked_ms + 1750, sound: door_open(OPENING_PEAK * 0.886) },
+		{ at_ms: 0, sound: switched_on(OPENING_PEAK) },
+		...beep_starts(typing_ms).map((at_ms) => ({ at_ms: INTRO_AT * TICK_MS + at_ms, sound: beep })),
 	]
 }
 
@@ -145,22 +119,24 @@ const FLUX: Palette = {
 	row: {
 		// The time circuits on as the row starts, the diode beeping at its own rhythm from the start while
 		// it types, under the typing, off at its end. The switch-on and the first beep sound together; their
-		// sum is the row's loudest.
+		// sum is the row's loudest. The flashes are silent (the user's choice, 2026-12-07).
 		start: switch_on(ROW_PEAK * 0.65),
 		during: { peak: ROW_PEAK * 0.4, from_gain: 1, own: diode_beeps },
-		beats: row_beats,
 		end: switch_off(ROW_PEAK),
 		ring_ms: ROW_RING_MS,
 	},
-	// The time circuits coming on as the film plays it, ending as the OPENING ends: the score lays the
-	// last sound so; the OPENING's loudest, so its glide is heard over the arrival.
-	appear: circuits_on(OPENING_PEAK),
+	// The gauges' buun, ending as the OPENING ends (the score lays the last sound so), the arrival as
+	// long as it; at its balance against the switch-on on the clip.
+	appear: buun(OPENING_PEAK * BUUN_SHARE),
 	vanish: SILENT,
 	opening_cues: opening_cues(),
 	ending_cues: ending_cues(),
 	part_bed: QUIET,
 }
 
-const run_board_sound_palettes_flux = { FLUX, THAW_TICKS }
+// When the OPENING's keypad line starts typing: its trill sounds from there.
+const INTRO_FROM_MS = INTRO_AT * TICK_MS
+
+const run_board_sound_palettes_flux = { FLUX, INTRO_FROM_MS, THAW_TICKS }
 
 export { run_board_sound_palettes_flux }

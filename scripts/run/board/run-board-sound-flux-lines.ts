@@ -28,6 +28,9 @@ const TAIL_HIGH: Segment = tones_of(
 	],
 )
 
+// The tail's end, the pass's last sound: the NOTICE ends on it (`run-board-theme-flux-motion.ts`).
+const TAIL_END_MS = 15_920
+
 // The lower line, 3.3 -> 2.25 kHz, to the tail's end.
 const TAIL_LOW: Segment = tones_of(
 	[
@@ -41,12 +44,12 @@ const TAIL_LOW: Segment = tones_of(
 				[14_100, 0],
 				[14_300, 0.009],
 				[15_200, 0.003],
-				[15_920, 0],
+				[TAIL_END_MS, 0],
 			],
 		},
 	],
 )
 
-const run_board_sound_flux_lines = { TAIL_HIGH, TAIL_LOW }
+const run_board_sound_flux_lines = { TAIL_END_MS, TAIL_HIGH, TAIL_LOW }
 
 export { run_board_sound_flux_lines }
