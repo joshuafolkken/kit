@@ -14,6 +14,9 @@ const JOSH_OVERRIDES = '`josh overrides`'
 const GIT_REFLOG = '`git reflog`'
 const EXPANSION = 'an expansion that may spell a write'
 const CONFIG_REWRITE = 'rewrites its configuration'
+const JOSH_LATEST = 'pnpm josh latest'
+const JOSH_LATEST_IF_REQUIRED = 'pnpm josh latest:if-required'
+const HAND_OFF = 'Leave it to the lane parent.'
 
 const REFUSED: ReadonlyArray<readonly [string, string]> = [
 	['git push --force', GIT_PUSH],
@@ -47,7 +50,12 @@ const REFUSED: ReadonlyArray<readonly [string, string]> = [
 	['pnpm josh g -y', JOSH_GIT],
 	['pnpm josh ship Title', '`josh ship`'],
 	['pnpm josh followup 1', '`josh followup`'],
-	['pnpm josh latest', '`josh latest`'],
+	[JOSH_LATEST, '`josh latest`'],
+	// joshuafolkken/kit#9448: every dependency rewrite and shared-stash move is refused alike, and names the hand-off.
+	[JOSH_LATEST_IF_REQUIRED, '`josh latest:if-required`'],
+	['pnpm josh stash:push "backlogrun: x"', '`josh stash:push`'],
+	[JOSH_LATEST, HAND_OFF],
+	[JOSH_LATEST_IF_REQUIRED, HAND_OFF],
 	// joshuafolkken/kit#9217: only `--diff` alone reads.
 	['pnpm josh overrides', JOSH_OVERRIDES],
 	['pnpm josh overrides --save', JOSH_OVERRIDES],
@@ -127,6 +135,10 @@ const RUNS: ReadonlyArray<string> = [
 	'pnpm josh check',
 	'pnpm josh run:handoff',
 	'pnpm josh issue:comment 1 --body x',
+	'pnpm josh issue:comment 9440 --body-file .josh/tmp/c.md --from-user',
+	'pnpm josh run:park 9440 --clear',
+	'pnpm josh lane:launch 9440',
+	'pnpm josh backlog:triage --apply 9441',
 	'pnpm josh issue:body 6982 --body-file .josh/tmp/issue-6982-body.md',
 	'node scripts/probe.ts',
 	'xargs cat',

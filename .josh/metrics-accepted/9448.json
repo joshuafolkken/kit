@@ -1,0 +1,7 @@
+{
+	"reason": "Tests for refusing latest:if-required and the lane-parent hand-off line (#9448)",
+	"date": "2026-12-06",
+	"growth": {
+		"scripts.code_lines": 3
+	}
+}

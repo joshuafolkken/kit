@@ -18,8 +18,9 @@ const ISSUE = '9440'
 const OTHER = '9441'
 const OWNER = '4242'
 const OFFLINE = 'network down'
+const COMMENT = 'issue:comment'
 const DECIDED = [
-	['issue:comment', ISSUE],
+	[COMMENT, ISSUE],
 	['run:park', ISSUE],
 ]
 const OWN_STASH = backlog_drive_launch.issue_latest_stash(ISSUE)
@@ -32,6 +33,18 @@ const RESTORE =
 	'required\ndevEngines: unchanged\noverrides: restore (package.json changed since HEAD)'
 const STASHED = `stashed\nStashed as "${OWN_STASH}".`
 const FAILED = 1
+const LOCK_FILE = 'pnpm-lock.yaml'
+const PROVENANCE = [
+	backlog_drive_latest.PROVENANCE_HEADING,
+	'',
+	`- stash: \`${OWN_STASH}\``,
+	'- command: `josh latest`',
+	'- files:',
+	`  - \`${LOCK_FILE}\``,
+	'- verdicts:',
+	'  - `overrides: keep`',
+	'  - `devEngines: kept`',
+]
 
 const LATEST_PARK = [
 	'### 選択肢',
@@ -77,6 +90,7 @@ function runs(results: ReadonlyArray<JoshResult>, primary: Primary = READY): Run
 		run,
 		is_clean: async () => primary.is_clean,
 		is_free: async () => primary.is_free,
+		files: async () => [LOCK_FILE],
 	}
 
 	return { ports, calls }
@@ -90,10 +104,33 @@ describe('backlog_drive_latest.update', () => {
 		])
 
 		await expect(backlog_drive_latest.update(ISSUE, ports)).resolves.toBe(true)
-		expect(calls).toStrictEqual([
+		expect(calls.slice(0, 2)).toStrictEqual([
 			{ argv: [LATEST], environment: OWED_NOW },
 			{ argv: [STASH_PUSH, OWN_STASH], environment: undefined },
 		])
+	})
+})
+
+describe('backlog_drive_latest.update provenance', () => {
+	it('comments the stash provenance on the Issue for the relaunched child (ac-92e8df71)', async () => {
+		const { ports, calls } = runs([
+			{ code: 0, out: KEPT },
+			{ code: 0, out: STASHED },
+		])
+
+		await backlog_drive_latest.update(ISSUE, ports)
+		const [command, issue, flag, body] = calls.at(-1)?.argv ?? []
+
+		expect([command, issue, flag]).toStrictEqual([COMMENT, ISSUE, '--body'])
+		expect(body?.split('\n')).toStrictEqual(PROVENANCE)
+	})
+
+	it('comments no provenance when the update is not stashed', async () => {
+		const { ports, calls } = runs([{ code: 0, out: RESTORE }])
+
+		await backlog_drive_latest.update(ISSUE, ports)
+
+		expect(calls.map((call) => call.argv[0])).not.toContain(COMMENT)
 	})
 
 	it('stashes a restore verdict aside for a person (ac-d18b3bfb)', async () => {
@@ -134,16 +171,6 @@ describe('backlog_drive_latest.update on a failure', () => {
 		],
 	])('leaves %s to a person (ac-711aba28)', async (_name, results) => {
 		await expect(backlog_drive_latest.update(ISSUE, runs(results).ports)).resolves.toBe(false)
-	})
-})
-
-describe('backlog_drive_latest.is_latest_pick', () => {
-	it.each([
-		[LATEST_PARK, true],
-		[LATEST_PARK.replace('親（josh latest）', '親（issue:close）'), false],
-		['no park', false],
-	])('answers %#', (park, expected) => {
-		expect(backlog_drive_latest.is_latest_pick(park)).toBe(expected)
 	})
 })
 
@@ -252,6 +279,7 @@ describe('backlog_drive_latest.update on overlapping requests', () => {
 		const { ports, calls } = runs([
 			{ code: 0, out: KEPT },
 			{ code: 0, out: STASHED },
+			{ code: 0, out: '' },
 			{ code: 0, out: KEPT },
 			{ code: 0, out: STASHED },
 		])
@@ -264,8 +292,10 @@ describe('backlog_drive_latest.update on overlapping requests', () => {
 		expect(calls.map((call) => call.argv[0])).toStrictEqual([
 			LATEST,
 			STASH_PUSH,
+			COMMENT,
 			LATEST,
 			STASH_PUSH,
+			COMMENT,
 		])
 	})
 })

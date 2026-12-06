@@ -13,6 +13,9 @@ Read from [motion](theme-motion.md) → "Check and report" before reporting a mo
 - A spinner or frozen ring shows only while the board has a running lane: check on a base with one.
 - An intended `on` DIFF → record again: `docs/josh-commands.md` → "`josh board:smooth-check`".
 
+- Smoothness check: run the real frame loop on a virtual clock; start the fake terminal from the
+  base (`copy_of(cells)`), not empty (an empty start shows the 50 ms boundaries as mismatched).
+
 ## Report
 
 - What you compared (`board:replay` goldens, `board:smooth-check`), for both modes.

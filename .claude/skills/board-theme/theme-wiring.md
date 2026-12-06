@@ -55,6 +55,8 @@ is built in kit directly; kit's layout places it.
   footer lists every stop, the one in force lit; leaving demo mode keeps it.
 - No theme, smoothness on: `w` / `a` / `d` type the sample NOTICE / PROGRESS / ROW in with a cursor
   where the real board types them (`run-board-demo-typed.ts`).
+- No theme, smoothness on: a new row, NOTICE and PROGRESS appear one letter at a time, with a cursor at
+  the end while typing. A header row is cut at the screen width with `…`, smoothness off too.
 - The served page: the menu's FPS entry under Full screen steps the same ceiling, in demo mode or out,
   and keeps the menu open (`run-board-serve-controls.ts`).
 - The throughput rule carries the ceiling in force after its label (`125 fps`), as the rule's own
