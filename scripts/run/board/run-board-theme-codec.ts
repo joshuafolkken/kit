@@ -32,7 +32,7 @@ const { alert_header, alert_pulse, alert_screen, alert_wave, phase_of } =
 	run_board_theme_codec_alert
 const { codec_screen } = run_board_theme_codec_talk
 const { contact_screen } = run_board_theme_codec_field
-const { idle_panel, idle_sweep, mark } = run_board_theme_codec_panel
+const { idle_panel, idle_sweep, is_idle_sweeping, mark } = run_board_theme_codec_panel
 const { ending_of } = run_board_theme_codec_ending
 const { opening_of } = run_board_theme_codec_opening
 
@@ -68,7 +68,7 @@ function metal_gear_area(codec: Codec, paint: Paint, now: Phase | undefined): vo
 
 // Whether an event plays: an alert phase, CAUTION too, or either screen up.
 function is_playing(state: ThemeState): boolean {
-	return phase_of(state, state.tick) !== undefined || is_contact(state) || is_talking(state)
+	return phase_of(state) !== undefined || is_contact(state) || is_talking(state)
 }
 
 // The alert overflows: every section below the area pulses red and the header shouts.
@@ -80,24 +80,32 @@ function alert_overflow(codec: Codec, paint: Paint, now: Phase | undefined): voi
 
 // The whole screen flashes as a notice starts and peaks; "!" and "?" blink beside their rows.
 function flashes(codec: Codec, paint: Paint): void {
-	const { grid, s, tick } = paint
+	const { grid, s } = paint
 
-	start_flash(grid, s, tick, START_FLASH)
+	start_flash(grid, s, START_FLASH)
 	peak_flash(grid, s, PEAK_FLASH)
-	mark(grid, s.notice, tick, codec.alert_mark)
-	mark(grid, s.row, tick, codec.query_mark)
+	mark(grid, s.notice, codec.alert_mark)
+	mark(grid, s.row, codec.query_mark)
 }
 
 function metal_gear(codec: Codec, paint: Paint): void {
 	const { grid, s, tick } = paint
-	const now = phase_of(s, tick)
+	const now = phase_of(s)
 
 	notice_trace(grid, s, TRACE_COLOR)
-	if (now) alert_wave(codec.layout, grid, now, tick)
+	if (now) alert_wave(codec.layout, grid, now, tick + s.time - s.tick)
 	metal_gear_area(codec, paint, now)
 	idle_sweep(codec, paint)
 	alert_overflow(codec, paint, now)
 	flashes(codec, paint)
+}
+
+// Whether the board moves between ticks at `state`: an alert phase's wave (and EVASION's guards with
+// it), the link's bar while the new lane's row types, the idle sweep.
+function is_moving(codec: Codec, state: ThemeState): boolean {
+	const is_linking = is_contact(state) && state.row.is_typing
+
+	return phase_of(state) !== undefined || is_linking || is_idle_sweeping(codec, state)
 }
 
 // The codec's subtitles and the game's own text are written in mixed case; only its HUD labels
@@ -118,6 +126,7 @@ function theme(api: ThemeApi): ThemeModule {
 			metal_gear(codec, { grid, s: state, tick })
 		},
 		playing: is_playing,
+		moving: (state) => is_moving(codec, state),
 	}
 }
 

@@ -28,7 +28,7 @@ const TOOL_EXPECTATION_SCHEMA = z.strictObject({
 	// taking the summary and every remaining scenario with it.
 	input_matches: z
 		.string()
-		.refine(is_valid_pattern, { message: 'must be a valid unicode regular expression' })
+		.refine(is_valid_pattern, { error: 'must be a valid unicode regular expression' })
 		.optional(),
 	// Why this call is the evidence. Printed beside a failure, because "Edit was called" says nothing
 	// about which rule that broke.

@@ -54,18 +54,22 @@ function lamp_lift(at: number): number {
 	return at < LAMP_PART * LAMP.shoulder_to ? LAMP.shoulder : 0
 }
 
-function banded_lamp(level: number, x: number, tick: number): number {
+// The lamp at column `x`, `time` ticks in: the band moves on a cell at a time between ticks.
+function banded_lamp(level: number, x: number, time: number): number {
 	const even = Math.ceil(level * LAMP.steps) / LAMP.steps
-	const at = (((x - tick * LAMP_SPEED) % LAMP_EVERY) + LAMP_EVERY) % LAMP_EVERY
+	const moved = Math.floor(time * LAMP_SPEED)
+	const at = (((x - moved) % LAMP_EVERY) + LAMP_EVERY) % LAMP_EVERY
 
 	return even * (LAMP.base + lamp_lift(at))
 }
 
-// How far from the notice's row the wash reaches.
+// How far from the notice's row the wash reaches: it spreads on toward the next letter's reach between
+// ticks, a row at a time.
 function wash_reach(layout: ThemeLayout, state: ThemeState): number {
 	const { notice } = state
+	const typed = notice.length + notice.time - notice.tick
 
-	return notice.is_typing ? (notice.length / notice.total) * layout.h * REACH : layout.h
+	return notice.is_typing ? (typed / notice.total) * layout.h * REACH : layout.h
 }
 
 // The red wash behind every cell: it spreads out from the notice's row as the notice builds, and a
@@ -80,7 +84,7 @@ function red_wash(
 
 	if (level === 0 || Math.abs(at.y - layout.notice.y) > wash_reach(layout, state)) return undefined
 
-	const lamp = banded_lamp(level, at.x, tick)
+	const lamp = banded_lamp(level, at.x, tick + state.time - state.tick)
 
 	return `${String(Math.round(WASH.r * lamp))};${String(Math.round(WASH.g * lamp))};${String(Math.round(WASH.b * lamp))}`
 }
@@ -117,9 +121,14 @@ function rule_lights(grid: Grid, pace: Pace, moved: number): void {
 	)
 }
 
-// A pulse passes down the board two rows at a time — the system's heartbeat.
-function heartbeat(grid: Grid, layout: ThemeLayout, pace: Pace, tick: number): void {
-	const beat = (tick % pace.beat) * HEARTBEAT_ROWS
+// The heartbeat's first row `time` ticks in: two rows a tick, a row at a time between ticks.
+function beat_row(pace: Pace, time: number): number {
+	return Math.floor((time % pace.beat) * HEARTBEAT_ROWS)
+}
+
+// A pulse two rows deep passes down the board — the system's heartbeat.
+function heartbeat(grid: Grid, layout: ThemeLayout, pace: Pace, time: number): void {
+	const beat = beat_row(pace, time)
 
 	if (beat >= layout.h) return
 	restyle(
@@ -133,17 +142,38 @@ function heartbeat(grid: Grid, layout: ThemeLayout, pace: Pace, tick: number): v
 // PROGRESS and a ROW, whose effects stay in the area and the panel (they draw over it there). A
 // NOTICE turns the whole screen red and fills the gaps with bands, so there it stops until the
 // NOTICE is over.
+// The lights move on a cell at a time and the heartbeat a row at a time between ticks.
 function idle_pulse(grid: Grid, layout: ThemeLayout, state: ThemeState, tick: number): void {
 	if (active(state.notice, NOTICE_END)) return
 	const pace = pace_of(state)
+	const time = tick + state.time - state.tick
 
-	rule_lights(grid, pace, Math.floor(tick * pace.speed))
-	heartbeat(grid, layout, pace, tick)
+	rule_lights(grid, pace, Math.floor(time * pace.speed))
+	heartbeat(grid, layout, pace, time)
+}
+
+// Whether the idle pulse moves between ticks at `state`: the rules' lights where they pass more than a
+// cell a tick, the heartbeat while it is on the board.
+function is_pulse_moving(layout: ThemeLayout, state: ThemeState): boolean {
+	const { tick } = state
+	const pace = pace_of(state)
+	const is_lights = Math.floor((tick + 1) * pace.speed) - Math.floor(tick * pace.speed) > 1
+
+	return is_lights || beat_row(pace, tick) < layout.h
+}
+
+// Whether the light moves between ticks at `state`: the lamp's band across a NOTICE's wash, else the
+// idle pulse.
+function is_wash_moving(layout: ThemeLayout, state: ThemeState): boolean {
+	if (active(state.notice, NOTICE_END)) return red_level(state) > 0
+
+	return is_pulse_moving(layout, state)
 }
 
 const run_board_theme_magi_wash = {
 	banded_lamp,
 	idle_pulse,
+	is_wash_moving,
 	lamp_lift,
 	pace_of,
 	red_level,

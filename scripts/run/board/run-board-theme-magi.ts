@@ -36,8 +36,8 @@ const { activity_limit, consensus, status } = run_board_theme_magi_gauges
 const { magi_ending } = run_board_theme_magi_ending
 const { magi_opening } = run_board_theme_magi_opening
 const { is_event, magi_panels } = run_board_theme_magi_panels
-const { sync_display } = run_board_theme_magi_sync
-const { idle_pulse, red_text, red_wash } = run_board_theme_magi_wash
+const { is_syncing, sync_display } = run_board_theme_magi_sync
+const { idle_pulse, is_wash_moving, red_text, red_wash } = run_board_theme_magi_wash
 
 const SPINNER = '┤┘┴└├┌┬┐'
 const SIDES = 2
@@ -130,6 +130,8 @@ function theme(api: ThemeApi): ThemeModule {
 			magi(kit, grid, state, tick)
 		},
 		playing: is_event,
+		// The lamp's band, the rules' lights, the heartbeat and the sync display's waves move between ticks.
+		moving: (state) => is_wash_moving(api.layout, state) || is_syncing(state),
 	}
 }
 

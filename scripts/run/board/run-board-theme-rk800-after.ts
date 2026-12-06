@@ -15,7 +15,7 @@ const { repeated, restyle } = run_board_theme_host_grid
 const { PAIR, clear_pane, data_pane, put_in } = run_board_theme_draw
 const { RGB } = run_board_theme_rk800_data
 const { OBJECTIVE, RETURN, SHARDS } = run_board_theme_rk800_notice
-const { bold, ink } = run_board_theme_rk800_parts
+const { bold, ink, typed_at } = run_board_theme_rk800_parts
 const { center_of, shards, spark } = run_board_theme_rk800_break
 
 // How far a cell is from the wall's middle, in rows.
@@ -23,12 +23,17 @@ function reach_of(center: Point, x: number, y: number): number {
 	return Math.hypot((x - center.x) / RETURN.wide, y - center.y)
 }
 
+// Whether the ring grows through the tick `since` ticks after the peak.
+function is_returning(since: number): boolean {
+	return since >= Math.max(SHARDS.spark, RETURN.from) && since < RETURN.from + RETURN.ticks
+}
+
 // Color returns inside a ring growing from the wall's middle; outside it the board is still grey,
-// and the ring's edge is white. The notice's own row keeps its color.
+// and the ring's edge is white. The notice's own row keeps its color. The ring grows on every frame.
 function color_return(draw: ThemeDraw, since: number): void {
 	const { layout } = draw.api
 
-	const passed = Math.max(0, since - RETURN.from)
+	const passed = Math.max(0, since + draw.s.notice.lapse - RETURN.from)
 
 	if (passed >= RETURN.ticks) return
 	const center = center_of(layout)
@@ -80,9 +85,23 @@ function objective_ground(draw: ThemeDraw, since: number): void {
 	if (is_objective_shown(since)) clear_pane(data_pane(draw))
 }
 
-// The objective over the data left of the panel: a thin line, a bold line, a blue chip beside them.
+// The letters the objective's lines and rule take to type.
+const OBJECTIVE_LETTERS = Math.max(
+	OBJECTIVE.thin.length,
+	OBJECTIVE.bold_after + Math.max(OBJECTIVE.bold.length, OBJECTIVE.rule_w),
+)
+
+// Whether the objective types through the tick `since` ticks after the peak.
+function is_objective_typing(since: number): boolean {
+	const typed = typed_at(since - OBJECTIVE.from, OBJECTIVE.pace)
+
+	return is_objective_shown(since) && typed < OBJECTIVE_LETTERS
+}
+
+// The objective over the data left of the panel: a thin line, a bold line, a blue chip beside them;
+// its letters typed one at a time across each tick.
 function objective(draw: ThemeDraw, since: number): void {
-	const shown = (since - OBJECTIVE.from) * OBJECTIVE.pace
+	const shown = typed_at(since + draw.s.notice.lapse - OBJECTIVE.from, OBJECTIVE.pace)
 	const { chip_x: x, row: y } = OBJECTIVE
 
 	if (!is_objective_shown(since)) return
@@ -94,7 +113,12 @@ function objective(draw: ThemeDraw, since: number): void {
 	objective_lines(pane, shown)
 }
 
-// NOTICE `since` ticks after its peak.
+// Whether the shards drift and thin out through the tick `since` ticks after the peak.
+function is_falling(since: number): boolean {
+	return since >= SHARDS.spark && since < SHARDS.ticks
+}
+
+// NOTICE `since` ticks after its peak; the shards drift and thin out on every frame.
 function after(draw: ThemeDraw, since: number): void {
 	if (since < SHARDS.spark) {
 		spark(draw)
@@ -104,10 +128,15 @@ function after(draw: ThemeDraw, since: number): void {
 
 	color_return(draw, since)
 	objective_ground(draw, since)
-	if (since < SHARDS.ticks) shards(draw, since)
+	if (since < SHARDS.ticks) shards(draw, since + draw.s.notice.lapse)
 	objective(draw, since)
 }
 
-const run_board_theme_rk800_after = { after }
+const run_board_theme_rk800_after = {
+	after,
+	is_falling,
+	is_objective_typing,
+	is_returning,
+}
 
 export { run_board_theme_rk800_after }

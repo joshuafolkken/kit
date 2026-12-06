@@ -31,7 +31,7 @@ function bar_at(alarm_age: number): Array<string> {
 	const grid = board_grid()
 	const tick = tick_of(alarm_age)
 
-	beacon_bar(WOPR, grid, state_at('n', tick), tick)
+	beacon_bar(WOPR, grid, state_at('n', tick))
 
 	return (grid[BEACON_ROW] ?? [])
 		.slice(head_top.x, head_top.x + head_top.w)
@@ -47,7 +47,7 @@ function lit_row(
 	const tick = tick_of(alarm_age)
 
 	for (const [x, cell] of cells) run_board_theme_host_grid.set_cell(grid, { y: 0, x }, cell)
-	beacon_light(WOPR, grid, state_at('n', tick), tick)
+	beacon_light(WOPR, grid, state_at('n', tick))
 
 	return grid[0] ?? []
 }
@@ -83,7 +83,7 @@ describe('run_board_theme_wopr_alarm.beacon_bar', () => {
 		const base = board_grid()
 		const tick = tick_of(0)
 
-		beacon_bar(WOPR, grid, state_at('n', tick), tick)
+		beacon_bar(WOPR, grid, state_at('n', tick))
 		const row = grid[BEACON_ROW] ?? []
 		const lamps = row.slice(head_top.x, head_top.x + head_top.w).map(([ch]) => ch)
 		const after = head_top.x + head_top.w

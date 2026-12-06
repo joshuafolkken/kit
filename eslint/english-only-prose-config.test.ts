@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url'
+import { config_for_file } from '#tools/test/eslint-config-for-file'
 import { ESLint } from 'eslint'
 import { describe, expect, it } from 'vitest'
 import { JAPANESE_RATIONALE_DIRECTORY } from './rules/english-only-prose.js'
@@ -12,7 +13,7 @@ const OFF_SEVERITY = 0
 const eslint = new ESLint({ cwd: fileURLToPath(new URL('..', import.meta.url)) })
 
 async function severity_for(file: string): Promise<unknown> {
-	const config: { rules?: Record<string, unknown> } = await eslint.calculateConfigForFile(file)
+	const config = await config_for_file(eslint, file)
 	const entry = config.rules?.[RULE_ID]
 
 	return Array.isArray(entry) ? entry[0] : entry

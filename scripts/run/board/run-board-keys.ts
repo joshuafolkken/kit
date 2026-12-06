@@ -45,18 +45,26 @@ interface KeyInput {
 // (`run-board-serve-controls.ts`). `sound` is handed the sound switch's flip and `theme` what shows a theme
 // by its value, each to call where a key would be pressed, so a button and its key are one switch;
 // `demo` is handed what enters demo mode and leaves it, as its key does; `shown` is told the theme shown,
-// whether demo mode is on and the play key it last played (none until one is, and out of demo mode),
-// each time a key or a pick changes any. `quit` is handed what Ctrl-C does — on a themed board its
+// whether demo mode is on, the play key it last played (none until one is, and out of demo mode) and
+// whether the effects move smoothly (`ThemeRun.is_smooth`), each time a key or a pick changes any. `quit` is handed what Ctrl-C does — on a themed board its
 // ending first (`run-board-theme-keys.ts` → `ending_input`) — so a power button and Ctrl-C are one switch.
 interface Controls {
 	sound?: (flip: () => void) => void
 	theme?: (show: (value: Theme | '') => void) => void
 	demo?: (toggle: () => void) => void
+	// Handed what steps the frame ceiling as demo mode's key does, the board redrawn at once — a served
+	// page's menu entry, in demo mode or out of it (`run-board-theme-keys.ts` → `controlled`).
+	ceiling?: (step: () => void) => void
 	quit?: (interrupt: () => void) => void
 	// joshuafolkken/kit#9182: handed a themed board's stop without leaving — a served page's, its server
 	// stopped (`run-board-theme-keys.ts` → `stop_switch_of`).
 	stop?: (stop: StopSwitch) => void
-	shown?: (value: Theme | '', is_demo: boolean, effect: string | undefined) => void
+	shown?: (
+		value: Theme | '',
+		is_demo: boolean,
+		effect: string | undefined,
+		is_smooth?: boolean,
+	) => void
 }
 
 // A board stopped where it is: `stop` plays its ending and holds its last frame, no key leaving it,

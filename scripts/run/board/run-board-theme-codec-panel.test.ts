@@ -45,7 +45,7 @@ describe('run_board_theme_codec_panel.mark', () => {
 		const state = state_of(HOST.layout, NOTICE, 1)
 		const { y, x } = state.notice.span
 
-		mark(grid, state.notice, 1, codec.alert_mark)
+		mark(grid, state.notice, codec.alert_mark)
 
 		expect(
 			grid[y]
@@ -59,7 +59,7 @@ describe('run_board_theme_codec_panel.mark', () => {
 		const grid = blank()
 		const state = state_of(HOST.layout, IDLE, 1)
 
-		mark(grid, state.row, 1, codec.query_mark)
+		mark(grid, state.row, codec.query_mark)
 
 		expect(grid).toStrictEqual(blank())
 	})

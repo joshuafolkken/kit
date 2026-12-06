@@ -13,6 +13,9 @@ import { turn_filings } from './turn-filings'
 // `user` line with no tool result too, but it carries `isMeta`; a background task's completion notice
 // and a subagent's hand-back carry an `origin` whose `kind` is not `human`. Each is the harness
 // speaking, not the person, so only a line with no `origin` (an SDK prompt) or a `human` one is read.
+// **A compaction summary is not a prompt either**: the harness writes it as a `user` line with neither
+// mark, but with `isCompactSummary`, and the person's last prompt is then the last real one before it
+// — the transcript keeps the lines before a compaction, so `prompt_reach` finds it there.
 
 const NO_PROMPT = ''
 const HUMAN_ORIGIN = 'human'
@@ -26,6 +29,7 @@ const PROMPT_REACH_BYTES = 4_194_304
 
 const PROMPT_LINE_SCHEMA = z.object({
 	isMeta: z.boolean().nullish(),
+	isCompactSummary: z.boolean().nullish(),
 	timestamp: z.string().nullish(),
 	origin: z.object({ kind: z.string().nullish() }).nullish(),
 	message: z.object({ content: z.unknown() }),
@@ -36,7 +40,7 @@ const TIMED_LINE_SCHEMA = z.object({ timestamp: z.string() })
 type PromptLine = z.infer<typeof PROMPT_LINE_SCHEMA>
 
 function is_person(line: PromptLine): boolean {
-	if (line.isMeta === true) return false
+	if (line.isMeta === true || line.isCompactSummary === true) return false
 
 	return line.origin === null || line.origin === undefined || line.origin.kind === HUMAN_ORIGIN
 }

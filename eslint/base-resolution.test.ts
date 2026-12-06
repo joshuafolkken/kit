@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url'
+import { config_for_file } from '#tools/test/eslint-config-for-file'
 import { ESLint, type Linter } from 'eslint'
 import ts from 'typescript-eslint'
 import { describe, expect, it, vi } from 'vitest'
@@ -51,7 +52,7 @@ const COMMENT_RULE_FILES = [SOURCE_FILE, TEST_FILE, 'eslint/rules/comment-why-on
 async function resolve_rule_entry(file_path: string, rule_name: string): Promise<unknown> {
 	type RuleMap = Record<string, unknown>
 
-	const config = await linter.calculateConfigForFile(file_path)
+	const config = await config_for_file(linter, file_path)
 
 	return (config.rules as RuleMap)[rule_name]
 }

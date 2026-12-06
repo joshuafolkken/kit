@@ -68,6 +68,11 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// block with each stage's scope (work tree only; what lands on main), under the user's standing
 	// permission to raise rather than trim (2026-11-29).
 	{ path: '.claude/skills/board-theme/theme-fidelity.md', bytes: 8192 },
+	// An effect's time, motion and frame rate (the user's rules, 2026-12-05). Crossed the 4096 block
+	// with periods of an effect's own (`next_change`) and the boundary rules, its checking split out.
+	{ path: '.claude/skills/board-theme/theme-motion.md', bytes: 8192 },
+	// Checking and reporting a motion change, split out of theme-motion.md (2026-12-06).
+	{ path: '.claude/skills/board-theme/theme-motion-check.md', bytes: 4096 },
 	// The finish stage's rules: wording, reading time, placing, working (the user's, 2026-11-29).
 	{ path: '.claude/skills/board-theme/theme-finish.md', bytes: 4096 },
 	// The theme rules, sound and wiring split out of SKILL.md (joshuafolkken/kit#8917). The rules,
@@ -79,7 +84,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: '.claude/skills/board-theme/theme-split.md', bytes: 4096 },
 	// Building a theme from a gameplay video (joshuafolkken/kit#9096).
 	{ path: '.claude/skills/board-theme/theme-video.md', bytes: 8192 },
-	{ path: '.claude/skills/board-theme/theme-wiring.md', bytes: 4096 },
+	// Crossed the 4096 block with demo mode's switches, the served page's FPS entry and the colour of a
+	// new mark (2026-12-06), raised one block per `residency.md` → "at-ceiling".
+	{ path: '.claude/skills/board-theme/theme-wiring.md', bytes: 8192 },
 	{ path: '.claude/skills/dependency-update/SKILL.md', bytes: 4096 },
 	{ path: '.claude/skills/epic-commands/SKILL.md', bytes: 8192 },
 	{ path: '.claude/skills/epic-commands/epic-bundle.md', bytes: 4096 },
@@ -101,7 +108,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// `usage:tee`'s usage section (joshuafolkken/kit#6316) crossed the 53248 block.
 	// `issue:consolidate`'s usage section (joshuafolkken/kit#6609) crossed the 57344 block.
 	// `session:resume`'s usage section (joshuafolkken/kit#9076) crossed the 61440 block.
-	{ path: 'docs/josh-commands-automation.md', bytes: 65_536 },
+	// `producer:brief`'s `--owns` / `--others` (2026-12-05, no-filing F28) crossed the 65536 block.
+	{ path: 'docs/josh-commands-automation.md', bytes: 69_632 },
 	// The run reference crossed a block in eleven lanes (joshuafolkken/kit#4775 …
 	// joshuafolkken/kit#6540), so joshuafolkken/kit#6676 split its board, lane and session commands
 	// into pages of their own, each at its smallest block.
@@ -121,7 +129,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// Main's page grew past 45056 through joshuafolkken/kit#9304, so #9300's sync met it over the ceiling;
 	// the recorded block is raised to the next multiple, the same value any lane would copy. The board's
 	// sound preparer (design F) then stated the prune's size-cap bound and its staging-file pass there.
-	{ path: 'docs/josh-commands-board.md', bytes: 53_248 },
+	// The frame ceiling, demo mode's `f` / `c` switches and the no-theme typing (2026-12-06) crossed the
+	// 53248 block, raised one block per `residency.md` → "at-ceiling".
+	{ path: 'docs/josh-commands-board.md', bytes: 57_344 },
 	// The `concurrent lanes` table's core-wait columns (joshuafolkken/kit#7550) crossed the 32768 block.
 	// `josh lane:phases` (joshuafolkken/kit#8287) crossed the 36864 block.
 	{ path: 'docs/josh-commands-lane.md', bytes: 45_056 },
@@ -143,8 +153,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// (joshuafolkken/kit#5664) crossed the 61440 block; `test:related`'s own-change hub
 	// (joshuafolkken/kit#6193) crossed the 65536 block; project gate steps narrowed by `paths`
 	// (joshuafolkken/kit#7205) crossed the 69632 block; one gate per worktree (joshuafolkken/kit#8846)
-	// crossed the 73728 block.
-	{ path: 'docs/josh-commands.md', bytes: 77_824 },
+	// crossed the 73728 block; `board:smooth-check` (the smooth board's on/off boundary check) crossed
+	// the 77824 block.
+	{ path: 'docs/josh-commands.md', bytes: 81_920 },
 	// The auto-retry of every `run:stalled` cause (joshuafolkken/kit#7076) crossed the 8192 block.
 	{ path: 'docs/labels-and-run-states.md', bytes: 12_288 },
 	{ path: 'prompts/coding-standards.md', bytes: 4096 },
@@ -174,7 +185,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// #9305: the no-filing procedure moved to no-filing.md, read when a no-filing request arrives.
 	// measured-figures took the paired speed comparison, the relayed-fact check and the remaining-time
 	// answer; raised one block (residency.md → "at-ceiling").
-	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 20_480 },
+	// consult-vs-execute took the rule that a question about running work changes nothing until
+	// ordered; the document sat at its ceiling, so raised one block (residency.md → "at-ceiling").
+	{ path: 'prompts/collaboration-workflow/principles.md', bytes: 24_576 },
 	{ path: 'prompts/collaboration-workflow/proposal-request.md', bytes: 4096 },
 	// The no-filing progress report's format moved here from the hook's progress rule, which now points
 	// at it; the document sat at its ceiling, so raised one block (residency.md → "at-ceiling").

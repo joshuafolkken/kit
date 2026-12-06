@@ -28,11 +28,11 @@ const WINDOW_HALF = 5
 const FLASH_GAP = 2
 const PTT_FLASH = `${fg('20;40;25')}${BOLD}${bg(GREEN.bright)}`
 
-// The frame's corners, eased out from the codec's to the screen's.
-function frame_corners(codec: Codec, tick: number): Corners {
+// The frame's corners at `time`, eased out from the codec's to the screen's a cell at a time.
+function frame_corners(codec: Codec, time: number): Corners {
 	const { w, h } = codec.layout
 	const { x, y } = codec.codec_at
-	const share = eased((tick - MG_OPEN.open + 1) / (MG_OPEN.close - MG_OPEN.open))
+	const share = eased((time - MG_OPEN.open + 1) / (MG_OPEN.close - MG_OPEN.open))
 
 	return {
 		x0: Math.round(x * (1 - share)),
@@ -47,8 +47,8 @@ function outside_row(row: Grid[number], x0: number, x1: number): void {
 }
 
 // The frame opens on the board, dim inside it and blank outside.
-function mg_frame_open(codec: Codec, grid: Grid, tick: number): void {
-	const corners = frame_corners(codec, tick)
+function mg_frame_open(codec: Codec, grid: Grid, time: number): void {
+	const corners = frame_corners(codec, time)
 
 	dimmed(grid, MG_DIM)
 
@@ -62,12 +62,18 @@ function mg_frame_open(codec: Codec, grid: Grid, tick: number): void {
 	rect_frame(grid, corners, MG_LINE)
 }
 
-// The radar's sweep, from the board's right edge (the radar's side) to the left: the board is dim
-// left of the line and itself behind it, where it has passed.
-function mg_sweep(codec: Codec, grid: Grid, tick: number): void {
+// The sweep line's column at `time`: a tick's cells passed one at a time across it.
+function sweep_x(codec: Codec, time: number): number {
 	const { edge } = codec.layout
 	const speed = Math.ceil((edge + SWEEP.w) / (MG_OPEN.fade - MG_OPEN.sweep - SWEEP.tail))
-	const sx = edge - (tick - MG_OPEN.sweep) * speed
+
+	return edge - Math.floor((time - MG_OPEN.sweep) * speed)
+}
+
+// The radar's sweep, from the board's right edge (the radar's side) to the left: the board is dim
+// left of the line and itself behind it, where it has passed.
+function mg_sweep(codec: Codec, grid: Grid, time: number): void {
+	const sx = sweep_x(codec, time)
 
 	restyle(
 		grid,
@@ -83,10 +89,12 @@ function mg_sweep(codec: Codec, grid: Grid, tick: number): void {
 	screen_frame(codec, grid, MG_LINE)
 }
 
-function mg_backdrop(codec: Codec, grid: Grid, tick: number): void {
+function mg_backdrop(codec: Codec, grid: Grid, time: number): void {
+	const tick = Math.floor(time)
+
 	if (tick < MG_OPEN.open) codec.api.blank_screen(grid)
-	else if (tick < MG_OPEN.sweep) mg_frame_open(codec, grid, tick)
-	else if (tick < MG_OPEN.fade) mg_sweep(codec, grid, tick)
+	else if (tick < MG_OPEN.sweep) mg_frame_open(codec, grid, time)
+	else if (tick < MG_OPEN.fade) mg_sweep(codec, grid, time)
 	else screen_frame(codec, grid, MG_DIM)
 }
 
@@ -99,16 +107,17 @@ function mg_call_look(tick: number): UnitLook {
 		label: 'CALL',
 		is_lit: tick % CALL.blink < CALL.lit,
 		level: Math.min(CALL.full, Math.floor(tick / CALL.rise)),
-		freq: codec_freq({ index: 0, start: CALL.dial_from }, tick),
+		freq: codec_freq({ index: 0, age: tick - CALL.dial_from }, tick),
 	}
 }
 
-// The codec closes to a line before the sweep.
-function call_closing(codec: Codec, grid: Grid, under: Grid, tick: number): void {
-	if (tick < MG_OPEN.close) return
-	const closed = (tick - MG_OPEN.close + 1) / (MG_OPEN.sweep - MG_OPEN.close)
+// The codec closes to a line before the sweep, a row either side at a time from the tick before it
+// starts on, the line held to the sweep.
+function call_closing(codec: Codec, grid: Grid, under: Grid, time: number): void {
+	const closed = Math.min(1, (time - MG_OPEN.close + 1) / (MG_OPEN.sweep - MG_OPEN.close))
+	const half = Math.round(WINDOW_HALF * (1 - closed))
 
-	codec_window(codec, grid, under, Math.round(WINDOW_HALF * (1 - closed)))
+	if (half < WINDOW_HALF) codec_window(codec, grid, under, half)
 }
 
 // PTT pressed: the whole screen flashes green twice.
@@ -121,24 +130,36 @@ function ptt_flash(grid: Grid, tick: number): void {
 	)
 }
 
-function opening_draw(codec: Codec, grid: Grid, tick: number): void {
+// The opening `time` ticks in: the motions run on between ticks, the patterns keep to the tick.
+function opening_draw(codec: Codec, grid: Grid, time: number): void {
+	const tick = Math.floor(time)
+
 	if (tick >= MG_OPEN.fade + SWEEP.tail) return
-	mg_backdrop(codec, grid, tick)
+	mg_backdrop(codec, grid, time)
 	if (tick >= MG_OPEN.sweep) return
 	const under = grid.map((row) => [...row])
 
 	codec_unit(codec, grid, mg_call_look(tick))
-	call_closing(codec, grid, under, tick)
+	if (tick >= MG_OPEN.close - 1) call_closing(codec, grid, under, time)
 	ptt_flash(grid, tick)
+}
+
+// Whether the opening moves between ticks at `tick`: the frame opening, the codec closing, and the
+// sweep while its line is on the screen.
+function is_opening_moving(codec: Codec, tick: number): boolean {
+	if (tick >= MG_OPEN.sweep) return tick < MG_OPEN.fade && sweep_x(codec, tick) + SWEEP.w > 0
+
+	return tick >= MG_OPEN.open && tick < MG_OPEN.sweep - 1
 }
 
 function opening_of(codec: Codec): ThemePart {
 	return {
 		ticks: MG_OPEN.ticks,
 		note: 'a codec call: CALL blinks, 140.85 dials in, PTT — the frame opens on the board, the codec closes, a radar sweep brings the board up',
-		draw: (grid, tick) => {
-			opening_draw(codec, grid, tick)
+		draw: (grid, tick, state) => {
+			opening_draw(codec, grid, tick + state.time - state.tick)
 		},
+		moving: (state) => is_opening_moving(codec, state.tick),
 	}
 }
 

@@ -41,8 +41,9 @@ interface Box {
 	h: number
 }
 
-// One message of a typed place: the tick it starts on, its text, the progress line's icon, and
-// (for a NOTICE's effect) a fixed length in ticks in place of its text's.
+// One message of a typed place: the moment it starts, in ticks (with their fraction where the run is
+// smooth), its text, the progress line's icon, and (for a NOTICE's effect) a fixed length in ticks in
+// place of its text's.
 interface TimelineMessage {
 	start: number
 	text: string
@@ -52,12 +53,15 @@ interface TimelineMessage {
 
 // What happens on the board, in ticks: the notices, the progress lines and the lanes added. `level` is
 // the board's real alert level (5 calm .. 1), given only while no demo, part or event plays: a theme
-// whose level indicator carries a level shows it in place of its own.
+// whose level indicator carries a level shows it in place of its own. `is_smooth` is the run's
+// smoothness, for a look shown only while it moves between ticks (a ROW's newest cells settling,
+// `run-board-theme-host-settle.ts`); off where it is not said.
 interface ThemeTimeline {
 	notice: Array<TimelineMessage>
 	progress: Array<TimelineMessage>
 	row: Array<TimelineMessage>
 	level?: number
+	is_smooth?: boolean
 }
 
 // A timeline with the ticks all its text takes to type.
@@ -67,7 +71,18 @@ interface ThemeEvent extends ThemeTimeline {
 
 type ChannelName = 'notice' | 'progress' | 'row'
 
+// The ms between letters an event kind's text types at, where a theme sets its own
+// (`run-board-theme-host-state.ts` → `LETTER_MS`, the default).
+type LetterPaces = Partial<Record<ChannelName, number>>
+
 // One place's typed state: which message, how much of it shows, and the ticks since it finished.
+// `start` is the moment its message started, in ticks with their fraction where the run is smooth;
+// `start_tick` the tick that moment falls in, which seeds and tables read. `age` counts the whole ticks
+// since `start`, and `lapse` the share of the current one gone by: an effect steps on `age` every tick
+// from its own start, and moves between its steps by `lapse` (0 with smoothness off). `cooled` counts
+// from the same moment, so it moves by `lapse` too. `time` and `tick` are the run's (`ThemeState`) on
+// the place's own ticks, counted so its start falls on one: `x + time - tick` moves a whole-tick count
+// `x` on between them, the run's own where the start is whole.
 interface Channel {
 	name: ChannelName
 	index: number
@@ -76,14 +91,24 @@ interface Channel {
 	total: number
 	cooled: number
 	start: number
+	start_tick: number
+	age: number
+	lapse: number
+	time: number
+	tick: number
 	span: Span
 	text: string
 	icon: string | undefined
+	// The ms between its letters.
+	letter_ms: number
 }
 
 // Everything an effect reads: the three channels, whether any types, the one that finished last.
 interface ThemeState {
 	tick: number
+	// The moment in ticks: `tick` and the share of it gone by. An effect that reads it moves between ticks,
+	// at up to the frame loop's own pace; it equals `tick` while the run's smoothness is off.
+	time: number
 	event: ThemeEvent
 	notice: Channel
 	notice_text: Channel
@@ -94,6 +119,8 @@ interface ThemeState {
 	latest: ChannelName | undefined
 	since: number
 	last_start: number
+	// The whole ticks since `last_start` (`Channel.age` of the place that started last).
+	last_age: number
 	busy_ticks: number
 	done: number
 }
@@ -159,6 +186,10 @@ interface ThemePart {
 	ticks: number
 	note: string
 	draw: (grid: Grid, tick: number, s: ThemeState) => void
+	// Whether the part moves between ticks at `s`, as `ThemeModule.moving`.
+	moving?: (s: ThemeState) => boolean
+	// When the part next paints something else, as `ThemeModule.next_change`.
+	next_change?: (s: ThemeState) => number
 	typing?: PartTyping
 }
 
@@ -194,9 +225,18 @@ interface ThemeModule {
 	// Whether an event's effect plays at `s`, by the very condition `draw` paints it by; false once the
 	// board is back on its idle look. Demo mode's footer reads it (`run-board-demo-footer.ts`).
 	playing?: (s: ThemeState) => boolean
+	// Whether `draw` paints something else at a later `s.time` in the same tick — an effect that reads the
+	// time is moving — so the board's next frame comes a refresh later, not on the next tick.
+	moving?: (s: ThemeState) => boolean
+	// The time (ticks, as `s.time`) at which `draw` next paints something else on a period of its own —
+	// a lamp's step, a rain's frame — Infinity where nothing does: the board's next frame comes then, not
+	// on the tick after (`run-board-theme-host-state.ts` → `step_after`).
+	next_change?: (s: ThemeState) => number
 	opening?: ThemePart
 	ending?: ThemePart
 	lasts?: Partial<Record<EventKey, number>>
+	// The pace its events' text types at, where not the board's own (`LetterPaces`).
+	letter_ms?: LetterPaces
 }
 
 // How a digit or a number in three-row digits is drawn: its style, and the unlit segments' under it.
@@ -249,7 +289,7 @@ interface ThemeApi {
 	finished: (typed: Channel) => number
 	trace_on: (s: ThemeState) => boolean
 	notice_trace: (grid: Grid, s: ThemeState, color: string) => void
-	start_flash: (grid: Grid, s: ThemeState, tick: number, style: string) => void
+	start_flash: (grid: Grid, s: ThemeState, style: string) => void
 	peak_flash: (grid: Grid, s: ThemeState, style: string) => void
 	blank_row: (grid: Grid, y: number) => void
 	blank_screen: (grid: Grid) => void
@@ -278,6 +318,7 @@ export type {
 	FinalCell,
 	FinalGrid,
 	Grid,
+	LetterPaces,
 	PartName,
 	PartTyping,
 	Point,

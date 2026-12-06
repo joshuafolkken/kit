@@ -55,19 +55,27 @@ function gained(tick: number, end: number): number {
 	return (SECOND_TICKS * seconds * (seconds - 1)) / HALF + seconds * (after % SECOND_TICKS)
 }
 
-// A board drop's shape at `tick`: its column, its trail and the row its head is on.
-function shape_of(layout: ThemeLayout, fall: Fall, rows: number, tick: number): Shape {
+// A board drop's shape `time` ticks in: its column, its trail and the row its head is on — on the
+// continuous time, so the head falls a row at a time between ticks.
+function shape_of(layout: ThemeLayout, fall: Fall, rows: number, time: number): Shape {
 	const x = 1 + Math.floor(hash(fall.key, fall.salts.x, SALT.drop) * (layout.w - 1))
 	const film = DROP_FILM.least + hash(fall.key, fall.salts.film, SALT.drop) * DROP_FILM.spread
 	const trail = Math.round(rows * film)
-	const row = (tick - fall.born + gained(tick, fall.end ?? Infinity)) * fall.pace
+	const row = (time - fall.born + gained(time, fall.end ?? Infinity)) * fall.pace
 
 	return { x, trail, row }
 }
 
+// Whether a drop is on the board `rows` tall `time` ticks in.
+function is_on_board(layout: ThemeLayout, fall: Fall, rows: number, time: number): boolean {
+	const { trail, row } = shape_of(layout, fall, rows, time)
+
+	return row >= 0 && row - trail < rows
+}
+
 function draw_fall(view: TraceView, fall: Fall): void {
 	const rows = view.grid.length
-	const { x, trail, row } = shape_of(view.layout, fall, rows, view.tick)
+	const { x, trail, row } = shape_of(view.layout, fall, rows, view.s.time)
 
 	if (row < 0 || row - trail >= rows) return
 	paint_column(
@@ -96,12 +104,12 @@ function notice_pour(step: number, peak: number): number {
 }
 
 function notice_pour_of(notice: Channel): Pour {
-	const peak = notice.start + PEAK_TICKS
+	const peak = notice.start_tick + PEAK_TICKS
 	const burst_end = peak + NOTICE_POUR.burst_steps
 
 	return {
 		salt: POUR_SALT.notice,
-		from: notice.start,
+		from: notice.start_tick,
 		to: burst_end + NOTICE_POUR.after_steps,
 		count: (step) => notice_pour(step, peak),
 		covers: (step) => step >= peak && step < burst_end,
@@ -111,7 +119,7 @@ function notice_pour_of(notice: Channel): Pour {
 function progress_pour_of(progress: Channel, tick: number): Pour {
 	return {
 		salt: POUR_SALT.progress,
-		from: progress.start,
+		from: progress.start_tick,
 		to: typing_end(progress, tick) + PROGRESS_TAIL,
 		count: (step) => (hash(step, POUR_JITTER.progress, SALT.pour) < PROGRESS_RAIN ? 1 : 0),
 	}
@@ -120,7 +128,7 @@ function progress_pour_of(progress: Channel, tick: number): Pour {
 function row_pour_of(row: Channel, tick: number): Pour {
 	return {
 		salt: POUR_SALT.row,
-		from: row.start,
+		from: row.start_tick,
 		to: typing_end(row, tick),
 		count: () => POUR.per_step,
 	}
@@ -171,14 +179,22 @@ function falls_of(pour: Pour, from: number, to: number): Array<Fall> {
 	return falls
 }
 
+// The drops the pours at `state` may have on a board `rows` tall.
+function poured(state: ThemeState, rows: number): Array<Fall> {
+	const reach = Math.ceil((REACH_SCREENS * rows) / POUR.floor)
+
+	return pours_of(state, state.tick).flatMap((pour) =>
+		falls_of(pour, state.tick - reach, state.tick + 1),
+	)
+}
+
 function draw_pour(view: TraceView): void {
-	const reach = Math.ceil((REACH_SCREENS * view.grid.length) / POUR.floor)
+	for (const fall of poured(view.s, view.grid.length)) draw_fall(view, fall)
+}
 
-	for (const pour of pours_of(view.s, view.tick)) {
-		const falls = falls_of(pour, view.tick - reach, view.tick + 1)
-
-		for (const fall of falls) draw_fall(view, fall)
-	}
+// Whether a poured drop falls on the board at `state`: the pour moves between ticks.
+function is_pour_falling(layout: ThemeLayout, state: ThemeState): boolean {
+	return poured(state, layout.h).some((fall) => is_on_board(layout, fall, layout.h, state.time))
 }
 
 const run_board_theme_trace_pour = {
@@ -187,6 +203,8 @@ const run_board_theme_trace_pour = {
 	draw_pour,
 	falls_of,
 	gained,
+	is_on_board,
+	is_pour_falling,
 	notice_pour,
 	notice_pour_of,
 	pours_of,
