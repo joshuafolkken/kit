@@ -69,7 +69,8 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 
 ## Colors
 
-- Read them from frame pixels: crop the part, scale it to 1×1.
+- Read them from frame pixels: crop the part, scale it to 1×1. On a still → measure each part apart:
+  a colon, a lamp or a label may differ from the digits beside it (the user's rule, 2026-12-07).
 - Label each "measured" or "by eye".
 
 ## Sound

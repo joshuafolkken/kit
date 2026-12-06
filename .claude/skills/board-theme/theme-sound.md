@@ -10,7 +10,9 @@ and write "unchecked by ear". The user listens and adjusts.
   sounds.
 - Every theme has its own sounds; never reuse another theme's. No theme sounds too (its look stays).
 - A notice plays its theme's call only — never the shared cue on top of it.
-- Typing and the other sounds may overlap.
+- Two sounds overlap → only where the source overlaps them: a bed starts after the start sound has
+  ended; an end sound plays after the typing, into silence; a part's last sound does not start under
+  another (the user's rule, 2026-12-07).
 - Each sound plays at a fixed moment on the event's timeline; a one-time sound plays once however
   many frames are skipped.
 - The sound switch (`s`, or a click on the header's 🔊 / 🔇 or the key line's `s: sound`) silences
@@ -34,6 +36,10 @@ The table is the default shape for an effect that reproduces no scene.
 - An effect that reproduces a scene → the scene's own sequence of sounds wins over this shape, and
   their relative levels win over the per-sound figures of "Loudness" (its balance line); the event's
   overall level, PROGRESS < ROW < NOTICE and IDLE silent still hold (the user's rule, 2026-12-06).
+- An effect reproducing a scene → that scene's sounds only: a sound the source does not have there
+  (a call, a close, a bed, a blink sound) is taken out, not kept "for the shape"; a moment the
+  picture still moves in silence → report it with the option, never fill it, rule C included (the
+  user's rule, 2026-12-07).
 - With no scene reproduced, the bed is quieter than the call and typing: start near half the call's
   peak.
 - No theme shows text at once, so it plays one short sound as each event shows, not a typing loop.
@@ -50,7 +56,10 @@ The user's rules (2026-11-27, 11-28, 11-29); the study, finish and land stages
 
 - An effect reproducing a scene: check every sound the original plays in it; use them where
   possible, action by action (cursor landing, gauge filling, completion), not a generic palette.
-- Measure from clips: [from video](theme-video.md) → "Sound".
+- Measure from clips: [from video](theme-video.md) → "Sound". A film clip under dialogue → the
+  timing; a clean effects copy → the balance.
+- A build that makes every sound "new, harmonized" where the source has the sound → not the
+  requested work; it goes back for measurement (the user's rule, 2026-12-07).
 - The package ships the sounds.
 - Sound follows the wording's model ([finishing](theme-finish.md) → "Wording"; the user's
   decision, 2026-11-29): build with the original's, list what is still the original's, change it
@@ -98,6 +107,9 @@ The user's rules (2026-11-27, 11-28, 11-29); the study, finish and land stages
   RMS per element on the clip, matched on the board's render, the loudest at the event's level — a
   right sound at a wrong balance reads as a different sound (the user's rule, 2026-12-06;
   `run-board-sound-skynet-ending-cues.ts`).
+- Setting levels → the typing loop at the typing reference; a sound the user named with a measured
+  margin over its neighbours; a by-ear raise above the measured value as one named constant, listed
+  as such (the user's rule, 2026-12-07).
 
 ## How kit plays them
 
@@ -107,6 +119,10 @@ The user's rules (2026-11-27, 11-28, 11-29); the study, finish and land stages
 - Each event plays one premixed WAV from its start, on the drawn timeline (`run-board-sound-score.ts`).
 - A sound at a moment of its own: `opening_cues` / `ending_cues` / `notice.cues` (`at_ms`),
   `row.beats` (by the row's letters), `row.ring_ms` (the end rings on), `notice.after_peak`.
+- Placing a cue → its `at_ms` below the event's length; one at or past it is dropped silently
+  (`cues_within`).
+- The theme's `typed_end` plays only at the OPENING's typed end; PROGRESS ends on `progress_end`, ROW
+  on `row.end`. A theme may set its own NOTICE peak (`peak_ticks`) and an opening `from_ms`.
 - The typing loop clicks at the pace of the place typing (its channel's `letter_ms`; an opening at its
   own): `run-board-theme-sound.ts` → `voice_of`. A module's own paces are prepared ahead with its
   first showing (`run-board-sound-prepare*.ts`, `run-board-theme-opening-ms.ts`).
@@ -132,6 +148,9 @@ OPENING's and ENDING's sounds.
 - Handing a sound over → give the board view command only; give a per-sound play command only when
   the user asks (the user's preference, 2026-12-06).
 - Every sound late → the output device first ([from video](theme-video.md) → "Sound").
+- The user reports a requested sound unheard → check in order: the wiring (which event plays it), its
+  time against the event's length, its margin over what plays around it (window RMS, dB); the cache is
+  content-addressed and the last suspect (the user's rule, 2026-12-07).
 - A picture and a sound out of step in some themes is intended (the user's decision); do not align them.
 - Asking the user to check or judge a sound or a look → the original's time link (URL with its
   second) beside each item, every time ([from video](theme-video.md) → "Catalogue"; the user's rule,
