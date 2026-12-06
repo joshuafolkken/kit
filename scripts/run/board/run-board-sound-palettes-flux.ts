@@ -32,7 +32,7 @@ const {
 const { circuits_on } = run_board_sound_flux_circuits_on
 const { door_close, door_open, drive, engine_off, engine_on, frozen, re_entry } =
 	run_board_sound_flux_car
-const { RISE_MS, departure, k7_build, k7_jump, rise } = run_board_sound_flux_travel
+const { departure, k7_build, k7_jump, rise } = run_board_sound_flux_travel
 const { TICK_MS, PEAK_TICKS, TRACE_END } = run_board_theme_host_state
 const { THAW_TICKS, WASH_TICKS } = run_board_theme_flux_motion
 const { ARRIVE_AT, ARRIVE_FLASHES, ARRIVE_THAW, DEPART_RUN, THAW_AT } = run_board_theme_flux_parts
@@ -124,7 +124,8 @@ function ending_cues(): Array<Cue> {
 		{ at_ms: 0, sound: door_close(level * 0.327) },
 		{ at_ms: 0, sound: engine_on(ENDING_PEAK) },
 		{ at_ms: 0, sound: drive(level * 0.235) },
-		{ at_ms: Math.max(0, flash_ms - RISE_MS), sound: rise(level * 0.195) },
+		// The pass's last stretch before its boom, as long as the run-up, uncut.
+		{ at_ms: 0, sound: rise(level * 0.452, flash_ms) },
 		// Its own clip's loudest under the engine still idling, the sum under the NOTICE's.
 		{ at_ms: flash_ms, sound: re_entry(ENDING_PEAK * 0.85) },
 	]
@@ -137,7 +138,7 @@ const FLUX: Palette = {
 		call: switch_on(0.16),
 		// Nothing held under it: the run-up builds to the peak, the jump's own trails follow it.
 		bed: QUIET,
-		build: { peak: NOTICE_PEAK * (0.475 / 0.819), from_gain: 1, own: () => k7_build() },
+		build: { peak: NOTICE_PEAK * (0.473 / 0.822), from_gain: 1, own: k7_build },
 		peak: k7_jump(NOTICE_PEAK),
 		// The stopwatches' alarm as the NOTICE closes: the trip timed out.
 		close: STOPWATCH,

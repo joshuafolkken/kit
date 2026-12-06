@@ -90,7 +90,7 @@ function knots_for(knots: ReadonlyArray<Knot>, ms: number, fade_ms: number): Arr
 	return [...held, [end - fade_ms, level_at(knots, end - fade_ms)], [end, 0]]
 }
 
-const run_board_sound_flux_body = { at_peak, body, body_of, knots_for, shaped, tones_of }
+const run_board_sound_flux_body = { at_peak, body, body_of, held_to, knots_for, shaped, tones_of }
 
 export { run_board_sound_flux_body }
 export type { BodyPart, Spectrum }
