@@ -96,15 +96,17 @@ interface KyuSet {
 	scale: number
 }
 
-// The set's layers, each from the set's start.
-function kyu_layers({ lead_at_ms, lead, units_at_ms, scale }: KyuSet): Array<Array<Segment>> {
-	const leading = [rest(lead_at_ms), glide(lead)]
-	const units = units_at_ms.flatMap((at_ms) => unit(scale).map((layer) => [rest(at_ms), ...layer]))
-
-	return [leading, ...units]
+// The two units alone, each at its moment from the start.
+function unit_layers(units_at_ms: KyuSet['units_at_ms'], scale: number): Array<Array<Segment>> {
+	return units_at_ms.flatMap((at_ms) => unit(scale).map((layer) => [rest(at_ms), ...layer]))
 }
 
-const run_board_sound_flux_kyu = { glide, kyu_layers }
+// The set's layers, each from the set's start.
+function kyu_layers({ lead_at_ms, lead, units_at_ms, scale }: KyuSet): Array<Array<Segment>> {
+	return [[rest(lead_at_ms), glide(lead)], ...unit_layers(units_at_ms, scale)]
+}
+
+const run_board_sound_flux_kyu = { glide, kyu_layers, unit_layers }
 
 export { run_board_sound_flux_kyu }
 export type { Glide, KyuSet }
