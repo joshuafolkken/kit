@@ -14,6 +14,8 @@ words:
   # library an optional package is built for, both read by `josh notices`.
   - licence
   - libc
+  # Regex special characters, named in a recorded review finding.
+  - metacharacters
   # The npm scope of the LGPL SonarJS rule configurations, named in the license decisions.
   - sonarsource
   # The regex term for lookahead / lookbehind assertions, named in a recorded review finding (#9330).
