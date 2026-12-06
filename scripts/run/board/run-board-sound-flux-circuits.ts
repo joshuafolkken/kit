@@ -1,5 +1,6 @@
 import { run_board_sound_dtmf } from './run-board-sound-dtmf'
 import { run_board_sound_flux_body, type BodyPart } from './run-board-sound-flux-body'
+import { run_board_sound_flux_kyu, type KyuSet } from './run-board-sound-flux-kyu'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import type { Knot } from './run-board-sound-trace'
 import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
@@ -13,44 +14,13 @@ import { run_board_sound_wav } from './run-board-sound-wav'
 
 const { body_of, tones_of, at_peak } = run_board_sound_flux_body
 const { rest, sound_samples } = run_board_sound_voice
+const { kyu_layers } = run_board_sound_flux_kyu
 const WHINE_HZ = 5640
 const LOW_TONE_HZ = 612
 
 // A tone at a held `hz` whose amplitude follows `levels`.
 function tone_at(hz: number, levels: ReadonlyArray<Knot>): Segment {
 	return tones_of([[0, hz]], [{ ratio: 1, levels }])
-}
-
-// A short chirp: a tone falling from `from_hz` to `to_hz` over its `ms`, held at `level`.
-interface Chirp {
-	from_hz: number
-	to_hz: number
-	level: number
-	ms: number
-}
-
-const CHIRP_EDGE_MS = 10
-
-function chirp({ from_hz, to_hz, level, ms }: Chirp): Segment {
-	const held = ms - CHIRP_EDGE_MS
-
-	return tones_of(
-		[
-			[0, from_hz],
-			[held, to_hz],
-		],
-		[
-			{
-				ratio: 1,
-				levels: [
-					[0, 0],
-					[CHIRP_EDGE_MS, level],
-					[held, level],
-					[ms, 0],
-				],
-			},
-		],
-	)
 }
 
 // Switching on: ljlqltAzzKE 7.77-8.70 s, the film's own Twin Pines scene (FWG3Dfss3Jc 218 s; the two
@@ -154,29 +124,6 @@ const OFF_CLICK: BodyPart = {
 	peak: 0.745,
 }
 
-const OFF_CRACKLE: BodyPart = {
-	spectrum: [
-		[150, 500, -3],
-		[500, 1500, 0],
-		[1500, 4000, -1],
-	],
-	knots: [
-		[0, 0],
-		[10, 0.34],
-		[50, 0.39],
-		[70, 0.96],
-		[130, 0.87],
-		[150, 0.56],
-		[210, 0.61],
-		[250, 0.5],
-		[290, 0.86],
-		[310, 0.27],
-		[340, 0],
-	],
-	seed: 16,
-	peak: 0.956,
-}
-
 const OFF_TONE: ReadonlyArray<Knot> = [
 	[0, 0],
 	[60, 0],
@@ -188,19 +135,35 @@ const OFF_TONE: ReadonlyArray<Knot> = [
 const OFF_WHINE: ReadonlyArray<Knot> = [
 	[0, 0],
 	[200, 0],
-	[230, 0.17],
-	[400, 0.18],
-	[600, 0.15],
-	[670, 0.145],
-	[720, 0.05],
-	[770, 0.14],
-	[900, 0.15],
+	[230, 0.12],
+	[400, 0.127],
+	[600, 0.106],
+	[670, 0.102],
+	[720, 0.035],
+	[770, 0.1],
+	[900, 0.106],
 	[920, 0],
 ]
-const OFF_CRACKLE_AT_MS = 790
-const OFF_CHIRP_AT_MS = [850, 930] as const
+// The "kyu, kyu" as the whine ends: a loud falling chirp on odd partials, then the two units
+// (`run-board-sound-flux-kyu.ts`), as this clean copy has them; what was read as a crackle here. The
+// whine, the chirp and the units at its weighted balance against the click.
+const OFF_KYU: KyuSet = {
+	lead_at_ms: 850,
+	lead: {
+		from_hz: 700,
+		to_hz: 430,
+		ms: 80,
+		partials: [
+			[1, 0.245],
+			[3, 0.025],
+			[5, 0.07],
+			[7, 0.084],
+		],
+	},
+	units_at_ms: [930, 1020],
+	scale: 0.9,
+}
 
-// The two falling chirps on the crackle, as the confirm's set has them.
 function switch_off(peak: number): Sound {
 	return {
 		peak,
@@ -208,19 +171,16 @@ function switch_off(peak: number): Sound {
 			[body_of(OFF_CLICK)],
 			[tone_at(LOW_TONE_HZ, OFF_TONE)],
 			[tone_at(WHINE_HZ, OFF_WHINE)],
-			[rest(OFF_CRACKLE_AT_MS), body_of(OFF_CRACKLE)],
-			[rest(OFF_CHIRP_AT_MS[0]), chirp({ from_hz: 657, to_hz: 493, level: 0.28, ms: 70 })],
-			[rest(OFF_CHIRP_AT_MS[1]), chirp({ from_hz: 470, to_hz: 410, level: 0.1, ms: 70 })],
+			...kyu_layers(OFF_KYU),
 		],
 	}
 }
 
 // The date confirmed, then set: ljlqltAzzKE 22.03-22.76 s, the film's own (Doc keys in the date; the
 // display shows it at 22.5 s), the user's "pii-kyu-kyu": confirmed, a click on the start of a 5640 Hz
-// whine ("pii") with a 612 Hz tone under it; set, a crackle half a second after the click with two
-// falling chirps on its bursts ("kyu, kyu") as the whine ends. The same parts as the compilations'
-// "off". As measured, uncut; the pause before it is the old typed end's (`run-board-sound-enter.ts`
-// GAP_MS).
+// whine ("pii") with a 612 Hz tone under it; set, a short falling chirp and two "kyu" units
+// (`run-board-sound-flux-kyu.ts`) as the whine ends. The same parts as the compilations' "off". As
+// measured, uncut; the pause before it is the old typed end's (`run-board-sound-enter.ts` GAP_MS).
 const CONFIRM_CLICK: BodyPart = {
 	spectrum: [
 		[20, 150, -30],
@@ -240,32 +200,10 @@ const CONFIRM_CLICK: BodyPart = {
 	peak: 0.384,
 }
 
-const CONFIRM_SET: BodyPart = {
-	spectrum: [
-		[150, 500, -4],
-		[500, 1500, -12],
-		[1500, 4000, 0],
-	],
-	knots: [
-		[0, 0],
-		[10, 0.28],
-		[30, 0.16],
-		[50, 0.81],
-		[90, 0.53],
-		[110, 1],
-		[150, 0.53],
-		[210, 0.85],
-		[230, 0],
-	],
-	seed: 23,
-	peak: 0.083,
-}
-
 const CONFIRM_GAP_MS = 120
 // The typed end sounds in the OPENING, at its level: at the ROW's level and below, the set sat far
 // under the typing's presses, where the clip has its click over them.
 const CONFIRM_PEAK = 0.2
-const CONFIRM_SET_AT_MS = 500
 
 // The confirm's "pii": the whine held from the click to the second chirp, rising a little at its end;
 // the low tone under it to the set.
@@ -280,11 +218,11 @@ const CONFIRM_WHINE: Segment = tones_of(
 	[
 		{
 			ratio: 1,
-			// Under the click as far as on the clip (it sat further under before).
+			// Under the click as far as on the clean copy (the film clip has it further under).
 			levels: [
 				[0, 0],
-				[10, 0.0142],
-				[670, 0.0142],
+				[10, 0.058],
+				[670, 0.058],
 				[690, 0],
 			],
 		},
@@ -297,8 +235,15 @@ const CONFIRM_LOW: ReadonlyArray<Knot> = [
 	[500, 0],
 ]
 
-// The set's "kyu, kyu": two short falling chirps on the set's two crackle bursts.
-const CHIRP_AT_MS = [530, 630] as const
+// The set's "kyu, kyu": a short falling chirp, then the two units, at the clean copy's balance against
+// the click (the switch-off's; on the film clip they sit under its noise, far lower against the click).
+const CONFIRM_KYU_SCALE = 0.48
+const CONFIRM_KYU: KyuSet = {
+	lead_at_ms: 540,
+	lead: { from_hz: 560, to_hz: 470, ms: 25, partials: [[1, 0.15 * CONFIRM_KYU_SCALE]] },
+	units_at_ms: [565, 660],
+	scale: CONFIRM_KYU_SCALE,
+}
 
 // The whole set after the pause, at `peak`: the typed end, and a PROGRESS's end.
 function confirm_set(peak: number): Sound {
@@ -310,9 +255,7 @@ function confirm_set(peak: number): Sound {
 			[gap, body_of(CONFIRM_CLICK)],
 			[gap, CONFIRM_WHINE],
 			[gap, tone_at(LOW_TONE_HZ, CONFIRM_LOW)],
-			[gap, rest(CONFIRM_SET_AT_MS), body_of(CONFIRM_SET)],
-			[gap, rest(CHIRP_AT_MS[0]), chirp({ from_hz: 570, to_hz: 430, level: 0.009, ms: 50 })],
-			[gap, rest(CHIRP_AT_MS[1]), chirp({ from_hz: 650, to_hz: 410, level: 0.01, ms: 50 })],
+			...kyu_layers(CONFIRM_KYU).map((layer) => [gap, ...layer]),
 		],
 	}
 }
