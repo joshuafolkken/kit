@@ -48,11 +48,16 @@ describe('run_board_theme_sound.opening_sound_of typed end', () => {
 		})
 	})
 
-	it('keeps the flux opening its own: the keypad line typed, the typed end after it', () => {
-		const { line, letter_ms } = THEME_DEFS.flux.intro
-		const typed_ms = line.length * letter_ms
+	// The keypad line types once the circuits have switched on (`intro.from_ms`).
+	it('keeps the flux opening its own: the keypad line typed from its start, the typed end after it', () => {
+		const { line, letter_ms, from_ms = 0 } = THEME_DEFS.flux.intro
+		const typed_ms = from_ms + line.length * letter_ms
 
-		expect(opening_sound_of('flux')).toEqual({ spans: [{ from_ms: 0, to_ms: typed_ms }], typed_ms })
+		expect(from_ms).toBeGreaterThan(0)
+		expect(opening_sound_of('flux')).toEqual({
+			spans: [{ from_ms, to_ms: typed_ms }],
+			typed_ms,
+		})
 	})
 })
 

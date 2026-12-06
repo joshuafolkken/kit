@@ -86,7 +86,7 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
   2026-12-06; 2026-12-07).
 - A sound has a pitched part and a noise part → measure them apart: sinusoidal tracks (fundamental,
   harmonics, glides, beeps) frame by frame, then the residual noise (band, envelope, onset offset).
-  Build the pitched part first and check it alone against the clip's tracks; add the noise at the
+- Building it → the pitched part first, checked alone against the clip's tracks; add the noise at the
   measured pitched-to-noise level ratio per stage, never above it. A noise part lost makes it another
   sound; a render whose tonal share is well under the clip's is not done (the user's rule,
   2026-12-06; 2026-12-07).

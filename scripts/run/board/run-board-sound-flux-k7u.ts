@@ -16,8 +16,7 @@ import type { Segment } from './run-board-sound-voice'
 
 const { tones_of } = run_board_sound_flux_body
 const { bangs, track_samples } = run_board_sound_flux_track
-const { BEEPS, BEEP_STARTS, HIGH_LINE, KO, LINE_CUT_MS, PI, SWEEPS } =
-	run_board_sound_flux_k7u_lines
+const { BEEPS, HIGH_LINE, KO, LINE_CUT_MS, PI, SWEEPS } = run_board_sound_flux_k7u_lines
 
 // The jump: the first bang's low thump, 12.46 s of the upload.
 const JUMP_MS = 11_260
@@ -170,7 +169,6 @@ const K7U_LAYERS: ReadonlyArray<ReadonlyArray<Segment>> = [
 
 const run_board_sound_flux_k7u = {
 	BANG_MS,
-	BEEP_STARTS,
 	FLASH_MS,
 	JUMP_MS,
 	K7U_LAYERS,

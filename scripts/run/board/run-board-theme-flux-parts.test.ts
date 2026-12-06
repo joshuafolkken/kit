@@ -38,7 +38,7 @@ describe('run_board_theme_flux_parts', () => {
 		const gone = board_grid()
 
 		ending.draw(gone, ending.ticks - 1, state_at('i', ending.ticks - 1))
-		const lit = gone.flatMap((row, y) => (row.some(([ch]) => ch !== ' ') ? [y] : []))
+		const lit = [...gone.keys()].filter((y) => gone[y]?.some(([ch]) => ch !== ' '))
 
 		expect(lit.every((y) => CONTEXT.trail_rows.includes(y))).toBe(true)
 		expect(DEPART_RUN).toBe(1)

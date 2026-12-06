@@ -264,7 +264,6 @@ function is_lines_moving(context: FluxContext, state: ThemeState): boolean {
 }
 
 const run_board_theme_flux_lines = {
-	ROW_FLASHES,
 	arrive_line,
 	draw_progress,
 	draw_row,
