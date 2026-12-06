@@ -115,9 +115,8 @@ const NIXIE: Palette = {
 	vanish: one(0.1, beep(240, 400, 'triangle', { to_hz: 60, decay_ms: 250 })),
 }
 
-// skynet's provisional palette, kept whole: the theme plays the films' measured sounds
-// (`run-board-sound-palettes-skynet.ts`), which keep this one's NOTICE call, peak, blink and close and
-// its PROGRESS typed end, and the user may go back to it.
+// skynet's provisional palette, kept whole so the user may go back to it: the theme plays the films'
+// measured sounds (`run-board-sound-palettes-skynet.ts`).
 const SKYNET_PROVISIONAL: Palette = {
 	name: 'skynet',
 	notice: {

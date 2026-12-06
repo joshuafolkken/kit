@@ -1,3 +1,4 @@
+import type { Band } from './run-board-sound-filter'
 import type { Cue } from './run-board-sound-score'
 import { run_board_sound_shape, type Samples, type Tone } from './run-board-sound-shape'
 import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
@@ -13,9 +14,15 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 const { TICK_MS } = run_board_theme_host_state
 const { tone } = run_board_sound_shape
-const { beep, hiss, rest, sample_at } = run_board_sound_voice
+const { band_hiss, beep, rest, sample_at } = run_board_sound_voice
 // Filled: no decay was measured on a held burst, so it holds its level to its end.
 const HELD_MS = 60_000
+// The bursts' band as read on the clips' average spectra: strongest around 4-6 kHz, falling away
+// below 3 kHz and above, gone past 15 kHz (where the uploads cut anyway). Filled: first-order edges.
+const BURST_BAND: Band = { low_hz: 3000, high_hz: 15_000 }
+// The reboot's bursts are combed (D8kezWRetKA, 7.06 s): notches about 735 Hz apart across
+// 3-7.5 kHz. Filled: a comb of that spacing sets its notches up to a fifth of a step off the read ones.
+const REBOOT_BAND: Band = { ...BURST_BAND, comb_hz: 735 }
 
 // A tone at `level` of its sound's loudest part.
 function toned(level: number, spec: Tone): Segment {
@@ -25,13 +32,13 @@ function toned(level: number, spec: Tone): Segment {
 // OPENING — T2's reboot, the vision switching on (video D8kezWRetKA from 7.06 s; cross-checked on
 // zvRQonLjhFw from 6.0 s). Noise bursts tied to the picture's glitches, a thump under each; a rising
 // chirp as the first text shows; then a train of pure beeps as the second text types.
-// Filled: the shared noise is white, so the bursts' band and comb banding are not built. The thump's
-// pitch as read under the bursts; its length and decay are filled.
+// The bursts in their combed band (`REBOOT_BAND`). The thump's pitch as read under the bursts; its
+// length and decay are filled.
 function burst(ms: number, decay_ms: number, seed: number): Sound {
 	return {
 		peak: 0.07,
 		layers: [
-			[hiss(ms, decay_ms, seed)],
+			[band_hiss(REBOOT_BAND, ms, decay_ms, seed)],
 			[toned(0.35, { hz: 275, ms: 150, wave: 'sine', decay_ms: 80 })],
 		],
 	}
@@ -109,12 +116,13 @@ const GLIDE: Sound = {
 
 // The bursts while the picture glitches: the first two as the picture closes; the third and fourth
 // are left out, as they fall past the closing. Filled: their level, the opening's bursts' (no common
-// source measured them beside the glide); held, white as above. The quieter clicks the investigation
-// heard are not built: their count and times were not measured. The glide on the collapse: from the
-// line, through the dot.
+// source measured them beside the glide); held, in the bursts' band — no comb could be read on the
+// shutdown's. The quieter clicks the investigation heard read on the clip as a steady tick near
+// 2.36 kHz all through it, before, during and after the bursts: the scene's own, not built. The glide
+// on the collapse: from the line, through the dot.
 const ENDING_CUES: ReadonlyArray<Cue> = [
-	{ at_ms: 0, sound: { peak: 0.07, layers: [[hiss(100, HELD_MS, 9003)]] } },
-	{ at_ms: 250, sound: { peak: 0.07, layers: [[hiss(150, HELD_MS, 9004)]] } },
+	{ at_ms: 0, sound: { peak: 0.07, layers: [[band_hiss(BURST_BAND, 100, HELD_MS, 9003)]] } },
+	{ at_ms: 250, sound: { peak: 0.07, layers: [[band_hiss(BURST_BAND, 150, HELD_MS, 9004)]] } },
 	// The picture has closed to the tube's line.
 	{ at_ms: 16 * TICK_MS, sound: GLIDE },
 ]
@@ -131,15 +139,31 @@ const LETTER: Sound = {
 	],
 }
 
+// Typed end — T2's bar scene, MATCH finishing (video XPtVZ69lomk, 127.64 s): a short pure tone with
+// a lower partial at under half its level. The pitch as read between the bins on the clip (the
+// investigation's bin read 1120 Hz); the length as reported. PROGRESS's and a typed line's alike.
+const TYPED_END: Sound = {
+	peak: 0.09,
+	layers: [[beep(1095, 41, 'sine')], [toned(0.45, { hz: 818, ms: 41, wave: 'sine' })]],
+}
+
 // ROW — T2's bar scene, the biker analysed (video XPtVZ69lomk, 124-129 s; chirps cross-checked on
 // CZlEiD6Nmnc, 119.95-121.1 s). The click: a broadband hit, then a second one after it, as read on
-// the clean clip. Filled: the first's length as reported, the second's as one read, both decays.
-const CLICK: ReadonlyArray<Segment> = [hiss(50, 20, 9005), rest(90), hiss(20, 10, 9006)]
+// the clean clip, strongest at 3-5 kHz and reaching past 14 kHz: the bursts' band. Filled: the
+// first's length as reported, the second's as one read, both decays, the band's edges.
+const CLICK: ReadonlyArray<Segment> = [
+	band_hiss(BURST_BAND, 50, 20, 9005),
+	rest(90),
+	band_hiss(BURST_BAND, 20, 10, 9006),
+]
 // The steady tone beside the clicks, at its level beside the click's: the start's pitch for its
 // measured length from the first click, then, after a short gap, a little higher on past the MATCH.
 // Unconfirmed: HUD or the scene's ambience.
 const TONE_LEVEL = 0.16
-const ROW_PEAK = 0.11
+// The chirp train's level beside the click's (filled, see below); the click is set so a click over
+// the train and the tone under them stays at ROW's loudness.
+const CHIRP_SHARE = 0.5
+const ROW_PEAK = 0.11 / (1 + CHIRP_SHARE + TONE_LEVEL)
 const START_TONE_MS = 1450
 const TONE_GAP_MS = 100
 // The ROW screen holds 24 ticks after the lane types (`run-board-theme-skynet.ts` → ROW_TAIL), as
@@ -182,7 +206,7 @@ function chirp_step(index: number): Array<Segment> {
 }
 
 const CHIRP_TRAIN: Sound = {
-	peak: ROW_PEAK / 2,
+	peak: ROW_PEAK * CHIRP_SHARE,
 	layers: [Array.from({ length: CHIRPS }, (_, index) => chirp_step(index)).flat()],
 }
 
@@ -207,6 +231,7 @@ const run_board_sound_skynet_film = {
 	ROW_PEAK,
 	ROW_START,
 	TONE_LEVEL,
+	TYPED_END,
 	row_beats,
 	row_tone,
 }
