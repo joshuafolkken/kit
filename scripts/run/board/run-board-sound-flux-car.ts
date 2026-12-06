@@ -1,7 +1,6 @@
 import { run_board_sound_flux_body, type BodyPart } from './run-board-sound-flux-body'
-import type { Samples } from './run-board-sound-shape'
-import { run_board_sound_trace, type Knot } from './run-board-sound-trace'
-import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
+import type { Knot } from './run-board-sound-trace'
+import type { Segment, Sound } from './run-board-sound-voice'
 
 // The car's own sounds, each rebuilt from the values measured on a section of ejleQd-l8Qg (its on-screen
 // label beside it) or zZoBTajfBuE: bands, loudness knots and the clip's own peak (scratch `fit.ts`).
@@ -9,7 +8,7 @@ import { run_board_sound_voice, type Segment, type Sound } from './run-board-sou
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a measured sound is its numbers */
 
-const { body, body_of, knots_for, tones_of } = run_board_sound_flux_body
+const { body_of, knots_for, tones_of } = run_board_sound_flux_body
 const HELD_FADE_MS = 120
 
 // One measured part as a sound at `peak`.
@@ -236,49 +235,7 @@ function frozen(ms: number, peak: number): Sound {
 	)
 }
 
-// The flux capacitor fluxing, zZoBTajfBuE 97.73 s (a game mod's set; not checked against the film): a
-// crackling hiss above 1500 Hz over a 60 Hz hum. Changed: past the clip's measured stretch it holds at
-// its mean level for as long as the row types, then fades.
-const CAPACITOR_SPECTRUM: BodyPart['spectrum'] = [
-	[20, 150, -10],
-	[150, 500, -15],
-	[1500, 4000, -3],
-	[4000, 10_000, 0],
-]
-const CAPACITOR_KNOTS: ReadonlyArray<Knot> = [
-	[0, 0],
-	[25, 0.39],
-	[375, 0.67],
-	[1225, 0.7],
-	[1325, 0.66],
-	[1725, 0.75],
-	[1975, 0.49],
-	[2075, 0.87],
-	[3075, 0.86],
-	[3525, 0.53],
-	[3775, 0.75],
-]
-const CAPACITOR_MEAN = 0.75
-
-function capacitor(ms: number): Samples {
-	const knots = knots_for(
-		[...CAPACITOR_KNOTS, [Math.max(ms, 3776), CAPACITOR_MEAN]],
-		ms,
-		HELD_FADE_MS,
-	)
-	const hiss = run_board_sound_flux_body.at_peak(body(CAPACITOR_SPECTRUM, knots, 9773), 0.316)
-	const hum = run_board_sound_trace.family(
-		[[0, 60]],
-		[{ ratio: 1, levels: knots.map(([at, share]) => [at, share * 0.0068] as const) }],
-	)
-
-	run_board_sound_voice.add_into(hiss, hum, 0)
-
-	return hiss
-}
-
 const run_board_sound_flux_car = {
-	capacitor,
 	door_close: (peak: number): Sound => sound_of(DOOR_CLOSE, peak),
 	door_open: (peak: number): Sound => sound_of(DOOR_OPEN, peak),
 	drive: (peak: number): Sound => sound_of(DRIVE, peak),

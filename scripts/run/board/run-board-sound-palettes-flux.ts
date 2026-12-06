@@ -19,9 +19,9 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
 const { STOPWATCH, crack } = run_board_sound_flux_film
-const { diode_beep, switch_off, switch_on } = run_board_sound_flux_circuits
+const { diode_beep, diode_beeps, switch_off, switch_on } = run_board_sound_flux_circuits
 const { circuits_on } = run_board_sound_flux_circuits_on
-const { capacitor, door_close, door_open, drive, engine_off, engine_on, frozen, re_entry } =
+const { door_close, door_open, drive, engine_off, engine_on, frozen, re_entry } =
 	run_board_sound_flux_car
 const { RISE_MS, departure, k7_build, k7_jump, rise } = run_board_sound_flux_travel
 const { TICK_MS, PEAK_TICKS, TRACE_END } = run_board_theme_host_state
@@ -74,15 +74,16 @@ function row_beats(letters: number): Array<Cue> {
 	).flat()
 }
 
-// The OPENING's arrival: the re-entry on the first flash, the vents through the thaw, the engine off
-// as it ends and the door opening; the time circuits coming on is its last sound (`appear`).
+// The OPENING's arrival: the boom and its trails on the first flash (interim, the user decides; the
+// re-entry moved to the ENDING), the vents through the thaw, the engine off as it ends and the door
+// opening, at the compilation's levels; the time circuits coming on is its last sound (`appear`).
 function opening_cues(): Array<Cue> {
 	const arrive_ms = (ARRIVE_AT + (ARRIVE_FLASHES[0]?.start ?? 0)) * TICK_MS
 	const thaw_ms = (ARRIVE_AT + THAW_AT) * TICK_MS
 	const parked_ms = thaw_ms + ARRIVE_THAW * TICK_MS
 
 	return [
-		{ at_ms: arrive_ms, sound: re_entry(OPENING_PEAK) },
+		{ at_ms: arrive_ms, sound: departure(OPENING_PEAK * 0.49) },
 		{ at_ms: thaw_ms, sound: frozen(ARRIVE_THAW * TICK_MS, OPENING_PEAK * 0.127) },
 		{ at_ms: parked_ms, sound: engine_off(OPENING_PEAK * 0.586) },
 		{ at_ms: parked_ms + 1750, sound: door_open(OPENING_PEAK * 0.886) },
@@ -90,7 +91,7 @@ function opening_cues(): Array<Cue> {
 }
 
 // The ENDING's departure: the door shut, the engine on and the car driving off as the run-up starts,
-// the rise into the boom on the flash, the trails burning out on the empty screen.
+// the rise into the flash, the re-entry on the flash's black screen.
 function ending_cues(): Array<Cue> {
 	const flash_ms = DEPART_RUN * TICK_MS
 	const level = ENDING_PEAK / 0.503
@@ -100,7 +101,8 @@ function ending_cues(): Array<Cue> {
 		{ at_ms: 0, sound: engine_on(ENDING_PEAK) },
 		{ at_ms: 0, sound: drive(level * 0.235) },
 		{ at_ms: Math.max(0, flash_ms - RISE_MS), sound: rise(level * 0.195) },
-		{ at_ms: flash_ms, sound: departure(level * 0.49) },
+		// Its own clip's loudest under the engine still idling, the sum under the NOTICE's.
+		{ at_ms: flash_ms, sound: re_entry(ENDING_PEAK * 0.85) },
 	]
 }
 
@@ -120,9 +122,11 @@ const FLUX: Palette = {
 	// The diode beep as a PROGRESS is typed through.
 	progress_end: diode_beep(0.09),
 	row: {
-		// The time circuits on as the row starts, the capacitor fluxing while it types, off at its end.
-		start: switch_on(ROW_PEAK),
-		during: { peak: ROW_PEAK * 0.55, from_gain: 1, own: capacitor },
+		// The time circuits on as the row starts, the diode beeping at its own rhythm from the start while
+		// it types, under the typing, off at its end. The switch-on and the first beep sound together; their
+		// sum is the row's loudest.
+		start: switch_on(ROW_PEAK * 0.65),
+		during: { peak: ROW_PEAK * 0.4, from_gain: 1, own: diode_beeps },
 		beats: row_beats,
 		end: switch_off(ROW_PEAK),
 		ring_ms: ROW_RING_MS,

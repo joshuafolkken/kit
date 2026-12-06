@@ -117,6 +117,15 @@ function diode_beep(peak: number): Sound {
 	return { peak, layers: [[DIODE_BEEP]] }
 }
 
+// The beep at its own rhythm for `ms` from the start: every beat that ends within it, at least one.
+function diode_beeps(ms: number): Samples {
+	const beats = Math.max(1, Math.floor((ms - BEEP_MS) / BEEP_EVERY_MS) + 1)
+	const gap = rest(BEEP_EVERY_MS - BEEP_MS)
+	const layer = Array.from({ length: beats }, () => [DIODE_BEEP, gap]).flat()
+
+	return sound_samples({ peak: BEEP_PEAK, layers: [layer.slice(0, -1)] })
+}
+
 // Switching off: ejleQd-l8Qg 15.73-16.86 s (zZoBTajfBuE 96.1 s reads the same partials): a click, a
 // 612 Hz tone, a 5640 Hz whine over it and on, and a crackle as the whine ends. As measured.
 const OFF_CLICK: BodyPart = {
@@ -318,6 +327,7 @@ const run_board_sound_flux_circuits = {
 	confirm_samples,
 	confirm_wav,
 	diode_beep,
+	diode_beeps,
 	switch_off,
 	switch_on,
 }

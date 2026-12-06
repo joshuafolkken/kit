@@ -6,16 +6,15 @@ import { run_board_sound_wav } from './run-board-sound-wav'
 // in order (ljlqltAzzKE 20.26, 24.97 and 30.83 s; FWG3Dfss3Jc 230.68 s on, the same audio): each press's
 // key and how long it is held, read off the keypad tones on the clip (scratch `dtmf.mjs`). The WAV holds
 // pass 1, 2 and 3 once, one press every `LETTERS_PER_PRESS` letters, and loops, so press k sounds at
-// letter k × `LETTERS_PER_PRESS` and the cycle runs 1 → 2 → 3 → 1. The press pace is the board's: the
-// passes' mean gap between presses read in letters at the board's letter pace, rounded and held to
-// the user's two or three (the user's direction, 2026-12-06). A held press longer than its unit is cut
-// at the unit's end.
+// letter k × `LETTERS_PER_PRESS` and the cycle runs 1 → 2 → 3 → 1. The press pace is the user's: one
+// press every two letters, faster than the passes' own gaps (the user's direction, 2026-12-06). A held
+// press longer than its unit is cut at the unit's end.
 
 const NAME = 'keypad-passes'
 // The bttf opening line: the theme row's `intro.line` reads it here, so the typed line stays one
 // source (the theme table imports this module, so it cannot read the table).
 const LINE = "Roads? Where we're going, we don't need roads."
-const LETTERS_PER_PRESS = 3
+const LETTERS_PER_PRESS = 2
 // The row tone sits under the column tone on the clip (ljlqltAzzKE 20.97 s).
 const ROW_SHARE = 0.32
 
