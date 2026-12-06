@@ -138,8 +138,17 @@ interface Typing {
 	is_cursor_on: boolean
 }
 
-// The word's lines, each centred on its own whole width, typed up to `letters`; the square one gap
-// after the last letter, or at the first line's start before any.
+// Columns from the typed letters' end to the square: while typing it leads in the next letter's cell
+// (the film, 2.250-2.367 s), the word whole it stands one more column off (from 2.433 s, about two
+// thirds of a letter's width there).
+function square_gap(band: Band, typing: Typing): number {
+	const lead = band.is_big || band.is_spaced ? GAP : 0
+
+	return typing.letters >= typing.word.length ? lead + 1 : lead
+}
+
+// The word's lines, each centred on its own whole width, typed up to `letters`; the square after the
+// last letter (`square_gap`), or at the first line's start before any.
 function draw_words(
 	grid: Grid,
 	place: { panel: Area; band: Band },
@@ -147,6 +156,7 @@ function draw_words(
 	styles: readonly [string, string],
 ): void {
 	const { band, panel } = place
+	const gap = square_gap(band, typing)
 	let left = typing.letters
 	let cursor: Point = { x: panel.x, y: band.top }
 
@@ -160,7 +170,7 @@ function draw_words(
 		if (typing.is_text_on) put_text(grid, at, { shown: shown_text(part, band), band }, styles[0])
 
 		if (part !== '' || index === 0) {
-			cursor = { x: at.x + width_of(part, band) + (part === '' ? 0 : GAP), y: at.y }
+			cursor = { x: at.x + width_of(part, band) + (part === '' ? 0 : gap), y: at.y }
 		}
 
 		left -= line.length + 1

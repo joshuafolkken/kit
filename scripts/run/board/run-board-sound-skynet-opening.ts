@@ -1,10 +1,11 @@
 import type { Cue } from './run-board-sound-score'
 import { run_board_sound_shape, type Tone } from './run-board-sound-shape'
-import { run_board_sound_skynet_film } from './run-board-sound-skynet-film'
+import { run_board_sound_skynet_film, type Stretch } from './run-board-sound-skynet-film'
 import { run_board_sound_skynet_hud } from './run-board-sound-skynet-hud'
 import { run_board_sound_trace, type Knot, type Partial } from './run-board-sound-trace'
-import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
+import type { Segment, Sound } from './run-board-sound-voice'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
+import { run_board_theme_skynet_blocks } from './run-board-theme-skynet-blocks'
 
 // OPENING — T2's reboot, the vision switching on, the whole sequence from the cut (video D8kezWRetKA
 // from 7.00 s, measured full-band; https://youtu.be/D8kezWRetKA?t=7), each sound at the film's own
@@ -18,11 +19,13 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
 const { TICK_MS } = run_board_theme_host_state
-const { HELD_MS, REBOOT_BAND } = run_board_sound_skynet_film
+const { FIRST_BURST, HELD_MS, LETTER, reboot_burst } = run_board_sound_skynet_film
+const { letter_moments } = run_board_theme_skynet_blocks
 const { vision_cues } = run_board_sound_skynet_hud
 const { family } = run_board_sound_trace
-const { band_hiss } = run_board_sound_voice
 const { tone } = run_board_sound_shape
+const BURST_SEED = 9001
+const SEEDS_EACH = 10
 
 // ALTERNATE POWER whole and the cut, on the film's own times, which both versions of the opening keep
 // (`run-board-theme-skynet-opening.ts` → `BOOT.cut`, `run-board-theme-skynet-reroute-times.ts`).
@@ -34,34 +37,70 @@ function toned(level: number, spec: Tone): Segment {
 	return { samples: () => tone(spec).map((value) => value * level) }
 }
 
-// A burst in the reboot's combed band, with the thump read under the later bursts (its length and
-// decay filled).
-function burst(ms: number, decay_ms: number, seed: number): Sound {
-	return {
-		peak: 0.07,
-		layers: [
-			[band_hiss(REBOOT_BAND, ms, decay_ms, seed)],
-			[toned(0.35, { hz: 275, ms: 150, wave: 'sine', decay_ms: 80 })],
+// The six bursts in the reboot's band (`REBOOT_BAND`), each as read on d8-on.wav at 10 ms steps in
+// its 3-9 kHz band: onset, stretches (length, level, decay) and loudness beside the loudest (the
+// fifth). The band alone: no burst has a low part that starts and ends with it — the ~275 Hz line
+// that rises with the fourth runs on ~0.5 s past it, the scene's score, not built.
+const BURSTS: ReadonlyArray<{ at_ms: number; level: number; stretches: ReadonlyArray<Stretch> }> = [
+	// As the picture comes on (shared with the NOTICE's call).
+	{ at_ms: 0, level: 0.84, stretches: FIRST_BURST },
+	// Over the glitch frames: three pieces with two dips between.
+	{
+		at_ms: 535,
+		level: 0.75,
+		stretches: [
+			[245, 1, 700],
+			[55, 0.2, HELD_MS],
+			[120, 0.75, HELD_MS],
+			[45, 0.15, HELD_MS],
+			[50, 0.4, 40],
 		],
-	}
-}
+	},
+	// A short lead, a dip, the burst and its fall.
+	{
+		at_ms: 1265,
+		level: 0.5,
+		stretches: [
+			[40, 0.6, HELD_MS],
+			[10, 0.2, HELD_MS],
+			[165, 1, 800],
+			[70, 0.5, 50],
+		],
+	},
+	{
+		at_ms: 1635,
+		level: 0.95,
+		stretches: [
+			[175, 1, 500],
+			[70, 0.25, 60],
+		],
+	},
+	// As REROUTE's square stands after the word: on and off at once, a faint tail.
+	{
+		at_ms: 2655,
+		level: 1,
+		stretches: [
+			[83, 1, HELD_MS],
+			[50, 0.15, 30],
+		],
+	},
+	// As ALTERNATE POWER types: a quick top dying away.
+	{
+		at_ms: 3160,
+		level: 0.5,
+		stretches: [
+			[35, 1, HELD_MS],
+			[140, 0.8, 45],
+		],
+	},
+]
+const BURST_PEAK = 0.07
 
-// The first burst, the band alone: the film shows no low part starting and ending with it.
-function first_burst(): Sound {
-	return { peak: 0.07, layers: [[band_hiss(REBOOT_BAND, 200, 100, 9001)]] }
-}
-
-// The bursts' onsets and lengths from the cut: four as the picture glitches, two short ones as
-// REROUTE's square flickers and as ALTERNATE POWER types.
 function bursts(): Array<Cue> {
-	return [
-		{ at_ms: 0, sound: first_burst() },
-		{ at_ms: 550, sound: burst(490, HELD_MS, 9002) },
-		{ at_ms: 1300, sound: burst(200, 100, 9010) },
-		{ at_ms: 1650, sound: burst(250, HELD_MS, 9011) },
-		{ at_ms: 2650, sound: burst(70, 40, 9013) },
-		{ at_ms: 3150, sound: burst(100, 50, 9014) },
-	]
+	return BURSTS.map(({ at_ms, level, stretches }, index) => ({
+		at_ms,
+		sound: reboot_burst(stretches, BURST_SEED + index * SEEDS_EACH, BURST_PEAK * level),
+	}))
 }
 
 // The chirps as REROUTE types: two rising lines about a fourth-and-a-bit apart, and a third line
@@ -111,16 +150,17 @@ const CHIRP_LINES: ReadonlyArray<Partial> = [
 		],
 	},
 ]
-// At the film's level against the beeps: ~23 dB under them, read as each one's RMS in the chirps' band
-// over the chirps and over the first beep; the moment is nearly silent there, so the beeps stand out.
+// The scene's levels, read on d8-on.wav as each part's RMS in its own band (4096-point frames) and
+// matched on the board's render read the same way, the bursts at the OPENING's level: beside the
+// first burst's top the beeps sit ~5 dB above, the ~718 Hz tone ~13 dB, the chirps ~16 dB and the
+// vision's tone ~35 dB under — the beeps' peaks under the bursts' (a noise peaks far above its RMS).
 const CHIRPS: Sound = {
-	peak: 0.007,
+	peak: 0.0062,
 	layers: [[{ samples: () => family(CHIRP_PITCH, CHIRP_LINES) }]],
 }
 
-// The ~718 Hz tone: on as REROUTE types, a short gap, then on to the cut under the beeps; ~16 dB
-// under the beeps as read.
-const LOW_PEAK = 0.015
+// The ~718 Hz tone: on as REROUTE types, a short gap, then on to the cut under the beeps.
+const LOW_PEAK = 0.0047
 
 function low_tone(): Array<Cue> {
 	const second_ms = 2750
@@ -146,7 +186,7 @@ const BEEP_AFTER_MS = 51
 const BEEP_EVERY_MS = 227.5
 const BEEP_COUNT = 9
 const BEEP: Sound = {
-	peak: 0.1,
+	peak: 0.0355,
 	layers: [
 		[toned(1, { hz: 1878, ms: 113, wave: 'sine' })],
 		[toned(0.045, { hz: 3756, ms: 113, wave: 'sine' })],
@@ -162,13 +202,26 @@ function beeps(): Array<Cue> {
 }
 
 // The vision's tone from the red vision coming on (`run-board-theme-skynet-opening.ts`: at 0.3 s) to
-// the cut.
+// the cut, at the scene's own faint level (`CHIRPS`).
 const VISION_ON_MS = 300
+const VISION_PEAK = 0.0005
+
+// The side blocks' typing (`run-board-theme-skynet-blocks.ts`), the user's direction: the reboot
+// scene plays no tick, so each letter takes the film HUD's own tick from another scene (`LETTER`, T2's
+// bar scene, XPtVZ69lomk 68.8 s; theme-sound.md → "Where a film sound plays", B), at its level there
+// beside the vision's tone — the tone ~12 dB under the tick (`run-board-sound-skynet-hud.ts`) — over
+// this scene's vision tone.
+const TICK: Sound = { peak: VISION_PEAK * 2.8, layers: LETTER.layers }
+
+function block_ticks(): Array<Cue> {
+	return letter_moments().map((at_ms) => ({ at_ms, sound: TICK }))
+}
 
 // The opening's sound, the same for both versions of the reboot: they share the film's timeline.
 const OPENING_CUES: ReadonlyArray<Cue> = [
+	...block_ticks(),
 	...bursts(),
-	...vision_cues(CUT_MS, VISION_ON_MS),
+	...vision_cues(CUT_MS, VISION_ON_MS, VISION_PEAK),
 	{ at_ms: CHIRP_AT_MS, sound: CHIRPS },
 	...low_tone(),
 	...beeps(),
