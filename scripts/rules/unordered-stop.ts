@@ -49,7 +49,7 @@ const CLAUSE_SPLIT = /(?<=[。．.!！?？、,，\n])(?![。．.!！?？、,，\
 const MARKS = /[。．.!！?？、,，\n]/gu
 const QUESTION_MARK = /[?？]/u
 const REQUEST_END = '(?:ください|下さい|くれ|ほしい|欲しい)?$'
-const COUNT = '[0-9０-９一二三四五六七八九十]+\\s*(?:人|体|つ|並列)'
+const COUNT = String.raw`[0-9０-９一二三四五六七八九十]+\s*(?:人|体|つ|並列)`
 const ORDERS: ReadonlyArray<RegExp> = [
 	new RegExp(
 		`(?:止め|とめ|停止し|中断し|中止し|減らし|キャンセルし|終了し|終わらせ|落とし)て${REQUEST_END}`,
