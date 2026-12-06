@@ -1,4 +1,5 @@
 import { run_board_sound_flux_body, type BodyPart } from './run-board-sound-flux-body'
+import { run_board_sound_flux_ejle } from './run-board-sound-flux-ejle'
 import type { Knot } from './run-board-sound-trace'
 import type { Segment, Sound } from './run-board-sound-voice'
 
@@ -169,31 +170,6 @@ const DRIVE: BodyPart = {
 	peak: 0.235,
 }
 
-// BTTF1 RE-ENTRY, ejleQd-l8Qg 65.57 s: the car breaking back in, one roar with a dip and a swell.
-const RE_ENTRY: BodyPart = {
-	spectrum: [
-		[20, 150, -16],
-		[150, 500, -1],
-		[500, 1500, 0],
-		[1500, 4000, 0],
-	],
-	knots: [
-		[0, 0],
-		[13, 0.01],
-		[38, 0.65],
-		[163, 0.87],
-		[188, 0.59],
-		[338, 0.93],
-		[463, 0.42],
-		[688, 1],
-		[1863, 0.5],
-		[2163, 0.02],
-		[2210, 0],
-	],
-	seed: 6557,
-	peak: 1,
-}
-
 // BTTF1 FROZEN OVER, ejleQd-l8Qg 68.36 s: the frozen car's vents hissing, a spurt now and then. Changed:
 // a board moment shorter than the clip takes its first stretch, faded out (`knots_for`).
 const FROZEN_SPECTRUM: BodyPart['spectrum'] = [
@@ -242,7 +218,8 @@ const run_board_sound_flux_car = {
 	engine_off: (peak: number): Sound => sound_of(ENGINE_OFF, peak),
 	engine_on: (peak: number): Sound => sound_of(ENGINE_ON, peak, [IDLE]),
 	frozen,
-	re_entry: (peak: number): Sound => sound_of(RE_ENTRY, peak),
+	// BTTF1 RE-ENTRY, rebuilt layer by layer (`run-board-sound-flux-ejle.ts`).
+	re_entry: (peak: number): Sound => ({ peak, layers: run_board_sound_flux_ejle.RE_ENTRY_LAYERS }),
 }
 
 export { run_board_sound_flux_car }

@@ -1,7 +1,8 @@
+import { run_board_sound_filter } from './run-board-sound-filter'
 import { run_board_sound_flux_body } from './run-board-sound-flux-body'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import type { Knot } from './run-board-sound-trace'
-import { run_board_sound_voice } from './run-board-sound-voice'
+import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 
 // A clip's noise as it moves in time: each analysis band's loudness read off the clip at even steps
 // (scratch `gen.mjs`: band rms in dB, the partials the tonal layers carry left out), rebuilt as
@@ -23,6 +24,8 @@ const { sample_at } = run_board_sound_voice
 const { held_to } = run_board_sound_flux_body
 const MADE = new WeakMap<BandTrack, Samples>()
 const BANG_SEED = 1955
+// Where the clips' bangs are loudest.
+const BANG_BAND = { low_hz: 20, high_hz: 1500 }
 const DB_PER_DECADE = 20
 const DECADE = 10
 
@@ -84,7 +87,10 @@ function bangs(starts: ReadonlyArray<number>, level: number, decay_ms: number): 
 	const out = silence_of(sample_at(Math.max(0, ...starts) + decay_ms))
 
 	for (const [index, at] of starts.entries()) {
-		const burst = run_board_sound_shape.noise(decay_ms, decay_ms, BANG_SEED + index)
+		const burst = run_board_sound_filter.banded(
+			run_board_sound_shape.noise(decay_ms, decay_ms, BANG_SEED + index),
+			BANG_BAND,
+		)
 
 		run_board_sound_voice.add_into(out, burst, sample_at(at), { gain: level, peak: 1, top: 1 })
 	}
@@ -92,7 +98,22 @@ function bangs(starts: ReadonlyArray<number>, level: number, decay_ms: number): 
 	return out
 }
 
-const run_board_sound_flux_track = { bangs, cut, track_samples }
+// `sound` ending at `ms`, falling to silence over its last `fade_ms`: a sound whose source leaves the
+// picture there. Its loudest sample stays where it was, so its level beside the others holds.
+function ended(sound: Sound, ms: number, fade_ms: number): Sound {
+	function samples(): Samples {
+		const kept = cut(run_board_sound_voice.sound_samples(sound), 0, ms)
+		const fade_from = kept.length - sample_at(fade_ms)
+
+		return kept.map((value, index) =>
+			index < fade_from ? value : (value * (kept.length - index)) / (kept.length - fade_from),
+		)
+	}
+
+	return { peak: sound.peak, layers: [[{ samples }]] }
+}
+
+const run_board_sound_flux_track = { bangs, cut, ended, track_samples }
 
 export { run_board_sound_flux_track }
 export type { BandRow, BandTrack }
