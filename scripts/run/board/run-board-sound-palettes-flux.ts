@@ -2,6 +2,7 @@ import { run_board_sound_flux_car } from './run-board-sound-flux-car'
 import { run_board_sound_flux_circuits } from './run-board-sound-flux-circuits'
 import { run_board_sound_flux_circuits_on } from './run-board-sound-flux-circuits-on'
 import { run_board_sound_flux_film } from './run-board-sound-flux-film'
+import { run_board_sound_flux_track } from './run-board-sound-flux-track'
 import { run_board_sound_flux_travel } from './run-board-sound-flux-travel'
 import type { Cue, Palette } from './run-board-sound-score'
 import { run_board_sound_shape } from './run-board-sound-shape'
@@ -32,7 +33,8 @@ const {
 const { circuits_on } = run_board_sound_flux_circuits_on
 const { door_close, door_open, drive, engine_off, engine_on, frozen, re_entry } =
 	run_board_sound_flux_car
-const { RISE_MS, departure, k7_build, k7_jump, rise } = run_board_sound_flux_travel
+const { departure, k7_build, k7_jump, rise } = run_board_sound_flux_travel
+const { ended } = run_board_sound_flux_track
 const { TICK_MS, PEAK_TICKS, TRACE_END } = run_board_theme_host_state
 const { THAW_TICKS, WASH_TICKS } = run_board_theme_flux_motion
 const { ARRIVE_AT, ARRIVE_FLASHES, ARRIVE_THAW, DEPART_RUN, THAW_AT } = run_board_theme_flux_parts
@@ -54,6 +56,8 @@ const OPENING_PEAK = 0.2
 // The engine's level; the door, the drive and the rise sound with it, the sum staying under the
 // NOTICE's.
 const ENDING_PEAK = 0.17
+// The engine's and the drive's fall to silence as the car leaves at the flash.
+const GONE_FADE_MS = 60
 
 // The confirm set's click is its loudest; the set sits as loud as it can under the ROW's.
 const PROGRESS_PEAK = 0.1
@@ -122,11 +126,14 @@ function ending_cues(): Array<Cue> {
 
 	return [
 		{ at_ms: 0, sound: door_close(level * 0.327) },
-		{ at_ms: 0, sound: engine_on(ENDING_PEAK) },
-		{ at_ms: 0, sound: drive(level * 0.235) },
-		{ at_ms: Math.max(0, flash_ms - RISE_MS), sound: rise(level * 0.195) },
-		// Its own clip's loudest under the engine still idling, the sum under the NOTICE's.
-		{ at_ms: flash_ms, sound: re_entry(ENDING_PEAK * 0.85) },
+		// The car is gone at the flash: its engine and its drive end there, so the RE-ENTRY is heard alone.
+		{ at_ms: 0, sound: ended(engine_on(ENDING_PEAK), flash_ms, GONE_FADE_MS) },
+		// The drive's loudest before the flash is its clip's quieter start, so it is placed at that.
+		{ at_ms: 0, sound: ended(drive(level * 0.076), flash_ms, GONE_FADE_MS) },
+		// The pass's last stretch before its boom, as long as the run-up, uncut.
+		{ at_ms: 0, sound: rise(level * 0.452, flash_ms) },
+		// The ENDING's loudest from the flash on.
+		{ at_ms: flash_ms, sound: re_entry(ENDING_PEAK) },
 	]
 }
 
@@ -137,7 +144,7 @@ const FLUX: Palette = {
 		call: switch_on(0.16),
 		// Nothing held under it: the run-up builds to the peak, the jump's own trails follow it.
 		bed: QUIET,
-		build: { peak: NOTICE_PEAK * (0.475 / 0.819), from_gain: 1, own: () => k7_build() },
+		build: { peak: NOTICE_PEAK * (0.473 / 0.822), from_gain: 1, own: k7_build },
 		peak: k7_jump(NOTICE_PEAK),
 		// The stopwatches' alarm as the NOTICE closes: the trip timed out.
 		close: STOPWATCH,
