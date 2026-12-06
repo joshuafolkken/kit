@@ -192,6 +192,26 @@ describe('backlog_drive_after_merge.after_merge while josh latest runs', () => {
 
 		expect(calls.map((argv) => argv.slice(0, 2))).toStrictEqual(DECIDED)
 	})
+
+	it('leaves the parked lane to the decision when the update lands', async () => {
+		await backlog_drive_after_merge.after_merge(ISSUE, parked(), OWNER, park_ports(true, []))
+		await backlog_drive_after_merge.settled()
+
+		expect(vi.mocked(backlog_drive_named.mark_done)).not.toHaveBeenCalledWith(
+			ISSUE,
+			parked(),
+			OWNER,
+		)
+	})
+
+	it('finishes the parked lane when the update does not land', async () => {
+		const ports = park_ports(false, [])
+
+		await backlog_drive_after_merge.after_merge(ISSUE, parked(), OWNER, ports)
+		await backlog_drive_after_merge.settled()
+
+		expect(vi.mocked(backlog_drive_named.mark_done)).toHaveBeenCalledWith(ISSUE, parked(), OWNER)
+	})
 })
 
 describe('backlog_drive_after_merge.after_merge when josh latest throws', () => {
