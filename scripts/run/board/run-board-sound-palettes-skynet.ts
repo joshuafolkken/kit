@@ -4,6 +4,7 @@ import { run_board_sound_skynet_ending } from './run-board-sound-skynet-ending'
 import { run_board_sound_skynet_film } from './run-board-sound-skynet-film'
 import { run_board_sound_skynet_hud } from './run-board-sound-skynet-hud'
 import { run_board_sound_skynet_notice } from './run-board-sound-skynet-notice'
+import { run_board_sound_skynet_opening } from './run-board-sound-skynet-opening'
 import { run_board_sound_skynet_row } from './run-board-sound-skynet-row'
 import type { Sound } from './run-board-sound-voice'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
@@ -13,7 +14,8 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 // own time line. The provisional palette (`run-board-sound-palettes-more.ts` → `SKYNET_PROVISIONAL`)
 // and its voices (`run-board-sound-skynet.ts`) are kept whole, unread here, so the user may go back.
 
-const { BEEPS, LETTER, OPENING_CUES, TYPED_END } = run_board_sound_skynet_film
+const { LETTER, TYPED_END } = run_board_sound_skynet_film
+const { OPENING_CUES } = run_board_sound_skynet_opening
 const { ENDING_CUES } = run_board_sound_skynet_ending
 const { RING_MS, ROW_DURING, ROW_END, ROW_START, row_beats } = run_board_sound_skynet_row
 const { CALL, CLOSE, PEAK, blink_cues, cursor_cues } = run_board_sound_skynet_notice
@@ -47,7 +49,9 @@ const SKYNET: Palette = {
 		end: ROW_END,
 		ring_ms: RING_MS,
 	},
-	appear: BEEPS,
+	// The nine beeps belong to the opening's sequence (`OPENING_CUES`); the film's cut back to the
+	// board has no sound, so an opening a key skipped closes silent.
+	appear: SILENT,
 	// The shutdown is the screen going, on the collapse (`ENDING_CUES`); nothing sounds past it.
 	vanish: SILENT,
 	opening_cues: OPENING_CUES,
