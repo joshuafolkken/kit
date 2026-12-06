@@ -72,7 +72,7 @@ function unit_burst(scale: number): BodyPart {
 			[40, 0],
 		],
 		seed: 31,
-		peak: 0.7 * scale,
+		peak: 0.45 * scale,
 	}
 }
 

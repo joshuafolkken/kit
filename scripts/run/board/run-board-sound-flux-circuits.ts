@@ -1,6 +1,7 @@
 import { run_board_sound_dtmf } from './run-board-sound-dtmf'
 import { run_board_sound_flux_body, type BodyPart } from './run-board-sound-flux-body'
 import { run_board_sound_flux_kyu, type KyuSet } from './run-board-sound-flux-kyu'
+import { run_board_sound_flux_switch_on } from './run-board-sound-flux-switch-on'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import type { Knot } from './run-board-sound-trace'
 import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
@@ -15,6 +16,7 @@ import { run_board_sound_wav } from './run-board-sound-wav'
 const { body_of, tones_of, at_peak } = run_board_sound_flux_body
 const { rest, sound_samples } = run_board_sound_voice
 const { kyu_layers } = run_board_sound_flux_kyu
+const { switch_on_layers } = run_board_sound_flux_switch_on
 const WHINE_HZ = 5640
 const LOW_TONE_HZ = 612
 
@@ -23,37 +25,9 @@ function tone_at(hz: number, levels: ReadonlyArray<Knot>): Segment {
 	return tones_of([[0, hz]], [{ ratio: 1, levels }])
 }
 
-// Switching on: ljlqltAzzKE 7.77-8.70 s, the film's own Twin Pines scene (FWG3Dfss3Jc 218 s; the two
-// match, envelope r 0.92), cleaner than the compilation's (ejleQd-l8Qg 7.7 s, the same hit with a beep
-// laid under it). A crackle in 500-4000 Hz: a hit, a dip, a second swell, sinking to its end. As
-// measured; nothing changed.
-const SWITCH_ON_PART: BodyPart = {
-	spectrum: [
-		[500, 1500, 0],
-		[1500, 4000, -9],
-	],
-	knots: [
-		[0, 0],
-		[50, 0.1],
-		[70, 0.73],
-		[90, 0.92],
-		[130, 0.36],
-		[150, 0.23],
-		[210, 0.3],
-		[290, 0.96],
-		[370, 0.72],
-		[470, 0.62],
-		[750, 0.4],
-		[790, 0.17],
-		[870, 0.07],
-		[930, 0],
-	],
-	seed: 7,
-	peak: 0.524,
-}
-
+// Switching on: `run-board-sound-flux-switch-on.ts`.
 function switch_on(peak: number): Sound {
-	return { peak, layers: [[body_of(SWITCH_ON_PART)]] }
+	return { peak, layers: switch_on_layers() }
 }
 
 // The diode beep: ejleQd-l8Qg 9.22-15.26 s (zZoBTajfBuE 81.1 s reads the same partials): a 600 Hz
@@ -237,10 +211,10 @@ const CONFIRM_LOW: ReadonlyArray<Knot> = [
 
 // The set's "kyu, kyu": a short falling chirp, then the two units, at the clean copy's balance against
 // the click (the switch-off's; on the film clip they sit under its noise, far lower against the click).
-const CONFIRM_KYU_SCALE = 0.48
+const CONFIRM_KYU_SCALE = 0.53
 const CONFIRM_KYU: KyuSet = {
 	lead_at_ms: 540,
-	lead: { from_hz: 560, to_hz: 470, ms: 25, partials: [[1, 0.15 * CONFIRM_KYU_SCALE]] },
+	lead: { from_hz: 560, to_hz: 470, ms: 25, partials: [[1, 0.24 * CONFIRM_KYU_SCALE]] },
 	units_at_ms: [565, 660],
 	scale: CONFIRM_KYU_SCALE,
 }
@@ -280,7 +254,6 @@ function confirm_wav(directory?: string): string | undefined {
 const run_board_sound_flux_circuits = {
 	BEEP_AFTER_SWITCH_MS,
 	BEEP_EVERY_MS,
-	SWITCH_ON_PART,
 	beep_starts,
 	confirm_samples,
 	confirm_set,
