@@ -1,9 +1,8 @@
 import type { Cue } from './run-board-sound-score'
-import { run_board_sound_shape, type Tone } from './run-board-sound-shape'
 import { run_board_sound_skynet_film, type Stretch } from './run-board-sound-skynet-film'
 import { run_board_sound_skynet_hud } from './run-board-sound-skynet-hud'
 import { run_board_sound_trace, type Knot, type Partial } from './run-board-sound-trace'
-import type { Segment, Sound } from './run-board-sound-voice'
+import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 // OPENING — T2's reboot, the vision switching on, the whole sequence from the cut (video D8kezWRetKA
@@ -21,7 +20,7 @@ const { TICK_MS } = run_board_theme_host_state
 const { FIRST_BURST, HELD_MS, reboot_burst } = run_board_sound_skynet_film
 const { vision_cues } = run_board_sound_skynet_hud
 const { family } = run_board_sound_trace
-const { tone } = run_board_sound_shape
+const { at_level } = run_board_sound_voice
 const BURST_SEED = 9001
 const SEEDS_EACH = 10
 
@@ -30,13 +29,7 @@ const SEEDS_EACH = 10
 const DONE_MS = 3400
 const CUT_MS = 110 * TICK_MS
 
-// A tone at `level` of its sound's loudest part.
-function toned(level: number, spec: Tone): Segment {
-	return { samples: () => tone(spec).map((value) => value * level) }
-}
-
-// The six bursts in the reboot's band (`REBOOT_BAND`), each as read on d8-on.wav at 10 ms steps in
-// its 3-9 kHz band: onset, stretches (length, level, decay) and loudness beside the loudest (the
+// The six bursts in the reboot's band (`REBOOT_BAND`), each as read on d8-on.wav in its 3-9 kHz band: onset, stretches (length, level, decay) and loudness beside the loudest (the
 // fifth). The band alone: no burst has a low part that starts and ends with it — the ~275 Hz line
 // that rises with the fourth runs on ~0.5 s past it, the scene's score, not built.
 const BURSTS: ReadonlyArray<{ at_ms: number; level: number; stretches: ReadonlyArray<Stretch> }> = [
@@ -166,13 +159,13 @@ function low_tone(): Array<Cue> {
 	return [
 		{
 			at_ms: 2250,
-			sound: { peak: LOW_PEAK, layers: [[toned(1, { hz: 718, ms: 200, wave: 'sine' })]] },
+			sound: { peak: LOW_PEAK, layers: [[{ tone: { hz: 718, ms: 200, wave: 'sine' } }]] },
 		},
 		{
 			at_ms: second_ms,
 			sound: {
 				peak: LOW_PEAK,
-				layers: [[toned(1, { hz: 718, ms: CUT_MS - second_ms, wave: 'sine' })]],
+				layers: [[{ tone: { hz: 718, ms: CUT_MS - second_ms, wave: 'sine' } }]],
 			},
 		},
 	]
@@ -186,9 +179,9 @@ const BEEP_COUNT = 9
 const BEEP: Sound = {
 	peak: 0.0355,
 	layers: [
-		[toned(1, { hz: 1878, ms: 113, wave: 'sine' })],
-		[toned(0.045, { hz: 3756, ms: 113, wave: 'sine' })],
-		[toned(0.015, { hz: 5634, ms: 113, wave: 'sine' })],
+		[{ tone: { hz: 1878, ms: 113, wave: 'sine' } }],
+		[at_level(0.045, { tone: { hz: 3756, ms: 113, wave: 'sine' } })],
+		[at_level(0.015, { tone: { hz: 5634, ms: 113, wave: 'sine' } })],
 	],
 }
 

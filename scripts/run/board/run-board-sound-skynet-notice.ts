@@ -1,5 +1,4 @@
 import type { Cue } from './run-board-sound-score'
-import { run_board_sound_shape, type Tone } from './run-board-sound-shape'
 import { run_board_sound_skynet_film } from './run-board-sound-skynet-film'
 import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
@@ -15,14 +14,9 @@ import { run_board_theme_skynet_threat } from './run-board-theme-skynet-threat'
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
 const { TICK_MS, PEAK_TICKS, NOTICE_END, TRACE_EVERY } = run_board_theme_host_state
-const { beep, rest } = run_board_sound_voice
+const { at_level, beep, rest } = run_board_sound_voice
 const { cursor_of } = run_board_theme_skynet_threat
 const { FIRST_BURST, reboot_burst } = run_board_sound_skynet_film
-
-// A pure tone at `level` of its sound's loudest part.
-function toned(level: number, spec: Tone): Segment {
-	return { samples: () => run_board_sound_shape.tone(spec).map((value) => value * level) }
-}
 
 // Call, the screen flashing as the red vision takes over — the films' own sound for the vision
 // switching on, from another scene: T2's reboot, the first noise burst as the picture comes on
@@ -46,7 +40,7 @@ const LINE_LEVEL = 0.21
 function pulses(hz: number, level: number): Array<Segment> {
 	return PULSE_LENGTHS.flatMap((ms, index) => [
 		...(index === 0 ? [] : [rest(PULSE_GAP_MS)]),
-		toned(level, { hz, ms, wave: 'sine' }),
+		at_level(level, { tone: { hz, ms, wave: 'sine' } }),
 	])
 }
 
@@ -58,8 +52,8 @@ const PEAK: Sound = { peak: 0.22, layers: [pulses(2097, 1), pulses(4194, LINE_LE
 const BLINK: Sound = {
 	peak: 0.22,
 	layers: [
-		[toned(1, { hz: 2097, ms: PULSE_MS, wave: 'sine' })],
-		[toned(LINE_LEVEL, { hz: 4194, ms: PULSE_MS, wave: 'sine' })],
+		[{ tone: { hz: 2097, ms: PULSE_MS, wave: 'sine' } }],
+		[at_level(LINE_LEVEL, { tone: { hz: 4194, ms: PULSE_MS, wave: 'sine' } })],
 	],
 }
 const BLINK_EVERY_MS = TRACE_EVERY * TICK_MS

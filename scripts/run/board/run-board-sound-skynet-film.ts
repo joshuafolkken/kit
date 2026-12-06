@@ -1,5 +1,5 @@
 import type { Band } from './run-board-sound-filter'
-import { run_board_sound_shape, type Tone } from './run-board-sound-shape'
+import { run_board_sound_shape } from './run-board-sound-shape'
 import { run_board_sound_trace, type Knot, type Partial } from './run-board-sound-trace'
 import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
 
@@ -11,14 +11,11 @@ import { run_board_sound_voice, type Segment, type Sound } from './run-board-sou
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
-const { SAMPLE_RATE, tone } = run_board_sound_shape
+const { SAMPLE_RATE } = run_board_sound_shape
 const { at_level, band_hiss, beep, rest, sound_samples } = run_board_sound_voice
 const { family, level_at } = run_board_sound_trace
 // Filled: no decay was measured on a held burst, so it holds its level to its end.
 const HELD_MS = 60_000
-// The bursts' band as read on the clips' average spectra: strongest around 4-6 kHz, falling away
-// below 3 kHz and above, gone past 15 kHz (where the uploads cut anyway). Filled: first-order edges.
-const BURST_BAND: Band = { low_hz: 3000, high_hz: 15_000 }
 // The reboot's bursts (D8kezWRetKA from 7.00 s, all six read full-band, 4096-point spectra over each
 // burst): a band peaked at ~5 kHz falling away on both sides — 3 kHz ~6 dB, 2 kHz ~12 dB, 1 kHz ~20 dB
 // under it; 8 kHz ~7 dB, 10 kHz ~13 dB, 12 kHz ~22 dB under — a two-pole band-pass at 5.5 kHz, q 2,
@@ -50,17 +47,12 @@ function reboot_burst(
 	return { peak, layers: [layer] }
 }
 
-// The first burst, as the picture comes on (7.00 s): on at once, ~105 ms near its top, then ~6 dB
-// down and dying away ~9 dB a 150 ms, gone at ~0.31 s.
+// The first burst, as the picture comes on (7.00 s): on at once, its first stretch near its top, then
+// ~6 dB down and dying away, gone at ~0.31 s.
 const FIRST_BURST: ReadonlyArray<Stretch> = [
 	[105, 1, 300],
 	[205, 0.5, 120],
 ]
-
-// A tone at `level` of its sound's loudest part.
-function toned(level: number, spec: Tone): Segment {
-	return { samples: () => tone(spec).map((value) => value * level) }
-}
 
 // Typing — T2's bar scene, text scrolling (video XPtVZ69lomk, 68.81-70.66 s: thirty ticks, averaged
 // full-band): a ~1.9 kHz partial starts each tick and rings on to the next with a second swell; the
@@ -170,7 +162,7 @@ const TYPED_END: Sound = {
 	peak: 0.09,
 	layers: [
 		[rest(END_LEAD_MS), beep(1095, 41, 'sine')],
-		[rest(END_LEAD_MS), toned(0.45, { hz: 818, ms: 41, wave: 'sine' })],
+		[rest(END_LEAD_MS), at_level(0.45, { tone: { hz: 818, ms: 41, wave: 'sine' } })],
 		[
 			{
 				samples: () =>
@@ -187,7 +179,6 @@ const TYPED_END: Sound = {
 }
 
 const run_board_sound_skynet_film = {
-	BURST_BAND,
 	FIRST_BURST,
 	HELD_MS,
 	LETTER,

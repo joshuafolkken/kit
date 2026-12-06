@@ -34,7 +34,7 @@ const BURST_BAND: Band = { low_hz: 3000, high_hz: 11_000, peak: { hz: 7500, q: 1
 const BURST_SEED = 9101
 const SEEDS_EACH = 10
 
-// The four bursts, each read at 25 ms steps: stretches (length, level, decay) and loudness beside the
+// The four bursts, each read on its envelope: stretches (length, level, decay) and loudness beside the
 // loudest (the first, short and as loud in RMS as the third's long top).
 const BURSTS: ReadonlyArray<{ level: number; stretches: ReadonlyArray<Stretch> }> = [
 	// A short top in the roll.
@@ -83,7 +83,7 @@ const BURSTS: ReadonlyArray<{ level: number; stretches: ReadonlyArray<Stretch> }
 // bursts make single onsets unreliable; the clean stretches agree within a step).
 const TICK_EVERY_MS = 55.5
 const TICKS = Math.ceil(SHOT.collapse / TICK_EVERY_MS)
-// The steady tone at its read pitch (strongest bins 3.96-4.0 kHz), on to the line, out in 50 ms.
+// The steady tone at its read pitch (strongest bins 3.96-4.0 kHz), on to the line, out over `STEADY_OFF_MS`.
 const STEADY_HZ = 3990
 const STEADY_OFF_MS = 50
 const STEADY_MS = SHOT.line + STEADY_OFF_MS
