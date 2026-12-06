@@ -4,9 +4,9 @@ import { run_board_sound_voice, type Segment, type Sound } from './run-board-sou
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import { run_board_theme_skynet_threat } from './run-board-theme-skynet-threat'
 
-// The skynet theme's NOTICE one-shots from the Terminator films (the bed: `run-board-sound-skynet-hud.ts`):
-// its call, its peak, a burst on each move of the POSSIBLE RESPONSE cursor, the
-// choice's tone as the cursor settles, and its close. Pitches, lengths and spacings as measured, each
+// The skynet theme's NOTICE one-shots from the Terminator films (the bed:
+// `run-board-sound-skynet-hud.ts`): its call, its peak, a burst on each move of the POSSIBLE RESPONSE
+// cursor, the choice's tone as the cursor settles, and its close. Pitches, lengths and spacings as measured, each
 // beside its source (video id and second); levels by the board's loudness, kept in their measured
 // order within a sound. Each sound plays on the board's moment for its film action, or names why it
 // suits another (`.claude/skills/board-theme/theme-sound.md` → "The original's sound").
@@ -21,8 +21,9 @@ const { FIRST_BURST, reboot_burst } = run_board_sound_skynet_film
 // Call, the screen flashing as the red vision takes over — the films' own sound for the vision
 // switching on, from another scene: T2's reboot, the first noise burst as the picture comes on
 // (video D8kezWRetKA, 7.00 s, measured full-band): `FIRST_BURST` in the reboot's combed band
-// (`REBOOT_BAND`), as the OPENING plays it as its own first burst. Not the bar scene's stacked tones (XPtVZ69lomk 67.15 s, its score) nor the police station's
-// cut (VrsspTTpApI 105.24 s: a 240 Hz thump and 600 / 1120 Hz tones under 1.2 kHz, not the HUD's).
+// (`REBOOT_BAND`), as the OPENING plays it as its own first burst. Not the bar scene's stacked tones
+// (XPtVZ69lomk 67.15 s, its score) nor the police station's cut (VrsspTTpApI 105.24 s: a 240 Hz
+// thump and 600 / 1120 Hz tones under 1.2 kHz, not the HUD's).
 const CALL: Sound = reboot_burst(FIRST_BURST, 9020, 0.16)
 
 // Peak, the crosshair closing on the notice: the film has no lock sound; this one is the film's own
