@@ -14,7 +14,7 @@ import { run_board_theme_skynet_threat } from './run-board-theme-skynet-threat'
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
-const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
+const { TICK_MS, PEAK_TICKS, NOTICE_END, TRACE_EVERY } = run_board_theme_host_state
 const { band_hiss, beep, rest } = run_board_sound_voice
 const { cursor_of } = run_board_theme_skynet_threat
 const { REBOOT_BAND } = run_board_sound_skynet_film
@@ -39,7 +39,7 @@ const CALL: Sound = { peak: 0.16, layers: [[band_hiss(REBOOT_BAND, 200, 100, 902
 // ~2.1 kHz pulses at their measured length and period, all nine of them, their second harmonic weak
 // beside each; they stop at once as the shot ends. The ~0.5-0.75 kHz band under them runs on before
 // and after the pulses at the same level — the scene's score — and is not built. The film's pulses
-// carry the text's flicker, so the board's blinks play no sound of their own (`BLINK` is left out).
+// carry the text's flicker, so the first blink, under them, plays none of its own (`BLINK`).
 const PULSE_MS = 134
 const PULSE_GAP_MS = 145 - PULSE_MS
 const PEAK_PULSES = 9
@@ -53,6 +53,26 @@ function pulses(hz: number, level: number): Array<Segment> {
 }
 
 const PEAK: Sound = { peak: 0.22, layers: [pulses(2097, 1), pulses(4194, LINE_LEVEL)] }
+
+// A blink the pulse train does not cover — the board's second and third, as the train has stopped:
+// one pulse of the same train, its second harmonic beside it, under the peak's level. The first
+// blink falls under the train and adds none.
+const BLINK: Sound = {
+	peak: 0.16,
+	layers: [
+		[toned(1, { hz: 2097, ms: PULSE_MS, wave: 'sine' })],
+		[toned(LINE_LEVEL, { hz: 4194, ms: PULSE_MS, wave: 'sine' })],
+	],
+}
+const BLINK_EVERY_MS = TRACE_EVERY * TICK_MS
+const UNCOVERED_BLINKS = [1, 2]
+
+function blink_cues(): Array<Cue> {
+	return UNCOVERED_BLINKS.map((index) => ({
+		at_ms: PEAK_TICKS * TICK_MS + BLINK_EVERY_MS * index,
+		sound: BLINK,
+	}))
+}
 
 // The choice made — The Terminator's motel, the tone as the chosen response is written large (video
 // zqNUtAar0s4, 37.9 s): a held 1163 Hz stretch, as measured, as the cursor settles on its line.
@@ -106,6 +126,6 @@ function cursor_cues(): Array<Cue> {
 	return [...bursts, { at_ms: at_age(last + last - before), sound: CHOSEN }]
 }
 
-const run_board_sound_skynet_notice = { CALL, CLOSE, PEAK, cursor_cues }
+const run_board_sound_skynet_notice = { CALL, CLOSE, PEAK, blink_cues, cursor_cues }
 
 export { run_board_sound_skynet_notice }
