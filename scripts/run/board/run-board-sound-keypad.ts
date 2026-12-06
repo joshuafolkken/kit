@@ -1,73 +1,64 @@
 import { run_board_sound_dtmf } from './run-board-sound-dtmf'
 import { run_board_sound_wav } from './run-board-sound-wav'
 
-// joshuafolkken/kit#8698: the bttf theme's typing sound — the time-circuit keypad looped while the
-// opening and the header's notice and now rows type. A beep every `LETTERS_PER_BEEP` letters, keyed
-// as the opening line's beats on a phone keypad; the WAV holds the line's beats once and loops. The
-// values are the ones the user heard and approved (the Issue's demo, scene `1 ENTER`).
+// The flux theme's typing sound — Doc keying the time circuits, looped while the opening and the
+// header's notice and now rows type. Its presses are his three keying passes in the Twin Pines scene,
+// in order (ljlqltAzzKE 20.26, 24.97 and 30.83 s; FWG3Dfss3Jc 230.68 s on, the same audio): each press's
+// key and how long it is held, read off the keypad tones on the clip (scratch `dtmf.mjs`). The WAV holds
+// pass 1, 2 and 3 once, one press every `LETTERS_PER_PRESS` letters, and loops, so press k sounds at
+// letter k × `LETTERS_PER_PRESS` and the cycle runs 1 → 2 → 3 → 1. The press pace is the board's: the
+// passes' mean gap between presses read in letters at the board's letter pace, rounded and held to
+// the user's two or three (the user's direction, 2026-12-06). A held press longer than its unit is cut
+// at the unit's end.
 
-const NAME = 'keypad'
-// The bttf opening line: the theme row's `intro.line` reads it here, so the typed line and the
-// keypad's beats stay one source (the theme table imports this module, so it cannot read the table).
+const NAME = 'keypad-passes'
+// The bttf opening line: the theme row's `intro.line` reads it here, so the typed line stays one
+// source (the theme table imports this module, so it cannot read the table).
 const LINE = "Roads? Where we're going, we don't need roads."
-const LETTERS_PER_BEEP = 2
-const BEEP_MS = 42
-// A letter's key on a phone keypad.
-const LETTER_KEYS: Readonly<Record<string, string>> = {
-	abc: '2',
-	def: '3',
-	ghi: '4',
-	jkl: '5',
-	mno: '6',
-	pqrs: '7',
-	tuv: '8',
-	wxyz: '9',
-}
+const LETTERS_PER_PRESS = 3
+// The row tone sits under the column tone on the clip (ljlqltAzzKE 20.97 s).
+const ROW_SHARE = 0.32
 
-// A symbol's key: `?` is `#`, any other symbol `*`; a space has none.
-function symbol_key(symbol: string): string | undefined {
-	if (/\s/u.test(symbol)) return undefined
+/* eslint-disable @typescript-eslint/no-magic-numbers -- the passes are measured numbers */
 
-	return symbol === '?' ? '#' : '*'
-}
+// A press: its key and how long it is held.
+type Press = readonly [key: string, ms: number]
 
-// The key a character presses: a digit itself, a letter its phone-keypad digit, else its symbol key.
-function key_of(character: string): string | undefined {
-	const lower = character.toLowerCase()
+const PASSES: ReadonlyArray<ReadonlyArray<Press>> = [
+	[
+		['5', 70],
+		['3', 160],
+		['6', 220],
+		['9', 180],
+	],
+	[
+		['8', 70],
+		['7', 150],
+		['0', 120],
+		['8', 100],
+		['5', 100],
+	],
+	[
+		['3', 60],
+		['6', 60],
+		['7', 110],
+		['1', 70],
+		['1', 110],
+	],
+]
 
-	if (/\d/u.test(lower)) return lower
-
-	const group = Object.entries(LETTER_KEYS).find(([letters]) => letters.includes(lower))
-
-	return group === undefined ? symbol_key(character) : group[1]
-}
-
-function is_key(key: string | undefined): key is string {
-	return key !== undefined
-}
-
-// The key of each beat — every `LETTERS_PER_BEEP`-th character, a beat on a space taking the next key.
-function beat_keys(line: string = LINE): Array<string> {
-	const keys = Array.from(line, key_of)
-	const beats = Math.ceil(keys.length / LETTERS_PER_BEEP)
-
-	return Array.from({ length: beats }, (_, beat) =>
-		keys.slice(beat * LETTERS_PER_BEEP).find(is_key),
-	).filter(is_key)
-}
-
-// One unit: the key's beep, then silence to the unit's end; a unit shorter than the beep cuts it off.
-function unit_of(key: string, unit_ms: number): Array<number> {
-	const beep = run_board_sound_dtmf.beep(key, BEEP_MS)
+// One unit: the press's beep, then silence to the unit's end; a unit shorter than the press cuts it.
+function unit_of([key, ms]: Press, unit_ms: number): Array<number> {
+	const beep = run_board_sound_dtmf.beep(key, ms, ROW_SHARE)
 
 	return run_board_sound_dtmf.silence(unit_ms).map((_, index) => beep[index] ?? 0)
 }
 
-// The line's beats, a unit of `LETTERS_PER_BEEP` letters each, as 16-bit samples.
+// The three passes' presses, a unit of `LETTERS_PER_PRESS` letters each, as 16-bit samples.
 function typing_samples(letter_ms: number): Int16Array {
-	const unit_ms = letter_ms * LETTERS_PER_BEEP
+	const unit_ms = letter_ms * LETTERS_PER_PRESS
 
-	return run_board_sound_dtmf.pcm(beat_keys().flatMap((key) => unit_of(key, unit_ms)))
+	return run_board_sound_dtmf.pcm(PASSES.flat().flatMap((press) => unit_of(press, unit_ms)))
 }
 
 // The typing WAV's path at the theme's letter pace; `undefined` when it cannot be written.
@@ -83,14 +74,6 @@ function typing_wav(letter_ms: number, directory?: string): string | undefined {
 	)
 }
 
-const run_board_sound_keypad = {
-	BEEP_MS,
-	LETTERS_PER_BEEP,
-	LINE,
-	beat_keys,
-	key_of,
-	typing_samples,
-	typing_wav,
-}
+const run_board_sound_keypad = { LETTERS_PER_PRESS, LINE, PASSES, typing_samples, typing_wav }
 
 export { run_board_sound_keypad }
