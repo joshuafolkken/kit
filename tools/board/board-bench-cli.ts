@@ -8,6 +8,7 @@ import {
 	run_board_theme_stress_fixture,
 	type StressBoard,
 } from '#scripts/run/board/run-board-theme-stress-fixture'
+import { board_bench_smooth_cli } from './board-bench-smooth-cli'
 import { board_bench_stats, type Stages } from './board-bench-stats'
 import { board_bench_theme, type Bench, type ThemeBench } from './board-bench-theme'
 import { board_bench_tick } from './board-bench-tick'
@@ -35,6 +36,7 @@ const HASH_SHOWN = 16
 const LABEL_WIDTH = 15
 const DIGITS = 2
 const WARM_FRAMES = 5
+const RGB_COLOR_LEVEL = '3'
 
 interface BenchOptions {
 	board: StressBoard
@@ -195,10 +197,20 @@ function run(argv: ReadonlyArray<string>, write: (text: string) => void): number
 	return 0
 }
 
+function printed(text: string): void {
+	process.stdout.write(`${text}\n`)
+}
+
+// `--smooth` times the frame loop's every frame (`board-bench-smooth-cli.ts`), in 24-bit color whatever
+// stdout is, as `board:smooth-check` replays; the tick bench keeps its own output.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-	process.exitCode = run(process.argv.slice(ARGV_OFFSET), (text) => {
-		process.stdout.write(`${text}\n`)
-	})
+	const argv = process.argv.slice(ARGV_OFFSET)
+
+	if (argv.includes('--smooth')) {
+		process.env['FORCE_COLOR'] = RGB_COLOR_LEVEL
+		Reflect.deleteProperty(process.env, 'NO_COLOR')
+		process.exitCode = await board_bench_smooth_cli.run(argv, printed)
+	} else process.exitCode = run(argv, printed)
 }
 
 const board_bench_cli = { run }

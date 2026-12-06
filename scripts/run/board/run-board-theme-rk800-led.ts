@@ -30,12 +30,12 @@ function still_row(row: Array<Cell>, turning: string, held: string): void {
 	}
 }
 
-// Time stops: every ring the host laid at this tick — the signs column's, the running lanes',
+// Time stops: every ring the host laid at this frame's time —the signs column's, the running lanes',
 // kit's others — stands on the frame it showed at tick `since`. Called before `leds`, while the
 // rings are still in the host's role, through a ROW's reconstruction; the rings turn on from the
 // tick's own frame once it is no longer called.
 function still_rings(draw: ThemeDraw, since: number): void {
-	const [turning, held] = [spinner_frame(SPINNER, draw.tick), spinner_frame(SPINNER, since)]
+	const [turning, held] = [spinner_frame(SPINNER, draw.s.time), spinner_frame(SPINNER, since)]
 
 	if (turning === held) return
 	for (const row of draw.grid) still_row(row, turning, held)

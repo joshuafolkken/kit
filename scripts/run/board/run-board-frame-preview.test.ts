@@ -62,13 +62,14 @@ function narrow_height(text: string): number {
 }
 
 describe('run_board_frame_preview — the form', () => {
-	// joshuafolkken/kit#8595: a narrow pane wraps the notice whole, and the frame counts the wrapped
-	// rows within its height.
-	it('keeps a narrow frame within its rows, the notice wrapped whole', async () => {
+	// joshuafolkken/kit#8595: the frame keeps within its height in a narrow pane. A header row longer
+	// than the pane is cut to it with `…`, so it takes one row.
+	it('keeps a narrow frame within its rows, the notice cut to the pane', async () => {
 		const size = ['--columns', String(NARROW), '--rows', String(ROWS)]
 		const { text } = await framed([...NOTICE, ...size])
 
-		expect(text).toMatch(NOTICE_TEXT)
+		expect(text).toMatch(/🔊 \d{2}:\d{2} ✅ lane-end …/u)
+		expect(text.split('\n').every((line) => run_board_fit.width_of(line) <= NARROW)).toBe(true)
 		expect(narrow_height(text)).toBeLessThanOrEqual(ROWS)
 	})
 

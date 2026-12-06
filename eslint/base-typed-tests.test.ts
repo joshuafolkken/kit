@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { config_for_file } from '#tools/test/eslint-config-for-file'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { ESLint, type Linter } from 'eslint'
 import ts from 'typescript-eslint'
@@ -113,7 +114,7 @@ function production_rules(): Linter.RulesRecord {
 	)
 }
 
-async function production_config(): Promise<Linter.Config> {
+async function production_config(): Promise<ESLint.CalculatedConfig> {
 	const reference = new ESLint({
 		overrideConfigFile: true,
 		overrideConfig: {
@@ -123,7 +124,7 @@ async function production_config(): Promise<Linter.Config> {
 		},
 	})
 
-	return reference.calculateConfigForFile(SOURCE_FILE)
+	return config_for_file(reference, SOURCE_FILE)
 }
 
 async function diagnostics(linter: ESLint, file: string): Promise<Array<string | null>> {
@@ -138,7 +139,7 @@ describe('typed test rule subset', () => {
 	it.each(TEST_FILES)(
 		'keeps only the async safety and deprecation rules for %s (ac-5d6e9e31)',
 		async (file) => {
-			const config: Linter.Config = await create_linter().calculateConfigForFile(file)
+			const config = await config_for_file(create_linter(), file)
 
 			for (const rule of typed_rule_names()) {
 				const retained = RETAINED_RULES.some((name) => rule === `@typescript-eslint/${name}`)
@@ -149,7 +150,7 @@ describe('typed test rule subset', () => {
 	)
 
 	it('preserves every production typed rule and its options (ac-7faccdfa)', async () => {
-		const config: Linter.Config = await create_linter().calculateConfigForFile(SOURCE_FILE)
+		const config = await config_for_file(create_linter(), SOURCE_FILE)
 		const expected = await production_config()
 
 		for (const rule of typed_rule_names()) {
@@ -160,7 +161,7 @@ describe('typed test rule subset', () => {
 	it.each([SOURCE_FILE, ...TEST_FILES])(
 		'removes the unused-modules entry for %s (ac-914f5205)',
 		async (file) => {
-			const config: Linter.Config = await create_linter().calculateConfigForFile(file)
+			const config = await config_for_file(create_linter(), file)
 
 			expect(config.rules).not.toHaveProperty('import/no-unused-modules')
 		},
@@ -169,7 +170,7 @@ describe('typed test rule subset', () => {
 	it.each([SOURCE_FILE, ...TEST_FILES])(
 		'resolves the duplicate and not-applicable rules to off for %s (#8886)',
 		async (file) => {
-			const config: Linter.Config = await create_linter().calculateConfigForFile(file)
+			const config = await config_for_file(create_linter(), file)
 
 			for (const rule of DROPPED_RULES) expect(severity(config.rules?.[rule]), rule).toBe(OFF)
 		},

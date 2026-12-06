@@ -1,8 +1,10 @@
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
-import type { ThemeApi } from './run-board-theme-host-types'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
+import type { ThemeApi, ThemeState } from './run-board-theme-host-types'
 import {
 	run_board_theme_trace_data,
 	type ClockField,
+	type TraceBoard,
 	type TraceView,
 } from './run-board-theme-trace-data'
 import { run_board_theme_trace_flash } from './run-board-theme-trace-flash'
@@ -15,7 +17,10 @@ import { run_board_theme_trace_flash } from './run-board-theme-trace-flash'
 
 const { cell_at, code_points, put } = run_board_theme_host_grid
 const { HEADER_ROWS } = run_board_theme_trace_data
-const { flash_cell } = run_board_theme_trace_flash
+const { CLOCK_GRAIN_MS, TICK_MS } = run_board_theme_host_state
+const { FLASH_HEAD_TICKS, fade_turn, flash_cell, own_color } = run_board_theme_trace_flash
+
+const GRAIN_TICKS = CLOCK_GRAIN_MS / TICK_MS
 
 const SECOND_TICKS = 20
 const SECONDS = { hour: 3600, minute: 60 }
@@ -173,11 +178,23 @@ function lay_clocks(view: TraceView): void {
 	}
 }
 
+// The own colors of the clocks' cells, each once.
+function clock_inks(api: ThemeApi, fields: ReadonlyArray<ClockField>): Array<string> {
+	const inks = fields.flatMap(({ y, left, right }) =>
+		Array.from({ length: right - left }, (_, index) =>
+			own_color(cell_at(api.board, y, left + index)[1]),
+		),
+	)
+
+	return [...new Set(inks)]
+}
+
 function flash_field(view: TraceView, field: ClockField, second: number): void {
 	// A clock's characters are each one code unit, so its cells are its code points.
 	const now = code_points(field_at(field, second))
 	const before = code_points(field_at(field, second - 1))
-	const beat = { age: view.tick - second * SECOND_TICKS, tick: view.tick }
+	const age = view.tick - second * SECOND_TICKS
+	const beat = { age, tick: view.tick, fade: age + view.s.time - view.s.tick }
 
 	for (const [index, ch] of now.entries()) {
 		const at = { y: field.y, x: field.left + index }
@@ -200,8 +217,23 @@ function clock_flash(view: TraceView): void {
 	}
 }
 
+// When a flashing clock cell next shows another color, in ticks: its fade runs on between ticks, so the
+// moment one of its colors' channels next turns, a clock's grain past it; Infinity outside the fade.
+function clock_next(board: TraceBoard, state: ThemeState): number {
+	const second = Math.floor(state.tick / SECOND_TICKS)
+	const age = state.tick - second * SECOND_TICKS
+
+	if (second < 1 || age < FLASH_HEAD_TICKS || age > FLASH_LAST) return Infinity
+	const fade = age + state.time - state.tick
+	const turns = board.clock_inks.map((ink) => fade_turn(ink, fade))
+
+	return state.time + Math.min(Infinity, ...turns) + GRAIN_TICKS
+}
+
 const run_board_theme_trace_clock = {
 	clock_fields,
+	clock_inks,
+	clock_next,
 	clocks_in,
 	clock_flash,
 	clock_text,

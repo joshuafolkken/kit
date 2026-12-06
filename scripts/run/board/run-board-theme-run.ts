@@ -110,6 +110,9 @@ interface ThemeRun {
 	// second drawing the old look ends and the board is redrawn in the new one at once; the board's own
 	// repaint, which its keys ask too (`run-board-repaint.ts`).
 	repaint: Repaint
+	// Whether an effect moves between ticks (`ThemeState.time`), on by default; off, every frame is drawn
+	// on its tick, as before effects could, and with the same bytes — demo mode's `f` switches it.
+	is_smooth: boolean
 }
 
 // The opening's sound in a theme value.
@@ -142,6 +145,7 @@ function run_of(
 		opening_sound,
 		sound_ms: undefined,
 		repaint: run_board_repaint.repaint_of(),
+		is_smooth: true,
 	}
 }
 
@@ -169,27 +173,57 @@ function tick_at(run: ThemeRun, at_ms: number): number {
 	return Math.max(0, run_board_theme_events.tick_of(at_ms, origin_of(run, at_ms)))
 }
 
+// The ticks in `ms`: with the share of the last one gone by while the run is smooth, else whole, so
+// `Math.floor` of it is the tick either way — the one switch of smoothness, for the time drawn and for
+// the moment an event starts alike.
+function ticks_in(run: ThemeRun, ms: number): number {
+	const ticks = ms / TICK_MS
+
+	return run.is_smooth ? ticks : Math.floor(ticks)
+}
+
+// The ticks from `start_ms` to `at_ms`, none before it (`ticks_in`).
+function ticks_since(run: ThemeRun, start_ms: number, at_ms: number): number {
+	return ticks_in(run, Math.max(0, at_ms - start_ms))
+}
+
+// The run's time at `at_ms` in ticks, as `tick_at` counts them (`ThemeState.time`): where an event
+// starts at `at_ms`, its start, so its effect counts from that very moment while the run is smooth.
+function time_at(run: ThemeRun, at_ms: number): number {
+	return ticks_since(run, origin_of(run, at_ms), at_ms)
+}
+
+// The moment `at_ms` on the run's timeline, as `time_at` but before the origin too: a board row's
+// event starts there (`run-board-theme-events.ts` → `event_of`).
+function moment_at(run: ThemeRun, at_ms: number): number {
+	return ticks_in(run, at_ms - origin_of(run, at_ms))
+}
+
 // The first boundary of the run's ticks after `now_ms`.
 function next_tick_ms(run: ThemeRun, now_ms: number): number {
 	const origin = origin_of(run, now_ms)
+	const ticks = Math.floor(Math.max(0, now_ms - origin) / TICK_MS)
 
-	return origin + (tick_at(run, now_ms) + 1) * TICK_MS
+	return origin + (ticks + 1) * TICK_MS
 }
 
+// How long the built theme's events last: its own lengths, and its letters' pace for the rest.
 function lasts_of(run: ThemeRun): Lasts {
-	return run.built?.module.lasts ?? NO_LASTS
+	const module = run.built?.module
+
+	return module === undefined ? NO_LASTS : { ...module.lasts, letter_ms: module.letter_ms }
 }
 
-// The timeline drawn at `tick`: demo mode's keys', else the board's events'.
-function timeline_at(run: ThemeRun, tick: number): ThemeTimeline {
-	return run.demo?.timeline ?? run_board_theme_events.timeline_at(run.events, tick)
+// The timeline drawn at `time` ticks: demo mode's keys', else the board's events'.
+function timeline_at(run: ThemeRun, time: number): ThemeTimeline {
+	return run.demo?.timeline ?? run_board_theme_events.timeline_at(run.events, time)
 }
 
-// Whether the theme's own level shows at `tick`: in an event's effect, a part, or demo mode.
-function is_own_level(run: ThemeRun, tick: number): boolean {
+// Whether the theme's own level shows at `time` ticks: in an event's effect, a part, or demo mode.
+function is_own_level(run: ThemeRun, time: number): boolean {
 	if (run.part !== undefined || run.demo !== undefined || run.level === undefined) return true
 
-	return run_board_theme_events.is_playing_at(run.events, tick, lasts_of(run))
+	return run_board_theme_events.is_playing_at(run.events, time, lasts_of(run))
 }
 
 // How long the theme's `name` part plays, 0 where no theme is built.
@@ -278,6 +312,12 @@ function switched(run: ThemeRun): void {
 	run_board_repaint.request(run.repaint)
 }
 
+// Smoothness switched on or off, the board redrawn at once in the new pace.
+function toggle_smooth(run: ThemeRun): void {
+	run.is_smooth = !run.is_smooth
+	switched(run)
+}
+
 // Demo mode entered: the current theme's idle board, nothing playing.
 function enter_demo(run: ThemeRun): void {
 	run.demo = { timeline: IDLE, entered: run.value, over: IDLE }
@@ -321,6 +361,7 @@ const run_board_theme_run = {
 	is_value,
 	lasts_of,
 	leave_demo,
+	moment_at,
 	next_tick_ms,
 	part_ms,
 	play_leaving,
@@ -330,7 +371,10 @@ const run_board_theme_run = {
 	switched,
 	take_keys,
 	tick_at,
+	ticks_since,
+	time_at,
 	timeline_at,
+	toggle_smooth,
 }
 
 export { run_board_theme_run }

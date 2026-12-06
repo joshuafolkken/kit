@@ -25,6 +25,8 @@ is built in kit directly; kit's layout places it.
   drawn. Only a terminal without 24-bit color falls back to no theme.
 - Theme effects draw while the run is stopped; only the spinner follows the run.
 - Capitals keep links.
+- A new mark on the board → no colour of its own: it takes the style of an existing part of its row
+  or rule, so every theme restyles it unasked (the fps mark: `run-board-render-throughput.ts`).
 - Switching themes shows only the chosen theme from the next frame (the base redrawn at once).
 
 ## Check it
@@ -46,8 +48,19 @@ is built in kit directly; kit's layout places it.
   plays, every key) in place of the legend and the footer: `scripts/run/board/run-board-demo-footer.ts`.
 - Adding a theme → its `playing` (`ThemeModule`, `run-board-theme-host-types.ts`); checked by
   `scripts/run/board/run-board-theme-playing.test.ts`.
-- Keys: `0` to `9` and `y` pick a theme (`run-board-demo-keys.ts` → `THEME_KEYS`; the footer lists
+- Keys: `1` to `9` and `y` (ghost) pick a theme, `0` none (`run-board-demo-keys.ts` → `THEME_KEYS`; the footer lists
   `Y`'s on its second keys row), `s` IDLE, `a` PROGRESS, `d` ROW, `w` NOTICE, `q` OPENING, `e` ENDING.
+- Switches, each redrawing at once (`run-board-demo-switches.ts`): `f` smoothness
+  ([motion](theme-motion.md) → "The 20 fps mode"); `c` steps the frame ceiling through its stops — the
+  footer lists every stop, the one in force lit; leaving demo mode keeps it.
+- No theme, smoothness on: `w` / `a` / `d` type the sample NOTICE / PROGRESS / ROW in with a cursor
+  where the real board types them (`run-board-demo-typed.ts`).
+- The served page: the menu's FPS entry under Full screen steps the same ceiling, in demo mode or out,
+  and keeps the menu open (`run-board-serve-controls.ts`).
+- The throughput rule carries the ceiling in force after its label (`125 fps`), as the rule's own
+  text, where the rule has room (`run-board-render-throughput.ts`).
+- The footer's last row is the last second's frames: `125 fps · 120 drawn · 0 lost · frame 1.6 ms
+  (max 4.3)` — the ceiling less the frames lateness cost, frames drawn, frames lost, frame time.
 - It enters on the current theme's IDLE. Leaving on another theme keeps it and saves it to `.env`
   (`JOSH_BOARD_THEME`).
 - With no lane, sample lane rows show the ROW; folded LANES open while in demo mode and return after.

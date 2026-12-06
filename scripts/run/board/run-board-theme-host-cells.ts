@@ -8,18 +8,28 @@ import { run_board_theme_style_memo, type Memo } from './run-board-theme-style-m
 // whole SGR — the painted style with the background wash last, so two cells that differ in the wash
 // alone have different styles.
 
-const { style_id } = run_board_cells
+const { style_generation, style_id } = run_board_cells
 const { is_washed, painted_of, sgr_of, wash_at, washed } = run_board_theme_host_frame
 const { kept, memo_of } = run_board_theme_style_memo
 // The painted styles a frame uses are a few dozen and their washes a few hundred: each painted style
-// keeps the ids of its washes, both bounded (`run-board-theme-style-memo.ts`).
+// keeps the ids of its washes, both bounded (`run-board-theme-style-memo.ts`), for the style table's
+// generation they were interned in.
 const PAINTED_LIMIT = 256
 const WASH_LIMIT = 1024
-const IDS = memo_of<Memo<number>>(PAINTED_LIMIT)
+const IDS = { generation: style_generation(), memo: memo_of<Memo<number>>(PAINTED_LIMIT) }
+
+// The kept ids, dropped where the style table has started afresh since they were interned.
+function ids_now(): Memo<Memo<number>> {
+	if (IDS.generation === style_generation()) return IDS.memo
+	IDS.generation = style_generation()
+	IDS.memo = memo_of<Memo<number>>(PAINTED_LIMIT)
+
+	return IDS.memo
+}
 
 // The style id of a painted style and wash, their whole SGR interned once per pair.
 function id_of(painted: string, behind: string): number {
-	const washes = kept(IDS, painted, () => memo_of<number>(WASH_LIMIT))
+	const washes = kept(ids_now(), painted, () => memo_of<number>(WASH_LIMIT))
 
 	return kept(washes, behind, () => style_id(sgr_of(['', painted, behind]), ''))
 }
@@ -42,6 +52,8 @@ interface Pass {
 	style: string | undefined
 	painted: string
 	is_washed: boolean
+	// Whether the run is smooth: its washes drawn as given, not stepped (`washed`).
+	is_smooth: boolean
 	// The wash as the theme gave it, and as it is drawn (stepped): two washes may step alike.
 	wash: string
 	behind: string
@@ -59,7 +71,7 @@ function restyled(pass: Pass, style: string): void {
 
 // The pass's wash moved to `wash`, and its id to the one its stepped wash gives where that is another.
 function rewashed(pass: Pass, wash: string): void {
-	const behind = washed(wash)
+	const behind = pass.is_smooth ? wash : washed(wash)
 
 	pass.wash = wash
 	if (pass.id !== NO_ID && behind === pass.behind) return
@@ -90,8 +102,13 @@ function style_row(pass: Pass, into: Styled): void {
 
 // The style id of every cell of a drawn frame in `size`'s layout, worked out in one pass with no
 // finished cell built (`run-board-theme-host-final-fixture.ts` finishing each cell gives the same ids);
-// 0 outside the frame.
-function styles_of(frame: DrawnFrame, theme: ThemeModule, size: TerminalSize): Uint16Array {
+// 0 outside the frame. Its washes are stepped unless the run is smooth.
+function styles_of(
+	frame: DrawnFrame,
+	theme: ThemeModule,
+	size: TerminalSize,
+	is_smooth: boolean,
+): Uint16Array {
 	const into: Styled = { styles: new Uint16Array(size.rows * size.columns), columns: size.columns }
 	const at: Point = { x: 0, y: 0 }
 	const pass: Pass = {
@@ -101,6 +118,7 @@ function styles_of(frame: DrawnFrame, theme: ThemeModule, size: TerminalSize): U
 		style: undefined,
 		painted: '',
 		is_washed: false,
+		is_smooth,
 		wash: '',
 		behind: '',
 		id: NO_ID,

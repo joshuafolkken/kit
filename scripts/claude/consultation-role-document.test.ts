@@ -2,12 +2,14 @@ import { read_unwrapped } from '#scripts/document/ai-document-fixture'
 import { describe, expect, it } from 'vitest'
 
 const PRINCIPLES = 'prompts/collaboration-workflow/principles.md'
+const OPERATING_RULES = 'prompts/collaboration-workflow/operating-rules.md'
 const WORKFLOW = '.claude/skills/workflow-commands'
 const PRODUCER = '.claude/agents/producer.md'
 const LAND_WIP = 'docs/how-to/land-a-wip-branch.md'
 const NO_FILING = 'prompts/collaboration-workflow/no-filing.md'
 const RESIDENCY = 'prompts/collaboration-workflow/residency.md'
 const BOARD_THEME = '.claude/skills/board-theme/SKILL.md'
+const REPORT_FORMAT = 'prompts/collaboration-workflow/report-format.md'
 
 describe('consultation main-session responsibilities', () => {
 	it.each([
@@ -31,7 +33,7 @@ describe('consultation main-session responsibilities', () => {
 	)
 
 	it('keeps legacy implementation handoff from authorizing consultation edits', () => {
-		const text = read_unwrapped('prompts/collaboration-workflow/operating-rules.md')
+		const text = read_unwrapped(OPERATING_RULES)
 
 		expect(text).not.toContain('会話で作った実装')
 		expect(text).toContain('担当範囲は `principles.md` → "consult-vs-execute"')
@@ -42,6 +44,60 @@ describe('consultation main-session responsibilities', () => {
 
 		expect(text).toContain('**stop** (do not implement)')
 		expect(text).toContain('it touches GitHub, never the tree')
+	})
+})
+
+// A question about how the session runs changes nothing the user set in motion until they order it.
+describe('question about running work', () => {
+	it.each([
+		'走っている作業やセッションの変更もしない',
+		'「X を制限できる？」「多すぎない？」「なぜ Y している？」',
+		'答える（できるか・代償・選択肢・推奨）だけで、何も変えない',
+		'利用者がそう指示してから変える',
+		'急ぐべきに見えても、そう伝えて推奨し、待つ',
+		// 2026-12-05 (F23): the stop itself is refused by a hook unless the person ordered it.
+		'指示のない停止はフックが拒否: `scripts/rules/unordered-stop.ts`',
+		'作る物の前提を変える相談が始まった（進め方・負荷への問いは除く）',
+		'自分では止めず、走っている作業の前提が問われていると伝えて停止を推奨し、利用者の指示を待つ',
+		'止める指示 → その `producer` をまとまりのよい所で止めて状態を報告させ',
+	])('answers without acting: %s', (requirement) => {
+		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+
+	// 2026-12-05 (F22): a premise-changing consultation stopped a running producer without the user's order.
+	it('leaves no unordered stop of a running producer', () => {
+		expect(read_unwrapped(PRINCIPLES)).not.toContain(
+			'（進め方・負荷への問いは除く）→ その `producer` をまとまりのよい所で止めて',
+		)
+	})
+
+	it('keeps reversible decision autonomy inside the ordered work', () => {
+		const text = read_unwrapped(OPERATING_RULES)
+
+		expect(text).toContain('可逆でも Tier A ではない。Tier A は指示された作業の中の選択だけ')
+	})
+})
+
+// 2026-12-05: re-shown tables dropped columns, and unanswered proposals fell out of progress reports.
+describe('decisions and re-shown tables', () => {
+	it.each([
+		'前の表の列を全部残して新しい列を足す',
+		'ユーザーが選ぶ・指す・確かめる一覧（選択肢・提案・判断待ち・残作業・指摘・確認用の表）',
+		'表は行ごとに一番左の列に番号を置き、番号の付いた項目の下の表は枝番にする（`A11` の下は `A11-1`・`A11-2`）',
+		'ユーザーは番号で答えられる（1 行だけの確認・質問も）',
+		'列は「何の話か／今の状態／選択肢／推奨と理由／選んだ場合の作業」（進捗報告でも）',
+	])('states it in principles.md: %s', (requirement) => {
+		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
+	})
+
+	it.each([
+		'答える・見送ると言うまで、推奨を添えて毎回 F に載せる',
+		'「あとでまとめて答える」は確認ではなく、どれも外さない',
+		'見て・動かして確かめる A は、載せるたびに確かめる材料を添える',
+		'演出は作業を報告したときの確認用の表（行に枝番、列を落とさない。',
+		'状態の数語だけでは足りない',
+	])('keeps unanswered items in the progress report: %s', (requirement) => {
+		expect(read_unwrapped(REPORT_FORMAT)).toContain(requirement)
 	})
 })
 
@@ -92,7 +148,7 @@ describe('no-filing finish', () => {
 		expect(read_unwrapped(PRODUCER)).toContain(phrase)
 	})
 
-	it.each([PRODUCER, BOARD_THEME, 'prompts/collaboration-workflow/report-format.md'])(
+	it.each([PRODUCER, BOARD_THEME, REPORT_FORMAT])(
 		'%s defers to the shared no-filing finish',
 		(document) => {
 			expect(read_unwrapped(document)).toContain('no-filing.md')
@@ -107,6 +163,23 @@ describe('parallel no-filing producers', () => {
 		'重なる・順序が要る → 1 体に来た順。途中の依頼も同じ基準',
 		'brief は 1 体が読むファイルの塊 1 つに絞る',
 	])('lets disjoint requests run on parallel producers: %s', (requirement) => {
+		expect(read_unwrapped(NO_FILING)).toContain(requirement)
+	})
+
+	// 2026-12-05: producers on one branch misread a request, crossed files and loaded the CPU.
+	it.each([
+		'依頼の指すもの（どの部品・どの値か）が一つに決まらない → 作る前に `investigator` にコードから候補を挙げさせ',
+		'同時に動かす `producer` の数は利用者が決める',
+		// 2026-12-05 (F26): the user set the default to six.
+		'セッションで示されていない → 同時に 6 体まで。利用者が示した上限はこれに代わる',
+		'複数を同時に渡す前に数を返信で示し、上限を守る',
+		'その `producer` が持つファイルとほかが持つファイル、ブランチが動いたら `git merge wip/<name>` で取り込むこと',
+		// 2026-12-05 (F28): the brief prints these lines instead of the main line hand-writing them.
+		'各 brief に書く（`producer:brief <name> --owns "<…>" --others "<…>"` が出す）',
+		'共有ファイルに触る前に止めて報告すること、マシンを共有していること',
+		'その場でそのファイルの持ち主の `producer`（いなければ新しい 1 体）に渡し、返信でそう示す',
+		'検査が食い違う → 原因を特定させる',
+	])('coordinates parallel producers: %s', (requirement) => {
 		expect(read_unwrapped(NO_FILING)).toContain(requirement)
 	})
 
@@ -125,7 +198,7 @@ describe('no-filing finish before the hand-off', () => {
 	it.each([
 		'「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる',
 		'`producer:brief <name> --finish-quote "<言葉>"`',
-		'`gate` 緑 → コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す',
+		'`gate` と `review:selfcheck` が緑（手順 4）→ コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す',
 		'worktree での承認が取り込み後も有効かは仕上げで確かめる',
 		'仕上げの残り → 人にしかできないことと利用者が先送りを決めたものだけ',
 		'brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。やり残しは書かない',
@@ -140,7 +213,7 @@ describe('no-filing finish before the hand-off', () => {
 	// 2026-12-02: the owner checks the running result before the gate and the review.
 	it.each([
 		'実装・修正（指摘・不具合も）の後 → gate・レビューの前に完了を報告し（変更と動かすコマンドも。関連する変更は 1 か所に集め、1 つのコマンドでまとめて確かめられるようにする）、了承で始める。「仕上げまで」でも省かない',
-		'→ 報告と了承 → `gate` 緑',
+		'→ 報告と了承 → `gate` と `review:selfcheck` が緑',
 	])('reports a finished build before the gate and the review: %s', (requirement) => {
 		expect(read_unwrapped(NO_FILING)).toContain(requirement)
 	})
@@ -207,10 +280,28 @@ describe('no-filing handoff brief', () => {
 
 	it.each([
 		"the branch's behavior (rendering, sound, wording, document sentences) stays as the finished commit has it",
-		'A red test is fitted to the implementation; a finding that cannot pass without a behavior change stops and goes to a person',
+		'The run makes them without asking and logs them on the Issue. A red test is fitted to the implementation.',
+		'those that follow a `main` merge or a dependency update too',
+		'The run hands back to a person only for a fix that changes the taken-in behavior (rendering, sound, wording, output), a hand edit of a protected pin (`overrides`, `devEngines`), a version pinned back, or a check weakened or skipped.',
+		'Things to fix later go in neither the acceptance nor "What must not change"',
 		'before any edit, record the output (for a board theme, the golden replay); at the pull request it still matches',
 	])('keeps what must not change in the hand-off brief: %s', (requirement) => {
 		expect(read_unwrapped(LAND_WIP)).toContain(requirement)
+	})
+})
+
+// joshuafolkken/kit#9444: a finish skipped the run's first verification stage and the take-in stopped on it.
+describe('review:selfcheck in the finish', () => {
+	it.each([
+		'run `pnpm josh gate --whole-tree`, then `pnpm josh review:selfcheck`',
+		'A red selfcheck does not go on to step 6',
+		'it is not carried to the run that takes the branch in',
+	])('states it once in land-a-wip-branch.md: %s', (requirement) => {
+		expect(read_unwrapped(LAND_WIP)).toContain(requirement)
+	})
+
+	it('points the producer at that step', () => {
+		expect(read_unwrapped(PRODUCER)).toContain('`pnpm josh review:selfcheck` (its step 4)')
 	})
 })
 

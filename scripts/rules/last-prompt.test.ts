@@ -187,6 +187,43 @@ describe('last_prompt.person_prompt — the person’s last prompt on the tail',
 	})
 })
 
+// #9445: a message sent mid-turn is recorded as an `attachment` line (`queued_command`), not a `user`
+// line — the shape read off a real transcript.
+const MID_TURN = '並列数を制限できるか？'
+
+function queued_line(prompt: unknown, kind: string): string {
+	const attachment = { type: 'queued_command', prompt, origin: { kind } }
+
+	return JSON.stringify({ type: 'attachment', timestamp: TIMESTAMP, attachment })
+}
+
+describe('last_prompt.person_prompt — a message sent mid-turn', () => {
+	it('reads it as the person’s last prompt', () => {
+		const tail = [
+			prompt_line(PASTED_PROMPT),
+			queued_line([{ type: 'text', text: MID_TURN }], 'human'),
+		]
+
+		expect(last_prompt.person_prompt(tail.join('\n'))).toBe(MID_TURN)
+	})
+
+	it('reads a string prompt too', () => {
+		expect(last_prompt.person_prompt(queued_line(MID_TURN, 'human'))).toBe(MID_TURN)
+	})
+
+	it('does not read a queued task notification', () => {
+		const tail = [prompt_line(PASTED_PROMPT), queued_line('<task-notification/>', NOTIFICATION)]
+
+		expect(last_prompt.person_prompt(tail.join('\n'))).toBe(PASTED_PROMPT)
+	})
+
+	it('opens no turn', () => {
+		const tail = [prompt_line(PASTED_PROMPT), queued_line(MID_TURN, 'human')]
+
+		expect(last_prompt.turn_prompt(tail.join('\n'))).toBe(PASTED_PROMPT)
+	})
+})
+
 // The close exemption for a no-news reply holds only on a turn an automated notice opened.
 describe('last_prompt.is_notice_turn', () => {
 	const NOTICE = prompt_line('done', { origin: { kind: NOTIFICATION } })

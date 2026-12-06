@@ -5,7 +5,7 @@ import type { Theme } from './run-board-theme-defs'
 import { run_board_theme_host_api } from './run-board-theme-host-api'
 import { run_board_theme_host_frame } from './run-board-theme-host-frame'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import type { PartName } from './run-board-theme-host-types'
+import type { PartName, ThemeLayout, ThemeModule } from './run-board-theme-host-types'
 import { run_board_theme_layout, type LayoutView } from './run-board-theme-layout'
 import { run_board_theme_registry } from './run-board-theme-registry'
 import { run_board_theme_roles } from './run-board-theme-roles'
@@ -23,14 +23,19 @@ const { TICK_MS } = run_board_theme_host_state
 const BLANK: LayoutView = { lamps: [], keyed: [], colons: [], spots: [] }
 
 // The parts a showing asks of the preparer with its theme: those its start waits for, and those asked
-// ahead, which nothing waits for.
+// ahead, which nothing waits for — with the letter paces its module types its events at (F53), whose
+// typing loops are asked ahead too.
 interface ShowingParts {
 	waited: ReadonlyArray<PartAsk>
 	ahead: ReadonlyArray<PartAsk>
+	paces?: ReadonlyArray<number>
 }
 
-// The length of `theme`'s part `name` on a screen of `size`; none for a theme the board cannot draw.
-function part_ms(theme: Theme, size: TerminalSize, name: PartName): number | undefined {
+// `theme` built over a blank board of `size`, with its layout; none for a theme the board cannot draw.
+function built_of(
+	theme: Theme,
+	size: TerminalSize,
+): { module: ThemeModule; layout: ThemeLayout } | undefined {
 	const factory = run_board_theme_registry.factory_of(theme)
 
 	if (factory === undefined) return undefined
@@ -39,9 +44,25 @@ function part_ms(theme: Theme, size: TerminalSize, name: PartName): number | und
 	const layout = run_board_theme_layout.layout_of(BLANK, board, canvas)
 
 	if (layout === undefined) return undefined
-	const module = factory(run_board_theme_host_api.theme_api_of(layout, board))
 
-	return run_board_theme_host_frame.part_of(module, layout, name).ticks * TICK_MS
+	return { module: factory(run_board_theme_host_api.theme_api_of(layout, board)), layout }
+}
+
+// The length of `theme`'s part `name` on a screen of `size`; none for a theme the board cannot draw.
+function part_ms(theme: Theme, size: TerminalSize, name: PartName): number | undefined {
+	const built = built_of(theme, size)
+
+	if (built === undefined) return undefined
+
+	return run_board_theme_host_frame.part_of(built.module, built.layout, name).ticks * TICK_MS
+}
+
+// The letter paces `theme`'s module sets its events' text to type at (`ThemeModule.letter_ms`), the
+// same the picture types by; none where it sets none or cannot be drawn.
+function paces_of(theme: Theme, size: TerminalSize): ReadonlyArray<number> {
+	const paces = built_of(theme, size)?.module.letter_ms ?? {}
+
+	return [...new Set(Object.values(paces))]
 }
 
 // `theme`'s part `name` on a screen of `size` as an ask; none where it is empty.
@@ -52,11 +73,16 @@ function asked_part(theme: Theme, size: TerminalSize, name: PartName): Array<Par
 }
 
 // The parts a showing of `theme` on a screen of `size` asks its preparer for: the opening, which its
-// start waits for, and the ending, asked ahead of the exit; none where the size is not known.
+// start waits for, and the ending and its module's letter paces, asked ahead; none where the size is
+// not known.
 function start_parts(theme: Theme, size: TerminalSize | undefined): ShowingParts {
 	if (size === undefined) return { waited: [], ahead: [] }
 
-	return { waited: asked_part(theme, size, 'opening'), ahead: asked_part(theme, size, 'ending') }
+	return {
+		waited: asked_part(theme, size, 'opening'),
+		ahead: asked_part(theme, size, 'ending'),
+		paces: paces_of(theme, size),
+	}
 }
 
 const run_board_theme_opening_ms = { part_ms, start_parts }

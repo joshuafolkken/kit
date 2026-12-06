@@ -1,3 +1,4 @@
+import { run_board_sound_keypad } from './run-board-sound-keypad'
 import type { FluxContext } from './run-board-theme-flux-context'
 import { run_board_theme_flux_data } from './run-board-theme-flux-data'
 import { run_board_theme_flux_figure } from './run-board-theme-flux-figure'
@@ -12,13 +13,13 @@ import { run_board_theme_flux_paint } from './run-board-theme-flux-paint'
 import { run_board_theme_flux_run } from './run-board-theme-flux-run'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import type { Grid, ThemePart } from './run-board-theme-host-types'
+import type { Grid, ThemePart, ThemeState } from './run-board-theme-host-types'
 
 // The BTTF theme's opening and ending (joshuafolkken/kit#8917): the keypad line, then the board's
 // arrival; and the departure, built from the JUMP's own parts. Ported from the confirmed theme demo's
 // `fixed-v21-theme-bttf.mjs`.
 
-const { BODY, WHITE } = run_board_theme_flux_data
+const { BODY, KEYPAD_LETTER_MS, WHITE } = run_board_theme_flux_data
 const { draw_figure, speed_line } = run_board_theme_flux_figure
 const { range_of } = run_board_theme_flux_gauge
 const {
@@ -26,24 +27,28 @@ const {
 	FIRE_TICKS,
 	TRAIL_COLUMNS_PER_TICK,
 	burn_trails,
+	is_burning,
 	thaw,
 	tint_of,
+	trail_t,
 	wash,
 } = run_board_theme_flux_jump
-const { THAW_TICKS, TOP_SPEED, WASH_TICKS, cruise_of, motion_of } = run_board_theme_flux_motion
+const { THAW_TICKS, TOP_SPEED, WASH_TICKS, cruise_of, lapse_of, motion_of } =
+	run_board_theme_flux_motion
 const { paint, scaled } = run_board_theme_flux_paint
 const { draw_arcs, draw_bolts } = run_board_theme_flux_run
 const { put } = run_board_theme_host_grid
-const { channel } = run_board_theme_host_state
+const { channel, letters_at, step_after, typing_ticks } = run_board_theme_host_state
 
-// Main's bttf intro, its modules since removed (`run-board-theme-defs.ts` → `run_board_sound_keypad.LINE`, a letter a tick,
+// Main's bttf intro, its modules since removed (`run-board-theme-defs.ts` → `run_board_sound_keypad.LINE`, at `KEYPAD_LETTER_MS`,
 // then a forty-tick hold), typed at the top left of an empty screen as `run-board-intro.ts` does; then
 // the arrival (`run-board-jump.ts` ARRIVE_FLASHES, THAW_AT, ARRIVE_THAW_TICKS; `run-board-jump-paint.ts`
 // `arrive_cells`): the board black, lit by three flashes each whiter than the last, then thawing from
 // ice white while the speed brakes from 88.
-const INTRO_LINE = "Roads? Where we're going, we don't need roads."
+const INTRO_LINE = run_board_sound_keypad.LINE
+const INTRO_TICKS = typing_ticks(INTRO_LINE.length, KEYPAD_LETTER_MS)
 const INTRO_HOLD = 40
-const ARRIVE_AT = INTRO_LINE.length + INTRO_HOLD
+const ARRIVE_AT = INTRO_TICKS + INTRO_HOLD
 const FLASH_ONE = 0.35
 const FLASH_TWO = 0.65
 const ARRIVE_FLASHES = [
@@ -66,8 +71,9 @@ function blank_all(context: FluxContext, grid: Grid): void {
 	for (let y = 0; y < grid.length; y++) context.api.blank_row(grid, y)
 }
 
-function intro_line(context: FluxContext, grid: Grid, tick: number): void {
-	const shown = INTRO_LINE.slice(0, tick + 1)
+// The keypad line typed `time` ticks into the opening.
+function intro_line(context: FluxContext, grid: Grid, time: number): void {
+	const shown = INTRO_LINE.slice(0, letters_at(time, KEYPAD_LETTER_MS))
 
 	blank_all(context, grid)
 	put(grid, { y: 0, x: 0 }, shown === INTRO_LINE ? shown : `${shown}${CURSOR}`, paint(BODY))
@@ -97,47 +103,72 @@ function arrive_speed(tick: number): number {
 	return TOP_SPEED + (cruise_of(tick) - TOP_SPEED) * share
 }
 
-function arrive_motion(): Motion {
+// The arrival `lapse` into its tick: the braking speed and the gauge's steps go on between ticks.
+function arrive_motion(lapse: number): Motion {
 	return {
 		t: undefined,
+		t_lapse: lapse,
 		speed_at: arrive_speed,
 		range_at: (tick) => range_of(arrive_speed(tick)),
-		gauge: {},
+		gauge: { lapse },
 		flux: undefined,
+		lapse,
 	}
 }
 
-function arrive(context: FluxContext, grid: Grid, tick: number): void {
-	const motion = arrive_motion()
-	const since = (tick - ARRIVE_AT - THAW_AT) * (THAW_TICKS / ARRIVE_THAW)
+// Every tick shows the arrival as before; between ticks its thaw and its braking go on to the next
+// tick's.
+function arrive(context: FluxContext, grid: Grid, state: ThemeState): void {
+	const { tick } = state
+	const motion = arrive_motion(lapse_of(state))
+	const pace = THAW_TICKS / ARRIVE_THAW
+	const since = (tick - ARRIVE_AT - THAW_AT) * pace
 
 	draw_figure(context, grid, motion, tick)
-	speed_line(context, grid, motion.speed_at(tick), tick)
-	thaw(context, grid, { since, rows: context.all_rows, x_end: context.layout.w })
+	speed_line(context, grid, motion.speed_at(tick + motion.lapse), tick)
+	thaw(context, grid, {
+		since,
+		rows: context.all_rows,
+		x_end: context.layout.w,
+		pace,
+		lapse: motion.lapse,
+	})
+}
+
+// Whether the opening at `tick` is in its arrival's thaw and braking, which move between ticks.
+function is_arriving(tick: number): boolean {
+	return tick - ARRIVE_AT >= THAW_AT
 }
 
 function opening_of(context: FluxContext): ThemePart {
 	return {
 		ticks: ARRIVE_AT + ARRIVE_TICKS,
 		note: 'the time-circuit keypad line types on an empty screen, holds, then the board arrives: three flashes, a thaw from ice, 88 braking',
-		draw(grid, tick) {
-			if (tick < ARRIVE_AT) intro_line(context, grid, tick)
+		draw(grid, tick, state) {
+			if (tick < ARRIVE_AT) intro_line(context, grid, tick + state.time - state.tick)
 			else if (tick - ARRIVE_AT < THAW_AT) arrive_flash(context, grid, tick - ARRIVE_AT)
-			else arrive(context, grid, tick)
+			else arrive(context, grid, state)
 		},
+		moving: (state) => is_arriving(state.tick),
+		// Each of the line's letters lands on its own moment.
+		next_change: (state) =>
+			state.tick < INTRO_TICKS ? step_after(state.time, KEYPAD_LETTER_MS) : Infinity,
 	}
 }
 
-// The departure as the JUMP's state: a notice of DEPART_RUN ticks from tick 0, nothing else typed.
-function departure_of(context: FluxContext, tick: number): MotionState {
+// The departure as the JUMP's state: a notice of DEPART_RUN ticks from tick 0, nothing else typed;
+// at the ending's own tick and time, which its notice's ticks keep (`Channel.lapse`).
+function departure_of(context: FluxContext, state: Pick<ThemeState, 'tick' | 'time'>): MotionState {
 	const { notice, progress, row } = context.layout
 	const leaving = [{ start: 0, text: '', ticks: DEPART_RUN }]
+	const { tick, time } = state
 
 	return {
 		tick,
-		notice: channel('notice', leaving, { span: notice, tick }),
-		progress: channel('progress', [], { span: progress, tick }),
-		row: channel('row', [], { span: row, tick }),
+		time,
+		notice: channel('notice', leaving, { span: notice, time }),
+		progress: channel('progress', [], { span: progress, time }),
+		row: channel('row', [], { span: row, time }),
 	}
 }
 
@@ -145,26 +176,37 @@ function depart_run(context: FluxContext, grid: Grid, motion: Motion, tick: numb
 	const t = motion.t ?? 0
 
 	draw_figure(context, grid, motion, tick)
-	speed_line(context, grid, motion.speed_at(tick), tick)
+	speed_line(context, grid, motion.speed_at(tick + motion.lapse), tick)
 	draw_arcs(context, grid, { lane: undefined, t, tick })
 	draw_bolts(context, grid, t, DEPART_RUN)
 }
 
-function depart(context: FluxContext, grid: Grid, tick: number): void {
-	const motion = motion_of(departure_of(context, tick))
+// The departure drawn at `state`, the ending's own tick and time.
+function depart(context: FluxContext, grid: Grid, state: ThemeState): void {
+	const motion = motion_of(departure_of(context, state))
 	const t = motion.t ?? 0
 
 	if (t < 0) {
-		depart_run(context, grid, motion, tick)
+		depart_run(context, grid, motion, state.tick)
 
 		return
 	}
 
 	if (t >= WASH_TICKS) blank_all(context, grid)
-	burn_trails(context, grid, { t, tick, pace: TRAIL_COLUMNS_PER_TICK })
+	burn_trails(context, grid, {
+		t: trail_t(t, motion.t_lapse),
+		tick: state.tick,
+		pace: TRAIL_COLUMNS_PER_TICK,
+	})
 	if (t >= WASH_TICKS) return
 	wash(context, grid, tint_of(t))
-	draw_figure(context, grid, motion, tick)
+	draw_figure(context, grid, motion, state.tick)
+}
+
+// Whether the departure `t` whole ticks from its flash moves between ticks: the run up's speed and
+// flood, then the trails (the flood goes on over the flash).
+function is_departing(context: FluxContext, t: number): boolean {
+	return (t >= -DEPART_RUN && t < 0) || is_burning(context, t)
 }
 
 function ending_of(context: FluxContext): ThemePart {
@@ -173,9 +215,11 @@ function ending_of(context: FluxContext): ThemePart {
 	return {
 		ticks: DEPART_RUN + trails_out + EMPTY_HOLD,
 		note: 'new: the departure — speed to 88, bolts and arcs, the flash, the board gone, twin fire trails burn out, a second of empty screen',
-		draw(grid, tick) {
-			depart(context, grid, tick)
+		draw(grid, _tick, state) {
+			depart(context, grid, state)
 		},
+		// The run up's speed and flood, then the trails, move between ticks.
+		moving: (state) => is_departing(context, motion_of(departure_of(context, state)).t ?? 0),
 	}
 }
 

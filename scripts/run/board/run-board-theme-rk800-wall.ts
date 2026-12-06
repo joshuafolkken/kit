@@ -35,9 +35,10 @@ interface Slab {
 	hit_age?: number | undefined
 }
 
-// The ticks since the NOTICE started, through its build and its play-out; -1 while none plays.
-function wall_age(state: ThemeState, tick: number): number {
-	return active(state.notice, NOTICE_END) ? tick - state.notice.start : -1
+// The whole ticks since the NOTICE started, through its build and its play-out; -1 while none plays.
+// Between them it moves on by `state.notice.lapse`.
+function wall_age(state: ThemeState): number {
+	return active(state.notice, NOTICE_END) ? state.notice.age : -1
 }
 
 // Whether a hit lands `age` ticks into the wall's build.
@@ -115,13 +116,13 @@ function lay_slab(grid: Grid, slab: Slab): void {
 }
 
 // The area whole, then the header's borrowed columns and its first row's gauges once the build is
-// half through.
-function slabs_of(layout: ThemeLayout, age: number): Array<Slab> {
+// half through; `moment` is `age` on through the tick, so the wall thickens on every frame.
+function slabs_of(layout: ThemeLayout, age: number, moment: number): Array<Slab> {
 	const { edge, head_left, head_right, head_top } = layout
-	const late = share_of(age, WALL.header_from, WALL.header_ticks)
+	const late = share_of(moment, WALL.header_from, WALL.header_ticks)
 	const head = { top: 0, bottom: WALL.header_rows - 1, share: late, edge }
 	const hit_age = is_hit(age) ? age : undefined
-	const share = Math.min(1, age / WALL.build)
+	const share = Math.min(1, moment / WALL.build)
 
 	return [
 		{ top: layout.area_top, bottom: layout.area_end, left: 0, right: edge, share, edge, hit_age },
@@ -188,13 +189,16 @@ function prompts(draw: ThemeDraw, age: number): void {
 	key_prompt(draw, { y: center.y, x: center.x + ORDERS.prompt_on }, '○', ORDERS.prompt_lag)
 }
 
-// The wall `age` ticks into its build, over the frozen board.
+// The wall `age` ticks into its build, over the frozen board: it thickens and its cracks run on every
+// frame; the hits flash, the orders glitch and the prompts pulse on the tick.
 function build(draw: ThemeDraw, age: number): void {
+	const moment = age + draw.s.notice.lapse
+
 	freeze(draw, age)
 
-	for (const slab of slabs_of(draw.api.layout, age)) lay_slab(draw.grid, slab)
+	for (const slab of slabs_of(draw.api.layout, age, moment)) lay_slab(draw.grid, slab)
 
-	cracks(draw, age)
+	cracks(draw, age, moment)
 	orders(draw, age)
 	prompts(draw, age)
 }
@@ -207,18 +211,66 @@ function drained_wash(across: number, since: number): string {
 	return mix(RGB.night, RGB.wash, (WALL.wash - across) * kept)
 }
 
-// The wash behind column `x` through a NOTICE `age` ticks old: the night until the wall starts; the
-// red growing from the left through its build, flashing on a hit; the red draining after the peak.
-function wall_wash(layout: ThemeLayout, x: number, age: number): string {
+// The red growing from the left `built` ticks into the wall's build, `gone` of the tick by, flashing
+// on a hit.
+function built_wash(across: number, built: number, gone: number): string {
+	if (is_hit(built)) return mix(RGB.red, RGB.night, WALL.flash)
+
+	return mix(RGB.night, RGB.wash, ((built + gone) / WALL.build) * WALL.wash - across)
+}
+
+// Whether the red drains through the tick of a NOTICE `age` ticks old.
+function is_draining(age: number): boolean {
+	return age >= PEAK_TICKS && age < PEAK_TICKS + WALL.drain
+}
+
+// The wash behind column `x` through a NOTICE `age` ticks old, `gone` of the tick by: the night until
+// the wall starts; the red growing from the left through its build, flashing on a hit; the red
+// draining after the peak — both on every frame.
+function wall_wash(layout: ThemeLayout, x: number, age: number, gone = 0): string {
 	const built = age - WALL.from
 
 	if (built < 0 || age >= PEAK_TICKS + WALL.drain) return RGB.night
 	const across = x / Math.max(1, layout.w)
 
-	if (age >= PEAK_TICKS) return drained_wash(across, age - PEAK_TICKS)
-	if (is_hit(built)) return mix(RGB.red, RGB.night, WALL.flash)
+	if (age >= PEAK_TICKS) return drained_wash(across, age - PEAK_TICKS + gone)
 
-	return mix(RGB.night, RGB.wash, (built / WALL.build) * WALL.wash - across)
+	return built_wash(across, built, gone)
+}
+
+// `wall_wash` at one column, as read through a frame.
+type WallWash = (x: number, age: number, gone: number) => string
+
+// One moment's washes, column by column: all `wall_wash` reads besides the column is the layout's
+// width, the NOTICE's age and the share of its tick gone by, so they key the table.
+interface WashTable {
+	width: number
+	age: number
+	gone: number
+	washes: Array<string | undefined>
+}
+
+// Whether the table was worked out for another moment or width.
+function is_stale(table: WashTable, width: number, age: number, gone: number): boolean {
+	return table.width !== width || table.age !== age || table.gone !== gone
+}
+
+// `wall_wash` for `layout`, each column worked out once a moment: the host asks for every cell of a
+// frame, and a column's wash is the same down all its rows.
+function wall_washes(layout: ThemeLayout): WallWash {
+	const table: WashTable = { width: -1, age: -1, gone: -1, washes: [] }
+
+	return function wash(x: number, age: number, gone: number): string {
+		if (is_stale(table, layout.w, age, gone)) {
+			Object.assign(table, { width: layout.w, age, gone, washes: [] })
+		}
+
+		const kept = table.washes[x] ?? wall_wash(layout, x, age, gone)
+
+		table.washes[x] = kept
+
+		return kept
+	}
 }
 
 const run_board_theme_rk800_wall = {
@@ -227,9 +279,12 @@ const run_board_theme_rk800_wall = {
 	glitched,
 	grid_glyph,
 	hits_passed,
+	is_draining,
 	is_hit,
 	wall_age,
 	wall_wash,
+	wall_washes,
 }
 
+export type { WallWash }
 export { run_board_theme_rk800_wall }

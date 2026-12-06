@@ -1,0 +1,45 @@
+{
+	"seconds": 14,
+	"runs": {
+		"wopr n": {
+			"off": "874d29a3de893fd3",
+			"on": "11af882218cc66de"
+		},
+		"trace n": {
+			"off": "18fe1440f64dcc38",
+			"on": "9f9dd0e17ac62b07"
+		},
+		"flux n": {
+			"off": "81f003b9cafc53be",
+			"on": "bf16d4c826abb5bb"
+		},
+		"codec n": {
+			"off": "4c7a44102ea1bd6a",
+			"on": "16e3fd0275bcb6cf"
+		},
+		"nixie n": {
+			"off": "515812d537d630cf",
+			"on": "7280f45ebf26c866"
+		},
+		"skynet n": {
+			"off": "f9c83d0b6cdd8a4b",
+			"on": "9cf3d082e1b97627"
+		},
+		"magi n": {
+			"off": "f7edbe8a9d9664e1",
+			"on": "684d74c94914727c"
+		},
+		"rk800 n": {
+			"off": "db6ed47de7b8ff1c",
+			"on": "fa173bb765d75a49"
+		},
+		"isac n": {
+			"off": "dd97aadced32a892",
+			"on": "ada3b62a491e5eff"
+		},
+		"ghost n": {
+			"off": "0eb985f2714c7763",
+			"on": "a73bc38292fd7676"
+		}
+	}
+}

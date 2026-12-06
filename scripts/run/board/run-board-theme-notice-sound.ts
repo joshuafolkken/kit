@@ -12,7 +12,7 @@ import { run_board_theme_run, type EventStarts, type ThemeRun } from './run-boar
 // mode is entered or left: that frame shows another timeline, on which nothing started. A part (the
 // opening, the ending) sounds the same way, once as it starts.
 
-const { part_ms, tick_at, timeline_at } = run_board_theme_run
+const { part_ms, tick_at, time_at, timeline_at } = run_board_theme_run
 const { letters_of } = run_board_theme_events
 const KINDS: ReadonlyArray<EventKind> = ['notice', 'row', 'progress']
 const PARTS: ReadonlyArray<PartName> = ['opening', 'ending']
@@ -29,9 +29,9 @@ function started_of({ start, text }: Pick<Started, 'start' | 'text'>): Started {
 	return { start, letters: letters_of(text), text: stripVTControlCharacters(text) }
 }
 
-// The latest `kind` event begun by `tick` and its text's length; start -1 where none has.
-function latest(run: ThemeRun, kind: EventKind, tick: number): Started {
-	const begun = timeline_at(run, tick)[kind].filter(({ start }) => start <= tick)
+// The latest `kind` event begun `time` ticks in and its text's length; start -1 where none has.
+function latest(run: ThemeRun, kind: EventKind, time: number): Started {
+	const begun = timeline_at(run, time)[kind].filter(({ start }) => start <= time)
 	const last = begun.toSorted((first, second) => second.start - first.start).at(0)
 
 	return last === undefined ? { start: -1, letters: 0, text: '' } : started_of(last)
@@ -49,10 +49,9 @@ function kept_starts(run: ThemeRun): EventStarts['starts'] {
 }
 
 // The `kind` event begun by `at_ms` later than the last one sounded on the same timeline, its start
-// kept; none otherwise. A demo key starts its event on the tick it is pressed, so a frame already drawn
-// in that tick does not hide it.
+// kept; none otherwise: it sounds on the first frame at or past its own moment.
 function started(run: ThemeRun, kind: EventKind, at_ms: number): Started | undefined {
-	const found = latest(run, kind, tick_at(run, at_ms))
+	const found = latest(run, kind, time_at(run, at_ms))
 	const starts = kept_starts(run)
 	const last = starts[kind]
 

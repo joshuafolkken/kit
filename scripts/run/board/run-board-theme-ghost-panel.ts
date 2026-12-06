@@ -1,9 +1,10 @@
 import { run_board_theme_draw, type Pane, type ThemeDraw } from './run-board-theme-draw'
 import { run_board_theme_ghost_data } from './run-board-theme-ghost-data'
+import { run_board_theme_ghost_ring } from './run-board-theme-ghost-ring'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_hash } from './run-board-theme-host-hash'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import type { Point, ThemeState } from './run-board-theme-host-types'
+import type { Point, ThemeLayout, ThemeState } from './run-board-theme-host-types'
 
 // The ghost theme's panel. Idle: the link, the barrier and a drifting sync reading on the left; on
 // the right a ring of text traveling round an ellipse with a small net graph inside it, and now and
@@ -12,9 +13,14 @@ import type { Point, ThemeState } from './run-board-theme-host-types'
 
 const { cell_at, cells_bar, code_points, pick, set_cell } = run_board_theme_host_grid
 const { hash } = run_board_theme_host_hash
-const { active } = run_board_theme_host_state
+const { active, ticks_of } = run_board_theme_host_state
 const { PAIR, panel_box, panel_pane, put_in, ring_point } = run_board_theme_draw
 const { DIVE, GRAPH, HEX_DIGITS, INKS, RING, RIPPLE, STATUS } = run_board_theme_ghost_data
+const { letter_count, turns_to_move } = run_board_theme_ghost_ring
+
+// How far past a letter's crossing its frame is drawn, in ticks (a microsecond): the frame lands past
+// the edge however the time's fraction rounds.
+const PAST = 0.00002
 
 // A ring of text: its centre and radii in its pane, how far it has turned, and one ink for every
 // letter where it is not drawn in its own.
@@ -30,15 +36,47 @@ function is_diving(state: ThemeState): boolean {
 	return active(state.progress, DIVE.linger)
 }
 
-// The ring's turns so far: slowly always, faster for every tick anything has typed.
-function spin_of(state: ThemeState, tick: number): number {
-	return tick * RING.idle_pace + state.busy_ticks * (RING.busy_pace - RING.idle_pace)
+// The ring's turns by the start of `tick`, `busy_ticks` of them typing: slowly always, faster for every
+// tick anything has typed by then.
+function turns_by(tick: number, busy_ticks: number): number {
+	return tick * RING.idle_pace + busy_ticks * (RING.busy_pace - RING.idle_pace)
+}
+
+// The turns the ring takes through the tick `state` is in: the pace the next tick's start sets.
+function pace_of(layout: ThemeLayout, state: ThemeState): number {
+	const { busy_ticks, event, tick } = state
+	const next = tick + 1
+
+	return turns_by(next, ticks_of(layout, event, next)) - turns_by(tick, busy_ticks)
+}
+
+// The ring's turns at `state`: the whole tick's, then on toward the next tick's by the share of the
+// tick gone by, so it turns between ticks at the pace the next tick takes.
+function spin_at(layout: ThemeLayout, state: ThemeState): number {
+	const turns = turns_by(state.tick, state.busy_ticks)
+	const share = state.time - state.tick
+
+	if (share === 0) return turns
+
+	return turns + share * pace_of(layout, state)
+}
+
+function spin_of(draw: ThemeDraw): number {
+	return spin_at(draw.api.layout, draw.s)
+}
+
+// When a letter of the panel's ring next moves to another cell at the tick's pace, a moment past the
+// crossing so the frame drawn then shows it (`ThemeModule.next_change`).
+function ring_next(layout: ThemeLayout, state: ThemeState): number {
+	const turns = turns_to_move({ x: RING.x, y: RING.y }, RING.radius, spin_at(layout, state))
+
+	return state.time + turns / pace_of(layout, state) + PAST
 }
 
 // The ring's words round the ellipse, clockwise, as many letters as its width carries.
 function text_ring(pane: Pane, ring: TextRing): void {
 	const letters = code_points(RING.text)
-	const count = Math.max(1, Math.round(ring.radius.x * RING.density))
+	const count = letter_count(ring.radius)
 
 	for (let index = 0; index < count; index++) {
 		const letter = letters[index % letters.length] ?? ' '
@@ -114,11 +152,12 @@ function ripple(draw: ThemeDraw): void {
 	for (let row = 0; row < RIPPLE.h; row++) slip_row(draw, { x: at.x, y: at.y + row })
 }
 
-// One of the nested rectangles: born wide and dim, shrinking to the ring's centre and brightening.
+// One of the nested rectangles: born wide and dim, shrinking to the ring's centre and brightening, on
+// the continuous time, so its sides draw in a cell at a time between ticks.
 function dive_rect(draw: ThemeDraw, index: number): void {
-	const { api, grid, tick } = draw
+	const { api, grid, s } = draw
 	const box = panel_box(api.layout)
-	const phase = (tick * DIVE.pace + index / DIVE.rects) % 1
+	const phase = (s.time * DIVE.pace + index / DIVE.rects) % 1
 	const half = { x: (1 - phase) * DIVE.half_x, y: (1 - phase) * (RING.radius.y - 1) }
 	const center = { x: box.x + RING.x, y: box.y + RING.y }
 	const corners = {
@@ -163,11 +202,18 @@ function panel(draw: ThemeDraw): void {
 	status_block(draw, STATUS.barrier_lit)
 	if (is_diving(s)) dive(draw, pane)
 	else graph(pane, tick)
-	text_ring(pane, { center: { x: RING.x, y: RING.y }, radius: RING.radius, spin: spin_of(s, tick) })
+	text_ring(pane, { center: { x: RING.x, y: RING.y }, radius: RING.radius, spin: spin_of(draw) })
 	if (!s.busy) ripple(draw)
 }
 
-const run_board_theme_ghost_panel = { is_diving, panel, spin_of, status_block, text_ring }
+const run_board_theme_ghost_panel = {
+	is_diving,
+	panel,
+	ring_next,
+	spin_of,
+	status_block,
+	text_ring,
+}
 
 export { run_board_theme_ghost_panel }
 export type { TextRing }

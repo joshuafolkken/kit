@@ -28,12 +28,14 @@ import { shell_segments } from './shell-segments'
 // **The instruction is the person's last prompt**, not the prompt that opened this turn: a subagent's
 // hand-back or a task notice opens a turn the person asked for earlier (`last_prompt.person_prompt`).
 
+// A typed run command: its procedure files (a split, a prerequisite, an upstream interrupt, a `new`
+// form) and stops what it started itself (`unordered-stop.ts`).
+const RUN_COMMAND = /^\/?(?:kickoff|fullrun|halfrun|prrun|backlogrun)\b/iu
 const FILING_WORDS: ReadonlyArray<RegExp> = [
 	/起票/u,
 	/issue\s*[に化]/iu,
 	/\bfile (?:an? |the |this |these )?(?:issues?|it|them)\b/iu,
-	// A typed command whose procedure files: a split, a prerequisite, an upstream interrupt, a `new` form.
-	/^\/?(?:kickoff|fullrun|halfrun|prrun|backlogrun)\b/iu,
+	RUN_COMMAND,
 ]
 
 // A phrase that declines filing ("fix it without filing") is removed before FILING_WORDS is read,
@@ -123,6 +125,11 @@ function is_tests_now(prompt: string): boolean {
 		.some((clause) => is_tests_now_clause(clause))
 }
 
+// The person's prompt is a run command (`fullrun #N`, `backlogrun`, …).
+function is_run_command(prompt: string): boolean {
+	return RUN_COMMAND.test(own_words(prompt))
+}
+
 function is_instructed(prompt: string): boolean {
 	const rest = without_no_filing(own_words(prompt))
 
@@ -161,10 +168,13 @@ function is_confirmed(prompt: string, tail: string): boolean {
 
 // The person's last prompt asks for filing, or says yes to a proposed Issue — the stand-down that lets
 // an instructed filing through. A prompt a large read pushed off the tail is read further back
-// (`last_prompt.prompt_reach`).
+// (`last_prompt.prompt_reach`). In a transcript longer than that reach a prompt not found is unknown,
+// and the filing passes as `unordered-stop` passes — a long run's lawful filing is not stopped for a
+// prompt out of sight; in one the read covers whole, no prompt of the person's is no ask.
 function is_asked(tail: string, _call: GuardedCall, run: GuardRun): boolean {
 	const text = last_prompt.prompt_reach(tail, run.transcript)
-	const prompt = last_prompt.person_prompt(text) ?? ''
+	const prompt = last_prompt.person_prompt(text)
+	if (prompt === undefined) return last_prompt.is_beyond_reach(run.transcript)
 
 	return is_instructed(prompt) || is_confirmed(prompt, text)
 }
@@ -223,6 +233,8 @@ const ROW = {
 const unasked_filing = {
 	ROW,
 	is_unasked_filing,
+	is_unattended,
+	is_run_command,
 	is_no_filing,
 	is_tests_now,
 	own_words,

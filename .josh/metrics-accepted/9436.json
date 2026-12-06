@@ -1,7 +1,0 @@
-{
-	"reason": "Browser-path fix for #9436: unjudged_tick and saved_of carried-moment branch, +9 code lines",
-	"date": "2026-12-05",
-	"growth": {
-		"scripts.code_lines": 9
-	}
-}

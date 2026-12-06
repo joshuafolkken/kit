@@ -120,7 +120,7 @@ function put_cell(canvas: Cells, styles: Uint16Array, line: Line, x: number): vo
 }
 
 // A frame's rows of characters put over `canvas`, which holds the base they were drawn from, each cell
-// in its style id of `styles` (`run_board_theme_host_cells.styles_of`, laid out as `canvas`).
+// in its style id of the styles argument (`run_board_theme_host_cells.styles_of`, laid out as `canvas`).
 function put_frame(
 	canvas: Cells,
 	frame: ReadonlyArray<ReadonlyArray<FrameCell>>,

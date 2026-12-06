@@ -1,5 +1,6 @@
 import { run_board_frame_fixture } from './run-board-frame-fixture'
 import { run_board_frame_loop } from './run-board-frame-loop'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 // joshuafolkken/kit#8936: the rules a theme's motion keeps frame by frame, so a stutter fails the gate
 // rather than waiting for someone to see it in a recording. A frame is written once, in one synchronized
@@ -13,8 +14,12 @@ const { is_synced_once } = run_board_frame_fixture
 const CELL_UNITS = 64
 // What a frame costs beyond its cells: its synchronized block's two marks.
 const FRAME_UNITS = 16
-// How many frames in a row may each write more than the last for no more changed cells.
+// Frames in a row that may each write more than the last for no more changed cells: fewer than
+// `GROWTH_RUN`, or within `GROWTH_MS` of the first of them — the eight a tick apart that always failed
+// still fail, and a ceiling that draws more frames a tick passes what the same motion passed a frame a
+// tick.
 const GROWTH_RUN = 8
+const GROWTH_MS = (GROWTH_RUN - 1) * run_board_theme_host_state.TICK_MS
 // joshuafolkken/kit#9069: an OSC 8 link mark, opener or closer. Its length follows its URL, not the
 // cells it covers, so it is budgeted as written rather than as part of `CELL_UNITS`.
 const ESC = '\u{1B}'
@@ -86,16 +91,50 @@ function is_grown(frames: ReadonlyArray<MotionFrame>, index: number): boolean {
 	return units_of(frame) > units_of(before) && frame.changed <= before.changed
 }
 
-// The frame each run of `GROWTH_RUN` grown frames reaches its length at.
+// A run of grown frames so far: how many, and when its first was made.
+interface GrowthRun {
+	count: number
+	first_ms: number
+}
+
+// The run `before` carried on by a grown frame made at `at_ms`, or begun by it.
+function grown_run(before: GrowthRun | undefined, at_ms: number): GrowthRun {
+	return { count: (before?.count ?? 0) + 1, first_ms: before?.first_ms ?? at_ms }
+}
+
+// Each frame's run of grown frames, up to and including it; none for a frame not grown.
+function growth_runs(frames: ReadonlyArray<MotionFrame>): Array<GrowthRun | undefined> {
+	const runs: Array<GrowthRun | undefined> = []
+
+	for (const [index, frame] of frames.entries()) {
+		runs.push(is_grown(frames, index) ? grown_run(runs.at(-1), frame.at_ms) : undefined)
+	}
+
+	return runs
+}
+
+// Whether the frame at `index` ends a run of grown frames too long: `GROWTH_RUN` frames, over
+// `GROWTH_MS`.
+function is_too_long(
+	frames: ReadonlyArray<MotionFrame>,
+	runs: ReadonlyArray<GrowthRun | undefined>,
+	index: number,
+): boolean {
+	const run = runs[index]
+	const at_ms = frames[index]?.at_ms ?? 0
+
+	return run !== undefined && run.count >= GROWTH_RUN && at_ms - run.first_ms >= GROWTH_MS
+}
+
+// The frame each run of grown frames grows too long at.
 function growth_failures(frames: ReadonlyArray<MotionFrame>): Array<Failure> {
-	const runs: Array<number> = []
-	const detail = `${String(GROWTH_RUN)} frames each writing more for no more changed cells`
+	const runs = growth_runs(frames)
+	const detail = `${String(GROWTH_RUN)} frames each writing more for no more changed cells over ${String(GROWTH_MS)} ms`
 
-	for (const index of frames.keys()) runs.push(is_grown(frames, index) ? (runs.at(-1) ?? 0) + 1 : 0)
-
-	return [...runs.entries()]
-		.filter(([, run]) => run === GROWTH_RUN)
-		.map(([frame]) => ({ frame, rule: 'growth', detail }))
+	return [...frames.keys()]
+		.filter((index) => is_too_long(frames, runs, index))
+		.filter((index) => !is_too_long(frames, runs, index - 1))
+		.map((frame) => ({ frame, rule: 'growth', detail }))
 }
 
 // Whether a frame was made at all, when it was due, or within the one refresh after.
@@ -142,7 +181,7 @@ function motion_failures(run: MotionRun): Array<string> {
 	)
 }
 
-const run_board_motion_check_fixture = { CELL_UNITS, GROWTH_RUN, motion_failures }
+const run_board_motion_check_fixture = { CELL_UNITS, GROWTH_MS, GROWTH_RUN, motion_failures }
 
 export { run_board_motion_check_fixture }
 export type { MotionFrame, MotionRun }

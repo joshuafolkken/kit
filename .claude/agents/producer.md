@@ -42,7 +42,7 @@ already had the subject investigated; you build the requested change.
     the refusal to the main line.
   - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
     `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, related tests,
-    checkpoint and report, then on the owner's look a green `pnpm josh gate --whole-tree`; the main line runs the review and its findings come back to you
+    checkpoint and report, then on the owner's look a green `pnpm josh gate --whole-tree` and `pnpm josh review:selfcheck` (its step 4); the main line runs the review and its findings come back to you
     to fix, the interaction review too where its step 5 names it; end with `pnpm josh wip:verdict --record`. A total still grew after the refactor →
     checkpoint, `pnpm josh metrics --accept --reason "<why>"`, checkpoint the record, all before
     the gate; the report states the totals line and the reason. Leave the run only take-in, PR and

@@ -27,6 +27,12 @@ type KeySection =
 	| 'plan'
 	| 'flash'
 
+// The sections keyed by their own words (the now line's text, the notice's words, an empty seat's reason)
+// whose new words are not news: of them only the notice and the now line carry the board's NOTICE and
+// PROGRESS (`run-board-theme-events.ts` → `SECTION_OF`), so an empty seat's line alone is new words and
+// nothing more. Every other key is a number or a fixed id.
+const REWORDED: ReadonlySet<string> = new Set<KeySection>(['seat'])
+
 // joshuafolkken/kit#8607: a keyed line's end mark — what follows it (the watch panel beside the header)
 // is drawn whole in its own columns, never typed with the row.
 // `run-board-spot.ts` holds E000 and E003–E007.
@@ -54,6 +60,19 @@ function keyed(section: KeySection | undefined, id: number | string, text: strin
 	return `${OPEN}${key_of(section, id)}${CLOSE}${text}`
 }
 
+// The section a key (`key_of`'s) names.
+function section_of(key: string): string {
+	const [section = ''] = key.split(':', 1)
+
+	return section
+}
+
+// Whether a new `key` (`key_of`'s) means only that its line's words changed — no line newly there, no
+// NOTICE or PROGRESS — so a board in no theme draws it whole.
+function is_reworded(key: string): boolean {
+	return REWORDED.has(section_of(key))
+}
+
 function split_key(line: string): Split {
 	const [body = '', ...rest] = line.split(END)
 	const suffix = rest.join('')
@@ -70,6 +89,18 @@ function split_key(line: string): Split {
 		prefix,
 		suffix,
 	}
+}
+
+// `line` with its key replaced by `key` and, where `words` are given, the text after it by them; its
+// prefix and what follows its end mark kept. A line with no key is returned as it is.
+function rekeyed_as(line: string, key: string, words?: string): string {
+	const split = split_key(line)
+
+	if (split.key === undefined) return line
+	const text = words ?? split.text.slice(split.prefix.length)
+	const end = line.includes(END) ? `${END}${split.suffix}` : ''
+
+	return `${split.prefix}${OPEN}${key}${CLOSE}${text}${end}`
 }
 
 function without_key(line: string): string {
@@ -110,9 +141,12 @@ function trailing_flash(line: string): string {
 
 const run_board_row_key = {
 	flashed,
+	is_reworded,
 	key_of,
 	keyed,
 	rekeyed,
+	rekeyed_as,
+	section_of,
 	split_key,
 	trailing_flash,
 	without_key,

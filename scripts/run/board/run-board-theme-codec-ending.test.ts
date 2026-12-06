@@ -34,7 +34,7 @@ describe('run_board_theme_codec_ending.ending_of', () => {
 		const grid = HOST.api.board.map((row) => [...row])
 		const empty = Array.from({ length: HOST.layout.h }, () => row_of('', 'body', HOST.layout.w))
 
-		ending.draw(grid, MG_END.gone, state_of(HOST.layout, IDLE, 0))
+		ending.draw(grid, MG_END.gone, state_of(HOST.layout, IDLE, MG_END.gone))
 
 		expect(ending.ticks).toBe(90)
 		expect(grid).toStrictEqual(empty)

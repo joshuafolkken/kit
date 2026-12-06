@@ -38,11 +38,16 @@ function notice_trace(grid: Grid, state: ThemeState, color: string): void {
 	)
 }
 
-// A NOTICE starting: the whole screen flashes three times.
-function start_flash(grid: Grid, state: ThemeState, tick: number, style: string): void {
-	const age = tick - state.notice.start
+// Whether a start's flash is lit: on every other whole tick from the notice's own start.
+function is_start_lit(state: ThemeState): boolean {
+	const { age, index } = state.notice
 
-	if (state.notice.index < 0 || age >= START_TICKS || age % FLASH_BEAT !== 0) return
+	return index >= 0 && age < START_TICKS && age % FLASH_BEAT === 0
+}
+
+// A NOTICE starting: the whole screen flashes three times.
+function start_flash(grid: Grid, state: ThemeState, style: string): void {
+	if (!is_start_lit(state)) return
 	restyle(
 		grid,
 		() => true,

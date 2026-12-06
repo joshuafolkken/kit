@@ -14,8 +14,8 @@ const BODY_TRUNCATION_MARK = '\n...'
 const TRAILING_HIGH_SURROGATE = /[\uD800-\uDBFF]$/u
 
 const telegram_environment_schema = z.object({
-	telegram_bot_token: z.string().min(1, { message: 'TELEGRAM_BOT_TOKEN is required' }),
-	telegram_chat_id: z.string().min(1, { message: 'TELEGRAM_CHAT_ID is required' }),
+	telegram_bot_token: z.string().min(1, { error: 'TELEGRAM_BOT_TOKEN is required' }),
+	telegram_chat_id: z.string().min(1, { error: 'TELEGRAM_CHAT_ID is required' }),
 })
 
 // **`warning` is not `failure`**. It names a run that finished and merged,

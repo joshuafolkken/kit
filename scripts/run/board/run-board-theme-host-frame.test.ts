@@ -26,8 +26,8 @@ vi.mock(import('./run-board-theme-host-settle'), async (original) => {
 	return {
 		run_board_theme_host_settle: {
 			...actual,
-			settle_progress: (...frame: Parameters<typeof actual.settle_progress>) => {
-				if (!SETTLE.is_off) actual.settle_progress(...frame)
+			settle_typed: (...frame: Parameters<typeof actual.settle_typed>) => {
+				if (!SETTLE.is_off) actual.settle_typed(...frame)
 			},
 		},
 	}
@@ -76,7 +76,7 @@ function probe_marks(grid: Grid, state: ThemeState, tick: number): void {
 	const { px } = api.layout
 
 	api.notice_trace(grid, state, '200;20;20')
-	api.start_flash(grid, state, tick, api.fg('9;9;9'))
+	api.start_flash(grid, state, api.fg('9;9;9'))
 	api.peak_flash(grid, state, `${api.fg('1;2;3')}${BOLD}`)
 	probe_readout(grid, state, tick)
 	api.put(grid, { y: 8, x: px }, 'X')

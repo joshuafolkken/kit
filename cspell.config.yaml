@@ -8,10 +8,14 @@ ignorePaths:
   # Third-party license texts reproduced as their packages ship them, written by `josh notices`.
   - "THIRD-PARTY-NOTICES"
 words:
+  # The shell's kill-by-name program, which the `unordered-stop` row names as not guarded (it binds `TaskStop` only).
+  - killall
   # The British spelling of a package's license file (`LICENCE`), and the manifest field naming the C
   # library an optional package is built for, both read by `josh notices`.
   - licence
   - libc
+  # Regex special characters, named in a recorded review finding.
+  - metacharacters
   # The npm scope of the LGPL SonarJS rule configurations, named in the license decisions.
   - sonarsource
   # The regex term for lookahead / lookbehind assertions, named in a recorded review finding (#9330).

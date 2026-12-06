@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { json_value } from '#scripts/lib/json-value'
 import { time_reported_failure } from '#scripts/time-runtime/time-reported-failure'
 import { transcript_tail } from '#scripts/time-runtime/transcript-tail'
@@ -13,6 +13,9 @@ import { turn_filings } from './turn-filings'
 // `user` line with no tool result too, but it carries `isMeta`; a background task's completion notice
 // and a subagent's hand-back carry an `origin` whose `kind` is not `human`. Each is the harness
 // speaking, not the person, so only a line with no `origin` (an SDK prompt) or a `human` one is read.
+// **A compaction summary is not a prompt either**: the harness writes it as a `user` line with neither
+// mark, but with `isCompactSummary`, and the person's last prompt is then the last real one before it
+// — the transcript keeps the lines before a compaction, so `prompt_reach` finds it there.
 
 const NO_PROMPT = ''
 const HUMAN_ORIGIN = 'human'
@@ -26,6 +29,7 @@ const PROMPT_REACH_BYTES = 4_194_304
 
 const PROMPT_LINE_SCHEMA = z.object({
 	isMeta: z.boolean().nullish(),
+	isCompactSummary: z.boolean().nullish(),
 	timestamp: z.string().nullish(),
 	origin: z.object({ kind: z.string().nullish() }).nullish(),
 	message: z.object({ content: z.unknown() }),
@@ -36,15 +40,39 @@ const TIMED_LINE_SCHEMA = z.object({ timestamp: z.string() })
 type PromptLine = z.infer<typeof PROMPT_LINE_SCHEMA>
 
 function is_person(line: PromptLine): boolean {
-	if (line.isMeta === true) return false
+	if (line.isMeta === true || line.isCompactSummary === true) return false
 
 	return line.origin === null || line.origin === undefined || line.origin.kind === HUMAN_ORIGIN
+}
+
+const HUMAN_ORIGIN_SCHEMA = z.object({ kind: z.literal(HUMAN_ORIGIN) })
+const QUEUED_ATTACHMENT_SCHEMA = z.object({
+	type: z.literal('queued_command'),
+	prompt: z.unknown(),
+	origin: HUMAN_ORIGIN_SCHEMA,
+})
+const QUEUED_LINE_SCHEMA = z.object({
+	type: z.literal('attachment'),
+	timestamp: z.string().nullish(),
+	attachment: QUEUED_ATTACHMENT_SCHEMA,
+})
+
+// A message the person sent mid-turn: the harness records it as an `attachment` line (`queued_command`,
+// `origin.kind` `human`), not a `user` line. Read as the prompt line it is; a queued notice carries
+// another origin and stays unread. It opens no turn (`turn_opener` reads `user` lines only).
+function queued_prompt(line: string): string | undefined {
+	const parsed = QUEUED_LINE_SCHEMA.safeParse(json_value.parse_or_undefined(line))
+	if (!parsed.success) return undefined
+	const { timestamp, attachment } = parsed.data
+	const message = { content: attachment.prompt }
+
+	return JSON.stringify({ type: 'user', timestamp, message })
 }
 
 // The prompt line as the person wrote it, or `undefined` when the harness wrote it or it does not
 // read as one.
 function person_line(line: string): PromptLine | undefined {
-	const normalized = codex_prompt.normalize(line)
+	const normalized = queued_prompt(line) ?? codex_prompt.normalize(line)
 	if (!turn_filings.is_prompt_line(normalized)) return undefined
 	const parsed = PROMPT_LINE_SCHEMA.safeParse(json_value.parse_or_undefined(normalized))
 
@@ -105,6 +133,13 @@ function prompt_reach(tail: string, transcript_path: string): string {
 	if (person_prompt(tail) !== undefined || !existsSync(transcript_path)) return tail
 
 	return transcript_tail.read_tail(transcript_path, PROMPT_REACH_BYTES)
+}
+
+// **The transcript is longer than `prompt_reach` reads** — a prompt not found then may lie before the
+// read, so it is unknown. A transcript the read covers whole, with no prompt of the person's in it, has
+// none (#9445).
+function is_beyond_reach(transcript_path: string): boolean {
+	return existsSync(transcript_path) && statSync(transcript_path).size > PROMPT_REACH_BYTES
 }
 
 const BLOCK_SCHEMA = z.object({ type: z.string(), id: z.string().nullish() })
@@ -184,10 +219,12 @@ function pause_start(tail: string): string | undefined {
 const last_prompt = {
 	call_prompt,
 	call_prompt_at,
+	is_beyond_reach,
 	is_notice_turn,
 	pause_start,
 	person_prompt,
 	prompt_reach,
+	prompt_reach_bytes: PROMPT_REACH_BYTES,
 	turn_prompt,
 }
 

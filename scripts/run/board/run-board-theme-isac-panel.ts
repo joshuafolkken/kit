@@ -12,10 +12,15 @@ import { run_board_theme_isac_field, type Field } from './run-board-theme-isac-f
 
 const { cells_bar } = run_board_theme_host_grid
 const { hash } = run_board_theme_host_hash
-const { active } = run_board_theme_host_state
+const { active, read_time } = run_board_theme_host_state
 const { PAIR, panel_box, panel_pane, put_in, share_of } = run_board_theme_draw
-const { INKS, SCAN, STATUS, TX } = run_board_theme_isac_data
+const { HEX, INKS, SCAN, STATUS, TX } = run_board_theme_isac_data
 const { field_distance, hex_field } = run_board_theme_isac_field
+
+// The scanner's inside and its centre; a bracket moves a cell as its shift passes a half.
+const SCAN_INSIDE = { w: SCAN.w - PAIR, h: SCAN.h - PAIR }
+const SCAN_CENTER = { x: (SCAN_INSIDE.w - 1) / PAIR, y: (SCAN_INSIDE.h - 1) / PAIR }
+const HALF_CELL = 0.5
 
 // A status row's words: its name, the mark after it and its value.
 interface StatusWords {
@@ -81,14 +86,51 @@ function contacts(inner: Pane, field: Field): void {
 	}
 }
 
+// The ring's reach `time` ticks in, as a picture reads it: it runs out slowly, a cell at a time at
+// its own moments (`scanner_next`).
+function scan_reach(time: number): number {
+	return (read_time(time) % SCAN.period) * SCAN.pace
+}
+
+// The reaches at which the scanner's picture changes: a cell's ring mark comes half a ring's width
+// before it and goes half after; a contact glows from it until `SCAN.glow` behind.
+function scan_edges(): Array<number> {
+	const inner: Pane = { grid: [], box: { x: 0, y: 0, ...SCAN_INSIDE } }
+	const cells = Array.from({ length: SCAN_INSIDE.w * SCAN_INSIDE.h }, (_, index) =>
+		field_distance({ x: index % SCAN_INSIDE.w, y: Math.floor(index / SCAN_INSIDE.w) }, SCAN_CENTER),
+	)
+	const seen = Array.from({ length: SCAN.contacts }, (_, index) =>
+		field_distance(contact_at(inner, index), SCAN_CENTER),
+	)
+	const edges = [
+		...cells.flatMap((at) => [at - HEX.ring_w, at + HEX.ring_w]),
+		...seen.flatMap((at) => [at, at + SCAN.glow]),
+	]
+
+	return edges.filter((at) => at > 0).toSorted((first, second) => first - second)
+}
+
+const SCAN_EDGES = scan_edges()
+
+// When the scanner next changes after `time`: its ring's next edge, else the next run's first.
+function scanner_next(time: number): number {
+	const ticks = read_time(time)
+	const into = ticks % SCAN.period
+	const edge = SCAN_EDGES.find((at) => at > into * SCAN.pace)
+	const start = ticks - into
+
+	if (edge !== undefined) return start + edge / SCAN.pace
+
+	return start + SCAN.period + (SCAN_EDGES[0] ?? 0) / SCAN.pace
+}
+
 // The framed scanner: the dot field, one ring running out from its centre, the contacts.
 function scanner(draw: ThemeDraw): void {
-	const { api, grid, tick } = draw
+	const { api, grid, s } = draw
 	const box = panel_box(api.layout)
 	const frame = { x: box.x + SCAN.x, y: box.y, w: SCAN.w, h: SCAN.h }
-	const inside = { x: frame.x + 1, y: frame.y + 1, w: SCAN.w - PAIR, h: SCAN.h - PAIR }
-	const center = { x: (inside.w - 1) / PAIR, y: (inside.h - 1) / PAIR }
-	const field = { center, reach: (tick % SCAN.period) * SCAN.pace, lit: 0 }
+	const inside = { x: frame.x + 1, y: frame.y + 1, ...SCAN_INSIDE }
+	const field = { center: SCAN_CENTER, reach: scan_reach(s.time), lit: 0 }
 
 	api.framed(grid, frame, SCAN.label, INKS.DIM)
 	hex_field({ grid, box: inside }, field)
@@ -116,11 +158,31 @@ function waveform(draw: ThemeDraw, pane: Pane): void {
 	put_in(pane, { x: TX.wave_x, y: TX.wave_row + 1 }, lower.join(''), INKS.ORANGE)
 }
 
-// Bracket corners close in from the panel's ends to the waveform's.
+// The cells the brackets close in from each end `time` ticks in, as a picture reads it.
+function bracket_shift(state: ThemeState, time: number): number {
+	return (TX.wave_x - TX.gap) * share_of(read_time(time), state.progress.start, TX.close_ticks)
+}
+
+// When the brackets next move a cell after `time`: the shift's next half cell, none once closed.
+function brackets_next(state: ThemeState, time: number): number {
+	const span = TX.wave_x - TX.gap
+	const share = (Math.floor(bracket_shift(state, time) + HALF_CELL) + HALF_CELL) / span
+
+	return share < 1 ? state.progress.start + share * TX.close_ticks : Infinity
+}
+
+// When the panel next changes on a moment of its own: the brackets through a PROGRESS, else the
+// scanner's ring.
+function panel_next(state: ThemeState): number {
+	if (is_receiving(state)) return brackets_next(state, state.time)
+
+	return scanner_next(state.time)
+}
+
+// Bracket corners close in from the panel's ends to the waveform's, a cell at a time.
 function wave_brackets(draw: ThemeDraw, pane: Pane): void {
-	const { s, tick } = draw
-	const closing = share_of(tick, s.progress.start, TX.close_ticks)
-	const left = Math.round((TX.wave_x - TX.gap) * closing)
+	const { s } = draw
+	const left = Math.round(bracket_shift(s, s.time))
 	const right = TX.wave_x * PAIR + TX.wave_w - PAIR - left
 
 	put_in(pane, { x: left, y: TX.top_row }, '┌─', INKS.BRIGHT)
@@ -154,6 +216,6 @@ function panel(draw: ThemeDraw): void {
 	scanner(draw)
 }
 
-const run_board_theme_isac_panel = { is_receiving, panel, wave_height }
+const run_board_theme_isac_panel = { is_receiving, panel, panel_next, wave_height }
 
 export { run_board_theme_isac_panel }

@@ -229,13 +229,20 @@ function on_failure(looks: Looks, framings: Framings, last: LastFrame, failed?: 
 	}
 }
 
+// The board in no theme types its new rows while the theme run moves smoothly (demo mode's `f`), by the
+// spin's typing layer (`run-board-layer-typing.ts`); with smoothness off it draws them whole, as before.
+function smoothed(plain: BoardPorts): BoardPorts {
+	return { ...plain, types_rows: plain.theme_run?.is_smooth === true }
+}
+
 // The ports a tick draws through: a themed second's carry the plain ones its frame falls back on.
 function tick_ports(looks: Looks): BoardPorts {
 	const ports = current(looks)
+	const plain = smoothed(looks.plain)
 
-	return ports === looks.themed && ports.theme_run !== undefined
-		? { ...ports, plain_ports: looks.plain }
-		: ports
+	if (ports === looks.plain) return plain
+
+	return ports.theme_run === undefined ? ports : { ...ports, plain_ports: plain }
 }
 
 // The ports a look draws its frames through, each frame restyled in its own theme.
@@ -313,8 +320,8 @@ function live_ports(ports: BoardPorts, keys: KeyReading, theme_run?: ThemeRun): 
 
 // The icons the board in no theme draws: no theme's own (emoji) where the launch took its theme's
 // default, the ones named where `--icons` or `JOSH_BOARD_ICONS` named others (joshuafolkken/kit#8917).
-// The board in no theme a theme run draws while it shows none: its rows untyped, its frame restyled in
-// no theme.
+// The board in no theme a theme run draws while it shows none: its rows typed only while it moves
+// smoothly (`tick_ports`), its frame restyled in no theme.
 function plain_of(ports: BoardPorts): BoardPorts {
 	const icons = run_board_icons.following(ports.icons, ports.theme, undefined)
 
