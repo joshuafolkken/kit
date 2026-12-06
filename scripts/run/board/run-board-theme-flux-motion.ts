@@ -1,4 +1,5 @@
 import { run_board_sound_flux_k7u } from './run-board-sound-flux-k7u'
+import { run_board_sound_flux_lines } from './run-board-sound-flux-lines'
 import type { FluxJump } from './run-board-theme-flux-capacitor'
 import { run_board_theme_flux_gauge, type GaugeLook } from './run-board-theme-flux-gauge'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
@@ -16,6 +17,8 @@ const TOP_SPEED = 88
 // The NOTICE's whole run-up as the pass's sound has it (`ThemeModule.peak_ticks`): the speed reaches 88
 // on the jump at the sound's own moment.
 const JUMP_TICKS = Math.round(JUMP_MS / TICK_MS)
+// The NOTICE's whole length (`ThemeModule.lasts`): it ends with the pass's tail, its last sound.
+const NOTICE_TICKS = Math.ceil(run_board_sound_flux_lines.TAIL_END_MS / TICK_MS)
 // The arcs crackle from the pass's zap to the jump.
 const LEAD_TICKS = Math.round((JUMP_MS - ZAP_MS) / TICK_MS)
 const LEAD_SHARE = 3
@@ -229,6 +232,7 @@ function motion_of(state: MotionState): Motion {
 const run_board_theme_flux_motion = {
 	JUMP_TICKS,
 	LEAD_TICKS,
+	NOTICE_TICKS,
 	PROGRESS_FALL,
 	ROW_FALL,
 	THAW_TICKS,
