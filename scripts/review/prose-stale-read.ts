@@ -119,6 +119,21 @@ function removed_names(hunk: Hunk, deleted: ReadonlyArray<string>): Array<string
 	return review_readers_scan.declarations(source).map(({ name }) => name)
 }
 
+// Only a local spelling a name the change removed keeps that name: a wider set would hide a renamed
+// export from every doc because some changed file has a parameter of the same spelling.
+async function removed_locals(
+	root: string,
+	files: ReadonlyArray<string>,
+	hunks: ReadonlyArray<Hunk>,
+	deleted: ReadonlyArray<string>,
+): Promise<Array<string>> {
+	const removed = new Set(hunks.flatMap((hunk) => removed_names(hunk, deleted)))
+
+	const locals = await locals_in(root, files)
+
+	return locals.filter((name) => removed.has(name))
+}
+
 // A removed name a live module outside the change still declares names that module, not the removed
 // one: a deleted namespace's `record` beside `gate-ledger.ts`'s (joshuafolkken/kit#7048), a renamed
 // private `is_running` beside `backlog-waves.ts`'s (joshuafolkken/kit#7725).
@@ -161,8 +176,11 @@ async function tree_of(root: string, hunks: ReadonlyArray<Hunk>): Promise<Tree> 
 		prose_stale_scan.CODE_FILE.test(file),
 	)
 	const present = files.filter((file) => existsSync(path.join(root, file)))
-	const names = [...(await declared_in(root, present)), ...(await locals_in(root, present))]
 	const deleted = files.filter((file) => !present.includes(file))
+	const names = [
+		...(await declared_in(root, present)),
+		...(await removed_locals(root, present, hunks, deleted)),
+	]
 	const elsewhere = await declared_elsewhere(root, hunks, deleted)
 	const flags = await live_flags(root, hunks)
 
