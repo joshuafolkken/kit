@@ -12,6 +12,11 @@ describe('prose_stale_locals.local_names', () => {
 		['an arrow parameter', 'const f = (hit: Hit, index: number): void => {}', ['hit', 'index']],
 		['a destructured parameter', 'function put({ a, b }: Pair): void {}', ['a', 'b']],
 		[
+			'a parameter with commas inside its type',
+			'function put(map: Map<string, number>, box: { a: string, b: number }): void {}',
+			['map', 'box'],
+		],
+		[
 			'an indented local',
 			'function f(): void {\n\tconst inner = 1\n\tlet other = 2\n}',
 			['inner', 'other'],
