@@ -224,6 +224,7 @@ const last_prompt = {
 	pause_start,
 	person_prompt,
 	prompt_reach,
+	prompt_reach_bytes: PROMPT_REACH_BYTES,
 	turn_prompt,
 }
 

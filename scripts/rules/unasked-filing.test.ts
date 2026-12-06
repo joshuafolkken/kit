@@ -12,6 +12,7 @@ import { hook_context_fixture } from '#tools/hooks/hook-context-fixture'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { delivered_rules } from './delivered-rules'
+import { last_prompt } from './last-prompt'
 import { unasked_filing } from './unasked-filing'
 
 // joshuafolkken/kit#7293: a consultation session filed an Issue the person never asked for. The row
@@ -28,8 +29,6 @@ const WORK_DIRECTORY = make_directory('unasked-filing-')
 const INTERACTIVE = hook_context_fixture.of(WORK_DIRECTORY, {})
 
 const OWNER_PID = 4242
-// The prompt reach in `last-prompt.ts`: a transcript longer than this is not read whole.
-const PROMPT_REACH_BYTES = 4_194_304
 const { TAIL_BYTES, read_tail } = transcript_tail
 const TIMESTAMP = '2026-11-11T00:00:00.000Z'
 
@@ -341,7 +340,7 @@ describe('unasked_filing.ROW.already_satisfied — a prompt off the tail', () =>
 	// #9445: in a transcript longer than the reach a prompt not found is unknown, and a long run's lawful
 	// filing passes, as the `unordered-stop` row passes a stop.
 	it('stands down when the transcript is longer than the reach and shows no prompt', () => {
-		const filler = reply_line('x'.repeat(PROMPT_REACH_BYTES))
+		const filler = reply_line('x'.repeat(last_prompt.prompt_reach_bytes))
 
 		expect(is_asked_after_read([NOTICE, filler])).toBe(true)
 	})

@@ -7,8 +7,7 @@ import { last_prompt } from './last-prompt'
 // joshuafolkken/kit#7781: a prompt a large read pushed off the tail is read further back. Kept apart
 // from `last-prompt.test.ts`, which touches no file and runs in the pure pool.
 
-// The prompt reach in `last-prompt.ts`.
-const PROMPT_REACH_BYTES = 4_194_304
+const PROMPT_REACH_BYTES = last_prompt.prompt_reach_bytes
 const PROMPT = 'explain this log'
 const TIMESTAMP = '2026-10-01T00:00:00.000Z'
 const PROMPT_LINE = JSON.stringify({
@@ -43,6 +42,14 @@ describe('last_prompt.is_beyond_reach', () => {
 		writeFileSync(long, 'x'.repeat(PROMPT_REACH_BYTES + 1))
 
 		expect(last_prompt.is_beyond_reach(long)).toBe(true)
+	})
+
+	it('is false for a transcript exactly the reach long, which the read covers whole', () => {
+		const exact = path.join(WORK_DIRECTORY, 'exact.jsonl')
+
+		writeFileSync(exact, 'x'.repeat(PROMPT_REACH_BYTES))
+
+		expect(last_prompt.is_beyond_reach(exact)).toBe(false)
 	})
 })
 
