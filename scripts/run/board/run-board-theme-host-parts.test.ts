@@ -10,16 +10,8 @@ import type { Grid } from './run-board-theme-host-types'
 
 const { HOST } = run_board_theme_host_fixture
 const { layout } = HOST
-const {
-	TUBE_GLOW,
-	blank_screen,
-	eased,
-	plain_ending,
-	plain_opening,
-	tube_off,
-	tube_on,
-	tube_picture,
-} = run_board_theme_host_parts
+const { TUBE_GLOW, blank_screen, eased, plain_ending, plain_opening, tube_picture } =
+	run_board_theme_host_parts
 const { state_of } = run_board_theme_host_state
 const IDLE_STATE = state_of(layout, HOST.events.i, 0)
 const BLACK = '\u{1B}[48;2;0;0;0m'
@@ -56,31 +48,6 @@ describe('run_board_theme_host_parts.tube_picture', () => {
 		const grid = board_copy()
 
 		tube_picture(grid, layout, { w: layout.w, h: layout.h / 2 })
-
-		expect(grid).toStrictEqual(HOST.board)
-	})
-})
-
-describe('run_board_theme_host_parts tube on and off', () => {
-	it('lasts the demo’s ticks', () => {
-		expect(tube_on(layout).ticks).toBe(42)
-		expect(tube_off(layout).ticks).toBe(66)
-	})
-
-	it('ends the switch-off on a black screen', () => {
-		const grid = board_copy()
-
-		tube_off(layout).draw(grid, 65, IDLE_STATE)
-
-		expect(grid.every((row) => row.every(([ch, style]) => ch === ' ' && style === BLACK))).toBe(
-			true,
-		)
-	})
-
-	it('settles to the board once the switch-on has bloomed', () => {
-		const grid = board_copy()
-
-		tube_on(layout).draw(grid, 41, IDLE_STATE)
 
 		expect(grid).toStrictEqual(HOST.board)
 	})

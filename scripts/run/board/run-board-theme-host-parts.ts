@@ -4,8 +4,8 @@ import { run_board_theme_host_tube } from './run-board-theme-host-tube'
 import type { Grid, ThemeLayout, ThemePart } from './run-board-theme-host-types'
 
 // The theme host's openings and endings (joshuafolkken/kit#8917), ported from the confirmed theme
-// demo: the picture tube switching on and off (`run-board-theme-host-tube.ts`), and the plain pair a
-// theme without its own gets.
+// demo: the picture tube (`run-board-theme-host-tube.ts`), and the plain pair a theme without its own
+// gets.
 
 const { BOLD, blank_row, fg, put, restyle } = run_board_theme_host_grid
 const { letters_at, typing_ticks } = run_board_theme_host_state

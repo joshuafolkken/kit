@@ -10,7 +10,7 @@ import type { Grid, ThemeApi, ThemeLayout } from './run-board-theme-host-types'
 // layout as one object and its helpers, those that need the layout bound to it.
 
 const { blank_row, put, repeated } = run_board_theme_host_grid
-const { blank_screen, tube_off, tube_on, tube_picture } = run_board_theme_host_parts
+const { blank_screen, tube_picture } = run_board_theme_host_parts
 
 // The helpers that read nothing of the board's layout.
 const LOOSE_HELPERS = {
@@ -72,8 +72,6 @@ function theme_api_of(layout: ThemeLayout, board: Grid): ThemeApi {
 		tube_picture: (grid, half, glow) => {
 			tube_picture(grid, layout, half, glow)
 		},
-		tube_on: tube_on(layout),
-		tube_off: tube_off(layout),
 	}
 }
 
