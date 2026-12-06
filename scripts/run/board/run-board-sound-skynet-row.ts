@@ -10,9 +10,8 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 // to the vision's cut, a little lower at first, then after a short gap on a little higher; a blip on
 // screen every ~0.42 s, seven of them; the MATCH tone as the match is typed (`TYPED_END`), the tone
 // ringing on after it to the cut. Each blip, averaged over the seven: a ~4.98 kHz tone with a
-// partial at two thirds of it, then falling to ~4.1 kHz and held, then a broadband hit. Levels as
-// read: the tone the strongest under the MATCH, each blip's partials under the tone. The vision's
-// steady ~3.97 / ~8.5 kHz lines under the whole scene are not built here (see the theme's report).
+// partial at two thirds of it, then falling to ~4.1 kHz and held, then a broadband hit. Levels in
+// the order read: the tone the strongest under the MATCH, each blip's partials under the tone.
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
@@ -59,11 +58,15 @@ const BLIP_LAYERS: Sound['layers'] = [
 	[{ samples: () => family(BLIP_PITCH, BLIP) }],
 	[rest(HIT_AT_MS), at_level(0.6, band_hiss(BURST_BAND, 20, 10, 9006))],
 ]
-// The tone's level in the ROW; the MATCH sounds about four times the tone, so the tone and the
-// blips sit under it in that measure, the MATCH at the ROW's loudness.
-const MATCH_OVER_TONE = 4
+// The levels in the ROW, in the film's order — the MATCH the loudest, the tone under it, each blip
+// under the tone — with the MATCH at the ROW's loudness. The film's MATCH sounds about four times
+// the tone; that gap is narrowed so the tone and the blips stay clearly heard at the board's level:
+// the tone at under half the MATCH, the blips at their measured share of the tone.
 const ROW_LOUD = 0.11
-const TONE_PEAK = ROW_LOUD / MATCH_OVER_TONE
+const TONE_PEAK = 0.05
+// The ringing tone in the end sound at the MATCH's main partial's level: under the MATCH as a whole
+// and near the tone's level while the row typed.
+const RING_LEVEL = 1
 const BLIP_SOUND: Sound = { peak: TONE_PEAK * BLIP_TOP, layers: BLIP_LAYERS }
 // The tone: lower from the first blip, a short gap, then a little higher on to the cut.
 const START_TONE_MS = 1550
@@ -85,12 +88,12 @@ function row_tone(ms: number): Samples {
 	return out
 }
 
-// The ROW's end: the MATCH, the tone ringing on under it at its measured share.
+// The ROW's end: the MATCH, the tone ringing on under it.
 const ROW_END: Sound = {
 	peak: ROW_LOUD,
 	layers: [
 		...TYPED_END.layers,
-		[at_level(1 / MATCH_OVER_TONE, { tone: { hz: 719, ms: RING_MS, wave: 'sine' } })],
+		[at_level(RING_LEVEL, { tone: { hz: 719, ms: RING_MS, wave: 'sine' } })],
 	],
 }
 
