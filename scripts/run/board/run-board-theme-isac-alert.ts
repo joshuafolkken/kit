@@ -24,12 +24,13 @@ function is_alert(state: ThemeState): boolean {
 	return active(state.notice, ALERT.play)
 }
 
-// How many pulses have run: slowly at first, rushing into the peak, steadily after it.
-function pulse_phase(state: ThemeState, tick: number): number {
+// How many pulses have run at `state`, `time` being its own: slowly at first, rushing into the peak,
+// steadily after it — on the continuous time, so each ring runs out a cell at a time.
+function pulse_phase(state: ThemeState, time: number): number {
 	const { notice } = state
-	const age = Math.min(tick - notice.start, PEAK_TICKS)
+	const age = Math.min(time - notice.start, PEAK_TICKS)
 	const rush = (age / PEAK_TICKS) ** PAIR * ALERT.rush
-	const after = notice.is_typing ? 0 : notice.cooled / ALERT.after
+	const after = notice.is_typing ? 0 : (notice.cooled + notice.time - notice.tick) / ALERT.after
 
 	return age / ALERT.slow + rush + after
 }
@@ -74,7 +75,7 @@ function alert_area(draw: ThemeDraw): void {
 	const { s, tick } = draw
 	const pane = area_pane(draw)
 	const center = { x: (pane.box.w - 1) / PAIR, y: (pane.box.h - 1) / PAIR }
-	const reach = (pulse_phase(s, tick) % 1) * (pane.box.w / (HEX.aspect * PAIR))
+	const reach = (pulse_phase(s, s.time) % 1) * (pane.box.w / (HEX.aspect * PAIR))
 
 	clear_pane(pane)
 	hex_field(pane, { center, reach, lit: Infinity })
@@ -92,13 +93,15 @@ function reddened(style: string): string {
 	return out
 }
 
-// From the peak the whole screen is red right of the drain column, which crosses it left to right.
+// From the peak the whole screen is red right of the drain column, which crosses it left to right a
+// column at a time on the continuous time.
 function red_flip(draw: ThemeDraw): void {
 	const { api, grid, s } = draw
 	const { notice } = s
 
 	if (notice.is_typing || !is_alert(s)) return
-	const drain = share_of(notice.cooled, ALERT.drain_from, ALERT.drain_ticks) * api.layout.w
+	const cooled = notice.cooled + notice.time - notice.tick
+	const drain = share_of(cooled, ALERT.drain_from, ALERT.drain_ticks) * api.layout.w
 
 	restyle(
 		grid,

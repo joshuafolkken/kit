@@ -21,6 +21,11 @@ const WORDS = `12:41 stop ${LINK} stopped`
 const KNOWN: ReadonlySet<string> = new Set([run_board_row_key.key_of('notice', WORDS)])
 const NO_KEYS: ReadonlySet<string> = new Set()
 
+// The moment on the run's timeline of `at_ms`, whole ticks from the origin.
+function moment_of(at_ms: number): number {
+	return run_board_theme_events.tick_of(at_ms, ORIGIN_MS)
+}
+
 // What the redraws leave: every moment a row started typing, and the events the rows started.
 interface Redrawn {
 	starts: Set<number>
@@ -50,7 +55,7 @@ function redrawn(): Redrawn {
 
 		typing = run_board_type_rows.next(typing, { keyed, known: KNOWN }, now_ms, true)
 		for (const line of typing.lines) result.starts.add(line.start_ms)
-		result.events = run_board_theme_events.observed(result.events, typing.lines, ORIGIN_MS, {})
+		result.events = run_board_theme_events.observed(result.events, typing.lines, moment_of, {})
 	}
 
 	return result

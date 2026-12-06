@@ -16,7 +16,7 @@ function after_peak(cooled: number): number {
 function lines_at(cooled: number): Array<string> {
 	const tick = after_peak(cooled)
 
-	return header_lines(WOPR, state_at('n', tick), tick)
+	return header_lines(WOPR, state_at('n', tick))
 }
 
 describe('run_board_theme_wopr_notice — its pace, its frames and its header', () => {

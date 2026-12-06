@@ -137,6 +137,15 @@ describe('run_board_theme_draw writes in a pane', () => {
 
 		expect([0, 1, PAIR].map((y) => row_text(grid, y))).toStrictEqual(['xxxxxx', 'x  xxx', 'xxxxxx'])
 	})
+
+	it('blanks nothing in a pane of no width, or one a layout gave a negative width', () => {
+		const grid = small_grid('x')
+
+		clear_pane({ grid, box: { x: 1, y: 1, w: 0, h: 1 } })
+		clear_pane({ grid, box: { x: 1, y: 1, w: -3, h: 1 } })
+
+		expect(grid).toStrictEqual(small_grid('x'))
+	})
 })
 
 describe('run_board_theme_draw geometry', () => {

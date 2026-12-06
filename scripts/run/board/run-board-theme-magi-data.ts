@@ -149,6 +149,9 @@ const MAGI_OPEN = {
 	done: 110,
 	ticks: 126,
 }
+// The title's letters, at the board's pace; the opening's sound counts them at the same pace
+// (`run-board-theme-defs.ts` → `magi`).
+const TITLE_LETTER_MS = run_board_theme_host_state.LETTER_MS
 const BOOT_W = 28
 // The boot panels' places round the screen's middle: MELCHIOR right and low, BALTHASAR in the middle
 // and high, CASPER left and low.
@@ -195,6 +198,7 @@ const run_board_theme_magi_data = {
 	GREEN_ON,
 	MAGI_END,
 	MAGI_OPEN,
+	TITLE_LETTER_MS,
 	NOTES,
 	ORANGE,
 	ORANGE_ON,

@@ -4,7 +4,8 @@ import { run_board_theme_codec_data } from './run-board-theme-codec-data'
 import { run_board_theme_codec_radar } from './run-board-theme-codec-radar'
 import { run_board_theme_host_fonts } from './run-board-theme-host-fonts'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
-import type { Grid } from './run-board-theme-host-types'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
+import type { Channel, Grid } from './run-board-theme-host-types'
 
 // The codec theme's field display (joshuafolkken/kit#8917), ported from the confirmed theme demo:
 // ROW takes the area — LIFE and two equipment boxes on the left, the mission log typing in the
@@ -14,6 +15,7 @@ const { BOLD, cells_bar, centered, framed, put, repeated } = run_board_theme_hos
 const { big_digit, big_number } = run_board_theme_host_fonts
 const { STYLE, life_color } = run_board_theme_codec_data
 const { radar } = run_board_theme_codec_radar
+const { LETTER_MS, letters_at } = run_board_theme_host_state
 
 const BLINK = { every: 4, lit: 2 }
 const STEP = { at: 14, glow: 26 }
@@ -68,7 +70,7 @@ function picked_box(codec: Codec, paint: Paint, age: number): void {
 // The field display's left: the LIFE bar over two equipment boxes.
 function equipment(codec: Codec, paint: Paint): void {
 	const { grid, s, tick } = paint
-	const age = tick - s.row.start
+	const { age } = s.row
 	const y = codec.layout.area_top
 
 	put(grid, { y, x: LIFE_ROW.label_x }, 'LIFE', `${STYLE.body}${BOLD}`)
@@ -79,6 +81,8 @@ function equipment(codec: Codec, paint: Paint): void {
 
 // The log's and the link's rows count from the area's rule (joshuafolkken/kit#8917: the demo's 5, 10).
 const LOG = { x: 38, gap: 2, title: 15, first_y: 1, delay: 4, spacing: 16, value_x: 13 }
+// The log's values type at the board's pace, none at once.
+const LOG_LETTER_MS = LETTER_MS
 const LINK = { y: 6, trim: 20, percent: 100, digits: 3, blink: 6, lit: 3 }
 
 // Log line `index`, on row `y`.
@@ -88,7 +92,8 @@ function log_line(
 	{ index, y }: { index: number; y: number },
 ): void {
 	const [name, value] = entry
-	const shown = Math.max(0, paint.tick - paint.s.row.start - LOG.delay - index * LOG.spacing)
+	const from = paint.s.row.start + LOG.delay + index * LOG.spacing
+	const shown = letters_at(paint.s.time - from, LOG_LETTER_MS, 0)
 
 	if (shown === 0) return
 	const is_typing = shown < value.length
@@ -104,11 +109,19 @@ function lane_secured(codec: Codec, grid: Grid, tick: number): void {
 	put(grid, { y: codec.layout.area_end, x: LOG.x }, ' LANE SECURED ', style)
 }
 
+// The bar's share of the link `lapse` into the tick: it runs on a cell at a time toward the next
+// letter's share while the row types.
+function link_fill(row: Channel, lapse: number): number {
+	if (!row.total) return 0
+
+	return Math.min(row.total, row.length + (row.is_typing ? lapse : 0)) / row.total
+}
+
 // The link's progress: how much of the new lane's row has typed.
 function link_bar(codec: Codec, paint: Paint, width: number): void {
 	const { grid, s, tick } = paint
 	const link = s.row.total ? s.row.length / s.row.total : 0
-	const cells = Math.round(link * (width - LINK.trim))
+	const cells = Math.round(link_fill(s.row, s.row.lapse) * (width - LINK.trim))
 	const percent = String(Math.round(link * LINK.percent)).padStart(LINK.digits)
 	const bar = `${cells_bar(cells, width - LINK.trim)} ${percent}%`
 	const is_secured = link >= 1

@@ -1,8 +1,10 @@
 import { run_board_demo_footer, type DemoShown } from './run-board-demo-footer'
 import { run_board_demo_lanes } from './run-board-demo-lanes'
+import { run_board_demo_typed } from './run-board-demo-typed'
 import type { BoardDisplay } from './run-board-display'
 import type { SectionKey, TerminalSize } from './run-board-fit'
 import type { FrameBounds } from './run-board-fold'
+import { run_board_frame_pace } from './run-board-frame-pace'
 import { run_board_header, type BoardHeader } from './run-board-header'
 import { run_board_header_defcon } from './run-board-header-defcon'
 import { run_board_hit_mark } from './run-board-hit-mark'
@@ -57,6 +59,8 @@ type DrawPorts = Pick<
 	// Demo mode's stat row as the board read it when it asked its worker for this base, a second
 	// before it shows (`run-board-draw-ask.ts` → `DrawAsk`); none where the board draws it, read then.
 	frame_stat?: string | undefined
+	// The frame ceiling as the board read it when it asked its worker for this base (`ceiling_of`).
+	ceiling_fps?: number | undefined
 }
 
 // What one redraw draws with.
@@ -70,19 +74,28 @@ type LaidHeader = BoardHeader & { layout: BoardLayout }
 
 type PortHeader = Pick<
 	BoardHeader,
-	'form' | 'spinner' | 'is_keyed' | 'is_clickable' | 'theme' | 'is_sound_on'
+	'form' | 'spinner' | 'is_keyed' | 'is_clickable' | 'theme' | 'is_sound_on' | 'demo_now'
 >
 
+// What demo mode's footer names: what the ports were handed, else what their run shows.
+function demo_of(ports: Pick<DrawPorts, 'theme_run' | 'demo'>): DemoShown | undefined {
+	return ports.demo ?? run_board_demo_footer.shown_of(ports.theme_run)
+}
+
 // What the header reads off the board's own ports: only a live board reads the sound switch, and only
-// one that reads clicks marks it for one.
+// one that reads clicks marks it for one; demo mode's PROGRESS on the board in no theme
+// (`run-board-demo-typed.ts`).
 function port_header(ports: DrawPorts): PortHeader {
+	const is_keyed = ports.types_rows === true
+
 	return {
 		form: ports.form,
 		spinner: ports.is_tty ? SPOT : undefined,
-		is_keyed: ports.types_rows === true,
+		is_keyed,
 		is_clickable: ports.hits !== undefined,
 		theme: ports.theme,
 		is_sound_on: ports.sound?.(),
+		demo_now: run_board_demo_typed.now_of(demo_of(ports)?.samples, is_keyed),
 	}
 }
 
@@ -117,9 +130,13 @@ function sampled_of(state: BoardState): Sampled {
 // (joshuafolkken/kit#8160).
 function header_of(display: BoardDisplay, state: BoardState, redraw: Redraw): LaidHeader {
 	const { ports } = redraw
+	const samples = demo_of(ports)?.samples
+	const demo_notice = run_board_demo_typed.notice_of(samples, ports.types_rows === true)
 
 	return {
 		...display.header,
+		// Demo mode's NOTICE on the board in no theme, laid out as a real notice (`run-board-demo-typed.ts`).
+		notice: demo_notice ?? display.header.notice,
 		...sampled_of(state),
 		now_ms: redraw.now_ms,
 		read_failed_ms: state.read_failed_ms,
@@ -130,9 +147,10 @@ function header_of(display: BoardDisplay, state: BoardState, redraw: Redraw): La
 	}
 }
 
-// What demo mode's footer names: what the ports were handed, else what their run shows.
-function demo_of(ports: Pick<DrawPorts, 'theme_run' | 'demo'>): DemoShown | undefined {
-	return ports.demo ?? run_board_demo_footer.shown_of(ports.theme_run)
+// The frame ceiling the throughput rule marks: what the ports were handed, else the one in force
+// (`run-board-frame-pace.ts`).
+function ceiling_of(ports: Pick<DrawPorts, 'ceiling_fps'>): number {
+	return ports.ceiling_fps ?? run_board_frame_pace.max_fps()
 }
 
 // Whether the board is in demo mode, whose lanes section draws its sample lanes where the run has none
@@ -197,19 +215,22 @@ function frame_of(display: BoardDisplay, header: LaidHeader, redraw: Redraw): Dr
 	const bounds = bounds_of(redraw.ports, redraw.now_ms)
 	const notes = [...display.notes, ...run_board_standing.notes_of(header)]
 	const is_lamped = has_lamps(redraw.ports)
-	const lines = run_board_render.render({
+	const rendered = run_board_render.render({
 		header,
 		notes,
 		resume: display.resume,
 		throughput: display.throughput,
 		has_lamps: is_lamped,
 		has_rule_lamps: is_lamped,
+		ceiling_fps: ceiling_of(redraw.ports),
 		thanks: display.thanks,
 		pinned: display.pinned,
 		link: redraw.ports.link,
 		is_demo_lanes: is_demo(redraw.ports),
 		...bounds,
 	})
+	const samples = demo_of(redraw.ports)?.samples
+	const lines = run_board_demo_typed.shown(rendered, samples)
 	const spinner = run_board_labels.spinner_of(redraw.now_ms)
 	const spun = run_board_spin.spun(lines, spinner, { size: bounds.size })
 
@@ -229,7 +250,8 @@ function seen_samples(typing: Typing, redraw: Redraw): Typing {
 }
 
 // The rows this frame types where the board types them — a themed board, whose theme layer types them
-// (joshuafolkken/kit#8917); a frame before the plan is read is no base — the rows the plan brings were
+// (joshuafolkken/kit#8917), and one in no theme while it moves smoothly, whose typing layer does
+// (`run-board-layer-typing.ts`); a frame before the plan is read is no base — the rows the plan brings were
 // already there — so the frame the plan arrives on is the first base. What counts as known is
 // `run_board_row_sections.known_of`'s, over the notes the frame was drawn from; the lines a saved plan's
 // frame draws faint type over it on the frame the live plan lands on (joshuafolkken/kit#8457).
@@ -240,7 +262,10 @@ function typing_of(
 	redraw: Redraw,
 ): Typing {
 	const is_on = redraw.ports.types_rows === true && drawn.is_planned
-	const known = run_board_row_sections.known_of(header, drawn.notes)
+	const known = run_board_demo_typed.with_shown(
+		run_board_row_sections.known_of(header, drawn.notes),
+		drawn.keyed.map((line) => line.key),
+	)
 	const frame = {
 		keyed: drawn.keyed,
 		known: is_demo(redraw.ports) ? run_board_demo_lanes.with_samples(known) : known,
@@ -290,7 +315,8 @@ function laid_of(display: BoardDisplay, state: BoardState, redraw: Redraw): Laid
 
 // The assembled frame drawn, its cue sounded through `cue` where the board passes one — before the
 // frame is written, so the notice shows on the frame it sounds on. Every row is written whole: a themed
-// board's theme layer types the rows typing (joshuafolkken/kit#8917), and the level it shows where its
+// board's theme layer types the rows typing (joshuafolkken/kit#8917), a smooth one in no theme its typing
+// layer, and the level it shows where its
 // theme shows its own is the header's.
 function draw_display(state: BoardState, display: BoardDisplay, given: Redraw): BoardState {
 	if (display.cue !== undefined) given.ports.cue?.(display.cue)
@@ -306,6 +332,7 @@ function draw_display(state: BoardState, display: BoardDisplay, given: Redraw): 
 
 const run_board_tick_draw = {
 	bounds_of,
+	ceiling_of,
 	demo_of,
 	draw,
 	draw_display,

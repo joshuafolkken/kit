@@ -1,6 +1,6 @@
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_parts } from './run-board-theme-host-parts'
-import type { Grid, ThemePart } from './run-board-theme-host-types'
+import type { Grid, ThemePart, ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_magi_alert } from './run-board-theme-magi-alert'
 import {
 	run_board_theme_magi_data,
@@ -31,6 +31,8 @@ const DIM = '110;55;0'
 const DASHES_FROM_EDGE = 17
 const POWER_CUT = ' POWER CUT'
 const HALF = 2
+// The tick the bands have collapsed to the middle row on: the last band draws in from here.
+const LINE_FROM = MAGI_END.line - 1
 
 function shutdown_look(age: number, tick: number): PanelLook {
 	if (age < 0) return { text: 'INTERNAL', frame: '230;120;0', fill: fg(AMBER) }
@@ -112,29 +114,34 @@ function collapse(kit: MagiKit, grid: Grid, half: number, tick: number): void {
 	for (let y = 0; y < kit.api.layout.h; y++) collapse_row(kit, grid, y, { half, tick })
 }
 
-// The last band draws in to the centre on a dark screen.
-function last_line(kit: MagiKit, grid: Grid, tick: number): void {
+// The last band draws in to the centre on a dark screen, from the full row on the tick the bands have
+// collapsed to it, running on between ticks; that tick's band still marches left, as the collapse drew it.
+function last_line(kit: MagiKit, grid: Grid, state: ThemeState): void {
 	const { screen_cx, screen_cy, w } = kit.api.layout
-	const share = (tick - MAGI_END.line + 1) / (MAGI_END.gone - MAGI_END.line)
+	const { tick } = state
+	const share = Math.min(1, (state.time - LINE_FROM) / (MAGI_END.gone - MAGI_END.line))
 	const reach = Math.floor((1 - share) * (w - screen_cx))
 
 	kit.api.blank_screen(grid)
 	band_row(grid, w, {
 		y: screen_cy,
-		dir: 1,
+		dir: tick < MAGI_END.line ? -1 : 1,
 		tick,
 		x0: screen_cx - reach,
 		x1: screen_cx + reach + 1,
 	})
 }
 
-// Power cut: two red flashes, the board dims, the panels go offline, then the bands close in.
-function shutdown(kit: MagiKit, grid: Grid, tick: number): void {
+// Power cut: two red flashes, the board dims, the panels go offline, then the bands close in a row a
+// side at a time, their march kept to the tick.
+function shutdown(kit: MagiKit, grid: Grid, state: ThemeState): void {
+	const { tick } = state
+
 	if (tick >= MAGI_END.dim) dimmed(grid, fg(DIM))
 	magi_power(kit, grid, tick)
 
 	if (tick >= MAGI_END.collapse) {
-		const share = (tick - MAGI_END.collapse + 1) / (MAGI_END.line - MAGI_END.collapse)
+		const share = (state.time - MAGI_END.collapse + 1) / (MAGI_END.line - MAGI_END.collapse)
 
 		collapse(kit, grid, Math.floor((1 - eased(share)) * (kit.api.layout.h / HALF)), tick)
 	}
@@ -148,29 +155,38 @@ function shutdown(kit: MagiKit, grid: Grid, tick: number): void {
 	}
 }
 
-function ending_draw(kit: MagiKit, grid: Grid, tick: number): void {
+function ending_draw(kit: MagiKit, grid: Grid, state: ThemeState): void {
+	const { tick } = state
+
 	if (tick >= MAGI_END.gone) {
 		kit.api.blank_screen(grid)
 
 		return
 	}
 
-	if (tick >= MAGI_END.line) {
-		last_line(kit, grid, tick)
+	if (tick >= LINE_FROM) {
+		last_line(kit, grid, state)
 
 		return
 	}
 
-	shutdown(kit, grid, tick)
+	shutdown(kit, grid, state)
+}
+
+// Whether the bands close in or the last band draws in between ticks at `state`, the ending's own
+// tick and time.
+function is_drawing_in(state: ThemeState): boolean {
+	return state.tick >= MAGI_END.collapse && state.tick < MAGI_END.gone - 1
 }
 
 function magi_ending(kit: MagiKit): ThemePart {
 	return {
 		ticks: MAGI_END.ticks,
 		note: 'shutdown: external power cut, INTERNAL, the three go offline one by one · the WARNING bands collapse to a line and go out',
-		draw: (grid, tick) => {
-			ending_draw(kit, grid, tick)
+		draw: (grid, _tick, state) => {
+			ending_draw(kit, grid, state)
 		},
+		moving: is_drawing_in,
 	}
 }
 

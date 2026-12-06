@@ -12,6 +12,7 @@ opening line, typing voice, typed end, sound score) and a module the theme host 
 | Read | When |
 |---|---|
 | [What a theme carries](theme-rules.md) | Deciding a theme's items, events, places, timing, names |
+| [Motion](theme-motion.md), [check](theme-motion-check.md) | An effect's time, motion, period or pace; the frame rate |
 | [Sound](theme-sound.md) | Deciding and building its sounds |
 | [From video](theme-video.md) | Finding and measuring the original's look and sound |
 | [Fidelity](theme-fidelity.md) | The three stages; a scene; auditing; the closing list |
@@ -65,7 +66,7 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 - An Issue → the usual lanes.
 - Decide yourself how what you found maps to IDLE / PROGRESS / ROW / NOTICE / OPENING / ENDING and
   the ground look, and build. The user reviews the result, not a menu of options.
-- Keep the board's paces (a letter every 50 ms, a spinner frame every 80 ms).
+- Time, motion, periods and paces: [motion](theme-motion.md).
 - Name each part's source in its code comment: [from video](theme-video.md) → "Catalogue".
 - Place every part by kit's layout and check it on real bases: [wiring](theme-wiring.md).
 - Sound: decide it by waveform values ([sound](theme-sound.md)).

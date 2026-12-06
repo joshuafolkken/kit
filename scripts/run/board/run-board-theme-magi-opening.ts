@@ -1,6 +1,7 @@
 import { run_board_theme_host_fonts } from './run-board-theme-host-fonts'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_parts } from './run-board-theme-host-parts'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { Grid, ThemePart } from './run-board-theme-host-types'
 import {
 	run_board_theme_magi_data,
@@ -21,7 +22,9 @@ const { BOLD, ESC, fg, pick, put, repeated, restyle } = run_board_theme_host_gri
 const { eased } = run_board_theme_host_parts
 const { AMBER, AMBER_BOLD, BLINK, GREEN, GREEN_ON, MAGI_OPEN, ORANGE, PALE_BOLD } =
 	run_board_theme_magi_data
-const { SPINNER, WHITE } = run_board_theme_magi_data
+const { SPINNER, TITLE_LETTER_MS, WHITE } = run_board_theme_magi_data
+const { letters_at, step_after, typing_ticks } = run_board_theme_host_state
+const TITLE_TICKS = typing_ticks(MAGI_OPEN.title.length, TITLE_LETTER_MS)
 const { edge_band, is_lit, link_pair, magi_box } = run_board_theme_magi_draw
 
 // A panel's frame flickers for its first ticks, then its check bar fills over the next, in cells.
@@ -90,13 +93,23 @@ function boot_panel(kit: MagiKit, grid: Grid, entry: [number, MagiPanel], tick: 
 	put(grid, { y, x: screen_cx - CHECK_LINE.word }, word, is_checking ? PALE_BOLD : GREEN)
 }
 
-function magi_boot(kit: MagiKit, grid: Grid, tick: number): void {
+// The title typed `time` ticks in, at its pace, its cursor after it through the tick it is whole on.
+function boot_title(kit: MagiKit, grid: Grid, time: number): void {
 	const { title } = MAGI_OPEN
 	const { screen_cx, screen_cy } = kit.api.layout
-	const typed = `${title.slice(0, tick + 1)}${tick < title.length ? '█' : ''}`
+	const cursor = Math.floor(time) < TITLE_TICKS ? '█' : ''
+	const typed = `${title.slice(0, letters_at(time, TITLE_LETTER_MS))}${cursor}`
 	const title_at = { y: screen_cy - TITLE_UP, x: screen_cx - Math.floor(title.length / HALF) }
 
 	put(grid, title_at, typed, AMBER_BOLD)
+}
+
+// The start-up `time` ticks in: the title typing, the panels coming up on the tick.
+function magi_boot(kit: MagiKit, grid: Grid, time: number): void {
+	const { screen_cx, screen_cy } = kit.api.layout
+	const tick = Math.floor(time)
+
+	boot_title(kit, grid, time)
 	boot_links(kit, grid, tick)
 	for (const entry of kit.boot_panels.entries()) boot_panel(kit, grid, entry, tick)
 	if (tick < MAGI_OPEN.green) return
@@ -125,12 +138,20 @@ function unfold_row(
 	if (off === half) edge_band(grid, kit.api.layout, y, tick)
 }
 
-// The board from the middle row out to `half` rows either side, a WARNING band on each edge.
-function unfold(kit: MagiKit, grid: Grid, board: Grid, at: { half: number; tick: number }): void {
-	for (let y = 0; y < kit.api.layout.h; y++) unfold_row(kit, grid, board, { y, ...at })
+// The board from the middle row out either side `time` ticks in, a row a side at a time between ticks,
+// a WARNING band on each edge marching on the tick.
+function unfold(kit: MagiKit, grid: Grid, board: Grid, time: number): void {
+	const share = (time - MAGI_OPEN.unfold + 1) / (MAGI_OPEN.bloom - MAGI_OPEN.unfold)
+	const half = Math.ceil(eased(share) * (kit.api.layout.h / HALF))
+	const tick = Math.floor(time)
+
+	for (let y = 0; y < kit.api.layout.h; y++) unfold_row(kit, grid, board, { y, half, tick })
 }
 
-function opening_draw(kit: MagiKit, grid: Grid, tick: number): void {
+// The opening `time` ticks in.
+function opening_draw(kit: MagiKit, grid: Grid, time: number): void {
+	const tick = Math.floor(time)
+
 	if (tick >= MAGI_OPEN.done) return
 
 	if (tick >= MAGI_OPEN.bloom) {
@@ -146,20 +167,26 @@ function opening_draw(kit: MagiKit, grid: Grid, tick: number): void {
 	const board = grid.map((row) => [...row])
 
 	kit.api.blank_screen(grid)
-	magi_boot(kit, grid, tick)
-	if (tick < MAGI_OPEN.unfold) return
-	const share = (tick - MAGI_OPEN.unfold + 1) / (MAGI_OPEN.bloom - MAGI_OPEN.unfold)
+	magi_boot(kit, grid, time)
+	if (tick >= MAGI_OPEN.unfold) unfold(kit, grid, board, time)
+}
 
-	unfold(kit, grid, board, { half: Math.ceil(eased(share) * (kit.api.layout.h / HALF)), tick })
+// Whether the board unfolds between ticks at `tick`; it has unfolded fully on the tick before the bloom.
+function is_unfolding(tick: number): boolean {
+	return tick >= MAGI_OPEN.unfold && tick < MAGI_OPEN.bloom - 1
 }
 
 function magi_opening(kit: MagiKit): ThemePart {
 	return {
 		ticks: MAGI_OPEN.ticks,
 		note: 'start-up: MELCHIOR, BALTHASAR, CASPER come up and check one by one · ALL GREEN · the board unfolds between WARNING bands',
-		draw: (grid, tick) => {
-			opening_draw(kit, grid, tick)
+		draw: (grid, tick, state) => {
+			opening_draw(kit, grid, tick + state.time - state.tick)
 		},
+		moving: (state) => is_unfolding(state.tick),
+		// Each of the title's letters lands on its own moment.
+		next_change: (state) =>
+			state.tick < TITLE_TICKS ? step_after(state.time, TITLE_LETTER_MS) : Infinity,
 	}
 }
 

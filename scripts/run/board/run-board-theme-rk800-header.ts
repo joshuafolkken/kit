@@ -19,7 +19,7 @@ const { PEAK_TICKS } = run_board_theme_host_state
 const { PAIR, clamped, clear_pane, put_in, share_of } = run_board_theme_draw
 const { RGB, WALL } = run_board_theme_rk800_data
 const { GAUGES, HEAD, ODDS, ORDER, PROMPT } = run_board_theme_rk800_notice
-const { bold, duo, ink } = run_board_theme_rk800_parts
+const { bold, duo, ink, typed_at } = run_board_theme_rk800_parts
 const { glitched, hits_passed } = run_board_theme_rk800_wall
 
 // The header's rows as they were before the blocks were taken.
@@ -66,29 +66,31 @@ function word_of(text: string, draw: ThemeDraw, age: number, seed: number): stri
 }
 
 // The left block: the order stamped in two weights, as it stands beside the android before the
-// freeze (video v9C24l-zNEs, 191 to 196 s). The scene shows no choice there.
+// freeze (video v9C24l-zNEs, 191 to 196 s). The scene shows no choice there. Its letters type one at
+// a time across each tick.
 function order_prompt(draw: ThemeDraw, age: number): void {
 	const pane = block_pane(draw.grid, draw.api.layout.head_left, WALL.header_rows)
-	const shown = age * PROMPT.pace
+	const shown = typed_at(age + draw.s.notice.lapse, PROMPT.pace)
 	const word = word_of(ORDER.word, draw, age, PROMPT.order_seed).slice(0, shown)
 	const tail = ORDER.tail.slice(0, Math.max(0, shown - ORDER.tail_x))
 
 	duo(pane, { x: PROMPT.x, y: 0 }, [word, tail], RGB.order)
 }
 
-// How full gauge `index` is: a step up at each hit, easing back down after the peak.
-function gauge_level(index: number, age: number): number {
+// How full gauge `index` is: a step up at each hit, easing back down after the peak on every frame,
+// `moment` being `age` on through the tick.
+function gauge_level(index: number, age: number, moment: number): number {
 	const hits = hits_passed(age - WALL.from)
 	const level = GAUGES.base + GAUGES.step * hits + GAUGES.sway * hash(index, GAUGES.salt)
 
-	return clamped(level) * (1 - share_of(age, PEAK_TICKS, HEAD.fade_from))
+	return clamped(level) * (1 - share_of(moment, PEAK_TICKS, HEAD.fade_from))
 }
 
 function gauge(pane: Pane, index: number, draw: ThemeDraw, age: number): void {
 	const segment = Math.floor(pane.box.w / GAUGES.words.length)
 	const x = index * segment + GAUGES.label_w
 	const width = Math.max(0, segment - GAUGES.label_w - GAUGES.gap)
-	const lit = Math.round(gauge_level(index, age) * width)
+	const lit = Math.round(gauge_level(index, age, age + draw.s.notice.lapse) * width)
 	const [bright, track] = age < PEAK_TICKS ? [RGB.red, RGB.track] : [RGB.blue, RGB.plate]
 	const label = word_of(GAUGES.words[index] ?? '', draw, age, GAUGES.seed + index)
 
@@ -97,7 +99,8 @@ function gauge(pane: Pane, index: number, draw: ThemeDraw, age: number): void {
 	put_in(pane, { x: x + lit, y: 0 }, repeated('━', width - lit), ink(track))
 }
 
-// The probability: falling through the wall's build, rising from the peak.
+// The probability at `age` ticks with their fraction: falling through the wall's build, rising from
+// the peak, counting on every frame.
 function odds_of(age: number): number {
 	if (age < PEAK_TICKS) {
 		return ODDS.start - Math.round(share_of(age, WALL.from, WALL.build) * ODDS.fall)
@@ -119,11 +122,12 @@ function wide_readout(pane: Pane, note: string, color: string): void {
 }
 
 // The chevron and the number; then the source's layout, or in a narrow column the label's two lines
-// under the number — the panel's status page carries the status line through a NOTICE.
-function readout(pane: Pane, age: number): void {
+// under the number — the panel's status page carries the status line through a NOTICE. `moment` is
+// `age` on through the tick.
+function readout(pane: Pane, age: number, moment: number): void {
 	const [chevron, color, note] = age < PEAK_TICKS ? FALLING : RISING
 
-	put_in(pane, { x: 1, y: 0 }, `${chevron} ${String(odds_of(age))}%`, bold(color))
+	put_in(pane, { x: 1, y: 0 }, `${chevron} ${String(odds_of(moment))}%`, bold(color))
 
 	if (pane.box.w > ODDS.label_x + ODDS.label.length) {
 		wide_readout(pane, note, color)
@@ -161,10 +165,12 @@ function restore(draw: ThemeDraw, kept: Kept, ease: number): void {
 	}
 }
 
-// The notice's parts in the blocks, drawn over whatever the wall laid there.
+// The notice's parts in the blocks, drawn over whatever the wall laid there; the gauges, the
+// probability and the board's columns coming back move on every frame.
 function close(draw: ThemeDraw, age: number, kept: Kept): void {
 	const { api, grid } = draw
 	const { head_right, head_top } = api.layout
+	const moment = age + draw.s.notice.lapse
 
 	if (!is_shown(age)) return
 	order_prompt(draw, age)
@@ -172,12 +178,19 @@ function close(draw: ThemeDraw, age: number, kept: Kept): void {
 	if (is_walled(age)) {
 		for (const index of GAUGES.words.keys()) gauge(block_pane(grid, head_top, 1), index, draw, age)
 
-		readout(block_pane(grid, head_right, WALL.header_rows), age)
+		readout(block_pane(grid, head_right, WALL.header_rows), age, moment)
 	}
 
-	restore(draw, kept, share_of(age, PEAK_TICKS + HEAD.fade_from, HEAD.fade_ticks))
+	restore(draw, kept, share_of(moment, PEAK_TICKS + HEAD.fade_from, HEAD.fade_ticks))
 }
 
-const run_board_theme_rk800_header = { close, odds_of, open }
+// Whether the header's blocks move through the tick `age` ticks into the NOTICE: the probability
+// falls through the wall's build; from the peak it rises, the gauges ease down and the board's
+// columns come back.
+function is_heading(age: number): boolean {
+	return is_walled(age) && is_shown(age)
+}
+
+const run_board_theme_rk800_header = { close, is_heading, odds_of, open }
 
 export { run_board_theme_rk800_header }

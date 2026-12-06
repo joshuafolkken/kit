@@ -1,7 +1,7 @@
 import type { ThemeDraw } from './run-board-theme-draw'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import type { Channel, Grid, Point } from './run-board-theme-host-types'
+import type { Channel, Grid, Point, ThemeLayout, ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 import { run_board_theme_rk800_tables } from './run-board-theme-rk800-tables'
@@ -36,7 +36,8 @@ function shown(age: number): number {
 // The cells the notice takes beside its words: a blank at each end, its sign and the blank beside it.
 const SIGN_ROOM = 4
 
-// The notice at `at`, `age` ticks old: its words, the last bold, and the chevron after them.
+// The notice at `at`, `age` ticks old with their fraction: its words, the last bold, and the
+// chevron after them.
 function lay(grid: Grid, at: Point, age: number): void {
 	const share = shown(age)
 	const { words } = NOTE
@@ -53,16 +54,31 @@ function lay(grid: Grid, at: Point, age: number): void {
 	)
 }
 
-// The notice on the THROUGHPUT rule, a cell clear of the level; given up where the rule is too short.
+// The notice's column on the THROUGHPUT rule, a cell clear of the level.
+function note_x(layout: ThemeLayout): number {
+	return layout.level_spot.x - NOTE.gap - code_points(NOTE.words).length - SIGN_ROOM
+}
+
+// The notice on the THROUGHPUT rule; given up where the rule is too short. It fades on every frame.
 function note(draw: ThemeDraw): void {
 	const { api, grid, s } = draw
 	const age = ended(s.notice) - FALL_FROM
-	const { level_spot } = api.layout
-	const x = level_spot.x - NOTE.gap - code_points(NOTE.words).length - SIGN_ROOM
+	const x = note_x(api.layout)
 
-	if (age >= 0 && age < NOTE_TICKS && x >= NOTE.min_x) lay(grid, { y: level_spot.y, x }, age)
+	if (age >= 0 && age < NOTE_TICKS && x >= NOTE.min_x) {
+		lay(grid, { y: api.layout.level_spot.y, x }, age + s.notice.lapse)
+	}
 }
 
-const run_board_theme_rk800_note = { note }
+// Whether the notice fades in or out through the tick of `state`.
+function is_note_fading(layout: ThemeLayout, state: ThemeState): boolean {
+	const age = ended(state.notice) - FALL_FROM
+	const is_in = age >= 0 && age < NOTE.fade - 1
+	const is_out = age >= NOTE_TICKS - NOTE.fade && age < NOTE_TICKS
+
+	return (is_in || is_out) && note_x(layout) >= NOTE.min_x
+}
+
+const run_board_theme_rk800_note = { is_note_fading, note }
 
 export { run_board_theme_rk800_note }

@@ -35,11 +35,11 @@ function activation_label(draw: ThemeDraw, pane: Pane): void {
 }
 
 // ROW: the field takes the area, lit out from the panel's middle as far as the first ring has run;
-// a new ring follows every two seconds.
+// a new ring follows every two seconds. The rings run on the continuous time, a cell at a time.
 function activation(draw: ThemeDraw): void {
-	const { api, s, tick } = draw
+	const { api, s } = draw
 	const pane = area_pane(draw)
-	const age = tick - s.row.start
+	const age = s.time - s.row.start
 	const center = { x: api.layout.px + api.layout.pw / PAIR, y: (pane.box.h - 1) / PAIR }
 
 	clear_pane(pane)
@@ -54,11 +54,11 @@ function activation(draw: ThemeDraw): void {
 // The lane's own mark, in the blank before its text; the row's typed letters go white as a ring
 // crosses it.
 function lane_mark(draw: ThemeDraw): void {
-	const { grid, s, tick } = draw
+	const { grid, s } = draw
 	const { y, x } = s.row.span
 
 	if (!is_activating(s)) return
-	const phase = (tick - s.row.start) % PULSE.period
+	const phase = s.row.age % PULSE.period
 	const is_crossed = phase >= PULSE.cross_from && phase < PULSE.cross_from + PULSE.cross_ticks
 
 	put(grid, { y, x: x - PAIR }, '◆', is_crossed ? INKS.WHITE : INKS.ORANGE)

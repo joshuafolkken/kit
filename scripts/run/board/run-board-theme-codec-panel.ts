@@ -108,8 +108,8 @@ function mark_beat(typed: Channel, look: Mark, age: number): number {
 // "!" on a notice, "?" on a new lane: the row flashes, then the mark blinks beside it. A mark with
 // `repeat` stays, blinking, until its row has typed through (and a second more), and the row's
 // flash comes back every `repeat` ticks while it types.
-function mark(grid: Grid, typed: Channel, tick: number, look: Mark): void {
-	const age = tick - typed.start
+function mark(grid: Grid, typed: Channel, look: Mark): void {
+	const { age } = typed
 
 	if (!is_mark_shown(typed, look, age)) return
 	const { y } = typed.span
@@ -138,12 +138,23 @@ function is_quiet(state: ThemeState): boolean {
 
 const SWEEP = { every: 160, pace: 3, w: 3 }
 
+// The idle sweep's column `time` ticks in: three cells a tick, a cell at a time between ticks.
+function idle_sweep_x(codec: Codec, time: number): number {
+	return codec.layout.edge - 1 - Math.floor((time % SWEEP.every) * SWEEP.pace)
+}
+
+// Whether the idle sweep is on the screen at `state`, moving on between ticks.
+function is_idle_sweeping(codec: Codec, state: ThemeState): boolean {
+	return is_quiet(state) && idle_sweep_x(codec, state.tick) >= -SWEEP.w
+}
+
 // Idle, across the whole screen: every eight seconds a faint line of light sweeps from the radar's
 // side to the left edge, brightening the text it passes for a moment — the radar's reach.
 function idle_sweep(codec: Codec, paint: Paint): void {
-	const x = codec.layout.edge - 1 - (paint.tick % SWEEP.every) * SWEEP.pace
+	const { s, tick } = paint
+	const x = idle_sweep_x(codec, tick + s.time - s.tick)
 
-	if (!is_quiet(paint.s) || x < -SWEEP.w) return
+	if (!is_quiet(s) || x < -SWEEP.w) return
 	restyle(
 		paint.grid,
 		([ch, style], xx) => ch !== ' ' && xx >= x && xx < x + SWEEP.w && !style.startsWith(ESC),
@@ -154,6 +165,7 @@ function idle_sweep(codec: Codec, paint: Paint): void {
 const run_board_theme_codec_panel = {
 	idle_panel,
 	idle_sweep,
+	is_idle_sweeping,
 	is_quiet,
 	mark,
 	mission_clock,

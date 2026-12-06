@@ -7,6 +7,21 @@ import { run_board_sound_prepare_ask } from './run-board-sound-prepare-ask'
 const { ask_in, is_single, part_ask, sound_ask, theme_ask } = run_board_sound_prepare_ask
 const ROW = { kind: 'row', letters: 12, text: 'twelve words', key: '12-a' } as const
 
+// A typing loop is asked for at the pace its place types (`Channel.letter_ms`), one ask a pace.
+describe('run_board_sound_prepare_ask.typing_ask', () => {
+	const { typing_ask } = run_board_sound_prepare_ask
+
+	it('names the theme’s typing loop by its pace, and is a single sound', () => {
+		expect(typing_ask('wopr', 50)).toStrictEqual({
+			id: 'wopr:typing:50',
+			theme: 'wopr',
+			typing: 50,
+		})
+		expect(typing_ask('wopr', 25).id).not.toBe(typing_ask('wopr', 50).id)
+		expect(is_single(typing_ask('wopr', 50))).toBe(true)
+	})
+})
+
 describe('run_board_sound_prepare_ask — ids', () => {
 	it('names a theme, a part at a length and a sound by its key apart', () => {
 		const ids = [

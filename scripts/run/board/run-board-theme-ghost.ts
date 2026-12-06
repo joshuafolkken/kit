@@ -18,15 +18,20 @@ import type { ThemeApi, ThemeModule, ThemeState } from './run-board-theme-host-t
 
 const { notice_trace, peak_flash } = run_board_theme_host_flash
 const { put_level } = run_board_theme_host_grid
-const { rule_glint } = run_board_theme_draw
+const { glint_next, rule_glint } = run_board_theme_draw
 const { decloak, is_linking, linking } = run_board_theme_ghost_cloak
 const { INKS, RGB, theme_colors, theme_notes } = run_board_theme_ghost_data
 const { intrusion, is_intruded, scrambled_share } = run_board_theme_ghost_intrusion
-const { is_diving, panel } = run_board_theme_ghost_panel
+const { is_diving, panel, ring_next } = run_board_theme_ghost_panel
 
 // Whether an event plays: the intrusion up, the graph linking, or the panel diving.
 function is_playing(state: ThemeState): boolean {
 	return is_intruded(state) || is_linking(state) || is_diving(state)
+}
+
+// Whether anything moves every frame: the intrusion, or the dive.
+function is_moving(state: ThemeState): boolean {
+	return is_intruded(state) || is_diving(state)
 }
 
 // A breach while any block of the area is still scrambled.
@@ -78,6 +83,14 @@ function theme(api: ThemeApi): ThemeModule {
 			dive({ api, grid, s: state, tick })
 		},
 		playing: is_playing,
+		// The notice's ring growing and its header's bar, and the dive's rectangles, move every frame, and
+		// the ring of text with them; else the panel's ring turns slowly, a letter to its next cell at its
+		// own moment, and the rules' glint a cell at its own.
+		moving: is_moving,
+		next_change: (state) =>
+			is_moving(state)
+				? Infinity
+				: Math.min(glint_next(api.layout, state), ring_next(api.layout, state)),
 	}
 }
 

@@ -333,17 +333,48 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 			"The board's frame budget on a stress board: CPU ms per frame kind and stage (median/max), bytes, and a sha256 of every frame's bytes",
 		category: 'AI tools',
 		reference: [
-			'[--columns <n>] [--rows <n>] [--frames <n>] [--ticks <n>] [--switches <n>] [--theme <theme>]',
+			'[--columns <n>] [--rows <n>] [--frames <n>] [--ticks <n>] [--switches <n>] [--theme <theme>] [--smooth]',
 			'developer',
-			['processes'],
+			['files', 'processes'],
 		],
 		is_read_only: true,
+		write_flags: ['--save'],
 		// Kit-only: it draws on the stress boards of kit's own test fixtures, under the undistributed `tools/`.
 		is_kit_only: true,
 		usage: {
 			examples: [
 				{ arguments: '', note: 'every theme on the live 200×50 board' },
 				{ arguments: '--theme wopr --columns 80 --rows 24', note: 'one theme, a small pane' },
+				{
+					arguments: '--smooth --theme wopr --scene n --size 80x24',
+					note: 'each frame timed, smoothness on and off',
+				},
+			],
+		},
+	},
+	'board:smooth-check': {
+		script: 'tools/board/board-smooth-check-cli.ts',
+		description:
+			'Replay each theme × scene with smoothness on and off on a virtual clock; exit 1 where a 50 ms boundary differs',
+		category: 'AI tools',
+		reference: [
+			'[--theme <theme,…|none>] [--scene <scene,…>] [--seconds <n>] [--cells] [--save <file>] [--against <file>]',
+			'developer',
+			['files', 'processes'],
+		],
+		is_read_only: true,
+		write_flags: ['--save'],
+		// Kit-only: it draws on the stress boards of kit's own test fixtures, under the undistributed `tools/`.
+		is_kit_only: true,
+		usage: {
+			examples: [
+				{ arguments: '', note: 'every theme and scene' },
+				{
+					arguments: '--theme wopr --scene opening --cells',
+					note: 'one, with its differing cells',
+				},
+				{ arguments: '--save before.json', note: 'keep the hashes before a change' },
+				{ arguments: '--against before.json', note: 'SAME or DIFF after it' },
 			],
 		},
 	},

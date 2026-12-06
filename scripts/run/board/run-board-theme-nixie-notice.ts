@@ -2,7 +2,7 @@ import { run_board_theme_host_flash } from './run-board-theme-host-flash'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_hash } from './run-board-theme-host-hash'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import type { Cell, Channel, ThemeLayout } from './run-board-theme-host-types'
+import type { Cell, Channel, ThemeLayout, ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_nixie_data, type NixieDraw } from './run-board-theme-nixie-data'
 
 // STEINS;GATE's NOTICE, a D-mail (joshuafolkken/kit#8917), ported from the confirmed theme demo: the
@@ -146,40 +146,78 @@ function resettle_row(frame: NixieDraw, line: Line, open: number): void {
 	}
 }
 
+// Whether the afterglow settles back at `state`: its open share thins on between ticks.
+function is_settle_moving(state: ThemeState): boolean {
+	return is_afterglow(state.notice, SETTLE_TICKS)
+}
+
+// The share of the board still unsettled at `state`: on the continuous time, so the cells that settle
+// on one tick settle one at a time across the tick before it, each at its own moment, and on each tick
+// the share is the whole-tick one.
+function open_share(state: ThemeState): number {
+	const cooled = state.notice.cooled + state.notice.time - state.notice.tick
+
+	return SETTLE.open * (1 - cooled / SETTLE_TICKS)
+}
+
 // The afterglow of a NOTICE, first part: the shift leaves the board as digits, and cell by cell it
 // settles back into its own text, each cell at its own moment, the unsettled ones dim and rolling.
 function resettle(frame: NixieDraw): void {
 	const { grid, state, api } = frame
 
-	if (!is_afterglow(state.notice, SETTLE_TICKS)) return
-	const open = SETTLE.open * (1 - state.notice.cooled / SETTLE_TICKS)
+	if (!is_settle_moving(state)) return
+	const open = open_share(state)
 
 	for (const [y, row] of grid.entries()) {
 		if (!is_kept_row(api.layout, y)) resettle_row(frame, { row, y }, open)
 	}
 }
 
-function band_row(row: Array<Cell>, at: number): void {
+// The band's digits from `at` on: noise re-rolled on the tick from `seed`, the band's whole-tick place,
+// while the band itself moves on between ticks.
+function band_row(row: Array<Cell>, at: number, seed: number): void {
 	for (const [x, [ch]] of row.entries()) {
 		if (ch !== ' ' && x >= at && x < at + BAND.width) {
-			row[x] = [digit(hash(x, at, BAND.salt)), `${fg(COLOR.spark)}${BOLD}`]
+			row[x] = [digit(hash(x, seed, BAND.salt)), `${fg(COLOR.spark)}${BOLD}`]
 		}
 	}
 }
 
-// With each bar of the notice's trace a band of bright digits crosses the whole screen.
-function trace_band(frame: NixieDraw): void {
-	const { cooled } = frame.state.notice
-	const since_bar = cooled % TRACE_EVERY
-
-	if (cooled >= TRACE_END || since_bar >= TRACE_ON) return
-	const at = since_bar * Math.ceil(frame.api.layout.w / TRACE_ON)
-
-	for (const row of frame.grid) band_row(row, at)
-}
-
 function is_aftershock(notice: Channel): boolean {
 	return is_afterglow(notice, NOTICE_END)
+}
+
+// The ticks into the trace's bar a band crosses in, the share of the tick gone by with them; none
+// outside a bar.
+function band_ticks(state: ThemeState): number | undefined {
+	const { cooled } = state.notice
+	const since_bar = cooled % TRACE_EVERY
+
+	if (!is_aftershock(state.notice) || cooled >= TRACE_END || since_bar >= TRACE_ON) return undefined
+
+	return since_bar + state.notice.time - state.notice.tick
+}
+
+// The band's cells a tick: it crosses a board `width` columns wide in one bar.
+function band_step(width: number): number {
+	return Math.ceil(width / TRACE_ON)
+}
+
+// Whether a band crosses at `state`: it moves on between ticks, a cell at a time.
+function is_band_moving(state: ThemeState): boolean {
+	return band_ticks(state) !== undefined
+}
+
+// With each bar of the notice's trace a band of bright digits crosses the whole screen, on from its
+// whole-tick place by the share of the tick gone by, so it lands on the old place on each tick.
+function trace_band(frame: NixieDraw): void {
+	const ticks = band_ticks(frame.state)
+
+	if (ticks === undefined) return
+	const step = band_step(frame.api.layout.w)
+	const seed = Math.floor(ticks) * step
+
+	for (const row of frame.grid) band_row(row, ticks * step, seed)
 }
 
 // The afterglow, second part: aftershocks. Until the NOTICE ends a row still tears now and then,
@@ -202,6 +240,8 @@ const run_board_theme_nixie_notice = {
 	discharge,
 	dissolve,
 	is_aftershock,
+	is_band_moving,
+	is_settle_moving,
 	next_y,
 	resettle,
 }

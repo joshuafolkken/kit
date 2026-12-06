@@ -1,0 +1,49 @@
+{
+	"seconds": 14,
+	"runs": {
+		"wopr idle": {
+			"off": "05c2e8f004057157",
+			"on": "7871a0cb18b1e88c"
+		},
+		"trace idle": {
+			"off": "fbcbafb1d40d97ab",
+			"on": "8735791ae0713d27"
+		},
+		"flux idle": {
+			"off": "afff66a5a4f2359b",
+			"on": "fc14b297c6ad6d6d"
+		},
+		"codec idle": {
+			"off": "2e823d0e179ba28b",
+			"on": "f10d52132dd4b6f2"
+		},
+		"nixie idle": {
+			"off": "c687550d89cb82a5",
+			"on": "cc305d13b44e2c4a"
+		},
+		"skynet idle": {
+			"off": "fe2ba1e014250898",
+			"on": "63b00a135e8c47bd"
+		},
+		"magi idle": {
+			"off": "194f93828c8b0d15",
+			"on": "221af0b20eb6a859"
+		},
+		"rk800 idle": {
+			"off": "b53bba21b56526c9",
+			"on": "a7288e46ec5c436e"
+		},
+		"isac idle": {
+			"off": "8bfe63586d0bcbf6",
+			"on": "cdfbfd439c7458f7"
+		},
+		"ghost idle": {
+			"off": "7dd2ccbe4f08c91d",
+			"on": "0e51e8a602281196"
+		},
+		"none idle": {
+			"off": "f4b6e203c5f7c5eb",
+			"on": "f4b6e203c5f7c5eb"
+		}
+	}
+}

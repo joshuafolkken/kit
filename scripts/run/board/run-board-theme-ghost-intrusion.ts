@@ -27,21 +27,34 @@ function is_intruded(state: ThemeState): boolean {
 	return active(state.notice, INTRUSION.play)
 }
 
-// The share of the area's blocks scrambled: rising through the build, restored over the play-out.
-function scrambled_share(state: ThemeState): number {
+// The build's share, 0 to 1, and the ticks since the build ended, both on the continuous time: the
+// build's letters and the play-out's ticks on by the share of the tick gone by, so what follows them
+// moves between ticks and lands on its old place on each.
+function build_share(state: ThemeState): number {
 	const { notice } = state
-	const restored = share_of(notice.cooled, INTRUSION.restore_from, INTRUSION.restore_ticks)
 
-	return (notice.is_typing ? typed_share(notice) : 1 - restored) * INTRUSION.most
+	return typed_share({ ...notice, length: notice.length + notice.time - notice.tick })
+}
+
+function cooled_at(state: ThemeState): number {
+	const { notice } = state
+
+	return notice.cooled + notice.time - notice.tick
+}
+
+// The share of the area's blocks scrambled: rising through the build, restored over the play-out; on
+// the continuous time, so each block scrambles and is restored at its own moment, not with the tick's.
+function scrambled_share(state: ThemeState): number {
+	const restored = share_of(cooled_at(state), INTRUSION.restore_from, INTRUSION.restore_ticks)
+
+	return (state.notice.is_typing ? build_share(state) : 1 - restored) * INTRUSION.most
 }
 
 // How far the ring has grown out of the panel: eased out through the build, back in at the end.
 function grown(state: ThemeState): number {
-	const { notice } = state
+	if (state.notice.is_typing) return eased(build_share(state))
 
-	if (notice.is_typing) return eased(typed_share(notice))
-
-	return 1 - eased(share_of(notice.cooled, INTRUSION.shrink_from, INTRUSION.shrink_ticks))
+	return 1 - eased(share_of(cooled_at(state), INTRUSION.shrink_from, INTRUSION.shrink_ticks))
 }
 
 function noise_cell(pane: Pane, at: Point, tick: number): void {
@@ -83,7 +96,7 @@ function between(from: Point, to: Point, share: number): Point {
 
 // The ring of text, from its place in the panel out to the whole area; white for the peak's moment.
 function big_ring(draw: ThemeDraw, pane: Pane): void {
-	const { api, s, tick } = draw
+	const { api, s } = draw
 	const share = grown(s)
 	const middle = { x: (pane.box.w - 1) / PAIR, y: (pane.box.h - 1) / PAIR }
 	const wide = { x: pane.box.w * INTRUSION.reach, y: middle.y }
@@ -92,7 +105,7 @@ function big_ring(draw: ThemeDraw, pane: Pane): void {
 	text_ring(pane, {
 		center: between({ x: api.layout.px + RING.x, y: RING.y }, middle, share),
 		radius: between(RING.radius, wide, share),
-		spin: spin_of(s, tick),
+		spin: spin_of(draw),
 		ink: is_flash ? INKS.WHITE : undefined,
 	})
 }
@@ -118,11 +131,12 @@ function label(draw: ThemeDraw, pane: Pane): void {
 	put_in(pane, { x, y: Math.floor((pane.box.h - 1) / PAIR) }, text, ink)
 }
 
-// A cyan bar sweeping the header's three rows, left to right, again and again.
+// A cyan bar sweeping the header's three rows, left to right, again and again; it runs on the
+// continuous time, so between ticks it moves on a cell at a time and lands on its old place on each.
 function header_bar(draw: ThemeDraw): void {
-	const { api, grid, s, tick } = draw
+	const { api, grid, s } = draw
 	const run = api.layout.edge + INTRUSION.bar_w
-	const from = (((tick - s.notice.start) * INTRUSION.bar_pace) % run) - INTRUSION.bar_w
+	const from = (((s.time - s.notice.start) * INTRUSION.bar_pace) % run) - INTRUSION.bar_w
 
 	restyle(
 		grid,

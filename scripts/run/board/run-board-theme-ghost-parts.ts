@@ -23,20 +23,19 @@ function resolve_tick(draw: ThemeDraw, at: Point): number {
 }
 
 // A cell before the wave: a flickering digit where the board has a character, and on a few of its
-// blanks; its own cell once the wave has passed.
+// blanks; its own cell once the wave has passed. The wave runs on the continuous time, the flicker on
+// its own period of whole ticks.
 function assembled(draw: ThemeDraw, at: Point, cell: Cell): Cell {
-	const { tick } = draw
-
-	if (tick >= resolve_tick(draw, at)) return cell
+	if (draw.s.time >= resolve_tick(draw, at)) return cell
 	if (!is_drawn(cell) && hash(at.x, at.y, ASSEMBLE.salt) >= ASSEMBLE.sparse) return BLANK
 
-	return [digit(hash(at.x, at.y, Math.floor(tick / ASSEMBLE.flicker))), INKS.DIM]
+	return [digit(hash(at.x, at.y, Math.floor(draw.tick / ASSEMBLE.flicker))), INKS.DIM]
 }
 
 // The scan line on the row the wave has reached at the left edge: bright over the board's cells.
 function scan_line(draw: ThemeDraw): void {
-	const { api, grid, tick } = draw
-	const reached = (tick + 1) / (ASSEMBLE.wave_ticks * (1 - ASSEMBLE.slant))
+	const { api, grid, s } = draw
+	const reached = (s.time + 1) / (ASSEMBLE.wave_ticks * (1 - ASSEMBLE.slant))
 	const row = grid[Math.floor(reached * api.layout.h)] ?? []
 
 	for (const [x, cell] of row.entries()) {
@@ -63,13 +62,19 @@ function opening_of(api: ThemeApi): ThemePart {
 		draw: (grid, tick, state) => {
 			opening_draw({ api, grid, s: state, tick })
 		},
+		// The wave and its scan line run between ticks until the wave has passed; the ring of text on the
+		// board it resolves to changes at its own moments (`ThemeModule.next_change`).
+		moving: (state) => state.tick < ASSEMBLE.wave_ticks,
 	}
 }
 
-// A character `age` ticks after its own moment: a dot, risen and fading, gone once thinned out.
+// A character `age` ticks after its own moment: a dot, risen and fading, gone once thinned out. The
+// fade and the thinning run on the continuous time, each dot dimming between ticks and going at its own
+// moment; the rise keeps the tick's (`tick_age`, none before its first tick).
 function dot_cell(draw: ThemeDraw, at: Point, age: number): void {
 	const ink = fg(mixed(RGB.cyan, RGB.dim, share_of(age, 0, DRIFT.fade)))
-	const y = at.y - Math.floor(age * DRIFT.rise)
+	const tick_age = Math.max(0, age - (draw.s.time - draw.tick))
+	const y = at.y - Math.floor(tick_age * DRIFT.rise)
 
 	if (hash(at.x, at.y, DRIFT.thin_salt) < age / DRIFT.thin) return
 	set_cell(draw.grid, { x: at.x, y }, [pick(DRIFT.glyphs, hash(at.x, at.y, DRIFT.glyph_salt)), ink])
@@ -77,7 +82,7 @@ function dot_cell(draw: ThemeDraw, at: Point, age: number): void {
 
 // A character in its place until its own moment, a drifting dot after; one risen off the top is gone.
 function drift_cell(draw: ThemeDraw, at: Point, cell: Cell): void {
-	const age = draw.tick - hash(at.x, at.y, DRIFT.delay_salt) * DRIFT.delay
+	const age = draw.s.time - hash(at.x, at.y, DRIFT.delay_salt) * DRIFT.delay
 
 	if (age < 0) set_cell(draw.grid, at, cell)
 	else dot_cell(draw, at, age)
@@ -106,6 +111,9 @@ function ending_of(api: ThemeApi): ThemePart {
 		draw: (grid, tick, state) => {
 			ending_draw({ api, grid, s: state, tick })
 		},
+		// The dots fade and thin out between ticks until the last has thinned; the rise and the rest keep
+		// the tick.
+		moving: (state) => state.time < DRIFT.delay + DRIFT.thin,
 	}
 }
 

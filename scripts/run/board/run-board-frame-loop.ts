@@ -45,8 +45,8 @@ type FramePorts = Pick<
 	'now' | 'sleep' | 'write' | 'write_drawn' | 'time_draw' | 'time_wake' | 'size' | 'drained'
 >
 
-// When the last frame was made, the moment its decor was drawn at, whether it ran over its budget, and
-// the moment the next frame was woken for.
+// The moment the next frame is planned from (`planned_from`), the moment the last frame's decor was drawn
+// at, whether it ran over its budget, and the moment the next frame was woken for.
 interface FrameClock {
 	last_ms: number
 	decor_ms: number | undefined
@@ -56,8 +56,8 @@ interface FrameClock {
 	compose_ms: number
 }
 
-const { cells_of, is_sized, copy } = run_board_cells
-const { MIN_FRAME_MS } = run_board_frame_pace
+const { cells_of, is_current, copy, renew_styles } = run_board_cells
+const { MIN_FRAME_MS, lost_frames, paced } = run_board_frame_pace
 // joshuafolkken/kit#8917: a frame composed slower than one theme tick thins the next one's decor; it
 // matches the theme layers' step, so a frame slower than a refresh but within a tick freezes none of them.
 const THIN_AFTER_MS = 50
@@ -83,9 +83,9 @@ function size_of(ports: Pick<BoardPorts, 'size'>): TerminalSize {
 }
 
 // The cells on the terminal for `size`: a cleared screen, and the bytes that clear it, where they are
-// unknown or another size.
+// unknown, another size, or of a style table started afresh more than once since.
 function front_of(screen: FrameScreen, size: TerminalSize): { front: Cells; prefix: string } {
-	if (is_sized(screen.front, size)) return { front: screen.front, prefix: '' }
+	if (is_current(screen.front, size)) return { front: screen.front, prefix: '' }
 	screen.front = cells_of(size)
 
 	return { front: screen.front, prefix: CLEAR }
@@ -106,6 +106,15 @@ function write_frame(ports: FramePorts, screen: FrameScreen, canvas: Cells): num
 	return ENCODER.encode(text).length
 }
 
+// A blank canvas for a frame, the style table started afresh first where it is half taken: between
+// frames no grid being drawn holds an id, and the screen's front and base are re-encoded, so the frame
+// writes only what changed, as it would have.
+function canvas_of(ports: FramePorts, screen: FrameScreen): Cells {
+	renew_styles([screen.front, screen.base_cells])
+
+	return cells_of(size_of(ports))
+}
+
 function compose(
 	layers: ReadonlyArray<Layer>,
 	canvas: Cells,
@@ -115,11 +124,30 @@ function compose(
 	for (const layer of layers) layer.draw(canvas, layer.is_decor ? decor_ms : at_ms)
 }
 
+// The moment the next frame is planned from, a frame drawn at `at_ms` having been due at `due_ms`: the
+// due moment where its lateness cost no frame, so a timer's jitter never adds up across frames paced at
+// the ceiling — measured from when each ran, a frame a hair late would push every one after it until
+// one dropped; else the moment it ran, so a stall starts the pace again from there and no frame is
+// drawn sooner than a ceiling's frame after it.
+function planned_from(due_ms: number, at_ms: number): number {
+	return lost_frames(at_ms - due_ms) === 0 ? due_ms : at_ms
+}
+
+// The ms `work` took: the clock read after it less the clock read before it.
+function spent(ports: Pick<FramePorts, 'now'>, work: () => void): number {
+	const start_ms = ports.now()
+
+	work()
+
+	return ports.now() - start_ms
+}
+
 // One frame at the moment it was woken for, or now where that has passed, timed as a turn where
 // `--timing` times draws; a thin frame draws its decor at the moment the last was drawn at. Its span is
 // counted for demo mode's stat row. A browser's sleep wakes on the display frame nearest its due, up to
 // half a refresh early (`run-board-web-clock.ts`): drawn at the earlier clock that frame would show the
-// last frame again and leave the change it woke for to one more frame.
+// last frame again and leave the change it woke for to one more frame. Its span is `spent` on the clock
+// itself, never measured from `at_ms`, which an early wake puts ahead of the clock.
 function frame(
 	frame_run: FrameRun,
 	ports: FramePorts,
@@ -128,24 +156,23 @@ function frame(
 ): void {
 	const at_ms = Math.max(ports.now(), clock.due_ms)
 	const decor_ms = clock.is_thin ? (clock.decor_ms ?? at_ms) : at_ms
+	const frame_ms = spent(ports, () => {
+		run_board_timing_frames.drawn(ports, 'turn', () => {
+			const canvas = canvas_of(ports, screen)
 
-	run_board_timing_frames.drawn(ports, 'turn', () => {
-		const canvas = cells_of(size_of(ports))
-		const start_ms = ports.now()
-
-		compose(frame_run.layers, canvas, at_ms, decor_ms)
-		clock.compose_ms = ports.now() - start_ms
-
-		frame_run.before_write?.(at_ms)
-		run_board_timing_frames.framed(clock.compose_ms, write_frame(ports, screen, canvas))
+			clock.compose_ms = spent(ports, () => {
+				compose(frame_run.layers, canvas, at_ms, decor_ms)
+			})
+			frame_run.before_write?.(at_ms)
+			run_board_timing_frames.framed(clock.compose_ms, write_frame(ports, screen, canvas))
+		})
 	})
-	const frame_ms = ports.now() - at_ms
 
 	run_board_timing_frames.spanned(at_ms, frame_ms)
 	run_board_switch_mark.framed(frame_ms, clock.compose_ms)
 	clock.is_thin = frame_ms > THIN_AFTER_MS
 	clock.decor_ms = decor_ms
-	clock.last_ms = at_ms
+	clock.last_ms = planned_from(clock.due_ms, at_ms)
 	frame_run.after_frame?.(at_ms)
 }
 
@@ -156,7 +183,7 @@ function wake_of(frame_run: FrameRun, last_ms: number): number {
 	const { layers, until_ms } = frame_run
 	const next_ms = Math.min(until_ms, ...layers.map((layer) => layer.next_change_ms(last_ms)))
 
-	return Math.min(until_ms, Math.max(next_ms, last_ms + MIN_FRAME_MS))
+	return Math.min(until_ms, paced(next_ms, last_ms))
 }
 
 // Sleeps from `now_ms` until `due_ms`, or until a redraw is asked for (`FrameRun.asked`), handing the
@@ -272,9 +299,9 @@ async function run(frame_run: FrameRun, ports: FramePorts, screen: FrameScreen):
 	})
 }
 
-// The base's cells for `size`, painted once per redraw and size.
+// The base's cells for `size`, painted once per redraw, size and style table.
 function base_cells(screen: FrameScreen, size: TerminalSize): Cells {
-	if (is_sized(screen.base_cells, size)) return screen.base_cells
+	if (is_current(screen.base_cells, size)) return screen.base_cells
 	screen.base_cells = cells_of(size)
 	run_board_cells_ansi.paint(screen.base_cells, screen.base)
 
