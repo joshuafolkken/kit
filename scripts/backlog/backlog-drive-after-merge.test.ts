@@ -72,6 +72,7 @@ function recorded(bodies: ReadonlyArray<string>, codes: ReadonlyArray<number> = 
 			notify: async (line) => {
 				notices.push(line)
 			},
+			update: async () => false,
 		},
 	}
 }

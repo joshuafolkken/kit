@@ -38,7 +38,8 @@ previous merge into the tree, before the update.
 
 `pnpm audit` runs inside `josh latest`, so a `skip` skips that reading too. **What still covers every
 merge is CI**: the `Security Audit` job runs on every pull request and is one of the required checks
-`pnpm josh followup` waits on.
+`pnpm josh followup` waits on. An advisory that reddens a lane's push mid-run → `backlogrun-park.md` →
+"A park the driver decides".
 
 ## The lock file lands with the issue that ran the update
 
