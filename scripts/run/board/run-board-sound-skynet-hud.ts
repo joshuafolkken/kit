@@ -147,8 +147,12 @@ const VISION_UPPER = 0.4
 const VISION_LEVEL = 0.013
 
 // The vision's tone for an event `ms` long, as a cue from `from_ms` (by default the film's lag after
-// the vision's cut) to the event's end, at `level` (by default its level beside the typing tick).
-function vision_cues(ms: number, from_ms = VISION_LAG_MS, level = VISION_LEVEL): Array<Cue> {
+// the vision's cut) to the event's end, at `peak` where a scene has its own level.
+function vision_cues(
+	ms: number,
+	from_ms = VISION_LAG_MS,
+	peak = VISION_LEVEL * (1 + VISION_UPPER),
+): Array<Cue> {
 	const held = Math.max(0, ms - from_ms)
 	const upper = { tone: { hz: 8480, ms: held, wave: 'sine' as const } }
 	const layers = [
@@ -156,7 +160,7 @@ function vision_cues(ms: number, from_ms = VISION_LAG_MS, level = VISION_LEVEL):
 		[at_level(VISION_UPPER, upper)],
 	]
 
-	return [{ at_ms: from_ms, sound: { peak: level * (1 + VISION_UPPER), layers } }]
+	return [{ at_ms: from_ms, sound: { peak, layers } }]
 }
 
 const run_board_sound_skynet_hud = { bed, vision_cues }

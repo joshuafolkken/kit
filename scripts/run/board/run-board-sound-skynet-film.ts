@@ -19,9 +19,38 @@ const HELD_MS = 60_000
 // The bursts' band as read on the clips' average spectra: strongest around 4-6 kHz, falling away
 // below 3 kHz and above, gone past 15 kHz (where the uploads cut anyway). Filled: first-order edges.
 const BURST_BAND: Band = { low_hz: 3000, high_hz: 15_000 }
-// The reboot's bursts are combed (D8kezWRetKA, 7.06 s): notches about 735 Hz apart across
-// 3-7.5 kHz. Filled: a comb of that spacing sets its notches up to a fifth of a step off the read ones.
-const REBOOT_BAND: Band = { ...BURST_BAND, comb_hz: 735 }
+// The reboot's bursts (D8kezWRetKA from 7.00 s, all six read full-band, 4096-point spectra over each
+// burst): a band peaked at ~5 kHz falling away on both sides — 3 kHz ~6 dB, 2 kHz ~12 dB, 1 kHz ~20 dB
+// under it; 8 kHz ~7 dB, 10 kHz ~13 dB, 12 kHz ~22 dB under — a two-pole band-pass at 5.5 kHz, q 2,
+// with first-order edges at 1.5 and 9 kHz, holds it within ~2 dB from 1.5 to 11 kHz (above, a few dB
+// bright). Combed: notches at ~3.2, 3.9, 4.55, 5.4, 6.15, 6.85 and 7.5 kHz, 717 Hz apart. Nothing
+// below 1 kHz starts or ends with a burst: no thump.
+const REBOOT_BAND: Band = {
+	low_hz: 1500,
+	high_hz: 9000,
+	peak: { hz: 5500, q: 2 },
+	comb_hz: 717,
+}
+
+// A stretch of a reboot burst: its length, its level beside the burst's loudest (0: a gap), and its
+// decay's time constant (`HELD_MS`: none).
+type Stretch = readonly [ms: number, level: number, decay_ms: number]
+
+// A reboot burst: its stretches one after another, at `peak`.
+function reboot_burst(stretches: ReadonlyArray<Stretch>, seed: number, peak: number): Sound {
+	const layer = stretches.map(([ms, level, decay_ms], index) =>
+		level === 0 ? rest(ms) : at_level(level, band_hiss(REBOOT_BAND, ms, decay_ms, seed + index)),
+	)
+
+	return { peak, layers: [layer] }
+}
+
+// The first burst, as the picture comes on (7.00 s): on at once, ~105 ms near its top, then ~6 dB
+// down and dying away ~9 dB a 150 ms, gone at ~0.31 s.
+const FIRST_BURST: ReadonlyArray<Stretch> = [
+	[105, 1, 300],
+	[205, 0.5, 120],
+]
 
 // A tone at `level` of its sound's loudest part.
 function toned(level: number, spec: Tone): Segment {
@@ -128,11 +157,14 @@ const TYPED_END: Sound = {
 
 const run_board_sound_skynet_film = {
 	BURST_BAND,
+	FIRST_BURST,
 	HELD_MS,
 	LETTER,
 	LETTER_MS,
 	REBOOT_BAND,
 	TYPED_END,
+	reboot_burst,
 }
 
 export { run_board_sound_skynet_film }
+export type { Stretch }

@@ -122,3 +122,6 @@ OPENING's and ENDING's sounds.
 - Handing a sound over → give the board view command only; give a per-sound play command only when
   the user asks (the user's preference, 2026-12-06).
 - Every sound late → the output device first ([from video](theme-video.md) → "Sound").
+- Asking the user to check or judge a sound or a look → the original's time link (URL with its
+  second) beside each item, every time ([from video](theme-video.md) → "Catalogue"; the user's rule,
+  2026-12-06).

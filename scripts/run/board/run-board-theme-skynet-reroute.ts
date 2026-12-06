@@ -1,6 +1,7 @@
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { Grid, ThemeLayout, ThemePart, ThemeState } from './run-board-theme-host-types'
+import { run_board_theme_skynet_blocks } from './run-board-theme-skynet-blocks'
 import {
 	run_board_theme_skynet_circuit,
 	type Area,
@@ -27,7 +28,10 @@ import {
 
 const { BOLD, bg, fg, put, tear } = run_board_theme_host_grid
 const { CLOCK_GRAIN_MS, TICK_MS } = run_board_theme_host_state
-const { PLACE, WORDS, share_of, skynet_opening } = run_board_theme_skynet_opening
+const { PLACE, WORDS, is_glitch, share_of, skynet_opening } = run_board_theme_skynet_opening
+const { draw_blocks, letter_moments } = run_board_theme_skynet_blocks
+// The side blocks' letters' moments, for the frames between ticks.
+const LETTERS = letter_moments()
 const { at_share, tiny_row, traces } = run_board_theme_skynet_circuit
 const { pads_of, route_of } = run_board_theme_skynet_route
 const { band_of, draw_words } = run_board_theme_skynet_words
@@ -54,6 +58,14 @@ const STYLES = {
 	region: `${fg(TRACE)}${bg(REGION)}`,
 	pad: `${fg(PAD)}${BOLD}${bg(FILL)}`,
 	words: [`${fg(TEXT)}${BOLD}${bg(FILL)}`, `${fg(CURSOR)}${bg(FILL)}`] as const,
+	waiting: fg(CURSOR),
+}
+// The route and the node from ALTERNATE POWER whole (3.40 s), and brighter from 3.483 s: each cell's
+// colour the frames' mean over the part (the route's stroke thins at 3.40, whole again at 3.483; the
+// node's inside and outline pale toward white).
+const LIGHTS = {
+	node: { route: '170;184;184', outline: '247;206;193', region: '230;172;166' },
+	bright: { route: '189;221;230', outline: '244;216;210', region: '228;206;204' },
 }
 
 // What a layout draws from the panel on, worked out once.
@@ -147,6 +159,19 @@ function faded(share: number): string {
 	return `${fg(TRACE)}${bg(mixed.join(';'))}`
 }
 
+// The route's, the outline's and the node's inside styles at `ms`: as drawn until ALTERNATE POWER is
+// whole, then the film's two later looks (`LIGHTS`).
+function lit(ms: number): { route: string; outline: string; region: string } {
+	if (ms < FILM.node) return { route: STYLES.route, outline: STYLES.panel, region: STYLES.region }
+	const light = ms < FILM.bright ? LIGHTS.node : LIGHTS.bright
+
+	return {
+		route: `${fg(light.route)}${BOLD}${bg(FILL)}`,
+		outline: `${fg(light.outline)}${BOLD}${bg(FILL)}`,
+		region: `${fg(TRACE)}${bg(light.region)}`,
+	}
+}
+
 // The route: its node always, its outline white once ALTERNATE POWER is whole, the label and the band
 // as far right as the film's route has run.
 function route(grid: Grid, scene: Scene, ms: number): void {
@@ -154,17 +179,18 @@ function route(grid: Grid, scene: Scene, ms: number): void {
 
 	if (!drawn) return
 	const reach = step_value(FILM.route, ms)
+	const styles = lit(ms)
 
-	marks(grid, drawn.node.region, STYLES.region)
-	marks(grid, drawn.node.outline, ms >= FILM.node ? STYLES.route : STYLES.panel)
+	marks(grid, drawn.node.region, styles.region)
+	marks(grid, drawn.node.outline, styles.outline)
 	if (reach === 0) return
 	const edge = at_share(scene.area, [reach, 0]).x
 
-	marks(grid, drawn.label, STYLES.route)
+	marks(grid, drawn.label, styles.route)
 	marks(
 		grid,
 		drawn.band.filter((mark) => mark.x <= edge),
-		STYLES.route,
+		styles.route,
 	)
 }
 
@@ -217,10 +243,22 @@ function panel_draw(grid: Grid, scene: Scene, ms: number): void {
 	if (is_within(FILM.tears, ms)) torn(grid, scene.panel, ms)
 }
 
+// Before the panel: the square alone where REROUTE's first letter will stand — the same square the
+// panel shows there from 2.10 s, on the board under the vision — lit in the film's stretches.
+function waiting(grid: Grid, scene: Scene, ms: number): void {
+	if (!is_within(FILM.waiting, ms)) return
+	const typing = { word: WORDS.first, letters: 0, is_text_on: false, is_cursor_on: true }
+
+	draw_words(grid, scene, typing, [STYLES.words[0], STYLES.waiting])
+}
+
 function skynet_reroute(layout: ThemeLayout): ThemePart {
-	const earlier = skynet_opening(layout)
-	// The scene, worked out on the panel's first frame.
+	// The scene, worked out on the waiting square's first frame.
 	const made: { scene?: Scene } = {}
+	const earlier = skynet_opening(layout, (grid, tick, state) => {
+		made.scene ??= scene_of(layout)
+		waiting(grid, made.scene, film_ms(tick, state))
+	})
 
 	return {
 		ticks: FILM.cut / TICK_MS,
@@ -228,14 +266,10 @@ function skynet_reroute(layout: ThemeLayout): ThemePart {
 		draw: (grid, tick, state) => {
 			const ms = film_ms(tick, state)
 
-			if (ms < FILM.panel.from) {
-				earlier.draw(grid, tick, state)
-
-				return
-			}
-
 			made.scene ??= scene_of(layout)
-			panel_draw(grid, made.scene, ms)
+			if (ms < FILM.panel.from) earlier.draw(grid, tick, state)
+			else panel_draw(grid, made.scene, ms)
+			if (!is_glitch(tick)) draw_blocks(grid, { panel: made.scene.panel, layout }, ms)
 		},
 		// The panel grows between the film's moments; everything else changes on one of them.
 		moving: (state) => {
@@ -243,7 +277,12 @@ function skynet_reroute(layout: ThemeLayout): ThemePart {
 
 			return ms >= FILM.panel.from && growth(ms) < 1
 		},
-		next_change: (state) => next_moment(film_ms(state.tick, state)) / TICK_MS,
+		next_change: (state) => {
+			const ms = film_ms(state.tick, state)
+			const letter = LETTERS.find((moment) => moment > ms) ?? Infinity
+
+			return Math.min(next_moment(ms), letter) / TICK_MS
+		},
 	}
 }
 

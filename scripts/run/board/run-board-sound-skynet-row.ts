@@ -139,8 +139,9 @@ const TONE_GAP_MS = 100
 const RING_MS = 24 * TICK_MS
 // Each blip's start, from the first: the film's, a little uneven, the last coming early.
 const BLIP_AT_MS: ReadonlyArray<number> = [419, 832, 1257, 1664, 2084, 2457]
-// The vision's tone in this scene: far under the scan's tone, against its level beside the typing.
-const ROW_VISION = TONE_PEAK * 0.056
+// The vision's tone's peak in this scene (its two lines together, `run-board-sound-skynet-hud.ts`):
+// far under the scan's tone, against its level beside the typing.
+const ROW_VISION = TONE_PEAK * 0.056 * 1.4
 
 function row_tone(ms: number): Samples {
 	const first = Math.min(ms, START_TONE_MS)

@@ -10,6 +10,18 @@ type Stretch = readonly [number, number]
 type Step = readonly [number, number]
 
 const FILM = {
+	// The square waiting where REROUTE's first letter will stand blinks from the vision's start to the
+	// panel, read on every 60 fps frame at its place: lit in these stretches only, an irregular blink —
+	// on 2-8 frames, off 2-18 — that shows over the glitch frames too (1.55-1.63 on the smears).
+	waiting: [
+		[467, 583],
+		[633, 667],
+		[750, 833],
+		[1067, 1200],
+		[1233, 1333],
+		[1550, 1633],
+		[1933, 2050],
+	] as ReadonlyArray<Stretch>,
 	// The panel: grows and fades in (2.10, opaque from 2.15), the circuit on it (2.183).
 	panel: { from: 2100, whole: 2150, circuit: 2183 },
 	first: {
@@ -75,6 +87,8 @@ const FILM = {
 		[3350, 0.56],
 	] as ReadonlyArray<Step>,
 	node: 3400,
+	// The route and the node brighten further: the route back to whole and the node's inside near white.
+	bright: 3483,
 	cut: 5500,
 }
 
@@ -96,14 +110,17 @@ function pad_moments(): Array<number> {
 	return Array.from({ length: count }, (_, turn) => [on + turn * every, off + turn * every]).flat()
 }
 
-// Every moment the picture changes on from the panel on, in order.
+// Every moment the picture changes on from the waiting square on, in order.
 const MOMENTS: ReadonlyArray<number> = [
 	...Object.values(FILM.panel),
 	...[FILM.first.letters, FILM.second.letters, FILM.route].flat().map(([from]) => from),
-	...[FILM.first.cursor_off, FILM.second.text_off, FILM.tears].flatMap((list) => list.flat()),
+	...[FILM.waiting, FILM.first.cursor_off, FILM.second.text_off, FILM.tears].flatMap((list) =>
+		list.flat(),
+	),
 	...pad_moments(),
 	FILM.second.at,
 	FILM.node,
+	FILM.bright,
 ].toSorted((left, right) => left - right)
 
 // The first moment after `ms`; Infinity past the last.

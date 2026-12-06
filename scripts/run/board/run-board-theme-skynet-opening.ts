@@ -1,6 +1,6 @@
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import type { Cell, Grid, ThemeLayout, ThemePart } from './run-board-theme-host-types'
+import type { Cell, Grid, ThemeLayout, ThemePart, ThemeState } from './run-board-theme-host-types'
 
 // The TERMINATOR theme's own opening: the machine's reboot (Terminator 2, YouTube D8kezWRetKA from
 // 6.98, read frame by frame on the 1080p section; the film times named below count from the cut at
@@ -262,46 +262,90 @@ function waiting_square(grid: Grid, layout: ThemeLayout, tick: number): void {
 	put(grid, at, '█', CURSOR)
 }
 
+// What draws the square waiting before the panel, on a frame that shows the board.
+type Waiting = (grid: Grid, tick: number, state: ThemeState) => void
+
+// One frame of the reboot: the layout, the frame's tick and state, and the waiting square's drawing.
+interface Reboot {
+	layout: ThemeLayout
+	waiting: Waiting
+	// Whether the square shows over the glitch frames too (the second version's, as the film shows it).
+	is_over_glitches: boolean
+}
+
+// A glitch frame where the tick has one, the waiting square over it where the version shows it there.
+function is_glitched(grid: Grid, reboot: Reboot, at: { tick: number; state: ThemeState }): boolean {
+	const glitch = GLITCHES.get(at.tick)
+
+	if (!glitch) return false
+	glitch(grid, reboot.layout, at.tick)
+	if (reboot.is_over_glitches) reboot.waiting(grid, at.tick, at.state)
+
+	return true
+}
+
 // After the static: a glitch frame, or the board with the square, then the panel and the words.
-function vision(grid: Grid, layout: ThemeLayout, tick: number): void {
-	const glitch = GLITCHES.get(tick)
+function vision(grid: Grid, reboot: Reboot, at: { tick: number; state: ThemeState }): void {
+	const { tick } = at
 
-	if (glitch) {
-		glitch(grid, layout, tick)
-
-		return
-	}
+	if (is_glitched(grid, reboot, at)) return
 
 	if (tick < BOOT.panel) {
-		waiting_square(grid, layout, tick)
+		reboot.waiting(grid, tick, at.state)
 
 		return
 	}
 
-	panel(grid, layout, tick)
-	if (tick >= BOOT.first) words(grid, layout, tick)
+	panel(grid, reboot.layout, tick)
+	if (tick >= BOOT.first) words(grid, reboot.layout, tick)
 }
 
-function reboot_draw(grid: Grid, layout: ThemeLayout, tick: number): void {
-	if (tick < GLITCH_AT.rainbow) {
-		static_frame(grid, layout, tick)
+function reboot_draw(grid: Grid, reboot: Reboot, at: { tick: number; state: ThemeState }): void {
+	if (at.tick < GLITCH_AT.rainbow) {
+		static_frame(grid, reboot.layout, at.tick)
 
 		return
 	}
 
-	vision(grid, layout, tick)
+	vision(grid, reboot, at)
 }
 
-function skynet_opening(layout: ThemeLayout): ThemePart {
+// The first reboot whole; `waiting` draws the square before the panel in place of this version's
+// own and over the glitch frames as well (the second version waits where its large letters start).
+function skynet_opening(layout: ThemeLayout, waiting?: Waiting): ThemePart {
+	const reboot: Reboot = {
+		layout,
+		is_over_glitches: waiting !== undefined,
+		waiting:
+			waiting ??
+			((grid, tick) => {
+				waiting_square(grid, layout, tick)
+			}),
+	}
+
 	return {
 		ticks: BOOT.cut,
 		note: 'the machine reboots: static, the red vision at once through glitches, an orange panel, REROUTE · ALTERNATE POWER',
-		draw: (grid, tick) => {
-			reboot_draw(grid, layout, tick)
+		draw: (grid, tick, state) => {
+			reboot_draw(grid, reboot, { tick, state })
 		},
 	}
 }
 
-const run_board_theme_skynet_opening = { BOOT, GLITCH_AT, PLACE, WORDS, share_of, skynet_opening }
+// Whether the reboot draws a glitch frame, the static's included, on `tick`.
+function is_glitch(tick: number): boolean {
+	return tick <= GLITCH_AT.rainbow || GLITCHES.has(tick)
+}
+
+const run_board_theme_skynet_opening = {
+	BOOT,
+	GLITCH_AT,
+	PLACE,
+	WORDS,
+	is_glitch,
+	share_of,
+	skynet_opening,
+}
 
 export { run_board_theme_skynet_opening }
+export type { Waiting }
