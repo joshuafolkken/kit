@@ -5,7 +5,6 @@ import { run_board_sound_skynet_hud } from './run-board-sound-skynet-hud'
 import { run_board_sound_trace, type Knot, type Partial } from './run-board-sound-trace'
 import type { Segment, Sound } from './run-board-sound-voice'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import { run_board_theme_skynet_blocks } from './run-board-theme-skynet-blocks'
 
 // OPENING — T2's reboot, the vision switching on, the whole sequence from the cut (video D8kezWRetKA
 // from 7.00 s, measured full-band; https://youtu.be/D8kezWRetKA?t=7), each sound at the film's own
@@ -19,8 +18,7 @@ import { run_board_theme_skynet_blocks } from './run-board-theme-skynet-blocks'
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
 const { TICK_MS } = run_board_theme_host_state
-const { FIRST_BURST, HELD_MS, LETTER, reboot_burst } = run_board_sound_skynet_film
-const { letter_moments } = run_board_theme_skynet_blocks
+const { FIRST_BURST, HELD_MS, reboot_burst } = run_board_sound_skynet_film
 const { vision_cues } = run_board_sound_skynet_hud
 const { family } = run_board_sound_trace
 const { tone } = run_board_sound_shape
@@ -206,20 +204,11 @@ function beeps(): Array<Cue> {
 const VISION_ON_MS = 300
 const VISION_PEAK = 0.0005
 
-// The side blocks' typing (`run-board-theme-skynet-blocks.ts`), the user's direction: the reboot
-// scene plays no tick, so each letter takes the film HUD's own tick from another scene (`LETTER`, T2's
-// bar scene, XPtVZ69lomk 68.8 s; theme-sound.md → "Where a film sound plays", B), at its level there
-// beside the vision's tone — the tone ~12 dB under the tick (`run-board-sound-skynet-hud.ts`) — over
-// this scene's vision tone.
-const TICK: Sound = { peak: VISION_PEAK * 2.8, layers: LETTER.layers }
-
-function block_ticks(): Array<Cue> {
-	return letter_moments().map((at_ms) => ({ at_ms, sound: TICK }))
-}
+// The side blocks (`run-board-theme-skynet-blocks.ts`) type silently: the reboot scene plays no tick
+// while they type, and the user kept it so (2026-12-06).
 
 // The opening's sound, the same for both versions of the reboot: they share the film's timeline.
 const OPENING_CUES: ReadonlyArray<Cue> = [
-	...block_ticks(),
 	...bursts(),
 	...vision_cues(CUT_MS, VISION_ON_MS, VISION_PEAK),
 	{ at_ms: CHIRP_AT_MS, sound: CHIRPS },
