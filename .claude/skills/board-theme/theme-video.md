@@ -79,11 +79,25 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - Cut a clip per effect by time with `ffmpeg`.
 - Measuring an action's sound → full-band, never the strongest partial alone: every component
   carrying loudness, partial families, envelopes, the sounds before and after; cross-check a second
-  upload (a PAL copy runs ~4% fast); prove closeness by running the same analysis on the render and
-  the clip (the user's rule, 2026-12-06).
-- A sound with a noise part → measure it against the pitched part: onset offset, band, level ratio;
-  a noise part lost or too quiet makes it another sound. A gated or fluttering tone → measure by
-  band RMS, not by its peak bin (the user's rule, 2026-12-06).
+  upload (a PAL copy runs ~4% fast) (the user's rule, 2026-12-06).
+- Proving closeness → in time, never by a whole-clip band average: onset list, frequency tracks,
+  per-100 ms band envelopes, the same analysis on the clip beside the render (the user's rule,
+  2026-12-06; 2026-12-07).
+- A sound has a pitched part and a noise part → measure them apart: sinusoidal tracks (fundamental,
+  harmonics, glides, beeps) frame by frame, then the residual noise (band, envelope, onset offset).
+  Build the pitched part first and check it alone against the clip's tracks; add the noise at the
+  measured pitched-to-noise level ratio per stage, never above it. A noise part lost makes it another
+  sound; a render whose tonal share is well under the clip's is not done (the user's rule,
+  2026-12-06; 2026-12-07).
+- The ear hears a tone over its noise far more than raw power says → follow glides when splitting,
+  weigh by loudness, keep the noise a low texture; never add noise to meet a band average (the
+  user's rule, 2026-12-07).
+- A gated or fluttering tone → measure by band RMS, not by its peak bin (the user's rule, 2026-12-06).
+- The user reports a sound by ear as missing or as noise → drop the earlier analysis labels and
+  measure the stretch again from a wider window; an event classified as speech or noise may be the
+  effect; cross-check a clean (dialogue-free) copy and take its balance (the user's rule, 2026-12-07).
+- A scene's sequence longer than the board's event → lengthen the event's own times; never keep only
+  the sequence's tail without saying so (the user's rule, 2026-12-07).
 - Write the values as the theme's computed sounds ([sound](theme-sound.md)).
 - Handing a measured sound over → give the clip's time link on the video; a play command only when
   the user asks (the user's preference, 2026-12-06). You cannot hear: the user listens and corrects.
