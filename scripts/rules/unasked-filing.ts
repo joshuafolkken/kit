@@ -168,10 +168,13 @@ function is_confirmed(prompt: string, tail: string): boolean {
 
 // The person's last prompt asks for filing, or says yes to a proposed Issue — the stand-down that lets
 // an instructed filing through. A prompt a large read pushed off the tail is read further back
-// (`last_prompt.prompt_reach`).
+// (`last_prompt.prompt_reach`). In a transcript longer than that reach a prompt not found is unknown,
+// and the filing passes as `unordered-stop` passes — a long run's lawful filing is not stopped for a
+// prompt out of sight; in one the read covers whole, no prompt of the person's is no ask.
 function is_asked(tail: string, _call: GuardedCall, run: GuardRun): boolean {
 	const text = last_prompt.prompt_reach(tail, run.transcript)
-	const prompt = last_prompt.person_prompt(text) ?? ''
+	const prompt = last_prompt.person_prompt(text)
+	if (prompt === undefined) return last_prompt.is_beyond_reach(run.transcript)
 
 	return is_instructed(prompt) || is_confirmed(prompt, text)
 }

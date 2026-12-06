@@ -28,6 +28,8 @@ const WORK_DIRECTORY = make_directory('unasked-filing-')
 const INTERACTIVE = hook_context_fixture.of(WORK_DIRECTORY, {})
 
 const OWNER_PID = 4242
+// The prompt reach in `last-prompt.ts`: a transcript longer than this is not read whole.
+const PROMPT_REACH_BYTES = 4_194_304
 const { TAIL_BYTES, read_tail } = transcript_tail
 const TIMESTAMP = '2026-11-11T00:00:00.000Z'
 
@@ -332,8 +334,22 @@ describe('unasked_filing.ROW.already_satisfied — a prompt off the tail', () =>
 		expect(is_asked_after_read([reply_line(PROPOSAL_REPLY), yes])).toBe(true)
 	})
 
-	it('holds when no prompt of the person’s is in the transcript', () => {
+	it('holds when no prompt of the person’s is in a transcript the read covers whole', () => {
 		expect(is_asked_after_read([NOTICE, reply_line(OTHER_REPLY)])).toBe(false)
+	})
+
+	// #9445: in a transcript longer than the reach a prompt not found is unknown, and a long run's lawful
+	// filing passes, as the `unordered-stop` row passes a stop.
+	it('stands down when the transcript is longer than the reach and shows no prompt', () => {
+		const filler = reply_line('x'.repeat(PROMPT_REACH_BYTES))
+
+		expect(is_asked_after_read([NOTICE, filler])).toBe(true)
+	})
+
+	it('holds on a prompt within the reach that asks no filing', () => {
+		const question = origin_line('原因を調べて', 'human')
+
+		expect(is_asked_after_read([question])).toBe(false)
 	})
 })
 
