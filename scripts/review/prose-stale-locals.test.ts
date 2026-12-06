@@ -9,6 +9,8 @@ describe('prose_stale_locals.local_names', () => {
 			['frame', 'styles'],
 		],
 		['an optional parameter', 'function put(styles?: number): void {}', ['styles']],
+		['an arrow parameter', 'const f = (hit: Hit, index: number): void => {}', ['hit', 'index']],
+		['a destructured parameter', 'function put({ a, b }: Pair): void {}', ['a', 'b']],
 		[
 			'an indented local',
 			'function f(): void {\n\tconst inner = 1\n\tlet other = 2\n}',

@@ -2,24 +2,32 @@
 // `const` / `let` (joshuafolkken/kit#9442): a comment naming one in backticks names that declaration, not a
 // renamed top-level word of the same spelling. `review-readers-scan.ts`'s `declarations` reads top level only.
 
-const PARAMETER_LIST = /\bfunction\*?\s+\w+\s*(?:<[^>]*>)?\((?<text>[^)]*)\)/gu
-const PARAMETER_NAME = /(?:^|[,{]\s*)(?:readonly\s+)?(?<text>[A-Za-z_$][\w$]*)\??\s*[:=,}]/gu
+const FUNCTION_PARAMETERS = /\bfunction\*?\s+\w+\s*(?:<[^>]*>)?\((?<text>[^)]*)\)/gu
+const ARROW_PARAMETERS = /\((?<text>[^()]*)\)\s*(?::[^=;]+)?=>/gu
+const PARAMETER_START = /^[\s{]*(?:readonly\s+)?(?<text>[A-Za-z_$][\w$]*)/u
 const LOCAL = /^[\t ]+(?:const|let)\s+(?<text>[A-Za-z_$][\w$]*)/gmu
+const SEPARATOR = ','
 
 function is_text(value: string | undefined): value is string {
 	return value !== undefined
 }
 
-function groups_of(source: string, pattern: RegExp): Array<string> {
+function texts_of(source: string, pattern: RegExp): Array<string> {
 	return [...source.matchAll(pattern)].map((match) => match.groups?.['text']).filter(is_text)
 }
 
-function local_names(source: string): Array<string> {
-	const parameters = groups_of(source, PARAMETER_LIST).flatMap((text) =>
-		groups_of(text, PARAMETER_NAME),
-	)
+// Each comma-separated piece of a parameter list starts with its name (a destructured entry too).
+function names_of(list: string): Array<string> {
+	return list
+		.split(SEPARATOR)
+		.map((piece) => PARAMETER_START.exec(piece)?.groups?.['text'])
+		.filter(is_text)
+}
 
-	return [...parameters, ...groups_of(source, LOCAL)]
+function local_names(source: string): Array<string> {
+	const lists = [...texts_of(source, FUNCTION_PARAMETERS), ...texts_of(source, ARROW_PARAMETERS)]
+
+	return [...lists.flatMap((list) => names_of(list)), ...texts_of(source, LOCAL)]
 }
 
 const prose_stale_locals = { local_names }
