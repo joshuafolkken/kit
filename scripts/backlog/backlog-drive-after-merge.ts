@@ -6,6 +6,8 @@ import { session_language } from '#scripts/josh/session-language'
 import { telegram_notify } from '#scripts/notify/telegram-notify'
 import type { MergeResult } from '#scripts/run/merge/run-merge-cli'
 import { run_park_body } from '#scripts/run/park/run-park-body'
+import { backlog_drive_latest } from './backlog-drive-latest'
+import { backlog_drive_launch } from './backlog-drive-launch'
 import { backlog_drive_named } from './backlog-drive-named'
 import { backlog_drive_retry } from './backlog-drive-retry'
 
@@ -24,6 +26,7 @@ import { backlog_drive_retry } from './backlog-drive-retry'
 const DECISION_HEADING = '## Decision (backlog:drive)'
 const DECISION_PREFIX = 'Auto-decided: '
 const SUCCESS_EXIT_CODE = 0
+const LATEST_STASH = backlog_drive_launch.LATEST_STASH_MESSAGE
 
 interface DecisionWords {
 	recommended: (pick: string) => string
@@ -31,6 +34,7 @@ interface DecisionWords {
 	no_other: string
 	other: (options: string) => string
 	reason: string
+	latest: string
 }
 
 function english_recommended(pick: string): string {
@@ -64,6 +68,7 @@ const EN: DecisionWords = {
 	other: english_other,
 	reason:
 		' because the park had no recommendation and it is the first reversible option with the smallest change (not tier C, no permission, no size approval).',
+	latest: `Taking the recommended josh latest: updated in the primary checkout with the protected pins kept, stashed as "${LATEST_STASH}" for the relaunch.`,
 }
 
 const JA: DecisionWords = {
@@ -73,6 +78,7 @@ const JA: DecisionWords = {
 	other: japanese_other,
 	reason:
 		'。推奨案が無く、戻せる案（tier C でなく、許可もサイズ承認も要らない）のうち変更が最も小さい最初の案だから。',
+	latest: `推奨の josh latest を実行した。メインのチェックアウトで更新し、保護された pin は変わらず、再開に渡す stash「${LATEST_STASH}」に入れた。`,
 }
 
 function words(): DecisionWords {
@@ -83,6 +89,7 @@ interface ParkPorts {
 	bodies: (issue: string) => Promise<ReadonlyArray<string>>
 	run: (argv: ReadonlyArray<string>) => Promise<number>
 	notify: (line: string) => Promise<unknown>
+	update: () => Promise<boolean>
 }
 
 interface Decision {
@@ -110,7 +117,12 @@ async function notify_decided(line: string): Promise<boolean> {
 	})
 }
 
-const PORTS: ParkPorts = { bodies: trusted_bodies, run: run_josh, notify: notify_decided }
+const PORTS: ParkPorts = {
+	bodies: trusted_bodies,
+	run: run_josh,
+	notify: notify_decided,
+	update: async () => await backlog_drive_latest.update(),
+}
 
 function recommended(pick: number): Decision {
 	return { text: words().recommended(String(pick)) }
@@ -130,11 +142,27 @@ function defaulted(issue: string, park: string): Decision | undefined {
 	}
 }
 
-function decision_of(issue: string, bodies: ReadonlyArray<string>): Decision | undefined {
+// The latest park, unless this driver already decided one on the Issue.
+function undecided_park(bodies: ReadonlyArray<string>): string | undefined {
 	if (bodies.some((body) => body.startsWith(DECISION_HEADING))) return undefined
-	const park = bodies.findLast((body) => run_park_body.is_park(body))
+
+	return bodies.findLast((body) => run_park_body.is_park(body))
+}
+
+// A recommended `josh latest` (joshuafolkken/kit#9441) is decided only once the update is stashed.
+async function latest_decision(ports: ParkPorts): Promise<Decision | undefined> {
+	return (await ports.update()) ? { text: words().latest } : undefined
+}
+
+async function decision_of(
+	issue: string,
+	bodies: ReadonlyArray<string>,
+	ports: ParkPorts,
+): Promise<Decision | undefined> {
+	const park = undecided_park(bodies)
 
 	if (park === undefined) return undefined
+	if (backlog_drive_latest.is_latest_pick(park)) return await latest_decision(ports)
 	const pick = run_park_body.auto_pick(park)
 
 	return pick === undefined ? defaulted(issue, park) : recommended(pick)
@@ -153,7 +181,7 @@ async function is_recorded(issue: string, text: string, ports: ParkPorts): Promi
 
 // A default pick only is announced, after the fact: the child's own recommendation needs no notice.
 async function resolve(issue: string, ports: ParkPorts = PORTS): Promise<boolean> {
-	const decision = decision_of(issue, await ports.bodies(issue))
+	const decision = await decision_of(issue, await ports.bodies(issue), ports)
 
 	if (decision === undefined || !(await is_recorded(issue, decision.text, ports))) return false
 	if (decision.notice !== undefined) await ports.notify(decision.notice)

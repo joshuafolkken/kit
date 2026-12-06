@@ -111,6 +111,10 @@ reversible option needing none and no size approval → `backlog:drive` decides 
 and notifies afterwards (`backlog-drive-after-merge.ts`, `run_park_body.default_pick`). A person
 overrides it with a later decision comment (`issue-comments.md`).
 
+A park recommending `親（josh latest）` (an advisory reddened a lane's push mid-run) → the driver updates,
+stashes and relaunches it; a moved pin, a failed update or a second park stays a person's
+(`scripts/backlog/backlog-drive-latest.ts`).
+
 ### A park left for a person
 
 `推奨なし` with no option the driver may take, a second park after its decision, a trust or security
