@@ -1,4 +1,5 @@
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { ThemeColors } from './run-board-theme-host-types'
 
 // The WARGAMES theme's tables (joshuafolkken/kit#8917), ported from the confirmed theme demo
@@ -164,6 +165,9 @@ const CLOSING: ReadonlyArray<string> = [
 	'NOT TO PLAY.',
 ]
 const INTRO = 'SHALL WE PLAY A GAME?'
+// The teletype's letters, the opening's line and the last words, at the board's pace; the opening's
+// sound counts the line at the same pace (`run-board-theme-defs.ts` → `TELETYPE`).
+const TELETYPE_LETTER_MS = run_board_theme_host_state.LETTER_MS
 const LAST_WORDS = 'HOW ABOUT A NICE GAME OF CHESS?'
 
 const run_board_theme_wopr_data = {
@@ -183,6 +187,7 @@ const run_board_theme_wopr_data = {
 	NAMED,
 	ORDER,
 	RED,
+	TELETYPE_LETTER_MS,
 	SHADES,
 	SPARK,
 	STRIP_RANK,

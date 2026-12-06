@@ -1,3 +1,4 @@
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { EventKey, ThemeColors } from './run-board-theme-host-types'
 
 // The BTTF theme's tables (joshuafolkken/kit#8917), the Back to the Future time circuits, ported from
@@ -122,11 +123,16 @@ function numbers_of(line: string): Array<number> {
 	return line.split(' ').map(Number)
 }
 
+// The keypad line's letters, at the board's pace; the opening's sound counts them at the same pace
+// (`run-board-theme-defs.ts` → `flux`).
+const KEYPAD_LETTER_MS = run_board_theme_host_state.LETTER_MS
+
 const run_board_theme_flux_data = {
 	AMBER_ROWS,
 	ARC,
 	BANDS,
 	BAR_DARK,
+	KEYPAD_LETTER_MS,
 	BLACK,
 	BODY,
 	CIRCUITS,

@@ -1,6 +1,6 @@
 import { run_board_theme_draw, type ThemeDraw } from './run-board-theme-draw'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
-import type { Point } from './run-board-theme-host-types'
+import type { Point, ThemeLayout, ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_rk800_analysis, type Reading } from './run-board-theme-rk800-analysis'
 import { run_board_theme_rk800_clues, type Card } from './run-board-theme-rk800-clues'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
@@ -37,12 +37,13 @@ const { ANALYSIS, PANEL, RGB, STAMP } = run_board_theme_rk800_data
 const { COLLECTING, FINISH, PROCESSING, bar, finished_head, readout, reticle, running_head } =
 	run_board_theme_rk800_analysis.parts
 const { finish_prompt, tally_line } = run_board_theme_rk800_analysis.parts
+const { is_marker_sliding } = run_board_theme_rk800_analysis
 const { duo, on, ring, stage_of } = run_board_theme_rk800_parts
 const { CLUE_LAND: LAND, MOMENTS } = run_board_theme_rk800_clues
 const { HINTS, hint } = run_board_theme_rk800_guide
 const { padlock } = run_board_theme_rk800_lock
 const { is_standing, objective } = run_board_theme_rk800_objective
-const { read_age } = run_board_theme_rk800_scrub
+const { reached_of, read_age } = run_board_theme_rk800_scrub
 const { VIEW_STAY } = run_board_theme_rk800_mode
 
 // Where the cards stand: the first two on the row under the head, the third under the readout;
@@ -77,13 +78,30 @@ function card_spot(stage: Stage, index: number): Point {
 	return { x, y: index < PAIR ? CARD_ROWS.top : CARD_ROWS.low }
 }
 
+// The letters of a card shown `age` ticks after its reading: two a tick, one at a time.
+function card_letters(age: number): number {
+	return Math.max(0, Math.ceil(age * STAMP.pace))
+}
+
+// Whether a clue's card types through the tick of `state`: read, and not yet whole. A heading the
+// panel cuts short counts whole, so this may hold a few ticks past its last letter.
+function is_card_typing(state: ThemeState, layout: ThemeLayout): boolean {
+	const reached = reached_of(state, layout)
+
+	return reached.cards.some((card, index) => {
+		const age = read_age(reached, index)
+
+		return age >= 0 && card_letters(age) < card.title.length + card.line.length
+	})
+}
+
 // As much of clue `index`'s heading and line as has typed, two letters a tick from its reading,
-// the heading cut to `room` letters; none for a clue the row does not give.
+// one at a time, the heading cut to `room` letters; none for a clue the row does not give.
 function card_words(view: View, index: number, room: number): [string, string] | undefined {
 	const card = view.cards[index]
 
 	if (card === undefined) return undefined
-	const shown = Math.max(0, Math.ceil(read_age(view.scrub, index) * STAMP.pace))
+	const shown = card_letters(read_age(view.scrub, index) + view.scrub.lapse)
 	const title = card.title.slice(0, Math.min(shown, room))
 
 	return [title, card.line.slice(0, Math.max(0, shown - title.length))]
@@ -174,19 +192,26 @@ function analysing(view: View): void {
 
 // The ticks since the RECONSTRUCT prompt began to type: from the last clue's reading, once its
 // count has faded; endless for a row that gives no clue, whose prompt stands whole.
-function prompt_since(view: View): number {
-	const last = view.cards.length - 1
+function prompt_since(
+	reached: Pick<Scrub, 'cards' | 'times' | 'is_done' | 'share' | 'span'>,
+): number {
+	const last = reached.cards.length - 1
 
-	return last < 0 ? Infinity : Math.floor(read_age(view.scrub, last) - FINISH.fade)
+	return last < 0 ? Infinity : Math.floor(read_age(reached, last) - FINISH.fade)
+}
+
+// Whether the RECONSTRUCT prompt's marker slides in through the tick of `state`.
+function is_prompt_sliding(state: ThemeState, layout: ThemeLayout): boolean {
+	return is_marker_sliding(prompt_since(reached_of(state, layout)))
 }
 
 // Every clue read: the readout processed, the bar blue, then the RECONSTRUCT prompt typing.
 function prompting(view: View): void {
 	const { stage, draw } = view
-	const since = prompt_since(view)
+	const since = prompt_since(view.scrub)
 
 	if (since < 0) running_head(stage, true, draw.tick)
-	else finished_head(stage, since, draw.tick)
+	else finished_head(stage, since, { tick: draw.tick, gone: view.scrub.lapse })
 	reticle(stage.pane, { x: ANALYSIS.reticle_x, y: stage.body + 1 }, 1, draw.tick)
 	readout(stage, { share: 1, is_done: true, accent: RGB.blue }, PROCESSING)
 	cards(view)
@@ -221,7 +246,7 @@ function replaying(view: View): void {
 	const { stage, scrub, draw } = view
 	const is_open = !scrub.is_done
 
-	finish_prompt(stage, prompt_since(view))
+	finish_prompt(stage, prompt_since(scrub), scrub.lapse)
 	ring(
 		stage.pane,
 		{ x: stage.right - 1, y: 0 },
@@ -257,6 +282,12 @@ function panel(draw: ThemeDraw, scrub: Scrub): void {
 	else investigation({ stage, scrub, cards: scrub.cards, draw })
 }
 
-const run_board_theme_rk800_recon = { clue_share, is_replaying, panel }
+const run_board_theme_rk800_recon = {
+	clue_share,
+	is_card_typing,
+	is_prompt_sliding,
+	is_replaying,
+	panel,
+}
 
 export { run_board_theme_rk800_recon }

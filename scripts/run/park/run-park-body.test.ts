@@ -161,6 +161,21 @@ describe('run_park_body filing options', () => {
 	})
 })
 
+// joshuafolkken/kit#9441: a lane cannot update dependencies, so `josh latest` is the parent's action.
+describe('run_park_body josh latest options', () => {
+	const PARENT_LATEST = '親（josh latest）'
+
+	it('takes josh latest as the parent action and refuses it as the child own (ac-b273c33e)', () => {
+		const parent = single_option('B', PARENT_LATEST)
+
+		expect(run_park_body.problem_of(parent)).toBeUndefined()
+		expect(run_park_body.parent_pick_permission(parent)).toBe(PARENT_LATEST)
+		expect(run_park_body.problem_of(single_option('B', 'なし（josh latest）'))).toContain(
+			'option 1 names josh latest, which a child cannot run',
+		)
+	})
+})
+
 // joshuafolkken/kit#6738: a park whose recommendation needs no person is the parent's to take.
 describe('run_park_body.auto_pick', () => {
 	it('picks the recommendation for tier A needing no permission', () => {

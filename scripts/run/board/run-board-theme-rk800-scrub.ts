@@ -1,6 +1,6 @@
 import { run_board_theme_draw, type Pane, type ThemeDraw } from './run-board-theme-draw'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import type { Channel } from './run-board-theme-host-types'
+import type { Channel, ThemeLayout, ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_rk800_clues, type Card } from './run-board-theme-rk800-clues'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
@@ -33,11 +33,13 @@ const { MOMENTS, STRETCHES, clue_times, fields_of, lead_ticks } = run_board_them
 // The scrub at a tick: the area's pane, the track's width and the head's cell on it; how far the
 // lane's typing has played (`share`, 0 to 1) over how many ticks (`span`); the lane's clues, the
 // shares each is read at and how many are; how many of the reconstruction's two clues are confirmed
-// and the ticks since the latest was.
+// and the ticks since the latest was; the share of the lane's own tick gone by at the moment drawn
+// (`lapse`), which the head and the bands of light move on.
 interface Scrub {
 	pane: Pane
 	width: number
 	head: number
+	lapse: number
 	is_rewinding: boolean
 	is_done: boolean
 	share: number
@@ -63,13 +65,24 @@ const LABEL = { events: 'EVENTS ANALYZED', exit: '○ Exit', over: '▾' }
 // The stops of the head: the middle of each stretch.
 const STOPS = STRETCHES.map(({ from, until }) => (from + until) / PAIR)
 
-// How far the lane's typing has played: from its first ticks' end to its last letter.
-function play_share(row: Channel): number {
+// How far the lane's typing has played: from its first ticks' end to its last letter; `between` letters
+// past the typed ones, the share of the tick gone by (the row types a letter a tick).
+function play_share(row: Channel, between = 0): number {
 	if (!row.is_typing) return 1
 
 	const lead = lead_ticks(row.total)
 
-	return share_of(row.length, lead, Math.max(1, row.total - lead))
+	return share_of(row.length + between, lead, Math.max(1, row.total - lead))
+}
+
+// Whether the head moves through the tick of `state`: the typing has passed its lead, and the head
+// plays forward or rewinds.
+function is_head_moving(state: ThemeState): boolean {
+	const { row } = state
+	const share = play_share(row)
+	const is_running = share < MOMENTS.analysed || (share >= MOMENTS.first && share < MOMENTS.back)
+
+	return row.is_typing && row.length >= lead_ticks(row.total) && is_running
 }
 
 // Where on the track the head stands once the typing has played `share`: forward to the first
@@ -99,7 +112,10 @@ function found_of(share: number, times: ReadonlyArray<number>): number {
 }
 
 // The ticks since clue `index` was read: under 0 while it is unread, endless once the lane has typed.
-function read_age(scrub: Scrub, index: number): number {
+function read_age(
+	scrub: Pick<Scrub, 'times' | 'is_done' | 'share' | 'span'>,
+	index: number,
+): number {
 	const at = scrub.times[index] ?? 1
 
 	return scrub.is_done ? Infinity : (scrub.share - at) * scrub.span
@@ -130,12 +146,15 @@ function event_rgb(scrub: Pick<Scrub, 'confirmed' | 'since'>, event: number): st
 }
 
 // The row's own words: the event's text, the layout's where a state carries none.
-function row_words(draw: ThemeDraw): string {
-	return draw.s.row.text === '' ? draw.api.layout.row_text : draw.s.row.text
+function row_words(state: ThemeState, layout: ThemeLayout): string {
+	return state.row.text === '' ? layout.row_text : state.row.text
 }
 
 // What the lane's typing has reached: its clues read and the reconstruction's confirmed.
-type Reached = Pick<Scrub, 'share' | 'span' | 'cards' | 'times' | 'found' | 'confirmed' | 'since'>
+type Reached = Pick<
+	Scrub,
+	'share' | 'span' | 'cards' | 'times' | 'found' | 'confirmed' | 'since' | 'is_done'
+>
 
 // How far the lane's typing `row` has played, and the reconstruction's clues it has confirmed.
 function played_of(row: Channel): Pick<Scrub, 'share' | 'span' | 'confirmed' | 'since'> {
@@ -146,25 +165,29 @@ function played_of(row: Channel): Pick<Scrub, 'share' | 'span' | 'confirmed' | '
 	return { share, span, confirmed, since }
 }
 
-function reached_of(draw: ThemeDraw): Reached {
-	const played = played_of(draw.s.row)
-	const cards = fields_of(row_words(draw))
+// What the lane's typing has reached at `state` on the board laid out as `layout`.
+function reached_of(state: ThemeState, layout: ThemeLayout): Reached {
+	const played = played_of(state.row)
+	const cards = fields_of(row_words(state, layout))
 	const times = clue_times(cards.length)
+	const found = found_of(played.share, times)
 
-	return { ...played, cards, times, found: found_of(played.share, times) }
+	return { ...played, cards, times, found, is_done: !state.row.is_typing }
 }
 
+// The scrub at the tick, its head where it stands at the moment drawn: it moves on every frame.
 function scrub_of(draw: ThemeDraw): Scrub {
 	const { row } = draw.s
 	const pane = data_pane(draw)
 	const taken = TIMELINE.track_x + TIMELINE.box_w + TIMELINE.tail + PAIR
 	const width = Math.max(TIMELINE.min, pane.box.w - taken)
-	const reached = reached_of(draw)
+	const reached = reached_of(draw.s, draw.api.layout)
 	const { share } = reached
 	const is_rewinding = row.is_typing && share >= MOMENTS.first && share < MOMENTS.back
-	const head = head_cell(share, width)
+	const moment = row.lapse
+	const head = head_cell(play_share(row, moment), width)
 
-	return { ...reached, pane, width, head, is_rewinding, is_done: !row.is_typing }
+	return { ...reached, pane, width, head, lapse: moment, is_rewinding }
 }
 
 // The stretch cell `index` of the track lies on: 0 the first, 1 the second, -1 none.
@@ -264,11 +287,14 @@ function timeline(scrub: Scrub): void {
 const run_board_theme_rk800_scrub = {
 	EVENTS,
 	event_rgb,
+	head_cell,
 	head_ms,
 	head_share,
 	is_confirming,
+	is_head_moving,
 	play_share,
 	played_of,
+	reached_of,
 	read_age,
 	scrub_of,
 	stop_cell,

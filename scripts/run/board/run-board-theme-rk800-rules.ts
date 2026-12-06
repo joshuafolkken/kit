@@ -1,6 +1,6 @@
 import { run_board_theme_draw, type ThemeDraw } from './run-board-theme-draw'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
-import type { Cell, Grid } from './run-board-theme-host-types'
+import type { Cell, Channel, Grid } from './run-board-theme-host-types'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 
@@ -10,7 +10,7 @@ import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 // recolor of the rules' own cells only; the headings on them are left alone.
 
 const { is_rule, restyle } = run_board_theme_host_grid
-const { BLANK, typed_share } = run_board_theme_draw
+const { BLANK, clamped } = run_board_theme_draw
 const { RGB, RULES, RULE_ROW } = run_board_theme_rk800_data
 const { bold, ink, mix } = run_board_theme_rk800_parts
 
@@ -27,11 +27,18 @@ function rule_rows(draw: ThemeDraw): Array<number> {
 	return [...draw.grid.keys()].filter((y) => is_rule_row(draw.grid, y))
 }
 
-// Once the line has typed: blue with a light running out to the edge, then easing to the rule's color.
-function done_ink(cooled: number, edge: number): BarInk | undefined {
-	const head = (cooled / RULES.run) * edge
+// Whether the rules move through the tick, `cooled` ticks after the line typed: the light runs out
+// along them, then they ease back to their own color.
+function is_running(cooled: number): boolean {
+	return cooled >= 0 && cooled < RULES.run + RULES.ease
+}
+
+// Once the line has typed: blue with a light running out to the edge, then easing to the rule's
+// color — both on through the tick, `gone` of it by.
+function done_ink(cooled: number, edge: number, gone: number): BarInk | undefined {
+	const head = ((cooled + gone) / RULES.run) * edge
 	const [light, blue] = [bold(mix(RGB.blue, RGB.white, RULES.glow)), bold(RGB.blue)]
-	const eased = ink(mix(RGB.blue, RGB.steel, (cooled - RULES.run) / RULES.ease))
+	const eased = ink(mix(RGB.blue, RGB.steel, (cooled + gone - RULES.run) / RULES.ease))
 
 	if (cooled >= RULES.run + RULES.ease) return undefined
 	if (cooled >= RULES.run) return () => eased
@@ -39,13 +46,20 @@ function done_ink(cooled: number, edge: number): BarInk | undefined {
 	return (x) => (x <= head && x > head - RULES.glint ? light : blue)
 }
 
+// The bright red's share of the bar while the line types, on through the tick, `gone` of it by: the
+// line types a letter a tick, the board's pace.
+function lit_share(progress: Channel, gone: number): number {
+	return progress.total > 0 ? clamped((progress.length + gone) / progress.total) : 1
+}
+
 function bar_ink(draw: ThemeDraw): BarInk | undefined {
 	const { progress } = draw.s
 	const { edge } = draw.api.layout
-	const lit = typed_share(progress) * edge
+	const gone = progress.lapse
+	const lit = lit_share(progress, gone) * edge
 	const [bright, track] = [bold(RGB.red), ink(RGB.track)]
 
-	if (!progress.is_typing) return done_ink(progress.cooled, edge)
+	if (!progress.is_typing) return done_ink(progress.cooled, edge, gone)
 
 	return (x) => (x < lit ? bright : track)
 }
@@ -155,6 +169,6 @@ function rule_inks(draw: ThemeDraw): void {
 	for (const row of rows) if (row) ink_row(row)
 }
 
-const run_board_theme_rk800_rules = { is_rule_row, rule_bar, rule_inks, rule_rows }
+const run_board_theme_rk800_rules = { is_rule_row, is_running, rule_bar, rule_inks, rule_rows }
 
 export { run_board_theme_rk800_rules }

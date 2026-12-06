@@ -1,4 +1,5 @@
 import type { IUnicodeHandling } from '@xterm/xterm'
+import { run_board_demo_switches } from './run-board-demo-switches'
 import { run_board_icons } from './run-board-icons'
 import { run_board_keys, type Controls, type KeyInput, type StopSwitch } from './run-board-keys'
 import { run_board_paint } from './run-board-paint'
@@ -83,6 +84,8 @@ interface Pressed {
 	show: ((value: Theme | '') => void) | undefined
 	toggle: (() => void) | undefined
 	quit: (() => void) | undefined
+	// Steps the frame ceiling as demo mode's key does; none until the board listens.
+	ceiling?: (() => void) | undefined
 	// Takes keys typed, as the terminal's own listener does; none until the board listens.
 	typed?: ((chunk: string) => void) | undefined
 	// The board's stop where its server stopped cleanly, and its start again as the server is back;
@@ -127,9 +130,15 @@ function listened({ page, pressed }: WebBoard): KeyInput['listen'] {
 	}
 }
 
-function controls_of(board: WebBoard): Controls {
-	const { pressed, page } = board
+// Demo mode's switches as the page's buttons show them: the frame ceiling switched and the one in force.
+function switches_shown(): Readonly<Record<string, boolean | number>> {
+	const { is_switched_ceiling, max_fps } = run_board_demo_switches
 
+	return { ceiling: is_switched_ceiling(), fps: max_fps() }
+}
+
+// The switches the board hands its controls, kept for the page's buttons to press.
+function handed(pressed: Pressed): Omit<Controls, 'shown'> {
 	return {
 		sound: (flip) => {
 			pressed.flip = flip
@@ -140,14 +149,25 @@ function controls_of(board: WebBoard): Controls {
 		demo: (toggle) => {
 			pressed.toggle = toggle
 		},
+		ceiling: (step) => {
+			pressed.ceiling = step
+		},
 		quit: (interrupt) => {
 			pressed.quit = interrupt
 		},
 		stop: (stop) => {
 			pressed.stop = stop
 		},
-		shown: (theme, is_demo, effect = '') => {
-			page.state({ theme, demo: is_demo, effect })
+	}
+}
+
+function controls_of(board: WebBoard): Controls {
+	const { pressed, page } = board
+
+	return {
+		...handed(pressed),
+		shown: (theme, is_demo, effect = '', is_smooth?) => {
+			page.state({ theme, demo: is_demo, effect, smooth: is_smooth, ...switches_shown() })
 		},
 	}
 }
@@ -296,7 +316,7 @@ function ports_of(board: WebBoard, theme: Theme | undefined): BoardPorts {
 	}
 }
 
-const run_board_web_ports = { ports_of, screen_ports_of, unjudged_tick }
+const run_board_web_ports = { ports_of, screen_ports_of, switches_shown, unjudged_tick }
 
 export { run_board_web_ports }
 export type { NoticeShown, Page, PageStats, PageTerminal, Pressed, WebBoard }

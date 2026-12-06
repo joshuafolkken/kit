@@ -8,7 +8,7 @@ import { run_board_theme_host_hash } from './run-board-theme-host-hash'
 
 const { AMBER_ROWS, BANDS, BODY, GEOMETRY, LED_COLUMNS, WHITE, numbers_of } =
 	run_board_theme_flux_data
-const { mix, scaled } = run_board_theme_flux_paint
+const { between, mix, scaled } = run_board_theme_flux_paint
 const { hash } = run_board_theme_host_hash
 
 const BRAILLE = 0x28_00
@@ -86,16 +86,19 @@ interface Change {
 	since: number
 }
 
-// The gauge's look during a jump: the ticks its climb takes, and whether the capacitor floods.
+// The gauge's look during a jump: the ticks its climb takes, whether the capacitor floods, and the
+// share of the tick gone by, which the climb goes on by between ticks.
 interface GaugeLook {
 	climb?: number
 	is_flooded?: boolean
+	lapse?: number
 }
 
 interface Moment {
 	range: number
 	change: Change | undefined
 	climb: number | undefined
+	lapse: number
 	is_blink: boolean
 }
 
@@ -142,14 +145,21 @@ function sprung(to: number, from: number, since: number | undefined, rows: numbe
 
 type Height = (to: number, from: number, rows: number) => number
 
+// Whether the gauge's heights at `moment` run on a jump's climb, which goes on between ticks itself.
+function is_climbing(moment: Moment): boolean {
+	return moment.change !== undefined && moment.climb !== undefined && moment.range === TOP_RANGE
+}
+
 function height_of(moment: Moment): Height {
 	const { change, climb } = moment
 
-	if (change === undefined || climb === undefined || moment.range !== TOP_RANGE) {
+	if (change === undefined || climb === undefined || !is_climbing(moment)) {
 		return (to, from, rows) => sprung(to, from, change?.since, rows)
 	}
 
-	return (to, from) => Math.round(from + (to - from) * Math.min(1, (change.since + 1) / climb))
+	const share = Math.min(1, (change.since + 1 + moment.lapse) / climb)
+
+	return (to, from) => Math.round(from + (to - from) * share)
 }
 
 // A gauge's move: the range it shows, the one it comes from, and how a height grows between them.
@@ -162,17 +172,16 @@ interface Step {
 
 function green_of(step: Step, column: number): number {
 	const green = step.range.green[column] ?? 0
-	const grown = step.height(green, step.from.green[column] ?? green, GEOMETRY.green_rows)
-	const blink = step.moment.is_blink ? 1 : 0
 
-	return grown === GEOMETRY.green_rows ? grown - blink : grown
+	return step.height(green, step.from.green[column] ?? green, GEOMETRY.green_rows)
 }
 
 function amber_of(step: Step, column: number): number {
 	return step.height(step.range.amber[column] ?? 0, step.from.amber[column] ?? 0, AMBER_ROWS)
 }
 
-function bars_at(moment: Moment): Array<Bars> {
+// The bars' heights at `moment` before the top green lamp's blink.
+function grown_at(moment: Moment): Array<Bars> {
 	const range = RANGES[moment.range] ?? FIRST_RANGE
 	const from = RANGES[moment.change?.before ?? moment.range] ?? FIRST_RANGE
 	const step = { moment, range, from, height: height_of(moment) }
@@ -181,6 +190,35 @@ function bars_at(moment: Moment): Array<Bars> {
 		green: green_of(step, column),
 		amber: amber_of(step, column),
 		is_red: moment.change === undefined && range.red[column] === 1,
+	}))
+}
+
+// The full green bars blink their top lamp off on the blink's ticks.
+function blinked(bars: Array<Bars>, moment: Moment): Array<Bars> {
+	const blink = moment.is_blink ? 1 : 0
+
+	return bars.map((bar) =>
+		bar.green === GEOMETRY.green_rows ? { ...bar, green: bar.green - blink } : bar,
+	)
+}
+
+function bars_at(moment: Moment): Array<Bars> {
+	return blinked(grown_at(moment), moment)
+}
+
+// The heights `lapse` into the tick: the tick's own on the tick, going on row by row to the next
+// tick's (`ahead`) between ticks, so a spring or a change of range several rows high fills the tick
+// before it a row at a time.
+function heights_at(moment: Moment, ahead: () => Moment): Array<Bars> {
+	const bars = grown_at(moment)
+
+	if (moment.lapse === 0 || is_climbing(moment)) return bars
+	const next = grown_at(ahead())
+
+	return bars.map((bar, column) => ({
+		...bar,
+		green: Math.round(between(bar.green, next[column]?.green ?? bar.green, moment.lapse)),
+		amber: Math.round(between(bar.amber, next[column]?.amber ?? bar.amber, moment.lapse)),
 	}))
 }
 
@@ -241,7 +279,7 @@ function moment_of(tick: number, range_at: RangeAt, look: GaugeLook): Moment {
 	const phase = Math.floor(tick / BLINK_TICKS) % BLINK_PHASES
 	const is_blink = range === TOP_RANGE && change === undefined && phase === 1
 
-	return { range, change, climb: look.climb, is_blink }
+	return { range, change, climb: look.climb, lapse: look.lapse ?? 0, is_blink }
 }
 
 function gauge_cells(
@@ -252,8 +290,9 @@ function gauge_cells(
 ): Array<FigureCell> {
 	const moment = moment_of(tick, range_at, look)
 	const white = look.is_flooded ? FLOOD_WHITE : 0
+	const heights = heights_at(moment, () => moment_of(tick + 1, range_at, { ...look, lapse: 0 }))
 
-	return chased(bars_at(moment), moment, look, tick).flatMap((bars, column) =>
+	return chased(blinked(heights, moment), moment, look, tick).flatMap((bars, column) =>
 		SLOTS.map((slots, cell) => ({
 			row: origin.row + cell,
 			column: origin.column + column,
@@ -262,12 +301,26 @@ function gauge_cells(
 	)
 }
 
+// Whether the gauge read through `range_at` moves between `tick` and the next: its heights step
+// (the blink and the chase keep their own period).
+function is_gauge_moving(tick: number, range_at: RangeAt, look: GaugeLook): boolean {
+	const now = grown_at(moment_of(tick, range_at, { ...look, lapse: 0 }))
+	const next = grown_at(moment_of(tick + 1, range_at, { ...look, lapse: 0 }))
+
+	return now.some((bar, column) => {
+		const ahead = next[column]
+
+		return bar.green !== ahead?.green || bar.amber !== ahead.amber
+	})
+}
+
 const run_board_theme_flux_gauge = {
 	SPRING,
 	TOP_RANGE,
 	bars_at,
 	change_before,
 	gauge_cells,
+	is_gauge_moving,
 	range_of,
 	sprung,
 }

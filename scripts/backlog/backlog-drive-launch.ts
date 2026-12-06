@@ -1,4 +1,5 @@
 import { git_stash } from '#scripts/git/stash/git-stash'
+import { issue_cite } from '#scripts/issue/issue-cite'
 import { lane_launch_cli, type LaunchOutcome } from '#scripts/lane/lane-launch-cli'
 import { run_event_setup } from '#scripts/run/event/run-event-setup'
 import { run_startup } from '#scripts/run/startup/run-startup'
@@ -35,6 +36,19 @@ async function latest_stash(): Promise<string | undefined> {
 	return selection.kind === 'match' ? LATEST_STASH_MESSAGE : undefined
 }
 
+// The update the driver ran for one parked lane's `josh latest` park (joshuafolkken/kit#9441) is
+// stashed under that Issue's own name, so only its relaunch pops it — never the pass's first launch.
+function issue_latest_stash(issue: string): string {
+	return `backlogrun: josh latest for ${issue_cite.plain_for('program', issue)}`
+}
+
+async function own_stash(issue: string): Promise<string | undefined> {
+	const message = issue_latest_stash(issue)
+	const selection = git_stash.select(await git_stash.list(), message)
+
+	return selection.kind === 'match' ? message : undefined
+}
+
 // **One launch at a time holds the stash** (joshuafolkken/kit#5519): a pass's launches run side by
 // side, and each asking the stack alone would find the stash every one of them, before any pop. The
 // claim is taken before the stack is read and given back when the launch ends, so a pop that refused
@@ -43,7 +57,9 @@ const stash_holders = new Set<string>()
 
 async function launch_ready(issue: string): Promise<LaunchOutcome> {
 	const { launch_ready_lane } = lane_launch_cli
+	const own = await own_stash(issue)
 
+	if (own !== undefined) return await launch_ready_lane({ issue, stash: own })
 	if (stash_holders.size > 0) return await launch_ready_lane({ issue, stash: undefined })
 
 	stash_holders.add(issue)
@@ -147,6 +163,6 @@ async function launch(issue: string, owner: string): Promise<DriveLaunch> {
 	)
 }
 
-const backlog_drive_launch = { LATEST_STASH_MESSAGE, launch }
+const backlog_drive_launch = { LATEST_STASH_MESSAGE, issue_latest_stash, launch }
 
 export { backlog_drive_launch }

@@ -165,7 +165,7 @@ describe('producer_brief.run — the depth of the finish', () => {
 			'Depth: finish (carry) — `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, related tests, then checkpoint',
 		)
 		expect(printed()).toContain(
-			'then checkpoint and report; `pnpm josh gate --whole-tree` green only once the brief or a later request says the owner has looked or needs no confirmation (「確認不要」)',
+			'then checkpoint and report; `pnpm josh gate --whole-tree` and `pnpm josh review:selfcheck` green only once the brief or a later request says the owner has looked or needs no confirmation (「確認不要」)',
 		)
 		expect(printed()).toContain(
 			'A total grew and no line can go → checkpoint, run `pnpm josh metrics --accept --reason',
@@ -190,8 +190,61 @@ describe('producer_brief.run — the depth of the finish', () => {
 	})
 })
 
+// 2026-12-05 (F28): the main line hand-wrote the ownership paragraph for parallel producers.
+const OWNS_FLAG = '--owns'
+const OTHERS_FLAG = '--others'
+const OWNS = 'scripts/hooks/a.ts'
+const OTHERS = 'prompts/b.md'
+const OWNERSHIP = [OWNS_FLAG, OWNS, OTHERS_FLAG, OTHERS]
+// The standing part without the ownership lines: eight lines and the two deferral lines.
+const PLAIN_LINE_COUNT = 9
+const OWNERSHIP_LINES: ReadonlyArray<string> = [
+	`Files you own: ${OWNS}. Files the others own: ${OTHERS}.`,
+	'Other producers work wip/theme at once (`prompts/collaboration-workflow/no-filing.md` → "handoff")',
+	'When wip/theme moves, take it in with `git merge wip/theme`.',
+	'Before touching a shared file nobody owns, stop and report it.',
+	'The machine is shared: run only the checks you need.',
+]
+
+describe('producer_brief.run — several producers on the branch', () => {
+	it.each(OWNERSHIP_LINES)('prints the ownership lines: %s', (phrase) => {
+		expect(producer_brief.run([NAME, ...OWNERSHIP])).toBe(0)
+		expect(printed()).toContain(phrase)
+		expect(printed()).toContain(DEFERRED_LINE)
+	})
+
+	it('prints them with the others in either order and with a quote', () => {
+		expect(
+			producer_brief.run([NAME, OTHERS_FLAG, OTHERS, FINISH_FLAG, '仕上げ', OWNS_FLAG, OWNS]),
+		).toBe(0)
+		expect(printed()).toContain(`Files you own: ${OWNS}.`)
+		expect(printed()).toContain('This is the finish')
+	})
+
+	it('leaves the brief without them unchanged', () => {
+		expect(producer_brief.run([NAME])).toBe(0)
+		const plain = printed()
+
+		expect(plain).not.toContain('Files you own')
+		expect(plain).not.toContain('nobody owns')
+		expect(plain.split('\n')).toHaveLength(PLAIN_LINE_COUNT)
+	})
+
+	it('names the ownership flags in the usage', () => {
+		expect(producer_brief.run([NAME, OWNS_FLAG, OWNS])).toBe(USAGE_ERROR_EXIT_CODE)
+		expect(console.error).toHaveBeenCalledWith(
+			expect.stringContaining('[--owns "<files>" --others "<files>"]'),
+		)
+	})
+})
+
 describe('producer_brief.run — usage', () => {
 	it.each([
+		['--owns alone', [NAME, OWNS_FLAG, OWNS]],
+		['--others alone', [NAME, OTHERS_FLAG, OTHERS]],
+		['a blank --owns', [NAME, OWNS_FLAG, ' ', OTHERS_FLAG, OTHERS]],
+		['--owns twice', [NAME, ...OWNERSHIP, OWNS_FLAG, OWNS]],
+		['--owns without its value', [NAME, OTHERS_FLAG, OTHERS, OWNS_FLAG]],
 		['no name', []],
 		['a name with a slash', ['a/b']],
 		['the flag without its value', [NAME, QUOTE_FLAG]],

@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { config_for_file } from '#tools/test/eslint-config-for-file'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { ESLint, type Linter } from 'eslint'
 import ts from 'typescript-eslint'
@@ -74,12 +75,8 @@ function options_for(
 async function resolved_config(
 	root: string,
 	extra: Array<Linter.Config> = [],
-): Promise<Linter.Config> {
-	const config: Linter.Config = await new ESLint(options_for(root, extra)).calculateConfigForFile(
-		PROBE_FILE,
-	)
-
-	return config
+): Promise<ESLint.CalculatedConfig> {
+	return config_for_file(new ESLint(options_for(root, extra)), PROBE_FILE)
 }
 
 async function serialized_config(root: string, extra: Array<Linter.Config> = []): Promise<string> {

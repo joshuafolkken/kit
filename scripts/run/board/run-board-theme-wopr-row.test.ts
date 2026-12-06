@@ -20,7 +20,7 @@ describe('run_board_theme_wopr_row', () => {
 	it('scans a white column across the drawn cells', () => {
 		const grid = board_grid()
 
-		scan(WOPR, grid, state_at('r', 22), 22)
+		scan(WOPR, grid, state_at('r', 22))
 
 		expect(grid.flat().some(([ch, style]) => ch !== ' ' && style.includes('200;255;250'))).toBe(
 			true,

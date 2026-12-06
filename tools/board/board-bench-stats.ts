@@ -7,6 +7,7 @@ import { lane_stats } from '#scripts/lane/lane-stats'
 type Stages = Map<string, Array<number>>
 
 const MICROSECONDS_PER_MS = 1000
+const WHOLE_PERCENT = 100
 
 // The CPU time this thread has used so far, in milliseconds.
 function cpu_ms(): number {
@@ -54,7 +55,15 @@ function median(samples: ReadonlyArray<number>): number {
 	return lane_stats.median(samples) ?? 0
 }
 
-const board_bench_stats = { cpu_ms, kept, longest, median, samples_of, timed }
+// The nearest-rank `percent` percentile of `samples`; 0 where none was taken.
+function percentile(samples: ReadonlyArray<number>, percent: number): number {
+	const sorted = samples.toSorted((left, right) => left - right)
+	const rank = Math.ceil((percent / WHOLE_PERCENT) * sorted.length)
+
+	return sorted[Math.max(0, rank - 1)] ?? 0
+}
+
+const board_bench_stats = { cpu_ms, kept, longest, median, percentile, samples_of, timed }
 
 export { board_bench_stats }
 export type { Stages }

@@ -162,6 +162,29 @@ describe('unasked_filing.ROW.already_satisfied', () => {
 	)
 })
 
+// Claude Code's compaction summary is a `user` line with no `isMeta` and no `origin`: it is not the
+// person's prompt, so the request before it still stands (`last-prompt.ts`).
+describe('unasked_filing.ROW.already_satisfied — across a compaction summary', () => {
+	const SUMMARY = JSON.stringify({
+		type: 'user',
+		isCompactSummary: true,
+		isVisibleInTranscriptOnly: true,
+		timestamp: TIMESTAMP,
+		message: {
+			role: 'user',
+			content: 'This session is being continued from a previous conversation.',
+		},
+	})
+
+	it('reads the request before the summary', () => {
+		expect(is_tail_satisfied([prompt_line('これを起票して'), SUMMARY].join('\n'))).toBe(true)
+	})
+
+	it('holds when the prompt before the summary asked for none', () => {
+		expect(is_tail_satisfied([prompt_line('read the file'), SUMMARY].join('\n'))).toBe(false)
+	})
+})
+
 describe('unasked_filing — a negated filing phrase', () => {
 	it.each([
 		'起票せずにREADMEを直して',

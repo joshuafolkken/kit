@@ -2,7 +2,7 @@ import { run_board_theme_host_fonts } from './run-board-theme-host-fonts'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_hash } from './run-board-theme-host-hash'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import type { ThemeState } from './run-board-theme-host-types'
+import type { ThemeApi, ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_nixie_data, type NixieDraw } from './run-board-theme-nixie-data'
 import { run_board_theme_nixie_idle } from './run-board-theme-nixie-idle'
 
@@ -13,7 +13,7 @@ import { run_board_theme_nixie_idle } from './run-board-theme-nixie-idle'
 const { big_digit, big_width } = run_board_theme_host_fonts
 const { BOLD, digit, fg, put, put_level } = run_board_theme_host_grid
 const { hash } = run_board_theme_host_hash
-const { LINGER, finished } = run_board_theme_host_state
+const { LINGER, finished, read_time } = run_board_theme_host_state
 const {
 	ALPHA_LINES,
 	BETA_LINES,
@@ -36,8 +36,19 @@ const FLUTTER = { every: 70, ticks: 4 }
 const DIM_SHARE = 0.02
 const WHITE_TICKS = 30
 const BREATH = { low: 0.82, depth: 0.18, speed: 0.12 }
+// The breathing amber's red, green and blue at full breath.
 const AMBER = { r: 255, g: 150, b: 40 }
+const AMBER_CHANNELS: ReadonlyArray<number> = [AMBER.r, AMBER.g, AMBER.b]
 const HALF = 2
+// A channel rounds to the next value half a step on.
+const HALF_STEP = 0.5
+
+// A breath fading across a tick: its value on the tick, on the next, and the share of the tick gone.
+interface Fade {
+	from: number
+	to: number
+	share: number
+}
 
 interface World {
 	value: string
@@ -110,31 +121,100 @@ function event_glow(state: ThemeState, tick: number): string | undefined {
 	return undefined
 }
 
-function breath_color(state: ThemeState, tick: number, index: number): string {
-	const swing = BREATH.low + BREATH.depth * Math.sin(tick * BREATH.speed + index)
-	const breath = state.since >= IDLE_AFTER ? swing : 1
-	const red = Math.round(AMBER.r * breath)
-	const green = Math.round(AMBER.g * breath)
-	const blue = Math.round(AMBER.b * breath)
+// Tube `index`'s breath on the whole tick `tick`, `since` ticks after the last event: none until the
+// board has been idle a while.
+function breath_at(since: number, tick: number, index: number): number {
+	if (since < IDLE_AFTER) return 1
 
-	return `${String(red)};${String(green)};${String(blue)}`
+	return BREATH.low + BREATH.depth * Math.sin(tick * BREATH.speed + index)
 }
 
-// Idle: each tube breathes, and now and then one drops dim for two ticks; the current along the
-// rules arrives, and the tubes swell.
-function idle_glow(frame: NixieDraw, index: number): string {
+// The share of the tick gone by at `state` as a picture reads it (`read_time`); none on the tick.
+function tick_share(state: ThemeState): number {
+	if (state.time === state.tick) return 0
+
+	return Math.min(1, read_time(state.time) - state.tick)
+}
+
+// Tube `index`'s breath at `state`: the whole tick's on each tick, fading linearly toward the next
+// tick's between.
+function breath_of(state: ThemeState, index: number): number {
+	const from = breath_at(state.since, state.tick, index)
+	const to = breath_at(state.since + 1, state.tick + 1, index)
+
+	return from + (to - from) * tick_share(state)
+}
+
+function breath_color(state: ThemeState, index: number): string {
+	const breath = breath_of(state, index)
+	const channels = AMBER_CHANNELS.map((full) => String(Math.round(full * breath)))
+
+	return channels.join(';')
+}
+
+// When channel `full` of a breath fading from `from` to `to` across the tick next rounds to another
+// value, as the share of the tick; Infinity where it does not within the tick.
+function channel_next(full: number, fade: Fade): number {
+	const { from, to, share } = fade
+	const now = full * (from + (to - from) * share)
+	const edge = to > from ? Math.round(now) + HALF_STEP : Math.round(now) - HALF_STEP
+	const at = (edge - full * from) / (full * (to - from))
+
+	return at <= 1 ? at : Infinity
+}
+
+// When tube `index`'s breath next writes another color within the tick, in ticks as `state.time`;
+// Infinity where it holds until the tick.
+function breath_next(state: ThemeState, index: number): number {
+	const from = breath_at(state.since, state.tick, index)
+	const to = breath_at(state.since + 1, state.tick + 1, index)
+
+	if (from === to) return Infinity
+	const fade = { from, to, share: tick_share(state) }
+
+	return state.tick + Math.min(...AMBER_CHANNELS.map((full) => channel_next(full, fade)))
+}
+
+// Idle, over the breath: the current along the rules arrives and the tubes swell; now and then a tube
+// drops dim for two ticks.
+function idle_over(frame: NixieDraw, index: number): string | undefined {
 	const { state, tick } = frame
 
 	if (is_swelling(state, tick, frame.api.layout.edge)) return COLOR.swell
 	if (hash(Math.floor(tick / HALF), index, SALT.dim) < DIM_SHARE) return COLOR.dim
 
-	return breath_color(state, tick, index)
+	return undefined
 }
 
-function nixie_glow(frame: NixieDraw, is_spinning: boolean, index: number): string {
+// A tube's glow over its breath for the whole tick: spinning, an event's, or idle's; none where it
+// breathes.
+function glow_over(frame: NixieDraw, is_spinning: boolean, index: number): string | undefined {
 	if (is_spinning) return COLOR.spin
 
-	return event_glow(frame.state, frame.tick) ?? idle_glow(frame, index)
+	return event_glow(frame.state, frame.tick) ?? idle_over(frame, index)
+}
+
+// Idle: each tube breathes.
+function nixie_glow(frame: NixieDraw, is_spinning: boolean, index: number): string {
+	return glow_over(frame, is_spinning, index) ?? breath_color(frame.state, index)
+}
+
+// When the meter's breath next writes another color (`ThemeModule.next_change`): the soonest of the
+// tubes that breathe this tick; Infinity where none does.
+function meter_next(api: ThemeApi, state: ThemeState): number {
+	const frame = { api, grid: [], state, tick: state.tick }
+	const { value } = world_of(state)
+	let next = Infinity
+
+	for (let index = 0; index < value.length; index++) {
+		const { is_spinning } = nixie_char(frame, value, index)
+
+		if (glow_over(frame, is_spinning, index) === undefined) {
+			next = Math.min(next, breath_next(state, index))
+		}
+	}
+
+	return next
 }
 
 function meter_label(frame: NixieDraw, world: World): void {
@@ -177,6 +257,7 @@ const run_board_theme_nixie_meter = {
 	METER,
 	METER_W,
 	divergence_meter,
+	meter_next,
 	nixie_char,
 	nixie_glow,
 	world_of,

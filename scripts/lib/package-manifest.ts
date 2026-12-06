@@ -22,7 +22,7 @@ const GATE_STEP_SCHEMA = z.strictObject({
 const GATE_STEPS_SCHEMA = z
 	.array(GATE_STEP_SCHEMA)
 	.refine((steps) => new Set(steps.map((step) => step.name)).size === steps.length, {
-		message: 'step names must be unique',
+		error: 'step names must be unique',
 	})
 const GATE_SCHEMA = z.object({ steps: GATE_STEPS_SCHEMA.optional() })
 // A worker profile a lane may run on: `profiles` runs weakest first, which is the escalation order.
@@ -39,7 +39,7 @@ const WORKER_PROFILES_SCHEMA = z
 	.array(WORKER_PROFILE_SCHEMA)
 	.min(1)
 	.refine((profiles) => new Set(profiles.map((profile) => profile.name)).size === profiles.length, {
-		message: 'profile names must be unique',
+		error: 'profile names must be unique',
 	})
 const WORKER_SCHEMA = z
 	.object({
@@ -49,7 +49,7 @@ const WORKER_SCHEMA = z
 		profiles: WORKER_PROFILES_SCHEMA,
 	})
 	.refine((worker) => worker.profiles.some((profile) => profile.name === worker.default), {
-		message: 'default must name one of the profiles',
+		error: 'default must name one of the profiles',
 	})
 // joshuafolkken/kit#8891: `route` starts the `run:handoff` kickoff child on the weakest worker profile.
 const HANDOFF_SCHEMA = z.object({ route: z.boolean().default(false) })

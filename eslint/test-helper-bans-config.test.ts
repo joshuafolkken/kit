@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url'
+import { config_for_file } from '#tools/test/eslint-config-for-file'
 import { ESLint } from 'eslint'
 import { describe, expect, it } from 'vitest'
 import { code_quality_rules } from './rules/code-quality.js'
@@ -11,7 +12,7 @@ const RULE_ID = 'no-restricted-syntax'
 const eslint = new ESLint({ cwd: fileURLToPath(new URL('..', import.meta.url)) })
 
 async function restricted_entries(file: string): Promise<Array<unknown>> {
-	const config: { rules?: Record<string, unknown> } = await eslint.calculateConfigForFile(file)
+	const config = await config_for_file(eslint, file)
 	const entry = config.rules?.[RULE_ID]
 
 	return Array.isArray(entry) ? entry.slice(1) : []

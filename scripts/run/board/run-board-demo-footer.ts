@@ -1,7 +1,10 @@
 import { run_board_cut_styled } from './run-board-cut-styled'
 import { run_board_demo_keys } from './run-board-demo-keys'
+import { run_board_demo_switches } from './run-board-demo-switches'
+import { run_board_demo_typed, type DemoSamples } from './run-board-demo-typed'
 import { run_board_faint } from './run-board-faint'
 import { run_board_fit, type TerminalSize } from './run-board-fit'
+import { run_board_frame_pace } from './run-board-frame-pace'
 import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
 import type { DemoKey } from './run-board-theme-host-sample'
@@ -17,7 +20,19 @@ import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board
 // holds — IDLE's is empty — while the theme's own frame says it plays. The frame keeps these rows
 // however short the pane (`run-board-pinned-footer.ts`).
 
-const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, THEME_KEYS, effect_name } = run_board_demo_keys
+const {
+	CEILING_KEY,
+	CEILING_NAME,
+	DEMO_KEY,
+	EVENT_OF_KEY,
+	PART_OF_KEY,
+	SMOOTH_KEY,
+	SMOOTH_NAME,
+	THEME_KEYS,
+	effect_name,
+} = run_board_demo_keys
+const { MAX_FPS, max_fps } = run_board_frame_pace
+const { ceiling_stops } = run_board_demo_switches
 const { THEME_VALUES } = run_board_theme_run
 const { GAUGE_SHADES, painted } = run_board_labels
 const INDENT = '  '
@@ -70,18 +85,47 @@ const PART_ITEMS = new Map(
 )
 
 const THEME_ITEMS = THEME_VALUES.map((value) => theme_item(value))
+// The smoothness switch, lit while it is on.
+const SMOOTH_ITEM = `${SMOOTH_KEY} ${SMOOTH_NAME}`
+
+// The frame ceiling's key and every stop it steps through, in order (`c FPS 125 60 20`); the one in
+// force is lit (`ceiling_lit`).
+const CEILING_LEAD = `${CEILING_KEY} ${CEILING_NAME}`
+const CEILING_ITEM = [CEILING_LEAD, ...ceiling_stops().map(String)].join(' ')
+
+// A part of a keys row lit: `text`, right after `after` where that is said, else its first place.
+interface LitSpan {
+	text: string
+	after?: string
+}
+
+// The stop in force lit within the ceiling's item, found right after the stops before it, so a stop
+// that is the start of another (`6`, `60`) is never taken for it; none where it is no stop.
+function ceiling_lit(fps: number): Array<LitSpan> {
+	const stops = ceiling_stops()
+	const at = stops.indexOf(fps)
+
+	if (at === -1) return []
+
+	return [{ text: String(fps), after: `${[CEILING_LEAD, ...stops.slice(0, at)].join(' ')} ` }]
+}
 
 // Every key and what it does, in two groups, each starting a row of its own at every width: the works
-// a digit picks, then the works a letter picks, what a key plays — the events, the parts — and the exit.
-const GROUPS: ReadonlyArray<ReadonlyArray<string>> = [
-	THEME_ITEMS.slice(0, DIGIT_COUNT),
-	[
-		...THEME_ITEMS.slice(DIGIT_COUNT),
-		...EVENT_ITEMS.values(),
-		...PART_ITEMS.values(),
-		`${DEMO_KEY} ${EXIT_WORD}`,
-	],
-]
+// a digit picks, then the works a letter picks, what a key plays — the events, the parts — the
+// switches, the frame ceiling's naming its stops, and the exit.
+function groups_of(): ReadonlyArray<ReadonlyArray<string>> {
+	return [
+		THEME_ITEMS.slice(0, DIGIT_COUNT),
+		[
+			...THEME_ITEMS.slice(DIGIT_COUNT),
+			...EVENT_ITEMS.values(),
+			...PART_ITEMS.values(),
+			SMOOTH_ITEM,
+			CEILING_ITEM,
+			`${DEMO_KEY} ${EXIT_WORD}`,
+		],
+	]
+}
 
 // The event a demo timeline is: the one whose channel it fills.
 function event_of(timeline: ThemeTimeline): PlayedEvent {
@@ -90,10 +134,17 @@ function event_of(timeline: ThemeTimeline): PlayedEvent {
 	return filled?.[1] ?? IDLE_EVENT
 }
 
-// What plays: nothing but IDLE where no theme is built over the board; the part while one plays; else
-// the event of demo mode's timeline, until the theme's own frame of it said its play is over
-// (`ThemeModule.playing`, told through `run_board_theme_run.demo_over`).
+// Whether the run shows the board in no theme moving smoothly, which types demo mode's events.
+function is_typed_plain(run: DemoRun): boolean {
+	return run.value === '' && run.is_smooth
+}
+
+// What plays: on the board in no theme moving smoothly the event of demo mode's timeline, which it shows
+// as its own (`run-board-demo-typed.ts`); nothing but IDLE where no theme is built over the board; the
+// part while one plays; else the event of demo mode's timeline, until the theme's own frame of it said
+// its play is over (`ThemeModule.playing`, told through `run_board_theme_run.demo_over`).
 function effect_item(run: DemoRun, demo: DemoMode): string | undefined {
+	if (is_typed_plain(run)) return EVENT_ITEMS.get(event_of(demo.timeline))
 	if (run.built === undefined) return EVENT_ITEMS.get(IDLE_EVENT)
 	if (run.part !== undefined) return PART_ITEMS.get(run.part.name)
 
@@ -130,21 +181,29 @@ function dim(text: string): string {
 	return run_board_hit_mark.unmarked(text) === '' ? text : run_board_faint.faint(text)
 }
 
+// Where a span to light starts in a row, -1 where the row does not hold it.
+function lit_at(row: string, { text, after }: LitSpan): number {
+	if (after === undefined) return row.indexOf(text)
+	const lead = row.indexOf(after)
+
+	return lead === -1 || !row.startsWith(text, lead + after.length) ? -1 : lead + after.length
+}
+
 // A keys row faint, those of `chosen` it holds lit, left to right — the second row may hold both a
 // work and what plays on it.
-function lit(row: string, chosen: ReadonlyArray<string>): string {
-	const held = chosen.filter((item) => row.includes(item))
-	const spans = held.toSorted((first, second) => row.indexOf(first) - row.indexOf(second))
-	let [out, rest] = ['', row]
+function lit(row: string, chosen: ReadonlyArray<LitSpan>): string {
+	const spans = chosen
+		.map((span) => ({ at: lit_at(row, span), text: span.text }))
+		.filter(({ at }) => at >= 0)
+		.toSorted((first, second) => first.at - second.at)
+	let [out, from] = ['', 0]
 
-	for (const span of spans) {
-		const at = rest.indexOf(span)
-
-		out += `${dim(rest.slice(0, at))}${painted(GAUGE_SHADES.yellow, span)}`
-		rest = rest.slice(at + span.length)
+	for (const { at, text } of spans) {
+		out += `${dim(row.slice(from, at))}${painted(GAUGE_SHADES.yellow, text)}`
+		from = at + text.length
 	}
 
-	return `${out}${dim(rest)}`
+	return `${out}${dim(row.slice(from))}`
 }
 
 // A row kept within the pane: one wider than it would wrap and take two of the pane's rows.
@@ -163,8 +222,8 @@ interface FooterView {
 	is_clickable: boolean
 }
 
-function keys_rows(chosen: ReadonlyArray<string>, view: FooterView): Array<string> {
-	const rows = GROUPS.flatMap((group) => wrapped(group, view.columns - LEAD.length))
+function keys_rows(chosen: ReadonlyArray<LitSpan>, view: FooterView): Array<string> {
+	const rows = groups_of().flatMap((group) => wrapped(group, view.columns - LEAD.length))
 	const shown = view.is_clickable ? rows.map((row) => row.map((item) => clickable(item))) : rows
 
 	return shown.map((row, index) => lit(`${index === 0 ? LEAD : HANGING}${joined(row)}`, chosen))
@@ -175,13 +234,31 @@ function keys_rows(chosen: ReadonlyArray<string>, view: FooterView): Array<strin
 interface DemoShown {
 	value: ThemeValue
 	effect?: string | undefined
+	// Whether the effects move between ticks (`ThemeRun.is_smooth`); off where it is not said.
+	is_smooth?: boolean
+	// The frame ceiling in force (`run-board-frame-pace.ts` → `max_fps`); the configured one where it is
+	// not said.
+	fps?: number
+	// What demo mode's timeline shows on the board in no theme (`run-board-demo-typed.ts`).
+	samples?: DemoSamples | undefined
 }
 
 // What the footer names, none outside demo mode.
 function shown_of(run: DemoRun | undefined): DemoShown | undefined {
 	if (run?.demo === undefined) return undefined
+	const { value, is_smooth } = run
+	const effect = effect_item(run, run.demo)
+	const samples = run_board_demo_typed.samples_of(run)
 
-	return { value: run.value, effect: effect_item(run, run.demo) }
+	return { value, effect, is_smooth, fps: max_fps(), samples }
+}
+
+// The spans lit beside the work and what plays: the smoothness switch while on, the frame ceiling's
+// stop in force.
+function switches_lit(shown: DemoShown): Array<LitSpan> {
+	const smooth = shown.is_smooth === true ? [SMOOTH_ITEM] : []
+
+	return [...smooth.map((text) => ({ text })), ...ceiling_lit(shown.fps ?? MAX_FPS)]
 }
 
 // The rows a frame in demo mode ends on, none outside it; `columns` is the pane's width, unbounded where
@@ -194,7 +271,8 @@ function rows_for(
 	if (shown === undefined) return undefined
 	const chosen = [theme_item(shown.value), shown.effect].filter((item) => item !== undefined)
 	const title = `${INDENT}${chosen.map((item) => captioned(item)).join(TITLE_GAP)}`
-	const rows = ['', title, ...keys_rows(chosen, { columns, is_clickable })]
+	const lit_items = [...chosen.map((text) => ({ text })), ...switches_lit(shown)]
+	const rows = ['', title, ...keys_rows(lit_items, { columns, is_clickable })]
 
 	return rows.map((row) => clipped(row, columns))
 }

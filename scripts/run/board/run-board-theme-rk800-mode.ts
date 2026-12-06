@@ -117,10 +117,10 @@ function leaving_of(row: Channel): number {
 }
 
 function mode_of(draw: ThemeDraw): Mode {
-	const { api, s, tick } = draw
+	const { api, s } = draw
 	const { w, h } = api.layout
 
-	return { w, h, age: tick - s.row.start, leaving: leaving_of(s.row) }
+	return { w, h, age: s.row.age, leaving: leaving_of(s.row) }
 }
 
 function entering_level(block: number, age: number): Level {

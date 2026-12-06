@@ -12,11 +12,17 @@ const {
 	is_playing_at,
 	observed,
 	row_key_of,
+	tick_of,
 	timeline_at,
 } = run_board_theme_events
 const { FAR, NOTICE_END, PEAK_TICKS } = run_board_theme_host_state
 const ORIGIN_MS = 1000
 const LANE_KEY = 'lanes:8899'
+
+// The moment on a run's timeline of `at_ms`, whole ticks from the origin as a run at 20 fps reads it.
+function moment_of(at_ms: number): number {
+	return tick_of(at_ms, ORIGIN_MS)
+}
 
 function line(key: string, start_ms: number, text = 'abcdef'): TypingLine {
 	return { key, index: 0, row: 1, text: `  ${text}`, prefix_columns: 2, start_ms }
@@ -36,32 +42,32 @@ function events_of(...all: Array<BoardEvent>): ReadonlyArray<BoardEvent> {
 
 describe('run_board_theme_events.event_of', () => {
 	it('reads a notice, the now line and a lane from the typed rows, ticked from the origin', () => {
-		expect(event_of(line('notice:a', ORIGIN_MS + 120), ORIGIN_MS)).toMatchObject({
+		expect(event_of(line('notice:a', ORIGIN_MS + 120), moment_of)).toMatchObject({
 			name: 'notice',
 			start: 2,
 			text: 'abcdef',
 		})
-		expect(event_of(line('now:b', ORIGIN_MS), ORIGIN_MS)?.name).toBe('progress')
-		expect(event_of(line(LANE_KEY, ORIGIN_MS), ORIGIN_MS)?.name).toBe('row')
+		expect(event_of(line('now:b', ORIGIN_MS), moment_of)?.name).toBe('progress')
+		expect(event_of(line(LANE_KEY, ORIGIN_MS), moment_of)?.name).toBe('row')
 	})
 
 	it('reads no event from any other row', () => {
-		expect(event_of(line('done:8899', ORIGIN_MS), ORIGIN_MS)).toBeUndefined()
+		expect(event_of(line('done:8899', ORIGIN_MS), moment_of)).toBeUndefined()
 	})
 })
 
 describe('run_board_theme_events.observed', () => {
 	it('adds each typing row once, however many redraws carry it', () => {
 		const lines = [line('now:b', ORIGIN_MS), line('lanes:1', ORIGIN_MS + 50)]
-		const once = observed([], lines, ORIGIN_MS, {})
+		const once = observed([], lines, moment_of, {})
 
-		expect(observed(once, lines, ORIGIN_MS, {})).toHaveLength(2)
+		expect(observed(once, lines, moment_of, {})).toHaveLength(2)
 	})
 
 	it('adds the same row again when it types again', () => {
-		const first = observed([], [line('now:b', ORIGIN_MS)], ORIGIN_MS, {})
+		const first = observed([], [line('now:b', ORIGIN_MS)], moment_of, {})
 
-		expect(observed(first, [line('now:b', ORIGIN_MS + 5000)], ORIGIN_MS, {})).toHaveLength(2)
+		expect(observed(first, [line('now:b', ORIGIN_MS + 5000)], moment_of, {})).toHaveLength(2)
 	})
 })
 
@@ -69,7 +75,7 @@ describe('run_board_theme_events.observed', () => {
 // row effect plays; a notice at the same moment, either order, is what holds it back.
 describe('run_board_theme_events.observed — a lane starting', () => {
 	it('plays the row effect of a frame whose only new line is the lane', () => {
-		const [row] = observed([], [line(LANE_KEY, ORIGIN_MS)], ORIGIN_MS, {})
+		const [row] = observed([], [line(LANE_KEY, ORIGIN_MS)], moment_of, {})
 
 		expect(row?.has_effect).toBe(true)
 		expect(row?.cut).toBeUndefined()
@@ -78,12 +84,12 @@ describe('run_board_theme_events.observed — a lane starting', () => {
 	it('shows the row as text alone under a notice of the same moment', () => {
 		const lines = [line('notice:a', ORIGIN_MS), line(LANE_KEY, ORIGIN_MS)]
 
-		expect(observed([], lines, ORIGIN_MS, {}).find((e) => e.name === 'row')?.has_effect).toBe(false)
+		expect(observed([], lines, moment_of, {}).find((e) => e.name === 'row')?.has_effect).toBe(false)
 	})
 
 	it('cuts the row at its start when the notice comes after it', () => {
 		const lines = [line(LANE_KEY, ORIGIN_MS), line('notice:a', ORIGIN_MS)]
-		const row = observed([], lines, ORIGIN_MS, {}).find((e) => e.name === 'row')
+		const row = observed([], lines, moment_of, {}).find((e) => e.name === 'row')
 
 		expect(row?.cut).toBe(0)
 	})
@@ -147,7 +153,7 @@ describe('run_board_theme_events.end_of', () => {
 
 describe('run_board_theme_events.row_key_of', () => {
 	it('names the lane the latest ROW typed', () => {
-		const events = observed([], [line(LANE_KEY, ORIGIN_MS)], ORIGIN_MS, {})
+		const events = observed([], [line(LANE_KEY, ORIGIN_MS)], moment_of, {})
 
 		expect(row_key_of(events)).toBe(LANE_KEY)
 		expect(row_key_of([])).toBeUndefined()

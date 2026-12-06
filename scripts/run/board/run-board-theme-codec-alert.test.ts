@@ -19,7 +19,7 @@ const NOTICE: ThemeTimeline = {
 }
 
 function phase_at(tick: number): Phase | undefined {
-	return phase_of(state_of(HOST.layout, NOTICE, tick), tick)
+	return phase_of(state_of(HOST.layout, NOTICE, tick))
 }
 
 // The first tick the notice has typed through.
@@ -43,7 +43,7 @@ describe('run_board_theme_codec_alert.phase_of', () => {
 
 	it('has no phase before a notice', () => {
 		expect(
-			phase_of(state_of(HOST.layout, { notice: [], progress: [], row: [] }, 5), 5),
+			phase_of(state_of(HOST.layout, { notice: [], progress: [], row: [] }, 5)),
 		).toBeUndefined()
 	})
 })

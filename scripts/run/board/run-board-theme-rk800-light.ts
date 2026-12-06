@@ -40,11 +40,17 @@ function band(pane: Pane, from: number, width: number, tone: string): void {
 	)
 }
 
-// The completion's sweep, `scrub.since` ticks after the completion: its front runs from the
-// area's left edge to a band's width past its right.
+// Whether the completion's sweep crosses the area through the tick: from the tick after the
+// completion until its front is past the area's right.
+function is_sweeping(scrub: Pick<Scrub, 'is_done' | 'since'>): boolean {
+	return scrub.is_done && scrub.since >= 1 && scrub.since < SWEEP.ticks
+}
+
+// The completion's sweep, `scrub.since` ticks after the completion and `scrub.lapse` into the tick:
+// its front runs from the area's left edge to a band's width past its right, on every frame.
 function sweep(scrub: Scrub): void {
-	const { pane, since } = scrub
-	const front = Math.round(share_of(since, 0, SWEEP.ticks) * (pane.box.w + SWEEP.band))
+	const { pane, since, lapse } = scrub
+	const front = Math.round(share_of(since + lapse, 0, SWEEP.ticks) * (pane.box.w + SWEEP.band))
 
 	if (!scrub.is_done || since < 1 || since > SWEEP.ticks) return
 	band(pane, front - SWEEP.band, SWEEP.band, event_rgb(scrub, EVENTS - 1))
@@ -60,12 +66,12 @@ function rewind_band(scrub: Scrub): void {
 	}
 }
 
-// The view's bands of light at this tick.
+// The view's bands of light at the moment drawn.
 function lights(scrub: Scrub): void {
 	rewind_band(scrub)
 	sweep(scrub)
 }
 
-const run_board_theme_rk800_light = { REWIND, SWEEP, lights }
+const run_board_theme_rk800_light = { REWIND, SWEEP, is_sweeping, lights }
 
 export { run_board_theme_rk800_light }

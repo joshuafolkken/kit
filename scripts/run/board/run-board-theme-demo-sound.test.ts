@@ -16,6 +16,13 @@ const { TICK_MS } = run_board_theme_host_state
 const ROW_TEXT = 'abcdefghij'
 const BOARD = { is_on: true, left_ms: 300 }
 const TYPED_TICKS = 4
+// The sound of the demo's text typing four ticks in: the letters still to come, at its pace of a letter
+// a tick.
+const TYPING = {
+	is_on: true,
+	left_ms: (ROW_TEXT.length - TYPED_TICKS - 1) * TICK_MS,
+	letter_ms: TICK_MS,
+}
 
 // A run built over the fixture's base, in demo mode with a ROW typing from tick 0.
 function demo_run(): ThemeRun {
@@ -32,12 +39,7 @@ function demo_run(): ThemeRun {
 
 describe('run_board_theme_demo_sound.demo_typing', () => {
 	it('types while the demo’s ROW types, for the letters still to come', () => {
-		const typing = demo_typing(demo_run(), TYPED_TICKS * TICK_MS)
-
-		expect(typing).toStrictEqual({
-			is_on: true,
-			left_ms: (ROW_TEXT.length - TYPED_TICKS - 1) * TICK_MS,
-		})
+		expect(demo_typing(demo_run(), TYPED_TICKS * TICK_MS)).toStrictEqual(TYPING)
 	})
 
 	it('is silent once the demo’s text has typed through', () => {
@@ -75,8 +77,6 @@ function progress_run(value: ThemeRun['value']): ThemeRun {
 }
 
 describe('run_board_theme_demo_sound PROGRESS trill', () => {
-	const TYPING = { is_on: true, left_ms: (ROW_TEXT.length - TYPED_TICKS - 1) * TICK_MS }
-
 	it('trills while a PROGRESS types in a theme whose score does not sound it whole', () => {
 		expect(demo_typing(progress_run('wopr'), TYPED_TICKS * TICK_MS)).toStrictEqual(TYPING)
 		expect(demo_typing(progress_run(''), TYPED_TICKS * TICK_MS)).toStrictEqual(TYPING)
@@ -114,10 +114,7 @@ describe('run_board_theme_demo_sound.heard', () => {
 	it('hears a lane row’s ROW out of demo mode while the theme types it', () => {
 		const run = live_run('lanes:8899')
 
-		expect(heard(run, TYPED_TICKS * TICK_MS, BOARD)).toStrictEqual({
-			is_on: true,
-			left_ms: (ROW_TEXT.length - TYPED_TICKS - 1) * TICK_MS,
-		})
+		expect(heard(run, TYPED_TICKS * TICK_MS, BOARD)).toStrictEqual(TYPING)
 		expect(heard(run, ROW_TEXT.length * 2 * TICK_MS, BOARD)).toStrictEqual(SILENT)
 	})
 

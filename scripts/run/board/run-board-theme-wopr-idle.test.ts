@@ -31,7 +31,7 @@ function lamp_styles(tick: number): Array<{ row: number; style: string }> {
 	const grid = board_grid()
 	const { x, count, top } = WOPR.lamps
 
-	draw_lamps(WOPR, grid, state_at('i', tick), tick)
+	draw_lamps(WOPR, grid, state_at('i', tick))
 
 	return Array.from({ length: SHADES.length * count }, (_, lamp) => {
 		const [row, index] = [Math.floor(lamp / count), lamp % count]
@@ -69,7 +69,7 @@ describe('run_board_theme_wopr_idle', () => {
 	it('draws a lamp every other column from the lamp panel’s left', () => {
 		const grid = board_grid()
 
-		draw_lamps(WOPR, grid, state_at('i', 50), 50)
+		draw_lamps(WOPR, grid, state_at('i', 50))
 
 		expect(grid[WOPR.lamps.top]?.[WOPR.lamps.x]?.[0]).toBe('■')
 	})

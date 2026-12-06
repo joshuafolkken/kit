@@ -1,6 +1,6 @@
 import { run_board_theme_host_flash } from './run-board-theme-host-flash'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
-import type { ThemeApi, ThemeModule } from './run-board-theme-host-types'
+import type { ThemeApi, ThemeModule, ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_trace_clock } from './run-board-theme-trace-clock'
 import {
 	run_board_theme_trace_data,
@@ -25,14 +25,15 @@ import { run_board_theme_trace_wash } from './run-board-theme-trace-wash'
 const { BOLD, bg, fg } = run_board_theme_host_grid
 const { notice_trace, peak_flash } = run_board_theme_host_flash
 const { COLORS, SHADE } = run_board_theme_trace_data
-const { clock_fields, clock_flash, lay_clocks } = run_board_theme_trace_clock
+const { clock_fields, clock_flash, clock_inks, clock_next, lay_clocks } =
+	run_board_theme_trace_clock
 const { decode, is_glowing, notice_lock, type_glow } = run_board_theme_trace_decode
-const { change_flash, deja_vu } = run_board_theme_trace_flash
-const { dark_dashes, trace_gauge } = run_board_theme_trace_gauge
+const { change_flash, deja_vu, is_wave_moving } = run_board_theme_trace_flash
+const { blink_next, dark_dashes, trace_gauge } = run_board_theme_trace_gauge
 const { ending_of, opening_of } = run_board_theme_trace_intro
-const { draw_pour } = run_board_theme_trace_pour
-const { draw_idle } = run_board_theme_trace_rain
-const { draw_seconds, is_pouring_at, wash_area } = run_board_theme_trace_wash
+const { draw_pour, is_pour_falling } = run_board_theme_trace_pour
+const { draw_idle, idle_next } = run_board_theme_trace_rain
+const { draw_seconds, is_pouring_at, seconds_next, wash_area } = run_board_theme_trace_wash
 
 const PEAK_INK = '0;40;10'
 
@@ -83,7 +84,28 @@ function draw(view: TraceView): void {
 
 // What the theme reads off the board once.
 function board_of(api: ThemeApi): TraceBoard {
-	return { api, layout: api.layout, row_last: row_last(api), clock_fields: clock_fields(api) }
+	const fields = clock_fields(api)
+
+	return {
+		api,
+		layout: api.layout,
+		row_last: row_last(api),
+		clock_fields: fields,
+		clock_inks: clock_inks(api, fields),
+	}
+}
+
+// When the picture next changes on a moment of its own: the panel rain's frame, the gauge's blink, a
+// drop a second's next row, a clock's flash fading.
+function next_of(board: TraceBoard, state: ThemeState): number {
+	const { layout } = board
+
+	return Math.min(
+		idle_next(state),
+		blink_next(state),
+		seconds_next(layout, state),
+		clock_next(board, state),
+	)
 }
 
 function theme(api: ThemeApi): ThemeModule {
@@ -101,6 +123,12 @@ function theme(api: ThemeApi): ThemeModule {
 		},
 		// While an event's rain pours (`run-board-theme-trace-wash.ts`) or the typed line glows.
 		playing: (state) => is_pouring_at(state, state.tick) || is_glowing(state.progress),
+		// The change flash's wave crosses the board a column at a time; a pour's drops fall a row at a
+		// time.
+		moving: (state) => is_wave_moving(state, api.layout.w) || is_pour_falling(api.layout, state),
+		// The panel rain's frames, the gauge's blink, the drop a second's rows and a clock's fading
+		// flash change on their own moments.
+		next_change: (state) => next_of(board, state),
 		opening: opening_of(api, fallen),
 		ending: ending_of(api, fallen),
 	}

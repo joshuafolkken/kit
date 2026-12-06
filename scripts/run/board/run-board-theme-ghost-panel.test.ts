@@ -61,11 +61,11 @@ describe('run_board_theme_ghost_panel.is_diving', () => {
 
 describe('run_board_theme_ghost_panel.spin_of', () => {
 	it('turns slowly at rest and faster for every tick anything has typed', () => {
-		const idle = spin_of(state_at('i', SPIN_TICKS), SPIN_TICKS)
-		const busy = state_at('p', SPIN_TICKS)
+		const idle = spin_of(draw_of(fresh_grid(), state_at('i', SPIN_TICKS)))
+		const busy = draw_of(fresh_grid(), state_at('p', SPIN_TICKS))
 
 		expect(idle).toBeCloseTo(SPIN_TICKS * RING.idle_pace)
-		expect(spin_of(busy, SPIN_TICKS)).toBeGreaterThan(idle)
+		expect(spin_of(busy)).toBeGreaterThan(idle)
 	})
 })
 

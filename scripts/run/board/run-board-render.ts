@@ -69,12 +69,15 @@ interface BoardView extends FrameBounds {
 	throughput?: ReadonlyArray<ThroughputRow> | undefined
 	// Whether the throughput rows end on the lamp panel (`run-board-lamps.ts`).
 	has_lamps?: boolean | undefined
+	// The frame ceiling in force, marked on the throughput rule (`run-board-render-throughput.ts`); none
+	// draws no mark.
+	ceiling_fps?: number | undefined
 	// Whether the usage rule's row carries the lamp panel as well (joshuafolkken/kit#8702).
 	has_rule_lamps?: boolean | undefined
 	// The repository's pinned issues, drawn as the watch panel at the header's right.
 	pinned?: ReadonlyArray<PinnedIssue> | undefined
-	// Whether a lanes section with no lane of its own draws demo mode's sample lanes
-	// (`run-board-demo-lanes.ts`, joshuafolkken/kit#8917).
+	// Whether the board is in demo mode: a lanes section with no lane of its own draws its sample lanes
+	// (`run-board-demo-lanes.ts`, joshuafolkken/kit#8917) and the header's signs column turns the spinner.
 	is_demo_lanes?: boolean | undefined
 }
 
@@ -173,11 +176,16 @@ function lane_lines(
 	lane_frame: RowFrame,
 	is_demo_lanes: boolean | undefined,
 ): Array<PlanLine> {
+	const { header } = lane_frame
+
 	if (is_demo_lanes === true && lead.length === 0) {
-		return run_board_demo_lanes.lines_of(lane_frame.header.is_keyed === true, lane_frame.columns)
+		return run_board_demo_lanes.lines_of(
+			header.is_keyed === true,
+			lane_frame.columns,
+			header.spinner,
+		)
 	}
 
-	const { header } = lane_frame
 	const shared = shared_overrun(lead, lane_frame)
 	const frame: RowFrame = { ...lane_frame, shared, section: 'lanes' }
 
@@ -252,11 +260,14 @@ function plan_parts(
 	return { plan, ...widths, below: below_sections(layout, frame) }
 }
 
-// The header with the pinned issues' watch panel at its right (joshuafolkken/kit#8607), then the
-// session a stopped run resumes from.
+// The header within the pane's columns where one is read, with the pinned issues' watch panel at its
+// right (joshuafolkken/kit#8607), then the session a stopped run resumes from.
 function above_of(view: BoardView, rule_width: number): Array<string> {
 	const pins = (view.pinned ?? []).map((pin) => run_board_watch_row.watch_row(view.header, pin))
-	const header = run_board_header.header_lines(view.header)
+	const lines = run_board_header.header_lines({ ...view.header, is_demo: view.is_demo_lanes })
+	const columns = view.size?.columns
+	const header =
+		columns === undefined ? lines : lines.map((line) => run_board_watch_panel.within(line, columns))
 
 	return [...run_board_watch_panel.composed(header, pins, rule_width), ...resume_lines(view.resume)]
 }
@@ -270,6 +281,7 @@ function figure_parts(view: BoardView): Pick<FrameParts, 'throughput' | 'usage'>
 			view.throughput,
 			has_lamps,
 			run_board_header.alert_part(header),
+			view.ceiling_fps,
 		),
 		usage: run_board_render_quota.usage_part({
 			...header,
