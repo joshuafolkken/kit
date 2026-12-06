@@ -38,6 +38,14 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - A scene recalled from memory: confirm it on a frame first.
 - A notice shown 2 to 3 s: survey one frame a second; a 5 s sample misses it.
 - Measure where the effect shows: a color change cannot be read in a dark scene.
+- A blink, an appearance or any on/off pattern → read every frame of its life, never a sparse
+  sample: a sample misreads the pattern (the user's rule, 2026-12-06).
+- Before reading text or motion → check the source's real frame cadence: a 60 fps file may carry
+  24 fps film, whose letters and motion arrive per film frame. Read text on the sharpest stream
+  available and, where the camera is still, on the average of several frames (the user's rule,
+  2026-12-06).
+- Text on a frame not read in full → never invent it: draw the words read in full, show an unread
+  word as dim marks of its length, and list them (the user's rule, 2026-12-06).
 
 ## What to look for
 
@@ -71,6 +79,9 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
   carrying loudness, partial families, envelopes, the sounds before and after; cross-check a second
   upload (a PAL copy runs ~4% fast); prove closeness by running the same analysis on the render and
   the clip (the user's rule, 2026-12-06).
+- A sound with a noise part → measure it against the pitched part: onset offset, band, level ratio;
+  a noise part lost or too quiet makes it another sound. A gated or fluttering tone → measure by
+  band RMS, not by its peak bin (the user's rule, 2026-12-06).
 - Write the values as the theme's computed sounds ([sound](theme-sound.md)).
 - Handing a measured sound over → give the clip's time link on the video; a play command only when
   the user asks (the user's preference, 2026-12-06). You cannot hear: the user listens and corrects.

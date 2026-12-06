@@ -33,6 +33,9 @@ no arrangement → rebuild it from the original or remove it.
   arrangement and how it keeps the original's feel. The medium is the only allowed cause of a loss
   (`SKILL.md` → "2. Measure the original"); sound and staging are never cut down by choice (the
   user's rule, 2026-12-06).
+- An effect reproducing a scene longer than the effect → lengthen the effect to the original's length;
+  the event's usual length does not bind it. Never cut the scene's actions or sounds to fit (the
+  user's rule, 2026-12-06).
 
 ## One event, one scene
 
@@ -47,8 +50,8 @@ no arrangement → rebuild it from the original or remove it.
 - A prop grown across the events, a whole-screen touch, an act before or after the main effect, a
   second quiet effect → only where the original has it at that moment. Thickness comes from the
   scene reproduced at length and in detail, never from added acts.
-- A scene longer than its event → keep the order and the proportions of the gaps; compress only the
-  silences between sounds, never a sound. The event's fixed moments (NOTICE's peak and end) stay.
+- A scene longer than its event → the effect takes the scene's length ("Inspired by the original");
+  keep the order and the proportions of the gaps.
 
 ## Auditing a theme
 
@@ -86,3 +89,7 @@ After changing a theme, end the reply with:
 2. The parts left alone, each with its source.
 3. The parts pending measurement.
 4. The parts undecided, each with why.
+
+Reporting on an effect that reproduces a scene → three lists: reproduced as measured; arranged
+because the terminal cannot (what, and how it keeps the feel); departing by choice (the user's rule,
+2026-12-06).

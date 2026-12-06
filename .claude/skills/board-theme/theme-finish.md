@@ -25,6 +25,8 @@ Read from `SKILL.md` → "1. Pick the subject" and [fidelity](theme-fidelity.md)
   story) → the board's own terms.
 - Listing a theme's on-screen strings → search the letter-spaced forms too (`D E T R O I T`); a plain
   search misses them.
+- A profane line of the original → not shown unless the user says so; keep the slot's current
+  wording and list the line (the user's rule, 2026-12-06).
 
 ## Reading
 
@@ -49,3 +51,7 @@ Read from `SKILL.md` → "1. Pick the subject" and [fidelity](theme-fidelity.md)
 - Before proposing something to fill empty space → look at what the original shows in that same
   screen space; label every proposal "in the original" or "invented".
 - Each look change is its own checkpoint, so one can be reverted alone.
+- An effect the user rated finished → never lowered. A wording swap changes the string only; layout,
+  width budget, motion, timing and colours stay. A swap that does not fit its slot → list it, do not
+  build it. Rebuilding the effect → keep the previous version switchable until the user accepts the
+  new one (the user's rules, 2026-12-06).

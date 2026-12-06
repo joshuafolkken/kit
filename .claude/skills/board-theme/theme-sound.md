@@ -20,6 +20,8 @@ and write "unchecked by ear". The user listens and adjusts.
 
 ## Per event
 
+The table is the default shape for an effect that reproduces no scene.
+
 | Event | Sounds |
 |---|---|
 | PROGRESS | Quiet. A reproduced scene: its own sounds, action by action. Else typing, and a typed end if the theme has one. No start sound |
@@ -29,7 +31,11 @@ and write "unchecked by ear". The user listens and adjusts.
 | ENDING | The bed sinking and slowing; one sound as the screen goes |
 | IDLE | Silent |
 
-- The bed is quieter than the call and typing: start near half the call's peak.
+- An effect that reproduces a scene → the scene's own sequence of sounds wins over this shape, and
+  their relative levels win over the per-sound figures of "Loudness" (its balance line); the event's
+  overall level, PROGRESS < ROW < NOTICE and IDLE silent still hold (the user's rule, 2026-12-06).
+- With no scene reproduced, the bed is quieter than the call and typing: start near half the call's
+  peak.
 - No theme shows text at once, so it plays one short sound as each event shows, not a typing loop.
 
 ## The original's sound
@@ -86,8 +92,8 @@ The user's rules (2026-11-27, 11-28, 11-29); the study, finish and land stages
 ## Loudness
 
 - Take the teletype typing's peak (~0.14 of full scale) as the reference.
-- NOTICE's peak is the loudest (~0.22), still not sudden; the call ~0.16; ROW's sounds ~0.11;
-  PROGRESS's typed end ~0.09.
+- NOTICE's peak is the loudest (~0.22), still not sudden; ROW's sounds ~0.11; PROGRESS's typed end
+  ~0.09. With no scene reproduced, the call ~0.16.
 - An effect reproducing a scene → its sounds' levels relative to one another are the scene's: band
   RMS per element on the clip, matched on the board's render, the loudest at the event's level — a
   right sound at a wrong balance reads as a different sound (the user's rule, 2026-12-06;
