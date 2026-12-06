@@ -7,6 +7,7 @@ import { run_board_sound_keypad } from './run-board-sound-keypad'
 import { run_board_sound_nixie } from './run-board-sound-nixie'
 import { run_board_sound_palettes_extra } from './run-board-sound-palettes-extra'
 import { run_board_sound_palettes_film } from './run-board-sound-palettes-film'
+import { run_board_sound_palettes_flux } from './run-board-sound-palettes-flux'
 import { run_board_sound_palettes_more } from './run-board-sound-palettes-more'
 import { run_board_sound_palettes_rk800 } from './run-board-sound-palettes-rk800'
 import { run_board_sound_palettes_skynet } from './run-board-sound-palettes-skynet'
@@ -91,7 +92,8 @@ function no_sound(): undefined {
 
 const { CODEC, MAGI, NIXIE } = run_board_sound_palettes_more
 const { SKYNET, SKYNET_VOICES } = run_board_sound_palettes_skynet
-const { FLUX, TRACE, WOPR } = run_board_sound_palettes_film
+const { TRACE, WOPR } = run_board_sound_palettes_film
+const { FLUX } = run_board_sound_palettes_flux
 const { RK800, RK800_VOICES } = run_board_sound_palettes_rk800
 const { GHOST, GHOST_VOICES, ISAC, ISAC_VOICES } = run_board_sound_palettes_extra
 const { OPEN: RK800_OPEN } = run_board_theme_rk800_data

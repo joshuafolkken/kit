@@ -239,6 +239,7 @@ const run_board_theme_flux_context = {
 	FLUX_WIDTH,
 	GAP,
 	GAUGE_LAMPS,
+	REPEAT_EVERY,
 	context_of,
 	is_kept,
 	later,

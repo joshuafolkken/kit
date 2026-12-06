@@ -223,6 +223,14 @@ function ending_of(context: FluxContext): ThemePart {
 	}
 }
 
-const run_board_theme_flux_parts = { ARRIVE_AT, DEPART_RUN, ending_of, opening_of }
+const run_board_theme_flux_parts = {
+	ARRIVE_AT,
+	ARRIVE_FLASHES,
+	ARRIVE_THAW,
+	DEPART_RUN,
+	THAW_AT,
+	ending_of,
+	opening_of,
+}
 
 export { run_board_theme_flux_parts }

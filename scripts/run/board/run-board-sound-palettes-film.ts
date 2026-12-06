@@ -1,5 +1,4 @@
 import { run_board_sound_click } from './run-board-sound-click'
-import { run_board_sound_enter } from './run-board-sound-enter'
 import { run_board_sound_score, type Cue, type Palette } from './run-board-sound-score'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-voice'
@@ -10,7 +9,7 @@ import { run_board_theme_wopr } from './run-board-theme-wopr'
 import { run_board_theme_wopr_phase } from './run-board-theme-wopr-phase'
 
 // The film boards' palettes (joshuafolkken/kit#8917): wopr's old terminal beeps and machine hum, trace's
-// thin falling electronics, flux's electric crackle and rising whine. Each is the kind and texture of
+// thin falling electronics (flux's: `run-board-sound-palettes-flux.ts`). Each is the kind and texture of
 // its work's sound, never a melody or a figure of notes from it.
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
@@ -180,45 +179,6 @@ const TRACE: Palette = {
 	vanish: one(0.1, beep(2400, 500, 'sine', { to_hz: 300, decay_ms: 300 })),
 }
 
-// flux: an electric crackle, a whine climbing as it speeds up.
-const FLUX: Palette = {
-	name: 'flux',
-	notice: {
-		call: {
-			peak: 0.16,
-			layers: [
-				[hiss(25, 8, 11), rest(30), hiss(25, 8, 12), rest(30), hiss(25, 8, 13)],
-				[rest(90), beep(300, 400, 'triangle', { to_hz: 1200 })],
-			],
-		},
-		bed: {
-			peak: 0.08,
-			from_gain: 0.5,
-			drone: { wave: 'triangle', hz: 80, to_hz: 320 },
-			pulse: { wave: 'noise', hz: 0, to_hz: 0, ms: 10, every_ms: 260, to_every_ms: 60 },
-		},
-		peak: {
-			peak: 0.22,
-			layers: [[hiss(400, 150, 88)], [beep(320, 300, 'triangle', { to_hz: 80 })]],
-		},
-		blink: one(0.14, beep(1400, 35, 'square', { decay_ms: 20 })),
-		close: one(0.12, beep(600, 300, 'triangle', { to_hz: 200, decay_ms: 200 })),
-	},
-	row: {
-		start: one(0.11, hiss(30, 10, 21)),
-		during: {
-			peak: 0.06,
-			from_gain: 1,
-			drone: { wave: 'triangle', hz: 100, to_hz: 180 },
-			pulse: { wave: 'noise', hz: 0, to_hz: 0, ms: 15, every_ms: 110, to_every_ms: 110 },
-		},
-		end: one(0.1, beep(900, 80, 'triangle', { decay_ms: 50 })),
-	},
-	progress_end: one(0.1, { samples: run_board_sound_enter.enter_samples }),
-	appear: one(0.1, hiss(30, 10, 31), beep(400, 250, 'triangle', { to_hz: 1600 })),
-	vanish: one(0.1, beep(1600, 600, 'triangle', { to_hz: 100, decay_ms: 300 })),
-}
-
-const run_board_sound_palettes_film = { FLUX, TRACE, WOPR, wopr_typed_wav }
+const run_board_sound_palettes_film = { TRACE, WOPR, wopr_typed_wav }
 
 export { run_board_sound_palettes_film }
