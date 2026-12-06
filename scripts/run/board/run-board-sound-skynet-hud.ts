@@ -9,13 +9,13 @@ import { run_board_sound_voice } from './run-board-sound-voice'
 // among ~6.6 / 7.1 / 7.5 kHz, at ~0.3 of the lower's level. Each step below is as read from the clip,
 // in the order it plays them; the bed plays the cycle round.
 // The constant lines near 4 kHz and 8.5 kHz are the vision's own tone (`vision_cues`), not part of
-// this bed; the faint low ripple's depth was not measured and is not built.
+// this bed; the tones' flutter is `FLUTTER_DEPTH`'s.
 // Several pitches in turn: flagged to the user as possibly heard as a phrase (theme-sound.md → "The
 // original's sound").
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
-const { joined, silence, tone } = run_board_sound_shape
+const { joined, SAMPLE_RATE, silence, tone } = run_board_sound_shape
 const { at_level } = run_board_sound_voice
 
 // A step: its pitch (0: silent) and how long it holds.
@@ -73,10 +73,41 @@ const UPPER: ReadonlyArray<Step> = [
 // The upper layer's level beside the lower's, as on the clip.
 const UPPER_LEVEL = 0.3
 
-function stepped(steps: ReadonlyArray<Step>, level: number): Samples {
-	const parts = steps.map(([hz, ms]) =>
-		hz === 0 ? silence(ms) : tone({ hz, ms, wave: 'sine' }).map((value) => value * level),
+// The tones' flutter, measured full-band on both motel clips (eight held steps, each tone's own
+// band): every tone is gated, one burst per ~161 of its own cycles (29.3 Hz at 4.7 kHz, 32.8 Hz at
+// 5.26 kHz, 46.6-46.9 Hz at 7.5 kHz), steady to a few degrees from cycle to cycle, closed to the
+// noise floor between bursts. A burst rises at once (`FLUTTER_RISE`), holds, and fades over about a
+// quarter of the period; near its top for about a quarter of the period. The pitch does not
+// waver (under ±20 cents, the noise), both layers flutter at their own rates, and the vision's tone
+// (`vision_cues`) does not flutter. Each step's gate opens at the step's start.
+// `FLUTTER_DEPTH` 1 closes the gate fully, as measured; 0 is the bed without flutter; between softens it.
+const FLUTTER_DEPTH = 1
+const FLUTTER_CYCLES = 161
+const FLUTTER_RISE = (2 * SAMPLE_RATE) / 1000
+// Where in the period the fade starts, and how long it takes: shares of the period.
+const FLUTTER_HOLD = 0.18
+const FLUTTER_FADE = 0.25
+
+// The flutter's gain at sample `index` of a tone at `hz`: each period a burst that rises, holds and
+// fades, closed to `1 - FLUTTER_DEPTH` between.
+function flutter_gain(index: number, hz: number): number {
+	const period = (FLUTTER_CYCLES * SAMPLE_RATE) / hz
+	const at = index % period
+	const fade = (period * (FLUTTER_HOLD + FLUTTER_FADE) - at) / (period * FLUTTER_FADE)
+	const open = Math.max(0, Math.min(1, at / FLUTTER_RISE, fade))
+
+	return 1 - FLUTTER_DEPTH * (1 - open)
+}
+
+// One step's tone at `level`, fluttering.
+function step_tone(hz: number, ms: number, level: number): Samples {
+	return tone({ hz, ms, wave: 'sine' }).map(
+		(value, index) => value * level * flutter_gain(index, hz),
 	)
+}
+
+function stepped(steps: ReadonlyArray<Step>, level: number): Samples {
+	const parts = steps.map(([hz, ms]) => (hz === 0 ? silence(ms) : step_tone(hz, ms, level)))
 
 	return joined(...parts)
 }
