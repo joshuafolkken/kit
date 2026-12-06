@@ -17,7 +17,7 @@ import { run_board_theme_skynet_ending_times } from './run-board-theme-skynet-en
 const { bg, fg } = run_board_theme_host_grid
 const { CLOCK_GRAIN_MS, TICK_MS } = run_board_theme_host_state
 const { BLACK, draw_glitch } = run_board_theme_skynet_ending_glitch
-const { COLLAPSE, DOT_FADE, DOT_FADE_FROM, DOT_WIDTH, FRAME_MS, LINE_STEPS, PLACE, RIGHT_FIRST } =
+const { COLLAPSE, DOT_FADE, DOT_FADE_FROM, DOT_WIDTH, FRAME_MS, LINE_ENDS, LINE_STEPS, PLACE } =
 	run_board_theme_skynet_ending_times
 const { SHOT, THIN_BAND, frame_start } = run_board_theme_skynet_ending_times
 
@@ -68,17 +68,12 @@ function line_place(layout: ThemeLayout): { y: number; glyph: string } {
 	return { y, glyph: at - y < HALF ? '▀' : '▄' }
 }
 
-// The line's ends as shares of the width at `ms`: whole, then the right end alone, then both to the dot.
+// The line's ends as shares of the width at `ms`: the film's for the frame it falls in.
 function line_ends(ms: number): readonly [number, number] {
-	if (ms < SHOT.shrink) return [0, 1]
+	const frame = Math.round(ms / FRAME_MS)
+	const [, left = 0, right = 1] = LINE_ENDS.findLast(([from]) => from <= frame) ?? []
 
-	if (ms < SHOT.both_close) {
-		return [0, 1 - ((1 - RIGHT_FIRST) * (ms - SHOT.shrink)) / (SHOT.both_close - SHOT.shrink)]
-	}
-
-	const share = Math.min(1, (ms - SHOT.both_close) / (SHOT.dot - SHOT.both_close))
-
-	return [PLACE.dot * share, RIGHT_FIRST + (PLACE.dot - RIGHT_FIRST) * share]
+	return [left, right]
 }
 
 function draw_line(grid: Grid, layout: ThemeLayout, ms: number): void {

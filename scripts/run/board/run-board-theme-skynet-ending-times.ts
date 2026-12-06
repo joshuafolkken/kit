@@ -12,27 +12,13 @@ const FRAME_MS = 1001 / 30
 // A span of the shot: from, to (ms).
 type Span = readonly [from: number, to: number]
 
+// The HUD's frames before the collapse (each frame's roll, bars, shear and hatch, from the shot's
+// first frame): `run-board-theme-skynet-ending-frames.ts`.
 const SHOT = {
-	// The HUD rolls, shears and jitters; the vertical-roll frames with black bars inside it.
-	rolls: [30, 900] as Span,
-	roll_bars: [
-		[40, 75],
-		[440, 475],
-		[1170, 1270],
-	] as ReadonlyArray<Span>,
-	// Chevron (herringbone) hatch over the picture, the HUD ghosting back through it.
-	hatches: [
-		[70, 100],
-		[330, 400],
-		[1030, 1530],
-	] as ReadonlyArray<Span>,
 	// The top edge's first drop (the last whole frame starts 1.77 s); the band's steps follow one a
 	// frame to the line.
 	collapse: 1801,
 	line: 2035,
-	// The line's right end moves first, two frames, then both ends close to the dot.
-	shrink: 2500,
-	both_close: 2567,
 	dot: 2840,
 	black: 3940,
 	// The black held before the board leaves: the shared tube's (`TUBE.hold`, 20 ticks); the film cuts
@@ -56,8 +42,20 @@ const THIN_BAND = 0.2
 
 // The line's and the dot's place, shares of the picture: its centre row, the dot's column.
 const PLACE = { row: 0.56, dot: 0.492 }
-// The line's right end after its two frames alone (7.3% of the width a frame).
-const RIGHT_FIRST = 0.854
+// The line's ends frame by frame as it shrinks, shares of the width from the shot's frame `frame` on
+// (read on every frame where the line's own brightness passes 0.3 of its middle's): whole to frame
+// 77, then both ends in at once, ~7.3% a side a frame (the right a little more on the first), one
+// frame held; the dot from frame 85 (`SHOT.dot`).
+const LINE_ENDS: ReadonlyArray<readonly [frame: number, left: number, right: number]> = [
+	[0, 0, 1],
+	[78, 0.046, 0.941],
+	[79, 0.119, 0.866],
+	[80, 0.192, 0.791],
+	[81, 0.195, 0.789],
+	[82, 0.27, 0.715],
+	[83, 0.343, 0.64],
+	[84, 0.417, 0.567],
+]
 // The line's brightness frame by frame, stepping ~7% without a break (read 0.93-1).
 const LINE_STEPS: ReadonlyArray<number> = [1, 0.93, 0.97, 0.93, 1, 0.95]
 
@@ -83,10 +81,6 @@ const SOUND_AT = {
 	click: 2665,
 }
 
-function within(spans: ReadonlyArray<Span>, ms: number): boolean {
-	return spans.some(([from, to]) => ms >= from && ms < to)
-}
-
 // The film frame `ms` falls in, as its start.
 function frame_start(ms: number): number {
 	return Math.floor(ms / FRAME_MS) * FRAME_MS
@@ -98,14 +92,13 @@ const run_board_theme_skynet_ending_times = {
 	DOT_FADE_FROM,
 	DOT_WIDTH,
 	FRAME_MS,
+	LINE_ENDS,
 	LINE_STEPS,
 	PLACE,
-	RIGHT_FIRST,
 	SHOT,
 	SOUND_AT,
 	THIN_BAND,
 	frame_start,
-	within,
 }
 
 export { run_board_theme_skynet_ending_times, type Span }
