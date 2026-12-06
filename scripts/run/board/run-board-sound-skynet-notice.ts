@@ -15,18 +15,23 @@ import { run_board_theme_skynet_threat } from './run-board-theme-skynet-threat'
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
 const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
-const { beep, rest } = run_board_sound_voice
+const { band_hiss, beep, rest } = run_board_sound_voice
 const { cursor_of } = run_board_theme_skynet_threat
+const { REBOOT_BAND } = run_board_sound_skynet_film
 
 // A pure tone at `level` of its sound's loudest part.
 function toned(level: number, spec: Tone): Segment {
 	return { samples: () => run_board_sound_shape.tone(spec).map((value) => value * level) }
 }
 
-// Call — none. The stacked tones once used (video XPtVZ69lomk, 67.15-67.44 s: 904 / 1352 Hz, a fifth,
-// with 1034 and 1185 Hz) play over the bar's ordinary picture before the vision is on, and their 904
-// Hz runs on unevenly past them: the scene's score, not the HUD's. The NOTICE opens on its bed.
-const CALL: Sound = { peak: 0, layers: [] }
+// Call, the screen flashing as the red vision takes over — the films' own sound for the vision
+// switching on, from another scene: T2's reboot, the first noise burst as the picture comes on
+// (video D8kezWRetKA, 7.00 s, measured full-band): noise strongest at 4-8 kHz, 8-15 kHz ~7 dB and
+// 2-4 kHz ~9 dB under it, nothing new below 2 kHz; on at once, dying away ~13 dB over 0.16 s, gone
+// by ~0.3 s; in the reboot's combed band (`REBOOT_BAND`). The OPENING plays it as its own first
+// burst. Not the bar scene's stacked tones (XPtVZ69lomk 67.15 s, its score) nor the police station's
+// cut (VrsspTTpApI 105.24 s: a 240 Hz thump and 600 / 1120 Hz tones under 1.2 kHz, not the HUD's).
+const CALL: Sound = { peak: 0.16, layers: [[band_hiss(REBOOT_BAND, 200, 100, 9020)]] }
 
 // Peak, the crosshair closing on the notice: the film has no lock sound; this one is the film's own
 // for the same meaning, kept for it — T2's Galleria, the pulse train while IDENT POSITIVE and then

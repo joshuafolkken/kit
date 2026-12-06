@@ -190,6 +190,7 @@ const run_board_sound_skynet_film = {
 	LETTER,
 	LETTER_MS,
 	OPENING_CUES,
+	REBOOT_BAND,
 	TYPED_END,
 }
 
