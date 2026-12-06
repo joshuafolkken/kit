@@ -1,7 +1,0 @@
-{
-	"reason": "bug fix adds heading_at (line-anchored heading match) to run-ship-body-draft.ts; +8 code lines is the fix itself",
-	"date": "2026-12-06",
-	"growth": {
-		"scripts.code_lines": 9
-	}
-}
