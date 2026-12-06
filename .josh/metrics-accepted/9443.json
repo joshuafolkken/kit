@@ -1,0 +1,8 @@
+{
+	"reason": "New backlog-drive-parent-act.ts (parent act enumeration), provenance comment in backlog-drive-latest.ts, and two pointer lines in backlogrun docs (#9443)",
+	"date": "2026-12-06",
+	"growth": {
+		"scripts.code_lines": 74,
+		"ai_cost.on_demand_bytes": 420
+	}
+}

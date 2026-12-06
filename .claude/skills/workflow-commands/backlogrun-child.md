@@ -80,6 +80,11 @@ lane opens"), run before the first child. On `latest required`, load the `depend
 `latest-gate.md` is the single source. A resumed `backlogrun` asks again; fix a failing bump forward.
 **Never inside a lane** (`pnpm josh latest:guard` refuses).
 
+## A stash the parent handed over
+
+Uncommitted changes listed under a `## Provenance (backlog:drive)` comment on the Issue → commit them
+with the Issue (`latest-gate.md` → "The lock file lands with the issue that ran the update").
+
 ## Preflight — the child's claim asks it
 
 `pnpm josh run:hold <N>`, the child's first call, prints the step for an interrupted run's leftovers

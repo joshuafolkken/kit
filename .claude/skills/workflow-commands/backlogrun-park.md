@@ -116,6 +116,9 @@ a clean primary checkout and stashes it for that Issue's relaunch alone; a dirty
 a failed update (stashed aside) or a second park stays a person's
 (`scripts/backlog/backlog-drive-latest.ts`).
 
+A park recommending `親（backlog:triage --apply <N> --blocked-by <M>）` → the driver records the wait;
+which parent acts it takes: `scripts/backlog/backlog-drive-parent-act.ts`.
+
 ### A park left for a person
 
 `推奨なし` with no option the driver may take, a second park after its decision, a trust or security

@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest'
+import { backlog_drive_parent_act } from './backlog-drive-parent-act'
+
+const LATEST = '親（josh latest）'
+const BLOCKED_BY = '親（backlog:triage --apply 9443 --blocked-by 9441）'
+
+function park(tier: string, permission: string, pick = '1 the plan says so'): string {
+	return [
+		'### 選択肢',
+		'1. Take the recommended act',
+		`   - 層: ${tier}`,
+		`   - 必要な権限: ${permission}`,
+		'2. Leave it',
+		'   - 層: A',
+		'   - 必要な権限: なし',
+		'',
+		'### 推奨',
+		pick,
+	].join('\n')
+}
+
+// joshuafolkken/kit#9443: the parent takes a listed act a tier A or B park recommends, and leaves
+// every other park to a person.
+describe('backlog_drive_parent_act.pick', () => {
+	it.each([
+		['A', LATEST, { kind: 'latest' }],
+		['B', LATEST, { kind: 'latest' }],
+		['B', BLOCKED_BY, { kind: 'blocked-by', blocker: '9441' }],
+	])('takes tier %s with %s (ac-b2ed1035)', (tier, permission, expected) => {
+		expect(backlog_drive_parent_act.pick(park(tier, permission))).toStrictEqual(expected)
+	})
+
+	it.each([
+		['tier C', park('C', '人')],
+		["a person's permission", park('B', '人')],
+		['an unlisted act', park('B', '親（issue:close）')],
+		['no recommendation', park('B', BLOCKED_BY, '推奨なし a person decides')],
+		['no park', 'no park'],
+	])('leaves %s to a person (ac-b2ed1035)', (_name, body) => {
+		expect(backlog_drive_parent_act.pick(body)).toBeUndefined()
+	})
+})
