@@ -14,6 +14,11 @@ const { bangs, track_samples } = run_board_sound_flux_track
 
 // The boom: the first bang's low thump, 61.05 s of the upload.
 const BOOM_MS = 6550
+// The rise's noise (amplitude): its residual to the rise's note and engine no higher than the clip's
+// (scratch `split.mjs`).
+const TRIM_RISE = 0.2
+// The RE-ENTRY's bangs, each standing out of the roar as an onset as on the clip.
+const RE_BANG_LEVEL = 0.8
 
 // The noise, per band, a level each step (the partials below left out until the engine has gone).
 const ROAR: BandTrack = {
@@ -104,6 +109,7 @@ const ROAR: BandTrack = {
 				-39, -39, -39, -38, -36, -38, -36, -35, -35, -37, -37, -38, -39, -40, -42, -45, -44, -45,
 				-45, -49, -52, -54, -58, -54, -52, -55, -64, -74, -68, -73, -90, -90, -90, -90, -90,
 			],
+			[4, -3, -9],
 		],
 		[
 			10_000,
@@ -121,7 +127,14 @@ const ROAR: BandTrack = {
 				-63, -62, -61, -58, -59, -60, -58, -55, -55, -55, -58, -58, -60, -61, -63, -66, -65, -66,
 				-68, -71, -72, -75, -76, -81, -78, -80, -72, -81, -90, -90, -90, -90, -90, -90, -90,
 			],
+			[4, -5, -48],
 		],
+	],
+	// Under the rise's note and the engine the noise stands no higher over them than the clip's.
+	trim: [
+		[0, TRIM_RISE],
+		[BOOM_MS - 300, TRIM_RISE],
+		[BOOM_MS, 1],
 	],
 }
 
@@ -268,6 +281,7 @@ const RE_ENTRY_ROAR: BandTrack = {
 				-17, -16, -17, -18, -19, -17, -17, -20, -21, -21, -22, -24, -26, -26, -26, -28, -28, -28,
 				-27, -26, -28, -28, -29, -31, -35, -40, -46,
 			],
+			[4, -4, -7],
 		],
 		[
 			10_000,
@@ -277,6 +291,7 @@ const RE_ENTRY_ROAR: BandTrack = {
 				-53, -54, -50, -54, -57, -59, -56, -57, -53, -64, -74, -81, -68, -86, -71, -85, -90, -85,
 				-78, -88, -90, -88, -87, -90, -90, -90, -90,
 			],
+			[2, 1, -7],
 		],
 	],
 }
@@ -284,7 +299,7 @@ const RE_ENTRY_ROAR: BandTrack = {
 const RE_ENTRY_LAYERS: ReadonlyArray<ReadonlyArray<Segment>> = [
 	[{ samples: () => track_samples(RE_ENTRY_ROAR) }],
 	// The crack it breaks in on, then the bangs after the dip, as the clip spaces them.
-	[{ samples: () => bangs([80, 620, 740, 840, 1280], 0.1, 120) }],
+	[{ samples: () => bangs([80, 600, 740, 840, 1280], RE_BANG_LEVEL, 120) }],
 ]
 
 const run_board_sound_flux_ejle = { BOOM_MS, EJLE_LAYERS, RE_ENTRY_LAYERS }

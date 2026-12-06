@@ -1,4 +1,5 @@
 import { run_board_sound_flux_body } from './run-board-sound-flux-body'
+import { run_board_sound_flux_lines } from './run-board-sound-flux-lines'
 import { run_board_sound_flux_track, type BandTrack } from './run-board-sound-flux-track'
 import type { Knot } from './run-board-sound-trace'
 import type { Segment } from './run-board-sound-voice'
@@ -20,6 +21,11 @@ const JUMP_MS = 11_260
 const ZAP_MS = 9140
 // The jump's three bangs, evenly apart, the second the sharpest.
 const BANG_MS = [11_380, 11_800, 12_220]
+
+// The noise's share under the whine and under the engine (amplitude): the residual 6 dB under the
+// pitched layer, raw and A-weighted (scratch `split.mjs`), up to the zap.
+const TRIM_WHINE = 0.3
+const TRIM_ENGINE = 0.12
 
 // The noise, per band, a level each step (the partials below left out up to the jump).
 const ROAR: BandTrack = {
@@ -145,6 +151,7 @@ const ROAR: BandTrack = {
 				-48, -48, -44, -43, -45, -48, -52, -53, -56, -56, -57, -58, -58, -57, -57, -57, -60, -58,
 				-59, -60, -60, -61, -61, -61, -61, -63, -64, -64, -66, -67, -72, -74, -73,
 			],
+			[3, -1, -7],
 		],
 		[
 			10_000,
@@ -169,7 +176,16 @@ const ROAR: BandTrack = {
 				-62, -60, -61, -63, -67, -68, -71, -74, -78, -82, -84, -87, -88, -88, -87, -88, -89, -88,
 				-90, -90, -90, -90, -90, -89, -90, -90, -90, -90, -90, -90, -90, -90, -90,
 			],
+			[5, -15, -44],
 		],
+	],
+	// Under the whine and the engine the noise lies as a low texture: the pitched layer carries it.
+	trim: [
+		[0, TRIM_WHINE],
+		[2900, TRIM_WHINE],
+		[3400, TRIM_ENGINE],
+		[8900, TRIM_ENGINE],
+		[9140, 1],
 	],
 }
 
@@ -178,15 +194,17 @@ const ROAR: BandTrack = {
 // "930 Hz line", for the 1.5 s before the zap.
 const WHINE_PITCH: ReadonlyArray<Knot> = [
 	[40, 600],
-	[400, 650],
-	[650, 720],
-	[900, 770],
-	[1150, 806],
-	[1400, 819],
-	[1650, 843],
-	[1900, 858],
-	[2150, 872],
-	[2400, 877],
+	[500, 651],
+	[700, 699],
+	[900, 729],
+	[1100, 772],
+	[1300, 806],
+	[1500, 819],
+	[1700, 838],
+	[1900, 850],
+	[2100, 866],
+	[2500, 874],
+	[2700, 877],
 	[7400, 960],
 	[8900, 965],
 ]
@@ -265,7 +283,8 @@ const ENGINE: Segment = tones_of(ENGINE_PITCH, [
 
 // The time circuits' beeps at 4.61 kHz: short pulses, two, then two runs of four, at the clip's starts.
 const BEEP_STARTS = [4240, 4350, 4520, 4580, 4640, 4690, 4860, 4920, 4980, 5030]
-const BEEP_LEVEL = 0.025
+// 6 dB over the first build, to the clip's margin over the roar.
+const BEEP_LEVEL = 0.05
 
 function beep_levels(): Array<Knot> {
 	return BEEP_STARTS.flatMap((at): Array<Knot> => [
@@ -284,6 +303,8 @@ const K7U_LAYERS: ReadonlyArray<ReadonlyArray<Segment>> = [
 	[ENGINE],
 	[BEEPS],
 	[{ samples: () => bangs(BANG_MS, 0.3, 120) }],
+	[run_board_sound_flux_lines.TAIL_HIGH],
+	[run_board_sound_flux_lines.TAIL_LOW],
 ]
 
 const run_board_sound_flux_k7u = { BANG_MS, JUMP_MS, K7U_LAYERS, ZAP_MS }

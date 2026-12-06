@@ -9,14 +9,24 @@ import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 // band-held noise following its own row, so the spectrum changes when the clip's does. Computed, never
 // recorded.
 
-// One band: its edges and its level in dB (rms, full scale 0) at each step.
-type BandRow = readonly [low_hz: number, high_hz: number, levels_db: ReadonlyArray<number>]
+// One band: its edges, its level in dB (rms, full scale 0) at each step, and where the clip's power
+// is not even across it, its slope: the dB each of its geometric sub-bands stands off an even split
+// (scratch `tilt.mjs`).
+type BandRow = readonly [
+	low_hz: number,
+	high_hz: number,
+	levels_db: ReadonlyArray<number>,
+	slope_db?: ReadonlyArray<number>,
+]
 
-// A clip stretch's bands, a level each `step_ms`, the first at the stretch's start.
+// A clip stretch's bands, a level each `step_ms`, the first at the stretch's start; `trim` scales the
+// whole noise along its time (amplitude knots), where it lies under a pitched layer that carries the
+// sound (the method's pitched-to-noise ratio per stage).
 interface BandTrack {
 	step_ms: number
 	bands: ReadonlyArray<BandRow>
 	seed: number
+	trim?: ReadonlyArray<Knot>
 }
 
 const { silence_of } = run_board_sound_shape
@@ -28,6 +38,8 @@ const BANG_SEED = 1955
 const BANG_BAND = { low_hz: 20, high_hz: 1500 }
 const DB_PER_DECADE = 20
 const DECADE = 10
+// Each sub-band's noise seeded apart from its neighbours'.
+const SUB_SEED = 97
 
 function rms_of(samples: Samples): number {
 	let sum = 0
@@ -42,15 +54,47 @@ function knots_of(levels_database: ReadonlyArray<number>, step_ms: number): Arra
 	return levels_database.map((level, index) => [index * step_ms, DECADE ** (level / DB_PER_DECADE)])
 }
 
+// `samples` at unit rms, as a new array.
+function at_unit(samples: Samples): Samples {
+	const rms = rms_of(samples) || 1
+
+	return samples.map((value) => value / rms)
+}
+
+// A band's noise `ms` long: even across it, or its sub-bands each at its own dB off an even split.
+function band_noise(
+	band: { low_hz: number; high_hz: number },
+	slope: ReadonlyArray<number> | undefined,
+	ms: number,
+	seed: number,
+): Samples {
+	const { low_hz, high_hz } = band
+
+	if (slope === undefined) return at_unit(held_to(band, ms, seed))
+	const ratio = (high_hz / low_hz) ** (1 / slope.length)
+	const out = silence_of(sample_at(ms))
+
+	for (const [index, offset_database] of slope.entries()) {
+		const sub = { low_hz: low_hz * ratio ** index, high_hz: low_hz * ratio ** (index + 1) }
+		const gain = DECADE ** (offset_database / DB_PER_DECADE)
+
+		run_board_sound_voice.add_into(out, at_unit(held_to(sub, ms, seed + index * SUB_SEED)), 0, {
+			gain,
+			peak: 1,
+			top: 1,
+		})
+	}
+
+	return at_unit(out)
+}
+
 // One band's noise at unit rms, its rms following the band's row.
 function band_samples(row: BandRow, step_ms: number, seed: number): Samples {
-	const [low_hz, high_hz, levels_database] = row
+	const [low_hz, high_hz, levels_database, slope] = row
 	const ms = (levels_database.length - 1) * step_ms
-	const noise = held_to({ low_hz, high_hz }, ms, seed)
-	const unit = rms_of(noise) || 1
 
 	return run_board_sound_flux_body.shaped(
-		noise.map((value) => value / unit),
+		band_noise({ low_hz, high_hz }, slope, ms, seed),
 		knots_of(levels_database, step_ms),
 	)
 }
@@ -63,7 +107,7 @@ function summed_bands(track: BandTrack): Samples {
 
 	for (const band of bands) run_board_sound_voice.add_into(out, band, 0)
 
-	return out
+	return track.trim === undefined ? out : run_board_sound_flux_body.shaped(out, track.trim)
 }
 
 // A track's bands summed, at the clip's own levels (full scale 1); made once a process, the same
