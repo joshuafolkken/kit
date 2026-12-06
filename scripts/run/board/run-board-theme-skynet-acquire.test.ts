@@ -6,7 +6,7 @@ import { run_board_theme_skynet_fixture } from './run-board-theme-skynet-fixture
 
 const { acquisition } = run_board_theme_skynet_acquire
 const { HOST, draw_at, row_text } = run_board_theme_skynet_fixture
-const CONFIRMED = ' ID CONFIRMED '
+const CONFIRMED = 'IDENT POSITIVE'
 
 describe('run_board_theme_skynet_acquire', () => {
 	it('titles the area while the lane types', () => {

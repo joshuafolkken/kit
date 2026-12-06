@@ -17,13 +17,13 @@ describe('run_board_theme_skynet_hud', () => {
 	})
 
 	it('reads a label and four digits', () => {
-		expect(data_reading(5, 1, 60)).toMatch(/^AZM \d{4}$/u)
+		expect(data_reading(5, 1, 60)).toMatch(/^TSPD \d{4}$/u)
 	})
 
-	it('is locked at a full match while nothing types', () => {
+	it('reads the assessment complete at a full match while nothing types', () => {
 		const { s } = draw_at('i', 30)
 
-		expect(mode_of(s, 30)).toBe('LOCKED')
+		expect(mode_of(s, 30)).toBe('COMPLETE')
 		expect(match_of(s, 30)).toBe(100)
 	})
 
@@ -31,7 +31,7 @@ describe('run_board_theme_skynet_hud', () => {
 		const { s } = draw_at('n', 85)
 
 		expect(s.busy).toBe(true)
-		expect(mode_of(s, 85)).not.toBe('LOCKED')
+		expect(mode_of(s, 85)).not.toBe('COMPLETE')
 		expect(match_of(s, 85)).toBe(99.9)
 	})
 })
