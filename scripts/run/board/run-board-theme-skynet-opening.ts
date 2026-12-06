@@ -302,6 +302,6 @@ function skynet_opening(layout: ThemeLayout): ThemePart {
 	}
 }
 
-const run_board_theme_skynet_opening = { BOOT, GLITCH_AT, WORDS, skynet_opening }
+const run_board_theme_skynet_opening = { BOOT, GLITCH_AT, PLACE, WORDS, share_of, skynet_opening }
 
 export { run_board_theme_skynet_opening }
