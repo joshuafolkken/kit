@@ -2,7 +2,10 @@ import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { Cell, Grid, ThemeLayout, ThemePart, ThemeState } from './run-board-theme-host-types'
 import { run_board_theme_skynet_ending_glitch } from './run-board-theme-skynet-ending-glitch'
-import { run_board_theme_skynet_ending_times } from './run-board-theme-skynet-ending-times'
+import {
+	run_board_theme_skynet_ending_times,
+	type Point,
+} from './run-board-theme-skynet-ending-times'
 
 // ENDING — T2's shutdown as the film plays it (YouTube cmmbBo8RYoE from 160.27 s;
 // https://youtu.be/cmmbBo8RYoE?t=160), on the film's own time table
@@ -11,8 +14,6 @@ import { run_board_theme_skynet_ending_times } from './run-board-theme-skynet-en
 // collapsing, its top edge first, to a red line at 0.56 of the height; the line drawing in, its right
 // end first, to a blue-white dot; the dot shrinking and fading; black. In cells: the band's px steps
 // are rows, the line one half-block row, the dot's shrink under a cell a glyph step in its colours.
-
-/* eslint-disable @typescript-eslint/no-magic-numbers -- a look is its numbers: colours and shares */
 
 const { bg, fg } = run_board_theme_host_grid
 const { CLOCK_GRAIN_MS, TICK_MS } = run_board_theme_host_state
@@ -24,17 +25,27 @@ const { SHOT, THIN_BAND, frame_start } = run_board_theme_skynet_ending_times
 // The line's red core and its dark fringe (read #BE2431, fringe #410000); the thin band's red and its
 // text's dark red; the dot's core and glow (read #99DEFF, glow #185085).
 const RGB = {
-	core: [190, 36, 49],
-	fringe: [65, 0, 0],
-	band: [170, 62, 48],
-	band_text: [100, 10, 10],
-	dot: [153, 222, 255],
-	glow: [24, 80, 133],
-} as const
+	core: '190;36;49',
+	fringe: '65;0;0',
+	band: '170;62;48',
+	band_text: '100;10;10',
+	dot: '153;222;255',
+	glow: '24;80;133',
+}
 const HALF = 0.5
+const WHOLE_LINE = { left: 0, right: 1 }
+const ORIGIN: Point = { ms: 0, value: 0 }
+// The dot's width in cells from which it draws two whole blocks, one, a round dot, a bullet (a
+// middle dot under that).
+const DOT_STEPS = { pair: 1.5, whole: 1, round: HALF, bullet: 0.2 }
+const PAIR = 2
 
-function rgb_of(color: ReadonlyArray<number>, level = 1): string {
-	return color.map((value) => String(Math.round(value * level))).join(';')
+// `color` ('r;g;b') at `level` of its brightness.
+function rgb_of(color: string, level = 1): string {
+	return color
+		.split(';')
+		.map((value) => String(Math.round(Number(value) * level)))
+		.join(';')
 }
 
 function black_rows(grid: Grid, layout: ThemeLayout): void {
@@ -44,7 +55,7 @@ function black_rows(grid: Grid, layout: ThemeLayout): void {
 // The band of a collapse step: the board squeezed into its rows, black above and below; thin, its
 // text dark red on red.
 function collapse(grid: Grid, layout: ThemeLayout, step: number): void {
-	const [top, bottom] = COLLAPSE[Math.min(step, COLLAPSE.length - 1)] ?? [0, 1]
+	const { top, bottom } = COLLAPSE[Math.min(step, COLLAPSE.length - 1)] ?? { top: 0, bottom: 1 }
 	const from = Math.round(top * layout.h)
 	const rows = Math.max(1, Math.round(bottom * layout.h) - from)
 	const board = [...grid]
@@ -71,13 +82,13 @@ function line_place(layout: ThemeLayout): { y: number; glyph: string } {
 // The line's ends as shares of the width at `ms`: the film's for the frame it falls in.
 function line_ends(ms: number): readonly [number, number] {
 	const frame = Math.round(ms / FRAME_MS)
-	const [, left = 0, right = 1] = LINE_ENDS.findLast(([from]) => from <= frame) ?? []
+	const { left, right } = LINE_ENDS.findLast((ends) => ends.frame <= frame) ?? WHOLE_LINE
 
 	return [left, right]
 }
 
 function draw_line(grid: Grid, layout: ThemeLayout, ms: number): void {
-	const level = LINE_STEPS[Math.round(ms / FRAME_MS) % LINE_STEPS.length] ?? 1
+	const level = LINE_STEPS[Math.round(ms / FRAME_MS) % LINE_STEPS.length]?.level ?? 1
 	const style = `${fg(rgb_of(RGB.core, level))}${bg(rgb_of(RGB.fringe))}`
 	const [left, right] = line_ends(ms)
 	const from = Math.floor(left * layout.w)
@@ -91,32 +102,32 @@ function draw_line(grid: Grid, layout: ThemeLayout, ms: number): void {
 }
 
 // A value read off `table` at `at` by straight lines between its points.
-function along(table: ReadonlyArray<readonly [number, number]>, at: number): number {
+function along(table: ReadonlyArray<Point>, at: number): number {
 	const index = Math.max(
 		0,
-		table.findLastIndex(([point]) => point <= at),
+		table.findLastIndex((point) => point.ms <= at),
 	)
-	const [x0, y0] = table[index] ?? [0, 0]
-	const [x1, y1] = table[Math.min(index + 1, table.length - 1)] ?? [0, 0]
-	const share = x1 > x0 ? Math.min(1, (at - x0) / (x1 - x0)) : 0
+	const from = table[index] ?? ORIGIN
+	const to = table[Math.min(index + 1, table.length - 1)] ?? ORIGIN
+	const share = to.ms > from.ms ? Math.min(1, (at - from.ms) / (to.ms - from.ms)) : 0
 
-	return y0 + (y1 - y0) * share
+	return from.value + (to.value - from.value) * share
 }
 
 // The dot's glyph and cells by its width in cells: whole blocks, then smaller glyphs.
 function dot_glyph(cells: number): { glyph: string; count: number } {
-	if (cells >= 1.5) return { glyph: '█', count: 2 }
-	if (cells >= 1) return { glyph: '█', count: 1 }
-	if (cells >= HALF) return { glyph: '●', count: 1 }
+	if (cells >= DOT_STEPS.pair) return { glyph: '█', count: PAIR }
+	if (cells >= DOT_STEPS.whole) return { glyph: '█', count: 1 }
+	if (cells >= DOT_STEPS.round) return { glyph: '●', count: 1 }
 
-	return { glyph: cells > 0.2 ? '•' : '·', count: 1 }
+	return { glyph: cells > DOT_STEPS.bullet ? '•' : '·', count: 1 }
 }
 
 // The dot's brightness `since` it formed: held, then the film's frames of fading.
 function dot_level(since: number): number {
 	if (since < DOT_FADE_FROM) return 1
 
-	return DOT_FADE[Math.floor((since - DOT_FADE_FROM) / FRAME_MS)] ?? 0
+	return DOT_FADE[Math.floor((since - DOT_FADE_FROM) / FRAME_MS)]?.level ?? 0
 }
 
 // The dot's cells, a glow cell either side.
@@ -131,7 +142,7 @@ function dot_cells(cells: number, level: number): Array<Cell> {
 function draw_dot(grid: Grid, layout: ThemeLayout, since: number): void {
 	const level = dot_level(since)
 	const cells = dot_cells(along(DOT_WIDTH, since) * layout.w, level)
-	const from = Math.round(PLACE.dot * layout.w) - Math.floor(cells.length / 2)
+	const from = Math.round(PLACE.dot * layout.w) - Math.floor(cells.length / PAIR)
 
 	black_rows(grid, layout)
 	const row = grid[line_place(layout).y]

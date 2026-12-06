@@ -6,16 +6,19 @@
 //   round against the clean frame's; negative up).
 // - `bar`: the black bar's height on the roll's seam, a share of the picture's height.
 // - `shift`: each sixth of the picture's height, top first, moved sideways, a share of its width
-//   (positive right), where that sixth matched the clean frame's; 0 where it did not.
+//   (positive right), where that sixth matched the clean frame's; a sixth not named did not move.
 // - `hatch`: the hatch over the picture, the HUD ghosting back through it.
 // A frame past the table, to the collapse, is clean.
 
-/* eslint-disable @typescript-eslint/no-magic-numbers -- a frame's look is its numbers */
+// The sixths of the picture's height, top first.
+const SIXTHS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'] as const
+
+type Sixth = (typeof SIXTHS)[number]
 
 interface Look {
 	roll?: number
 	bar?: number
-	shift?: ReadonlyArray<number>
+	shift?: Partial<Record<Sixth, number>>
 	hatch?: boolean
 }
 
@@ -23,30 +26,39 @@ const CLEAN: Look = {}
 const HATCH: Look = { hatch: true }
 
 const FRAMES: ReadonlyArray<Look> = [
-	{ roll: 0.22, shift: [0, 0, 0, 0.115, 0, -0.029] },
-	{ roll: 0.25, bar: 0.21, shift: [0, 0, 0, -0.002, 0, -0.029] },
+	{ roll: 0.22, shift: { fourth: 0.115, sixth: -0.029 } },
+	{ roll: 0.25, bar: 0.21, shift: { fourth: -0.002, sixth: -0.029 } },
 	HATCH,
 	HATCH,
 	HATCH,
 	// A shear no sixth of the picture shows apart from the clean frame.
 	CLEAN,
-	{ shift: [0.006, 0, 0, 0, 0, 0.002] },
-	{ shift: [-0.002, -0.012, -0.021, -0.008, -0.002, 0.006] },
-	{ shift: [0.004, 0.015, 0, 0, 0, 0] },
-	{ shift: [-0.015, 0, -0.006, 0, 0, 0] },
+	{ shift: { first: 0.006, sixth: 0.002 } },
+	{
+		shift: {
+			first: -0.002,
+			second: -0.012,
+			third: -0.021,
+			fourth: -0.008,
+			fifth: -0.002,
+			sixth: 0.006,
+		},
+	},
+	{ shift: { first: 0.004, second: 0.015 } },
+	{ shift: { first: -0.015, third: -0.006 } },
 	HATCH,
 	HATCH,
 	HATCH,
-	{ roll: 0.21, bar: 0.19, shift: [0.017, 0, 0, 0.002, 0.002, 0] },
-	{ roll: 0.24, bar: 0.03, shift: [0, 0, 0, 0, 0.002, 0] },
+	{ roll: 0.21, bar: 0.19, shift: { first: 0.017, fourth: 0.002, fifth: 0.002 } },
+	{ roll: 0.24, bar: 0.03, shift: { fifth: 0.002 } },
 	{ roll: 0.24 },
-	{ roll: 0.23, shift: [0, 0.019, 0, 0.015, 0.002, -0.002] },
-	{ roll: 0.36, shift: [0.192, 0, 0, 0, 0, 0.002] },
-	{ roll: -0.43, shift: [-0.163, 0, 0, 0, 0, -0.092] },
+	{ roll: 0.23, shift: { second: 0.019, fourth: 0.015, fifth: 0.002, sixth: -0.002 } },
+	{ roll: 0.36, shift: { first: 0.192, sixth: 0.002 } },
+	{ roll: -0.43, shift: { first: -0.163, sixth: -0.092 } },
 	CLEAN,
-	{ shift: [-0.006, -0.004, -0.004, -0.002, 0, 0] },
+	{ shift: { first: -0.006, second: -0.004, third: -0.004, fourth: -0.002 } },
 	{ roll: -0.41 },
-	{ roll: -0.34, shift: [-0.033, 0, 0.012, 0.002, 0, 0] },
+	{ roll: -0.34, shift: { first: -0.033, third: 0.012, fourth: 0.002 } },
 	{ roll: -0.34 },
 	{ roll: -0.22 },
 	CLEAN,
@@ -59,9 +71,9 @@ const FRAMES: ReadonlyArray<Look> = [
 	HATCH,
 	{ roll: -0.41, hatch: true },
 	{ roll: 0.48, bar: 0.03 },
-	{ roll: 0.16, bar: 0.21, shift: [-0.41, -0.304, 0, 0, 0, 0] },
-	{ roll: 0.32, shift: [-0.015, 0, 0, 0, 0, 0] },
-	{ roll: -0.35, bar: 0.16, shift: [0, 0, 0, 0, 0, 0.027] },
+	{ roll: 0.16, bar: 0.21, shift: { first: -0.41, second: -0.304 } },
+	{ roll: 0.32, shift: { first: -0.015 } },
+	{ roll: -0.35, bar: 0.16, shift: { sixth: 0.027 } },
 	{ roll: -0.05, bar: 0.1, hatch: true },
 	HATCH,
 	HATCH,
@@ -78,6 +90,13 @@ function look_of(frame: number): Look {
 	return FRAMES[frame] ?? CLEAN
 }
 
-const run_board_theme_skynet_ending_frames = { look_of }
+// How far the sixth of the picture holding row `y` of `rows` moved sideways at `look`.
+function shift_at(look: Look, y: number, rows: number): number {
+	const sixth = SIXTHS[Math.floor((y * SIXTHS.length) / Math.max(1, rows))]
+
+	return sixth === undefined ? 0 : (look.shift?.[sixth] ?? 0)
+}
+
+const run_board_theme_skynet_ending_frames = { FRAMES, look_of, shift_at }
 
 export { run_board_theme_skynet_ending_frames, type Look }

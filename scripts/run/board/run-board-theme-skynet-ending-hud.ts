@@ -8,8 +8,6 @@ import type { Grid, ThemeLayout } from './run-board-theme-host-types'
 // ?RAM are not. Placed in order, an item that would leave the screen or overlap one placed before it
 // is dropped whole, so the least important come last.
 
-/* eslint-disable @typescript-eslint/no-magic-numbers -- a layout is its shares of the picture */
-
 const { BOLD, fg, put } = run_board_theme_host_grid
 
 interface Item {
@@ -36,18 +34,25 @@ const TEXTS: ReadonlyArray<Item> = [
 	{ x: 0.455, y: 0.47, lines: LABELS, step: 0.049 },
 ]
 
-type Shares = readonly [left: number, top: number, right: number, bottom: number]
+interface Shares {
+	left: number
+	top: number
+	right: number
+	bottom: number
+}
 
 // The grids of "0" blocks, as shares of the picture.
 const GRIDS: ReadonlyArray<Shares> = [
-	[0.035, 0.12, 0.145, 0.45],
-	[0.21, 0.18, 0.31, 0.42],
-	[0.335, 0.18, 0.39, 0.86],
-	[0.475, 0.13, 0.66, 0.32],
-	[0.55, 0.45, 0.7, 0.97],
-	[0.755, 0.29, 0.96, 0.89],
-	[0.045, 0.61, 0.27, 0.8],
+	{ left: 0.035, top: 0.12, right: 0.145, bottom: 0.45 },
+	{ left: 0.21, top: 0.18, right: 0.31, bottom: 0.42 },
+	{ left: 0.335, top: 0.18, right: 0.39, bottom: 0.86 },
+	{ left: 0.475, top: 0.13, right: 0.66, bottom: 0.32 },
+	{ left: 0.55, top: 0.45, right: 0.7, bottom: 0.97 },
+	{ left: 0.755, top: 0.29, right: 0.96, bottom: 0.89 },
+	{ left: 0.045, top: 0.61, right: 0.27, bottom: 0.8 },
 ]
+// The film's blocks stand every other column.
+const ZERO_EVERY = 2
 
 // White-cyan on the red vision (read #9FD0F5-#A6D7FF); the vision's wash stays behind it.
 const TEXT = `${fg('166;215;255')}${BOLD}`
@@ -104,7 +109,7 @@ function placed(layout: ThemeLayout): Array<Placed> {
 	return kept
 }
 
-function grid_box([left, top, right, bottom]: Shares, layout: ThemeLayout): Box {
+function grid_box({ left, top, right, bottom }: Shares, layout: ThemeLayout): Box {
 	const x = Math.round(left * layout.w)
 	const y = Math.round(top * (layout.h - 1))
 	const rows = Math.round(bottom * (layout.h - 1)) - y + 1
@@ -123,7 +128,7 @@ function draw_grids(
 	const free = boxes.filter((box) => texts.every((text) => !is_overlapping(box, text)))
 
 	for (const box of free) {
-		const row = Array.from({ length: box.w }, (_, index) => (index % 2 === 0 ? ZERO : ' '))
+		const row = Array.from({ length: box.w }, (_, index) => (index % ZERO_EVERY === 0 ? ZERO : ' '))
 
 		for (let { y } = box; y < box.y + box.h; y++) put(grid, { x: box.x, y }, row.join(''), style)
 	}

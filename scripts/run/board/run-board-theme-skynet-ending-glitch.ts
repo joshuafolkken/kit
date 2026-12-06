@@ -16,19 +16,17 @@ import { run_board_theme_skynet_ending_times } from './run-board-theme-skynet-en
 // one), a shear each sixth of the rows turned sideways by whole cells, the hatch a chevron of lit
 // backgrounds over the board's own text (translucent: the glyphs stay).
 
-/* eslint-disable @typescript-eslint/no-magic-numbers -- a frame's look is its numbers */
-
 const { bg } = run_board_theme_host_grid
 const { draw_hud } = run_board_theme_skynet_ending_hud
-const { look_of } = run_board_theme_skynet_ending_frames
+const { look_of, shift_at } = run_board_theme_skynet_ending_frames
 const { FRAME_MS } = run_board_theme_skynet_ending_times
 
 const BLACK: Cell = [' ', bg('0;0;0')]
 // The hatch's light lines over the red (read #C66464 on #AA3E30).
 const HATCH = bg('198;100;100')
 const HALF = 2
-// The film's shear is read on sixths of the picture's height.
-const SHEAR_BANDS = 6
+// The chevron's lines stand every third cell along their lean.
+const HATCH_EVERY = 3
 
 function turned<T>(items: ReadonlyArray<T>, by: number): Array<T> {
 	const shift = ((by % items.length) + items.length) % items.length
@@ -37,11 +35,9 @@ function turned<T>(items: ReadonlyArray<T>, by: number): Array<T> {
 }
 
 // Each sixth of the rows moved sideways by its share of the width (positive right).
-function shear(grid: Grid, layout: ThemeLayout, shift: ReadonlyArray<number>): void {
+function shear(grid: Grid, layout: ThemeLayout, look: Look): void {
 	for (const [y, row] of grid.entries()) {
-		const share = shift[Math.floor((y * SHEAR_BANDS) / Math.max(1, layout.h))] ?? 0
-
-		grid[y] = turned(row, -Math.round(share * layout.w))
+		grid[y] = turned(row, -Math.round(shift_at(look, y, layout.h) * layout.w))
 	}
 }
 
@@ -70,7 +66,7 @@ function roll(grid: Grid, layout: ThemeLayout, look: Look): void {
 function is_hatched(x: number, y: number): boolean {
 	const lean = Math.floor(x / HALF) % HALF === 0 ? x + y : x - y
 
-	return ((lean % 3) + 3) % 3 === 0
+	return ((lean % HATCH_EVERY) + HATCH_EVERY) % HATCH_EVERY === 0
 }
 
 // A chevron of lit backgrounds over the board's own glyphs.
@@ -87,7 +83,7 @@ function draw_glitch(grid: Grid, layout: ThemeLayout, ms: number): void {
 
 	draw_hud(grid, layout, is_hatch_frame)
 	if (look.roll !== undefined) roll(grid, layout, look)
-	if (look.shift !== undefined) shear(grid, layout, look.shift)
+	if (look.shift !== undefined) shear(grid, layout, look)
 	if (is_hatch_frame) hatch(grid)
 }
 
