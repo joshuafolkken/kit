@@ -47,7 +47,8 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 
 - The study stage ([fidelity](theme-fidelity.md) → "Three stages"): reproduce the original
   faithfully, stricter than `principles.md` → "reproduce-first": invent no element, shape, motion,
-  value or sound. A degraded copy is not acceptable.
+  value or sound. A degraded copy is not acceptable ([fidelity](theme-fidelity.md) → "Inspired by
+  the original").
 - An addition of our own → none: such touches are the user's, in the finish stage.
 - Find and read the original yourself from video: [from video](theme-video.md). Do not ask the user
   for timestamps or screenshots.
@@ -167,6 +168,8 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 - Read a request no wider than it is: fixing a value shown as `--` changes no effect.
 - A request on look, effects or sound that holds for every theme → write it into this skill in the
   same work, unasked; say in the reply what was added.
+- A proposal holds as themes grow; one whose cost grows with their number (preloading all) comes
+  with that cost at a larger count.
 - A request for one theme, clearly a rule for all → the same. Ask only where it collides with a
   rule of the user's or may not be general.
 - A rule added to this skill → put it in the file it belongs to; a file at its byte ceiling →

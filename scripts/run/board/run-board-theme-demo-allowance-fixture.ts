@@ -140,6 +140,31 @@ const WOPR_NAME_CELLS = Array.from({ length: WOPR.bottom - WOPR.sky }, (_row, ro
 	})),
 ).flat()
 
+// The skynet texts the films replaced, and the gap each leaves to the next column: a listing line's
+// mnemonic (sixteen now, the header's marquee's cut ones too), the data labels, the analysis mode, the response list and the ROW's
+// confirmation. `run-board-theme-skynet-data.test.ts` holds what kit draws there.
+const SKYNET_TEXTS = [
+	/\b[A-Z]{3}(?= [#$])/gu,
+	/(?<=[\dA-F]{4} )[A-Z]{3}\b/gu,
+	/\b(?:RNGE?|AZM|ELV|VEL|TMP|TSPD|HPWR|SIZE|CODE) \d{4} */gu,
+	/(?<=ANALYSIS: )(?:SCAN MODE|ACQUIRING|ASSESSING|TRACKING|LOCKING ON|MATCH MODE|LOCKED|COMPLETE) */gu,
+	/(?:RETRY THE GATE|MERGE NOW|PARK THE LANE|REVERT AND REFILE|YES\/NO|OR WHAT\?|GO AWAY|PLEASE COME BACK LATER|ASK THE HUMAN) */gu,
+	/ ID CONFIRMED |IDENT POSITIVE/gu,
+]
+
+function texts_replaced(text: string): string {
+	let masked = text
+
+	for (const pattern of SKYNET_TEXTS) masked = masked.replaceAll(pattern, '#')
+
+	return masked
+}
+
+// Whole snaps of the events named in `events`: an opening or ending the user replaced.
+function snaps_redrawn(events: string): SnapMask {
+	return (key, text) => (events.includes(event_of(key)) ? '' : text)
+}
+
 const ALLOWANCES = {
 	wopr: masks_of(
 		cells_changed('prn', WOPR_CODE_CELLS),
@@ -153,7 +178,13 @@ const ALLOWANCES = {
 	codec: level_moved(LEVELS.codec),
 	// The level's own text, which the opening's digit noise may half cover.
 	nixie: level_moved(/ATTRACTOR FIELD|WORLD LINE/u),
-	skynet: level_moved(LEVELS.skynet),
+	// The films' texts, reboot (opening) and shutdown (ending), each part held by its own tests
+	// (`run-board-theme-skynet-reroute.test.ts`, `run-board-theme-skynet-ending.test.ts`).
+	skynet: masks_of(
+		level_moved(LEVELS.skynet),
+		(_key, text) => texts_replaced(text),
+		snaps_redrawn('ox'),
+	),
 	magi: level_moved(LEVELS.magi),
 } as const
 

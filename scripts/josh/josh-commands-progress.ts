@@ -142,7 +142,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 				{
 					names: [THEME_FLAG],
 					description:
-						'sounds: the typing trill while a row types and the opening’s sound — wopr the teletype, trace the key click, flux the time-circuit keypad and its ENTER; codec, nixie, skynet and magi the teletype for now; rk800, isac and ghost each their own letters. A Mac plays them through one resident player; frames trail them by the output latency.',
+						'sounds: the typing trill while a row types and the opening’s sound — wopr the teletype, trace the key click, flux the time-circuit keypad and its ENTER; codec, nixie and magi the teletype for now; skynet the film’s letters and reboot; rk800, isac and ghost each their own letters. A Mac plays them through one resident player; frames trail them by the output latency.',
 				},
 				{
 					names: ['--icons <emoji|letters|shapes>'],

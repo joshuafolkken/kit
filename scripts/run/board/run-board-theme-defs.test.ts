@@ -8,7 +8,7 @@ import { run_board_sound_keypad } from './run-board-sound-keypad'
 import { run_board_sound_nixie } from './run-board-sound-nixie'
 import { run_board_sound_palettes_film } from './run-board-sound-palettes-film'
 import { run_board_sound_palettes_more } from './run-board-sound-palettes-more'
-import { run_board_sound_skynet } from './run-board-sound-skynet'
+import { run_board_sound_palettes_skynet } from './run-board-sound-palettes-skynet'
 import { run_board_sound_typing } from './run-board-sound-typing'
 import { run_board_theme } from './run-board-theme'
 import { run_board_theme_defs, type ThemeDefinition } from './run-board-theme-defs'
@@ -32,7 +32,7 @@ const WIDER = { ...THEME_DEFS, amber: AMBER }
 const OWN_VOICES = [
 	['codec', run_board_sound_codec],
 	['nixie', run_board_sound_nixie],
-	['skynet', run_board_sound_skynet],
+	['skynet', run_board_sound_palettes_skynet.SKYNET_VOICES],
 ] as const
 // Issue 4-2: every alias and the value it names.
 const ALIASES = [

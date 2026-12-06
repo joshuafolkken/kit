@@ -8,12 +8,16 @@ ignorePaths:
   # Third-party license texts reproduced as their packages ship them, written by `josh notices`.
   - "THIRD-PARTY-NOTICES"
 words:
+  # The SonarJS property `sonar.javascript.node.maxspace` (the analyzer's Node.js heap limit), set in `sonar-project.properties`.
+  - maxspace
   # The shell's kill-by-name program, which the `unordered-stop` row names as not guarded (it binds `TaskStop` only).
   - killall
   # The British spelling of a package's license file (`LICENCE`), and the manifest field naming the C
   # library an optional package is built for, both read by `josh notices`.
   - licence
   - libc
+  # Regex special characters, named in a recorded review finding.
+  - metacharacters
   # The npm scope of the LGPL SonarJS rule configurations, named in the license decisions.
   - sonarsource
   # The regex term for lookahead / lookbehind assertions, named in a recorded review finding (#9330).
@@ -85,6 +89,28 @@ words:
   - signalstats
   - showspectrumpic
   - drawtext
+  # The Terminator films' videos the skynet board's sounds were measured on, and their buzzy chirps.
+  - Vrssp
+  - Lyis
+  - lomk
+  - Nmnc
+  - zzcd
+  - cmmb
+  - buzzy
+  # The film's four-letter data labels the skynet board's HUD shows (RNGE, TSPD, HPWR).
+  - RNGE
+  - TSPD
+  - HPWR
+  # The shutdown HUD's label column as T2's frames read it (cmmbBo8RYoE): RESV FRAM REGU SERV PSTN HDSK VLSI OPTC ORGN.
+  - RESV
+  - FRAM
+  - REGU
+  - SERV
+  - PSTN
+  - HDSK
+  - VLSI
+  - OPTC
+  - ORGN
   # Dual-tone multi-frequency, the keypad tone the bttf board's typing sound is made from (#8697).
   - dtmf
   # The launch-code alphabet a wargames board's rules run while a row types, `I` and `O` left out (#8375).

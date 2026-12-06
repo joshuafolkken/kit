@@ -30,3 +30,11 @@ pnpm josh notify --task-type confirmation --issue-url "<url>" --body=$'<reason>'
 ## 配送は 1 ラン 1 回
 
 配送文はラン 1 回につき 1 度しか出ないので、**「同じ呼び出しをもう一度出せ」と明記する**。例外: 繰り返す行為を止める項目は毎回発火し（joshuafolkken/kit#1570）、前提の行為を求める項目は前提が末尾に現れるまで毎回拒否する（joshuafolkken/kit#2807）— その配送文にはそれぞれ「これは毎回発火する」「前提が末尾に現れるまで拒否する」と明記する。バッチングと調査の 2 ガードは違反が間隔分続けば再び発火する（joshuafolkken/kit#2164）。前提の証拠を読めないときは拒否する。
+
+## trigger-plus-pointer line — 規則を文書に書き足す行の形
+
+`rule-body` の拒否（「rule written into prose」）が出し直しに求める形。1 行に「引き金（状況・呼び出し）→ 動作」を書き、詳細は単一ソースへの参照を括弧で添える。経緯・理由の物語は書かない。フックは形を検査しない: `pnpm josh oracle:list` と `pnpm josh run:step`（`unknown` で終わってもよい）がトランスクリプトの末尾 256 KB（`transcript-tail.ts` の `TAIL_BYTES`）にあれば通す（`scripts/rules/rule-body-guard.ts`）。拒否されたら 2 つを走らせ直し、同じ編集を出し直す。通る例:
+
+```text
+- A blink or any on/off pattern → read every frame of its life, never a sparse sample (`.claude/skills/board-theme/theme-video.md` → "Three passes").
+```

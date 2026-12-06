@@ -351,6 +351,16 @@ function row_wav(palette: Palette, letters: number, text: string): string | unde
 	return track_wav(`${palette.name}-row`, key, () => row_track(palette, letters, text))
 }
 
+// The board appearing; none for a sound of no layers, which is silent without a render — a silent
+// rendering writes nothing, so it would be rendered again on every full store's sweep.
+function appear_wav(palette: Palette): string | undefined {
+	const { appear, name } = palette
+
+	if (appear.layers.length === 0) return undefined
+
+	return track_wav(`${name}-appear`, '', () => laid([placed(appear, 0)], 0))
+}
+
 function score_of(palette: Palette): Score {
 	const { name } = palette
 
@@ -362,7 +372,7 @@ function score_of(palette: Palette): Score {
 		is_progress_trilled: palette.progress_untrilled !== true,
 		part: (part, ms) =>
 			track_wav(`${name}-${part}`, String(ms), () => part_track(palette, part, ms)),
-		appear: () => track_wav(`${name}-appear`, '', () => laid([placed(palette.appear, 0)], 0)),
+		appear: () => appear_wav(palette),
 		prime: () => {
 			run_board_sound_prime.prime(palette)
 		},

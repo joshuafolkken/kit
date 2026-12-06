@@ -178,9 +178,12 @@ function is_removed(term: Term, kept: Kept): boolean {
 
 // The working tree's answer for the change's code files: `surviving` the names they still declare, on
 // an unchanged line too; `deleted` the files the change removed.
+// `locals` the parameters and locals each of them declares (joshuafolkken/kit#9442): a hit in that file
+// names one of them, not the renamed word; a hit in any other file still names the term.
 interface Tree {
 	surviving: ReadonlySet<string>
 	deleted: ReadonlySet<string>
+	locals?: ReadonlyMap<string, ReadonlySet<string>>
 }
 
 const EMPTY_TREE: Tree = { surviving: new Set(), deleted: new Set() }

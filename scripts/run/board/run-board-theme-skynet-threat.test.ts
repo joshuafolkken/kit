@@ -40,8 +40,9 @@ describe('run_board_theme_skynet_threat', () => {
 		response_list(draw)
 
 		expect(row_text(draw.grid, 5)).toContain('POSSIBLE RESPONSE:')
-		expect(row_text(draw.grid, 6)).toContain('RETRY THE GATE')
-		expect(row_text(draw.grid, 10)).toContain('REVERT AND REFILE')
+		expect(row_text(draw.grid, 6)).toContain('YES/NO')
+		expect(row_text(draw.grid, 9)).toContain('PLEASE COME BACK LATER')
+		expect(row_text(draw.grid, 10)).toContain('ASK THE HUMAN')
 	})
 
 	it('runs a ticker along the header', () => {
@@ -50,6 +51,6 @@ describe('run_board_theme_skynet_threat', () => {
 		threat_header(draw)
 
 		expect(row_text(draw.grid, 0)).toContain(' · ')
-		expect(row_text(draw.grid, 1)).toContain('AZM ')
+		expect(row_text(draw.grid, 1)).toContain('TSPD ')
 	})
 })

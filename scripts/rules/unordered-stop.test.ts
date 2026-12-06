@@ -146,6 +146,11 @@ describe('unordered_stop.ROW.already_satisfied', () => {
 		expect(is_stand_down('')).toBe(true)
 	})
 
+	// An empty prompt line is a prompt found, ordering nothing — not "no prompt", which passes.
+	it('refuses under a prompt line with no text', () => {
+		expect(is_stand_down(prompt_line(''))).toBe(false)
+	})
+
 	it('stands down under an order', () => {
 		expect(is_stand_down(prompt_line(ORDER))).toBe(true)
 	})

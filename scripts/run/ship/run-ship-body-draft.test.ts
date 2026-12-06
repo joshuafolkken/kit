@@ -27,6 +27,8 @@ const TEMPORARY = make_directory('josh-ship-body-draft-')
 const OWN_BODY = path.join(TEMPORARY, 'own-body.md')
 const GIT_DIRECTORY = path.join(TEMPORARY, 'git')
 const BODY_FLAG = '--body-file'
+const NOTE_HEADING = '## wip verdict'
+const NOTE_LINE = 'wip verdict: reused tree aaaaaaaaaaaa (gate + review rounds)'
 const PENDING = `josh-ship-note-${ISSUE}.md`
 const RUNTIME_PATH = 'scripts/run/ship/run-ship-body-draft.ts'
 const ARGS: ShipArguments = {
@@ -118,7 +120,7 @@ describe('run_ship_body_draft.remove — the draft goes once the pull request me
 })
 
 describe('run_ship_body_draft.note — what a lane did not check again (joshuafolkken/kit#9302)', () => {
-	const LINE = 'wip verdict: reused tree aaaaaaaaaaaa (gate + review rounds)'
+	const LINE = NOTE_LINE
 
 	it('puts the line above the evidence heading', async () => {
 		const draft = await run_ship_body_draft.prepare(ISSUE, ROWS)
@@ -127,7 +129,7 @@ describe('run_ship_body_draft.note — what a lane did not check again (joshuafo
 
 		const text = readFileSync(draft, 'utf8')
 
-		expect(text.indexOf(LINE)).toBeLessThan(text.indexOf(live_evidence.EVIDENCE_HEADING))
+		expect(text.indexOf(LINE)).toBeLessThan(text.lastIndexOf(live_evidence.EVIDENCE_HEADING))
 		expect(text.endsWith(`\n\n${live_evidence.EVIDENCE_HEADING}\n`)).toBe(true)
 	})
 
@@ -142,7 +144,7 @@ describe('run_ship_body_draft.note — what a lane did not check again (joshuafo
 		const text = readFileSync(draft, 'utf8')
 
 		expect(text).not.toContain(first)
-		expect(text.split('## wip verdict')).toHaveLength(2)
+		expect(text.split(NOTE_HEADING)).toHaveLength(2)
 	})
 
 	it('keeps the line for the draft prepare writes', async () => {
@@ -152,8 +154,91 @@ describe('run_ship_body_draft.note — what a lane did not check again (joshuafo
 		const text = readFileSync(draft, 'utf8')
 
 		expect(text.indexOf(LINE)).toBeGreaterThan(-1)
-		expect(text.indexOf(LINE)).toBeLessThan(text.indexOf(live_evidence.EVIDENCE_HEADING))
+		expect(text.indexOf(LINE)).toBeLessThan(text.lastIndexOf(live_evidence.EVIDENCE_HEADING))
 		expect(existsSync(path.join(GIT_DIRECTORY, PENDING))).toBe(false)
+	})
+})
+
+describe('run_ship_body_draft.note — only a real heading places the section (joshuafolkken/kit#9446)', () => {
+	const LINE = NOTE_LINE
+
+	it('ignores a quoted evidence heading inside a criterion row, and adds one section on two calls', async () => {
+		const row = `${ROWS}\n- \`ac-87654321\` a row naming \`${live_evidence.EVIDENCE_HEADING}\` in text — 未記入`
+		const draft = await run_ship_body_draft.prepare(ISSUE, row)
+
+		await run_ship_body_draft.note(ISSUE, LINE)
+		await run_ship_body_draft.note(ISSUE, LINE)
+
+		const text = readFileSync(draft, 'utf8')
+
+		expect(text).toContain(`${row}\n\n`)
+		expect(text.split(NOTE_HEADING)).toHaveLength(2)
+		expect(text.indexOf(LINE)).toBeGreaterThan(text.indexOf(row) + row.length)
+		expect(text.endsWith(`\n\n${live_evidence.EVIDENCE_HEADING}\n`)).toBe(true)
+	})
+
+	it('ignores a heading inside a code block', async () => {
+		const fenced = `${ROWS}\n\n\`\`\`\n${live_evidence.EVIDENCE_HEADING}\n\`\`\``
+		const draft = await run_ship_body_draft.prepare(ISSUE, fenced)
+
+		await run_ship_body_draft.note(ISSUE, LINE)
+
+		const text = readFileSync(draft, 'utf8')
+
+		expect(text).toContain(`${fenced}\n\n`)
+		expect(text.indexOf(LINE)).toBeGreaterThan(text.indexOf('```\n\n'))
+	})
+})
+
+describe('run_ship_body_draft.note — an old section ends at the next heading (joshuafolkken/kit#9446)', () => {
+	const OLDER = 'an older line'
+
+	async function noted_over(old_text: string): Promise<string> {
+		const draft = await run_ship_body_draft.prepare(ISSUE, ROWS)
+
+		writeFileSync(draft, `${ROWS}\n\n${NOTE_HEADING}\n\n${OLDER}\n${old_text}`)
+		await run_ship_body_draft.note(ISSUE, NOTE_LINE)
+
+		return readFileSync(draft, 'utf8')
+	}
+
+	it('keeps the text of a heading that follows the old section', async () => {
+		const kept = '## Notes\n\nkept text\n'
+		const text = await noted_over(`\n${kept}`)
+
+		expect(text).not.toContain(OLDER)
+		expect(text).toContain(kept)
+		expect(text.split(NOTE_HEADING)).toHaveLength(2)
+		expect(text).toContain(NOTE_LINE)
+	})
+
+	it('replaces an old section that ends the text', async () => {
+		const text = await noted_over('')
+
+		expect(text).not.toContain(OLDER)
+		expect(text.split(NOTE_HEADING)).toHaveLength(2)
+	})
+
+	it('keeps the text of a level-1 heading that follows the old section', async () => {
+		const kept = '# Top\n\nkept top\n'
+		const text = await noted_over(`\n${kept}`)
+
+		expect(text).not.toContain(OLDER)
+		expect(text).toContain(kept)
+	})
+})
+
+describe('run_ship_body_draft.note — a lone inline fence hides nothing (joshuafolkken/kit#9446)', () => {
+	it('places the line before the real evidence heading', async () => {
+		const row = `${ROWS}\n- \`ac-87654321\` a row with a lone \`\`\` fence — 未記入`
+		const draft = await run_ship_body_draft.prepare(ISSUE, row)
+
+		await run_ship_body_draft.note(ISSUE, NOTE_LINE)
+
+		const text = readFileSync(draft, 'utf8')
+
+		expect(text.indexOf(NOTE_LINE)).toBeLessThan(text.lastIndexOf(live_evidence.EVIDENCE_HEADING))
+		expect(text.indexOf(NOTE_LINE)).toBeGreaterThan(text.indexOf(row))
 	})
 })
 

@@ -39,10 +39,12 @@ describe('run_board_theme_skynet', () => {
 		})
 	})
 
-	it('opens and ends on the picture tube', () => {
+	it('opens on the film reboot and ends on its shutdown, each on the film clock', () => {
 		const theme = theme_of(run_board_theme_skynet.theme)
 
-		expect(theme.opening?.note).toContain('the tube switches on')
-		expect(theme.ending?.note).toContain('the tube switches off')
+		expect(theme.opening?.note).toContain('the machine reboots')
+		expect(theme.opening?.ticks).toBe(110)
+		expect(theme.ending?.note).toContain('the vision shuts down')
+		expect(theme.ending?.ticks).toBe(99)
 	})
 })
