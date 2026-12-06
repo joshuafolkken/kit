@@ -1,9 +1,6 @@
 import type { Band } from './run-board-sound-filter'
-import type { Cue } from './run-board-sound-score'
-import { run_board_sound_skynet_film } from './run-board-sound-skynet-film'
 import { run_board_sound_trace, type Knot, type Partial } from './run-board-sound-trace'
 import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
-import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 // ENDING — T2's final shutdown, the T-800's vision switching off, as the film plays it, in its order.
 // Measured full-band on LAPo1dgrHms from 23.6 s (https://youtu.be/LAPo1dgrHms?t=23, the cleanest),
@@ -29,10 +26,8 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
-const { TICK_MS } = run_board_theme_host_state
-const { BURST_BAND, HELD_MS, LETTER, LETTER_MS } = run_board_sound_skynet_film
 const { family } = run_board_sound_trace
-const { at_level, band_hiss, rest } = run_board_sound_voice
+const { at_level, band_hiss } = run_board_sound_voice
 // The images above the original's band: the glide's mirror, and the swirl's (read 7.86 kHz at speed).
 const GLIDE_MIRROR_HZ = 7680
 const SWIRL_MIRROR_HZ = 7545
@@ -227,33 +222,6 @@ function traced(pitch: ReadonlyArray<Knot>, partials: ReadonlyArray<Partial>): S
 	return { samples: () => family(pitch, partials) }
 }
 
-// The lead-in while the picture shows: the typing ticks every 0.057 s up to the line, the steady tone
-// on to the click, drifting from 3.99 to 3.85 kHz and fading — at its level beside the ticks' top.
-const TICK_EVERY_MS = 57
-const TICKS = 15
-const STEADY_PITCH: ReadonlyArray<Knot> = [
-	[0, 3990],
-	[1300, 3850],
-]
-const STEADY: Partial = {
-	ratio: 1,
-	levels: [
-		[0, 0],
-		[20, 0.9],
-		[1000, 0.9],
-		[1300, 0],
-	],
-}
-
-function ticking(layer: ReadonlyArray<Segment>): Array<Segment> {
-	return Array.from({ length: TICKS }, () => [...layer, rest(TICK_EVERY_MS - LETTER_MS)]).flat()
-}
-
-const LEAD_IN: Sound = {
-	peak: 0.04,
-	layers: [...LETTER.layers.map((layer) => ticking(layer)), [traced(STEADY_PITCH, [STEADY])]],
-}
-
 const LAMBDA: Sound = {
 	peak: 0.035,
 	layers: [
@@ -276,22 +244,6 @@ const SHUTDOWN: Sound = {
 	],
 }
 
-// Kept for the shared tube's ending (`api.tube_off`, the revert in `run-board-theme-skynet.ts`): the
-// picture closes over 16 ticks, the line draws in over 12, the dot holds 8 and fades 10
-// (`run-board-theme-host-tube.ts`); the Λ's top on the line, the click two ticks before the dot. The
-// film-faithful ending's cues: `run-board-sound-skynet-ending-cues.ts`.
-const LINE_MS = 16 * TICK_MS
-const CLICK_MS = 26 * TICK_MS
-const LAMBDA_TOP_MS = 170
-
-const TUBE_ENDING_CUES: ReadonlyArray<Cue> = [
-	{ at_ms: 0, sound: LEAD_IN },
-	{ at_ms: 0, sound: { peak: 0.07, layers: [[band_hiss(BURST_BAND, 100, HELD_MS, 9003)]] } },
-	{ at_ms: 250, sound: { peak: 0.07, layers: [[band_hiss(BURST_BAND, 150, HELD_MS, 9004)]] } },
-	{ at_ms: LINE_MS - LAMBDA_TOP_MS, sound: LAMBDA },
-	{ at_ms: CLICK_MS, sound: SHUTDOWN },
-]
-
-const run_board_sound_skynet_ending = { LAMBDA, SHUTDOWN, TUBE_ENDING_CUES }
+const run_board_sound_skynet_ending = { LAMBDA, SHUTDOWN }
 
 export { run_board_sound_skynet_ending }

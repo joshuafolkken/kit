@@ -11,13 +11,11 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 
 // The skynet board's palette, every sound from the Terminator films' measured sounds
 // (`run-board-sound-skynet-film.ts`, `-skynet-hud.ts`, `-skynet-notice.ts`), each laid on its event's
-// own time line. The provisional palette (`run-board-sound-palettes-more.ts` → `SKYNET_PROVISIONAL`)
-// and its voices (`run-board-sound-skynet.ts`) are kept whole, unread here, so the user may go back.
+// own time line.
 
 const { LETTER, TYPED_END } = run_board_sound_skynet_film
 const { OPENING_CUES } = run_board_sound_skynet_opening
-// The film's shutdown on its own time table; with the shared tube's ending (the revert in
-// `run-board-theme-skynet.ts`) its own: `run_board_sound_skynet_ending.TUBE_ENDING_CUES`.
+// The film's shutdown on its own time table.
 const { ENDING_CUES } = run_board_sound_skynet_ending_cues
 const { RING_MS, ROW_DURING, ROW_END, ROW_START, ROW_VISION, row_beats } =
 	run_board_sound_skynet_row

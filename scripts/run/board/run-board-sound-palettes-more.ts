@@ -2,13 +2,12 @@ import { run_board_sound_codec } from './run-board-sound-codec'
 import { run_board_sound_nixie } from './run-board-sound-nixie'
 import type { Palette } from './run-board-sound-score'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
-import { run_board_sound_skynet } from './run-board-sound-skynet'
 import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 
 // The other boards' palettes (joshuafolkken/kit#8917): codec's radio static and radar, nixie's relays and
-// clear tubes, skynet's low square pulses and HUD pips, magi's slow two-tone alarm. A work's sounds made
-// for it before (`run-board-sound-<work>.ts`) are kept as its call, typed end and clicks. Each is the
-// kind and texture of its work's sound, never a melody or a figure of notes from it.
+// clear tubes, magi's slow two-tone alarm; skynet's is its own (`run-board-sound-palettes-skynet.ts`).
+// A work's sounds made for it before (`run-board-sound-<work>.ts`) are kept as its call, typed end and
+// clicks. Each is the kind and texture of its work's sound, never a melody or a figure of notes from it.
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
@@ -115,35 +114,6 @@ const NIXIE: Palette = {
 	vanish: one(0.1, beep(240, 400, 'triangle', { to_hz: 60, decay_ms: 250 })),
 }
 
-// skynet's provisional palette, kept whole so the user may go back to it: the theme plays the films'
-// measured sounds (`run-board-sound-palettes-skynet.ts`).
-const SKYNET_PROVISIONAL: Palette = {
-	name: 'skynet',
-	notice: {
-		call: made(0.16, run_board_sound_skynet.alarm),
-		bed: {
-			peak: 0.08,
-			from_gain: 0.5,
-			pulse: { wave: 'square', hz: 100, to_hz: 140, ms: 80, every_ms: 500, to_every_ms: 500 },
-		},
-		peak: one(0.22, beep(90, 400, 'square', { decay_ms: 250 })),
-		blink: one(0.14, beep(2400, 25, 'sine')),
-		close: one(0.12, beep(140, 200, 'square', { decay_ms: 150 })),
-	},
-	row: {
-		start: one(0.11, beep(2400, 20, 'sine')),
-		during: {
-			peak: 0.06,
-			from_gain: 1,
-			pulse: { wave: 'sine', hz: 2400, to_hz: 2400, ms: 12, every_ms: 400, to_every_ms: 70 },
-		},
-		end: one(0.11, beep(110, 220, 'square', { decay_ms: 150 })),
-	},
-	progress_end: made(0.09, run_board_sound_skynet.buzz),
-	appear: one(0.1, ...twice(run_board_sound_skynet.blip)),
-	vanish: one(0.1, beep(220, 500, 'square', { to_hz: 55, decay_ms: 300 })),
-}
-
 // magi: a hard, short, lowish click a letter; a short confirming pair; a slow alarm of two tones.
 const MAGI_HIGH = 880
 const MAGI_LOW = 660
@@ -228,7 +198,6 @@ const run_board_sound_palettes_more = {
 	CODEC,
 	MAGI,
 	NIXIE,
-	SKYNET_PROVISIONAL,
 	magi_typed_wav,
 	magi_typing_wav,
 }
