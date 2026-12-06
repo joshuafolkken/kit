@@ -11,9 +11,9 @@ import { run_board_sound_voice, type Segment, type Sound } from './run-board-sou
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
-const { tone } = run_board_sound_shape
-const { at_level, band_hiss, beep, rest } = run_board_sound_voice
-const { family } = run_board_sound_trace
+const { SAMPLE_RATE, tone } = run_board_sound_shape
+const { at_level, band_hiss, beep, rest, sound_samples } = run_board_sound_voice
+const { family, level_at } = run_board_sound_trace
 // Filled: no decay was measured on a held burst, so it holds its level to its end.
 const HELD_MS = 60_000
 // The bursts' band as read on the clips' average spectra: strongest around 4-6 kHz, falling away
@@ -124,39 +124,65 @@ const LETTER: Sound = {
 }
 
 // Typed end — T2's bar scene, MATCH finishing (video XPtVZ69lomk, 127.64 s; the same on CZlEiD6Nmnc
-// 99.77 s and zzcdPA6qYAU 23.83 s): a short pure tone with a lower partial at under half its level,
-// and with it a high part — noise across 2-9 kHz with partials at ~4.19 and ~4.42 kHz — that starts a
-// little before the tone, swells with it, holds and fades after it, some 8 dB under the tone. The
-// tone's pitch as read between the bins; its length as read. PROGRESS's and a typed line's alike.
-const END_LEAD_MS = 45
-const END_HIGH_BAND: Band = { low_hz: 2500, high_hz: 9000 }
-const END_HIGH: ReadonlyArray<Partial> = [
-	{
-		ratio: 1,
-		levels: [
-			[0, 0],
-			[45, 0.12],
-			[200, 0.1],
-			[260, 0],
-		],
-	},
-	{
-		ratio: 4420 / 4190,
-		levels: [
-			[0, 0],
-			[45, 0.08],
-			[200, 0.07],
-			[260, 0],
-		],
-	},
+// 99.77 s and zzcdPA6qYAU 23.83 s): a short pure tone (the body) with a lower partial at under half
+// its level, and with it a high part, re-measured on both uploads (band power on short frames, the
+// scene's own sound before it taken off). The high part is noise even across 2.5-7 kHz, falling some
+// 4 dB to 9 kHz and more above, with weak lines at ~4.19 and ~4.42 kHz about as strong as the noise
+// in their own kHz; it starts `END_LEAD_MS` before the body, rises ~10 dB to its top as the body
+// sounds, holds a little past it, falls ~7 dB at once and dies out (`END_HIGH_SHAPE`); its top ~2.8
+// dB under the body's. The body's pitch as read between the bins; its length as read. PROGRESS's, a
+// typed line's and the NOTICE's close alike.
+const END_LEAD_MS = 77
+const END_HIGH_MS = 250
+const END_HIGH_BAND: Band = { low_hz: 2500, high_hz: 7000 }
+// The high part's envelope from its start, beside its top.
+const END_HIGH_SHAPE: ReadonlyArray<Knot> = [
+	[0, 0.3],
+	[15, 0.45],
+	[45, 0.7],
+	[80, 1],
+	[145, 1],
+	[160, 0.42],
+	[190, 0.3],
+	[230, 0.2],
+	[END_HIGH_MS, 0],
 ]
+// The high part's levels beside the body's: its noise, and its two lines.
+const END_HISS = 1.9
+const END_LINE = 0.17
+const END_LINE_UPPER = 0.12
+
+// `segment` shaped by `knots` (ms from its start).
+function enveloped(knots: ReadonlyArray<Knot>, segment: Segment): Segment {
+	return {
+		samples: () =>
+			sound_samples({ peak: 1, layers: [[segment]] }).map(
+				(value, index) => value * level_at(knots, (index * 1000) / SAMPLE_RATE),
+			),
+	}
+}
+
+function end_line(ratio: number, level: number): Partial {
+	return { ratio, levels: END_HIGH_SHAPE.map(([ms, share]) => [ms, share * level] as const) }
+}
+
 const TYPED_END: Sound = {
 	peak: 0.09,
 	layers: [
 		[rest(END_LEAD_MS), beep(1095, 41, 'sine')],
 		[rest(END_LEAD_MS), toned(0.45, { hz: 818, ms: 41, wave: 'sine' })],
-		[{ samples: () => family([[0, 4190]], END_HIGH) }],
-		[at_level(0.3, band_hiss(END_HIGH_BAND, 260, 120, 9012))],
+		[
+			{
+				samples: () =>
+					family([[0, 4190]], [end_line(1, END_LINE), end_line(4420 / 4190, END_LINE_UPPER)]),
+			},
+		],
+		[
+			at_level(
+				END_HISS,
+				enveloped(END_HIGH_SHAPE, band_hiss(END_HIGH_BAND, END_HIGH_MS, HELD_MS, 9012)),
+			),
+		],
 	],
 }
 

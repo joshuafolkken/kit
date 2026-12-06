@@ -1,9 +1,10 @@
 import type { Band } from './run-board-sound-filter'
 import type { Cue } from './run-board-sound-score'
+import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_skynet_ending } from './run-board-sound-skynet-ending'
 import { run_board_sound_skynet_film, type Stretch } from './run-board-sound-skynet-film'
 import { run_board_sound_trace, type Partial } from './run-board-sound-trace'
-import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
+import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 import { run_board_theme_skynet_ending_times } from './run-board-theme-skynet-ending-times'
 
 // The ENDING's sounds on the film's own instants within the shot (`SOUND_AT`,
@@ -22,7 +23,8 @@ const { HELD_MS, LETTER, LETTER_MS, reboot_burst } = run_board_sound_skynet_film
 const { LAMBDA, SHUTDOWN } = run_board_sound_skynet_ending
 const { SHOT, SOUND_AT } = run_board_theme_skynet_ending_times
 const { family } = run_board_sound_trace
-const { rest } = run_board_sound_voice
+const { sample_at, sound_samples } = run_board_sound_voice
+const { silence } = run_board_sound_shape
 
 // The bursts' band as read in five bands on the track: even from ~3.75 to ~11 kHz with its middle
 // highest (~6-9 kHz, the strongest bins 7.6-8.9 kHz), ~8 dB down at 2.6-3.75 kHz, ~12 dB down at
@@ -76,8 +78,10 @@ const BURSTS: ReadonlyArray<{ level: number; stretches: ReadonlyArray<Stretch> }
 	},
 ]
 
-// The typing ticks every 57 ms from the shot's start to the collapse, the HUD's own tick (`LETTER`).
-const TICK_EVERY_MS = 57
+// The typing ticks from the shot's start to the collapse, the HUD's own tick (`LETTER`), at the
+// train's period read by the autocorrelation of its tick-band envelope over the whole train (its
+// bursts make single onsets unreliable; the clean stretches agree within a step).
+const TICK_EVERY_MS = 55.5
 const TICKS = Math.ceil(SHOT.collapse / TICK_EVERY_MS)
 // The steady tone at its read pitch (strongest bins 3.96-4.0 kHz), on to the line, out in 50 ms.
 const STEADY_HZ = 3990
@@ -93,13 +97,25 @@ const PEAKS = {
 	shutdown: 0.1,
 }
 
-function ticking(layer: ReadonlyArray<Segment>): Array<Segment> {
-	return Array.from({ length: TICKS }, () => [...layer, rest(TICK_EVERY_MS - LETTER_MS)]).flat()
+// The whole tick, all its partials together, laid at each tick's start: a layer shorter than the tick
+// must not move the next one.
+function ticking(): Samples {
+	const one = sound_samples(LETTER)
+	const out = silence(TICKS * TICK_EVERY_MS + LETTER_MS)
+
+	for (let index = 0; index < TICKS; index += 1) {
+		out.set(
+			one.subarray(0, out.length - sample_at(index * TICK_EVERY_MS)),
+			sample_at(index * TICK_EVERY_MS),
+		)
+	}
+
+	return out
 }
 
 const TICKING: Sound = {
 	peak: PEAKS.ticks,
-	layers: LETTER.layers.map((layer) => ticking(layer)),
+	layers: [[{ samples: ticking }]],
 }
 
 const STEADY_LINE: Partial = {

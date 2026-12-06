@@ -122,14 +122,16 @@ const BLIP_LAYERS: Sound['layers'] = [
 // The levels in the ROW, in the film's order — the MATCH the loudest, the tone under it — with the
 // blip's loudest sample (a noise burst) at the ROW's loudness, as loud as the MATCH's, and the tone
 // set from the blip as the film has them: the blip's first tone (its partials' scale, `BLIP`) a little
-// under the tone (`TONE_OVER_BLIP`). The MATCH then sounds about three times the tone, as near the
-// film's four as the ROW's loudness allows.
+// under the tone (`TONE_OVER_BLIP`). Read by band RMS (the MATCH's body at its loudest frame against
+// the tone's mean), the MATCH then sounds about 1.2 times the tone (1.7 before the MATCH's high part
+// was built to the film; the film's is about 3.4): the tone stands as the user heard and kept it.
 const ROW_LOUD = 0.11
 const TONE_OVER_BLIP = 0.8
 const TONE_PEAK = (ROW_LOUD / BLIP_TOP) * TONE_OVER_BLIP
 // The ringing tone in the end sound, of the MATCH's main partial: on at the tone's level while the row
-// typed, as the film's tone runs on unchanged past the MATCH.
-const RING_LEVEL = 0.79
+// typed, as the film's tone runs on unchanged past the MATCH; set beside the end sound's loudest
+// sample (its high part's noise), so it rings as loud as before that part was rebuilt.
+const RING_LEVEL = 1.07
 const BLIP_SOUND: Sound = { peak: ROW_LOUD, layers: BLIP_LAYERS }
 // The tone: lower from the first blip, a short gap, then a little higher on to the cut.
 const START_TONE_MS = 1550
