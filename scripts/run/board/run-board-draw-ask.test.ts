@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { run_board_draw_ask, type DrawSink } from './run-board-draw-ask'
 import type { SectionKey } from './run-board-fit'
+import { run_board_frame_pace } from './run-board-frame-pace'
 import type { HitMap } from './run-board-hit'
-import type { DrawPorts } from './run-board-tick-draw'
+import { run_board_tick_draw, type DrawPorts } from './run-board-tick-draw'
 
 // joshuafolkken/kit#9216: what a board's draw ports read crosses to the worker as data, and the ports
 // the worker builds from it read the same again, writing the base and the click spans into the answer;
@@ -46,6 +47,28 @@ const PORTS: DrawPorts = {
 function sink_of(): DrawSink {
 	return { hits: { current: HITS } }
 }
+
+// The frame ceiling the throughput rule marks crosses with the setting: the one in force, or what the
+// ports were handed (a served page's server ceiling), and the ports rebuilt hand it on.
+describe('run_board_draw_ask.setting_of — the frame ceiling', () => {
+	afterEach(() => {
+		run_board_frame_pace.set_max_fps()
+	})
+
+	it('reads the ceiling in force where the ports were handed none', () => {
+		run_board_frame_pace.set_max_fps(60)
+
+		expect(setting_of(PORTS).ceiling_fps).toBe(60)
+		expect(run_board_tick_draw.ceiling_of({})).toBe(60)
+	})
+
+	it('reads the ceiling the ports were handed, and the rebuilt ports hand it on', () => {
+		const setting = setting_of({ ...PORTS, ceiling_fps: 144 })
+
+		expect(setting.ceiling_fps).toBe(144)
+		expect(rebuilt(setting, sink_of(), link).ceiling_fps).toBe(144)
+	})
+})
 
 describe('run_board_draw_ask.rebuilt', () => {
 	it('builds ports that read what the board read, after crossing a thread', () => {

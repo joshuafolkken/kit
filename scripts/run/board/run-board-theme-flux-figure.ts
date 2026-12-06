@@ -75,7 +75,7 @@ function draw_speed(context: FluxContext, grid: Grid, moment: Moment): void {
 	const { state, motion, tick } = moment
 
 	if (!is_event(state)) return
-	speed_line(context, grid, motion.speed_at(tick), tick)
+	speed_line(context, grid, motion.speed_at(tick + motion.lapse), tick)
 }
 
 const run_board_theme_flux_figure = { draw_figure, draw_speed, is_event, speed_line }

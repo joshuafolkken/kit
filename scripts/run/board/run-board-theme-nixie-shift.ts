@@ -1,6 +1,6 @@
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_hash } from './run-board-theme-host-hash'
-import type { Cell } from './run-board-theme-host-types'
+import type { Cell, ThemeState } from './run-board-theme-host-types'
 import {
 	run_board_theme_nixie_data,
 	type NixieDraw,
@@ -20,15 +20,28 @@ const RIPPLE = { ticks: 18, speed: 8, width: 5, salt: 9 }
 const TEARS = { cap: 0.9, odds: 0.45, salt: 11, shift_salt: 12, reach: 10, center: 0.5 }
 const SPRAYING = { share: 0.07, salt: 50 }
 
-function is_rippling(frame: NixieDraw): boolean {
-	const { state } = frame
-
+function is_rippling(state: ThemeState): boolean {
 	return (
 		!state.busy &&
 		state.since < RIPPLE.ticks &&
 		state.latest !== undefined &&
 		state.latest !== 'notice'
 	)
+}
+
+// Where the band's left edge is at the moment `state` is drawn: on from its whole-tick place by the
+// share of the latest place's own tick gone by, so it crosses between ticks and lands on the old place
+// on each.
+function ripple_at(state: ThemeState): number {
+	const { time, tick } = state.latest === undefined ? state : state[state.latest]
+
+	return (state.since + time - tick) * RIPPLE.speed
+}
+
+// Whether the band still crosses a board `width` columns wide: the band from the left edge leaves last,
+// as the one back from the board's own right edge after a ROW reaches column 0 no later.
+function is_ripple_moving(state: ThemeState, width: number): boolean {
+	return is_rippling(state) && ripple_at(state) < width
 }
 
 function in_band(x: number, at: number): boolean {
@@ -46,17 +59,20 @@ function is_rippled(frame: NixieDraw, ch: string, x: number, at: number): boolea
 	return ch !== ' ' && (in_band(x, at) || in_back_band(frame, x, at))
 }
 
-function ripple_row(row: Array<Cell>, at: number): void {
+// The band's digits at `at`: noise re-rolled on the tick from `seed`, the band's whole-tick place, while
+// the band itself moves on between ticks.
+function ripple_row(row: Array<Cell>, at: number, seed: number): void {
 	for (const [x, [ch, style]] of row.entries()) {
-		if (ch !== ' ' && in_band(x, at)) row[x] = [digit(hash(x, at, RIPPLE.salt)), style]
+		if (ch !== ' ' && in_band(x, at)) row[x] = [digit(hash(x, seed, RIPPLE.salt)), style]
 	}
 }
 
 // After a PROGRESS or a ROW: a band of digits crosses the whole screen, from both sides after a ROW.
 function ripple(frame: NixieDraw): void {
-	if (!is_rippling(frame)) return
+	if (!is_rippling(frame.state)) return
 	const { grid } = frame
-	const at = frame.state.since * RIPPLE.speed
+	const at = ripple_at(frame.state)
+	const seed = frame.state.since * RIPPLE.speed
 
 	restyle(
 		grid,
@@ -64,7 +80,7 @@ function ripple(frame: NixieDraw): void {
 		() => `${fg(COLOR.spark)}${BOLD}`,
 	)
 
-	for (const row of grid) ripple_row(row, at)
+	for (const row of grid) ripple_row(row, at, seed)
 }
 
 function is_flash_tick(shift: Shift, since: number): boolean {
@@ -133,6 +149,6 @@ function world_line_shift(frame: NixieDraw): void {
 	spray(frame, power)
 }
 
-const run_board_theme_nixie_shift = { is_flash_tick, ripple, world_line_shift }
+const run_board_theme_nixie_shift = { is_flash_tick, is_ripple_moving, ripple, world_line_shift }
 
 export { run_board_theme_nixie_shift }

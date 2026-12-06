@@ -12,7 +12,7 @@ const { big_number, big_width } = run_board_theme_host_fonts
 const { BOLD, pick, put } = run_board_theme_host_grid
 const { BLINK, DOTS, INKS, LISTING, area_rows_at } = run_board_theme_skynet_data
 const { blink_ink, match_gauge } = run_board_theme_skynet_hud
-const { race_columns } = run_board_theme_skynet_listing
+const { race_columns, race_line, scrolled } = run_board_theme_skynet_listing
 
 // Target acquisition's places: the title, the lane number's brackets, the gauge and the salts.
 const ACQUIRE = {
@@ -53,7 +53,7 @@ function brackets(
 function acquisition_brackets({ api, grid, s, tick }: SkynetDraw): void {
 	const { row } = s
 	const x = ACQUIRE.number_x
-	const closing = ACQUIRE.slack - Math.floor((tick - row.start) / ACQUIRE.close_pace)
+	const closing = ACQUIRE.slack - Math.floor(row.age / ACQUIRE.close_pace)
 	const slack = row.is_typing ? Math.max(1, closing) : 1
 	const lit = row.is_typing ? blink_ink(tick) : INKS.INK
 	const right = x + big_width(api.layout.new_lane) + slack - ACQUIRE.left
@@ -92,7 +92,7 @@ function acquisition_match({ api, grid, s, tick }: SkynetDraw): void {
 // ROW: target acquisition takes the area — brackets close on the lane's number, the match climbs,
 // and three listings race beside it.
 function acquisition(draw: SkynetDraw): void {
-	const { api, grid, s, tick } = draw
+	const { api, grid, s } = draw
 
 	api.clear_area(grid)
 	acquisition_title(draw)
@@ -103,8 +103,7 @@ function acquisition(draw: SkynetDraw): void {
 		columns: LISTING.race_columns,
 		width: LISTING.race_w,
 		rows: area_rows_at(LISTING.area_rows, draw.api.layout.area_top),
-		step: s.busy_ticks,
-		offset: Math.floor(tick / LISTING.idle_pace),
+		line_of: (column) => scrolled(draw, race_line(column)),
 		salt: ACQUIRE.salt,
 		salt_step: ACQUIRE.salt_step,
 		is_racing: s.row.is_typing,

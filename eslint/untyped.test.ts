@@ -1,8 +1,9 @@
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { config_for_file } from '#tools/test/eslint-config-for-file'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { write_file } from '#tools/test/write-file'
-import { ESLint, type Linter } from 'eslint'
+import { ESLint } from 'eslint'
 import ts from 'typescript-eslint'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { create_base_config } from './base.js'
@@ -83,8 +84,8 @@ function create_linter(is_untyped: boolean): ESLint {
 	})
 }
 
-async function config_for_probe(is_untyped: boolean): Promise<Linter.Config> {
-	return (await create_linter(is_untyped).calculateConfigForFile(PROBE)) as Linter.Config
+async function config_for_probe(is_untyped: boolean): Promise<ESLint.CalculatedConfig> {
+	return config_for_file(create_linter(is_untyped), PROBE)
 }
 
 async function fixed_output(is_untyped: boolean, text = UNFIXED): Promise<string | undefined> {
@@ -104,7 +105,7 @@ const TYPED_RULE_DISABLE = [
 	'',
 ].join('\n')
 
-function severity_of(config: Linter.Config, rule: string): unknown {
+function severity_of(config: ESLint.CalculatedConfig, rule: string): unknown {
 	const setting = config.rules?.[rule]
 
 	return Array.isArray(setting) ? setting[0] : setting
@@ -114,7 +115,7 @@ interface RuleShape {
 	meta: { docs?: { requiresTypeChecking?: boolean }; fixable?: string }
 }
 
-function typed_fixable_rules(config: Linter.Config): ReadonlyArray<string> {
+function typed_fixable_rules(config: ESLint.CalculatedConfig): ReadonlyArray<string> {
 	const prefix = '@typescript-eslint/'
 	const rules = (ts.plugin as { rules?: Record<string, RuleShape> }).rules ?? {}
 

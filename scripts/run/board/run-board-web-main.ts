@@ -176,7 +176,12 @@ function started(page: Page, hello: Hello): void {
 	const is_sound_on = run_board_web_store.sound_of(page.store, hello)
 
 	session.board = board
-	page.state({ theme: theme ?? '', demo: false, sound: is_sound_on })
+	page.state({
+		theme: theme ?? '',
+		demo: false,
+		sound: is_sound_on,
+		...run_board_web_ports.switches_shown(),
+	})
 	void watched(board, theme)
 }
 
@@ -325,9 +330,11 @@ function shown(value: string | undefined): void {
 	if (theme !== undefined) session.pressed.show?.(theme)
 }
 
-// The page's buttons, worked as the board's keys work them (`run-board-keys.ts` → `Controls`).
+// The page's buttons, worked as the board's keys work them (`run-board-keys.ts` → `Controls`): the
+// menu's frame ceiling entry steps it as demo mode's key does, the board redrawn and the buttons told.
 const PRESSES: ReadonlyMap<string, (message: Press) => void> = new Map([
 	['flip', () => session.pressed.flip?.()],
+	['ceiling', () => session.pressed.ceiling?.()],
 	['demo', () => session.pressed.toggle?.()],
 	['quit', () => session.pressed.quit?.()],
 	[

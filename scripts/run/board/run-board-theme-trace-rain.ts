@@ -1,7 +1,7 @@
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_hash } from './run-board-theme-host-hash'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import type { Point, Span } from './run-board-theme-host-types'
+import type { Point, Span, ThemeState } from './run-board-theme-host-types'
 import {
 	run_board_theme_trace_data,
 	type Column,
@@ -16,7 +16,7 @@ import { run_board_theme_trace_paint } from './run-board-theme-trace-paint'
 
 const { cell_at, set_cell } = run_board_theme_host_grid
 const { hash } = run_board_theme_host_hash
-const { NOTICE_END, TICK_MS, active } = run_board_theme_host_state
+const { NOTICE_END, TICK_MS, active, step_after, step_of } = run_board_theme_host_state
 const { HEADER_ROWS, IDLE, IDLE_SALT, LIT_TRAIL, POUR, SALT } = run_board_theme_trace_data
 const { BRIGHT_ON, HEAD_ON, glyph_at, paint_at } = run_board_theme_trace_paint
 
@@ -119,10 +119,16 @@ function idle_heads_fixed(
 	}
 }
 
-// The panel's rain: every other column of its rows; while a line types every drop runs fast.
+// When the panel's rain next steps, in ticks: on its own frame's moment.
+function idle_next(state: ThemeState): number {
+	return step_after(state.time, IDLE.frame_ms)
+}
+
+// The panel's rain: every other column of its rows, a frame on its own moment; while a line types every
+// drop runs fast.
 function draw_idle(view: TraceView): void {
 	const { layout, s } = view
-	const frame = Math.floor((view.tick * TICK_MS) / IDLE.frame_ms)
+	const frame = step_of(s.time, IDLE.frame_ms)
 	const is_burst = s.progress.is_typing || s.row.is_typing
 	const top = layout.area_top + IDLE.top
 	const rows = layout.area_end - top + 1
@@ -134,6 +140,12 @@ function draw_idle(view: TraceView): void {
 	}
 }
 
-const run_board_theme_trace_rain = { draw_idle, idle_heads_fixed, may_paint, paint_column }
+const run_board_theme_trace_rain = {
+	draw_idle,
+	idle_heads_fixed,
+	idle_next,
+	may_paint,
+	paint_column,
+}
 
 export { run_board_theme_trace_rain }

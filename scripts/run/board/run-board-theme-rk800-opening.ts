@@ -1,6 +1,7 @@
 import { run_board_theme_draw, type ThemeDraw } from './run-board-theme-draw'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_hash } from './run-board-theme-host-hash'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { Cell, Grid, Point, ThemeApi, ThemePart } from './run-board-theme-host-types'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_rk800_menu } from './run-board-theme-rk800-menu'
@@ -17,8 +18,10 @@ const { bg, code_points, put } = run_board_theme_host_grid
 const { hash } = run_board_theme_host_hash
 const { PAIR, screen_pane, share_of } = run_board_theme_draw
 const { MENU, MODEL, OPEN, REVEAL, RGB, TRIANGLE } = run_board_theme_rk800_data
-const { TILE, bar_style, entrance, lane_labels } = run_board_theme_rk800_menu
-const { bold, card_of, ink, lay_date, mix, on, ring, ring_glyph } = run_board_theme_rk800_parts
+const { TILE, bar_style, entrance, is_entering, lane_labels } = run_board_theme_rk800_menu
+const { bold, card_of, date_letters, ink, lapse, lay_date, mix, on, ring, ring_glyph } =
+	run_board_theme_rk800_parts
+const { letters_at } = run_board_theme_host_state
 
 // The chapter card's rows under its tile: the title's and the date's.
 const CARD_ROWS = { title: 3, date: 4 }
@@ -66,10 +69,12 @@ function title(draw: ThemeDraw, top: number, middle: number): void {
 	on_ice(grid, { y: top + MENU.sub_row, x: middle - MENU.sub_back }, MENU.sub, ink(RGB.steel))
 }
 
-// The plate on the menu's first label: it fades in last, and pulses twice as the label is confirmed.
+// The plate on the menu's first label, `age` ticks into the menu with their fraction: it fades in
+// last, on every frame, and pulses twice, on the tick, as the label is confirmed.
 function menu_plate(grid: Grid, at: Point, age: number): void {
 	const shown = entrance(age - OPEN.ice_ticks, 0, MENU.words.length).cursor
-	const is_pulse = age > MENU.pulse_after && age % MENU.pulse_beat < MENU.pulse_lit
+	const tick = Math.floor(age)
+	const is_pulse = tick > MENU.pulse_after && tick % MENU.pulse_beat < MENU.pulse_lit
 	const corner = faded(RGB.steel, shown)
 	const ground = mix(RGB.ice_bright, is_pulse ? RGB.blue : RGB.steel, shown)
 
@@ -93,7 +98,9 @@ function menu_item(draw: ThemeDraw, at: Point, index: number, age: number): void
 	}
 }
 
-// The menu's parts round the column `middle`: the triangle and the title, and the menu row entering.
+// The menu's parts round the column `middle`: the triangle and the title, and the menu row entering,
+// `age` ticks into the menu with their fraction — its bars show on the tick, its fades run on every
+// frame.
 function menu_parts(draw: ThemeDraw, top: number, middle: number, age: number): void {
 	const at = { y: top + MENU.row, x: middle - MENU.left }
 
@@ -108,12 +115,13 @@ function menu_screen(draw: ThemeDraw): void {
 	const { api, grid, tick } = draw
 	const { w, h } = api.layout
 	const age = tick - OPEN.menu_from
+	const moment = age + lapse(draw.s)
 	const middle = Math.max(MENU.margin + MENU.left, Math.floor(w / PAIR))
 	const top = Math.max(1, Math.floor(h * MENU.top))
 
-	ice(grid, age / OPEN.ice_ticks)
+	ice(grid, moment / OPEN.ice_ticks)
 	if (age < OPEN.ice_ticks) return
-	menu_parts(draw, top, middle, age)
+	menu_parts(draw, top, middle, moment)
 	on_ice(grid, { y: 1, x: w - OPEN.ring_back }, ring_glyph(tick), bold(RGB.steel))
 }
 
@@ -165,14 +173,20 @@ function chapter_card(draw: ThemeDraw, at: Point, shown: number): void {
 	on_ice(grid, { y: y + CARD_ROWS.date, x: x + name.length + PAIR }, '·', faded(RGB.steel, shown))
 }
 
-// Between the menu and the reveal: the menu slides away to the left, then the chapter card fades in.
+// Whether the menu slides away through the opening's `tick`.
+function is_sliding(tick: number): boolean {
+	return tick >= OPEN.chapter_from && tick < OPEN.chapter_from + OPEN.slide
+}
+
+// Between the menu and the reveal: the menu slides away to the left, on every frame, then the
+// chapter card fades in.
 function chapter_screen(draw: ThemeDraw): void {
 	const { api, grid, tick } = draw
 	const { w, h } = api.layout
 	const since = tick - OPEN.chapter_from
 	const middle = Math.max(MENU.margin + MENU.left, Math.floor(w / PAIR))
 	const top = Math.max(1, Math.floor(h * MENU.top))
-	const slid = middle - since * Math.ceil(w / OPEN.slide)
+	const slid = Math.round(middle - (since + lapse(draw.s)) * Math.ceil(w / OPEN.slide))
 
 	ice(grid, 1)
 
@@ -181,34 +195,54 @@ function chapter_screen(draw: ThemeDraw): void {
 		chapter_card(
 			draw,
 			{ y: top + OPEN.card_row, x: middle },
-			share_of(since, OPEN.slide, OPEN.card_fade),
+			share_of(since + lapse(draw.s), OPEN.slide, OPEN.card_fade),
 		)
 	}
 
 	on_ice(grid, { y: 1, x: w - OPEN.ring_back }, ring_glyph(tick), bold(RGB.steel))
 }
 
-// A cell `since` ticks after its light bar lifts: ice before, a white flash as it shows, then itself.
-function revealed(cell: Cell, x: number, since: number): Cell {
-	if (since < 0) return [' ', bg(ice_at(x, 1))]
+// The light bars as each column has them, whatever the moment: how much later than the first its bar
+// lifts, and the ice cell it shows until then. Both depend on the column alone, so they are worked out
+// once a theme, a column at a time as the rows reach it; every row of a column shares its ice cell,
+// which no one changes in place (a grid is drawn afresh each frame and only read once drawn).
+interface Bars {
+	delays: Array<number>
+	covered: Array<Cell>
+}
+
+// The bars' tables reaching `width` columns.
+function widened(bars: Bars, width: number): void {
+	for (let x = bars.covered.length; x < width; x++) {
+		bars.delays.push(hash(Math.floor(x / REVEAL.column), REVEAL.salt, REVEAL.salt) * REVEAL.spread)
+		bars.covered.push([' ', bg(ice_at(x, 1))])
+	}
+}
+
+// The cell at column `x` `since` ticks after its light bar lifts: ice before, a white flash as it
+// shows, then itself.
+function revealed(bars: Bars, cell: Cell, x: number, since: number): Cell {
+	if (since < 0) return bars.covered[x] ?? cell
 
 	return since < REVEAL.flash ? [cell[0], on(RGB.ink, RGB.ice_bright)] : cell
 }
 
-// The light bars lift, each a few columns wide at a moment of its own, the lower rows a little later.
-function reveal(grid: Grid, elapsed: number): void {
+// The light bars lift, each a few columns wide at a moment of its own, the lower rows a little later;
+// `elapsed` runs on through the tick, so a bar's edge falls a row at a time.
+function reveal(grid: Grid, elapsed: number, bars: Bars): void {
 	for (const [y, row] of grid.entries()) {
 		const rise = Math.min(REVEAL.rise_max, y * REVEAL.rise)
 
-		for (const [x, cell] of row.entries()) {
-			const bar = hash(Math.floor(x / REVEAL.column), REVEAL.salt, REVEAL.salt)
+		widened(bars, row.length)
 
-			row[x] = revealed(cell, x, elapsed - REVEAL.lead - bar * REVEAL.spread - rise)
+		for (const [x, cell] of row.entries()) {
+			row[x] = revealed(bars, cell, x, elapsed - REVEAL.lead - (bars.delays[x] ?? 0) - rise)
 		}
 	}
 }
 
-// The date card typing on the empty screen, two letters a tick, the ring waiting top right.
+// The date card typing on the empty screen, two letters a tick one at a time, the ring waiting top
+// right.
 function date_screen(draw: ThemeDraw): void {
 	const { api, grid, tick } = draw
 	const { w, h } = api.layout
@@ -217,26 +251,75 @@ function date_screen(draw: ThemeDraw): void {
 	const at = { x: OPEN.card_x, y: Math.max(0, h - OPEN.card_up) }
 
 	api.blank_screen(grid)
-	if (card) lay_date(pane, at, card, tick * OPEN.per_tick)
+	if (card) lay_date(pane, at, card, letters_at(tick + lapse(draw.s), OPEN.letter_ms, 0))
 	ring(pane, { x: w - OPEN.ring_back, y: 1 }, tick, RGB.blue)
 }
 
-function opening_draw(draw: ThemeDraw): void {
+function opening_draw(draw: ThemeDraw, bars: Bars): void {
 	const { grid, tick } = draw
 
-	if (tick >= OPEN.reveal_from) reveal(grid, tick - OPEN.reveal_from)
+	if (tick >= OPEN.reveal_from) reveal(grid, tick + lapse(draw.s) - OPEN.reveal_from, bars)
 	else if (tick >= OPEN.chapter_from) chapter_screen(draw)
 	else if (tick >= OPEN.menu_from) menu_screen(draw)
 	else date_screen(draw)
 }
 
+// Whether the date card types through the opening's `tick`.
+function is_dating(api: ThemeApi, tick: number): boolean {
+	const card = card_of(api)
+	const is_short = card !== undefined && letters_at(tick, OPEN.letter_ms, 0) < date_letters(card)
+
+	return tick < OPEN.menu_from && is_short
+}
+
+// Whether the menu screen's colours fade through the opening's `tick`: the ice comes up, the menu
+// row's labels, bars and plate fade in and out.
+function is_menu_fading(tick: number): boolean {
+	const age = tick - OPEN.menu_from
+
+	return age >= 0 && (age < OPEN.ice_ticks || is_entering(age - OPEN.ice_ticks, MENU.words.length))
+}
+
+// Whether the chapter card fades in through the opening's `tick`.
+function is_card_fading(tick: number): boolean {
+	const since = tick - OPEN.chapter_from
+
+	return since >= OPEN.slide && since < OPEN.slide + OPEN.card_fade
+}
+
+// Whether the light bars lift through the opening's `tick`: from the first bar's moment to the last
+// cell's flash.
+function is_revealing(tick: number): boolean {
+	const elapsed = tick - OPEN.reveal_from
+	const last = REVEAL.lead + REVEAL.spread + REVEAL.rise_max + REVEAL.flash
+
+	return elapsed >= REVEAL.lead && elapsed < last
+}
+
+// Whether something leaves the screen through the opening's `tick`: the menu slides away, the light
+// bars lift.
+function is_leaving(tick: number): boolean {
+	return is_sliding(tick) || is_revealing(tick)
+}
+
+// Whether the opening moves between ticks at its `tick`: the date card types, the menu screen
+// fades, the menu slides away, the chapter card fades in, the light bars lift.
+function is_moving(api: ThemeApi, tick: number): boolean {
+	const is_fading = (tick < OPEN.chapter_from && is_menu_fading(tick)) || is_card_fading(tick)
+
+	return is_dating(api, tick) || is_leaving(tick) || is_fading
+}
+
 function opening_of(api: ThemeApi): ThemePart {
+	const bars: Bars = { delays: [], covered: [] }
+
 	return {
 		ticks: OPEN.reveal_from + OPEN.reveal_ticks,
 		note: 'the date card types on black · the ice-white menu, its plate on CONTINUE · the light panels lift off the board',
 		draw: (grid, tick, state) => {
-			opening_draw({ api, grid, s: state, tick })
+			opening_draw({ api, grid, s: state, tick }, bars)
 		},
+		moving: (state) => is_moving(api, state.tick),
 	}
 }
 

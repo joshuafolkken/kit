@@ -85,7 +85,7 @@ describe('run_board_spin_place.keyed_of on a row a click’s marks lead', () => 
 
 	it('leaves the theme the row’s words alone to type', () => {
 		const [row] = run_board_spin_place.keyed_of([line], '|', [1]).keyed
-		const event = row && run_board_theme_events.event_of({ ...row, start_ms: 0 }, 0)
+		const event = row && run_board_theme_events.event_of({ ...row, start_ms: 0 }, () => 0)
 
 		expect(event?.text).toBe('all calm')
 	})

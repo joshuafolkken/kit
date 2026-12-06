@@ -5,7 +5,9 @@ import type { ThemeApi, ThemeModule, ThemeState } from './run-board-theme-host-t
 import { run_board_theme_skynet_acquire } from './run-board-theme-skynet-acquire'
 import { run_board_theme_skynet_data, type SkynetDraw } from './run-board-theme-skynet-data'
 import { run_board_theme_skynet_hud } from './run-board-theme-skynet-hud'
+import { run_board_theme_skynet_listing } from './run-board-theme-skynet-listing'
 import { run_board_theme_skynet_threat } from './run-board-theme-skynet-threat'
+import { run_board_theme_skynet_vignette } from './run-board-theme-skynet-vignette'
 import { run_board_theme_skynet_vision } from './run-board-theme-skynet-vision'
 
 // The TERMINATOR theme (joshuafolkken/kit#8917), ported from the confirmed theme demo
@@ -23,8 +25,10 @@ const { acquisition } = run_board_theme_skynet_acquire
 const { INKS, WHITE_RGB, theme_colors, theme_notes } = run_board_theme_skynet_data
 const { idle_reticle, is_engaged, panel_hud, panel_listing, reticle_lane, target } =
 	run_board_theme_skynet_hud
-const { threat_header, threat_screen } = run_board_theme_skynet_threat
-const { crosshair, vignette } = run_board_theme_skynet_vision
+const { is_racing_on } = run_board_theme_skynet_listing
+const { after_next, threat_header, threat_screen } = run_board_theme_skynet_threat
+const { crosshair } = run_board_theme_skynet_vision
+const { vignettes } = run_board_theme_skynet_vignette
 
 // ROW's screen holds 24 ticks after the lane types.
 const ROW_TAIL = 24
@@ -83,7 +87,7 @@ function terminator(draw: SkynetDraw): void {
 	for (const typed of s.all) target(draw, typed)
 
 	crosshair(draw)
-	start_flash(grid, s, tick, INKS.FLASH)
+	start_flash(grid, s, INKS.FLASH)
 	peak_flash(grid, s, INKS.FLASH)
 }
 
@@ -96,13 +100,17 @@ function theme(api: ThemeApi): ThemeModule {
 		spinner: '▖▘▝▗',
 		notes: theme_notes,
 		colors: theme_colors,
-		background: (x, y, tick, state) => vignette(api.layout, { y, x }, tick, state),
+		background: vignettes(api.layout),
 		opening: api.tube_on,
 		ending: api.tube_off,
 		draw: (grid, state, tick) => {
 			terminator({ api, grid, s: state, tick })
 		},
 		playing: is_playing,
+		// While anything types, its beam sweeps between ticks — a NOTICE's crosshair and pulse with it — and
+		// the listings race past their lines one at a time, from the tick before the typing starts.
+		moving: (state) => is_racing_on({ api, s: state }),
+		next_change: (state) => (is_threat(state) ? after_next({ api, s: state }) : Infinity),
 	}
 }
 

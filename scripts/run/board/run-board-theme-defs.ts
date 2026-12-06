@@ -12,11 +12,13 @@ import { run_board_sound_palettes_rk800 } from './run-board-sound-palettes-rk800
 import { run_board_sound_score, type Palette, type Score } from './run-board-sound-score'
 import { run_board_sound_skynet } from './run-board-sound-skynet'
 import { run_board_sound_typing } from './run-board-sound-typing'
+import { run_board_theme_flux_data } from './run-board-theme-flux-data'
 import { run_board_theme_ghost_data } from './run-board-theme-ghost-data'
 import { run_board_theme_isac_data } from './run-board-theme-isac-data'
 import { run_board_theme_magi_data } from './run-board-theme-magi-data'
 import { run_board_theme_rk800_data } from './run-board-theme-rk800-data'
 import { run_board_theme_tones } from './run-board-theme-tones'
+import { run_board_theme_wopr_data } from './run-board-theme-wopr-data'
 
 // joshuafolkken/kit#8349: what each theme carries, one row per theme — a theme is added by adding its
 // row, and the theme values the CLI and the worker accept are this table's keys. joshuafolkken/kit#8917:
@@ -94,11 +96,12 @@ const { GHOST, GHOST_VOICES, ISAC, ISAC_VOICES } = run_board_sound_palettes_extr
 const { OPEN: RK800_OPEN } = run_board_theme_rk800_data
 const { OPEN: ISAC_OPEN } = run_board_theme_isac_data
 const { ASSEMBLE: GHOST_ASSEMBLE } = run_board_theme_ghost_data
+const WOPR_DATA = run_board_theme_wopr_data
 const { score_of } = run_board_sound_score
 
 // The teletype the wargames board types in.
 const TELETYPE: Omit<ThemeDefinition, 'name'> = {
-	intro: { line: 'SHALL WE PLAY A GAME?', letter_ms: 50 },
+	intro: { line: WOPR_DATA.INTRO, letter_ms: WOPR_DATA.TELETYPE_LETTER_MS },
 	typing: run_board_sound_typing.teletype_wav,
 	typed_end: run_board_sound_palettes_film.wopr_typed_wav,
 	score: score_of(WOPR),
@@ -140,7 +143,10 @@ const THEME_DEFS = {
 	// The time machine's board: the time-circuit keypad while a line types, its ENTER once typed through.
 	flux: {
 		name: 'josh-flux',
-		intro: { line: run_board_sound_keypad.LINE, letter_ms: 50 },
+		intro: {
+			line: run_board_sound_keypad.LINE,
+			letter_ms: run_board_theme_flux_data.KEYPAD_LETTER_MS,
+		},
 		typing: run_board_sound_keypad.typing_wav,
 		typed_end: run_board_sound_enter.enter_wav,
 		score: score_of(FLUX),
@@ -158,7 +164,10 @@ const THEME_DEFS = {
 			},
 			MAGI,
 		),
-		intro: { line: run_board_theme_magi_data.MAGI_OPEN.title, letter_ms: TELETYPE.intro.letter_ms },
+		intro: {
+			line: run_board_theme_magi_data.MAGI_OPEN.title,
+			letter_ms: run_board_theme_magi_data.TITLE_LETTER_MS,
+		},
 	},
 	// Each of the three below types its own opening from the first tick, so its sound counts those letters:
 	// rk800's date card, two letters a tick.

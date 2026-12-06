@@ -30,6 +30,7 @@ import type { ShowingParts } from './run-board-theme-opening-ms'
 
 const { desk_of } = run_board_sound_desk
 const { held_part, part_asks_of, retried } = run_board_sound_wait
+const NO_PARTS: ShowingParts = { waited: [], ahead: [] }
 
 // The theme the board shows this moment, none while it shows none.
 type Shown = () => Theme | undefined
@@ -40,10 +41,12 @@ interface Warming {
 	keys?: KeyReading | undefined
 }
 
-// The theme a board voices, and the last one its own sounds were made ready for.
+// The theme a board voices, the last one its own sounds were made ready for, and the pace its trill
+// clicks at — none for the theme's own line's (`TypingSound.pace`).
 interface Voice {
 	theme: Theme | undefined
 	warmed: Theme | undefined
+	letter_ms?: number | undefined
 }
 
 // Where a showing the preparer makes ready stands: asked of it, made ready by it, or failed.
@@ -175,12 +178,13 @@ function asked(showing: Showing, theme: Theme, parts: ReadonlyArray<PartAsk> = [
 // `theme`'s parts asked of the preparer ahead of their playing — its ending — each its own ask that
 // nothing waits for, so no mark and no failure is told of it: the exit's wait joins it
 // (`run-board-sound-wait.ts` → `part_wait`).
-function asked_ahead(theme: Theme, parts: ShowingParts | undefined): void {
-	const ahead = parts?.ahead ?? []
+function asked_ahead(theme: Theme, parts: ShowingParts = NO_PARTS): void {
+	const { part_ask, typing_ask } = run_board_sound_prepare_ask
+	const parts_ahead = parts.ahead.map((part) => part_ask(theme, part))
+	// F53: the typing loop at each letter pace the theme's module sets, so it plays as its events type.
+	const typings = (parts.paces ?? []).map((letter_ms) => typing_ask(theme, letter_ms))
 
-	for (const part of ahead) {
-		void run_board_sound_prepare_book.ask(run_board_sound_prepare_ask.part_ask(theme, part))
-	}
+	for (const ask of [...parts_ahead, ...typings]) void run_board_sound_prepare_book.ask(ask)
 }
 
 // `theme` made ready with every render held back, then ready from here on: what the store holds is

@@ -24,6 +24,9 @@ const UNMEASURABLE_ROWS: ReadonlyArray<string> = [
 	'lane-background',
 	'lane-split-park',
 	'lane-interactive-ask',
+	// Not stopping running work unordered is the absence of a call; the stop a person ordered is judged
+	// by their prompt, not by the call's own shape.
+	'unordered-stop',
 	'lane-carry-conflict',
 	'lane-switch-main',
 	'lane-direct-tool',

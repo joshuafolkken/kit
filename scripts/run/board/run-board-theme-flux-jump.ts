@@ -8,7 +8,7 @@ import { run_board_theme_flux_paint } from './run-board-theme-flux-paint'
 import { run_board_theme_flux_run } from './run-board-theme-flux-run'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
-import type { Cell, Grid, Point } from './run-board-theme-host-types'
+import type { Cell, Grid, Point, ThemeState } from './run-board-theme-host-types'
 
 // The BTTF theme's JUMP (joshuafolkken/kit#8917): the run up, then at the peak the screen washes
 // blue-white to white, fire trails burn along the two gaps and the board thaws back from ice. Ported
@@ -16,11 +16,12 @@ import type { Cell, Grid, Point } from './run-board-theme-host-types'
 
 const { ROLL_AT } = run_board_theme_flux_clocks
 const { FIRE, FLASH_BACK, ICE, TINTS, WHITE } = run_board_theme_flux_data
-const { AREA_UNTIL } = run_board_theme_flux_display
+const { AREA_UNTIL, is_revealing } = run_board_theme_flux_display
 const { draw_figure } = run_board_theme_flux_figure
-const { THAW_TICKS, WASH_TICKS } = run_board_theme_flux_motion
-const { is_blank, mix, noise, paint, recolor, scaled } = run_board_theme_flux_paint
-const { draw_arcs, draw_bolts, lane_of, whiten_lane } = run_board_theme_flux_run
+const { THAW_TICKS, WASH_TICKS, motion_of } = run_board_theme_flux_motion
+const { between, is_blank, look_of, mix, noise, paint, recolor, scaled } =
+	run_board_theme_flux_paint
+const { draw_arcs, draw_bolts, lane_of, lane_share, whiten_lane } = run_board_theme_flux_run
 const { cell_at, code_points, set_cell } = run_board_theme_host_grid
 const { NOTICE_END, active } = run_board_theme_host_state
 
@@ -58,11 +59,14 @@ interface Tint {
 	share: number
 }
 
-// Where a thaw runs: its rows, the columns before `x_end`, and the ticks since it began.
+// Where a thaw runs: its rows, the columns before `x_end`, and the ticks since it began at the frame's
+// tick; between ticks it goes on by `pace` of them a tick, `lapse` of the tick gone by (none: still).
 interface Thaw {
 	since: number
 	rows: Array<number>
 	x_end: number
+	pace?: number
+	lapse?: number
 }
 
 // The flash's wash at `t` ticks after the jump: the tints in turn, then the blue-white.
@@ -72,16 +76,46 @@ function tint_of(t: number): Tint {
 	return tint ? { color: tint, share: TINT_SHARE } : { color: FLASH_BACK, share: FLASH_SHARE }
 }
 
-// Every cell's letters go most of the way to `color`, on a darker ground of it.
-function wash(context: FluxContext, grid: Grid, tint: Tint, rows = context.all_rows): void {
+// A washed cell's style: its letters most of the way to `to`, its ground its own or `ground`.
+type Washed = (style: string) => string
+
+// The style `tint` washes each style to, for one wash: each style worked out once a call (a board has
+// a few hundred over its ten thousand cells), nothing kept past the call.
+function washed_of(tint: Tint): Washed {
 	const { color, share } = tint
 	const to = share > WHITE_FROM ? WHITE : color
 	const ground = scaled(color, WASH_GROUND)
+	const kept = new Map<string, string>()
+
+	return function washed(style: string): string {
+		const known = kept.get(style)
+
+		if (known !== undefined) return known
+		const look = look_of(style)
+		const next = paint(mix(look.f, to, share), look.b ?? ground)
+
+		kept.set(style, next)
+
+		return next
+	}
+}
+
+function wash_row(row: Array<Cell>, width: number, washed: Washed): void {
+	for (let x = 0; x < width; x++) {
+		const cell = row[x]
+
+		if (cell) row[x] = [cell[0], washed(cell[1])]
+	}
+}
+
+// Every cell's letters go most of the way to `color`, on a darker ground of it.
+function wash(context: FluxContext, grid: Grid, tint: Tint, rows = context.all_rows): void {
+	const washed = washed_of(tint)
 
 	for (const y of rows) {
-		for (let x = 0; x < context.layout.w; x++) {
-			recolor(grid, { y, x }, (look) => ({ f: mix(look.f, to, share), b: look.b ?? ground }))
-		}
+		const row = grid[y]
+
+		if (row) wash_row(row, context.layout.w, washed)
 	}
 }
 
@@ -122,15 +156,43 @@ function burn_trails(context: FluxContext, grid: Grid, run: Burn): void {
 	for (const y of context.trail_rows) burn_row(context, grid, y, run)
 }
 
+// Whether a trail `t` whole ticks after it lit still burns: from its lighting until the flame its head
+// lit at the board's last column is out.
+function is_burning(context: FluxContext, t: number): boolean {
+	return t >= 0 && t < context.layout.w / TRAIL_COLUMNS_PER_TICK + FIRE_TICKS
+}
+
+// A trail's time `t` whole ticks after it lit, with `t_lapse` of the jump's own tick gone by
+// (`Motion.t_lapse`): the head runs and the flames burn down on every frame. Their flicker keeps the
+// run's tick's seed.
+function trail_t(t: number, t_lapse: number): number {
+	return t + t_lapse
+}
+
+// Whether the area thaws back from ice `t` whole ticks after the jump, once its display has gone.
+function is_area_thawing(t: number): boolean {
+	return t >= AREA_UNTIL && t < AREA_UNTIL + AREA_THAW
+}
+
 function stepped(share: number): number {
 	return Math.round(Math.min(1, Math.max(0, share)) * THAW_STEPS) / THAW_STEPS
 }
 
-function thaw_cell(context: FluxContext, grid: Grid, at: Point, since: number): void {
+// A cell `lag` ticks behind, `since` ticks into the thaw: thawed in quarters, whole once it is over.
+function thawed(since: number, lag: number): number {
+	if (since >= THAW_TICKS) return 1
+
+	return stepped((since - lag) / THAW_SPAN)
+}
+
+// Every tick shows a cell's quarter as before; between ticks it goes on to the next tick's.
+function thaw_cell(context: FluxContext, grid: Grid, at: Point, place: Thaw): void {
 	const { x, y } = at
+	const { since, pace = 1, lapse = 0 } = place
 
 	if (is_blank(cell_at(grid, y, x))) return
-	const share = stepped((since - noise(x, y) * THAW_SPREAD - y * context.row_lag) / THAW_SPAN)
+	const lag = noise(x, y) * THAW_SPREAD + y * context.row_lag
+	const share = between(thawed(since, lag), thawed(since + pace, lag), lapse)
 
 	if (share < 1) recolor(grid, at, (look) => ({ f: mix(ICE, look.f, share), b: look.b }))
 }
@@ -139,26 +201,40 @@ function thaw(context: FluxContext, grid: Grid, place: Thaw): void {
 	if (place.since >= THAW_TICKS) return
 
 	for (const y of place.rows) {
-		for (let x = 0; x < place.x_end; x++) thaw_cell(context, grid, { x, y }, place.since)
+		for (let x = 0; x < place.x_end; x++) thaw_cell(context, grid, { x, y }, place)
 	}
 }
 
-// After the flash: the board thaws back from ice white as on arrival, the trails burn, the clocks
-// roll; the wash lies over all of it for the flash's ticks.
-function after_jump(context: FluxContext, grid: Grid, t: number, tick: number): void {
+// The board thaws back from ice white as on arrival, then the area once its display has gone, faster.
+function thaw_back(context: FluxContext, grid: Grid, t: number, lapse: number): void {
 	const { all_rows, area_right, area_rows, layout } = context
+	const pace = THAW_TICKS / AREA_THAW
 
 	if (t >= WASH_TICKS) {
-		thaw(context, grid, { since: t - WASH_TICKS, rows: all_rows, x_end: layout.w })
+		thaw(context, grid, { since: t - WASH_TICKS, rows: all_rows, x_end: layout.w, lapse })
 	}
 
-	if (t >= AREA_UNTIL && t < AREA_UNTIL + AREA_THAW) {
-		const since = (t - AREA_UNTIL) * (THAW_TICKS / AREA_THAW)
+	if (!is_area_thawing(t)) return
+	thaw(context, grid, {
+		since: (t - AREA_UNTIL) * pace,
+		rows: area_rows,
+		x_end: area_right,
+		pace,
+		lapse,
+	})
+}
 
-		thaw(context, grid, { since, rows: area_rows, x_end: area_right })
-	}
+// After the flash: the board thaws back, the trails burn, the clocks roll; the wash lies over all of
+// it for the flash's ticks.
+function after_jump(context: FluxContext, grid: Grid, moment: Moment, t: number): void {
+	const { motion, tick } = moment
 
-	burn_trails(context, grid, { t, tick, pace: TRAIL_COLUMNS_PER_TICK })
+	thaw_back(context, grid, t, motion.t_lapse)
+	burn_trails(context, grid, {
+		t: trail_t(t, motion.t_lapse),
+		tick,
+		pace: TRAIL_COLUMNS_PER_TICK,
+	})
 	if (t < ROLL_AT + 1) wash(context, grid, tint_of(t))
 }
 
@@ -166,8 +242,9 @@ function run_up(context: FluxContext, grid: Grid, moment: Moment, t: number): vo
 	const { state, tick } = moment
 	const letters = state.notice.total
 	const lane = lane_of(context, state)
+	const share = between(lane_share(t, letters), lane_share(t + 1, letters), moment.motion.t_lapse)
 
-	whiten_lane(context, grid, lane, (t + letters) / letters)
+	whiten_lane(context, grid, lane, share)
 	draw_arcs(context, grid, { lane, t, tick })
 }
 
@@ -189,10 +266,22 @@ function draw_jump(context: FluxContext, grid: Grid, moment: Moment): void {
 
 	if (t === undefined) return
 	if (t < 0) run_up(context, grid, moment, t)
-	else after_jump(context, grid, t, tick)
+	else after_jump(context, grid, moment, t)
 	// Through the flood the capacitor and the lamps keep their own light over the wash.
 	if (motion.flux?.flood !== undefined) draw_figure(context, grid, motion, tick)
 	draw_bolts(context, grid, t, state.notice.total)
+}
+
+// Whether the NOTICE's jump drawn at `state` moves between ticks: the area's display comes in, the jump
+// plays (the run up, the speed, the flood, the thaw), its trails burn, then the area thaws.
+function is_jump_moving(context: FluxContext, state: ThemeState): boolean {
+	const motion = motion_of(state)
+	const t = jump_t({ state, motion, tick: state.tick })
+
+	if (is_revealing(context, motion.t)) return true
+	if (t === undefined) return false
+
+	return motion.flux !== undefined || is_burning(context, t) || is_area_thawing(t)
 }
 
 const run_board_theme_flux_jump = {
@@ -202,9 +291,12 @@ const run_board_theme_flux_jump = {
 	burn_trails,
 	draw_jump,
 	flame_of,
+	is_burning,
+	is_jump_moving,
 	stepped,
 	thaw,
 	tint_of,
+	trail_t,
 	wash,
 }
 

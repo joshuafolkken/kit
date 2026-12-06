@@ -27,20 +27,24 @@ const { trace_on } = run_board_theme_host_flash
 const { ESC, block, put, restyle } = run_board_theme_host_grid
 const { beacon_bar } = run_board_theme_wopr_alarm
 const { hash } = run_board_theme_host_hash
-const { PEAK_TICKS } = run_board_theme_host_state
+const { PEAK_TICKS, letters_at, step_after } = run_board_theme_host_state
 const { CLOSING, INK, LEVEL_INKS, SPARK } = run_board_theme_wopr_data
 const { matched, notice_look } = run_board_theme_wopr_led
 const { arrived_at, split } = run_board_theme_wopr_map
-const { game_at, panel } = run_board_theme_wopr_panel
+const { game_at, next_mark, panel } = run_board_theme_wopr_panel
 const {
 	CLOSE_FROM,
-	CLOSE_PACE: TYPE_PACE,
+	CLOSE_LEAD,
+	CLOSE_LETTER_MS,
+	CLOSE_TYPED,
+	HUNDREDTH_MS,
 	WAR_START,
 	count,
 	is_notice,
 	level_of,
 	notice_age,
 	seconds,
+	seconds_left,
 } = run_board_theme_wopr_phase
 const { flicker } = run_board_theme_wopr_row
 const { impacts, in_air, war_at, white_ticks } = run_board_theme_wopr_wars
@@ -59,6 +63,8 @@ const GAME_PACES = { first: 1, quick: 0.5, quick_games: 3, rest_moves: 3 }
 const ALL_MATCHED = 10
 const { WASHED } = run_board_theme_wopr_alarm
 const LAUNCH_CODE = 'WOPR · LAUNCH CODE'
+// The build's countdown reaches zero on the peak's tick.
+const COUNTDOWN_END = PEAK_TICKS - 1
 
 // The header's three lines: WOPR's name and work, its state, its clock.
 type HeaderLines = [string, string, string]
@@ -79,11 +85,32 @@ function closing_line(
 	put(grid, { y: y + PAIR * line.index, x }, `${line.text.slice(0, left)}${cursor}`, INK.close)
 }
 
+// The closing's typing time at the moment `state.time`, in ticks from CLOSE_FROM.
+function closing_time(state: ThemeState): number {
+	const { notice } = state
+
+	return notice.cooled - CLOSE_FROM + notice.time - notice.tick
+}
+
+// When the closing's next letter shows, as `ThemeModule.next_change`: Infinity but while it types.
+function closing_next(state: ThemeState): number {
+	const { cooled, is_typing } = state.notice
+
+	if (is_typing || cooled < CLOSE_FROM || cooled >= CLOSE_TYPED || !is_notice(state)) {
+		return Infinity
+	}
+
+	const typed = closing_time(state)
+
+	return state.time - typed + step_after(typed, CLOSE_LETTER_MS)
+}
+
 // The ending, as the film's last screen: the area dark, and three left-aligned lines typing two
-// letters a tick behind a block, then holding to the ending's end.
+// letters a tick behind a block — one at a time, each on its own moment — then holding to the
+// ending's end.
 function closing(wopr: Wopr, grid: Grid, state: ThemeState): void {
 	const { area_top, area_end } = wopr.api.layout
-	let left = (state.notice.cooled - CLOSE_FROM + 1) * TYPE_PACE
+	let left = letters_at(closing_time(state), CLOSE_LETTER_MS, CLOSE_LEAD)
 
 	for (let y = area_top; y <= area_end; y++) wopr.api.blank_row(grid, y)
 
@@ -136,19 +163,20 @@ function flash(wopr: Wopr, grid: Grid, state: ThemeState): void {
 	if (is_glaring) restyle(grid, is_drawn, () => INK.wash)
 }
 
-// The build's lines: the match and the countdown.
-function build_lines(state: ThemeState, tick: number): HeaderLines {
-	const look = notice_look(state, tick)
-	const countdown = seconds(PEAK_TICKS - 1 - notice_age(state, tick))
+// The build's lines: the match and the countdown, its hundredths turning between ticks.
+function build_lines(state: ThemeState): HeaderLines {
+	const look = notice_look(state)
+	const { notice } = state
+	const countdown = seconds_left(notice.age + notice.time - notice.tick, COUNTDOWN_END)
 
 	return [LAUNCH_CODE, `MATCH ${count(matched(look))}/10`, `LAUNCH T-${countdown}`]
 }
 
 // WOPR's work in the header: the match and the countdown, then the war, then the table.
-function header_lines(wopr: Wopr, state: ThemeState, tick: number): HeaderLines {
+function header_lines(wopr: Wopr, state: ThemeState): HeaderLines {
 	const { cooled, is_typing: is_building } = state.notice
 
-	if (is_building) return build_lines(state, tick)
+	if (is_building) return build_lines(state)
 
 	if (cooled < WAR_START) {
 		return [LAUNCH_CODE, 'MATCH 10/10 · CPE 1704 TKS', `LAUNCH T+${seconds(cooled)}`]
@@ -180,8 +208,8 @@ function missiles(wopr: Wopr, grid: Grid, state: ThemeState): void {
 }
 
 // The header overflow, from the build's second half to the third bar.
-function is_overflowing(state: ThemeState, tick: number): boolean {
-	return notice_age(state, tick) >= PEAK_TICKS / PAIR && state.notice.cooled < CLOSE_FROM
+function is_overflowing(state: ThemeState): boolean {
+	return state.notice.age >= PEAK_TICKS / PAIR && state.notice.cooled < CLOSE_FROM
 }
 
 // WOPR's name blinks through the build, then pulses with the trace's bars.
@@ -192,16 +220,32 @@ function is_name_lit(state: ThemeState, tick: number): boolean {
 }
 
 function header_overflow(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): void {
-	if (!is_overflowing(state, tick)) return
+	if (!is_overflowing(state)) return
 	const is_lit = is_name_lit(state, tick)
-	const [name, status, clock] = header_lines(wopr, state, tick)
+	const [name, status, clock] = header_lines(wopr, state)
 
 	block(grid, wopr.api.layout.head_left, INK.red_on)
 	put(grid, { y: 0, x: 1 }, name, is_lit ? INK.white_on : INK.orange_on)
 	put(grid, { y: 1, x: 1 }, status, INK.yellow_on)
 	put(grid, { y: PAIR, x: 1 }, clock, INK.red_on)
 	missiles(wopr, grid, state)
-	beacon_bar(wopr, grid, state, tick)
+	beacon_bar(wopr, grid, state)
+}
+
+// Whether the beacon's lobe turns between this tick and the next, as `ThemeModule.moving`: while the
+// header overflow shows it.
+function beacon_moving(state: ThemeState): boolean {
+	return is_notice(state) && is_overflowing(state)
+}
+
+// When the countdown's next hundredth shows, as `ThemeModule.next_change`: Infinity but while the
+// build's header carries it and it runs.
+function countdown_next(state: ThemeState): number {
+	const age = notice_age(state, state.time)
+
+	if (!beacon_moving(state) || !state.notice.is_typing || age >= COUNTDOWN_END) return Infinity
+
+	return state.notice.start + step_after(age, HUNDREDTH_MS)
 }
 
 // The board below the area reddens as the level drops — a color a level, held between steps — and at
@@ -231,20 +275,33 @@ function notice_pace(game: number): number {
 }
 
 // The build: the LAUNCH panel and the game beside it, ever faster.
-function notice_panel(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): void {
-	const look = notice_look(state, tick)
+function notice_panel(wopr: Wopr, grid: Grid, state: ThemeState): void {
+	const look = notice_look(state)
 	const done = matched(look)
 	const is_done = done === ALL_MATCHED
 	const status = is_done ? 'CODE ACCEPTED · LAUNCH' : `SEARCHING · ${count(done)}/10`
-	const play = game_at(notice_age(state, tick), notice_pace)
+	const play = game_at(notice_age(state, state.time), notice_pace)
 
 	panel(wopr, grid, { status, status_ink: is_done ? INK.red_on : INK.orange_on, look, play })
+}
+
+function is_panel_up(state: ThemeState): boolean {
+	const { cooled, is_typing: is_building } = state.notice
+
+	return is_notice(state) && (is_building || cooled < WAR_START)
+}
+
+// When the build's game next puts a mark down between ticks, as `ThemeModule.next_change`.
+function marks_next(state: ThemeState): number {
+	if (!is_panel_up(state)) return Infinity
+
+	return state.notice.start + next_mark(notice_age(state, state.time), notice_pace)
 }
 
 function notice_area(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): void {
 	const { cooled, is_typing: is_building } = state.notice
 
-	if (is_building || cooled < WAR_START) notice_panel(wopr, grid, state, tick)
+	if (is_building || cooled < WAR_START) notice_panel(wopr, grid, state)
 	else if (cooled < CLOSE_FROM) split(wopr, grid, state, tick)
 	else closing(wopr, grid, state)
 }
@@ -259,10 +316,14 @@ function notice_event(wopr: Wopr, grid: Grid, state: ThemeState, tick: number): 
 }
 
 const run_board_theme_wopr_notice = {
+	beacon_moving,
 	closing,
+	closing_next,
+	countdown_next,
 	darken,
 	flash,
 	header_lines,
+	marks_next,
 	notice_event,
 	notice_pace,
 	whole_style,

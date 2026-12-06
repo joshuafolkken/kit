@@ -11,7 +11,6 @@ const MS_PER_SECOND = 1000
 // sequence), so a jittered display wakes early and late in turn.
 const SPREAD = 0.618034
 const BOTH_WAYS = 2
-const { HALF_FRAME_MS } = run_board_web_clock
 
 // A display: its refresh rate, how far each frame's start strays from its refresh, and how long after
 // its start a frame's callbacks run.
@@ -52,24 +51,40 @@ function next_index(display: Display, ms: number): number {
 	return Math.floor((ms * display.hz) / MS_PER_SECOND) + 1
 }
 
-// The start of the display's first frame from `index` on that starts at or after `from`.
-function first_frame(display: Display, from: number, index: number): number {
+// The frames a display ran: the one running, and the half frame the clock had measured by each frame
+// index, as its sleep judged that frame (`run-board-web-clock.ts` → `half_frame_ms`).
+interface Seen {
+	at: number
+	halves: Map<number, number>
+}
+
+// The half frame the clock judged frame `index` by; its present measure for a frame not run.
+function half_at(seen: Seen, index: number): number {
+	return seen.halves.get(index) ?? run_board_web_clock.half_frame_ms()
+}
+
+// The start of the display's first frame from `index` on that the clock's sleep for `due` accepts: at
+// most the half frame it measured by then before the due.
+function first_frame(display: Display, seen: Seen, due: number, index: number): number {
 	const at = start_of(display, index)
 
-	return at >= from ? at : first_frame(display, from, index + 1)
+	return at >= due - half_at(seen, index) ? at : first_frame(display, seen, due, index + 1)
 }
 
 // A display whose frames start on its refresh, strayed by up to its jitter, the page's
-// requestAnimationFrame handing each callback its frame's start; `seen` holds the frame running.
-function stub_display(display: Display, seen: { at: number }): void {
+// requestAnimationFrame handing each callback its frame's start; `seen` holds the frame running and
+// the half frame the clock measured by each.
+function stub_display(display: Display, seen: Seen): void {
 	vi.stubGlobal('requestAnimationFrame', (on_frame: (at: number) => void) => {
 		const now = performance.now()
-		const at = start_of(display, next_index(display, now))
+		const index = next_index(display, now)
+		const at = start_of(display, index)
 
 		setTimeout(
 			() => {
 				seen.at = at
 				on_frame(at)
+				seen.halves.set(index, run_board_web_clock.half_frame_ms())
 			},
 			Math.ceil(Math.max(at, now) + display.lag_ms - now),
 		)
@@ -80,10 +95,11 @@ function stub_display(display: Display, seen: { at: number }): void {
 
 // A browser's sleep on `display`: a frame is shown on the display frame it was drawn in, and the first
 // frame that can show a change is the first one requested once the board is free that the sleep for
-// the change accepts — at most half a refresh before its due (`run-board-web-clock.ts`).
+// the change accepts — at most half the display's frame, as the clock measured it, before its due
+// (`run-board-web-clock.ts`).
 function browser_of(display: Display): Sleeper {
 	const offset_ms = Date.now() - performance.now()
-	const seen = { at: NaN }
+	const seen: Seen = { at: NaN, halves: new Map() }
 
 	stub_display(display, seen)
 
@@ -91,11 +107,8 @@ function browser_of(display: Display): Sleeper {
 		sleep: run_board_web_clock.sleep,
 		clock: () => performance.now(),
 		shown: () => seen.at,
-		shown_for: (due_ms, free_ms) => {
-			const from = due_ms - offset_ms - HALF_FRAME_MS
-
-			return first_frame(display, from, next_index(display, free_ms))
-		},
+		shown_for: (due_ms, free_ms) =>
+			first_frame(display, seen, due_ms - offset_ms, next_index(display, free_ms)),
 	}
 }
 

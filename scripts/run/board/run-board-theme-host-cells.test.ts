@@ -55,11 +55,13 @@ const TICK_STRIDE = 10
 const HEAVY_TIMEOUT_MS = 60_000
 
 function frame_of(grid: Grid): DrawnFrame {
-	return { grid, state: run_board_theme_host_state.state_of(HOST.layout, HOST.events.i, 0) }
+	const state = run_board_theme_host_state.state_of(HOST.layout, HOST.events.i, 0)
+
+	return { grid, state, is_moving: false, next_time: Infinity }
 }
 
 function codes_of(theme: ThemeModule, size = SIZE): Array<string> {
-	return Array.from(styles_of(frame_of(GRID), theme, size), (id) => style_of(id).sgr)
+	return Array.from(styles_of(frame_of(GRID), theme, size, false), (id) => style_of(id).sgr)
 }
 
 describe('run_board_theme_host_cells.styles_of', () => {
@@ -82,14 +84,14 @@ describe('run_board_theme_host_cells.styles_of', () => {
 	})
 
 	it('tells cells apart that differ in their wash alone, and gives one id to cells alike', () => {
-		const styles = styles_of(frame_of(GRID), WASHED, SIZE)
+		const styles = styles_of(frame_of(GRID), WASHED, SIZE, false)
 		const bodies: Grid = [
 			[
 				['a', 'body'],
 				['a', 'body'],
 			],
 		]
-		const [unwashed, washed] = styles_of(frame_of(bodies), WASHED, SIZE)
+		const [unwashed, washed] = styles_of(frame_of(bodies), WASHED, SIZE, false)
 
 		expect(washed).not.toBe(unwashed)
 		expect(styles[SIZE.columns]).toBe(styles[0])
@@ -98,11 +100,11 @@ describe('run_board_theme_host_cells.styles_of', () => {
 
 describe('run_board_theme_host_cells.styles_of — the layout', () => {
 	it('leaves 0 outside the frame and drops what lies past the size', () => {
-		const styles = styles_of(frame_of(GRID), PLAIN, SIZE)
+		const styles = styles_of(frame_of(GRID), PLAIN, SIZE, false)
 
 		expect(styles.slice(4, SIZE.columns)).toStrictEqual(new Uint16Array(1))
 		expect(styles.slice(SIZE.columns + 1)).toStrictEqual(new Uint16Array(SIZE.columns * 2 - 1))
-		expect(styles_of(frame_of(GRID), PLAIN, { rows: 1, columns: 1 })).toHaveLength(1)
+		expect(styles_of(frame_of(GRID), PLAIN, { rows: 1, columns: 1 }, false)).toHaveLength(1)
 	})
 })
 
@@ -128,7 +130,7 @@ function differing(theme: ThemeModule): Array<string> {
 		.filter(({ frame }) => {
 			const expected = cells_of_frame(finished(frame, theme), DEMO_SIZE).styles
 
-			return styles_of(frame, theme, DEMO_SIZE).some((id, index) => id !== expected[index])
+			return styles_of(frame, theme, DEMO_SIZE, false).some((id, index) => id !== expected[index])
 		})
 		.map(({ event, tick }) => `${event}${String(tick)}`)
 }
