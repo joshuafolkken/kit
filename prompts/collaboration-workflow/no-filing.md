@@ -25,7 +25,7 @@
 - 既定 → 実装と動作確認まで。テスト・`pnpm josh gate`・コミット前レビューは仕上げに回す（省略ではない）。依頼に「テストと gate も」→ その場で実行する。実装・修正（指摘・不具合も）の後 → gate・レビューの前に完了を報告し（変更と動かすコマンドも。関連する変更は 1 か所に集め、1 つのコマンドでまとめて確かめられるようにする）、了承で始める。「仕上げまで」でも省かない。「確認不要」なら続ける
 - 後回しのテストやその成果物（golden 等）が赤・実行不能 → 仕上げの項目として報告し、その場で直さない
 - 後回しにした返信 → 締めで「テストと gate は未実行」と毎回明記する
-- 「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる（brief は `producer:brief <name> --finish-quote "<言葉>"`）。仕上げは常に判定を運ぶ（"Hand the branch to a run"）: 増加は理由付きで記録し報告に載せる → 報告と了承 → `gate` 緑 → コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す（ラン機構に触れる変更は干渉レビューも）→ `wip:verdict --record`。手順（全テストも）は `.claude/agents/producer.md`。gate の前に `pnpm josh lane:limit` → レーンが走っていれば遅くなると伝え、上限を下げるかは利用者が決める。記録の直後に run へ渡す。記録から取り込みまでに `main` が動くと run が gate とレビューをやり直すと伝える。worktree での承認が取り込み後も有効かは仕上げで確かめる
+- 「仕上げ」・コミットの指示・実装系キーワード → 引き渡し前に `producer` で仕上げる（brief は `producer:brief <name> --finish-quote "<言葉>"`）。仕上げは常に判定を運ぶ（"Hand the branch to a run"）: 増加は理由付きで記録し報告に載せる → 報告と了承 → `gate` と `review:selfcheck` が緑（手順 4）→ コミット前レビュー（`prompts/review.md`）の指摘を `producer` が直す（ラン機構に触れる変更は干渉レビューも）→ `wip:verdict --record`。手順（全テストも）は `.claude/agents/producer.md`。gate の前に `pnpm josh lane:limit` → レーンが走っていれば遅くなると伝え、上限を下げるかは利用者が決める。記録の直後に run へ渡す。記録から取り込みまでに `main` が動くと run が gate とレビューをやり直すと伝える。worktree での承認が取り込み後も有効かは仕上げで確かめる
 - 仕上げの残り → 人にしかできないことと利用者が先送りを決めたものだけ。返信で一覧にする
 - brief の範囲 → 実装を変えない取り込み・PR・マージ（ランのゲートを含む）だけ。やり残しは書かない。相談中に見つけた未着手の項目（不具合・改善案・点検の残り）は brief に入れず、返信で一覧にして、起票するかは利用者が決める
 - brief の「変えてはいけないこと」と受け入れ条件 → `docs/how-to/land-a-wip-branch.md` → "The hand-off brief"
