@@ -7,8 +7,6 @@ import { run_board_sound_voice } from './run-board-sound-voice'
 // harmonic, a slightly lower double), or mirrored below `mirror_hz` (an image the original carries above
 // its band). Sines; computed, never recorded.
 
-/* eslint-disable @typescript-eslint/no-magic-numbers -- knots are their numbers */
-
 type Knot = readonly [ms: number, value: number]
 
 // A partial on a pitch track: its share of the track's pitch, its level knots (the partial lasts to
@@ -23,11 +21,13 @@ const { SAMPLE_RATE, silence, silence_of } = run_board_sound_shape
 const MS_PER_SECOND = 1000
 const RADIANS_PER_CYCLE = Math.PI + Math.PI
 const NO_KNOT: Knot = [0, 0]
+// The knots a stretch lies between: the one at or before a moment and the next.
+const PAIR = 2
 
 // The knots on either side of `ms`, clamped to the first and the last.
 function around(knots: ReadonlyArray<Knot>, ms: number): [Knot, Knot] {
 	const last_at_or_before = knots.findLastIndex((knot) => knot[0] <= ms)
-	const index = Math.max(0, Math.min(last_at_or_before, knots.length - 2))
+	const index = Math.max(0, Math.min(last_at_or_before, knots.length - PAIR))
 	const from = knots[index] ?? NO_KNOT
 
 	return [from, knots[index + 1] ?? from]
