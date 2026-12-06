@@ -115,7 +115,9 @@ const NIXIE: Palette = {
 	vanish: one(0.1, beep(240, 400, 'triangle', { to_hz: 60, decay_ms: 250 })),
 }
 
-const SKYNET: Palette = {
+// skynet's provisional palette, kept whole so the user may go back to it: the theme plays the films'
+// measured sounds (`run-board-sound-palettes-skynet.ts`).
+const SKYNET_PROVISIONAL: Palette = {
 	name: 'skynet',
 	notice: {
 		call: made(0.16, run_board_sound_skynet.alarm),
@@ -226,7 +228,7 @@ const run_board_sound_palettes_more = {
 	CODEC,
 	MAGI,
 	NIXIE,
-	SKYNET,
+	SKYNET_PROVISIONAL,
 	magi_typed_wav,
 	magi_typing_wav,
 }

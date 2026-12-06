@@ -17,6 +17,8 @@ interface Tone {
 	ms: number
 	wave: Wave
 	decay_ms?: number
+	// How a glide moves: by even steps of hertz (left out), or by even ratios — an exponential sweep.
+	curve?: 'exponential'
 }
 
 // A sound's samples in [-1, 1]: 64-bit floats, so every value is the number plain arithmetic gives,
@@ -76,6 +78,13 @@ function gain_at(index: number, count: number, decay: number | undefined): numbe
 	return decay === undefined ? edge : edge * Math.exp(-index / decay)
 }
 
+// A glide's pitch at sample `index` of `count`, by its curve.
+function hz_at(spec: Tone, to_hz: number, index: number, count: number): number {
+	if (spec.curve === 'exponential') return spec.hz * (to_hz / spec.hz) ** (index / count)
+
+	return spec.hz + ((to_hz - spec.hz) * index) / count
+}
+
 // A tone's samples; its phase runs on, so a glide sweeps without a jump. Plain loops over a sized
 // array: the samples are computed as they always were, without a callback per sample.
 function tone(spec: Tone): Samples {
@@ -86,7 +95,7 @@ function tone(spec: Tone): Samples {
 	let phase = 0
 
 	for (let index = 0; index < count; index += 1) {
-		const hz = spec.hz + ((to_hz - spec.hz) * index) / count
+		const hz = hz_at(spec, to_hz, index, count)
 
 		phase = (phase + hz / SAMPLE_RATE) % 1
 		out[index] = wave_value(spec.wave, phase) * gain_at(index, count, decay)

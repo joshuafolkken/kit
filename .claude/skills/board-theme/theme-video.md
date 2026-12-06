@@ -67,11 +67,13 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - First list every sound of the scene an effect reproduces, per on-screen action (mode entry and
   exit too), each with the frame that triggers it ([sound](theme-sound.md) → "The original's sound").
 - Cut a clip per effect by time with `ffmpeg`.
-- Measure onsets, length, peak and the strongest partials: a small WAV script plus
-  `showspectrumpic`.
+- Measuring an action's sound → full-band, never the strongest partial alone: every component
+  carrying loudness, partial families, envelopes, the sounds before and after; cross-check a second
+  upload (a PAL copy runs ~4% fast); prove closeness by running the same analysis on the render and
+  the clip (the user's rule, 2026-12-06).
 - Write the values as the theme's computed sounds ([sound](theme-sound.md)).
-- Give the user the play command for the original clip. You cannot hear: the user listens and
-  corrects.
+- Handing a measured sound over → give the clip's time link on the video; a play command only when
+  the user asks (the user's preference, 2026-12-06). You cannot hear: the user listens and corrects.
 - A Mac plays every sound through one resident player; frames trail by its latency
   (`run-board-sound-resident.ts`, `run-board-sound-latency.ts`).
 - Every sound of every theme late against the screen → check the output device before the code: a
