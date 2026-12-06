@@ -46,9 +46,9 @@ const PICK = /^(\d+)[\s:：.、]+\S/u
 const NO_PICK = /^推奨なし[\s:：—-]+\S/u
 const AUTO_TIER = 'A'
 const { AUTO_PERMISSION, PARENT_PERMISSION, PERSON_TIER } = run_park_permission
-const { FILING_COMMAND, CLOSE_COMMAND, FOLD_COMMAND } = run_park_permission
+const { FILING_COMMAND, CLOSE_COMMAND, FOLD_COMMAND, LATEST_COMMAND } = run_park_permission
 const PARENT_ACTION_NOTE = ' · 親の操作'
-const PARENT_COMMANDS = [FILING_COMMAND, CLOSE_COMMAND, FOLD_COMMAND] as const
+const PARENT_COMMANDS = [FILING_COMMAND, CLOSE_COMMAND, FOLD_COMMAND, LATEST_COMMAND] as const
 const RELAUNCH_COMMAND = 'lane:launch'
 
 const FORMAT = [

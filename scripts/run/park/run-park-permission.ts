@@ -19,6 +19,9 @@ const CLOSE_COMMAND = 'issue:close'
 // An option shipping this Issue in another Issue's pull request names `lane:fold` (joshuafolkken/kit#7985):
 // a child cannot fold its own lane, so the parent's adopt runs the fold instead of a requeue.
 const FOLD_COMMAND = 'lane:fold'
+// An option updating the dependencies names `josh latest` (joshuafolkken/kit#9441): a lane may not run it
+// (`latest-lane-guard.ts`), so `backlog:drive` runs it in the primary checkout and relaunches the lane.
+const LATEST_COMMAND = 'josh latest'
 // The tier no parent takes, even on a person's behalf: trust settings, third parties, destructive acts.
 const PERSON_TIER = 'C'
 const PERSON_PERMISSION = '人'
@@ -34,6 +37,7 @@ const NOTE_START = /[（(]/u
 const PARENT_CLOSE = `${PARENT_PERMISSION}（${CLOSE_COMMAND}）`
 const PARENT_FILING = `${PARENT_PERMISSION}（${FILING_COMMAND} …）`
 const PARENT_FOLD = `${PARENT_PERMISSION}（${FOLD_COMMAND} <N> --into #<M>）`
+const PARENT_LATEST = `${PARENT_PERMISSION}（${LATEST_COMMAND}）`
 
 function value_of(permission: string): string {
 	return permission.split(NOTE_START, 1)[0]?.trim() ?? ''
@@ -76,6 +80,7 @@ function schema_lines(): ReadonlyArray<string> {
 		`   (closing without implementing: - 必要な権限: ${PARENT_CLOSE})`,
 		`   (filing an Issue: - 必要な権限: ${PARENT_FILING})`,
 		`   (shipping in another Issue's pull request: - 必要な権限: ${PARENT_FOLD})`,
+		`   (a dependency update the lane cannot run: - 必要な権限: ${PARENT_LATEST})`,
 	]
 }
 
@@ -84,6 +89,7 @@ const run_park_permission = {
 	CLOSE_COMMAND,
 	FILING_COMMAND,
 	FOLD_COMMAND,
+	LATEST_COMMAND,
 	PARENT_PERMISSION,
 	PERSON_TIER,
 	option_problem,
