@@ -37,7 +37,7 @@ const read_tree_mock = vi.hoisted(() =>
 	})),
 )
 
-// The briefed stamp is on-disk state other tests write; none here, so round 2 never reads it.
+// The briefed stamp is on-disk state `josh review:brief` writes; none here, so round 2 never reads it.
 vi.mock('#scripts/review/review-stamps', () => ({
 	review_stamps: { briefed_stamp: { read: () => undefined } },
 }))
