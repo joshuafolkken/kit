@@ -2,11 +2,10 @@ import { git_branch } from '#scripts/git/git-branch'
 import { git_command } from '#scripts/git/git-command'
 import { issue_declared_size } from '#scripts/issue/issue-declared-size'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
-import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 import { split_measure } from '#scripts/split/split-measure'
-import { review_comment_round } from './review-comment-round'
 import { review_finding_ledger, type LineKind } from './review-finding-ledger'
 import { review_gate_mode } from './review-gate-mode'
+import { review_record_store } from './review-record-store'
 import { review_round } from './review-round'
 
 const NOTE = 'round1: skipped-in-size'
@@ -24,11 +23,9 @@ async function is_in_size(issue: number): Promise<boolean> {
 
 async function is_eligible(issue: number): Promise<boolean> {
 	if (!(await is_in_size(issue))) return false
-	const content = await observation_ledger_home.read(undefined, true)
+	const history = await review_record_store.read_kept(process.cwd())
 
-	if (content === undefined) return false
-	const comments = await review_comment_round.issue_lines(issue)
-	const history = [content, ...comments].join('\n')
+	if (history === undefined) return false
 
 	return KINDS.every((kind) =>
 		review_finding_ledger

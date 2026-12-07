@@ -718,7 +718,7 @@ pnpm josh review:findings --period 7   # the last 7 days, by category and severi
 
 The reader over what `josh review:record` wrote.
 
-**Behavior:** counts only `- rf:` lines, ignoring `- k:` observation lines. `none` sentinel lines are reported as the zero-finding round count, not tallied. A ledger with no finding lines prints `no review findings recorded yet`.
+**Behavior:** counts only `- rf:` lines of the local review record store (`<common git dir>/josh/run-state/josh-review-record-<N>.md`), not the ledger's `- k:` lines. `none` sentinel lines are reported as the zero-finding round count, not tallied. A store with no finding lines prints `no review findings recorded yet`.
 
 `--period <days>` counts only lines dated from `<days>` days ago on, by category and severity, medium-and-up first. A value that is not a positive whole number prints the usage and exits non-zero.
 

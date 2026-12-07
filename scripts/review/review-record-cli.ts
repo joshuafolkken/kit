@@ -1,7 +1,6 @@
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
-import { review_comment_carry } from './review-comment-carry'
 import { review_final_record } from './review-final-record'
 import { review_finding_kind } from './review-finding-kind'
 import { review_finding_ledger, type Finding, type LineKind } from './review-finding-ledger'
@@ -11,21 +10,16 @@ import { review_interaction } from './review-interaction'
 import { review_lane_handover } from './review-lane-handover'
 import { review_record, type RecordVerdict } from './review-record'
 import { review_record_code_round } from './review-record-code-round'
-import { review_record_comment } from './review-record-comment'
 import { review_record_interaction } from './review-record-interaction'
+import { review_record_store } from './review-record-store'
 import type { ReuseAnswer } from './review-round-reuse'
 
 // `josh review:record --issue <N> [<category>:<severity>:<file> ...]` — the one write path for a
 // `/code-review` round's findings. It appends a `- rb:` round boundary and a `- rf:` line per finding to
-// the issue's own file of the observation ledger, which the run's commit carries like any other
-// ledger change. **A call with no findings is a zero-finding round, and it still writes one `- rf:` line** — so the
-// round that found nothing is recorded rather than mistaken for a round nobody reviewed.
-//
-// **`--comment` records a round that ran after the pull request opened**: the same lines go to the
-// issue as a comment and nothing is appended. A line written to the tree then has no commit of the
-// run's left to ride, so `pnpm josh followup` would push it onto the open pull request and its CI
-// would start over. The next round recorded to the ledger carries it there once the issue is closed
-// (`review-comment-round.ts`).
+// the issue's own file of this clone's review record store (`review-record-store.ts`), never to the
+// tree (joshuafolkken/kit#9509). **A call with no findings is a zero-finding round, and it still writes
+// one `- rf:` line** — so the round that found nothing is recorded rather than mistaken for a round
+// nobody reviewed.
 //
 // `josh review:record --check --issue <N>` is the read half `pnpm josh followup` runs before it
 // merges: `ok` / `not-required` exit zero, `missing` exits non-zero so the
@@ -33,17 +27,16 @@ import type { ReuseAnswer } from './review-round-reuse'
 // code round adds whether the ship reuses it (`review-round-reuse.ts`); the exit code does not change.
 //
 // **`--interaction` records and checks the interaction review's pass instead** (`review-interaction.ts`):
-// the same grammar under `- ri:`. It takes no `--comment` — the pass runs before the pull request, and
-// a pass kept only on the issue would leave the merge gate reading it as missing.
+// the same grammar under `- ri:`.
 //
 // **A finding written with its reason — `<spec> — <sentence>` — also lands in the durable stop log**,
-// marked fixed (joshuafolkken/kit#4817). The ledger keeps the spec alone, as it always has; the stop
+// marked fixed (joshuafolkken/kit#4817). The store keeps the spec alone, as the ledger did; the stop
 // log is the one record that keeps a finding's location and reason, so a lane's own round reaches the
 // next stop's fix and the next review (`review-prior-findings.ts`) the way a ship's round already does.
 
 const FAILURE_EXIT_CODE = 1
 const USAGE =
-	'Usage: josh review:record --issue <N> [--comment | --interaction] [[<disposition> ][kind=<kind> ]<category>:<severity>:<file>[ — <reason>] ...] | josh review:record --check [--interaction] --issue <N>'
+	'Usage: josh review:record --issue <N> [--interaction] [[<disposition> ][kind=<kind> ]<category>:<severity>:<file>[ — <reason>] ...] | josh review:record --check [--interaction] --issue <N>'
 const FILE_HINT = '  <file>: the cited path, optionally with :line'
 const DISPOSITION_HINT =
 	'  <disposition>: optional — fixed | false-positive | dropped | filed:#<M> | deferred:#<M>; josh review:round2 skips only when every High/Medium is fixed or false-positive'
@@ -89,7 +82,6 @@ const NOT_REQUIRED_LINE =
 const OPTIONS = {
 	issue: { type: 'string' },
 	check: { type: 'boolean' },
-	comment: { type: 'boolean' },
 	interaction: { type: 'boolean' },
 } as const
 
@@ -101,7 +93,6 @@ interface Request {
 
 interface Parsed {
 	check: boolean
-	comment: boolean
 	interaction: boolean
 	issue: string | undefined
 	positionals: ReadonlyArray<string>
@@ -129,7 +120,6 @@ function parse_argv(argv: ReadonlyArray<string>): Parsed | undefined {
 
 	return {
 		check: parsed.values.check === true,
-		comment: parsed.values.comment === true,
 		interaction: parsed.values.interaction === true,
 		issue: parsed.values.issue,
 		positionals: parsed.positionals,
@@ -258,12 +248,10 @@ async function run_check(parsed: Parsed, root: string): Promise<number> {
 	return await report_check(Number(issue), CHECK_MODES[kind_of(parsed)], root)
 }
 
-// The round lands in its own issue's file, so two lanes recording at once
-// write two files, and their pull requests never conflict on the ledger.
+// The round lands in its own issue's file of the store, so two lanes recording at once write two files.
 interface AppendedRound {
 	issue: number
 	lines: ReadonlyArray<string>
-	root: string
 	kind: LineKind
 	date: string
 }
@@ -275,49 +263,24 @@ function ledger_lines({ issue, lines, kind, date }: AppendedRound): ReadonlyArra
 	return [review_finding_ledger.round_line(date, issue), ...lines]
 }
 
-// A code round goes on to what its tree means for the ship (`review-record-code-round.ts`).
-async function append_round(round: AppendedRound): Promise<number> {
-	const { issue, lines, root } = round
-	const ledger_path = observation_ledger_home.issue_path(issue, root)
-
-	await observation_ledger_home.append(ledger_path, ledger_lines(round))
-	console.info(confirmation(lines.length, ledger_path))
-	await review_comment_carry.carry_from_record(root)
-
-	return 0
-}
-
-interface WrittenRound {
-	code: number
-	is_ledger: boolean
-}
-
-// A code round recorded after the push goes to the issue unasked (`review-record-comment.ts`).
+// The round goes to this clone's review record store, never the tree (`review-record-store.ts`), so a
+// round recorded after the push moves no file and restarts no CI.
 async function write_round(
 	parsed: Parsed,
 	request: Request,
 	now: Date,
 	root: string,
-): Promise<WrittenRound> {
+): Promise<void> {
 	const kind = kind_of(parsed)
 	const date = observation_ledger_home.ledger_date(now)
 	const lines = [
 		...build_lines(request, date, kind),
 		...review_fix_round.lines(request.round, root),
 	]
-	const { issue, findings } = request
+	const { issue } = request
 
-	if (parsed.comment) {
-		return { code: await review_record_comment.post(issue, lines), is_ledger: false }
-	}
-
-	if (kind === 'code' && (await review_record_comment.is_after_push())) {
-		const code = await review_record_comment.post_after_push({ issue, lines, root, findings })
-
-		return { code, is_ledger: false }
-	}
-
-	return { code: await append_round({ issue, lines, root, kind, date }), is_ledger: true }
+	await review_record_store.append(issue, ledger_lines({ issue, lines, kind, date }))
+	console.info(confirmation(lines.length, review_record_store.file_path(issue)))
 }
 
 function finish_record(request: Request, is_interaction: boolean, root: string): void {
@@ -335,13 +298,11 @@ async function record_prepared(
 	request.round = parsed.interaction
 		? undefined
 		: review_fix_round.prepare(request.issue, request.findings, root)
-	const { code, is_ledger } = await write_round(parsed, request, now, root)
-
-	if (code !== 0) return code
-
+	await write_round(parsed, request, now, root)
 	finish_record(request, parsed.interaction, root)
 
-	if (is_ledger && !parsed.interaction) {
+	// A code round goes on to what its tree means for the ship (`review-record-code-round.ts`).
+	if (!parsed.interaction) {
 		await review_record_code_round.follow(request.issue, root, request.findings)
 	}
 
@@ -349,7 +310,7 @@ async function record_prepared(
 }
 
 async function run_record(parsed: Parsed, now: Date, root: string): Promise<number> {
-	const request = parsed.comment && parsed.interaction ? undefined : to_request(parsed)
+	const request = to_request(parsed)
 
 	if (request === undefined) {
 		console.error(usage_text())
@@ -360,9 +321,9 @@ async function run_record(parsed: Parsed, now: Date, root: string): Promise<numb
 	return await record_prepared(parsed, request, now, root)
 }
 
-// **The default is the work tree the command runs in, a lane's inside a lane**.
-// The line rides that tree's own commit or `pnpm josh followup`'s pre-merge ledger commit, and
-// `--check` reads the same tree, so the two halves can never disagree about where the round is.
+// **The default is the work tree the command runs in, a lane's inside a lane** — the tree the round
+// reviewed and the one whose `.josh/observations/` decides `not-required`. The lines themselves go to
+// the store every worktree of the clone shares, so a lane's round is read by its checkout's `--check`.
 async function run(
 	argv: ReadonlyArray<string>,
 	now: Date,

@@ -4,7 +4,6 @@ import { git_pr_checks } from '#scripts/gh/git-pr-checks'
 import { git_command } from '#scripts/git/git-command'
 import { main_sync } from '#scripts/git/main-sync'
 import { error_text } from '#scripts/lib/error-message'
-import { review_comment_carry } from '#scripts/review/review-comment-carry'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { observation_ledger_archive } from './observation-ledger-archive'
 import { observations_flush } from './observations-flush'
@@ -56,13 +55,6 @@ vi.mock('#scripts/git/main-sync', () => ({ main_sync: { run: vi.fn() } }))
 // tests depend on this checkout's own ledger lines (joshuafolkken/kit#4069).
 vi.mock('./observation-ledger-prepare', () => ({
 	observation_ledger_prepare: { prepare: vi.fn(async () => []) },
-}))
-// The comment-round carry reads GitHub and writes the ledger (joshuafolkken/kit#5326).
-vi.mock('#scripts/review/review-comment-carry', () => ({
-	review_comment_carry: {
-		carry_reported: vi.fn(async () => undefined),
-		discard_uncommitted: vi.fn(),
-	},
 }))
 // The archive reads GitHub and moves the ledger's files (joshuafolkken/kit#7336).
 vi.mock('./observation-ledger-archive', () => ({
@@ -233,28 +225,6 @@ describe('observations_flush — an earlier flush pull request still open', () =
 	})
 })
 
-// The source carry belongs to the writer; only the isolated transaction prepares a carry.
-describe('observations_flush — the comment-round carry beside an open flush', () => {
-	beforeEach(() => {
-		on_default_branch()
-	})
-
-	it('preserves an uncommitted carried file in the original checkout', async () => {
-		await flush_message()
-
-		expect(review_comment_carry.discard_uncommitted).not.toHaveBeenCalled()
-		expect(observations_flush_transaction.run).toHaveBeenCalledOnce()
-	})
-
-	it('never carries the comment rounds when it defers', async () => {
-		vi.mocked(git_gh_command.pr_list_open_with_head_prefix).mockResolvedValue([LANDING_PULL])
-
-		await flush_message()
-
-		expect(review_comment_carry.carry_reported).not.toHaveBeenCalled()
-	})
-})
-
 describe('observations_flush — the merge progress of an earlier auto-merge flush', () => {
 	beforeEach(() => {
 		on_default_branch()
@@ -282,21 +252,19 @@ describe('observations_flush — the merge progress of an earlier auto-merge flu
 	})
 })
 
-// joshuafolkken/kit#7336: the closed issues' files are archived after the carry, and the pull request
-// says it moved them.
+// joshuafolkken/kit#7336: the closed issues' files are archived, and the pull request says it moved
+// them.
 describe('observations_flush — the archive', () => {
 	beforeEach(() => {
 		on_default_branch()
 	})
 
-	it('archives after the carry and opens the pull request with the moving wording', async () => {
+	it('archives and opens the pull request with the moving wording', async () => {
 		vi.mocked(observation_ledger_archive.archive).mockResolvedValueOnce(ARCHIVED_FILES)
 
 		await flush_message()
 
-		expect(first_call_order(review_comment_carry.carry_reported)).toBeLessThan(
-			first_call_order(observation_ledger_archive.archive),
-		)
+		expect(observation_ledger_archive.archive).toHaveBeenCalledOnce()
 		expect(git_gh_command.pr_create).toHaveBeenCalledWith(
 			observations_flush.COMMIT_MESSAGE,
 			observations_flush.pull_request_body(ARCHIVED_FILES),

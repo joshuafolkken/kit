@@ -131,8 +131,8 @@ function final_brief(findings: string): void {
 
 describe('initial full-change final review', () => {
 	it.each([
-		['', `${RECORD} --comment`],
-		[LOW, `${RECORD} --comment ${LOW}`],
+		['', RECORD],
+		[LOW, `${RECORD} ${LOW}`],
 	])('records a passing final round on the issue: %s', async (findings, recorded) => {
 		final_brief(findings)
 		expect(await run_ship_review_steps.review_stage(ISSUE)).toHaveProperty('code', OK)

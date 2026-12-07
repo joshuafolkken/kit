@@ -24,11 +24,10 @@ const CARRIED_NOTE =
 	'Nothing to record: the carried code review still stands and is already on the issue.'
 const DEFAULT_DISPOSITION = 'fixed'
 const OVERRIDE_PATTERN = /^(?<line>[1-9]\d*)=(?<disposition>\S.*)$/u
-const USAGE = `Usage: josh review:record ${FROM_SLOT} --issue <N> [--interaction | --comment] [<n>=<disposition> ...]`
+const USAGE = `Usage: josh review:record ${FROM_SLOT} --issue <N> [--interaction] [<n>=<disposition> ...]`
 const OPTIONS = {
 	issue: { type: 'string' },
 	interaction: { type: 'boolean' },
-	comment: { type: 'boolean' },
 	'from-slot': { type: 'boolean' },
 } as const
 
@@ -40,7 +39,6 @@ interface Expansion {
 interface Values {
 	issue?: string
 	interaction?: boolean
-	comment?: boolean
 }
 
 type Overrides = Map<number, string>
@@ -124,7 +122,6 @@ function flags_of(values: Values): ReadonlyArray<string> {
 	return [
 		...(values.issue === undefined ? [] : ['--issue', values.issue]),
 		...(values.interaction === true ? [INTERACTION_FLAG] : []),
-		...(values.comment === true ? ['--comment'] : []),
 	]
 }
 

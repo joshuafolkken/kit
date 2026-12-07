@@ -1,15 +1,14 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { project_checks } from '#scripts/gate/project-checks'
 import { change_base } from '#scripts/git/change-base'
 import { changed_paths } from '#scripts/git/changed-paths'
 import { session_cite } from '#scripts/issue/session-cite'
-import { observation_ledger } from '#scripts/observations/observation-ledger'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { review_code_tree } from './review-code-tree'
 import { review_finding_ledger } from './review-finding-ledger'
 import { review_interaction, type InteractionStatus } from './review-interaction'
+import { review_record_store_fixture } from './review-record-store-fixture'
 
 const make_directory = temporary_directory('suite')
 const TEST_DIR = make_directory('review-interaction-')
@@ -20,15 +19,9 @@ const NOT_DUE = ['scripts/review/x.ts']
 const NOT_REQUIRED: InteractionStatus = 'not-required'
 const BASE = '0123456789abcdef0123456789abcdef01234567'
 
-// A checkout whose ledger holds `content` in the issue's file.
+// A checkout that keeps the ledger, whose review store holds `content` in the issue's file.
 function root_with(name: string, content: string): string {
-	const root = path.join(TEST_DIR, name)
-	const file = path.join(root, observation_ledger.ledger_file(ISSUE))
-
-	mkdirSync(path.dirname(file), { recursive: true })
-	writeFileSync(file, content, 'utf8')
-
-	return root
+	return review_record_store_fixture.recorded_root(path.join(TEST_DIR, name), ISSUE, content)
 }
 
 // A checkout whose ledger holds only a `/code-review` line — the interaction pass unrecorded.

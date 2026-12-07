@@ -52,6 +52,7 @@ const PREFIX = {
 	INVESTIGATION: 'josh-investigation-record-',
 	GH_USAGE: 'josh-gh-usage-',
 	UNIT_RUNS: 'josh-unit-runs-',
+	REVIEW_RECORD: 'josh-review-record-',
 } as const
 
 // **How each record stays bounded** — one entry per prefix, so a record added above without one does not
@@ -83,6 +84,7 @@ const BOUND: Readonly<Record<keyof typeof PREFIX, Bound>> = {
 	INVESTIGATION: 'age',
 	GH_USAGE: 'count',
 	UNIT_RUNS: 'count',
+	REVIEW_RECORD: 'age',
 }
 
 interface BoundedStore {

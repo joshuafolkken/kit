@@ -2,8 +2,8 @@ import { realpathSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
 import { import_graph, type ImportGraph } from '#scripts/lint/import-graph'
+import { observation_comment } from '#scripts/observations/observation-comment'
 import { observation_record } from '#scripts/observations/observation-record'
-import { review_comment_round } from '#scripts/review/review-comment-round'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -206,14 +206,14 @@ describe('followup_failed_tests.observation_of', () => {
 })
 
 // joshuafolkken/kit#5197: the rerun happens after the ledger's last commit, so the sighting goes to the
-// issue, from which `review_comment_round.carry` brings it into the ledger once the issue closes.
+// issue for a person to read (`observation-comment.ts`).
 describe('followup_failed_tests.record', () => {
 	it('posts the sighting on the issue under the observation heading, appending nothing to the tree', async () => {
 		await followup_failed_tests.record(FAILURES, ISSUE)
 
 		expect(git_gh_issue_write.issue_comment).toHaveBeenCalledWith(
 			String(ISSUE),
-			review_comment_round.observation_body_of([SIGHTING]),
+			observation_comment.body_of([SIGHTING]),
 		)
 		expect(observation_record.record).not.toHaveBeenCalled()
 	})
@@ -253,7 +253,7 @@ describe('followup_failed_tests.record_entry', () => {
 		expect(observation_record.assess).toHaveBeenCalledWith(expect.objectContaining({ entry }))
 		expect(git_gh_issue_write.issue_comment).toHaveBeenCalledWith(
 			String(ISSUE),
-			review_comment_round.observation_body_of([SIGHTING]),
+			observation_comment.body_of([SIGHTING]),
 		)
 	})
 

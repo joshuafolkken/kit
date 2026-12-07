@@ -1,8 +1,9 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { observation_ledger } from '#scripts/observations/observation-ledger'
+import { review_record_store_fixture } from '#scripts/review/review-record-store-fixture'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // joshuafolkken/kit#2919: the ledger is a directory of one file per issue, and the retrospective
 // counts every file in it from the work tree on disk — a line one lane's pull request has not merged
@@ -31,6 +32,11 @@ vi.mock('#scripts/issue/defect-report-cli', () => ({
 
 const { retrospective_cli } = await import('./retrospective-cli')
 
+beforeEach(() => {
+	vi.restoreAllMocks()
+	review_record_store_fixture.kept_root(scratch)
+})
+
 describe('retrospective_cli.gather — the ledger is read from the files on disk', () => {
 	it('counts the lines of every issue file in the directory', async () => {
 		mkdirSync(path.dirname(LEDGER), { recursive: true })
@@ -49,5 +55,23 @@ describe('retrospective_cli.gather — the ledger is read from the files on disk
 		const inputs = await retrospective_cli.gather(scratch)
 
 		expect(inputs.observations).toStrictEqual([])
+	})
+})
+
+// joshuafolkken/kit#9509: the review round records moved out of the ledger into the local store.
+describe('retrospective_cli.gather — the review counts come from the review record store', () => {
+	it('counts the store records and ignores a review line left in the ledger', async () => {
+		mkdirSync(path.dirname(LEDGER), { recursive: true })
+		writeFileSync(LEDGER, '- rf:tests | low | a.ts | 2026-09-22 | #1\n')
+		review_record_store_fixture.recorded_root(
+			scratch,
+			1,
+			'- rf:bug-risks | medium | a.ts | 2026-09-22 | #1\n- rf:none | none | - | 2026-09-22 | #1\n',
+		)
+
+		const inputs = await retrospective_cli.gather(scratch)
+
+		expect(inputs.findings).toStrictEqual([{ category: 'bug-risks', count: 1 }])
+		expect(inputs.zero_rounds).toBe(1)
 	})
 })

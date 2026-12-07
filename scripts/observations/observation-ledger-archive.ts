@@ -1,34 +1,22 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { appendFile, readdir, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { git_gh_issue_alias_graphql } from '#scripts/gh/git-gh-issue-alias-graphql'
 import { error_text } from '#scripts/lib/error-message'
 import { z } from 'zod'
-import {
-	CARRIED_ROUNDS_SUFFIX,
-	LEDGER_FILE_EXTENSION,
-	OBSERVATION_LEDGER_DIRECTORY,
-} from './observation-ledger'
+import { LEDGER_FILE_EXTENSION, OBSERVATION_LEDGER_DIRECTORY } from './observation-ledger'
 import { observation_ledger_home } from './observation-ledger-home'
 
 // The ledger's retention: archive, never expire (`docs/maintainers/observation-ledger-rationale.md` →
-// "Retention policy", joshuafolkken/kit#7336). A closed issue's `<issue>.md` and
-// `<issue>-comment-rounds.md` move, verbatim and in name order, into `archive-YYYY-MM.md` for the month
-// the issue closed — the same directory, so `observation_ledger_home.read` still counts every line.
+// "Retention policy", joshuafolkken/kit#7336). A closed issue's `<issue>.md` moves, verbatim and in
+// name order, into `archive-YYYY-MM.md` for the month the issue closed — the same directory, so
+// `observation_ledger_home.read` still counts every line.
 //
 // **Only `observations:flush` runs it, on the default branch**: parallel lanes writing one archive
 // file would conflict. An issue GitHub did not answer as closed keeps its file until a later flush.
-//
-// **The carried mark survives the move**: the carry treats an issue whose rounds file exists as
-// carried, so each archived rounds file's issue is listed in `archived-comment-rounds.txt`, which the
-// carry reads too. It is not a `.md` file, so no reader takes it for ledger lines.
 
 const ARCHIVE_PREFIX = 'archive-'
-const ARCHIVED_ROUNDS_FILE = 'archived-comment-rounds.txt'
-const ISSUE_FILE_PATTERN = new RegExp(
-	String.raw`^(?<issue>\d+)(?<rounds>${CARRIED_ROUNDS_SUFFIX})?\.md$`,
-	'u',
-)
+const ISSUE_FILE_PATTERN = /^(?<issue>\d+)\.md$/u
 const CLOSED_FIELDS = 'state closedAt'
 const CLOSED_STATE = 'CLOSED'
 const MONTH_END = 7
@@ -42,15 +30,14 @@ const closed_schema = z.object({ state: z.string(), closedAt: z.string().nullish
 interface IssueFile {
 	name: string
 	issue: number
-	is_rounds: boolean
 }
 
 function issue_file_of(name: string): IssueFile | undefined {
-	const groups = ISSUE_FILE_PATTERN.exec(name)?.groups
+	const issue = ISSUE_FILE_PATTERN.exec(name)?.groups?.['issue']
 
-	if (groups?.['issue'] === undefined) return undefined
+	if (issue === undefined) return undefined
 
-	return { name, issue: Number(groups['issue']), is_rounds: groups['rounds'] !== undefined }
+	return { name, issue: Number(issue) }
 }
 
 function issue_files(names: ReadonlyArray<string>): Array<IssueFile> {
@@ -113,27 +100,6 @@ async function move(
 	)
 }
 
-function archived_rounds_path(root: string): string {
-	return path.join(root, OBSERVATION_LEDGER_DIRECTORY, ARCHIVED_ROUNDS_FILE)
-}
-
-async function record_rounds(root: string, files: ReadonlyArray<IssueFile>): Promise<void> {
-	const issues = files.filter((file) => file.is_rounds).map((file) => String(file.issue))
-
-	if (issues.length > NONE) {
-		await appendFile(archived_rounds_path(root), `${issues.join('\n')}\n`, 'utf8')
-	}
-}
-
-// The issues whose carried rounds file was archived — carried, so the carry never reads them again.
-function archived_rounds(root: string): ReadonlySet<number> {
-	const target = archived_rounds_path(root)
-
-	if (!existsSync(target)) return new Set()
-
-	return new Set(readFileSync(target, 'utf8').split('\n').filter(Boolean).map(Number))
-}
-
 // Moves every closed issue's ledger files into its month's archive, and answers how many it moved.
 async function archive(root: string): Promise<number> {
 	const directory = path.join(root, OBSERVATION_LEDGER_DIRECTORY)
@@ -149,7 +115,6 @@ async function archive(root: string): Promise<number> {
 			await move(directory, name, group)
 		}),
 	)
-	await record_rounds(root, moved)
 
 	return moved.length
 }
@@ -174,7 +139,6 @@ const observation_ledger_archive = {
 	ARCHIVE_FAILED_LINE,
 	archive,
 	archive_reported,
-	archived_rounds,
 }
 
 export { observation_ledger_archive }

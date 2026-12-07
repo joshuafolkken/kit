@@ -1,20 +1,13 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { changed_paths } from '#scripts/git/changed-paths'
-import { observation_ledger } from '#scripts/observations/observation-ledger'
 import type { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import { describe, expect, it, vi } from 'vitest'
-import type { review_comment_round } from './review-comment-round'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { review_finding_ledger } from './review-finding-ledger'
 import { review_record_cli } from './review-record-cli'
-
-vi.mock('./review-comment-round', async (original) => {
-	const actual = await original<{ review_comment_round: typeof review_comment_round }>()
-	const carry = vi.fn().mockResolvedValue(0)
-
-	return { review_comment_round: { ...actual.review_comment_round, carry } }
-})
+import { review_record_store } from './review-record-store'
+import { review_record_store_fixture } from './review-record-store-fixture'
 
 vi.mock('#scripts/observations/observation-ledger-home', async (original) => {
 	const actual = await original<{ observation_ledger_home: typeof observation_ledger_home }>()
@@ -38,19 +31,15 @@ const INTERACTION_FLAG = '--interaction'
 const ISSUE_FLAG = ['--issue', String(ISSUE)]
 const CHECK_ARGV = ['--check', INTERACTION_FLAG, ...ISSUE_FLAG]
 
-function issue_file(root: string): string {
-	return path.join(root, observation_ledger.ledger_file(ISSUE))
-}
+afterEach(() => {
+	vi.restoreAllMocks()
+})
 
-// A checkout whose ledger holds only `/code-review`'s zero-finding round for the issue.
+// A checkout keeping the ledger, whose store holds only `/code-review`'s zero-finding round.
 function code_only_root(name: string): string {
-	const root = path.join(TEST_DIR, name)
-	const file = issue_file(root)
+	const line = review_finding_ledger.zero_round_line('2026-09-22', ISSUE)
 
-	mkdirSync(path.dirname(file), { recursive: true })
-	writeFileSync(file, `${review_finding_ledger.zero_round_line('2026-09-22', ISSUE)}\n`, 'utf8')
-
-	return root
+	return review_record_store_fixture.recorded_root(path.join(TEST_DIR, name), ISSUE, `${line}\n`)
 }
 
 async function quietly(run: () => Promise<number>): Promise<number> {
@@ -73,7 +62,7 @@ describe('review_record_cli.run — the interaction review', () => {
 				async () => await review_record_cli.run([...ISSUE_FLAG, INTERACTION_FLAG], NOW, root),
 			),
 		).toBe(0)
-		expect(readFileSync(issue_file(root), 'utf8')).toContain(
+		expect(readFileSync(review_record_store.file_path(ISSUE), 'utf8')).toContain(
 			'- ri:none | none | - | 2026-09-22 | #4276',
 		)
 	})
@@ -96,13 +85,5 @@ describe('review_record_cli.run — the interaction review', () => {
 				async () => await review_record_cli.run(CHECK_ARGV, NOW, code_only_root('not-due')),
 			),
 		).toBe(0)
-	})
-
-	it('treats `--comment` with `--interaction` as a usage error', async () => {
-		const argv = [...ISSUE_FLAG, '--comment', INTERACTION_FLAG]
-
-		expect(
-			await quietly(async () => await review_record_cli.run(argv, NOW, code_only_root('comment'))),
-		).toBe(1)
 	})
 })

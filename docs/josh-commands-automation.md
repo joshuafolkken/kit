@@ -743,12 +743,9 @@ pnpm josh observations:flush
 
 It commits only the ledger lines (`.josh/observations/`) no run's own commit carried — lines written outside any run.
 
-It first carries the closed issues' comment rounds no lane carries into `<N>-comment-rounds.md`, in the same pull request.
+It archives:
 
-Then it archives:
-
-- Each closed issue's `<N>.md` and `<N>-comment-rounds.md` move, verbatim and in name order, into `archive-YYYY-MM.md` for the month the issue closed. The state and close date come from one GitHub GraphQL query per 100 issues.
-- An archived rounds file's issue is listed in `archived-comment-rounds.txt`, so the carry does not read it again.
+- Each closed issue's `<N>.md` moves, verbatim and in name order, into `archive-YYYY-MM.md` for the month the issue closed. The state and close date come from one GitHub GraphQL query per 100 issues.
 - Open issues' files, date files, and issues GitHub did not answer stay where they are. A failed read moves nothing; the next flush retries.
 - Every reader still reads the archive files, so its counts do not change. The pull request body says lines were moved and none dropped.
 
@@ -824,7 +821,6 @@ Record a review round’s findings, or check a round was recorded.
 ```bash
 pnpm josh review:record --issue 2325 bug-risks:medium:src/foo.ts:42 tests:low:a.test.ts
 pnpm josh review:record --issue 2325                                                      # a zero-finding round — records one `none` line
-pnpm josh review:record --issue 2325 --comment                                            # a round that passed after the PR opened — an Issue comment, no append
 pnpm josh review:record --check --issue 2325                                              # the merge gate: was it recorded?
 pnpm josh review:record --issue 2325 --interaction                                        # the interaction review’s pass — a `- ri:` line
 pnpm josh review:record --from-slot --issue 2325 2=filed:#7                               # the findings the reviewer wrote with review:submit — each High or Medium `fixed` unless its line is given another; a Low needs one
@@ -832,15 +828,15 @@ pnpm josh review:record --from-slot --issue 2325 2=filed:#7                     
 
 <!-- /usage -->
 
-The findings are a `/code-review` round's, written as `- rf:` lines in the issue's ledger file (`.josh/observations/<N>.md`) — the one write path for findings. Each code round opens with a `- rb:<date> | #<N>` boundary line, so [`josh review:round2`](josh-commands-backlog.md#josh-reviewround2) reads only the latest round's lines.
+The findings are a `/code-review` round's, written as `- rf:` lines in the issue's local, uncommitted review record store — the one write path for findings. Each code round opens with a `- rb:<date> | #<N>` boundary line, so [`josh review:round2`](josh-commands-backlog.md#josh-reviewround2) reads only the latest round's lines.
+
+The store is `<common git dir>/josh/run-state/josh-review-record-<N>.md`, shared by lane worktrees and pruned 90 days after its last write.
 
 `--from-slot` records the findings written with [`josh review:submit`](josh-commands-run.md#josh-reviewsubmit) (`--interaction`: that slot's), each High or Medium `fixed` unless `<n>=<disposition>` names another for its 1-based line; a Low with none is refused (`dropped` records one left to the PR-body note). An unwritten slot or `<n>` past the last line is refused.
 
 **Behavior:** each positional is `'<category>:<severity>:<file>[ — <reason>]'` (quoted).
 
-A ledger round carries the closed issues' comment rounds into its commit, except in a lane child, which leaves them to [`josh observations:flush`](#josh-observationsflush).
-
-**`--check --issue <N>` is the merge gate** [`josh followup`](#josh-followup) runs: a `- rf:` line for the issue is `ok`, its absence is `missing`, no ledger `not-required`.
+**`--check --issue <N>` is the merge gate** [`josh followup`](#josh-followup) runs: a `- rf:` line for the issue is `ok`, its absence is `missing`, a checkout without `.josh/observations/` `not-required`.
 
 Related: [`josh review:findings`](josh-commands.md#josh-reviewfindings), [`josh observations:flush`](#josh-observationsflush).
 

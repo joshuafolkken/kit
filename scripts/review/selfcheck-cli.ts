@@ -17,6 +17,7 @@ import { prose_stale_read } from './prose-stale-read'
 import { prose_stale_scan } from './prose-stale-scan'
 import { review_finding_ledger } from './review-finding-ledger'
 import { review_interaction } from './review-interaction'
+import { review_record_store } from './review-record-store'
 import { review_untouched_readers } from './review-untouched-readers'
 import { selfcheck_commands, type ProbeResult, type Runner } from './selfcheck-commands'
 import { selfcheck_report, type Sections } from './selfcheck-report'
@@ -124,11 +125,7 @@ function refuse(message: string): number {
 // **`--interaction-answered` records the q4 interaction answers as the issue's `- ri:none` round**
 // (joshuafolkken/kit#5832), so `review_interaction.status` answers `ok` and neither `run:review` nor the
 // ship's `review_stage` launches the separate interaction reviewer. Only a passing, due self-check records.
-async function record_answer(
-	root: string,
-	due: ReadonlyArray<string>,
-	exit_code: number,
-): Promise<void> {
+async function record_answer(due: ReadonlyArray<string>, exit_code: number): Promise<void> {
 	if (exit_code !== 0 || due.length === 0) return
 	const issue = git_branch.issue_from_branch(await git_command.branch())
 
@@ -141,7 +138,7 @@ async function record_answer(
 	const date = observation_ledger_home.ledger_date(new Date())
 	const line = review_finding_ledger.zero_round_line(date, issue, 'interaction')
 
-	await observation_ledger_home.append(observation_ledger_home.issue_path(issue, root), [line])
+	await review_record_store.append(issue, [line])
 	console.info(`review:selfcheck: interaction answers recorded — ${line}`)
 }
 
@@ -151,7 +148,7 @@ async function report_change(base: string, is_answered: boolean): Promise<number
 	const { text, exit_code } = selfcheck_report.report(found)
 
 	console.info(text)
-	if (is_answered) await record_answer(root, found.interaction, exit_code)
+	if (is_answered) await record_answer(found.interaction, exit_code)
 
 	return exit_code
 }

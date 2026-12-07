@@ -139,7 +139,6 @@ async function round_one_record(
 
 	return await record_and_route(
 		issue,
-		round,
 		(verdict) =>
 			is_verified ? outcome_for_round(round, verdict) : run_ship_review.UNVERIFIED_OUTCOME,
 		slot,
@@ -398,10 +397,7 @@ async function reviewed_round_two(
 			['scoped', tagged_phase(CAUSE.CHECK, scoped_pair)],
 			['provider', async () => await run_phases(provider)],
 			['attest', attest_phase],
-			[
-				'record',
-				async () => await record_and_route(issue, ROUND_TWO, run_ship_review.round_two_outcome),
-			],
+			['record', async () => await record_and_route(issue, run_ship_review.round_two_outcome)],
 		],
 		await review_round_reuse.is_stale_here(),
 	)

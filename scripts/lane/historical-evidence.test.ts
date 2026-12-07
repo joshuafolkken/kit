@@ -1,5 +1,4 @@
 import { plan_consumers_section } from '#scripts/issue/plan-consumers-section'
-import { review_comment_round } from '#scripts/review/review-comment-round'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { historical_evidence } from './historical-evidence'
 
@@ -20,7 +19,8 @@ const URL = 'https://github.com/owner/repo/issues/6301#issuecomment-1'
 const PR_URL = 'https://github.com/owner/repo/pull/6310'
 const COMMIT_URL = 'https://github.com/owner/repo/commit/abc'
 const PLAN = `## Plan\n${plan_consumers_section.HEADING}\n- None`
-const REVIEW = review_comment_round.body_of([])
+// A review round past Issues still carry as a comment, read as evidence (joshuafolkken/kit#9509).
+const REVIEW = '### Review round recorded after the pull request opened\n\n```\n```'
 const HANDOFF = '## Handoff\nContinue the implementation.'
 const COMMITS_PATH = 'repos/{owner}/{repo}/pulls/6310/commits?per_page=100'
 

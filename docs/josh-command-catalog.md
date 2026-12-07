@@ -84,7 +84,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh pr` · `josh gp` | `<message>` | developer | network | Create PR only (skip commit and push) |
 | `josh producer:brief` | `<name> [--tests-now-quote <words> \| --finish-quote <words>] [--owns <files> --others <files>]` | automation | none | Print the standing part of a no-filing producer brief for wip/<name> |
 | `josh review:findings` · `josh rvf` | `[--period <days>]` | developer | files | Count review findings by category from the observation ledger |
-| `josh review:record` | `--issue <N> [--comment \| --interaction] [<category>:<severity>:<file>[ — <reason>] ...] \| --from-slot --issue <N> [--comment \| --interaction] [<n>=<disposition> ...] \| --check [--interaction] --issue <N>` | automation | files, network | Record a review round’s findings, or check a round was recorded |
+| `josh review:record` | `--issue <N> [--interaction] [<category>:<severity>:<file>[ — <reason>] ...] \| --from-slot --issue <N> [--interaction] [<n>=<disposition> ...] \| --check [--interaction] --issue <N>` | automation | files | Record a review round’s findings, or check a round was recorded |
 | `josh review:stops` · `josh rvs` | `[--period <days>]` | developer | none | List the review findings that stopped a josh ship over a period, by kind, file:line and first sentence |
 
 ## Versioning

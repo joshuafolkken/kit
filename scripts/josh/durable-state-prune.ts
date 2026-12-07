@@ -27,14 +27,18 @@ import { lane_state_record } from '#scripts/lane/lane-state-record'
 // goes after two weeks unwritten — its readers read it while the lane is open, and `run:repair` reads a
 // missing one as a ship that ended — and a plan after 30 days, each kept while its lane is open.
 
+// **A review round record goes after 90 days unwritten** (joshuafolkken/kit#9509) — three times the
+// longest period `review:findings` was ever asked for, so the analysis it feeds stays whole.
+
 const LOG_RETENTION_DAYS = 14
 const ENDED_LANE_RETENTION_DAYS = 30
+const REVIEW_RECORD_RETENTION_DAYS = 90
 const DAY_MS = 86_400_000
 const PRUNED_SUFFIXES = ['.log', '.md', '.tsv'] as const
 const JSON_SUFFIX = '.json'
 const { HANDOFF_CHILD, HANDOFF_LEDGER, LANE_DISPATCH, LANE_ENDED, LANE_STATE, WAKE_LOG } =
 	durable_state_root.PREFIX
-const { LANE_PLAN, SHIP_RESULT } = durable_state_root.PREFIX
+const { LANE_PLAN, REVIEW_RECORD, SHIP_RESULT } = durable_state_root.PREFIX
 const CAPPED_PREFIXES = [WAKE_LOG, HANDOFF_LEDGER] as const
 // `josh-lane-state-<key>-<issue>.json`, `josh-run-handoff-child-<key>-<issue>.json`,
 // `josh-lane-plan-<key>-<issue>.json`, and `josh-lane-dispatch-<issue>-<key>.log`,
@@ -117,6 +121,10 @@ function never_kept(): boolean {
 }
 
 const LOG_RULE: PruneRule = { days: LOG_RETENTION_DAYS, is_kept: keeps_open_dispatch }
+// The text records whose retention is not the log's.
+const TEXT_RULES: ReadonlyArray<readonly [string, PruneRule]> = [
+	[REVIEW_RECORD, { days: REVIEW_RECORD_RETENTION_DAYS, is_kept: never_kept }],
+]
 // The JSON records pruned; every other one is removed by its owner or stays one per repository.
 const RECORD_RULES: ReadonlyArray<readonly [string, PruneRule]> = [
 	[LANE_STATE, { days: ENDED_LANE_RETENTION_DAYS, is_kept: keeps_unended_state }],
@@ -126,14 +134,23 @@ const RECORD_RULES: ReadonlyArray<readonly [string, PruneRule]> = [
 	[LANE_PLAN, { days: ENDED_LANE_RETENTION_DAYS, is_kept: keeps_open_plan }],
 ]
 
+function prefixed_rule(
+	name: string,
+	rules: ReadonlyArray<readonly [string, PruneRule]>,
+): PruneRule | undefined {
+	return rules.find(([prefix]) => name.startsWith(prefix))?.[1]
+}
+
 function rule_of(name: string, prefixes: ReadonlyArray<string>): PruneRule | undefined {
 	if (!durable_state_migrate.is_record_name(name, prefixes)) return undefined
 
-	if (PRUNED_SUFFIXES.some((suffix) => name.endsWith(suffix))) return LOG_RULE
+	if (PRUNED_SUFFIXES.some((suffix) => name.endsWith(suffix))) {
+		return prefixed_rule(name, TEXT_RULES) ?? LOG_RULE
+	}
 
 	if (!name.endsWith(JSON_SUFFIX)) return undefined
 
-	return RECORD_RULES.find(([prefix]) => name.startsWith(prefix))?.[1]
+	return prefixed_rule(name, RECORD_RULES)
 }
 
 function is_stale(target: string, now_ms: number, days: number): boolean {
@@ -176,6 +193,11 @@ function prune_stale(directory: string, prefixes: ReadonlyArray<string>, now_ms:
 	}
 }
 
-const durable_state_prune = { ENDED_LANE_RETENTION_DAYS, LOG_RETENTION_DAYS, prune_stale }
+const durable_state_prune = {
+	ENDED_LANE_RETENTION_DAYS,
+	LOG_RETENTION_DAYS,
+	REVIEW_RECORD_RETENTION_DAYS,
+	prune_stale,
+}
 
 export { durable_state_prune }

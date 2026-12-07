@@ -1,7 +1,7 @@
 import { session_cite } from '#scripts/issue/session-cite'
 import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
-import { review_comment_round } from './review-comment-round'
 import { review_finding_ledger } from './review-finding-ledger'
+import { review_record_store } from './review-record-store'
 
 // The gate that refuses a merge until the `/code-review` round was recorded.
 //
@@ -18,7 +18,7 @@ import { review_finding_ledger } from './review-finding-ledger'
 // - **`missing`** — the ledger is present but carries no line for the issue. Absence is a refusal, not
 //   a pass: the defect this gate exists for produced *no* line, so reading silence as success would
 //   leave the hole open in the one shape it takes.
-// - **`not-required`** — the ledger file itself is absent. A consumer repository that does not keep
+// - **`not-required`** — the ledger directory itself is absent. A consumer repository that does not keep
 //   the observation ledger never ran `review:record`, and blocking its merges would refuse the
 //   population this gate is not about. So a missing file carries on, exactly as `review-attest`'s
 //   `not-required` does for a checkout that briefed no review.
@@ -30,41 +30,19 @@ interface RecordVerdict {
 	issue?: number
 }
 
-// The default is the work tree the check runs in — the one `review:record` wrote to, a lane's in a
-// lane. Every file of the directory is read, so the round is found whichever
-// file holds it; a directory that is not there answers `undefined`, a ledger this checkout does not
-// keep, which becomes `not-required`.
-//
-// **A round recorded on the issue counts too** (`josh review:record --comment`): a round that ran after
-// the branch was pushed keeps its lines there so CI does not restart (joshuafolkken/kit#4907). Comments
-// that could not be read are no record — the refusal stands.
-type CommentLines = (issue: number) => Promise<ReadonlyArray<string>>
-
-async function has_comment_record(issue: number, read: CommentLines): Promise<boolean> {
-	try {
-		const lines = await read(issue)
-
-		return review_finding_ledger.has_issue_record(lines.join('\n'), issue)
-	} catch {
-		return false
-	}
-}
-
-async function is_recorded(content: string, issue: number, read: CommentLines): Promise<boolean> {
-	if (review_finding_ledger.has_issue_record(content, issue)) return true
-
-	return await has_comment_record(issue, read)
-}
-
+// **Whether the gate applies is the work tree's; the round itself is the clone's.** A checkout with
+// no observation ledger directory is a consumer that does not keep one — `not-required`, as before. The
+// round is read from the clone's review record store (`review-record-store.ts`), which every lane
+// worktree writes to, so a round recorded in a lane is found from the primary checkout
+// (joshuafolkken/kit#9509).
 async function check(
 	issue: number,
 	root: string = observation_ledger_home.ledger_root(),
-	read_comment_lines: CommentLines = review_comment_round.issue_lines,
 ): Promise<RecordVerdict> {
-	const content = await observation_ledger_home.read(root)
+	const content = await review_record_store.read_kept(root)
 
 	if (content === undefined) return { status: 'not-required' }
-	if (await is_recorded(content, issue, read_comment_lines)) return { status: 'ok', issue }
+	if (review_finding_ledger.has_issue_record(content, issue)) return { status: 'ok', issue }
 
 	return { status: 'missing', issue }
 }

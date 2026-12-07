@@ -2,7 +2,6 @@ import { check_related_unplanned } from '#scripts/gate/check-related-unplanned'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { error_text } from '#scripts/lib/error-message'
-import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 import { run_review_join_read, type JoinVerdict } from '#scripts/run/review/run-review-join-read'
 import { run_review_pinned_accepted } from '#scripts/run/review/run-review-pinned-accepted'
 import { run_review_pinned_join } from '#scripts/run/review/run-review-pinned-join'
@@ -10,6 +9,7 @@ import { run_review_pinned_steps } from '#scripts/run/review/run-review-pinned-s
 import { run_ship_detach } from '#scripts/run/ship/run-ship-detach'
 import { test_pinned_logic } from '#scripts/test/test-pinned-logic'
 import { review_finding_ledger } from './review-finding-ledger'
+import { review_record_store } from './review-record-store'
 
 // What `josh review:record` and `josh check:related` do about the background `josh test:pinned`
 // (joshuafolkken/kit#4834).
@@ -85,7 +85,7 @@ async function read_skipped_join(root: string = PROJECT_ROOT): Promise<void> {
 async function is_round_recorded(root: string): Promise<boolean> {
 	const issue = lane_child_marker.marked_issue()
 	if (issue === undefined) return false
-	const content = await observation_ledger_home.read(root)
+	const content = await review_record_store.read_kept(root)
 
 	return content !== undefined && review_finding_ledger.has_issue_record(content, Number(issue))
 }

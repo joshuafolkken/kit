@@ -1,11 +1,12 @@
 import path from 'node:path'
 import { change_base } from '#scripts/git/change-base'
 import { git_command } from '#scripts/git/git-command'
-import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { review_finding_ledger } from './review-finding-ledger'
 import { review_interaction } from './review-interaction'
+import { review_record_store } from './review-record-store'
+import { review_record_store_fixture } from './review-record-store-fixture'
 import { selfcheck_cli } from './selfcheck-cli'
 import { selfcheck_report } from './selfcheck-report'
 
@@ -20,12 +21,13 @@ afterEach(() => {
 	vi.unstubAllEnvs()
 })
 
-// A checkout on the issue's branch whose ledger holds only round 1's `/code-review` line.
+// A checkout on the issue's branch that keeps the ledger, whose review store holds only round 1's
+// `/code-review` line.
 async function code_round_only(name: string): Promise<string> {
-	const root = path.join(TEST_DIRECTORY, name)
+	const root = review_record_store_fixture.kept_root(path.join(TEST_DIRECTORY, name))
 	const line = review_finding_ledger.zero_round_line('2026-11-02', ISSUE)
 
-	await observation_ledger_home.append(observation_ledger_home.issue_path(ISSUE, root), [line])
+	await review_record_store.append(ISSUE, [line])
 	vi.spyOn(git_command, 'branch').mockResolvedValue(`${String(ISSUE)}-lane`)
 	vi.spyOn(console, 'info').mockReturnValue(undefined)
 
@@ -72,7 +74,7 @@ describe('selfcheck_cli.record_answer', () => {
 	it('records the answers on a passing due change, so round 1 owes no interaction reviewer', async () => {
 		const root = await code_round_only('answered')
 
-		await selfcheck_cli.record_answer(root, DUE, 0)
+		await selfcheck_cli.record_answer(DUE, 0)
 
 		expect(await review_interaction.status_of(ISSUE, DUE, root)).toBe('ok')
 		expect(await slots_of(root)).toEqual(['code'])
@@ -81,7 +83,7 @@ describe('selfcheck_cli.record_answer', () => {
 	it('records nothing on a failed self-check, so the interaction reviewer still runs', async () => {
 		const root = await code_round_only('failed')
 
-		await selfcheck_cli.record_answer(root, DUE, 1)
+		await selfcheck_cli.record_answer(DUE, 1)
 
 		expect(await review_interaction.status_of(ISSUE, DUE, root)).toBe('missing')
 		expect(await slots_of(root)).toEqual(['code', 'interaction'])
@@ -90,7 +92,7 @@ describe('selfcheck_cli.record_answer', () => {
 	it('records nothing when no interaction review is due', async () => {
 		const root = await code_round_only('not-due')
 
-		await selfcheck_cli.record_answer(root, [], 0)
+		await selfcheck_cli.record_answer([], 0)
 
 		expect(await review_interaction.status_of(ISSUE, DUE, root)).toBe('missing')
 	})
@@ -100,7 +102,7 @@ describe('selfcheck_cli.record_answer', () => {
 		const error = vi.spyOn(console, 'error').mockReturnValue(undefined)
 
 		vi.spyOn(git_command, 'branch').mockResolvedValue('main')
-		await selfcheck_cli.record_answer(root, DUE, 0)
+		await selfcheck_cli.record_answer(DUE, 0)
 
 		expect(await review_interaction.status_of(ISSUE, DUE, root)).toBe('missing')
 		expect(error).toHaveBeenCalledWith(expect.stringContaining('the branch names no issue'))

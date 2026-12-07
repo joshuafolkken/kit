@@ -8,7 +8,6 @@ import type { JoshResult } from '#scripts/josh/josh-run'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { lane_ledger_write_chain_stage } from '#scripts/lane/lane-ledger-write-chain-stage'
 import { lane_session_broker } from '#scripts/lane/lane-session-broker'
-import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 import { review_attest, type ReviewSlot } from '#scripts/review/review-attest'
 import { review_brief_cli } from '#scripts/review/review-brief-cli'
 import { review_checkout } from '#scripts/review/review-checkout'
@@ -17,6 +16,7 @@ import { review_interaction } from '#scripts/review/review-interaction'
 import { review_pair } from '#scripts/review/review-pair'
 import { review_record } from '#scripts/review/review-record'
 import { review_record_cli } from '#scripts/review/review-record-cli'
+import { review_record_store } from '#scripts/review/review-record-store'
 import { review_reviewed_tree } from '#scripts/review/review-reviewed-tree'
 import { review_round_one_blobs } from '#scripts/review/review-round-one-blobs'
 import { review_round_reuse } from '#scripts/review/review-round-reuse'
@@ -72,7 +72,7 @@ function spy_here(): void {
 	vi.spyOn(review_checkout, 'read_checkout').mockResolvedValue(checkout_of(state.root))
 	vi.spyOn(gate_tree, 'read_gate_tree').mockResolvedValue(TREE)
 	vi.spyOn(lane_session_broker, 'review_paths').mockImplementation(slot_paths)
-	vi.spyOn(observation_ledger_home, 'read').mockResolvedValue(LEDGER)
+	vi.spyOn(review_record_store, 'read_kept').mockResolvedValue(LEDGER)
 	vi.spyOn(issue_watch_gate, 'review_refusal_here').mockResolvedValue(undefined)
 }
 

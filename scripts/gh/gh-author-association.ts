@@ -117,7 +117,7 @@ function is_asked(author: Author): boolean {
 }
 
 // `undefined` when the lookup failed: neither trusted nor refused, for a caller that must not settle a
-// permanent answer on it (`review-comment-round`).
+// permanent answer on it.
 async function trust_of(author: Author): Promise<boolean | undefined> {
 	if (author.association === OWNER) return true
 	if (author.login === undefined || !is_asked(author)) return false

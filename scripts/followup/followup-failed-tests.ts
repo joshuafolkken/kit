@@ -1,13 +1,13 @@
 import path from 'node:path'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
 import { import_graph } from '#scripts/lint/import-graph'
+import { observation_comment } from '#scripts/observations/observation-comment'
 import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 import {
 	observation_record,
 	REFUSED_VERDICT,
 	type ObservationEntry,
 } from '#scripts/observations/observation-record'
-import { review_comment_round } from '#scripts/review/review-comment-round'
 import { test_related_pins } from '#scripts/test/test-related-pins'
 import { vitest_failure_summary } from '#scripts/test/vitest-failure-summary'
 import { whole_suite_files } from '#scripts/test/whole-suite-files'
@@ -167,8 +167,8 @@ function observation_of(failures: ReadonlyArray<UnrelatedFailure>): ObservationE
 
 // **The line is posted on the issue, never appended to the tree** (joshuafolkken/kit#5197): the rerun
 // happens during the CI wait, after `prepare_merge` committed the ledger, so an appended line would
-// either be lost with the lane or need a push of its own that restarts CI. `review-comment-round.ts`
-// carries it into the ledger once the issue closes; the count is still read off this tree's ledger.
+// either be lost with the lane or need a push of its own that restarts CI (`observation-comment.ts`);
+// the count is still read off this tree's ledger.
 async function post(entry: ObservationEntry, issue: number): Promise<string> {
 	const assessment = await observation_record.assess({
 		entry,
@@ -180,7 +180,7 @@ async function post(entry: ObservationEntry, issue: number): Promise<string> {
 
 	await git_gh_issue_write.issue_comment(
 		String(issue),
-		review_comment_round.observation_body_of([assessment.line]),
+		observation_comment.body_of([assessment.line]),
 	)
 
 	return assessment.verdict

@@ -11,7 +11,6 @@ import type { StepResult } from './run-ship-sync'
 // through `review:record` — the round the merge gate reads — and back to the agent when it stops.
 
 const INTERACTION_FLAG = '--interaction'
-const COMMENT_FLAG = '--comment'
 
 const { scoped_pair } = run_ship_scoped
 const { CAUSE } = run_ship_stop_cause
@@ -22,16 +21,10 @@ const SLOT_RECORD_FLAGS: Readonly<Record<ReviewSlot, ReadonlyArray<string>>> = {
 }
 const { current_verdict, failure, josh, ROUND_TWO, SUCCESS_EXIT_CODE, tagged } = run_ship_reviewer
 
-// A passing round 2 records on the issue so it cannot move the tree the parallel gate reads.
-// Blocking findings stop both stages before the commit (`review-record-comment.ts`).
-function record_flags(round: Round, outcome: RoundOutcome): ReadonlyArray<string> {
-	return round === ROUND_TWO && outcome.is_passing ? [COMMENT_FLAG] : []
-}
-
-// The interaction slot records with `--interaction`, its `- ri:` line.
+// The interaction slot records with `--interaction`, its `- ri:` line. Every round, a passing round 2
+// included, goes to the local store, outside the tree the parallel gate reads (joshuafolkken/kit#9509).
 async function record_and_route(
 	issue: string,
-	round: Round,
 	outcome_of: (verdict: ScoredVerdict) => RoundOutcome,
 	slot: ReviewSlot = CODE,
 ): Promise<StepResult> {
@@ -40,8 +33,8 @@ async function record_and_route(
 	if (verdict.kind === run_ship_review.VERDICT.INVALID) return failure(verdict.note, CAUSE.INFRA)
 
 	const outcome = outcome_of(verdict)
-	const flags = [...SLOT_RECORD_FLAGS[slot], ...record_flags(round, outcome)]
 	const specs = run_ship_review.recorded_specs(verdict, outcome)
+	const flags = SLOT_RECORD_FLAGS[slot]
 	const recorded = await josh(['review:record', '--issue', issue, ...flags, ...specs])
 
 	if (recorded.code !== SUCCESS_EXIT_CODE) return tagged(CAUSE.CHECK, recorded)
@@ -85,7 +78,6 @@ const run_ship_review_record = {
 	is_fix_verified,
 	outcome_for_round,
 	record_and_route,
-	record_flags,
 }
 
 export { run_ship_review_record }

@@ -1,8 +1,8 @@
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { status_icons } from '#scripts/lib/status-icons'
-import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 import { review_finding_ledger } from '#scripts/review/review-finding-ledger'
 import { review_record_pinned } from '#scripts/review/review-record-pinned'
+import { review_record_store } from '#scripts/review/review-record-store'
 import { run_review_pinned_join } from '#scripts/run/review/run-review-pinned-join'
 import { run_review_pinned_steps } from '#scripts/run/review/run-review-pinned-steps'
 import { run_review_pinned_tree } from '#scripts/run/review/run-review-pinned-tree'
@@ -189,7 +189,7 @@ function in_lane_before_record(): void {
 	vi.spyOn(lane_child_marker, 'is_child_of').mockReturnValue(true)
 	vi.spyOn(lane_child_marker, 'marked_issue').mockReturnValue(LANE_ISSUE)
 	vi.spyOn(run_ship_detach, 'is_supervised').mockReturnValue(false)
-	vi.spyOn(observation_ledger_home, 'read').mockResolvedValue('')
+	vi.spyOn(review_record_store, 'read_kept').mockResolvedValue('')
 	vi.spyOn(review_finding_ledger, 'has_issue_record').mockReturnValue(false)
 }
 

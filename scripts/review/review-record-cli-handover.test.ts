@@ -2,6 +2,7 @@ import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { review_record_cli } from './review-record-cli'
+import { review_record_store_fixture } from './review-record-store-fixture'
 
 // joshuafolkken/kit#4850: `review:record` printed only the line count, so a lane child reopened
 // `run:review` for a round 2 the ship ran again. A lane child's code round the ship reuses now names
@@ -15,12 +16,7 @@ vi.mock('./review-round-reuse', () => ({
 		answer_here: reusable_mock,
 	},
 }))
-vi.mock('./review-comment-round', () => ({ review_comment_round: { carry: async () => 0 } }))
 vi.mock('./review-reviewed-tree', () => ({ review_reviewed_tree: { record: vi.fn() } }))
-// The real probe reads this checkout's branch; `review-record-cli-push.test.ts` owns the pushed case.
-vi.mock('#scripts/run/ship/run-ship-probe', () => ({
-	run_ship_probe: { is_pushed_clean: vi.fn().mockResolvedValue(false) },
-}))
 vi.mock('./review-record-interaction', async (original) => {
 	const { review_record_interaction } =
 		await original<Record<'review_record_interaction', object>>()
@@ -35,6 +31,7 @@ const ISSUE = 4850
 const SHIP_STEP = 'pnpm josh ship --detach --review'
 
 function lane_child(is_child: boolean): void {
+	review_record_store_fixture.kept_root(TEST_DIR)
 	vi.spyOn(lane_child_marker, 'marked_issue').mockReturnValue(is_child ? String(ISSUE) : undefined)
 	vi.spyOn(lane_child_marker, 'is_child_of').mockReturnValue(is_child)
 }
