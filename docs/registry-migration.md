@@ -7,7 +7,7 @@ It does not change the user's `~/.npmrc`, authentication settings or the install
 
 An existing project that installs `@joshuafolkken` from GitHub Packages follows these steps in order, before it updates kit: kit no longer publishes new versions to GitHub Packages, so such a project receives no newer kit until it installs from npm.
 A new setup needs no migration ([README → Quick start](../README.md#quick-start)) unless the user's `~/.npmrc` still maps `@joshuafolkken` to GitHub Packages: the Quick start then installs the last kit published there, without a warning.
-Check with step 1's command in the new directory. If it prints `https://npm.pkg.github.com/`, run `npm config delete "@joshuafolkken:registry"` before installing, from outside any project directory: inside a kit project npm stops with `EBADDEVENGINES`.
+Check with step 1's command in the new directory. If it prints `https://npm.pkg.github.com/`, point the project at npm before installing: `pnpm config set --location project "@joshuafolkken:registry" https://registry.npmjs.org/`.
 
 1. Check before installing: run `pnpm config get "@joshuafolkken:registry"` at the project root.
    The project is in scope when it points at `https://npm.pkg.github.com`. A setting in the user's `~/.npmrc` also shows up in this value.
