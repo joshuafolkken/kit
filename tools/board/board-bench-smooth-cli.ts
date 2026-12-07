@@ -2,12 +2,12 @@ import { writeFile } from 'node:fs/promises'
 import { loadavg } from 'node:os'
 import { parseArgs } from 'node:util'
 import type { Scene } from '#scripts/run/board/run-board-motion-fixture'
-import { run_board_theme } from '#scripts/run/board/run-board-theme'
-import type { ThemeValue } from '#scripts/run/board/run-board-theme-run'
+import { run_board_theme } from '#scripts/run/board/theme/run-board-theme'
+import type { ThemeValue } from '#scripts/run/board/theme/run-board-theme-run'
 import {
 	run_board_theme_stress_fixture,
 	type StressBoard,
-} from '#scripts/run/board/run-board-theme-stress-fixture'
+} from '#scripts/run/board/theme/run-board-theme-stress-fixture'
 import { board_bench_smooth, type Measured, type SmoothPair } from './board-bench-smooth'
 import { board_bench_smooth_lines, type PairResult } from './board-bench-smooth-lines'
 import { board_smooth_replay } from './board-smooth-replay'

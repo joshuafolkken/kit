@@ -2,7 +2,7 @@ import type { Cells } from '#scripts/run/board/run-board-cells'
 import { run_board_cells_ansi } from '#scripts/run/board/run-board-cells-ansi'
 import { run_board_frame_fixture } from '#scripts/run/board/run-board-frame-fixture'
 import type { Scene } from '#scripts/run/board/run-board-motion-fixture'
-import { run_board_theme_host_state } from '#scripts/run/board/run-board-theme-host-state'
+import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import {
 	board_smooth_exceptions,
 	type Kind,

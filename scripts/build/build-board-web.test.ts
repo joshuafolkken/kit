@@ -3,8 +3,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { file_reader } from '#scripts/lib/read-file'
-import { run_board_serve_icons } from '#scripts/run/board/run-board-serve-icons'
-import { run_board_sound_sources } from '#scripts/run/board/run-board-sound-sources'
+import { run_board_serve_icons } from '#scripts/run/board/serve/run-board-serve-icons'
+import { run_board_sound_sources } from '#scripts/run/board/sound/run-board-sound-sources'
 import { build, type OnResolveArgs } from 'esbuild'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { board_web_boundary, build_board_web } from './build-board-web'
@@ -12,13 +12,23 @@ import { board_web_boundary, build_board_web } from './build-board-web'
 // joshuafolkken/kit#9182: nothing of Node reaches the browser bundle — the board's own imports of Node
 // resolve to its browser stand-ins, and any other `node:` import fails the build naming its importer.
 
-const { BOARD_DIR, STAND_INS, browser_sources, node_boundary, resolved, sources_digest } =
-	board_web_boundary
+const {
+	BOARD_DIR,
+	BOUNDARY,
+	WEB_DIR,
+	STAND_INS,
+	browser_sources,
+	node_boundary,
+	resolved,
+	sources_digest,
+} = board_web_boundary
 const WEB_SOUND_STORE_FILE = 'run-board-web-sound-store.ts'
-const WEB_SOUND_STORE = path.join(BOARD_DIR, WEB_SOUND_STORE_FILE)
+const WEB_SOUND_STORE = path.join(WEB_DIR, WEB_SOUND_STORE_FILE)
+const WEB_SOUND_PLAYER = path.join(WEB_DIR, 'run-board-web-sound-player.ts')
 const BOARD_FILE = path.join(BOARD_DIR, 'run-board-paint.ts')
 const OUTSIDE_FILE = path.join(BOARD_DIR, '..', '..', 'lib', 'home-tilde.ts')
-const SOUND_STORE = './run-board-sound-store'
+const SOUND_STORE_KEY = 'run-board-sound-store'
+const SOUND_STORE = `./sound/${SOUND_STORE_KEY}`
 const made: Array<string> = []
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 
@@ -59,13 +69,13 @@ describe('board_web_boundary.sources_digest', () => {
 		const browser = browser_sources()
 
 		for (const stand_in of STAND_INS.values()) {
-			const file = path.join(BOARD_DIR, stand_in.file)
+			const file = path.join(WEB_DIR, stand_in.file)
 
 			if (stand_in.stores) expect(browser).toContain(file)
 			else expect(stand_in.because).not.toBe('')
 		}
 
-		expect(STAND_INS.get(SOUND_STORE)).toStrictEqual({
+		expect(STAND_INS.get(SOUND_STORE_KEY)).toStrictEqual({
 			file: WEB_SOUND_STORE_FILE,
 			stores: true,
 		})
@@ -77,13 +87,38 @@ describe('board_web_boundary.sources_digest', () => {
 describe('board_web_boundary.resolved', () => {
 	it("resolves the board's Node imports to their browser stand-ins", () => {
 		expect(resolved(import_of('node:util', BOARD_FILE))).toStrictEqual({
-			path: path.join(BOARD_DIR, 'run-board-web-style-text.ts'),
+			path: path.join(WEB_DIR, 'run-board-web-style-text.ts'),
 		})
 		expect(resolved(import_of(SOUND_STORE, BOARD_FILE))).toStrictEqual({
 			path: WEB_SOUND_STORE,
 		})
 	})
+})
 
+// joshuafolkken/kit#9512: the sound store's importers sit in different board directories.
+describe('board_web_boundary.resolved by name', () => {
+	it('stands in for the sound store and player by name, from any board directory', () => {
+		const sound_file = path.join(BOARD_DIR, 'sound', 'run-board-sound-desk.ts')
+		const web_file = path.join(WEB_DIR, 'run-board-web-main.ts')
+
+		expect(resolved(import_of(`./${SOUND_STORE_KEY}`, sound_file))).toStrictEqual({
+			path: WEB_SOUND_STORE,
+		})
+		expect(resolved(import_of('../sound/run-board-sound-player', web_file))).toStrictEqual({
+			path: WEB_SOUND_PLAYER,
+		})
+	})
+
+	it('stands in for the sound player named by the #scripts alias', () => {
+		const web_file = path.join(WEB_DIR, 'run-board-web-ports.ts')
+		const specifier = '#scripts/run/board/sound/run-board-sound-player'
+
+		expect(BOUNDARY.test(specifier)).toBe(true)
+		expect(resolved(import_of(specifier, web_file))).toStrictEqual({ path: WEB_SOUND_PLAYER })
+	})
+})
+
+describe('board_web_boundary.resolved outside the stand-ins', () => {
 	it('fails a Node import no stand-in answers, naming its importer', () => {
 		expect(resolved(import_of('node:fs', BOARD_FILE))).toStrictEqual({
 			errors: [
@@ -134,8 +169,8 @@ describe('build_board_web', () => {
 
 		expect([...sources.keys()]).toEqual(
 			expect.arrayContaining([
-				'scripts/run/board/run-board-web-main.ts',
-				'scripts/run/board/run-board-web-sound-worker.ts',
+				'scripts/run/board/web/run-board-web-main.ts',
+				'scripts/run/board/web/run-board-web-sound-worker.ts',
 			]),
 		)
 		expect([...sources.keys()]).not.toContainEqual(expect.stringContaining('node_modules'))

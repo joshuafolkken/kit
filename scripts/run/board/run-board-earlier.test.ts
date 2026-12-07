@@ -1,10 +1,10 @@
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
+import { run_board_render } from './render/run-board-render'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_earlier } from './run-board-earlier'
 import { run_board_fit } from './run-board-fit'
 import type { BoardRow } from './run-board-layout'
-import { run_board_render } from './run-board-render'
-import { run_board_render_fixture } from './run-board-render-fixture'
 import type { ItemStatus } from './run-board-status'
 
 // joshuafolkken/kit#4260, #4269: an earlier run's lane row draws what its lane is doing, marked as an

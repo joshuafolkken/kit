@@ -7,7 +7,7 @@ import type { BoardPlan } from './run-board-layout'
 import type { Snapshot } from './run-board-snapshot'
 import { run_board_state, type BoardData, type DataPorts } from './run-board-state'
 import type { Thanks } from './run-board-thanks-csv'
-import { run_board_tick } from './run-board-tick'
+import { run_board_tick } from './tick/run-board-tick'
 
 // joshuafolkken/kit#8159: a live board's worker steps the GitHub, roster and snapshot data beside
 // its reads off this machine and posts it; the board's redraw draws what was posted, reading nothing.

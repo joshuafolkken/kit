@@ -1,11 +1,11 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { run_board_sound_player } from '#scripts/run/board/run-board-sound-player'
+import { run_board_sound_player } from '#scripts/run/board/sound/run-board-sound-player'
 import {
 	run_board_sound_resident,
 	type ResidentChild,
 	type ResidentPorts,
-} from '#scripts/run/board/run-board-sound-resident'
+} from '#scripts/run/board/sound/run-board-sound-resident'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { test_network_guard } from '#tools/test/test-network-guard'
 import { test_sound_guard } from '#tools/test/test-sound-guard'

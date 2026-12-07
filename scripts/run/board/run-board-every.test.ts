@@ -6,7 +6,7 @@ import { run_board_every } from './run-board-every'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_frame_store } from './run-board-frame-store'
 import type { LocalRead } from './run-board-read'
-import { run_board_tick } from './run-board-tick'
+import { run_board_tick } from './tick/run-board-tick'
 
 // joshuafolkken/kit#3569: `run:board --every <minutes>` pushes the chat frame off-screen each interval,
 // with no model in between, and ends with the run.

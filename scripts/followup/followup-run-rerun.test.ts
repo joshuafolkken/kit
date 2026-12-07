@@ -31,7 +31,7 @@ const TRUNCATED_RUN = { ...PASSED_RUN, conclusion: 'failure' }
 interface World {
 	latest: Array<{ name: string; conclusion: string }>
 	all: World['latest']
-	run: typeof PASSED_RUN
+	run: { status: string; conclusion?: string; run_attempt: number }
 	is_rerun?: boolean
 	after_rerun?: Array<World['latest']>
 }
@@ -164,6 +164,31 @@ describe('recover_missing — a run that ended before it created the required jo
 	// A superseded run the concurrency group cancelled before it created any job.
 	it('does not rerun a cancelled run', async () => {
 		answer_actions({ latest: [], all: [], run: { ...TRUNCATED_RUN, conclusion: 'cancelled' } })
+
+		await expect(followup_run_rerun.recover_missing(MISSING)).resolves.toBe('none')
+		expect(posts()).toStrictEqual([])
+	})
+})
+
+// joshuafolkken/kit#9516: GitHub Actions ended the run at startup with 0 jobs.
+describe('recover_missing — a run that failed at startup', () => {
+	it.each([
+		{ attempt: MAX_CHECK_RERUNS, outcome: 'rerun', rerun: [RERUN_PATH] },
+		{ attempt: MAX_CHECK_RERUNS + 1, outcome: 'none', rerun: [] },
+	])(
+		'reruns a startup_failure run at attempt $attempt only within the cap',
+		async ({ attempt, outcome, rerun }) => {
+			const run = { ...TRUNCATED_RUN, conclusion: 'startup_failure', run_attempt: attempt }
+
+			answer_actions({ latest: [], all: [], run })
+
+			await expect(followup_run_rerun.recover_missing(MISSING)).resolves.toBe(outcome)
+			expect(posts()).toStrictEqual(rerun)
+		},
+	)
+
+	it('does not rerun a completed run that has no conclusion', async () => {
+		answer_actions({ latest: [], all: [], run: { status: 'completed', run_attempt: 1 } })
 
 		await expect(followup_run_rerun.recover_missing(MISSING)).resolves.toBe('none')
 		expect(posts()).toStrictEqual([])

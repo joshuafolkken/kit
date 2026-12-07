@@ -1,8 +1,8 @@
 import { run_board_cells } from '#scripts/run/board/run-board-cells'
 import type { Scene } from '#scripts/run/board/run-board-motion-fixture'
-import { run_board_theme_host_frame } from '#scripts/run/board/run-board-theme-host-frame'
-import { run_board_theme_host_settle } from '#scripts/run/board/run-board-theme-host-settle'
-import { run_board_theme_host_state } from '#scripts/run/board/run-board-theme-host-state'
+import { run_board_theme_host_frame } from '#scripts/run/board/theme/host/run-board-theme-host-frame'
+import { run_board_theme_host_settle } from '#scripts/run/board/theme/host/run-board-theme-host-settle'
+import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 
 // `josh board:smooth-check`'s accepted exceptions to "at every tick boundary the smooth-on picture equals
 // the smooth-off one" (`.claude/skills/board-theme/theme-motion.md` → "The 20 fps mode"). Each is a

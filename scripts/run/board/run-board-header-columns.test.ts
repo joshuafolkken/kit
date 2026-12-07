@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_fit } from './run-board-fit'
 import type { BoardHeader } from './run-board-header'
 import type { BoardLayout, BoardRow } from './run-board-layout'
-import { run_board_render_fixture } from './run-board-render-fixture'
 
 // joshuafolkken/kit#3692: the header's lines stand in columns. joshuafolkken/kit#8478: four of them, the
 // time circuits — the 🎯/🕒/🚀 clocks start in one column, and the `-`/`+` signs and the third line's

@@ -6,7 +6,7 @@ import node_path from 'node:path'
 // defining it, which its body named, and it launched beside joshuafolkken/kit#8673, which planned it.
 // A throwaway repository holding that file, one its plan named by path, and one its body only cited.
 
-const THEME_DEFS = 'scripts/run/board/run-board-theme-defs.ts'
+const THEME_DEFS = 'scripts/run/board/theme/run-board-theme-defs.ts'
 const PANEL_DRAW = 'scripts/run/board/run-board-panel-draw.ts'
 const NOTES = 'scripts/run/board/run-board-notes.ts'
 const THEME_PLAN = `1.\`ThemeDefinition\` に口を足す\n2. \`${PANEL_DRAW}\` で描く\n`

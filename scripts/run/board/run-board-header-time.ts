@@ -1,14 +1,14 @@
 import { styleText } from 'node:util'
 import { lane_offline_spans, type Outage } from '#scripts/lane/lane-offline-spans'
 import { MS_PER_MINUTE } from '#scripts/lib/timeouts'
+import { run_board_render_slot } from './render/run-board-render-slot'
 import type { RunActivity } from './run-board-activity'
 import { run_board_fresh } from './run-board-fresh'
 import type { RunMark } from './run-board-header-names'
 import { run_board_labels } from './run-board-labels'
 import type { NowLine } from './run-board-now'
-import { run_board_render_slot } from './run-board-render-slot'
 import { run_board_row_key } from './run-board-row-key'
-import type { Theme } from './run-board-theme-defs'
+import type { Theme } from './theme/run-board-theme-defs'
 
 // The header's time cells (`run-board-header.ts`): what the run has left over its age over the third
 // line's spinner and age, and the stale coloring a row's newest activity takes

@@ -2,11 +2,11 @@ import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import type { KeyReading } from './run-board-keys'
 import { run_board_live_sound } from './run-board-live-sound'
-import { run_board_sound_player, type Playing } from './run-board-sound-player'
-import { run_board_sound_store } from './run-board-sound-store'
-import type { EventKind } from './run-board-sound-typing'
-import { run_board_sound_wav } from './run-board-sound-wav'
-import { run_board_theme_defs } from './run-board-theme-defs'
+import { run_board_sound_player, type Playing } from './sound/run-board-sound-player'
+import { run_board_sound_store } from './sound/run-board-sound-store'
+import type { EventKind } from './sound/run-board-sound-typing'
+import { run_board_sound_wav } from './sound/run-board-sound-wav'
+import { run_board_theme_defs } from './theme/run-board-theme-defs'
 
 // joshuafolkken/kit#8917: the live board's one-shot sounds. An event's sound stops every sound before
 // it, and a lower event stays silent while a higher one plays; a skipped opening ends every sound and

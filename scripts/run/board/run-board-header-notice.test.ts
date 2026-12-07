@@ -6,7 +6,7 @@ import { run_board_header_notice, type Notice } from './run-board-header-notice'
 import { run_board_hit } from './run-board-hit'
 import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_row_key } from './run-board-row-key'
-import type { CueName } from './run-board-sound-cues'
+import type { CueName } from './sound/run-board-sound-cues'
 
 const { key_of, next, part_of } = run_board_header_notice
 const HOUR_MS = 3_600_000

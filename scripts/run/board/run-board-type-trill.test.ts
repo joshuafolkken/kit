@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_frame_fixture } from './run-board-frame-fixture'
 import type { BoardRow } from './run-board-layout'
-import type { CueName } from './run-board-sound-cues'
-import { run_board_sound_typing, type TypingSound } from './run-board-sound-typing'
 import type { BoardState } from './run-board-state'
-import type { Theme } from './run-board-theme'
-import { run_board_tick } from './run-board-tick'
 import { run_board_type_rows } from './run-board-type-rows'
+import type { CueName } from './sound/run-board-sound-cues'
+import { run_board_sound_typing, type TypingSound } from './sound/run-board-sound-typing'
+import type { Theme } from './theme/run-board-theme'
+import { run_board_tick } from './tick/run-board-tick'
 
 // joshuafolkken/kit#8250: a redraw that brings a row to type switches the trill on, apart from the cue
 // it may sound on the same frame; the spinner's turns keep it on while a row types and switch it off

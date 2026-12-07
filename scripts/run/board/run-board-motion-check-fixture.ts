@@ -1,6 +1,6 @@
 import { run_board_frame_fixture } from './run-board-frame-fixture'
 import { run_board_frame_loop } from './run-board-frame-loop'
-import { run_board_theme_host_state } from './run-board-theme-host-state'
+import { run_board_theme_host_state } from './theme/host/run-board-theme-host-state'
 
 // joshuafolkken/kit#8936: the rules a theme's motion keeps frame by frame, so a stutter fails the gate
 // rather than waiting for someone to see it in a recording. A frame is written once, in one synchronized

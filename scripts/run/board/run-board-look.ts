@@ -1,8 +1,8 @@
 import { run_board_icons, type Icons } from './run-board-icons'
-import { run_board_serve, type Surface, type Watch } from './run-board-serve'
-import { run_board_serve_option, type ServeOptions } from './run-board-serve-option'
-import { run_board_sound_option } from './run-board-sound-option'
-import { run_board_theme, type Theme } from './run-board-theme'
+import { run_board_serve, type Surface, type Watch } from './serve/run-board-serve'
+import { run_board_serve_option, type ServeOptions } from './serve/run-board-serve-option'
+import { run_board_sound_option } from './sound/run-board-sound-option'
+import { run_board_theme, type Theme } from './theme/run-board-theme'
 
 // What a board a person sees is drawn with: its theme, its icons (`run-board-icons.ts`) and the
 // launch's sound, none where the saved switch decides (`run-board-sound-option.ts`) — read off

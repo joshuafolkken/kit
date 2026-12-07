@@ -5,18 +5,18 @@ import {
 	RUN_STALLED_LABEL,
 } from '#scripts/issue/issue-labels'
 import { describe, expect, it } from 'vitest'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_github } from './run-board-github'
 import { run_board_layout, type BoardLayout, type BoardPlan } from './run-board-layout'
 import { run_board_layout_rows } from './run-board-layout-rows'
 import { run_board_parked_lane } from './run-board-parked-lane'
-import { run_board_render_fixture } from './run-board-render-fixture'
 import { run_board_root_layout } from './run-board-root-layout'
 import { run_board_single } from './run-board-single'
-import { run_board_tick } from './run-board-tick'
-import { run_board_wire_fixture } from './run-board-wire-fixture'
-import { run_board_wire_keyed, type WireLists } from './run-board-wire-keyed'
-import { run_board_wire_rows } from './run-board-wire-rows'
+import { run_board_tick } from './tick/run-board-tick'
+import { run_board_wire_fixture } from './wire/run-board-wire-fixture'
+import { run_board_wire_keyed, type WireLists } from './wire/run-board-wire-keyed'
+import { run_board_wire_rows } from './wire/run-board-wire-rows'
 
 // joshuafolkken/kit#9263: a handed-off single run parked for a decision had no 🙋 row — its hold is
 // released and its issue is outside the plan. Its open lane and its issue's label are read instead.

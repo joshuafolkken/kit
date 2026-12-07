@@ -10,7 +10,7 @@ import {
 	type RoundState,
 } from './run-board-gather-thread'
 import type { BoardGather } from './run-board-state'
-import { run_board_tick } from './run-board-tick'
+import { run_board_tick } from './tick/run-board-tick'
 
 // joshuafolkken/kit#8160: the worker keeps the board each hand-over assembled over for the next, and
 // the board stamps a failed read over the frame the worker last handed over.

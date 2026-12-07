@@ -73,19 +73,19 @@ const PATH_LAUNCHED_ENTRIES = [
 	// import the static walk does not follow (`import-closure.ts`).
 	'scripts/run/board/run-board-gather-loop.ts',
 	// The board's sound preparer thread, and its loop and host, which its entry loads by a dynamic `import()`.
-	'scripts/run/board/run-board-sound-prepare-worker.ts',
-	'scripts/run/board/run-board-sound-prepare-loop.ts',
-	'scripts/run/board/run-board-sound-prepare-host.ts',
+	'scripts/run/board/sound/run-board-sound-prepare-worker.ts',
+	'scripts/run/board/sound/run-board-sound-prepare-loop.ts',
+	'scripts/run/board/sound/run-board-sound-prepare-host.ts',
 	// The served board's browser bundle (joshuafolkken/kit#9182): bundled by `build-board-web.ts` from
 	// its entry and its sound worker's, with the stand-ins its build swaps in for Node's modules — reached
 	// by no import.
-	'scripts/run/board/run-board-web-main.ts',
-	'scripts/run/board/run-board-web-sound-worker.ts',
-	'scripts/run/board/run-board-web-node.ts',
-	'scripts/run/board/run-board-web-process.ts',
-	'scripts/run/board/run-board-web-sound-player.ts',
-	'scripts/run/board/run-board-web-sound-store.ts',
-	'scripts/run/board/run-board-web-style-text.ts',
+	'scripts/run/board/web/run-board-web-main.ts',
+	'scripts/run/board/web/run-board-web-sound-worker.ts',
+	'scripts/run/board/web/run-board-web-node.ts',
+	'scripts/run/board/web/run-board-web-process.ts',
+	'scripts/run/board/web/run-board-web-sound-player.ts',
+	'scripts/run/board/web/run-board-web-sound-store.ts',
+	'scripts/run/board/web/run-board-web-style-text.ts',
 	'scripts/run/handoff/run-handoff-collect-main.ts',
 	'scripts/run/run-label-main.ts',
 	'scripts/scratch/scratch-resolve-hook.mjs',
@@ -129,11 +129,11 @@ const SHIPPED_UNREACHABLE = new Set([
 	'scripts/agent/agent-worker-profile.ts',
 	// #7943, #7944, #7946, #7949 and #7947 stage the PCM synth, its WAV cache, the cue definitions, the
 	// transition picker and the replay rule; remove these entries when #7951 wires sound cues into run:board.
-	'scripts/run/board/run-board-sound-synth.ts',
-	'scripts/run/board/run-board-sound-wav.ts',
-	'scripts/run/board/run-board-sound-cues.ts',
-	'scripts/run/board/run-board-sound-transition.ts',
-	'scripts/run/board/run-board-sound-repeat.ts',
+	'scripts/run/board/sound/run-board-sound-synth.ts',
+	'scripts/run/board/sound/run-board-sound-wav.ts',
+	'scripts/run/board/sound/run-board-sound-cues.ts',
+	'scripts/run/board/sound/run-board-sound-transition.ts',
+	'scripts/run/board/sound/run-board-sound-repeat.ts',
 ])
 
 interface PackedEntry {

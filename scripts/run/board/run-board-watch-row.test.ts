@@ -1,15 +1,15 @@
 import { stripVTControlCharacters } from 'node:util'
 import { figure_format } from '#scripts/lib/figure-format'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_estimate } from './run-board-estimate'
 import { run_board_fit } from './run-board-fit'
 import { run_board_labels } from './run-board-labels'
 import type { BoardRow } from './run-board-layout'
 import { run_board_link } from './run-board-link'
 import type { PinnedIssue } from './run-board-pinned-graphql'
-import { run_board_render_fixture } from './run-board-render-fixture'
-import { run_board_theme } from './run-board-theme'
 import { run_board_watch_row } from './run-board-watch-row'
+import { run_board_theme } from './theme/run-board-theme'
 
 // joshuafolkken/kit#8607: a pin's watch line — the icon its run row leads with, its number, and the
 // time it closed or is foretold to finish.

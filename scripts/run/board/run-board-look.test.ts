@@ -3,7 +3,7 @@ import { run_board_look, type BoardLook, type LookChoice } from './run-board-loo
 
 const { start } = vi.hoisted(() => ({ start: vi.fn() }))
 
-vi.mock('./run-board-serve', () => ({ run_board_serve: { start } }))
+vi.mock('./serve/run-board-serve', () => ({ run_board_serve: { start } }))
 
 const { choice_of, draw_chosen } = run_board_look
 const PORT = 7373

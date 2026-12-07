@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_estimate } from './run-board-estimate'
 import { run_board_fit } from './run-board-fit'
 import { run_board_header, type BoardHeader } from './run-board-header'
@@ -6,7 +7,6 @@ import { run_board_labels } from './run-board-labels'
 import type { LaneBands } from './run-board-lane-totals'
 import type { BoardLayout, BoardRow } from './run-board-layout'
 import type { Phase } from './run-board-phase'
-import { run_board_render_fixture } from './run-board-render-fixture'
 
 // joshuafolkken/kit#4044: the estimated finish stands on the first line; a frame with no estimate draws
 // no legend. joshuafolkken/kit#7770: it draws the local finish time, from

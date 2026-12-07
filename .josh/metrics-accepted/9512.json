@@ -1,0 +1,8 @@
+{
+	"reason": "Moving bundle files into subdirectories rewrote parent-relative imports to longer #scripts aliases that wrap onto extra lines (+470 code lines) and lengthened doc paths (+29 on-demand bytes); no logic added",
+	"date": "2026-12-07",
+	"growth": {
+		"scripts.code_lines": 470,
+		"ai_cost.on_demand_bytes": 29
+	}
+}

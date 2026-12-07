@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_header, type BoardHeader } from './run-board-header'
 import { run_board_labels } from './run-board-labels'
 import type { BoardLayout, BoardRow } from './run-board-layout'
 import type { SessionOperations } from './run-board-operation-read'
-import { run_board_render_fixture } from './run-board-render-fixture'
 import { run_board_row_key } from './run-board-row-key'
 import { run_board_spot } from './run-board-spot'
 

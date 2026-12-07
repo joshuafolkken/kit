@@ -13,8 +13,8 @@ import { run_board_root_layout } from './run-board-root-layout'
 import { run_board_seat, type SeatRead } from './run-board-seat'
 import { run_board_setup } from './run-board-setup'
 import type { Known } from './run-board-snapshot'
-import type { CueName } from './run-board-sound-cues'
 import type { BoardState } from './run-board-state'
+import type { CueName } from './sound/run-board-sound-cues'
 
 // What one `run:board` frame shows, assembled from the reads before anything is drawn
 // (joshuafolkken/kit#8158): the header's data over the laid-out rows, the notes, and the cue the frame

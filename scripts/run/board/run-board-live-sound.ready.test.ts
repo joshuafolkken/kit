@@ -3,10 +3,10 @@ import { PassThrough } from 'node:stream'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { KeyReading } from './run-board-keys'
 import { run_board_live_sound, type Shown } from './run-board-live-sound'
-import { run_board_sound_player } from './run-board-sound-player'
-import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
-import type { ResidentChild } from './run-board-sound-resident'
-import type { TypingSound } from './run-board-sound-typing'
+import { run_board_sound_player } from './sound/run-board-sound-player'
+import { run_board_sound_prepare_book } from './sound/run-board-sound-prepare-book'
+import type { ResidentChild } from './sound/run-board-sound-resident'
+import type { TypingSound } from './sound/run-board-sound-typing'
 
 // A real start asks for the opening's first sounds before the resident player has opened the output, so
 // the typing trill of the opening's first lines was never heard: the board's first frame waits for the

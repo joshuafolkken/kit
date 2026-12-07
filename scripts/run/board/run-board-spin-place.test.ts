@@ -3,7 +3,7 @@ import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_row_key } from './run-board-row-key'
 import { run_board_spin_place } from './run-board-spin-place'
 import { run_board_spot } from './run-board-spot'
-import { run_board_theme_events } from './run-board-theme-events'
+import { run_board_theme_events } from './theme/run-board-theme-events'
 
 const { SPOT } = run_board_spot
 // The row key's end mark (`run-board-row-key.ts`), past which a row's suffix rides along.

@@ -1,10 +1,10 @@
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
+import { run_board_render } from './render/run-board-render'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_fit } from './run-board-fit'
 import type { BoardRow } from './run-board-layout'
 import type { PinnedIssue } from './run-board-pinned-graphql'
-import { run_board_render } from './run-board-render'
-import { run_board_render_fixture } from './run-board-render-fixture'
 
 // joshuafolkken/kit#8247: every rule keeps one width for a terminal width — with no lane row, any number
 // of them, short titles or long — and never runs past the pane, themed or not.

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { run_board_fit } from './run-board-fit'
 import { run_board_heading_icons } from './run-board-heading-icons'
 import { run_board_labels } from './run-board-labels'
-import { run_board_theme_glyph_table } from './run-board-theme-glyph-table'
+import { run_board_theme_glyph_table } from './theme/run-board-theme-glyph-table'
 
 // Every glyph the board draws takes the same cells in the board's measure as in xterm.js's Unicode 11
 // table — the table VS Code's terminal draws by, as older terminals' do. A glyph newer than Unicode 11
@@ -30,7 +30,7 @@ const LOW_BATTERY = String.fromCodePoint(0x1_fa_ab)
 type Emulator = InstanceType<typeof TERMINAL>
 
 function source_glyphs(): Array<string> {
-	const sources = readdirSync(BOARD).filter(
+	const sources = readdirSync(BOARD, { recursive: true, encoding: 'utf8' }).filter(
 		(name) => name.endsWith('.ts') && !name.endsWith('.test.ts'),
 	)
 	const texts = sources.map((name) => readFileSync(path.join(BOARD, name), 'utf8'))

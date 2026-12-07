@@ -4,11 +4,11 @@ import { run_board_cli_prepared } from './run-board-cli-prepared'
 import type { ExitGuard } from './run-board-exit-record'
 import { run_board_fixture } from './run-board-fixture'
 import type { BoardLook } from './run-board-look'
-import { run_board_sound_option } from './run-board-sound-option'
-import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
-import { run_board_sound_prepare_thread } from './run-board-sound-prepare-thread'
-import { run_board_sound_prune } from './run-board-sound-prune'
 import type { BoardPorts } from './run-board-state'
+import { run_board_sound_option } from './sound/run-board-sound-option'
+import { run_board_sound_prepare_book } from './sound/run-board-sound-prepare-book'
+import { run_board_sound_prepare_thread } from './sound/run-board-sound-prepare-thread'
+import { run_board_sound_prune } from './sound/run-board-sound-prune'
 
 // Which boards get a sound preparer (`run-board-cli-prepared.ts`): a terminal's live board on the
 // process's own ports alone — never a test's ports, a served board, a board launched `--sound off`, nor

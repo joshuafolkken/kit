@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { run_board_theme_defs } from './run-board-theme-defs'
 import {
 	run_board_type_rows,
 	type KeyedLine,
 	type Typing,
 	type TypingFrame,
 } from './run-board-type-rows'
+import { run_board_theme_defs } from './theme/run-board-theme-defs'
 
 // joshuafolkken/kit#8003: the rows a live board in a theme types as they appear after its base frame,
 // a letter at a time at the opening line's pace; the theme layer draws them (joshuafolkken/kit#8917).

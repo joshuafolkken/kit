@@ -1,4 +1,4 @@
-import { run_board_theme_stress_fixture } from '#scripts/run/board/run-board-theme-stress-fixture'
+import { run_board_theme_stress_fixture } from '#scripts/run/board/theme/run-board-theme-stress-fixture'
 import { describe, expect, it } from 'vitest'
 import { board_bench_smooth } from './board-bench-smooth'
 

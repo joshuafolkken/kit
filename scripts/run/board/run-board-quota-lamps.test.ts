@@ -1,7 +1,7 @@
 import { stripVTControlCharacters } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_render_quota } from './render/run-board-render-quota'
 import { run_board_quota_lamps } from './run-board-quota-lamps'
-import { run_board_render_quota } from './run-board-render-quota'
 import { run_board_spot } from './run-board-spot'
 
 // joshuafolkken/kit#8277: the usage section's part of the WOPR lamp panel — the blank line above its rule

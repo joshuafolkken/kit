@@ -1,11 +1,11 @@
 import type { LaneStateRecord } from '#scripts/lane/lane-state'
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import { describe, expect, it } from 'vitest'
+import { run_board_render_time } from './render/run-board-render-time'
 import { run_board_labels } from './run-board-labels'
 import { run_board_lane_state } from './run-board-lane-state'
 import { run_board_lane_time, type EndingRead, type LaneTime } from './run-board-lane-time'
 import type { BoardRow } from './run-board-layout'
-import { run_board_render_time } from './run-board-render-time'
 import { run_board_span } from './run-board-span'
 import { run_board_status, type ItemStatus } from './run-board-status'
 

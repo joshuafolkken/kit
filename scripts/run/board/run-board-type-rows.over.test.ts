@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { run_board_theme_defs } from './run-board-theme-defs'
 import {
 	run_board_type_rows,
 	type KeyedLine,
 	type Typing,
 	type TypingFrame,
 } from './run-board-type-rows'
+import { run_board_theme_defs } from './theme/run-board-theme-defs'
 
 // joshuafolkken/kit#8457: the frame the live plan lands on types every line the saved plan's frame drew
 // faint over its saved text at once, the saved line carried until the row is typed through.

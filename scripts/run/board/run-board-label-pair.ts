@@ -1,6 +1,6 @@
 import { stripVTControlCharacters } from 'node:util'
 import { run_board_fit } from './run-board-fit'
-import type { Theme } from './run-board-theme-defs'
+import type { Theme } from './theme/run-board-theme-defs'
 
 // joshuafolkken/kit#8154: an icon drawn beside the label that says what it marks — a column's
 // `💪 CPU`, a section's `⌛ queued`, a row's `▶ backlogrun` — is put between two zero-width marks, the

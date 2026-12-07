@@ -4,7 +4,7 @@ import { run_board_estimate } from './run-board-estimate'
 import type { BoardPlan } from './run-board-layout'
 import { run_board_plan_shared } from './run-board-plan-shared'
 import { run_board_read, type LocalRead } from './run-board-read'
-import { run_board_tick } from './run-board-tick'
+import { run_board_tick } from './tick/run-board-tick'
 
 // The run's finish estimate, written to the lane ledger as a lane child is dispatched
 // (joshuafolkken/kit#7775), so `lane:stats` can measure how far it was off. It is read the way
