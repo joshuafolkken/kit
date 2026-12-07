@@ -133,7 +133,7 @@ describe('initial full-change final review', () => {
 	it.each([
 		['', RECORD],
 		[LOW, `${RECORD} ${LOW}`],
-	])('records a passing final round on the issue: %s', async (findings, recorded) => {
+	])('records a passing final round in the store: %s', async (findings, recorded) => {
 		final_brief(findings)
 		expect(await run_ship_review_steps.review_stage(ISSUE)).toHaveProperty('code', OK)
 		expect(commands()).toContain(recorded)

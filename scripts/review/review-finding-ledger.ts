@@ -2,10 +2,9 @@ import { issue_cite } from '#scripts/issue/issue-cite'
 
 // The review-finding line's grammar, its category vocabulary and the aggregation over it — the single
 // place all three are defined. A `/code-review` round's findings evaporated
-// the moment they were fixed, so no one could say which category recurred. They now land in the same
-// append-only ledger the observation lines use (`.josh/observations/`), under a distinct `- rf:`
-// prefix so `observation-ledger-line.ts`'s `- k:` grammar never treats them as its own — one ledger,
-// one commit path, a second line *type* rather than a second ledger.
+// the moment they were fixed, so no one could say which category recurred. They now land in the local,
+// uncommitted review record store (`review-record-store.ts`, joshuafolkken/kit#9509) under a distinct
+// `- rf:` prefix so `observation-ledger-line.ts`'s `- k:` grammar never treats them as its own.
 
 // **The interaction review writes the same grammar under its own prefix** (joshuafolkken/kit#4276), so
 // its round is told apart from `/code-review`'s by the merge gate, and its findings stay out of the
