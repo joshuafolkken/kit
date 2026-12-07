@@ -1,7 +1,7 @@
 {
-	"reason": "flux sound balance approved by ear (2026-12-07): the ROW spark sound (run-board-sound-flux-crackle.ts), the measured switch-on lines, kyu units, OFF hiss, k7u flutter and timed low-band peak, re-entry rumble thumps, the resident and web-audio fades; nothing can go without changing an approved sample",
+	"reason": "flux sound balance approved by ear (2026-12-07): the ROW spark sound (run-board-sound-flux-crackle.ts), the measured switch-on lines, kyu units, OFF hiss, k7u flutter and timed low-band peak, re-entry rumble thumps, the resident and web-audio fades; review round 1 adds the band track's refusal of a flutter or peak naming no band; nothing can go without changing an approved sample",
 	"date": "2026-12-07",
 	"growth": {
-		"scripts.code_lines": 334
+		"scripts.code_lines": 347
 	}
 }
