@@ -1,4 +1,4 @@
-import { run_board_sound_filter } from './run-board-sound-filter'
+import { run_board_sound_filter, type Band } from './run-board-sound-filter'
 import { run_board_sound_flux_body } from './run-board-sound-flux-body'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import type { Knot } from './run-board-sound-trace'
@@ -9,14 +9,18 @@ import { run_board_sound_voice } from './run-board-sound-voice'
 // band-held noise following its own row, so the spectrum changes when the clip's does. Computed, never
 // recorded.
 
+type Peak = NonNullable<Band['peak']>
+
 // One band: its edges, its level in dB (rms, full scale 0) at each step, and where the clip's power
 // is not even across it, its slope: the dB each of its geometric sub-bands stands off an even split
-// (scratch `tilt.mjs`).
+// (scratch `tilt.mjs`); where the clip's power gathers to one place in it, a resonant peak there over
+// the whole band, its level kept (scratch `low.mjs`).
 type BandRow = readonly [
 	low_hz: number,
 	high_hz: number,
 	levels_db: ReadonlyArray<number>,
 	slope_db?: ReadonlyArray<number>,
+	peak?: Peak,
 ]
 
 // A band's level flickering faster than its row's steps carry: from `from_ms`, the band starting at
@@ -108,13 +112,12 @@ function band_noise(
 
 // One band's noise at unit rms, its rms following the band's row.
 function band_samples(row: BandRow, step_ms: number, seed: number): Samples {
-	const [low_hz, high_hz, levels_database, slope] = row
+	const [low_hz, high_hz, levels_database, slope, peak] = row
 	const ms = (levels_database.length - 1) * step_ms
+	const even = band_noise({ low_hz, high_hz }, slope, ms, seed)
+	const held = peak === undefined ? even : at_unit(run_board_sound_filter.peaked(even, peak))
 
-	return run_board_sound_flux_body.shaped(
-		band_noise({ low_hz, high_hz }, slope, ms, seed),
-		knots_of(levels_database, step_ms),
-	)
+	return run_board_sound_flux_body.shaped(held, knots_of(levels_database, step_ms))
 }
 
 // `samples` held under `top_hz` at the bands' own order (`run-board-sound-flux-body.ts` → `held_to`).
