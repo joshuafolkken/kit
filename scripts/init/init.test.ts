@@ -171,6 +171,7 @@ describe('apply_package_json_merges — generated config dependencies', () => {
 		[PLAYWRIGHT_CONFIG, '@playwright/test'],
 		[PLAYWRIGHT_CONFIG, '@types/node'],
 		['lefthook.yml', 'lefthook'],
+		['scripts/gate/path-glob.test.ts', 'vitest'],
 	])('adds the dependency %s needs: %s', (_config, name) => {
 		expect(merge_development_dependencies('{}\n')[name]).toBe(KIT_MANIFEST.devDependencies[name])
 	})

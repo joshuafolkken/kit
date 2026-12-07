@@ -9,7 +9,8 @@ import { kit_development_versions } from './kit-development-versions'
 // when the consumer runs its bin from the project root (eslint, prettier, tsc, playwright, cspell,
 // lefthook), when a config the consumer owns imports it (`playwright.config.ts` → @playwright/test,
 // @types/node), or when it is named by a string Prettier resolves from the consumer (the preset's
-// plugins). `josh init` and `josh sync` both read this one list, so a tool added here reaches a fresh
+// plugins), or when a file kit distributes imports it (the `scripts/gate/*.test.ts` files → vitest,
+// #9472). `josh init` and `josh sync` both read this one list, so a tool added here reaches a fresh
 // project and an already-initialized one alike.
 const CONSUMER_RESOLVED_TOOLS = [
 	'eslint',
@@ -21,6 +22,7 @@ const CONSUMER_RESOLVED_TOOLS = [
 	'prettier-plugin-tailwindcss',
 	'cspell',
 	'@types/node',
+	'vitest',
 ]
 // Only a project with Git gets `lefthook.yml`, so only that one needs the bin.
 const LEFTHOOK_DEVELOPMENT_DEPENDENCY = 'lefthook'

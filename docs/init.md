@@ -258,7 +258,7 @@ The `full` profile adds the packages below to `devDependencies`. The `basic` pro
 | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `@joshuafolkken/kit`                                                                        | pinned to the running kit version (the generated configs import from this package, so it must be present)       |
 | ESLint, TypeScript, `@playwright/test`, Prettier and its three preset plugins (kit's peers) | versions from kit's own development dependencies                                                                |
-| `cspell`, `@types/node`                                                                     | versions from kit's own development dependencies                                                                |
+| `cspell`, `@types/node`, `vitest`                                                           | versions from kit's own development dependencies (the distributed `scripts/gate/*.test.ts` import `vitest`)     |
 | `lefthook`                                                                                  | version from kit's own development dependencies; only when Git exists (the only case `lefthook.yml` is written) |
 | `secretlint`                                                                                | versions from kit's own development dependencies; see [Secret scanning](#secret-scanning-pre-commit)            |
 
