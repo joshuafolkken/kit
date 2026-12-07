@@ -3,6 +3,9 @@ import { gate_labels } from '#scripts/gate/gate-labels'
 import { gate_plan } from '#scripts/gate/gate-plan'
 import { GATE_TARGETS } from '#scripts/gate/verification-gate'
 import { package_path } from '#scripts/init/init-paths'
+import { unit_durations } from '#scripts/test/unit-durations'
+import { duration_shard } from '#tools/test/duration-shard'
+import { VITEST_INCLUDE_GLOBS } from '#tools/test/vitest-include-globs'
 import { describe, expect, it } from 'vitest'
 import { ci_yml_fixture, type WorkflowJob, type WorkflowStep } from './ci-yml-fixture'
 
@@ -60,6 +63,10 @@ function shards(): ReadonlyArray<string | number> {
 	return runtime_job(UNIT_JOB)?.strategy?.matrix?.['shard'] ?? []
 }
 
+function by_path(left: string, right: string): number {
+	return left.localeCompare(right)
+}
+
 function unit_step(name: string): WorkflowStep | undefined {
 	return runtime_job(UNIT_JOB)?.steps?.find((step) => step.name === name)
 }
@@ -107,6 +114,16 @@ describe('the unit suite is sharded across runners', () => {
 		const test_files = globSync('scripts/**/*.test.ts', { cwd: package_path('.') })
 
 		expect(test_files.length).toBeGreaterThan(shards().length)
+	})
+
+	// joshuafolkken/kit#9487: the committed duration record split over the matrix's shard count drops
+	// no unit test file and runs none twice.
+	it('hands every unit test file to exactly one shard of the recorded split', () => {
+		const root = package_path('.')
+		const files = globSync([...VITEST_INCLUDE_GLOBS], { cwd: root }).toSorted(by_path)
+		const split = duration_shard.assign(files, unit_durations.read(root), shards().length)
+
+		expect(split.flat().toSorted(by_path)).toStrictEqual(files)
 	})
 })
 
