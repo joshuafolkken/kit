@@ -19,7 +19,7 @@ Floor (also the unmeasured fallback):
 **more than 8 changed files or more than 200 changed lines**.
 
 Past **the cap (1.5 × guide)** or the bar (2 × budget): split or say why.
-Merged lanes' median actual / declared ratios per axis, apart from speed; unmeasured: 2.
+Merged lanes' p75 actual / declared ratios per axis, apart from speed; unmeasured: 2.
 First `lane:plan` answers `split` past declared files × files ratio (files, hunks), bar (lines);
 a lane child, `--single`, a re-plan or an edited lane → `size warning`; merge judges pace.
 

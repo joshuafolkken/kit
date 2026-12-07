@@ -22,6 +22,10 @@ const GUARD_TESTS_LABEL = 'guard-tests'
 // Not a gate step: the eslint half of the gate's `lint`, which records its green under this label alone
 // so a change eslint does not read reuses it (`eslint-reuse.ts`, joshuafolkken/kit#9492).
 const ESLINT_LABEL = 'eslint'
+// Not gate steps: the structural guard tests and the unused members scan `lint:related` runs beside its
+// lint, each recording its green under its own label (`lint-related-reuse.ts`, joshuafolkken/kit#9499).
+const STRUCTURAL_LABEL = 'structural'
+const UNUSED_MEMBERS_LABEL = 'unused-members'
 const LOCKFILE_LABEL = 'lockfile'
 
 // The checks whose warnings must survive the green record: eslint (the `lint` step and its `eslint`
@@ -43,10 +47,12 @@ const gate_labels = {
 	METRICS_LABEL,
 	SPELL_CHECK_LABEL,
 	SPELL_CHECK_TARGET,
+	STRUCTURAL_LABEL,
 	TYPE_CHECK_LABEL,
 	TYPE_CHECK_TARGET,
 	UNIT_LABEL,
 	UNIT_TARGET,
+	UNUSED_MEMBERS_LABEL,
 	WARNING_CHECKER_LABELS,
 }
 

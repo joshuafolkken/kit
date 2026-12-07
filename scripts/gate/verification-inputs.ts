@@ -235,12 +235,18 @@ const GUARD_TESTS: InputDeclaration = {
 	env: COMMON_ENV,
 }
 
+const STRUCTURAL_TOOLING = { is_config: configures_tests, tools: ['vitest', 'typescript'] }
+
 const DECLARATIONS: ReadonlyMap<string, InputDeclaration> = new Map([
 	[gate_labels.LINT_LABEL, LINT],
 	[gate_labels.ESLINT_LABEL, ESLINT],
 	[gate_labels.SPELL_CHECK_LABEL, SPELLING],
 	[gate_labels.TYPE_CHECK_LABEL, compiled(is_source_input)],
 	[gate_labels.EXPORTS_LABEL, compiled(is_source_input)],
+	[gate_labels.UNUSED_MEMBERS_LABEL, compiled(is_source_input)],
+	// The structural guard tests judge source text alone; a change with no source moves no verdict of
+	// theirs (`structural-checks.ts`), while a test configuration change does.
+	[gate_labels.STRUCTURAL_LABEL, { ...compiled(is_source_input), ...STRUCTURAL_TOOLING }],
 	[gate_labels.GUARD_TESTS_LABEL, GUARD_TESTS],
 	[gate_labels.METRICS_LABEL, compiled(is_metrics_input)],
 	[gate_labels.UNIT_LABEL, UNIT],

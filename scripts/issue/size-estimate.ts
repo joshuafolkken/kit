@@ -18,7 +18,7 @@ import { size_estimate_target } from './size-estimate-target'
 // judged by one `verdict_for`. An epic (a body carrying `## Split rationale`) declares no estimate:
 // its children do.
 //
-// Each axis grows by the recent merged lanes' median, independently of the implement rate.
+// Each axis grows by the recent merged lanes' 75th percentile, independently of the implement rate.
 // `parse` keeps the declared counts: `lane:plan` reads them as declared.
 
 const BACKGROUND_HEADING = issue_body_keys.heading('background')

@@ -21,6 +21,13 @@ describe('lane_average', () => {
 		expect(lane_average.median([])).toBeUndefined()
 	})
 
+	// joshuafolkken/kit#9499: the nearest-rank quantile the size growth factor reads.
+	it('takes the nearest-rank quantile, the lowest figure at the smallest fraction, none of none', () => {
+		expect(lane_average.quantile(EVEN, 0.75)).toBe(3)
+		expect(lane_average.quantile(EVEN, 0)).toBe(1)
+		expect(lane_average.quantile([], 0.75)).toBeUndefined()
+	})
+
 	it('leaves the figures it was given in their order', () => {
 		const figures = [...EVEN]
 

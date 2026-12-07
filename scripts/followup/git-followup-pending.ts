@@ -1,6 +1,6 @@
 import { git_command } from '#scripts/git/git-command'
 import { release_history, type HistoryReader } from '#scripts/release/release-history'
-import { release_plan } from '#scripts/release/release-plan'
+import { release_plan, type ReleasePlan } from '#scripts/release/release-plan'
 import { version_targets } from '#scripts/version/version-targets'
 
 // What the completion notification says about versions, now that children do not set one.
@@ -37,6 +37,8 @@ interface PendingReadOptions {
 // number alone — would otherwise have to pass a flag about wording it never prints.
 interface PendingLineOptions extends PendingReadOptions {
 	is_merge_pending: boolean
+	// Only a test passes this; the age is measured against the clock otherwise.
+	now_ms?: number
 }
 
 // **The count is read from the fetched default branch, never from `HEAD`.** `followup` runs on the
@@ -63,31 +65,37 @@ async function read_tip(options: PendingReadOptions): Promise<string> {
 // `existsSync` passed — EACCES, EISDIR, a racing write — and this function is called from
 // `completion_sender`, which runs *before* `pr_merge`: an escaping rejection there would abort the
 // run and lose a merge over a cosmetic line.
-async function read_pending(options: PendingReadOptions): Promise<number | undefined> {
+async function read_plan(options: PendingReadOptions): Promise<ReleasePlan | undefined> {
 	try {
 		const current_version = version_targets.read_workspace_version(options.cwd ?? process.cwd())
 
 		if (current_version === undefined) return undefined
 
 		const tip = await read_tip(options)
-		const plan = await release_history.read_release_plan(current_version, options.reader, tip)
 
-		return plan?.pending
+		return await release_history.read_release_plan(current_version, options.reader, tip)
 	} catch {
 		return undefined
 	}
 }
 
+async function read_pending(options: PendingReadOptions): Promise<number | undefined> {
+	const plan = await read_plan(options)
+
+	return plan?.pending
+}
+
 async function pending_release_line(options: PendingLineOptions): Promise<string | undefined> {
-	const pending = await read_pending(options)
+	const plan = await read_plan(options)
 
-	if (pending === undefined) return undefined
+	if (plan === undefined) return undefined
 
-	const line = release_plan.format_pending_line(pending)
+	const age_ms = release_plan.oldest_age_ms(plan, options.now_ms ?? Date.now())
+	const line = release_plan.format_pending_line(plan.pending, age_ms)
 
 	return options.is_merge_pending ? `${line} ${MERGE_PENDING_NOTE}` : line
 }
 
-const git_followup_pending = { MERGE_PENDING_NOTE, pending_release_line, read_pending }
+const git_followup_pending = { MERGE_PENDING_NOTE, pending_release_line, read_pending, read_plan }
 
 export { git_followup_pending }

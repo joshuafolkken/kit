@@ -21,6 +21,8 @@ interface VersionedCommit {
 interface ReleasePlan {
 	base: string
 	pending: number
+	// When the oldest unreleased merge landed (epoch ms); `undefined` with nothing pending or unread.
+	oldest_merge_ms?: number | undefined
 	current_version: string
 	next_version: string
 }
@@ -97,8 +99,30 @@ function short_sha(sha: string): string {
 // **The count is the line a person reads**, which is why it is built here rather than at each caller:
 // the release command prints it, and so does anything else that wants to say how much is waiting to
 // ship.
-function format_pending_line(pending: number): string {
-	return `${PENDING_ICON} unreleased merges on main: ${String(pending)}`
+const MS_PER_MINUTE = 60_000
+const MINUTES_PER_HOUR = 60
+
+function format_age(age_ms: number): string {
+	const minutes = Math.max(0, Math.floor(age_ms / MS_PER_MINUTE))
+
+	if (minutes < MINUTES_PER_HOUR) return `${String(minutes)}m`
+
+	return `${String(Math.floor(minutes / MINUTES_PER_HOUR))}h`
+}
+
+// The age of the oldest one goes beside it (joshuafolkken/kit#9499): a count says how much waits, the
+// age how long — and the median merge waited 39.5 h for a release nobody saw was owed.
+function format_pending_line(pending: number, age_ms?: number): string {
+	const line = `${PENDING_ICON} unreleased merges on main: ${String(pending)}`
+
+	return age_ms === undefined ? line : `${line} (oldest ${format_age(age_ms)} ago)`
+}
+
+// The oldest unreleased merge's age at `now_ms`, or `undefined` when there is none to age.
+function oldest_age_ms(plan: ReleasePlan | undefined, now_ms: number): number | undefined {
+	const oldest = plan?.oldest_merge_ms
+
+	return oldest === undefined ? undefined : now_ms - oldest
 }
 
 function format_nothing_to_release(base: string): string {
@@ -108,9 +132,9 @@ function format_nothing_to_release(base: string): string {
 	].join('\n')
 }
 
-function format_plan(plan: ReleasePlan): string {
+function format_plan(plan: ReleasePlan, now_ms = Date.now()): string {
 	return [
-		format_pending_line(plan.pending),
+		format_pending_line(plan.pending, oldest_age_ms(plan, now_ms)),
 		`  base ${short_sha(plan.base)} · ${plan.current_version} → ${plan.next_version}`,
 	].join('\n')
 }
@@ -119,8 +143,10 @@ const release_plan = {
 	find_version_base,
 	previous_version_of,
 	format_nothing_to_release,
+	format_age,
 	format_pending_line,
 	format_plan,
+	oldest_age_ms,
 	next_version,
 	short_sha,
 }
