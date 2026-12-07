@@ -19,4 +19,4 @@ describe('run_board_sound_flux_travel', () => {
 	it('plays the jump at the peak it is given', () => {
 		expect(k7_jump(0.22).peak).toBe(0.22)
 	})
-}, 60_000)
+})

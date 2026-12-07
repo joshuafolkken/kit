@@ -22,8 +22,9 @@ const { faded, ice_at } = run_board_theme_rk800_opening
 const { bold, lapse, typed_at } = run_board_theme_rk800_parts
 const { RESULTS } = run_board_theme_rk800_tables
 
-const CLOCK = /^\d\d-\d\d \d\d:\d\d$/u
-// Clocks carry no year: both are read in one that has no leap day.
+// A dated clock (`YYYY-MM-DD HH:MM`, `run-board-clocks.ts` dated_of): its month, day and time.
+const CLOCK = /^\d{4}-(?<day>\d\d-\d\d \d\d:\d\d)$/u
+// Both clocks are read in one year that has no leap day, a start late in the year before taken back.
 const CLOCK_YEAR = '2001'
 const HOUR_MS = 3_600_000
 // The header's dated clocks: now, then the run's start.
@@ -51,9 +52,16 @@ interface Entry {
 // The board's name as the title: capitals, a space between its letters.
 const TITLE = code_points(MODEL.board.toUpperCase()).join(' ')
 
+// A dated clock's month, day and time, its year set aside; none where it tells no date.
+function day_of(clock = ''): string | undefined {
+	return CLOCK.exec(clock)?.groups?.['day']
+}
+
 function clock_ms(clock: string | undefined): number | undefined {
-	if (clock === undefined || !CLOCK.test(clock)) return undefined
-	const ms = Date.parse(`${CLOCK_YEAR}-${clock.replace(' ', 'T')}:00Z`)
+	const day = day_of(clock)
+
+	if (day === undefined) return undefined
+	const ms = Date.parse(`${CLOCK_YEAR}-${day.replace(' ', 'T')}:00Z`)
 
 	return Number.isNaN(ms) ? undefined : ms
 }

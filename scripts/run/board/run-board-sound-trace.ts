@@ -24,13 +24,27 @@ const NO_KNOT: Knot = [0, 0]
 // The knots a stretch lies between: the one at or before a moment and the next.
 const PAIR = 2
 
-// The knots on either side of `ms`, clamped to the first and the last.
-function around(knots: ReadonlyArray<Knot>, ms: number): [Knot, Knot] {
-	const last_at_or_before = knots.findLastIndex((knot) => knot[0] <= ms)
-	const index = Math.max(0, Math.min(last_at_or_before, knots.length - PAIR))
+// The knot at or before `ms` (-1 before the first): a walk forward from `from`, the knots in order, so
+// a caller reading moments in order carries it on instead of searching every knot each time.
+function last_at_or_before(knots: ReadonlyArray<Knot>, ms: number, from = -1): number {
+	let index = from
+
+	while ((knots[index + 1]?.[0] ?? Infinity) <= ms) index += 1
+
+	return index
+}
+
+// The knots a stretch lies between from the knot at or before it, clamped to the first and the last.
+function pair_from(knots: ReadonlyArray<Knot>, last: number): [Knot, Knot] {
+	const index = Math.max(0, Math.min(last, knots.length - PAIR))
 	const from = knots[index] ?? NO_KNOT
 
 	return [from, knots[index + 1] ?? from]
+}
+
+// The knots on either side of `ms`, clamped to the first and the last.
+function around(knots: ReadonlyArray<Knot>, ms: number): [Knot, Knot] {
+	return pair_from(knots, last_at_or_before(knots, ms))
 }
 
 // How far `ms` lies from `from` to `to`, 0 to 1.
@@ -40,11 +54,17 @@ function share_of(from: Knot, to: Knot, ms: number): number {
 	return span <= 0 ? 0 : Math.min(1, Math.max(0, (ms - from[0]) / span))
 }
 
-// The level at `ms`, moving by even steps between knots.
-function level_at(knots: ReadonlyArray<Knot>, ms: number): number {
-	const [from, to] = around(knots, ms)
+// The level at `ms` from `last`, the knot at or before it (`last_at_or_before`), moving by even steps
+// between knots.
+function level_from(knots: ReadonlyArray<Knot>, last: number, ms: number): number {
+	const [from, to] = pair_from(knots, last)
 
 	return from[1] + (to[1] - from[1]) * share_of(from, to, ms)
+}
+
+// The level at `ms`, moving by even steps between knots.
+function level_at(knots: ReadonlyArray<Knot>, ms: number): number {
+	return level_from(knots, last_at_or_before(knots, ms), ms)
 }
 
 // The pitch at `ms`, moving by even ratios between knots.
@@ -85,7 +105,7 @@ function family(pitch: ReadonlyArray<Knot>, partials: ReadonlyArray<Partial>): S
 	return out
 }
 
-const run_board_sound_trace = { family, level_at, traced }
+const run_board_sound_trace = { family, last_at_or_before, level_at, level_from, traced }
 
 export { run_board_sound_trace }
 export type { Knot, Partial }

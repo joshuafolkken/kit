@@ -20,7 +20,7 @@ interface BodyPart {
 }
 
 const { SAMPLE_RATE, noise, silence } = run_board_sound_shape
-const { level_at } = run_board_sound_trace
+const { last_at_or_before, level_from } = run_board_sound_trace
 const { add_into } = run_board_sound_voice
 const MS_PER_SECOND = 1000
 const DB_PER_DECADE = 20
@@ -29,11 +29,18 @@ const DECADE = 10
 const HELD_MS = 600_000
 const BAND_PASSES = 3
 
-// `samples` shaped by level `knots` along its length, as a new array.
+// `samples` shaped by level `knots` along its length, as a new array: the knot at or before each sample
+// carried on from the last sample's, the samples running forward in time.
 function shaped(samples: Samples, knots: ReadonlyArray<Knot>): Samples {
-	return samples.map(
-		(value, index) => value * level_at(knots, (index * MS_PER_SECOND) / SAMPLE_RATE),
-	)
+	let last = -1
+
+	return samples.map((value, index) => {
+		const ms = (index * MS_PER_SECOND) / SAMPLE_RATE
+
+		last = last_at_or_before(knots, ms, last)
+
+		return value * level_from(knots, last, ms)
+	})
 }
 
 // Noise `ms` long held to a band three times over, so its edges fall at third order and the bands of

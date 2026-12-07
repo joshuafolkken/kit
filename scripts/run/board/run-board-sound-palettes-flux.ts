@@ -93,8 +93,7 @@ const FLUX: Palette = {
 		// The video's sounds only: the pass's tail is the NOTICE's last sound.
 		close: SILENT,
 	},
-	// A PROGRESS: the diode beep under its typing, the whole confirm set as its letters finish (the
-	// beep was its end before; the main line's choice, the user may reverse).
+	// A PROGRESS: the diode beep under its typing, the whole confirm set as its letters finish.
 	progress_cues: progress_beeps,
 	progress_end: confirm_set(PROGRESS_PEAK),
 	progress_ring_ms: CONFIRM_MS,

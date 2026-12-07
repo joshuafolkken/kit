@@ -20,8 +20,6 @@ const HASH_CHARS = 16
 const SILENT = 'silent'
 const ROW_TEXT = 'scan: door handle, blood'
 const CLUE_TEXT = 'one | two | three | four'
-// Every theme's sounds rendered in full, flux's measured NOTICE sequence among them, take several seconds.
-const RENDER_ALL_MS = 60_000
 
 function hash(samples: Int16Array, sample_rate: number): string {
 	const wav = run_board_sound_wav.wav_of(samples, sample_rate)
@@ -78,28 +76,20 @@ afterEach(() => {
 })
 
 describe('every theme’s sounds byte for byte', () => {
-	it(
-		'renders each as the recorded golden',
-		async () => {
-			const defs = await themes()
+	it('renders each as the recorded golden', async () => {
+		const defs = await themes()
 
-			for (const theme of Object.keys(GOLDEN) as Array<Theme>) {
-				expect([theme, heard(defs[theme])]).toStrictEqual([theme, GOLDEN[theme]])
-			}
-		},
-		RENDER_ALL_MS,
-	)
+		for (const theme of Object.keys(GOLDEN) as Array<Theme>) {
+			expect([theme, heard(defs[theme])]).toStrictEqual([theme, GOLDEN[theme]])
+		}
+	})
 
-	it(
-		'renders each alike after the theme’s materials pass',
-		async () => {
-			const defs = await themes()
+	it('renders each alike after the theme’s materials pass', async () => {
+		const defs = await themes()
 
-			for (const theme of Object.keys(GOLDEN) as Array<Theme>) {
-				defs[theme].score.prime()
-				expect([theme, heard(defs[theme])]).toStrictEqual([theme, GOLDEN[theme]])
-			}
-		},
-		RENDER_ALL_MS,
-	)
+		for (const theme of Object.keys(GOLDEN) as Array<Theme>) {
+			defs[theme].score.prime()
+			expect([theme, heard(defs[theme])]).toStrictEqual([theme, GOLDEN[theme]])
+		}
+	})
 })

@@ -14,15 +14,23 @@ const { sound_samples } = run_board_sound_voice
 const K7U: Sound = { peak: 1, layers: K7U_LAYERS }
 // Past the pass's end: a cut to here runs to the end.
 const END_MS = 60_000
+// The pass rendered once per process, on its first cut: both stretches are cut from the one pass.
+const PASS: { samples?: Samples } = {}
+
+function pass_samples(): Samples {
+	PASS.samples ??= sound_samples(K7U)
+
+	return PASS.samples
+}
 
 // The NOTICE's run-up: the `ms` before the jump, the whine, the engine and the beeps where they fall.
 function k7_build(ms: number): Samples {
-	return cut(sound_samples(K7U), JUMP_MS - ms, JUMP_MS)
+	return cut(pass_samples(), JUMP_MS - ms, JUMP_MS)
 }
 
 // The jump, its three bangs, the trails and the tail.
 function k7_jump(peak: number): Sound {
-	return { peak, layers: [[{ samples: () => cut(sound_samples(K7U), JUMP_MS, END_MS) }]] }
+	return { peak, layers: [[{ samples: () => cut(pass_samples(), JUMP_MS, END_MS) }]] }
 }
 
 const run_board_sound_flux_travel = { k7_build, k7_jump }
