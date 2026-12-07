@@ -21,6 +21,8 @@ const OLD_DAYS = 20
 const RECENT_DAYS = 1
 const STATS_DAYS = 30
 const LOAD = 2.5
+// More lines than one backward chunk of the tail reader holds, so a window read cannot be the whole file.
+const OLD_LINES = 4000
 const REPLACE_FILE = 'replace_file'
 
 function ledger(name: string): string {
@@ -164,6 +166,32 @@ describe('lane_ledger_archive.read_history', () => {
 
 		expect(lane_stats.row(after, window, label)).toBe(before)
 		expect(after).toHaveLength(3)
+	})
+
+	it('reads a window past the retention from the archive as the whole history does', async () => {
+		const target = ledger('history-since')
+		const window = lane_stats.window_of(STATS_DAYS, NOW)
+
+		write(target, [load(OLD_DAYS), merge(OLD_DAYS), load(RECENT_DAYS)])
+		lane_ledger_archive.rotate(target, NOW)
+
+		const since = await lane_ledger_archive.read_history({ ledger_path: target }, window.since_ms)
+
+		expect(since).toHaveLength(3)
+	})
+
+	it('does not parse the ledger before the window when it is long', async () => {
+		const target = ledger('history-long')
+		const old_lines = Array.from({ length: OLD_LINES }, () => JSON.stringify(load(OLD_DAYS)))
+		const window = lane_stats.window_of(RECENT_DAYS, NOW)
+
+		appendFileSync(target, `${old_lines.join('\n')}\n`)
+		write(target, [load(0)])
+
+		const since = await lane_ledger_archive.read_history({ ledger_path: target }, window.since_ms)
+
+		expect(since.length).toBeLessThan(OLD_LINES)
+		expect(since.at(-1)).toStrictEqual(load(0))
 	})
 
 	it('reads no ledger outside a repository', async () => {

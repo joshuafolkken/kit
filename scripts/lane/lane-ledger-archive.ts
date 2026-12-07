@@ -15,6 +15,7 @@ import { atomic_write } from '#scripts/lib/atomic-write'
 import { json_value } from '#scripts/lib/json-value'
 import { z } from 'zod'
 import { lane_ledger, type LedgerEntry } from './lane-ledger'
+import { lane_ledger_tail } from './lane-ledger-tail'
 import { lane_ledger_write } from './lane-ledger-write'
 import type { MeasureContext } from './lane-sampler'
 
@@ -196,10 +197,32 @@ function history_at(ledger: string): ReadonlyArray<LedgerEntry> {
 	return [...lane_ledger.read_entries(archive_of(ledger)), ...lane_ledger.read_entries(ledger)]
 }
 
-async function read_history(context: ReadContext): Promise<ReadonlyArray<LedgerEntry>> {
+// joshuafolkken/kit#9494: a window opens a day before its start, so the limit in force when it opens
+// (`lane-limit-history.ts`) is still read; a fresh process then parses the window's bytes, not the
+// whole ledger and archive.
+const WINDOW_LEAD_MS = MS_PER_DAY
+
+// The archive is read only when the ledger's window reaches the file's start: the window may then
+// continue into it.
+function history_since(ledger: string, since_ms: number): ReadonlyArray<LedgerEntry> {
+	const from_ms = since_ms - WINDOW_LEAD_MS
+	const recent = lane_ledger_tail.read_since(ledger, from_ms)
+
+	if (!recent.reached_start) return recent.entries
+
+	return [...lane_ledger_tail.read_since(archive_of(ledger), from_ms).entries, ...recent.entries]
+}
+
+// Every entry, or — with `since_ms` — only those from the window's start.
+async function read_history(
+	context: ReadContext,
+	since_ms?: number,
+): Promise<ReadonlyArray<LedgerEntry>> {
 	const ledger = context.ledger_path ?? (await lane_ledger.target())
 
-	return ledger === undefined ? [] : history_at(ledger)
+	if (ledger === undefined) return []
+
+	return since_ms === undefined ? history_at(ledger) : history_since(ledger, since_ms)
 }
 
 const lane_ledger_archive = {

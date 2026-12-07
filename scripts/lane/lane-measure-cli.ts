@@ -140,7 +140,7 @@ async function period_records(
 	const sessions = lane_transcript_stats.read_sessions(transcript_directories(context), window)
 
 	return {
-		entries: await lane_ledger_archive.read_history(context),
+		entries: await lane_ledger_archive.read_history(context, window.since_ms),
 		events,
 		calls: lane_transcript_stats.calls_of(sessions),
 		human_waits,
@@ -167,7 +167,7 @@ async function threshold_text(
 	window: StatsWindow,
 ): Promise<string> {
 	const sources = {
-		entries: await lane_ledger_archive.read_history(context),
+		entries: await lane_ledger_archive.read_history(context, window.since_ms),
 		events: await lane_net_read.read_events(context),
 	}
 	const issues = await lane_sinks_issues.read()
@@ -185,7 +185,10 @@ async function stats_text(
 	if (choice !== undefined) return await threshold_text(choice, context, window)
 
 	if (request.is_pairs) {
-		return lane_pairs.table(await lane_ledger_archive.read_history(context), window)
+		return lane_pairs.table(
+			await lane_ledger_archive.read_history(context, window.since_ms),
+			window,
+		)
 	}
 
 	const records = await period_records(context, window)
