@@ -4,7 +4,7 @@ import { backlog_drive } from './backlog-drive'
 import { backlog_drive_fixture } from './backlog-drive-fixture'
 import { backlog_drive_park_sweep, type SweepPorts } from './backlog-drive-park-sweep'
 
-// joshuafolkken/kit#9485: the parks `backlog:drive` sweeps on every answered pass.
+// joshuafolkken/kit#9485: the parks `backlog:drive` sweeps on every watch pass.
 
 const { FIRST_CHILD, harness, offer, state } = backlog_drive_fixture
 const DATE = '2026-12-07T09:30Z'
@@ -178,7 +178,7 @@ describe('backlog_drive_park_sweep.sweep — best-effort', () => {
 })
 
 describe('backlog_drive — the parks port', () => {
-	it('sweeps the parks on an answered pass, with or without children in flight', async () => {
+	it('sweeps the parks on a watch pass, with or without children in flight', async () => {
 		const idle = harness({ offers: [{ ...offer('watch'), answer: 'parked' }] })
 		const running = harness({ offers: [offer('watch')] })
 		const parks = vi.fn(async () => undefined)
@@ -187,5 +187,14 @@ describe('backlog_drive — the parks port', () => {
 		await backlog_drive.run_pass(state([FIRST_CHILD]), true, { ...running.ports, parks })
 
 		expect(parks).toHaveBeenCalledTimes(2)
+	})
+
+	it('does not sweep on a stop pass, which ends the drive', async () => {
+		const stopping = harness({ offers: [offer('stop')] })
+		const parks = vi.fn(async () => undefined)
+
+		await backlog_drive.run_pass(state(), true, { ...stopping.ports, parks })
+
+		expect(parks).not.toHaveBeenCalled()
 	})
 })

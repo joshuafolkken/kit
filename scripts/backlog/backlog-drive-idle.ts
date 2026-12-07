@@ -79,7 +79,9 @@ async function noticed(
 	read: OfferRead,
 	ports: Pick<DrivePorts, 'idle' | 'parks' | 'shortfall'>,
 ): Promise<PassResult> {
-	await ports.parks(result.state)
+	// Only a watch keeps the drive running: a `stop` pass ends it, so a park decided there would be
+	// requeued with no loop left to launch it.
+	if (read.verdict === WATCH_VERDICT) await ports.parks(result.state)
 	if (is_watch(read)) await notice_watch(result.state, read, ports)
 
 	return result

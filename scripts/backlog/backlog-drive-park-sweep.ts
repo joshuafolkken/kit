@@ -7,7 +7,7 @@ import type { DriveState } from './backlog-drive'
 import { backlog_drive_after_merge } from './backlog-drive-after-merge'
 import { backlog_drive_idle } from './backlog-drive-idle'
 
-// The parks `backlog:drive` sweeps on every answered pass (joshuafolkken/kit#9485). With nothing in flight
+// The parks `backlog:drive` sweeps on every watch pass (joshuafolkken/kit#9485). With nothing in flight
 // it decides each park whose own recommendation needs no person (`backlog_drive_after_merge.resolve`'s
 // `recommended` scope); a park with no recommendation, a tier C one or one a person must take stays. The
 // parks still waiting are then announced in one message, also while other lanes run, each once while it
