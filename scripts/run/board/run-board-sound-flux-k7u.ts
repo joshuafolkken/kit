@@ -59,16 +59,16 @@ const ROAR: BandTrack = {
 		[8900, TRIM_ENGINE],
 		[ZAP_MS, 1],
 	],
-	// From the jump the top band flickers faster than a step: the clip's swing there, matched on the
-	// render (scratch `flutter.mjs`).
+	// From the jump the top band flickers faster than a step: the clip's swing there (k7uPmoGPdog
+	// 12.40 s on), matched on the render (scratch `flutter.mjs`).
 	flutter: { low_hz: 4000, from_ms: 11_200, rate_hz: { low_hz: 8, high_hz: 32 }, depth: 0.2 },
-	// Up to the jump the low band's power gathers to its top; from the jump it does not (scratch
-	// `k7u-fit.ts`: the clip's low band profile against the render's, block by block).
+	// Up to the jump (k7uPmoGPdog 12.46 s) the low band's power gathers to its top; from the jump it
+	// does not (scratch `k7u-fit.ts`: the clip's low band profile against the render's, block by block).
 	peak_until: { low_hz: 20, hz: 140, q: 1, to_ms: JUMP_MS },
 }
 
-// The whine's line before the zap, a pitch each step as it wavers on the clip (scratch `whine.mjs`:
-// the line's peak bin each step).
+// The whine's line before the zap, a pitch each step as it wavers on the clip (k7uPmoGPdog
+// 8.50-10.20 s; scratch `whine.mjs`: the line's peak bin each step).
 const LINE_FROM_MS = 7300
 const LINE_STEP_MS = 100
 const LINE_HZ = [

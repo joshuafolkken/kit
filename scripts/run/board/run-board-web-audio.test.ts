@@ -198,9 +198,10 @@ describe('run_board_web_audio — after the gesture', () => {
 
 		played(web)
 		played(web)
-		const { buffers, sources } = context()
+		const { buffers, gains, sources } = context()
 
 		expect(buffers).toHaveLength(1)
+		expect(gains).toHaveLength(2)
 		expect([...(buffers[0] ?? [])]).toStrictEqual([HALF / FULL_SCALE, -HALF / FULL_SCALE])
 		expect(sources.map((source) => source.is_started)).toStrictEqual([true, true])
 	})

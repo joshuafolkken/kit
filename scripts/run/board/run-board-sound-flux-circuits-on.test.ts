@@ -15,8 +15,8 @@ function ms_of(samples: Float64Array): number {
 }
 
 describe('run_board_sound_flux_circuits_on', () => {
-	it('ends the kyu units after the switch-on itself', () => {
-		expect(SWITCHED_ON_MS).toBeGreaterThan(run_board_sound_flux_switch_on.SWITCH_ON_MS)
+	it('lasts at least the switch-on, its kyu units inside it', () => {
+		expect(SWITCHED_ON_MS).toBeGreaterThanOrEqual(run_board_sound_flux_switch_on.SWITCH_ON_MS)
 	})
 
 	it('sounds the switch-on through its kyu units, at the peak it is given', () => {

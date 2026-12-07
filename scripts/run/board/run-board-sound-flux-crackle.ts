@@ -188,6 +188,6 @@ function crackle_cues(peak: number, typing_ms: number, shortest_ms: number): Arr
 	]
 }
 
-const run_board_sound_flux_crackle = { crackle_cues, crackle_samples }
+const run_board_sound_flux_crackle = { MAINS_HZ, PHRASE_MS, crackle_cues, crackle_samples }
 
 export { run_board_sound_flux_crackle }

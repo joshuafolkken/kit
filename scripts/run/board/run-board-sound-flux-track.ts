@@ -13,14 +13,12 @@ type Peak = NonNullable<Band['peak']>
 
 // One band: its edges, its level in dB (rms, full scale 0) at each step, and where the clip's power
 // is not even across it, its slope: the dB each of its geometric sub-bands stands off an even split
-// (scratch `tilt.mjs`); where the clip's power gathers to one place in it, a resonant peak there over
-// the whole band, its level kept (scratch `low.mjs`).
+// (scratch `tilt.mjs`).
 type BandRow = readonly [
 	low_hz: number,
 	high_hz: number,
 	levels_db: ReadonlyArray<number>,
 	slope_db?: ReadonlyArray<number>,
-	peak?: Peak,
 ]
 
 // A band's level flickering faster than its row's steps carry: from `from_ms`, the band starting at
@@ -33,12 +31,12 @@ interface Flutter {
 	depth: number
 }
 
-// A band whose power gathers to one place in it only for a while: up to `to_ms`, the band starting at
-// `low_hz` held to a resonant peak, its level kept, then even again across a short crossover (scratch
-// `k7u-fit.ts`).
+// A band whose power gathers to one place in it: the band starting at `low_hz` held to a resonant peak,
+// its level kept (scratch `low.mjs`) — throughout, or up to `to_ms` and even again across a short
+// crossover (scratch `k7u-fit.ts`).
 interface PeakUntil extends Peak {
 	low_hz: number
-	to_ms: number
+	to_ms?: number
 }
 
 // A clip stretch's bands, a level each `step_ms`, the first at the stretch's start; `trim` scales the
@@ -122,11 +120,14 @@ function band_noise(
 	return at_unit(out)
 }
 
-// `samples`, the band starting at `low_hz`, held to the track's peak up to its end where it names that
-// band: the two crossed over `PEAK_END_MS` ending there, each at unit rms so the level holds.
+// `samples`, the band starting at `low_hz`, held to the track's peak where it names that band; up to
+// its end where it has one: the two crossed over `PEAK_END_MS` ending there, each at unit rms so the
+// level holds.
 function peaked_until(samples: Samples, low_hz: number, until: PeakUntil | undefined): Samples {
 	if (until?.low_hz !== low_hz) return samples
 	const held = at_unit(run_board_sound_filter.peaked(samples, until))
+
+	if (until.to_ms === undefined) return held
 	const end = sample_at(until.to_ms)
 	const ramp = sample_at(PEAK_END_MS)
 
@@ -139,11 +140,10 @@ function peaked_until(samples: Samples, low_hz: number, until: PeakUntil | undef
 
 // One band's noise at unit rms, its rms following the band's row.
 function band_samples(row: BandRow, track: BandTrack, seed: number): Samples {
-	const [low_hz, high_hz, levels_database, slope, peak] = row
+	const [low_hz, high_hz, levels_database, slope] = row
 	const ms = (levels_database.length - 1) * track.step_ms
 	const even = band_noise({ low_hz, high_hz }, slope, ms, seed)
-	const held = peak === undefined ? even : at_unit(run_board_sound_filter.peaked(even, peak))
-	const timed = peaked_until(held, low_hz, track.peak_until)
+	const timed = peaked_until(even, low_hz, track.peak_until)
 
 	return run_board_sound_flux_body.shaped(timed, knots_of(levels_database, track.step_ms))
 }

@@ -204,6 +204,17 @@ describe('run_board_sound_resident.play', () => {
 	})
 })
 
+describe('run_board_sound_resident.SCRIPT — the player’s own end of a sound', () => {
+	it('fades a stopped sound out over 10 ms and lets go of every player it is done with', () => {
+		const { SCRIPT } = run_board_sound_resident
+
+		expect(SCRIPT).toContain('const FADE = 0.01;')
+		expect(SCRIPT).toContain('setVolumeFadeDuration(0, FADE)')
+		expect(SCRIPT).toContain('if (is_done) { each.player.stop; delete players[id]; }')
+		expect(SCRIPT.indexOf('sweep(players);')).toBeLessThan(SCRIPT.indexOf('if (verb !== "play")'))
+	})
+})
+
 describe('run_board_sound_resident.play — loops and unreadable files', () => {
 	it('sets no timer for a loop, which plays until killed', async () => {
 		const { resident, timers, written } = harness()

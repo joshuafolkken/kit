@@ -35,6 +35,8 @@ const ROAR: BandTrack = {
 	seed: 6557,
 	// The clip's own cut-off.
 	top_hz: 12_000,
+	// The lowest band's power gathers to 140 Hz throughout (scratch `low.mjs`).
+	peak_until: { low_hz: 20, hz: 140, q: 1 },
 	bands: [
 		[
 			20,
@@ -49,7 +51,6 @@ const ROAR: BandTrack = {
 				-78, -90, -90,
 			],
 			[-14, -3, 4],
-			{ hz: 140, q: 1 },
 		],
 		[
 			150,
@@ -210,6 +211,7 @@ const run_board_sound_flux_re_entry = {
 	CRACK_MS,
 	DIP_MS,
 	END_MS,
+	RUMBLE_THUMPS_MS,
 	re_entry,
 }
 
