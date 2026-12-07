@@ -174,7 +174,8 @@ describe('run_board_sound_resident.play', () => {
 		expect(written()).toEqual([`play 0 0 ${WAV}`, `play 1 1 ${WAV}`])
 	})
 
-	it('ends a one-shot once it has played through, telling its listeners once', async () => {
+	// The player started it late by its own start-up delay: a stop at its length would clip its tail.
+	it('ends a one-shot once it has played through, telling its listeners once, sending no stop', async () => {
 		const { resident, timers, written } = harness()
 		const exit = vi.fn()
 		const playing = run_board_sound_resident.play(resident, WAV, false)
@@ -182,6 +183,19 @@ describe('run_board_sound_resident.play', () => {
 		playing?.on('exit', exit)
 		expect(timers.map(({ ms }) => ms)).toEqual([LENGTH_MS])
 		timers[0]?.fire()
+		playing?.kill()
+		await settled()
+
+		expect(exit).toHaveBeenCalledOnce()
+		expect(written()).toEqual([`play 0 0 ${WAV}`])
+	})
+
+	it('stops a one-shot killed before its end', async () => {
+		const { resident, written } = harness()
+		const exit = vi.fn()
+		const playing = run_board_sound_resident.play(resident, WAV, false)
+
+		playing?.on('exit', exit)
 		playing?.kill()
 		await settled()
 
