@@ -150,6 +150,9 @@ interface DrivePorts extends YieldCapPorts, ReadmitPorts, LaunchHoldPorts {
 	// A watch with nothing in flight — the one idle notification (`backlog-drive-idle.ts`), deduplicated
 	// per episode by the port itself.
 	idle: (state: DriveState) => Promise<void>
+	// Every watch pass — the park sweep (`backlog-drive-park-sweep.ts`): idle, it decides the parks a
+	// recommendation settles; always, it announces the ones left to a person once each.
+	parks: (state: DriveState) => Promise<void>
 	// A watch with a child still running — the shortfall notice (`backlog-drive-idle.ts`): no issue is
 	// ready to start while a lane may be free, deduplicated per episode by the port itself.
 	shortfall: (state: DriveState) => Promise<void>

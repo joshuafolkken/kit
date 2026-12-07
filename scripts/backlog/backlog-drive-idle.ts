@@ -66,16 +66,23 @@ async function notice_running(
 	if (NOTHING_READY_ANSWERS.has(read.answer)) await ports.shortfall(state)
 }
 
+async function notice_watch(
+	state: DriveState,
+	read: OfferRead,
+	ports: Pick<DrivePorts, 'idle' | 'shortfall'>,
+): Promise<void> {
+	await (state.in_flight.length === 0 ? ports.idle(state) : notice_running(state, read, ports))
+}
+
 async function noticed(
 	result: PassResult,
 	read: OfferRead,
-	ports: Pick<DrivePorts, 'idle' | 'shortfall'>,
+	ports: Pick<DrivePorts, 'idle' | 'parks' | 'shortfall'>,
 ): Promise<PassResult> {
-	if (!is_watch(read)) return result
-
-	await (result.state.in_flight.length === 0
-		? ports.idle(result.state)
-		: notice_running(result.state, read, ports))
+	// Only a watch keeps the drive running: a `stop` pass ends it, so a park decided there would be
+	// requeued with no loop left to launch it.
+	if (read.verdict === WATCH_VERDICT) await ports.parks(result.state)
+	if (is_watch(read)) await notice_watch(result.state, read, ports)
 
 	return result
 }

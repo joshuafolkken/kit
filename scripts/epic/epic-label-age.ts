@@ -27,6 +27,8 @@ const timeline_schema = z.array(
 		event: z.string().nullish(),
 		created_at: z.string().nullish(),
 		label: label_schema.nullish(),
+		// A `commented` event's text: `lane:stats` reads a park's cause and who decided it from it.
+		body: z.string().nullish(),
 	}),
 )
 

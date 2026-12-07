@@ -37,6 +37,13 @@ describe('run_park_body folding options', () => {
 		expect(run_park_body.permission_of(body, 1)).toBe(FOLD)
 	})
 
+	// joshuafolkken/kit#9485: the requeued child makes a behavior-neutral change, so adopting it needs no --done.
+	it('reads a behavior-neutral option as needing no --done', () => {
+		const body = park_of('親（behavior-neutral scripts/a.test.ts）')
+
+		expect(run_park_body.done_needed(body, 1)).toBe(false)
+	})
+
 	it('reads no fold target from an option that is no fold', () => {
 		const body = park_of('親（issue:close）')
 

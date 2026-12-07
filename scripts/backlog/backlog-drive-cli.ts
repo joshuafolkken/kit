@@ -27,7 +27,6 @@ import { backlog_drive_carried } from './backlog-drive-carried'
 import { backlog_drive_collect } from './backlog-drive-collect'
 import { backlog_drive_finish } from './backlog-drive-finish'
 import { backlog_drive_hold, type HoldRecorder } from './backlog-drive-hold'
-import { backlog_drive_idle } from './backlog-drive-idle'
 import { backlog_drive_launch } from './backlog-drive-launch'
 import { backlog_drive_listing } from './backlog-drive-listing'
 import { backlog_drive_memory } from './backlog-drive-memory'
@@ -35,10 +34,10 @@ import { backlog_drive_named } from './backlog-drive-named'
 import { backlog_drive_named_offer } from './backlog-drive-named-offer'
 import { backlog_drive_offer_argv } from './backlog-drive-offer-argv'
 import { backlog_drive_owner } from './backlog-drive-owner'
-import { backlog_drive_paused } from './backlog-drive-paused'
 import { backlog_drive_rate } from './backlog-drive-rate'
 import { backlog_drive_rate_limit } from './backlog-drive-rate-limit'
 import { backlog_drive_record } from './backlog-drive-record'
+import { backlog_drive_reporters } from './backlog-drive-reporters'
 import { backlog_drive_restore, type LeftOut } from './backlog-drive-restore'
 import { backlog_drive_retrospective } from './backlog-drive-retrospective'
 import { backlog_drive_retrospective_unit } from './backlog-drive-retrospective-unit'
@@ -174,16 +173,6 @@ function judgement_reader(): () => Promise<number> {
 	}
 }
 
-// The reports an offered pass leaves: why it started nothing, the idle notice and the paused notice.
-function reporters(holds: HoldRecorder): Pick<LoopPorts, 'hold' | 'idle' | 'shortfall' | 'paused'> {
-	return {
-		hold: holds.hold,
-		idle: backlog_drive_idle.notify,
-		shortfall: backlog_drive_idle.shortfall,
-		paused: backlog_drive_paused.notify,
-	}
-}
-
 // What a launch is weighed against: the free lanes, a kept lane, and the memory for one more — and
 // whether a free lane has a new `auto-ok` issue to ask about.
 function room_ports(): Pick<
@@ -245,7 +234,7 @@ function ports_of(
 		...room_ports(),
 		...backlog_drive_sync_held.production_ports(),
 		judgement_owed: judgement_reader(),
-		...reporters(holds),
+		...backlog_drive_reporters.reporters(holds),
 		now: () => new Date(),
 		sleep,
 		...backlog_drive_record.record_ports(tick.read),

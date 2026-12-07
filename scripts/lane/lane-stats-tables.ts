@@ -21,6 +21,7 @@ import { lane_implement_tool_split } from './lane-implement-tool-split'
 import type { lane_ledger } from './lane-ledger'
 import { lane_lint_related_stats } from './lane-lint-related-stats'
 import { lane_model_stats } from './lane-model-stats'
+import { lane_park_wait_stats } from './lane-park-wait-stats'
 import { lane_paused_spans } from './lane-paused-spans'
 import { lane_prefix_stats, type SessionPrefix } from './lane-prefix-stats'
 import { lane_process_stats } from './lane-process-stats'
@@ -82,6 +83,7 @@ function stop_tables(
 	return [
 		lane_stop_stats.table(entries, window, events),
 		lane_human_wait_stats.table(human_waits, window),
+		lane_park_wait_stats.table(human_waits, window),
 		lane_stop_check_stats.check_table(entries, window, events),
 		lane_stop_check_stats.longest_table(entries, window, events),
 		lane_chain_stop_stats.table(entries, window),

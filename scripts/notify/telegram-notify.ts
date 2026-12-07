@@ -43,6 +43,7 @@ type TelegramTaskType =
 	| 'stranded'
 	| 'progress'
 	| 'decision'
+	| 'parked'
 
 interface TelegramSendInput {
 	task_type: TelegramTaskType
@@ -81,6 +82,7 @@ const TASK_DEFINITIONS: Record<TelegramTaskType, TaskDefinition> = {
 	stranded: { icon: '🚨', label: 'Run stranded — nobody is driving it' },
 	progress: { icon: '📊', label: 'Progress' },
 	decision: { icon: '🤖', label: 'Decided by the run — override with a later decision comment' },
+	parked: { icon: '🙋', label: 'Parked issues waiting on a person' },
 }
 
 const NOTIFY_SWITCH_KEY = 'JOSH_NOTIFY'
@@ -501,9 +503,12 @@ async function decided(input: HeadlineInput): Promise<boolean> {
 	return await headline('decision', input)
 }
 
+// `headline` is shared for a type with no wrapper of its own: 🙋 `parked`, the parks the idle sweep could
+// not decide (`backlog-drive-park-sweep.ts`, joshuafolkken/kit#9485).
 const telegram_notify = {
 	confirm,
 	decided,
+	headline,
 	idle,
 	progress,
 	send,
