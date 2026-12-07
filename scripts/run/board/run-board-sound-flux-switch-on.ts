@@ -14,7 +14,9 @@ const { body_of, tones_of } = run_board_sound_flux_body
 const { rest } = run_board_sound_voice
 
 // The crackle under the lines: a hit, a dip, a second swell, sinking to its end; from the swell on,
-// the lines carry part of the clip's loudness.
+// the lines carry part of the clip's loudness. The dip's end and the swell as both clips have them
+// (ljlqltAzzKE 7.90-8.10 s, ejleQd-l8Qg 7.83-8.03 s): the crackle climbing out of the dip from its
+// middle on, about as loud as the lines there, and the swell nearly as loud as the hit.
 const SWITCH_ON_PART: BodyPart = {
 	spectrum: [
 		[500, 1500, 0],
@@ -25,10 +27,10 @@ const SWITCH_ON_PART: BodyPart = {
 		[50, 0.1],
 		[70, 0.73],
 		[90, 0.92],
-		[130, 0.36],
+		[130, 0.3],
 		[150, 0.23],
-		[210, 0.18],
-		[290, 0.58],
+		[200, 0.25],
+		[280, 0.62],
 		[370, 0.43],
 		[470, 0.37],
 		[750, 0.24],
