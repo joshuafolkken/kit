@@ -110,6 +110,9 @@ The user's rules (2026-11-27, 11-28, 11-29); the study, finish and land stages
 - Setting levels → the typing loop at the typing reference; a sound the user named with a measured
   margin over its neighbours; a by-ear raise above the measured value as one named constant, listed
   as such (the user's rule, 2026-12-07).
+- A layer under another sound whose scene ratio would break PROGRESS < ROW < NOTICE, or make the
+  layer the event's loudest → set it by ear with the user, as one named constant whose comment keeps
+  the measured ratio as the record (the user's rule, 2026-12-07).
 
 ## How kit plays them
 
@@ -126,6 +129,10 @@ The user's rules (2026-11-27, 11-28, 11-29); the study, finish and land stages
 - The typing loop clicks at the pace of the place typing (its channel's `letter_ms`; an opening at its
   own): `run-board-theme-sound.ts` → `voice_of`. A module's own paces are prepared ahead with its
   first showing (`run-board-sound-prepare*.ts`, `run-board-theme-opening-ms.ts`).
+- Never cut a sound mid-wave: a typing press sounds through its release, a sound that plays to its
+  end is sent no stop, a stop mid-play fades briefly (`run-board-sound-resident.ts`,
+  `run-board-web-audio.ts`, `run-board-sound-keypad.ts`). A click at a sound's end → check these
+  before the waveform (the user's rule, 2026-12-07).
 - `notice.build`: a NOTICE's rise apart from its held bed.
 - `Bed.own`: a theme-computed bed in place of `drone` / `pulse`; ENDING does not sink it.
 - No theme plays the board's cues (`run-board-sound-cues.ts`); a shown theme mutes them.

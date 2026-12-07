@@ -16,6 +16,8 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - Sound: search `<work> sound effects` first — effect-only uploads surface that way (the user's rule,
   2026-12-06).
 - A fan-made re-design of the work's sounds or UI is not the original: skip it.
+- The user's link carries one time and their words another → measure both stretches, use the one
+  that holds the sound, and report the mismatch (the user's rule, 2026-12-07).
 - `yt-dlp`: an SDR stream (HDR gives wrong colors); 480p to survey; 720p or more only for a section
   studied closely; audio separately.
 - Keep videos, frames and clips under `.josh/tmp/scratch/<work>-video/`, never in the repository.
@@ -93,10 +95,19 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - The ear hears a tone over its noise far more than raw power says → follow glides when splitting,
   weigh by loudness, keep the noise a low texture; never add noise to meet a band average (the
   user's rule, 2026-12-07).
+- A background sound of the scene (a buzz, a sizzle, a crackle, a hum) is a designed effect, not
+  noise → measure it as one: its periodic and pitched content first (a mains or arc rate, tones,
+  glides), its phrase (the length before it repeats, its events), its swings of level and colour
+  along the phrase; the noise residual only at the measured ratio. Never a steady noise bed plus
+  evenly spaced grains — it reads as noise repeated on a short cycle: keep the source's bursts, gaps,
+  slow swells and long cycle (the user's rule, 2026-12-07).
 - A gated or fluttering tone → measure by band RMS, not by its peak bin (the user's rule, 2026-12-06).
 - The user reports a sound by ear as missing or as noise → drop the earlier analysis labels and
   measure the stretch again from a wider window; an event classified as speech or noise may be the
   effect; cross-check a clean (dialogue-free) copy and take its balance (the user's rule, 2026-12-07).
+- The user hears repeated grains or clicks in a tail the source does not have → suspect broadband
+  leakage of low thumps or bursts: compare the onset rise per octave at each event on the clip and
+  the render; hold each event to the bands where the clip rises (the user's rule, 2026-12-07).
 - A scene's sequence longer than the board's event → lengthen the event's own times; never keep only
   the sequence's tail without saying so (the user's rule, 2026-12-07).
 - Write the values as the theme's computed sounds ([sound](theme-sound.md)).
