@@ -28,11 +28,13 @@ interface Recorded {
 	ports: SweepPorts
 	resolved: Array<string>
 	sent: Array<string>
+	requeued: Array<string>
 }
 
 function recorded(pool: Array<OpenIssueData>, overrides: Partial<SweepPorts> = {}): Recorded {
 	const resolved: Array<string> = []
 	const sent: Array<string> = []
+	const requeued: Array<string> = []
 	const ports: SweepPorts = {
 		read_issues: async () => pool,
 		resolve: async (key) => {
@@ -46,12 +48,48 @@ function recorded(pool: Array<OpenIssueData>, overrides: Partial<SweepPorts> = {
 
 			return true
 		},
+		requeue: async (key) => {
+			requeued.push(key)
+		},
 		notified: new Set(),
+		tried: new Set(),
 		...overrides,
 	}
 
-	return { ports, resolved, sent }
+	return { ports, resolved, sent, requeued }
 }
+
+describe('backlog_drive_park_sweep.sweep — one try per park', () => {
+	it('requeues a decided park, the way --adopt does', async () => {
+		const { ports, requeued } = recorded([parked(DECIDED), parked(WAITING)])
+
+		await backlog_drive_park_sweep.sweep(state(), ports)
+
+		expect(requeued).toStrictEqual([String(DECIDED)])
+	})
+
+	it('does not retry a park it failed to decide while it stays parked', async () => {
+		const { ports, resolved } = recorded([parked(WAITING)])
+
+		await backlog_drive_park_sweep.sweep(state(), ports)
+		await backlog_drive_park_sweep.sweep(state(), ports)
+
+		expect(resolved).toStrictEqual([String(WAITING)])
+	})
+
+	it('tries a park again once it left and was parked anew', async () => {
+		const pool = [parked(WAITING)]
+		const { ports, resolved } = recorded(pool)
+
+		await backlog_drive_park_sweep.sweep(state(), ports)
+		pool.length = 0
+		await backlog_drive_park_sweep.sweep(state(), ports)
+		pool.push(parked(WAITING))
+		await backlog_drive_park_sweep.sweep(state(), ports)
+
+		expect(resolved).toStrictEqual([String(WAITING), String(WAITING)])
+	})
+})
 
 describe('backlog_drive_park_sweep.sweep while idle (ac-0cf88d5c)', () => {
 	it('tries each parked issue not busy, and announces only those still waiting', async () => {

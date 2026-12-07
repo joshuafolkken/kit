@@ -22,6 +22,7 @@ const FIRST_HEADER_CELLS = [
 	'stage turns',
 	'stop',
 	'human wait',
+	'park wait',
 	'failed check',
 	'longest stop',
 	'stopped at',

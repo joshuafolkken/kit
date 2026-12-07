@@ -1,6 +1,7 @@
 import type { OpenIssueData } from '#scripts/git/git-schemas'
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { has_any_label, NEEDS_DECISION_LABEL } from '#scripts/issue/issue-labels'
+import { josh_command } from '#scripts/josh/josh-run'
 import { telegram_notify } from '#scripts/notify/telegram-notify'
 import type { DriveState } from './backlog-drive'
 import { backlog_drive_after_merge } from './backlog-drive-after-merge'
@@ -21,8 +22,14 @@ interface SweepPorts {
 	// Whether a background `josh latest` already decides the issue (`backlog_drive_after_merge.is_busy`).
 	is_busy: (issue: string) => boolean
 	send: (body: string) => Promise<boolean>
+	// Requeues a decided park's child (`run:add --retry`, as `backlog:triage --adopt` does): a named run
+	// already booked the parked issue done.
+	requeue: (issue: string) => Promise<unknown>
 	// The parks already announced; an issue leaves once it is no longer parked.
 	notified: Set<string>
+	// The parks already offered to `resolve`: a parent act that failed (a `josh latest`, a blocked-by
+	// write) stays a person's and is not retried while the issue stays parked.
+	tried: Set<string>
 }
 
 function key_of(issue: OpenIssueData): string {
@@ -32,9 +39,25 @@ function key_of(issue: OpenIssueData): string {
 async function parked_issues(ports: SweepPorts): Promise<Array<OpenIssueData>> {
 	const issues = (await ports.read_issues()) ?? []
 
-	return issues.filter(
-		(issue) => has_any_label(issue.labels, PARKED) && !ports.is_busy(key_of(issue)),
-	)
+	return issues.filter((issue) => has_any_label(issue.labels, PARKED))
+}
+
+// Drops from `seen` every issue no longer in `present`.
+function forget_gone(seen: Set<string>, present: ReadonlyArray<OpenIssueData>): void {
+	const keys = new Set(present.map((issue) => key_of(issue)))
+
+	for (const key of seen) if (!keys.has(key)) seen.delete(key)
+}
+
+async function is_decided(issue: OpenIssueData, ports: SweepPorts): Promise<boolean> {
+	const key = key_of(issue)
+
+	if (ports.tried.has(key)) return false
+	ports.tried.add(key)
+	if (!(await ports.resolve(key))) return false
+	await ports.requeue(key)
+
+	return true
 }
 
 // One at a time: each decision runs `issue:comment` and `run:park --clear` on the shared checkout.
@@ -46,7 +69,7 @@ async function undecided(
 
 	for (const issue of parked) {
 		// eslint-disable-next-line no-await-in-loop -- decisions share one checkout, so they run in turn
-		if (!(await ports.resolve(key_of(issue)))) left.push(issue)
+		if (!(await is_decided(issue, ports))) left.push(issue)
 	}
 
 	return left
@@ -56,9 +79,7 @@ function unannounced(
 	waiting: ReadonlyArray<OpenIssueData>,
 	notified: Set<string>,
 ): Array<OpenIssueData> {
-	const keys = new Set(waiting.map((issue) => key_of(issue)))
-
-	for (const key of notified) if (!keys.has(key)) notified.delete(key)
+	forget_gone(notified, waiting)
 
 	return waiting.filter((issue) => !notified.has(key_of(issue)))
 }
@@ -77,7 +98,10 @@ async function announce(waiting: ReadonlyArray<OpenIssueData>, ports: SweepPorts
 }
 
 async function sweep_with(state: DriveState, ports: SweepPorts): Promise<void> {
-	const parked = await parked_issues(ports)
+	const labelled = await parked_issues(ports)
+
+	forget_gone(ports.tried, labelled)
+	const parked = labelled.filter((issue) => !ports.is_busy(key_of(issue)))
 	const waiting = state.in_flight.length === 0 ? await undecided(parked, ports) : parked
 
 	await announce(waiting, ports)
@@ -87,13 +111,21 @@ async function send_parked(body: string): Promise<boolean> {
 	return await telegram_notify.headline('parked', { body, recovery: RECOVERY })
 }
 
+async function requeue(issue: string): Promise<unknown> {
+	return await josh_command.josh_run(['run:add', issue, '--retry'], {
+		should_forward_stderr: true,
+	})
+}
+
 const DEFAULT_PORTS: SweepPorts = {
 	read_issues: backlog_drive_idle.read_pool,
 	resolve: async (issue) =>
 		await backlog_drive_after_merge.resolve(issue, undefined, 'recommended'),
 	is_busy: backlog_drive_after_merge.is_busy,
 	send: send_parked,
+	requeue,
 	notified: new Set(),
+	tried: new Set(),
 }
 
 // The production `parks` port.

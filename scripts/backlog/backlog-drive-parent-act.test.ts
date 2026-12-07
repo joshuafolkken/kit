@@ -52,6 +52,9 @@ describe('backlog_drive_parent_act.pick', () => {
 	it.each([
 		['a code path among them', '親（behavior-neutral scripts/a.test.ts scripts/a.ts）'],
 		['no path', '親（behavior-neutral）'],
+		['a skill document', '親（behavior-neutral .claude/skills/x/SKILL.md）'],
+		['a prompt document', '親（behavior-neutral prompts/review.md）'],
+		['the agent instructions', '親（behavior-neutral CLAUDE.md）'],
 	])('leaves a behavior-neutral change with %s to a person (ac-7d2c0ee3)', (_name, permission) => {
 		expect(backlog_drive_parent_act.pick(park('A', permission))).toBeUndefined()
 	})

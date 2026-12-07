@@ -20,10 +20,12 @@ const BLOCKED_BY = /backlog:triage --apply #?\d+ --blocked-by #?(\d+)/u
 // a person, so a note naming no path is never taken.
 const NEUTRAL = new RegExp(`${run_park_permission.NEUTRAL_COMMAND}([^）)]*)`, 'u')
 const NEUTRAL_PATH = /(?:\.(?:test|spec)\.[cm]?[jt]sx?|\.d\.[cm]?ts|\.md)$/u
+// A document an agent follows steers its behavior, so it is no behavior-neutral path.
+const AGENT_INSTRUCTION = /(?:^|\/)(?:\.claude\/|prompts\/|(?:CLAUDE|AGENTS)\.md$)/u
 const PATH_SEPARATOR = /[\s,、]+/u
 
 function is_neutral_path(path: string): boolean {
-	return NEUTRAL_PATH.test(path)
+	return NEUTRAL_PATH.test(path) && !AGENT_INSTRUCTION.test(path)
 }
 
 function listed_paths(permission: string): ReadonlyArray<string> {
