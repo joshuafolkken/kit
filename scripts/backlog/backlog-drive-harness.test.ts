@@ -119,6 +119,7 @@ function ports(world_state: World): LoopPorts {
 		sync_held: async () => false,
 		hold: async () => undefined,
 		idle: async () => undefined,
+		parks: async () => undefined,
 		shortfall: async () => undefined,
 		paused: async () => undefined,
 		retrospective: async () => true,

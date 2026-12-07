@@ -12,6 +12,7 @@ import { cli_flags } from '#scripts/lib/cli-flags'
 import { error_text } from '#scripts/lib/error-message'
 import { run_park } from '#scripts/run/park/run-park'
 import { backlog_triage_adopt } from './backlog-triage-adopt'
+import { backlog_triage_adopt_all } from './backlog-triage-adopt-all'
 import { backlog_triage_decision } from './backlog-triage-decision'
 import { backlog_triage_filing } from './backlog-triage-filing'
 import { backlog_triage_pass } from './backlog-triage-pass'
@@ -25,7 +26,8 @@ import { backlog_triage_unblock } from './backlog-triage-unblock'
 // `auto-ok:judge --apply`'s (`issue_run_verdict`); the clear is `run:park --clear`'s; the relation is
 // `run:pause`'s (`epic_blocked_by`), so an epic tracking `#N` declares it too, and its removal drops
 // that declaration (`backlog_triage_unblock`). `--adopt <k>` takes a park's option instead
-// (`backlog_triage_adopt`, joshuafolkken/kit#6670).
+// (`backlog_triage_adopt`, joshuafolkken/kit#6670); `--adopt-all <N>:<k>,…` takes several in one reply
+// (`backlog_triage_adopt_all`, joshuafolkken/kit#9485).
 //
 // **The park comes off only on `--clear`**: an issue left for a person's judgement keeps
 // `needs-decision`, so labelling it never lets `backlog:next` offer an unanswered question.
@@ -39,7 +41,7 @@ const ARGV_OFFSET = 2
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 const USAGE =
-	'Usage: josh backlog:triage --pass [--exclude <N>] | --decide --defect yes|no|unknown --verification yes|no|unknown --every-run yes|no|unknown | --apply <N> [--lane | --solo --defect yes --verification yes --every-run yes] [--blocked-by <M> | --unblock <M>] --reason <text> [--clear] | --apply <N> --adopt <k> --reason <text> [--done <text>]'
+	'Usage: josh backlog:triage --pass [--exclude <N>] | --decide --defect yes|no|unknown --verification yes|no|unknown --every-run yes|no|unknown | --apply <N> [--lane | --solo --defect yes --verification yes --every-run yes] [--blocked-by <M> | --unblock <M>] --reason <text> [--clear] | --apply <N> --adopt <k> --reason <text> [--done <text>] | --adopt-all <N>:<k>[,<N>:<k>…] --reason <text>'
 
 const OPTIONS = {
 	apply: { type: 'string' },
@@ -302,6 +304,10 @@ async function run(
 ): Promise<number> {
 	if (argv[0] === '--pass') return await backlog_triage_pass.run(argv.slice(1))
 	if (argv[0] === '--decide') return backlog_triage_decision.run(argv.slice(1))
+
+	if (argv.includes(backlog_triage_adopt_all.FLAG)) {
+		return await backlog_triage_adopt_all.run(argv, directory)
+	}
 
 	return await apply(argv, directory)
 }

@@ -61,11 +61,15 @@ const NO_RECORD: Pick<
 }
 
 // The run's notices: none observed.
-const NO_NOTICE: Pick<DrivePorts, 'park' | 'stall' | 'hold' | 'idle' | 'shortfall' | 'paused'> = {
+const NO_NOTICE: Pick<
+	DrivePorts,
+	'park' | 'stall' | 'hold' | 'idle' | 'parks' | 'shortfall' | 'paused'
+> = {
 	park: async () => undefined,
 	stall: async () => undefined,
 	hold: async () => undefined,
 	idle: async () => undefined,
+	parks: async () => undefined,
 	shortfall: async () => undefined,
 	paused: async () => undefined,
 }
