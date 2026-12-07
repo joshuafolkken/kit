@@ -1,5 +1,5 @@
 import { run_board_option, type OptionSpec } from './run-board-option'
-import type { Theme } from './run-board-theme-defs'
+import type { Theme } from './theme/run-board-theme-defs'
 
 // joshuafolkken/kit#8505: how the board draws its icons — `emoji` as they are, `letters` as the
 // two-letter capitals of the glyph table, `shapes` as its ASCII shapes (`>>` running, `||` paused).

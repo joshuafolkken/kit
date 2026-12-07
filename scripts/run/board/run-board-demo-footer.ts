@@ -7,9 +7,9 @@ import { run_board_fit, type TerminalSize } from './run-board-fit'
 import { run_board_frame_pace } from './run-board-frame-pace'
 import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
-import type { DemoKey } from './run-board-theme-host-sample'
-import type { ThemeTimeline } from './run-board-theme-host-types'
-import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board-theme-run'
+import type { DemoKey } from './theme/host/run-board-theme-host-sample'
+import type { ThemeTimeline } from './theme/host/run-board-theme-host-types'
+import { run_board_theme_run, type ThemeRun, type ThemeValue } from './theme/run-board-theme-run'
 
 // The footer a live board ends on in demo mode, in place of the legend and the footer under it: a
 // selector of the works and what plays on them, with the live board's keys. Under a blank row, one row names the work picked and

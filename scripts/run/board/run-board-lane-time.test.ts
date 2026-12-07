@@ -1,9 +1,9 @@
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import { describe, expect, it } from 'vitest'
+import { run_board_render_time } from './render/run-board-render-time'
 import { run_board_labels } from './run-board-labels'
 import { run_board_lane_state, type BoardLanes } from './run-board-lane-state'
 import type { BoardRow } from './run-board-layout'
-import { run_board_render_time } from './run-board-render-time'
 import {
 	run_board_status,
 	type ItemState,

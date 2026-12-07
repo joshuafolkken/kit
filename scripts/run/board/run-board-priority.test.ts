@@ -1,6 +1,8 @@
 import { stripVTControlCharacters } from 'node:util'
 import type { EpicChild } from '#scripts/epic/epic-graph'
 import { describe, expect, it } from 'vitest'
+import { run_board_render } from './render/run-board-render'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_kind, type BoardPriority } from './run-board-kind'
 import {
 	run_board_layout,
@@ -9,10 +11,8 @@ import {
 	type BoardRow,
 } from './run-board-layout'
 import { run_board_priority } from './run-board-priority'
-import { run_board_render } from './run-board-render'
-import { run_board_render_fixture } from './run-board-render-fixture'
 import type { ItemStatus } from './run-board-status'
-import { run_board_theme } from './run-board-theme'
+import { run_board_theme } from './theme/run-board-theme'
 
 // joshuafolkken/kit#4383: a row draws its priority between its number and its kind — 🚨 critical,
 // 🔺 high, two blanks otherwise — so every title starts in one column, and the queued and waiting

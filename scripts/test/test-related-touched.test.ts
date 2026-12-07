@@ -180,7 +180,7 @@ describe('test_related_touched.read_scope', () => {
 })
 
 const BOARD = path.join('scripts', 'run', 'board')
-const GLYPHS_TEST = path.join(BOARD, 'run-board-theme-glyphs.test.ts')
+const GLYPHS_TEST = path.join(BOARD, 'theme', 'run-board-theme-glyphs.test.ts')
 const WALK_TEST = path.join('scripts', 'walk.test.ts')
 const NAME_TEST = path.join('scripts', 'name.test.ts')
 const ADDED = path.join(BOARD, 'run-board-sweep.ts')

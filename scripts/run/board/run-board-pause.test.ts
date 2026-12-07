@@ -7,7 +7,7 @@ import { run_event_retry } from '#scripts/run/event/run-event-retry'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { RowReason } from './run-board-layout'
 import { run_board_pause } from './run-board-pause'
-import run_board_pause_fixture from './run-board-pause-fixture.json' with { type: 'json' }
+import { run_board_pause_fixture } from './run-board-pause-fixture'
 
 const AT = '2026-11-12T09:00:00Z'
 const BODY = '### 選択肢\n1. Wait\n   - 層: C\n   - 必要な権限: 人\n\n### 推奨\n1 safer\n'

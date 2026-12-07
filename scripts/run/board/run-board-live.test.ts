@@ -6,10 +6,10 @@ import { run_board_labels } from './run-board-labels'
 import { run_board_live } from './run-board-live'
 import { run_board_paint } from './run-board-paint'
 import { run_board_screen } from './run-board-screen'
-import { run_board_sound_quiet } from './run-board-sound-quiet-fixture'
-import type { TypingSound } from './run-board-sound-typing'
-import { run_board_sound_wav } from './run-board-sound-wav'
-import type { Theme } from './run-board-theme'
+import { run_board_sound_quiet } from './sound/run-board-sound-quiet-fixture'
+import type { TypingSound } from './sound/run-board-sound-typing'
+import { run_board_sound_wav } from './sound/run-board-sound-wav'
+import type { Theme } from './theme/run-board-theme'
 
 // joshuafolkken/kit#8145: the live loop enters the alternate screen, hands its leave to the exit
 // handler, and leaves the screen once when the redraw stops — however many paths reach the leave.

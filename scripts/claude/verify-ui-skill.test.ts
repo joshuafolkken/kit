@@ -1,6 +1,6 @@
 import { AI_DOCS, read_repo_file } from '#scripts/document/ai-document-fixture'
 import { run_board_frame_preview } from '#scripts/run/board/run-board-frame-preview'
-import { run_board_sound_transition } from '#scripts/run/board/run-board-sound-transition'
+import { run_board_sound_transition } from '#scripts/run/board/sound/run-board-sound-transition'
 import { ui_shot } from '#scripts/ui/ui-shot'
 import { describe, expect, it } from 'vitest'
 import { read_skill_file } from './skill-fixture'

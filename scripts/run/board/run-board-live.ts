@@ -13,13 +13,13 @@ import { run_board_repaint } from './run-board-repaint'
 import { run_board_screen, type Joint, type Screen } from './run-board-screen'
 import { run_board_spin } from './run-board-spin'
 import { run_board_state, type BoardPorts, type BoardState, type Tick } from './run-board-state'
-import { run_board_theme, type Theme } from './run-board-theme'
-import { run_board_theme_demo_sound } from './run-board-theme-demo-sound'
-import { run_board_theme_keys } from './run-board-theme-keys'
-import { run_board_theme_registry } from './run-board-theme-registry'
-import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
 import { run_board_type_rows, type Typing } from './run-board-type-rows'
 import { run_board_warning } from './run-board-warning'
+import { run_board_theme, type Theme } from './theme/run-board-theme'
+import { run_board_theme_demo_sound } from './theme/run-board-theme-demo-sound'
+import { run_board_theme_keys } from './theme/run-board-theme-keys'
+import { run_board_theme_registry } from './theme/run-board-theme-registry'
+import { run_board_theme_run, type ThemeRun } from './theme/run-board-theme-run'
 
 // The live `josh run:board` loop: the alternate screen entered and left, and a frame redrawn on every
 // second with its spinners turned between. `run-board-cli.ts` chooses the board and hands a live one

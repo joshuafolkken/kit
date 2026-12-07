@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_cli } from './run-board-cli'
 import { run_board_every } from './run-board-every'
 import { run_board_fixture } from './run-board-fixture'
@@ -7,9 +8,8 @@ import { run_board_gather, type GatherRead } from './run-board-gather'
 import { run_board_gather_record, type RecordSetup } from './run-board-gather-record'
 import type { RoundState, WorkerSeed } from './run-board-gather-thread'
 import type { MachineGauges } from './run-board-machine'
-import { run_board_render_fixture } from './run-board-render-fixture'
 import { run_board_state } from './run-board-state'
-import { run_board_tick } from './run-board-tick'
+import { run_board_tick } from './tick/run-board-tick'
 
 // joshuafolkken/kit#8161: the live board's worker records the frames `--chat` and `--once` answer from,
 // every five seconds, so the board's own thread only draws.

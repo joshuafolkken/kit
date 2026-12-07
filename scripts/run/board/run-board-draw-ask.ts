@@ -4,7 +4,7 @@ import type { HitHolder, HitMap } from './run-board-hit'
 import type { Link } from './run-board-link'
 import { run_board_mouse } from './run-board-mouse'
 import type { BoardState, BoardView, DrawKind } from './run-board-state'
-import { run_board_tick_draw, type DrawPorts } from './run-board-tick-draw'
+import { run_board_tick_draw, type DrawPorts } from './tick/run-board-tick-draw'
 
 // joshuafolkken/kit#9216: what a live terminal board asks its worker to draw a base with
 // (`run-board-tick-thread.ts` → `run-board-tick-worker.ts`), and what the worker answers. A board's draw

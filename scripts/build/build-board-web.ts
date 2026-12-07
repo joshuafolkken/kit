@@ -1,9 +1,9 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { import_closure } from '#scripts/lib/import-closure'
-import { run_board_serve_icons } from '#scripts/run/board/run-board-serve-icons'
-import { run_board_sound_sources } from '#scripts/run/board/run-board-sound-sources'
-import { run_board_web_asset } from '#scripts/run/board/run-board-web-asset'
+import { run_board_serve_icons } from '#scripts/run/board/serve/run-board-serve-icons'
+import { run_board_sound_sources } from '#scripts/run/board/sound/run-board-sound-sources'
+import { run_board_web_asset } from '#scripts/run/board/web/run-board-web-asset'
 import {
 	build,
 	type BuildOptions,
@@ -32,17 +32,20 @@ import { source_recorder, type Placed } from './build-hooks'
 
 const PACKAGE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const BOARD_DIR = path.join(PACKAGE_DIR, 'scripts', 'run', 'board')
-const ENTRY = path.join(BOARD_DIR, 'run-board-web-main.ts')
+const WEB_DIR = path.join(BOARD_DIR, 'web')
+const ENTRY = path.join(WEB_DIR, 'run-board-web-main.ts')
 // The sound preparer's worker, built beside the page's bundle in the same build — the same stand-ins,
 // `process` and sources digest — so its sounds carry the names the page's do.
-const WORKER_ENTRY = path.join(BOARD_DIR, 'run-board-web-sound-worker.ts')
-const PROCESS_STAND_IN = path.join(BOARD_DIR, 'run-board-web-process.ts')
+const WORKER_ENTRY = path.join(WEB_DIR, 'run-board-web-sound-worker.ts')
+const PROCESS_STAND_IN = path.join(WEB_DIR, 'run-board-web-process.ts')
 // joshuafolkken/kit#9398: a stand-in that writes, reads back or names what the browser stores seeds the
 // browser's sound digest (`sources_digest`), so changing how it stores names every stored sound anew;
 // any other says why it cannot change a stored sound's bytes or name.
 type StandIn = { file: string; stores: true } | { file: string; stores: false; because: string }
 
-// What an import of the board's own files resolves to in a browser, by its specifier.
+// What an import of the board's own files resolves to in a browser, by its specifier — a board file's
+// by its name, as its importers sit in different directories (joshuafolkken/kit#9512). The stand-ins
+// are in `web/`.
 const STAND_INS: ReadonlyMap<string, StandIn> = new Map([
 	[
 		'node:util',
@@ -52,9 +55,9 @@ const STAND_INS: ReadonlyMap<string, StandIn> = new Map([
 		'node:tty',
 		{ file: 'run-board-web-node.ts', stores: false, because: 'answers the colour depth only' },
 	],
-	['./run-board-sound-store', { file: 'run-board-web-sound-store.ts', stores: true }],
+	['run-board-sound-store', { file: 'run-board-web-sound-store.ts', stores: true }],
 	[
-		'./run-board-sound-player',
+		'run-board-sound-player',
 		{
 			file: 'run-board-web-sound-player.ts',
 			stores: false,
@@ -66,7 +69,7 @@ const NODE_PREFIX = 'node:'
 // The specifiers a stand-in may answer: Node's own, and the board's sound store and player.
 // esbuild compiles a plugin filter as a Go regexp, which rejects the `u` flag.
 // eslint-disable-next-line require-unicode-regexp
-const BOUNDARY = /^(node:|\.\/run-board-sound-(store|player)$)/
+const BOUNDARY = /^(node:|(?:\.{1,2}|#scripts)\/(?:[\w.-]+\/)*run-board-sound-(store|player)$)/
 // The define the browser's sound store reads the sources' digest by (`run-board-web-sound-store.ts`):
 // the sound cache names a sound by it, and a browser cannot read the sources.
 const SOURCES_DIGEST_DEFINE = 'process.env.JOSH_SOUND_SOURCES'
@@ -79,10 +82,12 @@ type Import = Pick<OnResolveArgs, 'importer' | 'path'>
 // of Node's — the build's failure. Only a board file's import is stood in for: a module outside the
 // board that imports Node is one the view must not reach.
 function resolved(args: Import): Resolved {
-	const stand_in = args.importer.startsWith(BOARD_DIR) ? STAND_INS.get(args.path) : undefined
+	const is_node = args.path.startsWith(NODE_PREFIX)
+	const key = is_node ? args.path : path.posix.basename(args.path)
+	const stand_in = args.importer.startsWith(BOARD_DIR) ? STAND_INS.get(key) : undefined
 
-	if (stand_in !== undefined) return { path: path.join(BOARD_DIR, stand_in.file) }
-	if (!args.path.startsWith(NODE_PREFIX)) return undefined
+	if (stand_in !== undefined) return { path: path.join(WEB_DIR, stand_in.file) }
+	if (!is_node) return undefined
 	const importer = path.relative(PACKAGE_DIR, args.importer)
 
 	return { errors: [{ text: `${args.path} is not in a browser: imported by ${importer}` }] }
@@ -103,7 +108,7 @@ function node_boundary(): Plugin {
 function browser_sources(): Array<string> {
 	const stored = [...STAND_INS.values()]
 		.filter((stand_in) => stand_in.stores)
-		.map((stand_in) => path.join(BOARD_DIR, stand_in.file))
+		.map((stand_in) => path.join(WEB_DIR, stand_in.file))
 	const files = new Set([...run_board_sound_sources.sources(), ...import_closure.closure(stored)])
 
 	return [...files].toSorted((left, right) => left.localeCompare(right))
@@ -179,6 +184,8 @@ async function build_board_web(
 // The boundary the bundle is built behind, for its own suite, and the options it is built with.
 const board_web_boundary = {
 	BOARD_DIR,
+	BOUNDARY,
+	WEB_DIR,
 	STAND_INS,
 	browser_sources,
 	bundle_options,

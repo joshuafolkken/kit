@@ -4,8 +4,8 @@ import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_row_key } from './run-board-row-key'
 import { run_board_spin } from './run-board-spin'
 import { run_board_spot } from './run-board-spot'
-import { run_board_theme_events, type BoardEvent } from './run-board-theme-events'
 import { run_board_type_rows, type Typing } from './run-board-type-rows'
+import { run_board_theme_events, type BoardEvent } from './theme/run-board-theme-events'
 
 // joshuafolkken/kit#9191: the header's notice is keyed by its words, and on a clickable board the words
 // hold a marked issue link. The frame knows the row by that marked key (`run-board-row-sections.ts` →

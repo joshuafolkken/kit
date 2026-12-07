@@ -1,10 +1,10 @@
 import type { Hash } from 'node:crypto'
+import { run_board_render } from '#scripts/run/board/render/run-board-render'
+import { run_board_render_stress_fixture } from '#scripts/run/board/render/run-board-render-stress-fixture'
 import { run_board_cells, type Cells } from '#scripts/run/board/run-board-cells'
 import { run_board_cells_ansi } from '#scripts/run/board/run-board-cells-ansi'
 import type { TerminalSize } from '#scripts/run/board/run-board-fit'
-import { run_board_render } from '#scripts/run/board/run-board-render'
-import { run_board_render_stress_fixture } from '#scripts/run/board/run-board-render-stress-fixture'
-import { run_board_theme, type Theme } from '#scripts/run/board/run-board-theme'
+import { run_board_theme, type Theme } from '#scripts/run/board/theme/run-board-theme'
 import { board_bench_stats, type Stages } from './board-bench-stats'
 
 // `josh board:bench`'s second's redraw on the board's thread (`tick`): the stress board rendered for the

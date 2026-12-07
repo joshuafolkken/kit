@@ -6,14 +6,17 @@ import type { FrameScreen } from './run-board-frame-loop'
 import type { MotionFrame, MotionRun } from './run-board-motion-check-fixture'
 import type { SpinPorts, Turning } from './run-board-spin-turn'
 import type { DrawTimer } from './run-board-state'
-import { run_board_theme_events } from './run-board-theme-events'
-import type { DemoKey } from './run-board-theme-host-sample'
-import { run_board_theme_layout } from './run-board-theme-layout'
-import { run_board_theme_registry } from './run-board-theme-registry'
-import { run_board_theme_roles } from './run-board-theme-roles'
-import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board-theme-run'
-import { run_board_theme_stress_fixture, type StressBoard } from './run-board-theme-stress-fixture'
 import { run_board_type_rows } from './run-board-type-rows'
+import type { DemoKey } from './theme/host/run-board-theme-host-sample'
+import { run_board_theme_events } from './theme/run-board-theme-events'
+import { run_board_theme_layout } from './theme/run-board-theme-layout'
+import { run_board_theme_registry } from './theme/run-board-theme-registry'
+import { run_board_theme_roles } from './theme/run-board-theme-roles'
+import { run_board_theme_run, type ThemeRun, type ThemeValue } from './theme/run-board-theme-run'
+import {
+	run_board_theme_stress_fixture,
+	type StressBoard,
+} from './theme/run-board-theme-stress-fixture'
 
 // joshuafolkken/kit#8936: a theme's scene replayed through the real frame loop on a stress board, each
 // frame as the terminal took it — its writes, when, and how many cells they changed — for the motion

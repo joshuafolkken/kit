@@ -7,7 +7,7 @@ import { run_board_fixture } from './run-board-fixture'
 import type { BoardPlan } from './run-board-layout'
 import { run_board_read } from './run-board-read'
 import { run_board_read_fixture } from './run-board-read-fixture'
-import { run_board_tick } from './run-board-tick'
+import { run_board_tick } from './tick/run-board-tick'
 
 const { CARRY, ENDED_AT, arrange } = run_board_read_fixture
 const WORKING = '3432'

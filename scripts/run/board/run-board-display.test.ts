@@ -5,8 +5,8 @@ import { run_board_fixture } from './run-board-fixture'
 import type { BoardLayout, BoardRow } from './run-board-layout'
 import type { LocalRead } from './run-board-read'
 import type { BoardState } from './run-board-state'
-import { run_board_tick } from './run-board-tick'
-import { run_board_tick_draw } from './run-board-tick-draw'
+import { run_board_tick } from './tick/run-board-tick'
+import { run_board_tick_draw } from './tick/run-board-tick-draw'
 
 const { LOCAL, START, harness, plan_titled, ticks } = run_board_fixture
 const { FRESH_STATE, layout_for } = run_board_tick

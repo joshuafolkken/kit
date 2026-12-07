@@ -1,6 +1,6 @@
 import { run_board_demo_keys } from './run-board-demo-keys'
 import { run_board_frame_pace } from './run-board-frame-pace'
-import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
+import { run_board_theme_run, type ThemeRun } from './theme/run-board-theme-run'
 
 // Demo mode's switches (`run-board-demo-keys.ts`), each played alone — what plays plays on, its sound
 // too — and the board redrawn at once in the new pace: `f` turns the effects' motion between ticks off

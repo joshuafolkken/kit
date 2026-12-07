@@ -5,14 +5,14 @@ import { run_board_cells_diff } from '#scripts/run/board/run-board-cells-diff'
 import type { TerminalSize } from '#scripts/run/board/run-board-fit'
 import { run_board_motion_fixture, type Scene } from '#scripts/run/board/run-board-motion-fixture'
 import { run_board_screen } from '#scripts/run/board/run-board-screen'
-import { run_board_theme, type Theme } from '#scripts/run/board/run-board-theme'
-import { run_board_theme_layer } from '#scripts/run/board/run-board-theme-layer'
-import { run_board_theme_layout } from '#scripts/run/board/run-board-theme-layout'
-import { run_board_theme_roles } from '#scripts/run/board/run-board-theme-roles'
+import { run_board_theme, type Theme } from '#scripts/run/board/theme/run-board-theme'
+import { run_board_theme_layer } from '#scripts/run/board/theme/run-board-theme-layer'
+import { run_board_theme_layout } from '#scripts/run/board/theme/run-board-theme-layout'
+import { run_board_theme_roles } from '#scripts/run/board/theme/run-board-theme-roles'
 import {
 	run_board_theme_stress_fixture,
 	type StressBoard,
-} from '#scripts/run/board/run-board-theme-stress-fixture'
+} from '#scripts/run/board/theme/run-board-theme-stress-fixture'
 import { board_bench_stats, type Stages } from './board-bench-stats'
 
 // `josh board:bench`'s theme frames on one stress board: a theme's switch frame — its look's restyle and

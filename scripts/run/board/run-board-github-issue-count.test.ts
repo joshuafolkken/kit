@@ -5,7 +5,7 @@ import type { IssueCount } from './run-board-issue-count'
 import type { BoardPlan } from './run-board-layout'
 import type { Snapshot } from './run-board-snapshot'
 import { run_board_state, type Pace } from './run-board-state'
-import { run_board_tick } from './run-board-tick'
+import { run_board_tick } from './tick/run-board-tick'
 
 // joshuafolkken/kit#7088: the repository's issue count is read on the board's GitHub reads, once the
 // plan names the repository and as often as the plan — never on a redraw — and kept in the snapshot.

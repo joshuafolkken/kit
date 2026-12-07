@@ -19,7 +19,7 @@ const DRAWING_BODY = [
 	'',
 	'## 変更内容',
 	'',
-	'- `scripts/run/board/run-board-render-throughput.ts`（新規）: 2 行を描く',
+	'- `scripts/run/board/render/run-board-render-throughput.ts`（新規）: 2 行を描く',
 	`- \`${EXISTING_MODULE}\` / \`run-board-render.ts\`: 描画まで渡す`,
 ].join('\n')
 

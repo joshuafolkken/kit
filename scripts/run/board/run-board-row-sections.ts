@@ -1,10 +1,10 @@
+import { run_board_render_notes } from './render/run-board-render-notes'
 import { run_board_header, type BoardHeader } from './run-board-header'
 import { run_board_header_notice } from './run-board-header-notice'
 import { run_board_header_parts } from './run-board-header-parts'
 import type { BoardLayout, BoardRow } from './run-board-layout'
 import { run_board_layout_rows } from './run-board-layout-rows'
 import type { BoardNote } from './run-board-notes'
-import { run_board_render_notes } from './run-board-render-notes'
 import { run_board_row_key, type KeySection } from './run-board-row-key'
 import { run_board_seat_lines } from './run-board-seat-lines'
 

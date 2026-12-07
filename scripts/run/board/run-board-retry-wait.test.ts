@@ -3,10 +3,10 @@ import { RUN_LANE_LABEL } from '#scripts/issue/issue-labels'
 import { issue_observation_fixture as observation } from '#scripts/issue/issue-observation-fixture'
 import { issue_observation_gate } from '#scripts/issue/issue-observation-gate'
 import { afterEach, describe, expect, it } from 'vitest'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_labels } from './run-board-labels'
 import { run_board_layout, type BoardLayout, type BoardPlan } from './run-board-layout'
 import { run_board_reason } from './run-board-reason'
-import { run_board_render_fixture } from './run-board-render-fixture'
 import type { ItemStatus } from './run-board-status'
 
 // joshuafolkken/kit#7488: an issue `run:add --retry` queued settles as waiting before it launched; the

@@ -1,12 +1,12 @@
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
+import { run_board_render } from './render/run-board-render'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_fit } from './run-board-fit'
 import { run_board_labels } from './run-board-labels'
-import { run_board_render } from './run-board-render'
-import { run_board_render_fixture } from './run-board-render-fixture'
 import { run_board_row_key } from './run-board-row-key'
-import { run_board_theme } from './run-board-theme'
 import { run_board_watch_panel } from './run-board-watch-panel'
+import { run_board_theme } from './theme/run-board-theme'
 
 // joshuafolkken/kit#8607: the watch panel over the header's first lines, ending on the rules' end.
 

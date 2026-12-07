@@ -9,8 +9,8 @@ import {
 } from './run-board-gather-thread'
 import type { MachineGauges } from './run-board-machine'
 import { run_board_round_change } from './run-board-round-change'
-import type { Pending } from './run-board-sound-repeat'
 import type { BoardData, BoardGather, BoardState } from './run-board-state'
+import type { Pending } from './sound/run-board-sound-repeat'
 
 // joshuafolkken/kit#8330: a worker round whose data is the last hand-over's is not assembled or posted.
 

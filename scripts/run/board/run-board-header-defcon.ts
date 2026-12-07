@@ -1,9 +1,9 @@
 import type { LaneAnswer } from '#scripts/lane/lane-capacity'
+import type { QuotaHold } from './render/run-board-render-quota'
 import type { RunActivity } from './run-board-activity'
 import { run_board_labels, type Paint } from './run-board-labels'
 import type { BoardLayout, BoardRow } from './run-board-layout'
 import { run_board_layout_rows } from './run-board-layout-rows'
-import type { QuotaHold } from './run-board-render-quota'
 
 // The alert level a themed board draws at the end of the throughput rule, `DEFCON 5 4 [3] 2 1`:
 // 5 is calm, 1 the worst, and the lowest level whose condition holds is the one lit. A full set of lanes

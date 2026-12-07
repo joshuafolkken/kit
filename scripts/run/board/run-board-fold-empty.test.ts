@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_render_section } from './render/run-board-render-section'
 import type { FrameParts, PlanLine, PlanSection, SectionKey } from './run-board-fit'
 import { run_board_fold } from './run-board-fold'
-import { run_board_render_section } from './run-board-render-section'
 
 // An open section with nothing under its heading is marked empty, so it is spaced as a folded one
 // (`run-board-fit-piece.ts`); one with rows, or one folded, is not.

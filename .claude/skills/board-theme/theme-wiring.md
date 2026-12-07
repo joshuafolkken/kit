@@ -47,7 +47,7 @@ is built in kit directly; kit's layout places it.
 - `/` enters and leaves it. In demo mode the frame ends on the demo footer (the theme picked, what
   plays, every key) in place of the legend and the footer: `scripts/run/board/run-board-demo-footer.ts`.
 - Adding a theme → its `playing` (`ThemeModule`, `run-board-theme-host-types.ts`); checked by
-  `scripts/run/board/run-board-theme-playing.test.ts`.
+  `scripts/run/board/theme/run-board-theme-playing.test.ts`.
 - Keys: `1` to `9` and `y` (ghost) pick a theme, `0` none (`run-board-demo-keys.ts` → `THEME_KEYS`; the footer lists
   `Y`'s on its second keys row), `s` IDLE, `a` PROGRESS, `d` ROW, `w` NOTICE, `q` OPENING, `e` ENDING.
 - Switches, each redrawing at once (`run-board-demo-switches.ts`): `f` smoothness

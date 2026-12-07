@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { run_board_keys, type KeyInput } from './run-board-keys'
-import { run_board_sound_prepare_book, type Link } from './run-board-sound-prepare-book'
+import { run_board_sound_prepare_book, type Link } from './sound/run-board-sound-prepare-book'
 
 // joshuafolkken/kit#4172: a live board reads its keys in raw mode, folds a section per key, quits on
 // Ctrl-C and puts the terminal back when it leaves.

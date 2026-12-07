@@ -1,8 +1,8 @@
 import { performance } from 'node:perf_hooks'
 import { run_board_motion_fixture, type Scene } from '#scripts/run/board/run-board-motion-fixture'
 import type { DrawKind, DrawTimer } from '#scripts/run/board/run-board-state'
-import type { ThemeValue } from '#scripts/run/board/run-board-theme-run'
-import type { StressBoard } from '#scripts/run/board/run-board-theme-stress-fixture'
+import type { ThemeValue } from '#scripts/run/board/theme/run-board-theme-run'
+import type { StressBoard } from '#scripts/run/board/theme/run-board-theme-stress-fixture'
 import { board_bench_stats } from './board-bench-stats'
 
 // `josh board:bench --smooth`: every frame the real frame loop draws in a theme's scene, smoothness on or

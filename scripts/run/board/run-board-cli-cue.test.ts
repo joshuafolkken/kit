@@ -10,11 +10,11 @@ import {
 	type Handed,
 } from './run-board-gather-thread'
 import type { LocalRead } from './run-board-read'
-import type { CueName } from './run-board-sound-cues'
-import { run_board_sound_player } from './run-board-sound-player'
-import { run_board_sound_typing } from './run-board-sound-typing'
 import type { BoardPorts, BoardState } from './run-board-state'
-import { run_board_theme_defs } from './run-board-theme-defs'
+import type { CueName } from './sound/run-board-sound-cues'
+import { run_board_sound_player } from './sound/run-board-sound-player'
+import { run_board_sound_typing } from './sound/run-board-sound-typing'
+import { run_board_theme_defs } from './theme/run-board-theme-defs'
 
 // joshuafolkken/kit#7951: the live board alone sounds a lane's launch; a single frame — `--once`,
 // `--chat`, `--every` — stays silent.

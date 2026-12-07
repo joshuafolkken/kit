@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { run_board_single_row } from './run-board-single-row'
-import { run_board_wire_fixture } from './run-board-wire-fixture'
+import { run_board_wire_fixture } from './wire/run-board-wire-fixture'
 
 // Which rows `🏠 runs` draws and the command each runs, read off the laid-out plan: a single run's row
 // names its own command, a single run's own board its run's, an earlier run's lane none.

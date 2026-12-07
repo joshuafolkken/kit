@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 import type { FramePorts } from './run-board-frame-loop'
-import { run_board_web_clock } from './run-board-web-clock'
+import { run_board_web_clock } from './web/run-board-web-clock'
 
 // The screens a frame-loop test's board sleeps toward: a browser's display, its frames found by the
 // same requestAnimationFrame the page's sleep waits on (`run-board-web-clock.ts`), and a terminal's

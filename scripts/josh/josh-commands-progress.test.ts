@@ -1,4 +1,4 @@
-import { run_board_theme_aliases } from '#scripts/run/board/run-board-theme-aliases'
+import { run_board_theme_aliases } from '#scripts/run/board/theme/run-board-theme-aliases'
 import { describe, expect, it } from 'vitest'
 import { PROGRESS_COMMANDS } from './josh-commands-progress'
 

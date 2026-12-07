@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { run_board_demo_keys } from './run-board-demo-keys'
-import { run_board_theme_host_sample } from './run-board-theme-host-sample'
+import { run_board_theme_host_sample } from './theme/host/run-board-theme-host-sample'
 
 // Demo mode's keys: one key each, none taken twice nor by a work's digit, each event one of the demo's.
 

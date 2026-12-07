@@ -6,7 +6,7 @@ import { backlog_fixture } from './backlog-fixture'
 import { backlog_overlap } from './backlog-overlap'
 
 // joshuafolkken/kit#8273: a body that names `run-board-render.ts` with no directory launched beside the
-// lane planning `scripts/run/board/run-board-render.ts`, and the lane returned it after launch.
+// lane planning `scripts/run/board/render/run-board-render.ts`, and the lane returned it after launch.
 
 const { REPO } = backlog_fixture
 const RUNNING = 8247

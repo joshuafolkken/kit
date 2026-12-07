@@ -5,7 +5,7 @@ import { AREA_BOARD_LABEL, AREA_LABEL_PREFIX, AREA_THEME_LABEL } from './issue-l
 // the backticked paths the body names, so `issue:file` applies it and no filer has to remember it.
 // A theme path wins over a board path: a theme issue carries `area:theme` alone.
 
-const THEME_PATHS = ['scripts/run/board/run-board-theme-', 'skills/board-theme']
+const THEME_PATHS = ['scripts/run/board/theme/', 'skills/board-theme']
 const BOARD_PATH = 'scripts/run/board/'
 
 function names_any(names: ReadonlyArray<string>, paths: ReadonlyArray<string>): boolean {

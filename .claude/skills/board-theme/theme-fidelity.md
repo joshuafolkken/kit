@@ -46,7 +46,7 @@ no arrangement → rebuild it from the original or remove it.
   entry and its exit, each over the whole screen, as the original does.
 - A screen-wide colour or light effect → the board's own cells carry it as a translucent pane
   (background and text colour mixed toward the effect's colour), never opaque blocks or glyphs
-  over the text (`scripts/run/board/run-board-theme-rk800-mode.ts`).
+  over the text (`scripts/run/board/theme/rk800/run-board-theme-rk800-mode.ts`).
 - A prop grown across the events, a whole-screen touch, an act before or after the main effect, a
   second quiet effect → only where the original has it at that moment. Thickness comes from the
   scene reproduced at length and in detail, never from added acts.

@@ -1,9 +1,9 @@
 import { run_board_header_notice } from './run-board-header-notice'
 import type { LocalRead } from './run-board-read'
-import type { CueName } from './run-board-sound-cues'
-import { run_board_sound_repeat } from './run-board-sound-repeat'
-import { run_board_sound_transition, type SoundHeader } from './run-board-sound-transition'
 import type { BoardState } from './run-board-state'
+import type { CueName } from './sound/run-board-sound-cues'
+import { run_board_sound_repeat } from './sound/run-board-sound-repeat'
+import { run_board_sound_transition, type SoundHeader } from './sound/run-board-sound-transition'
 
 // What a frame decides about its sound, without sounding it: the cue it picked, if any, and what the next
 // frame carries over.

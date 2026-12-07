@@ -5,7 +5,7 @@ import { run_board_frame_loop, type FramePorts, type FrameScreen } from './run-b
 import { run_board_labels } from './run-board-labels'
 import { run_board_layer, type Layer } from './run-board-layer'
 import { run_board_repaint } from './run-board-repaint'
-import { run_board_theme_host_state } from './run-board-theme-host-state'
+import { run_board_theme_host_state } from './theme/host/run-board-theme-host-state'
 
 // The frame loop's cadence with nothing touched, in a browser and on a terminal: a frame for each
 // moment the picture changes, on the first screen that can show it, and one as each second starts

@@ -1,4 +1,4 @@
-import type { Bundle } from '#scripts/run/board/run-board-serve-bundle'
+import type { Bundle } from '#scripts/run/board/serve/run-board-serve-bundle'
 import { describe, expect, it, vi } from 'vitest'
 import type { SeedResult } from './worktree-seed'
 
@@ -12,7 +12,7 @@ async function run_entry(result: SeedResult, bundle: Bundle | undefined): Promis
 
 	// The entry runs on load, so the spies go on the instances the reloaded entry will import.
 	const { worktree_seed } = await import('./worktree-seed')
-	const { run_board_serve_bundle } = await import('#scripts/run/board/run-board-serve-bundle')
+	const { run_board_serve_bundle } = await import('#scripts/run/board/serve/run-board-serve-bundle')
 
 	vi.spyOn(worktree_seed, 'seed_worktree').mockResolvedValue(result)
 	vi.spyOn(run_board_serve_bundle, 'bundle_of').mockResolvedValue(bundle)

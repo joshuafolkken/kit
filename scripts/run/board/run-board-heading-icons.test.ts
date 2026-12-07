@@ -2,7 +2,7 @@ import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
 import { run_board_heading_icons } from './run-board-heading-icons'
 import { run_board_labels } from './run-board-labels'
-import { run_board_theme_glyphs } from './run-board-theme-glyphs'
+import { run_board_theme_glyphs } from './theme/run-board-theme-glyphs'
 
 const { QUEUED_HEADING_ICON, WAITING_HEADING_ICON } = run_board_heading_icons
 const { STATE_ICONS, WAITS_ICON } = run_board_labels

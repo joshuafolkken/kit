@@ -3,11 +3,11 @@ import { createHash, type Hash } from 'node:crypto'
 import { loadavg } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { run_board_theme, type Theme } from '#scripts/run/board/run-board-theme'
+import { run_board_theme, type Theme } from '#scripts/run/board/theme/run-board-theme'
 import {
 	run_board_theme_stress_fixture,
 	type StressBoard,
-} from '#scripts/run/board/run-board-theme-stress-fixture'
+} from '#scripts/run/board/theme/run-board-theme-stress-fixture'
 import { board_bench_smooth_cli } from './board-bench-smooth-cli'
 import { board_bench_stats, type Stages } from './board-bench-stats'
 import { board_bench_theme, type Bench, type ThemeBench } from './board-bench-theme'

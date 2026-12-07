@@ -24,9 +24,9 @@ import {
 	type DataPorts,
 	type DataPost,
 } from './run-board-state'
-import { run_board_tick } from './run-board-tick'
 import { run_board_worker_entry, type WorkerLaunch } from './run-board-worker-entry'
 import { run_board_worker_limits } from './run-board-worker-limits'
+import { run_board_tick } from './tick/run-board-tick'
 
 // The live board's side of its worker thread (`run-board-gather-worker.ts`): the worker takes the
 // reads off this machine, steps the GitHub, roster and snapshot data over them, and hands each round
