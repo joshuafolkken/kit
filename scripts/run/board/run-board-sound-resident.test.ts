@@ -174,7 +174,8 @@ describe('run_board_sound_resident.play', () => {
 		expect(written()).toEqual([`play 0 0 ${WAV}`, `play 1 1 ${WAV}`])
 	})
 
-	it('ends a one-shot once it has played through, telling its listeners once', async () => {
+	// The player started it late by its own start-up delay: a stop at its length would clip its tail.
+	it('ends a one-shot once it has played through, telling its listeners once, sending no stop', async () => {
 		const { resident, timers, written } = harness()
 		const exit = vi.fn()
 		const playing = run_board_sound_resident.play(resident, WAV, false)
@@ -186,7 +187,31 @@ describe('run_board_sound_resident.play', () => {
 		await settled()
 
 		expect(exit).toHaveBeenCalledOnce()
+		expect(written()).toEqual([`play 0 0 ${WAV}`])
+	})
+
+	it('stops a one-shot killed before its end', async () => {
+		const { resident, written } = harness()
+		const exit = vi.fn()
+		const playing = run_board_sound_resident.play(resident, WAV, false)
+
+		playing?.on('exit', exit)
+		playing?.kill()
+		await settled()
+
+		expect(exit).toHaveBeenCalledOnce()
 		expect(written()).toEqual([`play 0 0 ${WAV}`, 'stop 0'])
+	})
+})
+
+describe('run_board_sound_resident.SCRIPT — the player’s own end of a sound', () => {
+	it('fades a stopped sound out over 10 ms and lets go of every player it is done with', () => {
+		const { SCRIPT } = run_board_sound_resident
+
+		expect(SCRIPT).toContain('const FADE = 0.01;')
+		expect(SCRIPT).toContain('setVolumeFadeDuration(0, FADE)')
+		expect(SCRIPT).toContain('if (is_done) { each.player.stop; delete players[id]; }')
+		expect(SCRIPT.indexOf('sweep(players);')).toBeLessThan(SCRIPT.indexOf('if (verb !== "play")'))
 	})
 })
 

@@ -11,7 +11,7 @@ import type { Segment, Sound } from './run-board-sound-voice'
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a measured sound is its numbers */
 
 const { tones_of } = run_board_sound_flux_body
-const { bangs, track_samples } = run_board_sound_flux_track
+const { bangs, track_samples, under } = run_board_sound_flux_track
 
 // The stages the picture follows: the crack's burst, the dip in the roar, the falling line's start
 // and end, and the sound's end.
@@ -20,8 +20,12 @@ const DIP_MS = 425
 const FALL_FROM_MS = 875
 const FALL_TO_MS = 1625
 const END_MS = 2200
-// The low thumps in the roar and the rumble (scratch `tr.mjs`, 20-500 Hz).
-const THUMPS_MS = [190, 805, 1270, 1430, 1570, 1790]
+// The low thumps (scratch `tr.mjs`, 20-500 Hz): the roar's, rising across the whole band on the clip,
+// and the rumble's, rising only under 500 Hz (scratch `onset.ts`: no rise over 1 kHz), so held under
+// it at the bands' order — a burst held only to 1.5 kHz at first order clicks over the quiet tail.
+const ROAR_THUMP_MS = [190]
+const RUMBLE_THUMPS_MS = [805, 1270, 1430, 1570, 1790]
+const RUMBLE_TOP_HZ = 500
 
 // The noise, per band, a level each step (the rising and the falling lines left out of the upper bands).
 // Changed: the lowest band and the one over 500 Hz set under their measure and the band over 4 kHz
@@ -31,6 +35,8 @@ const ROAR: BandTrack = {
 	seed: 6557,
 	// The clip's own cut-off.
 	top_hz: 12_000,
+	// The lowest band's power gathers to 140 Hz throughout (scratch `low.mjs`).
+	peak_until: { low_hz: 20, hz: 140, q: 1 },
 	bands: [
 		[
 			20,
@@ -191,8 +197,9 @@ const RE_ENTRY_LAYERS: ReadonlyArray<ReadonlyArray<Segment>> = [
 	[FALLING],
 	// The crack it breaks in on.
 	[{ samples: () => bangs([CRACK_MS], 0.5, 60) }],
-	// The thumps in the rumble the rows' steps smooth into it, each its own onset.
-	[{ samples: () => bangs(THUMPS_MS, 0.8, 60) }],
+	// The thumps the rows' steps smooth away, each its own onset.
+	[{ samples: () => bangs(ROAR_THUMP_MS, 0.8, 60) }],
+	[{ samples: () => under(bangs(RUMBLE_THUMPS_MS, 0.8, 60), RUMBLE_TOP_HZ) }],
 ]
 
 // The RE-ENTRY whole at `peak`.
@@ -204,6 +211,7 @@ const run_board_sound_flux_re_entry = {
 	CRACK_MS,
 	DIP_MS,
 	END_MS,
+	RUMBLE_THUMPS_MS,
 	re_entry,
 }
 

@@ -8,8 +8,11 @@ import { run_board_sound_voice, type Segment } from './run-board-sound-voice'
 // knots. How the flux sounds rebuild a film sound whose loudness is mostly noise (a crackle, a roar, a
 // door) from its numbers; a pitched part rides beside it as a traced family. Computed, never recorded.
 
-// Each band of a body: its edges and its level in dB.
-type Spectrum = ReadonlyArray<readonly [low_hz: number, high_hz: number, level_db: number]>
+// Each band of a body: its edges and its level in dB, and where given a resonant peak inside it
+// (`run-board-sound-filter.ts` → `Band.peak`) for a band that falls away on both sides of its centre.
+type Spectrum = ReadonlyArray<
+	readonly [low_hz: number, high_hz: number, level_db: number, peak?: Band['peak']]
+>
 
 // One measured stretch of a clip: its bands, its loudness knots, its noise seed and its loudest sample.
 interface BodyPart {
@@ -59,8 +62,9 @@ function body(spectrum: Spectrum, knots: ReadonlyArray<Knot>, seed: number): Sam
 	const ms = knots.at(-1)?.[0] ?? 0
 	const out = silence(ms)
 
-	for (const [index, [low_hz, high_hz, level_database]] of spectrum.entries()) {
-		const band = held_to({ low_hz, high_hz }, ms, seed + index)
+	for (const [index, [low_hz, high_hz, level_database, peak]] of spectrum.entries()) {
+		const edges = { low_hz, high_hz }
+		const band = held_to(peak === undefined ? edges : { ...edges, peak }, ms, seed + index)
 
 		add_into(out, band, 0, { gain: DECADE ** (level_database / DB_PER_DECADE), peak: 1, top: 1 })
 	}

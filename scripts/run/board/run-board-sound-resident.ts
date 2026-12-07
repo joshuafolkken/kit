@@ -13,23 +13,38 @@ import { run_board_sound_wav } from './run-board-sound-wav'
 // its first stdout line, then plays each file a `play <id> <loop> <path>` line names and stops each a
 // `stop <id>` line names. It ends at its stdin's EOF: the board's own `close`, or the OS closing the
 // board's end however the board dies.
+// A stop fades the sound out over `FADE` seconds rather than cutting it mid-wave, which clicks; it is
+// let go once faded. A sound that plays to its end is sent no stop — the player's start-up delay would
+// clip its tail — and let go once it has finished. Both are let go as the next command arrives.
 
 // `UTF8` is Foundation's UTF-8 string encoding.
 const SCRIPT = [
 	'ObjC.import("AVFoundation");',
 	'const UTF8 = 4;',
+	'const FADE = 0.01;',
 	'function line(text) {',
 	String.raw`$.NSFileHandle.fileHandleWithStandardOutput.writeData($(text + "\n").dataUsingEncoding(UTF8));`,
 	'}',
+	'function sweep(players) {',
+	'for (const id of Object.keys(players)) {',
+	'const each = players[id];',
+	'const is_done = each.out === undefined ? !each.player.playing : Date.now() > each.out;',
+	'if (is_done) { each.player.stop; delete players[id]; }',
+	'}',
+	'}',
 	'function command(players, text) {',
 	'const [verb, id, loop, ...path] = text.split(" ");',
-	'if (players[id]) { players[id].stop; delete players[id]; }',
+	'sweep(players);',
+	'if (verb === "stop" && players[id]) {',
+	'players[id].player.setVolumeFadeDuration(0, FADE);',
+	'players[id].out = Date.now() + FADE * 2000;',
+	'}',
 	'if (verb !== "play") return;',
 	'const url = $.NSURL.fileURLWithPath(path.join(" "));',
 	'const player = $.AVAudioPlayer.alloc.initWithContentsOfURLError(url, null);',
 	'if (loop === "1") player.numberOfLoops = -1;',
 	'player.play;',
-	'players[id] = player;',
+	'players[id] = { player, out: undefined };',
 	'}',
 	'function run() {',
 	'const engine = $.AVAudioEngine.alloc.init;',
@@ -116,13 +131,18 @@ function send(resident: Resident, text: string): void {
 	if (!resident.is_closed) resident.child.stdin?.write(`${text}\n`)
 }
 
-// A sound ended — played through, killed, or its player gone — its listeners told once.
-function ended(resident: Resident, sound: Sound): void {
+// A sound over — played through, killed, or its player gone — its listeners told once.
+function finished(resident: Resident, sound: Sound): void {
 	if (sound.is_over) return
 	sound.is_over = true
 	resident.sounds.delete(sound.id)
-	send(resident, `stop ${String(sound.id)}`)
 	for (const exit of sound.exits) exit(0)
+}
+
+// A sound cut short — killed, or its player gone: the player told to stop it, then it is over.
+function ended(resident: Resident, sound: Sound): void {
+	if (!sound.is_over) send(resident, `stop ${String(sound.id)}`)
+	finished(resident, sound)
 }
 
 // The wait for the output over: whoever awaits `opening` goes on, and there is none to await after.
@@ -251,7 +271,7 @@ function play(resident: Resident, file: string, is_loop: boolean): ResidentPlayi
 
 	if (Number.isFinite(length_ms)) {
 		resident.ports.after(length_ms, () => {
-			ended(resident, sound)
+			finished(resident, sound)
 		})
 	}
 

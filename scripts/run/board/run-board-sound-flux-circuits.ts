@@ -29,17 +29,18 @@ function switch_on(peak: number): Sound {
 }
 
 // The diode beep: ejleQd-l8Qg 9.22-15.26 s (zZoBTajfBuE 81.1 s reads the same partials): a 600 Hz
-// sine, its third and fifth harmonics 40 and 42 dB under it, on for half of each beat. As measured;
-// nothing changed.
+// sine, its third and fifth harmonics 40 and 42 dB under it, on for half of each beat, its edges
+// ramped as slowly as the clip's (scratch `beep.mjs`). As measured; nothing changed.
 const BEEP_MS = 500
 const BEEP_EVERY_MS = 1000
 const BEEP_PEAK = 0.09
+const BEEP_RAMP_MS = 27
 
 function beep_levels(level: number): Array<Knot> {
 	return [
 		[0, 0],
-		[10, level],
-		[BEEP_MS - 10, level],
+		[BEEP_RAMP_MS, level],
+		[BEEP_MS - BEEP_RAMP_MS, level],
 		[BEEP_MS, 0],
 	]
 }
@@ -120,6 +121,22 @@ const OFF_WHINE: ReadonlyArray<Knot> = [
 	[900, 0.106],
 	[920, 0],
 ]
+// The hiss the whine carries (ejleQd-l8Qg 16.00-16.55 s): noise over 1.5 kHz, most of it near the
+// whine, a little low under it, starting and ending with the whine and following it, 20 dB and more
+// over the copy's floor; before the whine the copy has next to none. Its loudness against the tones
+// is the copy's.
+const WHINE_TOP = 0.127
+const OFF_HISS: BodyPart = {
+	spectrum: [
+		[150, 500, -9],
+		[1500, 4000, -10],
+		[4000, 6000, 0],
+	],
+	knots: OFF_WHINE.map(([at, level]) => [at, level / WHINE_TOP] as const),
+	seed: 16,
+	peak: 0.036,
+}
+
 // The "kyu, kyu" as the whine ends: a loud falling chirp on odd partials, then the two units
 // (`run-board-sound-flux-kyu.ts`), as this clean copy has them; what was read as a crackle here. The
 // whine, the chirp and the units at its weighted balance against the click.
@@ -147,6 +164,7 @@ function switch_off(peak: number): Sound {
 			[body_of(OFF_CLICK)],
 			[tone_at(LOW_TONE_HZ, OFF_TONE)],
 			[tone_at(WHINE_HZ, OFF_WHINE)],
+			[body_of(OFF_HISS)],
 			...kyu_layers(OFF_KYU),
 		],
 	}
@@ -240,6 +258,14 @@ function confirm_samples(): Samples {
 }
 
 const run_board_sound_flux_circuits = {
+	BEEP_MS,
+	BEEP_RAMP_MS,
+	CONFIRM_CLICK,
+	CONFIRM_KYU,
+	OFF_CLICK,
+	OFF_HISS,
+	OFF_KYU,
+	OFF_WHINE,
 	beep_starts,
 	confirm_samples,
 	confirm_set,

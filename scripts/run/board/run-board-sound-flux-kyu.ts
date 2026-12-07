@@ -62,9 +62,13 @@ function unit_tone(scale: number): Segment {
 	})
 }
 
+// The burst: noise peaked at 3.4 kHz inside 2.9-3.9 kHz, so little leaks above it — on the clean copy
+// (ejleQd-l8Qg 16.70 / 16.79 s) its in-band noise is 2.5 dB over the tone before it and the hiss over
+// 3.9 kHz 9 dB under that tone; a flat band held to its edges leaked as much above 3.9 kHz as it kept.
+// Its loudest stays under the confirm set's click, so each set keeps its level.
 function unit_burst(scale: number): BodyPart {
 	return {
-		spectrum: [[2900, 3900, 0]],
+		spectrum: [[2900, 3900, 0, { hz: 3400, q: 4.5 }]],
 		knots: [
 			[0, 0],
 			[5, 1],
@@ -72,21 +76,50 @@ function unit_burst(scale: number): BodyPart {
 			[40, 0],
 		],
 		seed: 31,
-		peak: 0.45 * scale,
+		peak: 0.7 * scale,
 	}
 }
 
-// The steep fall under the burst.
+// The steep fall coming in under the burst and outlasting it, 1078 to 891 to 609 Hz and dying away
+// (ejleQd-l8Qg 16.80-16.85 s), so the unit ends on its own release.
+const FALL_AFTER_MS = 15
+const FALL_MS = 45
+
 function unit_fall(scale: number): Segment {
-	return glide({ from_hz: 1100, to_hz: 650, ms: 40, partials: [[1, 0.06 * scale]] })
+	const level = 0.06 * scale
+
+	return tones_of(
+		[
+			[0, 1100],
+			[FALL_MS, 560],
+		],
+		[
+			{
+				ratio: 1,
+				levels: [
+					[0, 0],
+					[EDGE_MS, level],
+					[20, level],
+					[FALL_MS, 0],
+				],
+			},
+		],
+	)
 }
 
-// One unit: its tone, then its burst and fall.
+// One unit: its tone, then its burst, the fall coming in under the burst.
 function unit(scale: number): ReadonlyArray<ReadonlyArray<Segment>> {
 	const after = rest(UNIT_TONE_MS)
 
-	return [[unit_tone(scale)], [after, body_of(unit_burst(scale))], [after, unit_fall(scale)]]
+	return [
+		[unit_tone(scale)],
+		[after, body_of(unit_burst(scale))],
+		[after, rest(FALL_AFTER_MS), unit_fall(scale)],
+	]
 }
+
+// A unit's length: its tone, then its fall to its end.
+const UNIT_MS = UNIT_TONE_MS + FALL_AFTER_MS + FALL_MS
 
 // Where a set's parts start (ms from the set's own start) and its leading chirp.
 interface KyuSet {
@@ -106,7 +139,7 @@ function kyu_layers({ lead_at_ms, lead, units_at_ms, scale }: KyuSet): Array<Arr
 	return [[rest(lead_at_ms), glide(lead)], ...unit_layers(units_at_ms, scale)]
 }
 
-const run_board_sound_flux_kyu = { kyu_layers, unit_layers }
+const run_board_sound_flux_kyu = { UNIT_MS, kyu_layers, unit_burst, unit_layers }
 
 export { run_board_sound_flux_kyu }
 export type { Glide, KyuSet }

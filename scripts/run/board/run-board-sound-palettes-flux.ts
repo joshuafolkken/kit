@@ -1,5 +1,6 @@
 import { run_board_sound_flux_circuits } from './run-board-sound-flux-circuits'
 import { run_board_sound_flux_circuits_on } from './run-board-sound-flux-circuits-on'
+import { run_board_sound_flux_crackle } from './run-board-sound-flux-crackle'
 import { run_board_sound_flux_re_entry } from './run-board-sound-flux-re-entry'
 import { run_board_sound_flux_travel } from './run-board-sound-flux-travel'
 import type { Cue, Palette } from './run-board-sound-score'
@@ -17,6 +18,7 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
 const {
+	BEEP_MS,
 	beep_starts,
 	confirm_samples,
 	confirm_set,
@@ -26,6 +28,7 @@ const {
 	switch_on,
 } = run_board_sound_flux_circuits
 const { buun, switched_on } = run_board_sound_flux_circuits_on
+const { crackle_cues } = run_board_sound_flux_crackle
 const { re_entry } = run_board_sound_flux_re_entry
 const { k7_build, k7_jump } = run_board_sound_flux_travel
 const { TICK_MS } = run_board_theme_host_state
@@ -35,6 +38,10 @@ const { INTRO_AT, INTRO_TICKS, RE_ENTRY_AT_MS } = run_board_theme_flux_parts
 const SILENT: Sound = { peak: 0, layers: [] }
 const QUIET: Bed = { peak: 0, from_gain: 1 }
 const NOTICE_PEAK = 0.22
+// The run-up's loudest against the jump's as the rebuilt pass has them (`run-board-sound-flux-k7u.ts`,
+// both at the clip's own level), so the roar before the jump keeps its level against the jump's first
+// thump (k7uPmoGPdog 12.46 s); the clip's own peaks put it 4.4 dB lower, the thump that much too loud.
+const BUILD_SHARE = 0.95
 const ROW_PEAK = 0.11
 // The switch-off rings on past the row's typing.
 const ROW_RING_MS = 1140
@@ -51,6 +58,19 @@ const PROGRESS_PEAK = 0.1
 // Under the typing, below the ROW's beep.
 const PROGRESS_BEEP_PEAK = 0.035
 const CONFIRM_MS = (confirm_samples().length * 1000) / run_board_sound_shape.SAMPLE_RATE
+
+// The interior's spark sound under a ROW's diode beep (`run-board-sound-flux-crackle.ts`): its
+// loudest sample. Measured, the film has its band RMS 4.3 dB over the beep's (FWG3Dfss3Jc
+// 233.3-234.6 / 237.0-237.9 s). The level is by ear: at the ROW's own (0.11) the user found it too
+// loud (2026-12-07), and 0.04 on the crackle before this one was right; the spark sound's peak stands
+// nearer its RMS, so this keeps that RMS (rows of 30 to 120 letters): its band RMS about 16.4 dB under the
+// beep's.
+const ROW_CRACKLE_PEAK = 0.031
+
+// A ROW's crackle, under its beep for as long as the beep plays.
+function row_crackle(letters: number): Array<Cue> {
+	return crackle_cues(ROW_CRACKLE_PEAK, Math.max(1, letters) * TICK_MS, BEEP_MS)
+}
 
 // A PROGRESS's beeps: the diode beep at its own rhythm from the start, each beat that ends within the
 // typing.
@@ -88,7 +108,7 @@ const FLUX: Palette = {
 		call: SILENT,
 		// Nothing held under it: the run-up builds to the peak, the jump's own trails follow it.
 		bed: QUIET,
-		build: { peak: NOTICE_PEAK * (0.473 / 0.822), from_gain: 1, own: k7_build },
+		build: { peak: NOTICE_PEAK * BUILD_SHARE, from_gain: 1, own: k7_build },
 		peak: k7_jump(NOTICE_PEAK),
 		// The video's sounds only: the pass's tail is the NOTICE's last sound.
 		close: SILENT,
@@ -103,6 +123,8 @@ const FLUX: Palette = {
 		// The flashes are silent (the user's choice, 2026-12-07).
 		start: switch_on(ROW_PEAK),
 		during: { peak: ROW_PEAK * 0.4, from_gain: 1, own: diode_beeps },
+		// The interior's crackle under the beep, as long as it plays.
+		beats: row_crackle,
 		end: switch_off(ROW_PEAK),
 		ring_ms: ROW_RING_MS,
 	},

@@ -1,4 +1,4 @@
-import { run_board_sound_filter } from './run-board-sound-filter'
+import { run_board_sound_filter, type Band } from './run-board-sound-filter'
 import { run_board_sound_flux_body } from './run-board-sound-flux-body'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import type { Knot } from './run-board-sound-trace'
@@ -8,6 +8,8 @@ import { run_board_sound_voice } from './run-board-sound-voice'
 // (scratch `gen.mjs`: band rms in dB, the partials the tonal layers carry left out), rebuilt as
 // band-held noise following its own row, so the spectrum changes when the clip's does. Computed, never
 // recorded.
+
+type Peak = NonNullable<Band['peak']>
 
 // One band: its edges, its level in dB (rms, full scale 0) at each step, and where the clip's power
 // is not even across it, its slope: the dB each of its geometric sub-bands stands off an even split
@@ -19,6 +21,24 @@ type BandRow = readonly [
 	slope_db?: ReadonlyArray<number>,
 ]
 
+// A band's level flickering faster than its row's steps carry: from `from_ms`, the band starting at
+// `low_hz` scaled by one plus a seeded random swing held to `rate_hz`, `depth` its rms (scratch
+// `flutter.mjs`).
+interface Flutter {
+	low_hz: number
+	from_ms: number
+	rate_hz: { low_hz: number; high_hz: number }
+	depth: number
+}
+
+// A band whose power gathers to one place in it: the band starting at `low_hz` held to a resonant peak,
+// its level kept (scratch `low.mjs`) — throughout, or up to `to_ms` and even again across a short
+// crossover (scratch `k7u-fit.ts`).
+interface PeakUntil extends Peak {
+	low_hz: number
+	to_ms?: number
+}
+
 // A clip stretch's bands, a level each `step_ms`, the first at the stretch's start; `trim` scales the
 // whole noise along its time (amplitude knots), where it lies under a pitched layer that carries the
 // sound (the method's pitched-to-noise ratio per stage); `top_hz` is the clip's own cut-off, the
@@ -29,6 +49,8 @@ interface BandTrack {
 	seed: number
 	trim?: ReadonlyArray<Knot>
 	top_hz?: number
+	flutter?: Flutter
+	peak_until?: PeakUntil
 }
 
 const { silence_of } = run_board_sound_shape
@@ -42,9 +64,14 @@ const DB_PER_DECADE = 20
 const DECADE = 10
 // Each sub-band's noise seeded apart from its neighbours'.
 const SUB_SEED = 97
+// The flutter's swing seeded apart from the bands'.
+const FLUTTER_SEED = 31
 // The cut-off's order, and the floor its high-pass leaves untouched.
 const TOP_PASSES = 3
 const TOP_FLOOR_HZ = 1
+// The crossover from a band's peak back to even: short, so the peak ends where it is set to, long
+// enough to leave no click.
+const PEAK_END_MS = 20
 
 function rms_of(samples: Samples): number {
 	let sum = 0
@@ -93,15 +120,32 @@ function band_noise(
 	return at_unit(out)
 }
 
-// One band's noise at unit rms, its rms following the band's row.
-function band_samples(row: BandRow, step_ms: number, seed: number): Samples {
-	const [low_hz, high_hz, levels_database, slope] = row
-	const ms = (levels_database.length - 1) * step_ms
+// `samples`, the band starting at `low_hz`, held to the track's peak where it names that band; up to
+// its end where it has one: the two crossed over `PEAK_END_MS` ending there, each at unit rms so the
+// level holds.
+function peaked_until(samples: Samples, low_hz: number, until: PeakUntil | undefined): Samples {
+	if (until?.low_hz !== low_hz) return samples
+	const held = at_unit(run_board_sound_filter.peaked(samples, until))
 
-	return run_board_sound_flux_body.shaped(
-		band_noise({ low_hz, high_hz }, slope, ms, seed),
-		knots_of(levels_database, step_ms),
-	)
+	if (until.to_ms === undefined) return held
+	const end = sample_at(until.to_ms)
+	const ramp = sample_at(PEAK_END_MS)
+
+	return samples.map((value, index) => {
+		const share = Math.min(1, Math.max(0, (end - index) / ramp))
+
+		return share * (held[index] ?? 0) + (1 - share) * value
+	})
+}
+
+// One band's noise at unit rms, its rms following the band's row.
+function band_samples(row: BandRow, track: BandTrack, seed: number): Samples {
+	const [low_hz, high_hz, levels_database, slope] = row
+	const ms = (levels_database.length - 1) * track.step_ms
+	const even = band_noise({ low_hz, high_hz }, slope, ms, seed)
+	const timed = peaked_until(even, low_hz, track.peak_until)
+
+	return run_board_sound_flux_body.shaped(timed, knots_of(levels_database, track.step_ms))
 }
 
 // `samples` held under `top_hz` at the bands' own order (`run-board-sound-flux-body.ts` → `held_to`).
@@ -115,9 +159,38 @@ function under(samples: Samples, top_hz: number): Samples {
 	return out
 }
 
+// `samples`, the band `row`'s noise, flickering by the track's flutter where it names that band.
+function fluttered(samples: Samples, row: BandRow, track: BandTrack): Samples {
+	const { flutter } = track
+
+	const [low_hz, , levels_database] = row
+
+	if (flutter?.low_hz !== low_hz) return samples
+	const from = sample_at(flutter.from_ms)
+	const ms = (levels_database.length - 1) * track.step_ms - flutter.from_ms
+	const swing = at_unit(held_to(flutter.rate_hz, ms, track.seed + FLUTTER_SEED))
+
+	return samples.map((value, index) =>
+		index < from ? value : value * (1 + flutter.depth * (swing[index - from] ?? 0)),
+	)
+}
+
+// A track's flutter and peak each name their band by its low edge: one naming no band is refused,
+// never left to do nothing.
+function checked(track: BandTrack): void {
+	const lows = new Set(track.bands.map(([low_hz]) => low_hz))
+
+	for (const named of [track.flutter, track.peak_until]) {
+		if (named !== undefined && !lows.has(named.low_hz)) {
+			throw new Error(`band track: no band starts at ${String(named.low_hz)} Hz`)
+		}
+	}
+}
+
 function summed_bands(track: BandTrack): Samples {
+	checked(track)
 	const bands = track.bands.map((row, index) =>
-		band_samples(row, track.step_ms, track.seed + index),
+		fluttered(band_samples(row, track, track.seed + index), row, track),
 	)
 	const out = silence_of(Math.max(0, ...bands.map((band) => band.length)))
 
@@ -159,7 +232,7 @@ function bangs(starts: ReadonlyArray<number>, level: number, decay_ms: number): 
 	return out
 }
 
-const run_board_sound_flux_track = { bangs, cut, track_samples }
+const run_board_sound_flux_track = { at_unit, bangs, cut, track_samples, under }
 
 export { run_board_sound_flux_track }
-export type { BandRow, BandTrack }
+export type { BandRow, BandTrack, Flutter }
