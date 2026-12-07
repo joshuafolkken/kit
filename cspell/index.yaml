@@ -185,6 +185,7 @@ words:
   - qualitygate
   - Dsonar
   - Stylesheet
+  - sveltejs
   - sveltekit
   - unrs
   - vite

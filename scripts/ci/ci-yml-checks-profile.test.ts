@@ -25,13 +25,16 @@ const JOSH_INVOCATION = /\bpnpm\s+(?:--silent\s+)?josh\s+([\w:-]+)/u
 // The `pnpm` sub-commands that are pnpm's own rather than a package script, plus every flag form.
 const SCRIPT_INVOCATION = /\bpnpm\s+(?!exec\b|install\b|store\b|-)([\w:-]+)/gu
 const SVELTE_CHECK = 'svelte-check'
+const PNPM_BUILD = 'pnpm build'
+const MANIFEST_FILE = 'package.json'
+const FULL_SHAPE = { has_sveltekit: true, has_build: true }
 const BASIC_FORBIDDEN_TOKENS: ReadonlyArray<string> = ['svelte-kit', SVELTE_CHECK, 'pnpm exec']
 const NODE_REQUIRED_TOKENS: ReadonlyArray<string> = [
 	'pnpm josh cspell:dot',
 	'pnpm prepare',
 	SVELTE_CHECK,
 	'pnpm exec prettier',
-	'pnpm build',
+	PNPM_BUILD,
 	'pnpm exec eslint',
 	'pnpm josh test:unit',
 	'pnpm size-limit',
@@ -98,7 +101,7 @@ function run_profile_step(name: string, manifest: string): string {
 	const script = profile_step_script()
 
 	mkdirSync(project_directory, { recursive: true })
-	writeFileSync(path.join(project_directory, 'package.json'), manifest)
+	writeFileSync(path.join(project_directory, MANIFEST_FILE), manifest)
 	writeFileSync(output_path, '')
 	const result = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', script], {
 		cwd: project_directory,
@@ -117,9 +120,17 @@ function run_profile_step(name: string, manifest: string): string {
 
 // Which steps run for a profile: a step with no `if:` always runs, and the rest are evaluated with
 // the profile step's output and no Playwright to install — a basic project declares none.
-function scripts_that_run(is_basic: boolean): ReadonlyArray<string> {
+function scripts_that_run(
+	is_basic: boolean,
+	shape: { has_sveltekit: boolean; has_build: boolean } = FULL_SHAPE,
+): ReadonlyArray<string> {
 	const context = {
-		steps: { profile: { outputs: { is_basic: String(is_basic) } } },
+		steps: {
+			profile: { outputs: { is_basic: String(is_basic) } },
+			shape: {
+				outputs: { has_sveltekit: String(shape.has_sveltekit), has_build: String(shape.has_build) },
+			},
+		},
 		needs: { 'playwright-image': { outputs: { should_install_browsers: 'false' } } },
 	}
 
@@ -185,6 +196,57 @@ describe('a full project keeps every check it ran before', () => {
 
 	it('does not run the gate on top of the ordered steps', () => {
 		expect(scripts.some((script) => script.startsWith(GATE_COMMAND))).toBe(false)
+	})
+})
+
+// joshuafolkken/kit#9498: `full` is the Node profile, so a project without SvelteKit or a `build`
+// script went red on `svelte-kit sync` and `pnpm build`. The `shape` step's own script reads the
+// manifest, and the guarded steps are evaluated against what it prints.
+function run_shape_step(name: string, manifest: object): string {
+	const project_directory = path.join(workspace, name)
+	const output_path = path.join(project_directory, OUTPUT_FILE_NAME)
+
+	mkdirSync(project_directory, { recursive: true })
+	writeFileSync(path.join(project_directory, MANIFEST_FILE), JSON.stringify(manifest))
+	writeFileSync(output_path, '')
+	const shape_step = find_step_by_id(find_job(TEMPLATE_CI_YML, CHECKS_JOB), 'shape')
+	const result = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', step_run(shape_step)], {
+		cwd: project_directory,
+		env: { ...process.env, GITHUB_OUTPUT: output_path },
+		encoding: 'utf8',
+	})
+
+	expect(result.status, result.stderr).toBe(0)
+
+	return readFileSync(output_path, 'utf8')
+}
+
+describe('a full project without SvelteKit or a build script', () => {
+	const plain = scripts_that_run(false, { has_sveltekit: false, has_build: false })
+
+	it('does not run svelte-kit sync or svelte-check', () => {
+		expect(plain.some((script) => script.includes(SVELTE_CHECK))).toBe(false)
+	})
+
+	it('does not run pnpm build', () => {
+		expect(plain.some((script) => script.includes(PNPM_BUILD))).toBe(false)
+	})
+
+	it('reports neither from its manifest', () => {
+		const output = run_shape_step('plain', { devDependencies: { vitest: '1.0.0' } })
+
+		expect(output).toContain('has_sveltekit=false')
+		expect(output).toContain('has_build=false')
+	})
+
+	it('reports both for a SvelteKit app with a build script', () => {
+		const output = run_shape_step('app', {
+			devDependencies: { '@sveltejs/kit': '2.0.0' },
+			scripts: { build: 'vite build' },
+		})
+
+		expect(output).toContain('has_sveltekit=true')
+		expect(output).toContain('has_build=true')
 	})
 })
 
