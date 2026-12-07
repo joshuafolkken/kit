@@ -198,3 +198,20 @@ describe('lane_ledger_archive.read_history', () => {
 		await expect(lane_ledger_archive.read_history({})).resolves.toStrictEqual([])
 	})
 })
+
+describe('lane_ledger_archive.read_history — the limit opening the window', () => {
+	it('keeps the limit in force at the window start though its line is older than a day', async () => {
+		const target = ledger('history-limit')
+		const old_limit: LedgerEntry = { kind: 'limit', at: days_ago(OLD_DAYS), limit: 3 }
+		const old_lines = Array.from({ length: OLD_LINES }, () => JSON.stringify(load(OLD_DAYS - 1)))
+		const window = lane_stats.window_of(RECENT_DAYS, NOW)
+
+		write(target, [old_limit])
+		appendFileSync(target, `${old_lines.join('\n')}\n`)
+		write(target, [load(0)])
+
+		const since = await lane_ledger_archive.read_history({ ledger_path: target }, window.since_ms)
+
+		expect(since).toStrictEqual([old_limit, load(0)])
+	})
+})

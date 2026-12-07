@@ -204,13 +204,29 @@ const WINDOW_LEAD_MS = MS_PER_DAY
 
 // The archive is read only when the ledger's window reaches the file's start: the window may then
 // continue into it.
-function history_since(ledger: string, since_ms: number): ReadonlyArray<LedgerEntry> {
-	const from_ms = since_ms - WINDOW_LEAD_MS
+function window_at(ledger: string, from_ms: number): ReadonlyArray<LedgerEntry> {
 	const recent = lane_ledger_tail.read_since(ledger, from_ms)
 
 	if (!recent.reached_start) return recent.entries
 
 	return [...lane_ledger_tail.read_since(archive_of(ledger), from_ms).entries, ...recent.entries]
+}
+
+function is_limit_before(entry: LedgerEntry, before_ms: number): boolean {
+	return entry.kind === 'limit' && Date.parse(entry.at) < before_ms
+}
+
+// The window, plus — when no `limit` line is older than its start in what was read, as a run starts
+// less often than a day — the last one before it from the whole history, so `lane-limit-history.ts`
+// still finds the limit in force when the window opens.
+function history_since(ledger: string, since_ms: number): ReadonlyArray<LedgerEntry> {
+	const entries = window_at(ledger, since_ms - WINDOW_LEAD_MS)
+
+	if (entries.some((entry) => is_limit_before(entry, since_ms))) return entries
+
+	const opening = history_at(ledger).findLast((entry) => is_limit_before(entry, since_ms))
+
+	return opening === undefined ? entries : [opening, ...entries]
 }
 
 // Every entry, or — with `since_ms` — only those from the window's start.
