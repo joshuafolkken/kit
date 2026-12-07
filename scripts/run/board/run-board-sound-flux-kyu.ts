@@ -139,7 +139,7 @@ function kyu_layers({ lead_at_ms, lead, units_at_ms, scale }: KyuSet): Array<Arr
 	return [[rest(lead_at_ms), glide(lead)], ...unit_layers(units_at_ms, scale)]
 }
 
-const run_board_sound_flux_kyu = { UNIT_MS, kyu_layers, unit_layers }
+const run_board_sound_flux_kyu = { UNIT_MS, kyu_layers, unit_burst, unit_layers }
 
 export { run_board_sound_flux_kyu }
 export type { Glide, KyuSet }

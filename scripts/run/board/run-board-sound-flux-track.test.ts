@@ -24,6 +24,7 @@ const OTHER: BandRow = [500, 1500, Array.from({ length: STEPS }, () => -20)]
 const FLUTTER = { low_hz: 20, from_ms: 400, rate_hz: { low_hz: 8, high_hz: 32 }, depth: 0.2 }
 const PEAK = { low_hz: 20, hz: 140, q: 1 }
 const PEAK_TO_MS = 500
+const NO_LOW_BAND = 'no band starts at 20 Hz'
 // The crossover's own length, and the window a level is read over before it.
 const CROSSOVER_MS = 20
 const WINDOW_MS = 100
@@ -140,6 +141,16 @@ describe('run_board_sound_flux_track — a band’s flutter', () => {
 		expect(largest([...change.subarray(0, from)])).toBe(0)
 		expect(largest([...change.subarray(from)])).toBeGreaterThan(0)
 		expect(residual(change, change_of([LOW], { flutter: FLUTTER }))).toBeLessThan(1e-9)
+	})
+})
+
+describe('run_board_sound_flux_track — a flutter or a peak naming no band', () => {
+	it('refuses a flutter on a band the track does not have', () => {
+		expect(() => rendered([OTHER], { flutter: FLUTTER })).toThrow(NO_LOW_BAND)
+	})
+
+	it('refuses a peak on a band the track does not have', () => {
+		expect(() => rendered([OTHER], { peak_until: PEAK })).toThrow(NO_LOW_BAND)
 	})
 })
 

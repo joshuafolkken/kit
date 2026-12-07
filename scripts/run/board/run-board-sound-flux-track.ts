@@ -175,7 +175,20 @@ function fluttered(samples: Samples, row: BandRow, track: BandTrack): Samples {
 	)
 }
 
+// A track's flutter and peak each name their band by its low edge: one naming no band is refused,
+// never left to do nothing.
+function checked(track: BandTrack): void {
+	const lows = new Set(track.bands.map(([low_hz]) => low_hz))
+
+	for (const named of [track.flutter, track.peak_until]) {
+		if (named !== undefined && !lows.has(named.low_hz)) {
+			throw new Error(`band track: no band starts at ${String(named.low_hz)} Hz`)
+		}
+	}
+}
+
 function summed_bands(track: BandTrack): Samples {
+	checked(track)
 	const bands = track.bands.map((row, index) =>
 		fluttered(band_samples(row, track, track.seed + index), row, track),
 	)

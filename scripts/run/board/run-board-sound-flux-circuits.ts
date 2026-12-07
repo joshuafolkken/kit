@@ -260,7 +260,11 @@ function confirm_samples(): Samples {
 const run_board_sound_flux_circuits = {
 	BEEP_MS,
 	BEEP_RAMP_MS,
+	CONFIRM_CLICK,
+	CONFIRM_KYU,
+	OFF_CLICK,
 	OFF_HISS,
+	OFF_KYU,
 	OFF_WHINE,
 	beep_starts,
 	confirm_samples,
