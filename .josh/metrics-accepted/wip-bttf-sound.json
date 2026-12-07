@@ -1,8 +1,8 @@
 {
-	"reason": "The flux theme's measured film sounds add their synthesis modules and tests (code lines), and the user asked for the session's sound, motion, colour and view rules in the board-theme skill (on-demand bytes); dead sound code and a long data block were removed or split first.",
-	"date": "2026-12-06",
+	"reason": "flux BTTF theme: measured sound sources, time-circuit display and tests (review round 1 adds the forward knot walk, the single k7u render, rk800 RESULTS reading the year-dated clocks and their tests)",
+	"date": "2026-12-07",
 	"growth": {
-		"scripts.code_lines": 1484,
+		"scripts.code_lines": 1499,
 		"ai_cost.on_demand_bytes": 3916
 	}
 }
