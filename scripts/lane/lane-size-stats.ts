@@ -1,5 +1,6 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { split_cap } from '#scripts/split/split-cap'
+import { lane_average } from './lane-average'
 import type { LedgerEntry, SizeEntry } from './lane-ledger-schema'
 import { lane_stats, type StatsWindow } from './lane-stats'
 import { lane_table_rows, type TableOptions } from './lane-table-rows'
@@ -19,6 +20,7 @@ const COLUMNS = [
 const MISS_COLUMNS = ['pre-split miss', 'files declared → actual', 'lines declared → actual']
 const MISS_ROWS = 10
 const DECIMALS = 1
+const GROWTH_QUANTILE = 0.75
 
 interface SizeRatios {
 	files?: number | undefined
@@ -45,12 +47,20 @@ function merged_sizes(entries: ReadonlyArray<LedgerEntry>, window: StatsWindow):
 		.filter((size): size is SizeEntry => size !== undefined)
 }
 
-function ratio_of(sizes: ReadonlyArray<SizeEntry>, axis: 'files' | 'lines'): number | undefined {
-	const values = sizes
+function ratio_values(sizes: ReadonlyArray<SizeEntry>, axis: 'files' | 'lines'): Array<number> {
+	return sizes
 		.filter((size) => size.declared[axis] > 0)
 		.map((size) => size.actual[axis] / size.declared[axis])
+}
 
-	return lane_stats.median(values)
+function ratio_of(sizes: ReadonlyArray<SizeEntry>, axis: 'files' | 'lines'): number | undefined {
+	return lane_stats.median(ratio_values(sizes, axis))
+}
+
+// The ratio a declaration is grown by: the 75th percentile, so a tail of overruns lifts it where the
+// median the table prints would hide them (joshuafolkken/kit#9499).
+function growth_of(sizes: ReadonlyArray<SizeEntry>, axis: 'files' | 'lines'): number | undefined {
+	return lane_average.quantile(ratio_values(sizes, axis), GROWTH_QUANTILE)
 }
 
 function ratio_cell(sizes: ReadonlyArray<SizeEntry>, axis: 'files' | 'lines'): string {
@@ -66,8 +76,8 @@ function lines_ratio(entries: ReadonlyArray<LedgerEntry>, window: StatsWindow): 
 
 function ratios(entries: ReadonlyArray<LedgerEntry>, window: StatsWindow): SizeRatios {
 	const sizes = merged_sizes(entries, window)
-	const files = ratio_of(sizes, 'files')
-	const lines = ratio_of(sizes, 'lines')
+	const files = growth_of(sizes, 'files')
+	const lines = growth_of(sizes, 'lines')
 
 	return { ...(files !== undefined && { files }), ...(lines !== undefined && { lines }) }
 }

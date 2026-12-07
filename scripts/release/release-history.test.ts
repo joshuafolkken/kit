@@ -5,6 +5,7 @@ const CURRENT = '1.339.0'
 const PREVIOUS = '1.338.0'
 const THREE = 3
 const BASE_SHA = 'base'
+const OLDEST_MS = 1_700_000_000_000
 
 function manifest(version: string): string {
 	return JSON.stringify({ name: '@joshuafolkken/kit', version })
@@ -16,6 +17,7 @@ function reader_for(input: {
 	shas: Array<string>
 	manifests: Map<string, string>
 	merges?: number
+	oldest_merge_ms?: () => Promise<number | undefined>
 }): HistoryReader {
 	return {
 		log_first_parent: async () => input.shas,
@@ -27,6 +29,7 @@ function reader_for(input: {
 			return found
 		},
 		count_merges: async () => input.merges ?? 0,
+		oldest_merge_ms: input.oldest_merge_ms ?? (async () => OLDEST_MS),
 	}
 }
 
@@ -139,5 +142,37 @@ describe('release_history.read_release_plan', () => {
 		)
 
 		expect(plan).toBeUndefined()
+	})
+})
+
+describe('release_history.read_release_plan — the oldest unreleased merge', () => {
+	it('carries when the oldest unreleased merge landed', async () => {
+		const plan = await release_history.read_release_plan(CURRENT, plan_reader(THREE))
+
+		expect(plan?.oldest_merge_ms).toBe(OLDEST_MS)
+	})
+
+	it('has no oldest merge with nothing pending', async () => {
+		const plan = await release_history.read_release_plan(CURRENT, plan_reader(0))
+
+		expect(plan?.oldest_merge_ms).toBeUndefined()
+	})
+
+	it('keeps the count when the oldest merge cannot be read', async () => {
+		const reader = reader_for({
+			shas: [BASE_SHA],
+			manifests: manifests_of([
+				[BASE_SHA, CURRENT],
+				[`${BASE_SHA}^`, PREVIOUS],
+			]),
+			merges: THREE,
+			oldest_merge_ms: async () => {
+				throw new Error('git log failed')
+			},
+		})
+		const plan = await release_history.read_release_plan(CURRENT, reader)
+
+		expect(plan?.pending).toBe(THREE)
+		expect(plan?.oldest_merge_ms).toBeUndefined()
 	})
 })

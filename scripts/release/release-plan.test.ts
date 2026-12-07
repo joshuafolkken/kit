@@ -114,3 +114,39 @@ describe('release_plan formatting', () => {
 		expect(text).toContain(NEXT)
 	})
 })
+
+const HOUR_MS = 3_600_000
+const MINUTE_MS = 60_000
+const AGE_HOURS = 41
+const AGE_MINUTES = 12
+
+describe('release_plan — the oldest unreleased merge age', () => {
+	it('puts the age beside the count', () => {
+		expect(release_plan.format_pending_line(THREE, AGE_HOURS * HOUR_MS)).toBe(
+			`🚚 unreleased merges on main: ${String(THREE)} (oldest ${String(AGE_HOURS)}h ago)`,
+		)
+	})
+
+	it('reads an age under an hour in minutes', () => {
+		expect(release_plan.format_age(AGE_MINUTES * MINUTE_MS)).toBe(`${String(AGE_MINUTES)}m`)
+	})
+
+	it('measures the age from the plan against now and shows it in the plan', () => {
+		const now_ms = AGE_HOURS * HOUR_MS
+		const plan: ReleasePlan = {
+			base: BASE_SHA,
+			pending: THREE,
+			oldest_merge_ms: 0,
+			current_version: CURRENT,
+			next_version: NEXT,
+		}
+
+		expect(release_plan.oldest_age_ms(plan, now_ms)).toBe(now_ms)
+		expect(release_plan.format_plan(plan, now_ms)).toContain(`oldest ${String(AGE_HOURS)}h ago`)
+	})
+
+	it('has no age without an oldest merge', () => {
+		expect(release_plan.oldest_age_ms(undefined, 1)).toBeUndefined()
+		expect(release_plan.format_pending_line(THREE)).not.toContain('oldest')
+	})
+})

@@ -3,13 +3,11 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { document_checks } from '#scripts/document/document-checks'
-import { unused_members_check } from '#scripts/exports/unused-members-check'
 import { gate_labels } from '#scripts/gate/gate-labels'
 import { gate_tree, type GateTree } from '#scripts/gate/gate-tree'
 import { moved_paths } from '#scripts/gate/moved-paths'
 import { scoped_green } from '#scripts/gate/scoped-green'
 import { since_green } from '#scripts/gate/since-green'
-import { structural_checks } from '#scripts/gate/structural-checks'
 import { tree_verdict } from '#scripts/gate/tree-verdict'
 import { verification_tail } from '#scripts/gate/verification-tail'
 import { changed_file_scope, type ChangedFileScope } from '#scripts/git/changed-file-scope'
@@ -18,6 +16,7 @@ import { eslint_daemon_calls } from './eslint-daemon-calls'
 import { lint_parallel, type LintRunTiming } from './lint-parallel'
 import { lint_related_fix } from './lint-related-fix'
 import { lint_related_record, type LintStages } from './lint-related-record'
+import { lint_related_reuse } from './lint-related-reuse'
 import { lint_related_scope } from './lint-related-scope'
 
 // `josh lint:related` — the lint check an implementation loop runs between edits.
@@ -146,10 +145,10 @@ async function scoped_outcome(
 	stages: LintStages,
 ): Promise<LintOutcome> {
 	const structural = lint_related_record.timed(stages, 'structural_ms', async () => {
-		return await structural_checks.run_structural(scope, root)
+		return await lint_related_reuse.structural(scope, root)
 	})
 	const unused = lint_related_record.timed(stages, 'unused_members_ms', async () => {
-		return await unused_members_check.spawn_unused_members(
+		return await lint_related_reuse.unused_members(
 			root,
 			scope.mode === 'all' ? undefined : scope.files,
 		)

@@ -93,7 +93,8 @@ describe('lane_plan_signals.signals_from', () => {
 			hunk_files: ['a.ts'],
 			committed_files: ['b.ts'],
 			files_ratio: 1,
-			lines_ratio: 2,
+			// The 75th percentile of 1.5 and 2.5, the growth `lane_size_stats.ratios` reads (#9499).
+			lines_ratio: 2.5,
 			implement_rate: undefined,
 			split_filed: false,
 		})

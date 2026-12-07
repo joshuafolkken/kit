@@ -36,6 +36,9 @@ const NO_MERGES = 0
 // unit suite must not reach the network. What the tip has to *be* is asserted separately, from the
 // range the reader is handed.
 const TIP = 'origin/main'
+const OLDEST_MERGE_MS = 0
+const AGE_HOURS = 40
+const HOUR_MS = 3_600_000
 
 const make_directory = temporary_directory()
 
@@ -77,6 +80,7 @@ function reader_with(pending: number, seen?: Array<string>): HistoryReader {
 
 			return pending
 		},
+		oldest_merge_ms: async (): Promise<number | undefined> => OLDEST_MERGE_MS,
 	}
 }
 
@@ -87,6 +91,7 @@ function failing_reader(): HistoryReader {
 		},
 		show_file: async (): Promise<string> => '',
 		count_merges: async (): Promise<number> => NO_MERGES,
+		oldest_merge_ms: async (): Promise<number | undefined> => undefined,
 	}
 }
 
@@ -128,6 +133,20 @@ describe('git_followup_pending.pending_release_line', () => {
 		})
 
 		expect(line).toBe(`🚚 unreleased merges on main: ${String(NO_MERGES)}`)
+	})
+})
+
+describe('git_followup_pending.pending_release_line — the oldest merge age', () => {
+	it('puts the oldest unreleased merge age beside the count', async () => {
+		const line = await git_followup_pending.pending_release_line({
+			is_merge_pending: false,
+			cwd: project_at(CURRENT_VERSION),
+			reader: reader_with(PENDING_COUNT),
+			tip: TIP,
+			now_ms: OLDEST_MERGE_MS + AGE_HOURS * HOUR_MS,
+		})
+
+		expect(line).toContain(`${String(PENDING_COUNT)} (oldest ${String(AGE_HOURS)}h ago)`)
 	})
 })
 

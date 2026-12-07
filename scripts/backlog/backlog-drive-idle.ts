@@ -1,11 +1,13 @@
 import { auto_ok_author } from '#scripts/auto-ok/auto-ok-author'
 import { auto_ok_cli } from '#scripts/auto-ok/auto-ok-cli'
+import { git_followup_pending } from '#scripts/followup/git-followup-pending'
 import type { OpenIssueData } from '#scripts/git/git-schemas'
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { issue_human_stops, type HumanStop } from '#scripts/issue/issue-human-stops'
 import { has_any_label, RUN_STALLED_LABEL } from '#scripts/issue/issue-labels'
 import { issue_not_before } from '#scripts/issue/issue-not-before'
 import { telegram_notify } from '#scripts/notify/telegram-notify'
+import { release_plan } from '#scripts/release/release-plan'
 import { run_board_seat } from '#scripts/run/board/run-board-seat'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
@@ -30,8 +32,14 @@ const IDLE_RECOVERY =
 const SHORTFALL_RECOVERY =
 	'Opt more issues in with `auto-ok`, or decide the parked ones `pnpm josh run:board --chat` lists.'
 
+// Past this age the oldest unreleased merge earns a line in the notice (joshuafolkken/kit#9499): a
+// release is a person's hand too, and an idle backlogrun is when one is free to give it.
+const RELEASE_AGE_LIMIT_MS = 86_400_000
+
 interface IdlePorts {
 	read_issues: () => Promise<ReadonlyArray<OpenIssueData> | undefined>
+	// The oldest unreleased merge's age in ms, `undefined` when none waits or the read failed.
+	read_release_age: () => Promise<number | undefined>
 	emit: (compose: () => Promise<string>) => Promise<string | undefined>
 	send: (body: string) => Promise<boolean>
 	now_ms: () => number
@@ -42,6 +50,7 @@ interface IdleReading {
 	// The `auto-ok` pool, or `undefined` when it could not be read.
 	issues: ReadonlyArray<OpenIssueData> | undefined
 	now_ms: number
+	release_age_ms?: number | undefined
 }
 
 // Idle is any watch with nothing in flight, not only the drain: a watch over parked or dated issues
@@ -140,16 +149,42 @@ function remaining_lines(reading: IdleReading): Array<string> {
 	return lines.length === 0 ? ['Nothing parked or dated is left.'] : lines
 }
 
+function release_lines(age_ms: number | undefined): Array<string> {
+	if (age_ms === undefined || age_ms <= RELEASE_AGE_LIMIT_MS) return []
+
+	return [`Release owed: oldest unreleased merge ${release_plan.format_age(age_ms)} ago.`]
+}
+
 function describe(reading: IdleReading): string {
 	const merged = `Merged this run: ${String(reading.merged)}`
 
-	return [IDLE_HEAD, merged, ...remaining_lines(reading)].join('\n')
+	return [
+		IDLE_HEAD,
+		merged,
+		...release_lines(reading.release_age_ms),
+		...remaining_lines(reading),
+	].join('\n')
 }
 
 async function read_pool(): Promise<ReadonlyArray<OpenIssueData> | undefined> {
 	const read = await auto_ok_cli.fetch_opted_in()
 
 	return read.kind === 'read' ? read.issues : undefined
+}
+
+async function read_release_age(): Promise<number | undefined> {
+	const plan = await git_followup_pending.read_plan({})
+
+	return release_plan.oldest_age_ms(plan, Date.now())
+}
+
+// A failed read only drops the line: the notice never waits on the release history.
+async function release_age_or_none(ports: IdlePorts): Promise<number | undefined> {
+	try {
+		return await ports.read_release_age()
+	} catch {
+		return undefined
+	}
 }
 
 async function emit_idle(compose: () => Promise<string>): Promise<string | undefined> {
@@ -164,6 +199,7 @@ async function send_idle(body: string): Promise<boolean> {
 
 const DEFAULT_PORTS: IdlePorts = {
 	read_issues: read_pool,
+	read_release_age,
 	emit: emit_idle,
 	send: send_idle,
 	now_ms: () => Date.now(),
@@ -178,6 +214,7 @@ async function notify(state: DriveState, ports: IdlePorts = DEFAULT_PORTS): Prom
 				merged: state.exclude.length,
 				issues: await ports.read_issues(),
 				now_ms: ports.now_ms(),
+				release_age_ms: await release_age_or_none(ports),
 			}),
 		)
 
