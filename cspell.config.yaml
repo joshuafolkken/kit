@@ -8,6 +8,17 @@ ignorePaths:
   # Third-party license texts reproduced as their packages ship them, written by `josh notices`.
   - "THIRD-PARTY-NOTICES"
 words:
+  # Part of a video id (FWG3Dfss3Jc) a flux sound's code comment cites as the scene it suits.
+  - Dfss
+  # Parts of the video ids (ejleQd-l8Qg, ljlqltAzzKE, zZoBTajfBuE, k7uPmoGPdog) the flux sounds' code
+  # comments cite as the clips they were measured on.
+  - ejle
+  - ljlqlt
+  - Tajf
+  - Pmo
+  # The user's names for two flux sounds as heard (the gauges' "buun", the circuits' "zukyuun"), used as their code names.
+  - buun
+  - zukyuun
   # The SonarJS property `sonar.javascript.node.maxspace` (the analyzer's Node.js heap limit), set in `sonar-project.properties`.
   - maxspace
   # The shell's kill-by-name program, which the `unordered-stop` row names as not guarded (it binds `TaskStop` only).

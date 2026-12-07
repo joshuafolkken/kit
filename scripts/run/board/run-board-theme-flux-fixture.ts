@@ -32,11 +32,34 @@ function moment_at(event: DemoKey, tick: number): Moment {
 	return { state, motion: run_board_theme_flux_motion.motion_of(state), tick }
 }
 
+// The NOTICE as the live board plays it, on the theme's own run-up (`ThemeModule.peak_ticks`).
+function live_notice_at(tick: number): Moment {
+	const state = state_of(HOST.layout, HOST.events.n, tick, {
+		peak_ticks: run_board_theme_flux_motion.JUMP_TICKS,
+	})
+
+	return { state, motion: run_board_theme_flux_motion.motion_of(state), tick }
+}
+
+// The tick of the live NOTICE's jump: its run-up past the notice's start.
+const LIVE_JUMP_TICK = Array.from({ length: run_board_theme_flux_motion.NOTICE_TICKS }).findIndex(
+	(_, tick) => live_notice_at(tick).motion.t === 0,
+)
+
 // The characters of row `y` of `grid`.
 function row_text(grid: Grid, y: number): string {
 	return (grid[y] ?? []).map(([ch]) => ch).join('')
 }
 
-const run_board_theme_flux_fixture = { CONTEXT, HOST, board_grid, moment_at, row_text, state_at }
+const run_board_theme_flux_fixture = {
+	CONTEXT,
+	HOST,
+	LIVE_JUMP_TICK,
+	board_grid,
+	live_notice_at,
+	moment_at,
+	row_text,
+	state_at,
+}
 
 export { run_board_theme_flux_fixture }

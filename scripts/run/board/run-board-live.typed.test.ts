@@ -2,13 +2,12 @@ import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it, vi, type MockInstance } from 'vitest'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_live } from './run-board-live'
-import { run_board_sound_enter } from './run-board-sound-enter'
 import { run_board_sound_player } from './run-board-sound-player'
 import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
 import { run_board_sound_preparer_fixture } from './run-board-sound-preparer-fixture'
 import { run_board_sound_quiet } from './run-board-sound-quiet-fixture'
 import type { TypingSound } from './run-board-sound-typing'
-import { run_board_sound_wav } from './run-board-sound-wav'
+import type { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_defs } from './run-board-theme-defs'
 
 // joshuafolkken/kit#8697: the theme's typed-end sound reaches the trill, and sounds only while the sound
@@ -104,7 +103,7 @@ describe('run_board_live.trill_of typed end', () => {
 	})
 
 	it('ac-f9b98b75 hands the flux trill over every row to the draws', () => {
-		expect(run_board_theme_defs.THEME_DEFS.flux.typed_end).toBe(run_board_sound_enter.enter_wav)
+		expect(run_board_theme_defs.THEME_DEFS.flux.typed_end()).toBeUndefined()
 		expect(trill_with(true, () => undefined).trill).toBeDefined()
 	})
 })
@@ -158,26 +157,14 @@ describe('run_board_live.watch leave', () => {
 })
 
 describe('run_board_live.typed_end_of', () => {
-	it('plays the bttf ENTER WAV once', () => {
-		const start = vi.spyOn(run_board_sound_player, 'start').mockImplementation(() => undefined)
-		const write = vi.spyOn(run_board_sound_wav, 'resolved_samples').mockReturnValue(ENTER_FILE)
-
-		run_board_live.typed_end_of('flux')()
-
-		expect(write.mock.calls[0]?.[0].name).toBe(run_board_sound_enter.NAME)
-		expect(start.mock.calls.map((call) => call[0])).toStrictEqual([ENTER_FILE])
-		start.mockRestore()
-		write.mockRestore()
-	})
-
 	// The typing voice falls silent where no player starts; the bell is a cue's fallback alone.
 	it('rings no bell where no player starts', () => {
 		const start = vi.spyOn(run_board_sound_player, 'start').mockImplementation(() => undefined)
 
-		vi.spyOn(run_board_sound_wav, 'resolved_samples').mockReturnValue(ENTER_FILE)
+		vi.spyOn(run_board_theme_defs.THEME_DEFS.wopr, 'typed_end').mockReturnValue(ENTER_FILE)
 		const out = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
 
-		run_board_live.typed_end_of('flux')()
+		run_board_live.typed_end_of('wopr')()
 		start.mock.calls[0]?.[1].failed()
 
 		expect(out).not.toHaveBeenCalled()
@@ -194,7 +181,7 @@ describe('run_board_live.typed_end_of', () => {
 		vi.restoreAllMocks()
 	})
 
-	it.each(['trace', undefined] as const)('plays nothing in %s', (theme) => {
+	it.each(['trace', 'flux', undefined] as const)('plays nothing in %s', (theme) => {
 		const start = vi.spyOn(run_board_sound_player, 'start').mockImplementation(() => undefined)
 
 		run_board_live.typed_end_of(theme)()
@@ -204,32 +191,56 @@ describe('run_board_live.typed_end_of', () => {
 	})
 })
 
+type WavModule = typeof run_board_sound_wav
+
 interface FreshTypedEnd {
 	typed_end: () => void
 	pcm: MockInstance
 	start: MockInstance
 }
 
-// A fresh process's bttf typed end, its WAV written to a temporary directory and no player started.
+// Each render of a sound the cache resolves, counted.
+function counted_renders(wav: WavModule): MockInstance {
+	const resolve = wav.resolved_samples.bind(wav)
+	const render = vi.fn()
+
+	vi.spyOn(wav, 'resolved_samples').mockImplementation((sound, scope) =>
+		resolve(
+			{
+				...sound,
+				render: () => {
+					render()
+
+					return sound.render()
+				},
+			},
+			scope,
+		),
+	)
+
+	return render
+}
+
+// A fresh process's wopr typed end, its WAV written to a temporary directory and no player started.
 async function fresh_typed_end(): Promise<FreshTypedEnd> {
 	vi.resetModules()
 	const { run_board_live: live } = await import('./run-board-live')
-	const { run_board_sound_dtmf: dtmf } = await import('./run-board-sound-dtmf')
+	const { run_board_sound_wav: wav } = await import('./run-board-sound-wav')
 	const { run_board_sound_player: player } = await import('./run-board-sound-player')
 	const { usage_state_path } = await import('#scripts/usage/usage-state-path')
 
 	vi.spyOn(usage_state_path, 'sounds').mockReturnValue(create_directory('josh-typed-end-'))
 
 	return {
-		typed_end: live.typed_end_of('flux'),
-		pcm: vi.spyOn(dtmf, 'pcm'),
+		typed_end: live.typed_end_of('wopr'),
+		pcm: counted_renders(wav),
 		start: vi.spyOn(player, 'start').mockImplementation(() => undefined),
 	}
 }
 
-// joshuafolkken/kit#8897: a process synthesizes the ENTER WAV on its first typed end only.
+// joshuafolkken/kit#8897: a process synthesizes a typed-end WAV on its first typed end only.
 describe('run_board_live.typed_end_of resolution', () => {
-	it('ac-981052aa synthesizes the bttf ENTER WAV once over two typed ends', async () => {
+	it('ac-981052aa synthesizes the typed-end WAV once over two typed ends', async () => {
 		const { typed_end, pcm, start } = await fresh_typed_end()
 
 		typed_end()

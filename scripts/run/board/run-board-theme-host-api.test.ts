@@ -56,9 +56,4 @@ describe('run_board_theme_host_api bound helpers', () => {
 			grid.every((row) => row.length === HOST.layout.w && row.every(([ch]) => ch === ' ')),
 		).toBe(true)
 	})
-
-	it('builds the tube’s parts for the layout', () => {
-		expect(api.tube_on.ticks).toBe(42)
-		expect(api.tube_off.ticks).toBe(66)
-	})
 })

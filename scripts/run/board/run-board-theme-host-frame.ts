@@ -307,7 +307,7 @@ function drawn(
 	timeline: ThemeTimeline,
 	time: number,
 ): DrawnFrame {
-	const state = state_of(api.layout, timeline, time, theme.letter_ms)
+	const state = state_of(api.layout, timeline, time, theme)
 	const { tick } = state
 	const grid = grid_of(api, state)
 

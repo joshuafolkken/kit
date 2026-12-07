@@ -237,7 +237,13 @@ interface ThemeModule {
 	lasts?: Partial<Record<EventKey, number>>
 	// The pace its events' text types at, where not the board's own (`LetterPaces`).
 	letter_ms?: LetterPaces
+	// The ticks its NOTICE builds before it peaks, where not the host's own (`PEAK_TICKS`): a theme
+	// reproducing a scene peaks on the scene's own moment; the NOTICE's length follows it.
+	peak_ticks?: number
 }
+
+// What of a theme times its events' places: its letters' pace and its NOTICE's peak.
+type ThemeOwn = Pick<ThemeModule, 'letter_ms' | 'peak_ticks'>
 
 // How a digit or a number in three-row digits is drawn: its style, and the unlit segments' under it.
 interface BigLook {
@@ -297,8 +303,6 @@ interface ThemeApi {
 	rect_frame: (grid: Grid, corners: Corners, style: string) => void
 	eased: (share: number) => number
 	tube_picture: (grid: Grid, half: { w: number; h: number }, glow?: string) => void
-	tube_on: ThemePart
-	tube_off: ThemePart
 }
 
 // A theme file's export: the theme built for the host's layout (it may precompute tables from it).
@@ -331,6 +335,7 @@ export type {
 	ThemeFactory,
 	ThemeLayout,
 	ThemeModule,
+	ThemeOwn,
 	ThemePart,
 	ThemeState,
 	ThemeTimeline,

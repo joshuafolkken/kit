@@ -36,8 +36,7 @@ const SHOT = {
 	line: 2035,
 	dot: 2840,
 	black: 3940,
-	// The black held before the board leaves: the shared tube's (`TUBE.hold`, 20 ticks); the film cuts
-	// away on black.
+	// The black held before the board leaves (20 ticks); the film cuts away on black.
 	end: 4940,
 }
 

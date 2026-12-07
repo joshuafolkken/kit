@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_sound_palettes_film } from './run-board-sound-palettes-film'
+import { run_board_sound_palettes_flux } from './run-board-sound-palettes-flux'
 import { run_board_sound_score, type Cue, type Palette } from './run-board-sound-score'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
@@ -14,7 +15,8 @@ import { run_board_theme_wopr_phase } from './run-board-theme-wopr-phase'
 // last lines type to the terminal's pips, which stop as they are through, and the typed end sounds
 // there once. No WAV is written and no sound plays: the writer is stubbed.
 
-const { FLUX, TRACE, WOPR, wopr_typed_wav } = run_board_sound_palettes_film
+const { TRACE, WOPR, wopr_typed_wav } = run_board_sound_palettes_film
+const { FLUX } = run_board_sound_palettes_flux
 const { TICK_MS } = run_board_theme_host_state
 const { CLOSE_FROM, CLOSE_TYPED, EFFECT_END } = run_board_theme_wopr_phase
 const { sample_at } = run_board_sound_voice
