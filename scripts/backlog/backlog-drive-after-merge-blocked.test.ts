@@ -16,6 +16,8 @@ const CARRIER = '9441'
 const OWNER = '4242'
 const FAILED = 1
 const TRIAGE = 'backlog:triage'
+const COMMENT = 'issue:comment'
+const PARK = 'run:park'
 
 const BLOCKED_PARK = [
 	'### 選択肢',
@@ -56,8 +58,8 @@ describe('backlog_drive_after_merge.resolve on a wait the park recommends', () =
 		await expect(backlog_drive_after_merge.resolve(ISSUE, ports(calls))).resolves.toBe(true)
 		expect(calls.map((argv) => argv.slice(0, 5))).toStrictEqual([
 			[TRIAGE, '--apply', ISSUE, '--blocked-by', CARRIER],
-			['issue:comment', ISSUE, '--body', expect.any(String)],
-			['run:park', ISSUE, '--clear'],
+			[COMMENT, ISSUE, '--body', expect.any(String)],
+			[PARK, ISSUE, '--clear'],
 		])
 	})
 
@@ -74,5 +76,53 @@ describe('backlog_drive_after_merge.resolve on a wait the park recommends', () =
 		await backlog_drive_after_merge.after_merge(CARRIER, merged(), OWNER, ports([]))
 
 		expect(vi.mocked(backlog_drive_retry.after_merge)).toHaveBeenCalledWith(Number(CARRIER))
+	})
+})
+
+// joshuafolkken/kit#9485: the idle sweep's scope takes a park's own recommendation only.
+const UNRECOMMENDED_PARK = BLOCKED_PARK.replace(
+	`1 #${CARRIER} already removes the cause`,
+	'推奨なし — both options trade speed for scope',
+)
+const NEUTRAL_PARK = BLOCKED_PARK.replace(
+	`親（backlog:triage --apply ${ISSUE} --blocked-by ${CARRIER}）`,
+	'親（behavior-neutral scripts/a.test.ts docs/b.md）',
+)
+
+function park_ports(park: string, calls: Array<ReadonlyArray<string>>): ParkPorts {
+	return { ...ports(calls), bodies: async () => [park] }
+}
+
+describe('backlog_drive_after_merge.resolve by scope', () => {
+	it('leaves a park with no recommendation under the recommended scope', async () => {
+		const calls: Array<ReadonlyArray<string>> = []
+		const scoped = park_ports(UNRECOMMENDED_PARK, calls)
+
+		await expect(backlog_drive_after_merge.resolve(ISSUE, scoped, 'recommended')).resolves.toBe(
+			false,
+		)
+		expect(calls).toStrictEqual([])
+	})
+
+	it('takes the default pick of a park with no recommendation under any scope', async () => {
+		const calls: Array<ReadonlyArray<string>> = []
+
+		await expect(
+			backlog_drive_after_merge.resolve(ISSUE, park_ports(UNRECOMMENDED_PARK, calls)),
+		).resolves.toBe(true)
+	})
+
+	it('decides a recommended behavior-neutral change with no command run (ac-7d2c0ee3)', async () => {
+		const calls: Array<ReadonlyArray<string>> = []
+		const scoped = park_ports(NEUTRAL_PARK, calls)
+
+		await expect(backlog_drive_after_merge.resolve(ISSUE, scoped, 'recommended')).resolves.toBe(
+			true,
+		)
+		expect(calls.map((argv) => argv[0])).toStrictEqual([COMMENT, PARK])
+	})
+
+	it('names no issue busy while no josh latest runs in the background', () => {
+		expect(backlog_drive_after_merge.is_busy(ISSUE)).toBe(false)
 	})
 })

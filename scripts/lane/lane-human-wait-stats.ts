@@ -1,6 +1,7 @@
 import type { TimelineEvent } from '#scripts/epic/epic-label-age'
 import { issue_human_stops } from '#scripts/issue/issue-human-stops'
 import type { ConfirmationEntry } from '#scripts/notify/confirmation-ledger'
+import { lane_park_wait_stats, type WaitCause } from './lane-park-wait-stats'
 import { lane_stage_stats } from './lane-stage-stats'
 import { lane_stats, type StatsWindow } from './lane-stats'
 import { lane_stop_stats } from './lane-stop-stats'
@@ -29,8 +30,9 @@ const LABELED = 'labeled'
 const UNLABELED = 'unlabeled'
 const CLOSED = 'closed'
 
-// One wait on a person: the stop key, when it began and, once answered, when it ended.
-interface HumanWait {
+// One wait on a person: the stop key, when it began and, once answered, when it ended. A label's wait
+// also carries its cause and adopter (`lane-park-wait-stats.ts`).
+interface HumanWait extends Partial<WaitCause> {
 	reason: string
 	at: string
 	answered_at?: string
@@ -62,9 +64,16 @@ function is_end(event: TimelineEvent, label: string): boolean {
 
 // The wait one `labeled` event opened, ended by the next `unlabeled` of the same label or the close.
 function wait_from(opened: Opened, events: ReadonlyArray<TimelineEvent>): HumanWait {
-	const end = events.slice(opened.index + 1).find((event) => is_end(event, opened.label))
+	const from = opened.index
+	const offset = events.slice(from + 1).findIndex((event) => is_end(event, opened.label))
+	const to = offset === -1 ? events.length : from + 1 + offset
+	const wait = wait_of(opened.label, opened.at, events[to]?.created_at)
+	const span = { from, to }
 
-	return wait_of(opened.label, opened.at, end?.created_at)
+	return {
+		...wait,
+		...lane_park_wait_stats.classify(opened.label, events, span, 'answered_at' in wait),
+	}
 }
 
 // Every wait one issue's timeline holds, in timeline order.

@@ -103,6 +103,7 @@ type Lifecycle = Pick<
 	| 'yields'
 	| 'hold'
 	| 'idle'
+	| 'parks'
 	| 'shortfall'
 	| 'paused'
 	| 'merge'
@@ -130,6 +131,7 @@ function lifecycle(): Lifecycle {
 		yields: empty_issues,
 		hold: ignored,
 		idle: ignored,
+		parks: ignored,
 		shortfall: ignored,
 		paused: ignored,
 		merge: unexpected,

@@ -102,7 +102,8 @@ file. A `必要な権限` off the vocabulary → refused by `run:park`; a close 
 `--done <what was done>`; one naming `issue:file` → `--done "filed #<M>"` (it carries `- 順序の理由:`, "Splitting a child mid-run"); one naming `issue:close` or `lane:fold` → no `--done`, the adopt closes or folds it (`docs/josh-commands-backlog.md` → "`josh backlog:triage`"). A dependency → `--apply <N> --blocked-by <M>` / `--unblock <M>`. No tracking epic → comment the
 decision, `run:park <N> --clear`, `run:add <N> --retry`. A park splitting `<N>` → `split-assessment.md`
 → "Two or more always means an epic" (plan, publish) before adopting; `backlog:triage` refuses an unplanned
-prepared `#M` (`docs/josh-commands-backlog.md` → "`josh backlog:triage`").
+prepared `#M` (`docs/josh-commands-backlog.md` → "`josh backlog:triage`"). One reply adopting several
+parks → `--adopt-all <N>:<k>,… --reason <text>` (same doc).
 
 ### A park the driver decides
 
@@ -119,7 +120,8 @@ a failed update (stashed aside) or a second park stays a person's
 Issue → `run:park <N> --clear` → `lane:launch <N> --stash "<same text>"`.
 
 A park recommending `親（backlog:triage --apply <N> --blocked-by <M>）` → the driver records the wait;
-which parent acts it takes: `scripts/backlog/backlog-drive-parent-act.ts`.
+`親（behavior-neutral <path>…）` → the driver takes it. Which parent acts it takes:
+`scripts/backlog/backlog-drive-parent-act.ts`.
 
 ### A park left for a person
 

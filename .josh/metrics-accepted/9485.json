@@ -1,0 +1,8 @@
+{
+	"reason": "#9485 adds the idle park sweep, park notice, behavior-neutral parent act, park wait table and --adopt-all batch adopt, with their doc lines",
+	"date": "2026-12-07",
+	"growth": {
+		"scripts.code_lines": 374,
+		"ai_cost.on_demand_bytes": 154
+	}
+}

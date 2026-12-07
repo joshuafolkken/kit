@@ -22,6 +22,10 @@ const FOLD_COMMAND = 'lane:fold'
 // An option updating the dependencies names `josh latest` (joshuafolkken/kit#9441): a lane may not run it
 // (`latest-lane-guard.ts`), so `backlog:drive` runs it in the primary checkout and relaunches the lane.
 const LATEST_COMMAND = 'josh latest'
+// An option changing only tests, type declarations or documents names `behavior-neutral` and the paths it
+// changes (joshuafolkken/kit#9485): `backlog:drive` checks every path and decides it, a path it cannot
+// check leaves it to a person.
+const NEUTRAL_COMMAND = 'behavior-neutral'
 // The tier no parent takes, even on a person's behalf: trust settings, third parties, destructive acts.
 const PERSON_TIER = 'C'
 const PERSON_PERMISSION = '人'
@@ -38,6 +42,7 @@ const PARENT_CLOSE = `${PARENT_PERMISSION}（${CLOSE_COMMAND}）`
 const PARENT_FILING = `${PARENT_PERMISSION}（${FILING_COMMAND} …）`
 const PARENT_FOLD = `${PARENT_PERMISSION}（${FOLD_COMMAND} <N> --into #<M>）`
 const PARENT_LATEST = `${PARENT_PERMISSION}（${LATEST_COMMAND}）`
+const PARENT_NEUTRAL = `${PARENT_PERMISSION}（${NEUTRAL_COMMAND} <path> …）`
 
 function value_of(permission: string): string {
 	return permission.split(NOTE_START, 1)[0]?.trim() ?? ''
@@ -81,6 +86,7 @@ function schema_lines(): ReadonlyArray<string> {
 		`   (filing an Issue: - 必要な権限: ${PARENT_FILING})`,
 		`   (shipping in another Issue's pull request: - 必要な権限: ${PARENT_FOLD})`,
 		`   (a dependency update the lane cannot run: - 必要な権限: ${PARENT_LATEST})`,
+		`   (a change to tests, .d.ts or documents only: - 必要な権限: ${PARENT_NEUTRAL})`,
 	]
 }
 
@@ -90,6 +96,7 @@ const run_park_permission = {
 	FILING_COMMAND,
 	FOLD_COMMAND,
 	LATEST_COMMAND,
+	NEUTRAL_COMMAND,
 	PARENT_PERMISSION,
 	PERSON_TIER,
 	option_problem,

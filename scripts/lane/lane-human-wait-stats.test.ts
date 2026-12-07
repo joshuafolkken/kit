@@ -55,7 +55,13 @@ describe('lane_human_wait_stats.label_waits', () => {
 		])
 
 		expect(waits).toStrictEqual([
-			{ reason: DECISION, at: minutes_ago(60), answered_at: minutes_ago(30) },
+			{
+				reason: DECISION,
+				at: minutes_ago(60),
+				answered_at: minutes_ago(30),
+				cause: 'no-pick',
+				adopter: 'person',
+			},
 		])
 	})
 
@@ -73,7 +79,7 @@ describe('lane_human_wait_stats.label_waits', () => {
 	it('keeps a label never taken off as an open wait and skips labels that are no stop', () => {
 		const waits = lane_human_wait_stats.label_waits([labeled(60), labeled(30, 'in-progress')])
 
-		expect(waits).toStrictEqual([{ reason: DECISION, at: minutes_ago(60) }])
+		expect(waits).toStrictEqual([{ reason: DECISION, at: minutes_ago(60), cause: 'no-pick' }])
 	})
 })
 

@@ -322,10 +322,14 @@ function fold_target(body: string, number: number): string | undefined {
 }
 
 // Whether adopting option `number` needs `--done`: a parent action the adopt does not take itself.
-// A closing or folding option is taken by the adopt; one that also files still needs the filed Issue named.
+// A closing or folding option is taken by the adopt, and a behavior-neutral one by the requeued child
+// (joshuafolkken/kit#9485); one that also files still needs the filed Issue named.
 function done_needed(body: string, number: number): boolean {
 	if (filing_action(body, number)) return true
-	const is_taken = close_action(body, number) || fold_action(body, number)
+	const is_taken =
+		close_action(body, number) ||
+		fold_action(body, number) ||
+		parent_command(body, number, run_park_permission.NEUTRAL_COMMAND)
 
 	return parent_action(body, number) && !is_taken
 }
