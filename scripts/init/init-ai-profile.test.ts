@@ -54,6 +54,16 @@ describe('profile-specific AI files', () => {
 	})
 })
 
+describe('consumer community-file templates', () => {
+	it('writes CODE_OF_CONDUCT.md from the consumer template on every profile', () => {
+		const file = 'CODE_OF_CONDUCT.md'
+		const template = `templates/${file}`
+
+		expect(init_ai_copy.ai_file_source(file)).toBe(template)
+		expect(init_ai_copy.ai_file_source(file, BASIC_SHAPE)).toBe(template)
+	})
+})
+
 describe('profile-specific agent pointers', () => {
 	it.each(['AGENTS', 'GEMINI'])(
 		'writes %s.md from the basic template on basic and from kit on full',
