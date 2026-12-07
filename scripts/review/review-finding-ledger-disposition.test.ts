@@ -11,7 +11,8 @@ const FIVE_FIELD = '- rf:bug-risks | medium | src/foo.ts:42 | 2026-10-28 | #5286
 const FILED = 'filed:#12'
 const DEFERRED = 'deferred:#34'
 const FALSE_POSITIVE = 'false-positive'
-const DISPOSITIONS = ['fixed', FALSE_POSITIVE, FILED, DEFERRED]
+const DROPPED = 'dropped'
+const DISPOSITIONS = ['fixed', FALSE_POSITIVE, FILED, DEFERRED, DROPPED]
 
 function line_with(disposition: string | undefined): string {
 	return review_finding_ledger.finding_line(
@@ -93,6 +94,7 @@ describe('review_finding_ledger — is_closing', () => {
 		[FALSE_POSITIVE, true],
 		[FILED, false],
 		[DEFERRED, false],
+		[DROPPED, false],
 		[undefined, false],
 	] as const)('reads %s as closing: %s', (disposition, is_closing) => {
 		expect(review_finding_ledger.is_closing(disposition)).toBe(is_closing)

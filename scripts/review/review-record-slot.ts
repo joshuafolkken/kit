@@ -4,13 +4,15 @@ import { lane_session_broker } from '#scripts/lane/lane-session-broker'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { run_ship_review } from '#scripts/run/ship/run-ship-review'
 import { review_attest } from './review-attest'
+import { review_finding_spec } from './review-finding-spec'
 import { review_reviewed_tree } from './review-reviewed-tree'
 
 // `josh review:record --from-slot` — record the findings a reviewer wrote with `josh review:submit`,
 // not findings the parent copied out of the reviewer's reply (joshuafolkken/kit#5549). The slot is the
 // one `run:review`'s brief and `review:submit` share (`review_paths(PROJECT_ROOT, slot)`). Each finding
 // is recorded `fixed` unless a positional `<n>=<disposition>` gives its own, `<n>` its 1-based line in
-// the findings file; `review-record-cli.ts` validates the disposition as it does any positional. The
+// the findings file — except a Low, which must be given one (a Low gates nothing, so a default would
+// record a dropped one as fixed, joshuafolkken/kit#9475); `review-record-cli.ts` validates the disposition as it does any positional. The
 // entry calls `run` here with `review_record_cli.run`, kept out of `review-record-cli.ts`, which
 // `run-ship-review.ts` imports.
 
@@ -86,6 +88,15 @@ function unmarked(line: string): string {
 	return line.startsWith(FIXED_PREFIX) ? line.slice(FIXED_PREFIX.length) : line
 }
 
+// A Low gates nothing, so a default `fixed` would record a dropped one as fixed (joshuafolkken/kit#9475).
+function is_low(line: string): boolean {
+	return review_finding_spec.parse_positional(unmarked(line))?.finding.severity === 'low'
+}
+
+function undisposed_note(line: number): string {
+	return `finding ${String(line)} is Low and has no disposition: give ${String(line)}=fixed, ${String(line)}=dropped, ${String(line)}=filed:#<N> or ${String(line)}=false-positive`
+}
+
 // The report keeps each line whole, its reason with it, so the stop log gets the reason too.
 function slot_findings(text: string | undefined, overrides: Overrides): Expansion {
 	const verdict = run_ship_review.read_verdict(text)
@@ -95,6 +106,12 @@ function slot_findings(text: string | undefined, overrides: Overrides): Expansio
 	const last = Math.max(0, ...overrides.keys())
 
 	if (last > verdict.report.length) return refused(`no finding ${String(last)} in the slot`)
+
+	const undisposed = verdict.report.findIndex(
+		(line, index) => !overrides.has(index + 1) && is_low(line),
+	)
+
+	if (undisposed !== -1) return refused(undisposed_note(undisposed + 1))
 
 	return {
 		argv: verdict.report.map(
