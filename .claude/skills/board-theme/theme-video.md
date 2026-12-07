@@ -98,9 +98,10 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - A background sound of the scene (a buzz, a sizzle, a crackle, a hum) is a designed effect, not
   noise → measure it as one: its periodic and pitched content first (a mains or arc rate, tones,
   glides), its phrase (the length before it repeats, its events), its swings of level and colour
-  along the phrase; the noise residual only at the measured ratio. Never a steady noise bed plus
-  evenly spaced grains — it reads as noise repeated on a short cycle: keep the source's bursts, gaps,
-  slow swells and long cycle (the user's rule, 2026-12-07).
+  along the phrase; the noise residual only at the measured ratio (the user's rule, 2026-12-07).
+- Such a sound → never a steady noise bed plus evenly spaced grains: it reads as noise repeated on a
+  short cycle. Keep the source's bursts, gaps, slow swells and long cycle (the user's rule,
+  2026-12-07).
 - A gated or fluttering tone → measure by band RMS, not by its peak bin (the user's rule, 2026-12-06).
 - The user reports a sound by ear as missing or as noise → drop the earlier analysis labels and
   measure the stretch again from a wider window; an event classified as speech or noise may be the
