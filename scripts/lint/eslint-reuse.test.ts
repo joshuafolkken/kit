@@ -20,6 +20,11 @@ function store_in(directory: string): ReuseStore {
 	}
 }
 
+// The live tree, so a recorded green would be reused: only the guard under test keeps it unrecorded.
+function live(store: ReuseStore): ReuseStore {
+	return { ...store, read_tree: check_related_reuse.read_tree }
+}
+
 describe('eslint_reuse.reusing', () => {
 	let store: ReuseStore = store_in('')
 
@@ -37,14 +42,14 @@ describe('eslint_reuse.reusing', () => {
 	it('records nothing from a run that read only part of the inputs', async () => {
 		const run = vi.fn(async () => GREEN)
 
-		await eslint_reuse.reusing(run, { record: false }, store)
-		await eslint_reuse.reusing(run, { record: false }, store)
+		await eslint_reuse.reusing(run, { record: false }, live(store))
+		await eslint_reuse.reusing(run, { record: false }, live(store))
 
 		expect(run).toHaveBeenCalledTimes(2)
 	})
 
 	it('reuses a recorded green while the tree stays put', async () => {
-		const live_store = { ...store, read_tree: check_related_reuse.read_tree }
+		const live_store = live(store)
 		const run = vi.fn(async () => GREEN)
 
 		await eslint_reuse.reusing(run, { record: true }, live_store)
@@ -57,8 +62,8 @@ describe('eslint_reuse.reusing', () => {
 	it('records nothing from a red run', async () => {
 		const run = vi.fn(async () => ({ ...GREEN, exit_code: 1 }))
 
-		await eslint_reuse.reusing(run, { record: true }, store)
-		await eslint_reuse.reusing(run, { record: true }, store)
+		await eslint_reuse.reusing(run, { record: true }, live(store))
+		await eslint_reuse.reusing(run, { record: true }, live(store))
 
 		expect(run).toHaveBeenCalledTimes(2)
 	})

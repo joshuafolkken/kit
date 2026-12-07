@@ -6,8 +6,9 @@ import type { BufferedProcessResult } from '#scripts/lib/buffered-process'
 
 // **The gate's eslint, reused while none of its inputs moved** (joshuafolkken/kit#9492). Before eslint
 // runs inside `lint --changed`, the `eslint` record answers whether a green it took still holds — the
-// paths eslint itself lints, its configuration, its tools (`verification-inputs.ts`). A run that
-// covered every input records its green; a shard's run read half of them, so it reuses but never
+// paths eslint itself lints, its configuration, its tools (`verification-inputs.ts`). A whole run and
+// the narrowed `lint --changed` run record their green — the narrowed run reads every changed input, and
+// an unchanged one keeps the green it had; a shard's run read half of them, so it reuses but never
 // records.
 
 interface EslintReuse {
