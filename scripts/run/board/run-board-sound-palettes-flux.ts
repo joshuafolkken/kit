@@ -1,5 +1,6 @@
 import { run_board_sound_flux_circuits } from './run-board-sound-flux-circuits'
 import { run_board_sound_flux_circuits_on } from './run-board-sound-flux-circuits-on'
+import { run_board_sound_flux_crackle } from './run-board-sound-flux-crackle'
 import { run_board_sound_flux_re_entry } from './run-board-sound-flux-re-entry'
 import { run_board_sound_flux_travel } from './run-board-sound-flux-travel'
 import type { Cue, Palette } from './run-board-sound-score'
@@ -17,6 +18,7 @@ import { run_board_theme_host_state } from './run-board-theme-host-state'
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
 const {
+	BEEP_MS,
 	beep_starts,
 	confirm_samples,
 	confirm_set,
@@ -26,6 +28,7 @@ const {
 	switch_on,
 } = run_board_sound_flux_circuits
 const { buun, switched_on } = run_board_sound_flux_circuits_on
+const { crackle_cues } = run_board_sound_flux_crackle
 const { re_entry } = run_board_sound_flux_re_entry
 const { k7_build, k7_jump } = run_board_sound_flux_travel
 const { TICK_MS } = run_board_theme_host_state
@@ -55,6 +58,17 @@ const PROGRESS_PEAK = 0.1
 // Under the typing, below the ROW's beep.
 const PROGRESS_BEEP_PEAK = 0.035
 const CONFIRM_MS = (confirm_samples().length * 1000) / run_board_sound_shape.SAMPLE_RATE
+
+// The interior's crackle under a ROW's diode beep (`run-board-sound-flux-crackle.ts`): its loudest
+// sample. The film has the crackle's band RMS 4.3 dB over the beep's (FWG3Dfss3Jc 233.3-234.6 /
+// 237.0-237.9 s); that would put it over the NOTICE, so it is capped at the ROW's level and PROGRESS <
+// ROW < NOTICE holds (theme-sound.md → "Per event"): 12 dB under the film's balance.
+const ROW_CRACKLE_PEAK = ROW_PEAK
+
+// A ROW's crackle, under its beep for as long as the beep plays.
+function row_crackle(letters: number): Array<Cue> {
+	return crackle_cues(ROW_CRACKLE_PEAK, Math.max(1, letters) * TICK_MS, BEEP_MS)
+}
 
 // A PROGRESS's beeps: the diode beep at its own rhythm from the start, each beat that ends within the
 // typing.
@@ -107,6 +121,8 @@ const FLUX: Palette = {
 		// The flashes are silent (the user's choice, 2026-12-07).
 		start: switch_on(ROW_PEAK),
 		during: { peak: ROW_PEAK * 0.4, from_gain: 1, own: diode_beeps },
+		// The interior's crackle under the beep, as long as it plays.
+		beats: row_crackle,
 		end: switch_off(ROW_PEAK),
 		ring_ms: ROW_RING_MS,
 	},
