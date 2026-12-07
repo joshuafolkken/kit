@@ -25,6 +25,8 @@ Not "almost done" — tested, checked, finished.
 
 ## Quick start
 
+Run the commands in your project's directory; for a new project, create a new directory first — with A, its name becomes the repository name.
+
 Pick one setup ([A or B: what differs](./docs/setup/choose.md)):
 
 ### A. With GitHub — Issues, PRs and unattended runs
