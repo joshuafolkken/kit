@@ -78,7 +78,7 @@ type Resolved = { path: string } | { errors: Array<{ text: string }> } | undefin
 // What of an import the boundary reads.
 type Import = Pick<OnResolveArgs, 'importer' | 'path'>
 
-// A stand-in, the import left as it is for esbuild (a relative one no stand-in answers), or — for one
+// A stand-in, the import left as it is for esbuild (a relative or `#scripts` one no stand-in answers), or — for one
 // of Node's — the build's failure. Only a board file's import is stood in for: a module outside the
 // board that imports Node is one the view must not reach.
 function resolved(args: Import): Resolved {
