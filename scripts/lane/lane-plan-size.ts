@@ -33,7 +33,7 @@ import { lane_stage_budget } from './lane-stage-budget'
 // **Two more axes answer `split`** (joshuafolkken/kit#5568), since declarations run short — merged lanes
 // changed 1.5 times the files and 1.8 times the lines they declared, so twice the files alone rarely
 // fired: the probed hunks past the grown declared files, and the declared lines times the period's
-// `lines actual / declared median` past the size bar the filing refuses on (`size_estimate`,
+// `lines actual / declared` 75th percentile past the size bar the filing refuses on (`size_estimate`,
 // joshuafolkken/kit#7074). Each unmeasured axis uses 2. Both
 // stand down once the lane has filed a split child: the lines axis reads the declaration alone, and the
 // hunks the tree already holds would otherwise refuse every re-plan the ship's `unplanned` stop asks for.

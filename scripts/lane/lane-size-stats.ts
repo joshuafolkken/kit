@@ -69,7 +69,7 @@ function ratio_cell(sizes: ReadonlyArray<SizeEntry>, axis: 'files' | 'lines'): s
 	return median === undefined ? lane_stats.MISSING : median.toFixed(DECIMALS)
 }
 
-// The period's `lines actual / declared median`, read by `josh lane:plan` (joshuafolkken/kit#5568).
+// The period's `lines actual / declared median` the table prints; `josh lane:plan` grows by `ratios`.
 function lines_ratio(entries: ReadonlyArray<LedgerEntry>, window: StatsWindow): number | undefined {
 	return ratio_of(merged_sizes(entries, window), 'lines')
 }
