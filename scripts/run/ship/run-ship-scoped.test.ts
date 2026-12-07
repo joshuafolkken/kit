@@ -37,6 +37,10 @@ const read_tree_mock = vi.hoisted(() =>
 	})),
 )
 
+// The briefed stamp is on-disk state other tests write; none here, so round 2 never reads it.
+vi.mock('#scripts/review/review-stamps', () => ({
+	review_stamps: { briefed_stamp: { read: () => undefined } },
+}))
 vi.mock('#scripts/josh/josh-run', () => ({ josh_command: { josh_run: josh_run_mock } }))
 vi.mock('#scripts/gate/gate-tree', () => ({ gate_tree: { read_gate_tree: read_tree_mock } }))
 vi.mock('#scripts/gate/scoped-green', () => ({
@@ -107,6 +111,10 @@ function gate_laps(): ReadonlyArray<object> {
 // What a check that ran green leaves: a record for the tree, so a later pair finds nothing stale.
 function stale_until_run(): Array<string> {
 	return josh_run_mock.mock.calls.length === 0 ? [LINT, TEST] : []
+}
+
+function tree_after_fix(base: string): void {
+	read_tree_mock.mockResolvedValueOnce({ files: { [MOVED]: 'fixed' }, base })
 }
 
 async function side_by_side(): Promise<void> {
@@ -220,10 +228,7 @@ describe('run_ship_scoped.scoped_pair — after a merge with the default branch'
 describe('run_ship_scoped.scoped_pair — after a fix to a tree this ship met green', () => {
 	it('runs each stale check over the one file the fix moved', async () => {
 		await run_ship_scoped.scoped_pair()
-		read_tree_mock.mockResolvedValueOnce({
-			files: Object.fromEntries([[MOVED, 'fixed']]),
-			base: 'base',
-		})
+		tree_after_fix('base')
 		missing_mock.mockReturnValue([LINT, TEST])
 
 		await run_ship_scoped.scoped_pair()
@@ -233,10 +238,7 @@ describe('run_ship_scoped.scoped_pair — after a fix to a tree this ship met gr
 
 	it('records nothing green when the tree moved while the named checks ran', async () => {
 		await run_ship_scoped.scoped_pair()
-		read_tree_mock.mockResolvedValueOnce({
-			files: Object.fromEntries([[MOVED, 'fixed']]),
-			base: 'base',
-		})
+		tree_after_fix('base')
 		missing_mock.mockReturnValue([LINT, TEST])
 		unmoved_mock.mockReturnValue(false)
 
@@ -247,10 +249,7 @@ describe('run_ship_scoped.scoped_pair — after a fix to a tree this ship met gr
 
 	it('runs the stale checks bare when a merge moved the base since', async () => {
 		await run_ship_scoped.scoped_pair()
-		read_tree_mock.mockResolvedValueOnce({
-			files: Object.fromEntries([[MOVED, 'fixed']]),
-			base: 'other',
-		})
+		tree_after_fix('other')
 		missing_mock.mockReturnValue([LINT, TEST])
 
 		await run_ship_scoped.scoped_pair()
