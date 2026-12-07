@@ -26,6 +26,7 @@ const JOSH_INVOCATION = /\bpnpm\s+(?:--silent\s+)?josh\s+([\w:-]+)/u
 const SCRIPT_INVOCATION = /\bpnpm\s+(?!exec\b|install\b|store\b|-)([\w:-]+)/gu
 const SVELTE_CHECK = 'svelte-check'
 const PNPM_BUILD = 'pnpm build'
+const TSC_CHECK = 'tsc --noEmit'
 const MANIFEST_FILE = 'package.json'
 const FULL_SHAPE = { has_sveltekit: true, has_build: true }
 const BASIC_FORBIDDEN_TOKENS: ReadonlyArray<string> = ['svelte-kit', SVELTE_CHECK, 'pnpm exec']
@@ -226,6 +227,14 @@ describe('a full project without SvelteKit or a build script', () => {
 
 	it('does not run svelte-kit sync or svelte-check', () => {
 		expect(plain.some((script) => script.includes(SVELTE_CHECK))).toBe(false)
+	})
+
+	it('still type-checks with tsc', () => {
+		expect(plain.some((script) => script.includes(TSC_CHECK))).toBe(true)
+	})
+
+	it('does not run tsc in a SvelteKit app', () => {
+		expect(scripts_that_run(false).some((script) => script.includes(TSC_CHECK))).toBe(false)
 	})
 
 	it('does not run pnpm build', () => {
