@@ -1,7 +1,7 @@
 import { run_board_sound_synth } from './run-board-sound-synth'
 
 // joshuafolkken/kit#8697: the bttf time circuits' keypad tone, the source the keypad loop
-// (`run-board-sound-keypad.ts`) and the ENTER beeps (`run-board-sound-enter.ts`) are made from — a key's
+// (`run-board-sound-keypad.ts`) is made from — a key's
 // DTMF pair, its row and column tones summed and halved, peaking at `PEAK` of full scale, with a linear
 // attack over `ATTACK_MS` and a linear release over the last `RELEASE_MS`. The values are the ones the
 // user heard and approved (the Issue's demo, scene `1 ENTER`).
@@ -65,15 +65,16 @@ function length_of(ms: number): number {
 	return Math.round((ms * SAMPLE_RATE) / MS_PER_SECOND)
 }
 
-// The key's beep `length_ms` long, as samples in [-PEAK, PEAK].
-function beep(key: string, length_ms: number): Array<number> {
+// The key's beep `length_ms` long, as samples in [-PEAK, PEAK]; its row tone at `low_share` of the
+// column tone (a keypad recorded with its row tone quieter).
+function beep(key: string, length_ms: number, low_share = 1): Array<number> {
 	const { low, high } = pair_of(key)
 
 	return Array.from({ length: length_of(length_ms) }, (_, index) => {
 		const seconds = index / SAMPLE_RATE
 		const level = PEAK * envelope(seconds * MS_PER_SECOND, length_ms)
 
-		return (level * (sine(low, seconds) + sine(high, seconds))) / TONES
+		return (level * (low_share * sine(low, seconds) + sine(high, seconds))) / TONES
 	})
 }
 

@@ -69,3 +69,11 @@ is built in kit directly; kit's layout places it.
 - Sample text types to the field's full width.
 - Sound: the key's effect sounds, the real events behind it do not ([sound](theme-sound.md)).
 - There is no separate demo command: check the look in demo mode on the live board.
+
+## Viewing from a work tree
+
+- Run from a work tree → `pnpm josh` resolves its dependencies from the checkout's `node_modules`,
+  and `run:board --theme <value>` shows the running runs (measured 2026-11-26).
+- Handing `pnpm josh run:board --serve <port>` → it needs the work tree's own built bundle; quote
+  `pnpm josh worktree:seed`'s last line (`.claude/agents/producer.md`), with the terminal board's
+  command (`pnpm josh run:board`) from the same work tree beside it, so the two compare.

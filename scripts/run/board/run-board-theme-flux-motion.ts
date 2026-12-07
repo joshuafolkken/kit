@@ -1,5 +1,8 @@
+import { run_board_sound_flux_k7u } from './run-board-sound-flux-k7u'
+import { run_board_sound_flux_lines } from './run-board-sound-flux-lines'
 import type { FluxJump } from './run-board-theme-flux-capacitor'
 import { run_board_theme_flux_gauge, type GaugeLook } from './run-board-theme-flux-gauge'
+import { run_board_theme_host_state } from './run-board-theme-host-state'
 import type { Channel, ThemeState } from './run-board-theme-host-types'
 
 // The BTTF theme's motion (joshuafolkken/kit#8917, run-board-jump.ts): the speed and the gauge's range
@@ -7,11 +10,29 @@ import type { Channel, ThemeState } from './run-board-theme-host-types'
 // and its thaw. Ported from the confirmed theme demo's `fixed-v21-theme-bttf.mjs`.
 
 const { range_of } = run_board_theme_flux_gauge
+const { BANG_MS, FLASH_MS, JUMP_MS, SECOND_FLASH_MS, ZAP_MS } = run_board_sound_flux_k7u
+const { TICK_MS } = run_board_theme_host_state
 
 const TOP_SPEED = 88
-const LEAD_TICKS = 15
+// The NOTICE's whole run-up as the pass's sound has it (`ThemeModule.peak_ticks`): the speed reaches 88
+// on the jump at the sound's own moment.
+const JUMP_TICKS = Math.round(JUMP_MS / TICK_MS)
+// The run-up's flashes, ticks from the jump, each on its sound: the first flash, the second as the
+// high line cuts, the zap; each a short blue-white wash.
+const RUN_FLASHES = [FLASH_MS, SECOND_FLASH_MS, ZAP_MS].map((ms) =>
+	Math.round((ms - JUMP_MS) / TICK_MS),
+)
+const RUN_FLASH_TICKS = 3
+// The NOTICE's whole length (`ThemeModule.lasts`): it ends with the pass's tail, its last sound.
+const NOTICE_TICKS = Math.ceil(run_board_sound_flux_lines.TAIL_END_MS / TICK_MS)
+// The arcs crackle from the pass's zap to the jump.
+const LEAD_TICKS = Math.round((JUMP_MS - ZAP_MS) / TICK_MS)
 const LEAD_SHARE = 3
-const WASH_TICKS = 13
+// The speed is pinned at 88 this many ticks before the jump (the user's timing, 2026-12-07), a little
+// ahead of the zap; the panel gauge's red lamp and the rules' light with it.
+const PIN_TICKS = 45
+// The flash washes the screen through the jump's three bangs.
+const WASH_TICKS = Math.ceil(((BANG_MS.at(-1) ?? JUMP_MS) - JUMP_MS) / TICK_MS)
 const THAW_TICKS = 45
 const ORANGE_TICKS = 2
 const STAGE_SECOND = 0.22
@@ -23,6 +44,7 @@ const CRUISE = 28
 const SWAY = 5
 const SWAY_TICKS = 9
 const HALF = 2
+const TENTHS = 10
 
 // The smaller events' own climbs: PROGRESS to just over the first range, ROW to the third.
 // PROGRESS plays what ROW played in v14 (to 72, the third range); ROW climbs to the fourth range.
@@ -68,8 +90,9 @@ function lead_of(letters: number): number {
 	return Math.min(LEAD_TICKS, Math.floor(letters / LEAD_SHARE))
 }
 
+// The climb to 88, up to the pin.
 function run_of(letters: number): number {
-	return Math.max(1, letters - lead_of(letters))
+	return Math.max(1, letters - Math.min(PIN_TICKS, Math.floor(letters / LEAD_SHARE)))
 }
 
 function jump_speed(t: number, letters: number, cruise: number): number | undefined {
@@ -79,6 +102,7 @@ function jump_speed(t: number, letters: number, cruise: number): number | undefi
 		return TOP_SPEED + (cruise - TOP_SPEED) * Math.min(1, (t - WASH_TICKS) / THAW_TICKS)
 	}
 
+	// 88 at the pin, just before the zap where the pass's engine tops out, held to the jump.
 	const share = Math.min(1, (t + letters) / run_of(letters))
 
 	return t < 0 ? cruise + (TOP_SPEED - cruise) * share ** CLIMB_POWER : TOP_SPEED
@@ -91,8 +115,16 @@ function stage_of(t: number, letters: number): number | undefined {
 	return STAGES.findLastIndex((stage) => share >= stage) + 1
 }
 
+// The panel gauge's climb from the last stage's first tick: its red lamp lights as the speed reaches 88.
 function climb_of(letters: number): number {
-	return Math.ceil(run_of(letters) * (1 - LAST_STAGE))
+	const run = run_of(letters)
+
+	return run - Math.ceil(run * LAST_STAGE)
+}
+
+// The speed as a readout shows it, to a tenth: cut, not rounded, so it reads 88.0 only at 88.
+function readout_of(speed: number): string {
+	return (Math.floor(Math.min(TOP_SPEED, speed) * TENTHS) / TENTHS).toFixed(1)
 }
 
 function flood_of(t: number, letters: number): number | undefined {
@@ -217,9 +249,13 @@ function motion_of(state: MotionState): Motion {
 }
 
 const run_board_theme_flux_motion = {
+	JUMP_TICKS,
 	LEAD_TICKS,
+	NOTICE_TICKS,
 	PROGRESS_FALL,
 	ROW_FALL,
+	RUN_FLASHES,
+	RUN_FLASH_TICKS,
 	THAW_TICKS,
 	TOP_SPEED,
 	WASH_TICKS,
@@ -228,6 +264,7 @@ const run_board_theme_flux_motion = {
 	jump_speed,
 	lapse_of,
 	motion_of,
+	readout_of,
 	stage_of,
 }
 

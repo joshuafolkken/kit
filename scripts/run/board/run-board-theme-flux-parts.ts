@@ -1,3 +1,5 @@
+import { run_board_sound_flux_circuits_on } from './run-board-sound-flux-circuits-on'
+import { run_board_sound_flux_re_entry } from './run-board-sound-flux-re-entry'
 import { run_board_sound_keypad } from './run-board-sound-keypad'
 import type { FluxContext } from './run-board-theme-flux-context'
 import { run_board_theme_flux_data } from './run-board-theme-flux-data'
@@ -23,7 +25,6 @@ const { BODY, KEYPAD_LETTER_MS, WHITE } = run_board_theme_flux_data
 const { draw_figure, speed_line } = run_board_theme_flux_figure
 const { range_of } = run_board_theme_flux_gauge
 const {
-	DEMO_TRAIL_COLUMNS_PER_TICK,
 	FIRE_TICKS,
 	TRAIL_COLUMNS_PER_TICK,
 	burn_trails,
@@ -33,39 +34,52 @@ const {
 	trail_t,
 	wash,
 } = run_board_theme_flux_jump
-const { THAW_TICKS, TOP_SPEED, WASH_TICKS, cruise_of, lapse_of, motion_of } =
-	run_board_theme_flux_motion
+const { THAW_TICKS, TOP_SPEED, cruise_of, lapse_of, motion_of } = run_board_theme_flux_motion
 const { paint, scaled } = run_board_theme_flux_paint
 const { draw_arcs, draw_bolts } = run_board_theme_flux_run
 const { put } = run_board_theme_host_grid
-const { channel, letters_at, step_after, typing_ticks } = run_board_theme_host_state
+const { TICK_MS, channel, letters_at, step_after, typing_ticks } = run_board_theme_host_state
 
-// Main's bttf intro, its modules since removed (`run-board-theme-defs.ts` → `run_board_sound_keypad.LINE`, at `KEYPAD_LETTER_MS`,
-// then a forty-tick hold), typed at the top left of an empty screen as `run-board-intro.ts` does; then
-// the arrival (`run-board-jump.ts` ARRIVE_FLASHES, THAW_AT, ARRIVE_THAW_TICKS; `run-board-jump-paint.ts`
-// `arrive_cells`): the board black, lit by three flashes each whiter than the last, then thawing from
-// ice white while the speed brakes from 88.
+// The opening in the user's order (2026-12-07), each stage on its own sound: the empty screen and its
+// cursor while the time circuits switch on ("zukyuun · kyu-kyu"); a short pause; main's bttf intro
+// line (`run_board_sound_keypad.LINE`, at `KEYPAD_LETTER_MS`) typed at the top left as
+// `run-board-intro.ts` did, the diode beeping under it; a short wait on the typed line; then the
+// arrival (`run-board-jump.ts` ARRIVE_FLASHES, THAW_AT; `run-board-jump-paint.ts` `arrive_cells`) on
+// the gauges' "buun", as long as it: the board black, lit by three flashes each whiter than the last,
+// the third on the buun's swell, then thawing from ice white while the speed brakes from 88.
+const { BUUN_MS, SWITCHED_ON_MS } = run_board_sound_flux_circuits_on
 const INTRO_LINE = run_board_sound_keypad.LINE
+// The pause between the kyu-kyu and the first letter, and the wait on the typed line before the buun.
+const TYPE_PAUSE_MS = 400
+const BUUN_WAIT_MS = 400
+const INTRO_AT = Math.ceil((SWITCHED_ON_MS + TYPE_PAUSE_MS) / TICK_MS)
 const INTRO_TICKS = typing_ticks(INTRO_LINE.length, KEYPAD_LETTER_MS)
-const INTRO_HOLD = 40
-const ARRIVE_AT = INTRO_TICKS + INTRO_HOLD
+const INTRO_END = INTRO_AT + INTRO_TICKS
+const ARRIVE_AT = INTRO_END + Math.round(BUUN_WAIT_MS / TICK_MS)
 const FLASH_ONE = 0.35
 const FLASH_TWO = 0.65
 const ARRIVE_FLASHES = [
-	{ start: 4, ticks: 2, level: FLASH_ONE },
-	{ start: 10, ticks: 2, level: FLASH_TWO },
-	{ start: 16, ticks: 3, level: 1 },
+	{ start: 2, ticks: 2, level: FLASH_ONE },
+	{ start: 6, ticks: 2, level: FLASH_TWO },
+	{ start: 10, ticks: 3, level: 1 },
 ]
-const THAW_AT = 19
-const ARRIVE_THAW = 20
-const ARRIVE_TICKS = THAW_AT + ARRIVE_THAW
+const THAW_AT = 13
+const ARRIVE_TICKS = Math.round(BUUN_MS / TICK_MS)
+const ARRIVE_THAW = ARRIVE_TICKS - THAW_AT
 const CURSOR = '█'
 
-// No demo or main code has a bttf exit, so this is built from the JUMP's own parts: a short run up
-// (speed to 88, the capacitor flooding, arcs and bolts), the flash, then the board gone and the twin
-// fire trails burning out on the empty screen; a second of empty screen to end.
-const DEPART_RUN = 30
-const EMPTY_HOLD = 20
+// No demo or main code has a bttf exit, so this is built from the JUMP's own parts on the RE-ENTRY's
+// own moments (`run-board-sound-flux-re-entry.ts`; the user's choice, 2026-12-07): one tick of the
+// board at speed with its bolts, the flash on the RE-ENTRY's crack, the flash's wash through the roar
+// until its dip, then the board gone as the rumble breaks in and the twin fire trails burning out on
+// the empty screen through the rest of the sound; the ENDING ends as the later of the two ends.
+const { CRACK_MS, DIP_MS, END_MS } = run_board_sound_flux_re_entry
+const DEPART_RUN = Math.max(1, Math.ceil(CRACK_MS / TICK_MS))
+// When the RE-ENTRY starts: its crack on the flash.
+const RE_ENTRY_AT_MS = DEPART_RUN * TICK_MS - CRACK_MS
+const DEPART_WASH_TICKS = Math.ceil(DIP_MS / TICK_MS)
+// The sound's ticks after the flash.
+const SOUND_TICKS = Math.ceil((END_MS - CRACK_MS) / TICK_MS)
 
 function blank_all(context: FluxContext, grid: Grid): void {
 	for (let y = 0; y < grid.length; y++) context.api.blank_row(grid, y)
@@ -143,16 +157,16 @@ function is_arriving(tick: number): boolean {
 function opening_of(context: FluxContext): ThemePart {
 	return {
 		ticks: ARRIVE_AT + ARRIVE_TICKS,
-		note: 'the time-circuit keypad line types on an empty screen, holds, then the board arrives: three flashes, a thaw from ice, 88 braking',
+		note: 'a cursor on an empty screen as the circuits switch on, the time-circuit keypad line types, holds, then the board arrives on the buun: three flashes, a thaw from ice, 88 braking',
 		draw(grid, tick, state) {
-			if (tick < ARRIVE_AT) intro_line(context, grid, tick + state.time - state.tick)
+			if (tick < ARRIVE_AT) intro_line(context, grid, tick + state.time - state.tick - INTRO_AT)
 			else if (tick - ARRIVE_AT < THAW_AT) arrive_flash(context, grid, tick - ARRIVE_AT)
 			else arrive(context, grid, state)
 		},
 		moving: (state) => is_arriving(state.tick),
 		// Each of the line's letters lands on its own moment.
 		next_change: (state) =>
-			state.tick < INTRO_TICKS ? step_after(state.time, KEYPAD_LETTER_MS) : Infinity,
+			state.tick < INTRO_END ? step_after(state.time, KEYPAD_LETTER_MS) : Infinity,
 	}
 }
 
@@ -192,13 +206,13 @@ function depart(context: FluxContext, grid: Grid, state: ThemeState): void {
 		return
 	}
 
-	if (t >= WASH_TICKS) blank_all(context, grid)
+	if (t >= DEPART_WASH_TICKS) blank_all(context, grid)
 	burn_trails(context, grid, {
 		t: trail_t(t, motion.t_lapse),
 		tick: state.tick,
 		pace: TRAIL_COLUMNS_PER_TICK,
 	})
-	if (t >= WASH_TICKS) return
+	if (t >= DEPART_WASH_TICKS) return
 	wash(context, grid, tint_of(t))
 	draw_figure(context, grid, motion, state.tick)
 }
@@ -210,11 +224,11 @@ function is_departing(context: FluxContext, t: number): boolean {
 }
 
 function ending_of(context: FluxContext): ThemePart {
-	const trails_out = FIRE_TICKS + Math.ceil(context.layout.w / DEMO_TRAIL_COLUMNS_PER_TICK)
+	const trails_out = FIRE_TICKS + Math.ceil(context.layout.w / TRAIL_COLUMNS_PER_TICK)
 
 	return {
-		ticks: DEPART_RUN + trails_out + EMPTY_HOLD,
-		note: 'new: the departure — speed to 88, bolts and arcs, the flash, the board gone, twin fire trails burn out, a second of empty screen',
+		ticks: DEPART_RUN + Math.max(SOUND_TICKS, trails_out),
+		note: 'new: the departure on the RE-ENTRY — a tick at speed with bolts, the flash on the crack, the wash to the dip, the board gone, twin fire trails burn out right to left',
 		draw(grid, _tick, state) {
 			depart(context, grid, state)
 		},
@@ -223,6 +237,14 @@ function ending_of(context: FluxContext): ThemePart {
 	}
 }
 
-const run_board_theme_flux_parts = { ARRIVE_AT, DEPART_RUN, ending_of, opening_of }
+const run_board_theme_flux_parts = {
+	ARRIVE_AT,
+	DEPART_RUN,
+	INTRO_AT,
+	RE_ENTRY_AT_MS,
+	INTRO_TICKS,
+	ending_of,
+	opening_of,
+}
 
 export { run_board_theme_flux_parts }

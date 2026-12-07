@@ -20,10 +20,11 @@ const PEAK_MS = PEAK_TICKS * TICK_MS
 const BLINK_EVERY_MS = TRACE_EVERY * TICK_MS
 const BLINKS = 3
 const FIRST_BLINK_LAG_MS = 500
-const CLOSE_AT_MS = PEAK_MS + TRACE_END * TICK_MS
-// The host's NOTICE on screen: its effect holds while `cooled` is under NOTICE_END, 0 on the peak's
-// last typing tick, so one tick fewer than the peak and the tail.
-const NOTICE_MS = (PEAK_TICKS + NOTICE_END - 1) * TICK_MS
+// The host's close, this long after the peak: as the trace ends.
+const CLOSE_AFTER_MS = TRACE_END * TICK_MS
+// The host's NOTICE on screen past its peak: its effect holds while `cooled` is under NOTICE_END, 0 on
+// the peak's last typing tick, so one tick fewer than the tail.
+const AFTER_PEAK_MS = (NOTICE_END - 1) * TICK_MS
 // A theme with its own after-peak holds its bed until this long before its NOTICE ends — the last
 // lines shown still — and its close ends as the NOTICE does.
 const OWN_HOLD_LEAD_MS = 2000
@@ -46,6 +47,8 @@ interface Palette {
 		peak: Sound
 		blink?: Sound
 		close: Sound
+		// The theme's own NOTICE peak (`ThemeModule.peak_ticks`), where not the host's.
+		peak_ticks?: number
 		// A theme whose NOTICE plays on past the blinks: its length and its track from the peak.
 		ms?: number
 		after_peak?: () => Samples
@@ -180,23 +183,28 @@ function ending_at(sound: Sound, end_ms: number): Placed {
 	return { ...part, at_ms: Math.max(0, end_ms - ms_of(part.samples)) }
 }
 
-function blinks_of(blink: Sound | undefined): Array<Placed> {
+// The NOTICE's peak, ms from its start: the theme's own (`peak_ticks`) or the host's.
+function peak_ms_of(notice: Palette['notice']): number {
+	return notice.peak_ticks === undefined ? PEAK_MS : notice.peak_ticks * TICK_MS
+}
+
+function blinks_of(blink: Sound | undefined, peak_ms: number): Array<Placed> {
 	if (blink === undefined) return []
 
 	// The first blink starts with the peak, so its sound waits for the peak's to die away.
 	return Array.from({ length: BLINKS }, (_, index) => {
 		const lag = index === 0 ? FIRST_BLINK_LAG_MS : 0
 
-		return placed(blink, PEAK_MS + BLINK_EVERY_MS * index + lag)
+		return placed(blink, peak_ms + BLINK_EVERY_MS * index + lag)
 	})
 }
 
 // The held bed's end and the close of a NOTICE `ms` long: the host's close at the trace's end; a theme
 // with its own after-peak holds its bed to just before its longer NOTICE ends and closes as it ends.
 function closing_of(notice: Palette['notice'], ms: number): { held_to: number; close: Placed } {
-	if (notice.ms === undefined) {
-		return { held_to: CLOSE_AT_MS, close: placed(notice.close, CLOSE_AT_MS) }
-	}
+	const close_at = peak_ms_of(notice) + CLOSE_AFTER_MS
+
+	if (notice.ms === undefined) return { held_to: close_at, close: placed(notice.close, close_at) }
 
 	return { held_to: ms - OWN_HOLD_LEAD_MS, close: ending_at(notice.close, ms) }
 }
@@ -212,7 +220,8 @@ function cues_within(cues: ReadonlyArray<Cue> | undefined, ms: number): Array<Pl
 // theme with its own after-peak lays that from the peak, and its cues sound on the way.
 function notice_track(palette: Palette): Samples {
 	const { notice } = palette
-	const ms = notice.ms ?? NOTICE_MS
+	const peak_ms = peak_ms_of(notice)
+	const ms = notice.ms ?? peak_ms + AFTER_PEAK_MS
 	const { held_to, close } = closing_of(notice, ms)
 	const held = { ...notice.bed, from_gain: 1 }
 	const after = notice.after_peak?.() ?? silence_of(0)
@@ -220,11 +229,11 @@ function notice_track(palette: Palette): Samples {
 	return fitted(
 		[
 			placed(notice.call, 0),
-			bed_part(notice.build ?? notice.bed, 0, PEAK_MS),
-			bed_part(held, PEAK_MS, held_to - PEAK_MS, HELD_GAIN),
-			placed(notice.peak, PEAK_MS),
-			...blinks_of(notice.blink),
-			{ at_ms: PEAK_MS, samples: after, gain: 1, peak: 1, top: 1 },
+			bed_part(notice.build ?? notice.bed, 0, peak_ms),
+			bed_part(held, peak_ms, held_to - peak_ms, HELD_GAIN),
+			placed(notice.peak, peak_ms),
+			...blinks_of(notice.blink, peak_ms),
+			{ at_ms: peak_ms, samples: after, gain: 1, peak: 1, top: 1 },
 			close,
 			...cues_within(notice.cues, ms),
 		],

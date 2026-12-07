@@ -8,7 +8,7 @@ import { run_board_spot } from './run-board-spot'
 // one falls on another day, the finish `--:--` where none is known and the end once the run ended. The
 // icons stay emoji; a theme's glyph table draws them (joshuafolkken/kit#8505).
 
-const { clocks_of } = run_board_clocks
+const { clocks_of, dated_of } = run_board_clocks
 const { minute_of } = run_board_labels
 const { day_of } = figure_format
 const MINUTE = 60_000
@@ -69,6 +69,28 @@ describe('run_board_clocks.clocks_of finish and start', () => {
 		const ended = NOW - MINUTE
 
 		expect(clocks_of(header({ ended_ms: ended }), NOW + HOUR)[0]).toBe(`🎯 ${minute_of(ended)}`)
+	})
+})
+
+describe('run_board_clocks.dated_of', () => {
+	it('dates the finish, now and the start with their year, an unknown finish as wide', () => {
+		const finish = NOW + HOUR
+
+		expect(dated_of(header(), finish)).toStrictEqual([
+			'2026-11-22 13:00',
+			'2026-11-22 12:00',
+			'2026-11-22 11:00',
+		])
+		expect(dated_of(header(), undefined)[0]).toBe('---------- --:--')
+	})
+
+	it('dates an ended run’s finish as when it ended, with no icon and no colon placeholder', () => {
+		const [ended] = dated_of(
+			header({ spinner: run_board_spot.SPOT, ended_ms: NOW - MINUTE }),
+			NOW + HOUR,
+		)
+
+		expect(ended).toBe('2026-11-22 11:59')
 	})
 })
 

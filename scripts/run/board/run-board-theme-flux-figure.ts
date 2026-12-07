@@ -20,7 +20,7 @@ const { flux_cells } = run_board_theme_flux_capacitor
 const { FIGURE_WIDTH, FLUX_WIDTH, GAP } = run_board_theme_flux_context
 const { BODY, DIM, GEOMETRY, SPEED_COLOR, WHITE } = run_board_theme_flux_data
 const { gauge_cells } = run_board_theme_flux_gauge
-const { PROGRESS_FALL, ROW_FALL, TOP_SPEED } = run_board_theme_flux_motion
+const { PROGRESS_FALL, ROW_FALL, TOP_SPEED, readout_of } = run_board_theme_flux_motion
 const { paint, scaled } = run_board_theme_flux_paint
 const { BOLD, put, rows_to } = run_board_theme_host_grid
 const { NOTICE_END, active } = run_board_theme_host_state
@@ -54,7 +54,7 @@ function draw_figure(context: FluxContext, grid: Grid, motion: Motion, tick: num
 function speed_line(context: FluxContext, grid: Grid, speed: number, tick: number): void {
 	const { area_end, px } = context.layout
 	const is_top = speed >= TOP_SPEED && tick % BLINK === 0
-	const text = `${Math.min(TOP_SPEED, speed).toFixed(1).padStart(SPEED_DIGITS)} MPH`
+	const text = `${readout_of(speed).padStart(SPEED_DIGITS)} MPH`
 
 	put(grid, { y: area_end, x: px }, 'SPEED', paint(scaled(SPEED_COLOR, DIM)))
 	put(grid, { y: area_end, x: px + SPEED_GAP }, text, paint(is_top ? WHITE : SPEED_COLOR) + BOLD)

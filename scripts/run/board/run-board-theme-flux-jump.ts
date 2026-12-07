@@ -18,7 +18,8 @@ const { ROLL_AT } = run_board_theme_flux_clocks
 const { FIRE, FLASH_BACK, ICE, TINTS, WHITE } = run_board_theme_flux_data
 const { AREA_UNTIL, is_revealing } = run_board_theme_flux_display
 const { draw_figure } = run_board_theme_flux_figure
-const { THAW_TICKS, WASH_TICKS, motion_of } = run_board_theme_flux_motion
+const { RUN_FLASHES, RUN_FLASH_TICKS, THAW_TICKS, WASH_TICKS, motion_of } =
+	run_board_theme_flux_motion
 const { between, is_blank, look_of, mix, noise, paint, recolor, scaled } =
 	run_board_theme_flux_paint
 const { draw_arcs, draw_bolts, lane_of, lane_share, whiten_lane } = run_board_theme_flux_run
@@ -34,9 +35,7 @@ const FIRE_TICKS = 58
 const HEAD_TICKS = 1.5
 const FLAMES = code_points('▁▂▃▄▅▆▇█')
 const FULL = '█'
-// The demo's trail pace; the ENDING's length still counts on it.
-const DEMO_TRAIL_COLUMNS_PER_TICK = 13
-// The NOTICE's and the ENDING's trails run twice the demo's pace (a kit-only touch over the demo,
+// The NOTICE's and the ENDING's trails run twice the demo's pace of 13 (a kit-only touch over the demo,
 // joshuafolkken/kit#8917); both events keep their length and hold the burnt-out picture after.
 const TRAIL_COLUMNS_PER_TICK = 26
 const FLAME_BASE = 0.45
@@ -143,10 +142,14 @@ interface Burn {
 	pace: number
 }
 
+// A row of trail, its head lit at the board's last column and running to its first (the user's
+// direction, 2026-12-07): each column's flame is as old as the head's time since it passed there.
 function burn_row(context: FluxContext, grid: Grid, y: number, run: Burn): void {
-	for (let x = 0; x < context.layout.w; x++) {
+	const last = context.layout.w - 1
+
+	for (let x = 0; x <= last; x++) {
 		const seed = noise(run.tick, x, y + TRAIL_SALT)
-		const flame = flame_of(run.t - x / run.pace, seed)
+		const flame = flame_of(run.t - (last - x) / run.pace, seed)
 
 		if (flame) set_cell(grid, { y, x }, flame)
 	}
@@ -238,6 +241,11 @@ function after_jump(context: FluxContext, grid: Grid, moment: Moment, t: number)
 	if (t < ROLL_AT + 1) wash(context, grid, tint_of(t))
 }
 
+// Whether the run-up at `t` is on one of its sound's flashes (`RUN_FLASHES`).
+function is_run_flash(t: number): boolean {
+	return RUN_FLASHES.some((at) => t >= at && t < at + RUN_FLASH_TICKS)
+}
+
 function run_up(context: FluxContext, grid: Grid, moment: Moment, t: number): void {
 	const { state, tick } = moment
 	const letters = state.notice.total
@@ -246,6 +254,8 @@ function run_up(context: FluxContext, grid: Grid, moment: Moment, t: number): vo
 
 	whiten_lane(context, grid, lane, share)
 	draw_arcs(context, grid, { lane, t, tick })
+	// The board flashes blue-white on each flash the pass's sound has before the jump.
+	if (is_run_flash(t)) wash(context, grid, { color: FLASH_BACK, share: FLASH_SHARE })
 }
 
 // The ticks from the jump while the NOTICE's effect plays from the start of its run, or undefined.
@@ -285,7 +295,6 @@ function is_jump_moving(context: FluxContext, state: ThemeState): boolean {
 }
 
 const run_board_theme_flux_jump = {
-	DEMO_TRAIL_COLUMNS_PER_TICK,
 	FIRE_TICKS,
 	TRAIL_COLUMNS_PER_TICK,
 	burn_trails,
