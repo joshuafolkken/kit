@@ -43,7 +43,9 @@ interface Budget {
 const BUDGETS: ReadonlyArray<Budget> = [
 	{ name: 'wopr', factory: run_board_theme_wopr.theme, demo_total: 2_746_789 },
 	{ name: 'trace', factory: run_board_theme_trace.theme, demo_total: 13_281_267 },
-	{ name: 'flux', factory: run_board_theme_flux.theme, demo_total: 2_295_427 },
+	// flux's NOTICE outlasts the demo's: its length follows its measured source sequence, so the total is
+	// kit's own write over that NOTICE, measured exactly (the user's decision, 2026-12-07).
+	{ name: 'flux', factory: run_board_theme_flux.theme, demo_total: 2_497_324 },
 	{ name: 'codec', factory: run_board_theme_codec.theme, demo_total: 3_589_986 },
 	{ name: 'nixie', factory: run_board_theme_nixie.theme, demo_total: 5_262_908 },
 	{ name: 'skynet', factory: run_board_theme_skynet.theme, demo_total: 5_649_115 },

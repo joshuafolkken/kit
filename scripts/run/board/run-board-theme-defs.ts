@@ -2,11 +2,11 @@ import { run_board_header_trace } from './run-board-header-trace'
 import type { Paint } from './run-board-labels'
 import { run_board_sound_click } from './run-board-sound-click'
 import { run_board_sound_codec } from './run-board-sound-codec'
-import { run_board_sound_enter } from './run-board-sound-enter'
 import { run_board_sound_keypad } from './run-board-sound-keypad'
 import { run_board_sound_nixie } from './run-board-sound-nixie'
 import { run_board_sound_palettes_extra } from './run-board-sound-palettes-extra'
 import { run_board_sound_palettes_film } from './run-board-sound-palettes-film'
+import { run_board_sound_palettes_flux } from './run-board-sound-palettes-flux'
 import { run_board_sound_palettes_more } from './run-board-sound-palettes-more'
 import { run_board_sound_palettes_rk800 } from './run-board-sound-palettes-rk800'
 import { run_board_sound_palettes_skynet } from './run-board-sound-palettes-skynet'
@@ -39,6 +39,8 @@ interface IntroLeads {
 interface IntroDefinition {
 	line: string
 	letter_ms: number
+	// How long into the opening its line starts typing; from the start where none.
+	from_ms?: number
 	leads?: IntroLeads
 }
 
@@ -91,7 +93,8 @@ function no_sound(): undefined {
 
 const { CODEC, MAGI, NIXIE } = run_board_sound_palettes_more
 const { SKYNET, SKYNET_VOICES } = run_board_sound_palettes_skynet
-const { FLUX, TRACE, WOPR } = run_board_sound_palettes_film
+const { TRACE, WOPR } = run_board_sound_palettes_film
+const { FLUX } = run_board_sound_palettes_flux
 const { RK800, RK800_VOICES } = run_board_sound_palettes_rk800
 const { GHOST, GHOST_VOICES, ISAC, ISAC_VOICES } = run_board_sound_palettes_extra
 const { OPEN: RK800_OPEN } = run_board_theme_rk800_data
@@ -141,15 +144,17 @@ const THEME_DEFS = {
 		typed_end: no_sound,
 		score: score_of(TRACE),
 	},
-	// The time machine's board: the time-circuit keypad while a line types, its ENTER once typed through.
+	// The time machine's board: the time-circuit keypad while its opening's line types, after the
+	// circuits switch on; nothing once typed through (the user's order, 2026-12-07).
 	flux: {
 		name: 'josh-flux',
 		intro: {
 			line: run_board_sound_keypad.LINE,
 			letter_ms: run_board_theme_flux_data.KEYPAD_LETTER_MS,
+			from_ms: run_board_sound_palettes_flux.INTRO_FROM_MS,
 		},
 		typing: run_board_sound_keypad.typing_wav,
-		typed_end: run_board_sound_enter.enter_wav,
+		typed_end: no_sound,
 		score: score_of(FLUX),
 	},
 	codec: { name: 'josh-codec', ...voiced(run_board_sound_codec, CODEC) },

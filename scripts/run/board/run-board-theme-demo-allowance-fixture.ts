@@ -1,4 +1,5 @@
 import { expect } from 'vitest'
+import { run_board_theme_flux_fixture } from './run-board-theme-flux-fixture'
 import { run_board_theme_host_fixture } from './run-board-theme-host-fixture'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import {
@@ -18,6 +19,7 @@ const { demo_snaps, frame_at, theme_of } = run_board_theme_host_snap_fixture
 const { area_end, area_top, edge, level_spot } = HOST.layout
 const { code_points } = run_board_theme_host_grid
 const { WOPR } = run_board_theme_wopr_fixture
+const FLUX = run_board_theme_flux_fixture.CONTEXT
 
 // §2: every work's level display ends at the rule's right end, the rule filling its left. The demo
 // left-aligned it in an 18-column spot, so the columns a level of up to this width moves across
@@ -25,9 +27,9 @@ const { WOPR } = run_board_theme_wopr_fixture
 const LEVEL_REACH = 24
 const BLANK = ' '
 const SNAP_KEY = /^\d(?<event>[a-z])\d+$/u
-// flux's big NOTICE clock: the three area rows under the THROUGHPUT rule.
-const CLOCK_FIRST = 1
-const CLOCK_ROWS = 3
+// flux's three time circuits, two rows apart in the area.
+const CIRCUITS = 3
+const CIRCUIT_APART = 2
 const HEADER_FIRST = 1
 const HEADER_BELOW = 2
 
@@ -99,9 +101,19 @@ function masks_of(...masks: ReadonlyArray<SnapMask>): SnapMask {
 	}
 }
 
-// The gap rows above the THROUGHPUT and LANES rules, where flux's fire trails burn.
-const FLUX_TRAIL_ROWS = [area_top - 1, area_end + 1]
-const FLUX_CLOCK_ROWS = Array.from({ length: CLOCK_ROWS }, (_, row) => area_top + CLOCK_FIRST + row)
+// flux's time circuits read in the film's form (`run-board-theme-flux-circuit-form.ts`) and its speed
+// line cut to a tenth (`readout_of`): the panel's readout columns, left of the figure — each circuit's
+// clock under its label, two rows apart, and the speed on the area's last row.
+const FLUX_READOUT_ROWS = [
+	...Array.from({ length: CIRCUITS }, (_, index) => area_top + CIRCUIT_APART * (index + 1)),
+	area_end,
+]
+const FLUX_READOUT_CELLS = FLUX_READOUT_ROWS.flatMap((y) =>
+	Array.from({ length: FLUX.figure.column - HOST.layout.px }, (_, index) => ({
+		y,
+		x: HOST.layout.px + index,
+	})),
+)
 // The header rows under the first, where trace's NOTICE rain falls (the demo left them clear).
 const TRACE_HEADER_ROWS = [HEADER_FIRST, HEADER_BELOW]
 
@@ -172,9 +184,10 @@ const ALLOWANCES = {
 	),
 	// §4 trace: the gauge on the rule's right end; the NOTICE rain over all but the blinking spots.
 	trace: masks_of(level_moved(LEVELS.trace), rows_redrawn('n', TRACE_HEADER_ROWS)),
-	// §4 flux: the NOTICE's and ENDING's flames twice the demo's pace; the big clock shows the last
-	// departure where no finish is estimated.
-	flux: masks_of(rows_redrawn('nx', FLUX_TRAIL_ROWS), rows_redrawn('n', FLUX_CLOCK_ROWS)),
+	// flux: the time circuits in the film's form and the speed cut to a tenth; the NOTICE, OPENING and
+	// ENDING re-timed to their sounds (the user's look, 2026-12-07), each held by its own tests
+	// (`run-board-theme-flux-motion.test.ts`, `run-board-theme-flux-parts.test.ts`).
+	flux: masks_of(cells_changed('ipr', FLUX_READOUT_CELLS), snaps_redrawn('nox')),
 	codec: level_moved(LEVELS.codec),
 	// The level's own text, which the opening's digit noise may half cover.
 	nixie: level_moved(/ATTRACTOR FIELD|WORLD LINE/u),

@@ -1,6 +1,10 @@
-import { run_board_theme_flux_clocks, type ClockChar } from './run-board-theme-flux-clocks'
+import {
+	run_board_theme_flux_clocks,
+	type CharLook,
+	type ClockChar,
+} from './run-board-theme-flux-clocks'
 import type { FluxContext, Moment } from './run-board-theme-flux-context'
-import { run_board_theme_flux_data, type Rgb } from './run-board-theme-flux-data'
+import { run_board_theme_flux_data } from './run-board-theme-flux-data'
 import { run_board_theme_flux_motion } from './run-board-theme-flux-motion'
 import { run_board_theme_flux_paint } from './run-board-theme-flux-paint'
 import { run_board_theme_host_fonts } from './run-board-theme-host-fonts'
@@ -13,13 +17,15 @@ import { run_board_theme_rules } from './run-board-theme-rules'
 // theme demo's `fixed-v21-theme-bttf.mjs`.
 
 const { char_color, clock_chars, is_dark_at } = run_board_theme_flux_clocks
-const { BODY, DESTINATION, DIM, RULE, SPEED_COLOR, WHITE } = run_board_theme_flux_data
-const { TOP_SPEED } = run_board_theme_flux_motion
+const { BODY, DESTINATION, DESTINATION_LAMP, DIM, RULE, SPEED_COLOR, WHITE } =
+	run_board_theme_flux_data
+const { LEAD_TICKS, RUN_FLASHES, TOP_SPEED, readout_of } = run_board_theme_flux_motion
 const { paint, scaled } = run_board_theme_flux_paint
 const { big_digit, big_number } = run_board_theme_host_fonts
 const { BOLD, put, repeated } = run_board_theme_host_grid
 
-const AREA_FROM = -45
+// The display comes in on the run-up's first flash, the sound's own (`RUN_FLASHES`).
+const [AREA_FROM = -LEAD_TICKS] = RUN_FLASHES
 const AREA_UNTIL = 60
 // The columns the area's left side comes back by a tick: half again the demo's 13 (a kit-only touch,
 // joshuafolkken/kit#8917); it holds the whole picture until AREA_UNTIL as before.
@@ -36,6 +42,8 @@ const SPEED_RULE = 4
 const SPEED_ROW = 5
 const MPH_ROW = 6
 const DIGIT = /\d/u
+// The dated clock's year (`YYYY-`), which the large clock leaves out to keep its width.
+const YEAR = /^(?:\d{4}|-{4})-/u
 const BLANK_GLYPH = [' ', ' ', ' ']
 const SMALL_GLYPHS: ReadonlyMap<string, Array<string>> = new Map([
 	['-', [' ', '━', ' ']],
@@ -43,12 +51,11 @@ const SMALL_GLYPHS: ReadonlyMap<string, Array<string>> = new Map([
 	[' ', BLANK_GLYPH],
 ])
 
-// The large clock's characters at row `y`, in the circuit's color.
+// The large clock's characters at row `y`, in the circuit's color, its colon in the film's lamp color.
 interface BigClock {
 	y: number
 	chars: Array<ClockChar>
-	color: Rgb
-	is_dark: boolean
+	look: CharLook
 }
 
 function small_glyph(grid: Grid, at: Point, ch: string, ink: string): void {
@@ -75,7 +82,7 @@ function big_clock(grid: Grid, clock: BigClock): void {
 	let x = BIG_X
 
 	for (const each of clock.chars) {
-		const ink = paint(char_color(each, clock.color, clock.is_dark)) + BOLD
+		const ink = paint(char_color(each, clock.look)) + BOLD
 
 		x += big_char(grid, { y: clock.y, x }, each.ch, ink)
 	}
@@ -105,12 +112,14 @@ function area_rule(context: FluxContext, grid: Grid, y: number, title: string): 
 
 function destination_part(context: FluxContext, grid: Grid, moment: Moment): void {
 	const top = context.layout.area_top
-	const chars = clock_chars(context, moment, 0, context.big)
+	const year = YEAR.exec(context.big.texts[0] ?? '')?.[0] ?? ''
+	const chars = clock_chars(context, moment, 0, context.big).slice(year.length)
 	const is_dark = is_dark_at(moment.tick)
+	const look = { color: DESTINATION, lamp: DESTINATION_LAMP, is_dark, ink: BOLD }
 
 	area_rule(context, grid, top, 'DESTINATION TIME')
 	put(grid, { y: top + LABEL_ROW, x: LABEL_X }, 'DEST', paint(scaled(DESTINATION, DIM)))
-	big_clock(grid, { y: top + 1, chars, color: DESTINATION, is_dark })
+	big_clock(grid, { y: top + 1, chars, look })
 }
 
 function speed_part(context: FluxContext, grid: Grid, moment: Moment): void {
@@ -118,7 +127,7 @@ function speed_part(context: FluxContext, grid: Grid, moment: Moment): void {
 	const speed = moment.motion.speed_at(moment.tick + moment.motion.lapse)
 	const is_top = speed >= TOP_SPEED && moment.tick % BLINK === 0
 	const ink = paint(is_top ? WHITE : SPEED_COLOR) + BOLD
-	const text = Math.min(TOP_SPEED, speed).toFixed(1).padStart(SPEED_DIGITS, '0')
+	const text = readout_of(speed).padStart(SPEED_DIGITS, '0')
 
 	area_rule(context, grid, top + SPEED_RULE, 'SPEED')
 	put(grid, { y: top + MPH_ROW, x: LABEL_X }, 'MPH', paint(scaled(SPEED_COLOR, DIM)))
