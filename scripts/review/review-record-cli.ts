@@ -46,7 +46,7 @@ const USAGE =
 	'Usage: josh review:record --issue <N> [--comment | --interaction] [[<disposition> ][kind=<kind> ]<category>:<severity>:<file>[ — <reason>] ...] | josh review:record --check [--interaction] --issue <N>'
 const FILE_HINT = '  <file>: the cited path, optionally with :line'
 const DISPOSITION_HINT =
-	'  <disposition>: optional — fixed | false-positive | filed:#<M> | deferred:#<M>; josh review:round2 skips only when every High/Medium is fixed or false-positive'
+	'  <disposition>: optional — fixed | false-positive | dropped | filed:#<M> | deferred:#<M>; josh review:round2 skips only when every High/Medium is fixed or false-positive'
 const REASON_HINT =
 	'  <reason>: optional, one sentence on what was wrong, kept for the lane’s next review and fix — pass each finding with its reason as one single-quoted argument'
 const CHECK_USAGE = 'Usage: josh review:record --check [--interaction] --issue <N>'

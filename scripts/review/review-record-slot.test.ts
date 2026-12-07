@@ -64,22 +64,13 @@ describe('review_record_slot — the brief-keyed slot review:submit writes', () 
 })
 
 describe('review_record_slot — review:record reads the slot', () => {
-	it('records every finding fixed when no disposition is given', () => {
-		review_submit_cli.run([], FINDINGS)
+	it('records a High or Medium fixed when no disposition is given', () => {
+		review_submit_cli.run([], `${MEDIUM}\n`)
 
 		const { argv } = review_record_slot.expand(FROM_SLOT)
 
-		expect(argv).toStrictEqual(['--issue', ISSUE, `fixed ${MEDIUM}`, `fixed ${LOW}`])
+		expect(argv).toStrictEqual(['--issue', ISSUE, `fixed ${MEDIUM}`])
 		expect(ledger_lines(argv).every((line) => line.includes('fixed'))).toBe(true)
-	})
-
-	it('records a finding with the disposition its line number is given', () => {
-		review_submit_cli.run([], FINDINGS)
-
-		const { argv } = review_record_slot.expand([...FROM_SLOT, '2=filed:#6000'])
-
-		expect(argv.slice(2)).toStrictEqual([`fixed ${MEDIUM}`, `filed:#6000 ${LOW}`])
-		expect(ledger_lines(argv)[1]).toContain('filed:#6000')
 	})
 
 	it('drops the reviewer’s own fixed mark rather than doubling it', () => {
@@ -91,7 +82,7 @@ describe('review_record_slot — review:record reads the slot', () => {
 	it('reads the interaction slot under --interaction and keeps the flag', () => {
 		review_submit_cli.run([INTERACTION], `${LOW}\n`)
 
-		expect(review_record_slot.expand([...FROM_SLOT, INTERACTION]).argv).toStrictEqual([
+		expect(review_record_slot.expand([...FROM_SLOT, INTERACTION, '1=fixed']).argv).toStrictEqual([
 			'--issue',
 			ISSUE,
 			INTERACTION,
@@ -109,6 +100,33 @@ describe('review_record_slot — review:record reads the slot', () => {
 		const argv = ['--issue', ISSUE, MEDIUM]
 
 		expect(review_record_slot.expand(argv)).toStrictEqual({ argv })
+	})
+})
+
+// joshuafolkken/kit#9475: a Low gates nothing, so a default `fixed` recorded a dropped one as fixed.
+describe('review_record_slot — a Low names its disposition', () => {
+	const DISPOSED = [
+		['filed:#6000', `filed:#6000 ${LOW}`],
+		['dropped', `dropped ${LOW}`],
+	]
+
+	it.each([[[]], [[INTERACTION]]])('refuses a Low with no disposition (flags %j)', (flags) => {
+		review_submit_cli.run(flags, FINDINGS)
+
+		const { argv, refusal } = review_record_slot.expand([...FROM_SLOT, ...flags])
+
+		expect(argv).toStrictEqual([])
+		expect(refusal).toContain('finding 2 is Low and has no disposition')
+	})
+
+	it.each(DISPOSED)('records a Low given %s with that disposition, not fixed', (word, expected) => {
+		review_submit_cli.run([], FINDINGS)
+
+		const { argv } = review_record_slot.expand([...FROM_SLOT, `2=${word}`])
+
+		expect(argv.slice(2)).toStrictEqual([`fixed ${MEDIUM}`, expected])
+		expect(ledger_lines(argv)[1]).toContain(word)
+		expect(ledger_lines(argv)[1]).not.toContain('fixed')
 	})
 })
 
@@ -144,7 +162,7 @@ describe('review_record_slot.run — the review:record entry', () => {
 
 		review_submit_cli.run([], `${LOW}\n`)
 
-		expect(await review_record_slot.run(FROM_SLOT, record)).toBe(0)
+		expect(await review_record_slot.run([...FROM_SLOT, '1=fixed'], record)).toBe(0)
 		expect(record).toHaveBeenCalledWith(['--issue', ISSUE, `fixed ${LOW}`], expect.any(Date))
 	})
 })
@@ -171,7 +189,7 @@ describe('review_record_slot.run — a carried code review (joshuafolkken/kit#92
 	})
 
 	it.each([
-		['the interaction slot', [...FROM_SLOT, INTERACTION]],
+		['the interaction slot', [...FROM_SLOT, INTERACTION, '1=fixed']],
 		['findings given by hand', ['--issue', ISSUE, `fixed ${LOW}`]],
 	])('still records %s', async (_name, argv) => {
 		const record = vi.fn().mockResolvedValue(0)
@@ -189,6 +207,6 @@ describe('review_record_slot — review:attest --check', () => {
 		review_submit_cli.run([], FINDINGS)
 
 		expect(review_attest.check(Date.now(), PROJECT_ROOT).status).toBe('ok')
-		expect(review_record_slot.expand(FROM_SLOT).refusal).toBeUndefined()
+		expect(review_record_slot.expand([...FROM_SLOT, '2=fixed']).refusal).toBeUndefined()
 	})
 })

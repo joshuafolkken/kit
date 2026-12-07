@@ -827,14 +827,14 @@ pnpm josh review:record --issue 2325                                            
 pnpm josh review:record --issue 2325 --comment                                            # a round that passed after the PR opened — an Issue comment, no append
 pnpm josh review:record --check --issue 2325                                              # the merge gate: was it recorded?
 pnpm josh review:record --issue 2325 --interaction                                        # the interaction review’s pass — a `- ri:` line
-pnpm josh review:record --from-slot --issue 2325 2=filed:#7                               # the findings the reviewer wrote with review:submit — each `fixed` unless its line is given another
+pnpm josh review:record --from-slot --issue 2325 2=filed:#7                               # the findings the reviewer wrote with review:submit — each High or Medium `fixed` unless its line is given another; a Low needs one
 ```
 
 <!-- /usage -->
 
 The findings are a `/code-review` round's, written as `- rf:` lines in the issue's ledger file (`.josh/observations/<N>.md`) — the one write path for findings. Each code round opens with a `- rb:<date> | #<N>` boundary line, so [`josh review:round2`](josh-commands-backlog.md#josh-reviewround2) reads only the latest round's lines.
 
-`--from-slot` records the findings written with [`josh review:submit`](josh-commands-run.md#josh-reviewsubmit) (`--interaction`: that slot's), each `fixed` unless a positional `<n>=<disposition>` names another for its 1-based line. An unwritten slot or an `<n>` past the last line is refused.
+`--from-slot` records the findings written with [`josh review:submit`](josh-commands-run.md#josh-reviewsubmit) (`--interaction`: that slot's), each High or Medium `fixed` unless `<n>=<disposition>` names another for its 1-based line; a Low with none is refused (`dropped` records one left to the PR-body note). An unwritten slot or `<n>` past the last line is refused.
 
 **Behavior:** each positional is `'<category>:<severity>:<file>[ — <reason>]'` (quoted).
 

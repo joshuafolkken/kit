@@ -1,0 +1,9 @@
+{
+	"reason": "Adds the dropped disposition and the refusal of an undisposed Low (#9475); the growth is the fix itself.",
+	"date": "2026-12-07",
+	"growth": {
+		"scripts.code_lines": 11,
+		"rules.lines": 1,
+		"ai_cost.on_demand_bytes": 83
+	}
+}
