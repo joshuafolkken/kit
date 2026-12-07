@@ -1,7 +1,5 @@
-import { createRequire } from 'node:module'
 import path from 'node:path'
-import { pathToFileURL } from 'node:url'
-import { PACKAGE_JSON } from '#scripts/lib/package-manifest'
+import { project_eslint, type ConfigResolver } from '#scripts/lint/project-eslint'
 import { z } from 'zod'
 
 // Resolves the `max-lines` entry the project's own eslint applies, so `pnpm josh lines` explains its
@@ -26,31 +24,14 @@ import { z } from 'zod'
 //
 // **The eslint that is loaded is the project's own**, resolved upward from the project root exactly as
 // the CLI shim is — so a consumer's report is calculated by the consumer's eslint against the
-// consumer's config, never by whichever copy happens to sit beside this file.
+// consumer's config, never by whichever copy happens to sit beside this file (`project-eslint.ts`).
 
-const ESLINT_MODULE = 'eslint'
 const MAX_LINES_RULE = 'max-lines'
 // A rule turned off enforces nothing, so there is no limit to report and no headroom to subtract from.
 // Both spellings occur: `calculateConfigForFile` normalizes severity to a number, but a config read by
 // some other route can still carry the word.
 const SEVERITY_OFF = 0
 const SEVERITY_OFF_NAME = 'off'
-
-interface ConfigResolver {
-	calculateConfigForFile: (file_path: string) => Promise<unknown>
-}
-
-// eslint's own camelCase name for the option, kept apart from the object that spells it.
-const CONFIG_FILE_OPTION = 'overrideConfigFile'
-
-type ResolverOptions = { cwd: string } & Partial<Record<typeof CONFIG_FILE_OPTION, string>>
-type ResolverConstructor = new (options: ResolverOptions) => ConfigResolver
-
-// The module is imported from a path computed at runtime, so its shape is checked rather than assumed:
-// a build that no longer exports `ESLint` must answer "no limit" instead of throwing past the caller.
-const module_schema = z.object({
-	ESLint: z.custom<ResolverConstructor>((value) => typeof value === 'function'),
-})
 
 // Exactly the object `line-budget.ts` hands back to eslint as `--rule`, `max` apart. Read through a
 // schema for the same reason the probe's own entry is: the options are forwarded to eslint, so a shape
@@ -97,28 +78,6 @@ function options_in(config: unknown): LineRuleOptions | undefined {
 	return is_off(severity) ? undefined : normalized(option)
 }
 
-// Resolved from the project root rather than from this file, so a consumer's config is calculated by
-// the consumer's own eslint. Every failure — no eslint there, a build without the export, a config that
-// throws while loading — is the same answer, and it is "no limit" rather than kit's number: falling
-// back to kit's is precisely the defect this file exists to remove, and it would be silent.
-async function resolver_for(
-	project_root: string,
-	config_file: string | undefined,
-): Promise<ConfigResolver | undefined> {
-	try {
-		const require_from = createRequire(path.join(project_root, PACKAGE_JSON))
-		const loaded: unknown = await import(pathToFileURL(require_from.resolve(ESLINT_MODULE)).href)
-		const eslint_module = module_schema.parse(loaded)
-
-		return new eslint_module.ESLint({
-			cwd: project_root,
-			...(config_file !== undefined && { [CONFIG_FILE_OPTION]: config_file }),
-		})
-	} catch {
-		return undefined
-	}
-}
-
 async function entry_for(
 	resolver: ConfigResolver,
 	file_path: string,
@@ -132,6 +91,9 @@ async function entry_for(
 	}
 }
 
+// A project whose eslint cannot be loaded answers "no limit" rather than kit's number: falling back to
+// kit's is precisely the defect this file exists to remove, and it would be silent.
+//
 // One resolver for the whole call: the configuration is loaded and cached once, and every path after
 // the first is a lookup rather than a load. That is what makes a per-file limit affordable at all.
 // Keyed by the absolute path, so the caller's spelling of a path does not have to match.
@@ -146,7 +108,9 @@ async function options_for(
 ): Promise<ReadonlyMap<string, LineRuleOptions>> {
 	const found = new Map<string, LineRuleOptions>()
 	const resolver =
-		file_paths.length === 0 ? undefined : await resolver_for(project_root, config_file)
+		file_paths.length === 0
+			? undefined
+			: await project_eslint.resolver_for(project_root, config_file)
 
 	if (resolver === undefined) return found
 

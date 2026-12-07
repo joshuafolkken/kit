@@ -11,9 +11,10 @@ describe('gate_labels — the check names, in a leaf', () => {
 		expect(readFileSync(SOURCE_FILE, 'utf8')).not.toMatch(/^import |^export .* from |import\(/mu)
 	})
 
-	it('withholds the green record on the lint and type-check warnings only', () => {
+	it('withholds the green record on the lint, eslint and type-check warnings only', () => {
 		expect(gate_labels.WARNING_CHECKER_LABELS).toStrictEqual([
 			gate_labels.LINT_LABEL,
+			gate_labels.ESLINT_LABEL,
 			gate_labels.TYPE_CHECK_LABEL,
 		])
 	})
