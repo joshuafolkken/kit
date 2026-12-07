@@ -54,6 +54,7 @@ describe('test_related_verdict.run', () => {
 
 	it.each([
 		{ ...TREE, files: { [SOURCE]: 'moved' } },
+		{ ...TREE, files: { [SOURCE]: 'digest', [OTHER]: 'digest' } },
 		{ ...TREE, base: 'moved' },
 		{ ...TREE, base: undefined },
 	])('runs again when the tree or base changes: %j', async (changed) => {

@@ -170,6 +170,11 @@ function staged(
 	return result
 }
 
+// One lane's implement calls that went to `stage`, oldest first.
+function stage_calls(lane: ImplementLane, stage: SubStage): Array<StagedCall> {
+	return staged(lane.calls, lane.paused).filter((entry) => entry.stage === stage)
+}
+
 // Each sub-stage's summed span over one lane's implement calls, oldest first.
 function lane_totals(calls: ReadonlyArray<ToolCall>, paused: ReadonlyArray<PausedSpan>): Totals {
 	const totals = new Map<SubStage, number>(SUB_STAGES.map((stage) => [stage, 0]))
@@ -304,6 +309,7 @@ const lane_implement_stats = {
 	SUB_STAGES,
 	implement_lanes,
 	lane_totals_in,
+	stage_calls,
 	staged,
 	table,
 }
