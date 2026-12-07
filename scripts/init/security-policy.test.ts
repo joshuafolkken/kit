@@ -182,6 +182,43 @@ describe('the consumer SECURITY.md template', () => {
 	})
 })
 
+const { CODE_OF_CONDUCT_MD, CODE_OF_CONDUCT_TEMPLATE, SECURITY_MD, SECURITY_TEMPLATE } =
+	security_policy
+const DISTRIBUTED_FILES = [
+	CODE_OF_CONDUCT_MD,
+	SECURITY_MD,
+	CODE_OF_CONDUCT_TEMPLATE,
+	SECURITY_TEMPLATE,
+]
+
+describe('the distributed community files', () => {
+	it.each(DISTRIBUTED_FILES)('%s leaves no unfilled [INSERT …] template spot', (file) => {
+		expect(readFileSync(package_path(file), 'utf8')).not.toContain('[INSERT ')
+	})
+
+	it("fills the repository into the consumer's CODE_OF_CONDUCT.md", () => {
+		origin_url_mock.mockReturnValue(SSH_ORIGIN)
+		const template = readFileSync(package_path(CODE_OF_CONDUCT_TEMPLATE), 'utf8')
+		const written = security_policy.apply_repository_for_destination(
+			`${ROOT}/${CODE_OF_CONDUCT_MD}`,
+			template,
+		)
+
+		expect(written).toContain(`https://github.com/${REPOSITORY}/security/advisories/new`)
+		expect(written).not.toContain(security_policy.REPOSITORY_PLACEHOLDER)
+	})
+
+	it('skips CODE_OF_CONDUCT.md with a warning when there is no GitHub origin', () => {
+		origin_url_mock.mockReturnValue(undefined)
+		const warn_spy = vi.spyOn(console, 'warn').mockReturnValue()
+
+		expect(security_policy.did_skip_unresolved(CODE_OF_CONDUCT_MD, ROOT)).toBe(true)
+		expect(warn_spy).toHaveBeenCalledWith(expect.stringContaining(CODE_OF_CONDUCT_MD))
+		expect(warn_spy).not.toHaveBeenCalledWith(expect.stringContaining('stale'))
+		warn_spy.mockRestore()
+	})
+})
+
 describe("kit's SECURITY.md safe-chain setup", () => {
 	it('exempts pnpm josh from safe-chain and wraps every other pnpm call', () => {
 		expect(read_kit_policy()).toContain(
