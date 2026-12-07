@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -24,7 +24,10 @@ function test_files(): ReadonlyArray<string> {
 		encoding: 'utf8',
 	})
 
-	return listed.split('\n').filter((file) => file !== '' && file !== THIS_FILE)
+	// A file the work tree deleted is still in the index until the commit stages the deletion.
+	return listed
+		.split('\n')
+		.filter((file) => file !== '' && file !== THIS_FILE && existsSync(path.join(REPO_ROOT, file)))
 }
 
 function starts_tsx(source: string): boolean {

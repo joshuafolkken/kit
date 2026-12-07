@@ -18,7 +18,8 @@ import { run_review_steps } from './run-review-steps'
 // --push` waiting on the gate in the background. On a green gate over a clean tree it pushes and opens
 // the pull request (CI triggers on `pull_request` only); a red or moved gate, or a tree a round-1 fix
 // already moved, pushes nothing and the ship's commit stage pushes as before. A round recorded once
-// the branch is pushed goes to the issue (`review-record-comment.ts`).
+// the branch is pushed goes to the local review record store (`review-record-store.ts`), so it
+// dirties no tracked file.
 //
 // Only a lane child's own open, after every due brief is written: the ship's `--code-only` open
 // commits through its own sync stage. All due slots still have to attest before the ship can merge.

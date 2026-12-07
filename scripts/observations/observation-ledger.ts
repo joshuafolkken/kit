@@ -16,10 +16,6 @@ const OBSERVATION_LEDGER_DIRECTORY = '.josh/observations'
 
 const LEDGER_FILE_EXTENSION = '.md'
 
-// The suffix of a closed issue's carried comment rounds, `<issue>-comment-rounds.md` — named here
-// because both the carry that writes it and the archive that moves it read it.
-const CARRIED_ROUNDS_SUFFIX = '-comment-rounds'
-
 // The single-file ledger paths, `docs/observations.md` and `docs/maintainers/observations.md`, from
 // before the ledger became a directory. Nothing reads or migrates them any more; a run still on an old
 // kit may write there, so `observation-ledger-legacy.ts` warns when one exists and every place that
@@ -108,7 +104,6 @@ const observation_ledger = {
 }
 
 export {
-	CARRIED_ROUNDS_SUFFIX,
 	LEDGER_EXCLUSION_PATHSPEC,
 	LEDGER_FILE_EXTENSION,
 	LEGACY_OBSERVATION_LEDGER_PATHS,

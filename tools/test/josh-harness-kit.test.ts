@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { josh_harness } from './josh-harness'
 import { josh_harness_fixture } from './josh-harness-fixture'
 
-const { RECORD, SCENARIO_TIMEOUT_MS, ledger_text } = josh_harness_fixture
+const { RECORD, SCENARIO_TIMEOUT_MS, recorded_text } = josh_harness_fixture
 
 const environment = josh_harness_fixture.open_environments(['kit'])
 
@@ -22,8 +22,10 @@ describe('josh harness — the same command launched twice at once', () => {
 			])
 
 			expect(results.map((result) => result.exit_code)).toStrictEqual([0, 0])
-			expect(ledger_text(kit.root, 201)).toContain('#201')
-			expect(ledger_text(kit.root, 202)).toContain('#202')
+			expect(results.map((result) => recorded_text(result.stdout))).toStrictEqual([
+				expect.stringContaining('#201'),
+				expect.stringContaining('#202'),
+			])
 		},
 		SCENARIO_TIMEOUT_MS,
 	)

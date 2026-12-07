@@ -1,21 +1,17 @@
 import { readFileSync } from 'node:fs'
-import path from 'node:path'
 import { stamp_file } from '#scripts/josh/stamp-file'
-import { observation_ledger } from '#scripts/observations/observation-ledger'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { review_attest } from './review-attest'
 import { review_fix_round, type RecordedRound } from './review-fix-round'
 import { review_record_cli } from './review-record-cli'
 import { review_record_code_round } from './review-record-code-round'
+import { review_record_store } from './review-record-store'
+import { review_record_store_fixture } from './review-record-store-fixture'
 import { review_stamps } from './review-stamps'
 
 vi.mock('./review-record-code-round', () => ({ review_record_code_round: { follow: vi.fn() } }))
-vi.mock('./review-comment-carry', () => ({ review_comment_carry: { carry_from_record: vi.fn() } }))
 vi.mock('./review-stop-log', () => ({ review_stop_log: { record: vi.fn() } }))
-vi.mock('./review-record-comment', () => ({
-	review_record_comment: { is_after_push: vi.fn().mockResolvedValue(false) },
-}))
 
 const make_directory = temporary_directory('suite')
 const ROOT = make_directory('review-record-fix-round-')
@@ -26,6 +22,7 @@ const REASON = 'Missing boundary check.'
 const FINDING = `tests:medium:${FILE}:1 — ${REASON}`
 
 beforeAll(() => {
+	review_record_store_fixture.kept_root(ROOT)
 	vi.spyOn(review_stamps.briefed_stamp, 'read').mockReturnValue({
 		taken_at: NOW.toISOString(),
 		base: 'base',
@@ -65,7 +62,7 @@ describe('review_record_cli round correspondence (ac-2f995d55)', () => {
 		const first = recorded()
 
 		await record(`fixed ${FINDING}`)
-		const content = readFileSync(path.join(ROOT, observation_ledger.ledger_file(ISSUE)), 'utf8')
+		const content = readFileSync(review_record_store.file_path(ISSUE), 'utf8')
 
 		expect(first.findings[0]?.description).toBe(REASON)
 		expect(content).toContain(`"previous":"${first.id}"`)

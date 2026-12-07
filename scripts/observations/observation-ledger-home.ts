@@ -1,4 +1,4 @@
-import { appendFile, mkdir, readdir, readFile } from 'node:fs/promises'
+import { appendFile, mkdir, readdir, readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { git_branch } from '#scripts/git/git-branch'
 import { git_spawn } from '#scripts/git/git-spawn'
@@ -106,6 +106,17 @@ async function read(cwd: string = process.cwd(), is_strict = false): Promise<str
 	return contents.join('')
 }
 
+// Whether this checkout keeps the ledger at all — a consumer without the directory does not.
+async function is_kept(cwd: string = process.cwd()): Promise<boolean> {
+	try {
+		const entry = await stat(ledger_directory(cwd))
+
+		return entry.isDirectory()
+	} catch {
+		return false
+	}
+}
+
 // The one append every ledger writer goes through. A consumer that does not keep the ledger has no
 // `docs/` at its root, so the parent is created first — the one write path that can bring the ledger
 // into existence there.
@@ -118,7 +129,7 @@ async function append(target: string, lines: ReadonlyArray<string>): Promise<voi
 
 const observation_ledger_home = {
 	append,
-	file_path,
+	is_kept,
 	issue_path,
 	ledger_date,
 	ledger_root,

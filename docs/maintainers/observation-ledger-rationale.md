@@ -67,13 +67,12 @@ directory in name order (`:80`, `:84`), with no git call (`:19`).
 
 So no reader skips a closed issue's file today; the table says which ones need it.
 
-| Reader                                                                                                                                                                                 | Needs closed issues' lines                                                                    | Period                                                                                                                                              |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Second-sighting count — `sightings` / `assess` (`scripts/observations/observation-record.ts:70`, `:89`), also via `scripts/followup/followup-failed-tests.ts:113`                      | yes — a sighting counts whichever issue's file it sits in                                     | all history, no window                                                                                                                              |
-| `review:findings` (`scripts/review/review-findings-cli.ts:99`)                                                                                                                         | yes — aggregates every `rf:` line                                                             | `--period <days>` (`:61`), default all time (`:25`); filtered by the line's date field (`scripts/review/review-finding-ledger.ts:202`), not by file |
-| Commit precondition — `observation_ledger_prepare` (`scripts/observations/observation-ledger-prepare.ts:15`), called from `scripts/git/git-staging.ts:88`                              | validates them, does not use them                                                             | all files                                                                                                                                           |
-| Comment-round carry (`scripts/review/review-comment-round.ts:179`)                                                                                                                     | no lines — only whether `<issue>-comment-rounds.md` exists, which is the carried mark (`:22`) | all closed issues                                                                                                                                   |
-| Review-record checks — `scripts/review/review-record.ts:64`, `review-record-pinned.ts:79`, `review-interaction.ts:96`, `review-round-one-closure.ts:56`, `review-round-one-skip.ts:27` | no — they ask about the current issue only                                                    | current issue                                                                                                                                       |
+| Reader                                                                                                                                                                                 | Needs closed issues' lines                                  | Period                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Second-sighting count — `sightings` / `assess` (`scripts/observations/observation-record.ts:70`, `:89`), also via `scripts/followup/followup-failed-tests.ts:113`                      | yes — a sighting counts whichever issue's file it sits in   | all history, no window                                                                                                                              |
+| `review:findings` (`scripts/review/review-findings-cli.ts:99`)                                                                                                                         | no — aggregates every `rf:` line of the review record store | `--period <days>` (`:61`), default all time (`:25`); filtered by the line's date field (`scripts/review/review-finding-ledger.ts:202`), not by file |
+| Commit precondition — `observation_ledger_prepare` (`scripts/observations/observation-ledger-prepare.ts:15`), called from `scripts/git/git-staging.ts:88`                              | validates them, does not use them                           | all files                                                                                                                                           |
+| Review-record checks — `scripts/review/review-record.ts:64`, `review-record-pinned.ts:79`, `review-interaction.ts:96`, `review-round-one-closure.ts:56`, `review-round-one-skip.ts:27` | no — they ask about the current issue only                  | current issue                                                                                                                                       |
 
 Writers and path matchers read no content: `scripts/git/git-staging.ts` (apart from the
 precondition above), `scripts/git/stash/stash-push-cli.ts:11`, `scripts/hooks/bash-revert.ts:25`,
@@ -88,21 +87,15 @@ A line deleted after N days would turn a recurrence into a first sighting, the s
 exists to end (joshuafolkken/kit#1728). The file count grows without bound, not the need, so the
 fix is the shape:
 
-- Form: a closed issue's `<issue>.md` and `<issue>-comment-rounds.md` lines move, verbatim and in
-  name order, into one aggregate file per month of the issue's close (`archive-YYYY-MM.md`). Lines
-  keep their date field, so `review:findings --period` answers as before.
+- Form: a closed issue's `<issue>.md` lines move, verbatim and in name order, into one aggregate
+  file per month of the issue's close (`archive-YYYY-MM.md`). Lines keep their date field.
 - When: on the default branch, by `observations:flush`, which already commits ledger-only changes.
-  Never in a lane: parallel lanes writing one shared file conflict, which is why the carry stays off
-  lanes (`scripts/review/review-comment-round.ts:22`).
+  Never in a lane: parallel lanes writing one shared file conflict.
 - Pull request wording: flush's body says it adds lines and changes none
   (`scripts/observations/observations-flush.ts:65`). An archive commit needs its own: it moves lines
   and drops none.
-- Carried mark: the carry counts an issue as carried when its file exists. The archive must answer
-  that too, or every archived issue is carried again. It lists each archived rounds file's issue
-  in `archived-comment-rounds.txt`, which the carry reads. Reading the archive itself would not
-  work: a carried sighting line (`- k:`) does not name its issue.
-- Implementation: `scripts/observations/observation-ledger-archive.ts`, run by `flush` after the
-  carry (joshuafolkken/kit#7339).
+- Implementation: `scripts/observations/observation-ledger-archive.ts`, run by `flush`
+  (joshuafolkken/kit#7339).
 - Default-branch count: the aggregate sits in the same directory, and `read` takes every `.md` file
   there (`scripts/observations/observation-ledger.ts:55`). The count still reads all of the default
   branch's lines (`.claude/skills/workflow-commands/observation-ledger.md:87`).

@@ -1,11 +1,10 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { session_cite } from '#scripts/issue/session-cite'
-import { observation_ledger } from '#scripts/observations/observation-ledger'
 import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { review_record } from './review-record'
+import { review_record_store_fixture } from './review-record-store-fixture'
 
 const make_directory = temporary_directory('suite')
 const TEST_DIR = make_directory('review-record-check-')
@@ -17,23 +16,9 @@ afterEach(() => {
 	vi.restoreAllMocks()
 })
 
-async function no_comment_lines(): Promise<ReadonlyArray<string>> {
-	return []
-}
-
-async function unread_comments(): Promise<ReadonlyArray<string>> {
-	throw new Error('Could not read the comments of #2343')
-}
-
-// A checkout whose ledger holds `content` in the given issue's file.
+// A checkout that keeps the ledger, whose review store holds `content` in the given issue's file.
 function root_with(name: string, file_issue: number, content: string): string {
-	const root = path.join(TEST_DIR, name)
-	const file = path.join(root, observation_ledger.ledger_file(file_issue))
-
-	mkdirSync(path.dirname(file), { recursive: true })
-	writeFileSync(file, content, 'utf8')
-
-	return root
+	return review_record_store_fixture.recorded_root(path.join(TEST_DIR, name), file_issue, content)
 }
 
 describe('review_record.check', () => {
@@ -59,10 +44,7 @@ describe('review_record.check', () => {
 	it('is `missing` when the ledger carries no line for the issue', async () => {
 		const root = root_with('other-issue', 1, OTHER_ISSUE_LINE)
 
-		expect(await review_record.check(ISSUE, root, no_comment_lines)).toEqual({
-			status: 'missing',
-			issue: ISSUE,
-		})
+		expect(await review_record.check(ISSUE, root)).toEqual({ status: 'missing', issue: ISSUE })
 	})
 
 	it('is `not-required` when the checkout keeps no ledger', async () => {
@@ -77,27 +59,6 @@ describe('review_record.check', () => {
 
 		expect(await review_record.check(ISSUE)).toEqual({ status: 'ok', issue: ISSUE })
 		expect(spy).toHaveBeenCalled()
-	})
-})
-
-// joshuafolkken/kit#4907: a round recorded after the push sits in an issue comment.
-describe('review_record.check — comment rounds', () => {
-	it('is `ok` when the round sits in the issue’s comment rounds instead', async () => {
-		const root = root_with('comment-round', 1, OTHER_ISSUE_LINE)
-
-		expect(await review_record.check(ISSUE, root, async () => [NONE_LINE.trim()])).toEqual({
-			status: 'ok',
-			issue: ISSUE,
-		})
-	})
-
-	it('is `missing` when the issue’s comments could not be read', async () => {
-		const root = root_with('unread-comments', 1, OTHER_ISSUE_LINE)
-
-		expect(await review_record.check(ISSUE, root, unread_comments)).toEqual({
-			status: 'missing',
-			issue: ISSUE,
-		})
 	})
 })
 

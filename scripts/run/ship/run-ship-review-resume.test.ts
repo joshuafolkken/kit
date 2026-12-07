@@ -117,7 +117,7 @@ it('resumes round two without rerunning its scoped pair or provider', async () =
 	expect(phases.scoped).toHaveBeenCalledOnce()
 	expect(phases.provider).toHaveBeenCalledOnce()
 	expect(phases.attest).toHaveBeenCalledTimes(2)
-	expect(phases.josh).toHaveBeenCalledWith([RECORD, '--issue', ISSUE, '--comment'])
+	expect(phases.josh).toHaveBeenCalledWith([RECORD, '--issue', ISSUE])
 })
 
 it('resumes the ship review at attestation with the scoped pair, provider and gate kept (ac-1c214ddb)', async () => {

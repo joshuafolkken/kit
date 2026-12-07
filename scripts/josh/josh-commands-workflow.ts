@@ -212,25 +212,21 @@ const WORKFLOW_COMMANDS: Record<string, CommandEntry> = {
 	},
 	// The one write path for a `/code-review` round's findings, plus the
 	// `--check` gate `followup` runs before it merges. It appends a `- rf:`
-	// line per finding — or one zero-finding line for a clean round — to the observation ledger, so
-	// `observations:flush` commits them and the recurrence count survives the run.
+	// line per finding — or one zero-finding line for a clean round — to the local review record
+	// store (`review-record-store.ts`), which no commit carries.
 	'review:record': {
 		script: 'scripts/review/review-record-main.ts',
 		description: 'Record a review round’s findings, or check a round was recorded',
 		category: 'Workflow',
 		reference: [
-			'--issue <N> [--comment | --interaction] [<category>:<severity>:<file>[ — <reason>] ...] | --from-slot --issue <N> [--comment | --interaction] [<n>=<disposition> ...] | --check [--interaction] --issue <N>',
+			'--issue <N> [--interaction] [<category>:<severity>:<file>[ — <reason>] ...] | --from-slot --issue <N> [--interaction] [<n>=<disposition> ...] | --check [--interaction] --issue <N>',
 			'automation',
-			['files', 'network'],
+			['files'],
 		],
 		usage: {
 			examples: [
 				{ arguments: `${REVIEW_ISSUE} bug-risks:medium:src/foo.ts:42 tests:low:a.test.ts` },
 				{ arguments: REVIEW_ISSUE, note: 'a zero-finding round — records one `none` line' },
-				{
-					arguments: `${REVIEW_ISSUE} --comment`,
-					note: 'a round that passed after the PR opened — an Issue comment, no append',
-				},
 				{ arguments: `${CHECK} ${REVIEW_ISSUE}`, note: 'the merge gate: was it recorded?' },
 				{
 					arguments: `${REVIEW_ISSUE} --interaction`,

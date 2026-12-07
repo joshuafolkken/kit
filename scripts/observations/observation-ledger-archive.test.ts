@@ -30,10 +30,9 @@ function line_of(category: string, issue: number): string {
 
 const FILES: Readonly<Record<string, string>> = {
 	[`${String(CLOSED)}.md`]: line_of('tests', CLOSED),
-	[`${String(CLOSED)}-comment-rounds.md`]: line_of('comments', CLOSED),
 	[`${String(LATER_CLOSED)}.md`]: line_of('naming', LATER_CLOSED),
 	[`${String(OPEN)}.md`]: line_of('tests', OPEN),
-	[`${String(UNANSWERED)}-comment-rounds.md`]: line_of('assumptions', UNANSWERED),
+	[`${String(UNANSWERED)}.md`]: line_of('assumptions', UNANSWERED),
 	[DATE_FILE]: line_of('docs', OPEN),
 }
 
@@ -77,14 +76,11 @@ beforeEach(() => {
 })
 
 describe('observation_ledger_archive.archive', () => {
-	// Name order is `observation_ledger_home.read`'s, which puts `101-comment-rounds.md` before `101.md`.
-	it('moves each closed issue’s files, in name order, into the month it closed', async () => {
+	it('moves each closed issue’s file into the month it closed', async () => {
 		const root = ledger_root('moved')
 
-		expect(await observation_ledger_archive.archive(root)).toBe(3)
-		expect(readFileSync(ledger_file(root, OCTOBER_ARCHIVE), 'utf8')).toBe(
-			`${line_of('comments', CLOSED)}${line_of('tests', CLOSED)}`,
-		)
+		expect(await observation_ledger_archive.archive(root)).toBe(2)
+		expect(readFileSync(ledger_file(root, OCTOBER_ARCHIVE), 'utf8')).toBe(line_of('tests', CLOSED))
 		expect(readFileSync(ledger_file(root, NOVEMBER_ARCHIVE), 'utf8')).toBe(
 			line_of('naming', LATER_CLOSED),
 		)
@@ -100,11 +96,10 @@ describe('observation_ledger_archive.archive', () => {
 		expect(new Set(left)).toStrictEqual(
 			new Set([
 				`${String(OPEN)}.md`,
-				`${String(UNANSWERED)}-comment-rounds.md`,
+				`${String(UNANSWERED)}.md`,
 				DATE_FILE,
 				OCTOBER_ARCHIVE,
 				NOVEMBER_ARCHIVE,
-				'archived-comment-rounds.txt',
 			]),
 		)
 	})
@@ -127,20 +122,6 @@ describe('observation_ledger_archive.archive — what readers see', () => {
 		await observation_ledger_archive.archive(root)
 
 		expect(readFileSync(ledger_file(root, OCTOBER_ARCHIVE), 'utf8')).toMatch(/^- rf:docs .*#1\n/u)
-	})
-})
-
-describe('observation_ledger_archive — the carried mark', () => {
-	it('lists the issue of an archived rounds file only, so the carry never reads it again', async () => {
-		const root = ledger_root('carried')
-
-		await observation_ledger_archive.archive(root)
-
-		expect([...observation_ledger_archive.archived_rounds(root)]).toStrictEqual([CLOSED])
-	})
-
-	it('answers no issue where nothing was archived', () => {
-		expect(observation_ledger_archive.archived_rounds(ledger_root('none')).size).toBe(0)
 	})
 })
 

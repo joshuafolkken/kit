@@ -2,7 +2,6 @@ import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { git_pr_checks } from '#scripts/gh/git-pr-checks'
 import { git_command } from '#scripts/git/git-command'
 import { main_sync } from '#scripts/git/main-sync'
-import { review_comment_carry } from '#scripts/review/review-comment-carry'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { observation_ledger_archive } from './observation-ledger-archive'
 import { observation_ledger_prepare } from './observation-ledger-prepare'
@@ -38,12 +37,6 @@ vi.mock('#scripts/gh/git-pr-checks', () => ({
 	},
 }))
 vi.mock('#scripts/git/main-sync', () => ({ main_sync: { run: vi.fn() } }))
-vi.mock('#scripts/review/review-comment-carry', () => ({
-	review_comment_carry: {
-		carry_reported: vi.fn(),
-		discard_uncommitted: vi.fn(),
-	},
-}))
 vi.mock('./observation-ledger-archive', () => ({
 	observation_ledger_archive: { archive: vi.fn() },
 }))
@@ -92,7 +85,6 @@ it('prepares and lands inside the transaction, then syncs the original default c
 		FLUSH_BRANCH,
 		expect.any(Object),
 	)
-	expect(review_comment_carry.discard_uncommitted).not.toHaveBeenCalled()
 	expect(observation_ledger_prepare.prepare).toHaveBeenCalledOnce()
 	expect(git_gh_command.pr_create).toHaveBeenCalledWith(
 		observations_flush.COMMIT_MESSAGE,
@@ -169,23 +161,6 @@ function first_call_order(command: (...args: Array<never>) => unknown): number {
 	return vi.mocked(command).mock.invocationCallOrder[0] ?? NaN
 }
 
-describe('observations_flush — the comment-round carry', () => {
-	it('carries the comment rounds and commits their file on a tree that was clean before', async () => {
-		vi.mocked(git_command.status).mockResolvedValue('')
-		await flush()
-		expect(review_comment_carry.carry_reported).toHaveBeenCalledWith(process.cwd())
-		expect(git_gh_command.pr_create).toHaveBeenCalledOnce()
-	})
-
-	it('carries only after the default branch is fast-forwarded', async () => {
-		vi.mocked(git_command.commit_count_beyond).mockResolvedValue(1)
-		await flush()
-		expect(first_call_order(git_command.merge_fast_forward)).toBeLessThan(
-			first_call_order(review_comment_carry.carry_reported),
-		)
-	})
-})
-
 describe('observations_flush — a default branch behind origin', () => {
 	const LEDGER_CONFLICT = 'Your local changes would be overwritten by merge'
 
@@ -212,7 +187,6 @@ describe('observations_flush — a default branch behind origin', () => {
 		vi.mocked(git_command.merge_fast_forward).mockRejectedValue(new Error(LEDGER_CONFLICT))
 		await expect(flush()).rejects.toThrow(LEDGER_CONFLICT)
 		expect(observations_flush_transaction.run).not.toHaveBeenCalled()
-		expect(review_comment_carry.carry_reported).not.toHaveBeenCalled()
 		expect(git_command.push).not.toHaveBeenCalled()
 	})
 })

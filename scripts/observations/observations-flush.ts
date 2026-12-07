@@ -4,7 +4,6 @@ import { git_command } from '#scripts/git/git-command'
 import { main_sync } from '#scripts/git/main-sync'
 import { IGNORE_FOR_RELEASE_LABEL } from '#scripts/issue/issue-labels'
 import { error_text } from '#scripts/lib/error-message'
-import { review_comment_carry } from '#scripts/review/review-comment-carry'
 import { observation_ledger, OBSERVATION_LEDGER_DIRECTORY } from './observation-ledger'
 import { observation_ledger_archive } from './observation-ledger-archive'
 import type { BrokenLine } from './observation-ledger-line'
@@ -16,8 +15,7 @@ import { observations_flush_transaction } from './observations-flush-transaction
 // a lane's included — commits its appended lines with its own pull request (`scripts/git/
 // git-staging.ts`), and `pnpm josh followup` commits a
 // line appended after that commit before it merges, so what is left here is a line written on the
-// default branch outside any issue's run — the date-named file `observation-ledger-home.ts` resolves —
-// and the closed issues' comment rounds no lane carries (`flush` below).
+// default branch outside any issue's run — the date-named file `observation-ledger-home.ts` resolves.
 //
 // **The shape is `scripts/release/release-publish.ts`'s, deliberately.** Both open a pull request of
 // their own over one path, wait on the same required checks every other pull request waits on, and
@@ -288,8 +286,6 @@ async function ready_default_branch(status_output: string): Promise<string> {
 
 // Partial archival must throw: the transaction rebuilds it from its durable snapshot on retry.
 async function carried_status(): Promise<{ status_output: string; archived_files: number }> {
-	await review_comment_carry.carry_reported(process.cwd())
-
 	const archived_files = await observation_ledger_archive.archive(process.cwd())
 
 	return { status_output: await git_command.status(), archived_files }

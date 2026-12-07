@@ -1,8 +1,10 @@
 import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 import { review_finding_ledger, type DisposedLine } from './review-finding-ledger'
+import { review_record_store } from './review-record-store'
 
-// Whether round 1's High/Medium findings all closed, read from the issue's own ledger file rather
-// than asserted by the caller (joshuafolkken/kit#5286). Closed means every High/Medium `- rf:` line
+// Whether round 1's High/Medium findings all closed, read from the issue's own review records
+// (`review-record-store.ts`, joshuafolkken/kit#9509) rather than asserted by the caller
+// (joshuafolkken/kit#5286). Closed means every High/Medium `- rf:` line
 // of the issue carries `fixed` or `false-positive`; a line with no disposition, a filed or deferred
 // one, or no recorded round at all leaves round 1 open, so the answer stays `required`. Only the
 // issue's latest code round is read (joshuafolkken/kit#5359): an earlier round's unfixed lines stay
@@ -53,7 +55,7 @@ async function read(
 ): Promise<Closure> {
 	if (issue === undefined) return { is_closed: false, reason: NO_RECORD_REASON }
 
-	return of_content(await observation_ledger_home.read(root), issue)
+	return of_content(await review_record_store.read_kept(root), issue)
 }
 
 // Narrower than `read` (joshuafolkken/kit#9267): a filed or deferred finding is answered, and no
@@ -70,7 +72,7 @@ async function has_unanswered(
 	issue: number,
 	root: string = observation_ledger_home.ledger_root(),
 ): Promise<boolean> {
-	return has_unanswered_in(await observation_ledger_home.read(root), issue)
+	return has_unanswered_in(await review_record_store.read_kept(root), issue)
 }
 
 const review_round_one_closure = {

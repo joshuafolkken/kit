@@ -8,6 +8,7 @@ import {
 	type CategoryCount,
 	type SeverityCount,
 } from './review-finding-ledger'
+import { review_record_store } from './review-record-store'
 
 // `josh review:findings [--period <days>]` — the reader over the review-finding ledger. It
 // prints each recurring category's count, most frequent first, and the number of rounds that recorded
@@ -113,10 +114,10 @@ function report_of(content: string, days: number, now_ms: number): string {
 	return kinds === '' ? base : `${base}\n${kinds}`
 }
 
-// Every issue's file of the ledger directory is counted: a recurring category
-// is one whichever issue recorded each sighting.
-async function print_report(root: string, days: number, now_ms: number): Promise<number> {
-	const content = (await observation_ledger_home.read(root)) ?? ''
+// Every issue's record in this clone's store is counted: a recurring category is one whichever issue
+// recorded each sighting. Only this clone's last 90 days are there (`review-record-store.ts`).
+async function print_report(home: string, days: number, now_ms: number): Promise<number> {
+	const content = await review_record_store.read(home)
 
 	console.info(report_of(content, days, now_ms))
 
@@ -125,14 +126,14 @@ async function print_report(root: string, days: number, now_ms: number): Promise
 
 async function run(
 	argv: ReadonlyArray<string> = [],
-	root: string = observation_ledger_home.ledger_root(),
+	home: string = review_record_store.directory(),
 	now_ms: number = Date.now(),
 ): Promise<number> {
 	const days = period_of(argv)
 
 	return days === undefined
 		? cli_flags.answer_usage(argv, USAGE)
-		: await print_report(root, days, now_ms)
+		: await print_report(home, days, now_ms)
 }
 
 function command_arguments(): ReadonlyArray<string> {

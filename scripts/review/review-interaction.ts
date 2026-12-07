@@ -6,6 +6,7 @@ import { observation_ledger_home } from '#scripts/observations/observation-ledge
 import { review_attest, type ReviewSlot } from './review-attest'
 import { review_code_tree } from './review-code-tree'
 import { review_finding_ledger } from './review-finding-ledger'
+import { review_record_store } from './review-record-store'
 import { review_round2 } from './review-round2'
 
 // The interaction review — one adversarial pass after `/code-review`, over a change to the run
@@ -93,7 +94,7 @@ async function reading_of(
 	root: string = observation_ledger_home.ledger_root(),
 ): Promise<InteractionReading> {
 	const due = due_paths(paths)
-	const content = due.length > 0 ? await observation_ledger_home.read(root) : undefined
+	const content = due.length > 0 ? await review_record_store.read_kept(root) : undefined
 	if (content === undefined) return { status: NOT_REQUIRED }
 	if (review_finding_ledger.has_issue_record(content, issue, 'interaction')) return { status: 'ok' }
 

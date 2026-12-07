@@ -1,6 +1,5 @@
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
-import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 import { run_review_join_read, type JoinVerdict } from '#scripts/run/review/run-review-join-read'
 import { run_review_pinned_accepted } from '#scripts/run/review/run-review-pinned-accepted'
 import { run_review_pinned_join } from '#scripts/run/review/run-review-pinned-join'
@@ -11,6 +10,7 @@ import { run_ship_planned, type Unplanned } from '#scripts/run/ship/run-ship-pla
 import { test_pinned_logic } from '#scripts/test/test-pinned-logic'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { review_record_pinned } from './review-record-pinned'
+import { review_record_store } from './review-record-store'
 
 // joshuafolkken/kit#4834: a round-1 fix added hunks the background check never read, and the ship's
 // pre-detach was the first to name them, stopping there.
@@ -120,7 +120,7 @@ describe('review_record_pinned.restart_in_lane answers whether it started a chec
 
 	it('answers false when the ledger cannot be read', async () => {
 		vi.mocked(lane_child_marker.marked_issue).mockReturnValue('4987')
-		vi.spyOn(observation_ledger_home, 'read').mockRejectedValue(new Error('unreadable'))
+		vi.spyOn(review_record_store, 'read_kept').mockRejectedValue(new Error('unreadable'))
 
 		await expect(review_record_pinned.restart_in_lane(ROOT)).resolves.toBe(false)
 	})
@@ -274,7 +274,7 @@ describe('review_record_pinned.launch_at_cut', () => {
 
 	it('launches nothing when the round ledger cannot be read', async () => {
 		vi.mocked(lane_child_marker.marked_issue).mockReturnValue('9165')
-		vi.spyOn(observation_ledger_home, 'read').mockRejectedValue(new Error('unreadable'))
+		vi.spyOn(review_record_store, 'read_kept').mockRejectedValue(new Error('unreadable'))
 
 		await expect(review_record_pinned.launch_at_cut(ROOT)).resolves.toBeUndefined()
 

@@ -1,10 +1,8 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
-import path from 'node:path'
-import { observation_ledger } from '#scripts/observations/observation-ledger'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { review_lane_handover } from './review-lane-handover'
 import { review_record_cli } from './review-record-cli'
+import { review_record_store_fixture } from './review-record-store-fixture'
 
 // joshuafolkken/kit#4763: a lane resuming on an old record read `Recorded` as "round 1 is done" and
 // skipped its own review, so `--check` now answers with the ship's own reuse predicate.
@@ -16,11 +14,6 @@ vi.mock('./review-round-reuse', () => ({
 		REUSE: { AGAIN: 'again', DELTA: 'delta', HELD: 'held', WHOLE: 'whole' },
 		answer_here: reusable_mock,
 	},
-}))
-
-// The real probe reads this checkout's branch; `review-record-cli-push.test.ts` owns the pushed case.
-vi.mock('#scripts/run/ship/run-ship-probe', () => ({
-	run_ship_probe: { is_pushed_clean: vi.fn().mockResolvedValue(false) },
 }))
 
 const make_directory = temporary_directory('suite')
@@ -37,12 +30,9 @@ beforeEach(() => {
 })
 
 function recorded_root(): string {
-	const file = path.join(TEST_DIR, observation_ledger.ledger_file(ISSUE))
+	const line = `- rf:none | none | - | 2026-10-25 | #${String(ISSUE)}\n`
 
-	mkdirSync(path.dirname(file), { recursive: true })
-	writeFileSync(file, `- rf:none | none | - | 2026-10-25 | #${String(ISSUE)}\n`, 'utf8')
-
-	return TEST_DIR
+	return review_record_store_fixture.recorded_root(TEST_DIR, ISSUE, line)
 }
 
 async function check_output(): Promise<{ code: number; out: string }> {

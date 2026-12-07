@@ -1,11 +1,11 @@
 import { issue_watch } from '#scripts/issue/issue-watch'
 import { lane_session_broker } from '#scripts/lane/lane-session-broker'
-import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 import { review_attest } from './review-attest'
 import type { ReviewCheckout } from './review-checkout'
 import { review_finding_ledger } from './review-finding-ledger'
 import { review_finding_spec } from './review-finding-spec'
 import { review_record_cli } from './review-record-cli'
+import { review_record_store } from './review-record-store'
 import { review_reviewed_tree } from './review-reviewed-tree'
 import { review_round } from './review-round'
 import { review_stamps } from './review-stamps'
@@ -102,7 +102,7 @@ async function is_lost_carry(
 ): Promise<boolean> {
 	if (!is_lost_to_brief(checkout) || !(await review_reviewed_tree.is_identical_here())) return false
 
-	const content = await observation_ledger_home.read(checkout.root)
+	const content = await review_record_store.read_kept(checkout.root)
 
 	return content !== undefined && is_recorded_as(content, issue, positionals)
 }
