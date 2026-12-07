@@ -4,8 +4,8 @@ import { run_board_live } from './run-board-live'
 import { run_board_paint } from './run-board-paint'
 import { run_board_preparing } from './run-board-preparing'
 import { run_board_screen } from './run-board-screen'
-import { run_board_sound_quiet } from './run-board-sound-quiet-fixture'
-import type { Theme } from './run-board-theme-defs'
+import { run_board_sound_quiet } from './sound/run-board-sound-quiet-fixture'
+import type { Theme } from './theme/run-board-theme-defs'
 
 // joshuafolkken/kit#9216: from the moment the board takes the screen until its first frame — its
 // worker's start and first read — the screen says the board is being read, in the box the sound's mark

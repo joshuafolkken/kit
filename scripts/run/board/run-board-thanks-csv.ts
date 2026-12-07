@@ -1,5 +1,5 @@
 import { parse } from 'csv-parse/sync'
-import { run_board_render_title } from './run-board-render-title'
+import { run_board_render_title } from './render/run-board-render-title'
 
 // The reviewers who helped kit, read off the published roster's CSV. The roster is a spreadsheet anyone
 // with edit access changes, so nothing in it is trusted as drawn: a sheet whose header is not `name,url`

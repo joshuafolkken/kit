@@ -1,21 +1,21 @@
 import type { KeyReading } from './run-board-keys'
 import { run_board_preparing } from './run-board-preparing'
-import { run_board_sound_desk, type BoardPlayer } from './run-board-sound-desk'
-import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
-import type { Score } from './run-board-sound-score'
+import type { BoardPorts } from './run-board-state'
+import { run_board_sound_desk, type BoardPlayer } from './sound/run-board-sound-desk'
+import { run_board_sound_prepare_book } from './sound/run-board-sound-prepare-book'
+import type { Score } from './sound/run-board-sound-score'
 import {
 	run_board_sound_showing,
 	type Readied,
 	type Shown,
 	type Voice,
-} from './run-board-sound-showing'
-import type { EventKind, TypingSound } from './run-board-sound-typing'
-import { run_board_sound_wait } from './run-board-sound-wait'
-import type { BoardPorts } from './run-board-state'
-import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
-import type { PartName } from './run-board-theme-host-types'
-import { run_board_theme_opening_ms } from './run-board-theme-opening-ms'
-import { run_board_theme_sound } from './run-board-theme-sound'
+} from './sound/run-board-sound-showing'
+import type { EventKind, TypingSound } from './sound/run-board-sound-typing'
+import { run_board_sound_wait } from './sound/run-board-sound-wait'
+import type { PartName } from './theme/host/run-board-theme-host-types'
+import { run_board_theme_defs, type Theme } from './theme/run-board-theme-defs'
+import { run_board_theme_opening_ms } from './theme/run-board-theme-opening-ms'
+import { run_board_theme_sound } from './theme/run-board-theme-sound'
 
 // The live board's one-shot sounds (joshuafolkken/kit#8917): a theme's typed end and its score's sound of
 // each event and part, each played once and let go, so it sounds over the trill and any other sound
@@ -325,4 +325,4 @@ const run_board_live_sound = {
 
 export { run_board_live_sound }
 
-export { type Shown } from './run-board-sound-showing'
+export { type Shown } from './sound/run-board-sound-showing'

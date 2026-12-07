@@ -1,15 +1,15 @@
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_header, type BoardHeader } from './run-board-header'
 import { run_board_header_time } from './run-board-header-time'
 import type { Icons } from './run-board-icons'
 import { run_board_labels } from './run-board-labels'
 import type { BoardLayout } from './run-board-layout'
 import type { Phase } from './run-board-phase'
-import { run_board_render_fixture } from './run-board-render-fixture'
 import { run_board_spot } from './run-board-spot'
-import { run_board_theme } from './run-board-theme'
-import type { Theme } from './run-board-theme-defs'
+import { run_board_theme } from './theme/run-board-theme'
+import type { Theme } from './theme/run-board-theme-defs'
 
 // joshuafolkken/kit#8478: the header as time circuits — three lines of four columns, the names, the
 // clocks, the signed times and the machine over the notice slot over what the run is doing now.

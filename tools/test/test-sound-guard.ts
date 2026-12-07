@@ -1,5 +1,5 @@
-import type { run_board_sound_player } from '#scripts/run/board/run-board-sound-player'
-import type { run_board_sound_resident } from '#scripts/run/board/run-board-sound-resident'
+import type { run_board_sound_player } from '#scripts/run/board/sound/run-board-sound-player'
+import type { run_board_sound_resident } from '#scripts/run/board/sound/run-board-sound-resident'
 import { vi } from 'vitest'
 import { test_guard_record } from './test-guard-record'
 
@@ -36,7 +36,7 @@ function guard(ports: Ports): void {
 
 // **Guarded at import, not here**: a static import would load the sound modules — and what they
 // import — into every worker before a test's own `vi.mock` of those dependencies applies.
-vi.mock('#scripts/run/board/run-board-sound-player', async (import_original) => {
+vi.mock('#scripts/run/board/sound/run-board-sound-player', async (import_original) => {
 	const actual = await import_original<{
 		run_board_sound_player: typeof run_board_sound_player
 	}>()
@@ -46,7 +46,7 @@ vi.mock('#scripts/run/board/run-board-sound-player', async (import_original) => 
 	return actual
 })
 
-vi.mock('#scripts/run/board/run-board-sound-resident', async (import_original) => {
+vi.mock('#scripts/run/board/sound/run-board-sound-resident', async (import_original) => {
 	const actual = await import_original<{
 		run_board_sound_resident: typeof run_board_sound_resident
 	}>()

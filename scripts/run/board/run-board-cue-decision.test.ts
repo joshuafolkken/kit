@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_cue_decision, type CueDecision } from './run-board-cue-decision'
 import { run_board_fixture } from './run-board-fixture'
 import type { BoardRow } from './run-board-layout'
-import { run_board_render_fixture } from './run-board-render-fixture'
 import type { BoardState } from './run-board-state'
-import { run_board_tick } from './run-board-tick'
+import { run_board_tick } from './tick/run-board-tick'
 
 const { decided } = run_board_cue_decision
 const { plan_titled } = run_board_fixture

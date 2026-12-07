@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { run_board_frame_pace } from './run-board-frame-pace'
 import { run_board_motion_check_fixture, type MotionFrame } from './run-board-motion-check-fixture'
-import { run_board_theme_host_state } from './run-board-theme-host-state'
+import { run_board_theme_host_state } from './theme/host/run-board-theme-host-state'
 
 const { CELL_UNITS, GROWTH_MS, GROWTH_RUN, motion_failures } = run_board_motion_check_fixture
 const SYNC_START = '\u{1B}[?2026h'

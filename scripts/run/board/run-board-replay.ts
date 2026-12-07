@@ -4,7 +4,7 @@ import { run_board_icons, type Icons } from './run-board-icons'
 import { run_board_live } from './run-board-live'
 import { run_board_paint } from './run-board-paint'
 import type { BoardPorts } from './run-board-state'
-import { run_board_theme, type Theme } from './run-board-theme'
+import { run_board_theme, type Theme } from './theme/run-board-theme'
 
 // The live board's drawing path replayed under a virtual clock, each beat it writes as one JSON `Beat`
 // line (joshuafolkken/kit#8750). It reads the run once, as `--frame` does, and draws through the live

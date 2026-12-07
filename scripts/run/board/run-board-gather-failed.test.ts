@@ -1,9 +1,9 @@
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it, vi } from 'vitest'
+import { run_board_render } from './render/run-board-render'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_gather_thread, type GatherWorker } from './run-board-gather-thread'
-import { run_board_render } from './run-board-render'
-import { run_board_tick } from './run-board-tick'
+import { run_board_tick } from './tick/run-board-tick'
 
 // joshuafolkken/kit#4387: a read that throws on the worker no longer ends it — the round is handed over
 // as failed, with why, and the next round reads again. A board that has read nothing yet says the

@@ -5,10 +5,10 @@ import { run_board_faint } from './run-board-faint'
 import { run_board_fit } from './run-board-fit'
 import { run_board_hit } from './run-board-hit'
 import { run_board_hit_mark } from './run-board-hit-mark'
-import { run_board_theme_events } from './run-board-theme-events'
-import { run_board_theme_layer } from './run-board-theme-layer'
-import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
-import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board-theme-run'
+import { run_board_theme_events } from './theme/run-board-theme-events'
+import { run_board_theme_layer } from './theme/run-board-theme-layer'
+import { run_board_theme_layer_fixture } from './theme/run-board-theme-layer-fixture'
+import { run_board_theme_run, type ThemeRun, type ThemeValue } from './theme/run-board-theme-run'
 
 // Demo mode's footer: the work picked and what plays on it on one row, every key on the rows after it —
 // the works' on one, the rest on the next — those two lit, kept within the pane's width.

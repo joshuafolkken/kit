@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_labels } from './run-board-labels'
 import { run_board_phase } from './run-board-phase'
 import { run_board_spin } from './run-board-spin'
-import { run_board_theme_defs } from './run-board-theme-defs'
+import { run_board_theme_defs } from './theme/run-board-theme-defs'
 
 // joshuafolkken/kit#3430: every time the board draws is an `HH:MM:SS` clock or a span.
 // joshuafolkken/kit#3486: its words are English whatever the session language.

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { run_board_demo_typed, type DemoSamples } from './run-board-demo-typed'
 import { run_board_labels } from './run-board-labels'
 import { run_board_row_key, type KeySection } from './run-board-row-key'
-import { run_board_theme_host_sample } from './run-board-theme-host-sample'
-import { run_board_theme_host_state } from './run-board-theme-host-state'
-import { run_board_theme_run } from './run-board-theme-run'
+import { run_board_theme_host_sample } from './theme/host/run-board-theme-host-sample'
+import { run_board_theme_host_state } from './theme/host/run-board-theme-host-state'
+import { run_board_theme_run } from './theme/run-board-theme-run'
 
 // Demo mode's NOTICE, PROGRESS and ROW on the board in no theme: the samples drawn where the real board
 // draws each, keyed afresh by the moment their key was pressed, so each press types again — and only

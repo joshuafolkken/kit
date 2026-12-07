@@ -1,15 +1,15 @@
 import { stripVTControlCharacters } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_render_quota } from './render/run-board-render-quota'
+import { run_board_render_throughput } from './render/run-board-render-throughput'
 import { run_board_fit, type DetailPart, type FrameParts } from './run-board-fit'
 import { run_board_fold } from './run-board-fold'
 import { run_board_quota_lamps } from './run-board-quota-lamps'
 import type { QuotaReading } from './run-board-quota-read'
-import { run_board_render_quota } from './run-board-render-quota'
-import { run_board_render_throughput } from './run-board-render-throughput'
 import { run_board_spot } from './run-board-spot'
-import type { Theme } from './run-board-theme-defs'
 import type { ThroughputRow } from './run-board-throughput'
-import { run_board_tick_draw } from './run-board-tick-draw'
+import type { Theme } from './theme/run-board-theme-defs'
+import { run_board_tick_draw } from './tick/run-board-tick-draw'
 
 // joshuafolkken/kit#8644: a stale reading's age that would reach the lamp panel is left off the usage
 // rows so both keep their panel; one that fits stays, and a board with no panel draws it as before.

@@ -4,10 +4,10 @@ import { run_board_exit_record, type ExitGuard } from './run-board-exit-record'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_live } from './run-board-live'
 import { run_board_output_hold } from './run-board-output-hold'
-import { run_board_sound_player } from './run-board-sound-player'
-import { run_board_sound_prune } from './run-board-sound-prune'
 import type { BoardPorts } from './run-board-state'
 import { run_board_write_port } from './run-board-write-port'
+import { run_board_sound_player } from './sound/run-board-sound-player'
+import { run_board_sound_prune } from './sound/run-board-sound-prune'
 
 // joshuafolkken/kit#9008: the screen's leave says what was held meanwhile, and the board's own writes
 // (its frames and its bell) still reach the terminal while the rest is held.

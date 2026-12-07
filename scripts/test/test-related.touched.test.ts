@@ -56,7 +56,7 @@ const BASE = 'base-commit'
 // No base, so the verdict's own record skips its unmoved check.
 const GATE_TREE = { files: {}, base: undefined }
 const BOARD = 'scripts/run/board'
-const GLYPHS_TEST = `${BOARD}/run-board-theme-glyphs.test.ts`
+const GLYPHS_TEST = `${BOARD}/theme/run-board-theme-glyphs.test.ts`
 const BOARD_MAP: ReadMap = {
 	version: test_read_map.MAP_VERSION,
 	commit: BASE,

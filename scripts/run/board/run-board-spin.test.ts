@@ -3,9 +3,9 @@ import { run_board_frame_fixture } from './run-board-frame-fixture'
 import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
 import { run_board_row_key } from './run-board-row-key'
-import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
 import { run_board_spin, type Spot } from './run-board-spin'
 import { run_board_type_rows } from './run-board-type-rows'
+import { run_board_sound_prepare_book } from './sound/run-board-sound-prepare-book'
 
 // joshuafolkken/kit#3495: where a frame's spinners are on screen, and the turns written between
 // redraws — a cursor move and one frame each, on the package's interval, until the next second.

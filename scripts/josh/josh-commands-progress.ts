@@ -1,4 +1,4 @@
-import { run_board_theme_aliases } from '#scripts/run/board/run-board-theme-aliases'
+import { run_board_theme_aliases } from '#scripts/run/board/theme/run-board-theme-aliases'
 import { OPTIONAL_ENV_FILE_FLAGS, type CommandEntry } from './josh-command-types'
 
 // The run's progress, board and hand-off commands, split out of `josh-commands-run.ts` when each

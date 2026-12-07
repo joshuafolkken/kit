@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { run_board_frame_pace } from '#scripts/run/board/run-board-frame-pace'
-import { run_board_theme_host_state } from '#scripts/run/board/run-board-theme-host-state'
+import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import type { Write } from './board-smooth-replay'
 
 // `josh board:smooth-check`'s figures for one replay — frames, bytes, frames closer together than the

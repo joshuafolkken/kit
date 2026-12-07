@@ -1,10 +1,10 @@
 import { stripVTControlCharacters } from 'node:util'
 import type { Outage } from '#scripts/lane/lane-offline-spans'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_render_drawn } from './render/run-board-render-drawn'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_header, type BoardHeader } from './run-board-header'
 import type { BoardRow } from './run-board-layout'
-import { run_board_render_drawn } from './run-board-render-drawn'
-import { run_board_render_fixture } from './run-board-render-fixture'
 
 // joshuafolkken/kit#7895, #8475: while the run's stream leaves an outage open, the notice slot says the
 // `📴` and the outage's age, in yellow, ahead of any notice; the legend names it.

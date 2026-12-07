@@ -13,7 +13,7 @@ import {
 } from './run-board-gather-thread'
 import { run_board_saved_state } from './run-board-saved-state'
 import { run_board_spin } from './run-board-spin'
-import { run_board_tick_worker, type DrawerHandle } from './run-board-tick-worker'
+import { run_board_tick_worker, type DrawerHandle } from './tick/run-board-tick-worker'
 
 // The live board's worker thread, once its entry (`run-board-gather-worker.ts`) has loaded it: one
 // round a redraw apart of the reads off this machine, with the GitHub, roster and snapshot data stepped

@@ -1,5 +1,5 @@
-import { run_board_theme_host_sample, type DemoKey } from './run-board-theme-host-sample'
-import type { PartName } from './run-board-theme-host-types'
+import { run_board_theme_host_sample, type DemoKey } from './theme/host/run-board-theme-host-sample'
+import type { PartName } from './theme/host/run-board-theme-host-types'
 
 // Demo mode's keys on a live board (joshuafolkken/kit#8917, Issue 4-4), read by the keys that play them
 // (`run-board-theme-keys.ts`) and by the footer that names them (`run-board-demo-footer.ts`): `/` enters

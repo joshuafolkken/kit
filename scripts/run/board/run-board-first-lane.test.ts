@@ -1,9 +1,9 @@
 import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_first_lane } from './run-board-first-lane'
 import { run_board_fit } from './run-board-fit'
-import { run_board_render_fixture } from './run-board-render-fixture'
-import { run_board_theme } from './run-board-theme'
+import { run_board_theme } from './theme/run-board-theme'
 
 // joshuafolkken/kit#5519: the board draws how long the run's newest session took to open its first
 // lane, and the legend names it, only once a lane opened — at the right end of the processes rule

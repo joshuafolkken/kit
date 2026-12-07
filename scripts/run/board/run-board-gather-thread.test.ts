@@ -10,11 +10,11 @@ import {
 	type GatherWorker,
 	type RoundState,
 } from './run-board-gather-thread'
-import type { CueName } from './run-board-sound-cues'
 import type { BoardGather } from './run-board-state'
-import { run_board_tick } from './run-board-tick'
 import { run_board_worker_entry } from './run-board-worker-entry'
 import { run_board_worker_limits } from './run-board-worker-limits'
+import type { CueName } from './sound/run-board-sound-cues'
+import { run_board_tick } from './tick/run-board-tick'
 
 // joshuafolkken/kit#4267: a live board's reads come from a worker thread; a redraw draws the last round
 // it handed over, and a worker that dies is said on the board and started again on the next redraw.

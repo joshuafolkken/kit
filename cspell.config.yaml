@@ -4,7 +4,7 @@ import:
 ignorePaths:
   # A run:board frame captured as the theme host's test fixture: the board's text as it showed it,
   # lane titles cut short and contributors' names included (#8917).
-  - "scripts/run/board/__snapshots__/run-board-theme-host-frame.ans"
+  - "scripts/run/board/theme/host/__snapshots__/run-board-theme-host-frame.ans"
   # Third-party license texts reproduced as their packages ship them, written by `josh notices`.
   - "THIRD-PARTY-NOTICES"
 words:
@@ -351,7 +351,7 @@ words:
   - JOSHKIT
   - CYBERLIFE
   # A PROGRESS whose cues are its whole sound keeps the typing trill off: `Palette.progress_untrilled`
-  # (`scripts/run/board/run-board-sound-score.ts`).
+  # (`scripts/run/board/sound/run-board-sound-score.ts`).
   - untrilled
   # British spellings in the rk800 theme's sources and the board-theme skill's documents, written
   # as their measurements' notes were.

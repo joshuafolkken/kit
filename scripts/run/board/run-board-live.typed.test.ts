@@ -2,13 +2,13 @@ import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it, vi, type MockInstance } from 'vitest'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_live } from './run-board-live'
-import { run_board_sound_player } from './run-board-sound-player'
-import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
-import { run_board_sound_preparer_fixture } from './run-board-sound-preparer-fixture'
-import { run_board_sound_quiet } from './run-board-sound-quiet-fixture'
-import type { TypingSound } from './run-board-sound-typing'
-import type { run_board_sound_wav } from './run-board-sound-wav'
-import { run_board_theme_defs } from './run-board-theme-defs'
+import { run_board_sound_player } from './sound/run-board-sound-player'
+import { run_board_sound_prepare_book } from './sound/run-board-sound-prepare-book'
+import { run_board_sound_preparer_fixture } from './sound/run-board-sound-preparer-fixture'
+import { run_board_sound_quiet } from './sound/run-board-sound-quiet-fixture'
+import type { TypingSound } from './sound/run-board-sound-typing'
+import type { run_board_sound_wav } from './sound/run-board-sound-wav'
+import { run_board_theme_defs } from './theme/run-board-theme-defs'
 
 // joshuafolkken/kit#8697: the theme's typed-end sound reaches the trill, and sounds only while the sound
 // switch is on.
@@ -225,8 +225,8 @@ function counted_renders(wav: WavModule): MockInstance {
 async function fresh_typed_end(): Promise<FreshTypedEnd> {
 	vi.resetModules()
 	const { run_board_live: live } = await import('./run-board-live')
-	const { run_board_sound_wav: wav } = await import('./run-board-sound-wav')
-	const { run_board_sound_player: player } = await import('./run-board-sound-player')
+	const { run_board_sound_wav: wav } = await import('./sound/run-board-sound-wav')
+	const { run_board_sound_player: player } = await import('./sound/run-board-sound-player')
 	const { usage_state_path } = await import('#scripts/usage/usage-state-path')
 
 	vi.spyOn(usage_state_path, 'sounds').mockReturnValue(create_directory('josh-typed-end-'))

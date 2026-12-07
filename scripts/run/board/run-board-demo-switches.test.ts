@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { run_board_demo_keys } from './run-board-demo-keys'
 import { run_board_demo_switches } from './run-board-demo-switches'
 import { run_board_frame_pace } from './run-board-frame-pace'
-import { run_board_theme_run } from './run-board-theme-run'
+import { run_board_theme_run } from './theme/run-board-theme-run'
 
 // Demo mode's switches: `f` turns the effects' motion between ticks off and on, `c` steps the frame
 // ceiling through the configured one, 60 and 20, and back.

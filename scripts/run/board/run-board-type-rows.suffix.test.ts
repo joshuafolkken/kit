@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { run_board_fit } from './run-board-fit'
 import { run_board_row_key } from './run-board-row-key'
 import { run_board_spin } from './run-board-spin'
-import { run_board_theme_defs } from './run-board-theme-defs'
 import {
 	run_board_type_rows,
 	type KeyedLine,
@@ -10,6 +9,7 @@ import {
 	type TypingFrame,
 } from './run-board-type-rows'
 import { run_board_watch_panel } from './run-board-watch-panel'
+import { run_board_theme_defs } from './theme/run-board-theme-defs'
 
 // joshuafolkken/kit#8607: a typing header row types its own words; the watch panel after its end mark
 // stays whole in its columns while it types.

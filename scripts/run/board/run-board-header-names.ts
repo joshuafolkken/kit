@@ -1,7 +1,7 @@
 import { styleText } from 'node:util'
 import { run_board_fit } from './run-board-fit'
 import type { BoardLinks, Link } from './run-board-link'
-import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
+import { run_board_theme_defs, type Theme } from './theme/run-board-theme-defs'
 
 // The header's first column (`run-board-header.ts`): the board's name and the run's state over the kit
 // version the run's supervisor runs, over the repository the run is in. The name links to kit and the

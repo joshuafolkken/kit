@@ -3,8 +3,8 @@ import { atomic_write } from '#scripts/lib/atomic-write'
 import { usage_state_path } from '#scripts/usage/usage-state-path'
 import type { SectionKey } from './run-board-fit'
 import { run_board_fold } from './run-board-fold'
-import type { Theme } from './run-board-theme-defs'
-import { run_board_theme_environment } from './run-board-theme-environment'
+import type { Theme } from './theme/run-board-theme-defs'
+import { run_board_theme_environment } from './theme/run-board-theme-environment'
 
 // The sections a person folded on a live `run:board`, kept across launches (joshuafolkken/kit#7213):
 // one account-wide file, `{ "folded": [<section name>…] }`, written on every fold so Ctrl-C or a kill

@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_board_fixture } from './run-board-fixture'
 import { run_board_label_pair } from './run-board-label-pair'
 import type { LocalRead } from './run-board-read'
-import { run_board_theme } from './run-board-theme'
-import { run_board_tick } from './run-board-tick'
+import { run_board_theme } from './theme/run-board-theme'
+import { run_board_tick } from './tick/run-board-tick'
 
 // joshuafolkken/kit#8940: in the emoji-free board every section heading reads `V -- NAME`
 // (joshuafolkken/kit#8154); letters draw the lead V as `--` too, so a rule heading reads `-- -- NAME`. The headings are picked from the rendered frame, not from a list of icons.

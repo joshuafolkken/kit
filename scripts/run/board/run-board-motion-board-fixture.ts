@@ -2,8 +2,11 @@ import { expect, vi } from 'vitest'
 import { run_board_frame_pace } from './run-board-frame-pace'
 import { run_board_motion_check_fixture, type MotionRun } from './run-board-motion-check-fixture'
 import { run_board_motion_fixture, type Scene } from './run-board-motion-fixture'
-import type { ThemeValue } from './run-board-theme-run'
-import { run_board_theme_stress_fixture, type StressBoard } from './run-board-theme-stress-fixture'
+import type { ThemeValue } from './theme/run-board-theme-run'
+import {
+	run_board_theme_stress_fixture,
+	type StressBoard,
+} from './theme/run-board-theme-stress-fixture'
 
 // joshuafolkken/kit#8936: every theme and no theme, on one stress board, in every scene, replayed
 // through the real frame loop on a terminal that takes just under one refresh a write; every frame keeps

@@ -9,12 +9,12 @@ import type { KeyInput } from './run-board-keys'
 import { run_board_labels } from './run-board-labels'
 import { run_board_live } from './run-board-live'
 import { run_board_paint } from './run-board-paint'
-import type { BoardPlayer } from './run-board-sound-desk'
-import { run_board_sound_prepare_book } from './run-board-sound-prepare-book'
-import { run_board_sound_preparer_fixture } from './run-board-sound-preparer-fixture'
-import { run_board_sound_typing } from './run-board-sound-typing'
-import { run_board_sound_wav } from './run-board-sound-wav'
 import type { BoardPorts } from './run-board-state'
+import type { BoardPlayer } from './sound/run-board-sound-desk'
+import { run_board_sound_prepare_book } from './sound/run-board-sound-prepare-book'
+import { run_board_sound_preparer_fixture } from './sound/run-board-sound-preparer-fixture'
+import { run_board_sound_typing } from './sound/run-board-sound-typing'
+import { run_board_sound_wav } from './sound/run-board-sound-wav'
 
 // Demo mode on a live board ends the frame on its own footer — the work picked and every key, the
 // picked work's lit — in place of the legend and the footer, and leaving it brings both back.

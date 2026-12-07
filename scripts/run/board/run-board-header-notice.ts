@@ -5,9 +5,9 @@ import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
 import type { BoardLinks } from './run-board-link'
 import { run_board_row_key } from './run-board-row-key'
-import type { CueName } from './run-board-sound-cues'
-import type { Sounding } from './run-board-sound-repeat'
 import { run_board_standing, type StandingHeader } from './run-board-standing'
+import type { CueName } from './sound/run-board-sound-cues'
+import type { Sounding } from './sound/run-board-sound-repeat'
 
 // The end of the header's second line (joshuafolkken/kit#8107): the sound switch where the board reads
 // one, then what holds over frames (`run-board-standing.ts`), else the last notice the board picked —

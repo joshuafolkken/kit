@@ -1,11 +1,11 @@
 import { stripVTControlCharacters } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_render_fixture } from './render/run-board-render-fixture'
 import { run_board_header, type BoardHeader } from './run-board-header'
 import { run_board_header_defcon } from './run-board-header-defcon'
 import { run_board_header_trace } from './run-board-header-trace'
-import { run_board_render_fixture } from './run-board-render-fixture'
 import { run_board_spot } from './run-board-spot'
-import { run_board_theme_defs } from './run-board-theme-defs'
+import { run_board_theme_defs } from './theme/run-board-theme-defs'
 
 // joshuafolkken/kit#8354: the matrix theme's `TRACE` gauge — one more cell filled per level nearer 1,
 // at the level `DEFCON` reads, and the whole field blinking red at 1.

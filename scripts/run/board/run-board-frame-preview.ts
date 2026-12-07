@@ -1,10 +1,10 @@
 import { parseArgs, stripVTControlCharacters } from 'node:util'
 import type { TerminalSize } from './run-board-fit'
 import { run_board_header_notice, type Notice } from './run-board-header-notice'
-import { run_board_sound_transition, type Cause } from './run-board-sound-transition'
 import type { BoardPorts } from './run-board-state'
-import { run_board_theme, type Theme } from './run-board-theme'
-import { run_board_tick } from './run-board-tick'
+import { run_board_sound_transition, type Cause } from './sound/run-board-sound-transition'
+import { run_board_theme, type Theme } from './theme/run-board-theme'
+import { run_board_tick } from './tick/run-board-tick'
 
 // `josh run:board --frame` — one board frame drawn in a state fixed by its flags, for reading what a
 // live board shows only when a cue fires: the header notice, its repeat mark and the sound switch

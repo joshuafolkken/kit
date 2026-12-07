@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
+import { run_board_render_quota } from './render/run-board-render-quota'
 import { run_board_quota_held, type QuotaPorts } from './run-board-quota-held'
 import { run_board_quota_read, type QuotaReading } from './run-board-quota-read'
-import { run_board_render_quota } from './run-board-render-quota'
 
 // The 2026-11-02 11:24 board (joshuafolkken/kit#5826): the sample's newest ten lanes read 41–45%,
 // but one of them was resumed and its head still holds its first launch's 25%, taken while 90 lanes
