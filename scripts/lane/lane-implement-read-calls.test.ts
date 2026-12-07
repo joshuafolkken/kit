@@ -27,6 +27,9 @@ function call(start: number, fields: Partial<ToolCall>, minutes = 1): ToolCall {
 	}
 }
 
+const SHIP = 'pnpm josh ship'
+const TEST_RELATED = 'pnpm josh test:related'
+
 const LANE_CALLS = [
 	call(0, { tool: 'Grep' }, 1),
 	call(2, { tool: 'Edit' }),
@@ -35,7 +38,7 @@ const LANE_CALLS = [
 	call(10, { command: 'pnpm josh doc:read fullrun-lane.md' }, 2),
 	call(13, { tool: 'Read' }),
 	call(15, { tool: 'Bash', command: 'sleep 9', duration_ms: undefined, background: true }),
-	call(20, { command: 'pnpm josh ship' }),
+	call(20, { command: SHIP }),
 ]
 
 function rows(calls: ReadonlyArray<ToolCall>): Array<string> {
@@ -94,5 +97,32 @@ describe('lane_implement_read_calls.table', () => {
 	it('sums a kind over its calls and counts a backgrounded call no tool time', () => {
 		expect(rows(LANE_CALLS)).toContain('| Read | 2 | 1 | 2.0 | 2.0 |')
 		expect(rows(LANE_CALLS)).toContain('| sleep | 1 | 1 | 0.0 | 0.0 |')
+	})
+})
+
+// joshuafolkken/kit#9484: which scoped check ran how often and for how long was unread.
+const CHECK_CALLS = [
+	call(0, { tool: 'Edit' }),
+	call(2, { command: TEST_RELATED }, 2),
+	call(5, { tool: 'Read' }),
+	call(7, { command: TEST_RELATED }, 2),
+	call(10, { command: 'pnpm josh lint:related' }, 1),
+	call(12, { command: SHIP }),
+]
+
+describe('lane_implement_read_calls.check_table', () => {
+	const table = lane_implement_read_calls.check_table(CHECK_CALLS, WINDOW, NO_PAUSE)
+
+	it('prints the check header', () => {
+		expect(table).toContain('| implement check by call | calls |')
+	})
+
+	it('lists each check by calls, lanes, median and total and leaves out the read calls', () => {
+		const check_rows = table.split('\n').slice(2)
+
+		expect(check_rows).toStrictEqual([
+			'| josh test:related | 2 | 1 | 4.0 | 4.0 |',
+			'| josh lint:related | 1 | 1 | 1.0 | 1.0 |',
+		])
 	})
 })

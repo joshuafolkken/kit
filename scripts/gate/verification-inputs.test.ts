@@ -22,6 +22,8 @@ const WIRED_MODULE = 'eslint/rules/wired.js'
 const WIRED_SPECIFIER = './eslint/rules/wired.js'
 const PACKAGE_IMPORT = '#rule'
 const PACKAGE_EXPORT = './rule'
+const README = 'README.md'
+const CSPELL_CONFIG = 'cspell.config.yaml'
 
 describe('verification_inputs.configures', () => {
 	it.each([
@@ -39,7 +41,7 @@ describe('verification_inputs.configures', () => {
 		}
 	})
 
-	it.each([SOURCE_FILE, 'README.md', 'cspell.config.yaml'])('leaves %j out', (relative) => {
+	it.each([SOURCE_FILE, README, CSPELL_CONFIG])('leaves %j out', (relative) => {
 		for (const label of verification_inputs.DECLARED_LABELS) {
 			expect(verification_inputs.configures(label, [relative])).toBe(false)
 		}
@@ -135,6 +137,26 @@ describe('verification_inputs.declaration_of', () => {
 	it('declares the run-time read record as the unit step’s inputs alone', () => {
 		expect(verification_inputs.declaration_of(gate_labels.UNIT_LABEL)?.reads).toBe('recorded')
 		expect(verification_inputs.declaration_of(gate_labels.LINT_LABEL)?.reads).toBe('matched')
+	})
+})
+
+async function is_eslint_input(relative: string): Promise<boolean | undefined> {
+	const is_input = verification_inputs.declaration_of(gate_labels.ESLINT_LABEL)?.is_input
+
+	return await is_input?.(relative, async () => false)
+}
+
+describe('verification_inputs.declaration_of eslint', () => {
+	it('counts the paths the repository eslint lints as its inputs', async () => {
+		await expect(is_eslint_input(SOURCE_FILE)).resolves.toBe(true)
+		await expect(is_eslint_input(ESLINT_BASE)).resolves.toBe(true)
+		await expect(is_eslint_input('tools/josh/thing.mjs')).resolves.toBe(true)
+	})
+
+	it('leaves out the paths it applies no configuration to', async () => {
+		await expect(is_eslint_input(README)).resolves.toBe(false)
+		await expect(is_eslint_input(PACKAGE_JSON)).resolves.toBe(false)
+		await expect(is_eslint_input(CSPELL_CONFIG)).resolves.toBe(false)
 	})
 })
 

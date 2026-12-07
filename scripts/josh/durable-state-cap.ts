@@ -1,10 +1,10 @@
 import {
 	closeSync,
 	constants,
-	copyFileSync,
 	ftruncateSync,
 	lstatSync,
 	openSync,
+	writeFileSync,
 	writeSync,
 } from 'node:fs'
 import path from 'node:path'
@@ -33,6 +33,7 @@ const PREVIOUS_MARK = '-previous'
 // eslint-disable-next-line no-bitwise -- POSIX open flags are a bit field, as in `detached-launch.ts`
 const CUT_FLAGS = constants.O_WRONLY | constants.O_APPEND | constants.O_NOFOLLOW
 const EMPTY_BYTES = 0
+const PREVIOUS_MODE = 0o600
 const LOCK_SUFFIX = '.cap.lock'
 const NO_WAIT_MS = 0
 const NEWLINE = '\n'
@@ -83,7 +84,9 @@ function kept_tail(target: string, kept_bytes: number): string {
 function cut_held(target: string, limits: CapLimits): boolean {
 	if (!is_over(target, limits.limit_bytes)) return false
 
-	copyFileSync(target, previous_of(target))
+	// The previous generation is the log's last `limit_bytes`, not all of it: a log that grew far past
+	// the limit between two cuts is not kept whole beside the live one (joshuafolkken/kit#9494).
+	writeFileSync(previous_of(target), kept_tail(target, limits.limit_bytes), { mode: PREVIOUS_MODE })
 	rewrite_in_place(target, kept_tail(target, limits.kept_bytes))
 
 	return true

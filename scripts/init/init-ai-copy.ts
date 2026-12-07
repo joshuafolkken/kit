@@ -47,6 +47,7 @@ const BASIC_SOURCES: Readonly<Record<string, string>> = {
 // Written from a template of the consumer's own on every profile, not from kit's same-named file.
 const CONSUMER_SOURCES: Readonly<Record<string, string>> = {
 	[SECURITY_MD]: security_policy.SECURITY_TEMPLATE,
+	[CODE_OF_CONDUCT]: security_policy.CODE_OF_CONDUCT_TEMPLATE,
 }
 // A basic project `josh start` set up for the GitHub Issue workflow runs its agents unattended, on the
 // permissions, hooks and plugin this file declares (#3796).

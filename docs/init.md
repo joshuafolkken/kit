@@ -276,7 +276,9 @@ The `josh` script runs every subcommand indexed in the [Command Catalog](./josh-
 
 ## AI files
 
-The following is the `full` profile's candidate list. Git and GitHub files are included only when their conditions hold. `SECURITY.md` is written from a template with your repository's `owner/repo` filled in, and skipped when the Git `origin` is not on GitHub. If a file already exists, it is skipped; in a `full` project the run ends with a hint to run `josh sync` to update it.
+The following is the `full` profile's candidate list. Git and GitHub files are included only when their conditions hold. `SECURITY.md` and `CODE_OF_CONDUCT.md` are written from a template with your repository's `owner/repo` filled in, and skipped when the Git `origin` is not on GitHub.
+
+If a file already exists, it is skipped; in a `full` project the run ends with a hint to run `josh sync` to update it.
 
 The `basic` profile copies short AI pointers and a `pnpm-workspace.yaml` that approves the esbuild and unrs-resolver build scripts, adds `.prettierignore` for Web files, and adds Git or GitHub files only when present.
 

@@ -18,6 +18,7 @@ const FIRST_HEADER_CELLS = [
 	'implement turn split',
 	'implement read',
 	'implement read by call',
+	'implement check by call',
 	'stage turns',
 	'stop',
 	'human wait',

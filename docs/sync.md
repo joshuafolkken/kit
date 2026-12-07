@@ -17,7 +17,8 @@ Unlike `josh init` (which skips existing files), `josh sync` is designed for kee
 These files are copied verbatim from the package, with one path transformation applied (see below).
 
 - `CLAUDE.md` is not overwritten: sync only ensures its bootstrap line and package import, keeping your additions ([Path transformation](#path-transformation)).
-- `SECURITY.md` is written from a template with your repository's `owner/repo`, and skipped with a warning when `origin` is not on GitHub. If the warning says the file is stale, it still sends reports to kit: replace it with your own policy or delete it.
+- `SECURITY.md` and `CODE_OF_CONDUCT.md` are written from a template with your `owner/repo`, and skipped with a warning when `origin` is not on GitHub.
+- A `SECURITY.md` warning that says stale means the file still sends reports to kit: replace it with your own policy or delete it.
 
 ```text
 AGENTS.md           GEMINI.md

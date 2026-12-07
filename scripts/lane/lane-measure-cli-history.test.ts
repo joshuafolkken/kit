@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { lane_ledger_archive } from './lane-ledger-archive'
 import { lane_ledger_write } from './lane-ledger-write'
 import { lane_measure_cli } from './lane-measure-cli'
+import { lane_sinks_issues } from './lane-sinks-issues'
 
 const make_directory = temporary_directory('suite')
 
@@ -14,6 +15,7 @@ const make_directory = temporary_directory('suite')
 const scratch = make_directory('lane-measure-cli-history-test-')
 const NOW = Date.parse('2026-11-10T12:00:00.000Z')
 const MS_PER_DAY = 86_400_000
+const PERIOD_DAYS = 5
 const ARCHIVED_DAYS = 20
 const ARCHIVED_AT = new Date(NOW - ARCHIVED_DAYS * MS_PER_DAY).toISOString()
 const MINUTE_MS = 60_000
@@ -71,5 +73,42 @@ describe('lane_measure_cli.run — the archive past the retention', () => {
 
 		await expect(lane_measure_cli.run(['net', String(ISSUE)], context)).resolves.toBe(0)
 		expect(console.info).toHaveBeenCalledWith(String(NET_MINUTES))
+	})
+})
+
+describe('lane_measure_cli.run — the ledger window (#9494)', () => {
+	const since_ms = NOW - PERIOD_DAYS * MS_PER_DAY
+
+	async function window_read(extra: ReadonlyArray<string>): Promise<{
+		context: TestContext
+		read: ReturnType<typeof vi.spyOn>
+	}> {
+		const context = fresh_context()
+
+		vi.spyOn(lane_sinks_issues, 'read').mockResolvedValue(undefined)
+
+		const read = vi.spyOn(lane_ledger_archive, 'read_history')
+
+		await lane_measure_cli.run(['stats', '--period', String(PERIOD_DAYS), ...extra], context)
+
+		return { context, read }
+	}
+
+	it('reads from the period’s start, not whole, for lane:stats', async () => {
+		const { context, read } = await window_read([])
+
+		expect(read).toHaveBeenCalledWith(context, since_ms)
+	})
+
+	it('reads from the period’s start for lane:stats --pairs', async () => {
+		const { context, read } = await window_read(['--pairs'])
+
+		expect(read).toHaveBeenCalledWith(context, since_ms)
+	})
+
+	it('reads from the period’s start for a threshold table', async () => {
+		const { context, read } = await window_read(['--sinks', '40'])
+
+		expect(read).toHaveBeenCalledWith(context, since_ms)
 	})
 })

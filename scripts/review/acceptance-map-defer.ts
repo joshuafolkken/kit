@@ -14,17 +14,19 @@ interface Resolution {
 	dropped: ReadonlyArray<Criterion>
 }
 
-// Before the gate a met row's criterion is ticked later in the run, so only a deferral row asks for
-// the Issue's mark there; at the merge every open criterion is refused.
+// Before the gate only a pending row leaves its criterion open: a row already settled (met or deferred)
+// asks for the Issue's tick or mark there, since nothing in the run ticks it later and the ship's
+// preflight refused it at the largest context (joshuafolkken/kit#9486); at the merge every open
+// criterion is refused.
 function open_criteria(
 	criteria: ReadonlyArray<Criterion>,
 	rows: MapRows,
 	is_draft: boolean,
 ): ReadonlyArray<Criterion> {
-	const deferred = new Set(rows.deferrals.map((deferral) => deferral.id))
+	const settled = new Set([...rows.met, ...rows.deferrals.map((deferral) => deferral.id)])
 
 	return criteria.filter(
-		(criterion) => criterion.is_open === true && (!is_draft || deferred.has(criterion.id)),
+		(criterion) => criterion.is_open === true && (!is_draft || settled.has(criterion.id)),
 	)
 }
 

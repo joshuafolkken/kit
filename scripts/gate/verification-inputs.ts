@@ -4,6 +4,7 @@ import { config_fingerprint } from '#eslint/config-fingerprint.js'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { lint_related_scope } from '#scripts/lint/lint-related-scope'
 import { test_runner_config } from '#scripts/test/test-runner-config'
+import { eslint_reads } from './eslint-reads'
 import { gate_labels } from './gate-labels'
 import { input_fingerprint } from './input-fingerprint'
 import { toolchain_inputs } from './toolchain-inputs'
@@ -182,6 +183,16 @@ const LINT: InputDeclaration = {
 	env: COMMON_ENV,
 }
 
+// The eslint half of `lint`, recorded on its own so the gate's `lint --changed` can reuse it
+// (joshuafolkken/kit#9492): eslint answers which paths it lints (`eslint-reads.ts`).
+const ESLINT: InputDeclaration = {
+	is_input: eslint_reads.is_eslint_input,
+	reads: 'matched',
+	is_config: configures_lint,
+	tools: ['eslint', 'typescript'],
+	env: COMMON_ENV,
+}
+
 const UNIT: InputDeclaration = {
 	is_input: undefined,
 	reads: 'recorded',
@@ -226,6 +237,7 @@ const GUARD_TESTS: InputDeclaration = {
 
 const DECLARATIONS: ReadonlyMap<string, InputDeclaration> = new Map([
 	[gate_labels.LINT_LABEL, LINT],
+	[gate_labels.ESLINT_LABEL, ESLINT],
 	[gate_labels.SPELL_CHECK_LABEL, SPELLING],
 	[gate_labels.TYPE_CHECK_LABEL, compiled(is_source_input)],
 	[gate_labels.EXPORTS_LABEL, compiled(is_source_input)],
