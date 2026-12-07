@@ -19,6 +19,16 @@ function median(values: ReadonlyArray<number>): number | undefined {
 	return sorted.length % HALF === 0 ? mean(sorted.slice(middle - 1, middle + 1)) : sorted[middle]
 }
 
-const lane_average = { mean, median }
+// The nearest-rank quantile: the smallest value at least `fraction` of `values` do not exceed.
+function quantile(values: ReadonlyArray<number>, fraction: number): number | undefined {
+	if (values.length === 0) return undefined
+
+	const sorted = values.toSorted((left, right) => left - right)
+	const rank = Math.max(Math.ceil(fraction * sorted.length), 1)
+
+	return sorted[rank - 1]
+}
+
+const lane_average = { mean, median, quantile }
 
 export { lane_average }

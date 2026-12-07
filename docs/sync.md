@@ -110,6 +110,7 @@ What else a consumer should know about the files above. Each item is the behavio
 `josh init` and `josh sync` also write `.aikido` from the workspace:
 
 - `minimumReleaseAgeExclude` → `safe-chain.npm.minimumPackageAgeExclusions`. Edit the exceptions in `pnpm-workspace.yaml`, then run `josh sync`.
+- Versioned entries (`<pkg>@<version>`) are **not** mirrored, and `josh sync` warns: Safe Chain matches exclusions by package name only, so a versioned entry works in pnpm but never in CI's `setup-pnpm`. To install a package younger than the window in CI, write its name without a version (e.g. `'@joshuafolkken/kit'`) in `minimumReleaseAgeExclude`. Cost: every version of that package skips the age check in pnpm and Safe Chain, with no expiry, so a hijacked fresh release is not held back; remove the entry once the version is taken in. Or wait until the version passes the age window.
 - `minimumReleaseAge` (minutes, floored to whole hours) → `safe-chain.minimumPackageAgeHours`. With no window declared, the field is left alone.
 - Other `.aikido` sections are kept byte-for-byte.
 

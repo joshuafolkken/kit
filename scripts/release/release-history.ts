@@ -26,12 +26,26 @@ interface HistoryReader {
 	log_first_parent: (limit: number, file_path: string, tip: string) => Promise<Array<string>>
 	show_file: (spec: string) => Promise<string>
 	count_merges: (range: string) => Promise<number>
+	oldest_merge_ms: (range: string) => Promise<number | undefined>
 }
 
 const git_reader: HistoryReader = {
 	log_first_parent: git_command.log_first_parent,
 	show_file: git_command.show_file,
 	count_merges: git_command.count_merges,
+	oldest_merge_ms: git_command.oldest_merge_ms,
+}
+
+// The age is a remark beside the count, never a reason to lose it: a failed read drops only the age.
+async function read_oldest_merge_ms(
+	reader: HistoryReader,
+	range: string,
+): Promise<number | undefined> {
+	try {
+		return await reader.oldest_merge_ms(range)
+	} catch {
+		return undefined
+	}
 }
 
 // **Undefined rather than a throw for a `package.json` that cannot be read as one.** A revision where
@@ -103,11 +117,13 @@ async function read_release_plan(
 
 	if (base === undefined) return undefined
 
-	const pending = await reader.count_merges(`${base}..${tip}`)
+	const range = `${base}..${tip}`
+	const pending = await reader.count_merges(range)
 
 	return {
 		base,
 		pending,
+		oldest_merge_ms: pending === 0 ? undefined : await read_oldest_merge_ms(reader, range),
 		current_version,
 		next_version: release_plan.next_version(current_version, pending),
 	}

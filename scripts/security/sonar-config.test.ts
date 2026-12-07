@@ -58,27 +58,26 @@ describe(SONAR_PROPERTIES_FILE, () => {
 	})
 })
 
-// joshuafolkken/kit#5083: the taint analysis reads production code only once the test files are tests
-// (#5072), judged by the job time rather than by finishing before Checks (#5073).
+// joshuafolkken/kit#9506: the test files are left out of the analysis altogether, not declared as
+// tests, so a push to main (which analyzes every file) scans production code only.
 describe(`${SONAR_PROPERTIES_FILE} test files`, () => {
 	const properties = load_sonar_properties()
-	const test_inclusions = (properties['sonar.test.inclusions'] ?? '').split(',')
-	const cpd_exclusions = (properties['sonar.cpd.exclusions'] ?? '').split(',')
 	const exclusions = (properties['sonar.exclusions'] ?? '').split(',')
+	const cpd_exclusions = (properties['sonar.cpd.exclusions'] ?? '').split(',')
+	const test_patterns = ['**/*.test.ts', '**/*.spec.ts', '**/*.e2e.ts']
 
-	it('declares the test files with the test extensions of sonar.cpd.exclusions', () => {
-		const test_patterns = cpd_exclusions.filter((pattern) =>
-			/\.(test|spec|e2e)\.ts$/u.test(pattern),
-		)
+	it('excludes the test files from the analysis', () => {
+		expect(exclusions).toStrictEqual(expect.arrayContaining(test_patterns))
+	})
 
-		expect(test_inclusions).toStrictEqual(test_patterns)
-		expect(properties['sonar.tests']).toBe('.')
-		// Once sonar.tests is set the scanner no longer defaults sonar.sources to the base directory.
+	it('does not declare the test files as tests', () => {
+		expect(properties).not.toHaveProperty('sonar.tests')
+		expect(properties).not.toHaveProperty('sonar.test.inclusions')
 		expect(properties['sonar.sources']).toBe('.')
 	})
 
-	it('keeps the declared test files out of the main sources', () => {
-		expect(exclusions).toStrictEqual(expect.arrayContaining(test_inclusions))
+	it('leaves the test files out of sonar.cpd.exclusions', () => {
+		for (const pattern of test_patterns) expect(cpd_exclusions).not.toContain(pattern)
 	})
 })
 

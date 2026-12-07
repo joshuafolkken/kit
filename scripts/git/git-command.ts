@@ -400,6 +400,24 @@ async function count_merges(range: string): Promise<number> {
 	return Number.isFinite(parsed) ? parsed : 0
 }
 
+const MS_PER_SECOND = 1000
+
+// When the oldest of those pull requests landed, in epoch milliseconds — the commit time of the
+// first first-parent merge in the range. `undefined` for an empty range or output that is not a time.
+async function oldest_merge_ms(range: string): Promise<number | undefined> {
+	const output = await git_spawn.read([
+		'log',
+		'--merges',
+		FIRST_PARENT_FLAG,
+		'--reverse',
+		'--format=%ct',
+		range,
+	])
+	const seconds = Number(output.split('\n', 1)[0])
+
+	return seconds > 0 ? seconds * MS_PER_SECOND : undefined
+}
+
 const git_command = {
 	GIT_DIRECTORY_ARGUMENTS,
 	branch,
@@ -432,6 +450,7 @@ const git_command = {
 	log_first_parent,
 	show_file,
 	count_merges,
+	oldest_merge_ms,
 	merge_count_arguments,
 	is_upstream_not_set_error,
 }

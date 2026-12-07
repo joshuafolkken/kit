@@ -24,6 +24,7 @@ const REVIEW_STAGE = '#3521 review start'
 const GATE_STAGE = '#3521 gate start'
 const OTHER_ISSUE_STAGE = '#3522 gate start'
 const SEED_PHASE = '#3520 implement'
+const OPENING_LINE = 'opening lane #9499'
 const TEMPORARY = make_directory('josh-run-event-stream-')
 
 function fresh_target(): string {
@@ -324,6 +325,34 @@ describe('run_event_stream.append — the bound keeps each issue’s newest ship
 		run_event_stream.append(target, KIND.SHIP_STAGE, OTHER_ISSUE_STAGE, AT)
 
 		expect(ship_stages_of(target)).toStrictEqual([REVIEW_STAGE, OTHER_ISSUE_STAGE])
+	})
+})
+
+// joshuafolkken/kit#9499: a lane opening is what `lane:stats` measures a yielded Issue's offer wait from.
+describe('run_event_stream.append — the bound keeps lane openings longest', () => {
+	it('drops newer setup lines before an older lane opening', () => {
+		const target = fresh_target()
+
+		run_event_stream.append(target, KIND.SETUP, OPENING_LINE, AT)
+		fill(target, KIND.SETUP, EVENT_CAP, (index) => `installing #${String(index)}`)
+
+		const events = run_event_stream.read_events(target)
+
+		expect(events).toHaveLength(EVENT_CAP)
+		expect(events[0]?.text).toBe(OPENING_LINE)
+	})
+
+	it('still holds the cap on a stream of positions and openings, oldest opening first', () => {
+		const target = fresh_target()
+
+		run_event_stream.append(target, KIND.LANE_PHASE, SEED_PHASE, AT)
+		fill(target, KIND.SETUP, EVENT_CAP, (index) => `opening lane #${String(index)}`)
+
+		const events = run_event_stream.read_events(target)
+
+		expect(events).toHaveLength(EVENT_CAP)
+		expect(events[0]?.text).toBe(SEED_PHASE)
+		expect(events[1]?.text).toBe('opening lane #1')
 	})
 })
 
