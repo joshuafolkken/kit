@@ -61,9 +61,17 @@ const ROAR: BandTrack = {
 	],
 }
 
+// The whine's line before the zap, a pitch each step as it wavers on the clip (scratch `whine.mjs`:
+// the line's peak bin each step).
+const LINE_FROM_MS = 7300
+const LINE_STEP_MS = 100
+const LINE_HZ = [
+	983, 979, 985, 995, 928, 966, 956, 941, 927, 928, 967, 973, 965, 928, 892, 913, 940, 963,
+]
+
 // The spin-up whine, the first sound: a harmonic family (lines up to 6.5 kHz) whose fundamental
-// climbs 650 -> 877 Hz in its first 2.4 s, fading by 3.6 s; its fundamental back at 960 Hz, the
-// "930 Hz line", for the 1.5 s before the zap.
+// climbs 650 -> 877 Hz in its first 2.4 s, fading by 3.6 s; its fundamental back on the line above
+// before the zap.
 const WHINE_PITCH: ReadonlyArray<Knot> = [
 	[40, 600],
 	[500, 651],
@@ -77,8 +85,7 @@ const WHINE_PITCH: ReadonlyArray<Knot> = [
 	[2100, 866],
 	[2500, 874],
 	[2700, 877],
-	[7400, 960],
-	[8900, 965],
+	...LINE_HZ.map((hz, index): Knot => [LINE_FROM_MS + index * LINE_STEP_MS, hz]),
 ]
 
 function whine_levels(level: number): Array<Knot> {
@@ -96,11 +103,11 @@ function whine_levels(level: number): Array<Knot> {
 const WHINE: Segment = tones_of(WHINE_PITCH, [
 	{
 		ratio: 1,
-		levels: [...whine_levels(0.027), [7000, 0], [7300, 0.045], [8900, 0.04], [9300, 0]],
+		levels: [...whine_levels(0.027), [7000, 0], [7300, 0.019], [8900, 0.017], [9300, 0]],
 	},
 	{
 		ratio: 2,
-		levels: [...whine_levels(0.014), [7000, 0], [7300, 0.018], [8900, 0.016], [9300, 0]],
+		levels: [...whine_levels(0.014), [7000, 0], [7300, 0.006], [8900, 0.005], [9300, 0]],
 	},
 	...[0.027, 0.012, 0.022, 0.024, 0.014, 0.01].map((level, index) => ({
 		ratio: index + 3,
