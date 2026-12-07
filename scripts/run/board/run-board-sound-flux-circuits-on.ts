@@ -18,17 +18,17 @@ import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 const { body_of, tones_of } = run_board_sound_flux_body
 const { rest } = run_board_sound_voice
 const { SWITCH_ON_MS, switch_on_layers } = run_board_sound_flux_switch_on
-const { unit_layers } = run_board_sound_flux_kyu
+const { UNIT_MS, unit_layers } = run_board_sound_flux_kyu
 
 // The switch-on's hit ends on the clip's line light; the kyu units follow it, spaced as in the confirm set
-// (`run-board-sound-flux-circuits.ts` → CONFIRM_KYU), at that set's balance against its loudest.
+// (`run-board-sound-flux-circuits.ts` → CONFIRM_KYU).
 const KYU_UNITS_AT_MS = [SWITCH_ON_MS, SWITCH_ON_MS + 95] as const
-// The confirm set's kyu scale, times the switch-on's loudest over that set's click.
-const KYU_SCALE = 0.79
-// The unit's tone and its burst after it.
-const KYU_UNIT_MS = 80
+// 9 dB under the confirm set's balance against its loudest (0.79), the user's first step by ear
+// (2026-12-07): on the clips the units' tone sits 18-19 dB under the switch-on's loudest
+// (ljlqltAzzKE 8.57 / 8.66 s, ejleQd-l8Qg 8.47 / 8.56 s), where 0.79 put it 6.5 dB under.
+const KYU_SCALE = 0.28
 // The switch-on and its kyu-kyu, to the second unit's end.
-const SWITCHED_ON_MS = KYU_UNITS_AT_MS[1] + KYU_UNIT_MS
+const SWITCHED_ON_MS = KYU_UNITS_AT_MS[1] + UNIT_MS
 
 // From the gauges' hiss (10.10 s): their tone from 10.35 s, both over by 11.45 s.
 const GLIDE_AT_MS = 250
