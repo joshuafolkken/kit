@@ -50,6 +50,8 @@ function recorded(pool: Array<OpenIssueData>, overrides: Partial<SweepPorts> = {
 		},
 		requeue: async (key) => {
 			requeued.push(key)
+
+			return true
 		},
 		notified: new Set(),
 		tried: new Set(),
@@ -66,6 +68,15 @@ describe('backlog_drive_park_sweep.sweep — one try per park', () => {
 		await backlog_drive_park_sweep.sweep(state(), ports)
 
 		expect(requeued).toStrictEqual([String(DECIDED)])
+	})
+
+	it('tells a person when the requeue of a decided park fails', async () => {
+		const { ports, sent } = recorded([parked(DECIDED)], { requeue: async () => false })
+
+		await backlog_drive_park_sweep.sweep(state(), ports)
+
+		expect(sent).toHaveLength(1)
+		expect(sent[0]).toContain(`run:add ${String(DECIDED)} --retry`)
 	})
 
 	it('does not retry a park it failed to decide while it stays parked', async () => {

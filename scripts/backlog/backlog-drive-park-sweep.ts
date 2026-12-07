@@ -14,7 +14,9 @@ import { backlog_drive_idle } from './backlog-drive-idle'
 // stays parked. Best-effort: the loop is only reporting, so a failed read, decision or send is dropped.
 
 const PARKED = new Set([NEEDS_DECISION_LABEL])
-const RECOVERY = 'Answer each park with a decision comment on its issue (`backlogrun-park.md`).'
+const RECOVERY =
+	'Answer each park with a decision comment on its issue (`backlogrun-park.md`); rerun a failed `run:add <N> --retry` by hand.'
+const SUCCESS_EXIT_CODE = 0
 
 interface SweepPorts {
 	read_issues: () => Promise<ReadonlyArray<OpenIssueData> | undefined>
@@ -23,8 +25,8 @@ interface SweepPorts {
 	is_busy: (issue: string) => boolean
 	send: (body: string) => Promise<boolean>
 	// Requeues a decided park's child (`run:add --retry`, as `backlog:triage --adopt` does): a named run
-	// already booked the parked issue done.
-	requeue: (issue: string) => Promise<unknown>
+	// already booked the parked issue done. `false` when it failed: the park is cleared, so a person reruns it.
+	requeue: (issue: string) => Promise<boolean>
 	// The parks already announced; an issue leaves once it is no longer parked.
 	notified: Set<string>
 	// The parks already offered to `resolve`: a parent act that failed (a `josh latest`, a blocked-by
@@ -49,13 +51,19 @@ function forget_gone(seen: Set<string>, present: ReadonlyArray<OpenIssueData>): 
 	for (const key of seen) if (!keys.has(key)) seen.delete(key)
 }
 
+function requeue_failed(issue: OpenIssueData): string {
+	const key = key_of(issue)
+
+	return `- ${issue_cite.plain_for('telegram', issue.number)} ${issue.title} — decided, but \`run:add ${key} --retry\` failed`
+}
+
 async function is_decided(issue: OpenIssueData, ports: SweepPorts): Promise<boolean> {
 	const key = key_of(issue)
 
 	if (ports.tried.has(key)) return false
 	ports.tried.add(key)
 	if (!(await ports.resolve(key))) return false
-	await ports.requeue(key)
+	if (!(await ports.requeue(key))) await ports.send(requeue_failed(issue))
 
 	return true
 }
@@ -111,10 +119,12 @@ async function send_parked(body: string): Promise<boolean> {
 	return await telegram_notify.headline('parked', { body, recovery: RECOVERY })
 }
 
-async function requeue(issue: string): Promise<unknown> {
-	return await josh_command.josh_run(['run:add', issue, '--retry'], {
+async function requeue(issue: string): Promise<boolean> {
+	const result = await josh_command.josh_run(['run:add', issue, '--retry'], {
 		should_forward_stderr: true,
 	})
+
+	return result.code === SUCCESS_EXIT_CODE
 }
 
 const DEFAULT_PORTS: SweepPorts = {
