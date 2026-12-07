@@ -214,6 +214,7 @@ describe('the distributed community files', () => {
 
 		expect(security_policy.did_skip_unresolved(CODE_OF_CONDUCT_MD, ROOT)).toBe(true)
 		expect(warn_spy).toHaveBeenCalledWith(expect.stringContaining(CODE_OF_CONDUCT_MD))
+		expect(warn_spy).not.toHaveBeenCalledWith(expect.stringContaining('stale'))
 		warn_spy.mockRestore()
 	})
 })
