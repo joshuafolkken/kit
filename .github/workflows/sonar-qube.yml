@@ -39,7 +39,10 @@ jobs:
       contents: read
       packages: read
     runs-on: ubuntu-latest
-    # The scan waits for SonarCloud's Quality Gate, so the limit leaves room for that wait.
+    # The scan waits for SonarCloud's Quality Gate, so the limit leaves room for that wait. Kept at 20
+    # after the test files left the analysis (joshuafolkken/kit#9506): the main push took 11 min 18 s
+    # before (longest 14 min that day), the post-merge run is recorded on the Issue, and a lower limit
+    # would cut a slow runner's scan short for little gain.
     timeout-minutes: 20
     # A consumer that does not use SonarCloud has no SONAR_TOKEN, and the scan would fail on
     # authentication and turn a required check red (joshuafolkken/kit#2815). `secrets` cannot be read
