@@ -52,8 +52,12 @@ vi.mock('#scripts/exports/unused-members-check', () => ({
 }))
 // Mocked so no case spawns this checkout's real guard tests; what they report is
 // `structural-checks.test.ts`.
+// The reuse of a green record is `lint-related-reuse.test.ts`'s; here every stage runs.
+vi.mock('./eslint-reuse', () => ({
+	eslint_reuse: { reusing_stage: vi.fn(async (run: () => Promise<unknown>) => await run()) },
+}))
 vi.mock('#scripts/gate/structural-checks', () => ({
-	structural_checks: { run_structural: vi.fn(async () => 0) },
+	structural_checks: { run_structural: vi.fn(async () => 0), is_due: vi.fn(() => true) },
 }))
 // Mocked so a call that brought the totals pass back is caught rather than run (joshuafolkken/kit#7823).
 vi.mock('#scripts/gate/metrics-totals', () => ({

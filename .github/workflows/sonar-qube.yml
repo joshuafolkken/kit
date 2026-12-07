@@ -95,7 +95,9 @@ jobs:
           # Wait for the SonarCloud Quality Gate and fail this job when the gate is red. The gate
           # judges ratings and ratios, not counts, so it alone lets a few new code smells or a small
           # copied block through; the new-code check below is what fails on a single finding.
-          args: -Dsonar.qualitygate.wait=true ${{ steps.project-version.outputs.args }}
+          # sonar.ws.timeout raises the scanner's HTTP timeout: a long main-push analysis timed out
+          # on the report upload (POST api/ce/submit) after the analysis itself finished (#9499).
+          args: -Dsonar.qualitygate.wait=true -Dsonar.ws.timeout=300 ${{ steps.project-version.outputs.args }}
       # The new-code check reads the pull request's analysis from the SonarCloud API and fails this
       # job (a required PR check) when the pull request adds any new issue, of any type or severity,
       # or any new duplicated block (joshuafolkken/kit#3045). An issue resolved in SonarCloud as
