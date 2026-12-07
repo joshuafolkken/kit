@@ -1,7 +1,0 @@
-{
-	"reason": "CODE_OF_CONDUCT.md now follows the SECURITY.md template path (repository filled in per consumer), plus tests asserting no [INSERT ] spot remains",
-	"date": "2026-12-07",
-	"growth": {
-		"scripts.code_lines": 9
-	}
-}
