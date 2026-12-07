@@ -35,6 +35,10 @@ const { INTRO_AT, INTRO_TICKS, RE_ENTRY_AT_MS } = run_board_theme_flux_parts
 const SILENT: Sound = { peak: 0, layers: [] }
 const QUIET: Bed = { peak: 0, from_gain: 1 }
 const NOTICE_PEAK = 0.22
+// The run-up's loudest against the jump's as the rebuilt pass has them (`run-board-sound-flux-k7u.ts`,
+// both at the clip's own level), so the roar before the jump keeps its level against the jump's first
+// thump (k7uPmoGPdog 12.46 s); the clip's own peaks put it 4.4 dB lower, the thump that much too loud.
+const BUILD_SHARE = 0.95
 const ROW_PEAK = 0.11
 // The switch-off rings on past the row's typing.
 const ROW_RING_MS = 1140
@@ -88,7 +92,7 @@ const FLUX: Palette = {
 		call: SILENT,
 		// Nothing held under it: the run-up builds to the peak, the jump's own trails follow it.
 		bed: QUIET,
-		build: { peak: NOTICE_PEAK * (0.473 / 0.822), from_gain: 1, own: k7_build },
+		build: { peak: NOTICE_PEAK * BUILD_SHARE, from_gain: 1, own: k7_build },
 		peak: k7_jump(NOTICE_PEAK),
 		// The video's sounds only: the pass's tail is the NOTICE's last sound.
 		close: SILENT,
