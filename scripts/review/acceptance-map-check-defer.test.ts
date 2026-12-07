@@ -101,13 +101,29 @@ describe('acceptance_map_check.body_refusal — the Issue accounts for each crit
 describe('acceptance_map_check.body_refusal — the draft (pending_present)', () => {
 	const draft = { pending_present: true }
 
-	it('passes met and pending rows on open checkboxes (ac-31166520)', async () => {
+	it('passes pending rows on open checkboxes (ac-31166520)', async () => {
 		const body = section(['- [ ] Met later', '- [ ] Still pending'])
 		const map = acceptance_map.skeleton(body) ?? ''
 
 		answer({ [ISSUE]: body })
 
 		await expect(acceptance_map_check.body_refusal(ISSUE, map, draft)).resolves.toBeUndefined()
+	})
+
+	it('refuses a met row whose criterion the Issue leaves open (ac-9de7c007)', async () => {
+		const [met = '', pending = ''] = ['Met already', 'Still pending']
+		const pending_row = `- \`${acceptance_map.criterion_id(pending)}\` ${pending} — 未記入`
+
+		answer({ [ISSUE]: section([`- [ ] ${met}`, `- [ ] ${pending}`]) })
+		const refusal = await acceptance_map_check.body_refusal(
+			ISSUE,
+			map_of([met_row(met), pending_row]),
+			draft,
+		)
+
+		expect(refusal).toContain(acceptance_map.criterion_id(met))
+		expect(refusal).toContain('issue:tick')
+		expect(refusal).not.toContain(acceptance_map.criterion_id(pending))
 	})
 
 	it('refuses a deferral row whose criterion is not marked (ac-31166520)', async () => {

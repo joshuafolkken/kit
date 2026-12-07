@@ -81,8 +81,8 @@ function unreadable_message(issue: string): string {
 // **An Issue that cannot be re-read is a refusal, not a pass** — the criteria it would have named are
 // exactly what this gate exists to see. An Issue with no acceptance section merges as before.
 // `josh ship`'s preflight asks the body it is about to deliver, so a missing table stops it before the
-// review rather than at the merge; `acceptance:check` asks the draft with `pending_present`, so a row
-// still pending passes there and only a criterion with no row stops it (joshuafolkken/kit#7727).
+// review rather than at the merge; `acceptance:check` asks the draft with `pending_present`, where only
+// a pending row passes on an open criterion (joshuafolkken/kit#7727, joshuafolkken/kit#9486).
 async function body_refusal(
 	issue: string,
 	pr_body: string | undefined,

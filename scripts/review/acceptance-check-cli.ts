@@ -7,7 +7,8 @@ import { acceptance_map_check } from './acceptance-map-check'
 
 // `josh acceptance:check` — `josh ship`'s acceptance-map refusal asked before the review, of the body the
 // next ship delivers (the ship body draft, else the open PR's), with a row still pending counted as a
-// row: only a criterion with no row stops it (joshuafolkken/kit#7727). `run:chain` runs it before
+// row: a criterion with no row stops it (joshuafolkken/kit#7727), as does a met or deferral row whose
+// criterion the Issue has not ticked or marked (joshuafolkken/kit#9486). `run:chain` runs it before
 // `run:review`. No body yet passes — ship writes every row into its draft.
 // Exit 0, 1 on a refusal, 2 on a usage error.
 

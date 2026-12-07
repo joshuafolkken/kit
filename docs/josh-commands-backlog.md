@@ -1351,6 +1351,8 @@ pnpm josh acceptance:check   # → `acceptance:check: pass`, or ship's acceptanc
 
 `josh ship`'s acceptance-map refusal (`acceptance_map_check.body_refusal`), asked of the body the next ship delivers — the ship body draft, else the open PR's — with a pending row counted as a row. `run:chain` runs it before `run:review`, so a criterion with no row stops there, not at ship's preflight. No body yet passes: ship writes every row.
 
+A met row whose criterion the Issue has not ticked stops there too.
+
 ### `josh preflight:check`
 
 <!-- usage: preflight:check -->
