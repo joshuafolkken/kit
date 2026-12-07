@@ -1,7 +1,0 @@
-{
-	"growth": {
-		"scripts.code_lines": 184
-	},
-	"reason": "#9492: eslint input declaration and reuse (eslint-reads, eslint-reuse, project-eslint loader) and the chain stop cause module, each with tests",
-	"date": "2026-12-07"
-}
