@@ -1,0 +1,7 @@
+{
+	"reason": "one test (+1 code line net) pinning vitest as a consumer-resolved tool",
+	"date": "2026-12-07",
+	"growth": {
+		"scripts.code_lines": 1
+	}
+}

@@ -7,6 +7,7 @@ const KIT_MANIFEST = JSON.parse(
 ) as { peerDependencies: Record<string, string>; devDependencies: Record<string, string> }
 const LEFTHOOK = 'lefthook'
 const ESLINT = 'eslint'
+const VITEST = 'vitest'
 const OLDER_RANGE = '^1.0.0'
 const WITH_GIT = init_logic_toolchain.consumer_resolved_names(true)
 const KIT_ONLY_PEERS = Object.keys(KIT_MANIFEST.peerDependencies).filter(
@@ -56,6 +57,16 @@ describe('merge_consumer_resolved_development_deps', () => {
 		const deps = synced_deps({ name: 'demo' })
 
 		for (const name of WITH_GIT) expect(deps[name], name).toBe(KIT_MANIFEST.devDependencies[name])
+	})
+
+	// The distributed `scripts/gate/*.test.ts` import vitest; without it a consumer fails type checking (#9472).
+	it('adds vitest to a consumer that has none', () => {
+		const deps = synced_deps({ name: 'demo' })
+
+		expect(deps[VITEST]).toBe(KIT_MANIFEST.devDependencies[VITEST])
+		expect(init_logic_toolchain.get_toolchain_development_dependencies(true)[VITEST]).toBe(
+			KIT_MANIFEST.devDependencies[VITEST],
+		)
 	})
 
 	it('adds only the tool that is missing', () => {
