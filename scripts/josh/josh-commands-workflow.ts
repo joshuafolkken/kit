@@ -238,7 +238,7 @@ const WORKFLOW_COMMANDS: Record<string, CommandEntry> = {
 				},
 				{
 					arguments: `--from-slot ${REVIEW_ISSUE} 2=filed:#7`,
-					note: 'the findings the reviewer wrote with review:submit — each `fixed` unless its line is given another',
+					note: 'the findings the reviewer wrote with review:submit — each High or Medium `fixed` unless its line is given another; a Low needs one',
 				},
 			],
 		},
