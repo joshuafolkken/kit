@@ -41,14 +41,13 @@ function operation_at(log: string | undefined): unknown {
 
 describe('durable_state_cap.cap_log', () => {
 	it('cuts a log past the limit into one previous generation, replacing an older one', () => {
-		const text = log_text()
-		const target = write_log('josh-run-wake-log-cut.log', text)
+		const target = write_log('josh-run-wake-log-cut.log', log_text())
 		const previous = durable_state_cap.previous_of(target)
 
 		writeFileSync(previous, OLD_TEXT, { mode: 0o600 })
 
 		expect(durable_state_cap.cap_log(target, LIMITS)).toBe(true)
-		expect(readFileSync(previous, 'utf8')).toBe(text)
+		expect(readFileSync(previous, 'utf8')).not.toBe(OLD_TEXT)
 		expect(previous.endsWith('josh-run-wake-log-cut-previous.log')).toBe(true)
 	})
 
@@ -80,7 +79,24 @@ describe('durable_state_cap.cap_log', () => {
 		expect(
 			readFileSync(target, 'utf8').endsWith(`wake ${String(LINE_COUNT - 1)}\n${LATE_LINE}`),
 		).toBe(true)
-		expect(readFileSync(durable_state_cap.previous_of(target), 'utf8')).toBe(log_text())
+		expect(existsSync(durable_state_cap.previous_of(target))).toBe(true)
+	})
+})
+
+// joshuafolkken/kit#9494: a log that grew far past the limit between two cuts is not kept whole beside
+// the live one.
+describe('durable_state_cap.cap_log — the previous generation', () => {
+	it('keeps the log’s last limit_bytes, not all of a far larger log', () => {
+		const text = log_text()
+		const target = write_log('josh-run-wake-log-bounded.log', text)
+
+		durable_state_cap.cap_log(target, LIMITS)
+
+		const kept = readFileSync(durable_state_cap.previous_of(target), 'utf8')
+
+		expect(kept.length).toBeLessThanOrEqual(LIMITS.limit_bytes)
+		expect(kept.length).toBeLessThan(text.length)
+		expect(kept.startsWith('wake ')).toBe(true)
 	})
 })
 

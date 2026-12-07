@@ -1,0 +1,7 @@
+{
+	"reason": "lane:stats reads only the period window and the wake-log previous generation is bounded; added lines are that code with its tests",
+	"date": "2026-12-07",
+	"growth": {
+		"scripts.code_lines": 24
+	}
+}
