@@ -7,11 +7,10 @@ import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 // The time circuits coming on as the film plays it (ljlqltAzzKE 7.77-11.45 s, the user's 0:07-0:11),
 // rebuilt from the values measured on it (scratch `ev.mjs`), as the OPENING's two sounds in the user's
 // order (2026-12-07): the switch-on, the "zukyuun" (`run-board-sound-flux-switch-on.ts`), with the
-// "kyu-kyu" right after it; and, once the keypad line has typed, the "buun" the board comes up on: the
-// plutonium gauges lighting with a hiss and a tone gliding down from 447 to 246 Hz. The clip has no
-// onset between the switch-on's end (8.70 s) and the gauges (scratch `onsets.mjs`, 7.7-9.6 s), so the
-// kyu units are the confirm set's, placed at the switch-on's end with that set's spacing. The film's
-// two faint 612 Hz beeps between them are left out. Computed, never recorded.
+// "kyu-kyu" inside its last stretch, where the clips have them; and, once the keypad line has typed,
+// the "buun" the board comes up on: the plutonium gauges lighting with a hiss and a tone gliding down
+// from 447 to 246 Hz. The kyu units are the confirm set's. The film's two faint 612 Hz beeps after the
+// switch-on are left out. Computed, never recorded.
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a measured sound is its numbers */
 
@@ -20,15 +19,16 @@ const { rest } = run_board_sound_voice
 const { SWITCH_ON_MS, switch_on_layers } = run_board_sound_flux_switch_on
 const { UNIT_MS, unit_layers } = run_board_sound_flux_kyu
 
-// The switch-on's hit ends on the clip's line light; the kyu units follow it, spaced as in the confirm set
-// (`run-board-sound-flux-circuits.ts` → CONFIRM_KYU).
-const KYU_UNITS_AT_MS = [SWITCH_ON_MS, SWITCH_ON_MS + 95] as const
+// The kyu units inside the switch-on's last stretch, at the clips' offsets from the hit's rise
+// (ljlqltAzzKE 7.83 s → bursts 8.57 / 8.67 s; ejleQd-l8Qg 7.76 s → 8.47 / 8.56 s), the two clips
+// averaged (the user's order, 2026-12-07).
+const KYU_UNITS_AT_MS = [730, 820] as const
 // 9 dB under the confirm set's balance against its loudest (0.79), the user's first step by ear
 // (2026-12-07): on the clips the units' tone sits 18-19 dB under the switch-on's loudest
 // (ljlqltAzzKE 8.57 / 8.66 s, ejleQd-l8Qg 8.47 / 8.56 s), where 0.79 put it 6.5 dB under.
 const KYU_SCALE = 0.28
-// The switch-on and its kyu-kyu, to the second unit's end.
-const SWITCHED_ON_MS = KYU_UNITS_AT_MS[1] + UNIT_MS
+// The switch-on and its kyu-kyu, to whichever ends last.
+const SWITCHED_ON_MS = Math.max(SWITCH_ON_MS, KYU_UNITS_AT_MS[1] + UNIT_MS)
 
 // From the gauges' hiss (10.10 s): their tone from 10.35 s, both over by 11.45 s.
 const GLIDE_AT_MS = 250
