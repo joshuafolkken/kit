@@ -106,7 +106,7 @@ function two_digits(value: number): string {
 }
 
 // The next estimate the destination rolls to after a jump, dated as the clock is; a clock that tells
-// no time (`----- --:--`) stays as it reads.
+// no time (`---------- --:--`) stays as it reads.
 function later(clock: string, minutes: number): string {
 	if (!TIMED.test(clock)) return clock
 	const date_end = clock.lastIndexOf(' ') + 1

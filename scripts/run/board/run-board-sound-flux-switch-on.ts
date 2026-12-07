@@ -14,7 +14,9 @@ const { body_of, tones_of } = run_board_sound_flux_body
 const { rest } = run_board_sound_voice
 
 // The crackle under the lines: a hit, a dip, a second swell, sinking to its end; from the swell on,
-// the lines carry part of the clip's loudness.
+// the lines carry part of the clip's loudness. The dip's end and the swell as both clips have them
+// (ljlqltAzzKE 7.90-8.10 s, ejleQd-l8Qg 7.83-8.03 s): the crackle climbing out of the dip from its
+// middle on, about as loud as the lines there, and the swell nearly as loud as the hit.
 const SWITCH_ON_PART: BodyPart = {
 	spectrum: [
 		[500, 1500, 0],
@@ -25,10 +27,10 @@ const SWITCH_ON_PART: BodyPart = {
 		[50, 0.1],
 		[70, 0.73],
 		[90, 0.92],
-		[130, 0.36],
+		[130, 0.3],
 		[150, 0.23],
-		[210, 0.18],
-		[290, 0.58],
+		[200, 0.25],
+		[280, 0.62],
 		[370, 0.43],
 		[470, 0.37],
 		[750, 0.24],
@@ -49,9 +51,6 @@ const LINE_STEPS = 4
 const LINE_RISE_MS = 20
 
 const LINES: ReadonlyArray<Line> = [
-	[70, 2400, 350, 0.08],
-	[70, 1500, 300, 0.08],
-	[70, 800, 300, 0.06],
 	[180, 4000, 250, 0.05],
 	[200, 3300, 450, 0.06],
 	[210, 2550, 600, 0.08],
@@ -72,15 +71,108 @@ function fall(from_hz: number, ms: number): Array<Knot> {
 	})
 }
 
+// A line read knot by knot: from `at_ms` after the hit's start, its pitch knots, and its level knots as
+// shares of `level`, each from the line's start.
+interface TracedLine {
+	at_ms: number
+	pitch: ReadonlyArray<Knot>
+	level: number
+	shape: ReadonlyArray<Knot>
+}
+
+// The three lines sounding with the hit, their levels read along each line's pitch on both clips
+// (ljlqltAzzKE 7.83-8.23 s, ejleQd-l8Qg 7.76-8.16 s): each rings with the hit, all but vanishes while
+// the crackle dips, and only the top and the bottom come back with the swell. The top starts with the
+// hit; the bottom levels out instead of falling on.
+const OPENING_LINES: ReadonlyArray<TracedLine> = [
+	{
+		at_ms: 55,
+		pitch: fall(2400, 350),
+		level: 0.08,
+		shape: [
+			[0, 0],
+			[10, 0.79],
+			[50, 0.63],
+			[60, 0.22],
+			[70, 0.11],
+			[140, 0.11],
+			[150, 0.3],
+			[160, 0.45],
+			[170, 0.9],
+			[195, 0.9],
+			[205, 0.28],
+			[225, 0.28],
+			[235, 0.75],
+			[340, 0.75],
+			[350, 0],
+		],
+	},
+	{
+		at_ms: 70,
+		pitch: [
+			[0, 1480],
+			[15, 1405],
+			[45, 1395],
+		],
+		level: 0.08,
+		shape: [
+			[0, 0],
+			[8, 0.84],
+			[15, 0.94],
+			[25, 0.67],
+			[35, 0.33],
+			[45, 0],
+		],
+	},
+	{
+		at_ms: 60,
+		pitch: [
+			[0, 790],
+			[55, 780],
+			[155, 636],
+			[245, 590],
+			[345, 568],
+			[395, 565],
+		],
+		level: 0.06,
+		shape: [
+			[0, 0],
+			[5, 1],
+			[15, 0.84],
+			[35, 0.75],
+			[55, 0.75],
+			[65, 0.33],
+			[75, 0.04],
+			[85, 0.15],
+			[135, 0.15],
+			[145, 0.27],
+			[155, 0.27],
+			[165, 0.15],
+			[195, 0.15],
+			[205, 0.24],
+			[245, 0.24],
+			[255, 0.33],
+			[365, 0.33],
+			[395, 0],
+		],
+	},
+]
+
+function traced_line({ at_ms, pitch, level, shape }: TracedLine): Array<Segment> {
+	const levels = shape.map(([ms, share]): Knot => [ms, share * level])
+
+	return [rest(at_ms), tones_of(pitch, [{ ratio: 1, levels }])]
+}
+
 function line([at_ms, from_hz, ms, level]: Line): Array<Segment> {
-	const levels: Array<Knot> = [
+	const shape: Array<Knot> = [
 		[0, 0],
-		[LINE_RISE_MS, level],
-		[ms * 0.6, level * 0.8],
+		[LINE_RISE_MS, 1],
+		[ms * 0.6, 0.8],
 		[ms, 0],
 	]
 
-	return [rest(at_ms), tones_of(fall(from_hz, ms), [{ ratio: 1, levels }])]
+	return traced_line({ at_ms, pitch: fall(from_hz, ms), level, shape })
 }
 
 const WHINE: ReadonlyArray<Knot> = [
@@ -96,6 +188,7 @@ function switch_on_layers(): Array<Array<Segment>> {
 	return [
 		[body_of(SWITCH_ON_PART)],
 		[tones_of([[0, 5640]], [{ ratio: 1, levels: WHINE }])],
+		...OPENING_LINES.map((each) => traced_line(each)),
 		...LINES.map((each) => line(each)),
 	]
 }

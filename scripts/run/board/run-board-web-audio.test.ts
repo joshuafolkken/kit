@@ -14,6 +14,7 @@ class FakeSource {
 	loop = false
 	is_started = false
 	is_stopped = false
+	stop_at: number | undefined = undefined
 	readonly ends: Array<() => void> = []
 
 	connect(): void {
@@ -28,13 +29,31 @@ class FakeSource {
 		this.is_started = true
 	}
 
-	stop(): void {
+	stop(at_seconds?: number): void {
 		this.is_stopped = true
+		this.stop_at = at_seconds
 	}
 
 	// The audio reports the sound played to its end.
 	end(): void {
 		for (const listener of this.ends) listener()
+	}
+}
+
+// A gain node: the level ramps it was told, as [level, at seconds].
+class FakeGain {
+	readonly ramps: Array<[number, number]> = []
+	readonly gain = {
+		setValueAtTime: (level: number, at: number): void => {
+			this.ramps.push([level, at])
+		},
+		linearRampToValueAtTime: (level: number, at: number): void => {
+			this.ramps.push([level, at])
+		},
+	}
+
+	connect(): void {
+		// the destination is the context's alone
 	}
 }
 
@@ -46,6 +65,8 @@ class FakeContext {
 	readonly destination = {}
 	readonly sources: Array<FakeSource> = []
 	readonly buffers: Array<Float32Array> = []
+	readonly gains: Array<FakeGain> = []
+	currentTime = 0
 
 	constructor() {
 		MADE.push(this)
@@ -70,6 +91,14 @@ class FakeContext {
 		this.sources.push(source)
 
 		return source
+	}
+
+	createGain(): FakeGain {
+		const gain = new FakeGain()
+
+		this.gains.push(gain)
+
+		return gain
 	}
 
 	addEventListener(): void {
@@ -169,9 +198,10 @@ describe('run_board_web_audio — after the gesture', () => {
 
 		played(web)
 		played(web)
-		const { buffers, sources } = context()
+		const { buffers, gains, sources } = context()
 
 		expect(buffers).toHaveLength(1)
+		expect(gains).toHaveLength(2)
 		expect([...(buffers[0] ?? [])]).toStrictEqual([HALF / FULL_SCALE, -HALF / FULL_SCALE])
 		expect(sources.map((source) => source.is_started)).toStrictEqual([true, true])
 	})
@@ -198,6 +228,22 @@ describe('run_board_web_audio — a sound’s end', () => {
 
 		expect(ended).toHaveBeenCalledOnce()
 	})
+})
+
+describe('run_board_web_audio — a sound stopped mid-play', () => {
+	it('fades it out over 10 ms rather than cutting it', async () => {
+		const { stop } = played(await unlocked(), 'loop', true)
+		const source = first_source()
+
+		context().currentTime = 2
+		stop()
+
+		expect(context().gains[0]?.ramps).toStrictEqual([
+			[1, 2],
+			[0, 2.01],
+		])
+		expect(source.stop_at).toBe(2.01)
+	})
 
 	it('stops every sound playing at once', async () => {
 		const web = await unlocked()
@@ -207,5 +253,6 @@ describe('run_board_web_audio — a sound’s end', () => {
 		web.stop_all()
 
 		expect(context().sources.map((source) => source.is_stopped)).toStrictEqual([true, true])
+		expect(context().sources.map((source) => source.stop_at)).toStrictEqual([undefined, undefined])
 	})
 })

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { run_board_clocks } from './run-board-clocks'
 import type { Pane } from './run-board-theme-draw'
 import { run_board_theme_host_fixture } from './run-board-theme-host-fixture'
 import { run_board_theme_host_state } from './run-board-theme-host-state'
@@ -10,6 +11,7 @@ import { run_board_theme_rk800_parts } from './run-board-theme-rk800-parts'
 // date card read off the board's clock, and what the plate, the ornament and the triangle draw.
 
 const { HOST } = run_board_theme_host_fixture
+const { dated_of } = run_board_clocks
 const { state_of } = run_board_theme_host_state
 const { BAR, PANEL, RING, TRIANGLE } = run_board_theme_rk800_data
 const { bar_width, card_of, lay_date, ornament, plate, ring_glyph, stage_of, triangle } =
@@ -78,6 +80,17 @@ describe('run_board_theme_rk800_parts.card_of', () => {
 
 	it('gives no card where the board shows no clock', () => {
 		expect(card_of(api_with('no clock here'))).toBeUndefined()
+	})
+
+	it('reads the year-dated clock the board gives', () => {
+		const now_ms = new Date(2025, 2, 1, 0, 5).getTime()
+		const header = { now_ms, started_ms: now_ms, ended_ms: undefined, form: 'screen' } as const
+		const [unknown = '', now = ''] = dated_of(header, undefined)
+
+		expect([card_of(api_with(now)), card_of(api_with(unknown))]).toStrictEqual([
+			{ date: 'MAR 1ST', half: 'AM', time: '12:05' },
+			undefined,
+		])
 	})
 })
 

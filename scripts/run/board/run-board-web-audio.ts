@@ -23,6 +23,8 @@ interface AudioState {
 }
 
 const FULL_SCALE = 32_768
+// The fade a sound stopped mid-play ends through — the board's own `stop_all` cuts at once.
+const FADE_SECONDS = 0.01
 const STATE: AudioState = {
 	context: undefined,
 	is_allowed: false,
@@ -86,17 +88,26 @@ function nothing(): void {
 	// a sound that never started has nothing to stop
 }
 
-function source_of(context: AudioContext, heard: Play): AudioBufferSourceNode {
+function source_of(context: AudioContext, heard: Play, output: AudioNode): AudioBufferSourceNode {
 	const source = context.createBufferSource()
 
 	source.buffer = buffer_of(context, heard)
 	source.loop = heard.is_loop
-	source.connect(context.destination)
+	source.connect(output)
 	source.addEventListener('ended', () => {
 		if (STATE.playing.delete(source)) heard.ended()
 	})
 
 	return source
+}
+
+// A sound stopped mid-play faded out over `FADE_SECONDS` rather than cut mid-wave, which clicks.
+function faded(context: AudioContext, source: AudioBufferSourceNode, gain: GainNode): void {
+	const now = context.currentTime
+
+	gain.gain.setValueAtTime(1, now)
+	gain.gain.linearRampToValueAtTime(0, now + FADE_SECONDS)
+	source.stop(now + FADE_SECONDS)
 }
 
 // The sound playing from now; what stops it. Before any gesture, or with no audio, it ends at once.
@@ -109,13 +120,15 @@ function play(given: Play): () => void {
 		return nothing
 	}
 
-	const source = source_of(context, given)
+	const gain = context.createGain()
+	const source = source_of(context, given, gain)
 
+	gain.connect(context.destination)
 	STATE.playing.add(source)
 	source.start()
 
 	return () => {
-		if (STATE.playing.delete(source)) source.stop()
+		if (STATE.playing.delete(source)) faded(context, source, gain)
 	}
 }
 

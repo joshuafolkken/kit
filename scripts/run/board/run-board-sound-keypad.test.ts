@@ -8,7 +8,7 @@ import { run_board_sound_wav } from './run-board-sound-wav'
 import { run_board_theme_defs } from './run-board-theme-defs'
 
 // The flux typing loop: Doc's three keying passes, one press every two letters, each press its
-// measured key held its measured length, cut at the unit's end.
+// measured key held its measured length, ended through its release at the unit's end.
 
 const { LETTERS_PER_PRESS, LINE, PASSES, typing_samples, typing_wav } = run_board_sound_keypad
 const { SAMPLE_RATE } = run_board_sound_dtmf
@@ -20,6 +20,9 @@ const RATE_OFFSET = 24
 const BITS_OFFSET = 34
 const BITS = 16
 const PRESSES = PASSES.flat()
+const FULL_SCALE = 32_767
+// A sample a release leaves at its last step: well under a hundredth of the loop's peak.
+const NEAR_SILENT = 16
 
 function samples_in(ms: number): number {
 	return Math.round((ms * SAMPLE_RATE) / MS_PER_SECOND)
@@ -52,14 +55,28 @@ describe('run_board_sound_keypad.typing_samples — one unit per press, its beep
 		expect(first.slice(samples_in(held_ms)).every((value) => value === 0)).toBe(true)
 	})
 
-	it('cuts a press held past its unit at the unit end', () => {
+	it('ends a press held past its unit through its release at the unit end', () => {
 		const fast_ms = 10
 		const unit = samples_in(fast_ms * LETTERS_PER_PRESS)
 		const samples = typing_samples(fast_ms)
+		const second = unit_at(samples, 1, unit)
 
 		expect(samples).toHaveLength(unit * PRESSES.length)
-		expect(unit_at(samples, 1, unit).at(-1)).not.toBe(0)
+		expect(second.some((value) => Math.abs(value) > NEAR_SILENT)).toBe(true)
+		expect(Math.abs(second.at(-1) ?? FULL_SCALE)).toBeLessThanOrEqual(NEAR_SILENT)
 	})
+
+	it.each([30, 40, 50, 60, 80])(
+		'meets every unit end and the loop seam at silence at %i ms a letter',
+		(letter_ms) => {
+			const unit = samples_in(letter_ms * LETTERS_PER_PRESS)
+			const samples = typing_samples(letter_ms)
+			const ends = PRESSES.map((_, index) => samples[(index + 1) * unit - 1] ?? FULL_SCALE)
+
+			expect(samples[0]).toBe(0)
+			expect(ends.every((value) => Math.abs(value) <= NEAR_SILENT)).toBe(true)
+		},
+	)
 })
 
 describe('run_board_sound_keypad.typing_wav — the flux keypad loop as a cached WAV', () => {

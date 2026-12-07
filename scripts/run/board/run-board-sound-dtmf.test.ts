@@ -28,17 +28,26 @@ describe('run_board_sound_dtmf.pair_of — each key sounds its DTMF row and colu
 	})
 })
 
-describe('run_board_sound_dtmf.envelope — a 2 ms linear attack and an 8 ms linear release', () => {
+describe('run_board_sound_dtmf.envelope — an 8 ms linear attack and an 8 ms linear release', () => {
 	it.each([
 		[0, 0],
-		[1, 0.5],
-		[2, 1],
+		[4, 0.5],
+		[8, 1],
 		[BEEP_MS - 8, 1],
 		[BEEP_MS - 4, 0.5],
 		[BEEP_MS, 0],
 		[BEEP_MS + 1, 0],
 	])('is at level %f at %f ms into a 42 ms beep', (ms, level) => {
 		expect(envelope(ms, BEEP_MS)).toBeCloseTo(level)
+	})
+
+	it.each([
+		[4, 0.5],
+		[5, 0.625],
+		[6, 0.5],
+		[10, 0],
+	])('meets the two ramps without a step in a 10 ms beep: %f ms at level %f', (ms, level) => {
+		expect(envelope(ms, 10)).toBeCloseTo(level)
 	})
 })
 
