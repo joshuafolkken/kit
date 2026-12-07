@@ -77,6 +77,10 @@ describe('the setup guides', () => {
 		expect(quick_start_links()).toContain(path)
 	})
 
+	it('the README Quick start links to the registry migration guide', () => {
+		expect(quick_start_links()).toContain('docs/registry-migration.md')
+	})
+
 	it.each(PROFILE_GUIDES)('the tutorial the Quick start names links to %s', (path) => {
 		expect(linked_paths(TUTORIAL)).toContain(path)
 	})

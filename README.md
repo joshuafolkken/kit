@@ -25,6 +25,10 @@ Not "almost done" — tested, checked, finished.
 
 ## Quick start
 
+Run the commands in your project's directory; for a new project, create a new directory first — with A, its name becomes the repository name.
+
+Already installing kit from GitHub Packages, in this project or another on this machine? [Move to npm](./docs/registry-migration.md) before installing or upgrading.
+
 Pick one setup ([A or B: what differs](./docs/setup/choose.md)):
 
 ### A. With GitHub — Issues, PRs and unattended runs
@@ -62,8 +66,6 @@ Next: [tutorial](./docs/tutorial.md#without-github-one-change-checked-locally)
 ### Adding kit to an existing project
 
 Check first: [what kit changes in your project](./docs/how-to/add-kit.md#what-kit-changes-in-your-project)
-
-Already installing kit from GitHub Packages? [Move the project to npm](./docs/registry-migration.md) before upgrading.
 
 ## Docs
 

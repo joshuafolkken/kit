@@ -128,7 +128,8 @@ is. **The default exit is branch 3; branch 2 has to be earned.**
    finding's paths. A design question with no defect under it is branch 3.
 3. **Drop it with a one-line note in the PR body** — everything the other two did not take: a Low that
    does not reach the user, a design preference, an unproven suspicion, "it might matter later". The
-   note, naming the finding and why it was dropped, is required.
+   note, naming the finding and why it was dropped, is required. Record it `dropped`, never `fixed`
+   (`docs/how-to/land-a-wip-branch.md` step 6).
 
 Two or more findings remain after branch 1 → `pnpm josh disposition --batch <file>` prints each one's branch and
 the drop notes for the PR body (`docs/josh-commands-backlog.md` → `josh disposition`).

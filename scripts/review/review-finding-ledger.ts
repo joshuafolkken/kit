@@ -45,10 +45,11 @@ const CATEGORIES = [
 
 const SEVERITIES = ['high', 'medium', 'low'] as const
 
-// What became of a finding: fixed in this tree, a verified false positive, or left to another issue.
-// Only the first two close it for `josh review:round2`.
+// What became of a finding: fixed in this tree, a verified false positive, left to another issue, or
+// dropped with a PR-body note (joshuafolkken/kit#9475). Only the first two close it for `josh
+// review:round2`, so a dropped High or Medium stays open and a dropped Low gates nothing.
 const CLOSING_DISPOSITIONS = ['fixed', 'false-positive'] as const
-const DISPOSITION_PATTERN = /^(?:fixed|false-positive|(?:filed|deferred):#[1-9]\d*)$/u
+const DISPOSITION_PATTERN = /^(?:fixed|false-positive|dropped|(?:filed|deferred):#[1-9]\d*)$/u
 const DISPOSITION_SEPARATOR = ' '
 
 // The sentinel a zero-finding round writes, so "a round ran and found nothing" is a recorded line
