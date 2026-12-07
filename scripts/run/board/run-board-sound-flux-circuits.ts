@@ -120,6 +120,22 @@ const OFF_WHINE: ReadonlyArray<Knot> = [
 	[900, 0.106],
 	[920, 0],
 ]
+// The hiss the whine carries (ejleQd-l8Qg 16.00-16.55 s): noise over 1.5 kHz, most of it near the
+// whine, a little low under it, starting and ending with the whine and following it, 20 dB and more
+// over the copy's floor; before the whine the copy has next to none. Its loudness against the tones
+// is the copy's.
+const WHINE_TOP = 0.127
+const OFF_HISS: BodyPart = {
+	spectrum: [
+		[150, 500, -9],
+		[1500, 4000, -10],
+		[4000, 6000, 0],
+	],
+	knots: OFF_WHINE.map(([at, level]) => [at, level / WHINE_TOP] as const),
+	seed: 16,
+	peak: 0.036,
+}
+
 // The "kyu, kyu" as the whine ends: a loud falling chirp on odd partials, then the two units
 // (`run-board-sound-flux-kyu.ts`), as this clean copy has them; what was read as a crackle here. The
 // whine, the chirp and the units at its weighted balance against the click.
@@ -147,6 +163,7 @@ function switch_off(peak: number): Sound {
 			[body_of(OFF_CLICK)],
 			[tone_at(LOW_TONE_HZ, OFF_TONE)],
 			[tone_at(WHINE_HZ, OFF_WHINE)],
+			[body_of(OFF_HISS)],
 			...kyu_layers(OFF_KYU),
 		],
 	}
