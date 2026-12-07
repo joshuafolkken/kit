@@ -238,18 +238,23 @@ the `conflict` row of the same period.
 ## Why `run:chain` stopped
 
 Under the ship-stop table, `lane:stats` prints one row per cause a `josh run:chain` stopped on: the
-stage and why, `check:related (exit)` for a non-zero exit, `review:attest --join (hold)` for a hold
-notice after exit 0.
+stage, the reason and the cause identifier — `check:related (exit: failed)` for a failing exit,
+`run:review (exit: review-unpinned)` for an unpinned change, `metrics-totals (hold: metrics-growth)`
+for a hold notice after exit 0 (joshuafolkken/kit#9492).
+
+A line written before the cause was recorded is named from its refusal and exit code.
 
 - `stops` — how many runs stopped on the cause
 - `to re-run (min)`, `median (min)` — the minutes from each stop to the next `run:chain` on its issue
 - `not re-run` — the stops no run followed
+- `handover` — `yes` for a hand-over by design (`metrics-growth`, `review-handover`): the run passes
+  its work on to the ship, so the stop is not one to remove
 
-Every run writes one `chain` entry: its end, its length, and on a stop the stage and the reason, so
-the re-run's start is its end less its length (joshuafolkken/kit#7024).
+Every run writes one `chain` entry: its end, its length, and on a stop the stage, the reason and the
+cause, so the re-run's start is its end less its length (joshuafolkken/kit#7024).
 
-**The decision the table is for**: which `run:chain` stop to remove next — the cause with the largest
-`to re-run (min)` leads.
+**The decision the table is for**: which `run:chain` stop to remove next — among the rows with
+`handover` `no`, the cause with the largest `to re-run (min)` leads.
 
 ## Why round 2 ran or was skipped
 

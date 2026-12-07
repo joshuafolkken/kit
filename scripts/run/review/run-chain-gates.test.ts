@@ -188,7 +188,7 @@ describe('run_chain_gates — the ledger line (ac-306555cd)', () => {
 		await run_chain_cli.run(argv)
 
 		expect(record).toHaveBeenCalledWith(
-			expect.objectContaining({ stage, reason: 'hold', exit_code: 0, refusal }),
+			expect.objectContaining({ stage, reason: 'hold', exit_code: 0, refusal, cause: refusal }),
 		)
 	})
 
@@ -204,6 +204,24 @@ describe('run_chain_gates — the ledger line (ac-306555cd)', () => {
 		expect(record).toHaveBeenCalledWith(
 			expect.not.objectContaining({ refusal: expect.anything() as unknown }),
 		)
-		expect(record).toHaveBeenCalledWith(expect.objectContaining({ exit_code: 2 }))
+		expect(record).toHaveBeenCalledWith(
+			expect.objectContaining({ exit_code: 2, cause: 'exit-other' }),
+		)
+	})
+})
+
+// joshuafolkken/kit#9492: the line carries the cause identifier alone, never the stage's output.
+describe('run_chain_gates — the stop cause', () => {
+	it('records a stage failure as its cause identifier without the stage output', async () => {
+		const record = recorded()
+
+		josh_run_mock.mockImplementation(async (argv) => ({
+			code: argv[0] === CHECK_RELATED ? 1 : 0,
+			out: 'stage output that must not reach the ledger',
+		}))
+		await run_chain_cli.run([ISSUE])
+
+		expect(record).toHaveBeenCalledWith(expect.objectContaining({ cause: 'failed' }))
+		expect(JSON.stringify(record.mock.calls)).not.toContain('stage output')
 	})
 })

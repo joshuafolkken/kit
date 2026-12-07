@@ -2,6 +2,7 @@
 import { fileURLToPath } from 'node:url'
 import { project_checks } from '#scripts/gate/project-checks'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
+import { lane_chain_stop_cause } from '#scripts/lane/lane-chain-stop-cause'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import type { ChainRecord } from '#scripts/lane/lane-ledger-schema-ship'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
@@ -56,7 +57,7 @@ interface ChainArguments {
 	join_reason?: string
 }
 
-type StopFields = Pick<ChainRecord, 'stage' | 'reason' | 'exit_code' | 'refusal'>
+type StopFields = Pick<ChainRecord, 'stage' | 'reason' | 'exit_code' | 'refusal' | 'cause'>
 
 // A lane child merges main in ship's sync, so its opening half is the review stages alone
 // (`chain-rule.md` → "A lane child"); the metrics stage follows `check:related` in both. The opening
@@ -158,15 +159,18 @@ function refuse(message: string): number {
 	return FAILURE_EXIT_CODE
 }
 
-// A stage that exited 0 stops the run only on its hold notice; a procedural stop names its kind.
+// A stage that exited 0 stops the run only on its hold notice; a procedural stop names its kind, and
+// every stop its cause identifier, never the stage's output (joshuafolkken/kit#9492).
 function stop_fields(stop: ChainStop | undefined): StopFields {
 	if (stop === undefined) return {}
+	const facts = { stage: stop.stage.name, exit_code: stop.code, refusal: stop.refusal }
 
 	return {
-		stage: stop.stage.name,
+		stage: facts.stage,
 		reason: stop.code === run_chain.SUCCESS_EXIT_CODE ? 'hold' : 'exit',
 		exit_code: stop.code,
 		...(stop.refusal !== undefined && { refusal: stop.refusal }),
+		cause: lane_chain_stop_cause.cause_of(facts),
 	}
 }
 

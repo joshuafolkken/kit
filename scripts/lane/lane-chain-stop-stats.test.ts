@@ -2,6 +2,7 @@ import { MS_PER_MINUTE } from '#scripts/lib/timeouts'
 import { describe, expect, it } from 'vitest'
 import { lane_chain_stop_stats } from './lane-chain-stop-stats'
 import type { LedgerEntry } from './lane-ledger'
+import type { ChainRefusal, ChainStopCause } from './lane-ledger-schema-ship'
 import { lane_stats } from './lane-stats'
 
 // joshuafolkken/kit#7024: one ledger period reduces to a row per `run:chain` stop cause — how often
@@ -19,6 +20,9 @@ interface Run {
 	stage?: string
 	reason?: 'exit' | 'hold'
 	join?: boolean
+	exit_code?: number
+	refusal?: ChainRefusal
+	cause?: ChainStopCause
 }
 
 function minutes_before_now(minutes: number): string {
@@ -27,14 +31,14 @@ function minutes_before_now(minutes: number): string {
 
 // A run of `RUN_MINUTES` that ended `ended_before` minutes before now.
 function chain(run: Run): LedgerEntry {
+	const { ended_before, join = false, ...stop } = run
+
 	return {
 		kind: 'chain',
-		at: minutes_before_now(run.ended_before),
-		issue: run.issue,
+		at: minutes_before_now(ended_before),
 		elapsed_ms: RUN_MINUTES * MS_PER_MINUTE,
-		join: run.join ?? false,
-		...(run.stage !== undefined && { stage: run.stage }),
-		...(run.reason !== undefined && { reason: run.reason }),
+		join,
+		...stop,
 	}
 }
 
@@ -63,7 +67,9 @@ describe('lane_chain_stop_stats.table', () => {
 			chain({ issue: 2, ended_before: 30 }),
 		]
 
-		expect(rows_of(entries)).toStrictEqual(['| check:related (exit) | 2 | 36.0 | 18.0 | 0 |'])
+		expect(rows_of(entries)).toStrictEqual([
+			'| check:related (exit: exit-other) | 2 | 36.0 | 18.0 | 0 | no |',
+		])
 	})
 
 	it('counts a stop no run followed as not re-run, kept out of the minutes', () => {
@@ -72,7 +78,7 @@ describe('lane_chain_stop_stats.table', () => {
 		]
 
 		expect(rows_of(entries)).toStrictEqual([
-			'| run:review --join (hold) | 1 | not measured | not measured | 1 |',
+			'| run:review --join (hold: held) | 1 | not measured | not measured | 1 | no |',
 		])
 	})
 
@@ -83,7 +89,7 @@ describe('lane_chain_stop_stats.table', () => {
 		]
 
 		expect(rows_of(entries)).toStrictEqual([
-			'| run:review --join (exit) | 1 | not measured | not measured | 1 |',
+			'| run:review --join (exit: exit-other) | 1 | not measured | not measured | 1 | no |',
 		])
 	})
 })
@@ -99,7 +105,7 @@ describe('lane_chain_stop_stats.table — a ship goes on', () => {
 		]
 
 		expect(rows_of(entries)).toStrictEqual([
-			'| review:attest --join (hold) | 1 | 10.0 | 10.0 | 0 |',
+			'| review:attest --join (hold: held) | 1 | 10.0 | 10.0 | 0 | no |',
 		])
 	})
 
@@ -110,7 +116,9 @@ describe('lane_chain_stop_stats.table — a ship goes on', () => {
 			ship_lap(7, 20),
 		]
 
-		expect(rows_of(entries)).toStrictEqual(['| run:review --join (exit) | 1 | 6.0 | 6.0 | 0 |'])
+		expect(rows_of(entries)).toStrictEqual([
+			'| run:review --join (exit: exit-other) | 1 | 6.0 | 6.0 | 0 | no |',
+		])
 	})
 })
 
@@ -124,14 +132,48 @@ describe('lane_chain_stop_stats.table — row order', () => {
 		]
 
 		expect(rows_of(entries).map((row) => row.split(' | ', 1)[0])).toStrictEqual([
-			'| check:related (exit)',
-			'| run:review (exit)',
+			'| check:related (exit: exit-other)',
+			'| run:review (exit: exit-other)',
 		])
 	})
 
 	it('prints a none row when the period saw no stop', () => {
 		expect(rows_of([chain({ issue: 1, ended_before: 5 })])).toStrictEqual([
-			'| none | 0 | not measured | not measured | 0 |',
+			'| none | 0 | not measured | not measured | 0 | not measured |',
+		])
+	})
+})
+
+// joshuafolkken/kit#9492: every row names its cause and whether it is a hand-over by design.
+describe('lane_chain_stop_stats.table — the cause', () => {
+	it('splits one stage into a row per recorded cause and marks the hand-over', () => {
+		const entries = [
+			chain({ issue: 1, ended_before: 9, stage: RUN_REVIEW, reason: 'exit', cause: 'failed' }),
+			chain({ issue: 2, ended_before: 8, stage: RUN_REVIEW, reason: 'exit', exit_code: 5 }),
+		]
+
+		expect(rows_of(entries)).toStrictEqual([
+			'| run:review (exit: failed) | 1 | not measured | not measured | 1 | no |',
+			'| run:review (exit: review-handover) | 1 | not measured | not measured | 1 | yes |',
+		])
+	})
+
+	it('names an old line by its refusal and exit code', () => {
+		const entries = [
+			chain({
+				issue: 3,
+				ended_before: 9,
+				stage: 'metrics-totals',
+				reason: 'hold',
+				exit_code: 0,
+				refusal: 'metrics-growth',
+			}),
+			chain({ issue: 4, ended_before: 8, stage: CHECK_RELATED, reason: 'exit', exit_code: 1 }),
+		]
+
+		expect(rows_of(entries)).toStrictEqual([
+			'| metrics-totals (hold: metrics-growth) | 1 | not measured | not measured | 1 | yes |',
+			'| check:related (exit: failed) | 1 | not measured | not measured | 1 | no |',
 		])
 	})
 })

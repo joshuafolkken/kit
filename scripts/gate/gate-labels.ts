@@ -19,18 +19,22 @@ const EXPORTS_LABEL = 'exports'
 // Not a gate step: the guard-test slice `run:chain` and ship's pre-detach run, which records its green
 // under this label alone (`run-chain-reuse.ts`), never answering for the gate's `test:unit`.
 const GUARD_TESTS_LABEL = 'guard-tests'
+// Not a gate step: the eslint half of the gate's `lint`, which records its green under this label alone
+// so a change eslint does not read reuses it (`eslint-reuse.ts`, joshuafolkken/kit#9492).
+const ESLINT_LABEL = 'eslint'
 const LOCKFILE_LABEL = 'lockfile'
 
-// The checks whose warnings must survive the green record: eslint (the `lint` step) and svelte-check
-// (the `check` step) both exit 0 while reporting per-tree warnings a developer needs to see again, so
-// reusing a record taken from such a run would hide them. Every other step's
+// The checks whose warnings must survive the green record: eslint (the `lint` step and its `eslint`
+// record) and svelte-check (the `check` step) both exit 0 while reporting per-tree warnings a developer
+// needs to see again, so reusing a record taken from such a run would hide them. Every other step's
 // warning-shaped output — a Vite config deprecation printed by `test:unit`, say — is not a per-tree
 // finding and repeats every run, so it must not withhold the record. `has_checker_warning` narrows
 // the withholding path down to these.
-const WARNING_CHECKER_LABELS: ReadonlyArray<string> = [LINT_LABEL, TYPE_CHECK_LABEL]
+const WARNING_CHECKER_LABELS: ReadonlyArray<string> = [LINT_LABEL, ESLINT_LABEL, TYPE_CHECK_LABEL]
 
 const gate_labels = {
 	BEHAVIOR_LABEL,
+	ESLINT_LABEL,
 	EXPORTS_LABEL,
 	GUARD_TESTS_LABEL,
 	LINT_LABEL,

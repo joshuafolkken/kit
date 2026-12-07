@@ -24,7 +24,12 @@ function minutes_before_now(minutes: number): string {
 	return new Date(NOW - minutes * MS_PER_MINUTE).toISOString()
 }
 
-function stop(reason: string, minutes_before: number, issue = ISSUE): LedgerEntry {
+// The stop variant alone: a test spreads a free-text `cause` onto it.
+function stop(
+	reason: string,
+	minutes_before: number,
+	issue = ISSUE,
+): Extract<LedgerEntry, { kind: 'stop' }> {
 	return { kind: 'stop', at: minutes_before_now(minutes_before), issue, reason }
 }
 

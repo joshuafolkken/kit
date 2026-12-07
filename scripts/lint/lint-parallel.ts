@@ -18,6 +18,7 @@ import { eslint_cache_dependencies, type CacheDrop } from './eslint-cache-depend
 import { eslint_concurrency } from './eslint-concurrency'
 import { eslint_daemon, type DaemonCall, type DaemonState } from './eslint-daemon'
 import { eslint_heap } from './eslint-heap'
+import { eslint_reuse, type EslintReuse } from './eslint-reuse'
 import { import_cycles } from './import-cycles'
 import { lint_cache_fact } from './lint-cache-fact'
 import { lint_gate_scope } from './lint-gate-scope'
@@ -75,6 +76,7 @@ interface EslintRun {
 	cache_file: string
 	warm_daemon: boolean
 	call?: DaemonCall | undefined
+	reuse?: EslintReuse | undefined
 }
 
 // The name a run's timing line carries and what it read (`lint-timing.ts`).
@@ -91,6 +93,8 @@ interface LintRunOptions {
 	timing?: LintRunTiming | undefined
 	// What a warm run records beside the daemon (`eslint-daemon-calls.ts`).
 	call?: DaemonCall | undefined
+	// The gate's own eslint reuses its `eslint` record (`eslint-reuse.ts`, joshuafolkken/kit#9492).
+	reuse?: EslintReuse | undefined
 }
 
 const COLD_RUN: LintRunOptions = { warm_daemon: false }
@@ -160,8 +164,9 @@ async function run_prettier(
 async function run_checked_eslint(directory: string, eslint: EslintRun): Promise<EslintResult> {
 	const reason = project_checks.eslint_skip_reason(directory)
 	if (reason !== undefined) return skipped('eslint', reason)
+	if (eslint.reuse === undefined) return await run_eslint(eslint)
 
-	return await run_eslint(eslint)
+	return await eslint_reuse.reusing(async () => await run_eslint(eslint), eslint.reuse)
 }
 
 function is_silent_pass(result: BufferedProcessResult): boolean {
@@ -261,8 +266,9 @@ async function run_timed_lint_checks(
 	prettier_args: PrettierArguments,
 	eslint_args: ReadonlyArray<string>,
 	cache_file: string,
+	reuse: EslintReuse,
 ): Promise<number> {
-	const pair = await run_lint_pair(prettier_args, eslint_args, cache_file, COLD_RUN)
+	const pair = await run_lint_pair(prettier_args, eslint_args, cache_file, { ...COLD_RUN, reuse })
 	const exit_code = write_lint_pair(pair)
 
 	// joshuafolkken/kit#5116: the gate times `lint` as one step, so only this line names the long pole;
@@ -290,6 +296,7 @@ async function run_whole_lint_checks(
 		prettier_args_of(shard),
 		eslint_args_of(shard),
 		ESLINT_CACHE_FILE,
+		{ record: shard === undefined },
 	)
 }
 
@@ -302,9 +309,9 @@ async function run_changed_lint_checks(shard: LintShard | undefined): Promise<nu
 	if (scope.mode === 'all') return await run_whole_lint_checks(scope_line, shard)
 
 	process.stdout.write(`${scope_line}\n`)
-	const narrowed = lint_gate_scope.narrowed_run(scope.files)
+	const { prettier, eslint, eslint_cache_file } = lint_gate_scope.narrowed_run(scope.files)
 
-	return await run_timed_lint_checks(narrowed.prettier, narrowed.eslint, narrowed.eslint_cache_file)
+	return await run_timed_lint_checks(prettier, eslint, eslint_cache_file, { record: true })
 }
 
 async function run_scoped_lint(
