@@ -1,6 +1,6 @@
 import { time_shell } from '#scripts/time-runtime/time-shell'
 import { lane_implement_read } from './lane-implement-read'
-import { lane_implement_stats, type StagedCall, type SubStage } from './lane-implement-stats'
+import { lane_implement_stats, type SubStage } from './lane-implement-stats'
 import type { ImplementLane } from './lane-implement-subagents'
 import type { PausedSpans } from './lane-paused-spans'
 import { lane_stage_stats } from './lane-stage-stats'
@@ -57,17 +57,11 @@ function kind_of(call: ToolCall): string {
 	return call.tool ?? UNKNOWN
 }
 
-function stage_calls(lane: ImplementLane, stage: SubStage): Array<StagedCall> {
-	return lane_implement_stats
-		.staged(lane.calls, lane.paused)
-		.filter((entry) => entry.stage === stage)
-}
-
 // One lane's `stage` calls and their tool time, by kind.
 function lane_kinds(lane: ImplementLane, stage: SubStage): Map<string, CallTotal> {
 	const totals = new Map<string, CallTotal>()
 
-	for (const entry of stage_calls(lane, stage)) {
+	for (const entry of lane_implement_stats.stage_calls(lane, stage)) {
 		const kind = kind_of(entry.call)
 		const total = totals.get(kind) ?? { calls: 0, ms: 0 }
 

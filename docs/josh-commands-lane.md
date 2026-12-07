@@ -318,7 +318,8 @@ The implement stage is broken down from lane transcripts up to each lane's first
 
 `implement read` (`lane-implement-read.ts`) splits `read` by lane medians: `tool` run time, `thinking` before calls,
 `files read`, and those an investigator cited. `implement read by call`
-(`lane-implement-read-calls.ts`) splits its tool time by kind, ten largest first.
+(`lane-implement-read-calls.ts`) splits its tool time by kind, ten largest first; `implement check by call`
+does the same for `check`.
 
 The `stage turns` table (`lane-turn-stats.ts`) groups period-dispatched lanes' calls by ledger interval:
 `implement` until the first ship stage (open until then), the shortest stage holding a call, or `between stages`.

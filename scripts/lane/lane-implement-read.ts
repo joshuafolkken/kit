@@ -82,9 +82,7 @@ function sum(values: ReadonlyArray<number>): number {
 
 // The lane's implement calls put to the `read` sub-stage.
 function read_calls(lane: ImplementLane): Array<StagedCall> {
-	return lane_implement_stats
-		.staged(lane.calls, lane.paused)
-		.filter((entry) => entry.stage === READ_STAGE)
+	return lane_implement_stats.stage_calls(lane, READ_STAGE)
 }
 
 function breakdown(lane: ImplementLane): ReadBreakdown {
