@@ -129,6 +129,6 @@ function table(calls: ReadonlyArray<ToolCall>, window: StatsWindow, paused: Paus
 	].join('\n')
 }
 
-const lane_implement_read = { read_calls, sum, table, tool_ms }
+const lane_implement_read = { sum, table, tool_ms }
 
 export { lane_implement_read }

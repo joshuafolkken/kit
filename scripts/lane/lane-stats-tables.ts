@@ -66,6 +66,7 @@ function call_tables(
 		lane_implement_tool_split.table(calls, window, paused),
 		lane_implement_read.table(calls, window, paused),
 		lane_implement_read_calls.table(calls, window, paused),
+		lane_implement_read_calls.check_table(calls, window, paused),
 		lane_turn_stats.table(entries, calls, window),
 	]
 }
