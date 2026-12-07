@@ -116,8 +116,16 @@ function has_nothing_to_write(
 	)
 }
 
+// Safe Chain matches exclusions by package name only, so `<pkg>@<version>` (which pnpm accepts)
+// never matches and is not mirrored (kit #9508).
+function is_versioned(entry: string): boolean {
+	return entry.lastIndexOf('@') > 0
+}
+
 function merge_project_config(existing: string, workspace: string): string {
-	const { exclusions } = release_window.parse_release_window(workspace)
+	const exclusions = release_window
+		.parse_release_window(workspace)
+		.exclusions.filter((entry) => !is_versioned(entry))
 	const aikido = yaml_document.parse_yaml(existing)
 	const safe_chain = read_mapping(aikido['safe-chain'], 'safe-chain')
 	const merged = merge_age(merge_exclusions(safe_chain, exclusions), workspace)
@@ -132,12 +140,25 @@ function merge_project_config(existing: string, workspace: string): string {
 	return replace_safe_chain_block(existing, merged)
 }
 
+function warn_versioned(workspace: string): void {
+	const skipped = release_window
+		.parse_release_window(workspace)
+		.exclusions.filter((entry) => is_versioned(entry))
+	if (skipped.length === 0) return
+	const head = `not mirrored to ${PROJECT_CONFIG_FILE} (Safe Chain matches names only)`
+	const hint = `write the name without a version in ${WORKSPACE_FILE} to exempt it in CI`
+
+	console.warn(`  ⚠ ${head}: ${skipped.join(', ')}. ${hint} (all versions, no expiry).`)
+}
+
 function sync_project_config(root: string): boolean {
 	const workspace_path = path.join(root, WORKSPACE_FILE)
 	if (!existsSync(workspace_path)) return false
 	const config_path = path.join(root, PROJECT_CONFIG_FILE)
 	const existing = file_reader.read_file_or_empty(config_path)
 	const workspace = readFileSync(workspace_path, 'utf8')
+
+	warn_versioned(workspace)
 	const merged = merge_project_config(existing, workspace)
 	if (merged === existing) return false
 	file_content.write_contained(config_path, merged)
