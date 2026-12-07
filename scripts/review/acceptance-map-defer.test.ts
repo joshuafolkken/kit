@@ -10,15 +10,19 @@ const BODY = [
 	'- [ ] Open met',
 	'- [ ] Open moved',
 	'- [ ] Marked → #9104',
+	'- [ ] Open pending',
 ].join('\n')
 const CRITERIA = acceptance_map.criteria_of(BODY)
-const [, OPEN_MET, OPEN_MOVED, MARKED] = CRITERIA
-const ROWS = acceptance_map.rows_of(
-	[
-		acceptance_map.MAP_HEADING,
-		`- \`${OPEN_MET?.id ?? ''}\` Open met — 満たした: a test`,
-		`- \`${OPEN_MOVED?.id ?? ''}\` 見送り: #9104 split off`,
-	].join('\n'),
+const [, OPEN_MET, OPEN_MOVED, MARKED, OPEN_PENDING] = CRITERIA
+const SETTLED_ROWS = [
+	acceptance_map.MAP_HEADING,
+	`- \`${OPEN_MET?.id ?? ''}\` Open met — 満たした: a test`,
+	`- \`${OPEN_MOVED?.id ?? ''}\` 見送り: #9104 split off`,
+]
+const ROWS = acceptance_map.rows_of(SETTLED_ROWS.join('\n'))
+// The draft before the gate: one more row still pending.
+const DRAFT_ROWS = acceptance_map.with_pending(
+	[...SETTLED_ROWS, `- \`${OPEN_PENDING?.id ?? ''}\` Open pending — 未記入`].join('\n'),
 )
 
 describe('acceptance_map_defer.open_criteria', () => {
@@ -26,11 +30,15 @@ describe('acceptance_map_defer.open_criteria', () => {
 		expect(acceptance_map_defer.open_criteria(CRITERIA, ROWS, false)).toEqual([
 			OPEN_MET,
 			OPEN_MOVED,
+			OPEN_PENDING,
 		])
 	})
 
-	it('before the gate names only those with a deferral row (ac-31166520)', () => {
-		expect(acceptance_map_defer.open_criteria(CRITERIA, ROWS, true)).toEqual([OPEN_MOVED])
+	it('before the gate names those with a met or deferral row, not a pending one (ac-9de7c007)', () => {
+		expect(acceptance_map_defer.open_criteria(CRITERIA, DRAFT_ROWS, true)).toEqual([
+			OPEN_MET,
+			OPEN_MOVED,
+		])
 	})
 })
 
