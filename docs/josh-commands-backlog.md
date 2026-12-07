@@ -1105,6 +1105,7 @@ pnpm josh backlog:triage --apply 913 --solo --defect yes --verification yes --ev
 pnpm josh backlog:triage --apply 914 --blocked-by 912 --reason "<why>"
 pnpm josh backlog:triage --apply 914 --unblock 912 --reason "<why>"
 pnpm josh backlog:triage --apply 915 --adopt 1 --reason "<why>"
+pnpm josh backlog:triage --adopt-all 915:1,916:2 --reason "<why>"
 ```
 
 **Options:**
@@ -1118,6 +1119,7 @@ pnpm josh backlog:triage --apply 915 --adopt 1 --reason "<why>"
 - `--adopt <k>` — takes option `<k>` of the child's latest park in one call: records the decision in its one tracking epic (`epic --decide`'s path), clears the park, then `run:add <N> --retry`. A park with no recommendation, an unlisted or tier C option, no single tracking epic, or no backlogrun running here is refused before any write.
 - `--done <text>` — what the parent did for an option whose `必要な権限` is `親` (e.g. `親（Issue 本文の編集）`): the parent carries the option out first, then adopts it with `--done <what was done>`, recorded with the decision. Without it such an option is refused before any write, so the child stays parked; on any other option it is refused.
 - `--done "filed #<M>"` — for a `親` option naming `issue:file`: the open Issue it filed (else refused with the `issue:file … --route interrupt --found-during <N> --blocks-finder` line). The child is blocked by `#M`, not requeued; `#M`'s merge re-dispatches it. An option with no `- 順序の理由: <kind> — <理由>` line is refused as a serial carve-off.
+- `--adopt-all <N>:<k>[,<N>:<k>…]` — a person's one reply adopting several parks: each pair is `--apply <N> --adopt <k>`. Every pair is read before any write; a malformed pair, an issue named twice, no `--reason` or one refused read writes nothing (exit 1). Writes run in order and stop at the first failure. A `親` option needing `--done` is refused: take it with `--adopt`.
 
 <!-- /usage -->
 

@@ -3,6 +3,7 @@ import { backlog_drive_parent_act } from './backlog-drive-parent-act'
 
 const LATEST = '親（josh latest）'
 const BLOCKED_BY = '親（backlog:triage --apply 9443 --blocked-by 9441）'
+const NEUTRAL = '親（behavior-neutral scripts/a.test.ts, types/b.d.ts docs/c.md）'
 
 function park(tier: string, permission: string, pick = '1 the plan says so'): string {
 	return [
@@ -38,5 +39,23 @@ describe('backlog_drive_parent_act.pick', () => {
 		['no park', 'no park'],
 	])('leaves %s to a person (ac-b2ed1035)', (_name, body) => {
 		expect(backlog_drive_parent_act.pick(body)).toBeUndefined()
+	})
+
+	// joshuafolkken/kit#9485: a change every path of which is a test, a type declaration or a document.
+	it('takes a behavior-neutral change whose every path checks (ac-7d2c0ee3)', () => {
+		expect(backlog_drive_parent_act.pick(park('A', NEUTRAL))).toStrictEqual({
+			kind: 'behavior-neutral',
+			paths: ['scripts/a.test.ts', 'types/b.d.ts', 'docs/c.md'],
+		})
+	})
+
+	it.each([
+		['a code path among them', '親（behavior-neutral scripts/a.test.ts scripts/a.ts）'],
+		['no path', '親（behavior-neutral）'],
+		['a skill document', '親（behavior-neutral .claude/skills/x/SKILL.md）'],
+		['a prompt document', '親（behavior-neutral prompts/review.md）'],
+		['the agent instructions', '親（behavior-neutral CLAUDE.md）'],
+	])('leaves a behavior-neutral change with %s to a person (ac-7d2c0ee3)', (_name, permission) => {
+		expect(backlog_drive_parent_act.pick(park('A', permission))).toBeUndefined()
 	})
 })

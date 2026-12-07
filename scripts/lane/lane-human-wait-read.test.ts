@@ -67,7 +67,11 @@ describe('lane_human_wait_read.read', () => {
 			PARKED,
 			HELD,
 		])
-		expect(waits).toStrictEqual([{ reason: DECISION, at: minutes_ago(PARKED) }, ASKED])
+		// The fixture timeline carries no park comment, so the wait's cause is `no-pick` (joshuafolkken/kit#9485).
+		expect(waits).toStrictEqual([
+			{ reason: DECISION, at: minutes_ago(PARKED), cause: 'no-pick' },
+			ASKED,
+		])
 	})
 
 	it('reads only the ledger when the repository is unknown', async () => {

@@ -76,7 +76,7 @@ const BACKLOG_COMMANDS: Record<string, CommandEntry> = {
 		// confirmation.
 		tsx_arguments: OPTIONAL_ENV_FILE_FLAGS,
 		reference: [
-			'--pass [--exclude <n>] | --decide --defect yes|no|unknown --verification yes|no|unknown --every-run yes|no|unknown | --apply <n> [--lane | --solo --defect yes --verification yes --every-run yes] [--blocked-by <m> | --unblock <m>] --reason <text> [--clear] | --apply <n> --adopt <k> --reason <text> [--done <text>]',
+			'--pass [--exclude <n>] | --decide --defect yes|no|unknown --verification yes|no|unknown --every-run yes|no|unknown | --apply <n> [--lane | --solo --defect yes --verification yes --every-run yes] [--blocked-by <m> | --unblock <m>] --reason <text> [--clear] | --apply <n> --adopt <k> --reason <text> [--done <text>] | --adopt-all <n>:<k>[,<n>:<k>…] --reason <text>',
 			'automation',
 			['files', 'network'],
 		],
@@ -97,6 +97,9 @@ const BACKLOG_COMMANDS: Record<string, CommandEntry> = {
 				},
 				{
 					arguments: '--apply 915 --adopt 1 --reason "<why>"',
+				},
+				{
+					arguments: '--adopt-all 915:1,916:2 --reason "<why>"',
 				},
 			],
 			flags: [
@@ -143,6 +146,11 @@ const BACKLOG_COMMANDS: Record<string, CommandEntry> = {
 					names: ['--done "filed #<M>"'],
 					description:
 						"for a `親` option naming `issue:file`: the open Issue it filed (else refused with the `issue:file … --route interrupt --found-during <N> --blocks-finder` line). The child is blocked by `#M`, not requeued; `#M`'s merge re-dispatches it. An option with no `- 順序の理由: <kind> — <理由>` line is refused as a serial carve-off.",
+				},
+				{
+					names: ['--adopt-all <N>:<k>[,<N>:<k>…]'],
+					description:
+						"a person's one reply adopting several parks: each pair is `--apply <N> --adopt <k>`. Every pair is read before any write; a malformed pair, an issue named twice, no `--reason` or one refused read writes nothing (exit 1). Writes run in order and stop at the first failure. A `親` option needing `--done` is refused: take it with `--adopt`.",
 				},
 			],
 		},

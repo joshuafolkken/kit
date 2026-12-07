@@ -297,11 +297,13 @@ async function write(
 	return await follow_up(request, read.park)
 }
 
-async function adopt(request: AdoptRequest, directory: string): Promise<number> {
+// The writes of an adopt whose reads all passed (`read_of`) — `--adopt-all` reads every pair first.
+async function apply_read(
+	request: AdoptRequest,
+	read: AdoptRead,
+	directory: string,
+): Promise<number> {
 	const { issue, option } = request
-	const read = await read_of(request)
-
-	if ('problem' in read) return refused(issue, read.problem)
 	const approval = await approval_of(request, read.park)
 	const written = await write(request, read, directory)
 
@@ -316,6 +318,14 @@ async function adopt(request: AdoptRequest, directory: string): Promise<number> 
 	return SUCCESS_EXIT_CODE
 }
 
+async function adopt(request: AdoptRequest, directory: string): Promise<number> {
+	const read = await read_of(request)
+
+	return 'problem' in read
+		? refused(request.issue, read.problem)
+		: await apply_read(request, read, directory)
+}
+
 async function run(argv: ReadonlyArray<string>, directory: string): Promise<number> {
 	const values = cli_flags.values_of(argv, OPTIONS)
 	const request = values === undefined ? undefined : request_of(values)
@@ -326,6 +336,7 @@ async function run(argv: ReadonlyArray<string>, directory: string): Promise<numb
 	return FAILURE_EXIT_CODE
 }
 
-const backlog_triage_adopt = { FLAG: '--adopt', run }
+const backlog_triage_adopt = { FLAG: '--adopt', apply_read, read_of, refused, run }
 
+export type { AdoptRead, AdoptRequest }
 export { backlog_triage_adopt }

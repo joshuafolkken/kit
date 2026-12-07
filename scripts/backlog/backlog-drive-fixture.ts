@@ -276,8 +276,10 @@ function record_ports(script: Script, now: () => Date): RecordPorts {
 	}
 }
 
-// The scripted ports read no process table or stream, so a tick has no snapshot to take.
-async function no_snapshot(): Promise<void> {
+// A port the suites do not read: the scripted ports read no process table or stream, so a tick has no
+// snapshot to take, and a suite reading the shortfall or the park sweep passes its own port
+// (`backlog-drive-idle.test.ts`, `backlog-drive-park-sweep.test.ts`).
+async function unread(): Promise<void> {
 	await Promise.resolve()
 }
 
@@ -295,7 +297,7 @@ function loop_ports(
 
 	return {
 		now,
-		begin_tick: no_snapshot,
+		begin_tick: unread,
 		...record_ports(script, now),
 		sleep: async (milliseconds) => {
 			now_ms += milliseconds
@@ -314,7 +316,7 @@ function report_ports(
 	holds: Array<string | undefined>,
 	idles: Array<DriveState>,
 	pauses: Array<string>,
-): Pick<LoopPorts, 'hold' | 'idle' | 'shortfall' | 'paused'> {
+): Pick<LoopPorts, 'hold' | 'idle' | 'parks' | 'shortfall' | 'paused'> {
 	return {
 		hold: async (reason) => {
 			holds.push(reason)
@@ -322,9 +324,8 @@ function report_ports(
 		idle: async (idle_state) => {
 			idles.push(idle_state)
 		},
-		shortfall: async () => {
-			// A suite reading the shortfall passes its own port (`backlog-drive-idle.test.ts`).
-		},
+		parks: unread,
+		shortfall: unread,
 		paused: async () => {
 			pauses.push('paused')
 		},
