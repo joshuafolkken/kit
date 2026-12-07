@@ -185,6 +185,14 @@ jobs:
             *) echo 'is_basic=false' >> "$GITHUB_OUTPUT" ;;
           esac
 
+      # `full` is kit's Node profile, not a SvelteKit one: a Node project without `@sveltejs/kit` has
+      # no `svelte-kit` to sync, and one without a `build` script has nothing for `pnpm build` to run
+      # (joshuafolkken/kit#9498). Both are read from the manifest, so a SvelteKit app keeps its steps.
+      - name: Detect SvelteKit and build script
+        id: shape
+        run: |
+          node -e "const p=require('./package.json');const d={...p.dependencies,...p.devDependencies};console.log('has_sveltekit='+('@sveltejs/kit' in d));console.log('has_build='+Boolean(p.scripts&&p.scripts.build))" >> "$GITHUB_OUTPUT"
+
       - name: Run spell check
         if: steps.profile.outputs.is_basic != 'true'
         run: pnpm josh cspell:dot
@@ -194,8 +202,19 @@ jobs:
         run: pnpm prepare
 
       - name: Run type check
-        if: steps.profile.outputs.is_basic != 'true'
+        if: steps.profile.outputs.is_basic != 'true' && steps.shape.outputs.has_sveltekit == 'true'
         run: pnpm exec svelte-kit sync && pnpm exec svelte-check --tsconfig ./tsconfig.json --threshold error
+
+      # Without SvelteKit the type check is plain `tsc`, so a type error still fails the run; a
+      # project with no `tsconfig.json` has nothing to check.
+      - name: Run type check (TypeScript)
+        if: steps.profile.outputs.is_basic != 'true' && steps.shape.outputs.has_sveltekit != 'true'
+        run: |
+          if [ -f tsconfig.json ]; then
+            pnpm exec tsc --noEmit
+          else
+            echo 'No tsconfig.json — skipping the type check.'
+          fi
 
       - name: Run prettier check
         if: steps.profile.outputs.is_basic != 'true'
@@ -204,7 +223,7 @@ jobs:
       # Build before eslint so generated outputs exist for type-aware linting.
       # The same build output is reused by the size check below.
       - name: Build
-        if: steps.profile.outputs.is_basic != 'true'
+        if: steps.profile.outputs.is_basic != 'true' && steps.shape.outputs.has_build == 'true'
         run: pnpm build
 
       - name: Run eslint check

@@ -274,7 +274,6 @@ words:
   - execa
   # npm_execpath / npm_node_execpath, set by pnpm for the command it launches.
   - execpath
-  - sveltejs
   - lockfiles
   - iwasakishinya
   - rescanning
