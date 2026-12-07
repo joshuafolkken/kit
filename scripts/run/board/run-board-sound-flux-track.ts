@@ -19,6 +19,16 @@ type BandRow = readonly [
 	slope_db?: ReadonlyArray<number>,
 ]
 
+// A band's level flickering faster than its row's steps carry: from `from_ms`, the band starting at
+// `low_hz` scaled by one plus a seeded random swing held to `rate_hz`, `depth` its rms (scratch
+// `flutter.mjs`).
+interface Flutter {
+	low_hz: number
+	from_ms: number
+	rate_hz: { low_hz: number; high_hz: number }
+	depth: number
+}
+
 // A clip stretch's bands, a level each `step_ms`, the first at the stretch's start; `trim` scales the
 // whole noise along its time (amplitude knots), where it lies under a pitched layer that carries the
 // sound (the method's pitched-to-noise ratio per stage); `top_hz` is the clip's own cut-off, the
@@ -29,6 +39,7 @@ interface BandTrack {
 	seed: number
 	trim?: ReadonlyArray<Knot>
 	top_hz?: number
+	flutter?: Flutter
 }
 
 const { silence_of } = run_board_sound_shape
@@ -42,6 +53,8 @@ const DB_PER_DECADE = 20
 const DECADE = 10
 // Each sub-band's noise seeded apart from its neighbours'.
 const SUB_SEED = 97
+// The flutter's swing seeded apart from the bands'.
+const FLUTTER_SEED = 31
 // The cut-off's order, and the floor its high-pass leaves untouched.
 const TOP_PASSES = 3
 const TOP_FLOOR_HZ = 1
@@ -115,9 +128,25 @@ function under(samples: Samples, top_hz: number): Samples {
 	return out
 }
 
+// `samples`, the band `row`'s noise, flickering by the track's flutter where it names that band.
+function fluttered(samples: Samples, row: BandRow, track: BandTrack): Samples {
+	const { flutter } = track
+
+	const [low_hz, , levels_database] = row
+
+	if (flutter?.low_hz !== low_hz) return samples
+	const from = sample_at(flutter.from_ms)
+	const ms = (levels_database.length - 1) * track.step_ms - flutter.from_ms
+	const swing = at_unit(held_to(flutter.rate_hz, ms, track.seed + FLUTTER_SEED))
+
+	return samples.map((value, index) =>
+		index < from ? value : value * (1 + flutter.depth * (swing[index - from] ?? 0)),
+	)
+}
+
 function summed_bands(track: BandTrack): Samples {
 	const bands = track.bands.map((row, index) =>
-		band_samples(row, track.step_ms, track.seed + index),
+		fluttered(band_samples(row, track.step_ms, track.seed + index), row, track),
 	)
 	const out = silence_of(Math.max(0, ...bands.map((band) => band.length)))
 
@@ -162,4 +191,4 @@ function bangs(starts: ReadonlyArray<number>, level: number, decay_ms: number): 
 const run_board_sound_flux_track = { bangs, cut, track_samples }
 
 export { run_board_sound_flux_track }
-export type { BandRow, BandTrack }
+export type { BandRow, BandTrack, Flutter }

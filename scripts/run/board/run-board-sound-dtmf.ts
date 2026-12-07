@@ -3,8 +3,8 @@ import { run_board_sound_synth } from './run-board-sound-synth'
 // joshuafolkken/kit#8697: the bttf time circuits' keypad tone, the source the keypad loop
 // (`run-board-sound-keypad.ts`) is made from — a key's
 // DTMF pair, its row and column tones summed and halved, peaking at `PEAK` of full scale, with a linear
-// attack over `ATTACK_MS` and a linear release over the last `RELEASE_MS`. The values are the ones the
-// user heard and approved (the Issue's demo, scene `1 ENTER`).
+// attack over `ATTACK_MS` and a linear release over the last `RELEASE_MS`. The tones and the peak are
+// the ones the user heard and approved (the Issue's demo, scene `1 ENTER`).
 
 const SAMPLE_RATE = 48_000
 const MS_PER_SECOND = 1000
@@ -12,7 +12,9 @@ const MS_PER_SECOND = 1000
 const ROW_HZ = { first: 697, second: 770, third: 852, fourth: 941 }
 const COLUMN_HZ = { left: 1209, middle: 1336, right: 1477 }
 const PEAK = 0.35
-const ATTACK_MS = 2
+// Near the clip's own presses' rise (ljlqltAzzKE pass 2), slower than the demo's, whose rise clicked at
+// each press of the typing loop (the user, 2026-12-07).
+const ATTACK_MS = 8
 const RELEASE_MS = 8
 const TONES = 2
 const FULL_TURN = Math.PI + Math.PI
@@ -49,12 +51,9 @@ function pair_of(key: string): Pair {
 }
 
 // The level `ms` into a beep `length_ms` long: rising to full over the attack, falling to 0 over the
-// release.
+// release — the lower of the two ramps, so a beep shorter than both meets them without a step.
 function envelope(ms: number, length_ms: number): number {
-	if (ms < ATTACK_MS) return ms / ATTACK_MS
-	if (ms > length_ms - RELEASE_MS) return Math.max(0, (length_ms - ms) / RELEASE_MS)
-
-	return 1
+	return Math.max(0, Math.min(1, ms / ATTACK_MS, (length_ms - ms) / RELEASE_MS))
 }
 
 function sine(hz: number, seconds: number): number {
