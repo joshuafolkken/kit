@@ -29,17 +29,18 @@ function switch_on(peak: number): Sound {
 }
 
 // The diode beep: ejleQd-l8Qg 9.22-15.26 s (zZoBTajfBuE 81.1 s reads the same partials): a 600 Hz
-// sine, its third and fifth harmonics 40 and 42 dB under it, on for half of each beat. As measured;
-// nothing changed.
+// sine, its third and fifth harmonics 40 and 42 dB under it, on for half of each beat, its edges
+// ramped as slowly as the clip's (scratch `beep.mjs`). As measured; nothing changed.
 const BEEP_MS = 500
 const BEEP_EVERY_MS = 1000
 const BEEP_PEAK = 0.09
+const BEEP_RAMP_MS = 27
 
 function beep_levels(level: number): Array<Knot> {
 	return [
 		[0, 0],
-		[10, level],
-		[BEEP_MS - 10, level],
+		[BEEP_RAMP_MS, level],
+		[BEEP_MS - BEEP_RAMP_MS, level],
 		[BEEP_MS, 0],
 	]
 }
