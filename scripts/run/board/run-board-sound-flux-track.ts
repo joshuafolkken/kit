@@ -33,6 +33,14 @@ interface Flutter {
 	depth: number
 }
 
+// A band whose power gathers to one place in it only for a while: up to `to_ms`, the band starting at
+// `low_hz` held to a resonant peak, its level kept, then even again across a short crossover (scratch
+// `k7u-fit.ts`).
+interface PeakUntil extends Peak {
+	low_hz: number
+	to_ms: number
+}
+
 // A clip stretch's bands, a level each `step_ms`, the first at the stretch's start; `trim` scales the
 // whole noise along its time (amplitude knots), where it lies under a pitched layer that carries the
 // sound (the method's pitched-to-noise ratio per stage); `top_hz` is the clip's own cut-off, the
@@ -44,6 +52,7 @@ interface BandTrack {
 	trim?: ReadonlyArray<Knot>
 	top_hz?: number
 	flutter?: Flutter
+	peak_until?: PeakUntil
 }
 
 const { silence_of } = run_board_sound_shape
@@ -62,6 +71,9 @@ const FLUTTER_SEED = 31
 // The cut-off's order, and the floor its high-pass leaves untouched.
 const TOP_PASSES = 3
 const TOP_FLOOR_HZ = 1
+// The crossover from a band's peak back to even: short, so the peak ends where it is set to, long
+// enough to leave no click.
+const PEAK_END_MS = 20
 
 function rms_of(samples: Samples): number {
 	let sum = 0
@@ -110,14 +122,30 @@ function band_noise(
 	return at_unit(out)
 }
 
+// `samples`, the band starting at `low_hz`, held to the track's peak up to its end where it names that
+// band: the two crossed over `PEAK_END_MS` ending there, each at unit rms so the level holds.
+function peaked_until(samples: Samples, low_hz: number, until: PeakUntil | undefined): Samples {
+	if (until?.low_hz !== low_hz) return samples
+	const held = at_unit(run_board_sound_filter.peaked(samples, until))
+	const end = sample_at(until.to_ms)
+	const ramp = sample_at(PEAK_END_MS)
+
+	return samples.map((value, index) => {
+		const share = Math.min(1, Math.max(0, (end - index) / ramp))
+
+		return share * (held[index] ?? 0) + (1 - share) * value
+	})
+}
+
 // One band's noise at unit rms, its rms following the band's row.
-function band_samples(row: BandRow, step_ms: number, seed: number): Samples {
+function band_samples(row: BandRow, track: BandTrack, seed: number): Samples {
 	const [low_hz, high_hz, levels_database, slope, peak] = row
-	const ms = (levels_database.length - 1) * step_ms
+	const ms = (levels_database.length - 1) * track.step_ms
 	const even = band_noise({ low_hz, high_hz }, slope, ms, seed)
 	const held = peak === undefined ? even : at_unit(run_board_sound_filter.peaked(even, peak))
+	const timed = peaked_until(held, low_hz, track.peak_until)
 
-	return run_board_sound_flux_body.shaped(held, knots_of(levels_database, step_ms))
+	return run_board_sound_flux_body.shaped(timed, knots_of(levels_database, track.step_ms))
 }
 
 // `samples` held under `top_hz` at the bands' own order (`run-board-sound-flux-body.ts` → `held_to`).
@@ -149,7 +177,7 @@ function fluttered(samples: Samples, row: BandRow, track: BandTrack): Samples {
 
 function summed_bands(track: BandTrack): Samples {
 	const bands = track.bands.map((row, index) =>
-		fluttered(band_samples(row, track.step_ms, track.seed + index), row, track),
+		fluttered(band_samples(row, track, track.seed + index), row, track),
 	)
 	const out = silence_of(Math.max(0, ...bands.map((band) => band.length)))
 
