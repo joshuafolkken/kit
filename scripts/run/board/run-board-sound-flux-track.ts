@@ -219,7 +219,7 @@ function bangs(starts: ReadonlyArray<number>, level: number, decay_ms: number): 
 	return out
 }
 
-const run_board_sound_flux_track = { bangs, cut, track_samples, under }
+const run_board_sound_flux_track = { at_unit, bangs, cut, track_samples, under }
 
 export { run_board_sound_flux_track }
 export type { BandRow, BandTrack, Flutter }

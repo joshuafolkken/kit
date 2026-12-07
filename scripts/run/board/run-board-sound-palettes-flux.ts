@@ -59,11 +59,13 @@ const PROGRESS_PEAK = 0.1
 const PROGRESS_BEEP_PEAK = 0.035
 const CONFIRM_MS = (confirm_samples().length * 1000) / run_board_sound_shape.SAMPLE_RATE
 
-// The interior's crackle under a ROW's diode beep (`run-board-sound-flux-crackle.ts`): its loudest
-// sample. Measured, the film has the crackle's band RMS 4.3 dB over the beep's (FWG3Dfss3Jc
+// The interior's spark sound under a ROW's diode beep (`run-board-sound-flux-crackle.ts`): its
+// loudest sample. Measured, the film has its band RMS 4.3 dB over the beep's (FWG3Dfss3Jc
 // 233.3-234.6 / 237.0-237.9 s). The level is by ear: at the ROW's own (0.11) the user found it too
-// loud (2026-12-07); here its band RMS stands 16.4 dB under the beep's.
-const ROW_CRACKLE_PEAK = 0.04
+// loud (2026-12-07), and 0.04 on the crackle before this one was right; the spark sound's peak stands
+// nearer its RMS, so this keeps that RMS (rows of 30 to 120 letters): its band RMS about 16.4 dB under the
+// beep's.
+const ROW_CRACKLE_PEAK = 0.031
 
 // A ROW's crackle, under its beep for as long as the beep plays.
 function row_crackle(letters: number): Array<Cue> {
