@@ -1,0 +1,7 @@
+{
+	"reason": "lane:stats gains the per-call check table (#9484)",
+	"date": "2026-12-07",
+	"growth": {
+		"scripts.code_lines": 18
+	}
+}
