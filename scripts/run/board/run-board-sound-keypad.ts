@@ -51,9 +51,11 @@ const PASSES: ReadonlyArray<ReadonlyArray<Press>> = [
 	],
 ]
 
-// One unit: the press's beep, then silence to the unit's end; a unit shorter than the press cuts it.
+// One unit: the press's beep, then silence to the unit's end. A unit shorter than the press ends the
+// beep at the unit's end through its release, never mid-wave, so every unit and the loop's seam meet at
+// silence.
 function unit_of([key, ms]: Press, unit_ms: number): Array<number> {
-	const beep = run_board_sound_dtmf.beep(key, ms, ROW_SHARE)
+	const beep = run_board_sound_dtmf.beep(key, Math.min(ms, unit_ms), ROW_SHARE)
 
 	return run_board_sound_dtmf.silence(unit_ms).map((_, index) => (beep[index] ?? 0) * GAIN)
 }
