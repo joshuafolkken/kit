@@ -59,6 +59,9 @@ const ROAR: BandTrack = {
 		[8900, TRIM_ENGINE],
 		[ZAP_MS, 1],
 	],
+	// From the jump the top band flickers faster than a step: the clip's swing there, matched on the
+	// render (scratch `flutter.mjs`).
+	flutter: { low_hz: 4000, from_ms: 11_200, rate_hz: { low_hz: 8, high_hz: 32 }, depth: 0.2 },
 }
 
 // The whine's line before the zap, a pitch each step as it wavers on the clip (scratch `whine.mjs`:
