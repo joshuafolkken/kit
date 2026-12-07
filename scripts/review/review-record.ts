@@ -13,9 +13,9 @@ import { review_record_store } from './review-record-store'
 //
 // **The three verdicts mirror the attestation gate's, and for the same reason.**
 //
-// - **`ok`** — the ledger holds at least one finding line for the issue, a zero-finding `none` line
-//   included. The round was recorded; the merge proceeds.
-// - **`missing`** — the ledger is present but carries no line for the issue. Absence is a refusal, not
+// - **`ok`** — the review record store holds at least one finding line for the issue, a zero-finding
+//   `none` line included. The round was recorded; the merge proceeds.
+// - **`missing`** — the ledger directory is present but the store carries no line for the issue. Absence is a refusal, not
 //   a pass: the defect this gate exists for produced *no* line, so reading silence as success would
 //   leave the hole open in the one shape it takes.
 // - **`not-required`** — the ledger directory itself is absent. A consumer repository that does not keep
