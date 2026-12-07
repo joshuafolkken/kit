@@ -79,8 +79,8 @@ describe('transform_copied_content', () => {
 		expect(rewritten).not.toBe(PROMPT_LINE)
 	})
 
-	it('fills the repository into a SECURITY.md write', () => {
-		expect(transform_copied_content('SECURITY.md', security_policy.REPOSITORY_PLACEHOLDER)).toBe(
+	it.each(['SECURITY.md', 'CODE_OF_CONDUCT.md'])('fills the repository into a %s write', (file) => {
+		expect(transform_copied_content(file, security_policy.REPOSITORY_PLACEHOLDER)).toBe(
 			'owner/repo',
 		)
 	})

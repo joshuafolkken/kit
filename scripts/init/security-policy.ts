@@ -9,6 +9,10 @@ import { file_reader } from '#scripts/lib/read-file'
 // repository filled in, and kit's root `SECURITY.md` stays kit's.
 const SECURITY_MD = 'SECURITY.md'
 const SECURITY_TEMPLATE = 'templates/SECURITY.md'
+// The code of conduct names the same private channel, so it is written the same way.
+const CODE_OF_CONDUCT_MD = 'CODE_OF_CONDUCT.md'
+const CODE_OF_CONDUCT_TEMPLATE = 'templates/CODE_OF_CONDUCT.md'
+const REPORTING_FILES = new Set([SECURITY_MD, CODE_OF_CONDUCT_MD])
 const REPOSITORY_PLACEHOLDER = '{{REPOSITORY}}'
 const KIT_ADVISORY_URL = 'https://github.com/joshuafolkken/kit/security/advisories/new'
 const UNRESOLVED_REASON = '`origin` is not a GitHub repository `owner/repo` can be read from'
@@ -30,11 +34,13 @@ function apply_repository(content: string, repository: string): string {
 // Throws rather than writing the placeholder through: both copy paths ask `did_skip_unresolved`
 // first, so reaching here without a repository is a caller that skipped the question.
 function apply_repository_for_destination(destination_path: string, content: string): string {
-	if (path.basename(destination_path) !== SECURITY_MD) return content
+	const filename = path.basename(destination_path)
+
+	if (!REPORTING_FILES.has(filename)) return content
 	const repository = repository_at(path.dirname(destination_path))
 
 	if (repository === undefined) {
-		throw new Error(`${SECURITY_MD} needs a GitHub origin to name the repository it reports to`)
+		throw new Error(`${filename} needs a GitHub origin to name the repository it reports to`)
 	}
 
 	return apply_repository(content, repository)
@@ -50,8 +56,10 @@ function does_report_to_kit(root: string): boolean {
 	return new Set(existing.split(LINK_DELIMITER)).has(KIT_ADVISORY_URL)
 }
 
-function unresolved_warning(root: string): string {
-	if (!does_report_to_kit(root)) return `  ⚠ skipped   ${SECURITY_MD} (${UNRESOLVED_REASON})`
+function unresolved_warning(filename: string, root: string): string {
+	if (filename !== SECURITY_MD || !does_report_to_kit(root)) {
+		return `  ⚠ skipped   ${filename} (${UNRESOLVED_REASON})`
+	}
 
 	return `  ⚠ stale     ${SECURITY_MD} still reports vulnerabilities to joshuafolkken/kit — replace it with your own policy or delete it (${UNRESOLVED_REASON})`
 }
@@ -59,9 +67,9 @@ function unresolved_warning(root: string): string {
 // Without a GitHub `origin` there is no repository for the advisory link to name, so the file is
 // left unwritten — the next `josh sync` after the remote is added writes it.
 function did_skip_unresolved(filename: string, root: string): boolean {
-	if (filename !== SECURITY_MD || repository_at(root) !== undefined) return false
+	if (!REPORTING_FILES.has(filename) || repository_at(root) !== undefined) return false
 
-	console.warn(unresolved_warning(root))
+	console.warn(unresolved_warning(filename, root))
 
 	return true
 }
@@ -69,6 +77,8 @@ function did_skip_unresolved(filename: string, root: string): boolean {
 const security_policy = {
 	SECURITY_MD,
 	SECURITY_TEMPLATE,
+	CODE_OF_CONDUCT_MD,
+	CODE_OF_CONDUCT_TEMPLATE,
 	REPOSITORY_PLACEHOLDER,
 	KIT_ADVISORY_URL,
 	repository_at,
