@@ -3,6 +3,7 @@ import { run_board_theme_codec_opening } from '#scripts/run/board/theme/codec/ru
 import { run_board_theme_codec_over } from '#scripts/run/board/theme/codec/run-board-theme-codec-over'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { run_board_sound_codec_calls } from './run-board-sound-codec-calls'
+import { run_board_sound_codec_dial } from './run-board-sound-codec-dial'
 import { run_board_sound_codec_items } from './run-board-sound-codec-items'
 import { run_board_sound_codec_measured, type Measured } from './run-board-sound-codec-measured'
 import { run_board_sound_codec_menu } from './run-board-sound-codec-menu'
@@ -14,9 +15,10 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 
 // The codec board's palette: every sound rebuilt from the user's clips (`run-board-sound-codec-*.ts`),
 // each laid on the moment its picture draws, the times read from the theme's own time lines.
-// The OPENING: the ringtone while CALL blinks (y1wovy8cHwQ 1.41 s), the call coming in as PTT is
-// pressed (BaL2ZnuNihM 0.26 s), the codec closing as the codec closes to a line (the typed end,
-// uTocTDcE0PY 42.36 s) and the main menu's rush as the sweep brings the board up (qbWCYrofB64 10.72 s).
+// The OPENING, the user's call scene (uTocTDcE0PY 10.48-15.75 s): the confirm as the codec comes on,
+// a select on each step of the dial, the confirm as it locks, the calling rung longer twice as PTT
+// flashes, the static as the frame opens, the codec closing as the codec closes to a line (the typed
+// end, uTocTDcE0PY 42.36 s) and the codec's opening whine as the sweep brings the board up.
 // A NOTICE reproduces the alert scene, its own sounds only: the alert (DVmL_6XyVhE 1.04 s) as ALERT
 // flashes, then the binoculars' zoom (YIgtp8i2y30 2.46 s, the user's pick for the bed) held, and
 // pressed again as each trace bar lights; the peak stays silent, the close provisional. A ROW: the MSX
@@ -28,13 +30,14 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
-const { held_for, sound_of } = run_board_sound_codec_measured
-const { CALLING, CLOSE, ENTER, HISS, RING, WHINE } = run_board_sound_codec_calls
+const { held_for, repeated, sound_of } = run_board_sound_codec_measured
+const { CALLING, CLOSE, ENTER, HISS, WHINE } = run_board_sound_codec_calls
+const { CONFIRM, CONFIRM_ON, SELECT } = run_board_sound_codec_dial
 const { ALERT, DROP, ZOOM, ZOOM_RELEASE_MS } = run_board_sound_codec_items
 const { QB3, QB5 } = run_board_sound_codec_menu
 const { TRILL } = run_board_sound_codec_msx
 const { NOTICE_END, PEAK_TICKS, TICK_MS, TRACE_END, TRACE_EVERY } = run_board_theme_host_state
-const { MG_OPEN } = run_board_theme_codec_opening
+const { MG_DIAL, MG_OPEN } = run_board_theme_codec_opening
 const { MG_END } = run_board_theme_codec_ending
 const { is_sign_off } = run_board_theme_codec_over
 const { BANG, OVER_WHINE } = run_board_sound_codec_over
@@ -45,8 +48,6 @@ const NOTICE_PEAK = 0.22
 const ROW_PEAK = 0.11
 const PROGRESS_PEAK = 0.09
 const CALL_PEAK = 0.16
-// The call coming in is the opening's loudest: its pulses stand over the ringtone on the clips.
-const ENTER_PEAK = 0.18
 const PART_PEAK = 0.12
 // The game over's shot is the ENDING's loudest, at the notice's peak.
 const OVER_BANG_PEAK = 0.22
@@ -76,23 +77,30 @@ function ms_of(measured: Measured): number {
 const CLOSE_MS = ms_of(CLOSE)
 const QB5_MS = ms_of(QB5)
 
-// The calling, the static and the whine keep the clip's spacing: each starts this long after the
-// calling (uTocTDcE0PY 12.38, 13.38 and 14.64 s).
-const HISS_AFTER_MS = 1000
-const WHINE_AFTER_MS = 2260
+// The calling rung longer, as the user asked: its second burst played twice (uTocTDcE0PY
+// 12.82-13.26 s, a burst's cycle on the clip), its parts cut at their silences, never stretched.
+const RINGING = repeated(CALLING, 445, 880)
 
-// The OPENING: the ringtone from the start, while CALL blinks; the call coming in as PTT flashes.
-// The codec closing is the typed end (`run-board-theme-defs.ts`), at the close. Then, as the scene
-// does, the codec calls out, the line hisses, and the codec's opening whine starts with the sweep.
+// The OPENING, each sound on its picture's step (`run-board-theme-codec-opening.ts` → `MG_OPEN`,
+// `MG_DIAL`), all at the calling's level as the scene has them: the confirm as CALL first lights, a
+// select on each digit group the dial locks and the confirm as it settles, the clip's own spacing; the
+// calling rung longer twice, PTT flashing on each; the static from the frame's opening to its end; the
+// codec closing is the typed end (`run-board-theme-defs.ts`), at the close; the whine with the sweep.
 function opening_cues(): Array<Cue> {
-	const calling_ms = MG_OPEN.sweep * TICK_MS - WHINE_AFTER_MS
+	const ringing = sound_of(RINGING, CALL_PEAK)
+	const selects = MG_DIAL.selects.map(({ at_ms }) => ({
+		at_ms,
+		sound: sound_of(SELECT, CALL_PEAK),
+	}))
 
 	return [
-		{ at_ms: 0, sound: sound_of(RING, CALL_PEAK) },
-		{ at_ms: MG_OPEN.ptt * TICK_MS, sound: sound_of(ENTER, ENTER_PEAK) },
-		{ at_ms: calling_ms, sound: sound_of(CALLING, CALL_PEAK) },
-		{ at_ms: calling_ms + HISS_AFTER_MS, sound: sound_of(HISS, CALL_PEAK) },
-		{ at_ms: calling_ms + WHINE_AFTER_MS, sound: sound_of(WHINE, CALL_PEAK) },
+		{ at_ms: 0, sound: sound_of(CONFIRM_ON, CALL_PEAK) },
+		...selects,
+		{ at_ms: MG_DIAL.confirm.at_ms, sound: sound_of(CONFIRM, CALL_PEAK) },
+		{ at_ms: MG_OPEN.ptt * TICK_MS, sound: ringing },
+		{ at_ms: MG_OPEN.ring * TICK_MS, sound: ringing },
+		{ at_ms: MG_OPEN.open * TICK_MS, sound: sound_of(HISS, CALL_PEAK) },
+		{ at_ms: MG_OPEN.sweep * TICK_MS, sound: sound_of(WHINE, CALL_PEAK) },
 	]
 }
 
