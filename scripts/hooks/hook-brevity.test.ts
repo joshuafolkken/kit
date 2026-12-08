@@ -8,7 +8,6 @@ import { investigator_foreground } from '#scripts/rules/investigator-foreground'
 import { issue_comments } from '#scripts/rules/issue-comments'
 import { lane_background } from '#scripts/rules/lane-background'
 import { lane_direct_tool } from '#scripts/rules/lane-direct-tool'
-import { lane_park } from '#scripts/rules/lane-park'
 import { lane_spilled_read } from '#scripts/rules/lane-spilled-read'
 import { piped_verification } from '#scripts/rules/piped-verification'
 import { stop_rules } from '#scripts/rules/stop-rules'
@@ -38,7 +37,7 @@ const TEXTS: ReadonlyArray<[string, string]> = [
 	['stop: filing offer', stop_rules.FILING_OFFER_REASON],
 	['stop: headless wait', stop_rules.HEADLESS_WAIT_REASON],
 	['stop: hold release', stop_rules.HOLD_RELEASE_REASON],
-	['stop: lane index', lane_park.LANE_INDEX_REASON],
+	['stop: lane index', stop_rules.LANE_INDEX_REASON],
 	['stop: notify', stop_rules.STOP_NOTIFY_REASON],
 	['stop: session language', stop_rules.build_language_reason('ja')],
 	['stop: lane background', lane_background.LANE_BACKGROUND_STOP_REASON],

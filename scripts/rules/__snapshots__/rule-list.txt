@@ -65,7 +65,7 @@
   - silent: outside a lane, no marker (a person in the lane), or already cut
   - not automated: the right act is another command, whose arguments the call does not carry
 - **Lane child park** (`lane-park`, `.claude/skills/workflow-commands/pre-gate-cut.md`)
-  - fires: `pnpm josh pretool:guard` — a dispatched lane child issuing `pnpm josh notify --task-type confirmation`; the Stop hook also blocks a reply asking a person for the git index
+  - fires: `pnpm josh pretool:guard` — a dispatched lane child issuing `pnpm josh notify --task-type confirmation`
   - silent: not a lane child, or not a stop notification
   - not automated: the right act is another command, whose arguments the call does not carry
 - **Subagent model named** (`agent-model`, `.claude/skills/workflow-commands/delegation.md` → "A `general-purpose` subagent names its model")
@@ -224,6 +224,10 @@
   - fires: `pnpm josh stop:guard` — a dispatched lane child ending its turn unparked, with no ship running or succeeded. Blocks the stop once
   - silent: not a lane child, parked, a ship running or succeeded, or a pre-gate cut taken
   - not automated: the reason, options and recommendation are known only to the model that stopped
+- **Lane child index permission** (`lane-index`, `.claude/skills/workflow-commands/chain-rule.md` → "A lane child")
+  - fires: `pnpm josh stop:guard` — a dispatched lane child whose last reply asks a person for permission to change the git index. Blocks the stop; hands over `pnpm josh git -y`
+  - silent: not a lane child, or a reply naming an index command without asking for permission
+  - not automated: the hook judges a finished reply; resolving the conflict and continuing is the model’s work
 - **Offer to file** (`filing-offer`, `.claude/skills/workflow-commands/observation-filing.md`)
   - fires: `pnpm josh stop:guard` — an unattended run (a kit-launched headless session, a lane child, a `backlogrun` parent) whose last reply offers to file without filing. Blocks the stop
   - silent: an interactive session, already filed, inside a fence or quote, a named third-party `owner/repo`, or an unknown owner

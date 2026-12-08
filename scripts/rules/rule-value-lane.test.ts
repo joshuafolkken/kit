@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { delivered_rules } from './delivered-rules'
 import { lane_background } from './lane-background'
-import { lane_park } from './lane-park'
 import { rule_value_fixture } from './rule-value-fixture'
 
 // joshuafolkken/kit#4961: the lane rules read `reached 0` while lane children were being refused and
@@ -53,7 +52,6 @@ describe('rule_value.measure — what a Stop hook delivers to a lane child', () 
 	it.each([
 		[LANE_BACKGROUND, lane_background.LANE_BACKGROUND_STOP_REASON],
 		[LANE_BACKGROUND, lane_background.LANE_AGENT_STOP_REASON],
-		['lane-park', lane_park.LANE_INDEX_REASON],
 	])('counts a Stop-hook block as a %s refusal', (id, reason) => {
 		const reading = reading_for(id, lane_run(stop_line(reason)))
 

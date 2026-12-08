@@ -31,6 +31,8 @@ const HOLD_RELEASE = 'the hook releases the hold itself; it blocks only when tha
 const FILING_OFFER = 'the filing needs a title and a body only the model can write'
 const LANE_STOP_PARK =
 	'the reason, options and recommendation are known only to the model that stopped'
+const LANE_INDEX =
+	'the hook judges a finished reply; resolving the conflict and continuing is the model’s work'
 const CONCISE_REPLY = 'the shorter reply is prose only the model can write'
 const REPLY_CLOSE =
 	'whether anything is left, and what, is known only to the model that did the work'
@@ -118,6 +120,7 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	'stop-notify': judgment(STOP_NOTIFY),
 	'filing-offer': judgment(FILING_OFFER),
 	'lane-stop-park': judgment(LANE_STOP_PARK),
+	'lane-index': judgment(LANE_INDEX),
 	'deferral-owner': judgment(DEFERRAL_OWNER),
 	'hold-release': judgment(HOLD_RELEASE),
 	'concise-reply': judgment(CONCISE_REPLY),

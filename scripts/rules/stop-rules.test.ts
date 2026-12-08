@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { lane_park } from './lane-park'
 import { stop_rules } from './stop-rules'
 import { stop_rules_fixture } from './stop-rules-fixture'
 
@@ -299,7 +298,7 @@ describe('stop_rules.stop_outcome — lane index permission', () => {
 			context({ lane_child: true, message: INDEX_REQUEST }),
 		)
 
-		expect(reason).toBe(lane_park.LANE_INDEX_REASON)
+		expect(reason).toBe(stop_rules.LANE_INDEX_REASON)
 		expect(reason).toContain('pnpm josh git -y')
 		expect(reason).toContain(NO_REPRINT)
 	})
@@ -309,7 +308,7 @@ describe('stop_rules.stop_outcome — lane index permission', () => {
 
 		expect(stop_rules.stop_outcome(held)).toEqual({
 			...stop_rules.NO_OUTCOME,
-			reason: lane_park.LANE_INDEX_REASON,
+			reason: stop_rules.LANE_INDEX_REASON,
 		})
 	})
 
@@ -317,7 +316,7 @@ describe('stop_rules.stop_outcome — lane index permission', () => {
 		const message = '`git add` の許可をください'
 
 		expect(stop_rules.stop_outcome(context({ lane_child: true, message })).reason).toBe(
-			lane_park.LANE_INDEX_REASON,
+			stop_rules.LANE_INDEX_REASON,
 		)
 	})
 
