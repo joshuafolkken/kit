@@ -1,5 +1,6 @@
 import { gh_author_association } from '#scripts/gh/gh-author-association'
 import { read_json_listing } from '#scripts/git/parse-json-array'
+import { acceptance_defer_mark } from '#scripts/review/acceptance-defer-mark'
 import { z } from 'zod'
 
 // What a person changed on an issue since a run last read it, as the one answer the hook, the review
@@ -153,9 +154,19 @@ function lines_missing_from(source: string, other: string): Array<string> {
 	return source.split(LINE_SEPARATOR).filter((line) => line.trim() !== '' && !present.has(line))
 }
 
-// Web-editor line endings and task completion do not change the issue's specification.
+// Web-editor line endings, task completion and the lines `josh issue:defer` writes — a criterion's
+// `→ #M` mark, the reference line on the issue it moved to — do not change the issue's specification, so
+// a deferral recorded after the review does not stale it (joshuafolkken/kit#9586).
 function comparable_body(body: string): string {
-	return body.split(CRLF).join(LINE_SEPARATOR).replaceAll(TASK_STATE_PATTERN, '$1 $2')
+	return body
+		.split(CRLF)
+		.join(LINE_SEPARATOR)
+		.replaceAll(TASK_STATE_PATTERN, '$1 $2')
+		.split(LINE_SEPARATOR)
+		.filter((line) => !acceptance_defer_mark.is_reference(line))
+		.map((line) => acceptance_defer_mark.strip(line))
+		.join(LINE_SEPARATOR)
+		.trimEnd()
 }
 
 // The lines that left and the lines that arrived — not a positional diff, which would need a

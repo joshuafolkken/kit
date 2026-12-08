@@ -1,4 +1,5 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
+import { acceptance_defer_mark } from './acceptance-defer-mark'
 import { acceptance_map, type Criterion, type MapRows } from './acceptance-map'
 
 // **A criterion is settled on the Issue, not only in the pull request body** (joshuafolkken/kit#9146):
@@ -7,7 +8,7 @@ import { acceptance_map, type Criterion, type MapRows } from './acceptance-map'
 // criterion over — so the merge also refuses a mark whose issue carries no reference to the criterion's
 // identifier. Whether a tick is true is not checked here.
 
-const REFERENCE_LABEL = '引き継ぎ:'
+const { REFERENCE_LABEL } = acceptance_defer_mark
 
 interface Resolution {
 	open: ReadonlyArray<Criterion>
