@@ -152,6 +152,10 @@ describe('lane_withdraw.withdraw — the issue stays open', () => {
 
 		expect(try_comment).toHaveBeenCalledWith(ISSUE, expect.stringContaining(STAYS_OPEN))
 		expect(try_comment).toHaveBeenCalledWith(ISSUE, expect.stringContaining('next run'))
+		expect(try_comment).toHaveBeenCalledWith(
+			ISSUE,
+			expect.stringContaining(`pnpm josh run:add ${ISSUE} --retry`),
+		)
 		expect(lane_withdraw.describe(outcome, ISSUE)).toContain('The Issue stays open')
 	})
 })
