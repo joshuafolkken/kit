@@ -20,8 +20,9 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 // flashes, the static as the frame opens, the codec closing as the codec closes to a line (the typed
 // end, uTocTDcE0PY 42.36 s) and the codec's opening whine as the sweep brings the board up.
 // A NOTICE reproduces the alert scene, its own sounds only: the alert (DVmL_6XyVhE 1.04 s) as ALERT
-// flashes, then the binoculars' zoom (YIgtp8i2y30 2.46 s, the user's pick for the bed) held, and
-// pressed again as each trace bar lights; the peak stays silent, the close provisional. A ROW: the MSX
+// flashes, then the countdown (t1RhdhA-ygM 0.69 s, the user's pick for the bed) a beat a second on
+// the trace bars' second, then the radar clearing (Metal Gear Solid 2, 8twQWh_XpTs 5.03 s, the user's
+// pick for the close) as the NOTICE ends; the peak stays silent. A ROW: the MSX
 // Metal Gear's trill and glide (E-9T5MpXftg 14.85 s, the user's pick) as the contact comes in, the
 // main menu's rush (qbWCYrofB64 10.72 s) as it settles. A PROGRESS: the codec closing as its call ends. The ENDING, the game over (l-IY1zkMbXM 73.70 s): its whine (syYug2rV1qQ 1.07 s) as the
 // flare comes in, the call coming in as CONTINUE lights, the shot (l-IY1zkMbXM 78.58 s); the previous
@@ -30,10 +31,10 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
-const { held_for, repeated, sound_of } = run_board_sound_codec_measured
+const { repeated, sound_of } = run_board_sound_codec_measured
 const { CALLING, CLOSE, ENTER, HISS, WHINE } = run_board_sound_codec_calls
 const { CONFIRM, CONFIRM_ON, SELECT } = run_board_sound_codec_dial
-const { ALERT, DROP, ZOOM, ZOOM_RELEASE_MS } = run_board_sound_codec_items
+const { ALERT, COUNTDOWN, DROP, RADAR_CLEAR } = run_board_sound_codec_items
 const { QB3, QB5 } = run_board_sound_codec_menu
 const { TRILL } = run_board_sound_codec_msx
 const { NOTICE_END, PEAK_TICKS, TICK_MS, TRACE_END, TRACE_EVERY } = run_board_theme_host_state
@@ -56,14 +57,14 @@ const OVER_CALL_PEAK = 0.064
 // The call's and the shot's starts after the whine (77.06 and 78.58 s against 73.70 s).
 const OVER_CALL_MS = 3360
 const OVER_BANG_MS = 4880
-// The NOTICE's zoom under the alert, at about half its peak.
-const ZOOM_PEAK = 0.11
+// The NOTICE's countdown under the alert, at about half its peak, where the zoom it replaced sat.
+const COUNTDOWN_PEAK = 0.11
+// The countdown's beats a second apart, as the clip has them.
+const BEAT_MS = 1000
 // How long a NOTICE shows: to its peak, then its effect to one tick before its end
 // (`run-board-sound-score.ts` → `AFTER_PEAK_MS`).
 const NOTICE_MS = (PEAK_TICKS + NOTICE_END - 1) * TICK_MS
-// The NOTICE's close, provisional until the user accepts it: the previous ENDING's last sound, putting
-// an item down (GtivnpsI3R8 1.26 s), standing in for the radar clearing that no clip has yet; at the
-// previous ENDING's level, under the alert's.
+// The NOTICE's close, the radar clearing, at the previous ENDING's level, under the alert's.
 const NOTICE_CLOSE_PEAK = PART_PEAK
 
 // How long `measured` plays.
@@ -124,43 +125,44 @@ function over_cues(): Array<Cue> {
 	]
 }
 
-// A press on each trace bar over the NOTICE's text, as the bar lights (`run-board-theme-host-flash.ts`
-// → `trace_on`): the bars light from one tick before the peak, a bar every TRACE_EVERY ticks.
-function bar_presses(close_ms: number): Array<Cue> {
-	const first_ms = (PEAK_TICKS - 1) * TICK_MS
-	const bars = Math.ceil(TRACE_END / TRACE_EVERY)
-	const starts = Array.from({ length: bars }, (_, bar) => first_ms + bar * TRACE_EVERY * TICK_MS)
-	// Each held as long as the last bar's can be before the close, so every press ends on its bar.
-	const held = held_for(ZOOM, close_ms - (starts.at(-1) ?? 0), ZOOM_RELEASE_MS)
+// The countdown's beats over the NOTICE, a second apart as the clip has them and on the trace bars'
+// second (`run-board-theme-host-flash.ts` → `trace_on`: the bars light from one tick before the peak,
+// a bar every TRACE_EVERY ticks, each lit for half of that): from the first beat after the alert, one
+// as each bar lights and one as it goes out, to the last bar's. Every beat plays whole, its own cut
+// short of the next.
+function countdown_cues(): Array<Cue> {
+	const first_bar_ms = (PEAK_TICKS - 1) * TICK_MS
+	const last_bar_ms =
+		first_bar_ms + (Math.ceil(TRACE_END / TRACE_EVERY) - 1) * TRACE_EVERY * TICK_MS
+	const first_ms = first_bar_ms - Math.floor((first_bar_ms - ms_of(ALERT)) / BEAT_MS) * BEAT_MS
+	const beats = (last_bar_ms - first_ms) / BEAT_MS + 1
+	const beat = sound_of(COUNTDOWN, COUNTDOWN_PEAK)
 
-	return starts.map((at_ms) => ({ at_ms, sound: sound_of(held, ZOOM_PEAK) }))
+	return Array.from({ length: beats }, (_, index) => ({
+		at_ms: first_ms + index * BEAT_MS,
+		sound: beat,
+	}))
 }
 
-// The NOTICE's bed and close: the zoom held through as the alert ends, while ALERT flashes; then
-// pressed as each trace bar lights, let go with its own release before the bar goes out; then the
-// close, ending as the NOTICE ends (it starts just before the trace ends), after the last press.
-function zoom_cues(): Array<Cue> {
-	const close_ms = NOTICE_MS - ms_of(DROP)
-	const first = { at_ms: ms_of(ALERT), sound: sound_of(ZOOM, ZOOM_PEAK) }
+// The NOTICE's bed and close: the countdown from the alert's end to the last trace bar, then the radar
+// clearing, ending as the NOTICE ends, after the last beat has died away.
+function notice_cues(): Array<Cue> {
+	const close_ms = NOTICE_MS - ms_of(RADAR_CLEAR)
 
-	return [
-		first,
-		...bar_presses(close_ms),
-		{ at_ms: close_ms, sound: sound_of(DROP, NOTICE_CLOSE_PEAK) },
-	]
+	return [...countdown_cues(), { at_ms: close_ms, sound: sound_of(RADAR_CLEAR, NOTICE_CLOSE_PEAK) }]
 }
 
 const CODEC: Palette = {
 	name: 'codec',
 	notice: {
-		// The alert as ALERT flashes, then the zoom pressed again and again; the alert scene has no
-		// sound of its own on the blinks or the peak. The close is a cue (`zoom_cues`), so it ends with
-		// the NOTICE rather than being cut by it.
+		// The alert as ALERT flashes, then the countdown beating on; nothing of its own on the blinks
+		// or the peak. The close is a cue (`notice_cues`), so it ends with the NOTICE rather than being
+		// cut by it.
 		call: sound_of(ALERT, NOTICE_PEAK),
 		bed: QUIET,
 		peak: SILENT,
 		close: SILENT,
-		cues: zoom_cues(),
+		cues: notice_cues(),
 	},
 	row: {
 		start: sound_of(TRILL, ROW_PEAK),
