@@ -74,6 +74,7 @@ function ms_of(measured: Measured): number {
 }
 
 const CLOSE_MS = ms_of(CLOSE)
+const QB5_MS = ms_of(QB5)
 
 // The calling, the static and the whine keep the clip's spacing: each starts this long after the
 // calling (uTocTDcE0PY 12.38, 13.38 and 14.64 s).
@@ -157,6 +158,8 @@ const CODEC: Palette = {
 		start: sound_of(TRILL, ROW_PEAK),
 		during: QUIET,
 		end: sound_of(QB5, ROW_PEAK),
+		// The rush rings on from the letters' end, after the typing, rather than ending with it.
+		ring_ms: QB5_MS,
 	},
 	progress_end: sound_of(CLOSE, PROGRESS_PEAK),
 	progress_ring_ms: CLOSE_MS,
