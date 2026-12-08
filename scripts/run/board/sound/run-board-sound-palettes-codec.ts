@@ -18,8 +18,8 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 // pressed (BaL2ZnuNihM 0.26 s), the codec closing as the codec closes to a line (the typed end,
 // uTocTDcE0PY 42.36 s) and the main menu's rush as the sweep brings the board up (qbWCYrofB64 10.72 s).
 // A NOTICE reproduces the alert scene, its own sounds only: the alert (DVmL_6XyVhE 1.04 s) as ALERT
-// flashes, then the binoculars' zoom (YIgtp8i2y30 2.46 s, the user's pick for the bed) pressed again
-// and again at the clip's own pace; the blinks, the peak and the close stay silent. A ROW: the MSX
+// flashes, then the binoculars' zoom (YIgtp8i2y30 2.46 s, the user's pick for the bed) held, and
+// pressed again as each trace bar lights; the peak stays silent, the close provisional. A ROW: the MSX
 // Metal Gear's trill and glide (E-9T5MpXftg 14.85 s, the user's pick) as the contact comes in, the
 // main menu's rush (qbWCYrofB64 10.72 s) as it settles. A PROGRESS: the codec closing as its call ends. The ENDING, the game over (l-IY1zkMbXM 73.70 s): its whine (syYug2rV1qQ 1.07 s) as the
 // flare comes in, the call coming in as CONTINUE lights, the shot (l-IY1zkMbXM 78.58 s); the previous
@@ -28,12 +28,12 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
-const { sound_of } = run_board_sound_codec_measured
+const { held_for, sound_of } = run_board_sound_codec_measured
 const { CALLING, CLOSE, ENTER, HISS, RING, WHINE } = run_board_sound_codec_calls
-const { ALERT, DROP, ZOOM } = run_board_sound_codec_items
+const { ALERT, DROP, ZOOM, ZOOM_RELEASE_MS } = run_board_sound_codec_items
 const { QB3, QB5 } = run_board_sound_codec_menu
 const { TRILL } = run_board_sound_codec_msx
-const { NOTICE_END, PEAK_TICKS, TICK_MS } = run_board_theme_host_state
+const { NOTICE_END, PEAK_TICKS, TICK_MS, TRACE_END, TRACE_EVERY } = run_board_theme_host_state
 const { MG_OPEN } = run_board_theme_codec_opening
 const { MG_END } = run_board_theme_codec_ending
 const { is_sign_off } = run_board_theme_codec_over
@@ -55,11 +55,8 @@ const OVER_CALL_PEAK = 0.064
 // The call's and the shot's starts after the whine (77.06 and 78.58 s against 73.70 s).
 const OVER_CALL_MS = 3360
 const OVER_BANG_MS = 4880
-// The NOTICE's zoom under the alert, at about half its peak; a press every so often from one hold's
-// start to the next (YIgtp8i2y30 2.46 and 6.52 s), as many as outlast any NOTICE.
+// The NOTICE's zoom under the alert, at about half its peak.
 const ZOOM_PEAK = 0.11
-const ZOOM_EVERY_MS = 4060
-const ZOOM_PRESSES = 8
 // How long a NOTICE shows: to its peak, then its effect to one tick before its end
 // (`run-board-sound-score.ts` → `AFTER_PEAK_MS`).
 const NOTICE_MS = (PEAK_TICKS + NOTICE_END - 1) * TICK_MS
@@ -118,20 +115,30 @@ function over_cues(): Array<Cue> {
 	]
 }
 
-// The NOTICE's bed and close: the zoom held, let go and held again at the clip's own pace from the
-// alert's end on, each press that ends before the close; then the close, ending as the NOTICE ends
-// (it starts just before the trace ends), into the silence after the last press.
-function zoom_cues(): Array<Cue> {
-	const alert_ms = ms_of(ALERT)
-	const zoom = sound_of(ZOOM, ZOOM_PEAK)
-	const close_ms = NOTICE_MS - ms_of(DROP)
-	const presses = Array.from({ length: ZOOM_PRESSES }, (_, press) => ({
-		at_ms: alert_ms + press * ZOOM_EVERY_MS,
-		sound: zoom,
-	}))
-	const before_close = presses.filter(({ at_ms }) => at_ms + ms_of(ZOOM) <= close_ms)
+// A press on each trace bar over the NOTICE's text, as the bar lights (`run-board-theme-host-flash.ts`
+// → `trace_on`): the bars light from one tick before the peak, a bar every TRACE_EVERY ticks.
+function bar_presses(close_ms: number): Array<Cue> {
+	const first_ms = (PEAK_TICKS - 1) * TICK_MS
+	const bars = Math.ceil(TRACE_END / TRACE_EVERY)
+	const starts = Array.from({ length: bars }, (_, bar) => first_ms + bar * TRACE_EVERY * TICK_MS)
+	// Each held as long as the last bar's can be before the close, so every press ends on its bar.
+	const held = held_for(ZOOM, close_ms - (starts.at(-1) ?? 0), ZOOM_RELEASE_MS)
 
-	return [...before_close, { at_ms: close_ms, sound: sound_of(DROP, NOTICE_CLOSE_PEAK) }]
+	return starts.map((at_ms) => ({ at_ms, sound: sound_of(held, ZOOM_PEAK) }))
+}
+
+// The NOTICE's bed and close: the zoom held through as the alert ends, while ALERT flashes; then
+// pressed as each trace bar lights, let go with its own release before the bar goes out; then the
+// close, ending as the NOTICE ends (it starts just before the trace ends), after the last press.
+function zoom_cues(): Array<Cue> {
+	const close_ms = NOTICE_MS - ms_of(DROP)
+	const first = { at_ms: ms_of(ALERT), sound: sound_of(ZOOM, ZOOM_PEAK) }
+
+	return [
+		first,
+		...bar_presses(close_ms),
+		{ at_ms: close_ms, sound: sound_of(DROP, NOTICE_CLOSE_PEAK) },
+	]
 }
 
 const CODEC: Palette = {

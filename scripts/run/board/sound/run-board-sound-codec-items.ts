@@ -2106,6 +2106,9 @@ const ZOOM: Measured = {
 	},
 }
 
-const run_board_sound_codec_items = { ALERT, DROP, PICKUP, ZOOM }
+// The zoom let go: its hiss alone falling from its hold to nothing, its last knots from 2770 on.
+const ZOOM_RELEASE_MS = 200
+
+const run_board_sound_codec_items = { ALERT, DROP, PICKUP, ZOOM, ZOOM_RELEASE_MS }
 
 export { run_board_sound_codec_items }

@@ -35,7 +35,47 @@ function sound_of(measured: Measured, peak: number): Sound {
 	}
 }
 
-const run_board_sound_codec_measured = { sound_of }
+// Where `measured` ends: its noise's last knot or its last line's, whichever is later.
+function end_of(measured: Measured): number {
+	const line_ends = measured.lines.map((line) => line.at + (line.level.at(-1)?.[0] ?? 0))
+
+	return Math.max(measured.noise.knots.at(-1)?.[0] ?? 0, ...line_ends)
+}
+
+// `line` up to its own last silence at or before `to` (ms into the sound), so it ends on a level of 0
+// rather than mid-wave; none where it has no silence there after its start.
+function line_to(line: Line, to: number): Line | undefined {
+	const silences = line.level.filter(([at, level]) => level === 0 && at > 0 && line.at + at <= to)
+	const last = silences.at(-1)?.[0]
+
+	if (last === undefined) return undefined
+
+	return {
+		at: line.at,
+		pitch: line.pitch.filter(([at]) => at <= last),
+		level: line.level.filter(([at]) => at <= last),
+	}
+}
+
+// `measured` held `ms` long in place of its whole hold, for a sound whose release is its noise alone:
+// its lines to their last silence before the release, its noise to the release, then the noise's own
+// last `release_ms` — the hold let go sooner, never cut mid-wave or stretched.
+function held_for(measured: Measured, ms: number, release_ms: number): Measured {
+	const end = end_of(measured)
+	const release_at = ms - release_ms
+	const { knots } = measured.noise
+	const held = knots.filter(([at]) => at < release_at)
+	const release = knots.filter(([at]) => at >= end - release_ms)
+	const sooner = release.map(([at, level]): Knot => [at - end + ms, level])
+	const lines = measured.lines.map((line) => line_to(line, release_at))
+
+	return {
+		lines: lines.filter((line) => line !== undefined),
+		noise: { ...measured.noise, knots: [...held, ...sooner] },
+	}
+}
+
+const run_board_sound_codec_measured = { held_for, sound_of }
 
 export { run_board_sound_codec_measured }
 export type { Line, Measured }

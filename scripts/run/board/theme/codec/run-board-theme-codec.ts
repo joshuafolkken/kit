@@ -81,7 +81,7 @@ function is_playing(state: ThemeState): boolean {
 function alert_overflow(codec: Codec, paint: Paint, now: Phase | undefined): void {
 	if (now?.label !== 'ALERT') return
 	alert_pulse(codec, paint)
-	alert_header(codec, paint.grid, paint.tick)
+	alert_header(codec, paint.grid, paint.s.notice.age)
 }
 
 // The whole screen flashes as a notice starts and peaks; "!" and "?" blink beside their rows.

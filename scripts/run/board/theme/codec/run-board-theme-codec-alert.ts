@@ -233,8 +233,9 @@ function alert_pop(codec: Codec, paint: Paint, at: PlateAt): void {
 }
 
 // The countdown on a plate in the middle of the area, its gauge under it, JAMMING blinking.
+// The plate's flashes step on the NOTICE's own ticks, so each starts lit as the alert sounds.
 function alert_plate(codec: Codec, paint: Paint, now: Phase): void {
-	const { grid, tick } = paint
+	const { grid, s } = paint
 	const counter = counter_of(now)
 	const width = big_width(counter)
 	const at = plate_at(codec, width)
@@ -242,7 +243,7 @@ function alert_plate(codec: Codec, paint: Paint, now: Phase): void {
 	alert_pop(codec, paint, at)
 	const cells = Math.max(0, Math.round(now.left * (width + PLATE.digits)))
 
-	plate_back(grid, at, now, tick)
+	plate_back(grid, at, now, s.notice.age)
 	big_number(grid, { y: at.top + PLATE.top + 1, x: at.x }, counter, {
 		style: `${fg(now.color)}${BOLD}${PLATE_BG}`,
 	})
@@ -252,7 +253,7 @@ function alert_plate(codec: Codec, paint: Paint, now: Phase): void {
 		gauge(cells, width + PLATE.digits),
 		`${fg(now.color)}${PLATE_BG}`,
 	)
-	plate_jamming(grid, at, now, tick)
+	plate_jamming(grid, at, now, s.notice.age)
 }
 
 // ALERT and EVASION take the area: the radar jammed across it, the countdown on a plate in the middle.
@@ -266,7 +267,8 @@ function alert_screen(codec: Codec, paint: Paint, now: Phase): void {
 const ARROWS = { pace: 2, most: 4 }
 
 // The area is full of the jammed radar and the countdown, so ALERT overflows into the header: a
-// three-row banner on the left, marks on the right, and a warning along the gauge row.
+// three-row banner on the left, marks on the right, and a warning along the gauge row; `tick` is the
+// NOTICE's own (its age), so the flash keeps step with the alert's sounds.
 function alert_header(codec: Codec, grid: Grid, tick: number): void {
 	const { head_left, head_right, head_top } = codec.layout
 	const is_on = tick % FLASH.every < FLASH.lit
@@ -285,7 +287,7 @@ function alert_header(codec: Codec, grid: Grid, tick: number): void {
 const PULSE = { every: 16, lit: 3 }
 
 function alert_pulse(codec: Codec, paint: Paint): void {
-	if (paint.tick % PULSE.every >= PULSE.lit) return
+	if (paint.s.notice.age % PULSE.every >= PULSE.lit) return
 	restyle(
 		paint.grid,
 		([, style], _, y) => y > codec.layout.area_end && !style.startsWith('\u{1B}['),
