@@ -17,6 +17,8 @@ const TYPING_PEAK = 0.14
 const TYPED_PEAK = 0.16
 // The tick's silent lead-in on the clip, cut so each letter starts on its onset.
 const TICK_ONSET_MS = 30
+// A tick every second letter: one each letter ran into a continuous noise (the user, 2026-12-08).
+const TICK_EVERY = 2
 
 // The tick a letter: the clip's tick from its onset.
 function tick(): Samples {
@@ -31,7 +33,7 @@ function closing(): Samples {
 }
 
 function typing_wav(letter_ms: number, directory?: string): string | undefined {
-	const voice = { name: 'codec-typing', peak: TYPING_PEAK, part: tick }
+	const voice = { name: 'codec-typing', peak: TYPING_PEAK, part: tick, every: TICK_EVERY }
 
 	return run_board_sound_shape.typing_wav(voice, letter_ms, directory)
 }
