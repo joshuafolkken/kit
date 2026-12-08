@@ -112,7 +112,7 @@ pnpm josh pretool:guard   # run by the PreToolUse hook, the pending tool call as
 
 <!-- /usage -->
 
-It also runs the duplicate-read and large-read guards. A refusal leaves through `hookSpecificOutput.permissionDecision`; a call no guard claims writes nothing.
+It also runs the duplicate-read guard and the large-read rewrite. A refusal leaves through `hookSpecificOutput.permissionDecision`; a call no guard claims writes nothing.
 
 Only a launcher-assigned `worker` may edit source. Other roles retain explicit record writes and
 recognized reads/operations; unverified shell or patch inputs are refused on every attempt.
@@ -203,11 +203,10 @@ Refuses a second whole-file read of a path whose content has not changed since t
 
 #### The large-read guard
 
-Refuses a whole-file read (no `offset` or `limit`) of a file over 32 KB: its result stays in context and is re-billed on every later call. Grep for the part needed and read it with `offset` / `limit`.
+Rewrites a whole-file read (no `offset` or `limit`) of a file over 32 KB rather than refusing it: the call is given the `limit` of lines that fit in 32 KB, and a note names the `offset` the rest starts at. A whole read's result stays in context and is re-billed on every later call. Grep for the part needed and read it with `offset` / `limit`.
 
-- The repeat goes through: a whole read of a file whose latest read in the transcript was refused — by this guard or the duplicate-read guard — is allowed, so a run that needs the whole file issues the call again. A read of another file in between does not change that.
-- A failed stat (missing file, glob) allows the call.
-- **In a dispatched lane child it is a `notice`, not a refusal**, sharing the duplicate-read row of the lane-child enumeration.
+- A failed stat (missing file, glob) leaves the call as typed.
+- A rewrite ends no turn, so it runs in a lane child too.
 - Set `JOSH_LARGE_READ_GUARD` to `off` / `0` / `false` / `no` to disable.
 
 #### The rule guard

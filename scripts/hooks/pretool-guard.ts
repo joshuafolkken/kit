@@ -1,6 +1,5 @@
 import { duplicate_read_outcome } from '#scripts/delegation/duplicate-read-guard'
 import { investigation_outcome } from '#scripts/delegation/investigation-guard'
-import { large_read_outcome } from '#scripts/delegation/large-read-guard'
 import { issue_watch_hook } from '#scripts/issue/issue-watch-hook'
 import { hook_decision, type GuardOutcome, type TranscriptGuard } from '#scripts/josh/hook-decision'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
@@ -130,8 +129,8 @@ function clocked(
 const READ_ONLY_TOOLS: ReadonlySet<string> = new Set(['Read', 'Glob', 'Grep'])
 
 // The synchronous guards, in refusal order, and whether each acts on a read-only tool: batching
-// and investigation count one, duplicate-read refuses a re-read, large-read a whole large file. The
-// edit guards are skipped there by tool name (joshuafolkken/kit#6041) — safe because neither records
+// and investigation count one, duplicate-read refuses a re-read; a whole large read is given its `limit`
+// by `rule_rewrite.after_verdict` once these have judged it as typed (joshuafolkken/kit#9535). The edit guards are skipped there by tool name (joshuafolkken/kit#6041) — safe because neither records
 // a stamp, and neither fires on a read. The rule rows stay on every call: their
 // `consultation-investigation` row is triggered by `Glob` / `Grep`.
 const SYNC_GUARDS: ReadonlyArray<{
@@ -142,7 +141,6 @@ const SYNC_GUARDS: ReadonlyArray<{
 	{ outcome: clocked(batch_outcome), reads: true },
 	{ outcome: clocked(investigation_outcome), reads: true },
 	{ outcome: clocked(duplicate_read_outcome), reads: true },
-	{ outcome: clocked(large_read_outcome), reads: true },
 	{ outcome: lane_plan_outcome, reads: false },
 ]
 
@@ -311,7 +309,8 @@ async function record_refusal(
 
 // **The guards judge the call that will run.** A rewritten call reaches every guard already made
 // right, so the rewriting row stays quiet on it while any other guard's refusal still wins over the
-// rewrite. The Codex adapter cannot rewrite a call, so it goes on judging the call as typed.
+// rewrite. The large-read `limit` is added after the verdict, so the duplicate-read guard judges the
+// whole read as typed. The Codex adapter cannot rewrite a call, so it goes on judging the call as typed.
 // A consultation session's shell is stamped here for the `PostToolUse` revert (`bash-revert.ts`).
 async function respond(
 	raw_payload: string,
@@ -323,7 +322,7 @@ async function respond(
 	bash_revert.stamp(judged, context.cwd)
 	const outcome = await pretool_outcome_async(judged, context)
 
-	emit(judged, outcome, { rewrite, context })
+	emit(judged, outcome, { rewrite: rule_rewrite.after_verdict(judged, rewrite, context), context })
 	await record_refusal(judged, outcome, { context })
 }
 

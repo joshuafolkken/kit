@@ -1,4 +1,5 @@
 import { delegation_policy } from '#scripts/delegation/delegation-policy'
+import type { HookContext } from '#scripts/hooks/hook-context'
 import { hook_decision, type GuardRun } from '#scripts/josh/hook-decision'
 import { json_value } from '#scripts/lib/json-value'
 import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
@@ -10,8 +11,8 @@ import {
 import { agent_model } from './agent-model'
 import { implementation_cut } from './implementation-cut'
 
-// An `investigator` dispatched without `run_in_background: false` is refused until it names it
-// (joshuafolkken/kit#4721).
+// An `investigator` dispatched without `run_in_background: false` is given it (joshuafolkken/kit#4721,
+// joshuafolkken/kit#9535).
 //
 // **The background launch is the cost, not the dispatch.** The subagent tool launches in the
 // background by default, so a main line with nothing else to do ends its turn on "waiting for the
@@ -19,7 +20,9 @@ import { implementation_cut } from './implementation-cut'
 // result in the same turn; the edit-target reads that keep the main line busy go in the same message,
 // where they run beside it.
 //
-// **It fires on every occurrence**: the remedy is one field on the same call.
+// **A rewrite, not a refusal**: the remedy is one field on the same call, so the hook adds it and
+// says so. The reason, and the stand-down below, apply only where the rewrite cannot reach the call
+// (the Codex adapter judges the call as typed).
 //
 // **VS Code has no background field at the first dispatch** (joshuafolkken/kit#6240). Its launcher
 // identifies itself through CLAUDE_CODE_ENTRYPOINT before any transcript exists. Other entrypoints
@@ -81,6 +84,14 @@ function is_background_investigator(call: GuardedCall): boolean {
 function keeps_foreground(call: GuardedCall): boolean {
 	return is_investigator(call) && is_foreground(call)
 }
+
+function is_vscode(context: HookContext): boolean {
+	return context.env['CLAUDE_CODE_ENTRYPOINT'] === 'claude-vscode'
+}
+
+const INVESTIGATOR_FOREGROUND_NOTE =
+	'ℹ investigator foreground: this `investigator` dispatch was given `run_in_background: false`, so its result returns in this turn. ' +
+	'Put the reads of files this run will edit in the same message (`.claude/skills/workflow-commands/delegation.md`).'
 
 function is_untyped_field(name: string, input: unknown): boolean {
 	if (!agent_model.SUBAGENT_TOOLS.has(name) || !json_value.is_record(input)) return false
@@ -188,7 +199,7 @@ function remember_no_field(run: GuardRun): boolean {
 
 function is_known_no_field(run: GuardRun): boolean {
 	return (
-		run.context.env['CLAUDE_CODE_ENTRYPOINT'] === 'claude-vscode' ||
+		is_vscode(run.context) ||
 		NO_FIELD_STAMP.last_ms(NO_FIELD_STAMP.path(run.transcript)) !== hook_decision.NEVER_MS
 	)
 }
@@ -208,6 +219,26 @@ function lacks_background_field(tail: string, call: GuardedCall, run: GuardRun):
 	return has_tell && remember_no_field(run)
 }
 
+// **No field is added where the tool may not declare it**: `lacks_background_field`'s tells, read
+// without the session stamp, as the rewrite has no transcript path to key it on.
+function may_add_field(call: GuardedCall, tail: () => string, context: HookContext): boolean {
+	if (is_vscode(context) || is_untyped_field(call.name, call.input)) return false
+
+	return !tail_shows_no_field(tail(), call, Date.now())
+}
+
+function foreground_input(
+	call: GuardedCall,
+	tail: () => string,
+	context: HookContext,
+): Record<string, unknown> | undefined {
+	if (!is_background_investigator(call) || !json_value.is_record(call.input)) return undefined
+
+	return may_add_field(call, tail, context)
+		? { ...call.input, [BACKGROUND_FIELD]: false }
+		: undefined
+}
+
 const ROW = {
 	id: 'investigator-foreground',
 	is_trigger: is_background_investigator,
@@ -216,20 +247,24 @@ const ROW = {
 	decide: (): boolean => true,
 	keeps: keeps_foreground,
 	reaches: is_investigator,
+	rewrite: foreground_input,
+	rewrite_note: INVESTIGATOR_FOREGROUND_NOTE,
 	about: {
 		title: 'Investigator dispatched in the foreground',
 		topic:
 			'`.claude/skills/workflow-commands/delegation.md` → "The pre-implementation reading — what goes to a unit, and from which file"',
 		fires:
-			'an `Agent` / `Task` call of the `investigator` type without `run_in_background: false`. Every occurrence',
+			'an `Agent` / `Task` call of the `investigator` type without `run_in_background: false` — rewritten to it. Every occurrence',
 		quiet:
 			'another agent type, `run_in_background: false` set, VS Code identified by `CLAUDE_CODE_ENTRYPOINT=claude-vscode`, or a session whose subagent tool declares no `run_in_background` (the field written as a string, the tail holding the same description and prompt, a refused dispatch that wrote it `false`, or a reissue still without the field just after this row refused a lone dispatch) — remembered for the session',
 	},
 }
 
 const investigator_foreground = {
+	INVESTIGATOR_FOREGROUND_NOTE,
 	INVESTIGATOR_FOREGROUND_REASON,
 	ROW,
+	foreground_input,
 	is_background_investigator,
 	lacks_background_field,
 }

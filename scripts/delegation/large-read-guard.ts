@@ -1,36 +1,40 @@
 import { statSync } from 'node:fs'
+import path from 'node:path'
 import type { HookContext } from '#scripts/hooks/hook-context'
-import { hook_decision, type GuardRun } from '#scripts/josh/hook-decision'
-import { lane_guard_policy, type LaneGuardMode } from '#scripts/lane/lane-guard-policy'
+import { hook_decision } from '#scripts/josh/hook-decision'
 import { json_value } from '#scripts/lib/json-value'
 import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
-import { time_spans, type Span } from '#scripts/time-runtime/time-spans'
-import { duplicate_reads } from './duplicate-read-guard'
 import { investigation_reads } from './investigation-reads'
+import { read_window, type ReadWindow } from './read-window'
 
-// Refuse a whole-file `Read` of a large file (joshuafolkken/kit#7047). The result stays in context and
-// is cache-read on every later call, so one large read is paid again on each turn after it; a `Grep`
-// for the part needed and an `offset` / `limit` read of it carry a fraction of that.
-//
-// **A repeat of the refused call goes through.** It is keyed on the file, not on the last firing: a
-// whole read passes when the latest `Read` of the same file in the transcript was refused — by this
-// guard or by the duplicate-read guard, so one repeat clears both — whatever was read in between.
-//
-// **It speaks as the duplicate-read guard does** — the same lane enumeration row, for the same reason:
-// a refusal ends a headless lane child's turn, so there it is a notice and the read proceeds.
+// A whole-file `Read` of a large file is given a `limit` (joshuafolkken/kit#7047,
+// joshuafolkken/kit#9535). The result stays in context and is cache-read on every later call, so one
+// large read is paid again on each turn after it; a `Grep` for the part needed and an `offset` /
+// `limit` read of it carry a fraction of that. A refusal only made the run reissue the call, so the
+// hook narrows it instead and says how to read on. A rewrite ends no turn, so a lane child gets it too.
 const SWITCH_ENV_KEY = 'JOSH_LARGE_READ_GUARD'
-const LANE_GUARD_ID = 'duplicate-read'
-const STAMP_PREFIX = 'josh-large-read-guard-'
-const NOTICE_STAMP_PREFIX = 'josh-large-read-notice-'
 const READ_TOOL = 'Read'
 const BYTES_PER_KB = 1024
 const LARGE_READ_KB = 32
 const LARGE_READ_BYTES = LARGE_READ_KB * BYTES_PER_KB
 const LIMIT_TEXT = `${String(LARGE_READ_KB)} KB`
+// Files `Read` returns as an image, pages or cells rather than numbered lines, so a line `limit` and
+// an `offset` to read on name nothing in them.
+const NON_LINE_EXTENSIONS: ReadonlySet<string> = new Set([
+	'.bmp',
+	'.gif',
+	'.ipynb',
+	'.jpeg',
+	'.jpg',
+	'.pdf',
+	'.png',
+	'.webp',
+])
 
-const REASON = `⛔ large read: this file is over ${LIMIT_TEXT}, and a whole-file read stays in context and is re-billed on every later call. Grep for the part you need and Read it with offset/limit. Repeat the same call to read the whole file anyway; set \`JOSH_LARGE_READ_GUARD=off\` to disable this guard.`
-
-const NOTICE = `⚠ large read: this file is over ${LIMIT_TEXT} — next time Grep for the part you need and Read it with offset/limit. Set \`JOSH_LARGE_READ_GUARD=off\` to silence this.`
+interface LargeReadRewrite {
+	input: Record<string, unknown>
+	note: string
+}
 
 // A `Read` with no `offset` and no `limit`, the only call that returns the whole file.
 function is_whole_read(
@@ -50,101 +54,53 @@ function file_bytes(target: string): number {
 	}
 }
 
-// The absolute path of a whole-file `Read`, or `undefined` for any other call.
+function is_line_file(file_path: unknown): file_path is string {
+	if (typeof file_path !== 'string' || file_path === '') return false
+
+	return !NON_LINE_EXTENSIONS.has(path.extname(file_path).toLowerCase())
+}
+
+// The absolute path of a whole-file `Read` of a line file, or `undefined` for any other call.
 function whole_read_target(call: GuardedCall, root: string): string | undefined {
 	if (!is_whole_read(call)) return undefined
 
 	const { file_path } = call.input
 
-	if (typeof file_path !== 'string' || file_path === '') return undefined
+	if (!is_line_file(file_path)) return undefined
 
 	return investigation_reads.resolved(file_path, root)
 }
 
-function is_large_read(call: GuardedCall, root: string): boolean {
-	const target = whole_read_target(call, root)
-
-	return target !== undefined && file_bytes(target) > LARGE_READ_BYTES
+function is_enabled(context: HookContext): boolean {
+	return hook_decision.is_switch_enabled(SWITCH_ENV_KEY, context.env)
 }
 
-function large_read_mode(context: HookContext): LaneGuardMode {
-	return lane_guard_policy.mode_here(LANE_GUARD_ID, context.cwd, context.env)
+// The whole read's target when the file is over the budget, or `undefined`.
+function large_target(call: GuardedCall, context: HookContext): string | undefined {
+	const target = whole_read_target(call, context.cwd)
+
+	return target !== undefined && file_bytes(target) > LARGE_READ_BYTES ? target : undefined
 }
 
-function is_candidate(call: GuardedCall, context: HookContext): boolean {
-	return is_large_read(call, context.cwd) && large_read_mode(context) !== 'off'
+function note_of(window: ReadWindow): string {
+	return `ℹ large read: this file is over ${LIMIT_TEXT}, so the Read was given a \`limit\` — ${read_window.rest_text(window)}. Grep for the part you need and Read it with offset/limit. Set \`JOSH_LARGE_READ_GUARD=off\` to disable this rewrite.`
 }
 
-// When the run's last successful `Read` landed, or `NEVER_MS` where the tail holds none.
-function last_read_ms(spans: ReadonlyArray<Span>): number {
-	const times = spans
-		.filter((span) => duplicate_reads.is_successful_read(span))
-		.map((span) => span.ended_ms)
+// The rewriter `rule-rewrite.ts` folds after the delivered rows.
+function large_read_rewrite(
+	call: GuardedCall,
+	_tail: () => string,
+	context: HookContext,
+): LargeReadRewrite | undefined {
+	const target = is_enabled(context) ? large_target(call, context) : undefined
+	const window = target === undefined ? undefined : read_window.window_of(target, LARGE_READ_BYTES)
 
-	return times.length === 0 ? hook_decision.NEVER_MS : Math.max(...times)
+	if (window === undefined || !json_value.is_record(call.input)) return undefined
+
+	return { input: read_window.limited_input(call.input, window), note: note_of(window) }
 }
 
-// **The notice re-arms once a `Read` lands after it**, or once it leaves the window — the notice does
-// not stop the read, so one notice per landed read is all it needs to say.
-function is_rearmed(tail: string, fired_at_ms: number): boolean {
-	const { spans, started_ms } = time_spans.parse_timeline(tail)
+const large_reads = { LARGE_READ_BYTES, note_of }
 
-	if (fired_at_ms === hook_decision.NEVER_MS || fired_at_ms < started_ms) return true
-
-	return last_read_ms(spans) > fired_at_ms
-}
-
-function is_read_of(span: Span, target: string, root: string): boolean {
-	const is_read = span.label === READ_TOOL
-
-	return is_read && span.targets.some((one) => investigation_reads.resolved(one, root) === target)
-}
-
-// **The repeat of a refused read**: the latest `Read` of this file in the window failed — refused by a
-// guard, or rejected by the tool — so the run has not got the text and is asking again.
-function is_repeat_of_refusal(tail: string, target: string, root: string): boolean {
-	const reads = time_spans
-		.parse_timeline(tail)
-		.spans.filter((span) => is_read_of(span, target, root))
-	const latest = reads.at(-1)
-
-	return latest?.outcome === time_spans.FAILED_OUTCOME
-}
-
-function refuses(tail: string, call: GuardedCall, _fired_at_ms: number, run: GuardRun): boolean {
-	const { cwd } = run.context
-	const target = whole_read_target(call, cwd)
-
-	if (target === undefined || large_read_mode(run.context) !== 'refuse') return false
-
-	return !is_repeat_of_refusal(tail, target, cwd)
-}
-
-function notifies(tail: string, _call: GuardedCall, fired_at_ms: number, run: GuardRun): boolean {
-	return large_read_mode(run.context) === 'notice' && is_rearmed(tail, fired_at_ms)
-}
-
-const GUARD = hook_decision.create_transcript_guard({
-	prefix: STAMP_PREFIX,
-	switch_key: SWITCH_ENV_KEY,
-	is_candidate,
-	should_block: refuses,
-	reason: REASON,
-	notify: { prefix: NOTICE_STAMP_PREFIX, should_notify: notifies, text: () => NOTICE },
-})
-
-const large_read_outcome = GUARD.outcome
-const large_read_refusal = GUARD.refusal
-const { refusal_path } = GUARD
-const notice_refusal_path = hook_decision.create_refusal_stamp(NOTICE_STAMP_PREFIX).path
-
-const large_reads = { REASON, NOTICE, LARGE_READ_BYTES }
-
-export {
-	large_read_outcome,
-	large_read_refusal,
-	large_reads,
-	notice_refusal_path,
-	refusal_path,
-	SWITCH_ENV_KEY,
-}
+export type { LargeReadRewrite }
+export { large_read_rewrite, large_reads, SWITCH_ENV_KEY }
