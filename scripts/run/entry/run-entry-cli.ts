@@ -1,10 +1,10 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { issue_watch } from '#scripts/issue/issue-watch'
 import { session_cite } from '#scripts/issue/session-cite'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { lane_plan_check } from '#scripts/lane/lane-plan-check'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_cut_report } from '#scripts/run/cut/run-cut-report'
 import { run_halfrun_resume } from '#scripts/run/entry/run-halfrun-resume'
 import { run_prrun_resume } from '#scripts/run/entry/run-prrun-resume'
@@ -46,7 +46,6 @@ import { run_entry_trust, type TrustStop } from './run-entry-trust'
 // child, where the parent owns the budget question — the same lane-aware skip `run:prep` makes for
 // `latest`.
 
-const ARGV_OFFSET = 2
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 const USAGE = 'Usage: josh run:entry <issue-number> [--to kickoff|halfrun|prrun|fullrun] [--adopt]'
@@ -464,6 +463,6 @@ const run_entry_cli = {
 	run,
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(cli_entry.command_arguments())
 
 export { run_entry_cli }

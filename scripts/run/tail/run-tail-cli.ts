@@ -1,11 +1,11 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { git_worktree } from '#scripts/git/git-worktree'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { session_cite } from '#scripts/issue/session-cite'
 import { josh_environment_file } from '#scripts/josh/josh-environment-file'
 import { josh_command } from '#scripts/josh/josh-run'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { report_labels } from '#scripts/report/report-labels'
 import { run_tail, type TailSection } from './run-tail'
 
@@ -26,7 +26,6 @@ import { run_tail, type TailSection } from './run-tail'
 // merged with its own pull request. A single run outside a lane keeps the
 // step for a line written on the default branch outside any issue's run.
 
-const ARGV_OFFSET = 2
 const FAILURE_EXIT_CODE = 1
 const USAGE = 'Usage: josh run:tail [<issue-number> ...]'
 const should_forward_stderr = true
@@ -115,6 +114,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const run_tail_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(cli_entry.command_arguments())
 
 export { run_tail_cli }

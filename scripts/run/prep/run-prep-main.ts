@@ -1,12 +1,10 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_prep_cli } from './run-prep-cli'
 
 // The `josh run:prep` entry, kept apart from `run-prep-cli.ts` because other modules import that
 // one: a bundle is one file, so a main guard there would fire for every command that carries it
 // (joshuafolkken/kit#4186).
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-	const ARGV_OFFSET = 2
-
-	process.exitCode = await run_prep_cli.run(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) {
+	process.exitCode = await run_prep_cli.run(cli_entry.command_arguments())
 }

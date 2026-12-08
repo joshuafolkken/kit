@@ -1,11 +1,11 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { project_checks } from '#scripts/gate/project-checks'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { lane_chain_stop_cause } from '#scripts/lane/lane-chain-stop-cause'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import type { ChainRecord } from '#scripts/lane/lane-ledger-schema-ship'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { run_ship_args } from '#scripts/run/ship/run-ship-args'
 import { run_chain, type ChainRun, type ChainStage, type ChainStop } from './run-chain'
@@ -22,7 +22,6 @@ import { run_review_pinned_accepted } from './run-review-pinned-accepted'
 // its worker records the reason as `run:review` does before any stage, so the recheck and the ship
 // read it (joshuafolkken/kit#8862).
 
-const ARGV_OFFSET = 2
 const FAILURE_EXIT_CODE = 1
 const USAGE =
 	'Usage: josh run:chain <N> [--from <stage>] [--unpinned-ok "<reason>"] [--accept-metrics "<reason>"] | <N> --join [--fixing] [--from <stage>] [--ship "<title> #<N>"] [--unpinned-ok "<reason>"]'
@@ -250,8 +249,8 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 	return code
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-	process.exitCode = await run(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) {
+	process.exitCode = await run(cli_entry.command_arguments())
 }
 
 const run_chain_cli = { USAGE, run }

@@ -1,7 +1,6 @@
 #!/usr/bin/env tsx
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import {
 	agent_provider,
 	type AgentEnvironment,
@@ -11,6 +10,7 @@ import { git_command } from '#scripts/git/git-command'
 import type { AdoptBranch } from '#scripts/issue/issue-body-adopt-branch'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_carry } from '#scripts/run/carry/run-carry'
 import {
 	detached_launch,
@@ -40,7 +40,6 @@ import { run_handoff_wip, type WipEnvironment } from './run-handoff-wip'
 // `prrun` are started in the background and handed back as a log and `run:progress --once`. `backlogrun` is
 // `josh backlogrun` itself, which already starts its parent on the scheduler profile.
 
-const ARGV_OFFSET = 2
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 // The line `kickoff new …` — `kickoff #N` plans an existing Issue instead.
@@ -402,8 +401,8 @@ async function run(argv: ReadonlyArray<string>, ports: HandoffPorts = LIVE_PORTS
 
 const run_handoff_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-	process.exitCode = await run(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) {
+	process.exitCode = await run(cli_entry.command_arguments())
 }
 
 export type { HandoffPorts }

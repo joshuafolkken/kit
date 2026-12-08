@@ -1,11 +1,11 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { agent_provider } from '#scripts/agent/agent-provider'
 import { doctor_consumer } from '#scripts/doctor/doctor-consumer'
 import { hook_decision } from '#scripts/josh/hook-decision'
 import { find_package_directory } from '#scripts/josh/josh-logic'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { lane_reap } from '#scripts/lane/lane-reap'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_carry, type CarryRead } from '#scripts/run/carry/run-carry'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
@@ -28,7 +28,6 @@ import { run_step_section_once } from './run-step-section-once'
 // exists to close.
 
 const FAILURE_EXIT_CODE = 1
-const ARGV_OFFSET = 2
 const SHIP_REPEAT =
 	'ship preconditions: unchanged — printed earlier this session; after a compaction: pnpm josh run:prep '
 const USAGE =
@@ -244,6 +243,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const run_step_cli = { run, ship_text }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(cli_entry.command_arguments())
 
 export { run_step_cli }

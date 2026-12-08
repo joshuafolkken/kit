@@ -1,10 +1,10 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { PORCELAIN_FLAG, UNTRACKED_FILES_FLAG } from '#scripts/git/constants'
 import { git_command } from '#scripts/git/git-command'
 import { git_spawn } from '#scripts/git/git-spawn'
 import { git_stash } from '#scripts/git/stash/git-stash'
 import { session_cite } from '#scripts/issue/session-cite'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_halfrun_resume } from '#scripts/run/entry/run-halfrun-resume'
 import { run_hold, type HoldRead } from '#scripts/run/hold/run-hold'
 import { tree_status, type TreeParts } from './tree-status'
@@ -17,7 +17,6 @@ import { tree_status, type TreeParts } from './tree-status'
 
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
-const ARGV_OFFSET = 2
 const USAGE = 'Usage: josh tree:status'
 const LINE_SEPARATOR = '\n'
 const BRANCH_FLAG = '--branch'
@@ -132,6 +131,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const tree_status_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(cli_entry.command_arguments())
 
 export { tree_status_cli }

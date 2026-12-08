@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { review_attest, type ReviewSlot } from '#scripts/review/review-attest'
 import { review_brief_cli } from '#scripts/review/review-brief-cli'
 import { review_stamps } from '#scripts/review/review-stamps'
@@ -49,7 +49,6 @@ import { run_review_steps } from './run-review-steps'
 // its tree. **A lane child's open commits first and `--push` pushes at the green gate**
 // (`run-review-early-push.ts`).
 
-const ARGV_OFFSET = 2
 const JOIN_FLAG = '--join'
 const FIXING_FLAG = '--fixing'
 const PINNED_FLAG = '--pinned'
@@ -404,6 +403,6 @@ const run_review_cli = {
 	run,
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(cli_entry.command_arguments())
 
 export { run_review_cli }

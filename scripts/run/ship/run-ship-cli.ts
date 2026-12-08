@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { review_stop_log } from '#scripts/review/review-stop-log'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
@@ -53,7 +53,6 @@ import { run_ship_supervised } from './run-ship-supervised'
 //
 // The command line it takes is read in `run-ship-args.ts`.
 
-const ARGV_OFFSET = 2
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 const USAGE =
@@ -474,6 +473,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const run_ship_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(cli_entry.command_arguments())
 
 export { run_ship_cli }

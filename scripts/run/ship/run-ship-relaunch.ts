@@ -1,3 +1,4 @@
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { detached_launch, type LaunchArgv } from '#scripts/run/detached-launch'
 import { ts_entry_loader } from '#scripts/run/ts-entry-loader'
 import { run_ship_detach } from './run-ship-detach'
@@ -31,7 +32,7 @@ function holder_pid(repository: string, number: string): number | undefined {
 function successor_argv(): LaunchArgv {
 	return {
 		command: process.execPath,
-		args: [...ts_entry_loader.loader_argv(process.execArgv), ...process.argv.slice(1)],
+		args: [...ts_entry_loader.loader_argv(process.execArgv), ...cli_entry.invocation()],
 	}
 }
 

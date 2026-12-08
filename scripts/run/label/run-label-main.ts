@@ -1,11 +1,10 @@
-import { fileURLToPath } from 'node:url'
 import { git_followup_label } from '#scripts/followup/git-followup-label'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { IN_PROGRESS_LABEL } from '#scripts/issue/issue-labels'
 import { session_cite } from '#scripts/issue/session-cite'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_hold } from '#scripts/run/hold/run-hold'
 
-const ARGV_OFFSET = 2
 const FAILURE = 1
 
 async function is_held(issue: string): Promise<boolean> {
@@ -68,11 +67,11 @@ function set_exit_code(code: number): void {
 }
 
 async function main(): Promise<void> {
-	set_exit_code(await run(process.argv.slice(ARGV_OFFSET)))
+	set_exit_code(await run(cli_entry.command_arguments()))
 }
 
 const run_label_main = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main()
+if (cli_entry.is_main(import.meta.url)) await main()
 
 export { run_label_main }

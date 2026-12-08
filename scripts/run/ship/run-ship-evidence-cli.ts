@@ -1,10 +1,10 @@
 #!/usr/bin/env tsx
 import { readFile, writeFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
 import { gate_tree } from '#scripts/gate/gate-tree'
 import { tree_verdict } from '#scripts/gate/tree-verdict'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { stamp_file } from '#scripts/josh/stamp-file'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { execa } from 'execa'
 import { run_ship_body_draft } from './run-ship-body-draft'
@@ -15,7 +15,6 @@ import { run_ship_evidence } from './run-ship-evidence'
 // code, so a command that failed is seen as one; its output is recorded either way, since a refusal
 // can be the evidence.
 
-const ARGV_OFFSET = 2
 const COMMAND_KEY_LENGTH = 12
 const FAILURE_EXIT_CODE = 1
 const SEPARATOR = '--'
@@ -131,8 +130,8 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 
 const run_ship_evidence_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-	process.exitCode = await run(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) {
+	process.exitCode = await run(cli_entry.command_arguments())
 }
 
 export { run_ship_evidence_cli }

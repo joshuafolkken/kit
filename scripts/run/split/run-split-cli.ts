@@ -1,7 +1,7 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { session_cite } from '#scripts/issue/session-cite'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { run_split, type SplitRequest, type SplitResult } from './run-split'
 import { run_split_prerequisite, type PrerequisiteRequest } from './run-split-prerequisite'
@@ -15,7 +15,6 @@ import { run_split_prerequisite, type PrerequisiteRequest } from './run-split-pr
 
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
-const ARGV_OFFSET = 2
 const USAGE = [
 	'Usage: josh run:split <issue> --children <N1,N2,...> [--ordered | --chain "<chain>"...] [--order-reason "<chain>: <kind> — <reason>"...] [--title <title>]',
 	'       josh run:split <issue> --prerequisite <P> [--title <title>]',
@@ -152,6 +151,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const run_split_cli = { USAGE, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(cli_entry.command_arguments())
 
 export { run_split_cli }
