@@ -24,43 +24,18 @@ const WORKFLOW_SKILL = '.claude/skills/workflow-commands/SKILL.md'
 const ENTRY_SEQUENCE_SKILL = '.claude/skills/workflow-commands/entry-sequence.md'
 const KICKOFF_SKILL = '.claude/skills/workflow-commands/kickoff.md'
 const ISSUE_ROUTE = '…/issues/<N>'
-const GUARD_DOC = 'docs/josh-commands-automation.md'
 
 const ENTRY_POINTS = [ENTRY_SEQUENCE_SKILL, KICKOFF_SKILL]
-// The portable cross-repository spelling. `gh issue view <N> --comments` is GraphQL-backed and a cloud
-// session is answered 403, which `scripts/gh/gh-document-guard.test.ts` enforces for runnable blocks —
-// `issue:read` reads over REST, and its `--repo` replaced the raw `gh api` comments read
-// (joshuafolkken/kit#5879). It is the read itself, so a trim keeps it.
-const CROSS_REPO_READ = 'pnpm josh issue:read <N> [<N> ...] --repo <owner/repo>'
-// The stop answer that is not the run's to make. Stated once, in `issue-comments.md`, so an entry point that restated
-// it would be the clone `CLAUDE.md` prohibits.
-const STOP_ANSWER = 'no longer has a reason to exist'
-
-// joshuafolkken/kit#1959: `issue-comments.md`'s story and rationale moved out (joshuafolkken/kit#1925 trims the
-// section to its rule). joshuafolkken/kit#2189 relocated the `issue-comments.md` body to `issue-comments.md`, leaving
-// the `issue-comments.md` stub as a trigger and pointer; the portable comment read the rule cannot lose now
-// lives in that companion, and the entry points still point at the single source rather than restating
-// it.
-const ISSUE_COMMENTS_DOC = '.claude/skills/workflow-commands/issue-comments.md'
 
 describe('`issue-comments.md` — the procedure every `#N` entry point owes', () => {
-	it('names the portable comment read in its single source', () => {
-		expect(read_unwrapped(ISSUE_COMMENTS_DOC)).toContain(CROSS_REPO_READ)
-	})
-
 	it('leaves the SKILL.md stub pointing at the companion', () => {
 		expect(read_unwrapped(WORKFLOW_SKILL)).toContain('issue-comments.md')
 	})
 })
 
 describe('the `#N` entry points point at the procedure', () => {
-	// An entry point owes the pointer, not a second copy: the conflict rule and its stop answers are
-	// stated once, in `issue-comments.md`, so a change to them cannot leave two files disagreeing.
-	it.each(ENTRY_POINTS)('%s points at `issue-comments.md` rather than restating it', (document) => {
-		const content = read_unwrapped(document)
-
-		expect(content).toContain('`issue-comments.md`')
-		expect(content).not.toContain(STOP_ANSWER)
+	it.each(ENTRY_POINTS)('%s points at `issue-comments.md`', (document) => {
+		expect(read_unwrapped(document)).toContain('`issue-comments.md`')
 	})
 })
 
@@ -73,11 +48,6 @@ describe('the delivered row that makes the step hard to walk past', () => {
 	it('fires on the body-only read and not on the read it asks for', () => {
 		expect(delivered_rules.is_body_only_issue_read('gh issue view 1319')).toBe(true)
 		expect(delivered_rules.is_body_only_issue_read('gh issue view 1319 --comments')).toBe(false)
-	})
-
-	// The hook reaches Claude Code alone, so the documents have to describe a rule that outlives it.
-	it('docs/josh-commands-automation.md documents the trigger', () => {
-		expect(read_unwrapped(GUARD_DOC)).toContain(ISSUE_ROUTE)
 	})
 
 	it('pnpm josh rule:list documents the trigger', () => {

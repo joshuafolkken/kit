@@ -5,7 +5,7 @@ import { refactor_lint } from './refactor-lint'
 
 const ROOT = '/repo'
 const FILE = '/repo/scripts/a.ts'
-const MAX_LINES = 'max-lines'
+const MAX_LINES = 'max-lines-per-function'
 const NO_ANY = '@typescript-eslint/no-explicit-any'
 const NO_MAGIC = '@typescript-eslint/no-magic-numbers'
 const NO_UNUSED = '@typescript-eslint/no-unused-vars'
@@ -43,7 +43,7 @@ function candidates_of(key: string, messages: ReadonlyArray<RawMessage>): Readon
 }
 
 describe('refactor_lint.categorize', () => {
-	it('buckets a max-lines finding under lines & complexity with its location', () => {
+	it('buckets a max-lines-per-function finding under lines & complexity with its location', () => {
 		expect(candidates_of(LINES_COMPLEXITY, [{ ruleId: MAX_LINES, line: 40 }])).toStrictEqual([
 			{ location: 'scripts/a.ts:40', rule: MAX_LINES },
 		])

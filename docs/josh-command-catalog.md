@@ -24,11 +24,13 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh lint` · `josh l` | `[--changed] [--shard=<n>]` | developer | processes | Check code with prettier and eslint (skips a tool a basic project lacks) |
 | `josh lint:related` · `josh lr` | `[files...]` | developer | processes | Apply eslint fixes and prettier to the resolved scope, then check remaining errors and in kit the source guard tests (whole tree on fallback) |
 | `josh lint:rule` · `josh lrr` | `<rule> [--config <path>] [--output <path>] [--paths <path>...]` | developer | files, processes | Run one eslint rule over the whole repository, or with --paths a subset, on a cache of its own and write the rule's violations to a file |
+| `josh measure:weekly` | `<issue>` | automation | network, files | Comment the hook ledger's last 7 days beside last week's and the prospects that fell short on the standing weekly measurement issue, then move its start time a week on without closing it |
 | `josh metrics` · `josh mt` · **kit only** | `[--no-startup \| --totals-only [--rerecord] \| --accept --reason "<why>" \| --expect <total>=<growth> --reason "<why>"]` | developer | files | Print repository-wide quality totals and durations, and fail when a total grew past the merge-base or a duration past its baseline |
 | `josh port` · `josh pt` | `<dev\|preview>` | developer | none | Print the PORT_SEED-resolved dev or preview port |
 | `josh pr:classification` | — | automation | none | Require one release classification on a pull request |
 | `josh pretool:guard` | — | automation | none | Claude Code hook: the batch, investigation and rule guards in one process (reads the tool call on stdin) |
 | `josh refactor:scan` | — | automation | processes | List refactoring candidates in the changed scope by category and answer clear/candidates |
+| `josh refactor:single-importer` | — | automation | processes | List non-test files exactly one other non-test file imports — candidates to keep as one file |
 | `josh rename` | `<old-identifier> <new-identifier> [--import <old-specifier> <new-specifier>] <file...>` | automation | files, processes | Rename an identifier, and the import specifier it moved with, across files through the TypeScript parse tree |
 | `josh session:lang` | — | automation | files | Claude Code hook: print a non-default JOSH_SESSION_LANG for the session context, the run:board reply rule while a backlogrun is live, and the run:handoff line for a workflow keyword on a consultation model (otherwise nothing) |
 | `josh session:resume` | — | automation | files | Claude Code SessionStart hook (resume): end the session’s no-filing declaration (reads the SessionStart payload on stdin; prints nothing) |

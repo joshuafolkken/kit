@@ -103,7 +103,7 @@ async function note_issue(
 	const { by, is_closed, reason } = withdrawal
 	const is_noted = await git_gh_issue_write.issue_try_comment(
 		issue,
-		lane_withdraw_prose.comment(by, is_closed, reason),
+		lane_withdraw_prose.comment(by, is_closed, reason, issue),
 	)
 
 	if (stash !== undefined) {

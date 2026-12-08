@@ -39,11 +39,15 @@ type SettingsResult = Rejected | Unset | { kind: 'settings'; settings: WorkerSet
 // What chose the profile (joshuafolkken/kit#8815): the Issue's `worker:<name>` label, `route` reading
 // the Issue body, or the configured default.
 type WorkerReason = 'label' | 'route' | 'default'
-type WorkerResult =
+type WorkerChoice =
 	| Rejected
-	| Unset
 	| { kind: 'worker'; worker: WorkerProfile; settings: WorkerSettings; reason: WorkerReason }
+type WorkerResult = WorkerChoice | Unset
 type ProfileCheck = Rejected | { kind: 'profile'; worker: WorkerProfile }
+// What `is_escalation_only` reads, shared by the raw `WorkerConfig` and the checked `WorkerSettings`.
+type EscalationOrder = Pick<WorkerSettings, 'default' | 'escalate'> & {
+	profiles: ReadonlyArray<{ name: string }>
+}
 
 const UNSET: Unset = { kind: 'unset' }
 
@@ -59,7 +63,18 @@ function schema_rejection(error: z.ZodError): Rejected {
 	return { kind: 'rejected', note: `${issue.path.join('.')}: ${issue.message}` }
 }
 
-function checked_profile(definition: WorkerProfileDefinition): ProfileCheck {
+// joshuafolkken/kit#9530: with `escalate` on, the top profile of two or more that is not the default is
+// escalation-only — routing picks the weakest or the default, and `issue:file` refuses its label — so
+// it alone may name a consultation model (Fable) without the joshuafolkken/kit#5616 refusal.
+function is_escalation_only(order: EscalationOrder, name: string): boolean {
+	const names = order.profiles.map((profile) => profile.name)
+	const index = names.indexOf(name)
+	const is_top = index > 0 && index === names.length - 1
+
+	return order.escalate && is_top && name !== order.default
+}
+
+function checked_profile(definition: WorkerProfileDefinition, is_top_only: boolean): ProfileCheck {
 	const { name, model, effort, when } = definition
 	const parsed = PROFILE_SCHEMA.safeParse({ role: WORKER, model, effort })
 
@@ -69,7 +84,8 @@ function checked_profile(definition: WorkerProfileDefinition): ProfileCheck {
 		)
 	}
 
-	const checked = agent_role_profile.validate(parsed.data, `${CONFIG_KEY} profile ${name} model`)
+	const validate = is_top_only ? agent_role_profile.validate_safe : agent_role_profile.validate
+	const checked = validate(parsed.data, `${CONFIG_KEY} profile ${name} model`)
 
 	return checked.kind === 'rejected'
 		? checked
@@ -80,7 +96,7 @@ function checked_settings(config: WorkerConfig): SettingsResult {
 	const profiles: Array<WorkerProfile> = []
 
 	for (const definition of config.profiles) {
-		const checked = checked_profile(definition)
+		const checked = checked_profile(definition, is_escalation_only(config, definition.name))
 		if (checked.kind === 'rejected') return checked
 		profiles.push(checked.worker)
 	}
@@ -124,7 +140,7 @@ function label_names(labels: ReadonlyArray<string>): ReadonlyArray<string> {
 		.map((label) => label.slice(LABEL_PREFIX.length))
 }
 
-function for_labels(settings: WorkerSettings, labels: ReadonlyArray<string>): WorkerResult {
+function for_labels(settings: WorkerSettings, labels: ReadonlyArray<string>): WorkerChoice {
 	const names = label_names(labels)
 
 	if (names.length > 1) {
@@ -193,7 +209,14 @@ function next(settings: WorkerSettings, worker: WorkerProfile): WorkerProfile | 
 	return settings.profiles[index + 1]
 }
 
-const agent_worker_profile = { LABEL_PREFIX, for_labels, next, read, resolve }
+const agent_worker_profile = {
+	LABEL_PREFIX,
+	for_labels,
+	is_escalation_only,
+	next,
+	read,
+	resolve,
+}
 
 export type { SettingsResult, WorkerProfile, WorkerReason, WorkerResult, WorkerSettings }
 export { agent_worker_profile }

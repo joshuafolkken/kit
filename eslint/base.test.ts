@@ -114,18 +114,13 @@ describe('create_base_config — scripts block', () => {
 	})
 })
 
-// joshuafolkken/kit#6028: a command table is data, so the file cap is the one limit lifted from it.
-describe('create_base_config — command tables block', () => {
-	const command_tables_block = build_config().find((block) =>
-		has_file_pattern(block, 'josh-commands-'),
-	)
+// joshuafolkken/kit#9524: file boundaries follow responsibility, not a line count, so no block
+// configures the file cap — not even the data-table exemption it once needed (#6028).
+describe('create_base_config — no file line cap', () => {
+	it('names max-lines in no block', () => {
+		const capped = build_config().filter((block) => 'max-lines' in rules_of(block))
 
-	it('turns off max-lines and no other rule', () => {
-		expect(rules_of(command_tables_block)).toStrictEqual({ 'max-lines': 'off' })
-	})
-
-	it('leaves the command table tests under the cap', () => {
-		expect(command_tables_block?.ignores).toContain('**/*.test.ts')
+		expect(capped).toStrictEqual([])
 	})
 })
 

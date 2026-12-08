@@ -130,11 +130,10 @@ pnpm josh lines scripts/hooks/format-edited-file.ts scripts/josh/josh-logic.ts
 <!-- /usage -->
 
 ```
-limit 300 code lines · near from 255
-scripts/hooks/format-edited-file.ts  230/300 code lines (76%), 70 to spare
+scripts/hooks/format-edited-file.ts  not counted: no max-lines limit for this path
 ```
 
-- Count is lint's own (`skipBlankLines` / `skipComments`); `near from` marks 85%. Never fails on a large file; non-zero means an unusable argument list.
+- kit sets no file line limit, so here every path reads `not counted`; a consumer whose eslint config sets `max-lines` gets `<count>/<limit> code lines` with its headroom. Count is lint's own (`skipBlankLines` / `skipComments`); `near from` marks 85%. Never fails on a large file; non-zero means an unusable argument list.
 
 ### `josh bytes`
 
@@ -183,7 +182,7 @@ The totals: code and comment lines and the comment ratio under `scripts/` (non-t
 - A finished `wip/<name>` with no issue records in `wip-<name>.json`, a ceiling like an issue's: nothing re-records it, and a new `--accept` on the wip branch raises it. Steps: [Hand the branch to a run](how-to/land-a-wip-branch.md#hand-the-branch-to-a-run).
 - **kit only**: a consumer's gate leaves the step out.
 - The prose density is held too, over `README.md`, `docs/`, `prompts/` and `.claude/skills/`. It counts paragraphs over 400 characters, and bold spans beyond the first in each section.
-- Code lines are lint's own `max-lines` count (one lower than `josh lines` on a `#!` file); a comment line is any other non-blank line.
+- Code lines are counted by the metric's own `max-lines` ruler (`skipBlankLines` / `skipComments`, one lower than `josh lines` on a `#!` file), whether or not the lint sets a file limit; a comment line is any other non-blank line.
 - **Durations** fail past +10% of this machine's baseline; the gate and unit only warn where most gates measured (none from a cold lint cache) ran under load, too few are recent and slow, or none of those is this lane's; a gate times no startup — `docs/maintainers/josh-commands-rationale.md` → "`josh metrics`' durations".
 
 Detail: `docs/maintainers/josh-commands-rationale.md` → "`josh metrics` in detail".
@@ -1157,7 +1156,7 @@ pnpm josh lane:withdraw 3769 --reason "folded into a broader issue"
 - In order: records a `withdraw` event, stops the child's process tree, stashes the lane's uncommitted work as `<N>: uncommitted work at lane withdraw`, comments on the Issue that it stays open with a `- Why: <reason>` line, comments the `stash:pop` line, removes the `in-progress` marker and closes the lane. A child that had already ended is still withdrawn.
 - A closed issue's lane is withdrawn by `run:wake`, or by `run:merge` when it closed without a merge.
 - `run:merge` also closes the lane of a child whose `lane:plan` yielded (`josh lane:plan` in `docs/josh-commands-lane.md`), booked `yielded`, not `withdrawn`; that issue stays in the run and is offered again once the holding lane ends.
-- The Issue stays open, its state reason unchanged: the withdrawal ends this run's attempt, not the work. This run's `backlog:next` / `backlog:offer` exclude it (read off the `withdraw` event); a later run offers it again.
+- The Issue stays open, its state reason unchanged: the withdrawal ends this run's attempt, not the work. This run's `backlog:next` / `backlog:offer` exclude it (read off the `withdraw` event); a later run offers it again. To put it back into this run, `pnpm josh run:add <N> --retry` — the comment names that line; without `--retry`, `run:add` refuses a withdrawn issue (`josh run:add`).
 - The event comes first: `run:merge` and `run:board` book the child `withdrawn` from the stream before reading GitHub, so it is never resumed as an outage, parked `needs-decision` or counted as a failure, and the run moves on.
 
 **Output / exit codes:** every explanation on stderr; exit 0 once the withdrawal finished. No open lane or an unreadable state: nothing written, exit 1. Work that cannot be stashed leaves the lane in place, exit 1.

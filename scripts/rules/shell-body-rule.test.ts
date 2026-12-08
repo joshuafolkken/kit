@@ -23,7 +23,7 @@ const CANONICAL = `${WORKFLOW_PROMPT_DIRECTORY}/${TOPIC_FILE}`
 const DELIVERY = `${WORKFLOW_PROMPT_DIRECTORY}/rule-delivery.md`
 // The residency list moved here from `residency.md` in joshuafolkken/kit#3177.
 const RESIDENCY = 'docs/maintainers/residency-rationale.md'
-const SHELL_BODY_RATIONALE = 'docs/maintainers/shell-body-rationale.md'
+const SHELL_BODY_RATIONALE = 'docs/maintainers/overview-rationale.md'
 const SUITE_PATH = 'scripts/rules/shell-body-rule.test.ts'
 // The trigger's own suite, split out of the enumeration's so the reading of a call is read beside the
 // cases it has to keep. The marker list has to name it, or the split loses its coverage claim.

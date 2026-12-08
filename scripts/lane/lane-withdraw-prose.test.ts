@@ -6,13 +6,19 @@ import { lane_withdraw_prose, type Withdrawer } from './lane-withdraw-prose'
 // as Japanese; the `- Why:` label and the reason after it do not.
 
 const REASON = 'superseded by #3780'
+const ISSUE = '3769'
 const WHY = `- Why: ${REASON}`
+const RESUME = `\`pnpm josh run:add ${ISSUE} --retry\``
 const EVERY_WITHDRAWER: ReadonlyArray<Withdrawer> = ['person', 'supervisor', 'merge', 'yield']
 
 function lines_of(lang: string, by: Withdrawer, is_closed: boolean): Array<string> {
 	vi.stubEnv(session_language.ENV_KEY, lang)
 
-	return lane_withdraw_prose.comment(by, is_closed, REASON).split('\n')
+	return lane_withdraw_prose.comment(by, is_closed, REASON, ISSUE).split('\n')
+}
+
+function text_of(lang: string, by: Withdrawer, is_closed: boolean): string {
+	return lines_of(lang, by, is_closed).join('\n')
 }
 
 describe('lane_withdraw_prose.comment — the session language', () => {
@@ -20,6 +26,7 @@ describe('lane_withdraw_prose.comment — the session language', () => {
 		expect(lines_of(lang, 'person', false)).toStrictEqual([
 			'人が `pnpm josh lane:withdraw` で今回のランから取り下げた。',
 			'レーンの子を止めてレーンを閉じた。Issue は開いたまま: 今回のランでは再開せず、次のランで再び提示される。',
+			`今のランで再開するなら ${RESUME}`,
 			WHY,
 		])
 	})
@@ -28,6 +35,7 @@ describe('lane_withdraw_prose.comment — the session language', () => {
 		expect(lines_of('en', 'person', false)).toStrictEqual([
 			'Withdrawn from the current run by a person with `pnpm josh lane:withdraw`.',
 			'Its lane child was stopped and the lane closed. The Issue stays open: this run does not resume it, and the next run offers it again.',
+			`To resume it in this run: ${RESUME}`,
 			WHY,
 		])
 	})
@@ -44,12 +52,30 @@ describe('lane_withdraw_prose.comment — the session language', () => {
 			WHY,
 		])
 	})
+})
 
-	it('gives a yield its own tail in each language', () => {
+// joshuafolkken/kit#9583: only an issue that leaves the run but stays open gets the in-run undo.
+describe('lane_withdraw_prose.comment — the in-run undo', () => {
+	it.each(['person', 'supervisor', 'merge'] as const)(
+		'names `run:add --retry` on an open %s withdrawal in both languages',
+		(by) => {
+			expect(text_of('ja', by, false)).toContain(RESUME)
+			expect(text_of('en', by, false)).toContain(RESUME)
+		},
+	)
+
+	it.each(EVERY_WITHDRAWER)('leaves `run:add` off a closed %s withdrawal', (by) => {
+		expect(text_of('ja', by, true)).not.toContain('run:add')
+		expect(text_of('en', by, true)).not.toContain('run:add')
+	})
+
+	it('gives a yield its own tail and no `run:add`, as it stays in the run', () => {
 		expect(lines_of('ja', 'yield', false)[1]).toContain('実装の編集より前にレーンを閉じた。')
 		expect(lines_of('en', 'yield', false)[1]).toContain(
 			'The lane closed before any implementation edit.',
 		)
+		expect(text_of('ja', 'yield', false)).not.toContain('run:add')
+		expect(text_of('en', 'yield', false)).not.toContain('run:add')
 	})
 })
 

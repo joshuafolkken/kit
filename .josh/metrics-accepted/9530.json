@@ -1,0 +1,7 @@
+{
+	"reason": "Escalation-only top worker profile may name a consultation model (#9530)",
+	"date": "2026-12-08",
+	"growth": {
+		"scripts.code_lines": 31
+	}
+}

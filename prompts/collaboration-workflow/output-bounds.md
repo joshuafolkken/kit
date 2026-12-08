@@ -35,6 +35,11 @@
 
 対象は結果が合否を意味するコマンドだけ — `gate` ／ `check*` ／ `lint*` ／ `cspell*` ／ `test*` ／ `eval`。**`git log | head` や `gh issue list | head` は対象外であり、意図的にそうしている。** `latest:scope` ／ `review:brief` も、判定ではなく答えを印字するので `$(...)` で受けてよい。
 
+## 記録ファイルと使い捨てスクリプト
+
+- 記録ファイル（`/tmp/review-N-*.md` など）を書く・直す → Write、次に Edit（`file-edits.md`）
+- 使い捨てスクリプト → `pnpm josh scratch:run <path>`（`scripts/scratch/scratch-run-cli.ts`）
+
 ## 検査
 
 `scripts/lib/bash-output-cap.test.ts` が、配布設定の上限がこの文書の値と一致し、既定より小さく最大を超えないことを固定する。

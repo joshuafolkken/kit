@@ -40,7 +40,7 @@ const GRANT = { AGAIN: 'lets both rounds run again', FINAL: 'grants one more fin
 function spent_note(issue: string, granted: string): string {
 	return [
 		'the final review round is spent and the recorded review no longer covers this run — no further round.',
-		`Record the decision with \`pnpm josh run:park ${issue}\`.`,
+		`Record the decision with \`pnpm josh run:park ${issue}\`; an option taking the round names \`親（pnpm josh run:park ${issue} --clear）\` as its permission, which backlog:drive takes once per Issue (\`backlog-drive-parent-act.ts\`).`,
 		`Once the owner answers, \`pnpm josh run:park ${issue} --clear\` ${granted}.`,
 	].join('\n')
 }

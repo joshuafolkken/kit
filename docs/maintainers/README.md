@@ -41,57 +41,19 @@ and arguments behind it. No run reads one: every trigger, command and bound an a
 the procedure, so a change to a rationale page changes no rule.
 
 - [claude-md-history.md](./claude-md-history.md) — `CLAUDE.md`
-- [overview-rationale.md](./overview-rationale.md) — the workflow overview and session language
-- [principles-rationale.md](./principles-rationale.md) — the collaboration principles
-- [operating-rules-rationale.md](./operating-rules-rationale.md) — the operating rules
-- [upstream-interrupt-rationale.md](./upstream-interrupt-rationale.md) — the upstream interrupt
-- [issue-citation-rationale.md](./issue-citation-rationale.md) — citing Issues in session output
-- [gh-rest-rationale.md](./gh-rest-rationale.md) — `gh` in REST
+- [overview-rationale.md](./overview-rationale.md) — the collaboration-workflow topics, one section
+  each: overview and session language, principles, operating rules, upstream interrupt, Issue
+  citation, `gh` in REST, file edits, shell bodies, turn batching, output bounds, the open-Issue cap
 - [residency-rationale.md](./residency-rationale.md) — where a rule is written down
 - [rule-delivery-rationale.md](./rule-delivery-rationale.md) — how a rule reaches the agent
-- [file-edits-rationale.md](./file-edits-rationale.md) — file edits
-- [shell-body-rationale.md](./shell-body-rationale.md) — shell bodies
 - [shell-tokenizer.md](./shell-tokenizer.md) — the guards' shared shell tokenizer
-- [turn-batching-rationale.md](./turn-batching-rationale.md) — turn batching
-- [output-bounds-rationale.md](./output-bounds-rationale.md) — the Bash output cap and piped checks
-- [wip-cap-rationale.md](./wip-cap-rationale.md) — the open-Issue cap
-- [observation-filing-rationale.md](./observation-filing-rationale.md) — filing observations
-- [observation-ledger-rationale.md](./observation-ledger-rationale.md) — the observation ledger
 - [runtime-bundling.md](./runtime-bundling.md) — running josh commands without tsx
 - [epic-commands-rationale.md](./epic-commands-rationale.md) — the `josh epic:*` commands
 - [workflow-commands-rationale.md](./workflow-commands-rationale.md) — the workflow-commands skill
-  manifest
-- [entry-sequence-rationale.md](./entry-sequence-rationale.md),
-  [fullrun-rationale.md](./fullrun-rationale.md),
-  [fullrun-steps-rationale.md](./fullrun-steps-rationale.md),
-  [halfrun-rationale.md](./halfrun-rationale.md) — the `fullrun`, `halfrun` and `prrun` entries
-- [chain-rule-rationale.md](./chain-rule-rationale.md),
-  [followup-rationale.md](./followup-rationale.md) — the review-to-merge chain and
-  `pnpm josh followup`
-- [working-tree-hold-rationale.md](./working-tree-hold-rationale.md) — the working-tree hold
-- [issue-comments-rationale.md](./issue-comments-rationale.md) — reading an Issue's comments
-- [needs-human-review-rationale.md](./needs-human-review-rationale.md) — the `needs-human-review`
-  stop
-- [prerequisite-rationale.md](./prerequisite-rationale.md) — a prerequisite Issue
-- [target-repository-rationale.md](./target-repository-rationale.md),
-  [into-target-rationale.md](./into-target-rationale.md) — the target repository and the `into`
-  suffix
-- [retrospective-rationale.md](./retrospective-rationale.md) — the run retrospective
-- [verify-ui-rationale.md](./verify-ui-rationale.md) — the `verify-ui` skill
-- [backlogrun-rationale.md](./backlogrun-rationale.md),
-  [backlogrun-steps-rationale.md](./backlogrun-steps-rationale.md),
-  [backlogrun-child-rationale.md](./backlogrun-child-rationale.md),
-  [backlogrun-park-rationale.md](./backlogrun-park-rationale.md),
-  [backlogrun-lanes-rationale.md](./backlogrun-lanes-rationale.md),
-  [backlogrun-progress-rationale.md](./backlogrun-progress-rationale.md),
-  [backlogrun-recovery-rationale.md](./backlogrun-recovery-rationale.md) — `backlogrun`
-- [progress-watcher-rationale.md](./progress-watcher-rationale.md) — the progress watcher every
-  implementing run starts
-- [pre-gate-cut-rationale.md](./pre-gate-cut-rationale.md) — the pre-gate session cut
-- [background-commands-rationale.md](./background-commands-rationale.md) — backgrounding the gate
-  and the push
-- [latest-gate-rationale.md](./latest-gate-rationale.md) — the dependency-update window
-- [split-assessment-rationale.md](./split-assessment-rationale.md) — the split assessment
+  procedures, one section each: the `fullrun` step lists, the review-to-merge chain, the pre-gate cut,
+  `followup`, background commands, the split assessment, the `into` suffix, the target repository, the working-tree
+  hold, the dependency-update window, `needs-human-review`, Issue comments, observations, the
+  retrospective, the progress watcher, `backlogrun` and `verify-ui`
 - [review-history.md](./review-history.md) — the review policy and rubric
 - [testing-guide-history.md](./testing-guide-history.md) — closing the E2E gate
 - [josh-commands-rationale.md](./josh-commands-rationale.md) — the `josh` commands

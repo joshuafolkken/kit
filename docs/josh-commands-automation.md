@@ -48,6 +48,25 @@ Candidates follow `prompts/refactoring.md` §4.1–§4.3. The scope stops before
 
 Detail: `docs/maintainers/josh-commands-automation-rationale.md` → "`josh refactor:scan` in detail".
 
+### `josh refactor:single-importer`
+
+<!-- usage: refactor:single-importer -->
+
+List non-test files exactly one other non-test file imports — candidates to keep as one file.
+
+```bash
+pnpm josh refactor:single-importer
+```
+
+<!-- /usage -->
+
+```
+scripts/run/run-step-once.ts  ← scripts/run/run-step-section.ts
+1 file with a single importer
+```
+
+- Lists the non-test `scripts/` and `tools/` files that exactly one other file imports — the candidates the "1 つにする" criterion (`prompts/coding-standards.md` → "📁 新規作成時の手順") asks a person to judge. A test importing a file does not count as an importer. Never fails on candidates; it is a listing, not a check.
+
 ### `josh rename`
 
 <!-- usage: rename -->
@@ -313,6 +332,20 @@ It counts the refusal when the session's next call without `is_error` has the sa
 
 The PreToolUse guard returns a demoted rule's refusal as an `additionalContext` notice under a header saying the call ran,
 and lets the call run; the ledger still records the refusal. A rule not demoted still blocks.
+
+### `josh measure:weekly`
+
+<!-- usage: measure:weekly -->
+
+Comment the hook ledger's last 7 days beside last week's and the prospects that fell short on the standing weekly measurement issue, then move its start time a week on without closing it.
+
+```bash
+pnpm josh measure:weekly 9600   # post the weekly comment and re-arm the issue for next week
+```
+
+<!-- /usage -->
+
+The prospect lines, the comparison and the re-arm: `prompts/collaboration-workflow/measurement.md` → "常設の週次計測 Issue".
 
 ### `josh session:lang`
 

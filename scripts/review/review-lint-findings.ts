@@ -107,7 +107,6 @@ function first_round_violations(section: ReviewSection): ReadonlyArray<string> {
 
 const review_lint_findings = {
 	NO_ISSUES_WORDS,
-	VERDICT_WORDS,
 	finding_blocks,
 	finding_violations,
 	first_round_violations,

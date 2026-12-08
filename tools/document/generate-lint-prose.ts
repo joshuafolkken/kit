@@ -18,10 +18,11 @@ const LINT_PROSE_PAGES: ReadonlyArray<string> = [
 ]
 const LINT_SPAN = /<!-- lint: (?<name>\S+) -->.*?<!-- \/lint -->/gu
 
-// The two rules whose unit is a line: the documents call it a code line, so both must skip blank
-// lines and comments, or the generated sentence would describe a count the gate does not make.
+// The rule whose unit is a line: the documents call it a code line, so it must skip blank lines and
+// comments, or the generated sentence would describe a count the gate does not make. Files carry no
+// line limit (joshuafolkken/kit#9524): their boundaries follow responsibility.
 const MAX_LINES_PER_FUNCTION = 'max-lines-per-function'
-const LINE_RULES: ReadonlyArray<string> = ['max-lines', MAX_LINES_PER_FUNCTION]
+const LINE_RULES: ReadonlyArray<string> = [MAX_LINES_PER_FUNCTION]
 
 type RuleSet = Readonly<Record<string, unknown>>
 
@@ -48,7 +49,7 @@ function quality_limits(): string {
 		`Function complexity ≤${number_limit(rules, 'complexity')}`,
 		`nesting ≤${number_limit(rules, 'max-depth')}`,
 		`function ≤${code_line_limit(rules, MAX_LINES_PER_FUNCTION)} lines`,
-		`file ≤${code_line_limit(rules, 'max-lines')} lines`,
+		'no file cap',
 		`params ≤${number_limit(rules, 'max-params')}`,
 		`statements per function ≤${number_limit(rules, 'max-statements')}`,
 		`cognitive complexity ≤${number_limit(sonarjs_rules, 'sonarjs/cognitive-complexity')}`,

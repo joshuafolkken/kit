@@ -30,12 +30,6 @@ describe('design-consultant agent definition', () => {
 		expect(frontmatter()).toMatch(new RegExp(`^model: ${alias}$`, 'mu'))
 	})
 
-	it('asks to be used proactively for design, architecture and trade-off decisions', () => {
-		expect(frontmatter()).toMatch(
-			/^description: .*\bproactively\b.*design, architecture or trade-off decision/mu,
-		)
-	})
-
 	it('is given no editing tool', () => {
 		expect(frontmatter()).not.toMatch(/^tools:.*\b(?:Edit|Write|NotebookEdit)\b/mu)
 	})

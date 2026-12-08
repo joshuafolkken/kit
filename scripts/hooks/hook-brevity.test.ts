@@ -16,6 +16,7 @@ import { run_poll_hook } from '#scripts/run/run-poll-hook'
 import { time_batch_guard } from '#scripts/time-runtime/time-batch-guard'
 import { describe, expect, it } from 'vitest'
 import { MAX_REWRITE_CHARS, rewrite_notice } from './format-rewrite-notice'
+import { implementation_authority } from './implementation-authority'
 
 // Every `PreToolUse` and `Stop` refusal or notice is read by the model, and stays in its context once
 // delivered: what is wrong and the next command, in a sentence or two. This suite pins the bounds, so
@@ -53,6 +54,8 @@ const TEXTS: ReadonlyArray<[string, string]> = [
 	['notice: lane spilled read rewrite', lane_spilled_read.LANE_SPILLED_READ_NOTE],
 	['parent cut', run_parent_cut_hook.PARENT_CUT_REASON],
 	['poll', run_poll_hook.POLL_REASON],
+	['implementation: grant missing', implementation_authority.GRANT_MISSING],
+	['implementation: unverified write', implementation_authority.UNKNOWN],
 ]
 
 // The batching texts fire again and again in a run (joshuafolkken/kit#3398): the refusal takes the

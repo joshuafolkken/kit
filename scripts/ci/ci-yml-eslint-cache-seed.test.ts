@@ -149,6 +149,14 @@ describe("a reused main push warms the runner's Node.js lineage", () => {
 		expect(warm_step(RESTORE_STEP)?.uses).toContain(CACHE_ACTION)
 	})
 
+	// joshuafolkken/kit#9558: the step is written once and aliased, so a key change cannot miss a copy.
+	it('aliases the static-checks cache step rather than copying it', () => {
+		const text = ci_yml_fixture.read_workflow(RUNTIME)
+
+		expect(text.match(/- &eslint-cache-step$/gmu)).toHaveLength(1)
+		expect(text.match(/- \*eslint-cache-step$/gmu)).toHaveLength(1)
+	})
+
 	it('lints only when the exact key missed, and never turns the push red', () => {
 		const lint = warm_step('lint')
 

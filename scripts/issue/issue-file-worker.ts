@@ -60,12 +60,27 @@ function is_unchecked_clear(note: string, labels: ReadonlyArray<string>): boolea
 	return false
 }
 
+// joshuafolkken/kit#9530: the escalation-only top profile is reached by escalation alone, never by a
+// filing's label.
+function refusal_of(settings: WorkerSettings, labels: ReadonlyArray<string>): string | undefined {
+	const chosen = agent_worker_profile.for_labels(settings, worker_labels(labels))
+	if (chosen.kind === 'rejected') return chosen.note
+
+	const { name } = chosen.worker
+
+	if (chosen.reason !== 'label' || !agent_worker_profile.is_escalation_only(settings, name)) {
+		return undefined
+	}
+
+	return `${LABEL_PREFIX}${name} is reached only by escalation (josh.worker.escalate), never at filing`
+}
+
 function is_choice_clear(settings: WorkerSettings, labels: ReadonlyArray<string>): boolean {
 	console.info(guide_of(settings))
-	const chosen = agent_worker_profile.for_labels(settings, worker_labels(labels))
+	const refusal = refusal_of(settings, labels)
 
-	if (chosen.kind === 'worker') return true
-	console.error(`✖ ${chosen.kind === 'rejected' ? chosen.note : chosen.kind}`)
+	if (refusal === undefined) return true
+	console.error(`✖ ${refusal}`)
 
 	return false
 }

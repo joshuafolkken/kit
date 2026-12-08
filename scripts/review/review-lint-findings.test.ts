@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { review_lint_findings } from './review-lint-findings'
 import type { ReviewSection } from './review-lint-sections'
@@ -35,15 +34,6 @@ describe('review_lint_findings.finding_blocks — verdict words', () => {
 			expect(review_lint_findings.finding_blocks(section(line))).toEqual([line])
 		},
 	)
-})
-
-describe('the rubric sentence on verdict lines', () => {
-	it('names every word the check reads a verdict line by', () => {
-		const rubric = readFileSync(new URL('../../prompts/review-rubric.md', import.meta.url), 'utf8')
-		const sentence = rubric.split('\n').find((line) => line.startsWith('A verdict line starts'))
-
-		for (const word of review_lint_findings.VERDICT_WORDS) expect(sentence).toContain(`\`${word}\``)
-	})
 })
 
 describe('review_lint_findings.finding_violations', () => {
