@@ -162,7 +162,9 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	{ path: 'docs/josh-commands.md', bytes: 81_920 },
 	// The auto-retry of every `run:stalled` cause (joshuafolkken/kit#7076) crossed the 8192 block.
 	{ path: 'docs/labels-and-run-states.md', bytes: 12_288 },
-	{ path: 'prompts/coding-standards.md', bytes: 4096 },
+	// Crossed the 4096 block with the scripts/tools distribution boundary and its per-pair sources
+	// (joshuafolkken/kit#9555).
+	{ path: 'prompts/coding-standards.md', bytes: 8192 },
 	{ path: 'prompts/collaboration-workflow/file-edits.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/gh-rest.md', bytes: 4096 },
 	{ path: 'prompts/collaboration-workflow/glossary.md', bytes: 4096 },

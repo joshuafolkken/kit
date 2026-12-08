@@ -25,3 +25,12 @@
   - 分ける: 部品を 2 つ以上の別の仕事が使う、または変わる理由が別（純粋なロジックと CLI の入口、データ表と処理）
   - 1 つにする: 上限を避けるためだけに割られ、import 元が 1 つしかない。候補は `pnpm josh refactor:single-importer` が列挙し、件数を出す
 - 名前空間名はファイル名から取る: `git-command.ts` → `git_command`。メソッド名は名前空間で補って短くする（`exec_git_branch()` → `git_command.branch()`）
+- `scripts/` か `tools/` かに迷う → 配布で決まる: `package.json` の `files` が配る `scripts/` は利用者のプロジェクトで動くコード、配らない `tools/` は kit 専用。`scripts/build/pack-boundary.test.ts` と `scripts/sync/distribution-boundary.test.ts` が判定する。同名の対は統合しない。各組で `tools/` 側が kit 専用である理由:
+
+| 組                                    | `tools/` 側が kit 専用である理由の出典                                                                                     |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `tools/cost` ↔ `scripts/cost-runtime` | 計測レポート。配る `cost-runtime` から届かない（`scripts/sync/distribution-boundary.test.ts`）                             |
+| `tools/time` ↔ `scripts/time-runtime` | 計測レポート。そのコマンドは `is_kit_only`（`scripts/josh/josh-commands-ai.ts`）                                           |
+| `tools/exports` ↔ `scripts/exports`   | スキャナが任意 peer の `typescript` を使い、配るのは検査だけ（`scripts/exports/unused-members-check.ts` → `find_members`） |
+| `tools/hooks` ↔ `scripts/hooks`       | kit 自身の hook ランチャとデーモン（`scripts/build/build-hooks.ts` → `LAUNCH_GATE`・`HOOK_DAEMON`）                        |
+| `tools/backlog` ↔ `scripts/backlog`   | オフライン計測ハーネス（`tools/backlog/backlog-measure.ts`）                                                               |
