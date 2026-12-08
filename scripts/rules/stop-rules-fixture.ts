@@ -16,6 +16,7 @@ const BASE: StopContext = {
 	stop_hook_active: false,
 	cut_pending: false,
 	filed: false,
+	design_consulted: true,
 	session_owner: 'joshuafolkken',
 	headless_waiting: false,
 	headless_refusals: 0,

@@ -101,6 +101,8 @@ describe('design_consultation.refusal_of — the design model', () => {
 		expect(design_consultation.refusal_of('park', PARK, session)).toContain('`opus`')
 		with_calls({ ...CONSULT, model: 'opus' })
 		expect(design_consultation.refusal_of('park', PARK, session)).toBeUndefined()
+		with_calls({ ...CONSULT, model: 'claude-opus-5-5' })
+		expect(design_consultation.refusal_of('park', PARK, session)).toBeUndefined()
 	})
 
 	it('is not checked on a design model no Agent call can name', () => {

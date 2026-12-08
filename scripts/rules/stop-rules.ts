@@ -3,6 +3,7 @@ import { json_value } from '#scripts/lib/json-value'
 import { z } from 'zod'
 import { concise_reply } from './concise-reply'
 import { deferral_owner } from './deferral-owner'
+import { design_stop } from './design-consultation'
 import { filing_offer } from './filing-offer'
 import { lane_background } from './lane-background'
 import { lane_park } from './lane-park'
@@ -82,6 +83,8 @@ interface StopContext {
 	cut_pending: boolean
 	// An Issue filing no guard refused is on this run's transcript tail — `turn_filings`' count.
 	filed: boolean
+	// This turn owes no design hand-off — `design_stop.is_consulted`.
+	design_consulted: boolean
 	// The owner of the repository the session runs in, or `undefined` when it cannot be read.
 	session_owner: string | undefined
 	// This session is a headless `backlogrun` parent with lanes still in flight and no cut handed its
@@ -365,6 +368,17 @@ function reply_reason(context: StopContext): string | undefined {
 	return prose_reason(context)
 }
 
+// A design decision with no `design-consultant` dispatch on the design model this turn
+// (joshuafolkken/kit#9533) — `design-consultation.ts`.
+function design_reason(context: StopContext): string | undefined {
+	if (context.design_consulted) return undefined
+	const { message, prompt } = context
+
+	return design_stop.has_signal(message, prompt, context.notice_turn)
+		? design_stop.reason()
+		: undefined
+}
+
 // Sent back once; past the loop-breaker the run has said nothing is awaited, and nothing is sent.
 function decision_reason(context: StopContext): string | undefined {
 	return needs_decision(context) ? stop_decision.DECISION_REASON : undefined
@@ -425,9 +439,12 @@ function model_reason(context: StopContext): string | undefined {
 	const lane = lane_reason(context)
 	if (lane !== undefined) return lane
 
-	const reasons = [park_reason(context), reply_reason(context), decision_reason(context)].filter(
-		(reason) => reason !== undefined,
-	)
+	const reasons = [
+		park_reason(context),
+		reply_reason(context),
+		design_reason(context),
+		decision_reason(context),
+	].filter((reason) => reason !== undefined)
 
 	return reasons.length === 0 ? undefined : reasons.join('\n\n')
 }

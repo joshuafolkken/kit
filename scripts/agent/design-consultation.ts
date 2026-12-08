@@ -2,7 +2,6 @@ import { own_transcript } from '#scripts/cost-runtime/own-transcript'
 import { json_value } from '#scripts/lib/json-value'
 import { transcript_record } from '#scripts/lib/transcript-record'
 import { agent_consultation_model } from './agent-consultation-model'
-import { agent_provider } from './agent-provider'
 
 // **A launched session's judgment points go to the `design-consultant` unit** (joshuafolkken/kit#9546):
 // a plan that weighs approaches (its `PLAN_HEADING` section) and a `needs-decision` park are
@@ -44,7 +43,7 @@ const AGENT_ALIASES: ReadonlySet<string> = new Set(['fable', 'opus', 'sonnet', '
 const CLAUDE_ID_PREFIX = 'claude-'
 const CONCLUSION_PREFIX = '相談:'
 const MARKER = 'josh:design-consultation'
-const { CONSULTATION_ALIAS, consultation_provider } = agent_consultation_model
+const { CONSULTATION_ALIAS } = agent_consultation_model
 
 const SIGNAL_SUBJECT: Readonly<Record<ConsultationSignal, string>> = {
 	plan: `\`issue:plan\` refused: the plan has a \`${PLAN_HEADING}\` section`,
@@ -55,11 +54,13 @@ function current_session(): ConsultationSession {
 	return { cwd: process.cwd(), environment: process.env }
 }
 
-// Every Claude consultation id (`claude-fable-…`) is the `fable` alias, so an id and the alias match.
+// A Claude id is its family's `Agent` alias (`claude-fable-5-2` → `fable`, `claude-opus-5-5` → `opus`), so
+// an id and the alias match; any other model is itself.
 function normalized(model: string): string {
-	return consultation_provider(model) === agent_provider.ANTHROPIC_PROVIDER
-		? CONSULTATION_ALIAS
-		: model
+	if (!model.startsWith(CLAUDE_ID_PREFIX)) return model
+	const family = model.slice(CLAUDE_ID_PREFIX.length).split('-', 1)[0] ?? ''
+
+	return AGENT_ALIASES.has(family) ? family : model
 }
 
 function design_model(environment: NodeJS.ProcessEnv): string {
@@ -169,12 +170,20 @@ function marked(
 		: `${body}\n\n<!-- ${MARKER} ${signal} calls=${String(calls)} -->`
 }
 
+// `design_model`, `normalized` and `is_consultation` are also the design-consultation Stop row's
+// (`scripts/rules/design-consultation.ts`, joshuafolkken/kit#9533).
 const design_consultation = {
-	PLAN_HEADING,
 	CONCLUSION_PREFIX,
-	refusal_of,
+	DESIGN_MODEL_KEY,
+	PLAN_HEADING,
+	UNIT_TYPE,
+	design_model,
+	is_consultation,
+	is_dispatchable,
 	marked,
+	normalized,
+	refusal_of,
 }
 
-export type { ConsultationSession, ConsultationSignal }
+export type { ConsultationSession, ConsultationSignal, SubagentCall }
 export { design_consultation }

@@ -12,6 +12,7 @@ import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { lane_handoff } from '#scripts/lane/lane-handoff'
 import { error_text } from '#scripts/lib/error-message'
 import { stdout_on_stderr } from '#scripts/lib/stdout-on-stderr'
+import { design_stop } from '#scripts/rules/design-consultation'
 import { lane_background } from '#scripts/rules/lane-background'
 import { lane_park } from '#scripts/rules/lane-park'
 import { last_prompt } from '#scripts/rules/last-prompt'
@@ -157,6 +158,7 @@ async function build_context(
 		stop_hook_active: payload_tail.stop_hook_active,
 		cut_pending: is_cut_stop(tail),
 		filed: was_filed(tail),
+		design_consulted: design_stop.is_consulted(tail),
 		session_owner: repo_party.current_owner(),
 		...(await session_role_facts()),
 		headless_refusals: stop_rules.count_headless_refusals(tail),

@@ -83,6 +83,18 @@ describe('format_line', () => {
 
 // joshuafolkken/kit#3636: the board rule lived only in a document an implementing run reads, so a
 // session asked about a run it was not driving never saw it.
+describe('prompt_lines design hint (joshuafolkken/kit#9533)', () => {
+	it('appends the design hint last', () => {
+		const design = 'Design prompt: x'
+
+		expect(prompt_lines(ENGLISH_RESULT, false, { design })).toStrictEqual([
+			SCOPE_LINE,
+			ENGLISH_LINE,
+			design,
+		])
+	})
+})
+
 describe('prompt_lines', () => {
 	it('adds the run:board line while a backlogrun is live', () => {
 		expect(prompt_lines(ENGLISH_RESULT, true)).toStrictEqual([SCOPE_LINE, ENGLISH_LINE, BOARD_LINE])
@@ -229,6 +241,28 @@ describe('print_prompt_lines — confirmation answers', () => {
 			expect(answer_open).toHaveBeenCalledOnce()
 		} finally {
 			info.mockRestore()
+		}
+	})
+})
+
+// joshuafolkken/kit#9533: a design-request prompt names the design-consultant before the turn starts.
+describe('print_prompt_lines — the design hint', () => {
+	it.each([
+		['設計: layout', true],
+		['Issue を整理して', false],
+	])('for %s prints the hint: %s', async (prompt, is_hinted) => {
+		const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+
+		vi.spyOn(agent_session_role, 'is_launched').mockReturnValue(false)
+		vi.stubEnv('JOSH_DESIGN_MODEL', undefined)
+
+		try {
+			await print_prompt_lines(async () => JSON.stringify({ prompt }))
+
+			expect(info.mock.calls.flat().join('\n').includes('Design request:')).toBe(is_hinted)
+		} finally {
+			vi.restoreAllMocks()
+			vi.unstubAllEnvs()
 		}
 	})
 })
