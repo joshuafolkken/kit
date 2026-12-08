@@ -839,7 +839,7 @@ A re-run resumes: a per-issue stage record, honored only where git state agrees,
 
 A lane child always ships with `--review`, after its in-implement round 1. The `review` stage reuses a round 1 attested on this branch whose tree held, or moved only where round 2 reads, and ends `skipped` (`done` when an owed interaction review then runs); any other round 1 is reviewed again. A gate stage that reuses a green record ends `skipped` too.
 
-Round 2 re-runs only on a moved tree or base, or a stale review. A round 1 gone stale is not rerun: round 2 reads the whole change, and stale again after round 2 holds the ship (`prompts/review.md` → "Review round cap").
+Round 2 re-runs only on a moved tree or base, or a stale review — a person's issue update taken in after it; a tick or a `josh issue:defer` edit is none. A round 1 gone stale is not rerun: round 2 reads the whole change, and stale again after round 2 holds the ship (`prompts/review.md` → "Review round cap").
 
 The review stage's `ship-stage` line carries the reason after `|` (`reused: …` or `ran: … — <cause>`), and `lane:breakdown` prints it beside the stage.
 
