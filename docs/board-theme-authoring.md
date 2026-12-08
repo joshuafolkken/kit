@@ -81,7 +81,7 @@ import { ADDON } from './addon'
 run_board_theme_addon_testing.motion_suite(ADDON)
 ```
 
-- `motion_suite` takes any add-on value: it adds the add-on's row to kit's theme definitions first. A theme that throws fails the suite; only a live board drops to no theme.
+- `motion_suite` takes any add-on value: it draws the add-on's own factory alone, with its sound silent, and reads none of kit's built-in themes. A theme that throws fails the suite; only a live board drops to no theme.
 - Add a boundary test: sources import only the API entry and their own directory; tests add the testing entry, `vitest`, `node:fs` and `node:path`. Pattern: `scripts/run/board/theme/ghost/run-board-theme-ghost-boundary.test.ts`.
 - To draw a single frame in a test, use the testing entry's `HOST` `fresh_grid` `state_at` `draw_at` `row_text` and `PEAK_TICKS`.
 
