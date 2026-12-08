@@ -1,4 +1,5 @@
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
+import { git_command } from '#scripts/git/git-command'
 import { vi } from 'vitest'
 import { lane_dispatch_dependency } from './lane-dispatch-dependency'
 import { lane_reap_settle } from './lane-reap-settle'
@@ -20,6 +21,9 @@ function mock_start(): void {
 	vi.spyOn(lane_transition_guards, 'blocked').mockResolvedValue(undefined)
 	// Which labels refuse a dispatch is `lane-dispatch-prepare.test.ts`'s.
 	vi.spyOn(git_gh_issue_write, 'read_label_names').mockResolvedValue([])
+	// The fixture lane's own directory holds its setting; where a linked tree reads it is
+	// `lane-dispatch-prepare-settings.test.ts`'s (joshuafolkken/kit#9576).
+	vi.spyOn(git_command, 'git_directories').mockResolvedValue([])
 	vi.spyOn(lane_seat_start, 'start').mockImplementation(
 		async (seated, action) => await action(seated),
 	)

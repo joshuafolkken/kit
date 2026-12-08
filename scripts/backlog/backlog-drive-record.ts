@@ -5,6 +5,7 @@ import { run_stalled_park } from '#scripts/run/park/run-stalled-park'
 import { backlog_arrival_added, type EventReader } from './backlog-arrival-added'
 import type { LoopPorts } from './backlog-drive'
 import type { ReadmitPorts } from './backlog-drive-adopt'
+import { backlog_drive_launch } from './backlog-drive-launch'
 import type { DriveLaunch } from './backlog-drive-launch-pass'
 import { backlog_drive_restore } from './backlog-drive-restore'
 import { backlog_yield_cap } from './backlog-yield-cap'
@@ -30,14 +31,36 @@ async function is_named_left(): Promise<boolean> {
 	return remaining.length > 0
 }
 
-// The launch's `no-child` event already carries the refusal's detail, so the comment points at the log.
+// The refusal each issue's last stall carried, so a second one alike is told a retry repeats it.
+const last_refusals = new Map<string, string>()
+
+function refusal_lines(detail: string | undefined): Array<string> {
+	return detail === undefined ? [] : ['', 'The refusal:', '', '```text', detail, '```']
+}
+
+// **The same refusal twice is not retried again** (joshuafolkken/kit#9576): the second park names the
+// ways out, since the launch reads the same state and fails the same way until its cause is gone.
+function next_line(issue: string, detail: string | undefined): string {
+	const next = run_stalled.next_step(issue)
+	const is_repeated = detail !== undefined && last_refusals.get(issue) === detail
+
+	if (!is_repeated) return `Read the lane's log, then ${next}.`
+
+	return `The previous launch was refused the same way, so a retry alone fails again. Remove the cause first — land the setting the refusal names on main, or close the lane (\`pnpm josh lane:close ${issue}\`) so the next launch opens it afresh — then ${next}.`
+}
+
+// The refusal rides in the comment as well as on the launch's `no-child` event.
 async function stall(issue: string, outcome: DriveLaunch): Promise<void> {
+	const detail = backlog_drive_launch.refusal_detail(issue)
 	const comment = [
 		`Parked by \`backlog:drive\`: \`lane:launch\` answered \`${outcome}\` for ${issue_cite.plain_for('program', issue)}.`,
+		...refusal_lines(detail),
 		'',
-		`Read the lane's log, then ${run_stalled.next_step(issue)}.`,
+		next_line(issue, detail),
 	].join('\n')
 
+	if (detail === undefined) last_refusals.delete(issue)
+	else last_refusals.set(issue, detail)
 	await run_stalled_park.apply(issue, comment, `launch ${outcome}`)
 }
 

@@ -6,6 +6,7 @@ import { agent_diagnostics } from '#scripts/agent/agent-diagnostics'
 import { agent_role_profile } from '#scripts/agent/agent-role-profile'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
+import { git_command } from '#scripts/git/git-command'
 import {
 	AUTO_OK_LABEL,
 	HANDOFF_IMPLEMENTING_LABEL,
@@ -73,6 +74,8 @@ beforeEach(() => {
 	vi.spyOn(agent_diagnostics, 'check').mockReturnValue({ kind: 'ready' })
 	// The guards' own test reads the lane list and git; here the lane's work tree is taken as present.
 	vi.spyOn(lane_transition_guards, 'blocked').mockResolvedValue(undefined)
+	// No linked work tree, so josh.worker is the lane's own (the primary read: its -settings test).
+	vi.spyOn(git_command, 'git_directories').mockResolvedValue([])
 	mock_labels([])
 })
 

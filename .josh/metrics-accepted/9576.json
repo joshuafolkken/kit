@@ -1,0 +1,7 @@
+{
+	"growth": {
+		"scripts.code_lines": 31
+	},
+	"reason": "#9576: stall park comment carries the lane:dispatch refusal and the way out on a repeat; josh.worker read from the primary checkout (dispatch fixture stubs the git directory read)",
+	"date": "2026-12-08"
+}

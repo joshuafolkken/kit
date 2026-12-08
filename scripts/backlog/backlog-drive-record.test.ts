@@ -4,6 +4,7 @@ import { run_stalled_park } from '#scripts/run/park/run-stalled-park'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { backlog_arrival_added } from './backlog-arrival-added'
+import { backlog_drive_launch } from './backlog-drive-launch'
 import { backlog_drive_record } from './backlog-drive-record'
 
 // joshuafolkken/kit#6788: the two answers the ask interval takes from the run's own record.
@@ -92,5 +93,44 @@ describe('backlog_drive_record.record_ports — stall', () => {
 			expect.stringContaining(`pnpm josh run:add ${ISSUE} --retry`),
 			'launch unopened',
 		)
+	})
+})
+
+// joshuafolkken/kit#9576: the refusal rides in the park, and the same one twice is not retried again.
+const REFUSAL = 'josh.worker: claude-fable-5-2 is a consultation model'
+const RETRY_ISSUE = '9576'
+const READ_THE_LOG = "Read the lane's log"
+
+async function stalled_comment(detail: string | undefined): Promise<string> {
+	const apply = vi.spyOn(run_stalled_park, 'apply').mockResolvedValue(true)
+
+	vi.spyOn(backlog_drive_launch, 'refusal_detail').mockReturnValue(detail)
+	await backlog_drive_record.record_ports().stall(RETRY_ISSUE, 'failed')
+
+	return String(apply.mock.calls.at(-1)?.[1])
+}
+
+describe('backlog_drive_record.record_ports — stall with the refusal', () => {
+	it('writes the refusal into the park comment', async () => {
+		const comment = await stalled_comment(REFUSAL)
+
+		expect(comment).toContain(REFUSAL)
+		expect(comment).toContain(READ_THE_LOG)
+	})
+
+	it('names the ways out instead of a bare retry when the same refusal repeats', async () => {
+		await stalled_comment(REFUSAL)
+		const comment = await stalled_comment(REFUSAL)
+
+		expect(comment).toContain('refused the same way')
+		expect(comment).toContain(`pnpm josh lane:close ${RETRY_ISSUE}`)
+		expect(comment).not.toContain(READ_THE_LOG)
+	})
+
+	it('reads a different refusal after it as a first one', async () => {
+		await stalled_comment(REFUSAL)
+		const comment = await stalled_comment('another refusal')
+
+		expect(comment).toContain(READ_THE_LOG)
 	})
 })

@@ -1,3 +1,4 @@
+import path from 'node:path'
 import { agent_argv, type AgentArgv, type AgentArgvResult } from '#scripts/agent/agent-argv'
 import type { Rejected } from '#scripts/agent/agent-provider'
 import { agent_role_profile, type AgentProfile } from '#scripts/agent/agent-role-profile'
@@ -5,6 +6,7 @@ import { agent_worker_profile, type WorkerResult } from '#scripts/agent/agent-wo
 import { api_outage } from '#scripts/agent/api-outage'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
+import { git_command } from '#scripts/git/git-command'
 import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
 import { run_ending } from '#scripts/run/run-ending'
 import type { DependencyWait } from './lane-dispatch-dependency'
@@ -88,9 +90,19 @@ function from_environment(): RoutedProfile {
 // before and never reads the labels. `record_output` keeps the chosen profile in the lane's `.env`,
 // which a cut relaunch resumes on.
 // The answer also says why (joshuafolkken/kit#8815), which the lane ledger's `dispatch` row keeps.
+// **The launch reads `josh.*` from the primary checkout, never from the lane's tree**
+// (joshuafolkken/kit#9576): a lane's uncommitted setting is its work under test, and reading it here let
+// an Issue whose change fails the profile check refuse its own relaunch on every retry. Outside a
+// linked work tree the common directory's parent is the lane's own checkout, as before.
+async function settings_directory(lane: LaneInfo): Promise<string> {
+	const [, common] = await git_command.git_directories()
+
+	return common === undefined ? lane.directory : path.dirname(common)
+}
+
 async function worker_profile(lane: LaneInfo): Promise<RoutedProfile> {
 	const worker = await agent_worker_profile.resolve(
-		lane.directory,
+		await settings_directory(lane),
 		async () => await git_gh_issue_write.read_label_names(lane.issue),
 		async () => await issue_body(lane.issue),
 	)
