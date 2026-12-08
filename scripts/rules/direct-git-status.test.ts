@@ -76,8 +76,10 @@ describe('direct-git-status — delivered through the guard', () => {
 		)
 	})
 
-	it('says the read runs', () => {
-		expect(direct_git_status.DIRECT_GIT_STATUS_REASON).toContain('The read is harmless and runs')
+	it('says the read is harmless', () => {
+		expect(direct_git_status.DIRECT_GIT_STATUS_REASON).toContain(
+			'The read is harmless; this is told once per run',
+		)
 		expect(direct_git_status.DIRECT_GIT_STATUS_REASON).toContain('Prefer that over a `git status`')
 	})
 

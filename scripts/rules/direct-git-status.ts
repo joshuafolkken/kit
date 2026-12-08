@@ -57,7 +57,7 @@ const DIRECT_GIT_STATUS_REASON =
 	'⛔ direct git status: pnpm josh tree:status\n' +
 	'Prefer that over a `git status` — it prints `git status --porcelain --branch` with the ' +
 	'stash list and the run hold beside it (`docs/josh-commands-backlog.md` → "`josh tree:status`"). ' +
-	'The read is harmless and runs; this is told once per run.'
+	'The read is harmless; this is told once per run.'
 
 const ROW = {
 	id: 'direct-git-status',
@@ -69,7 +69,7 @@ const ROW = {
 		title: 'Direct git status',
 		topic: '`docs/josh-commands-backlog.md` → "`josh tree:status`"',
 		fires:
-			'a `git status` with no flag or only `-s` / `--short` / `-b` / `--branch` / `--porcelain` (bare, wrapped or inside `sh -c`); the call runs and a notice points at `pnpm josh tree:status`. Once per run',
+			'a `git status` with no flag or only `-s` / `--short` / `-b` / `--branch` / `--porcelain` (bare, wrapped or inside `sh -c`); it points at `pnpm josh tree:status` — a notice where the rule is demoted (this repository), else a refusal. Once per run',
 		quiet:
 			'`pnpm josh tree:status`, a global flag before the subcommand (`git -C <dir> status`), or a pathspec or any other flag',
 	},
