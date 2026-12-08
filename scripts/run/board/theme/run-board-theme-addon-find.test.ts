@@ -8,7 +8,7 @@ import { run_board_theme_addon_find } from './run-board-theme-addon-find'
 
 const { addons_in, find, nearest_root, skipped_text } = run_board_theme_addon_find
 const create_directory = temporary_directory()
-const KIT = ['wopr', 'ghost']
+const KIT = ['wopr', 'isac']
 const ALPHA = 'josh-theme-alpha'
 const SCOPED_ALPHA = '@acme/josh-theme-alpha'
 

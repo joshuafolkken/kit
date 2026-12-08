@@ -84,15 +84,12 @@ words:
   - WOPR
   # The Terminator's network, the theme value `skynet` a run:board draws its work after (#8917).
   - skynet
-  # The theme value `isac` and the aliases of the rk800, isac and ghost boards; a lane decloaks on
-  # the ghost board's ROW.
+  # The theme value `isac` and the aliases of the rk800 and isac boards, and of the ghost add-on
+  # `docs/board-theme-authoring.md` shows.
   - isac
   - dbh
   - shd
   - gits
-  - decloak
-  - decloaks
-  - decloaking
   # The tools and `ffmpeg` filters the board-theme skill measures an original's video with
   # (`.claude/skills/board-theme/theme-video.md`).
   - dlp

@@ -2,8 +2,7 @@ import type { Palette } from './run-board-sound-score'
 import { run_board_sound_shape_wav } from './run-board-sound-shape-wav'
 import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 
-// isac's palette (rk800's is `run-board-sound-palettes-rk800.ts`, ghost's is its add-on's
-// `run-board-theme-ghost-sound.ts`): triangle pings and radio squelch, the kind and texture of its
+// isac's palette (rk800's is `run-board-sound-palettes-rk800.ts`; an add-on ships its own): triangle pings and radio squelch, the kind and texture of its
 // work's sound, never a melody or a figure of notes from it. A board's letter and typed end are sounds
 // of its palette, written out as its typing loop and typed-end WAVs by `voices_of`, which is shared
 // with the other boards' palettes.

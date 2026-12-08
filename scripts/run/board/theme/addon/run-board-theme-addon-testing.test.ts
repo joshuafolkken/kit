@@ -1,13 +1,13 @@
-import { run_board_theme_ghost_addon } from '#scripts/run/board/theme/ghost/run-board-theme-ghost-addon'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { run_board_theme_demo_fixture } from '#scripts/run/board/theme/run-board-theme-demo-fixture'
 import { describe, expect, it } from 'vitest'
+import { run_board_theme_addon_fixture } from './run-board-theme-addon-fixture'
 import { run_board_theme_addon_testing } from './run-board-theme-addon-testing'
 
 // The testing entry: the demo's board pieces kit's own theme tests use, and the motion check's registry
 // read from an add-on's own factory. The motion suite itself runs in each add-on's motion test.
 
-const { ADDON } = run_board_theme_ghost_addon
+const { ADDON } = run_board_theme_addon_fixture
 const { registry_of } = run_board_theme_addon_testing
 
 describe('run_board_theme_addon_testing', () => {

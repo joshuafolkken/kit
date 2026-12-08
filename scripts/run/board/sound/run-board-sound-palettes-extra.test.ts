@@ -8,8 +8,8 @@ import { run_board_sound_voice } from './run-board-sound-voice'
 import { run_board_sound_wav } from './run-board-sound-wav'
 
 // joshuafolkken/kit#9096: isac's palette, and the typing loop and typed end a board's voices write from
-// two of its sounds. No WAV is written and no sound plays: the writer is stubbed. The ghost add-on's
-// palette is its own (`run-board-theme-addons.test.ts` checks every add-on's sound through kit).
+// two of its sounds. No WAV is written and no sound plays: the writer is stubbed. An add-on's
+// palette is its own (`run-board-theme-addons.test.ts` checks an add-on's sound through kit).
 
 const { ISAC, ISAC_VOICES, voices_of } = run_board_sound_palettes_extra
 const { beep } = run_board_sound_voice

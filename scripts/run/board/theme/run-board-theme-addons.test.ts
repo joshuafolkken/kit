@@ -1,24 +1,23 @@
 import { run_board_sound_score } from '#scripts/run/board/sound/run-board-sound-score'
 import { run_board_sound_shape } from '#scripts/run/board/sound/run-board-sound-shape'
 import { run_board_sound_typing } from '#scripts/run/board/sound/run-board-sound-typing'
+import { run_board_sound_voice } from '#scripts/run/board/sound/run-board-sound-voice'
 import { run_board_sound_wav } from '#scripts/run/board/sound/run-board-sound-wav'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_theme_addon_fixture } from './addon/run-board-theme-addon-fixture'
 import { run_board_theme_host_state } from './host/run-board-theme-host-state'
 import { run_board_theme_addons } from './run-board-theme-addons'
-import { run_board_theme_defs } from './run-board-theme-defs'
-import { run_board_theme_names } from './run-board-theme-names'
 
 // The add-ons kit draws: each one's row of the theme definitions built from its data — kit writes its
-// sound's WAVs, the add-on ships only the palette and two sounds — and its factory. No WAV is written:
-// the writer is stubbed.
+// sound's WAVs, the add-on ships only the palette and two sounds — and its factory, read off the
+// test-only add-on. No WAV is written: the writer is stubbed.
 
 const { ADDONS, definition_of, defs_of, factories_of } = run_board_theme_addons
+const { ADDON } = run_board_theme_addon_fixture
 const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
 const MS_PER_SECOND = 1000
 const LETTER_MS = 50
 const LETTERS = 20
-// The ghost add-on's typed end: its rising chirp.
-const GHOST_END_MS = 60
 // The host's NOTICE on screen, one tick fewer than its peak and tail.
 const NOTICE_MS = (PEAK_TICKS + NOTICE_END - 1) * TICK_MS
 
@@ -50,33 +49,27 @@ afterEach(() => {
 })
 
 describe('run_board_theme_addons', () => {
-	it('lists the add-ons in the names table’s order, after the built-in themes', () => {
-		const values = ADDONS.map(({ value }) => value)
-
-		expect(run_board_theme_names.THEMES.slice(-values.length)).toStrictEqual(values)
+	it('holds no add-on, row or factory where kit’s own project installs none', () => {
+		expect(ADDONS).toStrictEqual([])
+		expect(defs_of()).toStrictEqual({})
+		expect(factories_of()).toStrictEqual([])
 	})
+})
 
-	it('builds each add-on’s row from its data, and the definitions hold it', () => {
-		const rows = defs_of()
-		const defs = new Map(Object.entries(run_board_theme_defs.THEME_DEFS))
+describe('run_board_theme_addons.definition_of', () => {
+	it('builds the add-on’s row from its data', () => {
+		const row = definition_of(ADDON)
 
-		for (const addon of ADDONS) {
-			expect(rows[addon.value]?.name).toBe(addon.def.name)
-			expect(rows[addon.value]?.intro).toBe(addon.def.intro)
-			expect(defs.get(addon.value)?.name).toBe(addon.def.name)
-		}
-	})
-
-	it('hands each add-on’s own factory to the registry', () => {
-		expect(factories_of()).toStrictEqual(ADDONS.map((addon) => [addon.value, addon.factory]))
+		expect(row.name).toBe(ADDON.def.name)
+		expect(row.intro).toBe(ADDON.def.intro)
 	})
 })
 
 describe('run_board_theme_addons.definition_of sound', () => {
-	it.each(ADDONS)('writes $value’s typing loop and typed end from its two sounds', (addon) => {
+	it('writes the typing loop and typed end from the add-on’s two sounds', () => {
 		const tracks = written()
-		const row = definition_of(addon)
-		const { name } = addon.def.sound.palette
+		const row = definition_of(ADDON)
+		const { name } = ADDON.def.sound.palette
 
 		expect(row.typing(LETTER_MS)).toBe(`/sounds/${name}-typing.wav`)
 		expect(row.typed_end()).toBe(`/sounds/${name}-typed.wav`)
@@ -87,17 +80,24 @@ describe('run_board_theme_addons.definition_of sound', () => {
 		expect(tracks[0]?.ms).toBe(LETTER_MS * run_board_sound_typing.TRILL_PAIRS)
 	})
 
-	it('gives the ghost add-on its rising chirp as its typed end', () => {
+	it('writes the typed end as long as the add-on’s end sound', () => {
 		const tracks = written()
+		const { end, palette } = ADDON.def.sound
 
-		run_board_theme_defs.row_of('ghost').typed_end()
+		definition_of(ADDON).typed_end()
 
-		expect(tracks).toStrictEqual([{ name: 'ghost-typed', key: '', ms: GHOST_END_MS }])
+		expect(tracks).toStrictEqual([
+			{
+				name: `${palette.name}-typed`,
+				key: '',
+				ms: ms_of(run_board_sound_voice.sound_samples(end)),
+			},
+		])
 	})
 
-	it.each(ADDONS)('lays $value’s NOTICE and ROW no longer than they show', (addon) => {
+	it('lays the palette’s NOTICE and ROW no longer than they show', () => {
 		const tracks = written()
-		const { palette } = addon.def.sound
+		const { palette } = ADDON.def.sound
 		const score = run_board_sound_score.score_of({ ...palette, name: `${palette.name}-test` })
 
 		score.notice()

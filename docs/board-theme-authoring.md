@@ -17,7 +17,7 @@ An item marked "Not built yet (S…)" does not work yet; the step in brackets bu
 
 ## Export `ADDON`
 
-The package exports one named `ADDON: ThemeAddon<'<value>'>`. The types come from the API entry; `motion_suite` from the testing entry (see "What you may import from kit"). Worked example: ghost (`scripts/run/board/theme/ghost/run-board-theme-ghost-addon.ts`).
+The package exports one named `ADDON: ThemeAddon<'<value>'>`. The types come from the API entry; `motion_suite` from the testing entry (see "What you may import from kit"). Worked example: the `josh-theme-ghost` package (`src/run-board-theme-ghost-addon.ts`).
 
 ```ts
 const ADDON: ThemeAddon<'ghost'> = {
@@ -45,7 +45,7 @@ const ADDON: ThemeAddon<'ghost'> = {
 | `def.sound.end`     | The `Sound` a line ends with. kit writes it as the typed-end WAV.                                                                                                                                                                        |
 | `factory`           | `ThemeFactory`: `(api: ThemeApi) => ThemeModule`. Takes the host's layout and helpers (`api`) and returns the theme to draw (`colors`, `draw`, optionally `opening`, `ending`, `moving`, `next_change` and more).                        |
 
-- Sound is data only; kit writes the WAVs (`scripts/run/board/theme/run-board-theme-addons.ts` → `definition_of`). Build sounds with the API entry's `beep` `hiss` `rest` `one` (`run-board-theme-ghost-sound.ts`).
+- Sound is data only; kit writes the WAVs (`scripts/run/board/theme/run-board-theme-addons.ts` → `definition_of`). Build sounds with the API entry's `beep` `hiss` `rest` `one` (`josh-theme-ghost`'s `src/run-board-theme-ghost-sound.ts`).
 
 ## When kit loads it
 
@@ -83,7 +83,7 @@ run_board_theme_addon_testing.motion_suite(ADDON)
 ```
 
 - `motion_suite` takes any add-on value: it draws the add-on's own factory alone, with its sound silent, and reads none of kit's built-in themes. A theme that throws fails the suite; only a live board drops to no theme.
-- Add a boundary test: sources import only the API entry and their own directory; tests add the testing entry, `vitest`, `node:fs` and `node:path`. Pattern: `scripts/run/board/theme/ghost/run-board-theme-ghost-boundary.test.ts`.
+- Add a boundary test: sources import only the API entry and their own directory; tests add the testing entry, `vitest`, `node:fs` and `node:path`. Pattern: `josh-theme-ghost`'s `src/boundary.test.ts`.
 - To draw a single frame in a test, use the testing entry's `HOST` `fresh_grid` `state_at` `draw_at` `row_text` and `PEAK_TICKS`.
 
 ## Performance

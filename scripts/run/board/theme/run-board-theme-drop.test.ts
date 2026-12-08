@@ -20,15 +20,16 @@ const BOARD: StressBoard = {
 }
 const ORIGIN_MS = 10_000
 const AT_MS = 11_000
-const BROKEN = 'broken add-on'
+const BROKEN = 'broken theme'
+const VALUE = 'isac'
 
 function throwing(): never {
 	throw new Error(BROKEN)
 }
 
-// A run showing ghost past its opening, its factory throwing where `is_broken`.
+// A run showing isac past its opening, its factory throwing where `is_broken`.
 function run_with(is_broken: boolean): ThemeRun {
-	const run = run_board_theme_run.run_of('ghost', (value) =>
+	const run = run_board_theme_run.run_of(VALUE, (value) =>
 		is_broken ? throwing : run_board_theme_registry.factory_of(value),
 	)
 
@@ -55,13 +56,13 @@ describe('run_board_theme_drop.guarded', () => {
 		const run = run_board_theme_drop.guarded(run_with(true))
 
 		draw(run)
-		run.value = 'ghost'
+		run.value = VALUE
 		draw(run)
 
 		expect(run.value).toBe('')
 		expect(run.built).toBeUndefined()
 		expect(warn.mock.calls).toStrictEqual([
-			[`run:board: theme "ghost" threw while drawing (${BROKEN}); the board shows no theme`],
+			[`run:board: theme "${VALUE}" threw while drawing (${BROKEN}); the board shows no theme`],
 		])
 	})
 
@@ -76,6 +77,6 @@ describe('run_board_theme_drop.guarded', () => {
 
 		draw(run)
 
-		expect(run.value).toBe('ghost')
+		expect(run.value).toBe(VALUE)
 	})
 })

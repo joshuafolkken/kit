@@ -3,17 +3,17 @@ import path from 'node:path'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ThemeAddon } from './addon/run-board-theme-addon-api'
-import { run_board_theme_ghost_addon } from './ghost/run-board-theme-ghost-addon'
+import { run_board_theme_addon_fixture } from './addon/run-board-theme-addon-fixture'
 import { run_board_theme_addon_find } from './run-board-theme-addon-find'
 import { run_board_theme_addon_load } from './run-board-theme-addon-load'
 import type { run_board_theme_defs } from './run-board-theme-defs'
 import { run_board_theme_names } from './run-board-theme-names'
 import type { run_board_theme_registry } from './run-board-theme-registry'
 
-// The theme add-ons loaded before the board's first frame: kit's own, then each package a project
-// installs, read from a fake project in a temporary directory — its packages written straight into its
-// `node_modules`, nothing installed. Each fake package's `ADDON` is built by `FIXTURE` from the ghost
-// add-on under its own value.
+// The theme add-ons loaded before the board's first frame: each package a project installs, read from a
+// fake project in a temporary directory — its packages written straight into its `node_modules`, nothing
+// installed. Each fake package's `ADDON` is built by `FIXTURE` from the test-only add-on under its own
+// value.
 
 const { ADDONS, load } = run_board_theme_addon_load
 const { KIT_THEMES } = run_board_theme_names
@@ -35,9 +35,9 @@ const PACKAGES: ReadonlyArray<readonly [string, string | undefined]> = [
 	['@other/josh-theme-fake', `export const ADDON = globalThis.${FIXTURE}('fake')`],
 ]
 
-// The ghost add-on under `value`, with an alias of its own.
+// The test-only add-on under `value`, with an alias of its own.
 function fixture(value: string): ThemeAddon<string> {
-	return { ...run_board_theme_ghost_addon.ADDON, value, aliases: [`${value}-alias`] }
+	return { ...run_board_theme_addon_fixture.ADDON, value, aliases: [`${value}-alias`] }
 }
 
 // `package_name` written into `root`'s `node_modules`, its `index.js` holding `body`.
@@ -70,14 +70,9 @@ afterEach(() => {
 })
 
 describe('run_board_theme_addon_load.ADDONS', () => {
-	it('holds the ghost add-on once loaded', () => {
-		expect(ADDONS).toStrictEqual([run_board_theme_ghost_addon.ADDON])
-	})
-
-	it('loads an add-on for every add-on value the names table lists', () => {
-		const values = ADDONS.map(({ value }) => value)
-
-		expect(run_board_theme_names.THEMES.slice(-values.length)).toStrictEqual(values)
+	it('holds none where the project installs none, the names table listing kit’s own alone', () => {
+		expect(ADDONS).toStrictEqual([])
+		expect(run_board_theme_names.THEMES).toStrictEqual(KIT_THEMES)
 	})
 })
 
@@ -116,10 +111,10 @@ async function board_in_project(): Promise<{
 }
 
 describe('run_board_theme_addon_load.load from a project', () => {
-	it('loads kit’s own add-on, then each plain and scoped package that fits, in the order found', async () => {
+	it('loads each plain and scoped package that fits, in the order found', async () => {
 		const { values } = await loaded_from_project()
 
-		expect(values).toStrictEqual(['ghost', 'fake', 'scoped'])
+		expect(values).toStrictEqual(['fake', 'scoped'])
 	})
 
 	it('warns of and skips each package it cannot draw, naming why', async () => {
@@ -147,7 +142,7 @@ describe('a board in a project that installs add-ons', () => {
 		expect(names.THEMES).toContain('misnamed')
 		expect(values).toContain('fake')
 		expect(values).not.toContain('misnamed')
-		expect(defs.row_of('fake').name).toBe('josh-ghost')
+		expect(defs.row_of('fake').name).toBe(run_board_theme_addon_fixture.ADDON.def.name)
 		expect(defs.THEME_ALIASES.get('fake-alias')).toBe('fake')
 		expect(factory_of('fake')).toBeTypeOf('function')
 	})

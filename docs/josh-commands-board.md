@@ -150,7 +150,6 @@ My life has been inspired by many films, games and other works, and I would like
 | `magi`   | Neon Genesis Evangelion   | anime             | 1995 |
 | `rk800`  | Detroit: Become Human     | video game        | 2018 |
 | `isac`   | Tom Clancy's The Division | video game series | 2016 |
-| `ghost`  | Ghost in the Shell        | anime             | 1995 |
 
 Each theme is an original theme inspired by its work; kit is not affiliated with, endorsed by or sponsored by the rights holders, and the titles and names belong to their respective owners.
 

@@ -204,14 +204,14 @@ describe('run_board_demo_footer.rows_of in a narrow pane', () => {
 		expect(keys.every((row) => run_board_fit.width_of(row) <= NARROW)).toBe(true)
 	})
 
-	it('starts the letters’ works and what a key plays on a row of their own, the digits’ works wrapped above it', () => {
+	it('starts what a key plays on a row of its own, no letter picking a work of kit’s own, the digits’ works wrapped above it', () => {
 		const keys = plain_rows('trace', PANE_COLUMNS).slice(2)
 
 		expect(keys.map((row) => row.trim().split(/ {2,}/u, 1)[0])).toStrictEqual([
 			'KEYS',
 			'7 magi',
-			'Y ghost',
-			'f SMOOTH',
+			's IDLE',
+			'c FPS 125 60 20',
 		])
 	})
 

@@ -48,8 +48,8 @@ is built in kit directly; kit's layout places it.
   plays, every key) in place of the legend and the footer: `scripts/run/board/run-board-demo-footer.ts`.
 - Adding a theme → its `playing` (`ThemeModule`, `run-board-theme-host-types.ts`); checked by
   `scripts/run/board/theme/run-board-theme-playing.test.ts`.
-- Keys: `1` to `9` and `y` (ghost) pick a theme, `0` none (`run-board-demo-keys.ts` → `THEME_KEYS`; the footer lists
-  `Y`'s on its second keys row), `s` IDLE, `a` PROGRESS, `d` ROW, `w` NOTICE, `q` OPENING, `e` ENDING.
+- Keys: `1` to `9` pick a theme and `y` the first installed add-on, `0` none (`run-board-demo-keys.ts` → `THEME_KEYS`;
+  the footer lists the letters' works on its second keys row), `s` IDLE, `a` PROGRESS, `d` ROW, `w` NOTICE, `q` OPENING, `e` ENDING.
 - Switches, each redrawing at once (`run-board-demo-switches.ts`): `f` smoothness
   ([motion](theme-motion.md) → "The 20 fps mode"); `c` steps the frame ceiling through its stops — the
   footer lists every stop, the one in force lit; leaving demo mode keeps it.

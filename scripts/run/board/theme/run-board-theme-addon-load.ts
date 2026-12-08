@@ -93,7 +93,7 @@ async function load(
 const INSTALLED = await installed()
 const ADDONS = addons_of(INSTALLED)
 
-const run_board_theme_addon_load = { ADDONS, INSTALLED, installed, load }
+const run_board_theme_addon_load = { ADDONS, INSTALLED, load }
 
 export { run_board_theme_addon_load }
 export type { LoadedAddon }
