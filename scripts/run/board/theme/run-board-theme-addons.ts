@@ -43,6 +43,6 @@ function factories_of(): ReadonlyArray<readonly [Theme, ThemeAddon['factory']]> 
 	return ADDONS.map((addon) => [addon.value, addon.factory] as const)
 }
 
-const run_board_theme_addons = { ADDONS, defs_of, factories_of }
+const run_board_theme_addons = { ADDONS, definition_of, defs_of, factories_of }
 
 export { run_board_theme_addons }

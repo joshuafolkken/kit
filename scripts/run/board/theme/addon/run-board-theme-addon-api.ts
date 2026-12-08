@@ -138,6 +138,7 @@ export type {
 export type {
 	Cell,
 	EventKey,
+	Grid,
 	Point,
 	ThemeApi,
 	ThemeColors,
