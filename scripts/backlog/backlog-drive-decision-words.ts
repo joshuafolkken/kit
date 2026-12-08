@@ -14,6 +14,7 @@ interface DecisionWords {
 	latest: (stash: string) => string
 	blocked: (blocker: string) => string
 	neutral: (paths: ReadonlyArray<string>) => string
+	review_round: string
 }
 
 function english_latest(stash: string): string {
@@ -74,6 +75,8 @@ const EN: DecisionWords = {
 	latest: english_latest,
 	blocked: english_blocked,
 	neutral: english_neutral,
+	review_round:
+		'Taking the recommended extra review round: the recorded review no longer covers this run and the final round was spent, so one more round is granted and the Issue ships again. The driver grants it once per Issue.',
 }
 
 const JA: DecisionWords = {
@@ -86,6 +89,8 @@ const JA: DecisionWords = {
 	latest: japanese_latest,
 	blocked: japanese_blocked,
 	neutral: japanese_neutral,
+	review_round:
+		'推奨の最終レビューの追加を採った。記録済みのレビューはこのランを覆わなくなり、最終ラウンドは使い切っていたので、ラウンドを 1 回足して出荷し直す。足すのはこの Issue で 1 回だけ。',
 }
 
 function words(): DecisionWords {
