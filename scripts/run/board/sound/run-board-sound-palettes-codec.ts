@@ -31,8 +31,8 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
-const { repeated, sound_of } = run_board_sound_codec_measured
-const { CALLING, CLOSE, ENTER, HISS, WHINE } = run_board_sound_codec_calls
+const { sound_of } = run_board_sound_codec_measured
+const { CLOSE, ENTER, HISS, WHINE } = run_board_sound_codec_calls
 const { CONFIRM, CONFIRM_ON, SELECT } = run_board_sound_codec_dial
 const { ALERT, COUNTDOWN, DROP, RADAR_CLEAR } = run_board_sound_codec_items
 const { QB3, QB5 } = run_board_sound_codec_menu
@@ -78,17 +78,13 @@ function ms_of(measured: Measured): number {
 const CLOSE_MS = ms_of(CLOSE)
 const QB5_MS = ms_of(QB5)
 
-// The calling rung longer, as the user asked: its second burst played twice (uTocTDcE0PY
-// 12.82-13.26 s, a burst's cycle on the clip), its parts cut at their silences, never stretched.
-const RINGING = repeated(CALLING, 445, 880)
-
 // The OPENING, each sound on its picture's step (`run-board-theme-codec-opening.ts` → `MG_OPEN`,
 // `MG_DIAL`), all at the calling's level as the scene has them: the confirm as CALL first lights, a
 // select on each digit group the dial locks and the confirm as it settles, the clip's own spacing; the
-// calling rung longer twice, PTT flashing on each; the static from the frame's opening through the
-// codec's closing; the whine with the sweep, right after the static.
+// call's ring, its two bursts of two rings as the clean clip has them (pEarkcns2rk), from PTT's first
+// flash; the static from the frame's opening through the codec's closing; the whine with the sweep,
+// right after the static.
 function opening_cues(): Array<Cue> {
-	const ringing = sound_of(RINGING, CALL_PEAK)
 	const select = sound_of(SELECT, CALL_PEAK)
 	const selects = MG_DIAL.selects.map(({ at_ms }) => ({ at_ms, sound: select }))
 	const { confirm } = MG_DIAL
@@ -97,8 +93,7 @@ function opening_cues(): Array<Cue> {
 		{ at_ms: 0, sound: sound_of(CONFIRM_ON, CALL_PEAK) },
 		...selects,
 		{ at_ms: confirm.at_ms, sound: sound_of(CONFIRM, CALL_PEAK) },
-		{ at_ms: MG_OPEN.ptt * TICK_MS, sound: ringing },
-		{ at_ms: MG_OPEN.ring * TICK_MS, sound: ringing },
+		{ at_ms: MG_OPEN.ptt * TICK_MS, sound: sound_of(ENTER, CALL_PEAK) },
 		{ at_ms: MG_OPEN.open * TICK_MS, sound: sound_of(HISS, CALL_PEAK) },
 		{ at_ms: MG_OPEN.sweep * TICK_MS, sound: sound_of(WHINE, CALL_PEAK) },
 	]

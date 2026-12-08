@@ -87,55 +87,7 @@ function held_for(measured: Measured, ms: number, release_ms: number): Measured 
 	}
 }
 
-// The pitch `line` holds `at` ms into it: its last knot by then, else its first.
-function pitch_at(line: Line, at: number): number {
-	const knot = line.pitch.findLast(([knot_at]) => knot_at <= at) ?? line.pitch[0]
-
-	return knot?.[1] ?? 0
-}
-
-// `knots` from `from` to `to` ms, counted from `from`.
-function knots_within(knots: ReadonlyArray<Knot>, from: number, to: number): Array<Knot> {
-	return knots.filter(([at]) => at >= from && at <= to).map(([at, value]) => [at - from, value])
-}
-
-// `line` from one of its silences, `from` ms into it, to the next, `to`, as a line of its own.
-function piece_of(line: Line, from: number, to: number): Line {
-	const pitch = knots_within(line.pitch, from, to).filter(([at]) => at > 0)
-
-	return {
-		at: line.at + from,
-		pitch: [[0, pitch_at(line, from)], ...pitch],
-		level: knots_within(line.level, from, to),
-	}
-}
-
-// `line` cut at its silences into the sounding stretches between them.
-function pieces_of(line: Line): Array<Line> {
-	const silences = line.level.filter(([, level]) => level === 0).map(([at]) => at)
-	const pieces = silences.slice(1).map((to, index) => piece_of(line, silences[index] ?? 0, to))
-
-	return pieces.filter((piece) => piece.level.some(([, level]) => level > 0))
-}
-
-// `measured` with its stretch from `from` to `to` ms into it played twice, the rest moved on after
-// it: its lines cut at their silences, those ending by `to` played first, then those from `from` on
-// again; its noise to `to`, then from `from` on again. Longer by the repeat, never stretched.
-function repeated(measured: Measured, from: number, to: number): Measured {
-	const shift = to - from
-	const pieces = measured.lines.flatMap((line) => pieces_of(line))
-	const { knots } = measured.noise
-	const first = pieces.filter((piece) => piece.at + (piece.level.at(-1)?.[0] ?? 0) <= to)
-	const again = pieces.filter((piece) => piece.at >= from)
-	const moved = knots.filter(([at]) => at >= from).map(([at, level]): Knot => [at + shift, level])
-
-	return {
-		lines: [...first, ...again.map((piece) => ({ ...piece, at: piece.at + shift }))],
-		noise: { ...measured.noise, knots: [...knots.filter(([at]) => at < to), ...moved] },
-	}
-}
-
-const run_board_sound_codec_measured = { held_for, repeated, sound_of }
+const run_board_sound_codec_measured = { held_for, sound_of }
 
 export { run_board_sound_codec_measured }
 export type { Line, Measured }
