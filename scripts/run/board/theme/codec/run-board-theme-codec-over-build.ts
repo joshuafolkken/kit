@@ -60,7 +60,8 @@ interface Drop {
 }
 
 // A streak on its way: when it sets off, its distance to its letter's far end, the grid cell at a
-// distance along its way, the letter's line it leaves at a cell (blank where none), and its own line.
+// distance along its way, the letter's line it leaves at a cell (blank where none), its own line and
+// its tail's length.
 interface Streak {
 	build: Build
 	layer: Layer
@@ -69,14 +70,17 @@ interface Streak {
 	cell: (distance: number) => Point
 	letter: (at: Point) => string
 	mark: string
+	tail: number
 }
 
 // The build's moments, in ticks: the first streak's start, the beat between two letters and between
 // two lines of one letter, a streak's flight from its side to past its letter, and the side's lag;
 // a letter's upright streaks start `drop` after its first row streak.
 const BUILD = { start: 6, letter: 2, line: 0.5, flight: 8, side: 8, drop: 1 }
-// The cells of a streak's tail behind its head, the letter's ink cooling from the head's along it.
-const TAIL = 12
+// The cells of a streak's tail behind its head, the letter's ink cooling from the head's along it:
+// a row streak's twice an upright one's, a row being about twice as tall as a cell is wide, so both
+// look as long.
+const TAIL = { row: 24, upright: 12 }
 const STREAK = '━'
 const UPRIGHT = '┃'
 // The outline's upright stroke: built by the upright streaks, the row streaks build the rest.
@@ -126,6 +130,7 @@ function row_streak(build: Build, layer: Layer, flight: Flight): Streak {
 		cell: (distance) => ({ y: build.at.y + flight.row, x: origin + step * distance }),
 		letter: (at) => row_letter(build, layer, flight, at.x),
 		mark: STREAK,
+		tail: TAIL.row,
 	}
 }
 
@@ -204,12 +209,13 @@ function drop_streak(build: Build, layer: Layer, drop: Drop): Streak {
 		cell: (distance) => drop_cell(build, drop, origin + step * distance),
 		letter: (at) => drop_letter(build, drop, at),
 		mark: UPRIGHT,
+		tail: TAIL.upright,
 	}
 }
 
 // Whether the tail shows at `at`: within its length behind the head, where nothing is drawn yet.
-function is_tail_on(build: Build, at: Point, behind: number): boolean {
-	return behind < TAIL && build.grid[at.y]?.[at.x]?.[0] === BLANK
+function is_tail_on(streak: Streak, at: Point, behind: number): boolean {
+	return behind < streak.tail && streak.build.grid[at.y]?.[at.x]?.[0] === BLANK
 }
 
 // The cell `distance` along the streak's way, `behind` its head: the letter's line, its ink cooling
@@ -218,11 +224,11 @@ function paint(streak: Streak, distance: number, behind: number): void {
 	const { build, layer } = streak
 	const at = streak.cell(distance)
 	const ch = streak.letter(at)
-	const cool = Math.min(1, behind / TAIL)
+	const cool = Math.min(1, behind / streak.tail)
 
 	if (ch !== BLANK) {
 		set_cell(build.grid, at, [ch, build.ink(mixed(layer.head, layer.settled, cool))])
-	} else if (is_tail_on(build, at, behind)) {
+	} else if (is_tail_on(streak, at, behind)) {
 		set_cell(build.grid, at, [streak.mark, build.ink(mixed(layer.head, FADED, cool))])
 	}
 }
@@ -231,7 +237,7 @@ function paint(streak: Streak, distance: number, behind: number): void {
 // into the letter, everything behind the head up to the letter's far end drawn.
 function fly(streak: Streak): void {
 	const share = Math.min(1, (streak.build.time - streak.start) / BUILD.flight)
-	const head = share * (streak.reach + TAIL)
+	const head = share * (streak.reach + streak.tail)
 	const last = Math.min(Math.floor(head), streak.reach)
 
 	for (let distance = 1; distance <= last; distance += 1) paint(streak, distance, head - distance)
