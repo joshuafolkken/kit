@@ -23,9 +23,12 @@ words:
   - Yrof
   - Gtivnps
   - Xftg
-  # The user's words for the ROW start as heard ("kyuru-kyuru, kyuru, pyuun"), quoted in its comment.
+  # The user's words for codec sounds as heard (the ROW start's "kyuru-kyuru, kyuru, pyuun", the
+  # opening's "yobidashi-on" and "chuiin"), quoted in their comments.
   - kyuru
   - pyuun
+  - yobidashi
+  - chuiin
   # The user's names for two flux sounds as heard (the gauges' "buun", the circuits' "zukyuun"), used as their code names.
   - buun
   - zukyuun

@@ -27,8 +27,10 @@ const { static_row } = run_board_theme_codec_ending
 const { BLANK, MG_DIM, MG_LINE, codec_unit, codec_window, screen_frame } =
 	run_board_theme_codec_unit
 
-// The codec closes once the call coming in has rung out (`run-board-sound-palettes-codec.ts`).
-const MG_OPEN = { ptt: 40, open: 52, close: 82, sweep: 90, fade: 118, ticks: 130 }
+// The frame opens and the codec closes once the call coming in has rung out; the line holds while the
+// codec calls out and the static hisses, and the sweep starts on the codec's opening whine
+// (`run-board-sound-palettes-codec.ts`).
+const MG_OPEN = { ptt: 40, open: 71, close: 101, sweep: 161, fade: 189, ticks: 201 }
 const CALL = { blink: 8, lit: 4, rise: 3, full: 10, dial_from: 6 }
 const SWEEP = { tail: 2, w: 3 }
 const WINDOW_HALF = 5

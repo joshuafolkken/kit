@@ -24,7 +24,7 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
 const { sound_of } = run_board_sound_codec_measured
-const { CLOSE, ENTER, RING } = run_board_sound_codec_calls
+const { CALLING, CLOSE, ENTER, HISS, RING, WHINE } = run_board_sound_codec_calls
 const { ALERT, DROP } = run_board_sound_codec_items
 const { MENU_OPEN, MENU_SELECT, QB3, QB5 } = run_board_sound_codec_menu
 const { TRILL } = run_board_sound_codec_msx
@@ -45,12 +45,23 @@ const CLOSE_MS =
 	(run_board_sound_voice.sound_samples(sound_of(CLOSE, 1)).length * 1000) /
 	run_board_sound_shape.SAMPLE_RATE
 
+// The calling, the static and the whine keep the clip's spacing: each starts this long after the
+// calling (uTocTDcE0PY 12.38, 13.38 and 14.64 s).
+const HISS_AFTER_MS = 1000
+const WHINE_AFTER_MS = 2260
+
 // The OPENING: the ringtone from the start, while CALL blinks; the call coming in as PTT flashes.
-// The codec closing is the typed end (`run-board-theme-defs.ts`), at the close.
+// The codec closing is the typed end (`run-board-theme-defs.ts`), at the close. Then, as the scene
+// does, the codec calls out, the line hisses, and the codec's opening whine starts with the sweep.
 function opening_cues(): Array<Cue> {
+	const calling_ms = MG_OPEN.sweep * TICK_MS - WHINE_AFTER_MS
+
 	return [
 		{ at_ms: 0, sound: sound_of(RING, CALL_PEAK) },
 		{ at_ms: MG_OPEN.ptt * TICK_MS, sound: sound_of(ENTER, ENTER_PEAK) },
+		{ at_ms: calling_ms, sound: sound_of(CALLING, CALL_PEAK) },
+		{ at_ms: calling_ms + HISS_AFTER_MS, sound: sound_of(HISS, CALL_PEAK) },
+		{ at_ms: calling_ms + WHINE_AFTER_MS, sound: sound_of(WHINE, CALL_PEAK) },
 	]
 }
 
@@ -78,8 +89,9 @@ const CODEC: Palette = {
 	},
 	progress_end: sound_of(CLOSE, PROGRESS_PEAK),
 	progress_ring_ms: CLOSE_MS,
-	// The main menu's rush, ending as the OPENING ends (the score lays the last sound so).
-	appear: sound_of(QB5, PART_PEAK),
+	// The board appears on the codec's whine, an OPENING cue at the sweep rather than a last sound
+	// ending with the OPENING.
+	appear: SILENT,
 	// Putting an item down, ending as the ENDING ends: the last dot going out.
 	vanish: sound_of(DROP, PART_PEAK),
 	opening_cues: opening_cues(),
