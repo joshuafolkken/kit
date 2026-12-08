@@ -59,7 +59,20 @@ function schema_rejection(error: z.ZodError): Rejected {
 	return { kind: 'rejected', note: `${issue.path.join('.')}: ${issue.message}` }
 }
 
-function checked_profile(definition: WorkerProfileDefinition): ProfileCheck {
+// joshuafolkken/kit#9530: with `escalate` on, the top profile of two or more that is not the default is
+// reached only by escalation — routing picks the weakest or the default — so it alone may name a
+// consultation model (Fable) without the joshuafolkken/kit#5616 refusal.
+function is_escalation_top(config: WorkerConfig, index: number): boolean {
+	const top = config.profiles.length - 1
+	const is_top = index === top && index > 0
+
+	return config.escalate && is_top && config.profiles[index]?.name !== config.default
+}
+
+function checked_profile(
+	definition: WorkerProfileDefinition,
+	is_escalation_only: boolean,
+): ProfileCheck {
 	const { name, model, effort, when } = definition
 	const parsed = PROFILE_SCHEMA.safeParse({ role: WORKER, model, effort })
 
@@ -69,7 +82,10 @@ function checked_profile(definition: WorkerProfileDefinition): ProfileCheck {
 		)
 	}
 
-	const checked = agent_role_profile.validate(parsed.data, `${CONFIG_KEY} profile ${name} model`)
+	const validate = is_escalation_only
+		? agent_role_profile.validate_safe
+		: agent_role_profile.validate
+	const checked = validate(parsed.data, `${CONFIG_KEY} profile ${name} model`)
 
 	return checked.kind === 'rejected'
 		? checked
@@ -79,8 +95,8 @@ function checked_profile(definition: WorkerProfileDefinition): ProfileCheck {
 function checked_settings(config: WorkerConfig): SettingsResult {
 	const profiles: Array<WorkerProfile> = []
 
-	for (const definition of config.profiles) {
-		const checked = checked_profile(definition)
+	for (const [index, definition] of config.profiles.entries()) {
+		const checked = checked_profile(definition, is_escalation_top(config, index))
 		if (checked.kind === 'rejected') return checked
 		profiles.push(checked.worker)
 	}
