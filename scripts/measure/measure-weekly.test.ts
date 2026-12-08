@@ -52,6 +52,17 @@ describe('measure_weekly.prospects_of', () => {
 
 		expect(read).toHaveLength(1)
 	})
+
+	it('reads no prospect back from a weekly comment that echoes an unmet one', () => {
+		const zero = prospects(ZERO_LINE)
+		const weekly = measure_weekly.comment_of(
+			report({ counts: { 'shell-bodies': 3 }, prospects: zero }),
+		)
+		const read = measure_weekly.prospects_of([comment(ZERO_LINE), comment(weekly)], NOW)
+
+		expect(weekly).toContain(`${ZERO_LINE} → 今週 3`)
+		expect(read).toStrictEqual(zero)
+	})
 })
 
 describe('measure_weekly.previous_counts', () => {

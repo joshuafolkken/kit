@@ -58,9 +58,15 @@ function is_recent(comment: DatedBody, now: Date): boolean {
 	return now.getTime() - Date.parse(comment.created_at) <= PROSPECT_WINDOW_DAYS * MS_PER_DAY
 }
 
-// Every prospect line in the window's comments, each line once.
+// A weekly comment echoes the unmet prospect lines; it is output, never a prospect source, so a
+// prospect is not read back from it the next week.
+function is_prospect_source(comment: DatedBody, now: Date): boolean {
+	return is_recent(comment, now) && !comment.body.includes(COUNTS_MARKER)
+}
+
+// Every prospect line in the window's comments other than the weekly ones, each line once.
 function prospects_of(comments: ReadonlyArray<DatedBody>, now: Date): Array<Prospect> {
-	const recent = comments.filter((comment) => is_recent(comment, now))
+	const recent = comments.filter((comment) => is_prospect_source(comment, now))
 	const lines = recent.flatMap((comment) => comment.body.split('\n'))
 	const prospects = lines
 		.map((line) => prospect_of(line))
