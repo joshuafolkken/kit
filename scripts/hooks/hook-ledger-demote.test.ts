@@ -13,6 +13,7 @@ import { hook_ledger_demote } from './hook-ledger-demote'
 
 const make_directory = temporary_directory('test')
 const NOW = new Date('2026-11-09T12:00:00.000Z')
+const REFUSED_AT = '2026-11-09T10:00:00.000Z'
 const LEDGER_AT = '2026-11-09T10:00:01.000Z'
 const PASSED_AT = '2026-11-09T10:05:00.000Z'
 const MIN_REFUSALS = 10
@@ -24,17 +25,25 @@ afterEach(() => {
 	vi.restoreAllMocks()
 })
 
-function message(type: string, block: Record<string, unknown>): string {
-	return JSON.stringify({ type, timestamp: PASSED_AT, message: { content: [block] } })
+function message(type: string, block: Record<string, unknown>, at: string): string {
+	return JSON.stringify({ type, timestamp: at, message: { content: [block] } })
 }
 
-// A transcript where the refused `git push` later ran without an error.
+function bash_call(id: string, is_error: boolean, at: string): Array<string> {
+	const use = { type: 'tool_use', id, name: 'Bash', input: { command: COMMAND } }
+	const result = { type: 'tool_result', tool_use_id: id, content: '', is_error }
+
+	return [message('assistant', use, at), message('user', result, at)]
+}
+
+// A transcript where the refused `git push` then ran unchanged without an error.
 function passing_transcript(root: string): string {
 	const file = path.join(root, 'session.jsonl')
-	const use = { type: 'tool_use', id: 'again', name: 'Bash', input: { command: COMMAND } }
-	const result = { type: 'tool_result', tool_use_id: 'again', content: '', is_error: false }
 
-	writeFileSync(file, [message('assistant', use), message('user', result)].join('\n'))
+	writeFileSync(
+		file,
+		[...bash_call('refused', true, REFUSED_AT), ...bash_call('again', false, PASSED_AT)].join('\n'),
+	)
 
 	return file
 }
@@ -81,10 +90,13 @@ function demoted(context: LedgerContext): unknown {
 }
 
 describe('hook_ledger_cli.run --demote', () => {
-	it('lists only the rule with 10 refusals half of which passed later', async () => {
+	it('lists only the rule with 10 refusals half of which passed unchanged, leaving --apply to the owner', async () => {
 		const output = await printed(['--period', '7', '--demote'], context_of())
 
-		expect(output).toBe(`${PREFIX} demote noisy`)
+		expect(output.split('\n')).toStrictEqual([
+			`${PREFIX} demote noisy`,
+			`${PREFIX} candidates only — the repository owner decides --apply, rule by rule`,
+		])
 	})
 
 	it('records the listed rules with --apply, keeping those already demoted', async () => {

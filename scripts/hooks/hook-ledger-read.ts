@@ -5,6 +5,7 @@ import { json_value } from '#scripts/lib/json-value'
 import { file_reader } from '#scripts/lib/read-file'
 import { observation_ledger_home } from '#scripts/observations/observation-ledger-home'
 import { z } from 'zod'
+import { hook_ledger } from './hook-ledger'
 
 // The refusals `hook-ledger.ts` wrote over a trailing period, grouped by hook and rule — the counts
 // `josh hook:ledger` prints (joshuafolkken/kit#6664).
@@ -63,11 +64,13 @@ async function read_text(file: string): Promise<string> {
 	}
 }
 
+// Each line's rule is named again, so a line an older ledger wrote counts under today's name.
 function lines_of(text: string): Array<LedgerLine> {
 	return text
 		.split('\n')
 		.map((line) => json_value.parse_with(line, line_schema))
 		.filter((line) => line !== undefined)
+		.map((line) => ({ ...line, rule: hook_ledger.rule_of(line.rule) }))
 }
 
 // Every readable ledger line written in the period; a line that is not an entry is skipped.

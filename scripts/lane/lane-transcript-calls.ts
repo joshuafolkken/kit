@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { hook_ledger } from '#scripts/hooks/hook-ledger'
 import { transcript_record, type TranscriptBlock } from '#scripts/lib/transcript-record'
 import { review_prompt_level } from '#scripts/review/review-prompt-level'
@@ -45,6 +46,9 @@ interface ToolCall {
 	// The opening the hook ledger keeps for this call (`hook_ledger.command_of`), so `josh hook:ledger`
 	// matches a refusal to its retry whatever field the tool carries.
 	head?: string | undefined
+	// A digest of the whole input, so `josh hook:ledger` tells a re-issue that added an argument from
+	// the same call made again.
+	input_key?: string | undefined
 	// The result's `is_error`: a refused or failed call; `undefined` for one whose result never arrived.
 	is_error?: boolean | undefined
 }
@@ -57,6 +61,7 @@ interface ToolUse {
 	subagent: Subagent | undefined
 	file_path: string | undefined
 	head: string
+	input_key: string
 }
 
 interface ToolResult {
@@ -90,10 +95,13 @@ interface CallInput {
 	subagent: Subagent
 	file_path: string | undefined
 	head: string
+	input_key: string
 }
 
 const SUBAGENT_TOOLS: ReadonlySet<string> = new Set(['Agent', 'Task'])
 const GENERAL_PURPOSE = 'general-purpose'
+const INPUT_DIGEST = 'sha256'
+const COSMETIC_FIELDS: ReadonlySet<string> = new Set(['description', 'timeout'])
 // The words each pass's prompt carries: the interaction brief's path or block, the round-2 prompt's lead.
 const INTERACTION_MARKERS: ReadonlyArray<string> = [
 	'review-brief-interaction-',
@@ -141,6 +149,14 @@ function subagent_of(input: RawInput | null | undefined): Subagent {
 	}
 }
 
+// The fields that only label or bound a call are left out, so a re-issue that reworded its
+// description is still the same call made again.
+function input_key_of(input: RawInput | null | undefined): string {
+	const kept = Object.entries(input ?? {}).filter(([key]) => !COSMETIC_FIELDS.has(key))
+
+	return createHash(INPUT_DIGEST).update(JSON.stringify(kept)).digest('hex')
+}
+
 function to_input(input: RawInput | null | undefined): CallInput {
 	return {
 		background: input?.run_in_background === true,
@@ -148,6 +164,7 @@ function to_input(input: RawInput | null | undefined): CallInput {
 		subagent: subagent_of(input),
 		file_path: string_or_undefined(input?.file_path),
 		head: hook_ledger.command_of(input),
+		input_key: input_key_of(input),
 	}
 }
 
@@ -164,6 +181,8 @@ const INPUT_SCHEMA = z
 		url: z.unknown(),
 	})
 	.partial()
+	// Every other field is kept for the input's digest.
+	.loose()
 
 type Block = TranscriptBlock
 
@@ -243,6 +262,7 @@ function to_call(source: CallSource, use: ToolUse, result: ToolResult | undefine
 		subagent: use.subagent,
 		file_path: use.file_path,
 		head: use.head,
+		input_key: use.input_key,
 		...outcome_of(result),
 	}
 }
