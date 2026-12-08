@@ -70,7 +70,7 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	// A standalone `gh issue comment <N> --body-file <path>` run as `pnpm josh issue:comment`; an inline
 	// `--body` is refused, since `issue:comment` trims it and expands `\n` (joshuafolkken/kit#7330).
 	'direct-issue-comment': rewrite(),
-	'direct-issue-read': rewrite(), // a standalone `gh issue view <N>` run as `pnpm josh issue:read <N>`
+	'direct-issue-read': rewrite(), // a `gh issue view <N>` (flags, `cd` lead, loop) run as `pnpm josh issue:read <N>…`
 	'direct-git-status': judgment(
 		'the refusal is spent once per run and its reissue passes, so a rewrite saves at most one ' +
 			'round trip while trading the long-format listing the call asked for for porcelain',

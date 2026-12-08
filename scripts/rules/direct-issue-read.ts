@@ -6,7 +6,7 @@ import { gh_api } from './gh-api'
 import { git_argv } from './git-argv'
 import { issue_comments } from './issue-comments'
 import { shell_segments } from './shell-segments'
-import { standalone_gh_call, type StandaloneCall } from './standalone-gh-call'
+import { standalone_gh_call } from './standalone-gh-call'
 
 // The `direct-issue-read` row of `delivered-rules.ts` (joshuafolkken/kit#4663). `pnpm josh issue:read`
 // is the one read that withholds a comment from an author without write access and marks an untrusted
@@ -31,7 +31,9 @@ import { standalone_gh_call, type StandaloneCall } from './standalone-gh-call'
 // **A standalone `gh issue view <N>` is rewritten rather than refused** (joshuafolkken/kit#7330): the
 // line is that one call with no flag but `-R` / `--repo <owner>/<repo>`, so `issue:read` takes every
 // argument it carries. The rewrite is `issue:read` itself, so an untrusted comment is still withheld.
-// A pipe, a chain, a redirect, a quote, a URL or any other flag keeps the refusal.
+// `--comments`, a `cd <dir>;` lead and a `for` loop over literal numbers are rewritten too
+// (joshuafolkken/kit#9537). A pipe, another chain, a redirect, a quote, a URL or any other flag (a
+// `--json` projection a later stage reads) keeps the refusal.
 
 const API_SUBCOMMAND = 'api'
 const ISSUE_GROUP = 'issue'
@@ -142,8 +144,11 @@ function is_issue_view_read(args: ReadonlyArray<string>, call: string): boolean 
 	return is_view && is_printed_view(args, issue, call)
 }
 
+// The `do` that opens a loop body's first command is not part of that command.
+const LOOP_DO = /^do\s+/u
+
 function is_issue_read_segment(segment: string): boolean {
-	const args = git_argv.arguments_of(segment, direct_pr_create.GH_COMMAND)
+	const args = git_argv.arguments_of(segment.replace(LOOP_DO, ''), direct_pr_create.GH_COMMAND)
 
 	if (args === undefined || direct_pr_create.is_help_call(args)) return false
 
@@ -173,29 +178,68 @@ const REPO_SPELLING = /^(?:(?:-R|--repo) |--repo=)(?<repo>[\w.-]+\/[\w.-]+)$/u
 const ISSUE_READ_COMMAND = 'pnpm josh issue:read'
 const REPO_FLAG = '--repo'
 
+// `--comments` only widens what `gh` prints; `issue:read` prints the comments it trusts anyway.
+const COMMENTS_FLAG = '--comments'
+// `cd <dir>` joined to the call by `;` or `&&`, kept in front of the rewritten read.
+const CD_LEAD = /^(?<lead>cd [\w./-]+ ?(?:;|&&) ?)(?<call>.+)$/u
+// `for n in 1 2 3; do gh api repos/{owner}/{repo}/issues/$n[/comments]; done` (or the `gh issue view $n`
+// spelling), one `issue:read` over the numbers. `is_issue_read_segment` drops the loop's `do`, so the
+// body's read is the one the refusal catches.
+const VIEW_LOOP =
+	/^for (?<name>\w+) in (?<numbers>[1-9]\d*(?: [1-9]\d*)*); do gh (?:issue view |api repos\/\{owner\}\/\{repo\}\/issues\/)\$\{?\k<name>\}?(?:\/comments)?(?<flags>(?: [\w./=-]+)*); done$/u
+
 // The `--repo` pair `issue:read` takes for the view's flags: none, or one `<owner>/<repo>`.
 function carried_repo(flags: string): ReadonlyArray<string> | undefined {
-	if (flags === '') return []
-	const repo = REPO_SPELLING.exec(flags)?.groups?.['repo']
+	const spelled = flags
+		.split(' ')
+		.filter((word) => word !== COMMENTS_FLAG)
+		.join(' ')
+		.trim()
+
+	if (spelled === '') return []
+	const repo = REPO_SPELLING.exec(spelled)?.groups?.['repo']
 
 	return repo === undefined ? undefined : [REPO_FLAG, repo]
 }
 
-function issue_read_of(view: StandaloneCall): string | undefined {
-	const repo = carried_repo(view.flags)
+function read_of(numbers: ReadonlyArray<string>, flags: string): string | undefined {
+	const repo = carried_repo(flags)
 
 	return repo === undefined
 		? undefined
-		: standalone_gh_call.line_of([ISSUE_READ_COMMAND, view.issue, ...repo])
+		: standalone_gh_call.line_of([ISSUE_READ_COMMAND, ...numbers, ...repo])
 }
 
-// `pnpm josh issue:read` for a refused read that is a standalone `gh issue view`, else `undefined`.
-// The word split runs first: it is cheap, and every Bash call passes through here.
-function issue_read_command(command: string): string | undefined {
-	const view = standalone_gh_call.call_of(command, VIEW_WORDS)
-	const read = view === undefined ? undefined : issue_read_of(view)
+function loop_read_of(call: string): string | undefined {
+	const groups = VIEW_LOOP.exec(call)?.groups
 
-	return read !== undefined && is_direct_issue_read(command.trim()) ? read : undefined
+	return groups === undefined
+		? undefined
+		: read_of(String(groups['numbers']).split(' '), String(groups['flags']))
+}
+
+function call_read_of(call: string): string | undefined {
+	const view = standalone_gh_call.call_of(call, VIEW_WORDS)
+
+	return view === undefined ? loop_read_of(call) : read_of([view.issue], view.flags)
+}
+
+// The `cd <dir>;` lead a call may carry, and the call after it.
+function split_lead(line: string): { lead: string; call: string } {
+	const lead = CD_LEAD.exec(line)?.groups?.['lead'] ?? ''
+
+	return { lead, call: line.slice(lead.length) }
+}
+
+// `pnpm josh issue:read` for a refused read that is a standalone `gh issue view` (alone, after a
+// `cd <dir>;`, or over a `for` loop of numbers), else `undefined`. The word split runs first: it is
+// cheap, and every Bash call passes through here.
+function issue_read_command(command: string): string | undefined {
+	const line = command.trim()
+	const { lead, call } = split_lead(line)
+	const read = call_read_of(call)
+
+	return read !== undefined && is_direct_issue_read(line) ? `${lead}${read}` : undefined
 }
 
 function issue_read_input(call: GuardedCall): Record<string, unknown> | undefined {
@@ -227,7 +271,7 @@ const ROW = {
 		title: 'Direct issue read',
 		topic: '`issue-comments.md`',
 		fires:
-			"a `gh api` GET of the checkout's own `repos/<o>/<r>/issues/<N>`, `…/comments` or `…/timeline` (the `{owner}` placeholder or the origin spelled out), or a `gh issue view <N>` of it, with no projection or one naming the body (or, for the view, the comments); it points at `pnpm josh issue:read`. A line that is only `gh issue view <N>`, with at most `-R` / `--repo <owner>/<repo>`, is rewritten to `pnpm josh issue:read <N>`; every other form is refused, every occurrence",
+			"a `gh api` GET of the checkout's own `repos/<o>/<r>/issues/<N>`, `…/comments` or `…/timeline` (the `{owner}` placeholder or the origin spelled out), or a `gh issue view <N>` of it, with no projection or one naming the body (or, for the view, the comments); it points at `pnpm josh issue:read`. A line that is only `gh issue view <N>` (after a `cd <dir>;`, with `--comments`, with at most `-R` / `--repo <owner>/<repo>`), or a `for n in <N>…; do gh issue view $n; done` loop, is rewritten to `pnpm josh issue:read <N>…`; every other form is refused, every occurrence",
 		quiet:
 			'`pnpm josh issue:read` / `run:prep` / `run:entry`, a `--jq` / `--json` projection without the body or the comments, `gh issue view --web`, or another repository named outright',
 	},
