@@ -118,7 +118,7 @@
 		],
 		"PreToolUse": [
 			{
-				"matcher": "Bash|Edit|Read|Write|AskUserQuestion|Agent|Task|Glob|Grep|WebFetch|TaskStop",
+				"matcher": "Bash|Edit|Read|Write|Agent|Task|Glob|Grep|WebFetch|TaskStop",
 				"hooks": [
 					{
 						"type": "command",

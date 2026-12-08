@@ -200,7 +200,7 @@ const LANE_DIRECT_TOOL_REASON =
 	'`pnpm josh lint:related`, `pnpm josh cspell:dot` or `pnpm josh reserved-run <weight> -- <command>`, ' +
 	'eslint `--concurrency off`. One-command lines are rewritten for you. Refused on every occurrence.'
 
-// The row itself, so `delivered-rules.ts` spreads one entry; the shape is `lane-switch-main.ts`'s.
+// The row itself, so `delivered-rules.ts` spreads one entry; the shape is `lane-park.ts`'s.
 const ROW = {
 	id: 'lane-direct-tool',
 	is_trigger: bash_triggers.on_bash_command(is_lane_direct_tool_in),

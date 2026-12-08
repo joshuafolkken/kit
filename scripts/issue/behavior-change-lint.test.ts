@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { behavior_change_lint } from './behavior-change-lint'
 
-const FIRING_POINT = '`AskUserQuestion`'
+const FIRING_POINT = '`Agent`'
 const BASELINE_ENTRY = '- `pnpm josh run:wake` → 1.00'
 const BASELINE_HEADING = '## ベースライン'
 const REPRODUCTION_HEADING = '## 再現'
@@ -114,7 +114,7 @@ describe('behavior_change_lint.problems — firing point', () => {
 
 describe('behavior_change_lint.firing_point_name', () => {
 	it('reads a backticked tool name', () => {
-		expect(behavior_change_lint.firing_point_name(TARGET_BODY)).toBe('AskUserQuestion')
+		expect(behavior_change_lint.firing_point_name(TARGET_BODY)).toBe('Agent')
 	})
 
 	it('skips the template placeholder', () => {
