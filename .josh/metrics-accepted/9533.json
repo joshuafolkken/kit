@@ -2,7 +2,7 @@
 	"reason": "New design-consultation Stop rule (#9533): its module, prompt hint and the delegation.md section it names",
 	"date": "2026-12-08",
 	"growth": {
-		"scripts.code_lines": 141,
+		"scripts.code_lines": 150,
 		"ai_cost.on_demand_bytes": 326
 	}
 }

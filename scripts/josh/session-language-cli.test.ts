@@ -245,6 +245,28 @@ describe('print_prompt_lines — confirmation answers', () => {
 	})
 })
 
+// joshuafolkken/kit#9533: a design-request prompt names the design-consultant before the turn starts.
+describe('print_prompt_lines — the design hint', () => {
+	it.each([
+		['設計: layout', true],
+		['Issue を整理して', false],
+	])('for %s prints the hint: %s', async (prompt, is_hinted) => {
+		const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+
+		vi.spyOn(agent_session_role, 'is_launched').mockReturnValue(false)
+		vi.stubEnv('JOSH_DESIGN_MODEL', undefined)
+
+		try {
+			await print_prompt_lines(async () => JSON.stringify({ prompt }))
+
+			expect(info.mock.calls.flat().join('\n').includes('Design request:')).toBe(is_hinted)
+		} finally {
+			vi.restoreAllMocks()
+			vi.unstubAllEnvs()
+		}
+	})
+})
+
 describe('lane child prompt guidance', () => {
 	it.each(['claude-fable-5-1', 'gpt-6.1-astra'])(
 		'omits consultation handoff guidance for a lane child on %s',
