@@ -1,6 +1,6 @@
 ---
 name: design-consultant
-description: Design consultation unit on Fable — weighs a design, architecture or trade-off question the consultation main line (Opus) brings, and returns a recommendation with its reasons and `file:line` citations. Dispatch it for a design, architecture or trade-off decision; operating, filing and plain questions stay in the main line.
+description: Design consultation unit on Fable — weighs a design, architecture or trade-off question the consultation main line (Opus) brings, and returns a recommendation with its reasons and `file:line` citations. Use it proactively for any design, architecture or trade-off decision; operating, filing and plain questions stay in the main line.
 tools: Read, Grep, Glob, Bash
 model: fable
 ---

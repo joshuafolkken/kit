@@ -52,12 +52,15 @@ The Codex project files are managed by kit. Sync overwrites both files, and rewr
 | `hooks`                                 | Replaces kit's hooks with the distributed ones and removes a hook kit has retired. Every other hook stays, after kit's.                             |
 | `permissions.allow`, `permissions.deny` | Keeps every kit entry present — a kit `deny` you removed comes back — and keeps your own entries after them. An entry kit has withdrawn is removed. |
 | `statusLine`                            | Your own status line is kept. Only a file without one gets kit's, which runs `pnpm josh usage:tee` to record Claude rate limits for `run:board`.    |
+| `model`                                 | Your own model is kept. Only a file without one gets kit's `opus`.                                                                                  |
+| `modelSettings`                         | Your own entries are kept, per model id and per setting. kit's `autoCompactWindow` is added only for a model id or setting you have not set.        |
 | Other keys kit ships                    | Set to kit's value. Inside an object such as `env` or `enabledPlugins`, kit's entries win and your own entries stay.                                |
 | Keys kit does not ship                  | Left as they are (`permissions.defaultMode`, for example).                                                                                          |
 
 - A hook is kit's when its command runs kit's hook launcher (`scripts/hooks/run-hook.sh`) or the installed `dist/josh.js`, or is exactly one of the six `pnpm josh <command>` hooks kit distributed before 2026-09-13 (`audit:provision`, `batch:guard`, `format:edited`, `investigation:guard`, `rule:guard`, `session:lang`).
 - A kit `deny` cannot be removed from the project file: the list is part of the verification gate's guardrail. If one is wrong for your project, open an issue on kit.
 - An entry kit stops shipping inside an object (an `env` variable, an `enabledPlugins` entry) cannot be told from one you added, so it stays until you delete it. A withdrawn `allow` / `deny` entry is the exception: kit names it and sync removes it.
+- `statusLine`, `model` and `modelSettings` are the keys where your value wins (`CONSUMER_OWNED_MERGES` in `scripts/sync/claude-settings-merge.ts`). kit does not record what it distributed, so a later change to kit's default does not reach a project that already received the earlier one.
 - `josh sync --force` replaces the file with the distributed one, dropping your additions.
 - A file that is not a JSON object is replaced with the distributed one. The merge rewrites the file as plain JSON, so comments in it are not kept.
 - The `echo` reminder hooks kit distributed before the hook launcher cannot be told from your own, so one left over from an older kit stays until you delete it.

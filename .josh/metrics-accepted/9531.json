@@ -1,0 +1,9 @@
+{
+	"reason": "Consumer-owned settings merge (model/modelSettings) adds code; one sync-rationale bullet in the section's existing bold-lead style",
+	"date": "2026-12-08",
+	"growth": {
+		"scripts.code_lines": 23,
+		"prose.long_paragraphs": 1,
+		"prose.excess_bold": 1
+	}
+}

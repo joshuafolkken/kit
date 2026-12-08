@@ -342,6 +342,8 @@ const init_logic_json_merge = {
 	strip_redundant_compiler_options,
 	merge_json_array_field,
 	merge_json_object,
+	missing_entries,
+	merge_owned_entries,
 	merge_package_scripts,
 	upgrade_safe_chain_preinstall,
 	merge_package_script_suffix,
