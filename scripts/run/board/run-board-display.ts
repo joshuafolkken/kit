@@ -1,3 +1,4 @@
+import { has_label_name, NEEDS_HUMAN_REVIEW_LABEL } from '#scripts/issue/issue-labels'
 import { lane_investigation_switch } from '#scripts/lane/lane-investigation-switch'
 import { run_progress_config } from '#scripts/run/progress/run-progress-config'
 import { run_board_activity, type RunActivity } from './run-board-activity'
@@ -5,6 +6,7 @@ import type { ClosedIssue } from './run-board-closed'
 import { run_board_cue_decision } from './run-board-cue-decision'
 import { run_board_github } from './run-board-github'
 import type { BoardHeader } from './run-board-header'
+import { run_board_human } from './run-board-human'
 import { run_board_layout, type BoardLayout } from './run-board-layout'
 import type { BoardLinks } from './run-board-link'
 import { run_board_notes, type BoardNote, type Titles } from './run-board-notes'
@@ -52,10 +54,21 @@ interface BoardDisplay
 	carried: Carried
 }
 
+// A closed child waits on no one, and its labels are those it closed with, kept for the run — so a stop
+// label still on it, or removed since, must not draw it in 🙋 decision (joshuafolkken/kit#9599).
+function without_stops(labels: ReadonlyArray<string>): ReadonlyArray<string> {
+	return labels.filter(
+		(label) =>
+			!run_board_human.is_human([label]) && !has_label_name([label], NEEDS_HUMAN_REVIEW_LABEL),
+	)
+}
+
 // The titles and labels with a closed child's under the listing's own.
 function closed_under(known: Known, closed: ReadonlyMap<number, ClosedIssue>): Known {
 	const closed_titles = [...closed].map(([issue, { title }]) => [issue, title] as const)
-	const closed_labels = [...closed].map(([issue, { labels }]) => [issue, labels] as const)
+	const closed_labels = [...closed].map(
+		([issue, { labels }]) => [issue, without_stops(labels)] as const,
+	)
 
 	return {
 		titles: new Map([...closed_titles, ...known.titles]),
