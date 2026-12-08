@@ -29,9 +29,9 @@ import { step_zero_notice } from './step-zero-notice'
 //
 // **The verdict is identical to running the three in turn**, and that is the whole point. Each guard
 // self-gates on the tool name inside its own `is_candidate` / trigger, so running all three on the
-// union matcher (`Bash|Edit|Read|Write|AskUserQuestion|Agent|Task|Glob|Grep|WebFetch|TaskStop`) refuses
-// exactly what the three separate entries did — `AskUserQuestion` is matched for the rule guard's
-// lane-child interactive-ask row, `Agent|Task` for its `agent-model` row, `Glob|Grep|WebFetch` for
+// union matcher (`Bash|Edit|Read|Write|Agent|Task|Glob|Grep|WebFetch|TaskStop`) refuses
+// exactly what the three separate entries did — `Agent|Task` is matched for the rule guard's
+// `agent-model` row, `Glob|Grep|WebFetch` for
 // its `consultation-investigation` row and `TaskStop` for its `unordered-stop` row; the investigation guard self-gates away from all of them, and
 // the batching guard counts `Glob|Grep|WebFetch` as the bundleable calls they are. A refusal from any
 // guard wins first; only when none refuses is a guard's non-blocking notice or fault (the

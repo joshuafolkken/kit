@@ -138,12 +138,10 @@ label. The `lane-park` row of `pnpm josh rule:list` refuses `pnpm josh notify --
 until `pnpm josh run:park` has recorded the park — **It fires once per run.** (`scripts/rules/lane-park.ts`).
 
 **A split is not a park**: a child that promoted its Issue to an `epic` stops without
-`needs-decision` — `backlogrun-park.md` → "Splitting a child mid-run". The `lane-split-park` row of `pnpm josh rule:list` refuses a
-`needs-decision` write onto that epic, on every occurrence (`scripts/rules/lane-split-park.ts`).
+`needs-decision` — `backlogrun-park.md` → "Splitting a child mid-run".
 
-### The interactive ask is refused one call earlier
+### A question is parked, not asked
 
-**The trigger**: a headless session ends the turn on an interactive ask, so the notify guard never
-fires; the `lane-interactive-ask` row of `pnpm josh rule:list` refuses `AskUserQuestion` for a marked lane child on every occurrence — park the question instead.
-`pnpm josh run:ending` lifts a slipped ask into the park basis (`scripts/rules/lane-interactive-ask.ts`,
-`scripts/agent/interactive-ask.ts`).
+**The trigger**: a lane child is launched without `AskUserQuestion`
+(`scripts/agent/claude-agent-argv.ts` → `LAUNCHED_TOOLS`) — park the question instead.
+`pnpm josh run:ending` lifts a refused ask into the park basis (`scripts/agent/interactive-ask.ts`).
