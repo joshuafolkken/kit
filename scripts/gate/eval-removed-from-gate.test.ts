@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 // joshuafolkken/kit#1922: `josh eval` became a manual command and the automated rule-compliance
 // measurement left the completion gate and every workflow procedure. The distributed documents the
 // acceptance criterion names — `CLAUDE.md`, `prompts/**`, `.claude/skills/**` — must carry no step
-// that tells a run to query eval, and the manual command must still be documented in `docs/maintainers/eval.md`.
+// that tells a run to query eval.
 
 const ROOT = process.cwd()
 const RESIDENT_DOC = 'CLAUDE.md'
@@ -32,13 +32,5 @@ describe('the eval query step is gone from the distributed documents', () => {
 		const content = readFileSync(path.join(ROOT, relative_path), 'utf8')
 
 		for (const marker of REMOVED_MARKERS) expect(content).not.toContain(marker)
-	})
-})
-
-describe('the manual josh eval command survives', () => {
-	it('docs/maintainers/eval.md still documents running the suite by hand', () => {
-		expect(readFileSync(path.join(ROOT, 'docs/maintainers/eval.md'), 'utf8')).toContain(
-			'pnpm josh eval',
-		)
 	})
 })

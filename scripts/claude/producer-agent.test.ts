@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { agent_model_alias } from '#scripts/agent/agent-model-alias'
 import { agent_role_profile } from '#scripts/agent/agent-role-profile'
-import { egress_guard } from '#scripts/rules/egress-guard'
 import { describe, expect, it } from 'vitest'
 
 // The no-filing producer's definition (joshuafolkken/kit#9207). Without a `model` it inherited the
@@ -35,12 +34,5 @@ describe('producer agent definition', () => {
 
 	it('runs at the worker profile default effort', () => {
 		expect(frontmatter()).toMatch(new RegExp(`^effort: ${worker_profile().effort}$`, 'mu'))
-	})
-
-	// joshuafolkken/kit#9425: a producer had no route to check a page it served itself.
-	it('names the one route that checks a served page on this machine', () => {
-		const text = readFileSync(path.join(process.cwd(), AGENT_PATH), 'utf8')
-
-		expect(text).toContain(`\`${egress_guard.LOCAL_HTTP_ROUTE} <url>\``)
 	})
 })

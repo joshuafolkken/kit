@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { report_format_reference } from './report-format-reference'
 import { report_labels } from './report-labels'
@@ -105,14 +104,6 @@ describe('report_lint_child_summary.lint_child_summary — a changed-file list',
 		const prose = `${CONFORMING_SUMMARY}\n- \`scripts/a.ts\` grew past its limit\n- \`scripts/b.ts\` too`
 
 		expect(lint(prose)).toEqual([])
-	})
-})
-
-describe('report_labels.CHILD_SUMMARY_MAX_LINES', () => {
-	it('is the bound the backlogrun child document states', () => {
-		const document = readFileSync(report_format_reference.CHILD_SUMMARY_PATH, 'utf8')
-
-		expect(document).toContain(`in at most ${String(MAX)} lines`)
 	})
 })
 

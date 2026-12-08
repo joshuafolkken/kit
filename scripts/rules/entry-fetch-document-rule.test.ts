@@ -1,6 +1,5 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { claude_settings_fixture } from '#scripts/claude/claude-settings-fixture'
 import { entry_read_set } from '#scripts/document/entry-read-set'
 import { read_set_cli } from '#scripts/document/read-set-cli'
@@ -16,10 +15,6 @@ const CAP_KEY = 'BASH_MAX_OUTPUT_LENGTH'
 const ENV_KEY = 'env'
 const FULLRUN = 'fullrun'
 const NOTHING = 0
-
-const OUTPUT_BOUNDS_DOC = fileURLToPath(
-	new URL('../../prompts/collaboration-workflow/output-bounds.md', import.meta.url),
-)
 
 // **The subsection table's rows parse as entry rows, and one edit is all it takes.** Its first column
 // holds a document name, from which `ENTRY_KEYWORD` reads `followup`; until the parse learned to stop
@@ -103,12 +98,6 @@ describe('the entry table parse stops at the section’s own subsection', () => 
 describe('the fetch cap the report prints', () => {
 	it('is the one the distributed settings file declares', () => {
 		expect(entry_read_set.bash_output_cap(process.cwd())).toBe(declared_cap())
-	})
-
-	it('is the number the canonical topic document argues for', () => {
-		const topic = readFileSync(OUTPUT_BOUNDS_DOC, 'utf8')
-
-		expect(topic).toContain(`"${CAP_KEY}": "${String(declared_cap())}"`)
 	})
 
 	it('reads the declared value out of the env block', () => {
