@@ -1,7 +1,8 @@
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { line_targets } from '#scripts/lines/line-targets'
 import { temporary_directory } from '#tools/test/temporary-directory'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { single_importer } from './single-importer'
 
 const root = temporary_directory('suite')('single-importer-')
@@ -65,5 +66,17 @@ describe('single_importer.render', () => {
 
 	it('pluralizes the count', () => {
 		expect(single_importer.render([], root)).toBe('0 files with a single importer')
+	})
+})
+
+describe('single_importer.run', () => {
+	it('prints the candidates of every lint target and exits zero', async () => {
+		vi.spyOn(line_targets, 'lint_target_files').mockResolvedValue(files)
+		const info = vi.spyOn(console, 'info').mockReturnValue()
+
+		expect(await single_importer.run(root)).toBe(0)
+		expect(info).toHaveBeenCalledWith(
+			single_importer.render(single_importer.single_importers(files, root), root),
+		)
 	})
 })

@@ -40,8 +40,7 @@ const CACHE_PREFIX = 'josh-metrics-eslint-cache-'
 // borrows this checkout's `node_modules` (`base-tree.ts`), so its own `eslint.config.js` cannot load
 // once the branch drops a package that file imports or bumps a plugin past a rule it names — and CI
 // would then refuse that pull request on every run, with nothing the branch could change. It is also
-// the same ruler `metrics-base.ts` asks for: a branch that edits what `max-lines` skips moves both
-// counts. The file is found beside this module because `josh metrics` is kit-only, so the checkout
+// the same ruler `metrics-base.ts` asks for, so both counts read one `CODE_LINE_RULER`. The file is found beside this module because `josh metrics` is kit-only, so the checkout
 // that runs it is the one whose configuration it is.
 const CONFIG_FILE = fileURLToPath(new URL('../../eslint.config.js', import.meta.url))
 // That checkout's ruler keys the stored counts (`metrics-line-cache.ts`), whatever tree is counted.
