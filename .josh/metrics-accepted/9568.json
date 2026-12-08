@@ -1,0 +1,9 @@
+{
+	"reason": "measure:weekly command, its label and the standing weekly measurement section (#9568)",
+	"date": "2026-12-08",
+	"growth": {
+		"scripts.code_lines": 244,
+		"rules.lines": 5,
+		"ai_cost.on_demand_bytes": 587
+	}
+}
