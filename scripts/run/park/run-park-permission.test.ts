@@ -5,6 +5,8 @@ const NAME = 'option 1'
 const PARENT_CLOSE = '親（issue:close）'
 const CLOSE_FORM = `"${PARENT_CLOSE}"`
 const FILING_FORM = '"親（issue:file …）"'
+const REVIEW_FORM = '親（run:park <N> --clear）'
+const BLOCKED_FORM = '親（backlog:triage --apply <N> --blocked-by <M>）'
 
 // joshuafolkken/kit#7818: the permission line is limited to the vocabulary the schema shows.
 describe('run_park_permission.problem_of', () => {
@@ -72,5 +74,10 @@ describe('run_park_permission.schema_lines', () => {
 		expect(schema).toContain('必要な権限: なし | 親 | owner コメント | epic 編集 | 信頼設定 | 人')
 		expect(schema).toContain(`必要な権限: ${CLOSE_FORM.replaceAll('"', '')}`)
 		expect(schema).toContain(`必要な権限: ${FILING_FORM.replaceAll('"', '')}`)
+	})
+
+	// joshuafolkken/kit#9587: a review round and a wait have their own parent forms.
+	it.each([REVIEW_FORM, BLOCKED_FORM])('shows the parent form %j (ac-5da39d3c)', (form) => {
+		expect(run_park_permission.schema_lines().join('\n')).toContain(`必要な権限: ${form}`)
 	})
 })
