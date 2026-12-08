@@ -1,11 +1,13 @@
 import { run_board_theme_codec_ending } from '#scripts/run/board/theme/codec/run-board-theme-codec-ending'
 import { run_board_theme_codec_opening } from '#scripts/run/board/theme/codec/run-board-theme-codec-opening'
+import { run_board_theme_codec_over } from '#scripts/run/board/theme/codec/run-board-theme-codec-over'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { run_board_sound_codec_calls } from './run-board-sound-codec-calls'
 import { run_board_sound_codec_items } from './run-board-sound-codec-items'
 import { run_board_sound_codec_measured } from './run-board-sound-codec-measured'
 import { run_board_sound_codec_menu } from './run-board-sound-codec-menu'
 import { run_board_sound_codec_msx } from './run-board-sound-codec-msx'
+import { run_board_sound_codec_over } from './run-board-sound-codec-over'
 import type { Cue, Palette } from './run-board-sound-score'
 import { run_board_sound_shape } from './run-board-sound-shape'
 import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-voice'
@@ -18,8 +20,10 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 // A NOTICE: the alert (DVmL_6XyVhE 1.04 s) as ALERT flashes, the inventory's select (NhIwPZgpxqc
 // 1.24 s) as it gives way. A ROW: the MSX Metal Gear's trill and glide (E-9T5MpXftg 14.85 s, the
 // user's pick) as the contact comes in, the inventory's open (NhIwPZgpxqc 3.58 s) as it settles. A PROGRESS: the codec closing as its
-// call ends. The ENDING: the main menu's flutter (qbWCYrofB64 6.81 s), the codec closing as it closes,
-// putting an item down (GtivnpsI3R8 1.26 s) as the last dot goes out. IDLE stays silent.
+// call ends. The ENDING, the game over (l-IY1zkMbXM 73.70 s): its whine (syYug2rV1qQ 1.07 s) as the
+// flare comes in, the call coming in as CONTINUE lights, the shot (l-IY1zkMbXM 78.58 s); the previous
+// ending (`JOSH_BOARD_CODEC_ENDING=signoff`) keeps the main menu's flutter (qbWCYrofB64 6.81 s), the
+// codec closing and putting an item down (GtivnpsI3R8 1.26 s). IDLE stays silent.
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
@@ -31,6 +35,8 @@ const { TRILL } = run_board_sound_codec_msx
 const { TICK_MS } = run_board_theme_host_state
 const { MG_OPEN } = run_board_theme_codec_opening
 const { MG_END } = run_board_theme_codec_ending
+const { is_sign_off } = run_board_theme_codec_over
+const { BANG, OVER_WHINE } = run_board_sound_codec_over
 
 const SILENT: Sound = { peak: 0, layers: [] }
 const QUIET: Bed = { peak: 0, from_gain: 1 }
@@ -41,6 +47,13 @@ const CALL_PEAK = 0.16
 // The call coming in is the opening's loudest: its pulses stand over the ringtone on the clips.
 const ENTER_PEAK = 0.18
 const PART_PEAK = 0.12
+// The game over's shot is the ENDING's loudest, at the notice's peak.
+const OVER_BANG_PEAK = 0.22
+const OVER_WHINE_PEAK = 0.14
+const OVER_CALL_PEAK = 0.064
+// The call's and the shot's starts after the whine (77.06 and 78.58 s against 73.70 s).
+const OVER_CALL_MS = 3360
+const OVER_BANG_MS = 4880
 const CLOSE_MS =
 	(run_board_sound_voice.sound_samples(sound_of(CLOSE, 1)).length * 1000) /
 	run_board_sound_shape.SAMPLE_RATE
@@ -65,11 +78,23 @@ function opening_cues(): Array<Cue> {
 	]
 }
 
-// The ENDING: the main menu's flutter as the call drops, the codec closing as the codec closes.
-function ending_cues(): Array<Cue> {
+// The previous ENDING, kept while `JOSH_BOARD_CODEC_ENDING=signoff` plays it: the main menu's
+// flutter as the call drops, the codec closing as the codec closes.
+function sign_off_cues(): Array<Cue> {
 	return [
 		{ at_ms: 0, sound: sound_of(QB3, PART_PEAK * 0.8) },
 		{ at_ms: MG_END.close * TICK_MS, sound: sound_of(CLOSE, CALL_PEAK) },
+	]
+}
+
+// The ENDING, the game over (l-IY1zkMbXM, from the whine at 73.70 s): the whine as the flare comes in,
+// the call coming in as CONTINUE lights (77.06 s), the shot (78.58 s). Their levels keep the scene's,
+// each measured above the music just before it: the whine 4.0 dB and the call 10.8 dB under the shot.
+function over_cues(): Array<Cue> {
+	return [
+		{ at_ms: 0, sound: sound_of(OVER_WHINE, OVER_WHINE_PEAK) },
+		{ at_ms: OVER_CALL_MS, sound: sound_of(ENTER, OVER_CALL_PEAK) },
+		{ at_ms: OVER_BANG_MS, sound: sound_of(BANG, OVER_BANG_PEAK) },
 	]
 }
 
@@ -92,10 +117,10 @@ const CODEC: Palette = {
 	// The board appears on the codec's whine, an OPENING cue at the sweep rather than a last sound
 	// ending with the OPENING.
 	appear: SILENT,
-	// Putting an item down, ending as the ENDING ends: the last dot going out.
-	vanish: sound_of(DROP, PART_PEAK),
+	// The previous ENDING's last dot going out on putting an item down; the game over ends silent.
+	vanish: is_sign_off() ? sound_of(DROP, PART_PEAK) : SILENT,
 	opening_cues: opening_cues(),
-	ending_cues: ending_cues(),
+	ending_cues: is_sign_off() ? sign_off_cues() : over_cues(),
 	part_bed: QUIET,
 }
 

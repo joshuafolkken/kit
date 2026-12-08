@@ -24,6 +24,8 @@ const BIG: ReadonlyMap<string, Glyph> = new Map<string, Glyph>([
 	['G', ['█▀▀', '█ █', '▀▀▀']],
 	['N', ['█▀█', '█ █', '▀ ▀']],
 	['C', ['█▀▀', '█  ', '▀▀▀']],
+	['O', ['█▀█', '█ █', '▀▀▀']],
+	['V', ['█ █', '█ █', ' ▀ ']],
 	['Y', ['█ █', ' █ ', ' ▀ ']],
 	['!', ['█', '█', '▄']],
 	[' ', [' ', ' ', ' ']],
@@ -48,6 +50,13 @@ const BLOCKS = ' ▁▂▃▄▅▆▇█'
 
 function glyph_row(table: ReadonlyMap<string, Glyph>, ch: string, row: number): string {
 	return table.get(ch)?.[row] ?? ''
+}
+
+// How many cells wide `text` is as a banner.
+function banner_width(text: string): number {
+	return code_points(text)
+		.map((ch) => glyph_row(BIG, ch, 0))
+		.join(' ').length
 }
 
 // A banner centered in `place`, its three rows from row `place.top`.
@@ -103,6 +112,13 @@ function big_number(grid: Grid, at: Point, text: string, look: BigLook): void {
 	}
 }
 
-const run_board_theme_host_fonts = { BLOCKS, banner, big_digit, big_number, big_width }
+const run_board_theme_host_fonts = {
+	BLOCKS,
+	banner,
+	banner_width,
+	big_digit,
+	big_number,
+	big_width,
+}
 
 export { run_board_theme_host_fonts }
