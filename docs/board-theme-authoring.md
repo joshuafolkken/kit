@@ -10,7 +10,7 @@ An item marked "Not built yet (S…)" does not work yet; the step in brackets bu
 - Name it `josh-theme-<name>` or `@<scope>/josh-theme-<name>`.
 - The theme's value is `<name>`. kit reads `<name>` from the package name to find the theme: a package in the `dependencies` or `devDependencies` of the nearest `package.json` from the working directory (or of the directory `JOSH_BOARD_THEME_ROOT` names).
 - Put kit in both `peerDependencies` and `devDependencies`, and `vitest` in `devDependencies`: the testing entry imports `vitest` from your install. A worked theme repository — Not built yet (S6).
-- pnpm 11 and later refuse esbuild's build script, which `vitest` brings in, until you allow it: `pnpm approve-builds`, or `allowBuilds: { esbuild: true }` in `pnpm-workspace.yaml`.
+- pnpm 11 and later refuse esbuild's build script, which `vitest` brings in, until you allow it: `pnpm approve esbuild` (pnpm 12, as its install output says; `pnpm approve-builds esbuild` on pnpm 11), or `allowBuilds: { esbuild: true }` in `pnpm-workspace.yaml`.
 - Publish built JS: Node does not strip types from `.ts` inside `node_modules`.
 - Template repository — Not built yet (S8).
 
@@ -53,7 +53,7 @@ const ADDON: ThemeAddon<'ghost'> = {
 - An add-on that fails to load or to fit is warned of on stderr and skipped; the board starts without it (see "Failures").
 - Usage and help list the theme values without importing any theme module (#9522). Values come from the package name (`josh-theme-<name>` → `<name>`).
 - `ADDON.aliases` work with `--theme` once the add-on has loaded, but usage and help list values only. An alias that is a value or another theme's alias is warned of and ignored.
-- The served board (`run:board --serve`) shows only add-ons bundled when it was built; it does not find installed add-ons at runtime. The build step that picks them up — Not built yet (S5').
+- The served board (`run:board --serve`) shows only add-ons bundled when it was built; it does not find installed add-ons at runtime. The project rebuilds it with `pnpm josh run:board:build` ([board-theme-install.md](./board-theme-install.md)).
 
 ## What you may import from kit
 

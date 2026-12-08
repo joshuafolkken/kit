@@ -19,7 +19,9 @@ kit does not detect a theme installed later. Each time:
   1. Rebuild it: `pnpm josh run:board:build`, in the project (or with the same `JOSH_BOARD_THEME_ROOT`). It bundles the add-ons the terminal board loads, prints the same warnings for skipped ones, and ends `run:board:build: web board built with <packages> in <directory>`.
   2. Restart the server.
 
-Updating kit replaces the web board with its own build, without add-ons: run `pnpm josh run:board:build` again after each kit update.
+The build goes to the project's `.josh/tmp/board-web/` (git-ignored, kept by the `.josh/tmp/` prune), never into kit's install in `node_modules`. The server reads it first and falls back to kit's own web board, without add-ons, where there is none.
+
+After a kit update the build no longer matches kit. The server then serves kit's own web board and warns once on stderr: `run:board: the web board in <directory> was built for another kit build; …`. Rerun `pnpm josh run:board:build` and restart the server.
 
 ## Remove
 

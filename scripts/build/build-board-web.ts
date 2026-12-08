@@ -1,6 +1,5 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { BUNDLED_COMMAND_DIRECTORY } from '#scripts/josh/josh-in-process'
 import { atomic_write } from '#scripts/lib/atomic-write'
 import { import_closure } from '#scripts/lib/import-closure'
 import { run_board_serve_icons } from '#scripts/run/board/serve/run-board-serve-icons'
@@ -35,7 +34,6 @@ import { source_recorder, type Placed } from './build-hooks'
 const PACKAGE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const BOARD_DIR = path.join(PACKAGE_DIR, 'scripts', 'run', 'board')
 const WEB_DIR = path.join(BOARD_DIR, 'web')
-const OUT_DIR = path.join(PACKAGE_DIR, BUNDLED_COMMAND_DIRECTORY)
 const ENTRY = path.join(WEB_DIR, 'run-board-web-main.ts')
 // The sound preparer's worker, built beside the page's bundle in the same build — the same stand-ins,
 // `process` and sources digest — so its sounds carry the names the page's do.
@@ -255,10 +253,13 @@ async function build_board_web(
 }
 
 // The board's browser side rebuilt in a project with the installed add-ons at `installed`
-// (`run:board:build`) and written over kit's own beside the commands, where a served board reads it
-// (`run-board-serve-bundle.ts`); the files written.
-async function rebuild_board_web(installed: ReadonlyArray<string>): Promise<ReadonlyArray<string>> {
-	const placed = await build_board_web(OUT_DIR, new Map(), installed)
+// (`run:board:build`) and written to `out_directory`, the project's own, where a served board reads it
+// before kit's (`run-board-serve-bundle.ts`); the files written.
+async function rebuild_board_web(
+	installed: ReadonlyArray<string>,
+	out_directory: string,
+): Promise<ReadonlyArray<string>> {
+	const placed = await build_board_web(out_directory, new Map(), installed)
 
 	for (const file of placed) atomic_write.replace_file(file.path, file.contents)
 
