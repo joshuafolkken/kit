@@ -43,6 +43,12 @@ describe('unused_modules.find — importers', () => {
 		expect(unused({ imports })).toStrictEqual([MODULE])
 	})
 
+	it('keeps a module its own non-test CLI imports, though the CLI is named after it', () => {
+		const imports = new Map([['scripts/area/library-cli.ts', [MODULE]]])
+
+		expect(unused({ imports })).toStrictEqual([])
+	})
+
 	it('keeps a test helper another module’s test imports', () => {
 		expect(unused({ imports: new Map([[OTHER_TEST, [MODULE]]]) })).toStrictEqual([])
 	})
