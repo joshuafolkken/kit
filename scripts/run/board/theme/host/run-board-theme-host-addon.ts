@@ -1,7 +1,8 @@
-import type { PartName, ThemeFactory } from './run-board-theme-host-types'
+import type { PartName } from './run-board-theme-host-types'
 
-// The theme add-on contract: what a theme ships and what kit reads it by. It imports only the theme
-// host's types, so an add-on reaches no kit internal through it.
+// The theme definitions' contract: the row kit draws and sounds a theme by, and an add-on's names. It
+// imports only the theme host's types. The add-on itself, data and a factory, is the add-on API's
+// (`addon/run-board-theme-addon-api.ts` → `ThemeAddon`).
 
 // joshuafolkken/kit#8917: the WAVs a themed board plays once as a NOTICE, a ROW, a PROGRESS or a part
 // starts, each laid out on that event's own time line (`run-board-sound-score.ts`).
@@ -63,12 +64,4 @@ interface ThemeAddonNames<Value extends string = string> {
 	aliases: ReadonlyArray<string>
 }
 
-// A theme add-on: the one value a theme ships — its names, its row of the theme definitions and the
-// factory the theme host draws it by. `api` is the version of this contract it is written against.
-interface ThemeAddon<Value extends string = string> extends ThemeAddonNames<Value> {
-	api: 1
-	def: ThemeDefinition
-	factory: ThemeFactory
-}
-
-export type { IntroDefinition, IntroLeads, Score, ThemeAddon, ThemeAddonNames, ThemeDefinition }
+export type { IntroDefinition, IntroLeads, Score, ThemeAddonNames, ThemeDefinition }

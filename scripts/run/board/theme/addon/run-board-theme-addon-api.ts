@@ -1,16 +1,46 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { run_board_sound_palettes_extra } from '#scripts/run/board/sound/run-board-sound-palettes-extra'
-import { run_board_sound_voice } from '#scripts/run/board/sound/run-board-sound-voice'
+import type { Palette } from '#scripts/run/board/sound/run-board-sound-score'
+import { run_board_sound_voice, type Sound } from '#scripts/run/board/sound/run-board-sound-voice'
+import type {
+	IntroDefinition,
+	ThemeAddonNames,
+} from '#scripts/run/board/theme/host/run-board-theme-host-addon'
 import { run_board_theme_host_flash } from '#scripts/run/board/theme/host/run-board-theme-host-flash'
 import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
 import { run_board_theme_host_hash } from '#scripts/run/board/theme/host/run-board-theme-host-hash'
 import { run_board_theme_host_parts } from '#scripts/run/board/theme/host/run-board-theme-host-parts'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
+import type { ThemeFactory } from '#scripts/run/board/theme/host/run-board-theme-host-types'
 import { run_board_theme_draw } from '#scripts/run/board/theme/run-board-theme-draw'
 
 // The one public entry a theme add-on imports kit by (API v1 candidate): the add-on contract's types and
 // the stateless helpers a theme draws and sounds with — each a pure function or a constant, holding no
 // state of its own. Only what a shipped add-on uses is here; a helper joins when an add-on needs it.
+
+// An add-on's sound, as data: its palette, and the sounds a letter and a line's end type with. Kit
+// writes their WAVs (`run-board-theme-addons.ts`); the add-on writes nothing.
+interface ThemeAddonSound {
+	palette: Palette
+	letter: Sound
+	end: Sound
+}
+
+// An add-on's row of the theme definitions, as data: the board's name, the opening's line and its sound.
+interface ThemeAddonDefinition {
+	name: string
+	intro: IntroDefinition
+	sound: ThemeAddonSound
+}
+
+// A theme add-on: the one value a theme ships — its names, its row as data and the factory the theme
+// host draws it by. Loading it has no side effect. `api` is the version of this contract it is written
+// against.
+interface ThemeAddon<Value extends string = string> extends ThemeAddonNames<Value> {
+	api: 1
+	def: ThemeAddonDefinition
+	factory: ThemeFactory
+}
 
 const {
 	BOLD,
@@ -94,6 +124,7 @@ const run_board_theme_addon_api = {
 }
 
 export { run_board_theme_addon_api }
+export type { ThemeAddon, ThemeAddonDefinition, ThemeAddonSound }
 
 export type { Palette } from '#scripts/run/board/sound/run-board-sound-score'
 export type { Sound } from '#scripts/run/board/sound/run-board-sound-voice'
@@ -101,7 +132,6 @@ export type {
 	IntroDefinition,
 	IntroLeads,
 	Score,
-	ThemeAddon,
 	ThemeAddonNames,
 	ThemeDefinition,
 } from '#scripts/run/board/theme/host/run-board-theme-host-addon'

@@ -1,4 +1,3 @@
-import { run_board_sound_palettes_extra } from '#scripts/run/board/sound/run-board-sound-palettes-extra'
 import {
 	run_board_theme_addon_api,
 	type Palette,
@@ -6,14 +5,12 @@ import {
 } from '#scripts/run/board/theme/addon/run-board-theme-addon-api'
 
 // The ghost board's palette: high chirps and data noise, the kind and texture of its work's sound,
-// never a melody or a figure of notes from it. Its letter and typed end are written out as its typing
-// loop and typed-end WAVs by `voices_of`.
+// never a melody or a figure of notes from it. Its letter and typed end are data: kit writes them out
+// as its typing loop and typed-end WAVs (`run-board-theme-addons.ts`).
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
 const { beep, hiss, one, rest } = run_board_theme_addon_api
-// `voices_of` writes WAVs, so it stays off the stateless entry until the add-on contract carries it.
-const { voices_of } = run_board_sound_palettes_extra
 
 // A very short, very high tick with a breath of noise a letter; a rising chirp as a line ends.
 const GHOST_LETTER: Sound = {
@@ -78,7 +75,8 @@ const GHOST: Palette = {
 
 const run_board_theme_ghost_sound = {
 	GHOST,
-	GHOST_VOICES: voices_of('ghost', GHOST_LETTER, GHOST_END),
+	GHOST_END,
+	GHOST_LETTER,
 }
 
 export { run_board_theme_ghost_sound }
