@@ -21,9 +21,9 @@ function no_tail(): string {
 	return ''
 }
 
-function subject_file(body: string): string {
+function subject_file(body: string, extension = '.md'): string {
 	subject_counter.value += 1
-	const target = path.join(WORK_DIRECTORY, `subject-${String(subject_counter.value)}.md`)
+	const target = path.join(WORK_DIRECTORY, `subject-${String(subject_counter.value)}${extension}`)
 
 	writeFileSync(target, body)
 
@@ -59,6 +59,18 @@ describe('large_read_rewrite — a whole read of a large file', () => {
 describe('large_read_rewrite — calls it leaves alone', () => {
 	it('leaves a whole read of a small file', () => {
 		const target = subject_file('x'.repeat(SMALL_BYTES))
+
+		expect(large_read_rewrite(read_of(target), no_tail, context)).toBeUndefined()
+	})
+
+	it('leaves a whole read of a file exactly at the limit', () => {
+		const target = subject_file('x'.repeat(large_reads.LARGE_READ_BYTES))
+
+		expect(large_read_rewrite(read_of(target), no_tail, context)).toBeUndefined()
+	})
+
+	it.each(['.png', '.PDF', '.ipynb'])('leaves a whole read of a large %s file', (extension) => {
+		const target = subject_file('x'.repeat(large_reads.LARGE_READ_BYTES + 1), extension)
 
 		expect(large_read_rewrite(read_of(target), no_tail, context)).toBeUndefined()
 	})

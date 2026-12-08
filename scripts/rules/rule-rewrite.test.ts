@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { large_reads } from '#scripts/delegation/large-read-guard'
+import type { HookContext } from '#scripts/hooks/hook-context'
 import { hook_context_fixture } from '#tools/hooks/hook-context-fixture'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { time_transcript_fixture } from '#tools/time/time-transcript-fixture'
@@ -144,7 +145,21 @@ describe('rule_rewrite.rewrite', () => {
 	})
 })
 
-// joshuafolkken/kit#9535: the subagent rows and the large-read rewrite reach the call through the fold.
+function large_read_payload(): { payload: string; context: HookContext } {
+	const file_path = path.join(make_directory('rule-rewrite-large-'), 'large.md')
+
+	writeFileSync(file_path, 'x'.repeat(large_reads.LARGE_READ_BYTES + 1))
+	const payload = JSON.stringify({
+		tool_name: 'Read',
+		tool_input: { file_path },
+		transcript_path: transcript([]),
+	})
+
+	return { payload, context: hook_context_fixture.of(path.dirname(file_path), {}) }
+}
+
+// joshuafolkken/kit#9535: the subagent rows reach the call through the fold; the large-read rewrite
+// waits for the guards' verdict.
 describe('rule_rewrite.rewrite — the subagent and large-read rewrites', () => {
 	it('gives a general-purpose dispatch with no model the routine one', () => {
 		const tool_input = { prompt: DESCRIPTION, subagent_type: 'general-purpose' }
@@ -159,18 +174,33 @@ describe('rule_rewrite.rewrite — the subagent and large-read rewrites', () => 
 		expect(rewrite?.note).toBe(agent_model.AGENT_MODEL_NOTE)
 	})
 
+	it('leaves a whole read of a large file whole for the guards to judge', () => {
+		const { payload, context } = large_read_payload()
+
+		expect(rule_rewrite.rewrite(payload, context)).toBeUndefined()
+	})
+})
+
+describe('rule_rewrite.after_verdict', () => {
 	it('gives a whole read of a large file a limit', () => {
-		const file_path = path.join(make_directory('rule-rewrite-large-'), 'large.md')
+		const { payload, context } = large_read_payload()
 
-		writeFileSync(file_path, 'x'.repeat(large_reads.LARGE_READ_BYTES + 1))
-		const payload = JSON.stringify({
-			tool_name: 'Read',
-			tool_input: { file_path },
-			transcript_path: transcript([]),
-		})
-		const context = hook_context_fixture.of(path.dirname(file_path), {})
+		expect(rule_rewrite.after_verdict(payload, undefined, context)?.input).toHaveProperty('limit')
+	})
 
-		expect(rule_rewrite.rewrite(payload, context)?.input).toHaveProperty('limit')
+	it("keeps the rows' rewrite and its note when no limit applies", () => {
+		const rows = rule_rewrite.rewrite(bash_payload(BODY_READ))
+
+		expect(rule_rewrite.after_verdict(rows?.payload ?? '', rows)).toStrictEqual(rows)
+	})
+
+	it("puts the large-read note after the rows' note", () => {
+		const { payload, context } = large_read_payload()
+		const rows = { payload, input: {}, note: DESCRIPTION }
+
+		expect(rule_rewrite.after_verdict(payload, rows, context)?.note).toMatch(
+			new RegExp(`^${DESCRIPTION}\\n\\nℹ large read`, 'u'),
+		)
 	})
 })
 

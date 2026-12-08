@@ -206,7 +206,7 @@ Refuses a second whole-file read of a path whose content has not changed since t
 Rewrites a whole-file read (no `offset` or `limit`) of a file over 32 KB rather than refusing it: the call is given the `limit` of lines that fit in 32 KB, and a note names the `offset` the rest starts at. A whole read's result stays in context and is re-billed on every later call. Grep for the part needed and read it with `offset` / `limit`.
 
 - A failed stat (missing file, glob) leaves the call as typed.
-- It follows the duplicate-read row of the lane-child enumeration: `off` there turns it off too.
+- A rewrite ends no turn, so it runs in a lane child too.
 - Set `JOSH_LARGE_READ_GUARD` to `off` / `0` / `false` / `no` to disable.
 
 #### The rule guard

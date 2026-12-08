@@ -1,7 +1,7 @@
 import { statSync } from 'node:fs'
+import path from 'node:path'
 import type { HookContext } from '#scripts/hooks/hook-context'
 import { hook_decision } from '#scripts/josh/hook-decision'
-import { lane_guard_policy } from '#scripts/lane/lane-guard-policy'
 import { json_value } from '#scripts/lib/json-value'
 import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
 import { investigation_reads } from './investigation-reads'
@@ -11,16 +11,25 @@ import { read_window, type ReadWindow } from './read-window'
 // joshuafolkken/kit#9535). The result stays in context and is cache-read on every later call, so one
 // large read is paid again on each turn after it; a `Grep` for the part needed and an `offset` /
 // `limit` read of it carry a fraction of that. A refusal only made the run reissue the call, so the
-// hook narrows it instead and says how to read on.
-//
-// **It follows the duplicate-read guard's lane enumeration row**: `off` there turns this off too.
+// hook narrows it instead and says how to read on. A rewrite ends no turn, so a lane child gets it too.
 const SWITCH_ENV_KEY = 'JOSH_LARGE_READ_GUARD'
-const LANE_GUARD_ID = 'duplicate-read'
 const READ_TOOL = 'Read'
 const BYTES_PER_KB = 1024
 const LARGE_READ_KB = 32
 const LARGE_READ_BYTES = LARGE_READ_KB * BYTES_PER_KB
 const LIMIT_TEXT = `${String(LARGE_READ_KB)} KB`
+// Files `Read` returns as an image, pages or cells rather than numbered lines, so a line `limit` and
+// an `offset` to read on name nothing in them.
+const NON_LINE_EXTENSIONS: ReadonlySet<string> = new Set([
+	'.bmp',
+	'.gif',
+	'.ipynb',
+	'.jpeg',
+	'.jpg',
+	'.pdf',
+	'.png',
+	'.webp',
+])
 
 interface LargeReadRewrite {
 	input: Record<string, unknown>
@@ -45,21 +54,25 @@ function file_bytes(target: string): number {
 	}
 }
 
-// The absolute path of a whole-file `Read`, or `undefined` for any other call.
+function is_line_file(file_path: unknown): file_path is string {
+	if (typeof file_path !== 'string' || file_path === '') return false
+
+	return !NON_LINE_EXTENSIONS.has(path.extname(file_path).toLowerCase())
+}
+
+// The absolute path of a whole-file `Read` of a line file, or `undefined` for any other call.
 function whole_read_target(call: GuardedCall, root: string): string | undefined {
 	if (!is_whole_read(call)) return undefined
 
 	const { file_path } = call.input
 
-	if (typeof file_path !== 'string' || file_path === '') return undefined
+	if (!is_line_file(file_path)) return undefined
 
 	return investigation_reads.resolved(file_path, root)
 }
 
 function is_enabled(context: HookContext): boolean {
-	if (!hook_decision.is_switch_enabled(SWITCH_ENV_KEY, context.env)) return false
-
-	return lane_guard_policy.mode_here(LANE_GUARD_ID, context.cwd, context.env) !== 'off'
+	return hook_decision.is_switch_enabled(SWITCH_ENV_KEY, context.env)
 }
 
 // The whole read's target when the file is over the budget, or `undefined`.

@@ -309,7 +309,8 @@ async function record_refusal(
 
 // **The guards judge the call that will run.** A rewritten call reaches every guard already made
 // right, so the rewriting row stays quiet on it while any other guard's refusal still wins over the
-// rewrite. The Codex adapter cannot rewrite a call, so it goes on judging the call as typed.
+// rewrite. The large-read `limit` is added after the verdict, so the duplicate-read guard judges the
+// whole read as typed. The Codex adapter cannot rewrite a call, so it goes on judging the call as typed.
 // A consultation session's shell is stamped here for the `PostToolUse` revert (`bash-revert.ts`).
 async function respond(
 	raw_payload: string,
@@ -321,7 +322,7 @@ async function respond(
 	bash_revert.stamp(judged, context.cwd)
 	const outcome = await pretool_outcome_async(judged, context)
 
-	emit(judged, outcome, { rewrite, context })
+	emit(judged, outcome, { rewrite: rule_rewrite.after_verdict(judged, rewrite, context), context })
 	await record_refusal(judged, outcome, { context })
 }
 
