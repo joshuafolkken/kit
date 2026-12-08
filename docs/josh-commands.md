@@ -135,25 +135,6 @@ scripts/hooks/format-edited-file.ts  not counted: no max-lines limit for this pa
 
 - kit sets no file line limit, so here every path reads `not counted`; a consumer whose eslint config sets `max-lines` gets `<count>/<limit> code lines` with its headroom. Count is lint's own (`skipBlankLines` / `skipComments`); `near from` marks 85%. Never fails on a large file; non-zero means an unusable argument list.
 
-### `josh refactor:single-importer`
-
-<!-- usage: refactor:single-importer -->
-
-List non-test files exactly one other non-test file imports — candidates to keep as one file.
-
-```bash
-pnpm josh refactor:single-importer
-```
-
-<!-- /usage -->
-
-```
-scripts/run/run-step-once.ts  ← scripts/run/run-step-section.ts
-1 file with a single importer
-```
-
-- Lists the non-test `scripts/` and `tools/` files that exactly one other file imports — the candidates the "1 つにする" criterion (`prompts/coding-standards.md` → "📁 新規作成時の手順") asks a person to judge. A test importing a file does not count as an importer. Never fails on candidates; it is a listing, not a check.
-
 ### `josh bytes`
 
 <!-- usage: bytes -->
