@@ -516,9 +516,9 @@ pnpm josh run:ending 2118 --output <path> --repo joshuafolkken/app-kit
 
 <!-- /usage -->
 
-**Output / exit codes:** stdout is one token; the reason and basis go to stderr. For `abandoned` the reason line is followed by a park body in the `josh run:park` schema — pass the stderr to `run:park --body-file` unchanged. `merged`, `cut`, `outage` (the API was unreachable) and `abandoned` exit 0; `unreadable` exits 1. Completion is the CLOSED Issue, never `is_error: false`.
+**Output / exit codes:** stdout is one token; the reason and basis go to stderr. For `abandoned` the reason line is followed by a park body in the `josh run:park` schema. `merged`, `cut`, `outage` (the API was unreachable) and `abandoned` exit 0; `unreadable` exits 1. Completion is the CLOSED Issue, never `is_error: false`.
 
-A body recommending re-dispatch is a tier A pick that `run:park` refuses: re-dispatch the lane and record `Auto-decided` instead.
+A body recommending nothing (a refused ask) goes to `run:park --body-file` unchanged. A body recommending re-dispatch is a tier A pick that `run:park` refuses: re-dispatch the lane directly and record `Auto-decided` instead of parking.
 
 Detail: `docs/maintainers/josh-commands-run-rationale.md` → "`josh run:ending` in detail".
 

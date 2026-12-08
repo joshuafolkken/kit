@@ -33,13 +33,13 @@ vi.mock('#scripts/run/run-step-section', () => ({
 const ISSUE = '9588'
 const DIRECTORY = '/lane/9588'
 const BODY_FILE = path.join(make_directory('run-park-auto-pick-'), 'park.md')
-const ARGV = [
-	ISSUE,
-	'--body-file',
-	BODY_FILE,
-	'--outcome',
-	'pnpm josh backlog:triage --apply 9588 --blocked-by 9533',
-]
+
+function argv_of(outcome: string): Array<string> {
+	return [ISSUE, '--body-file', BODY_FILE, '--outcome', outcome]
+}
+
+const ARGV = argv_of('person: pick a name')
+const PARENT_ACT_ARGV = argv_of('pnpm josh backlog:triage --apply 9588 --blocked-by 9533')
 const PERSON_OPTION = '2. Drop\n   - 層: C\n   - 必要な権限: 人'
 
 function body_of(first_option: string, pick: string): string {
@@ -73,6 +73,13 @@ describe('run:park self-decided pick', () => {
 		await run_park_cli.run(ARGV, DIRECTORY)
 
 		expect(design_consultation.refusal_of).not.toHaveBeenCalled()
+	})
+
+	it('still parks a tier A pick whose outcome is the parent act', async () => {
+		writeFileSync(BODY_FILE, SELF_DECIDED)
+
+		await expect(run_park_cli.run(PARENT_ACT_ARGV, DIRECTORY)).resolves.toBe(0)
+		expect(apply_mock).toHaveBeenCalledOnce()
 	})
 
 	it.each([

@@ -1,3 +1,4 @@
+import { backlog_drive_parent_act } from '#scripts/backlog/backlog-drive-parent-act'
 import { session_cite } from '#scripts/issue/session-cite'
 import { run_park_body } from './run-park-body'
 
@@ -15,8 +16,16 @@ function continue_line(issue_number: string): string {
 	return `record \`Auto-decided: <choice> over <alt> because <reason>\` on the Issue with \`pnpm josh issue:comment ${issue_number} --body-file <path>\`, then continue the run. ${NO_WRITE}`
 }
 
+// A tier A pick whose next action is the parent's own act (`josh latest`, a `--blocked-by` wait, …) is
+// still the parent's to carry out, so it parks (`backlog_drive_parent_act.pick`).
+function self_pick(body: string): number | undefined {
+	if (backlog_drive_parent_act.pick(body) !== undefined) return undefined
+
+	return run_park_body.auto_pick(body)
+}
+
 function is_refused(issue_number: string, body: string): boolean {
-	const pick = run_park_body.auto_pick(body)
+	const pick = self_pick(body)
 
 	if (pick === undefined) return false
 
