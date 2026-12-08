@@ -1,0 +1,8 @@
+{
+	"reason": "#9587 documents the two new parent forms (review round, wait) in backlogrun-park.md",
+	"date": "2026-12-08",
+	"growth": {
+		"scripts.code_lines": 60,
+		"ai_cost.on_demand_bytes": 147
+	}
+}
