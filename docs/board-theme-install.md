@@ -2,12 +2,11 @@
 
 Using a `run:board` theme distributed on npm in a project that uses kit. Writing one: [board-theme-authoring.md](./board-theme-authoring.md).
 
-An item marked "Not built yet (S…)" does not work yet; the step in brackets builds it.
-
 ## Install
 
 1. `pnpm add -D josh-theme-<name>` (scoped: `@<scope>/josh-theme-<name>`).
-2. Select it: `pnpm josh run:board --theme <name>`, or `/` for demo mode and the theme's key.
+2. Web board only: `pnpm josh run:board:build`, then restart `run:board --serve`.
+3. Select it: `pnpm josh run:board --theme <name>`, or `/` for demo mode and the theme's key.
 
 kit finds a theme by its package name in the `dependencies` and `devDependencies` of the nearest `package.json` from the working directory; `JOSH_BOARD_THEME_ROOT=<directory>` names another project. The theme's value is `<name>`. Its aliases (`ADDON.aliases`) work with `--theme` once the board has started, but the usage and help list values only.
 
@@ -17,8 +16,10 @@ kit does not detect a theme installed later. Each time:
 
 - Terminal board: restart `run:board`.
 - Web board (`run:board --serve`): it shows only add-ons bundled when it was built and does not find installed ones at runtime.
-  1. Run `<web build command (S5')>` — Not built yet (S5').
+  1. Rebuild it: `pnpm josh run:board:build`, in the project (or with the same `JOSH_BOARD_THEME_ROOT`). It bundles the add-ons the terminal board loads, prints the same warnings for skipped ones, and ends `run:board:build: web board built with <packages> in <directory>`.
   2. Restart the server.
+
+Updating kit replaces the web board with its own build, without add-ons: run `pnpm josh run:board:build` again after each kit update.
 
 ## Remove
 

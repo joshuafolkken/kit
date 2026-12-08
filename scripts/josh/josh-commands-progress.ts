@@ -60,6 +60,21 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	'run:board:build': {
+		script: 'scripts/run/board/run-board-build-main.ts',
+		description:
+			'Rebuild the web board with the theme add-ons this project installs, for `run:board --serve`',
+		category: 'AI tools',
+		reference: ['', 'automation', ['files']],
+		usage: {
+			examples: [
+				{
+					arguments: '',
+					note: 'after installing, removing or updating a theme add-on; then restart `run:board --serve`',
+				},
+			],
+		},
+	},
 	'run:board': {
 		script: 'scripts/run/board/run-board-main.ts',
 		// `--every` pushes its frame as a Telegram, so the credentials come from `.env` as for `run:carry`.
