@@ -2,11 +2,14 @@ import { run_park_body } from './park/run-park-body'
 
 // The park comment `run:ending`'s `abandoned` verdict hands the parent (joshuafolkken/kit#9064): the
 // exit-record basis as the reason, the next step, and the options and recommendation in the `run:park`
-// body schema — whose headings and lines `run-park-body.ts` alone defines and `run:park` checks. The
-// parent passes it to `run:park --body-file` unchanged, so a person reads what to do next, not only why.
+// body schema — whose headings and lines `run-park-body.ts` alone defines and `run:park` checks. A
+// body recommending nothing goes to `run:park --body-file` unchanged, so a person reads what to do
+// next, not only why.
 //
-// Re-dispatching the same lane is the recommendation; a refused interactive ask in the exit record is
-// a question only a person answers, so that park recommends nothing.
+// Re-dispatching the same lane is the recommendation; `run:park` refuses that tier A pick
+// (joshuafolkken/kit#9588), so the parent re-dispatches directly and records `Auto-decided`. A refused
+// interactive ask in the exit record is a question only a person answers, so that park recommends
+// nothing.
 
 interface AbandonedPark {
 	basis: string
@@ -21,8 +24,8 @@ const RETRY_PICK =
 const ASK_PICK = '推奨なし — 子が拒否された問い合わせを残したので、その答えは人が決める'
 const RETRY_NEXT = '親が選択肢 1 を採り、同じレーンを再投入する。'
 const ASK_NEXT = '人が理由にある問い合わせに答えてから、選択肢を選ぶ。'
-// Re-dispatching needs no permission: adopting the option is itself the requeue
-// (`backlog-triage-adopt.ts`), so a parent with no person takes it (`run_park_body.auto_pick`). After a
+// Re-dispatching needs no permission, so it is the parent's own decision (`run_park_body.auto_pick`)
+// rather than a park. After a
 // refused ask it waits on a person's answer, so no option is narrowest and the after-merge driver
 // leaves the park for a person (`run_park_body.default_pick`).
 const RETRY_TIER = ['   - 層: A', '   - 必要な権限: なし']

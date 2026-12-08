@@ -4,6 +4,7 @@ import { issue_sources, type SourcesRead } from '#scripts/issue/issue-sources'
 import { session_cite } from '#scripts/issue/session-cite'
 import { session_language } from '#scripts/josh/session-language'
 import { run_park_body } from './run-park-body'
+import { run_park_self_decided } from './run-park-self-decided'
 
 // **A park asks a person only what the Issue has not already decided** (joshuafolkken/kit#6531).
 // Before any write, `answer_judge` reads the question against the Issue's trusted sources: an answered
@@ -12,7 +13,7 @@ import { run_park_body } from './run-park-body'
 // A confirmed usage limit alone permits parking: skipping the check can only ask a person twice.
 
 const FAILURE_EXIT_CODE = 1
-const NO_WRITE = 'Nothing was labelled, commented, recorded or released.'
+const { NO_WRITE } = run_park_self_decided
 
 type Answered = Extract<AnswerVerdict, { kind: 'answered' }>
 type ParkCheck = { exit_code: number } | { note: string } | undefined
@@ -38,7 +39,7 @@ function answered(issue_number: string, verdict: Answered): number {
 	return refused([
 		`Park refused: ${session_cite.issue(issue_number)} already answers this question — ${verdict.decision} (${verdict.decision_kind}).`,
 		...verdict.evidence.map((evidence) => evidence_line(evidence)),
-		`Follow that decision: record \`Auto-decided: <choice> over <alt> because <reason>\` on the Issue with \`pnpm josh issue:comment ${issue_number} --body-file <path>\`, then continue the run. ${NO_WRITE}`,
+		`Follow that decision: ${run_park_self_decided.continue_line(issue_number)}`,
 	])
 }
 
