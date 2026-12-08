@@ -1,5 +1,7 @@
-import type { Point } from '#scripts/run/board/theme/host/run-board-theme-host-types'
-import { run_board_theme_draw } from '#scripts/run/board/theme/run-board-theme-draw'
+import {
+	run_board_theme_addon_api,
+	type Point,
+} from '#scripts/run/board/theme/addon/run-board-theme-addon-api'
 import { run_board_theme_ghost_data } from './run-board-theme-ghost-data'
 
 // When the ghost theme's ring of text next moves a letter to another cell. A letter at turn `t` sits at
@@ -8,7 +10,7 @@ import { run_board_theme_ghost_data } from './run-board-theme-ghost-data'
 // with asin and acos. The letters stand a `1 / count` turn apart, so every edge comes round to one of
 // them once every such turn.
 
-const { PAIR } = run_board_theme_draw
+const { PAIR } = run_board_theme_addon_api
 
 const { RING } = run_board_theme_ghost_data
 

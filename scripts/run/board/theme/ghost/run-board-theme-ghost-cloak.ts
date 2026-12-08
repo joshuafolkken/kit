@@ -1,23 +1,31 @@
-import { issue_cite } from '#scripts/issue/issue-cite'
-import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
-import { run_board_theme_host_hash } from '#scripts/run/board/theme/host/run-board-theme-host-hash'
-import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
-import type { Point, ThemeState } from '#scripts/run/board/theme/host/run-board-theme-host-types'
 import {
-	run_board_theme_draw,
+	run_board_theme_addon_api,
 	type Pane,
+	type Point,
 	type ThemeDraw,
-} from '#scripts/run/board/theme/run-board-theme-draw'
+	type ThemeState,
+} from '#scripts/run/board/theme/addon/run-board-theme-addon-api'
 import { run_board_theme_ghost_data } from './run-board-theme-ghost-data'
 
 // The ghost theme's ROW: the new lane decloaks — where its text has not typed yet the row shimmers
 // as dim noise, which the typing resolves left to right into the lane's own text; over the data
 // left of the panel a net graph gains a node, a link drawing out to it.
 
-const { cell_at, pick, set_cell } = run_board_theme_host_grid
-const { hash } = run_board_theme_host_hash
-const { LINGER, active } = run_board_theme_host_state
-const { clear_pane, data_pane, is_drawn, line_points, put_in, typed_share } = run_board_theme_draw
+const {
+	LINGER,
+	active,
+	cell_at,
+	clear_pane,
+	data_pane,
+	hash,
+	is_drawn,
+	line_points,
+	pick,
+	plain_for,
+	put_in,
+	set_cell,
+	typed_share,
+} = run_board_theme_addon_api
 const { CLOAK, INKS } = run_board_theme_ghost_data
 
 function is_linking(state: ThemeState): boolean {
@@ -83,12 +91,7 @@ function new_link(draw: ThemeDraw, pane: Pane): void {
 	for (const at of shown) put_in(pane, at, '·', INKS.PALE)
 
 	put_in(pane, to, s.row.is_typing ? '○' : '◉', lit)
-	put_in(
-		pane,
-		{ x: to.x + CLOAK.gap, y: to.y },
-		issue_cite.plain_for('terminal', api.layout.new_lane),
-		lit,
-	)
+	put_in(pane, { x: to.x + CLOAK.gap, y: to.y }, plain_for('terminal', api.layout.new_lane), lit)
 }
 
 // ROW: the data left of the panel gives way to the net graph; the panel keeps its ring.

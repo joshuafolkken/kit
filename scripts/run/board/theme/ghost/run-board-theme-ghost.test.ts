@@ -1,14 +1,14 @@
-import { run_board_theme_host_fixture } from '#scripts/run/board/theme/host/run-board-theme-host-fixture'
-import type { DemoKey } from '#scripts/run/board/theme/host/run-board-theme-host-sample'
-import { run_board_theme_magi_fixture } from '#scripts/run/board/theme/magi/run-board-theme-magi-fixture'
+import {
+	run_board_theme_addon_testing,
+	type DemoKey,
+} from '#scripts/run/board/theme/addon/run-board-theme-addon-testing'
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_ghost } from './run-board-theme-ghost'
 import { run_board_theme_ghost_data } from './run-board-theme-ghost-data'
 
 // joshuafolkken/kit#9096: the ghost theme.
 
-const { HOST } = run_board_theme_host_fixture
-const { fresh_grid, row_text, state_at } = run_board_theme_magi_fixture
+const { HOST, fresh_grid, row_text, state_at } = run_board_theme_addon_testing
 const { ASSEMBLE, DRIFT, theme_colors, theme_notes } = run_board_theme_ghost_data
 const TYPING = 20
 const IDLE_TICK = 5
