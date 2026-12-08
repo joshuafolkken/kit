@@ -19,6 +19,7 @@ const PAST_THE_WINDOW_MS = WINDOW_MS + WINDOW_MS
 const RELATIVE_HANDOFF = run_cut_handoff.handoff_path_of(ISSUE)
 const ABSOLUTE_HANDOFF = path.join(LANE_DIRECTORY, RELATIVE_HANDOFF)
 const OTHER_HANDOFF = path.join(LANE_DIRECTORY, run_cut_handoff.handoff_path_of(OTHER_ISSUE))
+const DRAFT_NAME = 'josh-ship-body-9534.md'
 const OTHER_FILE = path.join(LANE_DIRECTORY, 'scripts', 'x.ts')
 
 function over_threshold_lane(): LaneCostState {
@@ -60,7 +61,18 @@ describe('implementation cut — the handoff write', () => {
 		expect(is_refused(name, OTHER_FILE)).toBe(true)
 	})
 
-	it("still refuses a Write to another issue's handoff path", () => {
-		expect(is_refused('Write', OTHER_HANDOFF)).toBe(true)
+	// joshuafolkken/kit#9534: the whole scratch directory and the ship body draft pass, not only the handoff.
+	it.each([
+		['another issue handoff', OTHER_HANDOFF],
+		['a runtime probe', path.join(LANE_DIRECTORY, '.josh/tmp/9534-runtime-probe.ts')],
+		['the ship body draft', path.join(path.sep, 'work', '.git', 'worktrees', ISSUE, DRAFT_NAME)],
+	])('passes an Edit and a Write to %s', (_label, file) => {
+		expect(is_refused('Edit', file)).toBe(false)
+		expect(is_refused('Write', file)).toBe(false)
+	})
+
+	it('still refuses an Edit to a runtime file in a path that only looks like scratch', () => {
+		expect(is_refused('Edit', path.join(LANE_DIRECTORY, 'scripts', '.josh-tmp', 'x.ts'))).toBe(true)
+		expect(is_refused('Edit', path.join(LANE_DIRECTORY, DRAFT_NAME))).toBe(true)
 	})
 })

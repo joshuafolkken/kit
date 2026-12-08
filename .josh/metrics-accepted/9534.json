@@ -1,0 +1,7 @@
+{
+	"reason": "new shared run-scratch predicate (single source for investigation and implementation-cut exclusions) #9534",
+	"date": "2026-12-08",
+	"growth": {
+		"scripts.code_lines": 28
+	}
+}
