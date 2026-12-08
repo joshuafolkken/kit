@@ -119,7 +119,8 @@ const KEPT_NOTE = {
 	kind: 'note',
 	text: `#${CHILD}${run_merge_withdrawn.KEPT_MARK}${KEPT}`,
 }
-const KEPT_NOTES = Array.from({ length: run_merge_withdrawn.KEPT_CAP }, () => KEPT_NOTE)
+// The notes of every kept collection before the one that parks.
+const KEPT_NOTES = Array.from({ length: run_merge_withdrawn.KEPT_CAP - 1 }, () => KEPT_NOTE)
 
 describe('run_merge_withdrawn.collect_yield on a kept lane', () => {
 	beforeEach(() => {

@@ -88,7 +88,8 @@ async function on_kept(
 	events: ReadonlyArray<RunEvent>,
 	kept: string,
 ): Promise<Collected> {
-	if (kept_count(events, child) >= KEPT_CAP) return await park_kept(child, kept)
+	// This collection is the `kept_count + 1`-th: the `KEPT_CAP`-th parks.
+	if (kept_count(events, child) + 1 >= KEPT_CAP) return await park_kept(child, kept)
 	const cited = issue_cite.plain_for('program', child)
 
 	await run_event_stream_emit.emit(run_event_stream.EVENT_KIND.NOTE, `${cited}${KEPT_MARK}${kept}`)
