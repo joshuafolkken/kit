@@ -4,6 +4,7 @@ import { cost_transcript } from '#scripts/cost-runtime/cost-transcript'
 import { capped_print_part } from '#scripts/document/capped-print-part'
 import { changed_paths_sync } from '#scripts/git/changed-paths-sync'
 import { hook_decision, type GuardRun } from '#scripts/josh/hook-decision'
+import { run_scratch_path } from '#scripts/lib/run-scratch-path'
 import { time_batch_guard, type GuardedCall } from '#scripts/time-runtime/time-batch-guard'
 import { time_bundle_call } from '#scripts/time-runtime/time-bundle-call'
 import { time_search_call } from '#scripts/time-runtime/time-search-call'
@@ -130,7 +131,11 @@ function is_session_artifact(target: string, root: string = process.cwd()): bool
 }
 
 function is_subject_file(target: string, root: string = process.cwd()): boolean {
-	return !is_instruction_document(target, root) && !is_session_artifact(target, root)
+	return (
+		!is_instruction_document(target, root) &&
+		!is_session_artifact(target, root) &&
+		!run_scratch_path.is_run_scratch(target, root)
+	)
 }
 
 // A glob is a path no edit can name, so it would stay pending forever.
