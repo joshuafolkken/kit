@@ -102,6 +102,20 @@ Ordering alone left replies ending at uncertainty without an actionable next ste
 verification method. Content judgment stays with the agent; the length guard, fixed-output exception
 and consultation/implementation boundary keep their existing scope.
 
+The section once also spelled out what the `Stop` hook already refuses, so the same rule lived in two
+places and one of them drifted on each fix (joshuafolkken/kit#9520). Those items now live only in
+the refusal each rule prints:
+
+- The close line, and tables or lists placed after it — `reply-close`
+  (`scripts/rules/reply-close.ts`).
+- The owner of a recommended deferral (`#N`, a filing draft or the reason it is not tracked) and the
+  start condition as a blocked-by declaration — `deferral-owner` (`scripts/rules/deferral-owner.ts`).
+- The prose limit — `concise-reply` (`scripts/rules/concise-reply.ts` → `PROSE_LIMIT`).
+- How to answer a refusal: send only the missing close, or the shortened reply once — the refusals
+  of `reply-close` and `concise-reply`.
+
+An item no hook refuses stays in the section.
+
 ## Why a remedy for defects never halts evolution
 
 Asked about the number of defects, the agent proposed pausing new optimizations as the root fix

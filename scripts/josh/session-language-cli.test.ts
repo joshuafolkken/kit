@@ -24,6 +24,8 @@ const DEFAULT_RESULT = { lang: DEFAULT_SESSION_LANG, is_default: true }
 const ENGLISH_RESULT = { lang: 'en', is_default: false }
 const ENGLISH_LINE = `Session language (${ENV_KEY}): en`
 const SCOPE_LINE = agent_session_role.scope_line()
+// joshuafolkken/kit#9520: a declared turn's scope line carries the no-filing procedure.
+const DECLARED_SCOPE_LINE = agent_session_role.scope_line(undefined, undefined, true)
 const GIT_DIRECTORY = '/repository/.git'
 // Budget for the progress format and investigation scope, injected only while a run is live.
 const BOARD_LINE_LIMIT = 300
@@ -114,7 +116,7 @@ describe('prompt_lines', () => {
 
 	it('appends the no-filing declaration line after the run:handoff line', () => {
 		expect(prompt_lines(DEFAULT_RESULT, false, 'handoff', 'declared')).toStrictEqual([
-			SCOPE_LINE,
+			DECLARED_SCOPE_LINE,
 			'handoff',
 			'declared',
 		])
@@ -141,6 +143,7 @@ describe('prompt_lines — progress while no-filing is declared', () => {
 		const declared = live_lines(transcript_path, PROGRESS_PROMPT)
 
 		expect(declared).toContain(DECLARED_PROGRESS_LINE)
+		expect(declared).toContain(DECLARED_SCOPE_LINE)
 		expect(declared).not.toContain(BOARD_LINE)
 		expect(live_lines(transcript_path, no_filing_declaration.END)).toStrictEqual([
 			SCOPE_LINE,
@@ -150,7 +153,7 @@ describe('prompt_lines — progress while no-filing is declared', () => {
 
 	it('adds no progress line to a declared session when no backlogrun is live', () => {
 		expect(prompt_lines(DEFAULT_RESULT, false, '', 'declared')).toStrictEqual([
-			SCOPE_LINE,
+			DECLARED_SCOPE_LINE,
 			'declared',
 		])
 	})

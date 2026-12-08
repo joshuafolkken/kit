@@ -1,5 +1,6 @@
 import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { backlogrun_launch } from '#scripts/backlog/backlogrun-launch'
+import { github_link } from '#scripts/discovery/github-link'
 import { no_filing_declaration } from '#scripts/hooks/no-filing-declaration'
 import { confirmation_ledger } from '#scripts/notify/confirmation-ledger'
 import { run_carry } from '#scripts/run/carry/run-carry'
@@ -79,7 +80,8 @@ function progress_line(is_live: boolean, declared: string): string {
 }
 
 // `handoff` is `session_handoff_line`'s answer for this prompt's payload, `declared` the session's
-// no-filing declaration line (`no-filing-declaration.ts`); each `''` when it has none.
+// no-filing declaration line (`no-filing-declaration.ts`); each `''` when it has none. Only a declared
+// turn carries the no-filing procedure in its scope line (joshuafolkken/kit#9520).
 function prompt_lines(
 	resolution: Resolution,
 	is_live: boolean,
@@ -87,7 +89,7 @@ function prompt_lines(
 	declared = '',
 ): Array<string> {
 	return [
-		agent_session_role.scope_line(),
+		agent_session_role.scope_line(process.env, github_link.is_linked, declared !== ''),
 		format_line(resolution),
 		progress_line(is_live, declared),
 		handoff,
