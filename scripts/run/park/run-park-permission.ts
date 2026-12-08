@@ -26,6 +26,12 @@ const LATEST_COMMAND = 'josh latest'
 // changes (joshuafolkken/kit#9485): `backlog:drive` checks every path and decides it, a path it cannot
 // check leaves it to a person.
 const NEUTRAL_COMMAND = 'behavior-neutral'
+// An option granting one more final review round after a spent one names `run:park <N> --clear`
+// (joshuafolkken/kit#9587): `backlog:drive` grants it once per Issue.
+const REVIEW_COMMAND = 'run:park'
+// An option waiting on another Issue's merge names `backlog:triage --apply <N> --blocked-by <M>`
+// (joshuafolkken/kit#9587): `backlog:drive` records the wait.
+const BLOCKED_COMMAND = 'backlog:triage --apply'
 // The tier no parent takes, even on a person's behalf: trust settings, third parties, destructive acts.
 const PERSON_TIER = 'C'
 const PERSON_PERMISSION = '人'
@@ -38,11 +44,59 @@ const PERMISSION_VALUES: ReadonlyArray<string> = [
 	PERSON_PERMISSION,
 ]
 const NOTE_START = /[（(]/u
-const PARENT_CLOSE = `${PARENT_PERMISSION}（${CLOSE_COMMAND}）`
-const PARENT_FILING = `${PARENT_PERMISSION}（${FILING_COMMAND} …）`
-const PARENT_FOLD = `${PARENT_PERMISSION}（${FOLD_COMMAND} <N> --into #<M>）`
-const PARENT_LATEST = `${PARENT_PERMISSION}（${LATEST_COMMAND}）`
-const PARENT_NEUTRAL = `${PARENT_PERMISSION}（${NEUTRAL_COMMAND} <path> …）`
+
+// A parent's act a permission note names: `<N>` is the parked Issue, `<M>` another; `driven` marks an
+// act `backlog:drive` takes itself (`backlog-drive-parent-act.ts`), the rest wait for the parent's adopt.
+interface ParentForm {
+	readonly use: string
+	readonly command: string
+	readonly args: string
+	readonly driven: boolean
+}
+
+// The one list the schema, the refusal and the driver's reading are built from (joshuafolkken/kit#9587).
+const PARENT_FORMS = {
+	close: { use: 'closing without implementing', command: CLOSE_COMMAND, args: '', driven: false },
+	filing: { use: 'filing an Issue', command: FILING_COMMAND, args: ' …', driven: false },
+	fold: {
+		use: "shipping in another Issue's pull request",
+		command: FOLD_COMMAND,
+		args: ' <N> --into #<M>',
+		driven: false,
+	},
+	latest: {
+		use: 'a dependency update the lane cannot run',
+		command: LATEST_COMMAND,
+		args: '',
+		driven: true,
+	},
+	neutral: {
+		use: 'a change to tests, .d.ts or documents only',
+		command: NEUTRAL_COMMAND,
+		args: ' <path> …',
+		driven: true,
+	},
+	review: {
+		use: 'one more final review round after a spent one',
+		command: REVIEW_COMMAND,
+		args: ' <N> --clear',
+		driven: true,
+	},
+	blocked: {
+		use: "waiting on another Issue's merge",
+		command: BLOCKED_COMMAND,
+		args: ' <N> --blocked-by <M>',
+		driven: true,
+	},
+} satisfies Readonly<Record<string, ParentForm>>
+
+function form_of(form: ParentForm): string {
+	return `${PARENT_PERMISSION}（${form.command}${form.args}）`
+}
+
+const PARENT_CLOSE = form_of(PARENT_FORMS.close)
+const PARENT_FILING = form_of(PARENT_FORMS.filing)
+const PARENT_FOLD = form_of(PARENT_FORMS.fold)
 
 function value_of(permission: string): string {
 	return permission.split(NOTE_START, 1)[0]?.trim() ?? ''
@@ -82,11 +136,9 @@ function schema_lines(): ReadonlyArray<string> {
 	return [
 		`   - 必要な権限: ${PERMISSION_VALUES.join(' | ')}`,
 		`   (tier ${PERSON_TIER}: - 必要な権限: ${PERSON_PERMISSION}; a ${PARENT_PERMISSION}（…） action is tier A|B)`,
-		`   (closing without implementing: - 必要な権限: ${PARENT_CLOSE})`,
-		`   (filing an Issue: - 必要な権限: ${PARENT_FILING})`,
-		`   (shipping in another Issue's pull request: - 必要な権限: ${PARENT_FOLD})`,
-		`   (a dependency update the lane cannot run: - 必要な権限: ${PARENT_LATEST})`,
-		`   (a change to tests, .d.ts or documents only: - 必要な権限: ${PARENT_NEUTRAL})`,
+		...Object.values(PARENT_FORMS).map(
+			(form: ParentForm) => `   (${form.use}: - 必要な権限: ${form_of(form)})`,
+		),
 	]
 }
 
@@ -97,8 +149,10 @@ const run_park_permission = {
 	FOLD_COMMAND,
 	LATEST_COMMAND,
 	NEUTRAL_COMMAND,
+	PARENT_FORMS,
 	PARENT_PERMISSION,
 	PERSON_TIER,
+	form_of,
 	option_problem,
 	problem_of,
 	schema_lines,
