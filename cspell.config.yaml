@@ -16,12 +16,16 @@ words:
   - ljlqlt
   - Tajf
   - Pmo
-  # Parts of the video ids (y1wovy8cHwQ, NhIwPZgpxqc, qbWCYrofB64, GtivnpsI3R8) the codec sounds' code
-  # comments cite as the clips they were measured on.
+  # Parts of the video ids (y1wovy8cHwQ, NhIwPZgpxqc, qbWCYrofB64, GtivnpsI3R8, E-9T5MpXftg) the codec
+  # sounds' code comments cite as the clips they were measured on.
   - wovy
   - Zgpxqc
   - Yrof
   - Gtivnps
+  - Xftg
+  # The user's words for the ROW start as heard ("kyuru-kyuru, kyuru, pyuun"), quoted in its comment.
+  - kyuru
+  - pyuun
   # The user's names for two flux sounds as heard (the gauges' "buun", the circuits' "zukyuun"), used as their code names.
   - buun
   - zukyuun

@@ -5,6 +5,7 @@ import { run_board_sound_codec_calls } from './run-board-sound-codec-calls'
 import { run_board_sound_codec_items } from './run-board-sound-codec-items'
 import { run_board_sound_codec_measured } from './run-board-sound-codec-measured'
 import { run_board_sound_codec_menu } from './run-board-sound-codec-menu'
+import { run_board_sound_codec_msx } from './run-board-sound-codec-msx'
 import type { Cue, Palette } from './run-board-sound-score'
 import { run_board_sound_shape } from './run-board-sound-shape'
 import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-voice'
@@ -15,8 +16,8 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 // pressed (BaL2ZnuNihM 0.26 s), the codec closing as the codec closes to a line (the typed end,
 // uTocTDcE0PY 42.36 s) and the main menu's rush as the sweep brings the board up (qbWCYrofB64 10.72 s).
 // A NOTICE: the alert (DVmL_6XyVhE 1.04 s) as ALERT flashes, the inventory's select (NhIwPZgpxqc
-// 1.24 s) as it gives way. A ROW: picking an item up (e33K08L-a20 1.58 s) as the contact comes in,
-// the inventory's open (NhIwPZgpxqc 3.58 s) as it settles. A PROGRESS: the codec closing as its
+// 1.24 s) as it gives way. A ROW: the MSX Metal Gear's trill and glide (E-9T5MpXftg 14.85 s, the
+// user's pick) as the contact comes in, the inventory's open (NhIwPZgpxqc 3.58 s) as it settles. A PROGRESS: the codec closing as its
 // call ends. The ENDING: the main menu's flutter (qbWCYrofB64 6.81 s), the codec closing as it closes,
 // putting an item down (GtivnpsI3R8 1.26 s) as the last dot goes out. IDLE stays silent.
 
@@ -24,8 +25,9 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 
 const { sound_of } = run_board_sound_codec_measured
 const { CLOSE, ENTER, RING } = run_board_sound_codec_calls
-const { ALERT, DROP, PICKUP } = run_board_sound_codec_items
+const { ALERT, DROP } = run_board_sound_codec_items
 const { MENU_OPEN, MENU_SELECT, QB3, QB5 } = run_board_sound_codec_menu
+const { TRILL } = run_board_sound_codec_msx
 const { TICK_MS } = run_board_theme_host_state
 const { MG_OPEN } = run_board_theme_codec_opening
 const { MG_END } = run_board_theme_codec_ending
@@ -70,7 +72,7 @@ const CODEC: Palette = {
 		close: sound_of(MENU_SELECT, ROW_PEAK),
 	},
 	row: {
-		start: sound_of(PICKUP, ROW_PEAK),
+		start: sound_of(TRILL, ROW_PEAK),
 		during: QUIET,
 		end: sound_of(MENU_OPEN, ROW_PEAK * 0.9),
 	},
