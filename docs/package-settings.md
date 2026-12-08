@@ -4,7 +4,7 @@ Every setting kit reads from the `josh` key of the project's `package.json`, in 
 
 [`package.json.full-example.jsonc`](../package.json.full-example.jsonc) lists every setting, with a comment on its values, its default and what happens when you leave it out. Read it to learn what you can write. `package.json` cannot hold comments, so remove them when you copy a part of it.
 
-Its values suit a Rust project such as hacco: replace the placeholder crate name `core` and path `crates/core`. This example is not distributed by `josh sync`.
+Its values suit a Rust project such as hacco: replace the placeholder crate name `core` and path `crates/core`; the lane setup command has not been verified against hacco's layout. This example is not distributed by `josh sync`.
 
 `scripts/document/package-settings-reference.test.ts` checks that the rows below and the keys of the full example match the settings the schemas in `scripts/lib/package-manifest.ts` read, both ways, so a new setting cannot ship without a row here and a key there.
 
