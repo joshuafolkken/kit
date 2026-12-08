@@ -3,7 +3,8 @@ import { import_closure, SCRIPTS_DIR } from '#scripts/lib/import-closure'
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_names } from './run-board-theme-names'
 
-// joshuafolkken/kit#9522: the names table imports nothing, and the `josh` command map's usage reaches the
+// joshuafolkken/kit#9522: the names table imports nothing but the add-ons' names files, which import
+// nothing themselves, and the `josh` command map's usage reaches the
 // theme names through it alone — no theme data, host or sound is loaded by every `josh` command.
 
 const { THEMES, THEME_ALIASES } = run_board_theme_names
@@ -26,9 +27,15 @@ function is_heavy(file: string): boolean {
 }
 
 describe('run_board_theme_names', () => {
-	it('imports nothing', () => {
-		expect(import_closure.imports_of(NAMES_FILE)).toStrictEqual([])
-		expect(import_closure.externals_of(NAMES_FILE)).toStrictEqual([])
+	it('imports nothing but add-on names files, which import nothing', () => {
+		const imported = import_closure.imports_of(NAMES_FILE)
+
+		expect(imported.length).toBeGreaterThan(0)
+		expect(imported.filter((file) => !file.endsWith('-names.ts'))).toStrictEqual([])
+		expect(
+			[NAMES_FILE, ...imported].flatMap((file) => import_closure.externals_of(file)),
+		).toStrictEqual([])
+		expect(imported.flatMap((file) => import_closure.imports_of(file))).toStrictEqual([])
 	})
 
 	it('holds no value as an alias, and every alias names a value', () => {

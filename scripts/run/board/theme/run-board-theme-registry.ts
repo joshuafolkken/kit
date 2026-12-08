@@ -1,12 +1,12 @@
 import { run_board_paint } from '#scripts/run/board/run-board-paint'
 import { run_board_theme_codec } from './codec/run-board-theme-codec'
 import { run_board_theme_flux } from './flux/run-board-theme-flux'
-import { run_board_theme_ghost } from './ghost/run-board-theme-ghost'
 import type { ThemeFactory } from './host/run-board-theme-host-types'
 import { run_board_theme_isac } from './isac/run-board-theme-isac'
 import { run_board_theme_magi } from './magi/run-board-theme-magi'
 import { run_board_theme_nixie } from './nixie/run-board-theme-nixie'
 import { run_board_theme_rk800 } from './rk800/run-board-theme-rk800'
+import { run_board_theme_addons } from './run-board-theme-addons'
 import type { Theme } from './run-board-theme-defs'
 import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board-theme-run'
 import { run_board_theme_sound, type OpeningSound } from './run-board-theme-sound'
@@ -20,7 +20,7 @@ import { run_board_theme_wopr } from './wopr/run-board-theme-wopr'
 // Every value is a canonical one: an alias is read as its value where `--theme` is parsed
 // (`run-board-theme-names.ts` → `THEME_ALIASES`).
 
-const FACTORIES: ReadonlyMap<ThemeValue, ThemeFactory> = new Map<ThemeValue, ThemeFactory>([
+const FACTORIES: ReadonlyMap<string, ThemeFactory> = new Map<string, ThemeFactory>([
 	['wopr', run_board_theme_wopr.theme],
 	['trace', run_board_theme_trace.theme],
 	['flux', run_board_theme_flux.theme],
@@ -30,7 +30,7 @@ const FACTORIES: ReadonlyMap<ThemeValue, ThemeFactory> = new Map<ThemeValue, The
 	['magi', run_board_theme_magi.theme],
 	['rk800', run_board_theme_rk800.theme],
 	['isac', run_board_theme_isac.theme],
-	['ghost', run_board_theme_ghost.theme],
+	...run_board_theme_addons.factories_of(),
 ])
 
 function factory_of(value: ThemeValue): ThemeFactory | undefined {

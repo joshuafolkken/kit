@@ -1,5 +1,5 @@
-import type { Grid } from '#scripts/run/board/theme/host/run-board-theme-host-types'
-import { run_board_theme_rk800_fixture } from '#scripts/run/board/theme/rk800/run-board-theme-rk800-fixture'
+import type { Grid } from '#scripts/run/board/theme/addon/run-board-theme-addon-api'
+import { run_board_theme_addon_testing } from '#scripts/run/board/theme/addon/run-board-theme-addon-testing'
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_ghost_data } from './run-board-theme-ghost-data'
 import { run_board_theme_ghost_parts } from './run-board-theme-ghost-parts'
@@ -9,7 +9,7 @@ import { run_board_theme_ghost_parts } from './run-board-theme-ghost-parts'
 
 const { ASSEMBLE, DRIFT, INKS } = run_board_theme_ghost_data
 const { ending_of, opening_of, resolve_tick } = run_board_theme_ghost_parts
-const { HOST, draw_at, fresh_grid, row_text, state_at } = run_board_theme_rk800_fixture
+const { HOST, draw_at, fresh_grid, row_text, state_at } = run_board_theme_addon_testing
 const OPENING = opening_of(HOST.api)
 const ENDING = ending_of(HOST.api)
 const MID_WAVE = 20
