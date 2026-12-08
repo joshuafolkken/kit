@@ -236,25 +236,26 @@ function distributed_seeds(): Array<string> {
 	return [...new Set(scripts)]
 }
 
-// Every file a consumer can execute: the distributed commands, the bin entry, each hook bundle's
-// source, the path-launched entries and each public library's source (its `./<name>` export).
+// Every file a consumer can execute from source: the distributed commands, the bin entry, each hook
+// bundle's source and the path-launched entries.
 function consumer_seeds(): Array<string> {
 	const sources = [
 		'scripts/josh/josh.ts',
 		...HOOK_BUNDLES.map((bundle) => bundle.source),
 		...PATH_LAUNCHED_ENTRIES,
 	]
-	const libraries = PUBLIC_LIBRARIES.map((name) => library_paths(name).entry_point)
 
-	return [
-		...distributed_seeds(),
-		...sources.map((source) => path.join(REPO_ROOT, source)),
-		...libraries,
-	]
+	return [...distributed_seeds(), ...sources.map((source) => path.join(REPO_ROOT, source))]
+}
+
+// Each public library's source (its `./<name>` export). A consumer runs the library's `dist` bundle,
+// never these sources, so they make a shipped module reachable but their closure need not ship.
+function library_seeds(): Array<string> {
+	return PUBLIC_LIBRARIES.map((name) => library_paths(name).entry_point)
 }
 
 function reachable_files(): Set<string> {
-	const closure = import_closure.closure(consumer_seeds())
+	const closure = import_closure.closure([...consumer_seeds(), ...library_seeds()])
 
 	return new Set([...closure].map((file) => path.relative(REPO_ROOT, file)))
 }
