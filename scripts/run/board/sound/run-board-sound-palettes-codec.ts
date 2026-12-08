@@ -78,7 +78,9 @@ function ms_of(measured: Measured): number {
 const CLOSE_MS = ms_of(CLOSE)
 const QB5_MS = ms_of(QB5)
 
-// The ENDING's sounds' noise a little under its measured level (the user: its hiss a little loud).
+// The ENDING's sounds' noise a little under its measured level (the user: its hiss a little loud). The
+// measured level is the clip's less its background; the extra hiss is the band filter's spill over
+// 10 kHz, so this stays until that filter changes.
 const ENDING_NOISE_DB = { OVER_WHINE: -6, ENTER: -6, BANG: -6 }
 
 // The calling rung longer, as the user asked: its second burst played twice (uTocTDcE0PY

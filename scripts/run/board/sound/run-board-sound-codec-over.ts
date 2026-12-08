@@ -349,10 +349,9 @@ const OVER_WHINE: Measured = {
 	],
 	noise: {
 		spectrum: [
-			[500, 1500, -17],
-			[1500, 4000, -3],
+			[500, 1500, -39],
+			[1500, 4000, -11],
 			[4000, 10_000, 0],
-			[10_000, 20_000, -13],
 		],
 		knots: [
 			[0, 0],
@@ -489,7 +488,7 @@ const OVER_WHINE: Measured = {
 
 // The shot: a broadband crack strongest at 150-500 Hz, with a short 9.4 kHz ring and low thuds,
 // dying away over 1.3 s (l-IY1zkMbXM 78.58-79.90 s; no supplied clip holds it alone, so it is
-// measured over the scene's music, the 0.26 s before it subtracted).
+// measured over the scene's music, the music around it subtracted).
 const BANG: Measured = {
 	lines: [
 		{
@@ -568,12 +567,11 @@ const BANG: Measured = {
 	],
 	noise: {
 		spectrum: [
-			[20, 150, -13],
+			[20, 150, -15],
 			[150, 500, 0],
-			[500, 1500, -14],
+			[500, 1500, -6],
 			[1500, 4000, -3],
-			[4000, 10_000, -8],
-			[10_000, 20_000, -23],
+			[4000, 10_000, -44],
 		],
 		knots: [
 			[0, 0],
@@ -651,7 +649,7 @@ const BANG: Measured = {
 			[1340, 0],
 		],
 		seed: 7,
-		peak: 0.338,
+		peak: 0.495,
 	},
 }
 

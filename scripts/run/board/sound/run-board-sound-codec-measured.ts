@@ -3,8 +3,12 @@ import type { Knot } from './run-board-sound-trace'
 import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
 
 // A codec sound as measured on its clip (`run-board-sound-codec-calls.ts`, `-menu.ts`, `-items.ts`):
-// sine lines, each read knot by knot from the clip's spectrum, over the noise the lines leave. Computed,
-// never recorded.
+// sine lines, each read knot by knot from the clip's spectrum, over the noise the lines leave. The
+// noise's band levels and overall level (read again in scratch, 2026-12-08) are the clip less the background
+// around the sound (bin by bin, the lower of before and after it, the music not counted as noise)
+// and less the lines, read below 16 kHz (the clip's upper limit), with the bins near a line's pitch
+// left to the line, and the bands fitted together so each band's spill into the next is counted.
+// Computed, never recorded.
 
 // One sine line: from `at` ms into the sound, its pitch and its level knots, each from the line's start,
 // the level at the clip's own amplitude (full scale 1).
