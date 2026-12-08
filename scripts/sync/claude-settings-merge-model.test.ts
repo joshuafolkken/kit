@@ -12,6 +12,7 @@ const MODEL_KEY = 'model'
 const MODEL_SETTINGS_KEY = 'modelSettings'
 const FABLE = 'claude-fable-5-2'
 const OPUS = 'claude-opus-5-5'
+const SONNET = 'claude-sonnet-5-5'
 const KIT_WINDOW = 200_000
 const OWN_WINDOW = 500_000
 
@@ -42,13 +43,14 @@ function merged_without(dropped: string): Settings {
 }
 
 describe("kit's model settings", () => {
-	it('ships the opus default and a 200k auto-compact window for Fable and Opus', () => {
+	it('ships the opus default and a 200k auto-compact window for Fable, Opus and Sonnet', () => {
 		const kit = parse(DISTRIBUTED)
 
 		expect(kit[MODEL_KEY]).toBe('opus')
 		expect(kit[MODEL_SETTINGS_KEY]).toEqual({
 			[FABLE]: { autoCompactWindow: KIT_WINDOW },
 			[OPUS]: { autoCompactWindow: KIT_WINDOW },
+			[SONNET]: { autoCompactWindow: KIT_WINDOW },
 		})
 	})
 })
@@ -70,7 +72,7 @@ describe('merge_claude_settings — model', () => {
 })
 
 describe('merge_claude_settings — modelSettings', () => {
-	it("keeps the project's own window and adds the model id it lacks", () => {
+	it("keeps the project's own window and adds the model ids it lacks", () => {
 		const merged = merged_with((settings) => {
 			settings[MODEL_SETTINGS_KEY] = { [OPUS]: { autoCompactWindow: OWN_WINDOW } }
 		})
@@ -78,6 +80,17 @@ describe('merge_claude_settings — modelSettings', () => {
 		expect(merged[MODEL_SETTINGS_KEY]).toEqual({
 			[OPUS]: { autoCompactWindow: OWN_WINDOW },
 			[FABLE]: { autoCompactWindow: KIT_WINDOW },
+			[SONNET]: { autoCompactWindow: KIT_WINDOW },
+		})
+	})
+
+	it("keeps the project's own Sonnet window", () => {
+		const merged = merged_with((settings) => {
+			settings[MODEL_SETTINGS_KEY] = { [SONNET]: { autoCompactWindow: OWN_WINDOW } }
+		})
+
+		expect(merged[MODEL_SETTINGS_KEY]).toMatchObject({
+			[SONNET]: { autoCompactWindow: OWN_WINDOW },
 		})
 	})
 
