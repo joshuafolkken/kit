@@ -17,17 +17,18 @@ import {
 } from '#scripts/run/board/sound/run-board-sound-score'
 import { run_board_sound_typing } from '#scripts/run/board/sound/run-board-sound-typing'
 import { run_board_theme_flux_data } from './flux/run-board-theme-flux-data'
-import { run_board_theme_ghost_data } from './ghost/run-board-theme-ghost-data'
 import { run_board_theme_isac_data } from './isac/run-board-theme-isac-data'
 import { run_board_theme_magi_data } from './magi/run-board-theme-magi-data'
 import { run_board_theme_rk800_data } from './rk800/run-board-theme-rk800-data'
-import { run_board_theme_names, type Theme } from './run-board-theme-names'
+import { run_board_theme_addons } from './run-board-theme-addons'
+import { run_board_theme_names, type BuiltInTheme, type Theme } from './run-board-theme-names'
 import { run_board_theme_tones } from './run-board-theme-tones'
 import { run_board_theme_wopr_data } from './wopr/run-board-theme-wopr-data'
 
 // joshuafolkken/kit#8349: what each theme carries, one row per theme. joshuafolkken/kit#9522: the theme
-// values and aliases live in `run-board-theme-names.ts`, which imports nothing; a theme is added by adding
-// its name there and its row here, and a row missing or extra is a type error. joshuafolkken/kit#8917:
+// values and aliases live in `run-board-theme-names.ts`, which loads no theme; a built-in theme is added
+// by adding its name there and its row here, a theme add-on by listing it in `run-board-theme-addons.ts`
+// and its names there, and a row missing or extra is a type error. joshuafolkken/kit#8917:
 // a theme is drawn by the theme host alone (`run-board-theme-registry.ts`), each value the board's name
 // after `josh-`; what a row still holds is the board's name and the voice its typing sounds in. A board
 // in a theme draws its base in one palette, `BASE_LOOK`, which the host reads back as roles
@@ -103,10 +104,9 @@ const { SKYNET, SKYNET_VOICES } = run_board_sound_palettes_skynet
 const { TRACE, WOPR } = run_board_sound_palettes_film
 const { FLUX } = run_board_sound_palettes_flux
 const { RK800, RK800_VOICES } = run_board_sound_palettes_rk800
-const { GHOST, GHOST_VOICES, ISAC, ISAC_VOICES } = run_board_sound_palettes_extra
+const { ISAC, ISAC_VOICES } = run_board_sound_palettes_extra
 const { OPEN: RK800_OPEN } = run_board_theme_rk800_data
 const { OPEN: ISAC_OPEN } = run_board_theme_isac_data
-const { ASSEMBLE: GHOST_ASSEMBLE } = run_board_theme_ghost_data
 const WOPR_DATA = run_board_theme_wopr_data
 const { score_of } = run_board_sound_score
 
@@ -132,7 +132,7 @@ function voiced(
 	}
 }
 
-const THEME_DEFS = {
+const BUILT_IN_DEFS = {
 	// The film's war-planning computer, WOPR.
 	wopr: { name: 'josh-wopr', ...TELETYPE },
 	// The film's opening terminal line, `Trace program: running`; a key click every two letters.
@@ -195,13 +195,14 @@ const THEME_DEFS = {
 		...voiced(ISAC_VOICES, ISAC),
 		intro: { line: ISAC_OPEN.title, letter_ms: ISAC_OPEN.letter_ms },
 	},
-	// ghost's wave of digits, a letter a tick for as long as the wave runs.
-	ghost: {
-		name: 'josh-ghost',
-		...voiced(GHOST_VOICES, GHOST),
-		intro: { line: GHOST_ASSEMBLE.line, letter_ms: GHOST_ASSEMBLE.letter_ms },
-	},
-} as const satisfies Readonly<Record<Theme, ThemeDefinition>>
+} as const satisfies Readonly<Record<BuiltInTheme, ThemeDefinition>>
+
+// The built-in themes' rows, then each theme add-on's own (`run-board-theme-addons.ts`); the built-in
+// rows keep their literal types.
+const THEME_DEFS = {
+	...BUILT_IN_DEFS,
+	...run_board_theme_addons.defs_of(),
+} satisfies Readonly<Record<Theme, ThemeDefinition>>
 
 const run_board_theme_defs = {
 	BASE_LOOK,
