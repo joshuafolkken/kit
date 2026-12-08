@@ -34,8 +34,6 @@ export const code_quality_rules = {
 	'max-depth': ['error', 2],
 	// 関数の最大行数
 	'max-lines-per-function': ['error', { max: 25, skipBlankLines: true, skipComments: true }],
-	// ファイルの最大行数
-	'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
 	// パラメータの最大数
 	'max-params': ['error', 4],
 	// 関数内の文の数を制限

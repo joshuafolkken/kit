@@ -11,6 +11,7 @@ const ROOT = '/repo'
 const FILES = ['scripts/a.ts']
 const STDERR = 'ESLint configuration failed'
 const SPAWN_ERROR = 'spawn eslint ENOENT'
+const FUNCTION_LINES = 'max-lines-per-function'
 
 beforeEach(() => {
 	vi.resetAllMocks()
@@ -51,14 +52,14 @@ describe('refactor lint execution', () => {
 
 	it('accepts lint findings with exit code one and preserves their locations', async () => {
 		const stdout = JSON.stringify([
-			{ filePath: '/repo/scripts/a.ts', messages: [{ ruleId: 'max-lines', line: 1 }] },
+			{ filePath: '/repo/scripts/a.ts', messages: [{ ruleId: FUNCTION_LINES, line: 1 }] },
 		])
 
 		execute.mockResolvedValue({ stdout, stderr: '', failed: true, exitCode: 1 })
 		const categories = await refactor_lint.scan_categories(FILES, ROOT)
 
 		expect(categories[0]?.candidates).toStrictEqual([
-			{ location: 'scripts/a.ts:1', rule: 'max-lines' },
+			{ location: 'scripts/a.ts:1', rule: FUNCTION_LINES },
 		])
 		expect(execute).toHaveBeenCalledWith(
 			expect.any(String),

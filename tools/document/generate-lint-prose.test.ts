@@ -9,9 +9,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
 const STALE_SPAN = 'Limits: <!-- lint: line-counting -->`max-lines`<!-- /lint -->.\n'
-const MAX_LINES = 'max-lines'
+const MAX_LINES_PER_FUNCTION = 'max-lines-per-function'
+const NO_FILE_LIMIT = 'no file cap'
 const MUTABLE_RULES: Record<string, unknown> = code_quality_rules
-const ORIGINAL_MAX_LINES = MUTABLE_RULES[MAX_LINES]
+const ORIGINAL_FUNCTION_LINES = MUTABLE_RULES[MAX_LINES_PER_FUNCTION]
 const CATEGORY_RULES = refactor_lint.CATEGORIES.flatMap((category) => category.rules)
 
 const MAX_OPTION = z.tuple([z.string(), z.object({ max: z.number() })])
@@ -24,8 +25,8 @@ function expected_limits(): Array<string> {
 	return [
 		`Function complexity ≤${String(code_quality_rules.complexity[1])}`,
 		`nesting ≤${String(code_quality_rules['max-depth'][1])}`,
-		`function ≤${max_of(code_quality_rules['max-lines-per-function'])} lines`,
-		`file ≤${max_of(code_quality_rules[MAX_LINES])} lines`,
+		`function ≤${max_of(code_quality_rules[MAX_LINES_PER_FUNCTION])} lines`,
+		NO_FILE_LIMIT,
 		`params ≤${String(code_quality_rules['max-params'][1])}`,
 		`statements per function ≤${String(code_quality_rules['max-statements'][1])}`,
 		`cognitive complexity ≤${String(sonarjs_rules['sonarjs/cognitive-complexity'][1])}`,
@@ -43,13 +44,13 @@ function expect_page_current(text: string): void {
 }
 
 afterEach(() => {
-	MUTABLE_RULES[MAX_LINES] = ORIGINAL_MAX_LINES
+	MUTABLE_RULES[MAX_LINES_PER_FUNCTION] = ORIGINAL_FUNCTION_LINES
 })
 
 describe('generate lint prose', () => {
 	it('fills a span from the rule objects and keeps the prose around it', () => {
 		expect(generate_lint_prose.fill_lint_spans(STALE_SPAN)).toBe(
-			'Limits: <!-- lint: line-counting -->`max-lines` / `max-lines-per-function`<!-- /lint -->.\n',
+			'Limits: <!-- lint: line-counting -->`max-lines-per-function`<!-- /lint -->.\n',
 		)
 	})
 
@@ -65,10 +66,13 @@ describe('generate lint prose', () => {
 	})
 
 	it('refuses to call a limit code lines when its rule counts blank lines', () => {
-		MUTABLE_RULES[MAX_LINES] = ['error', { max: 300, skipBlankLines: false, skipComments: true }]
+		MUTABLE_RULES[MAX_LINES_PER_FUNCTION] = [
+			'error',
+			{ max: 25, skipBlankLines: false, skipComments: true },
+		]
 
 		expect(() => generate_lint_prose.fill_lint_spans(STALE_SPAN)).toThrow(
-			'`max-lines` must skip blank lines and comments',
+			'`max-lines-per-function` must skip blank lines and comments',
 		)
 	})
 
@@ -76,6 +80,18 @@ describe('generate lint prose', () => {
 		expect(() => generate_lint_prose.fill_lint_spans('<!-- lint: nope --><!-- /lint -->')).toThrow(
 			'no lint prose is registered for `nope`',
 		)
+	})
+})
+
+// joshuafolkken/kit#9524: file boundaries follow responsibility, so no document states a file cap.
+describe('generate lint prose without a file line cap', () => {
+	it('states no file line limit and no file line rule', () => {
+		const filled = generate_lint_prose.fill_lint_spans(
+			'<!-- lint: quality-limits --><!-- /lint --><!-- lint: line-counting --><!-- /lint -->',
+		)
+
+		expect(filled).toContain(NO_FILE_LIMIT)
+		expect(filled).not.toMatch(/file ≤|`max-lines`/u)
 	})
 })
 

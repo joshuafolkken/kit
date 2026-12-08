@@ -43,7 +43,7 @@ const CATEGORIES: ReadonlyArray<RefactorCategory> = [
 		key: 'lines-complexity',
 		label: 'lines & complexity',
 		priority: HIGH,
-		rules: ['max-lines', 'max-lines-per-function', 'complexity', 'sonarjs/cognitive-complexity'],
+		rules: ['max-lines-per-function', 'complexity', 'sonarjs/cognitive-complexity'],
 	},
 	{
 		key: 'type-safety',

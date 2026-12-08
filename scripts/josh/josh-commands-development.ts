@@ -118,6 +118,14 @@ const DEV_COMMANDS: Record<string, CommandEntry> = {
 		memory_mb: core_weights.MEMORY_MB.eslint_scan,
 		usage: { examples: [{ arguments: '' }] },
 	},
+	'refactor:single-importer': {
+		script: 'scripts/refactor/single-importer-cli.ts',
+		description:
+			'List non-test files exactly one other non-test file imports — candidates to keep as one file',
+		category: 'Development',
+		reference: ['', 'automation', ['processes']],
+		usage: { examples: [{ arguments: '' }] },
+	},
 	bytes: {
 		script: 'scripts/lines/bytes-command.ts',
 		description:
