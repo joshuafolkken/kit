@@ -1,5 +1,10 @@
 import { security_audit_logic } from './security-audit-logic'
 
+// This module is also the `./security-audit-provision` public export (`build-library.ts`): a
+// separate machine-wide security checker fetches the scanner through it (joshuafolkken/kit#8255), so
+// the asset naming, version floor and download URL stay single-sourced and its exports are that
+// public surface.
+
 // Pinned, because an unpinned fetch is a binary nobody chose running against every lockfile in every
 // consumer repository. The checksums below belong to this exact tag: bumping one without the other
 // installs nothing at all, which is the failure that is visible rather than the one that is not.
