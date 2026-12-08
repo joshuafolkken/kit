@@ -200,7 +200,12 @@ function released(part: Samples, ms: number): Samples {
 	const count = Math.min(out.length, count_of(RELEASE_MS))
 
 	if (part.length <= out.length) return out
-	for (let index = 0; index < count; index += 1) out[out.length - 1 - index] *= index / count
+
+	for (let index = 0; index < count; index += 1) {
+		const at = out.length - 1 - index
+
+		out[at] = (out[at] ?? 0) * (index / count)
+	}
 
 	return out
 }
