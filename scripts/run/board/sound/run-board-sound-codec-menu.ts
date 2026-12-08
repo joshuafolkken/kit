@@ -944,7 +944,8 @@ const QB3: Measured = {
 }
 
 // The main menu's fifth sound: a mid-band rush, 500-4000 Hz, half of it pitched, its lines falling
-// from about 3.5 kHz to 500 Hz (qbWCYrofB64 10.72-11.80 s).
+// from about 3.5 kHz to 500 Hz (qbWCYrofB64 10.72-11.80 s). Its noise is refitted to the clip's floor
+// under the tone, the tone's peak held to the clip's (scratch `timeline.mjs`): lower than first measured.
 const QB5: Measured = {
 	lines: [
 		{
@@ -1354,15 +1355,15 @@ const QB5: Measured = {
 			[20, 150, -14],
 			[150, 500, -8],
 			[500, 1500, 0],
-			[1500, 4000, -4],
+			[1500, 4000, -9],
 		],
 		knots: [
 			[0, 0],
-			[65, 0.1],
-			[165, 0.72],
-			[195, 0.61],
-			[205, 0.81],
-			[224, 0.89],
+			[65, 0.06],
+			[165, 0.45],
+			[195, 0.43],
+			[205, 0.5],
+			[224, 0.7],
 			[229, 0.71],
 			[234, 0.95],
 			[249, 1],
@@ -1371,11 +1372,11 @@ const QB5: Measured = {
 			[304, 0.57],
 			[329, 0.34],
 			[364, 0.49],
-			[454, 0.31],
+			[454, 0.39],
 			[1078, 0],
 		],
 		seed: 20,
-		peak: 0.126,
+		peak: 0.057,
 	},
 }
 

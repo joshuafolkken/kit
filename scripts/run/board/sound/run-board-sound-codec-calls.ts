@@ -2461,6 +2461,7 @@ const CALLING: Measured = {
 
 // The line's static: a 0.5-10 kHz hiss, strong for its first third and thinning, a few faint 9-10 kHz
 // whistles in it, and a last swell (uTocTDcE0PY 13.40-14.68 s, the user's "saa", after the calling).
+// Silent from its thinning to the swell, where the clip is down to its background.
 const HISS: Measured = {
 	lines: [
 		{
@@ -2593,20 +2594,7 @@ const HISS: Measured = {
 			[370, 0.41],
 			[410, 0.46],
 			[470, 0.3],
-			[620, 0.23],
-			[670, 0],
-			[715, 0.22],
-			[745, 0],
-			[820, 0.17],
-			[865, 0],
-			[945, 0.19],
-			[960, 0.05],
-			[1000, 0.22],
-			[1040, 0.16],
-			[1060, 0.28],
-			[1080, 0.11],
-			[1115, 0.22],
-			[1145, 0],
+			[600, 0],
 			[1180, 0],
 			[1225, 0.2],
 			[1250, 0],
@@ -2625,6 +2613,7 @@ const HISS: Measured = {
 // landing on held 7054 and 8230 Hz tones with 4.7 and 5.9 kHz under them and an 880 Hz hum, then
 // dying as the portraits come up (uTocTDcE0PY 14.66-15.75 s, the user's "chuiin"). The two rising
 // lines are read off the clip's peaks by hand (scratch `ut-sweep.txt`): too fast for the tracker.
+// Its noise ends where the clip's is down to its background; the held tones ring on alone.
 const WHINE: Measured = {
 	lines: [
 		{
@@ -2954,16 +2943,7 @@ const WHINE: Measured = {
 			[295, 0.27],
 			[355, 0.38],
 			[510, 0.16],
-			[630, 0.12],
-			[685, 0.27],
-			[705, 0.12],
-			[825, 0],
-			[855, 0.15],
-			[930, 0.07],
-			[965, 0.22],
-			[1045, 0],
-			[1110, 0.16],
-			[1120, 0],
+			[600, 0],
 		],
 		seed: 7,
 		peak: 0.121,
