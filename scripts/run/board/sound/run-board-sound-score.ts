@@ -245,19 +245,32 @@ function letters_ms(letters: number): number {
 	return Math.max(1, letters) * TICK_MS
 }
 
-// A ROW's track over the letters typing, as long as they: its start, its bed, its beats, and its end
-// ending as they finish — or, for a row that rings, starting as they finish and ringing on.
+// A ROW's end and its track's length: the end ending as the letters finish, the track as long as they
+// — or, for a row that rings, the end starting once the letters have finished and the start has played
+// out, whichever is later, so it never sounds under the start nor the track cuts the start, and the
+// track ringing on that long past it.
+function row_end(
+	row: Palette['row'],
+	start: Placed,
+	typing_ms: number,
+): { end: Placed; ms: number } {
+	const { ring_ms } = row
+
+	if (ring_ms === undefined) return { end: ending_at(row.end, typing_ms), ms: typing_ms }
+	const end_ms = Math.max(typing_ms, start.at_ms + ms_of(start.samples))
+
+	return { end: placed(row.end, end_ms), ms: end_ms + ring_ms }
+}
+
+// A ROW's track over the letters typing: its start, its bed, its beats, and its end (`row_end`).
 function row_track(palette: Palette, letters: number, text: string): Samples {
 	const { row } = palette
 	const typing_ms = letters_ms(letters)
-	const { ring_ms } = row
-	const end = ring_ms === undefined ? ending_at(row.end, typing_ms) : placed(row.end, typing_ms)
+	const start = placed(row.start, 0)
+	const { end, ms } = row_end(row, start, typing_ms)
 	const beats = cues_within(row.beats?.(letters, text), typing_ms)
 
-	return fitted(
-		[placed(row.start, 0), bed_part(row.during, 0, typing_ms), ...beats, end],
-		typing_ms + (ring_ms ?? 0),
-	)
+	return fitted([start, bed_part(row.during, 0, typing_ms), ...beats, end], ms)
 }
 
 // A PROGRESS's track over the letters typing, as long as they: its typed end ending as they finish —

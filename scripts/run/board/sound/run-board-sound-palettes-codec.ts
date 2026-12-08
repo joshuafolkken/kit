@@ -17,8 +17,8 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 // each laid on the moment its picture draws, the times read from the theme's own time lines.
 // The OPENING, the user's call scene (uTocTDcE0PY 10.48-15.75 s): the confirm as the codec comes on,
 // a select on each step of the dial, the confirm as it locks, the calling rung longer twice as PTT
-// flashes, the static as the frame opens, the codec closing as the codec closes to a line (the typed
-// end, uTocTDcE0PY 42.36 s) and the codec's opening whine as the sweep brings the board up.
+// flashes, the static as the frame opens and the codec closes to a line, and right after it the
+// codec's opening whine as the sweep brings the board up; no typed end.
 // A NOTICE reproduces the alert scene, its own sounds only: the alert (DVmL_6XyVhE 1.04 s) as ALERT
 // flashes, then the countdown (t1RhdhA-ygM 0.69 s, the user's pick for the bed) a beat a second on
 // the trace bars' second, then the radar clearing (Metal Gear Solid 2, 8twQWh_XpTs 5.03 s, the user's
@@ -31,7 +31,7 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
-const { repeated, sound_of } = run_board_sound_codec_measured
+const { quieted, repeated, sound_of } = run_board_sound_codec_measured
 const { CALLING, CLOSE, ENTER, HISS, WHINE } = run_board_sound_codec_calls
 const { CONFIRM, CONFIRM_ON, SELECT } = run_board_sound_codec_dial
 const { ALERT, COUNTDOWN, DROP, RADAR_CLEAR } = run_board_sound_codec_items
@@ -78,30 +78,48 @@ function ms_of(measured: Measured): number {
 const CLOSE_MS = ms_of(CLOSE)
 const QB5_MS = ms_of(QB5)
 
+// Each OPENING sound's noise in dB under its measured level, so its tones lead (the user: the noise
+// sat far too loud against them; the static alone keeps its noise). None where the lines alone hold
+// the clip's bands; far under where the noise carries part of the sound. The measured levels stay in
+// the sounds' data as the record.
+const OPENING_NOISE_DB = {
+	CONFIRM_ON: -Infinity,
+	SELECT: -Infinity,
+	CONFIRM: -Infinity,
+	CALLING: -20,
+	WHINE: -20,
+}
+// The ENDING's sounds' noise a little under its measured level (the user: its hiss a little loud).
+const ENDING_NOISE_DB = { OVER_WHINE: -6, ENTER: -6, BANG: -6 }
+
 // The calling rung longer, as the user asked: its second burst played twice (uTocTDcE0PY
 // 12.82-13.26 s, a burst's cycle on the clip), its parts cut at their silences, never stretched.
-const RINGING = repeated(CALLING, 445, 880)
+const RINGING = repeated(quieted(CALLING, OPENING_NOISE_DB.CALLING), 445, 880)
+
+// An OPENING sound at the calling's level, its noise at `db`.
+function opening_sound(measured: Measured, database: number): Sound {
+	return sound_of(quieted(measured, database), CALL_PEAK)
+}
 
 // The OPENING, each sound on its picture's step (`run-board-theme-codec-opening.ts` → `MG_OPEN`,
 // `MG_DIAL`), all at the calling's level as the scene has them: the confirm as CALL first lights, a
 // select on each digit group the dial locks and the confirm as it settles, the clip's own spacing; the
-// calling rung longer twice, PTT flashing on each; the static from the frame's opening to its end; the
-// codec closing is the typed end (`run-board-theme-defs.ts`), at the close; the whine with the sweep.
+// calling rung longer twice, PTT flashing on each; the static from the frame's opening through the
+// codec's closing; the whine with the sweep, right after the static.
 function opening_cues(): Array<Cue> {
 	const ringing = sound_of(RINGING, CALL_PEAK)
-	const selects = MG_DIAL.selects.map(({ at_ms }) => ({
-		at_ms,
-		sound: sound_of(SELECT, CALL_PEAK),
-	}))
+	const select = opening_sound(SELECT, OPENING_NOISE_DB.SELECT)
+	const selects = MG_DIAL.selects.map(({ at_ms }) => ({ at_ms, sound: select }))
+	const { confirm } = MG_DIAL
 
 	return [
-		{ at_ms: 0, sound: sound_of(CONFIRM_ON, CALL_PEAK) },
+		{ at_ms: 0, sound: opening_sound(CONFIRM_ON, OPENING_NOISE_DB.CONFIRM_ON) },
 		...selects,
-		{ at_ms: MG_DIAL.confirm.at_ms, sound: sound_of(CONFIRM, CALL_PEAK) },
+		{ at_ms: confirm.at_ms, sound: opening_sound(CONFIRM, OPENING_NOISE_DB.CONFIRM) },
 		{ at_ms: MG_OPEN.ptt * TICK_MS, sound: ringing },
 		{ at_ms: MG_OPEN.ring * TICK_MS, sound: ringing },
 		{ at_ms: MG_OPEN.open * TICK_MS, sound: sound_of(HISS, CALL_PEAK) },
-		{ at_ms: MG_OPEN.sweep * TICK_MS, sound: sound_of(WHINE, CALL_PEAK) },
+		{ at_ms: MG_OPEN.sweep * TICK_MS, sound: opening_sound(WHINE, OPENING_NOISE_DB.WHINE) },
 	]
 }
 
@@ -119,9 +137,15 @@ function sign_off_cues(): Array<Cue> {
 // each measured above the music just before it: the whine 4.0 dB and the call 10.8 dB under the shot.
 function over_cues(): Array<Cue> {
 	return [
-		{ at_ms: 0, sound: sound_of(OVER_WHINE, OVER_WHINE_PEAK) },
-		{ at_ms: OVER_CALL_MS, sound: sound_of(ENTER, OVER_CALL_PEAK) },
-		{ at_ms: OVER_BANG_MS, sound: sound_of(BANG, OVER_BANG_PEAK) },
+		{
+			at_ms: 0,
+			sound: sound_of(quieted(OVER_WHINE, ENDING_NOISE_DB.OVER_WHINE), OVER_WHINE_PEAK),
+		},
+		{
+			at_ms: OVER_CALL_MS,
+			sound: sound_of(quieted(ENTER, ENDING_NOISE_DB.ENTER), OVER_CALL_PEAK),
+		},
+		{ at_ms: OVER_BANG_MS, sound: sound_of(quieted(BANG, ENDING_NOISE_DB.BANG), OVER_BANG_PEAK) },
 	]
 }
 
@@ -183,9 +207,6 @@ const CODEC: Palette = {
 	part_bed: QUIET,
 }
 
-// When the OPENING's codec closes to a line: its typed end, the codec closing, sounds from there.
-const CLOSE_AT_MS = MG_OPEN.close * TICK_MS
-
-const run_board_sound_palettes_codec = { CLOSE_AT_MS, CODEC }
+const run_board_sound_palettes_codec = { CODEC }
 
 export { run_board_sound_palettes_codec }

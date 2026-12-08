@@ -166,12 +166,14 @@ const THEME_DEFS = {
 		typed_end: no_sound,
 		score: score_of(FLUX),
 	},
-	// The codec's opening types no letters: its typed end, the codec closing, sounds as the codec
-	// closes to a line.
+	// The codec's opening types no letters and has no typed end: its whine follows the static (the
+	// user, 2026-12-08).
 	codec: {
 		name: 'josh-codec',
-		...voiced(run_board_sound_codec, CODEC),
-		intro: { ...TELETYPE.intro, line: '', from_ms: run_board_sound_palettes_codec.CLOSE_AT_MS },
+		intro: { ...TELETYPE.intro, line: '' },
+		typing: run_board_sound_codec.typing_wav,
+		typed_end: no_sound,
+		score: score_of(CODEC),
 	},
 	nixie: { name: 'josh-nixie', ...voiced(run_board_sound_nixie, NIXIE) },
 	skynet: { name: 'josh-skynet', ...voiced(SKYNET_VOICES, SKYNET) },
