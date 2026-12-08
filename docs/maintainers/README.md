@@ -50,8 +50,8 @@ the procedure, so a change to a rationale page changes no rule.
 - [runtime-bundling.md](./runtime-bundling.md) — running josh commands without tsx
 - [epic-commands-rationale.md](./epic-commands-rationale.md) — the `josh epic:*` commands
 - [workflow-commands-rationale.md](./workflow-commands-rationale.md) — the workflow-commands skill
-  procedures, one section each: the run entries, the review-to-merge chain, the pre-gate cut,
-  `followup`, background commands, the split assessment, the target repository, the working-tree
+  procedures, one section each: the `fullrun` step lists, the review-to-merge chain, the pre-gate cut,
+  `followup`, background commands, the split assessment, the `into` suffix, the target repository, the working-tree
   hold, the dependency-update window, `needs-human-review`, Issue comments, observations, the
   retrospective, the progress watcher, `backlogrun` and `verify-ui`
 - [review-history.md](./review-history.md) — the review policy and rubric

@@ -1,7 +1,8 @@
 {
-	"reason": "+6 code lines: the GRANT_MISSING/UNKNOWN exports the 400-char hook-brevity bound now covers, and a test that the shortened refusal's doc pointer resolves",
+	"reason": "residency.md rationale-placement rule reworded so history goes into the existing merged rationale page's section (review fix, #9561)",
 	"date": "2026-12-08",
 	"growth": {
-		"scripts.code_lines": 6
+		"scripts.code_lines": 6,
+		"ai_cost.on_demand_bytes": 66
 	}
 }
