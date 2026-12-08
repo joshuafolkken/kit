@@ -24,7 +24,7 @@ import { rule_list } from './rule-list'
 // boundary holds: a read-only listing must never be caught by it.
 const TOPIC_FILE = 'output-bounds.md'
 const CANONICAL = `${WORKFLOW_PROMPT_DIRECTORY}/${TOPIC_FILE}`
-const RATIONALE = 'docs/maintainers/output-bounds-rationale.md'
+const RATIONALE = 'docs/maintainers/overview-rationale.md'
 const SUITE_PATH = 'scripts/rules/piped-verification-rule.test.ts'
 // Named once: the enumeration, the topic file and this suite have to agree on the command, and a
 // string kept correct in one of three places is not kept.

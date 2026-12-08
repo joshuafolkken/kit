@@ -48,7 +48,7 @@ was delivered.
 
 **A delivery may be a rewrite rather than a refusal** (joshuafolkken/kit#3570) — only where the rule's
 outcome can be produced mechanically, as the piped-verification row's `set -o pipefail;` prefix is
-(`output-bounds-rationale.md`). The call is recorded as typed and nothing errors, so the note the hook
+(`overview-rationale.md` → "Output bounds"). The call is recorded as typed and nothing errors, so the note the hook
 attaches (a row's `rewrite_note`) is the one trace; `scripts/rules/hook-context-line.ts` reads it and
 `pnpm josh rule:value` counts it as `rewritten`, a delivery that cost no round trip.
 

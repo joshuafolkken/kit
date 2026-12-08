@@ -66,6 +66,20 @@ const AGENT_HOOK_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	// The standing weekly measurement Issue's run (joshuafolkken/kit#9568).
+	'measure:weekly': {
+		script: 'scripts/measure/measure-weekly-cli.ts',
+		is_read_only: false,
+		description:
+			"Comment the hook ledger's last 7 days beside last week's and the prospects that fell short on the standing weekly measurement issue, then move its start time a week on without closing it",
+		category: 'Development',
+		reference: ['<issue>', 'automation', ['network', 'files']],
+		usage: {
+			examples: [
+				{ arguments: '9600', note: 'post the weekly comment and re-arm the issue for next week' },
+			],
+		},
+	},
 	'subagent:stop': {
 		script: 'scripts/hooks/subagent-stop.ts',
 		description:

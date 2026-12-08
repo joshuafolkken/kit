@@ -7,8 +7,8 @@ import { z } from 'zod'
 import { LEDGER_FILE_EXTENSION, OBSERVATION_LEDGER_DIRECTORY } from './observation-ledger'
 import { observation_ledger_home } from './observation-ledger-home'
 
-// The ledger's retention: archive, never expire (`docs/maintainers/observation-ledger-rationale.md` →
-// "Retention policy", joshuafolkken/kit#7336). A closed issue's `<issue>.md` moves, verbatim and in
+// The ledger's retention: archive, never expire (`docs/maintainers/workflow-commands-rationale.md` →
+// "Observation ledger" → "Retention policy", joshuafolkken/kit#7336). A closed issue's `<issue>.md` moves, verbatim and in
 // name order, into `archive-YYYY-MM.md` for the month the issue closed — the same directory, so
 // `observation_ledger_home.read` still counts every line.
 //
