@@ -24,6 +24,8 @@ const LIFE_ROW = { label_x: 1, bar_x: 6, w: 29 }
 const LANES_BOX = { x: 1, y: 2, w: 13, h: 6, digit_x: 6, digit_y: 3, tag_x: 3, tag_y: 6 }
 const PICKED_BOX = { x: 15, y: 2, w: 20, h: 6, number_x: 18, number_y: 3, tag_x: 17, tag_y: 6 }
 const PICKED_TAG_W = 16
+// The pickup sound's swoosh, before its ring.
+const PICKUP_FLASH = 4
 
 function is_blink(tick: number): boolean {
 	return tick % BLINK.every < BLINK.lit
@@ -50,11 +52,19 @@ function lanes_box(codec: Codec, paint: Paint, age: number): void {
 	lanes_tag(paint, top, is_stepped)
 }
 
+// The box's frame: lit up as the pickup sound swooshes in (`run-board-sound-palettes-codec.ts`),
+// then blinking yellow while the new lane glows.
+function picked_style(age: number, tick: number): string {
+	if (age < PICKUP_FLASH) return STYLE.on_green
+
+	return age < STEP.glow && is_blink(tick) ? STYLE.yellow : STYLE.frame
+}
+
 // The lane picked up: its number, its stage.
 function picked_box(codec: Codec, paint: Paint, age: number): void {
 	const { grid, tick } = paint
 	const { new_lane, area_top: top } = codec.layout
-	const style = age < STEP.glow && is_blink(tick) ? STYLE.yellow : STYLE.frame
+	const style = picked_style(age, tick)
 	const tag = centered(
 		`${issue_cite.plain_for('terminal', new_lane)} · ${codec.lane.stage}`,
 		PICKED_TAG_W,
