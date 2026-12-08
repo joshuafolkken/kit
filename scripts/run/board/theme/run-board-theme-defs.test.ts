@@ -11,22 +11,14 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { run_board_theme_magi_data } from './magi/run-board-theme-magi-data'
 import { run_board_theme } from './run-board-theme'
-import { run_board_theme_defs, type ThemeDefinition } from './run-board-theme-defs'
+import { run_board_theme_defs } from './run-board-theme-defs'
+import { run_board_theme_names } from './run-board-theme-names'
 
 // joshuafolkken/kit#8349: each theme is one row of a table, and the theme values the CLI and the worker
-// accept are its keys — a row added is a theme accepted. joshuafolkken/kit#8917: the values are the
-// boards' names after `josh-`, the works' titles their aliases, and the base every theme draws over is
-// one palette.
+// accept are its keys. joshuafolkken/kit#8917: the values are the boards' names after `josh-`, the works'
+// titles their aliases, and the base every theme draws over is one palette.
 
-const { BASE_LOOK, THEMES, THEME_ALIASES, THEME_DEFS, names_of } = run_board_theme_defs
-const AMBER: ThemeDefinition = {
-	name: 'josh-amber',
-	intro: { line: 'READY', letter_ms: 1 },
-	typing: run_board_sound_typing.teletype_wav,
-	typed_end: THEME_DEFS.wopr.typed_end,
-	score: THEME_DEFS.wopr.score,
-}
-const WIDER = { ...THEME_DEFS, amber: AMBER }
+const { BASE_LOOK, THEMES, THEME_ALIASES, THEME_DEFS } = run_board_theme_defs
 // joshuafolkken/kit#8917: the four works the demo added each type and end in their own voice.
 const OWN_VOICES = [
 	['codec', run_board_sound_codec],
@@ -104,17 +96,15 @@ describe('run_board_theme_defs.THEME_ALIASES', () => {
 	})
 })
 
-describe('run_board_theme_defs.names_of', () => {
-	it('names a row added to the table', () => {
-		expect(names_of(WIDER)).toStrictEqual([...THEMES, 'amber'])
+// joshuafolkken/kit#9522: the values and aliases are the names table's, passed through unchanged.
+describe('run_board_theme_defs names', () => {
+	it('passes the names table through as the values and aliases', () => {
+		expect(THEMES).toBe(run_board_theme_names.THEMES)
+		expect(THEME_ALIASES).toBe(run_board_theme_names.THEME_ALIASES)
 	})
 
-	it('gives a list the worker check accepts the added theme from', () => {
-		expect(z.enum(names_of(WIDER)).parse('amber')).toBe('amber')
-	})
-
-	it('refuses a table with no theme', () => {
-		expect(() => names_of({})).toThrow('no theme')
+	it('gives a list the worker check accepts a theme from', () => {
+		expect(z.enum(THEMES).parse('ghost')).toBe('ghost')
 	})
 })
 

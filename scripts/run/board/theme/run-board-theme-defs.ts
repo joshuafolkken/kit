@@ -21,11 +21,13 @@ import { run_board_theme_ghost_data } from './ghost/run-board-theme-ghost-data'
 import { run_board_theme_isac_data } from './isac/run-board-theme-isac-data'
 import { run_board_theme_magi_data } from './magi/run-board-theme-magi-data'
 import { run_board_theme_rk800_data } from './rk800/run-board-theme-rk800-data'
+import { run_board_theme_names, type Theme } from './run-board-theme-names'
 import { run_board_theme_tones } from './run-board-theme-tones'
 import { run_board_theme_wopr_data } from './wopr/run-board-theme-wopr-data'
 
-// joshuafolkken/kit#8349: what each theme carries, one row per theme — a theme is added by adding its
-// row, and the theme values the CLI and the worker accept are this table's keys. joshuafolkken/kit#8917:
+// joshuafolkken/kit#8349: what each theme carries, one row per theme. joshuafolkken/kit#9522: the theme
+// values and aliases live in `run-board-theme-names.ts`, which imports nothing; a theme is added by adding
+// its name there and its row here, and a row missing or extra is a type error. joshuafolkken/kit#8917:
 // a theme is drawn by the theme host alone (`run-board-theme-registry.ts`), each value the board's name
 // after `josh-`; what a row still holds is the board's name and the voice its typing sounds in. A board
 // in a theme draws its base in one palette, `BASE_LOOK`, which the host reads back as roles
@@ -79,6 +81,7 @@ interface BaseLook {
 
 const { SHADES } = run_board_header_trace
 const { MARK_PAINTS } = run_board_theme_tones
+const { THEMES, THEME_ALIASES } = run_board_theme_names
 
 // The idle and the info marks each take a paint no other text of the base has
 // (`run-board-theme-tones.ts` → `MARK_PAINTS`), so the host reads them back as roles of their own.
@@ -198,53 +201,16 @@ const THEME_DEFS = {
 		...voiced(GHOST_VOICES, GHOST),
 		intro: { line: GHOST_ASSEMBLE.line, letter_ms: GHOST_ASSEMBLE.letter_ms },
 	},
-} as const satisfies Readonly<Record<string, ThemeDefinition>>
-
-type Theme = keyof typeof THEME_DEFS
-
-// Issue 4-2: the works' full titles and short names a theme is also launched by, each read as the value
-// it names; the board holds only the values.
-const THEME_ALIASES: ReadonlyMap<string, Theme> = new Map<string, Theme>([
-	['wargames', 'wopr'],
-	['matrix', 'trace'],
-	['bttf', 'flux'],
-	['backtothefuture', 'flux'],
-	['metalgear', 'codec'],
-	['mgs', 'codec'],
-	['steinsgate', 'nixie'],
-	['sg', 'nixie'],
-	['terminator', 'skynet'],
-	['evangelion', 'magi'],
-	['eva', 'magi'],
-	['detroit', 'rk800'],
-	['dbh', 'rk800'],
-	['division', 'isac'],
-	['shd', 'isac'],
-	['gits', 'ghost'],
-	['shell', 'ghost'],
-])
-
-// A table's theme names, in its row order, as the non-empty list `z.enum` takes.
-function names_of<Name extends string>(
-	defs: Readonly<Record<Name, ThemeDefinition>>,
-): [Name, ...Array<Name>] {
-	const names = Object.keys(defs).filter((key): key is Name => Object.hasOwn(defs, key))
-	const [first, ...rest] = names
-
-	if (first === undefined) throw new Error('a theme table has no theme')
-
-	return [first, ...rest]
-}
-
-const THEMES = names_of(THEME_DEFS)
+} as const satisfies Readonly<Record<Theme, ThemeDefinition>>
 
 const run_board_theme_defs = {
 	BASE_LOOK,
 	THEMES,
 	THEME_ALIASES,
 	THEME_DEFS,
-	names_of,
 }
 
 export { run_board_theme_defs }
-export type { BaseLook, IntroDefinition, IntroLeads, Theme, ThemeDefinition }
+export type { BaseLook, IntroDefinition, IntroLeads, ThemeDefinition }
+
+export { type Theme } from './run-board-theme-names'
