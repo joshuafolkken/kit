@@ -8,6 +8,7 @@ import type {
 import { run_board_theme_codec_call } from './run-board-theme-codec-call'
 import { run_board_theme_codec_context, type Codec } from './run-board-theme-codec-context'
 import { run_board_theme_codec_data } from './run-board-theme-codec-data'
+import { run_board_theme_codec_ending } from './run-board-theme-codec-ending'
 import { run_board_theme_codec_unit, type UnitLook } from './run-board-theme-codec-unit'
 
 // The codec theme's opening (joshuafolkken/kit#8917), ported from the confirmed theme demo: a codec
@@ -22,14 +23,21 @@ const { eased } = run_board_theme_host_parts
 const { CODEC } = run_board_theme_codec_context
 const { GREEN, freq_at } = run_board_theme_codec_data
 const { codec_freq, talking_level } = run_board_theme_codec_call
+const { static_row } = run_board_theme_codec_ending
 const { BLANK, MG_DIM, MG_LINE, codec_unit, codec_window, screen_frame } =
 	run_board_theme_codec_unit
 
-const MG_OPEN = { ptt: 40, open: 52, close: 72, sweep: 80, fade: 108, ticks: 120 }
+// The frame opens and the codec closes once the call coming in has rung out; the line holds while the
+// codec calls out and the static hisses, and the sweep starts on the codec's opening whine
+// (`run-board-sound-palettes-codec.ts`).
+const MG_OPEN = { ptt: 40, open: 71, close: 101, sweep: 161, fade: 189, ticks: 201 }
 const CALL = { blink: 8, lit: 4, rise: 3, full: 10, dial_from: 6 }
 const SWEEP = { tail: 2, w: 3 }
 const WINDOW_HALF = 5
 const FLASH_GAP = 2
+const HALF = 2
+// The static burst: as long as the closing sound's, over the middle row and one either side.
+const BURST = { ticks: 6, rows: 1, share: 0.6 }
 const PTT_FLASH = `${fg('20;40;25')}${BOLD}${bg(GREEN.bright)}`
 
 // The frame's corners at `time`, eased out from the codec's to the screen's a cell at a time.
@@ -124,6 +132,27 @@ function call_closing(codec: Codec, grid: Grid, under: Grid, time: number): void
 	if (half < WINDOW_HALF) codec_window(codec, grid, under, half)
 }
 
+// The codec closing's static burst (`run-board-sound-palettes-codec.ts`): as it closes, the codec's
+// middle rows break up into the ending's static, inside the codec's width only.
+function static_band(codec: Codec, row: Grid[number], y: number, tick: number): void {
+	const { x } = codec.codec_at
+	const band = row.slice(x, x + CODEC.w)
+
+	static_row(band, y, tick, BURST.share)
+	row.splice(x, band.length, ...band)
+}
+
+function close_static(codec: Codec, grid: Grid, tick: number): void {
+	if (tick < MG_OPEN.close || tick >= MG_OPEN.close + BURST.ticks) return
+	const mid = codec.codec_at.y + Math.floor(CODEC.h / HALF)
+
+	for (let y = mid - BURST.rows; y <= mid + BURST.rows; y++) {
+		const row = grid[y]
+
+		if (row) static_band(codec, row, y, tick)
+	}
+}
+
 // PTT pressed: the whole screen flashes green twice.
 function ptt_flash(grid: Grid, tick: number): void {
 	if (tick !== MG_OPEN.ptt && tick !== MG_OPEN.ptt + FLASH_GAP) return
@@ -145,6 +174,7 @@ function opening_draw(codec: Codec, grid: Grid, time: number): void {
 
 	codec_unit(codec, grid, mg_call_look(tick))
 	if (tick >= MG_OPEN.close - 1) call_closing(codec, grid, under, time)
+	close_static(codec, grid, tick)
 	ptt_flash(grid, tick)
 }
 
