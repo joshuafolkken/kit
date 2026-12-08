@@ -325,7 +325,7 @@ describe('no-filing procedure in its own document', () => {
 	it.each(['Each extra branch pays its own gate', 'alone knows which of the three is right'])(
 		'keeps the reason in the rationale: %s',
 		(phrase) => {
-			expect(read_unwrapped('docs/maintainers/principles-rationale.md')).toContain(phrase)
+			expect(read_unwrapped('docs/maintainers/overview-rationale.md')).toContain(phrase)
 		},
 	)
 

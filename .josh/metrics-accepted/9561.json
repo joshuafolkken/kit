@@ -1,0 +1,7 @@
+{
+	"reason": "+6 code lines: the GRANT_MISSING/UNKNOWN exports the 400-char hook-brevity bound now covers, and a test that the shortened refusal's doc pointer resolves",
+	"date": "2026-12-08",
+	"growth": {
+		"scripts.code_lines": 6
+	}
+}
