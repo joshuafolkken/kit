@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url'
 // `scripts/` is grouped into domain subdirectories. A file placed directly
 // under `scripts/` is what this guard forbids: flat files are hard to find, coarsen the changed-file
 // scope, and inflate an agent's investigation reads. This rule lives in the kit-only `tools/`, a
-// sibling of `scripts/` at the repository root.
+// sibling of `scripts/` at the repository root. `scripts/run` carries the same rule one level down
+// for its `run-*` command modules (`run_root_offenders`).
 const SCRIPTS_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'scripts')
 
 // The extensions a top-level file would carry — every executable script is one of these. A stray
