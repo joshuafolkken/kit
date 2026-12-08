@@ -80,6 +80,9 @@ The user's rules (2026-11-27, 11-28, 11-29); the study, finish and land stages
   - A. A sound from the original plays on the board moment that reproduces its action in the
     original's scene.
   - B. A sound that also suits another moment may play there too; say why.
+  - A sound placed by rule B or C at a moment the user named no clip for → report it as
+    provisional with its source video and second ([from video](theme-video.md) → "Catalogue")
+    until the user has listened and accepted it (the user's rule, 2026-12-08).
   - C. A moment that wants a sound where the original is silent there and no other scene's sound
     suits, or none can be attributed → a new
     sound in harmony with the theme's film sounds, never an unrelated film sound borrowed unchanged
