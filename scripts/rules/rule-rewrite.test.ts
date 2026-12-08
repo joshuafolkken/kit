@@ -24,6 +24,9 @@ const COMMENTS_READ = 'gh api --paginate repos/o/r/issues/7/comments --jq'
 const PIPED_LINT = 'pnpm josh lint:related 2>&1 | tail -5'
 const DESCRIPTION = 'Read the Issue'
 const TRANSCRIPT_FILE = 'transcript.jsonl'
+const LINE_BYTES = 100
+// Lines enough to pass the large-read budget, so a `limit` leaves some out.
+const LARGE_LINES = Math.ceil(large_reads.LARGE_READ_BYTES / LINE_BYTES) + 1
 const COMMENTS_TAIL = time_transcript_fixture.josh_call_line(
 	0,
 	time_transcript_fixture.BRANCH,
@@ -148,7 +151,7 @@ describe('rule_rewrite.rewrite', () => {
 function large_read_payload(): { payload: string; context: HookContext } {
 	const file_path = path.join(make_directory('rule-rewrite-large-'), 'large.md')
 
-	writeFileSync(file_path, 'x'.repeat(large_reads.LARGE_READ_BYTES + 1))
+	writeFileSync(file_path, `${'x'.repeat(LINE_BYTES - 1)}\n`.repeat(LARGE_LINES))
 	const payload = JSON.stringify({
 		tool_name: 'Read',
 		tool_input: { file_path },

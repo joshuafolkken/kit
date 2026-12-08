@@ -30,8 +30,8 @@ function subject_file(body: string, extension = '.md'): string {
 	return target
 }
 
-function large_file(): string {
-	return subject_file(`${'x'.repeat(LINE_BYTES - 1)}\n`.repeat(LARGE_LINES))
+function large_file(extension?: string): string {
+	return subject_file(`${'x'.repeat(LINE_BYTES - 1)}\n`.repeat(LARGE_LINES), extension)
 }
 
 function read_of(
@@ -70,7 +70,7 @@ describe('large_read_rewrite — calls it leaves alone', () => {
 	})
 
 	it.each(['.png', '.PDF', '.ipynb'])('leaves a whole read of a large %s file', (extension) => {
-		const target = subject_file('x'.repeat(large_reads.LARGE_READ_BYTES + 1), extension)
+		const target = large_file(extension)
 
 		expect(large_read_rewrite(read_of(target), no_tail, context)).toBeUndefined()
 	})

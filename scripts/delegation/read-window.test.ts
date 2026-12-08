@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { read_window } from './read-window'
 
 // joshuafolkken/kit#9535: the `limit` a hook gives a whole `Read` is the whole lines that fit in the
-// budget — at least one, at most the file.
+// budget — at least one, and fewer than the file holds.
 
 const make_directory = temporary_directory('suite')
 const WORK_DIRECTORY = make_directory('read-window-')
@@ -40,6 +40,13 @@ describe('read_window.window_of', () => {
 		const target = subject_file('abcd\nabcd\nabcd')
 
 		expect(read_window.window_of(target, BUDGET)).toStrictEqual({ limit: 2, total: 3 })
+	})
+
+	it.each([
+		['a single line longer than the budget', 'x'.repeat(LONG_LINE)],
+		['a file that fits in the budget', 'abcd\n'],
+	])('has no window for %s, where a limit leaves nothing out', (_case, body) => {
+		expect(read_window.window_of(subject_file(body), BUDGET)).toBeUndefined()
 	})
 
 	it('has no window for a file it cannot read', () => {

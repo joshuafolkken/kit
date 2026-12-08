@@ -129,8 +129,8 @@ function clocked(
 const READ_ONLY_TOOLS: ReadonlySet<string> = new Set(['Read', 'Glob', 'Grep'])
 
 // The synchronous guards, in refusal order, and whether each acts on a read-only tool: batching
-// and investigation count one, duplicate-read refuses a re-read; a whole large read is narrowed by
-// `rule-rewrite.ts` before these run (joshuafolkken/kit#9535). The edit guards are skipped there by tool name (joshuafolkken/kit#6041) — safe because neither records
+// and investigation count one, duplicate-read refuses a re-read; a whole large read is given its `limit`
+// by `rule_rewrite.after_verdict` once these have judged it as typed (joshuafolkken/kit#9535). The edit guards are skipped there by tool name (joshuafolkken/kit#6041) — safe because neither records
 // a stamp, and neither fires on a read. The rule rows stay on every call: their
 // `consultation-investigation` row is triggered by `Glob` / `Grep`.
 const SYNC_GUARDS: ReadonlyArray<{
