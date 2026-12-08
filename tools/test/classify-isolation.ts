@@ -76,8 +76,7 @@ const WRITE_FLAG = '--write'
 const INDENT = '\t'
 const UTF8 = 'utf8'
 
-const GENERATED_HEADER = `/* eslint-disable max-lines */
-// GENERATED FILE — do not edit by hand.
+const GENERATED_HEADER = `// GENERATED FILE — do not edit by hand.
 // Regenerate with: pnpm exec tsx tools/test/classify-isolation.ts --write
 // Every entry is a test file the classifier judges free of the isolation requirements documented in
 // classify-isolation.ts; these files run with isolate:false as the pure project in unit-projects.ts.`

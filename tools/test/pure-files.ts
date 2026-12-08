@@ -1,4 +1,3 @@
-/* eslint-disable max-lines */
 // GENERATED FILE — do not edit by hand.
 // Regenerate with: pnpm exec tsx tools/test/classify-isolation.ts --write
 // Every entry is a test file the classifier judges free of the isolation requirements documented in
