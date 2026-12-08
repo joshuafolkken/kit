@@ -3,6 +3,7 @@ import type { Rejected } from '#scripts/agent/agent-provider'
 import { agent_role_profile, type AgentProfile } from '#scripts/agent/agent-role-profile'
 import { agent_worker_profile, type WorkerResult } from '#scripts/agent/agent-worker-profile'
 import { api_outage } from '#scripts/agent/api-outage'
+import { repo_discovery } from '#scripts/discovery/repo-discovery'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
 import { issue_pickup_refusal } from '#scripts/issue/issue-pickup-refusal'
@@ -88,9 +89,13 @@ function from_environment(): RoutedProfile {
 // before and never reads the labels. `record_output` keeps the chosen profile in the lane's `.env`,
 // which a cut relaunch resumes on.
 // The answer also says why (joshuafolkken/kit#8815), which the lane ledger's `dispatch` row keeps.
+// **The launch reads `josh.*` from the lane's main work tree, never from the lane's own tree**
+// (joshuafolkken/kit#9576): a lane's uncommitted setting is its work under test, and reading it here let
+// an Issue whose change fails the profile check refuse its own relaunch on every retry. A lane that is
+// not a linked work tree resolves to itself (`repo_discovery.main_worktree`).
 async function worker_profile(lane: LaneInfo): Promise<RoutedProfile> {
 	const worker = await agent_worker_profile.resolve(
-		lane.directory,
+		repo_discovery.main_worktree(lane.directory),
 		async () => await git_gh_issue_write.read_label_names(lane.issue),
 		async () => await issue_body(lane.issue),
 	)

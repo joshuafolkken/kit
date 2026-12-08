@@ -1,3 +1,4 @@
+import { repo_discovery } from '#scripts/discovery/repo-discovery'
 import { review_prompt_level } from '#scripts/review/review-prompt-level'
 import { agent_diagnostics } from './agent-diagnostics'
 import {
@@ -115,6 +116,8 @@ function profiled_in(invocation: string, resolved: ProfileResult, cwd: string): 
 // `JOSH_WORKER_SHIP_MODEL`) and the phase's effort; a lane without one resolves the worker for the
 // phase. An env override wins over the phase in either path. The phase's model is then capped at the
 // Issue's `josh.worker` profile, whose labels `site.labels` reads only when the setting exists.
+// The setting is read from the lane's main work tree, as the dispatch reads it, so a lane's own
+// uncommitted setting never refuses its relaunch (joshuafolkken/kit#9576).
 async function resume_argv(
 	invocation: string,
 	profile: AgentProfile | undefined,
@@ -128,7 +131,8 @@ async function resume_argv(
 	const capped = await agent_ship_cap.capped(
 		resolved,
 		phase,
-		async () => await agent_worker_profile.resolve(site.cwd, site.labels),
+		async () =>
+			await agent_worker_profile.resolve(repo_discovery.main_worktree(site.cwd), site.labels),
 	)
 
 	return profiled_in(invocation, capped, site.cwd)

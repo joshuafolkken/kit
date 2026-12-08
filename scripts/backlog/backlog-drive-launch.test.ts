@@ -68,6 +68,23 @@ beforeEach(() => {
 	vi.spyOn(backlog_drive_holder, 'holder').mockResolvedValue(undefined)
 })
 
+// joshuafolkken/kit#9576: the park the driver writes for a refused launch names the refusal.
+describe('backlog_drive_launch.refusal_detail', () => {
+	it('keeps a refused launch’s detail until the issue’s next launch succeeds', async () => {
+		const detail = 'josh.worker: claude-fable-5-2 is a consultation model'
+
+		vi.spyOn(git_stash, 'list').mockResolvedValue([])
+		vi.mocked(lane_launch_cli.launch_ready_lane).mockResolvedValueOnce({ kind: 'failed', detail })
+		await backlog_drive_launch.launch(SECOND, OWNER)
+
+		expect(backlog_drive_launch.refusal_detail(SECOND)).toBe(detail)
+
+		await backlog_drive_launch.launch(SECOND, OWNER)
+
+		expect(backlog_drive_launch.refusal_detail(SECOND)).toBeUndefined()
+	})
+})
+
 // joshuafolkken/kit#9104: an issue another run holds takes no second worker.
 describe('backlog_drive_launch.launch — an issue another run holds', () => {
 	it('answers held without opening a lane and names the holder in the stage', async () => {

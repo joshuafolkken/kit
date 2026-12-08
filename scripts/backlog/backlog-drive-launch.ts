@@ -97,15 +97,28 @@ async function measured(issue: string): Promise<DriveLaunch | undefined> {
 	return outcome === 'wait' ? UNSAMPLED_LAUNCH : undefined
 }
 
+// The refusal's own explanation, kept per issue until its next launch, so the park the driver writes
+// for it names why (joshuafolkken/kit#9576) rather than pointing at a log that may not hold it.
+const refusals = new Map<string, string>()
+
+function refusal_detail(issue: string): string | undefined {
+	return refusals.get(issue)
+}
+
+function keep_refusal(issue: string, detail: string | undefined): void {
+	if (detail === undefined) refusals.delete(issue)
+	else refusals.set(issue, detail)
+}
+
 async function launch_and_report(issue: string): Promise<DriveLaunch> {
 	await run_event_setup.emit(run_event_setup.opening_lane(issue))
 
 	const outcome = await launch_ready(issue)
+	const is_refused = outcome.kind !== 'launched' && outcome.kind !== 'waiting'
 
+	keep_refusal(issue, is_refused ? outcome.detail : undefined)
 	// A refusal the driver waits out writes nothing else, so the lane's stage is ended here.
-	if (outcome.kind !== 'launched' && outcome.kind !== 'waiting') {
-		await run_event_setup.emit(no_child(issue, outcome.detail))
-	}
+	if (is_refused) await run_event_setup.emit(no_child(issue, outcome.detail))
 
 	return outcome.kind
 }
@@ -163,6 +176,6 @@ async function launch(issue: string, owner: string): Promise<DriveLaunch> {
 	)
 }
 
-const backlog_drive_launch = { LATEST_STASH_MESSAGE, issue_latest_stash, launch }
+const backlog_drive_launch = { LATEST_STASH_MESSAGE, issue_latest_stash, launch, refusal_detail }
 
 export { backlog_drive_launch }
