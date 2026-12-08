@@ -60,3 +60,5 @@ with no `model` is given `sonnet` by the hook (the `agent-model` row of `pnpm jo
 `JOSH_INVESTIGATION_MODEL`, Codex `gpt-6.1-sol` (`consultation-investigation` rows).
 Terminal UI render → `verify-ui` (narrow).
 Design on `claude-opus-5-5` → `kit:design-consultant` (`.claude/agents/design-consultant.md`).
+A launched session's `### 方式の選択` plan or `needs-decision` park → the same unit first
+(`scripts/agent/design-consultation.ts`).

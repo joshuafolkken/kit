@@ -1,0 +1,10 @@
+{
+	"growth": {
+		"scripts.code_lines": 134,
+		"rules.lines": 2,
+		"ai_cost.on_demand_bytes": 420,
+		"prose.long_paragraphs": 1
+	},
+	"reason": "#9546 adds the design-consultation gate (design-consultation.ts, own-transcript.ts extraction) and its pointers in lane instructions, delegation.md, plan-comment.md and the command docs",
+	"date": "2026-12-08"
+}

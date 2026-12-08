@@ -93,6 +93,7 @@ Detached launchers also hand this variable to processes without an agent session
 | `JOSH_REVIEWER_VERIFICATION_EFFORT` | No       | `high`                                             | Round 2 and later verification pass: `low`, `medium`, `high`, `xhigh` or `max`; falls back to `JOSH_REVIEWER_EFFORT`.                 |
 | `JOSH_REVIEWER_PAIRED`              | No       | off                                                | `1` pairs a round 1 — `josh run:review`'s or the one `josh ship` opens — with a Sonnet reviewer, recorded by `josh review:pair` only. |
 | `JOSH_INVESTIGATION_MODEL`          | No       | `claude-sonnet-5-5`                                | The model the consultation main line hands broad investigation to.                                                                    |
+| `JOSH_DESIGN_MODEL`                 | No       | `fable`                                            | The model a `design-consultant` call must run on for `issue:plan` / `run:park` to count it as consulted.                              |
 | `JOSH_LANE_MODEL`                   | No       | —                                                  | Legacy worker-only alias; use `JOSH_WORKER_MODEL` instead.                                                                            |
 | `JOSH_LANE_EFFORT`                  | No       | —                                                  | Legacy worker-only alias; use `JOSH_WORKER_EFFORT` instead.                                                                           |
 
