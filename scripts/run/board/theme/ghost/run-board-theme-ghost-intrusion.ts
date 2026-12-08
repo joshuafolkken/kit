@@ -1,13 +1,10 @@
-import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
-import { run_board_theme_host_hash } from '#scripts/run/board/theme/host/run-board-theme-host-hash'
-import { run_board_theme_host_parts } from '#scripts/run/board/theme/host/run-board-theme-host-parts'
-import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
-import type { Point, ThemeState } from '#scripts/run/board/theme/host/run-board-theme-host-types'
 import {
-	run_board_theme_draw,
+	run_board_theme_addon_api,
 	type Pane,
+	type Point,
 	type ThemeDraw,
-} from '#scripts/run/board/theme/run-board-theme-draw'
+	type ThemeState,
+} from '#scripts/run/board/theme/addon/run-board-theme-addon-api'
 import { run_board_theme_ghost_data } from './run-board-theme-ghost-data'
 import { run_board_theme_ghost_panel } from './run-board-theme-ghost-panel'
 
@@ -16,11 +13,8 @@ import { run_board_theme_ghost_panel } from './run-board-theme-ghost-panel'
 // over the play-out the barrier restores the blocks one by one and the ring draws back. A cyan bar
 // sweeps the header while the notice plays.
 
-const { pick, restyle } = run_board_theme_host_grid
-const { hash } = run_board_theme_host_hash
-const { eased } = run_board_theme_host_parts
-const { active } = run_board_theme_host_state
-const { PAIR, area_pane, put_in, share_of, typed_share } = run_board_theme_draw
+const { PAIR, active, area_pane, eased, hash, pick, put_in, restyle, share_of, typed_share } =
+	run_board_theme_addon_api
 const { INKS, INTRUSION, RING, STATUS } = run_board_theme_ghost_data
 const { spin_of, status_block, text_ring } = run_board_theme_ghost_panel
 

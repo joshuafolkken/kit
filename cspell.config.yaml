@@ -2,9 +2,8 @@ version: "0.2"
 import:
   - "./cspell/index.yaml"
 ignorePaths:
-  # A run:board frame captured as the theme host's test fixture: the board's text as it showed it,
-  # lane titles cut short and contributors' names included (#8917).
-  - "scripts/run/board/theme/host/__snapshots__/run-board-theme-host-frame.ans"
+  # A run:board frame captured as the theme host's test fixture, gzipped and base64-encoded (#8917).
+  - "scripts/run/board/theme/host/run-board-theme-host-frame-fixture.ts"
   # Third-party license texts reproduced as their packages ship them, written by `josh notices`.
   - "THIRD-PARTY-NOTICES"
 words:

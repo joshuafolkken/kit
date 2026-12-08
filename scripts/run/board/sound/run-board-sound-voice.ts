@@ -247,6 +247,11 @@ function rest(ms: number): Segment {
 	return { rest: ms }
 }
 
+// A sound of one layer: `segments` one after another, scaled to `peak`.
+function one(peak: number, ...segments: Sound['layers'][number]): Sound {
+	return { peak, layers: [segments] }
+}
+
 const run_board_sound_voice = {
 	add_into,
 	at_level,
@@ -256,6 +261,7 @@ const run_board_sound_voice = {
 	hiss,
 	is_kept,
 	kept,
+	one,
 	rest,
 	sample_at,
 	sinking,

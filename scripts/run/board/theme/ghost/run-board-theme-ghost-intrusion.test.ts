@@ -1,8 +1,10 @@
-import { run_board_theme_host_fixture } from '#scripts/run/board/theme/host/run-board-theme-host-fixture'
-import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
-import type { Grid, ThemeState } from '#scripts/run/board/theme/host/run-board-theme-host-types'
-import { run_board_theme_magi_fixture } from '#scripts/run/board/theme/magi/run-board-theme-magi-fixture'
-import { run_board_theme_draw, type ThemeDraw } from '#scripts/run/board/theme/run-board-theme-draw'
+import {
+	run_board_theme_addon_api,
+	type Grid,
+	type ThemeDraw,
+	type ThemeState,
+} from '#scripts/run/board/theme/addon/run-board-theme-addon-api'
+import { run_board_theme_addon_testing } from '#scripts/run/board/theme/addon/run-board-theme-addon-testing'
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_ghost_data } from './run-board-theme-ghost-data'
 import { run_board_theme_ghost_intrusion } from './run-board-theme-ghost-intrusion'
@@ -10,10 +12,8 @@ import { run_board_theme_ghost_intrusion } from './run-board-theme-ghost-intrusi
 // joshuafolkken/kit#9096: the ghost theme's NOTICE, the intrusion.
 
 const { intrusion, is_intruded, scrambled_share } = run_board_theme_ghost_intrusion
-const { HOST } = run_board_theme_host_fixture
-const { fresh_grid, state_at } = run_board_theme_magi_fixture
-const { PEAK_TICKS } = run_board_theme_host_state
-const { area_pane } = run_board_theme_draw
+const { HOST, PEAK_TICKS, fresh_grid, state_at } = run_board_theme_addon_testing
+const { area_pane } = run_board_theme_addon_api
 const { INKS, INTRUSION } = run_board_theme_ghost_data
 const NOTICE_START = 10
 const EARLY = 20

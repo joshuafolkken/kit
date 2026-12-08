@@ -1,9 +1,11 @@
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
+import { run_board_sound_shape_wav } from './run-board-sound-shape-wav'
 
 // The codec theme's voices (joshuafolkken/kit#8917): a short radio pip a letter, a short burst of
 // static as a line ends, and a high two-tone call for the NOTICE — new tones, not a game's call.
 
-const { joined, noise, silence, tone, voice_wav } = run_board_sound_shape
+const { joined, noise, silence, tone } = run_board_sound_shape
+const { voice_wav } = run_board_sound_shape_wav
 
 const PIP_HZ = 1200
 const PIP_MS = 15
@@ -40,7 +42,7 @@ function call(): Samples {
 function typing_wav(letter_ms: number, directory?: string): string | undefined {
 	const voice = { name: 'codec-typing', peak: PIP_PEAK, part: pip }
 
-	return run_board_sound_shape.typing_wav(voice, letter_ms, directory)
+	return run_board_sound_shape_wav.typing_wav(voice, letter_ms, directory)
 }
 
 function typed_wav(directory?: string): string | undefined {

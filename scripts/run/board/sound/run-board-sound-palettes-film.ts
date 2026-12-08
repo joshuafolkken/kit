@@ -4,6 +4,7 @@ import { run_board_theme_wopr_phase } from '#scripts/run/board/theme/wopr/run-bo
 import { run_board_sound_click } from './run-board-sound-click'
 import { run_board_sound_score, type Cue, type Palette } from './run-board-sound-score'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
+import { run_board_sound_shape_wav } from './run-board-sound-shape-wav'
 import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-voice'
 import { run_board_sound_wopr } from './run-board-sound-wopr'
 import { run_board_sound_wopr_norad } from './run-board-sound-wopr-norad'
@@ -89,7 +90,7 @@ function wopr_after_peak(): Samples {
 function wopr_typed_wav(directory?: string): string | undefined {
 	const render = sound_samples.bind(undefined, WOPR_TYPED)
 
-	return run_board_sound_shape.voice_wav(
+	return run_board_sound_shape_wav.voice_wav(
 		{ name: 'wopr-typed', key: '', peak: WOPR_TYPED.peak, render },
 		directory,
 	)
