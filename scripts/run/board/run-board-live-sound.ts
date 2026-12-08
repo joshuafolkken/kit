@@ -22,7 +22,7 @@ import { run_board_theme_sound } from './theme/run-board-theme-sound'
 // still playing, under the sound switch. Each is played by the board's player — this machine's where it
 // names none (joshuafolkken/kit#9182, `run-board-sound-desk.ts`).
 
-const { THEME_DEFS } = run_board_theme_defs
+const { row_of } = run_board_theme_defs
 const { desk_of } = run_board_sound_desk
 const { is_sounding, readied, warm } = run_board_sound_showing
 const { start_parts } = run_board_theme_opening_ms
@@ -93,7 +93,7 @@ function heard(trill: Pick<TypingSound, 'hush'>, player?: BoardPlayer): void {
 // The theme's typed end played once (joshuafolkken/kit#8697); nothing in no theme or a theme with none.
 function typed_end_of(theme: Theme | undefined, player?: BoardPlayer): () => void {
 	return () => {
-		const file = theme === undefined ? undefined : THEME_DEFS[theme].typed_end()
+		const file = theme === undefined ? undefined : row_of(theme).typed_end()
 
 		run_board_sound_desk.played(desk_of(player), file)
 	}
@@ -126,7 +126,7 @@ function as_is<T>(_name: unknown, _ms: number, resolve: () => T): T {
 function score_of(keys: KeyReading, shown: Shown): Score | undefined {
 	const theme = shown()
 
-	return theme === undefined || !is_sounding(keys) ? undefined : THEME_DEFS[theme].score
+	return theme === undefined || !is_sounding(keys) ? undefined : row_of(theme).score
 }
 
 // The shown theme's sound files, read and never rendered here (`run-board-sound-wait.ts`): an event's,
@@ -188,7 +188,7 @@ function skipped(
 
 	run_board_sound_desk.hush(desk)
 	if (theme === undefined || keys === undefined || desk.trills.size === 0) return
-	if (is_sounding(keys)) run_board_sound_desk.played(desk, THEME_DEFS[theme].score.appear())
+	if (is_sounding(keys)) run_board_sound_desk.played(desk, row_of(theme).score.appear())
 }
 
 // The theme `shown` names, the trill put in its voice each time it changes (Issue 4-4: demo mode's

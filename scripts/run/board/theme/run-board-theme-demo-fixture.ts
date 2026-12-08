@@ -2,9 +2,10 @@ import { run_board_theme_host_fixture } from './host/run-board-theme-host-fixtur
 import type { DemoKey } from './host/run-board-theme-host-sample'
 import { run_board_theme_host_state } from './host/run-board-theme-host-state'
 import type { Cell, Grid, ThemeState } from './host/run-board-theme-host-types'
+import type { ThemeDraw } from './run-board-theme-draw'
 
 // The theme unit tests' shared pieces on the demo's board (joshuafolkken/kit#9096): the board as a
-// fresh grid, a row of it as text, and the state of a demo event at a tick.
+// fresh grid, a row of it as text, the state of a demo event at a tick, and a frame drawn at it.
 
 const { HOST } = run_board_theme_host_fixture
 
@@ -24,7 +25,12 @@ function state_at(key: PlayedKey, tick: number): ThemeState {
 	return run_board_theme_host_state.state_of(HOST.layout, HOST.events[key], tick)
 }
 
-const run_board_theme_demo_fixture = { HOST, fresh_grid, row_text, state_at }
+// The demo's event `key` at `tick`, drawn onto a fresh grid.
+function draw_at(key: PlayedKey, tick: number): ThemeDraw {
+	return { api: HOST.api, grid: fresh_grid(), s: state_at(key, tick), tick }
+}
+
+const run_board_theme_demo_fixture = { HOST, draw_at, fresh_grid, row_text, state_at }
 
 export { run_board_theme_demo_fixture }
 export type { PlayedKey }

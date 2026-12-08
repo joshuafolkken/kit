@@ -1,3 +1,4 @@
+import type { Score } from '#scripts/run/board/theme/host/run-board-theme-host-addon'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { run_board_sound_prime } from './run-board-sound-prime'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
@@ -108,24 +109,6 @@ interface Placed extends Level {
 	at_ms: number
 	// Read only: a placed sound's samples may be the ones its sound keeps (`sound_samples`).
 	samples: Samples
-}
-
-// The WAV each event and part plays from its start.
-interface Score {
-	notice: () => string | undefined
-	// `text`: the row's own plain words, for a palette whose beats are laid out by them.
-	row: (letters: number, text?: string) => string | undefined
-	progress: (letters: number) => string | undefined
-	// What tells a ROW's or a PROGRESS's tracks apart: one track, and one preparer's ask, per key.
-	key: (kind: 'row' | 'progress', letters: number, text: string) => string
-	// Whether the typing trill sounds while a PROGRESS types (`Palette.progress_untrilled`).
-	is_progress_trilled: boolean
-	part: (name: PartName, ms: number) => string | undefined
-	// The opening's last sound alone — the board appearing — closing an opening a key skipped.
-	appear: () => string | undefined
-	// The sounds a ROW or a PROGRESS places whatever its length, kept in memory: read from the sound
-	// store, else synthesized and written there (`run-board-sound-prime.ts`).
-	prime: () => void
 }
 
 // `samples` with their loudest at `peak`, as a copy: for a theme's own materials; a track's parts are
@@ -391,4 +374,6 @@ function score_of(palette: Palette): Score {
 const run_board_sound_score = { PEAK_MS, laid, loudest, scaled, score_of }
 
 export { run_board_sound_score }
-export type { Cue, Palette, Placed, Score }
+export type { Cue, Palette, Placed }
+
+export { type Score } from '#scripts/run/board/theme/host/run-board-theme-host-addon'

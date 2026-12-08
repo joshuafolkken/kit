@@ -26,6 +26,7 @@ import { run_board_write_port } from './run-board-write-port'
 import { run_board_sound_option } from './sound/run-board-sound-option'
 import { run_board_sound_player } from './sound/run-board-sound-player'
 import { run_board_theme, type Theme } from './theme/run-board-theme'
+import { run_board_theme_names } from './theme/run-board-theme-names'
 import { run_board_tick } from './tick/run-board-tick'
 import { run_board_tick_thread } from './tick/run-board-tick-thread'
 
@@ -43,7 +44,7 @@ const FRESH_FLAG = '--fresh'
 const FLAGS: ReadonlySet<string> = new Set(['', ONCE_FLAG, CHAT_FLAG])
 const { SIGHUP_EXIT_CODE, SIGINT_EXIT_CODE, SIGTERM_EXIT_CODE } = run_board_exit_record
 const { FRAME_FLAG, FRAME_USAGE } = run_board_frame_preview
-const USAGE = `Usage: josh run:board [--once | --chat [--fresh] | --every <minutes> | ${FRAME_USAGE} | --serve <port> [--host <address>] [--allow-host <name>]…] [--theme ${run_board_theme.THEMES.join('|')}] [--icons emoji|letters|shapes] [--sound on|off] [--timing]`
+const USAGE = `Usage: josh run:board [--once | --chat [--fresh] | --every <minutes> | ${FRAME_USAGE} | --serve <port> [--host <address>] [--allow-host <name>]…] [--theme ${run_board_theme_names.THEMES.join('|')}] [--icons emoji|letters|shapes] [--sound on|off] [--timing]`
 const DISABLED_NOTICE = `\`${run_progress.DISABLED_KEY}=${run_progress.DISABLED_VALUE}\` is set, so no progress is pushed.`
 const { FRESH_STATE, tick } = run_board_tick
 const { CHAT_KEY, fresh } = run_board_frame_store

@@ -113,6 +113,9 @@ interface ThemeRun {
 	// Whether an effect moves between ticks (`ThemeState.time`), on by default; off, every frame is drawn
 	// on its tick, as before effects could, and with the same bytes — demo mode's `f` switches it.
 	is_smooth: boolean
+	// What a throw from the theme as it is built or drawn does: a live board drops to no theme
+	// (`run-board-theme-drop.ts`); none lets it through.
+	on_throw?: ((error: unknown) => void) | undefined
 }
 
 // The opening's sound in a theme value.

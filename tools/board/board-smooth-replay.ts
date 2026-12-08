@@ -1,5 +1,6 @@
 import type { Cells } from '#scripts/run/board/run-board-cells'
 import { run_board_motion_fixture, type Scene } from '#scripts/run/board/run-board-motion-fixture'
+import { run_board_theme_registry } from '#scripts/run/board/theme/run-board-theme-registry'
 import type { ThemeValue } from '#scripts/run/board/theme/run-board-theme-run'
 import {
 	run_board_theme_stress_fixture,
@@ -43,7 +44,12 @@ function live_board(): StressBoard {
 }
 
 async function replay(smooth: SmoothReplay): Promise<Replayed> {
-	const spun = await spun_writes({ ...smooth, board: live_board(), write_ms: 0 })
+	const spun = await spun_writes({
+		...smooth,
+		board: live_board(),
+		write_ms: 0,
+		registry: run_board_theme_registry.factory_of,
+	})
 
 	return {
 		base: spun.base,

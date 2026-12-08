@@ -1,13 +1,14 @@
 import { run_board_paint } from '#scripts/run/board/run-board-paint'
 import { run_board_theme_codec } from './codec/run-board-theme-codec'
 import { run_board_theme_flux } from './flux/run-board-theme-flux'
-import { run_board_theme_ghost } from './ghost/run-board-theme-ghost'
 import type { ThemeFactory } from './host/run-board-theme-host-types'
 import { run_board_theme_isac } from './isac/run-board-theme-isac'
 import { run_board_theme_magi } from './magi/run-board-theme-magi'
 import { run_board_theme_nixie } from './nixie/run-board-theme-nixie'
 import { run_board_theme_rk800 } from './rk800/run-board-theme-rk800'
+import { run_board_theme_addons } from './run-board-theme-addons'
 import type { Theme } from './run-board-theme-defs'
+import { run_board_theme_drop } from './run-board-theme-drop'
 import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board-theme-run'
 import { run_board_theme_sound, type OpeningSound } from './run-board-theme-sound'
 import { run_board_theme_skynet } from './skynet/run-board-theme-skynet'
@@ -20,7 +21,7 @@ import { run_board_theme_wopr } from './wopr/run-board-theme-wopr'
 // Every value is a canonical one: an alias is read as its value where `--theme` is parsed
 // (`run-board-theme-names.ts` → `THEME_ALIASES`).
 
-const FACTORIES: ReadonlyMap<ThemeValue, ThemeFactory> = new Map<ThemeValue, ThemeFactory>([
+const FACTORIES: ReadonlyMap<string, ThemeFactory> = new Map<string, ThemeFactory>([
 	['wopr', run_board_theme_wopr.theme],
 	['trace', run_board_theme_trace.theme],
 	['flux', run_board_theme_flux.theme],
@@ -30,7 +31,7 @@ const FACTORIES: ReadonlyMap<ThemeValue, ThemeFactory> = new Map<ThemeValue, The
 	['magi', run_board_theme_magi.theme],
 	['rk800', run_board_theme_rk800.theme],
 	['isac', run_board_theme_isac.theme],
-	['ghost', run_board_theme_ghost.theme],
+	...run_board_theme_addons.factories_of(),
 ])
 
 function factory_of(value: ThemeValue): ThemeFactory | undefined {
@@ -44,11 +45,13 @@ function opening_sound_of(value: ThemeValue): OpeningSound {
 
 // The theme run of a live board launched in `theme` on a terminal of `color_depth`; none without 24-bit
 // color (Issue 4-3). A board launched in no theme runs one showing none, so demo mode's `/` reaches it
-// too (Issue 4-4).
+// too (Issue 4-4). A theme that throws as it is built or drawn drops it to no theme (`run-board-theme-drop.ts`).
 function run_of(theme: Theme | undefined, color_depth: number): ThemeRun | undefined {
 	if (color_depth < run_board_paint.RGB_COLOR_DEPTH) return undefined
 
-	return run_board_theme_run.run_of(theme ?? '', factory_of, opening_sound_of)
+	return run_board_theme_drop.guarded(
+		run_board_theme_run.run_of(theme ?? '', factory_of, opening_sound_of),
+	)
 }
 
 const run_board_theme_registry = { factory_of, run_of }
