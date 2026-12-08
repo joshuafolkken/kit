@@ -101,7 +101,10 @@ describe('prompt_lines', () => {
 	})
 
 	it('appends the run:handoff line when the payload asked for one', () => {
-		expect(prompt_lines(DEFAULT_RESULT, false, 'handoff')).toStrictEqual([SCOPE_LINE, 'handoff'])
+		expect(prompt_lines(DEFAULT_RESULT, false, { handoff: 'handoff' })).toStrictEqual([
+			SCOPE_LINE,
+			'handoff',
+		])
 	})
 
 	it('prints the run:handoff line the hook payload asks for', async () => {
@@ -115,7 +118,9 @@ describe('prompt_lines', () => {
 	})
 
 	it('appends the no-filing declaration line after the run:handoff line', () => {
-		expect(prompt_lines(DEFAULT_RESULT, false, 'handoff', 'declared')).toStrictEqual([
+		const notes = { handoff: 'handoff', declared: 'declared' }
+
+		expect(prompt_lines(DEFAULT_RESULT, false, notes)).toStrictEqual([
 			DECLARED_SCOPE_LINE,
 			'handoff',
 			'declared',
@@ -130,7 +135,9 @@ const TRANSCRIPT_FILE = 'session.jsonl'
 function live_lines(transcript_path: string, prompt: string): Array<string> {
 	const payload = JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt, transcript_path })
 
-	return prompt_lines(DEFAULT_RESULT, true, '', no_filing_declaration.prompt_line(payload))
+	return prompt_lines(DEFAULT_RESULT, true, {
+		declared: no_filing_declaration.prompt_line(payload),
+	})
 }
 
 describe('prompt_lines — progress while no-filing is declared', () => {
@@ -152,12 +159,35 @@ describe('prompt_lines — progress while no-filing is declared', () => {
 	})
 
 	it('adds no progress line to a declared session when no backlogrun is live', () => {
-		expect(prompt_lines(DEFAULT_RESULT, false, '', 'declared')).toStrictEqual([
+		expect(prompt_lines(DEFAULT_RESULT, false, { declared: 'declared' })).toStrictEqual([
 			DECLARED_SCOPE_LINE,
 			'declared',
 		])
 	})
+})
 
+// joshuafolkken/kit#9520: a one-off no-filing prompt needs the procedure as much as a declaration.
+describe('print_prompt_lines — the no-filing procedure', () => {
+	it.each([
+		['a one-off no-filing prompt', '起票せずに直して', DECLARED_SCOPE_LINE],
+		['the end phrase', no_filing_declaration.END, SCOPE_LINE],
+		['a plain prompt', PROGRESS_PROMPT, SCOPE_LINE],
+	])('prints the matching scope line for %s', async (_name, prompt, expected) => {
+		const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+		const transcript_path = path.join(create_directory('session-request-'), TRANSCRIPT_FILE)
+		const payload = JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt, transcript_path })
+
+		await print_prompt_lines(
+			async () => payload,
+			async () => undefined,
+		)
+
+		expect(info.mock.calls.flat()).toContain(expected)
+		info.mockRestore()
+	})
+})
+
+describe('prompt_lines — the declared progress line', () => {
 	it('keeps the investigation rule and stays within its bound', () => {
 		const investigation = BOARD_LINE.slice(BOARD_LINE.indexOf('For cause or improvement'))
 
