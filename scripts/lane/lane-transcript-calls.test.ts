@@ -42,6 +42,21 @@ describe('lane_transcript_calls.parse — head', () => {
 	})
 })
 
+describe('lane_transcript_calls.parse — input key', () => {
+	it('keys identical inputs alike and an input with an added argument apart', () => {
+		const command = 'git status'
+		const raw = [
+			use_line('a', { command }),
+			use_line('b', { command }),
+			use_line('c', { command, run_in_background: false }),
+		]
+		const keys = lane_transcript_calls.parse(SOURCE, raw.join('\n')).map((call) => call.input_key)
+
+		expect(keys[0]).toBe(keys[1])
+		expect(keys[2]).not.toBe(keys[0])
+	})
+})
+
 describe('lane_transcript_calls.parse — timing', () => {
 	it('times a foreground call as the gap from its use line to its result line', () => {
 		const command = 'pnpm josh lint:related'
@@ -60,6 +75,7 @@ describe('lane_transcript_calls.parse — timing', () => {
 				output: 'ok',
 				file_path: undefined,
 				head: command,
+				input_key: expect.any(String),
 				is_error: false,
 			},
 		])

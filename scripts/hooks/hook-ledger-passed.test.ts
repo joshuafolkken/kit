@@ -1,0 +1,85 @@
+import { lane_transcript_calls, type ToolCall } from '#scripts/lane/lane-transcript-calls'
+import { describe, expect, it } from 'vitest'
+import { hook_ledger_passed } from './hook-ledger-passed'
+import type { LedgerLine } from './hook-ledger-read'
+
+// joshuafolkken/kit#9536: a refusal counts as passed unchanged only when the session's next call that
+// went through is the refused call made again with the same whole input.
+
+const REFUSED_AT = '2026-12-08T10:00:00.000Z'
+const LEDGER_AT = '2026-12-08T10:00:01.000Z'
+const LATER_AT = '2026-12-08T10:01:00.000Z'
+const LAST_AT = '2026-12-08T10:02:00.000Z'
+const PROMPT = 'Read how the ledger counts'
+const AGENT_INPUT = { prompt: PROMPT, subagent_type: 'investigator' }
+const EDIT_INPUT = { file_path: 'a.ts', old_string: 'a', new_string: 'b' }
+
+interface Step {
+	tool: string
+	input: Record<string, unknown>
+	is_error: boolean
+	at: string
+}
+
+function message(type: string, block: Record<string, unknown>, at: string): string {
+	return JSON.stringify({ type, timestamp: at, message: { content: [block] } })
+}
+
+function transcript_lines(step: Step, index: number): Array<string> {
+	const id = `call-${String(index)}`
+	const use = { type: 'tool_use', id, name: step.tool, input: step.input }
+	const result = { type: 'tool_result', tool_use_id: id, content: '', is_error: step.is_error }
+
+	return [message('assistant', use, step.at), message('user', result, step.at)]
+}
+
+function calls_of(steps: ReadonlyArray<Step>): ReadonlyArray<ToolCall> {
+	const raw = steps.flatMap((step, index) => transcript_lines(step, index)).join('\n')
+
+	return lane_transcript_calls.parse({ session_id: 'session', lane: '' }, raw)
+}
+
+function refusal(tool: string, command: string): LedgerLine {
+	return { at: LEDGER_AT, hook: 'pretool-guard', rule: 'rule', tool, session: 'session', command }
+}
+
+function refused(tool: string, input: Record<string, unknown>): Step {
+	return { tool, input, is_error: true, at: REFUSED_AT }
+}
+
+function passed(tool: string, input: Record<string, unknown>, at = LATER_AT): Step {
+	return { tool, input, is_error: false, at }
+}
+
+describe('hook_ledger_passed.went_through', () => {
+	it('counts the refused call made again with the same input', () => {
+		const steps = [refused('Agent', AGENT_INPUT), passed('Agent', AGENT_INPUT)]
+
+		expect(hook_ledger_passed.went_through(refusal('Agent', PROMPT), calls_of(steps))).toBe(true)
+	})
+
+	it.each([
+		['a model named', { ...AGENT_INPUT, model: 'sonnet' }],
+		['the investigator run in the foreground', { ...AGENT_INPUT, run_in_background: false }],
+	])('does not count a re-issue with %s', (_label, again) => {
+		const steps = [refused('Agent', AGENT_INPUT), passed('Agent', again)]
+
+		expect(hook_ledger_passed.went_through(refusal('Agent', PROMPT), calls_of(steps))).toBe(false)
+	})
+
+	it('does not count a refusal met by another call first, as a lane plan written', () => {
+		const steps = [
+			refused('Edit', EDIT_INPUT),
+			passed('Bash', { command: 'pnpm josh lane:plan' }),
+			passed('Edit', EDIT_INPUT, LAST_AT),
+		]
+
+		expect(hook_ledger_passed.went_through(refusal('Edit', 'a.ts'), calls_of(steps))).toBe(false)
+	})
+
+	it('does not count a refusal whose call the transcript never shows refused', () => {
+		const steps = [passed('Edit', EDIT_INPUT)]
+
+		expect(hook_ledger_passed.went_through(refusal('Edit', 'a.ts'), calls_of(steps))).toBe(false)
+	})
+})

@@ -38,9 +38,10 @@ function is_launched(source: EnvironmentSource = process.env): boolean {
 	return (source[KEY] ?? '') !== ''
 }
 
-const WORKER_LINE =
-	'Session scope: implementation lane; implementation is permitted by the launcher role.'
-const CONSULTATION_PREFIX = 'Session scope: consultation and operations only; '
+// The opening every scope line carries, so the hook ledger names all of them as one rule.
+const SCOPE_OPENING = 'Session scope:'
+const WORKER_LINE = `${SCOPE_OPENING} implementation lane; implementation is permitted by the launcher role.`
+const CONSULTATION_PREFIX = `${SCOPE_OPENING} consultation and operations only; `
 const LINKED_REQUEST =
 	'answer an imperative request with investigation, a plan and a filing plan; filing only on the user’s explicit instruction, and a filing instruction (「起票」, “file an issue”) is `kickoff new` — hand it to `pnpm josh run:handoff kickoff new --brief-file <path>`, `<path>` from `run:handoff brief-path`; '
 // joshuafolkken/kit#7756: without GitHub nothing can be filed, so a filing plan could not be carried out.
@@ -86,6 +87,7 @@ function scope_line(
 
 const agent_session_role = {
 	KEY,
+	SCOPE_OPENING,
 	can_implement,
 	env_for: environment_for,
 	is_launched,

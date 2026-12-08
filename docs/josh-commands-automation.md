@@ -306,9 +306,10 @@ pnpm josh hook:ledger --restore batching            # make a demoted rule block 
 
 <!-- /usage -->
 
-Reads the hook ledger, `<git common dir>/josh/hook-ledger/<date>.jsonl`. The ledger keeps no tool-use id, so `passed later` matches a refused call by its tool and command head. It counts a later call in the same transcript that came back without `is_error`. `interrupts` prints `unknown` when the Issue listing cannot be read.
+Reads the hook ledger, `<git common dir>/josh/hook-ledger/<date>.jsonl`. `passed unchanged` finds the refused call by tool and command head (the ledger keeps no tool-use id).
+It counts the refusal when the session's next call without `is_error` has the same tool and whole input. `interrupts` prints `unknown` when the Issue listing cannot be read.
 
-`--demote` lists a rule with at least 10 refusals over the period, half or more of them passing later.
+`--demote` lists a rule with at least 10 refusals over the period, half or more of them passing unchanged; the owner decides `--apply`.
 `--apply` adds those rules to the tracked `.josh/hook-demoted.json`; `--restore <rule>` takes one back out.
 
 The PreToolUse guard returns a demoted rule's refusal as an `additionalContext` notice under a header saying the call ran,

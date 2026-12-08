@@ -122,10 +122,31 @@ describe('hook_ledger.blocked_reason', () => {
 	})
 })
 
+describe('hook_ledger.is_empty_payload', () => {
+	it.each(['', '{}', 'not json'])('reads %j as no call, so record_reason writes nothing', (raw) => {
+		expect(hook_ledger.is_empty_payload(raw)).toBe(true)
+	})
+
+	it('reads a payload naming only its session, or a tool, as a call', () => {
+		const session_only = JSON.stringify({ transcript_path: TRANSCRIPT })
+
+		expect(hook_ledger.is_empty_payload(session_only)).toBe(false)
+		expect(hook_ledger.is_empty_payload(BASH_PAYLOAD)).toBe(false)
+	})
+})
+
 describe('hook_ledger.rule_of', () => {
 	it('names a rule by its opening, or the reason head where it has none', () => {
 		expect(hook_ledger.rule_of('⛔ pre-gate cut: run it first')).toBe('pre-gate cut')
 		expect(hook_ledger.rule_of('turn back')).toBe('turn back')
+	})
+
+	it('names every scope line, and an old ledger line its head, session scope', () => {
+		const scope = 'session scope'
+
+		expect(hook_ledger.rule_of('Session scope: consultation and operations only; ask')).toBe(scope)
+		expect(hook_ledger.rule_of('Session scope: consultation, filing and')).toBe(scope)
+		expect(hook_ledger.rule_of(scope)).toBe(scope)
 	})
 })
 
