@@ -9,6 +9,7 @@ import { run_board_sound_palettes_skynet } from '#scripts/run/board/sound/run-bo
 import { run_board_sound_typing } from '#scripts/run/board/sound/run-board-sound-typing'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
+import { run_board_theme_ghost_addon } from './ghost/run-board-theme-ghost-addon'
 import { run_board_theme_magi_data } from './magi/run-board-theme-magi-data'
 import { run_board_theme } from './run-board-theme'
 import { run_board_theme_defs } from './run-board-theme-defs'
@@ -18,7 +19,7 @@ import { run_board_theme_names } from './run-board-theme-names'
 // accept are its keys. joshuafolkken/kit#8917: the values are the boards' names after `josh-`, the works'
 // titles their aliases, and the base every theme draws over is one palette.
 
-const { BASE_LOOK, THEMES, THEME_ALIASES, THEME_DEFS } = run_board_theme_defs
+const { BASE_LOOK, THEMES, THEME_ALIASES, THEME_DEFS, row_of } = run_board_theme_defs
 // joshuafolkken/kit#8917: the four works the demo added each type and end in their own voice.
 const OWN_VOICES = [
 	['codec', run_board_sound_codec],
@@ -71,7 +72,7 @@ describe('run_board_theme_defs.THEMES', () => {
 	})
 
 	it.each(THEMES)('names the %s board josh-%s', (theme) => {
-		expect(THEME_DEFS[theme].name).toBe(`josh-${theme}`)
+		expect(row_of(theme).name).toBe(`josh-${theme}`)
 	})
 
 	it('holds rk800 as a value, its board josh-rk800', () => {
@@ -96,11 +97,11 @@ describe('run_board_theme_defs.THEME_ALIASES', () => {
 	})
 })
 
-// joshuafolkken/kit#9522: the values and aliases are the names table's, passed through unchanged.
+// joshuafolkken/kit#9522: with no add-on installed, the values and aliases are the names table's.
 describe('run_board_theme_defs names', () => {
-	it('passes the names table through as the values and aliases', () => {
-		expect(THEMES).toBe(run_board_theme_names.THEMES)
-		expect(THEME_ALIASES).toBe(run_board_theme_names.THEME_ALIASES)
+	it('holds the names table’s values and aliases where no add-on is installed', () => {
+		expect(THEMES).toStrictEqual(run_board_theme_names.THEMES)
+		expect(THEME_ALIASES).toStrictEqual(run_board_theme_names.THEME_ALIASES)
 	})
 
 	it('gives a list the worker check accepts a theme from', () => {
@@ -157,20 +158,33 @@ describe('run_board_theme_defs.THEME_DEFS magi voice', () => {
 	})
 })
 
-// An add-on the names table lists but that did not load fails the definitions at load, never mid-frame.
-describe('run_board_theme_defs.complete', () => {
-	it('keeps every row when each theme value has one', () => {
-		expect(run_board_theme_defs.complete(THEME_DEFS)).toBe(THEME_DEFS)
+// The one lookup of a theme's row: a value the board holds has one; one it does not is a defect.
+describe('run_board_theme_defs.row_of', () => {
+	it.each(THEMES)('reads %s’s row from the table', (theme) => {
+		expect(row_of(theme)).toBe(new Map(Object.entries(THEME_DEFS)).get(theme))
 	})
 
-	it('fails naming each theme value that has no row', () => {
-		const rows = Object.fromEntries(
-			Object.entries(THEME_DEFS).filter(([theme]) => theme !== 'isac' && theme !== 'ghost'),
-		)
+	it('fails naming a value with no row', () => {
+		expect(() => row_of('unheard')).toThrow('no theme definition for "unheard"')
+	})
+})
 
-		expect(() => run_board_theme_defs.complete(rows)).toThrow(
-			'theme add-on not loaded: isac, ghost',
-		)
+// The testing entry's motion check takes in an add-on kit did not load; a value kit holds keeps its row.
+describe('run_board_theme_defs.admit', () => {
+	const ghost = run_board_theme_ghost_addon.ADDON
+
+	it('takes in a row for an add-on value kit does not hold', () => {
+		run_board_theme_defs.admit({ ...ghost, value: 'admitted' })
+
+		expect(row_of('admitted').name).toBe(ghost.def.name)
+	})
+
+	it('keeps the row a value already has', () => {
+		const before = row_of('wopr')
+
+		run_board_theme_defs.admit({ ...ghost, value: 'wopr' })
+
+		expect(row_of('wopr')).toBe(before)
 	})
 })
 

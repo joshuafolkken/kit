@@ -2,12 +2,14 @@
 
 Using a `run:board` theme distributed on npm in a project that uses kit. Writing one: [board-theme-authoring.md](./board-theme-authoring.md).
 
-An item marked "Not built yet (S…)" does not work yet; the step in brackets builds it. Finding a theme from its package is itself Not built yet (S4c).
+An item marked "Not built yet (S…)" does not work yet; the step in brackets builds it.
 
 ## Install
 
 1. `pnpm add -D josh-theme-<name>` (scoped: `@<scope>/josh-theme-<name>`).
 2. Select it: `pnpm josh run:board --theme <name>`, or `/` for demo mode and the theme's key.
+
+kit finds a theme by its package name in the `dependencies` and `devDependencies` of the nearest `package.json` from the working directory; `JOSH_BOARD_THEME_ROOT=<directory>` names another project. The theme's value is `<name>`. Its aliases (`ADDON.aliases`) work with `--theme` once the board has started, but the usage and help list values only.
 
 ## After installing, removing or updating
 
@@ -25,16 +27,24 @@ kit does not detect a theme installed later. Each time:
 
 ## Troubleshooting
 
-`run:board` stops at start with `theme add-on not loaded: <value>`: the theme `<value>` is listed but its add-on did not load. Reinstall or update the theme, or pick another with `--theme`. Still failing: report it to the theme's author.
+kit warns on stderr and starts without the theme. Each warning starts `run:board: skipped theme add-on <package>: `, then one of the reasons below.
 
-The warnings below and what follows them are Not built yet (S4c).
+| Warning (after the package name)                                   | Cause                                                     | Fix                                                                            |
+| ------------------------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `it cannot be loaded (<error>)`                                    | The package is not installed, or it throws when imported  | Reinstall or update the theme. Still failing: report it to the theme's author. |
+| `it exports no ADDON`                                              | The package does not export `ADDON`                       | Update the theme. Still failing: report it to the theme's author.              |
+| `api <n> is not supported (this kit reads api 1)`                  | The installed kit cannot read the theme's API version     | Update kit or the theme so their versions match.                               |
+| `its ADDON does not fit the add-on contract (ADDON.<path>: <why>)` | The package's `ADDON` is broken or does not fit this kit  | Update the theme. Still failing: report it to the theme's author.              |
+| `its value "<value>" is not "<name>", the name its package gives`  | `ADDON.value` differs from the package name's `<name>`    | Report it to the theme's author.                                               |
+| `the theme "<name>" is kit's own`                                  | Same value as a kit theme; kit's own theme wins           | `pnpm remove` the package, or report the clash to its author.                  |
+| `the theme "<name>" is taken by <package>`                         | Same value as a package found earlier; the first one wins | `pnpm remove` the one you do not use.                                          |
 
-| Symptom                                      | Cause                                                 | Action                                                                                   |
-| -------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| A load-error warning; the theme is missing   | The package is broken or does not fit this kit        | Update the theme. Still failing: report it to the theme's author.                        |
-| An unsupported `api` warning                 | The installed kit cannot read the theme's API version | Update kit or the theme so their versions match.                                         |
-| A value-collision warning                    | Same value as a kit theme or a package found earlier  | `pnpm remove` the one you do not use. A clash with a kit theme: report it to the author. |
-| The board switched to no theme while drawing | The theme threw during draw                           | Update the theme. Still failing: report it to the author. The board keeps running.       |
-| Installed but cannot be selected             | Not restarted, or the web board not rebuilt           | Follow "After installing, removing or updating".                                         |
+Other symptoms:
+
+| Symptom                                                                                           | Cause                                         | Fix                                                                                |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `run:board: theme add-on <value>: alias "<alias>" names <other>; ignored`                         | The alias is a value or another theme's alias | `--theme` the value instead. Report it to the theme's author.                      |
+| `run:board: theme "<value>" threw while drawing (<error>); the board shows no theme`, warned once | The theme threw while built or drawn          | Update the theme. Still failing: report it to the author. The board keeps running. |
+| Installed but cannot be selected                                                                  | Not restarted, or the web board not rebuilt   | Follow "After installing, removing or updating".                                   |
 
 An installed theme runs with the same rights as any npm package. There is no sandbox. Install only themes you trust.

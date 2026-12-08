@@ -72,13 +72,22 @@ const STAND_INS: ReadonlyMap<string, StandIn> = new Map([
 			because: 'lists the theme add-ons bundled with the view; stores nothing',
 		},
 	],
+	[
+		'run-board-theme-addon-find',
+		{
+			file: 'run-board-web-theme-addon-find.ts',
+			stores: false,
+			because: 'finds no installed add-on, the browser having no package.json; stores nothing',
+		},
+	],
 ])
 const NODE_PREFIX = 'node:'
 // The specifiers a stand-in may answer: Node's own, the board's sound store and player, and its theme
-// add-on loader, whose top-level await the bundle's `iife` format does not hold.
+// add-on loader, whose top-level await the bundle's `iife` format does not hold, and finder, which reads
+// the consumer's package.json from disk.
 // esbuild compiles a plugin filter as a Go regexp, which rejects the `u` flag.
 const SPECIFIER =
-	'^(node:|(?:\\.{1,2}|#scripts)/(?:[\\w.-]+/)*run-board-(sound-store|sound-player|theme-addon-load)$)'
+	'^(node:|(?:\\.{1,2}|#scripts)/(?:[\\w.-]+/)*run-board-(sound-store|sound-player|theme-addon-load|theme-addon-find)$)'
 // eslint-disable-next-line require-unicode-regexp
 const BOUNDARY = new RegExp(SPECIFIER)
 // The define the browser's sound store reads the sources' digest by (`run-board-web-sound-store.ts`):

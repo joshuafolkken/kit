@@ -10,7 +10,7 @@ import { run_board_sound_wav } from './run-board-sound-wav'
 // rendered (`run-board-sound-wav.ts`), so a sound the store holds is found and one it lacks is rendered
 // and written once; a first showing after its theme was prepared renders nothing.
 
-const { THEME_DEFS } = run_board_theme_defs
+const { THEMES, row_of } = run_board_theme_defs
 const { LETTER_MS } = run_board_theme_host_state
 
 // One theme prepared: how many sounds it rendered, and the thread's CPU and the wall time it took.
@@ -28,7 +28,7 @@ const FAILED = 'run:board: a prepared theme still lacks a sound — its store co
 // (F53: the trill clicks at the pace of the place typing, `run-board-theme-sound.ts` → `voice_of`); a
 // pace its module sets is asked ahead on its own (`typing_ask`, `run-board-sound-showing.ts`).
 function first_showing(theme: Theme): Array<string | undefined> {
-	const { score, typing, typed_end, intro } = THEME_DEFS[theme]
+	const { score, typing, typed_end, intro } = row_of(theme)
 	const paces = new Set([intro.letter_ms, LETTER_MS])
 	const typings = [...paces].map((letter_ms) => typing(letter_ms))
 	const files = [score.notice(), score.appear(), ...typings, typed_end()]
@@ -41,7 +41,7 @@ function first_showing(theme: Theme): Array<string | undefined> {
 // What a single ask of `theme` resolves: the part it names, the event's sound, or its typing loop at
 // the pace it names.
 function single(theme: Theme, { part, sound, typing }: Omit<Ask, 'id' | 'theme'>): void {
-	const definition = THEME_DEFS[theme]
+	const definition = row_of(theme)
 
 	if (part !== undefined) definition.score.part(...part)
 	else if (sound === undefined) definition.typing(typing ?? definition.intro.letter_ms)
@@ -62,7 +62,7 @@ function is_lacking(theme: Theme, ask: Omit<Ask, 'id' | 'theme'>): boolean {
 }
 
 function is_theme(value: unknown): value is Theme {
-	return typeof value === 'string' && Object.hasOwn(THEME_DEFS, value)
+	return typeof value === 'string' && THEMES.includes(value)
 }
 
 // A thread whose CPU time is not read: a test's, or one whose host cannot (`LoopHost.cpu_ms`).

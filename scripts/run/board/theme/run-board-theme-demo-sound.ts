@@ -12,7 +12,7 @@ import type { BoardTyping } from './run-board-theme-sound'
 // demo mode the trill follows the same three places on the timeline of the board's own events.
 
 const { state_of } = run_board_theme_host_state
-const { THEME_DEFS } = run_board_theme_defs
+const { row_of } = run_board_theme_defs
 const TYPED_CHANNELS = ['notice_text', 'progress', 'row'] as const
 const UNTRILLED_PROGRESS = ['notice_text', 'row'] as const
 
@@ -44,7 +44,7 @@ function longest_typing(channels: ReadonlyArray<Channel>): Typing {
 function trilled_channels(run: ThemeRun): ReadonlyArray<(typeof TYPED_CHANNELS)[number]> {
 	if (run.value === '') return TYPED_CHANNELS
 
-	return THEME_DEFS[run.value].score.is_progress_trilled ? TYPED_CHANNELS : UNTRILLED_PROGRESS
+	return row_of(run.value).score.is_progress_trilled ? TYPED_CHANNELS : UNTRILLED_PROGRESS
 }
 
 // The typing the theme's frame shows at `at_ms`, of the timeline it draws — demo mode's, else the

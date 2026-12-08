@@ -5,9 +5,8 @@ import type { ThemeDefinition } from './host/run-board-theme-host-addon'
 import { run_board_theme_addon_load } from './run-board-theme-addon-load'
 
 // The theme add-ons kit draws, after its built-in themes and in demo key order, as loaded before the
-// first frame (`run-board-theme-addon-load.ts`). Their names are read apart, without loading them, by
-// the names table (`run-board-theme-names.ts` → `ADDON_NAMES`); a named value that did not load fails
-// `THEME_DEFS` at load.
+// first frame (`run-board-theme-addon-load.ts`). Their values are read apart, without loading them, by
+// the names table (`run-board-theme-names.ts`) for the usage and help; a board shows only the ones here.
 const { ADDONS } = run_board_theme_addon_load
 
 // An add-on's row of the theme definitions: its data, with the WAVs its sound is written to — kit's to
@@ -39,6 +38,41 @@ function factories_of(): ReadonlyArray<readonly [string, ThemeAddon['factory']]>
 	return ADDONS.map((addon) => [addon.value, addon.factory] as const)
 }
 
-const run_board_theme_addons = { ADDONS, definition_of, defs_of, factories_of }
+// The add-on's aliases that `aliases` and `values` leave free: a value, or an alias read as another value,
+// is kept for what it names, the alias warned of; one read as the add-on's value already is kept quietly.
+function free_aliases(
+	addon: ThemeAddon,
+	aliases: ReadonlyMap<string, string>,
+	values: ReadonlySet<string>,
+): Array<string> {
+	return addon.aliases.filter((alias) => {
+		const named = values.has(alias) ? alias : aliases.get(alias)
+
+		if (named !== undefined && named !== addon.value) {
+			console.warn(
+				`run:board: theme add-on ${addon.value}: alias "${alias}" names ${named}; ignored`,
+			)
+		}
+
+		return named === undefined
+	})
+}
+
+// `aliases` with each add-on's own joined, each read as its value; `values` are every theme value.
+function aliases_with(
+	aliases: ReadonlyMap<string, string>,
+	values: ReadonlyArray<string>,
+): ReadonlyMap<string, string> {
+	const joined = new Map(aliases)
+	const value_set = new Set(values)
+
+	for (const addon of ADDONS) {
+		for (const alias of free_aliases(addon, joined, value_set)) joined.set(alias, addon.value)
+	}
+
+	return joined
+}
+
+const run_board_theme_addons = { ADDONS, aliases_with, definition_of, defs_of, factories_of }
 
 export { run_board_theme_addons }

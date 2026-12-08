@@ -12,6 +12,7 @@ import { run_board_sound_palettes_rk800 } from '#scripts/run/board/sound/run-boa
 import { run_board_sound_palettes_skynet } from '#scripts/run/board/sound/run-board-sound-palettes-skynet'
 import { run_board_sound_score, type Palette } from '#scripts/run/board/sound/run-board-sound-score'
 import { run_board_sound_typing } from '#scripts/run/board/sound/run-board-sound-typing'
+import type { ThemeAddon } from './addon/run-board-theme-addon-api'
 import { run_board_theme_flux_data } from './flux/run-board-theme-flux-data'
 import type { ThemeDefinition } from './host/run-board-theme-host-addon'
 import { run_board_theme_isac_data } from './isac/run-board-theme-isac-data'
@@ -23,9 +24,10 @@ import { run_board_theme_tones } from './run-board-theme-tones'
 import { run_board_theme_wopr_data } from './wopr/run-board-theme-wopr-data'
 
 // joshuafolkken/kit#8349: what each theme carries, one row per theme. joshuafolkken/kit#9522: the theme
-// values and aliases live in `run-board-theme-names.ts`, which loads no theme; a built-in theme is added
-// by adding its name there and its row here, a theme add-on by listing it in `run-board-theme-addons.ts`
-// and its names there, and a row missing or extra is a type error. joshuafolkken/kit#8917:
+// values the usage lists live in `run-board-theme-names.ts`, which loads no theme; a built-in theme is
+// added by adding its name there and its row here, and a built-in row missing or extra is a type error.
+// The values a board shows are the built-in ones and each theme add-on's that loaded
+// (`run-board-theme-addons.ts`), read by one lookup, `row_of`. joshuafolkken/kit#8917:
 // a theme is drawn by the theme host alone (`run-board-theme-registry.ts`), each value the board's name
 // after `josh-`; what a row still holds is the board's name and the voice its typing sounds in. A board
 // in a theme draws its base in one palette, `BASE_LOOK`, which the host reads back as roles
@@ -48,7 +50,8 @@ interface BaseLook {
 
 const { SHADES } = run_board_header_trace
 const { MARK_PAINTS } = run_board_theme_tones
-const { THEMES, THEME_ALIASES } = run_board_theme_names
+const { BUILT_IN_THEMES } = run_board_theme_names
+const { ADDONS } = run_board_theme_addons
 
 // The idle and the info marks each take a paint no other text of the base has
 // (`run-board-theme-tones.ts` → `MARK_PAINTS`), so the host reads them back as roles of their own.
@@ -163,39 +166,51 @@ const BUILT_IN_DEFS = {
 	},
 } as const satisfies Readonly<Record<BuiltInTheme, ThemeDefinition>>
 
-type ThemeDefs = Readonly<Record<Theme, ThemeDefinition>>
+// The built-in themes' rows, then each theme add-on's that loaded (`run-board-theme-addons.ts`). A
+// built-in row is read by name (`THEME_DEFS.wopr`); a value given at run time only through `row_of`.
+const THEME_DEFS: typeof BUILT_IN_DEFS & Readonly<Record<string, ThemeDefinition>> = {
+	...BUILT_IN_DEFS,
+	...run_board_theme_addons.defs_of(),
+}
+// Every row by its value: `THEME_DEFS`, and an add-on a test admits (`admit`).
+const ROWS = new Map<string, ThemeDefinition>(Object.entries(THEME_DEFS))
 
-// The theme values no row is given for: an add-on named in the names table that did not load.
-function missing_of(rows: Readonly<Record<string, ThemeDefinition>>): Array<Theme> {
-	return THEMES.filter((theme) => !Object.hasOwn(rows, theme))
+// Every theme value a board can show, in the demo key order: the built-in themes, then the add-ons that
+// loaded. The usage lists the values the names table finds (`run-board-theme-names.ts`).
+const THEMES: readonly [Theme, ...Array<Theme>] = [
+	...BUILT_IN_THEMES,
+	...ADDONS.map(({ value }) => value),
+]
+
+// The names table's aliases, then each loaded add-on's own (`ThemeAddon.aliases`).
+const THEME_ALIASES = run_board_theme_addons.aliases_with(
+	run_board_theme_names.THEME_ALIASES,
+	THEMES,
+)
+
+// The row of `theme`: the one lookup every reader of a theme's row goes through. The board holds only
+// values it read from `THEMES`, so a value without a row is a defect, thrown.
+function row_of(theme: Theme): ThemeDefinition {
+	const row = ROWS.get(theme)
+
+	if (row === undefined) throw new Error(`no theme definition for "${theme}"`)
+
+	return row
 }
 
-function is_complete<Rows extends Readonly<Record<string, ThemeDefinition>>>(
-	rows: Rows,
-): rows is Rows & ThemeDefs {
-	return missing_of(rows).length === 0
+// `addon`'s row taken in where it has none: the testing entry's motion check draws an add-on kit did not
+// load (`addon/run-board-theme-addon-testing.ts`).
+function admit(addon: ThemeAddon): void {
+	if (!ROWS.has(addon.value)) ROWS.set(addon.value, run_board_theme_addons.definition_of(addon))
 }
-
-// Every theme's row: a built-in theme's by type, an add-on's once it has loaded
-// (`run-board-theme-addon-load.ts`), so a value without one fails at load, never mid-frame. The rows
-// keep their own types.
-function complete<Rows extends Readonly<Record<string, ThemeDefinition>>>(
-	rows: Rows,
-): Rows & ThemeDefs {
-	if (is_complete(rows)) return rows
-
-	throw new Error(`theme add-on not loaded: ${missing_of(rows).join(', ')}`)
-}
-
-// The built-in themes' rows, then each theme add-on's own (`run-board-theme-addons.ts`).
-const THEME_DEFS = complete({ ...BUILT_IN_DEFS, ...run_board_theme_addons.defs_of() })
 
 const run_board_theme_defs = {
 	BASE_LOOK,
 	THEMES,
 	THEME_ALIASES,
 	THEME_DEFS,
-	complete,
+	admit,
+	row_of,
 }
 
 export { run_board_theme_defs }

@@ -127,6 +127,17 @@ describe('board_web_boundary.resolved by name', () => {
 			path: path.join(WEB_DIR, 'run-board-web-theme-addon-load.ts'),
 		})
 	})
+
+	// The finder reads the project's package.json from disk, which a browser has none of.
+	it('stands in for the theme add-on finder with one that finds none', () => {
+		const theme_file = path.join(BOARD_DIR, 'theme', 'run-board-theme-names.ts')
+		const specifier = './run-board-theme-addon-find'
+
+		expect(BOUNDARY.test(specifier)).toBe(true)
+		expect(resolved(import_of(specifier, theme_file))).toStrictEqual({
+			path: path.join(WEB_DIR, 'run-board-web-theme-addon-find.ts'),
+		})
+	})
 })
 
 describe('board_web_boundary.resolved outside the stand-ins', () => {

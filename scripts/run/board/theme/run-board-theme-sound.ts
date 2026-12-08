@@ -40,7 +40,7 @@ function lead_spans(
 // them.
 function opening_sound_of(theme: Theme | undefined): OpeningSound {
 	if (theme === undefined) return SILENT
-	const { intro }: { intro: IntroDefinition } = run_board_theme_defs.THEME_DEFS[theme]
+	const { intro }: { intro: IntroDefinition } = run_board_theme_defs.row_of(theme)
 	const { leads } = intro
 
 	if (leads !== undefined) {
@@ -129,7 +129,7 @@ function sounded(
 // its opening's letter pace where none is given (joshuafolkken/kit#8365) — read by the trill as it
 // starts.
 function voice_of(theme: Theme, letter_ms?: number): () => string | undefined {
-	const { typing, intro } = run_board_theme_defs.THEME_DEFS[theme]
+	const { typing, intro } = run_board_theme_defs.row_of(theme)
 	const pace = letter_ms ?? intro.letter_ms
 
 	return () => typing(pace)

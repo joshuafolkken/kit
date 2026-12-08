@@ -35,6 +35,8 @@ const SHAPES: ReadonlyArray<readonly [string, StressBoard]> = [
 	['LANES folded', { ...LIVE, shape: { ...OPEN, folded: ['lanes'] } }],
 	[STOPPED, { ...LIVE, shape: { ...OPEN, is_stopped: true } }],
 ]
+// No level display to find: a value with none.
+const NO_LEVEL = /$^/u
 const LEVEL_OF: Readonly<Record<ThemeValue, RegExp>> = {
 	'': /$^/u,
 	wopr: /DEFCON(?: \[?\d\]?){5}/u,
@@ -143,7 +145,7 @@ describe.each(SHAPES)('run_board_theme on a live board with %s', (_shape, board)
 		'ends the %s level display on the rule’s last column',
 		(work) => {
 			const frame = drawn(work, board, MOMENTS_MS[0] ?? 0)
-			const end = level_end(row_text(frame.cells, frame.level_y), LEVEL_OF[work])
+			const end = level_end(row_text(frame.cells, frame.level_y), LEVEL_OF[work] ?? NO_LEVEL)
 
 			expect(end).toBe(board.edge)
 		},

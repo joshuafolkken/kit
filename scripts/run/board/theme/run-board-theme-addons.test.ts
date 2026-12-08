@@ -90,7 +90,7 @@ describe('run_board_theme_addons.definition_of sound', () => {
 	it('gives the ghost add-on its rising chirp as its typed end', () => {
 		const tracks = written()
 
-		run_board_theme_defs.THEME_DEFS.ghost.typed_end()
+		run_board_theme_defs.row_of('ghost').typed_end()
 
 		expect(tracks).toStrictEqual([{ name: 'ghost-typed', key: '', ms: GHOST_END_MS }])
 	})

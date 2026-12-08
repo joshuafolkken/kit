@@ -8,7 +8,7 @@ An item marked "Not built yet (S…)" does not work yet; the step in brackets bu
 
 - One theme = one npm package = one repository.
 - Name it `josh-theme-<name>` or `@<scope>/josh-theme-<name>`.
-- The theme's value is `<name>`. kit reads `<name>` from the package name to find the theme — Not built yet (S4c).
+- The theme's value is `<name>`. kit reads `<name>` from the package name to find the theme: a package in the `dependencies` or `devDependencies` of the nearest `package.json` from the working directory (or of the directory `JOSH_BOARD_THEME_ROOT` names).
 - Put kit in both `peerDependencies` and `devDependencies`, and `vitest` in `devDependencies`: the testing entry imports `vitest` from your install. A worked theme repository — Not built yet (S6).
 - pnpm 11 and later refuse esbuild's build script, which `vitest` brings in, until you allow it: `pnpm approve-builds`, or `allowBuilds: { esbuild: true }` in `pnpm-workspace.yaml`.
 - Publish built JS: Node does not strip types from `.ts` inside `node_modules`.
@@ -48,11 +48,11 @@ const ADDON: ThemeAddon<'ghost'> = {
 
 ## When kit loads it
 
-- kit loads every add-on once, before the board's first frame (one top-level await in kit).
+- kit loads every add-on once, before the board's first frame (one top-level await in kit). It imports the package as resolved from the consumer's project (its `main` or `exports` default).
 - Importing the add-on has no side effects. The add-on needs no top-level await of its own.
-- A theme value kit lists whose add-on did not load stops `run:board` at start with `theme add-on not loaded: <value>`, never mid-frame.
-- Usage and help list the theme values without importing any theme module (#9522).
-- Values come from the package name (`josh-theme-<name>` → `<name>`) — Not built yet (S4c). Where the aliases come from without an import (for example `package.json`) is still open — Not built yet (S4c).
+- An add-on that fails to load or to fit is warned of on stderr and skipped; the board starts without it (see "Failures").
+- Usage and help list the theme values without importing any theme module (#9522). Values come from the package name (`josh-theme-<name>` → `<name>`).
+- `ADDON.aliases` work with `--theme` once the add-on has loaded, but usage and help list values only. An alias that is a value or another theme's alias is warned of and ignored.
 - The served board (`run:board --serve`) shows only add-ons bundled when it was built; it does not find installed add-ons at runtime. The build step that picks them up — Not built yet (S5').
 
 ## What you may import from kit
@@ -67,7 +67,7 @@ const ADDON: ThemeAddon<'ghost'> = {
 ## API version
 
 - Write `api: 1`.
-- kit skips, with a warning, an add-on whose `api` it does not support — Not built yet (S4c).
+- kit skips, with a warning, an add-on whose `api` it does not support.
 - `api` is versioned apart from kit's own version.
 
 ## Tests
@@ -81,19 +81,19 @@ import { ADDON } from './addon'
 run_board_theme_addon_testing.motion_suite(ADDON)
 ```
 
-- `motion_suite` takes only a value kit's theme definitions hold today. Accepting an outside package's value — Not built yet (S4c).
+- `motion_suite` takes any add-on value: it adds the add-on's row to kit's theme definitions first. A theme that throws fails the suite; only a live board drops to no theme.
 - Add a boundary test: sources import only the API entry and their own directory; tests add the testing entry, `vitest`, `node:fs` and `node:path`. Pattern: `scripts/run/board/theme/ghost/run-board-theme-ghost-boundary.test.ts`.
 - To draw a single frame in a test, use the testing entry's `HOST` `fresh_grid` `state_at` `draw_at` `row_text` and `PEAK_TICKS`.
 
 ## Performance
 
 - Frames are capped at 125 fps (`scripts/run/board/run-board-frame-pace.ts`): about 8 ms per frame for the whole board, not the theme alone.
-- Measure with `run:board --timing`. Running it in a theme repository — Not built yet (S4c, S6).
+- Measure with `run:board --timing`. Running it in a theme repository — Not built yet (S6).
 - `motion_suite` checks the motion rules: a frame is written in one synchronized block; it writes no more than its changed cells cost; it does not keep writing more for no more changed cells; no frame lands more than one refresh off when it was due.
 
 ## Dev loop in the theme repository
 
-All Not built yet (S4c, S6).
+All Not built yet (S6).
 
 1. Draw it with `pnpm josh run:board --theme <name>`.
 2. Press `/` for demo mode, then the theme's key (`0`-`9` or `y`, by its place among the themes).
@@ -103,14 +103,15 @@ All Not built yet (S4c, S6).
 
 ## Failures
 
-All Not built yet (S4c).
+The exact warnings and their fixes: [board-theme-install.md](./board-theme-install.md) → "Troubleshooting".
 
-| Case                         | What kit does                                                           |
-| ---------------------------- | ----------------------------------------------------------------------- |
-| Load error                   | Warns and skips the theme.                                              |
-| Unsupported `api`            | Warns and skips it.                                                     |
-| `value` collides             | Warns and skips it. kit's own themes win, then the first package found. |
-| The theme throws during draw | The board drops to no theme and keeps running.                          |
+| Case                                    | What kit does                                                                                                     |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Load error, no `ADDON`, contract misfit | Warns and skips the theme.                                                                                        |
+| Unsupported `api`                       | Warns and skips it.                                                                                               |
+| `value` differs from the package name   | Warns and skips it.                                                                                               |
+| `value` collides                        | Warns and skips it. kit's own themes win, then the first package found (`dependencies` before `devDependencies`). |
+| The theme throws when built or drawn    | The live board warns once, drops to no theme and keeps running.                                                   |
 
 ## Trust
 

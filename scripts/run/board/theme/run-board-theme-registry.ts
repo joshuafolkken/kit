@@ -8,6 +8,7 @@ import { run_board_theme_nixie } from './nixie/run-board-theme-nixie'
 import { run_board_theme_rk800 } from './rk800/run-board-theme-rk800'
 import { run_board_theme_addons } from './run-board-theme-addons'
 import type { Theme } from './run-board-theme-defs'
+import { run_board_theme_drop } from './run-board-theme-drop'
 import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board-theme-run'
 import { run_board_theme_sound, type OpeningSound } from './run-board-theme-sound'
 import { run_board_theme_skynet } from './skynet/run-board-theme-skynet'
@@ -44,11 +45,13 @@ function opening_sound_of(value: ThemeValue): OpeningSound {
 
 // The theme run of a live board launched in `theme` on a terminal of `color_depth`; none without 24-bit
 // color (Issue 4-3). A board launched in no theme runs one showing none, so demo mode's `/` reaches it
-// too (Issue 4-4).
+// too (Issue 4-4). A theme that throws as it is built or drawn drops it to no theme (`run-board-theme-drop.ts`).
 function run_of(theme: Theme | undefined, color_depth: number): ThemeRun | undefined {
 	if (color_depth < run_board_paint.RGB_COLOR_DEPTH) return undefined
 
-	return run_board_theme_run.run_of(theme ?? '', factory_of, opening_sound_of)
+	return run_board_theme_drop.guarded(
+		run_board_theme_run.run_of(theme ?? '', factory_of, opening_sound_of),
+	)
 }
 
 const run_board_theme_registry = { factory_of, run_of }
