@@ -36,6 +36,12 @@ const DESIGN_MODEL_KEY = 'JOSH_DESIGN_MODEL'
 const UNIT_TYPE = 'design-consultant'
 const SUBAGENT_TOOLS: ReadonlySet<string> = new Set(['Agent', 'Task'])
 const PLAN_HEADING = '### 方式の選択'
+// Any heading level, and a heading with more text after it: a miss lets the plan through.
+const PLAN_HEADING_PATTERN = /^#+\s*方式の選択/u
+// The models an `Agent` call can name: its aliases and a Claude id. Any other `JOSH_DESIGN_MODEL` no call
+// in a Claude transcript can match, so the check would refuse every body for good.
+const AGENT_ALIASES: ReadonlySet<string> = new Set(['fable', 'opus', 'sonnet', 'haiku'])
+const CLAUDE_ID_PREFIX = 'claude-'
 const CONCLUSION_PREFIX = '相談:'
 const MARKER = 'josh:design-consultation'
 const { CONSULTATION_ALIAS, consultation_provider } = agent_consultation_model
@@ -89,7 +95,13 @@ function calls_in(text: string, environment: NodeJS.ProcessEnv): number {
 		.filter((call) => is_consultation(call, model)).length
 }
 
+function is_dispatchable(model: string): boolean {
+	return AGENT_ALIASES.has(model) || model.startsWith(CLAUDE_ID_PREFIX)
+}
+
+// `undefined` (not checked) outside a Claude session, or on a design model no `Agent` call can name.
 function calls_of(session: ConsultationSession): number | undefined {
+	if (!is_dispatchable(design_model(session.environment))) return undefined
 	const text = own_transcript.read(session.cwd, session.environment)
 
 	return text === undefined ? undefined : calls_in(text, session.environment)
@@ -100,7 +112,7 @@ function lines_of(body: string): ReadonlyArray<string> {
 }
 
 function has_signal(signal: ConsultationSignal, body: string): boolean {
-	return signal === 'park' || lines_of(body).includes(PLAN_HEADING)
+	return signal === 'park' || lines_of(body).some((line) => PLAN_HEADING_PATTERN.test(line))
 }
 
 function has_conclusion(body: string): boolean {

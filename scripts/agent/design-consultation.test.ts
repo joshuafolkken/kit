@@ -22,6 +22,7 @@ function with_calls(...inputs: ReadonlyArray<Record<string, unknown>>): void {
 }
 
 const CONSULT = { subagent_type: 'design-consultant', prompt: 'which?' }
+const PLAN_COMMAND = 'issue:plan'
 
 describe('design_consultation.refusal_of — the plan signal', () => {
 	it('passes a plan with no approach-choice section without reading the session', () => {
@@ -34,7 +35,7 @@ describe('design_consultation.refusal_of — the plan signal', () => {
 	it('refuses a plan with the section when the session never consulted', () => {
 		with_calls({ subagent_type: 'investigator' })
 
-		expect(design_consultation.refusal_of('plan', PLAN, SESSION)).toContain('issue:plan')
+		expect(design_consultation.refusal_of('plan', PLAN, SESSION)).toContain(PLAN_COMMAND)
 	})
 
 	it('passes a consulted plan that carries the conclusion line', () => {
@@ -49,6 +50,14 @@ describe('design_consultation.refusal_of — the plan signal', () => {
 		with_calls(CONSULT)
 
 		expect(design_consultation.refusal_of('plan', PLAN, SESSION)).toContain('no `相談: …` line')
+	})
+
+	it('refuses a plan whose approach-choice heading has another level or more text', () => {
+		with_calls()
+
+		expect(
+			design_consultation.refusal_of('plan', '## 計画\n\n## 方式の選択（A か B か）\n', SESSION),
+		).toContain(PLAN_COMMAND)
 	})
 
 	it('is not checked outside a Claude session', () => {
@@ -92,6 +101,14 @@ describe('design_consultation.refusal_of — the design model', () => {
 		expect(design_consultation.refusal_of('park', PARK, session)).toContain('`opus`')
 		with_calls({ ...CONSULT, model: 'opus' })
 		expect(design_consultation.refusal_of('park', PARK, session)).toBeUndefined()
+	})
+
+	it('is not checked on a design model no Agent call can name', () => {
+		const session = { ...SESSION, environment: { JOSH_DESIGN_MODEL: 'gpt-6.1-sol' } }
+
+		with_calls()
+		expect(design_consultation.refusal_of('park', PARK, session)).toBeUndefined()
+		expect(design_consultation.marked('park', PARK, session)).toBe(PARK)
 	})
 })
 
