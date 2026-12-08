@@ -13,9 +13,14 @@ const HEREDOC_OPENER = '<<'
 const ONE_OPENER = 2
 const LINE_CONTINUATION = '\\'
 
+function is_single_line_opener(head: string): boolean {
+	const is_one_opener = head.split(HEREDOC_OPENER).length === ONE_OPENER
+
+	return is_one_opener && !head.trimEnd().endsWith(LINE_CONTINUATION)
+}
+
 function marker_of(head: string): string | undefined {
-	if (head.split(HEREDOC_OPENER).length !== ONE_OPENER) return undefined
-	if (head.trimEnd().endsWith(LINE_CONTINUATION)) return undefined
+	if (!is_single_line_opener(head)) return undefined
 
 	return QUOTED_MARKER.exec(head)?.[1]
 }
