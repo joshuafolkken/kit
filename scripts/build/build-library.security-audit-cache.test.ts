@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { build_library, library_paths } from './build-library'
@@ -19,6 +20,18 @@ const make_directory = temporary_directory('suite')
 beforeAll(async () => {
 	await build_library(LIBRARY)
 }, BUILD_TIMEOUT)
+
+describe('library_paths — security libraries bundled from scripts/security', () => {
+	it.each([
+		[LIBRARY, `${LIBRARY}.ts`],
+		['security-audit-provision', 'security-audit-provision-logic.ts'],
+	])('enters %s at the existing scripts/security/%s module', (name, module) => {
+		const { entry_point } = library_paths(name)
+
+		expect(entry_point.endsWith(path.join('scripts', 'security', module))).toBe(true)
+		expect(existsSync(entry_point)).toBe(true)
+	})
+})
 
 describe('build_library security_audit_cache — compiled output', () => {
 	it('writes dist/security-audit-cache/index.{js,d.ts} with no #scripts/* import left', () => {

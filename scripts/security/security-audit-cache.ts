@@ -19,6 +19,13 @@ import { security_audit_logic } from './security-audit-logic'
 // lockfile its parent already scanned skips too. A failed scan records nothing, and its exit code and
 // output are the scanner's own. **A below-floor scanner's clean exit records nothing either**:
 // `security-audit.ts` calls it no proof, and a record would skip the upgraded scanner for a day.
+//
+// This module is also the `./security-audit-cache` public export (`build-library.ts`): a separate
+// machine-wide security checker reuses the pass cache through it (joshuafolkken/kit#8255), so its
+// exports are that public surface. `reserved_audit` and the default ports scan the project the
+// process started in (its cwd at import), not `ports.root`: a caller auditing another root passes
+// its own `audit` and `is_trusted`, or a clean scan of the start directory is recorded as a pass
+// for that root.
 
 const PASS_DIRECTORY = 'audit-pass'
 // Outside a repository only, as `rule-value-cache.ts` keeps its reading.

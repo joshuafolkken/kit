@@ -16,6 +16,12 @@ const PUBLIC_LIBRARIES: ReadonlyArray<string> = [
 	'security-audit-provision',
 	'security-audit-cache',
 ]
+// A library whose source is an existing module rather than `scripts/<name>/index.ts`, relative to
+// `scripts/` — the module's exports are the public surface, so no re-export directory is kept.
+const LIBRARY_ENTRIES: Readonly<Record<string, string>> = {
+	'security-audit-provision': 'security/security-audit-provision-logic.ts',
+	'security-audit-cache': 'security/security-audit-cache.ts',
+}
 
 interface LibraryPaths {
 	entry_point: string
@@ -24,13 +30,14 @@ interface LibraryPaths {
 }
 
 // Resolve the source entry and compiled outputs for a public library named `<name>`: source at
-// `scripts/<name>/index.ts`, bundled to `dist/<name>/index.{js,d.ts}` (mirrors the `./<name>`
+// `scripts/<name>/index.ts` (or its `LIBRARY_ENTRIES` module), bundled to `dist/<name>/index.{js,d.ts}` (mirrors the `./<name>`
 // package.json export). Shared by every per-library build script so the layout is single-sourced.
 function library_paths(name: string): LibraryPaths {
 	const output_directory = path.join(PACKAGE_DIR, 'dist', name)
+	const entry = LIBRARY_ENTRIES[name] ?? path.join(name, 'index.ts')
 
 	return {
-		entry_point: path.join(PACKAGE_DIR, 'scripts', name, 'index.ts'),
+		entry_point: path.join(PACKAGE_DIR, 'scripts', entry),
 		outfile: path.join(output_directory, 'index.js'),
 		dts_file: path.join(output_directory, 'index.d.ts'),
 	}
