@@ -1,6 +1,5 @@
 import { run_board_motion_board_fixture } from '#scripts/run/board/run-board-motion-board-fixture'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
-import { run_board_theme_defs } from '#scripts/run/board/theme/run-board-theme-defs'
 import { run_board_theme_demo_fixture } from '#scripts/run/board/theme/run-board-theme-demo-fixture'
 import type { ThemeRegistry } from '#scripts/run/board/theme/run-board-theme-run'
 import { describe, it } from 'vitest'
@@ -8,8 +7,8 @@ import type { ThemeAddon } from './run-board-theme-addon-api'
 
 // The one testing entry a theme add-on's tests import kit by, beside the add-on API: the demo's board
 // to draw a frame on, and kit's motion check, every board size in every scene, run on the add-on's own
-// factory. The frame loop reads the add-on's row (its board's name, its sound) by its value, so the
-// suite admits the add-on to kit's theme definitions first (`run-board-theme-defs.ts` → `admit`).
+// factory alone. The frame loop reads no theme catalog — a run's sounds are handed in
+// (`run-board-theme-run.ts` → `RunSounds`), silent here — so kit's built-in themes stay out of it.
 
 const { MATRIX, TIMEOUT_MS, expect_motion } = run_board_motion_board_fixture
 
@@ -21,7 +20,6 @@ function registry_of(addon: ThemeAddon): ThemeRegistry {
 // The motion check's suite for `addon`: one case a board size, each replaying every scene through the
 // real frame loop and expecting every frame to keep every motion rule.
 function motion_suite(addon: ThemeAddon): void {
-	run_board_theme_defs.admit(addon)
 	const boards = MATRIX.map(
 		(board) => [`${String(board.columns)}x${String(board.rows)}`, board] as const,
 	)

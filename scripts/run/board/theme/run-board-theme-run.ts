@@ -96,6 +96,8 @@ interface ThemeRun {
 	// how far into the opening its last frame was.
 	opening_sound: OpeningSounds
 	sound_ms: number | undefined
+	// Whether a theme value's PROGRESS trills, as its score sounds it (`run-board-theme-demo-sound.ts`).
+	is_progress_trilled: (value: ThemeValue) => boolean
 	// The start tick of the last event of each kind its sound was played for, on the timeline they were
 	// read from, and the last part sounded (`run-board-theme-notice-sound.ts`).
 	event_starts?: EventStarts
@@ -121,8 +123,14 @@ interface ThemeRun {
 // The opening's sound in a theme value.
 type OpeningSounds = (value: ThemeValue) => OpeningSound
 
-function silent_sounds(): OpeningSound {
-	return run_board_theme_sound.SILENT
+// What a run reads of each theme value's row (`run-board-theme-defs.ts`), handed in by whoever holds
+// the rows (`run-board-theme-registry.ts`), so a run reads no theme catalog itself.
+type RunSounds = Pick<ThemeRun, 'opening_sound' | 'is_progress_trilled'>
+
+// A run's sounds where none are handed in: every opening silent, every PROGRESS trilled.
+const NO_SOUNDS: RunSounds = {
+	opening_sound: () => run_board_theme_sound.SILENT,
+	is_progress_trilled: () => true,
 }
 
 function is_value(value: string): value is ThemeValue {
@@ -133,7 +141,7 @@ function is_value(value: string): value is ThemeValue {
 function run_of(
 	value: ThemeValue,
 	registry: ThemeRegistry,
-	opening_sound: OpeningSounds = silent_sounds,
+	sounds: RunSounds = NO_SOUNDS,
 ): ThemeRun {
 	return {
 		value,
@@ -145,7 +153,7 @@ function run_of(
 		built: undefined,
 		level: undefined,
 		release: undefined,
-		opening_sound,
+		...sounds,
 		sound_ms: undefined,
 		repaint: run_board_repaint.repaint_of(),
 		is_smooth: true,
@@ -387,6 +395,7 @@ export type {
 	EventStarts,
 	OpeningSounds,
 	PlayingPart,
+	RunSounds,
 	ThemeRegistry,
 	ThemeRun,
 	ThemeValue,

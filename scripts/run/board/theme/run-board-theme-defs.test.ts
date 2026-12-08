@@ -9,7 +9,6 @@ import { run_board_sound_palettes_skynet } from '#scripts/run/board/sound/run-bo
 import { run_board_sound_typing } from '#scripts/run/board/sound/run-board-sound-typing'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { run_board_theme_ghost_addon } from './ghost/run-board-theme-ghost-addon'
 import { run_board_theme_magi_data } from './magi/run-board-theme-magi-data'
 import { run_board_theme } from './run-board-theme'
 import { run_board_theme_defs } from './run-board-theme-defs'
@@ -166,25 +165,6 @@ describe('run_board_theme_defs.row_of', () => {
 
 	it('fails naming a value with no row', () => {
 		expect(() => row_of('unheard')).toThrow('no theme definition for "unheard"')
-	})
-})
-
-// The testing entry's motion check takes in an add-on kit did not load; a value kit holds keeps its row.
-describe('run_board_theme_defs.admit', () => {
-	const ghost = run_board_theme_ghost_addon.ADDON
-
-	it('takes in a row for an add-on value kit does not hold', () => {
-		run_board_theme_defs.admit({ ...ghost, value: 'admitted' })
-
-		expect(row_of('admitted').name).toBe(ghost.def.name)
-	})
-
-	it('keeps the row a value already has', () => {
-		const before = row_of('wopr')
-
-		run_board_theme_defs.admit({ ...ghost, value: 'wopr' })
-
-		expect(row_of('wopr')).toBe(before)
 	})
 })
 

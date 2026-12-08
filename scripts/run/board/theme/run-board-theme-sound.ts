@@ -1,6 +1,6 @@
 import type { TypingSound } from '#scripts/run/board/sound/run-board-sound-typing'
+import type { IntroDefinition, ThemeDefinition } from './host/run-board-theme-host-addon'
 import type { PartTyping, TypedSpan } from './host/run-board-theme-host-types'
-import { run_board_theme_defs, type IntroDefinition, type Theme } from './run-board-theme-defs'
 
 // A themed board's opening sound (joshuafolkken/kit#8917): the theme's opening plays as frames of the
 // theme host, and its sound keeps the old intro's count and times (`intro` in `run-board-theme-defs.ts`), counted from
@@ -36,11 +36,10 @@ function lead_spans(
 	return spans
 }
 
-// The sound of `theme`'s old intro: its lead lines' letters, or its line's and the typed end after
-// them.
-function opening_sound_of(theme: Theme | undefined): OpeningSound {
-	if (theme === undefined) return SILENT
-	const { intro }: { intro: IntroDefinition } = run_board_theme_defs.row_of(theme)
+// The sound of a theme's old `intro` (its row's): its lead lines' letters, or its line's and the typed
+// end after them; none for no theme.
+function opening_sound_of(intro: IntroDefinition | undefined): OpeningSound {
+	if (intro === undefined) return SILENT
 	const { leads } = intro
 
 	if (leads !== undefined) {
@@ -125,11 +124,11 @@ function sounded(
 	if (is_crossed(sound, at.last_ms, at.since_ms)) trill.typed?.()
 }
 
-// The trill's voice in `theme`: its row's typing WAV at `letter_ms`, the pace of the place typing —
+// The trill's voice in a theme: its `row`'s typing WAV at `letter_ms`, the pace of the place typing —
 // its opening's letter pace where none is given (joshuafolkken/kit#8365) — read by the trill as it
 // starts.
-function voice_of(theme: Theme, letter_ms?: number): () => string | undefined {
-	const { typing, intro } = run_board_theme_defs.row_of(theme)
+function voice_of(row: ThemeDefinition, letter_ms?: number): () => string | undefined {
+	const { typing, intro } = row
 	const pace = letter_ms ?? intro.letter_ms
 
 	return () => typing(pace)

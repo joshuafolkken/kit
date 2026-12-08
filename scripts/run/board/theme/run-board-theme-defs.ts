@@ -12,7 +12,6 @@ import { run_board_sound_palettes_rk800 } from '#scripts/run/board/sound/run-boa
 import { run_board_sound_palettes_skynet } from '#scripts/run/board/sound/run-board-sound-palettes-skynet'
 import { run_board_sound_score, type Palette } from '#scripts/run/board/sound/run-board-sound-score'
 import { run_board_sound_typing } from '#scripts/run/board/sound/run-board-sound-typing'
-import type { ThemeAddon } from './addon/run-board-theme-addon-api'
 import { run_board_theme_flux_data } from './flux/run-board-theme-flux-data'
 import type { ThemeDefinition } from './host/run-board-theme-host-addon'
 import { run_board_theme_isac_data } from './isac/run-board-theme-isac-data'
@@ -172,8 +171,8 @@ const THEME_DEFS: typeof BUILT_IN_DEFS & Readonly<Record<string, ThemeDefinition
 	...BUILT_IN_DEFS,
 	...run_board_theme_addons.defs_of(),
 }
-// Every row by its value: `THEME_DEFS`, and an add-on a test admits (`admit`).
-const ROWS = new Map<string, ThemeDefinition>(Object.entries(THEME_DEFS))
+// Every row by its value.
+const ROWS: ReadonlyMap<string, ThemeDefinition> = new Map(Object.entries(THEME_DEFS))
 
 // Every theme value a board can show, in the demo key order: the built-in themes, then the add-ons that
 // loaded. The usage lists the values the names table finds (`run-board-theme-names.ts`).
@@ -198,18 +197,11 @@ function row_of(theme: Theme): ThemeDefinition {
 	return row
 }
 
-// `addon`'s row taken in where it has none: the testing entry's motion check draws an add-on kit did not
-// load (`addon/run-board-theme-addon-testing.ts`).
-function admit(addon: ThemeAddon): void {
-	if (!ROWS.has(addon.value)) ROWS.set(addon.value, run_board_theme_addons.definition_of(addon))
-}
-
 const run_board_theme_defs = {
 	BASE_LOOK,
 	THEMES,
 	THEME_ALIASES,
 	THEME_DEFS,
-	admit,
 	row_of,
 }
 

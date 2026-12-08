@@ -198,7 +198,7 @@ function voicer(typing: TypingSound, shown: Shown, voice: Voice): Shown {
 		const theme = shown()
 
 		if (theme !== undefined && theme !== voice.theme) {
-			typing.revoice?.(run_board_theme_sound.voice_of(theme, voice.letter_ms))
+			typing.revoice?.(run_board_theme_sound.voice_of(row_of(theme), voice.letter_ms))
 			voice.theme = theme
 		}
 
@@ -214,7 +214,7 @@ function pacer(typing: TypingSound, voice: Voice): TypingSound['pace'] {
 		voice.letter_ms = letter_ms
 
 		if (voice.theme !== undefined) {
-			typing.revoice?.(run_board_theme_sound.voice_of(voice.theme, letter_ms))
+			typing.revoice?.(run_board_theme_sound.voice_of(row_of(voice.theme), letter_ms))
 		}
 	}
 }

@@ -47,7 +47,7 @@ describe('run_board_theme_registry.run_of', () => {
 
 		expect(run?.opening_sound('wopr').typed_ms).toBeGreaterThan(0)
 		expect(run?.opening_sound('codec')).toStrictEqual(
-			run_board_theme_sound.opening_sound_of('codec'),
+			run_board_theme_sound.opening_sound_of(run_board_theme_defs.row_of('codec').intro),
 		)
 		expect(run?.opening_sound('')).toBe(run_board_theme_sound.SILENT)
 	})

@@ -7,7 +7,7 @@ import { run_board_theme_magi } from './magi/run-board-theme-magi'
 import { run_board_theme_nixie } from './nixie/run-board-theme-nixie'
 import { run_board_theme_rk800 } from './rk800/run-board-theme-rk800'
 import { run_board_theme_addons } from './run-board-theme-addons'
-import type { Theme } from './run-board-theme-defs'
+import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 import { run_board_theme_drop } from './run-board-theme-drop'
 import { run_board_theme_run, type ThemeRun, type ThemeValue } from './run-board-theme-run'
 import { run_board_theme_sound, type OpeningSound } from './run-board-theme-sound'
@@ -34,13 +34,21 @@ const FACTORIES: ReadonlyMap<string, ThemeFactory> = new Map<string, ThemeFactor
 	...run_board_theme_addons.factories_of(),
 ])
 
+const { row_of } = run_board_theme_defs
+
 function factory_of(value: ThemeValue): ThemeFactory | undefined {
 	return FACTORIES.get(value)
 }
 
 // The opening's sound of the theme value shown: as its theme's intro sounded, none in none.
 function opening_sound_of(value: ThemeValue): OpeningSound {
-	return run_board_theme_sound.opening_sound_of(value === '' ? undefined : value)
+	return run_board_theme_sound.opening_sound_of(value === '' ? undefined : row_of(value).intro)
+}
+
+// Whether the theme value shown trills its PROGRESS: as its theme's score sounds it, always in none
+// (`run-board-theme-demo-sound.ts` → `trilled_channels`).
+function is_progress_trilled(value: ThemeValue): boolean {
+	return value === '' || row_of(value).score.is_progress_trilled
 }
 
 // The theme run of a live board launched in `theme` on a terminal of `color_depth`; none without 24-bit
@@ -50,7 +58,10 @@ function run_of(theme: Theme | undefined, color_depth: number): ThemeRun | undef
 	if (color_depth < run_board_paint.RGB_COLOR_DEPTH) return undefined
 
 	return run_board_theme_drop.guarded(
-		run_board_theme_run.run_of(theme ?? '', factory_of, opening_sound_of),
+		run_board_theme_run.run_of(theme ?? '', factory_of, {
+			opening_sound: opening_sound_of,
+			is_progress_trilled,
+		}),
 	)
 }
 
