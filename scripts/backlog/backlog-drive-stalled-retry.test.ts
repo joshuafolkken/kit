@@ -19,6 +19,7 @@ import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import { run_stalled } from '#scripts/run/park/run-stalled'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { backlog_budget } from './backlog-budget'
+import { backlog_drive_escalate } from './backlog-drive-escalate'
 import { backlog_drive_named_offer } from './backlog-drive-named-offer'
 import { backlog_drive_stalled_retry } from './backlog-drive-stalled-retry'
 import { backlog_yield_cap } from './backlog-yield-cap'
@@ -225,11 +226,6 @@ describe('backlog_drive_stalled_retry.sweep — parks left for a person (ac-22d3
 	it.each([
 		['no stop and a cause with no check', () => mock_stream([park({})])],
 		[
-			'a worker escalation (joshuafolkken/kit#7356)',
-			() =>
-				mock_stream([park({}, run_stalled.escalation_requested('needs a stronger model').short)]),
-		],
-		[
 			'a stage with no check',
 			() => mock_stream([park({ stop: { stage: 'review', cause: 'finding' } })]),
 		],
@@ -246,6 +242,17 @@ describe('backlog_drive_stalled_retry.sweep — parks left for a person (ac-22d3
 		arrange()
 		await next_sweep()
 
+		expect(josh_command.josh_run).not.toHaveBeenCalled()
+	})
+
+	// kit's own escalate is on since #9530, so an escalation park goes to the step up (mocked here, it calls gh).
+	it('hands a worker escalation to the step up, not the retry (joshuafolkken/kit#7357)', async () => {
+		const escalate = vi.spyOn(backlog_drive_escalate, 'escalate').mockResolvedValue()
+
+		mock_stream([park({}, run_stalled.escalation_requested('needs a stronger model').short)])
+		await next_sweep()
+
+		expect(escalate).toHaveBeenCalledOnce()
 		expect(josh_command.josh_run).not.toHaveBeenCalled()
 	})
 })
