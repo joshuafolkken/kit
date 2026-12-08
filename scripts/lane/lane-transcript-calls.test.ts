@@ -167,7 +167,7 @@ describe('lane_transcript_calls.parse — odd shapes', () => {
 		expect(call?.output).toBe('')
 	})
 
-	it('records no call for a block that is not a tool_use, nor for a non-object input', () => {
+	it('records no call for a non-tool_use block, and a call with no command for a non-object input', () => {
 		const text = { type: 'text', id: 'h', name: 'Bash', input: { command: 'ls' } }
 		const odd = { type: 'tool_use', id: 'i', name: 'Bash', input: 'ls' }
 		const lines = [text, odd].map((block) =>
@@ -189,5 +189,25 @@ describe('lane_transcript_calls.parse — odd shapes', () => {
 		].join('\n')
 
 		expect(lane_transcript_calls.parse(SOURCE, raw)).toHaveLength(1)
+	})
+})
+
+describe('lane_transcript_calls.parse — missing ids', () => {
+	it('records no call for a tool_use without an id, nor a result without a tool_use_id', () => {
+		const use = { type: 'tool_use', name: 'Bash', input: { command: 'ls' } }
+		const result = { type: 'tool_result', content: 'x' }
+		const lines = [use, result].map((block) =>
+			JSON.stringify({ timestamp: START, message: { content: [block] } }),
+		)
+
+		expect(lane_transcript_calls.parse(SOURCE, lines.join('\n'))).toHaveLength(0)
+	})
+
+	it('reads a text part whose text is null or absent as empty', () => {
+		const content: unknown = JSON.parse('[{"text":null},{},{"text":"a"}]')
+		const raw = [use_line('n', {}), result_line('n', content)].join('\n')
+		const [call] = lane_transcript_calls.parse(SOURCE, raw)
+
+		expect(call?.output).toBe('\n\na')
 	})
 })
