@@ -4031,8 +4031,6 @@
 	"tools/metrics/metrics-logic.test.ts": 10,
 	"tools/metrics/metrics-ratchet.test.ts": 15,
 	"tools/metrics/prose-density.test.ts": 8,
-	"tools/metrics/run-board-profile-main.test.ts": 424,
-	"tools/metrics/run-board-profile.test.ts": 44,
 	"tools/package/engine-range.test.ts": 17,
 	"tools/retrospective/guard-friction.test.ts": 10,
 	"tools/retrospective/investigation-payback.test.ts": 10,

@@ -1,0 +1,7 @@
+{
+	"reason": "Ratio rose only because #9523 removed the orphaned board profiler and a duplicate transcript line schema (code lines dropped); no comment lines were added.",
+	"date": "2026-12-08",
+	"growth": {
+		"scripts.comment_ratio": 0.01
+	}
+}
