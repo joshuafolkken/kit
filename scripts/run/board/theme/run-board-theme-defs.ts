@@ -4,6 +4,7 @@ import { run_board_sound_click } from '#scripts/run/board/sound/run-board-sound-
 import { run_board_sound_codec } from '#scripts/run/board/sound/run-board-sound-codec'
 import { run_board_sound_keypad } from '#scripts/run/board/sound/run-board-sound-keypad'
 import { run_board_sound_nixie } from '#scripts/run/board/sound/run-board-sound-nixie'
+import { run_board_sound_palettes_codec } from '#scripts/run/board/sound/run-board-sound-palettes-codec'
 import { run_board_sound_palettes_extra } from '#scripts/run/board/sound/run-board-sound-palettes-extra'
 import { run_board_sound_palettes_film } from '#scripts/run/board/sound/run-board-sound-palettes-film'
 import { run_board_sound_palettes_flux } from '#scripts/run/board/sound/run-board-sound-palettes-flux'
@@ -98,7 +99,8 @@ function no_sound(): undefined {
 	// A theme with no typed-end sound writes no WAV.
 }
 
-const { CODEC, MAGI, NIXIE } = run_board_sound_palettes_more
+const { MAGI, NIXIE } = run_board_sound_palettes_more
+const { CODEC } = run_board_sound_palettes_codec
 const { SKYNET, SKYNET_VOICES } = run_board_sound_palettes_skynet
 const { TRACE, WOPR } = run_board_sound_palettes_film
 const { FLUX } = run_board_sound_palettes_flux
@@ -164,7 +166,13 @@ const THEME_DEFS = {
 		typed_end: no_sound,
 		score: score_of(FLUX),
 	},
-	codec: { name: 'josh-codec', ...voiced(run_board_sound_codec, CODEC) },
+	// The codec's opening types no letters: its typed end, the codec closing, sounds as the codec
+	// closes to a line.
+	codec: {
+		name: 'josh-codec',
+		...voiced(run_board_sound_codec, CODEC),
+		intro: { ...TELETYPE.intro, line: '', from_ms: run_board_sound_palettes_codec.CLOSE_AT_MS },
+	},
 	nixie: { name: 'josh-nixie', ...voiced(run_board_sound_nixie, NIXIE) },
 	skynet: { name: 'josh-skynet', ...voiced(SKYNET_VOICES, SKYNET) },
 	// joshuafolkken/kit#8917: magi's opening types its own title, so its sound counts that title's letters.

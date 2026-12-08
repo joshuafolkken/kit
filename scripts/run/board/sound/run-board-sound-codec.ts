@@ -1,56 +1,47 @@
+import { run_board_sound_codec_calls } from './run-board-sound-codec-calls'
+import { run_board_sound_codec_measured } from './run-board-sound-codec-measured'
+import { run_board_sound_codec_menu } from './run-board-sound-codec-menu'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
+import { run_board_sound_voice } from './run-board-sound-voice'
 
-// The codec theme's voices (joshuafolkken/kit#8917): a short radio pip a letter, a short burst of
-// static as a line ends, and a high two-tone call for the NOTICE — new tones, not a game's call.
+// The codec theme's voices, rebuilt from the user's clips (`run-board-sound-codec-*.ts`): a letter
+// types as the main menu's faint tick (qbWCYrofB64 0.64 s), and a typed line ends on the codec
+// closing (uTocTDcE0PY 42.36 s), the user's pick for the typed end.
 
-const { joined, noise, silence, tone, voice_wav } = run_board_sound_shape
+const { sound_of } = run_board_sound_codec_measured
+const { CLOSE } = run_board_sound_codec_calls
+const { QB1 } = run_board_sound_codec_menu
+const { SAMPLE_RATE, voice_wav } = run_board_sound_shape
+const MS_PER_SECOND = 1000
+const TYPING_PEAK = 0.14
+const TYPED_PEAK = 0.16
+// The tick's silent lead-in on the clip, cut so each letter starts on its onset.
+const TICK_ONSET_MS = 30
+// A tick every second letter: one each letter ran into a continuous noise (the user, 2026-12-08).
+const TICK_EVERY = 2
 
-const PIP_HZ = 1200
-const PIP_MS = 15
-const PIP_PEAK = 0.18
-const STATIC_MS = 120
-const STATIC_DECAY_MS = 50
-const STATIC_SEED = 4242
-const STATIC_PEAK = 0.2
-// The call: a high tone, a short gap, a higher and longer one.
-const CALL_FIRST_HZ = 1480
-const CALL_FIRST_MS = 120
-const CALL_GAP_MS = 40
-const CALL_SECOND_HZ = 1976
-const CALL_SECOND_MS = 200
-const CALL_DECAY_MS = 150
-const CALL_PEAK = 0.18
+// The tick a letter: the clip's tick from its onset.
+function tick(): Samples {
+	const onset = Math.round((TICK_ONSET_MS * SAMPLE_RATE) / MS_PER_SECOND)
 
-function pip(): Samples {
-	return tone({ hz: PIP_HZ, ms: PIP_MS, wave: 'sine' })
+	return run_board_sound_voice.sound_samples(sound_of(QB1, 1)).subarray(onset)
 }
 
-function burst(): Samples {
-	return noise(STATIC_MS, STATIC_DECAY_MS, STATIC_SEED)
-}
-
-function call(): Samples {
-	return joined(
-		tone({ hz: CALL_FIRST_HZ, ms: CALL_FIRST_MS, wave: 'sine' }),
-		silence(CALL_GAP_MS),
-		tone({ hz: CALL_SECOND_HZ, ms: CALL_SECOND_MS, wave: 'sine', decay_ms: CALL_DECAY_MS }),
-	)
+// The codec closing, whole.
+function closing(): Samples {
+	return run_board_sound_voice.sound_samples(sound_of(CLOSE, 1))
 }
 
 function typing_wav(letter_ms: number, directory?: string): string | undefined {
-	const voice = { name: 'codec-typing', peak: PIP_PEAK, part: pip }
+	const voice = { name: 'codec-typing', peak: TYPING_PEAK, part: tick, every: TICK_EVERY }
 
 	return run_board_sound_shape.typing_wav(voice, letter_ms, directory)
 }
 
 function typed_wav(directory?: string): string | undefined {
-	return voice_wav({ name: 'codec-typed', key: '', peak: STATIC_PEAK, render: burst }, directory)
+	return voice_wav({ name: 'codec-typed', key: '', peak: TYPED_PEAK, render: closing }, directory)
 }
 
-function notice_wav(directory?: string): string | undefined {
-	return voice_wav({ name: 'codec-notice', key: '', peak: CALL_PEAK, render: call }, directory)
-}
-
-const run_board_sound_codec = { burst, call, notice_wav, pip, typed_wav, typing_wav }
+const run_board_sound_codec = { closing, tick, typed_wav, typing_wav }
 
 export { run_board_sound_codec }
