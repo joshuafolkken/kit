@@ -1,8 +1,8 @@
 #!/usr/bin/env tsx
 import { setTimeout as sleep } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
 import { josh_environment_file } from '#scripts/josh/josh-environment-file'
 import { session_language } from '#scripts/josh/session-language'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_event_follow, type FollowPorts } from './run-event-follow'
 import { run_event_render } from './run-event-render'
 import { run_event_stream, type StreamRead } from './run-event-stream'
@@ -24,7 +24,6 @@ import { run_event_watch } from './run-event-watch'
 // in the session language (`run-event-render.ts`), for a person to keep open in a pane of their own. No
 // conversation relays the stream — a session woken per event would re-read its whole history each time.
 
-const ARGV_OFFSET = 2
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 const APPEND_FLAG = '--append'
@@ -195,9 +194,9 @@ const run_event_cli = {
 // `.env` is read here rather than through the dispatcher's `tsx_arguments`, which would take this
 // command off in-process dispatch: `--watch` renders in the `JOSH_SESSION_LANG` a person keeps there.
 // Inside the guard, so a developer's own `.env` cannot decide what the unit tests see.
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (cli_entry.is_main(import.meta.url)) {
 	josh_environment_file.load_environment_file()
-	await main(process.argv.slice(ARGV_OFFSET))
+	await main(cli_entry.command_arguments())
 }
 
 export { run_event_cli }

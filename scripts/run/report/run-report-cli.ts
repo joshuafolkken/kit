@@ -1,8 +1,8 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { cost_cli } from '#scripts/cost-runtime/cost-cli'
 import { git_followup_pending } from '#scripts/followup/git-followup-pending'
 import { session_cite } from '#scripts/issue/session-cite'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { telegram_notify } from '#scripts/notify/telegram-notify'
 import { release_scope_cli } from '#scripts/release/release-scope-cli'
 import { report_labels } from '#scripts/report/report-labels'
@@ -32,7 +32,6 @@ import { run_report_handoff, type Handoff } from './run-report-handoff'
 //
 // `--end` prints the same report, then ends the record and stops the supervisor (`run-report-end.ts`).
 
-const ARGV_OFFSET = 2
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 const HANDOFF_FLAG = '--handoff'
@@ -165,6 +164,6 @@ const run_report_cli = {
 	run,
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(cli_entry.command_arguments())
 
 export { run_report_cli }

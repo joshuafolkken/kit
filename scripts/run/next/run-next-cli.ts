@@ -1,5 +1,5 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_prep_cli } from '#scripts/run/prep/run-prep-cli'
 import { run_next } from './run-next'
 
@@ -11,7 +11,6 @@ import { run_next } from './run-next'
 
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
-const ARGV_OFFSET = 2
 const USAGE = 'Usage: josh run:next <issue-number>'
 
 async function run(argv: ReadonlyArray<string>): Promise<number> {
@@ -39,6 +38,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const run_next_cli = { run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(cli_entry.command_arguments())
 
 export { run_next_cli }

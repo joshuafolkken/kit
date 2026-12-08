@@ -23,6 +23,7 @@ const POSITIONAL_MARKERS: ReadonlyArray<string> = [
 	'allowPositionals',
 	'positionals',
 	'process.argv.includes',
+	'cli_entry.command_arguments(',
 ]
 
 // The other direction of the check (joshuafolkken/kit#2992): a flag the script's own usage line

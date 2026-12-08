@@ -1,5 +1,4 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { design_consultation } from '#scripts/agent/design-consultation'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
 import { issue_comment_cli, type CommentRequest } from '#scripts/issue/issue-comment-cli'
@@ -7,6 +6,7 @@ import { NEEDS_DECISION_LABEL } from '#scripts/issue/issue-labels'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { issue_outcome } from '#scripts/issue/issue-outcome'
 import { session_cite } from '#scripts/issue/session-cite'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { cli_flags } from '#scripts/lib/cli-flags'
 import { review_final_round } from '#scripts/review/review-final-round'
 import { run_step_section } from '#scripts/run/step/run-step-section'
@@ -42,7 +42,6 @@ import { run_park_write } from './run-park-write'
 
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
-const ARGV_OFFSET = 2
 const CLEAR_FLAG = '--clear'
 const USAGE = `Usage: josh run:park <issue-number> --body-file <path> --outcome "<next action>" | <issue-number> ${CLEAR_FLAG} | <issue-number> ${run_park_escalate.ESCALATE_FLAG} "<reason>"\n\n${run_park_body.FORMAT}\n\n${issue_outcome.NEXT_FORMAT}`
 const CLEAR_OPTIONS = { clear: { type: 'boolean' } } as const
@@ -177,6 +176,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const run_park_cli = { USAGE, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(cli_entry.command_arguments())
 
 export { run_park_cli }

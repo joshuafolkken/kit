@@ -12,7 +12,7 @@ Most commands are a TypeScript file under `scripts/`; the rest are a shell line 
 - A command's `tsx_arguments` (only the optional `.env` flag) are loaded into the process environment before the import (`josh_environment_file.apply_node_flags`).
 - **A shell command has no script to import** and is spawned as before.
 
-A new josh script keeps the canonical main guard `process.argv[1] === fileURLToPath(import.meta.url)`, or none at all. `scripts/josh/josh-in-process.test.ts` asserts the shape for every script command.
+A new josh script keeps the canonical main guard `process.argv[1] === fileURLToPath(import.meta.url)` or its shared form `cli_entry.is_main(import.meta.url)` (`scripts/lib/cli-entry.ts`), or none at all. `scripts/josh/josh-in-process.test.ts` asserts the shape for every script command.
 
 ## Launching a tool through `pnpm exec`
 

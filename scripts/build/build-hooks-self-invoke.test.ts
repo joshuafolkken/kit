@@ -12,7 +12,7 @@ const { STAMP_NAME } = hook_bundle_stamp
 const BUILD_SCRIPT = 'scripts/build/build-hooks.ts'
 const BUILD_TIMEOUT_MS = 60_000
 const STOP_BUNDLE = path.resolve('dist/hooks/stop-guard.js')
-const SELF_INVOKE = /process\.argv\[1\] ===/gu
+const SELF_INVOKE = /process\.argv\[1\] ===|cli_entry\.is_main\(/gu
 const LANE_ISSUE = '4242'
 const BACKGROUND_ID = 'bxj18z032'
 

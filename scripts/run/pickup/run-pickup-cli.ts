@@ -1,9 +1,9 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { session_cite } from '#scripts/issue/session-cite'
 import { josh_command } from '#scripts/josh/josh-run'
 import { lane_registry, type LaneInfo } from '#scripts/lane/lane-registry'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_pickup_launch, type PickupLaunch } from '#scripts/run/pickup/run-pickup-launch'
 
 // `josh run:pickup [<epic>...]` — the lanes a session resumed by hand after a cut picks up, in one
@@ -17,7 +17,6 @@ import { run_pickup_launch, type PickupLaunch } from '#scripts/run/pickup/run-pi
 
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
-const ARGV_OFFSET = 2
 const USAGE = 'Usage: josh run:pickup [<epic>...]'
 const NO_LANES = 'no open lane — nothing to pick up'
 const UNDETERMINED = 'undetermined'
@@ -77,8 +76,8 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 	return launched.is_refused ? FAILURE_EXIT_CODE : SUCCESS_EXIT_CODE
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-	process.exitCode = await run(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) {
+	process.exitCode = await run(cli_entry.command_arguments())
 }
 
 const run_pickup_cli = { run }

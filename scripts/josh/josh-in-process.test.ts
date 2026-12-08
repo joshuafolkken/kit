@@ -94,10 +94,15 @@ const IN_PROCESS_SCRIPTS: ReadonlyArray<string> = [
 // without running a single check. Exactly two shapes are safe, and which one a script has is read
 // off a list rather than off the absence of a substring: `process.argv.at(1)`, `import.meta.main`
 // and `import.meta.filename` are all guards that a "contains no `process.argv[1]`" test would wave
-// through as unconditional while they compare against the argv built here and can be false.
-const CANONICAL_MAIN_GUARD = 'process.argv[1] === fileURLToPath(import.meta.url)'
+// through as unconditional while they compare against the argv built here and can be false. The
+// `cli-entry.ts` guard reads the same `process.argv[1]` at call time (joshuafolkken/kit#9557).
+const CANONICAL_MAIN_GUARDS: ReadonlyArray<string> = [
+	'process.argv[1] === fileURLToPath(import.meta.url)',
+	'cli_entry.is_main(import.meta.url)',
+]
 const ENTRY_DETECTION_MARKERS: ReadonlyArray<string> = [
 	'process.argv[1]',
+	'cli_entry.is_main(',
 	'process.argv.at(',
 	'import.meta.main',
 	'import.meta.filename',
@@ -117,13 +122,14 @@ const GUARDED_SCRIPTS = IN_PROCESS_SCRIPTS.filter(
 // and a script that documented it without executing it would otherwise pass while never running.
 const LINE_COMMENT_PREFIX = '//'
 
+function is_guard_line(line: string): boolean {
+	if (line.trimStart().startsWith(LINE_COMMENT_PREFIX)) return false
+
+	return CANONICAL_MAIN_GUARDS.some((guard) => line.includes(guard))
+}
+
 function has_canonical_guard(source: string): boolean {
-	return source
-		.split('\n')
-		.some(
-			(line) =>
-				!line.trimStart().startsWith(LINE_COMMENT_PREFIX) && line.includes(CANONICAL_MAIN_GUARD),
-		)
+	return source.split('\n').some((line) => is_guard_line(line))
 }
 
 describe('every command routed in-process still runs its own main', () => {

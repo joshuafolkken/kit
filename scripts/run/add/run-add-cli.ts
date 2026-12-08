@@ -1,10 +1,10 @@
 #!/usr/bin/env tsx
-import { fileURLToPath } from 'node:url'
 import { backlog_drive_restore } from '#scripts/backlog/backlog-drive-restore'
 import { epic_issue, type EpicIssue } from '#scripts/epic/epic-issue'
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { lane_spent } from '#scripts/lane/lane-spent'
+import { cli_entry } from '#scripts/lib/cli-entry'
 import { run_repair_attempt } from '#scripts/run/add/run-repair-attempt'
 import { run_carry, type RunCarry } from '#scripts/run/carry/run-carry'
 import { run_carry_added, type CarryAddition } from '#scripts/run/carry/run-carry-added'
@@ -31,7 +31,6 @@ import { run_add_withdrawn } from './run-add-withdrawn'
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 const USAGE_EXIT_CODE = 2
-const ARGV_OFFSET = 2
 const ISSUE_PREFIX = '#'
 const NO_PRIORITY_FLAG = '--no-priority'
 const RETRY_FLAG = '--retry'
@@ -317,6 +316,6 @@ async function main(argv: ReadonlyArray<string>): Promise<void> {
 
 const run_add_cli = { NO_RUN_MESSAGE, USAGE, parse_request, run }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(ARGV_OFFSET))
+if (cli_entry.is_main(import.meta.url)) await main(cli_entry.command_arguments())
 
 export { run_add_cli }

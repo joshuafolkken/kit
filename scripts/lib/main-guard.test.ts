@@ -4,10 +4,11 @@ import { main_guard } from './main-guard'
 const MAIN = 'async function main(): Promise<void> {}'
 const AWAIT_MAIN = 'await main()'
 const GUARDED = `${MAIN}\nif (process.argv[1] === fileURLToPath(import.meta.url)) ${AWAIT_MAIN}`
+const ENTRY_GUARDED = `${MAIN}\nif (cli_entry.is_main(import.meta.url)) ${AWAIT_MAIN}`
 
 describe('main_guard.import_blocker', () => {
-	it('names a main guard', () => {
-		expect(main_guard.import_blocker(GUARDED)).toBe(main_guard.GUARD_REASON)
+	it.each([GUARDED, ENTRY_GUARDED])('names a main guard in `%s`', (source) => {
+		expect(main_guard.import_blocker(source)).toBe(main_guard.GUARD_REASON)
 	})
 
 	it.each([
