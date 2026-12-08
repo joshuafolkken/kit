@@ -62,6 +62,10 @@ vi.mock('./run-park-answered', async (import_original) => {
 vi.mock('#scripts/run/run-step-section', () => ({
 	run_step_section: { PARK: 'run:park', print_once: print_once_mock },
 }))
+// No session transcript: the consultation check is `run-park-cli-consultation.test.ts`'s.
+vi.mock('#scripts/cost-runtime/own-transcript', () => ({
+	own_transcript: { read: (): undefined => undefined },
+}))
 
 const ISSUE = '4132'
 const LABEL = 'needs-decision'

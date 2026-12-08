@@ -1,5 +1,6 @@
 #!/usr/bin/env tsx
 import { fileURLToPath } from 'node:url'
+import { design_consultation } from '#scripts/agent/design-consultation'
 import { git_gh_issue_write } from '#scripts/gh/git-gh-issue-write'
 import { issue_comment_cli, type CommentRequest } from '#scripts/issue/issue-comment-cli'
 import { NEEDS_DECISION_LABEL } from '#scripts/issue/issue-labels'
@@ -73,6 +74,28 @@ function is_next_missing(body: string): boolean {
 	return true
 }
 
+// **A park's options are weighed by the `design-consultant` unit** (joshuafolkken/kit#9546): a body the
+// session did not consult on, or without the unit's conclusion line, is refused before any write.
+function is_not_consulted(body: string): boolean {
+	const refusal = design_consultation.refusal_of('park', body)
+
+	if (refusal === undefined) return false
+
+	console.error(refusal)
+
+	return true
+}
+
+// The body's own refusals, in order: the schema, the next action, the outcome, the consultation.
+function is_body_refused(body: string): boolean {
+	return (
+		run_park_write.is_refused(body) ||
+		is_next_missing(body) ||
+		run_park_outcome.is_refused(body) ||
+		is_not_consulted(body)
+	)
+}
+
 // **A park asks only what the Issue has not answered** (joshuafolkken/kit#6531): after the schema,
 // `run_park_answered` judges the question against the Issue before any write. A visual-check park
 // on an issue that declares a post-merge check is refused first (`run_park_post_merge`,
@@ -80,12 +103,7 @@ function is_next_missing(body: string): boolean {
 async function stop_of(request: CommentRequest, directory: string): Promise<ParkCheck> {
 	const { body } = request
 
-	if (
-		run_park_write.is_refused(body) ||
-		is_next_missing(body) ||
-		run_park_outcome.is_refused(body) ||
-		(await run_park_post_merge.is_refused(request.issue_number, body))
-	) {
+	if (is_body_refused(body) || (await run_park_post_merge.is_refused(request.issue_number, body))) {
 		return { exit_code: FAILURE_EXIT_CODE }
 	}
 
@@ -97,7 +115,8 @@ async function park(request: CommentRequest, directory: string): Promise<number>
 
 	if (stop !== undefined && 'exit_code' in stop) return stop.exit_code
 
-	const body = stop === undefined ? request.body : `${request.body}\n\n${stop.note}`
+	const noted = stop === undefined ? request.body : `${request.body}\n\n${stop.note}`
+	const body = design_consultation.marked('park', noted)
 	const is_parked = await run_park_write.write({ ...request, body }, directory)
 
 	return is_parked ? await release(request.issue_number, directory) : FAILURE_EXIT_CODE

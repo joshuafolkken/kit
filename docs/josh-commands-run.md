@@ -427,6 +427,8 @@ A filing option the parked Issue then waits on (no close, no fold) adds `- 順�
 
 A body off the schema is refused before any write, naming the missing piece, printing the schema as the usage does.
 
+A body from a Claude session is refused too when the session has not dispatched `design-consultant` on `JOSH_DESIGN_MODEL` (default `fable`), or when it has no `相談: …` line; the posted body ends with a `josh:design-consultation park calls=<N>` marker (`scripts/agent/design-consultation.ts`).
+
 A body on the schema is then judged against the Issue's trusted sources before any write (`scripts/run/park/run-park-answered.ts`); `--clear` is not judged, and the `backlog:drive` yield-cap park is a `run:stalled` stop, not a `run:park`.
 
 - **Unanswered** — parks as below.

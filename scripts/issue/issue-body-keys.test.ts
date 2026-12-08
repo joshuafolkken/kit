@@ -39,6 +39,7 @@ const OTHER_BODY_TEXT: ReadonlySet<string> = new Set([
 	'### 理由',
 	'### 次の一手',
 	'### 影響を受ける既存の利用者',
+	'### 方式の選択',
 ])
 
 function source_files(): ReadonlyArray<string> {

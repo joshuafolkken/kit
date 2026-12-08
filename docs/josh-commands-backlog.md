@@ -389,6 +389,8 @@ pnpm josh issue:plan 4134 --body-file <path> --title "Add issue:plan" --planned 
 
 A plan without `### 影響を受ける既存の利用者` (entries, or `なし（<reason>）`) is refused.
 
+A plan with `### 方式の選択` is refused in a Claude session that has not dispatched `design-consultant` on `JOSH_DESIGN_MODEL` (default `fable`), or without a `相談: …` line; a recorded one ends with a `josh:design-consultation plan calls=<N>` marker (`scripts/agent/design-consultation.ts`).
+
 Before any write, the plan's files are counted against the estimate in force (the plan's `- 規模見積もり:` line, else the issue body's):
 
 - Counted: backticked paths outside `### 影響を受ける既存の利用者`, plus the files of its `— 直す` entries, each once; tests and directories are not (`scripts/issue/plan-named-files.ts`).
