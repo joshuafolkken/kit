@@ -149,12 +149,34 @@ describe('lane_transcript_calls.parse — tolerance', () => {
 		expect(call?.output).toBe('one\n\ntwo')
 		expect(call?.command).toBeUndefined()
 	})
+})
+
+describe('lane_transcript_calls.parse — odd shapes', () => {
+	it('reads a null text part as empty and keeps the parts beside it', () => {
+		const parts: unknown = JSON.parse('[{"text":null},{"text":"two"}]')
+		const raw = [use_line('j', {}), result_line('j', parts)].join('\n')
+		const [call] = lane_transcript_calls.parse(SOURCE, raw)
+
+		expect(call?.output).toBe('\ntwo')
+	})
 
 	it('reads a result whose list holds a non-block item as no output', () => {
 		const raw = [use_line('f', {}), result_line('f', [{ text: 'kept?' }, 7])].join('\n')
 		const [call] = lane_transcript_calls.parse(SOURCE, raw)
 
 		expect(call?.output).toBe('')
+	})
+
+	it('records no call for a block that is not a tool_use, nor for a non-object input', () => {
+		const text = { type: 'text', id: 'h', name: 'Bash', input: { command: 'ls' } }
+		const odd = { type: 'tool_use', id: 'i', name: 'Bash', input: 'ls' }
+		const lines = [text, odd].map((block) =>
+			JSON.stringify({ timestamp: START, message: { content: [block] } }),
+		)
+		const calls = lane_transcript_calls.parse(SOURCE, lines.join('\n'))
+
+		expect(calls).toHaveLength(1)
+		expect(calls[0]?.command).toBeUndefined()
 	})
 
 	it('skips a malformed line, a line without a timestamp and a non-message line', () => {

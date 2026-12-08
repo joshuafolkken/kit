@@ -176,7 +176,7 @@ function output_of(content: unknown): string {
 	return parts.success ? join_parts(parts.data) : ''
 }
 
-// A line that is not JSON, not a message, or carries no readable timestamp reads as nothing.
+// A line's time in ms; `NaN` for a missing or unreadable timestamp, which `record_line` skips.
 function timestamp_of(timestamp: string | null | undefined): number {
 	return Date.parse(timestamp ?? '')
 }
