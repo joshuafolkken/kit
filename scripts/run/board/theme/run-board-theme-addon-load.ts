@@ -43,12 +43,12 @@ function is_record(value: unknown): value is Readonly<Record<string, unknown>> {
 	return typeof value === 'object' && value !== null
 }
 
-// The add-on `found` exports, imported from `root`; none, with a warning, where it cannot be drawn.
-async function imported(root: string, found: FoundAddon): Promise<LoadedAddon | undefined> {
+// The add-on `found` exports, imported from its project; none, with a warning, where it cannot be drawn.
+async function imported(found: FoundAddon): Promise<LoadedAddon | undefined> {
 	const { package_name } = found
 
 	try {
-		const file = file_of(root, package_name)
+		const file = file_of(found.root, package_name)
 		const module: unknown = await import(pathToFileURL(file).href)
 		const result = run_board_theme_addon_check.checked(
 			is_record(module) ? module['ADDON'] : undefined,
@@ -69,11 +69,10 @@ async function imported(root: string, found: FoundAddon): Promise<LoadedAddon | 
 async function installed(
 	found: FoundAddons = run_board_theme_names.FOUND,
 ): Promise<ReadonlyArray<LoadedAddon>> {
-	const { root, kept, skipped } = found
+	const { kept, skipped } = found
 
 	for (const skip of skipped) console.warn(skipped_text(skip))
-	if (root === undefined) return []
-	const loaded = await Promise.all(kept.map(async (addon) => await imported(root, addon)))
+	const loaded = await Promise.all(kept.map(async (addon) => await imported(addon)))
 
 	return loaded.filter((addon) => addon !== undefined)
 }

@@ -134,6 +134,38 @@ describe('run_board_theme_addon_load.load from a project', () => {
 	})
 })
 
+// A theme repository named `name` beside `app`, importable by its own name through `exports`; its
+// built `index.js` holds `body`, or it has no build where `body` is none.
+function repository_beside(app: string, name: string, body: string | undefined): void {
+	const directory = path.join(path.dirname(app), name)
+	const manifest = { name, type: 'module', exports: './dist/index.js' }
+
+	mkdirSync(directory, { recursive: true })
+	writeFileSync(path.join(directory, MANIFEST), JSON.stringify(manifest))
+	if (body === undefined) return
+	mkdirSync(path.join(directory, 'dist'))
+	writeFileSync(path.join(directory, 'dist', 'index.js'), body)
+}
+
+describe('run_board_theme_addon_load.load beside a project', () => {
+	it('imports each repository beside the project from its own directory, warning of one not built', async () => {
+		const app = path.join(create_directory('josh-addon-load-beside-'), 'app')
+		const warn = vi.spyOn(console, 'warn').mockReturnValue()
+
+		mkdirSync(app)
+		writeFileSync(path.join(app, MANIFEST), '{}')
+		repository_beside(app, 'josh-theme-near', `export const ADDON = globalThis.${FIXTURE}('near')`)
+		repository_beside(app, 'josh-theme-bare', undefined)
+		const addons = await load(find_addons(KIT_THEMES, app))
+		const warned = warn.mock.calls.map(([text]) => String(text).replace(LOAD_ERROR, '($1…)'))
+
+		expect(addons.map(({ value }) => value)).toStrictEqual(['near'])
+		expect(warned).toStrictEqual([
+			'run:board: skipped theme add-on josh-theme-bare: it cannot be loaded (Cannot find…)',
+		])
+	})
+})
+
 // joshuafolkken/kit#9522: the usage lists the values the names table finds, from package names alone.
 describe('a board in a project that installs add-ons', () => {
 	it('lists an installed value in the usage and the switcher, and draws it with its row and alias', async () => {

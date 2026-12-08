@@ -8,7 +8,11 @@ Using a `run:board` theme distributed on npm in a project that uses kit. Writing
 2. Web board only: `pnpm josh run:board:build`, then restart `run:board --serve`.
 3. Select it: `pnpm josh run:board --theme <name>`, or `/` for demo mode and the theme's key.
 
-kit finds a theme by its package name: the nearest `package.json` from the working directory's own `name`, then its `dependencies` and `devDependencies`; `JOSH_BOARD_THEME_ROOT=<directory>` names another project. The theme's value is `<name>`. Its aliases (`ADDON.aliases`) work with `--theme` once the board has started, but the usage and help list values only.
+kit finds a theme by its package name: the nearest `package.json` from the working directory's own `name`, then its `dependencies` and `devDependencies`; `JOSH_BOARD_THEME_ROOT=<directory>` names another project. kit then reads each `josh-theme-*` directory beside the project as a project of its own, so a theme repository checked out there is found without installing it. A package reached both ways is found once; an installed theme wins over a checkout of the same value beside the project, which is skipped with a warning. The theme's value is `<name>`. Its aliases (`ADDON.aliases`) work with `--theme` once the board has started, but the usage and help list values only.
+
+## Theme repositories beside your project
+
+Put theme repositories beside your project (for example `~/Development/josh-theme-*` beside `~/Development/kit`) and build them; `run:board` finds them all, with no install and no setting. A theme repository sees the themes beside it the same way. A theme with no build is skipped with `it cannot be loaded (…)`. A git worktree looks beside its main checkout, so it finds the same themes as the main checkout.
 
 ## After installing, removing or updating
 
