@@ -427,6 +427,8 @@ A filing option the parked Issue then waits on (no close, no fold) adds `- 順�
 
 A body off the schema is refused before any write, naming the missing piece, printing the schema as the usage does.
 
+A body recommending a tier A option that needs no permission (`run_park_body.auto_pick`) is refused next, exit `1`, no write: the child decides it, records `Auto-decided: …` with `issue:comment` and continues (`scripts/run/park/run-park-self-decided.ts`). `親` permission, tier C and `推奨なし` still park.
+
 A body from a Claude session is refused too when the session has not dispatched `design-consultant` on `JOSH_DESIGN_MODEL` (default `fable`), or when it has no `相談: …` line; the posted body ends with a `josh:design-consultation park calls=<N>` marker (`scripts/agent/design-consultation.ts`).
 
 A body on the schema is then judged against the Issue's trusted sources before any write (`scripts/run/park/run-park-answered.ts`); `--clear` is not judged, and the `backlog:drive` yield-cap park is a `run:stalled` stop, not a `run:park`.
@@ -515,6 +517,8 @@ pnpm josh run:ending 2118 --output <path> --repo joshuafolkken/app-kit
 <!-- /usage -->
 
 **Output / exit codes:** stdout is one token; the reason and basis go to stderr. For `abandoned` the reason line is followed by a park body in the `josh run:park` schema — pass the stderr to `run:park --body-file` unchanged. `merged`, `cut`, `outage` (the API was unreachable) and `abandoned` exit 0; `unreadable` exits 1. Completion is the CLOSED Issue, never `is_error: false`.
+
+A body recommending re-dispatch is a tier A pick that `run:park` refuses: re-dispatch the lane and record `Auto-decided` instead.
 
 Detail: `docs/maintainers/josh-commands-run-rationale.md` → "`josh run:ending` in detail".
 

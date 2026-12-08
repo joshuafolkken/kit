@@ -17,6 +17,7 @@ import { run_park_escalate } from './run-park-escalate'
 import { run_park_outcome } from './run-park-outcome'
 import { run_park_post_merge } from './run-park-post-merge'
 import { run_park_release } from './run-park-release'
+import { run_park_self_decided } from './run-park-self-decided'
 import { run_park_write } from './run-park-write'
 
 // `josh run:park <N> --body-file <path>` — park a lane child for a person's decision in one call: the
@@ -86,12 +87,14 @@ function is_not_consulted(body: string): boolean {
 	return true
 }
 
-// The body's own refusals, in order: the schema, the next action, the outcome, the consultation.
-function is_body_refused(body: string): boolean {
+// The body's own refusals, in order: the schema, the next action, the outcome, a pick the child decides
+// itself, the consultation — so a self-decided park spends no consultation (joshuafolkken/kit#9588).
+function is_body_refused(issue_number: string, body: string): boolean {
 	return (
 		run_park_write.is_refused(body) ||
 		is_next_missing(body) ||
 		run_park_outcome.is_refused(body) ||
+		run_park_self_decided.is_refused(issue_number, body) ||
 		is_not_consulted(body)
 	)
 }
@@ -103,7 +106,10 @@ function is_body_refused(body: string): boolean {
 async function stop_of(request: CommentRequest, directory: string): Promise<ParkCheck> {
 	const { body } = request
 
-	if (is_body_refused(body) || (await run_park_post_merge.is_refused(request.issue_number, body))) {
+	if (
+		is_body_refused(request.issue_number, body) ||
+		(await run_park_post_merge.is_refused(request.issue_number, body))
+	) {
 		return { exit_code: FAILURE_EXIT_CODE }
 	}
 
