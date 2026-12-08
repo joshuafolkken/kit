@@ -1,0 +1,7 @@
+{
+	"reason": "New import-free theme names table plus a closure test; net +8 code lines",
+	"date": "2026-12-08",
+	"growth": {
+		"scripts.code_lines": 8
+	}
+}
