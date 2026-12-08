@@ -69,8 +69,8 @@ interface Palette {
 		// What of the row's own words the beats are laid out by, as the track's key beside its
 		// letters; left out where they follow the letters alone.
 		words_key?: (text: string) => string
-		// The end sound starts as the letters finish and rings this long past them, in place of ending
-		// with them.
+		// The end sound starts once the letters have finished and the start sound has played out, and
+		// rings this long past that, in place of ending with the letters (`row_end`).
 		ring_ms?: number
 		// Row texts whose beats between them place every sound the beats can (`run-board-sound-prime.ts`);
 		// left out where the beats follow the letters alone.
