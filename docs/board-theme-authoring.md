@@ -15,7 +15,7 @@ An item marked "Not built yet (S…)" does not work yet; the step in brackets bu
 
 ## Export `ADDON`
 
-The package exports one named `ADDON` of type `ThemeAddon`. Worked example: ghost (`scripts/run/board/theme/ghost/run-board-theme-ghost-addon.ts`).
+The package exports one named `ADDON: ThemeAddon<'<value>'>`. The types come from the API entry; `motion_suite` from the testing entry (see "What you may import from kit"). Worked example: ghost (`scripts/run/board/theme/ghost/run-board-theme-ghost-addon.ts`).
 
 ```ts
 const ADDON: ThemeAddon<'ghost'> = {
@@ -43,8 +43,16 @@ const ADDON: ThemeAddon<'ghost'> = {
 | `def.sound.end`     | The `Sound` a line ends with. kit writes it as the typed-end WAV.                                                                                                                                                                        |
 | `factory`           | `ThemeFactory`: `(api: ThemeApi) => ThemeModule`. Takes the host's layout and helpers (`api`) and returns the theme to draw (`colors`, `draw`, optionally `opening`, `ending`, `moving`, `next_change` and more).                        |
 
-- Loading the module has no side effects.
 - Sound is data only; kit writes the WAVs (`scripts/run/board/theme/run-board-theme-addons.ts` → `definition_of`). Build sounds with the API entry's `beep` `hiss` `rest` `one` (`run-board-theme-ghost-sound.ts`).
+
+## When kit loads it
+
+- kit loads every add-on once, before the board's first frame (one top-level await in kit).
+- Importing the add-on has no side effects. The add-on needs no top-level await of its own.
+- A theme value kit lists whose add-on did not load stops `run:board` at start with `theme add-on not loaded: <value>`, never mid-frame.
+- Usage and help list the theme values without importing any theme module (#9522).
+- Values come from the package name (`josh-theme-<name>` → `<name>`) — Not built yet (S4c). Where the aliases come from without an import (for example `package.json`) is still open — Not built yet (S4c).
+- The served board (`run:board --serve`) shows only add-ons bundled when it was built; it does not find installed add-ons at runtime. The build step that picks them up — Not built yet (S5').
 
 ## What you may import from kit
 

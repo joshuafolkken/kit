@@ -14,7 +14,7 @@ An item marked "Not built yet (S…)" does not work yet; the step in brackets bu
 kit does not detect a theme installed later. Each time:
 
 - Terminal board: restart `run:board`.
-- Web board (`run:board --serve`):
+- Web board (`run:board --serve`): it shows only add-ons bundled when it was built and does not find installed ones at runtime.
   1. Run `<web build command (S5')>` — Not built yet (S5').
   2. Restart the server.
 
@@ -25,7 +25,9 @@ kit does not detect a theme installed later. Each time:
 
 ## Troubleshooting
 
-The warnings and what follows them are Not built yet (S4c).
+`run:board` stops at start with `theme add-on not loaded: <value>`: the theme `<value>` is listed but its add-on did not load. Reinstall or update the theme, or pick another with `--theme`. Still failing: report it to the theme's author.
+
+The warnings below and what follows them are Not built yet (S4c).
 
 | Symptom                                      | Cause                                                 | Action                                                                                   |
 | -------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------- |
