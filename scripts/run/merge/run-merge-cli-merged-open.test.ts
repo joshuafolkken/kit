@@ -50,7 +50,7 @@ vi.mock('./run-merge-steps', () => ({
 		resume_cut: resume_cut_mock,
 	},
 }))
-vi.mock('#scripts/run/run-label', () => ({ run_label: { unmark: vi.fn() } }))
+vi.mock('#scripts/run/label/run-label', () => ({ run_label: { unmark: vi.fn() } }))
 
 const { run_merge_cli } = await import('./run-merge-cli')
 

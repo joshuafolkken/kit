@@ -29,17 +29,26 @@ function top_level_offenders(
 	return entries.filter((name) => is_guarded_file(name) && !allowlist.has(name))
 }
 
-// The real names sitting directly under `scripts/`, files only — subdirectories are the whole point
-// of the layout, so they are never offenders.
-function read_top_level_entries(): Array<string> {
-	return readdirSync(SCRIPTS_ROOT, { withFileTypes: true })
+// The real names sitting directly under `scripts/<directory>`, files only — subdirectories are the
+// whole point of the layout, so they are never offenders.
+function read_top_level_entries(directory = ''): Array<string> {
+	return readdirSync(path.join(SCRIPTS_ROOT, directory), { withFileTypes: true })
 		.filter((entry) => entry.isFile())
 		.map((entry) => entry.name)
+}
+
+// `scripts/run` groups its `run-*` command modules into one subdirectory per command; a `run-*` file
+// directly under it is the flat listing joshuafolkken/kit#9556 took apart.
+const RUN_COMMAND_PREFIX = 'run-'
+
+function run_root_offenders(entries: ReadonlyArray<string>): Array<string> {
+	return entries.filter((name) => name.startsWith(RUN_COMMAND_PREFIX))
 }
 
 const top_level_scripts_guard = {
 	top_level_offenders,
 	read_top_level_entries,
+	run_root_offenders,
 }
 
 export { top_level_scripts_guard }

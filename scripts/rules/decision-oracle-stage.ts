@@ -1,4 +1,4 @@
-import { run_stage } from '#scripts/run/run-stage'
+import { run_stage } from '#scripts/run/stage/run-stage'
 import type { DecisionOracle } from './decision-oracle'
 
 // The stage-ladder oracle, kept beside the enumeration rather than inside it

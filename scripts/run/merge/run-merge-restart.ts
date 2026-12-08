@@ -1,7 +1,7 @@
 import { uptime } from 'node:os'
 import { agent_exit_record } from '#scripts/agent/agent-exit-record'
 import { lane_registry } from '#scripts/lane/lane-registry'
-import { run_ending } from '#scripts/run/run-ending'
+import { run_ending } from '#scripts/run/ending/run-ending'
 
 // Whether a returned child was killed by the host restarting rather than ending on its own
 // (joshuafolkken/kit#4540). A restart clears the temporary directory the child's transcript and the run's

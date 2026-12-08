@@ -6,9 +6,9 @@ import { document_section } from '#scripts/document/document-section'
 import { document_section_cli } from '#scripts/document/document-section-cli'
 import { PLATFORM_TEMP_ROOT } from '#scripts/josh/platform-temporary'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
-import { run_prep, type PrepParts } from '#scripts/run/run-prep'
-import { run_step_section_once } from '#scripts/run/run-step-section-once'
-import { run_step_section_table } from '#scripts/run/run-step-section-table'
+import { run_prep, type PrepParts } from '#scripts/run/prep/run-prep'
+import { run_step_section_once } from '#scripts/run/step/run-step-section-once'
+import { run_step_section_table } from '#scripts/run/step/run-step-section-table'
 
 // The `run:prep` bundle `run:entry` prints, kept under the Bash result cap (joshuafolkken/kit#5213).
 // Past the cap the harness hands back a preview, and a lane child re-ran `run:entry` into a file to see

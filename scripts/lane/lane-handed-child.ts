@@ -3,7 +3,7 @@ import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import { run_handoff_opening } from '#scripts/run/handoff/run-handoff-opening'
-import { PROCESS_ALIVE, PROCESS_NONE, type ProcessTrace } from '#scripts/run/run-liveness'
+import { PROCESS_ALIVE, PROCESS_NONE, type ProcessTrace } from '#scripts/run/liveness/run-liveness'
 import { lane_process_table, type ProcessTable } from './lane-process-table'
 import { lane_process_trace } from './lane-process-trace'
 

@@ -4,7 +4,7 @@ import type { LaneInfo } from '#scripts/lane/lane-registry'
 import { lane_snapshot_trace } from '#scripts/lane/lane-snapshot-trace'
 import { lane_spent } from '#scripts/lane/lane-spent'
 import { lane_state } from '#scripts/lane/lane-state'
-import { PROCESS_NONE } from '#scripts/run/run-liveness'
+import { PROCESS_NONE } from '#scripts/run/liveness/run-liveness'
 import { afterEach, expect, it, vi } from 'vitest'
 import { backlog_ready } from './backlog-ready'
 

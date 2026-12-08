@@ -1,7 +1,7 @@
 import { josh_command } from '#scripts/josh/josh-run'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
-import { run_stage, type StageCommand } from '#scripts/run/run-stage'
 import { run_ship_lap } from '#scripts/run/ship/run-ship-lap'
+import { run_stage, type StageCommand } from '#scripts/run/stage/run-stage'
 import { run_entry } from './run-entry'
 
 // The josh children `run:entry` spawns, and the laps its steps are timed under (joshuafolkken/kit#5831):

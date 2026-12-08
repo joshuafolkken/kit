@@ -16,7 +16,7 @@ const restart_mock = vi.hoisted(() => vi.fn())
 const merge_state_mock = vi.hoisted(() => vi.fn())
 const transcript_mock = vi.hoisted(() => vi.fn())
 
-vi.mock('#scripts/run/run-ending', () => ({
+vi.mock('#scripts/run/ending/run-ending', () => ({
 	run_ending: {
 		read_transcript: transcript_mock,
 		read_exit: vi.fn(),

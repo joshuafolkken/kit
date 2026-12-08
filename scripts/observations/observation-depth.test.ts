@@ -31,7 +31,7 @@ describe('observation_depth.of — depth 1, the run orchestration', () => {
 		'scripts/issue/issue-file-main.ts',
 		'scripts/lane/lane-plan.ts',
 		'scripts/observations/observation-record.ts',
-		'scripts/run/run-report-cli.ts',
+		'scripts/run/report/run-report-cli.ts',
 		'scripts/split/split-assess.ts',
 	])('answers d1 for %s', (subject_path) => {
 		expect(observation_depth.of(subject_path)).toMatchObject({
@@ -68,12 +68,12 @@ describe('observation_depth.of — the path form', () => {
 
 describe('observation_depth.repository_path — a typed path read from the caller', () => {
 	const root = path.resolve('/repo')
-	const run_step = 'scripts/run/run-step.ts'
+	const run_step = 'scripts/run/step/run-step.ts'
 
 	it.each([
 		[`./${run_step}`, root],
 		[path.join(root, run_step), path.resolve('/elsewhere')],
-		['run/run-step.ts', path.join(root, 'scripts')],
+		['run/step/run-step.ts', path.join(root, 'scripts')],
 	])('reads %s from %s as the repository path', (typed, cwd) => {
 		expect(observation_depth.repository_path(root, cwd, typed)).toBe(run_step)
 	})

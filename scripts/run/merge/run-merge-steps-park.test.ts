@@ -7,8 +7,8 @@ import { lane_registry } from '#scripts/lane/lane-registry'
 import { lane_seat_fixture } from '#scripts/lane/lane-seat-fixture'
 import { run_carry } from '#scripts/run/carry/run-carry'
 import { run_hold } from '#scripts/run/hold/run-hold'
+import { run_maintenance } from '#scripts/run/hold/run-maintenance'
 import { run_stalled } from '#scripts/run/park/run-stalled'
-import { run_maintenance } from '#scripts/run/run-maintenance'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // joshuafolkken/kit#2769: the driver's park is explained on the issue, and a child GitHub merged but

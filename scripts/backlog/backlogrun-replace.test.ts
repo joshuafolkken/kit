@@ -1,6 +1,6 @@
 import type { CarryRead, RunCarry } from '#scripts/run/carry/run-carry'
 import type { RunEvent } from '#scripts/run/event/run-event-stream'
-import type { SupervisorLiveness } from '#scripts/run/run-stranded'
+import type { SupervisorLiveness } from '#scripts/run/stranded/run-stranded'
 import { describe, expect, it } from 'vitest'
 import { backlogrun_replace, type ReplacePorts, type ReplaceVerdict } from './backlogrun-replace'
 

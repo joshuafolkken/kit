@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { run_prep_cli } from '#scripts/run/run-prep-cli'
+import { run_prep_cli } from '#scripts/run/prep/run-prep-cli'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { plan_scaffold } from './plan-scaffold'

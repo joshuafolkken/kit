@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest'
 // Reducing vitest workers does not help, because the contended resource is a directory rather than
 // the CPU — that multiplier is joshuafolkken/kit#1515, and the two are separate defects.
 //
-// The fix is `mkdtempSync`, already the practice in `run/run-liveness.test.ts` and
+// The fix is `mkdtempSync`, already the practice in `run/liveness/run-liveness.test.ts` and
 // `init/init-logic.prepare.test.ts`. This guard is what keeps the fixed-name shape from returning.
 //
 // It is a textual scan and has one edge it does not cover: `const TEMP_ROOT = tmpdir()` followed by

@@ -10,7 +10,7 @@ const { pause, print_once } = vi.hoisted(() => ({
 }))
 
 vi.mock('./run-pause', () => ({ run_pause: { pause } }))
-vi.mock('#scripts/run/run-step-section', () => ({
+vi.mock('#scripts/run/step/run-step-section', () => ({
 	run_step_section: { PAUSE: 'run:pause', print_once },
 }))
 

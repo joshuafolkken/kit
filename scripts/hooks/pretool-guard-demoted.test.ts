@@ -14,11 +14,11 @@ vi.mock('#scripts/hooks/lane-plan-guard', () => ({
 	lane_plan_guard: { reason: vi.fn().mockReturnValue(undefined) },
 }))
 
-vi.mock('#scripts/run/run-watcher-hook', () => ({
+vi.mock('#scripts/run/watcher/run-watcher-hook', () => ({
 	run_watcher_hook: { watcher_hook_reason: vi.fn().mockResolvedValue(undefined) },
 }))
 
-vi.mock('#scripts/run/run-parent-cut-hook', () => ({
+vi.mock('#scripts/run/cut/run-parent-cut-hook', () => ({
 	run_parent_cut_hook: {
 		current_state: vi.fn(),
 		parent_cut_reason: vi.fn().mockResolvedValue(undefined),
@@ -30,7 +30,7 @@ vi.mock('#scripts/issue/issue-watch-hook', () => ({
 }))
 
 const { pretool_guard } = await import('./pretool-guard')
-const { run_parent_cut_hook } = await import('#scripts/run/run-parent-cut-hook')
+const { run_parent_cut_hook } = await import('#scripts/run/cut/run-parent-cut-hook')
 
 const TRANSCRIPT = path.join(
 	temporary_directory('suite')('pretool-guard-demoted-'),

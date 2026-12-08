@@ -1,7 +1,7 @@
 import { run_board_ending_reason } from '#scripts/run/board/run-board-ending-reason'
+import { run_ending } from '#scripts/run/ending/run-ending'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_stalled } from '#scripts/run/park/run-stalled'
-import { run_ending } from '#scripts/run/run-ending'
 import { describe, expect, it, vi } from 'vitest'
 import { run_merge_decision } from './run-merge-decision'
 import { run_merge_decision_fixture } from './run-merge-decision-fixture'

@@ -7,7 +7,7 @@ import { shell_quote } from '#scripts/lib/shell-quote'
 import { stdout_on_stderr } from '#scripts/lib/stdout-on-stderr'
 import { telegram_test } from '#scripts/notify/telegram-test'
 import type { CliValues } from '#scripts/notify/telegram-test-logic'
-import { run_stage } from '#scripts/run/run-stage'
+import { run_stage } from '#scripts/run/stage/run-stage'
 import { run_hold_session } from './run-hold-session'
 
 // The `confirmation` a `halfrun`, `needs-human-review` or `prrun` stop sends from `josh run:hold

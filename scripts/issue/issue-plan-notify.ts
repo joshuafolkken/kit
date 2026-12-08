@@ -3,7 +3,7 @@ import { issue_cite } from '#scripts/issue/issue-cite'
 import { markdown_section } from '#scripts/issue/markdown-section'
 import { telegram_test } from '#scripts/notify/telegram-test'
 import type { CliValues } from '#scripts/notify/telegram-test-logic'
-import { run_stage } from '#scripts/run/run-stage'
+import { run_stage } from '#scripts/run/stage/run-stage'
 
 // The `planning` Telegram `issue:plan --planned` sends once the plan is recorded: the first items of
 // the plan's change section and the `Next:` line `kickoff` stops on. **The command sends it** rather

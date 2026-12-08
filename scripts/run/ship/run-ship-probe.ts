@@ -4,7 +4,7 @@ import { git_worktree } from '#scripts/git/git-worktree'
 import { error_text } from '#scripts/lib/error-message'
 import { review_round_reuse } from '#scripts/review/review-round-reuse'
 import { run_hold } from '#scripts/run/hold/run-hold'
-import { run_preflight } from '#scripts/run/run-preflight'
+import { run_preflight } from '#scripts/run/preflight/run-preflight'
 import { run_ship_stage, type ShipState } from './run-ship-stage'
 
 // The read side of a resumed `josh ship`: the repository's actual state, asked before any stage runs,

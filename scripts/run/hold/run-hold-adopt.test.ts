@@ -1,7 +1,7 @@
 import { rmSync } from 'node:fs'
 import path from 'node:path'
 import { git_command } from '#scripts/git/git-command'
-import { run_label } from '#scripts/run/run-label'
+import { run_label } from '#scripts/run/label/run-label'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_hold, type RunHold } from './run-hold'
@@ -15,7 +15,7 @@ vi.mock('#scripts/git/git-command', () => ({
 }))
 
 // The label calls reach GitHub; `run-label.ts` owns them, so here only which one each command makes.
-vi.mock('#scripts/run/run-label', () => ({ run_label: { mark: vi.fn(), unmark: vi.fn() } }))
+vi.mock('#scripts/run/label/run-label', () => ({ run_label: { mark: vi.fn(), unmark: vi.fn() } }))
 
 const scratch = make_directory('run-hold-adopt-test-')
 const WORKTREE = path.join(scratch, '.git')

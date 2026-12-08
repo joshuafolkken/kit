@@ -86,7 +86,7 @@ describe('lane_implement_signals.counts_of untouched planned files', () => {
 	it('counts a planned directory, glob or bare file name as touched by an edit it meets', () => {
 		const calls = [
 			call({ tool: 'Edit', file_path: `${ROOT}/scripts/lane/lane-plan-probe.ts` }),
-			call({ tool: 'Edit', file_path: `${ROOT}/scripts/run/run-step.ts` }),
+			call({ tool: 'Edit', file_path: `${ROOT}/scripts/run/tree-status.ts` }),
 		]
 		const planned = ['scripts/lane/', 'scripts/run/*.ts', 'lane-plan-probe.ts', 'scripts/epic/']
 

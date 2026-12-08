@@ -223,7 +223,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 		},
 	},
 	'run:pickup': {
-		script: 'scripts/run/run-pickup-cli.ts',
+		script: 'scripts/run/pickup/run-pickup-cli.ts',
 		description:
 			'Pick the lanes up after a manual cut: launch what the epics offer, then each liveness and the watcher line',
 		category: 'AI tools',
@@ -379,7 +379,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 		},
 	},
 	wait: {
-		script: 'scripts/run/run-wait-main.ts',
+		script: 'scripts/run/wait/run-wait-main.ts',
 		description:
 			'Wait until a pid or process ends or a file exists, or one ship:wait chunk (done | pending)',
 		category: 'AI tools',

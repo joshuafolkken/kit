@@ -1,7 +1,7 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
 import { NEEDS_DECISION_LABEL, NEEDS_HUMAN_MERGE_LABEL } from '#scripts/issue/issue-labels'
 import { issue_state_cli } from '#scripts/issue/issue-state-cli'
-import { run_step_evidence } from '#scripts/run/run-step-evidence'
+import { run_step_evidence } from '#scripts/run/step/run-step-evidence'
 import type { WorkflowHandoff } from './run-handoff-args'
 import { run_handoff_tree } from './run-handoff-tree'
 

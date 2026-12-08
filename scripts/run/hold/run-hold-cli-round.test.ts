@@ -2,7 +2,7 @@ import { rmSync } from 'node:fs'
 import path from 'node:path'
 import { git_command } from '#scripts/git/git-command'
 import { lane_state } from '#scripts/lane/lane-state'
-import { run_preflight } from '#scripts/run/run-preflight'
+import { run_preflight } from '#scripts/run/preflight/run-preflight'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_hold } from './run-hold'
@@ -24,7 +24,7 @@ vi.mock('#scripts/lane/lane-transition-guards', () => ({
 	lane_transition_guards: { rejection: vi.fn().mockResolvedValue(undefined) },
 }))
 // joshuafolkken/kit#8932: a refused claim's advice is the subject here, not the check that composes it.
-vi.mock('#scripts/run/run-preflight', () => ({
+vi.mock('#scripts/run/preflight/run-preflight', () => ({
 	run_preflight: { CLEAN_VERDICT: 'clean', RECLAIM_VERDICT: 'reclaim', check: vi.fn() },
 }))
 

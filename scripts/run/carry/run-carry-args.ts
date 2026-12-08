@@ -1,8 +1,8 @@
 import { agent_provider } from '#scripts/agent/agent-provider'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { cli_flags } from '#scripts/lib/cli-flags'
-import { run_headless } from '#scripts/run/run-headless'
-import { run_invocation } from '#scripts/run/run-invocation'
+import { run_invocation } from '#scripts/run/carry/run-invocation'
+import { run_headless } from '#scripts/run/headless/run-headless'
 import { run_carry, type CarryChange, type CarryClaimRequest, type CarryOwner } from './run-carry'
 
 // The argument half of `josh run:carry`: everything here turns `argv` into one `Request` and reads no

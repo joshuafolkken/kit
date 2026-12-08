@@ -228,7 +228,7 @@ const RUN_COMMANDS: Record<string, CommandEntry> = {
 		},
 	},
 	'run:liveness': {
-		script: 'scripts/run/run-liveness-cli.ts',
+		script: 'scripts/run/liveness/run-liveness-cli.ts',
 		description: 'Say whether a delegated unit is still working, or stopped without reporting',
 		category: 'AI tools',
 		reference: ['<issue> --output <path> [options]', 'automation', ['processes']],
@@ -258,7 +258,7 @@ const RUN_COMMANDS: Record<string, CommandEntry> = {
 		},
 	},
 	'run:ending': {
-		script: 'scripts/run/run-ending-cli.ts',
+		script: 'scripts/run/ending/run-ending-cli.ts',
 		description: 'Classify how a dispatched lane child ended (merged, cut, abandoned, unreadable)',
 		category: 'AI tools',
 		reference: ['<issue> --output <path> [--repo <owner/repo>]', 'automation', ['network']],
@@ -279,7 +279,7 @@ const RUN_COMMANDS: Record<string, CommandEntry> = {
 	},
 	...PROGRESS_COMMANDS,
 	'run:prep': {
-		script: 'scripts/run/run-prep-main.ts',
+		script: 'scripts/run/prep/run-prep-main.ts',
 		description: 'Bundle a run’s pre-edit reads: body, comments, state, dependency scope',
 		category: 'AI tools',
 		reference: ['<issue> [--summary]', 'automation', ['network']],
@@ -305,7 +305,7 @@ const RUN_COMMANDS: Record<string, CommandEntry> = {
 		},
 	},
 	'run:status': {
-		script: 'scripts/run/run-status-cli.ts',
+		script: 'scripts/run/status/run-status-cli.ts',
 		description: 'Bundle a run’s read-only status: issue state, cost verdict, carry counters',
 		category: 'AI tools',
 		reference: ['<issue> [--repo <owner/repo>]', 'automation', ['network']],
@@ -314,14 +314,14 @@ const RUN_COMMANDS: Record<string, CommandEntry> = {
 		},
 	},
 	'run:next': {
-		script: 'scripts/run/run-next-cli.ts',
+		script: 'scripts/run/next/run-next-cli.ts',
 		description: 'Print the next step a fullrun takes, computed from the run’s state',
 		category: 'AI tools',
 		reference: ['<issue>', 'automation', ['network']],
 		usage: { examples: [ISSUE] },
 	},
 	'run:step': {
-		script: 'scripts/run/run-step-cli.ts',
+		script: 'scripts/run/step/run-step-cli.ts',
 		description:
 			'Print the run’s next single action, computed from the event stream, carry record and issue state',
 		category: 'AI tools',

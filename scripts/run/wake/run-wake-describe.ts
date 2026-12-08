@@ -5,7 +5,7 @@ import { issue_citation } from '#scripts/rules/issue-citation'
 import { run_carry, type CarryRead, type RunCarry } from '#scripts/run/carry/run-carry'
 import { run_carry_ended } from '#scripts/run/carry/run-carry-ended'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
-import { run_liveness } from '#scripts/run/run-liveness'
+import { run_liveness } from '#scripts/run/liveness/run-liveness'
 import { run_wake, type RunWake, type WakeDecision, type WakeDecisionInput } from './run-wake'
 import { run_wake_session } from './run-wake-session'
 

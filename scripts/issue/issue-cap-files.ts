@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { line_budget, type FileBudget, type LineBudget } from '#scripts/lines/line-budget'
-import { run_prep_locate } from '#scripts/run/run-prep-locate'
+import { run_prep_locate } from '#scripts/run/prep/run-prep-locate'
 import { issue_body_keys } from './issue-body-keys'
 import { size_estimate } from './size-estimate'
 

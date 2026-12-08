@@ -20,7 +20,7 @@ describe('run:progress cannot reach Telegram', () => {
 		'scripts/epic/epic-busy.ts',
 		'scripts/lane/lane-registry.ts',
 		'scripts/lane/lane-report.ts',
-		'scripts/run/run-preflight.ts',
+		'scripts/run/preflight/run-preflight.ts',
 	])('%s imports no notification module', (source_path) => {
 		expect(readFileSync(path.join(REPO_ROOT, source_path), 'utf8')).not.toMatch(
 			/^import[^\n]*telegram/mu,

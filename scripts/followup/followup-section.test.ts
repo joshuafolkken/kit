@@ -1,4 +1,4 @@
-import { run_step_section } from '#scripts/run/run-step-section'
+import { run_step_section } from '#scripts/run/step/run-step-section'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { followup_section } from './followup-section'
 

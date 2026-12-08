@@ -8,7 +8,7 @@ import { disposition } from '#scripts/review/disposition-logic'
 import { decision_oracle } from '#scripts/rules/decision-oracle'
 import { oracle_list_cli } from '#scripts/rules/oracle-list-cli'
 import { run_hold_cli } from '#scripts/run/hold/run-hold-cli'
-import { run_step } from '#scripts/run/run-step'
+import { run_step } from '#scripts/run/step/run-step'
 import { latest_scope_cli } from '#scripts/version/latest-scope-cli'
 import { describe, expect, it } from 'vitest'
 

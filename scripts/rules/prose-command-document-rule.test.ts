@@ -11,7 +11,7 @@ const RUN_DOCS = 'docs/josh-commands-run.md'
 const SESSION_DOCS = 'docs/josh-commands-session.md'
 
 const NEXT_COMMAND = 'run:next'
-const NEXT_SCRIPT = 'scripts/run/run-next-cli.ts'
+const NEXT_SCRIPT = 'scripts/run/next/run-next-cli.ts'
 const READ_COMMAND = 'doc:read'
 const READ_SCRIPT = 'scripts/document/document-read-cli.ts'
 

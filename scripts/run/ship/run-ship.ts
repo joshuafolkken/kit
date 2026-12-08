@@ -10,8 +10,8 @@
 // composite ends at the failure, and the report names the step that failed so the run reads only it.
 
 import type { UnpinnedStop } from '#scripts/lane/lane-ledger-schema-ship'
-import { run_section, type Section } from '#scripts/run/run-section'
-import { run_tail } from '#scripts/run/run-tail'
+import { run_section, type Section } from '#scripts/run/ship/run-section'
+import { run_tail } from '#scripts/run/tail/run-tail'
 import type { PreDetachResult } from './run-ship-pre-detach'
 import type { Cause } from './run-ship-stop-cause'
 import type { StepResult } from './run-ship-sync'
