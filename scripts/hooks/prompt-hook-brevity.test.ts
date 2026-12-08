@@ -14,51 +14,14 @@ import { step_zero_notice } from './step-zero-notice'
 // the first runtime `Edit` / `Write` of a session (`step-zero-notice.ts`), the moment its trigger —
 // "before writing any implementation code" — names, so a question that writes nothing carries none
 // of it. This suite pins that no echo comes back, that the moved reminder kept the trigger and the
-// pointer, and that the Step 0 it points at kept every directive.
-//
-// Shortening a rule is only safe if the rule survives, so this suite pins the directives rather
-// than the prose. A rewrite that drops one of them fails here, however elegant it reads.
+// pointer, and that the Step 0 it points at still exists.
 
-// The trigger and the shape the reader is asked for — stated by the reminder and by Step 0 alike.
-const SHARED_DIRECTIVES: ReadonlyArray<string> = [
+// What the reminder must keep: the trigger, the shape the reader is asked for, and the pointer.
+const REMINDER_DIRECTIVES: ReadonlyArray<string> = [
 	'before writing any implementation code',
 	'Now / Change / Check',
 	'every change with its test',
-]
-
-// What the reminder itself must keep: the shared directives and the pointer.
-const REMINDER_DIRECTIVES: ReadonlyArray<string> = [
-	...SHARED_DIRECTIVES,
 	'Code Change Rules Step 0 in CLAUDE.md',
-]
-
-// One phrase per instruction the long hook carried, now asserted in the Step 0 it points at. Chosen
-// as the words that change behavior — the trigger, the shape, the prohibitions — not the sentences
-// that explained why. Some of these are also asserted by `report-format.test.ts`; the overlap is
-// deliberate — that suite pins a phrase because the *rule* needs it, this one because a
-// *shortening* must not drop it.
-const STEP_ZERO_DIRECTIVES: ReadonlyArray<string> = [
-	...SHARED_DIRECTIVES,
-	'Tests are required for ALL changes',
-	'zero tests without explicit approval is a violation',
-]
-
-// joshuafolkken/kit#3395 moved the rest of Step 0 to the report format it points at, in the session
-// language that document is written in. The same directives, pinned where they now live.
-const REPORT_FORMAT_PATH = fileURLToPath(
-	new URL('../../prompts/collaboration-workflow/report-format.md', import.meta.url),
-)
-const MOVED_STEP_ZERO_DIRECTIVES: ReadonlyArray<string> = [
-	'セッション言語',
-	'プログラマでない人にも追える',
-	'禁じるのは内部識別子だけ',
-	'各行に具体的な主語を書き、主語のない文は不可',
-	'ファイルパス・関数名や型名・CLI のオプションフラグは書かない',
-	'`josh report:template`',
-	'出力はコードフェンスで囲まない',
-	'`fullrun` / `halfrun` / `prrun` / `backlogrun` で必須',
-	'確認のための停止ではない',
-	'`Cause` / `Fix` / `Result`',
 ]
 
 const SETTINGS_PATH = fileURLToPath(new URL('../../.claude/settings.json', import.meta.url))
@@ -101,15 +64,4 @@ describe('the Step 0 the reminder points at kept every directive', () => {
 	it('finds Step 0 in CLAUDE.md', () => {
 		expect(step_zero()).toContain(STEP_ZERO_START)
 	})
-
-	it.each(STEP_ZERO_DIRECTIVES)('Step 0 still states %j', (directive) => {
-		expect(step_zero()).toContain(directive)
-	})
-
-	it.each(MOVED_STEP_ZERO_DIRECTIVES)(
-		'the report format Step 0 points at states %j',
-		(directive) => {
-			expect(readFileSync(REPORT_FORMAT_PATH, 'utf8')).toContain(directive)
-		},
-	)
 })

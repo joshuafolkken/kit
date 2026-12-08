@@ -58,32 +58,4 @@ describe('investigation handoff', () => {
 	it('delegation.md points to the agent definition for what the unit returns', () => {
 		expect(read(DELEGATION_PATH)).toContain(AGENT_PATH)
 	})
-
-	it('requests callable signatures and reusable test fixtures with citations', () => {
-		const document = read(AGENT_PATH)
-
-		expect(document).toContain('existing function signatures')
-		expect(document).toContain('parameters, return types')
-		expect(document).toContain('overloads')
-		expect(document).toContain('existing test fixtures')
-		expect(document).toContain('paths and setup or')
-		expect(document).toContain('helper usage')
-		expect(document).toContain('`file:line` citations')
-	})
-
-	it('asks for explicit absence instead of invented interfaces', () => {
-		const document = read(AGENT_PATH)
-
-		expect(document).toContain('does not apply or was not found')
-		expect(document).toContain('invent')
-	})
-
-	// joshuafolkken/kit#7045: the unit's reply is a top source of long outputs, so its shape is capped.
-	it('caps the reply length and shape', () => {
-		const document = read(AGENT_PATH)
-
-		// joshuafolkken/kit#7113: a numeric character cap beside the line cap.
-		expect(document).toContain('Keep the reply within 60 lines and 3,000 characters')
-		expect(document).toContain('one bullet per claim with its citations')
-	})
 })

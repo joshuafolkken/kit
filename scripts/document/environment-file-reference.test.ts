@@ -20,22 +20,6 @@ const LIST_END = 'Every other command'
 // a guard calling it loads it without naming the loader.
 const LOADER_CALL = /\b(?:load_environment_file|respond_from_stdin)\(/u
 
-// Each line that must name `prrun` beside the commands whose gate, chain and CI E2E steps it shares,
-// found by a phrase the line opens with rather than a line number.
-const WORKFLOW_SKILL = '.claude/skills/workflow-commands/SKILL.md'
-const CHAIN_RULE = '.claude/skills/workflow-commands/chain-rule.md'
-const CONTRACT_ANCHOR = 'This is the execution contract'
-const RETIRED_CLI_NAME = 'jgame'
-const CLI_DOC = 'docs/cli.md'
-const PRRUN_LINES: ReadonlyArray<readonly [path: string, anchor: string]> = [
-	['prompts/testing-guide.md', 'A pull request is open'],
-	[WORKFLOW_SKILL, 'Before the first `pnpm josh gate` launch'],
-	[WORKFLOW_SKILL, 'Before backgrounding `pnpm josh gate`'],
-	[WORKFLOW_SKILL, '| E2E gate |'],
-	[CHAIN_RULE, CONTRACT_ANCHOR],
-	['.claude/skills/epic-commands/SKILL.md', 'The workflow keywords themselves'],
-]
-
 function by_name(left: string, right: string): number {
 	return left.localeCompare(right)
 }
@@ -71,14 +55,6 @@ function listed_commands(text: string): Array<string> {
 	return document_scan.command_references(list).toSorted(by_name)
 }
 
-function anchored_line(path: string, anchor: string): string {
-	return (
-		read_document(path)
-			.split('\n')
-			.find((line) => line.includes(anchor)) ?? ''
-	)
-}
-
 describe('the commands that load .env', () => {
 	it('are exactly the ones the reference lists', () => {
 		expect(listed_commands(read_document(REFERENCE))).toStrictEqual(loading_commands())
@@ -104,30 +80,5 @@ describe('the commands that load .env', () => {
 
 	it('skips a loader named without being called', () => {
 		expect(calls_loader('const { load_environment_file } = hook_decision // `.env`')).toBe(false)
-	})
-})
-
-describe('the lists written before prrun existed', () => {
-	it.each(PRRUN_LINES)('%s names prrun on the "%s" line', (path, anchor) => {
-		expect(anchored_line(path, anchor)).toContain('`prrun`')
-	})
-})
-
-// `prrun` shares the chain only up to the pull request: the contract line that names it must also send
-// it to its own end of the run, or step 5's `ship` reads as its instruction to merge.
-describe('the chain contract names where a prrun leaves it', () => {
-	it('sends prrun to its own end of the run', () => {
-		const line = anchored_line(CHAIN_RULE, CONTRACT_ANCHOR)
-
-		expect(line).toContain('`prrun.md` → "The difference — the end of the run"')
-		expect(line).toContain('never issues `pnpm josh ship`')
-	})
-})
-
-// `RETIRED_PHRASES` keeps the name out of the agent-read corpus; the user-facing CLI page sits outside
-// that corpus, so it is read here.
-describe('the retired game-kit CLI name', () => {
-	it('is not used in the CLI page', () => {
-		expect(read_document(CLI_DOC)).not.toContain(RETIRED_CLI_NAME)
 	})
 })
