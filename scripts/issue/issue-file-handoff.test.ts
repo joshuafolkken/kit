@@ -1,4 +1,4 @@
-import { run_headless_keys } from '#scripts/run/run-headless-keys'
+import { run_headless_keys } from '#scripts/run/headless/run-headless-keys'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { issue_file } from './issue-file'
 import { HANDOFF_IMPLEMENTING_LABEL } from './issue-labels'

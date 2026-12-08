@@ -1,7 +1,7 @@
 import { followup_section } from '#scripts/followup/followup-section'
 import { core_priority } from '#scripts/gate/core-priority'
 import { josh_command, type JoshResult } from '#scripts/josh/josh-run'
-import { run_investigation_record } from '#scripts/run/run-investigation-record'
+import { run_investigation_record } from '#scripts/run/ship/run-investigation-record'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_ship } from './run-ship'
 import { run_ship_body_draft } from './run-ship-body-draft'

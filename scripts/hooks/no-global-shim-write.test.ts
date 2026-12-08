@@ -38,7 +38,7 @@ const FORBIDDEN_SOURCE_MARKERS: ReadonlyArray<string> = [...SHARED_PATH_MARKERS,
 // the path and never writes there.
 const HOME_DIRECTORY_READERS: ReadonlyArray<string> = [
 	path.join('cost-runtime', 'cost-transcript.ts'),
-	path.join('run', 'run-liveness.ts'),
+	path.join('run', 'liveness', 'run-liveness.ts'),
 	path.join('agent', 'codex-home-source.ts'),
 	// `usage:tee` explicitly records account-wide statusLine data (#6316), outside lifecycle hooks.
 	path.join('usage', 'usage-state-path.ts'),

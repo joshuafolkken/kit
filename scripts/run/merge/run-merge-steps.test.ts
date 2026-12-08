@@ -28,7 +28,7 @@ vi.mock('#scripts/gh/git-gh-issue-write', () => ({
 		issue_try_comment: comment_mock,
 	},
 }))
-vi.mock('#scripts/run/run-label', () => ({ run_label: { unmark: unmark_mock } }))
+vi.mock('#scripts/run/label/run-label', () => ({ run_label: { unmark: unmark_mock } }))
 
 const reap_mock = vi.hoisted(() => vi.fn())
 

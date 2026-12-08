@@ -1,5 +1,5 @@
-import { run_headless_keys } from '#scripts/run/run-headless-keys'
-import type { StageCommand } from '#scripts/run/run-stage'
+import { run_headless_keys } from '#scripts/run/headless/run-headless-keys'
+import type { StageCommand } from '#scripts/run/stage/run-stage'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EntryRequest } from './run-entry-children'
 import { run_entry_handoff_root, type RootPorts } from './run-entry-handoff-root'

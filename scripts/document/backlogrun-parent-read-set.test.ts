@@ -1,5 +1,5 @@
-import { run_step } from '#scripts/run/run-step'
-import { run_step_section_table } from '#scripts/run/run-step-section-table'
+import { run_step } from '#scripts/run/step/run-step'
+import { run_step_section_table } from '#scripts/run/step/run-step-section-table'
 import { describe, expect, it } from 'vitest'
 import { backlogrun_parent_read_set } from './backlogrun-parent-read-set'
 import { document_section } from './document-section'

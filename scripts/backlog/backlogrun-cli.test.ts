@@ -1,7 +1,7 @@
 import type { CarryRead, RunCarry } from '#scripts/run/carry/run-carry'
 import type { LaunchResult } from '#scripts/run/detached-launch'
 import type { RunEvent } from '#scripts/run/event/run-event-stream'
-import type { SupervisorLiveness } from '#scripts/run/run-stranded'
+import type { SupervisorLiveness } from '#scripts/run/stranded/run-stranded'
 import { describe, expect, it, vi } from 'vitest'
 import type { PreflightResult } from './backlog-preflight'
 import { backlogrun_cli, type BacklogrunPorts } from './backlogrun-cli'

@@ -1,4 +1,4 @@
-import { run_step } from '#scripts/run/run-step'
+import { run_step } from '#scripts/run/step/run-step'
 import { describe, expect, it } from 'vitest'
 import { run_entry, type EntryParts } from './run-entry'
 

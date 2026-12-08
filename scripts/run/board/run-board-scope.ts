@@ -1,6 +1,6 @@
 import type { NamedPlan } from '#scripts/backlog/backlog-plan'
 import { run_carry_added, type CarryAddition } from '#scripts/run/carry/run-carry-added'
-import { run_invocation } from '#scripts/run/run-invocation'
+import { run_invocation } from '#scripts/run/carry/run-invocation'
 import { run_board_single } from './run-board-single'
 
 // Which plan a run covers, read off the invocation its carry record kept, so the board draws only what

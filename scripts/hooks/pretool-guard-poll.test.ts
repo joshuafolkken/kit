@@ -10,18 +10,18 @@ vi.mock('#scripts/hooks/lane-plan-guard', () => ({
 	lane_plan_guard: { reason: vi.fn().mockReturnValue(undefined) },
 }))
 
-vi.mock('#scripts/run/run-watcher-hook', () => ({
+vi.mock('#scripts/run/watcher/run-watcher-hook', () => ({
 	run_watcher_hook: { watcher_hook_reason: vi.fn().mockResolvedValue(undefined) },
 }))
 
-vi.mock('#scripts/run/run-parent-cut-hook', () => ({
+vi.mock('#scripts/run/cut/run-parent-cut-hook', () => ({
 	run_parent_cut_hook: {
 		current_state: vi.fn(),
 		parent_cut_reason: vi.fn().mockResolvedValue(undefined),
 	},
 }))
 
-vi.mock('#scripts/run/run-poll-hook', () => ({
+vi.mock('#scripts/run/watcher/run-poll-hook', () => ({
 	run_poll_hook: { safe_poll_reason: vi.fn().mockResolvedValue(undefined) },
 }))
 
@@ -33,8 +33,8 @@ vi.mock('#scripts/lane/lane-phase', () => ({
 	lane_phase: { mark_implement: vi.fn().mockResolvedValue(undefined) },
 }))
 
-const { run_parent_cut_hook } = await import('#scripts/run/run-parent-cut-hook')
-const { run_poll_hook } = await import('#scripts/run/run-poll-hook')
+const { run_parent_cut_hook } = await import('#scripts/run/cut/run-parent-cut-hook')
+const { run_poll_hook } = await import('#scripts/run/watcher/run-poll-hook')
 const { issue_watch_hook } = await import('#scripts/issue/issue-watch-hook')
 const { pretool_outcome_async } = await import('./pretool-guard')
 

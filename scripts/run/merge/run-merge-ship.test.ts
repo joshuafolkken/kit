@@ -1,7 +1,7 @@
 import { git_common_directory } from '#scripts/git/git-common-directory'
 import { lane_registry, type LaneInfo } from '#scripts/lane/lane-registry'
+import { run_ending } from '#scripts/run/ending/run-ending'
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
-import { run_ending } from '#scripts/run/run-ending'
 import { run_ship_detach } from '#scripts/run/ship/run-ship-detach'
 import { describe, expect, it, vi } from 'vitest'
 import { run_merge_ship } from './run-merge-ship'

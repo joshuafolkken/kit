@@ -8,7 +8,7 @@ import { issue_publication_state } from '#scripts/issue/issue-publication-state'
 import { issue_sample_prime } from '#scripts/issue/issue-sample-prime'
 import { session_cite } from '#scripts/issue/session-cite'
 import { error_text } from '#scripts/lib/error-message'
-import { run_label } from '#scripts/run/run-label'
+import { run_label } from '#scripts/run/label/run-label'
 import { lane_state } from './lane-state'
 import { lane_state_record } from './lane-state-record'
 

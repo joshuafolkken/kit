@@ -1,6 +1,6 @@
 // A launch identity survives Codex's shell environment filtering without guessing its session PID.
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
-import { run_headless_keys } from '#scripts/run/run-headless-keys'
+import { run_headless_keys } from '#scripts/run/headless/run-headless-keys'
 import type { CarryOwner, RunCarry } from './run-carry'
 import { run_carry_conversation } from './run-carry-conversation'
 

@@ -1,5 +1,5 @@
 import { PLATFORM_TEMP_ROOT } from '#scripts/josh/platform-temporary'
-import { run_liveness } from '#scripts/run/run-liveness'
+import { run_liveness } from '#scripts/run/liveness/run-liveness'
 import { expect, it } from 'vitest'
 import { lane_dispatch } from './lane-dispatch'
 import type { LaneInfo } from './lane-registry'

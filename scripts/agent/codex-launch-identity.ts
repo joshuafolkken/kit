@@ -2,7 +2,7 @@ import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { lane_paths } from '#scripts/lane/lane-paths'
 import { run_carry_session } from '#scripts/run/carry/run-carry-session'
 import type { LaunchRequest } from '#scripts/run/detached-launch'
-import { run_headless_keys } from '#scripts/run/run-headless-keys'
+import { run_headless_keys } from '#scripts/run/headless/run-headless-keys'
 import { agent_profile_schema } from './agent-profile-schema'
 
 const CONFIG_FLAG = '-c'

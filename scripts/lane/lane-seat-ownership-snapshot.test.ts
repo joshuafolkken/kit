@@ -1,4 +1,4 @@
-import { PROCESS_ALIVE, PROCESS_NONE } from '#scripts/run/run-liveness'
+import { PROCESS_ALIVE, PROCESS_NONE } from '#scripts/run/liveness/run-liveness'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { lane_listening_ports } from './lane-listening-ports'
 import { lane_process_table, type ProcessTable } from './lane-process-table'

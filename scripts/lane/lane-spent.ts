@@ -9,7 +9,7 @@ import {
 	PROCESS_NONE,
 	PROCESS_UNKNOWN,
 	type ProcessTrace,
-} from '#scripts/run/run-liveness'
+} from '#scripts/run/liveness/run-liveness'
 import { lane_await } from './lane-await'
 import { lane_registry, type LaneInfo } from './lane-registry'
 

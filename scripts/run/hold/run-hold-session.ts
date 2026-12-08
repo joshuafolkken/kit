@@ -1,5 +1,5 @@
 import { stamp_file } from '#scripts/josh/stamp-file'
-import { run_halfrun_resume } from '#scripts/run/run-halfrun-resume'
+import { run_halfrun_resume } from '#scripts/run/entry/run-halfrun-resume'
 import { run_hold, type RunHold, type SessionOwner } from './run-hold'
 
 // What the `Stop` hook asks of a hold beyond "is one in place" (joshuafolkken/kit#3961): whether it is

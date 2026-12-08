@@ -4,7 +4,7 @@ import { issue_cite } from '#scripts/issue/issue-cite'
 import { josh_command, type JoshResult } from '#scripts/josh/josh-run'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { error_text } from '#scripts/lib/error-message'
-import { run_preflight } from '#scripts/run/run-preflight'
+import { run_preflight } from '#scripts/run/preflight/run-preflight'
 import { run_entry_branch } from './run-entry-branch'
 
 // The tree sync every entry runs before its reads — `#N` (joshuafolkken/kit#5943) and `new`

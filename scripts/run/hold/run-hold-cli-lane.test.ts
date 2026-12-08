@@ -2,7 +2,7 @@ import { rmSync } from 'node:fs'
 import path from 'node:path'
 import { git_command } from '#scripts/git/git-command'
 import { lane_registry, type LaneInfo } from '#scripts/lane/lane-registry'
-import { run_preflight } from '#scripts/run/run-preflight'
+import { run_preflight } from '#scripts/run/preflight/run-preflight'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_hold } from './run-hold'
@@ -17,11 +17,11 @@ vi.mock('#scripts/git/git-command', () => ({
 	git_command: { git_directories: vi.fn(), status: vi.fn() },
 }))
 
-vi.mock('#scripts/run/run-preflight', () => ({
+vi.mock('#scripts/run/preflight/run-preflight', () => ({
 	run_preflight: { CLEAN_VERDICT: 'clean', check: vi.fn() },
 }))
 
-vi.mock('#scripts/run/run-maintenance', () => ({ run_maintenance: { sweep: vi.fn() } }))
+vi.mock('#scripts/run/hold/run-maintenance', () => ({ run_maintenance: { sweep: vi.fn() } }))
 
 vi.mock('#scripts/lane/lane-registry', () => ({ lane_registry: { find_open_lane: vi.fn() } }))
 

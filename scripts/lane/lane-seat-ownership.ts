@@ -1,4 +1,4 @@
-import { PROCESS_ALIVE } from '#scripts/run/run-liveness'
+import { PROCESS_ALIVE } from '#scripts/run/liveness/run-liveness'
 import { lane_listening_ports } from './lane-listening-ports'
 import { lane_process_table, type ProcessTable } from './lane-process-table'
 import type { LaneInfo } from './lane-registry'

@@ -161,7 +161,7 @@ const SHIP_COMMANDS: Record<string, CommandEntry> = {
 	// observation ledger, read the completion citations and decide the release scope. `observations:flush`,
 	// `issue:cite` and `release:scope` were three round trips re-billing the run's full context each.
 	'run:tail': {
-		script: 'scripts/run/run-tail-cli.ts',
+		script: 'scripts/run/tail/run-tail-cli.ts',
 		description:
 			'Close a run in one call: return to the default branch, commit the observation ledger, read the citations, decide the release scope',
 		category: 'AI tools',
@@ -285,7 +285,7 @@ const SHIP_COMMANDS: Record<string, CommandEntry> = {
 		},
 	},
 	'run:report': {
-		script: 'scripts/run/run-report-cli.ts',
+		script: 'scripts/run/report/run-report-cli.ts',
 		// `.env` rather than the ambient environment: `--handoff` sends the hand-off confirmation.
 		tsx_arguments: OPTIONAL_ENV_FILE_FLAGS,
 		description:

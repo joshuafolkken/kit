@@ -12,7 +12,7 @@ const LINES = 200
 const MINUTE_MS = 60_000
 const START = Date.parse('2026-11-05T00:00:00Z')
 const WINDOW = { since_ms: START, until_ms: START + 120 * MINUTE_MS }
-const HUB = 'scripts/run/run-step-section.ts'
+const HUB = 'scripts/run/step/run-step-section.ts'
 const JOB = 'Unit Tests'
 const HUB_ISSUE = {
 	number: 6198,

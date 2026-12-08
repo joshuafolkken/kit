@@ -1,6 +1,6 @@
 // The lane child's dedicated entry and the point-of-use sections its commands print.
 
-import { run_step_section_table } from '#scripts/run/run-step-section-table'
+import { run_step_section_table } from '#scripts/run/step/run-step-section-table'
 import type { ReadSetCost, SectionReference } from './entry-read-set'
 import { read_set_trim } from './read-set-trim'
 

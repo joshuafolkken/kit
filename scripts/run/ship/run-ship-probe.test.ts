@@ -16,7 +16,7 @@ vi.mock('#scripts/git/git-command', () => ({ git_command: git }))
 vi.mock('#scripts/issue/issue-watch-gate', () => ({ issue_watch_gate: { review_refusal_here } }))
 vi.mock('#scripts/git/git-worktree', () => ({ git_worktree: { ls_remote_branch } }))
 vi.mock('#scripts/run/hold/run-hold', () => ({ run_hold: { is_tree_dirty } }))
-vi.mock('#scripts/run/run-preflight', () => ({
+vi.mock('#scripts/run/preflight/run-preflight', () => ({
 	run_preflight: { MERGED_PR: 'merged', read_pr_state },
 }))
 

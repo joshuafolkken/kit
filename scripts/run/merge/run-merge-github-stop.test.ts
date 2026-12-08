@@ -20,7 +20,7 @@ vi.mock('./run-merge-ship')
 vi.mock('#scripts/run/event/run-event-stream-emit', () => ({
 	run_event_stream_emit: { emit: vi.fn(), current_events: events_mock },
 }))
-vi.mock('#scripts/run/run-ending', async () => {
+vi.mock('#scripts/run/ending/run-ending', async () => {
 	const { agent_exit_record } = await import('#scripts/agent/agent-exit-record')
 
 	return {

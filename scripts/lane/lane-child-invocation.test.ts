@@ -65,7 +65,7 @@ describe('the process pattern read as the extended regex pgrep applies', () => {
 	it.each([
 		[`claude -p fullrun #${ISSUE}0`],
 		[`node tsx scripts/run/ship/run-ship-cli.ts Other work #${ISSUE}0`],
-		[`node tsx scripts/run/run-step-cli.ts Something #${ISSUE}`],
+		[`node tsx scripts/run/step/run-step-cli.ts Something #${ISSUE}`],
 	])('does not match another issue or another script: %s', (line) => {
 		expect(pattern.test(line)).toBe(false)
 	})

@@ -40,7 +40,7 @@ vi.mock('./run-merge-ship', () => ({
 	run_merge_ship: { is_unanswered: vi.fn().mockResolvedValue(false) },
 }))
 
-vi.mock('#scripts/run/run-ending', () => ({
+vi.mock('#scripts/run/ending/run-ending', () => ({
 	run_ending: {
 		ended_mid_turn: mid_turn_mock,
 		read_exit: vi.fn(),

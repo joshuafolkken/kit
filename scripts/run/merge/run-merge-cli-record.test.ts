@@ -44,7 +44,7 @@ vi.mock('./run-merge-steps', () => ({
 		refused_carry: vi.fn().mockResolvedValue(undefined),
 	},
 }))
-vi.mock('#scripts/run/run-label', () => ({ run_label: { unmark: vi.fn() } }))
+vi.mock('#scripts/run/label/run-label', () => ({ run_label: { unmark: vi.fn() } }))
 
 const { run_merge_cli } = await import('./run-merge-cli')
 const { run_merge_steps } = await import('./run-merge-steps')

@@ -1,5 +1,5 @@
+import { run_ending } from '#scripts/run/ending/run-ending'
 import { run_stalled } from '#scripts/run/park/run-stalled'
-import { run_ending } from '#scripts/run/run-ending'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_merge_cap } from './run-merge-cap'
 import { run_merge_decision } from './run-merge-decision'

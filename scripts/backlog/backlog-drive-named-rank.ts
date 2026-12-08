@@ -4,7 +4,7 @@ import { parse_json_object_or_undefined } from '#scripts/git/parse-json-array'
 import { git_next_issues, type RankedIssue } from '#scripts/issue/git-next-issues'
 import { issue_rank } from '#scripts/issue/issue-rank'
 import type { RunCarry } from '#scripts/run/carry/run-carry'
-import { run_invocation } from '#scripts/run/run-invocation'
+import { run_invocation } from '#scripts/run/carry/run-invocation'
 
 interface Read {
 	issue: string

@@ -1,4 +1,4 @@
-import type { StageCommand } from '#scripts/run/run-stage'
+import type { StageCommand } from '#scripts/run/stage/run-stage'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_entry_children } from './run-entry-children'
 

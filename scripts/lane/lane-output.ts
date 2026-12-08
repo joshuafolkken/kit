@@ -1,7 +1,7 @@
 import { ENV_FILE_NAME } from '#ports'
 import type { AgentProfile } from '#scripts/agent/agent-role-profile'
 import { session_cite } from '#scripts/issue/session-cite'
-import { run_liveness } from '#scripts/run/run-liveness'
+import { run_liveness } from '#scripts/run/liveness/run-liveness'
 import { lane_environment } from './lane-environment'
 import { lane_registry, type LaneInfo } from './lane-registry'
 
