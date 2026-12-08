@@ -23,6 +23,25 @@ function bash_text(command: string): string {
 	].join('\n')
 }
 
+// joshuafolkken/kit#9534: the ship body draft and `.josh/tmp/` are the run's scratch, never subject code.
+describe('investigation reads — the run scratch', () => {
+	const ROOT = path.join(path.sep, 'work', '.kit-lanes', '9534')
+
+	it.each([
+		path.join(path.sep, 'work', '.git', 'worktrees', '9534', 'josh-ship-body-9534.md'),
+		path.join(ROOT, '.josh', 'tmp', '9534-runtime-probe.ts'),
+	])('does not count a read of %s', (file_path) => {
+		const call = { name: 'Read', input: { file_path } }
+
+		expect(investigation_reads.is_subject_file(file_path, ROOT)).toBe(false)
+		expect(investigation_reads.is_refusable_call(call, ROOT)).toBe(false)
+	})
+
+	it('still counts a runtime file', () => {
+		expect(investigation_reads.is_subject_file(path.join(ROOT, 'scripts', 'x.ts'), ROOT)).toBe(true)
+	})
+})
+
 describe('investigation_reads — a capped-print part is not the subject', () => {
 	it('does not count a part the command wrote', () => {
 		expect(investigation_reads.is_subject_file(PART)).toBe(false)

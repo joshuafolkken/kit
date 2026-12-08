@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { hook_ledger } from '#scripts/hooks/hook-ledger'
-import { json_value } from '#scripts/lib/json-value'
+import { transcript_record, type TranscriptBlock } from '#scripts/lib/transcript-record'
 import { review_prompt_level } from '#scripts/review/review-prompt-level'
 import { z } from 'zod'
 
@@ -169,10 +169,6 @@ function to_input(input: RawInput | null | undefined): CallInput {
 }
 
 const TEXT_PARTS_SCHEMA = z.array(z.object({ text: z.string().nullish() }))
-// A result's text: a string, or the text parts of a block list; anything else reads as no output.
-const RESULT_CONTENT_SCHEMA = z
-	.union([z.string(), TEXT_PARTS_SCHEMA.transform(join_parts)])
-	.catch('')
 const INPUT_SCHEMA = z
 	.object({
 		command: z.unknown(),
@@ -188,30 +184,21 @@ const INPUT_SCHEMA = z
 	// Every other field is kept for the input's digest.
 	.loose()
 
-const BLOCK_SCHEMA = z.object({
-	type: z.string(),
-	id: z.string().nullish(),
-	name: z.string().nullish(),
-	input: INPUT_SCHEMA.nullish().transform(to_input),
-	tool_use_id: z.string().nullish(),
-	content: RESULT_CONTENT_SCHEMA.optional(),
-	is_error: z.boolean().nullish(),
-})
+type Block = TranscriptBlock
 
-type Block = z.infer<typeof BLOCK_SCHEMA>
+// A result's text: a string, or the text parts of a block list; anything else reads as no output.
+function output_of(content: unknown): string {
+	if (typeof content === 'string') return content
 
-function blocks_of(message: { content: Array<Block> } | null | undefined): Array<Block> {
-	return message?.content ?? []
+	const parts = TEXT_PARTS_SCHEMA.safeParse(content)
+
+	return parts.success ? join_parts(parts.data) : ''
 }
 
-// A line that is not JSON, not a message, or carries no readable timestamp fails the parse.
-const LINE_SCHEMA = z.object({
-	timestamp: z.string().transform(Date.parse).pipe(z.number()),
-	message: z
-		.object({ content: z.array(BLOCK_SCHEMA).catch([]) })
-		.nullish()
-		.transform(blocks_of),
-})
+// A line's time in ms; `NaN` for a missing or unreadable timestamp, which `record_line` skips.
+function timestamp_of(timestamp: string | null | undefined): number {
+	return Date.parse(timestamp ?? '')
+}
 
 interface Pairs {
 	uses: Map<string, ToolUse>
@@ -219,36 +206,36 @@ interface Pairs {
 }
 
 // The agent a subagent call dispatched; any other tool's input names none.
-function subagent_in(tool: string | undefined, block: Block): Subagent | undefined {
-	return SUBAGENT_TOOLS.has(tool ?? '') ? block.input.subagent : undefined
+function subagent_in(tool: string | undefined, input: CallInput): Subagent | undefined {
+	return SUBAGENT_TOOLS.has(tool ?? '') ? input.subagent : undefined
 }
 
 function record_use(pairs: Pairs, block: Block, started_ms: number): void {
-	if (block.type !== 'tool_use' || !block.id) return
+	if (block.type !== transcript_record.TOOL_USE_TYPE || !block.id) return
 
 	const tool = block.name ?? undefined
+	const input = to_input(INPUT_SCHEMA.safeParse(block.input).data)
 
-	pairs.uses.set(block.id, { started_ms, tool, ...block.input, subagent: subagent_in(tool, block) })
+	pairs.uses.set(block.id, { started_ms, tool, ...input, subagent: subagent_in(tool, input) })
 }
 
 function record_result(pairs: Pairs, block: Block, ended_ms: number): void {
-	if (block.type !== 'tool_result' || !block.tool_use_id) return
+	if (block.type !== transcript_record.TOOL_RESULT_TYPE || !block.tool_use_id) return
 
 	pairs.results.set(block.tool_use_id, {
 		ended_ms,
-		output: block.content ?? '',
+		output: output_of(block.content),
 		is_error: block.is_error === true,
 	})
 }
 
 function record_line(pairs: Pairs, line: string): void {
-	const parsed = LINE_SCHEMA.safeParse(json_value.parse_or_undefined(line))
+	const record = transcript_record.parse(line)
+	const timestamp = record ? timestamp_of(record.timestamp) : NaN
 
-	if (!parsed.success) return
+	if (!record || Number.isNaN(timestamp)) return
 
-	const { timestamp, message } = parsed.data
-
-	for (const block of message) {
+	for (const block of transcript_record.blocks_of(record)) {
 		record_use(pairs, block, timestamp)
 		record_result(pairs, block, timestamp)
 	}

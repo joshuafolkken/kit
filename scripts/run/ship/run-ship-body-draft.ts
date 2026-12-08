@@ -1,6 +1,7 @@
 import { access, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { git_command } from '#scripts/git/git-command'
+import { run_scratch_path } from '#scripts/lib/run-scratch-path'
 import { acceptance_map } from '#scripts/review/acceptance-map'
 import { live_evidence } from '#scripts/review/live-evidence'
 import { removed_tests } from '#scripts/review/removed-tests'
@@ -18,9 +19,8 @@ import type { ShipArguments } from './run-ship-steps'
 // The PR body carrying the live-execution evidence `followup` gates the merge
 // on, forwarded to `git -y` as a path because it holds commands and their output.
 const BODY_FILE_OPTION = 'body-file' as const
-const DRAFT_PREFIX = 'josh-ship-body-'
+const { DRAFT_PREFIX, DRAFT_SUFFIX } = run_scratch_path
 const PENDING_PREFIX = 'josh-ship-note-'
-const DRAFT_SUFFIX = '.md'
 const EXISTS_CODE = 'EEXIST'
 const NO_GIT_DIRECTORY = 'no git directory to hold the ship body draft'
 

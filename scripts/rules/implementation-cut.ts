@@ -10,6 +10,7 @@ import type { GuardRun } from '#scripts/josh/hook-decision'
 import { lane_child_marker, type MarkerSource } from '#scripts/lane/lane-child-marker'
 import { lane_paths } from '#scripts/lane/lane-paths'
 import { json_value } from '#scripts/lib/json-value'
+import { run_scratch_path } from '#scripts/lib/run-scratch-path'
 import { run_cut, type RunCut } from '#scripts/run/cut/run-cut'
 import { run_cut_decline } from '#scripts/run/cut/run-cut-decline'
 import { run_cut_handoff } from '#scripts/run/cut/run-cut-handoff'
@@ -208,22 +209,21 @@ function file_path_of(call: GuardedCall): string {
 	return typeof value === 'string' ? value : ''
 }
 
-// **The handoff the refusal asks for is never refused** (joshuafolkken/kit#4975). Only a reissue
-// inside the window passed, so a run that ran a check between the refusal and the handoff `Write`
-// could not write it, and `run:cut --impl` relaunched on the previous cut's stale handoff.
-function is_handoff_write(call: GuardedCall, directory: string, issue: string): boolean {
-	const handoff = path.resolve(directory, run_cut_handoff.handoff_path_of(issue))
-
-	return path.resolve(directory, file_path_of(call)) === handoff
+// **The run's scratch is never refused**: the handoff the refusal asks for (joshuafolkken/kit#4975 —
+// a run that ran a check between the refusal and the handoff `Write` could not write it, and
+// `run:cut --impl` relaunched on the previous cut's stale handoff), the `.josh/tmp/` probes and the
+// ship body draft (joshuafolkken/kit#9534). One definition, shared with the investigation count.
+function is_run_scratch_write(call: GuardedCall, directory: string): boolean {
+	return run_scratch_path.is_run_scratch(file_path_of(call), directory)
 }
 
-// The uncut run an edit would be refused for — none where the edit is that run's own handoff.
+// The uncut run an edit would be refused for — none where the edit writes the run's own scratch.
 function refusable_issue(call: GuardedCall, state: LaneCostState): string | undefined {
 	const issue = uncut_run_issue(state)
 
 	if (issue === undefined) return undefined
 
-	return is_handoff_write(call, state.directory, issue) ? undefined : issue
+	return is_run_scratch_write(call, state.directory) ? undefined : issue
 }
 
 // Only a measured `over` warrants a cut, inside or outside a lane (joshuafolkken/kit#6575).
