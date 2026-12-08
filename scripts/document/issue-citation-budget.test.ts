@@ -57,6 +57,14 @@ describe('citation_violation — the ratchet', () => {
 		expect(message).toContain('record 4 in scripts/document/issue-citation-budget.ts')
 	})
 
+	it('sends the history to the merged rationale pages before a per-topic one', () => {
+		const message = citation_violation(EXAMPLE_PATH, RECORDED + 1, RECORDED)
+
+		expect(message).toContain(
+			'docs/maintainers/overview-rationale.md or workflow-commands-rationale.md',
+		)
+	})
+
 	it('refuses a reduction left unrecorded, so the ceiling follows the count down', () => {
 		const message = citation_violation(EXAMPLE_PATH, RECORDED - 1, RECORDED)
 

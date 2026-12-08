@@ -141,7 +141,7 @@ places always drifts (joshuafolkken/kit#1525).
   `Edit` / `Read` after three single-call turns in a row). What the resident period measured was that
   **residency was not working** (figures at the pointer). Measurements, rejected mechanisms and the
   condition never to weaken a gate are in `prompts/collaboration-workflow/turn-batching.md` and
-  `docs/maintainers/turn-batching-rationale.md`; `scripts/rules/turn-batching-rule.test.ts` pins it
+  `docs/maintainers/overview-rationale.md` → "Independent calls go in the same turn"; `scripts/rules/turn-batching-rule.test.ts` pins it
   (joshuafolkken/kit#1304, #1390, #1524; `Edit` joined in #1762, `Read` in #1798).
 - **The backlog WIP cap** — delivered by `pnpm josh rule:list`'s rows from joshuafolkken/kit#1524 until
   joshuafolkken/kit#3423, which retired the row: `pnpm josh issue:file` counts the cap and holds the
@@ -164,7 +164,7 @@ places always drifts (joshuafolkken/kit#1525).
   that carries a file body). The criterion is "does it carry the whole body", not the tool name, and
   **widening an `Edit` to the whole file is part of the same rule** (joshuafolkken/kit#1150, #1260).
   The table is `prompts/collaboration-workflow/file-edits.md`, the measurements
-  `docs/maintainers/file-edits-rationale.md`.
+  `docs/maintainers/overview-rationale.md` → "File edits do not carry the file's text in a command".
 
 Examples that answer "no" and keep their body on the skill side:
 

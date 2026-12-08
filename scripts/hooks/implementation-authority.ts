@@ -204,7 +204,7 @@ function is_producer_work(raw_payload: string, cwd: string): boolean {
 // session declaration was recorded — which reads as a guard that mistook the producer for the main
 // session.
 const GRANT_MISSING =
-	' The command and the worktree are the producer’s, but the prompt this producer was dispatched under has no no-filing phrase (e.g. 「起票せずに」) and no session declaration (「このセッションは起票せずに」) is recorded. The person declares it, or the producer is dispatched again by a prompt carrying the phrase; a declaration made after the dispatch does not reach a producer already running.'
+	' The producer’s dispatch prompt has no no-filing phrase (「起票せずに」) and no 「このセッションは起票せずに」 declaration is recorded: after the person declares it, or with the phrase in the prompt, the producer is dispatched again (`prompts/collaboration-workflow/no-filing.md` → "handoff — 渡し方").'
 
 function grant_hint(raw_payload: string, cwd: string): string {
 	const call = SUBAGENT_CALL_SCHEMA.safeParse(json_value.parse_or_undefined(raw_payload))
@@ -277,6 +277,12 @@ function is_producer(agent_type: string): boolean {
 	return PRODUCERS.has(agent_type)
 }
 
-const implementation_authority = { is_producer, is_producer_worktree_shell, reason }
+const implementation_authority = {
+	GRANT_MISSING,
+	UNKNOWN,
+	is_producer,
+	is_producer_worktree_shell,
+	reason,
+}
 
 export { implementation_authority }
