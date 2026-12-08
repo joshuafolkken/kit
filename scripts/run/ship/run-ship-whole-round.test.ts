@@ -33,6 +33,7 @@ describe('run_ship_whole_round.open', () => {
 
 		expect(result).toMatchObject({ code: 1, cause: 'check' })
 		expect(result.out).toContain(`pnpm josh run:park ${ISSUE} --clear`)
+		expect(result.out).toContain(`親（pnpm josh run:park ${ISSUE} --clear）`)
 		expect(review_final_round.mark).not.toHaveBeenCalled()
 	})
 

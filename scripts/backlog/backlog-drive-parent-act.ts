@@ -1,3 +1,4 @@
+import { issue_outcome } from '#scripts/issue/issue-outcome'
 import { run_park_body } from '#scripts/run/park/run-park-body'
 import { run_park_permission } from '#scripts/run/park/run-park-permission'
 
@@ -5,16 +6,24 @@ import { run_park_permission } from '#scripts/run/park/run-park-permission'
 // (joshuafolkken/kit#9443): the recommended option is tier A or B, its permission is the parent's
 // with the command in its note, and the command is one listed here. Any other park — tier C, a person's
 // permission, no recommendation, a command off this list — stays a person's. The act is read from the
-// permission line alone, never guessed from the option's prose. Procedure: `backlogrun-park.md` →
-// "A park the driver decides".
+// picked option's permission line, or from the park's `josh:outcome` next action when that permission is
+// the parent's or none (joshuafolkken/kit#9551), a review round excepted — never guessed from the
+// option's prose. Procedure:
+// `backlogrun-park.md` → "A park the driver decides".
 type ParentAct =
 	| { kind: 'latest' }
 	| { kind: 'blocked-by'; blocker: string }
 	| { kind: 'behavior-neutral'; paths: ReadonlyArray<string> }
+	| { kind: 'review-round' }
 
 // A wait on the Issue already carrying the park's cause; that Issue's merge requeues this one
 // (`backlog-drive-retry.ts`).
 const BLOCKED_BY = /backlog:triage --apply #?\d+ --blocked-by #?(\d+)/u
+// One more final review round once the spent one no longer covers the run (`run-ship-whole-round.ts`):
+// the decision's own `run:park --clear` grants it, and the driver decides one park per Issue, so the
+// round cap grows by one at most without a person.
+const REVIEW_ROUND = /run:park #?\d+ --clear/u
+const REVIEW_KIND = 'review-round'
 // A change no behavior depends on (joshuafolkken/kit#9485): the paths after the command, each checked
 // by its shape — a test, a type declaration or a document. A path off these shapes leaves the park to
 // a person, so a note naming no path is never taken.
@@ -42,12 +51,36 @@ function neutral_of(permission: string): ParentAct | undefined {
 		: undefined
 }
 
-function act_of(permission: string): ParentAct | undefined {
-	if (permission.includes(run_park_permission.LATEST_COMMAND)) return { kind: 'latest' }
-	if (permission.includes(run_park_permission.NEUTRAL_COMMAND)) return neutral_of(permission)
-	const blocker = BLOCKED_BY.exec(permission)?.[1]
+function blocked_of(note: string): ParentAct | undefined {
+	const blocker = BLOCKED_BY.exec(note)?.[1]
 
 	return blocker === undefined ? undefined : { kind: 'blocked-by', blocker }
+}
+
+function act_of(note: string): ParentAct | undefined {
+	if (note.includes(run_park_permission.LATEST_COMMAND)) return { kind: 'latest' }
+	if (note.includes(run_park_permission.NEUTRAL_COMMAND)) return neutral_of(note)
+	if (REVIEW_ROUND.test(note)) return { kind: REVIEW_KIND }
+
+	return blocked_of(note)
+}
+
+// The outcome's next action names no review round: a plain `run:park <N> --clear` there is the ordinary
+// resume, so the round is read from the permission line alone.
+function outcome_act_of(park: string): ParentAct | undefined {
+	const act = act_of(issue_outcome.next_of(park) ?? '')
+
+	return act?.kind === REVIEW_KIND ? undefined : act
+}
+
+// The act read from the parent's permission line, else — that line naming none, or the pick needing no
+// permission — from the outcome's next action. A person's pick has none.
+function act_of_pick(park: string): ParentAct | undefined {
+	const permission = run_park_body.parent_pick_permission(park)
+
+	if (permission !== undefined) return act_of(permission) ?? outcome_act_of(park)
+
+	return run_park_body.auto_pick(park) === undefined ? undefined : outcome_act_of(park)
 }
 
 // The listed act a schema-conforming park recommends; `adoptable_pick` already refuses no
@@ -60,9 +93,7 @@ function pick(park: string): ParentAct | undefined {
 		return undefined
 	}
 
-	const permission = run_park_body.parent_pick_permission(park)
-
-	return permission === undefined ? undefined : act_of(permission)
+	return act_of_pick(park)
 }
 
 const backlog_drive_parent_act = { pick }
