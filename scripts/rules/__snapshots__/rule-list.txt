@@ -248,3 +248,7 @@
   - fires: `pnpm josh stop:guard` — any session whose last reply recommends deciding, investigating or filing later with no `#N`, filing draft or reason not to track in that paragraph. Blocks the stop
   - silent: an owner in the same paragraph, inside a fence or quote, a named third-party `owner/repo`, or an unknown owner
   - not automated: which Issue owns the deferral, or why it is not tracked, is the model’s call
+- **Design decision goes to the design model** (`design-consultation`, `.claude/skills/workflow-commands/delegation.md` → "A design decision goes to the design model")
+  - fires: `pnpm josh stop:guard` — a reply with an `Auto-decided:` line or a `推奨と理由` table, or a prompt holding a `JOSH_DESIGN_PROMPT_WORDS` request word (default `考えて`, `提案して`, `設計:` …), in a turn that dispatched no `design-consultant` on `JOSH_DESIGN_MODEL`. Blocks the stop
+  - silent: a launched session, a delegated unit, a main line already on the design model, or neither signal
+  - not automated: the question the design unit weighs is the model’s to write

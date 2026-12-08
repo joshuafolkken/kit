@@ -62,3 +62,9 @@ Terminal UI render → `verify-ui` (narrow).
 Design on `claude-opus-5-5` → `kit:design-consultant` (`.claude/agents/design-consultant.md`).
 A launched session's `### 方式の選択` plan or `needs-decision` park → the same unit first
 (`scripts/agent/design-consultation.ts`).
+
+## A design decision goes to the design model
+
+An `Auto-decided:` line, a `推奨と理由` table, or a prompt request word (`JOSH_DESIGN_PROMPT_WORDS`)
+→ `kit:design-consultant` on `JOSH_DESIGN_MODEL` in the same turn, from a main line not on that
+model (`scripts/rules/design-consultation.ts`). Free prose is not caught.

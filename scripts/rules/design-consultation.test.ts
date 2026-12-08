@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest'
+import { design_consultation } from './design-consultation'
+
+const { has_signal, is_consulted, prompt_hint, reason } = design_consultation
+
+const DESIGN_AGENT = 'design-consultant'
+const NOT_LAUNCHED = {}
+const MAIN_MODEL = 'claude-opus-5-5'
+const TIMESTAMP = '2026-12-08T00:00:00.000Z'
+const AUTO_DECIDED = 'Auto-decided: `a` over `b` because `c`.'
+const DESIGN_PROMPT = '設計: layout'
+const DESIGN_PAYLOAD = JSON.stringify({ prompt: DESIGN_PROMPT })
+const OPUS_DESIGN = { JOSH_DESIGN_MODEL: 'opus' }
+const OPUS_ARGUMENT = 'model: "opus"'
+const DECISION_TABLE = '| 案 | 推奨と理由 |\n| --- | --- |\n| A | 推奨 |'
+const FABLE = 'fable'
+const FABLE_ID = 'claude-fable-5-2'
+const ORGANIZE_PROMPT = 'Issue を整理して'
+
+function prompt_line(content: string): string {
+	return JSON.stringify({ type: 'user', timestamp: TIMESTAMP, message: { role: 'user', content } })
+}
+
+function dispatch_line(agent: string, model: string): string {
+	const input = { subagent_type: agent, model, prompt: 'weigh it' }
+	const block = { type: 'tool_use', id: 'toolu_1', name: 'Agent', input }
+	const message = { model: MAIN_MODEL, content: [block] }
+
+	return JSON.stringify({ type: 'assistant', timestamp: TIMESTAMP, message })
+}
+
+function reply_line(model: string): string {
+	const content = [{ type: 'text', text: 'done' }]
+
+	return JSON.stringify({ type: 'assistant', timestamp: TIMESTAMP, message: { model, content } })
+}
+
+function tail_of(...lines: ReadonlyArray<string>): string {
+	return lines.join('\n')
+}
+
+// A turn opened by a design prompt, followed by the given lines.
+function design_turn(...lines: ReadonlyArray<string>): string {
+	return tail_of(prompt_line(DESIGN_PROMPT), ...lines)
+}
+
+describe('has_signal', () => {
+	it('reads an Auto-decided line and a recommendation table in the reply', () => {
+		expect(has_signal(AUTO_DECIDED, undefined, false)).toBe(true)
+		expect(has_signal(DECISION_TABLE, undefined, false)).toBe(true)
+	})
+
+	it.each([
+		'この構成を考えて',
+		'案を提案して',
+		'これどう思う？',
+		DESIGN_PROMPT,
+		'設計：全角のコロン',
+		'Design: layout',
+		'What do you think of this?',
+	])('reads the request word in %s', (prompt) => {
+		expect(has_signal('ok', prompt, false, NOT_LAUNCHED)).toBe(true)
+	})
+
+	it('is quiet with no signal, an unlisted word, and for a notice-opened turn prompt', () => {
+		expect(has_signal('推奨と理由 in prose', 'fix the bug', false, NOT_LAUNCHED)).toBe(false)
+		expect(has_signal('ok', ORGANIZE_PROMPT, false, NOT_LAUNCHED)).toBe(false)
+		expect(has_signal('ok', DESIGN_PROMPT, true, NOT_LAUNCHED)).toBe(false)
+	})
+
+	it('reads the list JOSH_DESIGN_PROMPT_WORDS sets in place of the default', () => {
+		const environment = { JOSH_DESIGN_PROMPT_WORDS: ' 整理して , Weigh ' }
+
+		expect(has_signal('ok', ORGANIZE_PROMPT, false, environment)).toBe(true)
+		expect(has_signal('ok', 'weigh it', false, environment)).toBe(true)
+		expect(has_signal('ok', 'これを考えて', false, environment)).toBe(false)
+	})
+})
+
+describe('is_consulted on a dispatch', () => {
+	it.each([
+		[DESIGN_AGENT, FABLE],
+		[DESIGN_AGENT, FABLE_ID],
+		[`kit:${DESIGN_AGENT}`, FABLE],
+	])('passes %s on %s', (agent, model) => {
+		const tail = design_turn(dispatch_line(agent, model))
+
+		expect(is_consulted(tail, NOT_LAUNCHED)).toBe(true)
+	})
+
+	it('refuses a dispatch on another model or of another agent', () => {
+		const haiku = design_turn(dispatch_line(DESIGN_AGENT, 'haiku'))
+		const other = design_turn(dispatch_line('investigator', FABLE))
+
+		expect(is_consulted(haiku, NOT_LAUNCHED)).toBe(false)
+		expect(is_consulted(other, NOT_LAUNCHED)).toBe(false)
+	})
+
+	it('follows JOSH_DESIGN_MODEL', () => {
+		const tail = design_turn(dispatch_line(DESIGN_AGENT, 'opus'))
+
+		expect(is_consulted(tail, OPUS_DESIGN)).toBe(true)
+		expect(is_consulted(tail, NOT_LAUNCHED)).toBe(false)
+	})
+
+	it('does not count a dispatch from an earlier turn', () => {
+		const tail = tail_of(dispatch_line(DESIGN_AGENT, FABLE), prompt_line('設計: y'))
+
+		expect(is_consulted(tail, NOT_LAUNCHED)).toBe(false)
+	})
+})
+
+describe('is_consulted with no dispatch', () => {
+	it('is quiet in a launched session and on a main line already on the design model', () => {
+		expect(is_consulted(design_turn(), { JOSH_AGENT_ROLE: 'worker' })).toBe(true)
+		const on_fable = design_turn(reply_line(FABLE_ID))
+
+		expect(is_consulted(on_fable, NOT_LAUNCHED)).toBe(true)
+	})
+
+	it('reads an Opus main line as on the design model when JOSH_DESIGN_MODEL is opus', () => {
+		const on_opus = design_turn(reply_line(MAIN_MODEL))
+
+		expect(is_consulted(on_opus, OPUS_DESIGN)).toBe(true)
+		expect(is_consulted(on_opus, NOT_LAUNCHED)).toBe(false)
+	})
+})
+
+describe('prompt_hint', () => {
+	it('names the unit and the design model for a design prompt', () => {
+		const hint = prompt_hint(DESIGN_PAYLOAD, OPUS_DESIGN)
+
+		expect(hint).toContain(DESIGN_AGENT)
+		expect(hint).toContain(OPUS_ARGUMENT)
+	})
+
+	it('is empty for another prompt, a launched session and a bad payload', () => {
+		expect(prompt_hint(JSON.stringify({ prompt: 'fix it' }), NOT_LAUNCHED)).toBe('')
+		expect(prompt_hint(DESIGN_PAYLOAD, { JOSH_AGENT_ROLE: 'worker' })).toBe('')
+		expect(prompt_hint('not json', NOT_LAUNCHED)).toBe('')
+	})
+})
+
+describe('reason', () => {
+	it('names the configured design model', () => {
+		expect(reason(NOT_LAUNCHED)).toContain('model: "fable"')
+		expect(reason(OPUS_DESIGN)).toContain(OPUS_ARGUMENT)
+	})
+})

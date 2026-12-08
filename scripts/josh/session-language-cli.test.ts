@@ -83,6 +83,18 @@ describe('format_line', () => {
 
 // joshuafolkken/kit#3636: the board rule lived only in a document an implementing run reads, so a
 // session asked about a run it was not driving never saw it.
+describe('prompt_lines design hint (joshuafolkken/kit#9533)', () => {
+	it('appends the design hint last', () => {
+		const design = 'Design prompt: x'
+
+		expect(prompt_lines(ENGLISH_RESULT, false, { design })).toStrictEqual([
+			SCOPE_LINE,
+			ENGLISH_LINE,
+			design,
+		])
+	})
+})
+
 describe('prompt_lines', () => {
 	it('adds the run:board line while a backlogrun is live', () => {
 		expect(prompt_lines(ENGLISH_RESULT, true)).toStrictEqual([SCOPE_LINE, ENGLISH_LINE, BOARD_LINE])

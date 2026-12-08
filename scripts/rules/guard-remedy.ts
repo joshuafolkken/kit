@@ -127,6 +127,7 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	'hold-release': judgment(HOLD_RELEASE),
 	'concise-reply': judgment(CONCISE_REPLY),
 	'reply-close': judgment(REPLY_CLOSE),
+	'design-consultation': judgment('the question the design unit weighs is the model’s to write'),
 }
 
 // A row family shares one class: `oracle-consulted:pkg:scout` is an `oracle-consulted` row.
