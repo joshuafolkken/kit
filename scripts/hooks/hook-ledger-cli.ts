@@ -1,25 +1,19 @@
 #!/usr/bin/env tsx
-import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { lane_stats_request } from '#scripts/lane/lane-stats-request'
-import { lane_transcript_calls, type ToolCall } from '#scripts/lane/lane-transcript-calls'
-import { bounded_pool } from '#scripts/lib/bounded-pool'
 import { cli_flags } from '#scripts/lib/cli-flags'
-import { error_text } from '#scripts/lib/error-message'
 import { hook_demoted } from './hook-demoted'
 import { hook_ledger } from './hook-ledger'
 import { hook_ledger_demote } from './hook-ledger-demote'
 import { hook_ledger_issues, type InterruptIssue } from './hook-ledger-issues'
+import { hook_ledger_passed } from './hook-ledger-passed'
 import { hook_ledger_read, type LedgerGroup, type LedgerLine } from './hook-ledger-read'
 
 // `josh hook:ledger --period <days>` — the hook ledger's refusals over a trailing period, one row per
 // hook and rule (joshuafolkken/kit#6664): how often the rule refused, how many of those refusals the
-// same session's same call later went through (an approximation of a wrong refusal), and how many
-// `route:interrupt` Issues name the rule. `--demote [--apply]` and `--restore <rule>` act on those
-// counts instead (joshuafolkken/kit#6591, `hook-ledger-demote.ts`).
-//
-// **A call is matched by its tool and the head the ledger keeps** (`hook_ledger.command_of`, which the
-// transcript reader applies to every call too), the ledger carrying no tool-use id; a later call that came back without `is_error` went through.
+// same session then ran unchanged (an approximation of a wrong refusal, `hook-ledger-passed.ts`), and
+// how many `route:interrupt` Issues name the rule. `--demote [--apply]` and `--restore <rule>` act on
+// those counts instead (joshuafolkken/kit#6591, `hook-ledger-demote.ts`).
 
 const ARGV_OFFSET = 2
 const USAGE = 'Usage: josh hook:ledger --period <days> [--demote [--apply]] | --restore <rule>'
@@ -33,8 +27,7 @@ const OPTIONS = {
 const NO_REFUSALS = 'josh hook:ledger: no refusals in the last'
 const UNKNOWN = 'unknown'
 const ESCAPED_PIPE = String.raw`\|`
-const HEADER = ['hook', 'rule', 'refusals', 'passed later', 'interrupts']
-const SESSION_READS = 8
+const HEADER = ['hook', 'rule', 'refusals', 'passed unchanged', 'interrupts']
 
 interface LedgerContext {
 	directory: string | undefined
@@ -56,8 +49,6 @@ interface LedgerRequest {
 	should_apply: boolean
 }
 
-type PassedLines = ReadonlyArray<LedgerLine>
-
 function values_of(argv: ReadonlyArray<string>): LedgerValues | undefined {
 	const parsed = cli_flags.arguments_of(argv, OPTIONS)
 
@@ -73,51 +64,6 @@ function request_of(values: LedgerValues): LedgerRequest | undefined {
 	if (period_days === undefined || (should_apply && !is_demote)) return undefined
 
 	return { period_days, is_demote, should_apply }
-}
-
-// A session whose transcript is gone, or was never named, reads as no calls.
-async function calls_of(session: string): Promise<ReadonlyArray<ToolCall>> {
-	try {
-		const raw = await readFile(session, 'utf8')
-
-		return lane_transcript_calls.parse({ session_id: session, lane: '' }, raw)
-	} catch (error) {
-		error_text.trace_swallowed('hook_ledger_cli.calls_of', error)
-
-		return []
-	}
-}
-
-function is_same_call(line: LedgerLine, call: ToolCall): boolean {
-	return call.tool === line.tool && call.head === line.command
-}
-
-function went_through(line: LedgerLine, calls: ReadonlyArray<ToolCall>): boolean {
-	const refused_ms = Date.parse(line.at)
-
-	return calls.some(
-		(call) => call.started_ms > refused_ms && call.is_error === false && is_same_call(line, call),
-	)
-}
-
-// One session's refusals that later went through; its calls are dropped once it is reduced.
-async function passed_in(session: string, lines: ReadonlyArray<LedgerLine>): Promise<PassedLines> {
-	const calls = await calls_of(session)
-
-	return lines.filter((line) => line.session === session && went_through(line, calls))
-}
-
-// Transcripts are read a few at a time, so a long period neither holds every session's calls at once
-// nor runs out of file descriptors (a failed read would count as no calls).
-async function read_passed(lines: ReadonlyArray<LedgerLine>): Promise<ReadonlySet<LedgerLine>> {
-	const sessions = [...new Set(lines.map((line) => line.session))].filter(Boolean)
-	const passed = await bounded_pool.bounded_map(
-		sessions,
-		SESSION_READS,
-		async (session) => await passed_in(session, lines),
-	)
-
-	return new Set(passed.flat())
 }
 
 function row_of(
@@ -156,7 +102,10 @@ async function table_report(
 	context: LedgerContext,
 ): Promise<string> {
 	const start_ms = hook_ledger_read.period_start(period_days, context.now)
-	const [passed, issues] = await Promise.all([read_passed(lines), context.read_issues(start_ms)])
+	const [passed, issues] = await Promise.all([
+		hook_ledger_passed.read_passed(lines),
+		context.read_issues(start_ms),
+	])
 
 	return table(hook_ledger_read.group(lines).map((group) => row_of(group, passed, issues)))
 }
@@ -166,7 +115,7 @@ async function demote_report(
 	should_apply: boolean,
 	context: LedgerContext,
 ): Promise<string> {
-	const passed = await read_passed(lines)
+	const passed = await hook_ledger_passed.read_passed(lines)
 	const rules = hook_ledger_demote.candidates(hook_ledger_read.group(lines), passed)
 
 	return await hook_ledger_demote.report(rules, should_apply, context.demoted_file)

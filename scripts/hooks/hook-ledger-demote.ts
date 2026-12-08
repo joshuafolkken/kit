@@ -3,13 +3,15 @@ import type { LedgerGroup, LedgerLine } from './hook-ledger-read'
 
 // `josh hook:ledger --demote` (joshuafolkken/kit#6591): the rules the ledger shows mostly refusing work
 // the same session then ran — at least `MIN_REFUSALS` refusals over the period, `MIN_PASSED_SHARE` or
-// more of them passing later (#6587's rule). `--apply` records them in `.josh/hook-demoted.json`, where
+// more of them run unchanged afterwards (#6587's rule, `hook-ledger-passed.ts`). `--apply` records them in `.josh/hook-demoted.json`, where
 // the PreToolUse guard turns their refusals into notices (`hook-demoted.ts`); `--restore <rule>` takes
 // one back out.
 
 const MIN_REFUSALS = 10
 const MIN_PASSED_SHARE = 0.5
 const PREFIX = 'josh hook:ledger:'
+// A dry run lists; demoting a guard drops what it protects, so applying is the owner's call.
+const APPLY_OWNER = `${PREFIX} candidates only — the repository owner decides --apply, rule by rule`
 
 function is_mostly_passed(group: LedgerGroup, passed: ReadonlySet<LedgerLine>): boolean {
 	const passed_count = group.lines.filter((line) => passed.has(line)).length
@@ -36,7 +38,7 @@ async function report(
 
 	const listed = rules.map((rule) => `${PREFIX} demote ${rule}`)
 
-	if (!should_apply) return listed.join('\n')
+	if (!should_apply) return [...listed, APPLY_OWNER].join('\n')
 
 	await hook_demoted.write_rules(new Set([...hook_demoted.read_rules(file), ...rules]), file)
 

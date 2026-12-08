@@ -47,7 +47,7 @@ const AGENT_HOOK_COMMANDS: Record<string, CommandEntry> = {
 		is_read_only: true,
 		write_flags: ['--apply', '--restore'],
 		description:
-			'Print Claude Code hook refusals per hook and rule over a period: refusals, the same call passing later, and route:interrupt issues naming the rule; list, demote or restore rules that mostly refuse allowed work',
+			'Print Claude Code hook refusals per hook and rule over a period: refusals, the refused call passing unchanged next, and route:interrupt issues naming the rule; list, demote or restore rules that mostly refuse allowed work',
 		category: 'Development',
 		reference: [
 			'--period <days> [--demote [--apply]] | --restore <rule>',
