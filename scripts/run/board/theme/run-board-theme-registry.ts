@@ -18,7 +18,7 @@ import { run_board_theme_wopr } from './wopr/run-board-theme-wopr'
 // board's name, each drawn by its port of the confirmed demo. A live board launched in a theme is drawn
 // by its work wherever the terminal draws 24-bit color; elsewhere it stays the board without a theme.
 // Every value is a canonical one: an alias is read as its value where `--theme` is parsed
-// (`run-board-theme-defs.ts` → `THEME_ALIASES`).
+// (`run-board-theme-names.ts` → `THEME_ALIASES`).
 
 const FACTORIES: ReadonlyMap<ThemeValue, ThemeFactory> = new Map<ThemeValue, ThemeFactory>([
 	['wopr', run_board_theme_wopr.theme],
