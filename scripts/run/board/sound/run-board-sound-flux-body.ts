@@ -14,12 +14,15 @@ type Spectrum = ReadonlyArray<
 	readonly [low_hz: number, high_hz: number, level_db: number, peak?: Band['peak']]
 >
 
-// One measured stretch of a clip: its bands, its loudness knots, its noise seed and its loudest sample.
+// One measured stretch of a clip: its bands, its loudness knots, its noise seed and its loudest sample;
+// where `order` is given, its bands' edges at that Butterworth order (`run-board-sound-filter.ts` →
+// `Band.order`), else at third order.
 interface BodyPart {
 	spectrum: Spectrum
 	knots: ReadonlyArray<Knot>
 	seed: number
 	peak: number
+	order?: number
 }
 
 const { SAMPLE_RATE, noise, silence } = run_board_sound_shape
@@ -47,24 +50,36 @@ function shaped(samples: Samples, knots: ReadonlyArray<Knot>): Samples {
 }
 
 // Noise `ms` long held to a band three times over, so its edges fall at third order and the bands of
-// a body overlap little.
+// a body overlap little; once where the band gives its own `order`.
 function held_to(band: Band, ms: number, seed: number): Samples {
+	const passes = band.order === undefined ? BAND_PASSES : 1
 	let out = noise(ms, HELD_MS, seed)
 
-	for (let pass = 0; pass < BAND_PASSES; pass += 1) out = run_board_sound_filter.banded(out, band)
+	for (let pass = 0; pass < passes; pass += 1) out = run_board_sound_filter.banded(out, band)
 
 	return out
 }
 
+// A band between `edges`, with its `peak` and its edges at `order` where given.
+function band_of(edges: Band, peak: Band['peak'], order: number | undefined): Band {
+	const ordered = order === undefined ? edges : { ...edges, order }
+
+	return peak === undefined ? ordered : { ...ordered, peak }
+}
+
 // A body: band-held noise per band of `spectrum` at its level, lasting to the last of `knots` and
-// shaped by them; each band's noise seeded from `seed` on.
-function body(spectrum: Spectrum, knots: ReadonlyArray<Knot>, seed: number): Samples {
+// shaped by them; each band's noise seeded from `seed` on, its edges at `order` where given.
+function body(
+	spectrum: Spectrum,
+	knots: ReadonlyArray<Knot>,
+	seed: number,
+	order?: number,
+): Samples {
 	const ms = knots.at(-1)?.[0] ?? 0
 	const out = silence(ms)
 
 	for (const [index, [low_hz, high_hz, level_database, peak]] of spectrum.entries()) {
-		const edges = { low_hz, high_hz }
-		const band = held_to(peak === undefined ? edges : { ...edges, peak }, ms, seed + index)
+		const band = held_to(band_of({ low_hz, high_hz }, peak, order), ms, seed + index)
 
 		add_into(out, band, 0, { gain: DECADE ** (level_database / DB_PER_DECADE), peak: 1, top: 1 })
 	}
@@ -84,7 +99,9 @@ function at_peak(samples: Samples, peak: number): Samples {
 // A body as a segment, its loudest sample at the clip's own `peak` for that stretch, so the parts of one
 // film sound keep the clip's balance.
 function body_of(part: BodyPart): Segment {
-	return { samples: () => at_peak(body(part.spectrum, part.knots, part.seed), part.peak) }
+	return {
+		samples: () => at_peak(body(part.spectrum, part.knots, part.seed, part.order), part.peak),
+	}
 }
 
 // Sine partials on one pitch track as a segment, each at the clip's own amplitude (full scale 1).

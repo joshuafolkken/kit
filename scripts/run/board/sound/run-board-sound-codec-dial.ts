@@ -240,7 +240,7 @@ const CONFIRM_ON: Measured = {
 	],
 	noise: {
 		spectrum: [
-			[500, 1500, -11],
+			[500, 1500, -2],
 			[4000, 10_000, 0],
 		],
 		knots: [
@@ -258,7 +258,7 @@ const CONFIRM_ON: Measured = {
 			[330, 0],
 		],
 		seed: 7,
-		peak: 0.0394,
+		peak: 0.0383,
 	},
 }
 
@@ -429,7 +429,7 @@ const SELECT: Measured = {
 	],
 	noise: {
 		spectrum: [
-			[500, 1500, -50],
+			[500, 1500, -11],
 			[1500, 4000, 0],
 		],
 		knots: [
@@ -448,7 +448,7 @@ const SELECT: Measured = {
 			[220, 0],
 		],
 		seed: 7,
-		peak: 0.0975,
+		peak: 0.0799,
 	},
 }
 
@@ -654,8 +654,8 @@ const CONFIRM: Measured = {
 	noise: {
 		spectrum: [
 			[500, 1500, 0],
-			[4000, 10_000, 0],
-			[10_000, 16_000, -3],
+			[4000, 10_000, -8],
+			[10_000, 16_000, -14],
 		],
 		knots: [
 			[0, 0],
@@ -675,7 +675,7 @@ const CONFIRM: Measured = {
 			[175, 0],
 		],
 		seed: 7,
-		peak: 0.0392,
+		peak: 0.0421,
 	},
 }
 

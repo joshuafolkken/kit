@@ -8,6 +8,8 @@ ignorePaths:
   # Third-party license texts reproduced as their packages ship them, written by `josh notices`.
   - "THIRD-PARTY-NOTICES"
 words:
+  # The filter family the codec noise's steep band edges are (`run-board-sound-filter.ts` → `order`).
+  - Butterworth
   # Part of the video id (YIgtp8i2y30) the codec NOTICE's bed cites as its source.
   - Igtp
   # Part of a video id (FWG3Dfss3Jc) a flux sound's code comment cites as the scene it suits.

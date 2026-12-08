@@ -4,7 +4,8 @@ import { run_board_sound_voice, type Segment, type Sound } from './run-board-sou
 
 // A codec sound as measured on its clip (`run-board-sound-codec-calls.ts`, `-menu.ts`, `-items.ts`):
 // sine lines, each read knot by knot from the clip's spectrum, over the noise the lines leave. The
-// noise's band levels and overall level (read again in scratch, 2026-12-08) are the clip less the background
+// noise's band levels and overall level (read again in scratch with the bands' steep edges, 2026-12-09)
+// are the clip less the background
 // around the sound (bin by bin, the lower of before and after it, the music not counted as noise)
 // and less the lines, read below 16 kHz (the clip's upper limit), with the bins near a line's pitch
 // left to the line, and the bands fitted together so each band's spill into the next is counted.
@@ -26,16 +27,23 @@ interface Measured {
 
 const { body_of, tones_of } = run_board_sound_flux_body
 const { rest } = run_board_sound_voice
+// The noise's band edges' Butterworth order (`run-board-sound-filter.ts` → `Band.order`): read in
+// scratch (2026-12-09), 10-16 kHz over the clip at 2 / 4 / 6 / 8 — order 6 the lowest past which a
+// steeper edge gains under 2 dB, the rest being each band's flat top rather than its skirt.
+const NOISE_ORDER = 6
 
 function line_of(line: Line): Array<Segment> {
 	return [rest(line.at), tones_of(line.pitch, [{ ratio: 1, levels: line.level }])]
 }
 
-// `measured` as a sound, its loudest sample at `peak`.
+// `measured` as a sound, its loudest sample at `peak`; its noise's band edges at `NOISE_ORDER`, so
+// nothing spills past its top band as the clips have nothing there (none over 16 kHz).
 function sound_of(measured: Measured, peak: number): Sound {
+	const noise = { ...measured.noise, order: NOISE_ORDER }
+
 	return {
 		peak,
-		layers: [...measured.lines.map((line) => line_of(line)), [body_of(measured.noise)]],
+		layers: [...measured.lines.map((line) => line_of(line)), [body_of(noise)]],
 	}
 }
 
@@ -127,18 +135,7 @@ function repeated(measured: Measured, from: number, to: number): Measured {
 	}
 }
 
-const DB_PER_DECADE = 20
-const DECADE = 10
-
-// `measured` with its noise `db` under the measured level, none at `-Infinity`; its lines and the
-// noise's length as measured.
-function quieted(measured: Measured, database: number): Measured {
-	const gain = DECADE ** (database / DB_PER_DECADE)
-
-	return { ...measured, noise: { ...measured.noise, peak: measured.noise.peak * gain } }
-}
-
-const run_board_sound_codec_measured = { held_for, quieted, repeated, sound_of }
+const run_board_sound_codec_measured = { held_for, repeated, sound_of }
 
 export { run_board_sound_codec_measured }
 export type { Line, Measured }
