@@ -54,7 +54,8 @@ interface ParentForm {
 	readonly driven: boolean
 }
 
-// The one list the schema, the refusal and the driver's reading are built from (joshuafolkken/kit#9587).
+// The one list the schema's parent forms, the forms the refusal shows and the driver's reading are built
+// from (joshuafolkken/kit#9587).
 const PARENT_FORMS = {
 	close: { use: 'closing without implementing', command: CLOSE_COMMAND, args: '', driven: false },
 	filing: { use: 'filing an Issue', command: FILING_COMMAND, args: ' …', driven: false },

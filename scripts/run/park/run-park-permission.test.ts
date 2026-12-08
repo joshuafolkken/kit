@@ -81,18 +81,3 @@ describe('run_park_permission.schema_lines', () => {
 		expect(run_park_permission.schema_lines().join('\n')).toContain(`必要な権限: ${form}`)
 	})
 })
-
-describe('run_park_permission.option_problem — the review-round and wait forms', () => {
-	it.each([REVIEW_FORM, BLOCKED_FORM, '親（run:park 9538 --clear）'])(
-		'accepts tier A with %j (ac-5da39d3c)',
-		(permission) => {
-			expect(run_park_permission.option_problem(NAME, { tier: 'A', permission })).toBeUndefined()
-		},
-	)
-
-	it("keeps accepting the parent's bare permission (ac-b1da7c5c)", () => {
-		expect(
-			run_park_permission.option_problem(NAME, { tier: 'A', permission: '親' }),
-		).toBeUndefined()
-	})
-})

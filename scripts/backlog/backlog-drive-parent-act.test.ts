@@ -121,4 +121,8 @@ describe('backlog_drive_parent_act.pick — the shared vocabulary', () => {
 	it('names the review round and the wait among the driven forms (ac-5da39d3c)', () => {
 		expect(DRIVEN.map(([key]) => key)).toStrictEqual(['latest', 'neutral', 'review', 'blocked'])
 	})
+
+	it("leaves the parent's bare permission with no act to the parent session (ac-b1da7c5c)", () => {
+		expect(backlog_drive_parent_act.pick(park('A', '親'))).toBeUndefined()
+	})
 })

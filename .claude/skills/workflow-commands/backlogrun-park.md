@@ -122,7 +122,7 @@ a failed update (stashed aside) or a second park stays a person's
 Issue → `run:park <N> --clear` → `lane:launch <N> --stash "<same text>"`.
 
 A park recommending `親（backlog:triage --apply <N> --blocked-by <M>）` → the driver records the wait;
-`親（behavior-neutral <path>…）` → the driver takes it; `親（pnpm josh run:park <N> --clear）` → one more
+`親（behavior-neutral <path>…）` → the driver takes it; `親（run:park <N> --clear）` → one more
 final review round. Which parent acts it takes, also from a `親` / `なし` pick's `josh:outcome`, while
 lanes run: `scripts/backlog/backlog-drive-parent-act.ts`.
 
