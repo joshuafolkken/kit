@@ -26,6 +26,9 @@ its `review:attest` step.
   there is none). It lints the review and checks the lines together; fix everything it reports and
   run it again. The dispatcher records that slot with `pnpm josh review:record --from-slot` and
   never copies findings from your reply.
+- Create the review file with the Write tool and correct it with Edit; never write or rewrite it with
+  a shell heredoc (`cat > /tmp/review-N-r1.md <<'EOF'`). Run a throwaway script with
+  `pnpm josh scratch:run <path>`, never `node -e` or `python3 -c`.
 - Keep the review to the rubric's items: a finding's problem and minimal fix in at most three lines
   (its other sites one list of citations), a category with no finding in one proof line, and no
   walkthrough of the diff.
