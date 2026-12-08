@@ -1,6 +1,6 @@
 import type { PlaywrightTestConfig } from '@playwright/test'
+import { environment_file_fixture } from '#ports/environment-file-fixture'
 import { vi } from 'vitest'
-import { environment_file_fixture } from './ports/environment-file-fixture'
 
 // The config is a module with side effects — it reads the environment and `.env` as it loads — so
 // every suite here has to re-import it under the values it wants to test. Both suites need the

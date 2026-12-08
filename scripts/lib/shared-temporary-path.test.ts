@@ -75,7 +75,7 @@ function files_under(root: string): Array<string> {
 		.map((entry) => path.join(REPO_ROOT, entry))
 }
 
-// The repository root holds test files of its own — `playwright.config.test.ts` and its fixture —
+// The repository root holds source files of its own — `playwright.config.ts`, `vitest.config.ts` —
 // and a walk that only descended into directories would never open them.
 function root_files(): Array<string> {
 	return readdirSync(REPO_ROOT, { encoding: 'utf8' })

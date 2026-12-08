@@ -157,7 +157,7 @@ describe('playwright.config environment reads', () => {
 	const ENV_READ_PATTERN = /process\.env\['([A-Z0-9_]+)'\]/gu
 
 	function read_config_environment_keys(): Array<string> {
-		const source = readFileSync(new URL('playwright.config.ts', import.meta.url), 'utf8')
+		const source = readFileSync(new URL('../../playwright.config.ts', import.meta.url), 'utf8')
 
 		return Array.from(source.matchAll(ENV_READ_PATTERN), (match) => match[1] ?? '')
 	}

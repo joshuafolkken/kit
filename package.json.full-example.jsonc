@@ -30,7 +30,7 @@
 					// The label the gate reports the step under (required, unique).
 					"name": "core",
 					// The shell command to run (required).
-					"command": "cargo test -p core",
+					"command": "cargo clippy -p core && cargo test -p core",
 					// A step with paths is skipped when none of them moved since it last passed.
 					// Omit it to run the step every time.
 					"paths": ["crates/core"],
@@ -80,10 +80,22 @@
 					"when": "Docs, merges, renames, small fixes"
 				},
 				{
+					"name": "sonnet-medium",
+					"model": "claude-sonnet-5-5",
+					"effort": "medium",
+					"when": "A clear brief in a known pattern"
+				},
+				{
 					"name": "opus-medium",
 					"model": "claude-opus-5-5",
 					"effort": "medium",
 					"when": "Most work: unfamiliar systems, or an unknown cause"
+				},
+				{
+					"name": "opus-high",
+					"model": "claude-opus-5-5",
+					"effort": "high",
+					"when": "Rebuilding a core system many things stand on"
 				}
 			]
 		}

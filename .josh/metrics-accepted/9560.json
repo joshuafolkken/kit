@@ -1,0 +1,7 @@
+{
+	"reason": "The Playwright config tests moved from the repository root into tools/, where the metrics count them, plus the root-layout test",
+	"date": "2026-12-08",
+	"growth": {
+		"scripts.code_lines": 75
+	}
+}
