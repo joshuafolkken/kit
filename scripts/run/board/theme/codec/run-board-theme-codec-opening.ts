@@ -29,8 +29,9 @@ const { BLANK, MG_DIM, MG_LINE, codec_unit, codec_window, screen_frame } =
 
 // The frame opens and the codec closes once the call coming in has rung out; the line holds while the
 // codec calls out and the static hisses, and the sweep starts on the codec's opening whine
-// (`run-board-sound-palettes-codec.ts`).
-const MG_OPEN = { ptt: 40, open: 71, close: 101, sweep: 161, fade: 189, ticks: 201 }
+// (`run-board-sound-palettes-codec.ts`). The codec closes to the line by `line`, eight ticks as it
+// always has, however long the line holds after.
+const MG_OPEN = { ptt: 40, open: 71, close: 101, line: 109, sweep: 161, fade: 189, ticks: 201 }
 const CALL = { blink: 8, lit: 4, rise: 3, full: 10, dial_from: 6 }
 const SWEEP = { tail: 2, w: 3 }
 const WINDOW_HALF = 5
@@ -123,10 +124,10 @@ function mg_call_look(tick: number): UnitLook {
 	}
 }
 
-// The codec closes to a line before the sweep, a row either side at a time from the tick before it
-// starts on, the line held to the sweep.
+// The codec closes to a line by `line`, a row either side at a time from the tick before it starts
+// on, the line held to the sweep.
 function call_closing(codec: Codec, grid: Grid, under: Grid, time: number): void {
-	const closed = Math.min(1, (time - MG_OPEN.close + 1) / (MG_OPEN.sweep - MG_OPEN.close))
+	const closed = Math.min(1, (time - MG_OPEN.close + 1) / (MG_OPEN.line - MG_OPEN.close))
 	const half = Math.round(WINDOW_HALF * (1 - closed))
 
 	if (half < WINDOW_HALF) codec_window(codec, grid, under, half)
@@ -183,7 +184,7 @@ function opening_draw(codec: Codec, grid: Grid, time: number): void {
 function is_opening_moving(codec: Codec, tick: number): boolean {
 	if (tick >= MG_OPEN.sweep) return tick < MG_OPEN.fade && sweep_x(codec, tick) + SWEEP.w > 0
 
-	return tick >= MG_OPEN.open && tick < MG_OPEN.sweep - 1
+	return tick >= MG_OPEN.open && tick < MG_OPEN.line - 1
 }
 
 function opening_of(codec: Codec): ThemePart {
