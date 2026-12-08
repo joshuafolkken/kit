@@ -1,10 +1,11 @@
-import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
+import { run_board_theme_names, type Theme } from './run-board-theme-names'
 
 // joshuafolkken/kit#8917 (Issue 4-2): the `--theme` aliases as the pages say them, read off
 // `THEME_ALIASES` so neither the `run:board` usage (`josh-commands-progress.ts`) nor the pages that copy
-// it drift from the values the board reads (`run-board-theme-aliases.test.ts`).
+// it drift from the values the board reads (`run-board-theme-aliases.test.ts`). joshuafolkken/kit#9522:
+// read from the names table, which imports nothing, so every `josh` command's map loads no theme data.
 
-const { THEMES, THEME_ALIASES } = run_board_theme_defs
+const { THEMES, THEME_ALIASES } = run_board_theme_names
 
 function code(text: string): string {
 	return `\`${text}\``

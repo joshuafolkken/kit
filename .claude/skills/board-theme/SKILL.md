@@ -5,7 +5,8 @@ description: Show a `run:board` look change on the live board's demo mode or as 
 
 # Show and build run:board looks
 
-Kit-only. A theme is a row in `scripts/run/board/theme/run-board-theme-defs.ts` (`THEME_DEFS`: board name,
+Kit-only. A theme is a value (and its aliases) in `scripts/run/board/theme/run-board-theme-names.ts`
+(`THEMES`, `THEME_ALIASES`), a row in `run-board-theme-defs.ts` (`THEME_DEFS`: board name,
 opening line, typing voice, typed end, sound score) and a module the theme host draws
 (`run-board-theme-registry.ts`, `run-board-theme-<value>-*.ts`).
 

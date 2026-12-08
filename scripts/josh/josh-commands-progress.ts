@@ -6,7 +6,7 @@ import { OPTIONAL_ENV_FILE_FLAGS, type CommandEntry } from './josh-command-types
 // the map keeps its order.
 
 // joshuafolkken/kit#8917: the `--theme` values — the board's name after `josh-` — and their aliases,
-// read off `run-board-theme-defs.ts` (`THEMES`, `THEME_ALIASES`), so the usage never drifts from them.
+// read off `run-board-theme-names.ts` (`THEMES`, `THEME_ALIASES`), so the usage never drifts from them.
 const THEME_VALUES = run_board_theme_aliases.value_text()
 const THEME_ALIAS_TEXT = run_board_theme_aliases.alias_text()
 const THEME_FLAG = '--theme <value>'

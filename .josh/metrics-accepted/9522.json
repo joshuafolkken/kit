@@ -1,0 +1,8 @@
+{
+	"reason": "board-theme SKILL.md now names run-board-theme-names.ts, the new single source of theme values and aliases (review finding)",
+	"date": "2026-12-08",
+	"growth": {
+		"scripts.code_lines": 8,
+		"ai_cost.on_demand_bytes": 85
+	}
+}
