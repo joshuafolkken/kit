@@ -102,6 +102,8 @@ const MEASURED_LABEL = 'measured'
 // Rides beside `measured` when the measurement fell short of the expected effect it checked
 // (`josh issue:measured --unmet`); `josh effect:audit` reads it as the mechanism to retire or shrink.
 const MEASURED_UNMET_LABEL = 'measured:unmet'
+// The standing weekly measurement Issue (`josh measure:weekly`): commented and re-armed, never closed.
+const MEASURE_WEEKLY_LABEL = 'measure:weekly'
 // Marks the Issue that tracks a repository's next release. An Issue whose
 // change reaches a consumer only once published is linked to it as a `blocked_by` blocker
 // (`josh issue:release`), so "merged but not yet released" is visible in the backlog. A run applies
@@ -261,6 +263,7 @@ const ALL_LABELS: ReadonlySet<string> = new Set([
 	ALREADY_DONE_LABEL,
 	MEASURED_LABEL,
 	MEASURED_UNMET_LABEL,
+	MEASURE_WEEKLY_LABEL,
 	DEFERRED_LABEL,
 	PRIORITY_CRITICAL_LABEL,
 	PRIORITY_HIGH_LABEL,
@@ -310,6 +313,7 @@ export {
 	label_name_of,
 	MEASURED_LABEL,
 	MEASURED_UNMET_LABEL,
+	MEASURE_WEEKLY_LABEL,
 	NEEDS_DECISION_LABEL,
 	NEEDS_HUMAN_REVIEW_LABEL,
 	NEEDS_HUMAN_MERGE_LABEL,

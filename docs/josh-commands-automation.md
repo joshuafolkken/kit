@@ -314,6 +314,20 @@ It counts the refusal when the session's next call without `is_error` has the sa
 The PreToolUse guard returns a demoted rule's refusal as an `additionalContext` notice under a header saying the call ran,
 and lets the call run; the ledger still records the refusal. A rule not demoted still blocks.
 
+### `josh measure:weekly`
+
+<!-- usage: measure:weekly -->
+
+Comment the hook ledger's last 7 days beside last week's and the prospects that fell short on the standing weekly measurement issue, then move its start time a week on without closing it.
+
+```bash
+pnpm josh measure:weekly 9600   # post the weekly comment and re-arm the issue for next week
+```
+
+<!-- /usage -->
+
+The prospect lines, the comparison and the re-arm: `prompts/collaboration-workflow/measurement.md` → "常設の週次計測 Issue".
+
 ### `josh session:lang`
 
 <!-- usage: session:lang -->
