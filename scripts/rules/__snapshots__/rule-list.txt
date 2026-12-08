@@ -81,13 +81,13 @@
   - silent: not a lane child, or not an interactive tool
   - not automated: the right act is another command, whose arguments the call does not carry
 - **Subagent model named** (`agent-model`, `.claude/skills/workflow-commands/delegation.md` → "A `general-purpose` subagent names its model")
-  - fires: `pnpm josh pretool:guard` — an `Agent` / `Task` call of the `general-purpose` type with no `model`. Every occurrence
+  - fires: `pnpm josh pretool:guard` — an `Agent` / `Task` call of the `general-purpose` type with no `model` — rewritten to `sonnet`. Every occurrence
   - silent: a named agent type, or a `model` set
-  - not automated: which model fits the unit is the author's call
+  - not automated: the hook makes the same call right itself; it refuses only a spelling it cannot rewrite
 - **Investigator dispatched in the foreground** (`investigator-foreground`, `.claude/skills/workflow-commands/delegation.md` → "The pre-implementation reading — what goes to a unit, and from which file")
-  - fires: `pnpm josh pretool:guard` — an `Agent` / `Task` call of the `investigator` type without `run_in_background: false`. Every occurrence
+  - fires: `pnpm josh pretool:guard` — an `Agent` / `Task` call of the `investigator` type without `run_in_background: false` — rewritten to it. Every occurrence
   - silent: another agent type, `run_in_background: false` set, VS Code identified by `CLAUDE_CODE_ENTRYPOINT=claude-vscode`, or a session whose subagent tool declares no `run_in_background` (the field written as a string, the tail holding the same description and prompt, a refused dispatch that wrote it `false`, or a reissue still without the field just after this row refused a lone dispatch) — remembered for the session
-  - not automated: which reads go beside the dispatch is the author’s call
+  - not automated: the hook makes the same call right itself; it refuses only a spelling it cannot rewrite
 - **Lane child reviewer dispatched in the foreground** (`reviewer-foreground`, `.claude/skills/workflow-commands/chain-rule.md` → "A lane child")
   - fires: `pnpm josh pretool:guard` — a dispatched lane child’s `Agent` / `Task` call of the `reviewer` or `reviewer-verification` type without `run_in_background: false` — rewritten with it, every occurrence
   - silent: not a lane child, another agent type, or `run_in_background: false` set
@@ -129,9 +129,9 @@
   - silent: not a lane child, or the run goes through `pnpm josh` with single-worker eslint
   - not automated: the hook makes the same call right itself; it refuses only a spelling it cannot rewrite
 - **Lane child reading a spilled Bash result whole** (`lane-spilled-read`, `prompts/collaboration-workflow/output-bounds.md`)
-  - fires: `pnpm josh pretool:guard` — a dispatched lane child's `Read` of a `tool-results/<id>.txt` file with no `offset` or `limit`. Every occurrence
+  - fires: `pnpm josh pretool:guard` — a dispatched lane child's `Read` of a `tool-results/<id>.txt` file with no `offset` or `limit` — rewritten with a `limit`. Every occurrence
   - silent: not a lane child, another file, or a paginated `Read`
-  - not automated: the right act is another command, whose arguments the call does not carry
+  - not automated: the hook makes the same call right itself; it refuses only a spelling it cannot rewrite
 - **Bare `pnpm josh git`** (`josh-git-bare`, `operating-rules.md` → "git-rules")
   - fires: `pnpm josh pretool:guard` — `pnpm josh git` without `-y`, whose staging prompt cancels with no TTY. Every occurrence
   - silent: `pnpm josh git -y`

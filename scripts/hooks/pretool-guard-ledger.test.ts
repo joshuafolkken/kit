@@ -67,6 +67,19 @@ describe('pretool_guard.respond — the hook ledger', () => {
 	it('hands the ledger no reason for a call it let through', async () => {
 		expect(await recorded_reasons(ALLOWED_COMMAND)).toEqual([[HOOK, undefined]])
 	})
+
+	// joshuafolkken/kit#9535: a call the hook rewrote is judged as rewritten, so it records no refusal.
+	it('hands the ledger no reason for a dispatch it rewrote', async () => {
+		const record = vi.spyOn(hook_ledger, 'record_reason').mockResolvedValue(undefined)
+		const tool_input = { prompt: 'Summarize', subagent_type: 'general-purpose' }
+
+		vi.spyOn(process.stdout, 'write').mockReturnValue(true)
+		await pretool_guard.respond(
+			JSON.stringify({ tool_name: 'Agent', tool_input, transcript_path: TRANSCRIPT }),
+		)
+
+		expect(record.mock.calls.map((call) => call.slice(0, 2))).toEqual([[HOOK, undefined]])
+	})
 })
 
 async function envelope_of(command: string): Promise<string> {
