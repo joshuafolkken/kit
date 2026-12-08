@@ -1,10 +1,10 @@
 {
+	"reason": "#9539 adds inert-heredoc and role-command modules and the record-file / scratch:run guidance lines in the reviewer and lane docs",
+	"date": "2026-12-08",
 	"growth": {
-		"scripts.code_lines": 52,
+		"scripts.code_lines": 54,
 		"scripts.comment_ratio": 0.01,
 		"rules.lines": 9,
 		"ai_cost.on_demand_bytes": 510
-	},
-	"reason": "#9539 adds inert-heredoc and role-command modules and the record-file / scratch:run guidance lines in the reviewer and lane docs",
-	"date": "2026-12-08"
+	}
 }

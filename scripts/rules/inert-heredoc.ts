@@ -5,13 +5,17 @@ import { nested_commands } from './nested-commands'
 // body is data handed to the first line's stdin. A reviewer writing `cat > /tmp/review-N-r1.md <<'EOF'`
 // had its findings prose (`curl …`, `` `gh run rerun` ``) read as commands by `egress`.
 //
-// `<<-` is not taken: it closes on a tab-indented marker, so a line after it would run.
-const QUOTED_MARKER = /<<'(\w+)'/u
+// `<<-` is not taken: it closes on a tab-indented marker, so a line after it would run. Nor is a marker
+// with text glued after its quote (`<<'E'OF` closes on `EOF`), or a head ending in `\`, which joins the
+// next line to the head.
+const QUOTED_MARKER = /<<'(\w+)'(?=\s|$)/u
 const HEREDOC_OPENER = '<<'
 const ONE_OPENER = 2
+const LINE_CONTINUATION = '\\'
 
 function marker_of(head: string): string | undefined {
 	if (head.split(HEREDOC_OPENER).length !== ONE_OPENER) return undefined
+	if (head.trimEnd().endsWith(LINE_CONTINUATION)) return undefined
 
 	return QUOTED_MARKER.exec(head)?.[1]
 }

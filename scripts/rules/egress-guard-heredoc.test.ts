@@ -47,6 +47,10 @@ describe('egress_guard.is_egress — a heredoc whose body can run', () => {
 		`cat > /tmp/x.md <<'EOF'; ${SEND}\nx\nEOF`,
 		`cat > /tmp/x.md <<'EOF' <<B\n${SEND}\nEOF`,
 		`cat > /tmp/x.md <<'EOF'\n${SEND}`,
+		`cat <<'E'OF\nEOF\n${SEND}\nE`,
+		`cat > /tmp/x.md <<'EOF' \\\n; ${SEND}\nbody\nEOF`,
+		`cat > /tmp/x.md <<'EOF' \\\n&& ${SEND}\nbody\nEOF`,
+		`cat <<'EOF' |& bash\n${SEND}\nEOF`,
 	])(REFUSES, (command) => {
 		expect(egress_guard.is_egress(command)).toBe(true)
 	})
