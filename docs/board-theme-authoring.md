@@ -10,6 +10,7 @@ An item marked "Not built yet (S…)" does not work yet; the step in brackets bu
 - Name it `josh-theme-<name>` or `@<scope>/josh-theme-<name>`.
 - The theme's value is `<name>`. kit reads `<name>` from the package name to find the theme — Not built yet (S4c).
 - Put kit in both `peerDependencies` and `devDependencies`, and `vitest` in `devDependencies`: the testing entry imports `vitest` from your install. A worked theme repository — Not built yet (S6).
+- pnpm 11 and later refuse esbuild's build script, which `vitest` brings in, until you allow it: `pnpm approve-builds`, or `allowBuilds: { esbuild: true }` in `pnpm-workspace.yaml`.
 - Publish built JS: Node does not strip types from `.ts` inside `node_modules`.
 - Template repository — Not built yet (S8).
 
