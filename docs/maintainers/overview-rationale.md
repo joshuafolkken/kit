@@ -554,8 +554,6 @@ executed.
   placeholder, the `@file` form and an escaped `\$`. Firing and non-firing pairs pin that it fires
   whichever side of `body=` the quote sits on, that wrapping in `$( … )` does not exempt a backtick,
   and that a quote inside `$( … )` does not cut the capture short
-- `scripts/rules/raw-field-body.test.ts` — it fires on the `-f` / `--raw-field body=@` spellings and
-  is silent on `-F` / `--field body=@`, a body without `@`, `labels[]=` and `pnpm josh issue:comment`
 - `scripts/rules/delivered-rules.test.ts` — the triggers above are wired to the enumeration's row, and
   it is silent for non-`Bash` tools
 - `scripts/rules/shell-body-rule.test.ts` — the resident line points at the procedure, and the message

@@ -24,7 +24,7 @@ PR コメントも `pnpm josh issue:comment <N> --body-file <path>` で投稿す
 
 人の指示を Issue へ中継するコメント → `--from-user`（`scripts/issue/issue-watch-diff.ts` → `USER_MARKER`）。
 
-`-f body=@<path>` は `@<path>` というリテラルを投稿するので、`raw-field-body` 行が拒否する。Issue 本文の書き換えは `pnpm josh issue:body`（エピック以外は `issue:lint` を通った本文だけ書く）。コンサルセッションは GET 以外の `gh api` を拒否するので、`gh api -X PATCH` では書けない。
+`-f body=@<path>` は `@<path>` というリテラルを投稿する（ファイルを読むのは `-F body=@<path>`）。Issue 本文の書き換えは `pnpm josh issue:body`（エピック以外は `issue:lint` を通った本文だけ書く）。コンサルセッションは GET 以外の `gh api` を拒否するので、`gh api -X PATCH` では書けない。
 
 `--body-file` / `--notify-message-file` は `-` で標準入力を読む（実装は `scripts/josh/cli-body.ts`）。`--body` と `--body-file` の同時指定は拒否される。
 

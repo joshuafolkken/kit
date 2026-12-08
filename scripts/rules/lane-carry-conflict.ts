@@ -26,7 +26,7 @@ import { shell_segments } from './shell-segments'
 // always a `claude -p` process, so this leaves residency entirely
 // (`prompts/collaboration-workflow/rule-delivery.md`). It fires on every occurrence, not once per run:
 // a child must never run these commands, so the route is always "continue implementing", never a
-// reissue — the disposition `git-force.ts` and `lane-interactive-ask.ts` take for the same
+// reissue — the disposition `git-force.ts` takes for the same
 // "must never happen" reason.
 
 // The parent backlogrun budget/ownership commands. A child never runs either: `run:carry` begins and
@@ -87,7 +87,7 @@ function invokes_budget_command(command: string): boolean {
 // **The command test comes first and the world is consulted second**, so the `is_child_of` read — the
 // dispatch mark against this checkout's own issue — runs only on the handful of calls that invoke a
 // budget command, not on every `Bash` call in the run. A person working in a lane carries no mark and
-// sees no refusal, exactly as `lane-park.ts` and `lane-interactive-ask.ts` gate their own reads.
+// sees no refusal, exactly as `lane-park.ts` gates its own reads.
 function is_carry_conflict(command: string, context: HookContext): boolean {
 	if (!invokes_budget_command(command)) return false
 

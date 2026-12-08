@@ -204,7 +204,6 @@ const HEADLESS_WAIT_REASON = `${HEADLESS_WAIT_MARKER}${HEADLESS_WAIT_BODY}`
 // names `git add` is not refused.
 const INDEX_COMMAND_PATTERN = /git (?:add|stage|rm --cached|restore --staged|restore -S)\b/u
 const PERMISSION_PATTERN = /許可|承認|permission|approve|approval|authorization/iu
-
 const LANE_INDEX_REASON =
 	'⛔ lane index permission: this is a dispatched lane child (`JOSH_LANE_CHILD`) and your reply asks ' +
 	'a person for permission to change the git index. That is Tier A here (`chain-rule.md`): remove any ' +

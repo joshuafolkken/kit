@@ -3,6 +3,7 @@ import { epic_audit_logic } from '#scripts/epic/epic-audit'
 import { markdown_section } from '#scripts/issue/markdown-section'
 import { session_cite } from '#scripts/issue/session-cite'
 import { report_format_reference } from '#scripts/report/report-format-reference'
+import { acceptance_defer_mark } from './acceptance-defer-mark'
 
 // A green gate and a clean review say the diff is sound, never that it delivers what the Issue asked
 // for. **This is the seam where each acceptance criterion is checked one by one**: the pull request
@@ -30,7 +31,7 @@ const CRITERION_PATTERN = /^(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?(?<text>\S.*)$/u
 const BLOCK_START_PATTERN = /^\s*(?:(?:[-*+]|\d+\.)\s|#|\||<!--)/u
 // `josh issue:defer`'s mark at the end of a criterion: where it moved. It is no part of the criterion's
 // text, so marking a criterion keeps its identifier (joshuafolkken/kit#9146).
-const DEFER_MARK_PATTERN = /\s→\s(?<target>(?:[\w.-]+\/[\w.-]+)?#\d+)$/u
+const DEFER_MARK_PATTERN = acceptance_defer_mark.PATTERN
 const UNCHECKED_PATTERN = /^(?:[-*+]|\d+\.)\s+\[ \]/u
 // A criterion only the merge can confirm — `/verify-ui`, a human review — needs no tick and no mark.
 const POST_MERGE_PREFIX = 'マージ後の確認:'

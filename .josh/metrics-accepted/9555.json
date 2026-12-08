@@ -1,0 +1,8 @@
+{
+	"reason": "#9555 documents the scripts/tools distribution boundary (one pointer line plus the per-pair source table) in prompts/coding-standards.md",
+	"date": "2026-12-08",
+	"growth": {
+		"ai_cost.on_demand_bytes": 1700,
+		"rules.lines": 9
+	}
+}

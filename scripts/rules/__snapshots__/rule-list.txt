@@ -32,10 +32,6 @@
   - fires: `pnpm josh pretool:guard` — a double-quoted body value (`-f body="…"` / `-f "body=…"` / `--body "…"` / `--notify-message "…"`) carrying a backtick or `$`
   - silent: the shell does not evaluate the body
   - not automated: which part of the body the shell was meant to expand is the author's, not the hook's
-- **Posting `@path` literally** (`raw-field-body`, `shell-body.md`)
-  - fires: `pnpm josh pretool:guard` — a raw field (`-f` / `--raw-field`) passing `body=@<path>`. Every occurrence
-  - silent: `-F` / `--field body=@`, a body without `@`, or `pnpm josh issue:comment`
-  - not automated: the body moves to a file the call does not name
 - **No check:related on round 1's fixes** (`round-one-check-related`, `.claude/skills/workflow-commands/chain-rule.md` → "A lane child")
   - fires: `pnpm josh pretool:guard` — `pnpm josh check:related` (`josh cr`) in a lane child after an `Edit` / `Write` that follows `run:review`'s (or `run:chain`'s) brief, before `run:review --join`, `run:chain --join` or `ship --detach`. Every occurrence
   - silent: no fix since the brief, already joined or detached, or not a lane child
@@ -68,17 +64,9 @@
   - fires: `pnpm josh pretool:guard` — `pnpm josh gate` (`josh ga`) in a lane work tree whose `JOSH_LANE_CHILD` names the Issue and has no cut record
   - silent: outside a lane, no marker (a person in the lane), or already cut
   - not automated: the right act is another command, whose arguments the call does not carry
-- **A split is not a park** (`lane-split-park`, `.claude/skills/workflow-commands/backlogrun-park.md` → "Splitting a child mid-run")
-  - fires: `pnpm josh pretool:guard` — a lane child that promoted its Issue to an epic this run parking it (`needs-decision`, `confirmation` notify). Every occurrence
-  - silent: no promotion this run
-  - not automated: the right act is another command, whose arguments the call does not carry
 - **Lane child park** (`lane-park`, `.claude/skills/workflow-commands/pre-gate-cut.md`)
   - fires: `pnpm josh pretool:guard` — a dispatched lane child issuing `pnpm josh notify --task-type confirmation`
   - silent: not a lane child, or not a stop notification
-  - not automated: the right act is another command, whose arguments the call does not carry
-- **Lane child interactive ask** (`lane-interactive-ask`, `.claude/skills/workflow-commands/pre-gate-cut.md` → "The interactive ask is refused one call earlier")
-  - fires: `pnpm josh pretool:guard` — a dispatched lane child's `AskUserQuestion`; it hands over the park procedure; the Stop hook also blocks a reply asking a person for the git index. Every occurrence
-  - silent: not a lane child, or not an interactive tool
   - not automated: the right act is another command, whose arguments the call does not carry
 - **Subagent model named** (`agent-model`, `.claude/skills/workflow-commands/delegation.md` → "A `general-purpose` subagent names its model")
   - fires: `pnpm josh pretool:guard` — an `Agent` / `Task` call of the `general-purpose` type with no `model` — rewritten to `sonnet`. Every occurrence
@@ -111,10 +99,6 @@
 - **Lane child carry commands** (`lane-carry-conflict`, `.claude/skills/workflow-commands/backlogrun-lanes.md`)
   - fires: `pnpm josh pretool:guard` — a dispatched lane child running `pnpm josh run:merge` / `run:carry` / `run:handoff-lanes`. Every occurrence
   - silent: not a lane child — the parent owns the run budget
-  - not automated: the right act is another command, whose arguments the call does not carry
-- **Lane child on `git switch main`** (`lane-switch-main`, `.claude/skills/workflow-commands/backlogrun-lanes.md`)
-  - fires: `pnpm josh pretool:guard` — a dispatched lane child switching to the default branch or running `josh main:sync`. Every occurrence
-  - silent: not a lane child — `pnpm josh main:merge` brings the default in at the gate
   - not automated: the right act is another command, whose arguments the call does not carry
 - **Direct vitest run** (`direct-vitest-run`, `docs/josh-commands.md` → "`josh test:related`")
   - fires: `pnpm josh pretool:guard` — `vitest run` or bare `vitest` (directly, through `pnpm` / `npx` / `pnpm exec`, or inside `sh -c`); it points at `pnpm josh test:related`. Every occurrence
@@ -240,6 +224,10 @@
   - fires: `pnpm josh stop:guard` — a dispatched lane child ending its turn unparked, with no ship running or succeeded. Blocks the stop once
   - silent: not a lane child, parked, a ship running or succeeded, or a pre-gate cut taken
   - not automated: the reason, options and recommendation are known only to the model that stopped
+- **Lane child index permission** (`lane-index`, `.claude/skills/workflow-commands/chain-rule.md` → "A lane child")
+  - fires: `pnpm josh stop:guard` — a dispatched lane child whose last reply asks a person for permission to change the git index. Blocks the stop; hands over `pnpm josh git -y`
+  - silent: not a lane child, or a reply naming an index command without asking for permission
+  - not automated: the hook judges a finished reply; resolving the conflict and continuing is the model’s work
 - **Offer to file** (`filing-offer`, `.claude/skills/workflow-commands/observation-filing.md`)
   - fires: `pnpm josh stop:guard` — an unattended run (a kit-launched headless session, a lane child, a `backlogrun` parent) whose last reply offers to file without filing. Blocks the stop
   - silent: an interactive session, already filed, inside a fence or quote, a named third-party `owner/repo`, or an unknown owner

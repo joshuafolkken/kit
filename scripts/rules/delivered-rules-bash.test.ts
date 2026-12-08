@@ -71,7 +71,6 @@ describe('egress — the backstop beside specific guidance', () => {
 		['direct-pr-create', PR_CREATE],
 		['pr-merge', PR_MERGE],
 		['repo-admin', SECRET_SET],
-		['raw-field-body', 'gh api repos/joshuafolkken/other/issues/5/comments -f body=@note.md'],
 	])('overlaps %s without losing its trigger', (specific, command) => {
 		const claimed = delivered_rules.DELIVERED_RULES.filter((rule) =>
 			rule.is_trigger({ name: 'Bash', input: { command } }, hook_context.from_process()),
@@ -253,39 +252,6 @@ describe('repo-admin — the write that moves the server-side boundary', () => {
 		['read', 'gh api repos/joshuafolkken/kit/rulesets'],
 	])(SILENT_TITLE, (name, command) => {
 		expect(delivered_for(`admin-silent-${name}`, command)).toBeUndefined()
-	})
-})
-
-// First-party owner, so `third-party-write` stays silent and the specific-rule count reads this
-// row alone — the harness resolves the real session owner (`joshuafolkken`), so `repos/o/r` would
-// trip that row first. Another first-party repository, so `direct-issue-comment` (the checkout's own
-// repository) does not claim it either.
-describe('raw-field-body — the literal @path a raw field flag posts as text', () => {
-	const COMMENTS = 'repos/joshuafolkken/other/issues/5/comments'
-	const AT_PATH_COMMENT = `gh api ${COMMENTS} -f body=@/tmp/park.md`
-
-	it.each([
-		['short flag', AT_PATH_COMMENT],
-		['long raw flag', `gh api ${COMMENTS} --raw-field body=@/tmp/park.md`],
-	])('delivers on the %s misfire', (_name, command) => {
-		expect(delivered_for(`rfb-${_name}`, command)).toBe(delivered_rules.RAW_FIELD_BODY_REASON)
-	})
-
-	it.each([
-		['file-reading -F', `gh api ${COMMENTS} -F body=@/tmp/park.md`],
-		['file-reading --field', `gh api ${COMMENTS} --field body=@/tmp/park.md`],
-	])('leaves the %s write to egress', (_name, command) => {
-		expect(delivered_for(`rfb-file-${_name}`, command)).toBe(egress_guard.EGRESS_REASON)
-	})
-
-	it('allows the josh comment route', () => {
-		const command = 'pnpm josh issue:comment 5 --body-file /tmp/park.md'
-
-		expect(delivered_for('rfb-josh', command)).toBeUndefined()
-	})
-
-	it(CLAIMED_TITLE, () => {
-		expect(rules_claiming(AT_PATH_COMMENT)).toBe(ONE_RULE)
 	})
 })
 

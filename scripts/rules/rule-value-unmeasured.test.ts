@@ -17,18 +17,14 @@ const UNMEASURABLE_ROWS: ReadonlyArray<string> = [
 	'credential-body',
 	// Filing only when asked is a call judged by the prompt, not by its own shape.
 	'unasked-filing',
-	'raw-field-body',
 	'round-one-check-related',
 	'repeat-check-related',
 	'test-declared',
 	'lane-background',
-	'lane-split-park',
-	'lane-interactive-ask',
 	// Not stopping running work unordered is the absence of a call; the stop a person ordered is judged
 	// by their prompt, not by the call's own shape.
 	'unordered-stop',
 	'lane-carry-conflict',
-	'lane-switch-main',
 	'lane-direct-tool',
 	'josh-git-bare',
 	'git-force',
@@ -66,7 +62,7 @@ describe('rule_value.measure — rules nothing can score', () => {
 	})
 
 	// **Every rule but the ones that cannot have a compliance test** (joshuafolkken/kit#1764,
-	// joshuafolkken/kit#2118, joshuafolkken/kit#2119, joshuafolkken/kit#2120, joshuafolkken/kit#2201).
+	// joshuafolkken/kit#2118, joshuafolkken/kit#2119, joshuafolkken/kit#2120).
 	// The investigation row declares none because no call-shaped test can tell a delegation of the
 	// reading from any other dispatch; the test-declared row declares none because its verdict is a
 	// working-tree read the transcript never records, so no recorded call reveals whether the commit
@@ -74,11 +70,7 @@ describe('rule_value.measure — rules nothing can score', () => {
 	// act each guards against is destructive or billed and the safe alternative is the *absence* of a
 	// call — a push never made, a stash never raw, an Edit that is not a Bash call at all;
 	// `third-party-write` declares none for the same reason (joshuafolkken/kit#2122) — not writing to
-	// another owner's tracker is the absence of a call, not a call; and `lane-interactive-ask` declares
-	// none for the same reason (joshuafolkken/kit#2201) — not asking a person is the absence of a call,
-	// and the compliance a routed child does make is the park `lane-park` already scores; `lane-split-park`
-	// declares none for the same reason (joshuafolkken/kit#3296) — not parking a promoted epic is the
-	// absence of a call. **`rule-body`
+	// another owner's tracker is the absence of a call, not a call. **`rule-body`
 	// left this list in joshuafolkken/kit#2324**: the placement-verdict stand-down made keeping the rule
 	// a *recorded* act — running `pnpm josh oracle:list` and `pnpm josh run:step` — so a call now reveals
 	// the compliance the #2272 doctrine said none could, and the row declares a `keeps`. The module's

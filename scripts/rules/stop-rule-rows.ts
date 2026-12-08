@@ -44,6 +44,17 @@ const ROWS: ReadonlyArray<StopRule> = [
 		},
 	},
 	{
+		id: 'lane-index',
+		about: {
+			title: 'Lane child index permission',
+			topic: '`.claude/skills/workflow-commands/chain-rule.md` → "A lane child"',
+			entry: STOP_GUARD,
+			fires:
+				'a dispatched lane child whose last reply asks a person for permission to change the git index. Blocks the stop; hands over `pnpm josh git -y`',
+			quiet: 'not a lane child, or a reply naming an index command without asking for permission',
+		},
+	},
+	{
 		id: 'filing-offer',
 		about: {
 			title: 'Offer to file',

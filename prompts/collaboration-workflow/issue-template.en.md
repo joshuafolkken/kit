@@ -46,7 +46,7 @@ The `en` column of `issue-template.md`'s template; its rules and label table →
 
 ## Trigger
 
-<only for an Issue that changes AI behavior: the one tool call first made when the rule breaks (`Bash` / `Edit` / `Read` / `Write` / `AskUserQuestion`; `Stop` for a rule judging the reply)>
+<only for an Issue that changes AI behavior: the one tool call first made when the rule breaks (`Bash` / `Edit` / `Read` / `Write` / `Agent`; `Stop` for a rule judging the reply)>
 
 ## Baseline
 

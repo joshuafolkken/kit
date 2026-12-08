@@ -1,3 +1,4 @@
+import { run_park_permission } from '#scripts/run/park/run-park-permission'
 import { describe, expect, it } from 'vitest'
 import { backlog_drive_parent_act } from './backlog-drive-parent-act'
 
@@ -94,5 +95,34 @@ describe('backlog_drive_parent_act.pick — other ways to write the act', () => 
 
 	it("leaves a person's pick to a person, whatever its outcome names (ac-3180648d)", () => {
 		expect(backlog_drive_parent_act.pick(park('B', '人') + OUTCOME_WAIT)).toBeUndefined()
+	})
+})
+
+// A vocabulary form with its placeholders filled the way a parking child writes it.
+function filled(form: string): string {
+	return form
+		.replace('<N>', '9587')
+		.replace('<M>', '9537')
+		.replace('<path>', 'docs/a.md')
+		.replace(' …', '')
+}
+
+const DRIVEN = Object.entries(run_park_permission.PARENT_FORMS).filter(([, form]) => form.driven)
+
+// joshuafolkken/kit#9587: every act the vocabulary marks as the driver's is one the driver reads, so a
+// form added to the list without its reading fails here.
+describe('backlog_drive_parent_act.pick — the shared vocabulary', () => {
+	it.each(DRIVEN)('reads the %s form (ac-4f8e86bb, ac-5da39d3c)', (_key, form) => {
+		const permission = filled(run_park_permission.form_of(form))
+
+		expect(backlog_drive_parent_act.pick(park('A', permission))).toBeDefined()
+	})
+
+	it('names the review round and the wait among the driven forms (ac-5da39d3c)', () => {
+		expect(DRIVEN.map(([key]) => key)).toStrictEqual(['latest', 'neutral', 'review', 'blocked'])
+	})
+
+	it("leaves the parent's bare permission with no act to the parent session (ac-b1da7c5c)", () => {
+		expect(backlog_drive_parent_act.pick(park('A', '親'))).toBeUndefined()
 	})
 })

@@ -98,7 +98,9 @@ A recommendation the child lacked the permission to take → the parent runs
 `pnpm josh backlog:triage --apply <N> --adopt <k> --reason <text>` (tiers: `operating-rules.md` →
 "decision-autonomy"): a scoped size approval, a premise the body constrains, a run-tooling defect to
 file. A `必要な権限` off the vocabulary → refused by `run:park`; a close is `親（issue:close）`, a filing
-`親（issue:file …）`, shipping in another Issue's PR `親（lane:fold <N> --into #<M>）` (`docs/josh-commands-run.md` → "`josh run:park`"). An option whose `必要な権限` is `親` → carry it out first, then adopt it with
+`親（issue:file …）`, shipping in another Issue's PR `親（lane:fold <N> --into #<M>）`, a review round
+`親（run:park <N> --clear）`, a wait `親（backlog:triage --apply <N> --blocked-by <M>）`
+(`run_park_permission.PARENT_FORMS`; `docs/josh-commands-run.md` → "`josh run:park`"). An option whose `必要な権限` is `親` → carry it out first, then adopt it with
 `--done <what was done>`; one naming `issue:file` → `--done "filed #<M>"` (it carries `- 順序の理由:`, "Splitting a child mid-run"); one naming `issue:close` or `lane:fold` → no `--done`, the adopt closes or folds it (`docs/josh-commands-backlog.md` → "`josh backlog:triage`"). A dependency → `--apply <N> --blocked-by <M>` / `--unblock <M>`. No tracking epic → comment the
 decision, `run:park <N> --clear`, `run:add <N> --retry`. A park splitting `<N>` → `split-assessment.md`
 → "Two or more always means an epic" (plan, publish) before adopting; `backlog:triage` refuses an unplanned
@@ -120,7 +122,7 @@ a failed update (stashed aside) or a second park stays a person's
 Issue → `run:park <N> --clear` → `lane:launch <N> --stash "<same text>"`.
 
 A park recommending `親（backlog:triage --apply <N> --blocked-by <M>）` → the driver records the wait;
-`親（behavior-neutral <path>…）` → the driver takes it; `親（pnpm josh run:park <N> --clear）` → one more
+`親（behavior-neutral <path>…）` → the driver takes it; `親（run:park <N> --clear）` → one more
 final review round. Which parent acts it takes, also from a `親` / `なし` pick's `josh:outcome`, while
 lanes run: `scripts/backlog/backlog-drive-parent-act.ts`.
 
