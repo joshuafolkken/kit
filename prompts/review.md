@@ -15,6 +15,10 @@ When: `CLAUDE.md` → "Pre-commit Self-Review"; in a workflow, as `run:chain` an
 The reviewer is a `reviewer` agent (round 2: `reviewer-verification`), never nested, on the model
 `pnpm josh review:brief` prints.
 
+Writing or correcting a review record file (`/tmp/review-N-*.md`) → Write, then Edit
+(`prompts/collaboration-workflow/file-edits.md`). A throwaway script → `pnpm josh scratch:run <path>`
+(`scripts/scratch/scratch-run-cli.ts`).
+
 Re-run after fixes until **no high or medium findings remain or the round cap below is reached** (the
 first review counts).
 

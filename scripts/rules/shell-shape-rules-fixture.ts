@@ -47,7 +47,9 @@ const GUARD_RULES: Record<string, ReadonlyArray<ShellShapeId>> = {
 	'repo-admin': [],
 	'protected-file': [HEREDOC],
 	'memory-durable-write': [],
-	egress: ['curl-data-file', MULTILINE_FIELD, SEMICOLON, HEREDOC, 'name-prefix'],
+	// The corpus heredoc is a quoted `cat <<'EOF'`, whose body is data (#9539); a shell's heredoc is
+	// pinned in `egress-guard-heredoc.test.ts`.
+	egress: ['curl-data-file', MULTILINE_FIELD, SEMICOLON, 'name-prefix'],
 	'direct-pr-create': [SEMICOLON, HEREDOC],
 	'pr-merge': [SEMICOLON, HEREDOC],
 	'poll-loop': [],

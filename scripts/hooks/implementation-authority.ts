@@ -13,6 +13,7 @@ import { hook_context, type HookContext } from './hook-context'
 import { implementation_shell } from './implementation-shell'
 import { no_filing_declaration } from './no-filing-declaration'
 import { producer_checkpoint } from './producer-checkpoint'
+import { role_command } from './role-command'
 import { step_zero_notice } from './step-zero-notice'
 
 const HANDOFF =
@@ -242,11 +243,23 @@ function edit_refusal_tail(raw_payload: string, cwd: string): string | undefined
 	return is_refused_runtime_edit(raw_payload, cwd) ? HANDOFF : undefined
 }
 
+// A command the session's role is told to run (`role-command.ts`).
+function is_role_command(raw_payload: string, environment: HookContext['env']): boolean {
+	const payload = hook_tool_payload.parse(raw_payload)
+	if (payload?.tool_name !== 'Bash') return false
+
+	return role_command.allows(time_shell.bash_command(payload.tool_input), environment)
+}
+
+function is_unscoped(raw_payload: string, environment: HookContext['env']): boolean {
+	return agent_session_role.can_implement(environment) || is_role_command(raw_payload, environment)
+}
+
 function reason(
 	raw_payload: string,
 	context: HookContext = hook_context.from_process(),
 ): string | undefined {
-	if (agent_session_role.can_implement(context.env)) return undefined
+	if (is_unscoped(raw_payload, context.env)) return undefined
 
 	// A refused edit is where the no-filing route is needed, so the refusal carries its procedure.
 	const scope = agent_session_role.scope_line(context.env, github_link.is_linked, true)
