@@ -9,10 +9,10 @@ import { rule_list } from './rule-list'
 // the rule is delivered at the `Edit` / `Write` it binds on, that its procedure stays in one place, and
 // that the enumeration names both the topic section and the suites that fix it.
 //
-// **The measurement is the load-bearing half.** Without the figures `pre-gate-cut-rationale.md` states the row reads as a
+// **The measurement is the load-bearing half.** Without the figures the rationale's "Pre-gate cut" section states the row reads as a
 // precaution, and a precaution is the first thing dropped when the enumeration is next trimmed.
 const TOPIC_FILE = '.claude/skills/workflow-commands/pre-gate-cut.md'
-const RATIONALE_FILE = 'docs/maintainers/pre-gate-cut-rationale.md'
+const RATIONALE_FILE = 'docs/maintainers/workflow-commands-rationale.md'
 const FIRING_SUITE = 'scripts/rules/implementation-cut.test.ts'
 const RULE_SUITE = 'scripts/rules/implementation-cut-rule.test.ts'
 // The section this rule's procedure is single-sourced under; a marker test exists so a rewrite of the

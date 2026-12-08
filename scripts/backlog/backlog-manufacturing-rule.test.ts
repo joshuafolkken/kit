@@ -26,7 +26,7 @@ import { describe, expect, it } from 'vitest'
 // not fail a test for a reason that has nothing to do with the rule.
 
 const SPLIT_SKILL = '.claude/skills/workflow-commands/split-assessment.md'
-const SPLIT_RATIONALE = 'docs/maintainers/split-assessment-rationale.md'
+const SPLIT_RATIONALE = 'docs/maintainers/workflow-commands-rationale.md'
 const REVIEW_PROMPT = 'prompts/review.md'
 const WIP_TOPIC = 'prompts/collaboration-workflow/wip-cap.md'
 const LANES_DOC = '.claude/skills/workflow-commands/backlogrun-lanes.md'
@@ -97,7 +97,7 @@ const WIP_MARKERS: ReadonlyArray<string> = [
 ]
 
 // The cap's purpose is rationale, not procedure, so it is pinned off the read path (joshuafolkken/kit#3401).
-const WIP_RATIONALE = 'docs/maintainers/wip-cap-rationale.md'
+const WIP_RATIONALE = 'docs/maintainers/overview-rationale.md'
 const WIP_RATIONALE_MARKER = '**The cap is an enforcement device that makes growth visible**'
 
 // joshuafolkken/kit#1518 — the third branch. Every marker here pins a load-bearing half of it: the

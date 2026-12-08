@@ -61,6 +61,7 @@ const UNTESTED_SOURCES: ReadonlyArray<string> = [
 	'scripts/epic/epic-read.ts',
 	'scripts/epic/epic-shape.ts',
 	'tools/exports/namespace-escape.ts',
+	'tools/exports/unused-modules-cli.ts',
 	'scripts/followup/followup-issue-number.ts',
 	'scripts/followup/git-pr-followup-checks.ts',
 	'scripts/gate/gate-tree.ts',
