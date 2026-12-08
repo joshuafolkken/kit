@@ -265,16 +265,12 @@ lists the old opening in its row's `former_reasons`. The history the texts used 
   unimplemented in backlogrun #2252 (joshuafolkken/kit#2267, 2026-09-21); `run:carry` under a fresh
   `JOSH_TEMP_ROOT` is let through (joshuafolkken/kit#3458), while `run:merge` is refused under any root
   because it also syncs main, closes lanes and writes to GitHub.
-- `lane-interactive-ask` / `lane-park` — a child that asked or stopped without parking left the
-  parent an OPEN Issue with `in-progress` and no question (joshuafolkken/kit#2201);
-  joshuafolkken/kit#2034 measured it twice in one run and placed the rule one tool call too late.
-- `lane-split-park` — the child for #3255 parked its promoted epic, with nobody to answer
-  (joshuafolkken/kit#3296, 2026-10-06).
+- `lane-park` — a child that stopped without parking left the parent an OPEN Issue with
+  `in-progress` and no question (joshuafolkken/kit#2201).
 - `piped-verification` — the output bound behind the pipefail rewrite (joshuafolkken/kit#3570).
 - `poll-loop` — about 45 minutes, 13% of six lanes, lost to polling (joshuafolkken/kit#2371).
 - `pre-gate-cut` — 176K of 204K output rode across the implementation boundary
   (joshuafolkken/kit#1839), and the step carried as prose was taken 0 times (joshuafolkken/kit#1864).
-- `raw-field-body` — two park comments were lost to a raw-field body (joshuafolkken/kit#2304).
 - `run-tail-rule` — in `fullrun #1501` a 900-second foreground timeout was detached at the harness's
   600-second cap and the output went unread for 6m28s: 45m03s of wall clock on about 17 minutes of
   work (joshuafolkken/kit#1510). joshuafolkken/kit#1333 settled that the merge is issued in the turn
@@ -314,8 +310,8 @@ lists the old opening in its row's `former_reasons`. The history the texts used 
 The suites pinning the delivery list's items are `scripts/rules/turn-batching-rule.test.ts`,
 `scripts/rules/shell-body-rule.test.ts`, `scripts/rules/piped-verification-rule.test.ts`,
 `scripts/rules/pre-gate-cut.test.ts`, `scripts/rules/implementation-cut-rule.test.ts`,
-`scripts/rules/implementation-cut.test.ts`, `scripts/rules/lane-park.test.ts`,
-`scripts/rules/lane-interactive-ask.test.ts` and `scripts/rules/rule-body-guard.test.ts`. What each
+`scripts/rules/implementation-cut.test.ts`, `scripts/rules/lane-park.test.ts` and
+`scripts/rules/rule-body-guard.test.ts`. What each
 test file pins:
 
 - `scripts/rules/delivered-rules.test.ts` — each entry **actually fires** on its trigger and is silent
@@ -338,10 +334,6 @@ test file pins:
   rule alive in a session the hook does not reach
 - `scripts/rules/shell-body-rule.test.ts` — shell evaluation of a body exists in `shell-body.md` as
   its single source, and the message carries the damage, the safe spelling and the reissue instruction
-- `scripts/rules/raw-field-body.test.ts` — pins the predicate and the message wording for the raw-field
-  `body=@` misfire (joshuafolkken/kit#2304). `scripts/rules/delivered-rules-bash.test.ts` pins firing on the real delivery route
-  (`-f` / `--raw-field body=@`), silence (`-F` / `--field body=@`, a body without `@`,
-  `pnpm josh issue:comment`), and that only one row claims a command
 - `scripts/rules/piped-verification-rule.test.ts` — piping a verification command exists in
   `output-bounds.md` as its single source, the message carries the mechanism, the way out and the
   boundary, and read-only listings are left alone
@@ -367,21 +359,8 @@ test file pins:
   in `.claude/skills/workflow-commands/pre-gate-cut.md`, and the message points at that section.
   `scripts/rules/lane-park.test.ts` pins firing and silence (it refuses only a lane child's stop
   notice, and is silent outside a lane, without the marker, or when the message is not a stop notice)
-- `scripts/rules/lane-interactive-ask-rule.test.ts` — the lane child's interactive-ask procedure exists
-  as its single source in `.claude/skills/workflow-commands/pre-gate-cut.md` → "The interactive ask is
-  refused one call earlier", and the message points at that section (joshuafolkken/kit#2201).
-  `scripts/rules/lane-interactive-ask.test.ts` pins firing and silence (it refuses only a lane child's
-  `AskUserQuestion`, and is silent outside a lane, without the marker, or for a non-interactive tool)
-  and that it fires every time; `scripts/agent/interactive-ask.test.ts` pins extracting the question
-  and the options from the exit record
-- `scripts/rules/lane-switch-main.test.ts` — pins the predicates (`switch_target` /
-  `is_switch_away_from_lane`) that refuse a lane child's `git switch main` (joshuafolkken/kit#2313)
-  before it fails, and the
-  message wording. The procedure's single source is `.claude/skills/workflow-commands/backlogrun-lanes.md`
-  / `backlogrun-child.md`. The same suite pins firing and silence (it refuses only a lane child
-  switching to a branch other than its own lane branch, and is silent for its own branch, a create or
-  detach, outside a lane, and in the main checkout), that it fires every time, and that only one row
-  claims a command
+- `scripts/agent/interactive-ask.test.ts` — pins extracting a refused ask's question and options
+  from the exit record (joshuafolkken/kit#2201)
 - `scripts/rules/lane-direct-tool.test.ts` — pins that a lane child's direct `eslint` / `vitest` /
   `cspell` / `tsc` (bare, `pnpm exec`, `npx`, behind a `/usr/bin/time -p` prefix —
   joshuafolkken/kit#4356) is refused, since the core budget counts only what a `josh` command

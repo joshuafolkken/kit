@@ -101,9 +101,8 @@ rather than ending the turn, so refusing the ask one call earlier turns it into 
 ### Which suites pin each guard
 
 `scripts/rules/pre-gate-cut.test.ts` pins the pre-gate cut's gate refusal,
-`scripts/rules/implementation-cut.test.ts` pins the implementation-phase cut's edit refusal,
-`scripts/rules/lane-park.test.ts` pins the lane-child park's notify refusal, and
-`scripts/rules/lane-interactive-ask.test.ts` pins the interactive-ask refusal.
+`scripts/rules/implementation-cut.test.ts` pins the implementation-phase cut's edit refusal, and
+`scripts/rules/lane-park.test.ts` pins the lane-child park's notify refusal.
 
 ### Why the threshold is a break-even
 

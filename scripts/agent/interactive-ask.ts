@@ -4,10 +4,8 @@ import { z } from 'zod'
 //
 // **A dispatched lane child cannot ask a person.** It is a headless `claude -p` process, so an
 // interactive ask is refused — and with nowhere to route it the turn ends with nothing on the Issue.
-// Two consumers share the one notion of "an interactive ask": the `PreToolUse` rule that refuses it in a lane child (`scripts/rules/lane-interactive-ask.ts`), and
-// `run:ending`, which reads the refused ask back out of the child's exit record so the parent can put
-// the question and its options into the park comment. Both read `INTERACTIVE_TOOLS`, so the set lives
-// here rather than in either.
+// `run:ending` reads the refused ask back out of the child's exit record so the parent can put the
+// question and its options into the park comment.
 
 // The tools that ask a person. Kept a set so a second interactive tool is one entry rather than a new
 // predicate; `AskUserQuestion` is the one a lane child reached for in the measured runs.
@@ -83,6 +81,6 @@ function refused_ask_of(permission_denials: unknown): string | undefined {
 	return questions.map((question) => render_question(question)).join(QUESTION_SEPARATOR)
 }
 
-const interactive_ask = { is_interactive_tool, refused_ask_of }
+const interactive_ask = { refused_ask_of }
 
 export { interactive_ask }

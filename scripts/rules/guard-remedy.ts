@@ -37,7 +37,6 @@ const REPLY_CLOSE =
 const DEFERRAL_OWNER =
 	'which Issue owns the deferral, or why it is not tracked, is the model’s call'
 const NARROW_ENOUGH = 'which reading is narrow enough to keep is the author’s call'
-const BODY_TO_FILE = 'the body moves to a file the call does not name'
 
 function rewrite(): GuardRemedy {
 	return { remedy: 'rewrite', why: REWRITTEN }
@@ -59,7 +58,6 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	'shell-body': judgment(
 		"which part of the body the shell was meant to expand is the author's, not the hook's",
 	),
-	'raw-field-body': judgment(BODY_TO_FILE),
 	'credential-body': judgment(
 		'which text is the credential, and what replaces it, is the author’s',
 	),
@@ -88,15 +86,12 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	'poll-loop': judgment(ANOTHER_COMMAND),
 	'poll-loop-child': judgment(ANOTHER_COMMAND),
 	'lane-park': judgment(ANOTHER_COMMAND),
-	'lane-split-park': judgment(ANOTHER_COMMAND),
-	'lane-interactive-ask': judgment(ANOTHER_COMMAND),
 	'agent-model': rewrite(), // a `general-purpose` dispatch given the routine `sonnet` model
 	'investigator-foreground': rewrite(), // an `investigator` given `run_in_background: false`
 	'consultation-investigation': judgment(NARROW_ENOUGH),
 	'consultation-investigation-codex': judgment(NARROW_ENOUGH),
 	'consultation-handoff': judgment(ANOTHER_COMMAND),
 	'lane-carry-conflict': judgment(ANOTHER_COMMAND),
-	'lane-switch-main': judgment(ANOTHER_COMMAND),
 	'lane-direct-tool': rewrite(), // a one-command line behind `pnpm josh reserved-run <weight> --`
 	'lane-spilled-read': rewrite(), // a lane child's spilled-result `Read` given a `limit`
 	'timed-rerun': judgment(ANOTHER_COMMAND),

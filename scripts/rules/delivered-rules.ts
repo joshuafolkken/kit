@@ -24,17 +24,13 @@ import { josh_git_bare } from './josh-git-bare'
 import { lane_background } from './lane-background'
 import { lane_carry_conflict } from './lane-carry-conflict'
 import { lane_direct_tool } from './lane-direct-tool'
-import { lane_interactive_ask } from './lane-interactive-ask'
 import { lane_park } from './lane-park'
 import { lane_spilled_read } from './lane-spilled-read'
-import { lane_split_park } from './lane-split-park'
-import { lane_switch_main } from './lane-switch-main'
 import { oracle_consulted } from './oracle-consulted'
 import { permission_guards } from './permission-guards'
 import { piped_verification } from './piped-verification'
 import { poll_loop } from './poll-loop'
 import { pre_gate_cut } from './pre-gate-cut'
-import { raw_field_body } from './raw-field-body'
 import { repeat_check_related } from './repeat-check-related'
 import { reply_close } from './reply-close'
 import { reviewer_foreground } from './reviewer-foreground'
@@ -160,7 +156,6 @@ const DELIVERED_RULES: ReadonlyArray<DeliveredRule> = [
 			quiet: 'the shell does not evaluate the body',
 		},
 	},
-	raw_field_body.ROW,
 	// Before `piped-verification`, whose rewrite would run under `pipefail` a check that must not run.
 	round_one_check_related.ROW,
 	repeat_check_related.ROW,
@@ -221,10 +216,7 @@ const DELIVERED_RULES: ReadonlyArray<DeliveredRule> = [
 			quiet: 'outside a lane, no marker (a person in the lane), or already cut',
 		},
 	},
-	// A split child's park is refused before `lane-park` sees it.
-	lane_split_park.ROW,
 	lane_park.ROW,
-	lane_interactive_ask.ROW,
 	agent_model.ROW,
 	investigator_foreground.ROW,
 	reviewer_foreground.ROW,
@@ -235,7 +227,6 @@ const DELIVERED_RULES: ReadonlyArray<DeliveredRule> = [
 	// A `TaskStop` call on the consultation main line; disjoint from every other row.
 	unordered_stop.ROW,
 	lane_carry_conflict.ROW,
-	lane_switch_main.ROW,
 	// Before `timed-rerun` and `lane-direct-tool`, its overlaps (a timed or lane `vitest run`):
 	// `test:related` replaces the direct run, so neither the record nor the reservation comes first. A lane
 	// child's plain `vitest run` never reaches this order: `lane-direct-tool`'s rewrite runs before
@@ -357,14 +348,12 @@ const delivered_rules = {
 	DIRECT_FILING_REASON: direct_filing.DIRECT_FILING_REASON,
 	GIT_FORCE_REASON: git_force.GIT_FORCE_REASON,
 	ISSUE_COMMENTS_REASON: issue_comments.ISSUE_COMMENTS_REASON,
-	LANE_INTERACTIVE_ASK_REASON: lane_interactive_ask.LANE_INTERACTIVE_ASK_REASON,
 	LANE_PARK_REASON: lane_park.LANE_PARK_REASON,
 	MEASURED_RULES,
 	PIPED_VERIFICATION_REASON: piped_verification.PIPED_VERIFICATION_REASON,
 	POLL_LOOP_REASON: poll_loop.POLL_LOOP_REASON,
 	PRE_GATE_CUT_REASON: pre_gate_cut.PRE_GATE_CUT_REASON,
 	PRETOOL_GUARD,
-	RAW_FIELD_BODY_REASON: raw_field_body.RAW_FIELD_BODY_REASON,
 	RUN_TAIL_REASON: run_tail_rule.RUN_TAIL_REASON,
 	SHELL_BODY_REASON,
 	SWITCH_ENV_KEY,
