@@ -1,4 +1,4 @@
-import { run_board_theme_draw } from '#scripts/run/board/theme/run-board-theme-draw'
+import { run_board_theme_addon_api } from '#scripts/run/board/theme/addon/run-board-theme-addon-api'
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_ghost_data } from './run-board-theme-ghost-data'
 import { run_board_theme_ghost_ring } from './run-board-theme-ghost-ring'
@@ -7,7 +7,7 @@ import { run_board_theme_ghost_ring } from './run-board-theme-ghost-ring'
 // against the ring's own placing of its letters (`run_board_theme_draw.ring_point`).
 
 const { letter_count, turns_to_move } = run_board_theme_ghost_ring
-const { ring_point } = run_board_theme_draw
+const { ring_point } = run_board_theme_addon_api
 const { RING } = run_board_theme_ghost_data
 const CENTER = { x: 20, y: 6 }
 const RADIUS = { x: 9, y: 4 }
