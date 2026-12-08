@@ -65,9 +65,7 @@ const FORMAT_TOOLS = ['Edit', 'Write', 'Bash']
 // batching guard bind; `Edit` carries the largest share of the batching guard's recoverable round
 // trips (joshuafolkken/kit#1762); `Read` is the shape a run spends most of its investigation in
 // (joshuafolkken/kit#1798); `Write` earns the batching guard's non-blocking notice
-// (joshuafolkken/kit#1848); `AskUserQuestion` is where the lane-child interactive-ask rule binds
-// (joshuafolkken/kit#2201) — without it in the matcher the hook never sees the ask a headless child
-// must be routed away from; `Agent` / `Task` is where the `agent-model` row binds (joshuafolkken/kit#3927);
+// (joshuafolkken/kit#1848); `Agent` / `Task` is where the `agent-model` row binds (joshuafolkken/kit#3927);
 // `Glob` / `Grep` / `WebFetch` is where the `consultation-investigation` row binds (joshuafolkken/kit#5351);
 // `TaskStop` is where the `unordered-stop` row binds (2026-12-05). Each composed guard self-gates on the tool name inside its own candidate test, so naming the union is
 // safe — a guard the call does not concern returns "allow" without ever reading the transcript.
@@ -76,7 +74,6 @@ const PRETOOL_GUARD_TOOLS = [
 	'Edit',
 	'Read',
 	'Write',
-	'AskUserQuestion',
 	'Agent',
 	'Task',
 	'Glob',
