@@ -13,7 +13,7 @@ import { shell_segments } from './shell-segments'
 // `tree:status` cannot, so both stay silent. The line is read program by program
 // (`command_memory.tool_calls_of`), so a quoted mention is not a call.
 //
-// **Once per run**: the read is harmless, so the refusal points the way once and the reissue passes.
+// **Once per run, a notice**: `.josh/hook-demoted.json` demotes it (joshuafolkken/kit#9538); the call runs.
 
 const GIT_PROGRAM = 'git'
 const STATUS_SUBCOMMAND = 'status'
@@ -55,10 +55,9 @@ function is_any_status(command: string): boolean {
 
 const DIRECT_GIT_STATUS_REASON =
 	'⛔ direct git status: pnpm josh tree:status\n' +
-	'Run that in place of this `git status` — it prints `git status --porcelain --branch` with the ' +
+	'Prefer that over a `git status` — it prints `git status --porcelain --branch` with the ' +
 	'stash list and the run hold beside it (`docs/josh-commands-backlog.md` → "`josh tree:status`"). ' +
-	'A `git -C <dir> status` or one narrowed by a pathspec or another flag passes. Once per run: the ' +
-	'reissue passes.'
+	'The read is harmless and runs; this is told once per run.'
 
 const ROW = {
 	id: 'direct-git-status',
@@ -70,7 +69,7 @@ const ROW = {
 		title: 'Direct git status',
 		topic: '`docs/josh-commands-backlog.md` → "`josh tree:status`"',
 		fires:
-			'a `git status` with no flag or only `-s` / `--short` / `-b` / `--branch` / `--porcelain` (bare, wrapped or inside `sh -c`); it points at `pnpm josh tree:status`. Once per run',
+			'a `git status` with no flag or only `-s` / `--short` / `-b` / `--branch` / `--porcelain` (bare, wrapped or inside `sh -c`); the call runs and a notice points at `pnpm josh tree:status`. Once per run',
 		quiet:
 			'`pnpm josh tree:status`, a global flag before the subcommand (`git -C <dir> status`), or a pathspec or any other flag',
 	},
