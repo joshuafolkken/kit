@@ -8,8 +8,9 @@ An item marked "Not built yet (S…)" does not work yet; the step in brackets bu
 
 - One theme = one npm package = one repository.
 - Name it `josh-theme-<name>` or `@<scope>/josh-theme-<name>`.
-- The theme's value is `<name>`. kit reads `<name>` from the package name to find the theme: a package in the `dependencies` or `devDependencies` of the nearest `package.json` from the working directory (or of the directory `JOSH_BOARD_THEME_ROOT` names).
-- Put kit in both `peerDependencies` and `devDependencies`, and `vitest` in `devDependencies`: the testing entry imports `vitest` from your install. A worked theme repository — Not built yet (S6).
+- The theme's value is `<name>`. kit reads `<name>` from the package name to find the theme: the nearest `package.json` from the working directory (or the one in the directory `JOSH_BOARD_THEME_ROOT` names) — its own `name` first, so a theme repository finds itself, then its `dependencies` and `devDependencies`.
+- Declare `exports` with `types` and `default` pointing at the built JS: kit imports the theme by its package name, the theme repository's own included.
+- Put kit in both `peerDependencies` (`>=1.<minor>.0`, no upper bound) and `devDependencies`, and `vitest` in `devDependencies`: the testing entry imports `vitest` from your install. Worked theme repository: `josh-theme-ghost`.
 - pnpm 11 and later refuse esbuild's build script, which `vitest` brings in, until you allow it: `pnpm approve esbuild` (pnpm 12, as its install output says; `pnpm approve-builds esbuild` on pnpm 11), or `allowBuilds: { esbuild: true }` in `pnpm-workspace.yaml`.
 - Publish built JS: Node does not strip types from `.ts` inside `node_modules`.
 - Template repository — Not built yet (S8).
@@ -61,7 +62,7 @@ const ADDON: ThemeAddon<'ghost'> = {
 - Tests: the API entry and the testing entry `@joshuafolkken/kit/theme/testing` (`run_board_theme_addon_testing`).
 - Beyond those: your own files, `vitest` and Node builtins only.
 - Both entries ship built JS with types. The API entry does no I/O; the testing entry imports `vitest` from your `devDependencies`.
-- kit's own themes import the entries' sources by path (`scripts/run/board/theme/addon/`); moving them to the package paths — Not built yet (S6).
+- kit's own themes import the entries' sources by path (`scripts/run/board/theme/addon/`); a theme outside kit imports the package paths.
 - The API entry holds stateless helpers and constants only. Anything stateful comes through the `api` passed to `factory`.
 
 ## API version
@@ -88,18 +89,19 @@ run_board_theme_addon_testing.motion_suite(ADDON)
 ## Performance
 
 - Frames are capped at 125 fps (`scripts/run/board/run-board-frame-pace.ts`): about 8 ms per frame for the whole board, not the theme alone.
-- Measure with `run:board --timing`. Running it in a theme repository — Not built yet (S6).
+- Measure with `run:board --timing`, in the theme repository too (see "Dev loop in the theme repository").
 - `motion_suite` checks the motion rules: a frame is written in one synchronized block; it writes no more than its changed cells cost; it does not keep writing more for no more changed cells; no frame lands more than one refresh off when it was due.
 
 ## Dev loop in the theme repository
 
-All Not built yet (S6).
+kit, a `devDependency` of the repository, finds the repository's own package by its `name` and imports its built JS through `exports`.
 
-1. Draw it with `pnpm josh run:board --theme <name>`.
-2. Press `/` for demo mode, then the theme's key (`0`-`9` or `y`, by its place among the themes).
-3. Play IDLE, PROGRESS, ROW and NOTICE with `s` `a` `d` `w`; the opening and ending with `q` `e`.
-4. Compare the look against `board:compare` goldens.
-5. Measure frame time with `--timing`.
+1. Build to the JS `exports` names: `pnpm exec tsc`, or `pnpm exec tsc --watch` in a second terminal. Restart `run:board` after each build.
+2. Draw it with `pnpm josh run:board --theme <name>`.
+3. Press `/` for demo mode, then the theme's key (`0`-`9` or `y`, by its place among the themes).
+4. Play IDLE, PROGRESS, ROW and NOTICE with `s` `a` `d` `w`; the opening and ending with `q` `e`.
+5. Compare the look against `board:compare` goldens.
+6. Measure frame time with `--timing`.
 
 ## Failures
 

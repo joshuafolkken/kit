@@ -3,7 +3,6 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { error_text } from '#scripts/lib/error-message'
 import type { ThemeAddon } from './addon/run-board-theme-addon-api'
-import { run_board_theme_ghost_addon } from './ghost/run-board-theme-ghost-addon'
 import { run_board_theme_addon_check } from './run-board-theme-addon-check'
 import {
 	run_board_theme_addon_find,
@@ -14,8 +13,8 @@ import { run_board_theme_names } from './run-board-theme-names'
 
 // The theme add-ons kit draws, loaded once by this module's top-level await, so every module that
 // imports it — the theme definitions and the host's factories — reads them at load, before the board's
-// first frame: the ones kit ships, then each installed add-on package the names table found
-// (`run-board-theme-addon-find.ts`), imported from the project that installs it. A package that cannot
+// first frame: each installed add-on package the names table found (`run-board-theme-addon-find.ts`),
+// imported from the project that installs it. A package that cannot
 // be imported or whose `ADDON` this kit cannot draw is skipped with a warning on stderr, and the board
 // runs without it. The browser's bundle, whose format holds no top-level await, stands in for this
 // module (`web/run-board-web-theme-addon-load.ts`); `run:board:build` bundles the installed add-ons
@@ -79,20 +78,20 @@ async function installed(
 	return loaded.filter((addon) => addon !== undefined)
 }
 
-// The add-ons kit ships, then the installed ones that loaded.
-function with_kit(loaded: ReadonlyArray<LoadedAddon>): ReadonlyArray<ThemeAddon> {
-	return [run_board_theme_ghost_addon.ADDON, ...loaded.map(({ addon }) => addon)]
+// The add-ons of the installed packages that loaded.
+function addons_of(loaded: ReadonlyArray<LoadedAddon>): ReadonlyArray<ThemeAddon> {
+	return loaded.map(({ addon }) => addon)
 }
 
-// The add-ons kit ships, then each of `found`'s packages that loaded.
+// Each of `found`'s packages that loaded.
 async function load(
 	found: FoundAddons = run_board_theme_names.FOUND,
 ): Promise<ReadonlyArray<ThemeAddon>> {
-	return with_kit(await installed(found))
+	return addons_of(await installed(found))
 }
 
 const INSTALLED = await installed()
-const ADDONS = with_kit(INSTALLED)
+const ADDONS = addons_of(INSTALLED)
 
 const run_board_theme_addon_load = { ADDONS, INSTALLED, installed, load }
 

@@ -34,6 +34,21 @@ describe('run_board_theme_addon_find.addons_in', () => {
 		])
 	})
 
+	it('takes the project itself first where its own name is an add-on’s', () => {
+		const own = '@acme/josh-theme-own'
+
+		expect(addons_in({ name: own, dependencies: { [ALPHA]: '1' } })).toStrictEqual([
+			{ package_name: own, value: 'own' },
+			{ package_name: ALPHA, value: 'alpha' },
+		])
+	})
+
+	it('takes no project whose own name is not an add-on’s', () => {
+		expect(addons_in({ name: '@joshuafolkken/kit', dependencies: { [ALPHA]: '1' } })).toStrictEqual(
+			[{ package_name: ALPHA, value: 'alpha' }],
+		)
+	})
+
 	it.each(['josh-theme-', 'josh-theme-Upper', 'my-josh-theme-x', '@a/b/josh-theme-x'])(
 		'takes no package named %s',
 		(name) => {

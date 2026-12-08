@@ -3,8 +3,9 @@ import path from 'node:path'
 
 // The theme add-on packages a project installs, found by name alone — no add-on is imported here, so the
 // names table (`run-board-theme-names.ts`) lists their values for the usage and help without loading a
-// theme (joshuafolkken/kit#9522). A package is one of the project's `dependencies` or `devDependencies`
-// named `josh-theme-<name>` or `@<scope>/josh-theme-<name>`; its theme value is `<name>`. The project is
+// theme (joshuafolkken/kit#9522). A package is the project itself or one of its `dependencies` or
+// `devDependencies`, named `josh-theme-<name>` or `@<scope>/josh-theme-<name>`; its theme value is
+// `<name>`. The project is
 // the nearest `package.json` from the working directory, or the directory `JOSH_BOARD_THEME_ROOT` names.
 // The browser's bundle, which has no installed packages, stands in for this module
 // (`web/run-board-web-theme-addon-find.ts`).
@@ -61,9 +62,18 @@ function dependency_names(manifest: unknown): Array<string> {
 	})
 }
 
-// The add-on packages among `manifest`'s dependencies, each with the value its name gives.
+// The project's own name, where `manifest` names one: an add-on's own repository finds itself, so its
+// author runs `run:board --theme <value>` there, the import resolving through the package's `exports`.
+function own_name(manifest: unknown): Array<string> {
+	const name = is_record(manifest) ? manifest['name'] : undefined
+
+	return typeof name === 'string' ? [name] : []
+}
+
+// The add-on packages among `manifest`'s own name, then its dependencies, each with the value its name
+// gives.
 function addons_in(manifest: unknown): Array<FoundAddon> {
-	return [...new Set(dependency_names(manifest))]
+	return [...new Set([...own_name(manifest), ...dependency_names(manifest)])]
 		.map((package_name) => ({ package_name, value: PACKAGE_NAME.exec(package_name)?.[1] }))
 		.filter((found): found is FoundAddon => found.value !== undefined)
 }

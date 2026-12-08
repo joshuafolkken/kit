@@ -8,7 +8,7 @@ Using a `run:board` theme distributed on npm in a project that uses kit. Writing
 2. Web board only: `pnpm josh run:board:build`, then restart `run:board --serve`.
 3. Select it: `pnpm josh run:board --theme <name>`, or `/` for demo mode and the theme's key.
 
-kit finds a theme by its package name in the `dependencies` and `devDependencies` of the nearest `package.json` from the working directory; `JOSH_BOARD_THEME_ROOT=<directory>` names another project. The theme's value is `<name>`. Its aliases (`ADDON.aliases`) work with `--theme` once the board has started, but the usage and help list values only.
+kit finds a theme by its package name: the nearest `package.json` from the working directory's own `name`, then its `dependencies` and `devDependencies`; `JOSH_BOARD_THEME_ROOT=<directory>` names another project. The theme's value is `<name>`. Its aliases (`ADDON.aliases`) work with `--theme` once the board has started, but the usage and help list values only.
 
 ## After installing, removing or updating
 

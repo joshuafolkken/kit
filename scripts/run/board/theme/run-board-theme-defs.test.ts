@@ -42,12 +42,10 @@ const ALIASES = [
 	['dbh', 'rk800'],
 	['division', 'isac'],
 	['shd', 'isac'],
-	['gits', 'ghost'],
-	['shell', 'ghost'],
 ] as const
 
 describe('run_board_theme_defs.THEMES', () => {
-	it('names the ten works by their board names after josh-, in the demo key order', () => {
+	it('names the nine works by their board names after josh-, in the demo key order', () => {
 		expect(THEMES).toStrictEqual([
 			'wopr',
 			'trace',
@@ -58,7 +56,6 @@ describe('run_board_theme_defs.THEMES', () => {
 			'magi',
 			'rk800',
 			'isac',
-			'ghost',
 		])
 	})
 
@@ -104,7 +101,7 @@ describe('run_board_theme_defs names', () => {
 	})
 
 	it('gives a list the worker check accepts a theme from', () => {
-		expect(z.enum(THEMES).parse('ghost')).toBe('ghost')
+		expect(z.enum(THEMES).parse('isac')).toBe('isac')
 	})
 })
 
