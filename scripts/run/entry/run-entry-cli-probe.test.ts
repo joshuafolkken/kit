@@ -29,8 +29,8 @@ const record_lap_mock = vi.hoisted(() => vi.fn(async (_lap: { step: string }) =>
 vi.mock('#scripts/lane/lane-ledger-write', () => ({
 	lane_ledger_write: { record_ship_lap: record_lap_mock, target: async () => undefined },
 }))
-vi.mock('#scripts/run/run-open-pr', () => ({ run_open_pr: { is_pending: open_pr_mock } }))
-vi.mock('#scripts/run/run-pr-return', () => ({
+vi.mock('#scripts/run/entry/run-open-pr', () => ({ run_open_pr: { is_pending: open_pr_mock } }))
+vi.mock('#scripts/run/entry/run-pr-return', () => ({
 	run_pr_return: { read: async () => ({ red_checks: [], comments: [] }), format: returned_mock },
 }))
 
@@ -54,7 +54,7 @@ vi.mock('#scripts/lane/lane-child-marker', () => ({
 vi.mock('#scripts/lane/lane-plan-check', () => ({
 	lane_plan_check: { YIELD_EXIT_CODE: 2, yield_at_entry: yield_mock },
 }))
-vi.mock('#scripts/run/run-prep-cli', () => ({
+vi.mock('#scripts/run/prep/run-prep-cli', () => ({
 	run_prep_cli: {
 		gather: async () => ({ content: { kind: 'ok', block: '', trust: { is_body_trusted: true } } }),
 		to_parts: () => ({ state: { state: 'OPEN' } }),
@@ -70,21 +70,21 @@ vi.mock('./run-entry-lane-plan', () => ({
 vi.mock('#scripts/backlog/backlog-plan-comment', () => ({
 	backlog_plan_comment: { read_plan: async () => undefined },
 }))
-vi.mock('#scripts/run/run-label', () => ({ run_label: { mark: async () => true } }))
+vi.mock('#scripts/run/label/run-label', () => ({ run_label: { mark: async () => true } }))
 vi.mock('#scripts/run/event/run-event-plan', () => ({
 	run_event_plan: { emit_plan: emit_plan_mock },
 }))
-vi.mock('#scripts/run/run-step-section', () => ({
+vi.mock('#scripts/run/step/run-step-section', () => ({
 	run_step_section: {
 		...SECTION,
 		print_section: print_section_mock,
 		print_once: print_once_mock,
 	},
 }))
-vi.mock('#scripts/run/run-halfrun-resume', () => ({
+vi.mock('#scripts/run/entry/run-halfrun-resume', () => ({
 	run_halfrun_resume: { adopt: halfrun_adopt_mock, is_pending: halfrun_pending_mock },
 }))
-vi.mock('#scripts/run/run-prrun-resume', () => ({
+vi.mock('#scripts/run/entry/run-prrun-resume', () => ({
 	run_prrun_resume: { adopt: vi.fn(), resume_token: async () => undefined },
 }))
 

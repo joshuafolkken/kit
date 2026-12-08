@@ -1,5 +1,5 @@
 import type { HookContext } from '#scripts/hooks/hook-context'
-import { run_headless } from '#scripts/run/run-headless'
+import { run_headless } from '#scripts/run/headless/run-headless'
 import { time_shell } from '#scripts/time-runtime/time-shell'
 import { bash_triggers } from './bash-triggers'
 import { early_heartbeat } from './early-heartbeat'

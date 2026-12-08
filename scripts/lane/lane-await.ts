@@ -10,7 +10,7 @@ import {
 	PROCESS_UNKNOWN,
 	run_liveness,
 	type ProcessTrace,
-} from '#scripts/run/run-liveness'
+} from '#scripts/run/liveness/run-liveness'
 import { lane_child_invocation } from './lane-child-invocation'
 import { lane_handoff } from './lane-handoff'
 import { lane_process_table } from './lane-process-table'

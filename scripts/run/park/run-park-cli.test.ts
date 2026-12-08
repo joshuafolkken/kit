@@ -59,7 +59,7 @@ vi.mock('./run-park-answered', async (import_original) => {
 
 	return { run_park_answered: { refusal_of: refusal_mock } }
 })
-vi.mock('#scripts/run/run-step-section', () => ({
+vi.mock('#scripts/run/step/run-step-section', () => ({
 	run_step_section: { PARK: 'run:park', print_once: print_once_mock },
 }))
 // No session transcript: the consultation check is `run-park-cli-consultation.test.ts`'s.

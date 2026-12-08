@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { git_common_directory } from '#scripts/git/git-common-directory'
-import { PROCESS_ALIVE, PROCESS_NONE, PROCESS_UNKNOWN } from '#scripts/run/run-liveness'
+import { PROCESS_ALIVE, PROCESS_NONE, PROCESS_UNKNOWN } from '#scripts/run/liveness/run-liveness'
 import { run_ship_detach } from '#scripts/run/ship/run-ship-detach'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { lane_await } from './lane-await'

@@ -5,7 +5,7 @@ import {
 	type ProviderResult,
 } from '#scripts/agent/agent-provider'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
-import { run_invocation } from '#scripts/run/run-invocation'
+import { run_invocation } from '#scripts/run/carry/run-invocation'
 
 // `josh backlogrun`'s arguments. `--agent claude|codex` picks the agent the run
 // is started in; everything else is the `backlogrun` invocation itself, read by `run-invocation.ts`'s

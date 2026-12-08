@@ -1,7 +1,7 @@
 import { telegram_notify } from '#scripts/notify/telegram-notify'
 import { run_event_stream } from '#scripts/run/event/run-event-stream'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
-import { run_stranded_detect, type WatchedRun } from '#scripts/run/run-stranded-detect'
+import { run_stranded_detect, type WatchedRun } from '#scripts/run/stranded/run-stranded-detect'
 import type { WakeStopReason } from './run-wake'
 import type { WakeContext } from './run-wake-describe'
 import { run_wake_loop, type LoopStop } from './run-wake-loop'

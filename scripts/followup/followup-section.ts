@@ -1,4 +1,4 @@
-import { run_step_section } from '#scripts/run/run-step-section'
+import { run_step_section } from '#scripts/run/step/run-step-section'
 import { followup_ship_environment } from './followup-ship-environment'
 
 // **`josh followup` prints the section that governs it, once per session** (joshuafolkken/kit#5645),

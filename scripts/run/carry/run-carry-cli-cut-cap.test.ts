@@ -1,5 +1,5 @@
 import path from 'node:path'
-import { run_headless } from '#scripts/run/run-headless'
+import { run_headless } from '#scripts/run/headless/run-headless'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_carry } from './run-carry'

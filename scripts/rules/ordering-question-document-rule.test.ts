@@ -1,5 +1,5 @@
 import { read_repo_file } from '#scripts/document/ai-document-fixture'
-import { run_step } from '#scripts/run/run-step'
+import { run_step } from '#scripts/run/step/run-step'
 import { describe, expect, it } from 'vitest'
 import { rule_list } from './rule-list'
 

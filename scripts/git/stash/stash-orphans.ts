@@ -1,5 +1,5 @@
 import { session_cite } from '#scripts/issue/session-cite'
-import { run_preflight } from '#scripts/run/run-preflight'
+import { run_preflight } from '#scripts/run/preflight/run-preflight'
 import type { StashEntry } from './git-stash'
 
 // Which stashes nobody is coming back for. A parked or paused run pushes its

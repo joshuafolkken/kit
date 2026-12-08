@@ -72,8 +72,8 @@ describe('run --join on a gate that passed before the tree moved', () => {
 // its pre-detach.
 const UNPLANNED: Unplanned = {
 	issue: 5388,
-	files: ['scripts/run/run-step.ts'],
-	text: 'unplanned: scripts/run/run-step.ts — run `pnpm josh lane:plan 5388 scripts/run/run-step.ts`',
+	files: ['scripts/run/step/run-step.ts'],
+	text: 'unplanned: scripts/run/step/run-step.ts — run `pnpm josh lane:plan 5388 scripts/run/step/run-step.ts`',
 }
 
 describe('run --join on a lane plan the change outgrew', () => {

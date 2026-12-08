@@ -2,9 +2,9 @@ import { git_branch } from '#scripts/git/git-branch'
 import { git_command } from '#scripts/git/git-command'
 import { session_cite } from '#scripts/issue/session-cite'
 import { lane_paths, type LaneEnvironment } from '#scripts/lane/lane-paths'
-import { run_headless } from '#scripts/run/run-headless'
-import { run_headless_keys } from '#scripts/run/run-headless-keys'
-import { run_stage } from '#scripts/run/run-stage'
+import { run_headless } from '#scripts/run/headless/run-headless'
+import { run_headless_keys } from '#scripts/run/headless/run-headless-keys'
+import { run_stage } from '#scripts/run/stage/run-stage'
 import type { EntryRequest } from './run-entry-children'
 
 // A `run:handoff` child claims an issue only in that issue's own tree (joshuafolkken/kit#9103).

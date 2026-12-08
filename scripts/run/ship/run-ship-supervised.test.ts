@@ -43,7 +43,7 @@ vi.mock('./run-ship-lane-close', () => ({
 		record_merged: record_merged_mock,
 	},
 }))
-vi.mock('#scripts/run/run-step-section', () => ({
+vi.mock('#scripts/run/step/run-step-section', () => ({
 	run_step_section: { print_once: print_once_mock },
 }))
 

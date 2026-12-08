@@ -1,7 +1,7 @@
 import { issue_body_keys } from '#scripts/issue/issue-body-keys'
 import { markdown_section } from '#scripts/issue/markdown-section'
 import { plan_consumers_section } from '#scripts/issue/plan-consumers-section'
-import { run_headless_keys } from '#scripts/run/run-headless-keys'
+import { run_headless_keys } from '#scripts/run/headless/run-headless-keys'
 import { split_assess } from '#scripts/split/split-assess'
 import type { WorkflowHandoff } from './run-handoff-args'
 

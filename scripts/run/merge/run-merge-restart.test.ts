@@ -1,5 +1,5 @@
 import { lane_registry, type LaneInfo } from '#scripts/lane/lane-registry'
-import { run_ending } from '#scripts/run/run-ending'
+import { run_ending } from '#scripts/run/ending/run-ending'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // joshuafolkken/kit#4540: a host restart killed six lane children and cleared their transcripts, so

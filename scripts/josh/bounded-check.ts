@@ -4,7 +4,7 @@ import { PROJECT_ROOT } from '#scripts/init/init-paths'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import type { LaunchResult } from '#scripts/run/detached-launch'
 import { run_review_steps } from '#scripts/run/review/run-review-steps'
-import { run_wait_cli, type WaitOptions } from '#scripts/run/run-wait-cli'
+import { run_wait_cli, type WaitOptions } from '#scripts/run/wait/run-wait-cli'
 import type { CommandEntry } from './josh-command-types'
 import { outer_command } from './outer-command'
 

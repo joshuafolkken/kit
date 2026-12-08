@@ -2,7 +2,7 @@ import { agent_exit_record } from '#scripts/agent/agent-exit-record'
 import { api_usage_limit } from '#scripts/agent/api-usage-limit'
 import { gh_core_rate_limit, type CoreRateLimit } from '#scripts/gh/gh-core-rate-limit'
 import { transcript_record } from '#scripts/lib/transcript-record'
-import { run_ending } from '#scripts/run/run-ending'
+import { run_ending } from '#scripts/run/ending/run-ending'
 import { time_reported_failure } from '#scripts/time-runtime/time-reported-failure'
 import { run_merge_usage_limit } from './run-merge-usage-limit'
 

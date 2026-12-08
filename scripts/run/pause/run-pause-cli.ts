@@ -2,7 +2,7 @@
 import { fileURLToPath } from 'node:url'
 import { issue_number_shape } from '#scripts/issue/issue-number-shape'
 import { cli_flags } from '#scripts/lib/cli-flags'
-import { run_step_section } from '#scripts/run/run-step-section'
+import { run_step_section } from '#scripts/run/step/run-step-section'
 import { run_pause, type PauseRequest, type PauseResult, type StepReport } from './run-pause'
 
 // `josh run:pause <M> --for <N>` — the argument parsing and the report around `run-pause.ts`. One

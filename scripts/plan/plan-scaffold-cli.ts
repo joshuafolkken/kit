@@ -10,8 +10,8 @@ import { josh_environment_file } from '#scripts/josh/josh-environment-file'
 import { session_language } from '#scripts/josh/session-language'
 import { lane_plan_estimate } from '#scripts/lane/lane-plan-estimate'
 import { line_budget } from '#scripts/lines/line-budget'
-import { run_prep_cli } from '#scripts/run/run-prep-cli'
-import { run_prep_locate } from '#scripts/run/run-prep-locate'
+import { run_prep_cli } from '#scripts/run/prep/run-prep-cli'
+import { run_prep_locate } from '#scripts/run/prep/run-prep-locate'
 import { plan_scaffold, type ScaffoldParts, type Targets } from './plan-scaffold'
 
 // `josh plan:scaffold <N> [<path>...]` — the work summary's inputs in one call: the `run:prep --summary`

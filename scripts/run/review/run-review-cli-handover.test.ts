@@ -1,5 +1,5 @@
 import type { Emit } from '#scripts/review/review-brief-cli'
-import { run_step_section } from '#scripts/run/run-step-section'
+import { run_step_section } from '#scripts/run/step/run-step-section'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_review } from './run-review'
 import { run_review_cli } from './run-review-cli'

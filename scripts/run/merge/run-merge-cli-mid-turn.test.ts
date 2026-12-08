@@ -1,5 +1,5 @@
+import { run_ending } from '#scripts/run/ending/run-ending'
 import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
-import { run_ending } from '#scripts/run/run-ending'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { run_merge } from './run-merge'
 import { run_merge_driver } from './run-merge-driver'
@@ -27,7 +27,7 @@ vi.mock('#scripts/issue/issue-closing-pr', () => ({
 	issue_closing_pr: { read_closing_pr: vi.fn().mockResolvedValue(undefined) },
 }))
 
-vi.mock('#scripts/run/run-ending')
+vi.mock('#scripts/run/ending/run-ending')
 
 vi.mock('./run-merge-ship', () => ({ run_merge_ship: { is_unanswered: vi.fn() } }))
 
@@ -48,7 +48,7 @@ vi.mock('./run-merge-steps', () => ({
 	},
 }))
 
-vi.mock('#scripts/run/run-label', () => ({ run_label: { unmark: vi.fn() } }))
+vi.mock('#scripts/run/label/run-label', () => ({ run_label: { unmark: vi.fn() } }))
 
 const { run_merge_cli } = await import('./run-merge-cli')
 

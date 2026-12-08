@@ -1,4 +1,4 @@
-import { PROCESS_ALIVE, PROCESS_NONE, PROCESS_UNKNOWN } from '#scripts/run/run-liveness'
+import { PROCESS_ALIVE, PROCESS_NONE, PROCESS_UNKNOWN } from '#scripts/run/liveness/run-liveness'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const spawn_sync = vi.hoisted(() => vi.fn())

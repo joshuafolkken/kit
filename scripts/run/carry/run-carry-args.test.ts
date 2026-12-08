@@ -1,6 +1,6 @@
 import { agent_provider } from '#scripts/agent/agent-provider'
 import { agent_session_environment } from '#scripts/josh/agent-session-environment'
-import { run_headless } from '#scripts/run/run-headless'
+import { run_headless } from '#scripts/run/headless/run-headless'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_carry } from './run-carry'
 import { run_carry_args } from './run-carry-args'

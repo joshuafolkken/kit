@@ -5,8 +5,8 @@ import { git_command } from '#scripts/git/git-command'
 import { git_spawn } from '#scripts/git/git-spawn'
 import { git_stash } from '#scripts/git/stash/git-stash'
 import { session_cite } from '#scripts/issue/session-cite'
+import { run_halfrun_resume } from '#scripts/run/entry/run-halfrun-resume'
 import { run_hold, type HoldRead } from '#scripts/run/hold/run-hold'
-import { run_halfrun_resume } from '#scripts/run/run-halfrun-resume'
 import { tree_status, type TreeParts } from './tree-status'
 
 // `josh tree:status` — one call for the pre-check a session runs before acting on the working tree:

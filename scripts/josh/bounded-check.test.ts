@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import type { LaunchResult } from '#scripts/run/detached-launch'
-import { run_wait_cli } from '#scripts/run/run-wait-cli'
+import { run_wait_cli } from '#scripts/run/wait/run-wait-cli'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bounded_check, type BoundedCall, type Dependencies } from './bounded-check'

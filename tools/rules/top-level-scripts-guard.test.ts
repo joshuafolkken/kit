@@ -30,12 +30,35 @@ describe('top_level_scripts_guard.top_level_offenders', () => {
 	})
 })
 
+describe('top_level_scripts_guard.run_root_offenders', () => {
+	it('flags a run-* file of any extension', () => {
+		const flat = ['run-step.ts', 'run-transcript.golden.txt']
+
+		expect(top_level_scripts_guard.run_root_offenders(flat)).toStrictEqual(flat)
+	})
+
+	it('ignores names without the run- prefix', () => {
+		expect(
+			top_level_scripts_guard.run_root_offenders(['detached-launch.ts', 'tree-status.ts']),
+		).toStrictEqual([])
+	})
+})
+
 // The guard itself: no `.ts` / `.sh` file may sit directly under `scripts/` unless the allowlist
 // names it. A new flat file fails here (joshuafolkken/kit#2013).
 describe('scripts/ layout — no un-allowlisted top-level files', () => {
 	it('keeps every script in a domain subdirectory', () => {
 		const offenders = top_level_scripts_guard.top_level_offenders(
 			top_level_scripts_guard.read_top_level_entries(),
+		)
+
+		expect(offenders).toStrictEqual([])
+	})
+
+	// joshuafolkken/kit#9556: every `run-*` module sits in its command's subdirectory of `scripts/run`.
+	it('keeps every run-* module in a scripts/run command subdirectory', () => {
+		const offenders = top_level_scripts_guard.run_root_offenders(
+			top_level_scripts_guard.read_top_level_entries('run'),
 		)
 
 		expect(offenders).toStrictEqual([])

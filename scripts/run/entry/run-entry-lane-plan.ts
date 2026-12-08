@@ -2,7 +2,7 @@ import { backlog_plan_comment } from '#scripts/backlog/backlog-plan-comment'
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { lane_plan } from '#scripts/lane/lane-plan'
 import { lane_plan_auto } from '#scripts/lane/lane-plan-auto'
-import { run_stage, type StageState } from '#scripts/run/run-stage'
+import { run_stage, type StageState } from '#scripts/run/stage/run-stage'
 
 // **A lane child entering a `kickoff`-planned issue runs `lane:plan` at the entry** (joshuafolkken/kit#5741):
 // it never calls `issue:plan`, where joshuafolkken/kit#5738 runs it, so the paths its plan comment names

@@ -1,7 +1,7 @@
 import { agent_role_profile } from '#scripts/agent/agent-role-profile'
 import { issue_cite, type IssueCiter } from '#scripts/issue/issue-cite'
 import { session_cite } from '#scripts/issue/session-cite'
-import { run_liveness } from '#scripts/run/run-liveness'
+import { run_liveness } from '#scripts/run/liveness/run-liveness'
 import type { LaneInfo } from './lane-registry'
 
 // What a person reads when they ask what is open.

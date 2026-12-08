@@ -1,4 +1,4 @@
-import { run_headless_keys } from '#scripts/run/run-headless-keys'
+import { run_headless_keys } from '#scripts/run/headless/run-headless-keys'
 import { HANDOFF_IMPLEMENTING_LABEL, has_label_name } from './issue-labels'
 
 // The one reader of the hand-off marks `josh issue:file` acts on (joshuafolkken/kit#9143). A

@@ -1,6 +1,6 @@
 import { lane_child_marker } from '#scripts/lane/lane-child-marker'
 import { lane_hand_back_held } from '#scripts/lane/lane-hand-back-held'
-import { run_investigation_record } from '#scripts/run/run-investigation-record'
+import { run_investigation_record } from '#scripts/run/ship/run-investigation-record'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_ship_body_draft } from './run-ship-body-draft'
 import { run_ship_probe } from './run-ship-probe'

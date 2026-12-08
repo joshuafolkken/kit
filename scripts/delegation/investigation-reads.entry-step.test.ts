@@ -1,4 +1,4 @@
-import { run_prep } from '#scripts/run/run-prep'
+import { run_prep } from '#scripts/run/prep/run-prep'
 import { time_transcript_fixture } from '#tools/time/time-transcript-fixture'
 import { describe, expect, it } from 'vitest'
 import { delegation_policy } from './delegation-policy'

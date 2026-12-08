@@ -1,6 +1,6 @@
 import { run_hold_cli } from '#scripts/run/hold/run-hold-cli'
-import { run_stage, type StageState } from '#scripts/run/run-stage'
-import { run_step } from '#scripts/run/run-step'
+import { run_stage, type StageState } from '#scripts/run/stage/run-stage'
+import { run_step } from '#scripts/run/step/run-step'
 
 // `josh run:entry <N>` — the one call a `fullrun` makes to open a run. It folds the fixed entry
 // sequence of four round trips — claim the tree (`run:hold`), read the session budget (`cost --cut`),

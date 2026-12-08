@@ -14,7 +14,7 @@ import { json_value } from '#scripts/lib/json-value'
 import { run_carry, type CarryRead } from '#scripts/run/carry/run-carry'
 import { detached_launch, type LaunchResult } from '#scripts/run/detached-launch'
 import { run_event_setup } from '#scripts/run/event/run-event-setup'
-import { run_headless } from '#scripts/run/run-headless'
+import { run_headless } from '#scripts/run/headless/run-headless'
 import { z } from 'zod'
 
 // How `josh backlogrun` starts a `backlogrun` parent in the background, and how

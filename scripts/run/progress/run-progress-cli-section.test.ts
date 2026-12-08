@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // joshuafolkken/kit#5645. `--wait` opens on the section that governs the watcher; the verbs that start
 // no watcher, and a lane child refused one, print none. The print itself is `run-step-section.test.ts`'s.
-vi.mock('#scripts/run/run-step-section', () => ({
+vi.mock('#scripts/run/step/run-step-section', () => ({
 	run_step_section: { PROGRESS: 'run:progress', print_once: vi.fn() },
 }))
 vi.mock('#scripts/gh/gh-spawn', () => ({
@@ -20,7 +20,7 @@ vi.mock('./run-progress-read', () => ({
 	},
 }))
 
-const { run_step_section } = await import('#scripts/run/run-step-section')
+const { run_step_section } = await import('#scripts/run/step/run-step-section')
 const { gh_spawn } = await import('#scripts/gh/gh-spawn')
 const { lane_child_marker } = await import('#scripts/lane/lane-child-marker')
 const { run_progress_read } = await import('./run-progress-read')

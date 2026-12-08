@@ -61,7 +61,7 @@ pnpm josh refactor:single-importer
 <!-- /usage -->
 
 ```
-scripts/run/run-step-once.ts  ← scripts/run/run-step-section.ts
+scripts/run/step/run-step-once.ts  ← scripts/run/step/run-step-section.ts
 1 file with a single importer
 ```
 

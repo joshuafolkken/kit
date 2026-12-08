@@ -22,7 +22,7 @@ const ENTRY_KEY = vi.hoisted(() => 'entry')
 
 // The sync's steps are its own suites'; its call on a #N entry, `run-entry-cli-adopt.test.ts`'s.
 vi.mock('./run-entry-adopt-branch')
-vi.mock('#scripts/run/run-step-section', () => ({
+vi.mock('#scripts/run/step/run-step-section', () => ({
 	run_step_section: { ENTRY: ENTRY_KEY, print_section: print_section_mock, print_once: () => 0 },
 }))
 
@@ -41,23 +41,23 @@ vi.mock('#scripts/issue/issue-state-cli', () => ({
 vi.mock('#scripts/lane/lane-child-marker', () => ({
 	lane_child_marker: { is_child_of: is_child_mock },
 }))
-vi.mock('#scripts/run/run-prep-cli', () => ({
+vi.mock('#scripts/run/prep/run-prep-cli', () => ({
 	run_prep_cli: { gather: gather_mock, to_parts: to_parts_mock },
 }))
 vi.mock('./run-entry-spill', () => ({ run_entry_spill: { fit: fit_mock } }))
-vi.mock('#scripts/run/run-label', () => ({ run_label: { mark: mark_mock } }))
+vi.mock('#scripts/run/label/run-label', () => ({ run_label: { mark: mark_mock } }))
 vi.mock('#scripts/run/event/run-event-plan', () => ({
 	run_event_plan: { emit_plan: emit_plan_mock },
 }))
-vi.mock('#scripts/run/run-halfrun-resume', () => ({
+vi.mock('#scripts/run/entry/run-halfrun-resume', () => ({
 	run_halfrun_resume: { adopt: adopt_mock, is_pending: is_pending_mock },
 }))
-vi.mock('#scripts/run/run-prrun-resume', () => ({
+vi.mock('#scripts/run/entry/run-prrun-resume', () => ({
 	run_prrun_resume: { adopt: prrun_adopt_mock, resume_token: prrun_token_mock },
 }))
 
 const { run_entry_cli } = await import('./run-entry-cli')
-const { run_stage } = await import('#scripts/run/run-stage')
+const { run_stage } = await import('#scripts/run/stage/run-stage')
 const { lane_park } = await import('#scripts/rules/lane-park')
 
 const OK = 0

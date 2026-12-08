@@ -26,7 +26,7 @@ vi.mock('./run-park-post-merge', () => ({
 vi.mock('./run-park-answered', () => ({
 	run_park_answered: { refusal_of: vi.fn(async () => undefined) },
 }))
-vi.mock('#scripts/run/run-step-section', () => ({
+vi.mock('#scripts/run/step/run-step-section', () => ({
 	run_step_section: { PARK: 'run:park', print_once: vi.fn(() => 0) },
 }))
 

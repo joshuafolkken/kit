@@ -1,4 +1,4 @@
-import { run_prep_locate } from '#scripts/run/run-prep-locate'
+import { run_prep_locate } from '#scripts/run/prep/run-prep-locate'
 import { AREA_BOARD_LABEL, AREA_LABEL_PREFIX, AREA_THEME_LABEL } from './issue-labels'
 
 // joshuafolkken/kit#8960: `run:board` draws an issue's area before its title. The area is read from

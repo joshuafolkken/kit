@@ -4,7 +4,7 @@ import { test_red_commit, type RedCommitPorts } from './test-red-commit'
 
 const ISSUE = '2393'
 const BUG_BODY = '## 背景\n\n- 種別: 不具合\n'
-const FILES = ['scripts/run/run-report.test.ts']
+const FILES = ['scripts/run/report/run-report.test.ts']
 
 function ports_of(body: string | undefined, run: RedRun): RedCommitPorts {
 	return {
