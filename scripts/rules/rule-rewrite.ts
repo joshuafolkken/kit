@@ -1,15 +1,29 @@
+import { large_read_rewrite } from '#scripts/delegation/large-read-guard'
 import { hook_context, type HookContext } from '#scripts/hooks/hook-context'
 import { hook_decision } from '#scripts/josh/hook-decision'
 import { json_value } from '#scripts/lib/json-value'
+import type { GuardedCall } from '#scripts/time-runtime/time-batch-guard'
 import { time_hook_transcript } from '#scripts/time-runtime/time-hook-transcript'
 import { transcript_tail } from '#scripts/time-runtime/transcript-tail'
 import { delivered_rules, type DeliveredRule } from './delivered-rules'
 import { guard_remedy } from './guard-remedy'
 
 // The call a `PreToolUse` hook runs in place of a mechanically fixable refusal (joshuafolkken/kit#3920).
-// Each row `guard-remedy.ts` classes as a rewrite gets the call in turn, so one line that both pipes a
-// check and reads a body is made right by both rows. The rewrite is the rule guard's delivery, so the
-// rule guard's switch turns it off too.
+// Each row `guard-remedy.ts` classes as a rewrite gets the call in turn, then the large-read rewrite
+// (joshuafolkken/kit#9535), so one line that both pipes a check and reads a body is made right by both
+// rows. A row's rewrite is the rule guard's delivery, so the rule guard's switch turns the rows off; the
+// large-read rewrite keeps its own switch.
+
+interface Rewritten {
+	input: Record<string, unknown>
+	note: string
+}
+
+type Rewriter = (
+	call: GuardedCall,
+	tail: () => string,
+	context: HookContext,
+) => Rewritten | undefined
 
 interface RuleRewrite {
 	// The payload carrying the rewritten input, which the guards judge in place of the typed one.
@@ -56,6 +70,23 @@ function tail_reader(raw_payload: string): () => string {
 	}
 }
 
+// The delivered row as a rewriter: its input beside its fixed note.
+function row_rewriter(rule: DeliveredRule): Rewriter {
+	return function rewrite_row(call, tail, context): Rewritten | undefined {
+		if (!delivered_rules.is_enabled()) return undefined
+
+		const input = rule.rewrite?.(call, tail, context)
+
+		return input === undefined ? undefined : { input, note: rule.rewrite_note ?? '' }
+	}
+}
+
+// The rows, then the large-read rewrite, so a narrowed spilled read is not narrowed again.
+const REWRITERS: ReadonlyArray<Rewriter> = [
+	...REWRITING_RULES.map((rule) => row_rewriter(rule)),
+	large_read_rewrite,
+]
+
 function fold(
 	name: string,
 	typed: Record<string, unknown>,
@@ -64,15 +95,15 @@ function fold(
 ): Folded {
 	const folded: Folded = { input: typed, notes: [] }
 
-	for (const rule of REWRITING_RULES) {
-		const input = rule.rewrite?.({ name, input: folded.input }, tail, context)
+	for (const rewriter of REWRITERS) {
+		const rewritten = rewriter({ name, input: folded.input }, tail, context)
 
-		if (input === undefined) {
+		if (rewritten === undefined) {
 			continue
 		}
 
-		folded.input = input
-		folded.notes = [...folded.notes, rule.rewrite_note ?? '']
+		folded.input = rewritten.input
+		folded.notes = [...folded.notes, rewritten.note]
 	}
 
 	return folded
@@ -102,7 +133,7 @@ function rewrite(
 	raw_payload: string,
 	context: HookContext = hook_context.from_process(),
 ): RuleRewrite | undefined {
-	const typed = delivered_rules.is_enabled() ? typed_payload(raw_payload) : undefined
+	const typed = typed_payload(raw_payload)
 
 	if (typed === undefined) return undefined
 

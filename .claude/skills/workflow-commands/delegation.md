@@ -41,7 +41,8 @@ the `model` its definition names, briefed with the planned change and tests (wha
 briefed to return what that file asks for too. `producer`'s model: its definition.
 
 **The main line does not idle while the unit reads** — the reads of files this run will edit go in
-the same message (the `investigator-foreground` row of `pnpm josh rule:list`); then verify the unit's
+the same message; the hook moves a background dispatch to the foreground (the
+`investigator-foreground` row of `pnpm josh rule:list`); then verify the unit's
 cited lines. Independent units launch together; one needing another's answer waits.
 
 **When the Issue already names the file, function or rule, read that edit target in the main line.**
@@ -50,8 +51,8 @@ the main line decides what that means and what to change.
 
 ## A `general-purpose` subagent names its model
 
-**A `general-purpose` dispatch sets `model`** — `sonnet` for routine work, `opus` for judgment (the
-`agent-model` row of `pnpm josh rule:list`).
+**A `general-purpose` dispatch sets `model`** — `sonnet` for routine work, `opus` for judgment. One
+with no `model` is given `sonnet` by the hook (the `agent-model` row of `pnpm josh rule:list`).
 
 ## A consultation main line hands its investigation to a unit
 

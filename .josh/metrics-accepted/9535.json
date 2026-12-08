@@ -1,0 +1,8 @@
+{
+	"reason": "Four guards now rewrite the call instead of refusing it: the read-window module and the model/foreground/limit rewrites add code; output-bounds.md describes the added limit",
+	"date": "2026-12-08",
+	"growth": {
+		"scripts.code_lines": 76,
+		"ai_cost.on_demand_bytes": 178
+	}
+}

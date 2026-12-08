@@ -90,15 +90,15 @@ const GUARD_REMEDIES: Readonly<Record<string, GuardRemedy>> = {
 	'lane-park': judgment(ANOTHER_COMMAND),
 	'lane-split-park': judgment(ANOTHER_COMMAND),
 	'lane-interactive-ask': judgment(ANOTHER_COMMAND),
-	'agent-model': judgment("which model fits the unit is the author's call"),
-	'investigator-foreground': judgment('which reads go beside the dispatch is the author’s call'),
+	'agent-model': rewrite(), // a `general-purpose` dispatch given the routine `sonnet` model
+	'investigator-foreground': rewrite(), // an `investigator` given `run_in_background: false`
 	'consultation-investigation': judgment(NARROW_ENOUGH),
 	'consultation-investigation-codex': judgment(NARROW_ENOUGH),
 	'consultation-handoff': judgment(ANOTHER_COMMAND),
 	'lane-carry-conflict': judgment(ANOTHER_COMMAND),
 	'lane-switch-main': judgment(ANOTHER_COMMAND),
 	'lane-direct-tool': rewrite(), // a one-command line behind `pnpm josh reserved-run <weight> --`
-	'lane-spilled-read': judgment(ANOTHER_COMMAND),
+	'lane-spilled-read': rewrite(), // a lane child's spilled-result `Read` given a `limit`
 	'timed-rerun': judgment(ANOTHER_COMMAND),
 	'oracle-consulted': judgment(ANOTHER_COMMAND),
 	'test-declared': judgment(ANOTHER_COMMAND),

@@ -1,9 +1,12 @@
 import { writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { large_reads } from '#scripts/delegation/large-read-guard'
+import { hook_context_fixture } from '#tools/hooks/hook-context-fixture'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { time_transcript_fixture } from '#tools/time/time-transcript-fixture'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { agent_model } from './agent-model'
 import { delivered_rules } from './delivered-rules'
 import { hook_context_line } from './hook-context-line'
 import { issue_comments } from './issue-comments'
@@ -138,6 +141,36 @@ describe('rule_rewrite.rewrite', () => {
 		expect(rule_rewrite.rewrite(bash_payload(BODY_READ, missing))?.note).toBe(
 			issue_comments.COMMENTS_NOTE,
 		)
+	})
+})
+
+// joshuafolkken/kit#9535: the subagent rows and the large-read rewrite reach the call through the fold.
+describe('rule_rewrite.rewrite — the subagent and large-read rewrites', () => {
+	it('gives a general-purpose dispatch with no model the routine one', () => {
+		const tool_input = { prompt: DESCRIPTION, subagent_type: 'general-purpose' }
+		const payload = JSON.stringify({
+			tool_name: 'Agent',
+			tool_input,
+			transcript_path: transcript([]),
+		})
+		const rewrite = rule_rewrite.rewrite(payload)
+
+		expect(rewrite?.input).toEqual({ ...tool_input, model: agent_model.DEFAULT_MODEL })
+		expect(rewrite?.note).toBe(agent_model.AGENT_MODEL_NOTE)
+	})
+
+	it('gives a whole read of a large file a limit', () => {
+		const file_path = path.join(make_directory('rule-rewrite-large-'), 'large.md')
+
+		writeFileSync(file_path, 'x'.repeat(large_reads.LARGE_READ_BYTES + 1))
+		const payload = JSON.stringify({
+			tool_name: 'Read',
+			tool_input: { file_path },
+			transcript_path: transcript([]),
+		})
+		const context = hook_context_fixture.of(path.dirname(file_path), {})
+
+		expect(rule_rewrite.rewrite(payload, context)?.input).toHaveProperty('limit')
 	})
 })
 

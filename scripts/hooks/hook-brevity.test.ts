@@ -2,10 +2,13 @@ import { duplicate_reads } from '#scripts/delegation/duplicate-read-guard'
 import { large_reads } from '#scripts/delegation/large-read-guard'
 import { session_language_cli } from '#scripts/josh/session-language-cli'
 import { lane_guard_policy } from '#scripts/lane/lane-guard-policy'
+import { agent_model } from '#scripts/rules/agent-model'
 import { delivered_rules } from '#scripts/rules/delivered-rules'
+import { investigator_foreground } from '#scripts/rules/investigator-foreground'
 import { issue_comments } from '#scripts/rules/issue-comments'
 import { lane_background } from '#scripts/rules/lane-background'
 import { lane_direct_tool } from '#scripts/rules/lane-direct-tool'
+import { lane_spilled_read } from '#scripts/rules/lane-spilled-read'
 import { piped_verification } from '#scripts/rules/piped-verification'
 import { stop_rules } from '#scripts/rules/stop-rules'
 import { run_parent_cut_hook } from '#scripts/run/run-parent-cut-hook'
@@ -44,8 +47,10 @@ const TEXTS: ReadonlyArray<[string, string]> = [
 	['notice: lane direct tool rewrite', lane_direct_tool.RESERVED_NOTE],
 	['duplicate read refusal', duplicate_reads.REASON],
 	['notice: duplicate read', duplicate_reads.NOTICE],
-	['large read refusal', large_reads.REASON],
-	['notice: large read', large_reads.NOTICE],
+	['notice: large read rewrite', large_reads.note_of({ limit: 1, total: 2 })],
+	['notice: agent model rewrite', agent_model.AGENT_MODEL_NOTE],
+	['notice: investigator foreground rewrite', investigator_foreground.INVESTIGATOR_FOREGROUND_NOTE],
+	['notice: lane spilled read rewrite', lane_spilled_read.LANE_SPILLED_READ_NOTE],
 	['parent cut', run_parent_cut_hook.PARENT_CUT_REASON],
 	['poll', run_poll_hook.POLL_REASON],
 ]
