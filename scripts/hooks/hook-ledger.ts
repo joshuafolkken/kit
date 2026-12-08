@@ -26,6 +26,8 @@ const LEDGER_EXTENSION = '.jsonl'
 const COMMAND_HEAD = 80
 // A reason with no `⛔ <rule>:` opening is named by its own opening, as long as `rule-value.ts` reads.
 const RULE_HEAD = 48
+// Every scope line is one rule, however its wording reads (`agent_session_role.SCOPE_OPENING`).
+const SCOPE_RULE = 'session scope'
 // A Stop payload names no tool; the stop itself is the call that was refused.
 const STOP_TOOL = 'Stop'
 const COMMAND_FIELDS: ReadonlyArray<string> = ['command', 'file_path', 'pattern', 'url', 'prompt']
@@ -35,7 +37,7 @@ const input_schema = z.record(z.string(), z.unknown())
 // Each field falls back on its own, so a `null` transcript (`hook-decision.ts` reads it nullish) keeps
 // the tool and command it came with; `command_of` reads the input whatever its shape.
 const payload_schema = z.object({
-	tool_name: z.string().catch(STOP_TOOL),
+	tool_name: z.string().catch(''),
 	tool_input: z.unknown().optional(),
 	transcript_path: z.string().catch(''),
 })
@@ -63,10 +65,15 @@ interface Refusal {
 	raw_payload: string
 }
 
+// Idempotent, so a reader can re-name a line an older ledger wrote.
 function rule_of(reason: string): string {
+	const opening = reason.trim()
+
+	if (opening.startsWith(agent_session_role.SCOPE_OPENING)) return SCOPE_RULE
+
 	const guard = time_transcript_line.guard_from_refusal(reason)
 
-	return guard === '' ? reason.trim().slice(0, RULE_HEAD) : guard
+	return guard === '' ? opening.slice(0, RULE_HEAD) : guard
 }
 
 // The call's opening: the shell line, the file or the pattern — whichever field the tool carries.
@@ -77,19 +84,35 @@ function command_of(input: unknown): string {
 	return typeof value === 'string' ? value.slice(0, COMMAND_HEAD) : ''
 }
 
+function payload_of(raw_payload: string): z.infer<typeof payload_schema> {
+	return json_value.parse_with(raw_payload, payload_schema) ?? EMPTY_PAYLOAD
+}
+
+// A payload naming no tool, no session and no call is no agent's call (a hook launched bare), so it
+// is not a refusal of anything.
+function is_empty_payload(raw_payload: string): boolean {
+	const payload = payload_of(raw_payload)
+
+	return (
+		payload.tool_name === '' &&
+		payload.transcript_path === '' &&
+		command_of(payload.tool_input) === ''
+	)
+}
+
 function entry_of(
 	refusal: Refusal,
 	branch: string,
 	now: Date,
 	environment: HookContext['env'],
 ): HookLedgerEntry {
-	const payload = json_value.parse_with(refusal.raw_payload, payload_schema) ?? EMPTY_PAYLOAD
+	const payload = payload_of(refusal.raw_payload)
 
 	return {
 		at: now.toISOString(),
 		hook: refusal.hook,
 		rule: rule_of(refusal.reason),
-		tool: payload.tool_name,
+		tool: payload.tool_name === '' ? STOP_TOOL : payload.tool_name,
 		role: environment[agent_session_role.KEY] ?? '',
 		issue: git_branch.issue_from_branch(branch),
 		session: payload.transcript_path,
@@ -132,7 +155,7 @@ async function record(
 	refusal: Refusal,
 	{ directory, context }: { directory: string | undefined; context: HookContext },
 ): Promise<void> {
-	if (directory === undefined) return
+	if (directory === undefined || is_empty_payload(refusal.raw_payload)) return
 
 	try {
 		const branch = await git_spawn.read(['-C', context.cwd, 'rev-parse', '--abbrev-ref', 'HEAD'])
@@ -145,7 +168,8 @@ async function record(
 	}
 }
 
-// The hooks' one call: nothing is written for an outcome that refused nothing.
+// The hooks' one call: nothing is written for an outcome that refused nothing, or for an empty
+// payload (`record`).
 async function record_reason(
 	hook: string,
 	reason: string | undefined,

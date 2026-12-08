@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { git_spawn } from '#scripts/git/git-spawn'
@@ -17,7 +17,11 @@ const TRANSCRIPT = '/sessions/a.jsonl'
 const COMMAND = 'pnpm josh gate'
 const CONTEXT_ROLE = 'context-role'
 const BATCHING_REASON = '⛔ batching: 3 single-call turns in a row. Reissue this.'
-const STOP_REFUSAL = { hook: 'stop-guard', reason: 'held', raw_payload: '{}' }
+const STOP_REFUSAL = {
+	hook: 'stop-guard',
+	reason: 'held',
+	raw_payload: JSON.stringify({ transcript_path: TRANSCRIPT }),
+}
 const BASH_PAYLOAD = JSON.stringify({
 	tool_name: 'Bash',
 	tool_input: { command: COMMAND },
@@ -122,10 +126,45 @@ describe('hook_ledger.blocked_reason', () => {
 	})
 })
 
+describe('hook_ledger.record empty payload', () => {
+	it.each(['', '{}', 'not json'])(
+		'writes nothing for the payload %j, which names no call',
+		async (raw) => {
+			vi.mocked(git_spawn.read).mockResolvedValue('6587-lane')
+			const directory = path.join(scratch, `empty-${String(raw.length)}`)
+
+			await hook_ledger.record(
+				{ hook: HOOK, reason: BATCHING_REASON, raw_payload: raw },
+				at(directory),
+			)
+
+			expect(existsSync(directory)).toBe(false)
+		},
+	)
+
+	it('writes a line for a payload naming only its session', async () => {
+		vi.mocked(git_spawn.read).mockResolvedValue('6587-lane')
+		const directory = path.join(scratch, 'session-only')
+		const raw_payload = JSON.stringify({ transcript_path: TRANSCRIPT })
+
+		await hook_ledger.record({ hook: HOOK, reason: BATCHING_REASON, raw_payload }, at(directory))
+
+		expect(lines_in(directory)).toHaveLength(1)
+	})
+})
+
 describe('hook_ledger.rule_of', () => {
 	it('names a rule by its opening, or the reason head where it has none', () => {
 		expect(hook_ledger.rule_of('⛔ pre-gate cut: run it first')).toBe('pre-gate cut')
 		expect(hook_ledger.rule_of('turn back')).toBe('turn back')
+	})
+
+	it('names every scope line, and an old ledger line its head, session scope', () => {
+		const scope = 'session scope'
+
+		expect(hook_ledger.rule_of('Session scope: consultation and operations only; ask')).toBe(scope)
+		expect(hook_ledger.rule_of('Session scope: consultation, filing and')).toBe(scope)
+		expect(hook_ledger.rule_of(scope)).toBe(scope)
 	})
 })
 
