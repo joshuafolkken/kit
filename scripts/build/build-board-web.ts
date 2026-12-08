@@ -1,5 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { BUNDLED_COMMAND_DIRECTORY } from '#scripts/josh/josh-in-process'
+import { atomic_write } from '#scripts/lib/atomic-write'
 import { import_closure } from '#scripts/lib/import-closure'
 import { run_board_serve_icons } from '#scripts/run/board/serve/run-board-serve-icons'
 import { run_board_sound_sources } from '#scripts/run/board/sound/run-board-sound-sources'
@@ -33,6 +35,7 @@ import { source_recorder, type Placed } from './build-hooks'
 const PACKAGE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const BOARD_DIR = path.join(PACKAGE_DIR, 'scripts', 'run', 'board')
 const WEB_DIR = path.join(BOARD_DIR, 'web')
+const OUT_DIR = path.join(PACKAGE_DIR, BUNDLED_COMMAND_DIRECTORY)
 const ENTRY = path.join(WEB_DIR, 'run-board-web-main.ts')
 // The sound preparer's worker, built beside the page's bundle in the same build — the same stand-ins,
 // `process` and sources digest — so its sounds carry the names the page's do.
@@ -93,6 +96,16 @@ const BOUNDARY = new RegExp(SPECIFIER)
 // The define the browser's sound store reads the sources' digest by (`run-board-web-sound-store.ts`):
 // the sound cache names a sound by it, and a browser cannot read the sources.
 const SOURCES_DIGEST_DEFINE = 'process.env.JOSH_SOUND_SOURCES'
+// The installed theme add-ons `run:board:build` bundles: the list the browser's loader reads
+// (`run-board-web-theme-addon-installed.ts`), replaced by one importing each add-on's file, and the
+// add-on API entry each imports kit by, read from kit's own source so the bundle holds one copy of it
+// and its imports meet the boundary above.
+// eslint-disable-next-line require-unicode-regexp
+const INSTALLED_LIST = /(?:^|\/)run-board-web-theme-addon-installed$/
+// eslint-disable-next-line require-unicode-regexp
+const ADDON_API_SPECIFIER = /^@joshuafolkken\/kit\/theme$/
+const ADDON_API_FILE = path.join(BOARD_DIR, 'theme', 'addon', 'run-board-theme-addon-api.ts')
+const INSTALLED_NAMESPACE = 'board-web-installed-addons'
 
 type Resolved = { path: string } | { errors: Array<{ text: string }> } | undefined
 // What of an import the boundary reads.
@@ -118,6 +131,39 @@ function node_boundary(): Plugin {
 		name: 'board-web-node-boundary',
 		setup(plugin_build: PluginBuild): void {
 			plugin_build.onResolve({ filter: BOUNDARY }, resolved)
+		},
+	}
+}
+
+// The installed add-ons' list as a module: each of `files` imported for its `ADDON`, in order.
+function installed_source(files: ReadonlyArray<string>): string {
+	const imports = files.map(
+		(file, index) => `import { ADDON as addon_${String(index)} } from ${JSON.stringify(file)}`,
+	)
+	const names = files.map((_file, index) => `addon_${String(index)}`).join(', ')
+
+	return [
+		...imports,
+		`export const run_board_web_theme_addon_installed = { ADDONS: [${names}] }`,
+	].join('\n')
+}
+
+// The installed add-ons at `files` bundled with the view; none leaves kit's own list, empty, as it is.
+function installed_addons(files: ReadonlyArray<string>): Plugin {
+	return {
+		name: INSTALLED_NAMESPACE,
+		setup(plugin_build: PluginBuild): void {
+			if (files.length === 0) return
+			plugin_build.onResolve({ filter: INSTALLED_LIST }, (args) => ({
+				path: path.posix.basename(args.path),
+				namespace: INSTALLED_NAMESPACE,
+			}))
+			plugin_build.onResolve({ filter: ADDON_API_SPECIFIER }, () => ({ path: ADDON_API_FILE }))
+			plugin_build.onLoad({ filter: INSTALLED_LIST, namespace: INSTALLED_NAMESPACE }, () => ({
+				contents: installed_source(files),
+				loader: 'js',
+				resolveDir: PACKAGE_DIR,
+			}))
 		},
 	}
 }
@@ -155,9 +201,11 @@ function board_web_icons(out_directory: string): Array<Placed> {
 
 // What the bundle is built with, in memory, its files named under `out_directory` — required, as the
 // page and its worker are two entries. The third-party notices read the bundle's inputs under the same
-// options (`tools/license/notices-browser.ts`), so what they name is what is sent.
+// options (`tools/license/notices-browser.ts`), so what they name is what is sent. `installed` names
+// the installed add-ons' files bundled with the view (`installed_addons`); kit's own build has none.
 function bundle_options(
 	out_directory: string,
+	installed: ReadonlyArray<string> = [],
 ): BuildOptions & { plugins: Array<Plugin>; write: false } {
 	return {
 		absWorkingDir: PACKAGE_DIR,
@@ -175,7 +223,7 @@ function bundle_options(
 		inject: [PROCESS_STAND_IN],
 		define: { [SOURCES_DIGEST_DEFINE]: JSON.stringify(sources_digest()) },
 		write: false,
-		plugins: [node_boundary()],
+		plugins: [node_boundary(), installed_addons(installed)],
 	}
 }
 
@@ -183,8 +231,9 @@ function bundle_options(
 async function bundle_of(
 	out_directory: string,
 	sources: Map<string, Uint8Array>,
+	installed: ReadonlyArray<string>,
 ): Promise<ReadonlyArray<OutputFile>> {
-	const options = bundle_options(out_directory)
+	const options = bundle_options(out_directory, installed)
 	const { outputFiles: files } = await build({
 		...options,
 		plugins: [...options.plugins, source_recorder(sources, unchanged)],
@@ -197,8 +246,23 @@ async function bundle_of(
 async function build_board_web(
 	out_directory: string,
 	sources: Map<string, Uint8Array>,
+	installed: ReadonlyArray<string> = [],
 ): Promise<ReadonlyArray<Placed>> {
-	return [...(await bundle_of(out_directory, sources)), ...board_web_icons(out_directory)]
+	return [
+		...(await bundle_of(out_directory, sources, installed)),
+		...board_web_icons(out_directory),
+	]
+}
+
+// The board's browser side rebuilt in a project with the installed add-ons at `installed`
+// (`run:board:build`) and written over kit's own beside the commands, where a served board reads it
+// (`run-board-serve-bundle.ts`); the files written.
+async function rebuild_board_web(installed: ReadonlyArray<string>): Promise<ReadonlyArray<string>> {
+	const placed = await build_board_web(OUT_DIR, new Map(), installed)
+
+	for (const file of placed) atomic_write.replace_file(file.path, file.contents)
+
+	return placed.map((file) => file.path)
 }
 
 // The boundary the bundle is built behind, for its own suite, and the options it is built with.
@@ -214,4 +278,4 @@ const board_web_boundary = {
 	sources_digest,
 }
 
-export { board_web_boundary, build_board_web }
+export { board_web_boundary, build_board_web, rebuild_board_web }
