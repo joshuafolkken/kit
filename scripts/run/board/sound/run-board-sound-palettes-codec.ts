@@ -33,7 +33,7 @@ const { CALLING, CLOSE, ENTER, HISS, RING, WHINE } = run_board_sound_codec_calls
 const { ALERT, DROP, ZOOM } = run_board_sound_codec_items
 const { QB3, QB5 } = run_board_sound_codec_menu
 const { TRILL } = run_board_sound_codec_msx
-const { TICK_MS } = run_board_theme_host_state
+const { NOTICE_END, PEAK_TICKS, TICK_MS } = run_board_theme_host_state
 const { MG_OPEN } = run_board_theme_codec_opening
 const { MG_END } = run_board_theme_codec_ending
 const { is_sign_off } = run_board_theme_codec_over
@@ -60,6 +60,13 @@ const OVER_BANG_MS = 4880
 const ZOOM_PEAK = 0.11
 const ZOOM_EVERY_MS = 4060
 const ZOOM_PRESSES = 8
+// How long a NOTICE shows: to its peak, then its effect to one tick before its end
+// (`run-board-sound-score.ts` → `AFTER_PEAK_MS`).
+const NOTICE_MS = (PEAK_TICKS + NOTICE_END - 1) * TICK_MS
+// The NOTICE's close, provisional until the user accepts it: the previous ENDING's last sound, putting
+// an item down (GtivnpsI3R8 1.26 s), standing in for the radar clearing that no clip has yet; at the
+// previous ENDING's level, under the alert's.
+const NOTICE_CLOSE_PEAK = PART_PEAK
 
 // How long `measured` plays.
 function ms_of(measured: Measured): number {
@@ -111,23 +118,28 @@ function over_cues(): Array<Cue> {
 	]
 }
 
-// The NOTICE's bed: the zoom held, let go and held again at the clip's own pace, from the alert's end
-// on; the NOTICE cuts the last.
+// The NOTICE's bed and close: the zoom held, let go and held again at the clip's own pace from the
+// alert's end on, each press that ends before the close; then the close, ending as the NOTICE ends
+// (it starts just before the trace ends), into the silence after the last press.
 function zoom_cues(): Array<Cue> {
 	const alert_ms = ms_of(ALERT)
 	const zoom = sound_of(ZOOM, ZOOM_PEAK)
-
-	return Array.from({ length: ZOOM_PRESSES }, (_, press) => ({
+	const close_ms = NOTICE_MS - ms_of(DROP)
+	const presses = Array.from({ length: ZOOM_PRESSES }, (_, press) => ({
 		at_ms: alert_ms + press * ZOOM_EVERY_MS,
 		sound: zoom,
 	}))
+	const before_close = presses.filter(({ at_ms }) => at_ms + ms_of(ZOOM) <= close_ms)
+
+	return [...before_close, { at_ms: close_ms, sound: sound_of(DROP, NOTICE_CLOSE_PEAK) }]
 }
 
 const CODEC: Palette = {
 	name: 'codec',
 	notice: {
 		// The alert as ALERT flashes, then the zoom pressed again and again; the alert scene has no
-		// sound of its own on the blinks, the peak or the close.
+		// sound of its own on the blinks or the peak. The close is a cue (`zoom_cues`), so it ends with
+		// the NOTICE rather than being cut by it.
 		call: sound_of(ALERT, NOTICE_PEAK),
 		bed: QUIET,
 		peak: SILENT,
