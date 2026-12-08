@@ -85,7 +85,7 @@ const CODEC: Palette = {
 	row: {
 		start: sound_of(TRILL, ROW_PEAK),
 		during: QUIET,
-		end: sound_of(MENU_OPEN, ROW_PEAK * 0.9),
+		end: sound_of(QB5, ROW_PEAK),
 	},
 	progress_end: sound_of(CLOSE, PROGRESS_PEAK),
 	progress_ring_ms: CLOSE_MS,
