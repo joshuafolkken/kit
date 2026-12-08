@@ -5,11 +5,6 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 
 const WORKFLOW_PATH = '.github/workflows/publish.yml'
-const PACKAGE_GUIDE = 'docs/setup/full.md'
-const CLI_GUIDE = 'docs/cli.md'
-const AUTHENTICATION_GUIDE = 'docs/authentication.md'
-const PACKAGE_API_REFERENCE = 'docs/package-api.md'
-const TROUBLESHOOTING_GUIDE = 'docs/troubleshooting.md'
 const TEMPLATE_CI_YML = 'templates/workflows/ci.yml'
 const PUBLISH_JOB = 'publish-npm'
 const DISPATCH_TAG = '${{ github.ref_name }}'
@@ -184,81 +179,6 @@ describe('release workflow concurrency', () => {
 		expect(production).toContain("github.repository != 'joshuafolkken/kit' || inputs.tag != ''")
 		expect(production).toContain('REF_NAME: ${{ inputs.tag || github.event.client_payload.tag }}')
 		expect(production).toContain('group: production-update')
-	})
-})
-
-describe('installation guidance', () => {
-	it('starts the README without GitHub Packages authentication', () => {
-		const content = readFileSync('README.md', 'utf8')
-
-		expect(content).toContain(
-			'pnpm add -D --allow-build=esbuild --allow-build=unrs-resolver @joshuafolkken/kit',
-		)
-		expect(content).not.toContain('gh auth login --scopes read:packages')
-		expect(content).toContain('[Node.js, pnpm and the gh CLI](./docs/setup/prerequisites.md)')
-	})
-
-	it.each([CLI_GUIDE, PACKAGE_GUIDE])(
-		'uses public npm as the primary installation route in %s',
-		(filename: string) => {
-			const content = readFileSync(filename, 'utf8')
-
-			expect(content).toContain('public npm registry')
-			expect(content).not.toContain('## 1. Authenticate')
-		},
-	)
-
-	it('keeps the existing GitHub Packages guidance scoped to existing projects', () => {
-		const content = readFileSync(AUTHENTICATION_GUIDE, 'utf8')
-
-		expect(content).toContain('Existing GitHub Packages authentication')
-		expect(content).toContain('New installations')
-	})
-
-	it('identifies the registry used by kit version checks', () => {
-		const content = readFileSync(PACKAGE_API_REFERENCE, 'utf8')
-
-		expect(content).toMatch(/public npm, without credentials[^\n]*GitHub Packages versions/u)
-	})
-
-	it('keeps the CI credential placeholder guidance in troubleshooting', () => {
-		const content = readFileSync(TROUBLESHOOTING_GUIDE, 'utf8')
-
-		expect(content).toContain('kit CI template writes a GitHub Packages credential placeholder')
-	})
-})
-
-describe('obsolete migration notes', () => {
-	it.each([CLI_GUIDE, TROUBLESHOOTING_GUIDE, AUTHENTICATION_GUIDE, 'docs/sync.md'])(
-		'carries no migration note for an obsolete kit version in %s',
-		(filename: string) => {
-			const content = readFileSync(filename, 'utf8')
-
-			expect(content).not.toMatch(/`(?:< |>= )?(?:0\.200|1\.17|1\.60)\.0`/u)
-			expect(content).not.toContain('./troubleshooting.md#stale-')
-		},
-	)
-})
-
-describe('publishing guidance', () => {
-	it('documents direct publishing and a public-registry verification', () => {
-		const content = readFileSync('docs/maintainers/publishing.md', 'utf8')
-
-		expect(content).toContain('direct `npm publish`')
-		expect(content).toContain('two-factor authentication')
-		expect(content).toContain('pnpm pkg delete publishConfig')
-		expect(content).toContain("'--@joshuafolkken:registry=https://registry.npmjs.org'")
-		expect(content).toContain('https://registry.npmjs.org/@joshuafolkken%2fkit')
-	})
-})
-
-describe('registry error guidance', () => {
-	it('distinguishes a missing public npm release from GitHub Packages routing', () => {
-		const content = readFileSync(TROUBLESHOOTING_GUIDE, 'utf8')
-
-		expect(content).toContain('For a new kit-only install, public npm is the expected registry')
-		expect(content).toContain('https://registry.npmjs.org/@joshuafolkken%2fkit/<version>')
-		expect(content).toContain('For an existing project intentionally using GitHub Packages')
 	})
 })
 

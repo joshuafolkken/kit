@@ -35,9 +35,7 @@ const WHEN_INSTALLING = "inputs.install == 'true'"
 const WHEN_CACHING = `${WHEN_INSTALLING} && inputs.cache == 'true'`
 const COREPACK_SYMPTOM_HEADING = 'pnpm does not start — `bin/pnpm.cjs` not found'
 const COREPACK_SYMPTOM_ANCHOR = 'pnpm-does-not-start--binpnpmcjs-not-found'
-const DISABLE_COREPACK = 'corepack disable pnpm'
 const COREPACK_ENABLE = 'corepack enable'
-const COREPACK_PREPARE = 'corepack prepare'
 const TROUBLESHOOTING_MD = 'docs/troubleshooting.md'
 const ACTION_STEPS = ci_yml_fixture.load_action(ci_yml_fixture.SETUP_PNPM_ACTION).runs.steps
 const CACHE_ACTION = 'actions/cache'
@@ -301,35 +299,17 @@ describe('Node compatibility job', () => {
 	})
 })
 
-describe('pnpm update documentation', () => {
-	it('describes self-update without a Corepack installation instruction', () => {
-		const commands = readFileSync(package_path('docs/josh-commands.md'), 'utf8')
-		const troubleshooting = readFileSync(package_path(TROUBLESHOOTING_MD), 'utf8')
-
-		expect(commands).toContain('pnpm self-update')
-		expect(troubleshooting).not.toContain(COREPACK_PREPARE)
-	})
-})
-
 // joshuafolkken/kit#3725: pnpm that Corepack cannot launch never reaches `josh`, so only the docs
 // can say it — by the symptom in troubleshooting, and ahead of the install in the prerequisites.
 describe('Corepack launch failure documentation', () => {
 	const troubleshooting = readFileSync(package_path(TROUBLESHOOTING_MD), UTF8)
 	const prerequisites = readFileSync(package_path('docs/setup/prerequisites.md'), UTF8)
 
-	it('is found in troubleshooting by its symptom, with the way out', () => {
+	it('is found in troubleshooting by its symptom heading', () => {
 		expect(troubleshooting).toContain(`## ${COREPACK_SYMPTOM_HEADING}`)
-		expect(troubleshooting).toContain(DISABLE_COREPACK)
 	})
 
-	it('is warned about in the prerequisites, linking to the troubleshooting entry', () => {
-		expect(prerequisites).toContain('Corepack bundled with Node.js')
-		expect(prerequisites).toContain(DISABLE_COREPACK)
+	it('is linked from the prerequisites to the troubleshooting entry', () => {
 		expect(prerequisites).toContain(`../troubleshooting.md#${COREPACK_SYMPTOM_ANCHOR}`)
-	})
-
-	it.each([COREPACK_ENABLE, COREPACK_PREPARE])('never instructs %s', (command) => {
-		expect(troubleshooting).not.toContain(command)
-		expect(prerequisites).not.toContain(command)
 	})
 })

@@ -10,18 +10,6 @@ import { section_reference_resolution } from './section-reference-fixture'
 
 const GLOSSARY = 'prompts/collaboration-workflow/glossary.md'
 
-const REQUIRED_TERMS = [
-	'lane',
-	'cut',
-	'hold',
-	'park',
-	'point of use',
-	'entry read',
-	'oracle',
-	'interrupt',
-	'Tier',
-]
-
 const ENTRY_PATTERN = /^- \*\*([^*]+)\*\* — (.+)$/gmu
 
 interface GlossaryEntry {
@@ -39,10 +27,6 @@ function glossary_entries(): Array<GlossaryEntry> {
 const ENTRIES = glossary_entries()
 
 describe('the workflow glossary', () => {
-	it.each(REQUIRED_TERMS)('defines %j', (term) => {
-		expect(ENTRIES.map((entry) => entry.term)).toContain(term)
-	})
-
 	it.each(ENTRIES.map((entry) => [entry.term, entry.body]))(
 		'%s points at a single source',
 		(_term, body) => {

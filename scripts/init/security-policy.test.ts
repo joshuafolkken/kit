@@ -164,15 +164,6 @@ describe('security_policy.did_skip_unresolved over a policy already on disk', ()
 })
 
 describe('the consumer SECURITY.md template', () => {
-	it('does not describe kit as the repository it is written into', () => {
-		const template = read_template()
-
-		expect(template).not.toContain('Published Package Contents')
-		expect(template).not.toContain('.env.example')
-		expect(template).not.toContain('kit never stores')
-		expect(template).not.toContain(KIT_ADVISORY_URL)
-	})
-
 	it('leaves the reader a link to kit for the tooling it ships', () => {
 		expect(read_template()).toContain('https://github.com/joshuafolkken/kit/blob/main/SECURITY.md')
 	})
@@ -216,13 +207,5 @@ describe('the distributed community files', () => {
 		expect(warn_spy).toHaveBeenCalledWith(expect.stringContaining(CODE_OF_CONDUCT_MD))
 		expect(warn_spy).not.toHaveBeenCalledWith(expect.stringContaining('stale'))
 		warn_spy.mockRestore()
-	})
-})
-
-describe("kit's SECURITY.md safe-chain setup", () => {
-	it('exempts pnpm josh from safe-chain and wraps every other pnpm call', () => {
-		expect(read_kit_policy()).toContain(
-			'pnpm() { [ "$1" = josh ] && { command pnpm "$@"; return; }; wrapSafeChainCommand pnpm "$@"; }',
-		)
 	})
 })

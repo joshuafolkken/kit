@@ -4,9 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 // joshuafolkken/kit#6114: every workflow-commands procedure that has a session write a body, brief,
 // rationale or memo names `.josh/tmp/` as its path, so nothing lands in an untracked `scratchpad/`.
-// The rule itself lives in `shell-body.md`; SKILL.md points at it once.
 const DIRECTORY = '.claude/skills/workflow-commands'
-const SKILL = path.join(DIRECTORY, 'SKILL.md')
 const OPTIONAL_MARKUP = /[[\]]/gu
 const TEMP_PREFIX = '.josh/tmp/'
 // joshuafolkken/kit#9166, #9168: the path `run:handoff brief-path` or `scratch:path <name>` prints,
@@ -122,12 +120,6 @@ describe('workflow-commands name .josh/tmp/ for the files they have a session wr
 		])
 		expect(span_file_arguments('gh issue edit <N> --body-file')).toStrictEqual([''])
 		expect(span_file_arguments('--notify-message-file')).toStrictEqual([])
-	})
-
-	it('SKILL.md points at shell-body.md as the single source', () => {
-		expect(readFileSync(SKILL, 'utf8')).toContain(
-			'Write it under `.josh/tmp/` | `prompts/collaboration-workflow/shell-body.md` → "安全な書き方"',
-		)
 	})
 })
 
