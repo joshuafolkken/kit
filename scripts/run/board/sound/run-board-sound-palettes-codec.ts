@@ -78,28 +78,12 @@ function ms_of(measured: Measured): number {
 const CLOSE_MS = ms_of(CLOSE)
 const QB5_MS = ms_of(QB5)
 
-// Each OPENING sound's noise in dB under its measured level, so its tones lead (the user: the noise
-// sat far too loud against them; the static alone keeps its noise). None where the lines alone hold
-// the clip's bands; far under where the noise carries part of the sound. The measured levels stay in
-// the sounds' data as the record.
-const OPENING_NOISE_DB = {
-	CONFIRM_ON: -Infinity,
-	SELECT: -Infinity,
-	CONFIRM: -Infinity,
-	CALLING: -20,
-	WHINE: -20,
-}
 // The ENDING's sounds' noise a little under its measured level (the user: its hiss a little loud).
 const ENDING_NOISE_DB = { OVER_WHINE: -6, ENTER: -6, BANG: -6 }
 
 // The calling rung longer, as the user asked: its second burst played twice (uTocTDcE0PY
 // 12.82-13.26 s, a burst's cycle on the clip), its parts cut at their silences, never stretched.
-const RINGING = repeated(quieted(CALLING, OPENING_NOISE_DB.CALLING), 445, 880)
-
-// An OPENING sound at the calling's level, its noise at `db`.
-function opening_sound(measured: Measured, database: number): Sound {
-	return sound_of(quieted(measured, database), CALL_PEAK)
-}
+const RINGING = repeated(CALLING, 445, 880)
 
 // The OPENING, each sound on its picture's step (`run-board-theme-codec-opening.ts` → `MG_OPEN`,
 // `MG_DIAL`), all at the calling's level as the scene has them: the confirm as CALL first lights, a
@@ -108,18 +92,18 @@ function opening_sound(measured: Measured, database: number): Sound {
 // codec's closing; the whine with the sweep, right after the static.
 function opening_cues(): Array<Cue> {
 	const ringing = sound_of(RINGING, CALL_PEAK)
-	const select = opening_sound(SELECT, OPENING_NOISE_DB.SELECT)
+	const select = sound_of(SELECT, CALL_PEAK)
 	const selects = MG_DIAL.selects.map(({ at_ms }) => ({ at_ms, sound: select }))
 	const { confirm } = MG_DIAL
 
 	return [
-		{ at_ms: 0, sound: opening_sound(CONFIRM_ON, OPENING_NOISE_DB.CONFIRM_ON) },
+		{ at_ms: 0, sound: sound_of(CONFIRM_ON, CALL_PEAK) },
 		...selects,
-		{ at_ms: confirm.at_ms, sound: opening_sound(CONFIRM, OPENING_NOISE_DB.CONFIRM) },
+		{ at_ms: confirm.at_ms, sound: sound_of(CONFIRM, CALL_PEAK) },
 		{ at_ms: MG_OPEN.ptt * TICK_MS, sound: ringing },
 		{ at_ms: MG_OPEN.ring * TICK_MS, sound: ringing },
 		{ at_ms: MG_OPEN.open * TICK_MS, sound: sound_of(HISS, CALL_PEAK) },
-		{ at_ms: MG_OPEN.sweep * TICK_MS, sound: opening_sound(WHINE, OPENING_NOISE_DB.WHINE) },
+		{ at_ms: MG_OPEN.sweep * TICK_MS, sound: sound_of(WHINE, CALL_PEAK) },
 	]
 }
 
