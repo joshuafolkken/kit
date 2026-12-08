@@ -7,7 +7,7 @@ import { stop_rules } from './stop-rules'
 // (joshuafolkken/kit#2121). This pins that `pnpm josh rule:list` (joshuafolkken/kit#3399) carries the
 // rows and that each reason names its own single source, so a session the hook never reaches still
 // has the rule.
-describe('rule-delivery.md — the Stop hook is a second entry on the one foundation', () => {
+describe('rule:list — the stop-time rules have their rows', () => {
 	it('lists a row for each of the three stop-time rules', () => {
 		const text = rule_list.render()
 

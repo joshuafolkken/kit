@@ -60,7 +60,7 @@ describe('the Edit-time reminder kept the trigger and the pointer', () => {
 	})
 })
 
-describe('the Step 0 the reminder points at kept every directive', () => {
+describe('the Step 0 the reminder points at', () => {
 	it('finds Step 0 in CLAUDE.md', () => {
 		expect(step_zero()).toContain(STEP_ZERO_START)
 	})
