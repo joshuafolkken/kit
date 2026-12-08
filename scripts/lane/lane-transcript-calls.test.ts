@@ -43,8 +43,9 @@ describe('lane_transcript_calls.parse — head', () => {
 })
 
 describe('lane_transcript_calls.parse — input key', () => {
+	const command = 'git status'
+
 	it('keys identical inputs alike and an input with an added argument apart', () => {
-		const command = 'git status'
 		const raw = [
 			use_line('a', { command }),
 			use_line('b', { command }),
@@ -54,6 +55,16 @@ describe('lane_transcript_calls.parse — input key', () => {
 
 		expect(keys[0]).toBe(keys[1])
 		expect(keys[2]).not.toBe(keys[0])
+	})
+
+	it('keys a re-issue that differs only in description or timeout alike', () => {
+		const raw = [
+			use_line('a', { command, description: 'Show status' }),
+			use_line('b', { command, description: 'Show the tree status', timeout: 60_000 }),
+		]
+		const keys = lane_transcript_calls.parse(SOURCE, raw.join('\n')).map((call) => call.input_key)
+
+		expect(keys[0]).toBe(keys[1])
 	})
 })
 

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
 import { git_spawn } from '#scripts/git/git-spawn'
@@ -17,7 +17,11 @@ const TRANSCRIPT = '/sessions/a.jsonl'
 const COMMAND = 'pnpm josh gate'
 const CONTEXT_ROLE = 'context-role'
 const BATCHING_REASON = '⛔ batching: 3 single-call turns in a row. Reissue this.'
-const STOP_REFUSAL = { hook: 'stop-guard', reason: 'held', raw_payload: '{}' }
+const STOP_REFUSAL = {
+	hook: 'stop-guard',
+	reason: 'held',
+	raw_payload: JSON.stringify({ transcript_path: TRANSCRIPT }),
+}
 const BASH_PAYLOAD = JSON.stringify({
 	tool_name: 'Bash',
 	tool_input: { command: COMMAND },
@@ -122,16 +126,30 @@ describe('hook_ledger.blocked_reason', () => {
 	})
 })
 
-describe('hook_ledger.is_empty_payload', () => {
-	it.each(['', '{}', 'not json'])('reads %j as no call, so record_reason writes nothing', (raw) => {
-		expect(hook_ledger.is_empty_payload(raw)).toBe(true)
-	})
+describe('hook_ledger.record empty payload', () => {
+	it.each(['', '{}', 'not json'])(
+		'writes nothing for the payload %j, which names no call',
+		async (raw) => {
+			vi.mocked(git_spawn.read).mockResolvedValue('6587-lane')
+			const directory = path.join(scratch, `empty-${String(raw.length)}`)
 
-	it('reads a payload naming only its session, or a tool, as a call', () => {
-		const session_only = JSON.stringify({ transcript_path: TRANSCRIPT })
+			await hook_ledger.record(
+				{ hook: HOOK, reason: BATCHING_REASON, raw_payload: raw },
+				at(directory),
+			)
 
-		expect(hook_ledger.is_empty_payload(session_only)).toBe(false)
-		expect(hook_ledger.is_empty_payload(BASH_PAYLOAD)).toBe(false)
+			expect(existsSync(directory)).toBe(false)
+		},
+	)
+
+	it('writes a line for a payload naming only its session', async () => {
+		vi.mocked(git_spawn.read).mockResolvedValue('6587-lane')
+		const directory = path.join(scratch, 'session-only')
+		const raw_payload = JSON.stringify({ transcript_path: TRANSCRIPT })
+
+		await hook_ledger.record({ hook: HOOK, reason: BATCHING_REASON, raw_payload }, at(directory))
+
+		expect(lines_in(directory)).toHaveLength(1)
 	})
 })
 

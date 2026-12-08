@@ -155,7 +155,7 @@ async function record(
 	refusal: Refusal,
 	{ directory, context }: { directory: string | undefined; context: HookContext },
 ): Promise<void> {
-	if (directory === undefined) return
+	if (directory === undefined || is_empty_payload(refusal.raw_payload)) return
 
 	try {
 		const branch = await git_spawn.read(['-C', context.cwd, 'rev-parse', '--abbrev-ref', 'HEAD'])
@@ -168,14 +168,15 @@ async function record(
 	}
 }
 
-// The hooks' one call: nothing is written for an outcome that refused nothing, or for an empty payload.
+// The hooks' one call: nothing is written for an outcome that refused nothing, or for an empty
+// payload (`record`).
 async function record_reason(
 	hook: string,
 	reason: string | undefined,
 	raw_payload: string,
 	context: HookContext = hook_context.from_process(),
 ): Promise<void> {
-	if (reason !== undefined && !is_empty_payload(raw_payload)) {
+	if (reason !== undefined) {
 		await record({ hook, reason, raw_payload }, { directory: ledger_directory(context), context })
 	}
 }
@@ -191,7 +192,6 @@ const hook_ledger = {
 	blocked_reason,
 	command_of,
 	directory_of,
-	is_empty_payload,
 	ledger_directory,
 	record,
 	record_reason,

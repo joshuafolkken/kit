@@ -101,6 +101,7 @@ interface CallInput {
 const SUBAGENT_TOOLS: ReadonlySet<string> = new Set(['Agent', 'Task'])
 const GENERAL_PURPOSE = 'general-purpose'
 const INPUT_DIGEST = 'sha256'
+const COSMETIC_FIELDS: ReadonlySet<string> = new Set(['description', 'timeout'])
 // The words each pass's prompt carries: the interaction brief's path or block, the round-2 prompt's lead.
 const INTERACTION_MARKERS: ReadonlyArray<string> = [
 	'review-brief-interaction-',
@@ -148,6 +149,14 @@ function subagent_of(input: RawInput | null | undefined): Subagent {
 	}
 }
 
+// The fields that only label or bound a call are left out, so a re-issue that reworded its
+// description is still the same call made again.
+function input_key_of(input: RawInput | null | undefined): string {
+	const kept = Object.entries(input ?? {}).filter(([key]) => !COSMETIC_FIELDS.has(key))
+
+	return createHash(INPUT_DIGEST).update(JSON.stringify(kept)).digest('hex')
+}
+
 function to_input(input: RawInput | null | undefined): CallInput {
 	return {
 		background: input?.run_in_background === true,
@@ -155,9 +164,7 @@ function to_input(input: RawInput | null | undefined): CallInput {
 		subagent: subagent_of(input),
 		file_path: string_or_undefined(input?.file_path),
 		head: hook_ledger.command_of(input),
-		input_key: createHash(INPUT_DIGEST)
-			.update(JSON.stringify(input ?? {}))
-			.digest('hex'),
+		input_key: input_key_of(input),
 	}
 }
 

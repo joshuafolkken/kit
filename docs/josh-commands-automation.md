@@ -295,7 +295,7 @@ Detail: `docs/maintainers/josh-commands-automation-rationale.md` → "`josh stop
 
 <!-- usage: hook:ledger -->
 
-Print Claude Code hook refusals per hook and rule over a period: refusals, the same call passing later, and route:interrupt issues naming the rule; list, demote or restore rules that mostly refuse allowed work.
+Print Claude Code hook refusals per hook and rule over a period: refusals, the refused call passing unchanged next, and route:interrupt issues naming the rule; list, demote or restore rules that mostly refuse allowed work.
 
 ```bash
 pnpm josh hook:ledger --period 7                    # a 7-day period's refusals per rule
