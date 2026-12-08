@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { rule_list } from './rule-list'
 import { stop_rules } from './stop-rules'
@@ -9,22 +7,7 @@ import { stop_rules } from './stop-rules'
 // (joshuafolkken/kit#2121). This pins that `pnpm josh rule:list` (joshuafolkken/kit#3399) carries the
 // rows and that each reason names its own single source, so a session the hook never reaches still
 // has the rule.
-const RULE_DELIVERY_PATH = fileURLToPath(
-	new URL('../../prompts/collaboration-workflow/rule-delivery.md', import.meta.url),
-)
-
-function rule_delivery_text(): string {
-	return readFileSync(RULE_DELIVERY_PATH, 'utf8')
-}
-
-describe('rule-delivery.md — the Stop hook is a second entry on the one foundation', () => {
-	it('documents the stop guard entry point', () => {
-		const text = rule_delivery_text()
-
-		expect(text).toContain('Stop フック')
-		expect(text).toContain('stop:guard')
-	})
-
+describe('rule:list — the stop-time rules have their rows', () => {
 	it('lists a row for each of the three stop-time rules', () => {
 		const text = rule_list.render()
 

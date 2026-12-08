@@ -293,7 +293,10 @@ jobs:
         id: setup-node
         uses: ./.github/actions/setup-node
 
-      - name: Setup ESLint cache
+      # joshuafolkken/kit#9558: anchored, and `warm-eslint-lineage` aliases it — the one definition
+      # of the ESLint cache step. GitHub Actions resolves aliases but not merge keys (`<<:`).
+      - &eslint-cache-step
+        name: Setup ESLint cache
         if: startsWith(matrix.group, 'lint-')
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: eslint-cache
@@ -555,16 +558,9 @@ jobs:
         id: setup-node
         uses: ./.github/actions/setup-node
 
-      - name: Setup ESLint cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: eslint-cache
-        with:
-          path: |
-            .eslintcache
-          key: ${{ runner.os }}-eslint-cache-${{ matrix.group }}-${{ steps.setup-node.outputs.node-version }}-${{ hashFiles('eslint.config.js', 'eslint/**/*.js') }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-eslint-cache-${{ matrix.group }}-${{ steps.setup-node.outputs.node-version }}-${{ hashFiles('eslint.config.js', 'eslint/**/*.js') }}-${{ hashFiles('pnpm-lock.yaml') }}-
-            ${{ runner.os }}-eslint-cache-${{ matrix.group }}-${{ steps.setup-node.outputs.node-version }}-${{ hashFiles('eslint.config.js', 'eslint/**/*.js') }}-
+      # The static-checks step itself (joshuafolkken/kit#9558). Its `if` holds for every group in this
+      # matrix; a non-lint group added here would skip the restore while the steps below still run.
+      - *eslint-cache-step
 
       - name: Setup pnpm and install dependencies
         if: steps.eslint-cache.outputs.cache-hit != 'true'

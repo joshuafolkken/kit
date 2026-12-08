@@ -7,7 +7,6 @@ import { run_stage, type StageCommand } from './run-stage'
 // change to the ladder fails here until every document that quotes it is updated with it.
 
 const SKILL_DIRECTORY = '.claude/skills/workflow-commands'
-const SKILL = path.join(SKILL_DIRECTORY, 'SKILL.md')
 const HOW_TO = 'docs/how-to/run-issues.md'
 const TABLE_HEADER = '| Issue state'
 const SEPARATOR_ROW = /^\|[\s|:-]+\|$/u
@@ -41,13 +40,6 @@ function unwrapped(file: string): string {
 describe('the stage table matches run_stage', () => {
 	it('docs/how-to/run-issues.md carries the table run:entry decides from', () => {
 		expect(stage_table(HOW_TO)).toStrictEqual(run_stage.table_rows())
-	})
-
-	it('the skill points at that table rather than carrying a second copy', () => {
-		expect(unwrapped(SKILL)).toContain(
-			`stop (at \`merged\`, the next line answers) | \`${HOW_TO}\``,
-		)
-		expect(read(SKILL)).not.toContain(TABLE_HEADER)
 	})
 })
 

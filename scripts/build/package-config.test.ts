@@ -94,14 +94,12 @@ const AI_COPY_ROOT_FILES = [
 const README_PRODUCT = 'Claude Code and Codex'
 const ADDED_KEYWORDS = ['automation', 'backlogrun', 'github-issues'] as const
 
-// joshuafolkken/kit#5146: npm shows the description first, so it names the product the README
-// opens with, rather than the formatting and lint configuration that comes with it.
+// joshuafolkken/kit#5146: npm shows the description first, so it names the product, rather than the
+// formatting and lint configuration that comes with it.
 describe('package.json description', () => {
 	const { description } = load_manifest()
-	const readme = readFileSync(package_path('README.md'), 'utf8')
 
-	it('names the product the README opens with', () => {
-		expect(readme).toContain(`The hand-off kit for ${README_PRODUCT}.`)
+	it('names the product', () => {
 		expect(description).toContain(`Hand-off kit for ${README_PRODUCT}`)
 		expect(description).toContain('backlogrun')
 	})

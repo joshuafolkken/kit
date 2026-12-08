@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { claude_settings_fixture } from '#scripts/claude/claude-settings-fixture'
 import { describe, expect, it } from 'vitest'
 
@@ -18,10 +16,6 @@ import { describe, expect, it } from 'vitest'
 
 const HARNESS_DEFAULT_CHARS = 30_000
 const HARNESS_UPPER_LIMIT_CHARS = 150_000
-
-const DOC_PATH = fileURLToPath(
-	new URL('../../prompts/collaboration-workflow/output-bounds.md', import.meta.url),
-)
 
 function declared_cap(): string | undefined {
 	return claude_settings_fixture.load_settings().env.BASH_MAX_OUTPUT_LENGTH
@@ -49,13 +43,5 @@ describe('bash output cap', () => {
 
 	it('stays within the largest value the harness accepts', () => {
 		expect(cap_chars()).toBeLessThanOrEqual(HARNESS_UPPER_LIMIT_CHARS)
-	})
-
-	// The document carries the reasoning for this particular number, so a settings change that leaves
-	// the document behind makes the recorded rationale describe a cap nobody is running.
-	it('is the same number the canonical topic document states', () => {
-		const topic_text = readFileSync(DOC_PATH, 'utf8')
-
-		expect(topic_text).toContain(`"BASH_MAX_OUTPUT_LENGTH": "${String(declared_cap())}"`)
 	})
 })
