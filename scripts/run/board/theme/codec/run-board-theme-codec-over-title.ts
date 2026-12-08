@@ -19,6 +19,8 @@ interface Lettering {
 	face: ReadonlyArray<string>
 	side: ReadonlyArray<string>
 	spans: ReadonlyArray<ReadonlyArray<Span>>
+	// How many cells right the slant moves line `y`, carried on past the title's lines.
+	lean: (y: number) => number
 	w: number
 }
 
@@ -191,7 +193,7 @@ function flat(text: string, shape: Shape): Lettering {
 	const face = outlined(shape)
 	const spans = spans_of(text, shape, face.length, false)
 
-	return { face, side: face.map(() => ''), spans, w: width_of(face) }
+	return { face, side: face.map(() => ''), spans, lean: () => 0, w: width_of(face) }
 }
 
 // The hollow face and its side a line down and a pixel right, both slanted.
@@ -202,7 +204,7 @@ function deep(text: string, shape: Shape): Lettering {
 	const side = slanted(face.map((_, y) => side_line(shape, width, y)))
 	const spans = spans_of(text, shape, face.length, true)
 
-	return { face, side, spans, w: width_of(face) }
+	return { face, side, spans, lean: (y) => lean_of(y, face.length), w: width_of(face) }
 }
 
 function look_of(): Look {
