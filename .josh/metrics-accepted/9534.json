@@ -1,7 +1,8 @@
 {
-	"reason": "new shared run-scratch predicate (single source for investigation and implementation-cut exclusions) #9534",
+	"reason": "comment ratio 0.26→0.27 rounding: the new shared run-scratch predicate carries its why as comments (#9534)",
 	"date": "2026-12-08",
 	"growth": {
-		"scripts.code_lines": 28
+		"scripts.code_lines": 28,
+		"scripts.comment_ratio": 0.01
 	}
 }
