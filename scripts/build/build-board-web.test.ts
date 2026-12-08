@@ -216,6 +216,23 @@ describe('build_board_web', () => {
 	})
 })
 
+// An add-on's import of a kit entry the host hands it builds kit's own source in, so the bundle holds one
+// kit; any other kit entry is left to esbuild, which finds the add-on's own copy.
+describe('board_web_boundary.host_entry', () => {
+	it('builds the theme entry from kit’s own source', () => {
+		expect(board_web_boundary.host_entry('@joshuafolkken/kit/theme')).toStrictEqual({
+			path: path.join(BOARD_DIR, 'theme', 'addon', 'run-board-theme-addon-api.ts'),
+		})
+	})
+
+	it.each(['@joshuafolkken/kit/theme/testing', '@joshuafolkken/kit/version', '@joshuafolkken/kit'])(
+		'leaves %s to esbuild',
+		(specifier) => {
+			expect(board_web_boundary.host_entry(specifier)).toBeUndefined()
+		},
+	)
+})
+
 describe('board_web_boundary.node_boundary', () => {
 	it('fails a build whose source imports Node', async () => {
 		const directory = await mkdtemp(path.join(tmpdir(), 'board-web-'))

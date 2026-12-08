@@ -4,6 +4,7 @@ import { atomic_write } from '#scripts/lib/atomic-write'
 import { import_closure } from '#scripts/lib/import-closure'
 import { run_board_serve_icons } from '#scripts/run/board/serve/run-board-serve-icons'
 import { run_board_sound_sources } from '#scripts/run/board/sound/run-board-sound-sources'
+import { run_board_theme_addon_host } from '#scripts/run/board/theme/run-board-theme-addon-host'
 import { run_board_web_asset } from '#scripts/run/board/web/run-board-web-asset'
 import {
 	build,
@@ -101,8 +102,10 @@ const SOURCES_DIGEST_DEFINE = 'process.env.JOSH_SOUND_SOURCES'
 // eslint-disable-next-line require-unicode-regexp
 const INSTALLED_LIST = /(?:^|\/)run-board-web-theme-addon-installed$/
 // eslint-disable-next-line require-unicode-regexp
-const ADDON_API_SPECIFIER = /^@joshuafolkken\/kit\/theme$/
-const ADDON_API_FILE = path.join(BOARD_DIR, 'theme', 'addon', 'run-board-theme-addon-api.ts')
+const KIT_SPECIFIER = /^@joshuafolkken\/kit\//
+// The source each kit entry an add-on imports is built from, so the bundle holds one kit: the one it
+// builds itself (`run-board-theme-addon-host.ts`).
+const HOST_FILES = run_board_theme_addon_host.files()
 const INSTALLED_NAMESPACE = 'board-web-installed-addons'
 
 type Resolved = { path: string } | { errors: Array<{ text: string }> } | undefined
@@ -146,6 +149,14 @@ function installed_source(files: ReadonlyArray<string>): string {
 	].join('\n')
 }
 
+// The source `specifier` is built from where it names a kit entry the host hands an add-on; none leaves
+// it to esbuild, the add-on's own copy.
+function host_entry(specifier: string): { path: string } | undefined {
+	const file = HOST_FILES.get(specifier)
+
+	return file === undefined ? undefined : { path: file }
+}
+
 // The installed add-ons at `files` bundled with the view; none leaves kit's own list, empty, as it is.
 function installed_addons(files: ReadonlyArray<string>): Plugin {
 	return {
@@ -156,7 +167,7 @@ function installed_addons(files: ReadonlyArray<string>): Plugin {
 				path: path.posix.basename(args.path),
 				namespace: INSTALLED_NAMESPACE,
 			}))
-			plugin_build.onResolve({ filter: ADDON_API_SPECIFIER }, () => ({ path: ADDON_API_FILE }))
+			plugin_build.onResolve({ filter: KIT_SPECIFIER }, (args) => host_entry(args.path))
 			plugin_build.onLoad({ filter: INSTALLED_LIST, namespace: INSTALLED_NAMESPACE }, () => ({
 				contents: installed_source(files),
 				loader: 'js',
@@ -274,6 +285,7 @@ const board_web_boundary = {
 	STAND_INS,
 	browser_sources,
 	bundle_options,
+	host_entry,
 	node_boundary,
 	resolved,
 	sources_digest,

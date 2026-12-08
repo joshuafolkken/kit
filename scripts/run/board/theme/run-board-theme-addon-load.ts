@@ -9,6 +9,7 @@ import {
 	type FoundAddon,
 	type FoundAddons,
 } from './run-board-theme-addon-find'
+import { run_board_theme_addon_host } from './run-board-theme-addon-host'
 import { run_board_theme_names } from './run-board-theme-names'
 
 // The theme add-ons kit draws, loaded once by this module's top-level await, so every module that
@@ -89,6 +90,7 @@ async function load(
 	return addons_of(await installed(found))
 }
 
+run_board_theme_addon_host.register()
 const INSTALLED = await installed()
 const ADDONS = addons_of(INSTALLED)
 

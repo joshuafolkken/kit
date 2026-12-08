@@ -12,6 +12,7 @@ An item marked "Not built yet (S…)" does not work yet; the step in brackets bu
 - Declare `exports` with `types` and `default` pointing at the built JS: kit imports the theme by its package name, the theme repository's own included.
 - Put kit in both `peerDependencies` (`>=1.<minor>.0`, no upper bound) and `devDependencies`, and `vitest` in `devDependencies`: the testing entry imports `vitest` from your install. Worked theme repository: `josh-theme-ghost`.
 - pnpm 11 and later refuse esbuild's build script, which kit (it builds the web board with it) and `vitest` bring in, until you allow it: `pnpm approve esbuild` (pnpm 12, as its install output says; `pnpm approve-builds esbuild` on pnpm 11), or `allowBuilds: { esbuild: true }` in `pnpm-workspace.yaml`.
+- When kit loads your theme, `@joshuafolkken/kit/theme` is the loading kit, in the terminal and in the web board's bundle; your installed kit is used only by your own tests and builds.
 - Publish built JS: Node does not strip types from `.ts` inside `node_modules`.
 - Template repository — Not built yet (S8).
 
