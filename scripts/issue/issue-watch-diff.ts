@@ -156,7 +156,8 @@ function lines_missing_from(source: string, other: string): Array<string> {
 
 // Web-editor line endings, task completion and the lines `josh issue:defer` writes — a criterion's
 // `→ #M` mark, the reference line on the issue it moved to — do not change the issue's specification, so
-// a deferral recorded after the review does not stale it (joshuafolkken/kit#9586).
+// a deferral recorded after the review does not stale it (joshuafolkken/kit#9586). Trailing blanks are
+// dropped too, since the mark replaces those that ended the criterion.
 function comparable_body(body: string): string {
 	return body
 		.split(CRLF)
@@ -164,7 +165,7 @@ function comparable_body(body: string): string {
 		.replaceAll(TASK_STATE_PATTERN, '$1 $2')
 		.split(LINE_SEPARATOR)
 		.filter((line) => !acceptance_defer_mark.is_reference(line))
-		.map((line) => acceptance_defer_mark.strip(line))
+		.map((line) => acceptance_defer_mark.strip(line.trimEnd()))
 		.join(LINE_SEPARATOR)
 		.trimEnd()
 }

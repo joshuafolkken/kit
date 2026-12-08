@@ -60,3 +60,14 @@ describe('issue_watch_diff — josh issue:defer edits', () => {
 		expect(issue_watch_diff.unread_diff(baseline, snapshot(body))).toContain(line)
 	})
 })
+
+describe('issue_watch_diff — a deferred criterion that ended in blanks', () => {
+	it('ignores the deferral mark that replaced the trailing blanks', () => {
+		const padded = BODY.replace(`${CRITERION}\n`, () => `${CRITERION}  \n`)
+		const padded_baseline = { body: padded, last_comment_id: 0 }
+		const current = snapshot(deferred(padded))
+
+		expect(current.body).toContain(`${CRITERION} → ${TARGET}`)
+		expect(issue_watch_diff.unread_diff(padded_baseline, current)).toBeUndefined()
+	})
+})
