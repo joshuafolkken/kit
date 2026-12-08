@@ -202,12 +202,6 @@ const HEADLESS_WAIT_REASON = `${HEADLESS_WAIT_MARKER}${HEADLESS_WAIT_BODY}`
 const INDEX_COMMAND_PATTERN = /git (?:add|stage|rm --cached|restore --staged|restore -S)\b/u
 const PERMISSION_PATTERN = /許可|承認|permission|approve|approval|authorization/iu
 
-const LANE_INDEX_REASON =
-	'⛔ lane index permission: this is a dispatched lane child (`JOSH_LANE_CHILD`) and your reply asks ' +
-	'a person for permission to change the git index. That is Tier A here (`chain-rule.md`): remove any ' +
-	'conflict markers, run `pnpm josh git -y` (it stages and commits, a conflicted merge included) and ' +
-	'continue the run — do not repeat your previous reply.'
-
 function asks_index_permission(message: string): boolean {
 	return INDEX_COMMAND_PATTERN.test(message) && PERMISSION_PATTERN.test(message)
 }
@@ -406,7 +400,7 @@ function background_wait_reason(context: StopContext): string {
 // The two lane rules that mean the run is not pausing at all — ahead of every action, since the notify
 // would announce a pause the run has no reason to take.
 function lane_reason(context: StopContext): string | undefined {
-	if (needs_index_route(context)) return LANE_INDEX_REASON
+	if (needs_index_route(context)) return lane_park.LANE_INDEX_REASON
 	if (needs_background_wait(context)) return background_wait_reason(context)
 
 	return undefined
@@ -517,7 +511,6 @@ const stop_rules = {
 	HEADLESS_REFUSAL_CAP,
 	HEADLESS_WAIT_REASON,
 	HOLD_RELEASE_REASON,
-	LANE_INDEX_REASON,
 	NO_OUTCOME,
 	STOP_NOTIFY_REASON,
 	SWITCH_ENV_KEY,

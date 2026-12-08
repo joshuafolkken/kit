@@ -95,8 +95,10 @@ one wasted reissue on the compliant path is safe.
 harness refuses an interactive ask in a headless session by **ending the turn**, so the notify guard
 never fires and the question dies in the exit record's `permission_denials`. Measured on 2026-09-20
 inside `backlogrun #2163 --only`: #2178's child hit a Tier B branch, called `AskUserQuestion`, was
-refused, and left an OPEN Issue with `in-progress` and no question. A hook deny returns to the model
-rather than ending the turn, so refusing the ask one call earlier turns it into an instruction.
+refused, and left an OPEN Issue with `in-progress` and no question. A lane child is now launched
+without `AskUserQuestion` (`scripts/agent/claude-agent-argv.ts` → `LAUNCHED_TOOLS`), and `run:ending`
+lifts a refused ask into the park basis; the hook refusal that once denied the ask was deleted after
+0 fires in 14 days (joshuafolkken/kit#9581).
 
 ### Which suites pin each guard
 

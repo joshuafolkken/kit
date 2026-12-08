@@ -184,6 +184,15 @@ const LANE_STOP_PARK_REASON =
 	'`run:cut --deliverable` close, `start: reached`, a `needs-human-review` / `already-done` label — ' +
 	'ends as is. Refused once per stop.'
 
+// The `Stop` refusal for a lane child's reply asking a person for the git index (`stop-rules.ts` →
+// `asks_index_permission`). Kept here, not in `stop-rules.ts`, so this row's `stop_reasons` can name it
+// without an import cycle — the shape `lane-background.ts` takes for its own `Stop` reasons.
+const LANE_INDEX_REASON =
+	'⛔ lane index permission: this is a dispatched lane child (`JOSH_LANE_CHILD`) and your reply asks ' +
+	'a person for permission to change the git index. That is Tier A here (`chain-rule.md`): remove any ' +
+	'conflict markers, run `pnpm josh git -y` (it stages and commits, a conflicted merge included) and ' +
+	'continue the run — do not repeat your previous reply.'
+
 // The row itself, so `delivered-rules.ts` spreads one entry. **Once per run rather than `decide`.** The
 // stop ends the turn, so it is not the recurring act `decide` is for. A parked child is excluded in the
 // trigger itself (`is_unparked_child`), so the park record is the satisfaction and no
@@ -194,16 +203,21 @@ const ROW = {
 	is_trigger: bash_triggers.on_bash_command(is_unparked_stop_in),
 	reason: LANE_PARK_REASON,
 	keeps: bash_triggers.on_bash_command(records_the_park),
+	// A reply asking a person for the git index is the same wait on a person, delivered by the Stop hook.
+	stop_reasons: [LANE_INDEX_REASON],
 	about: {
 		title: 'Lane child park',
 		topic: '`.claude/skills/workflow-commands/pre-gate-cut.md`',
-		fires: 'a dispatched lane child issuing `pnpm josh notify --task-type confirmation`',
+		fires:
+			'a dispatched lane child issuing `pnpm josh notify --task-type confirmation`; the Stop hook also ' +
+			'blocks a reply asking a person for the git index',
 		quiet: 'not a lane child, or not a stop notification',
 	},
 }
 
 const lane_park = {
 	COMMAND_NOTIFY_MARKER,
+	LANE_INDEX_REASON,
 	LANE_PARK_REASON,
 	LANE_STOP_PARK_REASON,
 	ROW,

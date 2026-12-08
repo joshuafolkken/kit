@@ -65,7 +65,7 @@
   - silent: outside a lane, no marker (a person in the lane), or already cut
   - not automated: the right act is another command, whose arguments the call does not carry
 - **Lane child park** (`lane-park`, `.claude/skills/workflow-commands/pre-gate-cut.md`)
-  - fires: `pnpm josh pretool:guard` — a dispatched lane child issuing `pnpm josh notify --task-type confirmation`
+  - fires: `pnpm josh pretool:guard` — a dispatched lane child issuing `pnpm josh notify --task-type confirmation`; the Stop hook also blocks a reply asking a person for the git index
   - silent: not a lane child, or not a stop notification
   - not automated: the right act is another command, whose arguments the call does not carry
 - **Subagent model named** (`agent-model`, `.claude/skills/workflow-commands/delegation.md` → "A `general-purpose` subagent names its model")
