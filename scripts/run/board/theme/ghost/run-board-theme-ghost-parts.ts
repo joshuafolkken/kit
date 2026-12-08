@@ -1,12 +1,11 @@
-import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
-import { run_board_theme_host_hash } from '#scripts/run/board/theme/host/run-board-theme-host-hash'
-import type {
-	Cell,
-	Point,
-	ThemeApi,
-	ThemePart,
-} from '#scripts/run/board/theme/host/run-board-theme-host-types'
-import { run_board_theme_draw, type ThemeDraw } from '#scripts/run/board/theme/run-board-theme-draw'
+import {
+	run_board_theme_addon_api,
+	type Cell,
+	type Point,
+	type ThemeApi,
+	type ThemeDraw,
+	type ThemePart,
+} from '#scripts/run/board/theme/addon/run-board-theme-addon-api'
 import { run_board_theme_ghost_data } from './run-board-theme-ghost-data'
 
 // The ghost theme's opening and ending. Opening: the board assembles from digits — every cell a
@@ -14,9 +13,8 @@ import { run_board_theme_ghost_data } from './run-board-theme-ghost-data'
 // character, a horizontal scan line leading the wave. Ending: the board's characters turn to dots
 // that drift upward and thin out until the screen is empty, and the empty screen holds.
 
-const { digit, fg, mixed, pick, set_cell } = run_board_theme_host_grid
-const { hash } = run_board_theme_host_hash
-const { BLANK, is_drawn, share_of } = run_board_theme_draw
+const { BLANK, digit, fg, hash, is_drawn, mixed, pick, set_cell, share_of } =
+	run_board_theme_addon_api
 const { ASSEMBLE, DRIFT, INKS, RGB } = run_board_theme_ghost_data
 
 // The tick the wave reaches a cell: mostly by its row, a little by its column.

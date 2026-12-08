@@ -1,6 +1,5 @@
 import { run_board_theme_ghost_addon } from './ghost/run-board-theme-ghost-addon'
-import type { ThemeAddon } from './host/run-board-theme-host-addon'
-import type { ThemeDefinition } from './run-board-theme-defs'
+import type { ThemeAddon, ThemeDefinition } from './host/run-board-theme-host-addon'
 import type { Theme } from './run-board-theme-names'
 
 // The theme add-ons kit draws, after its built-in themes and in demo key order. Their names are read

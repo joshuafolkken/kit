@@ -1,5 +1,5 @@
 import { run_board_sound_score } from '#scripts/run/board/sound/run-board-sound-score'
-import type { ThemeAddon } from '#scripts/run/board/theme/host/run-board-theme-host-addon'
+import type { ThemeAddon } from '#scripts/run/board/theme/addon/run-board-theme-addon-api'
 import { run_board_theme_ghost } from './run-board-theme-ghost'
 import { run_board_theme_ghost_data } from './run-board-theme-ghost-data'
 import { run_board_theme_ghost_names } from './run-board-theme-ghost-names'

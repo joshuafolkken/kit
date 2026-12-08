@@ -1,14 +1,14 @@
-import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
-import type {
-	EventKey,
-	ThemeColors,
-} from '#scripts/run/board/theme/host/run-board-theme-host-types'
+import {
+	run_board_theme_addon_api,
+	type EventKey,
+	type ThemeColors,
+} from '#scripts/run/board/theme/addon/run-board-theme-addon-api'
 
 // The ghost theme's tables: a net dive — cyan and white with a little orange, a ring of text
 // traveling round an ellipse, a net graph of nodes and links, noise that resolves into text. Nothing
 // falls in columns. Its words are generic, its look is color and motion alone.
 
-const { BOLD, bg, fg } = run_board_theme_host_grid
+const { BOLD, bg, fg } = run_board_theme_addon_api
 
 const RGB = {
 	cyan: '0;200;255',

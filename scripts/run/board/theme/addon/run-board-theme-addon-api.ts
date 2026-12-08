@@ -1,0 +1,120 @@
+import { issue_cite } from '#scripts/issue/issue-cite'
+import { run_board_sound_palettes_extra } from '#scripts/run/board/sound/run-board-sound-palettes-extra'
+import { run_board_sound_voice } from '#scripts/run/board/sound/run-board-sound-voice'
+import { run_board_theme_host_flash } from '#scripts/run/board/theme/host/run-board-theme-host-flash'
+import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
+import { run_board_theme_host_hash } from '#scripts/run/board/theme/host/run-board-theme-host-hash'
+import { run_board_theme_host_parts } from '#scripts/run/board/theme/host/run-board-theme-host-parts'
+import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
+import { run_board_theme_draw } from '#scripts/run/board/theme/run-board-theme-draw'
+
+// The one public entry a theme add-on imports kit by (API v1 candidate): the add-on contract's types and
+// the stateless helpers a theme draws and sounds with — each a pure function or a constant, holding no
+// state of its own. Only what a shipped add-on uses is here; a helper joins when an add-on needs it.
+
+const {
+	BOLD,
+	bg,
+	cell_at,
+	cells_bar,
+	code_points,
+	digit,
+	fg,
+	mixed,
+	pick,
+	put_level,
+	restyle,
+	set_cell,
+} = run_board_theme_host_grid
+const {
+	BLANK,
+	PAIR,
+	area_pane,
+	clear_pane,
+	data_pane,
+	glint_next,
+	is_drawn,
+	line_points,
+	panel_box,
+	panel_pane,
+	put_in,
+	ring_point,
+	rule_glint,
+	share_of,
+	typed_share,
+} = run_board_theme_draw
+const { LINGER, active, ticks_of } = run_board_theme_host_state
+const { beep, hiss, rest } = run_board_sound_voice
+
+const run_board_theme_addon_api = {
+	// The grid: cells, styles and colors.
+	BOLD,
+	bg,
+	cell_at,
+	cells_bar,
+	code_points,
+	digit,
+	fg,
+	mixed,
+	pick,
+	put_level,
+	restyle,
+	set_cell,
+	// Panes, rings, glints and shares drawn without a demo.
+	BLANK,
+	PAIR,
+	area_pane,
+	clear_pane,
+	data_pane,
+	glint_next,
+	is_drawn,
+	line_points,
+	panel_box,
+	panel_pane,
+	put_in,
+	ring_point,
+	rule_glint,
+	share_of,
+	typed_share,
+	// The state's channels and the NOTICE's trace and flash.
+	LINGER,
+	active,
+	ticks_of,
+	notice_trace: run_board_theme_host_flash.notice_trace,
+	peak_flash: run_board_theme_host_flash.peak_flash,
+	eased: run_board_theme_host_parts.eased,
+	hash: run_board_theme_host_hash.hash,
+	// An issue number as the terminal shows it.
+	plain_for: issue_cite.plain_for,
+	// A palette's sounds, as data.
+	beep,
+	hiss,
+	rest,
+	one: run_board_sound_palettes_extra.one,
+}
+
+export { run_board_theme_addon_api }
+
+export type { Palette } from '#scripts/run/board/sound/run-board-sound-score'
+export type { Sound } from '#scripts/run/board/sound/run-board-sound-voice'
+export type {
+	IntroDefinition,
+	IntroLeads,
+	Score,
+	ThemeAddon,
+	ThemeAddonNames,
+	ThemeDefinition,
+} from '#scripts/run/board/theme/host/run-board-theme-host-addon'
+export type {
+	Cell,
+	EventKey,
+	Point,
+	ThemeApi,
+	ThemeColors,
+	ThemeFactory,
+	ThemeLayout,
+	ThemeModule,
+	ThemePart,
+	ThemeState,
+} from '#scripts/run/board/theme/host/run-board-theme-host-types'
+export type { Pane, ThemeDraw } from '#scripts/run/board/theme/run-board-theme-draw'
