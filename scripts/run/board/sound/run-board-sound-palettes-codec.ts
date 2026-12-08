@@ -17,8 +17,8 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 // each laid on the moment its picture draws, the times read from the theme's own time lines.
 // The OPENING, the user's call scene (uTocTDcE0PY 10.48-15.75 s): the confirm as the codec comes on,
 // a select on each step of the dial, the confirm as it locks, the calling rung longer twice as PTT
-// flashes, the static as the frame opens, the codec closing as the codec closes to a line (the typed
-// end, uTocTDcE0PY 42.36 s) and the codec's opening whine as the sweep brings the board up.
+// flashes, the static as the frame opens and the codec closes to a line, and right after it the
+// codec's opening whine as the sweep brings the board up; no typed end.
 // A NOTICE reproduces the alert scene, its own sounds only: the alert (DVmL_6XyVhE 1.04 s) as ALERT
 // flashes, then the countdown (t1RhdhA-ygM 0.69 s, the user's pick for the bed) a beat a second on
 // the trace bars' second, then the radar clearing (Metal Gear Solid 2, 8twQWh_XpTs 5.03 s, the user's
@@ -104,8 +104,8 @@ function opening_sound(measured: Measured, database: number): Sound {
 // The OPENING, each sound on its picture's step (`run-board-theme-codec-opening.ts` → `MG_OPEN`,
 // `MG_DIAL`), all at the calling's level as the scene has them: the confirm as CALL first lights, a
 // select on each digit group the dial locks and the confirm as it settles, the clip's own spacing; the
-// calling rung longer twice, PTT flashing on each; the static from the frame's opening to its end; the
-// codec closing is the typed end (`run-board-theme-defs.ts`), at the close; the whine with the sweep.
+// calling rung longer twice, PTT flashing on each; the static from the frame's opening through the
+// codec's closing; the whine with the sweep, right after the static.
 function opening_cues(): Array<Cue> {
 	const ringing = sound_of(RINGING, CALL_PEAK)
 	const select = opening_sound(SELECT, OPENING_NOISE_DB.SELECT)
@@ -207,9 +207,6 @@ const CODEC: Palette = {
 	part_bed: QUIET,
 }
 
-// When the OPENING's codec closes to a line: its typed end, the codec closing, sounds from there.
-const CLOSE_AT_MS = MG_OPEN.close * TICK_MS
-
-const run_board_sound_palettes_codec = { CLOSE_AT_MS, CODEC }
+const run_board_sound_palettes_codec = { CODEC }
 
 export { run_board_sound_palettes_codec }

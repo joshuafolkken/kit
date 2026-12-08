@@ -33,18 +33,18 @@ const { BLANK, MG_DIM, MG_LINE, codec_unit, codec_window, screen_frame } =
 // The opening keeps the tempo of the user's call scene (uTocTDcE0PY 10.48-15.75 s,
 // `run-board-sound-palettes-codec.ts`): the dial locks a digit group on each select, the last on the
 // confirm; PTT flashes as the calling rings, at `ptt` and again at `ring`, each ring the calling rung
-// longer; the frame opens over the static, from its start to its end; the codec closes at `close` on
-// the codec closing (the typed end), to the line by `line`, eight ticks as it always has; the sweep
-// starts on the codec's opening whine as the codec closing ends. Each tick is the sound's start.
+// longer; the frame opens over the static from its start; the codec closes at `close`, to the line by
+// `line`, eight ticks as it always has, over the static's end; the sweep starts on the codec's opening
+// whine as the static ends, as the clip has it. Each tick is the sound's start.
 const MG_OPEN = {
 	ptt: 38,
 	ring: 68,
 	open: 97,
-	close: 124,
-	line: 132,
-	sweep: 139,
-	fade: 167,
-	ticks: 179,
+	close: 116,
+	line: 124,
+	sweep: 124,
+	fade: 152,
+	ticks: 164,
 }
 // The dial's selects and its confirm, in ms into the opening as the clip has them, each with the
 // frequency's dial age it reaches (`run-board-theme-codec-call.ts`), settled on the confirm.
@@ -61,7 +61,7 @@ const SWEEP = { tail: 2, w: 3 }
 const WINDOW_HALF = 5
 const FLASH_GAP = 2
 const HALF = 2
-// The static burst: as long as the closing sound's, over the middle row and one either side.
+// The static burst as the codec closes, over the static's end: the middle row and one either side.
 const BURST = { ticks: 6, rows: 1, share: 0.6 }
 const PTT_FLASH = `${fg('20;40;25')}${BOLD}${bg(GREEN.bright)}`
 
@@ -167,8 +167,8 @@ function call_closing(codec: Codec, grid: Grid, under: Grid, time: number): void
 	if (half < WINDOW_HALF) codec_window(codec, grid, under, half)
 }
 
-// The codec closing's static burst (`run-board-sound-palettes-codec.ts`): as it closes, the codec's
-// middle rows break up into the ending's static, inside the codec's width only.
+// The static burst (`run-board-sound-palettes-codec.ts`): as the codec closes, its middle rows break
+// up into the ending's static, inside the codec's width only.
 function static_band(codec: Codec, row: Grid[number], y: number, tick: number): void {
 	const { x } = codec.codec_at
 	const band = row.slice(x, x + CODEC.w)
