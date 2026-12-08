@@ -1,5 +1,5 @@
 import { run_board_header_trace } from '#scripts/run/board/run-board-header-trace'
-import { run_board_sound_click } from '#scripts/run/board/sound/run-board-sound-click'
+import { run_board_sound_click_wav } from '#scripts/run/board/sound/run-board-sound-click-wav'
 import { run_board_sound_codec } from '#scripts/run/board/sound/run-board-sound-codec'
 import { run_board_sound_keypad } from '#scripts/run/board/sound/run-board-sound-keypad'
 import { run_board_sound_nixie } from '#scripts/run/board/sound/run-board-sound-nixie'
@@ -113,7 +113,7 @@ describe('run_board_theme_defs names', () => {
 describe('run_board_theme_defs.THEME_DEFS voice', () => {
 	it('types wopr to the teletype trill and trace to the key click', () => {
 		expect(THEME_DEFS.wopr.typing).toBe(run_board_sound_typing.teletype_wav)
-		expect(THEME_DEFS.trace.typing).toBe(run_board_sound_click.typing_wav)
+		expect(THEME_DEFS.trace.typing).toBe(run_board_sound_click_wav.typing_wav)
 	})
 
 	// joshuafolkken/kit#8731: flux types to the keypad; once typed through it sounds nothing more.
@@ -154,6 +154,23 @@ describe('run_board_theme_defs.THEME_DEFS magi voice', () => {
 		expect(THEME_DEFS.wopr.intro).toStrictEqual({ line: 'SHALL WE PLAY A GAME?', letter_ms: 50 })
 		expect(THEME_DEFS.trace.intro.leads?.lines).toHaveLength(3)
 		expect(THEME_DEFS.flux.intro.line).toBe(run_board_sound_keypad.LINE)
+	})
+})
+
+// An add-on the names table lists but that did not load fails the definitions at load, never mid-frame.
+describe('run_board_theme_defs.complete', () => {
+	it('keeps every row when each theme value has one', () => {
+		expect(run_board_theme_defs.complete(THEME_DEFS)).toBe(THEME_DEFS)
+	})
+
+	it('fails naming each theme value that has no row', () => {
+		const rows = Object.fromEntries(
+			Object.entries(THEME_DEFS).filter(([theme]) => theme !== 'isac' && theme !== 'ghost'),
+		)
+
+		expect(() => run_board_theme_defs.complete(rows)).toThrow(
+			'theme add-on not loaded: isac, ghost',
+		)
 	})
 })
 

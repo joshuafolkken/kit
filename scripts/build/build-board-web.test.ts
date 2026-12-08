@@ -116,6 +116,17 @@ describe('board_web_boundary.resolved by name', () => {
 		expect(BOUNDARY.test(specifier)).toBe(true)
 		expect(resolved(import_of(specifier, web_file))).toStrictEqual({ path: WEB_SOUND_PLAYER })
 	})
+
+	// The loader's top-level await is one the bundle's `iife` format does not hold.
+	it('stands in for the theme add-on loader with the add-ons bundled with the view', () => {
+		const theme_file = path.join(BOARD_DIR, 'theme', 'run-board-theme-addons.ts')
+		const specifier = './run-board-theme-addon-load'
+
+		expect(BOUNDARY.test(specifier)).toBe(true)
+		expect(resolved(import_of(specifier, theme_file))).toStrictEqual({
+			path: path.join(WEB_DIR, 'run-board-web-theme-addon-load.ts'),
+		})
+	})
 })
 
 describe('board_web_boundary.resolved outside the stand-ins', () => {

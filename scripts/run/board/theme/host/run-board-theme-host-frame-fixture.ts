@@ -1,0 +1,72 @@
+import { gunzipSync } from 'node:zlib'
+
+// The confirmed theme demo's frame for the theme host's tests (joshuafolkken/kit#8917): a copy of
+// the demo's `fixed-v21-frame.ans`, the board's text and SGR colors as the terminal showed it, lane
+// titles cut short and contributors' names included. Held here, gzipped and base64-encoded, rather
+// than read from a file, so the bundled `@joshuafolkken/kit/theme/testing` carries it.
+const GZIPPED_BASE64: ReadonlyArray<string> = [
+	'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',
+	'7J4sj5QAAA==',
+]
+
+const FRAME = gunzipSync(Buffer.from(GZIPPED_BASE64.join(''), 'base64')).toString('utf8')
+
+const run_board_theme_host_frame_fixture = { FRAME }
+
+export { run_board_theme_host_frame_fixture }

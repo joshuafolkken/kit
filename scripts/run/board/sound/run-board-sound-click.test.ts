@@ -1,12 +1,8 @@
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
-import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it } from 'vitest'
 import { run_board_sound_click } from './run-board-sound-click'
-import { run_board_sound_wav } from './run-board-sound-wav'
 
 // joshuafolkken/kit#8365: the matrix key click — the approved demo's synthesis values, a fixed noise
-// seed, and one click per two letters.
+// seed, and one click per two letters (its WAV: `run-board-sound-click-wav.test.ts`).
 
 const { CLICKS, LETTERS_PER_CLICK, PEAK, SAMPLE_RATE, click, envelope, seeded, typing_samples } =
 	run_board_sound_click
@@ -19,9 +15,6 @@ const HOLD_END_LEVEL = 0.75
 const CLOSE = 6
 const QUIET = 0.01
 const LOUD = 0.25
-const RATE_OFFSET = 24
-const DIRECTORY_PREFIX = 'run-board-sound-click-'
-const create_directory = temporary_directory()
 
 function samples_in(ms: number): number {
 	return Math.round((ms * SAMPLE_RATE) / MS_PER_SECOND)
@@ -76,13 +69,8 @@ describe('run_board_sound_click fixed seed (ac-089f34f5)', () => {
 		expect(drawn.every((value) => value > 0 && value < 1)).toBe(true)
 	})
 
-	it('renders the same click and the same WAV file name on every call', () => {
-		const directory = create_directory(DIRECTORY_PREFIX)
-
+	it('renders the same click on every call', () => {
 		expect(click()).toStrictEqual(click())
-		expect(run_board_sound_click.typing_wav(LETTER_MS, directory)).toBe(
-			run_board_sound_click.typing_wav(LETTER_MS, directory),
-		)
 	})
 })
 
@@ -105,19 +93,5 @@ describe('run_board_sound_click.typing_samples (ac-4fc27476)', () => {
 
 		expect(samples).toHaveLength(unit * CLICKS)
 		expect(samples.slice(unit, unit + unit)).toStrictEqual(samples.slice(0, unit))
-	})
-})
-
-describe('run_board_sound_click.typing_wav', () => {
-	it('writes the clicks as a 48 kHz WAV', () => {
-		const file =
-			run_board_sound_click.typing_wav(LETTER_MS, create_directory(DIRECTORY_PREFIX)) ?? ''
-		const bytes = readFileSync(file)
-
-		expect(path.basename(file)).toMatch(/^click-[\da-f]+\.wav$/u)
-		expect(bytes.readUInt32LE(RATE_OFFSET)).toBe(SAMPLE_RATE)
-		const expected = run_board_sound_wav.wav_of(typing_samples(LETTER_MS), SAMPLE_RATE)
-
-		expect(bytes).toStrictEqual(Buffer.from(expected))
 	})
 })

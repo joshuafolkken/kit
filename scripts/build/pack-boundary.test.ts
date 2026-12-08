@@ -14,6 +14,7 @@ import { COMMAND_MAP } from '#scripts/josh/josh-command-map'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it } from 'vitest'
 import { HOOK_BUNDLES, STAGING_PREFIX } from './build-hooks'
+import { library_paths, PUBLIC_LIBRARIES } from './build-library'
 import { COMMANDS_TEST_PREFIX, DISPATCH_TEST_PREFIX } from './distribution-scratch-fixture'
 import { hook_bundle_stamp } from './hook-bundle-stamp'
 import { import_closure, SCRIPTS_DIR } from './import-closure-fixture'
@@ -86,6 +87,7 @@ const PATH_LAUNCHED_ENTRIES = [
 	'scripts/run/board/web/run-board-web-sound-player.ts',
 	'scripts/run/board/web/run-board-web-sound-store.ts',
 	'scripts/run/board/web/run-board-web-style-text.ts',
+	'scripts/run/board/web/run-board-web-theme-addon-load.ts',
 	'scripts/run/handoff/run-handoff-collect-main.ts',
 	'scripts/run/run-label-main.ts',
 	'scripts/scratch/scratch-resolve-hook.mjs',
@@ -234,8 +236,8 @@ function distributed_seeds(): Array<string> {
 	return [...new Set(scripts)]
 }
 
-// Every file a consumer can execute: the distributed commands, the bin entry, each hook bundle's
-// source and the path-launched entries.
+// Every file a consumer can execute from source: the distributed commands, the bin entry, each hook
+// bundle's source and the path-launched entries.
 function consumer_seeds(): Array<string> {
 	const sources = [
 		'scripts/josh/josh.ts',
@@ -246,8 +248,14 @@ function consumer_seeds(): Array<string> {
 	return [...distributed_seeds(), ...sources.map((source) => path.join(REPO_ROOT, source))]
 }
 
+// Each public library's source (its `./<name>` export). A consumer runs the library's `dist` bundle,
+// never these sources, so they make a shipped module reachable but their closure need not ship.
+function library_seeds(): Array<string> {
+	return PUBLIC_LIBRARIES.map((name) => library_paths(name).entry_point)
+}
+
 function reachable_files(): Set<string> {
-	const closure = import_closure.closure(consumer_seeds())
+	const closure = import_closure.closure([...consumer_seeds(), ...library_seeds()])
 
 	return new Set([...closure].map((file) => path.relative(REPO_ROOT, file)))
 }

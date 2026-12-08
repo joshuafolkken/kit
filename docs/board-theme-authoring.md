@@ -1,0 +1,117 @@
+# Writing a run:board theme
+
+For anyone writing a `run:board` theme outside kit, third parties included. Installing and using one: [board-theme-install.md](./board-theme-install.md).
+
+An item marked "Not built yet (S…)" does not work yet; the step in brackets builds it.
+
+## The package
+
+- One theme = one npm package = one repository.
+- Name it `josh-theme-<name>` or `@<scope>/josh-theme-<name>`.
+- The theme's value is `<name>`. kit reads `<name>` from the package name to find the theme — Not built yet (S4c).
+- Put kit in both `peerDependencies` and `devDependencies`, and `vitest` in `devDependencies`: the testing entry imports `vitest` from your install. A worked theme repository — Not built yet (S6).
+- pnpm 11 and later refuse esbuild's build script, which `vitest` brings in, until you allow it: `pnpm approve-builds`, or `allowBuilds: { esbuild: true }` in `pnpm-workspace.yaml`.
+- Publish built JS: Node does not strip types from `.ts` inside `node_modules`.
+- Template repository — Not built yet (S8).
+
+## Export `ADDON`
+
+The package exports one named `ADDON: ThemeAddon<'<value>'>`. The types come from the API entry; `motion_suite` from the testing entry (see "What you may import from kit"). Worked example: ghost (`scripts/run/board/theme/ghost/run-board-theme-ghost-addon.ts`).
+
+```ts
+const ADDON: ThemeAddon<'ghost'> = {
+	api: 1,
+	value: 'ghost',
+	aliases: ['gits', 'shell'],
+	def: {
+		name: 'josh-ghost',
+		intro: { line: ASSEMBLE.line, letter_ms: ASSEMBLE.letter_ms },
+		sound: { palette: GHOST, letter: GHOST_LETTER, end: GHOST_END },
+	},
+	factory: run_board_theme_ghost.theme,
+}
+```
+
+| Field               | Meaning                                                                                                                                                                                                                                  |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api`               | The version of this contract. Only `1` today (see "API version").                                                                                                                                                                        |
+| `value`             | The theme's value (the board's name after `josh-`). Must equal the package name's `<name>`.                                                                                                                                              |
+| `aliases`           | Other names `--theme` accepts for the theme.                                                                                                                                                                                             |
+| `def.name`          | The board's name the header and the no-run line draw in place of `josh-board`.                                                                                                                                                           |
+| `def.intro`         | The opening's line (`IntroDefinition`): `line`, and `letter_ms`, the pause after each letter its sound is timed by. Optional: `from_ms` (when the line starts typing) and `leads` (lines typed before it: `lines`, `hold_ms`, `gap_ms`). |
+| `def.sound.palette` | A named `Palette` (`palette.name`): the sounds of NOTICE, ROW, the end of a PROGRESS, appearing and vanishing.                                                                                                                           |
+| `def.sound.letter`  | The `Sound` a letter types with. kit writes it as the typing loop WAV.                                                                                                                                                                   |
+| `def.sound.end`     | The `Sound` a line ends with. kit writes it as the typed-end WAV.                                                                                                                                                                        |
+| `factory`           | `ThemeFactory`: `(api: ThemeApi) => ThemeModule`. Takes the host's layout and helpers (`api`) and returns the theme to draw (`colors`, `draw`, optionally `opening`, `ending`, `moving`, `next_change` and more).                        |
+
+- Sound is data only; kit writes the WAVs (`scripts/run/board/theme/run-board-theme-addons.ts` → `definition_of`). Build sounds with the API entry's `beep` `hiss` `rest` `one` (`run-board-theme-ghost-sound.ts`).
+
+## When kit loads it
+
+- kit loads every add-on once, before the board's first frame (one top-level await in kit).
+- Importing the add-on has no side effects. The add-on needs no top-level await of its own.
+- A theme value kit lists whose add-on did not load stops `run:board` at start with `theme add-on not loaded: <value>`, never mid-frame.
+- Usage and help list the theme values without importing any theme module (#9522).
+- Values come from the package name (`josh-theme-<name>` → `<name>`) — Not built yet (S4c). Where the aliases come from without an import (for example `package.json`) is still open — Not built yet (S4c).
+- The served board (`run:board --serve`) shows only add-ons bundled when it was built; it does not find installed add-ons at runtime. The build step that picks them up — Not built yet (S5').
+
+## What you may import from kit
+
+- Sources: the API entry `@joshuafolkken/kit/theme` only (`run_board_theme_addon_api`, the type `ThemeAddon` and others).
+- Tests: the API entry and the testing entry `@joshuafolkken/kit/theme/testing` (`run_board_theme_addon_testing`).
+- Beyond those: your own files, `vitest` and Node builtins only.
+- Both entries ship built JS with types. The API entry does no I/O; the testing entry imports `vitest` from your `devDependencies`.
+- kit's own themes import the entries' sources by path (`scripts/run/board/theme/addon/`); moving them to the package paths — Not built yet (S6).
+- The API entry holds stateless helpers and constants only. Anything stateful comes through the `api` passed to `factory`.
+
+## API version
+
+- Write `api: 1`.
+- kit skips, with a warning, an add-on whose `api` it does not support — Not built yet (S4c).
+- `api` is versioned apart from kit's own version.
+
+## Tests
+
+- The motion check is one line. It replays 7 board sizes × every scene (`opening` `ending` `idle` `a` `i` `n` `p` `r`) through the real frame loop and expects every frame to keep every motion rule.
+
+```ts
+import { run_board_theme_addon_testing } from '@joshuafolkken/kit/theme/testing'
+import { ADDON } from './addon'
+
+run_board_theme_addon_testing.motion_suite(ADDON)
+```
+
+- `motion_suite` takes only a value kit's theme definitions hold today. Accepting an outside package's value — Not built yet (S4c).
+- Add a boundary test: sources import only the API entry and their own directory; tests add the testing entry, `vitest`, `node:fs` and `node:path`. Pattern: `scripts/run/board/theme/ghost/run-board-theme-ghost-boundary.test.ts`.
+- To draw a single frame in a test, use the testing entry's `HOST` `fresh_grid` `state_at` `draw_at` `row_text` and `PEAK_TICKS`.
+
+## Performance
+
+- Frames are capped at 125 fps (`scripts/run/board/run-board-frame-pace.ts`): about 8 ms per frame for the whole board, not the theme alone.
+- Measure with `run:board --timing`. Running it in a theme repository — Not built yet (S4c, S6).
+- `motion_suite` checks the motion rules: a frame is written in one synchronized block; it writes no more than its changed cells cost; it does not keep writing more for no more changed cells; no frame lands more than one refresh off when it was due.
+
+## Dev loop in the theme repository
+
+All Not built yet (S4c, S6).
+
+1. Draw it with `pnpm josh run:board --theme <name>`.
+2. Press `/` for demo mode, then the theme's key (`0`-`9` or `y`, by its place among the themes).
+3. Play IDLE, PROGRESS, ROW and NOTICE with `s` `a` `d` `w`; the opening and ending with `q` `e`.
+4. Compare the look against `board:compare` goldens.
+5. Measure frame time with `--timing`.
+
+## Failures
+
+All Not built yet (S4c).
+
+| Case                         | What kit does                                                           |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| Load error                   | Warns and skips the theme.                                              |
+| Unsupported `api`            | Warns and skips it.                                                     |
+| `value` collides             | Warns and skips it. kit's own themes win, then the first package found. |
+| The theme throws during draw | The board drops to no theme and keeps running.                          |
+
+## Trust
+
+An installed theme runs with the same rights as any npm package. There is no sandbox.
