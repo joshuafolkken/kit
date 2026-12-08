@@ -15,7 +15,7 @@ const PORT_LITERALS: ReadonlyArray<string> = ['5173', '4173']
 const SCANNED_DIRECTORIES: ReadonlyArray<string> = ['ports', 'scripts', 'eslint']
 const SCANNED_ROOT_FILES: ReadonlyArray<string> = [
 	'playwright.config.ts',
-	'playwright-config-fixture.ts',
+	'tools/playwright/playwright-config-fixture.ts',
 	'eslint.config.js',
 ]
 const SOURCE_EXTENSIONS: ReadonlyArray<string> = ['.ts', '.js']

@@ -166,8 +166,8 @@ describe('playwright.config CI failure cap', () => {
 	})
 })
 
-// The config sits beside this file, so its directory is the checkout root the config anchors to.
-const CONFIG_ROOT = import.meta.dirname
+// The config sits at the checkout root, two levels up from this file, and anchors its patterns there.
+const CONFIG_ROOT = path.resolve(import.meta.dirname, '../..')
 const FLUSH_TREE_E2E = path.join(
 	CONFIG_ROOT,
 	'.git/josh/observation-flush/tree/src/routes/security-headers.e2e.ts',

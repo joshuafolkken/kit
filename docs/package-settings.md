@@ -2,10 +2,9 @@
 
 Every setting kit reads from the `josh` key of the project's `package.json`, in one place. Each one is optional, and kit reads none of them unless you write it: leave a setting out and kit behaves exactly as it would without it. A setting committed to `package.json` applies to every checkout, CI and every lane alike; an [environment variable](./environment-variables.md) set on one machine overrides the few that have one.
 
-Two example files show these settings:
+[`package.json.full-example.jsonc`](../package.json.full-example.jsonc) lists every setting, with a comment on its values, its default and what happens when you leave it out. Read it to learn what you can write. `package.json` cannot hold comments, so remove them when you copy a part of it.
 
-- [`package.json.full-example.jsonc`](../package.json.full-example.jsonc) lists every setting, with a comment on its values, its default and what happens when you leave it out. Read it to learn what you can write. `package.json` cannot hold comments, so remove them when you copy a part of it.
-- [`package.json.example`](../package.json.example) is plain JSON with the settings for hacco, ready to copy into your `package.json`. Replace the placeholder crate name `core` and path `crates/core`; the lane setup command has not been verified against hacco's layout. This example is not distributed by `josh sync`.
+Its values suit a Rust project such as hacco: replace the placeholder crate name `core` and path `crates/core`. This example is not distributed by `josh sync`.
 
 `scripts/document/package-settings-reference.test.ts` checks that the rows below and the keys of the full example match the settings the schemas in `scripts/lib/package-manifest.ts` read, both ways, so a new setting cannot ship without a row here and a key there.
 

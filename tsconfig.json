@@ -7,8 +7,7 @@
 		"allowJs": true
 	},
 	"include": [
-		"playwright.config*.ts",
-		"playwright-config-fixture.ts",
+		"playwright.config.ts",
 		"env/**/*.ts",
 		"eslint/**/*.ts",
 		"ports/**/*.ts",

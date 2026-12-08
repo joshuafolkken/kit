@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { package_file } from '#scripts/claude/skill-fixture'
 import { json_value } from '#scripts/lib/json-value'
 import { package_manifest } from '#scripts/lib/package-manifest'
@@ -13,7 +13,8 @@ import { read_document } from './ai-document-fixture'
 // Both are held to the same list, walked from the schemas, so the page and the example cannot disagree.
 const REFERENCE = 'docs/package-settings.md'
 const EXAMPLE = 'package.json.full-example.jsonc'
-const HACCO_EXAMPLE = 'package.json.example'
+const FOLDED_EXAMPLE = 'package.json.example'
+const HACCO_PROFILES = ['haiku', 'sonnet-low', 'sonnet-medium', 'opus-medium', 'opus-high']
 // An array's elements share one path: `josh.gate.steps[].name`.
 const ELEMENT = '[]'
 // A reference row opens with the setting's full path in a code span.
@@ -140,25 +141,24 @@ describe('the full package.json example', () => {
 	})
 })
 
-describe('the hacco package.json example', () => {
-	it('is plain JSON read by its josh schemas (ac-da54804a)', () => {
-		const value: unknown = JSON.parse(readFileSync(package_file(HACCO_EXAMPLE), 'utf8'))
-		const named = sorted_unique(value_paths(value, ''))
-		const { lane_setup, gate_steps, worker } = package_manifest.josh_schemas
+// joshuafolkken/kit#9560: the hacco example folded into the full one, so the page links one example
+// and the full example carries every worker profile the hacco one did.
+describe('the single package.json example', () => {
+	it('is the only example the settings page links (ac-e9acf71e)', () => {
+		const page = read_document(REFERENCE)
 
-		for (const schema of [lane_setup, gate_steps, worker]) {
-			expect(schema.safeParse(value).success).toBe(true)
-		}
-
-		expect(named.filter((key) => !setting_paths().includes(key))).toStrictEqual([])
-		expect(named).toEqual(
-			expect.arrayContaining(['josh.lane.setup', 'josh.gate.steps', 'josh.worker.default']),
-		)
+		expect(page).toContain(`[\`${EXAMPLE}\`](../${EXAMPLE})`)
+		expect(page).not.toContain(FOLDED_EXAMPLE)
+		expect(existsSync(package_file(FOLDED_EXAMPLE))).toBe(false)
 	})
 
-	it('is linked from the settings page (ac-28bd549a)', () => {
-		expect(read_document(REFERENCE)).toContain(`[\`${HACCO_EXAMPLE}\`](../${HACCO_EXAMPLE})`)
-		expect(readFileSync(package_file(HACCO_EXAMPLE), 'utf8')).toContain('"josh"')
+	it('carries the worker profiles the folded hacco example had', () => {
+		const { worker } = package_manifest.josh_schemas
+		const parsed = worker.parse(read_example().value)
+
+		expect(parsed.josh?.worker?.profiles.map((profile) => profile.name)).toStrictEqual(
+			HACCO_PROFILES,
+		)
 	})
 })
 
