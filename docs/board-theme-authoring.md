@@ -1,21 +1,21 @@
-# run:board テーマの作り方
+# Writing a run:board theme
 
-`run:board` のテーマを kit の外で作る人向け（第三者を含む）。入れて使う側の手順は [board-theme-install.md](./board-theme-install.md)。
+For anyone writing a `run:board` theme outside kit, third parties included. Installing and using one: [board-theme-install.md](./board-theme-install.md).
 
-「未実装（S…）」と書いた項目はまだ動かない。括弧内はそれを作る段階。
+An item marked "Not built yet (S…)" does not work yet; the step in brackets builds it.
 
-## パッケージ
+## The package
 
-- 1 テーマ = 1 npm パッケージ = 1 リポジトリ。
-- 名前は `josh-theme-<name>` か `@<scope>/josh-theme-<name>`。
-- テーマの値は `<name>`。kit はパッケージ名から `<name>` を読んでテーマを見つける — 未実装（S4c）。
-- kit は `peerDependency` と `devDependency` の両方に入れる — 未実装（S4b/S6）。
-- 公開するのはビルド済みの JS。`node_modules` の中の `.ts` は Node が型を剥がさないため — 未実装（S4b/S6）。
-- テンプレートリポジトリ — 未実装（S8）。
+- One theme = one npm package = one repository.
+- Name it `josh-theme-<name>` or `@<scope>/josh-theme-<name>`.
+- The theme's value is `<name>`. kit reads `<name>` from the package name to find the theme — Not built yet (S4c).
+- Put kit in both `peerDependencies` and `devDependencies` — Not built yet (S4b/S6).
+- Publish built JS: Node does not strip types from `.ts` inside `node_modules` — Not built yet (S4b/S6).
+- Template repository — Not built yet (S8).
 
-## `ADDON` を export する
+## Export `ADDON`
 
-パッケージは型 `ThemeAddon` の名前付き export `ADDON` を一つ出す。手本は ghost（`scripts/run/board/theme/ghost/run-board-theme-ghost-addon.ts`）。
+The package exports one named `ADDON` of type `ThemeAddon`. Worked example: ghost (`scripts/run/board/theme/ghost/run-board-theme-ghost-addon.ts`).
 
 ```ts
 const ADDON: ThemeAddon<'ghost'> = {
@@ -31,38 +31,38 @@ const ADDON: ThemeAddon<'ghost'> = {
 }
 ```
 
-| フィールド          | 内容                                                                                                                                                                                               |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api`               | この契約の版。今は `1` だけ（下の「API の版」）。                                                                                                                                                  |
-| `value`             | テーマの値（ボード名の `josh-` の後）。パッケージ名の `<name>` と同じにする。                                                                                                                      |
-| `aliases`           | `--theme` が同じテーマとして受け付ける別名。                                                                                                                                                       |
-| `def.name`          | ヘッダーと「ランなし」の行で `josh-board` の代わりに出るボード名。                                                                                                                                 |
-| `def.intro`         | オープニングの行（`IntroDefinition`）: `line` と、音の間隔になる 1 文字あたりの `letter_ms`。任意で `from_ms`（行が打たれ始めるまでの ms）と `leads`（前に打つ行: `lines`、`hold_ms`、`gap_ms`）。 |
-| `def.sound.palette` | `Palette`: NOTICE・ROW・PROGRESS の終わり・出現・消滅の音。名前（`palette.name`）付き。                                                                                                            |
-| `def.sound.letter`  | 1 文字打つ音（`Sound`）。kit がタイピングのループ WAV にする。                                                                                                                                     |
-| `def.sound.end`     | 行を打ち終えた音（`Sound`）。kit が打ち終わりの WAV にする。                                                                                                                                       |
-| `factory`           | `ThemeFactory`: `(api: ThemeApi) => ThemeModule`。ホストのレイアウトと補助関数（`api`）を受け、描くテーマ（`colors`、`draw`、任意で `opening` `ending` `moving` `next_change` など）を返す。       |
+| Field               | Meaning                                                                                                                                                                                                                                  |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api`               | The version of this contract. Only `1` today (see "API version").                                                                                                                                                                        |
+| `value`             | The theme's value (the board's name after `josh-`). Must equal the package name's `<name>`.                                                                                                                                              |
+| `aliases`           | Other names `--theme` accepts for the theme.                                                                                                                                                                                             |
+| `def.name`          | The board's name the header and the no-run line draw in place of `josh-board`.                                                                                                                                                           |
+| `def.intro`         | The opening's line (`IntroDefinition`): `line`, and `letter_ms`, the pause after each letter its sound is timed by. Optional: `from_ms` (when the line starts typing) and `leads` (lines typed before it: `lines`, `hold_ms`, `gap_ms`). |
+| `def.sound.palette` | A named `Palette` (`palette.name`): the sounds of NOTICE, ROW, the end of a PROGRESS, appearing and vanishing.                                                                                                                           |
+| `def.sound.letter`  | The `Sound` a letter types with. kit writes it as the typing loop WAV.                                                                                                                                                                   |
+| `def.sound.end`     | The `Sound` a line ends with. kit writes it as the typed-end WAV.                                                                                                                                                                        |
+| `factory`           | `ThemeFactory`: `(api: ThemeApi) => ThemeModule`. Takes the host's layout and helpers (`api`) and returns the theme to draw (`colors`, `draw`, optionally `opening`, `ending`, `moving`, `next_change` and more).                        |
 
-- モジュールの読み込みに副作用を持たせない。
-- 音はデータだけ。WAV は kit が書く（`scripts/run/board/theme/run-board-theme-addons.ts` → `definition_of`）。音の部品は API エントリの `beep` `hiss` `rest` `one` で作る（`run-board-theme-ghost-sound.ts`）。
+- Loading the module has no side effects.
+- Sound is data only; kit writes the WAVs (`scripts/run/board/theme/run-board-theme-addons.ts` → `definition_of`). Build sounds with the API entry's `beep` `hiss` `rest` `one` (`run-board-theme-ghost-sound.ts`).
 
-## kit を import する範囲
+## What you may import from kit
 
-- ソース: API エントリだけ。今のリポジトリ内のパスは `scripts/run/board/theme/addon/run-board-theme-addon-api.ts`（`run_board_theme_addon_api` と型 `ThemeAddon` ほか）。
-- テスト: API エントリとテストエントリ `scripts/run/board/theme/addon/run-board-theme-addon-testing.ts`（`run_board_theme_addon_testing`）。
-- ほかに import してよいのは自分のファイル、`vitest`、Node の組み込みモジュールだけ。
-- 公開パッケージのサブパスとしての二つのエントリ — 未実装（S4b）。
-- API エントリにあるのは状態を持たない補助関数と定数だけ。状態を持つものは `factory` に渡る `api` から使う。
+- Sources: the API entry only. In-repo path today: `scripts/run/board/theme/addon/run-board-theme-addon-api.ts` (`run_board_theme_addon_api`, the type `ThemeAddon` and others).
+- Tests: the API entry and the testing entry `scripts/run/board/theme/addon/run-board-theme-addon-testing.ts` (`run_board_theme_addon_testing`).
+- Beyond those: your own files, `vitest` and Node builtins only.
+- The two entries as public package export paths — Not built yet (S4b).
+- The API entry holds stateless helpers and constants only. Anything stateful comes through the `api` passed to `factory`.
 
-## API の版
+## API version
 
-- `api: 1` を書く。
-- kit は対応していない `api` のアドオンを警告して飛ばす — 未実装（S4c）。
-- `api` は kit 自体のバージョンとは別に数える。
+- Write `api: 1`.
+- kit skips, with a warning, an add-on whose `api` it does not support — Not built yet (S4c).
+- `api` is versioned apart from kit's own version.
 
-## テスト
+## Tests
 
-- 動きの検査は 1 行。7 つのボードサイズ × 全シーン（`opening` `ending` `idle` `a` `i` `n` `p` `r`）を実際のフレームループで再生し、全フレームが動きの規則を守ることを確かめる。
+- The motion check is one line. It replays 7 board sizes × every scene (`opening` `ending` `idle` `a` `i` `n` `p` `r`) through the real frame loop and expects every frame to keep every motion rule.
 
 ```ts
 import { run_board_theme_addon_testing } from '#scripts/run/board/theme/addon/run-board-theme-addon-testing'
@@ -71,37 +71,37 @@ import { run_board_theme_ghost_addon } from './run-board-theme-ghost-addon'
 run_board_theme_addon_testing.motion_suite(run_board_theme_ghost_addon.ADDON)
 ```
 
-- 今の `motion_suite` は kit のテーマ定義にある値しか受けない。外のパッケージの値を受けるのは 未実装（S4c）。
-- 境界テストを置く: 自分のソースが API エントリと自分のディレクトリだけ、テストがそれにテストエントリ・`vitest`・`node:fs`・`node:path` を足した範囲だけを import していることを確かめる。手本は `scripts/run/board/theme/ghost/run-board-theme-ghost-boundary.test.ts`。
-- フレームを 1 枚描くテストには、テストエントリの `HOST` `fresh_grid` `state_at` `draw_at` `row_text` と `PEAK_TICKS` を使う。
+- `motion_suite` takes only a value kit's theme definitions hold today. Accepting an outside package's value — Not built yet (S4c).
+- Add a boundary test: sources import only the API entry and their own directory; tests add the testing entry, `vitest`, `node:fs` and `node:path`. Pattern: `scripts/run/board/theme/ghost/run-board-theme-ghost-boundary.test.ts`.
+- To draw a single frame in a test, use the testing entry's `HOST` `fresh_grid` `state_at` `draw_at` `row_text` and `PEAK_TICKS`.
 
-## 性能
+## Performance
 
-- フレームの上限は 125 fps（`scripts/run/board/run-board-frame-pace.ts`）。1 フレーム約 8 ms を、テーマだけでなくボード全体で使う。
-- `run:board --timing` で実測する。テーマのリポジトリで動かすのは 未実装（S4c, S6）。
-- 動きの規則は `motion_suite` が検査する: 1 フレームは同期ブロック 1 回で書く、変わったセル分より多く書かない、変わるセルが増えないのに書く量を増やし続けない、予定から 1 リフレッシュ以上ずれない。
+- Frames are capped at 125 fps (`scripts/run/board/run-board-frame-pace.ts`): about 8 ms per frame for the whole board, not the theme alone.
+- Measure with `run:board --timing`. Running it in a theme repository — Not built yet (S4c, S6).
+- `motion_suite` checks the motion rules: a frame is written in one synchronized block; it writes no more than its changed cells cost; it does not keep writing more for no more changed cells; no frame lands more than one refresh off when it was due.
 
-## テーマのリポジトリでの開発ループ
+## Dev loop in the theme repository
 
-すべて 未実装（S4c, S6）。
+All Not built yet (S4c, S6).
 
-1. `pnpm josh run:board --theme <name>` で描く。
-2. `/` でデモモードに入り、テーマのキー（`0`-`9`・`y` の、テーマの並び順の位置）で選ぶ。
-3. `s` `a` `d` `w` で IDLE・PROGRESS・ROW・NOTICE、`q` `e` でオープニング・エンディングを再生する。
-4. `board:compare` のゴールデンで見た目を比べる。
-5. `--timing` でフレームの時間を測る。
+1. Draw it with `pnpm josh run:board --theme <name>`.
+2. Press `/` for demo mode, then the theme's key (`0`-`9` or `y`, by its place among the themes).
+3. Play IDLE, PROGRESS, ROW and NOTICE with `s` `a` `d` `w`; the opening and ending with `q` `e`.
+4. Compare the look against `board:compare` goldens.
+5. Measure frame time with `--timing`.
 
-## 失敗したとき
+## Failures
 
-すべて 未実装（S4c）。
+All Not built yet (S4c).
 
-| 場合                         | kit の動き                                                                 |
-| ---------------------------- | -------------------------------------------------------------------------- |
-| 読み込みでエラー             | 警告してそのテーマを飛ばす。                                               |
-| 対応していない `api`         | 警告して飛ばす。                                                           |
-| `value` が他と衝突           | 警告して飛ばす。kit 自身のテーマが勝ち、次に先に見つけたパッケージが勝つ。 |
-| 描画中にテーマが例外を投げる | ボードはテーマなしに切り替わって動き続ける。                               |
+| Case                         | What kit does                                                           |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| Load error                   | Warns and skips the theme.                                              |
+| Unsupported `api`            | Warns and skips it.                                                     |
+| `value` collides             | Warns and skips it. kit's own themes win, then the first package found. |
+| The theme throws during draw | The board drops to no theme and keeps running.                          |
 
-## 信頼
+## Trust
 
-入れたテーマは、ほかの npm パッケージと同じ権限で動く。サンドボックスはない。
+An installed theme runs with the same rights as any npm package. There is no sandbox.
