@@ -182,6 +182,14 @@
 		"./security-audit-cache": {
 			"types": "./dist/security-audit-cache/index.d.ts",
 			"default": "./dist/security-audit-cache/index.js"
+		},
+		"./theme": {
+			"types": "./dist/theme/index.d.ts",
+			"default": "./dist/theme/index.js"
+		},
+		"./theme/testing": {
+			"types": "./dist/theme/testing/index.d.ts",
+			"default": "./dist/theme/testing/index.js"
 		}
 	},
 	"peerDependencies": {

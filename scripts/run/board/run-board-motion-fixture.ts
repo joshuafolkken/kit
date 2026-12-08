@@ -10,7 +10,6 @@ import { run_board_type_rows } from './run-board-type-rows'
 import type { DemoKey } from './theme/host/run-board-theme-host-sample'
 import { run_board_theme_events } from './theme/run-board-theme-events'
 import { run_board_theme_layout } from './theme/run-board-theme-layout'
-import { run_board_theme_registry } from './theme/run-board-theme-registry'
 import { run_board_theme_roles } from './theme/run-board-theme-roles'
 import {
 	run_board_theme_run,
@@ -35,13 +34,14 @@ const START_MS = 1_000_000
 const SECONDS = 2
 
 // What is replayed: a theme (none: ''), on a board, in a scene, on a terminal taking `write_ms` a write.
-// `registry` gives the theme's factory: kit's registry where none, an add-on's own factory where one.
+// `registry` gives the theme's factory: kit's registry for kit's themes, an add-on's own for an add-on —
+// the caller's choice, so the replay holds no theme of its own.
 interface Replay {
 	value: ThemeValue
 	board: StressBoard
 	scene: Scene
 	write_ms: number
-	registry?: ThemeRegistry | undefined
+	registry: ThemeRegistry
 }
 
 // A replay spun for whole seconds, smoothness on or off; `timer`, handed the fixture's clock, times the
@@ -71,20 +71,15 @@ function copy_of(cells: Cells): Cells {
 	return to
 }
 
-// The factories the replay's theme run reads: the replay's own, else kit's registry.
-function registry_of(replay: Pick<Replay, 'registry'>): ThemeRegistry {
-	return replay.registry ?? run_board_theme_registry.factory_of
-}
-
-// The theme run in `scene`: its opening as a fresh run starts it, its ending, or idle with the demo's
-// event `scene` playing.
+// The theme run in `scene`, its factory from `registry`: its opening as a fresh run starts it, its ending,
+// or idle with the demo's event `scene` playing.
 function run_in(
 	scene: Scene,
 	value: ThemeValue,
 	row_text: string,
-	registry?: ThemeRegistry,
+	registry: ThemeRegistry,
 ): ThemeRun {
-	const run = run_of(value, registry_of({ registry }))
+	const run = run_of(value, registry)
 
 	if (scene === 'opening') return run
 	if (scene === 'ending') play_part(run, 'ending', START_MS)

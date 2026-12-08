@@ -1,6 +1,6 @@
 import { run_board_header_trace } from '#scripts/run/board/run-board-header-trace'
 import type { Paint } from '#scripts/run/board/run-board-labels'
-import { run_board_sound_click } from '#scripts/run/board/sound/run-board-sound-click'
+import { run_board_sound_click_wav } from '#scripts/run/board/sound/run-board-sound-click-wav'
 import { run_board_sound_codec } from '#scripts/run/board/sound/run-board-sound-codec'
 import { run_board_sound_keypad } from '#scripts/run/board/sound/run-board-sound-keypad'
 import { run_board_sound_nixie } from '#scripts/run/board/sound/run-board-sound-nixie'
@@ -113,7 +113,7 @@ const BUILT_IN_DEFS = {
 				gap_ms: 300,
 			},
 		},
-		typing: run_board_sound_click.typing_wav,
+		typing: run_board_sound_click_wav.typing_wav,
 		typed_end: no_sound,
 		score: score_of(TRACE),
 	},

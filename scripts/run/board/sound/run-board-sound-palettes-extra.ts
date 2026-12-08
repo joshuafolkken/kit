@@ -1,25 +1,21 @@
 import type { Palette } from './run-board-sound-score'
-import { run_board_sound_shape } from './run-board-sound-shape'
+import { run_board_sound_shape_wav } from './run-board-sound-shape-wav'
 import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 
 // isac's palette (rk800's is `run-board-sound-palettes-rk800.ts`, ghost's is its add-on's
 // `run-board-theme-ghost-sound.ts`): triangle pings and radio squelch, the kind and texture of its
 // work's sound, never a melody or a figure of notes from it. A board's letter and typed end are sounds
-// of its palette, written out as its typing loop and typed-end WAVs by `voices_of`; `one` and
-// `voices_of` are shared with the other boards' palettes.
+// of its palette, written out as its typing loop and typed-end WAVs by `voices_of`, which is shared
+// with the other boards' palettes.
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 
-const { beep, hiss, rest, sound_samples } = run_board_sound_voice
+const { beep, hiss, one, rest, sound_samples } = run_board_sound_voice
 
 // The WAVs a theme's row in `THEME_DEFS` reads: its typing loop and its typed end.
 interface Voices {
 	typing_wav: (letter_ms: number, directory?: string) => string | undefined
 	typed_wav: (directory?: string) => string | undefined
-}
-
-function one(peak: number, ...segments: Sound['layers'][number]): Sound {
-	return { peak, layers: [segments] }
 }
 
 // A board's voices from two of its sounds: `letter` once a letter, `end` once a line types through.
@@ -32,10 +28,10 @@ function voices_of(name: string, letter: Sound, end: Sound): Voices {
 				part: () => sound_samples(letter),
 			}
 
-			return run_board_sound_shape.typing_wav(voice, letter_ms, directory)
+			return run_board_sound_shape_wav.typing_wav(voice, letter_ms, directory)
 		},
 		typed_wav: (directory) =>
-			run_board_sound_shape.voice_wav(
+			run_board_sound_shape_wav.voice_wav(
 				{ name: `${name}-typed`, key: '', peak: end.peak, render: () => sound_samples(end) },
 				directory,
 			),
@@ -88,7 +84,6 @@ const ISAC: Palette = {
 const run_board_sound_palettes_extra = {
 	ISAC,
 	ISAC_VOICES: voices_of('isac', ISAC_LETTER, ISAC_END),
-	one,
 	voices_of,
 }
 

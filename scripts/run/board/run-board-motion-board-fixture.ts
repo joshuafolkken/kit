@@ -44,11 +44,11 @@ function board_of(columns: number, rows: number): StressBoard {
 }
 
 // Expects `value` on `board` to write frames in every scene, each keeping every motion rule; its factory
-// from `registry`, kit's own where none.
+// from `registry`.
 async function expect_motion(
 	board: StressBoard,
 	value: ThemeValue,
-	registry?: ThemeRegistry,
+	registry: ThemeRegistry,
 ): Promise<void> {
 	vi.stubEnv('FORCE_COLOR', '3')
 

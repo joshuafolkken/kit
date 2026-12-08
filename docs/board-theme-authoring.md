@@ -9,8 +9,8 @@ An item marked "Not built yet (S…)" does not work yet; the step in brackets bu
 - One theme = one npm package = one repository.
 - Name it `josh-theme-<name>` or `@<scope>/josh-theme-<name>`.
 - The theme's value is `<name>`. kit reads `<name>` from the package name to find the theme — Not built yet (S4c).
-- Put kit in both `peerDependencies` and `devDependencies` — Not built yet (S4b/S6).
-- Publish built JS: Node does not strip types from `.ts` inside `node_modules` — Not built yet (S4b/S6).
+- Put kit in both `peerDependencies` and `devDependencies`, and `vitest` in `devDependencies`: the testing entry imports `vitest` from your install. A worked theme repository — Not built yet (S6).
+- Publish built JS: Node does not strip types from `.ts` inside `node_modules`.
 - Template repository — Not built yet (S8).
 
 ## Export `ADDON`
@@ -56,10 +56,11 @@ const ADDON: ThemeAddon<'ghost'> = {
 
 ## What you may import from kit
 
-- Sources: the API entry only. In-repo path today: `scripts/run/board/theme/addon/run-board-theme-addon-api.ts` (`run_board_theme_addon_api`, the type `ThemeAddon` and others).
-- Tests: the API entry and the testing entry `scripts/run/board/theme/addon/run-board-theme-addon-testing.ts` (`run_board_theme_addon_testing`).
+- Sources: the API entry `@joshuafolkken/kit/theme` only (`run_board_theme_addon_api`, the type `ThemeAddon` and others).
+- Tests: the API entry and the testing entry `@joshuafolkken/kit/theme/testing` (`run_board_theme_addon_testing`).
 - Beyond those: your own files, `vitest` and Node builtins only.
-- The two entries as public package export paths — Not built yet (S4b).
+- Both entries ship built JS with types. The API entry does no I/O; the testing entry imports `vitest` from your `devDependencies`.
+- kit's own themes import the entries' sources by path (`scripts/run/board/theme/addon/`); moving them to the package paths — Not built yet (S6).
 - The API entry holds stateless helpers and constants only. Anything stateful comes through the `api` passed to `factory`.
 
 ## API version
@@ -73,10 +74,10 @@ const ADDON: ThemeAddon<'ghost'> = {
 - The motion check is one line. It replays 7 board sizes × every scene (`opening` `ending` `idle` `a` `i` `n` `p` `r`) through the real frame loop and expects every frame to keep every motion rule.
 
 ```ts
-import { run_board_theme_addon_testing } from '#scripts/run/board/theme/addon/run-board-theme-addon-testing'
-import { run_board_theme_ghost_addon } from './run-board-theme-ghost-addon'
+import { run_board_theme_addon_testing } from '@joshuafolkken/kit/theme/testing'
+import { ADDON } from './addon'
 
-run_board_theme_addon_testing.motion_suite(run_board_theme_ghost_addon.ADDON)
+run_board_theme_addon_testing.motion_suite(ADDON)
 ```
 
 - `motion_suite` takes only a value kit's theme definitions hold today. Accepting an outside package's value — Not built yet (S4c).

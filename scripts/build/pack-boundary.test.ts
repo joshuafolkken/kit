@@ -14,6 +14,7 @@ import { COMMAND_MAP } from '#scripts/josh/josh-command-map'
 import { temporary_directory } from '#tools/test/temporary-directory'
 import { describe, expect, it } from 'vitest'
 import { HOOK_BUNDLES, STAGING_PREFIX } from './build-hooks'
+import { library_paths, PUBLIC_LIBRARIES } from './build-library'
 import { COMMANDS_TEST_PREFIX, DISPATCH_TEST_PREFIX } from './distribution-scratch-fixture'
 import { hook_bundle_stamp } from './hook-bundle-stamp'
 import { import_closure, SCRIPTS_DIR } from './import-closure-fixture'
@@ -236,15 +237,20 @@ function distributed_seeds(): Array<string> {
 }
 
 // Every file a consumer can execute: the distributed commands, the bin entry, each hook bundle's
-// source and the path-launched entries.
+// source, the path-launched entries and each public library's source (its `./<name>` export).
 function consumer_seeds(): Array<string> {
 	const sources = [
 		'scripts/josh/josh.ts',
 		...HOOK_BUNDLES.map((bundle) => bundle.source),
 		...PATH_LAUNCHED_ENTRIES,
 	]
+	const libraries = PUBLIC_LIBRARIES.map((name) => library_paths(name).entry_point)
 
-	return [...distributed_seeds(), ...sources.map((source) => path.join(REPO_ROOT, source))]
+	return [
+		...distributed_seeds(),
+		...sources.map((source) => path.join(REPO_ROOT, source)),
+		...libraries,
+	]
 }
 
 function reachable_files(): Set<string> {

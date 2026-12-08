@@ -1,5 +1,4 @@
 import { issue_cite } from '#scripts/issue/issue-cite'
-import { run_board_sound_palettes_extra } from '#scripts/run/board/sound/run-board-sound-palettes-extra'
 import type { Palette } from '#scripts/run/board/sound/run-board-sound-score'
 import { run_board_sound_voice, type Sound } from '#scripts/run/board/sound/run-board-sound-voice'
 import type {
@@ -74,7 +73,7 @@ const {
 	typed_share,
 } = run_board_theme_draw
 const { LINGER, active, ticks_of } = run_board_theme_host_state
-const { beep, hiss, rest } = run_board_sound_voice
+const { beep, hiss, one, rest } = run_board_sound_voice
 
 const run_board_theme_addon_api = {
 	// The grid: cells, styles and colors.
@@ -120,7 +119,7 @@ const run_board_theme_addon_api = {
 	beep,
 	hiss,
 	rest,
-	one: run_board_sound_palettes_extra.one,
+	one,
 }
 
 export { run_board_theme_addon_api }
