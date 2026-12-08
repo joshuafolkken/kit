@@ -123,7 +123,18 @@ function repeated(measured: Measured, from: number, to: number): Measured {
 	}
 }
 
-const run_board_sound_codec_measured = { held_for, repeated, sound_of }
+const DB_PER_DECADE = 20
+const DECADE = 10
+
+// `measured` with its noise `db` under the measured level, none at `-Infinity`; its lines and the
+// noise's length as measured.
+function quieted(measured: Measured, database: number): Measured {
+	const gain = DECADE ** (database / DB_PER_DECADE)
+
+	return { ...measured, noise: { ...measured.noise, peak: measured.noise.peak * gain } }
+}
+
+const run_board_sound_codec_measured = { held_for, quieted, repeated, sound_of }
 
 export { run_board_sound_codec_measured }
 export type { Line, Measured }
