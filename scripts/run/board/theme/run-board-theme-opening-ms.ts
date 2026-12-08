@@ -45,7 +45,12 @@ function built_of(
 
 	if (layout === undefined) return undefined
 
-	return { module: factory(run_board_theme_host_api.theme_api_of(layout, board)), layout }
+	try {
+		return { module: factory(run_board_theme_host_api.theme_api_of(layout, board)), layout }
+	} catch {
+		// A theme that throws as it is built is dropped on its first frame (`run-board-theme-drop.ts`).
+		return undefined
+	}
 }
 
 // The length of `theme`'s part `name` on a screen of `size`; none for a theme the board cannot draw.

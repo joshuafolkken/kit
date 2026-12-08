@@ -13,7 +13,7 @@ import { run_board_switch_mark } from '#scripts/run/board/run-board-switch-mark'
 import type { CueName } from '#scripts/run/board/sound/run-board-sound-cues'
 import type { BoardPlayer } from '#scripts/run/board/sound/run-board-sound-desk'
 import type { DemoKey } from './host/run-board-theme-host-sample'
-import type { Theme } from './run-board-theme-defs'
+import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 import { run_board_theme_demo_held } from './run-board-theme-demo-held'
 import {
 	run_board_theme_run,
@@ -34,7 +34,8 @@ const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, THEME_KEYS, effect_name, theme_inde
 	run_board_demo_keys
 const NOTICE_EVENT: DemoKey = 'n'
 const NOTICE_CUE: CueName = 'alert'
-const { THEME_VALUES, play_part, take_keys } = run_board_theme_run
+const { play_part, take_keys } = run_board_theme_run
+const { THEME_VALUES } = run_board_theme_defs
 
 // The clock and pauses the keys time the ending by, where a switched theme is saved, the cue demo
 // mode's NOTICE sounds, and the keys as read, whose sound switch gates a skipped opening's close.

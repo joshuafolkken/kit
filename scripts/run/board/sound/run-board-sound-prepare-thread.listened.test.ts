@@ -144,13 +144,13 @@ describe('run_board_sound_prepare_thread.listened — a thread that ran', () => 
 
 	it('fails what it held on an error, and starts another on the next ask', async () => {
 		const threads = offered()
-		const asked = book.ask('ghost')
+		const asked = book.ask('rk800')
 
 		last(threads).emit('message', LOADED)
 		last(threads).emit('error', new Error('a source file went missing'))
 
 		expect(await asked).toBe('failed')
-		void book.ask('ghost')
+		void book.ask('rk800')
 		expect([book.can_prepare(), threads.started.length]).toStrictEqual([true, 2])
 	})
 })

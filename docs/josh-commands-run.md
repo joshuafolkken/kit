@@ -794,6 +794,18 @@ The flush is residual: a run's lines ride its own commit, so it commits only a l
 
 **Every linked checkout and lane child skips `main:sync` and `observations:flush`**; the checkout keeps its branch, and its ledger lines merged with its own pull request.
 
+### `josh run:board:build`
+
+<!-- usage: run:board:build -->
+
+Rebuild the web board with the theme add-ons this project installs, for `run:board --serve`.
+
+```bash
+pnpm josh run:board:build   # after installing, removing or updating a theme add-on; then restart `run:board --serve`
+```
+
+<!-- /usage -->
+
 ### `josh ship`
 
 <!-- usage: ship -->

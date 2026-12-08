@@ -1,10 +1,13 @@
-// joshuafolkken/kit#9522: the theme values and their aliases, and nothing else — no import, so a
-// reader that needs only the names (the `run:board` usage in `josh-commands-progress.ts`) does not
-// load the themes' data, hosts or sounds. `run-board-theme-defs.ts` types `THEME_DEFS` by these
-// names, so a row missing or extra is a type error.
+import { run_board_theme_addon_find } from './run-board-theme-addon-find'
 
-// The theme values, each the board's name after `josh-`, in the demo key order.
-const THEMES = [
+// joshuafolkken/kit#9522: the theme values and their aliases, and nothing else — no import but the
+// finder of installed add-on packages, which reads the project's `package.json` and imports no theme — so a reader that needs only the names (the
+// `run:board` usage in `josh-commands-progress.ts`) does not load the themes' data, hosts or sounds.
+// These are the values the usage and help list; the values a board can show are the ones that loaded
+// (`run-board-theme-defs.ts` → `THEMES`).
+
+// The built-in theme values, each the board's name after `josh-`, in the demo key order.
+const BUILT_IN_THEMES = [
 	'wopr',
 	'trace',
 	'flux',
@@ -14,13 +17,29 @@ const THEMES = [
 	'magi',
 	'rk800',
 	'isac',
-	'ghost',
 ] as const
 
-type Theme = (typeof THEMES)[number]
+type BuiltInTheme = (typeof BUILT_IN_THEMES)[number]
+// A theme value: a built-in one, or an add-on's, which kit learns only once it finds the add-on — any
+// string, the built-in ones still named for the editor.
+type Theme = BuiltInTheme | (string & Record<never, never>)
+
+// kit's own theme values: the built-in themes.
+const KIT_THEMES: readonly [Theme, ...Array<Theme>] = BUILT_IN_THEMES
+
+// The installed add-on packages, split against kit's own values.
+const FOUND = run_board_theme_addon_find.find(KIT_THEMES)
+
+// Every theme value in the demo key order: kit's own, then each installed add-on package's, read off
+// its package name alone.
+const THEMES: readonly [Theme, ...Array<Theme>] = [
+	...KIT_THEMES,
+	...FOUND.kept.map(({ value }) => value),
+]
 
 // Issue 4-2: the works' full titles and short names a theme is also launched by, each read as the value
-// it names; the board holds only the values.
+// it names; the board holds only the values. An installed add-on's aliases take effect once it loads
+// (`run-board-theme-defs.ts` → `THEME_ALIASES`).
 const THEME_ALIASES: ReadonlyMap<string, Theme> = new Map<string, Theme>([
 	['wargames', 'wopr'],
 	['matrix', 'trace'],
@@ -37,11 +56,9 @@ const THEME_ALIASES: ReadonlyMap<string, Theme> = new Map<string, Theme>([
 	['dbh', 'rk800'],
 	['division', 'isac'],
 	['shd', 'isac'],
-	['gits', 'ghost'],
-	['shell', 'ghost'],
 ])
 
-const run_board_theme_names = { THEMES, THEME_ALIASES }
+const run_board_theme_names = { BUILT_IN_THEMES, FOUND, KIT_THEMES, THEMES, THEME_ALIASES }
 
 export { run_board_theme_names }
-export type { Theme }
+export type { BuiltInTheme, Theme }

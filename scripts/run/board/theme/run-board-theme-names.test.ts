@@ -3,8 +3,9 @@ import { import_closure, SCRIPTS_DIR } from '#scripts/lib/import-closure'
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_names } from './run-board-theme-names'
 
-// joshuafolkken/kit#9522: the names table imports nothing, and the `josh` command map's usage reaches the
-// theme names through it alone — no theme data, host or sound is loaded by every `josh` command.
+// joshuafolkken/kit#9522: the names table imports nothing but the add-ons' names files and the add-on
+// finder, which read package names alone and import no theme, and the `josh` command map's usage reaches
+// the theme names through it alone — no theme data, host or sound is loaded by every `josh` command.
 
 const { THEMES, THEME_ALIASES } = run_board_theme_names
 const THEME_DIR = path.join(SCRIPTS_DIR, 'run/board/theme')
@@ -12,6 +13,7 @@ const SOUND_DIR = path.join(SCRIPTS_DIR, 'run/board/sound')
 const NAMES_FILE = path.join(THEME_DIR, 'run-board-theme-names.ts')
 const PROGRESS_FILE = path.join(SCRIPTS_DIR, 'josh/josh-commands-progress.ts')
 const DEFS_FILE = path.join(THEME_DIR, 'run-board-theme-defs.ts')
+const FIND_FILE = path.join(THEME_DIR, 'run-board-theme-addon-find.ts')
 
 // A file the command map must not load: a theme's `*-data.ts`, anything under `theme/host/` or `sound/`.
 function is_heavy(file: string): boolean {
@@ -26,9 +28,21 @@ function is_heavy(file: string): boolean {
 }
 
 describe('run_board_theme_names', () => {
-	it('imports nothing', () => {
-		expect(import_closure.imports_of(NAMES_FILE)).toStrictEqual([])
+	it('imports nothing but add-on names files and the finder, which import no file', () => {
+		const imported = import_closure.imports_of(NAMES_FILE)
+
+		expect(imported.length).toBeGreaterThan(1)
+		expect(
+			imported.filter((file) => !file.endsWith('-names.ts') && file !== FIND_FILE),
+		).toStrictEqual([])
 		expect(import_closure.externals_of(NAMES_FILE)).toStrictEqual([])
+		expect(imported.flatMap((file) => import_closure.imports_of(file))).toStrictEqual([])
+	})
+
+	it('reads the installed add-ons with Node’s file and path modules alone', () => {
+		expect(
+			import_closure.imports_of(NAMES_FILE).flatMap((file) => import_closure.externals_of(file)),
+		).toStrictEqual(['node:fs', 'node:path'])
 	})
 
 	it('holds no value as an alias, and every alias names a value', () => {

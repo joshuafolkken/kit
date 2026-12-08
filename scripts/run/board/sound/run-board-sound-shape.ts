@@ -1,12 +1,11 @@
 import { run_board_sound_beat } from './run-board-sound-beat'
 import { run_board_sound_click } from './run-board-sound-click'
 import { run_board_sound_synth } from './run-board-sound-synth'
-import { run_board_sound_typing } from './run-board-sound-typing'
-import { run_board_sound_wav } from './run-board-sound-wav'
 
 // The building blocks of the themes' own voices (joshuafolkken/kit#8917): short tones that may glide
-// and die away, noise bursts and silence, as samples in [-1, 1], and a voice's WAV scaled to its peak.
-// New short electronic sounds, none copied from a film's or a game's.
+// and die away, noise bursts and silence, as samples in [-1, 1], scaled to a peak. New short electronic
+// sounds, none copied from a film's or a game's. Their WAVs are written by `run-board-sound-shape-wav.ts`,
+// so these carry no I/O.
 
 type Wave = 'sine' | 'square' | 'triangle'
 
@@ -42,8 +41,6 @@ const QUARTER_CYCLE = 0.25
 const TRIANGLE_SLOPE = 4
 const RADIANS_PER_CYCLE = Math.PI + Math.PI
 const NOISE_SPAN = 2
-// A typing loop's letters: the teletype trill's pairs, so at its pace it lasts as long.
-const LOOP_LETTERS = run_board_sound_typing.TRILL_PAIRS
 
 function count_of(ms: number): number {
 	return Math.round((ms * SAMPLE_RATE) / MS_PER_SECOND)
@@ -178,58 +175,18 @@ function pcm(samples: Samples, peak: number, top = loudest(samples)): Int16Array
 	return out
 }
 
-// The voice's WAV path, written once under the sounds directory.
-function voice_wav(voice: Voice, directory?: string): string | undefined {
-	return run_board_sound_wav.resolved_samples(
-		{
-			name: voice.name,
-			key: voice.key,
-			sample_rate: SAMPLE_RATE,
-			render: () => pcm(voice.render(), voice.peak),
-		},
-		directory,
-	)
-}
-
-// A typing loop: `part` once a letter.
-function looped(part: Samples, letter_ms: number): Samples {
-	const unit = fitted(part, letter_ms)
-	const out = new Float64Array(unit.length * LOOP_LETTERS)
-
-	for (let letter = 0; letter < LOOP_LETTERS; letter += 1) out.set(unit, letter * unit.length)
-
-	return out
-}
-
-// A theme's typing WAV: its `part` once a letter at `letter_ms`.
-function typing_wav(
-	voice: Omit<Voice, 'key' | 'render'> & { part: () => Samples },
-	letter_ms: number,
-	directory?: string,
-): string | undefined {
-	const { name, peak, part } = voice
-
-	return voice_wav(
-		{ name, peak, key: String(letter_ms), render: looped.bind(undefined, part(), letter_ms) },
-		directory,
-	)
-}
-
 const run_board_sound_shape = {
 	SAMPLE_RATE,
 	fitted,
 	joined,
 	length_of,
-	looped,
 	loudest,
-	typing_wav,
 	mixed,
 	noise,
 	pcm,
 	silence,
 	silence_of,
 	tone,
-	voice_wav,
 }
 
 export { run_board_sound_shape }

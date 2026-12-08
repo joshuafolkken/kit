@@ -9,7 +9,8 @@ import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
 import type { DemoKey } from './theme/host/run-board-theme-host-sample'
 import type { ThemeTimeline } from './theme/host/run-board-theme-host-types'
-import { run_board_theme_run, type ThemeRun, type ThemeValue } from './theme/run-board-theme-run'
+import { run_board_theme_defs } from './theme/run-board-theme-defs'
+import type { ThemeRun, ThemeValue } from './theme/run-board-theme-run'
 
 // The footer a live board ends on in demo mode, in place of the legend and the footer under it: a
 // selector of the works and what plays on them, with the live board's keys. Under a blank row, one row names the work picked and
@@ -33,7 +34,7 @@ const {
 } = run_board_demo_keys
 const { MAX_FPS, max_fps } = run_board_frame_pace
 const { ceiling_stops } = run_board_demo_switches
-const { THEME_VALUES } = run_board_theme_run
+const { THEME_VALUES } = run_board_theme_defs
 const { GAUGE_SHADES, painted } = run_board_labels
 const INDENT = '  '
 const LEAD = `${INDENT}KEYS${INDENT}`

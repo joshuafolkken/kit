@@ -1,7 +1,6 @@
 import { run_board_live } from '#scripts/run/board/run-board-live'
 import { run_board_screen } from '#scripts/run/board/run-board-screen'
-import type { Theme } from '#scripts/run/board/theme/run-board-theme-defs'
-import { run_board_theme_run } from '#scripts/run/board/theme/run-board-theme-run'
+import { run_board_theme_defs, type Theme } from '#scripts/run/board/theme/run-board-theme-defs'
 import {
 	run_board_wire_message,
 	type Change,
@@ -325,7 +324,7 @@ function start(page: Page): void {
 
 // A theme a button picked, shown; a value the board does not know is dropped.
 function shown(value: string | undefined): void {
-	const theme = run_board_theme_run.THEME_VALUES.find((known) => known === value)
+	const theme = run_board_theme_defs.THEME_VALUES.find((known) => known === value)
 
 	if (theme !== undefined) session.pressed.show?.(theme)
 }
