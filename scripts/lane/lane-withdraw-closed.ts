@@ -50,16 +50,38 @@ async function has_unpushed(branch: string): Promise<boolean> {
 	}
 }
 
-function kept_note(issue: string, by: Withdrawer): string {
+// A single-quoted shell word, so the printed command runs as pasted (joshuafolkken/kit#9594).
+const QUOTED_QUOTE = String.raw`'\''`
+
+function shell_word(text: string): string {
+	return `'${text.split("'").join(QUOTED_QUOTE)}'`
+}
+
+// Why the lane is kept, with the command that closes it — stored in a run event, so no session citation.
+function kept_reason(issue: string, reason: string): string {
+	const command = `pnpm josh lane:withdraw ${issue} --reason ${shell_word(reason)}`
+
+	return `its branch has commits on no remote — push it, or close the lane with \`${command}\``
+}
+
+function kept_note(issue: string, by: Withdrawer, kept: string): string {
 	const settled = by === 'yield' ? 'gave its lane back' : 'is closed without a merge'
 
-	return `${session_cite.issue(issue)} ${settled}, but its branch has commits on no remote, so its lane is kept — run \`pnpm josh lane:withdraw ${issue}\` by hand.`
+	return `${session_cite.issue(issue)} ${settled}, but its lane is kept: ${kept}.`
 }
 
 interface UnattendedWithdrawal {
 	note: string
 	// The withdrawal could not read the issue, so nothing was stopped or closed.
 	is_retry: boolean
+	// Why the lane was kept open, with the command that closes it; `undefined` when it was not kept.
+	kept?: string
+}
+
+function kept_withdrawal(lane: LaneInfo, reason: string, by: Withdrawer): UnattendedWithdrawal {
+	const kept = kept_reason(lane.issue, reason)
+
+	return { note: kept_note(lane.issue, by, kept), is_retry: false, kept }
 }
 
 /** Withdraw a closed issue's open lane with no person present, keeping a branch with unpushed commits. */
@@ -68,7 +90,7 @@ async function withdraw_lane(
 	reason: string,
 	by: Withdrawer,
 ): Promise<UnattendedWithdrawal> {
-	if (await has_unpushed(lane.branch)) return { note: kept_note(lane.issue, by), is_retry: false }
+	if (await has_unpushed(lane.branch)) return kept_withdrawal(lane, reason, by)
 	const outcome = await lane_withdraw.withdraw(lane.issue, reason, by)
 
 	return {

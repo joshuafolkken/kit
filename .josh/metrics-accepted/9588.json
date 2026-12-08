@@ -1,0 +1,8 @@
+{
+	"reason": "backlogrun-park.md names the run:park self-decided refusal (#9588)",
+	"date": "2026-12-08",
+	"growth": {
+		"scripts.code_lines": 40,
+		"ai_cost.on_demand_bytes": 100
+	}
+}

@@ -187,7 +187,7 @@ describe('lane_withdraw_closed.withdraw_lane — as run:merge', () => {
 		const result = await lane_withdraw_closed.withdraw_lane(lane(WITHDRAWN), REASON, 'yield')
 
 		expect(result.note).toContain('gave its lane back')
-		expect(result.note).not.toContain(REASON)
+		expect(result.note).not.toContain('is closed without a merge')
 	})
 
 	it('asks for a retry when the withdrawal could not read the issue', async () => {
@@ -195,5 +195,17 @@ describe('lane_withdraw_closed.withdraw_lane — as run:merge', () => {
 		const result = await lane_withdraw_closed.withdraw_lane(lane(WITHDRAWN), REASON, 'merge')
 
 		expect(result.is_retry).toBe(true)
+	})
+})
+
+// joshuafolkken/kit#9594: the printed command ran into a usage error with no `--reason`.
+describe('lane_withdraw_closed.withdraw_lane — a kept lane', () => {
+	it('names a runnable lane:withdraw with its reason quoted (ac-d3f3a396)', async () => {
+		unpushed.mockResolvedValue(2)
+		const result = await lane_withdraw_closed.withdraw_lane(lane(WITHDRAWN), "it's kept", 'yield')
+		const command = `pnpm josh lane:withdraw ${WITHDRAWN} --reason 'it'\\''s kept'`
+
+		expect(result.kept).toContain(command)
+		expect(result.note).toContain(command)
 	})
 })

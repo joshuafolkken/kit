@@ -75,6 +75,7 @@ It never carries:
 - a recommended, reversible choice — Tier A: adopt it with
   `pnpm josh backlog:triage --apply <N> --adopt <k> --reason <text>`, and continue
   (`prompts/collaboration-workflow/operating-rules.md` → "decision-autonomy", the single source);
+  `run:park` refuses such a body (tier A, recommended, `必要な権限: なし`) before any write;
 - whether to run something already planned and opted in with `auto-ok` — the opt-in is that decision;
 - a wait for the next published release — a dependency, `pnpm josh issue:release <N> --wait`
   (`prerequisite.md`);
