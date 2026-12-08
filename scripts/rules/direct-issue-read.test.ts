@@ -105,6 +105,7 @@ const VIEW = `gh issue view ${ISSUE}`
 const READ = `pnpm josh issue:read ${ISSUE}`
 const READ_OWN = `${READ} --repo ${OWN}`
 const DESCRIPTION = 'Read the issue'
+const LOOP_API = 'gh api repos/{owner}/{repo}/issues/'
 
 describe('direct_issue_read.issue_read_command — rewrites a standalone view', () => {
 	it.each([
@@ -117,16 +118,38 @@ describe('direct_issue_read.issue_read_command — rewrites a standalone view', 
 	])('rewrites %j to %j', (command, expected) => {
 		expect(direct_issue_read.issue_read_command(command)).toBe(expected)
 	})
+})
 
+// joshuafolkken/kit#9537: the flag, the `cd` lead and the loop all land on `issue:read`.
+describe('direct_issue_read.issue_read_command — rewrites a widened view', () => {
+	it.each([
+		[`${VIEW} --comments`, READ],
+		[`${VIEW} --repo ${OWN} --comments`, READ_OWN],
+		[`cd kit; ${VIEW}`, `cd kit; ${READ}`],
+		[`cd kit && ${VIEW} --comments`, `cd kit && ${READ}`],
+		[`for n in 1 2 3; do ${LOOP_API}$n; done`, 'pnpm josh issue:read 1 2 3'],
+		[`for n in 7 8; do ${LOOP_API}\${n}/comments; done`, 'pnpm josh issue:read 7 8'],
+	])('widens %j to %j', (command, expected) => {
+		expect(direct_issue_read.issue_read_command(command)).toBe(expected)
+	})
+
+	it('lands every widened form on the read the row keeps, which withholds untrusted comments', () => {
+		const rewritten = direct_issue_read.issue_read_command(`cd kit; ${VIEW} --comments`) ?? ''
+		const call = { name: 'Bash', input: { command: rewritten } }
+
+		expect(direct_issue_read.ROW.keeps(call)).toBe(true)
+		expect(direct_issue_read.ROW.is_trigger(call)).toBe(false)
+	})
+})
+
+describe('direct_issue_read.issue_read_command — keeps the refusal', () => {
 	it.each([
 		`${VIEW} | head`,
 		`${VIEW} > /tmp/issue.md`,
 		`${VIEW} && pnpm josh ms`,
 		`${VIEW}\npnpm josh ms`,
-		`${VIEW} --comments`,
 		`${VIEW} --json body,comments`,
 		`${VIEW} -R github.com/${OWN}`,
-		`${VIEW} --repo ${OWN} --comments`,
 		`${VIEW} 4664`,
 		`gh issue view https://github.com/${OWN}/issues/${ISSUE}`,
 		`gh --repo ${OWN} issue view ${ISSUE}`,
@@ -135,6 +158,21 @@ describe('direct_issue_read.issue_read_command — rewrites a standalone view', 
 		`gh api repos/${OWN}/issues/${ISSUE}`,
 		READ,
 	])('leaves %j as it is', (command) => {
+		expect(direct_issue_read.issue_read_command(command)).toBeUndefined()
+	})
+})
+
+// A projection a later stage reads, a pipe in a loop, a computed list or a different variable can
+// not be handed to `issue:read` without changing what the line prints.
+describe('direct_issue_read.issue_read_command — keeps the refusal on widened forms', () => {
+	it.each([
+		`${VIEW} --json title | jq .title`,
+		`cd kit; ${VIEW} --json title | jq .title`,
+		`for n in 1 2; do ${LOOP_API}$n | head; done`,
+		`for n in 1 2; do ${LOOP_API}$n --jq .body; done`,
+		`for n in $(seq 3); do ${LOOP_API}$n; done`,
+		`for n in 1 2; do ${LOOP_API}$m; done`,
+	])('still refuses %j', (command) => {
 		expect(direct_issue_read.issue_read_command(command)).toBeUndefined()
 	})
 })

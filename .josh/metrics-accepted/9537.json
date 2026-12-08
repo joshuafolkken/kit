@@ -1,0 +1,8 @@
+{
+	"reason": "widened direct-issue-read rewrite (+25 code lines, tests and comments)",
+	"date": "2026-12-08",
+	"growth": {
+		"scripts.code_lines": 25,
+		"scripts.comment_ratio": 0.01
+	}
+}
