@@ -88,6 +88,10 @@ const NEUTRAL_PARK = BLOCKED_PARK.replace(
 	`親（backlog:triage --apply ${ISSUE} --blocked-by ${CARRIER}）`,
 	'親（behavior-neutral scripts/a.test.ts docs/b.md）',
 )
+const ROUND_PARK = BLOCKED_PARK.replace(
+	`親（backlog:triage --apply ${ISSUE} --blocked-by ${CARRIER}）`,
+	'親（pnpm josh run:park 9443 --clear）',
+)
 
 function park_ports(park: string, calls: Array<ReadonlyArray<string>>): ParkPorts {
 	return { ...ports(calls), bodies: async () => [park] }
@@ -124,5 +128,21 @@ describe('backlog_drive_after_merge.resolve by scope', () => {
 
 	it('names no issue busy while no josh latest runs in the background', () => {
 		expect(backlog_drive_after_merge.is_busy(ISSUE)).toBe(false)
+	})
+})
+
+// joshuafolkken/kit#9551: the round is granted by the park's own `run:park --clear`, no command first.
+describe('backlog_drive_after_merge.resolve on a final review round the park recommends', () => {
+	it('records the decision, then clears the park (ac-7cdef8eb)', async () => {
+		const calls: Array<ReadonlyArray<string>> = []
+		const scoped = park_ports(ROUND_PARK, calls)
+
+		await expect(backlog_drive_after_merge.resolve(ISSUE, scoped, 'recommended')).resolves.toBe(
+			true,
+		)
+		expect(calls.map((argv) => argv.slice(0, 3))).toStrictEqual([
+			[COMMENT, ISSUE, '--body'],
+			[PARK, ISSUE, '--clear'],
+		])
 	})
 })

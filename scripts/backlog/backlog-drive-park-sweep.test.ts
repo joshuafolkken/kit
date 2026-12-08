@@ -13,6 +13,7 @@ const WAITING = 9502
 const OTHER = 9503
 const READY = 9504
 const BUSY = 9505
+const LATEST = 9506
 
 function issue(number: number, label?: string): OpenIssueData {
 	const labels = label === undefined ? [] : [{ name: label }]
@@ -43,6 +44,7 @@ function recorded(pool: Array<OpenIssueData>, overrides: Partial<SweepPorts> = {
 			return key === String(DECIDED)
 		},
 		is_busy: (key) => key === String(BUSY),
+		is_latest: async (key) => key === String(LATEST),
 		send: async (body) => {
 			sent.push(body)
 
@@ -115,13 +117,14 @@ describe('backlog_drive_park_sweep.sweep while idle (ac-0cf88d5c)', () => {
 })
 
 describe('backlog_drive_park_sweep.sweep — the park notice (ac-6cb0d3f0)', () => {
-	it('announces parks while lanes run, without deciding any', async () => {
-		const { ports, resolved, sent } = recorded([parked(WAITING)])
+	// joshuafolkken/kit#9551: a busy run is never idle, so a park waits on no idle pass to be decided.
+	it('decides parks while lanes run, and announces those still waiting (ac-d211c564)', async () => {
+		const { ports, resolved, sent } = recorded([parked(DECIDED), parked(WAITING)])
 
 		await backlog_drive_park_sweep.sweep(state([FIRST_CHILD]), ports)
 
-		expect(resolved).toStrictEqual([])
-		expect(sent).toHaveLength(1)
+		expect(resolved).toStrictEqual([String(DECIDED), String(WAITING)])
+		expect(sent).toStrictEqual([backlog_drive_park_sweep.describe([parked(WAITING)])])
 	})
 
 	it('folds several parks into one message', async () => {
@@ -154,6 +157,19 @@ describe('backlog_drive_park_sweep.sweep — the park notice (ac-6cb0d3f0)', () 
 		await backlog_drive_park_sweep.sweep(state([FIRST_CHILD]), ports)
 
 		expect(sent).toHaveLength(2)
+	})
+})
+
+describe('backlog_drive_park_sweep.sweep — a josh latest park (ac-d211c564)', () => {
+	it('holds a josh latest park while lanes run, then decides it on an idle pass', async () => {
+		const { ports, resolved, sent } = recorded([parked(LATEST)])
+
+		await backlog_drive_park_sweep.sweep(state([FIRST_CHILD]), ports)
+		expect(resolved).toStrictEqual([])
+		expect(sent).toStrictEqual([backlog_drive_park_sweep.describe([parked(LATEST)])])
+		await backlog_drive_park_sweep.sweep(state(), ports)
+
+		expect(resolved).toStrictEqual([String(LATEST)])
 	})
 })
 

@@ -1,5 +1,6 @@
 import path from 'node:path'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
+import { section_reference_resolution } from '#scripts/document/section-reference-fixture'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { implementation_authority } from './implementation-authority'
 import {
@@ -231,6 +232,14 @@ describe('no-filing production authority — the refusal names the missing grant
 		expect(refusal).toContain(GRANT_MISSING)
 		expect(refusal).toContain('「このセッションは起票せずに」')
 		expect(refusal).toContain('dispatched again')
+	})
+
+	// joshuafolkken/kit#9561: the grant rule is left to its procedure, so the pointer must resolve.
+	it('points at a procedure section that exists', () => {
+		const { GRANT_MISSING: text } = implementation_authority
+
+		expect(text).toContain('`prompts/collaboration-workflow/no-filing.md` →')
+		expect(section_reference_resolution.broken_section_references(text)).toStrictEqual([])
 	})
 
 	it('does not name the grant when the call is outside a worktree', () => {
