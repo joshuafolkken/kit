@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
+import { github_link } from '#scripts/discovery/github-link'
 import { hook_tool_payload } from '#scripts/josh/hook-tool-payload'
 import { lane_paths } from '#scripts/lane/lane-paths'
 import { json_value } from '#scripts/lib/json-value'
@@ -247,7 +248,8 @@ function reason(
 ): string | undefined {
 	if (agent_session_role.can_implement(context.env)) return undefined
 
-	const scope = agent_session_role.scope_line(context.env)
+	// A refused edit is where the no-filing route is needed, so the refusal carries its procedure.
+	const scope = agent_session_role.scope_line(context.env, github_link.is_linked, true)
 	const tail = edit_refusal_tail(raw_payload, context.cwd)
 
 	if (tail !== undefined) return scope + tail

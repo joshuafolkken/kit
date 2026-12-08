@@ -62,16 +62,26 @@ const SCRATCH_ARTIFACT =
 const CONSULTATION_SUFFIX =
 	'otherwise hand implementation to a launcher-assigned worker lane. Model names and conversational requests do not grant implementation authority.'
 
+// joshuafolkken/kit#9520: the no-filing procedure rides only on a turn that asks for no-filing work
+// (a declared session or the prompt's own phrase); every other turn carries the role and its gist.
+const NO_FILING_PART = `${NO_FILING_REQUEST}${NO_NEWS_EXEMPTION}${NO_FILING_PROCEDURE}`
+
+function consultation_line(is_linked: boolean, is_no_filing: boolean): string {
+	const request = is_linked ? LINKED_REQUEST : UNLINKED_REQUEST
+	const no_filing = is_no_filing ? NO_FILING_PART : ''
+
+	return `${CONSULTATION_PREFIX}${request}${no_filing}${SCRATCH_ARTIFACT}${CONSULTATION_SUFFIX}`
+}
+
 // `is_linked` is read only outside a worker lane, the one scope whose line depends on it.
 function scope_line(
 	source: EnvironmentSource = process.env,
 	is_linked: () => boolean = github_link.is_linked,
+	is_no_filing = false,
 ): string {
 	if (can_implement(source)) return WORKER_LINE
 
-	const request = is_linked() ? LINKED_REQUEST : UNLINKED_REQUEST
-
-	return `${CONSULTATION_PREFIX}${request}${NO_FILING_REQUEST}${NO_NEWS_EXEMPTION}${NO_FILING_PROCEDURE}${SCRATCH_ARTIFACT}${CONSULTATION_SUFFIX}`
+	return consultation_line(is_linked(), is_no_filing)
 }
 
 const agent_session_role = {

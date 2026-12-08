@@ -152,7 +152,10 @@ describe('pretool_outcome', () => {
 			const payload = edit_payload_with_transcript()
 			const asynchronous = await pretool_outcome_async(payload)
 
-			expect(pretool_outcome(payload).reason).toContain(agent_session_role.scope_line())
+			// joshuafolkken/kit#9520: the refusal carries the no-filing procedure on every turn.
+			expect(pretool_outcome(payload).reason).toContain(
+				agent_session_role.scope_line(undefined, undefined, true),
+			)
 			expect(asynchronous.reason).toBe(pretool_outcome(payload).reason)
 		},
 	)
