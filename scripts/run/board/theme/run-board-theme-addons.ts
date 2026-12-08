@@ -1,16 +1,14 @@
 import { run_board_sound_palettes_extra } from '#scripts/run/board/sound/run-board-sound-palettes-extra'
 import { run_board_sound_score } from '#scripts/run/board/sound/run-board-sound-score'
 import type { ThemeAddon } from './addon/run-board-theme-addon-api'
-import { run_board_theme_ghost_addon } from './ghost/run-board-theme-ghost-addon'
 import type { ThemeDefinition } from './host/run-board-theme-host-addon'
-import type { Theme } from './run-board-theme-names'
+import { run_board_theme_addon_load } from './run-board-theme-addon-load'
 
-// The theme add-ons kit draws, after its built-in themes and in demo key order. Their names are read
-// apart, without loading them, by the names table (`run-board-theme-names.ts` → `ADDON_NAMES`); a value
-// in one list and not the other is a type error in `THEME_DEFS`.
-const ADDONS = [run_board_theme_ghost_addon.ADDON] as const
-
-type AddonTheme = (typeof ADDONS)[number]['value']
+// The theme add-ons kit draws, after its built-in themes and in demo key order, as loaded before the
+// first frame (`run-board-theme-addon-load.ts`). Their names are read apart, without loading them, by
+// the names table (`run-board-theme-names.ts` → `ADDON_NAMES`); a named value that did not load fails
+// `THEME_DEFS` at load.
+const { ADDONS } = run_board_theme_addon_load
 
 // An add-on's row of the theme definitions: its data, with the WAVs its sound is written to — kit's to
 // write, so an add-on ships its sound as data alone.
@@ -32,14 +30,12 @@ function definition_of(addon: ThemeAddon): ThemeDefinition {
 }
 
 // Each add-on's row of the theme definitions, by its value.
-function defs_of(): Readonly<Record<AddonTheme, ThemeDefinition>> {
-	const entries = ADDONS.map((addon) => [addon.value, definition_of(addon)] as const)
-
-	return Object.fromEntries(entries) as Record<AddonTheme, ThemeDefinition>
+function defs_of(): Readonly<Record<string, ThemeDefinition>> {
+	return Object.fromEntries(ADDONS.map((addon) => [addon.value, definition_of(addon)]))
 }
 
 // Each add-on's factory, by its value.
-function factories_of(): ReadonlyArray<readonly [Theme, ThemeAddon['factory']]> {
+function factories_of(): ReadonlyArray<readonly [string, ThemeAddon['factory']]> {
 	return ADDONS.map((addon) => [addon.value, addon.factory] as const)
 }
 

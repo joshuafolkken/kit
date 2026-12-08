@@ -163,18 +163,39 @@ const BUILT_IN_DEFS = {
 	},
 } as const satisfies Readonly<Record<BuiltInTheme, ThemeDefinition>>
 
-// The built-in themes' rows, then each theme add-on's own (`run-board-theme-addons.ts`); the built-in
-// rows keep their literal types.
-const THEME_DEFS = {
-	...BUILT_IN_DEFS,
-	...run_board_theme_addons.defs_of(),
-} satisfies Readonly<Record<Theme, ThemeDefinition>>
+type ThemeDefs = Readonly<Record<Theme, ThemeDefinition>>
+
+// The theme values no row is given for: an add-on named in the names table that did not load.
+function missing_of(rows: Readonly<Record<string, ThemeDefinition>>): Array<Theme> {
+	return THEMES.filter((theme) => !Object.hasOwn(rows, theme))
+}
+
+function is_complete<Rows extends Readonly<Record<string, ThemeDefinition>>>(
+	rows: Rows,
+): rows is Rows & ThemeDefs {
+	return missing_of(rows).length === 0
+}
+
+// Every theme's row: a built-in theme's by type, an add-on's once it has loaded
+// (`run-board-theme-addon-load.ts`), so a value without one fails at load, never mid-frame. The rows
+// keep their own types.
+function complete<Rows extends Readonly<Record<string, ThemeDefinition>>>(
+	rows: Rows,
+): Rows & ThemeDefs {
+	if (is_complete(rows)) return rows
+
+	throw new Error(`theme add-on not loaded: ${missing_of(rows).join(', ')}`)
+}
+
+// The built-in themes' rows, then each theme add-on's own (`run-board-theme-addons.ts`).
+const THEME_DEFS = complete({ ...BUILT_IN_DEFS, ...run_board_theme_addons.defs_of() })
 
 const run_board_theme_defs = {
 	BASE_LOOK,
 	THEMES,
 	THEME_ALIASES,
 	THEME_DEFS,
+	complete,
 }
 
 export { run_board_theme_defs }

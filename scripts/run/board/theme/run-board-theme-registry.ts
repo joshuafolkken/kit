@@ -20,7 +20,7 @@ import { run_board_theme_wopr } from './wopr/run-board-theme-wopr'
 // Every value is a canonical one: an alias is read as its value where `--theme` is parsed
 // (`run-board-theme-names.ts` → `THEME_ALIASES`).
 
-const FACTORIES: ReadonlyMap<ThemeValue, ThemeFactory> = new Map<ThemeValue, ThemeFactory>([
+const FACTORIES: ReadonlyMap<string, ThemeFactory> = new Map<string, ThemeFactory>([
 	['wopr', run_board_theme_wopr.theme],
 	['trace', run_board_theme_trace.theme],
 	['flux', run_board_theme_flux.theme],

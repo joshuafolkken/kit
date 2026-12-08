@@ -157,6 +157,23 @@ describe('run_board_theme_defs.THEME_DEFS magi voice', () => {
 	})
 })
 
+// An add-on the names table lists but that did not load fails the definitions at load, never mid-frame.
+describe('run_board_theme_defs.complete', () => {
+	it('keeps every row when each theme value has one', () => {
+		expect(run_board_theme_defs.complete(THEME_DEFS)).toBe(THEME_DEFS)
+	})
+
+	it('fails naming each theme value that has no row', () => {
+		const rows = Object.fromEntries(
+			Object.entries(THEME_DEFS).filter(([theme]) => theme !== 'isac' && theme !== 'ghost'),
+		)
+
+		expect(() => run_board_theme_defs.complete(rows)).toThrow(
+			'theme add-on not loaded: isac, ghost',
+		)
+	})
+})
+
 // joshuafolkken/kit#8917: the base every theme draws over, in the palette the host reads back as roles.
 describe('run_board_theme_defs.BASE_LOOK', () => {
 	it('draws the green phosphor body, its rules and the TRACE field', () => {

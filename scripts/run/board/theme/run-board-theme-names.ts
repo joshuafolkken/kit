@@ -58,7 +58,7 @@ const THEME_ALIASES: ReadonlyMap<string, Theme> = new Map<string, Theme>([
 	...addon_aliases(),
 ])
 
-const run_board_theme_names = { BUILT_IN_THEMES, THEMES, THEME_ALIASES }
+const run_board_theme_names = { THEMES, THEME_ALIASES }
 
 export { run_board_theme_names }
 export type { BuiltInTheme, Theme }

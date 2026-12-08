@@ -58,11 +58,12 @@ describe('run_board_theme_addons', () => {
 
 	it('builds each add-on’s row from its data, and the definitions hold it', () => {
 		const rows = defs_of()
+		const defs = new Map(Object.entries(run_board_theme_defs.THEME_DEFS))
 
 		for (const addon of ADDONS) {
-			expect(rows[addon.value].name).toBe(addon.def.name)
-			expect(rows[addon.value].intro).toBe(addon.def.intro)
-			expect(run_board_theme_defs.THEME_DEFS[addon.value].name).toBe(addon.def.name)
+			expect(rows[addon.value]?.name).toBe(addon.def.name)
+			expect(rows[addon.value]?.intro).toBe(addon.def.intro)
+			expect(defs.get(addon.value)?.name).toBe(addon.def.name)
 		}
 	})
 
