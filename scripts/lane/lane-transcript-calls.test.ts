@@ -150,6 +150,13 @@ describe('lane_transcript_calls.parse — tolerance', () => {
 		expect(call?.command).toBeUndefined()
 	})
 
+	it('reads a result whose list holds a non-block item as no output', () => {
+		const raw = [use_line('f', {}), result_line('f', [{ text: 'kept?' }, 7])].join('\n')
+		const [call] = lane_transcript_calls.parse(SOURCE, raw)
+
+		expect(call?.output).toBe('')
+	})
+
 	it('skips a malformed line, a line without a timestamp and a non-message line', () => {
 		const raw = [
 			'{not json',
