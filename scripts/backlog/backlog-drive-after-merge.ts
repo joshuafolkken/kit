@@ -123,6 +123,8 @@ async function act_decision(
 ): Promise<Decision | undefined> {
 	if (act.kind === 'latest') return await latest_decision(issue, ports)
 	if (act.kind === 'behavior-neutral') return { text: words().neutral(act.paths) }
+	// The round is granted by `is_recorded`'s own `run:park --clear`.
+	if (act.kind === 'review-round') return { text: words().review_round }
 
 	return await blocked_decision(issue, act.blocker, ports)
 }

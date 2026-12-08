@@ -115,13 +115,14 @@ describe('backlog_drive_park_sweep.sweep while idle (ac-0cf88d5c)', () => {
 })
 
 describe('backlog_drive_park_sweep.sweep — the park notice (ac-6cb0d3f0)', () => {
-	it('announces parks while lanes run, without deciding any', async () => {
-		const { ports, resolved, sent } = recorded([parked(WAITING)])
+	// joshuafolkken/kit#9551: a busy run is never idle, so a park waits on no idle pass to be decided.
+	it('decides parks while lanes run, and announces those still waiting (ac-d211c564)', async () => {
+		const { ports, resolved, sent } = recorded([parked(DECIDED), parked(WAITING)])
 
 		await backlog_drive_park_sweep.sweep(state([FIRST_CHILD]), ports)
 
-		expect(resolved).toStrictEqual([])
-		expect(sent).toHaveLength(1)
+		expect(resolved).toStrictEqual([String(DECIDED), String(WAITING)])
+		expect(sent).toStrictEqual([backlog_drive_park_sweep.describe([parked(WAITING)])])
 	})
 
 	it('folds several parks into one message', async () => {

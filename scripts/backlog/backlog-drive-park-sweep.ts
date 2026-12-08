@@ -7,10 +7,11 @@ import type { DriveState } from './backlog-drive'
 import { backlog_drive_after_merge } from './backlog-drive-after-merge'
 import { backlog_drive_idle } from './backlog-drive-idle'
 
-// The parks `backlog:drive` sweeps on every watch pass (joshuafolkken/kit#9485). With nothing in flight
-// it decides each park whose own recommendation needs no person (`backlog_drive_after_merge.resolve`'s
-// `recommended` scope); a park with no recommendation, a tier C one or one a person must take stays. The
-// parks still waiting are then announced in one message, also while other lanes run, each once while it
+// The parks `backlog:drive` sweeps on every watch pass (joshuafolkken/kit#9485). It decides each park
+// whose own recommendation needs no person (`backlog_drive_after_merge.resolve`'s `recommended` scope),
+// also while other lanes run — a busy run is never idle, so an idle-only decision left such a park
+// waiting on a person (joshuafolkken/kit#9551); a park with no recommendation, a tier C one or one a
+// person must take stays. The parks still waiting are then announced in one message, each once while it
 // stays parked. Best-effort: the loop is only reporting, so a failed read, decision or send is dropped.
 
 const PARKED = new Set([NEEDS_DECISION_LABEL])
@@ -105,14 +106,13 @@ async function announce(waiting: ReadonlyArray<OpenIssueData>, ports: SweepPorts
 	for (const issue of fresh) ports.notified.add(key_of(issue))
 }
 
-async function sweep_with(state: DriveState, ports: SweepPorts): Promise<void> {
+async function sweep_with(ports: SweepPorts): Promise<void> {
 	const labelled = await parked_issues(ports)
 
 	forget_gone(ports.tried, labelled)
 	const parked = labelled.filter((issue) => !ports.is_busy(key_of(issue)))
-	const waiting = state.in_flight.length === 0 ? await undecided(parked, ports) : parked
 
-	await announce(waiting, ports)
+	await announce(await undecided(parked, ports), ports)
 }
 
 async function send_parked(body: string): Promise<boolean> {
@@ -138,10 +138,11 @@ const DEFAULT_PORTS: SweepPorts = {
 	tried: new Set(),
 }
 
-// The production `parks` port.
-async function sweep(state: DriveState, ports: SweepPorts = DEFAULT_PORTS): Promise<void> {
+// The production `parks` port; its drive state is not read, as a park is decided with or without lanes
+// in flight.
+async function sweep(_state: DriveState, ports: SweepPorts = DEFAULT_PORTS): Promise<void> {
 	try {
-		await sweep_with(state, ports)
+		await sweep_with(ports)
 	} catch {
 		// Reporting is best-effort: a sweep we could not read, decide or send is dropped.
 	}

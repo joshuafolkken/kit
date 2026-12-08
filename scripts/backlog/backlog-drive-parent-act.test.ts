@@ -4,6 +4,7 @@ import { backlog_drive_parent_act } from './backlog-drive-parent-act'
 const LATEST = '親（josh latest）'
 const BLOCKED_BY = '親（backlog:triage --apply 9443 --blocked-by 9441）'
 const NEUTRAL = '親（behavior-neutral scripts/a.test.ts, types/b.d.ts docs/c.md）'
+const BLOCKED_KIND = 'blocked-by'
 
 function park(tier: string, permission: string, pick = '1 the plan says so'): string {
 	return [
@@ -26,7 +27,7 @@ describe('backlog_drive_parent_act.pick', () => {
 	it.each([
 		['A', LATEST, { kind: 'latest' }],
 		['B', LATEST, { kind: 'latest' }],
-		['B', BLOCKED_BY, { kind: 'blocked-by', blocker: '9441' }],
+		['B', BLOCKED_BY, { kind: BLOCKED_KIND, blocker: '9441' }],
 	])('takes tier %s with %s (ac-b2ed1035)', (tier, permission, expected) => {
 		expect(backlog_drive_parent_act.pick(park(tier, permission))).toStrictEqual(expected)
 	})
@@ -57,5 +58,36 @@ describe('backlog_drive_parent_act.pick', () => {
 		['the agent instructions', '親（behavior-neutral CLAUDE.md）'],
 	])('leaves a behavior-neutral change with %s to a person (ac-7d2c0ee3)', (_name, permission) => {
 		expect(backlog_drive_parent_act.pick(park('A', permission))).toBeUndefined()
+	})
+})
+
+function outcome(summary: string): string {
+	return `\n\n<!-- josh:outcome ${JSON.stringify({ summary })} -->`
+}
+
+const OUTCOME_WAIT = outcome('pnpm josh backlog:triage --apply 9533 --blocked-by 9537')
+
+// joshuafolkken/kit#9551: the act a park writes in its `josh:outcome` rather than its permission line,
+// and the extra final review round a spent, stale review asks for.
+describe('backlog_drive_parent_act.pick — other ways to write the act', () => {
+	it.each([
+		['no permission', park('A', 'なし') + OUTCOME_WAIT],
+		["the parent's bare permission", park('A', '親') + OUTCOME_WAIT],
+	])('takes a wait named only in the outcome, with %s (ac-3180648d)', (_name, body) => {
+		expect(backlog_drive_parent_act.pick(body)).toStrictEqual({
+			kind: BLOCKED_KIND,
+			blocker: '9537',
+		})
+	})
+
+	it.each([
+		['the permission line', park('A', '親（pnpm josh run:park 9538 --clear）')],
+		['the outcome', park('A', '親') + outcome('pnpm josh run:park 9538 --clear')],
+	])('takes one more final review round named in %s (ac-7cdef8eb)', (_name, body) => {
+		expect(backlog_drive_parent_act.pick(body)).toStrictEqual({ kind: 'review-round' })
+	})
+
+	it("leaves a person's pick to a person, whatever its outcome names (ac-3180648d)", () => {
+		expect(backlog_drive_parent_act.pick(park('B', '人') + OUTCOME_WAIT)).toBeUndefined()
 	})
 })
