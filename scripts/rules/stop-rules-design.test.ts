@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { design_consultation } from './design-consultation'
+import { design_stop } from './design-consultation'
 import { stop_rules } from './stop-rules'
 import { stop_rules_fixture } from './stop-rules-fixture'
 
@@ -11,7 +11,7 @@ describe('stop_outcome design consultation', () => {
 	it('sends the design reason when a decision has no design-unit dispatch', () => {
 		const outcome = stop_rules.stop_outcome(context({ design_consulted: false, message: DECIDED }))
 
-		expect(outcome.reason).toContain(design_consultation.reason())
+		expect(outcome.reason).toContain(design_stop.reason())
 	})
 
 	it('is quiet once the unit was consulted, or with no signal', () => {

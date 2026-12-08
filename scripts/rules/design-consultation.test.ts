@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { design_consultation } from './design-consultation'
+import { design_stop } from './design-consultation'
 
-const { has_signal, is_consulted, prompt_hint, reason } = design_consultation
+const { has_signal, is_consulted, prompt_hint, reason } = design_stop
 
 const DESIGN_AGENT = 'design-consultant'
 const NOT_LAUNCHED = {}
@@ -16,6 +16,7 @@ const DECISION_TABLE = '| 案 | 推奨と理由 |\n| --- | --- |\n| A | 推奨 |
 const FABLE = 'fable'
 const FABLE_ID = 'claude-fable-5-2'
 const ORGANIZE_PROMPT = 'Issue を整理して'
+const NON_CLAUDE = 'gpt-6.1-astra'
 
 function prompt_line(content: string): string {
 	return JSON.stringify({ type: 'user', timestamp: TIMESTAMP, message: { role: 'user', content } })
@@ -66,6 +67,11 @@ describe('has_signal', () => {
 		expect(has_signal('推奨と理由 in prose', 'fix the bug', false, NOT_LAUNCHED)).toBe(false)
 		expect(has_signal('ok', ORGANIZE_PROMPT, false, NOT_LAUNCHED)).toBe(false)
 		expect(has_signal('ok', DESIGN_PROMPT, true, NOT_LAUNCHED)).toBe(false)
+	})
+
+	it('reads a request word only whole, not inside a longer word', () => {
+		expect(has_signal('ok', 'merge the proposed fix', false, NOT_LAUNCHED)).toBe(false)
+		expect(has_signal('ok', 'propose a layout', false, NOT_LAUNCHED)).toBe(true)
 	})
 
 	it('reads the list JOSH_DESIGN_PROMPT_WORDS sets in place of the default', () => {
@@ -124,6 +130,13 @@ describe('is_consulted with no dispatch', () => {
 		expect(is_consulted(on_opus, OPUS_DESIGN)).toBe(true)
 		expect(is_consulted(on_opus, NOT_LAUNCHED)).toBe(false)
 	})
+
+	it('is quiet when no dispatch can name the design model or the main line is not Claude', () => {
+		expect(is_consulted(design_turn(), { JOSH_DESIGN_MODEL: NON_CLAUDE })).toBe(true)
+		const on_codex = design_turn(reply_line(NON_CLAUDE))
+
+		expect(is_consulted(on_codex, NOT_LAUNCHED)).toBe(true)
+	})
 })
 
 describe('prompt_hint', () => {
@@ -138,6 +151,10 @@ describe('prompt_hint', () => {
 		expect(prompt_hint(JSON.stringify({ prompt: 'fix it' }), NOT_LAUNCHED)).toBe('')
 		expect(prompt_hint(DESIGN_PAYLOAD, { JOSH_AGENT_ROLE: 'worker' })).toBe('')
 		expect(prompt_hint('not json', NOT_LAUNCHED)).toBe('')
+	})
+
+	it('is empty when the design model cannot be dispatched', () => {
+		expect(prompt_hint(DESIGN_PAYLOAD, { JOSH_DESIGN_MODEL: NON_CLAUDE })).toBe('')
 	})
 })
 

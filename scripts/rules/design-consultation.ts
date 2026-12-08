@@ -39,12 +39,21 @@ const DEFAULT_PROMPT_WORDS: ReadonlyArray<string> = [
 ]
 const LIST_SEPARATOR = ','
 const FULL_WIDTH_COLON = /：/gu
+const REGEX_SPECIAL = /[$()*+.?[\\\]^{|}]/gu
 const DELEGATION = '.claude/skills/workflow-commands/delegation.md'
-const { DESIGN_MODEL_KEY, UNIT_TYPE, design_model, is_consultation, normalized } = design_unit
+const { DESIGN_MODEL_KEY, UNIT_TYPE, design_model, is_consultation, is_dispatchable, normalized } =
+	design_unit
 
 // Case and the full-width colon do not separate a prompt from a listed word.
 function folded(text: string): string {
 	return text.replaceAll(FULL_WIDTH_COLON, ':').toLowerCase()
+}
+
+// A listed word counts only whole: `propose` does not fire on "proposed".
+function holds_word(text: string, word: string): boolean {
+	const escaped = word.replaceAll(REGEX_SPECIAL, String.raw`\$&`)
+
+	return new RegExp(`(?<![a-z])${escaped}(?![a-z])`, 'u').test(text)
 }
 
 // Read at delivery, not import: the hook loads `.env`, which may list the words.
@@ -60,7 +69,7 @@ function prompt_words(environment: NodeJS.ProcessEnv): ReadonlyArray<string> {
 function is_design_prompt(prompt: string | undefined, environment: NodeJS.ProcessEnv): boolean {
 	const text = folded(prompt ?? '')
 
-	return prompt_words(environment).some((word) => text.includes(word))
+	return prompt_words(environment).some((word) => holds_word(text, word))
 }
 
 function has_decision_table(message: string): boolean {
@@ -100,18 +109,23 @@ function is_design_dispatch(block: Block, design: string): boolean {
 	return is_consultation({ name: block.name, input: block.input }, design)
 }
 
-function is_on_design_model(tail: string, design: string): boolean {
+// No `Agent` call can name the design model, or the main line is on it already, or is not a Claude
+// model at all (a Codex session's) and so carries no `Agent` tool.
+function needs_no_dispatch(tail: string, design: string): boolean {
+	if (!is_dispatchable(design)) return true
 	const model = main_model_reader.main_model(tail, undefined)
+	if (model === undefined) return false
+	const main = normalized(model)
 
-	return model !== undefined && normalized(model) === design
+	return main === design || !is_dispatchable(main)
 }
 
-// The turn owes no hand-off: a launched session, a main line on the design model, or the unit
+// The turn owes no hand-off: a launched session, no dispatch possible or needed, or the unit
 // dispatched on the design model this turn.
 function is_consulted(tail: string, environment: NodeJS.ProcessEnv = process.env): boolean {
 	if (agent_session_role.is_launched(environment)) return true
 	const design = design_model(environment)
-	if (is_on_design_model(tail, design)) return true
+	if (needs_no_dispatch(tail, design)) return true
 
 	return turn_blocks(tail).some((block) => is_design_dispatch(block, design))
 }
@@ -130,22 +144,24 @@ function reason(environment: NodeJS.ProcessEnv = process.env): string {
 
 const PROMPT_SCHEMA = z.object({ prompt: z.string() })
 
+// A design prompt in a session that can dispatch the unit on the design model.
+function is_hinted(prompt: string, design: string, environment: NodeJS.ProcessEnv): boolean {
+	if (agent_session_role.is_launched(environment) || !is_dispatchable(design)) return false
+
+	return is_design_prompt(prompt, environment)
+}
+
 // The `UserPromptSubmit` line a design-request prompt gets, `''` otherwise — the hand-off named before
 // the turn starts, so the stop has nothing to refuse.
 function prompt_hint(raw_payload: string, environment: NodeJS.ProcessEnv = process.env): string {
 	const parsed = PROMPT_SCHEMA.safeParse(json_value.parse_or_undefined(raw_payload))
 
-	if (
-		!parsed.success ||
-		!is_design_prompt(parsed.data.prompt, environment) ||
-		agent_session_role.is_launched(environment)
-	) {
-		return ''
-	}
+	const design = design_model(environment)
+	if (!parsed.success || !is_hinted(parsed.data.prompt, design, environment)) return ''
 
-	return `Design request: dispatch the \`${UNIT_TYPE}\` agent with \`model: "${design_model(environment)}"\` and \`run_in_background: false\`, then decide from its recommendation (\`${DELEGATION}\`).`
+	return `Design request: dispatch the \`${UNIT_TYPE}\` agent with \`model: "${design}"\` and \`run_in_background: false\`, then decide from its recommendation (\`${DELEGATION}\`).`
 }
 
-const design_consultation = { has_signal, is_consulted, prompt_hint, reason }
+const design_stop = { has_signal, is_consulted, prompt_hint, reason }
 
-export { design_consultation }
+export { design_stop }

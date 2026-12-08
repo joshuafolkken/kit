@@ -3,7 +3,7 @@ import { backlogrun_launch } from '#scripts/backlog/backlogrun-launch'
 import { github_link } from '#scripts/discovery/github-link'
 import { no_filing_declaration } from '#scripts/hooks/no-filing-declaration'
 import { confirmation_ledger } from '#scripts/notify/confirmation-ledger'
-import { design_consultation } from '#scripts/rules/design-consultation'
+import { design_stop } from '#scripts/rules/design-consultation'
 import { run_carry } from '#scripts/run/carry/run-carry'
 import { session_handoff_line } from './session-handoff-line'
 import { session_language, type Resolution } from './session-language'
@@ -83,7 +83,7 @@ function progress_line(is_live: boolean, declared: string): string {
 // `handoff` is `session_handoff_line`'s answer for this prompt's payload, `declared` the session's
 // no-filing declaration line (`no-filing-declaration.ts`); each `''` when it has none.
 // `is_no_filing` — declared, or the prompt's own no-filing phrase — puts the no-filing procedure in
-// the scope line (joshuafolkken/kit#9520). `design` is `design_consultation.prompt_hint`'s line
+// the scope line (joshuafolkken/kit#9520). `design` is `design_stop.prompt_hint`'s line
 // (joshuafolkken/kit#9533).
 function is_line(line: string | undefined): line is string {
 	return line !== undefined && line !== ''
@@ -122,7 +122,7 @@ async function print_prompt_lines(
 	const handoff = session_handoff_line.handoff_line(payload)
 	const declared = no_filing_declaration.prompt_line(payload)
 	const is_no_filing = declared !== '' || no_filing_declaration.is_requested(payload)
-	const design = design_consultation.prompt_hint(payload)
+	const design = design_stop.prompt_hint(payload)
 	const notes = { handoff, declared, is_no_filing, design }
 	const lines = prompt_lines(resolve_session_lang(), await is_run_live(), notes)
 

@@ -3,7 +3,7 @@ import { json_value } from '#scripts/lib/json-value'
 import { z } from 'zod'
 import { concise_reply } from './concise-reply'
 import { deferral_owner } from './deferral-owner'
-import { design_consultation } from './design-consultation'
+import { design_stop } from './design-consultation'
 import { filing_offer } from './filing-offer'
 import { lane_background } from './lane-background'
 import { lane_park } from './lane-park'
@@ -83,7 +83,7 @@ interface StopContext {
 	cut_pending: boolean
 	// An Issue filing no guard refused is on this run's transcript tail — `turn_filings`' count.
 	filed: boolean
-	// This turn owes no design hand-off — `design_consultation.is_consulted`.
+	// This turn owes no design hand-off — `design_stop.is_consulted`.
 	design_consulted: boolean
 	// The owner of the repository the session runs in, or `undefined` when it cannot be read.
 	session_owner: string | undefined
@@ -375,8 +375,8 @@ function design_reason(context: StopContext): string | undefined {
 	if (context.design_consulted) return undefined
 	const { message, prompt } = context
 
-	return design_consultation.has_signal(message, prompt, context.notice_turn)
-		? design_consultation.reason()
+	return design_stop.has_signal(message, prompt, context.notice_turn)
+		? design_stop.reason()
 		: undefined
 }
 
