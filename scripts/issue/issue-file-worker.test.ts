@@ -80,6 +80,29 @@ describe('issue_file_worker.is_worker_clear — with josh.worker set', () => {
 	})
 })
 
+// joshuafolkken/kit#9530: the escalation-only top profile (Fable in kit) is never chosen at filing.
+describe('issue_file_worker.is_worker_clear — the escalation-only top profile', () => {
+	const ESCALATING = {
+		...SETTINGS,
+		escalate: true,
+		profiles: [...SETTINGS.profiles, { name: 'fable', when: 'Escalation only', agent: AGENT }],
+	}
+
+	it('refuses its label at filing, with the reason', () => {
+		vi.mocked(agent_worker_profile.read).mockReturnValue({ kind: 'settings', settings: ESCALATING })
+
+		expect(issue_file_worker.is_worker_clear(HERE, ['worker:fable'])).toBe(false)
+		expect(printed.error()).toContain('worker:fable is reached only by escalation')
+	})
+
+	it('admits an unlabelled filing and a label below the top', () => {
+		vi.mocked(agent_worker_profile.read).mockReturnValue({ kind: 'settings', settings: ESCALATING })
+
+		expect(issue_file_worker.is_worker_clear(HERE, [])).toBe(true)
+		expect(issue_file_worker.is_worker_clear(HERE, [HAIKU_LABEL])).toBe(true)
+	})
+})
+
 describe('issue_file_worker.is_worker_clear — a broken josh.worker', () => {
 	beforeEach(() => {
 		vi.mocked(agent_worker_profile.read).mockReturnValue({ kind: 'rejected', note: BROKEN_NOTE })

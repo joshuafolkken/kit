@@ -24,6 +24,9 @@ const SONNET = { name: 'sonnet', model: 'claude-sonnet-5-5', effort: 'medium', w
 const PROFILES = [HAIKU, SONNET]
 const HAIKU_LABEL = 'worker:haiku'
 const SONNET_LABEL = 'worker:sonnet'
+const KIT_ROOT = path.resolve(import.meta.dirname, '../..')
+const KIT_OPUS_LABEL = 'worker:opus'
+const KIT_FABLE_LABEL = 'worker:fable'
 
 function write_worker(worker: Record<string, unknown> | undefined): void {
 	mkdirSync(DIRECTORY, { recursive: true })
@@ -115,6 +118,32 @@ describe('backlog_drive_escalate.escalate — the top profile', () => {
 
 		expect(comment).toContain('`worker:sonnet` is the top')
 		expect(comment).toContain(`Reason: ${REASON}`)
+		expect(given.retry).not.toHaveBeenCalled()
+	})
+})
+
+// joshuafolkken/kit#9530: kit's own `josh.worker` puts Fable above Opus, reached only by escalation.
+describe("backlog_drive_escalate.escalate — kit's own setting", () => {
+	it('moves an Issue parked on Opus to Fable (ac-d9d2e0e1)', async () => {
+		const given = ports([KIT_OPUS_LABEL])
+
+		await backlog_drive_escalate.escalate(ISSUE, REASON, given, KIT_ROOT)
+
+		expect(git_gh_issue_write.issue_add_label).toHaveBeenCalledWith(String(ISSUE), KIT_FABLE_LABEL)
+		expect(git_gh_issue_write.issue_clear_label).toHaveBeenCalledWith(String(ISSUE), KIT_OPUS_LABEL)
+		expect(given.retry).toHaveBeenCalledExactlyOnceWith(ISSUE)
+	})
+
+	it('hands an Issue parked on Fable to a person (ac-710533df)', async () => {
+		const given = ports([KIT_FABLE_LABEL])
+
+		await backlog_drive_escalate.escalate(ISSUE, REASON, given, KIT_ROOT)
+
+		expect(git_gh_issue_write.issue_add_label).toHaveBeenCalledExactlyOnceWith(
+			String(ISSUE),
+			NEEDS_DECISION_LABEL,
+		)
+		expect(posted_comment()).toContain('`worker:fable` is the top')
 		expect(given.retry).not.toHaveBeenCalled()
 	})
 })
