@@ -4,7 +4,7 @@ import type { PartName } from './theme/host/run-board-theme-host-types'
 // Demo mode's keys on a live board (joshuafolkken/kit#8917, Issue 4-4), read by the keys that play them
 // (`run-board-theme-keys.ts`) and by the footer that names them (`run-board-demo-footer.ts`): `/` enters
 // and leaves it, `s` `a` `d` `w` play the demo's IDLE, PROGRESS, ROW and NOTICE, `q` and `e` the opening
-// and the ending. The works' keys are `THEME_KEYS`, one per place in `run_board_theme_run.THEME_VALUES`:
+// and the ending. The works' keys are `THEME_KEYS`, one per place in `run_board_theme_defs.THEME_VALUES`:
 // the digits for the first ten, then `y`. `f` switches the effects' motion between ticks off and on
 // (`ThemeRun.is_smooth`), so the steps of the tick and the smooth motion compare live; `c` steps the
 // frame ceiling through its stops (`run-board-demo-switches.ts`), so frame rates compare live too.

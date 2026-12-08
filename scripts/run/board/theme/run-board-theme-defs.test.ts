@@ -168,6 +168,19 @@ describe('run_board_theme_defs.row_of', () => {
 	})
 })
 
+// Demo mode's key order: none first, then every theme value.
+describe('run_board_theme_defs.THEME_VALUES', () => {
+	it('lists none, then the themes in order', () => {
+		expect(run_board_theme_defs.THEME_VALUES).toStrictEqual(['', ...THEMES])
+	})
+
+	it('knows a theme value and none, not an alias', () => {
+		expect(run_board_theme_defs.is_value('magi')).toBe(true)
+		expect(run_board_theme_defs.is_value('')).toBe(true)
+		expect(run_board_theme_defs.is_value('wargames')).toBe(false)
+	})
+})
+
 // joshuafolkken/kit#8917: the base every theme draws over, in the palette the host reads back as roles.
 describe('run_board_theme_defs.BASE_LOOK', () => {
 	it('draws the green phosphor body, its rules and the TRACE field', () => {

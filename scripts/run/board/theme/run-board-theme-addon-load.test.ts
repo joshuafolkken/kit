@@ -104,13 +104,12 @@ async function board_in_project(): Promise<{
 	vi.spyOn(console, 'warn').mockReturnValue()
 	vi.resetModules()
 	const names = await import('./run-board-theme-names')
-	const run = await import('./run-board-theme-run')
 	const defs = await import('./run-board-theme-defs')
 	const registry = await import('./run-board-theme-registry')
 
 	return {
 		names: names.run_board_theme_names,
-		values: run.run_board_theme_run.THEME_VALUES,
+		values: defs.run_board_theme_defs.THEME_VALUES,
 		defs: defs.run_board_theme_defs,
 		factory_of: registry.run_board_theme_registry.factory_of,
 	}

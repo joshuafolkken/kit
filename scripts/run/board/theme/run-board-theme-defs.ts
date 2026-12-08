@@ -181,6 +181,14 @@ const THEMES: readonly [Theme, ...Array<Theme>] = [
 	...ADDONS.map(({ value }) => value),
 ]
 
+// The theme values in demo mode's key order: 0 none (`''`), then the themes in `THEMES`' order.
+const THEME_VALUES: ReadonlyArray<Theme | ''> = ['', ...THEMES]
+const VALUE_SET: ReadonlySet<string> = new Set(THEME_VALUES)
+
+function is_value(value: string): value is Theme | '' {
+	return VALUE_SET.has(value)
+}
+
 // The names table's aliases, then each loaded add-on's own (`ThemeAddon.aliases`).
 const THEME_ALIASES = run_board_theme_addons.aliases_with(
 	run_board_theme_names.THEME_ALIASES,
@@ -202,6 +210,8 @@ const run_board_theme_defs = {
 	THEMES,
 	THEME_ALIASES,
 	THEME_DEFS,
+	THEME_VALUES,
+	is_value,
 	row_of,
 }
 

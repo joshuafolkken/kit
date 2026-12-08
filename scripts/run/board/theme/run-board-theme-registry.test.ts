@@ -14,7 +14,7 @@ const NAMED_COLOR = 8
 
 describe('run_board_theme_registry.factory_of', () => {
 	it('has a work for every theme value but none', () => {
-		for (const value of run_board_theme_run.THEME_VALUES) {
+		for (const value of run_board_theme_defs.THEME_VALUES) {
 			expect(factory_of(value) !== undefined).toBe(value !== '')
 		}
 	})

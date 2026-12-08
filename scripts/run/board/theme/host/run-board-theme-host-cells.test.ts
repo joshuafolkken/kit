@@ -1,6 +1,6 @@
 import { run_board_cells } from '#scripts/run/board/run-board-cells'
+import { run_board_theme_defs } from '#scripts/run/board/theme/run-board-theme-defs'
 import { run_board_theme_registry } from '#scripts/run/board/theme/run-board-theme-registry'
-import { run_board_theme_run } from '#scripts/run/board/theme/run-board-theme-run'
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_host_cells } from './run-board-theme-host-cells'
 import { run_board_theme_host_final_fixture } from './run-board-theme-host-final-fixture'
@@ -136,7 +136,7 @@ function differing(theme: ThemeModule): Array<string> {
 }
 
 describe('run_board_theme_host_cells.styles_of — every theme against the cell-by-cell finish', () => {
-	it.each(run_board_theme_run.THEME_VALUES.filter((value) => value !== ''))(
+	it.each(run_board_theme_defs.THEME_VALUES.filter((value) => value !== ''))(
 		'gives %s the ids of its finished cells',
 		(value) => {
 			const factory = run_board_theme_registry.factory_of(value)

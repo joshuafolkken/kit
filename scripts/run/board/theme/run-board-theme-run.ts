@@ -11,9 +11,9 @@ import type {
 	ThemeModule,
 	ThemeTimeline,
 } from './host/run-board-theme-host-types'
-import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
 import { run_board_theme_events, type BoardEvent, type Lasts } from './run-board-theme-events'
 import type { HeldEvent } from './run-board-theme-held'
+import type { Theme } from './run-board-theme-names'
 import { run_board_theme_sound, type OpeningSound } from './run-board-theme-sound'
 
 // A live board's theme run (joshuafolkken/kit#8917): what lasts across its redraws while the theme host
@@ -26,9 +26,6 @@ const { part_of } = run_board_theme_host_frame
 // A theme value, or none (`''`).
 type ThemeValue = Theme | ''
 
-// The theme values in demo mode's key order: 0 none, then the seven works in the definitions' order.
-const THEME_VALUES: ReadonlyArray<ThemeValue> = ['', ...run_board_theme_defs.THEMES]
-const VALUE_SET: ReadonlySet<string> = new Set(THEME_VALUES)
 const IDLE: ThemeTimeline = { notice: [], progress: [], row: [] }
 const NO_LASTS: Lasts = {}
 // The longest a leaving board's ending waits for its sound, under the preparing mark, before it plays
@@ -131,10 +128,6 @@ type RunSounds = Pick<ThemeRun, 'opening_sound' | 'is_progress_trilled'>
 const NO_SOUNDS: RunSounds = {
 	opening_sound: () => run_board_theme_sound.SILENT,
 	is_progress_trilled: () => true,
-}
-
-function is_value(value: string): value is ThemeValue {
-	return VALUE_SET.has(value)
 }
 
 // A run of `value`, opening with the theme's opening; a run of none has none to open with.
@@ -361,7 +354,6 @@ function leave_demo(run: ThemeRun): ThemeValue | undefined {
 const run_board_theme_run = {
 	EXIT_WAIT_MS,
 	IDLE,
-	THEME_VALUES,
 	demo_over,
 	end_part,
 	enter_demo,
@@ -369,7 +361,6 @@ const run_board_theme_run = {
 	is_drawn,
 	is_own_level,
 	is_passing,
-	is_value,
 	lasts_of,
 	leave_demo,
 	moment_at,
