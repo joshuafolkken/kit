@@ -25,7 +25,8 @@ const { codec_freq, talking_level } = run_board_theme_codec_call
 const { BLANK, MG_DIM, MG_LINE, codec_unit, codec_window, screen_frame } =
 	run_board_theme_codec_unit
 
-const MG_OPEN = { ptt: 40, open: 52, close: 72, sweep: 80, fade: 108, ticks: 120 }
+// The codec closes once the call coming in has rung out (`run-board-sound-palettes-codec.ts`).
+const MG_OPEN = { ptt: 40, open: 52, close: 82, sweep: 90, fade: 118, ticks: 130 }
 const CALL = { blink: 8, lit: 4, rise: 3, full: 10, dial_from: 6 }
 const SWEEP = { tail: 2, w: 3 }
 const WINDOW_HALF = 5
