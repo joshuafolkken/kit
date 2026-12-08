@@ -130,11 +130,29 @@ pnpm josh lines scripts/hooks/format-edited-file.ts scripts/josh/josh-logic.ts
 <!-- /usage -->
 
 ```
-limit 300 code lines · near from 255
-scripts/hooks/format-edited-file.ts  230/300 code lines (76%), 70 to spare
+scripts/hooks/format-edited-file.ts  not counted: no max-lines limit for this path
 ```
 
-- Count is lint's own (`skipBlankLines` / `skipComments`); `near from` marks 85%. Never fails on a large file; non-zero means an unusable argument list.
+- kit sets no file line limit, so here every path reads `not counted`; a consumer whose eslint config sets `max-lines` gets `<count>/<limit> code lines` with its headroom. Count is lint's own (`skipBlankLines` / `skipComments`); `near from` marks 85%. Never fails on a large file; non-zero means an unusable argument list.
+
+### `josh refactor:single-importer`
+
+<!-- usage: refactor:single-importer -->
+
+List non-test files exactly one other non-test file imports — candidates to keep as one file.
+
+```bash
+pnpm josh refactor:single-importer
+```
+
+<!-- /usage -->
+
+```
+scripts/run/run-step-once.ts  ← scripts/run/run-step-section.ts
+1 file with a single importer
+```
+
+- Lists the non-test `scripts/` and `tools/` files that exactly one other file imports — the candidates the "1 つにする" criterion (`prompts/coding-standards.md` → "📁 新規作成時の手順") asks a person to judge. A test importing a file does not count as an importer. Never fails on candidates; it is a listing, not a check.
 
 ### `josh bytes`
 
@@ -183,7 +201,7 @@ The totals: code and comment lines and the comment ratio under `scripts/` (non-t
 - A finished `wip/<name>` with no issue records in `wip-<name>.json`, a ceiling like an issue's: nothing re-records it, and a new `--accept` on the wip branch raises it. Steps: [Hand the branch to a run](how-to/land-a-wip-branch.md#hand-the-branch-to-a-run).
 - **kit only**: a consumer's gate leaves the step out.
 - The prose density is held too, over `README.md`, `docs/`, `prompts/` and `.claude/skills/`. It counts paragraphs over 400 characters, and bold spans beyond the first in each section.
-- Code lines are lint's own `max-lines` count (one lower than `josh lines` on a `#!` file); a comment line is any other non-blank line.
+- Code lines are counted by the metric's own `max-lines` ruler (`skipBlankLines` / `skipComments`, one lower than `josh lines` on a `#!` file), whether or not the lint sets a file limit; a comment line is any other non-blank line.
 - **Durations** fail past +10% of this machine's baseline; the gate and unit only warn where most gates measured (none from a cold lint cache) ran under load, too few are recent and slow, or none of those is this lane's; a gate times no startup — `docs/maintainers/josh-commands-rationale.md` → "`josh metrics`' durations".
 
 Detail: `docs/maintainers/josh-commands-rationale.md` → "`josh metrics` in detail".

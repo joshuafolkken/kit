@@ -256,14 +256,6 @@ export function create_base_config({ gitignore_path, tsconfig_root_dir }) {
 			},
 		},
 		{
-			// `max-lines` bounds the reading load of functions and branches, which a data table has
-			// none of; splitting one only to stay under it scattered a table across files. The
-			// function, complexity and nesting limits still apply.
-			files: FILE_PATTERNS.command_tables,
-			ignores: FILE_PATTERNS.tests,
-			rules: { 'max-lines': 'off' },
-		},
-		{
 			// A command table keys by command name (`'exports:unused'`) and a fixture may mirror an
 			// external shape (`'timeout-minutes'`), so either kind breaks the naming convention by design.
 			files: [...FILE_PATTERNS.command_tables, ...FILE_PATTERNS.fixtures],

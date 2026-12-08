@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stamp_file } from '#scripts/josh/stamp-file'
-import { effective_limit, type LineRuleOptions } from '#scripts/lines/effective-limit'
+import type { LineRuleOptions } from '#scripts/lines/effective-limit'
 import { line_budget } from '#scripts/lines/line-budget'
 import { ESLint } from 'eslint'
 import { metrics_line_cache, type LineStore } from './metrics-line-cache'
@@ -29,6 +29,10 @@ const UNTYPED_PARSE = {
 }
 
 const MAX_LINES_RULE = 'max-lines'
+// The ruler is the metric's own, not the lint config's: kit sets no file line limit
+// (joshuafolkken/kit#9524), so no config entry is left to read the skips from. They are the ones the
+// file cap used, and `max` is the probe's to overwrite, so the stored counts keep their keys.
+const CODE_LINE_RULER: LineRuleOptions = { max: 300, skipBlankLines: true, skipComments: true }
 // The API deletes whatever `cacheLocation` names whenever `cache` is off, and its default is the
 // `.eslintcache` the gate's lint runs beside this step on — the same wipe the CLI does. Pointed outside the checkout, it removes a file nothing ever writes.
 const CACHE_PREFIX = 'josh-metrics-eslint-cache-'
@@ -61,17 +65,6 @@ async function group_counts(
 	})
 
 	return line_budget.counts_from(await eslint.lintFiles(group.paths))
-}
-
-// `effective_limit` answers "no limit" for a configuration that fails to load, which is the right
-// answer for a budget and the wrong one for a total: every file would be left out and the tree would
-// read as holding no code at all — and a merge-base of zero turns the whole codebase into growth to
-// approve. The configuration is this checkout's own, so the lint the message names fails on the same
-// load and prints the error this module only sees as an empty answer.
-function unread_config(file_count: number, root: string): Error {
-	return new Error(
-		`josh metrics: eslint set no max-lines on any of the ${String(file_count)} script files in ${root} — ${CONFIG_FILE} did not load, so the tree has no total to compare. Run \`pnpm josh lint\` to see why it fails to load, and fix that first.`,
-	)
 }
 
 async function eslint_counts(
@@ -136,16 +129,15 @@ async function stored_counts(
 	)
 }
 
-// Keyed by absolute path, as `line_budget.counts_from` keys it. A file eslint sets no `max-lines` on
-// is absent, so it is left out of every total rather than counted as zero code lines.
+// Keyed by absolute path, as `line_budget.counts_from` keys it. A file eslint does not lint reports no
+// count, so it is left out of every total rather than counted as zero code lines. A configuration that
+// fails to load fails the lint itself, so it can no longer read as a tree with no code.
 async function code_line_counts(
 	file_paths: ReadonlyArray<string>,
 	root: string,
 	store: LineStore = metrics_line_cache.ruler_store(RULER_ROOT),
 ): Promise<ReadonlyMap<string, number>> {
-	const options = await effective_limit.options_for(file_paths, root, CONFIG_FILE)
-
-	if (file_paths.length > 0 && options.size === 0) throw unread_config(file_paths.length, root)
+	const options = new Map(file_paths.map((file) => [file, CODE_LINE_RULER]))
 
 	return await stored_counts(options, root, store)
 }
