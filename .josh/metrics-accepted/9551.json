@@ -2,7 +2,7 @@
 	"reason": "#9551: the driver reads a park's act from its josh:outcome and grants a final review round; the park doc names the new act",
 	"date": "2026-12-08",
 	"growth": {
-		"scripts.code_lines": 18,
+		"scripts.code_lines": 38,
 		"scripts.comment_ratio": 0.01,
 		"ai_cost.on_demand_bytes": 144
 	}

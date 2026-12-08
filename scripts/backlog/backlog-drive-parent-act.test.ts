@@ -80,11 +80,16 @@ describe('backlog_drive_parent_act.pick — other ways to write the act', () => 
 		})
 	})
 
-	it.each([
-		['the permission line', park('A', '親（pnpm josh run:park 9538 --clear）')],
-		['the outcome', park('A', '親') + outcome('pnpm josh run:park 9538 --clear')],
-	])('takes one more final review round named in %s (ac-7cdef8eb)', (_name, body) => {
+	it('takes one more final review round named in the permission line (ac-7cdef8eb)', () => {
+		const body = park('A', '親（pnpm josh run:park 9538 --clear）')
+
 		expect(backlog_drive_parent_act.pick(body)).toStrictEqual({ kind: 'review-round' })
+	})
+
+	it('reads no review round from the plain resume an outcome names (ac-7cdef8eb)', () => {
+		const body = park('A', '親') + outcome('pnpm josh run:park 9538 --clear')
+
+		expect(backlog_drive_parent_act.pick(body)).toBeUndefined()
 	})
 
 	it("leaves a person's pick to a person, whatever its outcome names (ac-3180648d)", () => {

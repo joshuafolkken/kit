@@ -7,7 +7,8 @@ import { run_park_permission } from '#scripts/run/park/run-park-permission'
 // with the command in its note, and the command is one listed here. Any other park — tier C, a person's
 // permission, no recommendation, a command off this list — stays a person's. The act is read from the
 // picked option's permission line, or from the park's `josh:outcome` next action when that permission is
-// the parent's or none (joshuafolkken/kit#9551) — never guessed from the option's prose. Procedure:
+// the parent's or none (joshuafolkken/kit#9551), a review round excepted — never guessed from the
+// option's prose. Procedure:
 // `backlogrun-park.md` → "A park the driver decides".
 type ParentAct =
 	| { kind: 'latest' }
@@ -22,6 +23,7 @@ const BLOCKED_BY = /backlog:triage --apply #?\d+ --blocked-by #?(\d+)/u
 // the decision's own `run:park --clear` grants it, and the driver decides one park per Issue, so the
 // round cap grows by one at most without a person.
 const REVIEW_ROUND = /run:park #?\d+ --clear/u
+const REVIEW_KIND = 'review-round'
 // A change no behavior depends on (joshuafolkken/kit#9485): the paths after the command, each checked
 // by its shape — a test, a type declaration or a document. A path off these shapes leaves the park to
 // a person, so a note naming no path is never taken.
@@ -58,19 +60,27 @@ function blocked_of(note: string): ParentAct | undefined {
 function act_of(note: string): ParentAct | undefined {
 	if (note.includes(run_park_permission.LATEST_COMMAND)) return { kind: 'latest' }
 	if (note.includes(run_park_permission.NEUTRAL_COMMAND)) return neutral_of(note)
-	if (REVIEW_ROUND.test(note)) return { kind: 'review-round' }
+	if (REVIEW_ROUND.test(note)) return { kind: REVIEW_KIND }
 
 	return blocked_of(note)
 }
 
-// The text the act is read from: the parent's permission line, else — the pick needing no permission —
-// nothing of its own; either way followed by the outcome's next action. A person's pick has none.
-function notes_of(park: string): ReadonlyArray<string> | undefined {
+// The outcome's next action names no review round: a plain `run:park <N> --clear` there is the ordinary
+// resume, so the round is read from the permission line alone.
+function outcome_act_of(park: string): ParentAct | undefined {
+	const act = act_of(issue_outcome.next_of(park) ?? '')
+
+	return act?.kind === REVIEW_KIND ? undefined : act
+}
+
+// The act read from the parent's permission line, else — that line naming none, or the pick needing no
+// permission — from the outcome's next action. A person's pick has none.
+function act_of_pick(park: string): ParentAct | undefined {
 	const permission = run_park_body.parent_pick_permission(park)
 
-	if (permission === undefined && run_park_body.auto_pick(park) === undefined) return undefined
+	if (permission !== undefined) return act_of(permission) ?? outcome_act_of(park)
 
-	return [permission ?? '', issue_outcome.next_of(park) ?? '']
+	return run_park_body.auto_pick(park) === undefined ? undefined : outcome_act_of(park)
 }
 
 // The listed act a schema-conforming park recommends; `adoptable_pick` already refuses no
@@ -83,9 +93,7 @@ function pick(park: string): ParentAct | undefined {
 		return undefined
 	}
 
-	return notes_of(park)
-		?.map((note) => act_of(note))
-		.find((act) => act !== undefined)
+	return act_of_pick(park)
 }
 
 const backlog_drive_parent_act = { pick }

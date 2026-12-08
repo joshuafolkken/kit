@@ -131,7 +131,7 @@ async function act_decision(
 
 // Which parks a call may decide: `recommended` takes only a park's own recommendation — a listed
 // parent's act or a tier A option needing no permission — and leaves a park with none to a person
-// (the idle sweep, `backlog-drive-park-sweep.ts`); `any` also takes `default_pick`'s option.
+// (the watch-pass sweep, `backlog-drive-park-sweep.ts`); `any` also takes `default_pick`'s option.
 type DecideScope = 'any' | 'recommended'
 
 function unrecommended(issue: string, park: string, scope: DecideScope): Decision | undefined {
@@ -189,7 +189,7 @@ async function finish(issue: string, result: MergeResult, owner: string): Promis
 	if (result.outcome === 'merged') await backlog_drive_retry.after_merge(Number(issue))
 }
 
-async function is_latest_parked(issue: string, ports: ParkPorts): Promise<boolean> {
+async function is_latest_parked(issue: string, ports: ParkPorts = PORTS): Promise<boolean> {
 	const park = undecided_park(await ports.bodies(issue))
 
 	return park !== undefined && backlog_drive_parent_act.pick(park)?.kind === 'latest'
@@ -197,7 +197,7 @@ async function is_latest_parked(issue: string, ports: ParkPorts): Promise<boolea
 
 // `josh latest` takes minutes (joshuafolkken/kit#9447): the update, its decision comment and the park's
 // clear run beside the driver, which keeps collecting and launching; the waiting lane resumes at the clear.
-// Keyed by issue, so the idle sweep (`backlog-drive-park-sweep.ts`) leaves an update in flight alone.
+// Keyed by issue, so the watch-pass sweep (`backlog-drive-park-sweep.ts`) leaves an update in flight alone.
 const background = new Map<string, Promise<void>>()
 
 function is_busy(issue: string): boolean {
@@ -262,7 +262,14 @@ async function after_merge(
 	await finish(issue, result, owner)
 }
 
-const backlog_drive_after_merge = { DECISION_HEADING, after_merge, is_busy, resolve, settled }
+const backlog_drive_after_merge = {
+	DECISION_HEADING,
+	after_merge,
+	is_busy,
+	is_latest_parked,
+	resolve,
+	settled,
+}
 
 export type { DecideScope, ParkPorts }
 export { backlog_drive_after_merge }
