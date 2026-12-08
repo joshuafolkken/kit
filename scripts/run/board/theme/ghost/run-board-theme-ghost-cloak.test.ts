@@ -1,12 +1,11 @@
-import { issue_cite } from '#scripts/issue/issue-cite'
-import { run_board_theme_host_fixture } from '#scripts/run/board/theme/host/run-board-theme-host-fixture'
-import type {
-	Cell,
-	Grid,
-	ThemeState,
-} from '#scripts/run/board/theme/host/run-board-theme-host-types'
-import { run_board_theme_magi_fixture } from '#scripts/run/board/theme/magi/run-board-theme-magi-fixture'
-import type { ThemeDraw } from '#scripts/run/board/theme/run-board-theme-draw'
+import {
+	run_board_theme_addon_api,
+	type Cell,
+	type Grid,
+	type ThemeDraw,
+	type ThemeState,
+} from '#scripts/run/board/theme/addon/run-board-theme-addon-api'
+import { run_board_theme_addon_testing } from '#scripts/run/board/theme/addon/run-board-theme-addon-testing'
 import { describe, expect, it } from 'vitest'
 import { run_board_theme_ghost_cloak } from './run-board-theme-ghost-cloak'
 import { run_board_theme_ghost_data } from './run-board-theme-ghost-data'
@@ -14,8 +13,8 @@ import { run_board_theme_ghost_data } from './run-board-theme-ghost-data'
 // joshuafolkken/kit#9096: the ghost theme's ROW, the decloaking lane and the net graph.
 
 const { decloak, is_linking, linking } = run_board_theme_ghost_cloak
-const { HOST } = run_board_theme_host_fixture
-const { fresh_grid, state_at } = run_board_theme_magi_fixture
+const { HOST, fresh_grid, state_at } = run_board_theme_addon_testing
+const { plain_for } = run_board_theme_addon_api
 const { CLOAK, INKS } = run_board_theme_ghost_data
 const ROW_START = 10
 const TYPING = 20
@@ -115,6 +114,6 @@ describe('run_board_theme_ghost_cloak.linking', () => {
 
 		expect(text).toContain('NODE LINKED')
 		expect(text).toContain('◉')
-		expect(text).toContain(issue_cite.plain_for('terminal', LANE_NUMBER))
+		expect(text).toContain(plain_for('terminal', LANE_NUMBER))
 	})
 })
