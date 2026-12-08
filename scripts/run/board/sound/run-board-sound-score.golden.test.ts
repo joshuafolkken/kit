@@ -11,7 +11,7 @@ import { run_board_sound_wav, type SampledSound } from './run-board-sound-wav'
 // swapped for ones that render and hash — so nothing is written or played.
 
 type Golden = Record<string, Record<string, string>>
-type Row = (typeof run_board_theme_defs.THEME_DEFS)[Theme]
+type Row = ReturnType<typeof run_board_theme_defs.row_of>
 
 const GOLDEN = JSON.parse(
 	readFileSync(new URL('run-board-sound-score.golden.json', import.meta.url), 'utf8'),
@@ -59,7 +59,7 @@ function heard(row: Row): Record<string, string> {
 	return Object.fromEntries(Object.entries(sounds).map(([name, run]) => [name, run() ?? SILENT]))
 }
 
-async function themes(): Promise<typeof run_board_theme_defs.THEME_DEFS> {
+async function themes(): Promise<typeof run_board_theme_defs.row_of> {
 	vi.resetModules()
 	const wav = await import('./run-board-sound-wav')
 
@@ -68,7 +68,7 @@ async function themes(): Promise<typeof run_board_theme_defs.THEME_DEFS> {
 
 	const { run_board_theme_defs: defs } = await import('../theme/run-board-theme-defs')
 
-	return defs.THEME_DEFS
+	return defs.row_of
 }
 
 afterEach(() => {
@@ -77,19 +77,19 @@ afterEach(() => {
 
 describe('every theme’s sounds byte for byte', () => {
 	it('renders each as the recorded golden', async () => {
-		const defs = await themes()
+		const row_of = await themes()
 
 		for (const theme of Object.keys(GOLDEN) as Array<Theme>) {
-			expect([theme, heard(defs[theme])]).toStrictEqual([theme, GOLDEN[theme]])
+			expect([theme, heard(row_of(theme))]).toStrictEqual([theme, GOLDEN[theme]])
 		}
 	})
 
 	it('renders each alike after the theme’s materials pass', async () => {
-		const defs = await themes()
+		const row_of = await themes()
 
 		for (const theme of Object.keys(GOLDEN) as Array<Theme>) {
-			defs[theme].score.prime()
-			expect([theme, heard(defs[theme])]).toStrictEqual([theme, GOLDEN[theme]])
+			row_of(theme).score.prime()
+			expect([theme, heard(row_of(theme))]).toStrictEqual([theme, GOLDEN[theme]])
 		}
 	})
 })

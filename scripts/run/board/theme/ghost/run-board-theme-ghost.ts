@@ -1,11 +1,10 @@
-import { run_board_theme_host_flash } from '#scripts/run/board/theme/host/run-board-theme-host-flash'
-import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
-import type {
-	ThemeApi,
-	ThemeModule,
-	ThemeState,
-} from '#scripts/run/board/theme/host/run-board-theme-host-types'
-import { run_board_theme_draw, type ThemeDraw } from '#scripts/run/board/theme/run-board-theme-draw'
+import {
+	run_board_theme_addon_api,
+	type ThemeApi,
+	type ThemeDraw,
+	type ThemeModule,
+	type ThemeState,
+} from '#scripts/run/board/theme/addon/run-board-theme-addon-api'
 import { run_board_theme_ghost_cloak } from './run-board-theme-ghost-cloak'
 import { run_board_theme_ghost_data } from './run-board-theme-ghost-data'
 import { run_board_theme_ghost_intrusion } from './run-board-theme-ghost-intrusion'
@@ -20,9 +19,7 @@ import { run_board_theme_ghost_parts } from './run-board-theme-ghost-parts'
 // NOTICE: the ring grows to take the area, blocks scramble, a bar sweeps the header; the barrier
 // restores them block by block.
 
-const { notice_trace, peak_flash } = run_board_theme_host_flash
-const { put_level } = run_board_theme_host_grid
-const { glint_next, rule_glint } = run_board_theme_draw
+const { glint_next, notice_trace, peak_flash, put_level, rule_glint } = run_board_theme_addon_api
 const { decloak, is_linking, linking } = run_board_theme_ghost_cloak
 const { INKS, RGB, theme_colors, theme_notes } = run_board_theme_ghost_data
 const { intrusion, is_intruded, scrambled_share } = run_board_theme_ghost_intrusion

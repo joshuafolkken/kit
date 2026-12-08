@@ -1,5 +1,5 @@
 import { run_board_header_trace } from '#scripts/run/board/run-board-header-trace'
-import { run_board_sound_click } from '#scripts/run/board/sound/run-board-sound-click'
+import { run_board_sound_click_wav } from '#scripts/run/board/sound/run-board-sound-click-wav'
 import { run_board_sound_codec } from '#scripts/run/board/sound/run-board-sound-codec'
 import { run_board_sound_keypad } from '#scripts/run/board/sound/run-board-sound-keypad'
 import { run_board_sound_nixie } from '#scripts/run/board/sound/run-board-sound-nixie'
@@ -18,7 +18,7 @@ import { run_board_theme_names } from './run-board-theme-names'
 // accept are its keys. joshuafolkken/kit#8917: the values are the boards' names after `josh-`, the works'
 // titles their aliases, and the base every theme draws over is one palette.
 
-const { BASE_LOOK, THEMES, THEME_ALIASES, THEME_DEFS } = run_board_theme_defs
+const { BASE_LOOK, THEMES, THEME_ALIASES, THEME_DEFS, row_of } = run_board_theme_defs
 // joshuafolkken/kit#8917: the four works the demo added each type and end in their own voice.
 const OWN_VOICES = [
 	['codec', run_board_sound_codec],
@@ -71,7 +71,7 @@ describe('run_board_theme_defs.THEMES', () => {
 	})
 
 	it.each(THEMES)('names the %s board josh-%s', (theme) => {
-		expect(THEME_DEFS[theme].name).toBe(`josh-${theme}`)
+		expect(row_of(theme).name).toBe(`josh-${theme}`)
 	})
 
 	it('holds rk800 as a value, its board josh-rk800', () => {
@@ -96,11 +96,11 @@ describe('run_board_theme_defs.THEME_ALIASES', () => {
 	})
 })
 
-// joshuafolkken/kit#9522: the values and aliases are the names table's, passed through unchanged.
+// joshuafolkken/kit#9522: with no add-on installed, the values and aliases are the names table's.
 describe('run_board_theme_defs names', () => {
-	it('passes the names table through as the values and aliases', () => {
-		expect(THEMES).toBe(run_board_theme_names.THEMES)
-		expect(THEME_ALIASES).toBe(run_board_theme_names.THEME_ALIASES)
+	it('holds the names table’s values and aliases where no add-on is installed', () => {
+		expect(THEMES).toStrictEqual(run_board_theme_names.THEMES)
+		expect(THEME_ALIASES).toStrictEqual(run_board_theme_names.THEME_ALIASES)
 	})
 
 	it('gives a list the worker check accepts a theme from', () => {
@@ -113,7 +113,7 @@ describe('run_board_theme_defs names', () => {
 describe('run_board_theme_defs.THEME_DEFS voice', () => {
 	it('types wopr to the teletype trill and trace to the key click', () => {
 		expect(THEME_DEFS.wopr.typing).toBe(run_board_sound_typing.teletype_wav)
-		expect(THEME_DEFS.trace.typing).toBe(run_board_sound_click.typing_wav)
+		expect(THEME_DEFS.trace.typing).toBe(run_board_sound_click_wav.typing_wav)
 	})
 
 	// joshuafolkken/kit#8731: flux types to the keypad; once typed through it sounds nothing more.
@@ -154,6 +154,30 @@ describe('run_board_theme_defs.THEME_DEFS magi voice', () => {
 		expect(THEME_DEFS.wopr.intro).toStrictEqual({ line: 'SHALL WE PLAY A GAME?', letter_ms: 50 })
 		expect(THEME_DEFS.trace.intro.leads?.lines).toHaveLength(3)
 		expect(THEME_DEFS.flux.intro.line).toBe(run_board_sound_keypad.LINE)
+	})
+})
+
+// The one lookup of a theme's row: a value the board holds has one; one it does not is a defect.
+describe('run_board_theme_defs.row_of', () => {
+	it.each(THEMES)('reads %s’s row from the table', (theme) => {
+		expect(row_of(theme)).toBe(new Map(Object.entries(THEME_DEFS)).get(theme))
+	})
+
+	it('fails naming a value with no row', () => {
+		expect(() => row_of('unheard')).toThrow('no theme definition for "unheard"')
+	})
+})
+
+// Demo mode's key order: none first, then every theme value.
+describe('run_board_theme_defs.THEME_VALUES', () => {
+	it('lists none, then the themes in order', () => {
+		expect(run_board_theme_defs.THEME_VALUES).toStrictEqual(['', ...THEMES])
+	})
+
+	it('knows a theme value and none, not an alias', () => {
+		expect(run_board_theme_defs.is_value('magi')).toBe(true)
+		expect(run_board_theme_defs.is_value('')).toBe(true)
+		expect(run_board_theme_defs.is_value('wargames')).toBe(false)
 	})
 })
 

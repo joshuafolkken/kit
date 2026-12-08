@@ -1,6 +1,7 @@
 import { performance } from 'node:perf_hooks'
 import { run_board_motion_fixture, type Scene } from '#scripts/run/board/run-board-motion-fixture'
 import type { DrawKind, DrawTimer } from '#scripts/run/board/run-board-state'
+import { run_board_theme_registry } from '#scripts/run/board/theme/run-board-theme-registry'
 import type { ThemeValue } from '#scripts/run/board/theme/run-board-theme-run'
 import type { StressBoard } from '#scripts/run/board/theme/run-board-theme-stress-fixture'
 import { board_bench_stats } from './board-bench-stats'
@@ -61,7 +62,12 @@ function timer_into(frames: Array<Frame>): (now: () => number) => DrawTimer {
 async function measured(pair: SmoothPair): Promise<Measured> {
 	const frames: Array<Frame> = []
 	const cpu_start = cpu_ms()
-	const spun = await spun_writes({ ...pair, write_ms: 0, timer: timer_into(frames) })
+	const spun = await spun_writes({
+		...pair,
+		write_ms: 0,
+		timer: timer_into(frames),
+		registry: run_board_theme_registry.factory_of,
+	})
 	const loop_cpu_ms = cpu_ms() - cpu_start
 	const bytes = spun.writes.reduce((sum, { raw }) => sum + ENCODER.encode(raw).length, 0)
 

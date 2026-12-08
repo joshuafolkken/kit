@@ -20,7 +20,7 @@ import { run_board_theme_run, type ThemeRun } from './run-board-theme-run'
 const book = run_board_sound_prepare_book
 const { IDLE, enter_demo, run_of, tick_at } = run_board_theme_run
 const THEME: Theme = 'wopr'
-const { score } = run_board_theme_defs.THEME_DEFS[THEME]
+const { score } = run_board_theme_defs.row_of(THEME)
 const TICK_MS = 50
 const ORIGIN_MS = 1000
 const ROW_TEXT = 'demo row text'

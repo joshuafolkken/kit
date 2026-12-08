@@ -413,5 +413,5 @@ const lane_ledger_tail = {
 	window_store,
 }
 
-export type { RecentWindow, TailStore, WindowStore }
+export type { RecentWindow, TailStore, WindowOptions, WindowStore }
 export { lane_ledger_tail }

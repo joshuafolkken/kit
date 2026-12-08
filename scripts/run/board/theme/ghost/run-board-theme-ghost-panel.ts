@@ -1,16 +1,11 @@
-import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
-import { run_board_theme_host_hash } from '#scripts/run/board/theme/host/run-board-theme-host-hash'
-import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
-import type {
-	Point,
-	ThemeLayout,
-	ThemeState,
-} from '#scripts/run/board/theme/host/run-board-theme-host-types'
 import {
-	run_board_theme_draw,
+	run_board_theme_addon_api,
 	type Pane,
+	type Point,
 	type ThemeDraw,
-} from '#scripts/run/board/theme/run-board-theme-draw'
+	type ThemeLayout,
+	type ThemeState,
+} from '#scripts/run/board/theme/addon/run-board-theme-addon-api'
 import { run_board_theme_ghost_data } from './run-board-theme-ghost-data'
 import { run_board_theme_ghost_ring } from './run-board-theme-ghost-ring'
 
@@ -19,10 +14,21 @@ import { run_board_theme_ghost_ring } from './run-board-theme-ghost-ring'
 // then a camouflage ripple. PROGRESS: a dive — rectangles zoom to the ring's centre, hex pairs stream
 // sideways under the status, the ring spins faster.
 
-const { cell_at, cells_bar, code_points, pick, set_cell } = run_board_theme_host_grid
-const { hash } = run_board_theme_host_hash
-const { active, ticks_of } = run_board_theme_host_state
-const { PAIR, panel_box, panel_pane, put_in, ring_point } = run_board_theme_draw
+const {
+	PAIR,
+	active,
+	cell_at,
+	cells_bar,
+	code_points,
+	hash,
+	panel_box,
+	panel_pane,
+	pick,
+	put_in,
+	ring_point,
+	set_cell,
+	ticks_of,
+} = run_board_theme_addon_api
 const { DIVE, GRAPH, HEX_DIGITS, INKS, RING, RIPPLE, STATUS } = run_board_theme_ghost_data
 const { letter_count, turns_to_move } = run_board_theme_ghost_ring
 
