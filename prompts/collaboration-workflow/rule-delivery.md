@@ -8,13 +8,12 @@
 
 ## 配送されている規則
 
-一覧は `pnpm josh rule:list`（`scripts/rules/delivered-rules.ts`）。フックが走らないエージェントはその出力を自己適用のチェックリストにする。
+一覧の単一ソースは `pnpm josh rule:list`（`scripts/rules/delivered-rules.ts`）。各規則の本文はその拒否文と参照先が持ち、`CLAUDE.md` は参照だけを持つ。フックが走らないエージェントはその出力を自己適用のチェックリストにする。下の項目は一覧に載らない配送だけを書く。
 
 **引き金はシェルのコマンド文字列しか見えない**ので、node 内の REST のように引き金が掛からない経路を持つ規則は、常駐側にトリガ 1 行を残す。各項目の発火しない状態は「規則が守られている状態」と一致させ、一致が取れない規則は常駐に残す。
 
 - 相談スコープのシェルが拒否される → `scripts/hooks/implementation-shell.ts`（拒否リストは `implementation-shell-deny.ts`）。それ以外の runtime 書き込みは、コマンドが名指すものを `scripts/hooks/bash-revert.ts` が戻す。
 - 起票せずにの宣言中 → 締めの表示は毎ターンの `session:lang` 行が配り、`producer` の編集の許可は `scripts/hooks/implementation-authority.ts` が読む（`scripts/hooks/no-filing-declaration.ts`）。依存の追加は `.claude/agents/producer.md`。
-- 相談の主セッションが走っている作業を止める（`TaskStop`）→ 利用者の最後のプロンプトが命じていなければ拒否（`scripts/rules/unordered-stop.ts`）。
 - `curl` / `wget` は localhost 宛ても `.claude/settings.json` の deny list が理由を示さずに拒否する → この端末の HTTP の確認は egress 行の配送文（`scripts/rules/egress-guard.ts` の `EGRESS_REASON`）が名指す `pnpm josh http:local <url>`（ループバック宛ての GET のみ）を取る。served board の WebSocket の受信内容は、同じ配送文が名指す `pnpm josh ws:local <url>`（ループバック宛てのみ、送るのは `draw` だけ）で読む。
 
 ## stop-notify — 途中停止の通知（`confirmation`）
