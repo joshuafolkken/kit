@@ -42,6 +42,14 @@ sync deleted one without saying so.
   (`scripts/sync/claude-settings-merge.ts`) holds them: withdrawing an entry means removing it from
   `.claude/settings.json` and adding it there. An entry inside an object (`env`, `enabledPlugins`)
   has no such list and stays; `docs/sync.md` says so.
+- **A project's choice wins for `statusLine`, `model` and `modelSettings`.** They are preferences,
+  not guardrails: a status line is a display choice, and the model default and auto-compact window
+  (joshuafolkken/kit#9531, a weekly-limit measure) are a cost choice. Project settings outrank the
+  `model` that `/model` writes back to user settings, so shipping `opus` there makes that write-back
+  harmless. The keys sit in one list, `CONSUMER_OWNED_MERGES`; `modelSettings` is create-only per
+  model id and per setting through init's `missing_entries` / `merge_owned_entries`. No record of
+  the previous distributed value is kept, so a distributed value cannot be told from the project's
+  own and a later kit default does not replace it — accepted for preferences.
 - **The older `echo` reminder hooks are not matched.** Nothing in an `echo` distinguishes kit's from
   a project's, and deleting a project's hook is the worse error, so a leftover one stays and
   `docs/sync.md` says so.
