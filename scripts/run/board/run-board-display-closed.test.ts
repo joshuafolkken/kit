@@ -19,7 +19,7 @@ function labels_of(closed: ReadonlyMap<number, ClosedIssue>, issue = ISSUE): Rea
 }
 
 describe('run_board_display.closed_under stop labels', () => {
-	it.each([DECISION, 'needs-human-review'])(
+	it.each([DECISION, 'needs-human-review', 'Needs-Human-Review'])(
 		'drops %s from a closed child so it is not drawn waiting on a person',
 		(stop) => {
 			expect(labels_of(closed_with([stop, NOTED]))).toEqual([NOTED])

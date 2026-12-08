@@ -1,6 +1,6 @@
 {
 	"growth": {
-		"scripts.code_lines": 9
+		"scripts.code_lines": 10
 	},
 	"reason": "without_stops drops stop labels from a closed child in closed_under, with its tests",
 	"date": "2026-12-08"

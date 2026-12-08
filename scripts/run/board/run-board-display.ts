@@ -1,4 +1,4 @@
-import { NEEDS_HUMAN_REVIEW_LABEL } from '#scripts/issue/issue-labels'
+import { has_label_name, NEEDS_HUMAN_REVIEW_LABEL } from '#scripts/issue/issue-labels'
 import { lane_investigation_switch } from '#scripts/lane/lane-investigation-switch'
 import { run_progress_config } from '#scripts/run/progress/run-progress-config'
 import { run_board_activity, type RunActivity } from './run-board-activity'
@@ -58,7 +58,8 @@ interface BoardDisplay
 // label still on it, or removed since, must not draw it in 🙋 decision (joshuafolkken/kit#9599).
 function without_stops(labels: ReadonlyArray<string>): ReadonlyArray<string> {
 	return labels.filter(
-		(label) => !run_board_human.is_human([label]) && label !== NEEDS_HUMAN_REVIEW_LABEL,
+		(label) =>
+			!run_board_human.is_human([label]) && !has_label_name([label], NEEDS_HUMAN_REVIEW_LABEL),
 	)
 }
 
