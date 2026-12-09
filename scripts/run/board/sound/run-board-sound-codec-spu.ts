@@ -54,14 +54,15 @@ interface Voice {
 // coded from the history the first leaves, the history the jump back carries, so the join adds no
 // error (coded from silence, the join's error repeats with the loop as a buzz under 500 Hz). `top`, where
 // given, low-passes the voice's output there (Hz), as the capture the cue is fitted on cuts it.
-// `feedback`, where given, is the encoder's error feedback for the sample (`ERROR_FEEDBACK` otherwise): a
-// sample tool's setting, negative to shape the coding noise into the low band rather than the high.
+// `feedback`, where given, is the encoder's error feedback for the sample (`ERROR_FEEDBACK` otherwise),
+// one share per earlier rounding error, the newest first: a sample tool's noise-shaping setting, a
+// negative first share to shape the coding noise into the low band rather than the high.
 interface ChipNote {
 	note: Note
 	blocks: number
 	noise?: NoiseClock
 	top?: number
-	feedback?: number
+	feedback?: ReadonlyArray<number>
 }
 
 // The noise generator's clock, shared by every voice playing noise (ATTR bits 13-10 and 9-8): its shift
@@ -92,11 +93,11 @@ interface History {
 	older: number
 }
 
-// The encoder's state: the decoder's history, the last value's rounding error and the share of it fed
-// back.
+// The encoder's state: the decoder's history, the last values' rounding errors (the newest first) and
+// the share of each fed back.
 interface Coder extends History {
-	fed: number
-	feedback: number
+	fed: Array<number>
+	feedback: ReadonlyArray<number>
 }
 
 // A filter × shift tried on a block: the block, its squared error and the state it leaves.
@@ -136,7 +137,8 @@ const FILTER_SCALE = 64
 const FILTER_ROUND = 32
 const SHIFT_TOP = 12
 // The share of a value's rounding error the encoder takes off the next value's aim.
-const ERROR_FEEDBACK = 0.75
+const FEEDBACK_SHARE = 0.75
+const ERROR_FEEDBACK: ReadonlyArray<number> = [FEEDBACK_SHARE]
 const NIBBLE_LOW = -8
 const NIBBLE_HIGH = 7
 const WORD_LOW = -0x80_00
@@ -221,23 +223,29 @@ function decode(sample: ReadonlyArray<Block>): Samples {
 	)
 }
 
+// What the encoder's state feeds back: each rounding error kept at its share.
+function fed_back(coder: Coder): number {
+	return coder.feedback.reduce((sum, share, index) => sum + share * (coder.fed[index] ?? 0), 0)
+}
+
 // `pcm` (the chip's integers) as a block of `choice` encoded on from the state: each value the nearest
 // nibble to what the prediction leaves of its aim, the prediction run on the decoded values. The aim is
-// the target less the state's feedback share of the last value's rounding error, so the error the
-// sample carries is shaped by 1 - feedback·z⁻¹: at ERROR_FEEDBACK out of the low band, into the high
-// band; at a negative share the other way.
+// the target less the state's feedback shares of the last values' rounding errors, so the error the
+// sample carries is shaped by 1 - feedback₁·z⁻¹ - feedback₂·z⁻² …: at ERROR_FEEDBACK out of the low
+// band, into the high band; at a negative share the other way.
 function tried(pcm: ReadonlyArray<number>, choice: Omit<Block, 'nibbles'>, from: Coder): Try {
-	const history = { ...from }
+	const history = { ...from, fed: [...from.fed] }
 	let error = 0
 	const nibbles = pcm.map((target) => {
-		const aim = target - history.feedback * history.fed
+		const aim = target - fed_back(history)
 		const prediction = predicted(history, choice.filter)
 		const scaled = ((aim - prediction) * TWICE ** choice.shift) / PITCH_UNIT
 		const nibble = Math.max(NIBBLE_LOW, Math.min(NIBBLE_HIGH, Math.round(scaled)))
 		const value = value_of(nibble, choice.shift, prediction)
 
-		history.fed = value - aim
-		error += history.fed ** TWICE
+		history.fed.unshift(value - aim)
+		history.fed.length = history.feedback.length
+		error += (value - aim) ** TWICE
 		pushed(history, value)
 
 		return nibble
@@ -278,13 +286,17 @@ function pcm_blocks(samples: Samples): Array<Array<number>> {
 // `samples` (full scale 1, at the chip's rate) as ADPCM blocks, the last padded with silence, the
 // encoder feeding back `feedback` of each rounding error.
 function encode(samples: Samples, feedback = ERROR_FEEDBACK): Array<Block> {
-	const history = { old: 0, older: 0, fed: 0, feedback }
+	const history = { old: 0, older: 0, fed: [], feedback }
 
 	return pcm_blocks(samples).map((block) => encode_block(block, history))
 }
 
 // `samples` as a sample's blocks under `coding`, ADPCM fed back at `feedback` where given.
-function coded(samples: Samples, coding: Coding, feedback?: number): Array<SampleBlock> {
+function coded(
+	samples: Samples,
+	coding: Coding,
+	feedback?: ReadonlyArray<number>,
+): Array<SampleBlock> {
 	return coding === 'adpcm' ? encode(samples, feedback) : pcm_blocks(samples)
 }
 

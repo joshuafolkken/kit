@@ -468,10 +468,10 @@ const WHINE_GLIDE_NOTE = whine_note(
 	1,
 	[
 		[0, 0],
-		[10, 0],
-		[15, 0.02],
-		[20, 0.085],
-		[30, 0.41],
+		[15, 0],
+		[20, 0.02],
+		[25, 0.085],
+		[32, 0.41],
 		[35, 0.7],
 		[40, 0.25],
 		[45, 1],
@@ -541,9 +541,9 @@ const WHINE_UPPER_NOTE = whine_note(
 		[140, 0],
 	],
 )
-// The clip's band top: its capture cuts the whine there, nothing left from 12 kHz up (scratch xup
-// `floor.ts`, 2026-12-09).
-const WHINE_TOP = 11_500
+// The clip's band top: its capture cuts the whine there, its 11-12 kHz band already near empty
+// (scratch xup `floor.ts`, 2026-12-09).
+const WHINE_TOP = 11_000
 const OPENING_WHINE_CHIP: ReadonlyArray<ChipNote> = [
 	WHINE_GLIDE_NOTE,
 	WHINE_BRIGHT_NOTE,
@@ -1028,12 +1028,13 @@ function sharpened(envelope: ReadonlyArray<Knot>, edge: number): Array<Knot> {
 }
 
 // The ring as pEarkcns2rk (0.32 s) has it, refitted on the SPU (2026-12-09): its noise the samples' own
-// ADPCM coding error, the encoder feeding back RING_FEEDBACK so the error falls into the band under 4
-// kHz, as the clip's floor does; its lines smeared as the clip's are, the game writing each note's pitch
-// register a random RING_DRIFT about its speed every RING_DRIFT_MS; each note keyed on at its
-// RING_ONSETS without a lead-in; the clip's short drop-outs (`RING_GAPS`) carved into both notes; the
-// release lifted (RING_TAIL_LIFT), held and cut at the clip's end (`RING_TAIL`).
-const RING_FEEDBACK = -0.75
+// ADPCM coding error, the encoder feeding back its last three rounding errors by RING_FEEDBACK so the
+// error is lifted under 3 kHz and lowered over 4-10 kHz, as the clip's floor is; its lines smeared as the
+// clip's are, the game writing each note's pitch register a random RING_DRIFT about its speed every
+// RING_DRIFT_MS; each note keyed on at its RING_ONSETS without a lead-in; the clip's short drop-outs and
+// swells (`RING_GAPS`) carved into both notes; the release lifted (RING_TAIL_LIFT), held and cut at the
+// clip's end (`RING_TAIL`).
+const RING_FEEDBACK: ReadonlyArray<number> = [-1, -0.2, 0.2]
 const RING_DRIFT = 0.006
 const RING_DRIFT_MS = 80
 const RING_DRIFT_SEED = 11
@@ -1041,8 +1042,11 @@ const RING_DRIFT_SEED = 11
 const RING_ONSETS: ReadonlyArray<ReadonlyArray<Knot>> = [
 	[
 		[20, 0],
-		[27.5, 0.035],
-		[29.5, 1],
+		[22, 0.009],
+		[23.5, 0.012],
+		[24.2, 0.04],
+		[27.8, 0.04],
+		[29.8, 1],
 	],
 	[
 		[70, 0],
@@ -1051,7 +1055,8 @@ const RING_ONSETS: ReadonlyArray<ReadonlyArray<Knot>> = [
 ]
 // The clip's band top: the capture cuts the ring there.
 const RING_TOP = 16_000
-// A drop-out: from and to ms, the dB the notes drop by between, reached and left over GAP_SLOPE ms.
+// A drop-out or swell: from and to ms, the dB the notes move by between (below zero a drop), reached and
+// left over GAP_SLOPE ms.
 type Gap = readonly [from: number, to: number, database: number]
 const RING_GAPS: ReadonlyArray<Gap> = [
 	[164, 173, -8],
@@ -1059,12 +1064,23 @@ const RING_GAPS: ReadonlyArray<Gap> = [
 	[303, 314, -6],
 	[375, 383, -7],
 	[797, 808, -8],
+	[840, 880, -3.5],
 	[1165, 1175, -14],
-	[1477, 1485, -4],
+	[1445, 1480, 4],
 	[1800, 1810, -10],
+	[1830, 1870, 4],
 	[1904, 1910, -9],
-	[1940, 1948, -9],
+	[1940, 1952, -9],
+	[1962, 1975, -3],
+	[2010, 2030, -4],
+	[2100, 2125, 2.5],
+	[2125, 2163, 3.5],
+	[2200, 2240, 2.5],
+	[2410, 2430, -4],
+	[2485, 2500, -2.5],
+	[2515, 2539, -5],
 	[2539, 2546, -10],
+	[2660, 2690, -4],
 ]
 const GAP_SLOPE = 2
 // The release's lift, then its knots in ms and their share of the release's level, the last the cut.
