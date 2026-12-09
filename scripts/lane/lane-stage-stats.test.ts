@@ -96,28 +96,15 @@ describe('lane_stage_stats.table — the recorded stages', () => {
 	})
 })
 
-// joshuafolkken/kit#4574: CodeRabbit's part of followup's waits, and its rate-limited part.
-describe('lane_stage_stats.table — the CodeRabbit wait', () => {
-	it('keeps the CodeRabbit wait and its rate-limited part on rows of their own', () => {
-		const wait = 'coderabbit-wait'
-		const rate_limit = 'coderabbit-rate-limit'
-		const entries = [
-			stage(CI_WAIT, 30, 1),
-			stage(wait, 2, 3),
-			stage(wait, 25, 1),
-			stage(rate_limit, 20, 1),
-		]
+// A stage a ledger row names but the table no longer lists is read without error and left out.
+describe('lane_stage_stats.table — a row of a stage the table does not list', () => {
+	it('leaves out a legacy wait stage and keeps the stages it lists', () => {
+		const legacy = ['coderabbit-wait', 'coderabbit-rate-limit', 'coderabbit-retriggered']
+		const entries = [stage(CI_WAIT, 30, 1), ...legacy.map((name) => stage(name, 5, 1))]
+		const table = lane_stage_stats.table(entries, WINDOW)
 
-		expect(row_of(entries, wait)).toStrictEqual(['13.5', '25.0', '2'])
-		expect(row_of(entries, rate_limit)).toStrictEqual(['20.0', '20.0', '1'])
-	})
-
-	// joshuafolkken/kit#5289: followup's one retrigger of a rate-limited CodeRabbit.
-	it('keeps the CodeRabbit retrigger on a row of its own', () => {
-		const retriggered = 'coderabbit-retriggered'
-		const entries = [stage(CI_WAIT, 3, 2), stage(retriggered, 8, 1)]
-
-		expect(row_of(entries, retriggered)).toStrictEqual(['8.0', '8.0', '1'])
+		expect(row_of(entries, CI_WAIT)).toStrictEqual(['30.0', '30.0', '1'])
+		expect(table).not.toContain('coderabbit')
 	})
 })
 

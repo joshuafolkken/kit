@@ -8,7 +8,7 @@ pnpm josh sync
 
 Unlike `josh init` (which skips existing files), `josh sync` is designed for keeping managed files up to date. Most managed files are overwritten; `pnpm-workspace.yaml` and `.claude/settings.json` are merged (see below).
 
-> **`josh sync` follows the recorded profile.** A project recording `josh.profile: basic` (or the pre-rename `static`) gets only the files `josh init` gives a `basic` project ([init.md → Project profiles](./init.md#project-profiles)): no workflows, `.codex/*`, `.coderabbit.yaml`, Sonar or config files, and `.claude/settings.json` only when `package.json` also records `josh.workflow: "github"`. Every other project gets the `full` set this page lists.
+> **`josh sync` follows the recorded profile.** A project recording `josh.profile: basic` (or the pre-rename `static`) gets only the files `josh init` gives a `basic` project ([init.md → Project profiles](./init.md#project-profiles)): no workflows, `.codex/*`, Sonar or config files, and `.claude/settings.json` only when `package.json` also records `josh.workflow: "github"`. Every other project gets the `full` set this page lists.
 
 ## What gets synced
 
@@ -23,8 +23,8 @@ These files are copied verbatim from the package, with one path transformation a
 ```text
 AGENTS.md           GEMINI.md
 CODE_OF_CONDUCT.md
-.cursorrules        .coderabbit.yaml    .gitattributes
-.mcp.json           .prettierignore     SECURITY.md
+.cursorrules        .gitattributes      .mcp.json
+.prettierignore     SECURITY.md
 tsconfig.sonar.json
 .github/workflows/ci.yml
 .github/workflows/auto-tag.yml
@@ -239,6 +239,8 @@ Rationale: `docs/maintainers/sync-rationale.md` → "The self-sync refusal".
   - In a project [moved to npm](./registry-migration.md), the `fix-gh-packages` step kit wrote is removed from `prepare`, and an old kit-managed `postinstall` becomes `prepare`. A custom script is left as it is.
 
   Run `pnpm install` afterwards. Rationale: `docs/maintainers/sync-rationale.md` → "The package.json migrations".
+
+- `.coderabbit.yaml` — kit no longer distributes it, and sync leaves an existing one in place. Delete it and uninstall the CodeRabbit GitHub App: `josh followup` no longer exempts CodeRabbit's check, so a red one stops the merge.
 
 ## When to run
 

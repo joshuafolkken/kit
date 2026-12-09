@@ -25,8 +25,8 @@ pre-commit:
       fail_text: *commit-fail-text
 
     # Scans only staged files, so a secret is caught before it ever enters history —
-    # GitHub push protection and the CodeRabbit gitleaks pass both fire after the fact,
-    # and push protection covers only known provider patterns.
+    # GitHub push protection fires after the fact,
+    # and it covers only known provider patterns.
     # Routed through `josh secretlint-scan` rather than a bare `pnpm exec secretlint`:
     # secretlint resolves from the consumer project, not from kit, so upgrading kit activates
     # this hook one `josh sync` + `pnpm install` ahead of the binary — and the bare form turns

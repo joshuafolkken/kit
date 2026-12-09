@@ -7,7 +7,7 @@ import { run_board_render } from './run-board-render'
 import { run_board_render_fixture } from './run-board-render-fixture'
 
 // joshuafolkken/kit#8990: a lane row never wraps. Its title is cut down to nothing before its tail gives
-// up a cell; past that the tail gives up its drift, its finish, CodeRabbit's mark, then the checks'
+// up a cell; past that the tail gives up its drift, its finish, then the checks'
 // counts, and `PR <n>` stays.
 
 const { EMPTY_LAYOUT, MINUTE, NOW, header } = run_board_render_fixture
@@ -17,12 +17,12 @@ const LANE = 1042
 const TITLE = 'Verify josh start end-to-end on a fresh machine with nothing installed'
 // Median 40′: the 42′ lane runs `+120′` on its finish.
 const TOTALS = [10, 20, 30, 40, 45, 160, 2000].map((minutes) => minutes * MINUTE)
-const CHECKS: PrChecks = { pr: 3765, pass: 6, pending: 2, fail: 1, coderabbit: 'running' }
+const CHECKS: PrChecks = { pr: 3765, pass: 6, pending: 2, fail: 1 }
 const REPORTED = 126
 const NARROWEST = 30
 const WIDEST = 200
-// What the drift, the finish, CodeRabbit's mark and the counts draw, in the order they are given up.
-const SHED_MARKS = ['+120′', '🎯', '🐰', '✓ 6']
+// What the drift, the finish and the counts draw, in the order they are given up.
+const SHED_MARKS = ['+120′', '🎯', '✓ 6']
 
 const ROW: BoardRow = {
 	number: LANE,
@@ -67,12 +67,11 @@ function widest_without(mark: string): number {
 }
 
 describe('run_board_render.render — a lane row in a narrow pane', () => {
-	it('fits the reported 126-column pane with one blank inside CodeRabbit’s mark', () => {
+	it('fits the reported 126-column pane', () => {
 		const line = lane_line(REPORTED)
 
 		expect(width_of(line)).toBeLessThanOrEqual(REPORTED)
 		expect(line).toContain('PR 3765')
-		expect(line).not.toContain('🐰  ⏳')
 	})
 
 	it('never runs a lane row past the pane', () => {
@@ -88,7 +87,7 @@ describe('run_board_render.render — a lane row in a narrow pane', () => {
 		expect(padded).toStrictEqual([])
 	})
 
-	it('gives up the drift first, then the finish, CodeRabbit’s mark and the counts', () => {
+	it('gives up the drift first, then the finish and the counts', () => {
 		const order = SHED_MARKS.map((mark) => widest_without(mark))
 
 		expect(order).toStrictEqual(order.toSorted((left, right) => right - left))

@@ -13,9 +13,9 @@ import {
 } from './git-pr-checks'
 import { PrConflictError } from './git-pr-checks-eval'
 import {
-	CODE_RABBIT,
 	make_pr_snapshot,
 	make_sequence_fetcher,
+	OTHER_CHECK,
 	PASSING_ROLLUP,
 	pending_rollup_snapshot,
 	SONAR_QUBE,
@@ -55,7 +55,7 @@ describe('evaluate_pr_state — failure paths', () => {
 	it('failure when a required check has failed', () => {
 		const snapshot = make_pr_snapshot({
 			rollup: [
-				{ name: CODE_RABBIT, status: 'pass' },
+				{ name: OTHER_CHECK, status: 'pass' },
 				{ name: SONAR_QUBE, status: 'fail' },
 			],
 		})
@@ -74,7 +74,7 @@ describe('evaluate_pr_state — pending: CLEAN merge but rollup incomplete', () 
 	it('pending when a required rollup entry is still pending', () => {
 		const snapshot = make_pr_snapshot({
 			rollup: [
-				{ name: CODE_RABBIT, status: 'pass' },
+				{ name: OTHER_CHECK, status: 'pass' },
 				{ name: SONAR_QUBE, status: 'pending' },
 			],
 		})
@@ -84,7 +84,7 @@ describe('evaluate_pr_state — pending: CLEAN merge but rollup incomplete', () 
 
 	it('pending when a required rollup entry is missing', () => {
 		const snapshot = make_pr_snapshot({
-			rollup: [{ name: CODE_RABBIT, status: 'pass' }],
+			rollup: [{ name: OTHER_CHECK, status: 'pass' }],
 		})
 
 		expect(evaluate_pr_state(snapshot)).toBe('pending')
@@ -94,7 +94,7 @@ describe('evaluate_pr_state — pending: CLEAN merge but rollup incomplete', () 
 		const snapshot = make_pr_snapshot({
 			rollup: [
 				{ name: 'Workers Builds: @joshuafolkken/kit', status: 'missing' },
-				{ name: CODE_RABBIT, status: 'pass' },
+				{ name: OTHER_CHECK, status: 'pass' },
 				{ name: SONAR_QUBE, status: 'pass' },
 			],
 		})
@@ -116,7 +116,7 @@ describe('evaluate_pr_state — pending: merge state not CLEAN', () => {
 		const snapshot = make_pr_snapshot({
 			merge_state_status: 'UNKNOWN',
 			rollup: [
-				{ name: CODE_RABBIT, status: 'pending' },
+				{ name: OTHER_CHECK, status: 'pending' },
 				{ name: SONAR_QUBE, status: 'pass' },
 			],
 		})
@@ -139,12 +139,12 @@ describe('parse_pr_state_snapshot', () => {
 		const raw = JSON.stringify({
 			mergeStateStatus: 'CLEAN',
 			reviewDecision: 'APPROVED',
-			statusCheckRollup: [check_run(CODE_RABBIT), check_run(SONAR_QUBE)],
+			statusCheckRollup: [check_run(OTHER_CHECK), check_run(SONAR_QUBE)],
 		})
 
 		expect(parse_pr_state_snapshot(raw)).toStrictEqual({
 			rollup: [
-				{ name: CODE_RABBIT, status: 'pass' },
+				{ name: OTHER_CHECK, status: 'pass' },
 				{ name: SONAR_QUBE, status: 'pass' },
 			],
 			merge_state_status: 'CLEAN',

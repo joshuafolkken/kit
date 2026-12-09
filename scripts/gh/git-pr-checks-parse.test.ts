@@ -9,7 +9,7 @@ import {
 	read_string,
 } from './git-pr-checks-parse'
 
-const CODE_RABBIT = 'CodeRabbit'
+const OTHER_CHECK = 'Lint'
 const SONAR_QUBE = 'SonarQube'
 const AUTO_MERGE = 'auto-merge'
 const NON_STRING_VALUE = 'not a string'
@@ -57,11 +57,11 @@ function status_context_item(context: string, state: string): Record<string, str
 
 describe('parse_rollup_checks — CheckRun items', () => {
 	it('returns pass for a completed successful CheckRun', () => {
-		const raw = JSON.stringify({ statusCheckRollup: [check_run_item(CODE_RABBIT)] })
+		const raw = JSON.stringify({ statusCheckRollup: [check_run_item(OTHER_CHECK)] })
 		const checks = parse_rollup_checks(raw)
 
 		expect(checks).toHaveLength(1)
-		expect(checks[0]).toStrictEqual({ name: CODE_RABBIT, status: CHECK_STATUS_PASS })
+		expect(checks[0]).toStrictEqual({ name: OTHER_CHECK, status: CHECK_STATUS_PASS })
 	})
 
 	it('returns pending for an in-progress CheckRun', () => {
@@ -75,7 +75,7 @@ describe('parse_rollup_checks — CheckRun items', () => {
 
 	it('returns fail for a completed CheckRun with failure conclusion', () => {
 		const raw = JSON.stringify({
-			statusCheckRollup: [{ name: CODE_RABBIT, status: 'COMPLETED', conclusion: 'FAILURE' }],
+			statusCheckRollup: [{ name: OTHER_CHECK, status: 'COMPLETED', conclusion: 'FAILURE' }],
 		})
 		const checks = parse_rollup_checks(raw)
 
@@ -85,8 +85,8 @@ describe('parse_rollup_checks — CheckRun items', () => {
 
 describe('parse_rollup_checks — CheckRun conclusions', () => {
 	// Regression guard for #793: a job whose `if:` condition was false completes with conclusion
-	// SKIPPED, which GitHub counts as satisfied. Reading it as fail put a non-CodeRabbit entry into
-	// the non-passing set and disabled the kit#753 escape hatch on every PR with a conditional job.
+	// SKIPPED, which GitHub counts as satisfied. Reading it as fail put an optional entry into
+	// the non-passing set and disabled the optional-check exemption on every PR with a conditional job.
 	it('returns pass for a completed CheckRun with skipped conclusion', () => {
 		const raw = JSON.stringify({
 			statusCheckRollup: [{ name: AUTO_MERGE, status: 'COMPLETED', conclusion: 'SKIPPED' }],
@@ -130,7 +130,7 @@ describe('parse_rollup_checks — CheckRun conclusions', () => {
 describe('parse_rollup_checks — StatusContext items', () => {
 	it('returns pass for a SUCCESS StatusContext', () => {
 		const raw = JSON.stringify({
-			statusCheckRollup: [status_context_item(CODE_RABBIT, 'SUCCESS')],
+			statusCheckRollup: [status_context_item(OTHER_CHECK, 'SUCCESS')],
 		})
 		const checks = parse_rollup_checks(raw)
 
@@ -139,7 +139,7 @@ describe('parse_rollup_checks — StatusContext items', () => {
 
 	it('returns pending for a PENDING StatusContext', () => {
 		const raw = JSON.stringify({
-			statusCheckRollup: [status_context_item(CODE_RABBIT, 'PENDING')],
+			statusCheckRollup: [status_context_item(OTHER_CHECK, 'PENDING')],
 		})
 		const checks = parse_rollup_checks(raw)
 
@@ -150,7 +150,7 @@ describe('parse_rollup_checks — StatusContext items', () => {
 	// it would be a premature red exit on a run that is still progressing (joshuafolkken/kit#990).
 	it('returns pending for an EXPECTED StatusContext', () => {
 		const raw = JSON.stringify({
-			statusCheckRollup: [status_context_item(CODE_RABBIT, 'EXPECTED')],
+			statusCheckRollup: [status_context_item(OTHER_CHECK, 'EXPECTED')],
 		})
 		const checks = parse_rollup_checks(raw)
 
@@ -159,7 +159,7 @@ describe('parse_rollup_checks — StatusContext items', () => {
 
 	it('returns fail for an ERROR StatusContext', () => {
 		const raw = JSON.stringify({
-			statusCheckRollup: [status_context_item(CODE_RABBIT, 'ERROR')],
+			statusCheckRollup: [status_context_item(OTHER_CHECK, 'ERROR')],
 		})
 		const checks = parse_rollup_checks(raw)
 
@@ -168,10 +168,10 @@ describe('parse_rollup_checks — StatusContext items', () => {
 })
 
 describe('parse_rollup_checks — StatusContext description', () => {
-	// CodeRabbit says `Review rate limited` under a SUCCESS state, so the words must survive the parse
+	// A provider can word a status under a SUCCESS state, so the words must survive the parse
 	// (joshuafolkken/kit#3770).
 	it('keeps a StatusContext description and omits one the item lacks', () => {
-		const described = { ...status_context_item(CODE_RABBIT, 'SUCCESS'), description: RATE_LIMITED }
+		const described = { ...status_context_item(OTHER_CHECK, 'SUCCESS'), description: RATE_LIMITED }
 		const raw = JSON.stringify({
 			statusCheckRollup: [described, status_context_item(SONAR_QUBE, 'SUCCESS')],
 		})
@@ -199,12 +199,12 @@ describe('parse_rollup_checks — edge cases', () => {
 
 	it('parses multiple checks in one payload', () => {
 		const raw = JSON.stringify({
-			statusCheckRollup: [check_run_item(CODE_RABBIT), check_run_item(SONAR_QUBE)],
+			statusCheckRollup: [check_run_item(OTHER_CHECK), check_run_item(SONAR_QUBE)],
 		})
 		const checks = parse_rollup_checks(raw)
 
 		expect(checks).toHaveLength(2)
-		expect(checks[0]?.name).toBe(CODE_RABBIT)
+		expect(checks[0]?.name).toBe(OTHER_CHECK)
 		expect(checks[1]?.name).toBe(SONAR_QUBE)
 	})
 })

@@ -13,14 +13,14 @@ import { parse_rollup_checks } from './git-pr-checks-parse'
 // about the marker the parser tells the two apart by (joshuafolkken/kit#1028).
 
 const SONAR_QUBE = 'SonarQube'
-const CODE_RABBIT = 'CodeRabbit'
+const OTHER_CHECK = 'Lint'
 const E2E = 'E2E'
 
 const PASSING_RUN = { name: SONAR_QUBE, status: 'completed', conclusion: 'success' }
 const FAILED_RUN = { id: 1, name: SONAR_QUBE, status: 'completed', conclusion: 'failure' }
 const RETRIED_RUN = { id: 2, name: SONAR_QUBE, status: 'completed', conclusion: 'success' }
 const PENDING_RUN = { id: 3, name: SONAR_QUBE, status: 'in_progress' }
-const PASSING_CONTEXT = { context: CODE_RABBIT, state: 'success' }
+const PASSING_CONTEXT = { context: OTHER_CHECK, state: 'success' }
 
 function merge(check_runs_json: string, status_json: string): Array<Record<string, unknown>> {
 	return git_gh_pr_rollup.to_status_check_rollup({ check_runs_json, status_json })
@@ -159,7 +159,7 @@ describe('to_status_check_rollup — order', () => {
 		const merged = merge(check_runs_pages([PASSING_RUN]), status_pages([PASSING_CONTEXT]))
 
 		expect(field(merged[0], 'name')).toBe(SONAR_QUBE)
-		expect(field(merged[1], 'context')).toBe(CODE_RABBIT)
+		expect(field(merged[1], 'context')).toBe(OTHER_CHECK)
 	})
 })
 
@@ -186,7 +186,7 @@ describe('to_status_check_rollup — the __typename marker', () => {
 		const merged = merge(check_runs_pages([]), status_pages([PASSING_CONTEXT]))
 
 		expect(parse_rollup_checks(as_snapshot_json(merged))).toStrictEqual([
-			{ name: CODE_RABBIT, status: 'pass' },
+			{ name: OTHER_CHECK, status: 'pass' },
 		])
 	})
 
@@ -228,7 +228,7 @@ describe('to_status_check_rollup — paging', () => {
 			status_pages([PASSING_CONTEXT], [{ context: E2E, state: 'pending' }]),
 		)
 
-		expect(merged.map((item) => field(item, 'context'))).toStrictEqual([CODE_RABBIT, E2E])
+		expect(merged.map((item) => field(item, 'context'))).toStrictEqual([OTHER_CHECK, E2E])
 	})
 
 	// A page object that names no listing is rejected rather than read as an empty one: GitHub always

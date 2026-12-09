@@ -13,7 +13,7 @@ import { run_board_render_legend, type LegendDrawn } from './run-board-render-le
 const { STATE_ICONS } = run_board_labels
 // joshuafolkken/kit#3767: the third line's kind is named among what is in progress.
 const OPERATION = '🔧 operation'
-const CODERABBIT = '🐰 CodeRabbit'
+const CHECKS = '✓ checks passed'
 
 function row(number: number, extra: Partial<BoardRow> = {}): BoardRow {
 	return {
@@ -95,8 +95,8 @@ describe('run_board_render_legend.legend_of order', () => {
 	it('names 🔗 and the checks after the kinds', () => {
 		const rows = [row(1, { kind: 'enhancement', waits: ['2'] })]
 
-		expect(legend_of(rows, { checks: [CODERABBIT] })).toStrictEqual([
-			`✨ feature  🔗 waits on  ${CODERABBIT}`,
+		expect(legend_of(rows, { checks: [CHECKS] })).toStrictEqual([
+			`✨ feature  🔗 waits on  ${CHECKS}`,
 		])
 		expect(legend_of([row(1)]).join('\n')).not.toContain('🔗')
 	})
@@ -106,8 +106,8 @@ describe('run_board_render_legend.legend_of order', () => {
 		const rows = [row(1, { waits: ['2'] })]
 		const held = ['🚧 held check', '💪 cores']
 
-		expect(legend_of(rows, { held, checks: [CODERABBIT] })).toStrictEqual([
-			`🔗 waits on  🚧 held check  💪 cores  ${CODERABBIT}`,
+		expect(legend_of(rows, { held, checks: [CHECKS] })).toStrictEqual([
+			`🔗 waits on  🚧 held check  💪 cores  ${CHECKS}`,
 		])
 		expect(legend_of(rows).join('\n')).not.toContain('🚧')
 	})

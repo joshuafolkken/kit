@@ -153,7 +153,7 @@ function stage_rows(breakdown: Breakdown): Array<TimelineRow> {
 		}))
 }
 
-// Each followup less the waits inside it: the driver's CI, CodeRabbit and merge wait.
+// Each followup less the waits inside it: the driver's CI and merge wait.
 function driver_rows(breakdown: Breakdown): Array<TimelineRow> {
 	const followups = (breakdown.segments ?? []).filter((segment) => is_followup(segment))
 

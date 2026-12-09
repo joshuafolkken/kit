@@ -50,7 +50,7 @@ describe('run_pr_return.red_required_checks', () => {
 
 	it('leaves out a failed optional check and a required one still running', () => {
 		const read = snapshot([
-			{ name: 'CodeRabbit', status: 'fail' },
+			{ name: 'Optional bot', status: 'fail' },
 			{ name: REQUIRED, status: 'pending' },
 		])
 
@@ -71,7 +71,7 @@ describe('run_pr_return.comments_since', () => {
 
 	it('keeps nothing written before the commit, or by an outsider or a bot since', () => {
 		const outsider = comment(3, FIX_BODY, { is_trusted: false })
-		const bot = comment(4, FIX_BODY, { author: 'coderabbitai[bot]' })
+		const bot = comment(4, FIX_BODY, { author: 'review-bot[bot]' })
 
 		expect(run_pr_return.comments_since([comment(1, FIX_BODY)], SINCE_MS)).toStrictEqual([])
 		expect(run_pr_return.comments_since([outsider, bot], SINCE_MS)).toStrictEqual([])

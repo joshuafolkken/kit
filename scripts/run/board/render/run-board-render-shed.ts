@@ -4,11 +4,11 @@ import { run_board_render_title } from './run-board-render-title'
 
 // A lane row that still runs past the pane once its title is cut to nothing gives up its tail's cells,
 // the least needed first, each with the gap before it (joshuafolkken/kit#8990): the drift (`+35′`) and
-// the blanks that line it up with other rows, the finish (`🎯 18:46`), CodeRabbit's mark (`🐰 ⏳`), then
-// the checks' counts — `PR <n>` stays. A row that runs past the pane even then is cut at its end, drawn
+// the blanks that line it up with other rows, the finish (`🎯 18:46`), then the
+// checks' counts — `PR <n>` stays. A row that runs past the pane even then is cut at its end, drawn
 // plain so the cut splits no escape sequence.
 
-const SHED_ORDER = ['drift', 'finish', 'review', 'counts'] as const
+const SHED_ORDER = ['drift', 'finish', 'counts'] as const
 
 type ShedCell = (typeof SHED_ORDER)[number]
 

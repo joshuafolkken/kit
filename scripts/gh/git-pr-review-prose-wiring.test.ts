@@ -1,17 +1,14 @@
-// cspell:words coderabbit coderabbitai
 import { session_language } from '#scripts/josh/session-language'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { RETRY_PENDING_KEY } from './git-gh-comments-unreadable'
 import { handle_ai_review_findings, type TelegramContext } from './git-pr-ai-review'
-import { git_pr_coderabbit } from './git-pr-coderabbit'
 
-// joshuafolkken/kit#7669: both reviewer gates post the session-language prose, so a `ja` session reads
+// joshuafolkken/kit#7669: the reviewer gate posts the session-language prose, so a `ja` session reads
 // Japanese on the pull request and in the confirmation it is sent.
 
 vi.mock('./git-gh-command', () => ({
 	git_gh_command: {
 		pr_get_comments: vi.fn(),
-		pr_get_review_comments: vi.fn(),
 		pr_comment: vi.fn(),
 	},
 }))
@@ -37,14 +34,8 @@ const AI_BLOCKER = {
 	body: '## Code Review\n\n### Issues\n\n#### Logic bug — oops\n\n```ts\nconst x = 1\n```',
 	url: 'https://github.com/owner/repo/pull/2#issuecomment-1',
 }
-const CR_FINDING = {
-	user: { login: 'coderabbitai[bot]' },
-	body: '_⚠️ Potential issue_ off by one',
-	html_url: 'https://github.com/owner/repo/pull/2#discussion_r1',
-}
 const AI_IGNORED = 'AI レビューの指摘の一部を、意図して未解決のまま残した。'
 const AI_UNREADABLE = 'AI レビューのコメントを読めなかった'
-const CR_UNREADABLE = 'CodeRabbit の行コメントを読めなかった'
 const JA_REASON = `理由: ${REASON}`
 const AI_UNRESOLVED = 'AI レビューの指摘が未解決のまま残っている。'
 const IGNORE_ALTERNATIVE = 'ゲートが当てはまらないなら'
@@ -108,40 +99,6 @@ describe('the AI review gate in a ja session — comments that cannot be read', 
 		})
 
 		expect(posted()).toContain(AI_UNREADABLE)
-		expect(posted()).toContain(JA_REASON)
-	})
-})
-
-describe('the CodeRabbit gate in a ja session', () => {
-	it('posts the ignore comment listing the findings in Japanese', async () => {
-		vi.mocked(git_gh_command.pr_get_review_comments).mockResolvedValue(JSON.stringify([CR_FINDING]))
-
-		await git_pr_coderabbit.handle_coderabbit_findings({
-			branch_name: BRANCH,
-			ignore_reason: REASON,
-		})
-
-		expect(posted()).toBe(
-			[
-				'CodeRabbit の指摘の一部を、意図して未解決のまま残した。',
-				JA_REASON,
-				'対象のコメント:',
-				`- ${CR_FINDING.html_url}`,
-			].join('\n'),
-		)
-	})
-
-	it('notes and records the unread listing in Japanese', async () => {
-		vi.mocked(git_gh_command.pr_get_review_comments).mockResolvedValue(undefined)
-		vi.spyOn(console, 'warn').mockReturnValue(undefined)
-
-		const notes = await git_pr_coderabbit.handle_coderabbit_findings({
-			branch_name: BRANCH,
-			ignore_reason: REASON,
-		})
-
-		expect(notes.join('\n')).toContain(CR_UNREADABLE)
-		expect(posted()).toContain(CR_UNREADABLE)
 		expect(posted()).toContain(JA_REASON)
 	})
 })

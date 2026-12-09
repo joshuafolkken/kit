@@ -15,21 +15,17 @@ pnpm josh followup "<title> #<N>" --notify-message-file <path>
 
 Write the report in the session language; use the shape and file option in "The options" below.
 
-It waits for required CI, checks CodeRabbit and top-level AI review comments, sends the completion
+It waits for required CI, checks top-level AI review comments, sends the completion
 Telegram, merges by default, posts the Issue report, closes completed epics, removes `in-progress`,
 and releases the hold. `--no-merge` stops the merge; `--merge` is a deprecated no-op. **A pull
 request already merged by hand** (a `prrun` stop) runs only the post-merge tail; a report already on the
 Issue is not posted twice, so re-running is safe. Keep the default Issue target. Ignore a finding only
-after verifying it is inapplicable; rate-limit text is not a finding.
+after verifying it is inapplicable.
 
 **A PR changing `.github/workflows/**` (adds, deletes, either side of a rename) waits for a human
 merge.** Once CI is green, `followup` leaves it open, labels its Issue `needs-human-merge`, prints the
 PR URL and exits 0 with no completion report; red CI fails as usual. Read the diff on GitHub and merge
 there; `--merge` cannot bypass this stop. Re-run `followup` after merging to finish the tail.
-
-**A rate-limited CodeRabbit check is cleared by a retrigger, never a bypass** (Tier C). `followup`
-waits out each window (≤30 min), posts `@coderabbitai review` ≤3 times per PR, then asks for
-`run:stalled`. On its no-retrigger note, do so and rerun it.
 
 A pre-merge failure stops the run; an unverifiable AI finding or CI failure needing input sends a
 `confirmation` Telegram. A post-merge cleanup failure is named and does not undo the merge; run the
@@ -48,8 +44,7 @@ After the merge `run:tail` returns to the default branch — `ship` runs it; aft
 | `--no-merge` | **The only flag that stops the merge** |
 | `--notify-target` | `pr` \| `issue` \| `both`, default `issue`. **Keep the default** |
 | `--notify-message` / `--notify-message-file` | The completion comment in the two-layer shape — `Cause: / Fix: / Result:`, then `Details:` bullets, never a bare `Added … / Changed …` list. **Use the file form whenever the report names a command or a path** (`prompts/collaboration-workflow/shell-body.md`); `-` reads stdin |
-| `--coderabbit-ignore-reason` | Why CodeRabbit line comments stay unresolved |
-| `--ai-review-ignore-reason` | Why an AI-review blocker (Claude Review / a CodeRabbit summary) stays unresolved |
+| `--ai-review-ignore-reason` | Why an AI-review blocker (Claude Review) stays unresolved |
 | `--issue-number` | The Issue number — or positionally as `"<title> #<number>"`; with neither, the PR body's `closes #N` |
 
 ## `auto-merge` — Default `fullrun` behavior
@@ -59,7 +54,7 @@ Invoking `fullrun` is itself the explicit authorization to merge.
 - **Green CI is not authorization to merge while AI review findings are open.** A blocker sends a
   `confirmation` Telegram and exits non-zero — fix and re-run. SonarCloud is carried by the required
   `SonarQube` check.
-- **Verify a CodeRabbit finding before bypassing it.** Never pass `--coderabbit-ignore-reason`
+- **Verify an AI-review finding before bypassing it.** Never pass `--ai-review-ignore-reason`
   reflexively: a SHA pin flagged "not matching the tag" is checked with `pnpm josh pin:verify
   <owner/repo> <tag> <sha>`; bypass only on `match`, citing its printed line.
 - **The merge is `followup`'s, not yours** — `.claude/settings.json` refuses `gh pr merge` and its

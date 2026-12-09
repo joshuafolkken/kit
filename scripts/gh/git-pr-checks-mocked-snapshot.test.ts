@@ -108,7 +108,7 @@ describe('git_pr_checks.wait_for_pr_success — observer', () => {
 
 		await vi.advanceTimersByTimeAsync(PR_POLL_SCHEDULES.merge.initial_ms)
 		expect(fetch_checks).toHaveBeenCalledTimes(1)
-		await vi.advanceTimersByTimeAsync(PR_POLL_SCHEDULES.checks.lead.interval_ms)
+		await vi.advanceTimersByTimeAsync(PR_POLL_SCHEDULES.checks_gated.lead.interval_ms)
 
 		await expect(result).resolves.toBeDefined()
 		expect(fetch_checks).toHaveBeenCalledTimes(2)

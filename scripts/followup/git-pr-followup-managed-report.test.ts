@@ -1,4 +1,4 @@
-import { CODERABBIT_CHECK_NAME, FAILURE_MESSAGE_PREFIX } from '#scripts/gh/git-pr-checks-eval'
+import { FAILURE_MESSAGE_PREFIX } from '#scripts/gh/git-pr-checks-eval'
 import { DISTRIBUTED_SKILL_FILE } from '#scripts/managed-marker/managed-config-fixture'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { git_pr_followup, type FollowupInput } from './git-pr-followup'
@@ -30,7 +30,6 @@ vi.mock('#scripts/gh/git-gh-command', () => ({
 		issue_get_title: vi.fn(),
 		pr_get_url: vi.fn(),
 		pr_get_body: vi.fn(),
-		pr_get_review_comments: vi.fn(),
 		pr_merge: vi.fn(),
 		pr_comment: vi.fn(),
 	},
@@ -46,10 +45,6 @@ vi.mock('#scripts/gh/git-pr-checks', () => ({
 	WATCH_CONFIRMED_STABLE_READS: 1,
 }))
 
-// `has_ignore_reason` is part of the factory even though this suite never reaches it: it is a named
-// export `git-pr-coderabbit.ts` imports, so a case that put an unresolved thread in front of the run
-// would die on a missing mock rather than on its assertion — the same reason the sibling suites
-// supply it.
 vi.mock('#scripts/gh/git-pr-ai-review', () => ({
 	git_pr_ai_review: { handle_ai_review_findings: vi.fn() },
 	has_ignore_reason(reason: string | undefined): reason is string {
@@ -100,6 +95,7 @@ const { followup_job_rerun } = await import('./followup-job-rerun')
 
 const PR_URL = 'https://github.com/owner/repo/pull/1'
 const CHECKED_SHA = 'c0ffee1'
+const FAILED_CHECK = 'Workers Builds'
 const UNDISTRIBUTED_FILE = 'scripts/followup/git-pr-followup.ts'
 const PATHS_HEADING = 'Distributed paths in this diff:'
 // What `format_hit` actually writes: the path, then the list that claimed it, in brackets. Asserted
@@ -111,7 +107,6 @@ const BASE_INPUT: FollowupInput = {
 	branch_name: 'test-branch',
 	issue_number: '42',
 	notify_config: { target: 'issue', message: 'Done', mentions: [] },
-	coderabbit_ignore_reason: undefined,
 	ai_review_ignore_reason: undefined,
 	is_skip_watch: true,
 	should_merge: true,
@@ -135,7 +130,6 @@ function setup_gh_mocks(): void {
 	vi.mocked(git_gh_command.issue_get_title).mockResolvedValue('Test issue')
 	vi.mocked(git_gh_command.pr_get_url).mockResolvedValue(PR_URL)
 	vi.mocked(git_gh_command.pr_get_body).mockResolvedValue('closes #42')
-	vi.mocked(git_gh_command.pr_get_review_comments).mockResolvedValue('[]')
 	vi.mocked(git_gh_command.issue_view_json).mockResolvedValue('{"body":"existing content"}')
 	vi.mocked(git_gh_command.issue_comment).mockResolvedValue('')
 	vi.mocked(git_gh_command.pr_merge).mockResolvedValue()
@@ -189,12 +183,12 @@ describe('followup — a diff that changes a distributed file', () => {
 
 // joshuafolkken/kit#5545: the check report `followup` drafts reaches both destinations too.
 describe('followup — a check report', () => {
-	const REPORT_LINE = `- ${CODERABBIT_CHECK_NAME} — failed (not required)`
+	const REPORT_LINE = `- ${FAILED_CHECK} — failed (not required)`
 
 	beforeEach(() => {
 		given_changed([UNDISTRIBUTED_FILE])
 		vi.mocked(git_pr_checks.wait_for_pr_success).mockResolvedValue({
-			rollup: [{ name: CODERABBIT_CHECK_NAME, status: 'fail' }],
+			rollup: [{ name: FAILED_CHECK, status: 'fail' }],
 			merge_state_status: undefined,
 			review_decision: undefined,
 			head_sha: CHECKED_SHA,

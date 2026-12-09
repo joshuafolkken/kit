@@ -83,7 +83,6 @@ const AI_COPY_ROOT_FILES = [
 	'CODE_OF_CONDUCT.md',
 	'SECURITY.md',
 	'.cursorrules',
-	'.coderabbit.yaml',
 	'.gitattributes',
 	'.mcp.json',
 	PRETTIER_IGNORE,

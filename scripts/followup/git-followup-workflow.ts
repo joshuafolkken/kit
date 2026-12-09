@@ -20,8 +20,6 @@ import { git_pr_followup } from './git-pr-followup'
 
 josh_environment_file.load_environment_file()
 
-// cspell:words coderabbit
-
 /* eslint-disable @typescript-eslint/naming-convention */
 interface CliArguments {
 	values: {
@@ -31,7 +29,6 @@ interface CliArguments {
 		'notify-message'?: string
 		'notify-message-file'?: string
 		'notify-mentions'?: string
-		'coderabbit-ignore-reason'?: string
 		'ai-review-ignore-reason'?: string
 		'skip-watch'?: boolean
 		'no-merge'?: boolean
@@ -61,9 +58,8 @@ Options:
                                whenever the message carries a backtick or a \`$\` — inside shell
                                double quotes the shell evaluates them before this command runs
   --notify-mentions            Comma-separated mentions (user,org/team)
-  --coderabbit-ignore-reason   Reason text when keeping CodeRabbit findings unresolved
-  --ai-review-ignore-reason    Reason text when keeping AI reviewer (Claude Review / CodeRabbit
-                               summary) findings unresolved
+  --ai-review-ignore-reason    Reason text when keeping AI reviewer (Claude Review) findings
+                               unresolved
   --skip-watch                 Skip the two-minute check look-ahead and only evaluate latest status
   --no-merge                   Skip merging the PR (merge is on by default)
   --merge                      (Deprecated — merge is now the default; kept for backward compatibility)
@@ -83,7 +79,6 @@ function parse_cli_arguments(): CliArguments {
 			'notify-message': { type: 'string' },
 			'notify-message-file': { type: 'string' },
 			'notify-mentions': { type: 'string' },
-			'coderabbit-ignore-reason': { type: 'string' },
 			'ai-review-ignore-reason': { type: 'string' },
 			'skip-watch': { type: 'boolean' },
 			'no-merge': { type: 'boolean' },
@@ -233,7 +228,6 @@ async function main(): Promise<void> {
 		branch_name,
 		issue_number,
 		notify_config: build_notify_config(cli.values),
-		coderabbit_ignore_reason: cli.values['coderabbit-ignore-reason'],
 		ai_review_ignore_reason: cli.values['ai-review-ignore-reason'],
 		is_skip_watch: cli.values['skip-watch'] === true,
 		should_merge: plan.should_merge,

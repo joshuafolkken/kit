@@ -70,10 +70,6 @@ function pr_conversation_comments_path(pr_number = PR_NUMBER): string {
 	return `${REPO_NAME_PATH}/issues/${String(pr_number)}/comments${COMMENTS_QUERY}`
 }
 
-function pr_review_comments_path(pr_number = PR_NUMBER): string {
-	return `${pr_detail_path(pr_number)}/comments${COMMENTS_QUERY}`
-}
-
 // The merge-gate snapshot's three listings. Two of them hang off the head *commit* rather than off
 // the pull request, which is why the fixture carries a head SHA at all.
 const PR_HEAD_SHA = 'c0ffee1c0ffee1c0ffee1c0ffee1c0ffee1c0ffe'
@@ -212,7 +208,6 @@ export {
 	pr_conversation_comments_path,
 	pr_detail_path,
 	pr_lookup_path,
-	pr_review_comments_path,
 	pr_reviews_path,
 	pr_routes,
 	status_pages,

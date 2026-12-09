@@ -23,10 +23,8 @@ on the common git directory so every lane, the parent and the sampler write to t
 | `core-wait` | a command a held core-budget claim admitted after a wait      | `at`, `command`, `waited_ms`, `issue?`                               |
 
 A `stage` entry's `at` is when the stage ended, so it began `elapsed_ms` earlier. `josh followup`
-writes one of its own, `ci-wait` — the time it spent waiting for the checks — and, when its polls saw
-CodeRabbit still running or rate-limited, `coderabbit-wait` and `coderabbit-rate-limit`, and on a run
-that posted `@coderabbitai review` after a rate limit, `coderabbit-retriggered` — the window it waited
-out; these carry no `issue`.
+writes one of its own, `ci-wait` — the time it spent waiting for the checks; it carries no `issue`.
+(CodeRabbit's `coderabbit-*` stages were removed with joshuafolkken/kit#9566.)
 
 `unit_ms` is the unit suite's own duration, present when the gate ran it; `josh metrics` reads the
 gate and unit durations it holds to a baseline from these entries.
@@ -95,9 +93,6 @@ order a lane passes them, each with its median, its maximum and how many runs th
 | `implement`                   | a `dispatch` entry to the start of the same issue's first `stage` after it  | how much of a lane neither decision below can move                |
 | `review`                      | `stage` entries of `josh ship`'s round-one review                           | whether to overlap the round-one review with CI                   |
 | `ci-wait`                     | `stage` entries `josh followup` writes for its wait on the checks           | whether to overlap the round-one review with CI                   |
-| `coderabbit-wait`             | `stage` entries `josh followup` writes for CodeRabbit's part of its waits   | whether CodeRabbit is what holds a followup up                    |
-| `coderabbit-rate-limit`       | `stage` entries `josh followup` writes for the rate-limited part of that    | whether to file a remedy for CodeRabbit's rate limit              |
-| `coderabbit-retriggered`      | `stage` entries `josh followup` writes for the window before its retrigger  | how long followup's own retrigger waits on CodeRabbit             |
 | `gate`                        | `stage` entries of `josh ship`'s gate                                       | whether to lower `JOSH_LANE_LIMIT`, beside the load columns       |
 | `preflight`, `sync`, `commit` | `stage` entries of `josh ship`                                              | the rest of the time from dispatch to the pull request            |
 | `pre-detach`                  | `stage` entries of a detached `josh ship`'s fast checks in the child's turn | the time the child's own turn spends checking before the hand-off |
@@ -121,16 +116,6 @@ replacement's ship is not counted against it.
 `followup` that waited for the checks. Only a wait that ran to its end is recorded — one that was
 interrupted leaves no entry.
 
-**`coderabbit-wait` is the part of `followup`'s check waits CodeRabbit was still running or
-rate-limited, and `coderabbit-rate-limit` the rate-limited part of it**
-([#4574](https://github.com/joshuafolkken/kit/issues/4574)). CodeRabbit does not gate the merge, so
-both overlap the check waits rather than add to them. Unlike `ci-wait`, they cover every check wait of
-the run — the one the merge goes back to, and one that ended on a red check — so they are not bounded
-by `ci-wait`.
-
-Each interval between two polls counts as the state the earlier poll saw. A run whose polls never saw
-CodeRabbit waiting writes neither, so `runs` counts the followups CodeRabbit overlapped.
-
 **The two decisions the table is for.** Overlapping the round-one review with CI pays only when round
 one finds nothing to fix: CI then runs once, on the head the review passed. When round one fixes
 something, the CI run on the pre-review head is wasted and runs again on the fixed head. So overlap only
@@ -138,8 +123,7 @@ when the gain outweighs the loss:
 
 - Gain: the clean rate × the shorter of `review`'s and `ci-wait`'s medians, the time the two would
   share — next to nothing when `review` is under a minute.
-- Loss: the fix rate × the cost of one extra CI run — another CI concurrency slot and another
-  CodeRabbit review against its rate limit, on top of the CI time itself.
+- Loss: the fix rate × the cost of one extra CI run — another CI concurrency slot on top of the CI time itself.
 
 The clean rate is approximated from the table's `runs`: 1 − `round-2`'s runs ÷ `review`'s runs. A
 round 2 that was not due writes no entry, so the ratio counts the round-one reviews that led to a
