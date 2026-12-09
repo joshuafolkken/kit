@@ -171,7 +171,7 @@ describe('producer_brief.run — the depth of the finish', () => {
 			'A total grew and no line can go → checkpoint, run `pnpm josh metrics --accept --reason',
 		)
 		expect(printed()).toContain('state the totals line and the reason in the finish report')
-		expect(printed()).toContain('`pnpm josh wip:verdict --record`')
+		expect(printed()).toContain('`pnpm josh wip:verdict --record <name>`')
 		expect(printed()).toContain(
 			"the interaction review's, where the change touches the run tooling",
 		)

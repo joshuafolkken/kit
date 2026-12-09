@@ -126,7 +126,7 @@ function tests_now(quote: string): ReadonlyArray<string> {
 // The finish always carries its verdict to the run (`.claude/agents/producer.md` → the finish): a
 // depth picked by measuring before the finish missed the tests the finish adds (#9296).
 const CARRY_LINES: ReadonlyArray<string> = [
-	"Depth: finish (carry) — `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, related tests, then checkpoint and report; `pnpm josh gate --whole-tree` and `pnpm josh review:selfcheck` green only once the brief or a later request says the owner has looked or needs no confirmation (「確認不要」); the review's findings (and the interaction review's, where the change touches the run tooling) go to a fresh producer to fix; end with `pnpm josh wip:verdict --record`.",
+	"Depth: finish (carry) — `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, related tests, then checkpoint and report; `pnpm josh gate --whole-tree` and `pnpm josh review:selfcheck` green only once the brief or a later request says the owner has looked or needs no confirmation (「確認不要」); the review's findings (and the interaction review's, where the change touches the run tooling) go to a fresh producer to fix; end with `pnpm josh wip:verdict --record <name>`.",
 	'- A total grew and no line can go → checkpoint, run `pnpm josh metrics --accept --reason "<why>"` and checkpoint the record, before `pnpm josh gate --whole-tree`, the review and `pnpm josh wip:verdict`; state the totals line and the reason in the finish report.',
 	'- Leave the run only take-in, PR and merge. Anything else left (only what a person must do, or what the user deferred) → list it in the reply.',
 ]
