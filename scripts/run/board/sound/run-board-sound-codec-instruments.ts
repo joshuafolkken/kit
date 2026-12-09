@@ -35,7 +35,7 @@ const { pitch_at } = run_board_sound_trace
 
 // The game over's whine (syYug2rV1qQ 1.07-4.96 s): one 22.05 kHz sample of an inharmonic cluster, its top
 // line 8783 Hz at the native speed, played ever slower to 4019 Hz, each partial's image above half the
-// rate kept; the held 3484 Hz voice a sine note of its own. No grain: the clip's upper bands are mostly
+// rate kept; the held voice a note of its own. No grain: the clip's upper bands are mostly
 // lines, and a noise grain there read as hiss, never the clip's clear sparkle (the user). The sparkle is
 // the fall's warble: the top line steps down to WARBLE_DIP of its pitch for a few ms at irregular short
 // spacings, the same ratio on every partial, so the speed steps, not one partial.
@@ -291,33 +291,80 @@ const OVER_HELD_ENVELOPE: ReadonlyArray<Knot> = [
 	[3300, 0.0109],
 	[3885, 0],
 ]
+// The whine's thickness (scratch fit, 2026-12-09): no reverb (the clip falls silent right after the cue)
+// and no echo (the upper copy keeps its ratio while the delay an echo would need keeps growing), but a
+// second fall OVER_UPPER above the first, steady through the fall, and a held voice of three equal lines
+// a little apart with the comb of a looped sample (OVER_HELD_LINES, Hz and dB, read on the held part).
+const OVER_UPPER: readonly [ratio: number, database: number] = [1.067, -6.8]
+const OVER_HELD_PITCH = 3500.1
+const OVER_HELD_LINES: ReadonlyArray<readonly [hz: number, database: number]> = [
+	[3371.8, -8],
+	[3382.3, -11],
+	[3414.5, -11],
+	[3425.3, -11],
+	[3436, -13],
+	[3446.5, -13],
+	[3457.4, -9],
+	[3478.8, 0],
+	[3489.6, -6],
+	[3500.1, -2],
+	[3510.9, -9],
+	[3521.6, -1],
+	[3543.5, -12],
+	[3564.2, -12],
+]
+
+function amplitude(database: number): number {
+	return 10 ** (database / 20)
+}
+
+// `note` played `ratio` faster throughout, `database` quieter: the same sample keyed again.
+function keyed_again(note: Note, ratio: number, database: number): Note {
+	const speed = note.speed ?? [[0, 1]]
+
+	return {
+		...note,
+		gain: note.gain * amplitude(database),
+		speed: speed.map(function faster([ms, value]): Knot {
+			return [ms, value * ratio]
+		}),
+	}
+}
+
+const OVER_FALL_NOTE: Note = {
+	instrument: {
+		rate: 22_050,
+		pitch: 8782.8,
+		harmonics: [
+			[0.08735, 0.0139],
+			[0.17073, 0.0881],
+			[0.18491, 0.0772],
+			[0.20363, 0.174],
+			[0.23596, 0.318],
+			[0.24787, 0.319],
+			[0.35678, 0.623],
+			[0.46965, 0.935],
+			[0.50312, 0.643],
+			[1, 2],
+		],
+		imaged: true,
+	},
+	length: OVER_LENGTH,
+	gain: 1,
+	envelope: OVER_FALL_ENVELOPE,
+	speed: warbled(speed_of(OVER_FALL?.pitch ?? []), OVER_LENGTH),
+}
 const OVER_WHINE_NOTES: ReadonlyArray<Note> = [
+	OVER_FALL_NOTE,
+	keyed_again(OVER_FALL_NOTE, ...OVER_UPPER),
 	{
 		instrument: {
-			rate: 22_050,
-			pitch: 8782.8,
-			harmonics: [
-				[0.08735, 0.0139],
-				[0.17073, 0.0881],
-				[0.18491, 0.0772],
-				[0.20363, 0.174],
-				[0.23596, 0.318],
-				[0.24787, 0.319],
-				[0.35678, 0.623],
-				[0.46965, 0.935],
-				[0.50312, 0.643],
-				[1, 2],
-			],
-			imaged: true,
+			pitch: OVER_HELD_PITCH,
+			harmonics: OVER_HELD_LINES.map(function line([hz, database]): readonly [number, number] {
+				return [hz / OVER_HELD_PITCH, amplitude(database)]
+			}),
 		},
 		length: OVER_LENGTH,
-		gain: 1,
-		envelope: OVER_FALL_ENVELOPE,
-		speed: warbled(speed_of(OVER_FALL?.pitch ?? []), OVER_LENGTH),
-	},
-	{
-		instrument: { pitch: 3484, harmonics: [[1, 1]] },
-		length: 3885,
 		gain: 1,
 		envelope: OVER_HELD_ENVELOPE,
 		at: OVER_HELD?.at ?? 0,
@@ -385,8 +432,9 @@ const CONFIRM_NOTES: ReadonlyArray<Note> = [
 // recipe: a flat 1-6 kHz hiss swelling in, held, cut short with a short tail (the clip's main energy),
 // and over it a short bright ping of 1770 Hz with its two close partials at 22.05 kHz, imaged, gliding
 // down, with a faint tone through the body. The earlier single sustained sine stretched the ping over
-// the whole cue and lost the hiss: the user heard it as unlike the clip. SOUND 3 only: SOUND 2 keeps
-// SOUND 1's measured select until this one is heard.
+// the whole cue and lost the hiss: the user heard it as unlike the clip. The hiss sits as far under the
+// ping as SOUND 2's body sits under its peak: louder, the user heard it as noise. SOUND 3 only: SOUND 2
+// keeps SOUND 1's measured select until this one is heard.
 const SELECT_NOTES: ReadonlyArray<Note> = [
 	{
 		instrument: {
@@ -403,7 +451,7 @@ const SELECT_NOTES: ReadonlyArray<Note> = [
 					[6000, 7000, -16],
 					[7000, 8000, -27],
 				],
-				level: 0.35,
+				level: 0.1,
 				seed: 13,
 			},
 		},
