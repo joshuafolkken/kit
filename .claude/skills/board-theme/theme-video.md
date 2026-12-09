@@ -130,16 +130,21 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - A theme imitating a console → play its sounds as that console does: an instrument (a sample from a
   measured harmonic recipe at its native rate) keyed on as a note (speed, ADSR, length)
   (the user's rule, 2026-12-09; `run-board-sound-codec-console.ts`).
-- A cartridge with a sound chip (SCC, FM-PAC/YM2413, VRC6/7, N163, FDS, MMC5) → identify it from the
-  measurement and play the sound as that chip does (the user's rule, 2026-12-09).
+- A console or cartridge with a sound chip (MSX PSG/SCC/FM, PS1 SPU, Famicom APU, VRC6/7, N163, FDS,
+  MMC5) → identify it from the measurement and play the sound as that chip does, the data the chip's
+  values (the user's rule, 2026-12-09).
 - An instrument → measure it once, from its cleanest clip (the user's rule, 2026-12-09).
 - A console's event-locked noise (ADPCM grain) → the instrument's own; capture hiss never
   (the user's rule, 2026-12-09; `run-board-sound-codec-console.ts`).
 - Whether a cue moves to the console model → the user's ear decides, per cue (the user's rule,
   2026-12-09; `run-board-sound-palettes-codec.ts`).
-- Placing a cue in a sound set (`r`) → `run-board-sound-codec-variant.ts` header.
-- Original hardware with a sound chip → `run-board-sound-codec-console.ts` header.
-- Dropping a cue from fitting → a comment at its data (`run-board-sound-codec-items.ts` → `DROP`).
+- Placing a cue in a sound set (`r`) → SOUND 1 the decided cues, each the exact version the user
+  heard; SOUND 2 and 3 two channels comparing two candidate sets, otherwise the same candidates; a cue
+  moves to SOUND 1 only on the user's OK (the user's rule, 2026-12-09; `run-board-sound-codec-variant.ts`).
+- A cue the board does not play by default (DROP, only under the sign-off ending) → not fitted unless
+  the user asks (the user's rule, 2026-12-09; `run-board-sound-codec-items.ts` → `DROP`).
+- A cause of a render differing from its clip found, or a measure decided → write its prevention rule
+  into this section at once (the user's rule, 2026-12-09).
 - Fitting an envelope → measure its error on linear amplitude, as the renderer interpolates, never in
   dB (the user's rule, 2026-12-09).
 - A clip's noise band with a steep edge → a steep edge (`order`), never a first-order skirt; a noise
@@ -163,7 +168,8 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - A table or report listing theme sounds, a producer's or investigator's too → per sound, the board
   action and moment it plays ("PROGRESS — typed end as its call ends") and the reference clip's full
   YouTube URL with `&t=<s>s` plus its time range (the user's rule, 2026-12-09).
-- Listing sounds in a list or table → beside each name, the board action (its key) and the playback time in seconds from that action (the user's rule, 2026-12-09; `run-board-sound-palettes-codec.ts`).
+- Listing sounds in a list or table → beside each name, the board action (its key) and the playback time in seconds from that action, the SOUND 2/3 change, the ear-feature comparison with the clip and the state (pending / OK) (the user's rule, 2026-12-09; `run-board-sound-palettes-codec.ts`).
+- A listen command → name the worktree path holding the change; an older worktree plays an older set (the user's rule, 2026-12-09).
 - A listen-check report → number each changed sound; a changed sound stays on every later list until
   the user confirms it (確認済み) (the user's rule, 2026-12-09; `run-board-sound-palettes-codec.ts`).
 - Fitting a set of sounds → hand each instrument or group over for listening as it is fitted, never
