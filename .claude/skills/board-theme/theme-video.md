@@ -137,6 +137,9 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - Write the values as the theme's computed sounds ([sound](theme-sound.md)).
 - Handing a measured sound over → give the clip's time link on the video; a play command only when
   the user asks (the user's preference, 2026-12-06). You cannot hear: the user listens and corrects.
+- A table or report listing theme sounds, a producer's or investigator's too → per sound, the board
+  action and moment it plays ("PROGRESS — typed end as its call ends") and the reference clip's full
+  YouTube URL with `&t=<s>s` plus its time range (the user's rule, 2026-12-09).
 - A Mac plays every sound through one resident player; frames trail by its latency
   (`run-board-sound-resident.ts`, `run-board-sound-latency.ts`).
 - Every sound of every theme late against the screen → check the output device before the code: a
