@@ -152,6 +152,8 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
   YouTube URL with `&t=<s>s` plus its time range (the user's rule, 2026-12-09).
 - A listen-check report → number each changed sound; a changed sound stays on every later list until
   the user confirms it (確認済み) (the user's rule, 2026-12-09; `run-board-sound-palettes-codec.ts`).
+- Fitting a set of sounds → hand each instrument or group over for listening as it is fitted, never
+  held for the whole set (the user's rule, 2026-12-09; the listen-check report above).
 - A Mac plays every sound through one resident player; frames trail by its latency
   (`run-board-sound-resident.ts`, `run-board-sound-latency.ts`).
 - Every sound of every theme late against the screen → check the output device before the code: a
