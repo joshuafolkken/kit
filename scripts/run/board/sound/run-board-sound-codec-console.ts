@@ -27,11 +27,13 @@ interface Grain {
 
 // An instrument: the sample's native rate (none for a chip's oscillator, which folds nothing), its
 // fundamental at that rate, its harmonics as [multiple, level] pairs (a fraction for an inharmonic
-// partial), each imaged above half the rate where `imaged`, and its grain where it has one.
+// partial; the level knots along the sample, in its ms at the native speed, for a sample whose timbre
+// moves as it plays, as a recorded sweep's does), each imaged above half the rate where `imaged`, and
+// its grain where it has one.
 interface Instrument {
 	rate?: number
 	pitch: number
-	harmonics: ReadonlyArray<readonly [multiple: number, level: number]>
+	harmonics: ReadonlyArray<readonly [multiple: number, level: number | ReadonlyArray<Knot>]>
 	imaged?: boolean
 	grain?: Grain
 }
@@ -102,17 +104,29 @@ function envelope_of(note: Note): Array<Knot> {
 	return knots.map(([ms, level]) => [ms, level * note.gain])
 }
 
+// A harmonic's level knots along a note whose sample starts at `speed`: a held level throughout, or the
+// sample's knots, each reached `speed` times sooner.
+function ratio_of(level: number | ReadonlyArray<Knot>, speed: number): ReadonlyArray<Knot> {
+	if (typeof level === 'number') return [[0, level]]
+
+	return level.map(([ms, value]) => [ms / speed, value])
+}
+
 // The note's tonal voice: its pitch the instrument's at the note's speed, its rate the native rate at
-// the speed it starts at, each harmonic at its level throughout.
+// the speed it starts at, each harmonic at its level along the sample.
 function voice_of(note: Note, envelope: ReadonlyArray<Knot>): Voice {
 	const { instrument } = note
 	const speed = note.speed ?? FULL_SPEED
+	const start = pitch_at(speed, 0)
 
 	return {
 		at: note.at ?? 0,
 		pitch: speed.map(([ms, ratio]) => [ms, ratio * instrument.pitch]),
 		envelope,
-		harmonics: instrument.harmonics.map(([multiple, level]) => ({ multiple, ratio: [[0, level]] })),
+		harmonics: instrument.harmonics.map(([multiple, level]) => ({
+			multiple,
+			ratio: ratio_of(level, start),
+		})),
 		...(instrument.rate !== undefined && { rate: instrument.rate * pitch_at(speed, 0) }),
 		imaged: instrument.imaged === true,
 	}

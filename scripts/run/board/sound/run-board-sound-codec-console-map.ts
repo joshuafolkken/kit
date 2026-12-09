@@ -6,17 +6,15 @@ import {
 import type { Line, Measured } from './run-board-sound-codec-measured'
 import type { Source, Voice } from './run-board-sound-codec-source'
 import type { BodyPart } from './run-board-sound-flux-body'
-import { run_board_sound_trace, type Knot } from './run-board-sound-trace'
+import type { Knot } from './run-board-sound-trace'
 import type { Sound } from './run-board-sound-voice'
 
 // A codec sound read as it is into console notes (`run-board-sound-codec-console.ts`), for a cue with no
 // instrument fitted of its own yet: a measured line as a sine instrument on its own pitch and envelope,
-// a source voice as its instrument with each harmonic held at its level where the voice is loudest, and
-// every noise as a grain-only instrument, the noise channel. A cue read this way plays close to its
-// measured or source sound but is a poor console fit: a sine per line is no sample, and a line's own
-// pitch track stands where one instrument at a speed would.
-
-const { level_at } = run_board_sound_trace
+// a source voice as its instrument, a sample whose timbre moves as the voice's does, and every noise as
+// a grain-only instrument, the noise channel. A cue read this way plays close to its measured or source
+// sound but is a poor console fit: a sine per line is no sample, and a line's own pitch track stands
+// where one instrument at a speed would.
 
 // A pitch track as a speed against its first pitch.
 function speed_of(pitch: ReadonlyArray<Knot>): Array<Knot> {
@@ -68,19 +66,12 @@ function measured_notes(measured: Measured): Array<Note> {
 	return [...lines.map((line) => line_note(line)), noise_note(noise), ...uppers]
 }
 
-// The time a voice's envelope is loudest.
-function loudest_ms(envelope: ReadonlyArray<Knot>): number {
-	const top = Math.max(...envelope.map(([, level]) => level))
-
-	return envelope.find(([, level]) => level === top)?.[0] ?? 0
-}
-
-// A source voice as a note of its instrument, each harmonic at its level where the voice is loudest.
+// A source voice as a note of its instrument, a sample whose timbre moves as the voice's does: each
+// harmonic's level knots the voice's own.
 function voice_note(voice: Voice): Note {
-	const ms = loudest_ms(voice.envelope)
 	const instrument: Instrument = {
 		pitch: voice.pitch[0]?.[1] ?? 0,
-		harmonics: voice.harmonics.map(({ multiple, ratio }) => [multiple, level_at(ratio, ms)]),
+		harmonics: voice.harmonics.map(({ multiple, ratio }) => [multiple, ratio]),
 		...(voice.rate !== undefined && { rate: voice.rate }),
 		imaged: voice.imaged === true,
 	}
