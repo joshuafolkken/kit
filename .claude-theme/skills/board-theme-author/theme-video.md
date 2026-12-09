@@ -22,7 +22,7 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
   studied closely; audio separately.
 - Keep videos, frames and clips under `.josh/tmp/scratch/<work>-video/`, never in the repository.
   Delete them when the work is done.
-- A video kept past two weeks or 512 MB → keep it outside `scratch/` (`scripts/josh/temporary-prune.ts`).
+- A video kept past two weeks or 512 MB → keep it outside `scratch/`, which kit prunes by age and size.
 
 ## Three passes
 

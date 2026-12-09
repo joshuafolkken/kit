@@ -15,7 +15,7 @@ themes already in kit (`run-board-theme-<value>-*.ts`) are the examples.
 | IDLE, PROGRESS, ROW, NOTICE | What each shows (→ "Events and showiness", "IDLE") |
 | OPENING, ENDING | How the board appears and goes |
 | Sound | Every item of [sound](theme-sound.md) → "What a new theme decides" |
-| Weight | A NOTICE frame's bytes ([render cost](render-cost.md) → "Frame weight") |
+| Weight | A NOTICE frame's bytes, kept light without changing its look |
 | Source check | Where each color, text and number comes from; write "unconfirmed" for what you could not check |
 
 ## Names and launch

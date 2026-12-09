@@ -12,7 +12,7 @@ and places them by kit's layout ([wiring](theme-wiring.md)).
     `score`) and its alias row;
   - the theme's module in the registry, with its parts and `lasts`;
   - the colors;
-  - the sound palette ([sound](theme-sound.md));
+  - the sound palette ([sound](../../../.claude-theme/skills/board-theme-author/theme-sound.md));
   - the signal each effect reads from the board;
   - the draw order — the order the theme's `draw` calls its effects;
   - the shared timing constants the effects read (jump ticks, run-up length, lead times);

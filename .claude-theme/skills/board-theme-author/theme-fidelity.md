@@ -12,7 +12,7 @@ A faithful reproduction is a working step, never the finished theme.
 |---|---|
 | 1. Study | In the work tree, measure the original on video and bring look and sound as close as possible. Add no invention of your own — else the result comes out unlike the work. Everything below is this stage's method |
 | 2. Finish | The user adds touches that differ from the original: on-screen wording, sounds, effects. List the parts still verbatim (the original's wording, for the user to replace; a sound still on the original's measured values or note sequence, for the user to judge — [sound](theme-sound.md) → "The original's sound"). Propose nothing unasked; add only what the user directs |
-| 3. Land | File the Issue only after stage 2: `SKILL.md` → "5." |
+| 3. Land | Only after stage 2: `SKILL.md` → "5. Land it" |
 
 - Study and finish happen in the work tree only. There the original's names and wording stay: the
   reproduction is study material, never the product.
@@ -46,7 +46,7 @@ no arrangement → rebuild it from the original or remove it.
   entry and its exit, each over the whole screen, as the original does.
 - A screen-wide colour or light effect → the board's own cells carry it as a translucent pane
   (background and text colour mixed toward the effect's colour), never opaque blocks or glyphs
-  over the text (`scripts/run/board/theme/rk800/run-board-theme-rk800-mode.ts`).
+  over the text (rk800's mode, `run-board-theme-rk800-mode.ts`).
 - A prop grown across the events, a whole-screen touch, an act before or after the main effect, a
   second quiet effect → only where the original has it at that moment. Thickness comes from the
   scene reproduced at length and in detail, never from added acts.

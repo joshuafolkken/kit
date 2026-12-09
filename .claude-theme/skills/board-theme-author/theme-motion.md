@@ -1,6 +1,6 @@
 # Time, motion and the frame rate
 
-Read from `SKILL.md` → "3. Build it in kit" before building or changing an effect's motion, period or
+Read from `SKILL.md` → "3. Build it" before building or changing an effect's motion, period or
 pace (the user's rules, 2026-12-05). Simplicity first: `CLAUDE.md` → "Communication".
 
 ## Time
@@ -26,7 +26,7 @@ pace (the user's rules, 2026-12-05). Simplicity first: `CLAUDE.md` → "Communic
   frames, and propose no lower frame rate for load — the board need be steady only on a lightly
   loaded machine.
 - Smoothness first (the user): convert every motion that can be; a heavy one too, reported with its
-  numbers ([check](theme-motion-check.md)). One that keeps `moving` true through idle draws the idle
+  numbers. One that keeps `moving` true through idle draws the idle
   board at the ceiling: report that too.
 - A pattern, not a motion — a flicker re-rolled each tick, a blink's period — keeps its own period;
   it does not speed up with the frame rate.
@@ -100,7 +100,3 @@ pace (the user's rules, 2026-12-05). Simplicity first: `CLAUDE.md` → "Communic
   (`readout_of`, `run-board-theme-flux-motion.ts`; the user's rule, 2026-12-07).
 - Setting or typing at a pace → `ThemeModule.letter_ms`, `letters_at`, `typing_ticks`
   (`run-board-theme-host-state.ts`).
-
-## Check and report
-
-Before reporting a motion change: [check](theme-motion-check.md).

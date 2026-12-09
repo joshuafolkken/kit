@@ -1415,3 +1415,16 @@ pnpm josh repo:party                     # no argument: the session's own reposi
 Prints `first-party` / `third-party` / `unknown` on stdout, the two owners compared on stderr. Same owner as the session → `first-party`; else `third-party`; unreadable → `unknown`. The session owner is pinned at session start (`session-owner-pin.ts`), else `origin`.
 
 The `third-party-write` row of `delivered-rules.ts` refuses with it a `gh api` or `gh … -R`/`GH_REPO` write to a repo we do not own; it refuses any GraphQL mutation or expanded query regardless of repo.
+
+### `josh theme:new`
+
+<!-- usage: theme:new -->
+
+Start a theme add-on repository, `josh-theme-<name>`, beside the project’s main checkout.
+
+```bash
+pnpm josh theme:new neon                              # writes `../josh-theme-neon` with kit’s version as its peer range
+pnpm josh theme:new neon --kit ../kit-packs/kit.tgz   # installs kit from a local tarball or directory instead of the registry
+```
+
+<!-- /usage -->

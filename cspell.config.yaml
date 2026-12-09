@@ -93,7 +93,7 @@ words:
   - shd
   - gits
   # The tools and `ffmpeg` filters the board-theme skill measures an original's video with
-  # (`.claude/skills/board-theme/theme-video.md`).
+  # (`.claude-theme/skills/board-theme-author/theme-video.md`).
   - dlp
   - signalstats
   - showspectrumpic
@@ -345,7 +345,7 @@ words:
   - CYBERLINES
   - unbuilds
   # The rk800 theme's menu title, and the maker's name the board-theme skill cites as a coined name
-  # a theme leaves out (`.claude/skills/board-theme/theme-finish.md`).
+  # a theme leaves out (`.claude-theme/skills/board-theme-author/theme-finish.md`).
   - JOSHKIT
   - CYBERLIFE
   # A PROGRESS whose cues are its whole sound keeps the typing trill off: `Palette.progress_untrilled`

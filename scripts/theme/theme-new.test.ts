@@ -50,7 +50,7 @@ describe('theme_new.generate', () => {
 
 	it('enables the theme authors’ plugin alone', () => {
 		expect(read_json(path.join('.claude', 'settings.json'))).toHaveProperty('enabledPlugins', {
-			'kit-theme@kit': true,
+			'josh-theme@kit': true,
 		})
 	})
 

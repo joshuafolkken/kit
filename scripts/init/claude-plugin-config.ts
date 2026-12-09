@@ -28,7 +28,7 @@ function plugin_settings(plugin_id: string): Record<string, unknown> {
 
 const PLUGIN_SETTINGS = plugin_settings(PLUGIN_ID)
 // The theme authors' plugin: a theme repository (`josh theme:new`) enables it alone, never kit's own.
-const THEME_PLUGIN_ID = 'kit-theme@kit'
+const THEME_PLUGIN_ID = 'josh-theme@kit'
 
 function inject_plugin_config(content: string): string {
 	return init_logic_json_merge.merge_json_object(content, PLUGIN_SETTINGS)

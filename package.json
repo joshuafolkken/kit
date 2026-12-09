@@ -85,6 +85,7 @@
 		".claude/agents",
 		".claude/.claude-plugin",
 		".claude-plugin",
+		".claude-theme",
 		".codex",
 		".vscode",
 		".github",

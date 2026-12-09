@@ -138,7 +138,7 @@ The user's rules (2026-11-27, 11-28, 11-29); the study, finish and land stages
 - No theme plays the board's cues (`run-board-sound-cues.ts`); a shown theme mutes them.
 - A sound's WAV is cached and its key must tell every rendering apart → `run-board-sound-wav.ts`;
   the cache, the preparing mark and the prune: `docs/josh-commands-board.md` → `josh run:board`;
-  the general rule for any wait: `prompts/performance.md` → "待ちの印".
+  the general rule for any wait: a mark on screen while the board waits.
 - A sound's bytes changed → `run-board-sound-score.golden.test.ts` fails; never re-record it for a
   speed or cache change.
 

@@ -30,4 +30,4 @@ pnpm typecheck
 pnpm test
 ```
 
-`src/motion.test.ts` runs kit's `motion_suite` (every board size, every scene); `src/boundary.test.ts` runs kit's `boundary_suite`, which keeps the sources on kit's API entry. Writing a theme: kit's `docs/board-theme-authoring.md`; the `kit-theme` Claude Code plugin (`.claude/settings.json`) carries the authoring skill.
+`src/motion.test.ts` runs kit's `motion_suite` (every board size, every scene); `src/boundary.test.ts` runs kit's `boundary_suite`, which keeps the sources on kit's API entry. Writing a theme: kit's `docs/board-theme-authoring.md`; the `josh-theme` Claude Code plugin (`.claude/settings.json`) carries the authoring skill.
