@@ -19,10 +19,13 @@ interface Line {
 	level: ReadonlyArray<Knot>
 }
 
-// A measured sound: its lines and the noise left under them, at the clip's balance.
+// A measured sound: its lines and the noise left under them, at the clip's balance; where `upper` is
+// given, the noise's upper bands apart from `noise`, on an envelope of their own, for a clip whose
+// higher bands fade at their own pace.
 interface Measured {
 	lines: ReadonlyArray<Line>
 	noise: BodyPart
+	upper?: BodyPart
 }
 
 const { body_of, tones_of } = run_board_sound_flux_body
@@ -36,14 +39,21 @@ function line_of(line: Line): Array<Segment> {
 	return [rest(line.at), tones_of(line.pitch, [{ ratio: 1, levels: line.level }])]
 }
 
-// `measured` as a sound, its loudest sample at `peak`; its noise's band edges at `NOISE_ORDER`, so
-// nothing spills past its top band as the clips have nothing there (none over 16 kHz).
+// `part`'s noise, its band edges at `NOISE_ORDER`, so nothing spills past its top band as the clips have
+// nothing there (none over 16 kHz).
+function noise_of(part: BodyPart): Array<Segment> {
+	return [body_of({ ...part, order: NOISE_ORDER })]
+}
+
+// `measured` as a sound, its loudest sample at `peak`: its lines, its noise and its upper noise where
+// given.
 function sound_of(measured: Measured, peak: number): Sound {
-	const noise = { ...measured.noise, order: NOISE_ORDER }
+	const { lines, noise, upper } = measured
+	const uppers = upper === undefined ? [] : [noise_of(upper)]
 
 	return {
 		peak,
-		layers: [...measured.lines.map((line) => line_of(line)), [body_of(noise)]],
+		layers: [...lines.map((line) => line_of(line)), noise_of(noise), ...uppers],
 	}
 }
 

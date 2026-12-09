@@ -2371,7 +2371,8 @@ const OVER_WHINE: Measured = {
 // music stops at the shot, so the background taken out is the quiet after it, 80.95-81.25 s). The
 // noise fitted to the clip's median floor in 1 kHz bands (finer below 1 kHz), its envelope kept to
 // within 2 dB and smoothed after its loudest point, which leaves the clip's grain to the noise
-// itself.
+// itself. The bands from 6 kHz up fade faster on the clip than the lower ones, so they are an `upper`
+// noise of their own, fitted the same way on the clip's 6-16 kHz with an envelope of their own.
 const BANG: Measured = {
 	lines: [
 		{
@@ -2460,15 +2461,6 @@ const BANG: Measured = {
 			[3000, 4000, -17],
 			[4000, 5000, -21],
 			[5000, 6000, -25],
-			[6000, 7000, -26],
-			[7000, 8000, -28],
-			[8000, 9000, -33],
-			[9000, 10_000, -28],
-			[10_000, 11_000, -40],
-			[11_000, 12_000, -39],
-			[12_000, 13_000, -43],
-			[13_000, 14_000, -46],
-			[14_000, 16_000, -49],
 		],
 		knots: [
 			[0, 0],
@@ -2490,7 +2482,45 @@ const BANG: Measured = {
 			[2625, 0],
 		],
 		seed: 7,
-		peak: 0.362,
+		peak: 0.363,
+	},
+	upper: {
+		spectrum: [
+			[6000, 7000, 0],
+			[7000, 8000, -6],
+			[8000, 9000, -9],
+			[9000, 10_000, -7],
+			[10_000, 11_000, -17],
+			[11_000, 12_000, -15],
+			[12_000, 13_000, -22],
+			[13_000, 14_000, -23],
+			[14_000, 16_000, -26],
+		],
+		knots: [
+			[0, 0],
+			[5, 0.86],
+			[280, 0.25],
+			[305, 0.39],
+			[350, 0.42],
+			[380, 0.25],
+			[455, 0.17],
+			[590, 0.15],
+			[650, 0.098],
+			[765, 0.11],
+			[990, 0.034],
+			[1130, 0.04],
+			[1255, 0.02],
+			[1420, 0.01],
+			[1495, 0.018],
+			[1620, 0.009],
+			[1790, 0.0048],
+			[1860, 0.0078],
+			[1985, 0.0036],
+			[2185, 0.0016],
+			[2320, 0],
+		],
+		seed: 107,
+		peak: 0.0598,
 	},
 }
 
