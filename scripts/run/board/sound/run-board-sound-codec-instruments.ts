@@ -353,7 +353,8 @@ const CONFIRM_NOTES: ReadonlyArray<Note> = [
 
 // The dial's select (1gaEOHXsamo 6.21-6.48 s): a near-sine 1750 Hz at 22.05 kHz, imaged, with its own
 // grain at 1-3 kHz. Render miss 3.6 dB against the clip (the measured lines' 10.9, top 10 kHz against
-// the clip's 19.3), top 20.3 kHz. SOUND 3 only: the user preferred the measured select before.
+// the clip's 19.3), top 20.3 kHz. In SOUND 2 too, to be heard against the measured select SOUND 1 keeps
+// (the user preferred that one before).
 const SELECT_NOTES: ReadonlyArray<Note> = [
 	{
 		instrument: {
@@ -1126,6 +1127,7 @@ const FITTED: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
 const PROMOTED: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
 	[OVER_WHINE, OVER_WHINE_NOTES],
 	[CONFIRM_NEXT, CONFIRM_NOTES],
+	[SELECT, SELECT_NOTES],
 	[DROP, DROP_NOTES],
 ])
 
