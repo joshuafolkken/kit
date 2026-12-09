@@ -170,7 +170,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 				},
 				{
 					names: [THEME_FLAG],
-					description: `draws a live board in a theme, each the work its board is named after: ${THEME_VALUES}. \`JOSH_BOARD_THEME=<value>\` sets it for every board (\`backlogrun\` too), \`--theme\` wins; an unknown \`--theme\` name is refused, an unknown \`JOSH_BOARD_THEME\` draws no theme and names the \`josh-theme-<value>\` package to install; \`--chat\` and \`--every\` never take it.`,
+					description: `draws a live board in a theme, each the work its board is named after: ${THEME_VALUES}. \`JOSH_BOARD_THEME=<value>\` sets it for every board (\`backlogrun\` too), \`--theme\` wins and refuses an unknown name; an unknown variable draws none; \`--chat\` and \`--every\` never take it.`,
 				},
 				{
 					names: ['--theme <alias>'],
