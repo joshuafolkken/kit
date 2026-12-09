@@ -36,6 +36,18 @@ describe('run_board_sound_prepare_ask — ids', () => {
 		expect(sound_ask('rk800', { ...ROW, text: 'other words!' }).id).toBe(sound_ask('rk800', ROW).id)
 	})
 
+	it('names a part’s sound variant in its id past the first, the first’s id as it was', () => {
+		expect(part_ask('codec', ['opening', 3000], '1')).toStrictEqual({
+			id: 'codec:opening:3000',
+			theme: 'codec',
+			part: ['opening', 3000],
+			variant: '1',
+		})
+		expect(part_ask('codec', ['opening', 3000], '2').id).toBe('codec:opening:3000:2')
+		expect(part_ask('codec', ['ending', 900]).id).toBe('codec:ending:900')
+		expect(ask_in({ id: 'codec:ending:900:2', theme: 'codec', variant: '2' })?.variant).toBe('2')
+	})
+
 	it('tells a single sound an effect waits on from a theme', () => {
 		expect(
 			[theme_ask('magi'), part_ask('magi', ['ending', 900]), sound_ask('magi', ROW)].map((ask) =>

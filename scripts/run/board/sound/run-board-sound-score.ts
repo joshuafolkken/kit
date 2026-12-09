@@ -1,4 +1,5 @@
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
+import { run_board_sound_codec_variant } from './run-board-sound-codec-variant'
 import { run_board_sound_prime } from './run-board-sound-prime'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_voice, type Bed, type Level, type Sound } from './run-board-sound-voice'
@@ -97,6 +98,15 @@ interface Palette {
 	// The name of the ENDING the run picked where the theme has more than one
 	// (`JOSH_BOARD_CODEC_ENDING`), so each ENDING is a WAV of its own.
 	ending_variant?: string
+	// The OPENING's and the ENDING's cues per sound the run picked (`JOSH_BOARD_CODEC_SOUND`) other than
+	// the first, each a WAV of its own; the first sound is `opening_cues` and `ending_cues`.
+	part_variants?: Readonly<Record<string, PartCues>>
+}
+
+// A part variant's cues (`Palette.part_variants`).
+interface PartCues {
+	opening_cues: ReadonlyArray<Cue>
+	ending_cues: ReadonlyArray<Cue>
 }
 
 // A one-shot sound at its time on an event's or a part's time line.
@@ -123,7 +133,8 @@ interface Score {
 	key: (kind: 'row' | 'progress', letters: number, text: string) => string
 	// Whether the typing trill sounds while a PROGRESS types (`Palette.progress_untrilled`).
 	is_progress_trilled: boolean
-	part: (name: PartName, ms: number) => string | undefined
+	// `variant`: the sound picked (`Palette.part_variants`), the run's own where none is given.
+	part: (name: PartName, ms: number, variant?: string) => string | undefined
 	// The opening's last sound alone — the board appearing — closing an opening a key skipped.
 	appear: () => string | undefined
 	// The sounds a ROW or a PROGRESS places whatever its length, kept in memory: read from the sound
@@ -295,11 +306,22 @@ function part_bed_of(palette: Palette, is_opening: boolean): Bed {
 	return is_opening ? own : sinking(own)
 }
 
-function part_track(palette: Palette, name: PartName, ms: number): Samples {
+// The part's cues: the picked variant's where the palette has it, else its own.
+function part_cues(
+	palette: Palette,
+	is_opening: boolean,
+	variant: string,
+): ReadonlyArray<Cue> | undefined {
+	const own = palette.part_variants?.[variant] ?? palette
+
+	return is_opening ? own.opening_cues : own.ending_cues
+}
+
+function part_track(palette: Palette, name: PartName, ms: number, variant: string): Samples {
 	const is_opening = name === 'opening'
 	const bed = part_bed_of(palette, is_opening)
 	const last = is_opening ? palette.appear : palette.vanish
-	const cues = cues_within(is_opening ? palette.opening_cues : palette.ending_cues, ms)
+	const cues = cues_within(part_cues(palette, is_opening, variant), ms)
 
 	return fitted(
 		[bed_part(bed, 0, ms, is_opening ? OPENING_GAIN : HELD_GAIN), ...cues, ending_at(last, ms)],
@@ -307,12 +329,14 @@ function part_track(palette: Palette, name: PartName, ms: number): Samples {
 	)
 }
 
-// A part's track key: its length, and for an ENDING the variant the run picked where it has one
-// (`Palette.ending_variant`), so each variant is a WAV of its own.
-function part_key(palette: Palette, name: PartName, ms: number): string {
-	const variant = name === 'ending' ? palette.ending_variant : undefined
+// A part's track key: its length, for an ENDING the variant the run picked where it has one
+// (`Palette.ending_variant`), and the sound picked where the palette has it (`Palette.part_variants`),
+// so each is a WAV of its own; the first sound's key is the one it always had.
+function part_key(palette: Palette, name: PartName, ms: number, variant: string): string {
+	const ending = name === 'ending' ? palette.ending_variant : undefined
+	const sound = palette.part_variants?.[variant] === undefined ? undefined : variant
 
-	return variant === undefined ? String(ms) : `${String(ms)}-${variant}`
+	return [String(ms), ending, sound].filter((part) => part !== undefined).join('-')
 }
 
 // A track at its own loudness: `pcm` scales to the loudest sample, so it is given that loudest, held
@@ -359,9 +383,14 @@ function track_wav(name: string, key: string, render: () => Samples): string | u
 	return file
 }
 
-function part_wav(palette: Palette, part: PartName, ms: number): string | undefined {
-	return track_wav(`${palette.name}-${part}`, part_key(palette, part, ms), () =>
-		part_track(palette, part, ms),
+function part_wav(
+	palette: Palette,
+	part: PartName,
+	ms: number,
+	variant: string,
+): string | undefined {
+	return track_wav(`${palette.name}-${part}`, part_key(palette, part, ms, variant), () =>
+		part_track(palette, part, ms, variant),
 	)
 }
 
@@ -409,7 +438,8 @@ function score_of(palette: Palette): Score {
 		progress: (letters) => progress_wav(palette, letters),
 		key: (kind, letters, text) => key_of(palette, kind, letters, text),
 		is_progress_trilled: palette.progress_untrilled !== true,
-		part: (part, ms) => part_wav(palette, part, ms),
+		part: (part, ms, variant = run_board_sound_codec_variant.variant()) =>
+			part_wav(palette, part, ms, variant),
 		appear: () => appear_wav(palette),
 		prime: () => {
 			run_board_sound_prime.prime(palette)
@@ -420,4 +450,4 @@ function score_of(palette: Palette): Score {
 const run_board_sound_score = { PEAK_MS, laid, loudest, scaled, score_of }
 
 export { run_board_sound_score }
-export type { Cue, Palette, Placed, Score }
+export type { Cue, PartCues, Palette, Placed, Score }

@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest'
+import { run_board_sound_codec_measured_fixture } from './run-board-sound-codec-measured-fixture'
+import { run_board_sound_codec_source_opening } from './run-board-sound-codec-source-opening'
+
+// The OPENING's source models: every knot forward, every pitch, envelope and ratio in range, each
+// envelope and noise reaching 0; the dial's voices at the PS1's 22 050 Hz rate with no images, the call's
+// imaged, the static noise alone.
+
+const { source_problems_of } = run_board_sound_codec_measured_fixture
+const { CONFIRM_ON, ENTER, HISS } = run_board_sound_codec_source_opening
+const DIAL_RATE = 22_050
+
+describe('run_board_sound_codec_source_opening', () => {
+	it.each(Object.entries(run_board_sound_codec_source_opening))(
+		'keeps %s in shape',
+		(_name, source) => {
+			expect(source_problems_of(source)).toEqual([])
+		},
+	)
+
+	it('plays the dial at its rate with no images, the call imaged, the static as noise alone', () => {
+		expect(CONFIRM_ON.voices.map(({ rate, imaged }) => [rate, imaged])).toEqual([
+			[DIAL_RATE, undefined],
+		])
+		expect(ENTER.voices.every(({ imaged }) => imaged === true)).toBe(true)
+		expect([HISS.voices.length, HISS.noises.length]).toEqual([0, 1])
+	})
+})

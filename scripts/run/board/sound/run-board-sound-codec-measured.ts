@@ -57,7 +57,7 @@ function sound_of(measured: Measured, peak: number): Sound {
 	}
 }
 
-const run_board_sound_codec_measured = { sound_of }
+const run_board_sound_codec_measured = { noise_of, sound_of }
 
 export { run_board_sound_codec_measured }
 export type { Line, Measured }

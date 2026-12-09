@@ -1,10 +1,13 @@
 import type { Line, Measured } from './run-board-sound-codec-measured'
+import type { Harmonic, Source, Voice } from './run-board-sound-codec-source'
 import type { BodyPart } from './run-board-sound-flux-body'
 import type { Knot } from './run-board-sound-trace'
 
 // What the codec data tests check of a measured sound: its knots run forward from the start, its
 // pitches above 0, its levels in [0, 1], its noise bands run low to high under the clips' top. Each
-// problem a line of text, none for a sound in shape.
+// problem a line of text, none for a sound in shape. A source model (`run-board-sound-codec-source.ts`)
+// alike: each voice's pitch above 0, its envelope and each harmonic's ratio in [0, 1], the envelope
+// and every noise's knots ending at 0.
 
 const TOP_HZ = 16_000
 
@@ -67,6 +70,46 @@ function problems_of(measured: Measured): Array<string> {
 	return [...line_list, ...noise_problems(noise, 'noise'), ...uppers]
 }
 
-const run_board_sound_codec_measured_fixture = { problems_of }
+function is_ended(knots: ReadonlyArray<Knot>): boolean {
+	return knots.at(-1)?.[1] === 0
+}
+
+function harmonic_problems(harmonic: Harmonic, name: string): Array<string> {
+	return failed([
+		[`${name} multiple`, harmonic.multiple > 0],
+		[`${name} ratio`, is_knotted(harmonic.ratio, 0, 1)],
+	])
+}
+
+function voice_problems(voice: Voice, index: number): Array<string> {
+	const name = `voice ${String(index)}`
+	const harmonics = voice.harmonics.flatMap((harmonic) =>
+		harmonic_problems(harmonic, `${name} x${String(harmonic.multiple)}`),
+	)
+
+	return [
+		...failed([
+			[`${name} start`, voice.at >= 0],
+			[`${name} pitch`, is_knotted(voice.pitch, 1, Infinity)],
+			[`${name} envelope`, is_knotted(voice.envelope, 0, 1) && is_ended(voice.envelope)],
+		]),
+		...harmonics,
+	]
+}
+
+function source_noise_problems(part: BodyPart, index: number): Array<string> {
+	const name = `noise ${String(index)}`
+
+	return [...noise_problems(part, name), ...failed([[`${name} end`, is_ended(part.knots)]])]
+}
+
+function source_problems_of(source: Source): Array<string> {
+	return [
+		...source.voices.flatMap((voice, index) => voice_problems(voice, index)),
+		...source.noises.flatMap((part, index) => source_noise_problems(part, index)),
+	]
+}
+
+const run_board_sound_codec_measured_fixture = { problems_of, source_problems_of }
 
 export { run_board_sound_codec_measured_fixture }

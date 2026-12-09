@@ -196,6 +196,11 @@ function part_pcm(palette: Palette, part: 'opening' | 'ending'): Samples {
 	return track_pcm(palette, (score) => score.part(part, PART_MS))
 }
 
+// The samples the opening of sound `variant` renders, the writer stubbed.
+function variant_pcm(palette: Palette, variant: string): Samples {
+	return track_pcm(palette, (score) => score.part('opening', PART_MS, variant))
+}
+
 // The samples a ROW of `LETTERS` renders, the writer stubbed.
 function row_pcm(palette: Palette): Samples {
 	return track_pcm(palette, (score) => score.row(LETTERS))
@@ -369,5 +374,36 @@ describe('run_board_sound_score.score_of ending variant', () => {
 			`/sounds/${plain.name}-ending-${ms}-signoff.wav`,
 		])
 		expect(signoff.part('opening', PART_MS)).toBe(score.part('opening', PART_MS))
+	})
+})
+
+describe('run_board_sound_score.score_of sound variants', () => {
+	const CUE_MS = 500
+
+	it('keys a sound variant the palette has a WAV of its own, the first keyed as it was', () => {
+		writes()
+		const plain = palette_of()
+		const cues = { opening_cues: [], ending_cues: [] }
+		const score = score_of({ ...plain, part_variants: { '2': cues } })
+		const ms = String(PART_MS)
+
+		expect(['1', '2', '3'].map((variant) => score.part('opening', PART_MS, variant))).toStrictEqual(
+			[
+				`/sounds/${plain.name}-opening-${ms}.wav`,
+				`/sounds/${plain.name}-opening-${ms}-2.wav`,
+				`/sounds/${plain.name}-opening-${ms}.wav`,
+			],
+		)
+		expect(score_of(palette_of()).part('ending', PART_MS, '2')).not.toContain('-2.wav')
+	})
+
+	it('plays the variant’s cues, the first variant the palette’s own', () => {
+		const plain = palette_of()
+		const cue = { at_ms: CUE_MS, sound: sound() }
+		const varied = { ...plain, part_variants: { '2': { opening_cues: [cue], ending_cues: [] } } }
+		const one = variant_pcm(varied, '1')
+
+		expect(one).toStrictEqual(part_pcm({ ...plain, name: `${plain.name}-plain` }, 'opening'))
+		expect(variant_pcm(varied, '2')).not.toStrictEqual(one)
 	})
 })

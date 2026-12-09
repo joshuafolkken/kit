@@ -68,3 +68,26 @@ describe('run_board_sound_palettes_codec', () => {
 		expect(codec.vanish.peak).toBeGreaterThan(0)
 	})
 })
+
+function peaks(cues: ReadonlyArray<Cue> | undefined): Array<number> {
+	return (cues ?? []).map(({ sound }) => sound.peak)
+}
+
+describe('run_board_sound_palettes_codec sound variant 2', () => {
+	const two = CODEC.part_variants?.['2'] ?? { opening_cues: [], ending_cues: [] }
+	const [first_one] = CODEC.opening_cues ?? []
+
+	it('plays its source models on the same times and peaks as the measured lines', () => {
+		expect(times(two.opening_cues)).toEqual(times(CODEC.opening_cues))
+		expect(times(two.ending_cues)).toEqual(OVER_CUES_MS)
+		expect(peaks(two.opening_cues)).toEqual(peaks(CODEC.opening_cues))
+		expect(peaks(two.ending_cues)).toEqual(peaks(CODEC.ending_cues))
+		expect(two.opening_cues[0]?.sound).not.toBe(first_one?.sound)
+	})
+
+	it('keeps the previous ENDING measured under signoff', async () => {
+		const codec = await signed_off()
+
+		expect(codec.part_variants?.['2']?.ending_cues).toEqual(codec.ending_cues)
+	})
+})
