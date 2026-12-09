@@ -40,7 +40,7 @@ const PR_POLL_SCHEDULES = {
 	// The CI completion wait and its watch. CI does not finish right after it starts, so the lead reads
 	// coarsely; after it a fixed interval bounds the detection delay that a lengthening wait would
 	// stretch toward its cap. A poll where the head's checks did not move costs only
-	// two conditional reads (`git-pr-checks-gate.ts`), so after the same lead it polls twice as often
+	// two conditional reads (`git-pr-checks-gate.ts`), so after the lead it polls at a short fixed interval
 	// (joshuafolkken/kit#7238).
 	checks_gated: {
 		lead: { count: 4, interval_ms: 30_000 },

@@ -63,7 +63,6 @@ const UNTESTED_SOURCES: ReadonlyArray<string> = [
 	'tools/exports/namespace-escape.ts',
 	'tools/exports/unused-modules-cli.ts',
 	'scripts/followup/followup-issue-number.ts',
-	'scripts/followup/git-pr-followup-checks.ts',
 	'scripts/gate/gate-tree.ts',
 	'scripts/gh/gh-cli-token.ts',
 	'scripts/gh/git-gh-helpers.ts',

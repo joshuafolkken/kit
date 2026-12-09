@@ -240,6 +240,8 @@ Rationale: `docs/maintainers/sync-rationale.md` → "The self-sync refusal".
 
   Run `pnpm install` afterwards. Rationale: `docs/maintainers/sync-rationale.md` → "The package.json migrations".
 
+- `.coderabbit.yaml` — kit no longer distributes it, and sync leaves an existing one in place. Delete it and uninstall the CodeRabbit GitHub App: `josh followup` no longer exempts CodeRabbit's check, so a red one stops the merge.
+
 ## When to run
 
 Run `josh sync` whenever you:
