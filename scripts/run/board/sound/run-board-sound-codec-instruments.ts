@@ -985,10 +985,11 @@ const RING_CHIP: ReadonlyArray<ChipNote> = RING_NOTES.map(function looped(note):
 })
 
 // The alert on the SPU, fitted on DVmL_6XyVhE 1.04-1.95 s and cross-checked on 29ayN0ExAFw at 0.63 s:
-// a 281 -> 1324 Hz glide rich in sidebands (they carry the clip's noise; no noise layer), then the
-// ladder's lines (661.5 Hz x 2^(step/4)) keyed in turn, each its own 44.1 kHz sample (h2, h3 and a 1.2%
-// detuned twin, none from 9.5 kHz up), its envelope the line's amplitude in the clip, a knot every
-// step of the fit's frames.
+// a 285 -> 1324 Hz glide rich in sidebands (they carry the clip's noise; no noise layer), held at its
+// start for ALERT_GLIDE_HOLD and swelling in as the clip does, then the ladder's lines (661.5 Hz x
+// 2^(step/4)) keyed in turn, each its own 44.1 kHz sample (h2, h3 and a 1.2% detuned twin, none from
+// 9.5 kHz up), its envelope the line's amplitude in the clip, a knot every step of the fit's frames,
+// the tail's knots refitted on the clip's tail and ending where the clip's lines end.
 const ALERT_BASE = 661.5
 const ALERT_TOP = 9500
 const ALERT_TWIN = 1.012
@@ -999,10 +1000,11 @@ const ALERT_PARTIALS: ReadonlyArray<readonly [number, number]> = [
 	[3, 0.3],
 	[3 * ALERT_TWIN, 0.27],
 ]
-const ALERT_GLIDE_FROM = 281
+const ALERT_GLIDE_FROM = 285
 const ALERT_GLIDE_TO = 1324
+const ALERT_GLIDE_HOLD = 30
 const ALERT_GLIDE_KNOTS = 7
-const ALERT_GLIDE_STEP = 30
+const ALERT_GLIDE_STEP = 20
 const ALERT_SIDEBAND_HZ = 160
 const ALERT_SIDEBANDS = 8
 const ALERT_SIDEBAND_LEVEL = 0.4
@@ -1026,15 +1028,17 @@ function alert_sidebands(): Array<readonly [number, number]> {
 	)
 }
 
-// The glide's pitch, exponential from ALERT_GLIDE_FROM to ALERT_GLIDE_TO in ALERT_GLIDE_KNOTS knots.
+// The glide's pitch: held at ALERT_GLIDE_FROM for ALERT_GLIDE_HOLD ms, then exponential to
+// ALERT_GLIDE_TO in ALERT_GLIDE_KNOTS knots.
 function alert_glide(): Array<Knot> {
 	const last = ALERT_GLIDE_KNOTS - 1
-
-	return Array.from({ length: ALERT_GLIDE_KNOTS }, function knot(_, index): Knot {
+	const glide = Array.from({ length: ALERT_GLIDE_KNOTS }, function knot(_, index): Knot {
 		const hz = ALERT_GLIDE_FROM * (ALERT_GLIDE_TO / ALERT_GLIDE_FROM) ** (index / last)
 
-		return [index * ALERT_GLIDE_STEP, hz / ALERT_GLIDE_TO]
+		return [ALERT_GLIDE_HOLD + index * ALERT_GLIDE_STEP, hz / ALERT_GLIDE_TO]
 	})
+
+	return [[0, ALERT_GLIDE_FROM / ALERT_GLIDE_TO], ...glide]
 }
 
 const ALERT_GLIDE_LEVEL = 0.355
@@ -1049,7 +1053,13 @@ const ALERT_GLIDE: ChipNote = {
 		gain: 1,
 		envelope: [
 			[0, 0],
-			[10, ALERT_GLIDE_LEVEL],
+			[5, 0.035],
+			[10, 0.05],
+			[20, 0.09],
+			[30, 0.14],
+			[55, 0.15],
+			[75, 0.3],
+			[130, ALERT_GLIDE_LEVEL],
 			[150, ALERT_GLIDE_LEVEL],
 			[190, 0],
 		],
@@ -1192,7 +1202,18 @@ const ALERT_LINES: ReadonlyArray<AlertLine> = [
 			[350, 0.307],
 			[400, 0.105],
 			[470, 0.022],
-			[770, 0],
+			[575, 0.003],
+			[600, 0.045],
+			[625, 0.028],
+			[650, 0.006],
+			[675, 0.001],
+			[700, 0.018],
+			[725, 0.005],
+			[750, 0.003],
+			[775, 0.002],
+			[800, 0.005],
+			[825, 0.001],
+			[845, 0],
 		],
 	],
 	[
@@ -1224,7 +1245,18 @@ const ALERT_LINES: ReadonlyArray<AlertLine> = [
 			[390, 0.179],
 			[450, 0.053],
 			[500, 0.067],
-			[830, 0],
+			[565, 0.049],
+			[590, 0.063],
+			[615, 0.14],
+			[640, 0.022],
+			[665, 0.014],
+			[690, 0.027],
+			[715, 0.019],
+			[740, 0.002],
+			[765, 0.001],
+			[790, 0.005],
+			[815, 0.006],
+			[835, 0],
 		],
 	],
 	[
@@ -1251,9 +1283,18 @@ const ALERT_LINES: ReadonlyArray<AlertLine> = [
 			[440, 0.209],
 			[460, 0.129],
 			[490, 0.159],
-			[560, 0.064],
-			[740, 0.008],
-			[820, 0],
+			[555, 0.037],
+			[580, 0.057],
+			[605, 0.142],
+			[630, 0.005],
+			[655, 0.003],
+			[680, 0.007],
+			[705, 0.062],
+			[730, 0.003],
+			[755, 0.008],
+			[780, 0.007],
+			[805, 0.016],
+			[825, 0],
 		],
 	],
 	[
@@ -1303,8 +1344,18 @@ const ALERT_LINES: ReadonlyArray<AlertLine> = [
 			[350, 0.226],
 			[370, 0.152],
 			[390, 0.043],
-			[670, 0.003],
-			[760, 0],
+			[525, 0.01],
+			[550, 0.001],
+			[575, 0.001],
+			[600, 0.006],
+			[625, 0.004],
+			[650, 0.001],
+			[675, 0.007],
+			[700, 0.003],
+			[725, 0.004],
+			[750, 0.004],
+			[775, 0.002],
+			[795, 0],
 		],
 	],
 	[
@@ -1344,8 +1395,18 @@ const ALERT_LINES: ReadonlyArray<AlertLine> = [
 			[410, 0.025],
 			[450, 0.048],
 			[500, 0.01],
-			[540, 0.027],
-			[720, 0],
+			[505, 0.001],
+			[530, 0.036],
+			[555, 0.001],
+			[580, 0.014],
+			[605, 0.008],
+			[630, 0.018],
+			[655, 0.004],
+			[680, 0.001],
+			[705, 0.002],
+			[730, 0.001],
+			[755, 0.001],
+			[775, 0],
 		],
 	],
 	[
@@ -1380,7 +1441,18 @@ const ALERT_LINES: ReadonlyArray<AlertLine> = [
 			[370, 0.16],
 			[400, 0.027],
 			[460, 0.075],
-			[750, 0],
+			[485, 0.015],
+			[510, 0.063],
+			[535, 0.027],
+			[560, 0.028],
+			[585, 0.004],
+			[610, 0.002],
+			[635, 0.001],
+			[660, 0.003],
+			[685, 0.001],
+			[710, 0.001],
+			[735, 0.01],
+			[755, 0],
 		],
 	],
 	[
@@ -1405,7 +1477,18 @@ const ALERT_LINES: ReadonlyArray<AlertLine> = [
 			[270, 0.056],
 			[300, 0.073],
 			[350, 0.023],
-			[650, 0],
+			[495, 0.024],
+			[520, 0.022],
+			[545, 0.002],
+			[570, 0.003],
+			[595, 0.002],
+			[620, 0.005],
+			[645, 0.004],
+			[670, 0.001],
+			[695, 0.001],
+			[720, 0.001],
+			[745, 0.001],
+			[765, 0],
 		],
 	],
 	[
@@ -1436,8 +1519,18 @@ const ALERT_LINES: ReadonlyArray<AlertLine> = [
 			[380, 0.092],
 			[420, 0.037],
 			[450, 0.068],
-			[620, 0.003],
-			[670, 0],
+			[495, 0.037],
+			[520, 0.009],
+			[545, 0.024],
+			[570, 0.005],
+			[595, 0.006],
+			[620, 0.001],
+			[645, 0.011],
+			[670, 0.001],
+			[695, 0.001],
+			[720, 0.002],
+			[745, 0.004],
+			[765, 0],
 		],
 	],
 	[
@@ -1468,7 +1561,18 @@ const ALERT_LINES: ReadonlyArray<AlertLine> = [
 			[350, 0.074],
 			[370, 0.151],
 			[410, 0.047],
-			[710, 0],
+			[465, 0.049],
+			[490, 0.002],
+			[515, 0.001],
+			[540, 0.005],
+			[565, 0.001],
+			[590, 0.008],
+			[615, 0.003],
+			[640, 0.006],
+			[665, 0.003],
+			[690, 0.001],
+			[715, 0.001],
+			[735, 0],
 		],
 	],
 ]
