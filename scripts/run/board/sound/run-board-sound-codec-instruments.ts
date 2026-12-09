@@ -63,7 +63,17 @@ const OVER_FALL_PITCH: ReadonlyArray<Knot> = [
 const OVER_FALL_NATIVE = 8511
 const OVER_LEVEL: ReadonlyArray<Knot> = [
 	[0, 0],
-	[15, 1],
+	[11, 0.0015],
+	[15, 0.002],
+	[17, 0.003],
+	[19, 0.006],
+	[21, 0.015],
+	[23, 0.06],
+	[25, 0.17],
+	[27, 0.3],
+	[29, 0.35],
+	[31, 0.6],
+	[33, 1],
 	[700, 0.99],
 	[950, 0.95],
 	[1200, 0.87],
@@ -76,75 +86,87 @@ const OVER_LEVEL: ReadonlyArray<Knot> = [
 	[2950, 0.27],
 	[3200, 0.21],
 	[3450, 0.115],
-	[3700, 0.036],
-	[3885, 0],
+	[3700, 0.037],
+	[3845, 0.03],
+	[3860, 0],
 ]
 // The fall sample: OVER_FALL_LOOP whole blocks (the clip's loop, its band under 500 Hz repeating every
 // 1178 samples at 22.05 kHz whatever the speed), so its partials are the loop's harmonics, OVER_STEP of
 // the top line apart. The top cluster (OVER_TOP_LINES, each `offset` loop harmonics from the top, at its
 // dB) beats as a few lines spaced irregularly over about 60 cents: the clip's squeal. Every other cluster
-// (OVER_CLUSTERS, a ratio to the top line and its power in dB re the top cluster's) spreads its power
-// evenly over the loop harmonics within OVER_SPREAD of its ratio; no harmonic between them. The lines are
-// listed in seeded order, so the sample's Schroeder phases fall on them at random, not as a chirp.
+// (OVER_CLUSTERS, a ratio to the top line, its power in dB re the top cluster's and its spread) spreads
+// its power evenly over the loop harmonics within its spread of its ratio; the 0.96 and 1.038 clusters
+// narrow, a fill at 0.975. Every harmonic left between them, OVER_BED_LOW to OVER_BED_HIGH, holds the
+// bed at OVER_BED dB, the clip's level between its clusters. The lines are listed in seeded order, so
+// the sample's Schroeder phases fall on them at random, not as a chirp; OVER_SEED the order whose beat
+// keeps the clip's wobble with the top line and its 0.933 line unrelated (scratch fix6 `yard.ts`).
 const OVER_FALL_RATE = 22_050
 const OVER_FALL_LOOP = 42
 const OVER_STEP =
 	OVER_FALL_RATE / (OVER_FALL_LOOP * run_board_sound_codec_spu.BLOCK_SAMPLES * OVER_FALL_NATIVE)
 const OVER_SPREAD = 0.012
-const OVER_SEED = 7
+const OVER_SEED = 15
+const OVER_BED = -18
+const OVER_BED_LOW = 0.18
+const OVER_BED_HIGH = 1.25
 const OVER_TOP_LINES: ReadonlyArray<readonly [offset: number, database: number]> = [
 	[-5, -1],
-	[-3, -3],
-	[-1, -2],
-	[0, -4],
-	[2, 0],
-	[4, -3],
+	[-3, -2],
+	[-1, -1],
+	[0, -2],
+	[1, 0],
+	[2, -1],
+	[3, -2],
+	[4, -1],
+	[5, 0],
 	[6, -1],
-	[8, -2],
+	[7, -2],
+	[8, -1],
 ]
-const OVER_CLUSTERS: ReadonlyArray<readonly [ratio: number, database: number]> = [
-	[0.186, -22],
-	[0.204, -18],
+const OVER_CLUSTERS: ReadonlyArray<readonly [ratio: number, database: number, spread?: number]> = [
+	[0.186, -23],
+	[0.204, -22],
 	[0.236, -13],
-	[0.248, -13],
-	[0.282, -16],
-	[0.304, -18],
-	[0.322, -15],
-	[0.356, -7],
-	[0.37, -8],
-	[0.402, -16],
-	[0.424, -16],
+	[0.248, -17.5],
+	[0.282, -16.5],
+	[0.304, -18.5],
+	[0.322, -18.5],
+	[0.356, -8.5],
+	[0.37, -10],
+	[0.402, -17.4],
+	[0.424, -16.9],
 	[0.444, -17],
-	[0.468, -2],
-	[0.504, -4],
-	[0.53, -10],
-	[0.56, -14],
+	[0.468, -3.4],
+	[0.504, -6],
+	[0.53, -11.2],
+	[0.56, -18],
 	[0.584, -14],
-	[0.608, -14],
-	[0.632, -15],
-	[0.656, -13],
-	[0.684, -11],
-	[0.708, -10],
+	[0.608, -16],
+	[0.632, -17.5],
+	[0.656, -14.7],
+	[0.684, -12.4],
+	[0.708, -12],
 	[0.732, -8],
-	[0.756, -9],
-	[0.79, -11],
-	[0.814, -10],
-	[0.838, -11],
+	[0.756, -10.6],
+	[0.79, -13.2],
+	[0.814, -12.4],
+	[0.838, -12.8],
 	[0.862, -11],
-	[0.886, -10],
-	[0.914, -8],
-	[0.936, -4],
-	[0.96, -7],
-	[1.038, -8],
-	[1.06, -9],
-	[1.07, -9],
-	[1.094, -10],
-	[1.106, -10],
-	[1.138, -11],
-	[1.162, -13],
-	[1.186, -13],
-	[1.21, -14],
-	[1.23, -16],
+	[0.886, -12],
+	[0.914, -8.9],
+	[0.936, -5.2],
+	[0.96, -12.6, 0.005],
+	[0.975, -9, 0.01],
+	[1.038, -11, 0.005],
+	[1.06, -10.5],
+	[1.07, -10.2],
+	[1.094, -13.7],
+	[1.106, -12.2],
+	[1.138, -13.4],
+	[1.162, -15.4],
+	[1.186, -15.2],
+	[1.21, -19.3],
+	[1.23, -18.2],
 ]
 // The held voice (read on the clip's held part): lines a little apart with the comb of a looped sample
 // (Hz and dB), its loop OVER_HELD_LOOP whole blocks at the chip's rate, the lines' beat kept.
@@ -168,7 +190,7 @@ const OVER_HELD_LINES: ReadonlyArray<readonly [hz: number, database: number]> = 
 ]
 // The voices' balance: the top cluster and the held voice each about 8 dB under the whole.
 const OVER_FALL_GAIN = 0.1
-const OVER_HELD_GAIN = 0.125
+const OVER_HELD_GAIN = 0.17
 // The clip's band top: its capture cuts every voice there.
 const OVER_TOP = 16_000
 type Line = readonly [multiple: number, level: number]
@@ -186,14 +208,37 @@ function shuffled<Item>(items: ReadonlyArray<Item>, random: Random): Array<Item>
 		.map(({ item }) => item)
 }
 
+// Whether loop harmonic `index` lies within the top cluster's span of offsets.
+function in_top_span(index: number): boolean {
+	const own = Math.round(1 / OVER_STEP)
+	const offsets = OVER_TOP_LINES.map(([offset]) => offset)
+
+	return index >= own + Math.min(...offsets) && index <= own + Math.max(...offsets)
+}
+
+// The bed under the clusters: every loop harmonic from OVER_BED_LOW to OVER_BED_HIGH of the top line
+// that no cluster holds and the top cluster does not span, at OVER_BED dB re the top cluster's power.
+function bed_filled(powers: Map<number, number>, top: number): Map<number, number> {
+	const filled = new Map(powers)
+	const first = Math.ceil(OVER_BED_LOW / OVER_STEP)
+	const last = Math.floor(OVER_BED_HIGH / OVER_STEP)
+
+	for (let index = first; index <= last; index += 1) {
+		if (!filled.has(index) && !in_top_span(index)) filled.set(index, top * 10 ** (OVER_BED / 10))
+	}
+
+	return filled
+}
+
 // Each cluster's power (`top`, the top cluster's, times its dB) spread evenly over the loop harmonics
-// within OVER_SPREAD of its ratio, by harmonic index; two clusters sharing one add their powers.
+// within its spread (OVER_SPREAD unless set) of its ratio, by harmonic index; two clusters sharing one
+// add their powers; the bed under them all.
 function cluster_powers(top: number): Map<number, number> {
 	const powers = new Map<number, number>()
 
-	for (const [ratio, database] of OVER_CLUSTERS) {
-		const first = Math.ceil((ratio * (1 - OVER_SPREAD)) / OVER_STEP)
-		const last = Math.floor((ratio * (1 + OVER_SPREAD)) / OVER_STEP)
+	for (const [ratio, database, spread = OVER_SPREAD] of OVER_CLUSTERS) {
+		const first = Math.ceil((ratio * (1 - spread)) / OVER_STEP)
+		const last = Math.floor((ratio * (1 + spread)) / OVER_STEP)
 		const share = (top * 10 ** (database / 10)) / (last - first + 1)
 
 		for (let index = first; index <= last; index += 1) {
@@ -201,7 +246,7 @@ function cluster_powers(top: number): Map<number, number> {
 		}
 	}
 
-	return powers
+	return bed_filled(powers, top)
 }
 
 // The fall sample's lines: the top cluster's and every other cluster's, in seeded order.
