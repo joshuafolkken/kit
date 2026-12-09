@@ -11,8 +11,9 @@ import type { Reverb } from './run-board-sound-reverb'
 // l-IY1zkMbXM's game over whine and shot) the dry render's decay (Schroeder EDC, the late -25 to -45 dB
 // slope) is within 0.1 s of the clip's, the clips' room already in the fitted envelopes, and no
 // strength moves it by more than 0.04 s; the clips fall to digital silence right after their fades,
-// with no tail for a reverb to add. Their tails above 4.5 kHz stand 1-3 dB under the dry render's,
-// which the strongest closes by 1.2 dB at most.
+// with no tail for a reverb to add. Above 4.5 kHz the game over's tails stand 1.5-3 dB under the dry
+// render's, which the strongest closes by 1.2 dB at most, and the opening whine's 0.8 dB over it,
+// which every strength widens.
 
 const REVERB_ENV = 'JOSH_BOARD_CODEC_REVERB'
 // The theme whose palette lays the reverb (`run-board-sound-palettes-codec.ts` → `part_reverbs`).
