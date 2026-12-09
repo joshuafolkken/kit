@@ -165,13 +165,14 @@ describe('producer_brief.run — the depth of the finish', () => {
 			'Depth: finish (carry) — `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, related tests, then checkpoint',
 		)
 		expect(printed()).toContain(
-			'then checkpoint and report; `pnpm josh gate --whole-tree` and `pnpm josh review:selfcheck` green only once the brief or a later request says the owner has looked or needs no confirmation (「確認不要」)',
+			'then checkpoint and report; `pnpm josh gate --whole-tree` and `pnpm josh review:selfcheck` green only once your brief says the owner has looked or needs no confirmation (「確認不要」)',
 		)
 		expect(printed()).toContain(
 			'A total grew and no line can go → checkpoint, run `pnpm josh metrics --accept --reason',
 		)
 		expect(printed()).toContain('state the totals line and the reason in the finish report')
-		expect(printed()).toContain('`pnpm josh wip:verdict --record`')
+		expect(printed()).toContain('`pnpm josh wip:verdict --record <name> --rounds <1|2>`')
+		expect(printed()).not.toContain('a later request says the owner')
 		expect(printed()).toContain(
 			"the interaction review's, where the change touches the run tooling",
 		)
@@ -187,6 +188,15 @@ describe('producer_brief.run — the depth of the finish', () => {
 		expect(producer_brief.run(argv)).toBe(USAGE_ERROR_EXIT_CODE)
 		expect(console.error).toHaveBeenCalledWith(expect.not.stringContaining(RETIRED_CARRY_FLAG))
 		expect(console.info).not.toHaveBeenCalled()
+	})
+})
+
+// 2026-12-09: each round of review findings goes to a fresh producer, not back to this one.
+describe('producer_brief.run — the finish review findings', () => {
+	it('sends them to a fresh producer', () => {
+		expect(producer_brief.run([NAME, FINISH_FLAG, '仕上げて'])).toBe(0)
+		expect(printed()).toContain('go to a fresh producer to fix')
+		expect(printed()).not.toContain('come back to you')
 	})
 })
 
