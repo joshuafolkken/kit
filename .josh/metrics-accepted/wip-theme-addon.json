@@ -1,7 +1,7 @@
 {
-	"reason": "New theme add-on tooling (theme:new template, theme:build, boundary_suite/motion_suite testing entry, add-on discovery, kit init settings merge) outweighs the ghost theme code moved out to its own repository",
+	"reason": "New theme add-on tooling (theme:new template, theme:build, boundary_suite/motion_suite testing entry, add-on discovery, kit init settings merge) outweighs the ghost theme code moved out to its own repository; no-theme-root named among the whole-suite files",
 	"date": "2026-12-09",
 	"growth": {
-		"scripts.code_lines": 526
+		"scripts.code_lines": 527
 	}
 }
