@@ -16,7 +16,7 @@ import { run_board_sound_codec_source, type Source } from './run-board-sound-cod
 import { run_board_sound_codec_source_confirm } from './run-board-sound-codec-source-confirm'
 import { run_board_sound_codec_source_opening } from './run-board-sound-codec-source-opening'
 import { run_board_sound_codec_source_over } from './run-board-sound-codec-source-over'
-import { run_board_sound_codec_spu, type Coding } from './run-board-sound-codec-spu'
+import { run_board_sound_codec_spu, type ChipNote, type Coding } from './run-board-sound-codec-spu'
 import { run_board_sound_codec_variant } from './run-board-sound-codec-variant'
 import type { Cue, Palette } from './run-board-sound-score'
 import { run_board_sound_shape } from './run-board-sound-shape'
@@ -28,8 +28,8 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 // a select on each step of the dial, the confirm as it locks, the calling rung longer twice as PTT
 // flashes, the static as the frame opens and the codec closes to a line, and right after it the
 // codec's opening whine as the sweep brings the board up; no typed end.
-// A NOTICE reproduces the alert scene, its own sounds only: the alert (DVmL_6XyVhE 1.04 s) as ALERT
-// flashes, then the countdown (t1RhdhA-ygM 0.69 s, the user's pick for the bed) a beat a second on
+// A NOTICE reproduces the alert scene, its own sounds only: the alert (DVmL_6XyVhE 1.04 s, on the
+// SPU) as ALERT flashes, then the countdown (t1RhdhA-ygM 0.69 s, the user's pick for the bed) a beat a second on
 // the trace bars' second, then the radar clearing (Metal Gear Solid 2, 8twQWh_XpTs 5.03 s, the user's
 // pick for the close) as the NOTICE ends; the peak stays silent. A ROW: the MSX
 // Metal Gear's trill and glide (E-9T5MpXftg 14.85 s, the user's pick) as the contact comes in, the
@@ -70,14 +70,27 @@ function is_measured(name: Part): name is keyof typeof MEASURED_PARTS {
 }
 
 // How a variant plays its data: a measured sound and a source, each at `peak`, as itself or as a
-// fitted cue's notes on the console (`run-board-sound-codec-console.ts`).
+// fitted cue's notes on the console (`run-board-sound-codec-console.ts`); a decided SPU cue's chip
+// notes at `peak`, their samples stored as the variant stores them.
 interface Render {
 	measured: (measured: Measured, peak: number) => Sound
 	source: (source: Source, peak: number) => Sound
+	chips: (chips: ReadonlyArray<ChipNote>, peak: number) => Sound
 }
 
-const DATA_RENDER: Render = { measured: sound_of, source: run_board_sound_codec_source.sound_of }
-const { CANDIDATES, CHIP_CANDIDATES, DECIDED } = run_board_sound_codec_instruments
+// Chip notes at `peak`, their samples stored under `coding` (`run-board-sound-codec-spu.ts`).
+function chips_of(coding: Coding): Render['chips'] {
+	return function played(chips: ReadonlyArray<ChipNote>, peak: number): Sound {
+		return run_board_sound_codec_spu.notes_sound(chips, peak, coding)
+	}
+}
+
+const DATA_RENDER: Render = {
+	measured: sound_of,
+	source: run_board_sound_codec_source.sound_of,
+	chips: chips_of('adpcm'),
+}
+const { CANDIDATES, CHIP_CANDIDATES, DECIDED, DECIDED_CHIPS } = run_board_sound_codec_instruments
 
 // `fallback` with each cue `fitted` holds played as its fitted notes on the console.
 function fitted_render(fitted: Fitted, fallback: Render): Render {
@@ -93,7 +106,7 @@ function fitted_render(fitted: Fitted, fallback: Render): Render {
 		}
 	}
 
-	return { measured: notes_or(fallback.measured), source: notes_or(fallback.source) }
+	return { ...fallback, measured: notes_or(fallback.measured), source: notes_or(fallback.source) }
 }
 
 // `fallback` with each MSX cue the PSG holds played on the chip (`run-board-sound-codec-psg.ts`).
@@ -120,23 +133,25 @@ function chips_or<Data extends Measured | Source>(
 
 		if (chips === undefined) return play(data, peak)
 
-		return run_board_sound_codec_spu.notes_sound(chips, peak, coding)
+		return chips_of(coding)(chips, peak)
 	}
 }
 
-// `fallback` with each PS1 cue fitted on the SPU, measured or source, played on the chip, its samples
-// stored under `coding`.
+// `fallback` with each PS1 cue fitted on the SPU, measured or source, and each decided SPU cue played
+// on the chip, its samples stored under `coding`.
 function spu_render(fallback: Render, coding: Coding): Render {
 	return {
 		measured: chips_or(fallback.measured, coding),
 		source: chips_or(fallback.source, coding),
+		chips: chips_of(coding),
 	}
 }
 
-// SOUND 1 plays the decided cues, the MSX cues on the PSG (decided, the user approved by ear
-// 2026-12-09); the candidates play SOUND 1 with every undecided fitted cue and the PS1 cues fitted on
-// the SPU, their samples ADPCM as a PS1's are; the PCM candidates the same with the SPU's samples
-// stored as PCM, the ADPCM's noise off, for the user to compare by ear.
+// SOUND 1 plays the decided cues, the MSX cues on the PSG and the alert on the SPU, its samples ADPCM
+// (both decided, the user approved by ear 2026-12-09); the candidates play SOUND 1 with every
+// undecided fitted cue and the PS1 cues fitted on the SPU, their samples ADPCM as a PS1's are; the PCM
+// candidates the same with the SPU's samples stored as PCM, the ADPCM's noise off, for the user to
+// compare by ear.
 const FIRST_RENDER = chip_render(fitted_render(DECIDED, DATA_RENDER))
 const CANDIDATE_RENDER = spu_render(fitted_render(CANDIDATES, FIRST_RENDER), 'adpcm')
 const PCM_RENDER = spu_render(fitted_render(CANDIDATES, FIRST_RENDER), 'pcm')
@@ -153,7 +168,7 @@ function play_of(render: Render): Play {
 	}
 }
 
-const { ALERT, COUNTDOWN, DROP, RADAR_CLEAR } = run_board_sound_codec_items
+const { COUNTDOWN, DROP, RADAR_CLEAR } = run_board_sound_codec_items
 const { QB3, QB5 } = run_board_sound_codec_menu
 const { TRILL } = run_board_sound_codec_msx
 const { NOTICE_END, PEAK_TICKS, TICK_MS, TRACE_END, TRACE_EVERY } = run_board_theme_host_state
@@ -191,12 +206,16 @@ const NOTICE_MS = (PEAK_TICKS + NOTICE_END - 1) * TICK_MS
 // The NOTICE's close, the radar clearing, at the previous ENDING's level, under the alert's.
 const NOTICE_CLOSE_PEAK = PART_PEAK
 
+// How long `sound` plays.
+function sound_ms(sound: Sound): number {
+	return (
+		(run_board_sound_voice.sound_samples(sound).length * 1000) / run_board_sound_shape.SAMPLE_RATE
+	)
+}
+
 // How long `measured` plays.
 function ms_of(measured: Measured): number {
-	return (
-		(run_board_sound_voice.sound_samples(sound_of(measured, 1)).length * 1000) /
-		run_board_sound_shape.SAMPLE_RATE
-	)
+	return sound_ms(sound_of(measured, 1))
 }
 
 const QB5_MS = ms_of(QB5)
@@ -247,11 +266,11 @@ function over_cues(play: Play): Array<Cue> {
 // a bar every TRACE_EVERY ticks, each lit for half of that): from the first beat after the alert, one
 // as each bar lights and one as it goes out, to the last bar's. Every beat plays whole, its own cut
 // short of the next.
-function countdown_cues(render: Render): Array<Cue> {
+function countdown_cues(render: Render, alert: Sound): Array<Cue> {
 	const first_bar_ms = (PEAK_TICKS - 1) * TICK_MS
 	const last_bar_ms =
 		first_bar_ms + (Math.ceil(TRACE_END / TRACE_EVERY) - 1) * TRACE_EVERY * TICK_MS
-	const first_ms = first_bar_ms - Math.floor((first_bar_ms - ms_of(ALERT)) / BEAT_MS) * BEAT_MS
+	const first_ms = first_bar_ms - Math.floor((first_bar_ms - sound_ms(alert)) / BEAT_MS) * BEAT_MS
 	const beats = (last_bar_ms - first_ms) / BEAT_MS + 1
 	const beat = render.measured(COUNTDOWN, COUNTDOWN_PEAK)
 
@@ -263,24 +282,20 @@ function countdown_cues(render: Render): Array<Cue> {
 
 // The NOTICE's bed and close: the countdown from the alert's end to the last trace bar, then the radar
 // clearing, ending as the NOTICE ends, after the last beat has died away.
-function notice_cues(render: Render): Array<Cue> {
+function notice_cues(render: Render, alert: Sound): Array<Cue> {
 	const close_ms = NOTICE_MS - ms_of(RADAR_CLEAR)
 	const close = render.measured(RADAR_CLEAR, NOTICE_CLOSE_PEAK)
 
-	return [...countdown_cues(render), { at_ms: close_ms, sound: close }]
+	return [...countdown_cues(render, alert), { at_ms: close_ms, sound: close }]
 }
 
-// The NOTICE: the alert as ALERT flashes, then the countdown beating on; nothing of its own on the
-// blinks or the peak. The close is a cue (`notice_cues`), so it ends with the NOTICE rather than being
-// cut by it.
+// The NOTICE: the alert as ALERT flashes, on the SPU (decided, `DECIDED_CHIPS`), then the countdown
+// beating on; nothing of its own on the blinks or the peak. The close is a cue (`notice_cues`), so it
+// ends with the NOTICE rather than being cut by it.
 function notice_of(render: Render): Palette['notice'] {
-	return {
-		call: render.measured(ALERT, NOTICE_PEAK),
-		bed: QUIET,
-		peak: SILENT,
-		close: SILENT,
-		cues: notice_cues(render),
-	}
+	const call = render.chips(DECIDED_CHIPS.ALERT, NOTICE_PEAK)
+
+	return { call, bed: QUIET, peak: SILENT, close: SILENT, cues: notice_cues(render, call) }
 }
 
 // The ROW: the rush rings on from the letters' end, after the typing, rather than ending with it.

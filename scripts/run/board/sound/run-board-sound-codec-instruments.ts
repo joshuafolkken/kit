@@ -32,7 +32,7 @@ const [OVER_FALL, OVER_HELD] = OVER_WHINE.voices
 const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
 const { SELECT } = run_board_sound_codec_dial
 const { ENTER: RING, WHINE } = run_board_sound_codec_source_opening
-const { ALERT, COUNTDOWN } = run_board_sound_codec_items
+const { COUNTDOWN } = run_board_sound_codec_items
 const { HISS } = run_board_sound_codec_calls
 const { measured_notes } = run_board_sound_codec_console_map
 const { pitch_at } = run_board_sound_trace
@@ -984,8 +984,8 @@ const RING_CHIP: ReadonlyArray<ChipNote> = RING_NOTES.map(function looped(note):
 	return { note: { ...note, instrument, envelope }, blocks: RING_LOOP }
 })
 
-// The alert on the SPU, fitted on DVmL_6XyVhE 1.04-1.95 s and cross-checked on 29ayN0ExAFw at 0.63 s:
-// a 285 -> 1324 Hz glide rich in sidebands (they carry the clip's noise; no noise layer), held at its
+// The alert on the SPU, decided (the user approved it by ear, 2026-12-09), fitted on DVmL_6XyVhE
+// 1.04-1.95 s and cross-checked on 29ayN0ExAFw at 0.63 s: a 285 -> 1324 Hz glide rich in sidebands (they carry the clip's noise; no noise layer), held at its
 // start for ALERT_GLIDE_HOLD and swelling in as the clip does, then the ladder's lines (661.5 Hz x
 // 2^(step/4)) keyed in turn, each its own 44.1 kHz sample (h2, h3 and a 1.2% detuned twin, none from
 // 9.5 kHz up), its envelope the line's amplitude in the clip, a knot every step of the fit's frames,
@@ -1847,6 +1847,10 @@ const DECIDED: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
 // The fitted cues still waiting for the user's ear, for SOUND 2 and 3 over SOUND 1.
 const CANDIDATES: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([[SELECT, SELECT_NOTES]])
 
+// The cues played on the SPU itself (`run-board-sound-codec-spu.ts`) the user approved by ear, for
+// every sound set, each with no measured or source data under it: the alert (2026-12-09).
+const DECIDED_CHIPS = { ALERT: ALERT_CHIP }
+
 // The fitted cues played on the SPU itself (`run-board-sound-codec-spu.ts`), still waiting for the
 // user's ear, for SOUND 2 and 3.
 const CHIP_CANDIDATES: ReadonlyMap<Measured | Source, ReadonlyArray<ChipNote>> = new Map<
@@ -1857,10 +1861,9 @@ const CHIP_CANDIDATES: ReadonlyMap<Measured | Source, ReadonlyArray<ChipNote>> =
 	[WHINE, OPENING_WHINE_CHIP],
 	[HISS, HISS_CHIP],
 	[RING, RING_CHIP],
-	[ALERT, ALERT_CHIP],
 ])
 
-const run_board_sound_codec_instruments = { CANDIDATES, CHIP_CANDIDATES, DECIDED }
+const run_board_sound_codec_instruments = { CANDIDATES, CHIP_CANDIDATES, DECIDED, DECIDED_CHIPS }
 
 export { run_board_sound_codec_instruments }
 export type { Fitted }
