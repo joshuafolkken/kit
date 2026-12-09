@@ -16,17 +16,23 @@ type Spectrum = ReadonlyArray<
 
 // One measured stretch of a clip: its bands, its loudness knots, its noise seed and its loudest sample;
 // where `order` is given, its bands' edges at that Butterworth order (`run-board-sound-filter.ts` →
-// `Band.order`), else at third order.
+// `Band.order`), else at third order; where `glide` is given too, its bands' edges moving by its ratio
+// knots (ms from its start, by even ratios between knots), as a sound played ever slower moves its noise
+// with its lines.
 interface BodyPart {
 	spectrum: Spectrum
 	knots: ReadonlyArray<Knot>
 	seed: number
 	peak: number
 	order?: number
+	glide?: ReadonlyArray<Knot>
 }
 
+// How a body's band edges fall: their Butterworth order and their glide, where given.
+type Edges = Pick<BodyPart, 'glide' | 'order'>
+
 const { SAMPLE_RATE, noise, silence } = run_board_sound_shape
-const { last_at_or_before, level_from } = run_board_sound_trace
+const { last_at_or_before, level_from, pitch_at } = run_board_sound_trace
 const { add_into } = run_board_sound_voice
 const MS_PER_SECOND = 1000
 const DB_PER_DECADE = 20
@@ -60,26 +66,35 @@ function held_to(band: Band, ms: number, seed: number): Samples {
 	return out
 }
 
-// A band between `edges`, with its `peak` and its edges at `order` where given.
-function band_of(edges: Band, peak: Band['peak'], order: number | undefined): Band {
-	const ordered = order === undefined ? edges : { ...edges, order }
+// `glide`'s ratio ms by ms over `ms`, as a band's `glide` takes it.
+function ratios_of(glide: ReadonlyArray<Knot>, ms: number): Array<number> {
+	return Array.from({ length: Math.ceil(ms) + 1 }, (_, at) => pitch_at(glide, at))
+}
 
-	return peak === undefined ? ordered : { ...ordered, peak }
+// A band between `bounds`, with its `peak` and its edges at `edges`' order and glide where given, the
+// glide read over `ms`.
+function band_of(bounds: Band, peak: Band['peak'], edges: Edges, ms: number): Band {
+	const ordered = edges.order === undefined ? bounds : { ...bounds, order: edges.order }
+	const glided =
+		edges.glide === undefined ? ordered : { ...ordered, glide: ratios_of(edges.glide, ms) }
+
+	return peak === undefined ? glided : { ...glided, peak }
 }
 
 // A body: band-held noise per band of `spectrum` at its level, lasting to the last of `knots` and
-// shaped by them; each band's noise seeded from `seed` on, its edges at `order` where given.
+// shaped by them; each band's noise seeded from `seed` on, its edges at `edges`' order and glide where
+// given.
 function body(
 	spectrum: Spectrum,
 	knots: ReadonlyArray<Knot>,
 	seed: number,
-	order?: number,
+	edges: Edges = {},
 ): Samples {
 	const ms = knots.at(-1)?.[0] ?? 0
 	const out = silence(ms)
 
 	for (const [index, [low_hz, high_hz, level_database, peak]] of spectrum.entries()) {
-		const band = held_to(band_of({ low_hz, high_hz }, peak, order), ms, seed + index)
+		const band = held_to(band_of({ low_hz, high_hz }, peak, edges, ms), ms, seed + index)
 
 		add_into(out, band, 0, { gain: DECADE ** (level_database / DB_PER_DECADE), peak: 1, top: 1 })
 	}
@@ -100,7 +115,7 @@ function at_peak(samples: Samples, peak: number): Samples {
 // film sound keep the clip's balance.
 function body_of(part: BodyPart): Segment {
 	return {
-		samples: () => at_peak(body(part.spectrum, part.knots, part.seed, part.order), part.peak),
+		samples: () => at_peak(body(part.spectrum, part.knots, part.seed, part), part.peak),
 	}
 }
 

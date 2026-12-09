@@ -105,7 +105,7 @@ function family(pitch: ReadonlyArray<Knot>, partials: ReadonlyArray<Partial>): S
 	return out
 }
 
-const run_board_sound_trace = { family, last_at_or_before, level_at, level_from, traced }
+const run_board_sound_trace = { family, last_at_or_before, level_at, level_from, pitch_at, traced }
 
 export { run_board_sound_trace }
 export type { Knot, Partial }

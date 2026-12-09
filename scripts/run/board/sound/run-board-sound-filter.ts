@@ -6,8 +6,10 @@ import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 // sharp as its `q`, for a band that falls away on both sides of its centre rather than holding flat
 // between the edges; where `order` is given, its edges are Butterworth high- and low-passes of that
 // (even) order in place of the first-order ones, for a band whose skirts must fall away fast (the codec
-// sounds' noise, whose clips have nothing above their top band). For a noise burst whose original is
-// not white (`run-board-sound-voice.ts` → `hiss`).
+// sounds' noise, whose clips have nothing above their top band); where `glide` is given too, those edges
+// stand at its ratio of `low_hz` and `high_hz`, ms by ms from the band's start (its last held on), for
+// the noise of a sound played ever slower, which falls with its lines. For a noise burst whose original
+// is not white (`run-board-sound-voice.ts` → `hiss`).
 
 interface Band {
 	low_hz: number
@@ -15,6 +17,7 @@ interface Band {
 	comb_hz?: number
 	peak?: { hz: number; q: number }
 	order?: number
+	glide?: ReadonlyArray<number>
 }
 
 // A two-pole section's coefficients, divided through by its output's own: `feed` the input's now, one
@@ -27,6 +30,7 @@ interface Section {
 const { SAMPLE_RATE } = run_board_sound_shape
 const RADIANS_PER_CYCLE = Math.PI + Math.PI
 const TWO = 2
+const MS_PER_SECOND = 1000
 
 // The share of each new sample a first-order filter at `hz` takes.
 function share_at(hz: number): number {
@@ -93,17 +97,18 @@ function peaked(samples: Samples, peak: { hz: number; q: number }): Samples {
 	return out
 }
 
-// `samples` through one two-pole `section`, as a new array.
-function sectioned(samples: Samples, section: Section): Samples {
-	const [now, one, two] = section.feed
-	const [last, before] = section.back
+// `samples` through one two-pole section, as a new array: `section_at` the section each sample takes.
+function sectioned(samples: Samples, section_at: (index: number) => Section): Samples {
 	const out = new Float64Array(samples.length)
 
 	for (let index = 0; index < samples.length; index += 1) {
+		const { feed, back } = section_at(index)
 		const input =
-			now * at(samples, index) + one * at(samples, index - 1) + two * at(samples, index - TWO)
+			feed[0] * at(samples, index) +
+			feed[1] * at(samples, index - 1) +
+			feed[TWO] * at(samples, index - TWO)
 
-		out[index] = input - last * at(out, index - 1) - before * at(out, index - TWO)
+		out[index] = input - back[0] * at(out, index - 1) - back[1] * at(out, index - TWO)
 	}
 
 	return out
@@ -126,15 +131,33 @@ function butterworth_sharpness(index: number, order: number): number {
 	return 1 / (TWO * Math.sin(((TWO * index + 1) * Math.PI) / (TWO * order)))
 }
 
+// The section of an edge at `hz` each sample takes: the one alone, or where `glide` is given, the one
+// at its ratio of `hz` for the ms the sample falls in, made once per ms.
+function edges_at(
+	hz: number,
+	sharpness: number,
+	pass: 'low' | 'high',
+	glide?: ReadonlyArray<number>,
+): (index: number) => Section {
+	const alone = edge(hz, sharpness, pass)
+
+	if (glide === undefined) return () => alone
+
+	const per_ms = glide.map((ratio) => edge(hz * ratio, sharpness, pass))
+
+	return (index) =>
+		per_ms[Math.floor((index * MS_PER_SECOND) / SAMPLE_RATE)] ?? per_ms.at(-1) ?? alone
+}
+
 // `samples` held to `band`'s edges at its Butterworth `order`: a section pair per two of the order.
 function steeply(samples: Samples, band: Band, order: number): Samples {
 	let out = samples
 
 	for (let index = 0; index < order / TWO; index += 1) {
 		const sharpness = butterworth_sharpness(index, order)
-		const high = edge(band.low_hz, sharpness, 'high')
+		const high = edges_at(band.low_hz, sharpness, 'high', band.glide)
 
-		out = sectioned(sectioned(out, high), edge(band.high_hz, sharpness, 'low'))
+		out = sectioned(sectioned(out, high), edges_at(band.high_hz, sharpness, 'low', band.glide))
 	}
 
 	return out
