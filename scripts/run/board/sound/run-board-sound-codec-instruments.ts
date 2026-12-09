@@ -1,6 +1,7 @@
 import type { Note } from './run-board-sound-codec-console'
 import { run_board_sound_codec_console_map } from './run-board-sound-codec-console-map'
 import { run_board_sound_codec_dial } from './run-board-sound-codec-dial'
+import { run_board_sound_codec_items } from './run-board-sound-codec-items'
 import type { Measured } from './run-board-sound-codec-measured'
 import type { Source } from './run-board-sound-codec-source'
 import { run_board_sound_codec_source_confirm } from './run-board-sound-codec-source-confirm'
@@ -28,6 +29,7 @@ const [OVER_NOISE] = OVER_WHINE.noises
 const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
 const { SELECT } = run_board_sound_codec_dial
 const { ENTER: RING } = run_board_sound_codec_source_opening
+const { ALERT } = run_board_sound_codec_items
 
 // The game over's whine (syYug2rV1qQ 1.07-4.96 s): one 22.05 kHz sample of an inharmonic cluster, its top
 // line 8783 Hz at the native speed, played ever slower to 4019 Hz, each partial's image above half the
@@ -584,6 +586,68 @@ const RING_NOTES: ReadonlyArray<Note> = [
 	),
 ]
 
+// The alert (NdCffJmuX0A 24.18-25.00 s): its struck chord as one 22.05 kHz sample, imaged, the 24 lines
+// of the clip's mean spectrum 600 Hz-11 kHz as multiples of the lowest (660.5 Hz), with the measured
+// alert's noise as grain. Render miss 8.3 dB over the clip's music (the measured lines', read off another
+// clip, 12.9), top 20.5 kHz. SOUND 3 only: the music under the clip keeps the fit from reading clearly
+// better.
+const ALERT_NOTES: ReadonlyArray<Note> = [
+	{
+		instrument: {
+			rate: 22_050,
+			pitch: 660.5,
+			harmonics: [
+				[1, 0.249],
+				[1.1906, 1],
+				[1.4115, 0.69],
+				[2, 0.533],
+				[2.3735, 0.688],
+				[2.8223, 0.554],
+				[3.0041, 0.201],
+				[3.3581, 0.54],
+				[3.5671, 0.798],
+				[3.9941, 0.985],
+				[4.2399, 0.733],
+				[4.7467, 0.829],
+				[4.9945, 0.327],
+				[5.6447, 0.466],
+				[5.972, 0.47],
+				[7.0552, 0.51],
+				[7.1149, 0.489],
+				[7.9969, 0.144],
+				[8.3456, 0.229],
+				[8.4852, 0.297],
+				[8.9966, 0.148],
+				[10.719, 0.296],
+				[11.308, 0.285],
+				[12.733, 0.225],
+			],
+			imaged: true,
+			grain: { spectrum: ALERT.noise.spectrum, level: 0.3, seed: 7 },
+		},
+		length: 815,
+		gain: 1,
+		envelope: [
+			[0, 0.000217],
+			[55, 0.00184],
+			[90, 0.0171],
+			[125, 0.015],
+			[145, 0.0339],
+			[205, 0.0465],
+			[255, 0.0378],
+			[280, 0.0431],
+			[300, 0.0381],
+			[350, 0.0497],
+			[390, 0.0381],
+			[410, 0.0438],
+			[510, 0.0209],
+			[530, 0.0246],
+			[605, 0.0102],
+			[815, 0],
+		],
+	},
+]
+
 // Each fitted cue's notes, keyed by the SOUND 1 data they replace.
 type Fitted = ReadonlyMap<Measured | Source, ReadonlyArray<Note>>
 
@@ -593,6 +657,7 @@ const FITTED: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
 	[CONFIRM_NEXT, CONFIRM_NOTES],
 	[SELECT, SELECT_NOTES],
 	[RING, RING_NOTES],
+	[ALERT, ALERT_NOTES],
 ])
 
 // The fitted cues clearly better than SOUND 1 by their fit (render miss, bandwidth, floor), for SOUND 2.
