@@ -61,6 +61,34 @@ describe('theme_new.generate', () => {
 	})
 })
 
+// The repository follows kit's conventions, so `josh init` over it adds kit's tooling without a clash:
+// kit's base tsconfig, extensionless relative imports, and `theme:build` in place of a build tsconfig.
+describe('theme_new.generate — kit conventions', () => {
+	it('extends kit’s base tsconfig and emits nothing', () => {
+		expect(read_json('tsconfig.json')).toMatchObject({
+			extends: './node_modules/@joshuafolkken/kit/tsconfig/base.json',
+			compilerOptions: { noEmit: true },
+		})
+	})
+
+	it('writes no build tsconfig and builds through theme:build', () => {
+		expect(existsSync(path.join(GENERATED, 'tsconfig.build.json'))).toBe(false)
+		expect(read_json(PACKAGE_JSON)).toMatchObject({
+			exports: { '.': './dist/index.js' },
+			scripts: { build: 'josh theme:build', dev: 'josh theme:build --watch' },
+		})
+	})
+
+	it.each(['index.ts', 'motion.test.ts', 'boundary.test.ts'])(
+		'imports nothing relative with an extension in %s',
+		(file) => {
+			expect(readFileSync(path.join(SOURCE, file), 'utf8')).not.toMatch(
+				/from '\.{1,2}\/[^']*\.ts'/u,
+			)
+		},
+	)
+})
+
 if ('addon' in result) run_board_theme_addon_testing.motion_suite(result.addon)
 run_board_theme_addon_testing.boundary_suite(SOURCE)
 

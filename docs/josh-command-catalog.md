@@ -287,6 +287,7 @@ Run `pnpm josh command:derive` to regenerate.
 | `josh split:recover` | `<origin> <child-issue-url>` | automation | network, files | Recover split-child evidence after verifying an existing child URL, split route and parent |
 | `josh stash:pop` | `<message>` | automation | git | Pop the stash matching this message, not whichever a shared stack has on top |
 | `josh stash:push` | `<message>` | automation | git | Stash the working tree, untracked files included, leaving the observation ledger |
+| `josh theme:build` | — | automation | files | Bundle a theme add-on repository’s `src/index.ts` into the one `dist/index.js` it exports |
 | `josh theme:new` | — | automation | files | Start a theme add-on repository, `josh-theme-<name>`, beside the project’s main checkout |
 | `josh time` · `josh tm` · **kit only** | `[options]` | maintainer | none | Report where a run's wall clock went: model wait, tool execution, human wait |
 | `josh time:density` · `josh tmd` · **kit only** | `[--lanes <n>] [--path <dir>]` | maintainer | none | Report tool calls per round trip across the recent lane sessions |

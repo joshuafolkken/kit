@@ -17,7 +17,7 @@ kit finds this repository's own package by its name, and a `josh-theme-*` checko
 
 ```sh
 pnpm install
-pnpm build          # or `pnpm dev` (tsc --watch) in a second terminal
+pnpm build          # josh theme:build; or `pnpm dev` (--watch) in a second terminal
 pnpm josh run:board --theme {{NAME}}
 ```
 

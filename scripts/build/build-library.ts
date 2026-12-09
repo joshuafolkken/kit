@@ -1,29 +1,13 @@
 #!/usr/bin/env tsx
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { build } from 'esbuild'
 import { rollup, type Plugin } from 'rollup'
 import { dts } from 'rollup-plugin-dts'
+import { esm_bundle } from './esm-bundle'
 import { library_paths, type LibraryPaths } from './library-entries'
 
 const PACKAGE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const SCRIPTS_IMPORT_PREFIX = '#scripts/'
-
-// Bundle a library to a single runtime `.js`. `packages: 'external'` keeps bare dependencies
-// (js-yaml, execa, zod, …) as runtime imports the consumer resolves from kit's own node_modules,
-// while kit's internal `#scripts/*` graph is inlined — so a consumer can keep the library external
-// and avoid bundling kit's whole transitive graph.
-async function build_library_js(entry_point: string, outfile: string): Promise<void> {
-	await build({
-		entryPoints: [entry_point],
-		outfile,
-		bundle: true,
-		platform: 'node',
-		format: 'esm',
-		target: 'node22',
-		packages: 'external',
-	})
-}
 
 // rollup resolves bare specifiers and relative paths, but not kit's `#scripts/*` subpath imports
 // (declared in package.json `imports`). Map them to absolute source so rollup-plugin-dts follows
@@ -56,7 +40,8 @@ async function build_library(name: string): Promise<LibraryPaths> {
 	const paths = library_paths(name)
 
 	await Promise.all([
-		build_library_js(paths.entry_point, paths.outfile),
+		// kit's internal `#scripts/*` graph is inlined, bare dependencies stay runtime imports.
+		esm_bundle.bundle(paths.entry_point, paths.outfile),
 		build_library_dts(paths.entry_point, paths.dts_file),
 	])
 

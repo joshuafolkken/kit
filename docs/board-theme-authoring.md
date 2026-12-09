@@ -23,7 +23,8 @@ Optional: `pnpm josh init` in the repository adds kit's full tooling (lint, git 
 - One theme = one npm package = one repository.
 - Name it `josh-theme-<name>` or `@<scope>/josh-theme-<name>`.
 - The theme's value is `<name>`. kit reads `<name>` from the package name to find the theme: the nearest `package.json` from the working directory (or the one in the directory `JOSH_BOARD_THEME_ROOT` names) — its own `name` first, so a theme repository finds itself, then its `dependencies` and `devDependencies`. Then each built `josh-theme-*` repository beside the project, so your theme sees its sibling themes to compare against, and kit beside it loads yours ([board-theme-install.md](./board-theme-install.md#theme-repositories-beside-your-project)).
-- Declare `exports` with `types` and `default` pointing at the built JS: kit imports the theme by its package name, the theme repository's own included.
+- Declare `exports` pointing at the built JS (`"."`: `./dist/index.js`, no `.d.ts`): kit imports the theme by its package name, the theme repository's own included.
+- Follow kit's conventions: the template's `tsconfig.json` extends kit's `tsconfig/base.json`, relative imports carry no extension, and `josh theme:build` bundles the sources into one file.
 - Put kit in both `peerDependencies` (`>=1.<minor>.0`, no upper bound) and `devDependencies`, and `vitest` in `devDependencies`: the testing entry imports `vitest` from your install. Worked theme repository: `josh-theme-ghost`.
 - pnpm 11 and later refuse esbuild's build script, which kit (it builds the web board with it) and `vitest` bring in, until you allow it: `pnpm approve esbuild` (pnpm 12, as its install output says; `pnpm approve-builds esbuild` on pnpm 11), or `allowBuilds: { esbuild: true }` in `pnpm-workspace.yaml`.
 - When kit loads your theme, `@joshuafolkken/kit/theme` is the loading kit, in the terminal and in the web board's bundle; your installed kit is used only by your own tests and builds.
@@ -132,7 +133,7 @@ run_board_theme_addon_testing.boundary_suite(import.meta.dirname)
 
 kit, a `devDependency` of the repository, finds the repository's own package by its `name` and imports its built JS through `exports`.
 
-1. Build to the JS `exports` names: `pnpm build`, or `pnpm dev` (`tsc --watch`) in a second terminal. Restart `run:board` after each build. `pnpm typecheck` and `pnpm test` check it.
+1. Build to the JS `exports` names: `pnpm build` (`josh theme:build`, which bundles `src/index.ts` into `dist/index.js`), or `pnpm dev` (`josh theme:build --watch`) in a second terminal. Restart `run:board` after each build. `pnpm typecheck` and `pnpm test` check it.
 2. Draw it with `pnpm josh run:board --theme <name>`.
 3. Press `/` for demo mode, then the theme's key, by its place among the themes (`1`-`9`, then `t` `y` `u` …; the footer lists them).
 4. Play IDLE, PROGRESS, ROW and NOTICE with `s` `a` `d` `w`; the opening and ending with `q` `e`.

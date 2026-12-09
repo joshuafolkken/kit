@@ -94,6 +94,19 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	'theme:build': {
+		script: 'scripts/theme/theme-build.ts',
+		description:
+			'Bundle a theme add-on repository’s `src/index.ts` into the one `dist/index.js` it exports',
+		category: 'AI tools',
+		reference: ['', 'automation', ['files']],
+		usage: {
+			examples: [
+				{ arguments: '', note: 'run from the theme repository, as its `pnpm build`' },
+				{ arguments: '--watch', note: 'rebuilds on every change, as its `pnpm dev`' },
+			],
+		},
+	},
 	'run:board': {
 		script: 'scripts/run/board/run-board-main.ts',
 		// `--every` pushes its frame as a Telegram, so the credentials come from `.env` as for `run:carry`.
