@@ -69,11 +69,12 @@ function theme_of(at: StoreAt): ThemeValue | undefined {
 	return run_board_theme_defs.THEME_VALUES.find((value) => value === theme)
 }
 
-// The theme a browser board starts in: the one kept — none among them — else the launch's.
+// The theme a browser board starts in: the one kept — none among them — else the launch's; none where
+// the launch names a theme this bundle lacks (an add-on the served bundle was built without).
 function launch_theme(at: StoreAt, hello: Hello): Theme | undefined {
 	const value = theme_of(at) ?? hello.launch.theme
 
-	return value === '' ? undefined : value
+	return value === '' || !run_board_theme_defs.is_value(value) ? undefined : value
 }
 
 function sound_of(at: StoreAt, hello: Hello): boolean {

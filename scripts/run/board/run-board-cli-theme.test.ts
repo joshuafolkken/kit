@@ -112,13 +112,13 @@ describe('run_board_cli.run --theme refused', () => {
 		})
 	})
 
-	it('names JOSH_BOARD_THEME when it, not --theme, names no theme', async () => {
+	it('draws --once in no theme when JOSH_BOARD_THEME, not --theme, names none', async () => {
 		vi.stubEnv('JOSH_BOARD_THEME', NOPE)
+		const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
 
-		expect(await refused(['--once'])).toStrictEqual({
-			code: 1,
-			stderr: `JOSH_BOARD_THEME=nope names no theme (wopr, trace, flux, codec, nixie, skynet, magi, rk800, isac)\n${run_board_cli.USAGE}\n`,
-		})
+		expect(await frame_of(['--once'])).toContain(RULE)
+		expect(stderr).toHaveBeenCalledWith(expect.stringContaining('install josh-theme-nope'))
+		stderr.mockRestore()
 	})
 
 	it('refuses a name no theme has with the usage', async () => {

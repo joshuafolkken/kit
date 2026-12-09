@@ -67,10 +67,6 @@ const UNIT_TIME_ZONE = 'UTC'
 // spawns each worker with this env; a stub inside a test changes nothing — pass the locale to `Intl`.
 // `LC_ALL` overrides every `LC_*`; the inherited ones and `LANGUAGE` are blanked all the same.
 const UNIT_LOCALE = 'C.UTF-8'
-
-// **Theme add-on discovery is pinned to a project that does not exist** (`no-theme-root.ts`): a theme
-// repository a developer keeps beside the checkout joined kit's themes, and the suites comparing the
-// theme list, the demo footer and the goldens failed on that machine alone.
 const LOCALE_PREFIX = 'LC_'
 const LOCALE_LANGUAGE_KEY = 'LANGUAGE'
 
@@ -110,6 +106,9 @@ function unit_environment(source: EnvironmentSource): Record<string, string> {
 		// `auto` would probe GitHub and keep its answer in the repository's shared cache, which the
 		// developer's own sessions read; a test that exercises `auto` sets it and isolates that cache.
 		JOSH_GH_TRANSPORT: 'graphql',
+		// **Theme add-on discovery is pinned to a project that does not exist** (`no-theme-root.ts`): a
+		// theme repository a developer keeps beside the checkout joined kit's themes, and the suites
+		// comparing the theme list, the demo footer and the goldens failed on that machine alone.
 		...no_theme_root.ENVIRONMENT,
 		TZ: UNIT_TIME_ZONE,
 	}

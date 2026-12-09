@@ -1,9 +1,9 @@
 import { writeFileSync } from 'node:fs'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { run_board_theme_addon_find } from '#scripts/run/board/theme/run-board-theme-addon-find'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('node:fs', async (import_original) => {
 	const original = await import_original<{ writeFileSync: typeof writeFileSync }>()
@@ -50,6 +50,10 @@ beforeAll(async () => {
 
 afterEach(() => {
 	vi.unstubAllEnvs()
+})
+
+afterAll(async () => {
+	await rm(PARENT, { recursive: true, force: true })
 })
 
 describe('command:derive beside a theme add-on', () => {
