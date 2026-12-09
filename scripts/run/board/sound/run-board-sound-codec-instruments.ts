@@ -1032,7 +1032,7 @@ function sharpened(envelope: ReadonlyArray<Knot>, edge: number): Array<Knot> {
 // The ring as pEarkcns2rk (0.32 s) has it, refitted on the SPU (2026-12-09): each note's sample at
 // RING_RATE, carrying its harmonics and their 16 kHz images (RING_MIRROR - f, at the clip's RING_IMAGES
 // dB re each line), so the sample's coding error reaches 16 kHz as the clip's floor does; its noise that
-// error, the encoder feeding back its last twelve rounding errors by RING_FEEDBACK, a minimum-phase
+// error, the encoder feeding back its last twenty rounding errors by RING_FEEDBACK, a minimum-phase
 // shaping fitted to the clip's floor (peaked over 1-3 kHz, 14 dB down at 0.5 kHz, lowest over 8-10 kHz,
 // up again over 10-12 kHz) (scratch fix3 `design.ts`); its lines smeared as the clip's are, the game
 // writing each note's pitch register a random RING_DRIFT about its speed every RING_DRIFT_MS; each note
@@ -1045,7 +1045,8 @@ const RING_IMAGES: ReadonlyArray<ReadonlyArray<number>> = [
 	[-53.1, -33.3, -18.6, -11.3],
 ]
 const RING_FEEDBACK: ReadonlyArray<number> = [
-	-1.317, -1.794, -1.744, -0.942, -0.191, 0.575, 1.266, 1.45, 1.403, 1.161, 0.658, 0.156,
+	-1.3378, -1.8878, -1.8672, -0.9752, -0.1792, 0.6997, 1.5328, 1.7526, 1.775, 1.5765, 0.9798,
+	0.3324, -0.0224, -0.2317, -0.316, -0.2962, -0.1692, -0.1388, -0.0777, -0.0259,
 ]
 const RING_DRIFT = 0.006
 const RING_DRIFT_MS = 80
@@ -1054,9 +1055,26 @@ const RING_DRIFT_SEED = 11
 const RING_ONSETS: ReadonlyArray<ReadonlyArray<Knot>> = [
 	[
 		[0, 0.00006],
-		[10, 0.00025],
-		[16, 0.0009],
-		[18, 0.0009],
+		[0.8, 0.00006],
+		[1.5, 0.00015],
+		[2.5, 0.00019],
+		[3.5, 0.00017],
+		[4.5, 0.00012],
+		[5.5, 0.00012],
+		[6.5, 0.0002],
+		[7.5, 0.00021],
+		[8.5, 0.00027],
+		[9.5, 0.0004],
+		[10.5, 0.00038],
+		[11.5, 0.00034],
+		[12.5, 0.0005],
+		[13.5, 0.00067],
+		[14.5, 0.00084],
+		[15.5, 0.0006],
+		[16.5, 0.00126],
+		[17.5, 0.00106],
+		[18.5, 0.0015],
+		[19.5, 0.0043],
 		[20.5, 0.008],
 		[21.5, 0.009],
 		[22.5, 0.012],
@@ -1080,17 +1098,22 @@ const RING_GAPS: ReadonlyArray<Gap> = [
 	[203, 213, -9],
 	[303, 314, -6],
 	[375, 383, -7],
+	[447, 455, 8],
+	[546, 552, 4],
 	[738, 765, 3.5],
 	[767, 776, -3.5],
 	[797, 808, -8],
-	[840, 880, -3.5],
+	[826, 848, -4.5],
+	[848, 880, -3],
 	[936, 955, -5],
 	[966, 978, -3],
+	[1004, 1036, 3],
 	[1080, 1090, -3],
 	[1093, 1103, 2.5],
-	[1104, 1120, -3.5],
+	[1104, 1120, -5.5],
 	[1165, 1175, -14],
 	[1445, 1480, 4],
+	[1548, 1556, -10],
 	[1800, 1810, -10],
 	[1830, 1870, 4],
 	[1904, 1910, -9],
