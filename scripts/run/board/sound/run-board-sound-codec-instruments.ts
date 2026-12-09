@@ -36,10 +36,11 @@ const { pitch_at } = run_board_sound_trace
 
 // The game over's whine (syYug2rV1qQ 1.07-4.96 s): one 22.05 kHz sample of an inharmonic cluster, its top
 // line 8783 Hz at the native speed, played ever slower to 4019 Hz, each partial's image above half the
-// rate kept; the held voice a note of its own. No grain: the clip's upper bands are mostly
-// lines, and a noise grain there read as hiss, never the clip's clear sparkle (the user). The sparkle is
-// the fall's warble: the top line steps down to WARBLE_DIP of its pitch for a few ms at irregular short
-// spacings, the same ratio on every partial, so the speed steps, not one partial.
+// rate kept; the held voice a note of its own. No grain over the lines: the clip's bands there are
+// mostly lines, and a noise grain over them read as hiss (the user); its noise is only the flat band
+// above them (`OVER_SPARKLE_NOTE`). The fall warbles: the top line steps down to WARBLE_DIP of its pitch
+// for a few ms at irregular short spacings, the same ratio on every partial, so the speed steps, not one
+// partial.
 const WARBLE_DIP = 0.933
 const WARBLE_HELD: readonly [shortest: number, longest: number] = [6, 18]
 const WARBLE_DIPPED: readonly [shortest: number, longest: number] = [4, 8]
@@ -346,10 +347,39 @@ const OVER_HELD_NOTE: Note = {
 // with each loop.
 const OVER_FALL_LOOP = 42
 const OVER_HELD_LOOP = 148
+// The whine's sparkle: the clip's flat, non-periodic band over its lines' images, the chip's noise
+// generator at its top clock (flat over the band, falling under it, far under the lines), fading as the
+// clip's band does, faster than the cue.
+const OVER_SPARKLE_NOTE: Note = {
+	instrument: { pitch: 0, harmonics: [] },
+	length: OVER_LENGTH,
+	gain: 0.033,
+	envelope: [
+		[0, 0],
+		[15, 1],
+		[125, 1],
+		[375, 0.89],
+		[625, 0.79],
+		[875, 0.63],
+		[1125, 0.45],
+		[1375, 0.4],
+		[1625, 0.4],
+		[1875, 0.32],
+		[2125, 0.25],
+		[2375, 0.22],
+		[2625, 0.18],
+		[2875, 0.16],
+		[3125, 0.1],
+		[3375, 0.079],
+		[3625, 0.056],
+		[3885, 0],
+	],
+}
 const OVER_WHINE_CHIP: ReadonlyArray<ChipNote> = [
 	{ note: OVER_FALL_NOTE, blocks: OVER_FALL_LOOP },
 	{ note: keyed_again(OVER_FALL_NOTE, ...OVER_UPPER), blocks: OVER_FALL_LOOP },
 	{ note: OVER_HELD_NOTE, blocks: OVER_HELD_LOOP },
+	{ note: OVER_SPARKLE_NOTE, blocks: 0, noise: { shift: 15, step: 4 } },
 ]
 
 // The dial's voice (NhIwPZgpxqc 3.56-3.84 s): six harmonics of 1762.5 Hz at 22.05 kHz, imaged, h6 the

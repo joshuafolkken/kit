@@ -172,6 +172,13 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - A looped sample's length → its band's autocorrelation, a gliding voice's in the sample's own time (2026-12-09; the whine's fall, `run-board-sound-codec-instruments.ts` → `OVER_FALL_LOOP`).
 - A "field of lines" a few Hz apart near an upload's codec cut → check it by autocorrelation before modelling it; a percentile floor drops near the cut (2026-12-09; the whine).
 - A sample played on the SPU (loop join, line phases, the Gaussian read's loss) → `run-board-sound-codec-spu.ts` → `ChipNote`, `looped_pcm` (2026-12-09; the whine).
+- A grain whose bands fall faster than the codec noise's edges → `run-board-sound-codec-console.ts` → `Grain` (`order`) (2026-12-09; the select).
+- Comparing a short burst (a ping) → its shape from one anchor on the clip, scratch `ear.ts` → "shape from the clip's 10% ms" (2026-12-09; the select).
+- Lines standing out in one frame of a noise band → track them over time before modelling a second source, scratch `band-lines.ts` (2026-12-09; the select's 6285/6680 Hz, noise peaks).
+- A flat non-periodic band over a PS1 cue's lines → the SPU noise generator, `run-board-sound-codec-spu.ts` → `NoiseClock` (2026-12-09; the whine's sparkle).
+- A PS1 sample's low band over the clip → its coding error's shape, `run-board-sound-codec-spu.ts` → `ERROR_FEEDBACK` (2026-12-09; the whine).
+- Counting a voice's thickness → lines within a level of the strongest, scratch `thick.ts`; ear.ts's count moves with the noise floor (2026-12-09; the whine).
+- An alignment near its search limit → check it against the nominal start, scratch `ear.ts` → `EAR_AT` (2026-12-09; the whine).
 - Write the values as the theme's computed sounds ([sound](theme-sound.md)).
 - Handing a measured sound over → give the clip's time link on the video; a play command only when
   the user asks (the user's preference, 2026-12-06). You cannot hear: the user listens and corrects.

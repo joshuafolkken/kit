@@ -16,8 +16,9 @@ import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 // sample and whose 8 fraction bits pick the 4-point Gaussian interpolation's weights; past its last
 // block it plays on from its loop block, the prediction carrying on across the jump, or falls silent.
 // Its ADSR is the ms `Adsr`, or the volume knots the game writes. The chip's 44.1 kHz output is
-// resampled once to the output rate. Not yet modelled: reverb, noise, pitch modulation, sweep volume,
-// the ADSR's register steps.
+// resampled once to the output rate. A voice may play the chip's one noise generator instead of its
+// sample (`NoiseClock`). Not yet modelled: reverb, pitch modulation, sweep volume, the ADSR's register
+// steps.
 
 // An ADPCM block: its prediction filter (0-4), its shift (0-12) and its 28 values (-8 to 7).
 interface Block {
@@ -44,6 +45,21 @@ interface Voice {
 interface ChipNote {
 	note: Note
 	blocks: number
+	noise?: NoiseClock
+}
+
+// The noise generator's clock, shared by every voice playing noise (ATTR bits 13-10 and 9-8): its shift
+// (0-15, low to high) and its step (4-7). A chip note with one plays the generator (its NON bit) under
+// the note's envelope, its sample and pitch unused.
+interface NoiseClock {
+	shift: number
+	step: number
+}
+
+// The generator's 16-bit level and its timer.
+interface NoiseState {
+	level: number
+	timer: number
 }
 
 // A chip note's sample: its blocks, coded at SAMPLE_PEAK of full scale, the block it loops from and the
@@ -60,11 +76,16 @@ interface History {
 	older: number
 }
 
-// A filter × shift tried on a block: the block, its squared error and the history it leaves.
+// The encoder's state: the decoder's history and the last value's rounding error, fed back.
+interface Coder extends History {
+	fed: number
+}
+
+// A filter × shift tried on a block: the block, its squared error and the state it leaves.
 interface Try {
 	block: Block
 	error: number
-	history: History
+	history: Coder
 }
 
 interface Reader {
@@ -95,6 +116,8 @@ const FILTERS = FILTER_ROWS.map((row) => row.split(' ').map(Number))
 const FILTER_SCALE = 64
 const FILTER_ROUND = 32
 const SHIFT_TOP = 12
+// The share of a value's rounding error the encoder takes off the next value's aim.
+const ERROR_FEEDBACK = 0.75
 const NIBBLE_LOW = -8
 const NIBBLE_HIGH = 7
 const WORD_LOW = -0x80_00
@@ -113,6 +136,12 @@ const TAPS: ReadonlyArray<readonly [base: number, sign: number]> = [
 	[GAUSS_SPAN, 1],
 	[0, 1],
 ]
+// The noise generator's timer reload before its shift, and the level's bits xor'ed into its parity.
+const NOISE_RELOAD = 0x2_00_00
+const NOISE_TAPS = '15 12 11 10'.split(' ').map(Number)
+const WORD_MASK = 0xff_ff
+// A noise voice's sample and pitch, unread.
+const NOISE_VOICE: Voice = { sample: [], pitch: 0 }
 const SILENT_BLOCK: ReadonlyArray<number> = Array.from({ length: BLOCK_SAMPLES }, () => 0)
 const CHOICES = FILTERS.flatMap((_, filter) =>
 	Array.from({ length: SHIFT_TOP + 1 }, (__, shift) => ({ filter, shift })),
@@ -167,18 +196,22 @@ function decode(sample: ReadonlyArray<Block>): Samples {
 	)
 }
 
-// `pcm` (the chip's integers) as a block of `choice` encoded on from the history: each value the
-// nearest nibble to what the prediction leaves, the prediction run on the decoded values.
-function tried(pcm: ReadonlyArray<number>, choice: Omit<Block, 'nibbles'>, from: History): Try {
+// `pcm` (the chip's integers) as a block of `choice` encoded on from the state: each value the nearest
+// nibble to what the prediction leaves of its aim, the prediction run on the decoded values. The aim is
+// the target less ERROR_FEEDBACK of the last value's rounding error, so the error the sample carries
+// is shaped by 1 - ERROR_FEEDBACK·z⁻¹: out of the low band, into the high band.
+function tried(pcm: ReadonlyArray<number>, choice: Omit<Block, 'nibbles'>, from: Coder): Try {
 	const history = { ...from }
 	let error = 0
 	const nibbles = pcm.map((target) => {
+		const aim = target - ERROR_FEEDBACK * history.fed
 		const prediction = predicted(history, choice.filter)
-		const scaled = ((target - prediction) * TWICE ** choice.shift) / PITCH_UNIT
+		const scaled = ((aim - prediction) * TWICE ** choice.shift) / PITCH_UNIT
 		const nibble = Math.max(NIBBLE_LOW, Math.min(NIBBLE_HIGH, Math.round(scaled)))
 		const value = value_of(nibble, choice.shift, prediction)
 
-		error += (target - value) ** TWICE
+		history.fed = value - aim
+		error += history.fed ** TWICE
 		pushed(history, value)
 
 		return nibble
@@ -189,7 +222,7 @@ function tried(pcm: ReadonlyArray<number>, choice: Omit<Block, 'nibbles'>, from:
 
 // `pcm` as a block: every filter × shift tried, the least squared error kept (brute force, as a PS1
 // sample tool picks; the error left is the grain the sample carries).
-function encode_block(pcm: ReadonlyArray<number>, history: History): Block {
+function encode_block(pcm: ReadonlyArray<number>, history: Coder): Block {
 	let best = tried(pcm, { filter: 0, shift: 0 }, history)
 
 	for (const choice of CHOICES) {
@@ -206,7 +239,7 @@ function encode_block(pcm: ReadonlyArray<number>, history: History): Block {
 // `samples` (full scale 1, at the chip's rate) as ADPCM blocks, the last padded with silence.
 function encode(samples: Samples): Array<Block> {
 	const pcm = Array.from(samples, (value) => word(Math.round(value * FULL)))
-	const history = { old: 0, older: 0 }
+	const history = { old: 0, older: 0, fed: 0 }
 	const count = Math.ceil(pcm.length / BLOCK_SAMPLES)
 
 	return Array.from({ length: count }, (_, index) => {
@@ -350,10 +383,49 @@ function resampled(chip: Samples): Samples {
 	return out
 }
 
-// The voice keyed on under its volume knots (full scale 1) to their last, at the output rate.
-function played(voice: Voice, knots: ReadonlyArray<Knot>): Samples {
+// The bit the generator shifts in: its level's bits 15, 12, 11 and 10 xor'ed, xor 1.
+function parity(level: number): number {
+	/* eslint-disable no-bitwise -- the chip's noise generator is a bit register */
+	return NOISE_TAPS.reduce((bit, tap) => bit ^ ((level >> tap) & 1), 1)
+}
+
+// One 44.1 kHz cycle of the generator: its timer less the step, and where that passes zero the level
+// shifted left with the parity bit in and the timer reloaded (twice where once leaves it under zero).
+function cycled(state: NoiseState, clock: NoiseClock): void {
+	const reload = NOISE_RELOAD >> clock.shift
+
+	state.timer -= clock.step
+	if (state.timer >= 0) return
+	state.level = (state.level * TWICE + parity(state.level)) & WORD_MASK
+	state.timer += reload
+	if (state.timer < 0) state.timer += reload
+	/* eslint-enable no-bitwise */
+}
+
+// `count` values of the noise generator at the chip's rate, its level read signed, full scale 1
+// (psx-spx "SPU Noise Generator").
+function noise(clock: NoiseClock, count: number): Samples {
+	const state = { level: 0, timer: 0 }
+	const out = silence_of(count)
+
+	for (let index = 0; index < count; index += 1) {
+		cycled(state, clock)
+		out[index] = (state.level >= FULL ? state.level - TWICE * FULL : state.level) / FULL
+	}
+
+	return out
+}
+
+// The chip's `count` samples of the voice: its sample read, or the noise generator.
+function voiced(voice: Voice, count: number, clock?: NoiseClock): Samples {
+	return clock === undefined ? read(voice, count) : noise(clock, count)
+}
+
+// The voice (or the noise generator, given its clock) keyed on under its volume knots (full scale 1) to
+// their last, at the output rate.
+function played(voice: Voice, knots: ReadonlyArray<Knot>, clock?: NoiseClock): Samples {
 	const ms = knots.at(-1)?.[0] ?? 0
-	const chip = read(voice, Math.round((ms * SPU_RATE) / MS_PER_SECOND))
+	const chip = voiced(voice, Math.round((ms * SPU_RATE) / MS_PER_SECOND), clock)
 
 	for (let index = 0; index < chip.length; index += 1) {
 		chip[index] = (chip[index] ?? 0) * level_at(knots, (index * MS_PER_SECOND) / SPU_RATE)
@@ -416,8 +488,9 @@ function registers_of(note: Note, ms: number): Array<number> {
 }
 
 // A chip note at the output rate: its sample looped whole under the note's envelope, which carries the
-// level the sample was scaled from.
+// level the sample was scaled from; or the noise generator at full scale under the envelope.
 function chip_samples(chip: ChipNote): Samples {
+	if (chip.noise !== undefined) return played(NOISE_VOICE, envelope_of(chip.note), chip.noise)
 	const { sample, loop, scale } = sampled(chip)
 	const knots = envelope_of(chip.note).map(([ms, level]): Knot => [ms, level / scale])
 	const pitch = registers_of(chip.note, Math.ceil(knots.at(-1)?.[0] ?? 0))
