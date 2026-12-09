@@ -7,6 +7,7 @@ import { run_board_sound_codec_dial } from './run-board-sound-codec-dial'
 import { run_board_sound_codec_measured, type Measured } from './run-board-sound-codec-measured'
 import { run_board_sound_codec_over } from './run-board-sound-codec-over'
 import { run_board_sound_codec_source, type Source } from './run-board-sound-codec-source'
+import { run_board_sound_codec_source_confirm } from './run-board-sound-codec-source-confirm'
 import { run_board_sound_codec_source_opening } from './run-board-sound-codec-source-opening'
 import { run_board_sound_codec_source_over } from './run-board-sound-codec-source-over'
 import { run_board_sound_palettes_codec } from './run-board-sound-palettes-codec'
@@ -138,5 +139,34 @@ describe('run_board_sound_palettes_codec final mix', () => {
 			WHINE_PEAK,
 		])
 		expect(peaks(ending)).toEqual(OVER_PEAKS)
+	})
+})
+
+// The OPENING's cues but the confirm-on, first, and the confirm as it locks, at `confirm_at`.
+function but_confirms(cues: ReadonlyArray<Cue>, confirm_at: number): Array<Cue> {
+	return cues.filter((_, index) => index !== 0 && index !== confirm_at)
+}
+
+describe('run_board_sound_palettes_codec SOUND 2', () => {
+	const opening = CODEC.opening_cues ?? []
+	const second = CODEC.part_variants?.['2']
+	const next = second?.opening_cues ?? []
+	const confirm_at = MG_DIAL.selects.length + 1
+	// The new confirm-on and the confirm as it locks over the call's peak, at the scene's level.
+	const NEXT_PEAKS = [CALL_PEAK * 1.349, CALL_PEAK * 1.084]
+
+	it('plays the new confirm for the confirm-on and the confirm as it locks, at the scene’s levels', () => {
+		const confirms = [next[0], next[confirm_at]]
+
+		expect(confirms.map((cue) => cue?.sound)).toEqual(
+			confirms.map((cue) => source_sound(run_board_sound_codec_source_confirm.CONFIRM_NEXT, cue)),
+		)
+		expect(peaks(confirms.flatMap((cue) => (cue === undefined ? [] : [cue])))).toEqual(NEXT_PEAKS)
+	})
+
+	it('keeps every other OPENING cue and the ENDING as SOUND 1 has them', () => {
+		expect(times(next)).toEqual(times(opening))
+		expect(but_confirms(next, confirm_at)).toEqual(but_confirms(opening, confirm_at))
+		expect(second?.ending_cues).toEqual(CODEC.ending_cues)
 	})
 })

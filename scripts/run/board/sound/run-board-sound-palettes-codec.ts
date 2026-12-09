@@ -10,8 +10,10 @@ import { run_board_sound_codec_menu } from './run-board-sound-codec-menu'
 import { run_board_sound_codec_msx } from './run-board-sound-codec-msx'
 import { run_board_sound_codec_over } from './run-board-sound-codec-over'
 import { run_board_sound_codec_source } from './run-board-sound-codec-source'
+import { run_board_sound_codec_source_confirm } from './run-board-sound-codec-source-confirm'
 import { run_board_sound_codec_source_opening } from './run-board-sound-codec-source-opening'
 import { run_board_sound_codec_source_over } from './run-board-sound-codec-source-over'
+import { run_board_sound_codec_variant } from './run-board-sound-codec-variant'
 import type { Cue, Palette } from './run-board-sound-score'
 import { run_board_sound_shape } from './run-board-sound-shape'
 import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-voice'
@@ -38,6 +40,8 @@ const { sound_of } = run_board_sound_codec_measured
 const { CLOSE, HISS } = run_board_sound_codec_calls
 const { CONFIRM_ON, SELECT } = run_board_sound_codec_dial
 const { BANG } = run_board_sound_codec_over
+const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
+const { SECOND_VARIANT } = run_board_sound_codec_variant
 // The OPENING's and the game over's sounds as the user heard them (2026-12-09): the dial's confirm as
 // the codec comes on, its select, the static and the shot as measured lines, the source model judged
 // worse or the sound noise-main; the confirm as it locks, the call's ring and both whines as source
@@ -55,11 +59,27 @@ function is_measured(name: Part): name is keyof typeof MEASURED_PARTS {
 	return Object.hasOwn(MEASURED_PARTS, name)
 }
 
-// A part's sound, named, at `peak`.
-function play(name: Part, peak: number): Sound {
+// A part's sound, named, at `peak`: SOUND 1's, the decided mix.
+type Play = (name: Part, peak: number) => Sound
+
+function first_play(name: Part, peak: number): Sound {
 	if (is_measured(name)) return sound_of(MEASURED_PARTS[name], peak)
 
 	return run_board_sound_codec_source.sound_of(SOURCE_PARTS[name], peak)
+}
+
+// SOUND 2's confirms: the one the user picked next (`run-board-sound-codec-source-confirm.ts`) for
+// both, each at the call scene's level against its select by the loudest short window (uTocTDcE0PY),
+// raised over the call's peak by what the new confirm rendered at that peak stands short of it; the
+// rest as SOUND 1 (scratch codec-confirm2 `balance.ts`, 2026-12-09).
+const NEXT_PEAKS: Partial<Record<Part, number>> = { CONFIRM_ON: 1.349, CONFIRM: 1.084 }
+
+function next_play(name: Part, peak: number): Sound {
+	const gain = NEXT_PEAKS[name]
+
+	if (gain === undefined) return first_play(name, peak)
+
+	return run_board_sound_codec_source.sound_of(CONFIRM_NEXT, peak * gain)
 }
 
 const { ALERT, COUNTDOWN, DROP, RADAR_CLEAR } = run_board_sound_codec_items
@@ -114,7 +134,7 @@ const QB5_MS = ms_of(QB5)
 // call's ring, its two bursts of two rings as the clean clip has them (pEarkcns2rk), from PTT's first
 // flash; the static from the frame's opening through the codec's closing; the whine with the sweep,
 // right after the static.
-function opening_cues(): Array<Cue> {
+function opening_cues(play: Play): Array<Cue> {
 	const select = play('SELECT', CALL_PEAK)
 	const selects = MG_DIAL.selects.map(({ at_ms }) => ({ at_ms, sound: select }))
 	const { confirm } = MG_DIAL
@@ -143,9 +163,9 @@ function sign_off_cues(): Array<Cue> {
 // each measured above the music just before it: the whine 4.0 dB and the call 10.8 dB under the shot.
 function over_cues(): Array<Cue> {
 	return [
-		{ at_ms: 0, sound: play('OVER_WHINE', OVER_WHINE_PEAK) },
-		{ at_ms: OVER_CALL_MS, sound: play('ENTER', OVER_CALL_PEAK) },
-		{ at_ms: OVER_BANG_MS, sound: play('BANG', OVER_BANG_PEAK) },
+		{ at_ms: 0, sound: first_play('OVER_WHINE', OVER_WHINE_PEAK) },
+		{ at_ms: OVER_CALL_MS, sound: first_play('ENTER', OVER_CALL_PEAK) },
+		{ at_ms: OVER_BANG_MS, sound: first_play('BANG', OVER_BANG_PEAK) },
 	]
 }
 
@@ -202,9 +222,16 @@ const CODEC: Palette = {
 	appear: SILENT,
 	// The previous ENDING's last dot going out on putting an item down; the game over ends silent.
 	vanish: is_sign_off() ? sound_of(DROP, PART_PEAK) : SILENT,
-	opening_cues: opening_cues(),
+	opening_cues: opening_cues(first_play),
 	ending_cues: is_sign_off() ? sign_off_cues() : over_cues(),
 	part_bed: QUIET,
+	// SOUND 2's OPENING; its ENDING as SOUND 1's.
+	part_variants: {
+		[SECOND_VARIANT]: {
+			opening_cues: opening_cues(next_play),
+			ending_cues: is_sign_off() ? sign_off_cues() : over_cues(),
+		},
+	},
 	// The previous ENDING is a WAV of its own, never the game over's.
 	...(is_sign_off() && { ending_variant: SIGN_OFF }),
 }
