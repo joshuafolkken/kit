@@ -89,6 +89,7 @@
 		".codex",
 		".vscode",
 		".github",
+		"docs/board-theme-*.md",
 		"CLAUDE.md",
 		"AGENTS.md",
 		"GEMINI.md",

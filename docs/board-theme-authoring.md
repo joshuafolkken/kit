@@ -2,7 +2,19 @@
 
 For anyone writing a `run:board` theme outside kit, third parties included. Installing and using one: [board-theme-install.md](./board-theme-install.md).
 
-An item marked "Not built yet (S…)" does not work yet; the step in brackets builds it.
+## Start from the template
+
+`pnpm josh theme:new <name>`, run in a project that uses kit, writes `josh-theme-<name>` beside the project's main checkout: the package below, a theme that draws its name on the level line, both tests and a `README.md`. `--kit <spec>` installs kit from a local tarball or directory instead of the registry. Then:
+
+```sh
+cd ../josh-theme-<name>
+pnpm install
+pnpm build
+pnpm test
+pnpm josh run:board --theme <name>
+```
+
+The repository enables the `josh-theme` Claude Code plugin (`.claude/settings.json`), which carries the authoring skill.
 
 ## The package
 
@@ -14,7 +26,6 @@ An item marked "Not built yet (S…)" does not work yet; the step in brackets bu
 - pnpm 11 and later refuse esbuild's build script, which kit (it builds the web board with it) and `vitest` bring in, until you allow it: `pnpm approve esbuild` (pnpm 12, as its install output says; `pnpm approve-builds esbuild` on pnpm 11), or `allowBuilds: { esbuild: true }` in `pnpm-workspace.yaml`.
 - When kit loads your theme, `@joshuafolkken/kit/theme` is the loading kit, in the terminal and in the web board's bundle; your installed kit is used only by your own tests and builds.
 - Publish built JS: Node does not strip types from `.ts` inside `node_modules`.
-- Template repository — Not built yet (S8).
 
 ## Export `ADDON`
 
@@ -84,7 +95,15 @@ run_board_theme_addon_testing.motion_suite(ADDON)
 ```
 
 - `motion_suite` takes any add-on value: it draws the add-on's own factory alone, with its sound silent, and reads none of kit's built-in themes. A theme that throws fails the suite; only a live board drops to no theme.
-- Add a boundary test: sources import only the API entry and their own directory; tests add the testing entry, `vitest`, `node:fs` and `node:path`. Pattern: `josh-theme-ghost`'s `src/boundary.test.ts`.
+- The boundary check is one line too: sources import only the API entry and their own directory; tests add the testing entry, `vitest`, `node:fs` and `node:path`.
+
+```ts
+import { run_board_theme_addon_testing } from '@joshuafolkken/kit/theme/testing'
+
+run_board_theme_addon_testing.boundary_suite(import.meta.dirname)
+```
+
+- `theme:new` writes both as `src/motion.test.ts` and `src/boundary.test.ts`.
 - To draw a single frame in a test, use the testing entry's `HOST` `fresh_grid` `state_at` `draw_at` `row_text` and `PEAK_TICKS`.
 
 ## Performance
@@ -97,7 +116,7 @@ run_board_theme_addon_testing.motion_suite(ADDON)
 
 kit, a `devDependency` of the repository, finds the repository's own package by its `name` and imports its built JS through `exports`.
 
-1. Build to the JS `exports` names: `pnpm exec tsc`, or `pnpm exec tsc --watch` in a second terminal. Restart `run:board` after each build.
+1. Build to the JS `exports` names: `pnpm build`, or `pnpm dev` (`tsc --watch`) in a second terminal. Restart `run:board` after each build. `pnpm typecheck` and `pnpm test` check it.
 2. Draw it with `pnpm josh run:board --theme <name>`.
 3. Press `/` for demo mode, then the theme's key, by its place among the themes (`1`-`9`, then `t` `y` `u` …; the footer lists them).
 4. Play IDLE, PROGRESS, ROW and NOTICE with `s` `a` `d` `w`; the opening and ending with `q` `e`.
