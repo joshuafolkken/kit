@@ -103,7 +103,7 @@ function stepped_item({ lead, stops }: Stepped): string {
 	return [lead, ...stops].join(' ')
 }
 
-// The frame ceiling's stops, and the codec's sound variants (`r SOUND 1 2`).
+// The frame ceiling's stops, and the codec's sound variants (`r SOUND 1 2 3`).
 const CEILING: Stepped = {
 	lead: `${CEILING_KEY} ${CEILING_NAME}`,
 	stops: ceiling_stops().map(String),

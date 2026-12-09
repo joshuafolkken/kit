@@ -3,13 +3,14 @@ import { run_board_theme_codec_opening } from '#scripts/run/board/theme/codec/ru
 import { run_board_theme_codec_over } from '#scripts/run/board/theme/codec/run-board-theme-codec-over'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { run_board_sound_codec_calls } from './run-board-sound-codec-calls'
+import { run_board_sound_codec_console_map } from './run-board-sound-codec-console-map'
 import { run_board_sound_codec_dial } from './run-board-sound-codec-dial'
 import { run_board_sound_codec_items } from './run-board-sound-codec-items'
 import { run_board_sound_codec_measured, type Measured } from './run-board-sound-codec-measured'
 import { run_board_sound_codec_menu } from './run-board-sound-codec-menu'
 import { run_board_sound_codec_msx } from './run-board-sound-codec-msx'
 import { run_board_sound_codec_over } from './run-board-sound-codec-over'
-import { run_board_sound_codec_source } from './run-board-sound-codec-source'
+import { run_board_sound_codec_source, type Source } from './run-board-sound-codec-source'
 import { run_board_sound_codec_source_confirm } from './run-board-sound-codec-source-confirm'
 import { run_board_sound_codec_source_opening } from './run-board-sound-codec-source-opening'
 import { run_board_sound_codec_source_over } from './run-board-sound-codec-source-over'
@@ -41,7 +42,7 @@ const { CLOSE, CLOSE_TOP, HISS } = run_board_sound_codec_calls
 const { SELECT } = run_board_sound_codec_dial
 const { BANG } = run_board_sound_codec_over
 const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
-const { SECOND_VARIANT } = run_board_sound_codec_variant
+const { SECOND_VARIANT, THIRD_VARIANT } = run_board_sound_codec_variant
 // The OPENING's and the game over's sounds as the user heard them (2026-12-09): the dial's select, the
 // static and the shot as measured lines, the source model judged worse or the sound noise-main; both
 // confirms the inventory menu's, the call's ring and both whines as source models
@@ -66,13 +67,29 @@ function is_measured(name: Part): name is keyof typeof MEASURED_PARTS {
 	return Object.hasOwn(MEASURED_PARTS, name)
 }
 
-// A part's sound, named, at `peak`: SOUND 1's, the decided mix.
+// How a variant plays its data: a measured sound and a source, each at `peak`. SOUND 1 plays each as
+// itself; SOUND 3 plays every one on the console (`run-board-sound-codec-console.ts`).
+interface Render {
+	measured: (measured: Measured, peak: number) => Sound
+	source: (source: Source, peak: number) => Sound
+}
+
+const FIRST_RENDER: Render = { measured: sound_of, source: run_board_sound_codec_source.sound_of }
+const CONSOLE_RENDER: Render = {
+	measured: run_board_sound_codec_console_map.measured_sound,
+	source: run_board_sound_codec_console_map.source_sound,
+}
+
+// A part's sound, named, at `peak`.
 type Play = (name: Part, peak: number) => Sound
 
-function first_play(name: Part, peak: number): Sound {
-	if (is_measured(name)) return sound_of(MEASURED_PARTS[name], peak)
+// The parts as `render` plays them.
+function play_of(render: Render): Play {
+	return function play(name: Part, peak: number): Sound {
+		if (is_measured(name)) return render.measured(MEASURED_PARTS[name], peak)
 
-	return run_board_sound_codec_source.sound_of(SOURCE_PARTS[name], peak * (PART_GAINS[name] ?? 1))
+		return render.source(SOURCE_PARTS[name], peak * (PART_GAINS[name] ?? 1))
+	}
 }
 
 const { ALERT, COUNTDOWN, DROP, RADAR_CLEAR } = run_board_sound_codec_items
@@ -143,21 +160,21 @@ function opening_cues(play: Play): Array<Cue> {
 
 // The previous ENDING, kept while `JOSH_BOARD_CODEC_ENDING=signoff` plays it: the main menu's
 // flutter as the call drops, the codec closing as the codec closes.
-function sign_off_cues(): Array<Cue> {
+function sign_off_cues(render: Render): Array<Cue> {
 	return [
-		{ at_ms: 0, sound: sound_of(QB3, PART_PEAK * 0.8) },
-		{ at_ms: MG_END.close * TICK_MS, sound: sound_of(CLOSE, CALL_PEAK) },
+		{ at_ms: 0, sound: render.measured(QB3, PART_PEAK * 0.8) },
+		{ at_ms: MG_END.close * TICK_MS, sound: render.measured(CLOSE, CALL_PEAK) },
 	]
 }
 
 // The ENDING, the game over (l-IY1zkMbXM, from the whine at 73.70 s): the whine as the flare comes in,
 // the call coming in as CALLBACK lights (77.06 s), the shot (78.58 s). Their levels keep the scene's,
 // each measured above the music just before it: the whine 4.0 dB and the call 10.8 dB under the shot.
-function over_cues(): Array<Cue> {
+function over_cues(play: Play): Array<Cue> {
 	return [
-		{ at_ms: 0, sound: first_play('OVER_WHINE', OVER_WHINE_PEAK) },
-		{ at_ms: OVER_CALL_MS, sound: first_play('ENTER', OVER_CALL_PEAK) },
-		{ at_ms: OVER_BANG_MS, sound: first_play('BANG', OVER_BANG_PEAK) },
+		{ at_ms: 0, sound: play('OVER_WHINE', OVER_WHINE_PEAK) },
+		{ at_ms: OVER_CALL_MS, sound: play('ENTER', OVER_CALL_PEAK) },
+		{ at_ms: OVER_BANG_MS, sound: play('BANG', OVER_BANG_PEAK) },
 	]
 }
 
@@ -166,13 +183,13 @@ function over_cues(): Array<Cue> {
 // a bar every TRACE_EVERY ticks, each lit for half of that): from the first beat after the alert, one
 // as each bar lights and one as it goes out, to the last bar's. Every beat plays whole, its own cut
 // short of the next.
-function countdown_cues(): Array<Cue> {
+function countdown_cues(render: Render): Array<Cue> {
 	const first_bar_ms = (PEAK_TICKS - 1) * TICK_MS
 	const last_bar_ms =
 		first_bar_ms + (Math.ceil(TRACE_END / TRACE_EVERY) - 1) * TRACE_EVERY * TICK_MS
 	const first_ms = first_bar_ms - Math.floor((first_bar_ms - ms_of(ALERT)) / BEAT_MS) * BEAT_MS
 	const beats = (last_bar_ms - first_ms) / BEAT_MS + 1
-	const beat = sound_of(COUNTDOWN, COUNTDOWN_PEAK)
+	const beat = render.measured(COUNTDOWN, COUNTDOWN_PEAK)
 
 	return Array.from({ length: beats }, (_, index) => ({
 		at_ms: first_ms + index * BEAT_MS,
@@ -182,52 +199,71 @@ function countdown_cues(): Array<Cue> {
 
 // The NOTICE's bed and close: the countdown from the alert's end to the last trace bar, then the radar
 // clearing, ending as the NOTICE ends, after the last beat has died away.
-function notice_cues(): Array<Cue> {
+function notice_cues(render: Render): Array<Cue> {
 	const close_ms = NOTICE_MS - ms_of(RADAR_CLEAR)
+	const close = render.measured(RADAR_CLEAR, NOTICE_CLOSE_PEAK)
 
-	return [...countdown_cues(), { at_ms: close_ms, sound: sound_of(RADAR_CLEAR, NOTICE_CLOSE_PEAK) }]
+	return [...countdown_cues(render), { at_ms: close_ms, sound: close }]
 }
 
-const CODEC: Palette = {
-	name: 'codec',
-	notice: {
-		// The alert as ALERT flashes, then the countdown beating on; nothing of its own on the blinks
-		// or the peak. The close is a cue (`notice_cues`), so it ends with the NOTICE rather than being
-		// cut by it.
-		call: sound_of(ALERT, NOTICE_PEAK),
+// The NOTICE: the alert as ALERT flashes, then the countdown beating on; nothing of its own on the
+// blinks or the peak. The close is a cue (`notice_cues`), so it ends with the NOTICE rather than being
+// cut by it.
+function notice_of(render: Render): Palette['notice'] {
+	return {
+		call: render.measured(ALERT, NOTICE_PEAK),
 		bed: QUIET,
 		peak: SILENT,
 		close: SILENT,
-		cues: notice_cues(),
-	},
-	row: {
-		start: sound_of(TRILL, ROW_PEAK),
-		during: QUIET,
-		end: sound_of(QB5, ROW_PEAK),
-		// The rush rings on from the letters' end, after the typing, rather than ending with it.
-		ring_ms: QB5_MS,
-	},
-	// The codec closing with its top (`CLOSE_TOP`).
-	progress_end: sound_of(CLOSE_TOP, PROGRESS_PEAK),
-	progress_ring_ms: ms_of(CLOSE_TOP),
-	// The board appears on the codec's whine, an OPENING cue at the sweep rather than a last sound
-	// ending with the OPENING.
-	appear: SILENT,
-	// The previous ENDING's last dot going out on putting an item down; the game over ends silent.
-	vanish: is_sign_off() ? sound_of(DROP, PART_PEAK) : SILENT,
-	opening_cues: opening_cues(first_play),
-	ending_cues: is_sign_off() ? sign_off_cues() : over_cues(),
-	part_bed: QUIET,
-	// The previous ENDING is a WAV of its own, never the game over's.
-	...(is_sign_off() && { ending_variant: SIGN_OFF }),
+		cues: notice_cues(render),
+	}
 }
+
+// The ROW: the rush rings on from the letters' end, after the typing, rather than ending with it.
+function row_of(render: Render): Palette['row'] {
+	return {
+		start: render.measured(TRILL, ROW_PEAK),
+		during: QUIET,
+		end: render.measured(QB5, ROW_PEAK),
+		ring_ms: QB5_MS,
+	}
+}
+
+// The codec palette named `name`, its data played by `render`: the PROGRESS's end the codec closing with
+// its top (`CLOSE_TOP`); the board appearing on the codec's whine, an OPENING cue at the sweep rather
+// than a last sound ending with the OPENING; the previous ENDING's last dot going out on putting an
+// item down, the game over ending silent, the previous ENDING a WAV of its own.
+function codec_palette(name: string, render: Render): Palette {
+	return {
+		name,
+		notice: notice_of(render),
+		row: row_of(render),
+		progress_end: render.measured(CLOSE_TOP, PROGRESS_PEAK),
+		progress_ring_ms: ms_of(CLOSE_TOP),
+		appear: SILENT,
+		vanish: is_sign_off() ? render.measured(DROP, PART_PEAK) : SILENT,
+		opening_cues: opening_cues(play_of(render)),
+		ending_cues: is_sign_off() ? sign_off_cues(render) : over_cues(play_of(render)),
+		part_bed: QUIET,
+		...(is_sign_off() && { ending_variant: SIGN_OFF }),
+	}
+}
+
+const CODEC = codec_palette('codec', FIRST_RENDER)
 
 // SOUND 2, the trial adjustments, its tracks WAVs of their own by its name: SOUND 1 with no trial yet.
 const CODEC_2: Palette = { ...CODEC, name: 'codec-2' }
 
+// SOUND 3, every sound on the console (`run-board-sound-codec-console.ts`), each cue read into notes
+// (`run-board-sound-codec-console-map.ts`) until an instrument of its own is fitted.
+const CODEC_3 = codec_palette('codec-3', CONSOLE_RENDER)
+
 // The palette of each sound variant other than the first, SOUND 1 being `CODEC`
 // (`run-board-sound-codec-variant.ts`).
-const CODEC_VARIANTS: Readonly<Record<string, Palette>> = { [SECOND_VARIANT]: CODEC_2 }
+const CODEC_VARIANTS: Readonly<Record<string, Palette>> = {
+	[SECOND_VARIANT]: CODEC_2,
+	[THIRD_VARIANT]: CODEC_3,
+}
 
 const run_board_sound_palettes_codec = { CODEC, CODEC_VARIANTS }
 

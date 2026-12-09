@@ -25,11 +25,11 @@ interface Grain {
 	seed: number
 }
 
-// An instrument: the sample's native rate, its fundamental at that rate, its harmonics as [multiple,
-// level] pairs (a fraction for an inharmonic partial), each imaged above half the rate where `imaged`,
-// and its grain where it has one.
+// An instrument: the sample's native rate (none for a chip's oscillator, which folds nothing), its
+// fundamental at that rate, its harmonics as [multiple, level] pairs (a fraction for an inharmonic
+// partial), each imaged above half the rate where `imaged`, and its grain where it has one.
 interface Instrument {
-	rate: number
+	rate?: number
 	pitch: number
 	harmonics: ReadonlyArray<readonly [multiple: number, level: number]>
 	imaged?: boolean
@@ -113,7 +113,7 @@ function voice_of(note: Note, envelope: ReadonlyArray<Knot>): Voice {
 		pitch: speed.map(([ms, ratio]) => [ms, ratio * instrument.pitch]),
 		envelope,
 		harmonics: instrument.harmonics.map(([multiple, level]) => ({ multiple, ratio: [[0, level]] })),
-		rate: instrument.rate * pitch_at(speed, 0),
+		...(instrument.rate !== undefined && { rate: instrument.rate * pitch_at(speed, 0) }),
 		imaged: instrument.imaged === true,
 	}
 }
@@ -123,28 +123,30 @@ function voice_of(note: Note, envelope: ReadonlyArray<Knot>): Voice {
 function grain_of(note: Note, grain: Grain, envelope: ReadonlyArray<Knot>): BodyPart {
 	const top = Math.max(...envelope.map(([, level]) => level))
 	const at = note.at ?? 0
-
-	return {
+	const lead: Array<Knot> = at > 0 ? [[0, 0]] : []
+	const part = {
 		spectrum: grain.spectrum,
-		knots: [[0, 0], ...envelope.map(([ms, level]): Knot => [ms + at, level / top])],
+		knots: [...lead, ...envelope.map(([ms, level]): Knot => [ms + at, level / top])],
 		seed: grain.seed,
 		peak: grain.level * top,
-		glide: (note.speed ?? FULL_SPEED).map(([ms, ratio]): Knot => [ms + at, ratio]),
 	}
+
+	if (note.speed === undefined) return part
+
+	return { ...part, glide: note.speed.map(([ms, ratio]): Knot => [ms + at, ratio]) }
 }
 
-// The notes as a source: a voice per note and its grain where its instrument has one.
+// The notes as a source: a voice per note with harmonics, and its grain where its instrument has one
+// (an instrument of grain alone is the noise channel).
 function source_of(notes: ReadonlyArray<Note>): Source {
-	const voices: Array<Voice> = []
-	const noises: Array<BodyPart> = []
-
-	for (const note of notes) {
-		const envelope = envelope_of(note)
+	const voices = notes
+		.filter((note) => note.instrument.harmonics.length > 0)
+		.map((note) => voice_of(note, envelope_of(note)))
+	const noises = notes.flatMap((note): Array<BodyPart> => {
 		const { grain } = note.instrument
 
-		voices.push(voice_of(note, envelope))
-		if (grain !== undefined) noises.push(grain_of(note, grain, envelope))
-	}
+		return grain === undefined ? [] : [grain_of(note, grain, envelope_of(note))]
+	})
 
 	return { voices, noises }
 }

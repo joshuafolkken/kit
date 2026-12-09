@@ -1,6 +1,7 @@
 // Which codec palette sounds, for the user to compare by ear (`run-board-sound-palettes-codec.ts` →
-// `CODEC_VARIANTS`): `1` the decided mix, `2` the trial adjustments. Demo mode's `r` steps the one in
-// force (`run-board-demo-switches.ts`), its first set by `JOSH_BOARD_CODEC_SOUND=1|2`, `1` where it is
+// `CODEC_VARIANTS`): `1` the decided mix, `2` the trial adjustments, `3` every sound on the console
+// engine (`run-board-sound-codec-console.ts`). Demo mode's `r` steps the one in force
+// (`run-board-demo-switches.ts`), its first set by `JOSH_BOARD_CODEC_SOUND=1|2|3`, `1` where it is
 // unset or names no variant. Each variant's tracks are WAVs of their own, named by its palette
 // (`run-board-sound-score.ts` → `score_of`), and a preparer's ask carries the one it was asked with
 // (`run-board-sound-prepare-ask.ts`), which the preparer puts in force while it resolves the ask
@@ -12,8 +13,9 @@ const VARIANT_ENV = 'JOSH_BOARD_CODEC_SOUND'
 const VARIANT_THEME = 'codec'
 const FIRST_VARIANT = '1'
 const SECOND_VARIANT = '2'
+const THIRD_VARIANT = '3'
 // The stops `r` steps through, in order.
-const VARIANT_STOPS: ReadonlyArray<string> = [FIRST_VARIANT, SECOND_VARIANT]
+const VARIANT_STOPS: ReadonlyArray<string> = [FIRST_VARIANT, SECOND_VARIANT, THIRD_VARIANT]
 
 // The variant `environment` names; the first where it names none.
 function variant_of(environment: NodeJS.ProcessEnv): string {
@@ -52,6 +54,7 @@ function within<T>(name: string | undefined, resolve: () => T): T {
 const run_board_sound_codec_variant = {
 	FIRST_VARIANT,
 	SECOND_VARIANT,
+	THIRD_VARIANT,
 	VARIANT_ENV,
 	VARIANT_STOPS,
 	VARIANT_THEME,

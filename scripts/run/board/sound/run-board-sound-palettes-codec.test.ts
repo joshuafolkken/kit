@@ -3,6 +3,7 @@ import { run_board_theme_codec_opening } from '#scripts/run/board/theme/codec/ru
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_sound_codec_calls } from './run-board-sound-codec-calls'
+import { run_board_sound_codec_console_map } from './run-board-sound-codec-console-map'
 import { run_board_sound_codec_dial } from './run-board-sound-codec-dial'
 import { run_board_sound_codec_measured, type Measured } from './run-board-sound-codec-measured'
 import { run_board_sound_codec_over } from './run-board-sound-codec-over'
@@ -171,5 +172,27 @@ describe('run_board_sound_palettes_codec the PROGRESS end', () => {
 		expect(CLOSE_TOP.lines).toBe(CLOSE.lines)
 		expect(CLOSE_TOP.noise.knots.at(-1)).toEqual([790, 0])
 		expect(CLOSE_TOP.upper?.spectrum.every(([low]) => low >= 10_000)).toBe(true)
+	})
+})
+
+describe('run_board_sound_palettes_codec variants', () => {
+	const { CODEC_VARIANTS } = run_board_sound_palettes_codec
+	const { CLOSE_TOP } = run_board_sound_codec_calls
+	const PROGRESS_PEAK = 0.09
+
+	it('plays SOUND 2 as SOUND 1 under a name of its own', () => {
+		expect(CODEC_VARIANTS['2']).toEqual({ ...CODEC, name: 'codec-2' })
+	})
+
+	it("plays SOUND 3 on the console, every cue at SOUND 1's moment", () => {
+		const third = CODEC_VARIANTS['3'] ?? CODEC
+		const cues = [third.opening_cues, third.ending_cues, third.notice.cues]
+		const first_cues = [CODEC.opening_cues, CODEC.ending_cues, CODEC.notice.cues]
+
+		expect(third.name).toBe('codec-3')
+		expect(third.progress_end).toEqual(
+			run_board_sound_codec_console_map.measured_sound(CLOSE_TOP, PROGRESS_PEAK),
+		)
+		expect(cues.map((list) => times(list))).toEqual(first_cues.map((list) => times(list)))
 	})
 })

@@ -169,7 +169,7 @@ describe('run_board_demo_footer.rows_of on the codec board', () => {
 			'',
 			`  [4] codec - ${IDLE_TITLE}`,
 			works,
-			rest.replace('   / EXIT', '   r SOUND 1 2   / EXIT'),
+			rest.replace('   / EXIT', '   r SOUND 1 2 3   / EXIT'),
 		])
 		expect(plain_rows('wopr').join('\n')).not.toContain('SOUND')
 	})
