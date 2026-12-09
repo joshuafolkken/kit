@@ -553,11 +553,10 @@ const OPENING_WHINE_CHIP: ReadonlyArray<ChipNote> = [
 
 // The opening's static on the SPU (uTocTDcE0PY 13.40-14.68 s): two one-shot ADPCM noise samples, the
 // clip's burst and its darker thinning tail keyed as the burst ends, the tail's last swell, its faint
-// whistles left out (far under the noise). Their band edges at the measured noise's order
-// (`run-board-sound-codec-measured.ts` → `NOISE_ORDER`), so the bands read back as declared; the
-// capture's cut at HISS_TOP. Its level against the call: `run-board-sound-palettes-codec.ts` →
-// `HISS_PEAK`.
-const HISS_ORDER = 6
+// whistles left out (far under the noise). Their band edges at order 16, like select, because the
+// clip's bands are narrow and adjacent; the capture's cut at HISS_TOP. Its level against the call:
+// `run-board-sound-palettes-codec.ts` → `HISS_PEAK`.
+const HISS_ORDER = 16
 const HISS_TOP = 10_000
 
 // A static note: its noise sample at 22.05 kHz, `spectrum` its bands, on `envelope` from `at` ms.

@@ -185,9 +185,9 @@ const CALL_PEAK = 0.16
 // The OPENING's whine under the call, as the clean clip has it (pEarkcns2rk): its peak 3 dB below the
 // call's (5.6 dB by each one's loudest short window), so the call's peak less 3 dB.
 const OPENING_WHINE_PEAK = 0.11
-// The candidates' static on the SPU, louder than SOUND 1's measured one against the call, as the
-// independent check heard it short; SOUND 1 keeps its decided level.
-const HISS_PEAK = 0.38
+// The candidates' static on the SPU at the call scene's level against its select (uTocTDcE0PY, by each
+// one's loudest short window above the music); SOUND 1 keeps its decided level.
+const HISS_PEAK = 0.23
 const PART_PEAK = 0.12
 // The game over's shot is the ENDING's loudest, at the notice's peak.
 const OVER_BANG_PEAK = 0.22
