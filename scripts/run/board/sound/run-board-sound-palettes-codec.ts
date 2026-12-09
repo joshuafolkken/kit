@@ -49,6 +49,9 @@ const NOTICE_PEAK = 0.22
 const ROW_PEAK = 0.11
 const PROGRESS_PEAK = 0.09
 const CALL_PEAK = 0.16
+// The OPENING's whine under the call, as the clean clip has it (pEarkcns2rk): its peak 3 dB below the
+// call's (5.6 dB by each one's loudest short window), so the call's peak less 3 dB.
+const OPENING_WHINE_PEAK = 0.11
 const PART_PEAK = 0.12
 // The game over's shot is the ENDING's loudest, at the notice's peak.
 const OVER_BANG_PEAK = 0.22
@@ -79,7 +82,7 @@ const CLOSE_MS = ms_of(CLOSE)
 const QB5_MS = ms_of(QB5)
 
 // The OPENING, each sound on its picture's step (`run-board-theme-codec-opening.ts` → `MG_OPEN`,
-// `MG_DIAL`), all at the calling's level as the scene has them: the confirm as CALL first lights, a
+// `MG_DIAL`), at the calling's level as the scene has them, the whine under it: the confirm as CALL first lights, a
 // select on each digit group the dial locks and the confirm as it settles, the clip's own spacing; the
 // call's ring, its two bursts of two rings as the clean clip has them (pEarkcns2rk), from PTT's first
 // flash; the static from the frame's opening through the codec's closing; the whine with the sweep,
@@ -95,7 +98,7 @@ function opening_cues(): Array<Cue> {
 		{ at_ms: confirm.at_ms, sound: sound_of(CONFIRM, CALL_PEAK) },
 		{ at_ms: MG_OPEN.ptt * TICK_MS, sound: sound_of(ENTER, CALL_PEAK) },
 		{ at_ms: MG_OPEN.open * TICK_MS, sound: sound_of(HISS, CALL_PEAK) },
-		{ at_ms: MG_OPEN.sweep * TICK_MS, sound: sound_of(WHINE, CALL_PEAK) },
+		{ at_ms: MG_OPEN.sweep * TICK_MS, sound: sound_of(WHINE, OPENING_WHINE_PEAK) },
 	]
 }
 
