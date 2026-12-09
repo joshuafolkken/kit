@@ -29,7 +29,7 @@ const { OVER_WHINE } = run_board_sound_codec_source_over
 const [OVER_FALL, OVER_HELD] = OVER_WHINE.voices
 const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
 const { SELECT } = run_board_sound_codec_dial
-const { ENTER: RING } = run_board_sound_codec_source_opening
+const { ENTER: RING, WHINE } = run_board_sound_codec_source_opening
 const { ALERT, COUNTDOWN } = run_board_sound_codec_items
 const { measured_notes } = run_board_sound_codec_console_map
 const { pitch_at } = run_board_sound_trace
@@ -380,6 +380,178 @@ const OVER_WHINE_CHIP: ReadonlyArray<ChipNote> = [
 	{ note: keyed_again(OVER_FALL_NOTE, ...OVER_UPPER), blocks: OVER_FALL_LOOP },
 	{ note: OVER_HELD_NOTE, blocks: OVER_HELD_LOOP },
 	{ note: OVER_SPARKLE_NOTE, blocks: 0, noise: { shift: 15, step: 4 } },
+]
+
+// The opening's whine on the SPU (pEarkcns2rk 3.14-4.60 s, scratch fit `harm.ts`, `env.ts`, the mean
+// spectrum's floor, 2026-12-09): one 44.1 kHz sample per stretch of its timbre, each keyed on along the
+// clip's rise to 1175 Hz (its pitch at the native speed), each recipe the clip's partials over that
+// stretch: the glide's weight on h3-h6, the bright hold's on h6-h7, the tail's on h4. Past the bright
+// hold the clip is mostly noise, its floor falling from 1-3 kHz to the codec's cut: a one-shot noise
+// sample at 22.05 kHz under the tail.
+const [WHINE_VOICE] = WHINE.voices
+const WHINE_PITCH = 1175
+const WHINE_LENGTH = 1460
+
+// The voice's pitch knots as speeds of a sample at `pitch`, in the cue's ms.
+function speed_from(pitch: ReadonlyArray<Knot>, at: number, native: number): Array<Knot> {
+	return pitch.map(([ms, hz]) => [ms + at, hz / native])
+}
+
+// The clip's lines stand only a little over the noise beside them: its pitch never holds still. A
+// seeded jitter of `depth` either way, a knot each JITTER_STEP ms, spreads each line as the clip's.
+const JITTER_STEP = 8
+
+function jittered(
+	speed: ReadonlyArray<Knot>,
+	end: number,
+	depth: number,
+	seed: number,
+): Array<Knot> {
+	const random = run_board_sound_click.seeded(seed)
+
+	return Array.from({ length: Math.floor(end / JITTER_STEP) + 1 }, function knot(_, index): Knot {
+		const ms = index * JITTER_STEP
+
+		return [ms, pitch_at(speed, ms) * (1 + depth * (random() + random() - 1))]
+	})
+}
+
+const WHINE_SPEED = jittered(
+	speed_from(WHINE_VOICE?.pitch ?? [], WHINE_VOICE?.at ?? 0, WHINE_PITCH),
+	WHINE_LENGTH,
+	0.02,
+	31,
+)
+const WHINE_TAIL_ENVELOPE: ReadonlyArray<Knot> = [
+	[185, 0],
+	[200, 0.09],
+	[370, 0.09],
+	[385, 0.092],
+	[540, 0.075],
+	[575, 0.057],
+	[610, 0.045],
+	[670, 0.044],
+	[705, 0.038],
+	[785, 0.033],
+	[840, 0.025],
+	[955, 0.014],
+	[995, 0.014],
+	[1100, 0.01],
+	[WHINE_LENGTH, 0],
+]
+
+function whine_note(
+	harmonics: ReadonlyArray<readonly [number, number]>,
+	gain: number,
+	envelope: ReadonlyArray<Knot>,
+): Note {
+	const instrument = { rate: 44_100, pitch: WHINE_PITCH, harmonics }
+
+	return { instrument, length: WHINE_LENGTH, gain, envelope, speed: WHINE_SPEED }
+}
+
+const WHINE_GLIDE_NOTE = whine_note(
+	[
+		[1, 0.1],
+		[2, 0.2],
+		[3, 0.733],
+		[4, 0.403],
+		[5, 0.366],
+		[6, 0.315],
+		[7, 0.205],
+		[8, 0.139],
+		[9, 0.205],
+		[10, 0.125],
+	],
+	1,
+	[
+		[0, 0],
+		[10, 0],
+		[15, 0.02],
+		[20, 0.085],
+		[30, 0.41],
+		[35, 0.7],
+		[40, 0.25],
+		[45, 1],
+		[80, 0.84],
+		[105, 0.74],
+		[110, 0.87],
+		[120, 0.66],
+		[130, 0.8],
+		[135, 0.65],
+		[185, 0.546],
+		[200, 0],
+	],
+)
+const WHINE_BRIGHT_NOTE = whine_note(
+	[
+		[1, 0.075],
+		[2, 0.055],
+		[3, 0.338],
+		[4, 0.271],
+		[5, 0.142],
+		[6, 0.765],
+		[7, 0.465],
+		[8, 0.075],
+		[9, 0.086],
+	],
+	1,
+	[
+		[185, 0],
+		[200, 0.52],
+		[310, 0.286],
+		[365, 0.211],
+		[370, 0.141],
+		[385, 0],
+	],
+)
+const WHINE_TAIL_NOTE = whine_note(
+	[
+		[1, 0.234],
+		[2, 0.067],
+		[3, 0.335],
+		[4, 0.669],
+		[5, 0.234],
+		[6, 0.401],
+		[7, 0.401],
+		[8, 0.04],
+		[9, 0.06],
+	],
+	0.5,
+	WHINE_TAIL_ENVELOPE,
+)
+const WHINE_NOISE_NOTE: Note = {
+	instrument: {
+		rate: 22_050,
+		pitch: 0,
+		harmonics: [],
+		grain: {
+			spectrum: [
+				[0, 500, -9],
+				[500, 1000, -4],
+				[1000, 3000, 0],
+				[3000, 4000, -5],
+				[4000, 5000, -10],
+				[5000, 6000, -12],
+				[6000, 7000, -15],
+				[7000, 8000, -17],
+				[8000, 9000, -23],
+				[9000, 10_000, -26],
+				[10_000, 11_000, -32],
+			],
+			level: 3,
+			seed: 11,
+		},
+	},
+	length: WHINE_LENGTH,
+	gain: 0.8,
+	envelope: WHINE_TAIL_ENVELOPE,
+}
+const OPENING_WHINE_CHIP: ReadonlyArray<ChipNote> = [
+	{ note: WHINE_GLIDE_NOTE, blocks: 150 },
+	{ note: WHINE_BRIGHT_NOTE, blocks: 150 },
+	{ note: WHINE_TAIL_NOTE, blocks: 150 },
+	{ note: WHINE_NOISE_NOTE, blocks: 0 },
 ]
 
 // The dial's voice (NhIwPZgpxqc 3.56-3.84 s): six harmonics of 1762.5 Hz at 22.05 kHz, imaged, h6 the
@@ -1061,6 +1233,7 @@ const CANDIDATES: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([[SEL
 // user's ear, for SOUND 2 and 3.
 const CHIP_CANDIDATES: ReadonlyMap<Source, ReadonlyArray<ChipNote>> = new Map([
 	[OVER_WHINE, OVER_WHINE_CHIP],
+	[WHINE, OPENING_WHINE_CHIP],
 ])
 
 const run_board_sound_codec_instruments = { CANDIDATES, CHIP_CANDIDATES, DECIDED }

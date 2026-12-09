@@ -1,10 +1,12 @@
 import {
 	run_board_sound_codec_console,
 	type Adsr,
+	type Grain,
 	type Instrument,
 	type Note,
 } from './run-board-sound-codec-console'
 import { run_board_sound_codec_spu_gauss } from './run-board-sound-codec-spu-gauss'
+import { run_board_sound_flux_body } from './run-board-sound-flux-body'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_trace, type Knot } from './run-board-sound-trace'
 import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
@@ -62,11 +64,11 @@ interface NoiseState {
 	timer: number
 }
 
-// A chip note's sample: its blocks, coded at SAMPLE_PEAK of full scale, the block it loops from and the
-// scale it was coded at against the instrument's levels.
+// A chip note's sample: its blocks, coded at SAMPLE_PEAK of full scale, the block it loops from (none
+// for a one-shot) and the scale it was coded at against the instrument's levels.
 interface Sampled {
 	sample: Array<Block>
-	loop: number
+	loop?: number
 	scale: number
 }
 
@@ -100,6 +102,7 @@ interface Reader {
 const { SAMPLE_RATE, silence_of } = run_board_sound_shape
 const { adsr_knots, envelope_of } = run_board_sound_codec_console
 const { GAUSS } = run_board_sound_codec_spu_gauss
+const { at_peak, body } = run_board_sound_flux_body
 const { level_at, pitch_at } = run_board_sound_trace
 const { rest } = run_board_sound_voice
 // A chip note's sample is coded at this share of full scale, under the 16-bit clip.
@@ -372,15 +375,20 @@ function interpolated(input: Samples, position: number): number {
 	return sum
 }
 
-// The chip's output (at its 44.1 kHz) at the output rate: the one resampling step.
-function resampled(chip: Samples): Samples {
-	const out = silence_of(Math.round(chip.length / RESAMPLE_STEP))
+// `input` read every `step` of its samples by the windowed sinc.
+function stepped(input: Samples, step: number): Samples {
+	const out = silence_of(Math.round(input.length / step))
 
 	for (let index = 0; index < out.length; index += 1) {
-		out[index] = interpolated(chip, index * RESAMPLE_STEP)
+		out[index] = interpolated(input, index * step)
 	}
 
 	return out
+}
+
+// The chip's output (at its 44.1 kHz) at the output rate: the one resampling step.
+function resampled(chip: Samples): Samples {
+	return stepped(chip, RESAMPLE_STEP)
 }
 
 // The bit the generator shifts in: its level's bits 15, 12, 11 and 10 xor'ed, xor 1.
@@ -470,8 +478,39 @@ function looped_pcm(instrument: Instrument, count: number): Samples {
 	})
 }
 
-// The chip note's looped sample, coded at SAMPLE_PEAK: the loop twice, looping from the second.
+// The ms of a grain note's sample its envelope reads through at its fastest speed, one more for the
+// Gaussian read's window.
+function grain_ms(note: Note): number {
+	const fastest = Math.max(...(note.speed ?? FULL_SPEED).map(([, speed]) => speed))
+
+	return (envelope_of(note).at(-1)?.[0] ?? 0) * fastest + 1
+}
+
+// A grain note's sample (an instrument of grain alone, `run-board-sound-codec-console.ts` → `Grain`): the
+// grain's bands as noise at the output rate, as long as the note reads, taken to the instrument's rate
+// (the bands kept under its half rate, as a PS1 sample tool's low-pass would) and coded one-shot at
+// SAMPLE_PEAK, so the noise never repeats on a loop; the scale carries the grain's level against the
+// note's envelope, as the console's grain does.
+function grain_sampled(note: Note, grain: Grain): Sampled {
+	const step = SAMPLE_RATE / (note.instrument.rate ?? SPU_RATE)
+	const held: ReadonlyArray<Knot> = [
+		[0, 1],
+		[grain_ms(note), 1],
+	]
+	const noise_pcm = body(grain.spectrum, held, grain.seed, grain)
+
+	return {
+		sample: encode(at_peak(stepped(noise_pcm, step), SAMPLE_PEAK)),
+		scale: SAMPLE_PEAK / grain.level,
+	}
+}
+
+// The chip note's looped sample, coded at SAMPLE_PEAK: the loop twice, looping from the second; a grain
+// note's one-shot noise sample.
 function sampled(chip: ChipNote): Sampled {
+	const { grain, harmonics } = chip.note.instrument
+
+	if (grain !== undefined && harmonics.length === 0) return grain_sampled(chip.note, grain)
 	const pcm = looped_pcm(chip.note.instrument, chip.blocks * BLOCK_SAMPLES)
 	const scale = SAMPLE_PEAK / Math.max(...pcm.map((value) => Math.abs(value)))
 	const loop = pcm.map((value) => value * scale)
@@ -495,7 +534,7 @@ function chip_samples(chip: ChipNote): Samples {
 	const knots = envelope_of(chip.note).map(([ms, level]): Knot => [ms, level / scale])
 	const pitch = registers_of(chip.note, Math.ceil(knots.at(-1)?.[0] ?? 0))
 
-	return played({ sample, loop, pitch }, knots)
+	return played({ sample, pitch, ...(loop !== undefined && { loop }) }, knots)
 }
 
 // Chip notes as a sound, a layer each from its `at`, its loudest sample at `peak`.
