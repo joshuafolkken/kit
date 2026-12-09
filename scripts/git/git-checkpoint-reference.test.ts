@@ -8,6 +8,7 @@ const { git_spawn } = await import('./git-spawn')
 const { git_command } = await import('./git-command')
 
 const NAME = 'theme'
+const KEPT_NAME = 'kept'
 const TIP = 'a'.repeat(40)
 const HEAD = 'b'.repeat(40)
 const SHORT_HEAD = 'bbbbbbb'
@@ -115,5 +116,25 @@ describe('git_checkpoint_reference.take_in — bringing wip/<name> into this bra
 		await expect(git_checkpoint_reference.take_in(NAME)).rejects.toThrow(
 			`merging wip/theme in stopped on a conflict; ${KEPT} — resolve the conflicted files, then ${REMEDY}`,
 		)
+	})
+})
+
+// The branch kept is `wip/kept`; `wip/theme` is the other one consolidated into it.
+describe('git_checkpoint_reference.take_in_other — consolidating another wip/<source>', () => {
+	it('merges wip/<source> in when HEAD lacks its commits', async () => {
+		arrange([MERGE_BASE], TIP)
+
+		await git_checkpoint_reference.take_in_other(KEPT_NAME, NAME)
+
+		expect(git_spawn.with_output).toHaveBeenCalledWith(MERGE, MERGE_ARGUMENTS, expect.anything())
+	})
+
+	it('refuses a wip/<source> that does not exist, naming the re-run on the kept branch', async () => {
+		arrange([], undefined)
+
+		await expect(git_checkpoint_reference.take_in_other(KEPT_NAME, NAME)).rejects.toThrow(
+			`wip/theme does not exist; the work stays committed on b-lane at ${SHORT_HEAD} and wip/kept was not moved — name an existing branch, then run \`pnpm josh git:checkpoint kept "<what>"\` again`,
+		)
+		expect(git_spawn.with_output).not.toHaveBeenCalled()
 	})
 })

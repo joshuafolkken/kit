@@ -1,6 +1,7 @@
 import { USAGE_ERROR_EXIT_CODE } from '#scripts/josh/josh-composite-arguments'
 import { error_text } from '#scripts/lib/error-message'
 import { SUITE_TIMEOUT_MS } from '#scripts/lib/timeouts'
+import { git_checkpoint_markers } from './git-checkpoint-markers'
 import { git_checkpoint_reference } from './git-checkpoint-reference'
 import { git_checkpoint_tip } from './git-checkpoint-tip'
 import { git_command } from './git-command'
@@ -15,18 +16,28 @@ import { git_worktree } from './git-worktree'
 // branch moved it, and points `wip/<name>` at the result for the next producer.
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
-const USAGE = 'usage: pnpm josh git:checkpoint <name> "<what>"'
+const USAGE = 'usage: pnpm josh git:checkpoint <name> "<what>" [--merge <other>]'
 const NAME = /^\w[\w.-]*$/u
+// `--merge <other>` takes another `wip/<other>` in too — the consolidation before the finish, where a
+// producer merges the other work branches into the one kept.
+const MERGE_OPTION = '--merge'
 
 // A work name `wip/<name>` can carry — shared with `josh producer:brief`, which names the same branch.
 function is_name(name: string): boolean {
 	return NAME.test(name)
 }
 
+function is_option(rest: ReadonlyArray<string>): boolean {
+	if (rest.length === 0) return true
+	const [option, other = '', ...extra] = rest
+
+	return option === MERGE_OPTION && NAME.test(other) && extra.length === 0
+}
+
 function is_usage(argv: ReadonlyArray<string>): boolean {
 	const [name = '', what = '', ...rest] = argv
 
-	return NAME.test(name) && what.trim() !== '' && rest.length === 0
+	return NAME.test(name) && what.trim() !== '' && is_option(rest)
 }
 
 // Why this checkout takes no checkpoint, or `undefined` when it does — shared with `josh git:remove`,
@@ -60,11 +71,14 @@ async function commit(what: string): Promise<void> {
 
 // Committed first, `wip/<name>` taken in second, the ref moved last (`git-checkpoint-reference.ts`): the
 // merge never meets uncommitted work, a conflict or a refused move leaves the work committed here, and
-// the re-run commits the resolution, takes in what is still missing and moves the ref.
-async function checkpoint(name: string, what: string): Promise<string> {
+// the re-run commits the resolution, takes in what is still missing and moves the ref. A named `other`
+// is taken in after `wip/<name>`, by the same merge; a conflict there stops it the same way.
+async function checkpoint(name: string, what: string, other?: string): Promise<string> {
 	await git_spawn.read(['add', '-A'])
+	await git_checkpoint_markers.refuse_unresolved()
 	if (await has_work()) await commit(what)
 	await git_checkpoint_reference.take_in(name)
+	if (other !== undefined) await git_checkpoint_reference.take_in_other(name, other)
 	await git_checkpoint_reference.advance(name)
 
 	return await git_spawn.read(['rev-parse', '--short', 'HEAD'])
@@ -76,9 +90,9 @@ function failed(reason: string): number {
 	return FAILURE_EXIT_CODE
 }
 
-async function committed(name: string, what: string): Promise<number> {
+async function committed(name: string, what: string, other?: string): Promise<number> {
 	try {
-		console.info(`josh git:checkpoint: wip/${name} → ${await checkpoint(name, what)}`)
+		console.info(`josh git:checkpoint: wip/${name} → ${await checkpoint(name, what, other)}`)
 
 		return SUCCESS_EXIT_CODE
 	} catch (error) {
@@ -93,10 +107,10 @@ async function run(argv: ReadonlyArray<string>): Promise<number> {
 		return USAGE_ERROR_EXIT_CODE
 	}
 
-	const [name = '', what = ''] = argv
+	const [name = '', what = '', , other] = argv
 	const problem = await refusal()
 
-	return problem === undefined ? await committed(name, what) : failed(problem)
+	return problem === undefined ? await committed(name, what, other) : failed(problem)
 }
 
 const git_checkpoint = { run, is_name, refusal }

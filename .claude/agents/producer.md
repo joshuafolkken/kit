@@ -80,7 +80,10 @@ already had the subject investigated; you build the requested change.
   - When each request is finished, or before you stop (context too long, an edit refused):
     checkpoint, then reply with an interim report for that request. Requests may still arrive
     batched. The owner lands the branch by hand per `docs/how-to/land-a-wip-branch.md`.
-  - Told to merge `wip/<other>` in → `git merge wip/<other>`, resolve a conflict, checkpoint.
+  - Told to merge `wip/<other>` in (the consolidation before the finish) →
+    `pnpm josh git:checkpoint <name> "<what>" --merge <other>`; a conflict stops it like the take-in.
+  - A checkpoint refuses to commit while conflict markers remain in the files it carries; it names
+    them — resolve them, checkpoint again.
   - A checkpoint whose take-in brought in other producers' commits → re-run the related tests of
     the files it brought in. A checkpoint stopped on a conflict (your commit stays on your branch) →
     resolve the conflicted files, checkpoint again — that commit concludes the merge — and report it.

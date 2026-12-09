@@ -59,19 +59,32 @@ async function refusal(name: string, cause: string, remedy: string): Promise<Err
 	)
 }
 
-async function take_in(name: string): Promise<void> {
-	if (await is_behind_head(await tip_of(`refs/heads/wip/${name}`))) return
+// `source` names the branch taken in: `wip/<name>` itself, or another `wip/<source>` a producer
+// consolidates into this one before the finish (`josh git:checkpoint <name> "<what>" --merge <source>`).
+async function take_in(name: string, source: string = name): Promise<void> {
+	if (await is_behind_head(await tip_of(`refs/heads/wip/${source}`))) return
 
 	try {
-		await git_spawn.with_output('merge', ['--no-edit', `wip/${name}`], {
+		await git_spawn.with_output('merge', ['--no-edit', `wip/${source}`], {
 			environment: NO_HOOKS,
 			timeout_ms: SUITE_TIMEOUT_MS,
 		})
 	} catch {
-		const cause = `merging wip/${name} in stopped on a conflict`
+		const cause = `merging wip/${source} in stopped on a conflict`
 
 		throw await refusal(name, cause, `resolve the conflicted files, then ${rerun(name)}`)
 	}
+}
+
+// A named `wip/<source>` that does not exist is a typo, not a branch already taken in.
+async function take_in_other(name: string, source: string): Promise<void> {
+	if ((await tip_of(`refs/heads/wip/${source}`)) === ABSENT) {
+		const remedy = `name an existing branch, then ${rerun(name)}`
+
+		throw await refusal(name, `wip/${source} does not exist`, remedy)
+	}
+
+	await take_in(name, source)
 }
 
 async function advance(name: string): Promise<void> {
@@ -89,6 +102,6 @@ async function advance(name: string): Promise<void> {
 	}
 }
 
-const git_checkpoint_reference = { NO_HOOKS, advance, resolves, take_in }
+const git_checkpoint_reference = { NO_HOOKS, advance, resolves, take_in, take_in_other }
 
 export { git_checkpoint_reference }

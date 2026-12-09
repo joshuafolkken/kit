@@ -11,6 +11,8 @@ import { git_spawn } from './git-spawn'
 // is asserted is where the ref ends up, a property of git rather than of an argument list.
 const WORKSPACE_PREFIX = 'kit-git-checkpoint-'
 const NAME = 'theme'
+const OTHER = 'other'
+const CONSOLIDATE = [NAME, 'consolidate', '--merge', OTHER]
 const WIP_REFERENCE = `refs/heads/wip/${NAME}`
 const REMEDY = `run \`pnpm josh git:checkpoint ${NAME} "<what>"\` again`
 const TIMEOUT_MS = 30_000
@@ -184,6 +186,62 @@ describe('git_checkpoint.run — a conflicted take-in of wip/<name>', () => {
 			expect(await wip_tip()).toBe(await head_of(PRODUCER_B))
 			expect(await contains(a_commit)).toBe(true)
 			expect(await contains(b_commit)).toBe(true)
+		},
+		TIMEOUT_MS,
+	)
+})
+
+// A conflicted take-in left as git wrote it: `git add -A` would stage the markers.
+describe('git_checkpoint.run — unresolved conflict markers', () => {
+	it(
+		'refuses the commit, naming the file, and commits once the markers are gone',
+		async () => {
+			await checkpoint_text(PRODUCER_A, 'a')
+			await checkpoint_text(PRODUCER_B, 'b')
+			const before = await head_of(PRODUCER_B)
+
+			await expect(git_checkpoint.run([NAME, 'markers left'])).resolves.toBe(1)
+			expect(console.error).toHaveBeenCalledWith(
+				expect.stringContaining(`conflict markers remain in ${SHARED_FILE}`),
+			)
+			expect(await head_of(PRODUCER_B)).toBe(before)
+
+			await writeFile(path.join(tree_of(PRODUCER_B), SHARED_FILE), 'a\nb\n')
+			await expect(git_checkpoint.run([NAME, 'markers removed'])).resolves.toBe(0)
+			expect(await wip_tip()).toBe(await head_of(PRODUCER_B))
+		},
+		TIMEOUT_MS,
+	)
+})
+
+// The pre-finish consolidation: producer B's own `wip/other` is merged into `wip/<name>`.
+describe('git_checkpoint.run — --merge another wip branch', () => {
+	it(
+		'takes wip/<other> in and moves wip/<name> to the result',
+		async () => {
+			await checkpoint(PRODUCER_A, 'a.txt')
+			process.chdir(tree_of(PRODUCER_B))
+			await writeFile(path.join(tree_of(PRODUCER_B), 'b.txt'), 'b\n')
+			await git_checkpoint.run([OTHER, 'edit b.txt'])
+			const other_commit = await head_of(PRODUCER_B)
+
+			process.chdir(tree_of(PRODUCER_A))
+			await expect(git_checkpoint.run(CONSOLIDATE)).resolves.toBe(0)
+			expect(await wip_tip()).toBe(await head_of(PRODUCER_A))
+			expect(await contains(other_commit)).toBe(true)
+		},
+		TIMEOUT_MS,
+	)
+
+	it(
+		'refuses a wip/<other> that does not exist and leaves wip/<name> where it was',
+		async () => {
+			await checkpoint(PRODUCER_A, 'a.txt')
+			const tip = await wip_tip()
+
+			await expect(git_checkpoint.run(CONSOLIDATE)).resolves.toBe(1)
+			expect_refused(`wip/${OTHER} does not exist`)
+			expect(await wip_tip()).toBe(tip)
 		},
 		TIMEOUT_MS,
 	)
