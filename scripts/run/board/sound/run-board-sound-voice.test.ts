@@ -243,3 +243,14 @@ describe('run_board_sound_voice.sinking', () => {
 		})
 	})
 })
+
+describe('run_board_sound_voice.one', () => {
+	it('makes a sound of one layer, its segments in order at its peak', () => {
+		const pip = beep(HZ, TONE_MS, 'sine')
+
+		expect(run_board_sound_voice.one(PEAK, pip, rest(TONE_MS), pip)).toStrictEqual({
+			peak: PEAK,
+			layers: [[pip, { rest: TONE_MS }, pip]],
+		})
+	})
+})

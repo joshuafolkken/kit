@@ -68,6 +68,8 @@ To walk the Issue-driven loop once — file an Issue, have an agent plan and imp
 - [sync.md](./sync.md) — what `josh sync` updates
 - [manual-config.md](./manual-config.md) — the presets without `josh init`
 - [package-api.md](./package-api.md) — the package's exports
+- [board-theme-install.md](./board-theme-install.md) — install and remove a `run:board` theme package
+- [board-theme-authoring.md](./board-theme-authoring.md) — write a `run:board` theme as its own npm package
 
 **AI workflow and operations**
 

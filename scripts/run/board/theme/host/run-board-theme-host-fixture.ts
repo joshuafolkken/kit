@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs'
 import { run_board_theme_roles } from '#scripts/run/board/theme/run-board-theme-roles'
 import { run_board_theme_host_api } from './run-board-theme-host-api'
+import { run_board_theme_host_frame_fixture } from './run-board-theme-host-frame-fixture'
 import { run_board_theme_host_grid } from './run-board-theme-host-grid'
 import {
 	run_board_theme_host_sample,
@@ -17,12 +17,11 @@ import type {
 } from './run-board-theme-host-types'
 
 // The confirmed theme demo's board for the theme host's tests (joshuafolkken/kit#8917): its frame
-// (`__snapshots__/run-board-theme-host-frame.ans`, a copy of the demo's `fixed-v21-frame.ans`) read
-// into role cells exactly as the demo host reads it, the layout found by the host's own scanning,
-// the load-time edits the host makes, the demo's events as timelines, and the demo's snap text.
+// (`run-board-theme-host-frame-fixture.ts`, a copy of the demo's `fixed-v21-frame.ans`) read into
+// role cells exactly as the demo host reads it, the layout found by the host's own scanning, the
+// load-time edits the host makes, the demo's events as timelines, and the demo's snap text.
 // The screen is the demo's with no terminal: 60 rows, at most 199 columns.
 
-const FRAME_URL = new URL('__snapshots__/run-board-theme-host-frame.ans', import.meta.url)
 const ESC = '\u{1B}['
 const SCREEN_ROWS = 60
 const TERMINAL_COLUMNS = 200
@@ -284,7 +283,7 @@ function host_of(frame: string): DemoHost {
 }
 
 // The demo's board, layout, api and events, read once.
-const HOST = host_of(readFileSync(FRAME_URL, 'utf8'))
+const HOST = host_of(run_board_theme_host_frame_fixture.FRAME)
 
 // The demo's DEMO_SNAP text of a frame: each row's characters, cut two past the board's edge and
 // trimmed at the end.

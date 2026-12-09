@@ -279,7 +279,7 @@ async function server_of(options: ServeOptions, seats: Seats): Promise<Server> {
 async function start(options: ServeOptions): Promise<Served | Unbound> {
 	const seats: Seats = { wired: undefined }
 
-	await bundled()
+	await bundled(await run_board_serve_bundle.served_directories())
 	const server = await server_of(options, seats)
 	const port = await listening(server, options)
 	const address = `${options.host}:${String(options.port)}`

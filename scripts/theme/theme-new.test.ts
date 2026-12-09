@@ -1,0 +1,182 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { package_path } from '#scripts/init/init-paths'
+import { run_board_theme_addon_testing } from '#scripts/run/board/theme/addon/run-board-theme-addon-testing'
+import { run_board_theme_addon_check } from '#scripts/run/board/theme/run-board-theme-addon-check'
+import { run_board_theme_addon_host } from '#scripts/run/board/theme/run-board-theme-addon-host'
+import { temporary_directory } from '#tools/test/temporary-directory'
+import { describe, expect, it, vi } from 'vitest'
+import { theme_new } from './theme-new'
+
+// `theme:new` writes a theme repository whose add-on, loaded the way `run:board` loads one, passes the
+// suites a theme's own tests run.
+
+const create_directory = temporary_directory('suite')
+const NAME = 'sample'
+const PACKAGE_NAME = `josh-theme-${NAME}`
+const GENERATED = path.join(create_directory('josh-theme-new-'), PACKAGE_NAME)
+const SOURCE_DIRECTORY = 'src'
+const SOURCE = path.join(GENERATED, SOURCE_DIRECTORY)
+const PACKAGE_JSON = 'package.json'
+const GITIGNORE = '.gitignore'
+const BRIDGE = path.join(GENERATED, 'node_modules', 'bridge.mjs')
+
+theme_new.generate(GENERATED, theme_new.values_for(NAME))
+// Imported through a bridge under `node_modules`, which the test runner leaves to Node, so Node itself
+// loads the add-on with the host's hooks, as `run:board` does; the runner would otherwise transform
+// `index.ts` on its own, past them.
+mkdirSync(path.dirname(BRIDGE))
+writeFileSync(BRIDGE, "export * from '../src/index.ts'\n")
+run_board_theme_addon_host.register()
+const generated: unknown = await import(pathToFileURL(BRIDGE).href)
+const exported = typeof generated === 'object' && generated !== null ? generated : {}
+const result = run_board_theme_addon_check.checked(Reflect.get(exported, 'ADDON'), NAME)
+
+function read_json(relative: string): unknown {
+	return JSON.parse(readFileSync(path.join(GENERATED, relative), 'utf8'))
+}
+
+describe('theme_new.generate', () => {
+	it('loads as an add-on the board accepts', () => {
+		expect(result).toHaveProperty('addon')
+	})
+
+	it('names the package and accepts this kit minor onwards', () => {
+		expect(read_json(PACKAGE_JSON)).toMatchObject({
+			name: PACKAGE_NAME,
+			peerDependencies: { '@joshuafolkken/kit': theme_new.values_for(NAME)['KIT_RANGE'] },
+		})
+	})
+
+	it('enables the theme authors’ plugin alone', () => {
+		expect(read_json(path.join('.claude', 'settings.json'))).toHaveProperty('enabledPlugins', {
+			'josh-theme@kit': true,
+		})
+	})
+
+	it('dots the ignore file and drops every template suffix', () => {
+		expect(existsSync(path.join(GENERATED, GITIGNORE))).toBe(true)
+		expect(readFileSync(path.join(SOURCE, 'index.ts'), 'utf8')).not.toContain('{{')
+	})
+})
+
+// The repository follows kit's conventions, so `josh init` over it adds kit's tooling without a clash:
+// kit's base tsconfig, extensionless relative imports, and `theme:build` in place of a build tsconfig.
+describe('theme_new.generate — kit conventions', () => {
+	it('extends kit’s base tsconfig and emits nothing', () => {
+		expect(read_json('tsconfig.json')).toMatchObject({
+			extends: './node_modules/@joshuafolkken/kit/tsconfig/base.json',
+			compilerOptions: { noEmit: true },
+		})
+	})
+
+	it('writes no build tsconfig and builds through theme:build', () => {
+		expect(existsSync(path.join(GENERATED, 'tsconfig.build.json'))).toBe(false)
+		expect(read_json(PACKAGE_JSON)).toMatchObject({
+			exports: { '.': './dist/index.js' },
+			scripts: { build: 'josh theme:build', dev: 'josh theme:build --watch' },
+		})
+	})
+
+	it.each(['index.ts', 'motion.test.ts', 'boundary.test.ts'])(
+		'imports nothing relative with an extension in %s',
+		(file) => {
+			expect(readFileSync(path.join(SOURCE, file), 'utf8')).not.toMatch(
+				/from '\.{1,2}\/[^']*\.ts'/u,
+			)
+		},
+	)
+})
+
+if ('addon' in result) run_board_theme_addon_testing.motion_suite(result.addon)
+run_board_theme_addon_testing.boundary_suite(SOURCE)
+
+describe('theme_new parts', () => {
+	it('takes the range from the major and minor', () => {
+		expect(theme_new.kit_range('1.3954.0')).toBe('>=1.3954.0')
+	})
+
+	it('takes an existing path as an absolute file spec and any other spec as given', () => {
+		expect(theme_new.kit_spec(GENERATED)).toBe(`file:${GENERATED}`)
+		expect(theme_new.kit_spec('^1.2.0')).toBe('^1.2.0')
+	})
+
+	it.each([
+		['package.json.template', PACKAGE_JSON],
+		['gitignore.template', GITIGNORE],
+		[path.join(SOURCE_DIRECTORY, 'index.ts.template'), path.join(SOURCE_DIRECTORY, 'index.ts')],
+	])('writes %s as %s', (template, written) => {
+		expect(theme_new.output_path(template)).toBe(written)
+	})
+
+	it('fills known placeholders and leaves unknown ones', () => {
+		expect(theme_new.render('{{NAME}} {{OTHER}}', { NAME: 'x' })).toBe('x {{OTHER}}')
+	})
+
+	it('writes beside the main checkout', () => {
+		const root = path.join(create_directory('josh-theme-root-'), 'project')
+
+		expect(theme_new.destination_for(NAME, root)).toBe(path.join(path.dirname(root), PACKAGE_NAME))
+	})
+})
+
+describe('theme_new.main', () => {
+	it.each([[[]], [['Bad']], [['a', 'b']]])('refuses %j', (argv) => {
+		vi.spyOn(console, 'error').mockReturnValue()
+
+		expect(theme_new.main(argv, GENERATED)).toBe(1)
+	})
+
+	it('refuses a directory already there', () => {
+		const root = path.join(create_directory('josh-theme-taken-'), 'project')
+
+		mkdirSync(path.join(path.dirname(root), PACKAGE_NAME))
+		vi.spyOn(console, 'error').mockReturnValue()
+
+		expect(theme_new.main([NAME], root)).toBe(1)
+	})
+
+	it('writes a new repository', () => {
+		const root = path.join(create_directory('josh-theme-fresh-'), 'project')
+
+		vi.spyOn(console, 'info').mockReturnValue()
+
+		const written = path.join(path.dirname(root), PACKAGE_NAME, PACKAGE_JSON)
+
+		expect(theme_new.main([NAME, '--kit', '^1.0.0'], root)).toBe(0)
+		expect(readFileSync(written, 'utf8')).toContain('"@joshuafolkken/kit": "^1.0.0"')
+	})
+})
+
+describe('theme_new.main closing hint', () => {
+	it('closes with the commands that take the repository to the board', () => {
+		const root = path.join(create_directory('josh-theme-next-'), 'project')
+		const info = vi.spyOn(console, 'info').mockReturnValue()
+		const destination = path.join(path.dirname(root), PACKAGE_NAME)
+
+		theme_new.main([NAME, '--kit', '^1.0.0'], root)
+
+		expect(info).toHaveBeenCalledWith(
+			expect.stringContaining(
+				[
+					`  cd ${destination}`,
+					'  pnpm install',
+					'  pnpm build',
+					'  pnpm test',
+					`  pnpm josh run:board --theme ${NAME}`,
+				].join('\n'),
+			),
+		)
+	})
+})
+
+describe('theme_new.next_steps', () => {
+	it('is the sequence the authoring guide lists', () => {
+		const guide = readFileSync(package_path(path.join('docs', 'board-theme-authoring.md')), 'utf8')
+
+		expect(guide).toContain(
+			`\`\`\`sh\n${theme_new.next_steps('<name>', '../josh-theme-<name>').join('\n')}\n\`\`\``,
+		)
+	})
+})

@@ -1,5 +1,5 @@
 import { run_board_demo_keys } from '#scripts/run/board/run-board-demo-keys'
-import { run_board_theme_run } from '#scripts/run/board/theme/run-board-theme-run'
+import { run_board_theme_defs } from '#scripts/run/board/theme/run-board-theme-defs'
 import { run_board_serve_controls_style } from './run-board-serve-controls-style'
 import { run_board_serve_demo_keys } from './run-board-serve-demo-keys'
 
@@ -24,7 +24,7 @@ import { run_board_serve_demo_keys } from './run-board-serve-demo-keys'
 // hands the focus back to the terminal.
 //
 // The theme entry pins the themes open over the corner: the board's own themes
-// (`run-board-theme-run.ts` → `THEME_VALUES`, none among them) and, under a rule, demo mode — entered
+// (`run-board-theme-defs.ts` → `THEME_VALUES`, none among them) and, under a rule, demo mode — entered
 // and left as by its key, marked while the board is in it — then demo mode's play keys beside the theme
 // button. A pick there changes the theme and leaves them open, a touch elsewhere leaves them open, and
 // only the theme button puts them away. The sound entry's tap is also what lets the browser sound at
@@ -35,7 +35,7 @@ import { run_board_serve_demo_keys } from './run-board-serve-demo-keys'
 // out anew. Full screen is offered only where the browser has it, and follows `fullscreenchange`.
 
 const NO_THEME_LABEL = 'none'
-const THEMES = run_board_theme_run.THEME_VALUES.map((value) => ({
+const THEMES = run_board_theme_defs.THEME_VALUES.map((value) => ({
 	value,
 	label: value === '' ? NO_THEME_LABEL : value,
 }))

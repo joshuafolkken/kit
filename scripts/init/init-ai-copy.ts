@@ -4,6 +4,7 @@ import { is_workflow_destination } from '#scripts/claude/workflow-destination'
 import { gh_spawn } from '#scripts/gh/gh-spawn'
 import { file_reader } from '#scripts/lib/read-file'
 import { managed_marker_logic } from '#scripts/managed-marker/managed-marker-logic'
+import { claude_settings_merge } from '#scripts/sync/claude-settings-merge'
 import {
 	classify_path,
 	copy_directory_failure,
@@ -51,7 +52,8 @@ const CONSUMER_SOURCES: Readonly<Record<string, string>> = {
 }
 // A basic project `josh start` set up for the GitHub Issue workflow runs its agents unattended, on the
 // permissions, hooks and plugin this file declares (#3796).
-const BASIC_WORKFLOW_AI_FILES = [...BASIC_AI_FILES, '.claude/settings.json']
+const CLAUDE_SETTINGS = '.claude/settings.json'
+const BASIC_WORKFLOW_AI_FILES = [...BASIC_AI_FILES, CLAUDE_SETTINGS]
 const GITHUB_FILES = new Set([CODE_OF_CONDUCT, SECURITY_MD])
 const BASIC_POINTER_MAPPING = { src: 'templates/cursorrules.basic', dest: '.cursorrules' }
 const PULL_REQUEST_TEMPLATE = '.github/pull_request_template.md'
@@ -146,6 +148,39 @@ function merge_existing_workspace_yaml(source_path: string, destination_path: st
 	console.info(`  ✔ updated   ${WORKSPACE_YAML}`)
 }
 
+// An existing settings file keeps the project's own hooks, permissions and plugins beside kit's — the
+// merge `josh sync` runs (`claude-settings-merge.ts`); a theme repository from `josh theme:new` holds
+// its theme authors' plugin there, and a skip would leave it without kit's hooks and plugin.
+function merge_existing_claude_settings(source_path: string, destination_path: string): void {
+	const existing = readFileSync(destination_path, 'utf8')
+	const merged = claude_settings_merge.merge_claude_settings(
+		existing,
+		copied_content(source_path, destination_path),
+	)
+
+	if (merged === existing) {
+		console.info(`  ✔ unchanged ${CLAUDE_SETTINGS}`)
+
+		return
+	}
+
+	file_content.write_contained(destination_path, merged)
+	console.info(`  ✔ updated   ${CLAUDE_SETTINGS}`)
+}
+
+function did_skip_claude_settings_copy(source_path: string, destination_path: string): boolean {
+	if (existsSync(destination_path)) {
+		merge_existing_claude_settings(source_path, destination_path)
+
+		return false
+	}
+
+	copy_ai_file(source_path, destination_path)
+	console.info(`  ✔ created   ${CLAUDE_SETTINGS}`)
+
+	return false
+}
+
 // The workspace file kit writes where the project has none.
 function workspace_content(source_path: string, destination_path: string): string {
 	return transform_copied_content(
@@ -183,6 +218,10 @@ function did_skip_ai_file_copy(filename: string, shape?: ProjectShape): boolean 
 
 	if (filename === WORKSPACE_YAML) {
 		return did_skip_workspace_yaml_copy(source_path, destination_path)
+	}
+
+	if (filename === CLAUDE_SETTINGS) {
+		return did_skip_claude_settings_copy(source_path, destination_path)
 	}
 
 	return did_skip_copy_if_absent(source_path, destination_path, filename)

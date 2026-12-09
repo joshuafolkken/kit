@@ -15,7 +15,7 @@ import { run_board_sound_wav } from './run-board-sound-wav'
 // sounds nothing. With the sound switch off, or the shown theme's own sounds not made ready yet (its
 // first showing), nothing waits and nothing changes.
 
-const { THEME_DEFS } = run_board_theme_defs
+const { row_of } = run_board_theme_defs
 const { held, is_probing } = run_board_sound_wav
 
 // The board the waits are for: the theme it voices while its sound switch is on and its showing is
@@ -64,7 +64,7 @@ function event_wait(
 	const theme = waiting_theme(board)
 
 	if (theme === undefined || kind === 'notice') return undefined
-	const { score } = THEME_DEFS[theme]
+	const { score } = row_of(theme)
 
 	if (!held(() => score[kind](letters, text)).is_missing) return undefined
 	const key = score.key(kind, letters, text)
@@ -89,7 +89,7 @@ function part_wait(
 	const theme = waiting_theme(board)
 
 	if (theme === undefined) return undefined
-	const { score } = THEME_DEFS[theme]
+	const { score } = row_of(theme)
 
 	if (!held(() => score.part(name, ms)).is_missing) return undefined
 

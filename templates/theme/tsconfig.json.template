@@ -1,0 +1,10 @@
+{
+	"extends": "./node_modules/@joshuafolkken/kit/tsconfig/base.json",
+	"compilerOptions": {
+		"target": "ES2022",
+		"lib": ["ES2023"],
+		"types": ["node"],
+		"noEmit": true
+	},
+	"exclude": ["node_modules", "dist"]
+}

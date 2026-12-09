@@ -5,7 +5,7 @@ import { run_board_theme_host_settle } from '#scripts/run/board/theme/host/run-b
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 
 // `josh board:smooth-check`'s accepted exceptions to "at every tick boundary the smooth-on picture equals
-// the smooth-off one" (`.claude/skills/board-theme/theme-motion.md` → "The 20 fps mode"). Each is a
+// the smooth-off one" (`.claude-theme/skills/board-theme-author/theme-motion.md` → "The 20 fps mode"). Each is a
 // shape a differing cell must fit — which part of its style differs, by how much, and for the row tail
 // where and for how long; anything else is a real difference. A new exception is a deliberate edit here.
 

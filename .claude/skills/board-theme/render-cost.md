@@ -17,8 +17,8 @@ and from [split](theme-split.md).
 - Write both in the body and the acceptance criteria of every theme and effect Issue:
   - the all-layers budget test of #8825, `scripts/run/board/run-board-composite-budget.test.ts`,
     stays green;
-  - every theme (`wopr`, `trace`, `flux`, `codec`, `nixie`, `skynet`, `magi`, `rk800`, `isac`,
-    `ghost`), each run on the real
+  - every theme (`wopr`, `trace`, `flux`, `codec`, `nixie`, `skynet`, `magi`, `rk800`, `isac`),
+    each run on the real
     board with its opening by
     `pnpm josh run:board --timing --theme <theme>`, stall and wake lag no worse than the
     `--timing` baseline recorded on #8904.
@@ -38,7 +38,7 @@ and from [split](theme-split.md).
 
 - Keep the effect; make it lighter without changing its look. Shrinking the drawn area is the last
   resort; holding part of a motion on the tick or lowering the frame rate is no remedy
-  ([motion](theme-motion.md) → "Moving").
+  ([motion](../../../.claude-theme/skills/board-theme-author/theme-motion.md) → "Moving").
 - The weight comes from effects that change every cell's background each frame. Lighten in order:
   write changed cells only, write only the background of a cell whose background alone changed, round
   backgrounds to steps of six, write a frame as one synchronized-output block.
@@ -46,7 +46,7 @@ and from [split](theme-split.md).
   not depend on time, else per frame or per call, keyed on all the function reads (`wall_washes` and
   the opening's bar tables, rk800; `vignettes`, skynet; `washed_of`, flux). The bytes stay the same.
 - Colour count → style ids top out at 65,535, the table renewed at half (`renew_styles`,
-  `run-board-cells.ts`); a wash that costs more than it shows → [motion](theme-motion.md) → "The 20
+  `run-board-cells.ts`); a wash that costs more than it shows → [motion](../../../.claude-theme/skills/board-theme-author/theme-motion.md) → "The 20
   fps mode".
 - Keep a row's background one color where possible: a band moving over a flat color changes only at
   its edges, a smooth gradient changes everywhere.

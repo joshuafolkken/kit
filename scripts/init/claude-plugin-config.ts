@@ -17,12 +17,18 @@ const CLAUDE_SETTINGS_DESTINATION = path.join('.claude', 'settings.json')
 // installing: in a trusted workspace Claude Code registers the marketplace from this declaration and
 // loads the skills — an interactive session from its first session, a headless one (`claude -p`) from
 // its second.
-const PLUGIN_SETTINGS: Record<string, unknown> = {
-	extraKnownMarketplaces: {
-		[MARKETPLACE_NAME]: { source: { source: 'directory', path: MARKETPLACE_PATH } },
-	},
-	enabledPlugins: { [PLUGIN_ID]: true },
+function plugin_settings(plugin_id: string): Record<string, unknown> {
+	return {
+		extraKnownMarketplaces: {
+			[MARKETPLACE_NAME]: { source: { source: 'directory', path: MARKETPLACE_PATH } },
+		},
+		enabledPlugins: { [plugin_id]: true },
+	}
 }
+
+const PLUGIN_SETTINGS = plugin_settings(PLUGIN_ID)
+// The theme authors' plugin: a theme repository (`josh theme:new`) enables it alone, never kit's own.
+const THEME_PLUGIN_ID = 'josh-theme@kit'
 
 function inject_plugin_config(content: string): string {
 	return init_logic_json_merge.merge_json_object(content, PLUGIN_SETTINGS)
@@ -41,7 +47,9 @@ function apply_plugin_config_for_destination(destination_path: string, content: 
 
 const claude_plugin_config = {
 	PLUGIN_ID,
+	THEME_PLUGIN_ID,
 	MARKETPLACE_PATH,
+	plugin_settings,
 	CLAUDE_SETTINGS_DESTINATION,
 	inject_plugin_config,
 	apply_plugin_config_for_destination,

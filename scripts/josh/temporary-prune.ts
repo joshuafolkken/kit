@@ -25,9 +25,11 @@ const SCRATCH_CAP_BYTES = 536_870_912
 const STAMP_NAME = '.josh-tmp-pruned'
 const SCRATCH = 'scratch'
 const BASH_REVERT = 'bash-revert'
-// `run-board-exit-store.ts`, `run-wait-cli.ts`, `run-cut-handoff.ts` and `backlog-triage-approval.ts`.
+// `run-board-exit-store.ts`, `run-board-serve-bundle.ts` (the project's web board build),
+// `run-wait-cli.ts`, `run-cut-handoff.ts` and `backlog-triage-approval.ts`.
 const KEPT_NAMES: ReadonlySet<string> = new Set([
 	'run-board-exit.json',
+	'board-web',
 	'bounded-check',
 	STAMP_NAME,
 	SCRATCH,

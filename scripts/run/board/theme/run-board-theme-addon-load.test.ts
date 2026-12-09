@@ -1,0 +1,192 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { temporary_directory } from '#tools/test/temporary-directory'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ThemeAddon } from './addon/run-board-theme-addon-api'
+import { run_board_theme_addon_fixture } from './addon/run-board-theme-addon-fixture'
+import { run_board_theme_addon_find } from './run-board-theme-addon-find'
+import { run_board_theme_addon_load } from './run-board-theme-addon-load'
+import type { run_board_theme_defs } from './run-board-theme-defs'
+import { run_board_theme_names } from './run-board-theme-names'
+import type { run_board_theme_registry } from './run-board-theme-registry'
+
+// The theme add-ons loaded before the board's first frame: each package a project installs, read from a
+// fake project in a temporary directory — its packages written straight into its `node_modules`, nothing
+// installed. Each fake package's `ADDON` is built by `FIXTURE` from the test-only add-on under its own
+// value.
+
+const { ADDONS, load } = run_board_theme_addon_load
+const { KIT_THEMES } = run_board_theme_names
+const { find: find_addons } = run_board_theme_addon_find
+// A load failure's message, which names the platform's resolver, cut to its first words.
+const LOAD_ERROR = /\((Cannot find)[^)]*\)$/u
+const create_directory = temporary_directory('suite')
+const FIXTURE = 'josh_theme_fixture'
+const MANIFEST = 'package.json'
+// Each fake package by name: the body of its `index.js`, or none for one declared but never installed.
+const PACKAGES: ReadonlyArray<readonly [string, string | undefined]> = [
+	['josh-theme-fake', `export const ADDON = globalThis.${FIXTURE}('fake')`],
+	['@scope/josh-theme-scoped', `export const ADDON = globalThis.${FIXTURE}('scoped')`],
+	['josh-theme-broken', 'export const NOT_AN_ADDON = 1'],
+	['josh-theme-future', `export const ADDON = { ...globalThis.${FIXTURE}('future'), api: 2 }`],
+	['josh-theme-misnamed', `export const ADDON = globalThis.${FIXTURE}('other')`],
+	['josh-theme-missing', undefined],
+	['josh-theme-wopr', `export const ADDON = globalThis.${FIXTURE}('wopr')`],
+	['@other/josh-theme-fake', `export const ADDON = globalThis.${FIXTURE}('fake')`],
+]
+
+// The test-only add-on under `value`, with an alias of its own.
+function fixture(value: string): ThemeAddon<string> {
+	return { ...run_board_theme_addon_fixture.ADDON, value, aliases: [`${value}-alias`] }
+}
+
+// `package_name` written into `root`'s `node_modules`, its `index.js` holding `body`.
+function installed(root: string, package_name: string, body: string): void {
+	const directory = path.join(root, 'node_modules', package_name)
+	const manifest = { name: package_name, type: 'module', main: 'index.js' }
+
+	mkdirSync(directory, { recursive: true })
+	writeFileSync(path.join(directory, MANIFEST), JSON.stringify(manifest))
+	writeFileSync(path.join(directory, 'index.js'), body)
+}
+
+// The fake project: every package declared in its package.json, those with a body installed.
+function project(): string {
+	const root = create_directory('josh-addon-load-')
+	const dependencies = Object.fromEntries(PACKAGES.map(([name]) => [name, '1.0.0']))
+
+	writeFileSync(path.join(root, MANIFEST), JSON.stringify({ name: 'consumer', dependencies }))
+	for (const [name, body] of PACKAGES) if (body !== undefined) installed(root, name, body)
+
+	return root
+}
+
+Reflect.set(globalThis, FIXTURE, fixture)
+const ROOT = project()
+
+afterEach(() => {
+	vi.restoreAllMocks()
+	vi.unstubAllEnvs()
+})
+
+describe('run_board_theme_addon_load.ADDONS', () => {
+	it('holds none where the project installs none, the names table listing kit’s own alone', () => {
+		expect(ADDONS).toStrictEqual([])
+		expect(run_board_theme_names.THEMES).toStrictEqual(KIT_THEMES)
+	})
+})
+
+// The warnings `load` gave for the fake project, and the values it loaded.
+// in the order the imports settle, so held as a set.
+async function loaded_from_project(): Promise<{ values: Array<string>; warned: Set<string> }> {
+	const warn = vi.spyOn(console, 'warn').mockReturnValue()
+	const addons = await load(find_addons(KIT_THEMES, ROOT))
+
+	return {
+		values: addons.map(({ value }) => value),
+		warned: new Set(warn.mock.calls.map(([text]) => String(text).replace(LOAD_ERROR, '($1…)'))),
+	}
+}
+
+// The modules a board reads its themes by, loaded afresh for the fake project.
+async function board_in_project(): Promise<{
+	names: typeof run_board_theme_names
+	values: ReadonlyArray<string>
+	defs: typeof run_board_theme_defs
+	factory_of: typeof run_board_theme_registry.factory_of
+}> {
+	vi.stubEnv(run_board_theme_addon_find.ROOT_ENV, ROOT)
+	vi.spyOn(console, 'warn').mockReturnValue()
+	vi.resetModules()
+	const names = await import('./run-board-theme-names')
+	const defs = await import('./run-board-theme-defs')
+	const registry = await import('./run-board-theme-registry')
+
+	return {
+		names: names.run_board_theme_names,
+		values: defs.run_board_theme_defs.THEME_VALUES,
+		defs: defs.run_board_theme_defs,
+		factory_of: registry.run_board_theme_registry.factory_of,
+	}
+}
+
+describe('run_board_theme_addon_load.load from a project', () => {
+	it('loads each plain and scoped package that fits, in the order found', async () => {
+		const { values } = await loaded_from_project()
+
+		expect(values).toStrictEqual(['fake', 'scoped'])
+	})
+
+	it('warns of and skips each package it cannot draw, naming why', async () => {
+		const { warned } = await loaded_from_project()
+		const skipped = 'run:board: skipped theme add-on'
+
+		expect(warned).toStrictEqual(
+			new Set([
+				`${skipped} josh-theme-wopr: the theme "wopr" is kit's own`,
+				`${skipped} @other/josh-theme-fake: the theme "fake" is taken by josh-theme-fake`,
+				`${skipped} josh-theme-broken: it exports no ADDON`,
+				`${skipped} josh-theme-future: api 2 is not supported (this kit reads api 1)`,
+				`${skipped} josh-theme-misnamed: its value "other" is not "misnamed", the name its package gives`,
+				`${skipped} josh-theme-missing: it cannot be loaded (Cannot find…)`,
+			]),
+		)
+	})
+})
+
+// A theme repository named `name` beside `app`, importable by its own name through `exports`; its
+// built `index.js` holds `body`, or it has no build where `body` is none.
+function repository_beside(app: string, name: string, body: string | undefined): void {
+	const directory = path.join(path.dirname(app), name)
+	const manifest = { name, type: 'module', exports: './dist/index.js' }
+
+	mkdirSync(directory, { recursive: true })
+	writeFileSync(path.join(directory, MANIFEST), JSON.stringify(manifest))
+	if (body === undefined) return
+	mkdirSync(path.join(directory, 'dist'))
+	writeFileSync(path.join(directory, 'dist', 'index.js'), body)
+}
+
+describe('run_board_theme_addon_load.load beside a project', () => {
+	it('imports each repository beside the project from its own directory, warning of one not built', async () => {
+		const app = path.join(create_directory('josh-addon-load-beside-'), 'app')
+		const warn = vi.spyOn(console, 'warn').mockReturnValue()
+
+		mkdirSync(app)
+		writeFileSync(path.join(app, MANIFEST), '{}')
+		repository_beside(app, 'josh-theme-near', `export const ADDON = globalThis.${FIXTURE}('near')`)
+		repository_beside(app, 'josh-theme-bare', undefined)
+		const addons = await load(find_addons(KIT_THEMES, app))
+		const warned = warn.mock.calls.map(([text]) => String(text).replace(LOAD_ERROR, '($1…)'))
+
+		expect(addons.map(({ value }) => value)).toStrictEqual(['near'])
+		expect(warned).toStrictEqual([
+			'run:board: skipped theme add-on josh-theme-bare: it cannot be loaded (Cannot find…)',
+		])
+	})
+})
+
+// joshuafolkken/kit#9522: the names table lists the values it finds, from package names alone; the
+// usage offers those that loaded.
+describe('a board in a project that installs add-ons', () => {
+	it('lists an installed value in the names table and the switcher, and draws it with its row and alias', async () => {
+		const { names, values, defs, factory_of } = await board_in_project()
+
+		expect(names.THEMES).toContain('misnamed')
+		expect(values).toContain('fake')
+		expect(values).not.toContain('misnamed')
+		expect(defs.row_of('fake').name).toBe(run_board_theme_addon_fixture.ADDON.def.name)
+		expect(defs.THEME_ALIASES.get('fake-alias')).toBe('fake')
+		expect(factory_of('fake')).toBeTypeOf('function')
+	})
+
+	it('offers in the run:board and board:replay usage only the add-ons that loaded', async () => {
+		await board_in_project()
+		const { run_board_cli } = await import('../run-board-cli')
+		const { run_board_replay } = await import('../run-board-replay')
+		const listed = `[--theme ${KIT_THEMES.join('|')}|fake|scoped]`
+
+		expect(run_board_cli.USAGE).toContain(listed)
+		expect(run_board_replay.USAGE).toContain(listed)
+	})
+})

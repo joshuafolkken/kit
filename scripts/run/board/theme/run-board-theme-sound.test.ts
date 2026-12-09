@@ -1,16 +1,21 @@
 import { describe, expect, it, vi } from 'vitest'
-import { run_board_theme_defs } from './run-board-theme-defs'
-import { run_board_theme_sound } from './run-board-theme-sound'
+import { run_board_theme_defs, type Theme } from './run-board-theme-defs'
+import { run_board_theme_sound, type OpeningSound } from './run-board-theme-sound'
 
 const { SILENT, is_crossed, opening_sound_of, sounded, trill_left } = run_board_theme_sound
-const { THEME_DEFS } = run_board_theme_defs
+const { THEME_DEFS, row_of } = run_board_theme_defs
+
+// The opening's sound of `theme`'s intro, as the registry hands it to a run.
+function sound_of(theme: Theme): OpeningSound {
+	return opening_sound_of(row_of(theme).intro)
+}
 
 describe('run_board_theme_sound.opening_sound_of', () => {
 	it('keeps the wargames intro: its line typed with the trill, the typed end after it', () => {
 		const { line, letter_ms } = THEME_DEFS.wopr.intro
 		const typed_ms = line.length * letter_ms
 
-		expect(opening_sound_of('wopr')).toEqual({
+		expect(sound_of('wopr')).toEqual({
 			spans: [{ from_ms: 0, to_ms: typed_ms }],
 			typed_ms,
 		})
@@ -18,7 +23,7 @@ describe('run_board_theme_sound.opening_sound_of', () => {
 
 	it('keeps the matrix intro: each lead line typed, its hold and gap silent, no typed end', () => {
 		const { letter_ms, leads } = THEME_DEFS.trace.intro
-		const sound = opening_sound_of('trace')
+		const sound = sound_of('trace')
 		const [first, second] = sound.spans
 		const first_ms = (leads.lines[0]?.length ?? 0) * letter_ms
 
@@ -34,15 +39,15 @@ describe('run_board_theme_sound.opening_sound_of', () => {
 
 	// joshuafolkken/kit#8917 (Issue 4-3): three of the works the demo added sound the wargames opening.
 	it.each(['codec', 'nixie', 'skynet'] as const)('sounds the %s opening as wopr', (theme) => {
-		expect(opening_sound_of(theme)).toStrictEqual(opening_sound_of('wopr'))
+		expect(sound_of(theme)).toStrictEqual(sound_of('wopr'))
 	})
 })
 
 // joshuafolkken/kit#8917: wopr and magi each end their opening as their own line types through.
 describe('run_board_theme_sound.opening_sound_of typed end', () => {
 	it('ends the wopr opening at 1050 ms and the magi opening at its own title, 1000 ms', () => {
-		expect(opening_sound_of('wopr').typed_ms).toBe(1050)
-		expect(opening_sound_of('magi')).toStrictEqual({
+		expect(sound_of('wopr').typed_ms).toBe(1050)
+		expect(sound_of('magi')).toStrictEqual({
 			spans: [{ from_ms: 0, to_ms: 1000 }],
 			typed_ms: 1000,
 		})
@@ -54,7 +59,7 @@ describe('run_board_theme_sound.opening_sound_of typed end', () => {
 		const typed_ms = from_ms + line.length * letter_ms
 
 		expect(from_ms).toBeGreaterThan(0)
-		expect(opening_sound_of('flux')).toEqual({
+		expect(sound_of('flux')).toEqual({
 			spans: [{ from_ms, to_ms: typed_ms }],
 			typed_ms,
 		})
