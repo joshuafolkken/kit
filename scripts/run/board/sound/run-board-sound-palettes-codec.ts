@@ -110,17 +110,22 @@ function chip_render(fallback: Render): Render {
 	return { ...fallback, measured: played }
 }
 
-// `fallback` with each PS1 cue fitted on the SPU played on the chip (`run-board-sound-codec-spu.ts`).
-function spu_render(fallback: Render): Render {
-	function played(source: Source, peak: number): Sound {
-		const chips = CHIP_CANDIDATES.get(source)
+// `play`, but a cue fitted on the SPU played as its chip notes (`run-board-sound-codec-spu.ts`).
+function chips_or<Data extends Measured | Source>(
+	play: (data: Data, peak: number) => Sound,
+): (data: Data, peak: number) => Sound {
+	return function played(data: Data, peak: number): Sound {
+		const chips = CHIP_CANDIDATES.get(data)
 
-		if (chips === undefined) return fallback.source(source, peak)
+		if (chips === undefined) return play(data, peak)
 
 		return run_board_sound_codec_spu.notes_sound(chips, peak)
 	}
+}
 
-	return { ...fallback, source: played }
+// `fallback` with each PS1 cue fitted on the SPU, measured or source, played on the chip.
+function spu_render(fallback: Render): Render {
+	return { measured: chips_or(fallback.measured), source: chips_or(fallback.source) }
 }
 
 // SOUND 1 plays the decided cues; the candidates play SOUND 1 with every undecided fitted cue, the MSX

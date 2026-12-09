@@ -1,4 +1,5 @@
 import { run_board_sound_click } from './run-board-sound-click'
+import { run_board_sound_codec_calls } from './run-board-sound-codec-calls'
 import type { Note } from './run-board-sound-codec-console'
 import { run_board_sound_codec_console_map } from './run-board-sound-codec-console-map'
 import { run_board_sound_codec_dial } from './run-board-sound-codec-dial'
@@ -31,6 +32,7 @@ const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
 const { SELECT } = run_board_sound_codec_dial
 const { ENTER: RING, WHINE } = run_board_sound_codec_source_opening
 const { ALERT, COUNTDOWN } = run_board_sound_codec_items
+const { HISS } = run_board_sound_codec_calls
 const { measured_notes } = run_board_sound_codec_console_map
 const { pitch_at } = run_board_sound_trace
 
@@ -553,6 +555,55 @@ const OPENING_WHINE_CHIP: ReadonlyArray<ChipNote> = [
 	{ note: WHINE_TAIL_NOTE, blocks: 150 },
 	{ note: WHINE_NOISE_NOTE, blocks: 0 },
 ]
+
+// The opening's static on the SPU (uTocTDcE0PY 13.40-14.68 s): the measured hiss's bands and envelope
+// as one one-shot ADPCM noise sample, its faint whistles left out (far under the noise).
+const HISS_NOTE: Note = {
+	instrument: {
+		rate: 22_050,
+		pitch: 0,
+		harmonics: [],
+		grain: {
+			spectrum: [
+				[500, 1500, 0],
+				[1500, 4000, -1],
+				[4000, 7000, -3],
+				[7000, 8000, -1],
+				[8000, 10_000, 0],
+				[10_000, 10_800, -8],
+			],
+			level: 1,
+			seed: HISS.noise.seed,
+		},
+	},
+	length: 1310,
+	gain: 1,
+	envelope: [
+		[0, 0],
+		[80, 0.94],
+		[115, 1],
+		[165, 0.85],
+		[215, 0.97],
+		[325, 0.82],
+		[370, 0.55],
+		[410, 0.45],
+		[480, 0.32],
+		[560, 0.25],
+		[640, 0.2],
+		[720, 0.16],
+		[800, 0.12],
+		[960, 0.09],
+		[1180, 0.06],
+		[1225, 0.2],
+		[1250, 0.06],
+		[1260, 0.14],
+		[1290, 0.88],
+		[1295, 0.85],
+		[1300, 0.71],
+		[1310, 0],
+	],
+}
+const HISS_CHIP: ReadonlyArray<ChipNote> = [{ note: HISS_NOTE, blocks: 0 }]
 
 // The dial's voice (NhIwPZgpxqc 3.56-3.84 s): six harmonics of 1762.5 Hz at 22.05 kHz, imaged, h6 the
 // loudest; its grain the dial clip's (1gaEOHXsamo 1.69-3.31 s, played there 3 semitones up), its bands
@@ -1231,9 +1282,13 @@ const CANDIDATES: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([[SEL
 
 // The fitted cues played on the SPU itself (`run-board-sound-codec-spu.ts`), still waiting for the
 // user's ear, for SOUND 2 and 3.
-const CHIP_CANDIDATES: ReadonlyMap<Source, ReadonlyArray<ChipNote>> = new Map([
+const CHIP_CANDIDATES: ReadonlyMap<Measured | Source, ReadonlyArray<ChipNote>> = new Map<
+	Measured | Source,
+	ReadonlyArray<ChipNote>
+>([
 	[OVER_WHINE, OVER_WHINE_CHIP],
 	[WHINE, OPENING_WHINE_CHIP],
+	[HISS, HISS_CHIP],
 ])
 
 const run_board_sound_codec_instruments = { CANDIDATES, CHIP_CANDIDATES, DECIDED }

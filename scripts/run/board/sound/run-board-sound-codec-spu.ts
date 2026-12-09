@@ -6,7 +6,7 @@ import {
 	type Note,
 } from './run-board-sound-codec-console'
 import { run_board_sound_codec_spu_gauss } from './run-board-sound-codec-spu-gauss'
-import { run_board_sound_flux_body } from './run-board-sound-flux-body'
+import { run_board_sound_flux_body, type Spectrum } from './run-board-sound-flux-body'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_trace, type Knot } from './run-board-sound-trace'
 import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
@@ -132,6 +132,9 @@ const PITCH_TOP = 0x40_00
 const FRACTION_UNIT = 0x10
 const GAUSS_SPAN = 0x1_00
 const TWICE = 2
+// A grain band's widest piece in Hz, and dB per decade of amplitude.
+const GRAIN_SPLIT = 500
+const DECIBELS = 20
 // Each tap's table entry from the fraction i, oldest first: 0xFF - i, 0x1FF - i, 0x100 + i, i.
 const TAPS: ReadonlyArray<readonly [base: number, sign: number]> = [
 	[GAUSS_SPAN - 1, -1],
@@ -486,18 +489,36 @@ function grain_ms(note: Note): number {
 	return (envelope_of(note).at(-1)?.[0] ?? 0) * fastest + 1
 }
 
+// `spectrum`'s bands cut into GRAIN_SPLIT Hz pieces, each raised by what the Gaussian read takes off its
+// centre in a sample at `rate` read at the native speed, so the noise reads back at the bands' levels
+// (as `looped_pcm` raises each partial).
+function read_emphasized(spectrum: Spectrum, rate: number): Spectrum {
+	return spectrum.flatMap(function pieces([low, high, level]): Spectrum {
+		const count = Math.ceil((high - low) / GRAIN_SPLIT)
+		const width = (high - low) / count
+
+		return Array.from({ length: count }, function piece(_, index): Spectrum[number] {
+			const from = low + index * width
+			const loss = Math.log10(read_gain((TURN * (from + width / TWICE)) / rate))
+
+			return [from, from + width, level - DECIBELS * loss]
+		})
+	})
+}
+
 // A grain note's sample (an instrument of grain alone, `run-board-sound-codec-console.ts` → `Grain`): the
 // grain's bands as noise at the output rate, as long as the note reads, taken to the instrument's rate
 // (the bands kept under its half rate, as a PS1 sample tool's low-pass would) and coded one-shot at
 // SAMPLE_PEAK, so the noise never repeats on a loop; the scale carries the grain's level against the
 // note's envelope, as the console's grain does.
 function grain_sampled(note: Note, grain: Grain): Sampled {
-	const step = SAMPLE_RATE / (note.instrument.rate ?? SPU_RATE)
+	const rate = note.instrument.rate ?? SPU_RATE
 	const held: ReadonlyArray<Knot> = [
 		[0, 1],
 		[grain_ms(note), 1],
 	]
-	const noise_pcm = body(grain.spectrum, held, grain.seed, grain)
+	const noise_pcm = body(read_emphasized(grain.spectrum, rate), held, grain.seed, grain)
+	const step = SAMPLE_RATE / rate
 
 	return {
 		sample: encode(at_peak(stepped(noise_pcm, step), SAMPLE_PEAK)),
