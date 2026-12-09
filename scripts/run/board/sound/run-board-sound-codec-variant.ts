@@ -1,5 +1,6 @@
-// Which codec OPENING and ENDING sounds play, for the user to compare by ear: `1` the measured lines
-// as the clips have them (`run-board-sound-codec-measured.ts`), `2` the same clips as a source model
+// Which codec OPENING and ENDING sounds play, for the user to compare by ear the parts still
+// undecided (`run-board-sound-palettes-codec.ts`): `1` the measured lines as the clips have them
+// (`run-board-sound-codec-measured.ts`), `2` the same clips as a source model
 // (`run-board-sound-codec-source.ts`). Demo mode's `r` steps the one in force (`run-board-demo-switches.ts`),
 // its first set by `JOSH_BOARD_CODEC_SOUND=1|2`, `1` where it is unset or names no variant. Each
 // variant's tracks are WAVs of their own (`run-board-sound-score.ts` → `part_key`), and a preparer's

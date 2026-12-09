@@ -3,10 +3,10 @@ import { run_board_sound_codec_measured_fixture } from './run-board-sound-codec-
 import { run_board_sound_codec_source_over } from './run-board-sound-codec-source-over'
 
 // The game over's source models: every knot forward, every pitch, envelope and ratio in range, each
-// envelope and noise reaching 0; the whine's hiss gliding with its fall, the shot's noise in two.
+// envelope and noise reaching 0; the whine's hiss gliding with its fall, no shot (it plays as measured).
 
 const { source_problems_of } = run_board_sound_codec_measured_fixture
-const { BANG, OVER_WHINE } = run_board_sound_codec_source_over
+const { OVER_WHINE } = run_board_sound_codec_source_over
 
 describe('run_board_sound_codec_source_over', () => {
 	it.each(Object.entries(run_board_sound_codec_source_over))(
@@ -16,8 +16,8 @@ describe('run_board_sound_codec_source_over', () => {
 		},
 	)
 
-	it('glides the whine’s hiss and splits the shot’s noise at 6 kHz', () => {
+	it('glides the whine’s hiss and has no shot', () => {
 		expect(OVER_WHINE.noises[0]?.glide).toBeDefined()
-		expect(BANG.noises).toHaveLength(2)
+		expect(Object.keys(run_board_sound_codec_source_over)).toEqual(['OVER_WHINE'])
 	})
 })

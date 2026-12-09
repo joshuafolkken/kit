@@ -9,7 +9,7 @@ import { run_board_sound_codec_measured, type Measured } from './run-board-sound
 import { run_board_sound_codec_menu } from './run-board-sound-codec-menu'
 import { run_board_sound_codec_msx } from './run-board-sound-codec-msx'
 import { run_board_sound_codec_over } from './run-board-sound-codec-over'
-import { run_board_sound_codec_source, type Source } from './run-board-sound-codec-source'
+import { run_board_sound_codec_source } from './run-board-sound-codec-source'
 import { run_board_sound_codec_source_opening } from './run-board-sound-codec-source-opening'
 import { run_board_sound_codec_source_over } from './run-board-sound-codec-source-over'
 import { run_board_sound_codec_variant } from './run-board-sound-codec-variant'
@@ -36,26 +36,43 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
 const { sound_of } = run_board_sound_codec_measured
-const { CLOSE, ENTER, HISS, WHINE } = run_board_sound_codec_calls
-const { CONFIRM, CONFIRM_ON, SELECT } = run_board_sound_codec_dial
-const { BANG, OVER_WHINE } = run_board_sound_codec_over
-// The OPENING's and the game over's sounds as each variant has them: 1 the measured lines, 2 their
-// source models (`run-board-sound-codec-source.ts`).
-const MEASURED_PARTS = { BANG, CONFIRM, CONFIRM_ON, ENTER, HISS, OVER_WHINE, SELECT, WHINE }
-const SOURCE_PARTS: Readonly<Record<keyof typeof MEASURED_PARTS, Source>> = {
+const { CLOSE, HISS } = run_board_sound_codec_calls
+const { CONFIRM_ON, SELECT } = run_board_sound_codec_dial
+const { BANG } = run_board_sound_codec_over
+// The OPENING's and the game over's sounds as the user heard them (2026-12-09): the tonal ones as
+// source models (`run-board-sound-codec-source.ts`), the noise-main static and shot as measured lines;
+// the dial's confirm as the codec comes on and its select are still on the toggle, 1 measured, 2
+// source.
+const MEASURED_PARTS = { BANG, CONFIRM_ON, HISS, SELECT }
+const SOURCE_PARTS = {
 	...run_board_sound_codec_source_opening,
 	...run_board_sound_codec_source_over,
 }
+type Part = keyof typeof MEASURED_PARTS | keyof typeof SOURCE_PARTS
 
 // A part's sound, named, at `peak`.
-type Play = (name: keyof typeof MEASURED_PARTS, peak: number) => Sound
+type Play = (name: Part, peak: number) => Sound
 
-function measured_play(name: keyof typeof MEASURED_PARTS, peak: number): Sound {
-	return sound_of(MEASURED_PARTS[name], peak)
+function is_measured(name: Part): name is keyof typeof MEASURED_PARTS {
+	return Object.hasOwn(MEASURED_PARTS, name)
 }
 
-function source_play(name: keyof typeof MEASURED_PARTS, peak: number): Sound {
+function is_source(name: Part): name is keyof typeof SOURCE_PARTS {
+	return Object.hasOwn(SOURCE_PARTS, name)
+}
+
+// Variant 1: the undecided parts as measured, the rest as decided.
+function measured_play(name: Part, peak: number): Sound {
+	if (is_measured(name)) return sound_of(MEASURED_PARTS[name], peak)
+
 	return run_board_sound_codec_source.sound_of(SOURCE_PARTS[name], peak)
+}
+
+// Variant 2: the undecided parts as source models, the rest as decided.
+function source_play(name: Part, peak: number): Sound {
+	if (is_source(name)) return run_board_sound_codec_source.sound_of(SOURCE_PARTS[name], peak)
+
+	return sound_of(MEASURED_PARTS[name], peak)
 }
 
 const { ALERT, COUNTDOWN, DROP, RADAR_CLEAR } = run_board_sound_codec_items
@@ -145,8 +162,9 @@ function over_cues(play: Play): Array<Cue> {
 	]
 }
 
-// The OPENING and ENDING one sound variant plays (`run-board-sound-codec-variant.ts`); the previous
-// ENDING has no source model and plays as measured in each.
+// The OPENING and ENDING one sound variant plays (`run-board-sound-codec-variant.ts`): the two differ
+// only in the dial's undecided parts, so the ENDING is the same in each; the previous ENDING has no
+// source model and plays as measured in each.
 function part_cues(play: Play): PartCues {
 	return {
 		opening_cues: opening_cues(play),
