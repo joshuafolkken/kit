@@ -165,6 +165,10 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - A sound chip's model → its console's analogue output stage too (AC coupling, low-pass), fitted by the clip's per-kHz band shape; a raw chip at 48 kHz is brighter than the console (2026-12-09; the TICK's noise, `run-board-sound-codec-psg.ts`).
 - A clip cut flat at 16 kHz (−40 dB within 1 kHz) → the upload's codec: compare only below the cut, never model the cut (2026-12-09; E-9T5MpXftg).
 - A tone with a loud short peak → track it over the whole cue, its quiet stretches too, with each stretch's harmonics; a noise part never stands alone where the clip has the tone under it (2026-12-09; the select, `run-board-sound-codec-instruments.ts` → `SELECT_TONE`).
+- Measuring an attack → from a note's onset against that note's own peak, never against the whole cue's peak (2026-12-09; the TRILL, scratch `ear.ts`).
+- A line the pitch tracker does not show in the clip → look for it in the clip's short frames before removing it: the tracker keeps the strongest line per frame only (2026-12-09; the TICK's strike, `run-board-sound-codec-psg.ts`).
+- Measured levels on a chip's volume steps → the channel's full scale a high quantile of its levels, never one loud knot: notes held on a step boundary flip a whole step with the measurement's ripple (2026-12-09; the TRILL, `run-board-sound-codec-psg.ts`).
+- A band missing against the clip where the clip's lines already match → it is the clip's noise there; raising a harmonic past the clip's line is not the fix (2026-12-09; the select, `run-board-sound-codec-instruments.ts`).
 - Write the values as the theme's computed sounds ([sound](theme-sound.md)).
 - Handing a measured sound over → give the clip's time link on the video; a play command only when
   the user asks (the user's preference, 2026-12-06). You cannot hear: the user listens and corrects.
