@@ -259,22 +259,52 @@ function speed_from(pitch: ReadonlyArray<Knot>, at: number, native: number): Arr
 	return pitch.map(([ms, hz]) => [ms + at, hz / native])
 }
 
-const WHINE_SPEED = speed_from(WHINE_VOICE?.pitch ?? [], WHINE_VOICE?.at ?? 0, WHINE_PITCH)
+// The glide's pitch knots in the voice's ms, refitted to the clip's h3 track (cue ms less the voice's
+// start); the voice's own knots after them.
+const WHINE_GLIDE_PITCH: ReadonlyArray<Knot> = [
+	[5, 300],
+	[10, 298],
+	[15, 325],
+	[20, 341],
+	[25, 345],
+	[30, 381],
+	[35, 357],
+	[40, 411],
+	[45, 417],
+	[50, 418],
+	[55, 432],
+	[60, 446],
+	[65, 469],
+	[70, 485],
+]
+
+// The voice's pitch knots with the glide's refitted ones in place of its own over their span.
+function refitted(pitch: ReadonlyArray<Knot>): Array<Knot> {
+	const [last] = WHINE_GLIDE_PITCH.at(-1) ?? [0]
+
+	return [...WHINE_GLIDE_PITCH, ...pitch.filter(([ms]) => ms > last)]
+}
+
+const WHINE_SPEED = speed_from(
+	refitted(WHINE_VOICE?.pitch ?? []),
+	WHINE_VOICE?.at ?? 0,
+	WHINE_PITCH,
+)
 const WHINE_TAIL_ENVELOPE: ReadonlyArray<Knot> = [
-	[185, 0],
-	[200, 0.09],
-	[370, 0.09],
-	[385, 0.092],
-	[540, 0.075],
-	[575, 0.057],
-	[610, 0.045],
-	[670, 0.044],
-	[705, 0.038],
-	[785, 0.033],
-	[840, 0.025],
-	[955, 0.008],
-	[995, 0.007],
-	[1100, 0.005],
+	[186.8, 0],
+	[201.8, 0.09],
+	[371.8, 0.09],
+	[386.8, 0.092],
+	[541.8, 0.075],
+	[576.8, 0.057],
+	[611.8, 0.045],
+	[671.8, 0.044],
+	[706.8, 0.038],
+	[786.8, 0.033],
+	[841.8, 0.025],
+	[956.8, 0.008],
+	[996.8, 0.007],
+	[1101.8, 0.005],
 	[WHINE_LENGTH, 0],
 ]
 
@@ -304,21 +334,23 @@ const WHINE_GLIDE_NOTE = whine_note(
 	1,
 	[
 		[0, 0],
-		[15, 0],
-		[20, 0.02],
-		[25, 0.085],
-		[32, 0.41],
-		[35, 0.7],
-		[40, 0.25],
-		[45, 1],
-		[80, 0.84],
-		[105, 0.74],
-		[110, 0.87],
-		[120, 0.66],
-		[130, 0.8],
-		[135, 0.65],
-		[185, 0.546],
-		[200, 0],
+		[17, 0],
+		[19, 0.018],
+		[20.5, 0.03],
+		[21.5, 0.09],
+		[25, 0.12],
+		[33.8, 0.41],
+		[36.8, 0.7],
+		[41.8, 0.25],
+		[46.8, 1],
+		[81.8, 0.84],
+		[106.8, 0.74],
+		[111.8, 0.87],
+		[121.8, 0.66],
+		[131.8, 0.8],
+		[136.8, 0.65],
+		[186.8, 0.546],
+		[201.8, 0],
 	],
 )
 const WHINE_BRIGHT_NOTE = whine_note(
@@ -335,12 +367,12 @@ const WHINE_BRIGHT_NOTE = whine_note(
 	],
 	1,
 	[
-		[185, 0],
-		[200, 0.52],
-		[310, 0.286],
-		[365, 0.211],
-		[370, 0.141],
-		[385, 0],
+		[186.8, 0],
+		[201.8, 0.52],
+		[311.8, 0.286],
+		[366.8, 0.211],
+		[371.8, 0.141],
+		[386.8, 0],
 	],
 )
 const WHINE_TAIL_NOTE = whine_note(
@@ -371,15 +403,15 @@ const WHINE_UPPER_NOTE = whine_note(
 	],
 	0.03,
 	[
-		[80, 0],
-		[90, 1],
-		[130, 1],
-		[140, 0],
+		[81.8, 0],
+		[91.8, 1],
+		[131.8, 1],
+		[141.8, 0],
 	],
 )
-// The clip's band top: its capture cuts the whine there, its 11-12 kHz band already near empty
-// (scratch xup `floor.ts`, 2026-12-09).
-const WHINE_TOP = 11_000
+// The clip's band top: its capture cuts the whine there, its 7-11 kHz band's share matched with the
+// cut here (scratch fix3 `ana.ts`, 2026-12-09).
+const WHINE_TOP = 10_500
 const OPENING_WHINE_CHIP: ReadonlyArray<ChipNote> = [
 	WHINE_GLIDE_NOTE,
 	WHINE_BRIGHT_NOTE,
@@ -411,10 +443,10 @@ function hiss_note(spectrum: Spectrum, envelope: ReadonlyArray<Knot>, at: number
 const HISS_BURST_NOTE = hiss_note(
 	[
 		[500, 1500, 2.8],
-		[1500, 4000, -0.7],
+		[1500, 4000, -2],
 		[4000, 7000, -3.3],
 		[7000, 8250, -4.9],
-		[8250, 10_000, -7.7],
+		[8250, 10_000, -6.3],
 	],
 	[
 		[0, 0],
@@ -826,10 +858,11 @@ const RING_NOTES: ReadonlyArray<Note> = [
 	),
 ]
 
-// The ring on the SPU: the decided notes' samples looped whole (RING_LOOP blocks at 16 kHz), clean of
-// the grain (the clip's noise taken as the capture's), each edge cut to RING_EDGE ms as the clip's
-// notes key on and off (the decided envelopes, knotted at 15% of their peak, rise and fall slower).
-const RING_LOOP = 100
+// The ring on the SPU: the decided notes' samples looped whole (RING_LOOP blocks at RING_RATE),
+// clean of the grain (the clip's noise taken as the capture's), each edge cut to RING_EDGE ms as the
+// clip's notes key on and off (the decided envelopes, knotted at 15% of their peak, rise and fall
+// slower).
+const RING_LOOP = 200
 const RING_EDGE = 4
 // An edge: one end over this many times the other's level.
 const RISE_RATIO = 3
@@ -863,26 +896,41 @@ function sharpened(envelope: ReadonlyArray<Knot>, edge: number): Array<Knot> {
 	})
 }
 
-// The ring as pEarkcns2rk (0.32 s) has it, refitted on the SPU (2026-12-09): its noise the samples' own
-// ADPCM coding error, the encoder feeding back its last three rounding errors by RING_FEEDBACK so the
-// error is lifted under 3 kHz and lowered over 4-10 kHz, as the clip's floor is; its lines smeared as the
-// clip's are, the game writing each note's pitch register a random RING_DRIFT about its speed every
-// RING_DRIFT_MS; each note keyed on at its RING_ONSETS without a lead-in; the clip's short drop-outs and
-// swells (`RING_GAPS`) carved into both notes; the release lifted (RING_TAIL_LIFT), held and cut at the
-// clip's end (`RING_TAIL`).
-const RING_FEEDBACK: ReadonlyArray<number> = [-1, -0.2, 0.2]
+// The ring as pEarkcns2rk (0.32 s) has it, refitted on the SPU (2026-12-09): each note's sample at
+// RING_RATE, carrying its harmonics and their 16 kHz images (RING_MIRROR - f, at the clip's RING_IMAGES
+// dB re each line), so the sample's coding error reaches 16 kHz as the clip's floor does; its noise that
+// error, the encoder feeding back its last twelve rounding errors by RING_FEEDBACK, a minimum-phase
+// shaping fitted to the clip's floor (peaked over 1-3 kHz, 14 dB down at 0.5 kHz, lowest over 8-10 kHz,
+// up again over 10-12 kHz) (scratch fix3 `design.ts`); its lines smeared as the clip's are, the game
+// writing each note's pitch register a random RING_DRIFT about its speed every RING_DRIFT_MS; each note
+// keyed on at its RING_ONSETS; the clip's short drop-outs and swells (`RING_GAPS`) carved into both
+// notes; the release lifted (RING_TAIL_LIFT), held and cut at the clip's end (`RING_TAIL`).
+const RING_RATE = 32_000
+const RING_MIRROR = 16_000
+const RING_IMAGES: ReadonlyArray<ReadonlyArray<number>> = [
+	[-60, -40.1, -28, -19.1],
+	[-53.1, -33.3, -18.6, -11.3],
+]
+const RING_FEEDBACK: ReadonlyArray<number> = [
+	-1.317, -1.794, -1.744, -0.942, -0.191, 0.575, 1.266, 1.45, 1.403, 1.161, 0.658, 0.156,
+]
 const RING_DRIFT = 0.006
 const RING_DRIFT_MS = 80
 const RING_DRIFT_SEED = 11
 // Each note's key-on: knots in ms and their share of the note's level at the last.
 const RING_ONSETS: ReadonlyArray<ReadonlyArray<Knot>> = [
 	[
-		[20, 0],
-		[22, 0.009],
-		[23.5, 0.012],
-		[24.2, 0.04],
-		[27.8, 0.04],
-		[29.8, 1],
+		[0, 0.00006],
+		[10, 0.00025],
+		[16, 0.0009],
+		[18, 0.0009],
+		[20.5, 0.008],
+		[21.5, 0.009],
+		[22.5, 0.012],
+		[23.4, 0.045],
+		[26.8, 0.045],
+		[27.1, 0.6],
+		[30, 1],
 	],
 	[
 		[70, 0],
@@ -899,8 +947,15 @@ const RING_GAPS: ReadonlyArray<Gap> = [
 	[203, 213, -9],
 	[303, 314, -6],
 	[375, 383, -7],
+	[738, 765, 3.5],
+	[767, 776, -3.5],
 	[797, 808, -8],
 	[840, 880, -3.5],
+	[936, 955, -5],
+	[966, 978, -3],
+	[1080, 1090, -3],
+	[1093, 1103, 2.5],
+	[1104, 1120, -3.5],
 	[1165, 1175, -14],
 	[1445, 1480, 4],
 	[1800, 1810, -10],
@@ -908,14 +963,20 @@ const RING_GAPS: ReadonlyArray<Gap> = [
 	[1904, 1910, -9],
 	[1940, 1952, -9],
 	[1962, 1975, -3],
-	[2010, 2030, -4],
+	[2010, 2030, -5],
+	[2038, 2054, -5.5],
+	[2054, 2066, 3],
 	[2100, 2125, 2.5],
 	[2125, 2163, 3.5],
 	[2200, 2240, 2.5],
 	[2410, 2430, -4],
+	[2431, 2446, 3.5],
+	[2469, 2474, -5],
 	[2485, 2500, -2.5],
 	[2515, 2539, -5],
 	[2539, 2546, -10],
+	[2572, 2584, 3.5],
+	[2588, 2596, -2.5],
 	[2660, 2690, -4],
 ]
 const GAP_SLOPE = 2
@@ -983,9 +1044,21 @@ function ring_envelope(note: Note, onset: ReadonlyArray<Knot>): Array<Knot> {
 	return gapped(tailed(keyed_on(edged, onset)), RING_GAPS)
 }
 
-const RING_CHIP: ReadonlyArray<ChipNote> = RING_NOTES.map(function looped(note, index): ChipNote {
+// A note's harmonics with their images: each harmonic mirrored about RING_MIRROR at its `images` dB.
+function with_images(note: Note, images: ReadonlyArray<number>): Array<Line> {
 	const { pitch, harmonics } = note.instrument
-	const instrument = { rate: 16_000, pitch, harmonics, imaged: true }
+	const mirrored = harmonics.map(([multiple, level], index): Line => [
+		RING_MIRROR / pitch - multiple,
+		Number(level) * amplitude(images[index] ?? -Infinity),
+	])
+
+	return [...harmonics.map(([multiple, level]): Line => [multiple, Number(level)]), ...mirrored]
+}
+
+const RING_CHIP: ReadonlyArray<ChipNote> = RING_NOTES.map(function looped(note, index): ChipNote {
+	const { pitch } = note.instrument
+	const harmonics = with_images(note, RING_IMAGES[index] ?? [])
+	const instrument = { rate: RING_RATE, pitch, harmonics }
 	const envelope = ring_envelope(note, RING_ONSETS[index] ?? [])
 	const speed = drift(note.length, RING_DRIFT_SEED + index)
 

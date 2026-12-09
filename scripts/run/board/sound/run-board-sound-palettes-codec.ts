@@ -185,6 +185,9 @@ const CALL_PEAK = 0.16
 // The OPENING's whine under the call, as the clean clip has it (pEarkcns2rk): its peak 3 dB below the
 // call's (5.6 dB by each one's loudest short window), so the call's peak less 3 dB.
 const OPENING_WHINE_PEAK = 0.11
+// The candidates' whine on the SPU at the clean clip's level against the call's ring (pEarkcns2rk, by
+// each one's loudest short window), SOUND 2 and SOUND 3 alike.
+const CANDIDATE_WHINE_PEAK = 0.078
 // The candidates' static on the SPU at the call scene's level against its select (uTocTDcE0PY, by each
 // one's loudest short window above the music); SOUND 1 keeps its decided level.
 const HISS_PEAK = 0.23
@@ -226,7 +229,7 @@ const QB5_MS = ms_of(QB5)
 // call's ring, its two bursts of two rings as the clean clip has them (pEarkcns2rk), from PTT's first
 // flash; the static from the frame's opening through the codec's closing; the whine with the sweep,
 // right after the static.
-function opening_cues(play: Play, hiss_peak: number): Array<Cue> {
+function opening_cues(play: Play, hiss_peak: number, whine_peak: number): Array<Cue> {
 	const select = play('SELECT', CALL_PEAK)
 	const selects = MG_DIAL.selects.map(({ at_ms }) => ({ at_ms, sound: select }))
 	const { confirm } = MG_DIAL
@@ -237,7 +240,7 @@ function opening_cues(play: Play, hiss_peak: number): Array<Cue> {
 		{ at_ms: confirm.at_ms, sound: play('CONFIRM', CALL_PEAK) },
 		{ at_ms: MG_OPEN.ptt * TICK_MS, sound: play('ENTER', CALL_PEAK) },
 		{ at_ms: MG_OPEN.open * TICK_MS, sound: play('HISS', hiss_peak) },
-		{ at_ms: MG_OPEN.sweep * TICK_MS, sound: play('WHINE', OPENING_WHINE_PEAK) },
+		{ at_ms: MG_OPEN.sweep * TICK_MS, sound: play('WHINE', whine_peak) },
 	]
 }
 
@@ -308,11 +311,15 @@ function row_of(render: Render): Palette['row'] {
 	}
 }
 
-// The codec palette named `name`, its data played by `render`, its static at `hiss_peak`: the PROGRESS's end the codec closing with
-// its top (`CLOSE_TOP`); the board appearing on the codec's whine, an OPENING cue at the sweep rather
-// than a last sound ending with the OPENING; the previous ENDING's last dot going out on putting an
-// item down, the game over ending silent, the previous ENDING a WAV of its own.
-function codec_palette(name: string, render: Render, hiss_peak: number): Palette {
+// The OPENING's static and whine peaks of a palette.
+type OpeningPeaks = Readonly<{ hiss: number; whine: number }>
+
+// The codec palette named `name`, its data played by `render`, its static and whine at `peaks`: the
+// PROGRESS's end the codec closing with its top (`CLOSE_TOP`); the board appearing on the codec's
+// whine, an OPENING cue at the sweep rather than a last sound ending with the OPENING; the previous
+// ENDING's last dot going out on putting an item down, the game over ending silent, the previous
+// ENDING a WAV of its own.
+function codec_palette(name: string, render: Render, peaks: OpeningPeaks): Palette {
 	return {
 		name,
 		notice: notice_of(render),
@@ -321,22 +328,23 @@ function codec_palette(name: string, render: Render, hiss_peak: number): Palette
 		progress_ring_ms: ms_of(CLOSE_TOP),
 		appear: SILENT,
 		vanish: is_sign_off() ? render.measured(DROP, PART_PEAK) : SILENT,
-		opening_cues: opening_cues(play_of(render), hiss_peak),
+		opening_cues: opening_cues(play_of(render), peaks.hiss, peaks.whine),
 		ending_cues: is_sign_off() ? sign_off_cues(render) : over_cues(play_of(render)),
 		part_bed: QUIET,
 		...(is_sign_off() && { ending_variant: SIGN_OFF }),
 	}
 }
 
-const CODEC = codec_palette('codec', FIRST_RENDER, CALL_PEAK)
+const CODEC = codec_palette('codec', FIRST_RENDER, { hiss: CALL_PEAK, whine: OPENING_WHINE_PEAK })
 
 // The undecided candidates, its tracks WAVs of their own by its name: SOUND 1 with each fitted cue
 // waiting for the user's ear (`run-board-sound-codec-instruments.ts` → `CANDIDATES`).
-const CANDIDATE = codec_palette('codec-2', CANDIDATE_RENDER, HISS_PEAK)
+const CANDIDATE_PEAKS: OpeningPeaks = { hiss: HISS_PEAK, whine: CANDIDATE_WHINE_PEAK }
+const CANDIDATE = codec_palette('codec-2', CANDIDATE_RENDER, CANDIDATE_PEAKS)
 
 // The candidates with the SPU's samples stored as PCM (`run-board-sound-codec-spu.ts` → `Coding`):
 // every cue SOUND 2 plays on the SPU without the ADPCM's noise, every other cue as SOUND 2 plays it.
-const PCM_CANDIDATE = codec_palette('codec-3', PCM_RENDER, HISS_PEAK)
+const PCM_CANDIDATE = codec_palette('codec-3', PCM_RENDER, CANDIDATE_PEAKS)
 
 // The palette of each sound variant other than the first, SOUND 1 being `CODEC`
 // (`run-board-sound-codec-variant.ts`): SOUND 2 the candidates, SOUND 3 them with the ADPCM's noise
