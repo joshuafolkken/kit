@@ -1,8 +1,11 @@
 import type { Note } from './run-board-sound-codec-console'
 import { run_board_sound_codec_console_map } from './run-board-sound-codec-console-map'
+import { run_board_sound_codec_dial } from './run-board-sound-codec-dial'
 import type { Measured } from './run-board-sound-codec-measured'
 import type { Source } from './run-board-sound-codec-source'
+import { run_board_sound_codec_source_confirm } from './run-board-sound-codec-source-confirm'
 import { run_board_sound_codec_source_over } from './run-board-sound-codec-source-over'
+import type { Spectrum } from './run-board-sound-flux-body'
 import type { Knot } from './run-board-sound-trace'
 
 // The codec cues fitted as console instruments (`run-board-sound-codec-console.ts`), the PS1 SPU way:
@@ -21,6 +24,8 @@ const { speed_of } = run_board_sound_codec_console_map
 const { OVER_WHINE } = run_board_sound_codec_source_over
 const [OVER_FALL, OVER_HELD] = OVER_WHINE.voices
 const [OVER_NOISE] = OVER_WHINE.noises
+const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
+const { SELECT } = run_board_sound_codec_dial
 
 // The game over's whine (syYug2rV1qQ 1.07-4.96 s): one 22.05 kHz sample of an inharmonic cluster, its top
 // line 8783 Hz at the native speed, played ever slower to 4019 Hz, each partial's image above half the
@@ -284,14 +289,122 @@ const OVER_WHINE_NOTES: ReadonlyArray<Note> = [
 	},
 ]
 
+// The dial's voice (NhIwPZgpxqc 3.56-3.84 s): six harmonics of 1762.5 Hz at 22.05 kHz, imaged, h6 the
+// loudest; its grain the dial clip's (1gaEOHXsamo 1.69-3.31 s, played there 3 semitones up), its bands
+// brought down the same 3 semitones. Render miss 3.1 dB against the clip (the source model's 5.4),
+// top 20.5 kHz. Both confirms key it.
+const DIAL_SHIFT = 2 ** (3 / 12)
+const DIAL_CLIP_GRAIN: Spectrum = [
+	[20, 300, -9],
+	[300, 1000, -19],
+	[1000, 2000, -15],
+	[2000, 3000, -15],
+	[3000, 4000, -18],
+	[4000, 5000, -13],
+	[5000, 6000, -16],
+	[6000, 7000, -8],
+	[7000, 8000, -13],
+	[8000, 9000, 0],
+	[9000, 10_000, -12],
+	[10_000, 11_000, -8],
+	[11_000, 12_000, -11],
+	[12_000, 13_000, -16],
+	[13_000, 14_000, -11],
+	[14_000, 15_000, -20],
+	[15_000, 16_000, -22],
+	[16_000, 17_000, -34],
+	[17_000, 18_000, -17],
+	[18_000, 19_000, -36],
+	[19_000, 20_000, -33],
+]
+const DIAL_GRAIN: Spectrum = DIAL_CLIP_GRAIN.map(function three_down([
+	low,
+	high,
+	level,
+]): Spectrum[number] {
+	return [low / DIAL_SHIFT, high / DIAL_SHIFT, level]
+})
+const CONFIRM_NOTES: ReadonlyArray<Note> = [
+	{
+		instrument: {
+			rate: 22_050,
+			pitch: 1762.5,
+			harmonics: [
+				[1, 0.153],
+				[2, 0.147],
+				[3, 0.224],
+				[4, 0.588],
+				[5, 0.265],
+				[6, 1],
+			],
+			imaged: true,
+			grain: { spectrum: DIAL_GRAIN, level: 0.65, seed: 11 },
+		},
+		length: 160,
+		gain: 1,
+		envelope: { attack: 20, decay: 130, sustain: 0.8, release: 130 },
+	},
+]
+
+// The dial's select (1gaEOHXsamo 6.21-6.48 s): a near-sine 1750 Hz at 22.05 kHz, imaged, with its own
+// grain at 1-3 kHz. Render miss 3.6 dB against the clip (the measured lines' 10.9, top 10 kHz against
+// the clip's 19.3), top 20.3 kHz. SOUND 3 only: the user preferred the measured select before.
+const SELECT_NOTES: ReadonlyArray<Note> = [
+	{
+		instrument: {
+			rate: 22_050,
+			pitch: 1750,
+			harmonics: [
+				[1, 1],
+				[2, 0.0671],
+				[3, 0.129],
+				[4, 0.0106],
+			],
+			imaged: true,
+			grain: {
+				spectrum: [
+					[20, 300, -18],
+					[300, 1000, -10],
+					[1000, 2000, 0],
+					[2000, 3000, -4],
+					[3000, 4000, -10],
+					[4000, 5000, -10],
+					[5000, 6000, -8],
+					[6000, 7000, -17],
+					[7000, 8000, -27],
+					[8000, 9000, -36],
+					[9000, 10_000, -34],
+					[10_000, 12_000, -55],
+					[12_000, 13_000, -40],
+					[13_000, 15_000, -46],
+					[15_000, 17_000, -33],
+					[17_000, 20_000, -46],
+				],
+				level: 1.2,
+				seed: 13,
+			},
+		},
+		length: 160,
+		gain: 1,
+		envelope: { attack: 40, decay: 5, sustain: 0.95, release: 60 },
+	},
+]
+
 // Each fitted cue's notes, keyed by the SOUND 1 data they replace.
 type Fitted = ReadonlyMap<Measured | Source, ReadonlyArray<Note>>
 
 // Every fitted cue, for SOUND 3.
-const FITTED: Fitted = new Map([[OVER_WHINE, OVER_WHINE_NOTES]])
+const FITTED: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
+	[OVER_WHINE, OVER_WHINE_NOTES],
+	[CONFIRM_NEXT, CONFIRM_NOTES],
+	[SELECT, SELECT_NOTES],
+])
 
 // The fitted cues clearly better than SOUND 1 by their fit (render miss, bandwidth, floor), for SOUND 2.
-const PROMOTED: Fitted = new Map([[OVER_WHINE, OVER_WHINE_NOTES]])
+const PROMOTED: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
+	[OVER_WHINE, OVER_WHINE_NOTES],
+	[CONFIRM_NEXT, CONFIRM_NOTES],
+])
 
 const run_board_sound_codec_instruments = { FITTED, PROMOTED }
 
