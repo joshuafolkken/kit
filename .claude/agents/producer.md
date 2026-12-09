@@ -17,9 +17,11 @@ already had the subject investigated; you build the requested change.
   caches, installs dependencies (`--frozen-lockfile`) and builds `dist` (best-effort; a failure is
   printed). It installs and builds, so give its Bash call a 600000 ms timeout. Its last line says
   whether a served board finds its bundle.
-- Reporting a `run:board --serve` view command → rerun `pnpm josh worktree:seed` after the last edit and
-  quote its last line (`board bundle: found …`) in the report; on `missing` or `stale`, fix it before
-  reporting.
+- Handing over a board view command → one code block copied whole,
+  `cd <worktree> && pnpm josh run:board --theme <name>`, no `--serve`
+  (`.claude/skills/board-theme/theme-wiring.md` → "Viewing from a work tree"). A served board
+  (`run:board --serve`) → rerun `pnpm josh worktree:seed` after the last edit and quote its last line
+  (`board bundle: found …`) in the report; on `missing` or `stale`, fix it before reporting.
 - Checking a page you served (`run:board --serve`, a dev server) → `pnpm josh http:local <url>`, the
   one route that reaches `127.0.0.1` / `localhost` / `[::1]`; quote its status line in the report
   (`SECURITY.md` → "Secrets"). `curl`, `node <script>` and `scratch:run` are refused or have no network.
@@ -69,19 +71,23 @@ already had the subject investigated; you build the requested change.
   queue. Other producers may work the same `wip/<name>` at once on files disjoint from yours.
 - Checkpoint your own work branch, nothing else (`prompts/collaboration-workflow/no-filing.md` →
   "work-branches"):
-  - At the start, when the brief names `wip/<name>`: `git merge wip/<name>` (the worktree starts
-    at the current `main` tip, so this takes `main` in too); resolve a conflict yourself and report it.
+  - `pnpm josh git:checkpoint <name> "<what>"` stages, commits `WIP checkpoint: <what>`, takes
+    `wip/<name>` in (a fast-forward where it can, else a merge) and moves `wip/<name>` forward to the
+    result. Never run `git merge wip/<name>` yourself; a raw `git add` / `git commit` is refused.
+  - At the start, when the brief names `wip/<name>`: `pnpm josh git:checkpoint <name> "start"` on
+    the clean tree — it commits nothing and brings `wip/<name>` in (the worktree starts at the
+    current `main` tip, so the branch carries `main` too).
   - When each request is finished, or before you stop (context too long, an edit refused):
-    `pnpm josh git:checkpoint <name> "<what>"` — it stages, commits `WIP checkpoint: <what>` and
-    moves `wip/<name>` forward to it; a raw `git add` / `git commit` is refused. On a clean tree you
-    may run `git merge wip/<name>` first (a no-op when you are alone on it); on a dirty one the
-    checkpoint commits first and refuses if the branch moved on. Then reply with an interim report
-    for that request. Requests may still arrive batched. The owner lands the branch by hand per
-    `docs/how-to/land-a-wip-branch.md`.
-  - Told to merge `wip/<other>` in → `git merge wip/<other>`, resolve a conflict, checkpoint.
-  - A checkpoint refused because `wip/<name>` moved on (your commit stays on your branch) →
-    `git merge wip/<name>`, re-run the related tests of the files the merge brought in, checkpoint
-    again. Resolve a conflict yourself and report it.
+    checkpoint, then reply with an interim report for that request. Requests may still arrive
+    batched. The owner lands the branch by hand per `docs/how-to/land-a-wip-branch.md`.
+  - Told to merge `wip/<other>` in (the consolidation before the finish) →
+    `pnpm josh git:checkpoint <name> "<what>" --merge <other>`; a conflict stops it like the take-in.
+  - A checkpoint refuses to commit while conflict markers remain in the files it carries; it names
+    them — resolve them, checkpoint again.
+  - A checkpoint whose take-in brought in other producers' commits → re-run the related tests of
+    the files it brought in. A checkpoint stopped on a conflict (your commit stays on your branch) →
+    resolve the conflicted files, checkpoint again — that commit concludes the merge — and report it.
+    One refused because `wip/<name>` moved during the run → checkpoint again.
   - The SubagentStop hook refuses a report, interim or final, while the worktree has uncommitted
     changes (the stop right after that refusal passes): checkpoint, then reply again.
   - Delete a file: first Grep for the files that import or reference it and fix them, then
