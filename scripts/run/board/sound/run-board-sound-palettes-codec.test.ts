@@ -176,3 +176,28 @@ describe('run_board_sound_palettes_codec SOUND 2', () => {
 		expect(second?.row).toEqual(CODEC.row)
 	})
 })
+
+describe('run_board_sound_palettes_codec SOUND 2 — the PROGRESS end', () => {
+	const { CLOSE, CLOSE_TOP } = run_board_sound_codec_calls
+	const second = CODEC_VARIANTS['2']
+	const PROGRESS_PEAK = 0.09
+
+	it('plays the CLOSE with its top at the PROGRESS peak, SOUND 1 keeping the CLOSE', () => {
+		expect(second?.progress_end).toEqual(
+			run_board_sound_codec_measured.sound_of(CLOSE_TOP, PROGRESS_PEAK),
+		)
+		expect(CODEC.progress_end).toEqual(
+			run_board_sound_codec_measured.sound_of(CLOSE, PROGRESS_PEAK),
+		)
+	})
+
+	it('rings on for its faded tail, longer than SOUND 1', () => {
+		expect(second?.progress_ring_ms).toBeGreaterThan(CODEC.progress_ring_ms ?? 0)
+	})
+
+	it('adds only the top and the fade to the CLOSE', () => {
+		expect(CLOSE_TOP.lines).toBe(CLOSE.lines)
+		expect(CLOSE_TOP.noise.knots.at(-1)).toEqual([790, 0])
+		expect(CLOSE_TOP.upper?.spectrum.every(([low]) => low >= 10_000)).toBe(true)
+	})
+})

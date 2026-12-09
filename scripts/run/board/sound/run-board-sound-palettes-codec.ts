@@ -37,7 +37,7 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
 const { sound_of } = run_board_sound_codec_measured
-const { CLOSE, HISS } = run_board_sound_codec_calls
+const { CLOSE, CLOSE_TOP, HISS } = run_board_sound_codec_calls
 const { CONFIRM_ON, SELECT } = run_board_sound_codec_dial
 const { BANG } = run_board_sound_codec_over
 const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
@@ -230,11 +230,13 @@ const CODEC: Palette = {
 }
 
 // SOUND 2, the trial adjustments, its tracks WAVs of their own by its name: SOUND 1 with the OPENING's
-// confirms swapped (`next_play`).
+// confirms swapped (`next_play`) and the PROGRESS's typed end the CLOSE with its top (`CLOSE_TOP`).
 const CODEC_2: Palette = {
 	...CODEC,
 	name: 'codec-2',
 	opening_cues: opening_cues(next_play),
+	progress_end: sound_of(CLOSE_TOP, PROGRESS_PEAK),
+	progress_ring_ms: ms_of(CLOSE_TOP),
 }
 
 // The palette of each sound variant other than the first, SOUND 1 being `CODEC`

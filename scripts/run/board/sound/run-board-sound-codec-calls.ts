@@ -3719,6 +3719,48 @@ const CLOSE: Measured = {
 	},
 }
 
+// SOUND 2's CLOSE: CLOSE with the clip's top it lacked, its 10-16 kHz read over the burst (42.40-42.66 s,
+// less the floor before the sound): a dip at 10-11 kHz and the 22.05 kHz mirror above it, on an envelope
+// of its own, rising with the static, held a little longer and gone before its tail. The noise fades to
+// 0 after its last knot, as the clip's does, rather than stopping at it.
+const CLOSE_TOP: Measured = {
+	...CLOSE,
+	noise: { ...CLOSE.noise, knots: [...CLOSE.noise.knots, [790, 0]] },
+	upper: {
+		spectrum: [
+			[10_000, 11_000, -12],
+			[11_000, 12_000, 0],
+			[12_000, 14_000, -4.5],
+			[14_000, 15_000, -7.5],
+			[15_000, 16_000, -24],
+		],
+		knots: [
+			[0, 0],
+			[20, 0.06],
+			[40, 0.22],
+			[60, 0.49],
+			[90, 1],
+			[100, 0.79],
+			[150, 0.72],
+			[170, 0.4],
+			[190, 0.57],
+			[230, 0.35],
+			[260, 0.51],
+			[290, 0.46],
+			[300, 0.32],
+			[350, 0.31],
+			[380, 0.12],
+			[420, 0.07],
+			[510, 0.12],
+			[550, 0.06],
+			[650, 0.04],
+			[750, 0],
+		],
+		seed: 19,
+		peak: 0.02,
+	},
+}
+
 // The line's static: a 0.5-10 kHz hiss, strong for its first third and thinning, a few faint 9-10 kHz
 // whistles in it, and a last swell (uTocTDcE0PY 13.40-14.68 s, the user's "saa", after the calling).
 // Silent from its thinning to the swell, where the clip is down to its background.
@@ -5404,6 +5446,6 @@ const WHINE: Measured = {
 	},
 }
 
-const run_board_sound_codec_calls = { CLOSE, ENTER, HISS, WHINE }
+const run_board_sound_codec_calls = { CLOSE, CLOSE_TOP, ENTER, HISS, WHINE }
 
 export { run_board_sound_codec_calls }
