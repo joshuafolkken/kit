@@ -11,6 +11,7 @@ import { run_board_sound_codec_measured, type Measured } from './run-board-sound
 import { run_board_sound_codec_menu } from './run-board-sound-codec-menu'
 import { run_board_sound_codec_msx } from './run-board-sound-codec-msx'
 import { run_board_sound_codec_over } from './run-board-sound-codec-over'
+import { run_board_sound_codec_psg } from './run-board-sound-codec-psg'
 import { run_board_sound_codec_source, type Source } from './run-board-sound-codec-source'
 import { run_board_sound_codec_source_confirm } from './run-board-sound-codec-source-confirm'
 import { run_board_sound_codec_source_opening } from './run-board-sound-codec-source-opening'
@@ -95,9 +96,23 @@ function fitted_render(fitted: Fitted, fallback: Render): Render {
 	return { measured: notes_or(fallback.measured), source: notes_or(fallback.source) }
 }
 
-// SOUND 1 plays the decided cues; the candidates play SOUND 1 with every undecided fitted cue.
+// `fallback` with each MSX cue the PSG holds played on the chip (`run-board-sound-codec-psg.ts`).
+function chip_render(fallback: Render): Render {
+	function played(measured: Measured, peak: number): Sound {
+		const chip = run_board_sound_codec_psg.CHIPS.get(measured)
+
+		if (chip === undefined) return fallback.measured(measured, peak)
+
+		return run_board_sound_codec_psg.sound_of(chip, peak)
+	}
+
+	return { ...fallback, measured: played }
+}
+
+// SOUND 1 plays the decided cues; the candidates play SOUND 1 with every undecided fitted cue and the
+// MSX cues on the PSG.
 const FIRST_RENDER = fitted_render(DECIDED, DATA_RENDER)
-const CANDIDATE_RENDER = fitted_render(CANDIDATES, FIRST_RENDER)
+const CANDIDATE_RENDER = chip_render(fitted_render(CANDIDATES, FIRST_RENDER))
 
 // A part's sound, named, at `peak`.
 type Play = (name: Part, peak: number) => Sound
