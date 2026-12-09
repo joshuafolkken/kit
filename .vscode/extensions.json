@@ -15,7 +15,6 @@
 		"ms-playwright.playwright",
 		"svelte.svelte-vscode",
 		"bradlc.vscode-tailwindcss",
-		"coderabbit.coderabbit-vscode",
 		"inlang.vs-code-extension"
 	]
 }

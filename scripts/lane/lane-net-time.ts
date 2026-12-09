@@ -16,7 +16,7 @@ import { lane_yield } from './lane-yield'
 // host's sleeps (joshuafolkken/kit#5032), whatever the issue (`lane-sleep.ts`), and a yield's wait for
 // the issue's next dispatch (joshuafolkken/kit#5216), no lane seat held while the holder runs, and a
 // run that ended in a split until the next dispatch (joshuafolkken/kit#6678), the parts' cost. The
-// ship's followup — CI, CodeRabbit and the merge, waited on by the driver with no lane seat held — is
+// ship's followup — CI and the merge, waited on by the driver with no lane seat held — is
 // taken out too, counted apart as a driver stage (joshuafolkken/kit#6541). A ship stop is not taken
 // out: a relaunched child works through its wait. `josh lane:net` prints it, and a causing-lane line
 // declares it (`issue-priority.ts`).
@@ -209,7 +209,7 @@ function is_followup_start(event: RunEvent): boolean {
 }
 
 // `issue`'s ship followups inside `span`, each from its start to the issue's next ship stage line, or
-// else the merge — the driver's wait on CI, CodeRabbit and the merge (joshuafolkken/kit#6541).
+// else the merge — the driver's wait on CI and the merge (joshuafolkken/kit#6541).
 function followed(events: ReadonlyArray<RunEvent>, issue: number, span: LaneSpan): Array<LaneSpan> {
 	const lines = events
 		.filter((event) => event.kind === EVENT_KIND.SHIP_STAGE)

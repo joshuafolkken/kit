@@ -285,8 +285,8 @@ The `basic` profile copies short AI pointers and a `pnpm-workspace.yaml` that ap
 ```text
 CLAUDE.md           AGENTS.md           GEMINI.md
 CODE_OF_CONDUCT.md
-.cursorrules        .coderabbit.yaml    .gitattributes
-.mcp.json           .prettierignore     SECURITY.md
+.cursorrules        .gitattributes      .mcp.json
+.prettierignore     SECURITY.md
 pnpm-workspace.yaml tsconfig.sonar.json
 .github/workflows/ci.yml
 .github/workflows/auto-tag.yml

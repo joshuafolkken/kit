@@ -121,8 +121,8 @@ describe('run_event_stream.append — the bound keeps a shipped track', () => {
 // before any position and the newest is kept.
 describe('run_event_stream.append — the bound drops a superseded pr-checks line', () => {
 	const position = `${ISSUE} launched`
-	const older = `${ISSUE} PR 3765 pass 1 pending 2 fail 0 coderabbit running`
-	const newest = `${ISSUE} PR 3765 pass 3 pending 0 fail 0 coderabbit done`
+	const older = `${ISSUE} PR 3765 pass 1 pending 2 fail 0`
+	const newest = `${ISSUE} PR 3765 pass 3 pending 0 fail 0`
 
 	function checks_stream(filler_count: number): ReadonlyArray<string> {
 		const target = fresh_target()

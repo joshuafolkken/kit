@@ -213,7 +213,7 @@ describe('lane_net_time.net_ms — where a wait ends', () => {
 	})
 })
 
-// joshuafolkken/kit#6541: the followup is the driver's wait on CI, CodeRabbit and the merge.
+// joshuafolkken/kit#6541: the followup is the driver's wait on CI and the merge.
 describe('lane_net_time.net_ms — the followup', () => {
 	const lane = [dispatch(0), merge(30)]
 

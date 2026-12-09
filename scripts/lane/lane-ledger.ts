@@ -23,23 +23,11 @@ const { tail_store } = lane_ledger_tail
 const { window_store } = lane_ledger_tail
 
 // The names a reader looks entries up by and the ledger it reads, the writer's own.
-const {
-	CI_WAIT_STAGE,
-	CODERABBIT_RATE_LIMIT_STAGE,
-	CODERABBIT_RETRIGGER_STAGE,
-	CODERABBIT_WAIT_STAGE,
-	KIND,
-	PRE_DETACH_STAGE,
-	ROUND_ONE_REUSED,
-	target,
-	target_of,
-} = lane_ledger_write
+const { CI_WAIT_STAGE, KIND, PRE_DETACH_STAGE, ROUND_ONE_REUSED, target, target_of } =
+	lane_ledger_write
 
 const lane_ledger = {
 	CI_WAIT_STAGE,
-	CODERABBIT_RATE_LIMIT_STAGE,
-	CODERABBIT_RETRIGGER_STAGE,
-	CODERABBIT_WAIT_STAGE,
 	KIND,
 	PRE_DETACH_STAGE,
 	ROUND_ONE_REUSED,

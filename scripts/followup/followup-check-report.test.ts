@@ -1,4 +1,4 @@
-import { CODE_RABBIT, make_pr_snapshot, SONAR_QUBE } from '#scripts/gh/git-pr-checks-fixture'
+import { make_pr_snapshot, SONAR_QUBE } from '#scripts/gh/git-pr-checks-fixture'
 import { describe, expect, it } from 'vitest'
 import { followup_check_report } from './followup-check-report'
 
@@ -9,7 +9,7 @@ const WORKERS_BUILDS = 'Workers Builds'
 const REQUIRED_E2E = 'E2E'
 const RERUN_JOB = 'Detect E2E'
 
-const QUIET = { snapshot: make_pr_snapshot(), reran: [], is_retriggered: false }
+const QUIET = { snapshot: make_pr_snapshot(), reran: [] }
 
 describe('followup_check_report.lines — failed checks', () => {
 	it('writes one line per failed check and tells required from not required', () => {
@@ -34,19 +34,16 @@ describe('followup_check_report.lines — failed checks', () => {
 	})
 })
 
-describe('followup_check_report.lines — reruns and retriggers', () => {
-	it('lists a rerun job and the CodeRabbit retrigger beside a failed check', () => {
+describe('followup_check_report.lines — reruns', () => {
+	it('lists a rerun job beside a failed check', () => {
 		const snapshot = make_pr_snapshot({
-			rollup: [{ name: CODE_RABBIT, status: 'fail' }],
+			rollup: [{ name: WORKERS_BUILDS, status: 'fail' }],
 		})
 
-		expect(
-			followup_check_report.lines({ snapshot, reran: [RERUN_JOB], is_retriggered: true }),
-		).toStrictEqual([
+		expect(followup_check_report.lines({ snapshot, reran: [RERUN_JOB] })).toStrictEqual([
 			'Checks:',
-			`- ${CODE_RABBIT} — failed (not required)`,
+			`- ${WORKERS_BUILDS} — failed (not required)`,
 			`- ${RERUN_JOB} — re-run once, judged flaky; green on the re-run`,
-			`- ${CODE_RABBIT} — rate limited; review retriggered`,
 		])
 	})
 

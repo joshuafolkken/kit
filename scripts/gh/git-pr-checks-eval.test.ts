@@ -1,17 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+	collect_blocking_failures,
 	evaluate_pr_state,
-	is_coderabbit_rate_limited,
 	read_required_statuses,
 	REQUIRED_CHECKS,
 } from './git-pr-checks-eval'
-import { CODE_RABBIT, make_pr_snapshot, PASSING_ROLLUP, SONAR_QUBE } from './git-pr-checks-fixture'
+import { make_pr_snapshot, OTHER_CHECK, PASSING_ROLLUP, SONAR_QUBE } from './git-pr-checks-fixture'
 import { parse_pr_state_snapshot, type RollupCheck } from './git-pr-checks-parse'
 
 const LIGHTHOUSE = 'Lighthouse'
+const CODE_RABBIT = 'CodeRabbit'
 
 describe('REQUIRED_CHECKS', () => {
-	it('excludes CodeRabbit while the temporary kit#753 policy is active', () => {
+	it('does not require CodeRabbit', () => {
 		expect(REQUIRED_CHECKS).not.toContain(CODE_RABBIT)
 	})
 
@@ -29,14 +30,14 @@ describe('read_required_statuses', () => {
 	})
 
 	it('returns missing for a required check not in the rollup', () => {
-		const statuses = read_required_statuses([{ name: CODE_RABBIT, status: 'pass' }])
+		const statuses = read_required_statuses([{ name: OTHER_CHECK, status: 'pass' }])
 
 		expect(statuses).toContain('missing')
 	})
 
 	it('returns the actual status for a pending required check', () => {
 		const checks: Array<RollupCheck> = [
-			{ name: CODE_RABBIT, status: 'pass' },
+			{ name: OTHER_CHECK, status: 'pass' },
 			{ name: SONAR_QUBE, status: 'pending' },
 		]
 		const statuses = read_required_statuses(checks)
@@ -90,40 +91,43 @@ describe('evaluate_pr_state — success', () => {
 	})
 })
 
-describe('evaluate_pr_state — temporary CodeRabbit skip (kit#753)', () => {
-	it('returns success when UNSTABLE is caused only by a pending CodeRabbit check', () => {
-		const snapshot = make_pr_snapshot({
-			merge_state_status: 'UNSTABLE',
-			rollup: [
-				{ name: CODE_RABBIT, status: 'pending' },
-				{ name: SONAR_QUBE, status: 'pass' },
-			],
-		})
+function unstable_with(name: string, status: string): ReturnType<typeof make_pr_snapshot> {
+	return make_pr_snapshot({
+		merge_state_status: 'UNSTABLE',
+		rollup: [
+			{ name, status },
+			{ name: SONAR_QUBE, status: 'pass' },
+		],
+	})
+}
 
-		expect(evaluate_pr_state(snapshot)).toBe('success')
+describe('evaluate_pr_state — a check named CodeRabbit has no special case', () => {
+	it('returns pending when UNSTABLE is caused by a pending CodeRabbit check', () => {
+		expect(evaluate_pr_state(unstable_with(CODE_RABBIT, 'pending'))).toBe('pending')
 	})
 
-	it('returns success when UNSTABLE is caused only by a failing CodeRabbit suite job', () => {
-		const snapshot = make_pr_snapshot({
-			merge_state_status: 'UNSTABLE',
-			rollup: [
-				{ name: `${CODE_RABBIT} / Review`, status: 'fail' },
-				{ name: SONAR_QUBE, status: 'pass' },
-			],
-		})
+	it('returns failure when a non-required CodeRabbit suite job has failed', () => {
+		const snapshot = unstable_with(`${CODE_RABBIT} / Review`, 'fail')
 
-		expect(evaluate_pr_state(snapshot)).toBe('success')
+		expect(collect_blocking_failures(snapshot)).toStrictEqual([`${CODE_RABBIT} / Review`])
+		expect(evaluate_pr_state(snapshot)).toBe('failure')
+	})
+
+	it('answers the same as for any other failed non-required check', () => {
+		expect(evaluate_pr_state(unstable_with(CODE_RABBIT, 'fail'))).toBe(
+			evaluate_pr_state(unstable_with(LIGHTHOUSE, 'fail')),
+		)
 	})
 })
 
-describe('evaluate_pr_state — UNSTABLE not attributable to CodeRabbit', () => {
+describe('evaluate_pr_state — UNSTABLE not attributable to an optional check', () => {
 	it('returns pending when UNSTABLE has no non-passing checks to attribute', () => {
 		const snapshot = make_pr_snapshot({ merge_state_status: 'UNSTABLE' })
 
 		expect(evaluate_pr_state(snapshot)).toBe('pending')
 	})
 
-	it('returns pending when the only non-passing non-CodeRabbit check is still running', () => {
+	it('returns pending when the only non-passing check is still running and no context is known', () => {
 		const snapshot = make_pr_snapshot({
 			merge_state_status: 'UNSTABLE',
 			rollup: [...PASSING_ROLLUP, { name: LIGHTHOUSE, status: 'pending' }],
@@ -137,7 +141,7 @@ describe('evaluate_pr_state — failure', () => {
 	it('returns failure when a required check has failed', () => {
 		const snapshot = make_pr_snapshot({
 			rollup: [
-				{ name: CODE_RABBIT, status: 'pass' },
+				{ name: OTHER_CHECK, status: 'pass' },
 				{ name: SONAR_QUBE, status: 'fail' },
 			],
 		})
@@ -160,7 +164,7 @@ describe('evaluate_pr_state — pending', () => {
 	it('returns pending when a required check is still pending', () => {
 		const snapshot = make_pr_snapshot({
 			rollup: [
-				{ name: CODE_RABBIT, status: 'pass' },
+				{ name: OTHER_CHECK, status: 'pass' },
 				{ name: SONAR_QUBE, status: 'pending' },
 			],
 		})
@@ -170,7 +174,7 @@ describe('evaluate_pr_state — pending', () => {
 
 	it('returns pending when a required check is missing', () => {
 		const snapshot = make_pr_snapshot({
-			rollup: [{ name: CODE_RABBIT, status: 'pass' }],
+			rollup: [{ name: OTHER_CHECK, status: 'pass' }],
 		})
 
 		expect(evaluate_pr_state(snapshot)).toBe('pending')
@@ -183,9 +187,8 @@ function skipped_job(name: string): Record<string, string> {
 
 // Regression guard for #793, written against a raw payload rather than hand-built RollupChecks
 // because the defect lived in the seam between the two modules: the parser recorded GitHub's
-// SKIPPED conclusion as a failure, so the kit#753 escape hatch saw non-CodeRabbit entries in the
-// non-passing set and left the merge gate waiting until it timed out. This is the shape of PR #792,
-// whose only outstanding check was a slow CodeRabbit review.
+// SKIPPED conclusion as a failure, so the optional-check exemption saw skipped jobs in the
+// non-passing set and left the merge gate waiting until it timed out.
 describe('evaluate_pr_state — parsed payload with skipped jobs (#793)', () => {
 	const raw = JSON.stringify({
 		mergeStateStatus: 'UNSTABLE',
@@ -195,7 +198,7 @@ describe('evaluate_pr_state — parsed payload with skipped jobs (#793)', () => 
 			skipped_job('E2E'),
 			skipped_job('Notify Auto Tag'),
 			{ __typename: 'CheckRun', name: SONAR_QUBE, status: 'COMPLETED', conclusion: 'SUCCESS' },
-			{ __typename: 'StatusContext', context: CODE_RABBIT, state: 'PENDING' },
+			{ __typename: 'StatusContext', context: OTHER_CHECK, state: 'PENDING' },
 		],
 	})
 
@@ -203,11 +206,13 @@ describe('evaluate_pr_state — parsed payload with skipped jobs (#793)', () => 
 		const snapshot = parse_pr_state_snapshot(raw)
 		const non_passing = snapshot.rollup.filter((check) => check.status !== 'pass')
 
-		expect(non_passing).toStrictEqual([{ name: CODE_RABBIT, status: 'pending' }])
+		expect(non_passing).toStrictEqual([{ name: OTHER_CHECK, status: 'pending' }])
 	})
 
-	it('opens the merge gate when the pending CodeRabbit review is all that remains', () => {
-		expect(evaluate_pr_state(parse_pr_state_snapshot(raw))).toBe('success')
+	it('opens the merge gate when an optional check still running is all that remains', () => {
+		const snapshot = { ...parse_pr_state_snapshot(raw), required_contexts: [SONAR_QUBE] }
+
+		expect(evaluate_pr_state(snapshot)).toBe('success')
 	})
 })
 
@@ -229,7 +234,7 @@ describe('REQUIRED_CHECKS — JOSH_REQUIRED_CHECKS env var override', () => {
 
 		expect(checks).toContain(LIGHTHOUSE)
 		expect(checks).toContain('DeployCheck')
-		expect(checks).not.toContain(CODE_RABBIT)
+		expect(checks).not.toContain(SONAR_QUBE)
 	})
 })
 
@@ -243,37 +248,5 @@ describe('REQUIRED_CHECKS — JOSH_REQUIRED_CHECKS env var not set', () => {
 
 		expect(checks).not.toContain(CODE_RABBIT)
 		expect(checks).toContain(SONAR_QUBE)
-	})
-})
-
-describe('is_coderabbit_rate_limited', () => {
-	it('is true for a CodeRabbit check whose description says the review was rate limited', () => {
-		const check: RollupCheck = {
-			name: CODE_RABBIT,
-			status: 'pass',
-			description: 'Review rate limited',
-		}
-
-		expect(is_coderabbit_rate_limited(check)).toBe(true)
-	})
-
-	it('is false for a finished CodeRabbit review', () => {
-		const check: RollupCheck = {
-			name: CODE_RABBIT,
-			status: 'pass',
-			description: 'Review completed',
-		}
-
-		expect(is_coderabbit_rate_limited(check)).toBe(false)
-	})
-
-	it('is false for another check that mentions a rate limit', () => {
-		const check: RollupCheck = {
-			name: SONAR_QUBE,
-			status: 'pass',
-			description: 'Rate limit reached',
-		}
-
-		expect(is_coderabbit_rate_limited(check)).toBe(false)
 	})
 })

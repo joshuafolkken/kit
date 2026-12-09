@@ -14,14 +14,14 @@ import {
 // deliberately not in `DEFAULT_REQUIRED_CHECKS`. A *failed* E2E job is caught by
 // `collect_blocking_failures` since joshuafolkken/kit#990, which short-circuits `evaluate_pr_state`
 // before the merge state is consulted at all. A *non-passing but not failed* one — still running, or
-// pending beside a pending CodeRabbit review — reaches GitHub's `mergeStateStatus` instead, and
+// pending beside a pending optional check — reaches GitHub's `mergeStateStatus` instead, and
 // `is_mergeable_state` demands `CLEAN`. Both paths are exercised on purpose: the fast fail must not
 // become the only thing standing between a red E2E and a merge. Every fixture states its merge state
 // explicitly rather than defaulting it — that string is the mechanism under test for the second
 // path, not scaffolding. Whether `E2E` should *also* be a required check was answered in
 // joshuafolkken/kit#991 — it should not, and the last describe in this file is that decision.
 const E2E_CHECK = 'E2E'
-const CODE_RABBIT = 'CodeRabbit'
+const OTHER_CHECK = 'Lint'
 const SONAR_QUBE = 'SonarQube'
 const UNSTABLE = 'UNSTABLE'
 // What GitHub reports while a check is still running: not CLEAN, so the gate stays closed.
@@ -146,7 +146,7 @@ describe('a non-passing E2E job keeps the merge closed', () => {
 		const snapshot = snapshot_with_e2e({
 			...state,
 			others: [
-				{ name: CODE_RABBIT, status: 'pass' },
+				{ name: OTHER_CHECK, status: 'pass' },
 				{ name: SONAR_QUBE, status: 'pass' },
 			],
 		})
@@ -154,19 +154,19 @@ describe('a non-passing E2E job keeps the merge closed', () => {
 		expect(evaluate_pr_state(snapshot)).not.toBe(SUCCESS)
 	})
 
-	// The one opening in the wall is the temporary kit#753 CodeRabbit skip, and it applies only when
-	// *every* non-passing check is CodeRabbit's. An E2E job that is not passing beside a pending
-	// review must still block the merge. Both statuses are asserted because they take different routes: `fail` is caught
-	// by the kit#990 fast fail before the exemption is reached, while `pending` is what actually puts
-	// the exemption to the test.
+	// The one opening in the wall is the optional-check exemption, and it applies only when *every*
+	// non-passing check is an optional one still running. An E2E job that is not passing beside a
+	// pending optional check must still block the merge. Both statuses are asserted because they take
+	// different routes: `fail` is caught by the kit#990 fast fail before the exemption is reached,
+	// while `pending` is what actually puts the exemption to the test.
 	it.each([{ e2e_status: 'fail' }, { e2e_status: 'pending' }])(
-		'is not swept through the temporary CodeRabbit exemption while E2E is $e2e_status',
+		'is not swept through the optional-check exemption while E2E is $e2e_status',
 		(state) => {
 			const snapshot = snapshot_with_e2e({
 				...state,
 				merge_state_status: UNSTABLE,
 				others: [
-					{ name: CODE_RABBIT, status: 'pending' },
+					{ name: CODEQL_RUNNING.name, status: 'pending' },
 					{ name: SONAR_QUBE, status: 'pass' },
 				],
 			})

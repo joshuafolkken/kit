@@ -69,7 +69,6 @@ const AI_COPY_FILES: ReadonlyArray<string> = [
 	'GEMINI.md',
 	'CODE_OF_CONDUCT.md',
 	'.cursorrules',
-	'.coderabbit.yaml',
 	'.gitattributes',
 	'.mcp.json',
 	'.prettierignore',

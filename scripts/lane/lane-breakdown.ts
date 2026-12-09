@@ -40,7 +40,7 @@ interface Stage {
 interface Breakdown {
 	// Longest first, the waits and the driver's followup taken out.
 	stages: ReadonlyArray<Stage>
-	// The driver's followup outside the waits — CI, CodeRabbit and the merge, no lane seat held — or
+	// The driver's followup outside the waits — CI and the merge, no lane seat held — or
 	// empty without one.
 	driver?: ReadonlyArray<Stage>
 	// The waits taken out, together.

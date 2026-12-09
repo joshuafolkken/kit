@@ -3,8 +3,8 @@ import { run_event_kind } from '#scripts/run/event/run-event-kind'
 import { run_event_scope } from '#scripts/run/event/run-event-scope'
 import type { RunEvent } from '#scripts/run/event/run-event-stream'
 
-// Each child's newest `pr-checks` line — its pull request's CI counts and CodeRabbit's state as
-// `josh followup` last polled them (joshuafolkken/kit#3770). Read from the stream alone, so a redraw
+// Each child's newest `pr-checks` line — its pull request's CI counts as `josh followup` last
+// polled them (joshuafolkken/kit#3770). Read from the stream alone, so a redraw
 // asks GitHub nothing.
 
 interface HeldChecks {

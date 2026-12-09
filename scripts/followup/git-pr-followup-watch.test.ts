@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_checks, WATCH_FAILED_NOTE } from './git-pr-followup'
 
-// joshuafolkken/kit#999: the watch fails when **any** check has failed, CodeRabbit included, and
-// `run_checks` let that escape. On a pull request whose checks all finished
-// inside the two-minute window with only CodeRabbit red, `followup` therefore died before
-// `evaluate_pr_state` could apply kit#753's exemption at all — invisible on a slower suite, where the
+// joshuafolkken/kit#999: the watch fails when **any** check has failed, a non-required one included,
+// and `run_checks` let that escape. On a pull request whose checks all finished
+// inside the two-minute window with only a non-required check red, `followup` therefore died before
+// `evaluate_pr_state` could judge it at all — invisible on a slower suite, where the
 // watch times out first. The watch is a look ahead, not a gate.
 //
 // A separate suite from `git-pr-followup.test.ts` because `run_checks` needs only these two
@@ -30,7 +30,7 @@ const { git_pr_checks, DEFAULT_STABLE_READS, WATCH_CONFIRMED_STABLE_READS } =
 	await import('#scripts/gh/git-pr-checks')
 
 const BRANCH_NAME = 'test-branch'
-const WATCH_EXIT_ONE = 'gh api reported a failing check on the branch: CodeRabbit'
+const WATCH_EXIT_ONE = 'gh api reported a failing check on the branch: Lint'
 const EVALUATOR_FAILURE = 'PR checks failed (failed checks: E2E).'
 const SNAPSHOT = { rollup: [], merge_state_status: undefined, review_decision: undefined }
 
@@ -48,7 +48,7 @@ function answer_checks(snapshot_json: string): void {
 // The raw `gh pr view` payload, which is what the guard reads — the parsed snapshot cannot answer
 // the question, because it degrades an unreadable answer to the same empty rollup.
 const WITH_A_CHECK = JSON.stringify({
-	statusCheckRollup: [{ name: 'CodeRabbit', conclusion: 'FAILURE' }],
+	statusCheckRollup: [{ name: 'Lint', conclusion: 'FAILURE' }],
 })
 const WITH_NO_CHECKS = JSON.stringify({ statusCheckRollup: [] })
 

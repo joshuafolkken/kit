@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_STABLE_READS, wait_for_pr_success } from './git-pr-checks'
 import { describe_pr_failure, evaluate_pr_state } from './git-pr-checks-eval'
-import { CODE_RABBIT, make_pr_snapshot, PASSING_ROLLUP, SONAR_QUBE } from './git-pr-checks-fixture'
+import { make_pr_snapshot, OTHER_CHECK, PASSING_ROLLUP, SONAR_QUBE } from './git-pr-checks-fixture'
 import { parse_pr_state_snapshot, type PrStateSnapshot } from './git-pr-checks-parse'
 
 // GitHub reports failed optional jobs as `UNSTABLE`, so followup must inspect their results to
-// stop promptly with the failing job's name. The success cases preserve the CodeRabbit exception
-// and E2E gate while pinning the failure path (joshuafolkken/kit#990, kit#753, kit#902).
+// stop promptly with the failing job's name. The success cases preserve the optional-check
+// exception and E2E gate while pinning the failure path (joshuafolkken/kit#990, kit#902).
 const E2E = 'E2E'
 const CHECKS = 'Checks'
 const UNSTABLE = 'UNSTABLE'
@@ -59,7 +59,7 @@ describe('evaluate_pr_state — a conflicting pull request ends the wait (#1232)
 		const snapshot = make_pr_snapshot({
 			merge_state_status: DIRTY,
 			rollup: [
-				{ name: CODE_RABBIT, status: 'pending' },
+				{ name: OTHER_CHECK, status: 'pending' },
 				{ name: SONAR_QUBE, status: 'pending' },
 			],
 		})
@@ -90,21 +90,6 @@ describe('evaluate_pr_state — what the fast fail must not reach (#990)', () =>
 		vi.unstubAllEnvs()
 	})
 
-	// kit#753 has CodeRabbit non-blocking end to end, so its own failure still has to leave the gate
-	// exactly where it was. This is the one check whose red is allowed.
-	it('leaves a CodeRabbit-only failure passing', async () => {
-		const { evaluate_pr_state: evaluate } = await import('./git-pr-checks-eval')
-		const snapshot = make_pr_snapshot({
-			merge_state_status: UNSTABLE,
-			rollup: [
-				{ name: `${CODE_RABBIT} / Review`, status: 'fail' },
-				{ name: SONAR_QUBE, status: 'pass' },
-			],
-		})
-
-		expect(evaluate(snapshot)).toBe('success')
-	})
-
 	// A job whose `if:` condition was false is COMPLETED/SKIPPED, which the parser reads as passing —
 	// so the fast fail never sees it. Asserted from a raw payload because the claim spans the parser
 	// and the evaluator, and because a conditional job must not read as a failed one.
@@ -116,11 +101,12 @@ describe('evaluate_pr_state — what the fast fail must not reach (#990)', () =>
 			statusCheckRollup: [
 				{ __typename: 'CheckRun', name: E2E, status: 'COMPLETED', conclusion: 'SKIPPED' },
 				{ __typename: 'CheckRun', name: SONAR_QUBE, status: 'COMPLETED', conclusion: 'SUCCESS' },
-				{ __typename: 'StatusContext', context: CODE_RABBIT, state: 'PENDING' },
+				{ __typename: 'StatusContext', context: OTHER_CHECK, state: 'PENDING' },
 			],
 		})
+		const snapshot = { ...parse_pr_state_snapshot(raw), required_contexts: [SONAR_QUBE] }
 
-		expect(evaluate(parse_pr_state_snapshot(raw))).toBe('success')
+		expect(evaluate(snapshot)).toBe('success')
 	})
 })
 
@@ -149,21 +135,6 @@ describe('describe_pr_failure', () => {
 		expect(describe_pr_failure(snapshot)).toBe(
 			`PR checks failed (review requested changes; failed checks: ${E2E}).`,
 		)
-	})
-
-	// The kit#753 exemption reaches the message too: a CodeRabbit failure is not what stopped the
-	// run, so naming it would point the reader at the one check that was allowed to be red.
-	it('omits a non-required CodeRabbit failure', () => {
-		const snapshot = make_pr_snapshot({
-			merge_state_status: UNSTABLE,
-			review_decision: CHANGES_REQUESTED,
-			rollup: [
-				{ name: CODE_RABBIT, status: 'fail' },
-				{ name: SONAR_QUBE, status: 'pass' },
-			],
-		})
-
-		expect(describe_pr_failure(snapshot)).toBe(REVIEW_FAILURE_MESSAGE)
 	})
 })
 

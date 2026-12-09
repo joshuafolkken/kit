@@ -7,7 +7,7 @@ import { lane_stage_events } from './lane-stage-events'
 // the stage or step, not one lane, since `run:chain` runs several times per lane. The stages come
 // from the `chain-stage` lines `run:chain` appends as each stage ends (joshuafolkken/kit#8286); the
 // steps from the `stage` lines `josh ship` writes, whose `stage` is in `lane_stage_events.SHIP_STAGES`
-// — the other `stage` lines (`ci-wait`, the CodeRabbit waits) are not ship steps.
+// — the other `stage` lines (`ci-wait`) are not ship steps.
 
 type ChainStageEntry = Extract<LedgerEntry, { kind: typeof KIND.CHAIN_STAGE }>
 type StageEntry = Extract<LedgerEntry, { kind: typeof KIND.STAGE }>

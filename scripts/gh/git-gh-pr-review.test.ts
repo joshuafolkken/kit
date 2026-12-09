@@ -15,7 +15,7 @@ import { parse_pr_state_snapshot } from './git-pr-checks-parse'
 
 const ALICE = 'alice'
 const BOB = 'bob'
-const CODE_RABBIT = 'coderabbitai[bot]'
+const COMMENTING_BOT = 'reviewer-app[bot]'
 
 function reviews(...rows: ReadonlyArray<{ login: string; state: string }>): string {
 	return JSON.stringify(rows.map((row) => ({ state: row.state, user: { login: row.login } })))
@@ -70,11 +70,10 @@ describe('to_review_decision — one reviewer, folded to their latest verdict', 
 	})
 })
 
-// COMMENTED is not a corner case here: CodeRabbit posts its review as COMMENTED on every pull
-// request this tooling opens, so counting it would bury a standing change request under a comment.
+// Counting COMMENTED would bury a standing change request under a reviewer's later comment.
 describe('to_review_decision — states that do not change the decision', () => {
 	it('ignores a COMMENTED review on its own', () => {
-		expect(decide({ login: CODE_RABBIT, state: 'COMMENTED' })).toBe(REVIEW_NONE)
+		expect(decide({ login: COMMENTING_BOT, state: 'COMMENTED' })).toBe(REVIEW_NONE)
 	})
 
 	it('does not let a later COMMENTED clear a standing change request', () => {

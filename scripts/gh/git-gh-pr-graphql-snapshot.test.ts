@@ -55,7 +55,7 @@ const COMMIT_ID = 'C_head_commit_node'
 const BASE_BRANCH = 'main'
 const SONAR_QUBE = 'SonarQube'
 const E2E = 'E2E'
-const CODE_RABBIT = 'CodeRabbit'
+const OTHER_CHECK = 'Lint'
 const NEXT_CURSOR = 'cursor-after-the-first-page'
 const REVIEWING = 'Review in progress'
 
@@ -177,7 +177,7 @@ function rest_routes(): Record<string, GhApiAnswer> {
 				{ name: E2E, status: 'in_progress', conclusion: JSON.parse('null') },
 			]),
 			[commit_status_path()]: status_pages([
-				{ context: CODE_RABBIT, state: 'pending', description: REVIEWING },
+				{ context: OTHER_CHECK, state: 'pending', description: REVIEWING },
 			]),
 			[pr_reviews_path()]: JSON.stringify([{ state: 'APPROVED', user: { login: 'alice' } }]),
 			[rules_path]: JSON.stringify(rules),
@@ -186,7 +186,7 @@ function rest_routes(): Record<string, GhApiAnswer> {
 }
 
 const MIXED_NODES = [
-	status_node(CODE_RABBIT, 'PENDING'),
+	status_node(OTHER_CHECK, 'PENDING'),
 	check_run_node(SONAR_QUBE, 'COMPLETED', 'SUCCESS'),
 	check_run_node(E2E, 'IN_PROGRESS'),
 ]
@@ -342,7 +342,7 @@ describe('pr_get_state_snapshot — a REST session', () => {
 					{ name: SONAR_QUBE, status: 'completed', conclusion: 'success' },
 					{ name: E2E, status: 'in_progress', conclusion: JSON.parse('null') },
 					{
-						context: CODE_RABBIT,
+						context: OTHER_CHECK,
 						state: 'pending',
 						description: REVIEWING,
 						[TYPE_NAME]: 'StatusContext',

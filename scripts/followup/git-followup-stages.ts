@@ -2,18 +2,17 @@ import { PrConflictError } from '#scripts/gh/git-pr-checks-eval'
 import { lane_ledger_write } from '#scripts/lane/lane-ledger-write'
 import { time_format } from '#scripts/time-runtime/time-format'
 import { followup_ci_path, type CiPath } from './followup-ci-path'
-import { followup_coderabbit_wait, type CodeRabbitWait } from './followup-coderabbit-wait'
 
 // Where `pnpm josh followup` spends its own wall clock.
 //
-// One invocation does nine things in order — the `closes #N` check, the three GitHub reads the
-// notification needs, the required-check wait, the CodeRabbit line comments, the AI reviewers'
-// top-level comments, the completion Telegram, the merge request, the completion comment and the
-// epic auto-close. Untimed, every proposal to shorten it is a guess, and a guess made under time
-// pressure falls on whichever stretch is easiest to cut rather than on the one that is long.
+// One invocation does eight things in order — the `closes #N` check, the three GitHub reads the
+// notification needs, the required-check wait, the AI reviewers' top-level comments, the completion
+// Telegram, the merge request, the completion comment and the epic auto-close. Untimed, every
+// proposal to shorten it is a guess, and a guess made under time pressure falls on whichever stretch
+// is easiest to cut rather than on the one that is long.
 //
-// **Those nine are six printed rows**: the four reads in front of the wait go out together, so do the
-// Telegram and the merge, and so do the two steps after the merge, and a lap measures an interval
+// **Those eight are five printed rows**: the four reads in front of the wait go out together, so do
+// the Telegram and the merge, and so do the two steps after the merge, and a lap measures an interval
 // rather than a call. `STAGE` below is the list; the three names carrying `and` are the batches.
 //
 // **Laps, not a wrapper per stage.** The alternative was a `measure(name, () => …)` closure around
@@ -65,10 +64,6 @@ const NO_DURATION = 0
 const STAGE = {
 	closes_and_context: 'closes-and-context',
 	checks_wait: 'checks-wait',
-	// Only on a run that retriggered a rate-limited CodeRabbit: the window and the review after it
-	// (joshuafolkken/kit#5289), kept out of `checks-wait` so the `ci-wait` row is the checks alone.
-	coderabbit_retrigger: 'coderabbit-retrigger',
-	coderabbit_comments: 'coderabbit-comments',
 	ai_review_comments: 'ai-review-comments',
 	// The interval of a run that merged nothing, where the send has nothing to go beside.
 	telegram: 'telegram',
@@ -102,14 +97,12 @@ interface FollowupStage {
 // `buffered-process.ts` states: it is monotonic, so a system clock adjusted mid-wait cannot produce a
 // negative lap.
 //
-// `coderabbit` rides on the log because every check wait of the run — the merge gate's and the one the
-// merge goes back to (#4036) — adds to the same CodeRabbit time. `ci_path` is the first wait's
-// per-check timing, which the `ci-wait` row carries (`followup-ci-path.ts`), with `issue` once the run
-// knows it, so `lane:breakdown` finds the lane's row.
+// `ci_path` is the first wait's per-check timing, which the `ci-wait` row carries
+// (`followup-ci-path.ts`), with `issue` once the run knows it, so `lane:breakdown` finds the lane's
+// row.
 interface StageLog {
 	stages: Array<FollowupStage>
 	last_ms: number
-	coderabbit: CodeRabbitWait
 	ci_path: CiPath
 	// The CI jobs the check wait reran as flaky, read into the completion notification (#5545).
 	reran: Array<string>
@@ -120,7 +113,6 @@ function new_log(): StageLog {
 	return {
 		stages: [],
 		last_ms: performance.now(),
-		coderabbit: followup_coderabbit_wait.new_wait(),
 		ci_path: followup_ci_path.new_path(),
 		reran: [],
 	}
@@ -174,8 +166,8 @@ function print_stages(log: StageLog): void {
 
 // The wait for CI goes to the lane ledger as well, where `josh lane:stats` reads it beside the review
 // round it would overlap: the printed block reaches only this run's reader. A wait that threw is the
-// `interrupted` lap and records nothing here. CodeRabbit's part of the waits goes beside it.
-async function record_ci_wait(log: StageLog): Promise<void> {
+// `interrupted` lap and records nothing here.
+async function record_waits(log: StageLog): Promise<void> {
 	const wait = log.stages.find((stage) => stage.name === STAGE.checks_wait)
 
 	if (wait === undefined) return
@@ -186,11 +178,6 @@ async function record_ci_wait(log: StageLog): Promise<void> {
 		...(log.issue !== undefined && { issue: log.issue }),
 		...followup_ci_path.record_of(log.ci_path),
 	})
-}
-
-async function record_waits(log: StageLog): Promise<void> {
-	await record_ci_wait(log)
-	await followup_coderabbit_wait.record(log.coderabbit)
 }
 
 const git_followup_stages = {

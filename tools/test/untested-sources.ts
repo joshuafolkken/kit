@@ -68,7 +68,6 @@ const UNTESTED_SOURCES: ReadonlyArray<string> = [
 	'scripts/gh/gh-cli-token.ts',
 	'scripts/gh/git-gh-helpers.ts',
 	'scripts/gh/git-gh-rest-state.ts',
-	'scripts/gh/git-pr-coderabbit.ts',
 	'scripts/git/git-diff-reads.ts',
 	'scripts/git/git-fixture-workspace.ts',
 	'scripts/git/git-ls-remote.ts',

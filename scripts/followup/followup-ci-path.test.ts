@@ -57,7 +57,7 @@ describe('followup_ci_path.record_of — the critical path', () => {
 })
 
 describe('followup_ci_path.record_of — what it leaves out', () => {
-	it('leaves CodeRabbit to its own coderabbit-wait row', () => {
+	it('times a check named CodeRabbit like any other', () => {
 		const path = polled([
 			[0, [check('CodeRabbit', PENDING), check('test', PENDING)]],
 			[10, [check('CodeRabbit', PENDING), check('test', PASS)]],
@@ -65,8 +65,8 @@ describe('followup_ci_path.record_of — what it leaves out', () => {
 		])
 
 		expect(followup_ci_path.record_of(path)).toStrictEqual({
-			last_check: 'test',
-			check_ms: { test: 10 * SECONDS },
+			last_check: 'CodeRabbit',
+			check_ms: { CodeRabbit: 60 * SECONDS, test: 10 * SECONDS },
 		})
 	})
 

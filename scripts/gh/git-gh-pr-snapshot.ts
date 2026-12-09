@@ -60,7 +60,7 @@ async function pr_get_review_decision(pr_number: number): Promise<string> {
 
 // `mergeStateStatus` is upper-cased because that is the spelling `gh` uses and the spelling
 // `git-pr-checks-eval.ts` compares strictly against: `MERGE_STATE_CLEAN` never matches a lower-case
-// `clean`, which would also take every pull request out of the CodeRabbit non-blocking exemption
+// `clean`, which would also take every pull request out of the optional-check exemption
 // keyed on `UNSTABLE`. The rule is shared with `to_pr_info` rather than written twice.
 //
 // **`headRefOid` is the commit the rollup was read from**, in `gh`'s spelling, so a merge can be bound

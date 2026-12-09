@@ -175,12 +175,6 @@ In kit every skill or prompt change is a distributed path, so a stop on a claime
 the work its own acceptance criteria ordered. The claim is reported in the completion notification
 and the Issue report instead, and the merge proceeds.
 
-### The temporary CodeRabbit exemption
-
-CodeRabbit was made non-blocking end to end as a temporary measure — joshuafolkken/kit#753. It is
-reverted together with joshuafolkken/kit#752; the revert restores it to the default required checks
-and turns its actionable count and unreadable line-comment listing back into blockers.
-
 ## Background commands
 
 Rationale behind `.claude/skills/workflow-commands/background-commands.md`.
@@ -1001,7 +995,7 @@ first answer is `wait`, `stop` or `complete` would leave a rewritten `pnpm-lock.
 default branch with nothing to commit it, which the next `git pull` refuses to merge over.
 
 What the hoist removes is the other N-1 children carrying the bumps. Each child's PR would otherwise
-carry unrelated bumps that `/code-review` and CodeRabbit read, whose CI failures are attributed to the
+carry unrelated bumps that `/code-review` reads, whose CI failures are attributed to the
 child, and which miss the eslint cache key (`hashFiles('pnpm-lock.yaml')`) on every PR.
 
 A resumed session asks again because the tree it finds may be days old: a session resumed within the

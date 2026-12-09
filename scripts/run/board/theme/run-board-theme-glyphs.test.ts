@@ -29,7 +29,7 @@ const BOLD = `${ESCAPE}[1m`
 const INTENSITY_OFF = `${ESCAPE}[22m`
 // The tone of each text the Issue's table names; `▾` reads as `V` too, but is a disclosure mark.
 const TABLE: Readonly<Record<Tone, ReadonlyArray<string>>> = {
-	alert: ['P1', 'FL', '[]', 'XX', '!!', 'XP', 'RL', '##', 'NO', 'HT', 'X'],
+	alert: ['P1', 'FL', '[]', 'XX', '!!', 'XP', '##', 'NO', 'HT', 'X'],
 	caution: ['P2', '??', 'JG', '[_', 'LC', 'T+', '!', '<<'],
 	human: [String.raw`\O`, 'HU', '!?', 'Q?'],
 	done: ['OK', '|>', 'MG', 'SH', '^^', 'AC', '+', 'V'],

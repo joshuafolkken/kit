@@ -15,7 +15,7 @@ import { run_board_render_quota } from './run-board-render-quota'
 
 const { EMPTY_LAYOUT, MINUTE, NOW, header, lines_of } = run_board_render_fixture
 const LEADS = new Set(['🔨'])
-const CHECKS: PrChecks = { pr: 3765, pass: 1, pending: 0, fail: 0, coderabbit: 'none' }
+const CHECKS: PrChecks = { pr: 3765, pass: 1, pending: 0, fail: 0 }
 
 function running(phase: Phase): BoardRow {
 	const status = {

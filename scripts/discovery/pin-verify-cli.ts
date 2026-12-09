@@ -4,7 +4,7 @@ import { git_gh_api_path } from '#scripts/gh/git-gh-api-path'
 import { git_gh_exec } from '#scripts/gh/git-gh-exec'
 
 // `josh pin:verify <owner/repo> <tag> <sha>` — check that a tag resolves to the commit a SHA pin
-// names, before a CodeRabbit "not matching the tag" finding is bypassed (joshuafolkken/kit#5849).
+// names, before a reviewer's "not matching the tag" finding is bypassed (joshuafolkken/kit#5849).
 // The commits endpoint peels an annotated tag to its commit, so the one request answers both tag
 // kinds. The printed line is the citation the bypass reason quotes, so nothing is retyped by hand.
 

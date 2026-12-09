@@ -19,7 +19,7 @@ import { CHECK_STATUS_PENDING, type PrStateSnapshot, type RollupCheck } from './
 // and a read where the context is present or a check is pending again forgets it.
 const MISSING_GRACE_MS = 120_000
 
-// GitHub reports a check-suite job as `<App> / <Job>` (e.g. `CodeRabbit / Review`). A required
+// GitHub reports a check-suite job as `<App> / <Job>` (e.g. `Acme / Review`). A required
 // check name matches that suite when it is the `<App>` segment, so the required-check list stays the
 // bare app name even after the provider renames its job.
 const CHECK_SUITE_SEPARATOR = ' / '
@@ -27,7 +27,7 @@ const MERGE_STATE_CLEAN = 'CLEAN'
 
 // A required check matches either its exact context name or a check-suite job nested under it
 // (`<required> / <job>`). The separator keeps the prefix anchored, so an unrelated context such as
-// `CodeRabbitNightly` does not satisfy a required `CodeRabbit`.
+// `AcmeNightly` does not satisfy a required `Acme`.
 function is_required_match(check_name: string, required_name: string): boolean {
 	if (check_name === required_name) return true
 

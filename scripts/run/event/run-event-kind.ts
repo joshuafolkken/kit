@@ -112,8 +112,8 @@ const EVENT_KIND = {
 	// minutes before one read as work rather than as a run that has stopped. A trace: it says the run is
 	// getting ready, not where the run is.
 	SETUP: 'setup',
-	// A child's pull request checks as `josh followup` last polled them — the CI counts and CodeRabbit's
-	// state (`run-event-checks.ts`), written only when they change, so `run:board` draws a child waiting
+	// A child's pull request checks as `josh followup` last polled them — the CI counts
+	// (`run-event-checks.ts`), written only when they change, so `run:board` draws a child waiting
 	// in followup without asking GitHub (joshuafolkken/kit#3770). A trace: it says how the checks stand,
 	// not where the run is.
 	PR_CHECKS: 'pr-checks',

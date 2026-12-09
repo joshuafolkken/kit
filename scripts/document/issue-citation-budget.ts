@@ -49,7 +49,7 @@ const ISSUE_CITATION_BUDGET: ReadonlyArray<CitationBudget> = [
 	{ path: 'prompts/refactoring.md', citations: 1 },
 	{ path: 'prompts/review-rubric.md', citations: 1 },
 	{ path: 'prompts/sonar-hotspot-handling.md', citations: 2 },
-	{ path: 'prompts/testing-guide.md', citations: 3 },
+	{ path: 'prompts/testing-guide.md', citations: 2 },
 ]
 
 const BUDGET_FILE = 'scripts/document/issue-citation-budget.ts'

@@ -12,16 +12,7 @@ import {
 	type RollupCheck,
 } from './git-pr-checks-parse'
 
-// cspell:words coderabbit
-// Temporary: CodeRabbit is excluded from the default required checks so slow or
-// rate-limited CodeRabbit reviews never block the merge gate. Re-add it via JOSH_REQUIRED_CHECKS
-// to restore the old behavior. Revert once the fresh-context review subagent replaces it.
 const DEFAULT_REQUIRED_CHECKS = ['SonarQube']
-// The single source of the check name every CodeRabbit exemption is keyed on — the merge gate's
-// `is_unstable_only_from_optional`, the look-ahead's `is_awaited_check`, and the fixtures the two
-// are tested from. A second literal spelling of it anywhere is how one of them silently stops
-// matching after CodeRabbit renames its context.
-const CODERABBIT_CHECK_NAME = 'CodeRabbit'
 const REQUIRED_CHECKS_ENV_VAR = 'JOSH_REQUIRED_CHECKS'
 
 function parse_required_checks(): ReadonlyArray<string> {
@@ -109,22 +100,6 @@ function is_every_required_passing(statuses: ReadonlyArray<string>): boolean {
 	return statuses.every((status) => status === CHECK_STATUS_PASS)
 }
 
-function is_coderabbit_check(check_name: string): boolean {
-	return is_required_match(check_name, CODERABBIT_CHECK_NAME)
-}
-
-// CodeRabbit reports a rate-limited review as a *passing* status whose description says so
-// (`Review rate limited`), so only the description tells it from a finished review
-// (joshuafolkken/kit#3770).
-const CODERABBIT_RATE_LIMIT_DESCRIPTION = /rate limit/iu
-
-function is_coderabbit_rate_limited(check: RollupCheck): boolean {
-	return (
-		is_coderabbit_check(check.name) &&
-		CODERABBIT_RATE_LIMIT_DESCRIPTION.test(check.description ?? '')
-	)
-}
-
 function matches_any(check_name: string, required_names: ReadonlyArray<string>): boolean {
 	return required_names.some((required) => is_required_match(check_name, required))
 }
@@ -151,8 +126,8 @@ function is_every_context_passing(
 }
 
 // GitHub reports UNSTABLE for a pull request whose required checks are green while a check outside
-// them is pending or failing. Accept that state when every non-passing check is CodeRabbit's
-// (temporary: CodeRabbit is not required) or an optional one still running, and every context the
+// them is pending or failing. Accept that state when every non-passing check is an optional
+// one still running, and every context the
 // base branch requires has passed in the rollup itself — any other non-passing check keeps the gate
 // strict. A failed optional check never reaches here: `collect_blocking_failures` ends the wait first.
 function is_unstable_only_from_optional(snapshot: PrStateSnapshot): boolean {
@@ -160,9 +135,7 @@ function is_unstable_only_from_optional(snapshot: PrStateSnapshot): boolean {
 	const required_contexts = snapshot.required_contexts ?? []
 	const non_passing = snapshot.rollup.filter((check) => check.status !== CHECK_STATUS_PASS)
 	if (non_passing.length === 0) return false
-	const is_tolerated = non_passing.every(
-		(check) => is_coderabbit_check(check.name) || is_optional_pending(check, required_contexts),
-	)
+	const is_tolerated = non_passing.every((check) => is_optional_pending(check, required_contexts))
 
 	return is_tolerated && is_every_context_passing(snapshot.rollup, required_contexts)
 }
@@ -174,17 +147,13 @@ function is_required_check(check_name: string): boolean {
 // A failing job outside the required list does not fail the pull request on GitHub: it reports
 // UNSTABLE, so `evaluate_pr_state` alone would answer `pending` and the wait would run out its whole
 // 32-minute budget before ending in a timeout that never names the cause. Any failed check
-// therefore ends the wait — except CodeRabbit's, which the temporary CodeRabbit non-blocking policy
-// keeps non-blocking end to end, unless a project has put it back on the required list via
-// `JOSH_REQUIRED_CHECKS`. This only makes the gate report sooner: nothing here can produce
+// therefore ends the wait. This only makes the gate report sooner: nothing here can produce
 // `success`, so no failing check gains a path to a merge. What counts as failed is whatever the
 // parser records as `fail` — `cancelled` and `timed_out` among them — which is the rule the required
 // list follows; the cost is that a job cancelled and re-run by hand is not picked up by a wait
 // already in progress, and `followup` has to be run again.
 function is_blocking_failure(check: RollupCheck): boolean {
-	if (check.status !== CHECK_STATUS_FAIL) return false
-
-	return !is_coderabbit_check(check.name) || is_required_check(check.name)
+	return check.status === CHECK_STATUS_FAIL
 }
 
 function collect_blocking_failures(snapshot: PrStateSnapshot): Array<string> {
@@ -292,12 +261,9 @@ export {
 	is_auto_merge_blocked,
 	is_review_decision_decisive,
 	read_required_statuses,
-	is_coderabbit_check,
-	is_coderabbit_rate_limited,
 	collect_blocking_failures,
 	describe_pr_failure,
 	REQUIRED_CHECKS,
-	CODERABBIT_CHECK_NAME,
 	is_required_check,
 	is_merge_conflict,
 	is_mergeable_state,

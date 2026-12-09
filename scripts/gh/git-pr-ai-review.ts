@@ -1,4 +1,3 @@
-// cspell:words coderabbit coderabbitai
 import { ai_review_pull_comment_schema } from '#scripts/git/git-schemas'
 import { parse_json_array_or_undefined } from '#scripts/git/parse-json-array'
 import { gh_comment_input } from './gh-comment-input'
@@ -42,21 +41,6 @@ function format_ai_review_finding(finding: ClassifiedFinding): string {
 		body: finding.summary,
 		url: finding.url,
 	})
-}
-
-// Temporary: CodeRabbit findings are surfaced as console info and audit notes for the
-// completion notification instead of blocking the merge. Revert together with the rest of the
-// temporary CodeRabbit non-blocking policy.
-function log_info_findings(infos: ReadonlyArray<ClassifiedFinding>): Array<string> {
-	if (infos.length === 0) return []
-
-	console.warn('⚠ CodeRabbit review is non-blocking (temporary policy — kit#753):')
-
-	for (const info of infos) {
-		console.warn(format_ai_review_finding(info))
-	}
-
-	return infos.map((info) => `CodeRabbit skipped (kit#753): ${format_ai_review_finding(info)}`)
 }
 
 function build_ai_review_blocker_body(blockers: ReadonlyArray<ClassifiedFinding>): string {
@@ -158,12 +142,11 @@ async function handle_ai_review_findings(input: {
 
 	if (review_comments === undefined) return await handle_unreadable_comments(input)
 
-	const { blockers, infos } = classify_ai_review_comments(review_comments)
-	const skip_notes = log_info_findings(infos)
+	const { blockers } = classify_ai_review_comments(review_comments)
 
 	if (blockers.length > 0) await handle_blockers({ ...input, blockers })
 
-	return skip_notes
+	return []
 }
 
 const git_pr_ai_review = {

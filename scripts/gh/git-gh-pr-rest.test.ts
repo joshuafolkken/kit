@@ -89,7 +89,7 @@ describe('select_pull', () => {
 const REST_COMMENT = {
 	body: 'Actionable comments posted: 2',
 	html_url: 'https://github.com/joshuafolkken/kit/pull/1#issuecomment-1',
-	user: { login: 'coderabbitai[bot]' },
+	user: { login: 'reviewer-app[bot]' },
 	updated_at: '2026-10-28T01:02:03Z',
 }
 

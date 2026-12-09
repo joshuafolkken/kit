@@ -1,6 +1,5 @@
 import { deferred_answer, type DeferredAnswer } from '#scripts/git/deferred-answer-fixture'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { followup_coderabbit_retrigger } from './followup-coderabbit-retrigger'
 import { git_followup_stages } from './git-followup-stages'
 import { git_pr_followup, type FollowupInput } from './git-pr-followup'
 
@@ -21,7 +20,6 @@ vi.mock('#scripts/gh/git-gh-command', () => ({
 		issue_get_title: vi.fn(),
 		pr_get_url: vi.fn(),
 		pr_get_body: vi.fn(),
-		pr_get_review_comments: vi.fn(),
 		pr_get_comments: vi.fn(),
 		pr_merge: vi.fn(),
 		pr_comment: vi.fn(),
@@ -35,11 +33,6 @@ vi.mock('#scripts/gh/git-pr-checks', () => ({
 	WATCH_CONFIRMED_STABLE_READS: 1,
 }))
 
-// `has_ignore_reason` is part of the factory even though this suite never reaches it: it is a named
-// export of this module that `git-pr-coderabbit.ts` imports, so the first case here that puts an
-// unresolved CodeRabbit thread or an unreadable listing in front of the run would die on
-// `No "has_ignore_reason" export is defined on the mock` — which reads as a product bug rather than a
-// mock gap. `git-pr-followup.test.ts` supplies it for the same reason.
 vi.mock('#scripts/gh/git-pr-ai-review', () => ({
 	git_pr_ai_review: { handle_ai_review_findings: vi.fn() },
 	has_ignore_reason(reason: string | undefined): reason is string {
@@ -107,7 +100,6 @@ const BASE_INPUT: FollowupInput = {
 	branch_name: 'test-branch',
 	issue_number: '42',
 	notify_config: undefined,
-	coderabbit_ignore_reason: undefined,
 	ai_review_ignore_reason: undefined,
 	is_skip_watch: true,
 	should_merge: false,
@@ -119,7 +111,6 @@ function answer_github_reads(): void {
 	vi.mocked(git_gh_command.issue_get_title).mockResolvedValue('Test issue')
 	vi.mocked(git_gh_command.pr_get_url).mockResolvedValue(PR_URL)
 	vi.mocked(git_gh_command.pr_get_body).mockResolvedValue(CLOSES_BODY)
-	vi.mocked(git_gh_command.pr_get_review_comments).mockResolvedValue('[]')
 	vi.mocked(git_gh_command.pr_merge).mockResolvedValue()
 }
 
@@ -151,7 +142,6 @@ function printed_stages(): Array<string> {
 const MERGED_RUN_STAGES: ReadonlyArray<string> = [
 	STAGE.closes_and_context,
 	STAGE.checks_wait,
-	STAGE.coderabbit_comments,
 	STAGE.ai_review_comments,
 	STAGE.telegram_and_merge,
 	STAGE.completion_and_epic_close,
@@ -207,24 +197,18 @@ describe('git_pr_followup.run — the CI wait in the lane ledger', () => {
 	})
 })
 
-// joshuafolkken/kit#4574: a wait that polled CodeRabbit rate-limited records its part beside it.
-describe('git_pr_followup.run — the CodeRabbit wait in the lane ledger', () => {
-	// The `e2e` job pins #5295's wiring too: its settle reaches the `ci-wait` row with the issue.
-	it('records the CodeRabbit wait the polls saw beside the CI wait', async () => {
+// The `e2e` job pins #5295's wiring: its settle reaches the `ci-wait` row with the issue.
+describe('git_pr_followup.run — the slowest check in the lane ledger', () => {
+	it('records the check the polls saw settle last on the CI wait row', async () => {
 		const record = vi.spyOn(lane_ledger_write, 'record_stage').mockResolvedValue()
-		const rate_limited = { name: 'CodeRabbit', status: 'pass', description: 'Rate limited' }
-		const polled = {
-			rollup: [rate_limited],
-			merge_state_status: undefined,
-			review_decision: undefined,
-		}
+		const polled = { rollup: [], merge_state_status: undefined, review_decision: undefined }
 		let now_ms = 0
 
 		vi.spyOn(performance, 'now').mockImplementation(() => (now_ms += 1000))
 		vi.mocked(git_pr_checks.wait_for_pr_success).mockImplementation(
 			async (_branch, _reads, _before, observe) => {
-				await observe?.({ ...polled, rollup: [rate_limited, { name: 'e2e', status: 'pending' }] })
-				await observe?.({ ...polled, rollup: [rate_limited, { name: 'e2e', status: 'pass' }] })
+				await observe?.({ ...polled, rollup: [{ name: 'e2e', status: 'pending' }] })
+				await observe?.({ ...polled, rollup: [{ name: 'e2e', status: 'pass' }] })
 
 				return { ...polled, head_sha: CHECKED_SHA }
 			},
@@ -234,12 +218,8 @@ describe('git_pr_followup.run — the CodeRabbit wait in the lane ledger', () =>
 
 		expect(record.mock.calls.map(([stage]) => stage.stage)).toStrictEqual([
 			lane_ledger_write.CI_WAIT_STAGE,
-			lane_ledger_write.CODERABBIT_WAIT_STAGE,
-			lane_ledger_write.CODERABBIT_RATE_LIMIT_STAGE,
 		])
 		expect(record.mock.calls[0]?.[0]).toMatchObject({ issue: 42, last_check: 'e2e' })
-		// No comments to read a window from, so the retrigger's stop note reaches the skip notes.
-		expect(printed_lines()).toContain(`⏭ ${followup_coderabbit_retrigger.UNREADABLE_NOTE}`)
 	})
 })
 
@@ -425,7 +405,6 @@ describe('git_pr_followup.run — the stage block on a run that failed', () => {
 		expect(printed_stages()).toStrictEqual([
 			STAGE.closes_and_context,
 			STAGE.checks_wait,
-			STAGE.coderabbit_comments,
 			STAGE.interrupted,
 		])
 	})

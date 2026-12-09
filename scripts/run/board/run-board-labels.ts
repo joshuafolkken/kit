@@ -30,7 +30,7 @@ const { painted } = run_board_paint
 // symbol cannot carry, and the legend that names the symbols. **How the board spells a word — here
 // or in a render module's own constant — decided here alone:**
 // - a proper noun or an acronym in its own spelling — `Claude`, `Codex`, `GitHub`, `REST`, `GraphQL`,
-//   `PR`, `CPU`, `CodeRabbit`;
+//   `PR`, `CPU`;
 // - a column heading in capitals — `ACTIVE`, `DONE`, `PEAK`, `NOW`, `CPU`, `MEM`, `CMPRS` — so the
 //   `✅ DONE` column reads apart from the `✅ done 18` section on the same rule;
 // - a section name, a state word or a legend entry in lower case — `throughput`, `usage`, `lanes`,

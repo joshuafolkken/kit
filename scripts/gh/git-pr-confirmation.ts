@@ -59,8 +59,7 @@ const git_pr_confirmation = {
 	notify_confirmation,
 }
 
-// `has_ignore_reason` stays a named export beside the namespace: `git-pr-coderabbit.ts` imports it
-// from `git-pr-ai-review.ts`, which re-exports this one, and a namespace-only surface would make
-// that re-export a property read.
+// `has_ignore_reason` stays a named export beside the namespace: `git-pr-ai-review.ts` re-exports
+// it, and a namespace-only surface would make that re-export a property read.
 export { git_pr_confirmation, has_ignore_reason }
 export type { TelegramContext }

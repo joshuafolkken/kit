@@ -4,16 +4,12 @@ import {
 	package_name_schema,
 	pr_info_schema,
 	pr_raw_schema,
-	pull_comment_schema,
 	rollup_item_schema,
 } from './git-schemas'
 
 const PACKAGE_NAME = '@joshuafolkken/kit'
 const STATUS_CONTEXT = 'StatusContext'
 const BUILD_NAME = 'Build'
-const FIX_THIS = 'Fix this'
-const CODERABBIT_LOGIN = 'coderabbitai[bot]'
-const GITHUB_COMMENT_URL = 'https://github.com/pr/1#c1'
 const CLAUDE_LOGIN = 'claude'
 const NON_OBJECT_STRING = 'not-an-object'
 const PARSES_EMPTY_OBJECT = 'parses empty object'
@@ -82,7 +78,7 @@ describe('rollup_item_schema', () => {
 describe('pr_raw_schema', () => {
 	it('parses PR state with all fields', () => {
 		const input = {
-			statusCheckRollup: [{ name: 'CodeRabbit', status: 'COMPLETED', conclusion: 'SUCCESS' }],
+			statusCheckRollup: [{ name: BUILD_NAME, status: 'COMPLETED', conclusion: 'SUCCESS' }],
 			mergeStateStatus: 'CLEAN',
 			reviewDecision: 'APPROVED',
 		}
@@ -110,42 +106,6 @@ describe('pr_raw_schema', () => {
 
 	it(FAILS_FOR_NON_OBJECT, () => {
 		expect(pr_raw_schema.safeParse('invalid-json').success).toBe(false)
-	})
-})
-
-describe('pull_comment_schema', () => {
-	it('parses comment with all fields', () => {
-		const input = {
-			body: FIX_THIS,
-			html_url: GITHUB_COMMENT_URL,
-			user: { login: CODERABBIT_LOGIN },
-		}
-		const result = pull_comment_schema.safeParse(input)
-
-		expect(result.success).toBe(true)
-
-		if (!result.success) return
-
-		expect(result.data.body).toBe(FIX_THIS)
-		expect(result.data.user?.login).toBe(CODERABBIT_LOGIN)
-	})
-
-	it(PARSES_EMPTY_OBJECT, () => {
-		expect(pull_comment_schema.safeParse({}).success).toBe(true)
-	})
-
-	it('parses array of comments', () => {
-		const input = [{ body: 'a' }, { html_url: 'https://github.com/1' }]
-		const result = pull_comment_schema.array().safeParse(input)
-
-		expect(result.success).toBe(true)
-		if (result.success) expect(result.data).toHaveLength(2)
-	})
-
-	it('fails array parse when item has wrong field type', () => {
-		const input = [{ user: 'string-not-object' }]
-
-		expect(pull_comment_schema.array().safeParse(input).success).toBe(false)
 	})
 })
 
