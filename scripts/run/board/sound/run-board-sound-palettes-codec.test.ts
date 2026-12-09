@@ -3,6 +3,7 @@ import { run_board_theme_codec_opening } from '#scripts/run/board/theme/codec/ru
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_sound_codec_calls } from './run-board-sound-codec-calls'
+import { run_board_sound_codec_dial } from './run-board-sound-codec-dial'
 import { run_board_sound_codec_measured, type Measured } from './run-board-sound-codec-measured'
 import { run_board_sound_codec_over } from './run-board-sound-codec-over'
 import { run_board_sound_codec_source, type Source } from './run-board-sound-codec-source'
@@ -14,7 +15,7 @@ import type { Sound } from './run-board-sound-voice'
 
 // The codec palette: its OPENING on the picture's steps, its NOTICE's countdown a second apart, and
 // its ENDING the link lost by default or, under `JOSH_BOARD_CODEC_ENDING=signoff`, the previous one
-// keyed apart.
+// keyed apart; each OPENING and ENDING sound measured or a source model as the user picked by ear.
 
 const { CODEC } = run_board_sound_palettes_codec
 const { MG_DIAL, MG_OPEN } = run_board_theme_codec_opening
@@ -22,6 +23,10 @@ const { MG_END } = run_board_theme_codec_ending
 const { TICK_MS } = run_board_theme_host_state
 const BEAT_MS = 1000
 const OVER_CUES_MS = [0, 3360, 4880]
+// The OPENING's cues at the call's peak, its whine under it; the ENDING's whine, call and shot.
+const CALL_PEAK = 0.16
+const WHINE_PEAK = 0.11
+const OVER_PEAKS = [0.14, 0.064, 0.22]
 
 function times(cues: ReadonlyArray<Cue> | undefined): Array<number> {
 	return (cues ?? []).map(({ at_ms }) => at_ms)
@@ -93,35 +98,24 @@ function measured_sound(measured: Measured, cue: Cue | undefined): Sound {
 	return run_board_sound_codec_measured.sound_of(measured, cue?.sound.peak ?? 0)
 }
 
-describe('run_board_sound_palettes_codec sound variant 2', () => {
-	const two = CODEC.part_variants?.['2'] ?? { opening_cues: [], ending_cues: [] }
-	const [first_one] = CODEC.opening_cues ?? []
-
-	it('plays its source models on the same times and peaks as the measured lines', () => {
-		expect(times(two.opening_cues)).toEqual(times(CODEC.opening_cues))
-		expect(times(two.ending_cues)).toEqual(OVER_CUES_MS)
-		expect(peaks(two.opening_cues)).toEqual(peaks(CODEC.opening_cues))
-		expect(peaks(two.ending_cues)).toEqual(peaks(CODEC.ending_cues))
-		expect(two.opening_cues[0]?.sound).not.toEqual(first_one?.sound)
-	})
-
-	it('differs from 1 only in the dial’s confirm-on and select', () => {
-		const one = CODEC.opening_cues ?? []
-		const dial = 1 + MG_DIAL.selects.length
-
-		expect(two.opening_cues[1]?.sound).not.toEqual(one[1]?.sound)
-		expect(two.opening_cues.slice(dial)).toEqual(one.slice(dial))
-		expect(two.ending_cues).toEqual(CODEC.ending_cues)
-	})
-})
-
-describe('run_board_sound_palettes_codec decided parts', () => {
+describe('run_board_sound_palettes_codec final mix', () => {
 	const opening = CODEC.opening_cues ?? []
 	const ending = CODEC.ending_cues ?? []
-	const decided = MG_DIAL.selects.length + 1
+	const dial = MG_DIAL.selects.length + 1
 
-	it('plays the tonal confirm, call and whines as source models', () => {
-		const [confirm, enter, , whine] = opening.slice(decided)
+	it('plays the dial’s confirm-on and every select as measured', () => {
+		const [confirm_on, ...selects] = opening.slice(0, dial)
+
+		expect(confirm_on?.sound).toEqual(
+			measured_sound(run_board_sound_codec_dial.CONFIRM_ON, confirm_on),
+		)
+		expect(selects.map(({ sound }) => sound)).toEqual(
+			selects.map((select) => measured_sound(run_board_sound_codec_dial.SELECT, select)),
+		)
+	})
+
+	it('plays the confirm as it locks, the call and the whines as source models', () => {
+		const [confirm, enter, , whine] = opening.slice(dial)
 		const [over_whine] = ending
 
 		expect(confirm?.sound).toEqual(source_sound(SOURCE_OPENING.CONFIRM, confirm))
@@ -138,9 +132,11 @@ describe('run_board_sound_palettes_codec decided parts', () => {
 		expect(bang?.sound).toEqual(measured_sound(run_board_sound_codec_over.BANG, bang))
 	})
 
-	it('keeps the previous ENDING measured under signoff', async () => {
-		const codec = await signed_off()
-
-		expect(codec.part_variants?.['2']?.ending_cues).toEqual(codec.ending_cues)
+	it('plays every OPENING and ENDING cue at the call’s, the whines’ and the shot’s peaks', () => {
+		expect(peaks(opening)).toEqual([
+			...Array.from({ length: dial + 3 }, () => CALL_PEAK),
+			WHINE_PEAK,
+		])
+		expect(peaks(ending)).toEqual(OVER_PEAKS)
 	})
 })

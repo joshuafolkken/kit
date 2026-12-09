@@ -1,12 +1,12 @@
 import type { Source } from './run-board-sound-codec-source'
 
-// The codec game over's own sounds as source models (`run-board-sound-codec-source.ts`, `JOSH_BOARD_CODEC_SOUND=2`),
+// The codec game over's own sounds as source models (`run-board-sound-codec-source.ts`),
 // fitted on the same clips as the measured lines (scratch codec-source `fit.ts`, 2026-12-09): per voice
 // its pitch, its envelope and each harmonic's ratio to it, knotted where it moves by over 3 dB (a
 // running median of ten frames, read where the voice sounds within 10 dB of its nearby top); the noise is
 // the clip's floor less the capture floor and the voices' own, 0 where it does not stand over the
 // capture floor. Computed, never recorded. The shot has none: it is noise-main, so it plays as measured
-// in each variant (`run-board-sound-palettes-codec.ts`).
+// (`run-board-sound-palettes-codec.ts`).
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a source is its numbers */
 

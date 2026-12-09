@@ -12,8 +12,7 @@ import { run_board_sound_codec_over } from './run-board-sound-codec-over'
 import { run_board_sound_codec_source } from './run-board-sound-codec-source'
 import { run_board_sound_codec_source_opening } from './run-board-sound-codec-source-opening'
 import { run_board_sound_codec_source_over } from './run-board-sound-codec-source-over'
-import { run_board_sound_codec_variant } from './run-board-sound-codec-variant'
-import type { Cue, Palette, PartCues } from './run-board-sound-score'
+import type { Cue, Palette } from './run-board-sound-score'
 import { run_board_sound_shape } from './run-board-sound-shape'
 import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-voice'
 
@@ -39,10 +38,10 @@ const { sound_of } = run_board_sound_codec_measured
 const { CLOSE, HISS } = run_board_sound_codec_calls
 const { CONFIRM_ON, SELECT } = run_board_sound_codec_dial
 const { BANG } = run_board_sound_codec_over
-// The OPENING's and the game over's sounds as the user heard them (2026-12-09): the tonal ones as
-// source models (`run-board-sound-codec-source.ts`), the noise-main static and shot as measured lines;
-// the dial's confirm as the codec comes on and its select are still on the toggle, 1 measured, 2
-// source.
+// The OPENING's and the game over's sounds as the user heard them (2026-12-09): the dial's confirm as
+// the codec comes on, its select, the static and the shot as measured lines, the source model judged
+// worse or the sound noise-main; the confirm as it locks, the call's ring and both whines as source
+// models (`run-board-sound-codec-source.ts`), each judged as good and the smaller data.
 const MEASURED_PARTS = { BANG, CONFIRM_ON, HISS, SELECT }
 const SOURCE_PARTS = {
 	...run_board_sound_codec_source_opening,
@@ -50,29 +49,15 @@ const SOURCE_PARTS = {
 }
 type Part = keyof typeof MEASURED_PARTS | keyof typeof SOURCE_PARTS
 
-// A part's sound, named, at `peak`.
-type Play = (name: Part, peak: number) => Sound
-
 function is_measured(name: Part): name is keyof typeof MEASURED_PARTS {
 	return Object.hasOwn(MEASURED_PARTS, name)
 }
 
-function is_source(name: Part): name is keyof typeof SOURCE_PARTS {
-	return Object.hasOwn(SOURCE_PARTS, name)
-}
-
-// Variant 1: the undecided parts as measured, the rest as decided.
-function measured_play(name: Part, peak: number): Sound {
+// A part's sound, named, at `peak`.
+function play(name: Part, peak: number): Sound {
 	if (is_measured(name)) return sound_of(MEASURED_PARTS[name], peak)
 
 	return run_board_sound_codec_source.sound_of(SOURCE_PARTS[name], peak)
-}
-
-// Variant 2: the undecided parts as source models, the rest as decided.
-function source_play(name: Part, peak: number): Sound {
-	if (is_source(name)) return run_board_sound_codec_source.sound_of(SOURCE_PARTS[name], peak)
-
-	return sound_of(MEASURED_PARTS[name], peak)
 }
 
 const { ALERT, COUNTDOWN, DROP, RADAR_CLEAR } = run_board_sound_codec_items
@@ -127,7 +112,7 @@ const QB5_MS = ms_of(QB5)
 // call's ring, its two bursts of two rings as the clean clip has them (pEarkcns2rk), from PTT's first
 // flash; the static from the frame's opening through the codec's closing; the whine with the sweep,
 // right after the static.
-function opening_cues(play: Play): Array<Cue> {
+function opening_cues(): Array<Cue> {
 	const select = play('SELECT', CALL_PEAK)
 	const selects = MG_DIAL.selects.map(({ at_ms }) => ({ at_ms, sound: select }))
 	const { confirm } = MG_DIAL
@@ -154,22 +139,12 @@ function sign_off_cues(): Array<Cue> {
 // The ENDING, the game over (l-IY1zkMbXM, from the whine at 73.70 s): the whine as the flare comes in,
 // the call coming in as CALLBACK lights (77.06 s), the shot (78.58 s). Their levels keep the scene's,
 // each measured above the music just before it: the whine 4.0 dB and the call 10.8 dB under the shot.
-function over_cues(play: Play): Array<Cue> {
+function over_cues(): Array<Cue> {
 	return [
 		{ at_ms: 0, sound: play('OVER_WHINE', OVER_WHINE_PEAK) },
 		{ at_ms: OVER_CALL_MS, sound: play('ENTER', OVER_CALL_PEAK) },
 		{ at_ms: OVER_BANG_MS, sound: play('BANG', OVER_BANG_PEAK) },
 	]
-}
-
-// The OPENING and ENDING one sound variant plays (`run-board-sound-codec-variant.ts`): the two differ
-// only in the dial's undecided parts, so the ENDING is the same in each; the previous ENDING has no
-// source model and plays as measured in each.
-function part_cues(play: Play): PartCues {
-	return {
-		opening_cues: opening_cues(play),
-		ending_cues: is_sign_off() ? sign_off_cues() : over_cues(play),
-	}
 }
 
 // The countdown's beats over the NOTICE, a second apart as the clip has them and on the trace bars'
@@ -225,8 +200,8 @@ const CODEC: Palette = {
 	appear: SILENT,
 	// The previous ENDING's last dot going out on putting an item down; the game over ends silent.
 	vanish: is_sign_off() ? sound_of(DROP, PART_PEAK) : SILENT,
-	...part_cues(measured_play),
-	part_variants: { [run_board_sound_codec_variant.SOURCE_VARIANT]: part_cues(source_play) },
+	opening_cues: opening_cues(),
+	ending_cues: is_sign_off() ? sign_off_cues() : over_cues(),
 	part_bed: QUIET,
 	// The previous ENDING is a WAV of its own, never the game over's.
 	...(is_sign_off() && { ending_variant: SIGN_OFF }),

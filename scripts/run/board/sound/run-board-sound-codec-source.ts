@@ -3,7 +3,7 @@ import { run_board_sound_flux_body, type BodyPart } from './run-board-sound-flux
 import { run_board_sound_trace, type Knot, type Partial } from './run-board-sound-trace'
 import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
 
-// A codec sound as its source played back (`JOSH_BOARD_CODEC_SOUND=2`), read off the same clips as the
+// A codec sound as its source played back, read off the same clips as the
 // measured lines (`run-board-sound-codec-measured.ts`): each tonal voice one pitch track, one envelope,
 // and each harmonic's level as a ratio to the envelope, knotted only where that ratio moves. What the
 // PS1's playback adds is made by rule, never stored: a harmonic past half the voice's sample rate folds
