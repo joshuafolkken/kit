@@ -38,16 +38,19 @@ interface Voice {
 // sample `blocks` long at the instrument's rate and looped whole, its speed written to the pitch
 // register each ms. Each partial is rounded to whole cycles of the loop, so the loop joins without a
 // click (a long loop moves a partial by under half the loop's rate); the coding error repeats with the
-// loop, as a PS1 sample's does.
+// loop, as a PS1 sample's does. The sample is the loop twice, looping from the second: the second is
+// coded from the history the first leaves, the history the jump back carries, so the join adds no
+// error (coded from silence, the join's error repeats with the loop as a buzz under 500 Hz).
 interface ChipNote {
 	note: Note
 	blocks: number
 }
 
-// A chip note's sample: its blocks, coded at SAMPLE_PEAK of full scale, and the scale it was coded at
-// against the instrument's levels.
+// A chip note's sample: its blocks, coded at SAMPLE_PEAK of full scale, the block it loops from and the
+// scale it was coded at against the instrument's levels.
 interface Sampled {
 	sample: Array<Block>
+	loop: number
 	scale: number
 }
 
@@ -252,6 +255,29 @@ function gaussian(window: ReadonlyArray<number>, fraction: number): number {
 	return sum
 }
 
+// The Gaussian read's gain at one `fraction` on a partial `turn` radians per sample.
+function fraction_gain(turn: number, fraction: number): number {
+	let real = 0
+	let imaginary = 0
+
+	for (const [tap, [base, sign]] of TAPS.entries()) {
+		const weight = (GAUSS[base + sign * fraction] ?? 0) / FULL
+
+		real += weight * Math.cos(turn * tap)
+		imaginary += weight * Math.sin(turn * tap)
+	}
+
+	return Math.hypot(real, imaginary)
+}
+
+// The Gaussian read's gain on a partial `turn` radians per sample, over all its fractions (a glide
+// reads at every one): near half the rate it dulls the partial several-fold.
+function read_gain(turn: number): number {
+	const gains = Array.from({ length: GAUSS_SPAN }, (_, fraction) => fraction_gain(turn, fraction))
+
+	return gains.reduce((sum, gain) => sum + gain, 0) / GAUSS_SPAN
+}
+
 // The pitch register at chip sample `index`: the held value, or the one written for that ms (the last
 // past the end).
 function register_at(pitch: Voice['pitch'], index: number): number {
@@ -351,27 +377,34 @@ function level_of(level: number | ReadonlyArray<Knot>): number {
 	return typeof level === 'number' ? level : (level[0]?.[1] ?? 0)
 }
 
-// The instrument's harmonics over `count` samples at its rate, each rounded to whole cycles of them.
+// The instrument's harmonics over `count` samples at its rate, each rounded to whole cycles of them,
+// each at its Schroeder phase (the k-th of n at π·k²/n): started together, lines a few Hz apart
+// beat into one spike per loop, which a recorded sample's lines never do.
 function looped_pcm(instrument: Instrument, count: number): Samples {
 	const rate = instrument.rate ?? SPU_RATE
-	const lines = instrument.harmonics.map(function line([multiple, level]): [number, number] {
-		return [Math.round((multiple * instrument.pitch * count) / rate), level_of(level)]
+	const { harmonics } = instrument
+	const lines = harmonics.map(function line([multiple, level], index): [number, number, number] {
+		const turn = (TURN * Math.round((multiple * instrument.pitch * count) / rate)) / count
+		const phase = (Math.PI * index * index) / harmonics.length
+
+		return [turn, level_of(level) / read_gain(turn), phase]
 	})
 
 	return Float64Array.from({ length: count }, function at(_, index): number {
 		return lines.reduce(
-			(sum, [cycles, level]) => sum + level * Math.sin((TURN * cycles * index) / count),
+			(sum, [step, level, phase]) => sum + level * Math.sin(step * index + phase),
 			0,
 		)
 	})
 }
 
-// The chip note's looped sample, coded at SAMPLE_PEAK.
+// The chip note's looped sample, coded at SAMPLE_PEAK: the loop twice, looping from the second.
 function sampled(chip: ChipNote): Sampled {
 	const pcm = looped_pcm(chip.note.instrument, chip.blocks * BLOCK_SAMPLES)
 	const scale = SAMPLE_PEAK / Math.max(...pcm.map((value) => Math.abs(value)))
+	const loop = pcm.map((value) => value * scale)
 
-	return { sample: encode(pcm.map((value) => value * scale)), scale }
+	return { sample: encode([...loop, ...loop]), loop: chip.blocks, scale }
 }
 
 // The note's pitch register for each of its `ms`: its speed at its instrument's rate.
@@ -385,11 +418,11 @@ function registers_of(note: Note, ms: number): Array<number> {
 // A chip note at the output rate: its sample looped whole under the note's envelope, which carries the
 // level the sample was scaled from.
 function chip_samples(chip: ChipNote): Samples {
-	const { sample, scale } = sampled(chip)
+	const { sample, loop, scale } = sampled(chip)
 	const knots = envelope_of(chip.note).map(([ms, level]): Knot => [ms, level / scale])
 	const pitch = registers_of(chip.note, Math.ceil(knots.at(-1)?.[0] ?? 0))
 
-	return played({ sample, loop: 0, pitch }, knots)
+	return played({ sample, loop, pitch }, knots)
 }
 
 // Chip notes as a sound, a layer each from its `at`, its loudest sample at `peak`.

@@ -169,6 +169,9 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - A line the pitch tracker does not show in the clip → look for it in the clip's short frames before removing it: the tracker keeps the strongest line per frame only (2026-12-09; the TICK's strike, `run-board-sound-codec-psg.ts`).
 - Measured levels on a chip's volume steps → the channel's full scale a high quantile of its levels, never one loud knot: notes held on a step boundary flip a whole step with the measurement's ripple (2026-12-09; the TRILL, `run-board-sound-codec-psg.ts`).
 - A band missing against the clip where the clip's lines already match → it is the clip's noise there; raising a harmonic past the clip's line is not the fix (2026-12-09; the select, `run-board-sound-codec-instruments.ts`).
+- A looped sample's length → its band's autocorrelation, a gliding voice's in the sample's own time (2026-12-09; the whine's fall, `run-board-sound-codec-instruments.ts` → `OVER_FALL_LOOP`).
+- A "field of lines" a few Hz apart near an upload's codec cut → check it by autocorrelation before modelling it; a percentile floor drops near the cut (2026-12-09; the whine).
+- A sample played on the SPU (loop join, line phases, the Gaussian read's loss) → `run-board-sound-codec-spu.ts` → `ChipNote`, `looped_pcm` (2026-12-09; the whine).
 - Write the values as the theme's computed sounds ([sound](theme-sound.md)).
 - Handing a measured sound over → give the clip's time link on the video; a play command only when
   the user asks (the user's preference, 2026-12-06). You cannot hear: the user listens and corrects.
