@@ -100,7 +100,7 @@ function no_sound(): undefined {
 }
 
 const { MAGI, NIXIE } = run_board_sound_palettes_more
-const { CODEC } = run_board_sound_palettes_codec
+const { CODEC, CODEC_VARIANTS } = run_board_sound_palettes_codec
 const { SKYNET, SKYNET_VOICES } = run_board_sound_palettes_skynet
 const { TRACE, WOPR } = run_board_sound_palettes_film
 const { FLUX } = run_board_sound_palettes_flux
@@ -167,13 +167,14 @@ const THEME_DEFS = {
 		score: score_of(FLUX),
 	},
 	// The codec's opening types no letters and has no typed end: its whine follows the static (the
-	// user, 2026-12-08).
+	// user, 2026-12-08). Its score and its typing play the sound variant in force
+	// (`run-board-sound-codec-variant.ts`).
 	codec: {
 		name: 'josh-codec',
 		intro: { ...TELETYPE.intro, line: '' },
 		typing: run_board_sound_codec.typing_wav,
 		typed_end: no_sound,
-		score: score_of(CODEC),
+		score: score_of(CODEC, CODEC_VARIANTS),
 	},
 	nixie: { name: 'josh-nixie', ...voiced(run_board_sound_nixie, NIXIE) },
 	skynet: { name: 'josh-skynet', ...voiced(SKYNET_VOICES, SKYNET) },

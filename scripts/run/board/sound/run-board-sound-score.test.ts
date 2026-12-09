@@ -1,5 +1,6 @@
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_sound_codec_variant } from './run-board-sound-codec-variant'
 import { run_board_sound_score, type Cue, type Palette, type Score } from './run-board-sound-score'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_synth } from './run-board-sound-synth'
@@ -11,6 +12,7 @@ import { run_board_sound_wav } from './run-board-sound-wav'
 // No WAV is written and no sound plays: the writer is stubbed and what it was handed is kept.
 
 const { PEAK_MS, laid, loudest, scaled, score_of } = run_board_sound_score
+const { within } = run_board_sound_codec_variant
 const { SAMPLE_RATE } = run_board_sound_shape
 const { beep } = run_board_sound_voice
 const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
@@ -176,8 +178,8 @@ describe('run_board_sound_score.score_of tracks gone from the store', () => {
 	})
 })
 
-// The samples the first track `play` asks of the palette's score renders, the writer stubbed.
-function track_pcm(palette: Palette, play: (score: Score) => void): Samples {
+// The samples the first track `play` asks of `score` renders, the writer stubbed.
+function track_pcm_of(score: Score, play: (score: Score) => void): Samples {
 	const rendered: Array<Samples> = []
 
 	vi.spyOn(run_board_sound_wav, 'resolved_samples').mockImplementation((track) => {
@@ -185,20 +187,20 @@ function track_pcm(palette: Palette, play: (score: Score) => void): Samples {
 
 		return '/sounds/track.wav'
 	})
-	play(score_of(palette))
+	play(score)
 	vi.restoreAllMocks()
 
 	return rendered[0] ?? new Float64Array(0)
 }
 
+// The samples the first track `play` asks of the palette's score renders, the writer stubbed.
+function track_pcm(palette: Palette, play: (score: Score) => void): Samples {
+	return track_pcm_of(score_of(palette), play)
+}
+
 // The samples a part's track renders, the writer stubbed.
 function part_pcm(palette: Palette, part: 'opening' | 'ending'): Samples {
 	return track_pcm(palette, (score) => score.part(part, PART_MS))
-}
-
-// The samples the opening of sound `variant` renders, the writer stubbed.
-function variant_pcm(palette: Palette, variant: string): Samples {
-	return track_pcm(palette, (score) => score.part('opening', PART_MS, variant))
 }
 
 // The samples a ROW of `LETTERS` renders, the writer stubbed.
@@ -377,33 +379,60 @@ describe('run_board_sound_score.score_of ending variant', () => {
 	})
 })
 
+// The ROW's, PROGRESS's, opening's and NOTICE's tracks of `score` with `variant` in force.
+function variant_tracks(score: Score, variant: string): Array<string | undefined> {
+	return within(variant, () => [
+		score.row(LETTERS),
+		score.progress(LETTERS),
+		score.part('opening', PART_MS),
+		score.notice(),
+	])
+}
+
+// The samples `score`'s opening renders with `variant` in force, the writer stubbed.
+function variant_opening(score: Score, variant: string): Samples {
+	return within(variant, () => track_pcm_of(score, (each) => each.part('opening', PART_MS)))
+}
+
 describe('run_board_sound_score.score_of sound variants', () => {
+	it('names a variant’s ROW, PROGRESS and parts by its palette, the first’s and its NOTICE as they were', () => {
+		writes()
+		const plain = palette_of({ progress_end: sound() })
+		const { name } = plain
+		const score = score_of(plain, { '2': { ...plain, name: `${name}-2` } })
+		const ms = String(PART_MS)
+		const letters = String(LETTERS)
+
+		expect(variant_tracks(score, '3')).toStrictEqual(variant_tracks(score, '1'))
+		expect(variant_tracks(score, '1')).toStrictEqual([
+			`/sounds/${name}-row-${letters}.wav`,
+			`/sounds/${name}-progress-${letters}.wav`,
+			`/sounds/${name}-opening-${ms}.wav`,
+			`/sounds/${name}-notice.wav`,
+		])
+		expect(variant_tracks(score, '2')).toStrictEqual([
+			`/sounds/${name}-2-row-${letters}.wav`,
+			`/sounds/${name}-2-progress-${letters}.wav`,
+			`/sounds/${name}-2-opening-${ms}.wav`,
+			`/sounds/${name}-notice.wav`,
+		])
+	})
+})
+
+describe('run_board_sound_score.score_of sound variants — tracks', () => {
 	const CUE_MS = 500
 
-	it('keys a sound variant the palette has a WAV of its own, the first keyed as it was', () => {
-		writes()
+	it('plays the variant’s palette, the first variant the palette’s own', () => {
 		const plain = palette_of()
-		const cues = { opening_cues: [], ending_cues: [] }
-		const score = score_of({ ...plain, part_variants: { '2': cues } })
-		const ms = String(PART_MS)
+		const varied = {
+			...plain,
+			name: `${plain.name}-2`,
+			opening_cues: [{ at_ms: CUE_MS, sound: sound() }],
+		}
+		const score = score_of(plain, { '2': varied })
 
-		expect(['1', '2', '3'].map((variant) => score.part('opening', PART_MS, variant))).toStrictEqual(
-			[
-				`/sounds/${plain.name}-opening-${ms}.wav`,
-				`/sounds/${plain.name}-opening-${ms}-2.wav`,
-				`/sounds/${plain.name}-opening-${ms}.wav`,
-			],
-		)
-		expect(score_of(palette_of()).part('ending', PART_MS, '2')).not.toContain('-2.wav')
-	})
-
-	it('plays the variant’s cues, the first variant the palette’s own', () => {
-		const plain = palette_of()
-		const cue = { at_ms: CUE_MS, sound: sound() }
-		const varied = { ...plain, part_variants: { '2': { opening_cues: [cue], ending_cues: [] } } }
-		const one = variant_pcm(varied, '1')
-
-		expect(one).toStrictEqual(part_pcm({ ...plain, name: `${plain.name}-plain` }, 'opening'))
-		expect(variant_pcm(varied, '2')).not.toStrictEqual(one)
+		expect(variant_opening(score, '1')).toStrictEqual(part_pcm(plain, 'opening'))
+		expect(variant_opening(score, '2')).toStrictEqual(part_pcm(varied, 'opening'))
+		expect(variant_opening(score, '2')).not.toStrictEqual(variant_opening(score, '1'))
 	})
 })

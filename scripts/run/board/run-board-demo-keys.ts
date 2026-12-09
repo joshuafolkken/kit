@@ -8,7 +8,7 @@ import type { PartName } from './theme/host/run-board-theme-host-types'
 // the digits for the first ten, then `y`. `f` switches the effects' motion between ticks off and on
 // (`ThemeRun.is_smooth`), so the steps of the tick and the smooth motion compare live; `c` steps the
 // frame ceiling through its stops (`run-board-demo-switches.ts`), so frame rates compare live too; `r`,
-// on the codec, its OPENING's and ENDING's sound variants, so they compare by ear.
+// on the codec, its sound variants, so they compare by ear.
 
 const DEMO_KEY = '/'
 const SMOOTH_KEY = 'f'

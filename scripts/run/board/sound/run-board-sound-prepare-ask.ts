@@ -26,7 +26,8 @@ interface Ask {
 	part?: PartAsk | undefined
 	sound?: SoundAsk | undefined
 	typing?: number | undefined
-	// A part's sound variant, by name: the one in force as it was asked (`run-board-sound-codec-variant.ts`).
+	// A single sound's variant, by name: the one in force as it was asked
+	// (`run-board-sound-codec-variant.ts`).
 	variant?: string | undefined
 }
 
@@ -35,24 +36,25 @@ function theme_ask(theme: string): Ask {
 	return { id: theme, theme }
 }
 
-// A part in the sound variant in force, so the preparer renders the variant the board plays; its id
-// names the variant where it is not the first.
-function part_ask(
-	theme: string,
-	part: PartAsk,
-	variant = run_board_sound_codec_variant.variant(),
-): Ask {
+// A single sound's ask, `id` its own: in the sound variant in force, so the preparer renders the
+// variant the board plays; its id names the variant where it is not the first.
+function single_ask(theme: string, id: string, single: Omit<Ask, 'id' | 'theme'>): Ask {
+	const variant = run_board_sound_codec_variant.variant()
 	const named = variant === run_board_sound_codec_variant.FIRST_VARIANT ? '' : `:${variant}`
 
-	return { id: `${theme}:${part.join(':')}${named}`, theme, part, variant }
+	return { id: `${theme}:${id}${named}`, theme, ...single, variant }
+}
+
+function part_ask(theme: string, part: PartAsk): Ask {
+	return single_ask(theme, part.join(':'), { part })
 }
 
 function sound_ask(theme: string, sound: SoundAsk): Ask {
-	return { id: `${theme}:${sound.kind}:${sound.key}`, theme, sound }
+	return single_ask(theme, `${sound.kind}:${sound.key}`, { sound })
 }
 
 function typing_ask(theme: string, letter_ms: number): Ask {
-	return { id: `${theme}:typing:${String(letter_ms)}`, theme, typing: letter_ms }
+	return single_ask(theme, `typing:${String(letter_ms)}`, { typing: letter_ms })
 }
 
 // Whether an ask is a single sound — a part's, an event's or a typing loop's — rather than a theme.

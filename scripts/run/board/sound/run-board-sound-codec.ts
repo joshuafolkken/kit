@@ -1,5 +1,6 @@
 import { run_board_sound_codec_measured } from './run-board-sound-codec-measured'
 import { run_board_sound_codec_msx } from './run-board-sound-codec-msx'
+import { run_board_sound_codec_variant } from './run-board-sound-codec-variant'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_voice } from './run-board-sound-voice'
 
@@ -10,6 +11,7 @@ import { run_board_sound_voice } from './run-board-sound-voice'
 
 const { sound_of } = run_board_sound_codec_measured
 const { TICK } = run_board_sound_codec_msx
+const { SECOND_VARIANT } = run_board_sound_codec_variant
 const TYPING_PEAK = 0.14
 // A tick every second letter: one each letter ran into a continuous noise (the user, 2026-12-08). The
 // clip ticks about 15 a second, between a letter's pace and every second letter's; a tick dies before
@@ -21,8 +23,14 @@ function tick(): Samples {
 	return run_board_sound_voice.sound_samples(sound_of(TICK, 1))
 }
 
+const FIRST_VOICE = { name: 'codec-typing', peak: TYPING_PEAK, part: tick, every: TICK_EVERY }
+// Each sound variant's typing voice (`run-board-sound-codec-variant.ts`); SOUND 2 types as SOUND 1
+// until its tick is measured again.
+const VOICES: Readonly<Record<string, typeof FIRST_VOICE>> = { [SECOND_VARIANT]: FIRST_VOICE }
+
+// The typing in the sound variant in force.
 function typing_wav(letter_ms: number, directory?: string): string | undefined {
-	const voice = { name: 'codec-typing', peak: TYPING_PEAK, part: tick, every: TICK_EVERY }
+	const voice = VOICES[run_board_sound_codec_variant.variant()] ?? FIRST_VOICE
 
 	return run_board_sound_shape.typing_wav(voice, letter_ms, directory)
 }

@@ -40,3 +40,23 @@ describe('run_board_sound_codec_variant.step_variant', () => {
 		expect(variant()).toBe('1')
 	})
 })
+
+describe('run_board_sound_codec_variant.within', () => {
+	it('puts a named variant in force for the call alone, a name of none keeping the one in force', () => {
+		const { within } = run_board_sound_codec_variant
+
+		expect([within('2', variant), within('3', variant), within(undefined, variant)]).toStrictEqual([
+			'2',
+			'1',
+			'1',
+		])
+		const failure = new Error('render failed')
+
+		expect(() =>
+			within('2', () => {
+				throw failure
+			}),
+		).toThrow(failure)
+		expect(variant()).toBe('1')
+	})
+})

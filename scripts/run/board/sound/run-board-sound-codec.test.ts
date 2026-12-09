@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_sound_codec } from './run-board-sound-codec'
+import { run_board_sound_codec_variant } from './run-board-sound-codec-variant'
 import { run_board_sound_shape } from './run-board-sound-shape'
 import { run_board_sound_typing } from './run-board-sound-typing'
 import { run_board_sound_wav } from './run-board-sound-wav'
@@ -62,5 +63,13 @@ describe('run_board_sound_codec voice', () => {
 				ms: LETTER_MS * run_board_sound_typing.TRILL_PAIRS,
 			},
 		])
+	})
+
+	it('types SOUND 2 in its own voice, the same tick as SOUND 1 until it is measured again', () => {
+		written()
+
+		expect(run_board_sound_codec_variant.within('2', () => typing_wav(LETTER_MS))).toBe(
+			typing_wav(LETTER_MS),
+		)
 	})
 })

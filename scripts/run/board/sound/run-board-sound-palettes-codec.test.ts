@@ -18,7 +18,7 @@ import type { Sound } from './run-board-sound-voice'
 // its ENDING the link lost by default or, under `JOSH_BOARD_CODEC_ENDING=signoff`, the previous one
 // keyed apart; each OPENING and ENDING sound measured or a source model as the user picked by ear.
 
-const { CODEC } = run_board_sound_palettes_codec
+const { CODEC, CODEC_VARIANTS } = run_board_sound_palettes_codec
 const { MG_DIAL, MG_OPEN } = run_board_theme_codec_opening
 const { MG_END } = run_board_theme_codec_ending
 const { TICK_MS } = run_board_theme_host_state
@@ -149,7 +149,7 @@ function but_confirms(cues: ReadonlyArray<Cue>, confirm_at: number): Array<Cue> 
 
 describe('run_board_sound_palettes_codec SOUND 2', () => {
 	const opening = CODEC.opening_cues ?? []
-	const second = CODEC.part_variants?.['2']
+	const second = CODEC_VARIANTS['2']
 	const next = second?.opening_cues ?? []
 	const confirm_at = MG_DIAL.selects.length + 1
 	// The new confirm-on and the confirm as it locks over the call's peak, at the scene's level.
@@ -168,5 +168,11 @@ describe('run_board_sound_palettes_codec SOUND 2', () => {
 		expect(times(next)).toEqual(times(opening))
 		expect(but_confirms(next, confirm_at)).toEqual(but_confirms(opening, confirm_at))
 		expect(second?.ending_cues).toEqual(CODEC.ending_cues)
+	})
+
+	it('is a palette of its own name, its NOTICE and ROW as SOUND 1 has them', () => {
+		expect(second?.name).toBe('codec-2')
+		expect(second?.notice).toEqual(CODEC.notice)
+		expect(second?.row).toEqual(CODEC.row)
 	})
 })

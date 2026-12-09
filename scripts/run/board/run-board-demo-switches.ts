@@ -38,7 +38,7 @@ function step_redrawn(run: ThemeRun): void {
 }
 
 // `r`: on the codec, its sound variant stepped to the next, the board redrawn at once so the footer
-// lights it; the OPENING and the ENDING played next are that variant's.
+// lights it; every codec sound played next is that variant's.
 function sound_stepped(run: ThemeRun): void {
 	if (run.value !== VARIANT_THEME) return
 	step_variant()

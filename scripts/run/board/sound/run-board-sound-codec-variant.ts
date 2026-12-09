@@ -1,14 +1,14 @@
-// Which codec OPENING and ENDING sounds play, for the user to compare by ear
-// (`run-board-sound-palettes-codec.ts`): `1` the decided mix, `2` the same with the confirm the user
-// picked next (`run-board-sound-codec-source-confirm.ts`) and the sounds balanced beside it. Demo
-// mode's `r` steps the one in force (`run-board-demo-switches.ts`), its first set by
-// `JOSH_BOARD_CODEC_SOUND=1|2`, `1` where it is unset or names no variant. Each variant's tracks are WAVs
-// of their own (`run-board-sound-score.ts` → `part_key`), and a preparer's ask carries the one it was
-// asked with (`run-board-sound-prepare-ask.ts` → `part_ask`), so a thread of its own renders the variant
-// the board plays. `1` keeps the keys and the ids it had before.
+// Which codec palette sounds, for the user to compare by ear (`run-board-sound-palettes-codec.ts` →
+// `CODEC_VARIANTS`): `1` the decided mix, `2` the trial adjustments. Demo mode's `r` steps the one in
+// force (`run-board-demo-switches.ts`), its first set by `JOSH_BOARD_CODEC_SOUND=1|2`, `1` where it is
+// unset or names no variant. Each variant's tracks are WAVs of their own, named by its palette
+// (`run-board-sound-score.ts` → `score_of`), and a preparer's ask carries the one it was asked with
+// (`run-board-sound-prepare-ask.ts`), which the preparer puts in force while it resolves the ask
+// (`within`), so a thread of its own renders the variant the board plays. `1` keeps the names, the keys
+// and the ids it had before.
 
 const VARIANT_ENV = 'JOSH_BOARD_CODEC_SOUND'
-// The theme whose palette has the variants (`run-board-sound-palettes-codec.ts` → `part_variants`).
+// The theme whose palette has the variants (`run-board-sound-palettes-codec.ts` → `CODEC_VARIANTS`).
 const VARIANT_THEME = 'codec'
 const FIRST_VARIANT = '1'
 const SECOND_VARIANT = '2'
@@ -35,6 +35,20 @@ function step_variant(): void {
 		VARIANT_STOPS[(VARIANT_STOPS.indexOf(picked.name) + 1) % VARIANT_STOPS.length] ?? FIRST_VARIANT
 }
 
+// What `resolve` returns with `name` in force — the one in force kept where `name` is none or names no
+// variant — the one before back in force after.
+function within<T>(name: string | undefined, resolve: () => T): T {
+	const before = picked.name
+
+	picked.name = name !== undefined && VARIANT_STOPS.includes(name) ? name : before
+
+	try {
+		return resolve()
+	} finally {
+		picked.name = before
+	}
+}
+
 const run_board_sound_codec_variant = {
 	FIRST_VARIANT,
 	SECOND_VARIANT,
@@ -44,6 +58,7 @@ const run_board_sound_codec_variant = {
 	step_variant,
 	variant,
 	variant_of,
+	within,
 }
 
 export { run_board_sound_codec_variant }

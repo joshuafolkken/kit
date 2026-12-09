@@ -225,17 +225,22 @@ const CODEC: Palette = {
 	opening_cues: opening_cues(first_play),
 	ending_cues: is_sign_off() ? sign_off_cues() : over_cues(),
 	part_bed: QUIET,
-	// SOUND 2's OPENING; its ENDING as SOUND 1's.
-	part_variants: {
-		[SECOND_VARIANT]: {
-			opening_cues: opening_cues(next_play),
-			ending_cues: is_sign_off() ? sign_off_cues() : over_cues(),
-		},
-	},
 	// The previous ENDING is a WAV of its own, never the game over's.
 	...(is_sign_off() && { ending_variant: SIGN_OFF }),
 }
 
-const run_board_sound_palettes_codec = { CODEC }
+// SOUND 2, the trial adjustments, its tracks WAVs of their own by its name: SOUND 1 with the OPENING's
+// confirms swapped (`next_play`).
+const CODEC_2: Palette = {
+	...CODEC,
+	name: 'codec-2',
+	opening_cues: opening_cues(next_play),
+}
+
+// The palette of each sound variant other than the first, SOUND 1 being `CODEC`
+// (`run-board-sound-codec-variant.ts`).
+const CODEC_VARIANTS: Readonly<Record<string, Palette>> = { [SECOND_VARIANT]: CODEC_2 }
+
+const run_board_sound_palettes_codec = { CODEC, CODEC_VARIANTS }
 
 export { run_board_sound_palettes_codec }
