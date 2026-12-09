@@ -1,10 +1,10 @@
 {
-	"reason": "Codec theme measured sound data (lines, noise and upper envelopes fitted from the clips) and its tests; user rules for sound fitting in theme-video.md and decisions-written-as-they-happen in principles.md; the generated Options block for the registered --merge flag",
+	"reason": "Codec theme measured sound data (lines, noise and upper envelopes fitted from the clips) and its tests; user rules for sound fitting in theme-video.md (noise split, linear fit, order/glide, room as reverb) and decisions-written-as-they-happen in principles.md; the generated Options block for the registered --merge flag",
 	"date": "2026-12-09",
 	"growth": {
 		"scripts.code_lines": 13345,
 		"rules.lines": 2,
-		"ai_cost.on_demand_bytes": 2407,
+		"ai_cost.on_demand_bytes": 2723,
 		"prose.excess_bold": 1
 	}
 }
