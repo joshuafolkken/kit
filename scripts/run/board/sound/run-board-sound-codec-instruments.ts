@@ -1,3 +1,4 @@
+import { run_board_sound_click } from './run-board-sound-click'
 import type { Note } from './run-board-sound-codec-console'
 import { run_board_sound_codec_console_map } from './run-board-sound-codec-console-map'
 import { run_board_sound_codec_dial } from './run-board-sound-codec-dial'
@@ -8,7 +9,7 @@ import { run_board_sound_codec_source_confirm } from './run-board-sound-codec-so
 import { run_board_sound_codec_source_opening } from './run-board-sound-codec-source-opening'
 import { run_board_sound_codec_source_over } from './run-board-sound-codec-source-over'
 import type { Spectrum } from './run-board-sound-flux-body'
-import type { Knot } from './run-board-sound-trace'
+import { run_board_sound_trace, type Knot } from './run-board-sound-trace'
 
 // The codec cues fitted as console instruments (`run-board-sound-codec-console.ts`), the PS1 SPU way:
 // each instrument measured once from its cleanest clip as one sample (its harmonic recipe at its
@@ -25,18 +26,52 @@ import type { Knot } from './run-board-sound-trace'
 const { speed_of } = run_board_sound_codec_console_map
 const { OVER_WHINE } = run_board_sound_codec_source_over
 const [OVER_FALL, OVER_HELD] = OVER_WHINE.voices
-const [OVER_NOISE] = OVER_WHINE.noises
 const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
 const { SELECT } = run_board_sound_codec_dial
 const { ENTER: RING } = run_board_sound_codec_source_opening
 const { ALERT, COUNTDOWN, DROP } = run_board_sound_codec_items
 const { measured_notes } = run_board_sound_codec_console_map
+const { pitch_at } = run_board_sound_trace
 
 // The game over's whine (syYug2rV1qQ 1.07-4.96 s): one 22.05 kHz sample of an inharmonic cluster, its top
 // line 8783 Hz at the native speed, played ever slower to 4019 Hz, each partial's image above half the
-// rate kept; its grain the clip's noise locked to the fall, gliding with it, read on to 20 kHz (the
-// 16-20 kHz band 14 dB under the strongest, where the clip's grain reaches; the source model stops at
-// 16 kHz); the held 3484 Hz voice a sine note of its own.
+// rate kept; the held 3484 Hz voice a sine note of its own. No grain: the clip's upper bands are mostly
+// lines, and a noise grain there read as hiss, never the clip's clear sparkle (the user). The sparkle is
+// the fall's warble: the top line steps down to WARBLE_DIP of its pitch for a few ms at irregular short
+// spacings, the same ratio on every partial, so the speed steps, not one partial.
+const WARBLE_DIP = 0.933
+const WARBLE_HELD: readonly [shortest: number, longest: number] = [6, 18]
+const WARBLE_DIPPED: readonly [shortest: number, longest: number] = [4, 8]
+const WARBLE_SEED = 29
+const OVER_LENGTH = 3885
+
+// The ms each warble step starts at, up to `end`: held and dipped in turn, each for a seeded length in its
+// range.
+function warble_steps(end: number): Array<number> {
+	const random = run_board_sound_click.seeded(WARBLE_SEED)
+	const steps: Array<number> = []
+
+	for (let ms = 0; ms < end;) {
+		const [shortest, longest] = steps.length % 2 === 0 ? WARBLE_HELD : WARBLE_DIPPED
+
+		steps.push(ms)
+		ms += shortest + Math.round(random() * (longest - shortest))
+	}
+
+	return steps
+}
+
+// `speed` with the whine's warble over its first `end` ms: each step a knot pair one ms apart, so its
+// pitch jumps as the SPU's does on a new pitch.
+function warbled(speed: ReadonlyArray<Knot>, end: number): Array<Knot> {
+	return warble_steps(end).flatMap(function step(ms, index): Array<Knot> {
+		const [from, to] = index % 2 === 0 ? [WARBLE_DIP, 1] : [1, WARBLE_DIP]
+		const lead: Array<Knot> = ms > 0 ? [[ms - 1, pitch_at(speed, ms - 1) * from]] : []
+
+		return [...lead, [ms, pitch_at(speed, ms) * to]]
+	})
+}
+
 const OVER_FALL_ENVELOPE: ReadonlyArray<Knot> = [
 	[0, 0.00317],
 	[20, 0.00627],
@@ -271,19 +306,14 @@ const OVER_WHINE_NOTES: ReadonlyArray<Note> = [
 				[0.35678, 0.623],
 				[0.46965, 0.935],
 				[0.50312, 0.643],
-				[1, 1],
+				[1, 2],
 			],
 			imaged: true,
-			grain: {
-				spectrum: [...(OVER_NOISE?.spectrum ?? []), [16_000, 20_000, -14]],
-				level: 5.05,
-				seed: OVER_NOISE?.seed ?? 0,
-			},
 		},
-		length: 3885,
+		length: OVER_LENGTH,
 		gain: 1,
 		envelope: OVER_FALL_ENVELOPE,
-		speed: speed_of(OVER_FALL?.pitch ?? []),
+		speed: warbled(speed_of(OVER_FALL?.pitch ?? []), OVER_LENGTH),
 	},
 	{
 		instrument: { pitch: 3484, harmonics: [[1, 1]] },
@@ -351,48 +381,87 @@ const CONFIRM_NOTES: ReadonlyArray<Note> = [
 	},
 ]
 
-// The dial's select (1gaEOHXsamo 6.21-6.48 s): a near-sine 1750 Hz at 22.05 kHz, imaged, with its own
-// grain at 1-3 kHz. Render miss 3.6 dB against the clip (the measured lines' 10.9, top 10 kHz against
-// the clip's 19.3), top 20.3 kHz. In SOUND 2 too, to be heard against the measured select SOUND 1 keeps
-// (the user preferred that one before).
+// The dial's select (1gaEOHXsamo 6.21-6.48 s), read by ear-relevant parts, not one energy-weighted
+// recipe: a flat 1-6 kHz hiss swelling in, held, cut short with a short tail (the clip's main energy),
+// and over it a short bright ping of 1770 Hz with its two close partials at 22.05 kHz, imaged, gliding
+// down, with a faint tone through the body. The earlier single sustained sine stretched the ping over
+// the whole cue and lost the hiss: the user heard it as unlike the clip. SOUND 3 only: SOUND 2 keeps
+// SOUND 1's measured select until this one is heard.
 const SELECT_NOTES: ReadonlyArray<Note> = [
 	{
 		instrument: {
-			rate: 22_050,
-			pitch: 1750,
-			harmonics: [
-				[1, 1],
-				[2, 0.0671],
-				[3, 0.129],
-				[4, 0.0106],
-			],
-			imaged: true,
+			pitch: 0,
+			harmonics: [],
 			grain: {
 				spectrum: [
-					[20, 300, -18],
-					[300, 1000, -10],
-					[1000, 2000, 0],
-					[2000, 3000, -4],
-					[3000, 4000, -10],
-					[4000, 5000, -10],
-					[5000, 6000, -8],
-					[6000, 7000, -17],
+					[300, 1000, -11],
+					[1000, 2000, -5],
+					[2000, 3000, -2],
+					[3000, 4000, 0],
+					[4000, 5000, -2],
+					[5000, 6000, -5],
+					[6000, 7000, -16],
 					[7000, 8000, -27],
-					[8000, 9000, -36],
-					[9000, 10_000, -34],
-					[10_000, 12_000, -55],
-					[12_000, 13_000, -40],
-					[13_000, 15_000, -46],
-					[15_000, 17_000, -33],
-					[17_000, 20_000, -46],
 				],
-				level: 1.2,
+				level: 0.35,
 				seed: 13,
 			},
 		},
-		length: 160,
+		length: 245,
 		gain: 1,
-		envelope: { attack: 40, decay: 5, sustain: 0.95, release: 60 },
+		envelope: [
+			[0, 0],
+			[10, 0.005],
+			[20, 0.022],
+			[25, 0.1],
+			[30, 0.22],
+			[35, 0.4],
+			[40, 0.63],
+			[45, 0.8],
+			[50, 0.9],
+			[60, 1],
+			[208, 1],
+			[213, 0.3],
+			[216, 0.06],
+			[225, 0.045],
+			[235, 0.016],
+			[245, 0],
+		],
+	},
+	{
+		instrument: {
+			rate: 22_050,
+			pitch: 1770,
+			harmonics: [
+				[1, 1],
+				[1.078, 0.2],
+				[1.141, 0.16],
+				[2, 0.05],
+				[3, 0.1],
+			],
+			imaged: true,
+		},
+		length: 220,
+		gain: 1,
+		envelope: [
+			[0, 0],
+			[79, 0],
+			[83, 1],
+			[91, 1],
+			[95, 0.05],
+			[200, 0.05],
+			[203, 0.16],
+			[210, 0.16],
+			[213, 0.03],
+			[220, 0],
+		],
+		speed: [
+			[0, 1.006],
+			[91, 1.006],
+			[95, 1],
+			[130, 0.977],
+			[215, 0.985],
+		],
 	},
 ]
 
@@ -1127,7 +1196,6 @@ const FITTED: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
 const PROMOTED: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
 	[OVER_WHINE, OVER_WHINE_NOTES],
 	[CONFIRM_NEXT, CONFIRM_NOTES],
-	[SELECT, SELECT_NOTES],
 	[DROP, DROP_NOTES],
 ])
 

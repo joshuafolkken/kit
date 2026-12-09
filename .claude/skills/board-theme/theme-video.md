@@ -144,12 +144,19 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - An original with a strong room (film, live sound) → fit the dry source and a reverb together
   (render dry × reverb against the clip), never the room as the sound's own envelopes; the reverb
   parts can be restored from commit 442c28521 (the user's rule, 2026-12-09).
+- Promoting or handing over a fitted cue → compare it with the clip by ear features (pitch and its movement, attack, timbre and harmonic shape, length and envelope, noise against clean tone) and report that beside the dB miss; a dB miss alone is not the ear (the user's rule, 2026-12-09; the select, `run-board-sound-codec-instruments.ts`).
+- Adding a noise or grain layer → never noisier than the clip; a grain over bands where the clip has lines reads as hiss (the user's rule, 2026-12-09; the whine, `run-board-sound-codec-instruments.ts`).
+- A short transient over a longer body (a ping over a hiss) → each part its own note in time, never one recipe energy-weighted over the clip (2026-12-09; the select, `run-board-sound-codec-instruments.ts`).
+- Measuring a cue → from a clip where it plays alone, never a stretch under music (2026-12-09; the select, `run-board-sound-codec-dial.ts`).
+- Tracking a tone's pitch → at a few-ms step, never a smoothed glide alone, which hides a warble or trill (2026-12-09; the whine, `run-board-sound-codec-instruments.ts`).
+- A refit whose ear features match the version it replaces → say it changes nothing audible, or change what the ear hears (2026-12-09; the whine).
 - Write the values as the theme's computed sounds ([sound](theme-sound.md)).
 - Handing a measured sound over → give the clip's time link on the video; a play command only when
   the user asks (the user's preference, 2026-12-06). You cannot hear: the user listens and corrects.
 - A table or report listing theme sounds, a producer's or investigator's too → per sound, the board
   action and moment it plays ("PROGRESS — typed end as its call ends") and the reference clip's full
   YouTube URL with `&t=<s>s` plus its time range (the user's rule, 2026-12-09).
+- Listing sounds in a list or table → beside each name, the board action (its key) and the playback time in seconds from that action (the user's rule, 2026-12-09; `run-board-sound-palettes-codec.ts`).
 - A listen-check report → number each changed sound; a changed sound stays on every later list until
   the user confirms it (確認済み) (the user's rule, 2026-12-09; `run-board-sound-palettes-codec.ts`).
 - Fitting a set of sounds → hand each instrument or group over for listening as it is fitted, never
