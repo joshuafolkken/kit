@@ -80,6 +80,9 @@ The user's rules (2026-11-27, 11-28, 11-29); the study, finish and land stages
   - A. A sound from the original plays on the board moment that reproduces its action in the
     original's scene.
   - B. A sound that also suits another moment may play there too; say why.
+  - A sound placed by rule B or C at a moment the user named no clip for → report it as
+    provisional with its source video and second ([from video](theme-video.md) → "Catalogue")
+    until the user has listened and accepted it (the user's rule, 2026-12-08).
   - C. A moment that wants a sound where the original is silent there and no other scene's sound
     suits, or none can be attributed → a new
     sound in harmony with the theme's film sounds, never an unrelated film sound borrowed unchanged
@@ -113,6 +116,8 @@ The user's rules (2026-11-27, 11-28, 11-29); the study, finish and land stages
 - A layer under another sound whose scene ratio would break PROGRESS < ROW < NOTICE, or make the
   layer the event's loudest → set it by ear with the user, as one named constant whose comment keeps
   the measured ratio as the record (the user's rule, 2026-12-07).
+- A reverb over measured sounds → none: the codec's was built and measured unnecessary (the fitted
+  envelopes carry the room; RT60 within 0.1 s dry); a by-ear sound that needs one → commit 442c28521.
 
 ## How kit plays them
 
@@ -153,7 +158,8 @@ OPENING's and ENDING's sounds.
 - Report per theme and event: pitch, length, peak and when it plays.
 - Record one NOTICE's, ROW's and PROGRESS's play calls: one each, at the event's start.
 - Handing a sound over → give the board view command only; give a per-sound play command only when
-  the user asks (the user's preference, 2026-12-06).
+  the user asks (the user's preference, 2026-12-06); it goes in one code block copied whole,
+  `cd <work tree> && pnpm josh run:board --theme <name>`, no `--serve` (2026-12-08).
 - Every sound late → the output device first ([from video](theme-video.md) → "Sound").
 - The user reports a requested sound unheard → check in order: the wiring (which event plays it), its
   time against the event's length, its margin over what plays around it (window RMS, dB); the cache is

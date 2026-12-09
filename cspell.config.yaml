@@ -8,6 +8,17 @@ ignorePaths:
   # Third-party license texts reproduced as their packages ship them, written by `josh notices`.
   - "THIRD-PARTY-NOTICES"
 words:
+  # The PS1 sound chip's sample coding, whose grain theme-video.md keeps as a sound's own noise.
+  - ADPCM
+  # Attack-decay-sustain-release, the SPU envelope the codec notes play (`run-board-sound-codec-console.ts`).
+  - ADSR
+  - adsr
+  # How many times the SPU's exponential envelope step halves its level over a stretch.
+  - HALVINGS
+  # The filter family the codec noise's steep band edges are (`run-board-sound-filter.ts` → `order`).
+  - Butterworth
+  # Part of the video id (YIgtp8i2y30) the codec NOTICE's bed cites as its source.
+  - Igtp
   # Part of a video id (FWG3Dfss3Jc) a flux sound's code comment cites as the scene it suits.
   - Dfss
   # Parts of the video ids (ejleQd-l8Qg, ljlqltAzzKE, zZoBTajfBuE, k7uPmoGPdog) the flux sounds' code
@@ -16,6 +27,27 @@ words:
   - ljlqlt
   - Tajf
   - Pmo
+  # Parts of the video ids (y1wovy8cHwQ, NhIwPZgpxqc, qbWCYrofB64, GtivnpsI3R8, E-9T5MpXftg) the codec
+  # sounds' code comments cite as the clips they were measured on.
+  - wovy
+  - Zgpxqc
+  - Yrof
+  - Gtivnps
+  - Xftg
+  # Part of the video id (pEarkcns2rk) the codec call's ring and opening whine cite as their clean clip.
+  - Earkcns
+  # Part of the video id (1gaEOHXsamo) the codec dial's select cites as its clean clip.
+  - Xsamo
+  # Part of the video id (2oW8qutgfj4) the game over's whine cites as a clip it was checked against.
+  - qutgfj
+  # Part of the video id (t1RhdhA-ygM) the codec NOTICE's countdown bed cites as its source.
+  - Rhdh
+  # The user's words for codec sounds as heard (the ROW start's "kyuru-kyuru, kyuru, pyuun", the
+  # opening's "yobidashi-on" and "chuiin"), quoted in their comments.
+  - kyuru
+  - pyuun
+  - yobidashi
+  - chuiin
   # The user's names for two flux sounds as heard (the gauges' "buun", the circuits' "zukyuun"), used as their code names.
   - buun
   - zukyuun
