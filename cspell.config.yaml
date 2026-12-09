@@ -20,6 +20,12 @@ words:
   - adsr
   # How many times the SPU's exponential envelope step halves its level over a stretch.
   - HALVINGS
+  # The SPU model's one resampling step to the output rate, a Blackman-windowed sinc
+  # (`run-board-sound-codec-spu.ts` → `resampled`).
+  - resampler
+  - sinc
+  - Blackman
+  - BLACKMAN
   # The filter family the codec noise's steep band edges are (`run-board-sound-filter.ts` → `order`).
   - Butterworth
   # Part of the video id (YIgtp8i2y30) the codec NOTICE's bed cites as its source.
