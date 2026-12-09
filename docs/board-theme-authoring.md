@@ -16,6 +16,8 @@ pnpm josh run:board --theme <name>
 
 The repository enables the `josh-theme` Claude Code plugin (`.claude/settings.json`), which carries the authoring skill.
 
+Optional: `pnpm josh init` in the repository adds kit's full tooling (lint, git hooks, CI).
+
 ## The package
 
 - One theme = one npm package = one repository.
