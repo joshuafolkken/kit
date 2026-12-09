@@ -160,7 +160,7 @@ describe('no-filing finish', () => {
 describe('parallel no-filing producers', () => {
 	it.each([
 		'ファイルが重ならない → 別の `producer` に同時でよい（同じ `wip/<name>`）',
-		'重なる・順序が要る → 1 体に来た順。途中の依頼も同じ基準',
+		'重なる・順序が要る → 同じ `wip/<name>` で来た順に、前の `producer` のチェックポイントの後に次を渡す。途中の依頼も同じ基準',
 		'brief は 1 体が読むファイルの塊 1 つに絞る',
 	])('lets disjoint requests run on parallel producers: %s', (requirement) => {
 		expect(read_unwrapped(NO_FILING)).toContain(requirement)

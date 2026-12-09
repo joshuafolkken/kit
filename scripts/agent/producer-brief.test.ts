@@ -190,6 +190,15 @@ describe('producer_brief.run — the depth of the finish', () => {
 	})
 })
 
+// 2026-12-09: each round of review findings goes to a fresh producer, not back to this one.
+describe('producer_brief.run — the finish review findings', () => {
+	it('sends them to a fresh producer', () => {
+		expect(producer_brief.run([NAME, FINISH_FLAG, '仕上げて'])).toBe(0)
+		expect(printed()).toContain('go to a fresh producer to fix')
+		expect(printed()).not.toContain('come back to you')
+	})
+})
+
 // 2026-12-05 (F28): the main line hand-wrote the ownership paragraph for parallel producers.
 const OWNS_FLAG = '--owns'
 const OTHERS_FLAG = '--others'
