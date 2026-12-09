@@ -4,6 +4,7 @@ import { run_board_sound_codec_dial } from './run-board-sound-codec-dial'
 import type { Measured } from './run-board-sound-codec-measured'
 import type { Source } from './run-board-sound-codec-source'
 import { run_board_sound_codec_source_confirm } from './run-board-sound-codec-source-confirm'
+import { run_board_sound_codec_source_opening } from './run-board-sound-codec-source-opening'
 import { run_board_sound_codec_source_over } from './run-board-sound-codec-source-over'
 import type { Spectrum } from './run-board-sound-flux-body'
 import type { Knot } from './run-board-sound-trace'
@@ -26,6 +27,7 @@ const [OVER_FALL, OVER_HELD] = OVER_WHINE.voices
 const [OVER_NOISE] = OVER_WHINE.noises
 const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
 const { SELECT } = run_board_sound_codec_dial
+const { ENTER: RING } = run_board_sound_codec_source_opening
 
 // The game over's whine (syYug2rV1qQ 1.07-4.96 s): one 22.05 kHz sample of an inharmonic cluster, its top
 // line 8783 Hz at the native speed, played ever slower to 4019 Hz, each partial's image above half the
@@ -390,6 +392,198 @@ const SELECT_NOTES: ReadonlyArray<Note> = [
 	},
 ]
 
+// The call's ring (BaL2ZnuNihM 0.26-3.10 s): two samples at a 16 kHz rate, imaged, 1178.5 and 1485 Hz
+// with harmonics 1-4, trading as two notes, each with the ring's event-locked grain (the S1 model's noise
+// spectrum). Envelopes knotted at 15% of their peak. Render miss 2.1 dB against the clip (the source
+// model's 2.7), top 14.8 kHz against the clip's 13.7. SOUND 3 only: not clearly better.
+const RING_LOW_ENVELOPE: ReadonlyArray<Knot> = [
+	[0, 0],
+	[15, 0.00973],
+	[35, 0.152],
+	[50, 0.192],
+	[60, 0.168],
+	[80, 0.0113],
+	[90, 0.0141],
+	[120, 0.19],
+	[155, 0.0101],
+	[190, 0.185],
+	[200, 0.168],
+	[215, 0.0365],
+	[230, 0.0211],
+	[260, 0.189],
+	[295, 0.0238],
+	[335, 0.0696],
+	[360, 0.0169],
+	[400, 0.0516],
+	[440, 0.0225],
+	[470, 0.206],
+	[480, 0.178],
+	[500, 0.0284],
+	[515, 0.0445],
+	[540, 0.187],
+	[565, 0.0346],
+	[575, 0.0178],
+	[610, 0.197],
+	[620, 0.167],
+	[635, 0.0432],
+	[645, 0.0255],
+	[685, 0.197],
+	[695, 0.173],
+	[715, 0.0204],
+	[895, 0.0577],
+	[925, 0.016],
+	[1090, 0.00738],
+	[1120, 0.0263],
+	[1140, 0.172],
+	[1150, 0.195],
+	[1160, 0.178],
+	[1185, 0.0169],
+	[1225, 0.187],
+	[1255, 0.0172],
+	[1265, 0.0259],
+	[1285, 0.167],
+	[1295, 0.188],
+	[1325, 0.0165],
+	[1365, 0.182],
+	[1390, 0.0342],
+	[1400, 0.0201],
+	[1435, 0.0697],
+	[1460, 0.0168],
+	[1540, 0.0244],
+	[1565, 0.186],
+	[1575, 0.203],
+	[1600, 0.0288],
+	[1615, 0.0367],
+	[1635, 0.168],
+	[1645, 0.186],
+	[1670, 0.0221],
+	[1680, 0.0179],
+	[1710, 0.191],
+	[1720, 0.176],
+	[1740, 0.0322],
+	[1750, 0.0246],
+	[1785, 0.201],
+	[1795, 0.187],
+	[1810, 0.055],
+	[1820, 0.0197],
+	[1995, 0.0586],
+	[2075, 0.00865],
+	[2835, 0],
+]
+const RING_HIGH_ENVELOPE: ReadonlyArray<Knot> = [
+	[0, 0],
+	[60, 0.00699],
+	[85, 0.132],
+	[110, 0.00393],
+	[130, 0.0097],
+	[155, 0.133],
+	[165, 0.101],
+	[175, 0.0287],
+	[185, 0.00812],
+	[200, 0.0116],
+	[225, 0.124],
+	[250, 0.00993],
+	[270, 0.0102],
+	[295, 0.13],
+	[315, 0.0301],
+	[330, 0.0076],
+	[365, 0.033],
+	[480, 0.0167],
+	[505, 0.116],
+	[530, 0.0159],
+	[550, 0.0113],
+	[575, 0.113],
+	[595, 0.0205],
+	[620, 0.0148],
+	[645, 0.121],
+	[665, 0.0162],
+	[675, 0.00665],
+	[695, 0.0182],
+	[720, 0.134],
+	[745, 0.0156],
+	[790, 0.0433],
+	[810, 0.0133],
+	[860, 0.0408],
+	[905, 0.0149],
+	[930, 0.0444],
+	[990, 0.00722],
+	[1160, 0.0122],
+	[1185, 0.135],
+	[1215, 0.00595],
+	[1235, 0.0231],
+	[1250, 0.113],
+	[1260, 0.136],
+	[1285, 0.00787],
+	[1305, 0.0222],
+	[1320, 0.11],
+	[1330, 0.128],
+	[1350, 0.015],
+	[1370, 0.0087],
+	[1400, 0.128],
+	[1420, 0.0195],
+	[1430, 0.0062],
+	[1535, 0.0352],
+	[1580, 0.0154],
+	[1605, 0.115],
+	[1630, 0.0169],
+	[1655, 0.0192],
+	[1675, 0.112],
+	[1700, 0.0177],
+	[1720, 0.0142],
+	[1745, 0.119],
+	[1770, 0.00876],
+	[1780, 0.00809],
+	[1800, 0.0269],
+	[1820, 0.132],
+	[1845, 0.0181],
+	[1860, 0.0147],
+	[1890, 0.0444],
+	[1915, 0.0129],
+	[1960, 0.0389],
+	[2010, 0.0161],
+	[2030, 0.0461],
+	[2090, 0.00725],
+	[2835, 0],
+]
+const [RING_NOISE] = RING.noises
+
+function ring_note(
+	pitch: number,
+	harmonics: ReadonlyArray<readonly [number, number]>,
+	envelope: ReadonlyArray<Knot>,
+	seed: number,
+): Note {
+	const grain = { spectrum: RING_NOISE?.spectrum ?? [], level: 0.4, seed }
+	const instrument = { rate: 16_000, pitch, harmonics, imaged: true, grain }
+
+	return { instrument, length: 2835, gain: 1, envelope }
+}
+
+const RING_NOTES: ReadonlyArray<Note> = [
+	ring_note(
+		1178.5,
+		[
+			[1, 0.862],
+			[2, 1],
+			[3, 0.126],
+			[4, 0.323],
+		],
+		RING_LOW_ENVELOPE,
+		7,
+	),
+	ring_note(
+		1485,
+		[
+			[1, 0.828],
+			[2, 1],
+			[3, 0.121],
+			[4, 0.271],
+		],
+		RING_HIGH_ENVELOPE,
+		8,
+	),
+]
+
 // Each fitted cue's notes, keyed by the SOUND 1 data they replace.
 type Fitted = ReadonlyMap<Measured | Source, ReadonlyArray<Note>>
 
@@ -398,6 +592,7 @@ const FITTED: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
 	[OVER_WHINE, OVER_WHINE_NOTES],
 	[CONFIRM_NEXT, CONFIRM_NOTES],
 	[SELECT, SELECT_NOTES],
+	[RING, RING_NOTES],
 ])
 
 // The fitted cues clearly better than SOUND 1 by their fit (render miss, bandwidth, floor), for SOUND 2.
