@@ -22,11 +22,14 @@ import type { Sound } from './run-board-sound-voice'
 // (ADPCM, Gaussian interpolation, ADSR, reverb); Famicom → APU and the cartridge chips (the user's
 // rule, 2026-12-09).
 
-// A sample's grain: its noise bands at the sample's native speed and its level against the tone's.
+// A sample's grain: its noise bands at the sample's native speed and its level against the tone's, its
+// band edges at `order` where the clip's bands fall faster than the codec noise's own order
+// (`run-board-sound-codec-measured.ts` → `noise_of`).
 interface Grain {
 	spectrum: Spectrum
 	level: number
 	seed: number
+	order?: number
 }
 
 // An instrument: the sample's native rate (none for a chip's oscillator, which folds nothing), its
@@ -147,6 +150,7 @@ function grain_of(note: Note, grain: Grain, envelope: ReadonlyArray<Knot>): Body
 		knots: [...lead, ...envelope.map(([ms, level]): Knot => [ms + at, level / top])],
 		seed: grain.seed,
 		peak: grain.level * top,
+		...(grain.order !== undefined && { order: grain.order }),
 	}
 
 	if (note.speed === undefined) return part

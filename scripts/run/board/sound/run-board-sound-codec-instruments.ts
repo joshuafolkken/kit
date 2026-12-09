@@ -409,8 +409,8 @@ const CONFIRM_NOTES: ReadonlyArray<Note> = [
 	},
 ]
 
-// The select's tone, through the whole cue as the clip's: low under its short loud ping, then held low
-// as it glides down, a short lift before its end. Outside the ping its third harmonic stands near the
+// The select's tone, through the whole cue as the clip's: low under its short loud ping (a short burst as the
+// clip's, not a ramp), then held low as it glides down, a short lift before its end. Outside the ping its third harmonic stands near the
 // fundamental (the clip's line there, its brightness); in the ping it is near-sine with the clip's two
 // side lines and its second harmonic at the clip's level. After the ping the pitch steps down to the
 // clip's lower pitch at once, not a glide.
@@ -429,10 +429,10 @@ const SELECT_TONE: Note = {
 				3,
 				[
 					[0, SELECT_THIRD],
-					[72, SELECT_THIRD],
+					[74, SELECT_THIRD],
 					[76, SELECT_THIRD_IN_PING],
-					[90, SELECT_THIRD_IN_PING],
-					[96, SELECT_THIRD],
+					[85, SELECT_THIRD_IN_PING],
+					[87, SELECT_THIRD],
 				],
 			],
 		],
@@ -441,18 +441,19 @@ const SELECT_TONE: Note = {
 	gain: 1,
 	envelope: [
 		[0, 0],
-		[20, 0],
-		[30, 0.1],
-		[62, 0.1],
-		[72, 0.2],
-		[76, 1],
-		[90, 1],
-		[96, 0.09],
-		[198, 0.08],
-		[203, 0.16],
-		[210, 0.16],
-		[213, 0.03],
-		[220, 0],
+		[25, 0],
+		[45, 0.05],
+		[62, 0.05],
+		[67, 0.02],
+		[75.5, 0.02],
+		[76.5, 1],
+		[85.5, 1],
+		[87, 0.045],
+		[193, 0.045],
+		[197, 0.2],
+		[204, 0.2],
+		[208, 0.03],
+		[215, 0],
 	],
 	speed: [
 		[0, 1],
@@ -465,8 +466,9 @@ const SELECT_TONE: Note = {
 // The dial's select (1gaEOHXsamo 6.21-6.48 s), read by ear-relevant parts, not one energy-weighted
 // recipe: the tone (`SELECT_TONE`) and under it the clip's event-locked grain, swelling with the tone
 // to the ping and held under the tone after it, never alone. The tone is plain, not imaged: an image of
-// its third harmonic is not in the clip. The grain sits under the clip's: the user asked its noise
-// down, heard as noise when the hiss stood alone before the ping. A candidate.
+// its third harmonic is not in the clip. The grain is at the clip's level per band and never over it
+// (the user asked its noise down, heard as noise when the hiss stood alone before the ping; the clip is
+// the ceiling), its edges at order 16 as the clip's bands fall steeply. A candidate.
 const SELECT_NOTES: ReadonlyArray<Note> = [
 	{
 		instrument: {
@@ -476,39 +478,47 @@ const SELECT_NOTES: ReadonlyArray<Note> = [
 				spectrum: [
 					[20, 300, -6],
 					[300, 1000, 1],
-					[1000, 2000, 0],
-					[2000, 3000, 2],
-					[3000, 4000, -3],
-					[4000, 5000, -4],
-					[5000, 6000, -2],
-					[6000, 7000, -11],
-					[7000, 8000, -23],
-					[8000, 9000, -52],
-					[9000, 10_000, -50],
-					[10_000, 12_000, -60],
-					[12_000, 13_000, -56],
-					[13_000, 15_000, -60],
-					[15_000, 17_000, -33],
-					[17_000, 20_000, -38],
+					[1000, 2000, -4],
+					[2000, 3000, 3],
+					[3000, 4000, -1],
+					[4000, 5000, -3],
+					[5000, 6000, 0],
+					[6000, 7000, -12],
+					[7000, 8000, -28],
+					[8000, 9000, -53],
+					[9000, 10_000, -35],
+					[10_000, 12_000, -56],
+					[12_000, 13_000, -36],
+					[13_000, 15_000, -46],
+					[15_000, 17_000, -26],
+					[17_000, 20_000, -35],
 					[20_000, 22_000, -40],
 				],
-				level: 0.3,
+				level: 0.47,
 				seed: 13,
+				order: 16,
 			},
 		},
 		length: 230,
 		gain: 1,
 		envelope: [
 			[0, 0],
-			[15, 0.06],
-			[30, 0.1],
-			[45, 0.4],
-			[60, 0.8],
-			[82, 1],
-			[95, 0.5],
-			[205, 0.42],
-			[215, 0.05],
-			[230, 0],
+			[15, 0.03],
+			[30, 0.15],
+			[45, 0.3],
+			[60, 0.55],
+			[68, 0.45],
+			[75, 0.45],
+			[76, 0.9],
+			[86, 0.9],
+			[89, 0.4],
+			[100, 0.36],
+			[128, 0.36],
+			[140, 0.45],
+			[198, 0.45],
+			[203, 0.35],
+			[208, 0.05],
+			[215, 0],
 		],
 	},
 	SELECT_TONE,

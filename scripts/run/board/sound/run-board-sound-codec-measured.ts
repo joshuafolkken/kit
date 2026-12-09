@@ -39,10 +39,10 @@ function line_of(line: Line): Array<Segment> {
 	return [rest(line.at), tones_of(line.pitch, [{ ratio: 1, levels: line.level }])]
 }
 
-// `part`'s noise, its band edges at `NOISE_ORDER`, so nothing spills past its top band as the clips have
-// nothing there (none over 16 kHz).
+// `part`'s noise, its band edges at its own `order` where it gives one, else at `NOISE_ORDER`, so nothing
+// spills past its top band as the clips have nothing there (none over 16 kHz).
 function noise_of(part: BodyPart): Array<Segment> {
-	return [body_of({ ...part, order: NOISE_ORDER })]
+	return [body_of({ ...part, order: part.order ?? NOISE_ORDER })]
 }
 
 // `measured` as a sound, its loudest sample at `peak`: its lines, its noise and its upper noise where
