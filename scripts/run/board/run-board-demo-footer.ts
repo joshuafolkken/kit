@@ -7,6 +7,7 @@ import { run_board_fit, type TerminalSize } from './run-board-fit'
 import { run_board_frame_pace } from './run-board-frame-pace'
 import { run_board_hit_mark } from './run-board-hit-mark'
 import { run_board_labels } from './run-board-labels'
+import { run_board_sound_codec_reverb } from './sound/run-board-sound-codec-reverb'
 import type { DemoKey } from './theme/host/run-board-theme-host-sample'
 import type { ThemeTimeline } from './theme/host/run-board-theme-host-types'
 import { run_board_theme_run, type ThemeRun, type ThemeValue } from './theme/run-board-theme-run'
@@ -26,11 +27,14 @@ const {
 	DEMO_KEY,
 	EVENT_OF_KEY,
 	PART_OF_KEY,
+	REVERB_KEY,
+	REVERB_NAME,
 	SMOOTH_KEY,
 	SMOOTH_NAME,
 	THEME_KEYS,
 	effect_name,
 } = run_board_demo_keys
+const { REVERB_STOPS, REVERB_THEME, letter_of, reverb } = run_board_sound_codec_reverb
 const { MAX_FPS, max_fps } = run_board_frame_pace
 const { ceiling_stops } = run_board_demo_switches
 const { THEME_VALUES } = run_board_theme_run
@@ -88,10 +92,25 @@ const THEME_ITEMS = THEME_VALUES.map((value) => theme_item(value))
 // The smoothness switch, lit while it is on.
 const SMOOTH_ITEM = `${SMOOTH_KEY} ${SMOOTH_NAME}`
 
-// The frame ceiling's key and every stop it steps through, in order (`c FPS 125 60 20`); the one in
-// force is lit (`ceiling_lit`).
-const CEILING_LEAD = `${CEILING_KEY} ${CEILING_NAME}`
-const CEILING_ITEM = [CEILING_LEAD, ...ceiling_stops().map(String)].join(' ')
+// A switch that steps through stops: its key and name, and every stop, in order; its item names them
+// all (`c FPS 125 60 20`), the one in force lit (`stop_lit`).
+interface Stepped {
+	lead: string
+	stops: ReadonlyArray<string>
+}
+
+function stepped_item({ lead, stops }: Stepped): string {
+	return [lead, ...stops].join(' ')
+}
+
+// The frame ceiling's stops, and the codec reverb's by their letters (`r REVERB N L M S`).
+const CEILING: Stepped = {
+	lead: `${CEILING_KEY} ${CEILING_NAME}`,
+	stops: ceiling_stops().map(String),
+}
+const REVERB: Stepped = { lead: `${REVERB_KEY} ${REVERB_NAME}`, stops: REVERB_STOPS.map(letter_of) }
+const CEILING_ITEM = stepped_item(CEILING)
+const REVERB_ITEM = stepped_item(REVERB)
 
 // A part of a keys row lit: `text`, right after `after` where that is said, else its first place.
 interface LitSpan {
@@ -99,21 +118,20 @@ interface LitSpan {
 	after?: string
 }
 
-// The stop in force lit within the ceiling's item, found right after the stops before it, so a stop
-// that is the start of another (`6`, `60`) is never taken for it; none where it is no stop.
-function ceiling_lit(fps: number): Array<LitSpan> {
-	const stops = ceiling_stops()
-	const at = stops.indexOf(fps)
+// The stop in force lit within a stepped switch's item, found right after the stops before it, so a
+// stop that is the start of another (`6`, `60`) is never taken for it; none where it is no stop.
+function stop_lit({ lead, stops }: Stepped, stop: string): Array<LitSpan> {
+	const at = stops.indexOf(stop)
 
 	if (at === -1) return []
 
-	return [{ text: String(fps), after: `${[CEILING_LEAD, ...stops.slice(0, at)].join(' ')} ` }]
+	return [{ text: stop, after: `${[lead, ...stops.slice(0, at)].join(' ')} ` }]
 }
 
 // Every key and what it does, in two groups, each starting a row of its own at every width: the works
 // a digit picks, then the works a letter picks, what a key plays — the events, the parts — the
-// switches, the frame ceiling's naming its stops, and the exit.
-function groups_of(): ReadonlyArray<ReadonlyArray<string>> {
+// switches, the frame ceiling's naming its stops, the codec reverb's where `has_reverb`, and the exit.
+function groups_of(has_reverb: boolean): ReadonlyArray<ReadonlyArray<string>> {
 	return [
 		THEME_ITEMS.slice(0, DIGIT_COUNT),
 		[
@@ -122,6 +140,7 @@ function groups_of(): ReadonlyArray<ReadonlyArray<string>> {
 			...PART_ITEMS.values(),
 			SMOOTH_ITEM,
 			CEILING_ITEM,
+			...(has_reverb ? [REVERB_ITEM] : []),
 			`${DEMO_KEY} ${EXIT_WORD}`,
 		],
 	]
@@ -216,14 +235,17 @@ function clickable(item: string): string {
 	return run_board_hit_mark.marked(item.charAt(0).toLowerCase(), item)
 }
 
-// The pane's width the keys wrap at, and whether a click is read off them.
+// The pane's width the keys wrap at, whether a click is read off them, and whether the reverb's key is
+// named.
 interface FooterView {
 	columns: number
 	is_clickable: boolean
+	has_reverb: boolean
 }
 
 function keys_rows(chosen: ReadonlyArray<LitSpan>, view: FooterView): Array<string> {
-	const rows = groups_of().flatMap((group) => wrapped(group, view.columns - LEAD.length))
+	const groups = groups_of(view.has_reverb)
+	const rows = groups.flatMap((group) => wrapped(group, view.columns - LEAD.length))
 	const shown = view.is_clickable ? rows.map((row) => row.map((item) => clickable(item))) : rows
 
 	return shown.map((row, index) => lit(`${index === 0 ? LEAD : HANGING}${joined(row)}`, chosen))
@@ -239,8 +261,16 @@ interface DemoShown {
 	// The frame ceiling in force (`run-board-frame-pace.ts` → `max_fps`); the configured one where it is
 	// not said.
 	fps?: number
+	// The codec reverb's strength in force (`run-board-sound-codec-reverb.ts`), on the codec alone, the
+	// one theme it reverbs; its key goes unnamed where it is not said.
+	reverb?: string | undefined
 	// What demo mode's timeline shows on the board in no theme (`run-board-demo-typed.ts`).
 	samples?: DemoSamples | undefined
+}
+
+// The reverb in force where the run shows the theme it reverbs.
+function reverb_shown(value: ThemeValue): string | undefined {
+	return value === REVERB_THEME ? reverb() : undefined
 }
 
 // What the footer names, none outside demo mode.
@@ -250,15 +280,20 @@ function shown_of(run: DemoRun | undefined): DemoShown | undefined {
 	const effect = effect_item(run, run.demo)
 	const samples = run_board_demo_typed.samples_of(run)
 
-	return { value, effect, is_smooth, fps: max_fps(), samples }
+	return { value, effect, is_smooth, fps: max_fps(), reverb: reverb_shown(value), samples }
 }
 
 // The spans lit beside the work and what plays: the smoothness switch while on, the frame ceiling's
-// stop in force.
+// stop in force, and the reverb's where it is said.
 function switches_lit(shown: DemoShown): Array<LitSpan> {
 	const smooth = shown.is_smooth === true ? [SMOOTH_ITEM] : []
+	const reverb_lit = shown.reverb === undefined ? [] : stop_lit(REVERB, letter_of(shown.reverb))
 
-	return [...smooth.map((text) => ({ text })), ...ceiling_lit(shown.fps ?? MAX_FPS)]
+	return [
+		...smooth.map((text) => ({ text })),
+		...stop_lit(CEILING, String(shown.fps ?? MAX_FPS)),
+		...reverb_lit,
+	]
 }
 
 // The rows a frame in demo mode ends on, none outside it; `columns` is the pane's width, unbounded where
@@ -272,7 +307,8 @@ function rows_for(
 	const chosen = [theme_item(shown.value), shown.effect].filter((item) => item !== undefined)
 	const title = `${INDENT}${chosen.map((item) => captioned(item)).join(TITLE_GAP)}`
 	const lit_items = [...chosen.map((text) => ({ text })), ...switches_lit(shown)]
-	const rows = ['', title, ...keys_rows(lit_items, { columns, is_clickable })]
+	const has_reverb = shown.reverb !== undefined
+	const rows = ['', title, ...keys_rows(lit_items, { columns, is_clickable, has_reverb })]
 
 	return rows.map((row) => clipped(row, columns))
 }

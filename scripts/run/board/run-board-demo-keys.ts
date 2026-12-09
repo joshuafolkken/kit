@@ -7,13 +7,18 @@ import type { PartName } from './theme/host/run-board-theme-host-types'
 // and the ending. The works' keys are `THEME_KEYS`, one per place in `run_board_theme_run.THEME_VALUES`:
 // the digits for the first ten, then `y`. `f` switches the effects' motion between ticks off and on
 // (`ThemeRun.is_smooth`), so the steps of the tick and the smooth motion compare live; `c` steps the
-// frame ceiling through its stops (`run-board-demo-switches.ts`), so frame rates compare live too.
+// frame ceiling through its stops (`run-board-demo-switches.ts`), so frame rates compare live too; `r`,
+// on the codec, its reverb's strengths, so they compare by ear.
 
 const DEMO_KEY = '/'
 const SMOOTH_KEY = 'f'
 const SMOOTH_NAME = 'SMOOTH'
 const CEILING_KEY = 'c'
 const CEILING_NAME = 'FPS'
+// The codec's reverb, stepped through its strengths (`run-board-sound-codec-reverb.ts`): on the codec
+// alone, and never among a served page's buttons, whose grid holds a keyboard row of four.
+const REVERB_KEY = 'r'
+const REVERB_NAME = 'REVERB'
 const THEME_KEYS = '0123456789y'
 const EVENT_OF_KEY: ReadonlyMap<string, DemoKey> = new Map([
 	['s', 'i'],
@@ -62,6 +67,8 @@ const run_board_demo_keys = {
 	DEMO_KEY,
 	EVENT_OF_KEY,
 	PART_OF_KEY,
+	REVERB_KEY,
+	REVERB_NAME,
 	SMOOTH_KEY,
 	SMOOTH_NAME,
 	THEME_KEYS,

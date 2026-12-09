@@ -9,7 +9,7 @@ import { run_board_sound_codec_measured, type Measured } from './run-board-sound
 import { run_board_sound_codec_menu } from './run-board-sound-codec-menu'
 import { run_board_sound_codec_msx } from './run-board-sound-codec-msx'
 import { run_board_sound_codec_over } from './run-board-sound-codec-over'
-import type { Reverb } from './run-board-sound-reverb'
+import { run_board_sound_codec_reverb } from './run-board-sound-codec-reverb'
 import type { Cue, Palette } from './run-board-sound-score'
 import { run_board_sound_shape } from './run-board-sound-shape'
 import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-voice'
@@ -70,16 +70,6 @@ const BEAT_MS = 1000
 const NOTICE_MS = (PEAK_TICKS + NOTICE_END - 1) * TICK_MS
 // The NOTICE's close, the radar clearing, at the previous ENDING's level, under the alert's.
 const NOTICE_CLOSE_PEAK = PART_PEAK
-// The reverb the user hears on the OPENING and the ENDING, set by ear, not measured (the clips carry no
-// reverb to read), in three strengths for the user to choose between by ear: picked per run with
-// `JOSH_BOARD_CODEC_REVERB=light|medium|strong`, none where it is unset. The switch goes once the user
-// has chosen.
-const REVERB_ENV = 'JOSH_BOARD_CODEC_REVERB'
-const CODEC_REVERBS: Record<string, Reverb> = {
-	light: { name: 'light', wet: 0.15, decay_ms: 500, tone_hz: 5000 },
-	medium: { name: 'medium', wet: 0.3, decay_ms: 700, tone_hz: 4500 },
-	strong: { name: 'strong', wet: 0.5, decay_ms: 800, tone_hz: 4000 },
-}
 
 // How long `measured` plays.
 function ms_of(measured: Measured): number {
@@ -189,7 +179,8 @@ const CODEC: Palette = {
 	opening_cues: opening_cues(),
 	ending_cues: is_sign_off() ? sign_off_cues() : over_cues(),
 	part_bed: QUIET,
-	part_reverb: CODEC_REVERBS[process.env[REVERB_ENV] ?? ''],
+	// Its strengths; the one in force reverbs the OPENING and the ENDING (`run-board-sound-codec-reverb.ts`).
+	part_reverbs: run_board_sound_codec_reverb.CODEC_REVERBS,
 }
 
 const run_board_sound_palettes_codec = { CODEC }

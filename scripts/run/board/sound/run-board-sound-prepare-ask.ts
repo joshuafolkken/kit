@@ -4,6 +4,8 @@
 // a burst of events of one letter count shares it, and a theme's answer never answers a part or a sound
 // it did not produce. Nothing of Node's, so a browser's board reads it too.
 
+import { run_board_sound_codec_reverb } from './run-board-sound-codec-reverb'
+
 // A part of a theme whose length the screen sets (`run-board-sound-score.ts`).
 type PartAsk = readonly [name: 'opening' | 'ending', ms: number]
 
@@ -24,6 +26,8 @@ interface Ask {
 	part?: PartAsk | undefined
 	sound?: SoundAsk | undefined
 	typing?: number | undefined
+	// A part's reverb, by name: the one in force as it was asked (`run-board-sound-codec-reverb.ts`).
+	reverb?: string | undefined
 }
 
 // A theme's first-showing sounds.
@@ -31,8 +35,16 @@ function theme_ask(theme: string): Ask {
 	return { id: theme, theme }
 }
 
-function part_ask(theme: string, part: PartAsk): Ask {
-	return { id: `${theme}:${part.join(':')}`, theme, part }
+// A part under the reverb in force, so the preparer renders the strength the board plays; its id
+// names the reverb where there is one.
+function part_ask(
+	theme: string,
+	part: PartAsk,
+	reverb = run_board_sound_codec_reverb.reverb(),
+): Ask {
+	const named = reverb === run_board_sound_codec_reverb.NO_REVERB ? '' : `:${reverb}`
+
+	return { id: `${theme}:${part.join(':')}${named}`, theme, part, reverb }
 }
 
 function sound_ask(theme: string, sound: SoundAsk): Ask {
@@ -77,16 +89,18 @@ function is_sound(value: unknown): value is SoundAsk {
 	return is_typed && (fields.kind === 'row' || fields.kind === 'progress')
 }
 
-// The part, sound or typing pace a message carries, each kept only where well formed.
+// The part, its reverb, sound or typing pace a message carries, each kept only where well formed.
 function singles_in({
 	part,
 	sound,
 	typing,
-}: Partial<Record<'part' | 'sound' | 'typing', unknown>>): Omit<Ask, 'id' | 'theme'> {
+	reverb,
+}: Partial<Record<'part' | 'sound' | 'typing' | 'reverb', unknown>>): Omit<Ask, 'id' | 'theme'> {
 	return {
 		...(is_part(part) && { part }),
 		...(is_sound(sound) && { sound }),
 		...(is_pace(typing) && { typing }),
+		...(typeof reverb === 'string' && { reverb }),
 	}
 }
 
