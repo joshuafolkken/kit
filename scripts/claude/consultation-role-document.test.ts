@@ -10,7 +10,6 @@ const NO_FILING = 'prompts/collaboration-workflow/no-filing.md'
 const RESIDENCY = 'prompts/collaboration-workflow/residency.md'
 const BOARD_THEME = '.claude/skills/board-theme/SKILL.md'
 const REPORT_FORMAT = 'prompts/collaboration-workflow/report-format.md'
-const STATES_IN_PRINCIPLES = 'states it in principles.md: %s'
 
 describe('consultation main-session responsibilities', () => {
 	it.each([
@@ -87,7 +86,7 @@ describe('decisions and re-shown tables', () => {
 		'表は行ごとに一番左の列に番号を置き、番号の付いた項目の下の表は枝番にする（`A11` の下は `A11-1`・`A11-2`）',
 		'ユーザーは番号で答えられる（1 行だけの確認・質問も）',
 		'列は「何の話か／今の状態／選択肢／推奨と理由／選んだ場合の作業」（進捗報告でも）',
-	])(STATES_IN_PRINCIPLES, (requirement) => {
+	])('states it in principles.md: %s', (requirement) => {
 		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
 	})
 
@@ -107,7 +106,7 @@ describe('decisions written down as they happen', () => {
 		'決まったその場で前項のとおり書きに回す。ユーザーに求められるまで溜めない',
 		'書くべきか本当に判断がつかない件だけをユーザーに問う → 毎回の締めに推奨を添えて挙げる',
 		'書くか決まっていない規則・決定（"durable-rules"）',
-	])(STATES_IN_PRINCIPLES, (requirement) => {
+	])('has principles.md write it down at once: %s', (requirement) => {
 		expect(read_unwrapped(PRINCIPLES)).toContain(requirement)
 	})
 })

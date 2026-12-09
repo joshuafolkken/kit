@@ -8,6 +8,8 @@ ignorePaths:
   # Third-party license texts reproduced as their packages ship them, written by `josh notices`.
   - "THIRD-PARTY-NOTICES"
 words:
+  # The PS1 sound chip's sample coding, whose grain theme-video.md keeps as a sound's own noise.
+  - ADPCM
   # The filter family the codec noise's steep band edges are (`run-board-sound-filter.ts` → `order`).
   - Butterworth
   # Part of the video id (YIgtp8i2y30) the codec NOTICE's bed cites as its source.

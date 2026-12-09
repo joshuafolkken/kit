@@ -111,9 +111,13 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
   the render; hold each event to the bands where the clip rises (the user's rule, 2026-12-07).
 - A scene's sequence longer than the board's event → lengthen the event's own times; never keep only
   the sequence's tail without saying so (the user's rule, 2026-12-07).
-- Noise ends where the clip's does → its envelopes reach 0. Measure the background in a quiet window
-  of the clip and subtract it; the noise level is the clip's median floor less a lines-only render's
-  floor: tone energy is not noise (the user's rule, 2026-12-09).
+- Noise in a clip → split it by where it lives (the user's rule, 2026-12-09):
+  - at the same level in the gaps where the game is silent → capture noise (recording, capture,
+    codec): measure that floor first and subtract it, never model it;
+  - locked to the event (starts and stops with the sound, its own envelope) → the original's own (a
+    designed static, the console's ADPCM grain): keep it as the sound's noise part, its envelopes
+    reaching 0 where the clip's do; its level is the clip's median floor less a lines-only render's
+    floor: tone energy is not noise.
 - Fitting an envelope → measure its error on linear amplitude, as the renderer interpolates, never in
   dB (the user's rule, 2026-12-09).
 - A clip's noise band with a steep edge → a steep edge (`order`), never a first-order skirt; a noise
