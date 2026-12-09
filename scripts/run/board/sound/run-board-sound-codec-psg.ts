@@ -57,8 +57,8 @@ const TURN = DOUBLE * Math.PI
 const HIGH_PASS = 400
 const LOW_PASS = 14_000
 
-// `level` on the chip's volume steps under the channel's loudest `top`: the nearest step, silent below
-// the lowest.
+// `level` on the chip's volume steps under the channel's full scale `top`: the nearest step, held at
+// the top above it, silent below the lowest.
 function volume(level: number, top: number): number {
 	if (level <= 0) return 0
 	const step = Math.min(
@@ -98,9 +98,23 @@ function loudest(knots: ReadonlyArray<Knot>): number {
 	return Math.max(...knots.map(([, level]) => level))
 }
 
+// A tone channel's full scale (volume 15): a high quantile of its sounding knots, not its single
+// loudest, so a measured spike does not push the notes' held level onto a step boundary, where the
+// measurement's ripple flips it a whole 3 dB step (the first note heard 3 dB under itself).
+const FULL_SCALE_QUANTILE = 0.9
+
+function full_scale(knots: ReadonlyArray<Knot>): number {
+	const sounding = knots
+		.map(([, level]) => level)
+		.filter((level) => level > 0)
+		.toSorted((low, high) => low - high)
+
+	return sounding[Math.floor(sounding.length * FULL_SCALE_QUANTILE)] ?? loudest(knots)
+}
+
 // A tone channel added into `out`.
 function tone_into(out: Samples, tone: Tone): void {
-	const top = loudest(tone.level)
+	const top = full_scale(tone.level)
 	const start = Math.round(tone.at * SAMPLES_PER_MS)
 	const end = Math.min(out.length, start + Math.round(end_of(tone.level) * SAMPLES_PER_MS))
 	let phase = 0
