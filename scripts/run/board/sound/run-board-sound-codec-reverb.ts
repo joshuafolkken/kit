@@ -6,7 +6,13 @@ import type { Reverb } from './run-board-sound-reverb'
 // `JOSH_BOARD_CODEC_REVERB=light|medium|strong`, none where it is unset or names no strength. Each
 // strength's tracks are WAVs of their own (`run-board-sound-score.ts` → `part_key`), and a preparer's
 // ask carries the one it was asked with (`run-board-sound-prepare-ask.ts` → `part_ask`), so a thread
-// of its own renders the strength the board plays.
+// of its own renders the strength the board plays. None is the default by measurement (scratch
+// `codec-reverb/`, 2026-12-09): on the clean clips (pEarkcns2rk's call and whine, syYug2rV1qQ's and
+// l-IY1zkMbXM's game over whine and shot) the dry render's decay (Schroeder EDC, the late -25 to -45 dB
+// slope) is within 0.1 s of the clip's, the clips' room already in the fitted envelopes, and no
+// strength moves it by more than 0.04 s; the clips fall to digital silence right after their fades,
+// with no tail for a reverb to add. Their tails above 4.5 kHz stand 1-3 dB under the dry render's,
+// which the strongest closes by 1.2 dB at most.
 
 const REVERB_ENV = 'JOSH_BOARD_CODEC_REVERB'
 // The theme whose palette lays the reverb (`run-board-sound-palettes-codec.ts` → `part_reverbs`).
