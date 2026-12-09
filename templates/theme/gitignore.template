@@ -1,2 +1,4 @@
 node_modules
 dist
+# Scratch files kit's tooling writes once `josh init` has run (copies of edited tests among them)
+.josh/tmp/

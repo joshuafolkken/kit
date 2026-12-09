@@ -14,7 +14,7 @@
 		"build": "josh theme:build",
 		"dev": "josh theme:build --watch",
 		"typecheck": "tsc --noEmit",
-		"test": "vitest run"
+		"test": "vitest run --exclude '.josh/**'"
 	},
 	"peerDependencies": {
 		"@joshuafolkken/kit": "{{KIT_RANGE}}"

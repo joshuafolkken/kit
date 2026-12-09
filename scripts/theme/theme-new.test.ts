@@ -79,6 +79,16 @@ describe('theme_new.generate — kit conventions', () => {
 		})
 	})
 
+	// Once `josh init` has run, kit's hooks save copies of edited files, tests among them, under `.josh/tmp/`.
+	it('keeps kit’s scratch files out of the tests and the repository', () => {
+		expect(read_json(PACKAGE_JSON)).toMatchObject({
+			scripts: { test: "vitest run --exclude '.josh/**'" },
+		})
+		expect(readFileSync(path.join(GENERATED, GITIGNORE), 'utf8').split('\n')).toContain(
+			'.josh/tmp/',
+		)
+	})
+
 	it.each(['index.ts', 'motion.test.ts', 'boundary.test.ts'])(
 		'imports nothing relative with an extension in %s',
 		(file) => {
