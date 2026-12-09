@@ -3,8 +3,8 @@ import { run_board_theme_addon_find } from './run-board-theme-addon-find'
 // joshuafolkken/kit#9522: the theme values and their aliases, and nothing else — no import but the
 // finder of installed add-on packages, which reads the project's `package.json` and imports no theme — so a reader that needs only the names (the
 // `run:board` usage in `josh-commands-progress.ts`) does not load the themes' data, hosts or sounds.
-// These are the values the usage and help list; the values a board can show are the ones that loaded
-// (`run-board-theme-defs.ts` → `THEMES`).
+// These are the values found; the values a board can show, and its usage offers, are the ones that
+// loaded (`run-board-theme-defs.ts` → `THEMES`).
 
 // The built-in theme values, each the board's name after `josh-`; the demo key order is `THEME_ORDER`'s.
 const BUILT_IN_THEMES = [

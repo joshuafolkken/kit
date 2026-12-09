@@ -166,9 +166,10 @@ describe('run_board_theme_addon_load.load beside a project', () => {
 	})
 })
 
-// joshuafolkken/kit#9522: the usage lists the values the names table finds, from package names alone.
+// joshuafolkken/kit#9522: the names table lists the values it finds, from package names alone; the
+// usage offers those that loaded.
 describe('a board in a project that installs add-ons', () => {
-	it('lists an installed value in the usage and the switcher, and draws it with its row and alias', async () => {
+	it('lists an installed value in the names table and the switcher, and draws it with its row and alias', async () => {
 		const { names, values, defs, factory_of } = await board_in_project()
 
 		expect(names.THEMES).toContain('misnamed')
@@ -177,5 +178,15 @@ describe('a board in a project that installs add-ons', () => {
 		expect(defs.row_of('fake').name).toBe(run_board_theme_addon_fixture.ADDON.def.name)
 		expect(defs.THEME_ALIASES.get('fake-alias')).toBe('fake')
 		expect(factory_of('fake')).toBeTypeOf('function')
+	})
+
+	it('offers in the run:board and board:replay usage only the add-ons that loaded', async () => {
+		await board_in_project()
+		const { run_board_cli } = await import('../run-board-cli')
+		const { run_board_replay } = await import('../run-board-replay')
+		const listed = `[--theme ${KIT_THEMES.join('|')}|fake|scoped]`
+
+		expect(run_board_cli.USAGE).toContain(listed)
+		expect(run_board_replay.USAGE).toContain(listed)
 	})
 })

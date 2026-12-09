@@ -112,6 +112,18 @@ function parsed(argv: ReadonlyArray<string>): { name: string; kit?: string } | u
 	return values.kit === undefined ? { name } : { name, kit: values.kit }
 }
 
+// The commands that take a repository just written at `directory` to its theme on the board, `name`
+// its theme value; `docs/board-theme-authoring.md` → "Start from the template" lists the same.
+function next_steps(name: string, directory: string): ReadonlyArray<string> {
+	return [
+		`cd ${directory}`,
+		'pnpm install',
+		'pnpm build',
+		'pnpm test',
+		`pnpm josh run:board --theme ${name}`,
+	]
+}
+
 function main(
 	argv: ReadonlyArray<string> = process.argv.slice(ARGV_OFFSET),
 	root?: string,
@@ -124,7 +136,10 @@ function main(
 	if (existsSync(destination)) return fail(`theme:new: ${destination} already exists`)
 	generate(destination, values_for(options.name, options.kit))
 	console.info(
-		`theme:new: josh-theme-${options.name} written to ${destination} — next: pnpm install, pnpm test`,
+		[
+			`theme:new: josh-theme-${options.name} written to ${destination}. Next:`,
+			...next_steps(options.name, destination).map((step) => `  ${step}`),
+		].join('\n'),
 	)
 
 	return 0
@@ -138,6 +153,7 @@ const theme_new = {
 	destination_for,
 	generate,
 	kit_range,
+	next_steps,
 	kit_spec,
 	main,
 	output_path,

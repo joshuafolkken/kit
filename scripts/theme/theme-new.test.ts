@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { package_path } from '#scripts/init/init-paths'
 import { run_board_theme_addon_testing } from '#scripts/run/board/theme/addon/run-board-theme-addon-testing'
 import { run_board_theme_addon_check } from '#scripts/run/board/theme/run-board-theme-addon-check'
 import { run_board_theme_addon_host } from '#scripts/run/board/theme/run-board-theme-addon-host'
@@ -117,5 +118,37 @@ describe('theme_new.main', () => {
 
 		expect(theme_new.main([NAME, '--kit', '^1.0.0'], root)).toBe(0)
 		expect(readFileSync(written, 'utf8')).toContain('"@joshuafolkken/kit": "^1.0.0"')
+	})
+})
+
+describe('theme_new.main closing hint', () => {
+	it('closes with the commands that take the repository to the board', () => {
+		const root = path.join(create_directory('josh-theme-next-'), 'project')
+		const info = vi.spyOn(console, 'info').mockReturnValue()
+		const destination = path.join(path.dirname(root), PACKAGE_NAME)
+
+		theme_new.main([NAME, '--kit', '^1.0.0'], root)
+
+		expect(info).toHaveBeenCalledWith(
+			expect.stringContaining(
+				[
+					`  cd ${destination}`,
+					'  pnpm install',
+					'  pnpm build',
+					'  pnpm test',
+					`  pnpm josh run:board --theme ${NAME}`,
+				].join('\n'),
+			),
+		)
+	})
+})
+
+describe('theme_new.next_steps', () => {
+	it('is the sequence the authoring guide lists', () => {
+		const guide = readFileSync(package_path(path.join('docs', 'board-theme-authoring.md')), 'utf8')
+
+		expect(guide).toContain(
+			`\`\`\`sh\n${theme_new.next_steps('<name>', '../josh-theme-<name>').join('\n')}\n\`\`\``,
+		)
 	})
 })

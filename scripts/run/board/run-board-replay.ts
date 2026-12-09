@@ -5,7 +5,6 @@ import { run_board_live } from './run-board-live'
 import { run_board_paint } from './run-board-paint'
 import type { BoardPorts } from './run-board-state'
 import { run_board_theme, type Theme } from './theme/run-board-theme'
-import { run_board_theme_names } from './theme/run-board-theme-names'
 
 // The live board's drawing path replayed under a virtual clock, each beat it writes as one JSON `Beat`
 // line (joshuafolkken/kit#8750). It reads the run once, as `--frame` does, and draws through the live
@@ -20,7 +19,7 @@ interface Beat {
 	ms: number
 }
 
-const USAGE = `Usage: josh board:replay [--theme ${run_board_theme_names.THEMES.join('|')}] [--icons emoji|letters|shapes] [--seed <n>] [--at <epoch ms>] [--ticks <n>] [--mute] [--columns <n>] [--rows <n>]`
+const USAGE = `Usage: josh board:replay [--theme ${run_board_theme.THEMES.join('|')}] [--icons emoji|letters|shapes] [--seed <n>] [--at <epoch ms>] [--ticks <n>] [--mute] [--columns <n>] [--rows <n>]`
 const OWN_OPTIONS = {
 	seed: { type: 'string' },
 	at: { type: 'string' },
@@ -253,7 +252,7 @@ async function run(argv: ReadonlyArray<string>, ports: BoardPorts): Promise<numb
 	return 0
 }
 
-const run_board_replay = { lines_of, options_of, replay, run }
+const run_board_replay = { USAGE, lines_of, options_of, replay, run }
 
 export { run_board_replay }
 export type { Beat }

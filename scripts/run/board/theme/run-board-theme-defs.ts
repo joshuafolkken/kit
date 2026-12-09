@@ -175,7 +175,8 @@ const THEME_DEFS: typeof BUILT_IN_DEFS & Readonly<Record<string, ThemeDefinition
 const ROWS: ReadonlyMap<string, ThemeDefinition> = new Map(Object.entries(THEME_DEFS))
 
 // Every theme value a board can show — the built-in themes and the add-ons that loaded — in the demo
-// key order (`run-board-theme-names.ts` → `ordered`). The usage lists the values the names table finds.
+// key order (`run-board-theme-names.ts` → `ordered`). `run:board`'s and `board:replay`'s usage list
+// these, so an add-on skipped at load is not offered.
 const THEMES: readonly [Theme, ...Array<Theme>] = run_board_theme_names.ordered([
 	...BUILT_IN_THEMES,
 	...ADDONS.map(({ value }) => value),
