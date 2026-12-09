@@ -1,5 +1,6 @@
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { run_board_sound_prime } from './run-board-sound-prime'
+import { run_board_sound_reverb, type Reverb } from './run-board-sound-reverb'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_voice, type Bed, type Level, type Sound } from './run-board-sound-voice'
 import { run_board_sound_wav } from './run-board-sound-wav'
@@ -94,6 +95,8 @@ interface Palette {
 	ending_cues?: ReadonlyArray<Cue>
 	// The OPENING's and the ENDING's bed where it is not the NOTICE's.
 	part_bed?: Bed
+	// A reverb over the OPENING's and the ENDING's whole mix, where given (`run-board-sound-reverb.ts`).
+	part_reverb?: Reverb | undefined
 }
 
 // A one-shot sound at its time on an event's or a part's time line.
@@ -297,11 +300,21 @@ function part_track(palette: Palette, name: PartName, ms: number): Samples {
 	const bed = part_bed_of(palette, is_opening)
 	const last = is_opening ? palette.appear : palette.vanish
 	const cues = cues_within(is_opening ? palette.opening_cues : palette.ending_cues, ms)
-
-	return fitted(
+	const track = fitted(
 		[bed_part(bed, 0, ms, is_opening ? OPENING_GAIN : HELD_GAIN), ...cues, ending_at(last, ms)],
 		ms,
 	)
+	const reverb = palette.part_reverb
+
+	return reverb === undefined ? track : run_board_sound_reverb.with_reverb(track, reverb)
+}
+
+// A part's track key: its length, and the reverb's name where it has one, so each strength is a WAV of
+// its own.
+function part_key(palette: Palette, ms: number): string {
+	const reverb = palette.part_reverb
+
+	return reverb === undefined ? String(ms) : `${String(ms)}-${reverb.name}`
 }
 
 // A track at its own loudness: `pcm` scales to the loudest sample, so it is given that loudest, held
@@ -393,7 +406,7 @@ function score_of(palette: Palette): Score {
 		key: (kind, letters, text) => key_of(palette, kind, letters, text),
 		is_progress_trilled: palette.progress_untrilled !== true,
 		part: (part, ms) =>
-			track_wav(`${name}-${part}`, String(ms), () => part_track(palette, part, ms)),
+			track_wav(`${name}-${part}`, part_key(palette, ms), () => part_track(palette, part, ms)),
 		appear: () => appear_wav(palette),
 		prime: () => {
 			run_board_sound_prime.prime(palette)

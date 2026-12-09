@@ -178,7 +178,7 @@ function banded(samples: Samples, band: Band): Samples {
 	return band.comb_hz === undefined ? passed : combed(passed, band.comb_hz)
 }
 
-const run_board_sound_filter = { banded, peaked }
+const run_board_sound_filter = { banded, low_passed, peaked, share_at }
 
 export { run_board_sound_filter }
 export type { Band }
