@@ -500,7 +500,8 @@ const WHINE_UPPER_NOTE = whine_note(
 )
 // The glide's second tone: the clip's off-harmonic lines (its h6 as loud as the glide's h3, its h7 a
 // little under) are a second voice gliding faster, up to the hold's pitch where the glide ends (scratch
-// fix7 `twin.ts`, 2026-12-09); knots in the cue's ms. The knots before it sounds, and those where it is
+// fix7 `twin.ts`, 2026-12-09; the knots before the hold refit to its h6/h7 tracks, scratch fix8
+// `twin2.ts`); knots in the cue's ms. The knots before it sounds, and those where it is
 // still faint, set its phase against the glide's: the two tones' beat, as the clip's.
 const WHINE_TWIN_PITCH: ReadonlyArray<Knot> = [
 	[0, 199],
@@ -519,8 +520,8 @@ const WHINE_TWIN_PITCH: ReadonlyArray<Knot> = [
 	[85, 316],
 	[90, 329],
 	[95, 351.5],
-	[100, 376.5],
-	[105, 393.5],
+	[100, 374.5],
+	[105, 398],
 	[110, 420],
 	[115, 444.3],
 	[120, 470.3],
@@ -1064,9 +1065,10 @@ function sharpened(envelope: ReadonlyArray<Knot>, edge: number): Array<Knot> {
 // dB re each line), so the sample's coding error reaches 16 kHz as the clip's floor does; its noise that
 // error, the encoder feeding back its last twenty rounding errors by RING_FEEDBACK, a minimum-phase
 // shaping fitted to the clip's floor (peaked over 1-3 kHz, 14 dB down at 0.5 kHz, lowest over 8-10 kHz,
-// up again over 10-12 kHz) (scratch fix3 `design.ts`); its lines smeared as the clip's are, the game
-// writing each note's pitch register a random RING_DRIFT about its speed every RING_DRIFT_MS; each note
-// keyed on at its RING_ONSETS; the clip's short drop-outs and swells (`RING_GAPS`) carved into both
+// up again over 10-12 kHz) (scratch fix3 `design.ts`), 3.5 dB lower over 350-650 Hz, where the error
+// stood 2-6 dB over the clip's floor (scratch fix8 `refit.ts`); its lines smeared as the clip's are, the
+// game writing each note's pitch register a random RING_DRIFT about its speed every RING_DRIFT_MS; each
+// note keyed on at its RING_ONSETS; the clip's short drop-outs and swells (`RING_GAPS`) carved into both
 // notes; the release lifted (RING_TAIL_LIFT), held and cut at the clip's end (`RING_TAIL`).
 const RING_RATE = 32_000
 const RING_MIRROR = 16_000
@@ -1075,8 +1077,8 @@ const RING_IMAGES: ReadonlyArray<ReadonlyArray<number>> = [
 	[-53.1, -33.3, -18.6, -11.3],
 ]
 const RING_FEEDBACK: ReadonlyArray<number> = [
-	-1.3378, -1.8878, -1.8672, -0.9752, -0.1792, 0.6997, 1.5328, 1.7526, 1.775, 1.5765, 0.9798,
-	0.3324, -0.0224, -0.2317, -0.316, -0.2962, -0.1692, -0.1388, -0.0777, -0.0259,
+	-1.3012, -1.7628, -1.7217, -0.816, 0.005, 0.8245, 1.5822, 1.7696, 1.7336, 1.4666, 0.8503, 0.2074,
+	-0.1507, -0.3542, -0.4234, -0.3977, -0.2701, -0.2325, -0.1658, -0.1098,
 ]
 const RING_DRIFT = 0.006
 const RING_DRIFT_MS = 80
