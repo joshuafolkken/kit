@@ -43,11 +43,13 @@ interface Voice {
 // click (a long loop moves a partial by under half the loop's rate); the coding error repeats with the
 // loop, as a PS1 sample's does. The sample is the loop twice, looping from the second: the second is
 // coded from the history the first leaves, the history the jump back carries, so the join adds no
-// error (coded from silence, the join's error repeats with the loop as a buzz under 500 Hz).
+// error (coded from silence, the join's error repeats with the loop as a buzz under 500 Hz). `top`, where
+// given, low-passes the voice's output there (Hz), as the capture the cue is fitted on cuts it.
 interface ChipNote {
 	note: Note
 	blocks: number
 	noise?: NoiseClock
+	top?: number
 }
 
 // The noise generator's clock, shared by every voice playing noise (ATTR bits 13-10 and 9-8): its shift
@@ -156,6 +158,9 @@ const CHOICES = FILTERS.flatMap((_, filter) =>
 // half rate.
 const RESAMPLE_STEP = SPU_RATE / SAMPLE_RATE
 const RESAMPLE_TAPS = 16
+// A voice's own low-pass (`ChipNote` → `top`): a windowed sinc this many output samples a side, its
+// edge about 1 kHz wide.
+const LOW_PASS_TAPS = 128
 const BLACKMAN_FLAT = 0.42
 const BLACKMAN_FIRST = 0.5
 const BLACKMAN_SECOND = 0.08
@@ -356,14 +361,32 @@ function hz_of(pitch: number): number {
 	return (Math.min(pitch, PITCH_TOP) * SPU_RATE) / PITCH_UNIT
 }
 
-// The Blackman-windowed sinc at `offset` input samples from the centre.
-function kernel(offset: number): number {
+// The sinc at `offset` (in its zero crossings) under a Blackman window `span` of them a side.
+function windowed_sinc(offset: number, span: number): number {
 	if (offset === 0) return 1
-	const turn = (Math.PI * offset) / RESAMPLE_TAPS
+	const turn = (Math.PI * offset) / span
 	const window =
 		BLACKMAN_FLAT + BLACKMAN_FIRST * Math.cos(turn) + BLACKMAN_SECOND * Math.cos(TWICE * turn)
 
 	return (window * Math.sin(Math.PI * offset)) / (Math.PI * offset)
+}
+
+// The resampler's kernel at `offset` input samples from the centre.
+function kernel(offset: number): number {
+	return windowed_sinc(offset, RESAMPLE_TAPS)
+}
+
+// `input` (at the output rate) low-passed at `top` Hz: a windowed sinc LOW_PASS_TAPS samples a side.
+function low_passed(input: Samples, top: number): Samples {
+	const cut = (TWICE * top) / SAMPLE_RATE
+	const taps = Array.from(
+		{ length: TWICE * LOW_PASS_TAPS + 1 },
+		(_, index) => cut * windowed_sinc(cut * (index - LOW_PASS_TAPS), cut * LOW_PASS_TAPS),
+	)
+
+	return input.map(function filtered(_, at): number {
+		return taps.reduce((sum, tap, index) => sum + tap * (input[at + index - LOW_PASS_TAPS] ?? 0), 0)
+	})
 }
 
 // `input` at `position` (in its samples) by the windowed sinc.
@@ -549,13 +572,20 @@ function registers_of(note: Note, ms: number): Array<number> {
 
 // A chip note at the output rate: its sample looped whole under the note's envelope, which carries the
 // level the sample was scaled from; or the noise generator at full scale under the envelope.
-function chip_samples(chip: ChipNote): Samples {
+function chip_played(chip: ChipNote): Samples {
 	if (chip.noise !== undefined) return played(NOISE_VOICE, envelope_of(chip.note), chip.noise)
 	const { sample, loop, scale } = sampled(chip)
 	const knots = envelope_of(chip.note).map(([ms, level]): Knot => [ms, level / scale])
 	const pitch = registers_of(chip.note, Math.ceil(knots.at(-1)?.[0] ?? 0))
 
 	return played({ sample, pitch, ...(loop !== undefined && { loop }) }, knots)
+}
+
+// A chip note at the output rate, low-passed at its `top` where it has one.
+function chip_samples(chip: ChipNote): Samples {
+	const out = chip_played(chip)
+
+	return chip.top === undefined ? out : low_passed(out, chip.top)
 }
 
 // Chip notes as a sound, a layer each from its `at`, its loudest sample at `peak`.
