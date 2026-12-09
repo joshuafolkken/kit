@@ -179,6 +179,9 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - A PS1 sample's low band over the clip → its coding error's shape, `run-board-sound-codec-spu.ts` → `ERROR_FEEDBACK` (2026-12-09; the whine).
 - Counting a voice's thickness → lines within a level of the strongest, scratch `thick.ts`; ear.ts's count moves with the noise floor (2026-12-09; the whine).
 - An alignment near its search limit → check it against the nominal start, scratch `ear.ts` → `EAR_AT` (2026-12-09; the whine).
+- Fitting a PS1 cue to a YouTube gameplay clip → its tonal part only; the clip's capture/background/codec noise is not the chip's, noise only where the sound is noise (static, gunshot); unsure → a clean SFX rip, e.g. yuPnTSSbXBw (the user's rule, 2026-12-09).
+- A PS1 noise sound → a one-shot 22.05 kHz ADPCM noise sample, `run-board-sound-codec-spu.ts` → `grain_sampled` (2026-12-09; the hiss).
+- A decided envelope keying on slower than the clip → `run-board-sound-codec-instruments.ts` → `edge_knots` (2026-12-09; the ring).
 - Write the values as the theme's computed sounds ([sound](theme-sound.md)).
 - Handing a measured sound over → give the clip's time link on the video; a play command only when
   the user asks (the user's preference, 2026-12-06). You cannot hear: the user listens and corrects.

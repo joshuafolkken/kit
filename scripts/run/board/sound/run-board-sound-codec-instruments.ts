@@ -1,6 +1,6 @@
 import { run_board_sound_click } from './run-board-sound-click'
 import { run_board_sound_codec_calls } from './run-board-sound-codec-calls'
-import type { Note } from './run-board-sound-codec-console'
+import { run_board_sound_codec_console, type Note } from './run-board-sound-codec-console'
 import { run_board_sound_codec_console_map } from './run-board-sound-codec-console-map'
 import { run_board_sound_codec_dial } from './run-board-sound-codec-dial'
 import { run_board_sound_codec_items } from './run-board-sound-codec-items'
@@ -26,6 +26,7 @@ import { run_board_sound_trace, type Knot } from './run-board-sound-trace'
 /* eslint-disable @typescript-eslint/no-magic-numbers -- an instrument is its numbers */
 
 const { speed_of } = run_board_sound_codec_console_map
+const { envelope_of } = run_board_sound_codec_console
 const { OVER_WHINE } = run_board_sound_codec_source_over
 const [OVER_FALL, OVER_HELD] = OVER_WHINE.voices
 const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
@@ -919,6 +920,47 @@ const RING_NOTES: ReadonlyArray<Note> = [
 	),
 ]
 
+// The ring on the SPU: the decided notes' samples looped whole (RING_LOOP blocks at 16 kHz), clean of
+// the grain (the clip's noise taken as the capture's), each edge cut to RING_EDGE ms as the clip's
+// notes key on and off (the decided envelopes, knotted at 15% of their peak, rise and fall slower).
+const RING_LOOP = 100
+const RING_EDGE = 10
+// An edge: one end over this many times the other's level.
+const RISE_RATIO = 4
+const TWICE = 2
+
+// The knots from `from` up to `to`: an edge (one end over RISE_RATIO times the other) cut to `edge` ms
+// about its middle, held at each end around it; any other line as it is.
+function edge_knots(from: Knot, to: Knot, edge: number): Array<Knot> {
+	const [from_ms, from_level] = from
+	const [to_ms, to_level] = to
+	const is_steep = Math.max(from_level, to_level) > Math.min(from_level, to_level) * RISE_RATIO
+	const middle = (from_ms + to_ms) / TWICE
+	const start = Math.max(from_ms, middle - edge / TWICE)
+	const end = Math.min(to_ms, middle + edge / TWICE)
+
+	if (!is_steep || end - start >= to_ms - from_ms) return [from]
+
+	return [from, [start, from_level], [end, to_level]]
+}
+
+// `envelope` with each edge cut to `edge` ms, its loudness kept about where it was.
+function sharpened(envelope: ReadonlyArray<Knot>, edge: number): Array<Knot> {
+	return envelope.flatMap(function knots(knot, index): Array<Knot> {
+		const next = envelope[index + 1]
+
+		return next === undefined ? [knot] : edge_knots(knot, next, edge)
+	})
+}
+
+const RING_CHIP: ReadonlyArray<ChipNote> = RING_NOTES.map(function looped(note): ChipNote {
+	const { pitch, harmonics } = note.instrument
+	const instrument = { rate: 16_000, pitch, harmonics, imaged: true }
+	const envelope = sharpened(envelope_of({ ...note, gain: 1 }), RING_EDGE)
+
+	return { note: { ...note, instrument, envelope }, blocks: RING_LOOP }
+})
+
 // The alert (NdCffJmuX0A 24.18-25.00 s): its struck chord as one 22.05 kHz sample, imaged, the 24 lines
 // of the clip's mean spectrum 600 Hz-11 kHz as multiples of the lowest (660.5 Hz), with the measured
 // alert's noise as grain. Render miss 8.3 dB over the clip's music (the measured lines', read off another
@@ -1239,6 +1281,7 @@ const CHIP_CANDIDATES: ReadonlyMap<Measured | Source, ReadonlyArray<ChipNote>> =
 	[OVER_WHINE, OVER_WHINE_CHIP],
 	[WHINE, OPENING_WHINE_CHIP],
 	[HISS, HISS_CHIP],
+	[RING, RING_CHIP],
 ])
 
 const run_board_sound_codec_instruments = { CANDIDATES, CHIP_CANDIDATES, DECIDED }
