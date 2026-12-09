@@ -38,22 +38,29 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 
 const { sound_of } = run_board_sound_codec_measured
 const { CLOSE, CLOSE_TOP, HISS } = run_board_sound_codec_calls
-const { CONFIRM_ON, SELECT } = run_board_sound_codec_dial
+const { SELECT } = run_board_sound_codec_dial
 const { BANG } = run_board_sound_codec_over
 const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
 const { SECOND_VARIANT } = run_board_sound_codec_variant
-// The OPENING's and the game over's sounds as the user heard them (2026-12-09): the dial's confirm as
-// the codec comes on, its select, the static and the shot as measured lines, the source model judged
-// worse or the sound noise-main; the confirm as it locks, the call's ring and both whines as source
-// models (`run-board-sound-codec-source.ts`), each judged as good and the smaller data. The user's
-// rule (2026-12-09): the ear decides per sound; a source model judged worse keeps the measured sound,
-// one judged the same keeps the smaller data.
-const MEASURED_PARTS = { BANG, CONFIRM_ON, HISS, SELECT }
+// The OPENING's and the game over's sounds as the user heard them (2026-12-09): the dial's select, the
+// static and the shot as measured lines, the source model judged worse or the sound noise-main; both
+// confirms the inventory menu's, the call's ring and both whines as source models
+// (`run-board-sound-codec-source.ts`), each judged as good and the smaller data. The user's rule
+// (2026-12-09): the ear decides per sound; a source model judged worse keeps the measured sound, one
+// judged the same keeps the smaller data.
+const MEASURED_PARTS = { BANG, HISS, SELECT }
 const SOURCE_PARTS = {
 	...run_board_sound_codec_source_opening,
 	...run_board_sound_codec_source_over,
+	CONFIRM_ON: CONFIRM_NEXT,
+	CONFIRM: CONFIRM_NEXT,
 }
 type Part = keyof typeof MEASURED_PARTS | keyof typeof SOURCE_PARTS
+
+// The confirms' peaks against the call's: each at the call scene's level against its select by the
+// loudest short window (uTocTDcE0PY), raised over the call's peak by what the inventory menu's confirm
+// rendered at that peak stands short of it (scratch codec-confirm2 `balance.ts`, 2026-12-09).
+const PART_GAINS: Partial<Record<Part, number>> = { CONFIRM_ON: 1.349, CONFIRM: 1.084 }
 
 function is_measured(name: Part): name is keyof typeof MEASURED_PARTS {
 	return Object.hasOwn(MEASURED_PARTS, name)
@@ -65,21 +72,7 @@ type Play = (name: Part, peak: number) => Sound
 function first_play(name: Part, peak: number): Sound {
 	if (is_measured(name)) return sound_of(MEASURED_PARTS[name], peak)
 
-	return run_board_sound_codec_source.sound_of(SOURCE_PARTS[name], peak)
-}
-
-// SOUND 2's confirms: the one the user picked next (`run-board-sound-codec-source-confirm.ts`) for
-// both, each at the call scene's level against its select by the loudest short window (uTocTDcE0PY),
-// raised over the call's peak by what the new confirm rendered at that peak stands short of it; the
-// rest as SOUND 1 (scratch codec-confirm2 `balance.ts`, 2026-12-09).
-const NEXT_PEAKS: Partial<Record<Part, number>> = { CONFIRM_ON: 1.349, CONFIRM: 1.084 }
-
-function next_play(name: Part, peak: number): Sound {
-	const gain = NEXT_PEAKS[name]
-
-	if (gain === undefined) return first_play(name, peak)
-
-	return run_board_sound_codec_source.sound_of(CONFIRM_NEXT, peak * gain)
+	return run_board_sound_codec_source.sound_of(SOURCE_PARTS[name], peak * (PART_GAINS[name] ?? 1))
 }
 
 const { ALERT, COUNTDOWN, DROP, RADAR_CLEAR } = run_board_sound_codec_items
@@ -125,7 +118,6 @@ function ms_of(measured: Measured): number {
 	)
 }
 
-const CLOSE_MS = ms_of(CLOSE)
 const QB5_MS = ms_of(QB5)
 
 // The OPENING, each sound on its picture's step (`run-board-theme-codec-opening.ts` → `MG_OPEN`,
@@ -215,8 +207,9 @@ const CODEC: Palette = {
 		// The rush rings on from the letters' end, after the typing, rather than ending with it.
 		ring_ms: QB5_MS,
 	},
-	progress_end: sound_of(CLOSE, PROGRESS_PEAK),
-	progress_ring_ms: CLOSE_MS,
+	// The codec closing with its top (`CLOSE_TOP`).
+	progress_end: sound_of(CLOSE_TOP, PROGRESS_PEAK),
+	progress_ring_ms: ms_of(CLOSE_TOP),
 	// The board appears on the codec's whine, an OPENING cue at the sweep rather than a last sound
 	// ending with the OPENING.
 	appear: SILENT,
@@ -229,15 +222,8 @@ const CODEC: Palette = {
 	...(is_sign_off() && { ending_variant: SIGN_OFF }),
 }
 
-// SOUND 2, the trial adjustments, its tracks WAVs of their own by its name: SOUND 1 with the OPENING's
-// confirms swapped (`next_play`) and the PROGRESS's typed end the CLOSE with its top (`CLOSE_TOP`).
-const CODEC_2: Palette = {
-	...CODEC,
-	name: 'codec-2',
-	opening_cues: opening_cues(next_play),
-	progress_end: sound_of(CLOSE_TOP, PROGRESS_PEAK),
-	progress_ring_ms: ms_of(CLOSE_TOP),
-}
+// SOUND 2, the trial adjustments, its tracks WAVs of their own by its name: SOUND 1 with no trial yet.
+const CODEC_2: Palette = { ...CODEC, name: 'codec-2' }
 
 // The palette of each sound variant other than the first, SOUND 1 being `CODEC`
 // (`run-board-sound-codec-variant.ts`).
