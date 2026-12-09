@@ -140,6 +140,8 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - A table or report listing theme sounds, a producer's or investigator's too → per sound, the board
   action and moment it plays ("PROGRESS — typed end as its call ends") and the reference clip's full
   YouTube URL with `&t=<s>s` plus its time range (the user's rule, 2026-12-09).
+- A listen-check report → number each changed sound; a changed sound stays on every later list until
+  the user confirms it (確認済み) (the user's rule, 2026-12-09; `run-board-sound-palettes-codec.ts`).
 - A Mac plays every sound through one resident player; frames trail by its latency
   (`run-board-sound-resident.ts`, `run-board-sound-latency.ts`).
 - Every sound of every theme late against the screen → check the output device before the code: a
