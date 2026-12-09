@@ -165,13 +165,14 @@ describe('producer_brief.run — the depth of the finish', () => {
 			'Depth: finish (carry) — `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, related tests, then checkpoint',
 		)
 		expect(printed()).toContain(
-			'then checkpoint and report; `pnpm josh gate --whole-tree` and `pnpm josh review:selfcheck` green only once the brief or a later request says the owner has looked or needs no confirmation (「確認不要」)',
+			'then checkpoint and report; `pnpm josh gate --whole-tree` and `pnpm josh review:selfcheck` green only once your brief says the owner has looked or needs no confirmation (「確認不要」)',
 		)
 		expect(printed()).toContain(
 			'A total grew and no line can go → checkpoint, run `pnpm josh metrics --accept --reason',
 		)
 		expect(printed()).toContain('state the totals line and the reason in the finish report')
-		expect(printed()).toContain('`pnpm josh wip:verdict --record <name>`')
+		expect(printed()).toContain('`pnpm josh wip:verdict --record <name> --rounds <1|2>`')
+		expect(printed()).not.toContain('a later request says the owner')
 		expect(printed()).toContain(
 			"the interaction review's, where the change touches the run tooling",
 		)

@@ -32,7 +32,7 @@ already had the subject investigated; you build the requested change.
   line's own wish is not one (`prompts/collaboration-workflow/no-filing.md` → "finish").
   Deferring moves them before the commit, it never drops them. Build and check that the change works.
   Checkpoint and report a finished build or fix before any gate or review step, in a finish too;
-  run `pnpm josh gate` only when the brief or a later request says the owner looked or needs no
+  run `pnpm josh gate` only when your brief says the owner has looked or needs no
   confirmation (「確認不要」).
 - The brief says it is the finish (the `pnpm josh producer:brief --finish-quote` line) → run the
   finish (carry), checkpoint and report:
@@ -43,7 +43,7 @@ already had the subject investigated; you build the requested change.
   - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
     `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, related tests,
     checkpoint and report, then on the owner's look a green `pnpm josh gate --whole-tree` and `pnpm josh review:selfcheck` (its step 4); the main line runs the review and a fresh producer fixes
-    its findings, the interaction review too where its step 5 names it; end with `pnpm josh wip:verdict --record <name>`. A total still grew after the refactor →
+    its findings, the interaction review too where its step 5 names it; end with `pnpm josh wip:verdict --record <name> --rounds <1|2>`. A total still grew after the refactor →
     checkpoint, `pnpm josh metrics --accept --reason "<why>"`, checkpoint the record, all before
     the gate; the report states the totals line and the reason. Leave the run only take-in, PR and
     merge.
