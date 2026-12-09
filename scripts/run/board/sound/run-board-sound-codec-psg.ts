@@ -181,12 +181,13 @@ function chip_of(
 // Fitted against E-9T5MpXftg by octave-band envelope (scratch codec-psg `psg.ts`, 2026-12-09): the AC
 // coupling at 400 Hz; the TRILL its fundamental alone as one channel (its odd lines are the square's
 // own), noise at NP 6 a tenth of its measured level, 1.5 dB off the clip against the measured lines'
-// 3.2; the TICK its lines under 9.5 kHz each a channel, noise at NP 4 at 0.3, 5.7 dB against 5.9.
+// 3.2; the TICK its lines under 9.5 kHz each a channel (its 700 Hz strike is the clip's own line),
+// noise at NP 6 at 0.3: the longer period's roll-off brings its top band down to the clip's.
 const TICK_TOP_HZ = 9500
 const { TICK, TRILL } = run_board_sound_codec_msx
 const TRILL_LINES = TRILL.lines.slice(0, 1)
 const TICK_LINES = TICK.lines.filter((line) => (line.pitch[0]?.[1] ?? 0) < TICK_TOP_HZ)
-const TICK_CHIP = chip_of(TICK, TICK_LINES, { period: 4, peak: 0.3 })
+const TICK_CHIP = chip_of(TICK, TICK_LINES, { period: 6, peak: 0.3 })
 const CHIPS: ReadonlyMap<Measured, Chip> = new Map([
 	[TRILL, chip_of(TRILL, TRILL_LINES, { period: 6, peak: 0.1 })],
 	[TICK, TICK_CHIP],
