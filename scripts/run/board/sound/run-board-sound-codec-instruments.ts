@@ -551,52 +551,81 @@ const OPENING_WHINE_CHIP: ReadonlyArray<ChipNote> = [
 	WHINE_UPPER_NOTE,
 ].map((note) => ({ note, blocks: 150, top: WHINE_TOP }))
 
-// The opening's static on the SPU (uTocTDcE0PY 13.40-14.68 s): one one-shot ADPCM noise sample, its
-// bands near flat to the codec's cut as the clip's bursts are, rising in the clip's ramp and decaying
-// to its end, the next burst's onset left out, its faint whistles left out (far under the noise). Its
-// level against the call: `run-board-sound-palettes-codec.ts` → `HISS_PEAK`.
-const HISS_NOTE: Note = {
-	instrument: {
-		rate: 22_050,
-		pitch: 0,
-		harmonics: [],
-		grain: {
-			spectrum: [
-				[500, 1500, 0],
-				[1500, 4000, -1],
-				[4000, 7000, -3],
-				[7000, 8000, -1],
-				[8000, 10_000, 0],
-				[10_000, 10_800, -8],
-			],
-			level: 1,
-			seed: HISS.noise.seed,
-		},
-	},
-	length: 1310,
-	gain: 1,
-	envelope: [
-		[0, 0],
-		[80, 0.94],
-		[115, 1],
-		[165, 0.85],
-		[215, 0.97],
-		[325, 0.82],
-		[370, 0.55],
-		[410, 0.45],
-		[480, 0.32],
-		[560, 0.25],
-		[640, 0.2],
-		[720, 0.16],
-		[800, 0.12],
-		[960, 0.09],
-		[1180, 0.06],
-		[1225, 0.2],
-		[1250, 0.06],
-		[1310, 0],
-	],
+// The opening's static on the SPU (uTocTDcE0PY 13.40-14.68 s): two one-shot ADPCM noise samples, the
+// clip's burst and its darker thinning tail keyed as the burst ends, the tail's last swell, its faint
+// whistles left out (far under the noise). Their band edges at the measured noise's order
+// (`run-board-sound-codec-measured.ts` → `NOISE_ORDER`), so the bands read back as declared; the
+// capture's cut at HISS_TOP. Its level against the call: `run-board-sound-palettes-codec.ts` →
+// `HISS_PEAK`.
+const HISS_ORDER = 6
+const HISS_TOP = 10_000
+
+// A static note: its noise sample at 22.05 kHz, `spectrum` its bands, on `envelope` from `at` ms.
+function hiss_note(spectrum: Spectrum, envelope: ReadonlyArray<Knot>, at: number): Note {
+	const grain = { spectrum, level: 1, seed: HISS.noise.seed, order: HISS_ORDER }
+
+	return {
+		instrument: { rate: 22_050, pitch: 0, harmonics: [], grain },
+		length: envelope.at(-1)?.[0] ?? 0,
+		gain: 1,
+		envelope,
+		at,
+	}
 }
-const HISS_CHIP: ReadonlyArray<ChipNote> = [{ note: HISS_NOTE, blocks: 0 }]
+
+const HISS_BURST_NOTE = hiss_note(
+	[
+		[500, 1500, 2.8],
+		[1500, 4000, -0.7],
+		[4000, 7000, -3.3],
+		[7000, 8250, -4.9],
+		[8250, 10_000, -7.7],
+	],
+	[
+		[0, 0],
+		[3, 0.42],
+		[22, 0.45],
+		[32, 0.7],
+		[48, 1],
+		[115, 1],
+		[165, 0.88],
+		[215, 0.97],
+		[318, 0.95],
+		[320, 0],
+	],
+	0,
+)
+const HISS_TAIL_NOTE = hiss_note(
+	[
+		[500, 1500, 1.5],
+		[1500, 4000, 0.5],
+		[4000, 5500, -2.8],
+		[5500, 7000, -5.6],
+		[7000, 8250, -8.1],
+		[8250, 10_000, -13.7],
+	],
+	[
+		[0, 0],
+		[2, 0.45],
+		[50, 0.38],
+		[80, 0.33],
+		[180, 0.2],
+		[280, 0.17],
+		[360, 0.12],
+		[480, 0.09],
+		[640, 0.06],
+		[860, 0.04],
+		[905, 0.2],
+		[930, 0.06],
+		[990, 0],
+	],
+	320,
+)
+const HISS_CHIP: ReadonlyArray<ChipNote> = [HISS_BURST_NOTE, HISS_TAIL_NOTE].map((note) => ({
+	note,
+	blocks: 0,
+	top: HISS_TOP,
+}))
 
 // The dial's voice (NhIwPZgpxqc 3.56-3.84 s): six harmonics of 1762.5 Hz at 22.05 kHz, imaged, h6 the
 // loudest; its grain the dial clip's (1gaEOHXsamo 1.69-3.31 s, played there 3 semitones up), its bands
