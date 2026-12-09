@@ -27,9 +27,23 @@ The repository enables the `josh-theme` Claude Code plugin (`.claude/settings.js
 - When kit loads your theme, `@joshuafolkken/kit/theme` is the loading kit, in the terminal and in the web board's bundle; your installed kit is used only by your own tests and builds.
 - Publish built JS: Node does not strip types from `.ts` inside `node_modules`.
 
+## Layout
+
+All sources sit flat in `src/`, no subdirectories, each test beside its source.
+
+| File               | When                                               |
+| ------------------ | -------------------------------------------------- |
+| `index.ts`         | Always: exports `ADDON`, its names written inline. |
+| `theme.ts`         | When the factory is split out of `index.ts`.       |
+| `sound.ts`         | When the sounds are split out of `index.ts`.       |
+| `motion.test.ts`   | Always: kit's `motion_suite`.                      |
+| `boundary.test.ts` | Always: kit's `boundary_suite`.                    |
+
+Every other file takes a free one-word name for what it draws (`panel.ts`, `ring.ts`), and exports one object of that name.
+
 ## Export `ADDON`
 
-The package exports one named `ADDON: ThemeAddon<'<value>'>`. The types come from the API entry; `motion_suite` from the testing entry (see "What you may import from kit"). Worked example: the `josh-theme-ghost` package (`src/run-board-theme-ghost-addon.ts`).
+The package exports one named `ADDON: ThemeAddon<'<value>'>`. The types come from the API entry; `motion_suite` from the testing entry (see "What you may import from kit"). Worked example: the `josh-theme-ghost` package (`src/index.ts`).
 
 ```ts
 const ADDON: ThemeAddon<'ghost'> = {
@@ -57,7 +71,7 @@ const ADDON: ThemeAddon<'ghost'> = {
 | `def.sound.end`     | The `Sound` a line ends with. kit writes it as the typed-end WAV.                                                                                                                                                                        |
 | `factory`           | `ThemeFactory`: `(api: ThemeApi) => ThemeModule`. Takes the host's layout and helpers (`api`) and returns the theme to draw (`colors`, `draw`, optionally `opening`, `ending`, `moving`, `next_change` and more).                        |
 
-- Sound is data only; kit writes the WAVs (`scripts/run/board/theme/run-board-theme-addons.ts` → `definition_of`). Build sounds with the API entry's `beep` `hiss` `rest` `one` (`josh-theme-ghost`'s `src/run-board-theme-ghost-sound.ts`).
+- Sound is data only; kit writes the WAVs (`scripts/run/board/theme/run-board-theme-addons.ts` → `definition_of`). Build sounds with the API entry's `beep` `hiss` `rest` `one` (`josh-theme-ghost`'s `src/sound.ts`).
 
 ## When kit loads it
 

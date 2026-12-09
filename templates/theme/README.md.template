@@ -23,6 +23,20 @@ pnpm josh run:board --theme {{NAME}}
 
 Restart `run:board` after each build. `/` opens demo mode; `--timing` measures frame time.
 
+## Layout
+
+Flat `src/`, each test beside its source. Fixed names:
+
+| File               | When                                               |
+| ------------------ | -------------------------------------------------- |
+| `index.ts`         | Always: exports `ADDON`, its names written inline. |
+| `theme.ts`         | When the factory is split out of `index.ts`.       |
+| `sound.ts`         | When the sounds are split out of `index.ts`.       |
+| `motion.test.ts`   | Always: kit's `motion_suite`.                      |
+| `boundary.test.ts` | Always: kit's `boundary_suite`.                    |
+
+Other files: a free one-word name each (`panel.ts`). Details: kit's `docs/board-theme-authoring.md` → "Layout".
+
 ## Tests
 
 ```sh

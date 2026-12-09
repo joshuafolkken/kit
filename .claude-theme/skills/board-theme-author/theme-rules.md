@@ -3,6 +3,8 @@
 Read from `SKILL.md` → "1. Pick the subject". Decide every item below before asking for approval. The
 themes already in kit (`run-board-theme-<value>-*.ts`) are the examples.
 
+Layout of a theme repository: flat `src/`, tests beside sources; `index.ts`, `motion.test.ts` and `boundary.test.ts` always, `theme.ts` and `sound.ts` when split out, every other file a free one-word name (kit's `docs/board-theme-authoring.md` → "Layout").
+
 ## Checklist
 
 | Item | Decide |
