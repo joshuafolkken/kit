@@ -1,5 +1,6 @@
 import type { Line, Measured } from './run-board-sound-codec-measured'
 import { run_board_sound_codec_msx } from './run-board-sound-codec-msx'
+import { run_board_sound_filter } from './run-board-sound-filter'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_trace, type Knot } from './run-board-sound-trace'
 import type { Sound } from './run-board-sound-voice'
@@ -8,8 +9,8 @@ import type { Sound } from './run-board-sound-voice'
 // the chip's own values (`run-board-sound-codec-console.ts` → the chip rule). A tone channel is a 50 %
 // square at CLOCK / TP Hz, TP whole, rendered as its odd harmonics up to half the output rate, each cut
 // per sample where it reaches it; its volume is 4-bit, 3 dB a step. The noise channel is a 17-bit LFSR
-// (taps 0 and 3) clocked at CLOCK / NP Hz, NP whole, on the same volume steps. The output passes a
-// one-pole high-pass, the MSX's AC coupling.
+// (taps 0 and 3) clocked at CLOCK / NP Hz, NP whole, on the same volume steps. The output passes the
+// MSX's output stage: a one-pole high-pass, its AC coupling, and a one-pole low-pass.
 
 interface Tone {
 	at: number
@@ -24,11 +25,13 @@ interface Noise {
 	period: number
 }
 
-// A cue on the chip: its tone channels, its noise channel and the AC coupling's corner in Hz.
+// A cue on the chip: its tone channels, its noise channel and the output stage's corners in Hz (the AC
+// coupling's high-pass, the low-pass).
 interface Chip {
 	tones: ReadonlyArray<Tone>
 	noise: Noise
 	high_pass: number
+	low_pass: number
 }
 
 interface Lfsr {
@@ -49,8 +52,10 @@ const SAMPLES_PER_MS = SAMPLE_RATE / MS_PER_SECOND
 const DOUBLE = 2
 const HALF_RATE = SAMPLE_RATE / DOUBLE
 const TURN = DOUBLE * Math.PI
-// The AC coupling's corner: fitted against E-9T5MpXftg (`CHIPS`).
+// The output stage's corners: fitted against E-9T5MpXftg (`CHIPS`), the low-pass by the clip's
+// per-kHz band shape over 1-15 kHz (above, the upload's codec cuts it).
 const HIGH_PASS = 400
+const LOW_PASS = 14_000
 
 // `level` on the chip's volume steps under the channel's loudest `top`: the nearest step, silent below
 // the lowest.
@@ -139,20 +144,6 @@ function noise_into(out: Samples, noise: Noise): void {
 	}
 }
 
-// `samples` through a one-pole high-pass at `hz`.
-function high_passed(samples: Samples, hz: number): Samples {
-	const keep = 1 / (1 + (TURN * hz) / SAMPLE_RATE)
-	let input = 0
-	let output = 0
-
-	return samples.map((value) => {
-		output = keep * (output + value - input)
-		input = value
-
-		return output
-	})
-}
-
 // The chip's output for `chip`.
 function render(chip: Chip): Samples {
 	const ends = chip.tones.map((tone) => tone.at + end_of(tone.level))
@@ -162,7 +153,7 @@ function render(chip: Chip): Samples {
 	for (const tone of chip.tones) tone_into(out, tone)
 	noise_into(out, chip.noise)
 
-	return high_passed(out, chip.high_pass)
+	return run_board_sound_filter.banded(out, { low_hz: chip.high_pass, high_hz: chip.low_pass })
 }
 
 // `chip` as a sound, its loudest sample at `peak`.
@@ -183,6 +174,7 @@ function chip_of(
 		tones,
 		noise: { knots, period: noise.period, peak: peak * noise.peak },
 		high_pass: HIGH_PASS,
+		low_pass: LOW_PASS,
 	}
 }
 
