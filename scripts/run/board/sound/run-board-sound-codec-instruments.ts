@@ -32,7 +32,7 @@ const [OVER_FALL, OVER_HELD] = OVER_WHINE.voices
 const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
 const { SELECT } = run_board_sound_codec_dial
 const { ENTER: RING, WHINE } = run_board_sound_codec_source_opening
-const { ALERT, COUNTDOWN } = run_board_sound_codec_items
+const { COUNTDOWN } = run_board_sound_codec_items
 const { HISS } = run_board_sound_codec_calls
 const { measured_notes } = run_board_sound_codec_console_map
 const { pitch_at } = run_board_sound_trace
@@ -961,67 +961,6 @@ const RING_CHIP: ReadonlyArray<ChipNote> = RING_NOTES.map(function looped(note):
 	return { note: { ...note, instrument, envelope }, blocks: RING_LOOP }
 })
 
-// The alert (NdCffJmuX0A 24.18-25.00 s): its struck chord as one 22.05 kHz sample, imaged, the 24 lines
-// of the clip's mean spectrum 600 Hz-11 kHz as multiples of the lowest (660.5 Hz), with the measured
-// alert's noise as grain. Render miss 8.3 dB over the clip's music (the measured lines', read off another
-// clip, 12.9), top 20.5 kHz. Decided by the user's ear (2026-12-09).
-const ALERT_NOTES: ReadonlyArray<Note> = [
-	{
-		instrument: {
-			rate: 22_050,
-			pitch: 660.5,
-			harmonics: [
-				[1, 0.249],
-				[1.1906, 1],
-				[1.4115, 0.69],
-				[2, 0.533],
-				[2.3735, 0.688],
-				[2.8223, 0.554],
-				[3.0041, 0.201],
-				[3.3581, 0.54],
-				[3.5671, 0.798],
-				[3.9941, 0.985],
-				[4.2399, 0.733],
-				[4.7467, 0.829],
-				[4.9945, 0.327],
-				[5.6447, 0.466],
-				[5.972, 0.47],
-				[7.0552, 0.51],
-				[7.1149, 0.489],
-				[7.9969, 0.144],
-				[8.3456, 0.229],
-				[8.4852, 0.297],
-				[8.9966, 0.148],
-				[10.719, 0.296],
-				[11.308, 0.285],
-				[12.733, 0.225],
-			],
-			imaged: true,
-			grain: { spectrum: ALERT.noise.spectrum, level: 0.3, seed: 7 },
-		},
-		length: 815,
-		gain: 1,
-		envelope: [
-			[0, 0.000217],
-			[55, 0.00184],
-			[90, 0.0171],
-			[125, 0.015],
-			[145, 0.0339],
-			[205, 0.0465],
-			[255, 0.0378],
-			[280, 0.0431],
-			[300, 0.0381],
-			[350, 0.0497],
-			[390, 0.0381],
-			[410, 0.0438],
-			[510, 0.0209],
-			[530, 0.0246],
-			[605, 0.0102],
-			[815, 0],
-		],
-	},
-]
-
 // A measured sound's noise as the console map plays it (grain-only notes), its bands from 4 kHz up at
 // `top_db`: the sample's images now carry the top the noise stood in for.
 function noise_notes(measured: Measured, top_database: number): Array<Note> {
@@ -1265,7 +1204,6 @@ type Fitted = ReadonlyMap<Measured | Source, ReadonlyArray<Note>>
 const DECIDED: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
 	[CONFIRM_NEXT, CONFIRM_NOTES],
 	[RING, RING_NOTES],
-	[ALERT, ALERT_NOTES],
 	[COUNTDOWN, COUNTDOWN_NOTES],
 ])
 
