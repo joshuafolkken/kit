@@ -47,14 +47,17 @@ const OVER_FALL_PITCH: ReadonlyArray<Knot> = [
 	[0, 8511],
 	[5, 8498],
 	[115, 8439],
-	[165, 8360],
-	[255, 8168],
-	[375, 7870],
-	[505, 7628],
+	[150, 8360],
+	[238, 8168],
+	[360, 7870],
+	[500, 7628],
 	[675, 7248],
 	[1295, 6157],
 	[1945, 5175],
-	[2485, 4479],
+	[2140, 4912],
+	[2200, 4853],
+	[2260, 4771],
+	[2485, 4486],
 	[2605, 4365],
 	[3205, 4007],
 	[3505, 3904],
@@ -97,27 +100,36 @@ const OVER_LEVEL: ReadonlyArray<Knot> = [
 // dB) is the clip's squeal: its profile read per loop harmonic over about 70 cents, a bell with the clip's
 // uneven steps. Every other cluster (OVER_CLUSTERS, a ratio to the top line, its power in dB re the top
 // cluster's and its spread) spreads its power evenly over the loop harmonics within its spread of its
-// ratio; the 0.96 and 1.038 clusters narrow, fills at 0.488 and 0.975. Every harmonic left between them,
-// OVER_BED_LOW to OVER_BED_HIGH, holds the bed: each line at the dB of its OVER_BEDS stretch, the
-// clip's level between its clusters there. The lines are listed in seeded order, so the sample's
-// Schroeder phases fall on them at random, not as a chirp; OVER_SEED the order whose beat keeps the
-// clip's slow squeal undulation (its 12-24 Hz share), its wobble with the top line and its 0.933 line
-// unrelated (scratch fix6c yardstick).
+// ratio; the 0.96 and 1.038 clusters narrow, a fill over 0.473-0.500 and one at 0.975, the 0.933 texture
+// single lines 0.6-1% apart. Every harmonic left between them, OVER_BED_LOW to OVER_BED_HIGH, holds the
+// bed: each line at the dB of its OVER_BEDS stretch, the clip's level between its clusters there. The
+// lines are listed in seeded order, so the sample's Schroeder phases fall on them at random, not as a
+// chirp; OVER_SEED the order, of 1000, whose beat keeps the clip's squeal undulation (its 12-24 Hz
+// share), the 0.933 texture's 4-12 and 24-48 Hz shares and wobble, the 4-8 kHz shimmer and the attack
+// (scratch fix6d yardstick).
 const OVER_FALL_RATE = 22_050
 const OVER_FALL_LOOP = 42
 const OVER_STEP =
 	OVER_FALL_RATE / (OVER_FALL_LOOP * run_board_sound_codec_spu.BLOCK_SAMPLES * OVER_FALL_NATIVE)
 const OVER_SPREAD = 0.012
-const OVER_SEED = 186
+const OVER_SEED = 208
 const OVER_BED_LOW = 0.18
 const OVER_BEDS: ReadonlyArray<readonly [from: number, database: number]> = [
 	[OVER_BED_LOW, -30],
-	[0.2, -22],
+	[0.2, -25],
+	[0.232, -22],
 	[0.265, -26],
-	[0.345, -18],
-	[0.56, -19.5],
-	[0.84, -15],
-	[1.015, -17.5],
+	[0.345, -20],
+	[0.3605, -15],
+	[0.366, -20],
+	[0.537, -23],
+	[0.56, -23.5],
+	[0.7, -19.5],
+	[0.84, -20],
+	[0.9308, -21],
+	[0.9445, -19],
+	[0.951, -15],
+	[1.015, -18.5],
 	[1.045, -15],
 	[1.11, -22],
 	[1.19, -25],
@@ -125,11 +137,11 @@ const OVER_BEDS: ReadonlyArray<readonly [from: number, database: number]> = [
 const OVER_BED_HIGH = 1.25
 const OVER_TOP_LINES: ReadonlyArray<readonly [offset: number, database: number]> = [
 	[-7, -7.5],
-	[-6, -8],
-	[-5, -5.5],
+	[-6, -10],
+	[-5, -6.5],
 	[-4, -6.5],
-	[-3, -2.5],
-	[-2, -5],
+	[-3, -3.5],
+	[-2, -6],
 	[-1, -1],
 	[0, -1],
 	[1, 0],
@@ -156,7 +168,8 @@ const OVER_CLUSTERS: ReadonlyArray<readonly [ratio: number, database: number, sp
 	[0.424, -16.9],
 	[0.444, -17],
 	[0.472, -3.4],
-	[0.488, -7],
+	[0.479, -8, 0.01],
+	[0.492, -10.4, 0.016],
 	[0.504, -6, 0.006],
 	[0.53, -11.2],
 	[0.56, -18],
@@ -165,27 +178,31 @@ const OVER_CLUSTERS: ReadonlyArray<readonly [ratio: number, database: number, sp
 	[0.632, -17.5],
 	[0.656, -14.7],
 	[0.684, -12.4],
-	[0.708, -10.5],
+	[0.708, -12.2, 0.008],
 	[0.732, -8],
 	[0.756, -10.6],
 	[0.79, -13.2],
-	[0.814, -11],
+	[0.816, -12.5, 0.008],
 	[0.838, -12.8],
 	[0.862, -11],
-	[0.886, -12],
-	[0.914, -7.4],
-	[0.936, -5.2],
+	[0.886, -10.5],
+	[0.912, -9, 0.0085],
+	[0.9286, -14, 0.0015],
+	[0.934, -12, 0.0005],
+	[0.9396, -12.5, 0.0015],
+	[0.943, -10, 0.0005],
+	[0.9495, -11.5, 0.0005],
 	[0.96, -12.6, 0.005],
-	[0.975, -10, 0.01],
+	[0.975, -12, 0.01],
 	[1.038, -12.5, 0.005],
-	[1.06, -9.5],
-	[1.07, -10.2],
-	[1.094, -11.2],
+	[1.06, -10.5],
+	[1.07, -8.7],
+	[1.094, -12],
 	[1.106, -11.7],
 	[1.138, -11.4],
-	[1.162, -14],
+	[1.162, -15],
 	[1.186, -15],
-	[1.21, -18],
+	[1.21, -19],
 	[1.23, -16.2],
 ]
 // The held voice (read on the clip's held part): lines a little apart with the comb of a looped sample
