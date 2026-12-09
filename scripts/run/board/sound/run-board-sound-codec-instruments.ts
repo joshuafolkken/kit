@@ -352,32 +352,34 @@ function speed_from(pitch: ReadonlyArray<Knot>, at: number): Array<Knot> {
 }
 
 // The glide's pitch knots in the voice's ms, refitted to the clip's h3 track (cue ms less the voice's
-// start); the voice's own knots after them.
+// start; scratch fix8b `chk.ts`, 2026-12-10, wherever the clip's two readings agree); the knots where
+// they do not set its phase against the twin's; the voice's own knots after them.
 const WHINE_GLIDE_PITCH: ReadonlyArray<Knot> = [
 	[5, 300],
-	[10, 294],
-	[15, 328],
-	[20, 345],
+	[10, 291],
+	[15, 331],
+	[20, 341],
 	[25, 341],
-	[30, 380],
-	[35, 351],
-	[40, 414],
-	[45, 414],
-	[50, 416],
-	[55, 432],
-	[60, 449],
-	[65, 466],
-	[70, 488],
-	[75, 501],
-	[80, 523],
-	[85, 551],
-	[90, 558],
-	[95, 593],
-	[100, 605],
-	[105, 635],
+	[30, 385],
+	[35, 357],
+	[40, 399],
+	[45, 426],
+	[50, 414],
+	[55, 436],
+	[60, 446],
+	[65, 468],
+	[70, 494],
+	[75, 500],
+	[80, 524],
+	[85, 545],
+	[90, 570],
+	[95, 587],
+	[100, 604],
+	[105, 639],
 	[110, 660],
-	[115, 691],
-	[120, 714],
+	[115, 688],
+	[120, 719],
+	[125, 737],
 ]
 
 // The voice's pitch knots with the glide's refitted ones in place of its own over their span.
@@ -388,6 +390,14 @@ function refitted(pitch: ReadonlyArray<Knot>): Array<Knot> {
 }
 
 const WHINE_SPEED = speed_from(refitted(WHINE_VOICE?.pitch ?? []), WHINE_VOICE?.at ?? 0)
+// The hold keyed in at its own pitch, WHINE_PITCH, while the glide still rises to it, as the clip's
+// hold lines are (scratch fix8b `chk.ts`); the speed before it sounds sets its phase against the
+// glide's, whose h3-h4 it overlaps through the hold's start.
+const WHINE_HOLD_SPEED: ReadonlyArray<Knot> = [
+	[0, 1.0005],
+	[185, 1.0005],
+	[186, 1],
+]
 const WHINE_TAIL_ENVELOPE: ReadonlyArray<Knot> = [
 	[186.8, 0],
 	[201.8, 0.09],
@@ -439,12 +449,12 @@ const WHINE_GLIDE_NOTE = whine_note(
 		[21.5, 0.09],
 		[23, 0.1],
 		[25, 0.08],
-		[28, 0.2],
-		[31, 0.75],
+		[28, 0.22],
+		[31, 0.8],
 		[34, 0.6],
 		[38, 0.5],
-		[42, 0.55],
-		[46.8, 0.8],
+		[42, 0.6],
+		[46.8, 0.86],
 		[55, 1.1],
 		[59, 1.12],
 		[61, 0.95],
@@ -455,14 +465,22 @@ const WHINE_GLIDE_NOTE = whine_note(
 		[136.8, 0.52],
 		[170, 0.42],
 		[190, 0.4],
-		[201.8, 0],
+		[201.8, 0.3],
+		[220, 0.25],
+		[240, 0.18],
+		[260, 0.135],
+		[280, 0.11],
+		[300, 0.075],
+		[320, 0.04],
+		[340, 0.02],
+		[360, 0],
 	],
 )
 const WHINE_BRIGHT_NOTE = whine_note(
 	[
 		[1, 0.075],
 		[2, 0.055],
-		[3, 0.338],
+		[3, 0.06],
 		[4, 0.271],
 		[5, 0.142],
 		[6, 0.765],
@@ -473,13 +491,14 @@ const WHINE_BRIGHT_NOTE = whine_note(
 	1,
 	[
 		[186.8, 0],
-		[201.8, 0.45],
-		[311.8, 0.246],
-		[366.8, 0.18],
+		[201.8, 0.5],
+		[311.8, 0.265],
+		[366.8, 0.195],
 		[371.8, 0.14],
 		[378, 0.1],
 		[386.8, 0],
 	],
+	WHINE_HOLD_SPEED,
 )
 const WHINE_TAIL_NOTE = whine_note(
 	[
@@ -495,31 +514,54 @@ const WHINE_TAIL_NOTE = whine_note(
 	],
 	0.37,
 	WHINE_TAIL_ENVELOPE,
+	WHINE_HOLD_SPEED,
 )
-// The glide's upper partials (h12-h17), keyed in where the clip's band brightens, mid-glide (scratch xup
-// `spec.ts`, 2026-12-09).
+// The glide's upper partials, keyed in where the clip's band brightens, mid-glide, and held until the
+// bright hold takes over (scratch xup `spec.ts`, 2026-12-09; fix8b `chk.ts`, 2026-12-10). A sample at
+// the glide's speed cannot reach the clip's top band that early, so these play an octave up: half
+// the multiples at twice the speed.
+const WHINE_UPPER_LINES: ReadonlyArray<readonly [number, number]> = [
+	[12, 1],
+	[13, 0.9],
+	[14, 0.8],
+	[15, 0.7],
+	[16, 0.6],
+	[17, 0.5],
+	[18, 0.5],
+	[19, 0.5],
+	[20, 0.5],
+	[21, 0.5],
+	[22, 0.5],
+	[23, 0.5],
+	[24, 0.5],
+	[25, 0.5],
+	[26, 0.5],
+]
+const UPPER_OCTAVE = 2
 const WHINE_UPPER_NOTE = whine_note(
-	[
-		[12, 1],
-		[13, 0.9],
-		[14, 0.8],
-		[15, 0.7],
-		[16, 0.6],
-		[17, 0.5],
-	],
+	WHINE_UPPER_LINES.map(([multiple, level]) => [multiple / UPPER_OCTAVE, level]),
 	0.038,
 	[
-		[81.8, 0],
-		[91.8, 1],
-		[131.8, 1],
-		[141.8, 0],
+		[40, 0],
+		[50, 0.42],
+		[70, 0.42],
+		[80, 0.8],
+		[100, 0.85],
+		[110, 0.8],
+		[125, 1.15],
+		[135, 1.2],
+		[142, 1.6],
+		[150, 0],
 	],
+	WHINE_SPEED.map(([ms, speed]): Knot => [ms, speed * UPPER_OCTAVE]),
 )
 // The glide's second tone: the clip's off-harmonic lines (its h6 as loud as the glide's h3, its h7 a
 // little under) are a second voice gliding faster, up to the hold's pitch where the glide ends (scratch
 // fix7 `twin.ts`, 2026-12-09; the knots before the hold refit to its h6/h7 tracks, scratch fix8
-// `twin2.ts`); knots in the cue's ms. The knots before it sounds, and those where it is
-// still faint, set its phase against the glide's: the two tones' beat, as the clip's.
+// `twin2.ts`; fix8b `chk.ts`, 2026-12-10); knots in the cue's ms. The knots before it sounds, and those
+// where it is still faint, set its phase against the glide's: the two tones' beat, as the clip's; the
+// last ones before the hold set it against the hold's. It sounds on into the hold's start, as the
+// clip's h6/h7 do.
 const WHINE_TWIN_PITCH: ReadonlyArray<Knot> = [
 	[0, 199],
 	[20, 172],
@@ -532,8 +574,8 @@ const WHINE_TWIN_PITCH: ReadonlyArray<Knot> = [
 	[60, 227],
 	[65, 251],
 	[70, 260],
-	[75, 283],
-	[80, 297],
+	[75, 285],
+	[80, 295],
 	[85, 316],
 	[90, 329],
 	[95, 351.5],
@@ -553,18 +595,18 @@ const WHINE_TWIN_PITCH: ReadonlyArray<Knot> = [
 	[165, 793],
 	[170, 840],
 	[175, 889],
-	[180, 941],
-	[185, 995.6],
-	[190, 1060],
-	[195, 1110],
-	[200, 1175],
+	[180, 947],
+	[185, 1001.6],
+	[190, 1066],
+	[195, 1116],
+	[198, 1175],
 ]
 const WHINE_TWIN_NOTE = whine_note(
 	[
 		[1, 0.065],
 		[2, 0.058],
 		[3, 0.092],
-		[4, 0.15],
+		[4, 0.3],
 		[5, 0.146],
 		[6, 0.733],
 		[7, 0.5],
@@ -584,8 +626,9 @@ const WHINE_TWIN_NOTE = whine_note(
 		[120, 0.6],
 		[136.8, 0.6],
 		[170, 0.5],
-		[190, 0.55],
-		[201.8, 0],
+		[190, 0.45],
+		[200, 0.4],
+		[210, 0],
 	],
 	speed_from(WHINE_TWIN_PITCH, 0),
 )
@@ -1143,6 +1186,8 @@ const RING_TOP = 16_000
 // left over GAP_SLOPE ms.
 type Gap = readonly [from: number, to: number, database: number]
 const RING_GAPS: ReadonlyArray<Gap> = [
+	// The swell as the strike settles (scratch fix8b `chk.ts`, 2026-12-10).
+	[36, 40, 3],
 	[164, 173, -8],
 	[203, 213, -9],
 	[303, 314, -6],
