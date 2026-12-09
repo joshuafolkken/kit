@@ -75,6 +75,25 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	'theme:new': {
+		script: 'scripts/theme/theme-new.ts',
+		description:
+			'Start a theme add-on repository, `josh-theme-<name>`, beside the project’s main checkout',
+		category: 'AI tools',
+		reference: ['', 'automation', ['files']],
+		usage: {
+			examples: [
+				{
+					arguments: 'neon',
+					note: 'writes `../josh-theme-neon` with kit’s version as its peer range',
+				},
+				{
+					arguments: 'neon --kit ../kit-packs/kit.tgz',
+					note: 'installs kit from a local tarball or directory instead of the registry',
+				},
+			],
+		},
+	},
 	'run:board': {
 		script: 'scripts/run/board/run-board-main.ts',
 		// `--every` pushes its frame as a Telegram, so the credentials come from `.env` as for `run:carry`.

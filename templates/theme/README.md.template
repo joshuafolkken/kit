@@ -1,0 +1,33 @@
+# josh-theme-{{NAME}}
+
+The {{TITLE}} theme for kit's `run:board`, as an add-on package. Value `{{NAME}}`.
+
+## Install
+
+```sh
+pnpm add -D josh-theme-{{NAME}}
+pnpm josh run:board --theme {{NAME}}
+```
+
+The web board (`run:board --serve`) needs `pnpm josh run:board:build` after installing. Details: kit's `docs/board-theme-install.md`.
+
+## Dev loop
+
+kit finds this repository's own package by its name, and a `josh-theme-*` checkout beside a project that uses kit, and imports its built JS through `exports`.
+
+```sh
+pnpm install
+pnpm build          # or `pnpm dev` (tsc --watch) in a second terminal
+pnpm josh run:board --theme {{NAME}}
+```
+
+Restart `run:board` after each build. `/` opens demo mode; `--timing` measures frame time.
+
+## Tests
+
+```sh
+pnpm typecheck
+pnpm test
+```
+
+`src/motion.test.ts` runs kit's `motion_suite` (every board size, every scene); `src/boundary.test.ts` runs kit's `boundary_suite`, which keeps the sources on kit's API entry. Writing a theme: kit's `docs/board-theme-authoring.md`; the `kit-theme` Claude Code plugin (`.claude/settings.json`) carries the authoring skill.
