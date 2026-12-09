@@ -35,7 +35,7 @@ const { ENTER: RING, WHINE } = run_board_sound_codec_source_opening
 const { COUNTDOWN } = run_board_sound_codec_items
 const { HISS } = run_board_sound_codec_calls
 const { measured_notes } = run_board_sound_codec_console_map
-const { pitch_at } = run_board_sound_trace
+const { level_at, pitch_at } = run_board_sound_trace
 
 // The game over's whine (syYug2rV1qQ 1.07-4.96 s): one 22.05 kHz sample of an inharmonic cluster, its top
 // line 8783 Hz at the native speed, played ever slower to 4019 Hz, each partial's image above half the
@@ -413,7 +413,7 @@ const OVER_WHINE_CHIP: ReadonlyArray<ChipNote> = [
 // clip's rise to 1175 Hz (its pitch at the native speed), each recipe the clip's partials over that
 // stretch: the glide's weight on h3-h6, the bright hold's on h6-h7, the tail's on h7 and h4. Clean: the clip's
 // noise (most of its tail) is left out as the capture's, not the chip's; the tail's lines at their own
-// share of the clip's tail.
+// share of the clip's tail. Every voice low-passed at WHINE_TOP, as the clip is.
 const [WHINE_VOICE] = WHINE.voices
 const WHINE_PITCH = 1175
 const WHINE_LENGTH = 1460
@@ -522,11 +522,34 @@ const WHINE_TAIL_NOTE = whine_note(
 	0.37,
 	WHINE_TAIL_ENVELOPE,
 )
+// The glide's upper partials (h12-h17), keyed in where the clip's band brightens, mid-glide (scratch xup
+// `spec.ts`, 2026-12-09).
+const WHINE_UPPER_NOTE = whine_note(
+	[
+		[12, 1],
+		[13, 0.9],
+		[14, 0.8],
+		[15, 0.7],
+		[16, 0.6],
+		[17, 0.5],
+	],
+	0.03,
+	[
+		[80, 0],
+		[90, 1],
+		[130, 1],
+		[140, 0],
+	],
+)
+// The clip's band top: its capture cuts the whine there, nothing left from 12 kHz up (scratch xup
+// `floor.ts`, 2026-12-09).
+const WHINE_TOP = 11_500
 const OPENING_WHINE_CHIP: ReadonlyArray<ChipNote> = [
-	{ note: WHINE_GLIDE_NOTE, blocks: 150 },
-	{ note: WHINE_BRIGHT_NOTE, blocks: 150 },
-	{ note: WHINE_TAIL_NOTE, blocks: 150 },
-]
+	WHINE_GLIDE_NOTE,
+	WHINE_BRIGHT_NOTE,
+	WHINE_TAIL_NOTE,
+	WHINE_UPPER_NOTE,
+].map((note) => ({ note, blocks: 150, top: WHINE_TOP }))
 
 // The opening's static on the SPU (uTocTDcE0PY 13.40-14.68 s): one one-shot ADPCM noise sample, its
 // bands near flat to the codec's cut as the clip's bursts are, rising in the clip's ramp and decaying
@@ -976,12 +999,122 @@ function sharpened(envelope: ReadonlyArray<Knot>, edge: number): Array<Knot> {
 	})
 }
 
-const RING_CHIP: ReadonlyArray<ChipNote> = RING_NOTES.map(function looped(note): ChipNote {
+// The ring as pEarkcns2rk (0.32 s) has it, refitted on the SPU (2026-12-09): its noise the samples' own
+// ADPCM coding error, the encoder feeding back RING_FEEDBACK so the error falls into the band under 4
+// kHz, as the clip's floor does; its lines smeared as the clip's are, the game writing each note's pitch
+// register a random RING_DRIFT about its speed every RING_DRIFT_MS; each note keyed on at its
+// RING_ONSETS without a lead-in; the clip's short drop-outs (`RING_GAPS`) carved into both notes; the
+// release lifted (RING_TAIL_LIFT), held and cut at the clip's end (`RING_TAIL`).
+const RING_FEEDBACK = -0.75
+const RING_DRIFT = 0.006
+const RING_DRIFT_MS = 80
+const RING_DRIFT_SEED = 11
+// Each note's key-on: knots in ms and their share of the note's level at the last.
+const RING_ONSETS: ReadonlyArray<ReadonlyArray<Knot>> = [
+	[
+		[20, 0],
+		[27.5, 0.035],
+		[29.5, 1],
+	],
+	[
+		[70, 0],
+		[75, 1],
+	],
+]
+// The clip's band top: the capture cuts the ring there.
+const RING_TOP = 16_000
+// A drop-out: from and to ms, the dB the notes drop by between, reached and left over GAP_SLOPE ms.
+type Gap = readonly [from: number, to: number, database: number]
+const RING_GAPS: ReadonlyArray<Gap> = [
+	[164, 173, -8],
+	[203, 213, -9],
+	[303, 314, -6],
+	[375, 383, -7],
+	[797, 808, -8],
+	[1165, 1175, -14],
+	[1477, 1485, -4],
+	[1800, 1810, -10],
+	[1904, 1910, -9],
+	[1940, 1948, -9],
+	[2539, 2546, -10],
+]
+const GAP_SLOPE = 2
+// The release's lift, then its knots in ms and their share of the release's level, the last the cut.
+const RING_TAIL_LIFT = 1.5
+const RING_TAIL: ReadonlyArray<Knot> = [
+	[2600, 0.35],
+	[2700, 0.32],
+	[2775, 0.2],
+	[2776, 0],
+]
+
+// The speed knots of a note `length` ms long: every RING_DRIFT_MS a random RING_DRIFT either side of 1.
+function drift(length: number, seed: number): Array<Knot> {
+	const random = run_board_sound_click.seeded(seed)
+
+	return Array.from({ length: Math.ceil(length / RING_DRIFT_MS) + 1 }, (_, index): Knot => {
+		return [index * RING_DRIFT_MS, 1 + RING_DRIFT * (TWICE * random() - 1)]
+	})
+}
+
+// `envelope` silent to the onset's first knot, rising along its knots to the envelope's level at its
+// last, as it is after.
+function keyed_on(envelope: ReadonlyArray<Knot>, onset: ReadonlyArray<Knot>): Array<Knot> {
+	const [to] = onset.at(-1) ?? [0]
+	const level = level_at(envelope, to)
+	const rise = onset.map(([ms, share]): Knot => [ms, level * share])
+
+	return [[0, 0], ...rise, ...envelope.filter(([ms]) => ms > to)]
+}
+
+// `envelope` with its release (its last line) lifted by RING_TAIL_LIFT and shaped and cut by RING_TAIL.
+function tailed(envelope: ReadonlyArray<Knot>): Array<Knot> {
+	const [from, level] = envelope.at(-TWICE) ?? [0, 0]
+	const tail = RING_TAIL.map(([ms, share]): Knot => [ms, level * share])
+
+	return [...envelope.slice(0, -TWICE), [from, level * RING_TAIL_LIFT], ...tail]
+}
+
+// The knots of a drop-out in `envelope`.
+function gap_knots(envelope: ReadonlyArray<Knot>, [from, to, database]: Gap): Array<Knot> {
+	const gain = amplitude(database)
+
+	return [
+		[from, level_at(envelope, from)],
+		[from + GAP_SLOPE, level_at(envelope, from + GAP_SLOPE) * gain],
+		[to - GAP_SLOPE, level_at(envelope, to - GAP_SLOPE) * gain],
+		[to, level_at(envelope, to)],
+	]
+}
+
+// `envelope` with each of `gaps` carved in, its own knots inside one dropped.
+function gapped(envelope: ReadonlyArray<Knot>, gaps: ReadonlyArray<Gap>): Array<Knot> {
+	const kept = envelope.filter(([ms]) => gaps.every(([from, to]) => !(ms >= from && ms <= to)))
+	const carved = gaps.flatMap((gap) => gap_knots(envelope, gap))
+
+	return [...kept, ...carved].toSorted((left, right) => left[0] - right[0])
+}
+
+// A decided ring note's envelope on the chip: its edges cut, keyed on at `onset`, its release refitted,
+// the drop-outs carved.
+function ring_envelope(note: Note, onset: ReadonlyArray<Knot>): Array<Knot> {
+	const edged = sharpened(envelope_of({ ...note, gain: 1 }), RING_EDGE)
+
+	return gapped(tailed(keyed_on(edged, onset)), RING_GAPS)
+}
+
+const RING_CHIP: ReadonlyArray<ChipNote> = RING_NOTES.map(function looped(note, index): ChipNote {
 	const { pitch, harmonics } = note.instrument
 	const instrument = { rate: 16_000, pitch, harmonics, imaged: true }
-	const envelope = sharpened(envelope_of({ ...note, gain: 1 }), RING_EDGE)
+	const envelope = ring_envelope(note, RING_ONSETS[index] ?? [])
+	const speed = drift(note.length, RING_DRIFT_SEED + index)
 
-	return { note: { ...note, instrument, envelope }, blocks: RING_LOOP }
+	return {
+		note: { ...note, instrument, envelope, speed },
+		blocks: RING_LOOP,
+		top: RING_TOP,
+		feedback: RING_FEEDBACK,
+	}
 })
 
 // The alert on the SPU, decided (the user approved it by ear, 2026-12-09), fitted on DVmL_6XyVhE

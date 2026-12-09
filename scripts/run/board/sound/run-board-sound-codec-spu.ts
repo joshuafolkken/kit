@@ -54,11 +54,14 @@ interface Voice {
 // coded from the history the first leaves, the history the jump back carries, so the join adds no
 // error (coded from silence, the join's error repeats with the loop as a buzz under 500 Hz). `top`, where
 // given, low-passes the voice's output there (Hz), as the capture the cue is fitted on cuts it.
+// `feedback`, where given, is the encoder's error feedback for the sample (`ERROR_FEEDBACK` otherwise): a
+// sample tool's setting, negative to shape the coding noise into the low band rather than the high.
 interface ChipNote {
 	note: Note
 	blocks: number
 	noise?: NoiseClock
 	top?: number
+	feedback?: number
 }
 
 // The noise generator's clock, shared by every voice playing noise (ATTR bits 13-10 and 9-8): its shift
@@ -89,9 +92,11 @@ interface History {
 	older: number
 }
 
-// The encoder's state: the decoder's history and the last value's rounding error, fed back.
+// The encoder's state: the decoder's history, the last value's rounding error and the share of it fed
+// back.
 interface Coder extends History {
 	fed: number
+	feedback: number
 }
 
 // A filter × shift tried on a block: the block, its squared error and the state it leaves.
@@ -218,13 +223,14 @@ function decode(sample: ReadonlyArray<Block>): Samples {
 
 // `pcm` (the chip's integers) as a block of `choice` encoded on from the state: each value the nearest
 // nibble to what the prediction leaves of its aim, the prediction run on the decoded values. The aim is
-// the target less ERROR_FEEDBACK of the last value's rounding error, so the error the sample carries
-// is shaped by 1 - ERROR_FEEDBACK·z⁻¹: out of the low band, into the high band.
+// the target less the state's feedback share of the last value's rounding error, so the error the
+// sample carries is shaped by 1 - feedback·z⁻¹: at ERROR_FEEDBACK out of the low band, into the high
+// band; at a negative share the other way.
 function tried(pcm: ReadonlyArray<number>, choice: Omit<Block, 'nibbles'>, from: Coder): Try {
 	const history = { ...from }
 	let error = 0
 	const nibbles = pcm.map((target) => {
-		const aim = target - ERROR_FEEDBACK * history.fed
+		const aim = target - history.feedback * history.fed
 		const prediction = predicted(history, choice.filter)
 		const scaled = ((aim - prediction) * TWICE ** choice.shift) / PITCH_UNIT
 		const nibble = Math.max(NIBBLE_LOW, Math.min(NIBBLE_HIGH, Math.round(scaled)))
@@ -269,16 +275,17 @@ function pcm_blocks(samples: Samples): Array<Array<number>> {
 	})
 }
 
-// `samples` (full scale 1, at the chip's rate) as ADPCM blocks, the last padded with silence.
-function encode(samples: Samples): Array<Block> {
-	const history = { old: 0, older: 0, fed: 0 }
+// `samples` (full scale 1, at the chip's rate) as ADPCM blocks, the last padded with silence, the
+// encoder feeding back `feedback` of each rounding error.
+function encode(samples: Samples, feedback = ERROR_FEEDBACK): Array<Block> {
+	const history = { old: 0, older: 0, fed: 0, feedback }
 
 	return pcm_blocks(samples).map((block) => encode_block(block, history))
 }
 
-// `samples` as a sample's blocks under `coding`.
-function coded(samples: Samples, coding: Coding): Array<SampleBlock> {
-	return coding === 'adpcm' ? encode(samples) : pcm_blocks(samples)
+// `samples` as a sample's blocks under `coding`, ADPCM fed back at `feedback` where given.
+function coded(samples: Samples, coding: Coding, feedback?: number): Array<SampleBlock> {
+	return coding === 'adpcm' ? encode(samples, feedback) : pcm_blocks(samples)
 }
 
 // A sample block's values: an ADPCM block decoded on from the history, a PCM block as it stands.
@@ -584,7 +591,9 @@ function sampled(chip: ChipNote, coding: Coding): Sampled {
 	const scale = SAMPLE_PEAK / Math.max(...pcm.map((value) => Math.abs(value)))
 	const loop = pcm.map((value) => value * scale)
 
-	return { sample: coded(Float64Array.from([...loop, ...loop]), coding), loop: chip.blocks, scale }
+	const sample = coded(Float64Array.from([...loop, ...loop]), coding, chip.feedback)
+
+	return { sample, loop: chip.blocks, scale }
 }
 
 // The note's pitch register for each of its `ms`: its speed at its instrument's rate.
