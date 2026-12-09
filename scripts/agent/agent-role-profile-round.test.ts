@@ -27,33 +27,14 @@ function review_profile(round: number, environment: AgentEnvironment = {}): Agen
 	return result.profile
 }
 
-describe('the low review defaults', () => {
-	it('uses Sonnet for a low Anthropic review', () => {
-		expect(agent_role_profile.resolve_review(ROUND_ONE, ANTHROPIC_ENV, true)).toMatchObject({
-			profile: { model: SONNET, effort: 'medium' },
-		})
+// joshuafolkken/kit#9567: a low review's round 1 runs on the reviewer's model, not Sonnet.
+describe('the round 1 reviewer model', () => {
+	it('keeps the reviewer model override on round 1', () => {
+		expect(review_profile(ROUND_ONE, REVIEWER)).toMatchObject({ model: FABLE, effort: 'max' })
 	})
 
-	it('preserves model overrides on a low review', () => {
-		expect(
-			agent_role_profile.resolve_review(ROUND_ONE, { ...ANTHROPIC_ENV, ...REVIEWER }, true),
-		).toMatchObject({ profile: { model: FABLE, effort: 'max' } })
-	})
-
-	it('uses Sonnet when the low review model override is whitespace', () => {
-		expect(
-			agent_role_profile.resolve_review(
-				ROUND_ONE,
-				{ ...ANTHROPIC_ENV, JOSH_REVIEWER_MODEL: '\t' },
-				true,
-			),
-		).toMatchObject({ profile: { model: SONNET } })
-	})
-
-	it('preserves the OpenAI profile on a low review', () => {
-		expect(agent_role_profile.resolve_review(ROUND_ONE, OPENAI_ENV, true)).toMatchObject({
-			profile: { model: OPENAI_MODEL, provider: 'openai' },
-		})
+	it('falls back to Opus when the reviewer model override is whitespace', () => {
+		expect(review_profile(ROUND_ONE, { JOSH_REVIEWER_MODEL: '\t' })).toMatchObject({ model: OPUS })
 	})
 })
 

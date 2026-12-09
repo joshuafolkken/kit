@@ -142,12 +142,13 @@ describe('a stored lane profile across a cut', () => {
 
 // joshuafolkken/kit#3926: a verification round builds under its own reviewer profile.
 describe('a review round', () => {
-	it.each(['low', 'medium'])('launches the model selected for a %s first round', (level) => {
+	// joshuafolkken/kit#9567: every level's first round launches the reviewer's model.
+	it.each(['low', 'medium'])('launches the reviewer model for a %s first round', (level) => {
 		check.mockReturnValue({ kind: 'ready' })
 		const built = agent_argv.review_in(`${level} — review the brief`, 1, LANE, {
 			JOSH_AGENT_PROVIDER: 'anthropic',
 		})
-		const model = level === 'low' ? SONNET : DEFAULT_PROFILES.reviewer.model
+		const { model } = DEFAULT_PROFILES.reviewer
 
 		expect(built).toMatchObject({ kind: 'argv', profile: { model } })
 		expect(built.kind === 'argv' && built.argv.args).toContain(model)
