@@ -1,0 +1,70 @@
+import { run_board_theme_codec_ending } from '#scripts/run/board/theme/codec/run-board-theme-codec-ending'
+import { run_board_theme_codec_opening } from '#scripts/run/board/theme/codec/run-board-theme-codec-opening'
+import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { run_board_sound_palettes_codec } from './run-board-sound-palettes-codec'
+import type { Cue } from './run-board-sound-score'
+
+// The codec palette: its OPENING on the picture's steps, its NOTICE's countdown a second apart, and
+// its ENDING the link lost by default or, under `JOSH_BOARD_CODEC_ENDING=signoff`, the previous one
+// keyed apart.
+
+const { CODEC } = run_board_sound_palettes_codec
+const { MG_DIAL, MG_OPEN } = run_board_theme_codec_opening
+const { MG_END } = run_board_theme_codec_ending
+const { TICK_MS } = run_board_theme_host_state
+const BEAT_MS = 1000
+const OVER_CUES_MS = [0, 3360, 4880]
+
+function times(cues: ReadonlyArray<Cue> | undefined): Array<number> {
+	return (cues ?? []).map(({ at_ms }) => at_ms)
+}
+
+async function signed_off(): Promise<typeof CODEC> {
+	vi.stubEnv('JOSH_BOARD_CODEC_ENDING', 'signoff')
+	vi.resetModules()
+	const module = await import('./run-board-sound-palettes-codec')
+
+	return module.run_board_sound_palettes_codec.CODEC
+}
+
+afterEach(() => {
+	vi.unstubAllEnvs()
+})
+
+describe('run_board_sound_palettes_codec', () => {
+	it('plays the OPENING on the dial and the call steps', () => {
+		expect(times(CODEC.opening_cues)).toEqual([
+			0,
+			...MG_DIAL.selects.map(({ at_ms }) => at_ms),
+			MG_DIAL.confirm.at_ms,
+			MG_OPEN.ptt * TICK_MS,
+			MG_OPEN.open * TICK_MS,
+			MG_OPEN.sweep * TICK_MS,
+		])
+	})
+
+	it('beats the countdown a second apart before the radar clears', () => {
+		const beats = times(CODEC.notice.cues).slice(0, -1)
+
+		const gaps = beats.slice(1).map((at, index) => at - (beats[index] ?? 0))
+
+		expect(beats.length).toBeGreaterThan(1)
+		expect(new Set(gaps)).toEqual(new Set([BEAT_MS]))
+	})
+
+	it('ends with the link lost by default, keyed as the plain ENDING', () => {
+		expect(CODEC.name).toBe('codec')
+		expect(times(CODEC.ending_cues)).toEqual(OVER_CUES_MS)
+		expect(CODEC.ending_variant).toBeUndefined()
+		expect(CODEC.vanish.peak).toBe(0)
+	})
+
+	it('plays the previous ENDING under signoff, keyed apart', async () => {
+		const codec = await signed_off()
+
+		expect(times(codec.ending_cues)).toEqual([0, MG_END.close * TICK_MS])
+		expect(codec.ending_variant).toBe('signoff')
+		expect(codec.vanish.peak).toBeGreaterThan(0)
+	})
+})

@@ -70,6 +70,31 @@ describe('run_board_sound_trace.traced', () => {
 	})
 })
 
+describe('run_board_sound_trace.traced along many knots', () => {
+	const LEVELS: ReadonlyArray<Knot> = Array.from({ length: 21 }, (_, index) => [
+		index * 5,
+		index % 2,
+	])
+
+	// The steady 1 kHz sine at each sample, at the level its knots give there.
+	function expected(length: number): Array<number> {
+		const { SAMPLE_RATE } = run_board_sound_shape
+		let phase = 0
+
+		return Array.from({ length }, (_, index) => {
+			phase = (phase + 1000 / SAMPLE_RATE) % 1
+
+			return Math.sin(2 * Math.PI * phase) * level_at(LEVELS, (index * 1000) / SAMPLE_RATE)
+		})
+	}
+
+	it('gives every sample the level its knots give there, walking them in order', () => {
+		const out = traced(STEADY, { ratio: 1, levels: LEVELS })
+
+		expect([...out]).toStrictEqual(expected(out.length))
+	})
+})
+
 describe('run_board_sound_trace.family', () => {
 	it('sums its partials on one pitch track, as long as the longest', () => {
 		const short: Partial = {

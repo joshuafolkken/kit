@@ -155,6 +155,12 @@ describe('run_board_demo_footer.rows_of', () => {
 	})
 })
 
+describe('run_board_demo_footer.rows_of on the codec board', () => {
+	it('draws the same keys as every board, no codec switch among them', () => {
+		expect(plain_rows('codec')).toStrictEqual(['', `  [4] codec - ${IDLE_TITLE}`, ...KEYS_ROWS])
+	})
+})
+
 describe('run_board_demo_footer.rows_of naming what plays', () => {
 	it('names and lights the event demo mode plays while its play is not over', () => {
 		vi.stubEnv('FORCE_COLOR', '3')
