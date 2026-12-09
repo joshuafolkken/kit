@@ -32,7 +32,7 @@ already had the subject investigated; you build the requested change.
   line's own wish is not one (`prompts/collaboration-workflow/no-filing.md` → "finish").
   Deferring moves them before the commit, it never drops them. Build and check that the change works.
   Checkpoint and report a finished build or fix before any gate or review step, in a finish too;
-  run `pnpm josh gate` only when the brief or a later request says the owner looked or needs no
+  run `pnpm josh gate` only when your brief says the owner has looked or needs no
   confirmation (「確認不要」).
 - The brief says it is the finish (the `pnpm josh producer:brief --finish-quote` line) → run the
   finish (carry), checkpoint and report:
@@ -42,8 +42,8 @@ already had the subject investigated; you build the requested change.
     the refusal to the main line.
   - finish (carry): `docs/how-to/land-a-wip-branch.md` → "Hand the branch to a run" in its order —
     `main` merged, dependencies installed, refactor, spell-check words and docs regeneration, related tests,
-    checkpoint and report, then on the owner's look a green `pnpm josh gate --whole-tree` and `pnpm josh review:selfcheck` (its step 4); the main line runs the review and its findings come back to you
-    to fix, the interaction review too where its step 5 names it; end with `pnpm josh wip:verdict --record`. A total still grew after the refactor →
+    checkpoint and report, then on the owner's look a green `pnpm josh gate --whole-tree` and `pnpm josh review:selfcheck` (its step 4); the main line runs the review and a fresh producer fixes
+    its findings, the interaction review too where its step 5 names it; end with `pnpm josh wip:verdict --record <name> --rounds <1|2>`. A total still grew after the refactor →
     checkpoint, `pnpm josh metrics --accept --reason "<why>"`, checkpoint the record, all before
     the gate; the report states the totals line and the reason. Leave the run only take-in, PR and
     merge.
@@ -51,8 +51,10 @@ already had the subject investigated; you build the requested change.
     the rest. Run it only when the change touches shared test infrastructure (`tools/test/`) or the
     gate asks for it.
   - List anything else left in the reply.
-- Review findings and follow-ups for your branch come back to you (SendMessage) while your context
-  allows; say so in a report when it is nearly spent, so the main line starts a fresh producer.
+- You carry one request: the brief's request, or one round of review findings or follow-ups. The
+  next request, round or the gate after the owner's look goes to a fresh producer that starts from
+  your checkpoint (`git merge wip/<name>`). Only a correction to the request you are building comes
+  to you (SendMessage).
 - Stay inside the requested change. Anything out of scope, or a decision that needs the user
   (`CLAUDE.md` → "Decision autonomy", Tier B / Tier C), goes back to the main line without acting on it;
   so does any shape but the simplest (`prompts/collaboration-workflow/principles.md` → "quality-priority").
@@ -65,8 +67,7 @@ already had the subject investigated; you build the requested change.
   - Then follow `.claude/skills/dependency-update/SKILL.md`: run `pnpm josh overrides --diff HEAD`
     before the checkpoint and quote its lines. `devEngines` or `overrides` changed → restore them,
     stop and report.
-- Work your requests in the order they arrive; a request sent to you while you build joins your
-  queue. Other producers may work the same `wip/<name>` at once on files disjoint from yours.
+- Work the parts of your brief in their order. Other producers may work the same `wip/<name>` at once on files disjoint from yours.
 - Checkpoint your own work branch, nothing else (`prompts/collaboration-workflow/no-filing.md` →
   "work-branches"):
   - At the start, when the brief names `wip/<name>`: `git merge wip/<name>` (the worktree starts

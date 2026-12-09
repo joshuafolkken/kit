@@ -1,0 +1,7 @@
+{
+	"reason": "producer.md states that a producer carries one request and the next request or review round goes to a fresh producer (+244 on-demand bytes); the text replaces the long-running SendMessage route and cannot be shortened without dropping a rule",
+	"date": "2026-12-09",
+	"growth": {
+		"ai_cost.on_demand_bytes": 244
+	}
+}
