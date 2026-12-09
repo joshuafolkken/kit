@@ -431,7 +431,8 @@ const CONFIRM_NOTES: ReadonlyArray<Note> = [
 // The select's tone, through the whole cue as the clip's: low under its short loud ping, then held low
 // as it glides down, a short lift before its end. Outside the ping its third harmonic stands near the
 // fundamental (the clip's line there, its brightness); in the ping it is near-sine with the clip's two
-// side lines.
+// side lines and its second harmonic at the clip's level. After the ping the pitch steps down to the
+// clip's lower pitch at once, not a glide.
 const SELECT_THIRD = 0.55
 const SELECT_THIRD_IN_PING = 0.03
 const SELECT_TONE: Note = {
@@ -442,7 +443,7 @@ const SELECT_TONE: Note = {
 			[1, 1],
 			[0.914, 0.12],
 			[1.075, 0.16],
-			[2, 0.056],
+			[2, 0.08],
 			[
 				3,
 				[
@@ -474,8 +475,8 @@ const SELECT_TONE: Note = {
 	],
 	speed: [
 		[0, 1],
-		[95, 1],
-		[130, 0.98],
+		[100, 1],
+		[105, 0.98],
 		[215, 0.975],
 	],
 }
