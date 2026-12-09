@@ -8,6 +8,7 @@ import type { Source } from './run-board-sound-codec-source'
 import { run_board_sound_codec_source_confirm } from './run-board-sound-codec-source-confirm'
 import { run_board_sound_codec_source_opening } from './run-board-sound-codec-source-opening'
 import { run_board_sound_codec_source_over } from './run-board-sound-codec-source-over'
+import type { ChipNote } from './run-board-sound-codec-spu'
 import type { Spectrum } from './run-board-sound-flux-body'
 import { run_board_sound_trace, type Knot } from './run-board-sound-trace'
 
@@ -354,21 +355,31 @@ const OVER_FALL_NOTE: Note = {
 	envelope: OVER_FALL_ENVELOPE,
 	speed: warbled(speed_of(OVER_FALL?.pitch ?? []), OVER_LENGTH),
 }
-const OVER_WHINE_NOTES: ReadonlyArray<Note> = [
-	OVER_FALL_NOTE,
-	keyed_again(OVER_FALL_NOTE, ...OVER_UPPER),
-	{
-		instrument: {
-			pitch: OVER_HELD_PITCH,
-			harmonics: OVER_HELD_LINES.map(function line([hz, database]): readonly [number, number] {
-				return [hz / OVER_HELD_PITCH, amplitude(database)]
-			}),
-		},
-		length: OVER_LENGTH,
-		gain: 1,
-		envelope: OVER_HELD_ENVELOPE,
-		at: OVER_HELD?.at ?? 0,
+const OVER_HELD_NOTE: Note = {
+	instrument: {
+		rate: 44_100,
+		pitch: OVER_HELD_PITCH,
+		harmonics: OVER_HELD_LINES.map(function line([hz, database]): readonly [number, number] {
+			return [hz / OVER_HELD_PITCH, amplitude(database)]
+		}),
 	},
+	length: OVER_LENGTH,
+	gain: 1,
+	envelope: OVER_HELD_ENVELOPE,
+	at: OVER_HELD?.at ?? 0,
+}
+// The whine on the SPU (scratch fit `warp.ts`, `loop.ts`, 2026-12-09), each voice a looped sample: the
+// fall's loop read off the clip in the sample's own time (its band under 500 Hz repeats every 1178
+// samples at 22.05 kHz, r 0.44, whatever the speed), so OVER_FALL_LOOP whole blocks, the upper fall the
+// same sample keyed again; the held voice's band repeats at a steady period (its lines whole multiples
+// of one rate), OVER_HELD_LOOP the nearest whole blocks at the chip's rate. The coding error repeats
+// with each loop.
+const OVER_FALL_LOOP = 42
+const OVER_HELD_LOOP = 148
+const OVER_WHINE_CHIP: ReadonlyArray<ChipNote> = [
+	{ note: OVER_FALL_NOTE, blocks: OVER_FALL_LOOP },
+	{ note: keyed_again(OVER_FALL_NOTE, ...OVER_UPPER), blocks: OVER_FALL_LOOP },
+	{ note: OVER_HELD_NOTE, blocks: OVER_HELD_LOOP },
 ]
 
 // The dial's voice (NhIwPZgpxqc 3.56-3.84 s): six harmonics of 1762.5 Hz at 22.05 kHz, imaged, h6 the
@@ -1034,12 +1045,15 @@ const DECIDED: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
 ])
 
 // The fitted cues still waiting for the user's ear, for SOUND 2 and 3 over SOUND 1.
-const CANDIDATES: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
-	[OVER_WHINE, OVER_WHINE_NOTES],
-	[SELECT, SELECT_NOTES],
+const CANDIDATES: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([[SELECT, SELECT_NOTES]])
+
+// The fitted cues played on the SPU itself (`run-board-sound-codec-spu.ts`), still waiting for the
+// user's ear, for SOUND 2 and 3.
+const CHIP_CANDIDATES: ReadonlyMap<Source, ReadonlyArray<ChipNote>> = new Map([
+	[OVER_WHINE, OVER_WHINE_CHIP],
 ])
 
-const run_board_sound_codec_instruments = { CANDIDATES, DECIDED }
+const run_board_sound_codec_instruments = { CANDIDATES, CHIP_CANDIDATES, DECIDED }
 
 export { run_board_sound_codec_instruments }
 export type { Fitted }

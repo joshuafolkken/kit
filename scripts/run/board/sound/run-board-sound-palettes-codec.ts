@@ -16,6 +16,7 @@ import { run_board_sound_codec_source, type Source } from './run-board-sound-cod
 import { run_board_sound_codec_source_confirm } from './run-board-sound-codec-source-confirm'
 import { run_board_sound_codec_source_opening } from './run-board-sound-codec-source-opening'
 import { run_board_sound_codec_source_over } from './run-board-sound-codec-source-over'
+import { run_board_sound_codec_spu } from './run-board-sound-codec-spu'
 import { run_board_sound_codec_variant } from './run-board-sound-codec-variant'
 import type { Cue, Palette } from './run-board-sound-score'
 import { run_board_sound_shape } from './run-board-sound-shape'
@@ -77,7 +78,7 @@ interface Render {
 }
 
 const DATA_RENDER: Render = { measured: sound_of, source: run_board_sound_codec_source.sound_of }
-const { CANDIDATES, DECIDED } = run_board_sound_codec_instruments
+const { CANDIDATES, CHIP_CANDIDATES, DECIDED } = run_board_sound_codec_instruments
 
 // `fallback` with each cue `fitted` holds played as its fitted notes on the console.
 function fitted_render(fitted: Fitted, fallback: Render): Render {
@@ -109,10 +110,23 @@ function chip_render(fallback: Render): Render {
 	return { ...fallback, measured: played }
 }
 
-// SOUND 1 plays the decided cues; the candidates play SOUND 1 with every undecided fitted cue and the
-// MSX cues on the PSG.
+// `fallback` with each PS1 cue fitted on the SPU played on the chip (`run-board-sound-codec-spu.ts`).
+function spu_render(fallback: Render): Render {
+	function played(source: Source, peak: number): Sound {
+		const chips = CHIP_CANDIDATES.get(source)
+
+		if (chips === undefined) return fallback.source(source, peak)
+
+		return run_board_sound_codec_spu.notes_sound(chips, peak)
+	}
+
+	return { ...fallback, source: played }
+}
+
+// SOUND 1 plays the decided cues; the candidates play SOUND 1 with every undecided fitted cue, the MSX
+// cues on the PSG and the PS1 cues fitted on the SPU.
 const FIRST_RENDER = fitted_render(DECIDED, DATA_RENDER)
-const CANDIDATE_RENDER = chip_render(fitted_render(CANDIDATES, FIRST_RENDER))
+const CANDIDATE_RENDER = spu_render(chip_render(fitted_render(CANDIDATES, FIRST_RENDER)))
 
 // A part's sound, named, at `peak`.
 type Play = (name: Part, peak: number) => Sound

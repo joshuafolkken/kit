@@ -174,7 +174,7 @@ function sound_of(notes: ReadonlyArray<Note>, peak: number): Sound {
 	return run_board_sound_codec_source.sound_of(source_of(notes), peak)
 }
 
-const run_board_sound_codec_console = { adsr_knots, source_of, sound_of }
+const run_board_sound_codec_console = { adsr_knots, envelope_of, source_of, sound_of }
 
 export { run_board_sound_codec_console }
 export type { Adsr, Grain, Instrument, Note }

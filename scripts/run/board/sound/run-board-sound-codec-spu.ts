@@ -1,8 +1,13 @@
-import { run_board_sound_codec_console, type Adsr } from './run-board-sound-codec-console'
+import {
+	run_board_sound_codec_console,
+	type Adsr,
+	type Instrument,
+	type Note,
+} from './run-board-sound-codec-console'
 import { run_board_sound_codec_spu_gauss } from './run-board-sound-codec-spu-gauss'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
-import { run_board_sound_trace } from './run-board-sound-trace'
-import type { Sound } from './run-board-sound-voice'
+import { run_board_sound_trace, type Knot } from './run-board-sound-trace'
+import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 
 // The PS1's sound chip, the SPU, so a PS1 cue's data is the chip's own values (`run-board-sound-codec-
 // console.ts` → the chip rule), after the psx-spx spec. A sample is ADPCM: blocks of 28 4-bit values,
@@ -10,8 +15,9 @@ import type { Sound } from './run-board-sound-voice'
 // register (0x1000 = 44 100 Hz, the chip's own rate, up to 0x4000), a counter whose top bits step the
 // sample and whose 8 fraction bits pick the 4-point Gaussian interpolation's weights; past its last
 // block it plays on from its loop block, the prediction carrying on across the jump, or falls silent.
-// Its ADSR is the ms `Adsr`. The chip's 44.1 kHz output is resampled once to the output rate. Not yet
-// modelled: reverb, noise, pitch modulation, sweep volume, the ADSR's register steps.
+// Its ADSR is the ms `Adsr`, or the volume knots the game writes. The chip's 44.1 kHz output is
+// resampled once to the output rate. Not yet modelled: reverb, noise, pitch modulation, sweep volume,
+// the ADSR's register steps.
 
 // An ADPCM block: its prediction filter (0-4), its shift (0-12) and its 28 values (-8 to 7).
 interface Block {
@@ -21,11 +27,28 @@ interface Block {
 }
 
 // A voice on the chip: its sample's blocks, the block it loops from past the last (silent past the
-// last where none) and its pitch register.
+// last where none) and its pitch register, held, or as the game writes it each ms (a glide).
 interface Voice {
 	sample: ReadonlyArray<Block>
 	loop?: number
-	pitch: number
+	pitch: number | ReadonlyArray<number>
+}
+
+// A console note (`run-board-sound-codec-console.ts`) on the chip: its instrument's harmonics made one
+// sample `blocks` long at the instrument's rate and looped whole, its speed written to the pitch
+// register each ms. Each partial is rounded to whole cycles of the loop, so the loop joins without a
+// click (a long loop moves a partial by under half the loop's rate); the coding error repeats with the
+// loop, as a PS1 sample's does.
+interface ChipNote {
+	note: Note
+	blocks: number
+}
+
+// A chip note's sample: its blocks, coded at SAMPLE_PEAK of full scale, and the scale it was coded at
+// against the instrument's levels.
+interface Sampled {
+	sample: Array<Block>
+	scale: number
 }
 
 // The two values a block's prediction reads, the newest first, as the chip's 16-bit integers.
@@ -51,9 +74,14 @@ interface Reader {
 }
 
 const { SAMPLE_RATE, silence_of } = run_board_sound_shape
-const { adsr_knots } = run_board_sound_codec_console
+const { adsr_knots, envelope_of } = run_board_sound_codec_console
 const { GAUSS } = run_board_sound_codec_spu_gauss
-const { level_at } = run_board_sound_trace
+const { level_at, pitch_at } = run_board_sound_trace
+const { rest } = run_board_sound_voice
+// A chip note's sample is coded at this share of full scale, under the 16-bit clip.
+const SAMPLE_PEAK = 0.9
+const TURN = Math.PI + Math.PI
+const FULL_SPEED: ReadonlyArray<Knot> = [[0, 1]]
 const SPU_RATE = 44_100
 const MS_PER_SECOND = 1000
 const BLOCK_SAMPLES = 28
@@ -224,6 +252,15 @@ function gaussian(window: ReadonlyArray<number>, fraction: number): number {
 	return sum
 }
 
+// The pitch register at chip sample `index`: the held value, or the one written for that ms (the last
+// past the end).
+function register_at(pitch: Voice['pitch'], index: number): number {
+	if (typeof pitch === 'number') return Math.min(pitch, PITCH_TOP)
+	const ms = Math.floor((index * MS_PER_SECOND) / SPU_RATE)
+
+	return Math.min(pitch[Math.min(ms, pitch.length - 1)] ?? 0, PITCH_TOP)
+}
+
 // `count` samples of the voice at the chip's rate, full scale 1: the pitch counter stepped by the
 // register each sample, a value read in for each 0x1000 it passes.
 function read(voice: Voice, count: number): Samples {
@@ -235,7 +272,6 @@ function read(voice: Voice, count: number): Samples {
 		history: { old: 0, older: 0 },
 		window: [0, 0, 0, 0],
 	}
-	const step = Math.min(voice.pitch, PITCH_TOP)
 	const out = silence_of(count)
 	let counter = 0
 
@@ -243,7 +279,7 @@ function read(voice: Voice, count: number): Samples {
 
 	for (let index = 0; index < count; index += 1) {
 		out[index] = gaussian(reader.window, Math.floor(counter / FRACTION_UNIT) % GAUSS_SPAN) / FULL
-		counter += step
+		counter += register_at(voice.pitch, index)
 		for (; counter >= PITCH_UNIT; counter -= PITCH_UNIT) advanced(reader)
 	}
 
@@ -288,9 +324,8 @@ function resampled(chip: Samples): Samples {
 	return out
 }
 
-// The voice keyed on for `length` ms under its ADSR, through its release, at the output rate.
-function render(voice: Voice, adsr: Adsr, length: number): Samples {
-	const knots = adsr_knots(adsr, length)
+// The voice keyed on under its volume knots (full scale 1) to their last, at the output rate.
+function played(voice: Voice, knots: ReadonlyArray<Knot>): Samples {
 	const ms = knots.at(-1)?.[0] ?? 0
 	const chip = read(voice, Math.round((ms * SPU_RATE) / MS_PER_SECOND))
 
@@ -301,17 +336,81 @@ function render(voice: Voice, adsr: Adsr, length: number): Samples {
 	return resampled(chip)
 }
 
+// The voice keyed on for `length` ms under its ADSR, through its release, at the output rate.
+function render(voice: Voice, adsr: Adsr, length: number): Samples {
+	return played(voice, adsr_knots(adsr, length))
+}
+
 // The voice keyed on for `length` ms under its ADSR as a sound, its loudest sample at `peak`.
 function sound_of(voice: Voice, adsr: Adsr, length: number, peak: number): Sound {
 	return { peak, layers: [[{ samples: (): Samples => render(voice, adsr, length) }]] }
 }
 
+// A harmonic's level: held, or the first of its knots (a looped sample holds one timbre).
+function level_of(level: number | ReadonlyArray<Knot>): number {
+	return typeof level === 'number' ? level : (level[0]?.[1] ?? 0)
+}
+
+// The instrument's harmonics over `count` samples at its rate, each rounded to whole cycles of them.
+function looped_pcm(instrument: Instrument, count: number): Samples {
+	const rate = instrument.rate ?? SPU_RATE
+	const lines = instrument.harmonics.map(function line([multiple, level]): [number, number] {
+		return [Math.round((multiple * instrument.pitch * count) / rate), level_of(level)]
+	})
+
+	return Float64Array.from({ length: count }, function at(_, index): number {
+		return lines.reduce(
+			(sum, [cycles, level]) => sum + level * Math.sin((TURN * cycles * index) / count),
+			0,
+		)
+	})
+}
+
+// The chip note's looped sample, coded at SAMPLE_PEAK.
+function sampled(chip: ChipNote): Sampled {
+	const pcm = looped_pcm(chip.note.instrument, chip.blocks * BLOCK_SAMPLES)
+	const scale = SAMPLE_PEAK / Math.max(...pcm.map((value) => Math.abs(value)))
+
+	return { sample: encode(pcm.map((value) => value * scale)), scale }
+}
+
+// The note's pitch register for each of its `ms`: its speed at its instrument's rate.
+function registers_of(note: Note, ms: number): Array<number> {
+	const speed = note.speed ?? FULL_SPEED
+	const unit = (PITCH_UNIT * (note.instrument.rate ?? SPU_RATE)) / SPU_RATE
+
+	return Array.from({ length: ms }, (_, at) => Math.round(pitch_at(speed, at) * unit))
+}
+
+// A chip note at the output rate: its sample looped whole under the note's envelope, which carries the
+// level the sample was scaled from.
+function chip_samples(chip: ChipNote): Samples {
+	const { sample, scale } = sampled(chip)
+	const knots = envelope_of(chip.note).map(([ms, level]): Knot => [ms, level / scale])
+	const pitch = registers_of(chip.note, Math.ceil(knots.at(-1)?.[0] ?? 0))
+
+	return played({ sample, loop: 0, pitch }, knots)
+}
+
+// Chip notes as a sound, a layer each from its `at`, its loudest sample at `peak`.
+function notes_sound(chips: ReadonlyArray<ChipNote>, peak: number): Sound {
+	return {
+		peak,
+		layers: chips.map((chip) => [
+			rest(chip.note.at ?? 0),
+			{ samples: (): Samples => chip_samples(chip) },
+		]),
+	}
+}
+
 const run_board_sound_codec_spu = {
 	BLOCK_SAMPLES,
 	SPU_RATE,
+	chip_samples,
 	decode,
 	encode,
 	hz_of,
+	notes_sound,
 	read,
 	render,
 	resampled,
@@ -319,4 +418,4 @@ const run_board_sound_codec_spu = {
 }
 
 export { run_board_sound_codec_spu }
-export type { Block, Voice }
+export type { Block, ChipNote, Voice }
