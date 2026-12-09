@@ -35,10 +35,12 @@ const { BLANK, MG_DIM, MG_LINE, codec_unit, codec_window, screen_frame } =
 // confirm; PTT flashes as the calling rings, at `ptt` and again at `ring`, each ring the calling rung
 // longer; the frame opens over the static from its start; the codec closes at `close`, to the line by
 // `line`, eight ticks as it always has, over the static's end; the sweep starts on the codec's opening
-// whine as the static ends, as the clip has it. Each tick is the sound's start.
+// whine as the static ends, as the clip has it. Each tick is the sound's start; `ring` is the tick the
+// call's second burst starts in, the ring (`run-board-sound-codec-calls.ts` → `ENTER`) played from
+// `ptt`.
 const MG_OPEN = {
 	ptt: 38,
-	ring: 68,
+	ring: 60,
 	open: 97,
 	close: 116,
 	line: 124,
