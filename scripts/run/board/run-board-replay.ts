@@ -252,7 +252,7 @@ async function run(argv: ReadonlyArray<string>, ports: BoardPorts): Promise<numb
 	return 0
 }
 
-const run_board_replay = { lines_of, options_of, replay, run }
+const run_board_replay = { USAGE, lines_of, options_of, replay, run }
 
 export { run_board_replay }
 export type { Beat }

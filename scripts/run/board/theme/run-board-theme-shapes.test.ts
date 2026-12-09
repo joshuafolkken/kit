@@ -35,6 +35,8 @@ const SHAPES: ReadonlyArray<readonly [string, StressBoard]> = [
 	['LANES folded', { ...LIVE, shape: { ...OPEN, folded: ['lanes'] } }],
 	[STOPPED, { ...LIVE, shape: { ...OPEN, is_stopped: true } }],
 ]
+// No level display to find: a value with none.
+const NO_LEVEL = /$^/u
 const LEVEL_OF: Readonly<Record<ThemeValue, RegExp>> = {
 	'': /$^/u,
 	wopr: /DEFCON(?: \[?\d\]?){5}/u,
@@ -42,7 +44,6 @@ const LEVEL_OF: Readonly<Record<ThemeValue, RegExp>> = {
 	flux: /$^/u,
 	rk800: /STRESS \d+%/u,
 	isac: /STATUS (?:ALERT|ACTIVE|SECURE)/u,
-	ghost: /BARRIER BREACH|LINK (?:DIVING|STABLE)/u,
 }
 // No level display while the board idles: flux has none, codec's CAUTION comes with a NOTICE.
 const EVENT_LEVEL: ReadonlySet<ThemeValue> = new Set(['flux', 'codec'])
@@ -58,7 +59,6 @@ const WORKS: ReadonlyArray<ThemeValue> = [
 	'magi',
 	'rk800',
 	'isac',
-	'ghost',
 ]
 // The lane rows' spinner column (0-based), past the lane's mark column.
 const LANE_SPIN_X = 2
@@ -143,7 +143,7 @@ describe.each(SHAPES)('run_board_theme on a live board with %s', (_shape, board)
 		'ends the %s level display on the rule’s last column',
 		(work) => {
 			const frame = drawn(work, board, MOMENTS_MS[0] ?? 0)
-			const end = level_end(row_text(frame.cells, frame.level_y), LEVEL_OF[work])
+			const end = level_end(row_text(frame.cells, frame.level_y), LEVEL_OF[work] ?? NO_LEVEL)
 
 			expect(end).toBe(board.edge)
 		},

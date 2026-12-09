@@ -47,7 +47,7 @@ function linked(text: string, url: string, link: Link | undefined): string {
 
 // The board's name: the theme's own (joshuafolkken/kit#8604), `josh-board` in no theme.
 function board_name_of(theme: Theme | undefined): string {
-	return theme === undefined ? BOARD_NAME : run_board_theme_defs.THEME_DEFS[theme].name
+	return theme === undefined ? BOARD_NAME : run_board_theme_defs.row_of(theme).name
 }
 
 // A single run's name, in a theme blanked on to the theme's board name's width: the theme draws its

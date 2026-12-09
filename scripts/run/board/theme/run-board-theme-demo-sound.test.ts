@@ -1,9 +1,11 @@
+import { run_board_paint } from '#scripts/run/board/run-board-paint'
 import { describe, expect, it, vi } from 'vitest'
 import { run_board_theme_host_state } from './host/run-board-theme-host-state'
 import { run_board_theme_demo_sound } from './run-board-theme-demo-sound'
 import { run_board_theme_held } from './run-board-theme-held'
 import { run_board_theme_layer } from './run-board-theme-layer'
 import { run_board_theme_layer_fixture } from './run-board-theme-layer-fixture'
+import { run_board_theme_registry } from './run-board-theme-registry'
 import type { ThemeRun } from './run-board-theme-run'
 
 // joshuafolkken/kit#8917: demo mode's sound follows the demo's timeline — the trill on while its text
@@ -63,11 +65,16 @@ describe('run_board_theme_demo_sound.demo_typing', () => {
 	})
 })
 
+// The PROGRESS trill of each theme value, as the registry hands a live run it from the theme rows.
+const REGISTRY_RUN = run_board_theme_registry.run_of(undefined, run_board_paint.RGB_COLOR_DEPTH)
+
 // A demo run whose PROGRESS, not its ROW, types from tick 0, in the theme `value`.
 function progress_run(value: ThemeRun['value']): ThemeRun {
+	if (REGISTRY_RUN === undefined) throw new Error('no registry run in 24-bit color')
 	const run = demo_run()
 
 	run.value = value
+	run.is_progress_trilled = REGISTRY_RUN.is_progress_trilled
 	run.demo = {
 		timeline: { notice: [], progress: [{ start: 0, text: ROW_TEXT }], row: [] },
 		entered: 'wopr',

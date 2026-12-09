@@ -1,9 +1,11 @@
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
+import { run_board_sound_shape_wav } from './run-board-sound-shape-wav'
 
 // The nixie theme's voices (joshuafolkken/kit#8917): a soft, low relay click a letter, a short clear
 // high tone as a line settles, and a low hum rising to a high tone for the NOTICE.
 
-const { joined, mixed, noise, tone, voice_wav } = run_board_sound_shape
+const { joined, mixed, noise, tone } = run_board_sound_shape
+const { voice_wav } = run_board_sound_shape_wav
 
 // The click's noise attack and its low ring.
 const CLICK_NOISE_MS = 6
@@ -58,7 +60,7 @@ function rise(): Samples {
 function typing_wav(letter_ms: number, directory?: string): string | undefined {
 	const voice = { name: 'nixie-typing', peak: CLICK_PEAK, part: click }
 
-	return run_board_sound_shape.typing_wav(voice, letter_ms, directory)
+	return run_board_sound_shape_wav.typing_wav(voice, letter_ms, directory)
 }
 
 function typed_wav(directory?: string): string | undefined {

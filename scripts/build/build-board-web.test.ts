@@ -116,6 +116,28 @@ describe('board_web_boundary.resolved by name', () => {
 		expect(BOUNDARY.test(specifier)).toBe(true)
 		expect(resolved(import_of(specifier, web_file))).toStrictEqual({ path: WEB_SOUND_PLAYER })
 	})
+
+	// The loader's top-level await is one the bundle's `iife` format does not hold.
+	it('stands in for the theme add-on loader with the add-ons bundled with the view', () => {
+		const theme_file = path.join(BOARD_DIR, 'theme', 'run-board-theme-addons.ts')
+		const specifier = './run-board-theme-addon-load'
+
+		expect(BOUNDARY.test(specifier)).toBe(true)
+		expect(resolved(import_of(specifier, theme_file))).toStrictEqual({
+			path: path.join(WEB_DIR, 'run-board-web-theme-addon-load.ts'),
+		})
+	})
+
+	// The finder reads the project's package.json from disk, which a browser has none of.
+	it('stands in for the theme add-on finder with one that finds none', () => {
+		const theme_file = path.join(BOARD_DIR, 'theme', 'run-board-theme-names.ts')
+		const specifier = './run-board-theme-addon-find'
+
+		expect(BOUNDARY.test(specifier)).toBe(true)
+		expect(resolved(import_of(specifier, theme_file))).toStrictEqual({
+			path: path.join(WEB_DIR, 'run-board-web-theme-addon-find.ts'),
+		})
+	})
 })
 
 describe('board_web_boundary.resolved outside the stand-ins', () => {
@@ -192,6 +214,23 @@ describe('build_board_web', () => {
 			expect(Buffer.from(icon.contents).subarray(0, 8)).toStrictEqual(PNG_SIGNATURE)
 		}
 	})
+})
+
+// An add-on's import of a kit entry the host hands it builds kit's own source in, so the bundle holds one
+// kit; any other kit entry is left to esbuild, which finds the add-on's own copy.
+describe('board_web_boundary.host_entry', () => {
+	it('builds the theme entry from kit’s own source', () => {
+		expect(board_web_boundary.host_entry('@joshuafolkken/kit/theme')).toStrictEqual({
+			path: path.join(BOARD_DIR, 'theme', 'addon', 'run-board-theme-addon-api.ts'),
+		})
+	})
+
+	it.each(['@joshuafolkken/kit/theme/testing', '@joshuafolkken/kit/version', '@joshuafolkken/kit'])(
+		'leaves %s to esbuild',
+		(specifier) => {
+			expect(board_web_boundary.host_entry(specifier)).toBeUndefined()
+		},
+	)
 })
 
 describe('board_web_boundary.node_boundary', () => {

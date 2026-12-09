@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import path from 'node:path'
 import { agent_headless } from '#scripts/agent/agent-headless'
 import { agent_role_profile } from '#scripts/agent/agent-role-profile'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
@@ -8,6 +10,7 @@ import { platform_temporary } from '#scripts/josh/platform-temporary'
 import { lane_child_mark_keys } from '#scripts/lane/lane-child-mark-keys'
 import { review_pair } from '#scripts/review/review-pair'
 import { run_board_theme } from '#scripts/run/board/theme/run-board-theme'
+import { run_board_theme_addon_find } from '#scripts/run/board/theme/run-board-theme-addon-find'
 import { run_headless_keys } from '#scripts/run/headless/run-headless-keys'
 import { run_ship_detach } from '#scripts/run/ship/run-ship-detach'
 import { run_startup } from '#scripts/run/startup/run-startup'
@@ -270,6 +273,24 @@ describe('the unit environment blanks the board theme', () => {
 
 	it('leaves no board theme in a test process', () => {
 		expect(process.env[run_board_theme.THEME_ENV] ?? '').toBe('')
+	})
+})
+
+// A `josh-theme-*` repository beside a developer's checkout joined kit's themes and failed the theme
+// list, demo footer and golden suites on that machine alone.
+describe('the unit environment pins theme add-on discovery', () => {
+	const { ROOT_ENV } = run_board_theme_addon_find
+	const INHERITED_ROOT = '/home/dev/kit'
+
+	it('pins the root over an inherited one, to a project whose parent does not exist', () => {
+		const root = unit_environment({ [ROOT_ENV]: INHERITED_ROOT })[ROOT_ENV] ?? ''
+
+		expect(root).not.toBe(INHERITED_ROOT)
+		expect(existsSync(path.dirname(root))).toBe(false)
+	})
+
+	it('finds no add-on in a test process', () => {
+		expect(run_board_theme_addon_find.find([]).kept).toStrictEqual([])
 	})
 })
 

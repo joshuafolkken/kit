@@ -14,7 +14,6 @@ const {
 	is_drawn,
 	is_own_level,
 	is_passing,
-	is_value,
 	play_part,
 	leave_demo,
 	next_tick_ms,
@@ -44,8 +43,6 @@ describe('run_board_theme_run.run_of', () => {
 	it('draws nothing for none or a value the registry lacks', () => {
 		expect(is_drawn(run_of('', () => TICKING))).toBe(false)
 		expect(is_drawn(run_of('magi', () => undefined))).toBe(false)
-		expect(is_value('magi')).toBe(true)
-		expect(is_value('wargames')).toBe(false)
 	})
 })
 

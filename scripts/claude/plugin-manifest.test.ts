@@ -10,6 +10,8 @@ import { describe, expect, it } from 'vitest'
 const ROOT = process.cwd()
 const SKILLS = ['workflow-commands', 'epic-commands', 'dependency-update', 'verify-ui']
 const NAME_KIT = '"name": "kit"'
+const SKILL_FILE = 'SKILL.md'
+const THEME_ROOT = '.claude-theme'
 
 function read(relative: string): string {
 	return readFileSync(path.join(ROOT, relative), 'utf8')
@@ -21,7 +23,7 @@ describe('kit plugin manifest', () => {
 	})
 
 	it.each(SKILLS)('ships the %s skill for the plugin to discover', (skill) => {
-		expect(existsSync(path.join(ROOT, '.claude', 'skills', skill, 'SKILL.md'))).toBe(true)
+		expect(existsSync(path.join(ROOT, '.claude', 'skills', skill, SKILL_FILE))).toBe(true)
 	})
 })
 
@@ -35,12 +37,31 @@ describe('kit plugin marketplace', () => {
 	it('sources the plugin at the .claude plugin root', () => {
 		expect(marketplace).toContain('"source": "./.claude"')
 	})
+
+	it('sources the josh-theme plugin at the .claude-theme root', () => {
+		expect(marketplace).toContain('"source": "./.claude-theme"')
+	})
+})
+
+describe('josh-theme plugin manifest', () => {
+	it('declares a plugin named josh-theme at the .claude-theme root', () => {
+		expect(read('.claude-theme/.claude-plugin/plugin.json')).toContain('"name": "josh-theme"')
+	})
+
+	it('ships the board-theme-author skill for the plugin to discover', () => {
+		expect(
+			existsSync(path.join(ROOT, THEME_ROOT, 'skills', 'board-theme-author', SKILL_FILE)),
+		).toBe(true)
+	})
 })
 
 describe('package ships the plugin manifests', () => {
 	const package_json = read('package.json')
 
-	it.each(['.claude/.claude-plugin', '.claude-plugin'])('lists %s in files', (entry) => {
-		expect(package_json).toContain(`"${entry}"`)
-	})
+	it.each(['.claude/.claude-plugin', '.claude-plugin', THEME_ROOT])(
+		'lists %s in files',
+		(entry) => {
+			expect(package_json).toContain(`"${entry}"`)
+		},
+	)
 })
