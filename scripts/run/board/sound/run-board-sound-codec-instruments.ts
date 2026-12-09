@@ -411,7 +411,7 @@ const OVER_WHINE_CHIP: ReadonlyArray<ChipNote> = [
 // The opening's whine on the SPU (pEarkcns2rk 3.14-4.60 s, scratch fit `harm.ts`, `env.ts`, the mean
 // spectrum's floor, 2026-12-09): one 44.1 kHz sample per stretch of its timbre, each keyed on along the
 // clip's rise to 1175 Hz (its pitch at the native speed), each recipe the clip's partials over that
-// stretch: the glide's weight on h3-h6, the bright hold's on h6-h7, the tail's on h4. Clean: the clip's
+// stretch: the glide's weight on h3-h6, the bright hold's on h6-h7, the tail's on h7 and h4. Clean: the clip's
 // noise (most of its tail) is left out as the capture's, not the chip's; the tail's lines at their own
 // share of the clip's tail.
 const [WHINE_VOICE] = WHINE.voices
@@ -436,9 +436,9 @@ const WHINE_TAIL_ENVELOPE: ReadonlyArray<Knot> = [
 	[705, 0.038],
 	[785, 0.033],
 	[840, 0.025],
-	[955, 0.014],
-	[995, 0.014],
-	[1100, 0.01],
+	[955, 0.008],
+	[995, 0.007],
+	[1100, 0.005],
 	[WHINE_LENGTH, 0],
 ]
 
@@ -512,14 +512,14 @@ const WHINE_TAIL_NOTE = whine_note(
 		[1, 0.234],
 		[2, 0.067],
 		[3, 0.335],
-		[4, 0.669],
+		[4, 0.45],
 		[5, 0.234],
 		[6, 0.401],
-		[7, 0.401],
+		[7, 0.5],
 		[8, 0.04],
 		[9, 0.06],
 	],
-	0.74,
+	0.37,
 	WHINE_TAIL_ENVELOPE,
 )
 const OPENING_WHINE_CHIP: ReadonlyArray<ChipNote> = [
@@ -530,8 +530,8 @@ const OPENING_WHINE_CHIP: ReadonlyArray<ChipNote> = [
 
 // The opening's static on the SPU (uTocTDcE0PY 13.40-14.68 s): one one-shot ADPCM noise sample, its
 // bands near flat to the codec's cut as the clip's bursts are, rising in the clip's ramp and decaying
-// to the next burst, its faint whistles left out (far under the noise). Its level against the call
-// waits on the clean rip.
+// to its end, the next burst's onset left out, its faint whistles left out (far under the noise). Its
+// level against the call: `run-board-sound-palettes-codec.ts` → `HISS_PEAK`.
 const HISS_NOTE: Note = {
 	instrument: {
 		rate: 22_050,
@@ -570,10 +570,6 @@ const HISS_NOTE: Note = {
 		[1180, 0.06],
 		[1225, 0.2],
 		[1250, 0.06],
-		[1260, 0.14],
-		[1290, 0.88],
-		[1295, 0.85],
-		[1300, 0.71],
 		[1310, 0],
 	],
 }
@@ -947,18 +943,19 @@ const RING_NOTES: ReadonlyArray<Note> = [
 // the grain (the clip's noise taken as the capture's), each edge cut to RING_EDGE ms as the clip's
 // notes key on and off (the decided envelopes, knotted at 15% of their peak, rise and fall slower).
 const RING_LOOP = 100
-const RING_EDGE = 10
+const RING_EDGE = 4
 // An edge: one end over this many times the other's level.
-const RISE_RATIO = 4
+const RISE_RATIO = 3
 const TWICE = 2
 
 // The knots from `from` up to `to`: an edge (one end over RISE_RATIO times the other) cut to `edge` ms
-// about its middle, held at each end around it; any other line as it is.
+// about its middle, a fall one edge earlier (its knots, at 15% of the peak, lag the clip's key-off, which
+// ends before the next key-on), held at each end around it; any other line as it is.
 function edge_knots(from: Knot, to: Knot, edge: number): Array<Knot> {
 	const [from_ms, from_level] = from
 	const [to_ms, to_level] = to
 	const is_steep = Math.max(from_level, to_level) > Math.min(from_level, to_level) * RISE_RATIO
-	const middle = (from_ms + to_ms) / TWICE
+	const middle = (from_ms + to_ms) / TWICE - (to_level < from_level ? edge : 0)
 	const start = Math.max(from_ms, middle - edge / TWICE)
 	const end = Math.min(to_ms, middle + edge / TWICE)
 
@@ -967,12 +964,15 @@ function edge_knots(from: Knot, to: Knot, edge: number): Array<Knot> {
 	return [from, [start, from_level], [end, to_level]]
 }
 
-// `envelope` with each edge cut to `edge` ms, its loudness kept about where it was.
+// `envelope` with each edge cut to `edge` ms, its loudness kept about where it was, its last line (the
+// release to silence) as it is.
 function sharpened(envelope: ReadonlyArray<Knot>, edge: number): Array<Knot> {
+	const release = envelope.length - TWICE
+
 	return envelope.flatMap(function knots(knot, index): Array<Knot> {
 		const next = envelope[index + 1]
 
-		return next === undefined ? [knot] : edge_knots(knot, next, edge)
+		return next === undefined || index === release ? [knot] : edge_knots(knot, next, edge)
 	})
 }
 

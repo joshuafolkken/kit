@@ -46,12 +46,11 @@ const { SELECT } = run_board_sound_codec_dial
 const { BANG } = run_board_sound_codec_over
 const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
 const { SECOND_VARIANT, THIRD_VARIANT } = run_board_sound_codec_variant
-// The OPENING's and the game over's sounds as the user heard them (2026-12-09): the dial's select, the
-// static and the shot as measured lines, the source model judged worse or the sound noise-main; both
-// confirms the inventory menu's, the call's ring and both whines as source models
-// (`run-board-sound-codec-source.ts`), each judged as good and the smaller data. The user's rule
-// (2026-12-09): the ear decides per sound; a source model judged worse keeps the measured sound, one
-// judged the same keeps the smaller data.
+// The OPENING's and the game over's sounds as SOUND 1 plays them (2026-12-09): the dial's select, the
+// static and the shot as measured lines; both confirms the inventory menu's, the call's ring and both
+// whines as source models (`run-board-sound-codec-source.ts`). The user's rule (2026-12-09): SPU
+// first; every PS1 or PS2 cue plays on the SPU (`spu_render`); where the SPU version is worse, the
+// SPU version is improved; a measured version is never kept as its fallback.
 const MEASURED_PARTS = { BANG, HISS, SELECT }
 const SOURCE_PARTS = {
 	...run_board_sound_codec_source_opening,
@@ -163,6 +162,9 @@ const CALL_PEAK = 0.16
 // The OPENING's whine under the call, as the clean clip has it (pEarkcns2rk): its peak 3 dB below the
 // call's (5.6 dB by each one's loudest short window), so the call's peak less 3 dB.
 const OPENING_WHINE_PEAK = 0.11
+// The candidates' static on the SPU, louder than SOUND 1's measured one against the call, as the
+// independent check heard it short; SOUND 1 keeps its decided level.
+const HISS_PEAK = 0.38
 const PART_PEAK = 0.12
 // The game over's shot is the ENDING's loudest, at the notice's peak.
 const OVER_BANG_PEAK = 0.22
@@ -197,7 +199,7 @@ const QB5_MS = ms_of(QB5)
 // call's ring, its two bursts of two rings as the clean clip has them (pEarkcns2rk), from PTT's first
 // flash; the static from the frame's opening through the codec's closing; the whine with the sweep,
 // right after the static.
-function opening_cues(play: Play): Array<Cue> {
+function opening_cues(play: Play, hiss_peak: number): Array<Cue> {
 	const select = play('SELECT', CALL_PEAK)
 	const selects = MG_DIAL.selects.map(({ at_ms }) => ({ at_ms, sound: select }))
 	const { confirm } = MG_DIAL
@@ -207,7 +209,7 @@ function opening_cues(play: Play): Array<Cue> {
 		...selects,
 		{ at_ms: confirm.at_ms, sound: play('CONFIRM', CALL_PEAK) },
 		{ at_ms: MG_OPEN.ptt * TICK_MS, sound: play('ENTER', CALL_PEAK) },
-		{ at_ms: MG_OPEN.open * TICK_MS, sound: play('HISS', CALL_PEAK) },
+		{ at_ms: MG_OPEN.open * TICK_MS, sound: play('HISS', hiss_peak) },
 		{ at_ms: MG_OPEN.sweep * TICK_MS, sound: play('WHINE', OPENING_WHINE_PEAK) },
 	]
 }
@@ -283,11 +285,11 @@ function row_of(render: Render): Palette['row'] {
 	}
 }
 
-// The codec palette named `name`, its data played by `render`: the PROGRESS's end the codec closing with
+// The codec palette named `name`, its data played by `render`, its static at `hiss_peak`: the PROGRESS's end the codec closing with
 // its top (`CLOSE_TOP`); the board appearing on the codec's whine, an OPENING cue at the sweep rather
 // than a last sound ending with the OPENING; the previous ENDING's last dot going out on putting an
 // item down, the game over ending silent, the previous ENDING a WAV of its own.
-function codec_palette(name: string, render: Render): Palette {
+function codec_palette(name: string, render: Render, hiss_peak: number): Palette {
 	return {
 		name,
 		notice: notice_of(render),
@@ -296,18 +298,18 @@ function codec_palette(name: string, render: Render): Palette {
 		progress_ring_ms: ms_of(CLOSE_TOP),
 		appear: SILENT,
 		vanish: is_sign_off() ? render.measured(DROP, PART_PEAK) : SILENT,
-		opening_cues: opening_cues(play_of(render)),
+		opening_cues: opening_cues(play_of(render), hiss_peak),
 		ending_cues: is_sign_off() ? sign_off_cues(render) : over_cues(play_of(render)),
 		part_bed: QUIET,
 		...(is_sign_off() && { ending_variant: SIGN_OFF }),
 	}
 }
 
-const CODEC = codec_palette('codec', FIRST_RENDER)
+const CODEC = codec_palette('codec', FIRST_RENDER, CALL_PEAK)
 
 // The undecided candidates, its tracks WAVs of their own by its name: SOUND 1 with each fitted cue
 // waiting for the user's ear (`run-board-sound-codec-instruments.ts` → `CANDIDATES`).
-const CANDIDATE = codec_palette('codec-2', CANDIDATE_RENDER)
+const CANDIDATE = codec_palette('codec-2', CANDIDATE_RENDER, HISS_PEAK)
 
 // The palette of each sound variant other than the first, SOUND 1 being `CODEC`
 // (`run-board-sound-codec-variant.ts`): SOUND 2 and 3 are two channels for comparing two candidate
