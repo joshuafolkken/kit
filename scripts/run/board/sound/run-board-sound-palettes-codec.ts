@@ -41,7 +41,9 @@ const { BANG } = run_board_sound_codec_over
 // The OPENING's and the game over's sounds as the user heard them (2026-12-09): the dial's confirm as
 // the codec comes on, its select, the static and the shot as measured lines, the source model judged
 // worse or the sound noise-main; the confirm as it locks, the call's ring and both whines as source
-// models (`run-board-sound-codec-source.ts`), each judged as good and the smaller data.
+// models (`run-board-sound-codec-source.ts`), each judged as good and the smaller data. The user's
+// rule (2026-12-09): the ear decides per sound; a source model judged worse keeps the measured sound,
+// one judged the same keeps the smaller data.
 const MEASURED_PARTS = { BANG, CONFIRM_ON, HISS, SELECT }
 const SOURCE_PARTS = {
 	...run_board_sound_codec_source_opening,
