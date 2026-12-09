@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { temporary_directory } from '#tools/test/temporary-directory'
@@ -87,8 +87,11 @@ describe('run_board_theme_addon_host.files', () => {
 
 describe('run_board_theme_addon_host.register', () => {
 	it('hands an add-on beside the project the module the host runs, the same instance', async () => {
-		const file = path.join(create_directory('josh-addon-host-'), 'index.mjs')
+		// Under `node_modules`, which the test runner leaves to Node, so Node resolves the import through
+		// the host's hooks, as for an installed add-on; the runner would otherwise resolve it on its own.
+		const file = path.join(create_directory('josh-addon-host-'), 'node_modules', 'index.mjs')
 
+		mkdirSync(path.dirname(file))
 		writeFileSync(file, `export { run_board_theme_addon_api as API } from '${THEME}'\n`)
 		register()
 		const module: unknown = await import(pathToFileURL(file).href)
