@@ -137,7 +137,10 @@ describe('agent_session_role.scope_line — producer checkpoints', () => {
 	it.each([
 		'each request goes to a producer at once',
 		'requests whose files do not overlap may go to separate producers at the same time on the same branch',
-		'overlapping or ordered ones go to one producer in arrival order',
+		// 2026-12-09: a fresh producer per request keeps each context short instead of auto-compacting.
+		'overlapping or ordered ones go in arrival order, each to a fresh producer started after the previous checkpoint',
+		'a fresh producer also takes each round of review findings or follow-ups',
+		'only a correction to the request a producer is building goes to it by SendMessage',
 		'commits a `WIP checkpoint:` after each finished request or before it stops',
 		'a replacement producer starts from that branch instead of copied files',
 		// 2026-12-02: the user's measure is the time until everything is released.
