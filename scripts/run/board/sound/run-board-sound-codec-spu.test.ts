@@ -64,7 +64,7 @@ describe('run_board_sound_codec_spu encode and decode', () => {
 		const back = decode(encode(source))
 		const error = Float64Array.from(source, (value, index) => (back[index] ?? 0) - value)
 
-		expect(Math.max(...error.map(Math.abs))).toBeLessThan(0.01)
+		expect(Math.max(...error.map((value) => Math.abs(value)))).toBeLessThan(0.01)
 		expect(20 * Math.log10(rms(source) / rms(error))).toBeGreaterThan(50)
 	})
 })
