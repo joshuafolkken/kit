@@ -1,8 +1,7 @@
-import os from 'node:os'
-import path from 'node:path'
 import { agent_session_environment } from '#scripts/josh/agent-session-environment'
 import { unit_setup_files } from '#scripts/test/unit-setup-files'
 import { vitest_cli_excludes } from '#scripts/test/vitest-cli-excludes'
+import { no_theme_root } from '#tools/test/no-theme-root'
 import { PURE_FILES } from '#tools/test/pure-files'
 import { VITEST_INCLUDE_GLOBS } from '#tools/test/vitest-include-globs'
 
@@ -69,12 +68,9 @@ const UNIT_TIME_ZONE = 'UTC'
 // `LC_ALL` overrides every `LC_*`; the inherited ones and `LANGUAGE` are blanked all the same.
 const UNIT_LOCALE = 'C.UTF-8'
 
-// **Theme add-on discovery is pinned to a project that does not exist**: `run:board` reads the
-// `josh-theme-*` directories beside the checkout (`run-board-theme-addon-find.ts`), so a theme
-// repository a developer keeps there joined kit's themes and the suites comparing the theme list, the
-// demo footer and the goldens failed on that machine alone. The parent does not exist either, so no
-// sibling is read; a suite about discovery stubs `JOSH_BOARD_THEME_ROOT` itself.
-const UNIT_THEME_ROOT = path.join(os.tmpdir(), 'josh-unit-no-theme-root', 'project')
+// **Theme add-on discovery is pinned to a project that does not exist** (`no-theme-root.ts`): a theme
+// repository a developer keeps beside the checkout joined kit's themes, and the suites comparing the
+// theme list, the demo footer and the goldens failed on that machine alone.
 const LOCALE_PREFIX = 'LC_'
 const LOCALE_LANGUAGE_KEY = 'LANGUAGE'
 
@@ -114,7 +110,7 @@ function unit_environment(source: EnvironmentSource): Record<string, string> {
 		// `auto` would probe GitHub and keep its answer in the repository's shared cache, which the
 		// developer's own sessions read; a test that exercises `auto` sets it and isolates that cache.
 		JOSH_GH_TRANSPORT: 'graphql',
-		JOSH_BOARD_THEME_ROOT: UNIT_THEME_ROOT,
+		...no_theme_root.ENVIRONMENT,
 		TZ: UNIT_TIME_ZONE,
 	}
 }
