@@ -428,12 +428,63 @@ const CONFIRM_NOTES: ReadonlyArray<Note> = [
 	},
 ]
 
+// The select's tone, through the whole cue as the clip's: low under its short loud ping, then held low
+// as it glides down, a short lift before its end. Outside the ping its third harmonic stands near the
+// fundamental (the clip's line there, its brightness); in the ping it is near-sine with the clip's two
+// side lines.
+const SELECT_THIRD = 0.55
+const SELECT_THIRD_IN_PING = 0.03
+const SELECT_TONE: Note = {
+	instrument: {
+		rate: 22_050,
+		pitch: 1767,
+		harmonics: [
+			[1, 1],
+			[0.914, 0.12],
+			[1.075, 0.16],
+			[2, 0.056],
+			[
+				3,
+				[
+					[0, SELECT_THIRD],
+					[72, SELECT_THIRD],
+					[76, SELECT_THIRD_IN_PING],
+					[90, SELECT_THIRD_IN_PING],
+					[96, SELECT_THIRD],
+				],
+			],
+		],
+	},
+	length: 220,
+	gain: 1,
+	envelope: [
+		[0, 0],
+		[20, 0],
+		[30, 0.1],
+		[62, 0.1],
+		[72, 0.2],
+		[76, 1],
+		[90, 1],
+		[96, 0.09],
+		[198, 0.08],
+		[203, 0.16],
+		[210, 0.16],
+		[213, 0.03],
+		[220, 0],
+	],
+	speed: [
+		[0, 1],
+		[95, 1],
+		[130, 0.98],
+		[215, 0.975],
+	],
+}
+
 // The dial's select (1gaEOHXsamo 6.21-6.48 s), read by ear-relevant parts, not one energy-weighted
-// recipe: a flat 1-6 kHz hiss swelling in, held, cut short with a short tail (the clip's main energy),
-// and over it a short bright ping of 1770 Hz with its two close partials at 22.05 kHz, imaged, gliding
-// down, with a faint tone through the body. The earlier single sustained sine stretched the ping over
-// the whole cue and lost the hiss: the user heard it as unlike the clip. The hiss sits as far under the
-// ping as SOUND 2's body sits under its peak: louder, the user heard it as noise. A candidate.
+// recipe: the tone (`SELECT_TONE`) and under it the clip's event-locked grain, swelling with the tone
+// to the ping and held under the tone after it, never alone. The tone is plain, not imaged: an image of
+// its third harmonic is not in the clip. The grain sits under the clip's: the user asked its noise
+// down, heard as noise when the hiss stood alone before the ping. A candidate.
 const SELECT_NOTES: ReadonlyArray<Note> = [
 	{
 		instrument: {
@@ -441,75 +492,44 @@ const SELECT_NOTES: ReadonlyArray<Note> = [
 			harmonics: [],
 			grain: {
 				spectrum: [
-					[300, 1000, -11],
-					[1000, 2000, -5],
-					[2000, 3000, -2],
-					[3000, 4000, 0],
-					[4000, 5000, -2],
-					[5000, 6000, -5],
-					[6000, 7000, -16],
-					[7000, 8000, -27],
+					[20, 300, -6],
+					[300, 1000, 1],
+					[1000, 2000, 0],
+					[2000, 3000, 2],
+					[3000, 4000, -3],
+					[4000, 5000, -4],
+					[5000, 6000, -2],
+					[6000, 7000, -11],
+					[7000, 8000, -23],
+					[8000, 9000, -52],
+					[9000, 10_000, -50],
+					[10_000, 12_000, -60],
+					[12_000, 13_000, -56],
+					[13_000, 15_000, -60],
+					[15_000, 17_000, -33],
+					[17_000, 20_000, -38],
+					[20_000, 22_000, -40],
 				],
-				level: 0.1,
+				level: 0.3,
 				seed: 13,
 			},
 		},
-		length: 245,
+		length: 230,
 		gain: 1,
 		envelope: [
 			[0, 0],
-			[10, 0.005],
-			[20, 0.022],
-			[25, 0.1],
-			[30, 0.22],
-			[35, 0.4],
-			[40, 0.63],
-			[45, 0.8],
-			[50, 0.9],
-			[60, 1],
-			[208, 1],
-			[213, 0.3],
-			[216, 0.06],
-			[225, 0.045],
-			[235, 0.016],
-			[245, 0],
+			[15, 0.06],
+			[30, 0.1],
+			[45, 0.4],
+			[60, 0.8],
+			[82, 1],
+			[95, 0.5],
+			[205, 0.42],
+			[215, 0.05],
+			[230, 0],
 		],
 	},
-	{
-		instrument: {
-			rate: 22_050,
-			pitch: 1770,
-			harmonics: [
-				[1, 1],
-				[1.078, 0.2],
-				[1.141, 0.16],
-				[2, 0.05],
-				[3, 0.1],
-			],
-			imaged: true,
-		},
-		length: 220,
-		gain: 1,
-		envelope: [
-			[0, 0],
-			[79, 0],
-			[83, 1],
-			[91, 1],
-			[95, 0.05],
-			[200, 0.05],
-			[203, 0.16],
-			[210, 0.16],
-			[213, 0.03],
-			[220, 0],
-		],
-		speed: [
-			[0, 1.006],
-			[91, 1.006],
-			[95, 1],
-			[130, 0.977],
-			[215, 0.985],
-		],
-	},
+	SELECT_TONE,
 ]
 
 // The call's ring (BaL2ZnuNihM 0.26-3.10 s): two samples at a 16 kHz rate, imaged, 1178.5 and 1485 Hz
