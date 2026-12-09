@@ -128,10 +128,11 @@ function spu_render(fallback: Render): Render {
 	return { measured: chips_or(fallback.measured), source: chips_or(fallback.source) }
 }
 
-// SOUND 1 plays the decided cues; the candidates play SOUND 1 with every undecided fitted cue, the MSX
-// cues on the PSG and the PS1 cues fitted on the SPU.
-const FIRST_RENDER = fitted_render(DECIDED, DATA_RENDER)
-const CANDIDATE_RENDER = spu_render(chip_render(fitted_render(CANDIDATES, FIRST_RENDER)))
+// SOUND 1 plays the decided cues, the MSX cues on the PSG (decided, the user approved by ear
+// 2026-12-09); the candidates play SOUND 1 with every undecided fitted cue and the PS1 cues fitted on
+// the SPU.
+const FIRST_RENDER = chip_render(fitted_render(DECIDED, DATA_RENDER))
+const CANDIDATE_RENDER = spu_render(fitted_render(CANDIDATES, FIRST_RENDER))
 
 // A part's sound, named, at `peak`.
 type Play = (name: Part, peak: number) => Sound

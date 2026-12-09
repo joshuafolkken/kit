@@ -1,5 +1,3 @@
-import { run_board_sound_codec_measured } from './run-board-sound-codec-measured'
-import { run_board_sound_codec_msx } from './run-board-sound-codec-msx'
 import { run_board_sound_codec_psg } from './run-board-sound-codec-psg'
 import { run_board_sound_codec_variant } from './run-board-sound-codec-variant'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
@@ -10,8 +8,6 @@ import { run_board_sound_voice } from './run-board-sound-voice'
 // theme types with one voice, so every part types with it). It has no typed end: its opening types no
 // letters, and its whine follows the static (the user, 2026-12-08).
 
-const { sound_of } = run_board_sound_codec_measured
-const { TICK } = run_board_sound_codec_msx
 const { SECOND_VARIANT, THIRD_VARIANT } = run_board_sound_codec_variant
 const TYPING_PEAK = 0.14
 // A tick every second letter: one each letter ran into a continuous noise (the user, 2026-12-08). The
@@ -19,22 +15,18 @@ const TYPING_PEAK = 0.14
 // the next letter, so every second letter keeps the ticks apart.
 const TICK_EVERY = 2
 
-// The tick a letter: the clip's tick, measured from its onset.
+// The tick a letter: the clip's tick on the MSX's PSG (`run-board-sound-codec-psg.ts`), decided, the
+// user approved by ear 2026-12-09.
 function tick(): Samples {
-	return run_board_sound_voice.sound_samples(sound_of(TICK, 1))
-}
-
-// The tick on the MSX's PSG (`run-board-sound-codec-psg.ts`).
-function chip_tick(): Samples {
 	const { TICK_CHIP } = run_board_sound_codec_psg
 
 	return run_board_sound_voice.sound_samples(run_board_sound_codec_psg.sound_of(TICK_CHIP, 1))
 }
 
 const FIRST_VOICE = { name: 'codec-typing', peak: TYPING_PEAK, part: tick, every: TICK_EVERY }
-// The candidates' typing (`run-board-sound-palettes-codec.ts` → `CODEC_VARIANTS`): the tick on the
-// PSG, its WAV of its own; SOUND 2 and 3 type alike while they hold one candidate set.
-const CANDIDATE_VOICE = { ...FIRST_VOICE, name: 'codec-2-typing', part: chip_tick }
+// The candidates' typing (`run-board-sound-palettes-codec.ts` → `CODEC_VARIANTS`): SOUND 1's tick, its
+// WAV of its own; SOUND 2 and 3 type alike while they hold one candidate set.
+const CANDIDATE_VOICE = { ...FIRST_VOICE, name: 'codec-2-typing' }
 const VOICES: Readonly<Record<string, typeof FIRST_VOICE>> = {
 	[SECOND_VARIANT]: CANDIDATE_VOICE,
 	[THIRD_VARIANT]: CANDIDATE_VOICE,

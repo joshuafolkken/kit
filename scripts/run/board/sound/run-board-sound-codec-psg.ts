@@ -196,7 +196,8 @@ function chip_of(
 // coupling at 400 Hz; the TRILL its fundamental alone as one channel (its odd lines are the square's
 // own), noise at NP 6 a tenth of its measured level, 1.5 dB off the clip against the measured lines'
 // 3.2; the TICK its lines under 9.5 kHz each a channel (its 700 Hz strike is the clip's own line),
-// noise at NP 6 at 0.3: the longer period's roll-off brings its top band down to the clip's.
+// noise at NP 6 at 0.3: the longer period's roll-off brings its top band down to the clip's. Both
+// decided, the user approved by ear 2026-12-09: SOUND 1 plays them.
 const TICK_TOP_HZ = 9500
 const { TICK, TRILL } = run_board_sound_codec_msx
 const TRILL_LINES = TRILL.lines.slice(0, 1)
