@@ -19,7 +19,8 @@ import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 // block it plays on from its loop block, the prediction carrying on across the jump, or falls silent.
 // Its ADSR is the ms `Adsr`, or the volume knots the game writes. The chip's 44.1 kHz output is
 // resampled once to the output rate. A voice may play the chip's one noise generator instead of its
-// sample (`NoiseClock`). Not yet modelled: reverb, pitch modulation, sweep volume, the ADSR's register
+// sample (`NoiseClock`). A chip note's sample may instead be stored as PCM, the coding step bypassed
+// (`Coding`). Not yet modelled: reverb, pitch modulation, sweep volume, the ADSR's register
 // steps.
 
 // An ADPCM block: its prediction filter (0-4), its shift (0-12) and its 28 values (-8 to 7).
@@ -29,10 +30,18 @@ interface Block {
 	nibbles: ReadonlyArray<number>
 }
 
+// How a chip note's sample is stored: `adpcm` as a PS1 sample is, or `pcm`, its 16-bit values as they
+// stand, the coding step bypassed: the same voice, read, interpolated and enveloped alike, without the
+// coding's noise (for comparing by ear).
+type Coding = 'adpcm' | 'pcm'
+
+// A block of a sample: ADPCM, or its BLOCK_SAMPLES 16-bit values as they stand (`pcm`).
+type SampleBlock = Block | ReadonlyArray<number>
+
 // A voice on the chip: its sample's blocks, the block it loops from past the last (silent past the
 // last where none) and its pitch register, held, or as the game writes it each ms (a glide).
 interface Voice {
-	sample: ReadonlyArray<Block>
+	sample: ReadonlyArray<SampleBlock>
 	loop?: number
 	pitch: number | ReadonlyArray<number>
 }
@@ -69,7 +78,7 @@ interface NoiseState {
 // A chip note's sample: its blocks, coded at SAMPLE_PEAK of full scale, the block it loops from (none
 // for a one-shot) and the scale it was coded at against the instrument's levels.
 interface Sampled {
-	sample: Array<Block>
+	sample: Array<SampleBlock>
 	loop?: number
 	scale: number
 }
@@ -247,18 +256,34 @@ function encode_block(pcm: ReadonlyArray<number>, history: Coder): Block {
 	return best.block
 }
 
-// `samples` (full scale 1, at the chip's rate) as ADPCM blocks, the last padded with silence.
-function encode(samples: Samples): Array<Block> {
+// `samples` (full scale 1, at the chip's rate) as the chip's 16-bit values in blocks of BLOCK_SAMPLES,
+// the last padded with silence.
+function pcm_blocks(samples: Samples): Array<Array<number>> {
 	const pcm = Array.from(samples, (value) => word(Math.round(value * FULL)))
-	const history = { old: 0, older: 0, fed: 0 }
 	const count = Math.ceil(pcm.length / BLOCK_SAMPLES)
 
 	return Array.from({ length: count }, (_, index) => {
 		const start = index * BLOCK_SAMPLES
-		const block = Array.from({ length: BLOCK_SAMPLES }, (__, at) => pcm[start + at] ?? 0)
 
-		return encode_block(block, history)
+		return Array.from({ length: BLOCK_SAMPLES }, (__, at) => pcm[start + at] ?? 0)
 	})
+}
+
+// `samples` (full scale 1, at the chip's rate) as ADPCM blocks, the last padded with silence.
+function encode(samples: Samples): Array<Block> {
+	const history = { old: 0, older: 0, fed: 0 }
+
+	return pcm_blocks(samples).map((block) => encode_block(block, history))
+}
+
+// `samples` as a sample's blocks under `coding`.
+function coded(samples: Samples, coding: Coding): Array<SampleBlock> {
+	return coding === 'adpcm' ? encode(samples) : pcm_blocks(samples)
+}
+
+// A sample block's values: an ADPCM block decoded on from the history, a PCM block as it stands.
+function values_of(block: SampleBlock, history: History): ReadonlyArray<number> {
+	return 'nibbles' in block ? decode_block(block, history) : block
 }
 
 // The block after `index`: the next, the loop block past the last, or none (past the end) without one.
@@ -271,7 +296,7 @@ function next_value(reader: Reader): number {
 	if (reader.at >= reader.pcm.length) {
 		const block = reader.voice.sample[reader.block]
 
-		reader.pcm = block === undefined ? SILENT_BLOCK : decode_block(block, reader.history)
+		reader.pcm = block === undefined ? SILENT_BLOCK : values_of(block, reader.history)
 		reader.at = 0
 		reader.block = block_after(reader.voice, reader.block)
 	}
@@ -532,9 +557,9 @@ function read_emphasized(spectrum: Spectrum, rate: number): Spectrum {
 // A grain note's sample (an instrument of grain alone, `run-board-sound-codec-console.ts` → `Grain`): the
 // grain's bands as noise at the output rate, as long as the note reads, taken to the instrument's rate
 // (the bands kept under its half rate, as a PS1 sample tool's low-pass would) and coded one-shot at
-// SAMPLE_PEAK, so the noise never repeats on a loop; the scale carries the grain's level against the
-// note's envelope, as the console's grain does.
-function grain_sampled(note: Note, grain: Grain): Sampled {
+// SAMPLE_PEAK under `coding`, so the noise never repeats on a loop; the scale carries the grain's level
+// against the note's envelope, as the console's grain does.
+function grain_sampled(note: Note, grain: Grain, coding: Coding): Sampled {
 	const rate = note.instrument.rate ?? SPU_RATE
 	const held: ReadonlyArray<Knot> = [
 		[0, 1],
@@ -544,22 +569,22 @@ function grain_sampled(note: Note, grain: Grain): Sampled {
 	const step = SAMPLE_RATE / rate
 
 	return {
-		sample: encode(at_peak(stepped(noise_pcm, step), SAMPLE_PEAK)),
+		sample: coded(at_peak(stepped(noise_pcm, step), SAMPLE_PEAK), coding),
 		scale: SAMPLE_PEAK / grain.level,
 	}
 }
 
-// The chip note's looped sample, coded at SAMPLE_PEAK: the loop twice, looping from the second; a grain
-// note's one-shot noise sample.
-function sampled(chip: ChipNote): Sampled {
+// The chip note's looped sample at SAMPLE_PEAK under `coding`: the loop twice, looping from the second;
+// a grain note's one-shot noise sample.
+function sampled(chip: ChipNote, coding: Coding): Sampled {
 	const { grain, harmonics } = chip.note.instrument
 
-	if (grain !== undefined && harmonics.length === 0) return grain_sampled(chip.note, grain)
+	if (grain !== undefined && harmonics.length === 0) return grain_sampled(chip.note, grain, coding)
 	const pcm = looped_pcm(chip.note.instrument, chip.blocks * BLOCK_SAMPLES)
 	const scale = SAMPLE_PEAK / Math.max(...pcm.map((value) => Math.abs(value)))
 	const loop = pcm.map((value) => value * scale)
 
-	return { sample: encode([...loop, ...loop]), loop: chip.blocks, scale }
+	return { sample: coded(Float64Array.from([...loop, ...loop]), coding), loop: chip.blocks, scale }
 }
 
 // The note's pitch register for each of its `ms`: its speed at its instrument's rate.
@@ -570,31 +595,34 @@ function registers_of(note: Note, ms: number): Array<number> {
 	return Array.from({ length: ms }, (_, at) => Math.round(pitch_at(speed, at) * unit))
 }
 
-// A chip note at the output rate: its sample looped whole under the note's envelope, which carries the
-// level the sample was scaled from; or the noise generator at full scale under the envelope.
-function chip_played(chip: ChipNote): Samples {
+// A chip note at the output rate: its sample, stored under `coding`, looped whole under the note's
+// envelope, which carries the level the sample was scaled from; or the noise generator at full scale
+// under the envelope.
+function chip_played(chip: ChipNote, coding: Coding): Samples {
 	if (chip.noise !== undefined) return played(NOISE_VOICE, envelope_of(chip.note), chip.noise)
-	const { sample, loop, scale } = sampled(chip)
+	const { sample, loop, scale } = sampled(chip, coding)
 	const knots = envelope_of(chip.note).map(([ms, level]): Knot => [ms, level / scale])
 	const pitch = registers_of(chip.note, Math.ceil(knots.at(-1)?.[0] ?? 0))
 
 	return played({ sample, pitch, ...(loop !== undefined && { loop }) }, knots)
 }
 
-// A chip note at the output rate, low-passed at its `top` where it has one.
-function chip_samples(chip: ChipNote): Samples {
-	const out = chip_played(chip)
+// A chip note at the output rate, its sample stored under `coding`, low-passed at its `top` where it
+// has one.
+function chip_samples(chip: ChipNote, coding: Coding): Samples {
+	const out = chip_played(chip, coding)
 
 	return chip.top === undefined ? out : low_passed(out, chip.top)
 }
 
-// Chip notes as a sound, a layer each from its `at`, its loudest sample at `peak`.
-function notes_sound(chips: ReadonlyArray<ChipNote>, peak: number): Sound {
+// Chip notes as a sound, their samples stored under `coding`, a layer each from its `at`, its loudest
+// sample at `peak`.
+function notes_sound(chips: ReadonlyArray<ChipNote>, peak: number, coding: Coding): Sound {
 	return {
 		peak,
 		layers: chips.map((chip) => [
 			rest(chip.note.at ?? 0),
-			{ samples: (): Samples => chip_samples(chip) },
+			{ samples: (): Samples => chip_samples(chip, coding) },
 		]),
 	}
 }
@@ -614,4 +642,4 @@ const run_board_sound_codec_spu = {
 }
 
 export { run_board_sound_codec_spu }
-export type { Block, ChipNote, Voice }
+export type { Block, ChipNote, Coding, Voice }

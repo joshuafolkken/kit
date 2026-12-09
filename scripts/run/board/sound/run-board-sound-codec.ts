@@ -25,7 +25,7 @@ function tick(): Samples {
 
 const FIRST_VOICE = { name: 'codec-typing', peak: TYPING_PEAK, part: tick, every: TICK_EVERY }
 // The candidates' typing (`run-board-sound-palettes-codec.ts` → `CODEC_VARIANTS`): SOUND 1's tick, its
-// WAV of its own; SOUND 2 and 3 type alike while they hold one candidate set.
+// WAV of its own; SOUND 2 and 3 type alike, the typing not on the SPU.
 const CANDIDATE_VOICE = { ...FIRST_VOICE, name: 'codec-2-typing' }
 const VOICES: Readonly<Record<string, typeof FIRST_VOICE>> = {
 	[SECOND_VARIANT]: CANDIDATE_VOICE,
