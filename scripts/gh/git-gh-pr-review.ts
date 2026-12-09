@@ -21,9 +21,8 @@ const REVIEW_CHANGES_REQUESTED = 'CHANGES_REQUESTED'
 // `git-pr-checks-parse.ts` folds it to `undefined` — the same answer a missing field would give.
 const REVIEW_NONE = ''
 
-// **Only these two change the decision.** `COMMENTED` leaves it untouched, which is not a corner
-// case here: CodeRabbit posts its review as `COMMENTED` on every pull request this tooling opens, so
-// counting it would make each reviewer's last review a comment and lose a standing change request.
+// **Only these two change the decision.** `COMMENTED` leaves it untouched, and counting it
+// would make a reviewer's last review a comment and lose a standing change request.
 // `PENDING` is a draft that was never submitted. `DISMISSED` is excluded for a subtler reason —
 // GitHub rewrites the *original* review's state to `DISMISSED` rather than appending a record, so
 // skipping it leaves the reviewer's last surviving verdict standing. A dismissed approval

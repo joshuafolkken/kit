@@ -41,10 +41,9 @@ Review results and successful pushes are never turn boundaries.
 
 A lane child session ends at step 0, a pre-gate cut (`pre-gate-cut.md`) or a review-fix cut; never at the push. The chain otherwise stops only when the PR is merged, the completion Telegram was sent, and
 `run:tail` returned to the default branch, or when user judgment is required by an unverifiable
-CodeRabbit/Claude Review finding or a CI failure. In a lane the parent closes it. Managed config claims are reported by `followup` and do not stop the merge.
+Claude Review finding or a CI failure. In a lane the parent closes it. Managed config claims are reported by `followup` and do not stop the merge.
 
-Recommendations are informational; severity decides. A CodeRabbit rate-limit warning is not a finding.
-
+Recommendations are informational; severity decides.
 ## A lane child — step 0
 
 0. **A lane child** (no `main:merge` in the chain: `run:entry` merges main into a relaunched lane behind `origin/main`, ship's sync at the ship, stopping `conflict`): the self-check (`prompts/review.md` → "Before round 1 —

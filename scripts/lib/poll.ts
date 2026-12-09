@@ -37,17 +37,11 @@ const POLL_BACKOFF: BackoffSchedule = { initial_ms: 30_000, factor: 1.5, max_ms:
 
 // **PR completion waits poll finer as the end nears** (joshuafolkken/kit#6868).
 const PR_POLL_SCHEDULES = {
-	// CI does not finish right after it starts, so the lead reads coarsely; after it a fixed interval
-	// bounds the detection delay that a lengthening wait would stretch toward its cap.
-	checks: {
-		lead: { count: 4, interval_ms: 30_000 },
-		initial_ms: 20_000,
-		factor: 1,
-		max_ms: 20_000,
-	},
-	// The CI completion wait and its watch: a poll where the head's checks did not move costs only
-	// two conditional reads (`git-pr-checks-gate.ts`), so after the same lead it polls twice as often
-	// (joshuafolkken/kit#7238). `checks` stays the CodeRabbit retrigger wait's, which has no gate.
+	// The CI completion wait and its watch. CI does not finish right after it starts, so the lead reads
+	// coarsely; after it a fixed interval bounds the detection delay that a lengthening wait would
+	// stretch toward its cap. A poll where the head's checks did not move costs only
+	// two conditional reads (`git-pr-checks-gate.ts`), so after the lead it polls at a short fixed interval
+	// (joshuafolkken/kit#7238).
 	checks_gated: {
 		lead: { count: 4, interval_ms: 30_000 },
 		initial_ms: 10_000,

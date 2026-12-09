@@ -38,8 +38,8 @@ Two properties carry the verification the human step used to carry, both asserte
 
 - **A non-passing check keeps the merge closed.** `evaluate_pr_state` returns `success` only when
   GitHub reports the pull request `CLEAN` **and** every required check passes. A failing E2E job makes
-  GitHub report `UNSTABLE`, and the one opening in that wall — `is_unstable_only_from_coderabbit`, the
-  temporary kit#753 policy — applies only when _every_ non-passing check is CodeRabbit's.
+  GitHub report `UNSTABLE`, and no exception remains (the CodeRabbit-only opening, kit#753, was removed
+  with joshuafolkken/kit#9566).
 - **Weakening the gate is a workaround**, and `CLAUDE.md` → "Cross-package problems" applies to it.
 
 **`E2E` stays off the required-check list by decision** (joshuafolkken/kit#991). A required check is

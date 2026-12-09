@@ -10,11 +10,10 @@ const CHECK_STATUS_MISSING = 'missing'
 // GitHub reports a job whose `if:` condition was false as COMPLETED with conclusion `skipped`, and
 // counts it as satisfied for branch protection — a pull request reaches CLEAN with such jobs in its
 // rollup. Recording them as `fail` would disagree with GitHub itself, and it would disable the
-// CodeRabbit non-blocking exemption: `is_unstable_only_from_optional` opens the gate only when
-// every non-passing check is CodeRabbit's or an optional one still running, so kit's own conditional jobs (`auto-merge`, `E2E`,
-// `Notify Auto Tag`) would keep a slow review blocking the merge until the wait loop timed out. That
-// is invisible on fast reviews, where CLEAN short-circuits the predicate — it surfaces only on the
-// exact path the exemption exists to protect.
+// optional-check exemption: `is_unstable_only_from_optional` opens the gate only when every
+// non-passing check is an optional one still running, so kit's own conditional jobs (`auto-merge`,
+// `E2E`, `Notify Auto Tag`) would keep a slow optional check blocking the merge until the wait loop
+// timed out.
 //
 // `neutral` is here for the same reason `skipped` is. GitHub's own rollup counts a neutral
 // conclusion as satisfied, so such a pull request reports CLEAN and merges in the UI — reading it as
@@ -37,8 +36,7 @@ const KEY_DESCRIPTION = 'description'
 interface RollupCheck {
 	name: string
 	status: string
-	// A status context's own words — CodeRabbit says `Review rate limited` under a `success` state
-	// (joshuafolkken/kit#3770). Absent where the check carries none.
+	// A status context's own words, as the provider wrote them. Absent where the check carries none.
 	description?: string
 }
 

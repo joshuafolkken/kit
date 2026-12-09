@@ -26,7 +26,7 @@ const PROJECT_NOTES = '## Project notes\n'
 const PRETTIER_IGNORE = '.prettierignore'
 const WORKSPACE_YAML = 'pnpm-workspace.yaml'
 const CI_WORKFLOW = '.github/workflows/ci.yml'
-const CODERABBIT = '.coderabbit.yaml'
+const RETIRED_CODERABBIT = '.coderabbit.yaml'
 const PUBLISH_WORKFLOW = '.github/workflows/publish.yml'
 const PUBLISHED_PACKAGE = '@joshuafolkken/app-kit'
 const AGENT_POINTERS = ['AGENTS', 'GEMINI']
@@ -38,7 +38,6 @@ const FULL_ONLY_FILES = [
 	CLAUDE_SETTINGS,
 	'.codex/hooks.json',
 	'.codex/config.toml',
-	CODERABBIT,
 	'tsconfig.sonar.json',
 	'sonar-project.properties',
 	'eslint.config.js',
@@ -193,7 +192,7 @@ describe('josh sync AI files in a full project', () => {
 		sync_ai_files.sync_ai_copy_all(false)
 
 		expect(existsSync(project_file(CI_WORKFLOW))).toBe(true)
-		expect(existsSync(project_file(CODERABBIT))).toBe(true)
+		expect(existsSync(project_file(RETIRED_CODERABBIT))).toBe(false)
 		expect(read_project_file(CLAUDE_MD)).toContain(FULL_IMPORT)
 		expect(read_project_file(PRETTIER_IGNORE)).toBe(read_repository_file(PRETTIER_IGNORE))
 	})

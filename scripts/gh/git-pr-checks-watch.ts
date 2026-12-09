@@ -11,17 +11,11 @@ import {
 	type PrStateEvaluator,
 	type SnapshotObserver,
 } from './git-pr-checks'
-import {
-	collect_blocking_failures,
-	is_coderabbit_check,
-	is_required_check,
-	type PrEvaluation,
-} from './git-pr-checks-eval'
+import { collect_blocking_failures, type PrEvaluation } from './git-pr-checks-eval'
 import {
 	CHECK_STATUS_FAIL,
 	CHECK_STATUS_PENDING,
 	type PrStateSnapshot,
-	type RollupCheck,
 } from './git-pr-checks-parse'
 
 // The bounded look at a pull request's checks that `gh pr checks <branch> --watch` gives.
@@ -70,49 +64,6 @@ interface WatchResult {
 // there would end the run red on a perfectly healthy one. Whether the branch really has no checks is
 // asked once, after the budget runs out — see `pr_checks_watch`.
 
-// Temporary: CodeRabbit blocks nothing end to end, so a look-ahead that waits on it waits
-// for something no verdict downstream reads. Its commit status posts `Review queued` within seconds
-// of the pull request opening and stays pending for the whole review, often well past the budget —
-// so counting it as pending would spend the entire two-minute budget on **every** run and end in the
-// timeout note, before the merge gate merges anyway under the CodeRabbit non-blocking exemption.
-// The name comes from `is_coderabbit_check`, the one predicate the merge
-// gate's exemption is also written in terms of, so the two cannot drift apart.
-//
-// **Only the *pending* reading is dropped.** A CodeRabbit check that has already failed still makes
-// this evaluator answer `failure`, exactly as before; what happens to that answer stays the merge
-// gate's business (`git-pr-followup.ts` swallows it and falls through). The skip covers "has not
-// come back yet" and nothing else.
-//
-// **`JOSH_REQUIRED_CHECKS` takes it back**, exactly as it does for `is_blocking_failure`: a project
-// that has put CodeRabbit back on the required list has said it wants the merge gate to block on it,
-// and a look-ahead that settled without it would then disagree with the gate it looks ahead for.
-function is_awaited_check(check: RollupCheck): boolean {
-	return !is_coderabbit_check(check.name) || is_required_check(check.name)
-}
-
-// **A rollup carrying nothing but CodeRabbit falls back to the whole rollup**, which is the old
-// behavior unchanged rather than a rule of its own. Dropping CodeRabbit from a rollup that holds
-// nothing else would leave the question with no checks to ask about, and the two answers that
-// invites are both wrong: `success` reports a pull request as settled seconds after it opened, since
-// CodeRabbit posts `Review queued` before any workflow has attached a check run, and a flat
-// `pending` sits out the whole budget on a lone CodeRabbit that has already reported.
-//
-// **Every red that is not blocking keeps the old order**: "is anything still pending" before "did
-// anything fail", so a non-blocking CodeRabbit failure does not end the watch while E2E is running.
-function evaluate_awaited_settled(snapshot: PrStateSnapshot): PrEvaluation {
-	const awaited = snapshot.rollup.filter((check) => is_awaited_check(check))
-	const considered = awaited.length === 0 ? snapshot.rollup : awaited
-
-	if (
-		considered.length === 0 ||
-		considered.some((check) => check.status === CHECK_STATUS_PENDING)
-	) {
-		return 'pending'
-	}
-
-	return snapshot.rollup.some((check) => check.status === CHECK_STATUS_FAIL) ? 'failure' : 'success'
-}
-
 // **A blocking failure is asked first** (joshuafolkken/kit#5389): a red check the merge gate refuses
 // on — `collect_blocking_failures`, the gate's own predicate — already makes the pull request
 // unmergeable, so waiting for a pending E2E cannot change the verdict and only delays it. The cost is
@@ -120,7 +71,14 @@ function evaluate_awaited_settled(snapshot: PrStateSnapshot): PrEvaluation {
 function evaluate_checks_settled(snapshot: PrStateSnapshot): PrEvaluation {
 	if (collect_blocking_failures(snapshot).length > 0) return 'failure'
 
-	return evaluate_awaited_settled(snapshot)
+	if (
+		snapshot.rollup.length === 0 ||
+		snapshot.rollup.some((check) => check.status === CHECK_STATUS_PENDING)
+	) {
+		return 'pending'
+	}
+
+	return 'success'
 }
 
 function describe_checks_failure(snapshot: PrStateSnapshot): string {
@@ -199,7 +157,6 @@ export {
 	CHECKS_SETTLED_EVALUATOR,
 	should_never_read_review_decision,
 	evaluate_checks_settled,
-	is_awaited_check,
 	describe_checks_failure,
 	PR_CHECKS_WATCH_TIMEOUT_MS,
 	NO_CHECKS_MESSAGE,

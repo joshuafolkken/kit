@@ -258,7 +258,7 @@ describe('issue_watch_diff.parse_comments', () => {
 	it('marks a Bot-typed user and a [bot] login as automated', async () => {
 		const comments = await parsed([
 			{ id: NEWER_COMMENT_ID, user: { login: 'helper', type: 'Bot' }, body: 'x' },
-			{ id: NEWER_COMMENT_ID, user: { login: 'coderabbitai[bot]' }, body: 'x' },
+			{ id: NEWER_COMMENT_ID, user: { login: 'reviewer-app[bot]' }, body: 'x' },
 		])
 
 		expect(comments?.map((row) => row.is_automated)).toStrictEqual([true, true])

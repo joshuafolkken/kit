@@ -16,7 +16,7 @@ const { EMPTY_LAYOUT, MINUTE, NOW, header, lines_of } = run_board_render_fixture
 const TOTALS = [10, 20, 30, 40, 45, 160, 2000].map((minutes) => minutes * MINUTE)
 const OPERATED = '🔧'
 const DRIFT_MARK = '′'
-const CHECKS: PrChecks = { pr: 3765, pass: 6, pending: 2, fail: 0, coderabbit: 'none' }
+const CHECKS: PrChecks = { pr: 3765, pass: 6, pending: 2, fail: 0 }
 
 // Every lane's number is four digits, as the board's are, so the rows' heads end in one column.
 const LANE_BASE = 1000

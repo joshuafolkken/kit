@@ -69,12 +69,6 @@ function pull_merge_api_path(pr_number: string, repo?: string): string {
 	return `${pull_api_path(pr_number, repo)}/merge`
 }
 
-// The review thread — the line comments a reviewer left on the diff, which is what the CodeRabbit
-// gate reads and is not the same listing as `issue_comments_api_path`.
-function pull_comments_api_path(pr_number: string, repo?: string): string {
-	return `${pull_api_path(pr_number, repo)}/comments`
-}
-
 // The files one pull request changes — its own diff, not the merge ref's.
 function pull_files_api_path(pr_number: string, repo?: string): string {
 	return `${pull_api_path(pr_number, repo)}/files`
@@ -149,7 +143,6 @@ const git_gh_api_path = {
 	pulls_api_path,
 	pull_api_path,
 	pull_merge_api_path,
-	pull_comments_api_path,
 	pull_files_api_path,
 	code_scanning_alerts_api_path,
 	pull_reviews_api_path,

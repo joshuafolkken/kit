@@ -328,8 +328,7 @@ Rows show median calls and measured lanes; lanes without calls show as `no trans
 including zero-stop and transcript-missing lanes; no dispatched lanes means `not measured`.
 
 Between them, the followup critical path table (`lane-ci-path-stats.ts`) counts, per check that settled last in `followup`'s CI wait,
-its runs and the median and maximum seconds into the wait it settled at. A check is timed only once seen pending, and CodeRabbit is
-left to the `coderabbit-wait` row (`followup-ci-path.ts`).
+its runs and the median and maximum seconds into the wait it settled at. A check is timed only once seen pending.
 
 Under the stop table: `human wait` per `issue-human-stops.ts` stop (`lane-human-wait-stats.ts`); failed-check, followup `check`
 stops per failed CI check (`lane-stop-check-stats.ts`); longest-stop, the ten longest stops with issue, `stopped at` and causes.
@@ -410,7 +409,7 @@ pnpm josh lane:net 4695   # the net minutes a causing-lane line declares
 
 The whole minutes are what an Issue's `- 原因のレーン:` line declares; a lane the ledger holds no dispatch and merge of exits non-zero.
 
-The followup — each `followup start` ship stage to the lane's next ship stage or its merge — is the driver's CI, CodeRabbit and merge wait with no lane seat held, so it is outside the net time (`lane-net-time.ts`).
+The followup — each `followup start` ship stage to the lane's next ship stage or its merge — is the driver's CI and merge wait with no lane seat held, so it is outside the net time (`lane-net-time.ts`).
 
 Detail: `docs/maintainers/josh-commands-run-rationale.md` → "`josh lane:net` in detail".
 
@@ -456,7 +455,7 @@ Ship lines carry their attempt: `ship #2 sync`. An attempt opens at a ship prefl
 - `[excluded]` — a wait taken out, named by what opened it (park, outage, usage limit, split, yield, host stop — a sleep or network outage).
 - `[driver]` — the followup's CI wait.
 - `[event]` — a main merge-in (the ship's `merge` lap), a split or `unplanned` notice, a split, a ship launch, a review round, and the ledger's verdict of each review round (`review round 1 (reused)`).
-- `[step]` — a timed step inside a stage, outside the net sum. From the ledger: each ship stage's own laps (the foreground `sync › conflict probe` among them), each `run:chain`, `test:related` and `test:pinned`, and the CI and CodeRabbit waits. From the transcripts: each `lint:related` and each review pass (`round 1`, `interaction`).
+- `[step]` — a timed step inside a stage, outside the net sum. From the ledger: each ship stage's own laps (the foreground `sync › conflict probe` among them), each `run:chain`, `test:related` and `test:pinned`, and the CI wait. From the transcripts: each `lint:related` and each review pass (`round 1`, `interaction`).
 
 A ship stop closes the ship stage open at it. A blocking `lane:plan` wait on a holder is its own `lane:plan wait (#<M>)` row, cut out of the stage it fell in (`lane-plan-wait-event.ts`).
 

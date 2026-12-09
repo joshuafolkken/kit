@@ -8,11 +8,8 @@ function event(text: string, at: string, kind = 'pr-checks'): RunEvent {
 	return { pos: 0, at, kind, text }
 }
 
-const OLDER = event(
-	'#3754 PR 3765 pass 4 pending 4 fail 0 coderabbit running',
-	'2026-10-14T03:00:00Z',
-)
-const NEWER = event('#3754 PR 3765 pass 8 pending 0 fail 0 coderabbit done', '2026-10-14T03:05:00Z')
+const OLDER = event('#3754 PR 3765 pass 4 pending 4 fail 0', '2026-10-14T03:00:00Z')
+const NEWER = event('#3754 PR 3765 pass 8 pending 0 fail 0', '2026-10-14T03:05:00Z')
 
 describe('run_board_checks.newest_of', () => {
 	it('keeps each child’s newest checks by their time, whatever the order of the lines', () => {
@@ -23,7 +20,6 @@ describe('run_board_checks.newest_of', () => {
 			pass: 8,
 			pending: 0,
 			fail: 0,
-			coderabbit: 'done',
 		})
 	})
 

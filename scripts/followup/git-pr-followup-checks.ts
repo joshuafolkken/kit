@@ -6,14 +6,10 @@ import {
 	WATCH_CONFIRMED_STABLE_READS,
 	type SnapshotObserver,
 } from '#scripts/gh/git-pr-checks'
-import {
-	FAILURE_MESSAGE_PREFIX,
-	is_coderabbit_check,
-	PrConflictError,
-} from '#scripts/gh/git-pr-checks-eval'
+import { FAILURE_MESSAGE_PREFIX, PrConflictError } from '#scripts/gh/git-pr-checks-eval'
 import { MissingContextError } from '#scripts/gh/git-pr-checks-missing'
 import { NoRunsError } from '#scripts/gh/git-pr-checks-no-runs'
-import { CHECK_STATUS_PASS, type PrStateSnapshot } from '#scripts/gh/git-pr-checks-parse'
+import type { PrStateSnapshot } from '#scripts/gh/git-pr-checks-parse'
 import { issue_watch_gate } from '#scripts/issue/issue-watch-gate'
 import { json_value } from '#scripts/lib/json-value'
 import { followup_job_rerun, MAX_CHECK_RERUNS } from './followup-job-rerun'
@@ -27,13 +23,12 @@ import { followup_run_rerun } from './followup-run-rerun'
 // Named so a test can pin the note without restating it.
 const WATCH_FAILED_NOTE = 'pr checks --watch failed; falling through to polling'
 
-// The watch is a look ahead, not a gate. It fails when **any** check has failed — CodeRabbit
-// included — and letting that escape would end the run before `evaluate_pr_state` could apply the
-// CodeRabbit exemption at all, wherever every check finishes inside the two-minute window.
+// The watch is a look ahead, not a gate. It fails when **any** check has failed, and letting that
+// escape would end the run before `evaluate_pr_state` could judge it.
 //
 // Falling through costs nothing: whether the merge may proceed is decided in one place below, and a
-// genuinely failing non-CodeRabbit check still ends the wait on the first poll by the fast-fail
-// rather than by that failure.
+// genuinely failing check still ends the wait on the first poll by the fast-fail rather than by that
+// failure.
 // The watch fails for two different reasons — "a check failed" and "no checks reported on this
 // branch" — and its own error does not say which. The pull request itself can: a failed check leaves
 // a rollup, and a branch with no checks leaves it empty. Falling through on the empty case would
@@ -230,31 +225,20 @@ async function run_checks(input: RunChecksInput): Promise<PrStateSnapshot> {
 	}
 }
 
-// Temporary: record every CodeRabbit check that was not passing when the merge gate
-// opened, so a merge shipped without CodeRabbit review stays auditable.
-function read_coderabbit_skip_notes(snapshot: PrStateSnapshot): Array<string> {
-	return snapshot.rollup
-		.filter((check) => is_coderabbit_check(check.name))
-		.filter((check) => check.status !== CHECK_STATUS_PASS)
-		.map(
-			(check) =>
-				`CodeRabbit check skipped (kit#753): ${check.name} was ${check.status} at merge time`,
+// Every observer on every poll, started in order — the board's event line and the wait's timers.
+function observe_all(...observers: ReadonlyArray<SnapshotObserver>): SnapshotObserver {
+	return async function observe_each(snapshot: PrStateSnapshot): Promise<void> {
+		await Promise.all(
+			observers.map(async (observer) => {
+				await observer(snapshot)
+			}),
 		)
-}
-
-// The skip is printed where the run is being watched, not only carried into the Telegram body it
-// ends up in. A merge that went ahead while CodeRabbit had not come back is the one thing the
-// CodeRabbit exemption trades away, so it must be visible in `followup`'s own output.
-function log_skip_notes(notes: ReadonlyArray<string>): void {
-	for (const note of notes) {
-		console.info(`⏭ ${note}`)
 	}
 }
 
 const git_pr_followup_checks = {
 	run_checks,
-	read_coderabbit_skip_notes,
-	log_skip_notes,
+	observe_all,
 }
 
 export { git_pr_followup_checks, WATCH_FAILED_NOTE }

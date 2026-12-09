@@ -58,7 +58,7 @@ async function ship_reader(read: StartRead): Promise<(issue: string) => boolean>
 		run_ship_detach.read_result(repository, issue, read)?.result === 'running'
 }
 
-// The live ship for `issue` is inside `josh followup`: it waits on CI, CodeRabbit and the merge alone
+// The live ship for `issue` is inside `josh followup`: it waits on CI and the merge alone
 // (joshuafolkken/kit#4466). The mark is down while the followup stage merges and gates again, after a
 // stop, and once a successor supervisor opens the record (`run_ship_stage.read_merge_waiting`).
 function is_merge_waiting(repository: string, issue: string, read: StartRead): boolean {

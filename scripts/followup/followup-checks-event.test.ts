@@ -7,21 +7,13 @@ import { run_event_stream_emit } from '#scripts/run/event/run-event-stream-emit'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { followup_checks_event } from './followup-checks-event'
 
-// joshuafolkken/kit#3770: followup's check wait writes the CI counts and CodeRabbit's state to the run's
+// joshuafolkken/kit#3770: followup's check wait writes the CI counts to the run's
 // stream, once per change, so `run:board` draws a followup row without asking GitHub.
 
 const PR_URL = 'https://github.com/joshuafolkken/kit/pull/3765'
 const ISSUE = '3754'
-const CODERABBIT_RUNNING: RollupCheck = {
-	name: 'CodeRabbit',
-	status: 'pending',
-	description: 'Review in progress',
-}
-const CODERABBIT_RATE_LIMITED: RollupCheck = {
-	name: 'CodeRabbit',
-	status: 'pass',
-	description: 'Review rate limited',
-}
+const EXTRA_RUNNING: RollupCheck = { name: 'build', status: 'pending' }
+const EXTRA_PASSING: RollupCheck = { name: 'build', status: 'pass' }
 
 function snapshot(...rollup: Array<RollupCheck>): PrStateSnapshot {
 	return { rollup, merge_state_status: undefined, review_decision: undefined }
@@ -39,29 +31,13 @@ afterEach(() => {
 })
 
 describe('followup_checks_event.summary_of', () => {
-	it('counts the CI checks by how they stand, CodeRabbit apart', () => {
-		expect(followup_checks_event.summary_of(snapshot(...CI, CODERABBIT_RUNNING), 1)).toStrictEqual({
+	it('counts every check of the rollup by how it stands', () => {
+		expect(followup_checks_event.summary_of(snapshot(...CI, EXTRA_RUNNING), 1)).toStrictEqual({
 			pr: 1,
 			pass: 2,
-			pending: 1,
+			pending: 2,
 			fail: 1,
-			coderabbit: 'running',
 		})
-	})
-
-	it('reads a passing CodeRabbit status that says it was rate limited as rate-limited', () => {
-		const summary = followup_checks_event.summary_of(snapshot(CODERABBIT_RATE_LIMITED), 1)
-
-		expect(summary.coderabbit).toBe('rate-limited')
-	})
-
-	it('reads CodeRabbit as done, failed or absent from its status', () => {
-		const done = { name: 'CodeRabbit', status: 'pass', description: 'Review completed' }
-		const failed = { name: 'CodeRabbit', status: 'fail' }
-
-		expect(followup_checks_event.summary_of(snapshot(done), 1).coderabbit).toBe('done')
-		expect(followup_checks_event.summary_of(snapshot(failed), 1).coderabbit).toBe('failed')
-		expect(followup_checks_event.summary_of(snapshot(...CI), 1).coderabbit).toBe('none')
 	})
 
 	// joshuafolkken/kit#4351: a running REST check run carries `conclusion: null`, which once failed the
@@ -80,13 +56,13 @@ describe('followup_checks_event.observer_of', () => {
 		const emit = vi.spyOn(run_event_stream_emit, 'emit').mockResolvedValue()
 		const observe = followup_checks_event.observer_of(ISSUE, PR_URL)
 
-		await observe(snapshot(...CI, CODERABBIT_RUNNING))
-		await observe(snapshot(...CI, CODERABBIT_RUNNING))
-		await observe(snapshot(...CI, CODERABBIT_RATE_LIMITED))
+		await observe(snapshot(...CI))
+		await observe(snapshot(...CI))
+		await observe(snapshot(...CI, EXTRA_PASSING))
 
 		expect(emit.mock.calls).toStrictEqual([
-			['pr-checks', '#3754 PR 3765 pass 2 pending 1 fail 1 coderabbit running'],
-			['pr-checks', '#3754 PR 3765 pass 2 pending 1 fail 1 coderabbit rate-limited'],
+			['pr-checks', '#3754 PR 3765 pass 2 pending 1 fail 1'],
+			['pr-checks', '#3754 PR 3765 pass 3 pending 1 fail 1'],
 		])
 	})
 

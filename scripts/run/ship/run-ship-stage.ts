@@ -129,7 +129,7 @@ function end_attempt(target: string): void {
 	stamp_file.replace_stamp(target, { ...read_record(target), started: [], is_merge_waiting: false })
 }
 
-// Whether the ship waits on CI, CodeRabbit and the merge alone: its lane then holds no place under the
+// Whether the ship waits on CI and the merge alone: its lane then holds no place under the
 // lane limit (`backlog-occupied.ts`). Cleared before any gate the followup stage runs, at a stop, and
 // when a successor supervisor opens the record, so a dead supervisor's flag frees nothing.
 function read_merge_waiting(target: string): boolean {

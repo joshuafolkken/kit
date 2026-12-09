@@ -1,8 +1,7 @@
 // A pull request comment listing that could not be read (joshuafolkken/kit#5012).
 //
-// The reader warns with gh's reason, never swallowing it. Only the AI review gate stops on the
-// unreadable listing — a CodeRabbit listing that could not be read is a note the followup carries
-// past — so the gate alone prints `UNREADABLE_COMMENTS_STOP` on the standard output, which `josh ship`
+// The reader warns with gh's reason, never swallowing it. The AI review gate stops on the
+// unreadable listing, so the gate prints `UNREADABLE_COMMENTS_STOP` on the standard output, which `josh ship`
 // reads as the infrastructure and re-runs the followup on in place rather than relaunching the lane.
 // Its own module, so the ship's stop classification reads the note without loading the gate.
 

@@ -83,7 +83,6 @@ const MERGED_INPUT: FollowupInput = {
 	branch_name: 'test-branch',
 	issue_number: '42',
 	notify_config: { target: 'issue', message: 'Done', mentions: [] },
-	coderabbit_ignore_reason: undefined,
 	ai_review_ignore_reason: undefined,
 	is_skip_watch: true,
 	should_merge: true,

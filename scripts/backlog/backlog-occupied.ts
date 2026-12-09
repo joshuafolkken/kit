@@ -26,7 +26,7 @@ import type { LaneRecords } from '#scripts/lane/lane-state'
 // because the count gates the network read behind it (`backlog-ready.ts`).
 //
 // **A lane whose detached ship waits on its merge holds no place either** (joshuafolkken/kit#4466). The
-// child ended at the hand-off, and while `josh followup` runs the supervisor only polls CI, CodeRabbit
+// child ended at the hand-off, and while `josh followup` runs the supervisor only polls CI
 // and the merge, so the slot is free for the next launch while every merge check still runs. The wait is
 // unmarked while the followup stage merges and gates again (`run-ship-sync.ts`); a stop there counts
 // the lane again, and more than one lane past the limit the supervisor waits for a place before it

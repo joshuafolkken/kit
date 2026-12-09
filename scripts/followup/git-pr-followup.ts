@@ -1,7 +1,6 @@
 import { git_gh_command } from '#scripts/gh/git-gh-command'
 import { git_pr_ai_review, type TelegramContext } from '#scripts/gh/git-pr-ai-review'
 import type { PrStateSnapshot } from '#scripts/gh/git-pr-checks'
-import { git_pr_coderabbit } from '#scripts/gh/git-pr-coderabbit'
 import { git_pr_managed_config } from '#scripts/gh/git-pr-managed-config'
 import type { WaitForGreen } from '#scripts/gh/git-pr-merge-checked'
 import { github_issue_url } from '#scripts/gh/github-issue-url'
@@ -15,8 +14,6 @@ import {
 import { followup_check_report } from './followup-check-report'
 import { followup_checks_event } from './followup-checks-event'
 import { followup_ci_path } from './followup-ci-path'
-import { followup_coderabbit_retrigger, type Settled } from './followup-coderabbit-retrigger'
-import { followup_coderabbit_wait } from './followup-coderabbit-wait'
 import { git_followup_merged } from './git-followup-merged'
 import { git_followup_pending } from './git-followup-pending'
 import { git_followup_stages, type StageLog } from './git-followup-stages'
@@ -24,7 +21,7 @@ import { git_pr_followup_checks } from './git-pr-followup-checks'
 import { git_pr_followup_wrapup } from './git-pr-followup-wrapup'
 
 const { STAGE, lap } = git_followup_stages
-const { run_checks, read_coderabbit_skip_notes, log_skip_notes } = git_pr_followup_checks
+const { run_checks, observe_all } = git_pr_followup_checks
 
 const REPO_NAME_SEPARATOR = '/'
 
@@ -68,7 +65,6 @@ interface FollowupInput {
 	branch_name: string
 	issue_number: string | undefined
 	notify_config: GitNotifyConfig | undefined
-	coderabbit_ignore_reason: string | undefined
 	ai_review_ignore_reason: string | undefined
 	is_skip_watch: boolean
 	should_merge: boolean
@@ -204,19 +200,13 @@ async function send_nothing(): Promise<void> {
 	// A completion already on record is not sent again.
 }
 
-// The two comment scans, marked separately from the check wait because they answer a different
-// question: the wait is time GitHub took, and these are requests this command chose to make.
-async function run_comment_scans(
+// The AI-review scan, marked separately from the check wait because it answers a different
+// question: the wait is time GitHub took, and this is a request this command chose to make.
+async function run_comment_scan(
 	input: FollowupInput,
 	context: TelegramContext,
 	log: StageLog,
 ): Promise<Array<string>> {
-	const comment_notes = await git_pr_coderabbit.handle_coderabbit_findings({
-		branch_name: input.branch_name,
-		ignore_reason: input.coderabbit_ignore_reason,
-	})
-
-	lap(log, STAGE.coderabbit_comments)
 	const ai_review_notes = await git_pr_ai_review.handle_ai_review_findings({
 		branch_name: input.branch_name,
 		ignore_reason: input.ai_review_ignore_reason,
@@ -225,7 +215,7 @@ async function run_comment_scans(
 
 	lap(log, STAGE.ai_review_comments)
 
-	return [...comment_notes, ...ai_review_notes]
+	return ai_review_notes
 }
 
 // **The managed config-file read runs first, ahead of the check wait**. It
@@ -262,36 +252,25 @@ function wait_for_green_of(
 			branch_name: input.branch_name,
 			is_skip_watch: input.is_skip_watch,
 			reran: log.reran,
-			observe: followup_coderabbit_wait.all(
+			observe: observe_all(
 				followup_checks_event.observer_of(issue_number, context.pr_url),
-				followup_coderabbit_wait.observer_of(log.coderabbit),
 				followup_ci_path.observer_of(log.ci_path),
 			),
 		})
 	}
 }
 
-// **The `checks-wait` lap ends at the first green**, so the `ci-wait` row holds the checks alone; a
-// rate-limited CodeRabbit retriggered after it is a lap of its own (joshuafolkken/kit#5289).
 async function wait_for_review_green(
 	input: FollowupInput,
 	context: TelegramContext,
 	issue_number: string | undefined,
 	log: StageLog,
-): Promise<Settled<PrStateSnapshot>> {
-	const wait_for_green = wait_for_green_of(input, context, issue_number, log)
-	const checked = await wait_for_green()
+): Promise<PrStateSnapshot> {
+	const snapshot = await wait_for_green_of(input, context, issue_number, log)()
 
 	lap(log, STAGE.checks_wait)
-	const settled = await followup_coderabbit_retrigger.settle(
-		checked,
-		wait_for_green,
-		input.branch_name,
-		log.coderabbit,
-	)
-	if (settled.is_retriggered) lap(log, STAGE.coderabbit_retrigger)
 
-	return settled
+	return snapshot
 }
 
 async function run_review_checks(
@@ -306,15 +285,11 @@ async function run_review_checks(
 	const managed = await git_pr_managed_config.handle_managed_config_changes({
 		should_merge: input.should_merge,
 	})
-	const settled = await wait_for_review_green(input, context, issue_number, log)
-	const { snapshot } = settled
-	const check_notes = [...settled.notes, ...read_coderabbit_skip_notes(snapshot)]
+	const snapshot = await wait_for_review_green(input, context, issue_number, log)
+	const scan_notes = await run_comment_scan(input, context, log)
+	const report = [...managed, ...followup_check_report.lines({ snapshot, reran: log.reran })]
 
-	log_skip_notes(check_notes)
-	const scan_notes = await run_comment_scans(input, context, log)
-	const report = [...managed, ...followup_check_report.lines({ ...settled, reran: log.reran })]
-
-	return { notes: [...report, ...check_notes, ...scan_notes], report, snapshot }
+	return { notes: [...report, ...scan_notes], report, snapshot }
 }
 
 // **A tail re-run after a merge does not report twice**: where the issue
@@ -405,8 +380,6 @@ export {
 	has_closes_keyword,
 	parse_closes_issue_number,
 	warn_if_missing_closes,
-	read_coderabbit_skip_notes,
-	log_skip_notes,
 }
 export type { FollowupInput }
 export type { TelegramContext } from '#scripts/gh/git-pr-ai-review'

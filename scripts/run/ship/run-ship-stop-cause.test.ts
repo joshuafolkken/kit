@@ -14,7 +14,7 @@ import { run_ship_stop_cause } from './run-ship-stop-cause'
 // worth re-running in place.
 
 const { CAUSE, cause_of } = run_ship_stop_cause
-const RATE_LIMITED = 'CodeRabbit: Review rate limit exceeded'
+const RATE_LIMITED = 'GitHub API rate limit exceeded'
 const MEDIUM_KIND = 'bug-risks:medium'
 const MEDIUM_SPEC = `${MEDIUM_KIND}:a.ts`
 

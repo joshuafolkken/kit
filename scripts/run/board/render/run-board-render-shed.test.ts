@@ -6,10 +6,10 @@ import { run_board_render_shed } from './run-board-render-shed'
 
 const { SHED_ORDER, is_shed, shed_fitted } = run_board_render_shed
 const { width_of } = run_board_fit
-const COLUMNS = 20
-const FULL = '#1 PR 1 ✓3 🐰 ⏳ 🎯 18:46 +35′'
+const COLUMNS = 14
+const FULL = '#1 PR 1 ✓3 🎯 18:46 +35′'
 // The row's line as it draws after giving up `shed` cells, one word shorter each time.
-const DRAWS = ['#1 PR 1 ✓3 🐰 ⏳ 🎯 18:46', '#1 PR 1 ✓3 🐰 ⏳', '#1 PR 1 ✓3', '#1 PR 1']
+const DRAWS = ['#1 PR 1 ✓3 🎯 18:46', '#1 PR 1 ✓3', '#1 PR 1']
 const FITTING_SHED = 2
 
 function draw(shed: number): string {
@@ -21,8 +21,8 @@ function wide_draw(shed: number): string {
 }
 
 describe('run_board_render_shed.is_shed', () => {
-	it('gives up the cells in order: drift, finish, review, counts', () => {
-		expect(SHED_ORDER).toStrictEqual(['drift', 'finish', 'review', 'counts'])
+	it('gives up the cells in order: drift, finish, counts', () => {
+		expect(SHED_ORDER).toStrictEqual(['drift', 'finish', 'counts'])
 		expect(is_shed('drift', 1)).toBe(true)
 		expect(is_shed('finish', 1)).toBe(false)
 		expect(is_shed('counts', SHED_ORDER.length)).toBe(true)

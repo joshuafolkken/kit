@@ -54,7 +54,7 @@ const mocked_api = vi.mocked(git_gh_exec.exec_gh_api)
 const mocked_conditional = vi.mocked(git_gh_conditional.read_conditional)
 
 const SONAR_QUBE = 'SonarQube'
-const CODE_RABBIT = 'CodeRabbit'
+const OTHER_CHECK = 'Lint'
 const PASSING_RUN = { name: SONAR_QUBE, status: 'completed', conclusion: 'success' }
 const APPROVED_REVIEW = { state: 'APPROVED', user: { login: 'alice' } }
 const NO_REVIEWS = '[]'
@@ -95,12 +95,12 @@ beforeEach(() => {
 describe('pr_get_state_snapshot — the three fields', () => {
 	it('carries the rollup the two commit endpoints reported', async () => {
 		const snapshot = await read_snapshot({
-			statuses: status_pages([{ context: CODE_RABBIT, state: 'success' }]),
+			statuses: status_pages([{ context: OTHER_CHECK, state: 'success' }]),
 		})
 
 		expect(snapshot.rollup).toStrictEqual([
 			{ name: SONAR_QUBE, status: 'pass' },
-			{ name: CODE_RABBIT, status: 'pass' },
+			{ name: OTHER_CHECK, status: 'pass' },
 		])
 	})
 
@@ -153,8 +153,7 @@ describe('pr_get_state_snapshot — a lazily computed mergeable_state', () => {
 })
 
 // **REST is lower case and `gh` was upper case.** `git-pr-checks-eval.ts` compares strictly, so
-// failing to upper-case would make CLEAN never match — which also takes every pull request out of
-// the kit#753 escape hatch keyed on UNSTABLE.
+// failing to upper-case would make CLEAN never match.
 describe('pr_get_state_snapshot — mergeable_state is upper-cased', () => {
 	it.each([
 		['clean', 'CLEAN'],
@@ -170,17 +169,6 @@ describe('pr_get_state_snapshot — mergeable_state is upper-cased', () => {
 	// The end the casing exists for: a clean pull request whose required checks pass is green.
 	it('lets a clean pull request reach success', async () => {
 		const snapshot = await read_snapshot({ pull: { mergeable_state: 'clean' } })
-
-		expect(evaluate_pr_state(snapshot)).toBe('success')
-	})
-
-	// And an unstable one whose only non-passing check is CodeRabbit's still reaches it, which is the
-	// kit#753 escape hatch the casing would otherwise have disabled.
-	it('keeps the CodeRabbit escape hatch reachable on UNSTABLE', async () => {
-		const snapshot = await read_snapshot({
-			pull: { mergeable_state: 'unstable' },
-			statuses: status_pages([{ context: CODE_RABBIT, state: 'pending' }]),
-		})
 
 		expect(evaluate_pr_state(snapshot)).toBe('success')
 	})
