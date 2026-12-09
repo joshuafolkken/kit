@@ -25,7 +25,7 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 // pick for the close) as the NOTICE ends; the peak stays silent. A ROW: the MSX
 // Metal Gear's trill and glide (E-9T5MpXftg 14.85 s, the user's pick) as the contact comes in, the
 // main menu's rush (qbWCYrofB64 10.72 s) as it settles. A PROGRESS: the codec closing as its call ends. The ENDING, the game over (l-IY1zkMbXM 73.70 s): its whine (syYug2rV1qQ 1.07 s) as the
-// flare comes in, the call coming in as CONTINUE lights, the shot (l-IY1zkMbXM 78.58 s); the previous
+// flare comes in, the call coming in as CALLBACK lights, the shot (l-IY1zkMbXM 78.58 s); the previous
 // ending (`JOSH_BOARD_CODEC_ENDING=signoff`) keeps the main menu's flutter (qbWCYrofB64 6.81 s), the
 // codec closing and putting an item down (GtivnpsI3R8 1.26 s). IDLE stays silent.
 
@@ -112,7 +112,7 @@ function sign_off_cues(): Array<Cue> {
 }
 
 // The ENDING, the game over (l-IY1zkMbXM, from the whine at 73.70 s): the whine as the flare comes in,
-// the call coming in as CONTINUE lights (77.06 s), the shot (78.58 s). Their levels keep the scene's,
+// the call coming in as CALLBACK lights (77.06 s), the shot (78.58 s). Their levels keep the scene's,
 // each measured above the music just before it: the whine 4.0 dB and the call 10.8 dB under the shot.
 function over_cues(): Array<Cue> {
 	return [

@@ -13,12 +13,13 @@ import {
 } from './run-board-theme-codec-over-title'
 import { run_board_theme_codec_unit } from './run-board-theme-codec-unit'
 
-// The codec theme's GAME OVER ending, read off Metal Gear Solid's game over (l-IY1zkMbXM 73.70-81.40 s,
-// tick 0 = the whine's onset at 73.70 s): the picture darkens, lines fly in and build GAME OVER
-// (`run-board-theme-codec-over-build.ts`), an underline sweeps under it, the menu comes up dim,
-// CONTINUE brightens as the call goes on, the shot rings out, and the picture fades to black and holds.
-// The title is our own hollow, slanted, deep letters (`run-board-theme-codec-over-title.ts`), never
-// the logo's typeface; its colors are the frames' (rgb).
+// The codec theme's LINK LOST ending, its timing read off Metal Gear Solid's game over (l-IY1zkMbXM
+// 73.70-81.40 s, tick 0 = the whine's onset at 73.70 s): the picture darkens, lines fly in and build
+// the title (`run-board-theme-codec-over-build.ts`), an underline sweeps under it, the menu comes up
+// dim, its first item brightens as the call goes on, the shot rings out, and the picture fades to
+// black and holds. The words are our own (LINK LOST, CALLBACK, HANG UP), never the game's, in our own
+// hollow, slanted, deep letters (`run-board-theme-codec-over-title.ts`), never the logo's typeface;
+// its colors are the frames' (rgb).
 // `JOSH_BOARD_CODEC_ENDING=signoff` keeps the previous ending (`run-board-theme-codec-ending.ts`)
 // until the user accepts this one.
 
@@ -34,7 +35,7 @@ const SIGN_OFF = 'signoff'
 
 // The scene's moments in ticks from the whine: the picture darkening (73.90 s), the lines building
 // the title from 74.00 s to 75.80 s (their own beats: `run-board-theme-codec-over-build.ts`, done by
-// `line`), the underline's sweep to 76.00 s, the menu (76.20 s), CONTINUE brightening
+// `line`), the underline's sweep to 76.00 s, the menu (76.20 s), its first item brightening
 // from 76.80 s to 77.81 s and dimming to the shot (78.59 s), the fade from 78.71 s to black at 80.71 s,
 // the cut at 81.40 s.
 const MG_OVER = {
@@ -50,9 +51,9 @@ const MG_OVER = {
 	black: 140,
 	ticks: 154,
 }
-const TITLE = 'GAME OVER'
+const TITLE = 'LINK LOST'
 // The menu sits this many rows under the title's foot.
-const MENU = { left: 'CONTINUE', right: 'E X I T', below: 2 }
+const MENU = { left: 'CALLBACK', right: 'HANG UP', below: 2 }
 const INK = {
 	outline: '43;140;175',
 	bright: '105;161;182',
@@ -69,14 +70,14 @@ const HALF = 2
 const START: Knot = [0, 0]
 const SHOT_LIGHT = 0.25
 const LIFTED = 0.5
-// CONTINUE's light: up to the call's peak, down to a quarter by the shot, a flash on it, then the fade.
+// CALLBACK's light: up to the call's peak, down to a quarter by the shot, a flash on it, then the fade.
 const CHOSEN: ReadonlyArray<Knot> = [
 	[MG_OVER.rise, 0],
 	[MG_OVER.lit, 1],
 	[MG_OVER.bang, SHOT_LIGHT],
 	[MG_OVER.fade, 1],
 ]
-// The title lifting a little as CONTINUE brightens (76.80-77.80 s).
+// The title lifting a little as CALLBACK brightens (76.80-77.80 s).
 const LIFT: ReadonlyArray<Knot> = [
 	[MG_OVER.rise, 0],
 	[MG_OVER.lit, LIFTED],
@@ -122,7 +123,7 @@ function title_of(codec: Codec): Title {
 	}
 }
 
-// The title as far as its streaks have built it, its face lifting as CONTINUE brightens.
+// The title as far as its streaks have built it, its face lifting as CALLBACK brightens.
 function draw_title(grid: Grid, place: Title, time: number): void {
 	const face = mixed(INK.outline, INK.bright, along(LIFT, time))
 	const colors = { stroke: INK.stroke, face, side_stroke: INK.bright, side: INK.side }
@@ -146,7 +147,7 @@ function underline(grid: Grid, place: Title, time: number): void {
 	put(grid, at, LINE.repeat(cells), ink_at(INK.underline, time))
 }
 
-// CONTINUE under the title's left half, E X I T under its right; CONTINUE lit as it is chosen.
+// CALLBACK under the title's left half, HANG UP under its right; CALLBACK lit as it is chosen.
 function menu(grid: Grid, place: Title, time: number): void {
 	const half = Math.floor(place.w / HALF)
 	const y = place.at.y + place.rows + MENU.below
@@ -183,7 +184,7 @@ function over_draw(codec: Codec, grid: Grid, state: ThemeState): void {
 	if (tick < MG_OVER.black) game_over(codec, grid, state)
 }
 
-// The ending's ticks that move on between ticks: the flying lines and the underline, CONTINUE's light and
+// The ending's ticks that move on between ticks: the flying lines and the underline, CALLBACK's light and
 // the fade.
 function is_over_moving(state: ThemeState): boolean {
 	const { tick } = state
@@ -197,7 +198,7 @@ function is_over_moving(state: ThemeState): boolean {
 function over_of(codec: Codec): ThemePart {
 	return {
 		ticks: MG_OVER.ticks,
-		note: 'game over: lines fly in and build a hollow, slanted, deep GAME OVER, CONTINUE lights, a shot, the picture fades to black',
+		note: 'link lost: lines fly in and build a hollow, slanted, deep LINK LOST, CALLBACK lights, a shot, the picture fades to black',
 		draw: (grid, _tick, state) => {
 			over_draw(codec, grid, state)
 		},
