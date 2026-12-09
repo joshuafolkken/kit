@@ -28,295 +28,154 @@ import { run_board_sound_trace, type Knot } from './run-board-sound-trace'
 const { speed_of } = run_board_sound_codec_console_map
 const { envelope_of } = run_board_sound_codec_console
 const { OVER_WHINE } = run_board_sound_codec_source_over
-const [OVER_FALL, OVER_HELD] = OVER_WHINE.voices
+const [, OVER_HELD] = OVER_WHINE.voices
 const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
 const { SELECT } = run_board_sound_codec_dial
 const { ENTER: RING, WHINE } = run_board_sound_codec_source_opening
 const { COUNTDOWN } = run_board_sound_codec_items
 const { HISS } = run_board_sound_codec_calls
 const { measured_notes } = run_board_sound_codec_console_map
-const { level_at, pitch_at } = run_board_sound_trace
+const { level_at } = run_board_sound_trace
 
-// The game over's whine (syYug2rV1qQ 1.07-4.96 s): one 22.05 kHz sample of an inharmonic cluster, its top
-// line 8783 Hz at the native speed, played ever slower to 4019 Hz, each partial's image above half the
-// rate kept; the held voice a note of its own. No noise layer over the lines (a grain read as hiss, the
-// user): the clip's noise under the lines is the sample's own, its loop's bed (`OVER_BED`), so it moves
-// with the fall; over the lines' images the flat band (`OVER_SPARKLE_NOTE`). Every voice is cut at
-// OVER_TOP, as the clip is. The fall warbles: the top line steps down to WARBLE_DIP of its pitch
-// for a few ms at irregular short spacings, the same ratio on every partial, so the speed steps, not one
-// partial.
-const WARBLE_DIP = 0.933
-const WARBLE_HELD: readonly [shortest: number, longest: number] = [6, 18]
-const WARBLE_DIPPED: readonly [shortest: number, longest: number] = [4, 8]
-const WARBLE_SEED = 29
+// The game over's whine on the SPU, fitted to MHr3ag7B410 (scratch fit, 2026-12-09): the sound of
+// syYug2rV1qQ 1.07-4.96 s pitched ×0.969 on every line, same timing. One 22.05 kHz sample of the fall's
+// clusters played ever slower (OVER_FALL_PITCH, the top line in Hz at ms), a held voice of its own; both
+// under one smooth level (OVER_LEVEL), cut at OVER_TOP as the clip is. No noise layer: the only noise is
+// the ADPCM's own coding.
 const OVER_LENGTH = 3885
-
-// The ms each warble step starts at, up to `end`: held and dipped in turn, each for a seeded length in its
-// range.
-function warble_steps(end: number): Array<number> {
-	const random = run_board_sound_click.seeded(WARBLE_SEED)
-	const steps: Array<number> = []
-
-	for (let ms = 0; ms < end;) {
-		const [shortest, longest] = steps.length % 2 === 0 ? WARBLE_HELD : WARBLE_DIPPED
-
-		steps.push(ms)
-		ms += shortest + Math.round(random() * (longest - shortest))
-	}
-
-	return steps
-}
-
-// `speed` with the whine's warble over its first `end` ms: each step a knot pair one ms apart, so its
-// pitch jumps as the SPU's does on a new pitch.
-function warbled(speed: ReadonlyArray<Knot>, end: number): Array<Knot> {
-	return warble_steps(end).flatMap(function step(ms, index): Array<Knot> {
-		const [from, to] = index % 2 === 0 ? [WARBLE_DIP, 1] : [1, WARBLE_DIP]
-		const lead: Array<Knot> = ms > 0 ? [[ms - 1, pitch_at(speed, ms - 1) * from]] : []
-
-		return [...lead, [ms, pitch_at(speed, ms) * to]]
-	})
-}
-
-// The fall's level, flat over its first second as the clip's whole cue is there: the knots read there
-// before dipped where the held voice's beats did, and the cue dipped under the clip.
-const OVER_FALL_ENVELOPE: ReadonlyArray<Knot> = [
-	[0, 0.0115],
-	[15, 0.0363],
-	[125, 0.038],
-	[400, 0.037],
-	[600, 0.038],
-	[750, 0.041],
-	[900, 0.04],
-	[1015, 0.0427],
-	[1070, 0.027],
-	[1085, 0.0398],
-	[1100, 0.027],
-	[1125, 0.0217],
-	[1165, 0.0216],
-	[1185, 0.0333],
-	[1245, 0.0232],
-	[1280, 0.0315],
-	[1325, 0.0177],
-	[1335, 0.0264],
-	[1355, 0.0302],
-	[1390, 0.0225],
-	[1405, 0.0284],
-	[1435, 0.026],
-	[1450, 0.0379],
-	[1465, 0.0226],
-	[1595, 0.0232],
-	[1610, 0.0299],
-	[1690, 0.0207],
-	[1750, 0.0231],
-	[1765, 0.0159],
-	[1805, 0.0234],
-	[1840, 0.0213],
-	[1855, 0.0338],
-	[1875, 0.0241],
-	[1930, 0.0181],
-	[2110, 0.0178],
-	[2125, 0.026],
-	[2140, 0.0177],
-	[2155, 0.0229],
-	[2200, 0.016],
-	[2275, 0.0198],
-	[2295, 0.0123],
-	[2345, 0.0225],
-	[2440, 0.0102],
-	[2555, 0.0173],
-	[2590, 0.0112],
-	[2650, 0.0168],
-	[2730, 0.00924],
-	[2765, 0.0147],
-	[2930, 0.00901],
-	[3025, 0.0162],
-	[3100, 0.00653],
+const OVER_FALL_PITCH: ReadonlyArray<Knot> = [
+	[5, 8511],
+	[115, 8451],
+	[165, 8370],
+	[255, 8178],
+	[375, 7878],
+	[505, 7633],
+	[675, 7253],
+	[1295, 6158],
+	[1945, 5175],
+	[2485, 4479],
+	[2605, 4365],
+	[3205, 4007],
+	[3505, 3904],
+	[3665, 3930],
+	[3890, 3894],
+]
+const OVER_FALL_NATIVE = 8511
+const OVER_LEVEL: ReadonlyArray<Knot> = [
+	[0, 0],
+	[15, 1],
+	[700, 0.99],
+	[950, 0.95],
+	[1200, 0.87],
+	[1450, 0.8],
+	[1700, 0.7],
+	[1950, 0.6],
+	[2200, 0.51],
+	[2450, 0.42],
+	[2700, 0.34],
+	[2950, 0.27],
+	[3200, 0.21],
+	[3450, 0.115],
+	[3700, 0.036],
 	[3885, 0],
 ]
-const OVER_HELD_ENVELOPE: ReadonlyArray<Knot> = [
-	[0, 0.0168],
-	[15, 0.0532],
-	[630, 0.0468],
-	[640, 0.0561],
-	[660, 0.0336],
-	[690, 0.06],
-	[700, 0.052],
-	[715, 0.0576],
-	[725, 0.0363],
-	[740, 0.0491],
-	[760, 0.0375],
-	[775, 0.06],
-	[780, 0.06],
-	[795, 0.0395],
-	[810, 0.0494],
-	[855, 0.0322],
-	[870, 0.0538],
-	[890, 0.0385],
-	[925, 0.0544],
-	[940, 0.0384],
-	[955, 0.0477],
-	[985, 0.034],
-	[1010, 0.0487],
-	[1030, 0.0396],
-	[1060, 0.0642],
-	[1075, 0.0344],
-	[1110, 0.0402],
-	[1125, 0.0248],
-	[1150, 0.0564],
-	[1165, 0.0387],
-	[1180, 0.041],
-	[1215, 0.018],
-	[1240, 0.0497],
-	[1260, 0.0322],
-	[1315, 0.0258],
-	[1340, 0.0508],
-	[1355, 0.0242],
-	[1370, 0.0369],
-	[1410, 0.0272],
-	[1435, 0.051],
-	[1450, 0.0335],
-	[1500, 0.0205],
-	[1525, 0.0508],
-	[1545, 0.0267],
-	[1575, 0.0307],
-	[1590, 0.0201],
-	[1615, 0.0462],
-	[1635, 0.024],
-	[1690, 0.0209],
-	[1710, 0.0416],
-	[1730, 0.0243],
-	[1760, 0.0288],
-	[1780, 0.0158],
-	[1805, 0.0395],
-	[1820, 0.0231],
-	[1855, 0.027],
-	[1875, 0.0176],
-	[1900, 0.0407],
-	[1920, 0.0241],
-	[1970, 0.0217],
-	[1995, 0.0363],
-	[2010, 0.0214],
-	[2045, 0.0252],
-	[2060, 0.014],
-	[2085, 0.0343],
-	[2100, 0.0192],
-	[2125, 0.0124],
-	[2155, 0.0163],
-	[2175, 0.0343],
-	[2205, 0.0135],
-	[2250, 0.0179],
-	[2275, 0.0331],
-	[2290, 0.0206],
-	[2300, 0.0285],
-	[2340, 0.0175],
-	[2365, 0.0311],
-	[2400, 0.0194],
-	[2465, 0.0259],
-	[2525, 0.00972],
-	[2550, 0.0299],
-	[2565, 0.0168],
-	[2620, 0.00869],
-	[2645, 0.0274],
-	[2685, 0.0122],
-	[2770, 0.0219],
-	[2810, 0.0102],
-	[2830, 0.0204],
-	[2900, 0.00676],
-	[2925, 0.0167],
-	[3000, 0.00631],
-	[3115, 0.0151],
-	[3180, 0.00516],
-	[3205, 0.0128],
-	[3275, 0.00345],
-	[3300, 0.0109],
-	[3885, 0],
+// The fall sample: OVER_FALL_LOOP whole blocks (the clip's loop, its band under 500 Hz repeating every
+// 1178 samples at 22.05 kHz whatever the speed), so its partials are the loop's harmonics, OVER_STEP of
+// the top line apart. The top cluster (OVER_TOP_LINES, each `offset` loop harmonics from the top, at its
+// dB) beats as a few lines spaced irregularly over about 60 cents: the clip's squeal. Every other cluster
+// (OVER_CLUSTERS, a ratio to the top line and its power in dB re the top cluster's) spreads its power
+// evenly over the loop harmonics within OVER_SPREAD of its ratio; no harmonic between them. The lines are
+// listed in seeded order, so the sample's Schroeder phases fall on them at random, not as a chirp.
+const OVER_FALL_RATE = 22_050
+const OVER_FALL_LOOP = 42
+const OVER_STEP =
+	OVER_FALL_RATE / (OVER_FALL_LOOP * run_board_sound_codec_spu.BLOCK_SAMPLES * OVER_FALL_NATIVE)
+const OVER_SPREAD = 0.012
+const OVER_SEED = 7
+const OVER_TOP_LINES: ReadonlyArray<readonly [offset: number, database: number]> = [
+	[-5, -1],
+	[-3, -3],
+	[-1, -2],
+	[0, -4],
+	[2, 0],
+	[4, -3],
+	[6, -1],
+	[8, -2],
 ]
-// The whine's thickness (scratch fit, 2026-12-09): no reverb (the clip falls silent right after the cue)
-// and no echo (the upper copy keeps its ratio while the delay an echo would need keeps growing), but a
-// second fall OVER_UPPER above the first, steady through the fall, and a held voice of three equal lines
-// a little apart with the comb of a looped sample (OVER_HELD_LINES, Hz and dB, read on the held part).
-const OVER_UPPER: readonly [ratio: number, database: number] = [1.067, -6.8]
-const OVER_HELD_PITCH = 3500.1
+const OVER_CLUSTERS: ReadonlyArray<readonly [ratio: number, database: number]> = [
+	[0.186, -22],
+	[0.204, -18],
+	[0.236, -13],
+	[0.248, -13],
+	[0.282, -16],
+	[0.304, -18],
+	[0.322, -15],
+	[0.356, -7],
+	[0.37, -8],
+	[0.402, -16],
+	[0.424, -16],
+	[0.444, -17],
+	[0.468, -2],
+	[0.504, -4],
+	[0.53, -10],
+	[0.56, -14],
+	[0.584, -14],
+	[0.608, -14],
+	[0.632, -15],
+	[0.656, -13],
+	[0.684, -11],
+	[0.708, -10],
+	[0.732, -8],
+	[0.756, -9],
+	[0.79, -11],
+	[0.814, -10],
+	[0.838, -11],
+	[0.862, -11],
+	[0.886, -10],
+	[0.914, -8],
+	[0.936, -4],
+	[0.96, -7],
+	[1.038, -8],
+	[1.06, -9],
+	[1.07, -9],
+	[1.094, -10],
+	[1.106, -10],
+	[1.138, -11],
+	[1.162, -13],
+	[1.186, -13],
+	[1.21, -14],
+	[1.23, -16],
+]
+// The held voice (read on the clip's held part): lines a little apart with the comb of a looped sample
+// (Hz and dB), its loop OVER_HELD_LOOP whole blocks at the chip's rate, the lines' beat kept.
+const OVER_HELD_PITCH = 3391.6
+const OVER_HELD_LOOP = 148
 const OVER_HELD_LINES: ReadonlyArray<readonly [hz: number, database: number]> = [
-	[3371.8, -8],
-	[3382.3, -11],
-	[3414.5, -11],
-	[3425.3, -11],
-	[3436, -13],
-	[3446.5, -13],
-	[3457.4, -9],
-	[3478.8, 0],
-	[3489.6, -6],
-	[3500.1, -2],
-	[3510.9, -9],
-	[3521.6, -1],
-	[3543.5, -12],
-	[3564.2, -12],
+	[3267.3, -8],
+	[3277.4, -11],
+	[3308.7, -11],
+	[3319.1, -11],
+	[3329.5, -13],
+	[3339.7, -13],
+	[3350.2, -9],
+	[3371, 0],
+	[3381.4, -6],
+	[3391.6, -2],
+	[3402.1, -9],
+	[3412.4, -1],
+	[3433.7, -12],
+	[3453.7, -12],
 ]
+// The voices' balance: the top cluster and the held voice each about 8 dB under the whole.
+const OVER_FALL_GAIN = 0.1
+const OVER_HELD_GAIN = 0.125
+// The clip's band top: its capture cuts every voice there.
+const OVER_TOP = 16_000
+type Line = readonly [multiple: number, level: number]
+type Random = ReturnType<typeof run_board_sound_click.seeded>
 
 function amplitude(database: number): number {
 	return 10 ** (database / 20)
-}
-
-// `note` played `ratio` faster throughout, `database` quieter: the same sample keyed again.
-function keyed_again(note: Note, ratio: number, database: number): Note {
-	const speed = note.speed ?? [[0, 1]]
-
-	return {
-		...note,
-		gain: note.gain * amplitude(database),
-		speed: speed.map(function faster([ms, value]): Knot {
-			return [ms, value * ratio]
-		}),
-	}
-}
-
-// The whine on the SPU (scratch fit `warp.ts`, `loop.ts`, 2026-12-09), each voice a looped sample: the
-// fall's loop read off the clip in the sample's own time (its band under 500 Hz repeats every 1178
-// samples at 22.05 kHz, r 0.44, whatever the speed), so OVER_FALL_LOOP whole blocks, the upper fall the
-// same sample keyed again; the held voice's band repeats at a steady period (its lines whole multiples
-// of one rate), OVER_HELD_LOOP the nearest whole blocks at the chip's rate. The coding error repeats
-// with each loop.
-const OVER_FALL_LOOP = 42
-const OVER_HELD_LOOP = 148
-const OVER_FALL_RATE = 22_050
-const OVER_FALL_PITCH = 8782.8
-// The fall sample's bed (scratch xup, 2026-12-09): the clip's loop is no clean cluster but
-// carries every loop harmonic between its lines, what the clip reads as noise, read in the sample's own
-// Hz (the clip's floor against the fall's speed). So each loop harmonic in a band at its level (a
-// partial's amplitude in dB, the top line's 2) spread by a seeded Rayleigh draw, the lines and the bed
-// listed in seeded order, so the sample's Schroeder phases fall on the bed at random, not as a chirp.
-const OVER_BED: Spectrum = [
-	[2000, 2500, -33.4],
-	[2500, 3500, -28.4],
-	[3500, 4000, -27.7],
-	[4000, 5000, -24.9],
-	[5000, 6000, -24.9],
-	[6000, 7500, -21.5],
-	[7500, 10_000, -23],
-	[10_000, 11_025, -24.4],
-]
-const OVER_BED_SEED = 7
-type Harmonic = readonly [multiple: number, level: number]
-type Random = ReturnType<typeof run_board_sound_click.seeded>
-
-// The loop harmonics `step` Hz apart in `bands` as multiples of `pitch`, each at its band's level
-// spread by a Rayleigh draw of `random`.
-function loop_bed(bands: Spectrum, step: number, pitch: number, random: Random): Array<Harmonic> {
-	return bands.flatMap(function band([low, high, database]): Array<Harmonic> {
-		const first = Math.ceil(low / step)
-
-		return Array.from(
-			{ length: Math.ceil(high / step) - first },
-			function partial(_, index): Harmonic {
-				return [
-					((first + index) * step) / pitch,
-					amplitude(database) * Math.sqrt(-Math.log(1 - random())),
-				]
-			},
-		)
-	})
 }
 
 // `items` in an order drawn from `random`.
@@ -327,85 +186,62 @@ function shuffled<Item>(items: ReadonlyArray<Item>, random: Random): Array<Item>
 		.map(({ item }) => item)
 }
 
-// The fall's lines with its loop's bed, in seeded order.
-function bedded(lines: ReadonlyArray<Harmonic>): Array<Harmonic> {
-	const random = run_board_sound_click.seeded(OVER_BED_SEED)
-	const step = OVER_FALL_RATE / (OVER_FALL_LOOP * run_board_sound_codec_spu.BLOCK_SAMPLES)
+// Each cluster's power (`top`, the top cluster's, times its dB) spread evenly over the loop harmonics
+// within OVER_SPREAD of its ratio, by harmonic index; two clusters sharing one add their powers.
+function cluster_powers(top: number): Map<number, number> {
+	const powers = new Map<number, number>()
 
-	return shuffled([...lines, ...loop_bed(OVER_BED, step, OVER_FALL_PITCH, random)], random)
+	for (const [ratio, database] of OVER_CLUSTERS) {
+		const first = Math.ceil((ratio * (1 - OVER_SPREAD)) / OVER_STEP)
+		const last = Math.floor((ratio * (1 + OVER_SPREAD)) / OVER_STEP)
+		const share = (top * 10 ** (database / 10)) / (last - first + 1)
+
+		for (let index = first; index <= last; index += 1) {
+			powers.set(index, (powers.get(index) ?? 0) + share)
+		}
+	}
+
+	return powers
+}
+
+// The fall sample's lines: the top cluster's and every other cluster's, in seeded order.
+function over_fall_lines(): Array<Line> {
+	const top = OVER_TOP_LINES.map(([offset, database]): Line => [
+		1 + offset * OVER_STEP,
+		amplitude(database),
+	])
+	const power = top.reduce((sum, [, level]) => sum + level * level, 0)
+	const clusters = [...cluster_powers(power)].map(([index, share]): Line => [
+		index * OVER_STEP,
+		Math.sqrt(share),
+	])
+
+	return shuffled([...top, ...clusters], run_board_sound_click.seeded(OVER_SEED))
 }
 
 const OVER_FALL_NOTE: Note = {
-	instrument: {
-		rate: OVER_FALL_RATE,
-		pitch: OVER_FALL_PITCH,
-		harmonics: bedded([
-			[0.08735, 0.0139],
-			[0.17073, 0.0881],
-			[0.18491, 0.0772],
-			[0.20363, 0.174],
-			[0.23596, 0.318],
-			[0.24787, 0.319],
-			[0.35678, 0.623],
-			[0.46965, 0.935],
-			[0.50312, 0.643],
-			[1, 2],
-		]),
-		imaged: true,
-	},
+	instrument: { rate: OVER_FALL_RATE, pitch: OVER_FALL_NATIVE, harmonics: over_fall_lines() },
 	length: OVER_LENGTH,
-	gain: 1.4,
-	envelope: OVER_FALL_ENVELOPE,
-	speed: warbled(speed_of(OVER_FALL?.pitch ?? []), OVER_LENGTH),
+	gain: OVER_FALL_GAIN,
+	envelope: OVER_LEVEL,
+	speed: speed_of(OVER_FALL_PITCH),
 }
 const OVER_HELD_NOTE: Note = {
 	instrument: {
 		rate: 44_100,
 		pitch: OVER_HELD_PITCH,
-		harmonics: OVER_HELD_LINES.map(function line([hz, database]): readonly [number, number] {
+		harmonics: OVER_HELD_LINES.map(function line([hz, database]): Line {
 			return [hz / OVER_HELD_PITCH, amplitude(database)]
 		}),
 	},
 	length: OVER_LENGTH,
-	gain: 1,
-	envelope: OVER_HELD_ENVELOPE,
+	gain: OVER_HELD_GAIN,
+	envelope: OVER_LEVEL,
 	at: OVER_HELD?.at ?? 0,
 }
-// The whine's sparkle: the clip's flat, non-periodic band over its lines' images, the chip's noise
-// generator at its top clock (flat over the band, falling under it, far under the lines), fading as the
-// clip's band does, faster than the cue.
-const OVER_SPARKLE_NOTE: Note = {
-	instrument: { pitch: 0, harmonics: [] },
-	length: OVER_LENGTH,
-	gain: 0.026,
-	envelope: [
-		[0, 0],
-		[15, 1],
-		[125, 1],
-		[375, 0.89],
-		[625, 0.79],
-		[875, 0.63],
-		[1125, 0.45],
-		[1375, 0.4],
-		[1625, 0.4],
-		[1875, 0.32],
-		[2125, 0.25],
-		[2375, 0.22],
-		[2625, 0.18],
-		[2875, 0.16],
-		[3125, 0.1],
-		[3375, 0.079],
-		[3625, 0.056],
-		[3885, 0],
-	],
-}
-// The clip's band top: its capture cuts every voice there, the sparkle's flat band most of all.
-const OVER_TOP = 20_000
 const OVER_WHINE_CHIP: ReadonlyArray<ChipNote> = [
 	{ note: OVER_FALL_NOTE, blocks: OVER_FALL_LOOP, top: OVER_TOP },
-	{ note: keyed_again(OVER_FALL_NOTE, ...OVER_UPPER), blocks: OVER_FALL_LOOP, top: OVER_TOP },
 	{ note: OVER_HELD_NOTE, blocks: OVER_HELD_LOOP, top: OVER_TOP },
-	{ note: OVER_SPARKLE_NOTE, blocks: 0, noise: { shift: 15, step: 4 }, top: OVER_TOP },
 ]
 
 // The opening's whine on the SPU (pEarkcns2rk 3.14-4.60 s, scratch fit `harm.ts`, `env.ts`, the mean
