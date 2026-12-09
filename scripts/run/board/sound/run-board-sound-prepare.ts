@@ -1,5 +1,6 @@
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { run_board_theme_defs, type Theme } from '#scripts/run/board/theme/run-board-theme-defs'
+import { run_board_sound_codec_variant } from './run-board-sound-codec-variant'
 import { run_board_sound_prepare_ask, type Ask } from './run-board-sound-prepare-ask'
 import { run_board_sound_wav } from './run-board-sound-wav'
 
@@ -48,10 +49,13 @@ function single(theme: Theme, { part, sound, typing }: Omit<Ask, 'id' | 'theme'>
 	else definition.score[sound.kind](sound.letters, sound.text)
 }
 
-// What an ask of `theme` resolves: its first-showing sounds, or the single sound it names.
+// What an ask of `theme` resolves, in the sound variant it was asked with: its first-showing sounds,
+// or the single sound it names.
 function needed(theme: Theme, ask: Omit<Ask, 'id' | 'theme'>): void {
-	if (run_board_sound_prepare_ask.is_single(ask)) single(theme, ask)
-	else first_showing(theme)
+	run_board_sound_codec_variant.within(ask.variant, () => {
+		if (run_board_sound_prepare_ask.is_single(ask)) single(theme, ask)
+		else first_showing(theme)
+	})
 }
 
 // Whether resolving the ask would render: the cheap look a full store ends at.
