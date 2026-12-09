@@ -299,28 +299,38 @@ const [WHINE_VOICE] = WHINE.voices
 const WHINE_PITCH = 1175
 const WHINE_LENGTH = 1460
 
-// The voice's pitch knots as speeds of a sample at `pitch`, in the cue's ms.
-function speed_from(pitch: ReadonlyArray<Knot>, at: number, native: number): Array<Knot> {
-	return pitch.map(([ms, hz]) => [ms + at, hz / native])
+// Pitch knots as speeds of the sample at WHINE_PITCH, in the cue's ms.
+function speed_from(pitch: ReadonlyArray<Knot>, at: number): Array<Knot> {
+	return pitch.map(([ms, hz]) => [ms + at, hz / WHINE_PITCH])
 }
 
 // The glide's pitch knots in the voice's ms, refitted to the clip's h3 track (cue ms less the voice's
 // start); the voice's own knots after them.
 const WHINE_GLIDE_PITCH: ReadonlyArray<Knot> = [
 	[5, 300],
-	[10, 298],
-	[15, 325],
-	[20, 341],
-	[25, 345],
-	[30, 381],
-	[35, 357],
-	[40, 411],
-	[45, 417],
-	[50, 418],
+	[10, 294],
+	[15, 328],
+	[20, 345],
+	[25, 341],
+	[30, 380],
+	[35, 351],
+	[40, 414],
+	[45, 414],
+	[50, 416],
 	[55, 432],
-	[60, 446],
-	[65, 469],
-	[70, 485],
+	[60, 449],
+	[65, 466],
+	[70, 488],
+	[75, 501],
+	[80, 523],
+	[85, 551],
+	[90, 558],
+	[95, 593],
+	[100, 605],
+	[105, 635],
+	[110, 660],
+	[115, 691],
+	[120, 714],
 ]
 
 // The voice's pitch knots with the glide's refitted ones in place of its own over their span.
@@ -330,11 +340,7 @@ function refitted(pitch: ReadonlyArray<Knot>): Array<Knot> {
 	return [...WHINE_GLIDE_PITCH, ...pitch.filter(([ms]) => ms > last)]
 }
 
-const WHINE_SPEED = speed_from(
-	refitted(WHINE_VOICE?.pitch ?? []),
-	WHINE_VOICE?.at ?? 0,
-	WHINE_PITCH,
-)
+const WHINE_SPEED = speed_from(refitted(WHINE_VOICE?.pitch ?? []), WHINE_VOICE?.at ?? 0)
 const WHINE_TAIL_ENVELOPE: ReadonlyArray<Knot> = [
 	[186.8, 0],
 	[201.8, 0.09],
@@ -357,44 +363,51 @@ function whine_note(
 	harmonics: ReadonlyArray<readonly [number, number]>,
 	gain: number,
 	envelope: ReadonlyArray<Knot>,
+	speed: ReadonlyArray<Knot> = WHINE_SPEED,
 ): Note {
 	const instrument = { rate: 44_100, pitch: WHINE_PITCH, harmonics }
 
-	return { instrument, length: WHINE_LENGTH, gain, envelope, speed: WHINE_SPEED }
+	return { instrument, length: WHINE_LENGTH, gain, envelope, speed }
 }
 
 const WHINE_GLIDE_NOTE = whine_note(
 	[
-		[1, 0.1],
-		[2, 0.2],
+		[1, 0.046],
+		[2, 0.084],
 		[3, 0.733],
-		[4, 0.403],
-		[5, 0.366],
-		[6, 0.315],
-		[7, 0.205],
-		[8, 0.139],
-		[9, 0.205],
-		[10, 0.125],
+		[4, 0.24],
+		[5, 0.103],
+		[6, 0.164],
+		[7, 0.103],
+		[8, 0.082],
+		[9, 0.164],
+		[10, 0.052],
 	],
 	1,
 	[
 		[0, 0],
 		[17, 0],
-		[19, 0.018],
-		[20.5, 0.03],
+		[19, 0.015],
+		[20.5, 0.09],
 		[21.5, 0.09],
-		[25, 0.12],
-		[33.8, 0.41],
-		[36.8, 0.7],
-		[41.8, 0.25],
-		[46.8, 1],
-		[81.8, 0.84],
-		[106.8, 0.74],
-		[111.8, 0.87],
-		[121.8, 0.66],
-		[131.8, 0.8],
-		[136.8, 0.65],
-		[186.8, 0.546],
+		[23, 0.1],
+		[25, 0.08],
+		[28, 0.2],
+		[31, 0.75],
+		[34, 0.6],
+		[38, 0.5],
+		[42, 0.55],
+		[46.8, 0.8],
+		[55, 1.1],
+		[59, 1.12],
+		[61, 0.95],
+		[65, 0.85],
+		[81.8, 0.57],
+		[92, 0.52],
+		[110, 0.62],
+		[136.8, 0.52],
+		[170, 0.42],
+		[190, 0.4],
 		[201.8, 0],
 	],
 )
@@ -413,10 +426,11 @@ const WHINE_BRIGHT_NOTE = whine_note(
 	1,
 	[
 		[186.8, 0],
-		[201.8, 0.52],
-		[311.8, 0.286],
-		[366.8, 0.211],
-		[371.8, 0.141],
+		[201.8, 0.45],
+		[311.8, 0.246],
+		[366.8, 0.18],
+		[371.8, 0.14],
+		[378, 0.1],
 		[386.8, 0],
 	],
 )
@@ -446,7 +460,7 @@ const WHINE_UPPER_NOTE = whine_note(
 		[16, 0.6],
 		[17, 0.5],
 	],
-	0.03,
+	0.038,
 	[
 		[81.8, 0],
 		[91.8, 1],
@@ -454,11 +468,85 @@ const WHINE_UPPER_NOTE = whine_note(
 		[141.8, 0],
 	],
 )
+// The glide's second tone: the clip's off-harmonic lines (its h6 as loud as the glide's h3, its h7 a
+// little under) are a second voice gliding faster, up to the hold's pitch where the glide ends (scratch
+// fix7 `twin.ts`, 2026-12-09); knots in the cue's ms. The knots before it sounds, and those where it is
+// still faint, set its phase against the glide's: the two tones' beat, as the clip's.
+const WHINE_TWIN_PITCH: ReadonlyArray<Knot> = [
+	[0, 199],
+	[20, 172],
+	[30, 168],
+	[35, 158],
+	[40, 167],
+	[45, 207],
+	[50, 224],
+	[55, 220],
+	[60, 227],
+	[65, 251],
+	[70, 260],
+	[75, 283],
+	[80, 297],
+	[85, 316],
+	[90, 329],
+	[95, 351.5],
+	[100, 376.5],
+	[105, 393.5],
+	[110, 420],
+	[115, 444.3],
+	[120, 470.3],
+	[125, 497.8],
+	[130, 528.7],
+	[135, 557.4],
+	[140, 592.4],
+	[145, 626.5],
+	[150, 662],
+	[155, 707],
+	[160, 746],
+	[165, 793],
+	[170, 840],
+	[175, 889],
+	[180, 941],
+	[185, 995.6],
+	[190, 1060],
+	[195, 1110],
+	[200, 1175],
+]
+const WHINE_TWIN_NOTE = whine_note(
+	[
+		[1, 0.065],
+		[2, 0.058],
+		[3, 0.092],
+		[4, 0.15],
+		[5, 0.146],
+		[6, 0.733],
+		[7, 0.5],
+		[8, 0.073],
+		[9, 0.13],
+	],
+	1,
+	[
+		[0, 0],
+		[21, 0],
+		[25, 0.04],
+		[33.8, 0.2],
+		[46.8, 0.5],
+		[60, 0.45],
+		[81.8, 0.85],
+		[100, 0.85],
+		[120, 0.6],
+		[136.8, 0.6],
+		[170, 0.5],
+		[190, 0.55],
+		[201.8, 0],
+	],
+	speed_from(WHINE_TWIN_PITCH, 0),
+)
 // The clip's band top: its capture cuts the whine there, its 7-11 kHz band's share matched with the
 // cut here (scratch fix3 `ana.ts`, 2026-12-09).
 const WHINE_TOP = 10_500
 const OPENING_WHINE_CHIP: ReadonlyArray<ChipNote> = [
 	WHINE_GLIDE_NOTE,
+	WHINE_TWIN_NOTE,
 	WHINE_BRIGHT_NOTE,
 	WHINE_TAIL_NOTE,
 	WHINE_UPPER_NOTE,
