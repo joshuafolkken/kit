@@ -127,6 +127,16 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
   (`run-board-sound-palettes-codec.ts`, the user's rule, 2026-12-09).
 - A noise-main sound (static, an explosion) → the measured lines plus noise bands; a source model
   thins and roughens it (the user's rule, 2026-12-09; `run-board-sound-palettes-codec.ts`).
+- A theme imitating a console → play its sounds as that console does: an instrument (a sample from a
+  measured harmonic recipe at its native rate) keyed on as a note (speed, ADSR, length)
+  (the user's rule, 2026-12-09; `run-board-sound-codec-console.ts`).
+- A cartridge with a sound chip (SCC, FM-PAC/YM2413, VRC6/7, N163, FDS, MMC5) → identify it from the
+  measurement and play the sound as that chip does (the user's rule, 2026-12-09).
+- An instrument → measure it once, from its cleanest clip (the user's rule, 2026-12-09).
+- A console's event-locked noise (ADPCM grain) → the instrument's own; capture hiss never
+  (the user's rule, 2026-12-09; `run-board-sound-codec-console.ts`).
+- Whether a cue moves to the console model → the user's ear decides, per cue (the user's rule,
+  2026-12-09; `run-board-sound-palettes-codec.ts`).
 - Fitting an envelope → measure its error on linear amplitude, as the renderer interpolates, never in
   dB (the user's rule, 2026-12-09).
 - A clip's noise band with a steep edge → a steep edge (`order`), never a first-order skirt; a noise
