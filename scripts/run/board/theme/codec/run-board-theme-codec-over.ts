@@ -210,6 +210,6 @@ function is_sign_off(): boolean {
 	return process.env[ENDING_ENV] === SIGN_OFF
 }
 
-const run_board_theme_codec_over = { MG_OVER, along, is_sign_off, over_of }
+const run_board_theme_codec_over = { MG_OVER, SIGN_OFF, along, is_sign_off, over_of }
 
 export { run_board_theme_codec_over }

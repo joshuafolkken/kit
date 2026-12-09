@@ -39,11 +39,11 @@ function first_showing(theme: Theme): Array<string | undefined> {
 }
 
 // What a single ask of `theme` resolves: the part it names, the event's sound, or its typing loop at
-// the pace it names; a part under the reverb it was asked with.
-function single(theme: Theme, { part, sound, typing, reverb }: Omit<Ask, 'id' | 'theme'>): void {
+// the pace it names.
+function single(theme: Theme, { part, sound, typing }: Omit<Ask, 'id' | 'theme'>): void {
 	const definition = THEME_DEFS[theme]
 
-	if (part !== undefined) definition.score.part(...part, reverb)
+	if (part !== undefined) definition.score.part(...part)
 	else if (sound === undefined) definition.typing(typing ?? definition.intro.letter_ms)
 	else definition.score[sound.kind](sound.letters, sound.text)
 }

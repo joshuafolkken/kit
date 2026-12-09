@@ -9,7 +9,6 @@ import { run_board_sound_codec_measured, type Measured } from './run-board-sound
 import { run_board_sound_codec_menu } from './run-board-sound-codec-menu'
 import { run_board_sound_codec_msx } from './run-board-sound-codec-msx'
 import { run_board_sound_codec_over } from './run-board-sound-codec-over'
-import { run_board_sound_codec_reverb } from './run-board-sound-codec-reverb'
 import type { Cue, Palette } from './run-board-sound-score'
 import { run_board_sound_shape } from './run-board-sound-shape'
 import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-voice'
@@ -41,7 +40,7 @@ const { TRILL } = run_board_sound_codec_msx
 const { NOTICE_END, PEAK_TICKS, TICK_MS, TRACE_END, TRACE_EVERY } = run_board_theme_host_state
 const { MG_DIAL, MG_OPEN } = run_board_theme_codec_opening
 const { MG_END } = run_board_theme_codec_ending
-const { is_sign_off } = run_board_theme_codec_over
+const { SIGN_OFF, is_sign_off } = run_board_theme_codec_over
 const { BANG, OVER_WHINE } = run_board_sound_codec_over
 
 const SILENT: Sound = { peak: 0, layers: [] }
@@ -179,8 +178,8 @@ const CODEC: Palette = {
 	opening_cues: opening_cues(),
 	ending_cues: is_sign_off() ? sign_off_cues() : over_cues(),
 	part_bed: QUIET,
-	// Its strengths; the one in force reverbs the OPENING and the ENDING (`run-board-sound-codec-reverb.ts`).
-	part_reverbs: run_board_sound_codec_reverb.CODEC_REVERBS,
+	// The previous ENDING is a WAV of its own, never the game over's.
+	...(is_sign_off() && { ending_variant: SIGN_OFF }),
 }
 
 const run_board_sound_palettes_codec = { CODEC }

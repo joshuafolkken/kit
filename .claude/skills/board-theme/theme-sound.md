@@ -116,6 +116,8 @@ The user's rules (2026-11-27, 11-28, 11-29); the study, finish and land stages
 - A layer under another sound whose scene ratio would break PROGRESS < ROW < NOTICE, or make the
   layer the event's loudest → set it by ear with the user, as one named constant whose comment keeps
   the measured ratio as the record (the user's rule, 2026-12-07).
+- A reverb over measured sounds → none: the codec's was built and measured unnecessary (the fitted
+  envelopes carry the room; RT60 within 0.1 s dry); a by-ear sound that needs one → commit 442c28521.
 
 ## How kit plays them
 

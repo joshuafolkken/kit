@@ -1,7 +1,5 @@
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
-import { run_board_sound_codec_reverb } from './run-board-sound-codec-reverb'
 import { run_board_sound_prime } from './run-board-sound-prime'
-import { run_board_sound_reverb, type Reverb } from './run-board-sound-reverb'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_voice, type Bed, type Level, type Sound } from './run-board-sound-voice'
 import { run_board_sound_wav } from './run-board-sound-wav'
@@ -96,9 +94,9 @@ interface Palette {
 	ending_cues?: ReadonlyArray<Cue>
 	// The OPENING's and the ENDING's bed where it is not the NOTICE's.
 	part_bed?: Bed
-	// The reverbs over the OPENING's and the ENDING's whole mix, by name, where given
-	// (`run-board-sound-reverb.ts`): the one in force is laid (`run-board-sound-codec-reverb.ts`).
-	part_reverbs?: Readonly<Record<string, Reverb>>
+	// The name of the ENDING the run picked where the theme has more than one
+	// (`JOSH_BOARD_CODEC_ENDING`), so each ENDING is a WAV of its own.
+	ending_variant?: string
 }
 
 // A one-shot sound at its time on an event's or a part's time line.
@@ -125,9 +123,7 @@ interface Score {
 	key: (kind: 'row' | 'progress', letters: number, text: string) => string
 	// Whether the typing trill sounds while a PROGRESS types (`Palette.progress_untrilled`).
 	is_progress_trilled: boolean
-	// `reverb`: the name of the palette's reverb laid over it; the one in force where none is given
-	// (`run-board-sound-codec-reverb.ts`).
-	part: (name: PartName, ms: number, reverb?: string) => string | undefined
+	part: (name: PartName, ms: number) => string | undefined
 	// The opening's last sound alone — the board appearing — closing an opening a key skipped.
 	appear: () => string | undefined
 	// The sounds a ROW or a PROGRESS places whatever its length, kept in memory: read from the sound
@@ -299,33 +295,24 @@ function part_bed_of(palette: Palette, is_opening: boolean): Bed {
 	return is_opening ? own : sinking(own)
 }
 
-function part_track(
-	palette: Palette,
-	name: PartName,
-	ms: number,
-	reverb: Reverb | undefined,
-): Samples {
+function part_track(palette: Palette, name: PartName, ms: number): Samples {
 	const is_opening = name === 'opening'
 	const bed = part_bed_of(palette, is_opening)
 	const last = is_opening ? palette.appear : palette.vanish
 	const cues = cues_within(is_opening ? palette.opening_cues : palette.ending_cues, ms)
-	const track = fitted(
+
+	return fitted(
 		[bed_part(bed, 0, ms, is_opening ? OPENING_GAIN : HELD_GAIN), ...cues, ending_at(last, ms)],
 		ms,
 	)
-
-	return reverb === undefined ? track : run_board_sound_reverb.with_reverb(track, reverb)
 }
 
-// The palette's reverb named `name`; none where it has no reverb of that name.
-function reverb_named(palette: Palette, name: string): Reverb | undefined {
-	return palette.part_reverbs?.[name]
-}
+// A part's track key: its length, and for an ENDING the variant the run picked where it has one
+// (`Palette.ending_variant`), so each variant is a WAV of its own.
+function part_key(palette: Palette, name: PartName, ms: number): string {
+	const variant = name === 'ending' ? palette.ending_variant : undefined
 
-// A part's track key: its length, and the reverb's name where it has one, so each strength is a WAV of
-// its own.
-function part_key(ms: number, reverb: Reverb | undefined): string {
-	return reverb === undefined ? String(ms) : `${String(ms)}-${reverb.name}`
+	return variant === undefined ? String(ms) : `${String(ms)}-${variant}`
 }
 
 // A track at its own loudness: `pcm` scales to the loudest sample, so it is given that loudest, held
@@ -372,12 +359,9 @@ function track_wav(name: string, key: string, render: () => Samples): string | u
 	return file
 }
 
-// A part's WAV, under the palette's reverb named `name` where it has one.
-function part_wav(palette: Palette, part: PartName, ms: number, name: string): string | undefined {
-	const reverb = reverb_named(palette, name)
-
-	return track_wav(`${palette.name}-${part}`, part_key(ms, reverb), () =>
-		part_track(palette, part, ms, reverb),
+function part_wav(palette: Palette, part: PartName, ms: number): string | undefined {
+	return track_wav(`${palette.name}-${part}`, part_key(palette, part, ms), () =>
+		part_track(palette, part, ms),
 	)
 }
 
@@ -425,8 +409,7 @@ function score_of(palette: Palette): Score {
 		progress: (letters) => progress_wav(palette, letters),
 		key: (kind, letters, text) => key_of(palette, kind, letters, text),
 		is_progress_trilled: palette.progress_untrilled !== true,
-		part: (part, ms, reverb = run_board_sound_codec_reverb.reverb()) =>
-			part_wav(palette, part, ms, reverb),
+		part: (part, ms) => part_wav(palette, part, ms),
 		appear: () => appear_wav(palette),
 		prime: () => {
 			run_board_sound_prime.prime(palette)
