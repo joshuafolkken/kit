@@ -173,7 +173,7 @@ describe('parallel no-filing producers', () => {
 		// 2026-12-05 (F26): the user set the default to six.
 		'セッションで示されていない → 同時に 6 体まで。利用者が示した上限はこれに代わる',
 		'複数を同時に渡す前に数を返信で示し、上限を守る',
-		'その `producer` が持つファイルとほかが持つファイル、ブランチが動いたら `git merge wip/<name>` で取り込むこと',
+		'その `producer` が持つファイルとほかが持つファイル、ブランチが動いたら `pnpm josh git:checkpoint <name> "<what>"` が取り込むこと（`git merge` は自分で打たない）',
 		// 2026-12-05 (F28): the brief prints these lines instead of the main line hand-writing them.
 		'各 brief に書く（`producer:brief <name> --owns "<…>" --others "<…>"` が出す）',
 		'共有ファイルに触る前に止めて報告すること、マシンを共有していること',
@@ -184,11 +184,14 @@ describe('parallel no-filing producers', () => {
 	})
 
 	it.each([
-		'On a clean tree you may run `git merge wip/<name>` first (a no-op when you are alone on it)',
-		'on a dirty one the checkpoint commits first and refuses if the branch moved on',
-		're-run the related tests of the files the merge brought in, checkpoint',
+		// 2026-12-09: the auto-mode classifier refused a producer's bare `git merge wip/<name>`.
+		'takes `wip/<name>` in (a fast-forward where it can, else a merge)',
+		'Never run `git merge wip/<name>` yourself',
+		'`pnpm josh git:checkpoint <name> "start"` on the clean tree',
+		're-run the related tests of the files it brought in',
+		'resolve the conflicted files, checkpoint again',
 		'Other producers may work the same `wip/<name>` at once on files disjoint from yours.',
-	])('tells the producer to merge before each checkpoint: %s', (phrase) => {
+	])('tells the producer the checkpoint takes the branch in: %s', (phrase) => {
 		expect(read_unwrapped(PRODUCER)).toContain(phrase)
 	})
 })

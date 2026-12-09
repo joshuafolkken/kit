@@ -11,12 +11,12 @@ import { git_worktree } from './git-worktree'
 // The settings deny list and the index rule refuse a raw `git add` / `git commit`, so the producer
 // hook passes this one command instead (`producer-checkpoint.ts`). It stages everything, commits a
 // `WIP checkpoint:` subject with lefthook skipped — a checkpoint is not a finish, so the ship refuses
-// one left on the tip (`git-checkpoint-tip.ts`) — and points `wip/<name>` at it for the next producer.
+// one left on the tip (`git-checkpoint-tip.ts`) — takes in `wip/<name>` as other producers on the same
+// branch moved it, and points `wip/<name>` at the result for the next producer.
 const SUCCESS_EXIT_CODE = 0
 const FAILURE_EXIT_CODE = 1
 const USAGE = 'usage: pnpm josh git:checkpoint <name> "<what>"'
 const NAME = /^\w[\w.-]*$/u
-const NO_HOOKS = { LEFTHOOK: '0' }
 
 // A work name `wip/<name>` can carry — shared with `josh producer:brief`, which names the same branch.
 function is_name(name: string): boolean {
@@ -41,8 +41,8 @@ async function refusal(): Promise<string | undefined> {
 	return branch === default_branch ? `on ${branch}, the default branch` : undefined
 }
 
-// A staged change, or a merge waiting for its commit — the remedy's `git merge wip/<name>` may stop on
-// a conflict, and the checkpoint is what concludes it.
+// A staged change, or a merge waiting for its commit — the take-in of `wip/<name>` may stop on a
+// conflict, and the re-run after the producer resolves it is what concludes it.
 async function has_work(): Promise<boolean> {
 	if ((await git_spawn.read(['diff', '--cached', '--name-only'])) !== '') return true
 
@@ -53,16 +53,18 @@ async function commit(what: string): Promise<void> {
 	const message = git_checkpoint_tip.checkpoint_subject(what)
 
 	await git_spawn.with_output('commit', ['-m', message], {
-		environment: NO_HOOKS,
+		environment: git_checkpoint_reference.NO_HOOKS,
 		timeout_ms: SUITE_TIMEOUT_MS,
 	})
 }
 
-// Committed first, the ref moved second (`git-checkpoint-reference.ts`): a refused move then leaves the
-// work committed here, and the re-run after the merge has nothing new to commit but still moves the ref.
+// Committed first, `wip/<name>` taken in second, the ref moved last (`git-checkpoint-reference.ts`): the
+// merge never meets uncommitted work, a conflict or a refused move leaves the work committed here, and
+// the re-run commits the resolution, takes in what is still missing and moves the ref.
 async function checkpoint(name: string, what: string): Promise<string> {
 	await git_spawn.read(['add', '-A'])
 	if (await has_work()) await commit(what)
+	await git_checkpoint_reference.take_in(name)
 	await git_checkpoint_reference.advance(name)
 
 	return await git_spawn.read(['rev-parse', '--short', 'HEAD'])
