@@ -387,9 +387,9 @@ const OVER_WHINE_CHIP: ReadonlyArray<ChipNote> = [
 // The opening's whine on the SPU (pEarkcns2rk 3.14-4.60 s, scratch fit `harm.ts`, `env.ts`, the mean
 // spectrum's floor, 2026-12-09): one 44.1 kHz sample per stretch of its timbre, each keyed on along the
 // clip's rise to 1175 Hz (its pitch at the native speed), each recipe the clip's partials over that
-// stretch: the glide's weight on h3-h6, the bright hold's on h6-h7, the tail's on h4. Past the bright
-// hold the clip is mostly noise, its floor falling from 1-3 kHz to the codec's cut: a one-shot noise
-// sample at 22.05 kHz under the tail.
+// stretch: the glide's weight on h3-h6, the bright hold's on h6-h7, the tail's on h4. Clean: the clip's
+// noise (most of its tail) is left out as the capture's, not the chip's; the tail's lines at their own
+// share of the clip's tail.
 const [WHINE_VOICE] = WHINE.voices
 const WHINE_PITCH = 1175
 const WHINE_LENGTH = 1460
@@ -399,31 +399,7 @@ function speed_from(pitch: ReadonlyArray<Knot>, at: number, native: number): Arr
 	return pitch.map(([ms, hz]) => [ms + at, hz / native])
 }
 
-// The clip's lines stand only a little over the noise beside them: its pitch never holds still. A
-// seeded jitter of `depth` either way, a knot each JITTER_STEP ms, spreads each line as the clip's.
-const JITTER_STEP = 8
-
-function jittered(
-	speed: ReadonlyArray<Knot>,
-	end: number,
-	depth: number,
-	seed: number,
-): Array<Knot> {
-	const random = run_board_sound_click.seeded(seed)
-
-	return Array.from({ length: Math.floor(end / JITTER_STEP) + 1 }, function knot(_, index): Knot {
-		const ms = index * JITTER_STEP
-
-		return [ms, pitch_at(speed, ms) * (1 + depth * (random() + random() - 1))]
-	})
-}
-
-const WHINE_SPEED = jittered(
-	speed_from(WHINE_VOICE?.pitch ?? [], WHINE_VOICE?.at ?? 0, WHINE_PITCH),
-	WHINE_LENGTH,
-	0.02,
-	31,
-)
+const WHINE_SPEED = speed_from(WHINE_VOICE?.pitch ?? [], WHINE_VOICE?.at ?? 0, WHINE_PITCH)
 const WHINE_TAIL_ENVELOPE: ReadonlyArray<Knot> = [
 	[185, 0],
 	[200, 0.09],
@@ -519,45 +495,19 @@ const WHINE_TAIL_NOTE = whine_note(
 		[8, 0.04],
 		[9, 0.06],
 	],
-	0.5,
+	0.74,
 	WHINE_TAIL_ENVELOPE,
 )
-const WHINE_NOISE_NOTE: Note = {
-	instrument: {
-		rate: 22_050,
-		pitch: 0,
-		harmonics: [],
-		grain: {
-			spectrum: [
-				[0, 500, -9],
-				[500, 1000, -4],
-				[1000, 3000, 0],
-				[3000, 4000, -5],
-				[4000, 5000, -10],
-				[5000, 6000, -12],
-				[6000, 7000, -15],
-				[7000, 8000, -17],
-				[8000, 9000, -23],
-				[9000, 10_000, -26],
-				[10_000, 11_000, -32],
-			],
-			level: 3,
-			seed: 11,
-		},
-	},
-	length: WHINE_LENGTH,
-	gain: 0.8,
-	envelope: WHINE_TAIL_ENVELOPE,
-}
 const OPENING_WHINE_CHIP: ReadonlyArray<ChipNote> = [
 	{ note: WHINE_GLIDE_NOTE, blocks: 150 },
 	{ note: WHINE_BRIGHT_NOTE, blocks: 150 },
 	{ note: WHINE_TAIL_NOTE, blocks: 150 },
-	{ note: WHINE_NOISE_NOTE, blocks: 0 },
 ]
 
-// The opening's static on the SPU (uTocTDcE0PY 13.40-14.68 s): the measured hiss's bands and envelope
-// as one one-shot ADPCM noise sample, its faint whistles left out (far under the noise).
+// The opening's static on the SPU (uTocTDcE0PY 13.40-14.68 s): one one-shot ADPCM noise sample, its
+// bands near flat to the codec's cut as the clip's bursts are, rising in the clip's ramp and decaying
+// to the next burst, its faint whistles left out (far under the noise). Its level against the call
+// waits on the clean rip.
 const HISS_NOTE: Note = {
 	instrument: {
 		rate: 22_050,
