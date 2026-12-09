@@ -25,13 +25,12 @@ import {
 // The keys of a themed live board (joshuafolkken/kit#8917, Issue 4-3 and 4-4): any key skips the
 // opening to the board; Ctrl-C plays the ending, and any key during it — Ctrl-C too — leaves at once;
 // `/` toggles demo mode, whose footer names the work picked and its keys in place of the legend
-// (`run-board-demo-footer.ts`). In demo mode `0`-`9` and `y` pick the work, `s` `a` `d`
+// (`run-board-demo-footer.ts`). In demo mode `THEME_KEYS` (`0` none, then `1`-`9` `t` `y` …) pick the work, `s` `a` `d`
 // `w` play IDLE, PROGRESS, ROW and NOTICE from the demo's sample texts, `q` and `e` the opening and the
 // ending, `f` the effects' smoothness, `c` the frame ceiling, and every other key — the folds, the sound switch — is taken by it. Leaving it after a switch
 // keeps the new theme and saves it as `JOSH_BOARD_THEME` in `.env`, that line alone.
 
-const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, THEME_KEYS, effect_name, theme_index } =
-	run_board_demo_keys
+const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, effect_name, theme_index } = run_board_demo_keys
 const NOTICE_EVENT: DemoKey = 'n'
 const NOTICE_CUE: CueName = 'alert'
 const { play_part, take_keys } = run_board_theme_run
@@ -77,7 +76,7 @@ function show(run: ThemeRun, value: ThemeValue): void {
 	if (run.demo !== undefined) run.demo.timeline = run_board_theme_run.IDLE
 }
 
-// `0`-`9`, `y`: the work switched to, on its idle board.
+// A work's key (`THEME_KEYS`): the work switched to, on its idle board.
 function demo_value(run: ThemeRun, key: string): boolean {
 	const index = theme_index(key)
 	const value = index === undefined ? undefined : THEME_VALUES[index]
@@ -161,6 +160,20 @@ function switch_pressed(run: ThemeRun, key: string, ports: ThemeKeyPorts): boole
 	return true
 }
 
+// What follows a demo press that did something (`key`, none for a pick by value): the board redrawn,
+// the sound it replaced ended, the press's cue sounded, who watches told.
+function settled(
+	run: ThemeRun,
+	before: PlayingPart | undefined,
+	key: string,
+	ports: ThemeKeyPorts,
+): void {
+	run_board_theme_run.switched(run)
+	replaced(run, before, ports)
+	cued(run, key, ports)
+	told(run, ports)
+}
+
 // A key in demo mode played: the board redrawn at once, so its footer names what the key picked on the
 // frame it starts on — a work or what plays on it alike; the sound of the effect it replaces ended, and
 // the cue of the event it starts sounded.
@@ -170,15 +183,15 @@ function pressed(run: ThemeRun, key: string, ports: ThemeKeyPorts): void {
 
 	if (!press_demo(run, key, ports.now())) return
 	played(run, key)
-	run_board_theme_run.switched(run)
-	replaced(run, before, ports)
-	cued(run, key, ports)
-	told(run, ports)
+	settled(run, before, key, ports)
 }
 
-// The work's demo key: the digit or `y` at its place among the works.
-function key_of(value: ThemeValue): string {
-	return THEME_KEYS.charAt(THEME_VALUES.indexOf(value))
+// A work shown in demo mode as its key shows it — a work past the last key, which has none, alike.
+function shown_in_demo(run: ThemeRun, value: ThemeValue, ports: ThemeKeyPorts): void {
+	const before = run.part
+
+	show(run, value)
+	settled(run, before, '', ports)
 }
 
 // Outside demo mode: shown as demo mode's key shows it — on its idle board, the sound of what it
@@ -190,11 +203,10 @@ function pick_live(run: ThemeRun, value: ThemeValue, ports: ThemeKeyPorts): void
 	leave(run, ports)
 }
 
-// In demo mode: switched by the work's own demo key, so the pick and the key cannot differ, and demo
-// mode stays. The pick is a choice made, so it is saved at once, and leaving demo mode later saves it
-// no second time.
+// In demo mode: switched as the work's own demo key switches it, and demo mode stays. The pick is a
+// choice made, so it is saved at once, and leaving demo mode later saves it no second time.
 function pick_in_demo(run: ThemeRun, value: ThemeValue, ports: ThemeKeyPorts): void {
-	pressed(run, key_of(value), ports)
+	shown_in_demo(run, value, ports)
 	const { demo } = run
 
 	if (demo === undefined || demo.entered === value) return

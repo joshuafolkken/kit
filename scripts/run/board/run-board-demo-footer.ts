@@ -31,6 +31,7 @@ const {
 	SMOOTH_NAME,
 	THEME_KEYS,
 	effect_name,
+	keyed,
 } = run_board_demo_keys
 const { MAX_FPS, max_fps } = run_board_frame_pace
 const { ceiling_stops } = run_board_demo_switches
@@ -65,7 +66,8 @@ function name_of(value: ThemeValue): string {
 // The works a digit picks: the first keys row holds them, the letters' works start the second.
 const DIGIT_COUNT = 10
 
-// A work's key and name: the key of its place among the values, a letter in capitals.
+// A work's key and name: the key of its place among the values, a letter in capitals; none past the
+// last key.
 function theme_item(value: ThemeValue): string {
 	const key = THEME_KEYS.charAt(THEME_VALUES.indexOf(value)).toUpperCase()
 
@@ -85,7 +87,9 @@ const PART_ITEMS = new Map(
 	Array.from(PART_OF_KEY, ([key, part]) => [part, play_item(key)] as const),
 )
 
-const THEME_ITEMS = THEME_VALUES.map((value) => theme_item(value))
+// The works that have a key; one past the last key is not listed (`--theme` and a served menu still
+// pick it).
+const THEME_ITEMS = keyed(THEME_VALUES).map((value) => theme_item(value))
 // The smoothness switch, lit while it is on.
 const SMOOTH_ITEM = `${SMOOTH_KEY} ${SMOOTH_NAME}`
 
@@ -152,9 +156,11 @@ function effect_item(run: DemoRun, demo: DemoMode): string | undefined {
 	return EVENT_ITEMS.get(demo.over === demo.timeline ? IDLE_EVENT : event_of(demo.timeline))
 }
 
-// An item as the title row names it: `[key] name`.
+// An item as the title row names it: `[key] name`; a work with no key by its name alone.
 function captioned(item: string): string {
 	const [key = ''] = item.split(' ', 1)
+
+	if (key === '') return item.trimStart()
 
 	return `[${key}]${item.slice(key.length)}`
 }

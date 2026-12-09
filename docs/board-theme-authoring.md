@@ -99,7 +99,7 @@ kit, a `devDependency` of the repository, finds the repository's own package by 
 
 1. Build to the JS `exports` names: `pnpm exec tsc`, or `pnpm exec tsc --watch` in a second terminal. Restart `run:board` after each build.
 2. Draw it with `pnpm josh run:board --theme <name>`.
-3. Press `/` for demo mode, then the theme's key (`0`-`9` or `y`, by its place among the themes).
+3. Press `/` for demo mode, then the theme's key, by its place among the themes (`1`-`9`, then `t` `y` `u` …; the footer lists them).
 4. Play IDLE, PROGRESS, ROW and NOTICE with `s` `a` `d` `w`; the opening and ending with `q` `e`.
 5. Compare the look against `board:compare` goldens.
 6. Measure frame time with `--timing`.

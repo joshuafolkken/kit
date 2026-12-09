@@ -174,12 +174,12 @@ const THEME_DEFS: typeof BUILT_IN_DEFS & Readonly<Record<string, ThemeDefinition
 // Every row by its value.
 const ROWS: ReadonlyMap<string, ThemeDefinition> = new Map(Object.entries(THEME_DEFS))
 
-// Every theme value a board can show, in the demo key order: the built-in themes, then the add-ons that
-// loaded. The usage lists the values the names table finds (`run-board-theme-names.ts`).
-const THEMES: readonly [Theme, ...Array<Theme>] = [
+// Every theme value a board can show — the built-in themes and the add-ons that loaded — in the demo
+// key order (`run-board-theme-names.ts` → `ordered`). The usage lists the values the names table finds.
+const THEMES: readonly [Theme, ...Array<Theme>] = run_board_theme_names.ordered([
 	...BUILT_IN_THEMES,
 	...ADDONS.map(({ value }) => value),
-]
+])
 
 // The theme values in demo mode's key order: 0 none (`''`), then the themes in `THEMES`' order.
 const THEME_VALUES: ReadonlyArray<Theme | ''> = ['', ...THEMES]

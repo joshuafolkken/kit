@@ -7,7 +7,19 @@ import { run_board_theme_names } from './run-board-theme-names'
 // finder, which read package names alone and import no theme, and the `josh` command map's usage reaches
 // the theme names through it alone — no theme data, host or sound is loaded by every `josh` command.
 
-const { THEMES, THEME_ALIASES } = run_board_theme_names
+const { BUILT_IN_THEMES, THEMES, THEME_ALIASES, THEME_ORDER, ordered } = run_board_theme_names
+const FIRST_PARTY = [
+	'wopr',
+	'trace',
+	'flux',
+	'codec',
+	'nixie',
+	'skynet',
+	'magi',
+	'rk800',
+	'isac',
+	'ghost',
+]
 const THEME_DIR = path.join(SCRIPTS_DIR, 'run/board/theme')
 const SOUND_DIR = path.join(SCRIPTS_DIR, 'run/board/sound')
 const NAMES_FILE = path.join(THEME_DIR, 'run-board-theme-names.ts')
@@ -48,6 +60,40 @@ describe('run_board_theme_names', () => {
 	it('holds no value as an alias, and every alias names a value', () => {
 		expect(THEMES.filter((theme) => THEME_ALIASES.has(theme))).toStrictEqual([])
 		expect(new Set([...THEMES, ...THEME_ALIASES.values()])).toStrictEqual(new Set(THEMES))
+	})
+})
+
+// joshuafolkken/kit#45: the shown themes keep the first-party order, a missing one skipped, then every
+// other by its value.
+describe('run_board_theme_names.ordered', () => {
+	it('keeps the first-party order, ghost after isac', () => {
+		expect(THEME_ORDER).toStrictEqual(FIRST_PARTY)
+	})
+
+	it('shows every installed first-party theme in its order', () => {
+		expect(ordered(['ghost', ...BUILT_IN_THEMES])).toStrictEqual(FIRST_PARTY)
+	})
+
+	it('moves the themes after a missing one up, still in the order', () => {
+		expect(ordered(['isac', 'ghost', 'wopr', 'magi'])).toStrictEqual([
+			'wopr',
+			'magi',
+			'isac',
+			'ghost',
+		])
+	})
+
+	it('shows the add-ons it does not order after those it does, by their values', () => {
+		expect(ordered(['zeta', 'ghost', 'alpha', 'wopr'])).toStrictEqual([
+			'wopr',
+			'ghost',
+			'alpha',
+			'zeta',
+		])
+	})
+
+	it('orders the themes a board lists', () => {
+		expect(THEMES).toStrictEqual(ordered(THEMES))
 	})
 })
 

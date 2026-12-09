@@ -6,7 +6,7 @@ import { run_board_theme_addon_find } from './run-board-theme-addon-find'
 // These are the values the usage and help list; the values a board can show are the ones that loaded
 // (`run-board-theme-defs.ts` → `THEMES`).
 
-// The built-in theme values, each the board's name after `josh-`, in the demo key order.
+// The built-in theme values, each the board's name after `josh-`; the demo key order is `THEME_ORDER`'s.
 const BUILT_IN_THEMES = [
 	'wopr',
 	'trace',
@@ -27,15 +27,43 @@ type Theme = BuiltInTheme | (string & Record<never, never>)
 // kit's own theme values: the built-in themes.
 const KIT_THEMES: readonly [Theme, ...Array<Theme>] = BUILT_IN_THEMES
 
+// joshuafolkken/kit#45: the first-party themes' order — the built-in ones and the add-ons kit made —
+// which the shown themes keep, a value here installed or not.
+const THEME_ORDER: ReadonlyArray<Theme> = [
+	'wopr',
+	'trace',
+	'flux',
+	'codec',
+	'nixie',
+	'skynet',
+	'magi',
+	'rk800',
+	'isac',
+	'ghost',
+]
+const ORDER_SET: ReadonlySet<Theme> = new Set(THEME_ORDER)
+
+// The themes `values` holds in the order they are shown: those `THEME_ORDER` names in its order, then
+// every other by its value.
+function ordered(values: readonly [Theme, ...Array<Theme>]): readonly [Theme, ...Array<Theme>] {
+	const known = THEME_ORDER.filter((value) => values.includes(value))
+	const others = values
+		.filter((value) => !ORDER_SET.has(value))
+		.toSorted((left, right) => left.localeCompare(right, 'en'))
+	const [first = values[0], ...rest] = [...known, ...others]
+
+	return [first, ...rest]
+}
+
 // The installed add-on packages, split against kit's own values.
 const FOUND = run_board_theme_addon_find.find(KIT_THEMES)
 
-// Every theme value in the demo key order: kit's own, then each installed add-on package's, read off
-// its package name alone.
-const THEMES: readonly [Theme, ...Array<Theme>] = [
+// Every theme value in the demo key order (`ordered`): kit's own and each installed add-on package's,
+// read off its package name alone.
+const THEMES: readonly [Theme, ...Array<Theme>] = ordered([
 	...KIT_THEMES,
 	...FOUND.kept.map(({ value }) => value),
-]
+])
 
 // Issue 4-2: the works' full titles and short names a theme is also launched by, each read as the value
 // it names; the board holds only the values. An installed add-on's aliases take effect once it loads
@@ -58,7 +86,15 @@ const THEME_ALIASES: ReadonlyMap<string, Theme> = new Map<string, Theme>([
 	['shd', 'isac'],
 ])
 
-const run_board_theme_names = { BUILT_IN_THEMES, FOUND, KIT_THEMES, THEMES, THEME_ALIASES }
+const run_board_theme_names = {
+	BUILT_IN_THEMES,
+	FOUND,
+	KIT_THEMES,
+	THEMES,
+	THEME_ALIASES,
+	THEME_ORDER,
+	ordered,
+}
 
 export { run_board_theme_names }
 export type { BuiltInTheme, Theme }
