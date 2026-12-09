@@ -32,11 +32,12 @@ function console_tick(): Samples {
 }
 
 const FIRST_VOICE = { name: 'codec-typing', peak: TYPING_PEAK, part: tick, every: TICK_EVERY }
-// Each sound variant's typing voice (`run-board-sound-codec-variant.ts`); SOUND 2 types as SOUND 1
-// until its tick is measured again, SOUND 3 on the console, its WAV of its own.
+// The candidates' typing (`run-board-sound-palettes-codec.ts` → `CODEC_VARIANTS`): the tick on the
+// console, its WAV of its own; SOUND 2 and 3 type alike while they hold one candidate set.
+const CANDIDATE_VOICE = { ...FIRST_VOICE, name: 'codec-2-typing', part: console_tick }
 const VOICES: Readonly<Record<string, typeof FIRST_VOICE>> = {
-	[SECOND_VARIANT]: FIRST_VOICE,
-	[THIRD_VARIANT]: { ...FIRST_VOICE, name: 'codec-3-typing', part: console_tick },
+	[SECOND_VARIANT]: CANDIDATE_VOICE,
+	[THIRD_VARIANT]: CANDIDATE_VOICE,
 }
 
 // The typing in the sound variant in force.

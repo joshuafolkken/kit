@@ -17,6 +17,10 @@ import type { Sound } from './run-board-sound-voice'
 // and its level with the envelope. The capture's own hiss is never part of it. Computed, never
 // recorded; the instruments and the notes are data apart from this engine
 // (`run-board-sound-codec-instruments.ts`), so a player of note lists can grow on it.
+// Where the original hardware has a sound chip, emulate that chip, so an instrument's data is the
+// chip's own few values (a sample and its registers): MSX → PSG (AY-3-8910), SCC, FM; PS1 → SPU
+// (ADPCM, Gaussian interpolation, ADSR, reverb); Famicom → APU and the cartridge chips (the user's
+// rule, 2026-12-09).
 
 // A sample's grain: its noise bands at the sample's native speed and its level against the tone's.
 interface Grain {

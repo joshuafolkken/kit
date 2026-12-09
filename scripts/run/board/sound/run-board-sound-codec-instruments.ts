@@ -17,9 +17,9 @@ import { run_board_sound_trace, type Knot } from './run-board-sound-trace'
 // an envelope, a length). Read in scratch codec-fit (2026-12-09): a recipe is each partial's
 // energy-weighted RMS share of the partials' summed amplitude along the clip, so the timbre stays one
 // sample's while the note glides; an envelope is that summed amplitude, its knots kept where a straight
-// line misses by over 8% of its peak on linear amplitude. Keyed by the SOUND 1 data each one replaces,
-// so SOUND 3 plays the fitted notes where a cue has them and the mechanical mapping
-// (`run-board-sound-codec-console-map.ts`) elsewhere. Computed, never recorded.
+// line misses by over 8% of its peak on linear amplitude. Keyed by the measured or source data each
+// one replaces, so a sound set plays the fitted notes where its map has them
+// (`run-board-sound-palettes-codec.ts`). Computed, never recorded.
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- an instrument is its numbers */
 
@@ -29,7 +29,7 @@ const [OVER_FALL, OVER_HELD] = OVER_WHINE.voices
 const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
 const { SELECT } = run_board_sound_codec_dial
 const { ENTER: RING } = run_board_sound_codec_source_opening
-const { ALERT, COUNTDOWN, DROP } = run_board_sound_codec_items
+const { ALERT, COUNTDOWN } = run_board_sound_codec_items
 const { measured_notes } = run_board_sound_codec_console_map
 const { pitch_at } = run_board_sound_trace
 
@@ -433,8 +433,7 @@ const CONFIRM_NOTES: ReadonlyArray<Note> = [
 // and over it a short bright ping of 1770 Hz with its two close partials at 22.05 kHz, imaged, gliding
 // down, with a faint tone through the body. The earlier single sustained sine stretched the ping over
 // the whole cue and lost the hiss: the user heard it as unlike the clip. The hiss sits as far under the
-// ping as SOUND 2's body sits under its peak: louder, the user heard it as noise. SOUND 3 only: SOUND 2
-// keeps SOUND 1's measured select until this one is heard.
+// ping as SOUND 2's body sits under its peak: louder, the user heard it as noise. A candidate.
 const SELECT_NOTES: ReadonlyArray<Note> = [
 	{
 		instrument: {
@@ -516,7 +515,7 @@ const SELECT_NOTES: ReadonlyArray<Note> = [
 // The call's ring (BaL2ZnuNihM 0.26-3.10 s): two samples at a 16 kHz rate, imaged, 1178.5 and 1485 Hz
 // with harmonics 1-4, trading as two notes, each with the ring's event-locked grain (the S1 model's noise
 // spectrum). Envelopes knotted at 15% of their peak. Render miss 2.1 dB against the clip (the source
-// model's 2.7), top 14.8 kHz against the clip's 13.7. SOUND 3 only: not clearly better.
+// model's 2.7), top 14.8 kHz against the clip's 13.7. Decided by the user's ear (2026-12-09).
 const RING_LOW_ENVELOPE: ReadonlyArray<Knot> = [
 	[0, 0],
 	[15, 0.00973],
@@ -708,8 +707,7 @@ const RING_NOTES: ReadonlyArray<Note> = [
 // The alert (NdCffJmuX0A 24.18-25.00 s): its struck chord as one 22.05 kHz sample, imaged, the 24 lines
 // of the clip's mean spectrum 600 Hz-11 kHz as multiples of the lowest (660.5 Hz), with the measured
 // alert's noise as grain. Render miss 8.3 dB over the clip's music (the measured lines', read off another
-// clip, 12.9), top 20.5 kHz. SOUND 3 only: the music under the clip keeps the fit from reading clearly
-// better.
+// clip, 12.9), top 20.5 kHz. Decided by the user's ear (2026-12-09).
 const ALERT_NOTES: ReadonlyArray<Note> = [
 	{
 		instrument: {
@@ -785,233 +783,10 @@ function noise_notes(measured: Measured, top_database: number): Array<Note> {
 	})
 }
 
-// Putting an item down (GtivnpsI3R8 1.26-2.36 s): one 22.05 kHz sample of 494.2 Hz's harmonics 2, 3, 4,
-// 6, 8 and 9, imaged, each entering in turn (its level moving along the sample), over the measured
-// rumble. The clip's lines stop at 7.2 kHz; the images of the sample's harmonics carry it to 20.1 kHz.
-// Render miss 4.9 dB against the clip (the measured lines' 7.0, top 13.5 kHz).
-const DROP_NOTES: ReadonlyArray<Note> = [
-	{
-		instrument: {
-			rate: 22_050,
-			pitch: 494.2,
-			harmonics: [
-				[
-					2,
-					[
-						[0, 0],
-						[230, 0],
-						[235, 1.18],
-						[240, 1.47],
-						[280, 1.49],
-						[310, 1.43],
-						[320, 0.311],
-						[330, 0.0482],
-						[375, 0.613],
-						[395, 0.174],
-						[420, 0.109],
-						[445, 0.861],
-						[470, 0.797],
-						[495, 0.327],
-						[520, 0.492],
-						[555, 0.17],
-						[670, 0.166],
-						[740, 0.819],
-						[860, 0.135],
-						[885, 0.706],
-						[915, 0.514],
-						[930, 0.69],
-						[955, 0.28],
-						[975, 0.702],
-						[1005, 0.891],
-						[1025, 0.862],
-						[1030, 0],
-					],
-				],
-				[
-					3,
-					[
-						[0, 0],
-						[230, 0],
-						[235, 0.305],
-						[240, 0],
-						[300, 0.0118],
-						[310, 0.418],
-						[315, 1.15],
-						[320, 1.48],
-						[330, 1.51],
-						[370, 1.37],
-						[380, 0.327],
-						[390, 0.121],
-						[500, 0.746],
-						[555, 0.116],
-						[600, 0.687],
-						[625, 0.416],
-						[655, 0.502],
-						[670, 0.207],
-						[685, 0.514],
-						[725, 0.739],
-						[745, 0.353],
-						[765, 0.941],
-						[785, 1.09],
-						[805, 0.71],
-						[835, 0.543],
-						[860, 0.792],
-						[890, 0.401],
-						[915, 0.715],
-						[930, 0.316],
-						[955, 0.896],
-						[1000, 0.196],
-						[1025, 0.578],
-						[1030, 0],
-					],
-				],
-				[
-					4,
-					[
-						[0, 0],
-						[230, 0],
-						[235, 0.454],
-						[240, 0.152],
-						[250, 0.0382],
-						[360, 0],
-						[370, 0.348],
-						[380, 1.4],
-						[410, 1.51],
-						[430, 1.45],
-						[435, 1.32],
-						[445, 0.448],
-						[460, 0.249],
-						[495, 1.1],
-						[515, 0.452],
-						[535, 0.965],
-						[560, 1.24],
-						[600, 0.616],
-						[625, 1.3],
-						[650, 1.03],
-						[670, 1.29],
-						[700, 1.22],
-						[735, 0.643],
-						[760, 0.826],
-						[790, 0.57],
-						[845, 1.29],
-						[880, 0.653],
-						[900, 1],
-						[940, 0.762],
-						[990, 1.17],
-						[1025, 0.815],
-						[1030, 0],
-					],
-				],
-				[
-					6,
-					[
-						[0, 0],
-						[230, 0],
-						[235, 0.275],
-						[305, 0],
-						[425, 0.0435],
-						[435, 0.32],
-						[445, 1.04],
-						[455, 1.16],
-						[485, 0.918],
-						[510, 0.0312],
-						[545, 0.202],
-						[565, 0.87],
-						[595, 1.17],
-						[610, 0.975],
-						[635, 0.13],
-						[655, 0.39],
-						[715, 0.105],
-						[735, 0.621],
-						[765, 0.148],
-						[800, 0.741],
-						[835, 0.0989],
-						[875, 0.603],
-						[900, 0.275],
-						[935, 0.632],
-						[955, 0.221],
-						[985, 0.19],
-						[1025, 0.68],
-						[1030, 0],
-					],
-				],
-				[
-					8,
-					[
-						[0, 0],
-						[235, 0],
-						[255, 0.307],
-						[345, 0.0271],
-						[475, 0.0504],
-						[490, 0.143],
-						[505, 0.998],
-						[515, 1.19],
-						[550, 0.944],
-						[570, 0.184],
-						[615, 0.12],
-						[630, 0.651],
-						[655, 0.874],
-						[700, 0.556],
-						[750, 0.857],
-						[790, 0.369],
-						[815, 0.806],
-						[850, 0.434],
-						[870, 0.841],
-						[920, 0.615],
-						[940, 0.935],
-						[980, 0.229],
-						[1005, 0.437],
-						[1030, 0],
-					],
-				],
-				[
-					9,
-					[
-						[0, 0],
-						[870, 0],
-						[885, 0.238],
-						[905, 0],
-						[970, 0.193],
-						[1000, 0],
-						[1015, 0.219],
-						[1025, 0],
-					],
-				],
-			],
-			imaged: true,
-		},
-		length: 1095,
-		gain: 1,
-		envelope: [
-			[0, 0],
-			[235, 0.00102],
-			[260, 0.0207],
-			[270, 0.0239],
-			[295, 0.0232],
-			[315, 0.0131],
-			[330, 0.0283],
-			[345, 0.0301],
-			[360, 0.0272],
-			[375, 0.0168],
-			[390, 0.0366],
-			[400, 0.0399],
-			[420, 0.0362],
-			[440, 0.0153],
-			[540, 0.0225],
-			[560, 0.0127],
-			[685, 0.00897],
-			[705, 0.0125],
-			[730, 0.00687],
-			[1095, 0],
-		],
-	},
-	...noise_notes(DROP, -28),
-]
-
 // The countdown's beat (t1RhdhA-ygM 0.69-1.60 s): a 1389 Hz blip (harmonics 1-3), then one 22.05 kHz
 // sample of 494.2 Hz's harmonics 1-8, imaged, gliding up an octave from 291 Hz and held, its timbre
 // moving along it, over the measured noise. Render miss 4.8 dB against the clip (the measured lines'
-// 5.7, top 13.3 kHz), top 20.6 kHz. SOUND 3 only: not clearly better.
+// 5.7, top 13.3 kHz), top 20.6 kHz. Decided by the user's ear (2026-12-09).
 const COUNTDOWN_NOTES: ReadonlyArray<Note> = [
 	{
 		instrument: {
@@ -1229,25 +1004,21 @@ const COUNTDOWN_NOTES: ReadonlyArray<Note> = [
 // Each fitted cue's notes, keyed by the SOUND 1 data they replace.
 type Fitted = ReadonlyMap<Measured | Source, ReadonlyArray<Note>>
 
-// Every fitted cue, for SOUND 3.
-const FITTED: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
-	[OVER_WHINE, OVER_WHINE_NOTES],
+// The fitted cues the user approved by ear (2026-12-09), for SOUND 1.
+const DECIDED: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
 	[CONFIRM_NEXT, CONFIRM_NOTES],
-	[SELECT, SELECT_NOTES],
 	[RING, RING_NOTES],
 	[ALERT, ALERT_NOTES],
-	[DROP, DROP_NOTES],
 	[COUNTDOWN, COUNTDOWN_NOTES],
 ])
 
-// The fitted cues clearly better than SOUND 1 by their fit (render miss, bandwidth, floor), for SOUND 2.
-const PROMOTED: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
+// The fitted cues still waiting for the user's ear, for SOUND 2 and 3 over SOUND 1.
+const CANDIDATES: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
 	[OVER_WHINE, OVER_WHINE_NOTES],
-	[CONFIRM_NEXT, CONFIRM_NOTES],
-	[DROP, DROP_NOTES],
+	[SELECT, SELECT_NOTES],
 ])
 
-const run_board_sound_codec_instruments = { FITTED, PROMOTED }
+const run_board_sound_codec_instruments = { CANDIDATES, DECIDED }
 
 export { run_board_sound_codec_instruments }
 export type { Fitted }

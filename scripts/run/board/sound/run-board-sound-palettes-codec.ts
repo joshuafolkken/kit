@@ -4,7 +4,6 @@ import { run_board_theme_codec_over } from '#scripts/run/board/theme/codec/run-b
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { run_board_sound_codec_calls } from './run-board-sound-codec-calls'
 import { run_board_sound_codec_console } from './run-board-sound-codec-console'
-import { run_board_sound_codec_console_map } from './run-board-sound-codec-console-map'
 import { run_board_sound_codec_dial } from './run-board-sound-codec-dial'
 import { run_board_sound_codec_instruments, type Fitted } from './run-board-sound-codec-instruments'
 import { run_board_sound_codec_items } from './run-board-sound-codec-items'
@@ -69,19 +68,15 @@ function is_measured(name: Part): name is keyof typeof MEASURED_PARTS {
 	return Object.hasOwn(MEASURED_PARTS, name)
 }
 
-// How a variant plays its data: a measured sound and a source, each at `peak`. SOUND 1 plays each as
-// itself; SOUND 3 plays every one on the console (`run-board-sound-codec-console.ts`).
+// How a variant plays its data: a measured sound and a source, each at `peak`, as itself or as a
+// fitted cue's notes on the console (`run-board-sound-codec-console.ts`).
 interface Render {
 	measured: (measured: Measured, peak: number) => Sound
 	source: (source: Source, peak: number) => Sound
 }
 
-const FIRST_RENDER: Render = { measured: sound_of, source: run_board_sound_codec_source.sound_of }
-const MAPPED_RENDER: Render = {
-	measured: run_board_sound_codec_console_map.measured_sound,
-	source: run_board_sound_codec_console_map.source_sound,
-}
-const { FITTED, PROMOTED } = run_board_sound_codec_instruments
+const DATA_RENDER: Render = { measured: sound_of, source: run_board_sound_codec_source.sound_of }
+const { CANDIDATES, DECIDED } = run_board_sound_codec_instruments
 
 // `fallback` with each cue `fitted` holds played as its fitted notes on the console.
 function fitted_render(fitted: Fitted, fallback: Render): Render {
@@ -100,10 +95,9 @@ function fitted_render(fitted: Fitted, fallback: Render): Render {
 	return { measured: notes_or(fallback.measured), source: notes_or(fallback.source) }
 }
 
-// SOUND 2 plays SOUND 1 with the fitted cues judged clearly better; SOUND 3 every fitted cue, the rest
-// read mechanically onto the console.
-const SECOND_RENDER = fitted_render(PROMOTED, FIRST_RENDER)
-const CONSOLE_RENDER = fitted_render(FITTED, MAPPED_RENDER)
+// SOUND 1 plays the decided cues; the candidates play SOUND 1 with every undecided fitted cue.
+const FIRST_RENDER = fitted_render(DECIDED, DATA_RENDER)
+const CANDIDATE_RENDER = fitted_render(CANDIDATES, FIRST_RENDER)
 
 // A part's sound, named, at `peak`.
 type Play = (name: Part, peak: number) => Sound
@@ -276,20 +270,16 @@ function codec_palette(name: string, render: Render): Palette {
 
 const CODEC = codec_palette('codec', FIRST_RENDER)
 
-// SOUND 2, the trial adjustments, its tracks WAVs of their own by its name: SOUND 1 with each fitted
-// instrument judged clearly better (`run-board-sound-codec-instruments.ts` → `PROMOTED`).
-const CODEC_2 = codec_palette('codec-2', SECOND_RENDER)
-
-// SOUND 3, every sound on the console (`run-board-sound-codec-console.ts`): each fitted cue as its
-// instrument's notes (`run-board-sound-codec-instruments.ts`), the rest read into notes
-// (`run-board-sound-codec-console-map.ts`).
-const CODEC_3 = codec_palette('codec-3', CONSOLE_RENDER)
+// The undecided candidates, its tracks WAVs of their own by its name: SOUND 1 with each fitted cue
+// waiting for the user's ear (`run-board-sound-codec-instruments.ts` → `CANDIDATES`).
+const CANDIDATE = codec_palette('codec-2', CANDIDATE_RENDER)
 
 // The palette of each sound variant other than the first, SOUND 1 being `CODEC`
-// (`run-board-sound-codec-variant.ts`).
+// (`run-board-sound-codec-variant.ts`): SOUND 2 and 3 are two channels for comparing two candidate
+// sets, the same candidates while there is one set.
 const CODEC_VARIANTS: Readonly<Record<string, Palette>> = {
-	[SECOND_VARIANT]: CODEC_2,
-	[THIRD_VARIANT]: CODEC_3,
+	[SECOND_VARIANT]: CANDIDATE,
+	[THIRD_VARIANT]: CANDIDATE,
 }
 
 const run_board_sound_palettes_codec = { CODEC, CODEC_VARIANTS }

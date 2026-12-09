@@ -574,7 +574,8 @@ const ALERT: Measured = {
 }
 
 // Putting an item down: a low 30-350 Hz rumble, then a rising run of the harmonics of about 494 Hz
-// (989 to 3955 Hz) with its echoes (GtivnpsI3R8 1.26-2.34 s).
+// (989 to 3955 Hz) with its echoes (GtivnpsI3R8 1.26-2.34 s). Not fitted further: it plays only under the
+// non-default sign-off ending (`JOSH_BOARD_CODEC_ENDING=signoff`; the user's decision, 2026-12-09).
 const DROP: Measured = {
 	lines: [
 		{

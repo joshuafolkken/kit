@@ -8,6 +8,8 @@ ignorePaths:
   # Third-party license texts reproduced as their packages ship them, written by `josh notices`.
   - "THIRD-PARTY-NOTICES"
 words:
+  # Nintendo's 8-bit console, whose APU the codec console rule names (`run-board-sound-codec-console.ts`).
+  - Famicom
   # The PS1 sound chip's sample coding, whose grain theme-video.md keeps as a sound's own noise.
   - ADPCM
   # Attack-decay-sustain-release, the SPU envelope the codec notes play (`run-board-sound-codec-console.ts`).

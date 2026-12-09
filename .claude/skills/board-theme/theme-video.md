@@ -137,6 +137,9 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
   (the user's rule, 2026-12-09; `run-board-sound-codec-console.ts`).
 - Whether a cue moves to the console model → the user's ear decides, per cue (the user's rule,
   2026-12-09; `run-board-sound-palettes-codec.ts`).
+- Placing a cue in a sound set (`r`) → `run-board-sound-codec-variant.ts` header.
+- Original hardware with a sound chip → `run-board-sound-codec-console.ts` header.
+- Dropping a cue from fitting → a comment at its data (`run-board-sound-codec-items.ts` → `DROP`).
 - Fitting an envelope → measure its error on linear amplitude, as the renderer interpolates, never in
   dB (the user's rule, 2026-12-09).
 - A clip's noise band with a steep edge → a steep edge (`order`), never a first-order skirt; a noise
