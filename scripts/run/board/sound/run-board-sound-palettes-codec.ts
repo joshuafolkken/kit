@@ -3,8 +3,10 @@ import { run_board_theme_codec_opening } from '#scripts/run/board/theme/codec/ru
 import { run_board_theme_codec_over } from '#scripts/run/board/theme/codec/run-board-theme-codec-over'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { run_board_sound_codec_calls } from './run-board-sound-codec-calls'
+import { run_board_sound_codec_console } from './run-board-sound-codec-console'
 import { run_board_sound_codec_console_map } from './run-board-sound-codec-console-map'
 import { run_board_sound_codec_dial } from './run-board-sound-codec-dial'
+import { run_board_sound_codec_instruments, type Fitted } from './run-board-sound-codec-instruments'
 import { run_board_sound_codec_items } from './run-board-sound-codec-items'
 import { run_board_sound_codec_measured, type Measured } from './run-board-sound-codec-measured'
 import { run_board_sound_codec_menu } from './run-board-sound-codec-menu'
@@ -75,10 +77,33 @@ interface Render {
 }
 
 const FIRST_RENDER: Render = { measured: sound_of, source: run_board_sound_codec_source.sound_of }
-const CONSOLE_RENDER: Render = {
+const MAPPED_RENDER: Render = {
 	measured: run_board_sound_codec_console_map.measured_sound,
 	source: run_board_sound_codec_console_map.source_sound,
 }
+const { FITTED, PROMOTED } = run_board_sound_codec_instruments
+
+// `fallback` with each cue `fitted` holds played as its fitted notes on the console.
+function fitted_render(fitted: Fitted, fallback: Render): Render {
+	function notes_or<Data extends Measured | Source>(
+		play: (data: Data, peak: number) => Sound,
+	): (data: Data, peak: number) => Sound {
+		return function played(data: Data, peak: number): Sound {
+			const notes = fitted.get(data)
+
+			if (notes === undefined) return play(data, peak)
+
+			return run_board_sound_codec_console.sound_of(notes, peak)
+		}
+	}
+
+	return { measured: notes_or(fallback.measured), source: notes_or(fallback.source) }
+}
+
+// SOUND 2 plays SOUND 1 with the fitted cues judged clearly better; SOUND 3 every fitted cue, the rest
+// read mechanically onto the console.
+const SECOND_RENDER = fitted_render(PROMOTED, FIRST_RENDER)
+const CONSOLE_RENDER = fitted_render(FITTED, MAPPED_RENDER)
 
 // A part's sound, named, at `peak`.
 type Play = (name: Part, peak: number) => Sound
@@ -251,11 +276,13 @@ function codec_palette(name: string, render: Render): Palette {
 
 const CODEC = codec_palette('codec', FIRST_RENDER)
 
-// SOUND 2, the trial adjustments, its tracks WAVs of their own by its name: SOUND 1 with no trial yet.
-const CODEC_2: Palette = { ...CODEC, name: 'codec-2' }
+// SOUND 2, the trial adjustments, its tracks WAVs of their own by its name: SOUND 1 with each fitted
+// instrument judged clearly better (`run-board-sound-codec-instruments.ts` → `PROMOTED`).
+const CODEC_2 = codec_palette('codec-2', SECOND_RENDER)
 
-// SOUND 3, every sound on the console (`run-board-sound-codec-console.ts`), each cue read into notes
-// (`run-board-sound-codec-console-map.ts`) until an instrument of its own is fitted.
+// SOUND 3, every sound on the console (`run-board-sound-codec-console.ts`): each fitted cue as its
+// instrument's notes (`run-board-sound-codec-instruments.ts`), the rest read into notes
+// (`run-board-sound-codec-console-map.ts`).
 const CODEC_3 = codec_palette('codec-3', CONSOLE_RENDER)
 
 // The palette of each sound variant other than the first, SOUND 1 being `CODEC`

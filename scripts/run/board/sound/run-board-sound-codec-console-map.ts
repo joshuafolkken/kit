@@ -118,6 +118,7 @@ const run_board_sound_codec_console_map = {
 	measured_sound,
 	source_notes,
 	source_sound,
+	speed_of,
 }
 
 export { run_board_sound_codec_console_map }
