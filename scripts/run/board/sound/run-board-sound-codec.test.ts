@@ -1,40 +1,66 @@
-import { temporary_directory } from '#tools/test/temporary-directory'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_sound_codec } from './run-board-sound-codec'
 import { run_board_sound_shape } from './run-board-sound-shape'
+import { run_board_sound_typing } from './run-board-sound-typing'
+import { run_board_sound_wav } from './run-board-sound-wav'
 
-// joshuafolkken/kit#8917: the codec theme's own voices — a radio pip a letter, a burst of static as a
-// line ends, and a two-tone call for the NOTICE.
+// joshuafolkken/kit#8917: the codec theme's voice — the MSX Metal Gear's tick, pressed every second
+// letter so the ticks stay apart. No WAV is written: the writer is stubbed.
 
-const { burst, call, notice_wav, pip, typed_wav, typing_wav } = run_board_sound_codec
+const { tick, typing_wav } = run_board_sound_codec
 const MS_PER_SECOND = 1000
-const PIP_MS = 15
-const STATIC_MS = 120
-// The call's first tone, gap and second tone.
-const CALL_MS = 120 + 40 + 200
 const LETTER_MS = 50
-const create_directory = temporary_directory()
+// The tick sounds every second letter.
+const TICK_EVERY = 2
+// The clip's tick dies within this.
+const TICK_MAX_MS = 100
 
-function ms_of(samples: ArrayLike<number>): number {
+interface Track {
+	name: string
+	key: string
+	ms: number
+}
+
+function ms_of(samples: { length: number }): number {
 	return (samples.length * MS_PER_SECOND) / run_board_sound_shape.SAMPLE_RATE
 }
 
-describe('run_board_sound_codec voices', () => {
-	it('pips a letter, bursts static as a line ends, calls in two tones for a notice', () => {
-		expect(ms_of(pip())).toBe(PIP_MS)
-		expect(ms_of(burst())).toBe(STATIC_MS)
-		expect(ms_of(call())).toBe(CALL_MS)
+function written(): Array<Track> {
+	const tracks: Array<Track> = []
+
+	vi.spyOn(run_board_sound_wav, 'resolved_samples').mockImplementation((track) => {
+		tracks.push({ name: track.name, key: track.key, ms: ms_of(track.render()) })
+
+		return `/sounds/${track.name}.wav`
 	})
 
-	it('bursts the same static every time', () => {
-		expect(burst()).toStrictEqual(burst())
+	return tracks
+}
+
+afterEach(() => {
+	vi.restoreAllMocks()
+})
+
+describe('run_board_sound_codec voice', () => {
+	it('ticks short and the same every time', () => {
+		const samples = tick()
+
+		expect(ms_of(samples)).toBeGreaterThan(0)
+		expect(ms_of(samples)).toBeLessThan(TICK_MAX_MS)
+		expect(tick()).toStrictEqual(samples)
 	})
 
-	it('writes its typing, typed-end and notice WAVs, each its own file', () => {
-		const directory = create_directory('run-board-sound-codec-')
-		const files = [typing_wav(LETTER_MS, directory), typed_wav(directory), notice_wav(directory)]
+	it('types a tick every second letter, keyed apart from a tick each letter', () => {
+		const tracks = written()
 
-		expect(files.every((file) => file?.startsWith(directory))).toBe(true)
-		expect(new Set(files).size).toBe(files.length)
+		typing_wav(LETTER_MS)
+
+		expect(tracks).toStrictEqual([
+			{
+				name: 'codec-typing',
+				key: `${String(LETTER_MS)}x${String(TICK_EVERY)}`,
+				ms: LETTER_MS * run_board_sound_typing.TRILL_PAIRS,
+			},
+		])
 	})
 })
