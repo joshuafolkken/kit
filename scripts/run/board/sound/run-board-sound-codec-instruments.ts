@@ -44,14 +44,15 @@ const { level_at } = run_board_sound_trace
 // the ADPCM's own coding.
 const OVER_LENGTH = 3885
 const OVER_FALL_PITCH: ReadonlyArray<Knot> = [
-	[5, 8511],
-	[115, 8451],
-	[165, 8370],
-	[255, 8178],
-	[375, 7878],
-	[505, 7633],
-	[675, 7253],
-	[1295, 6158],
+	[0, 8511],
+	[5, 8498],
+	[115, 8439],
+	[165, 8360],
+	[255, 8168],
+	[375, 7870],
+	[505, 7628],
+	[675, 7248],
+	[1295, 6157],
 	[1945, 5175],
 	[2485, 4479],
 	[2605, 4365],
@@ -63,14 +64,14 @@ const OVER_FALL_PITCH: ReadonlyArray<Knot> = [
 const OVER_FALL_NATIVE = 8511
 const OVER_LEVEL: ReadonlyArray<Knot> = [
 	[0, 0],
-	[4, 0.0015],
-	[7, 0.002],
-	[9, 0.003],
-	[11, 0.006],
-	[13, 0.015],
-	[15, 0.06],
-	[17, 0.17],
-	[19, 0.35],
+	[4, 0.0007],
+	[7, 0.001],
+	[9, 0.0015],
+	[11, 0.0025],
+	[13, 0.004],
+	[15, 0.022],
+	[17, 0.12],
+	[19, 0.3],
 	[21, 0.6],
 	[23, 0.8],
 	[25, 1],
@@ -107,16 +108,19 @@ const OVER_FALL_LOOP = 42
 const OVER_STEP =
 	OVER_FALL_RATE / (OVER_FALL_LOOP * run_board_sound_codec_spu.BLOCK_SAMPLES * OVER_FALL_NATIVE)
 const OVER_SPREAD = 0.012
-const OVER_SEED = Number(process.env.OVER_SEED ?? 15)
+const OVER_SEED = 186
 const OVER_BED_LOW = 0.18
 const OVER_BEDS: ReadonlyArray<readonly [from: number, database: number]> = [
-	[OVER_BED_LOW, -26],
+	[OVER_BED_LOW, -30],
 	[0.2, -22],
 	[0.265, -26],
 	[0.345, -18],
-	[0.56, -21],
+	[0.56, -19.5],
 	[0.84, -15],
-	[1.19, -22],
+	[1.015, -17.5],
+	[1.045, -15],
+	[1.11, -22],
+	[1.19, -25],
 ]
 const OVER_BED_HIGH = 1.25
 const OVER_TOP_LINES: ReadonlyArray<readonly [offset: number, database: number]> = [
@@ -135,17 +139,17 @@ const OVER_TOP_LINES: ReadonlyArray<readonly [offset: number, database: number]>
 	[5, -1],
 	[6, -4],
 	[7, -2],
-	[8, -4],
+	[8, -2.5],
 	[9, -6],
 ]
 const OVER_CLUSTERS: ReadonlyArray<readonly [ratio: number, database: number, spread?: number]> = [
 	[0.186, -23],
-	[0.204, -22],
+	[0.204, -20],
 	[0.236, -13],
-	[0.248, -17.5],
-	[0.282, -16.5],
-	[0.304, -18.5],
-	[0.322, -18.5],
+	[0.248, -15.5],
+	[0.282, -17.5],
+	[0.304, -20.5],
+	[0.322, -17.5],
 	[0.356, -6.5],
 	[0.37, -8],
 	[0.402, -17.4],
@@ -161,27 +165,27 @@ const OVER_CLUSTERS: ReadonlyArray<readonly [ratio: number, database: number, sp
 	[0.632, -17.5],
 	[0.656, -14.7],
 	[0.684, -12.4],
-	[0.708, -12],
+	[0.708, -10.5],
 	[0.732, -8],
 	[0.756, -10.6],
 	[0.79, -13.2],
-	[0.814, -12.4],
+	[0.814, -11],
 	[0.838, -12.8],
 	[0.862, -11],
 	[0.886, -12],
-	[0.914, -8.9],
+	[0.914, -7.4],
 	[0.936, -5.2],
 	[0.96, -12.6, 0.005],
-	[0.975, -9, 0.01],
-	[1.038, -11, 0.005],
+	[0.975, -10, 0.01],
+	[1.038, -12.5, 0.005],
 	[1.06, -9.5],
 	[1.07, -10.2],
 	[1.094, -11.2],
-	[1.106, -10.7],
-	[1.138, -13.4],
-	[1.162, -15.4],
-	[1.186, -15.2],
-	[1.21, -16.3],
+	[1.106, -11.7],
+	[1.138, -11.4],
+	[1.162, -14],
+	[1.186, -15],
+	[1.21, -18],
 	[1.23, -16.2],
 ]
 // The held voice (read on the clip's held part): lines a little apart with the comb of a looped sample
@@ -279,7 +283,7 @@ function cluster_powers(top: number): Map<number, number> {
 function over_fall_lines(): Array<Line> {
 	const top = OVER_TOP_LINES.map(([offset, database]): Line => [
 		1 + offset * OVER_STEP,
-		amplitude(process.env.OVER_FLAT ? 0 : database),
+		amplitude(database),
 	])
 	const power = top.reduce((sum, [, level]) => sum + level * level, 0)
 	const clusters = [...cluster_powers(power)].map(([index, share]): Line => [
