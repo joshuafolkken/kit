@@ -111,6 +111,16 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
   the render; hold each event to the bands where the clip rises (the user's rule, 2026-12-07).
 - A scene's sequence longer than the board's event → lengthen the event's own times; never keep only
   the sequence's tail without saying so (the user's rule, 2026-12-07).
+- Noise ends where the clip's does → its envelopes reach 0. Measure the background in a quiet window
+  of the clip and subtract it; the noise level is the clip's median floor less a lines-only render's
+  floor: tone energy is not noise (the user's rule, 2026-12-09).
+- Fitting an envelope → measure its error on linear amplitude, as the renderer interpolates, never in
+  dB (the user's rule, 2026-12-09).
+- A clip's noise band with a steep edge → a steep edge (`order`), never a first-order skirt; a noise
+  band under a gliding tone → its edges follow the pitch (`glide`) (the user's rule, 2026-12-09).
+- An original with a strong room (film, live sound) → fit the dry source and a reverb together
+  (render dry × reverb against the clip), never the room as the sound's own envelopes; the reverb
+  parts can be restored from commit 442c28521 (the user's rule, 2026-12-09).
 - Write the values as the theme's computed sounds ([sound](theme-sound.md)).
 - Handing a measured sound over → give the clip's time link on the video; a play command only when
   the user asks (the user's preference, 2026-12-06). You cannot hear: the user listens and corrects.

@@ -83,8 +83,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// Crossed the 8192 block with the scene rules' precedence over the per-event shape (2026-12-06).
 	{ path: '.claude/skills/board-theme/theme-sound.md', bytes: 12_288 },
 	{ path: '.claude/skills/board-theme/theme-split.md', bytes: 4096 },
-	// Building a theme from a gameplay video (joshuafolkken/kit#9096).
-	{ path: '.claude/skills/board-theme/theme-video.md', bytes: 8192 },
+	// Building a theme from a gameplay video (joshuafolkken/kit#9096); 2026-12-09 sound-fitting rules.
+	{ path: '.claude/skills/board-theme/theme-video.md', bytes: 12_288 },
 	// Crossed the 4096 block with demo mode's switches, the served page's FPS entry and the colour of a
 	// new mark (2026-12-06), raised one block per `residency.md` → "at-ceiling".
 	{ path: '.claude/skills/board-theme/theme-wiring.md', bytes: 8192 },
