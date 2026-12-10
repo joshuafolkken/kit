@@ -105,6 +105,7 @@ function source_sound(source: Source, peak: number): Sound {
 }
 
 const run_board_sound_codec_console_map = {
+	line_note,
 	measured_notes,
 	measured_sound,
 	source_notes,

@@ -1,16 +1,10 @@
 import { run_board_sound_click } from './run-board-sound-click'
-import { run_board_sound_codec_calls } from './run-board-sound-codec-calls'
+import { run_board_sound_codec_close } from './run-board-sound-codec-close'
 import { run_board_sound_codec_console, type Note } from './run-board-sound-codec-console'
 import { run_board_sound_codec_console_map } from './run-board-sound-codec-console-map'
 import { run_board_sound_codec_dial } from './run-board-sound-codec-dial'
-import { run_board_sound_codec_items } from './run-board-sound-codec-items'
-import type { Measured } from './run-board-sound-codec-measured'
+import type { Line as MeasuredLine } from './run-board-sound-codec-measured'
 import { run_board_sound_codec_menu } from './run-board-sound-codec-menu'
-import { run_board_sound_codec_over } from './run-board-sound-codec-over'
-import type { Source } from './run-board-sound-codec-source'
-import { run_board_sound_codec_source_confirm } from './run-board-sound-codec-source-confirm'
-import { run_board_sound_codec_source_opening } from './run-board-sound-codec-source-opening'
-import { run_board_sound_codec_source_over } from './run-board-sound-codec-source-over'
 import { run_board_sound_codec_spu, type ChipNote } from './run-board-sound-codec-spu'
 import type { Spectrum } from './run-board-sound-flux-body'
 import { run_board_sound_trace, type Knot } from './run-board-sound-trace'
@@ -21,25 +15,65 @@ import { run_board_sound_trace, type Knot } from './run-board-sound-trace'
 // an envelope, a length). Read in scratch codec-fit (2026-12-09): a recipe is each partial's
 // energy-weighted RMS share of the partials' summed amplitude along the clip, so the timbre stays one
 // sample's while the note glides; an envelope is that summed amplitude, its knots kept where a straight
-// line misses by over 8% of its peak on linear amplitude. Keyed by the measured or source data each
-// one replaces, so a sound set plays the fitted notes where its map has them
-// (`run-board-sound-palettes-codec.ts`). Computed, never recorded.
+// line misses by over 8% of its peak on linear amplitude. Each cue by its name (`CHIPS`), so a sound
+// set plays the fitted notes (`run-board-sound-palettes-codec.ts`). Computed, never recorded.
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- an instrument is its numbers */
 
 const { speed_of } = run_board_sound_codec_console_map
 const { envelope_of } = run_board_sound_codec_console
-const { OVER_WHINE } = run_board_sound_codec_source_over
-const [, OVER_HELD] = OVER_WHINE.voices
-const { CONFIRM_LOCK, CONFIRM_NEXT } = run_board_sound_codec_source_confirm
-const { SELECT } = run_board_sound_codec_dial
-const { ENTER: RING, WHINE } = run_board_sound_codec_source_opening
-const { COUNTDOWN, RADAR_CLEAR } = run_board_sound_codec_items
-const { CLOSE_TOP, HISS } = run_board_sound_codec_calls
-const { BANG } = run_board_sound_codec_over
-const { QB5 } = run_board_sound_codec_menu
-const { measured_notes } = run_board_sound_codec_console_map
+const { SELECT_LINES } = run_board_sound_codec_dial
+const { CLOSE_LINES } = run_board_sound_codec_close
+const { QB5_LINES } = run_board_sound_codec_menu
+const { line_note } = run_board_sound_codec_console_map
 const { level_at } = run_board_sound_trace
+// The clips' values the fitted cues still read: the game over's held whine's start (its source model's
+// second voice, syYug2rV1qQ), the static's noise seed (uTocTDcE0PY), the opening whine's pitch track
+// and start (its source model, pEarkcns2rk 3.14-4.60 s) and the call's ring's noise bands (its source
+// model, pEarkcns2rk 0.33-3.14 s).
+const OVER_HELD_AT = 5
+const HISS_SEED = 7
+const WHINE_CLIP_AT = 15
+const WHINE_CLIP_PITCH: ReadonlyArray<Knot> = [
+	[5, 305.1],
+	[10, 300.4],
+	[20, 340.7],
+	[25, 349.1],
+	[30, 378.2],
+	[35, 362.5],
+	[40, 399.9],
+	[45, 411.5],
+	[50, 416.5],
+	[60, 445.8],
+	[75, 500.1],
+	[85, 546.3],
+	[90, 558.5],
+	[95, 588.7],
+	[100, 602.7],
+	[115, 687.5],
+	[130, 762.8],
+	[150, 893.6],
+	[160, 964.8],
+	[175, 1081.9],
+	[185, 1166.4],
+	[190, 1175.6],
+	[1420, 1174.7],
+]
+const RING_NOISE_SPECTRUM: Spectrum = [
+	[20, 300, -9],
+	[300, 1000, -14],
+	[1000, 2000, 0],
+	[2000, 3000, 0],
+	[3000, 4000, -18],
+	[4000, 5000, -7],
+	[5000, 6000, -51],
+	[6000, 7000, -57],
+	[9000, 10_000, -56],
+	[10_000, 11_000, -44],
+	[11_000, 12_000, -25],
+	[12_000, 13_000, -54],
+	[13_000, 14_000, -41],
+]
 
 // The game over's whine on the SPU, fitted to MHr3ag7B410 (scratch fit, 2026-12-09): the sound of
 // syYug2rV1qQ 1.07-4.96 s pitched ×0.969 on every line, same timing. One 22.05 kHz sample of the fall's
@@ -363,7 +397,7 @@ const OVER_HELD_NOTE: Note = {
 	length: OVER_LENGTH,
 	gain: OVER_HELD_GAIN,
 	envelope: OVER_LEVEL,
-	at: OVER_HELD?.at ?? 0,
+	at: OVER_HELD_AT,
 }
 const OVER_WHINE_CHIP: ReadonlyArray<ChipNote> = [
 	{ note: OVER_FALL_NOTE, blocks: OVER_FALL_LOOP, top: OVER_TOP },
@@ -376,7 +410,6 @@ const OVER_WHINE_CHIP: ReadonlyArray<ChipNote> = [
 // stretch: the glide's weight on h3-h6, the bright hold's on h6-h7, the tail's on h7 and h4. Clean: the clip's
 // noise (most of its tail) is left out as the capture's, not the chip's; the tail's lines at their own
 // share of the clip's tail. Every voice low-passed at WHINE_TOP, as the clip is.
-const [WHINE_VOICE] = WHINE.voices
 const WHINE_PITCH = 1175
 const WHINE_LENGTH = 1460
 
@@ -424,7 +457,7 @@ function refitted(pitch: ReadonlyArray<Knot>): Array<Knot> {
 	return [...WHINE_GLIDE_PITCH, ...pitch.filter(([ms]) => ms > last)]
 }
 
-const WHINE_SPEED = speed_from(refitted(WHINE_VOICE?.pitch ?? []), WHINE_VOICE?.at ?? 0)
+const WHINE_SPEED = speed_from(refitted(WHINE_CLIP_PITCH), WHINE_CLIP_AT)
 // The hold keyed in at its own pitch, WHINE_PITCH, while the glide still rises to it, as the clip's
 // hold lines are (scratch fix8b `chk.ts`); the speed before it sounds sets its phase against the
 // glide's, whose h3-h4 it overlaps through the hold's start.
@@ -690,7 +723,7 @@ const HISS_TOP = 10_000
 
 // A static note: its noise sample at 22.05 kHz, `spectrum` its bands, on `envelope` from `at` ms.
 function hiss_note(spectrum: Spectrum, envelope: ReadonlyArray<Knot>, at: number): Note {
-	const grain = { spectrum, level: 1, seed: HISS.noise.seed, order: HISS_ORDER }
+	const grain = { spectrum, level: 1, seed: HISS_SEED, order: HISS_ORDER }
 
 	return {
 		instrument: { rate: 22_050, pitch: 0, harmonics: [], grain },
@@ -1653,7 +1686,7 @@ const SELECT_RIP_BODY_NOTE: Note = {
 		grain: {
 			spectrum: [...SELECT_RIP_BODY_SPECTRUM, ...SELECT_RIP_IMAGES],
 			level: 1,
-			seed: HISS.noise.seed,
+			seed: HISS_SEED,
 			order: HISS_ORDER,
 		},
 	},
@@ -1666,16 +1699,14 @@ const SELECT_RIP_HIGH = 7000
 const SELECT_RIP_HIGH_GAIN = 0.73
 const SELECT_RIP_HIGH_LINE: ReadonlyArray<Line> = [[1, 1]]
 
-// A measured sound's lines as the console map plays them, the noise left out.
-function lines_of(measured: Measured): Array<Note> {
-	return measured_notes(measured).filter(function is_line(note: Note): boolean {
-		return note.instrument.harmonics.length > 0
-	})
+// A measured sound's lines as the console map plays them.
+function lines_of(lines: ReadonlyArray<MeasuredLine>): Array<Note> {
+	return lines.map((line) => line_note(line))
 }
 
 // The decided select's lines from SELECT_RIP_HIGH Hz as rip-coded notes.
 function select_rip_highs(): Array<ChipNote> {
-	return lines_of(SELECT)
+	return lines_of(SELECT_LINES)
 		.filter((note) => note.instrument.pitch >= SELECT_RIP_HIGH)
 		.map(function high(note): ChipNote {
 			const chip = { note: { ...note, gain: SELECT_RIP_HIGH_GAIN }, blocks: SELECT_LOOP }
@@ -1852,7 +1883,6 @@ const RING_HIGH_ENVELOPE: ReadonlyArray<Knot> = [
 	[2090, 0.00725],
 	[2835, 0],
 ]
-const [RING_NOISE] = RING.noises
 
 function ring_note(
 	pitch: number,
@@ -1860,7 +1890,7 @@ function ring_note(
 	envelope: ReadonlyArray<Knot>,
 	seed: number,
 ): Note {
-	const grain = { spectrum: RING_NOISE?.spectrum ?? [], level: 0.4, seed }
+	const grain = { spectrum: RING_NOISE_SPECTRUM, level: 0.4, seed }
 	const instrument = { rate: 16_000, pitch, harmonics, imaged: true, grain }
 
 	return { instrument, length: 2835, gain: 1, envelope }
@@ -3039,7 +3069,7 @@ function one_shot_noise(
 }
 
 const QB5_CHIP: ReadonlyArray<ChipNote> = [
-	...lines_of(QB5).map(function qb5_line(note, index): ChipNote {
+	...lines_of(QB5_LINES).map(function qb5_line(note, index): ChipNote {
 		const envelope = QB5_LINE_LEVELS[index] ?? []
 
 		return { note: { ...note, envelope, speed: qb5_speed(note, index) }, blocks: 150 }
@@ -3222,7 +3252,7 @@ const QB5_CHIP: ReadonlyArray<ChipNote> = [
 // scene's music). Read in scratch s2row (2026-12-10).
 const CLOSE_NOISE_AT = 0
 const CLOSE_TOP_CHIP: ReadonlyArray<ChipNote> = [
-	...lines_of(CLOSE_TOP).map(function close_line(note): ChipNote {
+	...lines_of(CLOSE_LINES).map(function close_line(note): ChipNote {
 		return { note, blocks: 150 }
 	}),
 	one_shot_noise(
@@ -3720,35 +3750,33 @@ const CLOSE_CLEAR_CHIP: ReadonlyArray<ChipNote> = [
 	),
 ]
 
-// The cues played on the SPU itself (`run-board-sound-codec-spu.ts`) the user approved by ear, for
-// every sound set, each with no measured or source data under it: the alert with its clip's grit
-// (ALERT_GRIT_CHIP; set into every sound set on the user's order, 2026-12-10).
-const DECIDED_CHIPS = { ALERT: ALERT_GRIT_CHIP }
+// The cues played on the SPU itself (`run-board-sound-codec-spu.ts`) by the sound demo's names, each
+// its chip the user approved by ear, every sound set alike (set into SOUND 1 too on the user's order,
+// 2026-12-10): the whines, the static, the call's ring, the radar clearing, the countdown, the shot
+// with less data (SMALL_BANG_CHIP), both confirms as the clean rips have them (CONFIRM_ON_RIP_CHIP,
+// CONFIRM_RIP_CHIP), the row's chime with its spark (QB5_SPARK_CHIP), the progress's end with its
+// whine as a harmonic tone (CLOSE_CLEAR_CHIP), the select in the clean rips' coding (SELECT_RIP_CHIP)
+// and the alert with its clip's grit (ALERT_GRIT_CHIP).
+const CHIPS = {
+	OVER_WHINE: OVER_WHINE_CHIP,
+	WHINE: OPENING_WHINE_CHIP,
+	HISS: HISS_CHIP,
+	CALL: RING_CHIP,
+	BANG: SMALL_BANG_CHIP,
+	RADAR_CLEAR: RADAR_CLEAR_CHIP,
+	COUNTDOWN: COUNTDOWN_CHIP,
+	CONFIRM_ON: CONFIRM_ON_RIP_CHIP,
+	CONFIRM: CONFIRM_RIP_CHIP,
+	QB5: QB5_SPARK_CHIP,
+	CLOSE_TOP: CLOSE_CLEAR_CHIP,
+	SELECT: SELECT_RIP_CHIP,
+	ALERT: ALERT_GRIT_CHIP,
+} satisfies Readonly<Record<string, ReadonlyArray<ChipNote>>>
 
-// The cues played on the SPU itself, each keyed by the measured or source data it replaces.
-type ChipCues = ReadonlyMap<Measured | Source, ReadonlyArray<ChipNote>>
+// A cue played on the SPU, by name.
+type SpuCue = keyof typeof CHIPS
 
-// The cues the user confirmed by ear, each its adopted chip, every sound set alike (set into SOUND 1
-// too on the user's order, 2026-12-10): the whines, the static, the call's ring, the radar clearing,
-// the countdown, the shot with less data (SMALL_BANG_CHIP), both confirms as the clean rips have them
-// (CONFIRM_ON_RIP_CHIP, CONFIRM_RIP_CHIP), the row's chime with its spark (QB5_SPARK_CHIP), the
-// progress's end with its whine as a harmonic tone (CLOSE_CLEAR_CHIP) and the select in the clean rips'
-// coding (SELECT_RIP_CHIP, set in on the user's order, 2026-12-10).
-const ADOPTED_CHIPS: ChipCues = new Map<Measured | Source, ReadonlyArray<ChipNote>>([
-	[OVER_WHINE, OVER_WHINE_CHIP],
-	[WHINE, OPENING_WHINE_CHIP],
-	[HISS, HISS_CHIP],
-	[RING, RING_CHIP],
-	[BANG, SMALL_BANG_CHIP],
-	[RADAR_CLEAR, RADAR_CLEAR_CHIP],
-	[COUNTDOWN, COUNTDOWN_CHIP],
-	[CONFIRM_NEXT, CONFIRM_ON_RIP_CHIP],
-	[CONFIRM_LOCK, CONFIRM_RIP_CHIP],
-	[QB5, QB5_SPARK_CHIP],
-	[CLOSE_TOP, CLOSE_CLEAR_CHIP],
-	[SELECT, SELECT_RIP_CHIP],
-])
-
-const run_board_sound_codec_instruments = { ADOPTED_CHIPS, DECIDED_CHIPS }
+const run_board_sound_codec_instruments = { CHIPS }
 
 export { run_board_sound_codec_instruments }
+export type { SpuCue }

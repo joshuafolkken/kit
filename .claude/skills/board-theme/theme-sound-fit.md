@@ -58,7 +58,7 @@ a fitted cue and handing it to the user: [check](theme-sound-check.md).
     reaching 0 where the clip's do; its level is the clip's median floor less a lines-only render's
     floor: tone energy is not noise.
   - music or ambience under the event → read the capture floor in the gap beside each event; keep a
-    band only where it stands 6 dB over it (2026-12-09; `run-board-sound-codec-source-opening.ts`).
+    band only where it stands 6 dB over it (2026-12-09; the opening's whine and ring, `run-board-sound-codec-instruments.ts`).
 - Adding a noise or grain layer → never noisier than the clip; a grain over bands where the clip has lines reads as hiss (the user's rule, 2026-12-09; the whine, `run-board-sound-codec-instruments.ts`).
 - Matching a noise part's level to a reference → below each cue's own peak, in the stretch where it is heard, never raw power over the whole cue (2026-12-09; the select, `run-board-sound-codec-instruments.ts`).
 - A noise layer fitted as the clip less the measured lines → first every line a tone's series holds in its bands, half multiples too, each over its ±8% band; else the layer carries their energy as hiss (2026-12-10; the whine, `run-board-sound-codec-instruments.ts` → `CLOSE_CLEAR_CHIP`).

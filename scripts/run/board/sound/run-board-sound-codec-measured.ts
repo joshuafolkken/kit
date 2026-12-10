@@ -2,7 +2,7 @@ import { run_board_sound_flux_body, type BodyPart } from './run-board-sound-flux
 import type { Knot } from './run-board-sound-trace'
 import { run_board_sound_voice, type Segment, type Sound } from './run-board-sound-voice'
 
-// A codec sound as measured on its clip (`run-board-sound-codec-calls.ts`, `-menu.ts`, `-items.ts`):
+// A codec sound as measured on its clip (its lines kept in `run-board-sound-codec-menu.ts`, `-dial.ts`, `-close.ts`):
 // sine lines, each read knot by knot from the clip's spectrum, over the noise the lines leave. The
 // noise's band levels and overall level (read again in scratch with the bands' steep edges, 2026-12-09)
 // are the clip less the background

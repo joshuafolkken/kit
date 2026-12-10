@@ -1,5 +1,4 @@
-import type { Line, Measured } from './run-board-sound-codec-measured'
-import { run_board_sound_codec_msx } from './run-board-sound-codec-msx'
+import { run_board_sound_codec_trill } from './run-board-sound-codec-trill'
 import { run_board_sound_filter } from './run-board-sound-filter'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_trace, type Knot } from './run-board-sound-trace'
@@ -182,32 +181,16 @@ function sound_of(chip: Chip, peak: number): Sound {
 	return { peak, layers: [[{ samples: (): Samples => render(chip) }]] }
 }
 
-// A measured MSX cue on the chip: `tones` of its lines as tone channels, its noise as the noise channel
-// at `period` and `gain` of its measured level, through the AC coupling at `high_pass`.
-function chip_of(
-	measured: Measured,
-	tones: ReadonlyArray<Line>,
-	noise: Omit<Noise, 'knots'>,
-): Chip {
-	const { knots, peak } = measured.noise
-
-	return {
-		tones,
-		noise: { knots, period: noise.period, peak: peak * noise.peak },
-		high_pass: HIGH_PASS,
-		low_pass: LOW_PASS,
-	}
-}
-
 // Fitted against E-9T5MpXftg by octave-band envelope (scratch codec-psg `psg.ts`, 2026-12-09): the AC
 // coupling at 400 Hz; the TRILL its fundamental alone as one channel (its odd lines are the square's
 // own), noise at NP 6 a tenth of its measured level, 1.5 dB off the clip against the measured lines'
 // 3.2. The user approved it by ear 2026-12-09; its rise is replaced by one continuous tone
 // (`TRILL_CHIP`).
-const { TICK, TRILL } = run_board_sound_codec_msx
-const TRILL_LINES = TRILL.lines.slice(0, 1)
+const { TRILL_LINE, TRILL_NOISE } = run_board_sound_codec_trill
+// The clip's tick's leftover noise at its loudest (E-9T5MpXftg 18.318 s).
+const TICK_NOISE_PEAK = 0.389
 
-// The TICK on the chip's three channels, refit against the clip's tick (`TICK`) by Bark band on a
+// The TICK on the chip's three channels, refit against the clip's tick by Bark band on a
 // ten-millisecond grid (scratch tick3 `measure.ts`, 2026-12-10), every channel keyed at the clip's
 // onset, which the measured lines' times lag: A the 700 Hz strike, held and let down; B the ring,
 // opening on the clip's 8.4 kHz line, then the 5.1-5.5 kHz ring; C the noise at NP 6 a third of its
@@ -260,7 +243,7 @@ const TICK_NOISE: Noise = {
 		[52, 0],
 	],
 	period: 6,
-	peak: TICK.noise.peak * 0.3,
+	peak: TICK_NOISE_PEAK * 0.3,
 }
 /* eslint-enable @typescript-eslint/no-magic-numbers */
 
@@ -283,7 +266,14 @@ const TICK_CHIP: Chip = {
 	high_pass: HIGH_PASS,
 	low_pass: LOW_PASS,
 }
-const MEASURED_TRILL_CHIP = chip_of(TRILL, TRILL_LINES, { period: 6, peak: 0.1 })
+// The TRILL's noise at a tenth of its measured level.
+const TRILL_NOISE_SHARE = 0.1
+const MEASURED_TRILL_CHIP: Chip = {
+	tones: [TRILL_LINE],
+	noise: { knots: TRILL_NOISE.knots, period: 6, peak: TRILL_NOISE.peak * TRILL_NOISE_SHARE },
+	high_pass: HIGH_PASS,
+	low_pass: LOW_PASS,
+}
 
 // The TRILL's rise as one continuous tone (the user's ear, 2026-12-10: the clip rises in
 // one smooth sweep, the measured knots played it broken up). The clip's rise (E-9T5MpXftg, from
@@ -357,12 +347,7 @@ const TRILL_CHIP: Chip = {
 		knots: joined(MEASURED_TRILL_CHIP.noise.knots, RISE_NOISE),
 	},
 }
-const CHIPS: ReadonlyMap<Measured, Chip> = new Map([
-	[TRILL, TRILL_CHIP],
-	[TICK, TICK_CHIP],
-])
-
-const run_board_sound_codec_psg = { CHIPS, TICK_CHIP, render, sound_of }
+const run_board_sound_codec_psg = { TICK_CHIP, TRILL_CHIP, render, sound_of }
 
 export { run_board_sound_codec_psg }
 export type { Chip }
