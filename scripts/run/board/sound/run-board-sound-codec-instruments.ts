@@ -1451,6 +1451,142 @@ const SELECT_BODY_CHIP: ReadonlyArray<ChipNote> = [
 	{ note: SELECT_BODY_NOTE, blocks: 0 },
 ]
 
+// The confirm on the PS1's SPU (Metal Gear Solid, uTocTDcE0PY 10.502 s as the codec comes on and
+// 12.238 s as the frequency locks, the two alike; scratch confirm, 2026-12-10): two 22.05 kHz looped
+// samples of one 1762.5 Hz tone drawn without band-limiting, so each harmonic over half the rate folds
+// back under it (`folded`). The ping (CONFIRM_PING: harmonics 1-5, and the folds of 20-24 and 29 that beat
+// with them) is keyed on at once and held CONFIRM_HOLD; the ring-out (CONFIRM_RING: the folds up to the
+// 18th about as loud as the first five) is keyed on under the ping's last part (CONFIRM_RING_ON) and
+// swells to its level as the ping cuts. Each line is the clip's level at that harmonic in dB re the
+// loudest; the ring-out's envelope is the clip's level above the scene's music less the background's, in
+// dB re the ping's, window by window, up to where the dial's first select covers it, then let down.
+// CONFIRM_RING_GAIN is the ping's lines' power against the ring-out's. Both are low-passed at the
+// sample's half rate: the clip carries none of the SPU's images over it. Each loop is CONFIRM_LOOP blocks, 47 cycles of the tone, so every fold makes whole cycles.
+// No noise layer: the only noise is the ADPCM's own; the scene's music under 1 kHz is not the cue's.
+type Fold = readonly [harmonic: number, database: number]
+
+const CONFIRM_PITCH = 1762.5
+const CONFIRM_RATE = 22_050
+const CONFIRM_LOOP = 21
+const CONFIRM_AT = 10
+const CONFIRM_HOLD = 99
+const CONFIRM_RING_ON = 55
+const CONFIRM_RING_GAIN = 0.65
+const CONFIRM_PING: ReadonlyArray<Fold> = [
+	[1, -13.3],
+	[2, -14.9],
+	[3, -9.4],
+	[4, 0],
+	[5, -5.6],
+	[7, -25],
+	[20, -29],
+	[21, -13.6],
+	[22, -14.9],
+	[23, -29.2],
+	[24, -31],
+	[29, -29.4],
+]
+const CONFIRM_RING: ReadonlyArray<Fold> = [
+	[1, -9.1],
+	[2, -7.7],
+	[3, -5.3],
+	[4, 0],
+	[5, -9.2],
+	[7, -0.7],
+	[8, -13.8],
+	[9, -10.6],
+	[10, -4.7],
+	[11, -6.1],
+	[12, -16.5],
+	[13, -15.4],
+	[14, -21.8],
+	[15, -13.6],
+	[16, -15.6],
+	[17, -8.4],
+	[18, -11.4],
+	[20, -17.8],
+	[21, -11.2],
+	[22, -14.1],
+	[23, -28.2],
+	[24, -27.4],
+	[29, -16.5],
+	[30, -25.4],
+]
+// The ring-out's level in dB re the ping's, from the ping's key-on.
+const CONFIRM_RING_LEVELS: ReadonlyArray<Knot> = [
+	[102, -9],
+	[143, -9],
+	[163, -14.2],
+	[183, -17],
+	[193, -16.4],
+	[223, -12.5],
+	[333, -12.3],
+	[363, -17.4],
+	[423, -17],
+	[433, -20.4],
+	[463, -19],
+	[473, -23.4],
+	[503, -23.4],
+	[523, -20.3],
+	[543, -16.7],
+	[653, -16.7],
+	[673, -20],
+	[693, -20],
+	[713, -23.3],
+]
+const CONFIRM_RING_END = 759
+
+// Harmonic `harmonic` of the confirm's tone in its sample, folded under half the rate, as a line of the
+// instrument: its multiple of the pitch and its level.
+function folded([harmonic, database]: Fold): Line {
+	const hz = (harmonic * CONFIRM_PITCH) % CONFIRM_RATE
+
+	return [Math.min(hz, CONFIRM_RATE - hz) / CONFIRM_PITCH, amplitude(database)]
+}
+
+// A confirm part: a 22.05 kHz looped sample of `folds`, on `envelope` from `at` ms.
+function confirm_part(
+	folds: ReadonlyArray<Fold>,
+	envelope: ReadonlyArray<Knot>,
+	at: number,
+): ChipNote {
+	return {
+		note: {
+			instrument: { rate: CONFIRM_RATE, pitch: CONFIRM_PITCH, harmonics: folds.map(folded) },
+			length: envelope.at(-1)?.[0] ?? 0,
+			gain: 1,
+			envelope,
+			at,
+		},
+		blocks: CONFIRM_LOOP,
+		top: CONFIRM_RATE / 2,
+	}
+}
+
+// The ring-out's envelope from its key-on: its levels at CONFIRM_RING_GAIN, from silence and back to it.
+function confirm_ring_envelope(): Array<Knot> {
+	const levels = CONFIRM_RING_LEVELS.map(([ms, database]): Knot => [
+		ms - CONFIRM_RING_ON,
+		CONFIRM_RING_GAIN * amplitude(database),
+	])
+
+	return [[0, 0], ...levels, [CONFIRM_RING_END - CONFIRM_RING_ON, 0]]
+}
+
+const CONFIRM_CHIP: ReadonlyArray<ChipNote> = [
+	confirm_part(
+		CONFIRM_PING,
+		[
+			[0, 0],
+			[1, 1],
+			[CONFIRM_HOLD, 1],
+			[CONFIRM_HOLD + 3, 0],
+		],
+		CONFIRM_AT,
+	),
+	confirm_part(CONFIRM_RING, confirm_ring_envelope(), CONFIRM_AT + CONFIRM_RING_ON),
+]
+
 // The call's ring (BaL2ZnuNihM 0.26-3.10 s): two samples at a 16 kHz rate, imaged, 1178.5 and 1485 Hz
 // with harmonics 1-4, trading as two notes, each with the ring's event-locked grain (the S1 model's noise
 // spectrum). Envelopes knotted at 15% of their peak. Render miss 2.1 dB against the clip (the source
@@ -2763,6 +2899,7 @@ const CHIP_CANDIDATES: ChipCues = new Map<Measured | Source, ReadonlyArray<ChipN
 	[RADAR_CLEAR, RADAR_CLEAR_CHIP],
 	[COUNTDOWN, COUNTDOWN_CHIP],
 	[SELECT, SELECT_CHIP],
+	[CONFIRM_NEXT, CONFIRM_CHIP],
 ])
 
 // SOUND 3, the experiments: the candidates with each experiment in place of the cue it tries — the
