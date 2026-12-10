@@ -106,4 +106,5 @@ a fitted cue and handing it to the user: [check](theme-sound-check.md).
 - A sample played on the SPU (loop join, line phases, the Gaussian read's loss) → `run-board-sound-codec-spu.ts` → `ChipNote`, `looped_pcm` (2026-12-09; the whine).
 - A flat non-periodic band over a PS1 cue's lines → the SPU noise generator, `run-board-sound-codec-spu.ts` → `NoiseClock` (2026-12-09; the whine's sparkle).
 - A PS1 sample's low band over the clip → its coding error's shape, `run-board-sound-codec-spu.ts` → `ERROR_FEEDBACK` (2026-12-09; the whine).
+- A PS1 sample's top line near `rate/2`, its image in the clip → a sample at twice the rate with the images as lines, `run-board-sound-codec-instruments.ts` → `CONFIRM_RIP_CHIP` (2026-12-10; the confirm).
 - A PS1 noise sound → a one-shot 22.05 kHz ADPCM noise sample, `run-board-sound-codec-spu.ts` → `grain_sampled` (2026-12-09; the hiss).

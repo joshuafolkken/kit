@@ -79,7 +79,9 @@ ear asked for (the user, 2026-12-10).
 1. Choosing a cue's sample rate and top band → from the clip's measured top band; never low-pass
    under clip content standing over the floor; model the SPU's image lines. A top under the clip's
    content sounds muffled or far (10 CONFIRM: `rate/2` at 11.025 kHz cut its >12 kHz band by
-   14–18.5 dB; PROGRESS's typed end 「こもって」「遠い」, 2026-12-09).
+   14–18.5 dB; PROGRESS's typed end 「こもって」「遠い」, 2026-12-09). A top line near `rate/2` →
+   its images drawn into a sample at twice the rate ([fit](theme-sound-fit.md) → "Console chips"; 10
+   CONFIRM: raised to meet the read's loss, the floor rose 8–16 dB over the rip's at 2–8 kHz).
 2. Cues that should differ (a short and a long version) → each mapped to its own clip segment;
    before hand-over compare their render hashes and each length against its own segment
    (CONFIRM_ON and CONFIRM played one sound).
@@ -114,7 +116,8 @@ ear asked for (the user, 2026-12-10).
     "Noise"): a part the clip's music hides plays bare on the board, and a distance with the music
     added to the render does not see it (10 CONFIRM: the rip's loudest line 10.58 kHz, the
     capture's 7.05 kHz; S2's ring-out 4–9 dB over the capture's, under its music, heard alone as a
-    second, rougher tone).
+    second, rougher tone). A clean rip uploaded → the rip is the reference, the capture only for
+    what the rip lacks (10 CONFIRM: S1 preferred again with that ring-out gone).
 
 - After every ear review — a refit request, or an OK that took more than one round → add or sharpen
   a lesson here in the same change (the user, 2026-12-10: 「今後も更新するように」).
