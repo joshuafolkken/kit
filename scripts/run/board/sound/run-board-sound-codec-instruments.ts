@@ -1017,19 +1017,13 @@ const BANG_RING_NOTE: Note = {
 	gain: BANG_RING_NUDGE,
 	envelope: BANG_RING_ENVELOPE,
 }
-const BANG_CHIP: ReadonlyArray<ChipNote> = [
-	...[BANG_LOW_NOTE, BANG_LOW_MID_NOTE, BANG_MID_NOTE, BANG_UPPER_MID_NOTE, BANG_TOP_NOTE].map(
-		(note) => ({ note, blocks: 0 }),
-	),
-	{ note: BANG_RING_NOTE, blocks: BANG_RING_LOOP },
-]
-
-// The shot with less data, for SOUND 3 against SOUND 2's (the user's experiment, 2026-12-10): each of
-// BANG_CHIP's noise spans stored at the lowest rate its top edge needs, the edge well under its half
-// rate; every span but the body a loop of about 0.4 s (`run-board-sound-codec-spu.ts` → `grain_looped`,
-// periodic by construction), each of its own length so no two loops line up, the decay still each
-// note's envelope; the body one-shot. Per span: its note, its rate, its loop in blocks (0 one-shot) and
-// its level against BANG_CHIP's, read once from the render against SOUND 2's (a scratch fit, 2026-12-10).
+// The shot with less data (the user's experiment, adopted 2026-12-10): each of the shot's noise spans
+// (its notes as fitted at 44.1 kHz) stored at the lowest rate its top edge needs, the edge well under
+// its half rate; every span but the body a loop of about 0.4 s (`run-board-sound-codec-spu.ts` →
+// `grain_looped`, periodic by construction), each of its own length so no two loops line up, the decay
+// still each note's envelope; the body one-shot. Per span: its note, its rate, its loop in blocks (0
+// one-shot) and its level against the spans one-shot at 44.1 kHz, read once from the render (a scratch
+// fit, 2026-12-10).
 const SMALL_BANG_SPANS: ReadonlyArray<
 	readonly [note: Note, rate: number, blocks: number, gain: number]
 > = [
@@ -1238,63 +1232,6 @@ const COUNTDOWN_CHIP: ReadonlyArray<ChipNote> = [
 	...COUNTDOWN_TIMBRES.map((timbre, index) => countdown_tone(timbre, index)),
 ]
 
-// The dial's voice (NhIwPZgpxqc 3.56-3.84 s): six harmonics of 1762.5 Hz at 22.05 kHz, imaged, h6 the
-// loudest; its grain the dial clip's (1gaEOHXsamo 1.69-3.31 s, played there 3 semitones up), its bands
-// brought down the same 3 semitones. Render miss 3.1 dB against the clip (the source model's 5.4),
-// top 20.5 kHz. Both confirms key it.
-const DIAL_SHIFT = 2 ** (3 / 12)
-const DIAL_CLIP_GRAIN: Spectrum = [
-	[20, 300, -9],
-	[300, 1000, -19],
-	[1000, 2000, -15],
-	[2000, 3000, -15],
-	[3000, 4000, -18],
-	[4000, 5000, -13],
-	[5000, 6000, -16],
-	[6000, 7000, -8],
-	[7000, 8000, -13],
-	[8000, 9000, 0],
-	[9000, 10_000, -12],
-	[10_000, 11_000, -8],
-	[11_000, 12_000, -11],
-	[12_000, 13_000, -16],
-	[13_000, 14_000, -11],
-	[14_000, 15_000, -20],
-	[15_000, 16_000, -22],
-	[16_000, 17_000, -34],
-	[17_000, 18_000, -17],
-	[18_000, 19_000, -36],
-	[19_000, 20_000, -33],
-]
-const DIAL_GRAIN: Spectrum = DIAL_CLIP_GRAIN.map(function three_down([
-	low,
-	high,
-	level,
-]): Spectrum[number] {
-	return [low / DIAL_SHIFT, high / DIAL_SHIFT, level]
-})
-const CONFIRM_NOTES: ReadonlyArray<Note> = [
-	{
-		instrument: {
-			rate: 22_050,
-			pitch: 1762.5,
-			harmonics: [
-				[1, 0.153],
-				[2, 0.147],
-				[3, 0.224],
-				[4, 0.588],
-				[5, 0.265],
-				[6, 1],
-			],
-			imaged: true,
-			grain: { spectrum: DIAL_GRAIN, level: 0.65, seed: 11 },
-		},
-		length: 160,
-		gain: 1,
-		envelope: { attack: 20, decay: 130, sustain: 0.8, release: 130 },
-	},
-]
-
 // The dial's select on the PS1's SPU (Metal Gear Solid, 1gaEOHXsamo 6.2235-6.50 s, scratch select,
 // 2026-12-10): three 22.05 kHz looped samples of the clip's tone, each its harmonics 1-4 at the clip's
 // levels in that part, keyed one after another: the rise to the ping (1763 Hz, its third harmonic near
@@ -1455,231 +1392,32 @@ const SELECT_BODY_CHIP: ReadonlyArray<ChipNote> = [
 ]
 
 // The confirm on the PS1's SPU (Metal Gear Solid, uTocTDcE0PY 10.502 s as the codec comes on and
-// 12.238 s as the frequency locks, the two alike; scratch confirm, 2026-12-10): two 22.05 kHz looped
-// samples of one 1762.5 Hz tone drawn without band-limiting, so each harmonic over half the rate folds
-// back under it (`folded`). The ping (CONFIRM_PING: harmonics 1-5, and the folds of 20-24 and 29 that beat
-// with them) is keyed on at once and held CONFIRM_HOLD; the ring-out (CONFIRM_RING: the folds up to the
-// 18th about as loud as the first five) is keyed on under the ping's last part (CONFIRM_RING_ON) and
-// swells to its level as the ping cuts. Each line is the clip's level at that harmonic in dB re the
-// loudest; the ring-out's envelope is the clip's level above the scene's music less the background's, in
-// dB re the ping's, window by window, up to where the dial's first select covers it, then let down.
-// CONFIRM_RING_GAIN is the ping's lines' power against the ring-out's. Both are low-passed at the
-// sample's half rate: the clip carries none of the SPU's images over it. Each loop is CONFIRM_LOOP blocks, 47 cycles of the tone, so every fold makes whole cycles.
-// No noise layer: the only noise is the ADPCM's own; the scene's music under 1 kHz is not the cue's.
+// 12.238 s as the frequency locks): looped samples of one 1762.5 Hz tone, each loop CONFIRM_LOOP
+// blocks, 47 cycles of the tone, so every fold makes whole cycles. A tone drawn without band-limiting
+// folds each harmonic over half the 22.05 kHz rate back under it (`confirm_lines`).
 type Fold = readonly [harmonic: number, database: number]
 
 const CONFIRM_PITCH = 1762.5
 const CONFIRM_RATE = 22_050
 const CONFIRM_LOOP = 21
 const CONFIRM_AT = 10
-const CONFIRM_HOLD = 99
-const CONFIRM_RING_ON = 55
-const CONFIRM_RING_GAIN = 0.65
-const CONFIRM_PING: ReadonlyArray<Fold> = [
-	[1, -13.3],
-	[2, -14.9],
-	[3, -9.4],
-	[4, 0],
-	[5, -5.6],
-	[7, -25],
-	[20, -29],
-	[21, -13.6],
-	[22, -14.9],
-	[23, -29.2],
-	[24, -31],
-	[29, -29.4],
-]
-const CONFIRM_RING: ReadonlyArray<Fold> = [
-	[1, -9.1],
-	[2, -7.7],
-	[3, -5.3],
-	[4, 0],
-	[5, -9.2],
-	[7, -0.7],
-	[8, -13.8],
-	[9, -10.6],
-	[10, -4.7],
-	[11, -6.1],
-	[12, -16.5],
-	[13, -15.4],
-	[14, -21.8],
-	[15, -13.6],
-	[16, -15.6],
-	[17, -8.4],
-	[18, -11.4],
-	[20, -17.8],
-	[21, -11.2],
-	[22, -14.1],
-	[23, -28.2],
-	[24, -27.4],
-	[29, -16.5],
-	[30, -25.4],
-]
-// The ring-out's level in dB re the ping's, from the ping's key-on.
-const CONFIRM_RING_LEVELS: ReadonlyArray<Knot> = [
-	[102, -9],
-	[143, -9],
-	[163, -14.2],
-	[183, -17],
-	[193, -16.4],
-	[223, -12.5],
-	[333, -12.3],
-	[363, -17.4],
-	[423, -17],
-	[433, -20.4],
-	[463, -19],
-	[473, -23.4],
-	[503, -23.4],
-	[523, -20.3],
-	[543, -16.7],
-	[653, -16.7],
-	[673, -20],
-	[693, -20],
-	[713, -23.3],
-]
-const CONFIRM_RING_END = 759
-
-// How a confirm's samples are drawn: at `rate`, each line's SPU image at the 22.05 kHz sample's
-// mirror drawn in where `is_imaged` (`confirm_lines`), low-passed at `top`.
-interface ConfirmSampling {
-	rate: number
-	top: number
-	is_imaged: boolean
-}
-
-const CONFIRM_IMAGE_DB = -11.2
-const CONFIRM_IMAGE_AT = 9717
-const CONFIRM_IMAGE_FALL = 0.0066
 
 // A confirm sample's lines: each harmonic of the tone folded under half the 22.05 kHz rate (its multiple
-// of the pitch and its level), and, where `is_imaged`, each one's image (CONFIRM_RATE - f) as the SPU's
-// interpolation of the 22.05 kHz sample leaves it: CONFIRM_IMAGE_DB re its line at CONFIRM_IMAGE_AT,
-// CONFIRM_IMAGE_FALL dB lower for each Hz the line stands under it.
-function confirm_lines(folds: ReadonlyArray<Fold>, is_imaged: boolean): Array<Line> {
-	const lines = folds.map(function folded([harmonic, database]): Line {
+// of the pitch and its level).
+function confirm_lines(folds: ReadonlyArray<Fold>): Array<Line> {
+	return folds.map(function folded([harmonic, database]): Line {
 		const hz = (harmonic * CONFIRM_PITCH) % CONFIRM_RATE
 
 		return [Math.min(hz, CONFIRM_RATE - hz) / CONFIRM_PITCH, amplitude(database)]
 	})
-
-	if (!is_imaged) return lines
-
-	const images = lines.map(function image([multiple, level]): Line {
-		const hz = multiple * CONFIRM_PITCH
-		const database = CONFIRM_IMAGE_DB - CONFIRM_IMAGE_FALL * (CONFIRM_IMAGE_AT - hz)
-
-		return [(CONFIRM_RATE - hz) / CONFIRM_PITCH, level * amplitude(database)]
-	})
-
-	return [...lines, ...images]
 }
 
-// A confirm part: a looped sample of `folds` (`confirm_lines`) drawn as `sampling` has it, its loop
-// CONFIRM_LOOP blocks at 22.05 kHz and as long at any other rate, on `envelope` from `at` ms.
-function confirm_part(
-	folds: ReadonlyArray<Fold>,
-	envelope: ReadonlyArray<Knot>,
-	at: number,
-	sampling: ConfirmSampling,
-): ChipNote {
-	const { rate, top, is_imaged } = sampling
-	const harmonics = confirm_lines(folds, is_imaged)
-
-	return {
-		note: {
-			instrument: { rate, pitch: CONFIRM_PITCH, harmonics },
-			length: envelope.at(-1)?.[0] ?? 0,
-			gain: 1,
-			envelope,
-			at,
-		},
-		blocks: (CONFIRM_LOOP * rate) / CONFIRM_RATE,
-		top,
-	}
-}
-
-// The ring-out's envelope from its key-on: `levels` (dB re the ping's, from the ping's key-on) at
-// CONFIRM_RING_GAIN, from silence and back to it at `end` ms from the ping's key-on.
-function confirm_ring_envelope(levels: ReadonlyArray<Knot>, end: number): Array<Knot> {
-	const knots = levels.map(([ms, database]): Knot => [
-		ms - CONFIRM_RING_ON,
-		CONFIRM_RING_GAIN * amplitude(database),
-	])
-
-	return [[0, 0], ...knots, [end - CONFIRM_RING_ON, 0]]
-}
-
-// The confirm's ping, then its ring-out of `folds` at `levels` to `end` (`confirm_ring_envelope`), both
-// drawn as `sampling` has them.
-function confirm_chip(
-	folds: ReadonlyArray<Fold>,
-	levels: ReadonlyArray<Knot>,
-	end: number,
-	sampling: ConfirmSampling,
-): ReadonlyArray<ChipNote> {
-	const ping: ReadonlyArray<Knot> = [
-		[0, 0],
-		[1, 1],
-		[CONFIRM_HOLD, 1],
-		[CONFIRM_HOLD + 3, 0],
-	]
-	const ring = confirm_ring_envelope(levels, end)
-
-	return [
-		confirm_part(CONFIRM_PING, ping, CONFIRM_AT, sampling),
-		confirm_part(folds, ring, CONFIRM_AT + CONFIRM_RING_ON, sampling),
-	]
-}
-
-const CONFIRM_CHIP = confirm_chip(CONFIRM_RING, CONFIRM_RING_LEVELS, CONFIRM_RING_END, {
-	rate: CONFIRM_RATE,
-	top: CONFIRM_RATE / 2,
-	is_imaged: false,
-})
-
-// How the confirm as the frequency locks is drawn (uTocTDcE0PY 12.233 s; scratch confirm-lock,
-// 2026-12-10): short, the clip's ring-out let down to CONFIRM_LOCK_END as the call's ring comes in
-// right after, rather than rung on to CONFIRM_RING_END. The clip carries the SPU's images of the
-// 22.05 kHz samples up to its own top, so the samples are drawn at CONFIRM_LOCK_RATE with the images
-// in (`confirm_lines`) and low-passed at the clip's top (CONFIRM_LOCK_TOP).
-const CONFIRM_LOCK_END = 177
+// The rate the clean rips' samples are drawn at, the images of a 22.05 kHz sample drawn in as lines.
 const CONFIRM_LOCK_RATE = 44_100
-const CONFIRM_LOCK_TOP = 16_400
-const CONFIRM_LOCK_SAMPLING: ConfirmSampling = {
-	rate: CONFIRM_LOCK_RATE,
-	top: CONFIRM_LOCK_TOP,
-	is_imaged: true,
-}
-
-// The confirm as the frequency locks, its ring-out as the clip lets it be heard (uTocTDcE0PY 12.230 s;
-// scratch c10 `track.ts`, 2026-12-10): the confirm's ping (CONFIRM_PING), but a ring-out of only the
-// lines that stand 6 dB or more over the scene's music in their band (the folds of the 2nd, 4th, 7th
-// and 11th harmonics, 3.53, 7.05, 9.69 and 2.66 kHz), each at the clip's level re the ping's 7.05 kHz line, keyed
-// up as the clip's is, from CONFIRM_HEARD_LEVELS' first knot. The other lines CONFIRM_RING carries are
-// under the music in this clip; played alone they made a lower, rougher second tone under the ping.
-const CONFIRM_HEARD_RING: ReadonlyArray<Fold> = [
-	[2, -10],
-	[4, -8],
-	[7, 0],
-	[11, -14],
-]
-const CONFIRM_HEARD_LEVELS: ReadonlyArray<Knot> = [
-	[85, -40],
-	[105, -6],
-	[143, -6],
-	[163, -11.2],
-	[167, -11.2],
-]
-const CONFIRM_HEARD_CHIP = confirm_chip(
-	CONFIRM_HEARD_RING,
-	CONFIRM_HEARD_LEVELS,
-	CONFIRM_LOCK_END,
-	CONFIRM_LOCK_SAMPLING,
-)
 
 // The confirm as the clean rip has it (NhIwPZgpxqc 3.606 s, the SFX alone; scratch c10 `rip.ts`,
-// 2026-12-10), the reference the user's ear chose twice over the in-game capture: SOUND 1's bright
-// voice (CONFIRM_NOTES' six harmonics of 1762.5 Hz, the 6th the loudest) with the images of a
+// 2026-12-10), the reference the user's ear chose twice over the in-game capture: the dial's bright
+// voice (six harmonics of 1762.5 Hz, the 6th the loudest) with the images of a
 // 22.05 kHz sample at the rip's levels (CONFIRM_RIP_IMAGES), drawn into one looped sample at
 // CONFIRM_LOCK_RATE and unfiltered. Coded without error feedback, its floor flat as the rip's: a
 // 22.05 kHz sample raised to meet the interpolation's loss at the 6th lifts the coding noise under it
@@ -1792,10 +1530,7 @@ function confirm_on_part(
 		at,
 	}
 
-	return rip_coded(
-		{ note, blocks: CONFIRM_LOOP },
-		rip_imaged(confirm_lines(folds, false), CONFIRM_PITCH),
-	)
+	return rip_coded({ note, blocks: CONFIRM_LOOP }, rip_imaged(confirm_lines(folds), CONFIRM_PITCH))
 }
 
 // The confirm as the codec comes on in the family of the approved confirm (uTocTDcE0PY 10.505 s;
@@ -3028,242 +2763,6 @@ const ALERT_GRIT_CHIP: ReadonlyArray<ChipNote> = [
 	{ note: ALERT_GRIT_NOTE, blocks: 0 },
 ]
 
-// A measured sound's noise as the console map plays it (grain-only notes), its bands from 4 kHz up at
-// `top_db`: the sample's images now carry the top the noise stood in for.
-function noise_notes(measured: Measured, top_database: number): Array<Note> {
-	const notes = measured_notes(measured).filter(function is_noise(note: Note): boolean {
-		return note.instrument.harmonics.length === 0
-	})
-
-	return notes.map(function quieter(note: Note): Note {
-		const { grain } = note.instrument
-		if (grain === undefined) return note
-		const spectrum = grain.spectrum.map(function band([low, high, level]): Spectrum[number] {
-			return [low, high, low >= 4000 ? top_database : level]
-		})
-
-		return { ...note, instrument: { ...note.instrument, grain: { ...grain, spectrum } } }
-	})
-}
-
-// The countdown's beat (t1RhdhA-ygM 0.69-1.60 s): a 1389 Hz blip (harmonics 1-3), then one 22.05 kHz
-// sample of 494.2 Hz's harmonics 1-8, imaged, gliding up an octave from 291 Hz and held, its timbre
-// moving along it, over the measured noise. Render miss 4.8 dB against the clip (the measured lines'
-// 5.7, top 13.3 kHz), top 20.6 kHz. Decided by the user's ear (2026-12-09).
-const COUNTDOWN_NOTES: ReadonlyArray<Note> = [
-	{
-		instrument: {
-			rate: 22_050,
-			pitch: 1389,
-			harmonics: [
-				[1, 1],
-				[2, 0.35],
-				[3, 0.18],
-			],
-			imaged: true,
-		},
-		length: 45,
-		gain: 0.06,
-		envelope: { attack: 5, decay: 10, sustain: 0.8, release: 15 },
-	},
-	{
-		instrument: {
-			rate: 22_050,
-			pitch: 494.2,
-			harmonics: [
-				[
-					1,
-					[
-						[0, 0],
-						[10, 0.819],
-						[120, 0.599],
-						[150, 0.314],
-						[165, 0.586],
-						[240, 0.17],
-						[275, 0.417],
-						[295, 0.329],
-						[305, 0],
-						[320, 0.252],
-						[380, 0.374],
-						[420, 0],
-						[465, 0.172],
-						[475, 0],
-						[485, 0.241],
-						[490, 0],
-						[520, 0],
-						[530, 0.28],
-						[545, 0],
-						[555, 0.375],
-						[565, 0],
-						[595, 0],
-						[605, 0.464],
-						[635, 0],
-						[655, 0.371],
-						[680, 0.429],
-						[730, 0],
-						[745, 0.306],
-						[785, 0.552],
-						[795, 0.489],
-						[800, 0],
-					],
-				],
-				[
-					2,
-					[
-						[0, 0],
-						[60, 0.939],
-						[100, 1.28],
-						[120, 0.958],
-						[150, 1.04],
-						[175, 0.754],
-						[340, 1.24],
-						[440, 1.09],
-						[475, 1.42],
-						[560, 1.26],
-						[620, 1.48],
-						[685, 1.24],
-						[725, 1.49],
-						[795, 1.34],
-						[800, 0],
-					],
-				],
-				[
-					3,
-					[
-						[0, 0],
-						[10, 0.822],
-						[85, 1],
-						[100, 0.684],
-						[140, 1.18],
-						[230, 1.25],
-						[280, 0.922],
-						[360, 0.832],
-						[440, 1.02],
-						[460, 0.815],
-						[475, 0.365],
-						[510, 0.653],
-						[550, 0.315],
-						[615, 0.222],
-						[685, 0.671],
-						[735, 0.108],
-						[780, 0.467],
-						[795, 0.32],
-						[800, 0],
-					],
-				],
-				[
-					4,
-					[
-						[0, 0],
-						[5, 0.256],
-						[20, 0.34],
-						[95, 0.302],
-						[115, 0.0899],
-						[125, 0.358],
-						[170, 0.428],
-						[225, 0.249],
-						[310, 0.467],
-						[530, 0.472],
-						[570, 0.852],
-						[620, 0.485],
-						[700, 0.672],
-						[725, 0.468],
-						[795, 0.517],
-						[800, 0],
-					],
-				],
-				[
-					5,
-					[
-						[0, 0],
-						[5, 0.118],
-						[115, 0],
-						[130, 0.213],
-						[515, 0.284],
-						[615, 0],
-						[660, 0.284],
-						[705, 0],
-						[765, 0.219],
-						[785, 0],
-					],
-				],
-				[
-					6,
-					[
-						[0, 0],
-						[775, 0],
-						[795, 0.265],
-						[800, 0],
-					],
-				],
-				[
-					7,
-					[
-						[0, 0],
-						[695, 0],
-						[710, 0.196],
-						[770, 0],
-						[780, 0.228],
-						[795, 0.216],
-						[800, 0],
-					],
-				],
-				[
-					8,
-					[
-						[0, 0],
-						[555, 0],
-						[570, 0.157],
-						[710, 0],
-						[720, 0.215],
-						[730, 0],
-					],
-				],
-			],
-			imaged: true,
-		},
-		length: 840,
-		gain: 1,
-		envelope: [
-			[0, 0],
-			[10, 0.0252],
-			[25, 0.0267],
-			[45, 0.026],
-			[100, 0.0154],
-			[120, 0.0179],
-			[140, 0.0159],
-			[185, 0.0185],
-			[200, 0.0171],
-			[225, 0.0184],
-			[235, 0.0167],
-			[270, 0.0179],
-			[285, 0.0142],
-			[320, 0.0115],
-			[415, 0.0121],
-			[470, 0.00614],
-			[520, 0.00688],
-			[570, 0.00491],
-			[620, 0.00741],
-			[645, 0.00458],
-			[750, 0.00468],
-			[780, 0.0032],
-			[800, 0.000305],
-			[840, 0],
-		],
-		speed: [
-			[0, 0.5888],
-			[15, 0.5888],
-			[55, 0.7325],
-			[95, 0.9106],
-			[135, 0.9895],
-			[175, 1],
-			[935, 1],
-		],
-		at: 65,
-	},
-	...noise_notes(COUNTDOWN, -40),
-]
-
 // The row's closing chime on the SPU (yuPnTSSbXBw 13.96-15.71 s, the PS1 effect alone): QB5's measured
 // lines as looped sines (150 blocks), each on its level knots read off the clip's line over the
 // render's, the fall held at the clip's 505.8 Hz and the steady lines at its 3554, 7040, 10698 and
@@ -3851,7 +3350,7 @@ const CLOSE_TOP_CHIP: ReadonlyArray<ChipNote> = [
 	),
 ]
 
-// SOUND 3's row chime: QB5_CHIP with the clip's spark (yuPnTSSbXBw, read in scratch s3, 2026-12-10).
+// The row's chime as adopted (2026-12-10): QB5_CHIP with the clip's spark (yuPnTSSbXBw, read in scratch s3, 2026-12-10).
 // Its steady lines are one looped sample, so each is a cluster of that loop's harmonics that beats as
 // it plays (the tremble): each line here is a looped grain sample of its cluster's measured pieces at
 // that loop's length (QB5_LOOP_RATE, QB5_LOOP_BLOCKS), on the line's envelope at its power. Under them
@@ -4004,7 +3503,7 @@ const QB5_SPARK_CHIP: ReadonlyArray<ChipNote> = [
 	QB5_BUZZ,
 ]
 
-// SOUND 2's progress end: CLOSE_TOP_CHIP with the clip's whine clear (uTocTDcE0PY, read in scratch s3,
+// The progress end's whine (the base of the adopted CLOSE_CLEAR_CHIP): CLOSE_TOP_CHIP with the clip's whine clear (uTocTDcE0PY, read in scratch s3,
 // 2026-12-10). The clip's whine is one falling tone that settles and holds (CLOSE_WHINE), an octave
 // under it alongside until it settles (CLOSE_WHINE_UNDER), near the clip's loudest above 1000 Hz
 // throughout; each a looped sine gliding on the tracked pitch and level ([ms, Hz, dB]), over the
@@ -4107,7 +3606,7 @@ const CLOSE_WHINE_CHIP: ReadonlyArray<ChipNote> = [
 	glide_of(CLOSE_WHINE_UNDER),
 ]
 
-// SOUND 3's progress end, its highs clear: the clip's whine is one harmonic tone an octave under the
+// The progress end as adopted (2026-12-10), its highs clear: the clip's whine is one harmonic tone an octave under the
 // whine's track, its lines at every multiple standing clear over the band around each (scratch s3
 // `harm.ts`, 2026-12-10), where the plain glides left the noise layers there and an octave under
 // off the series. One glide plays it, each multiple in dB re the whine's line as the clip has them
@@ -4172,78 +3671,49 @@ const CLOSE_CLEAR_CHIP: ReadonlyArray<ChipNote> = [
 	),
 ]
 
-// Each fitted cue's notes, keyed by the SOUND 1 data they replace.
-type Fitted = ReadonlyMap<Measured | Source, ReadonlyArray<Note>>
-
-// The fitted cues the user approved by ear (2026-12-09), for SOUND 1, both confirms alike.
-const DECIDED: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
-	[CONFIRM_NEXT, CONFIRM_NOTES],
-	[CONFIRM_LOCK, CONFIRM_NOTES],
-	[RING, RING_NOTES],
-	[COUNTDOWN, COUNTDOWN_NOTES],
-])
-
-// The fitted cues still waiting for the user's ear, for SOUND 2, 3 and 4 over SOUND 1: none while each
-// candidate plays on the chip itself (CHIP_CANDIDATES).
-const CANDIDATES: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>()
-
 // The cues played on the SPU itself (`run-board-sound-codec-spu.ts`) the user approved by ear, for
 // every sound set, each with no measured or source data under it: the alert (2026-12-09); SOUND 3
 // plays its experiment instead, the alert with its clip's grit (EXPERIMENT_ALERT).
 const DECIDED_CHIPS = { ALERT: ALERT_CHIP }
 const EXPERIMENT_ALERT = ALERT_GRIT_CHIP
 
-// The cues played on the SPU itself, each keyed by the SOUND 1 data it replaces.
+// The cues played on the SPU itself, each keyed by the measured or source data it replaces.
 type ChipCues = ReadonlyMap<Measured | Source, ReadonlyArray<ChipNote>>
 
-// The fitted cues played on the SPU itself (`run-board-sound-codec-spu.ts`), still waiting for the
-// user's ear, for SOUND 2 and 3.
-const SHARED_CHIPS: ChipCues = new Map<Measured | Source, ReadonlyArray<ChipNote>>([
+// The cues the user confirmed by ear, each its adopted chip, every sound set alike (set into SOUND 1
+// too on the user's order, 2026-12-10): the whines, the static, the call's ring, the radar clearing,
+// the countdown, the shot with less data (SMALL_BANG_CHIP), both confirms as the clean rips have them
+// (CONFIRM_ON_RIP_CHIP, CONFIRM_RIP_CHIP), the row's chime with its spark (QB5_SPARK_CHIP) and the
+// progress's end with its whine as a harmonic tone (CLOSE_CLEAR_CHIP).
+const ADOPTED_CHIPS: ChipCues = new Map<Measured | Source, ReadonlyArray<ChipNote>>([
 	[OVER_WHINE, OVER_WHINE_CHIP],
 	[WHINE, OPENING_WHINE_CHIP],
 	[HISS, HISS_CHIP],
 	[RING, RING_CHIP],
-	[BANG, BANG_CHIP],
+	[BANG, SMALL_BANG_CHIP],
 	[RADAR_CLEAR, RADAR_CLEAR_CHIP],
 	[COUNTDOWN, COUNTDOWN_CHIP],
-])
-
-// SOUND 2: the shared chips and the cues fitted for it alone, the select (SELECT_BODY_CHIP), the
-// confirm as the codec comes on (CONFIRM_CHIP), the row's chime (QB5_CHIP), the progress's end with
-// its whine (CLOSE_WHINE_CHIP) and the confirm as the frequency locks with its ring-out as heard
-// (CONFIRM_HEARD_CHIP), all but the chime SOUND 3's before (the user, 2026-12-10).
-const CHIP_CANDIDATES: ChipCues = new Map([
-	...SHARED_CHIPS,
-	[SELECT, SELECT_BODY_CHIP],
-	[CONFIRM_NEXT, CONFIRM_CHIP],
-	[QB5, QB5_CHIP],
-	[CLOSE_TOP, CLOSE_WHINE_CHIP],
-	[CONFIRM_LOCK, CONFIRM_HEARD_CHIP],
-])
-
-// SOUND 3, the experiments: the shared chips with each experiment in place of the cue it tries — the
-// shot with less data (SMALL_BANG_CHIP), the select (SELECT_RIP_CHIP) and the confirm as the codec
-// comes on (CONFIRM_ON_RIP_CHIP) in the clean rips' coding, the row's chime with its spark
-// (QB5_SPARK_CHIP), the progress's end with its whine as a harmonic tone (CLOSE_CLEAR_CHIP), the
-// confirm as the frequency locks as the clean rip has it (CONFIRM_RIP_CHIP).
-const CHIP_EXPERIMENTS: ChipCues = new Map([
-	...SHARED_CHIPS,
-	[BANG, SMALL_BANG_CHIP],
-	[SELECT, SELECT_RIP_CHIP],
 	[CONFIRM_NEXT, CONFIRM_ON_RIP_CHIP],
+	[CONFIRM_LOCK, CONFIRM_RIP_CHIP],
 	[QB5, QB5_SPARK_CHIP],
 	[CLOSE_TOP, CLOSE_CLEAR_CHIP],
-	[CONFIRM_LOCK, CONFIRM_RIP_CHIP],
 ])
 
+// SOUND 2: the adopted chips and the select with its body (SELECT_BODY_CHIP), still waiting for the
+// user's ear.
+const CHIP_CANDIDATES: ChipCues = new Map([...ADOPTED_CHIPS, [SELECT, SELECT_BODY_CHIP]])
+
+// SOUND 3, the experiments: the adopted chips and the select in the clean rips' coding
+// (SELECT_RIP_CHIP), against SOUND 2's.
+const CHIP_EXPERIMENTS: ChipCues = new Map([...ADOPTED_CHIPS, [SELECT, SELECT_RIP_CHIP]])
+
 const run_board_sound_codec_instruments = {
-	CANDIDATES,
+	ADOPTED_CHIPS,
 	CHIP_CANDIDATES,
 	CHIP_EXPERIMENTS,
-	DECIDED,
 	DECIDED_CHIPS,
 	EXPERIMENT_ALERT,
 }
 
 export { run_board_sound_codec_instruments }
-export type { ChipCues, Fitted }
+export type { ChipCues }

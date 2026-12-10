@@ -882,7 +882,7 @@ function chip_rendered(chip: ChipNote, coding: Coding): Samples {
 }
 
 // A chip note at the output rate (`chip_rendered`), made once per process for each chip note and coding:
-// the sound sets share chip notes (`run-board-sound-codec-instruments.ts` → `SHARED_CHIPS`), and a cue
+// the sound sets share chip notes (`run-board-sound-codec-instruments.ts` → `ADOPTED_CHIPS`), and a cue
 // and the parts that place it play the same ones. The samples are shared, so they are read-only.
 function chip_samples(chip: ChipNote, coding: Coding): Samples {
 	const known = CHIP_SAMPLES.get(chip) ?? new Map<Coding, Samples>()

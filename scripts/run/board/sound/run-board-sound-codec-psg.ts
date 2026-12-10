@@ -259,16 +259,6 @@ const TICK_NOISE: Noise = {
 	peak: TICK.noise.peak * 0.3,
 }
 /* eslint-enable @typescript-eslint/no-magic-numbers */
-const TICK_CHIP: Chip = {
-	tones: [TICK_STRIKE, TICK_RING],
-	noise: TICK_NOISE,
-	high_pass: HIGH_PASS,
-	low_pass: LOW_PASS,
-}
-const CHIPS: ReadonlyMap<Measured, Chip> = new Map([
-	[TRILL, chip_of(TRILL, TRILL_LINES, { period: 6, peak: 0.1 })],
-	[TICK, TICK_CHIP],
-])
 
 // `tone` keyed on from silence, its volume rising to its first level over `ms`, its knots past that
 // kept.
@@ -278,17 +268,23 @@ function keyed_over(tone: Tone, ms: number): Tone {
 	return { ...tone, level: [[0, 0], [ms, first], ...tone.level.filter(([at]) => at > ms)] }
 }
 
-// SOUND 3's TICK, the experiment against SOUND 2's (`run-board-sound-codec.ts`): its tones keyed on
-// over `TICK_KEY_ON_MS`, not at once. A tone switched on at full spreads its onset over the spectrum,
-// the clip's tick heard heavy below its strike; keyed on, that band at the onset sits within the
-// clip's own tick-to-tick spread (scratch tick11 `m.ts`, 2026-12-10).
+// The tick's tones keyed on over `TICK_KEY_ON_MS`, not at once (the user adopted it by ear,
+// 2026-12-10). A tone switched on at full spreads its onset over the spectrum, the clip's tick heard
+// heavy below its strike; keyed on, that band at the onset sits within the clip's own tick-to-tick
+// spread (scratch tick11 `m.ts`, 2026-12-10).
 const TICK_KEY_ON_MS = 2
-const TICK_EXPERIMENT_CHIP: Chip = {
-	...TICK_CHIP,
-	tones: TICK_CHIP.tones.map((tone) => keyed_over(tone, TICK_KEY_ON_MS)),
+const TICK_CHIP: Chip = {
+	tones: [TICK_STRIKE, TICK_RING].map((tone) => keyed_over(tone, TICK_KEY_ON_MS)),
+	noise: TICK_NOISE,
+	high_pass: HIGH_PASS,
+	low_pass: LOW_PASS,
 }
+const CHIPS: ReadonlyMap<Measured, Chip> = new Map([
+	[TRILL, chip_of(TRILL, TRILL_LINES, { period: 6, peak: 0.1 })],
+	[TICK, TICK_CHIP],
+])
 
-const run_board_sound_codec_psg = { CHIPS, TICK_CHIP, TICK_EXPERIMENT_CHIP, render, sound_of }
+const run_board_sound_codec_psg = { CHIPS, TICK_CHIP, render, sound_of }
 
 export { run_board_sound_codec_psg }
 export type { Chip }

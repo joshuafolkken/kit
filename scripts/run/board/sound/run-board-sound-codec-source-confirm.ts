@@ -125,7 +125,7 @@ const CONFIRM_NEXT: Source = {
 
 // The confirm as the frequency locks: CONFIRM_NEXT's data under a key of its own, so a sound set can
 // play it apart from the confirm as the codec comes on (`run-board-sound-codec-instruments.ts` →
-// `CONFIRM_HEARD_CHIP`, `CONFIRM_RIP_CHIP`).
+// `CONFIRM_ON_RIP_CHIP`, `CONFIRM_RIP_CHIP`).
 const CONFIRM_LOCK: Source = { ...CONFIRM_NEXT }
 
 const run_board_sound_codec_source_confirm = { CONFIRM_LOCK, CONFIRM_NEXT }

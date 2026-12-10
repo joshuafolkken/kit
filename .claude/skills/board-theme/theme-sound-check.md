@@ -22,19 +22,18 @@ user.
 
 ## Slots and approval
 
-- Whether a cue's console version replaces SOUND 1's → the user's ear decides, per cue (the user's
-  rule, 2026-12-09; `run-board-sound-palettes-codec.ts`).
-- Placing a cue in a sound set (the sound demo's slot) → SOUND 1 the decided cues, each the exact version the user
-  heard; SOUND 2 the candidates; SOUND 3 the experiment slot, SOUND 2's cues but where an experiment
-  replaces one, ADPCM (the user, 2026-12-10); no SOUND 4 (the PCM slot dropped, its render kept in
-  `run-board-sound-codec-spu.ts` → `Coding`; the user, 2026-12-10); a cue moves to SOUND 1 only on the user's OK (the user's rule, 2026-12-09; `run-board-sound-codec-variant.ts`).
+- Whether a cue's console version replaces SOUND 1's → the user's ear decides, per cue (2026-12-09).
+- Placing a cue in a sound set (the sound demo's slot) → SOUND 1 the confirmed cues, each the exact
+  version the user heard; SOUND 2 the candidates; SOUND 3 the experiments, SOUND 2's cues but where
+  an experiment replaces one, ADPCM; no SOUND 4 (PCM render kept in `run-board-sound-codec-spu.ts` →
+  `Coding`) (the user, 2026-12-10; `run-board-sound-codec-variant.ts`).
+- A confirmed cue → its adopted sound in S1–S3 alike, one source (the user's order, 2026-12-10;
+  `run-board-sound-codec-instruments.ts` → `ADOPTED_CHIPS`).
 - A cue the board does not play by default (DROP, only under the sign-off ending) → not fitted unless
   the user asks (the user's rule, 2026-12-09; `run-board-sound-codec-items.ts` → `DROP`).
-- Slots → S1–S3 (`run-board-sound-codec-variant.ts` → `VARIANT_STOPS`), what each holds per
-  "Placing a cue in a sound set" above.
 - An ear-approved cue → never refit unless the user asks.
-- The user says "S2 OK" / "S3 OK" → the cue is approved in that slot, never moved into S1; S1
-  changes only on the user's explicit instruction.
+- The user says "S2 OK" / "S3 OK" → the cue is confirmed with that slot's sound. S1 changes only on
+  the user's order; the confirmed cues were set into S1 on 2026-12-10.
 - Changing one slot → prove every other slot unchanged by sample and peak hashes of every sound,
   before and after.
 
@@ -60,14 +59,15 @@ user.
 - Reporting cues → three tables in this order: 1. 未確認リスト (built, awaiting the ear, nothing
   else; なし when empty), 2. 作成中・作成予定リスト (in work or planned, a cue with no S2/S3 yet too),
   3. 確認済みリスト. Numbering and keeping a changed cue listed: "A listen-check report" above.
-- Table shape → columns `No. | 名前 | <one per slot>`; never `<br>`: each cue takes 4 rows, No. on
-  the first only.
+- Table shape → columns `No. | 名前 | S1 | S2 | S3`; 確認済みリスト `No. | 名前 | 採用した音` (one
+  sound in every slot); never `<br>`: each cue takes 4 rows, No. on the first only.
 - 名前 rows → the bold name; the trigger key and play time; the source type (PS1 SPU, MSX PSG, …);
   the clip URL with its segment. All four always filled, never `—`: find them in the palette code
   and the clip first; still unknown → わからない.
-- Slot rows → progress; the change in words the ear hears against S1 or the version before, no code
-  name; each difference from the clip as `<No.>-<n>`; 人に分かるか (分かる / 分かるかもしれない /
-  ほぼ分からない / わからない); all filled for an approved cue too (the user, 2026-12-10).
+- Sound rows (each slot, or 採用した音) → progress; the change in words the ear hears against S1 or
+  the version before, no code name; each difference from the clip as `<No.>-<n>`; 人に分かるか
+  (分かる / 分かるかもしれない / ほぼ分からない / わからない); all filled for a confirmed cue too
+  (the user, 2026-12-10).
 - The listen command → alone in a fenced `sh` block, copy-paste ready, in the worktree holding the
   change ("A listen command" above): `cd <worktree> && pnpm josh run:board --theme <theme>`; key
   hints on a separate line.

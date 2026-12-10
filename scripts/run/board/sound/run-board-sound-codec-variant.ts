@@ -1,7 +1,7 @@
 // Which codec palette sounds, for the user to compare by ear (`run-board-sound-palettes-codec.ts` →
-// `CODEC_VARIANTS`): `1` the decided cues, `2` the undecided candidates, `3` the experiments (the
-// candidates with each experiment in place of the cue it tries, ADPCM as `2`); a cue moves to `1`
-// only on the user's OK (the user's rule, 2026-12-09). Demo mode's `r` steps the one in force
+// `CODEC_VARIANTS`): `1` the confirmed cues, `2` the undecided candidates, `3` the experiments (the
+// candidates with each experiment in place of the cue it tries, ADPCM as `2`); a confirmed cue plays
+// its adopted sound in all three, `1` changing only on the user's order (2026-12-10). Demo mode's `r` steps the one in force
 // (`run-board-demo-switches.ts`), its first set by `JOSH_BOARD_CODEC_SOUND=1|2|3`, `1` where it is
 // unset or names no variant. Each variant's tracks are WAVs of their own, named by its palette
 // (`run-board-sound-score.ts` → `score_of`), and a preparer's ask carries the one it was asked with
