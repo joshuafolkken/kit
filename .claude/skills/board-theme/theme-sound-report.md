@@ -60,7 +60,7 @@ with what it measured. A failing item goes back to fitting, never to the user.
   version before, in plain words; 3 each difference from the clip as `<No.>-<n>`, clip against
   render; 4 人に分かるか (分かる / 分かるかもしれない / ほぼ分からない / わからない). All filled, a
   confirmed cue too.
-- Prose rows → no code identifier, constant or chip name (`SELECT_BODY_CHIP`): say what is heard.
+- Prose rows → no code identifier, constant or chip name (`SELECT_RIP_CHIP`): say what is heard.
 - Numbering → each changed cue numbered; it stays on every later list until the user confirms it
   (確認済み).
 - Handing a measured sound over → the clip's time link; you cannot hear: the user listens and

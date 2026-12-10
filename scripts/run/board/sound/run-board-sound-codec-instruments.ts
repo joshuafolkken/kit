@@ -1339,8 +1339,8 @@ const SELECT_CHIP: ReadonlyArray<ChipNote> = [
 	),
 ]
 
-// The select with the clip's noise body, for SOUND 3 against SOUND 2's (the user's experiment,
-// 2026-12-10): SELECT_CHIP and under it one one-shot 22.05 kHz ADPCM noise sample (the static's path,
+// The select's noise body, under SELECT_CHIP (the user's experiment, 2026-12-10; coded as the rips
+// are in SELECT_RIP_BODY_NOTE): one one-shot 22.05 kHz ADPCM noise sample (the static's path,
 // `hiss_note`), its bands the clip's level between the harmonic lines over the holds per 500 Hz, its
 // envelope that level window by window (rising with the tone, up at the ping, cut with the hold; none
 // in the tail, which SELECT_CHIP's hold note already carries at the clip's whole level), its level
@@ -1386,10 +1386,6 @@ const SELECT_BODY_NOTE: Note = {
 	),
 	gain: SELECT_BODY_GAIN,
 }
-const SELECT_BODY_CHIP: ReadonlyArray<ChipNote> = [
-	...SELECT_CHIP,
-	{ note: SELECT_BODY_NOTE, blocks: 0 },
-]
 
 // The confirm on the PS1's SPU (Metal Gear Solid, uTocTDcE0PY 10.502 s as the codec comes on and
 // 12.238 s as the frequency locks): looped samples of one 1762.5 Hz tone, each loop CONFIRM_LOOP
@@ -2734,30 +2730,9 @@ function alert_partials(pitch: number): Array<Line> {
 	})
 }
 
-function alert_line(
-	[step, at, envelope]: AlertLine,
-	partials: (pitch: number) => ReadonlyArray<Line>,
-): ChipNote {
-	const pitch = ALERT_BASE * 2 ** (step / ALERT_STEPS_PER_OCTAVE)
-	const harmonics = partials(pitch)
-	const length = envelope.at(-1)?.[0] ?? 0
-
-	return {
-		note: { instrument: { rate: 44_100, pitch, harmonics }, length, gain: 1, envelope, at },
-		blocks: 150,
-	}
-}
-
-const ALERT_CHIP: ReadonlyArray<ChipNote> = [
-	ALERT_GLIDE,
-	...ALERT_LINES.map(function keyed(line): ChipNote {
-		return alert_line(line, alert_partials)
-	}),
-]
-
 // The rough alert's lines (the user's ear, 2026-12-10: S3's grit unheard, masked under the lines; scratch
 // c48 `width.ts`): from ALERT_ROUGH_FROM Hz the clip's lines are smeared, 70-94 Hz wide at -20 dB
-// against ALERT_CHIP's 23-56 Hz, their peaks lower. Each partial there keeps ALERT_ROUGH_LINE of its
+// against the plain partials' 23-56 Hz, their peaks lower. Each partial there keeps ALERT_ROUGH_LINE of its
 // level and gains a skirt, ALERT_ROUGH_SKIRT (Hz off it and level re its own) on either side: lines
 // one loop cycle apart (150 blocks at 44.1 kHz, 10.5 Hz), whose beats at 10-84 Hz roughen it.
 const ALERT_ROUGH_FROM = 2000
@@ -2782,11 +2757,23 @@ function alert_rough_partials(pitch: number): Array<Line> {
 	})
 }
 
-// The alert rougher and heavier, for SOUND 3 (the user's ear: rougher, grittier, heavier than the
-// decided alert, 2026-12-10; DVmL_6XyVhE from 1.04 s, its floor a percentile per band): ALERT_CHIP over
-// the clip's grit, the floor between its lines, one one-shot 22.05 kHz ADPCM noise sample. The clip
-// stands silent before the alert and the second upload (29ayN0ExAFw) has the floor within 5 dB, so it
-// is the alert's own, 10-30 dB over ALERT_CHIP's: flat from 50 Hz to 4 kHz (the low body under the
+// A ladder line keyed: its own 44.1 kHz looped sample of the rough partials at its step's pitch.
+function alert_line([step, at, envelope]: AlertLine): ChipNote {
+	const pitch = ALERT_BASE * 2 ** (step / ALERT_STEPS_PER_OCTAVE)
+	const harmonics = alert_rough_partials(pitch)
+	const length = envelope.at(-1)?.[0] ?? 0
+
+	return {
+		note: { instrument: { rate: 44_100, pitch, harmonics }, length, gain: 1, envelope, at },
+		blocks: 150,
+	}
+}
+
+// The alert rougher and heavier (the user's ear: rougher, grittier, heavier than the alert of
+// 2026-12-09, 2026-12-10; DVmL_6XyVhE from 1.04 s, its floor a percentile per band): the glide and the
+// rough lines over the clip's grit, the floor between its lines, one one-shot 22.05 kHz ADPCM noise
+// sample. The clip stands silent before the alert and the second upload (29ayN0ExAFw) has the floor
+// within 5 dB, so it is the alert's own, 10-30 dB over the plain lines': flat from 50 Hz to 4 kHz (the low body under the
 // lines too), 10 dB down to 10 kHz; its envelope the clip's floor over time, re its hold. Refitted
 // (scratch c48 `alert.ts`, 2026-12-10): per band the mean of its misses against the clip's floor over
 // the hold and over the tail, the tail held longer, as the clip's floor decays slower.
@@ -2828,9 +2815,7 @@ const ALERT_GRIT_NOTE: Note = {
 }
 const ALERT_GRIT_CHIP: ReadonlyArray<ChipNote> = [
 	ALERT_GLIDE,
-	...ALERT_LINES.map(function keyed(line): ChipNote {
-		return alert_line(line, alert_rough_partials)
-	}),
+	...ALERT_LINES.map((line) => alert_line(line)),
 	{ note: ALERT_GRIT_NOTE, blocks: 0 },
 ]
 
@@ -3736,10 +3721,9 @@ const CLOSE_CLEAR_CHIP: ReadonlyArray<ChipNote> = [
 ]
 
 // The cues played on the SPU itself (`run-board-sound-codec-spu.ts`) the user approved by ear, for
-// every sound set, each with no measured or source data under it: the alert (2026-12-09); SOUND 3
-// plays its experiment instead, the alert with its clip's grit (EXPERIMENT_ALERT).
-const DECIDED_CHIPS = { ALERT: ALERT_CHIP }
-const EXPERIMENT_ALERT = ALERT_GRIT_CHIP
+// every sound set, each with no measured or source data under it: the alert with its clip's grit
+// (ALERT_GRIT_CHIP; set into every sound set on the user's order, 2026-12-10).
+const DECIDED_CHIPS = { ALERT: ALERT_GRIT_CHIP }
 
 // The cues played on the SPU itself, each keyed by the measured or source data it replaces.
 type ChipCues = ReadonlyMap<Measured | Source, ReadonlyArray<ChipNote>>
@@ -3747,8 +3731,9 @@ type ChipCues = ReadonlyMap<Measured | Source, ReadonlyArray<ChipNote>>
 // The cues the user confirmed by ear, each its adopted chip, every sound set alike (set into SOUND 1
 // too on the user's order, 2026-12-10): the whines, the static, the call's ring, the radar clearing,
 // the countdown, the shot with less data (SMALL_BANG_CHIP), both confirms as the clean rips have them
-// (CONFIRM_ON_RIP_CHIP, CONFIRM_RIP_CHIP), the row's chime with its spark (QB5_SPARK_CHIP) and the
-// progress's end with its whine as a harmonic tone (CLOSE_CLEAR_CHIP).
+// (CONFIRM_ON_RIP_CHIP, CONFIRM_RIP_CHIP), the row's chime with its spark (QB5_SPARK_CHIP), the
+// progress's end with its whine as a harmonic tone (CLOSE_CLEAR_CHIP) and the select in the clean rips'
+// coding (SELECT_RIP_CHIP, set in on the user's order, 2026-12-10).
 const ADOPTED_CHIPS: ChipCues = new Map<Measured | Source, ReadonlyArray<ChipNote>>([
 	[OVER_WHINE, OVER_WHINE_CHIP],
 	[WHINE, OPENING_WHINE_CHIP],
@@ -3761,23 +3746,9 @@ const ADOPTED_CHIPS: ChipCues = new Map<Measured | Source, ReadonlyArray<ChipNot
 	[CONFIRM_LOCK, CONFIRM_RIP_CHIP],
 	[QB5, QB5_SPARK_CHIP],
 	[CLOSE_TOP, CLOSE_CLEAR_CHIP],
+	[SELECT, SELECT_RIP_CHIP],
 ])
 
-// SOUND 2: the adopted chips and the select with its body (SELECT_BODY_CHIP), still waiting for the
-// user's ear.
-const CHIP_CANDIDATES: ChipCues = new Map([...ADOPTED_CHIPS, [SELECT, SELECT_BODY_CHIP]])
-
-// SOUND 3, the experiments: the adopted chips and the select in the clean rips' coding
-// (SELECT_RIP_CHIP), against SOUND 2's.
-const CHIP_EXPERIMENTS: ChipCues = new Map([...ADOPTED_CHIPS, [SELECT, SELECT_RIP_CHIP]])
-
-const run_board_sound_codec_instruments = {
-	ADOPTED_CHIPS,
-	CHIP_CANDIDATES,
-	CHIP_EXPERIMENTS,
-	DECIDED_CHIPS,
-	EXPERIMENT_ALERT,
-}
+const run_board_sound_codec_instruments = { ADOPTED_CHIPS, DECIDED_CHIPS }
 
 export { run_board_sound_codec_instruments }
-export type { ChipCues }

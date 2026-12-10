@@ -22,7 +22,7 @@ a fitted cue and handing it to the user: [check](theme-sound-check.md).
   effect; cross-check a clean (dialogue-free) copy and take its balance (the user's rule, 2026-12-07).
 - An instrument → measure it once, from its cleanest clip (the user's rule, 2026-12-09).
 - Measuring a cue → from a clip where it plays alone, never a stretch under music (2026-12-09; the select, `run-board-sound-codec-dial.ts`).
-- Fitting a cue → only on the clip its data comment cites, never one with music under the sound; the fitted data's comment cites its clip (2026-12-09; the alert, `run-board-sound-codec-instruments.ts` → `ALERT_CHIP`).
+- Fitting a cue → only on the clip its data comment cites, never one with music under the sound; the fitted data's comment cites its clip (2026-12-09; the alert, `run-board-sound-codec-instruments.ts` → `ALERT_GRIT_CHIP`).
 - Tracking a tone's pitch → at a few-ms step, never a smoothed glide alone, which hides a warble or trill (2026-12-09; the whine, `run-board-sound-codec-instruments.ts`).
 - A voice reported thin, or reverb or echo asked about → measure the tail after the cue's end, whether a copy keeps its delay (echo) or its pitch ratio (a detuned voice) as the glide's slope changes, and the held lines at high resolution (unison, a looped sample's comb) (2026-12-09; the whine, `run-board-sound-codec-instruments.ts`).
 - Simultaneous detuned voices → a single-peak tracker reads them as one voice stepping; look for side-by-side peaks in short frames (2026-12-09; the whine).
