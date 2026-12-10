@@ -20,8 +20,6 @@ import { run_board_theme_codec_unit } from './run-board-theme-codec-unit'
 // black and holds. The words are our own (LINK LOST, CALLBACK, HANG UP), never the game's, in our own
 // hollow, slanted, deep letters (`run-board-theme-codec-over-title.ts`), never the logo's typeface;
 // its colors are the frames' (rgb).
-// `JOSH_BOARD_CODEC_ENDING=signoff` keeps the previous ending (`run-board-theme-codec-ending.ts`)
-// until the user accepts this one.
 
 const { title_built } = run_board_theme_codec_over_build
 const { lettering } = run_board_theme_codec_over_title
@@ -29,9 +27,6 @@ const { dimmed, fg, mixed, put } = run_board_theme_host_grid
 const { MG_DIM } = run_board_theme_codec_unit
 
 type Knot = readonly [number, number]
-
-const ENDING_ENV = 'JOSH_BOARD_CODEC_ENDING'
-const SIGN_OFF = 'signoff'
 
 // The scene's moments in ticks from the whine: the picture darkening (73.90 s), the lines building
 // the title from 74.00 s to 75.80 s (their own beats: `run-board-theme-codec-over-build.ts`, done by
@@ -206,11 +201,6 @@ function over_of(codec: Codec): ThemePart {
 	}
 }
 
-// Whether the board plays the previous ending, the codec signing off, instead of the game over.
-function is_sign_off(): boolean {
-	return process.env[ENDING_ENV] === SIGN_OFF
-}
-
-const run_board_theme_codec_over = { MG_OVER, SIGN_OFF, along, is_sign_off, over_of }
+const run_board_theme_codec_over = { MG_OVER, along, over_of }
 
 export { run_board_theme_codec_over }
