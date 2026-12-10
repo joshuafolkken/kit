@@ -65,11 +65,6 @@ const SOURCE_PARTS = {
 }
 type Part = keyof typeof MEASURED_PARTS | keyof typeof SOURCE_PARTS
 
-// The confirms' peaks against the call's: each at the call scene's level against its select by the
-// loudest short window (uTocTDcE0PY), raised over the call's peak by what the inventory menu's confirm
-// rendered at that peak stands short of it (scratch codec-confirm2 `balance.ts`, 2026-12-09).
-const PART_GAINS: Partial<Record<Part, number>> = { CONFIRM_ON: 1.349, CONFIRM: 1.084 }
-
 function is_measured(name: Part): name is keyof typeof MEASURED_PARTS {
 	return Object.hasOwn(MEASURED_PARTS, name)
 }
@@ -176,7 +171,7 @@ function play_of(render: Render): Play {
 	return function play(name: Part, peak: number): Sound {
 		if (is_measured(name)) return render.measured(MEASURED_PARTS[name], peak)
 
-		return render.source(SOURCE_PARTS[name], peak * (PART_GAINS[name] ?? 1))
+		return render.source(SOURCE_PARTS[name], peak)
 	}
 }
 
@@ -203,6 +198,14 @@ const CANDIDATE_WHINE_PEAK = 0.078
 // The candidates' static on the SPU at the call scene's level against its select (uTocTDcE0PY, by each
 // one's loudest short window above the music); SOUND 1 keeps its decided level.
 const HISS_PEAK = 0.23
+// SOUND 1's confirms, each at the call scene's level against its select by the loudest short window
+// (uTocTDcE0PY), raised over the call's peak by what the inventory menu's confirm rendered at that peak
+// stands short of it (scratch codec-confirm2 `balance.ts`, 2026-12-09).
+const FIRST_CONFIRM_ON_PEAK = CALL_PEAK * 1.349
+const FIRST_CONFIRM_PEAK = CALL_PEAK * 1.084
+// The candidates' confirms, the SPU's chip, both 1.0 dB over the select as the clip has them
+// (uTocTDcE0PY, by each one's loudest short window); SOUND 1 keeps its decided levels.
+const CANDIDATE_CONFIRM_PEAK = CALL_PEAK * 0.989
 const PART_PEAK = 0.12
 // The previous ENDING's flutter, under the parts' level.
 const QB3_PEAK = PART_PEAK * 0.8
@@ -243,18 +246,18 @@ const QB5_MS = ms_of(QB5)
 // call's ring, its two bursts of two rings as the clean clip has them (pEarkcns2rk), from PTT's first
 // flash; the static from the frame's opening through the codec's closing; the whine with the sweep,
 // right after the static.
-function opening_cues(play: Play, hiss_peak: number, whine_peak: number): Array<Cue> {
+function opening_cues(play: Play, peaks: OpeningPeaks): Array<Cue> {
 	const select = play('SELECT', CALL_PEAK)
 	const selects = MG_DIAL.selects.map(({ at_ms }) => ({ at_ms, sound: select }))
 	const { confirm } = MG_DIAL
 
 	return [
-		{ at_ms: 0, sound: play('CONFIRM_ON', CALL_PEAK) },
+		{ at_ms: 0, sound: play('CONFIRM_ON', peaks.confirm_on) },
 		...selects,
-		{ at_ms: confirm.at_ms, sound: play('CONFIRM', CALL_PEAK) },
+		{ at_ms: confirm.at_ms, sound: play('CONFIRM', peaks.confirm) },
 		{ at_ms: MG_OPEN.ptt * TICK_MS, sound: play('ENTER', CALL_PEAK) },
-		{ at_ms: MG_OPEN.open * TICK_MS, sound: play('HISS', hiss_peak) },
-		{ at_ms: MG_OPEN.sweep * TICK_MS, sound: play('WHINE', whine_peak) },
+		{ at_ms: MG_OPEN.open * TICK_MS, sound: play('HISS', peaks.hiss) },
+		{ at_ms: MG_OPEN.sweep * TICK_MS, sound: play('WHINE', peaks.whine) },
 	]
 }
 
@@ -325,8 +328,8 @@ function row_of(render: Render): Palette['row'] {
 	}
 }
 
-// The OPENING's static and whine peaks of a palette.
-type OpeningPeaks = Readonly<{ hiss: number; whine: number }>
+// The OPENING's static, whine and confirms' peaks of a palette.
+type OpeningPeaks = Readonly<{ hiss: number; whine: number; confirm_on: number; confirm: number }>
 
 // The codec palette named `name`, its data played by `render`, its static and whine at `peaks`: the
 // PROGRESS's end the codec closing with its top (`CLOSE_TOP`); the board appearing on the codec's
@@ -342,7 +345,7 @@ function codec_palette(name: string, render: Render, peaks: OpeningPeaks): Palet
 		progress_ring_ms: ms_of(CLOSE_TOP),
 		appear: SILENT,
 		vanish: is_sign_off() ? render.measured(DROP, PART_PEAK) : SILENT,
-		opening_cues: opening_cues(play_of(render), peaks.hiss, peaks.whine),
+		opening_cues: opening_cues(play_of(render), peaks),
 		ending_cues: is_sign_off() ? sign_off_cues(render) : over_cues(play_of(render)),
 		part_bed: QUIET,
 		...(is_sign_off() && { ending_variant: SIGN_OFF }),
@@ -359,8 +362,8 @@ function part_sounds(play: Play, peaks: OpeningPeaks): Array<readonly [string, (
 		['WHINE', () => play('WHINE', peaks.whine)],
 		['OVER_WHINE', () => play('OVER_WHINE', OVER_WHINE_PEAK)],
 		['CALL', () => play('ENTER', CALL_PEAK)],
-		['CONFIRM_ON', () => play('CONFIRM_ON', CALL_PEAK)],
-		['CONFIRM', () => play('CONFIRM', CALL_PEAK)],
+		['CONFIRM_ON', () => play('CONFIRM_ON', peaks.confirm_on)],
+		['CONFIRM', () => play('CONFIRM', peaks.confirm)],
 	]
 }
 
@@ -422,13 +425,23 @@ function demo_palette(name: string, render: Render, peaks: OpeningPeaks, variant
 const CODEC = demo_palette(
 	'codec',
 	FIRST_RENDER,
-	{ hiss: CALL_PEAK, whine: OPENING_WHINE_PEAK },
+	{
+		hiss: CALL_PEAK,
+		whine: OPENING_WHINE_PEAK,
+		confirm_on: FIRST_CONFIRM_ON_PEAK,
+		confirm: FIRST_CONFIRM_PEAK,
+	},
 	FIRST_VARIANT,
 )
 
 // The undecided candidates, its tracks WAVs of their own by its name: SOUND 1 with each fitted cue
 // waiting for the user's ear (`run-board-sound-codec-instruments.ts` → `CANDIDATES`).
-const CANDIDATE_PEAKS: OpeningPeaks = { hiss: HISS_PEAK, whine: CANDIDATE_WHINE_PEAK }
+const CANDIDATE_PEAKS: OpeningPeaks = {
+	hiss: HISS_PEAK,
+	whine: CANDIDATE_WHINE_PEAK,
+	confirm_on: CANDIDATE_CONFIRM_PEAK,
+	confirm: CANDIDATE_CONFIRM_PEAK,
+}
 const CANDIDATE = demo_palette('codec-2', CANDIDATE_RENDER, CANDIDATE_PEAKS, SECOND_VARIANT)
 
 // The experiments (`run-board-sound-codec-instruments.ts` → `CHIP_EXPERIMENTS`): every cue as SOUND 2
