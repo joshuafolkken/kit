@@ -42,6 +42,9 @@ interface Lfsr {
 const { SAMPLE_RATE, silence_of } = run_board_sound_shape
 const { level_at, pitch_at } = run_board_sound_trace
 const CLOCK = 111_861
+// The chip's channels. The noise sounds on one of its own, its tone off in the mixer (a channel with
+// both on sounds their AND, not their sum), so a chip plays at most two tones beside it.
+const CHANNELS = 3
 const VOLUME_TOP = 15
 // Two volume steps an octave of amplitude: 3 dB a step.
 const STEPS_PER_DOUBLING = 2
@@ -158,8 +161,9 @@ function noise_into(out: Samples, noise: Noise): void {
 	}
 }
 
-// The chip's output for `chip`.
+// The chip's output for `chip`, refused past the chip's channels.
 function render(chip: Chip): Samples {
+	if (chip.tones.length + 1 > CHANNELS) throw new Error(`the PSG has ${String(CHANNELS)} channels`)
 	const ends = chip.tones.map((tone) => tone.at + end_of(tone.level))
 	const ms = Math.max(end_of(chip.noise.knots), ...ends)
 	const out = silence_of(Math.round(ms * SAMPLES_PER_MS))
@@ -195,14 +199,72 @@ function chip_of(
 // Fitted against E-9T5MpXftg by octave-band envelope (scratch codec-psg `psg.ts`, 2026-12-09): the AC
 // coupling at 400 Hz; the TRILL its fundamental alone as one channel (its odd lines are the square's
 // own), noise at NP 6 a tenth of its measured level, 1.5 dB off the clip against the measured lines'
-// 3.2; the TICK its lines under 9.5 kHz each a channel (its 700 Hz strike is the clip's own line),
-// noise at NP 6 at 0.3: the longer period's roll-off brings its top band down to the clip's. Both
-// decided, the user approved by ear 2026-12-09: SOUND 1 plays them.
-const TICK_TOP_HZ = 9500
+// 3.2. Decided, the user approved by ear 2026-12-09: SOUND 1 plays it.
 const { TICK, TRILL } = run_board_sound_codec_msx
 const TRILL_LINES = TRILL.lines.slice(0, 1)
-const TICK_LINES = TICK.lines.filter((line) => (line.pitch[0]?.[1] ?? 0) < TICK_TOP_HZ)
-const TICK_CHIP = chip_of(TICK, TICK_LINES, { period: 6, peak: 0.3 })
+
+// The TICK on the chip's three channels, refit against the clip's tick (`TICK`) by Bark band on a
+// ten-millisecond grid (scratch tick3 `measure.ts`, 2026-12-10), every channel keyed at the clip's
+// onset, which the measured lines' times lag: A the 700 Hz strike, held and let down; B the ring,
+// opening on the clip's 8.4 kHz line, then the 5.1-5.5 kHz ring; C the noise at NP 6 a third of its
+// measured level (the longer period's roll-off brings its top band down to the clip's), at full at
+// once, at half once the strike is down and cut where the clip's tick ends. The measured 6.2 and
+// 8.4 kHz lines past the ring's opening sit under the noise: dropping them moved no band 1 dB.
+/* eslint-disable @typescript-eslint/no-magic-numbers -- a chip's register values are its numbers */
+const TICK_STRIKE: Tone = {
+	at: 0,
+	pitch: [
+		[0, 718],
+		[15, 697],
+	],
+	level: [
+		[0, 0.07],
+		[10, 0.07],
+		[15, 0.035],
+		[20, 0.012],
+		[25, 0],
+	],
+}
+const TICK_RING: Tone = {
+	at: 0,
+	pitch: [
+		[0, 8400],
+		[9, 8400],
+		[10, 5154],
+		[15, 5352],
+		[40, 5313],
+		[45, 5471],
+	],
+	level: [
+		[0, 0.04],
+		[9, 0.04],
+		[10, 0.042],
+		[20, 0.065],
+		[25, 0.062],
+		[35, 0.02],
+		[45, 0.009],
+		[52, 0],
+	],
+}
+const TICK_NOISE: Noise = {
+	knots: [
+		[0, 0],
+		[1, 1],
+		[16, 1],
+		[20, 0.6],
+		[50, 0.5],
+		[52, 0],
+	],
+	period: 6,
+	peak: TICK.noise.peak * 0.3,
+}
+/* eslint-enable @typescript-eslint/no-magic-numbers */
+const TICK_CHIP: Chip = {
+	tones: [TICK_STRIKE, TICK_RING],
+	noise: TICK_NOISE,
+	high_pass: HIGH_PASS,
+	low_pass: LOW_PASS,
+}
 const CHIPS: ReadonlyMap<Measured, Chip> = new Map([
 	[TRILL, chip_of(TRILL, TRILL_LINES, { period: 6, peak: 0.1 })],
 	[TICK, TICK_CHIP],
