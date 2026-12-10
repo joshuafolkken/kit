@@ -33,7 +33,7 @@ const [, OVER_HELD] = OVER_WHINE.voices
 const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
 const { SELECT } = run_board_sound_codec_dial
 const { ENTER: RING, WHINE } = run_board_sound_codec_source_opening
-const { COUNTDOWN } = run_board_sound_codec_items
+const { COUNTDOWN, RADAR_CLEAR } = run_board_sound_codec_items
 const { HISS } = run_board_sound_codec_calls
 const { BANG } = run_board_sound_codec_over
 const { measured_notes } = run_board_sound_codec_console_map
@@ -1020,6 +1020,58 @@ const BANG_CHIP: ReadonlyArray<ChipNote> = [
 		(note) => ({ note, blocks: 0 }),
 	),
 	{ note: BANG_RING_NOTE, blocks: BANG_RING_LOOP },
+]
+
+// The radar clearing on the PS2's SPU2 at 48 kHz, fitted to 8twQWh_XpTs 5.03-6.06 s (scratch radar,
+// 2026-12-10): one 48 kHz sample of the clip's 2100 Hz tone, its odd partials at the clip's levels
+// against the fundamental, looped over RADAR_LOOP blocks (whole cycles of each); keyed twice, a short
+// strike held flat and cut, then a strike held and let down in a straight line to silence, as the
+// clip's linear decrease does. No noise layer: the clip's clicks are its key-ons, the only noise the
+// ADPCM's own coding.
+const RADAR_LOOP = 40
+const RADAR_INSTRUMENT = {
+	rate: run_board_sound_codec_spu.SPU2_RATE,
+	pitch: 2100,
+	harmonics: [
+		[1, 1],
+		[3, 0.286],
+		[5, 0.122],
+		[7, 0.0471],
+	],
+} as const
+const RADAR_CLEAR_CHIP: ReadonlyArray<ChipNote> = [
+	{
+		note: {
+			instrument: RADAR_INSTRUMENT,
+			length: 71,
+			gain: 1,
+			envelope: [
+				[0, 0],
+				[1, 0.181],
+				[70, 0.181],
+				[71, 0],
+			],
+			at: 24,
+		},
+		blocks: RADAR_LOOP,
+		rate: run_board_sound_codec_spu.SPU2_RATE,
+	},
+	{
+		note: {
+			instrument: RADAR_INSTRUMENT,
+			length: 854,
+			gain: 1,
+			envelope: [
+				[0, 0],
+				[1, 0.179],
+				[102, 0.179],
+				[854, 0],
+			],
+			at: 124,
+		},
+		blocks: RADAR_LOOP,
+		rate: run_board_sound_codec_spu.SPU2_RATE,
+	},
 ]
 
 // The dial's voice (NhIwPZgpxqc 3.56-3.84 s): six harmonics of 1762.5 Hz at 22.05 kHz, imaged, h6 the
@@ -2502,6 +2554,7 @@ const CHIP_CANDIDATES: ReadonlyMap<Measured | Source, ReadonlyArray<ChipNote>> =
 	[HISS, HISS_CHIP],
 	[RING, RING_CHIP],
 	[BANG, BANG_CHIP],
+	[RADAR_CLEAR, RADAR_CLEAR_CHIP],
 ])
 
 const run_board_sound_codec_instruments = { CANDIDATES, CHIP_CANDIDATES, DECIDED, DECIDED_CHIPS }

@@ -20,8 +20,9 @@ import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 // Its ADSR is the ms `Adsr`, or the volume knots the game writes. The chip's 44.1 kHz output is
 // resampled once to the output rate. A voice may play the chip's one noise generator instead of its
 // sample (`NoiseClock`). A chip note's sample may instead be stored as PCM, the coding step bypassed
-// (`Coding`). Not yet modelled: reverb, pitch modulation, sweep volume, the ADSR's register
-// steps.
+// (`Coding`). A PS2 cue plays on the PS2's SPU2, the same voices clocked at 48 kHz (`SPU2_RATE`): its
+// pitch register's 0x1000 is 48 000 Hz and its output needs no resampling. Not yet modelled: reverb,
+// pitch modulation, sweep volume, the ADSR's register steps.
 
 // An ADPCM block: its prediction filter (0-4), its shift (0-12) and its 28 values (-8 to 7).
 interface Block {
@@ -39,11 +40,13 @@ type Coding = 'adpcm' | 'pcm'
 type SampleBlock = Block | ReadonlyArray<number>
 
 // A voice on the chip: its sample's blocks, the block it loops from past the last (silent past the
-// last where none) and its pitch register, held, or as the game writes it each ms (a glide).
+// last where none) and its pitch register, held, or as the game writes it each ms (a glide); `rate`, the
+// chip's clock (SPU_RATE, the PS1's, where none).
 interface Voice {
 	sample: ReadonlyArray<SampleBlock>
 	loop?: number
 	pitch: number | ReadonlyArray<number>
+	rate?: number
 }
 
 // A console note (`run-board-sound-codec-console.ts`) on the chip: its instrument's harmonics made one
@@ -56,13 +59,15 @@ interface Voice {
 // given, low-passes the voice's output there (Hz), as the capture the cue is fitted on cuts it.
 // `feedback`, where given, is the encoder's error feedback for the sample (`ERROR_FEEDBACK` otherwise),
 // one share per earlier rounding error, the newest first: a sample tool's noise-shaping setting, a
-// negative first share to shape the coding noise into the low band rather than the high.
+// negative first share to shape the coding noise into the low band rather than the high. `rate`, where
+// given, is the chip's clock (SPU2_RATE for a PS2 cue), SPU_RATE otherwise.
 interface ChipNote {
 	note: Note
 	blocks: number
 	noise?: NoiseClock
 	top?: number
 	feedback?: ReadonlyArray<number>
+	rate?: number
 }
 
 // The noise generator's clock, shared by every voice playing noise (ATTR bits 13-10 and 9-8): its shift
@@ -127,6 +132,7 @@ const SAMPLE_PEAK = 0.9
 const TURN = Math.PI + Math.PI
 const FULL_SPEED: ReadonlyArray<Knot> = [[0, 1]]
 const SPU_RATE = 44_100
+const SPU2_RATE = 48_000
 const MS_PER_SECOND = 1000
 const BLOCK_SAMPLES = 28
 // The filters' weights on the newest and the older value, in 1/64, rounded half up (psx-spx "SPU ADPCM
@@ -172,7 +178,6 @@ const CHOICES = FILTERS.flatMap((_, filter) =>
 )
 // The resampler: a windowed sinc (Blackman) over RESAMPLE_TAPS input samples a side, cut at the chip's
 // half rate.
-const RESAMPLE_STEP = SPU_RATE / SAMPLE_RATE
 const RESAMPLE_TAPS = 16
 // A voice's own low-pass (`ChipNote` → `top`): a windowed sinc this many output samples a side, its
 // edge about 1 kHz wide.
@@ -366,11 +371,18 @@ function read_gain(turn: number): number {
 	return gains.reduce((sum, gain) => sum + gain, 0) / GAUSS_SPAN
 }
 
-// The pitch register at chip sample `index`: the held value, or the one written for that ms (the last
-// past the end).
-function register_at(pitch: Voice['pitch'], index: number): number {
+// The clock of the chip a voice or a chip note plays on: its own rate, else the PS1's.
+function clock_rate(owner: { rate?: number }): number {
+	return owner.rate ?? SPU_RATE
+}
+
+// The voice's pitch register at chip sample `index`: the held value, or the one written for that ms (the
+// last past the end).
+function register_at(voice: Voice, index: number): number {
+	const { pitch } = voice
+
 	if (typeof pitch === 'number') return Math.min(pitch, PITCH_TOP)
-	const ms = Math.floor((index * MS_PER_SECOND) / SPU_RATE)
+	const ms = Math.floor((index * MS_PER_SECOND) / clock_rate(voice))
 
 	return Math.min(pitch[Math.min(ms, pitch.length - 1)] ?? 0, PITCH_TOP)
 }
@@ -393,7 +405,7 @@ function read(voice: Voice, count: number): Samples {
 
 	for (let index = 0; index < count; index += 1) {
 		out[index] = gaussian(reader.window, Math.floor(counter / FRACTION_UNIT) % GAUSS_SPAN) / FULL
-		counter += register_at(voice.pitch, index)
+		counter += register_at(voice, index)
 		for (; counter >= PITCH_UNIT; counter -= PITCH_UNIT) advanced(reader)
 	}
 
@@ -456,9 +468,12 @@ function stepped(input: Samples, step: number): Samples {
 	return out
 }
 
-// The chip's output (at its 44.1 kHz) at the output rate: the one resampling step.
-function resampled(chip: Samples): Samples {
-	return stepped(chip, RESAMPLE_STEP)
+// The chip's output (at its `rate`, the PS1's 44.1 kHz by default) at the output rate: the one
+// resampling step, none where the chip runs at the output rate.
+function resampled(chip: Samples, rate = SPU_RATE): Samples {
+	if (rate === SAMPLE_RATE) return chip
+
+	return stepped(chip, rate / SAMPLE_RATE)
 }
 
 // The bit the generator shifts in: its level's bits 15, 12, 11 and 10 xor'ed, xor 1.
@@ -503,13 +518,14 @@ function voiced(voice: Voice, count: number, clock?: NoiseClock): Samples {
 // their last, at the output rate.
 function played(voice: Voice, knots: ReadonlyArray<Knot>, clock?: NoiseClock): Samples {
 	const ms = knots.at(-1)?.[0] ?? 0
-	const chip = voiced(voice, Math.round((ms * SPU_RATE) / MS_PER_SECOND), clock)
+	const rate = clock_rate(voice)
+	const chip = voiced(voice, Math.round((ms * rate) / MS_PER_SECOND), clock)
 
 	for (let index = 0; index < chip.length; index += 1) {
-		chip[index] = (chip[index] ?? 0) * level_at(knots, (index * MS_PER_SECOND) / SPU_RATE)
+		chip[index] = (chip[index] ?? 0) * level_at(knots, (index * MS_PER_SECOND) / rate)
 	}
 
-	return resampled(chip)
+	return resampled(chip, rate)
 }
 
 // The voice keyed on for `length` ms under its ADSR, through its release, at the output rate.
@@ -608,24 +624,30 @@ function sampled(chip: ChipNote, coding: Coding): Sampled {
 	return { sample, loop: chip.blocks, scale }
 }
 
-// The note's pitch register for each of its `ms`: its speed at its instrument's rate.
-function registers_of(note: Note, ms: number): Array<number> {
+// The note's pitch register for each of its `ms` on a chip clocked at `rate`: its speed at its
+// instrument's rate.
+function registers_of(note: Note, ms: number, rate: number): Array<number> {
 	const speed = note.speed ?? FULL_SPEED
-	const unit = (PITCH_UNIT * (note.instrument.rate ?? SPU_RATE)) / SPU_RATE
+	const unit = (PITCH_UNIT * (note.instrument.rate ?? rate)) / rate
 
 	return Array.from({ length: ms }, (_, at) => Math.round(pitch_at(speed, at) * unit))
 }
 
 // A chip note at the output rate: its sample, stored under `coding`, looped whole under the note's
 // envelope, which carries the level the sample was scaled from; or the noise generator at full scale
-// under the envelope.
+// under the envelope; on the chip clocked at the note's rate.
 function chip_played(chip: ChipNote, coding: Coding): Samples {
-	if (chip.noise !== undefined) return played(NOISE_VOICE, envelope_of(chip.note), chip.noise)
+	const rate = clock_rate(chip)
+
+	if (chip.noise !== undefined) {
+		return played({ ...NOISE_VOICE, rate }, envelope_of(chip.note), chip.noise)
+	}
+
 	const { sample, loop, scale } = sampled(chip, coding)
 	const knots = envelope_of(chip.note).map(([ms, level]): Knot => [ms, level / scale])
-	const pitch = registers_of(chip.note, Math.ceil(knots.at(-1)?.[0] ?? 0))
+	const pitch = registers_of(chip.note, Math.ceil(knots.at(-1)?.[0] ?? 0), rate)
 
-	return played({ sample, pitch, ...(loop !== undefined && { loop }) }, knots)
+	return played({ sample, pitch, rate, ...(loop !== undefined && { loop }) }, knots)
 }
 
 // A chip note at the output rate, its sample stored under `coding`, low-passed at its `top` where it
@@ -650,6 +672,7 @@ function notes_sound(chips: ReadonlyArray<ChipNote>, peak: number, coding: Codin
 
 const run_board_sound_codec_spu = {
 	BLOCK_SAMPLES,
+	SPU2_RATE,
 	SPU_RATE,
 	chip_samples,
 	decode,
