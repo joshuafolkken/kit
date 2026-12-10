@@ -27,6 +27,9 @@ const BETA_TEST = 'beta.test.ts'
 const GREET_TEST = 'greet.test.ts'
 const DYNAMIC_TEST = 'dynamic.test.ts'
 const STAR_TEST = 'star.test.ts'
+const GUARD = 'guard.ts'
+const GUARD_TEST = 'guard.test.ts'
+const ROOT = 'root.ts'
 
 function source(file: string, ...lines: Array<string>): Source {
 	return { file, text: `${lines.join('\n')}\n` }
@@ -246,5 +249,58 @@ describe('test_symbol_users.select — stop keys', () => {
 
 	it('walks past the hub where no stop is set', () => {
 		expect(selected_in(HUB, 'run.ts', [1])).toEqual([CLI_TEST, HUB_TEST])
+	})
+})
+
+const GUARDED: Array<Source> = [
+	source(GUARD, 'function prep() { return 1 }', 'function run() { return prep() }', RUN_EXPORT),
+	source(GUARD_TEST, import_of('run', 'guard'), 'it("g", () => run())'),
+	source(
+		'wide.ts',
+		import_of('run', 'guard'),
+		'function wide() { return run() }',
+		'export { wide }',
+	),
+	source('wide.test.ts', import_of('wide', 'wide'), 'it("w", () => wide())'),
+]
+
+// joshuafolkken/kit#9612: a private stop has no test user of its own, so its module's tests stand in.
+describe('test_symbol_users.select — a private stop key', () => {
+	it('selects the test files reading the stop key module and no further', () => {
+		const reach: Reach = { max_hops: Infinity, stops: new Set(['guard.ts::prep']) }
+
+		expect(selected_in(GUARDED, GUARD, [1], reach)).toEqual([GUARD_TEST])
+	})
+})
+
+const NESTED: Array<Source> = [
+	source(
+		ROOT,
+		'const PREFIX = {',
+		`\tA: 'a-',`,
+		`\tB: 'b-',`,
+		'} as const',
+		'const root = { PREFIX }',
+		'export { root }',
+	),
+	source('a.test.ts', import_of('root', 'root'), 'it("a", () => root.PREFIX.A)'),
+	source(
+		'b.ts',
+		import_of('root', 'root'),
+		'const { PREFIX } = root',
+		'function b() { return PREFIX.B }',
+		'export { b }',
+	),
+	source('b.test.ts', import_of('b', 'b'), 'it("b", () => b())'),
+]
+
+// joshuafolkken/kit#9612: `root.PREFIX.A` was read as the whole `root.PREFIX`.
+describe('test_symbol_users.select — member paths', () => {
+	it('reaches a reader of a two-level member path only through its row', () => {
+		expect(selected_in(NESTED, ROOT, [2])).toEqual(['a.test.ts'])
+	})
+
+	it('reaches a row read through a destructured member alias', () => {
+		expect(selected_in(NESTED, ROOT, [3])).toEqual(['b.test.ts'])
 	})
 })

@@ -23,9 +23,12 @@ interface Declaration {
 	references: Set<string>
 }
 
+// `aliases`: each destructured local name and the `x.member` it binds, so `a.k` of `const { a } = x`
+// reads `x.a.k`.
 interface FileFacts extends BindingFacts {
 	declarations: Map<string, Declaration>
 	members: Map<string, Map<string, string>>
+	aliases: Map<string, string>
 	mocks: Set<string>
 }
 
@@ -61,10 +64,32 @@ function is_reference(typescript: TypeScript, node: ts.Identifier): boolean {
 	return !typescript.isPropertyAssignment(parent) || parent.name !== node
 }
 
+// `a`, `a.b`, `a.b.c` — a name and the members read through it — or none for any other expression.
+function chain_text(typescript: TypeScript, node: ts.Expression): string | undefined {
+	if (typescript.isIdentifier(node)) return node.text
+	if (!typescript.isPropertyAccessExpression(node)) return undefined
+	const head = chain_text(typescript, node.expression)
+
+	return head === undefined ? undefined : `${head}.${node.name.text}`
+}
+
+function is_inner_access(typescript: TypeScript, node: ts.PropertyAccessExpression): boolean {
+	const { parent } = node
+
+	return typescript.isPropertyAccessExpression(parent) && parent.expression === node
+}
+
+// **`a.b.c` is recorded whole** (joshuafolkken/kit#9612), the member path read to its end: recorded as
+// `a.b`, a new row of the table `b` reached every reader of any of its rows.
+function access_reference(
+	typescript: TypeScript,
+	node: ts.PropertyAccessExpression,
+): string | undefined {
+	return is_inner_access(typescript, node) ? undefined : chain_text(typescript, node)
+}
+
 function name_reference(typescript: TypeScript, node: ts.Node): string | undefined {
-	if (typescript.isPropertyAccessExpression(node) && typescript.isIdentifier(node.expression)) {
-		return `${node.expression.text}.${node.name.text}`
-	}
+	if (typescript.isPropertyAccessExpression(node)) return access_reference(typescript, node)
 
 	return typescript.isIdentifier(node) && is_reference(typescript, node) ? node.text : undefined
 }
@@ -176,21 +201,17 @@ function destructured_pairs(
 	item: ts.VariableDeclaration,
 ): Array<[string, string]> {
 	const { name, initializer } = item
+	const object = initializer === undefined ? undefined : chain_text(typescript, initializer)
 
-	if (
-		initializer === undefined ||
-		!typescript.isObjectBindingPattern(name) ||
-		!typescript.isIdentifier(initializer)
-	) {
-		return []
-	}
+	if (object === undefined || !typescript.isObjectBindingPattern(name)) return []
 
-	return name.elements.flatMap((element) => bound_member(typescript, initializer.text, element))
+	return name.elements.flatMap((element) => bound_member(typescript, object, element))
 }
 
 // **A destructured name uses its member alone** (joshuafolkken/kit#9609): `const { a, b: c } = x` binds
 // `a` to `x.a` and `c` to `x.b`, as `x.a` read in place would — read as the whole `x`, a new row of
-// another member reached every reader of `a`. Each local name maps to the `x.member` it references.
+// another member reached every reader of `a`. Each local name maps to the `x.member` it references;
+// `x` may itself be a member path, `x.y` (joshuafolkken/kit#9612).
 function destructured_members(
 	typescript: TypeScript,
 	statement: ts.Statement,
@@ -225,15 +246,26 @@ function member_of(
 	return [[name, `${object}.${name}`]]
 }
 
+// `{ … } as const`, `{ … } satisfies T` and `({ … })` are read as the object literal inside
+// (joshuafolkken/kit#9612): as an opaque expression, a new row of a `const` table reached every reader of
+// the whole table.
+function unwrapped(typescript: TypeScript, node: ts.Expression): ts.Expression {
+	const is_wrapper =
+		typescript.isAsExpression(node) ||
+		typescript.isSatisfiesExpression(node) ||
+		typescript.isParenthesizedExpression(node)
+
+	return is_wrapper ? unwrapped(typescript, node.expression) : node
+}
+
 function object_of(
 	typescript: TypeScript,
 	item: ts.VariableDeclaration,
 ): ts.ObjectLiteralExpression | undefined {
 	const { initializer } = item
+	const inner = initializer === undefined ? undefined : unwrapped(typescript, initializer)
 
-	return initializer !== undefined && typescript.isObjectLiteralExpression(initializer)
-		? initializer
-		: undefined
+	return inner !== undefined && typescript.isObjectLiteralExpression(inner) ? inner : undefined
 }
 
 function read_members(reader: Reader, statement: ts.VariableStatement): void {
@@ -275,8 +307,14 @@ function declare_name(
 	name: string,
 	member: string | undefined,
 ): void {
-	if (member === undefined) declare(reader, name, statement)
-	else record(reader, name, statement, new Set([member]))
+	if (member === undefined) {
+		declare(reader, name, statement)
+
+		return
+	}
+
+	record(reader, name, statement, new Set([member]))
+	reader.facts.aliases.set(name, member)
 }
 
 function read_declaration(reader: Reader, statement: ts.Statement, names: Array<string>): void {
@@ -335,6 +373,7 @@ function empty_facts(): FileFacts {
 	return {
 		declarations: new Map(),
 		members: new Map(),
+		aliases: new Map(),
 		exports: new Map(),
 		imports: new Map(),
 		reexports: [],

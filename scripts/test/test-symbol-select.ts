@@ -9,11 +9,15 @@ import { test_symbol_users, type Reach, type Source, type SymbolIndex } from './
 
 // **The test files a change selects by the users of what it changed** (joshuafolkken/kit#7980, the
 // depth decided in #7979): every user is followed, but the command map passes a change on to its own
-// tests alone, and where that still selects more than the cap the nearest rings come first. A test
+// tests alone — as does `durable-state.ts::prepare`, the side-effect boundary every durable record path
+// passes through (#9612) — and where that still selects more than the cap the nearest rings come first. A test
 // that mocks a changed module whole does not run on it; a changed command registry entry selects the
 // tests naming the command.
 
-const HUB_KEYS: ReadonlySet<string> = new Set(['scripts/josh/josh-command-map.ts::COMMAND_MAP'])
+const HUB_KEYS: ReadonlySet<string> = new Set([
+	'scripts/josh/josh-command-map.ts::COMMAND_MAP',
+	'scripts/josh/durable-state.ts::prepare',
+])
 const FULL: Reach = { max_hops: Infinity, stops: HUB_KEYS }
 const ONE_HOP: Reach = { max_hops: 1, stops: HUB_KEYS }
 // The line before a pure deletion's gap and the line after it.
@@ -182,7 +186,7 @@ function with_lines(
 	return code.filter((file) => lines.has(file) || untracked.has(file))
 }
 
-const test_symbol_select = { changed_lines, counts_from, select_from, with_lines }
+const test_symbol_select = { HUB_KEYS, changed_lines, counts_from, select_from, with_lines }
 
 export type { ChangedLines, SymbolInput, SymbolSelection }
 export { test_symbol_select }

@@ -9,7 +9,9 @@ import { test_symbol_whole } from './test-symbol-whole'
 // one file, one hop per file boundary — and selects each test file it reaches. `a.b` on an object
 // literal reads the member `b` alone; a load-time statement reaches only the direct test readers of
 // its module; a namespace or dynamic import uses every export. A `stops` key — a hub most of the code
-// reads, such as the command map — passes the change to its direct test users alone.
+// reads, such as the command map, or a boundary a change passes through to wide code, such as
+// `durable-state.ts::prepare` — passes the change to its direct test users and the test files reading
+// its module alone.
 
 const { EVERY, LOAD, SEPARATOR, key_of, file_of, name_of } = test_symbol_facts
 const MAX_REEXPORT_DEPTH = 16
@@ -27,7 +29,7 @@ interface SymbolIndex {
 }
 
 // How far a change travels: `max_hops` file boundaries, and no further than the direct test users of a
-// `stops` key.
+// `stops` key and the test files reading its module.
 interface Reach {
 	max_hops: number
 	stops: ReadonlySet<string>
@@ -112,24 +114,60 @@ function name_target(index: SymbolIndex, file: string, name: string): string | u
 	return binding === undefined ? undefined : resolve_export(index, binding)
 }
 
-// `a.b` with `a` an object bundling functions reads the declaration behind its member `b`.
-function member_target(index: SymbolIndex, container: string, member: string): string {
+// The declaration a reference written in `file` reads, `target_of` passed down to follow an alias.
+type Target = (file: string, reference: string) => string | undefined
+
+function object_member(index: SymbolIndex, container: string, member: string): string | undefined {
 	const file = file_of(container)
 	const local = index.facts.get(file)?.members.get(name_of(container))?.get(member)
-	const target = local === undefined ? undefined : name_target(index, file, local)
 
-	return target ?? container
+	return local === undefined ? undefined : name_target(index, file, local)
+}
+
+// The declaration behind the member `member` of `container` — an object literal's member, or one read
+// through a destructured alias of a member path (`k` of `const { a } = x` reads `x.a.k`) — or none past
+// what is declared.
+function member_step(
+	index: SymbolIndex,
+	container: string,
+	member: string,
+	target: Target,
+): string | undefined {
+	const file = file_of(container)
+	const alias = index.facts.get(file)?.aliases.get(name_of(container))
+	const aliased = alias === undefined ? undefined : target(file, `${alias}.${member}`)
+
+	return object_member(index, container, member) ?? aliased
+}
+
+// `a.b.c` reads the declaration its member path reaches, level by level (joshuafolkken/kit#9612): the
+// member `c` of the member `b` of `a`, or the deepest one declared.
+function member_target(
+	index: SymbolIndex,
+	container: string,
+	members: ReadonlyArray<string>,
+	target: Target,
+): string {
+	let reached = container
+
+	for (const member of members) {
+		const next = member_step(index, reached, member, target)
+		if (next === undefined) break
+		reached = next
+	}
+
+	return reached
 }
 
 function target_of(index: SymbolIndex, file: string, reference: string): string | undefined {
 	if (reference.includes(SEPARATOR)) return reference
-	const dot = reference.indexOf('.')
-	if (dot === -1) return name_target(index, file, reference)
-	const container = name_target(index, file, reference.slice(0, dot))
+	const [head = reference, ...members] = reference.split('.')
+	const container = name_target(index, file, head)
+	if (container === undefined) return undefined
 
-	return container === undefined
-		? undefined
-		: member_target(index, container, reference.slice(dot + 1))
+	return member_target(index, container, members, (next_file, next) =>
+		target_of(index, next_file, next),
+	)
 }
 
 function link(index: SymbolIndex, user: string, references: ReadonlySet<string>): void {
@@ -246,10 +284,16 @@ function queue(walk: Walk, user: string, file: string): void {
 	else walk.next.push(user)
 }
 
-// A load-time change reaches the test files reading its module directly, and no further.
+// A change the module's own tests cover: a load-time statement's, or a stop's — a private stop such as
+// `durable-state.ts::prepare` has no test user of its own (joshuafolkken/kit#9612).
+function is_module_change(walk: Walk, key: string): boolean {
+	return name_of(key).startsWith(LOAD) || walk.stops.has(key)
+}
+
+// A load-time or stop change reaches the test files reading its module directly, and no further.
 function load_readers(walk: Walk, key: string, hops: number): Array<string> {
 	const file = file_of(key)
-	if (hops >= walk.max_hops || !name_of(key).startsWith(LOAD)) return []
+	if (hops >= walk.max_hops || !is_module_change(walk, key)) return []
 
 	return [...(walk.index.readers.get(file) ?? [])].filter((reader) => is_test_file(reader))
 }

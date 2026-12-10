@@ -71,6 +71,26 @@ describe('test_symbol_facts.read_file — declarations', () => {
 	})
 })
 
+const MEMBER_PATH = 'root.PREFIX.log'
+
+// joshuafolkken/kit#9612: `a.b.c` was recorded as `a.b`, and `= a.b` destructured nothing.
+describe('test_symbol_facts.read_file — member paths', () => {
+	it('records a member path whole', () => {
+		const text = `function read() { return ${MEMBER_PATH} }\n`
+		const references = test_symbol_facts.read_file(ts, resolve, FILE, text).declarations.get('read')
+
+		expect(references?.references).toEqual(new Set(['read', MEMBER_PATH]))
+	})
+
+	it('binds a name destructured from a member path to the path and records the alias', () => {
+		const text = `const { log } = root.PREFIX\n`
+		const { declarations, aliases } = test_symbol_facts.read_file(ts, resolve, FILE, text)
+
+		expect(declarations.get('log')?.references).toEqual(new Set([MEMBER_PATH]))
+		expect(aliases).toEqual(new Map([['log', MEMBER_PATH]]))
+	})
+})
+
 describe('test_symbol_facts.read_file — imports and exports', () => {
 	it('binds runtime imports and skips type-only ones', () => {
 		const { imports, modules } = facts()
@@ -119,6 +139,14 @@ describe('test_symbol_facts.read_file — literal tables and default exports', (
 				['stop', 'KIND.stop'],
 			]),
 		)
+	})
+
+	// joshuafolkken/kit#9612: an `as const` table was an opaque expression.
+	it('declares the rows of a table under `as const`, `satisfies` or parentheses', () => {
+		const text = `const PREFIX = ({\n\tlog: 'log-',\n} satisfies Table) as const\n`
+		const { declarations } = test_symbol_facts.read_file(ts, resolve, FILE, text)
+
+		expect(declarations.get('PREFIX.log')).toEqual({ start: 2, end: 2, references: new Set() })
 	})
 
 	it('exports a default function by its name and a default expression as itself', () => {
