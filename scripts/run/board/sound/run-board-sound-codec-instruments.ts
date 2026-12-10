@@ -35,7 +35,7 @@ const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
 const { SELECT } = run_board_sound_codec_dial
 const { ENTER: RING, WHINE } = run_board_sound_codec_source_opening
 const { COUNTDOWN, RADAR_CLEAR } = run_board_sound_codec_items
-const { HISS } = run_board_sound_codec_calls
+const { CLOSE_TOP, HISS } = run_board_sound_codec_calls
 const { BANG } = run_board_sound_codec_over
 const { QB5 } = run_board_sound_codec_menu
 const { measured_notes } = run_board_sound_codec_console_map
@@ -3066,36 +3066,43 @@ function qb5_speed(note: Note, index: number): ReadonlyArray<Knot> {
 
 const QB5_NOISE_AT = 35
 
-function qb5_noise(
-	rate: number,
+// A fitted noise group as a one-shot ADPCM grain sample: keyed on at `at` ms at its native `rate`, its
+// bands' shape on its envelope at `gain`.
+function one_shot_noise(
+	sample: { rate: number; at: number },
 	grain: { seed: number; spectrum: Spectrum },
 	gain: number,
 	envelope: ReadonlyArray<Knot>,
 ): ChipNote {
+	const { rate, at } = sample
+
 	return {
 		note: {
 			instrument: { rate, pitch: 0, harmonics: [], grain: { ...grain, level: 1, order: 16 } },
 			length: envelope.at(-1)?.[0] ?? 0,
 			gain,
 			envelope,
-			at: QB5_NOISE_AT,
+			at,
 		},
 		blocks: 0,
 	}
 }
 
-const QB5_CHIP: ReadonlyArray<ChipNote> = [
-	...measured_notes(QB5)
-		.filter(function is_line(note: Note): boolean {
-			return note.instrument.harmonics.length > 0
-		})
-		.map(function qb5_line(note, index): ChipNote {
-			const envelope = QB5_LINE_LEVELS[index] ?? []
+// A measured sound's lines as the console map plays them, the noise left out.
+function lines_of(measured: Measured): Array<Note> {
+	return measured_notes(measured).filter(function is_line(note: Note): boolean {
+		return note.instrument.harmonics.length > 0
+	})
+}
 
-			return { note: { ...note, envelope, speed: qb5_speed(note, index) }, blocks: 150 }
-		}),
-	qb5_noise(
-		11_025,
+const QB5_CHIP: ReadonlyArray<ChipNote> = [
+	...lines_of(QB5).map(function qb5_line(note, index): ChipNote {
+		const envelope = QB5_LINE_LEVELS[index] ?? []
+
+		return { note: { ...note, envelope, speed: qb5_speed(note, index) }, blocks: 150 }
+	}),
+	one_shot_noise(
+		{ rate: 11_025, at: QB5_NOISE_AT },
 		{
 			seed: 7,
 			spectrum: [
@@ -3150,8 +3157,8 @@ const QB5_CHIP: ReadonlyArray<ChipNote> = [
 			[1760, 0],
 		],
 	),
-	qb5_noise(
-		11_025,
+	one_shot_noise(
+		{ rate: 11_025, at: QB5_NOISE_AT },
 		{
 			seed: 8,
 			spectrum: [
@@ -3193,8 +3200,8 @@ const QB5_CHIP: ReadonlyArray<ChipNote> = [
 			[1760, 0],
 		],
 	),
-	qb5_noise(
-		22_050,
+	one_shot_noise(
+		{ rate: 22_050, at: QB5_NOISE_AT },
 		{
 			seed: 9,
 			spectrum: [
@@ -3229,8 +3236,8 @@ const QB5_CHIP: ReadonlyArray<ChipNote> = [
 			[1760, 0],
 		],
 	),
-	qb5_noise(
-		22_050,
+	one_shot_noise(
+		{ rate: 22_050, at: QB5_NOISE_AT },
 		{
 			seed: 10,
 			spectrum: [
@@ -3259,6 +3266,192 @@ const QB5_CHIP: ReadonlyArray<ChipNote> = [
 			[1380, 0.0043],
 			[1750, 0.0019],
 			[1760, 0],
+		],
+	),
+]
+
+// The codec's closing on the SPU, the progress's end (uTocTDcE0PY from 42.39 s, the measured sound's
+// start, read 500 Hz and up as CLOSE is): CLOSE_TOP's measured lines as looped sines (150 blocks) at
+// their measured levels; under them the clip's energy less the music before the sound and less the
+// lines as six one-shot ADPCM noise samples, 510-920, 920-1480 and 1480-2320 Hz at 11.025 kHz,
+// 2320-3700 and 3700-7700 Hz at 22.05 kHz and the top, 7700-15500 Hz, at 44.1 kHz, each its bands'
+// mean shape on its own envelope, falling only from the burst's end on (what rises later is the
+// scene's music). Read in scratch s2row (2026-12-10).
+const CLOSE_NOISE_AT = 0
+const CLOSE_TOP_CHIP: ReadonlyArray<ChipNote> = [
+	...lines_of(CLOSE_TOP).map(function close_line(note): ChipNote {
+		return { note, blocks: 150 }
+	}),
+	one_shot_noise(
+		{ rate: 11_025, at: CLOSE_NOISE_AT },
+		{
+			seed: 18,
+			spectrum: [
+				[510, 630, -5.4],
+				[630, 770, -2.4],
+				[770, 920, 0],
+			],
+		},
+		0.037,
+		[
+			[0, 0],
+			[40, 0.65],
+			[110, 0.94],
+			[140, 0.62],
+			[170, 0.43],
+			[200, 0.49],
+			[210, 0.34],
+			[230, 0.23],
+			[280, 0.36],
+			[310, 0.58],
+			[340, 0.37],
+			[370, 0.83],
+			[400, 0.37],
+			[460, 0.59],
+			[470, 0.51],
+			[480, 0.16],
+			[550, 0.13],
+			[770, 0.1],
+			[790, 0.1],
+			[800, 0],
+		],
+	),
+	one_shot_noise(
+		{ rate: 11_025, at: CLOSE_NOISE_AT },
+		{
+			seed: 19,
+			spectrum: [
+				[920, 1080, -2.4],
+				[1080, 1270, -0.3],
+				[1270, 1480, 0],
+			],
+		},
+		0.0606,
+		[
+			[0, 0],
+			[70, 0.87],
+			[90, 0.65],
+			[130, 0.88],
+			[210, 0.39],
+			[250, 0.97],
+			[340, 0.61],
+			[360, 0.37],
+			[400, 0.46],
+			[430, 0.29],
+			[690, 0.22],
+			[770, 0.12],
+			[790, 0.12],
+			[800, 0],
+		],
+	),
+	one_shot_noise(
+		{ rate: 11_025, at: CLOSE_NOISE_AT },
+		{
+			seed: 20,
+			spectrum: [
+				[1480, 1720, -2.2],
+				[1720, 2000, 0],
+				[2000, 2320, -0.2],
+			],
+		},
+		0.0799,
+		[
+			[0, 0],
+			[20, 0.45],
+			[50, 1],
+			[180, 0.33],
+			[220, 0.64],
+			[250, 0.18],
+			[280, 0.32],
+			[320, 0.71],
+			[390, 0.46],
+			[410, 0.26],
+			[480, 0.13],
+			[790, 0.12],
+			[800, 0],
+		],
+	),
+	one_shot_noise(
+		{ rate: 22_050, at: CLOSE_NOISE_AT },
+		{
+			seed: 21,
+			spectrum: [
+				[2320, 2700, -1.4],
+				[2700, 3150, 0],
+				[3150, 3700, -1.4],
+			],
+		},
+		0.103,
+		[
+			[0, 0],
+			[30, 0.63],
+			[50, 1],
+			[160, 0.46],
+			[180, 0.31],
+			[210, 0.9],
+			[290, 0.69],
+			[350, 0.48],
+			[430, 0.33],
+			[750, 0.14],
+			[790, 0.11],
+			[800, 0],
+		],
+	),
+	one_shot_noise(
+		{ rate: 22_050, at: CLOSE_NOISE_AT },
+		{
+			seed: 22,
+			spectrum: [
+				[3700, 4400, -0.7],
+				[4400, 5300, 0],
+				[5300, 6400, -1.2],
+				[6400, 7700, -1.9],
+			],
+		},
+		0.219,
+		[
+			[0, 0],
+			[10, 0.34],
+			[40, 1],
+			[100, 0.78],
+			[160, 0.57],
+			[180, 0.35],
+			[260, 0.52],
+			[310, 0.27],
+			[560, 0.1],
+			[770, 0.05],
+			[790, 0.034],
+			[800, 0],
+		],
+	),
+	one_shot_noise(
+		{ rate: 44_100, at: CLOSE_NOISE_AT },
+		{
+			seed: 23,
+			spectrum: [
+				[7700, 9500, 0],
+				[9500, 12_000, -5],
+				[12_000, 15_500, -10.5],
+			],
+		},
+		0.112,
+		[
+			[0, 0],
+			[10, 0.23],
+			[50, 1],
+			[100, 0.71],
+			[160, 0.62],
+			[230, 0.42],
+			[260, 0.31],
+			[320, 0.24],
+			[440, 0.13],
+			[530, 0.059],
+			[560, 0.032],
+			[640, 0.027],
+			[670, 0.015],
+			[750, 0.0092],
+			[790, 0.0077],
+			[800, 0],
 		],
 	),
 ]
@@ -3298,8 +3491,13 @@ const SHARED_CHIPS: ChipCues = new Map<Measured | Source, ReadonlyArray<ChipNote
 	[CONFIRM_NEXT, CONFIRM_CHIP],
 ])
 
-// SOUND 2: the shared chips and the cues fitted for it alone, the row's chime (QB5_CHIP).
-const CHIP_CANDIDATES: ChipCues = new Map([...SHARED_CHIPS, [QB5, QB5_CHIP]])
+// SOUND 2: the shared chips and the cues fitted for it alone, the row's chime (QB5_CHIP) and the
+// progress's end (CLOSE_TOP_CHIP).
+const CHIP_CANDIDATES: ChipCues = new Map([
+	...SHARED_CHIPS,
+	[QB5, QB5_CHIP],
+	[CLOSE_TOP, CLOSE_TOP_CHIP],
+])
 
 // SOUND 3, the experiments: the shared chips with each experiment in place of the cue it tries — the
 // shot with less data (SMALL_BANG_CHIP), the select with its noise body (SELECT_BODY_CHIP).
