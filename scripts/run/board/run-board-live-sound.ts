@@ -1,7 +1,9 @@
 import type { KeyReading } from './run-board-keys'
 import { run_board_preparing } from './run-board-preparing'
 import type { BoardPorts } from './run-board-state'
-import { run_board_sound_desk, type BoardPlayer } from './sound/run-board-sound-desk'
+import { run_board_sound_codec_variant } from './sound/run-board-sound-codec-variant'
+import { run_board_sound_desk, type BoardPlayer, type Desk } from './sound/run-board-sound-desk'
+import { run_board_sound_prepare_ask } from './sound/run-board-sound-prepare-ask'
 import { run_board_sound_prepare_book } from './sound/run-board-sound-prepare-book'
 import type { Score } from './sound/run-board-sound-score'
 import {
@@ -27,6 +29,7 @@ const { desk_of } = run_board_sound_desk
 const { is_sounding, readied, warm } = run_board_sound_showing
 const { start_parts } = run_board_theme_opening_ms
 const { event_sound, waits_of } = run_board_sound_wait
+const { VARIANT_THEME } = run_board_sound_codec_variant
 
 // An event's or a part's rank: NOTICE > ROW > PROGRESS, as their effects cut in
 // (`run-board-theme-events.ts`), and a part over all.
@@ -308,12 +311,59 @@ async function ready(board: ReadyBoard, keys: KeyReading, shown: Shown | undefin
 	if (opening !== undefined) await Promise.race([opening, board.sleep(READY_WAIT_MS)])
 }
 
+// The sound `name` made by the preparer, `waited` told as the wait starts and as it ends.
+async function made(name: string, waited?: (is_waiting: boolean) => void): Promise<void> {
+	waited?.(true)
+	await run_board_sound_prepare_book.ask(run_board_sound_prepare_ask.named_ask(VARIANT_THEME, name))
+	waited?.(false)
+}
+
+// The latest `named` ask of each desk: a sound made after a later ask came is never played.
+const LATEST_ASKS = new WeakMap<Desk, object>()
+
+// A new ask made the latest on `desk`; whether it is still the latest, asked once its sound is made.
+function latest_of(desk: Desk): () => boolean {
+	const ask = {}
+
+	LATEST_ASKS.set(desk, ask)
+
+	return () => LATEST_ASKS.get(desk) === ask
+}
+
+// The codec palette's sound `name` alone in the sound variant in force (the sound demo's,
+// `run-board-theme-sound-demo.ts`), under the sound switch, every sound before it ended: as the store
+// holds it, else once the preparer has made it, `waited` told of the wait, and only while no later ask
+// came (latest wins: a sound picked past while it was made never plays); silent where it could not.
+async function named(
+	keys: KeyReading | undefined,
+	name: string,
+	player?: BoardPlayer,
+	waited?: (is_waiting: boolean) => void,
+): Promise<void> {
+	const desk = desk_of(player)
+	const is_latest = latest_of(desk)
+	const slot = run_board_sound_codec_variant.variant()
+	const { score } = THEME_DEFS.codec
+
+	function resolve(): string | undefined {
+		return run_board_sound_codec_variant.within(slot, () => score.sound(name))
+	}
+
+	run_board_sound_desk.hush(desk)
+	if (!is_sounding(keys)) return
+
+	if (event_sound(resolve) === undefined) await made(name, waited)
+
+	if (is_latest()) run_board_sound_desk.played(desk, event_sound(resolve))
+}
+
 const run_board_live_sound = {
 	READY_WAIT_MS,
 	heard,
 	hush,
 	is_sounding,
 	leave_with,
+	named,
 	ready,
 	scored,
 	skipped,

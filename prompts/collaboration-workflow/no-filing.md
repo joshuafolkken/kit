@@ -9,15 +9,15 @@
 - 依頼 → すぐ `producer` に渡す。仕上げ中のブランチには足さず、終わるまで待たせる（先端が動くと gate とレビューが無効）。ファイルが重ならない → 別の `producer` に同時でよい（同じ `wip/<name>`）。重なる・順序が要る → 同じ `wip/<name>` で来た順に、前の `producer` のチェックポイントの後に次を渡す。途中の依頼も同じ基準。brief は 1 体が読むファイルの塊 1 つに絞る。依頼・仕上げの指摘（1 巡ごと）・了承後の gate・同じブランチの続き → 1 件ごとに新しい `producer`。引き継ぎはブランチとチェックポイント（文脈を短く保ち、自動圧縮に頼らない）。SendMessage で返すのは作業中の `producer` へのその依頼の訂正だけ
 - 依頼の指すもの（どの部品・どの値か）が一つに決まらない → 作る前に `investigator` にコードから候補を挙げさせ、決まらなければ利用者に番号で聞く
 - 同時に動かす `producer` の数は利用者が決める。セッションで示されていない → 同時に 6 体まで。利用者が示した上限はこれに代わる。複数を同時に渡す前に数を返信で示し、上限を守る（マシンの CPU を共有する）
-- 同じ `wip/<name>` に同時に複数 → 各 brief に書く（`producer:brief <name> --owns "<…>" --others "<…>"` が出す）: その `producer` が持つファイルとほかが持つファイル、ブランチが動いたら `git merge wip/<name>` で取り込むこと、持ち主の決まっていない共有ファイルに触る前に止めて報告すること、マシンを共有していること（実行は必要な分だけ）
+- 同じ `wip/<name>` に同時に複数 → 各 brief に書く（`producer:brief <name> --owns "<…>" --others "<…>"` が出す）: その `producer` が持つファイルとほかが持つファイル、ブランチが動いたら `pnpm josh git:checkpoint <name> "<what>"` が取り込むこと（`git merge` は自分で打たない）、持ち主の決まっていない共有ファイルに触る前に止めて報告すること、マシンを共有していること（実行は必要な分だけ）
 - `producer` が自分のファイルの外の不具合を報告した → その場でそのファイルの持ち主の `producer`（いなければ新しい 1 体）に渡し、返信でそう示す。検査が食い違う → 原因を特定させる（「見えない」で済ませない）
 - 「このセッションは起票せずに」「このセッションでは起票しない」 → 宣言（「起票しない方がいい？」は宣言にならない）（`scripts/hooks/no-filing-declaration.ts`。進捗は `PROGRESS_RULE`）
 - メインのチェックアウトに既存の変更（未追跡も） → `producer` を渡す前に変更ファイルを返信で示し、退避（コミット・移動・破棄）は利用者に頼む
 
 ## work-branches — 作業ブランチ
 
-- すべてがリリースされる時刻が最も早い渡し方を選ぶ（作業の合計や run・指示の数ではない）。既定は 1 本の `wip/<name>`。重なる・順序が要る成果物は 1 本にまとめる。ファイルが重ならない成果物は別の `wip/<name>` で並行して作り、仕上げ前に 1 本へマージして仕上げと run を 1 回にする（ブランチごとに gate・レビュー・run・CI・マージがかかり、後のは main を取り込み直すため）。brief が名指すブランチは 1 本。許す操作は `scripts/hooks/producer-checkpoint.ts`
-- チェックポイント（`WIP checkpoint:`）→ 仕上げではない。lefthook も仕上げのコミット前に通す（`scripts/git/git-checkpoint-tip.ts`）
+- すべてがリリースされる時刻が最も早い渡し方を選ぶ（作業の合計や run・指示の数ではない）。既定は 1 本の `wip/<name>`。重なる・順序が要る成果物は 1 本にまとめる。ファイルが重ならない成果物は別の `wip/<name>` で並行して作り、仕上げ前に 1 本へマージして（残す側の `producer` が `pnpm josh git:checkpoint <name> "<what>" --merge <other>` でほかを取り込む）仕上げと run を 1 回にする（ブランチごとに gate・レビュー・run・CI・マージがかかり、後のは main を取り込み直すため）。brief が名指すブランチは 1 本。許す操作は `scripts/hooks/producer-checkpoint.ts`
+- チェックポイント（`WIP checkpoint:`）→ 仕上げではない。lefthook も仕上げのコミット前に通す（`scripts/git/git-checkpoint-tip.ts`）。コミットするファイルに競合マーカーが残る → コミットせず止まる（`scripts/git/git-checkpoint-markers.ts`）
 - 成果の返信・`run:handoff` の brief → worktree・`wip/<name>`・最新コミットを書く
 
 ## finish — 仕上げ

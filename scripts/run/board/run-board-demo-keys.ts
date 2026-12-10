@@ -7,13 +7,19 @@ import type { PartName } from './theme/host/run-board-theme-host-types'
 // and the ending. The works' keys are `THEME_KEYS`, one per place in `run_board_theme_run.THEME_VALUES`:
 // the digits for the first ten, then `y`. `f` switches the effects' motion between ticks off and on
 // (`ThemeRun.is_smooth`), so the steps of the tick and the smooth motion compare live; `c` steps the
-// frame ceiling through its stops (`run-board-demo-switches.ts`), so frame rates compare live too.
+// frame ceiling through its stops (`run-board-demo-switches.ts`), so frame rates compare live too; `v`,
+// on the codec, enters its sound demo (`run-board-theme-sound-demo.ts`), so its sounds compare by ear.
+// A key is read in either case (`typed_keys`) and named in capitals (`key_label`).
 
 const DEMO_KEY = '/'
 const SMOOTH_KEY = 'f'
 const SMOOTH_NAME = 'SMOOTH'
 const CEILING_KEY = 'c'
 const CEILING_NAME = 'FPS'
+// The codec's sound demo (`run-board-theme-sound-demo.ts`): on the codec alone, and never among
+// a served page's buttons, whose grid holds a keyboard row of four.
+const SOUND_KEY = 'v'
+const SOUND_NAME = 'SOUND'
 const THEME_KEYS = '0123456789y'
 const EVENT_OF_KEY: ReadonlyMap<string, DemoKey> = new Map([
 	['s', 'i'],
@@ -32,6 +38,35 @@ const SWITCH_NAMES: ReadonlyMap<string, string> = new Map([
 ])
 
 const EVENTS = run_board_theme_host_sample.demo_events('')
+
+// The arrows as a terminal sends them in either cursor mode, each read as one key of its own, which
+// no key of demo mode plays: only the sound demo's steps read them (`run-board-theme-sound-demo.ts`).
+const ARROW = { up: '↑', down: '↓', right: '→', left: '←' } as const
+const ARROWS: ReadonlyArray<readonly [string, string]> = [
+	['\u{1B}[A', ARROW.up],
+	['\u{1B}OA', ARROW.up],
+	['\u{1B}[B', ARROW.down],
+	['\u{1B}OB', ARROW.down],
+	['\u{1B}[C', ARROW.right],
+	['\u{1B}OC', ARROW.right],
+	['\u{1B}[D', ARROW.left],
+	['\u{1B}OD', ARROW.left],
+]
+
+// A chunk's keys as demo mode reads them: an arrow one key, a letter in capitals or not alike, so
+// Shift or Caps Lock plays what the key plays.
+function typed_keys(chunk: string): string {
+	let read = chunk
+
+	for (const [arrow, key] of ARROWS) read = read.split(arrow).join(key)
+
+	return read.toLowerCase()
+}
+
+// A key as the footers name it: in capitals (`V`, `SPACE`).
+function key_label(key: string): string {
+	return key.toUpperCase()
+}
 
 // The name of what a demo key plays — an event's (`NOTICE`) or a part's (`OPENING`) — as the footer and
 // the served page's buttons say it; none for a key that plays nothing.
@@ -57,6 +92,7 @@ function theme_index(key: string): number | undefined {
 }
 
 const run_board_demo_keys = {
+	ARROW,
 	CEILING_KEY,
 	CEILING_NAME,
 	DEMO_KEY,
@@ -64,10 +100,14 @@ const run_board_demo_keys = {
 	PART_OF_KEY,
 	SMOOTH_KEY,
 	SMOOTH_NAME,
+	SOUND_KEY,
+	SOUND_NAME,
 	THEME_KEYS,
 	effect_name,
+	key_label,
 	key_name,
 	theme_index,
+	typed_keys,
 }
 
 export { run_board_demo_keys }

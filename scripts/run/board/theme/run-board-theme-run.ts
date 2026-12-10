@@ -66,6 +66,16 @@ interface DemoMode {
 	effect?: string | undefined
 	// The effect a demo key pressed last, waiting for its sound (`run-board-theme-demo-held.ts`).
 	waiting?: DemoWaiting | undefined
+	// The codec's sound demo (`run-board-theme-sound-demo.ts`): on while `r` holds it, and the place of
+	// the sound picked, kept for the next time it is entered.
+	sound?: SoundDemo | undefined
+}
+
+// `waits`: the plays a key started that wait for the preparer to make their sound.
+interface SoundDemo {
+	is_on: boolean
+	at: number
+	waits?: number | undefined
 }
 
 // A demo key's effect waiting for its sound: whether the preparer answered, and its start at a moment.
@@ -384,6 +394,7 @@ export type {
 	EventStarts,
 	OpeningSounds,
 	PlayingPart,
+	SoundDemo,
 	ThemeRegistry,
 	ThemeRun,
 	ThemeValue,

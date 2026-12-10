@@ -4,6 +4,8 @@
 // a burst of events of one letter count shares it, and a theme's answer never answers a part or a sound
 // it did not produce. Nothing of Node's, so a browser's board reads it too.
 
+import { run_board_sound_codec_variant } from './run-board-sound-codec-variant'
+
 // A part of a theme whose length the screen sets (`run-board-sound-score.ts`).
 type PartAsk = readonly [name: 'opening' | 'ending', ms: number]
 
@@ -24,6 +26,11 @@ interface Ask {
 	part?: PartAsk | undefined
 	sound?: SoundAsk | undefined
 	typing?: number | undefined
+	// One of the palette's sounds alone, by its name (`Score.sound`, the sound demo's).
+	named?: string | undefined
+	// A single sound's variant, by name: the one in force as it was asked
+	// (`run-board-sound-codec-variant.ts`).
+	variant?: string | undefined
 }
 
 // A theme's first-showing sounds.
@@ -31,21 +38,35 @@ function theme_ask(theme: string): Ask {
 	return { id: theme, theme }
 }
 
+// A single sound's ask, `id` its own: in the sound variant in force, so the preparer renders the
+// variant the board plays; its id names the variant where it is not the first.
+function single_ask(theme: string, id: string, single: Omit<Ask, 'id' | 'theme'>): Ask {
+	const variant = run_board_sound_codec_variant.variant()
+	const named = variant === run_board_sound_codec_variant.FIRST_VARIANT ? '' : `:${variant}`
+
+	return { id: `${theme}:${id}${named}`, theme, ...single, variant }
+}
+
 function part_ask(theme: string, part: PartAsk): Ask {
-	return { id: `${theme}:${part.join(':')}`, theme, part }
+	return single_ask(theme, part.join(':'), { part })
 }
 
 function sound_ask(theme: string, sound: SoundAsk): Ask {
-	return { id: `${theme}:${sound.kind}:${sound.key}`, theme, sound }
+	return single_ask(theme, `${sound.kind}:${sound.key}`, { sound })
 }
 
 function typing_ask(theme: string, letter_ms: number): Ask {
-	return { id: `${theme}:typing:${String(letter_ms)}`, theme, typing: letter_ms }
+	return single_ask(theme, `typing:${String(letter_ms)}`, { typing: letter_ms })
 }
 
-// Whether an ask is a single sound — a part's, an event's or a typing loop's — rather than a theme.
-function is_single(ask: Pick<Ask, 'part' | 'sound' | 'typing'>): boolean {
-	return [ask.part, ask.sound, ask.typing].some((each) => each !== undefined)
+function named_ask(theme: string, name: string): Ask {
+	return single_ask(theme, `named:${name}`, { named: name })
+}
+
+// Whether an ask is a single sound — a part's, an event's, a typing loop's or a named one's — rather
+// than a theme.
+function is_single(ask: Pick<Ask, 'part' | 'sound' | 'typing' | 'named'>): boolean {
+	return [ask.part, ask.sound, ask.typing, ask.named].some((each) => each !== undefined)
 }
 
 // A letter pace: a whole number of ms above none.
@@ -77,16 +98,26 @@ function is_sound(value: unknown): value is SoundAsk {
 	return is_typed && (fields.kind === 'row' || fields.kind === 'progress')
 }
 
-// The part, sound or typing pace a message carries, each kept only where well formed.
-function singles_in({
-	part,
-	sound,
-	typing,
-}: Partial<Record<'part' | 'sound' | 'typing', unknown>>): Omit<Ask, 'id' | 'theme'> {
+type Fields = Partial<Record<'part' | 'sound' | 'typing' | 'variant' | 'named', unknown>>
+
+// The variant and the sound's name a message carries, each kept only where a string.
+function names_in({ variant, named }: Fields): Pick<Ask, 'variant' | 'named'> {
+	return {
+		...(typeof variant === 'string' && { variant }),
+		...(typeof named === 'string' && { named }),
+	}
+}
+
+// The part, its variant, sound, typing pace or sound's name a message carries, each kept only where
+// well formed.
+function singles_in(fields: Fields): Omit<Ask, 'id' | 'theme'> {
+	const { part, sound, typing } = fields
+
 	return {
 		...(is_part(part) && { part }),
 		...(is_sound(sound) && { sound }),
 		...(is_pace(typing) && { typing }),
+		...names_in(fields),
 	}
 }
 
@@ -103,6 +134,7 @@ function ask_in(value: object): Ask | undefined {
 const run_board_sound_prepare_ask = {
 	ask_in,
 	is_single,
+	named_ask,
 	part_ask,
 	sound_ask,
 	theme_ask,

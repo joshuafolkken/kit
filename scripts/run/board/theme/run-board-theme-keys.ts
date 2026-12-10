@@ -10,6 +10,7 @@ import { run_board_live_sound } from '#scripts/run/board/run-board-live-sound'
 import { run_board_repaint } from '#scripts/run/board/run-board-repaint'
 import type { BoardPorts } from '#scripts/run/board/run-board-state'
 import { run_board_switch_mark } from '#scripts/run/board/run-board-switch-mark'
+import { run_board_sound_codec_variant } from '#scripts/run/board/sound/run-board-sound-codec-variant'
 import type { CueName } from '#scripts/run/board/sound/run-board-sound-cues'
 import type { BoardPlayer } from '#scripts/run/board/sound/run-board-sound-desk'
 import type { DemoKey } from './host/run-board-theme-host-sample'
@@ -18,20 +19,33 @@ import { run_board_theme_demo_held } from './run-board-theme-demo-held'
 import {
 	run_board_theme_run,
 	type PlayingPart,
+	type SoundDemo,
 	type ThemeRun,
 	type ThemeValue,
 } from './run-board-theme-run'
+import { run_board_theme_sound_demo } from './run-board-theme-sound-demo'
 
 // The keys of a themed live board (joshuafolkken/kit#8917, Issue 4-3 and 4-4): any key skips the
 // opening to the board; Ctrl-C plays the ending, and any key during it — Ctrl-C too — leaves at once;
 // `/` toggles demo mode, whose footer names the work picked and its keys in place of the legend
 // (`run-board-demo-footer.ts`). In demo mode `0`-`9` and `y` pick the work, `s` `a` `d`
 // `w` play IDLE, PROGRESS, ROW and NOTICE from the demo's sample texts, `q` and `e` the opening and the
-// ending, `f` the effects' smoothness, `c` the frame ceiling, and every other key — the folds, the sound switch — is taken by it. Leaving it after a switch
+// ending, `f` the effects' smoothness, `c` the frame ceiling, `v` on the codec enters its sound demo
+// (`run-board-theme-sound-demo.ts`), and every other key — the folds, the sound switch — is taken by
+// it. Leaving it after a switch
 // keeps the new theme and saves it as `JOSH_BOARD_THEME` in `.env`, that line alone.
 
-const { DEMO_KEY, EVENT_OF_KEY, PART_OF_KEY, THEME_KEYS, effect_name, theme_index } =
-	run_board_demo_keys
+const {
+	DEMO_KEY,
+	EVENT_OF_KEY,
+	PART_OF_KEY,
+	SOUND_KEY,
+	THEME_KEYS,
+	effect_name,
+	theme_index,
+	typed_keys,
+} = run_board_demo_keys
+const { VARIANT_THEME } = run_board_sound_codec_variant
 const NOTICE_EVENT: DemoKey = 'n'
 const NOTICE_CUE: CueName = 'alert'
 const { THEME_VALUES, play_part, take_keys } = run_board_theme_run
@@ -207,16 +221,57 @@ function pick(run: ThemeRun, value: ThemeValue, ports: ThemeKeyPorts): void {
 	else pick_in_demo(run, value, ports)
 }
 
-// Each key in demo mode, in the order typed; `/` leaves it, dropping the keys after it.
+// The sound demo entered by `v` on the codec: what played ended, the board redrawn at once.
+function sound_entered(run: ThemeRun, ports: ThemeKeyPorts): void {
+	run_board_theme_sound_demo.enter(run)
+	run_board_live_sound.hush(ports.player)
+	run_board_theme_run.switched(run)
+	told(run, ports)
+}
+
+// The sound picked played in the slot picked; while it waits for the preparer the board shows the
+// preparing mark, redrawn at once as the wait starts and as it ends.
+function sound_played(run: ThemeRun, sound: SoundDemo, ports: ThemeKeyPorts): void {
+	const name = run_board_theme_sound_demo.picked_name(sound)
+
+	function waited(is_waiting: boolean): void {
+		run_board_theme_sound_demo.waited(sound, is_waiting)
+		run_board_theme_run.switched(run)
+	}
+
+	void run_board_live_sound.named(ports.keys?.(), name, ports.player, waited)
+}
+
+// A key in the sound demo: a play key's effect played as demo mode plays it, in the slot picked; any
+// other key the sound or the slot it picks, the sound played or demo mode taken back to; the board
+// redrawn at once so the footer lights what is picked.
+function sound_pressed(run: ThemeRun, key: string, ports: ThemeKeyPorts): void {
+	const sound = run.demo?.sound
+
+	if (sound === undefined) return
+	if (effect_name(key) !== undefined) pressed(run, key, ports)
+	else if (run_board_theme_sound_demo.pressed(sound, key)) sound_played(run, sound, ports)
+	run_board_theme_run.switched(run)
+}
+
+// A key in demo mode but `/`: in the sound demo its own; `v` on the codec enters it; else demo mode's.
+function demo_pressed(run: ThemeRun, key: string, ports: ThemeKeyPorts): void {
+	if (run_board_theme_sound_demo.is_on(run)) sound_pressed(run, key, ports)
+	else if (key === SOUND_KEY && run.value === VARIANT_THEME) sound_entered(run, ports)
+	else pressed(run, key, ports)
+}
+
+// Each key in demo mode, in the order typed — an arrow one key, a letter in either case
+// (`run-board-demo-keys.ts` → `typed_keys`); `/` leaves demo mode, dropping the keys after it.
 function demo_chunk(run: ThemeRun, chunk: string, ports: ThemeKeyPorts): void {
-	for (const key of chunk) {
+	for (const key of typed_keys(chunk)) {
 		if (key === DEMO_KEY) {
 			leave(run, ports)
 
 			return
 		}
 
-		pressed(run, key, ports)
+		demo_pressed(run, key, ports)
 	}
 }
 

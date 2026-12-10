@@ -103,6 +103,12 @@ function big_number(grid: Grid, at: Point, text: string, look: BigLook): void {
 	}
 }
 
-const run_board_theme_host_fonts = { BLOCKS, banner, big_digit, big_number, big_width }
+const run_board_theme_host_fonts = {
+	BLOCKS,
+	banner,
+	big_digit,
+	big_number,
+	big_width,
+}
 
 export { run_board_theme_host_fonts }
