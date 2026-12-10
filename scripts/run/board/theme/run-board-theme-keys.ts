@@ -229,10 +229,13 @@ function sound_entered(run: ThemeRun, ports: ThemeKeyPorts): void {
 	told(run, ports)
 }
 
-// The sound picked played in the slot picked; while it waits for the preparer the board shows the
-// preparing mark, redrawn at once as the wait starts and as it ends.
+// The sound picked played in the slot picked, in place of any effect still waiting (latest wins);
+// while it waits for the preparer the board shows the preparing mark, redrawn at once as the wait
+// starts and as it ends.
 function sound_played(run: ThemeRun, sound: SoundDemo, ports: ThemeKeyPorts): void {
 	const name = run_board_theme_sound_demo.picked_name(sound)
+
+	if (run.demo !== undefined) run.demo.waiting = undefined
 
 	function waited(is_waiting: boolean): void {
 		run_board_theme_sound_demo.waited(sound, is_waiting)

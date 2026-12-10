@@ -28,23 +28,29 @@ interface Ask {
 	typing?: number | undefined
 	// One of the palette's sounds alone, by its name (`Score.sound`, the sound demo's).
 	named?: string | undefined
-	// A single sound's variant, by name: the one in force as it was asked
+	// The ask's variant, by name: the one in force as it was asked
 	// (`run-board-sound-codec-variant.ts`).
 	variant?: string | undefined
 }
 
-// A theme's first-showing sounds.
-function theme_ask(theme: string): Ask {
-	return { id: theme, theme }
-}
-
-// A single sound's ask, `id` its own: in the sound variant in force, so the preparer renders the
-// variant the board plays; its id names the variant where it is not the first.
-function single_ask(theme: string, id: string, single: Omit<Ask, 'id' | 'theme'>): Ask {
+// An ask of `theme` known by `id`: in the sound variant in force, so the preparer renders the variant
+// the board plays; its id names the variant where it is not the first.
+function in_variant(theme: string, id: string, single: Omit<Ask, 'id' | 'theme'> = {}): Ask {
 	const variant = run_board_sound_codec_variant.variant()
 	const named = variant === run_board_sound_codec_variant.FIRST_VARIANT ? '' : `:${variant}`
 
-	return { id: `${theme}:${id}${named}`, theme, ...single, variant }
+	return { id: `${id}${named}`, theme, ...single, variant }
+}
+
+// A theme's first-showing sounds, in the sound variant in force: each variant's are its own
+// (`run-board-sound-showing.ts` → `showing_key`).
+function theme_ask(theme: string): Ask {
+	return in_variant(theme, theme)
+}
+
+// A single sound's ask, `id` its own.
+function single_ask(theme: string, id: string, single: Omit<Ask, 'id' | 'theme'>): Ask {
+	return in_variant(theme, `${theme}:${id}`, single)
 }
 
 function part_ask(theme: string, part: PartAsk): Ask {

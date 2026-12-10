@@ -113,7 +113,7 @@ interface ThemeRun {
 	// The events held until their sounds exist, and how the board waits on a sound
 	// (`run-board-theme-held.ts`); none on a board where nothing waits.
 	held?: Array<HeldEvent>
-	waits?: Pick<TypingSound, 'wait_event' | 'wait_part'> | undefined
+	waits?: Pick<TypingSound, 'wait_event' | 'wait_part' | 'is_first_showing'> | undefined
 	// Whether the ending at exit waits for its sound (`play_leaving`).
 	is_leaving?: boolean
 	// Counts the switches of what the board shows — demo mode entered or left, a work picked — so the

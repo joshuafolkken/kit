@@ -43,10 +43,16 @@ const RANK: Readonly<Record<EventKind | PartName, number>> = {
 // The longest a board's first frame waits for the resident player's output to open: a Bluetooth output
 // takes a second or more (`run-board-sound-resident.ts`), the player's own start on top.
 const READY_WAIT_MS = 2000
+// The latest `named` ask of each desk: a sound made after a later ask came is never played.
+const LATEST_ASKS = new WeakMap<Desk, object>()
 
-// Every sound the board started ended: an effect gave way to another on screen.
+// Every sound the board started ended, and any `named` one still being made never played (latest
+// wins): an effect gave way to another on screen.
 function hush(player?: BoardPlayer): void {
-	run_board_sound_desk.hush(desk_of(player))
+	const desk = desk_of(player)
+
+	LATEST_ASKS.delete(desk)
+	run_board_sound_desk.hush(desk)
 }
 
 type Trill = Pick<TypingSound, 'stop' | 'hush'>
@@ -317,9 +323,6 @@ async function made(name: string, waited?: (is_waiting: boolean) => void): Promi
 	await run_board_sound_prepare_book.ask(run_board_sound_prepare_ask.named_ask(VARIANT_THEME, name))
 	waited?.(false)
 }
-
-// The latest `named` ask of each desk: a sound made after a later ask came is never played.
-const LATEST_ASKS = new WeakMap<Desk, object>()
 
 // A new ask made the latest on `desk`; whether it is still the latest, asked once its sound is made.
 function latest_of(desk: Desk): () => boolean {

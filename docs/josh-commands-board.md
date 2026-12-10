@@ -222,6 +222,8 @@ The start also asks for the theme's ending at the screen's size, which nothing w
 
 A theme switched to, or the sound switched on, whose sounds are missing asks that thread for the theme and shows a centered `♪ preparing sound…` mark, in the same box, without waiting: the theme's sounds are skipped, never played late, until the thread has them, and play from then on. A theme asked for again — the shown one moved to the front — is rendered once.
 
+A slot picked in the codec's sound demo (`V`, then `1`-`3` or ↑ ↓) is a showing of its own, asked for and marked the same way. A demo key pressed while it waits is held under the mark and plays once its sounds are made, picture and sound together; a later key replaces it, and only the latest plays.
+
 A failed preparation — the store not writable, or the thread failing, ending, or silent for 5 s while it holds an ask (it speaks at each sound it renders, every 250 ms within a long one, and each second while it loads) — shows `♪ sound not prepared` in the same box for 5 s; the theme stays silent until it is shown again.
 
 Every failed sound shows that mark — rows, progress, parts, demo keys alike; a new one extends it.
