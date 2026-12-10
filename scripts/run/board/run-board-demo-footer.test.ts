@@ -5,6 +5,7 @@ import { run_board_faint } from './run-board-faint'
 import { run_board_fit } from './run-board-fit'
 import { run_board_hit } from './run-board-hit'
 import { run_board_hit_mark } from './run-board-hit-mark'
+import { run_board_sound_codec_variant } from './sound/run-board-sound-codec-variant'
 import { run_board_theme_events } from './theme/run-board-theme-events'
 import { run_board_theme_layer } from './theme/run-board-theme-layer'
 import { run_board_theme_layer_fixture } from './theme/run-board-theme-layer-fixture'
@@ -14,6 +15,7 @@ import { run_board_theme_run, type ThemeRun, type ThemeValue } from './theme/run
 // the works' on one, the rest on the next — those two lit, kept within the pane's width.
 
 const { VIEW, base_canvas, ticking_run } = run_board_theme_layer_fixture
+const { FIRST_VARIANT, step_variant, variant } = run_board_sound_codec_variant
 const KEYS_ROWS = [
 	'  KEYS  0 none   1 wopr   2 trace   3 flux   4 codec   5 nixie   6 skynet   7 magi   8 rk800   9 isac',
 	'        Y ghost   s IDLE   a PROGRESS   d ROW   w NOTICE   q OPENING   e ENDING   f SMOOTH   c FPS 125 60 20   / EXIT',
@@ -152,6 +154,31 @@ describe('run_board_demo_footer.rows_of', () => {
 			['2 trace', 's IDLE', ...SWITCHES_LIT],
 			['7 magi', 's IDLE', ...SWITCHES_LIT],
 		])
+	})
+})
+
+describe('run_board_demo_footer.rows_of on the codec board', () => {
+	afterEach(() => {
+		while (variant() !== FIRST_VARIANT) step_variant()
+	})
+
+	it('draws every board’s keys and its sound variants’ before the exit', () => {
+		const [works = '', rest = ''] = KEYS_ROWS
+
+		expect(plain_rows('codec')).toStrictEqual([
+			'',
+			`  [4] codec - ${IDLE_TITLE}`,
+			works,
+			rest.replace('   / EXIT', '   r SOUND 1 2 3   / EXIT'),
+		])
+		expect(plain_rows('wopr').join('\n')).not.toContain('SOUND')
+	})
+
+	it('lights the sound variant in force, 1 first and 2 once r has stepped it', () => {
+		expect(lit_in(demo_run('codec'))).toContain('1')
+		step_variant()
+		expect(lit_in(demo_run('codec'))).toContain('2')
+		expect(lit_in(demo_run('codec'))).not.toContain('1')
 	})
 })
 
