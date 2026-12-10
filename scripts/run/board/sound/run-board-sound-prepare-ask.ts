@@ -26,6 +26,8 @@ interface Ask {
 	part?: PartAsk | undefined
 	sound?: SoundAsk | undefined
 	typing?: number | undefined
+	// One of the palette's sounds alone, by its name (`Score.sound`, the sound demo's).
+	named?: string | undefined
 	// A single sound's variant, by name: the one in force as it was asked
 	// (`run-board-sound-codec-variant.ts`).
 	variant?: string | undefined
@@ -57,9 +59,14 @@ function typing_ask(theme: string, letter_ms: number): Ask {
 	return single_ask(theme, `typing:${String(letter_ms)}`, { typing: letter_ms })
 }
 
-// Whether an ask is a single sound — a part's, an event's or a typing loop's — rather than a theme.
-function is_single(ask: Pick<Ask, 'part' | 'sound' | 'typing'>): boolean {
-	return [ask.part, ask.sound, ask.typing].some((each) => each !== undefined)
+function named_ask(theme: string, name: string): Ask {
+	return single_ask(theme, `named:${name}`, { named: name })
+}
+
+// Whether an ask is a single sound — a part's, an event's, a typing loop's or a named one's — rather
+// than a theme.
+function is_single(ask: Pick<Ask, 'part' | 'sound' | 'typing' | 'named'>): boolean {
+	return [ask.part, ask.sound, ask.typing, ask.named].some((each) => each !== undefined)
 }
 
 // A letter pace: a whole number of ms above none.
@@ -91,18 +98,26 @@ function is_sound(value: unknown): value is SoundAsk {
 	return is_typed && (fields.kind === 'row' || fields.kind === 'progress')
 }
 
-// The part, its variant, sound or typing pace a message carries, each kept only where well formed.
-function singles_in({
-	part,
-	sound,
-	typing,
-	variant,
-}: Partial<Record<'part' | 'sound' | 'typing' | 'variant', unknown>>): Omit<Ask, 'id' | 'theme'> {
+type Fields = Partial<Record<'part' | 'sound' | 'typing' | 'variant' | 'named', unknown>>
+
+// The variant and the sound's name a message carries, each kept only where a string.
+function names_in({ variant, named }: Fields): Pick<Ask, 'variant' | 'named'> {
+	return {
+		...(typeof variant === 'string' && { variant }),
+		...(typeof named === 'string' && { named }),
+	}
+}
+
+// The part, its variant, sound, typing pace or sound's name a message carries, each kept only where
+// well formed.
+function singles_in(fields: Fields): Omit<Ask, 'id' | 'theme'> {
+	const { part, sound, typing } = fields
+
 	return {
 		...(is_part(part) && { part }),
 		...(is_sound(sound) && { sound }),
 		...(is_pace(typing) && { typing }),
-		...(typeof variant === 'string' && { variant }),
+		...names_in(fields),
 	}
 }
 
@@ -119,6 +134,7 @@ function ask_in(value: object): Ask | undefined {
 const run_board_sound_prepare_ask = {
 	ask_in,
 	is_single,
+	named_ask,
 	part_ask,
 	sound_ask,
 	theme_ask,

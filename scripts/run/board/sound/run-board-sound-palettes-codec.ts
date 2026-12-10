@@ -2,6 +2,7 @@ import { run_board_theme_codec_ending } from '#scripts/run/board/theme/codec/run
 import { run_board_theme_codec_opening } from '#scripts/run/board/theme/codec/run-board-theme-codec-opening'
 import { run_board_theme_codec_over } from '#scripts/run/board/theme/codec/run-board-theme-codec-over'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
+import { run_board_sound_codec } from './run-board-sound-codec'
 import { run_board_sound_codec_calls } from './run-board-sound-codec-calls'
 import { run_board_sound_codec_console } from './run-board-sound-codec-console'
 import { run_board_sound_codec_dial } from './run-board-sound-codec-dial'
@@ -49,7 +50,8 @@ const { CLOSE, CLOSE_TOP, HISS } = run_board_sound_codec_calls
 const { SELECT } = run_board_sound_codec_dial
 const { BANG } = run_board_sound_codec_over
 const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
-const { FOURTH_VARIANT, SECOND_VARIANT, THIRD_VARIANT } = run_board_sound_codec_variant
+const { FIRST_VARIANT, FOURTH_VARIANT, SECOND_VARIANT, THIRD_VARIANT } =
+	run_board_sound_codec_variant
 // The OPENING's and the game over's sounds as SOUND 1 plays them (2026-12-09): the dial's select, the
 // static and the shot as measured lines; both confirms the inventory menu's, the call's ring and both
 // whines as source models (`run-board-sound-codec-source.ts`). The user's rule (2026-12-09): SPU
@@ -203,6 +205,8 @@ const CANDIDATE_WHINE_PEAK = 0.078
 // one's loudest short window above the music); SOUND 1 keeps its decided level.
 const HISS_PEAK = 0.23
 const PART_PEAK = 0.12
+// The previous ENDING's flutter, under the parts' level.
+const QB3_PEAK = PART_PEAK * 0.8
 // The game over's shot is the ENDING's loudest, at the notice's peak.
 const OVER_BANG_PEAK = 0.22
 const OVER_WHINE_PEAK = 0.14
@@ -259,7 +263,7 @@ function opening_cues(play: Play, hiss_peak: number, whine_peak: number): Array<
 // flutter as the call drops, the codec closing as the codec closes.
 function sign_off_cues(render: Render): Array<Cue> {
 	return [
-		{ at_ms: 0, sound: render.measured(QB3, PART_PEAK * 0.8) },
+		{ at_ms: 0, sound: render.measured(QB3, QB3_PEAK) },
 		{ at_ms: MG_END.close * TICK_MS, sound: render.measured(CLOSE, CALL_PEAK) },
 	]
 }
@@ -346,21 +350,96 @@ function codec_palette(name: string, render: Render, peaks: OpeningPeaks): Palet
 	}
 }
 
-const CODEC = codec_palette('codec', FIRST_RENDER, { hiss: CALL_PEAK, whine: OPENING_WHINE_PEAK })
+// The sound demo's sounds (`run-board-theme-sound-demo.ts`) of the parts' cues, each at the level its
+// first cue plays it: the OPENING's, the ENDING's, the call's ring named CALL as the user names it.
+function part_sounds(play: Play, peaks: OpeningPeaks): Array<readonly [string, () => Sound]> {
+	return [
+		['HISS', () => play('HISS', peaks.hiss)],
+		['BANG', () => play('BANG', OVER_BANG_PEAK)],
+		['SELECT', () => play('SELECT', CALL_PEAK)],
+		['WHINE', () => play('WHINE', peaks.whine)],
+		['OVER_WHINE', () => play('OVER_WHINE', OVER_WHINE_PEAK)],
+		['CALL', () => play('ENTER', CALL_PEAK)],
+		['CONFIRM_ON', () => play('CONFIRM_ON', CALL_PEAK)],
+		['CONFIRM', () => play('CONFIRM', CALL_PEAK)],
+	]
+}
+
+// The sound demo's sounds of the events' cues and the typing, each at the level it plays at: the
+// NOTICE's call named ALERT as the user names it, the typing's tick of sound variant `variant`.
+function event_sounds(render: Render, variant: string): Array<readonly [string, () => Sound]> {
+	return [
+		['RADAR_CLEAR', () => render.measured(RADAR_CLEAR, NOTICE_CLOSE_PEAK)],
+		['ALERT', () => render.chips(DECIDED_CHIPS.ALERT, NOTICE_PEAK)],
+		['TICK', () => run_board_sound_codec.tick_sound(variant)],
+		['COUNTDOWN', () => render.measured(COUNTDOWN, COUNTDOWN_PEAK)],
+		['TRILL', () => render.measured(TRILL, ROW_PEAK)],
+		['QB5', () => render.measured(QB5, ROW_PEAK)],
+		['CLOSE_TOP', () => render.measured(CLOSE_TOP, PROGRESS_PEAK)],
+		['QB3', () => render.measured(QB3, QB3_PEAK)],
+		['CLOSE', () => render.measured(CLOSE, CALL_PEAK)],
+		['DROP', () => render.measured(DROP, PART_PEAK)],
+	]
+}
+
+// Every sound the codec palette plays alone, in the sound demo's order: the user's list first.
+const SOUND_ORDER = [
+	'HISS',
+	'BANG',
+	'RADAR_CLEAR',
+	'SELECT',
+	'WHINE',
+	'OVER_WHINE',
+	'CALL',
+	'ALERT',
+	'CONFIRM_ON',
+	'CONFIRM',
+	'TICK',
+	'COUNTDOWN',
+	'TRILL',
+	'QB5',
+	'CLOSE_TOP',
+	'QB3',
+	'CLOSE',
+	'DROP',
+]
+
+// The sounds of sound variant `variant`'s palette, played by `render` at `peaks`.
+function sounds_of(
+	render: Render,
+	peaks: OpeningPeaks,
+	variant: string,
+): ReadonlyMap<string, () => Sound> {
+	const sounds = new Map([...part_sounds(play_of(render), peaks), ...event_sounds(render, variant)])
+
+	return new Map(SOUND_ORDER.map((name) => [name, sounds.get(name) ?? (() => SILENT)]))
+}
+
+// The codec palette of sound variant `variant`, with the sound demo's sounds.
+function demo_palette(name: string, render: Render, peaks: OpeningPeaks, variant: string): Palette {
+	return { ...codec_palette(name, render, peaks), sounds: sounds_of(render, peaks, variant) }
+}
+
+const CODEC = demo_palette(
+	'codec',
+	FIRST_RENDER,
+	{ hiss: CALL_PEAK, whine: OPENING_WHINE_PEAK },
+	FIRST_VARIANT,
+)
 
 // The undecided candidates, its tracks WAVs of their own by its name: SOUND 1 with each fitted cue
 // waiting for the user's ear (`run-board-sound-codec-instruments.ts` → `CANDIDATES`).
 const CANDIDATE_PEAKS: OpeningPeaks = { hiss: HISS_PEAK, whine: CANDIDATE_WHINE_PEAK }
-const CANDIDATE = codec_palette('codec-2', CANDIDATE_RENDER, CANDIDATE_PEAKS)
+const CANDIDATE = demo_palette('codec-2', CANDIDATE_RENDER, CANDIDATE_PEAKS, SECOND_VARIANT)
 
 // The experiments (`run-board-sound-codec-instruments.ts` → `CHIP_EXPERIMENTS`): every cue as SOUND 2
 // plays it but each experiment's, which plays in place of the cue it tries, for comparing the two by
 // ear.
-const EXPERIMENT = codec_palette('codec-3', EXPERIMENT_RENDER, CANDIDATE_PEAKS)
+const EXPERIMENT = demo_palette('codec-3', EXPERIMENT_RENDER, CANDIDATE_PEAKS, THIRD_VARIANT)
 
 // The candidates with the SPU's samples stored as PCM (`run-board-sound-codec-spu.ts` → `Coding`):
 // every cue SOUND 2 plays on the SPU without the ADPCM's noise, every other cue as SOUND 2 plays it.
-const PCM_CANDIDATE = codec_palette('codec-4', PCM_RENDER, CANDIDATE_PEAKS)
+const PCM_CANDIDATE = demo_palette('codec-4', PCM_RENDER, CANDIDATE_PEAKS, FOURTH_VARIANT)
 
 // The palette of each sound variant other than the first, SOUND 1 being `CODEC`
 // (`run-board-sound-codec-variant.ts`): SOUND 2 the candidates, SOUND 3 the experiments against them,
@@ -371,6 +450,6 @@ const CODEC_VARIANTS: Readonly<Record<string, Palette>> = {
 	[FOURTH_VARIANT]: PCM_CANDIDATE,
 }
 
-const run_board_sound_palettes_codec = { CODEC, CODEC_VARIANTS }
+const run_board_sound_palettes_codec = { CODEC, CODEC_VARIANTS, SOUND_ORDER }
 
 export { run_board_sound_palettes_codec }

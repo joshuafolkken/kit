@@ -45,6 +45,11 @@ function step_variant(): void {
 		VARIANT_STOPS[(VARIANT_STOPS.indexOf(picked.name) + 1) % VARIANT_STOPS.length] ?? FIRST_VARIANT
 }
 
+// `name` put in force where it names a variant (the sound demo's slot); the one in force kept else.
+function set_variant(name: string): void {
+	if (VARIANT_STOPS.includes(name)) picked.name = name
+}
+
 // What `resolve` returns with `name` in force — the one in force kept where `name` is none or names no
 // variant — the one before back in force after.
 function within<T>(name: string | undefined, resolve: () => T): T {
@@ -67,6 +72,7 @@ const run_board_sound_codec_variant = {
 	VARIANT_ENV,
 	VARIANT_STOPS,
 	VARIANT_THEME,
+	set_variant,
 	step_variant,
 	variant,
 	variant_of,

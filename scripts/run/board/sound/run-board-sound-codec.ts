@@ -1,7 +1,7 @@
 import { run_board_sound_codec_psg, type Chip } from './run-board-sound-codec-psg'
 import { run_board_sound_codec_variant } from './run-board-sound-codec-variant'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
-import { run_board_sound_voice } from './run-board-sound-voice'
+import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 
 // The codec theme's voice, rebuilt from the user's clips (`run-board-sound-codec-*.ts`): a letter
 // types as the MSX Metal Gear's tick (E-9T5MpXftg 18.318 s, the user's pick for a ROW's typing; a
@@ -49,6 +49,13 @@ function typing_wav(letter_ms: number, directory?: string): string | undefined {
 	return run_board_sound_shape.typing_wav(voice, letter_ms, directory)
 }
 
-const run_board_sound_codec = { tick, typing_wav }
+// One tick of sound variant `name`'s typing alone, at the level it types at (the sound demo's TICK).
+function tick_sound(name: string): Sound {
+	const voice = VOICES[name] ?? FIRST_VOICE
+
+	return { peak: voice.peak, layers: [[{ samples: voice.part }]] }
+}
+
+const run_board_sound_codec = { tick, tick_sound, typing_wav }
 
 export { run_board_sound_codec }

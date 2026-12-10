@@ -11,6 +11,7 @@ import { run_board_sound_codec_variant } from './sound/run-board-sound-codec-var
 import type { DemoKey } from './theme/host/run-board-theme-host-sample'
 import type { ThemeTimeline } from './theme/host/run-board-theme-host-types'
 import { run_board_theme_run, type ThemeRun, type ThemeValue } from './theme/run-board-theme-run'
+import { run_board_theme_sound_demo } from './theme/run-board-theme-sound-demo'
 
 // The footer a live board ends on in demo mode, in place of the legend and the footer under it: a
 // selector of the works and what plays on them, with the live board's keys. Under a blank row, one row names the work picked and
@@ -34,7 +35,7 @@ const {
 	THEME_KEYS,
 	effect_name,
 } = run_board_demo_keys
-const { VARIANT_STOPS, VARIANT_THEME, variant } = run_board_sound_codec_variant
+const { VARIANT_THEME, variant } = run_board_sound_codec_variant
 const { MAX_FPS, max_fps } = run_board_frame_pace
 const { ceiling_stops } = run_board_demo_switches
 const { THEME_VALUES } = run_board_theme_run
@@ -103,14 +104,13 @@ function stepped_item({ lead, stops }: Stepped): string {
 	return [lead, ...stops].join(' ')
 }
 
-// The frame ceiling's stops, and the codec's sound variants (`r SOUND 1 2 3`).
+// The frame ceiling's stops; the codec's sound demo's key (`run-board-theme-sound-demo.ts`).
 const CEILING: Stepped = {
 	lead: `${CEILING_KEY} ${CEILING_NAME}`,
 	stops: ceiling_stops().map(String),
 }
-const SOUND: Stepped = { lead: `${SOUND_KEY} ${SOUND_NAME}`, stops: VARIANT_STOPS }
 const CEILING_ITEM = stepped_item(CEILING)
-const SOUND_ITEM = stepped_item(SOUND)
+const SOUND_ITEM = `${SOUND_KEY} ${SOUND_NAME}`
 
 // A part of a keys row lit: `text`, right after `after` where that is said, else its first place.
 interface LitSpan {
@@ -267,6 +267,22 @@ interface DemoShown {
 	sound?: string | undefined
 	// What demo mode's timeline shows on the board in no theme (`run-board-demo-typed.ts`).
 	samples?: DemoSamples | undefined
+	// The sound demo's sound and slot picked while it holds (`run-board-theme-sound-demo.ts`).
+	sound_demo?: SoundShown | undefined
+}
+
+interface SoundShown {
+	name: string
+	slot: string
+}
+
+// The sound and the slot picked while the run is in the sound demo.
+function sound_demo_of(run: DemoRun): SoundShown | undefined {
+	const sound = run.demo?.sound
+
+	if (sound?.is_on !== true) return undefined
+
+	return { name: run_board_theme_sound_demo.picked_name(sound), slot: variant() }
 }
 
 // The sound variant in force where the run shows the theme that has them.
@@ -281,20 +297,72 @@ function shown_of(run: DemoRun | undefined): DemoShown | undefined {
 	const effect = effect_item(run, run.demo)
 	const samples = run_board_demo_typed.samples_of(run)
 
-	return { value, effect, is_smooth, fps: max_fps(), sound: sound_shown(value), samples }
+	const sound_demo = sound_demo_of(run)
+
+	return {
+		value,
+		effect,
+		is_smooth,
+		fps: max_fps(),
+		sound: sound_shown(value),
+		samples,
+		sound_demo,
+	}
 }
 
-// The spans lit beside the work and what plays: the smoothness switch while on, the frame ceiling's
-// stop in force, and the sound variant's where it is said.
+// The spans lit beside the work and what plays: the smoothness switch while on, and the frame
+// ceiling's stop in force.
 function switches_lit(shown: DemoShown): Array<LitSpan> {
 	const smooth = shown.is_smooth === true ? [SMOOTH_ITEM] : []
-	const sound_lit = shown.sound === undefined ? [] : stop_lit(SOUND, shown.sound)
 
-	return [
-		...smooth.map((text) => ({ text })),
-		...stop_lit(CEILING, String(shown.fps ?? MAX_FPS)),
-		...sound_lit,
+	return [...smooth.map((text) => ({ text })), ...stop_lit(CEILING, String(shown.fps ?? MAX_FPS))]
+}
+
+// The sound demo's keys but the sounds' and the slots' own, as its last rows name them.
+const SOUND_DEMO_KEYS = [
+	'a d SOUND',
+	'w s SLOT',
+	'space PLAY',
+	`${run_board_theme_sound_demo.BACK_KEY} DEMO`,
+	`${DEMO_KEY} ${EXIT_WORD}`,
+]
+
+// A slot as its row names it: its key and its name (`1 S1`).
+function slot_item(slot: string): string {
+	return `${slot} S${slot}`
+}
+
+// Items in rows no wider than `room`, `chosen` lit and the rest faint.
+function picked_rows(
+	items: ReadonlyArray<string>,
+	chosen: string | undefined,
+	room: number,
+): Array<string> {
+	return wrapped(items, room).map((row) =>
+		row
+			.map((item) => (item === chosen ? painted(GAUGE_SHADES.yellow, item) : dim(item)))
+			.join(dim(GAP)),
+	)
+}
+
+// The sound demo's rows: under a blank row its title — the sound and the slot picked — then every
+// sound with the one picked lit, every slot with the one picked lit, and its other keys.
+function sound_rows(sound: SoundShown, columns: number): Array<string> {
+	const room = columns - LEAD.length
+	const slot = slot_item(sound.slot)
+	const title = `${INDENT}[${SOUND_KEY}] ${SOUND_NAME}${TITLE_GAP}${sound.name}${TITLE_GAP}S${sound.slot}`
+	const rows = [
+		...picked_rows(run_board_theme_sound_demo.SOUND_NAMES, sound.name, room),
+		...picked_rows(
+			run_board_theme_sound_demo.SLOTS.map((each) => slot_item(each)),
+			slot,
+			room,
+		),
+		...picked_rows(SOUND_DEMO_KEYS, undefined, room),
 	]
+	const keys = rows.map((row, index) => `${dim(index === 0 ? LEAD : HANGING)}${row}`)
+
+	return ['', title, ...keys].map((row) => clipped(row, columns))
 }
 
 // The rows a frame in demo mode ends on, none outside it; `columns` is the pane's width, unbounded where
@@ -305,6 +373,7 @@ function rows_for(
 	is_clickable = false,
 ): Array<string> | undefined {
 	if (shown === undefined) return undefined
+	if (shown.sound_demo !== undefined) return sound_rows(shown.sound_demo, columns)
 	const chosen = [theme_item(shown.value), shown.effect].filter((item) => item !== undefined)
 	const title = `${INDENT}${chosen.map((item) => captioned(item)).join(TITLE_GAP)}`
 	const lit_items = [...chosen.map((text) => ({ text })), ...switches_lit(shown)]

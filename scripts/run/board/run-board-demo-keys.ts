@@ -8,14 +8,14 @@ import type { PartName } from './theme/host/run-board-theme-host-types'
 // the digits for the first ten, then `y`. `f` switches the effects' motion between ticks off and on
 // (`ThemeRun.is_smooth`), so the steps of the tick and the smooth motion compare live; `c` steps the
 // frame ceiling through its stops (`run-board-demo-switches.ts`), so frame rates compare live too; `r`,
-// on the codec, its sound variants, so they compare by ear.
+// on the codec, enters its sound demo (`run-board-theme-sound-demo.ts`), so its sounds compare by ear.
 
 const DEMO_KEY = '/'
 const SMOOTH_KEY = 'f'
 const SMOOTH_NAME = 'SMOOTH'
 const CEILING_KEY = 'c'
 const CEILING_NAME = 'FPS'
-// The codec's sound variants (`run-board-sound-codec-variant.ts`): on the codec alone, and never among
+// The codec's sound demo (`run-board-theme-sound-demo.ts`): on the codec alone, and never among
 // a served page's buttons, whose grid holds a keyboard row of four.
 const SOUND_KEY = 'r'
 const SOUND_NAME = 'SOUND'

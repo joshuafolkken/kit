@@ -98,6 +98,9 @@ interface Palette {
 	// The name of the ENDING the run picked where the theme has more than one
 	// (`JOSH_BOARD_CODEC_ENDING`), so each ENDING is a WAV of its own.
 	ending_variant?: string
+	// Every one-shot sound the palette plays, each alone at the level it plays at, by the name the sound
+	// demo lists it by (`run-board-theme-sound-demo.ts`); left out where a theme has no sound demo.
+	sounds?: ReadonlyMap<string, () => Sound>
 }
 
 // A one-shot sound at its time on an event's or a part's time line.
@@ -127,6 +130,8 @@ interface Score {
 	part: (name: PartName, ms: number) => string | undefined
 	// The opening's last sound alone — the board appearing — closing an opening a key skipped.
 	appear: () => string | undefined
+	// One sound of `Palette.sounds` alone, by its name; none for a name the palette lacks.
+	sound: (name: string) => string | undefined
 	// The sounds a ROW or a PROGRESS places whatever its length, kept in memory: read from the sound
 	// store, else synthesized and written there (`run-board-sound-prime.ts`).
 	prime: () => void
@@ -401,6 +406,15 @@ function appear_wav(palette: Palette): string | undefined {
 	return track_wav(`${name}-appear`, '', () => laid([placed(appear, 0)], 0))
 }
 
+// One of the palette's sounds alone, its WAV by the palette's name and its own.
+function sound_wav(palette: Palette, name: string): string | undefined {
+	const sound = palette.sounds?.get(name)
+
+	if (sound === undefined) return undefined
+
+	return track_wav(`${palette.name}-sound`, name, () => laid([placed(sound(), 0)], 0))
+}
+
 // A theme's score: its ROW's, PROGRESS's and parts' tracks the palette of the sound variant in force
 // where `variants` has it (`run-board-sound-codec-variant.ts`), each a WAV of its own by that palette's
 // name, else `palette`'s. Its NOTICE, the board appearing and the primed samples stay `palette`'s: they
@@ -421,6 +435,7 @@ function score_of(palette: Palette, variants: Readonly<Record<string, Palette>> 
 		is_progress_trilled: palette.progress_untrilled !== true,
 		part: (part, ms) => part_wav(picked(), part, ms),
 		appear: () => appear_wav(palette),
+		sound: (sound_name) => sound_wav(picked(), sound_name),
 		prime: () => {
 			run_board_sound_prime.prime(palette)
 		},
