@@ -574,13 +574,21 @@ function level_of(level: number | ReadonlyArray<Knot>): number {
 
 // The instrument's harmonics over `count` samples at its rate, each rounded to whole cycles of them,
 // each at its Schroeder phase (the k-th of n at π·k²/n): started together, lines a few Hz apart
-// beat into one spike per loop, which a recorded sample's lines never do.
+// beat into one spike per loop, which a recorded sample's lines never do. A pulse instrument's
+// harmonics start in cosine phase instead, swept by its `pulse` share of the Schroeder phase: one
+// click a period, its buzz, spread that share of the period from its lowest harmonic to its highest.
+function phase_of(index: number, count: number, pulse: number | undefined): number {
+	if (pulse === undefined) return (Math.PI * index * index) / count
+
+	return Math.PI / TWICE + (pulse * Math.PI * index * index) / count
+}
+
 function looped_pcm(instrument: Instrument, count: number): Samples {
 	const rate = instrument.rate ?? SPU_RATE
-	const { harmonics } = instrument
+	const { harmonics, pulse } = instrument
 	const lines = harmonics.map(function line([multiple, level], index): [number, number, number] {
 		const turn = (TURN * Math.round((multiple * instrument.pitch * count) / rate)) / count
-		const phase = (Math.PI * index * index) / harmonics.length
+		const phase = phase_of(index, harmonics.length, pulse)
 
 		return [turn, level_of(level) / read_gain(turn), phase]
 	})

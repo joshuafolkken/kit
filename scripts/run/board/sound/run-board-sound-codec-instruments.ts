@@ -3525,6 +3525,261 @@ const CLOSE_TOP_CHIP: ReadonlyArray<ChipNote> = [
 	),
 ]
 
+// SOUND 3's row chime: QB5_CHIP with the clip's spark (yuPnTSSbXBw, read in scratch s3, 2026-12-10).
+// Its steady lines are one looped sample, so each is a cluster of that loop's harmonics that beats as
+// it plays (the tremble): each line here is a looped grain sample of its cluster's measured pieces at
+// that loop's length (QB5_LOOP_RATE, QB5_LOOP_BLOCKS), on the line's envelope at its power. Under them
+// a buzz clicks once a period of its pitch, the crackle: a pulse sample (QB5_BUZZ) of 66 harmonics on
+// the clip's pulse profile, on the clip's periodic level in 4400-6400 Hz, the noise there lowered by
+// what it now carries.
+const QB5_LOOP_RATE = 44_217
+const QB5_LOOP_BLOCKS = 124
+const QB5_CLUSTERS: ReadonlyArray<Spectrum> = [
+	[
+		[3458, 3496, -3.8],
+		[3496, 3534, -5],
+		[3534, 3572, 0],
+		[3572, 3610, -12.9],
+	],
+	[
+		[6909, 6947, -9.4],
+		[6947, 6985, 0],
+		[6985, 7024, -0.6],
+		[7024, 7062, -2.4],
+		[7062, 7100, -0.5],
+		[7100, 7138, -5.6],
+		[7138, 7176, -3.9],
+	],
+	[
+		[10_373, 10_411, -10.7],
+		[10_411, 10_449, -4.4],
+		[10_449, 10_488, -5.2],
+		[10_488, 10_526, -6.6],
+		[10_526, 10_564, -6.3],
+		[10_564, 10_602, -0.2],
+		[10_602, 10_640, -1.3],
+		[10_640, 10_679, 0],
+		[10_679, 10_717, -0.8],
+	],
+	[
+		[14_130, 14_168, -3.6],
+		[14_168, 14_206, 0],
+		[14_206, 14_244, -1.8],
+		[14_244, 14_283, -10.1],
+	],
+]
+// Each cluster's gain: its grain sample at the power of the sine it stands for.
+const QB5_CLUSTER_GAINS = [0.431, 0.284, 0.33, 0.62]
+// The loop's own pitch: one cycle a loop.
+const QB5_LOOP_PITCH = QB5_LOOP_RATE / (QB5_LOOP_BLOCKS * 28)
+
+// A cluster's pieces as the loop's harmonics in them, each at its piece's level.
+function cluster_lines(spectrum: Spectrum): Array<Line> {
+	return spectrum.flatMap(function piece([low, high, database]): Array<Line> {
+		const first = Math.ceil(low / QB5_LOOP_PITCH)
+		const count = Math.ceil(high / QB5_LOOP_PITCH) - first
+
+		return Array.from({ length: count }, (_, index): Line => [first + index, amplitude(database)])
+	})
+}
+
+// QB5_CHIP's steady line `index` (1-4) as its cluster; any other note as it is.
+function fluttered(chip: ChipNote, index: number): ChipNote {
+	const spectrum = QB5_CLUSTERS[index - 1]
+
+	if (spectrum === undefined) return chip
+	const harmonics = cluster_lines(spectrum)
+	const instrument = { rate: QB5_LOOP_RATE, pitch: QB5_LOOP_PITCH, harmonics }
+	const gain = QB5_CLUSTER_GAINS[index - 1] ?? 1
+
+	return { note: { ...chip.note, instrument, gain, speed: [[0, 1]] }, blocks: QB5_LOOP_BLOCKS }
+}
+
+// QB5_CHIP's top noise (3150-6400 Hz) less the buzz the clip's 4400-6400 Hz is.
+const QB5_TOP_NOISE = 8
+const QB5_RESIDUAL: Spectrum = [
+	[3150, 3700, 0],
+	[3700, 4400, -5.6],
+	[4400, 5300, -13.6],
+	[5300, 6400, -17.5],
+]
+
+// The buzz's harmonic levels in dB by multiple of 110.25 Hz, the clip's pulse profile.
+const QB5_BUZZ_SHAPE: ReadonlyArray<Knot> = [
+	[1, 0],
+	[10, 0],
+	[12, -3],
+	[18, -3],
+	[20, 1.5],
+	[31, 1.5],
+	[33, -8],
+	[40, -8],
+	[42, -6],
+	[50, -6],
+	[52, -9],
+	[58, -9],
+	[60, -15],
+	[66, -15],
+]
+const QB5_BUZZ_HARMONICS = 66
+const QB5_BUZZ: ChipNote = {
+	note: {
+		instrument: {
+			rate: 44_100,
+			pitch: 110.25,
+			pulse: 0.25,
+			harmonics: Array.from({ length: QB5_BUZZ_HARMONICS }, function buzz_line(_, index): Line {
+				return [index + 1, amplitude(level_at(QB5_BUZZ_SHAPE, index + 1))]
+			}),
+		},
+		length: 1500,
+		gain: 0.0035,
+		at: QB5_NOISE_AT,
+		envelope: [
+			[0, 0],
+			[15, 0.05],
+			[30, 0.25],
+			[60, 0.6],
+			[80, 1],
+			[100, 1],
+			[150, 0.79],
+			[200, 0.63],
+			[250, 0.45],
+			[300, 0.22],
+			[350, 0.18],
+			[400, 0.11],
+			[450, 0.1],
+			[500, 0.089],
+			[550, 0.071],
+			[600, 0.063],
+			[650, 0.045],
+			[700, 0.032],
+			[800, 0.035],
+			[900, 0.022],
+			[1000, 0.014],
+			[1100, 0.007],
+			[1200, 0.0045],
+			[1300, 0.0035],
+			[1400, 0.0028],
+			[1500, 0],
+		],
+	},
+	blocks: 100,
+}
+const QB5_SPARK_CHIP: ReadonlyArray<ChipNote> = [
+	...QB5_CHIP.map(function sparked(chip, index): ChipNote {
+		const { grain } = chip.note.instrument
+
+		if (index !== QB5_TOP_NOISE || grain === undefined) return fluttered(chip, index)
+		const instrument = { ...chip.note.instrument, grain: { ...grain, spectrum: QB5_RESIDUAL } }
+
+		return { ...chip, note: { ...chip.note, instrument } }
+	}),
+	QB5_BUZZ,
+]
+
+// SOUND 3's progress end: CLOSE_TOP_CHIP with the clip's whine clear (uTocTDcE0PY, read in scratch s3,
+// 2026-12-10). The clip's whine is one falling tone that settles and holds (CLOSE_WHINE), an octave
+// under it alongside until it settles (CLOSE_WHINE_UNDER), near the clip's loudest above 1000 Hz
+// throughout; each a looped sine gliding on the tracked pitch and level ([ms, Hz, dB]), over the
+// earlier chip's lines and noise.
+type Track = ReadonlyArray<readonly [ms: number, hertz: number, database: number]>
+
+const CLOSE_WHINE_GAIN = 0.03
+const CLOSE_WHINE: Track = [
+	[120, 3628, -60],
+	[125, 3628, -14],
+	[140, 3629, -13],
+	[160, 3630, -15],
+	[165, 3631, -18],
+	[170, 3540, -19],
+	[180, 3535, -16],
+	[190, 3457, -9],
+	[200, 3303, -3],
+	[210, 3208, -1],
+	[220, 3107, 0],
+	[230, 2978, -2],
+	[240, 2808, -2],
+	[250, 2756, -1],
+	[260, 2715, -1],
+	[270, 2600, -1],
+	[280, 2504, -1],
+	[290, 2405, -2],
+	[300, 2313, -4],
+	[310, 2210, -3],
+	[320, 2103, -3],
+	[330, 2025, -2],
+	[340, 1943, -3],
+	[350, 1920, -4],
+	[360, 1808, -3],
+	[370, 1769, -3],
+	[380, 1760, -4],
+	[400, 1763, -6],
+	[440, 1761, -10],
+	[460, 1760, -13],
+	[480, 1765, -16],
+	[500, 1760, -18],
+	[510, 1759, -19],
+	[530, 1760, -60],
+]
+const CLOSE_WHINE_UNDER: Track = [
+	[110, 1772, -60],
+	[120, 1772, -13],
+	[130, 1775, -12],
+	[140, 1771, -16],
+	[160, 1766, -15],
+	[180, 1763, -14],
+	[190, 1666, -8],
+	[200, 1653, -3],
+	[210, 1598, -1],
+	[220, 1550, -2],
+	[230, 1469, -3],
+	[240, 1429, -1],
+	[250, 1372, -1],
+	[260, 1323, -2],
+	[270, 1281, -2],
+	[280, 1234, -3],
+	[290, 1208, -3],
+	[300, 1122, -4],
+	[310, 1102, -2],
+	[320, 1061, -3],
+	[330, 1016, -3],
+	[340, 985, -3],
+	[350, 942, -5],
+	[360, 876, -2],
+	[375, 877, -60],
+]
+
+// A tracked tone as a looped sine keyed on at its first ms, gliding on its pitch, on its level.
+function glide_of(track: Track): ChipNote {
+	const first = track[0] ?? [0, 1, 0]
+	const [at, pitch] = first
+	const length = (track.at(-1) ?? first)[0] - at
+
+	return {
+		note: {
+			instrument: { pitch, harmonics: [[1, 1]] },
+			at,
+			length,
+			gain: CLOSE_WHINE_GAIN,
+			envelope: track.map(([ms, , database]): Knot => [ms - at, amplitude(database)]),
+			speed: track.map(([ms, hertz]): Knot => [ms - at, hertz / pitch]),
+		},
+		blocks: 150,
+	}
+}
+
+// CLOSE_TOP_CHIP's lines the whine now plays: its steps down the fall and its hold (3234, 1124 and
+// 1818 Hz).
+const CLOSE_WHINE_STEPS: ReadonlySet<number> = new Set([6, 9, 11])
+const CLOSE_WHINE_CHIP: ReadonlyArray<ChipNote> = [
+	...CLOSE_TOP_CHIP.filter(function whine_room(_chip, index): boolean {
+		return !CLOSE_WHINE_STEPS.has(index)
+	}),
+	glide_of(CLOSE_WHINE),
+	glide_of(CLOSE_WHINE_UNDER),
+]
+
 // Each fitted cue's notes, keyed by the SOUND 1 data they replace.
 type Fitted = ReadonlyMap<Measured | Source, ReadonlyArray<Note>>
 
@@ -3571,11 +3826,14 @@ const CHIP_CANDIDATES: ChipCues = new Map([
 ])
 
 // SOUND 3, the experiments: the shared chips with each experiment in place of the cue it tries — the
-// shot with less data (SMALL_BANG_CHIP), the select with its noise body (SELECT_BODY_CHIP).
+// shot with less data (SMALL_BANG_CHIP), the select with its noise body (SELECT_BODY_CHIP), the row's
+// chime with its spark (QB5_SPARK_CHIP), the progress's end with its whine (CLOSE_WHINE_CHIP).
 const CHIP_EXPERIMENTS: ChipCues = new Map([
 	...SHARED_CHIPS,
 	[BANG, SMALL_BANG_CHIP],
 	[SELECT, SELECT_BODY_CHIP],
+	[QB5, QB5_SPARK_CHIP],
+	[CLOSE_TOP, CLOSE_WHINE_CHIP],
 ])
 
 const run_board_sound_codec_instruments = {

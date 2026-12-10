@@ -36,13 +36,15 @@ interface Grain {
 // fundamental at that rate, its harmonics as [multiple, level] pairs (a fraction for an inharmonic
 // partial; the level knots along the sample, in its ms at the native speed, for a sample whose timbre
 // moves as it plays, as a recorded sweep's does), each imaged above half the rate where `imaged`, and
-// its grain where it has one.
+// its grain where it has one; its harmonics in cosine phase swept by `pulse`'s share of the Schroeder
+// phase where it has one (one click a period, a buzz).
 interface Instrument {
 	rate?: number
 	pitch: number
 	harmonics: ReadonlyArray<readonly [multiple: number, level: number | ReadonlyArray<Knot>]>
 	imaged?: boolean
 	grain?: Grain
+	pulse?: number
 }
 
 // An SPU envelope, its times in ms: a linear attack to full, an exponential decay to `sustain` (0 to 1),
