@@ -199,6 +199,63 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
 - Every sound of every theme late against the screen → check the output device before the code: a
   Bluetooth output adds its own delay; time `afplay` on a short silent file to see it.
 
+## Codec sound fitting (console-chip rebuild)
+
+The codec theme's cues rebuilt as console-chip sounds (PS1/PS2 SPU ADPCM, MSX PSG) fitted to
+YouTube clips; the "Sound" rules above apply too (the user's rules, 2026-12-10).
+
+### Scope and slots
+
+- Fitting or judging a codec cue → ADPCM only. The PCM render (`run-board-sound-codec-spu.ts` →
+  `Coding`, `'pcm'`) stays with no slot on it, for a future Player ON/OFF; never remove it.
+- Slots → S1–S3 (`run-board-sound-codec-variant.ts` → `VARIANT_STOPS`), what each holds per
+  "Placing a cue in a sound set" above.
+- An ear-approved cue → never refit unless the user asks.
+- The user says "S2 OK" / "S3 OK" → the cue is approved in that slot, never moved into S1; S1
+  changes only on the user's explicit instruction.
+- Changing one slot → prove every other slot unchanged by sample and peak hashes of every sound,
+  before and after.
+- Naming with the user → the ring (code ENTER/RING) is CALL; the notice cue (`notice.call`) is
+  ALERT; the slots are S1/S2/S3.
+
+### Stop on audibility
+
+- Judging a cue done → the check finds no audible residual on a Bark-band × 10 ms level map of cue
+  against clip, plus one long-window spectrum over the held parts (combs).
+- A difference below −60 dB re peak, or 20 dB or more under the clip in its band → under the floor,
+  ignored.
+- JND → level 1 dB overall, 3 dB per Bark band; pitch 5 cents held ≥50 ms; onset 10 ms; tail
+  20 ms or 10% of the length, whichever is larger; added buzz or noise 6 dB over the clip.
+- Classing a difference:
+  - audible (>2× JND, lasting ≥30 ms or repeating) → fixed in the one refit;
+  - borderline (1–2× JND) → the user decides;
+  - inaudible (under the floor or <1× JND) → listed, never fixed.
+- The cue cleaner than the clip (less noise) → never a defect.
+- Rounds → one fit, one check, at most one refit naming only the audible items, then a re-measure;
+  keep the version with fewer audible items, on a tie the earlier one. Why: number-chasing loops
+  never end, and a difference no one hears is left alone.
+
+### Report to the user (Japanese)
+
+- Reporting cues → three tables in this order: 1. 未確認リスト (built, awaiting the ear; なし when
+  empty), 2. 作成中リスト, 3. 確認済みリスト. Numbering and keeping a changed cue listed: "A
+  listen-check report" above.
+- Table shape → columns `No. | 名前 | <one per slot>`; never `<br>`: each cue takes 4 rows, No. on
+  the first only.
+- 名前 rows → the bold name; the trigger key and play time; the source type (PS1 SPU, MSX PSG, …);
+  the clip URL with its segment. All four always filled, never `—`: find them in the palette code
+  and the clip first; still unknown → わからない.
+- Slot rows → progress; the change; every noticed difference, numbered `<No.>-<n>`, whatever its
+  class; 人に分かるか (分かる / 分かるかもしれない / ほぼ分からない / わからない).
+- The listen command → alone in a fenced `sh` block, copy-paste ready, in the worktree holding the
+  change ("A listen command" above): `cd <worktree> && pnpm josh run:board --theme codec`; key
+  hints on a separate line.
+
+### Maintenance
+
+- The user sets a new codec sound rule → add it to this section in the same change (the user,
+  2026-12-10: 「毎回書いて」).
+
 ## Tooling
 
 - `pnpm josh scratch:run` blocks child processes → run `yt-dlp` and `ffmpeg` from the shell.
