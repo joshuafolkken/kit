@@ -1866,12 +1866,45 @@ const CONFIRM_ON_RIP_CHIP: ReadonlyArray<ChipNote> = [
 ]
 
 // The select in the family of the approved confirm (1gaEOHXsamo 6.2235-6.50 s, the select alone;
-// scratch c11 `floor2.ts`, 2026-12-10): SELECT_CHIP's three parts with their images at the rips' level,
-// coded as the rips are, and the select's noise body (SELECT_BODY_NOTE) as one one-shot noise sample at
+// scratch c11 `floor2.ts`, 2026-12-10): SELECT_CHIP's three parts and the clip's lines over them
+// (SELECT_RIP_TOPS) with their images at the rips' level, coded as the rips are, and the select's noise body (SELECT_BODY_NOTE) as one one-shot noise sample at
 // CONFIRM_LOCK_RATE without error feedback: its bands to 9 kHz, then the clip's images of them at
 // 13-20 kHz (between the lines, in dB re its 3-4.5 kHz band, at their mean over the select: the clip's
 // own stand 29-37 dB under that band as the parts change). Fed back, the 22.05 kHz body's coding
 // noise stood 7-17 dB over the clip at 7-12 kHz, where the clip falls to its floor.
+
+// A line of a tone in Hz, its level re the tone's fundamental.
+type HzLine = readonly [hz: number, level: number]
+
+// The clip's lines over the select's 3rd harmonic, the high tone the ear hears (scratch c12 `linelvl.ts`,
+// 2026-12-10): per part in SELECT_CHIP's order, each held within 30 Hz and 12-22 dB over the band's
+// floor, their images at 15.3-16.4 kHz in the clip too; the rise's and the ping's at their median over
+// the part, the hold's 3 dB over it, at the clip's band level there. The body's noise under them
+// (SELECT_RIP_BODY_SPECTRUM) is cut by SELECT_RIP_LINE_CUT dB: as noise, 8 dB over the clip's floor
+// with no line standing out, they lost the high tone.
+const SELECT_RIP_TOPS: ReadonlyArray<ReadonlyArray<HzLine>> = [
+	[
+		[5750, 0.457],
+		[6300, 0.157],
+		[6390, 0.195],
+		[6740, 0.188],
+	],
+	[[5730, 0.074]],
+	[
+		[5820, 0.343],
+		[6300, 0.232],
+		[6550, 0.202],
+		[6670, 0.178],
+	],
+]
+const SELECT_RIP_LINE_CUT = -8
+const SELECT_RIP_BODY_SPECTRUM: Spectrum = SELECT_BODY_SPECTRUM.map(function cut([
+	low,
+	high,
+	level,
+]): Spectrum[number] {
+	return [low, high, low >= 5000 && high <= 7000 ? level + SELECT_RIP_LINE_CUT : level]
+})
 const SELECT_RIP_IMAGES: Spectrum = [
 	[13_000, 14_000, -45],
 	[14_000, 15_000, -39],
@@ -1887,7 +1920,7 @@ const SELECT_RIP_BODY_NOTE: Note = {
 		...SELECT_BODY_NOTE.instrument,
 		rate: CONFIRM_LOCK_RATE,
 		grain: {
-			spectrum: [...SELECT_BODY_SPECTRUM, ...SELECT_RIP_IMAGES],
+			spectrum: [...SELECT_RIP_BODY_SPECTRUM, ...SELECT_RIP_IMAGES],
 			level: 1,
 			seed: HISS.noise.seed,
 			order: HISS_ORDER,
@@ -1895,14 +1928,15 @@ const SELECT_RIP_BODY_NOTE: Note = {
 	},
 }
 const SELECT_RIP_CHIP: ReadonlyArray<ChipNote> = [
-	...SELECT_CHIP.map(function rip_select(chip): ChipNote {
+	...SELECT_CHIP.map(function rip_select(chip, index): ChipNote {
 		const { harmonics, pitch } = chip.note.instrument
 		const lines = harmonics.map(([multiple, level]): Line => [
 			multiple,
 			run_board_sound_codec_spu.level_of(level),
 		])
+		const tops = (SELECT_RIP_TOPS[index] ?? []).map(([hz, level]): Line => [hz / pitch, level])
 
-		return rip_coded(chip, rip_imaged(lines, pitch))
+		return rip_coded(chip, rip_imaged([...lines, ...tops], pitch))
 	}),
 	{ note: SELECT_RIP_BODY_NOTE, blocks: 0, feedback: [] },
 ]
