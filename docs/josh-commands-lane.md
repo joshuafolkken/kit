@@ -275,7 +275,8 @@ Other `--why` rows (`lane-why-period.ts`):
 - An implement overrun is a row per implement signal key. The keys are recorded once, when `run:chain` marks the lane's
   gate phase (`run-chain.ts`); a lane without that record stays `implement (attribution unverified)`.
 - A pause is `pause: human decision` (a bare park, or a park on a label that waits on a person) or `pause: mechanism`
-  (a wait on blockers, a stall, any other park) (`lane-breakdown-pause.ts`).
+  (a wait on blockers, a stall, any other park); `run:merge`'s bare park right after a labelled park repeats that
+  park and is dropped (`lane-breakdown-pause.ts`).
 - A hub over the test cap is `hub over cap: CI check stop after deferral` when a CI check stopped the lane's ship, else
   `hub over cap: no CI check stop`. The first is co-occurrence, not proof the deferred test failed.
 

@@ -16,6 +16,8 @@ const RE_RUN_LEAD = 'ship ×'
 const RE_RUN_TAIL = ' re-run'
 const WAITING_LEAD = 'waiting on '
 const PARKED_LEAD = 'parked'
+// The row a park names (`park` + its reason).
+const PARKED_PARK = 'park'
 // A park event names its child first, then what it parked on.
 const PARK_TEXT = /^#(?<issue>[1-9]\d*) (?<rest>.*)$/u
 
@@ -54,7 +56,7 @@ function name_of(rest: string): Named | undefined {
 	if (!rest.startsWith(PARKED_LEAD)) return undefined
 	const reason = rest.slice(PARKED_LEAD.length)
 
-	return { name: `park${reason}`, kind: park_kind(reason) }
+	return { name: `${PARKED_PARK}${reason}`, kind: park_kind(reason) }
 }
 
 // What `issue`'s park event says it parked on, `undefined` for another lane's park.
@@ -123,6 +125,14 @@ function between_of(events: ReadonlyArray<RunEvent>, span: LaneSpan): ReadonlyAr
 	})
 }
 
+// `run:merge` writes a bare `#<N> parked` for any child carrying a park label, so a bare park right
+// after a labelled one (a `run:stalled` park) is that same pause again, not a person's.
+function is_echo(mark: Named, previous: Named | undefined): boolean {
+	if (mark.name !== PARKED_PARK) return false
+
+	return previous?.name.startsWith(PARKED_PARK) === true
+}
+
 /** `issue`'s parks inside `span`, in the stream's order, each with what the lane redid after it. */
 function of(events: ReadonlyArray<RunEvent>, issue: number, span: LaneSpan): Array<PauseMark> {
 	const lane = events.filter((event) => lane_stop_stats.issue_of(event) === issue)
@@ -130,6 +140,7 @@ function of(events: ReadonlyArray<RunEvent>, issue: number, span: LaneSpan): Arr
 		.filter((event) => event.kind === EVENT_KIND.PARK)
 		.flatMap((event) => mark_of(event, issue))
 		.filter((mark) => mark.at_ms >= span.from_ms && mark.at_ms <= span.to_ms)
+		.filter((mark, index, all) => !is_echo(mark, all[index - 1]))
 
 	return marks.map((mark, index) => {
 		const after = { from_ms: mark.at_ms, to_ms: marks[index + 1]?.at_ms ?? span.to_ms }

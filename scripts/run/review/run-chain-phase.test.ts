@@ -85,6 +85,17 @@ describe('run_chain — the lane-phase marks from the review on', () => {
 		expect(mark.mock.calls).toStrictEqual([[ISSUE, 'review']])
 	})
 
+	// joshuafolkken/kit#9608: signals read after the review fixes would count the fixes as implement.
+	it('records no implement signals on a rerun from run:review', async () => {
+		spy_marks()
+		const signals = spy_signals()
+		const stages = run_chain.stages_from(run_chain.review_stages([], false), RUN_REVIEW) ?? []
+
+		await run_chain.run_stages(stages, ISSUE, vi.fn(), passing())
+
+		expect(signals).not.toHaveBeenCalled()
+	})
+
 	it('marks review as the --join half starts', async () => {
 		const mark = spy_marks()
 
