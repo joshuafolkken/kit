@@ -103,6 +103,7 @@ ear asked for (the user, 2026-12-10).
 13. A cue heard too clean or light 「荒々しい、ざらついた重厚感」 → [fit](theme-sound-fit.md) →
     "Noise in a clip"; a floor masked by its band's lines → `alert_rough_partials` (8 ALERT S3).
 14. 「S1だけ高い音」 → S1's lines are the reference: `select_rip_highs` (4 SELECT S3).
+15. A glide heard broken up 「途切れ途切れ」 → a pitch track rendered as separate notes can turn a continuous glide into choppy steps: compare dips and re-triggers on the full-band 2 ms envelope, and per band in the dips, against the clip's continuity ([fit](theme-sound-fit.md) → "Measuring a clip"; 13 TRILL's rise, `run-board-sound-codec-psg.ts` → `TRILL_RISE_CHIP`).
 
 - After every ear review — a refit request, or an OK that took more than one round → add or sharpen
   a lesson here in the same change (the user, 2026-12-10: 「今後も更新するように」).

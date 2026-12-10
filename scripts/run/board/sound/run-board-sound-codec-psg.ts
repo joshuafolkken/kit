@@ -12,10 +12,13 @@ import type { Sound } from './run-board-sound-voice'
 // (taps 0 and 3) clocked at CLOCK / NP Hz, NP whole, on the same volume steps. The output passes the
 // MSX's output stage: a one-pole high-pass, its AC coupling, and a one-pole low-pass.
 
+// A tone channel: its start, pitch and level knots, and its full scale (volume 15) where it is set
+// apart from its knots (`full_scale`).
 interface Tone {
 	at: number
 	pitch: ReadonlyArray<Knot>
 	level: ReadonlyArray<Knot>
+	top?: number
 }
 
 // The noise channel: its envelope knots (full scale 1), its loudest amplitude and its period NP.
@@ -117,7 +120,7 @@ function full_scale(knots: ReadonlyArray<Knot>): number {
 
 // A tone channel added into `out`.
 function tone_into(out: Samples, tone: Tone): void {
-	const top = full_scale(tone.level)
+	const top = tone.top ?? full_scale(tone.level)
 	const start = Math.round(tone.at * SAMPLES_PER_MS)
 	const end = Math.min(out.length, start + Math.round(end_of(tone.level) * SAMPLES_PER_MS))
 	let phase = 0
@@ -279,12 +282,85 @@ const TICK_CHIP: Chip = {
 	high_pass: HIGH_PASS,
 	low_pass: LOW_PASS,
 }
+const TRILL_CHIP = chip_of(TRILL, TRILL_LINES, { period: 6, peak: 0.1 })
 const CHIPS: ReadonlyMap<Measured, Chip> = new Map([
-	[TRILL, chip_of(TRILL, TRILL_LINES, { period: 6, peak: 0.1 })],
+	[TRILL, TRILL_CHIP],
 	[TICK, TICK_CHIP],
 ])
 
-const run_board_sound_codec_psg = { CHIPS, TICK_CHIP, render, sound_of }
+// The TRILL's rise as one continuous tone, for SOUND 2 (the user's ear, 2026-12-10: the clip rises in
+// one smooth sweep, the measured knots played it broken up). The clip's rise (E-9T5MpXftg, from
+// RISE_AT) steps its pitch a few times a second, its fundamental alone dipping between steps, its
+// harmonics held through (scratch c13 `bands.ts`), so it is heard unbroken; the measured knots dipped
+// the whole square to silence and slipped an octave where the tracker lost the line. Here: one key-on,
+// the steps' centre pitches joined (scratch c13 `track.ts`), one volume step under the arpeggio's as
+// the clip's hold, let down as the clip's end; the noise held at its rise's mean.
+const RISE_AT = 1345
+/* eslint-disable @typescript-eslint/no-magic-numbers -- a chip's register values are its numbers */
+const RISE_PITCH: ReadonlyArray<Knot> = [
+	[RISE_AT, 703],
+	[1380, 703],
+	[1475, 724],
+	[1580, 745],
+	[1680, 768],
+	[1770, 791],
+	[1860, 812],
+	[1945, 836],
+	[2025, 861],
+	[2100, 884],
+	[2170, 907],
+	[2235, 931],
+	[2300, 954],
+	[2360, 977],
+	[2420, 997],
+	[2480, 1017],
+	[2535, 1037],
+	[2585, 1065],
+	[2630, 1096],
+	[2656, 1102],
+]
+const RISE_LEVEL: ReadonlyArray<Knot> = [
+	[RISE_AT, 0],
+	[1350, 0.05],
+	[2642, 0.05],
+	[2656, 0],
+	[2680, 0],
+]
+const RISE_NOISE: ReadonlyArray<Knot> = [
+	[RISE_AT, 0],
+	[1350, 0.3],
+	[2642, 0.3],
+	[2656, 0],
+	[2680, 0],
+]
+/* eslint-enable @typescript-eslint/no-magic-numbers */
+
+// `knots` before RISE_AT, then `rise`.
+function joined(knots: ReadonlyArray<Knot>, rise: ReadonlyArray<Knot>): Array<Knot> {
+	return [...knots.filter(([at]) => at < RISE_AT), ...rise]
+}
+
+// `tone` with the rise, on the full scale of its measured knots, so the notes before it play as they
+// did.
+function rising(tone: Tone): Tone {
+	return {
+		at: tone.at,
+		pitch: joined(tone.pitch, RISE_PITCH),
+		level: joined(tone.level, RISE_LEVEL),
+		top: full_scale(tone.level),
+	}
+}
+
+const TRILL_RISE_CHIP: Chip = {
+	...TRILL_CHIP,
+	tones: TRILL_CHIP.tones.map((tone) => rising(tone)),
+	noise: { ...TRILL_CHIP.noise, knots: joined(TRILL_CHIP.noise.knots, RISE_NOISE) },
+}
+
+// SOUND 2's chips: CHIPS with the TRILL's continuous rise.
+const CANDIDATE_CHIPS: ReadonlyMap<Measured, Chip> = new Map([...CHIPS, [TRILL, TRILL_RISE_CHIP]])
+
+const run_board_sound_codec_psg = { CANDIDATE_CHIPS, CHIPS, TICK_CHIP, render, sound_of }
 
 export { run_board_sound_codec_psg }
 export type { Chip }

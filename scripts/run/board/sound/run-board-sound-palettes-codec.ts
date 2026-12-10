@@ -14,7 +14,7 @@ import { run_board_sound_codec_measured, type Measured } from './run-board-sound
 import { run_board_sound_codec_menu } from './run-board-sound-codec-menu'
 import { run_board_sound_codec_msx } from './run-board-sound-codec-msx'
 import { run_board_sound_codec_over } from './run-board-sound-codec-over'
-import { run_board_sound_codec_psg } from './run-board-sound-codec-psg'
+import { run_board_sound_codec_psg, type Chip } from './run-board-sound-codec-psg'
 import { run_board_sound_codec_source, type Source } from './run-board-sound-codec-source'
 import { run_board_sound_codec_source_confirm } from './run-board-sound-codec-source-confirm'
 import { run_board_sound_codec_source_opening } from './run-board-sound-codec-source-opening'
@@ -97,10 +97,10 @@ const DATA_RENDER: Render = {
 	alert: DECIDED_CHIPS.ALERT,
 }
 
-// `fallback` with each MSX cue the PSG holds played on the chip (`run-board-sound-codec-psg.ts`).
-function chip_render(fallback: Render): Render {
+// `fallback` with each MSX cue `chips` holds played on the PSG (`run-board-sound-codec-psg.ts`).
+function chip_render(fallback: Render, chips: ReadonlyMap<Measured, Chip>): Render {
 	function played(measured: Measured, peak: number): Sound {
-		const chip = run_board_sound_codec_psg.CHIPS.get(measured)
+		const chip = chips.get(measured)
 
 		if (chip === undefined) return fallback.measured(measured, peak)
 
@@ -109,10 +109,6 @@ function chip_render(fallback: Render): Render {
 
 	return { ...fallback, measured: played }
 }
-
-// Every sound set's data as it is, the MSX cues on the PSG; each set plays its own chips over it
-// (`spu_render`).
-const CHIP_RENDER = chip_render(DATA_RENDER)
 
 // `play`, but a cue `cues` fits on the SPU played as its chip notes, their samples stored under
 // SPU_CODING (`run-board-sound-codec-spu.ts`).
@@ -129,23 +125,31 @@ function chips_or<Data extends Measured | Source>(
 	}
 }
 
-// CHIP_RENDER with each PS1 cue `cues` fits on the SPU, measured or source, and each decided SPU cue
-// played on the chip, its samples stored under SPU_CODING; the alert `alert`.
-function spu_render(cues: ChipCues, alert = DECIDED_CHIPS.ALERT): Render {
+// The set's data as it is, the MSX cues `psg` holds on the PSG, with each PS1 cue `cues` fits on the
+// SPU, measured or source, and each decided SPU cue played on the chip, its samples stored under
+// SPU_CODING; the alert `alert`.
+function spu_render(
+	cues: ChipCues,
+	psg: ReadonlyMap<Measured, Chip>,
+	alert = DECIDED_CHIPS.ALERT,
+): Render {
+	const base = chip_render(DATA_RENDER, psg)
+
 	return {
-		measured: chips_or(CHIP_RENDER.measured, cues),
-		source: chips_or(CHIP_RENDER.source, cues),
+		measured: chips_or(base.measured, cues),
+		source: chips_or(base.source, cues),
 		chips: spu_chips,
 		alert,
 	}
 }
 
 // SOUND 1 plays the confirmed cues' adopted chips (the user's order, 2026-12-10); the candidates
-// those and the undecided cues fitted on the SPU; the experiments those with each experiment's chip
-// notes in place of the cue it tries, the alert too (EXPERIMENT_ALERT).
-const FIRST_RENDER = spu_render(ADOPTED_CHIPS)
-const CANDIDATE_RENDER = spu_render(CHIP_CANDIDATES)
-const EXPERIMENT_RENDER = spu_render(CHIP_EXPERIMENTS, EXPERIMENT_ALERT)
+// those and the undecided cues fitted on the SPU or the PSG; the experiments those with each
+// experiment's chip notes in place of the cue it tries, the alert too (EXPERIMENT_ALERT).
+const { CANDIDATE_CHIPS, CHIPS } = run_board_sound_codec_psg
+const FIRST_RENDER = spu_render(ADOPTED_CHIPS, CHIPS)
+const CANDIDATE_RENDER = spu_render(CHIP_CANDIDATES, CANDIDATE_CHIPS)
+const EXPERIMENT_RENDER = spu_render(CHIP_EXPERIMENTS, CHIPS, EXPERIMENT_ALERT)
 
 // A part's sound, named, at `peak`.
 type Play = (name: Part, peak: number) => Sound
