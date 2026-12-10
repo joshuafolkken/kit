@@ -796,7 +796,8 @@ function grain_looped(chip: ChipNote, grain: Grain, coding: Coding): Sampled {
 // A grain note's sample (an instrument of grain alone, `run-board-sound-codec-console.ts` → `Grain`):
 // looped where the chip note has `blocks` (`grain_looped`); else the grain's bands as noise at the
 // output rate, as long as the note reads, taken to the instrument's rate (the bands kept under its half
-// rate, as a PS1 sample tool's low-pass would) and coded one-shot at SAMPLE_PEAK under `coding`, so the
+// rate, as a PS1 sample tool's low-pass would) and coded one-shot at SAMPLE_PEAK under `coding` with
+// the chip note's error feedback (ERROR_FEEDBACK where it names none), so the
 // noise never repeats on a loop; the scale carries the grain's level against the note's envelope, as
 // the console's grain does.
 function grain_sampled(chip: ChipNote, grain: Grain, coding: Coding): Sampled {

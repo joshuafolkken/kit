@@ -121,6 +121,8 @@ ear asked for (the user, 2026-12-10).
     capture's 7.05 kHz; S2's ring-out 4–9 dB over the capture's, under its music, heard alone as a
     second, rougher tone). A clean rip uploaded → the rip is the reference, the capture only for
     what the rip lacks (10 CONFIRM: S1 preferred again with that ring-out gone).
+12. One cue of a family approved, then 「これに音質を合わせる」 → [fit](theme-sound-fit.md) →
+    "Console chips", `rip_coded` (2026-12-10: CONFIRM_ON and SELECT S3 after 10 S3).
 
 - After every ear review — a refit request, or an OK that took more than one round → add or sharpen
   a lesson here in the same change (the user, 2026-12-10: 「今後も更新するように」).
