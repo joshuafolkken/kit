@@ -1869,16 +1869,17 @@ const CONFIRM_ON_RIP_CHIP: ReadonlyArray<ChipNote> = [
 // scratch c11 `floor2.ts`, 2026-12-10): SELECT_CHIP's three parts with their images at the rips' level,
 // coded as the rips are, and the select's noise body (SELECT_BODY_NOTE) as one one-shot noise sample at
 // CONFIRM_LOCK_RATE without error feedback: its bands to 9 kHz, then the clip's images of them at
-// 13-20 kHz (between the lines, in dB re its 3-4.5 kHz band). Fed back, the 22.05 kHz body's coding
+// 13-20 kHz (between the lines, in dB re its 3-4.5 kHz band, at their mean over the select: the clip's
+// own stand 29-37 dB under that band as the parts change). Fed back, the 22.05 kHz body's coding
 // noise stood 7-17 dB over the clip at 7-12 kHz, where the clip falls to its floor.
 const SELECT_RIP_IMAGES: Spectrum = [
-	[13_000, 14_000, -40],
-	[14_000, 15_000, -34],
-	[15_000, 16_000, -32],
-	[16_000, 17_000, -31],
-	[17_000, 18_000, -33],
-	[18_000, 19_000, -35],
-	[19_000, 20_000, -41],
+	[13_000, 14_000, -45],
+	[14_000, 15_000, -39],
+	[15_000, 16_000, -37],
+	[16_000, 17_000, -36],
+	[17_000, 18_000, -38],
+	[18_000, 19_000, -40],
+	[19_000, 20_000, -46],
 ]
 const SELECT_RIP_BODY_NOTE: Note = {
 	...SELECT_BODY_NOTE,
