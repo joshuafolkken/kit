@@ -53,10 +53,12 @@ interface Voice {
 // sample `blocks` long at the instrument's rate and looped whole, its speed written to the pitch
 // register each ms. Each partial is rounded to whole cycles of the loop, so the loop joins without a
 // click (a long loop moves a partial by under half the loop's rate); the coding error repeats with the
-// loop, as a PS1 sample's does. The sample is the loop twice, looping from the second: the second is
-// coded from the history the first leaves, the history the jump back carries, so the join adds no
-// error (coded from silence, the join's error repeats with the loop as a buzz under 500 Hz). `top`, where
-// given, low-passes the voice's output there (Hz), as the capture the cue is fitted on cuts it.
+// loop, as a PS1 sample's does. The sample is the loop once, looping from its start, coded on from
+// the state a first pass of the loop leaves (the encoder runs that pass and drops it), its first block
+// of filter 0, which reads no history: the key-on and the jump back decode it alike, so the join adds
+// no error (coded from silence, the join's error repeats with the loop as a buzz under 500 Hz) and the
+// first pass plays as every later one. `top`, where given, low-passes the voice's output there (Hz), as
+// the capture the cue is fitted on cuts it.
 // `feedback`, where given, is the encoder's error feedback for the sample (`ERROR_FEEDBACK` otherwise),
 // one share per earlier rounding error, the newest first: a sample tool's noise-shaping setting, a
 // negative first share to shape the coding noise into the low band rather than the high. `rate`, where
@@ -176,6 +178,8 @@ const SILENT_BLOCK: ReadonlyArray<number> = Array.from({ length: BLOCK_SAMPLES }
 const CHOICES = FILTERS.flatMap((_, filter) =>
 	Array.from({ length: SHIFT_TOP + 1 }, (__, shift) => ({ filter, shift })),
 )
+// The choices of filter 0, which predicts nothing.
+const UNPREDICTED = CHOICES.filter(({ filter }) => filter === 0)
 // The resampler: a windowed sinc (Blackman) over RESAMPLE_TAPS input samples a side, cut at the chip's
 // half rate.
 const RESAMPLE_TAPS = 16
@@ -259,12 +263,16 @@ function tried(pcm: ReadonlyArray<number>, choice: Omit<Block, 'nibbles'>, from:
 	return { block: { ...choice, nibbles }, error, history }
 }
 
-// `pcm` as a block: every filter × shift tried, the least squared error kept (brute force, as a PS1
-// sample tool picks; the error left is the grain the sample carries).
-function encode_block(pcm: ReadonlyArray<number>, history: Coder): Block {
+// `pcm` as a block: every filter × shift of `choices` tried, the least squared error kept (brute
+// force, as a PS1 sample tool picks; the error left is the grain the sample carries).
+function encode_block(
+	pcm: ReadonlyArray<number>,
+	history: Coder,
+	choices: ReadonlyArray<Omit<Block, 'nibbles'>> = CHOICES,
+): Block {
 	let best = tried(pcm, { filter: 0, shift: 0 }, history)
 
-	for (const choice of CHOICES) {
+	for (const choice of choices) {
 		const next = tried(pcm, choice, history)
 
 		if (next.error < best.error) best = next
@@ -294,6 +302,21 @@ function encode(samples: Samples, feedback = ERROR_FEEDBACK): Array<Block> {
 	const history = { old: 0, older: 0, fed: [], feedback }
 
 	return pcm_blocks(samples).map((block) => encode_block(block, history))
+}
+
+// `loop` (full scale 1, at the chip's rate, whole blocks) as ADPCM blocks coded on from the state a
+// first pass of it leaves, that pass dropped, the encoder feeding back `feedback` of each rounding
+// error. Its first block is of filter 0, which reads no history, so the key-on's silence and the jump
+// back's history decode it alike and every pass plays as the encoder coded it.
+function encode_loop(loop: Samples, feedback = ERROR_FEEDBACK): Array<Block> {
+	const history: Coder = { old: 0, older: 0, fed: [], feedback }
+	const blocks = pcm_blocks(loop)
+
+	for (const block of blocks) encode_block(block, history)
+
+	return blocks.map((block, index) =>
+		encode_block(block, history, index === 0 ? UNPREDICTED : CHOICES),
+	)
 }
 
 // `samples` as a sample's blocks under `coding`, ADPCM fed back at `feedback` where given.
@@ -609,8 +632,8 @@ function grain_sampled(note: Note, grain: Grain, coding: Coding): Sampled {
 	}
 }
 
-// The chip note's looped sample at SAMPLE_PEAK under `coding`: the loop twice, looping from the second;
-// a grain note's one-shot noise sample.
+// The chip note's looped sample at SAMPLE_PEAK under `coding`: the loop once, looping from its start
+// (ADPCM coded as `encode_loop` codes it); a grain note's one-shot noise sample.
 function sampled(chip: ChipNote, coding: Coding): Sampled {
 	const { grain, harmonics } = chip.note.instrument
 
@@ -618,10 +641,9 @@ function sampled(chip: ChipNote, coding: Coding): Sampled {
 	const pcm = looped_pcm(chip.note.instrument, chip.blocks * BLOCK_SAMPLES)
 	const scale = SAMPLE_PEAK / Math.max(...pcm.map((value) => Math.abs(value)))
 	const loop = pcm.map((value) => value * scale)
+	const sample = coding === 'adpcm' ? encode_loop(loop, chip.feedback) : pcm_blocks(loop)
 
-	const sample = coded(Float64Array.from([...loop, ...loop]), coding, chip.feedback)
-
-	return { sample, loop: chip.blocks, scale }
+	return { sample, loop: 0, scale }
 }
 
 // The note's pitch register for each of its `ms` on a chip clocked at `rate`: its speed at its
