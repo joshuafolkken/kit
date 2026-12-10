@@ -1,3 +1,4 @@
+import { issue_human_stops_labelled } from '#scripts/issue/issue-human-stops-labelled'
 import type { RunEvent } from '#scripts/run/event/run-event-stream'
 import { describe, expect, it } from 'vitest'
 import { lane_breakdown, type Breakdown } from './lane-breakdown'
@@ -15,6 +16,7 @@ const BETWEEN = 'between ship stages'
 const SPAN = { from_ms: 0, to_ms: 100 * MINUTE_MS }
 const WAITING_ON_5582 = '#5544 waiting on #5582'
 const PAUSE_FOR_5582 = 'pause for #5582'
+const PARKED = '#5544 parked'
 
 function event(minute: number, text: string, kind = 'park'): RunEvent {
 	return { pos: minute, at: new Date(minute * MINUTE_MS).toISOString(), kind, text }
@@ -66,7 +68,7 @@ describe('lane_breakdown_pause.of', () => {
 		const events = [
 			event(5, '#5544 waiting on #5582, #5583'),
 			event(6, '#5544 parked (run:stalled: session-unfinished)'),
-			event(7, '#5544 parked'),
+			event(7, PARKED),
 		]
 
 		expect(lane_breakdown_pause.of(events, ISSUE, SPAN).map((mark) => mark.name)).toStrictEqual([
@@ -84,6 +86,27 @@ describe('lane_breakdown_pause.of', () => {
 		]
 
 		expect(lane_breakdown_pause.of(events, ISSUE, SPAN)).toStrictEqual([])
+	})
+})
+
+// joshuafolkken/kit#9608: a bare park or a park on a person's label waits on a person.
+describe('lane_breakdown_pause.of — who a pause waited on', () => {
+	it('marks each pause human decision or mechanism', () => {
+		const [human_label] = issue_human_stops_labelled.labels()
+		const events = [
+			event(5, WAITING_ON_5582),
+			event(6, PARKED),
+			event(7, `${PARKED} (${String(human_label)})`),
+			event(8, `${PARKED} (stalled: session-unfinished)`),
+		]
+		const { HUMAN, MECHANISM } = lane_breakdown_pause.PAUSE_KIND
+
+		expect(lane_breakdown_pause.of(events, ISSUE, SPAN).map((mark) => mark.kind)).toStrictEqual([
+			MECHANISM,
+			HUMAN,
+			HUMAN,
+			MECHANISM,
+		])
 	})
 })
 

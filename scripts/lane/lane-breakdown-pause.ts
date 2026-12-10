@@ -1,3 +1,4 @@
+import { issue_human_stops_labelled } from '#scripts/issue/issue-human-stops-labelled'
 import { run_event_stream, type RunEvent } from '#scripts/run/event/run-event-stream'
 import { run_ship_stage } from '#scripts/run/ship/run-ship-stage'
 import type { LaneSpan } from './lane-net-time'
@@ -18,18 +19,42 @@ const PARKED_LEAD = 'parked'
 // A park event names its child first, then what it parked on.
 const PARK_TEXT = /^#(?<issue>[1-9]\d*) (?<rest>.*)$/u
 
-// Where a park fell in the lane, and the row it names.
+// Who the pause waited on (joshuafolkken/kit#9608): a person — a bare park, which a person lifts, or a
+// park on a label that waits on a person — or the mechanism — a blocker, a start date, a stall.
+const PAUSE_KIND = { HUMAN: 'human decision', MECHANISM: 'mechanism' } as const
+
+type PauseKind = (typeof PAUSE_KIND)[keyof typeof PAUSE_KIND]
+
+// Where a park fell in the lane, the row it names, and who it waited on.
 interface PauseMark {
 	at_ms: number
 	name: string
+	kind: PauseKind
+}
+
+type Named = Pick<PauseMark, 'name' | 'kind'>
+
+// `parked (<label>; …)` → `<label>`; '' for a bare park.
+const PARK_LABEL = /^ \((?<label>[^);]+)/u
+
+function park_kind(reason: string): PauseKind {
+	const label = PARK_LABEL.exec(reason)?.groups?.['label']
+
+	if (label === undefined) return PAUSE_KIND.HUMAN
+
+	return issue_human_stops_labelled.labels().has(label) ? PAUSE_KIND.HUMAN : PAUSE_KIND.MECHANISM
 }
 
 // `pause for #5582` for a wait on blockers, `park (<reason>)` for a park, else no row.
-function name_of(rest: string): string | undefined {
-	if (rest.startsWith(WAITING_LEAD)) return `pause for ${rest.slice(WAITING_LEAD.length)}`
-	if (rest.startsWith(PARKED_LEAD)) return `park${rest.slice(PARKED_LEAD.length)}`
+function name_of(rest: string): Named | undefined {
+	if (rest.startsWith(WAITING_LEAD)) {
+		return { name: `pause for ${rest.slice(WAITING_LEAD.length)}`, kind: PAUSE_KIND.MECHANISM }
+	}
 
-	return undefined
+	if (!rest.startsWith(PARKED_LEAD)) return undefined
+	const reason = rest.slice(PARKED_LEAD.length)
+
+	return { name: `park${reason}`, kind: park_kind(reason) }
 }
 
 // What `issue`'s park event says it parked on, `undefined` for another lane's park.
@@ -40,9 +65,9 @@ function rest_of(event: RunEvent, issue: number): string | undefined {
 }
 
 function mark_of(event: RunEvent, issue: number): ReadonlyArray<PauseMark> {
-	const name = name_of(rest_of(event, issue) ?? '')
+	const named = name_of(rest_of(event, issue) ?? '')
 
-	return name === undefined ? [] : [{ at_ms: Date.parse(event.at), name }]
+	return named === undefined ? [] : [{ at_ms: Date.parse(event.at), ...named }]
 }
 
 // A plan, or the lane turning to implement — after a pause, the lane re-planned.
@@ -118,7 +143,7 @@ function in_segment(marks: ReadonlyArray<PauseMark>, segment: LaneSpan): PauseMa
 	return marks.find((mark) => mark.at_ms > segment.from_ms && mark.at_ms <= segment.to_ms)
 }
 
-const lane_breakdown_pause = { in_segment, is_planning, of }
+const lane_breakdown_pause = { PAUSE_KIND, in_segment, is_planning, of }
 
 export { lane_breakdown_pause }
-export type { PauseMark }
+export type { PauseKind, PauseMark }
