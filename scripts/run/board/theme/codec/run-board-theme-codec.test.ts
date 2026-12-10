@@ -30,7 +30,7 @@ describe('run_board_theme_codec.theme', () => {
 		const theme = theme_of(run_board_theme_codec.theme)
 
 		expect(theme.name).toBe('METAL GEAR')
-		expect(theme.board).toBe('josh-codec')
+		expect(theme.board).toBe('josh-snake')
 		expect(theme.capitals).toBe(false)
 		expect(theme.spinner).toBe('▁▂▃▅▇█▇▅▃▂')
 	})

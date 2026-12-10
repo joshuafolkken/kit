@@ -164,7 +164,7 @@ const THEME_DEFS = {
 		typed_end: no_sound,
 		score: score_of(FLUX),
 	},
-	codec: { name: 'josh-codec', ...voiced(run_board_sound_codec, CODEC) },
+	codec: { name: 'josh-snake', ...voiced(run_board_sound_codec, CODEC) },
 	nixie: { name: 'josh-nixie', ...voiced(run_board_sound_nixie, NIXIE) },
 	skynet: { name: 'josh-skynet', ...voiced(SKYNET_VOICES, SKYNET) },
 	// joshuafolkken/kit#8917: magi's opening types its own title, so its sound counts that title's letters.

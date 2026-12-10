@@ -25,6 +25,8 @@ const OWN_VOICES = [
 	['nixie', run_board_sound_nixie],
 	['skynet', run_board_sound_palettes_skynet.SKYNET_VOICES],
 ] as const
+// joshuafolkken/kit#9606: the codec theme keeps its value but names its board josh-snake.
+const BOARD_NAMES: ReadonlyMap<string, string> = new Map([['codec', 'snake']])
 // Issue 4-2: every alias and the value it names.
 const ALIASES = [
 	['wargames', 'wopr'],
@@ -70,8 +72,8 @@ describe('run_board_theme_defs.THEMES', () => {
 		expect(run_board_theme.THEMES).toBe(THEMES)
 	})
 
-	it.each(THEMES)('names the %s board josh-%s', (theme) => {
-		expect(THEME_DEFS[theme].name).toBe(`josh-${theme}`)
+	it.each(THEMES)('names the %s board after josh-', (theme) => {
+		expect(THEME_DEFS[theme].name).toBe(`josh-${BOARD_NAMES.get(theme) ?? theme}`)
 	})
 
 	it('holds rk800 as a value, its board josh-rk800', () => {
