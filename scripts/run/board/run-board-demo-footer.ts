@@ -331,13 +331,12 @@ function keys_item(keys: ReadonlyArray<string>, name: string): string {
 }
 
 // The sound demo's keys but the sounds' and the slots' own, as its last rows name them: demo mode's
-// play keys, its steps, its plays, back to demo mode and the exit.
-const { BACK_KEY, NEXT_KEY, PREVIOUS_KEY, SLOTS } = run_board_theme_sound_demo
+// play keys, its steps, its play, back to demo mode and the exit.
+const { BACK_KEY, NEXT_KEY, PREVIOUS_KEY } = run_board_theme_sound_demo
 const SOUND_DEMO_KEYS = [
 	keys_item([...EVENT_OF_KEY.keys(), ...PART_OF_KEY.keys()], 'FX'),
 	keys_item([NEXT_KEY, PREVIOUS_KEY], 'SOUND'),
 	keys_item([ARROW.up, ARROW.down], 'SLOT'),
-	key_item(`${SLOTS.at(0) ?? ''}-${SLOTS.at(-1) ?? ''}`, 'PLAY'),
 	key_item('space', 'PLAY'),
 	key_item(BACK_KEY, 'DEMO'),
 	EXIT_ITEM,
