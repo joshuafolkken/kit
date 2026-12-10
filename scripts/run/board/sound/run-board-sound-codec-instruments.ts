@@ -1376,6 +1376,57 @@ const SELECT_CHIP: ReadonlyArray<ChipNote> = [
 	),
 ]
 
+// The select with the clip's noise body, for SOUND 3 against SOUND 2's (the user's experiment,
+// 2026-12-10): SELECT_CHIP and under it one one-shot 22.05 kHz ADPCM noise sample (the static's path,
+// `hiss_note`), its bands the clip's level between the harmonic lines over the holds per 500 Hz, its
+// envelope that level window by window (rising with the tone, up at the ping, cut with the hold; none
+// in the tail, which SELECT_CHIP's hold note already carries at the clip's whole level), its level
+// against the tone read once from the render (scratch select body, 2026-12-10). The clip is digital silence outside the select, so the body is no capture background.
+const SELECT_BODY_GAIN = 0.0134
+const SELECT_BODY_NOTE: Note = {
+	...hiss_note(
+		[
+			[500, 1000, -11],
+			[1000, 1500, -9],
+			[1500, 3000, -2.5],
+			[3000, 4500, 0],
+			[4500, 5000, -3.7],
+			[5000, 6000, -5.2],
+			[6000, 7000, -11.2],
+			[7000, 8000, -20.5],
+			[8000, 9000, -33],
+		],
+		[
+			[0, 0],
+			[12, 0.02],
+			[22, 0.07],
+			[32, 0.35],
+			[40, 0.9],
+			[50, 0.8],
+			[60, 1],
+			[70, 0.9],
+			[77, 1],
+			[78, 2],
+			[88, 2],
+			[90, 1.3],
+			[100, 0.9],
+			[110, 1.2],
+			[125, 1.2],
+			[150, 1],
+			[160, 0.8],
+			[190, 0.9],
+			[208, 1],
+			[209.5, 0],
+		],
+		0,
+	),
+	gain: SELECT_BODY_GAIN,
+}
+const SELECT_BODY_CHIP: ReadonlyArray<ChipNote> = [
+	...SELECT_CHIP,
+	{ note: SELECT_BODY_NOTE, blocks: 0 },
+]
+
 // The call's ring (BaL2ZnuNihM 0.26-3.10 s): two samples at a 16 kHz rate, imaged, 1178.5 and 1485 Hz
 // with harmonics 1-4, trading as two notes, each with the ring's event-locked grain (the S1 model's noise
 // spectrum). Envelopes knotted at 15% of their peak. Render miss 2.1 dB against the clip (the source
@@ -2691,8 +2742,12 @@ const CHIP_CANDIDATES: ChipCues = new Map<Measured | Source, ReadonlyArray<ChipN
 ])
 
 // SOUND 3, the experiments: the candidates with each experiment in place of the cue it tries — the
-// shot with less data (SMALL_BANG_CHIP).
-const CHIP_EXPERIMENTS: ChipCues = new Map([...CHIP_CANDIDATES, [BANG, SMALL_BANG_CHIP]])
+// shot with less data (SMALL_BANG_CHIP), the select with its noise body (SELECT_BODY_CHIP).
+const CHIP_EXPERIMENTS: ChipCues = new Map([
+	...CHIP_CANDIDATES,
+	[BANG, SMALL_BANG_CHIP],
+	[SELECT, SELECT_BODY_CHIP],
+])
 
 const run_board_sound_codec_instruments = {
 	CANDIDATES,
