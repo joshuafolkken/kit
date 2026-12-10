@@ -42,7 +42,7 @@ user.
 
 - Promoting or handing over a fitted cue → compare it with the clip by ear features (pitch and its movement, attack, timbre and harmonic shape, length and envelope, noise against clean tone) and report that beside the dB miss; a dB miss alone is not the ear (the user's rule, 2026-12-09; the select, `run-board-sound-codec-instruments.ts`).
 - A refit whose ear features match the version it replaces → say it changes nothing audible, or change what the ear hears (2026-12-09; the whine).
-- Before a fitted cue goes to the user to listen → an independent check compares its render with the reference clip on ear features (pitch and its movement, attack, timbre and harmonic shape, length and envelope, noise against clean tone, reverb and thickness); a failing cue goes back to fitting, never to the user; leave the renders, the decoded clip excerpt and the comparison script in scratch (the user's rule, 2026-12-09).
+- Before a fitted cue goes to the user to listen → an independent check compares its render with the reference clip on the ear features above plus reverb and thickness; a failing cue goes back to fitting, never to the user; leave the renders, the decoded clip excerpt and the comparison script in scratch (the user's rule, 2026-12-09).
 - Fitting a set of sounds → hand each instrument or group over for listening as it is fitted, never
   held for the whole set (the user's rule, 2026-12-09; the listen-check report below).
 
@@ -57,16 +57,17 @@ user.
 - A listen command → name the worktree path holding the change; an older worktree plays an older set (the user's rule, 2026-12-09).
 - A listen-check report → number each changed sound; a changed sound stays on every later list until
   the user confirms it (確認済み) (the user's rule, 2026-12-09; `run-board-sound-palettes-codec.ts`).
-- Reporting cues → three tables in this order: 1. 未確認リスト (built, awaiting the ear; なし when
-  empty), 2. 作成中リスト, 3. 確認済みリスト. Numbering and keeping a changed cue listed: "A
-  listen-check report" above.
+- Reporting cues → three tables in this order: 1. 未確認リスト (built, awaiting the ear, nothing
+  else; なし when empty), 2. 作成中・作成予定リスト (in work or planned, a cue with no S2/S3 yet too),
+  3. 確認済みリスト. Numbering and keeping a changed cue listed: "A listen-check report" above.
 - Table shape → columns `No. | 名前 | <one per slot>`; never `<br>`: each cue takes 4 rows, No. on
   the first only.
 - 名前 rows → the bold name; the trigger key and play time; the source type (PS1 SPU, MSX PSG, …);
   the clip URL with its segment. All four always filled, never `—`: find them in the palette code
   and the clip first; still unknown → わからない.
-- Slot rows → progress; the change; every noticed difference, numbered `<No.>-<n>`, whatever its
-  class; 人に分かるか (分かる / 分かるかもしれない / ほぼ分からない / わからない).
+- Slot rows → progress; the change in words the ear hears against S1 or the version before, no code
+  name; each difference from the clip as `<No.>-<n>`; 人に分かるか (分かる / 分かるかもしれない /
+  ほぼ分からない / わからない); all filled for an approved cue too (the user, 2026-12-10).
 - The listen command → alone in a fenced `sh` block, copy-paste ready, in the worktree holding the
   change ("A listen command" above): `cd <worktree> && pnpm josh run:board --theme <theme>`; key
   hints on a separate line.
@@ -100,7 +101,8 @@ ear asked for (the user, 2026-12-10).
    CLOSE_TOP's 「チュイーン」: one 3630→1769 Hz sweep and its octave below; S2's steps lost 8–12 dB).
    Highs heard less clear 「高音がはっきりクリアに」 → lines or noise per high band as the clip has
    them ([fit](theme-sound-fit.md) → "Noise"; 15 CLOSE_TOP: lines 15–25 dB clear at 3–9 kHz, S3's
-   noise at their level).
+   noise at their level). Highs lost after a recode 「高音（倍音？）が落ちて」 → lesson 5's line track
+   (4 SELECT S3: the clip's 5.7–6.7 kHz lines played as noise).
 6. Noise, the most frequent correction → compare the tonal-to-noise balance per stage with the clip,
    check the noise falls to the floor where the clip's does, none carried into a later tone or past
    the end ([fit](theme-sound-fit.md) → "Noise"); a noise-main cue rebuilt as lines goes thin and
@@ -123,6 +125,9 @@ ear asked for (the user, 2026-12-10).
     what the rip lacks (10 CONFIRM: S1 preferred again with that ring-out gone).
 12. One cue of a family approved, then 「これに音質を合わせる」 → [fit](theme-sound-fit.md) →
     "Console chips", `rip_coded` (2026-12-10: CONFIRM_ON and SELECT S3 after 10 S3).
+13. A cue heard too clean or light 「荒々しい、ざらついた重厚感」 → [fit](theme-sound-fit.md) →
+    "Noise" → "Noise in a clip", the event-locked floor between lines per band from 50 Hz (8
+    ALERT S3).
 
 - After every ear review — a refit request, or an OK that took more than one round → add or sharpen
   a lesson here in the same change (the user, 2026-12-10: 「今後も更新するように」).
