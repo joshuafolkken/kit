@@ -189,12 +189,17 @@ const UNPREDICTED = CHOICES.filter(({ filter }) => filter === 0)
 // The resampler: a windowed sinc (Blackman) over RESAMPLE_TAPS input samples a side, cut at the chip's
 // half rate.
 const RESAMPLE_TAPS = 16
+// From this position on (in input samples), its offset from every sample it reads is exact in a double:
+// the position's last bit is no finer than the offset's (under RESAMPLE_TAPS + 1) needs.
+const WEIGHED_FROM = TWICE * RESAMPLE_TAPS
 // A voice's own low-pass (`ChipNote` → `top`): a windowed sinc this many output samples a side, its
 // edge about 1 kHz wide.
 const LOW_PASS_TAPS = 128
 const BLACKMAN_FLAT = 0.42
 const BLACKMAN_FIRST = 0.5
 const BLACKMAN_SECOND = 0.08
+// Each chip note's samples at the output rate by its coding, made once per process (`chip_samples`).
+const CHIP_SAMPLES = new WeakMap<ChipNote, Map<Coding, Samples>>()
 
 function word(value: number): number {
 	return Math.max(WORD_LOW, Math.min(WORD_HIGH, value))
@@ -240,46 +245,80 @@ function decode(sample: ReadonlyArray<Block>): Samples {
 
 // What the encoder's state feeds back: each rounding error kept at its share.
 function fed_back(coder: Coder): number {
-	return coder.feedback.reduce((sum, share, index) => sum + share * (coder.fed[index] ?? 0), 0)
+	let sum = 0
+
+	for (let index = 0; index < coder.feedback.length; index += 1) {
+		sum += (coder.feedback[index] ?? 0) * (coder.fed[index] ?? 0)
+	}
+
+	return sum
+}
+
+// The rounding error `error` as the newest the state feeds back, the oldest past its shares dropped.
+function fed_in(coder: Coder, error: number): void {
+	const { fed } = coder
+
+	for (let index = coder.feedback.length - 1; index > 0; index -= 1) fed[index] = fed[index - 1]
+	fed[0] = error
+	fed.length = coder.feedback.length
+}
+
+// `target` (a chip integer) coded as the next nibble of `choice` onto `nibbles`, on from the state, which
+// it moves on: the nearest nibble to what the prediction leaves of its aim; its squared error.
+function coded_into(
+	nibbles: Array<number>,
+	history: Coder,
+	choice: Omit<Block, 'nibbles'>,
+	target: number,
+): number {
+	const aim = target - fed_back(history)
+	const prediction = predicted(history, choice.filter)
+	const scaled = ((aim - prediction) * TWICE ** choice.shift) / PITCH_UNIT
+	const nibble = Math.max(NIBBLE_LOW, Math.min(NIBBLE_HIGH, Math.round(scaled)))
+	const value = value_of(nibble, choice.shift, prediction)
+
+	fed_in(history, value - aim)
+	pushed(history, value)
+	nibbles.push(nibble)
+
+	return (value - aim) ** TWICE
 }
 
 // `pcm` (the chip's integers) as a block of `choice` encoded on from the state: each value the nearest
 // nibble to what the prediction leaves of its aim, the prediction run on the decoded values. The aim is
 // the target less the state's feedback shares of the last values' rounding errors, so the error the
 // sample carries is shaped by 1 - feedback₁·z⁻¹ - feedback₂·z⁻² …: at ERROR_FEEDBACK out of the low
-// band, into the high band; at a negative share the other way.
-function tried(pcm: ReadonlyArray<number>, choice: Omit<Block, 'nibbles'>, from: Coder): Try {
+// band, into the high band; at a negative share the other way. The squared error only grows, so the
+// try stops once it reaches `bound`, a choice it can then never beat: its error is no less than `bound`.
+function tried(
+	pcm: ReadonlyArray<number>,
+	choice: Omit<Block, 'nibbles'>,
+	from: Coder,
+	bound: number,
+): Try {
 	const history = { ...from, fed: [...from.fed] }
+	const nibbles: Array<number> = []
 	let error = 0
-	const nibbles = pcm.map((target) => {
-		const aim = target - fed_back(history)
-		const prediction = predicted(history, choice.filter)
-		const scaled = ((aim - prediction) * TWICE ** choice.shift) / PITCH_UNIT
-		const nibble = Math.max(NIBBLE_LOW, Math.min(NIBBLE_HIGH, Math.round(scaled)))
-		const value = value_of(nibble, choice.shift, prediction)
 
-		history.fed.unshift(value - aim)
-		history.fed.length = history.feedback.length
-		error += (value - aim) ** TWICE
-		pushed(history, value)
-
-		return nibble
-	})
+	for (let at = 0; at < pcm.length && error < bound; at += 1) {
+		error += coded_into(nibbles, history, choice, pcm[at] ?? 0)
+	}
 
 	return { block: { ...choice, nibbles }, error, history }
 }
 
 // `pcm` as a block: every filter × shift of `choices` tried, the least squared error kept (brute
-// force, as a PS1 sample tool picks; the error left is the grain the sample carries).
+// force, as a PS1 sample tool picks; the error left is the grain the sample carries). A try is cut off
+// once its error reaches the best so far, which it could then never beat.
 function encode_block(
 	pcm: ReadonlyArray<number>,
 	history: Coder,
 	choices: ReadonlyArray<Omit<Block, 'nibbles'>> = CHOICES,
 ): Block {
-	let best = tried(pcm, { filter: 0, shift: 0 }, history)
+	let best = tried(pcm, { filter: 0, shift: 0 }, history, Infinity)
 
 	for (const choice of choices) {
-		const next = tried(pcm, choice, history)
+		const next = tried(pcm, choice, history, best.error)
 
 		if (next.error < best.error) best = next
 	}
@@ -377,25 +416,36 @@ function gaussian(window: ReadonlyArray<number>, fraction: number): number {
 	return sum
 }
 
-// The Gaussian read's gain at one `fraction` on a partial `turn` radians per sample.
-function fraction_gain(turn: number, fraction: number): number {
+// A partial `turn` radians per sample at each tap of the Gaussian read: its cosine and its sine there.
+interface TapAngles {
+	cosines: ReadonlyArray<number>
+	sines: ReadonlyArray<number>
+}
+
+// The Gaussian read's gain at one `fraction` on a partial at `angles`.
+function fraction_gain(angles: TapAngles, fraction: number): number {
 	let real = 0
 	let imaginary = 0
 
 	for (const [tap, [base, sign]] of TAPS.entries()) {
 		const weight = (GAUSS[base + sign * fraction] ?? 0) / FULL
 
-		real += weight * Math.cos(turn * tap)
-		imaginary += weight * Math.sin(turn * tap)
+		real += weight * (angles.cosines[tap] ?? 0)
+		imaginary += weight * (angles.sines[tap] ?? 0)
 	}
 
 	return Math.hypot(real, imaginary)
 }
 
 // The Gaussian read's gain on a partial `turn` radians per sample, over all its fractions (a glide
-// reads at every one): near half the rate it dulls the partial several-fold.
+// reads at every one): near half the rate it dulls the partial several-fold. The partial's cosine and
+// sine at each tap are the same at every fraction, so they are taken once.
 function read_gain(turn: number): number {
-	const gains = Array.from({ length: GAUSS_SPAN }, (_, fraction) => fraction_gain(turn, fraction))
+	const angles = {
+		cosines: TAPS.map((_, tap) => Math.cos(turn * tap)),
+		sines: TAPS.map((_, tap) => Math.sin(turn * tap)),
+	}
+	const gains = Array.from({ length: GAUSS_SPAN }, (_, fraction) => fraction_gain(angles, fraction))
 
 	return gains.reduce((sum, gain) => sum + gain, 0) / GAUSS_SPAN
 }
@@ -461,6 +511,20 @@ function kernel(offset: number): number {
 	return windowed_sinc(offset, RESAMPLE_TAPS)
 }
 
+// `taps` laid over `input` centred on sample `at`, summed in tap order. A tap over no sample adds a
+// zero, which leaves the sum (never -0) as it was, so only the taps over samples are read.
+function convolved(input: Samples, taps: ReadonlyArray<number>, at: number): number {
+	const first = Math.max(0, LOW_PASS_TAPS - at)
+	const last = Math.min(taps.length, input.length - at + LOW_PASS_TAPS)
+	let sum = 0
+
+	for (let index = first; index < last; index += 1) {
+		sum += (taps[index] ?? 0) * (input[at + index - LOW_PASS_TAPS] ?? 0)
+	}
+
+	return sum
+}
+
 // `input` (at the output rate) low-passed at `top` Hz: a windowed sinc LOW_PASS_TAPS samples a side.
 function low_passed(input: Samples, top: number): Samples {
 	const cut = (TWICE * top) / SAMPLE_RATE
@@ -470,18 +534,41 @@ function low_passed(input: Samples, top: number): Samples {
 	)
 
 	return input.map(function filtered(_, at): number {
-		return taps.reduce((sum, tap, index) => sum + tap * (input[at + index - LOW_PASS_TAPS] ?? 0), 0)
+		return convolved(input, taps, at)
 	})
 }
 
-// `input` at `position` (in its samples) by the windowed sinc.
-function interpolated(input: Samples, position: number): number {
-	const base = Math.floor(position)
+// The kernel's weights at `position` (in input samples), one per input sample read, the oldest first:
+// the kernel at `position` less each sample's index, `position`'s whole part less RESAMPLE_TAPS - 1 up to
+// its whole part plus RESAMPLE_TAPS.
+function weights_at(position: number): Samples {
+	const first = Math.floor(position) - RESAMPLE_TAPS + 1
+
+	return Float64Array.from({ length: TWICE * RESAMPLE_TAPS }, (_, tap) =>
+		kernel(position - (first + tap)),
+	)
+}
+
+// The kernel's weights at `position`, made once per fraction into `weights`. From WEIGHED_FROM on, a
+// position's offset from each sample it reads (`position` - index) is exact in a double, so it equals the
+// offset of any other position with the same fraction bit for bit, and one fraction's weights serve them all.
+function weights_of(weights: Map<number, Samples>, position: number): Samples {
+	if (position < WEIGHED_FROM) return weights_at(position)
+	const fraction = position - Math.floor(position)
+	const known = weights.get(fraction) ?? weights_at(position)
+
+	weights.set(fraction, known)
+
+	return known
+}
+
+// `input` at `position` (in its samples) by the windowed sinc, its weights from `weights`.
+function interpolated(input: Samples, position: number, weights: Map<number, Samples>): number {
+	const first = Math.floor(position) - RESAMPLE_TAPS + 1
+	const row = weights_of(weights, position)
 	let sum = 0
 
-	for (let index = base - RESAMPLE_TAPS + 1; index <= base + RESAMPLE_TAPS; index += 1) {
-		sum += (input[index] ?? 0) * kernel(position - index)
-	}
+	for (let tap = 0; tap < row.length; tap += 1) sum += (input[first + tap] ?? 0) * (row[tap] ?? 0)
 
 	return sum
 }
@@ -489,9 +576,10 @@ function interpolated(input: Samples, position: number): number {
 // `input` read every `step` of its samples by the windowed sinc.
 function stepped(input: Samples, step: number): Samples {
 	const out = silence_of(Math.round(input.length / step))
+	const weights = new Map<number, Samples>()
 
 	for (let index = 0; index < out.length; index += 1) {
-		out[index] = interpolated(input, index * step)
+		out[index] = interpolated(input, index * step, weights)
 	}
 
 	return out
@@ -766,10 +854,23 @@ function chip_played(chip: ChipNote, coding: Coding): Samples {
 
 // A chip note at the output rate, its sample stored under `coding`, low-passed at its `top` where it
 // has one.
-function chip_samples(chip: ChipNote, coding: Coding): Samples {
+function chip_rendered(chip: ChipNote, coding: Coding): Samples {
 	const out = chip_played(chip, coding)
 
 	return chip.top === undefined ? out : low_passed(out, chip.top)
+}
+
+// A chip note at the output rate (`chip_rendered`), made once per process for each chip note and coding:
+// the sound sets share chip notes (`run-board-sound-codec-instruments.ts` → `SHARED_CHIPS`), and a cue
+// and the parts that place it play the same ones. The samples are shared, so they are read-only.
+function chip_samples(chip: ChipNote, coding: Coding): Samples {
+	const known = CHIP_SAMPLES.get(chip) ?? new Map<Coding, Samples>()
+	const samples = known.get(coding) ?? chip_rendered(chip, coding)
+
+	known.set(coding, samples)
+	CHIP_SAMPLES.set(chip, known)
+
+	return samples
 }
 
 // Chip notes as a sound, their samples stored under `coding`, a layer each from its `at`, its loudest
