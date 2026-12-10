@@ -773,7 +773,6 @@ const PURE_FILES: ReadonlyArray<string> = [
 	'scripts/run/park/run-stalled.test.ts',
 	'scripts/run/progress/run-progress-args.test.ts',
 	'scripts/run/progress/run-progress-cli-imports.test.ts',
-	'scripts/run/review/run-chain.test.ts',
 	'scripts/run/review/run-review.test.ts',
 	'scripts/run/ending/run-ending.test.ts',
 	'scripts/run/carry/run-invocation.test.ts',

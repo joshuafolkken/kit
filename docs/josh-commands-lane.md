@@ -270,6 +270,16 @@ pnpm josh lane:value cell --table "first request model" --row all --column "Tool
 
 The followup row is `followup (driver, outside lane net)`; `--why` groups a followup over budget as `driver followup over budget (outside lane net)`, apart from the lane's own causes (`lane-why-period.ts`). Its `open issues` matches each lane's ledger cause key (the last CI check) as well as the stage names, through `lane:why`'s matcher (`lane-why-causes.ts`).
 
+Other `--why` rows (`lane-why-period.ts`):
+
+- An implement overrun is a row per implement signal key. The keys are recorded once, when `run:chain` marks the lane's
+  gate phase (`run-chain.ts`); a lane without that record stays `implement (attribution unverified)`.
+- A pause is `pause: human decision` (a bare park, or a park on a label that waits on a person) or `pause: mechanism`
+  (a wait on blockers, a stall, any other park); `run:merge`'s bare park after a labelled park, with no child launch
+  between, repeats that park and is dropped (`lane-breakdown-pause.ts`).
+- A hub over the test cap is `hub over cap: CI check stop after deferral` when a CI check stopped the lane's ship, else
+  `hub over cap: no CI check stop`. The first is co-occurrence, not proof the deferred test failed.
+
 `--sinks [<minutes>]` (default 30) prints one table instead: per `lane:breakdown` stage and lap of the period's merged
 lanes over that many net minutes, the total, the lane count and the median per lane, the longest total first
 (`lane-sinks.ts`).

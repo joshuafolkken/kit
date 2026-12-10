@@ -1,6 +1,7 @@
 import { derive_check } from '#scripts/document/derive-check'
 import { gate_labels } from '#scripts/gate/gate-labels'
 import { josh_command, type JoshResult } from '#scripts/josh/josh-run'
+import { lane_implement_signals_record } from '#scripts/lane/lane-implement-signals-record'
 import type {
 	ChainRefusal,
 	ChainStageEntry,
@@ -342,6 +343,8 @@ async function timed_group(
 	return ran.map((each) => each.timed)
 }
 
+const GATE_PHASE: ChainPhase = 'gate'
+
 function phase_of(group: ReadonlyArray<ChainStage> | undefined): ChainPhase | undefined {
 	return group?.[0]?.phase
 }
@@ -359,6 +362,9 @@ async function mark_reached(
 
 	if (phase === undefined || phase === phase_of(earlier)) return
 	await lane_phase.mark_phase(issue, phase)
+	// A lane child reaches the gate here, never through `run:step`'s gate position, so the implement
+	// signals are written here too (joshuafolkken/kit#9608); written once, the first time.
+	if (phase === GATE_PHASE) await lane_implement_signals_record.record(issue)
 }
 
 // Each stage that ran, the stopped one included, so the run's `chain` line shows where a long run

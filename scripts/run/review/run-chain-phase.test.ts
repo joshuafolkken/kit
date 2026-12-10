@@ -1,3 +1,4 @@
+import { lane_implement_signals_record } from '#scripts/lane/lane-implement-signals-record'
 import { lane_ledger_write_chain_stage } from '#scripts/lane/lane-ledger-write-chain-stage'
 import { lane_phase } from '#scripts/lane/lane-phase'
 import { review_lane_handover } from '#scripts/review/review-lane-handover'
@@ -21,8 +22,13 @@ function stopping_at(name: string): StageRunner {
 	return vi.fn<StageRunner>(async (argv) => ({ code: argv[0] === name ? STOP_EXIT : 0, out: '' }))
 }
 
+function spy_signals(): MockInstance<typeof lane_implement_signals_record.record> {
+	return vi.spyOn(lane_implement_signals_record, 'record').mockResolvedValue(undefined)
+}
+
 function spy_marks(): MockInstance<typeof lane_phase.mark_phase> {
 	vi.spyOn(lane_ledger_write_chain_stage, 'record_chain_stage').mockResolvedValue(undefined)
+	spy_signals()
 
 	return vi.spyOn(lane_phase, 'mark_phase').mockResolvedValue(undefined)
 }
@@ -42,6 +48,16 @@ describe('run_chain — the lane-phase marks before the review', () => {
 			[ISSUE, 'gate'],
 			[ISSUE, 'review'],
 		])
+	})
+
+	// joshuafolkken/kit#9608: a lane child reaches the gate through run:chain, never run:step's gate.
+	it('records the implement signals once, as the gate phase is marked', async () => {
+		spy_marks()
+		const signals = spy_signals()
+
+		await run_chain.run_stages(run_chain.review_stages([], false), ISSUE, vi.fn(), passing())
+
+		expect(signals.mock.calls).toStrictEqual([[ISSUE]])
 	})
 
 	it('marks gate once across a stage with no phase between gate stages', async () => {
@@ -67,6 +83,17 @@ describe('run_chain — the lane-phase marks from the review on', () => {
 		await run_chain.run_stages(stages, ISSUE, vi.fn(), passing())
 
 		expect(mark.mock.calls).toStrictEqual([[ISSUE, 'review']])
+	})
+
+	// joshuafolkken/kit#9608: signals read after the review fixes would count the fixes as implement.
+	it('records no implement signals on a rerun from run:review', async () => {
+		spy_marks()
+		const signals = spy_signals()
+		const stages = run_chain.stages_from(run_chain.review_stages([], false), RUN_REVIEW) ?? []
+
+		await run_chain.run_stages(stages, ISSUE, vi.fn(), passing())
+
+		expect(signals).not.toHaveBeenCalled()
 	})
 
 	it('marks review as the --join half starts', async () => {
