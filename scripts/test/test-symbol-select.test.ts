@@ -119,6 +119,17 @@ describe('test_symbol_select.select_from — a destructured member', () => {
 
 		expect(test_symbol_select.select_from(input).tests).toEqual([relay_test.file])
 	})
+
+	it('leaves out the users of a destructured name when another member changes', () => {
+		const pair: Source = {
+			file: pack.file,
+			text: 'function one() { return 1 }\nfunction two() { return 2 }\nconst pack = { one, two }\nexport { pack }\n',
+		}
+		const sources = [pair, opened, relay, relay_test]
+		const input = input_of(sources, [pair.file], new Map([[pair.file, [2]]]))
+
+		expect(test_symbol_select.select_from(input).tests).toEqual([])
+	})
 })
 
 // joshuafolkken/kit#8090: only the lines a run changed are the selection's input.

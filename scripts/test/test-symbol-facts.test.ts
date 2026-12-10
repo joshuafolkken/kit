@@ -52,6 +52,15 @@ describe('test_symbol_facts.read_file — declarations', () => {
 		expect(declarations.get('third')?.references).toContain('shared')
 	})
 
+	it('references only the member a plain destructured name binds', () => {
+		const text = `const { first, second: renamed, ...rest } = shared\n`
+		const { declarations } = test_symbol_facts.read_file(ts, resolve, FILE, text)
+
+		expect(declarations.get('first')?.references).toEqual(new Set(['shared.first']))
+		expect(declarations.get('renamed')?.references).toEqual(new Set(['shared.second']))
+		expect(declarations.get('rest')?.references).toContain('shared')
+	})
+
 	it('reads the members of an object bundling functions', () => {
 		expect(facts().members.get('bundle')).toEqual(
 			new Map([

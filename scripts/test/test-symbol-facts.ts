@@ -99,15 +99,19 @@ function collect_references(reader: Reader, node: ts.Node, references: Set<strin
 	})
 }
 
-function declare(reader: Reader, name: string, node: ts.Node): void {
-	const references = new Set<string>()
-
-	collect_references(reader, node, references)
+function record(reader: Reader, name: string, node: ts.Node, references: Set<string>): void {
 	reader.facts.declarations.set(name, {
 		start: line_of(reader, node.getStart(reader.source)),
 		end: line_of(reader, node.getEnd()),
 		references,
 	})
+}
+
+function declare(reader: Reader, name: string, node: ts.Node): void {
+	const references = new Set<string>()
+
+	collect_references(reader, node, references)
+	record(reader, name, node, references)
 }
 
 function named_declaration(
@@ -145,6 +149,57 @@ function declared_names(typescript: TypeScript, statement: ts.Statement): Array<
 
 function property_name(typescript: TypeScript, name: ts.PropertyName): string | undefined {
 	return typescript.isIdentifier(name) || typescript.isStringLiteral(name) ? name.text : undefined
+}
+
+function is_plain(element: ts.BindingElement): boolean {
+	return element.dotDotDotToken === undefined && element.initializer === undefined
+}
+
+// The local name an element binds and the `x.member` it reads — `a` → `x.a` of `{ a }`, `c` → `x.b` of
+// `{ b: c }` — or none for a nested, rest or defaulted element, which keeps using the whole object.
+function bound_member(
+	typescript: TypeScript,
+	object: string,
+	element: ts.BindingElement,
+): Array<[string, string]> {
+	const { name, propertyName: property } = element
+
+	if (!is_plain(element) || !typescript.isIdentifier(name)) return []
+
+	const member = property === undefined ? name.text : property_name(typescript, property)
+
+	return member === undefined ? [] : [[name.text, `${object}.${member}`]]
+}
+
+function destructured_pairs(
+	typescript: TypeScript,
+	item: ts.VariableDeclaration,
+): Array<[string, string]> {
+	const { name, initializer } = item
+
+	if (
+		initializer === undefined ||
+		!typescript.isObjectBindingPattern(name) ||
+		!typescript.isIdentifier(initializer)
+	) {
+		return []
+	}
+
+	return name.elements.flatMap((element) => bound_member(typescript, initializer.text, element))
+}
+
+// **A destructured name uses its member alone** (joshuafolkken/kit#9609): `const { a, b: c } = x` binds
+// `a` to `x.a` and `c` to `x.b`, as `x.a` read in place would — read as the whole `x`, a new row of
+// another member reached every reader of `a`. Each local name maps to the `x.member` it references.
+function destructured_members(
+	typescript: TypeScript,
+	statement: ts.Statement,
+): Map<string, string> {
+	if (!typescript.isVariableStatement(statement)) return new Map()
+
+	return new Map(
+		statement.declarationList.declarations.flatMap((item) => destructured_pairs(typescript, item)),
+	)
 }
 
 // `{ a, b: c, d: 'x' }`: the member `a` is the local `a`, `b` the local `c`, and `d` — any other value —
@@ -213,11 +268,24 @@ function export_name(
 	return has_modifier(typescript, statement, kinds.DefaultKeyword) ? DEFAULT_EXPORT : name
 }
 
+// A destructured name references its member alone; any other declaration what its statement names.
+function declare_name(
+	reader: Reader,
+	statement: ts.Statement,
+	name: string,
+	member: string | undefined,
+): void {
+	if (member === undefined) declare(reader, name, statement)
+	else record(reader, name, statement, new Set([member]))
+}
+
 function read_declaration(reader: Reader, statement: ts.Statement, names: Array<string>): void {
+	const members = destructured_members(reader.typescript, statement)
+
 	for (const name of names) {
 		const exported = export_name(reader.typescript, statement, name)
 
-		declare(reader, name, statement)
+		declare_name(reader, statement, name, members.get(name))
 		if (exported !== undefined) reader.facts.exports.set(exported, name)
 	}
 
