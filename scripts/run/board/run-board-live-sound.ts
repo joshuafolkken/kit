@@ -311,13 +311,21 @@ async function ready(board: ReadyBoard, keys: KeyReading, shown: Shown | undefin
 	if (opening !== undefined) await Promise.race([opening, board.sleep(READY_WAIT_MS)])
 }
 
+// The sound `name` made by the preparer, `waited` told as the wait starts and as it ends.
+async function made(name: string, waited?: (is_waiting: boolean) => void): Promise<void> {
+	waited?.(true)
+	await run_board_sound_prepare_book.ask(run_board_sound_prepare_ask.named_ask(VARIANT_THEME, name))
+	waited?.(false)
+}
+
 // The codec palette's sound `name` alone in the sound variant in force (the sound demo's,
 // `run-board-theme-sound-demo.ts`), under the sound switch, every sound before it ended: as the store
-// holds it, else once the preparer has made it; silent where it could not.
+// holds it, else once the preparer has made it, `waited` told of the wait; silent where it could not.
 async function named(
 	keys: KeyReading | undefined,
 	name: string,
 	player?: BoardPlayer,
+	waited?: (is_waiting: boolean) => void,
 ): Promise<void> {
 	const desk = desk_of(player)
 	const slot = run_board_sound_codec_variant.variant()
@@ -330,11 +338,7 @@ async function named(
 	run_board_sound_desk.hush(desk)
 	if (!is_sounding(keys)) return
 
-	if (event_sound(resolve) === undefined) {
-		await run_board_sound_prepare_book.ask(
-			run_board_sound_prepare_ask.named_ask(VARIANT_THEME, name),
-		)
-	}
+	if (event_sound(resolve) === undefined) await made(name, waited)
 
 	run_board_sound_desk.played(desk, event_sound(resolve))
 }

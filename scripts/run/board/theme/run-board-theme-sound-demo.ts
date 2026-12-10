@@ -97,15 +97,28 @@ function picked_name(demo: SoundDemo): string {
 	return SOUND_ORDER[demo.at] ?? ''
 }
 
+// A play started or ended waiting for the preparer to make its sound.
+function waited(demo: SoundDemo, is_waiting: boolean): void {
+	demo.waits = (demo.waits ?? 0) + (is_waiting ? 1 : -1)
+}
+
+// Whether a play in the sound demo waits for its sound: the board shows the preparing mark meanwhile
+// (`run-board-theme-held.ts` → `is_holding`); a sound the store holds plays at once, with no mark.
+function is_preparing(run: ThemeRun): boolean {
+	return (run.demo?.sound?.waits ?? 0) > 0
+}
+
 const run_board_theme_sound_demo = {
 	BACK_KEY,
 	SLOTS: VARIANT_STOPS,
 	SOUND_NAMES: SOUND_ORDER,
 	enter,
 	is_on,
+	is_preparing,
 	keys_of,
 	picked_name,
 	pressed,
+	waited,
 }
 
 export { run_board_theme_sound_demo }
