@@ -1246,119 +1246,111 @@ const CONFIRM_NOTES: ReadonlyArray<Note> = [
 	},
 ]
 
-// The select's tone, through the whole cue as the clip's: low under its short loud ping (a short burst as the
-// clip's, not a ramp), then held low as it glides down, a short lift before its end. Outside the ping its third harmonic stands near the
-// fundamental (the clip's line there, its brightness); in the ping it is near-sine with the clip's two
-// side lines and its second harmonic at the clip's level. After the ping the pitch steps down to the
-// clip's lower pitch at once, not a glide.
-const SELECT_THIRD = 0.55
-const SELECT_THIRD_IN_PING = 0.03
-const SELECT_TONE: Note = {
-	instrument: {
-		rate: 22_050,
-		pitch: 1767,
-		harmonics: [
-			[1, 1],
-			[0.914, 0.12],
-			[1.075, 0.16],
-			[2, 0.08],
-			[
-				3,
-				[
-					[0, SELECT_THIRD],
-					[74, SELECT_THIRD],
-					[76, SELECT_THIRD_IN_PING],
-					[85, SELECT_THIRD_IN_PING],
-					[87, SELECT_THIRD],
-				],
-			],
-		],
-	},
-	length: 220,
-	gain: 1,
-	envelope: [
-		[0, 0],
-		[25, 0],
-		[45, 0.05],
-		[62, 0.05],
-		[67, 0.02],
-		[75.5, 0.02],
-		[76.5, 1],
-		[85.5, 1],
-		[87, 0.045],
-		[193, 0.045],
-		[197, 0.2],
-		[204, 0.2],
-		[208, 0.03],
-		[215, 0],
-	],
-	speed: [
-		[0, 1],
-		[100, 1],
-		[105, 0.98],
-		[215, 0.975],
-	],
+// The dial's select on the PS1's SPU (Metal Gear Solid, 1gaEOHXsamo 6.2235-6.50 s, scratch select,
+// 2026-12-10): three 22.05 kHz looped samples of the clip's tone, each its harmonics 1-4 at the clip's
+// levels in that part, keyed one after another: the rise to the ping (1763 Hz, its third harmonic near
+// the fundamental), the ping (near-sine), then the hold at the clip's lower 1724 Hz, cut as the clip's
+// is and let down through its tail. Each envelope is the clip's fundamental window by window; the
+// tail's is the clip's whole level there. Each loop is SELECT_LOOP blocks,
+// whole cycles of every partial, long enough that the encoder has settled before the looped copy. No
+// noise layer: the clip's broadband body under the tone is left out, the only noise the ADPCM's own.
+const SELECT_LOOP = 80
+
+// A select part: a 22.05 kHz looped sample of `pitch`'s harmonics 1-4 at `levels`, on `envelope` from
+// `at` ms.
+function select_part(
+	pitch: number,
+	levels: ReadonlyArray<number>,
+	envelope: ReadonlyArray<Knot>,
+	at: number,
+): ChipNote {
+	const harmonics = levels.map((level, index): [number, number] => [index + 1, level])
+
+	return {
+		note: {
+			instrument: { rate: 22_050, pitch, harmonics },
+			length: envelope.at(-1)?.[0] ?? 0,
+			gain: 1,
+			envelope,
+			at,
+		},
+		blocks: SELECT_LOOP,
+	}
 }
 
-// The dial's select (1gaEOHXsamo 6.21-6.48 s), read by ear-relevant parts, not one energy-weighted
-// recipe: the tone (`SELECT_TONE`) and under it the clip's event-locked grain, swelling with the tone
-// to the ping and held under the tone after it, never alone. The tone is plain, not imaged: an image of
-// its third harmonic is not in the clip. The grain is at the clip's level per band and never over it
-// (the user asked its noise down, heard as noise when the hiss stood alone before the ping; the clip is
-// the ceiling), its edges at order 16 as the clip's bands fall steeply. A candidate.
-const SELECT_NOTES: ReadonlyArray<Note> = [
-	{
-		instrument: {
-			pitch: 0,
-			harmonics: [],
-			grain: {
-				spectrum: [
-					[20, 300, -6],
-					[300, 1000, 1],
-					[1000, 2000, -4],
-					[2000, 3000, 3],
-					[3000, 4000, -1],
-					[4000, 5000, -3],
-					[5000, 6000, 0],
-					[6000, 7000, -12],
-					[7000, 8000, -28],
-					[8000, 9000, -53],
-					[9000, 10_000, -35],
-					[10_000, 12_000, -56],
-					[12_000, 13_000, -36],
-					[13_000, 15_000, -46],
-					[15_000, 17_000, -26],
-					[17_000, 20_000, -35],
-					[20_000, 22_000, -40],
-				],
-				level: 0.47,
-				seed: 13,
-				order: 16,
-			},
-		},
-		length: 230,
-		gain: 1,
-		envelope: [
+const SELECT_CHIP: ReadonlyArray<ChipNote> = [
+	select_part(
+		1763,
+		[1, 0.495, 0.676, 0.0452],
+		[
 			[0, 0],
-			[15, 0.03],
-			[30, 0.15],
-			[45, 0.3],
-			[60, 0.55],
-			[68, 0.45],
-			[75, 0.45],
-			[76, 0.9],
-			[86, 0.9],
-			[89, 0.4],
-			[100, 0.36],
-			[128, 0.36],
-			[140, 0.45],
-			[198, 0.45],
-			[203, 0.35],
-			[208, 0.05],
-			[215, 0],
+			[5, 0.0000447],
+			[10, 0.000141],
+			[15, 0.000251],
+			[20, 0.000501],
+			[25, 0.001],
+			[30, 0.00178],
+			[47, 0.002],
+			[52, 0.00141],
+			[55, 0.000501],
+			[62, 0.000501],
+			[62.5, 0],
 		],
-	},
-	SELECT_TONE,
+		15,
+	),
+	select_part(
+		1763,
+		[1, 0.0519, 0.111],
+		[
+			[0, 0],
+			[1, 0.0327],
+			[10.5, 0.0327],
+			[12, 0],
+		],
+		77,
+	),
+	select_part(
+		1724,
+		[1, 0.204, 0.182, 0.0403],
+		[
+			[0, 0],
+			[1, 0.00141],
+			[6, 0.00141],
+			[11, 0.000178],
+			[16, 0.000708],
+			[21, 0.000501],
+			[31, 0.000501],
+			[36, 0.000562],
+			[41, 0.00126],
+			[46, 0.002],
+			[51, 0.00251],
+			[56, 0.00178],
+			[61, 0.000891],
+			[66, 0.000794],
+			[71, 0.00141],
+			[76, 0.00224],
+			[86, 0.00251],
+			[91, 0.00158],
+			[96, 0.000794],
+			[101, 0.000891],
+			[106, 0.00158],
+			[111, 0.00355],
+			[116, 0.00447],
+			[119.5, 0.00447],
+			[120.5, 0.000355],
+			[127, 0.000355],
+			[133, 0.000251],
+			[137, 0.000178],
+			[141, 0.000158],
+			[144, 0.0000794],
+			[150, 0.0000447],
+			[156, 0.0000398],
+			[171, 0.0000316],
+			[182, 0.0000251],
+			[183, 0],
+		],
+		89,
+	),
 ]
 
 // The call's ring (BaL2ZnuNihM 0.26-3.10 s): two samples at a 16 kHz rate, imaged, 1178.5 and 1485 Hz
@@ -2651,8 +2643,9 @@ const DECIDED: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
 	[COUNTDOWN, COUNTDOWN_NOTES],
 ])
 
-// The fitted cues still waiting for the user's ear, for SOUND 2 and 3 over SOUND 1.
-const CANDIDATES: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([[SELECT, SELECT_NOTES]])
+// The fitted cues still waiting for the user's ear, for SOUND 2 and 3 over SOUND 1: none while each
+// candidate plays on the chip itself (CHIP_CANDIDATES).
+const CANDIDATES: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>()
 
 // The cues played on the SPU itself (`run-board-sound-codec-spu.ts`) the user approved by ear, for
 // every sound set, each with no measured or source data under it: the alert (2026-12-09).
@@ -2671,6 +2664,7 @@ const CHIP_CANDIDATES: ReadonlyMap<Measured | Source, ReadonlyArray<ChipNote>> =
 	[BANG, BANG_CHIP],
 	[RADAR_CLEAR, RADAR_CLEAR_CHIP],
 	[COUNTDOWN, COUNTDOWN_CHIP],
+	[SELECT, SELECT_CHIP],
 ])
 
 const run_board_sound_codec_instruments = { CANDIDATES, CHIP_CANDIDATES, DECIDED, DECIDED_CHIPS }
