@@ -49,7 +49,7 @@ const { sound_of } = run_board_sound_codec_measured
 const { CLOSE, CLOSE_TOP, HISS } = run_board_sound_codec_calls
 const { SELECT } = run_board_sound_codec_dial
 const { BANG } = run_board_sound_codec_over
-const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
+const { CONFIRM_LOCK, CONFIRM_NEXT } = run_board_sound_codec_source_confirm
 const { FIRST_VARIANT, SECOND_VARIANT, THIRD_VARIANT } = run_board_sound_codec_variant
 // The OPENING's and the game over's sounds as SOUND 1 plays them (2026-12-09): the dial's select, the
 // static and the shot as measured lines; both confirms the inventory menu's, the call's ring and both
@@ -61,7 +61,7 @@ const SOURCE_PARTS = {
 	...run_board_sound_codec_source_opening,
 	...run_board_sound_codec_source_over,
 	CONFIRM_ON: CONFIRM_NEXT,
-	CONFIRM: CONFIRM_NEXT,
+	CONFIRM: CONFIRM_LOCK,
 }
 type Part = keyof typeof MEASURED_PARTS | keyof typeof SOURCE_PARTS
 

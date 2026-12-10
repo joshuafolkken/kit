@@ -31,7 +31,7 @@ const { speed_of } = run_board_sound_codec_console_map
 const { envelope_of } = run_board_sound_codec_console
 const { OVER_WHINE } = run_board_sound_codec_source_over
 const [, OVER_HELD] = OVER_WHINE.voices
-const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
+const { CONFIRM_LOCK, CONFIRM_NEXT } = run_board_sound_codec_source_confirm
 const { SELECT } = run_board_sound_codec_dial
 const { ENTER: RING, WHINE } = run_board_sound_codec_source_opening
 const { COUNTDOWN, RADAR_CLEAR } = run_board_sound_codec_items
@@ -1538,56 +1538,125 @@ const CONFIRM_RING_LEVELS: ReadonlyArray<Knot> = [
 ]
 const CONFIRM_RING_END = 759
 
-// Harmonic `harmonic` of the confirm's tone in its sample, folded under half the rate, as a line of the
-// instrument: its multiple of the pitch and its level.
-function folded([harmonic, database]: Fold): Line {
-	const hz = (harmonic * CONFIRM_PITCH) % CONFIRM_RATE
-
-	return [Math.min(hz, CONFIRM_RATE - hz) / CONFIRM_PITCH, amplitude(database)]
+// How a confirm's samples are drawn: at `rate`, each line's SPU image at the 22.05 kHz sample's
+// mirror drawn in where `is_imaged` (`confirm_lines`), low-passed at `top`.
+interface ConfirmSampling {
+	rate: number
+	top: number
+	is_imaged: boolean
 }
 
-// A confirm part: a 22.05 kHz looped sample of `folds`, on `envelope` from `at` ms.
+const CONFIRM_IMAGE_DB = -11.2
+const CONFIRM_IMAGE_AT = 9717
+const CONFIRM_IMAGE_FALL = 0.0066
+
+// A confirm sample's lines: each harmonic of the tone folded under half the 22.05 kHz rate (its multiple
+// of the pitch and its level), and, where `is_imaged`, each one's image (CONFIRM_RATE - f) as the SPU's
+// interpolation of the 22.05 kHz sample leaves it: CONFIRM_IMAGE_DB re its line at CONFIRM_IMAGE_AT,
+// CONFIRM_IMAGE_FALL dB lower for each Hz the line stands under it.
+function confirm_lines(folds: ReadonlyArray<Fold>, is_imaged: boolean): Array<Line> {
+	const lines = folds.map(function folded([harmonic, database]): Line {
+		const hz = (harmonic * CONFIRM_PITCH) % CONFIRM_RATE
+
+		return [Math.min(hz, CONFIRM_RATE - hz) / CONFIRM_PITCH, amplitude(database)]
+	})
+
+	if (!is_imaged) return lines
+
+	const images = lines.map(function image([multiple, level]): Line {
+		const hz = multiple * CONFIRM_PITCH
+		const database = CONFIRM_IMAGE_DB - CONFIRM_IMAGE_FALL * (CONFIRM_IMAGE_AT - hz)
+
+		return [(CONFIRM_RATE - hz) / CONFIRM_PITCH, level * amplitude(database)]
+	})
+
+	return [...lines, ...images]
+}
+
+// A confirm part: a looped sample of `folds` (`confirm_lines`) drawn as `sampling` has it, its loop
+// CONFIRM_LOOP blocks at 22.05 kHz and as long at any other rate, on `envelope` from `at` ms.
 function confirm_part(
 	folds: ReadonlyArray<Fold>,
 	envelope: ReadonlyArray<Knot>,
 	at: number,
+	sampling: ConfirmSampling,
 ): ChipNote {
+	const { rate, top, is_imaged } = sampling
+	const harmonics = confirm_lines(folds, is_imaged)
+
 	return {
 		note: {
-			instrument: { rate: CONFIRM_RATE, pitch: CONFIRM_PITCH, harmonics: folds.map(folded) },
+			instrument: { rate, pitch: CONFIRM_PITCH, harmonics },
 			length: envelope.at(-1)?.[0] ?? 0,
 			gain: 1,
 			envelope,
 			at,
 		},
-		blocks: CONFIRM_LOOP,
-		top: CONFIRM_RATE / 2,
+		blocks: (CONFIRM_LOOP * rate) / CONFIRM_RATE,
+		top,
 	}
 }
 
-// The ring-out's envelope from its key-on: its levels at CONFIRM_RING_GAIN, from silence and back to it.
-function confirm_ring_envelope(): Array<Knot> {
-	const levels = CONFIRM_RING_LEVELS.map(([ms, database]): Knot => [
+// The ring-out's envelope from its key-on: `levels` (dB re the ping's, from the ping's key-on) at
+// CONFIRM_RING_GAIN, from silence and back to it at `end` ms from the ping's key-on.
+function confirm_ring_envelope(levels: ReadonlyArray<Knot>, end: number): Array<Knot> {
+	const knots = levels.map(([ms, database]): Knot => [
 		ms - CONFIRM_RING_ON,
 		CONFIRM_RING_GAIN * amplitude(database),
 	])
 
-	return [[0, 0], ...levels, [CONFIRM_RING_END - CONFIRM_RING_ON, 0]]
+	return [[0, 0], ...knots, [end - CONFIRM_RING_ON, 0]]
 }
 
-const CONFIRM_CHIP: ReadonlyArray<ChipNote> = [
-	confirm_part(
-		CONFIRM_PING,
-		[
-			[0, 0],
-			[1, 1],
-			[CONFIRM_HOLD, 1],
-			[CONFIRM_HOLD + 3, 0],
-		],
-		CONFIRM_AT,
-	),
-	confirm_part(CONFIRM_RING, confirm_ring_envelope(), CONFIRM_AT + CONFIRM_RING_ON),
+// The confirm's ping, then its ring-out at `levels` to `end` (`confirm_ring_envelope`), both drawn as
+// `sampling` has them.
+function confirm_chip(
+	levels: ReadonlyArray<Knot>,
+	end: number,
+	sampling: ConfirmSampling,
+): ReadonlyArray<ChipNote> {
+	const ping: ReadonlyArray<Knot> = [
+		[0, 0],
+		[1, 1],
+		[CONFIRM_HOLD, 1],
+		[CONFIRM_HOLD + 3, 0],
+	]
+	const ring = confirm_ring_envelope(levels, end)
+
+	return [
+		confirm_part(CONFIRM_PING, ping, CONFIRM_AT, sampling),
+		confirm_part(CONFIRM_RING, ring, CONFIRM_AT + CONFIRM_RING_ON, sampling),
+	]
+}
+
+const CONFIRM_CHIP = confirm_chip(CONFIRM_RING_LEVELS, CONFIRM_RING_END, {
+	rate: CONFIRM_RATE,
+	top: CONFIRM_RATE / 2,
+	is_imaged: false,
+})
+
+// The confirm as the frequency locks (uTocTDcE0PY 12.233 s; scratch confirm-lock, 2026-12-10): the
+// same ping and ring-out as the confirm as the codec comes on, line for line and as loud as the clip
+// has the two, but short and bright: the clip's ring-out drops at its first fall, as the other's does,
+// and the call's ring comes in right after (CONFIRM_LOCK_LEVELS' last knot), so the ring-out is let
+// down from there to CONFIRM_LOCK_END rather than rung on to CONFIRM_RING_END. The clip carries the
+// SPU's images of the 22.05 kHz samples up to its own top, so the samples are drawn at
+// CONFIRM_LOCK_RATE with the images in (`confirm_lines`) and low-passed at the clip's top
+// (CONFIRM_LOCK_TOP).
+const CONFIRM_LOCK_LEVELS: ReadonlyArray<Knot> = [
+	[102, -9],
+	[143, -9],
+	[163, -14.2],
+	[167, -14.2],
 ]
+const CONFIRM_LOCK_END = 177
+const CONFIRM_LOCK_RATE = 44_100
+const CONFIRM_LOCK_TOP = 16_400
+const CONFIRM_LOCK_CHIP = confirm_chip(CONFIRM_LOCK_LEVELS, CONFIRM_LOCK_END, {
+	rate: CONFIRM_LOCK_RATE,
+	top: CONFIRM_LOCK_TOP,
+	is_imaged: true,
+})
 
 // The call's ring (BaL2ZnuNihM 0.26-3.10 s): two samples at a 16 kHz rate, imaged, 1178.5 and 1485 Hz
 // with harmonics 1-4, trading as two notes, each with the ring's event-locked grain (the S1 model's noise
@@ -3459,9 +3528,10 @@ const CLOSE_TOP_CHIP: ReadonlyArray<ChipNote> = [
 // Each fitted cue's notes, keyed by the SOUND 1 data they replace.
 type Fitted = ReadonlyMap<Measured | Source, ReadonlyArray<Note>>
 
-// The fitted cues the user approved by ear (2026-12-09), for SOUND 1.
+// The fitted cues the user approved by ear (2026-12-09), for SOUND 1, both confirms alike.
 const DECIDED: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
 	[CONFIRM_NEXT, CONFIRM_NOTES],
+	[CONFIRM_LOCK, CONFIRM_NOTES],
 	[RING, RING_NOTES],
 	[COUNTDOWN, COUNTDOWN_NOTES],
 ])
@@ -3489,6 +3559,7 @@ const SHARED_CHIPS: ChipCues = new Map<Measured | Source, ReadonlyArray<ChipNote
 	[COUNTDOWN, COUNTDOWN_CHIP],
 	[SELECT, SELECT_CHIP],
 	[CONFIRM_NEXT, CONFIRM_CHIP],
+	[CONFIRM_LOCK, CONFIRM_LOCK_CHIP],
 ])
 
 // SOUND 2: the shared chips and the cues fitted for it alone, the row's chime (QB5_CHIP) and the
