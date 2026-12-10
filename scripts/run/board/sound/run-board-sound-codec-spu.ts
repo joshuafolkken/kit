@@ -810,7 +810,7 @@ function grain_sampled(chip: ChipNote, grain: Grain, coding: Coding): Sampled {
 	const step = SAMPLE_RATE / rate
 
 	return {
-		sample: coded(at_peak(stepped(noise_pcm, step), SAMPLE_PEAK), coding),
+		sample: coded(at_peak(stepped(noise_pcm, step), SAMPLE_PEAK), coding, chip.feedback),
 		scale: SAMPLE_PEAK / grain.level,
 	}
 }
@@ -893,6 +893,7 @@ const run_board_sound_codec_spu = {
 	decode,
 	encode,
 	hz_of,
+	level_of,
 	notes_sound,
 	read,
 	render,
