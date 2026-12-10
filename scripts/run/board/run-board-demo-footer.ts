@@ -360,12 +360,26 @@ function picked_rows(
 	)
 }
 
+// The sound demo's title: the sound and the slot picked. Where a click is read, a click on the sound
+// types the next sound's key and one on the slot the next slot's, so either picks the next one round
+// and plays it at once, as those keys do.
+function sound_title(sound: SoundShown, is_clickable: boolean): string {
+	const slot = `S${sound.slot}`
+	const name = is_clickable ? run_board_hit_mark.marked(NEXT_KEY, sound.name) : sound.name
+	const slot_text = is_clickable
+		? run_board_hit_mark.marked(run_board_theme_sound_demo.next_slot(sound.slot), slot)
+		: slot
+
+	return `${INDENT}${captioned(SOUND_ITEM)}${TITLE_GAP}${name}${TITLE_GAP}${slot_text}`
+}
+
 // The sound demo's rows: under a blank row its title — the sound and the slot picked — then every
 // sound with the one picked lit, every slot with the one picked lit, and its other keys.
-function sound_rows(sound: SoundShown, columns: number): Array<string> {
+function sound_rows(sound: SoundShown, view: FooterView): Array<string> {
+	const { columns } = view
 	const room = columns - LEAD.length
 	const slot = slot_item(sound.slot)
-	const title = `${INDENT}${captioned(SOUND_ITEM)}${TITLE_GAP}${sound.name}${TITLE_GAP}S${sound.slot}`
+	const title = sound_title(sound, view.is_clickable)
 	const rows = [
 		...picked_rows(run_board_theme_sound_demo.SOUND_NAMES, sound.name, room),
 		...picked_rows(
@@ -388,12 +402,13 @@ function rows_for(
 	is_clickable = false,
 ): Array<string> | undefined {
 	if (shown === undefined) return undefined
-	if (shown.sound_demo !== undefined) return sound_rows(shown.sound_demo, columns)
+	const view = { columns, is_clickable, has_sound: shown.sound !== undefined }
+
+	if (shown.sound_demo !== undefined) return sound_rows(shown.sound_demo, view)
 	const chosen = [theme_item(shown.value), shown.effect].filter((item) => item !== undefined)
 	const title = `${INDENT}${chosen.map((item) => captioned(item)).join(TITLE_GAP)}`
 	const lit_items = [...chosen.map((text) => ({ text })), ...switches_lit(shown)]
-	const has_sound = shown.sound !== undefined
-	const rows = ['', title, ...keys_rows(lit_items, { columns, is_clickable, has_sound })]
+	const rows = ['', title, ...keys_rows(lit_items, view)]
 
 	return rows.map((row) => clipped(row, columns))
 }

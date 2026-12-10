@@ -46,6 +46,17 @@ function wrapped(at: number, by: number, length: number): number {
 	return (((at + by) % length) + length) % length
 }
 
+// The slot `by` places from `slot`, round from either end.
+function stepped_slot(slot: string, by: number): string | undefined {
+	return VARIANT_STOPS[wrapped(VARIANT_STOPS.indexOf(slot), by, VARIANT_STOPS.length)]
+}
+
+// The slot after `slot`: its key is what a click on the slot shown types, so the click picks it and
+// plays the sound in it (`run-board-demo-footer.ts` → `sound_title`).
+function next_slot(slot: string): string {
+	return stepped_slot(slot, 1) ?? slot
+}
+
 // The slot a key picks: its own for `1`-`3`, the one before or after the one in force for a slot
 // step; none for any other key.
 function slot_of(key: string): string | undefined {
@@ -53,7 +64,7 @@ function slot_of(key: string): string | undefined {
 
 	if (by === undefined) return VARIANT_STOPS.includes(key) ? key : undefined
 
-	return VARIANT_STOPS[wrapped(VARIANT_STOPS.indexOf(variant()), by, VARIANT_STOPS.length)]
+	return stepped_slot(variant(), by)
 }
 
 // A key pressed in the sound demo: the sound or the slot it picks, `v` back to demo mode; whether it
@@ -111,6 +122,7 @@ const run_board_theme_sound_demo = {
 	enter,
 	is_on,
 	is_preparing,
+	next_slot,
 	picked_name,
 	pressed,
 	waited,
