@@ -74,6 +74,7 @@ is built in kit directly; kit's layout places it.
 
 - Run from a work tree → `pnpm josh` resolves its dependencies from the checkout's `node_modules`,
   and `run:board --theme <value>` shows the running runs (measured 2026-11-26).
-- Handing `pnpm josh run:board --serve <port>` → it needs the work tree's own built bundle; quote
-  `pnpm josh worktree:seed`'s last line (`.claude/agents/producer.md`), with the terminal board's
-  command (`pnpm josh run:board`) from the same work tree beside it, so the two compare.
+- Handing a view command → `cd <work tree> && pnpm josh run:board --theme <name>` in one
+  code block copied whole, no `--serve` (the user's preference, 2026-12-08). Served
+  (`run:board --serve <port>`) → it needs the work tree's own built bundle; quote
+  `pnpm josh worktree:seed`'s last line (`.claude/agents/producer.md`).

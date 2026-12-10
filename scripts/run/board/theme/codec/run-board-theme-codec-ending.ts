@@ -24,7 +24,9 @@ const { GREEN, freq_at } = run_board_theme_codec_data
 const { talking_level } = run_board_theme_codec_call
 const { MG_DIM, MG_GLOW, codec_unit, codec_window } = run_board_theme_codec_unit
 
-const MG_END = { opened: 6, drop: 20, close: 36, line: 52, dot: 62, gone: 70, ticks: 90 }
+// The dot fades out over the drop's rising notes, which the board's vanish ends on the ending's end
+// (`run-board-sound-palettes-codec.ts`).
+const MG_END = { opened: 6, drop: 20, close: 36, line: 56, dot: 72, gone: 84, ticks: 90 }
 const STATIC = { dim_from: 2, from: 10, spread: 24, glyphs: '░▒▓·', drift: 0.1 }
 const SALT = { share: 61, glyph: 62, grey: 63, drift: 64, freq: 65 }
 const STATIC_GREYS: ReadonlyArray<string> = ['60;60;60', '110;110;110', GREEN.shade]
@@ -167,6 +169,12 @@ function ending_of(codec: Codec): ThemePart {
 	}
 }
 
-const run_board_theme_codec_ending = { MG_END, drifting_freq, ending_of, mg_sign_off_look }
+const run_board_theme_codec_ending = {
+	MG_END,
+	drifting_freq,
+	ending_of,
+	mg_sign_off_look,
+	static_row,
+}
 
 export { run_board_theme_codec_ending }

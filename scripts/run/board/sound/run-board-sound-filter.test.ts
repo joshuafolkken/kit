@@ -70,6 +70,22 @@ describe('run_board_sound_filter.banded — its peak and its comb', () => {
 		expect(combed[delay]).toBe((plain[delay] ?? 0) + (plain[0] ?? 0))
 	})
 
+	it('falls away far more steeply past the band at a Butterworth order, the band itself passed', () => {
+		const steep: Band = { ...BAND, order: 6 }
+
+		expect(passed(5000, steep)).toBeGreaterThan(0.8)
+		expect(passed(16_000, steep)).toBeLessThan(passed(16_000, BAND) / 10)
+	})
+
+	it('moves its edges by the glide ms by ms, its last ratio held past its end', () => {
+		const white = noise(MS, MS, 5)
+		const halved: Band = { low_hz: BAND.low_hz / 2, high_hz: BAND.high_hz / 2, order: 6 }
+		const halves = Array.from({ length: MS + 1 }, () => 0.5)
+
+		expect(banded(white, { ...BAND, order: 6, glide: halves })).toStrictEqual(banded(white, halved))
+		expect(banded(white, { ...BAND, order: 6, glide: [0.5] })).toStrictEqual(banded(white, halved))
+	})
+
 	it('leaves a band with neither peak nor comb a plain band-pass, built from its two edges alone', () => {
 		const white = noise(MS, MS, 3)
 		const edges: Band = { low_hz: BAND.low_hz, high_hz: BAND.high_hz }
