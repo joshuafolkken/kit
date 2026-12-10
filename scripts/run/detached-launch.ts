@@ -1,5 +1,7 @@
-import { spawn, type SpawnOptions } from 'node:child_process'
+import { spawn, type ChildProcess, type SpawnOptions } from 'node:child_process'
 import { closeSync, constants, openSync, writeSync } from 'node:fs'
+import { Socket } from 'node:net'
+import type { Interface } from 'node:readline'
 import { agent_launch_environment } from '#scripts/agent/agent-launch-environment'
 import { agent_profile_schema, type AgentProfile } from '#scripts/agent/agent-profile-schema'
 import { agent_safe_text } from '#scripts/agent/agent-safe-text'
@@ -23,6 +25,7 @@ import { attached_log } from './attached-log'
 // number — and this module refuses one that carries anything a command line has no business holding.
 
 const NO_PID_NOTE = 'the process started without a pid'
+const SETTLED_EXIT_CODE = 0
 const UNSAFE_NOTE =
 	'the wake command or its arguments are empty, over length, or contain characters that are not safe to execute'
 
@@ -52,8 +55,11 @@ interface LaunchArgv {
 }
 
 type LaunchResult = { kind: 'launched'; pid: number } | { kind: 'failed'; note: string }
+// `settled` marks a result answered at the child's settling line (`LaunchRequest.settles`), before it
+// exited; its `exit_code` is then the success the line stands for.
 type AttachedLaunchResult =
-	{ kind: 'completed'; pid: number; exit_code: number | null } | { kind: 'failed'; note: string }
+	| { kind: 'completed'; pid: number; exit_code: number | null; settled?: true }
+	| { kind: 'failed'; note: string }
 
 interface LaunchRequest {
 	argv: LaunchArgv
@@ -71,6 +77,10 @@ interface LaunchRequest {
 	// Resolved before this provider-independent launcher is called. It is launch metadata, not an
 	// argument source: the provider adapter already placed the same model and effort in `argv`.
 	profile?: AgentProfile | undefined
+	// An attached launch answers at the first output line this accepts rather than at the child's exit,
+	// which goes on without being waited for — a child whose work ends at a final line, then spends its exit on hooks
+	// (joshuafolkken/kit#9616). A detached launch never reads it.
+	settles?: ((line: string) => boolean) | undefined
 }
 
 const { is_safe_prompt, is_safe_value } = agent_safe_text
@@ -251,6 +261,29 @@ function notify_spawn(
 	}
 }
 
+// Let go of a child answered at its settling line: the copy stops before `launch_attached` closes the
+// log descriptor, and neither the child nor its pipe keeps this process alive while it exits.
+function released(child: ChildProcess, lines: Interface): void {
+	lines.close()
+	child.unref()
+	if (child.stdout instanceof Socket) child.stdout.unref()
+}
+
+function settle_on(
+	child: ChildProcess,
+	lines: Interface | undefined,
+	settles: LaunchRequest['settles'],
+	resolve: (result: AttachedLaunchResult) => void,
+): void {
+	if (lines === undefined || settles === undefined) return
+
+	lines.on('line', (line) => {
+		if (!settles(line)) return
+		released(child, lines)
+		resolve({ kind: 'completed', pid: child.pid ?? 0, exit_code: SETTLED_EXIT_CODE, settled: true })
+	})
+}
+
 async function attached_spawn(
 	request: LaunchRequest,
 	log: number | undefined,
@@ -269,7 +302,7 @@ async function attached_spawn(
 			on_error(note_of(error))
 			resolve({ kind: 'failed', note: note_of(error) })
 		})
-		attached_log.record(child, log, on_error)
+		settle_on(child, attached_log.record(child, log, on_error), request.settles, resolve)
 		child.once('close', (exit_code) => {
 			resolve({ kind: 'completed', pid: child.pid ?? 0, exit_code })
 		})

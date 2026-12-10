@@ -41,6 +41,12 @@ function names_issue(message: string | undefined): boolean {
 	return github_urls(message).some((url) => url.includes(ISSUE_PATH))
 }
 
-const run_handoff_final = { final_message, github_urls, names_issue }
+// A `kickoff new` child's work ends at its final message naming the filed Issue: the filing and the plan
+// come before it, so the parent answers there and leaves the child's exit to it (joshuafolkken/kit#9616).
+function settles(line: string): boolean {
+	return names_issue(message_of(line))
+}
+
+const run_handoff_final = { final_message, github_urls, names_issue, settles }
 
 export { run_handoff_final }

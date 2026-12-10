@@ -1,6 +1,6 @@
 import type { ChildProcess } from 'node:child_process'
 import { writeSync } from 'node:fs'
-import { createInterface } from 'node:readline'
+import { createInterface, type Interface } from 'node:readline'
 import { json_value } from '#scripts/lib/json-value'
 import { z } from 'zod'
 
@@ -14,12 +14,13 @@ function stamped_line(line: string, timestamp: string): string {
 	return JSON.stringify({ ...event, timestamp: event.timestamp ?? timestamp })
 }
 
+// The line reader is answered so a caller can watch the same lines, and close it to stop the copy.
 function record(
 	child: ChildProcess,
 	log: number | undefined,
 	on_error: (note: string) => void,
-): void {
-	if (child.stdout === null) return
+): Interface | undefined {
+	if (child.stdout === null) return undefined
 	const lines = createInterface({ input: child.stdout })
 
 	lines.on('line', (line) => {
@@ -31,6 +32,8 @@ function record(
 			on_error(`the session log could not be written: ${String(error)}`)
 		}
 	})
+
+	return lines
 }
 
 const attached_log = { record, stamped_line }
