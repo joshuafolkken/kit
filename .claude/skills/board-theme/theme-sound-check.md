@@ -92,8 +92,8 @@ ear asked for (the user, 2026-12-10).
 4. A buzzing, crackling or noisy cue → also analyse 1–2 ms frames for amplitude modulation,
    roughness, crackle and jitter, and name any trembling component before fitting; a Bark × 10 ms
    map averages it away. Measure per band the pulse period and kurtosis, and each looped line's FM
-   depth in cents, not the noise level alone (14 QB5's 「ビリビリ」: a 9.071 ms (110.24 Hz) pulse
-   train, kurtosis 17 in 4.4–6.4 kHz against S2's 6.2; loop FM 18–36 cents against S2's 1–12).
+   depth in cents, not the noise level alone (14 QB5's 「ビリビリ」: a 110 Hz pulse train,
+   kurtosis 17 against S2's 6.2; loop FM 18–36 cents against S2's 1–12).
 5. A band-mean distance that looks close → still track the clip's salient tonal lines (pitch,
    sweep, level over their neighbours) and check each stands out as in the clip; a sparkle is such
    lines plus voice thickness (the whine's 「輝き」「厚み」). A sweep → one continuous glide, never
@@ -101,8 +101,7 @@ ear asked for (the user, 2026-12-10).
    CLOSE_TOP's 「チュイーン」: one 3630→1769 Hz sweep and its octave below; S2's steps lost 8–12 dB).
    Highs heard less clear 「高音がはっきりクリアに」 → lines or noise per high band as the clip has
    them ([fit](theme-sound-fit.md) → "Noise"; 15 CLOSE_TOP: lines 15–25 dB clear at 3–9 kHz, S3's
-   noise at their level). Highs lost after a recode 「高音（倍音？）が落ちて」 → lesson 5's line track
-   (4 SELECT S3: the clip's 5.7–6.7 kHz lines played as noise).
+   noise at their level). Highs lost 「高音（倍音？）が落ちて」 → the same (4 SELECT S3).
 6. Noise, the most frequent correction → compare the tonal-to-noise balance per stage with the clip,
    check the noise falls to the floor where the clip's does, none carried into a later tone or past
    the end ([fit](theme-sound-fit.md) → "Noise"); a noise-main cue rebuilt as lines goes thin and
@@ -126,8 +125,8 @@ ear asked for (the user, 2026-12-10).
 12. One cue of a family approved, then 「これに音質を合わせる」 → [fit](theme-sound-fit.md) →
     "Console chips", `rip_coded` (2026-12-10: CONFIRM_ON and SELECT S3 after 10 S3).
 13. A cue heard too clean or light 「荒々しい、ざらついた重厚感」 → [fit](theme-sound-fit.md) →
-    "Noise" → "Noise in a clip", the event-locked floor between lines per band from 50 Hz (8
-    ALERT S3).
+    "Noise in a clip"; a floor masked by its band's lines → `alert_rough_partials` (8 ALERT S3).
+14. 「S1だけ高い音」 → S1's lines are the reference: `select_rip_highs` (4 SELECT S3).
 
 - After every ear review — a refit request, or an OK that took more than one round → add or sharpen
   a lesson here in the same change (the user, 2026-12-10: 「今後も更新するように」).
