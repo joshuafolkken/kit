@@ -1,4 +1,4 @@
-import { run_board_sound_codec_psg } from './run-board-sound-codec-psg'
+import { run_board_sound_codec_psg, type Chip } from './run-board-sound-codec-psg'
 import { run_board_sound_codec_variant } from './run-board-sound-codec-variant'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_voice } from './run-board-sound-voice'
@@ -15,21 +15,30 @@ const TYPING_PEAK = 0.14
 // the next letter, so every second letter keeps the ticks apart.
 const TICK_EVERY = 2
 
-// The tick a letter: the clip's tick on the MSX's PSG (`run-board-sound-codec-psg.ts`), decided, the
-// user approved by ear 2026-12-09.
-function tick(): Samples {
-	const { TICK_CHIP } = run_board_sound_codec_psg
+// The tick `chip` plays on the MSX's PSG (`run-board-sound-codec-psg.ts`).
+function tick_of(chip: Chip): Samples {
+	return run_board_sound_voice.sound_samples(run_board_sound_codec_psg.sound_of(chip, 1))
+}
 
-	return run_board_sound_voice.sound_samples(run_board_sound_codec_psg.sound_of(TICK_CHIP, 1))
+// The tick a letter: the clip's tick on the PSG, decided, the user approved by ear 2026-12-09.
+function tick(): Samples {
+	return tick_of(run_board_sound_codec_psg.TICK_CHIP)
+}
+
+// SOUND 3's tick, the experiment's (`run-board-sound-codec-psg.ts` → `TICK_EXPERIMENT_CHIP`).
+function experiment_tick(): Samples {
+	return tick_of(run_board_sound_codec_psg.TICK_EXPERIMENT_CHIP)
 }
 
 const FIRST_VOICE = { name: 'codec-typing', peak: TYPING_PEAK, part: tick, every: TICK_EVERY }
 // The candidates' typing (`run-board-sound-palettes-codec.ts` → `CODEC_VARIANTS`): SOUND 1's tick, its
-// WAV of its own; SOUND 2, 3 and 4 type alike, the typing not on the SPU.
+// WAV of its own; SOUND 2 and 4 type alike, the typing not on the SPU; SOUND 3 types the experiment's
+// tick, its WAV of its own.
 const CANDIDATE_VOICE = { ...FIRST_VOICE, name: 'codec-2-typing' }
+const EXPERIMENT_VOICE = { ...FIRST_VOICE, name: 'codec-3-typing', part: experiment_tick }
 const VOICES: Readonly<Record<string, typeof FIRST_VOICE>> = {
 	[SECOND_VARIANT]: CANDIDATE_VOICE,
-	[THIRD_VARIANT]: CANDIDATE_VOICE,
+	[THIRD_VARIANT]: EXPERIMENT_VOICE,
 	[FOURTH_VARIANT]: CANDIDATE_VOICE,
 }
 
