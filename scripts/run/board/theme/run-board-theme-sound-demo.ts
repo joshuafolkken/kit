@@ -6,10 +6,11 @@ import { run_board_theme_run, type SoundDemo, type ThemeRun } from './run-board-
 // The codec's sound demo, entered from demo mode by `v` (`run-board-theme-keys.ts`): every sound its
 // palette plays, each alone (`run-board-sound-palettes-codec.ts` → `SOUND_ORDER`), played in the slot
 // picked — the sound variant in force (`run-board-sound-codec-variant.ts`). `r` `f` or Right and Left
-// pick the next and the previous sound, Up and Down the previous and the next slot, `1`-`3` a slot and
-// play the sound in it at once, Space or Enter play it; `v` goes back to demo mode, which plays on in
-// the slot picked last. Demo mode's play keys play its effects here as there, in the slot picked
-// (`run-board-theme-keys.ts` → `sound_pressed`); nothing else of demo mode plays while it holds.
+// pick the next and the previous sound and play it at once, Up and Down the previous and the next slot,
+// `1`-`3` a slot and play the sound in it at once, Space or Enter play it; `v` goes back to demo mode,
+// which plays on in the slot picked last. Demo mode's play keys play its effects here as there, in the
+// slot picked (`run-board-theme-keys.ts` → `sound_pressed`); nothing else of demo mode plays while it
+// holds.
 
 const { SOUND_ORDER } = run_board_sound_palettes_codec
 const { VARIANT_STOPS, set_variant, variant } = run_board_sound_codec_variant
@@ -31,8 +32,14 @@ const SLOT_STEPS: ReadonlyMap<string, number> = new Map([
 	[ARROW.down, 1],
 ])
 
-// The keys that play the sound picked: a slot's own, Space and Enter.
-const PLAY_KEYS: ReadonlySet<string> = new Set([...VARIANT_STOPS, ' ', '\r', '\n'])
+// The keys that play the sound picked: a slot's own, a sound step's, Space and Enter.
+const PLAY_KEYS: ReadonlySet<string> = new Set([
+	...VARIANT_STOPS,
+	...SOUND_STEPS.keys(),
+	' ',
+	'\r',
+	'\n',
+])
 
 // `at` moved `by` within `length` places, round from either end.
 function wrapped(at: number, by: number, length: number): number {
