@@ -56,7 +56,7 @@ The user's rules (2026-11-27, 11-28, 11-29); the study, finish and land stages
 
 - An effect reproducing a scene: check every sound the original plays in it; use them where
   possible, action by action (cursor landing, gauge filling, completion), not a generic palette.
-- Measure from clips: [from video](theme-video.md) → "Sound". A film clip under dialogue → the
+- Measure from clips: [fit](theme-sound-fit.md). A film clip under dialogue → the
   timing; a clean effects copy → the balance.
 - A build that makes every sound "new, harmonized" where the source has the sound → not the
   requested work; it goes back for measurement (the user's rule, 2026-12-07).
@@ -160,7 +160,7 @@ OPENING's and ENDING's sounds.
 - Handing a sound over → give the board view command only; give a per-sound play command only when
   the user asks (the user's preference, 2026-12-06); it goes in one code block copied whole,
   `cd <work tree> && pnpm josh run:board --theme <name>`, no `--serve` (2026-12-08).
-- Every sound late → the output device first ([from video](theme-video.md) → "Sound").
+- Every sound late → the output device first ([check](theme-sound-check.md) → "Playing").
 - The user reports a requested sound unheard → check in order: the wiring (which event plays it), its
   time against the event's length, its margin over what plays around it (window RMS, dB); the cache is
   content-addressed and the last suspect (the user's rule, 2026-12-07).
