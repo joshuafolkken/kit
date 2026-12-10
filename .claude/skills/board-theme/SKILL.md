@@ -14,7 +14,7 @@ opening line, typing voice, typed end, sound score) and a module the theme host 
 |---|---|
 | [What a theme carries](theme-rules.md) | Deciding a theme's items, events, places, timing, names |
 | [Motion](theme-motion.md), [check](theme-motion-check.md) | An effect's time, motion, period or pace; the frame rate |
-| [Sound](theme-sound.md) | Deciding and building its sounds |
+| [Sound](theme-sound.md), [fit](theme-sound-fit.md), [check](theme-sound-check.md) | Deciding and building its sounds |
 | [From video](theme-video.md) | Finding and measuring the original's look and sound |
 | [Fidelity](theme-fidelity.md) | The three stages; a scene; auditing; the closing list |
 | [Finishing](theme-finish.md) | The finish stage: wording, reading time, placing, working |

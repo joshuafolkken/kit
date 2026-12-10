@@ -36,8 +36,12 @@ type Random = () => number
 function seeded(seed: number = SEED): Random {
 	const state = { value: seed }
 
+	// The remainder as the product less its whole quotient's multiple, `%` without its slow float
+	// remainder: the product stays below 2^53, so the quotient's truncation and the difference are exact.
 	return () => {
-		state.value = (state.value * MULTIPLIER) % MODULUS
+		const product = state.value * MULTIPLIER
+
+		state.value = product - Math.trunc(product / MODULUS) * MODULUS
 
 		return state.value / MODULUS
 	}
