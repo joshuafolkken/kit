@@ -71,6 +71,42 @@ user.
   change ("A listen command" above): `cd <worktree> && pnpm josh run:board --theme <theme>`; key
   hints on a separate line.
 
+## Lessons from ear reviews
+
+Each lesson is a check the fitter runs before a cue goes to the user, drawn from a refit the user's
+ear asked for (the user, 2026-12-10).
+
+1. Choosing a cue's sample rate and top band → from the clip's measured top band; never low-pass
+   under clip content standing over the floor; model the SPU's image lines. A top under the clip's
+   content sounds muffled or far (10 CONFIRM: `rate/2` at 11.025 kHz cut its >12 kHz band by
+   14–18.5 dB; PROGRESS's typed end 「こもって」「遠い」, 2026-12-09).
+2. Cues that should differ (a short and a long version) → each mapped to its own clip segment;
+   before hand-over compare their render hashes and each length against its own segment
+   (CONFIRM_ON and CONFIRM played one sound).
+3. Fitting a cue → from the exact clip and segment the user cites: list what the segment holds and
+   confirm by its time link which sound is meant (16 ROW held only QB5; QB5's held pitches came
+   from another clip, 10–35 cents off; the ENDING whine meant was the falling one).
+4. A buzzing, crackling or noisy cue → also analyse 1–2 ms frames for amplitude modulation,
+   roughness, crackle and jitter, and name any trembling component before fitting; a Bark × 10 ms
+   map averages it away (14 QB5's electric-spark 「ビリビリ」).
+5. A band-mean distance that looks close → still track the clip's salient tonal lines (pitch,
+   sweep, level over their neighbours) and check each stands out as in the clip; a sparkle is such
+   lines plus voice thickness (15 CLOSE_TOP's 「チュイーン」; the whine's 「輝き」「厚み」).
+6. Noise, the most frequent correction → compare the tonal-to-noise balance per stage with the clip,
+   check the noise falls to the floor where the clip's does, none carried into a later tone or past
+   the end ([fit](theme-sound-fit.md) → "Noise"); a noise-main cue rebuilt as lines goes thin and
+   rough (OPENING, ENDING, SELECT, CALL, ROW's end, V5, V8, 2026-12-08/09).
+7. A second slot → only where it differs from the first audibly (>2× JND); otherwise hand over one
+   candidate (TICK: S2 and S3 differed by a 10 ms onset thump the user could not hear).
+8. A difference between versions → attribute it only after isolating the cue: a solo render at the
+   same level (a SELECT level effect was reported as a CONFIRM difference).
+9. A cue the user cannot place 「どの音かわからない」 → fill the report's name rows before sending
+   ("Report to the user"; three times, 2026-12-09).
+10. Refits that keep chasing numbers 「いつまでやるの？」 → "Stop on audibility" → "Rounds".
+
+- After every ear review — a refit request, or an OK that took more than one round → add or sharpen
+  a lesson here in the same change (the user, 2026-12-10: 「今後も更新するように」).
+
 ## Playing
 
 - A Mac plays every sound through one resident player; frames trail by its latency
