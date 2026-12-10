@@ -2727,11 +2727,19 @@ const ALERT_LINES: ReadonlyArray<AlertLine> = [
 ]
 const ALERT_STEPS_PER_OCTAVE = 4
 
-function alert_line([step, at, envelope]: AlertLine): ChipNote {
-	const pitch = ALERT_BASE * 2 ** (step / ALERT_STEPS_PER_OCTAVE)
-	const harmonics = ALERT_PARTIALS.filter(function below([multiple]): boolean {
+// A line's partials at `pitch`: ALERT_PARTIALS under ALERT_TOP.
+function alert_partials(pitch: number): Array<Line> {
+	return ALERT_PARTIALS.filter(function below([multiple]): boolean {
 		return multiple * pitch < ALERT_TOP
 	})
+}
+
+function alert_line(
+	[step, at, envelope]: AlertLine,
+	partials: (pitch: number) => ReadonlyArray<Line>,
+): ChipNote {
+	const pitch = ALERT_BASE * 2 ** (step / ALERT_STEPS_PER_OCTAVE)
+	const harmonics = partials(pitch)
 	const length = envelope.at(-1)?.[0] ?? 0
 
 	return {
@@ -2743,24 +2751,57 @@ function alert_line([step, at, envelope]: AlertLine): ChipNote {
 const ALERT_CHIP: ReadonlyArray<ChipNote> = [
 	ALERT_GLIDE,
 	...ALERT_LINES.map(function keyed(line): ChipNote {
-		return alert_line(line)
+		return alert_line(line, alert_partials)
 	}),
 ]
+
+// The rough alert's lines (the user's ear, 2026-12-10: S3's grit unheard, masked under the lines; scratch
+// c48 `width.ts`): from ALERT_ROUGH_FROM Hz the clip's lines are smeared, 70-94 Hz wide at -20 dB
+// against ALERT_CHIP's 23-56 Hz, their peaks lower. Each partial there keeps ALERT_ROUGH_LINE of its
+// level and gains a skirt, ALERT_ROUGH_SKIRT (Hz off it and level re its own) on either side: lines
+// one loop cycle apart (150 blocks at 44.1 kHz, 10.5 Hz), whose beats at 10-84 Hz roughen it.
+const ALERT_ROUGH_FROM = 2000
+const ALERT_ROUGH_LINE = 0.6
+const ALERT_ROUGH_SKIRT: ReadonlyArray<readonly [hz: number, level: number]> = [
+	[10.5, 0.3],
+	[21, 0.25],
+	[31.5, 0.2],
+	[42, 0.15],
+]
+
+// `alert_partials` at `pitch`, each from ALERT_ROUGH_FROM Hz with its skirt.
+function alert_rough_partials(pitch: number): Array<Line> {
+	return alert_partials(pitch).flatMap(function rough([multiple, level]): Array<Line> {
+		if (multiple * pitch < ALERT_ROUGH_FROM) return [[multiple, level]]
+		const skirt = ALERT_ROUGH_SKIRT.flatMap(([off, share]): Array<Line> => [
+			[multiple - off / pitch, level * share],
+			[multiple + off / pitch, level * share],
+		])
+
+		return [[multiple, level * ALERT_ROUGH_LINE], ...skirt]
+	})
+}
 
 // The alert rougher and heavier, for SOUND 3 (the user's ear: rougher, grittier, heavier than the
 // decided alert, 2026-12-10; DVmL_6XyVhE from 1.04 s, its floor a percentile per band): ALERT_CHIP over
 // the clip's grit, the floor between its lines, one one-shot 22.05 kHz ADPCM noise sample. The clip
 // stands silent before the alert and the second upload (29ayN0ExAFw) has the floor within 5 dB, so it
 // is the alert's own, 10-30 dB over ALERT_CHIP's: flat from 50 Hz to 4 kHz (the low body under the
-// lines too), 10 dB down to 10 kHz; its envelope the clip's floor over time, re its hold.
+// lines too), 10 dB down to 10 kHz; its envelope the clip's floor over time, re its hold. Refitted
+// (scratch c48 `alert.ts`, 2026-12-10): per band the mean of its misses against the clip's floor over
+// the hold and over the tail, the tail held longer, as the clip's floor decays slower.
 const ALERT_GRIT_GAIN = 0.9
 const ALERT_GRIT_NOTE: Note = {
 	...hiss_note(
 		[
-			[50, 450, 0],
-			[450, 2000, -2],
-			[2000, 4000, 0],
-			[4000, 10_000, -10],
+			[50, 450, -3.5],
+			[450, 1000, 2.5],
+			[1000, 1500, -6.3],
+			[1500, 2000, -1.7],
+			[2000, 3000, 0.3],
+			[3000, 4000, 3.4],
+			[4000, 6000, -7.8],
+			[6000, 10_000, -5.5],
 		],
 		[
 			[0, 0],
@@ -2770,15 +2811,15 @@ const ALERT_GRIT_NOTE: Note = {
 			[200, 1],
 			[340, 1],
 			[375, 0.56],
-			[425, 0.32],
-			[475, 0.16],
-			[525, 0.08],
-			[575, 0.05],
-			[625, 0.032],
-			[675, 0.02],
-			[725, 0.01],
-			[775, 0.007],
-			[825, 0.003],
+			[425, 0.4],
+			[475, 0.24],
+			[525, 0.12],
+			[575, 0.075],
+			[625, 0.048],
+			[675, 0.03],
+			[725, 0.015],
+			[775, 0.0105],
+			[825, 0.0045],
 			[845, 0],
 		],
 		0,
@@ -2786,7 +2827,10 @@ const ALERT_GRIT_NOTE: Note = {
 	gain: ALERT_GRIT_GAIN,
 }
 const ALERT_GRIT_CHIP: ReadonlyArray<ChipNote> = [
-	...ALERT_CHIP,
+	ALERT_GLIDE,
+	...ALERT_LINES.map(function keyed(line): ChipNote {
+		return alert_line(line, alert_rough_partials)
+	}),
 	{ note: ALERT_GRIT_NOTE, blocks: 0 },
 ]
 
