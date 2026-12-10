@@ -325,39 +325,87 @@ function switches_lit(shown: DemoShown): Array<LitSpan> {
 	return [...smooth.map((text) => ({ text })), ...stop_lit(CEILING, String(shown.fps ?? MAX_FPS))]
 }
 
-// Several keys that do one thing and what they do (`R F SOUND`).
-function keys_item(keys: ReadonlyArray<string>, name: string): string {
-	return key_item(keys.join(' '), name)
+// A key as typed shown as the footers name it: Space by its name.
+const PLAY_KEY = ' '
+
+function label_of(key: string): string {
+	return key_label(key === PLAY_KEY ? 'space' : key)
+}
+
+// Several keys that do one thing and what they do (`R F SOUND`), each key marked with itself where a
+// click is read, so a click on a key types it.
+type KeysItem = readonly [ReadonlyArray<string>, string]
+
+function keys_item([keys, name]: KeysItem, is_clickable: boolean): string {
+	const labels = keys.map((key) =>
+		is_clickable ? run_board_hit_mark.marked(key, label_of(key)) : label_of(key),
+	)
+
+	return `${labels.join(' ')} ${name}`
 }
 
 // The sound demo's keys but the sounds' and the slots' own, as its last rows name them: demo mode's
-// play keys, its steps, its play, back to demo mode and the exit.
+// play keys, its steps, its play, back to demo mode and the exit — as shown, and as marked for a click.
 const { BACK_KEY, NEXT_KEY, PREVIOUS_KEY } = run_board_theme_sound_demo
-const SOUND_DEMO_KEYS = [
-	keys_item([...EVENT_OF_KEY.keys(), ...PART_OF_KEY.keys()], 'FX'),
-	keys_item([NEXT_KEY, PREVIOUS_KEY], 'SOUND'),
-	keys_item([ARROW.up, ARROW.down], 'SLOT'),
-	key_item('space', 'PLAY'),
-	key_item(BACK_KEY, 'DEMO'),
-	EXIT_ITEM,
+const SOUND_DEMO_KEYS: ReadonlyArray<KeysItem> = [
+	[[...EVENT_OF_KEY.keys(), ...PART_OF_KEY.keys()], 'FX'],
+	[[NEXT_KEY, PREVIOUS_KEY], 'SOUND'],
+	[[ARROW.up, ARROW.down], 'SLOT'],
+	[[PLAY_KEY], 'PLAY'],
+	[[BACK_KEY], 'DEMO'],
+	[[DEMO_KEY], EXIT_WORD],
 ]
+const SOUND_DEMO_ITEMS = SOUND_DEMO_KEYS.map((item) => keys_item(item, false))
+const CLICKED_KEYS: ReadonlyMap<string, string> = new Map(
+	SOUND_DEMO_KEYS.map((item) => [keys_item(item, false), keys_item(item, true)]),
+)
 
 // A slot as its row names it: its key and its name (`1 S1`).
 function slot_item(slot: string): string {
 	return `${slot} S${slot}`
 }
 
-// Items in rows no wider than `room`, `chosen` lit and the rest faint.
+const SLOT_ITEMS = run_board_theme_sound_demo.SLOTS.map((slot) => slot_item(slot))
+
+// An item as a row shows it: as named, or marked with the key a click on it types.
+type Shown = (item: string) => string
+
+function as_named(item: string): string {
+	return item
+}
+
+// A sound's name marked with its own key, so a click on it picks it and plays it.
+function sound_marked(name: string): string {
+	const key = run_board_theme_sound_demo.pick_key(name)
+
+	return key === undefined ? name : run_board_hit_mark.marked(key, name)
+}
+
+function keys_marked(item: string): string {
+	return CLICKED_KEYS.get(item) ?? item
+}
+
+// An item lit where it is `chosen`, else faint, shown as `shown` says.
+function picked_item(item: string, chosen: string | undefined, shown: Shown): string {
+	return item === chosen ? painted(GAUGE_SHADES.yellow, shown(item)) : dim(shown(item))
+}
+
+// Items in rows no wider than `room`, `chosen` lit and the rest faint, each shown as `shown` says.
 function picked_rows(
 	items: ReadonlyArray<string>,
 	chosen: string | undefined,
 	room: number,
+	shown: Shown,
 ): Array<string> {
 	return wrapped(items, room).map((row) =>
-		row
-			.map((item) => (item === chosen ? painted(GAUGE_SHADES.yellow, item) : dim(item)))
-			.join(dim(GAP)),
+		row.map((item) => picked_item(item, chosen, shown)).join(dim(GAP)),
 	)
+}
+
+// How a click is read off the sound demo's rows: a sound's name picks it, a slot's its key, every
+// other key its own; none where no click is read.
+function sound_marks(is_clickable: boolean): readonly [Shown, Shown, Shown] {
+	return is_clickable ? [sound_marked, clickable, keys_marked] : [as_named, as_named, as_named]
 }
 
 // The sound demo's title: the sound and the slot picked. Where a click is read, a click on the sound
@@ -380,14 +428,11 @@ function sound_rows(sound: SoundShown, view: FooterView): Array<string> {
 	const room = columns - LEAD.length
 	const slot = slot_item(sound.slot)
 	const title = sound_title(sound, view.is_clickable)
+	const [names, slots, keys_shown] = sound_marks(view.is_clickable)
 	const rows = [
-		...picked_rows(run_board_theme_sound_demo.SOUND_NAMES, sound.name, room),
-		...picked_rows(
-			run_board_theme_sound_demo.SLOTS.map((each) => slot_item(each)),
-			slot,
-			room,
-		),
-		...picked_rows(SOUND_DEMO_KEYS, undefined, room),
+		...picked_rows(run_board_theme_sound_demo.SOUND_NAMES, sound.name, room, names),
+		...picked_rows(SLOT_ITEMS, slot, room, slots),
+		...picked_rows(SOUND_DEMO_ITEMS, undefined, room, keys_shown),
 	]
 	const keys = rows.map((row, index) => `${dim(index === 0 ? LEAD : HANGING)}${row}`)
 
