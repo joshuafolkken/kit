@@ -1409,19 +1409,20 @@ const SELECT_CHIP: ReadonlyArray<ChipNote> = [
 // in the tail, which SELECT_CHIP's hold note already carries at the clip's whole level), its level
 // against the tone read once from the render (scratch select body, 2026-12-10). The clip is digital silence outside the select, so the body is no capture background.
 const SELECT_BODY_GAIN = 0.0134
+const SELECT_BODY_SPECTRUM: Spectrum = [
+	[500, 1000, -11],
+	[1000, 1500, -9],
+	[1500, 3000, -2.5],
+	[3000, 4500, 0],
+	[4500, 5000, -3.7],
+	[5000, 6000, -5.2],
+	[6000, 7000, -11.2],
+	[7000, 8000, -20.5],
+	[8000, 9000, -33],
+]
 const SELECT_BODY_NOTE: Note = {
 	...hiss_note(
-		[
-			[500, 1000, -11],
-			[1000, 1500, -9],
-			[1500, 3000, -2.5],
-			[3000, 4500, 0],
-			[4500, 5000, -3.7],
-			[5000, 6000, -5.2],
-			[6000, 7000, -11.2],
-			[7000, 8000, -20.5],
-			[8000, 9000, -33],
-		],
+		SELECT_BODY_SPECTRUM,
 		[
 			[0, 0],
 			[12, 0.02],
@@ -1730,6 +1731,180 @@ const CONFIRM_RIP_CHIP: ReadonlyArray<ChipNote> = [
 		blocks: (CONFIRM_LOOP * CONFIRM_LOCK_RATE) / CONFIRM_RATE,
 		feedback: [],
 	},
+]
+
+// The clean rips' coding (the user approved CONFIRM_RIP_CHIP by ear, 2026-12-10), for the cues of its
+// family: each sample at CONFIRM_LOCK_RATE with the images a 22.05 kHz sample leaves drawn in as
+// lines, coded without error feedback, unfiltered. Each image stands RIP_IMAGE_DB re its line at
+// RIP_IMAGE_AT, RIP_IMAGE_FALL dB lower for each Hz the line stands under it: the line through the
+// confirm rip's three images (CONFIRM_RIP_IMAGES), which the select's rip (1gaEOHXsamo) keeps too
+// (its 3rd and 4th harmonics' images within 2 dB of it; scratch c11 `lines.ts`, 2026-12-10).
+const RIP_IMAGE_DB = -2
+const RIP_IMAGE_AT = 10_575
+const RIP_IMAGE_FALL = 0.0046
+
+// `lines` of a tone at `pitch` with each one's image (CONFIRM_RATE - f) at the rips' level.
+function rip_imaged(lines: ReadonlyArray<Line>, pitch: number): Array<Line> {
+	const images = lines.map(function image([multiple, level]): Line {
+		const hz = multiple * pitch
+		const database = RIP_IMAGE_DB - RIP_IMAGE_FALL * (RIP_IMAGE_AT - hz)
+
+		return [(CONFIRM_RATE - hz) / pitch, level * amplitude(database)]
+	})
+
+	return [...lines, ...images]
+}
+
+// `chip` coded as the rips are: at CONFIRM_LOCK_RATE as long, `lines` its sample's lines, no error
+// feedback.
+function rip_coded(chip: ChipNote, lines: ReadonlyArray<Line>): ChipNote {
+	const { instrument } = chip.note
+	const rate = instrument.rate ?? CONFIRM_RATE
+
+	return {
+		note: {
+			...chip.note,
+			instrument: { ...instrument, rate: CONFIRM_LOCK_RATE, harmonics: lines },
+		},
+		blocks: (chip.blocks * CONFIRM_LOCK_RATE) / rate,
+		feedback: [],
+	}
+}
+
+// The ping's 7.05 kHz line in the rip's sample over its body (the 4th harmonic's 0.588 at 0.6).
+const CONFIRM_ON_LINE = 0.35
+
+// A part of the confirm as the codec comes on: a looped sample of `folds` (dB re the ping's 7.05 kHz
+// line, folded as `confirm_lines` folds them) with their images at the rips' level, coded as the rips
+// are, on `envelope` (dB re the ping's 7.05 kHz line, from silence and back to it) from `at` ms.
+function confirm_on_part(
+	folds: ReadonlyArray<Fold>,
+	envelope: ReadonlyArray<Knot>,
+	at: number,
+): ChipNote {
+	const knots = envelope.map(([ms, database]): Knot => [ms, CONFIRM_ON_LINE * amplitude(database)])
+	const end = envelope.at(-1)?.[0] ?? 0
+	const note: Note = {
+		instrument: { pitch: CONFIRM_PITCH, harmonics: [] },
+		length: end + 1,
+		gain: 1,
+		envelope: [[0, 0], ...knots, [end + 1, 0]],
+		at,
+	}
+
+	return rip_coded(
+		{ note, blocks: CONFIRM_LOOP },
+		rip_imaged(confirm_lines(folds, false), CONFIRM_PITCH),
+	)
+}
+
+// The confirm as the codec comes on in the family of the approved confirm (uTocTDcE0PY 10.505 s;
+// scratch c11 `lines.ts`, 2026-12-10). The rip has the ping alone (CONFIRM_RIP_CHIP), so the ping is
+// the rip's sample, cut as this clip's ping is at CONFIRM_ON_CUT ms; the ring-out after it is this
+// clip's, which the rip lacks: its lines that stand 6 dB or more over the scene's music (every fold of
+// harmonics 1-11 up to 9.69 kHz, 10-30 dB over the music between them), each at its median over the
+// ring in dB re the ping's 7.05 kHz line, on one envelope; the 9.69 kHz fold of the 7th swelling alone
+// first as the ping cuts. Both in the rips' coding (`rip_imaged`, `rip_coded`); let down before the
+// dial's first select.
+const CONFIRM_ON_CUT = 100
+const CONFIRM_ON_PING: ReadonlyArray<Knot> = [
+	[0, 0],
+	[1, 1],
+	[3, 0.63],
+	[60, 0.63],
+	[CONFIRM_ON_CUT - 3, 0.51],
+	[CONFIRM_ON_CUT, 0],
+]
+const CONFIRM_ON_SWELL_AT = 62
+const CONFIRM_ON_SWELL: ReadonlyArray<Knot> = [
+	[10, -18],
+	[23, -15],
+	[33, -10.5],
+	[78, -10.5],
+	[88, -14],
+	[103, -30],
+]
+const CONFIRM_ON_RING_AT = 85
+const CONFIRM_ON_RING: ReadonlyArray<Fold> = [
+	[1, -29],
+	[11, -23],
+	[2, -24],
+	[10, -23],
+	[3, -21],
+	[9, -29],
+	[4, -18],
+	[8, -27],
+	[5, -25],
+	[7, -18],
+]
+const CONFIRM_ON_RING_LEVELS: ReadonlyArray<Knot> = [
+	[25, 1],
+	[215, 0],
+	[282, -2.5],
+	[342, -4],
+	[402, -7],
+	[522, -7],
+	[582, -10],
+	[615, -12],
+]
+const CONFIRM_ON_RIP_CHIP: ReadonlyArray<ChipNote> = [
+	rip_coded(
+		{
+			note: {
+				instrument: { pitch: CONFIRM_PITCH, harmonics: [] },
+				length: CONFIRM_ON_CUT,
+				gain: 1,
+				envelope: CONFIRM_ON_PING,
+				at: CONFIRM_AT,
+			},
+			blocks: CONFIRM_LOOP,
+		},
+		CONFIRM_RIP_LINES,
+	),
+	confirm_on_part([[7, 0]], CONFIRM_ON_SWELL, CONFIRM_AT + CONFIRM_ON_SWELL_AT),
+	confirm_on_part(CONFIRM_ON_RING, CONFIRM_ON_RING_LEVELS, CONFIRM_AT + CONFIRM_ON_RING_AT),
+]
+
+// The select in the family of the approved confirm (1gaEOHXsamo 6.2235-6.50 s, the select alone;
+// scratch c11 `floor2.ts`, 2026-12-10): SELECT_CHIP's three parts with their images at the rips' level,
+// coded as the rips are, and the select's noise body (SELECT_BODY_NOTE) as one one-shot noise sample at
+// CONFIRM_LOCK_RATE without error feedback: its bands to 9 kHz, then the clip's images of them at
+// 13-20 kHz (between the lines, in dB re its 3-4.5 kHz band, at their mean over the select: the clip's
+// own stand 29-37 dB under that band as the parts change). Fed back, the 22.05 kHz body's coding
+// noise stood 7-17 dB over the clip at 7-12 kHz, where the clip falls to its floor.
+const SELECT_RIP_IMAGES: Spectrum = [
+	[13_000, 14_000, -45],
+	[14_000, 15_000, -39],
+	[15_000, 16_000, -37],
+	[16_000, 17_000, -36],
+	[17_000, 18_000, -38],
+	[18_000, 19_000, -40],
+	[19_000, 20_000, -46],
+]
+const SELECT_RIP_BODY_NOTE: Note = {
+	...SELECT_BODY_NOTE,
+	instrument: {
+		...SELECT_BODY_NOTE.instrument,
+		rate: CONFIRM_LOCK_RATE,
+		grain: {
+			spectrum: [...SELECT_BODY_SPECTRUM, ...SELECT_RIP_IMAGES],
+			level: 1,
+			seed: HISS.noise.seed,
+			order: HISS_ORDER,
+		},
+	},
+}
+const SELECT_RIP_CHIP: ReadonlyArray<ChipNote> = [
+	...SELECT_CHIP.map(function rip_select(chip): ChipNote {
+		const { harmonics, pitch } = chip.note.instrument
+		const lines = harmonics.map(([multiple, level]): Line => [
+			multiple,
+			run_board_sound_codec_spu.level_of(level),
+		])
+
+		return rip_coded(chip, rip_imaged(lines, pitch))
+	}),
+	{ note: SELECT_RIP_BODY_NOTE, blocks: 0, feedback: [] },
 ]
 
 // The call's ring (BaL2ZnuNihM 0.26-3.10 s): two samples at a 16 kHz rate, imaged, 1178.5 and 1485 Hz
@@ -3952,28 +4127,31 @@ const SHARED_CHIPS: ChipCues = new Map<Measured | Source, ReadonlyArray<ChipNote
 	[BANG, BANG_CHIP],
 	[RADAR_CLEAR, RADAR_CLEAR_CHIP],
 	[COUNTDOWN, COUNTDOWN_CHIP],
-	[SELECT, SELECT_CHIP],
-	[CONFIRM_NEXT, CONFIRM_CHIP],
 ])
 
-// SOUND 2: the shared chips and the cues fitted for it alone, the row's chime (QB5_CHIP), the
-// progress's end with its whine (CLOSE_WHINE_CHIP) and the confirm as the frequency locks with its
-// ring-out as heard (CONFIRM_HEARD_CHIP), the last two SOUND 3's before (the user, 2026-12-10).
+// SOUND 2: the shared chips and the cues fitted for it alone, the select (SELECT_BODY_CHIP), the
+// confirm as the codec comes on (CONFIRM_CHIP), the row's chime (QB5_CHIP), the progress's end with
+// its whine (CLOSE_WHINE_CHIP) and the confirm as the frequency locks with its ring-out as heard
+// (CONFIRM_HEARD_CHIP), all but the chime SOUND 3's before (the user, 2026-12-10).
 const CHIP_CANDIDATES: ChipCues = new Map([
 	...SHARED_CHIPS,
+	[SELECT, SELECT_BODY_CHIP],
+	[CONFIRM_NEXT, CONFIRM_CHIP],
 	[QB5, QB5_CHIP],
 	[CLOSE_TOP, CLOSE_WHINE_CHIP],
 	[CONFIRM_LOCK, CONFIRM_HEARD_CHIP],
 ])
 
 // SOUND 3, the experiments: the shared chips with each experiment in place of the cue it tries — the
-// shot with less data (SMALL_BANG_CHIP), the select with its noise body (SELECT_BODY_CHIP), the row's
-// chime with its spark (QB5_SPARK_CHIP), the progress's end with its whine as a harmonic tone
-// (CLOSE_CLEAR_CHIP), the confirm as the frequency locks as the clean rip has it (CONFIRM_RIP_CHIP).
+// shot with less data (SMALL_BANG_CHIP), the select (SELECT_RIP_CHIP) and the confirm as the codec
+// comes on (CONFIRM_ON_RIP_CHIP) in the clean rips' coding, the row's chime with its spark
+// (QB5_SPARK_CHIP), the progress's end with its whine as a harmonic tone (CLOSE_CLEAR_CHIP), the
+// confirm as the frequency locks as the clean rip has it (CONFIRM_RIP_CHIP).
 const CHIP_EXPERIMENTS: ChipCues = new Map([
 	...SHARED_CHIPS,
 	[BANG, SMALL_BANG_CHIP],
-	[SELECT, SELECT_BODY_CHIP],
+	[SELECT, SELECT_RIP_CHIP],
+	[CONFIRM_NEXT, CONFIRM_ON_RIP_CHIP],
 	[QB5, QB5_SPARK_CHIP],
 	[CLOSE_TOP, CLOSE_CLEAR_CHIP],
 	[CONFIRM_LOCK, CONFIRM_RIP_CHIP],
