@@ -1,6 +1,7 @@
 import { josh_command } from '#scripts/josh/josh-run'
+import { lane_implement_signals_record } from '#scripts/lane/lane-implement-signals-record'
 import { test_related_caller } from '#scripts/test/test-related-caller'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_chain, type ChainStage } from './run-chain'
 
 // joshuafolkken/kit#7965: a `test:related` a stage starts names that stage as its caller. Kept apart
@@ -9,6 +10,11 @@ import { run_chain, type ChainStage } from './run-chain'
 const CHECK_RELATED = 'check:related'
 const RUN_REVIEW = 'run:review'
 const ISSUE = '5630'
+
+// A gate group records the implement signals; these runs read and write no real event stream.
+beforeEach(() => {
+	vi.spyOn(lane_implement_signals_record, 'record').mockResolvedValue(undefined)
+})
 
 function stage_named(name: string): ChainStage {
 	const stage = run_chain.main_line_stages([], false).find((candidate) => candidate.name === name)

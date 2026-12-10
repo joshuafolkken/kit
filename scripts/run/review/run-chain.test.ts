@@ -1,6 +1,7 @@
 import { derive_check } from '#scripts/document/derive-check'
+import { lane_implement_signals_record } from '#scripts/lane/lane-implement-signals-record'
 import { lane_ledger_write_chain_stage } from '#scripts/lane/lane-ledger-write-chain-stage'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { run_chain, type ChainStage, type StageRunner } from './run-chain'
 import { run_review } from './run-review'
 
@@ -18,6 +19,11 @@ const ISSUE = '5630'
 const STOP_EXIT = 2
 const STAGE_MS = 7_200_000
 const START_MS = Date.parse('2026-01-01T00:00:00.000Z')
+
+// A gate group records the implement signals; these runs read and write no real event stream.
+beforeEach(() => {
+	vi.spyOn(lane_implement_signals_record, 'record').mockResolvedValue(undefined)
+})
 
 function stage_named(name: string): ChainStage {
 	const stage = run_chain.main_line_stages([], false).find((candidate) => candidate.name === name)

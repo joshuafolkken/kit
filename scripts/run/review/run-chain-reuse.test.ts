@@ -4,6 +4,7 @@ import { check_reuse, type CheckRecords } from '#scripts/gate/check-reuse'
 import { gate_labels } from '#scripts/gate/gate-labels'
 import type { GateTree } from '#scripts/gate/gate-tree'
 import { josh_command, type JoshResult } from '#scripts/josh/josh-run'
+import { lane_implement_signals_record } from '#scripts/lane/lane-implement-signals-record'
 import { lane_ledger_write_chain_stage } from '#scripts/lane/lane-ledger-write-chain-stage'
 import { review_tree } from '#scripts/review/review-tree'
 import { run_ship_pre_detach } from '#scripts/run/ship/run-ship-pre-detach'
@@ -17,6 +18,11 @@ import { run_chain_reuse } from './run-chain-reuse'
 
 const make_directory = temporary_directory('test')
 const read_changed = vi.spyOn(review_tree, 'read_changed_tree')
+
+// A gate group records the implement signals; these runs read and write no real event stream.
+beforeEach(() => {
+	vi.spyOn(lane_implement_signals_record, 'record').mockResolvedValue(undefined)
+})
 
 const FAIL = 1
 const SOURCE = 'scripts/run/review/run-chain.ts'
