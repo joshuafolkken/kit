@@ -1074,6 +1074,110 @@ const RADAR_CLEAR_CHIP: ReadonlyArray<ChipNote> = [
 	},
 ]
 
+// The countdown's beat on the PS1's SPU (Metal Gear Solid, t1RhdhA-ygM 0.69-1.60 s, scratch countdown,
+// 2026-12-10): two 22.05 kHz looped samples, the voice's reading of them carrying their images. The blip,
+// 1389 Hz's harmonics 1-3 at the clip's levels, held flat and let go; then the tone, 494.2 Hz's
+// harmonics 1-8 at the clip's levels over its hold (one timbre, as a looped sample holds), its pitch
+// register gliding up from half as the clip's does and held, its volume the clip's window by window, cut
+// as the clip's is. Each loop holds whole cycles of every partial (COUNTDOWN_TONE_LOOP: 32 of 494.1 Hz).
+// Each envelope is the clip's level over the sample's RMS. No noise layer: the noise is the ADPCM's own.
+const COUNTDOWN_BLIP_LOOP = 17
+const COUNTDOWN_TONE_LOOP = 51
+const COUNTDOWN_BLIP_RMS = 0.778
+const COUNTDOWN_TONE_RMS = 0.978
+const COUNTDOWN_CHIP: ReadonlyArray<ChipNote> = [
+	{
+		note: {
+			instrument: {
+				rate: 22_050,
+				pitch: 1389,
+				harmonics: [
+					[1, 1],
+					[2, 0.417],
+					[3, 0.195],
+				],
+			},
+			length: 36,
+			gain: 1 / COUNTDOWN_BLIP_RMS,
+			envelope: [
+				[0, 0],
+				[1, 0.0296],
+				[31, 0.0296],
+				[36, 0],
+			],
+		},
+		blocks: COUNTDOWN_BLIP_LOOP,
+	},
+	{
+		note: {
+			instrument: {
+				rate: 22_050,
+				pitch: 494.2,
+				harmonics: [
+					[1, 0.28],
+					[2, 1],
+					[3, 0.84],
+					[4, 0.32],
+					[5, 0.16],
+					[6, 0.025],
+					[7, 0.014],
+					[8, 0.013],
+				],
+			},
+			length: 802,
+			gain: 1 / COUNTDOWN_TONE_RMS,
+			envelope: [
+				[0, 0],
+				[1, 0.0275],
+				[14, 0.0296],
+				[34, 0.0312],
+				[54, 0.031],
+				[74, 0.0282],
+				[94, 0.0241],
+				[114, 0.0182],
+				[124, 0.0245],
+				[144, 0.0201],
+				[154, 0.0217],
+				[174, 0.0221],
+				[184, 0.0189],
+				[194, 0.0236],
+				[214, 0.0209],
+				[254, 0.0221],
+				[294, 0.0185],
+				[314, 0.0185],
+				[334, 0.0145],
+				[384, 0.0163],
+				[394, 0.0142],
+				[434, 0.0149],
+				[464, 0.0112],
+				[484, 0.008],
+				[514, 0.0095],
+				[534, 0.0092],
+				[584, 0.007],
+				[634, 0.0094],
+				[664, 0.0064],
+				[694, 0.0056],
+				[744, 0.0065],
+				[784, 0.005],
+				[801, 0.005],
+				[802, 0],
+			],
+			speed: [
+				[0, 0.5],
+				[24, 0.573],
+				[54, 0.678],
+				[84, 0.805],
+				[104, 0.9005],
+				[114, 0.955],
+				[124, 0.996],
+				[130, 1],
+			],
+			at: 45,
+		},
+		blocks: COUNTDOWN_TONE_LOOP,
+	},
+]
+
 // The dial's voice (NhIwPZgpxqc 3.56-3.84 s): six harmonics of 1762.5 Hz at 22.05 kHz, imaged, h6 the
 // loudest; its grain the dial clip's (1gaEOHXsamo 1.69-3.31 s, played there 3 semitones up), its bands
 // brought down the same 3 semitones. Render miss 3.1 dB against the clip (the source model's 5.4),
@@ -2555,6 +2659,7 @@ const CHIP_CANDIDATES: ReadonlyMap<Measured | Source, ReadonlyArray<ChipNote>> =
 	[RING, RING_CHIP],
 	[BANG, BANG_CHIP],
 	[RADAR_CLEAR, RADAR_CLEAR_CHIP],
+	[COUNTDOWN, COUNTDOWN_CHIP],
 ])
 
 const run_board_sound_codec_instruments = { CANDIDATES, CHIP_CANDIDATES, DECIDED, DECIDED_CHIPS }
