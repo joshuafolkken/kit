@@ -24,7 +24,7 @@ const SOURCES: ReadonlyArray<Source> = [
 // applied; the child is handed the template up to the first of them.
 const NOTE_HEADING = /^###\s/u
 const HEADER =
-	'The rules and the Issue template this run files by are below, read from their documents at this launch: do not read the workflow skill, `kickoff.md` or `issue-template.md`.'
+	'The rules and the Issue template this run files by are below, read from their documents at this launch: do not read the workflow skill, `kickoff.md` or `issue-template.md`; a section or document a rule below points to and does not carry (a split, `split-assessment.md`) is read only when that rule applies.'
 
 function lead_of(text: string): string {
 	const lines = text.split('\n')

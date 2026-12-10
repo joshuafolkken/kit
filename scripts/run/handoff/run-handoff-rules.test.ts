@@ -47,6 +47,12 @@ describe('run_handoff_rules.embedded', () => {
 		expect(after).toContain(changed)
 	})
 
+	it('lets the child read a section a rule points to but does not carry, only when it applies', () => {
+		expect(run_handoff_rules.HEADER).toContain(
+			'`split-assessment.md`) is read only when that rule applies',
+		)
+	})
+
 	it('resolves every section of the real documents', () => {
 		expect(run_handoff_rules.embedded(NEW, INVESTIGATED)).toContain('issue:file')
 	})
