@@ -136,7 +136,7 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
   (the user's rule, 2026-12-09; `run-board-sound-codec-console.ts`).
 - Whether a cue's console version replaces SOUND 1's → the user's ear decides, per cue (the user's
   rule, 2026-12-09; `run-board-sound-palettes-codec.ts`).
-- Placing a cue in a sound set (`r`) → SOUND 1 the decided cues, each the exact version the user
+- Placing a cue in a sound set (the sound demo's slot) → SOUND 1 the decided cues, each the exact version the user
   heard; SOUND 2 the candidates; SOUND 3 the experiment slot, SOUND 2's cues but where an experiment
   replaces one, ADPCM (the user, 2026-12-10); no SOUND 4 (the PCM slot dropped, its render kept in
   `run-board-sound-codec-spu.ts` → `Coding`; the user, 2026-12-10); a cue moves to SOUND 1 only on the user's OK (the user's rule, 2026-12-09; `run-board-sound-codec-variant.ts`).

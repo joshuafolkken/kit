@@ -1,38 +1,34 @@
+import { run_board_demo_keys } from '#scripts/run/board/run-board-demo-keys'
 import { run_board_sound_codec_variant } from '#scripts/run/board/sound/run-board-sound-codec-variant'
 import { run_board_sound_palettes_codec } from '#scripts/run/board/sound/run-board-sound-palettes-codec'
 import { run_board_theme_run, type SoundDemo, type ThemeRun } from './run-board-theme-run'
 
-// The codec's sound demo, entered from demo mode by `r` (`run-board-theme-keys.ts`): every sound its
+// The codec's sound demo, entered from demo mode by `v` (`run-board-theme-keys.ts`): every sound its
 // palette plays, each alone (`run-board-sound-palettes-codec.ts` → `SOUND_ORDER`), played in the slot
-// picked — the sound variant in force (`run-board-sound-codec-variant.ts`). `a` `d` or Left and Right
-// pick the previous and the next sound, `w` `s` or Up and Down the previous and the next slot, `1`-`3`
-// a slot and play the sound in it at once, Space or Enter play it; `r` goes back to demo mode, which
-// plays on in the slot picked last. While it holds, demo mode plays nothing of its own: only a key
-// sounds.
+// picked — the sound variant in force (`run-board-sound-codec-variant.ts`). `r` `f` or Right and Left
+// pick the next and the previous sound, Up and Down the previous and the next slot, `1`-`3` a slot and
+// play the sound in it at once, Space or Enter play it; `v` goes back to demo mode, which plays on in
+// the slot picked last. Demo mode's play keys play its effects here as there, in the slot picked
+// (`run-board-theme-keys.ts` → `sound_pressed`); nothing else of demo mode plays while it holds.
 
 const { SOUND_ORDER } = run_board_sound_palettes_codec
 const { VARIANT_STOPS, set_variant, variant } = run_board_sound_codec_variant
-const BACK_KEY = 'r'
-// The arrows as a terminal sends them in either cursor mode, each read as its letter.
-const ARROWS: ReadonlyArray<readonly [string, string]> = [
-	['\u{1B}[A', 'w'],
-	['\u{1B}OA', 'w'],
-	['\u{1B}[B', 's'],
-	['\u{1B}OB', 's'],
-	['\u{1B}[C', 'd'],
-	['\u{1B}OC', 'd'],
-	['\u{1B}[D', 'a'],
-	['\u{1B}OD', 'a'],
-]
+const { ARROW, SOUND_KEY } = run_board_demo_keys
+const BACK_KEY = SOUND_KEY
+const NEXT_KEY = 'r'
+const PREVIOUS_KEY = 'f'
 
-// The keys that step the sound picked, and the slot, by how far.
+// The keys that step the sound picked, and the slot, by how far; the arrows as typed
+// (`run-board-demo-keys.ts` → `typed_keys`).
 const SOUND_STEPS: ReadonlyMap<string, number> = new Map([
-	['a', -1],
-	['d', 1],
+	[NEXT_KEY, 1],
+	[ARROW.right, 1],
+	[PREVIOUS_KEY, -1],
+	[ARROW.left, -1],
 ])
 const SLOT_STEPS: ReadonlyMap<string, number> = new Map([
-	['w', -1],
-	['s', 1],
+	[ARROW.up, -1],
+	[ARROW.down, 1],
 ])
 
 // The keys that play the sound picked: a slot's own, Space and Enter.
@@ -53,16 +49,7 @@ function slot_of(key: string): string | undefined {
 	return VARIANT_STOPS[wrapped(VARIANT_STOPS.indexOf(variant()), by, VARIANT_STOPS.length)]
 }
 
-// A chunk's keys, an arrow read as its letter, in capitals or not alike.
-function keys_of(chunk: string): string {
-	let read = chunk
-
-	for (const [arrow, letter] of ARROWS) read = read.split(arrow).join(letter)
-
-	return read.toLowerCase()
-}
-
-// A key pressed in the sound demo: the sound or the slot it picks, `r` back to demo mode; whether it
+// A key pressed in the sound demo: the sound or the slot it picks, `v` back to demo mode; whether it
 // plays the sound picked.
 function pressed(demo: SoundDemo, key: string): boolean {
 	const slot = slot_of(key)
@@ -110,12 +97,13 @@ function is_preparing(run: ThemeRun): boolean {
 
 const run_board_theme_sound_demo = {
 	BACK_KEY,
+	NEXT_KEY,
+	PREVIOUS_KEY,
 	SLOTS: VARIANT_STOPS,
 	SOUND_NAMES: SOUND_ORDER,
 	enter,
 	is_on,
 	is_preparing,
-	keys_of,
 	picked_name,
 	pressed,
 	waited,

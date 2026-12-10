@@ -23,6 +23,7 @@ import { run_board_theme_sound_demo } from './theme/run-board-theme-sound-demo'
 // however short the pane (`run-board-pinned-footer.ts`).
 
 const {
+	ARROW,
 	CEILING_KEY,
 	CEILING_NAME,
 	DEMO_KEY,
@@ -34,6 +35,7 @@ const {
 	SOUND_NAME,
 	THEME_KEYS,
 	effect_name,
+	key_label,
 } = run_board_demo_keys
 const { VARIANT_THEME, variant } = run_board_sound_codec_variant
 const { MAX_FPS, max_fps } = run_board_frame_pace
@@ -69,16 +71,20 @@ function name_of(value: ThemeValue): string {
 // The works a digit picks: the first keys row holds them, the letters' works start the second.
 const DIGIT_COUNT = 10
 
-// A work's key and name: the key of its place among the values, a letter in capitals.
-function theme_item(value: ThemeValue): string {
-	const key = THEME_KEYS.charAt(THEME_VALUES.indexOf(value)).toUpperCase()
+// A key and what it does, the key in capitals as every footer names it (`run-board-demo-keys.ts` →
+// `key_label`).
+function key_item(key: string, name: string): string {
+	return `${key_label(key)} ${name}`
+}
 
-	return `${key} ${name_of(value)}`
+// A work's key and name: the key of its place among the values.
+function theme_item(value: ThemeValue): string {
+	return key_item(THEME_KEYS.charAt(THEME_VALUES.indexOf(value)), name_of(value))
 }
 
 // A play key and the name of what it plays.
 function play_item(key: string): string {
-	return `${key} ${effect_name(key) ?? ''}`
+	return key_item(key, effect_name(key) ?? '')
 }
 
 // Each event's and each part's key and name.
@@ -91,7 +97,7 @@ const PART_ITEMS = new Map(
 
 const THEME_ITEMS = THEME_VALUES.map((value) => theme_item(value))
 // The smoothness switch, lit while it is on.
-const SMOOTH_ITEM = `${SMOOTH_KEY} ${SMOOTH_NAME}`
+const SMOOTH_ITEM = key_item(SMOOTH_KEY, SMOOTH_NAME)
 
 // A switch that steps through stops: its key and name, and every stop, in order; its item names them
 // all (`c FPS 125 60 20`), the one in force lit (`stop_lit`).
@@ -106,11 +112,12 @@ function stepped_item({ lead, stops }: Stepped): string {
 
 // The frame ceiling's stops; the codec's sound demo's key (`run-board-theme-sound-demo.ts`).
 const CEILING: Stepped = {
-	lead: `${CEILING_KEY} ${CEILING_NAME}`,
+	lead: key_item(CEILING_KEY, CEILING_NAME),
 	stops: ceiling_stops().map(String),
 }
 const CEILING_ITEM = stepped_item(CEILING)
-const SOUND_ITEM = `${SOUND_KEY} ${SOUND_NAME}`
+const SOUND_ITEM = key_item(SOUND_KEY, SOUND_NAME)
+const EXIT_ITEM = key_item(DEMO_KEY, EXIT_WORD)
 
 // A part of a keys row lit: `text`, right after `after` where that is said, else its first place.
 interface LitSpan {
@@ -142,7 +149,7 @@ function groups_of(has_sound: boolean): ReadonlyArray<ReadonlyArray<string>> {
 			SMOOTH_ITEM,
 			CEILING_ITEM,
 			...(has_sound ? [SOUND_ITEM] : []),
-			`${DEMO_KEY} ${EXIT_WORD}`,
+			EXIT_ITEM,
 		],
 	]
 }
@@ -318,13 +325,22 @@ function switches_lit(shown: DemoShown): Array<LitSpan> {
 	return [...smooth.map((text) => ({ text })), ...stop_lit(CEILING, String(shown.fps ?? MAX_FPS))]
 }
 
-// The sound demo's keys but the sounds' and the slots' own, as its last rows name them.
+// Several keys that do one thing and what they do (`R F SOUND`).
+function keys_item(keys: ReadonlyArray<string>, name: string): string {
+	return key_item(keys.join(' '), name)
+}
+
+// The sound demo's keys but the sounds' and the slots' own, as its last rows name them: demo mode's
+// play keys, its steps, its plays, back to demo mode and the exit.
+const { BACK_KEY, NEXT_KEY, PREVIOUS_KEY, SLOTS } = run_board_theme_sound_demo
 const SOUND_DEMO_KEYS = [
-	'a d SOUND',
-	'w s SLOT',
-	'space PLAY',
-	`${run_board_theme_sound_demo.BACK_KEY} DEMO`,
-	`${DEMO_KEY} ${EXIT_WORD}`,
+	keys_item([...EVENT_OF_KEY.keys(), ...PART_OF_KEY.keys()], 'FX'),
+	keys_item([NEXT_KEY, PREVIOUS_KEY], 'SOUND'),
+	keys_item([ARROW.up, ARROW.down], 'SLOT'),
+	key_item(`${SLOTS.at(0) ?? ''}-${SLOTS.at(-1) ?? ''}`, 'PLAY'),
+	key_item('space', 'PLAY'),
+	key_item(BACK_KEY, 'DEMO'),
+	EXIT_ITEM,
 ]
 
 // A slot as its row names it: its key and its name (`1 S1`).
@@ -350,7 +366,7 @@ function picked_rows(
 function sound_rows(sound: SoundShown, columns: number): Array<string> {
 	const room = columns - LEAD.length
 	const slot = slot_item(sound.slot)
-	const title = `${INDENT}[${SOUND_KEY}] ${SOUND_NAME}${TITLE_GAP}${sound.name}${TITLE_GAP}S${sound.slot}`
+	const title = `${INDENT}${captioned(SOUND_ITEM)}${TITLE_GAP}${sound.name}${TITLE_GAP}S${sound.slot}`
 	const rows = [
 		...picked_rows(run_board_theme_sound_demo.SOUND_NAMES, sound.name, room),
 		...picked_rows(
