@@ -202,7 +202,8 @@ function chip_of(
 // Fitted against E-9T5MpXftg by octave-band envelope (scratch codec-psg `psg.ts`, 2026-12-09): the AC
 // coupling at 400 Hz; the TRILL its fundamental alone as one channel (its odd lines are the square's
 // own), noise at NP 6 a tenth of its measured level, 1.5 dB off the clip against the measured lines'
-// 3.2. Decided, the user approved by ear 2026-12-09: SOUND 1 plays it.
+// 3.2. The user approved it by ear 2026-12-09; its rise is replaced by one continuous tone
+// (`TRILL_CHIP`).
 const { TICK, TRILL } = run_board_sound_codec_msx
 const TRILL_LINES = TRILL.lines.slice(0, 1)
 
@@ -282,13 +283,9 @@ const TICK_CHIP: Chip = {
 	high_pass: HIGH_PASS,
 	low_pass: LOW_PASS,
 }
-const TRILL_CHIP = chip_of(TRILL, TRILL_LINES, { period: 6, peak: 0.1 })
-const CHIPS: ReadonlyMap<Measured, Chip> = new Map([
-	[TRILL, TRILL_CHIP],
-	[TICK, TICK_CHIP],
-])
+const MEASURED_TRILL_CHIP = chip_of(TRILL, TRILL_LINES, { period: 6, peak: 0.1 })
 
-// The TRILL's rise as one continuous tone, for SOUND 2 (the user's ear, 2026-12-10: the clip rises in
+// The TRILL's rise as one continuous tone (the user's ear, 2026-12-10: the clip rises in
 // one smooth sweep, the measured knots played it broken up). The clip's rise (E-9T5MpXftg, from
 // RISE_AT) steps its pitch a few times a second, its fundamental alone dipping between steps, its
 // harmonics held through (scratch c13 `bands.ts`), so it is heard unbroken; the measured knots dipped
@@ -351,16 +348,21 @@ function rising(tone: Tone): Tone {
 	}
 }
 
-const TRILL_RISE_CHIP: Chip = {
-	...TRILL_CHIP,
-	tones: TRILL_CHIP.tones.map((tone) => rising(tone)),
-	noise: { ...TRILL_CHIP.noise, knots: joined(TRILL_CHIP.noise.knots, RISE_NOISE) },
+// The TRILL with its continuous rise, every sound set alike (the user approved it by ear, 2026-12-10).
+const TRILL_CHIP: Chip = {
+	...MEASURED_TRILL_CHIP,
+	tones: MEASURED_TRILL_CHIP.tones.map((tone) => rising(tone)),
+	noise: {
+		...MEASURED_TRILL_CHIP.noise,
+		knots: joined(MEASURED_TRILL_CHIP.noise.knots, RISE_NOISE),
+	},
 }
+const CHIPS: ReadonlyMap<Measured, Chip> = new Map([
+	[TRILL, TRILL_CHIP],
+	[TICK, TICK_CHIP],
+])
 
-// SOUND 2's chips: CHIPS with the TRILL's continuous rise.
-const CANDIDATE_CHIPS: ReadonlyMap<Measured, Chip> = new Map([...CHIPS, [TRILL, TRILL_RISE_CHIP]])
-
-const run_board_sound_codec_psg = { CANDIDATE_CHIPS, CHIPS, TICK_CHIP, render, sound_of }
+const run_board_sound_codec_psg = { CHIPS, TICK_CHIP, render, sound_of }
 
 export { run_board_sound_codec_psg }
 export type { Chip }
