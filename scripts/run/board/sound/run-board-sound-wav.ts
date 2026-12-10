@@ -1,4 +1,5 @@
 import { run_board_sound_name } from './run-board-sound-name'
+import { run_board_sound_probe } from './run-board-sound-probe'
 import { run_board_sound_store } from './run-board-sound-store'
 import { run_board_sound_synth, type Note } from './run-board-sound-synth'
 
@@ -28,15 +29,16 @@ const source: { digest: string | undefined } = { digest: undefined }
 // joshuafolkken/kit#8897: each sampled sound's handle, resolved once per process, keyed by its scope,
 // name, key and rate.
 const resolved_paths = new Map<string, string>()
-// A probe running (`would_render`) and whether it met a sound still to render.
-const probe = { is_active: false, is_missing: false }
-// How many sounds this thread rendered for the store, and how many it held back: a live board's own
-// thread renders none (`withhold`).
+// Whether a render is held back now, and the probe (`run-board-sound-probe.ts`).
+const { held, is_holding, is_probing, note_absent, note_missing, withhold, would_render } =
+	run_board_sound_probe
+// How many sounds this thread rendered for the store: a live board's own thread renders none
+// (`withhold`).
 // Who is told as each render ends: nobody but on a preparer's thread, which tells the board, so the
 // board measures its silence by one render rather than a theme's (`run-board-sound-prepare-loop.ts`).
 // How many sounds could not be rendered or written: a caller that keeps what it resolved keeps no
 // failure as a silent sound (`run-board-sound-score.ts` → `track_wav`).
-const rendering = { count: 0, misses: 0, failures: 0, told: (): void => undefined }
+const rendering = { count: 0, failures: 0, told: (): void => undefined }
 
 function failure_count(): number {
 	return rendering.failures
@@ -45,36 +47,6 @@ function failure_count(): number {
 // `listener` told as each render of this thread ends.
 function on_render(listener: () => void): void {
 	rendering.told = listener
-}
-
-// Whether this thread holds back its renders now — a live board's always does: only its preparer
-// synthesizes (`run-board-sound-showing.ts` → `readied`), so a sound the store lacks sounds nothing
-// here — and how many `held` calls run.
-const holding = { is_on: (): boolean => false, depth: 0 }
-
-// Whether a render is held back: by a probe, by a live board's thread, or within `held`. A caller that
-// keeps what it resolved keeps nothing resolved then, so it resolves again later.
-function is_holding(): boolean {
-	return probe.is_active || holding.depth > 0 || holding.is_on()
-}
-
-function withhold(is_on: () => boolean): void {
-	holding.is_on = is_on
-}
-
-// What `resolve` gives with every render held back, and whether it met a sound it would have rendered.
-function held<T>(resolve: () => T): { value: T; is_missing: boolean } {
-	const { misses } = rendering
-
-	holding.depth += 1
-
-	try {
-		const value = resolve()
-
-		return { value, is_missing: rendering.misses > misses }
-	} finally {
-		holding.depth -= 1
-	}
 }
 
 // A sound rendered to samples on demand: its name, what tells its renderings apart (a pace, say),
@@ -157,12 +129,6 @@ function file_name_of(name: string, definition: unknown, extension?: string): st
 	return run_board_sound_name.file_name_of(name, definition, digest(), extension)
 }
 
-// A probe meeting a sound still to render: noted, and nothing rendered.
-function note_missing(): void {
-	probe.is_missing = true
-	rendering.misses += 1
-}
-
 function used(handle: string): string {
 	store.used(handle)
 
@@ -232,7 +198,7 @@ function sampled_wav(sound: SampledSound): Uint8Array | undefined {
 // another board or unreadable since, it is rendered again, in its own frame. A probe takes it as it
 // is, so the preparing mark is never shown for a sound this process resolved before.
 function is_reusable(handle: string): boolean {
-	return probe.is_active || store.is_kept(handle)
+	return is_probing() || store.is_kept(handle)
 }
 
 // The sound's handle, named by its name, key and rate (`file_name_of`): a sound the store holds is
@@ -282,30 +248,9 @@ function stored_bytes(name: string, make: () => Uint8Array): Uint8Array | undefi
 	)
 	const bytes = made.bytes ?? held_bytes(handle)
 
-	if (bytes === undefined && probe.is_active) probe.is_missing = true
+	if (bytes === undefined) note_absent()
 
 	return bytes
-}
-
-// Whether `resolve` would render a sound: run with every missing one only noted — none rendered, none
-// written — so the board can show its preparing mark before the real call renders them
-// (`run-board-preparing.ts`). A sound the store holds is resolved as usual.
-function would_render(resolve: () => unknown): boolean {
-	probe.is_active = true
-	probe.is_missing = false
-
-	try {
-		resolve()
-	} finally {
-		probe.is_active = false
-	}
-
-	return probe.is_missing
-}
-
-// Whether a probe runs: a caller that keeps what it resolved keeps nothing a probe left out.
-function is_probing(): boolean {
-	return probe.is_active
 }
 
 // How many sounds this thread has rendered for the store so far.

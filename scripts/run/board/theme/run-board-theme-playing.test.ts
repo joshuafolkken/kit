@@ -3,6 +3,7 @@ import { run_board_theme_host_fixture } from './host/run-board-theme-host-fixtur
 import { run_board_theme_host_frame } from './host/run-board-theme-host-frame'
 import { run_board_theme_host_state } from './host/run-board-theme-host-state'
 import type { ThemeModule, ThemeTimeline, TimelineMessage } from './host/run-board-theme-host-types'
+import { run_board_theme_defs } from './run-board-theme-defs'
 import { run_board_theme_events } from './run-board-theme-events'
 import { run_board_theme_registry } from './run-board-theme-registry'
 import { run_board_theme_run, type ThemeValue } from './run-board-theme-run'
@@ -12,7 +13,7 @@ import { run_board_theme_run, type ThemeValue } from './run-board-theme-run'
 // however long the event's message is.
 
 const { HOST } = run_board_theme_host_fixture
-const THEMES = run_board_theme_run.THEME_VALUES.filter((value) => value !== '')
+const THEMES = run_board_theme_defs.THEME_VALUES.filter((value) => value !== '')
 const EVENTS = ['n', 'p', 'r'] as const
 const TYPED = ['p', 'r'] as const
 // Past the longest effect a demo event plays, in ticks; the ticks after its end checked still over.

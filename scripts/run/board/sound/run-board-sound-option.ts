@@ -3,6 +3,7 @@ import type { KeyInput } from '#scripts/run/board/run-board-keys'
 import { run_board_option, type OptionSpec } from '#scripts/run/board/run-board-option'
 import type { BoardPorts } from '#scripts/run/board/run-board-state'
 import type { Theme } from '#scripts/run/board/theme/run-board-theme'
+import { run_board_theme_defs } from '#scripts/run/board/theme/run-board-theme-defs'
 import { run_board_theme_sound } from '#scripts/run/board/theme/run-board-theme-sound'
 import type { BoardPlayer } from './run-board-sound-desk'
 import { run_board_sound_typing, type TypingSound } from './run-board-sound-typing'
@@ -43,7 +44,10 @@ function split(argv: ReadonlyArray<string>): SoundChoice | undefined {
 // joshuafolkken/kit#9182: looped by `player` where the board names one, else by this machine's.
 function typing_sound_of(theme: Theme | undefined, player?: BoardPlayer): TypingSound {
 	const { DEFAULT_PORTS, typing_sound, voiced } = run_board_sound_typing
-	const voice = theme === undefined ? DEFAULT_PORTS : voiced(run_board_theme_sound.voice_of(theme))
+	const voice =
+		theme === undefined
+			? DEFAULT_PORTS
+			: voiced(run_board_theme_sound.voice_of(run_board_theme_defs.row_of(theme)))
 
 	return typing_sound(player === undefined ? voice : { ...voice, start: player.loop })
 }

@@ -1,3 +1,4 @@
+import { claude_settings_merge } from '#scripts/sync/claude-settings-merge'
 import { describe, expect, it } from 'vitest'
 import { init_dry_run_report, type FileChange } from './init-dry-run-report'
 
@@ -67,6 +68,22 @@ describe('init_dry_run_report.change_kind', () => {
 		const before = '// comment\n{ "a": 1 }'
 
 		expect(init_dry_run_report.change_kind(change('tsconfig.json', before, `${before}\n`))).toBe(
+			'merge',
+		)
+	})
+})
+
+// `init` over a `josh theme:new` repository merges kit's settings into the theme plugin's file, so
+// the dry run reports a merge that keeps the plugin, not an overwrite.
+describe('init_dry_run_report.change_kind — settings over a theme repository', () => {
+	it('reads the settings merge as a merge', () => {
+		const before = '{ "enabledPlugins": { "josh-theme@kit": true } }'
+		const after = claude_settings_merge.merge_claude_settings(
+			before,
+			'{ "hooks": {}, "enabledPlugins": { "kit@kit": true } }',
+		)
+
+		expect(init_dry_run_report.change_kind(change('.claude/settings.json', before, after))).toBe(
 			'merge',
 		)
 	})

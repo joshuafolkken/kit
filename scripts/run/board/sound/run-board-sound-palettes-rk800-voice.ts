@@ -7,7 +7,7 @@ import { run_board_sound_voice, type Segment, type Sound } from './run-board-sou
 // other files: the NOTICE's held low lines and thin tones (`-rk800-bed.ts`, `-rk800-tones.ts`),
 // Recon found's low end and analysis complete's hopping take (`-rk800-scan.ts`). The user judged
 // each a sound effect, not a tune, kept as measured (2026-11-29;
-// `.claude/skills/board-theme/theme-sound.md` → "The original's sound"). A compound keeps its parts
+// `.claude-theme/skills/board-theme-author/theme-sound.md` → "The original's sound"). A compound keeps its parts
 // at their measured spacing.
 // Sounds whose partials all lie above 10 kHz (TICK, TAIL, SPARKLE) are inaudible to many ears and
 // many speakers on their own: the palette sounds each over a lower one

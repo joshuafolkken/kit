@@ -65,20 +65,32 @@ interface Look {
 	icons: Icons
 }
 
+// A `JOSH_BOARD_THEME` naming no theme here — an add-on demo mode saved
+// (`run-board-theme-environment.ts`) that is not installed — draws no theme, the package to install
+// said on stderr; `undefined` where `--theme`, not the variable, named it.
+function uninstalled(
+	argv: ReadonlyArray<string>,
+	environment: NodeJS.ProcessEnv,
+): ThemeChoice | undefined {
+	const refused = run_board_option.refusal(argv, environment, THEME_OPTION)
+
+	if (refused === '') return undefined
+	const value = environment[THEME_ENV] ?? ''
+
+	process.stderr.write(`${refused.trimEnd()}; drawing none — install josh-theme-${value} for it\n`)
+
+	return { theme: undefined, argv: [...argv] }
+}
+
 // The theme `--theme` names, else `JOSH_BOARD_THEME`, with the arguments left; `undefined` for a name
-// no theme has.
+// `--theme` gives that no theme has.
 function choose(
 	argv: ReadonlyArray<string>,
 	environment: NodeJS.ProcessEnv,
 ): ThemeChoice | undefined {
 	const chosen = run_board_option.choose(argv, environment, THEME_OPTION)
 
-	return chosen && { theme: chosen.name, argv: chosen.argv }
-}
-
-// The line that names `JOSH_BOARD_THEME` where it, not `--theme`, gave the name `choose` refused.
-function refusal(argv: ReadonlyArray<string>, environment: NodeJS.ProcessEnv): string {
-	return run_board_option.refusal(argv, environment, THEME_OPTION)
+	return chosen ? { theme: chosen.name, argv: chosen.argv } : uninstalled(argv, environment)
 }
 
 // What `styleText` and the color depth read to decide whether, and in how many colors, stdout draws,
@@ -214,7 +226,6 @@ const run_board_theme = {
 	choose,
 	kept_lines,
 	marked,
-	refusal,
 	restyle,
 	themed,
 }

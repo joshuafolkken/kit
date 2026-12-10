@@ -197,6 +197,29 @@ function next_change(run: ThemeRun, memo: Memo, last_ms: number): number {
 	return drawn_ms > tick_ms - floor_ms ? tick_ms : memo.next_ms
 }
 
+// What a theme layer draws by: what it last built, its run, the second's layout and the sound's delay.
+interface LayerDraw {
+	memo: Memo
+	run: ThemeRun
+	view: LayoutView
+	delay: () => number
+}
+
+// The theme layer's frame at `at_ms` over `canvas`, its theme built first where the base changed.
+function draw_at({ memo, run, view, delay }: LayerDraw, canvas: Cells, at_ms: number): void {
+	const built = built_of(memo, run, view, canvas)
+
+	memo.is_moving = false
+	memo.next_ms = Infinity
+	if (built === undefined) return
+	// An event or a demo key's effect whose sound arrived starts on this frame, in sound time.
+	run_board_theme_held.release(run, at_ms)
+	run_board_theme_demo_held.release(run, at_ms)
+	// A part starts in sound time, as its sound does; only the picture trails it.
+	if (run.part !== undefined) run.part.start_ms ??= at_ms
+	Object.assign(memo, put_at(canvas, run, built, at_ms - delay()))
+}
+
 // The theme layer over `screen`'s base for the second `view` was laid out in, drawn `delay` behind the
 // moment — the sound output's delay, so the picture lands with the sounds started on time and every
 // effect's timing shifts together (joshuafolkken/kit#9087); none by default.
@@ -214,17 +237,12 @@ function theme_layer(run: ThemeRun, view: LayoutView, delay: () => number = () =
 			return memo.is_moving ? moving_step(change_ms, now_ms) : change_ms
 		},
 		draw: (canvas, at_ms) => {
-			const built = built_of(memo, run, view, canvas)
-
-			memo.is_moving = false
-			memo.next_ms = Infinity
-			if (built === undefined) return
-			// An event or a demo key's effect whose sound arrived starts on this frame, in sound time.
-			run_board_theme_held.release(run, at_ms)
-			run_board_theme_demo_held.release(run, at_ms)
-			// A part starts in sound time, as its sound does; only the picture trails it.
-			if (run.part !== undefined) run.part.start_ms ??= at_ms
-			Object.assign(memo, put_at(canvas, run, built, at_ms - delay()))
+			try {
+				draw_at({ memo, run, view, delay }, canvas, at_ms)
+			} catch (error) {
+				if (run.on_throw === undefined) throw error
+				run.on_throw(error)
+			}
 		},
 	}
 }
