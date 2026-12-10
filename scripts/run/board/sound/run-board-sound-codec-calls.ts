@@ -3302,7 +3302,8 @@ const ENTER: Measured = {
 
 // The codec closing: a burst of 0.5-10 kHz static as the portraits squash, turning to scattered
 // 1.3-3.4 kHz lines as it dies (uTocTDcE0PY 42.36-43.10 s; the user's link says 0:41, the sound starts
-// at 42.39 s). The scene's music sits under 500 Hz there, so only 500 Hz and up is read.
+// at 42.39 s). The scene's music sits under 500 Hz there, so only 500 Hz and up is read. Not a cue of
+// its own: CLOSE_TOP's base.
 const CLOSE: Measured = {
 	lines: [
 		{
@@ -5446,6 +5447,6 @@ const WHINE: Measured = {
 	},
 }
 
-const run_board_sound_codec_calls = { CLOSE, CLOSE_TOP, ENTER, HISS, WHINE }
+const run_board_sound_codec_calls = { CLOSE_TOP, ENTER, HISS, WHINE }
 
 export { run_board_sound_codec_calls }

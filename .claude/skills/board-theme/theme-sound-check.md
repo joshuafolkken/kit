@@ -29,8 +29,7 @@ user.
   `Coding`) (the user, 2026-12-10; `run-board-sound-codec-variant.ts`).
 - A confirmed cue → its adopted sound in S1–S3 alike, one source (the user's order, 2026-12-10;
   `run-board-sound-codec-instruments.ts` → `ADOPTED_CHIPS`).
-- A cue the board does not play by default (DROP, only under the sign-off ending) → not fitted unless
-  the user asks (the user's rule, 2026-12-09; `run-board-sound-codec-items.ts` → `DROP`).
+- A cue the board does not play → removed, not fitted (the user's order, 2026-12-10).
 - An ear-approved cue → never refit unless the user asks.
 - The user says "S2 OK" / "S3 OK" → the cue is confirmed with that slot's sound. S1 changes only on
   the user's order; the confirmed cues were set into S1 on 2026-12-10.

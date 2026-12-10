@@ -1,7 +1,6 @@
-import { run_board_theme_codec_ending } from '#scripts/run/board/theme/codec/run-board-theme-codec-ending'
 import { run_board_theme_codec_opening } from '#scripts/run/board/theme/codec/run-board-theme-codec-opening'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { run_board_sound_codec_calls } from './run-board-sound-codec-calls'
 import { run_board_sound_codec_console_map } from './run-board-sound-codec-console-map'
 import { run_board_sound_codec_dial } from './run-board-sound-codec-dial'
@@ -16,12 +15,11 @@ import type { Cue } from './run-board-sound-score'
 import type { Sound } from './run-board-sound-voice'
 
 // The codec palette: its OPENING on the picture's steps, its NOTICE's countdown a second apart, and
-// its ENDING the link lost by default or, under `JOSH_BOARD_CODEC_ENDING=signoff`, the previous one
-// keyed apart; each OPENING and ENDING sound measured or a source model as the user picked by ear.
+// its ENDING the link lost; each OPENING and ENDING sound measured or a source model as the user
+// picked by ear.
 
 const { CODEC } = run_board_sound_palettes_codec
 const { MG_DIAL, MG_OPEN } = run_board_theme_codec_opening
-const { MG_END } = run_board_theme_codec_ending
 const { TICK_MS } = run_board_theme_host_state
 const BEAT_MS = 1000
 const OVER_CUES_MS = [0, 3360, 4880]
@@ -35,18 +33,6 @@ const CONFIRM_PEAKS = [CALL_PEAK * 1.349, CALL_PEAK * 1.084]
 function times(cues: ReadonlyArray<Cue> | undefined): Array<number> {
 	return (cues ?? []).map(({ at_ms }) => at_ms)
 }
-
-async function signed_off(): Promise<typeof CODEC> {
-	vi.stubEnv('JOSH_BOARD_CODEC_ENDING', 'signoff')
-	vi.resetModules()
-	const module = await import('./run-board-sound-palettes-codec')
-
-	return module.run_board_sound_palettes_codec.CODEC
-}
-
-afterEach(() => {
-	vi.unstubAllEnvs()
-})
 
 describe('run_board_sound_palettes_codec', () => {
 	it('plays the OPENING on the dial and the call steps', () => {
@@ -69,19 +55,10 @@ describe('run_board_sound_palettes_codec', () => {
 		expect(new Set(gaps)).toEqual(new Set([BEAT_MS]))
 	})
 
-	it('ends with the link lost by default, keyed as the plain ENDING', () => {
+	it('ends with the link lost, its last dot silent', () => {
 		expect(CODEC.name).toBe('codec')
 		expect(times(CODEC.ending_cues)).toEqual(OVER_CUES_MS)
-		expect(CODEC.ending_variant).toBeUndefined()
 		expect(CODEC.vanish.peak).toBe(0)
-	})
-
-	it('plays the previous ENDING under signoff, keyed apart', async () => {
-		const codec = await signed_off()
-
-		expect(times(codec.ending_cues)).toEqual([0, MG_END.close * TICK_MS])
-		expect(codec.ending_variant).toBe('signoff')
-		expect(codec.vanish.peak).toBeGreaterThan(0)
 	})
 })
 
@@ -158,7 +135,7 @@ describe('run_board_sound_palettes_codec final mix', () => {
 })
 
 describe('run_board_sound_palettes_codec the PROGRESS end', () => {
-	const { CLOSE, CLOSE_TOP } = run_board_sound_codec_calls
+	const { CLOSE_TOP } = run_board_sound_codec_calls
 	const PROGRESS_PEAK = 0.09
 
 	it('plays the CLOSE with its top at the PROGRESS peak, ringing on for its faded tail', () => {
@@ -168,8 +145,7 @@ describe('run_board_sound_palettes_codec the PROGRESS end', () => {
 		expect(CODEC.progress_ring_ms).toBeGreaterThan(0)
 	})
 
-	it('adds only the top and the fade to the CLOSE', () => {
-		expect(CLOSE_TOP.lines).toBe(CLOSE.lines)
+	it('adds the top and the fade to the codec closing', () => {
 		expect(CLOSE_TOP.noise.knots.at(-1)).toEqual([790, 0])
 		expect(CLOSE_TOP.upper?.spectrum.every(([low]) => low >= 10_000)).toBe(true)
 	})

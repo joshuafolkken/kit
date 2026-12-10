@@ -363,22 +363,6 @@ describe('run_board_sound_score.score_of ring past a long start', () => {
 	})
 })
 
-describe('run_board_sound_score.score_of ending variant', () => {
-	it('keys an ENDING of another variant a WAV of its own, the opening keyed alike', () => {
-		writes()
-		const plain = palette_of()
-		const score = score_of(plain)
-		const signoff = score_of({ ...plain, ending_variant: 'signoff' })
-		const ms = String(PART_MS)
-
-		expect([score.part('ending', PART_MS), signoff.part('ending', PART_MS)]).toStrictEqual([
-			`/sounds/${plain.name}-ending-${ms}.wav`,
-			`/sounds/${plain.name}-ending-${ms}-signoff.wav`,
-		])
-		expect(signoff.part('opening', PART_MS)).toBe(score.part('opening', PART_MS))
-	})
-})
-
 // The ROW's, PROGRESS's, opening's and NOTICE's tracks of `score` with `variant` in force.
 function variant_tracks(score: Score, variant: string): Array<string | undefined> {
 	return within(variant, () => [

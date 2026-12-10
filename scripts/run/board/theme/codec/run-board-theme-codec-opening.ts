@@ -1,7 +1,9 @@
 import { run_board_theme_host_grid } from '#scripts/run/board/theme/host/run-board-theme-host-grid'
+import { run_board_theme_host_hash } from '#scripts/run/board/theme/host/run-board-theme-host-hash'
 import { run_board_theme_host_parts } from '#scripts/run/board/theme/host/run-board-theme-host-parts'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import type {
+	Cell,
 	Corners,
 	Grid,
 	ThemePart,
@@ -9,7 +11,6 @@ import type {
 import { run_board_theme_codec_call } from './run-board-theme-codec-call'
 import { run_board_theme_codec_context, type Codec } from './run-board-theme-codec-context'
 import { run_board_theme_codec_data } from './run-board-theme-codec-data'
-import { run_board_theme_codec_ending } from './run-board-theme-codec-ending'
 import { run_board_theme_codec_unit, type UnitLook } from './run-board-theme-codec-unit'
 
 // The codec theme's opening (joshuafolkken/kit#8917), ported from the confirmed theme demo: a codec
@@ -20,13 +21,13 @@ import { run_board_theme_codec_unit, type UnitLook } from './run-board-theme-cod
 // line; then a radar sweep runs in from the radar's side and leaves the board at full brightness
 // behind it, and the frame goes out.
 
-const { BOLD, bg, dimmed, fg, rect_frame, restyle } = run_board_theme_host_grid
+const { BOLD, bg, dimmed, fg, pick, rect_frame, restyle } = run_board_theme_host_grid
+const { hash } = run_board_theme_host_hash
 const { eased } = run_board_theme_host_parts
 const { TICK_MS } = run_board_theme_host_state
 const { CODEC } = run_board_theme_codec_context
 const { GREEN, freq_at } = run_board_theme_codec_data
 const { codec_freq, talking_level } = run_board_theme_codec_call
-const { static_row } = run_board_theme_codec_ending
 const { BLANK, MG_DIM, MG_LINE, codec_unit, codec_window, screen_frame } =
 	run_board_theme_codec_unit
 
@@ -66,6 +67,24 @@ const HALF = 2
 // The static burst as the codec closes, over the static's end: the middle row and one either side.
 const BURST = { ticks: 6, rows: 1, share: 0.6 }
 const PTT_FLASH = `${fg('20;40;25')}${BOLD}${bg(GREEN.bright)}`
+const STATIC = { glyphs: '░▒▓·', drift: 0.1 }
+const SALT = { share: 61, glyph: 62, grey: 63, drift: 64 }
+const STATIC_GREYS: ReadonlyArray<string> = ['60;60;60', '110;110;110', GREEN.shade]
+
+// A cell breaking up into static: a few of them flicker as the static drifts.
+function static_cell(x: number, y: number, tick: number): Cell {
+	const seed = hash(x, y, SALT.drift) < STATIC.drift ? Math.floor(tick / HALF) : 0
+	const glyph = pick(STATIC.glyphs, hash(x, y, SALT.glyph + seed))
+
+	return [glyph, fg(pick(STATIC_GREYS, hash(y, x, SALT.grey)))]
+}
+
+// `share` of the row's drawn cells broken up into static, each cell at its own moment.
+function static_row(row: Array<Cell>, y: number, tick: number, share: number): void {
+	for (const [x, [ch]] of row.entries()) {
+		if (ch !== ' ' && hash(x, y, SALT.share) < share) row[x] = static_cell(x, y, tick)
+	}
+}
 
 // The frame's corners at `time`, eased out from the codec's to the screen's a cell at a time.
 function frame_corners(codec: Codec, time: number): Corners {
@@ -170,7 +189,7 @@ function call_closing(codec: Codec, grid: Grid, under: Grid, time: number): void
 }
 
 // The static burst (`run-board-sound-palettes-codec.ts`): as the codec closes, its middle rows break
-// up into the ending's static, inside the codec's width only.
+// up into static, inside the codec's width only.
 function static_band(codec: Codec, row: Grid[number], y: number, tick: number): void {
 	const { x } = codec.codec_at
 	const band = row.slice(x, x + CODEC.w)

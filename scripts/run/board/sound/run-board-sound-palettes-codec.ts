@@ -1,6 +1,4 @@
-import { run_board_theme_codec_ending } from '#scripts/run/board/theme/codec/run-board-theme-codec-ending'
 import { run_board_theme_codec_opening } from '#scripts/run/board/theme/codec/run-board-theme-codec-opening'
-import { run_board_theme_codec_over } from '#scripts/run/board/theme/codec/run-board-theme-codec-over'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { run_board_sound_codec } from './run-board-sound-codec'
 import { run_board_sound_codec_calls } from './run-board-sound-codec-calls'
@@ -34,14 +32,13 @@ import { run_board_sound_voice, type Bed, type Sound } from './run-board-sound-v
 // pick for the close) as the NOTICE ends; the peak stays silent. A ROW: the MSX
 // Metal Gear's trill and glide (E-9T5MpXftg 14.85 s, the user's pick) as the contact comes in, the
 // main menu's rush (its clean take, l-IY1zkMbXM 102.90 s) as it settles. A PROGRESS: the codec closing as its call ends. The ENDING, the game over (l-IY1zkMbXM 73.70 s): its whine (syYug2rV1qQ 1.07 s) as the
-// flare comes in, the call coming in as CALLBACK lights, the shot (l-IY1zkMbXM 78.58 s); the previous
-// ending (`JOSH_BOARD_CODEC_ENDING=signoff`) keeps the main menu's flutter (qbWCYrofB64 6.81 s), the
-// codec closing and putting an item down (GtivnpsI3R8 1.26 s). IDLE stays silent.
+// flare comes in, the call coming in as CALLBACK lights, the shot (l-IY1zkMbXM 78.58 s). IDLE stays
+// silent.
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its levels */
 
 const { sound_of } = run_board_sound_codec_measured
-const { CLOSE, CLOSE_TOP, HISS } = run_board_sound_codec_calls
+const { CLOSE_TOP, HISS } = run_board_sound_codec_calls
 const { SELECT } = run_board_sound_codec_dial
 const { BANG } = run_board_sound_codec_over
 const { CONFIRM_LOCK, CONFIRM_NEXT } = run_board_sound_codec_source_confirm
@@ -141,13 +138,11 @@ function play_of(render: Render): Play {
 	}
 }
 
-const { COUNTDOWN, DROP, RADAR_CLEAR } = run_board_sound_codec_items
-const { QB3, QB5 } = run_board_sound_codec_menu
+const { COUNTDOWN, RADAR_CLEAR } = run_board_sound_codec_items
+const { QB5 } = run_board_sound_codec_menu
 const { TRILL } = run_board_sound_codec_msx
 const { NOTICE_END, PEAK_TICKS, TICK_MS, TRACE_END, TRACE_EVERY } = run_board_theme_host_state
 const { MG_DIAL, MG_OPEN } = run_board_theme_codec_opening
-const { MG_END } = run_board_theme_codec_ending
-const { SIGN_OFF, is_sign_off } = run_board_theme_codec_over
 
 const SILENT: Sound = { peak: 0, layers: [] }
 const QUIET: Bed = { peak: 0, from_gain: 1 }
@@ -165,8 +160,6 @@ const HISS_PEAK = 0.23
 // one's loudest short window).
 const CONFIRM_PEAK = CALL_PEAK * 0.989
 const PART_PEAK = 0.12
-// The previous ENDING's flutter, under the parts' level.
-const QB3_PEAK = PART_PEAK * 0.8
 // The game over's shot is the ENDING's loudest, at the notice's peak.
 const OVER_BANG_PEAK = 0.22
 const OVER_WHINE_PEAK = 0.14
@@ -181,7 +174,7 @@ const BEAT_MS = 1000
 // How long a NOTICE shows: to its peak, then its effect to one tick before its end
 // (`run-board-sound-score.ts` → `AFTER_PEAK_MS`).
 const NOTICE_MS = (PEAK_TICKS + NOTICE_END - 1) * TICK_MS
-// The NOTICE's close, the radar clearing, at the previous ENDING's level, under the alert's.
+// The NOTICE's close, the radar clearing, at the parts' level, under the alert's.
 const NOTICE_CLOSE_PEAK = PART_PEAK
 
 // How long `sound` plays.
@@ -216,15 +209,6 @@ function opening_cues(play: Play): Array<Cue> {
 		{ at_ms: MG_OPEN.ptt * TICK_MS, sound: play('ENTER', CALL_PEAK) },
 		{ at_ms: MG_OPEN.open * TICK_MS, sound: play('HISS', HISS_PEAK) },
 		{ at_ms: MG_OPEN.sweep * TICK_MS, sound: play('WHINE', WHINE_PEAK) },
-	]
-}
-
-// The previous ENDING, kept while `JOSH_BOARD_CODEC_ENDING=signoff` plays it: the main menu's
-// flutter as the call drops, the codec closing as the codec closes.
-function sign_off_cues(render: Render): Array<Cue> {
-	return [
-		{ at_ms: 0, sound: render.measured(QB3, QB3_PEAK) },
-		{ at_ms: MG_END.close * TICK_MS, sound: render.measured(CLOSE, CALL_PEAK) },
 	]
 }
 
@@ -288,8 +272,7 @@ function row_of(render: Render): Palette['row'] {
 
 // The codec palette named `name`, its data played by `render`: the PROGRESS's end the codec closing
 // with its top (`CLOSE_TOP`); the board appearing on the codec's whine, an OPENING cue at the sweep
-// rather than a last sound ending with the OPENING; the previous ENDING's last dot going out on
-// putting an item down, the game over ending silent, the previous ENDING a WAV of its own.
+// rather than a last sound ending with the OPENING; the ENDING silent after its cues.
 function codec_palette(name: string, render: Render): Palette {
 	return {
 		name,
@@ -298,11 +281,10 @@ function codec_palette(name: string, render: Render): Palette {
 		progress_end: render.measured(CLOSE_TOP, PROGRESS_PEAK),
 		progress_ring_ms: ms_of(CLOSE_TOP),
 		appear: SILENT,
-		vanish: is_sign_off() ? render.measured(DROP, PART_PEAK) : SILENT,
+		vanish: SILENT,
 		opening_cues: opening_cues(play_of(render)),
-		ending_cues: is_sign_off() ? sign_off_cues(render) : over_cues(play_of(render)),
+		ending_cues: over_cues(play_of(render)),
 		part_bed: QUIET,
-		...(is_sign_off() && { ending_variant: SIGN_OFF }),
 	}
 }
 
@@ -332,9 +314,6 @@ function event_sounds(render: Render, variant: string): Array<readonly [string, 
 		['TRILL', () => render.measured(TRILL, ROW_PEAK)],
 		['QB5', () => render.measured(QB5, ROW_PEAK)],
 		['CLOSE_TOP', () => render.measured(CLOSE_TOP, PROGRESS_PEAK)],
-		['QB3', () => render.measured(QB3, QB3_PEAK)],
-		['CLOSE', () => render.measured(CLOSE, CALL_PEAK)],
-		['DROP', () => render.measured(DROP, PART_PEAK)],
 	]
 }
 
@@ -355,9 +334,6 @@ const SOUND_ORDER = [
 	'TRILL',
 	'QB5',
 	'CLOSE_TOP',
-	'QB3',
-	'CLOSE',
-	'DROP',
 ]
 
 // The sounds of sound variant `variant`'s palette, played by `render`.

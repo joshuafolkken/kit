@@ -95,9 +95,6 @@ interface Palette {
 	ending_cues?: ReadonlyArray<Cue>
 	// The OPENING's and the ENDING's bed where it is not the NOTICE's.
 	part_bed?: Bed
-	// The name of the ENDING the run picked where the theme has more than one
-	// (`JOSH_BOARD_CODEC_ENDING`), so each ENDING is a WAV of its own.
-	ending_variant?: string
 	// Every one-shot sound the palette plays, each alone at the level it plays at, by the name the sound
 	// demo lists it by (`run-board-theme-sound-demo.ts`); left out where a theme has no sound demo.
 	sounds?: ReadonlyMap<string, () => Sound>
@@ -313,14 +310,6 @@ function part_track(palette: Palette, name: PartName, ms: number): Samples {
 	)
 }
 
-// A part's track key: its length, and for an ENDING the variant the run picked where it has one
-// (`Palette.ending_variant`), so each is a WAV of its own.
-function part_key(palette: Palette, name: PartName, ms: number): string {
-	const ending = name === 'ending' ? palette.ending_variant : undefined
-
-	return ending === undefined ? String(ms) : `${String(ms)}-${ending}`
-}
-
 // A track at its own loudness: `pcm` scales to the loudest sample, so it is given that loudest, held
 // under `TRACK_LIMIT`. A silent track has no samples.
 function track_pcm(render: () => Samples): Int16Array {
@@ -366,9 +355,7 @@ function track_wav(name: string, key: string, render: () => Samples): string | u
 }
 
 function part_wav(palette: Palette, part: PartName, ms: number): string | undefined {
-	return track_wav(`${palette.name}-${part}`, part_key(palette, part, ms), () =>
-		part_track(palette, part, ms),
-	)
+	return track_wav(`${palette.name}-${part}`, String(ms), () => part_track(palette, part, ms))
 }
 
 function progress_wav(palette: Palette, letters: number): string | undefined {
