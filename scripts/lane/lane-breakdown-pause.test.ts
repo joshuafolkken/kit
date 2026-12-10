@@ -80,14 +80,6 @@ describe('lane_breakdown_pause.of', () => {
 		])
 	})
 
-	it("drops run:merge's bare park that repeats the labelled park before it", () => {
-		const events = [event(6, STALLED_PARK), event(7, PARKED), event(8, PARKED)]
-
-		expect(lane_breakdown_pause.of(events, ISSUE, SPAN).map((mark) => mark.name)).toStrictEqual([
-			STALLED_ROW,
-		])
-	})
-
 	it("leaves out another lane's park, another kind of event and a park outside the lane", () => {
 		const events = [
 			event(5, '#55440 waiting on #5582'),
@@ -96,6 +88,32 @@ describe('lane_breakdown_pause.of', () => {
 		]
 
 		expect(lane_breakdown_pause.of(events, ISSUE, SPAN)).toStrictEqual([])
+	})
+})
+
+// joshuafolkken/kit#9608: run:merge writes a bare park for a child a labelled park already parked.
+describe('lane_breakdown_pause.of — the bare park run:merge repeats', () => {
+	it("drops run:merge's bare park that repeats the labelled park before it", () => {
+		const events = [event(6, STALLED_PARK), event(7, PARKED)]
+
+		expect(lane_breakdown_pause.of(events, ISSUE, SPAN).map((mark) => mark.name)).toStrictEqual([
+			STALLED_ROW,
+		])
+	})
+
+	it('keeps a bare park after a bare park, or after a child launch that followed a labelled park', () => {
+		const events = [
+			event(6, STALLED_PARK),
+			event(7, '#5544 launched', 'child-launch'),
+			event(8, PARKED),
+			event(9, PARKED),
+		]
+
+		expect(lane_breakdown_pause.of(events, ISSUE, SPAN).map((mark) => mark.name)).toStrictEqual([
+			STALLED_ROW,
+			'park',
+			'park',
+		])
 	})
 })
 
