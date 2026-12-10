@@ -29,6 +29,20 @@ with what it measured. A failing item goes back to fitting, never to the user.
 7. S1 → untouched unless the user ordered that change in words; never set automatically
    (「勝手に S1 にセットしない」).
 8. Table → the reply's lists follow "Table rules" and "Table template" below, checked row by row.
+9. Whole sound → the render through the clip's own analysis (same rate, window, hop and bands, each
+   in dB re its loudest cell, aligned on the onset at 1% of peak), compared over the whole length
+   (「作った音を原音と同じ方法で解析し直し、音全体を重ねて比べる」); each line's numbers stated:
+   - map → Bark × 10 ms cells over −50 dB in either: the share over 6 dB apart and the worst
+     regions (ms, band); a region over 6 dB for ≥30 ms flagged;
+   - pitch → the main line per 10 ms: start and end pitch, glide or steps; a jump over 50 cents
+     between frames in one only, or a difference over 10 cents held ≥50 ms, flagged;
+   - gaps → a drop over 10 dB for over 10 ms (a gap, a re-trigger) in one only flagged;
+   - envelope → attack, sustain, decay, end; attack over 20 ms, sustain over 2 dB, or end over
+     40 ms or 20% of the length apart flagged.
+
+   A flagged region → refit it, or list it as a numbered difference in the table (scratch
+   `c48/bark.ts` map, `c48/glide.ts` pitch, on `c48/lib.ts`, the 8 ALERT check 「8-7」; set the
+   clip path and segment). Why: features not extracted are never compared (13 TRILL's glide).
 
 ## Table rules
 
