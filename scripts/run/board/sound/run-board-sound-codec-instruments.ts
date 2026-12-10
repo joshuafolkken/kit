@@ -1022,6 +1022,29 @@ const BANG_CHIP: ReadonlyArray<ChipNote> = [
 	{ note: BANG_RING_NOTE, blocks: BANG_RING_LOOP },
 ]
 
+// The shot with less data, for SOUND 3 against SOUND 2's (the user's experiment, 2026-12-10): each of
+// BANG_CHIP's noise spans stored at the lowest rate its top edge needs, the edge well under its half
+// rate; every span but the body a loop of about 0.4 s (`run-board-sound-codec-spu.ts` → `grain_looped`,
+// periodic by construction), each of its own length so no two loops line up, the decay still each
+// note's envelope; the body one-shot. Per span: its note, its rate, its loop in blocks (0 one-shot) and
+// its level against BANG_CHIP's, read once from the render against SOUND 2's (a scratch fit, 2026-12-10).
+const SMALL_BANG_SPANS: ReadonlyArray<
+	readonly [note: Note, rate: number, blocks: number, gain: number]
+> = [
+	[BANG_LOW_NOTE, 2000, 0, 1],
+	[BANG_LOW_MID_NOTE, 8000, 114, 0.849],
+	[BANG_MID_NOTE, 11_025, 165, 1.103],
+	[BANG_UPPER_MID_NOTE, 16_000, 217, 1],
+	[BANG_TOP_NOTE, 44_100, 646, 0.858],
+]
+const SMALL_BANG_CHIP: ReadonlyArray<ChipNote> = [
+	...SMALL_BANG_SPANS.map(([note, rate, blocks, gain]) => ({
+		note: { ...note, instrument: { ...note.instrument, rate }, gain },
+		blocks,
+	})),
+	{ note: BANG_RING_NOTE, blocks: BANG_RING_LOOP },
+]
+
 // The radar clearing on the PS2's SPU2 at 48 kHz, fitted to 8twQWh_XpTs 5.03-6.06 s (scratch radar,
 // 2026-12-10): one 48 kHz sample of the clip's 2100 Hz tone, its odd partials at the clip's levels
 // against the fundamental, looped over RADAR_LOOP blocks (whole cycles of each); keyed twice, a short
@@ -2643,7 +2666,7 @@ const DECIDED: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
 	[COUNTDOWN, COUNTDOWN_NOTES],
 ])
 
-// The fitted cues still waiting for the user's ear, for SOUND 2 and 3 over SOUND 1: none while each
+// The fitted cues still waiting for the user's ear, for SOUND 2, 3 and 4 over SOUND 1: none while each
 // candidate plays on the chip itself (CHIP_CANDIDATES).
 const CANDIDATES: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>()
 
@@ -2651,12 +2674,12 @@ const CANDIDATES: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>()
 // every sound set, each with no measured or source data under it: the alert (2026-12-09).
 const DECIDED_CHIPS = { ALERT: ALERT_CHIP }
 
+// The cues played on the SPU itself, each keyed by the SOUND 1 data it replaces.
+type ChipCues = ReadonlyMap<Measured | Source, ReadonlyArray<ChipNote>>
+
 // The fitted cues played on the SPU itself (`run-board-sound-codec-spu.ts`), still waiting for the
-// user's ear, for SOUND 2 and 3.
-const CHIP_CANDIDATES: ReadonlyMap<Measured | Source, ReadonlyArray<ChipNote>> = new Map<
-	Measured | Source,
-	ReadonlyArray<ChipNote>
->([
+// user's ear, for SOUND 2 and 4.
+const CHIP_CANDIDATES: ChipCues = new Map<Measured | Source, ReadonlyArray<ChipNote>>([
 	[OVER_WHINE, OVER_WHINE_CHIP],
 	[WHINE, OPENING_WHINE_CHIP],
 	[HISS, HISS_CHIP],
@@ -2667,7 +2690,17 @@ const CHIP_CANDIDATES: ReadonlyMap<Measured | Source, ReadonlyArray<ChipNote>> =
 	[SELECT, SELECT_CHIP],
 ])
 
-const run_board_sound_codec_instruments = { CANDIDATES, CHIP_CANDIDATES, DECIDED, DECIDED_CHIPS }
+// SOUND 3, the experiments: the candidates with each experiment in place of the cue it tries — the
+// shot with less data (SMALL_BANG_CHIP).
+const CHIP_EXPERIMENTS: ChipCues = new Map([...CHIP_CANDIDATES, [BANG, SMALL_BANG_CHIP]])
+
+const run_board_sound_codec_instruments = {
+	CANDIDATES,
+	CHIP_CANDIDATES,
+	CHIP_EXPERIMENTS,
+	DECIDED,
+	DECIDED_CHIPS,
+}
 
 export { run_board_sound_codec_instruments }
-export type { Fitted }
+export type { ChipCues, Fitted }

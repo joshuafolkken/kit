@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { run_board_sound_codec_spu, type Voice } from './run-board-sound-codec-spu'
+import { run_board_sound_codec_spu, type ChipNote, type Voice } from './run-board-sound-codec-spu'
 import { run_board_sound_shape } from './run-board-sound-shape'
 
-// The SPU model: the ADPCM round trip, the pitch register's rate, a looped and a one-shot read, and a
-// note rendered under its ADSR at the output rate.
+// The SPU model: the ADPCM round trip, the pitch register's rate, a looped and a one-shot read, a note
+// rendered under its ADSR at the output rate, and a grain's sample looped or one-shot.
 
-const { BLOCK_SAMPLES, SPU_RATE, decode, encode, hz_of, read, render } = run_board_sound_codec_spu
+const { BLOCK_SAMPLES, SPU_RATE, chip_samples, decode, encode, hz_of, read, render } =
+	run_board_sound_codec_spu
 const { SAMPLE_RATE } = run_board_sound_shape
 const TONE_HZ = 441
 // 700 samples: 7 whole cycles of 441 Hz at 44.1 kHz in 25 whole blocks, so the loop is seamless.
@@ -104,5 +105,48 @@ describe('run_board_sound_codec_spu render', () => {
 
 		expect(held / full).toBeCloseTo(ADSR.sustain, 1)
 		expect(rms(out, out.length - SAMPLES_PER_MS)).toBeLessThan(0.001)
+	})
+})
+
+// A grain chip note at the output rate, held at full for LENGTH ms: looped over `blocks`, one-shot at 0.
+function grain_chip(blocks: number): ChipNote {
+	return {
+		note: {
+			instrument: {
+				rate: SAMPLE_RATE,
+				pitch: 0,
+				harmonics: [],
+				grain: { spectrum: [[2000, 6000, 0]], level: AMPLITUDE, seed: 7 },
+			},
+			length: LENGTH,
+			gain: 1,
+			envelope: [
+				[0, 1],
+				[LENGTH, 1],
+			],
+		},
+		blocks,
+		rate: SAMPLE_RATE,
+	}
+}
+
+describe('run_board_sound_codec_spu chip_samples, a grain', () => {
+	const GRAIN_BLOCKS = 10
+	const period = GRAIN_BLOCKS * BLOCK_SAMPLES
+
+	// The largest step between the second loop's span and the third's.
+	function drift(out: Float64Array): number {
+		const span = out.subarray(period, period * 2)
+
+		return Math.max(...span.map((value, index) => Math.abs(value - (out[index + period * 2] ?? 0))))
+	}
+
+	it('repeats a looped grain every loop and never a one-shot one', () => {
+		const looped_out = chip_samples(grain_chip(GRAIN_BLOCKS), 'adpcm')
+		const one_shot = chip_samples(grain_chip(0), 'adpcm')
+
+		expect(rms(looped_out)).toBeGreaterThan(0)
+		expect(drift(looped_out)).toBeLessThan(1e-9)
+		expect(drift(one_shot)).toBeGreaterThan(AMPLITUDE / 10)
 	})
 })

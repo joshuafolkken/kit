@@ -1,3 +1,4 @@
+import { run_board_sound_click } from './run-board-sound-click'
 import {
 	run_board_sound_codec_console,
 	type Adsr,
@@ -49,7 +50,8 @@ interface Voice {
 	rate?: number
 }
 
-// A console note (`run-board-sound-codec-console.ts`) on the chip: its instrument's harmonics made one
+// A console note (`run-board-sound-codec-console.ts`) on the chip: its instrument's harmonics (or its
+// grain, for an instrument of grain alone, one-shot where `blocks` is 0) made one
 // sample `blocks` long at the instrument's rate and looped whole, its speed written to the pitch
 // register each ms. Each partial is rounded to whole cycles of the loop, so the loop joins without a
 // click (a long loop moves a partial by under half the loop's rate); the coding error repeats with the
@@ -161,6 +163,9 @@ const TWICE = 2
 // A grain band's widest piece in Hz, and dB per decade of amplitude.
 const GRAIN_SPLIT = 500
 const DECIBELS = 20
+const DECADE = 10
+// A looped grain's lines under this level (-80 dB of a band at 0 dB) are left out.
+const LINE_FLOOR = 1e-4
 // Each tap's table entry from the fraction i, oldest first: 0xFF - i, 0x1FF - i, 0x100 + i, i.
 const TAPS: ReadonlyArray<readonly [base: number, sign: number]> = [
 	[GAUSS_SPAN - 1, -1],
@@ -612,16 +617,97 @@ function read_emphasized(spectrum: Spectrum, rate: number): Spectrum {
 	})
 }
 
-// A grain note's sample (an instrument of grain alone, `run-board-sound-codec-console.ts` → `Grain`): the
-// grain's bands as noise at the output rate, as long as the note reads, taken to the instrument's rate
-// (the bands kept under its half rate, as a PS1 sample tool's low-pass would) and coded one-shot at
-// SAMPLE_PEAK under `coding`, so the noise never repeats on a loop; the scale carries the grain's level
-// against the note's envelope, as the console's grain does.
-function grain_sampled(note: Note, grain: Grain, coding: Coding): Sampled {
-	const rate = note.instrument.rate ?? SPU_RATE
+// The loop `pcm` at SAMPLE_PEAK under `coding`, looping from its start (ADPCM coded as `encode_loop`
+// codes it, fed back at `feedback` where given), its scale against `pcm`'s levels.
+function looped_of(pcm: Samples, coding: Coding, feedback?: ReadonlyArray<number>): Sampled {
+	const scale = SAMPLE_PEAK / Math.max(...pcm.map((value) => Math.abs(value)))
+	const loop = pcm.map((value) => value * scale)
+	const sample = coding === 'adpcm' ? encode_loop(loop, feedback) : pcm_blocks(loop)
+
+	return { sample, loop: 0, scale }
+}
+
+// A band's gain at `hz` under its edges, a Butterworth high-pass at `low` and low-pass at `high`, each
+// of `order` (`run-board-sound-filter.ts` → `Band.order`).
+function edge_gain(hz: number, [low, high]: readonly [number, number], order: number): number {
+	const high_pass = 1 + (low / hz) ** (TWICE * order)
+	const low_pass = 1 + (hz / high) ** (TWICE * order)
+
+	return 1 / Math.sqrt(high_pass * low_pass)
+}
+
+// `spectrum`'s level at `hz`: its bands' powers added, each at its level in dB under its edges at
+// `order` (a band's resonant peak not read).
+function spectrum_level(spectrum: Spectrum, hz: number, order: number): number {
+	const power = spectrum.reduce(
+		(sum, [low, high, level]) =>
+			sum + (DECADE ** (level / DECIBELS) * edge_gain(hz, [low, high], order)) ** TWICE,
+		0,
+	)
+
+	return Math.sqrt(power)
+}
+
+// A line of a looped grain: its turn per sample, its level and its phase.
+type Line = readonly [turn: number, level: number, phase: number]
+
+// A looped grain's lines over `count` samples at `rate`: one on each whole number of cycles of the count
+// under half the rate, at the grain's spectrum's level there (its edges at the grain's order, first
+// order where none), raised by what the Gaussian read takes off it (as `looped_pcm` raises each
+// partial), at a phase drawn from the grain's seed; the lines under LINE_FLOOR left out.
+function grain_lines(grain: Grain, rate: number, count: number): Array<Line> {
+	const random = run_board_sound_click.seeded(grain.seed)
+	const order = grain.order ?? 1
+	const lines = Array.from({ length: Math.ceil(count / TWICE) - 1 }, function line(_, index): Line {
+		const cycles = index + 1
+
+		return [
+			(TURN * cycles) / count,
+			spectrum_level(grain.spectrum, (cycles * rate) / count, order),
+			TURN * random(),
+		]
+	})
+
+	return lines
+		.filter(([, level]) => level > LINE_FLOOR)
+		.map(([turn, level, phase]) => [turn, level / read_gain(turn), phase])
+}
+
+// `count` samples of `lines` added: periodic over the count, as each line makes whole cycles of it.
+function lines_sum(lines: ReadonlyArray<Line>, count: number): Samples {
+	const out = silence_of(count)
+
+	for (const [turn, level, phase] of lines) {
+		for (let index = 0; index < count; index += 1) {
+			out[index] = (out[index] ?? 0) + level * Math.sin(turn * index + phase)
+		}
+	}
+
+	return out
+}
+
+// A looped grain note's sample: the grain's noise `blocks` long at the instrument's rate, periodic over
+// them by construction (`grain_lines`), so the loop joins with no click; its loudest at the grain's
+// level, looped whole (`looped_of`). The note's envelope carries its decay.
+function grain_looped(chip: ChipNote, grain: Grain, coding: Coding): Sampled {
+	const count = chip.blocks * BLOCK_SAMPLES
+	const lines = grain_lines(grain, chip.note.instrument.rate ?? SPU_RATE, count)
+
+	return looped_of(at_peak(lines_sum(lines, count), grain.level), coding, chip.feedback)
+}
+
+// A grain note's sample (an instrument of grain alone, `run-board-sound-codec-console.ts` → `Grain`):
+// looped where the chip note has `blocks` (`grain_looped`); else the grain's bands as noise at the
+// output rate, as long as the note reads, taken to the instrument's rate (the bands kept under its half
+// rate, as a PS1 sample tool's low-pass would) and coded one-shot at SAMPLE_PEAK under `coding`, so the
+// noise never repeats on a loop; the scale carries the grain's level against the note's envelope, as
+// the console's grain does.
+function grain_sampled(chip: ChipNote, grain: Grain, coding: Coding): Sampled {
+	if (chip.blocks > 0) return grain_looped(chip, grain, coding)
+	const rate = chip.note.instrument.rate ?? SPU_RATE
 	const held: ReadonlyArray<Knot> = [
 		[0, 1],
-		[grain_ms(note), 1],
+		[grain_ms(chip.note), 1],
 	]
 	const noise_pcm = body(read_emphasized(grain.spectrum, rate), held, grain.seed, grain)
 	const step = SAMPLE_RATE / rate
@@ -633,17 +719,14 @@ function grain_sampled(note: Note, grain: Grain, coding: Coding): Sampled {
 }
 
 // The chip note's looped sample at SAMPLE_PEAK under `coding`: the loop once, looping from its start
-// (ADPCM coded as `encode_loop` codes it); a grain note's one-shot noise sample.
+// (`looped_of`); a grain note's noise sample (`grain_sampled`).
 function sampled(chip: ChipNote, coding: Coding): Sampled {
 	const { grain, harmonics } = chip.note.instrument
 
-	if (grain !== undefined && harmonics.length === 0) return grain_sampled(chip.note, grain, coding)
+	if (grain !== undefined && harmonics.length === 0) return grain_sampled(chip, grain, coding)
 	const pcm = looped_pcm(chip.note.instrument, chip.blocks * BLOCK_SAMPLES)
-	const scale = SAMPLE_PEAK / Math.max(...pcm.map((value) => Math.abs(value)))
-	const loop = pcm.map((value) => value * scale)
-	const sample = coding === 'adpcm' ? encode_loop(loop, chip.feedback) : pcm_blocks(loop)
 
-	return { sample, loop: 0, scale }
+	return looped_of(pcm, coding, chip.feedback)
 }
 
 // The note's pitch register for each of its `ms` on a chip clocked at `rate`: its speed at its
