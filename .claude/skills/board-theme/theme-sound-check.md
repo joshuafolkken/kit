@@ -98,6 +98,9 @@ ear asked for (the user, 2026-12-10).
    lines plus voice thickness (the whine's 「輝き」「厚み」). A sweep → one continuous glide, never
    stepped short lines; check its prominence (level over its ±20% band) against the clip (15
    CLOSE_TOP's 「チュイーン」: one 3630→1769 Hz sweep and its octave below; S2's steps lost 8–12 dB).
+   Highs heard less clear 「高音がはっきりクリアに」 → lines or noise per high band as the clip has
+   them ([fit](theme-sound-fit.md) → "Noise"; 15 CLOSE_TOP: lines 15–25 dB clear at 3–9 kHz, S3's
+   noise at their level).
 6. Noise, the most frequent correction → compare the tonal-to-noise balance per stage with the clip,
    check the noise falls to the floor where the clip's does, none carried into a later tone or past
    the end ([fit](theme-sound-fit.md) → "Noise"); a noise-main cue rebuilt as lines goes thin and

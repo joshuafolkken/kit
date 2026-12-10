@@ -3752,7 +3752,7 @@ const QB5_SPARK_CHIP: ReadonlyArray<ChipNote> = [
 	QB5_BUZZ,
 ]
 
-// SOUND 3's progress end: CLOSE_TOP_CHIP with the clip's whine clear (uTocTDcE0PY, read in scratch s3,
+// SOUND 2's progress end: CLOSE_TOP_CHIP with the clip's whine clear (uTocTDcE0PY, read in scratch s3,
 // 2026-12-10). The clip's whine is one falling tone that settles and holds (CLOSE_WHINE), an octave
 // under it alongside until it settles (CLOSE_WHINE_UNDER), near the clip's loudest above 1000 Hz
 // throughout; each a looped sine gliding on the tracked pitch and level ([ms, Hz, dB]), over the
@@ -3824,15 +3824,16 @@ const CLOSE_WHINE_UNDER: Track = [
 	[375, 877, -60],
 ]
 
-// A tracked tone as a looped sine keyed on at its first ms, gliding on its pitch, on its level.
-function glide_of(track: Track): ChipNote {
+// A tracked tone as a looped sample of its harmonics (a sine by default) keyed on at its first ms,
+// gliding on its pitch, on its level.
+function glide_of(track: Track, harmonics: ReadonlyArray<Line> = [[1, 1]]): ChipNote {
 	const first = track[0] ?? [0, 1, 0]
 	const [at, pitch] = first
 	const length = (track.at(-1) ?? first)[0] - at
 
 	return {
 		note: {
-			instrument: { pitch, harmonics: [[1, 1]] },
+			instrument: { pitch, harmonics },
 			at,
 			length,
 			gain: CLOSE_WHINE_GAIN,
@@ -3852,6 +3853,71 @@ const CLOSE_WHINE_CHIP: ReadonlyArray<ChipNote> = [
 	}),
 	glide_of(CLOSE_WHINE),
 	glide_of(CLOSE_WHINE_UNDER),
+]
+
+// SOUND 3's progress end, its highs clear: the clip's whine is one harmonic tone an octave under the
+// whine's track, its lines at every multiple standing clear over the band around each (scratch s3
+// `harm.ts`, 2026-12-10), where the plain glides left the noise layers there and an octave under
+// off the series. One glide plays it, each multiple in dB re the whine's line as the clip has them
+// along the fall.
+const CLOSE_CLEAR_SERIES: ReadonlyArray<Fold> = [
+	[1, -1],
+	[2, 0],
+	[3, -4.5],
+	[4, -13],
+	[5, -12],
+	[6, -15],
+	[7, -18],
+	[8, -24],
+	[9, -21],
+	[10, -23],
+]
+const CLOSE_CLEAR_TONE: Track = CLOSE_WHINE.map(([ms, hertz, database]) => [
+	ms,
+	hertz / 2,
+	database,
+])
+
+// The noise layers under those lines (CLOSE_TOP_CHIP's 2320-3700 and 3700-7700 Hz) were fitted to the
+// clip's energy less the measured lines, so they held the harmonics' energy too: while the whine
+// falls and holds they keep only the clip's floor between the lines, CLOSE_CLEAR_DROP under.
+const CLOSE_CLEAR_LOW = 2320
+const CLOSE_CLEAR_HIGH = 7700
+const CLOSE_CLEAR_FROM = 200
+const CLOSE_CLEAR_UNTIL = 510
+const CLOSE_CLEAR_DROP = amplitude(-10)
+
+function under_lines(chip: ChipNote): boolean {
+	const low = chip.note.instrument.grain?.spectrum[0]?.[0] ?? 0
+
+	return low >= CLOSE_CLEAR_LOW && low < CLOSE_CLEAR_HIGH
+}
+
+function while_whining(ms: number): boolean {
+	return ms > CLOSE_CLEAR_FROM && ms < CLOSE_CLEAR_UNTIL
+}
+
+// A noise layer under the whine's lines, CLOSE_CLEAR_DROP quieter while it falls and holds.
+function cleared(chip: ChipNote): ChipNote {
+	if (!under_lines(chip)) return chip
+
+	const knots = envelope_of(chip.note)
+	const edges = [CLOSE_CLEAR_FROM, CLOSE_CLEAR_UNTIL].map((ms): Knot => [ms, level_at(knots, ms)])
+	const dropped = knots.map(([ms, level]): Knot => [
+		ms,
+		while_whining(ms) ? level * CLOSE_CLEAR_DROP : level,
+	])
+	const envelope = [...dropped, ...edges].toSorted(([first], [second]) => first - second)
+
+	return { ...chip, note: { ...chip.note, gain: 1, envelope } }
+}
+
+const CLOSE_CLEAR_CHIP: ReadonlyArray<ChipNote> = [
+	...CLOSE_WHINE_CHIP.slice(0, -2).map((chip) => cleared(chip)),
+	glide_of(
+		CLOSE_CLEAR_TONE,
+		CLOSE_CLEAR_SERIES.map(([multiple, database]): Line => [multiple, amplitude(database)]),
+	),
 ]
 
 // Each fitted cue's notes, keyed by the SOUND 1 data they replace.
@@ -3902,14 +3968,14 @@ const CHIP_CANDIDATES: ChipCues = new Map([
 
 // SOUND 3, the experiments: the shared chips with each experiment in place of the cue it tries — the
 // shot with less data (SMALL_BANG_CHIP), the select with its noise body (SELECT_BODY_CHIP), the row's
-// chime with its spark (QB5_SPARK_CHIP), the progress's end with its whine (CLOSE_WHINE_CHIP), the
-// confirm as the frequency locks as the clean rip has it (CONFIRM_RIP_CHIP).
+// chime with its spark (QB5_SPARK_CHIP), the progress's end with its whine as a harmonic tone
+// (CLOSE_CLEAR_CHIP), the confirm as the frequency locks as the clean rip has it (CONFIRM_RIP_CHIP).
 const CHIP_EXPERIMENTS: ChipCues = new Map([
 	...SHARED_CHIPS,
 	[BANG, SMALL_BANG_CHIP],
 	[SELECT, SELECT_BODY_CHIP],
 	[QB5, QB5_SPARK_CHIP],
-	[CLOSE_TOP, CLOSE_WHINE_CHIP],
+	[CLOSE_TOP, CLOSE_CLEAR_CHIP],
 	[CONFIRM_LOCK, CONFIRM_RIP_CHIP],
 ])
 

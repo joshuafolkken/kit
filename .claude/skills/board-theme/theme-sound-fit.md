@@ -60,6 +60,7 @@ a fitted cue and handing it to the user: [check](theme-sound-check.md).
     band only where it stands 6 dB over it (2026-12-09; `run-board-sound-codec-source-opening.ts`).
 - Adding a noise or grain layer → never noisier than the clip; a grain over bands where the clip has lines reads as hiss (the user's rule, 2026-12-09; the whine, `run-board-sound-codec-instruments.ts`).
 - Matching a noise part's level to a reference → below each cue's own peak, in the stretch where it is heard, never raw power over the whole cue (2026-12-09; the select, `run-board-sound-codec-instruments.ts`).
+- A noise layer fitted as the clip less the measured lines → first every line a tone's series holds in its bands, half multiples too, each over its ±8% band; else the layer carries their energy as hiss (2026-12-10; the whine, `run-board-sound-codec-instruments.ts` → `CLOSE_CLEAR_CHIP`).
 - A band missing against the clip where the clip's lines already match → it is the clip's noise there; raising a harmonic past the clip's line is not the fix (2026-12-09; the select, `run-board-sound-codec-instruments.ts`).
 - A clip's noise band with a steep edge → a steep edge (`order`), never a first-order skirt; a noise
   band under a gliding tone → its edges follow the pitch (`glide`) (the user's rule, 2026-12-09).
