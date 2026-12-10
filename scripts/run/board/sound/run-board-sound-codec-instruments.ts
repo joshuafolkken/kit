@@ -1662,6 +1662,32 @@ const SELECT_RIP_BODY_NOTE: Note = {
 		},
 	},
 }
+// The decided select's high lines (the user's ear, 2026-12-10: S1 alone has the clip's clear high tone,
+// S2 and S3 sound alike): each SELECT line from SELECT_RIP_HIGH Hz (its 7.05 kHz blip, its 8.86 kHz
+// line, its sustained 9.70 kHz line) on its own pitch and envelope, coded as the rips are, at
+// SELECT_RIP_HIGH_GAIN: their level against the hold's fundamental as S1's (scratch c48 `sel.ts`).
+const SELECT_RIP_HIGH = 7000
+const SELECT_RIP_HIGH_GAIN = 0.73
+const SELECT_RIP_HIGH_LINE: ReadonlyArray<Line> = [[1, 1]]
+
+// A measured sound's lines as the console map plays them, the noise left out.
+function lines_of(measured: Measured): Array<Note> {
+	return measured_notes(measured).filter(function is_line(note: Note): boolean {
+		return note.instrument.harmonics.length > 0
+	})
+}
+
+// The decided select's lines from SELECT_RIP_HIGH Hz as rip-coded notes.
+function select_rip_highs(): Array<ChipNote> {
+	return lines_of(SELECT)
+		.filter((note) => note.instrument.pitch >= SELECT_RIP_HIGH)
+		.map(function high(note): ChipNote {
+			const chip = { note: { ...note, gain: SELECT_RIP_HIGH_GAIN }, blocks: SELECT_LOOP }
+
+			return rip_coded(chip, SELECT_RIP_HIGH_LINE)
+		})
+}
+
 const SELECT_RIP_CHIP: ReadonlyArray<ChipNote> = [
 	...SELECT_CHIP.map(function rip_select(chip, index): ChipNote {
 		const { harmonics, pitch } = chip.note.instrument
@@ -1674,6 +1700,7 @@ const SELECT_RIP_CHIP: ReadonlyArray<ChipNote> = [
 		return rip_coded(chip, rip_imaged([...lines, ...tops], pitch))
 	}),
 	{ note: SELECT_RIP_BODY_NOTE, blocks: 0, feedback: [] },
+	...select_rip_highs(),
 ]
 
 // The call's ring (BaL2ZnuNihM 0.26-3.10 s): two samples at a 16 kHz rate, imaged, 1178.5 and 1485 Hz
@@ -2980,13 +3007,6 @@ function one_shot_noise(
 		},
 		blocks: 0,
 	}
-}
-
-// A measured sound's lines as the console map plays them, the noise left out.
-function lines_of(measured: Measured): Array<Note> {
-	return measured_notes(measured).filter(function is_line(note: Note): boolean {
-		return note.instrument.harmonics.length > 0
-	})
 }
 
 const QB5_CHIP: ReadonlyArray<ChipNote> = [
