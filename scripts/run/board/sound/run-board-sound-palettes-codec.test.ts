@@ -196,11 +196,7 @@ describe('run_board_sound_palettes_codec variants', () => {
 		expect(cues.map((list) => times(list))).toEqual(first_cues.map((list) => times(list)))
 	})
 
-	it("plays SOUND 4, the PCM candidates, under a name of its own at SOUND 2's moments", () => {
-		const fourth = CODEC_VARIANTS['4'] ?? CODEC
-		const second = CODEC_VARIANTS['2'] ?? CODEC
-
-		expect(fourth.name).toBe('codec-4')
-		expect(times(fourth.ending_cues)).toEqual(times(second.ending_cues))
+	it('has no SOUND 4: SOUND 2 and SOUND 3 are the only variants past SOUND 1', () => {
+		expect(Object.keys(CODEC_VARIANTS)).toStrictEqual(['2', '3'])
 	})
 })

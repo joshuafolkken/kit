@@ -1,9 +1,8 @@
 // Which codec palette sounds, for the user to compare by ear (`run-board-sound-palettes-codec.ts` →
 // `CODEC_VARIANTS`): `1` the decided cues, `2` the undecided candidates, `3` the experiments (the
-// candidates with each experiment in place of the cue it tries, ADPCM as `2`), `4` the candidates with
-// the SPU's ADPCM noise off, for an A/B; a cue moves to `1` only on the user's OK
-// (the user's rule, 2026-12-09). Demo mode's `r` steps the one in force
-// (`run-board-demo-switches.ts`), its first set by `JOSH_BOARD_CODEC_SOUND=1|2|3|4`, `1` where it is
+// candidates with each experiment in place of the cue it tries, ADPCM as `2`); a cue moves to `1`
+// only on the user's OK (the user's rule, 2026-12-09). Demo mode's `r` steps the one in force
+// (`run-board-demo-switches.ts`), its first set by `JOSH_BOARD_CODEC_SOUND=1|2|3`, `1` where it is
 // unset or names no variant. Each variant's tracks are WAVs of their own, named by its palette
 // (`run-board-sound-score.ts` → `score_of`), and a preparer's ask carries the one it was asked with
 // (`run-board-sound-prepare-ask.ts`), which the preparer puts in force while it resolves the ask
@@ -16,14 +15,8 @@ const VARIANT_THEME = 'codec'
 const FIRST_VARIANT = '1'
 const SECOND_VARIANT = '2'
 const THIRD_VARIANT = '3'
-const FOURTH_VARIANT = '4'
 // The stops `r` steps through, in order.
-const VARIANT_STOPS: ReadonlyArray<string> = [
-	FIRST_VARIANT,
-	SECOND_VARIANT,
-	THIRD_VARIANT,
-	FOURTH_VARIANT,
-]
+const VARIANT_STOPS: ReadonlyArray<string> = [FIRST_VARIANT, SECOND_VARIANT, THIRD_VARIANT]
 
 // The variant `environment` names; the first where it names none.
 function variant_of(environment: NodeJS.ProcessEnv): string {
@@ -66,7 +59,6 @@ function within<T>(name: string | undefined, resolve: () => T): T {
 
 const run_board_sound_codec_variant = {
 	FIRST_VARIANT,
-	FOURTH_VARIANT,
 	SECOND_VARIANT,
 	THIRD_VARIANT,
 	VARIANT_ENV,

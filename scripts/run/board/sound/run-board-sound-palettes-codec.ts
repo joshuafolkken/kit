@@ -50,8 +50,7 @@ const { CLOSE, CLOSE_TOP, HISS } = run_board_sound_codec_calls
 const { SELECT } = run_board_sound_codec_dial
 const { BANG } = run_board_sound_codec_over
 const { CONFIRM_NEXT } = run_board_sound_codec_source_confirm
-const { FIRST_VARIANT, FOURTH_VARIANT, SECOND_VARIANT, THIRD_VARIANT } =
-	run_board_sound_codec_variant
+const { FIRST_VARIANT, SECOND_VARIANT, THIRD_VARIANT } = run_board_sound_codec_variant
 // The OPENING's and the game over's sounds as SOUND 1 plays them (2026-12-09): the dial's select, the
 // static and the shot as measured lines; both confirms the inventory menu's, the call's ring and both
 // whines as source models (`run-board-sound-codec-source.ts`). The user's rule (2026-12-09): SPU
@@ -84,17 +83,20 @@ interface Render {
 	chips: (chips: ReadonlyArray<ChipNote>, peak: number) => Sound
 }
 
-// Chip notes at `peak`, their samples stored under `coding` (`run-board-sound-codec-spu.ts`).
-function chips_of(coding: Coding): Render['chips'] {
-	return function played(chips: ReadonlyArray<ChipNote>, peak: number): Sound {
-		return run_board_sound_codec_spu.notes_sound(chips, peak, coding)
-	}
+// How every sound set stores the SPU's samples: ADPCM, as a PS1's are. The `pcm` coding
+// (`run-board-sound-codec-spu.ts` → `Coding`) is kept for a later player's ADPCM noise ON/OFF option;
+// no sound set plays it since its slot was dropped (the user, 2026-12-10).
+const SPU_CODING: Coding = 'adpcm'
+
+// Chip notes at `peak`, their samples stored under SPU_CODING (`run-board-sound-codec-spu.ts`).
+function spu_chips(chips: ReadonlyArray<ChipNote>, peak: number): Sound {
+	return run_board_sound_codec_spu.notes_sound(chips, peak, SPU_CODING)
 }
 
 const DATA_RENDER: Render = {
 	measured: sound_of,
 	source: run_board_sound_codec_source.sound_of,
-	chips: chips_of('adpcm'),
+	chips: spu_chips,
 }
 const { CANDIDATES, CHIP_CANDIDATES, CHIP_EXPERIMENTS, DECIDED, DECIDED_CHIPS } =
 	run_board_sound_codec_instruments
@@ -136,10 +138,9 @@ const FIRST_RENDER = chip_render(fitted_render(DECIDED, DATA_RENDER))
 const FITTED_RENDER = fitted_render(CANDIDATES, FIRST_RENDER)
 
 // `play`, but a cue `cues` fits on the SPU played as its chip notes, their samples stored under
-// `coding` (`run-board-sound-codec-spu.ts`).
+// SPU_CODING (`run-board-sound-codec-spu.ts`).
 function chips_or<Data extends Measured | Source>(
 	play: (data: Data, peak: number) => Sound,
-	coding: Coding,
 	cues: ChipCues,
 ): (data: Data, peak: number) => Sound {
 	return function played(data: Data, peak: number): Sound {
@@ -147,27 +148,25 @@ function chips_or<Data extends Measured | Source>(
 
 		if (chips === undefined) return play(data, peak)
 
-		return chips_of(coding)(chips, peak)
+		return spu_chips(chips, peak)
 	}
 }
 
 // SOUND 1 with every undecided fitted cue (FITTED_RENDER), each PS1 cue `cues` fits on the SPU,
-// measured or source, and each decided SPU cue played on the chip, its samples stored under `coding`.
-function spu_render(coding: Coding, cues: ChipCues): Render {
+// measured or source, and each decided SPU cue played on the chip, its samples stored under
+// SPU_CODING.
+function spu_render(cues: ChipCues): Render {
 	return {
-		measured: chips_or(FITTED_RENDER.measured, coding, cues),
-		source: chips_or(FITTED_RENDER.source, coding, cues),
-		chips: chips_of(coding),
+		measured: chips_or(FITTED_RENDER.measured, cues),
+		source: chips_or(FITTED_RENDER.source, cues),
+		chips: spu_chips,
 	}
 }
 
-// The candidates play the PS1 cues fitted on the SPU, their samples ADPCM as a PS1's are; the
-// experiments the candidates with each experiment's chip notes in place of the cue it tries, ADPCM
-// alike; the PCM candidates the candidates with the SPU's samples stored as PCM, the ADPCM's noise off,
-// for the user to compare by ear.
-const CANDIDATE_RENDER = spu_render('adpcm', CHIP_CANDIDATES)
-const EXPERIMENT_RENDER = spu_render('adpcm', CHIP_EXPERIMENTS)
-const PCM_RENDER = spu_render('pcm', CHIP_CANDIDATES)
+// The candidates play the PS1 cues fitted on the SPU; the experiments the candidates with each
+// experiment's chip notes in place of the cue it tries.
+const CANDIDATE_RENDER = spu_render(CHIP_CANDIDATES)
+const EXPERIMENT_RENDER = spu_render(CHIP_EXPERIMENTS)
 
 // A part's sound, named, at `peak`.
 type Play = (name: Part, peak: number) => Sound
@@ -437,17 +436,12 @@ const CANDIDATE = demo_palette('codec-2', CANDIDATE_RENDER, CANDIDATE_PEAKS, SEC
 // ear.
 const EXPERIMENT = demo_palette('codec-3', EXPERIMENT_RENDER, CANDIDATE_PEAKS, THIRD_VARIANT)
 
-// The candidates with the SPU's samples stored as PCM (`run-board-sound-codec-spu.ts` → `Coding`):
-// every cue SOUND 2 plays on the SPU without the ADPCM's noise, every other cue as SOUND 2 plays it.
-const PCM_CANDIDATE = demo_palette('codec-4', PCM_RENDER, CANDIDATE_PEAKS, FOURTH_VARIANT)
-
 // The palette of each sound variant other than the first, SOUND 1 being `CODEC`
 // (`run-board-sound-codec-variant.ts`): SOUND 2 the candidates, SOUND 3 the experiments against them,
-// SOUND 4 the candidates with the ADPCM's noise off, each for comparing with SOUND 2 by ear.
+// for comparing with SOUND 2 by ear.
 const CODEC_VARIANTS: Readonly<Record<string, Palette>> = {
 	[SECOND_VARIANT]: CANDIDATE,
 	[THIRD_VARIANT]: EXPERIMENT,
-	[FOURTH_VARIANT]: PCM_CANDIDATE,
 }
 
 const run_board_sound_palettes_codec = { CODEC, CODEC_VARIANTS, SOUND_ORDER }

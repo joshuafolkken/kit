@@ -8,7 +8,7 @@ import { run_board_sound_voice, type Sound } from './run-board-sound-voice'
 // theme types with one voice, so every part types with it). It has no typed end: its opening types no
 // letters, and its whine follows the static (the user, 2026-12-08).
 
-const { FOURTH_VARIANT, SECOND_VARIANT, THIRD_VARIANT } = run_board_sound_codec_variant
+const { SECOND_VARIANT, THIRD_VARIANT } = run_board_sound_codec_variant
 const TYPING_PEAK = 0.14
 // A tick every second letter: one each letter ran into a continuous noise (the user, 2026-12-08). The
 // clip ticks about 15 a second, between a letter's pace and every second letter's; a tick dies before
@@ -32,14 +32,12 @@ function experiment_tick(): Samples {
 
 const FIRST_VOICE = { name: 'codec-typing', peak: TYPING_PEAK, part: tick, every: TICK_EVERY }
 // The candidates' typing (`run-board-sound-palettes-codec.ts` → `CODEC_VARIANTS`): SOUND 1's tick, its
-// WAV of its own; SOUND 2 and 4 type alike, the typing not on the SPU; SOUND 3 types the experiment's
-// tick, its WAV of its own.
+// WAV of its own; SOUND 3 types the experiment's tick, its WAV of its own.
 const CANDIDATE_VOICE = { ...FIRST_VOICE, name: 'codec-2-typing' }
 const EXPERIMENT_VOICE = { ...FIRST_VOICE, name: 'codec-3-typing', part: experiment_tick }
 const VOICES: Readonly<Record<string, typeof FIRST_VOICE>> = {
 	[SECOND_VARIANT]: CANDIDATE_VOICE,
 	[THIRD_VARIANT]: EXPERIMENT_VOICE,
-	[FOURTH_VARIANT]: CANDIDATE_VOICE,
 }
 
 // The typing in the sound variant in force.

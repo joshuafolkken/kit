@@ -138,8 +138,8 @@ Read from `SKILL.md` → "2. Measure the original" (the user's workflow, 2026-11
   rule, 2026-12-09; `run-board-sound-palettes-codec.ts`).
 - Placing a cue in a sound set (`r`) → SOUND 1 the decided cues, each the exact version the user
   heard; SOUND 2 the candidates; SOUND 3 the experiment slot, SOUND 2's cues but where an experiment
-  replaces one, ADPCM (the user, 2026-12-10); SOUND 4 the candidates with the ADPCM noise off; a cue
-  moves to SOUND 1 only on the user's OK (the user's rule, 2026-12-09; `run-board-sound-codec-variant.ts`).
+  replaces one, ADPCM (the user, 2026-12-10); no SOUND 4 (the PCM slot dropped, its render kept in
+  `run-board-sound-codec-spu.ts` → `Coding`; the user, 2026-12-10); a cue moves to SOUND 1 only on the user's OK (the user's rule, 2026-12-09; `run-board-sound-codec-variant.ts`).
 - A cue the board does not play by default (DROP, only under the sign-off ending) → not fitted unless
   the user asks (the user's rule, 2026-12-09; `run-board-sound-codec-items.ts` → `DROP`).
 - A cause of a render differing from its clip found, or a measure decided → write its prevention rule

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { run_board_sound_codec_variant } from './run-board-sound-codec-variant'
 
 // The codec's sound variant: its first from `JOSH_BOARD_CODEC_SOUND`, `1` where unset or naming none,
-// and `r` stepping it through 1 and 2 and back.
+// and `r` stepping it through 1, 2 and 3 and back.
 
 const { FIRST_VARIANT, VARIANT_ENV, VARIANT_STOPS, step_variant, variant, variant_of } =
 	run_board_sound_codec_variant
@@ -22,7 +22,7 @@ describe('run_board_sound_codec_variant.variant_of', () => {
 				{ [VARIANT_ENV]: '5' },
 				{},
 			].map((environment) => variant_of(environment)),
-		).toStrictEqual(['2', '3', '4', '1', '1'])
+		).toStrictEqual(['2', '3', '1', '1', '1'])
 	})
 
 	it('starts the run on JOSH_BOARD_CODEC_SOUND', async () => {
@@ -35,15 +35,13 @@ describe('run_board_sound_codec_variant.variant_of', () => {
 })
 
 describe('run_board_sound_codec_variant.step_variant', () => {
-	it('steps 1 to 2 to 3 to 4 and back to 1', () => {
-		expect(VARIANT_STOPS).toStrictEqual(['1', '2', '3', '4'])
+	it('steps 1 to 2 to 3 and back to 1', () => {
+		expect(VARIANT_STOPS).toStrictEqual(['1', '2', '3'])
 		expect(variant()).toBe('1')
 		step_variant()
 		expect(variant()).toBe('2')
 		step_variant()
 		expect(variant()).toBe('3')
-		step_variant()
-		expect(variant()).toBe('4')
 		step_variant()
 		expect(variant()).toBe('1')
 	})

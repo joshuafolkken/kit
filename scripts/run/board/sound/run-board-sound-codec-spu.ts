@@ -34,7 +34,8 @@ interface Block {
 
 // How a chip note's sample is stored: `adpcm` as a PS1 sample is, or `pcm`, its 16-bit values as they
 // stand, the coding step bypassed: the same voice, read, interpolated and enveloped alike, without the
-// coding's noise (for comparing by ear).
+// coding's noise (for comparing by ear). No sound slot plays `pcm` now; it is kept on purpose (the user,
+// 2026-12-10) as the basis of a later player's ADPCM noise ON/OFF option.
 type Coding = 'adpcm' | 'pcm'
 
 // A block of a sample: ADPCM, or its BLOCK_SAMPLES 16-bit values as they stand (`pcm`).

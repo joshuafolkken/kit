@@ -5,7 +5,7 @@ import { run_board_theme_run, type SoundDemo, type ThemeRun } from './run-board-
 // The codec's sound demo, entered from demo mode by `r` (`run-board-theme-keys.ts`): every sound its
 // palette plays, each alone (`run-board-sound-palettes-codec.ts` → `SOUND_ORDER`), played in the slot
 // picked — the sound variant in force (`run-board-sound-codec-variant.ts`). `a` `d` or Left and Right
-// pick the previous and the next sound, `w` `s` or Up and Down the previous and the next slot, `1`-`4`
+// pick the previous and the next sound, `w` `s` or Up and Down the previous and the next slot, `1`-`3`
 // a slot and play the sound in it at once, Space or Enter play it; `r` goes back to demo mode, which
 // plays on in the slot picked last. While it holds, demo mode plays nothing of its own: only a key
 // sounds.
@@ -43,7 +43,7 @@ function wrapped(at: number, by: number, length: number): number {
 	return (((at + by) % length) + length) % length
 }
 
-// The slot a key picks: its own for `1`-`4`, the one before or after the one in force for a slot
+// The slot a key picks: its own for `1`-`3`, the one before or after the one in force for a slot
 // step; none for any other key.
 function slot_of(key: string): string | undefined {
 	const by = SLOT_STEPS.get(key)
