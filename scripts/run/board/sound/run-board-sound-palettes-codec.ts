@@ -71,11 +71,12 @@ function is_measured(name: Part): name is keyof typeof MEASURED_PARTS {
 
 // How a variant plays its data: a measured sound and a source, each at `peak`, as itself or as a
 // fitted cue's notes on the console (`run-board-sound-codec-console.ts`); a decided SPU cue's chip
-// notes at `peak`, their samples stored as the variant stores them.
+// notes at `peak`, their samples stored as the variant stores them; the alert's chip notes it plays.
 interface Render {
 	measured: (measured: Measured, peak: number) => Sound
 	source: (source: Source, peak: number) => Sound
 	chips: (chips: ReadonlyArray<ChipNote>, peak: number) => Sound
+	alert: ReadonlyArray<ChipNote>
 }
 
 // How every sound set stores the SPU's samples: ADPCM, as a PS1's are. The `pcm` coding
@@ -88,13 +89,14 @@ function spu_chips(chips: ReadonlyArray<ChipNote>, peak: number): Sound {
 	return run_board_sound_codec_spu.notes_sound(chips, peak, SPU_CODING)
 }
 
+const { CANDIDATES, CHIP_CANDIDATES, CHIP_EXPERIMENTS, DECIDED, DECIDED_CHIPS, EXPERIMENT_ALERT } =
+	run_board_sound_codec_instruments
 const DATA_RENDER: Render = {
 	measured: sound_of,
 	source: run_board_sound_codec_source.sound_of,
 	chips: spu_chips,
+	alert: DECIDED_CHIPS.ALERT,
 }
-const { CANDIDATES, CHIP_CANDIDATES, CHIP_EXPERIMENTS, DECIDED, DECIDED_CHIPS } =
-	run_board_sound_codec_instruments
 
 // `fallback` with each cue `fitted` holds played as its fitted notes on the console.
 function fitted_render(fitted: Fitted, fallback: Render): Render {
@@ -149,19 +151,20 @@ function chips_or<Data extends Measured | Source>(
 
 // SOUND 1 with every undecided fitted cue (FITTED_RENDER), each PS1 cue `cues` fits on the SPU,
 // measured or source, and each decided SPU cue played on the chip, its samples stored under
-// SPU_CODING.
-function spu_render(cues: ChipCues): Render {
+// SPU_CODING; the alert `alert`.
+function spu_render(cues: ChipCues, alert = DECIDED_CHIPS.ALERT): Render {
 	return {
 		measured: chips_or(FITTED_RENDER.measured, cues),
 		source: chips_or(FITTED_RENDER.source, cues),
 		chips: spu_chips,
+		alert,
 	}
 }
 
 // The candidates play the PS1 cues fitted on the SPU; the experiments the candidates with each
-// experiment's chip notes in place of the cue it tries.
+// experiment's chip notes in place of the cue it tries, the alert too (EXPERIMENT_ALERT).
 const CANDIDATE_RENDER = spu_render(CHIP_CANDIDATES)
-const EXPERIMENT_RENDER = spu_render(CHIP_EXPERIMENTS)
+const EXPERIMENT_RENDER = spu_render(CHIP_EXPERIMENTS, EXPERIMENT_ALERT)
 
 // A part's sound, named, at `peak`.
 type Play = (name: Part, peak: number) => Sound
@@ -309,11 +312,11 @@ function notice_cues(render: Render, alert: Sound): Array<Cue> {
 	return [...countdown_cues(render, alert), { at_ms: close_ms, sound: close }]
 }
 
-// The NOTICE: the alert as ALERT flashes, on the SPU (decided, `DECIDED_CHIPS`), then the countdown
+// The NOTICE: the alert as ALERT flashes, on the SPU (the render's, `Render`), then the countdown
 // beating on; nothing of its own on the blinks or the peak. The close is a cue (`notice_cues`), so it
 // ends with the NOTICE rather than being cut by it.
 function notice_of(render: Render): Palette['notice'] {
-	const call = render.chips(DECIDED_CHIPS.ALERT, NOTICE_PEAK)
+	const call = render.chips(render.alert, NOTICE_PEAK)
 
 	return { call, bed: QUIET, peak: SILENT, close: SILENT, cues: notice_cues(render, call) }
 }
@@ -372,7 +375,7 @@ function part_sounds(play: Play, peaks: OpeningPeaks): Array<readonly [string, (
 function event_sounds(render: Render, variant: string): Array<readonly [string, () => Sound]> {
 	return [
 		['RADAR_CLEAR', () => render.measured(RADAR_CLEAR, NOTICE_CLOSE_PEAK)],
-		['ALERT', () => render.chips(DECIDED_CHIPS.ALERT, NOTICE_PEAK)],
+		['ALERT', () => render.chips(render.alert, NOTICE_PEAK)],
 		['TICK', () => run_board_sound_codec.tick_sound(variant)],
 		['COUNTDOWN', () => render.measured(COUNTDOWN, COUNTDOWN_PEAK)],
 		['TRILL', () => render.measured(TRILL, ROW_PEAK)],

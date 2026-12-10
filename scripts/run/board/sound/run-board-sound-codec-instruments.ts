@@ -1876,7 +1876,7 @@ const CONFIRM_ON_RIP_CHIP: ReadonlyArray<ChipNote> = [
 // A line of a tone in Hz, its level re the tone's fundamental.
 type HzLine = readonly [hz: number, level: number]
 
-// The clip's lines over the select's 3rd harmonic, the high tone the ear hears (scratch c12 `linelvl.ts`,
+// The clip's lines over the select's 3rd harmonic, the high tone the ear hears (tracked line by line,
 // 2026-12-10): per part in SELECT_CHIP's order, each held within 30 Hz and 12-22 dB over the band's
 // floor, their images at 15.3-16.4 kHz in the clip too; the rise's and the ping's at their median over
 // the part, the hold's 3 dB over it, at the clip's band level there. The body's noise under them
@@ -2983,6 +2983,49 @@ const ALERT_CHIP: ReadonlyArray<ChipNote> = [
 	...ALERT_LINES.map(function keyed(line): ChipNote {
 		return alert_line(line)
 	}),
+]
+
+// The alert rougher and heavier, for SOUND 3 (the user's ear: rougher, grittier, heavier than the
+// decided alert, 2026-12-10; DVmL_6XyVhE from 1.04 s, its floor a percentile per band): ALERT_CHIP over
+// the clip's grit, the floor between its lines, one one-shot 22.05 kHz ADPCM noise sample. The clip
+// stands silent before the alert and the second upload (29ayN0ExAFw) has the floor within 5 dB, so it
+// is the alert's own, 10-30 dB over ALERT_CHIP's: flat from 50 Hz to 4 kHz (the low body under the
+// lines too), 10 dB down to 10 kHz; its envelope the clip's floor over time, re its hold.
+const ALERT_GRIT_GAIN = 0.9
+const ALERT_GRIT_NOTE: Note = {
+	...hiss_note(
+		[
+			[50, 450, 0],
+			[450, 2000, -2],
+			[2000, 4000, 0],
+			[4000, 10_000, -10],
+		],
+		[
+			[0, 0],
+			[50, 0.02],
+			[100, 0.15],
+			[150, 0.6],
+			[200, 1],
+			[340, 1],
+			[375, 0.56],
+			[425, 0.32],
+			[475, 0.16],
+			[525, 0.08],
+			[575, 0.05],
+			[625, 0.032],
+			[675, 0.02],
+			[725, 0.01],
+			[775, 0.007],
+			[825, 0.003],
+			[845, 0],
+		],
+		0,
+	),
+	gain: ALERT_GRIT_GAIN,
+}
+const ALERT_GRIT_CHIP: ReadonlyArray<ChipNote> = [
+	...ALERT_CHIP,
+	{ note: ALERT_GRIT_NOTE, blocks: 0 },
 ]
 
 // A measured sound's noise as the console map plays it (grain-only notes), its bands from 4 kHz up at
@@ -4145,8 +4188,10 @@ const DECIDED: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>([
 const CANDIDATES: Fitted = new Map<Measured | Source, ReadonlyArray<Note>>()
 
 // The cues played on the SPU itself (`run-board-sound-codec-spu.ts`) the user approved by ear, for
-// every sound set, each with no measured or source data under it: the alert (2026-12-09).
+// every sound set, each with no measured or source data under it: the alert (2026-12-09); SOUND 3
+// plays its experiment instead, the alert with its clip's grit (EXPERIMENT_ALERT).
 const DECIDED_CHIPS = { ALERT: ALERT_CHIP }
+const EXPERIMENT_ALERT = ALERT_GRIT_CHIP
 
 // The cues played on the SPU itself, each keyed by the SOUND 1 data it replaces.
 type ChipCues = ReadonlyMap<Measured | Source, ReadonlyArray<ChipNote>>
@@ -4197,6 +4242,7 @@ const run_board_sound_codec_instruments = {
 	CHIP_EXPERIMENTS,
 	DECIDED,
 	DECIDED_CHIPS,
+	EXPERIMENT_ALERT,
 }
 
 export { run_board_sound_codec_instruments }
