@@ -88,10 +88,14 @@ ear asked for (the user, 2026-12-10).
    from another clip, 10–35 cents off; the ENDING whine meant was the falling one).
 4. A buzzing, crackling or noisy cue → also analyse 1–2 ms frames for amplitude modulation,
    roughness, crackle and jitter, and name any trembling component before fitting; a Bark × 10 ms
-   map averages it away (14 QB5's electric-spark 「ビリビリ」).
+   map averages it away. Measure per band the pulse period and kurtosis, and each looped line's FM
+   depth in cents, not the noise level alone (14 QB5's 「ビリビリ」: a 9.071 ms (110.24 Hz) pulse
+   train, kurtosis 17 in 4.4–6.4 kHz against S2's 6.2; loop FM 18–36 cents against S2's 1–12).
 5. A band-mean distance that looks close → still track the clip's salient tonal lines (pitch,
    sweep, level over their neighbours) and check each stands out as in the clip; a sparkle is such
-   lines plus voice thickness (15 CLOSE_TOP's 「チュイーン」; the whine's 「輝き」「厚み」).
+   lines plus voice thickness (the whine's 「輝き」「厚み」). A sweep → one continuous glide, never
+   stepped short lines; check its prominence (level over its ±20% band) against the clip (15
+   CLOSE_TOP's 「チュイーン」: one 3630→1769 Hz sweep and its octave below; S2's steps lost 8–12 dB).
 6. Noise, the most frequent correction → compare the tonal-to-noise balance per stage with the clip,
    check the noise falls to the floor where the clip's does, none carried into a later tone or past
    the end ([fit](theme-sound-fit.md) → "Noise"); a noise-main cue rebuilt as lines goes thin and
@@ -103,6 +107,14 @@ ear asked for (the user, 2026-12-10).
 9. A cue the user cannot place 「どの音かわからない」 → fill the report's name rows before sending
    ("Report to the user"; three times, 2026-12-09).
 10. Refits that keep chasing numbers 「いつまでやるの？」 → "Stop on audibility" → "Rounds".
+11. The ear prefers a version the distance scores worse, twice → re-check the reference, not the
+    fit: compare each upload of the sound (a clean rip, an in-game capture) by loudest line,
+    centroid over 0–30 ms, attack, length and tail; in the segment, mark the music and the next
+    sound, and keep only lines 6 dB over the music in their band ([fit](theme-sound-fit.md) →
+    "Noise"): a part the clip's music hides plays bare on the board, and a distance with the music
+    added to the render does not see it (10 CONFIRM: the rip's loudest line 10.58 kHz, the
+    capture's 7.05 kHz; S2's ring-out 4–9 dB over the capture's, under its music, heard alone as a
+    second, rougher tone).
 
 - After every ear review — a refit request, or an OK that took more than one round → add or sharpen
   a lesson here in the same change (the user, 2026-12-10: 「今後も更新するように」).

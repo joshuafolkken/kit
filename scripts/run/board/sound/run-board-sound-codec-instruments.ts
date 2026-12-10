@@ -1608,9 +1608,10 @@ function confirm_ring_envelope(levels: ReadonlyArray<Knot>, end: number): Array<
 	return [[0, 0], ...knots, [end - CONFIRM_RING_ON, 0]]
 }
 
-// The confirm's ping, then its ring-out at `levels` to `end` (`confirm_ring_envelope`), both drawn as
-// `sampling` has them.
+// The confirm's ping, then its ring-out of `folds` at `levels` to `end` (`confirm_ring_envelope`), both
+// drawn as `sampling` has them.
 function confirm_chip(
+	folds: ReadonlyArray<Fold>,
 	levels: ReadonlyArray<Knot>,
 	end: number,
 	sampling: ConfirmSampling,
@@ -1625,11 +1626,11 @@ function confirm_chip(
 
 	return [
 		confirm_part(CONFIRM_PING, ping, CONFIRM_AT, sampling),
-		confirm_part(CONFIRM_RING, ring, CONFIRM_AT + CONFIRM_RING_ON, sampling),
+		confirm_part(folds, ring, CONFIRM_AT + CONFIRM_RING_ON, sampling),
 	]
 }
 
-const CONFIRM_CHIP = confirm_chip(CONFIRM_RING_LEVELS, CONFIRM_RING_END, {
+const CONFIRM_CHIP = confirm_chip(CONFIRM_RING, CONFIRM_RING_LEVELS, CONFIRM_RING_END, {
 	rate: CONFIRM_RATE,
 	top: CONFIRM_RATE / 2,
 	is_imaged: false,
@@ -1652,11 +1653,43 @@ const CONFIRM_LOCK_LEVELS: ReadonlyArray<Knot> = [
 const CONFIRM_LOCK_END = 177
 const CONFIRM_LOCK_RATE = 44_100
 const CONFIRM_LOCK_TOP = 16_400
-const CONFIRM_LOCK_CHIP = confirm_chip(CONFIRM_LOCK_LEVELS, CONFIRM_LOCK_END, {
+const CONFIRM_LOCK_SAMPLING: ConfirmSampling = {
 	rate: CONFIRM_LOCK_RATE,
 	top: CONFIRM_LOCK_TOP,
 	is_imaged: true,
-})
+}
+const CONFIRM_LOCK_CHIP = confirm_chip(
+	CONFIRM_RING,
+	CONFIRM_LOCK_LEVELS,
+	CONFIRM_LOCK_END,
+	CONFIRM_LOCK_SAMPLING,
+)
+
+// The confirm as the frequency locks, its ring-out as the clip lets it be heard (uTocTDcE0PY 12.230 s;
+// scratch c10 `track.ts`, 2026-12-10): CONFIRM_LOCK_CHIP's ping, but a ring-out of only the lines that
+// stand 6 dB or more over the scene's music in their band (the folds of the 2nd, 4th, 7th and 11th
+// harmonics, 3.53, 7.05, 9.69 and 2.66 kHz), each at the clip's level re the ping's 7.05 kHz line, keyed
+// up as the clip's is, from CONFIRM_HEARD_LEVELS' first knot. The other lines CONFIRM_RING carries are
+// under the music in this clip; played alone they made a lower, rougher second tone under the ping.
+const CONFIRM_HEARD_RING: ReadonlyArray<Fold> = [
+	[2, -10],
+	[4, -8],
+	[7, 0],
+	[11, -14],
+]
+const CONFIRM_HEARD_LEVELS: ReadonlyArray<Knot> = [
+	[85, -40],
+	[105, -6],
+	[143, -6],
+	[163, -11.2],
+	[167, -11.2],
+]
+const CONFIRM_HEARD_CHIP = confirm_chip(
+	CONFIRM_HEARD_RING,
+	CONFIRM_HEARD_LEVELS,
+	CONFIRM_LOCK_END,
+	CONFIRM_LOCK_SAMPLING,
+)
 
 // The call's ring (BaL2ZnuNihM 0.26-3.10 s): two samples at a 16 kHz rate, imaged, 1178.5 and 1485 Hz
 // with harmonics 1-4, trading as two notes, each with the ring's event-locked grain (the S1 model's noise
@@ -3827,13 +3860,15 @@ const CHIP_CANDIDATES: ChipCues = new Map([
 
 // SOUND 3, the experiments: the shared chips with each experiment in place of the cue it tries — the
 // shot with less data (SMALL_BANG_CHIP), the select with its noise body (SELECT_BODY_CHIP), the row's
-// chime with its spark (QB5_SPARK_CHIP), the progress's end with its whine (CLOSE_WHINE_CHIP).
+// chime with its spark (QB5_SPARK_CHIP), the progress's end with its whine (CLOSE_WHINE_CHIP), the
+// confirm as the frequency locks with its ring-out as heard (CONFIRM_HEARD_CHIP).
 const CHIP_EXPERIMENTS: ChipCues = new Map([
 	...SHARED_CHIPS,
 	[BANG, SMALL_BANG_CHIP],
 	[SELECT, SELECT_BODY_CHIP],
 	[QB5, QB5_SPARK_CHIP],
 	[CLOSE_TOP, CLOSE_WHINE_CHIP],
+	[CONFIRM_LOCK, CONFIRM_HEARD_CHIP],
 ])
 
 const run_board_sound_codec_instruments = {
