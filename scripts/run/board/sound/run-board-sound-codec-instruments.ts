@@ -5,6 +5,7 @@ import { run_board_sound_codec_console_map } from './run-board-sound-codec-conso
 import { run_board_sound_codec_dial } from './run-board-sound-codec-dial'
 import { run_board_sound_codec_items } from './run-board-sound-codec-items'
 import type { Measured } from './run-board-sound-codec-measured'
+import { run_board_sound_codec_menu } from './run-board-sound-codec-menu'
 import { run_board_sound_codec_over } from './run-board-sound-codec-over'
 import type { Source } from './run-board-sound-codec-source'
 import { run_board_sound_codec_source_confirm } from './run-board-sound-codec-source-confirm'
@@ -36,6 +37,7 @@ const { ENTER: RING, WHINE } = run_board_sound_codec_source_opening
 const { COUNTDOWN, RADAR_CLEAR } = run_board_sound_codec_items
 const { HISS } = run_board_sound_codec_calls
 const { BANG } = run_board_sound_codec_over
+const { QB5 } = run_board_sound_codec_menu
 const { measured_notes } = run_board_sound_codec_console_map
 const { level_at } = run_board_sound_trace
 
@@ -2867,6 +2869,400 @@ const COUNTDOWN_NOTES: ReadonlyArray<Note> = [
 	...noise_notes(COUNTDOWN, -40),
 ]
 
+// The row's closing chime on the SPU (yuPnTSSbXBw 13.96-15.71 s, the PS1 effect alone): QB5's measured
+// lines as looped sines (150 blocks), each on its level knots read off the clip's line over the
+// render's, the fall held at the clip's 505.8 Hz and the steady lines at its 3554, 7040, 10698 and
+// 14187 Hz; under them the clip's energy less the lines' as four one-shot ADPCM noise samples, 20-1080
+// and 1080-2000 Hz at 11.025 kHz, 2000-3150 and 3150-6400 Hz at 22.05 kHz, each its bands' mean shape
+// on its envelope read off the bands no line stands in. Read in scratch s2row (2026-12-10).
+const QB5_LINE_LEVELS: ReadonlyArray<ReadonlyArray<Knot>> = [
+	[
+		[0, 0],
+		[5, 0.00625],
+		[10, 0.0099],
+		[25, 0.00866],
+		[40, 0.017],
+		[160, 0.0418],
+		[365, 0.0147],
+		[405, 0.00892],
+		[435, 0.00381],
+		[515, 0.00383],
+		[540, 0.00197],
+		[545, 0],
+		[565, 0],
+		[570, 0.0026],
+		[635, 0.00479],
+		[705, 0.00267],
+		[770, 0.00614],
+		[865, 0.00262],
+		[935, 0.00295],
+		[1090, 0.000616],
+		[1160, 0.00164],
+		[1225, 0.000567],
+		[1285, 0.00118],
+		[1345, 0.00101],
+		[1400, 0.000306],
+		[1470, 0.000566],
+		[1520, 0.000524],
+		[1600, 0.000185],
+		[1700, 0.00028],
+		[1740, 0.000129],
+		[1750, 0.0000895],
+		[1755, 0],
+		[1780, 0],
+		[1790, 0.000129],
+		[1825, 0.000233],
+		[1895, 0.000162],
+		[1925, 0.0000953],
+		[1945, 0],
+		[1960, 0],
+		[1965, 0.0000694],
+		[1985, 0.000108],
+		[2030, 0.0000929],
+		[2035, 0],
+	],
+	[
+		[0, 0],
+		[5, 0.000104],
+		[10, 0.000104],
+		[20, 0.000805],
+		[40, 0.00397],
+		[75, 0.0103],
+		[150, 0.0196],
+		[375, 0.0113],
+		[380, 0.00855],
+		[440, 0.00706],
+		[455, 0.00444],
+		[505, 0.00457],
+		[520, 0.00366],
+		[525, 0.00258],
+		[575, 0.00307],
+		[765, 0.0017],
+		[835, 0.00157],
+		[845, 0.001],
+		[985, 0.000762],
+		[1020, 0.000553],
+		[1085, 0.000597],
+		[1110, 0.000375],
+		[1170, 0.000368],
+		[1230, 0.000251],
+		[1250, 0.000306],
+		[1275, 0.000236],
+		[1285, 0.000155],
+		[1350, 0.000236],
+		[1380, 0.000138],
+		[1430, 0.000186],
+		[1455, 0.00012],
+		[1515, 0.000104],
+		[1570, 0.0000591],
+		[1620, 0.000103],
+		[1630, 0.0000612],
+		[1650, 0.0000596],
+		[1700, 0.0000929],
+		[1705, 0.0000604],
+		[1725, 0.0000443],
+		[1865, 0.0000588],
+		[1900, 0.0000321],
+		[1945, 0.0000481],
+		[1980, 0.0000324],
+		[2065, 0.0000289],
+		[2085, 0.0000378],
+		[2090, 0],
+	],
+	[
+		[0, 0],
+		[5, 0.0000458],
+		[15, 0.0000494],
+		[20, 0.000133],
+		[25, 0.000133],
+		[30, 0.000358],
+		[45, 0.00195],
+		[55, 0.00364],
+		[80, 0.00645],
+		[155, 0.0128],
+		[325, 0.00795],
+		[465, 0.00266],
+		[555, 0.000603],
+		[850, 0.000363],
+		[885, 0.000264],
+		[945, 0.00025],
+		[1260, 0.000077],
+		[1430, 0.0000402],
+		[1440, 0.0000288],
+		[1615, 0.00000908],
+		[1760, 0],
+		[2100, 0],
+	],
+	[
+		[0, 0],
+		[5, 0.0000114],
+		[10, 0.0000114],
+		[15, 0.0000316],
+		[20, 0.0000316],
+		[30, 0.000153],
+		[60, 0.00103],
+		[150, 0.00359],
+		[375, 0.00138],
+		[480, 0.000558],
+		[505, 0.000262],
+		[550, 0.0000807],
+		[715, 0.0000163],
+		[820, 0.00000845],
+		[935, 0.00000704],
+		[955, 0.00000263],
+		[1030, 0.00000214],
+		[1190, 0.00000129],
+		[1195, 0],
+		[1215, 0],
+		[1220, 0.00000116],
+		[1225, 0.00000118],
+		[1245, 0.00000155],
+		[1250, 0],
+		[1695, 0],
+	],
+	[
+		[0, 0],
+		[15, 0.000015],
+		[20, 0.0000366],
+		[25, 0.0000366],
+		[45, 0.000425],
+		[55, 0.000789],
+		[75, 0.000954],
+		[95, 0.00196],
+		[170, 0.00355],
+		[220, 0.00242],
+		[270, 0.00228],
+		[300, 0.00161],
+		[345, 0.0017],
+		[380, 0.00104],
+		[425, 0.000997],
+		[450, 0.000655],
+		[460, 0.000452],
+		[500, 0.000414],
+		[530, 0.00015],
+		[560, 0.000016],
+		[570, 0],
+		[625, 0],
+		[630, 0.000011],
+		[660, 0],
+		[1915, 0],
+	],
+]
+// Each line's speed against QB5's: the clip's held pitch over the render's, the fall's only from its
+// hold on.
+const QB5_FALL_HOLD_MS = 295
+const QB5_FALL_HOLD = 505.8 / 515.8
+const QB5_LINE_SCALES = [1, 3554 / 3528, 7040 / 7056, 10_698 / 10_594.5, 14_187 / 14_122.5]
+
+function qb5_speed(note: Note, index: number): ReadonlyArray<Knot> {
+	const scale = QB5_LINE_SCALES[index] ?? 1
+
+	return (note.speed ?? []).map(function held([ms, speed]): Knot {
+		if (index > 0) return [ms, speed * scale]
+
+		return [ms, ms >= QB5_FALL_HOLD_MS ? speed * QB5_FALL_HOLD : speed]
+	})
+}
+
+const QB5_NOISE_AT = 35
+
+function qb5_noise(
+	rate: number,
+	grain: { seed: number; spectrum: Spectrum },
+	gain: number,
+	envelope: ReadonlyArray<Knot>,
+): ChipNote {
+	return {
+		note: {
+			instrument: { rate, pitch: 0, harmonics: [], grain: { ...grain, level: 1, order: 16 } },
+			length: envelope.at(-1)?.[0] ?? 0,
+			gain,
+			envelope,
+			at: QB5_NOISE_AT,
+		},
+		blocks: 0,
+	}
+}
+
+const QB5_CHIP: ReadonlyArray<ChipNote> = [
+	...measured_notes(QB5)
+		.filter(function is_line(note: Note): boolean {
+			return note.instrument.harmonics.length > 0
+		})
+		.map(function qb5_line(note, index): ChipNote {
+			const envelope = QB5_LINE_LEVELS[index] ?? []
+
+			return { note: { ...note, envelope, speed: qb5_speed(note, index) }, blocks: 150 }
+		}),
+	qb5_noise(
+		11_025,
+		{
+			seed: 7,
+			spectrum: [
+				[20, 100, -15.3],
+				[100, 200, -13.5],
+				[200, 300, -11.5],
+				[300, 400, -8.1],
+				[400, 510, -3.3],
+				[510, 630, -2.5],
+				[630, 770, -2.1],
+				[770, 920, -2.4],
+				[920, 1080, 0],
+			],
+		},
+		0.0532,
+		[
+			[0, 0],
+			[70, 0.35],
+			[120, 0.41],
+			[160, 0.45],
+			[230, 0.94],
+			[350, 0.8],
+			[490, 0.58],
+			[530, 0.42],
+			[560, 0.45],
+			[580, 0.39],
+			[680, 0.37],
+			[720, 0.33],
+			[740, 0.24],
+			[800, 0.28],
+			[910, 0.18],
+			[970, 0.16],
+			[1030, 0.088],
+			[1060, 0.11],
+			[1090, 0.085],
+			[1150, 0.076],
+			[1180, 0.11],
+			[1220, 0.075],
+			[1280, 0.056],
+			[1330, 0.054],
+			[1400, 0.03],
+			[1430, 0.034],
+			[1440, 0.027],
+			[1450, 0.036],
+			[1500, 0.03],
+			[1630, 0.014],
+			[1660, 0.018],
+			[1690, 0.014],
+			[1720, 0.017],
+			[1740, 0.014],
+			[1750, 0.014],
+			[1760, 0],
+		],
+	),
+	qb5_noise(
+		11_025,
+		{
+			seed: 8,
+			spectrum: [
+				[1080, 1270, 0],
+				[1270, 1480, -1.6],
+				[1480, 1720, -1.6],
+				[1720, 2000, -2.9],
+			],
+		},
+		0.0906,
+		[
+			[0, 0],
+			[70, 0.33],
+			[130, 0.69],
+			[180, 1],
+			[230, 0.76],
+			[260, 0.5],
+			[340, 0.54],
+			[420, 0.39],
+			[470, 0.45],
+			[520, 0.4],
+			[550, 0.32],
+			[700, 0.2],
+			[710, 0.17],
+			[760, 0.19],
+			[820, 0.14],
+			[1050, 0.077],
+			[1070, 0.055],
+			[1140, 0.056],
+			[1230, 0.039],
+			[1330, 0.031],
+			[1370, 0.034],
+			[1400, 0.025],
+			[1520, 0.016],
+			[1590, 0.013],
+			[1690, 0.0091],
+			[1710, 0.0077],
+			[1750, 0.008],
+			[1760, 0],
+		],
+	),
+	qb5_noise(
+		22_050,
+		{
+			seed: 9,
+			spectrum: [
+				[2000, 2320, 0],
+				[2320, 2700, -0.7],
+				[2700, 3150, -0.8],
+			],
+		},
+		0.0572,
+		[
+			[0, 0],
+			[20, 0.14],
+			[60, 0.4],
+			[110, 1],
+			[180, 0.52],
+			[220, 0.49],
+			[250, 0.37],
+			[310, 0.34],
+			[400, 0.25],
+			[440, 0.2],
+			[640, 0.13],
+			[730, 0.082],
+			[760, 0.096],
+			[830, 0.06],
+			[880, 0.062],
+			[990, 0.036],
+			[1320, 0.013],
+			[1420, 0.01],
+			[1610, 0.0044],
+			[1730, 0.0037],
+			[1750, 0.0029],
+			[1760, 0],
+		],
+	),
+	qb5_noise(
+		22_050,
+		{
+			seed: 10,
+			spectrum: [
+				[3150, 3700, 0],
+				[3700, 4400, -5.6],
+				[4400, 5300, -8.2],
+				[5300, 6400, -12.1],
+			],
+		},
+		0.0757,
+		[
+			[0, 0],
+			[10, 0.14],
+			[50, 0.97],
+			[190, 0.47],
+			[340, 0.15],
+			[460, 0.11],
+			[490, 0.12],
+			[540, 0.08],
+			[690, 0.035],
+			[820, 0.03],
+			[860, 0.025],
+			[1000, 0.014],
+			[1090, 0.011],
+			[1140, 0.0095],
+			[1380, 0.0043],
+			[1750, 0.0019],
+			[1760, 0],
+		],
+	),
+]
+
 // Each fitted cue's notes, keyed by the SOUND 1 data they replace.
 type Fitted = ReadonlyMap<Measured | Source, ReadonlyArray<Note>>
 
@@ -2889,8 +3285,8 @@ const DECIDED_CHIPS = { ALERT: ALERT_CHIP }
 type ChipCues = ReadonlyMap<Measured | Source, ReadonlyArray<ChipNote>>
 
 // The fitted cues played on the SPU itself (`run-board-sound-codec-spu.ts`), still waiting for the
-// user's ear, for SOUND 2 and 4.
-const CHIP_CANDIDATES: ChipCues = new Map<Measured | Source, ReadonlyArray<ChipNote>>([
+// user's ear, for SOUND 2 and 3.
+const SHARED_CHIPS: ChipCues = new Map<Measured | Source, ReadonlyArray<ChipNote>>([
 	[OVER_WHINE, OVER_WHINE_CHIP],
 	[WHINE, OPENING_WHINE_CHIP],
 	[HISS, HISS_CHIP],
@@ -2902,10 +3298,13 @@ const CHIP_CANDIDATES: ChipCues = new Map<Measured | Source, ReadonlyArray<ChipN
 	[CONFIRM_NEXT, CONFIRM_CHIP],
 ])
 
-// SOUND 3, the experiments: the candidates with each experiment in place of the cue it tries — the
+// SOUND 2: the shared chips and the cues fitted for it alone, the row's chime (QB5_CHIP).
+const CHIP_CANDIDATES: ChipCues = new Map([...SHARED_CHIPS, [QB5, QB5_CHIP]])
+
+// SOUND 3, the experiments: the shared chips with each experiment in place of the cue it tries — the
 // shot with less data (SMALL_BANG_CHIP), the select with its noise body (SELECT_BODY_CHIP).
 const CHIP_EXPERIMENTS: ChipCues = new Map([
-	...CHIP_CANDIDATES,
+	...SHARED_CHIPS,
 	[BANG, SMALL_BANG_CHIP],
 	[SELECT, SELECT_BODY_CHIP],
 ])
