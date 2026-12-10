@@ -80,11 +80,16 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// for the session's rules went back to their wording: the user authorised raising the skill's
 	// ceilings rather than trimming (2026-11-29, as relayed to the producing agent).
 	{ path: '.claude/skills/board-theme/theme-rules.md', bytes: 12_288 },
+	// The sound-fitting rules split out of theme-video.md verbatim at the user's request (2026-12-10):
+	// judging, slots and reporting here, measuring and building in the fit file.
+	{ path: '.claude/skills/board-theme/theme-sound-check.md', bytes: 8192 },
+	{ path: '.claude/skills/board-theme/theme-sound-fit.md', bytes: 12_288 },
 	// Crossed the 8192 block with the scene rules' precedence over the per-event shape (2026-12-06).
 	{ path: '.claude/skills/board-theme/theme-sound.md', bytes: 12_288 },
 	{ path: '.claude/skills/board-theme/theme-split.md', bytes: 4096 },
-	// Building a theme from a gameplay video (joshuafolkken/kit#9096); 2026-12-09 sound-fitting rules.
-	{ path: '.claude/skills/board-theme/theme-video.md', bytes: 12_288 },
+	// Building a theme from a gameplay video (joshuafolkken/kit#9096); its sound rules moved to
+	// theme-sound-fit.md and theme-sound-check.md (2026-12-10).
+	{ path: '.claude/skills/board-theme/theme-video.md', bytes: 8192 },
 	// Crossed the 4096 block with demo mode's switches, the served page's FPS entry and the colour of a
 	// new mark (2026-12-06), raised one block per `residency.md` → "at-ceiling".
 	{ path: '.claude/skills/board-theme/theme-wiring.md', bytes: 8192 },
