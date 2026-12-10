@@ -382,18 +382,19 @@ function speed_from(pitch: ReadonlyArray<Knot>, at: number): Array<Knot> {
 }
 
 // The glide's pitch knots in the voice's ms, refitted to the clip's h3 track (cue ms less the voice's
-// start; scratch fix8b `chk.ts`, 2026-12-10, wherever the clip's two readings agree); the knots where
-// they do not set its phase against the twin's; the voice's own knots after them.
+// start; scratch fix8b `chk.ts`, 2026-12-10, wherever the clip's two readings agree; fix8d, 2026-12-10);
+// the knots where they do not set its phase against the twin's and the hold's; the voice's own knots
+// after them.
 const WHINE_GLIDE_PITCH: ReadonlyArray<Knot> = [
 	[5, 300],
 	[10, 291],
 	[15, 331],
-	[20, 341],
-	[25, 341],
+	[20, 336],
+	[25, 347],
 	[30, 385],
 	[35, 357],
-	[40, 399],
-	[45, 426],
+	[40, 406],
+	[45, 418],
 	[50, 414],
 	[55, 436],
 	[60, 446],
@@ -502,7 +503,9 @@ const WHINE_GLIDE_NOTE = whine_note(
 		[280, 0.11],
 		[300, 0.075],
 		[320, 0.04],
-		[340, 0.02],
+		[334, 0.026],
+		[340, 0.045],
+		[346, 0.014],
 		[360, 0],
 	],
 )
@@ -588,7 +591,7 @@ const WHINE_UPPER_NOTE = whine_note(
 // The glide's second tone: the clip's off-harmonic lines (its h6 as loud as the glide's h3, its h7 a
 // little under) are a second voice gliding faster, up to the hold's pitch where the glide ends (scratch
 // fix7 `twin.ts`, 2026-12-09; the knots before the hold refit to its h6/h7 tracks, scratch fix8
-// `twin2.ts`; fix8b `chk.ts`, 2026-12-10); knots in the cue's ms. The knots before it sounds, and those
+// `twin2.ts`; fix8b and fix8d `chk.ts`, 2026-12-10); knots in the cue's ms. The knots before it sounds, and those
 // where it is still faint, set its phase against the glide's: the two tones' beat, as the clip's; the
 // last ones before the hold set it against the hold's. It sounds on into the hold's start, as the
 // clip's h6/h7 do.
@@ -623,10 +626,10 @@ const WHINE_TWIN_PITCH: ReadonlyArray<Knot> = [
 	[155, 707],
 	[160, 746],
 	[165, 793],
-	[170, 840],
-	[175, 889],
-	[180, 947],
-	[185, 1001.6],
+	[170, 843],
+	[175, 894],
+	[180, 949],
+	[185, 992],
 	[190, 1066],
 	[195, 1116],
 	[198, 1175],
@@ -1193,11 +1196,11 @@ const RING_ONSETS: ReadonlyArray<ReadonlyArray<Knot>> = [
 		[13.5, 0.00067],
 		[14.5, 0.00084],
 		[15.5, 0.0006],
-		[16.5, 0.00126],
-		[17.5, 0.00106],
-		[18.5, 0.0015],
+		[16.5, 0.0025],
+		[17.5, 0.0024],
+		[18.5, 0.0022],
 		[19.5, 0.0043],
-		[20.5, 0.008],
+		[20.5, 0.012],
 		[21.5, 0.009],
 		[22.5, 0.012],
 		[23.4, 0.045],
