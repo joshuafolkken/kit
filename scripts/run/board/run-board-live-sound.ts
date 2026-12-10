@@ -2,7 +2,7 @@ import type { KeyReading } from './run-board-keys'
 import { run_board_preparing } from './run-board-preparing'
 import type { BoardPorts } from './run-board-state'
 import { run_board_sound_codec_variant } from './sound/run-board-sound-codec-variant'
-import { run_board_sound_desk, type BoardPlayer } from './sound/run-board-sound-desk'
+import { run_board_sound_desk, type BoardPlayer, type Desk } from './sound/run-board-sound-desk'
 import { run_board_sound_prepare_ask } from './sound/run-board-sound-prepare-ask'
 import { run_board_sound_prepare_book } from './sound/run-board-sound-prepare-book'
 import type { Score } from './sound/run-board-sound-score'
@@ -318,9 +318,22 @@ async function made(name: string, waited?: (is_waiting: boolean) => void): Promi
 	waited?.(false)
 }
 
+// The latest `named` ask of each desk: a sound made after a later ask came is never played.
+const LATEST_ASKS = new WeakMap<Desk, object>()
+
+// A new ask made the latest on `desk`; whether it is still the latest, asked once its sound is made.
+function latest_of(desk: Desk): () => boolean {
+	const ask = {}
+
+	LATEST_ASKS.set(desk, ask)
+
+	return () => LATEST_ASKS.get(desk) === ask
+}
+
 // The codec palette's sound `name` alone in the sound variant in force (the sound demo's,
 // `run-board-theme-sound-demo.ts`), under the sound switch, every sound before it ended: as the store
-// holds it, else once the preparer has made it, `waited` told of the wait; silent where it could not.
+// holds it, else once the preparer has made it, `waited` told of the wait, and only while no later ask
+// came (latest wins: a sound picked past while it was made never plays); silent where it could not.
 async function named(
 	keys: KeyReading | undefined,
 	name: string,
@@ -328,6 +341,7 @@ async function named(
 	waited?: (is_waiting: boolean) => void,
 ): Promise<void> {
 	const desk = desk_of(player)
+	const is_latest = latest_of(desk)
 	const slot = run_board_sound_codec_variant.variant()
 	const { score } = THEME_DEFS.codec
 
@@ -340,7 +354,7 @@ async function named(
 
 	if (event_sound(resolve) === undefined) await made(name, waited)
 
-	run_board_sound_desk.played(desk, event_sound(resolve))
+	if (is_latest()) run_board_sound_desk.played(desk, event_sound(resolve))
 }
 
 const run_board_live_sound = {
