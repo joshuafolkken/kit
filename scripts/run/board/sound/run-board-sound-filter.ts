@@ -97,18 +97,36 @@ function peaked(samples: Samples, peak: { hz: number; q: number }): Samples {
 	return out
 }
 
+// A two-pole section's last two inputs and outputs, the newest first, 0 before the first sample.
+interface SectionMemory {
+	last_in: number
+	before_in: number
+	last_out: number
+	before_out: number
+}
+
+// The section's output for the input `now`, its memory moved on by one sample.
+function section_step(memory: SectionMemory, section: Section, now: number): number {
+	const { feed, back } = section
+	const input = feed[0] * now + feed[1] * memory.last_in + feed[TWO] * memory.before_in
+	const value = input - back[0] * memory.last_out - back[1] * memory.before_out
+
+	memory.before_in = memory.last_in
+	memory.last_in = now
+	memory.before_out = memory.last_out
+	memory.last_out = value
+
+	return value
+}
+
 // `samples` through one two-pole section, as a new array: `section_at` the section each sample takes.
+// The last two inputs and outputs are held in a memory rather than read back from the arrays.
 function sectioned(samples: Samples, section_at: (index: number) => Section): Samples {
 	const out = new Float64Array(samples.length)
+	const memory: SectionMemory = { last_in: 0, before_in: 0, last_out: 0, before_out: 0 }
 
 	for (let index = 0; index < samples.length; index += 1) {
-		const { feed, back } = section_at(index)
-		const input =
-			feed[0] * at(samples, index) +
-			feed[1] * at(samples, index - 1) +
-			feed[TWO] * at(samples, index - TWO)
-
-		out[index] = input - back[0] * at(out, index - 1) - back[1] * at(out, index - TWO)
+		out[index] = section_step(memory, section_at(index), at(samples, index))
 	}
 
 	return out

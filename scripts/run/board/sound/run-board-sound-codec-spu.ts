@@ -130,7 +130,7 @@ const { SAMPLE_RATE, silence_of } = run_board_sound_shape
 const { adsr_knots, envelope_of } = run_board_sound_codec_console
 const { GAUSS } = run_board_sound_codec_spu_gauss
 const { at_peak, body } = run_board_sound_flux_body
-const { level_at, pitch_at } = run_board_sound_trace
+const { last_at_or_before, level_from, pitch_at } = run_board_sound_trace
 const { rest } = run_board_sound_voice
 // A chip note's sample is coded at this share of full scale, under the 16-bit clip.
 const SAMPLE_PEAK = 0.9
@@ -161,6 +161,11 @@ const PITCH_TOP = 0x40_00
 const FRACTION_UNIT = 0x10
 const GAUSS_SPAN = 0x1_00
 const TWICE = 2
+// 2 to each power 0 to SHIFT_TOP, made once for the coder's shifts.
+const POWERS: ReadonlyArray<number> = Array.from(
+	{ length: SHIFT_TOP + 1 },
+	(_, power) => TWICE ** power,
+)
 // A grain band's widest piece in Hz, and dB per decade of amplitude.
 const GRAIN_SPLIT = 500
 const DECIBELS = 20
@@ -174,6 +179,15 @@ const TAPS: ReadonlyArray<readonly [base: number, sign: number]> = [
 	[GAUSS_SPAN, 1],
 	[0, 1],
 ]
+// Each fraction's Gaussian table entries, tap by tap (TAPS), made once for `gaussian`; and the same at
+// full scale 1 for `read_gain`.
+const GAUSS_ROWS: ReadonlyArray<ReadonlyArray<number>> = Array.from(
+	{ length: GAUSS_SPAN },
+	(_, fraction) => TAPS.map(([base, sign]) => GAUSS[base + sign * fraction] ?? 0),
+)
+const FRACTION_WEIGHTS: ReadonlyArray<ReadonlyArray<number>> = GAUSS_ROWS.map((row) =>
+	row.map((weight) => weight / FULL),
+)
 // The noise generator's timer reload before its shift, and the level's bits xor'ed into its parity.
 const NOISE_RELOAD = 0x2_00_00
 const NOISE_TAPS = '15 12 11 10'.split(' ').map(Number)
@@ -214,7 +228,7 @@ function predicted(history: History, filter: number): number {
 
 // A nibble's value under the shift on the prediction, as the chip decodes it.
 function value_of(nibble: number, shift: number, prediction: number): number {
-	return word(nibble * TWICE ** (SHIFT_TOP - shift) + prediction)
+	return word(nibble * (POWERS[SHIFT_TOP - shift] ?? 0) + prediction)
 }
 
 function pushed(history: History, value: number): void {
@@ -273,7 +287,7 @@ function coded_into(
 ): number {
 	const aim = target - fed_back(history)
 	const prediction = predicted(history, choice.filter)
-	const scaled = ((aim - prediction) * TWICE ** choice.shift) / PITCH_UNIT
+	const scaled = ((aim - prediction) * (POWERS[choice.shift] ?? 0)) / PITCH_UNIT
 	const nibble = Math.max(NIBBLE_LOW, Math.min(NIBBLE_HIGH, Math.round(scaled)))
 	const value = value_of(nibble, choice.shift, prediction)
 
@@ -405,12 +419,11 @@ function advanced(reader: Reader): void {
 
 // The Gaussian read of the 4-value window, oldest first, at the 8-bit `fraction`.
 function gaussian(window: ReadonlyArray<number>, fraction: number): number {
+	const row = GAUSS_ROWS[fraction] ?? []
 	let sum = 0
 
-	for (const [tap, [base, sign]] of TAPS.entries()) {
-		const weight = GAUSS[base + sign * fraction] ?? 0
-
-		sum += Math.floor((weight * (window[tap] ?? 0)) / FULL)
+	for (let tap = 0; tap < TAPS.length; tap += 1) {
+		sum += Math.floor(((row[tap] ?? 0) * (window[tap] ?? 0)) / FULL)
 	}
 
 	return sum
@@ -422,13 +435,13 @@ interface TapAngles {
 	sines: ReadonlyArray<number>
 }
 
-// The Gaussian read's gain at one `fraction` on a partial at `angles`.
-function fraction_gain(angles: TapAngles, fraction: number): number {
+// The Gaussian read's gain at one fraction, its tap `weights` (FRACTION_WEIGHTS), on a partial at `angles`.
+function fraction_gain(angles: TapAngles, weights: ReadonlyArray<number>): number {
 	let real = 0
 	let imaginary = 0
 
-	for (const [tap, [base, sign]] of TAPS.entries()) {
-		const weight = (GAUSS[base + sign * fraction] ?? 0) / FULL
+	for (let tap = 0; tap < TAPS.length; tap += 1) {
+		const weight = weights[tap] ?? 0
 
 		real += weight * (angles.cosines[tap] ?? 0)
 		imaginary += weight * (angles.sines[tap] ?? 0)
@@ -445,9 +458,11 @@ function read_gain(turn: number): number {
 		cosines: TAPS.map((_, tap) => Math.cos(turn * tap)),
 		sines: TAPS.map((_, tap) => Math.sin(turn * tap)),
 	}
-	const gains = Array.from({ length: GAUSS_SPAN }, (_, fraction) => fraction_gain(angles, fraction))
+	let sum = 0
 
-	return gains.reduce((sum, gain) => sum + gain, 0) / GAUSS_SPAN
+	for (const weights of FRACTION_WEIGHTS) sum += fraction_gain(angles, weights)
+
+	return sum / GAUSS_SPAN
 }
 
 // The clock of the chip a voice or a chip note plays on: its own rate, else the PS1's.
@@ -632,14 +647,19 @@ function voiced(voice: Voice, count: number, clock?: NoiseClock): Samples {
 }
 
 // The voice (or the noise generator, given its clock) keyed on under its volume knots (full scale 1) to
-// their last, at the output rate.
+// their last, at the output rate. The knot at or before each sample is carried on from the last
+// sample's (as `run-board-sound-flux-body.ts` → `shaped` does), the samples running forward in time.
 function played(voice: Voice, knots: ReadonlyArray<Knot>, clock?: NoiseClock): Samples {
 	const ms = knots.at(-1)?.[0] ?? 0
 	const rate = clock_rate(voice)
 	const chip = voiced(voice, Math.round((ms * rate) / MS_PER_SECOND), clock)
+	let last = -1
 
 	for (let index = 0; index < chip.length; index += 1) {
-		chip[index] = (chip[index] ?? 0) * level_at(knots, (index * MS_PER_SECOND) / rate)
+		const at = (index * MS_PER_SECOND) / rate
+
+		last = last_at_or_before(knots, at, last)
+		chip[index] = (chip[index] ?? 0) * level_from(knots, last, at)
 	}
 
 	return resampled(chip, rate)
