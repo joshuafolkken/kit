@@ -43,34 +43,12 @@ user.
 - A refit whose ear features match the version it replaces → say it changes nothing audible, or change what the ear hears (2026-12-09; the whine).
 - Before a fitted cue goes to the user to listen → an independent check compares its render with the reference clip on the ear features above plus reverb and thickness; a failing cue goes back to fitting, never to the user; leave the renders, the decoded clip excerpt and the comparison script in scratch (the user's rule, 2026-12-09).
 - Fitting a set of sounds → hand each instrument or group over for listening as it is fitted, never
-  held for the whole set (the user's rule, 2026-12-09; the listen-check report below).
+  held for the whole set (the user's rule, 2026-12-09).
 
 ## Report to the user (Japanese)
 
-- Handing a measured sound over → give the clip's time link on the video; a play command only when
-  the user asks (the user's preference, 2026-12-06). You cannot hear: the user listens and corrects.
-- A table or report listing theme sounds, a producer's or investigator's too → per sound, the board
-  action and moment it plays ("PROGRESS — typed end as its call ends") and the reference clip's full
-  YouTube URL with `&t=<s>s` plus its time range (the user's rule, 2026-12-09).
-- Listing sounds in a list or table → beside each name, the board action (its key) and the playback time in seconds from that action, the SOUND 2/3 change, the ear-feature comparison with the clip and the state (pending / OK) (the user's rule, 2026-12-09; `run-board-sound-palettes-codec.ts`).
-- A listen command → name the worktree path holding the change; an older worktree plays an older set (the user's rule, 2026-12-09).
-- A listen-check report → number each changed sound; a changed sound stays on every later list until
-  the user confirms it (確認済み) (the user's rule, 2026-12-09; `run-board-sound-palettes-codec.ts`).
-- Reporting cues → three tables in this order: 1. 未確認リスト (built, awaiting the ear, nothing
-  else; なし when empty), 2. 作成中・作成予定リスト (in work or planned, a cue with no S2/S3 yet too),
-  3. 確認済みリスト. Numbering and keeping a changed cue listed: "A listen-check report" above.
-- Table shape → columns `No. | 名前 | S1 | S2 | S3`; 確認済みリスト `No. | 名前 | 採用した音` (one
-  sound in every slot); never `<br>`: each cue takes 4 rows, No. on the first only.
-- 名前 rows → the bold name; the trigger key and play time; the source type (PS1 SPU, MSX PSG, …);
-  the clip URL with its segment. All four always filled, never `—`: find them in the palette code
-  and the clip first; still unknown → わからない.
-- Sound rows (each slot, or 採用した音) → progress; the change in words the ear hears against S1 or
-  the version before, no code name; each difference from the clip as `<No.>-<n>`; 人に分かるか
-  (分かる / 分かるかもしれない / ほぼ分からない / わからない); all filled for a confirmed cue too
-  (the user, 2026-12-10).
-- The listen command → alone in a fenced `sh` block, copy-paste ready, in the worktree holding the
-  change ("A listen command" above): `cd <worktree> && pnpm josh run:board --theme <theme>`; key
-  hints on a separate line.
+- Handing a cue back, to the main line or the user → run the pre-hand-back checklist and write the
+  lists by the table template ([report](theme-sound-report.md)).
 
 ## Lessons from ear reviews
 
@@ -106,12 +84,10 @@ ear asked for (the user, 2026-12-10).
    check the noise falls to the floor where the clip's does, none carried into a later tone or past
    the end ([fit](theme-sound-fit.md) → "Noise"); a noise-main cue rebuilt as lines goes thin and
    rough (OPENING, ENDING, SELECT, CALL, ROW's end, V5, V8, 2026-12-08/09).
-7. A second slot → only where it differs from the first audibly (>2× JND); otherwise hand over one
-   candidate (TICK: S2 and S3 differed by a 10 ms onset thump the user could not hear).
+7. A second slot → [report](theme-sound-report.md) → "Pre-hand-back checklist" 1, S1 included (TICK).
 8. A difference between versions → attribute it only after isolating the cue: a solo render at the
    same level (a SELECT level effect was reported as a CONFIRM difference).
-9. A cue the user cannot place 「どの音かわからない」 → fill the report's name rows before sending
-   ("Report to the user"; three times, 2026-12-09).
+9. A cue the user cannot place 「どの音かわからない」 → [report](theme-sound-report.md) → "Table rules".
 10. Refits that keep chasing numbers 「いつまでやるの？」 → "Stop on audibility" → "Rounds".
 11. The ear prefers a version the distance scores worse, twice → re-check the reference, not the
     fit: compare each upload of the sound (a clean rip, an in-game capture) by loudest line,

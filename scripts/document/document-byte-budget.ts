@@ -85,6 +85,8 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// crossed the 8192 block with the lessons from ear reviews (2026-12-10).
 	{ path: '.claude/skills/board-theme/theme-sound-check.md', bytes: 12_288 },
 	{ path: '.claude/skills/board-theme/theme-sound-fit.md', bytes: 12_288 },
+	// The pre-hand-back checklist and the report table split out of theme-sound-check.md (2026-12-10).
+	{ path: '.claude/skills/board-theme/theme-sound-report.md', bytes: 8192 },
 	// Crossed the 8192 block with the scene rules' precedence over the per-event shape (2026-12-06).
 	{ path: '.claude/skills/board-theme/theme-sound.md', bytes: 12_288 },
 	{ path: '.claude/skills/board-theme/theme-split.md', bytes: 4096 },
