@@ -98,6 +98,9 @@ interface Sampled {
 	scale: number
 }
 
+// A filter's weights on the newest and the older value.
+type Weights = readonly [newest: number, older: number]
+
 // The two values a block's prediction reads, the newest first, as the chip's 16-bit integers.
 interface History {
 	old: number
@@ -144,7 +147,11 @@ const BLOCK_SAMPLES = 28
 // The filters' weights on the newest and the older value, in 1/64, rounded half up (psx-spx "SPU ADPCM
 // Pitch"), a row a filter.
 const FILTER_ROWS: ReadonlyArray<string> = ['0 0', '60 0', '115 -52', '98 -55', '122 -60']
-const FILTERS = FILTER_ROWS.map((row) => row.split(' ').map(Number))
+const FILTERS: ReadonlyArray<Weights> = FILTER_ROWS.map((row) => {
+	const [newest = 0, older = 0] = row.split(' ').map(Number)
+
+	return [newest, older]
+})
 const FILTER_SCALE = 64
 const FILTER_ROUND = 32
 const SHIFT_TOP = 12
@@ -273,8 +280,7 @@ function fed_back(coder: Coder): number {
 function fed_in(coder: Coder, error: number): void {
 	const { fed } = coder
 
-	for (let index = coder.feedback.length - 1; index > 0; index -= 1) fed[index] = fed[index - 1]
-	fed[0] = error
+	fed.unshift(error)
 	fed.length = coder.feedback.length
 }
 
