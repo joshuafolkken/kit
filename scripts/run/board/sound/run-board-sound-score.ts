@@ -1,5 +1,6 @@
 import type { Score } from '#scripts/run/board/theme/host/run-board-theme-host-addon'
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
+import { run_board_sound_codec_variant } from './run-board-sound-codec-variant'
 import { run_board_sound_prime } from './run-board-sound-prime'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
 import { run_board_sound_voice, type Bed, type Level, type Sound } from './run-board-sound-voice'
@@ -70,8 +71,8 @@ interface Palette {
 		// What of the row's own words the beats are laid out by, as the track's key beside its
 		// letters; left out where they follow the letters alone.
 		words_key?: (text: string) => string
-		// The end sound starts as the letters finish and rings this long past them, in place of ending
-		// with them.
+		// The end sound starts once the letters have finished and the start sound has played out, and
+		// rings this long past that, in place of ending with the letters (`row_end`).
 		ring_ms?: number
 		// Row texts whose beats between them place every sound the beats can (`run-board-sound-prime.ts`);
 		// left out where the beats follow the letters alone.
@@ -95,6 +96,9 @@ interface Palette {
 	ending_cues?: ReadonlyArray<Cue>
 	// The OPENING's and the ENDING's bed where it is not the NOTICE's.
 	part_bed?: Bed
+	// Every one-shot sound the palette plays, each alone at the level it plays at, by the name the sound
+	// demo lists it by (`run-board-theme-sound-demo.ts`); left out where a theme has no sound demo.
+	sounds?: ReadonlyMap<string, () => Sound>
 }
 
 // A one-shot sound at its time on an event's or a part's time line.
@@ -228,19 +232,32 @@ function letters_ms(letters: number): number {
 	return Math.max(1, letters) * TICK_MS
 }
 
-// A ROW's track over the letters typing, as long as they: its start, its bed, its beats, and its end
-// ending as they finish — or, for a row that rings, starting as they finish and ringing on.
+// A ROW's end and its track's length: the end ending as the letters finish, the track as long as they
+// — or, for a row that rings, the end starting once the letters have finished and the start has played
+// out, whichever is later, so it never sounds under the start nor the track cuts the start, and the
+// track ringing on that long past it.
+function row_end(
+	row: Palette['row'],
+	start: Placed,
+	typing_ms: number,
+): { end: Placed; ms: number } {
+	const { ring_ms } = row
+
+	if (ring_ms === undefined) return { end: ending_at(row.end, typing_ms), ms: typing_ms }
+	const end_ms = Math.max(typing_ms, start.at_ms + ms_of(start.samples))
+
+	return { end: placed(row.end, end_ms), ms: end_ms + ring_ms }
+}
+
+// A ROW's track over the letters typing: its start, its bed, its beats, and its end (`row_end`).
 function row_track(palette: Palette, letters: number, text: string): Samples {
 	const { row } = palette
 	const typing_ms = letters_ms(letters)
-	const { ring_ms } = row
-	const end = ring_ms === undefined ? ending_at(row.end, typing_ms) : placed(row.end, typing_ms)
+	const start = placed(row.start, 0)
+	const { end, ms } = row_end(row, start, typing_ms)
 	const beats = cues_within(row.beats?.(letters, text), typing_ms)
 
-	return fitted(
-		[placed(row.start, 0), bed_part(row.during, 0, typing_ms), ...beats, end],
-		typing_ms + (ring_ms ?? 0),
-	)
+	return fitted([start, bed_part(row.during, 0, typing_ms), ...beats, end], ms)
 }
 
 // A PROGRESS's track over the letters typing, as long as they: its typed end ending as they finish —
@@ -318,6 +335,10 @@ function track_wav(name: string, key: string, render: () => Samples): string | u
 	return file
 }
 
+function part_wav(palette: Palette, part: PartName, ms: number): string | undefined {
+	return track_wav(`${palette.name}-${part}`, String(ms), () => part_track(palette, part, ms))
+}
+
 function progress_wav(palette: Palette, letters: number): string | undefined {
 	const end = palette.progress_end
 
@@ -353,18 +374,36 @@ function appear_wav(palette: Palette): string | undefined {
 	return track_wav(`${name}-appear`, '', () => laid([placed(appear, 0)], 0))
 }
 
-function score_of(palette: Palette): Score {
+// One of the palette's sounds alone, its WAV by the palette's name and its own.
+function sound_wav(palette: Palette, name: string): string | undefined {
+	const sound = palette.sounds?.get(name)
+
+	if (sound === undefined) return undefined
+
+	return track_wav(`${palette.name}-sound`, name, () => laid([placed(sound(), 0)], 0))
+}
+
+// A theme's score: its ROW's, PROGRESS's and parts' tracks the palette of the sound variant in force
+// where `variants` has it (`run-board-sound-codec-variant.ts`), each a WAV of its own by that palette's
+// name, else `palette`'s. Its NOTICE, the board appearing and the primed samples stay `palette`'s: they
+// are made ready with the theme's first showing (`run-board-sound-prepare.ts` → `first_showing`),
+// before any variant is stepped to, and a NOTICE never waits for its sound.
+function score_of(palette: Palette, variants: Readonly<Record<string, Palette>> = {}): Score {
 	const { name } = palette
+
+	function picked(): Palette {
+		return variants[run_board_sound_codec_variant.variant()] ?? palette
+	}
 
 	return {
 		notice: () => track_wav(`${name}-notice`, '', () => notice_track(palette)),
-		row: (letters, text = '') => row_wav(palette, letters, text),
-		progress: (letters) => progress_wav(palette, letters),
-		key: (kind, letters, text) => key_of(palette, kind, letters, text),
+		row: (letters, text = '') => row_wav(picked(), letters, text),
+		progress: (letters) => progress_wav(picked(), letters),
+		key: (kind, letters, text) => key_of(picked(), kind, letters, text),
 		is_progress_trilled: palette.progress_untrilled !== true,
-		part: (part, ms) =>
-			track_wav(`${name}-${part}`, String(ms), () => part_track(palette, part, ms)),
+		part: (part, ms) => part_wav(picked(), part, ms),
 		appear: () => appear_wav(palette),
+		sound: (sound_name) => sound_wav(picked(), sound_name),
 		prime: () => {
 			run_board_sound_prime.prime(palette)
 		},

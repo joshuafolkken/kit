@@ -13,9 +13,9 @@ import {
 	type Paint,
 } from './run-board-theme-codec-context'
 import { run_board_theme_codec_data } from './run-board-theme-codec-data'
-import { run_board_theme_codec_ending } from './run-board-theme-codec-ending'
 import { run_board_theme_codec_field } from './run-board-theme-codec-field'
 import { run_board_theme_codec_opening } from './run-board-theme-codec-opening'
+import { run_board_theme_codec_over } from './run-board-theme-codec-over'
 import { run_board_theme_codec_panel } from './run-board-theme-codec-panel'
 import { run_board_theme_codec_talk } from './run-board-theme-codec-talk'
 
@@ -37,8 +37,8 @@ const { alert_header, alert_pulse, alert_screen, alert_wave, phase_of } =
 const { codec_screen } = run_board_theme_codec_talk
 const { contact_screen } = run_board_theme_codec_field
 const { idle_panel, idle_sweep, is_idle_sweeping, mark } = run_board_theme_codec_panel
-const { ending_of } = run_board_theme_codec_ending
 const { opening_of } = run_board_theme_codec_opening
+const { over_of } = run_board_theme_codec_over
 
 const ROW_TAIL = 20
 const PROGRESS_TAIL = 12
@@ -79,7 +79,7 @@ function is_playing(state: ThemeState): boolean {
 function alert_overflow(codec: Codec, paint: Paint, now: Phase | undefined): void {
 	if (now?.label !== 'ALERT') return
 	alert_pulse(codec, paint)
-	alert_header(codec, paint.grid, paint.tick)
+	alert_header(codec, paint.grid, paint.s.notice.age)
 }
 
 // The whole screen flashes as a notice starts and peaks; "!" and "?" blink beside their rows.
@@ -125,7 +125,7 @@ function theme(api: ThemeApi): ThemeModule {
 		notes: NOTES,
 		colors: COLORS,
 		opening: opening_of(codec),
-		ending: ending_of(codec),
+		ending: over_of(codec),
 		draw: (grid, state, tick) => {
 			metal_gear(codec, { grid, s: state, tick })
 		},

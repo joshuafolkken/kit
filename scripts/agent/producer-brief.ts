@@ -226,7 +226,7 @@ function ownership_lines(name: string, ownership: Ownership | undefined): Readon
 
 	return [
 		`- Other producers work wip/${name} at once (\`prompts/collaboration-workflow/no-filing.md\` → "handoff"). Files you own: ${ownership.owns}. Files the others own: ${ownership.others}.`,
-		`- When wip/${name} moves, take it in with \`git merge wip/${name}\`.`,
+		`- When wip/${name} moves, \`pnpm josh git:checkpoint ${name} "<what>"\` takes it in; never run \`git merge\` yourself.`,
 		'- Before touching a shared file nobody owns, stop and report it.',
 		'- The machine is shared: run only the checks you need.',
 	]
