@@ -279,3 +279,79 @@ describe('reply_close.waiting_reason', () => {
 		expect(reply_close.waiting_reason(reply(NEXT_REVIEW), undefined, true)).toBeUndefined()
 	})
 })
+
+// joshuafolkken/kit#9662: every numbered row that waits on the user is cited on the close.
+const HOOK_BREVITY_LIMIT = 400
+const TABLE = [
+	'| # | 件 | 推奨 |',
+	'| 1 | 別リポジトリの起票 | 推奨: 起票 |',
+	'| 2 | josh-sound の起票 | 推奨: 見送り |',
+	'| 3 | 完了した作業 | — |',
+]
+const LIST = ['1. マージの承認を待つ', '2. 調べ終えた', '3. Decide the label']
+
+function rows_reply(rows: ReadonlyArray<string>, close: string): string {
+	return [BODY, '', ...rows, '', close].join('\n')
+}
+
+describe('reply_close.reason_of — numbered rows left off the close', () => {
+	it('refuses a close citing only part of the recommended table rows', () => {
+		const reason = reply_close.reason_of(rows_reply(TABLE, '次の一手: 1 を起票'), '', 'ja', false)
+
+		expect(reason?.startsWith(reply_close.OMITTED_OPENING)).toBe(true)
+		expect(reason).toContain('Rows left out: 2.')
+		expect(reason).toContain(JA_NEXT_FORM)
+	})
+
+	it('refuses a list whose decision or approval rows are left out, naming them', () => {
+		const reason = reply_close.reason_of(rows_reply(LIST, 'Next: wait'), '', 'en', false)
+
+		expect(reason).toContain('Rows left out: 1, 3.')
+		expect(reason).toContain(EN_NEXT_FORM)
+	})
+
+	it.each([
+		['a next-step line', '次の一手: 1 を起票、2 は見送り'],
+		['a list under the next-step line', '次の一手: 1 を起票\n- 2 は見送りでよいか'],
+	])('passes every waiting row cited on %s', (_name, close) => {
+		expect(reply_close.reason_of(rows_reply(TABLE, close), '', 'ja', false)).toBeUndefined()
+	})
+})
+
+describe('reply_close.reason_of — numbered rows: quiet cases and length', () => {
+	it('leaves the rows unchecked when the prompt could not be read', () => {
+		const message = rows_reply(LIST, NEXT_REVIEW)
+
+		expect(reply_close.reason_of(message, undefined, 'en', false)).toBeUndefined()
+	})
+
+	it('keeps the refusal within the hook-brevity limit', () => {
+		const reason = reply_close.reason_of(rows_reply(TABLE, NEXT_REVIEW), '', 'ja', false) ?? ''
+
+		expect(reason.length).toBeGreaterThan(0)
+		expect(reason.length).toBeLessThanOrEqual(HOOK_BREVITY_LIMIT)
+	})
+})
+
+// joshuafolkken/kit#9662: while work is pending only the next-step close is offered.
+describe('reply_close close offered while work is pending', () => {
+	it('drops the nothing-left close from the open-reply refusal', () => {
+		const reason = reply_close.build_reason('en', undefined, false, true)
+
+		expect(reason).not.toContain('Nothing left in this session')
+		expect(reason).toContain(EN_NEXT_FORM)
+		expect(reply_close.reason_of(BODY, '', 'en', true)).toBe(reason)
+	})
+
+	it('drops it from the close note too', () => {
+		expect(reply_close.close_note('ja', true)).not.toContain(NOTHING_LEFT_JA)
+		expect(reply_close.close_note('ja')).toContain(NOTHING_LEFT_JA)
+	})
+
+	it('writes the pending refusal in English only for an English session', () => {
+		const reason = reply_close.build_pending_reason('en')
+
+		expect(reason).not.toContain('次の一手')
+		expect(reason).toContain('Next:')
+	})
+})
