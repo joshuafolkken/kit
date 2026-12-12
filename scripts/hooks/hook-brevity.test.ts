@@ -54,6 +54,7 @@ const TEXTS: ReadonlyArray<[string, string]> = [
 	['notice: lane spilled read rewrite', lane_spilled_read.LANE_SPILLED_READ_NOTE],
 	['parent cut', run_parent_cut_hook.PARENT_CUT_REASON],
 	['poll', run_poll_hook.POLL_REASON],
+	['implementation: git route', implementation_authority.GIT_ROUTE],
 	['implementation: grant missing', implementation_authority.GRANT_MISSING],
 	['implementation: unverified write', implementation_authority.UNKNOWN],
 ]
