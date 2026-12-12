@@ -190,7 +190,7 @@ async function assert_has_main(head: string): Promise<void> {
 	if (await git_ancestor.is_ancestor(`origin/${default_branch}`, head)) return
 
 	throw new Error(
-		`this branch does not contain the latest origin/${default_branch} — merge it in, rerun the gate and review, then record`,
+		`this branch does not contain the latest origin/${default_branch} — merge it in, rerun the related checks, the gate and the review, then record`,
 	)
 }
 

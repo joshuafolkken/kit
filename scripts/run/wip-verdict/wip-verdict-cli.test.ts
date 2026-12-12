@@ -101,7 +101,9 @@ describe('wip_verdict_cli.run — the latest main', () => {
 	it('refuses a branch that does not contain the latest main', async () => {
 		vi.mocked(git_ancestor.is_ancestor).mockResolvedValue(false)
 
-		await expect_refused('merge it in, rerun the gate and review, then record')
+		await expect_refused(
+			'merge it in, rerun the related checks, the gate and the review, then record',
+		)
 		expect(gate_tree.read_gate_tree).not.toHaveBeenCalled()
 	})
 
