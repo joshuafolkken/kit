@@ -427,7 +427,8 @@ pnpm josh board:loop-repeat <clip.wav> --band 3300:4500 --end 2200 --after 30,10
 <!-- /usage -->
 
 The yardsticks of `run-board-sound-loop-repeat.ts` on a clip, for fitting a looped sample: `--at` prints the best correlation of a window there with one a loop later, over `--from`…`--to` ms read `--stretch` faster; `--end` prints the levels at each `--after` ms against the stretch before the end, and the decay time their slope gives.
-It takes two or more different `--after` times; fewer print the usage.
+
+`--end` takes two or more different `--after` times; fewer print the usage.
 
 - The clip: a 16-bit mono WAV at the board's rate with the canonical header, as the board renders it.
 - `--band` holds the clip to that band first (`run-board-sound-filter.ts`).
