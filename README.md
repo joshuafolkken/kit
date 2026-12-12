@@ -31,13 +31,17 @@ Not "almost done" — tested, checked, finished.
 | Issue → PR, unattended    | ✅       | ✅      | ✅    | ✅     | −           | ✅    | −        |
 | Parallel tasks            | ✅       | ✅      | ✅    | ✅     | △           | ✅    | −        |
 | Dependency-aware backlog  | ✅       | −       | −     | −      | −           | −     | △        |
+| Duplicate-issue guard     | ✅       | −       | −     | −      | −           | −     | −        |
 | Auto-merge                | ✅       | −       | −     | −      | n/a         | −     | −        |
 | Human checkpoints         | ✅       | −       | −     | −      | △           | △     | △        |
 | Tests decide "done"       | ✅       | △       | △     | △      | −           | △     | △        |
 | Independent review        | ✅       | △       | △     | △      | −           | △     | −        |
+| Reuse before build        | ✅       | −       | −     | −      | −           | −     | −        |
 | Enforced code limits      | ✅       | −       | −     | −      | −           | −     | −        |
+| Code growth budget        | ✅       | −       | −     | −      | −           | −     | −        |
 | Safety guardrails         | ✅       | ✅      | ✅    | △      | ✅          | △     | −        |
 | Shared rules across repos | ✅       | △       | △     | △      | △           | △     | △        |
+| Upstream bug filing       | ✅       | −       | −     | −      | −           | −     | −        |
 | Phone alerts              | ✅       | ✅      | ✅    | △      | ✅          | ✅    | −        |
 | Runs locally              | ✅       | △       | ✅    | ✅     | −           | −     | ✅       |
 | Multi-agent               | ✅       | △       | −     | ✅     | −           | −     | ✅       |
