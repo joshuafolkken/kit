@@ -1,10 +1,11 @@
 {
-	"reason": "codec sound: theme-video gains the capture-floor-beside-each-event, tonal-source-model and noise-main-measured rules (the user's rules, 2026-12-09)",
-	"date": "2026-12-09",
+	"reason": "user-ordered finish additions: reproduce-first rule 22 full/95% marks (one longer paragraph), console-chip accuracy and instrument-generation rules in theme-sound-fit, golden-approval line in no-filing, design-consultation person_turn fix (+9 rule lines); guard_startup within run-to-run noise",
+	"date": "2026-12-12",
 	"growth": {
 		"scripts.code_lines": 16674,
-		"rules.lines": 2,
-		"ai_cost.on_demand_bytes": 3386,
-		"prose.excess_bold": 1
+		"rules.lines": 9,
+		"ai_cost.on_demand_bytes": 4246,
+		"prose.excess_bold": 1,
+		"prose.long_paragraphs": 1
 	}
 }
