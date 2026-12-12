@@ -1,3 +1,4 @@
+import { run_board_sound_codec_variant } from '#scripts/run/board/sound/run-board-sound-codec-variant'
 import {
 	run_board_sound_prepare_ask,
 	type PartAsk,
@@ -5,7 +6,7 @@ import {
 import { run_board_sound_prepare_book } from '#scripts/run/board/sound/run-board-sound-prepare-book'
 import { run_board_sound_showing } from '#scripts/run/board/sound/run-board-sound-showing'
 import { run_board_sound_wav } from '#scripts/run/board/sound/run-board-sound-wav'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
 	run_board_web_sound_prepare,
 	type Construct,
@@ -23,6 +24,12 @@ import { run_board_sound_store } from './run-board-web-sound-store'
 vi.mock('../sound/run-board-sound-store', async () => await import('./run-board-web-sound-store'))
 
 const book = run_board_sound_prepare_book
+
+// An ask carries the codec SOUND slot, read from `JOSH_BOARD_CODEC_SOUND` at import: pinned to SOUND 1
+// so a shell that picked another slot does not move these asks.
+beforeEach(() => {
+	run_board_sound_codec_variant.set_variant('1')
+})
 const URL_PATH = '/run-board-web-sound-worker.0123456789ab.js'
 const PAGE = { worker_url: URL_PATH }
 const HANDLE = 'web-sound:fixture-sent.wav'
@@ -210,7 +217,7 @@ describe('run_board_web_sound_prepare — the page’s start', () => {
 
 		expect([is_asked, board.is_waiting()]).toStrictEqual([true, true])
 		expect(worker.received.slice(1)).toStrictEqual([
-			{ id: 'wopr', theme: 'wopr' },
+			{ id: 'wopr', theme: 'wopr', variant: '1' },
 			run_board_sound_prepare_ask.part_ask('wopr', OPENING),
 		])
 	})
@@ -226,7 +233,7 @@ describe('run_board_web_sound_prepare — the digest', () => {
 
 		expect(worker.received).toStrictEqual([
 			{ digest: run_board_sound_wav.digest() },
-			{ id: 'wopr', theme: 'wopr' },
+			{ id: 'wopr', theme: 'wopr', variant: '1' },
 		])
 	})
 

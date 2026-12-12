@@ -318,7 +318,7 @@ describe('run_board_tick_draw.bounds_of', () => {
 		run_board_theme_run.enter_demo(theme_run)
 
 		expect(bounds_of(demo).pinned_footer).toStrictEqual(footer_of(theme_run, false))
-		expect(bounds_of(demo).pinned_footer?.[1]).toBe('  [0] none - [s] IDLE')
+		expect(bounds_of(demo).pinned_footer?.[1]).toBe('  [0] none - [S] IDLE')
 	})
 })
 

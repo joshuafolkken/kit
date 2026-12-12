@@ -29,12 +29,12 @@ describe('run_board_theme_nixie.theme', () => {
 		}).not.toThrow()
 	}, 60_000)
 
-	it('names its board and keeps the text as written', () => {
+	it('leaves its board unnamed, kit’s to name, and keeps the text as written', () => {
 		const theme = theme_of(run_board_theme_nixie.theme)
 
 		expect([theme.name, theme.board, theme.capitals, theme.spinner]).toStrictEqual([
 			'STEINS;GATE',
-			'josh-nixie',
+			undefined,
 			false,
 			'0123456789',
 		])
