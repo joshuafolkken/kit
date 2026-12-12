@@ -128,7 +128,7 @@ function between_of(events: ReadonlyArray<RunEvent>, span: LaneSpan): ReadonlyAr
 
 // `park (run:stalled: session-unfinished)` → `run:stalled`: the label before its cause.
 function label_head(name: string): string {
-	return name.slice(LABELLED_PARK.length).replace(/\)$/u, '').split(': ', 1)[0] ?? ''
+	return name.slice(LABELLED_PARK.length).replace(/\)$/u, '').replace(/: .*$/u, '')
 }
 
 // A bare park repeats any labelled park before it; a labelled one, only a park on the same label.
