@@ -1,0 +1,7 @@
+{
+	"growth": {
+		"scripts.code_lines": 30
+	},
+	"reason": "wip:verdict refuses a branch behind origin/main: one check and its tests",
+	"date": "2026-12-12"
+}
