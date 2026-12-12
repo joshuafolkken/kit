@@ -1,0 +1,7 @@
+{
+	"reason": "plan divergence now compares edits to the plan as untouched does; +8 lines for the shared claims helper",
+	"date": "2026-12-12",
+	"growth": {
+		"scripts.code_lines": 8
+	}
+}
