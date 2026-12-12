@@ -53,6 +53,16 @@ const PENDING_OPENING =
 // only as the language and close notes appended to the refusal ask.
 const SETTLED = 'answers no pending report can change'
 const WAITING_OPENING = `⛔ reply wait: a delegated report is out, so this reply holds only ${SETTLED}`
+// joshuafolkken/kit#9662: a numbered row the person must act on, left off the close, is missed.
+const OMITTED_OPENING =
+	'⛔ reply close: your close paragraph leaves out numbered rows of your reply that wait on the user'
+// A numbered row of a list or a table: `1. …`, `1) …`, `| 1 | …`.
+const NUMBERED_ROW_PATTERN = /^\s*(?:\|\s*)?(\d+)(?:[.)）]\s|\s*\|)/u
+// A row that waits on the person: a recommendation, or a decision, approval or action of theirs —
+// unless the row says nothing waits. A simple check of the obvious words, not a parse of the row.
+const PENDING_ROW_PATTERN = /推奨|判断|承認|操作|recommend|decision|\bdecide\b|approve|approval/iu
+const NO_WAIT_PATTERN = /不要|なし|済み|\bnone\b|\bnot needed\b|\bdone\b/iu
+const NUMBER_PATTERN = /\d+/gu
 
 function is_next(line: string): boolean {
 	return NEXT_LABEL.test(stop_decision.bare_line(line))
@@ -170,22 +180,65 @@ function waiting_reason(
 	return `${WAITING_OPENING}. Nothing else here → resend, changed only as later notes ask; else rewrite as one line naming what you wait for, repeating nothing already shown but \`${label}\`; with user decisions pending, that line is \`${label}\` listing them below: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
 }
 
-function close_form(lang: string): string {
-	return session_language.is_japanese(lang) ? JA_CLOSE : EN_CLOSE
-}
-
 function next_form(lang: string): string {
 	return session_language.is_japanese(lang) ? JA_NEXT : EN_NEXT
 }
 
-// joshuafolkken/kit#9004: while work is pending the nothing-left close is false, so only the next-step
-// line is offered.
+// joshuafolkken/kit#9004: while work is pending the nothing-left close is false, so only the next-step form is offered.
+function close_form(lang: string, is_pending = false): string {
+	if (is_pending) return next_form(lang)
+
+	return session_language.is_japanese(lang) ? JA_CLOSE : EN_CLOSE
+}
+
 function close_note(lang: string, is_pending = false): string {
-	return ` End its last paragraph with ${is_pending ? next_form(lang) : close_form(lang)}.`
+	return ` End its last paragraph with ${close_form(lang, is_pending)}.`
 }
 
 function pending_note(lang: string): string {
 	return ` Wait for the task (its completion notice resumes you), stop it, or close with ${next_form(lang)} naming it instead.`
+}
+
+function pending_row_number(line: string): ReadonlyArray<string> {
+	const number = NUMBERED_ROW_PATTERN.exec(line)?.[1]
+
+	if (number === undefined || NO_WAIT_PATTERN.test(line)) return []
+
+	return PENDING_ROW_PATTERN.test(line) ? [number] : []
+}
+
+// Where the close starts in its paragraph: the close line, or the paragraph's top when it has none.
+function close_start(paragraph: ReadonlyArray<string>): number {
+	return Math.max(
+		paragraph.findIndex((line) => is_close(line)),
+		0,
+	)
+}
+
+// The numbers of rows above the close that wait on the person and that the close does not cite by
+// number. Rows under the close line are its own list; rows above it in its paragraph are the body's.
+function omitted_rows(message: string): ReadonlyArray<string> {
+	const paragraphs = paragraphs_of(message)
+	const last = paragraphs.at(-1) ?? []
+	const start = close_start(last)
+	const cited = new Set(last.slice(start).join('\n').match(NUMBER_PATTERN))
+	const numbers = [...paragraphs.slice(0, -1).flat(), ...last.slice(0, start)].flatMap((line) =>
+		pending_row_number(line),
+	)
+
+	return [...new Set(numbers)].filter((number) => !cited.has(number))
+}
+
+function omission_note(omitted: ReadonlyArray<string>, lang: string): string {
+	return ` Rows left out: ${omitted.join(', ')}. Name each by its number on ${next_form(lang)} or the list under it.`
+}
+
+function build_omission_reason(omitted: ReadonlyArray<string>, lang: string): string {
+	return `${OMITTED_OPENING}.${omission_note(omitted, lang)} Reply with only the close paragraph: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
+}
+
+function checked_omissions(message: string, prompt: string | undefined): ReadonlyArray<string> {
+	return is_checked(message, prompt) ? omitted_rows(message) : []
 }
 
 // The instruction the over-long refusal carries too, so one rewrite fixes both; empty for a closed reply.
@@ -196,22 +249,29 @@ function note_of(
 	is_pending: boolean,
 ): string {
 	if (is_open(message, prompt)) return close_note(lang, is_pending)
+	if (is_premature(message, prompt, is_pending)) return pending_note(lang)
+	const omitted = checked_omissions(message, prompt)
 
-	return is_premature(message, prompt, is_pending) ? pending_note(lang) : ''
+	return omitted.length > 0 ? omission_note(omitted, lang) : ''
 }
 
 // The refusal carries the section itself, so the repair needs no read. The rest of the reply was
 // already shown, so the repair is the close paragraph alone.
-function build_reason(lang: string, root?: string, is_close_buried = false): string {
+function build_reason(
+	lang: string,
+	root?: string,
+	is_close_buried = false,
+	is_pending = false,
+): string {
 	const buried = is_close_buried ? BURIED_NOTE : ''
-	const head = `${REASON_OPENING}.${buried} Reply with only the close paragraph, ending with ${close_form(lang)} — do not repeat your previous reply.`
+	const head = `${REASON_OPENING}.${buried} Reply with only the close paragraph, ending with ${close_form(lang, is_pending)} — do not repeat your previous reply.`
 	const body = concise_reply.section_text(root)
 
 	return body === undefined ? head : `${head}\n\n${body}`
 }
 
 function build_pending_reason(lang: string): string {
-	return `${PENDING_OPENING}.${pending_note(lang)} The close is written only when no promise, \`次の一手:\` or deferral is left: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
+	return `${PENDING_OPENING}.${pending_note(lang)} The close is written only when no promise, ${next_form(lang)} or deferral is left: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
 }
 
 function reason_of(
@@ -220,28 +280,31 @@ function reason_of(
 	lang: string,
 	is_pending: boolean,
 ): string | undefined {
-	if (is_open(message, prompt)) return build_reason(lang, undefined, is_buried(message))
+	if (is_open(message, prompt)) return build_reason(lang, undefined, is_buried(message), is_pending)
+	if (is_premature(message, prompt, is_pending)) return build_pending_reason(lang)
+	const omitted = checked_omissions(message, prompt)
 
-	return is_premature(message, prompt, is_pending) ? build_pending_reason(lang) : undefined
+	return omitted.length > 0 ? build_omission_reason(omitted, lang) : undefined
 }
 
 const ROW: MeasuredRule = {
 	id: 'reply-close',
 	reason: REASON_OPENING,
-	stop_reasons: [PENDING_OPENING, WAITING_OPENING],
+	stop_reasons: [PENDING_OPENING, WAITING_OPENING, OMITTED_OPENING],
 	about: {
 		title: 'Reply close',
 		topic: `\`principles.md\` → "${SECTION}"`,
 		entry: 'pnpm josh stop:guard',
 		fires:
-			'a reply whose last paragraph has no `次の一手:` / `Next:` line and no `このセッションのやり残しはない` / `Nothing left in this session` line, or closes with the nothing-left line and no `次の一手:` / `Next:` line while a background task (command, subagent or undelivered completion notice) is pending, or a reply longer than one line of at most `QUIET_NOTICE_LIMIT` letters (a `次の一手:` / `Next:` line with a list under it counts as one) on a turn a notice opened while a delegated subagent has not returned. Blocks the stop',
+			'a reply whose last paragraph has no `次の一手:` / `Next:` line and no `このセッションのやり残しはない` / `Nothing left in this session` line, or closes with the nothing-left line and no `次の一手:` / `Next:` line while a background task (command, subagent or undelivered completion notice) is pending, or a reply with a numbered list or table row naming a recommendation or a decision (`推奨` / `判断` / `承認` / recommend / decision / approve) whose number its close paragraph does not cite, or a reply longer than one line of at most `QUIET_NOTICE_LIMIT` letters (a `次の一手:` / `Next:` line with a list under it counts as one) on a turn a notice opened while a delegated subagent has not returned. Blocks the stop',
 		quiet:
-			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed, the recommended one on the line — whether the list is complete is not checked), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a one-line reply of at most `QUIET_NOTICE_LIMIT` letters, or one such `次の一手:` / `Next:` line with the pending decisions listed under it, on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending), no prompt of the person’s on the transcript tail, or an unattended session (headless, a lane child, the backlogrun parent)',
+			'a `次の一手:` / `Next:` line followed by a list in the same paragraph (every decision pending on the user listed, the recommended one on the line — every numbered row of the reply that waits on the user cited by its number), a reply with a `Recommended:` decision, a reply that is only a code block (a fixed output), a held stop with no decision (its own refusal asks for the close), a one-line reply of at most `QUIET_NOTICE_LIMIT` letters, or one such `次の一手:` / `Next:` line with the pending decisions listed under it, on a turn a task notification or subagent hand-back opened (unless it says nothing is left while a background task is pending), no prompt of the person’s on the transcript tail, or an unattended session (headless, a lane child, the backlogrun parent)',
 	},
 }
 
 const reply_close = {
 	BURIED_NOTE,
+	OMITTED_OPENING,
 	PENDING_OPENING,
 	QUIET_NOTICE_EXEMPTION,
 	QUIET_NOTICE_LIMIT,

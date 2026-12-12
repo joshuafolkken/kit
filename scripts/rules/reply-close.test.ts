@@ -348,3 +348,117 @@ describe('reply_close.waiting_reason — content under the next-step line', () =
 		)
 	})
 })
+
+// joshuafolkken/kit#9662: every numbered row that waits on the user is cited on the close.
+const HOOK_BREVITY_LIMIT = 400
+const TABLE = [
+	'| # | 件 | 推奨 |',
+	'| 1 | 別リポジトリの起票 | 推奨: 起票 |',
+	'| 2 | josh-sound の起票 | 推奨: 見送り |',
+	'| 3 | 完了した作業 | — |',
+]
+const LIST = ['1. マージの承認を待つ', '2. 調べ終えた', '3. Decide the label']
+const NEXT_WAIT = 'Next: wait'
+const LIST_OMITTED = 'Rows left out: 1, 3.'
+const NOTHING_LEFT_OFFER = 'Nothing left in this session'
+
+function rows_reply(rows: ReadonlyArray<string>, close: string): string {
+	return [BODY, '', ...rows, '', close].join('\n')
+}
+
+describe('reply_close.reason_of — numbered rows left off the close', () => {
+	it('refuses a close citing only part of the recommended table rows', () => {
+		const reason = reply_close.reason_of(rows_reply(TABLE, '次の一手: 1 を起票'), '', 'ja', false)
+
+		expect(reason?.startsWith(reply_close.OMITTED_OPENING)).toBe(true)
+		expect(reason).toContain('Rows left out: 2.')
+		expect(reason).toContain(JA_NEXT_FORM)
+	})
+
+	it('refuses a list whose decision or approval rows are left out, naming them', () => {
+		const reason = reply_close.reason_of(rows_reply(LIST, NEXT_WAIT), '', 'en', false)
+
+		expect(reason).toContain(LIST_OMITTED)
+		expect(reason).toContain(EN_NEXT_FORM)
+	})
+
+	it.each([
+		['a next-step line', '次の一手: 1 を起票、2 は見送り'],
+		['a list under the next-step line', '次の一手: 1 を起票\n- 2 は見送りでよいか'],
+	])('passes every waiting row cited on %s', (_name, close) => {
+		expect(reply_close.reason_of(rows_reply(TABLE, close), '', 'ja', false)).toBeUndefined()
+	})
+})
+
+describe('reply_close.reason_of — numbered rows: quiet cases and length', () => {
+	it('leaves the rows unchecked when the prompt could not be read', () => {
+		const message = rows_reply(LIST, NEXT_REVIEW)
+
+		expect(reply_close.reason_of(message, undefined, 'en', false)).toBeUndefined()
+	})
+
+	it('keeps the refusal within the hook-brevity limit', () => {
+		const reason = reply_close.reason_of(rows_reply(TABLE, NEXT_REVIEW), '', 'ja', false) ?? ''
+
+		expect(reason.length).toBeGreaterThan(0)
+		expect(reason.length).toBeLessThanOrEqual(HOOK_BREVITY_LIMIT)
+	})
+
+	it.each([
+		['a table row', '| 1 | Issue 修正済み | 判断: 不要 |'],
+		['a list row', '1. 承認は不要'],
+	])('passes %s that says nothing waits', (_name, row) => {
+		expect(reply_close.reason_of(rows_reply([row], NEXT_REVIEW), '', 'ja', false)).toBeUndefined()
+	})
+
+	it('refuses a left-out row that waits on an action of the user', () => {
+		const message = rows_reply(['1. ブラウザでの操作を待つ'], NEXT_REVIEW)
+
+		expect(reply_close.reason_of(message, '', 'ja', false)).toContain('Rows left out: 1.')
+	})
+
+	it('refuses rows above a next-step line in the same paragraph', () => {
+		const message = [BODY, '', ...LIST, NEXT_WAIT].join('\n')
+
+		expect(reply_close.reason_of(message, '', 'en', false)).toContain(LIST_OMITTED)
+	})
+})
+
+describe('reply_close.note_of — numbered rows', () => {
+	it('names the left-out rows for a closed reply', () => {
+		const note = reply_close.note_of(rows_reply(LIST, NEXT_WAIT), '', 'en', false)
+
+		expect(note).toContain(LIST_OMITTED)
+		expect(note).toContain(EN_NEXT_FORM)
+	})
+
+	it('offers only the next-step close for an open reply while work is pending', () => {
+		const note = reply_close.note_of(BODY, '', 'en', true)
+
+		expect(note).toBe(reply_close.close_note('en', true))
+		expect(note).not.toContain(NOTHING_LEFT_OFFER)
+	})
+})
+
+// joshuafolkken/kit#9662: while work is pending only the next-step close is offered.
+describe('reply_close close offered while work is pending', () => {
+	it('drops the nothing-left close from the open-reply refusal', () => {
+		const reason = reply_close.build_reason('en', undefined, false, true)
+
+		expect(reason).not.toContain(NOTHING_LEFT_OFFER)
+		expect(reason).toContain(EN_NEXT_FORM)
+		expect(reply_close.reason_of(BODY, '', 'en', true)).toBe(reason)
+	})
+
+	it('drops it from the close note too', () => {
+		expect(reply_close.close_note('ja', true)).not.toContain(NOTHING_LEFT_JA)
+		expect(reply_close.close_note('ja')).toContain(NOTHING_LEFT_JA)
+	})
+
+	it('writes the pending refusal in English only for an English session', () => {
+		const reason = reply_close.build_pending_reason('en')
+
+		expect(reason).not.toContain('次の一手')
+		expect(reason).toContain('Next:')
+	})
+})
