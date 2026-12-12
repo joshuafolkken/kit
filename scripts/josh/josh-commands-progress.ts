@@ -374,6 +374,30 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 			],
 		},
 	},
+	'board:loop-repeat': {
+		script: 'scripts/run/board/sound/run-board-sound-loop-repeat-cli.ts',
+		description:
+			'Measure a looped sound on a WAV clip: how far it repeats one loop later, or its tail’s levels and decay time',
+		category: 'AI tools',
+		reference: [
+			'<clip.wav> [--band <low_hz>:<high_hz>] (--at <ms> --from <ms> --to <ms> [--stretch <share>] | --end <ms> --after <ms,ms,…>)',
+			'automation',
+			['none'],
+		],
+		is_read_only: true,
+		usage: {
+			examples: [
+				{
+					arguments: '<clip.wav> --band 3300:4500 --at 500 --from 45 --to 110 --stretch=-0.004',
+					note: 'the repeat one loop after 500 ms; a negative stretch takes `=`',
+				},
+				{
+					arguments: '<clip.wav> --band 3300:4500 --end 2200 --after 30,100,200',
+					note: 'the tail after 2200 ms and its decay time',
+				},
+			],
+		},
+	},
 	'board:bench': {
 		script: 'tools/board/board-bench-cli.ts',
 		description:

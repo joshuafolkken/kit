@@ -413,6 +413,24 @@ The gate's golden check (`tools/board/board-golden.test.ts`): each theme in `THE
 
 - A new theme → once the owner approves its look, add it to `THEMES` and record the same way.
 
+### `josh board:loop-repeat`
+
+<!-- usage: board:loop-repeat -->
+
+Measure a looped sound on a WAV clip: how far it repeats one loop later, or its tail’s levels and decay time.
+
+```bash
+pnpm josh board:loop-repeat <clip.wav> --band 3300:4500 --at 500 --from 45 --to 110 --stretch=-0.004   # the repeat one loop after 500 ms; a negative stretch takes `=`
+pnpm josh board:loop-repeat <clip.wav> --band 3300:4500 --end 2200 --after 30,100,200                  # the tail after 2200 ms and its decay time
+```
+
+<!-- /usage -->
+
+The yardsticks of `run-board-sound-loop-repeat.ts` on a clip, for fitting a looped sample: `--at` prints the best correlation of a window there with one a loop later, over `--from`…`--to` ms read `--stretch` faster; `--end` prints the levels at each `--after` ms against the stretch before the end, and the decay time their slope gives.
+
+- The clip: a 16-bit mono WAV at the board's rate with the canonical header, as the board renders it.
+- `--band` holds the clip to that band first (`run-board-sound-filter.ts`).
+
 ### `josh run:pickup`
 
 <!-- usage: run:pickup -->
