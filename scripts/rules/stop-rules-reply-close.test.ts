@@ -197,6 +197,12 @@ describe('stop_rules.stop_outcome — a reply while a delegated report is out', 
 		expect(stop_rules.stop_outcome(quiet).reason).toBeUndefined()
 	})
 
+	it('passes a next-step line listing the pending user decisions', () => {
+		const message = 'Next: decide F1 (recommended: A)\n- F2 adoption\n- F3 adoption'
+
+		expect(stop_rules.stop_outcome(context({ message, ...WAITING })).reason).toBeUndefined()
+	})
+
 	it.each([
 		['the person opened the turn', { notice_turn: false }],
 		['every report is back', { agent_pending: false }],

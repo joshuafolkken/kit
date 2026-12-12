@@ -7,6 +7,8 @@ const SECTION_CITATION = '"concise-reply"'
 const SECTION_HEADING = '## concise-reply'
 const NEXT_REVIEW = 'Next: wait for the review'
 const NOTHING_LEFT_JA = 'このセッションのやり残しはない'
+// The no-news one-liner while user decisions are pending: the next-step line with the rest listed.
+const PENDING_DECISIONS = '次の一手: F1 を決める（推奨: A）\n- F2 の採否\n- F3 の採否'
 const NOTHING_LEFT_EN = 'Nothing left in this session.'
 const JA_NEXT_FORM = '`次の一手: <次にすべきこと>`'
 const EN_NEXT_FORM = '`Next: <what to do next>`'
@@ -161,8 +163,15 @@ describe('reply_close.is_quiet_notice', () => {
 		['over the limit', `${AT_LIMIT}a`],
 		['on two lines', `${QUIET}\n${QUIET}`],
 		['a line and a table', `${QUIET}\n| a | b |`],
+		['a next-step line with its list in another paragraph', '次の一手: F1 を決める\n\n- F2\n- F3'],
+		['a list under a line that is not the next step', `${QUIET}\n- F2\n- F3`],
+		['a next-step line over the limit', `次の一手: ${AT_LIMIT}\n- F2`],
 	])('does not exempt a reply %s', (_name, message) => {
 		expect(reply_close.is_quiet_notice(message, true, false)).toBe(false)
+	})
+
+	it('exempts a next-step line listing the pending user decisions', () => {
+		expect(reply_close.is_quiet_notice(PENDING_DECISIONS, true, true)).toBe(true)
 	})
 })
 
@@ -276,6 +285,16 @@ describe('reply_close.waiting_reason', () => {
 
 	it('passes a one-line wait reply', () => {
 		expect(reply_close.waiting_reason(WAIT_LINE, '', true)).toBeUndefined()
+	})
+
+	it('passes a next-step line listing the pending user decisions', () => {
+		expect(reply_close.waiting_reason(PENDING_DECISIONS, '', true)).toBeUndefined()
+	})
+
+	it('points the rewrite to the next-step line when user decisions are pending', () => {
+		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true)
+
+		expect(reason).toContain('with user decisions pending, that line is `次の一手:`')
 	})
 
 	it('passes a multi-line reply once every report is back', () => {
