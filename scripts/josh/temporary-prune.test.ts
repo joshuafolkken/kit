@@ -9,6 +9,7 @@ import { temporary_prune } from './temporary-prune'
 // keeps what a later run reads back, and holds `scratch/` within a size cap.
 
 const TEST_PREFIX = 'josh-temporary-prune-test-'
+const BASH_REVERT = 'bash-revert'
 const DAY_MS = 86_400_000
 const HOUR_MS = 3_600_000
 const MS_PER_SECOND = 1000
@@ -84,7 +85,7 @@ describe('temporary_prune.prune — age', () => {
 
 	it('keeps a bash-revert copy until its longer retention', () => {
 		const temporary = make_directory(TEST_PREFIX)
-		const revert = path.join(temporary, 'bash-revert')
+		const revert = path.join(temporary, BASH_REVERT)
 		const within = directory_at(revert, '2026-10-01T00-00-00.000Z', STALE_DAYS)
 		const past_days = temporary_prune.BASH_REVERT_RETENTION_DAYS + 1
 		const past = directory_at(revert, '2026-09-01T00-00-00.000Z', past_days)
@@ -94,6 +95,21 @@ describe('temporary_prune.prune — age', () => {
 		expect(existsSync(within)).toBe(true)
 		expect(existsSync(past)).toBe(false)
 		expect(existsSync(revert)).toBe(true)
+	})
+})
+
+describe('temporary_prune.prune_bash_revert', () => {
+	it('prunes the copies in the run-state directory by the same retention', () => {
+		const state = make_directory(TEST_PREFIX)
+		const revert = path.join(state, BASH_REVERT)
+		const within = directory_at(revert, 'within', STALE_DAYS)
+		const past_days = temporary_prune.BASH_REVERT_RETENTION_DAYS + 1
+		const past = directory_at(revert, 'past', past_days)
+
+		temporary_prune.prune_bash_revert(state, NOW_MS)
+
+		expect(existsSync(within)).toBe(true)
+		expect(existsSync(past)).toBe(false)
 	})
 })
 

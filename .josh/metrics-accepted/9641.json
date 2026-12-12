@@ -1,0 +1,7 @@
+{
+	"reason": "Moves bash-revert backups out of the working tree (+13 code lines with tests) #9641",
+	"date": "2026-12-12",
+	"growth": {
+		"scripts.code_lines": 13
+	}
+}

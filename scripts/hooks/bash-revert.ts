@@ -1,7 +1,9 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { agent_session_role } from '#scripts/agent/agent-session-role'
+import { git_common_directory } from '#scripts/git/git-common-directory'
 import { git_spawn_sync } from '#scripts/git/git-spawn-sync'
+import { durable_state_root } from '#scripts/josh/durable-state-root'
 import { hook_decision } from '#scripts/josh/hook-decision'
 import { stamp_file } from '#scripts/josh/stamp-file'
 import { lane_paths } from '#scripts/lane/lane-paths'
@@ -15,8 +17,8 @@ import { step_zero_notice } from './step-zero-notice'
 
 // **A consultation session's shell is judged by what it left in the tree, not by its text**
 // (joshuafolkken/kit#6589). Before a `Bash` call the dirty runtime files and their content hashes are
-// stamped, and each one's content saved under `.josh/tmp/bash-revert/before-call/`; after it, any
-// runtime file whose hash moved is copied under `.josh/tmp/bash-revert/` and put back — one clean
+// stamped, and each one's content saved under `bash-revert/before-call/` in the run-state directory of
+// the common git directory; after it, any runtime file whose hash moved is copied under `bash-revert/` and put back — one clean
 // before the call from `HEAD` (an untracked one removed), one dirty before it to its saved content, so
 // the edit it carried survives (#6812); a dirty file whose saved copy no longer matches its stamp is
 // only named — and the session is told which paths it may not write. A session that can
@@ -32,7 +34,7 @@ const STATUS_WIDTH = 3
 // The run's own records (`.josh/observations/`, `.josh/metrics-accepted/`), which a consultation
 // session's operations append to, whatever their extension.
 const OPERATIONAL_RECORDS = '.josh/'
-const BACKUP_DIRECTORY = '.josh/tmp/bash-revert'
+const BACKUP_DIRECTORY = 'bash-revert'
 const BEFORE_CALL_DIRECTORY = 'before-call'
 const STAMP_EXTENSION = '.json'
 // Any run of characters a path word does not carry: quotes, spaces, operators.
@@ -137,11 +139,22 @@ function copy_into(source: string, destination: string): void {
 	copyFileSync(source, destination)
 }
 
+// **The copies live in the common git directory, never the working tree** (joshuafolkken/kit#9641): a
+// test file inside them was collected by a consumer's `josh test:unit` and failed its push.
+function backup_root(root: string): string {
+	const { STATE_ROOT_OVERRIDE, state_root } = durable_state_root
+
+	return path.join(
+		state_root(STATE_ROOT_OVERRIDE, () => git_common_directory.repository(root)),
+		BACKUP_DIRECTORY,
+	)
+}
+
 // Where the stamp of `transcript` keeps its dirty files' content from before the call.
 function saved_directory(transcript: string, root: string): string {
 	const key = path.basename(stamp_file.stamp_path(STAMP_PREFIX, transcript), STAMP_EXTENSION)
 
-	return path.join(root, BACKUP_DIRECTORY, BEFORE_CALL_DIRECTORY, key)
+	return path.join(backup_root(root), BEFORE_CALL_DIRECTORY, key)
 }
 
 function save_dirty(before: Snapshot, root: string, saved: string): void {
@@ -344,9 +357,9 @@ function revert(raw_payload: string, root: string = process.cwd()): string | und
 
 	if ([reverted, restored, keep, unknown].every((files) => files.length === 0)) return undefined
 
-	const backup = path.join(BACKUP_DIRECTORY, new Date().toISOString().replaceAll(':', '-'))
+	const backup = path.join(backup_root(root), new Date().toISOString().replaceAll(':', '-'))
 
-	put_back(moved, root, path.join(root, backup), saved_directory(call.transcript, root))
+	put_back(moved, root, backup, saved_directory(call.transcript, root))
 
 	return JSON.stringify({ decision: 'block', reason: block_reason(moved, backup) })
 }
