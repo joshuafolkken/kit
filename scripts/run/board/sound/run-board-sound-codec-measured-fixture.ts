@@ -62,12 +62,21 @@ function noise_problems(part: BodyPart, name: string): Array<string> {
 	])
 }
 
+// Each of `lines`' problems: a line's start, pitch and level.
+function lines_problems_of(lines: ReadonlyArray<Line>): Array<string> {
+	return lines.flatMap((line, index) => line_problems(line, index))
+}
+
+// Whether `knots` run forward from the start, each level in [0, 1].
+function is_level(knots: ReadonlyArray<Knot>): boolean {
+	return is_knotted(knots, 0, 1)
+}
+
 function problems_of(measured: Measured): Array<string> {
 	const { lines, noise, upper } = measured
 	const uppers = upper === undefined ? [] : noise_problems(upper, 'upper')
-	const line_list = lines.flatMap((line, index) => line_problems(line, index))
 
-	return [...line_list, ...noise_problems(noise, 'noise'), ...uppers]
+	return [...lines_problems_of(lines), ...noise_problems(noise, 'noise'), ...uppers]
 }
 
 function is_ended(knots: ReadonlyArray<Knot>): boolean {
@@ -110,6 +119,11 @@ function source_problems_of(source: Source): Array<string> {
 	]
 }
 
-const run_board_sound_codec_measured_fixture = { problems_of, source_problems_of }
+const run_board_sound_codec_measured_fixture = {
+	is_level,
+	lines_problems_of,
+	problems_of,
+	source_problems_of,
+}
 
 export { run_board_sound_codec_measured_fixture }

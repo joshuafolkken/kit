@@ -684,11 +684,6 @@ function render(voice: Voice, adsr: Adsr, length: number): Samples {
 	return played(voice, adsr_knots(adsr, length))
 }
 
-// The voice keyed on for `length` ms under its ADSR as a sound, its loudest sample at `peak`.
-function sound_of(voice: Voice, adsr: Adsr, length: number, peak: number): Sound {
-	return { peak, layers: [[{ samples: (): Samples => render(voice, adsr, length) }]] }
-}
-
 // A harmonic's level: held, or the first of its knots (a looped sample holds one timbre).
 function level_of(level: number | ReadonlyArray<Knot>): number {
 	return typeof level === 'number' ? level : (level[0]?.[1] ?? 0)
@@ -934,7 +929,6 @@ const run_board_sound_codec_spu = {
 	read,
 	render,
 	resampled,
-	sound_of,
 }
 
 export { run_board_sound_codec_spu }

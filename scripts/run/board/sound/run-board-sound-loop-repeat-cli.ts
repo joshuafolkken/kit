@@ -200,7 +200,7 @@ function main(argv: ReadonlyArray<string>): void {
 	process.exitCode = run(argv)
 }
 
-const run_board_sound_loop_repeat_cli = { run, main }
+const run_board_sound_loop_repeat_cli = { run }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main(process.argv.slice(ARGV_OFFSET))
 

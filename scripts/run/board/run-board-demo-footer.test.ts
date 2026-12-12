@@ -5,7 +5,6 @@ import { run_board_faint } from './run-board-faint'
 import { run_board_fit } from './run-board-fit'
 import { run_board_hit } from './run-board-hit'
 import { run_board_hit_mark } from './run-board-hit-mark'
-import { run_board_sound_codec_variant } from './sound/run-board-sound-codec-variant'
 import { run_board_theme_events } from './theme/run-board-theme-events'
 import { run_board_theme_layer } from './theme/run-board-theme-layer'
 import { run_board_theme_layer_fixture } from './theme/run-board-theme-layer-fixture'
@@ -15,13 +14,12 @@ import { run_board_theme_run, type ThemeRun, type ThemeValue } from './theme/run
 // the works' on one, the rest on the next — those two lit, kept within the pane's width.
 
 const { VIEW, base_canvas, ticking_run } = run_board_theme_layer_fixture
-const { FIRST_VARIANT, step_variant, variant } = run_board_sound_codec_variant
 const KEYS_ROWS = [
 	'  KEYS  0 none   1 wopr   2 trace   3 flux   4 snake   5 nixie   6 skynet   7 magi   8 rk800   9 isac',
-	'        s IDLE   a PROGRESS   d ROW   w NOTICE   q OPENING   e ENDING   f SMOOTH   c FPS 125 60 20   / EXIT',
+	'        S IDLE   A PROGRESS   D ROW   W NOTICE   Q OPENING   E ENDING   F SMOOTH   C FPS 125 60 20   / EXIT',
 ]
 // The switches lit while they are on: smoothness, and the frame ceiling in force among its stops.
-const SWITCHES_LIT = ['f SMOOTH', '125']
+const SWITCHES_LIT = ['F SMOOTH', '125']
 const ITEMS = KEYS_ROWS.flatMap((row) => row.trim().split(/ {2,}/u)).filter(
 	(item) => item !== 'KEYS',
 )
@@ -31,7 +29,8 @@ const NARROW = 40
 const TINY = 5
 const NOW_MS = 20_000
 const PANE_COLUMNS = 80
-const IDLE_TITLE = '[s] IDLE'
+const IDLE_TITLE = '[S] IDLE'
+const IDLE_ITEM = 'S IDLE'
 
 afterEach(() => {
 	vi.unstubAllEnvs()
@@ -150,35 +149,24 @@ describe('run_board_demo_footer.rows_of', () => {
 		expect(
 			['', 'trace', 'magi'].map((value) => lit_in(demo_run(value as ThemeValue))),
 		).toStrictEqual([
-			['0 none', 's IDLE', ...SWITCHES_LIT],
-			['2 trace', 's IDLE', ...SWITCHES_LIT],
-			['7 magi', 's IDLE', ...SWITCHES_LIT],
+			['0 none', IDLE_ITEM, ...SWITCHES_LIT],
+			['2 trace', IDLE_ITEM, ...SWITCHES_LIT],
+			['7 magi', IDLE_ITEM, ...SWITCHES_LIT],
 		])
 	})
 })
 
 describe('run_board_demo_footer.rows_of on the codec board', () => {
-	afterEach(() => {
-		while (variant() !== FIRST_VARIANT) step_variant()
-	})
-
-	it('draws every board’s keys and its sound variants’ before the exit', () => {
+	it('draws every board’s keys and the sound demo’s key before the exit', () => {
 		const [works = '', rest = ''] = KEYS_ROWS
 
 		expect(plain_rows('codec')).toStrictEqual([
 			'',
 			`  [4] snake - ${IDLE_TITLE}`,
 			works,
-			rest.replace('   / EXIT', '   r SOUND 1 2 3   / EXIT'),
+			rest.replace('   / EXIT', '   V SOUND   / EXIT'),
 		])
 		expect(plain_rows('wopr').join('\n')).not.toContain('SOUND')
-	})
-
-	it('lights the sound variant in force, 1 first and 2 once r has stepped it', () => {
-		expect(lit_in(demo_run('codec'))).toContain('1')
-		step_variant()
-		expect(lit_in(demo_run('codec'))).toContain('2')
-		expect(lit_in(demo_run('codec'))).not.toContain('1')
 	})
 })
 
@@ -189,9 +177,9 @@ describe('run_board_demo_footer.rows_of naming what plays', () => {
 
 		const titles = (['r', 'n'] as const).map((key) => title_of(playing(built_demo(), key)))
 
-		expect(title_of(run)).toBe('  [1] wopr - [a] PROGRESS')
-		expect(lit_in(run)).toStrictEqual(['1 wopr', 'a PROGRESS', ...SWITCHES_LIT])
-		expect(titles).toStrictEqual(['  [1] wopr - [d] ROW', '  [1] wopr - [w] NOTICE'])
+		expect(title_of(run)).toBe('  [1] wopr - [A] PROGRESS')
+		expect(lit_in(run)).toStrictEqual(['1 wopr', 'A PROGRESS', ...SWITCHES_LIT])
+		expect(titles).toStrictEqual(['  [1] wopr - [D] ROW', '  [1] wopr - [W] NOTICE'])
 	})
 
 	it('names IDLE once the theme’s frame said the event’s play is over', () => {
@@ -206,9 +194,9 @@ describe('run_board_demo_footer.rows_of naming what plays', () => {
 		const run = playing(built_demo(), 'n')
 
 		run_board_theme_run.play_part(run, 'ending', NOW_MS, true)
-		expect(title_of(run)).toBe('  [1] wopr - [e] ENDING')
+		expect(title_of(run)).toBe('  [1] wopr - [E] ENDING')
 		run_board_theme_run.play_part(run, 'opening', NOW_MS, true)
-		expect(title_of(run)).toBe('  [1] wopr - [q] OPENING')
+		expect(title_of(run)).toBe('  [1] wopr - [Q] OPENING')
 	})
 
 	it('names IDLE wherever no theme is built over the board, whatever plays', () => {
@@ -237,15 +225,15 @@ describe('run_board_demo_footer.rows_of in a narrow pane', () => {
 		expect(keys.map((row) => row.trim().split(/ {2,}/u, 1)[0])).toStrictEqual([
 			'KEYS',
 			'7 magi',
-			's IDLE',
-			'c FPS 125 60 20',
+			IDLE_ITEM,
+			'C FPS 125 60 20',
 		])
 	})
 
 	it('keeps the picked work lit on the row the wrap puts it on', () => {
 		vi.stubEnv('FORCE_COLOR', '3')
 
-		expect(lit_in(demo_run('magi'), NARROW)).toStrictEqual(['7 magi', 's IDLE', ...SWITCHES_LIT])
+		expect(lit_in(demo_run('magi'), NARROW)).toStrictEqual(['7 magi', IDLE_ITEM, ...SWITCHES_LIT])
 	})
 
 	it('cuts a row wider than the pane, so none takes two of its rows', () => {

@@ -65,11 +65,13 @@ describe('run_board_sound_codec voice', () => {
 		])
 	})
 
-	it('types SOUND 2 in its own voice, the same tick as SOUND 1 until it is measured again', () => {
+	it('types SOUND 2 and SOUND 3 into WAVs of their own', () => {
 		written()
 
-		expect(run_board_sound_codec_variant.within('2', () => typing_wav(LETTER_MS))).toBe(
-			typing_wav(LETTER_MS),
+		const typed = ['2', '3'].map((variant) =>
+			run_board_sound_codec_variant.within(variant, () => typing_wav(LETTER_MS)),
 		)
+
+		expect(typed).toStrictEqual(['/sounds/codec-2-typing.wav', '/sounds/codec-3-typing.wav'])
 	})
 })

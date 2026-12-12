@@ -7,15 +7,14 @@ import { run_board_theme_codec_data } from './run-board-theme-codec-data'
 // The codec on its own (joshuafolkken/kit#8917), ported from the confirmed theme demo's METAL GEAR
 // opening and ending: centred on the screen, opening from a line and closing to one.
 
-const { BOLD, bg, fg, framed, put } = run_board_theme_host_grid
+const { BOLD, fg, framed, put } = run_board_theme_host_grid
 const { GREEN, STYLE } = run_board_theme_codec_data
 const { CODEC } = run_board_theme_codec_context
 const { codec_display } = run_board_theme_codec_call
 
-// The styles the opening and the ending share: the board dimmed, the bright line, the tube's glow.
+// The styles the opening and the ending share: the board dimmed and the bright line.
 const MG_DIM = STYLE.bar_off
 const MG_LINE = `${fg(GREEN.bright)}${BOLD}`
-const MG_GLOW = `${fg(GREEN.glow)}${bg(GREEN.ok)}`
 const WINDOW_EDGE = `${fg('200;255;215')}${BOLD}`
 const DISPLAY_X = 12
 const HALF = 2
@@ -82,7 +81,6 @@ function screen_frame(codec: Codec, grid: Grid, style: string): void {
 const run_board_theme_codec_unit = {
 	BLANK,
 	MG_DIM,
-	MG_GLOW,
 	MG_LINE,
 	codec_unit,
 	codec_window,

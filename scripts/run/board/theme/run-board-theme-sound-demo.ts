@@ -1,10 +1,10 @@
 import { run_board_demo_keys } from '#scripts/run/board/run-board-demo-keys'
+import { run_board_sound_codec_order } from '#scripts/run/board/sound/run-board-sound-codec-order'
 import { run_board_sound_codec_variant } from '#scripts/run/board/sound/run-board-sound-codec-variant'
-import { run_board_sound_palettes_codec } from '#scripts/run/board/sound/run-board-sound-palettes-codec'
 import { run_board_theme_run, type SoundDemo, type ThemeRun } from './run-board-theme-run'
 
 // The codec's sound demo, entered from demo mode by `v` (`run-board-theme-keys.ts`): every sound its
-// palette plays, each alone (`run-board-sound-palettes-codec.ts` → `SOUND_ORDER`), played in the slot
+// palette plays, each alone (`run-board-sound-codec-order.ts` → `SOUND_ORDER`), played in the slot
 // picked — the sound variant in force (`run-board-sound-codec-variant.ts`). `r` `f` or Right and Left
 // pick the next and the previous sound and play it at once, Up and Down the previous and the next slot,
 // `1`-`3` a slot and play the sound in it at once, Space or Enter play it; `v` goes back to demo mode,
@@ -12,7 +12,7 @@ import { run_board_theme_run, type SoundDemo, type ThemeRun } from './run-board-
 // slot picked (`run-board-theme-keys.ts` → `sound_pressed`); nothing else of demo mode plays while it
 // holds.
 
-const { SOUND_ORDER } = run_board_sound_palettes_codec
+const { SOUND_ORDER } = run_board_sound_codec_order
 const { VARIANT_STOPS, set_variant, variant } = run_board_sound_codec_variant
 const { ARROW, SOUND_KEY } = run_board_demo_keys
 const BACK_KEY = SOUND_KEY

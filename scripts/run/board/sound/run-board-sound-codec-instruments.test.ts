@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest'
+import { run_board_sound_codec_instruments } from './run-board-sound-codec-instruments'
+import { run_board_sound_palettes_codec } from './run-board-sound-palettes-codec'
+
+// The codec's SPU cues fitted as chip notes: each cue keyed on at least once, each note held a while;
+// every SPU cue the sound demo plays fitted here. The rendered sounds are pinned by the score goldens.
+
+const { CHIPS } = run_board_sound_codec_instruments
+// The sound demo's cues played off the SPU: the typing's tick and the ROW's trill on the PSG.
+const PSG_CUES = new Set(['TICK', 'TRILL'])
+// The game over's whine: its dry chip, through the SPU's reverb in SOUND 1 and SOUND 3.
+const FITTED_AS = new Map([['OVER_WHINE', 'OVER_WHINE_DRY']])
+
+describe('run_board_sound_codec_instruments', () => {
+	it('keys every cue on at least once, each note held a while', () => {
+		for (const notes of Object.values(CHIPS)) {
+			expect(notes.length).toBeGreaterThan(0)
+
+			for (const { note } of notes) expect(note.length).toBeGreaterThan(0)
+		}
+	})
+
+	it('fits every SPU cue the sound demo plays', () => {
+		const spu = run_board_sound_palettes_codec.SOUND_ORDER.filter((name) => !PSG_CUES.has(name))
+		const fitted = new Set(Object.keys(CHIPS))
+
+		expect(spu.filter((name) => !fitted.has(FITTED_AS.get(name) ?? name))).toStrictEqual([])
+	})
+})

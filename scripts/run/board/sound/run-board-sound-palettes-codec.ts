@@ -2,6 +2,7 @@ import { run_board_theme_codec_opening } from '#scripts/run/board/theme/codec/ru
 import { run_board_theme_host_state } from '#scripts/run/board/theme/host/run-board-theme-host-state'
 import { run_board_sound_codec } from './run-board-sound-codec'
 import { run_board_sound_codec_instruments, type SpuCue } from './run-board-sound-codec-instruments'
+import { run_board_sound_codec_order } from './run-board-sound-codec-order'
 import { run_board_sound_codec_psg } from './run-board-sound-codec-psg'
 import { run_board_sound_codec_spu, type Coding } from './run-board-sound-codec-spu'
 import { run_board_sound_codec_spu_reverb } from './run-board-sound-codec-spu-reverb'
@@ -277,24 +278,7 @@ function event_sounds(variant: string): Array<readonly [string, () => Sound]> {
 	]
 }
 
-// Every sound the codec palette plays alone, in the sound demo's order: the user's list first.
-const SOUND_ORDER = [
-	'HISS',
-	'BANG',
-	'RADAR_CLEAR',
-	'SELECT',
-	'WHINE',
-	'OVER_WHINE',
-	'CALL',
-	'ALERT',
-	'CONFIRM_ON',
-	'CONFIRM',
-	'TICK',
-	'COUNTDOWN',
-	'TRILL',
-	'QB5',
-	'CLOSE_TOP',
-]
+const { SOUND_ORDER } = run_board_sound_codec_order
 
 // The sounds of sound variant `variant`'s palette.
 function sounds_of(variant: string): ReadonlyMap<string, () => Sound> {

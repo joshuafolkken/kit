@@ -35,11 +35,11 @@ describe('run_board_sound_codec_console adsr_knots', () => {
 		expect(knots.at(-1)).toEqual([LENGTH + ADSR.release, 0])
 	})
 
-	it('falls steeply first, as an exponential decay does', () => {
+	it('falls steeply first, as an exponential decay does: half the fall in its first eighth', () => {
 		const knots = adsr_knots(ADSR, LENGTH)
 		const first_decay = knots.find(([ms]) => ms > ADSR.attack)
 
-		expect(first_decay?.[1]).toBeLessThan(1 - (1 - ADSR.sustain) / 2)
+		expect(first_decay).toStrictEqual([ADSR.attack + ADSR.decay / 8, 1 - (1 - ADSR.sustain) / 2])
 	})
 })
 

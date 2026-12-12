@@ -84,7 +84,8 @@ describe('run_board_sound_codec_spu hz_of and read', () => {
 	})
 
 	it('falls silent past the last block of a one-shot sample', () => {
-		const out = read({ ...looped(NATIVE), loop: undefined }, LOOP_SAMPLES * 2)
+		const { sample, pitch } = looped(NATIVE)
+		const out = read({ sample, pitch }, LOOP_SAMPLES * 2)
 
 		expect(rms(out, 100, LOOP_SAMPLES)).toBeGreaterThan(0.3)
 		expect(rms(out, LOOP_SAMPLES + 10)).toBe(0)

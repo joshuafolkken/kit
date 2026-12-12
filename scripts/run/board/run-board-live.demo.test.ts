@@ -32,11 +32,11 @@ const EXIT = '/ EXIT'
 const SOUND_WORDS = 's: sound'
 const SELECTOR = [
 	'',
-	'  [0] none - [s] IDLE',
+	'  [0] none - [S] IDLE',
 	'  KEYS  0 none   1 wopr   2 trace   3 flux   4 snake   5 nixie   6 skynet',
 	'        7 magi   8 rk800   9 isac',
-	'        s IDLE   a PROGRESS   d ROW   w NOTICE   q OPENING   e ENDING   f SMOOTH',
-	`        c FPS 125 60 20   ${EXIT}`,
+	'        S IDLE   A PROGRESS   D ROW   W NOTICE   Q OPENING   E ENDING   F SMOOTH',
+	`        C FPS 125 60 20   ${EXIT}`,
 ]
 // Demo mode's stat row under the selector: no rate before a whole second, then the last second's.
 const STAT_ROW =
@@ -224,7 +224,7 @@ describe('run_board_live.watch demo mode footer naming what plays', () => {
 
 		expect(has(wopr, '  [1] WOPR - [S] IDLE')).toBe(true)
 		expect(has(noticed, '  [1] WOPR - [W] NOTICE')).toBe(true)
-		expect(has(picked, '  [2] trace - [s] IDLE')).toBe(true)
+		expect(has(picked, '  [2] trace - [S] IDLE')).toBe(true)
 	})
 })
 

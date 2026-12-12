@@ -3,8 +3,8 @@
 // confirmed cues with each experiment in place of the cue it tries, ADPCM as `1`); a confirmed cue plays
 // its adopted sound in all three, `1` changing only on the user's order (2026-12-10). The game over's
 // whine (the user's plan, 2026-12-12): `1` the approved chip, `2` the dry chip, `3` the dry chip through
-// the SPU's reverb (`run-board-sound-palettes-codec.ts` → `over_whine`). Demo mode's `r` steps the one in force
-// (`run-board-demo-switches.ts`), its first set by `JOSH_BOARD_CODEC_SOUND=1|2|3`, `1` where it is
+// the SPU's reverb (`run-board-sound-palettes-codec.ts` → `over_whine`). The sound demo picks the one in force
+// (`run-board-theme-sound-demo.ts`), its first set by `JOSH_BOARD_CODEC_SOUND=1|2|3`, `1` where it is
 // unset or names no variant. Each variant's tracks are WAVs of their own, named by its palette
 // (`run-board-sound-score.ts` → `score_of`), and a preparer's ask carries the one it was asked with
 // (`run-board-sound-prepare-ask.ts`), which the preparer puts in force while it resolves the ask
@@ -17,7 +17,7 @@ const VARIANT_THEME = 'codec'
 const FIRST_VARIANT = '1'
 const SECOND_VARIANT = '2'
 const THIRD_VARIANT = '3'
-// The stops `r` steps through, in order.
+// The slots, in order.
 const VARIANT_STOPS: ReadonlyArray<string> = [FIRST_VARIANT, SECOND_VARIANT, THIRD_VARIANT]
 
 // The variant `environment` names; the first where it names none.

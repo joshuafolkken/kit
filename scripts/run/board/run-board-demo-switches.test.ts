@@ -2,21 +2,18 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { run_board_demo_keys } from './run-board-demo-keys'
 import { run_board_demo_switches } from './run-board-demo-switches'
 import { run_board_frame_pace } from './run-board-frame-pace'
-import { run_board_sound_codec_variant } from './sound/run-board-sound-codec-variant'
 import { run_board_theme_run } from './theme/run-board-theme-run'
 
 // Demo mode's switches: `f` turns the effects' motion between ticks off and on, `c` steps the frame
-// ceiling through the configured one, 60 and 20, and back; `r` steps the codec's sound variant.
+// ceiling through the configured one, 60 and 20, and back.
 
 const { CEILING_KEY, SMOOTH_KEY, SOUND_KEY } = run_board_demo_keys
-const { FIRST_VARIANT, step_variant, variant } = run_board_sound_codec_variant
 const { ceiling_stops, is_switched_ceiling, max_fps, next_ceiling, switch_of } =
 	run_board_demo_switches
 const { MAX_FPS, set_max_fps } = run_board_frame_pace
 
 afterEach(() => {
 	set_max_fps()
-	while (variant() !== FIRST_VARIANT) step_variant()
 })
 
 describe('run_board_demo_switches.ceiling_stops', () => {
@@ -57,19 +54,9 @@ describe('run_board_demo_switches.switch_of', () => {
 		expect([max_fps(), is_switched_ceiling()]).toStrictEqual([MAX_FPS, false])
 	})
 
-	it('steps the codec sound variant with r on the codec alone', () => {
-		const codec = run_board_theme_run.run_of('codec', () => undefined)
-		const wopr = run_board_theme_run.run_of('wopr', () => undefined)
-
-		switch_of(SOUND_KEY)?.(wopr)
-		expect(variant()).toBe('1')
-		switch_of(SOUND_KEY)?.(codec)
-		expect(variant()).toBe('2')
-		switch_of(SOUND_KEY)?.(codec)
-		expect(variant()).toBe('1')
-	})
-
-	it('switches nothing for any other key', () => {
+	// The sound key enters the codec's sound demo (`run-board-theme-sound-demo.ts`), no switch.
+	it('switches nothing for any other key, the sound demo’s key among them', () => {
 		expect(switch_of('x')).toBeUndefined()
+		expect(switch_of(SOUND_KEY)).toBeUndefined()
 	})
 })

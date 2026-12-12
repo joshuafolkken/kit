@@ -174,7 +174,7 @@ const PROGRESS_COMMANDS: Record<string, CommandEntry> = {
 				},
 				{
 					names: ['--theme <alias>'],
-					description: `read as the value it names — a theme's display name, which demo mode's menu and the board's header (\`josh-<display>\`) show in place of its value, or an alias: ${THEME_ALIAS_TEXT}.`,
+					description: `read as the value it names, a display name (shown in demo mode's menu and the header, \`josh-<display>\`) or an alias: ${THEME_ALIAS_TEXT}.`,
 				},
 				{
 					names: [THEME_FLAG],

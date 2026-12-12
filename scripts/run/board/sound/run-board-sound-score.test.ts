@@ -72,7 +72,7 @@ function writes(): Array<Written> {
 			top: loudest(Float64Array.from(pcm)),
 		})
 
-		return `/sounds/${track.name}-${track.key}.wav`
+		return `/sounds/${[track.name, track.key].filter(Boolean).join('-')}.wav`
 	})
 
 	return written
