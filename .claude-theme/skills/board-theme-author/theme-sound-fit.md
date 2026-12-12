@@ -98,7 +98,7 @@ a fitted cue and handing it to the user: [check](theme-sound-check.md).
 
 ## Console chips
 
-- Console-chip accuracy → `prompts/collaboration-workflow/principles.md` → "reproduce-first": periods, clamps, ADSR register words and the Gaussian table exact; only CPU emulation and clock-exact timing stop at about 95% (the user's rule, 2026-12-12).
+- Console-chip accuracy → `CLAUDE.md` → "Aim for 120, not 80" → "reproduce-first": periods, clamps, ADSR register words and the Gaussian table exact; only CPU emulation and clock-exact timing stop at about 95% (the user's rule, 2026-12-12).
 - An instrument → generated at load from its parameters (the measured recipe), never a stored recording or sound bank; a file a player imports (MOD, VAB) brings its own samples (the user's rule, 2026-12-12).
 - A PS1 or PS2 cue → SPU first: play it on the SPU model; where it is worse, improve the SPU version, never keep the measured one as its fallback (the user's rule, 2026-12-09; `run-board-sound-palettes-codec.ts` → `SPU_RENDER`).
 - A noise-main sound (static, an explosion) → the console chip's noise (a one-shot noise sample, the noise generator), never a source model of lines (the user's rule, 2026-12-09; `run-board-sound-codec-instruments.ts` → `HISS_CHIP`).
