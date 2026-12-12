@@ -173,3 +173,46 @@ describe('stop_rules.stop_outcome — nothing-left close while work is pending',
 		expect(reading.refusals).toBe(1)
 	})
 })
+
+// joshuafolkken/kit#9638: a notice turn while a delegated subagent is out replies one line.
+describe('stop_rules.stop_outcome — a reply while a delegated report is out', () => {
+	const WAITING = { notice_turn: true, agent_pending: true }
+
+	it('sends back a multi-line reply', () => {
+		const { reason } = stop_rules.stop_outcome(context({ message: NEXT_REPLY, ...WAITING }))
+
+		expect(reason).toContain(reply_close.WAITING_OPENING)
+	})
+
+	it('sends back an over-long reply with the wait refusal alone', () => {
+		const { reason } = stop_rules.stop_outcome(context({ message: LONG_REPLY, ...WAITING }))
+
+		expect(reason).toContain(reply_close.WAITING_OPENING)
+		expect(reason).not.toContain(reply_close.REASON_OPENING)
+	})
+
+	it('passes a one-line wait reply with no close', () => {
+		const quiet = context({ message: 'Waiting for two reports.', ...WAITING })
+
+		expect(stop_rules.stop_outcome(quiet).reason).toBeUndefined()
+	})
+
+	it.each([
+		['the person opened the turn', { notice_turn: false }],
+		['every report is back', { agent_pending: false }],
+		['the session is a lane child', { lane_child: true }],
+	])('does not ask for one line when %s', (_name, override) => {
+		const { reason } = stop_rules.stop_outcome(
+			context({ message: NEXT_REPLY, ...WAITING, ...override }),
+		)
+
+		expect(String(reason)).not.toContain(reply_close.WAITING_OPENING)
+	})
+
+	it('credits the wait refusal to the reply-close row', () => {
+		const stop = stop_line(reply_close.waiting_reason(NEXT_REPLY, '', true) ?? '')
+		const reading = reading_for(reply_close.ROW.id, [[`${session('ls')}\n${stop}`]])
+
+		expect(reading.refusals).toBe(1)
+	})
+})
