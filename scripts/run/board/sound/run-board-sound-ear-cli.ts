@@ -28,6 +28,12 @@ interface Analysis {
 	lines: (paths: ReadonlyArray<string>, values: Values) => Array<string> | undefined
 }
 
+interface Call {
+	analysis: Analysis
+	paths: Array<string>
+	values: Values
+}
+
 const ARGV_OFFSET = 2
 const FAILURE_EXIT_CODE = 1
 const SUCCESS_EXIT_CODE = 0
@@ -68,6 +74,19 @@ function read(path: string, values: Values): Samples {
 	const to = values.to === undefined ? samples.length : samples_of(number_of(values.to) ?? 0)
 
 	return samples.subarray(from, to)
+}
+
+// A slice bound in ms: `fallback` when absent, undefined when it is not a number.
+function bound_of(text: string | undefined, fallback: number): number | undefined {
+	return text === undefined ? fallback : number_of(text)
+}
+
+// Whether `--from` / `--to`, where given, are numbers from 0 with `--to` past `--from`.
+function slice_valid(values: Values): boolean {
+	const from = bound_of(values.from, 0)
+	const to = bound_of(values.to, Infinity)
+
+	return from !== undefined && to !== undefined && from >= 0 && to > from
 }
 
 // `--from` and `--to` in ms; undefined unless both are numbers and `--to` is past `--from`.
@@ -188,9 +207,10 @@ function frames_lines(paths: ReadonlyArray<string>, values: Values): Array<strin
 
 function shape_lines(paths: ReadonlyArray<string>, values: Values): Array<string> {
 	const shape = run_board_sound_ear_shape.shape(read(paths[0] ?? '', values))
-	const tail = shape.tail.map(
+	const points = shape.tail.map(
 		(entry) => `tail +${String(entry.after_ms)} ms: ${fixed(entry.level_db)} dB`,
 	)
+	const tail = points.length > 0 ? points : ['tail: the WAV ends before +50 ms']
 
 	return [
 		`attack: starts ${String(shape.attack.start_ms)} ms, rises in ${String(shape.attack.rise_ms)} ms`,
@@ -211,21 +231,27 @@ const ANALYSES: ReadonlyMap<string, Analysis> = new Map([
 	['shape', { arity: 1, lines: shape_lines }],
 ])
 
-// The analysis, its paths and the flags; undefined for an unknown analysis or flag, a flag with no
-// value or the wrong count of paths.
-function parsed(
-	argv: ReadonlyArray<string>,
-): { analysis: Analysis; paths: Array<string>; values: Values } | undefined {
+// The analysis named first in `positionals` with its paths; undefined for an unknown analysis, a bad
+// slice or the wrong count of paths.
+function call_of(positionals: ReadonlyArray<string>, values: Values): Call | undefined {
+	const [name = '', ...paths] = positionals
+	const analysis = ANALYSES.get(name)
+	const is_whole = analysis?.arity === paths.length && slice_valid(values)
+
+	return is_whole ? { analysis, paths, values } : undefined
+}
+
+// The call `argv` makes; undefined for an unknown flag, a flag with no value or a call `call_of`
+// refuses.
+function parsed(argv: ReadonlyArray<string>): Call | undefined {
 	try {
 		const { values, positionals } = parseArgs({
 			args: [...argv],
 			options: OPTIONS,
 			allowPositionals: true,
 		})
-		const [name = '', ...paths] = positionals
-		const analysis = ANALYSES.get(name)
 
-		return analysis?.arity === paths.length ? { analysis, paths, values } : undefined
+		return call_of(positionals, values)
 	} catch {
 		return undefined
 	}

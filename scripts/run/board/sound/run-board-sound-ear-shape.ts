@@ -88,11 +88,13 @@ function length_ms(levels: ReadonlyArray<number>): number {
 	return peak === 0 ? 0 : (last - first_over(levels, floor) + 1) * ENVELOPE_MS
 }
 
+// The points inside the WAV only: one past its end would read as silence the sound need not have.
 function tail(levels: ReadonlyArray<number>): Array<Tail> {
 	const peak = peak_of(levels)
 	const end = last_over(levels, level_at(peak, END_DB))
+	const inside = TAIL_AFTER_MS.filter((after_ms) => end + after_ms / ENVELOPE_MS < levels.length)
 
-	return TAIL_AFTER_MS.map((after_ms) => ({
+	return inside.map((after_ms) => ({
 		after_ms,
 		level_db: relative_database(at(levels, end + after_ms / ENVELOPE_MS), peak),
 	}))

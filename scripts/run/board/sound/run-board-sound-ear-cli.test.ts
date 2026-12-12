@@ -65,6 +65,10 @@ describe('run_board_sound_ear_cli.run — one WAV', () => {
 		expect(printed(['shape', TONE]).lines).toContain('length: 500 ms')
 	})
 
+	it('shape: says the WAV ends before the first tail point', () => {
+		expect(printed(['shape', TONE]).lines).toContain('tail: the WAV ends before +50 ms')
+	})
+
 	it('reads only the slice --from / --to give', () => {
 		expect(printed(['shape', TONE, '--from', '100', '--to', '300']).lines).toContain(
 			'length: 200 ms',
@@ -104,6 +108,10 @@ describe('run_board_sound_ear_cli.run — refusals', () => {
 		[['track', TONE, '--every', '0']],
 		[['clip', SOURCE, 'out.wav', '--from', '2000', '--to', '1000']],
 		[['shape', TONE, '--bogus']],
+		[['shape', TONE, '--from', '300', '--to', '100']],
+		[['shape', TONE, '--to', '1OO']],
+		[['frames', TONE, '--from', 'abc']],
+		[['frames', TONE, '--from', '-5']],
 	])('prints the usage for %j', (argv) => {
 		const { code, lines } = printed(argv)
 

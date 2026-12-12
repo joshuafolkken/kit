@@ -52,6 +52,14 @@ describe('run_board_sound_ear_shape.tail', () => {
 			0,
 		)
 	})
+
+	it('reads no point past the end of a WAV cut at the sound', () => {
+		const tail = run_board_sound_ear_shape.tail(
+			run_board_sound_ear_frames.envelope(sine(TONE_HZ, LENGTH)),
+		)
+
+		expect(tail).toEqual([])
+	})
 })
 
 describe('run_board_sound_ear_shape.shape', () => {
