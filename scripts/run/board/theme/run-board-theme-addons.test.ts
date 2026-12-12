@@ -12,7 +12,7 @@ import { run_board_theme_addons } from './run-board-theme-addons'
 // sound's WAVs, the add-on ships only the palette and two sounds — and its factory, read off the
 // test-only add-on. No WAV is written: the writer is stubbed.
 
-const { ADDONS, definition_of, defs_of, factories_of } = run_board_theme_addons
+const { ADDONS, definition_of, defs_of, factories_of, sound_name_of } = run_board_theme_addons
 const { ADDON } = run_board_theme_addon_fixture
 const { TICK_MS, PEAK_TICKS, NOTICE_END } = run_board_theme_host_state
 const MS_PER_SECOND = 1000
@@ -69,7 +69,7 @@ describe('run_board_theme_addons.definition_of sound', () => {
 	it('writes the typing loop and typed end from the add-on’s two sounds', () => {
 		const tracks = written()
 		const row = definition_of(ADDON)
-		const { name } = ADDON.def.sound.palette
+		const name = sound_name_of(ADDON)
 
 		expect(row.typing(LETTER_MS)).toBe(`/sounds/${name}-typing.wav`)
 		expect(row.typed_end()).toBe(`/sounds/${name}-typed.wav`)
@@ -82,13 +82,13 @@ describe('run_board_theme_addons.definition_of sound', () => {
 
 	it('writes the typed end as long as the add-on’s end sound', () => {
 		const tracks = written()
-		const { end, palette } = ADDON.def.sound
+		const { end } = ADDON.def.sound
 
 		definition_of(ADDON).typed_end()
 
 		expect(tracks).toStrictEqual([
 			{
-				name: `${palette.name}-typed`,
+				name: `${sound_name_of(ADDON)}-typed`,
 				key: '',
 				ms: ms_of(run_board_sound_voice.sound_samples(end)),
 			},
@@ -104,5 +104,22 @@ describe('run_board_theme_addons.definition_of sound', () => {
 		score.row(LETTERS)
 
 		expect(tracks.map(({ ms }) => ms)).toStrictEqual([NOTICE_MS, LETTERS * TICK_MS])
+	})
+})
+
+describe('run_board_theme_addons.sound_name_of', () => {
+	it('names the sound after its palette', () => {
+		expect(sound_name_of(ADDON).startsWith(`${ADDON.def.sound.palette.name}-`)).toBe(true)
+	})
+
+	it('names two add-ons that differ only in sound data apart', () => {
+		const { sound } = ADDON.def
+		const { end } = sound
+		const edited = {
+			...ADDON,
+			def: { ...ADDON.def, sound: { ...sound, end: { ...end, peak: end.peak / 2 } } },
+		}
+
+		expect(sound_name_of(edited)).not.toBe(sound_name_of(ADDON))
 	})
 })

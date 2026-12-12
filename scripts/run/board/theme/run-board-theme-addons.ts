@@ -1,3 +1,4 @@
+import { run_board_sound_name } from '#scripts/run/board/sound/run-board-sound-name'
 import { run_board_sound_palettes_extra } from '#scripts/run/board/sound/run-board-sound-palettes-extra'
 import { run_board_sound_score } from '#scripts/run/board/sound/run-board-sound-score'
 import type { ThemeAddon } from './addon/run-board-theme-addon-api'
@@ -9,22 +10,28 @@ import { run_board_theme_addon_load } from './run-board-theme-addon-load'
 // the names table (`run-board-theme-names.ts`) for the usage and help; a board shows only the ones here.
 const { ADDONS } = run_board_theme_addon_load
 
+// The name an add-on's WAVs are cached under: its palette's name and a digest of its sound data. A WAV's
+// file name carries kit's sources digest but not the add-on's, so without it an edited add-on sound, or
+// a palette named like kit's, would play the WAV cached before.
+function sound_name_of(addon: ThemeAddon): string {
+	const { sound } = addon.def
+
+	return `${sound.palette.name}-${run_board_sound_name.digest(JSON.stringify(sound))}`
+}
+
 // An add-on's row of the theme definitions: its data, with the WAVs its sound is written to — kit's to
 // write, so an add-on ships its sound as data alone.
 function definition_of(addon: ThemeAddon): ThemeDefinition {
 	const { name, intro, sound } = addon.def
-	const voices = run_board_sound_palettes_extra.voices_of(
-		sound.palette.name,
-		sound.letter,
-		sound.end,
-	)
+	const palette = { ...sound.palette, name: sound_name_of(addon) }
+	const voices = run_board_sound_palettes_extra.voices_of(palette.name, sound.letter, sound.end)
 
 	return {
 		name,
 		intro,
 		typing: voices.typing_wav,
 		typed_end: voices.typed_wav,
-		score: run_board_sound_score.score_of(sound.palette),
+		score: run_board_sound_score.score_of(palette),
 	}
 }
 
@@ -73,6 +80,13 @@ function aliases_with(
 	return joined
 }
 
-const run_board_theme_addons = { ADDONS, aliases_with, definition_of, defs_of, factories_of }
+const run_board_theme_addons = {
+	ADDONS,
+	aliases_with,
+	definition_of,
+	defs_of,
+	factories_of,
+	sound_name_of,
+}
 
 export { run_board_theme_addons }
