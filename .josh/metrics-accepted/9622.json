@@ -1,0 +1,8 @@
+{
+	"reason": "pre-gate-cut.md stale bullet points a resume without the hold to stderr's recovery steps (review finding)",
+	"date": "2026-12-12",
+	"growth": {
+		"scripts.code_lines": 29,
+		"ai_cost.on_demand_bytes": 95
+	}
+}

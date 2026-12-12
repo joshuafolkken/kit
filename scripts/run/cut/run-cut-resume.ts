@@ -24,6 +24,7 @@ const {
 	RESUME_IMPL_VERDICT,
 	RESUME_VERDICT,
 	SUCCESS_EXIT_CODE,
+	not_held_resume_note,
 	report,
 	report_busy,
 	report_handed_off,
@@ -131,6 +132,14 @@ function is_over_threshold_resume(cut_record: RunCut): boolean {
 	return cost_cli.session_verdict() === cost_verdict.OVER_VERDICT
 }
 
+// A tree without a hold is stale for that alone, so the refusal names the hold and how to take it back
+// (joshuafolkken/kit#9622): the uncommitted work is still here to continue once the record is cleared.
+function report_stale_tree(cut_record: RunCut, is_held: boolean): number {
+	if (!is_held) console.error(not_held_resume_note(cut_record.issue))
+
+	return report_stale(cut_record)
+}
+
 async function verify_and_adopt(
 	target: string,
 	cut_record: RunCut,
@@ -147,7 +156,7 @@ async function verify_and_adopt(
 
 	if (verdict === HANDED_OFF_VERDICT) return report_handed_off(cut_record)
 
-	if (verdict === 'stale') return report_stale(cut_record)
+	if (verdict === 'stale') return report_stale_tree(cut_record, state.is_held)
 
 	if (verdict === INCOMPLETE_VERDICT) return report_incomplete(cut_record)
 
