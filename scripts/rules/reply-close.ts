@@ -51,9 +51,10 @@ const OMITTED_OPENING =
 	'⛔ reply close: your close paragraph leaves out numbered rows of your reply that wait on the user'
 // A numbered row of a list or a table: `1. …`, `1) …`, `| 1 | …`.
 const NUMBERED_ROW_PATTERN = /^\s*(?:\|\s*)?(\d+)(?:[.)）]\s|\s*\|)/u
-// A row that waits on the person: a recommendation, or a decision or approval of theirs. A simple
-// check of the obvious words, not a parse of the row.
-const PENDING_ROW_PATTERN = /推奨|判断|承認|recommend|decision|decide|approve|approval/iu
+// A row that waits on the person: a recommendation, or a decision, approval or action of theirs —
+// unless the row says nothing waits. A simple check of the obvious words, not a parse of the row.
+const PENDING_ROW_PATTERN = /推奨|判断|承認|操作|recommend|decision|\bdecide\b|approve|approval/iu
+const NO_WAIT_PATTERN = /不要|なし|済み|\bnone\b|\bnot needed\b|\bdone\b/iu
 const NUMBER_PATTERN = /\d+/gu
 
 function is_next(line: string): boolean {
@@ -169,18 +170,29 @@ function pending_note(lang: string): string {
 function pending_row_number(line: string): ReadonlyArray<string> {
 	const number = NUMBERED_ROW_PATTERN.exec(line)?.[1]
 
-	return number !== undefined && PENDING_ROW_PATTERN.test(line) ? [number] : []
+	if (number === undefined || NO_WAIT_PATTERN.test(line)) return []
+
+	return PENDING_ROW_PATTERN.test(line) ? [number] : []
 }
 
-// The numbers of rows before the close paragraph that wait on the person and that the close
-// paragraph does not cite by number. Rows inside the close paragraph are its own list.
+// Where the close starts in its paragraph: the close line, or the paragraph's top when it has none.
+function close_start(paragraph: ReadonlyArray<string>): number {
+	return Math.max(
+		paragraph.findIndex((line) => is_close(line)),
+		0,
+	)
+}
+
+// The numbers of rows above the close that wait on the person and that the close does not cite by
+// number. Rows under the close line are its own list; rows above it in its paragraph are the body's.
 function omitted_rows(message: string): ReadonlyArray<string> {
 	const paragraphs = paragraphs_of(message)
-	const cited = new Set(paragraphs.at(-1)?.join('\n').match(NUMBER_PATTERN))
-	const numbers = paragraphs
-		.slice(0, -1)
-		.flat()
-		.flatMap((line) => pending_row_number(line))
+	const last = paragraphs.at(-1) ?? []
+	const start = close_start(last)
+	const cited = new Set(last.slice(start).join('\n').match(NUMBER_PATTERN))
+	const numbers = [...paragraphs.slice(0, -1).flat(), ...last.slice(0, start)].flatMap((line) =>
+		pending_row_number(line),
+	)
 
 	return [...new Set(numbers)].filter((number) => !cited.has(number))
 }

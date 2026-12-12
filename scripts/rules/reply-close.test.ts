@@ -289,6 +289,9 @@ const TABLE = [
 	'| 3 | 完了した作業 | — |',
 ]
 const LIST = ['1. マージの承認を待つ', '2. 調べ終えた', '3. Decide the label']
+const NEXT_WAIT = 'Next: wait'
+const LIST_OMITTED = 'Rows left out: 1, 3.'
+const NOTHING_LEFT_OFFER = 'Nothing left in this session'
 
 function rows_reply(rows: ReadonlyArray<string>, close: string): string {
 	return [BODY, '', ...rows, '', close].join('\n')
@@ -304,9 +307,9 @@ describe('reply_close.reason_of — numbered rows left off the close', () => {
 	})
 
 	it('refuses a list whose decision or approval rows are left out, naming them', () => {
-		const reason = reply_close.reason_of(rows_reply(LIST, 'Next: wait'), '', 'en', false)
+		const reason = reply_close.reason_of(rows_reply(LIST, NEXT_WAIT), '', 'en', false)
 
-		expect(reason).toContain('Rows left out: 1, 3.')
+		expect(reason).toContain(LIST_OMITTED)
 		expect(reason).toContain(EN_NEXT_FORM)
 	})
 
@@ -331,6 +334,41 @@ describe('reply_close.reason_of — numbered rows: quiet cases and length', () =
 		expect(reason.length).toBeGreaterThan(0)
 		expect(reason.length).toBeLessThanOrEqual(HOOK_BREVITY_LIMIT)
 	})
+
+	it.each([
+		['a table row', '| 1 | Issue 修正済み | 判断: 不要 |'],
+		['a list row', '1. 承認は不要'],
+	])('passes %s that says nothing waits', (_name, row) => {
+		expect(reply_close.reason_of(rows_reply([row], NEXT_REVIEW), '', 'ja', false)).toBeUndefined()
+	})
+
+	it('refuses a left-out row that waits on an action of the user', () => {
+		const message = rows_reply(['1. ブラウザでの操作を待つ'], NEXT_REVIEW)
+
+		expect(reply_close.reason_of(message, '', 'ja', false)).toContain('Rows left out: 1.')
+	})
+
+	it('refuses rows above a next-step line in the same paragraph', () => {
+		const message = [BODY, '', ...LIST, NEXT_WAIT].join('\n')
+
+		expect(reply_close.reason_of(message, '', 'en', false)).toContain(LIST_OMITTED)
+	})
+})
+
+describe('reply_close.note_of — numbered rows', () => {
+	it('names the left-out rows for a closed reply', () => {
+		const note = reply_close.note_of(rows_reply(LIST, NEXT_WAIT), '', 'en', false)
+
+		expect(note).toContain(LIST_OMITTED)
+		expect(note).toContain(EN_NEXT_FORM)
+	})
+
+	it('offers only the next-step close for an open reply while work is pending', () => {
+		const note = reply_close.note_of(BODY, '', 'en', true)
+
+		expect(note).toBe(reply_close.close_note('en', true))
+		expect(note).not.toContain(NOTHING_LEFT_OFFER)
+	})
 })
 
 // joshuafolkken/kit#9662: while work is pending only the next-step close is offered.
@@ -338,7 +376,7 @@ describe('reply_close close offered while work is pending', () => {
 	it('drops the nothing-left close from the open-reply refusal', () => {
 		const reason = reply_close.build_reason('en', undefined, false, true)
 
-		expect(reason).not.toContain('Nothing left in this session')
+		expect(reason).not.toContain(NOTHING_LEFT_OFFER)
 		expect(reason).toContain(EN_NEXT_FORM)
 		expect(reply_close.reason_of(BODY, '', 'en', true)).toBe(reason)
 	})
