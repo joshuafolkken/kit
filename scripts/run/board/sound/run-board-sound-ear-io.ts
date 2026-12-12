@@ -19,6 +19,9 @@ const SIZE_FIELD_BYTES = 4
 const DATA_TAG_END = run_board_sound_wav.HEADER_BYTES - SIZE_FIELD_BYTES
 const DATA_TAG_OFFSET = DATA_TAG_END - DATA_TAG.length
 const MS_PER_SECOND = 1000
+const FAILURE_EXIT_CODE = 1
+const SUCCESS_EXIT_CODE = 0
+const PARSE_ERROR = 'ERR_PARSE_ARGS_'
 const { SAMPLE_RATE } = run_board_sound_shape
 const { FIRST_VARIANT, VARIANT_STOPS } = run_board_sound_codec_variant
 
@@ -88,6 +91,49 @@ function render(cue: string, slot: string): Samples {
 	)
 }
 
-const run_board_sound_ear_io = { clip, write_wav, cut, render }
+// True for `parseArgs`'s errors: an unknown flag, a flag with no value or an unexpected positional.
+function is_parse_error(error: unknown): boolean {
+	return error instanceof Error && 'code' in error && String(error.code).startsWith(PARSE_ERROR)
+}
+
+// What to print for `error`: the usage for a `parseArgs` error, else its message.
+function message_of(error: unknown, usage: string): string {
+	if (is_parse_error(error)) return usage
+
+	return error instanceof Error ? error.message : String(error)
+}
+
+// The lines `report` gives, or the usage (no whole call, or a `parseArgs` error) or the error to print
+// instead.
+function outcome(
+	report: () => Array<string> | undefined,
+	usage: string,
+): { lines: Array<string> } | { error: string } {
+	try {
+		const lines = report()
+
+		return lines === undefined ? { error: usage } : { lines }
+	} catch (error: unknown) {
+		return { error: message_of(error, usage) }
+	}
+}
+
+// Prints the lines `report` gives and returns 0, or prints the usage (no whole call, or a `parseArgs`
+// error) or the thrown error and returns 1 — the exit of `josh board:ear` and `josh board:loop-repeat`.
+function printed(report: () => Array<string> | undefined, usage: string): number {
+	const result = outcome(report, usage)
+
+	if ('error' in result) {
+		console.error(result.error)
+
+		return FAILURE_EXIT_CODE
+	}
+
+	for (const line of result.lines) console.info(line)
+
+	return SUCCESS_EXIT_CODE
+}
+
+const run_board_sound_ear_io = { clip, write_wav, cut, render, printed }
 
 export { run_board_sound_ear_io }

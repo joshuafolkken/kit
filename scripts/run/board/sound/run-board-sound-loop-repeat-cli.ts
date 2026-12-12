@@ -23,8 +23,6 @@ interface Values {
 }
 
 const ARGV_OFFSET = 2
-const FAILURE_EXIT_CODE = 1
-const SUCCESS_EXIT_CODE = 0
 const MS_PER_SECOND = 1000
 const SAMPLES_PER_MS = run_board_sound_shape.SAMPLE_RATE / MS_PER_SECOND
 const DIGITS = 4
@@ -132,52 +130,21 @@ function lines_of(path: string, values: Values): Array<string> | undefined {
 	return values.end === undefined ? repeat_lines(samples, values) : tail_lines(samples, values)
 }
 
-// The clip's path and the flags; undefined for an unknown flag, a flag with no value or not one path.
-function parsed(argv: ReadonlyArray<string>): { path: string; values: Values } | undefined {
-	try {
-		const { values, positionals } = parseArgs({
-			args: [...argv],
-			options: OPTIONS,
-			allowPositionals: true,
-		})
-		const [path] = positionals
-
-		return path !== undefined && positionals.length === 1 ? { path, values } : undefined
-	} catch {
-		return undefined
-	}
-}
-
-// The report for `argv`, or undefined when it is not a whole call; throws when the clip cannot be read.
+// The report for `argv`, or undefined when it is not one path and a whole call; throws `parseArgs`'s
+// error for an unknown flag or a flag with no value, and when the clip cannot be read.
 function report(argv: ReadonlyArray<string>): Array<string> | undefined {
-	const call = parsed(argv)
+	const { values, positionals } = parseArgs({
+		args: [...argv],
+		options: OPTIONS,
+		allowPositionals: true,
+	})
+	const [path] = positionals
 
-	return call && lines_of(call.path, call.values)
-}
-
-// The report for `argv`, or the usage or the read error to print instead.
-function outcome(argv: ReadonlyArray<string>): { lines: Array<string> } | { error: string } {
-	try {
-		const lines = report(argv)
-
-		return lines === undefined ? { error: USAGE } : { lines }
-	} catch (error: unknown) {
-		return { error: error instanceof Error ? error.message : String(error) }
-	}
+	return path !== undefined && positionals.length === 1 ? lines_of(path, values) : undefined
 }
 
 function run(argv: ReadonlyArray<string>): number {
-	const result = outcome(argv)
-
-	if ('error' in result) {
-		console.error(result.error)
-
-		return FAILURE_EXIT_CODE
-	}
-
-	for (const line of result.lines) console.info(line)
-
-	return SUCCESS_EXIT_CODE
+	return run_board_sound_ear_io.printed(() => report(argv), USAGE)
 }
 
 function main(argv: ReadonlyArray<string>): void {

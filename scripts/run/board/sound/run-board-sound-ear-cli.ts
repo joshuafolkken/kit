@@ -35,8 +35,6 @@ interface Call {
 }
 
 const ARGV_OFFSET = 2
-const FAILURE_EXIT_CODE = 1
-const SUCCESS_EXIT_CODE = 0
 const DIGITS = 1
 const SHARE_DIGITS = 3
 const USAGE = [
@@ -245,52 +243,21 @@ function call_of(positionals: ReadonlyArray<string>, values: Values): Call | und
 	return is_whole ? { analysis, paths, values } : undefined
 }
 
-// The call `argv` makes; undefined for an unknown flag, a flag with no value or a call `call_of`
-// refuses.
-function parsed(argv: ReadonlyArray<string>): Call | undefined {
-	try {
-		const { values, positionals } = parseArgs({
-			args: [...argv],
-			options: OPTIONS,
-			allowPositionals: true,
-		})
-
-		return call_of(positionals, values)
-	} catch {
-		return undefined
-	}
-}
-
-// The report for `argv`, or undefined when it is not a whole call; throws when a WAV cannot be read.
+// The report for `argv`, or undefined for a call `call_of` refuses; throws `parseArgs`'s error for an
+// unknown flag or a flag with no value, and when a WAV cannot be read.
 function report(argv: ReadonlyArray<string>): Array<string> | undefined {
-	const call = parsed(argv)
+	const { values, positionals } = parseArgs({
+		args: [...argv],
+		options: OPTIONS,
+		allowPositionals: true,
+	})
+	const call = call_of(positionals, values)
 
 	return call?.analysis.lines(call.paths, call.values)
 }
 
-// The report for `argv`, or the usage or the error to print instead.
-function outcome(argv: ReadonlyArray<string>): { lines: Array<string> } | { error: string } {
-	try {
-		const lines = report(argv)
-
-		return lines === undefined ? { error: USAGE } : { lines }
-	} catch (error: unknown) {
-		return { error: error instanceof Error ? error.message : String(error) }
-	}
-}
-
 function run(argv: ReadonlyArray<string>): number {
-	const result = outcome(argv)
-
-	if ('error' in result) {
-		console.error(result.error)
-
-		return FAILURE_EXIT_CODE
-	}
-
-	for (const line of result.lines) console.info(line)
-
-	return SUCCESS_EXIT_CODE
+	return run_board_sound_ear_io.printed(() => report(argv), USAGE)
 }
 
 function main(argv: ReadonlyArray<string>): void {

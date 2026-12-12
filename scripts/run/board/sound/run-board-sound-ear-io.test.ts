@@ -74,3 +74,31 @@ describe('run_board_sound_ear_io.render', () => {
 		expect(() => run_board_sound_ear_io.render('TICK', '9')).toThrow(/no sound slot 9/u)
 	})
 })
+
+describe('run_board_sound_ear_io.printed', () => {
+	it('prints the lines and returns 0', () => {
+		const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+
+		expect(run_board_sound_ear_io.printed(() => ['a', 'b'], 'usage')).toBe(0)
+		expect(info.mock.calls).toEqual([['a'], ['b']])
+		info.mockRestore()
+	})
+
+	it('prints the usage for no whole call, or the thrown error, and returns 1', () => {
+		const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+		expect(run_board_sound_ear_io.printed(() => undefined, 'usage')).toBe(1)
+		expect(
+			run_board_sound_ear_io.printed(() => {
+				throw new Error('unreadable')
+			}, 'usage'),
+		).toBe(1)
+		expect(
+			run_board_sound_ear_io.printed(() => {
+				throw Object.assign(new TypeError('bad flag'), { code: 'ERR_PARSE_ARGS_UNKNOWN_OPTION' })
+			}, 'usage'),
+		).toBe(1)
+		expect(error.mock.calls).toEqual([['usage'], ['unreadable'], ['usage']])
+		error.mockRestore()
+	})
+})
