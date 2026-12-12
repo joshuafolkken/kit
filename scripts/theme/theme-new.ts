@@ -127,6 +127,22 @@ function next_steps(name: string, directory: string): ReadonlyArray<string> {
 	]
 }
 
+// The GitHub owner of the project's `origin`, the owner of `repository.url`; without one the package
+// carries a placeholder npm's trusted publishing rejects, so say so.
+function origin_owner(root: string | undefined): string {
+	const owner = repo_discovery.resolve_current_owner(
+		repo_discovery.main_worktree(root ?? process.cwd()),
+	)
+
+	if (owner === undefined) {
+		console.warn(
+			`theme:new: no GitHub origin found; set repository.url in package.json (${OWNER_FALLBACK})`,
+		)
+	}
+
+	return owner ?? OWNER_FALLBACK
+}
+
 function main(
 	argv: ReadonlyArray<string> = process.argv.slice(ARGV_OFFSET),
 	root?: string,
@@ -137,11 +153,8 @@ function main(
 	const destination = destination_for(options.name, root)
 
 	if (existsSync(destination)) return fail(`theme:new: ${destination} already exists`)
-	const owner = repo_discovery.resolve_current_owner(
-		repo_discovery.main_worktree(root ?? process.cwd()),
-	)
 
-	generate(destination, values_for(options.name, options.kit, owner))
+	generate(destination, values_for(options.name, options.kit, origin_owner(root)))
 	console.info(
 		[
 			`theme:new: josh-theme-${options.name} written to ${destination}. Next:`,

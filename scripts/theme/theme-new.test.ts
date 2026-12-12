@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { repo_discovery } from '#scripts/discovery/repo-discovery'
 import { package_path } from '#scripts/init/init-paths'
 import { run_board_theme_addon_testing } from '#scripts/run/board/theme/addon/run-board-theme-addon-testing'
 import { run_board_theme_addon_check } from '#scripts/run/board/theme/run-board-theme-addon-check'
@@ -177,6 +178,31 @@ describe('theme_new.main', () => {
 
 		expect(theme_new.main([NAME, '--kit', '^1.0.0'], root)).toBe(0)
 		expect(readFileSync(written, 'utf8')).toContain('"@joshuafolkken/kit": "^1.0.0"')
+	})
+})
+
+describe('theme_new.main repository owner', () => {
+	it('writes the origin’s owner into repository.url', () => {
+		const root = path.join(create_directory('josh-theme-origin-'), 'project')
+
+		vi.spyOn(console, 'info').mockReturnValue()
+		vi.spyOn(repo_discovery, 'resolve_current_owner').mockReturnValue('someone')
+		theme_new.main([NAME], root)
+
+		const written = path.join(path.dirname(root), PACKAGE_NAME, PACKAGE_JSON)
+
+		expect(readFileSync(written, 'utf8')).toContain(`github.com/someone/${PACKAGE_NAME}.git`)
+	})
+
+	it('warns when no origin gives an owner', () => {
+		const root = path.join(create_directory('josh-theme-bare-'), 'project')
+		const warn = vi.spyOn(console, 'warn').mockReturnValue()
+
+		vi.spyOn(console, 'info').mockReturnValue()
+		vi.spyOn(repo_discovery, 'resolve_current_owner').mockReturnValue(undefined)
+		theme_new.main([NAME], root)
+
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining('repository.url'))
 	})
 })
 
