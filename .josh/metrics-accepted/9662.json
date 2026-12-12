@@ -1,0 +1,9 @@
+{
+	"reason": "#9662 adds the numbered-row omission check to reply-close and its one-line rule in concise-reply",
+	"date": "2026-12-12",
+	"growth": {
+		"scripts.code_lines": 47,
+		"rules.lines": 1,
+		"ai_cost.on_demand_bytes": 206
+	}
+}
