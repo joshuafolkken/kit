@@ -67,13 +67,17 @@ function fixed(value: number, digits = DIGITS): string {
 	return value.toFixed(digits)
 }
 
-// The WAV at `path`, sliced to `--from` / `--to` where given.
+// The WAV at `path`, sliced to `--from` / `--to` where given; throws when the slice holds no
+// sample (past the WAV's end, or under one sample), which every analysis would misread as silence.
 function read(path: string, values: Values): Samples {
 	const samples = run_board_sound_ear_io.clip(path)
 	const from = samples_of(number_of(values.from) ?? 0)
 	const to = values.to === undefined ? samples.length : samples_of(number_of(values.to) ?? 0)
+	const slice = samples.subarray(from, to)
 
-	return samples.subarray(from, to)
+	if (slice.length === 0) throw new Error(`${path}: --from / --to select no sample of the WAV`)
+
+	return slice
 }
 
 // A slice bound in ms: `fallback` when absent, undefined when it is not a number.

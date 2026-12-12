@@ -125,4 +125,15 @@ describe('run_board_sound_ear_cli.run — refusals', () => {
 		expect(code).toBe(FAILURE)
 		expect(lines[0]).toMatch(/ENOENT/u)
 	})
+
+	it.each([
+		[['map', TONE, TONE, '--from', '5000', '--to', '6000']],
+		[['shape', TONE, '--from', '600']],
+		[['shape', TONE, '--from', '0', '--to', '0.01']],
+	])('prints an error, not an analysis of nothing, for a slice with no sample: %j', (argv) => {
+		const { code, lines } = printed(argv)
+
+		expect(code).toBe(FAILURE)
+		expect(lines[0]).toMatch(/select no sample of the WAV$/u)
+	})
 })
