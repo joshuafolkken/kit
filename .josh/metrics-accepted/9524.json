@@ -1,9 +1,0 @@
-{
-	"reason": "#9524 adds josh refactor:single-importer (script, command entry, docs section) and the split/merge criterion in coding-standards.md",
-	"date": "2026-12-08",
-	"growth": {
-		"scripts.code_lines": 52,
-		"rules.lines": 2,
-		"ai_cost.on_demand_bytes": 290
-	}
-}

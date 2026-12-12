@@ -1,7 +1,0 @@
-{
-	"reason": "Issue #9554 adds the unused-module measurement tool (tools/exports/unused-modules.ts and its CLI)",
-	"date": "2026-12-08",
-	"growth": {
-		"scripts.code_lines": 115
-	}
-}

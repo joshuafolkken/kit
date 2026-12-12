@@ -1,8 +1,0 @@
-{
-	"growth": {
-		"scripts.code_lines": 70,
-		"ai_cost.on_demand_bytes": 1000
-	},
-	"reason": "docs/josh-commands-lane.md describes the new --why rows (#9608)",
-	"date": "2026-12-10"
-}

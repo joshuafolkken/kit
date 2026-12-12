@@ -1,7 +1,0 @@
-{
-	"reason": "the withdraw comment gains the in-run undo line (#9583)",
-	"date": "2026-12-08",
-	"growth": {
-		"scripts.code_lines": 5
-	}
-}

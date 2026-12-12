@@ -1,7 +1,0 @@
-{
-	"reason": "Adds the startup_failure conclusion set (+1 code line) so followup reruns runs GitHub ended at startup (#9516)",
-	"date": "2026-12-07",
-	"growth": {
-		"scripts.code_lines": 4
-	}
-}
