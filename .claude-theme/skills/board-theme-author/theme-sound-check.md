@@ -16,6 +16,9 @@ user.
   ratio to its target. Only a target past [fit](theme-sound-fit.md)'s room checks counts; one found
   an artefact is replaced by a valid measure, or dropped and left to the ear, with the user's
   agreement.
+- A measure dropped from the pass criteria → recorded in the code comment beside its fitted
+  constant: what it measured and that the ear decides (`run-board-sound-palettes-codec.ts` →
+  `OVER_REVERB_DEPTH`).
 - Classing a difference:
   - audible (>2× JND, lasting ≥30 ms or repeating) → fixed in the one refit;
   - borderline (1–2× JND) → the user decides;
@@ -40,6 +43,8 @@ user.
 - An ear-approved cue → never refit unless the user asks.
 - The user says "S2 OK" / "S3 OK" → the cue is confirmed with that slot's sound. S1 changes only on
   the user's order; the confirmed cues were set into S1 on 2026-12-10.
+- The slots → S2 the dry chip version; S3 S2 through the console's reverb (codec: PS1 SPU); S1 the
+  approved sound, set from S2 or S3 only on the user's order.
 - Changing one slot → prove every other slot unchanged by sample and peak hashes of every sound,
   before and after.
 
