@@ -354,9 +354,12 @@ async function on_cut(ctx: MergeContext): Promise<MergeVerdict> {
 // lifts, and a `run:solo` child would then hold the whole backlog. A lane it left empty is closed.
 async function on_parked(ctx: MergeContext): Promise<MergeVerdict> {
 	await run_merge_steps.release_child(ctx.child)
+	const read = await issue_state_cli.read_issue(ctx.child, ctx.repo)
+	const labels = read.kind === 'state' ? read.state.labels : []
+
 	await run_event_stream_emit.emit(
 		run_event_stream.EVENT_KIND.PARK,
-		`${issue_cite.plain_for('program', ctx.child)} parked`,
+		run_merge_decision.parked_event(ctx.child, labels),
 	)
 
 	return await offered(ctx)

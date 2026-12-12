@@ -101,6 +101,20 @@ describe('lane_breakdown_pause.of — the bare park run:merge repeats', () => {
 		])
 	})
 
+	it("drops run:merge's labelled park that repeats the labelled park before it", () => {
+		const events = [event(6, STALLED_PARK), event(7, `${PARKED} (run:stalled)`)]
+
+		expect(lane_breakdown_pause.of(events, ISSUE, SPAN).map((mark) => mark.name)).toStrictEqual([
+			STALLED_ROW,
+		])
+	})
+
+	it('keeps a labelled park whose label differs from the labelled park before it', () => {
+		const events = [event(6, STALLED_PARK), event(7, `${PARKED} (needs-decision)`)]
+
+		expect(lane_breakdown_pause.of(events, ISSUE, SPAN)).toHaveLength(2)
+	})
+
 	it('keeps a bare park after a bare park, or after a child launch that followed a labelled park', () => {
 		const events = [
 			event(6, STALLED_PARK),
@@ -132,6 +146,19 @@ describe('lane_breakdown_pause.of — who a pause waited on', () => {
 		expect(lane_breakdown_pause.of(events, ISSUE, SPAN).map((mark) => mark.kind)).toStrictEqual([
 			MECHANISM,
 			HUMAN,
+			HUMAN,
+			MECHANISM,
+		])
+	})
+})
+
+// joshuafolkken/kit#9623: `run:merge` writes the child's own park label on a self-park.
+describe('lane_breakdown_pause.of — the label run:merge writes', () => {
+	it('reads needs-decision as human decision and run:stalled as mechanism', () => {
+		const events = [event(5, `${PARKED} (needs-decision)`), event(6, `${PARKED} (run:stalled)`)]
+		const { HUMAN, MECHANISM } = lane_breakdown_pause.PAUSE_KIND
+
+		expect(lane_breakdown_pause.of(events, ISSUE, SPAN).map((mark) => mark.kind)).toStrictEqual([
 			HUMAN,
 			MECHANISM,
 		])
