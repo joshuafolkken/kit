@@ -2,6 +2,6 @@
 	"reason": "Splitting one 3.8k-line instruments file into 13 cue files and a common file adds each file's imports and namespace object, plus the golden hash test pinning every slot's sounds",
 	"date": "2026-12-12",
 	"growth": {
-		"scripts.code_lines": 160
+		"scripts.code_lines": 165
 	}
 }

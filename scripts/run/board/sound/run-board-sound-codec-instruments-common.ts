@@ -134,7 +134,12 @@ function one_shot_noise(
 
 	return {
 		note: {
-			instrument: { rate, pitch: 0, harmonics: [], grain: { ...grain, level: 1, order: 16 } },
+			instrument: {
+				rate,
+				pitch: 0,
+				harmonics: [],
+				grain: { ...grain, level: 1, order: HISS_ORDER },
+			},
 			length: envelope.at(-1)?.[0] ?? 0,
 			gain,
 			envelope,
