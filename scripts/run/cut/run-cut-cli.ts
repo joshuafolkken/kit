@@ -58,6 +58,7 @@ const {
 	SUCCESS_EXIT_CODE,
 	UNDER_THRESHOLD_VERDICT,
 	UNREADY_VERDICT,
+	refuse_not_held,
 	refuse_unready,
 	report,
 	report_bad_handoff,
@@ -279,6 +280,19 @@ async function is_concluding(request: CutCommand, state: CutState): Promise<bool
 	return request.deliverable_url !== undefined || !(await is_lane_branch(state))
 }
 
+// A lane tree's answer before it is cut, or `undefined` to cut: a concluding or unready tree, a tree the
+// run no longer holds — an adopt-branch merge conflict stop releases the hold (joshuafolkken/kit#9622),
+// and a cut written without it could only be refused `stale` at its resume — then the pre-gate price.
+async function lane_refusal(
+	request: CutCommand,
+	phase: string,
+	state: CutState,
+): Promise<number | undefined> {
+	if (await is_concluding(request, state)) return await answer_unready(request, phase, state)
+
+	return state.is_held ? await pre_gate_answer(phase) : refuse_not_held(state, request.issue)
+}
+
 async function cut(target: string, request: CutCommand, phase: string): Promise<number> {
 	const { issue, handoff_path } = request
 	const lane = await lane_registry.find_open_lane(issue)
@@ -286,12 +300,9 @@ async function cut(target: string, request: CutCommand, phase: string): Promise<
 	if (lane === undefined) return await cut_outside_lane(target, { issue, phase, handoff_path })
 
 	const state = await run_cut.current_state()
+	const refused = await lane_refusal(request, phase, state)
 
-	if (await is_concluding(request, state)) return await answer_unready(request, phase, state)
-
-	const answered = await pre_gate_answer(phase)
-
-	if (answered !== undefined) return answered
+	if (refused !== undefined) return refused
 
 	clear_expired(target)
 	if (!has_matching_supervisor(lane, issue)) return report_missing_supervisor(issue)

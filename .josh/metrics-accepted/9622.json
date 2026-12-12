@@ -1,0 +1,7 @@
+{
+	"reason": "A lane cut and resume now refuse a tree without the hold and name the hold command (#9622)",
+	"date": "2026-12-12",
+	"growth": {
+		"scripts.code_lines": 24
+	}
+}
