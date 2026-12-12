@@ -1,10 +1,8 @@
 # @joshuafolkken/kit
 
-The hand-off kit for Claude Code and Codex.
+**Babysitting? Where we're going, we don't need babysitting.**
 
-**Hand it off. Walk away. Come back to done.**
-
-Not "almost done" — tested, checked, finished.
+Hand it off. Come back to done.
 
 ## The workflow
 
@@ -13,15 +11,6 @@ Not "almost done" — tested, checked, finished.
 ![The backlogrun board: ten Issues in one run, three already merged and the rest moving through their stages or waiting for a free lane, with recent findings and decisions below](./docs/images/backlogrun-board.png)
 
 [Every keyword, including the ones that stop for you earlier](./docs/how-to/run-issues.md)
-
-## Sound familiar?
-
-[The whole story](./docs/why.md)
-
-- [I keep repeating the same instructions](./docs/why.md#i-keep-repeating-the-same-instructions)
-- [The agent does things I never asked for](./docs/why.md#the-agent-does-things-i-never-asked-for)
-- [Wiring AI up to GitHub is a chore](./docs/why.md#wiring-ai-up-to-github-is-a-chore)
-- [Done doesn't mean done](./docs/why.md#done-doesnt-mean-done)
 
 ## How kit compares
 
@@ -51,6 +40,15 @@ Not "almost done" — tested, checked, finished.
 | Free tool                 | ✅       | △       | △     | △      | −           | −     | ✅       |
 
 ✅ yes · △ partly · − no · n/a no PRs. Others as of December 2026.
+
+## Sound familiar?
+
+[The whole story](./docs/why.md)
+
+- [I keep repeating the same instructions](./docs/why.md#i-keep-repeating-the-same-instructions)
+- [The agent does things I never asked for](./docs/why.md#the-agent-does-things-i-never-asked-for)
+- [Wiring AI up to GitHub is a chore](./docs/why.md#wiring-ai-up-to-github-is-a-chore)
+- [Done doesn't mean done](./docs/why.md#done-doesnt-mean-done)
 
 ## Quick start
 
