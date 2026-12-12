@@ -47,3 +47,26 @@ describe('board-theme skill render cost', () => {
 		expect(section_of(skill, `## ${step}`)).toContain(`(${COST_FILE}) → ${heading}`)
 	})
 })
+
+const SKILL_FILES = ['SKILL.md', 'theme-wiring.md', SPLIT_FILE, COST_FILE, 'theme-motion-check.md']
+const BUILT_IN_STEPS = /\bTHEMES\b|THEME_DEFS|THEME_ALIASES|run-board-theme-registry|wip\/<name>/u
+const PUBLISH_STEPS = /Trusted Publisher|josh release|npm publish/iu
+const AUTHORING_GUIDE = 'docs/board-theme-authoring.md'
+
+describe('board-theme skill add-on packages', () => {
+	it.each(SKILL_FILES)('%s keeps no built-in-theme step', (name) => {
+		expect(read_skill_file(name)).not.toMatch(BUILT_IN_STEPS)
+	})
+
+	it.each(SKILL_FILES)('%s copies no publish step', (name) => {
+		expect(read_skill_file(name)).not.toMatch(PUBLISH_STEPS)
+	})
+
+	it('builds from theme:new and points at the authoring guide', () => {
+		const skill = read_skill_file('SKILL.md')
+
+		expect(skill).toContain('pnpm josh theme:new <name>')
+		expect(skill).toContain(AUTHORING_GUIDE)
+		expect(skill).toContain('@joshuafolkken/josh-theme-<name>')
+	})
+})

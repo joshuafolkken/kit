@@ -1,0 +1,7 @@
+{
+	"reason": "board-theme skill rewritten for add-on packages: adds pointers to the authoring guide and add-on dev loop (+on-demand bytes, one paragraph); resident bytes held at or below the merge-base",
+	"date": "2026-12-12",
+	"growth": {
+		"ai_cost.on_demand_bytes": 623
+	}
+}
