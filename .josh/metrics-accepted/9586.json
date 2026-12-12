@@ -1,7 +1,0 @@
-{
-	"reason": "A shared module for issue:defer's mark and reference line lets the issue watch tell them from a person's edit (#9586)",
-	"date": "2026-12-08",
-	"growth": {
-		"scripts.code_lines": 26
-	}
-}

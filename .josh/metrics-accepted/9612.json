@@ -1,7 +1,0 @@
-{
-	"reason": "two-level member path resolution, as-const table rows and the private stop module readers in the test selector (#9612)",
-	"date": "2026-12-10",
-	"growth": {
-		"scripts.code_lines": 52
-	}
-}

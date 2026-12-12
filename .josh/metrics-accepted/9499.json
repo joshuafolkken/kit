@@ -1,7 +1,0 @@
-{
-	"reason": "#9499: oldest unreleased merge age, structural/unused-members green reuse, lane-opening retention in the event bound, p75 size growth factor",
-	"date": "2026-12-07",
-	"growth": {
-		"scripts.code_lines": 163
-	}
-}

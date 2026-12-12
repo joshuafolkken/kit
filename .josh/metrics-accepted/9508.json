@@ -1,9 +1,0 @@
-{
-	"reason": "Versioned-exclusion filter and warning in project-config.ts plus one docs/sync.md bullet (#9508)",
-	"date": "2026-12-07",
-	"growth": {
-		"scripts.code_lines": 15,
-		"prose.long_paragraphs": 1,
-		"prose.excess_bold": 1
-	}
-}

@@ -1,7 +1,0 @@
-{
-	"reason": "Records a kept yielded lane as a run event and parks it at a cap (#9594)",
-	"date": "2026-12-08",
-	"growth": {
-		"scripts.code_lines": 64
-	}
-}

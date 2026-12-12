@@ -1,8 +1,0 @@
-{
-	"reason": "#9536: passed-unchanged matching (input_key, hook-ledger-passed.ts) and empty-payload/scope-name handling add code and its doc line",
-	"date": "2026-12-08",
-	"growth": {
-		"scripts.code_lines": 47,
-		"ai_cost.on_demand_bytes": 96
-	}
-}

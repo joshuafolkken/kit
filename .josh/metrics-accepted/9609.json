@@ -1,7 +1,0 @@
-{
-	"reason": "Destructured-member tracing in the symbol tracer narrows test:related reach (#9609)",
-	"date": "2026-12-10",
-	"growth": {
-		"scripts.code_lines": 49
-	}
-}

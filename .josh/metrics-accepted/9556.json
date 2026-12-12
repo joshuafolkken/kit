@@ -1,8 +1,0 @@
-{
-	"reason": "Placement guard for run-* under scripts/run (+11 code lines) and longer moved paths in on-demand docs (+11 bytes)",
-	"date": "2026-12-08",
-	"growth": {
-		"scripts.code_lines": 11,
-		"ai_cost.on_demand_bytes": 11
-	}
-}
