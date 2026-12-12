@@ -18,6 +18,8 @@ interface Score {
 	part: (name: PartName, ms: number) => string | undefined
 	// The opening's last sound alone — the board appearing — closing an opening a key skipped.
 	appear: () => string | undefined
+	// One sound of `Palette.sounds` alone, by its name; none for a name the palette lacks.
+	sound: (name: string) => string | undefined
 	// The sounds a ROW or a PROGRESS places whatever its length, kept in memory: read from the sound
 	// store, else synthesized and written there (`run-board-sound-prime.ts`).
 	prime: () => void

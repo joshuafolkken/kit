@@ -221,6 +221,8 @@ The start also asks for the theme's ending at the screen's size, which nothing w
 
 A theme switched to, or the sound switched on, whose sounds are missing asks that thread for the theme and shows a centered `♪ preparing sound…` mark, in the same box, without waiting: the theme's sounds are skipped, never played late, until the thread has them, and play from then on. A theme asked for again — the shown one moved to the front — is rendered once.
 
+A slot picked in the codec's sound demo (`V`, then `1`-`3` or ↑ ↓) is a showing of its own, asked for and marked the same way. A demo key pressed while it waits is held under the mark and plays once its sounds are made, picture and sound together; a later key replaces it, and only the latest plays.
+
 A failed preparation — the store not writable, or the thread failing, ending, or silent for 5 s while it holds an ask (it speaks at each sound it renders, every 250 ms within a long one, and each second while it loads) — shows `♪ sound not prepared` in the same box for 5 s; the theme stays silent until it is shown again.
 
 Every failed sound shows that mark — rows, progress, parts, demo keys alike; a new one extends it.
@@ -259,7 +261,7 @@ The 256 MB cap is judged among the first 5000 sound files a start looks at. A st
 
 The frame ceiling is `JOSH_BOARD_MAX_FPS` (default 125; a served page gets the server's). The throughput rule shows the ceiling in force after its label (`── 📈 throughput 125 fps ──`; folded: `125 fps · 24h 4.0/h · 7d 2.9/h`), dropped where the rule is too short to hold it.
 
-Demo mode's switches, lit in its footer while on: `f` (`f SMOOTH`) turns the theme effects' motion between ticks off and on — off draws every frame as the 20 fps board did; `c` (`c FPS 125 60 20`) steps the ceiling through the configured one, 60 and 20, and back. A served page's menu `FPS` entry steps the same ceiling, in demo mode or out of it. Rules: the `josh-theme` plugin's `theme-motion.md`.
+Demo mode's switches, lit in its footer while on: `f` (`F SMOOTH`) turns the theme effects' motion between ticks off and on — off draws every frame as the 20 fps board did; `c` (`C FPS 125 60 20`) steps the ceiling through the configured one, 60 and 20, and back. A served page's menu `FPS` entry steps the same ceiling, in demo mode or out of it. Rules: the `josh-theme` plugin's `theme-motion.md`.
 
 In no theme, with smoothness on, a row new to the board, a new NOTICE and new now-line words type in: the untyped cells blank, a cursor `█` after the last letter. A row typing over its saved line and an empty seat's reworded line are drawn whole. Demo mode's `w`, `a` and `d` type the sample NOTICE, PROGRESS and ROW there. A header row longer than the pane is cut to it with `…`.
 
@@ -410,6 +412,24 @@ The gate's golden check (`tools/board/board-golden.test.ts`): each theme in `THE
   ```
 
 - A new theme → once the owner approves its look, add it to `THEMES` and record the same way.
+
+### `josh board:loop-repeat`
+
+<!-- usage: board:loop-repeat -->
+
+Measure a looped sound on a WAV clip: how far it repeats one loop later, or its tail’s levels and decay time.
+
+```bash
+pnpm josh board:loop-repeat <clip.wav> --band 3300:4500 --at 500 --from 45 --to 110 --stretch=-0.004   # the repeat one loop after 500 ms; a negative stretch takes `=`
+pnpm josh board:loop-repeat <clip.wav> --band 3300:4500 --end 2200 --after 30,100,200                  # the tail after 2200 ms and its decay time
+```
+
+<!-- /usage -->
+
+The yardsticks of `run-board-sound-loop-repeat.ts` on a clip, for fitting a looped sample: `--at` prints the best correlation of a window there with one a loop later, over `--from`…`--to` ms read `--stretch` faster; `--end` prints the levels at each `--after` ms against the stretch before the end, and the decay time their slope gives.
+
+- The clip: a 16-bit mono WAV at the board's rate with the canonical header, as the board renders it.
+- `--band` holds the clip to that band first (`run-board-sound-filter.ts`).
 
 ### `josh run:pickup`
 

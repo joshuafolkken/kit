@@ -34,3 +34,24 @@ describe('run_board_sound_flux_body', () => {
 		expect(peak_of(one)).toBeGreaterThan(0)
 	})
 })
+
+describe('run_board_sound_flux_body edges', () => {
+	const ORDER = 6
+	const HALF = 0.5
+
+	it('holds its bands once at a Butterworth order where given, in place of three first-order passes', () => {
+		const steep = body(SPECTRUM, KNOTS, 1, { order: ORDER })
+
+		expect(steep).not.toStrictEqual(body(SPECTRUM, KNOTS, 1))
+		expect(peak_of(steep)).toBeGreaterThan(0)
+	})
+
+	it('moves its band edges by the glide’s ratio knots', () => {
+		const glide = [[0, HALF] as const, [100, HALF] as const]
+		const halved = [[75, 250, 0] as const]
+
+		expect(body(SPECTRUM, KNOTS, 1, { order: ORDER, glide })).toStrictEqual(
+			body(halved, KNOTS, 1, { order: ORDER }),
+		)
+	})
+})

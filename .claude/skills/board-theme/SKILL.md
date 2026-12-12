@@ -16,7 +16,7 @@ Steps 0, 1, 2 and 4 → the `josh-theme` plugin's [author skill](../../../.claud
 |---|---|
 | [What a theme carries](../../../.claude-theme/skills/board-theme-author/theme-rules.md) | Deciding a theme's items, events, places, timing, names |
 | [Motion](../../../.claude-theme/skills/board-theme-author/theme-motion.md), [check](theme-motion-check.md) | An effect's time, motion, period or pace; the frame rate |
-| [Sound](../../../.claude-theme/skills/board-theme-author/theme-sound.md) | Deciding and building its sounds |
+| [Sound](../../../.claude-theme/skills/board-theme-author/theme-sound.md), [fit](../../../.claude-theme/skills/board-theme-author/theme-sound-fit.md), [check](../../../.claude-theme/skills/board-theme-author/theme-sound-check.md), [report](../../../.claude-theme/skills/board-theme-author/theme-sound-report.md) | Deciding and building its sounds |
 | [From video](../../../.claude-theme/skills/board-theme-author/theme-video.md) | Finding and measuring the original's look and sound |
 | [Fidelity](../../../.claude-theme/skills/board-theme-author/theme-fidelity.md) | The three stages; a scene; auditing; the closing list |
 | [Finishing](../../../.claude-theme/skills/board-theme-author/theme-finish.md) | The finish stage: wording, reading time, placing, working |

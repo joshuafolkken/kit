@@ -177,6 +177,11 @@ function snaps_redrawn(events: string): SnapMask {
 	return (key, text) => (events.includes(event_of(key)) ? '' : text)
 }
 
+// The snaps named in `keys`: one frame of an event the user re-timed, the rest of it kept.
+function snaps_named(keys: ReadonlyArray<string>): SnapMask {
+	return (key, text) => (keys.includes(key) ? '' : text)
+}
+
 const ALLOWANCES = {
 	wopr: masks_of(
 		cells_changed('prn', WOPR_CODE_CELLS),
@@ -188,7 +193,10 @@ const ALLOWANCES = {
 	// ENDING re-timed to their sounds (the user's look, 2026-12-07), each held by its own tests
 	// (`run-board-theme-flux-motion.test.ts`, `run-board-theme-flux-parts.test.ts`).
 	flux: masks_of(cells_changed('ipr', FLUX_READOUT_CELLS), snaps_redrawn('nox')),
-	codec: level_moved(LEVELS.codec),
+	// codec: the NOTICE, OPENING and ENDING re-timed to the sounds rebuilt from the user's clips, and
+	// the PROGRESS call shutting to a line as it ends (4p150), each held by its own tests
+	// (`run-board-theme-codec-alert.test.ts`, `-opening.test.ts`, `-over.test.ts`, `-talk.test.ts`).
+	codec: masks_of(level_moved(LEVELS.codec), snaps_redrawn('nox'), snaps_named(['4p150'])),
 	// The level's own text, which the opening's digit noise may half cover.
 	nixie: level_moved(/ATTRACTOR FIELD|WORLD LINE/u),
 	// The films' texts, reboot (opening) and shutdown (ending), each part held by its own tests
