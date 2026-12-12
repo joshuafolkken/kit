@@ -2,6 +2,6 @@
 	"reason": "new persisted-notification store (+ its test) for #9643",
 	"date": "2026-12-12",
 	"growth": {
-		"scripts.code_lines": 31
+		"scripts.code_lines": 33
 	}
 }

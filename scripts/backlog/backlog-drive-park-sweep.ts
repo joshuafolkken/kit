@@ -45,17 +45,21 @@ function key_of(issue: OpenIssueData): string {
 	return String(issue.number)
 }
 
-async function parked_issues(ports: SweepPorts): Promise<Array<OpenIssueData>> {
-	const issues = (await ports.read_issues()) ?? []
+// `undefined` when the read failed.
+async function parked_issues(ports: SweepPorts): Promise<Array<OpenIssueData> | undefined> {
+	const issues = await ports.read_issues()
 
-	return issues.filter((issue) => has_any_label(issue.labels, PARKED))
+	return issues?.filter((issue) => has_any_label(issue.labels, PARKED))
 }
 
-// Drops from `seen` every issue no longer in `present`.
-function forget_gone(seen: Set<string>, present: ReadonlyArray<OpenIssueData>): void {
+// Drops from `seen` every issue no longer in `present`; whether any was dropped.
+function forget_gone(seen: Set<string>, present: ReadonlyArray<OpenIssueData>): boolean {
 	const keys = new Set(present.map((issue) => key_of(issue)))
+	const gone = [...seen].filter((key) => !keys.has(key))
 
-	for (const key of seen) if (!keys.has(key)) seen.delete(key)
+	for (const key of gone) seen.delete(key)
+
+	return gone.length > 0
 }
 
 function requeue_failed(issue: OpenIssueData): string {
@@ -125,10 +129,11 @@ async function announce(waiting: ReadonlyArray<OpenIssueData>, ports: SweepPorts
 async function sweep_with(state: DriveState, ports: SweepPorts): Promise<void> {
 	const labelled = await parked_issues(ports)
 
+	// A failed read says nothing about the labels, so it forgets nothing.
+	if (labelled === undefined) return
 	forget_gone(ports.tried, labelled)
 	// Only a lifted label forgets an announcement: a busy issue that returns is not announced again.
-	forget_gone(ports.notified, labelled)
-	ports.save_notified()
+	if (forget_gone(ports.notified, labelled)) ports.save_notified()
 	const parked = labelled.filter((issue) => !ports.is_busy(key_of(issue)))
 
 	await announce(await undecided(parked, state.in_flight.length === 0, ports), ports)
@@ -146,6 +151,7 @@ async function requeue(issue: string): Promise<boolean> {
 	return result.code === SUCCESS_EXIT_CODE
 }
 
+// One small file read at import: lazy loading would need a mutable top-level cache.
 const NOTIFIED = backlog_drive_notified_store.load()
 
 const DEFAULT_PORTS: SweepPorts = {

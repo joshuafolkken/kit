@@ -206,6 +206,21 @@ describe('backlog_drive_park_sweep.sweep — notices survive a restart (#9643)',
 	})
 })
 
+describe('backlog_drive_park_sweep.sweep — a failed read (#9643)', () => {
+	it('keeps the announced record when the pool read fails', async () => {
+		let pool: Array<OpenIssueData> | undefined = [parked(WAITING)]
+		const { ports, sent } = recorded([], { read_issues: async () => pool })
+
+		await backlog_drive_park_sweep.sweep(state([FIRST_CHILD]), ports)
+		pool = undefined
+		await backlog_drive_park_sweep.sweep(state([FIRST_CHILD]), ports)
+		pool = [parked(WAITING)]
+		await backlog_drive_park_sweep.sweep(state([FIRST_CHILD]), ports)
+
+		expect(sent).toHaveLength(1)
+	})
+})
+
 describe('backlog_drive_park_sweep.sweep — a josh latest park (ac-d211c564)', () => {
 	it('holds a josh latest park while lanes run, then decides it on an idle pass', async () => {
 		const { ports, resolved, sent } = recorded([parked(LATEST)])
