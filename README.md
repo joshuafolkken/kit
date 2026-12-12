@@ -23,6 +23,31 @@ Not "almost done" — tested, checked, finished.
 - [Wiring AI up to GitHub is a chore](./docs/why.md#wiring-ai-up-to-github-is-a-chore)
 - [Done doesn't mean done](./docs/why.md#done-doesnt-mean-done)
 
+## How kit compares
+
+|                           | josh-kit | Copilot | Codex | Cursor | Claude Duet | Devin | Spec Kit |
+| ------------------------- | -------- | ------- | ----- | ------ | ----------- | ----- | -------- |
+| Chat → ready-to-run issue | ✅       | △       | −     | −      | −           | △     | △        |
+| Issue → PR, unattended    | ✅       | ✅      | ✅    | ✅     | −           | ✅    | −        |
+| Parallel tasks            | ✅       | ✅      | ✅    | ✅     | △           | ✅    | −        |
+| Dependency-aware backlog  | ✅       | −       | −     | −      | −           | −     | △        |
+| Auto-merge                | ✅       | −       | −     | −      | n/a         | −     | −        |
+| Human checkpoints         | ✅       | −       | −     | −      | △           | △     | △        |
+| Tests decide "done"       | ✅       | △       | △     | △      | −           | △     | △        |
+| Independent review        | ✅       | △       | △     | △      | −           | △     | −        |
+| Enforced code limits      | ✅       | −       | −     | −      | −           | −     | −        |
+| Safety guardrails         | ✅       | ✅      | ✅    | △      | ✅          | △     | −        |
+| Shared rules across repos | ✅       | △       | △     | △      | △           | △     | △        |
+| Phone alerts              | ✅       | ✅      | ✅    | △      | ✅          | ✅    | −        |
+| Runs locally              | ✅       | △       | ✅    | ✅     | −           | −     | ✅       |
+| Multi-agent               | ✅       | △       | −     | ✅     | −           | −     | ✅       |
+| Cost control              | ✅       | −       | −     | △      | −           | △     | −        |
+| Model tiering             | ✅       | △       | −     | △      | −           | −     | −        |
+| GUI app                   | −        | ✅      | ✅    | ✅     | ✅          | ✅    | −        |
+| Free tool                 | ✅       | △       | △     | △      | −           | −     | ✅       |
+
+✅ yes · △ partly · − no · n/a no PRs. Others as of December 2026.
+
 ## Quick start
 
 Run the commands in your project's directory; for a new project, create a new directory first — with A, its name becomes the repository name.
