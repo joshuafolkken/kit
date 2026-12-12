@@ -277,14 +277,14 @@ describe('reply_close.waiting_reason', () => {
 	const WAIT_LINE = '調査 2 件の戻りを待っている'
 
 	it('sends back a multi-line reply while a delegated report is out', () => {
-		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true)
+		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
 		expect(reason).toContain(reply_close.WAITING_OPENING)
 		expect(reason).toContain(SECTION_CITATION)
 	})
 
 	it('asks for a one-line rewrite that repeats nothing but the next step', () => {
-		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true)
+		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
 		expect(reason).toContain('repeating nothing already shown but `次の一手:`')
 	})
@@ -292,36 +292,36 @@ describe('reply_close.waiting_reason', () => {
 	it('sends back one line longer than the quiet-notice limit', () => {
 		const long = 'a'.repeat(reply_close.QUIET_NOTICE_LIMIT + 1)
 
-		expect(reply_close.waiting_reason(long, '', true)).toContain(reply_close.WAITING_OPENING)
+		expect(reply_close.waiting_reason(long, '', true, 'ja')).toContain(reply_close.WAITING_OPENING)
 	})
 
 	it('passes a one-line wait reply', () => {
-		expect(reply_close.waiting_reason(WAIT_LINE, '', true)).toBeUndefined()
+		expect(reply_close.waiting_reason(WAIT_LINE, '', true, 'ja')).toBeUndefined()
 	})
 
 	it('passes a next-step line listing the pending user decisions', () => {
-		expect(reply_close.waiting_reason(PENDING_DECISIONS, '', true)).toBeUndefined()
+		expect(reply_close.waiting_reason(PENDING_DECISIONS, '', true, 'ja')).toBeUndefined()
 	})
 
 	it('points the rewrite to the next-step line when user decisions are pending', () => {
-		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true)
+		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
 		expect(reason).toContain('with user decisions pending, that line is `次の一手:`')
 	})
 
 	it('passes a multi-line reply once every report is back', () => {
-		expect(reply_close.waiting_reason(reply(NEXT_REVIEW), '', false)).toBeUndefined()
+		expect(reply_close.waiting_reason(reply(NEXT_REVIEW), '', false, 'ja')).toBeUndefined()
 	})
 
 	it('stays quiet on a waiting reply when the prompt could not be read', () => {
-		expect(reply_close.waiting_reason(reply(NEXT_REVIEW), undefined, true)).toBeUndefined()
+		expect(reply_close.waiting_reason(reply(NEXT_REVIEW), undefined, true, 'ja')).toBeUndefined()
 	})
 })
 
 // joshuafolkken/kit#9638 interaction review: the refusal names the allowed path for settled answers too.
 describe('reply_close.waiting_reason — a reply of settled answers', () => {
 	it('names the resend, changed only as the appended notes ask, before the one-line rewrite', () => {
-		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true)
+		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'ja')
 
 		expect(reason).toContain(
 			'holds only answers no pending report can change. Nothing else here → resend, changed only as later notes ask; else rewrite as one line',
@@ -330,10 +330,20 @@ describe('reply_close.waiting_reason — a reply of settled answers', () => {
 	})
 })
 
+// The wait remedy names the next-step label the appended close note names, in the session language.
+describe('reply_close.waiting_reason — the session language', () => {
+	it('names the next-step label of an English session', () => {
+		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true, 'en')
+
+		expect(reason).toContain('repeating nothing already shown but `Next:`')
+		expect(reason).not.toContain('次の一手')
+	})
+})
+
 // joshuafolkken/kit#9638 review: the wait one-liner bounds the whole reply, not only its prose.
 describe('reply_close.waiting_reason — content under the next-step line', () => {
 	it('sends back a table under a short next-step line', () => {
-		expect(reply_close.waiting_reason(NEXT_WITH_TABLE, '', true)).toContain(
+		expect(reply_close.waiting_reason(NEXT_WITH_TABLE, '', true, 'ja')).toContain(
 			reply_close.WAITING_OPENING,
 		)
 	})

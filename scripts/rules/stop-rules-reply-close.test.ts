@@ -184,12 +184,14 @@ describe('stop_rules.stop_outcome — a reply while a delegated report is out', 
 		expect(reason).toContain(reply_close.WAITING_OPENING)
 	})
 
-	it('sends back an over-long reply with the wait refusal and the close note', () => {
+	it('sends back an over-long reply with the wait refusal, the length note and the close note', () => {
 		const { reason } = stop_rules.stop_outcome(context({ message: LONG_REPLY, ...WAITING }))
 
 		expect(reason).toContain(reply_close.WAITING_OPENING)
+		expect(reason).toContain(concise_reply.build_note(LONG_REPLY))
 		expect(reason).toContain(reply_close.close_note('en', true))
-		expect(reason).not.toContain(concise_reply.REASON_OPENING)
+		expect(reason).not.toContain(reply_close.REASON_OPENING)
+		expect(reason).not.toContain('do not repeat')
 	})
 
 	it('passes a one-line wait reply with no close', () => {
@@ -222,9 +224,10 @@ describe('stop_rules.stop_outcome — a reply while a delegated report is out', 
 describe('stop_rules.stop_outcome — the wait refusal carries the close and language notes', () => {
 	it('names a drifted language and the missing close in the wait refusal', () => {
 		const drifted = context({ message: LONG_REPLY, session_lang: 'ja', ...WAITING })
-		const waiting = reply_close.waiting_reason(LONG_REPLY, '', true) ?? ''
+		const waiting = reply_close.waiting_reason(LONG_REPLY, '', true, 'ja') ?? ''
 		const language = stop_rules.build_language_reason('ja')
-		const expected = `${waiting} ${language}${reply_close.close_note('ja', true)}`
+		const length = concise_reply.build_note(LONG_REPLY)
+		const expected = `${waiting} ${language} ${length}${reply_close.close_note('ja', true)}`
 
 		expect(stop_rules.stop_outcome(drifted).reason).toBe(expected)
 	})
@@ -245,11 +248,11 @@ describe('stop_rules.stop_outcome — the wait refusal carries the close and lan
 	it('adds no close note to a wait refusal whose reply already closes', () => {
 		const { reason } = stop_rules.stop_outcome(context({ message: NEXT_REPLY, ...WAITING }))
 
-		expect(reason).toBe(reply_close.waiting_reason(NEXT_REPLY, '', true))
+		expect(reason).toBe(reply_close.waiting_reason(NEXT_REPLY, '', true, 'en'))
 	})
 
 	it('credits the wait refusal to the reply-close row', () => {
-		const stop = stop_line(reply_close.waiting_reason(NEXT_REPLY, '', true) ?? '')
+		const stop = stop_line(reply_close.waiting_reason(NEXT_REPLY, '', true, 'en') ?? '')
 		const reading = reading_for(reply_close.ROW.id, [[`${session('ls')}\n${stop}`]])
 
 		expect(reading.refusals).toBe(1)

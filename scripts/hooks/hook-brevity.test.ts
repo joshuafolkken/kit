@@ -41,7 +41,7 @@ const TEXTS: ReadonlyArray<[string, string]> = [
 	['stop: lane index', stop_rules.LANE_INDEX_REASON],
 	['stop: notify', stop_rules.STOP_NOTIFY_REASON],
 	['stop: session language', stop_rules.build_language_reason('ja')],
-	['stop: reply wait', reply_close.waiting_reason('a\nb', '', true) ?? ''],
+	['stop: reply wait', reply_close.waiting_reason('a\nb', '', true, 'ja') ?? ''],
 	['stop: lane background', lane_background.LANE_BACKGROUND_STOP_REASON],
 	['stop: lane agent', lane_background.LANE_AGENT_STOP_REASON],
 	['notice: lane background foreground', lane_background.FOREGROUND_NOTE],

@@ -20,8 +20,10 @@ const NOTHING_LEFT: ReadonlyArray<string> = [
 // on whether to stop stays with the session writing the reply.
 const NOTHING_LEFT_CLAIM =
 	/やり残し(?:は(?:ない|無い|ありません)|なし|がありません)|nothing (?:is )?left/iu
-const JA_NEXT = '`次の一手: <次にすべきこと>`'
-const EN_NEXT = '`Next: <what to do next>`'
+const JA_NEXT_LABEL = '次の一手:'
+const EN_NEXT_LABEL = 'Next:'
+const JA_NEXT = `\`${JA_NEXT_LABEL} <次にすべきこと>\``
+const EN_NEXT = `\`${EN_NEXT_LABEL} <what to do next>\``
 const JA_CLOSE = `${JA_NEXT} か \`このセッションのやり残しはない\``
 const EN_CLOSE = `${EN_NEXT} or \`Nothing left in this session\``
 // A line with no letter or digit — blank, or left blank by the code, links and paths `reply_prose`
@@ -149,6 +151,10 @@ function is_premature(message: string, prompt: string | undefined, is_pending: b
 	)
 }
 
+function next_label(lang: string): string {
+	return session_language.is_japanese(lang) ? JA_NEXT_LABEL : EN_NEXT_LABEL
+}
+
 // `is_waiting` — the turn a notice opened while a subagent this session delegated to has not returned.
 // An answer a pending report could change waits for it, so a reply longer than one short line is
 // sent back; the rewrite repeats nothing already shown.
@@ -156,10 +162,12 @@ function waiting_reason(
 	message: string,
 	prompt: string | undefined,
 	is_waiting: boolean,
+	lang: string,
 ): string | undefined {
 	if (!is_waiting || !is_checked(message, prompt) || is_quiet_form(message.trim())) return undefined
+	const label = next_label(lang)
 
-	return `${WAITING_OPENING}. Nothing else here → resend, changed only as later notes ask; else rewrite as one line naming what you wait for, repeating nothing already shown but \`次の一手:\`; with user decisions pending, that line is \`次の一手:\` listing them below: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
+	return `${WAITING_OPENING}. Nothing else here → resend, changed only as later notes ask; else rewrite as one line naming what you wait for, repeating nothing already shown but \`${label}\`; with user decisions pending, that line is \`${label}\` listing them below: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
 }
 
 function close_form(lang: string): string {

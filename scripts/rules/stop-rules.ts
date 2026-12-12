@@ -252,6 +252,13 @@ function concise_reason(context: StopContext): string | undefined {
 	return concise_reply.build_reason(context.message)
 }
 
+// The length named inside another refusal whose remedy allows a resend.
+function length_note(context: StopContext): string | undefined {
+	if (!concise_reply.is_over(context.message, context.prompt)) return undefined
+
+	return concise_reply.build_note(context.message)
+}
+
 // The sessions no person answers: one kit launched under `claude -p` (a lane child, a woken session), a
 // dispatched lane child, or the `backlogrun` parent the user handed the backlog to.
 function is_unattended(context: StopContext): boolean {
@@ -334,15 +341,16 @@ function close_reason(context: StopContext): string | undefined {
 // joshuafolkken/kit#9638: a notice turn while a delegated subagent is still out replies one line, so
 // the summary comes once, after every report is back. An unattended session has no reader to spare.
 // Its remedy allows a resend, which the loop-breaker lets stop unchecked, so a drifted language is
-// named in the same refusal, and the resend is changed only as that note asks.
+// named in the same refusal, and so is an over-long one; the resend is changed only as those notes ask.
 function waiting_reason(context: StopContext): string | undefined {
 	if (is_unattended(context)) return undefined
+	const { message, prompt, session_lang } = context
 	const is_waiting = context.notice_turn && context.agent_pending
-	const waiting = reply_close.waiting_reason(context.message, context.prompt, is_waiting)
+	const waiting = reply_close.waiting_reason(message, prompt, is_waiting, session_lang)
 	if (waiting === undefined) return undefined
-	const language = language_reason(context)
+	const notes = [waiting, language_reason(context), length_note(context)]
 
-	return language === undefined ? waiting : `${waiting} ${language}`
+	return notes.filter((note) => note !== undefined).join(' ')
 }
 
 // The rules that read the reply's prose: a reply while a delegated report is out, its language, its
