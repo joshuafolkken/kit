@@ -290,7 +290,15 @@ async function lane_refusal(
 ): Promise<number | undefined> {
 	if (await is_concluding(request, state)) return await answer_unready(request, phase, state)
 
-	return state.is_held ? await pre_gate_answer(phase) : refuse_not_held(state, request.issue)
+	if (state.is_held) return await pre_gate_answer(phase)
+
+	// Recorded like every other refusal, so the implementation-cut guard stops asking for a cut this
+	// command can only refuse (`run-cut-ready.ts`).
+	return await declined(
+		{ issue: request.issue, phase },
+		state,
+		refuse_not_held(state, request.issue),
+	)
 }
 
 async function cut(target: string, request: CutCommand, phase: string): Promise<number> {

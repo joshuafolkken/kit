@@ -65,6 +65,7 @@ pnpm josh run:entry <N>
 - `stale` (1) — the record does not match the tree (branch, clean tree, expired, or unknown hand-off),
   or the hold could not be handed over (stderr says why).
   **A resume failure**: send a `confirmation` Telegram and stop; never gate the wrong tree.
+  A tree with no hold → follow stderr's steps instead (`scripts/run/cut/run-cut-resume.ts`).
 - `busy` (1) — another process owns the resume. Send a `confirmation` Telegram and stop.
 
 ### The stage is passed to the resumed child, not reconstructed by it
