@@ -97,3 +97,13 @@ describe('run_board_sound_loop_repeat_cli', () => {
 		expect(lines[0]).toContain('44100 Hz')
 	})
 })
+
+describe('run_board_sound_loop_repeat_cli — a decay slope needs two --after times', () => {
+	it.each(['20', '20,20'])('prints the usage for --after %s', (after) => {
+		const { code, lines } = printed(['loop.wav', '--end', '100', '--after', after])
+
+		expect(code).toBe(FAILURE)
+		expect(lines[0]).toMatch(/^Usage: josh board:loop-repeat/u)
+		expect(lines.join('\n')).not.toContain('NaN')
+	})
+})

@@ -31,6 +31,8 @@ const COUNTED_PATTERN = /[\p{L}\p{N}]/gu
 // Letters and digits a one-line reply to an automated notice may hold and still owe no close — the
 // notice brought nothing new, and the reply it follows already closed (`is_quiet_notice`).
 const QUIET_NOTICE_LIMIT = 60
+// A list item under the next-step line names one pending decision (`is_next_paragraph`).
+const DECISION_ITEM_PATTERN = /^\s*(?:[-*+] |[・•] ?|\d+\. )/u
 // The exemption as the prompt-time lines that ask for the standing closing notes state it.
 const QUIET_NOTICE_EXEMPTION =
 	'a one-line reply to a task notification or subagent hand-back that brings nothing new repeats none of the closing notes, and never says nothing is left while a task still runs: `principles.md` → "concise-reply"'
@@ -93,12 +95,18 @@ function is_short_line(text: string): boolean {
 	return (text.match(COUNTED_PATTERN)?.length ?? 0) <= QUIET_NOTICE_LIMIT
 }
 
-// The no-news one-liner while user decisions are pending: one short next-step line with the pending
-// decisions listed under it in the same paragraph.
-function is_next_paragraph(text: string): boolean {
-	const narrative = reply_prose.narrative_of(text).trim()
+// One pending decision under the next-step line: a short list item — no table row, code fence or prose.
+function is_decision_item(line: string): boolean {
+	return DECISION_ITEM_PATTERN.test(line) && is_short_line(line)
+}
 
-	return paragraphs_of(text).length === 1 && is_short_line(narrative) && is_next(narrative)
+// The no-news one-liner while user decisions are pending: one short next-step line with the pending
+// decisions listed under it, one short list item each — the whole reply is bounded, so a table, code
+// block or long list under the line is not the one-liner.
+function is_next_paragraph(text: string): boolean {
+	const [head = '', ...items] = text.split('\n')
+
+	return is_short_line(head) && is_next(head) && items.every((line) => is_decision_item(line))
 }
 
 function is_quiet_form(text: string): boolean {

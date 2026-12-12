@@ -234,8 +234,9 @@ describe('no-filing production authority — a refused git write names the route
 
 			expect(refusal).toContain(REFUSED)
 			expect(refusal).toContain(GIT_ROUTE)
-			expect(refusal).toContain('`git merge <branch>`')
-			expect(refusal).toContain('`pnpm josh git:checkpoint')
+			expect(refusal).not.toContain('`git merge <branch>`')
+			expect(refusal).toContain('`pnpm josh git:checkpoint <name> "<what>"`')
+			expect(refusal).toContain('`--merge <other>`')
 		},
 	)
 

@@ -38,8 +38,9 @@ const DATA_TAG_OFFSET = DATA_TAG_END - DATA_TAG.length
 const COMMAND = 'josh board:loop-repeat <clip.wav> [--band <low_hz>:<high_hz>]'
 const USAGE = [
 	`Usage: ${COMMAND} --at <ms> --from <ms> --to <ms> [--stretch <share>]`,
-	`       ${COMMAND} --end <ms> --after <ms,ms,…>`,
+	`       ${COMMAND} --end <ms> --after <ms,ms,…>  (two or more different times)`,
 ].join('\n')
+const MIN_AFTER_TIMES = 2
 const OPTIONS = {
 	band: { type: 'string' },
 	at: { type: 'string' },
@@ -123,10 +124,18 @@ function repeat_lines(samples: Samples, values: Values): Array<string> | undefin
 	return [`repeat at ${String(at)} ms: ${value.toFixed(DIGITS)}`]
 }
 
+// The `--after` times, or undefined when one is not a number or fewer than `MIN_AFTER_TIMES` differ:
+// a decay slope needs a spread of times.
+function after_times(values: Values): Array<number> | undefined {
+	const at_ms = numbers_of((values.after ?? '').split(','))
+
+	return at_ms !== undefined && new Set(at_ms).size >= MIN_AFTER_TIMES ? at_ms : undefined
+}
+
 // The `--end` lines, or undefined when a value is missing.
 function tail_lines(samples: Samples, values: Values): Array<string> | undefined {
 	const end = number_of(values.end)
-	const at_ms = numbers_of((values.after ?? '').split(','))
+	const at_ms = after_times(values)
 
 	if (end === undefined || at_ms === undefined) return undefined
 

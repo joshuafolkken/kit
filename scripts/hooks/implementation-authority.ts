@@ -232,10 +232,12 @@ function install_hint(raw_payload: string, cwd: string): string {
 
 // **A refused git write in a producer's worktree names the routes that pass**: a producer that tried
 // `git -C <worktree> merge` or a raw `git fetch` read no alternative and guessed. Each is one plain
-// command from the worktree cwd (`producer-checkpoint.ts`); main comes in through josh, which fetches.
+// command from the worktree cwd (`producer-checkpoint.ts`). A branch comes in through the checkpoint,
+// not a bare `git merge` the auto-mode classifier refuses (`git-checkpoint-reference.ts`); main comes in
+// through josh, which fetches.
 const GIT = /\bgit\b/u
 const GIT_ROUTE =
-	' A producer runs git as one plain command from its worktree cwd, with no `cd` or `git -C`: `git merge <branch>`; main comes in with `pnpm josh main:merge` (never a raw `git fetch`); a commit is `pnpm josh git:checkpoint <name> "<what>"`.'
+	' A producer runs each command alone from its worktree cwd, with no `cd` or `git -C`: a commit, which takes its `wip/<name>` in, is `pnpm josh git:checkpoint <name> "<what>"`, with `--merge <other>` for another `wip/<other>`; main comes in with `pnpm josh main:merge` (never a raw `git fetch`).'
 
 function git_hint(raw_payload: string, cwd: string): string {
 	const command = time_shell.bash_command(hook_tool_payload.parse(raw_payload)?.tool_input)

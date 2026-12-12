@@ -294,7 +294,7 @@ describe('a fresh producer per request', () => {
 
 	it.each([
 		'You carry one request: the brief',
-		'goes to a fresh producer that starts from your checkpoint (`git merge wip/<name>`)',
+		'goes to a fresh producer that starts from your checkpoint (`pnpm josh git:checkpoint <name> "start"`)',
 		'Only a correction to the request you are building comes to you (SendMessage)',
 		'the main line runs the review and a fresh producer fixes its findings',
 	])('tells the producer it carries one request: %s', (phrase) => {

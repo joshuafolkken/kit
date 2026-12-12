@@ -46,14 +46,51 @@ const DISPATCH = assistant_line({
 	input: { subagent_type: DESIGN_AGENT, model: 'fable', prompt: 'weigh it' },
 })
 const TABLE_REPLY = assistant_line({ type: 'text', text: '| 案 | 推奨と理由 |' })
+const DECIDED_REPLY = assistant_line({ type: 'text', text: DECIDED })
 const ASKED = user_line('設計: layout')
+const AGENT_ID = 'a0123456789abcdef'
+// The background launch result the harness writes for the dispatch, naming its agent.
+const LAUNCHED = JSON.stringify({
+	type: 'user',
+	timestamp: TIMESTAMP,
+	message: {
+		role: 'user',
+		content: [
+			{
+				type: 'tool_result',
+				tool_use_id: 'toolu_1',
+				content: `Async agent launched successfully.\nagentId: ${AGENT_ID} (internal ID)`,
+			},
+		],
+	},
+})
+const HAND_BACK = user_line(
+	`<agent-message from="${AGENT_ID}">\n[Subagent hand-back] recommend A`,
+	'peer',
+)
+const OTHER_NOTICE = user_line(
+	'<task-notification>\n<tool-use-id>toolu_9</tool-use-id>\n</task-notification>',
+	'task-notification',
+)
 
 describe('design_stop.is_consulted across a hand-back', () => {
 	it('counts the dispatch before a design-consultant hand-back that opened this turn', () => {
-		const hand_back = user_line('design-consultant: recommend A', 'peer')
-		const tail = [ASKED, DISPATCH, hand_back, TABLE_REPLY].join('\n')
+		const tail = [ASKED, DISPATCH, LAUNCHED, HAND_BACK, TABLE_REPLY].join('\n')
 
 		expect(design_stop.is_consulted(tail, {})).toBe(true)
+	})
+
+	it('counts the dispatch whose task notification opened this turn', () => {
+		const notice = OTHER_NOTICE.replace('toolu_9', 'toolu_1')
+		const tail = [ASKED, DISPATCH, LAUNCHED, notice, TABLE_REPLY].join('\n')
+
+		expect(design_stop.is_consulted(tail, {})).toBe(true)
+	})
+
+	it('does not count an earlier dispatch for a new decision on a turn another notice opened', () => {
+		const tail = [ASKED, DISPATCH, LAUNCHED, HAND_BACK, TABLE_REPLY, OTHER_NOTICE, DECIDED_REPLY]
+
+		expect(design_stop.is_consulted(tail.join('\n'), {})).toBe(false)
 	})
 
 	it('does not count a dispatch from before the person’s next prompt', () => {

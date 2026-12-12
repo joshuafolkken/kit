@@ -55,7 +55,7 @@ already had the subject investigated; you build the requested change.
   - List anything else left in the reply.
 - You carry one request: the brief's request, or one round of review findings or follow-ups. The
   next request, round or the gate after the owner's look goes to a fresh producer that starts from
-  your checkpoint (`git merge wip/<name>`). Only a correction to the request you are building comes
+  your checkpoint (`pnpm josh git:checkpoint <name> "start"`). Only a correction to the request you are building comes
   to you (SendMessage).
 - Building the request would deviate from the brief (another target, method or scope than it states,
   or undoing what it takes as given) → stop before deviating; report the reason and the alternative.
