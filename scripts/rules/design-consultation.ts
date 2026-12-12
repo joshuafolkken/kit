@@ -4,8 +4,8 @@ import { cost_blocks } from '#scripts/cost-runtime/cost-blocks'
 import { json_value } from '#scripts/lib/json-value'
 import { time_transcript_line, type Block } from '#scripts/time-runtime/time-transcript-line'
 import { z } from 'zod'
+import { last_prompt } from './last-prompt'
 import { main_model_reader } from './main-model'
-import { turn_filings } from './turn-filings'
 
 // A design decision goes to the `design-consultant` unit on the design model (joshuafolkken/kit#9533).
 //
@@ -96,9 +96,11 @@ function has_signal(
 	return is_design_prompt(prompt, environment)
 }
 
+// From the person's prompt on, not the last notice: a hand-back opening a turn of its own still carries
+// the dispatch that preceded it.
 function turn_blocks(tail: string): ReadonlyArray<Block> {
-	return turn_filings
-		.current_turn(tail)
+	return last_prompt
+		.person_turn(tail)
 		.split('\n')
 		.flatMap((line) => time_transcript_line.parse_line(line)?.blocks ?? [])
 }
