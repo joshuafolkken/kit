@@ -22,7 +22,7 @@ const ENDING_MS = 1234
 const OPENING_MS = 1357
 // Past the store's check interval (a day), so the store is asked whether it still keeps a sound.
 const DAY_AND_MORE_MS = 2 * 24 * 60 * 60 * 1000
-const { score } = run_board_theme_defs.THEME_DEFS[THEME]
+const { score } = run_board_theme_defs.row_of(THEME)
 const create_directory = temporary_directory()
 
 interface Offered {

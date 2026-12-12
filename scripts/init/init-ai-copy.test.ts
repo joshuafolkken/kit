@@ -388,6 +388,58 @@ describe('init_ai_copy.run_ai_copies — pnpm-workspace.yaml merge when exists',
 	})
 })
 
+// A theme repository from `josh theme:new` already holds `.claude/settings.json`, enabling the theme
+// authors' plugin alone; `init` merges kit's hooks and plugin into it as `josh sync` does, where a
+// skip would leave the repository without either.
+const SETTINGS = '.claude/settings.json'
+const SETTINGS_DEST = `/project/${SETTINGS}`
+const THEME_PLUGIN = 'josh-theme@kit'
+const KIT_PLUGIN = 'kit@kit'
+// A command of kit's shape, so a second merge replaces it rather than keeping it as the project's own.
+const KIT_HOOK =
+	'sh "$CLAUDE_PROJECT_DIR/scripts/hooks/run-hook.sh" audit-provision --session-start'
+const THEME_SETTINGS = JSON.stringify({ enabledPlugins: { [THEME_PLUGIN]: true } })
+const KIT_SETTINGS = JSON.stringify({
+	hooks: { PreToolUse: [{ hooks: [{ type: 'command', command: KIT_HOOK }] }] },
+	enabledPlugins: { [KIT_PLUGIN]: true },
+})
+
+// The texts written to the settings file by one `init` over the given existing file.
+function settings_writes(existing: string): Array<unknown> {
+	get_ai_copy_files_mock.mockReturnValueOnce([SETTINGS])
+	exists_sync_mock.mockReturnValue(true)
+	vi.spyOn(console, 'info').mockImplementation(vi.fn())
+	read_file_mock.mockImplementation((file: string) =>
+		file === SETTINGS_DEST ? existing : KIT_SETTINGS,
+	)
+	write_file_mock.mockClear()
+	init_ai_copy.run_ai_copies()
+
+	return write_file_mock.mock.calls
+		.filter(([file]) => file === SETTINGS_DEST)
+		.map(([, text]) => text)
+}
+
+describe('init_ai_copy.run_ai_copies — .claude/settings.json merge when exists', () => {
+	it('keeps the theme plugin and adds kit hooks and plugin', () => {
+		const [written] = settings_writes(THEME_SETTINGS)
+
+		expect(written).toContain(THEME_PLUGIN)
+		expect(written).toContain(KIT_PLUGIN)
+		expect(written).toContain(JSON.stringify(KIT_HOOK))
+	})
+
+	it('leaves the file unchanged on a second init', () => {
+		const [merged] = settings_writes(THEME_SETTINGS)
+
+		expect(settings_writes(String(merged))).toStrictEqual([])
+	})
+
+	it('replaces an existing file that is not JSON with the distributed one', () => {
+		expect(settings_writes('not json')).toStrictEqual([KIT_SETTINGS])
+	})
+})
+
 // `run_ai_copies` resolves the repository name once for the Sonar config and hands it back so
 // `josh init` can reuse it for the security-updates report instead of spawning a second
 // `gh repo view` (joshuafolkken/kit#805).

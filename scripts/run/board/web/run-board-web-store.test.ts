@@ -61,6 +61,12 @@ describe('run_board_web_store — nothing kept', () => {
 		expect([launch_theme(AT, HELLO), sound_of(AT, HELLO)]).toStrictEqual(['wopr', true])
 	})
 
+	it('starts in no theme where the launch names one this bundle lacks', () => {
+		const launch = { ...LAUNCH, theme: 'no-such-addon' } as unknown as Launch
+
+		expect(launch_theme(AT, { ...HELLO, launch })).toBeUndefined()
+	})
+
 	it('draws keeping nothing where the browser refuses the storage', () => {
 		vi.stubGlobal('localStorage', storage_of(new Map(), true))
 		const store = store_of(AT, HELLO, vi.fn())

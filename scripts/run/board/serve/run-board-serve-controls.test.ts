@@ -1,3 +1,4 @@
+import { run_board_theme_defs } from '#scripts/run/board/theme/run-board-theme-defs'
 import { describe, expect, it } from 'vitest'
 import { run_board_serve_controls } from './run-board-serve-controls'
 import { run_board_serve_demo_keys } from './run-board-serve-demo-keys'
@@ -214,6 +215,19 @@ describe('run_board_serve_controls — closing the menu from outside', () => {
 
 		expect(by_id(root, BOARD_MENU)?.hidden).toBe(true)
 		expect(taken).toStrictEqual(['default', 'propagation'])
+	})
+})
+
+// joshuafolkken/kit#45: the menu lists every theme in the order demo mode's keys follow, none first —
+// past the last key too.
+describe('run_board_serve_controls — the theme list order', () => {
+	it('lists the themes in the shown order', () => {
+		const { root } = pinned()
+		const labels = by_id(root, THEME_LIST)?.children.map((item) => item.textContent)
+
+		expect(labels).toStrictEqual(
+			run_board_theme_defs.THEME_VALUES.map((value) => (value === '' ? 'none' : value)),
+		)
 	})
 })
 

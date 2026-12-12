@@ -9,7 +9,7 @@ import { run_board_sound_voice, type Segment, type Sound } from './run-board-sou
 // cursor, the choice's tone as the cursor settles, and its close. Pitches, lengths and spacings as measured, each
 // beside its source (video id and second); levels by the board's loudness, kept in their measured
 // order within a sound. Each sound plays on the board's moment for its film action, or names why it
-// suits another (`.claude/skills/board-theme/theme-sound.md` → "The original's sound").
+// suits another (`.claude-theme/skills/board-theme-author/theme-sound.md` → "The original's sound").
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a palette is its numbers: hz, ms and peaks */
 

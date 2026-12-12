@@ -1,0 +1,11 @@
+{
+	"name": "josh-theme",
+	"description": "joshuafolkken/kit's skill for writing a run:board theme add-on: what a theme carries, motion, sound, measuring the original on video, fidelity and the finish.",
+	"author": {
+		"name": "joshuafolkken",
+		"url": "https://github.com/joshuafolkken"
+	},
+	"homepage": "https://github.com/joshuafolkken/kit",
+	"repository": "https://github.com/joshuafolkken/kit",
+	"license": "MIT"
+}

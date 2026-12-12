@@ -52,11 +52,11 @@ function sound_kept(store: Store): boolean {
 
 // What the launch says a browser starts from where it kept nothing: its theme, icons, sound switch and
 // folds — the server's own store's.
-function launch_of(board: BoardPorts, theme: Theme | undefined): Launch {
+function launch_of(board: BoardPorts, theme: Theme = ''): Launch {
 	const store = board.keys?.store
 
 	return {
-		theme: theme ?? '',
+		theme,
 		icons: board.icons,
 		sound: sound_kept(store),
 		folded: folded_kept(store),

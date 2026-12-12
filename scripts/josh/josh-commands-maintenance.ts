@@ -123,7 +123,7 @@ const MAINTENANCE_COMMANDS: Record<string, CommandEntry> = {
 		},
 	},
 	'command:derive': {
-		script: 'tools/document/command-derive.ts',
+		script: 'tools/document/command-derive-main.ts',
 		description:
 			'Write every artifact the command map derives — usage spans and catalog — and print page bytes against their ceilings',
 		category: 'Maintenance',

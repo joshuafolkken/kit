@@ -16,7 +16,7 @@ import { run_board_theme_run, type ThemeRun, type ThemeValue } from './theme/run
 const { VIEW, base_canvas, ticking_run } = run_board_theme_layer_fixture
 const KEYS_ROWS = [
 	'  KEYS  0 none   1 wopr   2 trace   3 flux   4 codec   5 nixie   6 skynet   7 magi   8 rk800   9 isac',
-	'        Y ghost   s IDLE   a PROGRESS   d ROW   w NOTICE   q OPENING   e ENDING   f SMOOTH   c FPS 125 60 20   / EXIT',
+	'        s IDLE   a PROGRESS   d ROW   w NOTICE   q OPENING   e ENDING   f SMOOTH   c FPS 125 60 20   / EXIT',
 ]
 // The switches lit while they are on: smoothness, and the frame ceiling in force among its stops.
 const SWITCHES_LIT = ['f SMOOTH', '125']
@@ -204,14 +204,14 @@ describe('run_board_demo_footer.rows_of in a narrow pane', () => {
 		expect(keys.every((row) => run_board_fit.width_of(row) <= NARROW)).toBe(true)
 	})
 
-	it('starts the letters’ works and what a key plays on a row of their own, the digits’ works wrapped above it', () => {
+	it('starts what a key plays on a row of its own, no letter picking a work of kit’s own, the digits’ works wrapped above it', () => {
 		const keys = plain_rows('trace', PANE_COLUMNS).slice(2)
 
 		expect(keys.map((row) => row.trim().split(/ {2,}/u, 1)[0])).toStrictEqual([
 			'KEYS',
 			'7 magi',
-			'Y ghost',
-			'f SMOOTH',
+			's IDLE',
+			'c FPS 125 60 20',
 		])
 	})
 

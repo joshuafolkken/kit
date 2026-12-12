@@ -22,7 +22,7 @@
 
 ドキュメントは**層ごとに 1 つの言語**で書き、層の中で言語を混ぜない（`JOSH_SESSION_LANG` に依らない）。
 
-- 英語: `CLAUDE.md`、`AGENTS.md` / `GEMINI.md`、スキル（`.claude/skills/`）、フックが差し込む文、`prompts/review.md`、`prompts/review-rubric.md`、`prompts/sonar-hotspot-handling.md`、`prompts/collaboration-workflow/issue-template.en.md`
+- 英語: `CLAUDE.md`、`AGENTS.md` / `GEMINI.md`、スキル（`.claude/skills/`）、フックが差し込む文、`prompts/review.md`、`prompts/review-rubric.md`、`prompts/sonar-hotspot-handling.md`、`prompts/collaboration-workflow/issue-template.en.md`、人が読む `docs/`
 - 日本語: それ以外の `prompts/` のトピックファイル
 - 「エージェント指示」「AI ドキュメント」「AI docs」→ `CLAUDE.md`、`prompts/` の規則、`.claude/skills/`、`.claude/agents/` の総称として読む。人が読む `docs/` は含まない
 

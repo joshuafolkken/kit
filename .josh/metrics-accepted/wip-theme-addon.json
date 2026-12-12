@@ -1,0 +1,7 @@
+{
+	"reason": "theme add-on extraction plus review round 1: a JOSH_BOARD_THEME naming an uninstalled add-on now warns and draws no theme instead of exiting, and a served bundle drops a launch theme it lacks",
+	"date": "2026-12-09",
+	"growth": {
+		"scripts.code_lines": 533
+	}
+}

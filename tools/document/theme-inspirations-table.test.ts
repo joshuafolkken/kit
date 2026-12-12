@@ -24,7 +24,7 @@ describe('missing_themes', () => {
 	})
 
 	it('names a table row the definitions lack', () => {
-		expect(missing_themes(['wopr', 'ghost'], ['wopr'])).toStrictEqual(['ghost'])
+		expect(missing_themes(['wopr', 'retired'], ['wopr'])).toStrictEqual(['retired'])
 		expect(missing_themes(['wopr'], ['wopr', 'orphan'])).toStrictEqual([])
 	})
 })

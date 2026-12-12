@@ -1,12 +1,11 @@
 import { run_board_sound_synth } from './run-board-sound-synth'
-import { run_board_sound_wav } from './run-board-sound-wav'
 
 // joshuafolkken/kit#8365: the matrix theme's typing sound — a short synthesized key click, sounded
 // once every `LETTERS_PER_CLICK` letters at the theme row's `intro.letter_ms`. The values are the ones
 // the user heard and approved (recorded on the Issue); the noise comes from a fixed seed, so the same
-// click renders the same samples and the WAV cache keyed on them reuses its file.
+// click renders the same samples and the WAV cache keyed on them reuses its file. Its WAV is written by
+// `run-board-sound-click-wav.ts`, so the samples carry no I/O.
 
-const NAME = 'click'
 const SAMPLE_RATE = 48_000
 const MS_PER_SECOND = 1000
 const PARTIALS: ReadonlyArray<{ hz: number; level: number }> = [
@@ -84,19 +83,6 @@ function typing_samples(letter_ms: number): Int16Array {
 	return samples
 }
 
-// The typing WAV's path at the theme's letter pace; `undefined` when it cannot be written.
-function typing_wav(letter_ms: number, directory?: string): string | undefined {
-	return run_board_sound_wav.resolved_samples(
-		{
-			name: NAME,
-			key: String(letter_ms),
-			sample_rate: SAMPLE_RATE,
-			render: () => typing_samples(letter_ms),
-		},
-		directory,
-	)
-}
-
 const run_board_sound_click = {
 	CLICKS,
 	LETTERS_PER_CLICK,
@@ -106,7 +92,6 @@ const run_board_sound_click = {
 	envelope,
 	seeded,
 	typing_samples,
-	typing_wav,
 }
 
 export { run_board_sound_click }

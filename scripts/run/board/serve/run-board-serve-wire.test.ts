@@ -100,7 +100,7 @@ describe('run_board_serve_wire — nothing kept of a viewer', () => {
 	})
 
 	it('takes the launch defaults from the server store, a fresh board sounding', () => {
-		expect(run_board_serve_wire.launch_of(BOARD, undefined)).toStrictEqual({
+		expect(run_board_serve_wire.launch_of(BOARD)).toStrictEqual({
 			theme: '',
 			icons: undefined,
 			sound: true,

@@ -272,7 +272,7 @@ describe('run_board_sound_prepare_book — a failed production is retried', () =
 
 	it('fails everything the preparer held when it is gone, and starts a new one on the next ask', async () => {
 		const link = offered()
-		const held = [book.ask('magi'), book.ask('ghost')]
+		const held = [book.ask('magi'), book.ask('rk800')]
 
 		book.heard(link, { theme: 'magi', event: 'start' })
 		book.gone(link)

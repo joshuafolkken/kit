@@ -1,8 +1,8 @@
 import type { SectionKey } from '#scripts/run/board/run-board-fit'
 import { run_board_fold } from '#scripts/run/board/run-board-fold'
 import type { KeyInput } from '#scripts/run/board/run-board-keys'
-import type { Theme } from '#scripts/run/board/theme/run-board-theme-defs'
-import { run_board_theme_run, type ThemeValue } from '#scripts/run/board/theme/run-board-theme-run'
+import { run_board_theme_defs, type Theme } from '#scripts/run/board/theme/run-board-theme-defs'
+import type { ThemeValue } from '#scripts/run/board/theme/run-board-theme-run'
 import type { Hello } from '#scripts/run/board/wire/run-board-wire-message'
 
 // joshuafolkken/kit#9182: a browser board's store (`KeyInput.store`): the folds, the theme and the sound
@@ -66,14 +66,15 @@ function folded_of(kept: Kept | undefined): ReadonlySet<SectionKey> | undefined 
 function theme_of(at: StoreAt): ThemeValue | undefined {
 	const theme = kept_of(at)?.['theme']
 
-	return run_board_theme_run.THEME_VALUES.find((value) => value === theme)
+	return run_board_theme_defs.THEME_VALUES.find((value) => value === theme)
 }
 
-// The theme a browser board starts in: the one kept — none among them — else the launch's.
+// The theme a browser board starts in: the one kept — none among them — else the launch's; none where
+// the launch names a theme this bundle lacks (an add-on the served bundle was built without).
 function launch_theme(at: StoreAt, hello: Hello): Theme | undefined {
 	const value = theme_of(at) ?? hello.launch.theme
 
-	return value === '' ? undefined : value
+	return value === '' || !run_board_theme_defs.is_value(value) ? undefined : value
 }
 
 function sound_of(at: StoreAt, hello: Hello): boolean {

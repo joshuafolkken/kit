@@ -1,6 +1,5 @@
 import { run_board_fit } from './run-board-fit'
 import { run_board_theme_host_state } from './theme/host/run-board-theme-host-state'
-import { run_board_theme_defs } from './theme/run-board-theme-defs'
 
 // joshuafolkken/kit#8003: a live board's issue rows that appear after the base frame type a letter at a
 // time, until the row is out. A row is known by its key — its section and number (`run-board-row-key.ts`)
@@ -11,9 +10,8 @@ import { run_board_theme_defs } from './theme/run-board-theme-defs'
 // (`run-board-layer-typing.ts`). This module's timing sounds only through an ending, never through an
 // opening. Only a row within one screen row types (`run-board-spin.ts`).
 
-// joshuafolkken/kit#8349: the rows type at the wargames opening's pace.
-const LETTER_MS = run_board_theme_defs.THEME_DEFS.wopr.intro.letter_ms
-const { TICK_MS, letters_at, step_after } = run_board_theme_host_state
+// joshuafolkken/kit#8349: the rows type at the wargames opening's pace, the host's letter pace.
+const { LETTER_MS, TICK_MS, letters_at, step_after } = run_board_theme_host_state
 
 // A keyed row on screen: its key, its line in the frame, its row on screen (1-based), its text as the
 // frame draws it and the columns before its key — drawn whole, so only the rest types
