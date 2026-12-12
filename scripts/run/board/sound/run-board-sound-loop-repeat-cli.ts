@@ -1,11 +1,10 @@
 #!/usr/bin/env tsx
-import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { run_board_sound_ear_io } from './run-board-sound-ear-io'
 import { run_board_sound_filter } from './run-board-sound-filter'
 import { run_board_sound_loop_repeat, type Search } from './run-board-sound-loop-repeat'
 import { run_board_sound_shape, type Samples } from './run-board-sound-shape'
-import { run_board_sound_wav } from './run-board-sound-wav'
 
 // `josh board:loop-repeat` — `run-board-sound-loop-repeat.ts`'s yardsticks on a WAV clip, so fitting a
 // looped sample needs no scratch script: `--at` how far the sound there repeats one loop later, or
@@ -24,17 +23,9 @@ interface Values {
 }
 
 const ARGV_OFFSET = 2
-const FAILURE_EXIT_CODE = 1
-const SUCCESS_EXIT_CODE = 0
-const FULL_SCALE = 32_768
 const MS_PER_SECOND = 1000
 const SAMPLES_PER_MS = run_board_sound_shape.SAMPLE_RATE / MS_PER_SECOND
 const DIGITS = 4
-// The canonical header's `data` tag, just before its size and the samples.
-const DATA_TAG = 'data'
-const SIZE_FIELD_BYTES = 4
-const DATA_TAG_END = run_board_sound_wav.HEADER_BYTES - SIZE_FIELD_BYTES
-const DATA_TAG_OFFSET = DATA_TAG_END - DATA_TAG.length
 const COMMAND = 'josh board:loop-repeat <clip.wav> [--band <low_hz>:<high_hz>]'
 const USAGE = [
 	`Usage: ${COMMAND} --at <ms> --from <ms> --to <ms> [--stretch <share>]`,
@@ -81,24 +72,6 @@ function banded(samples: Samples, band: string | undefined): Samples | undefined
 	if (low_hz === undefined || high_hz === undefined) return undefined
 
 	return run_board_sound_filter.banded(samples, { low_hz, high_hz })
-}
-
-// The clip's samples (full scale 1); throws when its rate is not the board's.
-function clip(path: string): Samples {
-	const wav = readFileSync(path)
-	const { sample_rate, samples } = run_board_sound_wav.decoded(wav)
-
-	if (wav.toString('latin1', DATA_TAG_OFFSET, DATA_TAG_END) !== DATA_TAG) {
-		throw new Error(`${path}: a chunk before \`data\`; write it with no metadata`)
-	}
-
-	if (sample_rate !== run_board_sound_shape.SAMPLE_RATE) {
-		throw new Error(
-			`${path}: ${String(sample_rate)} Hz, not the board's ${String(run_board_sound_shape.SAMPLE_RATE)} Hz`,
-		)
-	}
-
-	return Float64Array.from(samples, (value) => value / FULL_SCALE)
 }
 
 // Where `--from`, `--to` and `--stretch` look for the next loop; undefined when one is not a number.
@@ -150,59 +123,28 @@ function tail_lines(samples: Samples, values: Values): Array<string> | undefined
 
 // The report for one parsed call, or undefined when it is not a whole one.
 function lines_of(path: string, values: Values): Array<string> | undefined {
-	const samples = banded(clip(path), values.band)
+	const samples = banded(run_board_sound_ear_io.clip(path), values.band)
 
 	if (samples === undefined) return undefined
 
 	return values.end === undefined ? repeat_lines(samples, values) : tail_lines(samples, values)
 }
 
-// The clip's path and the flags; undefined for an unknown flag, a flag with no value or not one path.
-function parsed(argv: ReadonlyArray<string>): { path: string; values: Values } | undefined {
-	try {
-		const { values, positionals } = parseArgs({
-			args: [...argv],
-			options: OPTIONS,
-			allowPositionals: true,
-		})
-		const [path] = positionals
-
-		return path !== undefined && positionals.length === 1 ? { path, values } : undefined
-	} catch {
-		return undefined
-	}
-}
-
-// The report for `argv`, or undefined when it is not a whole call; throws when the clip cannot be read.
+// The report for `argv`, or undefined when it is not one path and a whole call; throws `parseArgs`'s
+// error for an unknown flag or a flag with no value, and when the clip cannot be read.
 function report(argv: ReadonlyArray<string>): Array<string> | undefined {
-	const call = parsed(argv)
+	const { values, positionals } = parseArgs({
+		args: [...argv],
+		options: OPTIONS,
+		allowPositionals: true,
+	})
+	const [path] = positionals
 
-	return call && lines_of(call.path, call.values)
-}
-
-// The report for `argv`, or the usage or the read error to print instead.
-function outcome(argv: ReadonlyArray<string>): { lines: Array<string> } | { error: string } {
-	try {
-		const lines = report(argv)
-
-		return lines === undefined ? { error: USAGE } : { lines }
-	} catch (error: unknown) {
-		return { error: error instanceof Error ? error.message : String(error) }
-	}
+	return path !== undefined && positionals.length === 1 ? lines_of(path, values) : undefined
 }
 
 function run(argv: ReadonlyArray<string>): number {
-	const result = outcome(argv)
-
-	if ('error' in result) {
-		console.error(result.error)
-
-		return FAILURE_EXIT_CODE
-	}
-
-	for (const line of result.lines) console.info(line)
-
-	return SUCCESS_EXIT_CODE
+	return run_board_sound_ear_io.printed(() => report(argv), USAGE)
 }
 
 function main(argv: ReadonlyArray<string>): void {
