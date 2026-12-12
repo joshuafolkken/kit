@@ -6,6 +6,7 @@ import type { Codec, Paint } from './run-board-theme-codec-context'
 import { run_board_theme_codec_data } from './run-board-theme-codec-data'
 import { run_board_theme_codec_face_cells } from './run-board-theme-codec-face-cells'
 import { run_board_theme_codec_face_fit, type FaceLook } from './run-board-theme-codec-face-fit'
+import { run_board_theme_codec_unit } from './run-board-theme-codec-unit'
 
 // The codec theme's call (joshuafolkken/kit#8917), ported from the confirmed theme demo's
 // `fixed-v22-theme-demo.mjs` (`panel_codec`): PROGRESS calls inside the panel, the THROUGHPUT and
@@ -19,9 +20,12 @@ const { BUST } = run_board_theme_codec_face_cells
 const { bust_portrait } = run_board_theme_codec_face_fit
 const { big_number, big_width } = run_board_theme_host_fonts
 const { bg, fg, put, repeated } = run_board_theme_host_grid
+const { MG_LINE } = run_board_theme_codec_unit
 
 const HALF = 2
 const LEVEL_FULL = 10
+// The codec shutting to a line as the call ends: the closing sound's static burst.
+const SHUT_TICKS = 6
 // The display between the portraits: a cell's gap either side of it.
 const GAP = 1
 const LABEL = { ptt: '   PTT   ', memory: '  MEMORY  ' }
@@ -155,10 +159,36 @@ function clear_panel(grid: Grid, codec: Codec): void {
 	for (let y = area_top + 1; y <= area_end; y++) put(grid, { y, x: px }, ' '.repeat(pw), '')
 }
 
+// A panel row as the codec shuts: blank beyond the window, the bright line on its edge.
+function shut_row(grid: Grid, codec: Codec, y: number, off: number): void {
+	const { px, pw } = codec.layout
+
+	if (off > 0) put(grid, { y, x: px }, ' '.repeat(pw), '')
+	else put(grid, { y, x: px }, '━'.repeat(pw), MG_LINE)
+}
+
+// As the call ends the codec shuts to a line, a row either side at a time, with the codec closing
+// sound (`run-board-sound-palettes-codec.ts`); the line holds to the call's tail.
+function panel_shut(grid: Grid, codec: Codec, talk: Channel): void {
+	if (talk.is_typing) return
+	const { area_top, area_end } = codec.layout
+	const mid = Math.floor((area_top + 1 + area_end) / HALF)
+	const half = Math.round((mid - area_top - 1) * Math.max(0, 1 - talk.cooled / SHUT_TICKS))
+
+	for (let y = area_top + 1; y <= area_end; y++) {
+		const off = Math.abs(y - mid) - half
+
+		if (off >= 0) shut_row(grid, codec, y, off)
+	}
+}
+
 // The codec call inside the panel.
 function codec_screen(codec: Codec, paint: Paint): void {
-	const { grid, s, tick } = paint
-	const talk = s.progress
+	const {
+		grid,
+		s: { progress: talk },
+		tick,
+	} = paint
 	const { px, pw, area_top } = codec.layout
 	const width = display_w(pw)
 	const x = px + BUST.columns + GAP
@@ -168,6 +198,7 @@ function codec_screen(codec: Codec, paint: Paint): void {
 	display_frame(grid, codec, x, talk.is_typing)
 	fine_bars(grid, { y: area_top + 1 + ROWS.bars, x }, panel_bars(width), voice_level(talk, tick))
 	panel_freq(grid, { y: area_top + 1 + ROWS.freq, x }, width, codec_freq(talk, tick))
+	panel_shut(grid, codec, talk)
 }
 
 const run_board_theme_codec_talk = {

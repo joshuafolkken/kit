@@ -82,10 +82,20 @@ const DOCUMENT_BYTE_BUDGET: ReadonlyArray<DocumentBudget> = [
 	// for the session's rules went back to their wording: the user authorised raising the skill's
 	// ceilings rather than trimming (2026-11-29, as relayed to the producing agent).
 	{ path: '.claude-theme/skills/board-theme-author/theme-rules.md', bytes: 12_288 },
+	// The sound-fitting rules split out of theme-video.md verbatim at the user's request (2026-12-10):
+	// judging, slots and reporting here, measuring and building in the fit file. The check file
+	// crossed the 8192 block with the lessons from ear reviews (2026-12-10).
+	{ path: '.claude-theme/skills/board-theme-author/theme-sound-check.md', bytes: 12_288 },
+	// The fit file crossed the 12288 block with the strong-room checks and the ratio pass criteria
+	// (2026-12-12, approved by the user).
+	{ path: '.claude-theme/skills/board-theme-author/theme-sound-fit.md', bytes: 16_384 },
+	// The pre-hand-back checklist and the report table split out of theme-sound-check.md (2026-12-10).
+	{ path: '.claude-theme/skills/board-theme-author/theme-sound-report.md', bytes: 8192 },
 	// Crossed the 8192 block with the scene rules' precedence over the per-event shape (2026-12-06).
 	{ path: '.claude-theme/skills/board-theme-author/theme-sound.md', bytes: 12_288 },
 	{ path: '.claude/skills/board-theme/theme-split.md', bytes: 4096 },
-	// Building a theme from a gameplay video (joshuafolkken/kit#9096).
+	// Building a theme from a gameplay video (joshuafolkken/kit#9096); its sound rules moved to
+	// theme-sound-fit.md and theme-sound-check.md (2026-12-10).
 	{ path: '.claude-theme/skills/board-theme-author/theme-video.md', bytes: 8192 },
 	// Crossed the 4096 block with demo mode's switches, the served page's FPS entry and the colour of a
 	// new mark (2026-12-06), raised one block per `residency.md` → "at-ceiling".
