@@ -28,12 +28,11 @@ describe('run_board_theme_skynet', () => {
 		}).not.toThrow()
 	}, 60_000)
 
-	it('names the board, raises capitals and turns the quadrant spinner', () => {
+	it('raises capitals and turns the quadrant spinner', () => {
 		const theme = theme_of(run_board_theme_skynet.theme)
 
 		expect(theme).toMatchObject({
 			name: 'TERMINATOR',
-			board: 'josh-skynet',
 			capitals: true,
 			spinner: '▖▘▝▗',
 		})

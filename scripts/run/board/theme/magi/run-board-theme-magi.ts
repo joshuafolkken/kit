@@ -118,7 +118,6 @@ function theme(api: ThemeApi): ThemeModule {
 	return {
 		name: 'MAGI',
 		// The command center's displays are capitals throughout.
-		board: 'josh-magi',
 		capitals: true,
 		spinner: SPINNER,
 		notes: NOTES,

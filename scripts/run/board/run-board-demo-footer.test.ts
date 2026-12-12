@@ -17,7 +17,7 @@ import { run_board_theme_run, type ThemeRun, type ThemeValue } from './theme/run
 const { VIEW, base_canvas, ticking_run } = run_board_theme_layer_fixture
 const { FIRST_VARIANT, step_variant, variant } = run_board_sound_codec_variant
 const KEYS_ROWS = [
-	'  KEYS  0 none   1 wopr   2 trace   3 flux   4 codec   5 nixie   6 skynet   7 magi   8 rk800   9 isac',
+	'  KEYS  0 none   1 wopr   2 trace   3 flux   4 snake   5 nixie   6 skynet   7 magi   8 rk800   9 isac',
 	'        s IDLE   a PROGRESS   d ROW   w NOTICE   q OPENING   e ENDING   f SMOOTH   c FPS 125 60 20   / EXIT',
 ]
 // The switches lit while they are on: smoothness, and the frame ceiling in force among its stops.
@@ -167,7 +167,7 @@ describe('run_board_demo_footer.rows_of on the codec board', () => {
 
 		expect(plain_rows('codec')).toStrictEqual([
 			'',
-			`  [4] codec - ${IDLE_TITLE}`,
+			`  [4] snake - ${IDLE_TITLE}`,
 			works,
 			rest.replace('   / EXIT', '   r SOUND 1 2 3   / EXIT'),
 		])

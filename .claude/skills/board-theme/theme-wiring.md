@@ -19,6 +19,7 @@ decides". The theme is an add-on package; kit's layout (handed to its `factory`)
 ## Layout rules
 
 - The header's first column has a minimum width; the board name's length moves nothing.
+- Naming the board or the menu entry → `docs/board-theme-authoring.md` → `def.display`.
 - The pinned right column is fixed; the notice text stops short of it.
 - Folded sections and a small terminal keep the theme's look (colors, capitals, name, marks, spinner,
   level readout, rule effects, header). Only area effects skip where there is no room, never half

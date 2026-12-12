@@ -25,10 +25,10 @@ const OWN_VOICES = [
 	['nixie', run_board_sound_nixie],
 	['skynet', run_board_sound_palettes_skynet.SKYNET_VOICES],
 ] as const
-// joshuafolkken/kit#9606: the codec theme keeps its value but names its board josh-snake.
-const BOARD_NAMES: ReadonlyMap<string, string> = new Map([['codec', 'snake']])
-// Issue 4-2: every alias and the value it names.
+// Every name `--theme` reads besides the values — the display names, then Issue 4-2's aliases — and the
+// value it names.
 const ALIASES = [
+	['snake', 'codec'],
 	['wargames', 'wopr'],
 	['matrix', 'trace'],
 	['bttf', 'flux'],
@@ -69,13 +69,8 @@ describe('run_board_theme_defs.THEMES', () => {
 		expect(run_board_theme.THEMES).toBe(THEMES)
 	})
 
-	it.each(THEMES)('names the %s board after josh-', (theme) => {
-		expect(row_of(theme).name).toBe(`josh-${BOARD_NAMES.get(theme) ?? theme}`)
-	})
-
-	it('holds rk800 as a value, its board josh-rk800', () => {
+	it('holds rk800 as a value', () => {
 		expect(THEMES).toContain('rk800')
-		expect(THEME_DEFS.rk800.name).toBe('josh-rk800')
 	})
 
 	it('holds deviant as neither a value nor an alias', () => {
@@ -97,9 +92,9 @@ describe('run_board_theme_defs.THEME_ALIASES', () => {
 
 // joshuafolkken/kit#9522: with no add-on installed, the values and aliases are the names table's.
 describe('run_board_theme_defs names', () => {
-	it('holds the names table’s values and aliases where no add-on is installed', () => {
+	it('holds the names table’s values, display names and aliases where no add-on is installed', () => {
 		expect(THEMES).toStrictEqual(run_board_theme_names.THEMES)
-		expect(THEME_ALIASES).toStrictEqual(run_board_theme_names.THEME_ALIASES)
+		expect(THEME_ALIASES).toStrictEqual(run_board_theme_names.THEME_INPUTS)
 	})
 
 	it('gives a list the worker check accepts a theme from', () => {

@@ -1,7 +1,8 @@
 import { styleText } from 'node:util'
 import { run_board_fit } from './run-board-fit'
 import type { BoardLinks, Link } from './run-board-link'
-import { run_board_theme_defs, type Theme } from './theme/run-board-theme-defs'
+import type { Theme } from './theme/run-board-theme-defs'
+import { run_board_theme_display } from './theme/run-board-theme-display'
 
 // The header's first column (`run-board-header.ts`): the board's name and the run's state over the kit
 // version the run's supervisor runs, over the repository the run is in. The name links to kit and the
@@ -45,9 +46,10 @@ function linked(text: string, url: string, link: Link | undefined): string {
 	return link === undefined ? text : link(text, url)
 }
 
-// The board's name: the theme's own (joshuafolkken/kit#8604), `josh-board` in no theme.
+// The board's name: the theme's own (joshuafolkken/kit#8604), `josh-<display>` as demo mode's menu names
+// it (`run-board-theme-display.ts`), `josh-board` in no theme.
 function board_name_of(theme: Theme | undefined): string {
-	return theme === undefined ? BOARD_NAME : run_board_theme_defs.row_of(theme).name
+	return theme === undefined ? BOARD_NAME : run_board_theme_display.board_name_of(theme)
 }
 
 // A single run's name, in a theme blanked on to the theme's board name's width: the theme draws its

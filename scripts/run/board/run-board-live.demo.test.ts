@@ -33,7 +33,7 @@ const SOUND_WORDS = 's: sound'
 const SELECTOR = [
 	'',
 	'  [0] none - [s] IDLE',
-	'  KEYS  0 none   1 wopr   2 trace   3 flux   4 codec   5 nixie   6 skynet',
+	'  KEYS  0 none   1 wopr   2 trace   3 flux   4 snake   5 nixie   6 skynet',
 	'        7 magi   8 rk800   9 isac',
 	'        s IDLE   a PROGRESS   d ROW   w NOTICE   q OPENING   e ENDING   f SMOOTH',
 	`        c FPS 125 60 20   ${EXIT}`,

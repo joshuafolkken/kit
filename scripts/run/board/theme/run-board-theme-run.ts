@@ -11,6 +11,7 @@ import type {
 	ThemeModule,
 	ThemeTimeline,
 } from './host/run-board-theme-host-types'
+import { run_board_theme_display } from './run-board-theme-display'
 import { run_board_theme_events, type BoardEvent, type Lasts } from './run-board-theme-events'
 import type { HeldEvent } from './run-board-theme-held'
 import type { Theme } from './run-board-theme-names'
@@ -163,8 +164,12 @@ function run_of(
 	}
 }
 
+// The factory of the run's theme, its board named by kit (`run-board-theme-display.ts` → `named`): the
+// one junction every theme drawn passes, built-in and add-on alike.
 function factory_of(run: ThemeRun): ThemeFactory | undefined {
-	return run.value === '' ? undefined : run.registry(run.value)
+	const factory = run.value === '' ? undefined : run.registry(run.value)
+
+	return factory === undefined ? undefined : run_board_theme_display.named(factory, run.value)
 }
 
 // Whether the theme host draws the board: a theme is chosen and the registry has it.

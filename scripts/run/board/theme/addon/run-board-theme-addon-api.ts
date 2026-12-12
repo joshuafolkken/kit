@@ -25,9 +25,14 @@ interface ThemeAddonSound {
 	end: Sound
 }
 
-// An add-on's row of the theme definitions, as data: the board's name, the opening's line and its sound.
+// An add-on's row of the theme definitions, as data: its display name, the opening's line and its sound.
+// The development name is the value its package name gives (`josh-theme-<value>`); `display`, where
+// given, is the name the menu and the board's header (`josh-<display>`) show and `--theme` also reads,
+// else they show the value (`run-board-theme-display.ts`).
 interface ThemeAddonDefinition {
-	name: string
+	display?: string
+	// Deprecated and ignored: kit names the board `josh-<display>` itself.
+	name?: string
 	intro: IntroDefinition
 	sound: ThemeAddonSound
 }

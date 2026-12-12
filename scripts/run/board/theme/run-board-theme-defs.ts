@@ -28,8 +28,9 @@ import { run_board_theme_wopr_data } from './wopr/run-board-theme-wopr-data'
 // added by adding its name there and its row here, and a built-in row missing or extra is a type error.
 // The values a board shows are the built-in ones and each theme add-on's that loaded
 // (`run-board-theme-addons.ts`), read by one lookup, `row_of`. joshuafolkken/kit#8917:
-// a theme is drawn by the theme host alone (`run-board-theme-registry.ts`), each value the board's name
-// after `josh-`; what a row still holds is the board's name and the voice its typing sounds in. A board
+// a theme is drawn by the theme host alone (`run-board-theme-registry.ts`), each value its development
+// name; what a row still holds is the voice its typing sounds in — the board's name is kit's, from the
+// value and its display name (`run-board-theme-display.ts`). A board
 // in a theme draws its base in one palette, `BASE_LOOK`, which the host reads back as roles
 // (`run-board-theme-roles.ts`) and paints in the theme's own colors.
 
@@ -81,7 +82,7 @@ const WOPR_DATA = run_board_theme_wopr_data
 const { score_of } = run_board_sound_score
 
 // The teletype the wargames board types in.
-const TELETYPE: Omit<ThemeDefinition, 'name'> = {
+const TELETYPE: ThemeDefinition = {
 	intro: { line: WOPR_DATA.INTRO, letter_ms: WOPR_DATA.TELETYPE_LETTER_MS },
 	typing: run_board_sound_typing.teletype_wav,
 	typed_end: run_board_sound_palettes_film.wopr_typed_wav,
@@ -93,7 +94,7 @@ const TELETYPE: Omit<ThemeDefinition, 'name'> = {
 function voiced(
 	sound: { typing_wav: ThemeDefinition['typing']; typed_wav: ThemeDefinition['typed_end'] },
 	palette: Palette,
-): Omit<ThemeDefinition, 'name'> {
+): ThemeDefinition {
 	return {
 		intro: TELETYPE.intro,
 		typing: sound.typing_wav,
@@ -104,10 +105,9 @@ function voiced(
 
 const BUILT_IN_DEFS = {
 	// The film's war-planning computer, WOPR.
-	wopr: { name: 'josh-wopr', ...TELETYPE },
+	wopr: TELETYPE,
 	// The film's opening terminal line, `Trace program: running`; a key click every two letters.
 	trace: {
-		name: 'josh-trace',
 		intro: {
 			line: 'Knock, knock, Josh.',
 			letter_ms: 50,
@@ -124,7 +124,6 @@ const BUILT_IN_DEFS = {
 	// The time machine's board: the time-circuit keypad while its opening's line types, after the
 	// circuits switch on; nothing once typed through (the user's order, 2026-12-07).
 	flux: {
-		name: 'josh-flux',
 		intro: {
 			line: run_board_sound_keypad.LINE,
 			letter_ms: run_board_theme_flux_data.KEYPAD_LETTER_MS,
@@ -138,17 +137,15 @@ const BUILT_IN_DEFS = {
 	// user, 2026-12-08). Its score and its typing play the sound variant in force
 	// (`run-board-sound-codec-variant.ts`).
 	codec: {
-		name: 'josh-snake',
 		intro: { ...TELETYPE.intro, line: '' },
 		typing: run_board_sound_codec.typing_wav,
 		typed_end: no_sound,
 		score: score_of(CODEC, CODEC_VARIANTS),
 	},
-	nixie: { name: 'josh-nixie', ...voiced(run_board_sound_nixie, NIXIE) },
-	skynet: { name: 'josh-skynet', ...voiced(SKYNET_VOICES, SKYNET) },
+	nixie: voiced(run_board_sound_nixie, NIXIE),
+	skynet: voiced(SKYNET_VOICES, SKYNET),
 	// joshuafolkken/kit#8917: magi's opening types its own title, so its sound counts that title's letters.
 	magi: {
-		name: 'josh-magi',
 		...voiced(
 			{
 				typing_wav: run_board_sound_palettes_more.magi_typing_wav,
@@ -164,13 +161,11 @@ const BUILT_IN_DEFS = {
 	// Each of the three below types its own opening from the first tick, so its sound counts those letters:
 	// rk800's date card, two letters a tick.
 	rk800: {
-		name: 'josh-rk800',
 		...voiced(RK800_VOICES, RK800),
 		intro: { line: RK800_OPEN.line, letter_ms: RK800_OPEN.letter_ms },
 	},
 	// isac's title.
 	isac: {
-		name: 'josh-isac',
 		...voiced(ISAC_VOICES, ISAC),
 		intro: { line: ISAC_OPEN.title, letter_ms: ISAC_OPEN.letter_ms },
 	},
@@ -201,9 +196,10 @@ function is_value(value: string): value is Theme | '' {
 	return VALUE_SET.has(value)
 }
 
-// The names table's aliases, then each loaded add-on's own (`ThemeAddon.aliases`).
+// The names `--theme` reads as a value besides the values: the names table's display names and aliases,
+// then each loaded add-on's own (`ThemeAddonDefinition.display`, `ThemeAddon.aliases`).
 const THEME_ALIASES = run_board_theme_addons.aliases_with(
-	run_board_theme_names.THEME_ALIASES,
+	run_board_theme_names.THEME_INPUTS,
 	THEMES,
 )
 

@@ -12,7 +12,6 @@ import { run_board_theme_addon_api, type ThemeAddon } from './run-board-theme-ad
 // base board. A real add-on lives in its own package (`josh-theme-ghost`).
 
 const { ISAC } = run_board_sound_palettes_extra
-const NAME = 'josh-fixture'
 const INK = '200;200;200'
 const COLORS: ThemeColors = {
 	body: INK,
@@ -39,7 +38,6 @@ function pulse(tick: number): string {
 function theme(api: ThemeApi): ThemeModule {
 	return {
 		name: 'FIXTURE',
-		board: NAME,
 		colors: COLORS,
 		draw: (grid, _state, tick) => {
 			put_level(grid, api.layout.level_spot, ' FIXTURE', pulse(tick))
@@ -52,7 +50,6 @@ const ADDON: ThemeAddon<'fixture'> = {
 	value: 'fixture',
 	aliases: ['fixture-alias'],
 	def: {
-		name: NAME,
 		intro: { line: 'FIXTURE', letter_ms: run_board_theme_isac_data.OPEN.letter_ms },
 		sound: { palette: ISAC, letter: ISAC.row.start, end: ISAC.row.end },
 	},

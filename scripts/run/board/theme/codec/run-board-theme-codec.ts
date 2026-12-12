@@ -119,7 +119,6 @@ function theme(api: ThemeApi): ThemeModule {
 
 	return {
 		name: 'METAL GEAR',
-		board: 'josh-snake',
 		capitals: false,
 		spinner: SPINNER,
 		notes: NOTES,

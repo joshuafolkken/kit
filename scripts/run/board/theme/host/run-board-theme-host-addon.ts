@@ -44,8 +44,6 @@ interface IntroDefinition {
 
 // joshuafolkken/kit#8349: what each theme carries, one row per theme (`run-board-theme-defs.ts`).
 interface ThemeDefinition {
-	// The board's name the header and the no-run line draw in place of `josh-board`.
-	name: string
 	// The opening's sound: its line's letters, at `letter_ms` each (joshuafolkken/kit#8365).
 	intro: IntroDefinition
 	// The WAV a live board loops while letters type at `letter_ms`, `undefined` when it cannot be
@@ -58,8 +56,8 @@ interface ThemeDefinition {
 	score: Score
 }
 
-// A theme add-on's names: its value (the board's name after `josh-`) and the aliases `--theme` also
-// reads as it. Kept apart so the names table (`run-board-theme-names.ts`) reads them without loading the
+// A theme add-on's names: its value (its development name, the one its package name gives) and the
+// aliases `--theme` also reads as it. Kept apart so the names table (`run-board-theme-names.ts`) reads them without loading the
 // theme's data, host or sound.
 interface ThemeAddonNames<Value extends string = string> {
 	value: Value

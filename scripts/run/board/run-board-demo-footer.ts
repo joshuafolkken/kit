@@ -11,6 +11,7 @@ import { run_board_sound_codec_variant } from './sound/run-board-sound-codec-var
 import type { DemoKey } from './theme/host/run-board-theme-host-sample'
 import type { ThemeTimeline } from './theme/host/run-board-theme-host-types'
 import { run_board_theme_defs } from './theme/run-board-theme-defs'
+import { run_board_theme_display } from './theme/run-board-theme-display'
 import type { ThemeRun, ThemeValue } from './theme/run-board-theme-run'
 import { run_board_theme_sound_demo } from './theme/run-board-theme-sound-demo'
 
@@ -66,8 +67,10 @@ type PlayedEvent = Extract<DemoKey, 'i' | 'n' | 'p' | 'r'>
 type DemoRun = ThemeRun
 type DemoMode = NonNullable<ThemeRun['demo']>
 
+// A work's name as the menu shows it: the name its board's header shows after `josh-`
+// (`run-board-theme-display.ts`).
 function name_of(value: ThemeValue): string {
-	return value === '' ? NO_THEME : value
+	return value === '' ? NO_THEME : run_board_theme_display.display_of(value)
 }
 
 // The works a digit picks: the first keys row holds them, the letters' works start the second.

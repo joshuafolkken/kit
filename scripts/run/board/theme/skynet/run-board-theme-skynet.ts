@@ -103,7 +103,6 @@ function terminator(draw: SkynetDraw): void {
 function theme(api: ThemeApi): ThemeModule {
 	return {
 		name: 'TERMINATOR',
-		board: 'josh-skynet',
 		capitals: true,
 		spinner: '▖▘▝▗',
 		notes: theme_notes,
