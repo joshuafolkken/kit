@@ -10,6 +10,7 @@ import { lane_background } from '#scripts/rules/lane-background'
 import { lane_direct_tool } from '#scripts/rules/lane-direct-tool'
 import { lane_spilled_read } from '#scripts/rules/lane-spilled-read'
 import { piped_verification } from '#scripts/rules/piped-verification'
+import { reply_close } from '#scripts/rules/reply-close'
 import { stop_rules } from '#scripts/rules/stop-rules'
 import { run_parent_cut_hook } from '#scripts/run/cut/run-parent-cut-hook'
 import { run_poll_hook } from '#scripts/run/watcher/run-poll-hook'
@@ -40,6 +41,7 @@ const TEXTS: ReadonlyArray<[string, string]> = [
 	['stop: lane index', stop_rules.LANE_INDEX_REASON],
 	['stop: notify', stop_rules.STOP_NOTIFY_REASON],
 	['stop: session language', stop_rules.build_language_reason('ja')],
+	['stop: reply wait', reply_close.waiting_reason('a\nb', '', true) ?? ''],
 	['stop: lane background', lane_background.LANE_BACKGROUND_STOP_REASON],
 	['stop: lane agent', lane_background.LANE_AGENT_STOP_REASON],
 	['notice: lane background foreground', lane_background.FOREGROUND_NOTE],

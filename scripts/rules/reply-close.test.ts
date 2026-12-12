@@ -250,7 +250,7 @@ describe('reply_close nothing-left close while work is pending', () => {
 	})
 })
 
-// joshuafolkken/kit#9638: while a delegated report is out, the reply is one line.
+// joshuafolkken/kit#9638: while a delegated report is out, the reply holds only settled answers.
 describe('reply_close.waiting_reason', () => {
 	const WAIT_LINE = '調査 2 件の戻りを待っている'
 
@@ -259,6 +259,13 @@ describe('reply_close.waiting_reason', () => {
 
 		expect(reason).toContain(reply_close.WAITING_OPENING)
 		expect(reason).toContain(SECTION_CITATION)
+	})
+
+	it('asks for a one-line rewrite that repeats nothing but the next step', () => {
+		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true)
+
+		expect(reason).toContain('repeating nothing already shown')
+		expect(reason).toContain('`次の一手:` may be said twice')
 	})
 
 	it('sends back one line longer than the quiet-notice limit', () => {

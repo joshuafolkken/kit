@@ -43,9 +43,11 @@ const BURIED_NOTE =
 // joshuafolkken/kit#9004: the nothing-left close is false while work this session launched still runs.
 const PENDING_OPENING =
 	'⛔ reply close: your reply closes saying nothing is left in this session while a background task it launched is still running or its completion notice is undelivered'
-// joshuafolkken/kit#9638: a turn a notice opened while a delegated subagent is still out replies one line.
+// joshuafolkken/kit#9638: a turn a notice opened while a delegated subagent is still out holds only
+// answers no pending report can change; the hook cannot tell those apart, so it asks once and the
+// loop-breaker passes the one-line rewrite.
 const WAITING_OPENING =
-	'⛔ reply wait: a subagent this session delegated to has not returned yet, so this reply is one line saying what you wait for'
+	'⛔ reply wait: a subagent this session delegated to has not returned yet, so this reply holds only answers no pending report can change'
 
 function is_next(line: string): boolean {
 	return NEXT_LABEL.test(stop_decision.bare_line(line))
@@ -127,7 +129,8 @@ function is_premature(message: string, prompt: string | undefined, is_pending: b
 }
 
 // `is_waiting` — the turn a notice opened while a subagent this session delegated to has not returned.
-// The summary waits for every report, so a reply longer than one short line is sent back.
+// An answer a pending report could change waits for it, so a reply longer than one short line is
+// sent back; the rewrite repeats nothing already shown.
 function waiting_reason(
 	message: string,
 	prompt: string | undefined,
@@ -135,7 +138,7 @@ function waiting_reason(
 ): string | undefined {
 	if (!is_waiting || !is_checked(message, prompt) || is_short_line(message.trim())) return undefined
 
-	return `${WAITING_OPENING}. The conclusion, table, corrections and next step go in one reply after every delegated report is back: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
+	return `${WAITING_OPENING}; one a report could change waits for every report. Rewrite as one line naming what you wait for, repeating nothing already shown — only \`次の一手:\` may be said twice: \`prompts/collaboration-workflow/principles.md\` → "${SECTION}".`
 }
 
 function close_form(lang: string): string {
