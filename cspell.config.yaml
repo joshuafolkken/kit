@@ -8,6 +8,9 @@ ignorePaths:
   # Third-party license texts reproduced as their packages ship them, written by `josh notices`.
   - "THIRD-PARTY-NOTICES"
 words:
+  # Product names in the README's comparison table.
+  - Kiro
+  - Replit
   # Part of a video id (FWG3Dfss3Jc) a flux sound's code comment cites as the scene it suits.
   - Dfss
   # Parts of the video ids (ejleQd-l8Qg, ljlqltAzzKE, zZoBTajfBuE, k7uPmoGPdog) the flux sounds' code
