@@ -11,6 +11,7 @@ import type {
 	ThemeModule,
 	ThemeTimeline,
 } from './host/run-board-theme-host-types'
+import { run_board_theme_display } from './run-board-theme-display'
 import { run_board_theme_events, type BoardEvent, type Lasts } from './run-board-theme-events'
 import type { HeldEvent } from './run-board-theme-held'
 import type { Theme } from './run-board-theme-names'
@@ -63,6 +64,16 @@ interface DemoMode {
 	effect?: string | undefined
 	// The effect a demo key pressed last, waiting for its sound (`run-board-theme-demo-held.ts`).
 	waiting?: DemoWaiting | undefined
+	// The codec's sound demo (`run-board-theme-sound-demo.ts`): on while `r` holds it, and the place of
+	// the sound picked, kept for the next time it is entered.
+	sound?: SoundDemo | undefined
+}
+
+// `waits`: the plays a key started that wait for the preparer to make their sound.
+interface SoundDemo {
+	is_on: boolean
+	at: number
+	waits?: number | undefined
 }
 
 // A demo key's effect waiting for its sound: whether the preparer answered, and its start at a moment.
@@ -102,7 +113,7 @@ interface ThemeRun {
 	// The events held until their sounds exist, and how the board waits on a sound
 	// (`run-board-theme-held.ts`); none on a board where nothing waits.
 	held?: Array<HeldEvent>
-	waits?: Pick<TypingSound, 'wait_event' | 'wait_part'> | undefined
+	waits?: Pick<TypingSound, 'wait_event' | 'wait_part' | 'is_first_showing'> | undefined
 	// Whether the ending at exit waits for its sound (`play_leaving`).
 	is_leaving?: boolean
 	// Counts the switches of what the board shows — demo mode entered or left, a work picked — so the
@@ -153,8 +164,12 @@ function run_of(
 	}
 }
 
+// The factory of the run's theme, its board named by kit (`run-board-theme-display.ts` → `named`): the
+// one junction every theme drawn passes, built-in and add-on alike.
 function factory_of(run: ThemeRun): ThemeFactory | undefined {
-	return run.value === '' ? undefined : run.registry(run.value)
+	const factory = run.value === '' ? undefined : run.registry(run.value)
+
+	return factory === undefined ? undefined : run_board_theme_display.named(factory, run.value)
 }
 
 // Whether the theme host draws the board: a theme is chosen and the registry has it.
@@ -387,6 +402,7 @@ export type {
 	OpeningSounds,
 	PlayingPart,
 	RunSounds,
+	SoundDemo,
 	ThemeRegistry,
 	ThemeRun,
 	ThemeValue,

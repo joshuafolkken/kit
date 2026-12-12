@@ -50,12 +50,8 @@ const SIGN_ROW = 2
 // The header clocks' colons: lit half a second, dark half a second.
 const COLON_MS = 500
 const COLON_PHASES = 2
-// The board's name, top left; kit's own names for the themes it has.
-const BOARD_NAMES: ReadonlyMap<string, string> = new Map([
-	['BTTF', 'josh-flux'],
-	['MATRIX', 'josh-trace'],
-	['WARGAMES', 'josh-wopr'],
-])
+// The board's name, top left: the one kit gives the theme (`run-board-theme-display.ts` → `named`).
+const NO_BOARD = 'josh'
 const NAME_AT = { y: 0, x: 2, w: 14 }
 // The progress line's icon sits three cells before its words.
 const ICON_BACK = 3
@@ -138,7 +134,7 @@ function name_room(row: ReadonlyArray<Cell>, x: number): number {
 // (joshuafolkken/kit#8917) so a narrow column — a single run's short name — never has it run over the
 // clocks beside it.
 function board_name(grid: Grid, theme: ThemeModule): void {
-	const name = theme.board ?? BOARD_NAMES.get(theme.name) ?? 'josh'
+	const name = theme.board ?? NO_BOARD
 	const row = grid[NAME_AT.y] ?? []
 	const x = name_x(row)
 	const width = Math.max(name.length, name_room(row, x))

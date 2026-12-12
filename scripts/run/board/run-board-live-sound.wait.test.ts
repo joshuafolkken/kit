@@ -159,7 +159,7 @@ describe('run_board_live_sound.ready — the start’s opening', () => {
 		const { ended, readied } = start_of()
 
 		expect(preparer.posted).toStrictEqual([
-			{ id: THEME, theme: THEME },
+			run_board_sound_prepare_ask.theme_ask(THEME),
 			run_board_sound_prepare_ask.part_ask(THEME, OPENING),
 		])
 		rendered_ahead(THEME)
@@ -206,7 +206,7 @@ describe('run_board_live_sound.trill_of — a board a preparer renders for', () 
 			['opening'],
 			['ending'],
 		])
-		expect(preparer.posted).toStrictEqual([{ id: THEME, theme: THEME }, ...asks])
+		expect(preparer.posted).toStrictEqual([run_board_sound_prepare_ask.theme_ask(THEME), ...asks])
 	})
 
 	it('carries the waits an effect holds on for its sound', () => {

@@ -59,7 +59,7 @@ const NO_FILING_PROCEDURE =
 	'the full no-filing procedure: `prompts/collaboration-workflow/no-filing.md`; '
 // joshuafolkken/kit#8262: a consultation artifact (an image, a diagram) has its own scratch route.
 const SCRATCH_ARTIFACT =
-	'a scratch artifact is written under `.josh/tmp/scratch/` and its script run with `pnpm josh scratch:run <path>`; '
+	'a scratch artifact is written under `.josh/tmp/scratch/` and its script, in TypeScript, never Python, run with `pnpm josh scratch:run <path>` (reusable code: `prompts/collaboration-workflow/output-bounds.md`); '
 const CONSULTATION_SUFFIX =
 	'otherwise hand implementation to a launcher-assigned worker lane. Model names and conversational requests do not grant implementation authority.'
 

@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
+import { run_board_theme_display } from '#scripts/run/board/theme/run-board-theme-display'
+import { run_board_theme_names } from '#scripts/run/board/theme/run-board-theme-names'
 import { expect } from 'vitest'
 import { run_board_theme_host_final_fixture } from './run-board-theme-host-final-fixture'
 import { run_board_theme_host_fixture } from './run-board-theme-host-fixture'
@@ -20,6 +22,7 @@ const { HOST, snap_text } = run_board_theme_host_fixture
 const { frame_of, part_frame_of } = run_board_theme_host_final_fixture
 const { part_of } = run_board_theme_host_frame
 const { GAP_TICKS, NORMAL_FROM } = run_board_theme_host_state
+const { named } = run_board_theme_display
 
 const SNAPS_URL = new URL('__snapshots__/run-board-theme-host-snaps.jsonl.gz', import.meta.url)
 const SNAP_KEY = /^(?<theme>\d)(?<event>[a-z])(?<tick>\d+)$/u
@@ -59,6 +62,11 @@ function demo_snaps(theme_key: number): Array<DemoSnap> {
 	return SNAPS.filter(({ theme }) => theme === theme_key)
 }
 
+// The theme value of demo key `theme_key` (1-7): the built-in themes in their order.
+function value_of(theme_key: number): string {
+	return run_board_theme_names.BUILT_IN_THEMES[theme_key - 1] ?? ''
+}
+
 // A theme built for the demo's board.
 function theme_of(factory: ThemeFactory): ThemeModule {
 	return factory(HOST.api)
@@ -92,7 +100,7 @@ function snap_mismatches(
 	theme_key: number,
 	mask: SnapMask = unmasked,
 ): Array<SnapMismatch> {
-	const theme = theme_of(factory)
+	const theme = theme_of(named(factory, value_of(theme_key)))
 	const compared = demo_snaps(theme_key).map(({ key, event, tick, text }) => ({
 		key,
 		expected: mask(key, text),

@@ -5,8 +5,12 @@ vi.mock('./git-command', () => ({
 	git_command: { branch: vi.fn(), get_default_branch: vi.fn() },
 }))
 vi.mock('./git-worktree', () => ({ git_worktree: { is_linked: vi.fn() } }))
+vi.mock('./git-checkpoint-markers', () => ({
+	git_checkpoint_markers: { refuse_unresolved: vi.fn() },
+}))
 
 const { git_checkpoint } = await import('./git-checkpoint')
+const { git_checkpoint_markers } = await import('./git-checkpoint-markers')
 const { git_spawn } = await import('./git-spawn')
 const { git_command } = await import('./git-command')
 const { git_worktree } = await import('./git-worktree')
@@ -51,6 +55,36 @@ describe('git_checkpoint.run — a checkpoint', () => {
 			SHORT_SHA,
 			SHORT_SHA,
 		])
+	})
+})
+
+describe('git_checkpoint.run — another branch taken in, and what stops the commit', () => {
+	it('takes a named wip/<other> in too with --merge, before moving wip/<name>', async () => {
+		arrange(true, '9091-lane')
+		vi.mocked(git_spawn.read).mockImplementation(async (arguments_) => {
+			if (arguments_[0] === 'merge-base') throw new Error('not an ancestor yet')
+
+			return SHORT_SHA
+		})
+
+		await git_checkpoint.run([...ARGV, '--merge', 'docs'])
+
+		expect(git_spawn.with_output).toHaveBeenCalledWith(
+			'merge',
+			['-m', 'WIP checkpoint: take in wip/docs', 'wip/docs'],
+			expect.anything(),
+		)
+	})
+
+	it('commits nothing while conflict markers remain', async () => {
+		arrange(true, '9091-lane')
+		vi.mocked(git_checkpoint_markers.refuse_unresolved).mockRejectedValueOnce(
+			new Error('conflict markers remain in a.ts'),
+		)
+
+		await expect(git_checkpoint.run(ARGV)).resolves.toBe(1)
+		expect(git_spawn.with_output).not.toHaveBeenCalled()
+		expect(console.error).toHaveBeenCalledWith(expect.stringContaining('a.ts'))
 	})
 
 	it('fails when the commit fails', async () => {
@@ -123,6 +157,9 @@ describe('git_checkpoint.run — refusals', () => {
 		['a blank description', ['theme', '  ']],
 		['a name with a slash', ['a/b', 'x']],
 		['an extra argument', ['theme', 'x', 'y']],
+		['--merge without a branch', ['theme', 'x', '--merge']],
+		['--merge with a slash', ['theme', 'x', '--merge', 'wip/docs']],
+		['an argument after --merge', ['theme', 'x', '--merge', 'docs', 'y']],
 	])('prints the usage for %s', async (_name, argv) => {
 		arrange(true, '9091-lane')
 
