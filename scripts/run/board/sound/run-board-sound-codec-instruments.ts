@@ -24,7 +24,7 @@ const { speed_of } = run_board_sound_codec_console_map
 const { envelope_of } = run_board_sound_codec_console
 const { SELECT_LINES } = run_board_sound_codec_dial
 const { CLOSE_LINES } = run_board_sound_codec_close
-const { QB5_LINES } = run_board_sound_codec_menu
+const { QB5_FALL_TAIL, QB5_LINES } = run_board_sound_codec_menu
 const { line_note } = run_board_sound_codec_console_map
 const { level_at } = run_board_sound_trace
 // The clips' values the fitted cues still read: the game over's held whine's start (its source model's
@@ -2936,40 +2936,7 @@ const QB5_LINE_LEVELS: ReadonlyArray<ReadonlyArray<Knot>> = [
 		[365, 0.0147],
 		[405, 0.00892],
 		[435, 0.00381],
-		[515, 0.00383],
-		[540, 0.00197],
-		[545, 0],
-		[565, 0],
-		[570, 0.0026],
-		[635, 0.00479],
-		[705, 0.00267],
-		[770, 0.00614],
-		[865, 0.00262],
-		[935, 0.00295],
-		[1090, 0.000616],
-		[1160, 0.00164],
-		[1225, 0.000567],
-		[1285, 0.00118],
-		[1345, 0.00101],
-		[1400, 0.000306],
-		[1470, 0.000566],
-		[1520, 0.000524],
-		[1600, 0.000185],
-		[1700, 0.00028],
-		[1740, 0.000129],
-		[1750, 0.0000895],
-		[1755, 0],
-		[1780, 0],
-		[1790, 0.000129],
-		[1825, 0.000233],
-		[1895, 0.000162],
-		[1925, 0.0000953],
-		[1945, 0],
-		[1960, 0],
-		[1965, 0.0000694],
-		[1985, 0.000108],
-		[2030, 0.0000929],
-		[2035, 0],
+		...QB5_FALL_TAIL,
 	],
 	[
 		[0, 0],
