@@ -249,3 +249,33 @@ describe('reply_close nothing-left close while work is pending', () => {
 		expect(reply_close.is_premature(reply(NOTHING_LEFT_EN), undefined, true)).toBe(false)
 	})
 })
+
+// joshuafolkken/kit#9638: while a delegated report is out, the reply is one line.
+describe('reply_close.waiting_reason', () => {
+	const WAIT_LINE = '調査 2 件の戻りを待っている'
+
+	it('sends back a multi-line reply while a delegated report is out', () => {
+		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true)
+
+		expect(reason).toContain(reply_close.WAITING_OPENING)
+		expect(reason).toContain(SECTION_CITATION)
+	})
+
+	it('sends back one line longer than the quiet-notice limit', () => {
+		const long = 'a'.repeat(reply_close.QUIET_NOTICE_LIMIT + 1)
+
+		expect(reply_close.waiting_reason(long, '', true)).toContain(reply_close.WAITING_OPENING)
+	})
+
+	it('passes a one-line wait reply', () => {
+		expect(reply_close.waiting_reason(WAIT_LINE, '', true)).toBeUndefined()
+	})
+
+	it('passes a multi-line reply once every report is back', () => {
+		expect(reply_close.waiting_reason(reply(NEXT_REVIEW), '', false)).toBeUndefined()
+	})
+
+	it('stays quiet on a waiting reply when the prompt could not be read', () => {
+		expect(reply_close.waiting_reason(reply(NEXT_REVIEW), undefined, true)).toBeUndefined()
+	})
+})
