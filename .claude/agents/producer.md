@@ -74,6 +74,8 @@ already had the subject investigated; you build the requested change.
   "work-branches"):
   - At the start, when the brief names `wip/<name>`: `git merge wip/<name>` (the worktree starts
     at the current `main` tip, so this takes `main` in too); resolve a conflict yourself and report it.
+  - Each git command runs alone from the worktree cwd (no `cd`, no `git -C`); bring `main` in with
+    `pnpm josh main:merge`, never a raw `git fetch`.
   - When each request is finished, or before you stop (context too long, an edit refused):
     `pnpm josh git:checkpoint <name> "<what>"` — it stages, commits `WIP checkpoint: <what>` and
     moves `wip/<name>` forward to it; a raw `git add` / `git commit` is refused. On a clean tree you
