@@ -19,6 +19,7 @@ Hand it off. Come back to done.
 | Chat → ready-to-run issue | ✅       | △       | −     | −      | −           | △     | △        |
 | Issue → PR, unattended    | ✅       | ✅      | ✅    | ✅     | −           | ✅    | −        |
 | Parallel tasks            | ✅       | ✅      | ✅    | ✅     | △           | ✅    | −        |
+| Multi-agent               | ✅       | △       | −     | ✅     | −           | −     | ✅       |
 | Dependency-aware backlog  | ✅       | −       | −     | −      | −           | −     | △        |
 | Duplicate-issue guard     | ✅       | −       | −     | −      | −           | −     | −        |
 | Auto-merge                | ✅       | −       | −     | −      | n/a         | −     | −        |
@@ -32,11 +33,10 @@ Hand it off. Come back to done.
 | Shared rules across repos | ✅       | △       | △     | △      | △           | △     | △        |
 | Upstream bug filing       | ✅       | −       | −     | −      | −           | −     | −        |
 | Phone alerts              | ✅       | ✅      | ✅    | △      | ✅          | ✅    | −        |
-| Runs locally              | ✅       | △       | ✅    | ✅     | −           | −     | ✅       |
-| Multi-agent               | ✅       | △       | −     | ✅     | −           | −     | ✅       |
 | Cost control              | ✅       | −       | −     | △      | −           | △     | −        |
 | Model tiering             | ✅       | △       | −     | △      | −           | −     | −        |
 | GUI app                   | −        | ✅      | ✅    | ✅     | ✅          | ✅    | −        |
+| Runs locally              | ✅       | △       | ✅    | ✅     | −           | −     | ✅       |
 | Free tool                 | ✅       | △       | △     | △      | −           | −     | ✅       |
 
 ✅ yes · △ partly · − no · n/a no PRs. Others as of December 2026.
