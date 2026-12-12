@@ -312,6 +312,17 @@ describe('reply_close.waiting_reason', () => {
 	})
 })
 
+// joshuafolkken/kit#9638 interaction review: the refusal names the allowed path for settled answers too.
+describe('reply_close.waiting_reason — a reply of settled answers', () => {
+	it('names the unchanged resend before the one-line rewrite', () => {
+		const reason = reply_close.waiting_reason(reply(NEXT_REVIEW), '', true)
+
+		expect(reason).toContain(
+			'If every answer here is one of the answers no pending report can change, send it again unchanged; otherwise rewrite as one line',
+		)
+	})
+})
+
 // joshuafolkken/kit#9638 review: the wait one-liner bounds the whole reply, not only its prose.
 describe('reply_close.waiting_reason — content under the next-step line', () => {
 	it('sends back a table under a short next-step line', () => {

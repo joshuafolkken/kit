@@ -5,7 +5,6 @@ import { json_value } from '#scripts/lib/json-value'
 import { time_reported_failure } from '#scripts/time-runtime/time-reported-failure'
 import { time_transcript_line, type Block } from '#scripts/time-runtime/time-transcript-line'
 import { z } from 'zod'
-import { last_prompt } from './last-prompt'
 import { main_model_reader } from './main-model'
 import { turn_filings } from './turn-filings'
 
@@ -139,17 +138,16 @@ function relayed_call(opener: string, reach: string): string | undefined {
 	return agent === undefined ? undefined : launch_call(reach, agent)
 }
 
-// A dispatch counts for the turn it is made in, and for the turn its own report opens — reached back
-// to the person's prompt — never for a later turn another notice opened (a new decision there owes
-// its own dispatch).
+// A dispatch counts for the turn it is made in, and for the turn its own report opens — found
+// anywhere in the tail, since the report may arrive after a later prompt from the person — never for
+// a later turn another notice opened (a new decision there owes its own dispatch).
 function is_dispatched(tail: string, design: string): boolean {
 	const turn = turn_filings.current_turn(tail)
-	const reach = last_prompt.person_turn(tail)
-	const call = relayed_call(opener_text(turn), reach)
+	const call = relayed_call(opener_text(turn), tail)
 
 	return (
 		blocks_of(turn).some((block) => is_design_dispatch(block, design)) ||
-		blocks_of(reach).some((block) => block.id === call && is_design_dispatch(block, design))
+		blocks_of(tail).some((block) => block.id === call && is_design_dispatch(block, design))
 	)
 }
 

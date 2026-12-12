@@ -18,7 +18,8 @@ const REFERENCE = 'refs/heads/wip/theme'
 const KEPT = `the work stays committed on b-lane at ${SHORT_HEAD} and wip/theme was not moved`
 const REMEDY = 'run `pnpm josh git:checkpoint theme "<what>"` again'
 const MERGE = 'merge'
-const MERGE_ARGUMENTS = ['--no-edit', 'wip/theme']
+// The take-in merge carries a checkpoint subject, so the ship's tip guard still refuses its tip.
+const MERGE_ARGUMENTS = ['-m', 'WIP checkpoint: take in wip/theme', 'wip/theme']
 
 function answer(arguments_: ReadonlyArray<string>, tip: string | undefined): string {
 	if (arguments_.at(-1) !== REFERENCE) return arguments_.includes('--short') ? SHORT_HEAD : HEAD

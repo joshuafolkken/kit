@@ -70,6 +70,10 @@ async function contains(revision: string): Promise<boolean> {
 	}
 }
 
+async function subject_of(producer: string, revision: string): Promise<string> {
+	return await in_tree(producer, ['log', '-1', '--format=%s', revision])
+}
+
 // A producer edits a file of its own in its worktree and checkpoints it.
 async function checkpoint(producer: string, file: string): Promise<number> {
 	process.chdir(tree_of(producer))
@@ -146,9 +150,7 @@ describe('git_checkpoint.run — a second producer on the same wip/<name>', () =
 			await expect(checkpoint(PRODUCER_B, 'b.txt')).resolves.toBe(0)
 			const b_commit = await in_tree(PRODUCER_B, ['rev-parse', 'HEAD^1'])
 
-			expect(await in_tree(PRODUCER_B, ['log', '-1', '--format=%s', b_commit])).toBe(
-				'WIP checkpoint: edit b.txt',
-			)
+			expect(await subject_of(PRODUCER_B, b_commit)).toBe('WIP checkpoint: edit b.txt')
 			expect(await wip_tip()).toBe(await head_of(PRODUCER_B))
 			expect(await contains(a_commit)).toBe(true)
 		},
@@ -164,6 +166,20 @@ describe('git_checkpoint.run — a second producer on the same wip/<name>', () =
 			await expect(git_checkpoint.run([NAME, 'start'])).resolves.toBe(0)
 			expect(await head_of(PRODUCER_B)).toBe(await head_of(PRODUCER_A))
 			expect(await wip_tip()).toBe(await head_of(PRODUCER_A))
+		},
+		TIMEOUT_MS,
+	)
+})
+
+// The ship's tip guard reads only the tip subject, so a take-in merge commit must still read as a checkpoint.
+describe('git_checkpoint.run — the subject of a take-in merge', () => {
+	it(
+		'gives the merge a checkpoint subject naming the branch taken in',
+		async () => {
+			await checkpoint(PRODUCER_A, 'a.txt')
+			await checkpoint(PRODUCER_B, 'b.txt')
+
+			expect(await subject_of(PRODUCER_B, 'HEAD')).toBe(`WIP checkpoint: take in wip/${NAME}`)
 		},
 		TIMEOUT_MS,
 	)

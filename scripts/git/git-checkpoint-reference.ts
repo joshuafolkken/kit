@@ -1,4 +1,5 @@
 import { SUITE_TIMEOUT_MS } from '#scripts/lib/timeouts'
+import { git_checkpoint_tip } from './git-checkpoint-tip'
 import { git_command } from './git-command'
 import { git_spawn } from './git-spawn'
 
@@ -11,7 +12,8 @@ import { git_spawn } from './git-spawn'
 //
 // **Taking `wip/<name>` in is the checkpoint's own step.** A producer is never handed a bare
 // `git merge wip/<name>` — the auto-mode classifier refuses one — so `take_in` merges the branch tip
-// into this worktree's branch: a fast-forward where git can, else a merge commit. A conflict stops the
+// into this worktree's branch: a fast-forward where git can, else a merge commit with a checkpoint
+// subject, so the ship's tip guard (`git-checkpoint-tip.ts`) still refuses it. A conflict stops the
 // checkpoint with the files left for the producer to resolve; the re-run commits the resolution, as
 // `has_work` in `git-checkpoint.ts` sees the waiting `MERGE_HEAD`.
 
@@ -65,7 +67,9 @@ async function take_in(name: string, source: string = name): Promise<void> {
 	if (await is_behind_head(await tip_of(`refs/heads/wip/${source}`))) return
 
 	try {
-		await git_spawn.with_output('merge', ['--no-edit', `wip/${source}`], {
+		const subject = git_checkpoint_tip.checkpoint_subject(`take in wip/${source}`)
+
+		await git_spawn.with_output('merge', ['-m', subject, `wip/${source}`], {
 			environment: NO_HOOKS,
 			timeout_ms: SUITE_TIMEOUT_MS,
 		})

@@ -69,18 +69,14 @@ function queued_prompt(line: string): string | undefined {
 	return JSON.stringify({ type: 'user', timestamp, message })
 }
 
-// A normalized `user` line as the person wrote it, `undefined` for a harness line or a tool result.
-function person_of(normalized: string): PromptLine | undefined {
+// The prompt line as the person wrote it, or `undefined` when the harness wrote it or it does not
+// read as one.
+function person_line(line: string): PromptLine | undefined {
+	const normalized = queued_prompt(line) ?? codex_prompt.normalize(line)
 	if (!turn_filings.is_prompt_line(normalized)) return undefined
 	const parsed = PROMPT_LINE_SCHEMA.safeParse(json_value.parse_or_undefined(normalized))
 
 	return parsed.success && is_person(parsed.data) ? parsed.data : undefined
-}
-
-// The prompt line as the person wrote it, or `undefined` when the harness wrote it or it does not
-// read as one.
-function person_line(line: string): PromptLine | undefined {
-	return person_of(queued_prompt(line) ?? codex_prompt.normalize(line))
 }
 
 // The prompt line's text, or `undefined` when the harness wrote it or it does not read as one.
@@ -128,16 +124,6 @@ function person_prompt(tail: string): string | undefined {
 		.split('\n')
 		.map((line) => person_text(line))
 		.findLast((text) => text !== undefined)
-}
-
-// **The tail from the person's last prompt on** — the turns a task notification or a subagent's
-// hand-back opened since stay in, so a hand-off made before such a notice still answers for the reply
-// it brings. A mid-turn queued message opens nothing. A tail with no prompt of theirs is returned whole.
-function person_turn(tail: string): string {
-	const lines = tail.split('\n')
-	const start = lines.findLastIndex((line) => person_of(codex_prompt.normalize(line)) !== undefined)
-
-	return lines.slice(Math.max(start, 0)).join('\n')
 }
 
 // **The transcript text the person's last prompt is read from** — the tail when it carries one, else a
@@ -237,7 +223,6 @@ const last_prompt = {
 	is_notice_turn,
 	pause_start,
 	person_prompt,
-	person_turn,
 	prompt_reach,
 	prompt_reach_bytes: PROMPT_REACH_BYTES,
 	turn_prompt,

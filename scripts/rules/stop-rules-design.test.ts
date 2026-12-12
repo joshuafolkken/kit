@@ -93,6 +93,12 @@ describe('design_stop.is_consulted across a hand-back', () => {
 		expect(design_stop.is_consulted(tail.join('\n'), {})).toBe(false)
 	})
 
+	it('counts the dispatch whose hand-back arrives after a later prompt from the person', () => {
+		const tail = [ASKED, DISPATCH, LAUNCHED, user_line('まだ?'), HAND_BACK, TABLE_REPLY].join('\n')
+
+		expect(design_stop.is_consulted(tail, {})).toBe(true)
+	})
+
 	it('does not count a dispatch from before the person’s next prompt', () => {
 		const tail = [ASKED, DISPATCH, user_line('設計: other'), TABLE_REPLY].join('\n')
 
