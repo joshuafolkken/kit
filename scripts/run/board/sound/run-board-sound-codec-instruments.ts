@@ -435,9 +435,9 @@ function is_odd(index: number): boolean {
 // The fall's lines with its odd loop harmonics OVER_DRY_ODD under the even ones, at the voice's power.
 function dry_fall_lines(): Array<Line> {
 	return over_fall_lines().map(function dry([multiple, level]): Line {
-		const isOdd = is_odd(Math.round(multiple / OVER_STEP))
+		const is_odd_harmonic = is_odd(Math.round(multiple / OVER_STEP))
 
-		return [multiple, level * OVER_DRY_KEEP * (isOdd ? OVER_DRY_ODD : 1)]
+		return [multiple, level * OVER_DRY_KEEP * (is_odd_harmonic ? OVER_DRY_ODD : 1)]
 	})
 }
 
@@ -446,9 +446,9 @@ function dry_held_lines(): Array<Line> {
 	const loop_samples = OVER_HELD_LOOP * run_board_sound_codec_spu.BLOCK_SAMPLES
 
 	return OVER_HELD_LINES.map(function dry([hz, database]): Line {
-		const isOdd = is_odd(Math.round((hz * loop_samples) / OVER_HELD_RATE))
+		const is_odd_harmonic = is_odd(Math.round((hz * loop_samples) / OVER_HELD_RATE))
 
-		return [hz / OVER_HELD_PITCH, isOdd ? amplitude(database) : 0]
+		return [hz / OVER_HELD_PITCH, is_odd_harmonic ? amplitude(database) : 0]
 	})
 }
 
