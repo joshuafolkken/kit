@@ -267,6 +267,7 @@ const OVER_CLUSTERS: ReadonlyArray<readonly [ratio: number, database: number, sp
 ]
 // The held voice (read on the clip's held part): lines a little apart with the comb of a looped sample
 // (Hz and dB), its loop OVER_HELD_LOOP whole blocks at the chip's rate, the lines' beat kept.
+const OVER_HELD_RATE = 44_100
 const OVER_HELD_PITCH = 3391.6
 const OVER_HELD_LOOP = 148
 const OVER_HELD_LINES: ReadonlyArray<readonly [hz: number, database: number]> = [
@@ -388,7 +389,7 @@ const OVER_FALL_NOTE: Note = {
 }
 const OVER_HELD_NOTE: Note = {
 	instrument: {
-		rate: 44_100,
+		rate: OVER_HELD_RATE,
 		pitch: OVER_HELD_PITCH,
 		harmonics: OVER_HELD_LINES.map(function line([hz, database]): Line {
 			return [hz / OVER_HELD_PITCH, amplitude(database)]
@@ -399,10 +400,55 @@ const OVER_HELD_NOTE: Note = {
 	envelope: OVER_LEVEL,
 	at: OVER_HELD_AT,
 }
-const OVER_WHINE_CHIP: ReadonlyArray<ChipNote> = [
-	{ note: OVER_FALL_NOTE, blocks: OVER_FALL_LOOP, top: OVER_TOP },
-	{ note: OVER_HELD_NOTE, blocks: OVER_HELD_LOOP, top: OVER_TOP },
-]
+
+// The two voices as `fall` and `held` play them, each looped and cut as the clip is.
+function over_chip(fall: Note, held: Note): ReadonlyArray<ChipNote> {
+	return [
+		{ note: fall, blocks: OVER_FALL_LOOP, top: OVER_TOP },
+		{ note: held, blocks: OVER_HELD_LOOP, top: OVER_TOP },
+	]
+}
+
+const OVER_WHINE_CHIP = over_chip(OVER_FALL_NOTE, OVER_HELD_NOTE)
+
+// The game over's whine dry (the user's plan, 2026-12-12): OVER_WHINE_CHIP with its lines' beat brought
+// down to the clip's. Each voice is one looped sample, so lines one loop harmonic apart beat at the
+// loop's rate, 10.6 Hz on the held voice and 13-17 Hz on the fall over its first second: of its level's
+// wobble the approved chip has 18% at 8-16 Hz, the clip (syYug2rV1qQ) 6% (scratch beat fit, 2026-12-12). The
+// fall's odd loop harmonics OVER_DRY_ODD under its even ones, the voice raised back to its power; the
+// held voice's lines on even loop harmonics silent, kept in its list so the rest keep their phases. Its
+// pitch track, level and length stay the approved chip's.
+const OVER_DRY_ODD = amplitude(-5)
+const OVER_DRY_KEEP = Math.sqrt(2 / (1 + OVER_DRY_ODD * OVER_DRY_ODD))
+
+function is_odd(index: number): boolean {
+	return index % 2 === 1
+}
+
+// The fall's lines with its odd loop harmonics OVER_DRY_ODD under the even ones, at the voice's power.
+function dry_fall_lines(): Array<Line> {
+	return over_fall_lines().map(function dry([multiple, level]): Line {
+		const isOdd = is_odd(Math.round(multiple / OVER_STEP))
+
+		return [multiple, level * OVER_DRY_KEEP * (isOdd ? OVER_DRY_ODD : 1)]
+	})
+}
+
+// The held voice's lines, those on even harmonics of its loop silent.
+function dry_held_lines(): Array<Line> {
+	const loop_samples = OVER_HELD_LOOP * run_board_sound_codec_spu.BLOCK_SAMPLES
+
+	return OVER_HELD_LINES.map(function dry([hz, database]): Line {
+		const isOdd = is_odd(Math.round((hz * loop_samples) / OVER_HELD_RATE))
+
+		return [hz / OVER_HELD_PITCH, isOdd ? amplitude(database) : 0]
+	})
+}
+
+const OVER_DRY_CHIP = over_chip(
+	{ ...OVER_FALL_NOTE, instrument: { ...OVER_FALL_NOTE.instrument, harmonics: dry_fall_lines() } },
+	{ ...OVER_HELD_NOTE, instrument: { ...OVER_HELD_NOTE.instrument, harmonics: dry_held_lines() } },
+)
 
 // The opening's whine on the SPU (pEarkcns2rk 3.14-4.60 s, scratch fit `harm.ts`, `env.ts`, the mean
 // spectrum's floor, 2026-12-09): one 44.1 kHz sample per stretch of its timbre, each keyed on along the
@@ -3759,6 +3805,7 @@ const CLOSE_CLEAR_CHIP: ReadonlyArray<ChipNote> = [
 // and the alert with its clip's grit (ALERT_GRIT_CHIP).
 const CHIPS = {
 	OVER_WHINE: OVER_WHINE_CHIP,
+	OVER_WHINE_DRY: OVER_DRY_CHIP,
 	WHINE: OPENING_WHINE_CHIP,
 	HISS: HISS_CHIP,
 	CALL: RING_CHIP,

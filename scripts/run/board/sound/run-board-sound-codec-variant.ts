@@ -2,7 +2,7 @@
 // `CODEC_VARIANTS`): `1` the confirmed cues, `2` the undecided candidates, `3` the experiments (the
 // confirmed cues with each experiment in place of the cue it tries, ADPCM as `1`); a confirmed cue plays
 // its adopted sound in all three, `1` changing only on the user's order (2026-12-10). The game over's
-// whine (the user's plan, 2026-12-12): `1` the approved chip, `2` the dry chip, `3` the dry chip through
+// whine (the user's plan, 2026-12-12): `1` the approved chip, `2` the dry chip, `3` the approved chip through
 // the SPU's reverb (`run-board-sound-palettes-codec.ts` → `over_whine`). Demo mode's `r` steps the one in force
 // (`run-board-demo-switches.ts`), its first set by `JOSH_BOARD_CODEC_SOUND=1|2|3`, `1` where it is
 // unset or names no variant. Each variant's tracks are WAVs of their own, named by its palette
