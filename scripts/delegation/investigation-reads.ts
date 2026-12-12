@@ -10,6 +10,7 @@ import { time_bundle_call } from '#scripts/time-runtime/time-bundle-call'
 import { time_search_call } from '#scripts/time-runtime/time-search-call'
 import { time_shell } from '#scripts/time-runtime/time-shell'
 import { time_spans, type Span } from '#scripts/time-runtime/time-spans'
+import type { ToolCall } from '#scripts/time-runtime/time-tool-call'
 import { delegation_policy } from './delegation-policy'
 
 // How many files a run has read and not edited since its last delegated unit, counted off the
@@ -203,6 +204,23 @@ function search_turn_key(searches: ReadonlyMap<string, number>, span: Span): str
 	return `${time_spans.NO_MESSAGE_ID}#${String(searches.size)}`
 }
 
+const FILE_EXTENSION = /\.[a-z]+$/iu
+
+// A search naming one file returns only that file's matching lines: the file is already known, so
+// delegating it saves the main line nothing. A target with an extension is a file, not a directory.
+function is_single_file_search(facts: Pick<Span, 'targets'>): boolean {
+	const [only, ...rest] = facts.targets
+
+	if (only === undefined || rest.length > 0) return false
+
+	// Only a subject file: the run's instructions keep counting, as their search tests pin.
+	return is_nameable_file(only) && is_subject_file(only) && FILE_EXTENSION.test(only)
+}
+
+function is_counted_search(facts: Span | ToolCall): boolean {
+	return time_search_call.is_read_only_search(facts) && !is_single_file_search(facts)
+}
+
 // A successful write ends the streak: searches after it locate the next edit. Every read-only search
 // counts whatever it names — its targets drop bare directories, so an exemption would leak sweeps.
 function apply_search(searches: Map<string, number>, span: Span): void {
@@ -215,7 +233,7 @@ function apply_search(searches: Map<string, number>, span: Span): void {
 	const turn = search_turn_key(searches, span)
 
 	// A search carries no file text but costs a turn, so searches count in turns: parallel ones count once.
-	if (time_search_call.is_read_only_search(span) && !searches.has(turn)) {
+	if (is_counted_search(span) && !searches.has(turn)) {
 		searches.set(turn, span.ended_ms)
 	}
 }
@@ -339,9 +357,7 @@ function is_read_only_command(call: GuardedCall, labels: ReadonlySet<string>): b
 
 // A search is refusable without a subject target: a bare-directory sweep is what this count is for.
 function is_search_call(call: GuardedCall): boolean {
-	return time_search_call.is_read_only_search(
-		time_spans.to_tool_call(call.name, call.input, time_spans.NO_MESSAGE_ID),
-	)
+	return is_counted_search(time_spans.to_tool_call(call.name, call.input, time_spans.NO_MESSAGE_ID))
 }
 
 // This guard counts reading, so a `Bash` line that also writes is never refused, and neither is a call

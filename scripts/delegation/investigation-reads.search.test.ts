@@ -29,6 +29,7 @@ const NEXT_SEARCH = { name: 'Bash', input: { command: 'rg haystack scripts' } }
 const INSTRUCTION_SEARCH = { name: 'Bash', input: { command: 'grep -n rule prompts/review.md' } }
 const GLOB_SEARCH = { name: 'Bash', input: { command: 'grep -n needle scripts/delegation/*.ts' } }
 const MIXED_SEARCH = { name: 'Bash', input: { command: 'grep -rn needle CLAUDE.md scripts' } }
+const FILE_SEARCH = { name: 'Bash', input: { command: 'grep -n needle scripts/one.ts' } }
 const WRITING_SEARCH = { name: 'Bash', input: { command: 'grep -rn needle scripts > hits.txt' } }
 
 // One closed turn holding `calls` searches, all under one message id.
@@ -132,6 +133,10 @@ describe('investigation_reads.tally_of — search targets', () => {
 		expect(investigation_reads.tally_of(single_search_text(GLOB_SEARCH)).searches).toBe(1)
 	})
 
+	it('does not count a search naming one file', () => {
+		expect(investigation_reads.tally_of(single_search_text(FILE_SEARCH)).searches).toBe(0)
+	})
+
 	it('does not count a search the guard could not refuse because it writes', () => {
 		expect(investigation_reads.tally_of(single_search_text(WRITING_SEARCH)).searches).toBe(0)
 	})
@@ -178,6 +183,14 @@ describe('investigation_reads.should_block — search turns', () => {
 		const text = [AT_THRESHOLD_TEXT, search_text(BELOW_THRESHOLD, LATE_START)].join('\n')
 
 		expect(investigation_reads.should_block(text, NEXT_SEARCH, ms(LATE_MINUTE))).toBe(true)
+	})
+})
+
+describe('investigation_reads.should_block — single-file search', () => {
+	it('lets a search naming one file through at the threshold', () => {
+		expect(investigation_reads.should_block(AT_THRESHOLD_TEXT, FILE_SEARCH, NEVER_REFUSED_MS)).toBe(
+			false,
+		)
 	})
 })
 
