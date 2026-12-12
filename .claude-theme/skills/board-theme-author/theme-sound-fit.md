@@ -22,11 +22,11 @@ a fitted cue and handing it to the user: [check](theme-sound-check.md).
   effect; cross-check a clean (dialogue-free) copy and take its balance (the user's rule, 2026-12-07).
 - An instrument → measure it once, from its cleanest clip (the user's rule, 2026-12-09).
 - Measuring a cue → from a clip where it plays alone, never a stretch under music (2026-12-09; the select, `run-board-sound-codec-dial.ts`).
-- Fitting a cue → only on the clip its data comment cites, never one with music under the sound; the fitted data's comment cites its clip (2026-12-09; the alert, `run-board-sound-codec-instruments.ts` → `ALERT_GRIT_CHIP`).
-- Tracking a tone's pitch → at a few-ms step, never a smoothed glide alone, which hides a warble or trill (2026-12-09; the whine, `run-board-sound-codec-instruments.ts`).
-- A voice reported thin, or reverb or echo asked about → measure the tail after the cue's end, whether a copy keeps its delay (echo) or its pitch ratio (a detuned voice) as the glide's slope changes, and the held lines at high resolution (unison, a looped sample's comb); a tail or copy is room only past the strong-room rule's checks (2026-12-09; the whine, `run-board-sound-codec-instruments.ts`).
+- Fitting a cue → only on the clip its data comment cites, never one with music under the sound; the fitted data's comment cites its clip (2026-12-09; the alert, `run-board-sound-codec-cue-alert.ts` → `ALERT_GRIT_CHIP`).
+- Tracking a tone's pitch → at a few-ms step, never a smoothed glide alone, which hides a warble or trill (2026-12-09; the whine, `run-board-sound-codec-cue-whine.ts`).
+- A voice reported thin, or reverb or echo asked about → measure the tail after the cue's end, whether a copy keeps its delay (echo) or its pitch ratio (a detuned voice) as the glide's slope changes, and the held lines at high resolution (unison, a looped sample's comb); a tail or copy is room only past the strong-room rule's checks (2026-12-09; the whine, `run-board-sound-codec-cue-whine.ts`).
 - Simultaneous detuned voices → a single-peak tracker reads them as one voice stepping; look for side-by-side peaks in short frames (2026-12-09; the whine).
-- A tone with a loud short peak → track it over the whole cue, its quiet stretches too, with each stretch's harmonics; a noise part never stands alone where the clip has the tone under it (2026-12-09; the select, `run-board-sound-codec-instruments.ts` → `SELECT_TONE`).
+- A tone with a loud short peak → track it over the whole cue, its quiet stretches too, with each stretch's harmonics; a noise part never stands alone where the clip has the tone under it (2026-12-09; the select, `run-board-sound-codec-cue-select.ts`).
 - A tracked line's level at 0 or pitch an octave off for a frame or two inside a held tone → check the clip's band envelope there before keeping the knot: a tracker gap, not the sound (2026-12-10; the TRILL's rise, `run-board-sound-codec-psg.ts` → `TRILL_CHIP`).
 - Measuring an attack → from a note's onset against that note's own peak, never against the whole cue's peak (2026-12-09; the TRILL, scratch `ear.ts`).
 - A line the pitch tracker does not show in the clip → look for it in the clip's short frames before removing it: the tracker keeps the strongest line per frame only (2026-12-09; the TICK's strike, `run-board-sound-codec-psg.ts`).
@@ -36,7 +36,7 @@ a fitted cue and handing it to the user: [check](theme-sound-check.md).
 - Lines standing out in one frame of a noise band → track them over time before modelling a second source, scratch `band-lines.ts` (2026-12-09; the select's 6285/6680 Hz, noise peaks).
 - Counting a voice's thickness → lines within a level of the strongest, scratch `thick.ts`; ear.ts's count moves with the noise floor (2026-12-09; the whine).
 - An alignment near its search limit → check it against the nominal start, scratch `ear.ts` → `EAR_AT` (2026-12-09; the whine).
-- A looped sample's length → its band's autocorrelation, a gliding voice's in the sample's own time (2026-12-09; the whine's fall, `run-board-sound-codec-instruments.ts` → `OVER_FALL_LOOP`).
+- A looped sample's length → its band's autocorrelation, a gliding voice's in the sample's own time (2026-12-09; the whine's fall, `run-board-sound-codec-cue-over-whine-dry.ts` → `OVER_FALL_LOOP`).
 
 ## Noise
 
@@ -58,11 +58,11 @@ a fitted cue and handing it to the user: [check](theme-sound-check.md).
     reaching 0 where the clip's do; its level is the clip's median floor less a lines-only render's
     floor: tone energy is not noise.
   - music or ambience under the event → read the capture floor in the gap beside each event; keep a
-    band only where it stands 6 dB over it (2026-12-09; the opening's whine and ring, `run-board-sound-codec-instruments.ts`).
-- Adding a noise or grain layer → never noisier than the clip; a grain over bands where the clip has lines reads as hiss (the user's rule, 2026-12-09; the whine, `run-board-sound-codec-instruments.ts`).
-- Matching a noise part's level to a reference → below each cue's own peak, in the stretch where it is heard, never raw power over the whole cue (2026-12-09; the select, `run-board-sound-codec-instruments.ts`).
-- A noise layer fitted as the clip less the measured lines → first every line a tone's series holds in its bands, half multiples too, each over its ±8% band; else the layer carries their energy as hiss (2026-12-10; the whine, `run-board-sound-codec-instruments.ts` → `CLOSE_CLEAR_CHIP`).
-- A band missing against the clip where the clip's lines already match → it is the clip's noise there; raising a harmonic past the clip's line is not the fix (2026-12-09; the select, `run-board-sound-codec-instruments.ts`).
+    band only where it stands 6 dB over it (2026-12-09; the opening's whine and ring, `run-board-sound-codec-cue-whine.ts`, `run-board-sound-codec-cue-call.ts`).
+- Adding a noise or grain layer → never noisier than the clip; a grain over bands where the clip has lines reads as hiss (the user's rule, 2026-12-09; the whine, `run-board-sound-codec-cue-whine.ts`).
+- Matching a noise part's level to a reference → below each cue's own peak, in the stretch where it is heard, never raw power over the whole cue (2026-12-09; the select, `run-board-sound-codec-cue-select.ts`).
+- A noise layer fitted as the clip less the measured lines → first every line a tone's series holds in its bands, half multiples too, each over its ±8% band; else the layer carries their energy as hiss (2026-12-10; the whine, `run-board-sound-codec-cue-close-top.ts` → `CLOSE_CLEAR_CHIP`).
+- A band missing against the clip where the clip's lines already match → it is the clip's noise there; raising a harmonic past the clip's line is not the fix (2026-12-09; the select, `run-board-sound-codec-cue-select.ts`).
 - A clip's noise band with a steep edge → a steep edge (`order`), never a first-order skirt; a noise
   band under a gliding tone → its edges follow the pitch (`glide`) (the user's rule, 2026-12-09).
 - A grain whose bands fall faster than the codec noise's edges → `run-board-sound-codec-console.ts` → `Grain` (`order`) (2026-12-09; the select).
@@ -92,8 +92,8 @@ a fitted cue and handing it to the user: [check](theme-sound-check.md).
   survives a dropout in the original (a room leaves a tail, a source feature drops with the signal).
   Fit as reverb only a feature passing all three; a fluctuation from the onset goes in the dry source
   (2026-12-12; OVER_WHINE's rip, the in-game video's side/mid targets).
-- A short transient over a longer body (a ping over a hiss) → each part its own note in time, never one recipe energy-weighted over the clip (2026-12-09; the select, `run-board-sound-codec-instruments.ts`).
-- A decided envelope keying on slower than the clip → `run-board-sound-codec-instruments.ts` → `edge_knots`, its falls ending before the next key-on, `sharpened` keeping the final release (2026-12-09; the ring).
+- A short transient over a longer body (a ping over a hiss) → each part its own note in time, never one recipe energy-weighted over the clip (2026-12-09; the select, `run-board-sound-codec-cue-select.ts`).
+- A decided envelope keying on slower than the clip → `run-board-sound-codec-cue-call.ts` → `edge_knots`, its falls ending before the next key-on, `sharpened` keeping the final release (2026-12-09; the ring).
 - Write the values as the theme's computed sounds ([sound](theme-sound.md)).
 
 ## Console chips
@@ -101,7 +101,7 @@ a fitted cue and handing it to the user: [check](theme-sound-check.md).
 - Console-chip accuracy → `CLAUDE.md` → "Aim for 120, not 80" → "reproduce-first": periods, clamps, ADSR register words and the Gaussian table exact; only CPU emulation and clock-exact timing stop at about 95% (the user's rule, 2026-12-12).
 - An instrument → generated at load from its parameters (the measured recipe), never a stored recording or sound bank; a file a player imports (MOD, VAB) brings its own samples (the user's rule, 2026-12-12).
 - A PS1 or PS2 cue → SPU first: play it on the SPU model; where it is worse, improve the SPU version, never keep the measured one as its fallback (the user's rule, 2026-12-09; `run-board-sound-palettes-codec.ts` → `SPU_RENDER`).
-- A noise-main sound (static, an explosion) → the console chip's noise (a one-shot noise sample, the noise generator), never a source model of lines (the user's rule, 2026-12-09; `run-board-sound-codec-instruments.ts` → `HISS_CHIP`).
+- A noise-main sound (static, an explosion) → the console chip's noise (a one-shot noise sample, the noise generator), never a source model of lines (the user's rule, 2026-12-09; `run-board-sound-codec-cue-hiss.ts` → `HISS_CHIP`).
 - A theme imitating a console → play its sounds as that console does: an instrument (a sample from a
   measured harmonic recipe at its native rate) keyed on as a note (speed, ADSR, length)
   (the user's rule, 2026-12-09; `run-board-sound-codec-console.ts`).
@@ -115,5 +115,5 @@ a fitted cue and handing it to the user: [check](theme-sound-check.md).
 - A sample played on the SPU (loop join, line phases, the Gaussian read's loss) → `run-board-sound-codec-spu.ts` → `ChipNote`, `looped_pcm` (2026-12-09; the whine).
 - A flat non-periodic band over a PS1 cue's lines → the SPU noise generator, `run-board-sound-codec-spu.ts` → `NoiseClock` (2026-12-09; the whine's sparkle).
 - A PS1 sample's low band over the clip → its coding error's shape, `run-board-sound-codec-spu.ts` → `ERROR_FEEDBACK` (2026-12-09; the whine).
-- A PS1 sample's top line near `rate/2`, its image in the clip → a sample at twice the rate with the images as lines, its family coded alike (a part only the capture has, the images kept), `run-board-sound-codec-instruments.ts` → `CONFIRM_RIP_CHIP`, `rip_coded` (2026-12-10; the confirm).
+- A PS1 sample's top line near `rate/2`, its image in the clip → a sample at twice the rate with the images as lines, its family coded alike (a part only the capture has, the images kept), `run-board-sound-codec-cue-confirm.ts` → `CONFIRM_RIP_CHIP`, `run-board-sound-codec-instruments-common.ts` → `rip_coded` (2026-12-10; the confirm).
 - A PS1 noise sound → a one-shot 22.05 kHz ADPCM noise sample, `run-board-sound-codec-spu.ts` → `grain_sampled` (2026-12-09; the hiss).

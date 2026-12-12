@@ -3,7 +3,7 @@ import type { Line } from './run-board-sound-codec-measured'
 // The codec's frequency dial in the call scene (uTocTDcE0PY 10.48-12.40 s, the user's opening
 // scenario): a select at each step of the dial, read off the clip (scratch `gen.ts`, `gen-ut-*.json`):
 // its sine lines on 1755 Hz's harmonics and their mirrors about 11 025 Hz; the chip that plays them
-// (`run-board-sound-codec-instruments.ts`) brings its own noise. The scene's music sits under 500 Hz,
+// (`run-board-sound-codec-cue-select.ts`) brings its own noise. The scene's music sits under 500 Hz,
 // so only 500 Hz and up is read. Computed, never recorded.
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a measured sound is its numbers */

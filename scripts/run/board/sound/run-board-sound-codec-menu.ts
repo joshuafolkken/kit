@@ -3,7 +3,7 @@ import type { Line } from './run-board-sound-codec-measured'
 // The game's menu sounds, rebuilt from the values measured on the user's clips (scratch `gen.mjs`):
 // each a set of sine lines, a line's pitch and level knot by knot as the clip has them. The PSX's
 // 22 kHz playback mirrors partials about 11 025 Hz; the mirrored lines are kept as heard. The chip
-// that plays them (`run-board-sound-codec-instruments.ts`) brings its own noise. Computed, never recorded.
+// that plays them (`run-board-sound-codec-cue-qb5.ts`) brings its own noise. Computed, never recorded.
 
 /* eslint-disable @typescript-eslint/no-magic-numbers -- a measured sound is its numbers */
 
