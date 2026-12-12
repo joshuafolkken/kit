@@ -138,6 +138,19 @@ describe('lane_breakdown_pause.of — who a pause waited on', () => {
 	})
 })
 
+// joshuafolkken/kit#9623: `run:merge` writes the child's own park label on a self-park.
+describe('lane_breakdown_pause.of — the label run:merge writes', () => {
+	it('reads needs-decision as human decision and run:stalled as mechanism', () => {
+		const events = [event(5, `${PARKED} (needs-decision)`), event(6, `${PARKED} (run:stalled)`)]
+		const { HUMAN, MECHANISM } = lane_breakdown_pause.PAUSE_KIND
+
+		expect(lane_breakdown_pause.of(events, ISSUE, SPAN).map((mark) => mark.kind)).toStrictEqual([
+			HUMAN,
+			MECHANISM,
+		])
+	})
+})
+
 // joshuafolkken/kit#5649: what the lane redid after each pause, read up to the next one.
 const PREFLIGHT_START = 'preflight start'
 const GATE_START = 'gate start'

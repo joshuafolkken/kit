@@ -1,0 +1,7 @@
+{
+	"reason": "park event writes the child's park label: one formatter plus its tests (+17 code lines)",
+	"date": "2026-12-12",
+	"growth": {
+		"scripts.code_lines": 17
+	}
+}
