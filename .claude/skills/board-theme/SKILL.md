@@ -123,8 +123,9 @@ key, `s` `a` `d` `w` `q` `e`) → bases of the real board's shape check it. No t
 - A look approved or changed → record its golden replay in that PR: `docs/josh-commands-board.md` →
   "`josh board:compare`".
 - Publishing and releasing the package → [`docs/board-theme-authoring.md`](../../../docs/board-theme-authoring.md).
-- Before a theme PR opens → `pnpm josh test:related scripts/run/board/run-board-motion-*x*.test.ts`
-  passes (mandatory; the per-frame motion check over every theme, size and scene).
+- Before a theme PR opens → the repository's `pnpm test` passes (mandatory; its `motion.test.ts` runs
+  kit's `motion_suite`, the per-frame motion check). A change to kit's host or layout → `pnpm josh
+  test:related scripts/run/board/run-board-motion-*x*.test.ts` too ([motion check](theme-motion-check.md)).
 - Split into children: a seam child, then parallel effect children ([split](theme-split.md)); each
   takes the look's drawing in unchanged and places it by kit's layout ([wiring](theme-wiring.md)).
 
