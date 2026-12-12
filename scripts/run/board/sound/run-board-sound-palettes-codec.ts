@@ -71,9 +71,17 @@ const OVER_WHINE_PEAK = 0.14
 // SOUND 3's game over whine: the dry chip through the SPU's reverb at the Studio Large setting, at this
 // depth and with this long a tail after the chip ends: the depth whose tail after the whine meets the
 // game's where it plays it under a quiet stretch of its music (ZgMQYScXCRY, H-SoN3Xkbt4). The clean rip
-// (syYug2rV1qQ) carries no room, so the dry chip alone meets it. The wet share the game's clips show
-// within the whine, early and late, stays above this setting's (scratch source study `ow-src/final.ts`,
-// 2026-12-12).
+// (syYug2rV1qQ) carries no room, so the dry chip alone meets it. Within the whine (scratch source study
+// `ow-src/final.ts`, user-agreed criteria 2026-12-12):
+// - Early: the game's early side/mid (-17 dB) is not reverb: it rises in the same analysis frame as the
+//   mid with no pre-delay, drops out with the mid, peaks at lag 0 and is broadband off the whine's lines.
+//   The checks instead: side/mid on the whine's lines in the study's early window at or below -33 dB,
+//   and the side starting after the preset's pre-delay. This depth meets both.
+// - Late: not a pass criterion; the ear decides. The game's late side/mid (-3.4 dB) tracks the whine
+//   frame to frame, which no room does; suspected the video's stereo coding, unproven (the rip is mono).
+//   This depth reaches x0.38-0.41 of it, and 0.18 is the most the tail allows (x0.45). Reopen only if
+//   this sounds narrower than the game at the whine's end, first checking other cues in the same video
+//   for the same late side.
 const OVER_REVERB_DEPTH = 0.16
 const OVER_REVERB_TAIL_MS = 1000
 const OVER_CALL_PEAK = 0.064
