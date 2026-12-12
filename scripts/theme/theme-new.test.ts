@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { repo_discovery } from '#scripts/discovery/repo-discovery'
 import { package_path } from '#scripts/init/init-paths'
 import { run_board_theme_addon_testing } from '#scripts/run/board/theme/addon/run-board-theme-addon-testing'
 import { run_board_theme_addon_check } from '#scripts/run/board/theme/run-board-theme-addon-check'
@@ -20,6 +21,8 @@ const SOURCE_DIRECTORY = 'src'
 const SOURCE = path.join(GENERATED, SOURCE_DIRECTORY)
 const PACKAGE_JSON = 'package.json'
 const GITIGNORE = '.gitignore'
+const DIST = 'dist'
+const BUILD = 'pnpm build'
 const BRIDGE = path.join(GENERATED, 'node_modules', 'bridge.mjs')
 
 theme_new.generate(GENERATED, theme_new.values_for(NAME))
@@ -46,6 +49,25 @@ describe('theme_new.generate', () => {
 		expect(read_json(PACKAGE_JSON)).toMatchObject({
 			name: PACKAGE_NAME,
 			peerDependencies: { '@joshuafolkken/kit': theme_new.values_for(NAME)['KIT_RANGE'] },
+		})
+	})
+
+	it('points repository.url at the owner’s repository for trusted publishing', () => {
+		const written = path.join(create_directory('josh-theme-owner-'), PACKAGE_NAME)
+
+		theme_new.generate(written, theme_new.values_for(NAME, undefined, 'someone'))
+
+		const manifest: unknown = JSON.parse(readFileSync(path.join(written, PACKAGE_JSON), 'utf8'))
+
+		expect(manifest).toMatchObject({
+			repository: { type: 'git', url: `git+https://github.com/someone/${PACKAGE_NAME}.git` },
+		})
+	})
+
+	it('builds on prepack so the packed tarball holds dist', () => {
+		expect(read_json(PACKAGE_JSON)).toMatchObject({
+			files: [DIST],
+			scripts: { prepack: BUILD },
 		})
 	})
 
@@ -159,6 +181,31 @@ describe('theme_new.main', () => {
 	})
 })
 
+describe('theme_new.main repository owner', () => {
+	it('writes the origin’s owner into repository.url', () => {
+		const root = path.join(create_directory('josh-theme-origin-'), 'project')
+
+		vi.spyOn(console, 'info').mockReturnValue()
+		vi.spyOn(repo_discovery, 'resolve_current_owner').mockReturnValue('someone')
+		theme_new.main([NAME], root)
+
+		const written = path.join(path.dirname(root), PACKAGE_NAME, PACKAGE_JSON)
+
+		expect(readFileSync(written, 'utf8')).toContain(`github.com/someone/${PACKAGE_NAME}.git`)
+	})
+
+	it('warns when no origin gives an owner', () => {
+		const root = path.join(create_directory('josh-theme-bare-'), 'project')
+		const warn = vi.spyOn(console, 'warn').mockReturnValue()
+
+		vi.spyOn(console, 'info').mockReturnValue()
+		vi.spyOn(repo_discovery, 'resolve_current_owner').mockReturnValue(undefined)
+		theme_new.main([NAME], root)
+
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining('repository.url'))
+	})
+})
+
 describe('theme_new.main closing hint', () => {
 	it('closes with the commands that take the repository to the board', () => {
 		const root = path.join(create_directory('josh-theme-next-'), 'project')
@@ -172,7 +219,7 @@ describe('theme_new.main closing hint', () => {
 				[
 					`  cd ${destination}`,
 					'  pnpm install',
-					'  pnpm build',
+					`  ${BUILD}`,
 					'  pnpm test',
 					`  pnpm josh run:board --theme ${NAME}`,
 				].join('\n'),
