@@ -160,11 +160,13 @@ describe('git_checkpoint.run — refusals', () => {
 		['--merge without a branch', ['theme', 'x', '--merge']],
 		['--merge with a slash', ['theme', 'x', '--merge', 'wip/docs']],
 		['an argument after --merge', ['theme', 'x', '--merge', 'docs', 'y']],
-	])('prints the usage for %s', async (_name, argv) => {
+	])('prints the usage, --merge among its options, for %s', async (_name, argv) => {
 		arrange(true, '9091-lane')
 
 		await expect(git_checkpoint.run(argv)).resolves.toBe(1)
-		expect(console.error).toHaveBeenCalledWith(expect.stringContaining('usage:'))
+		expect(console.error).toHaveBeenCalledWith(
+			'usage: pnpm josh git:checkpoint <name> "<what>" [--merge <other>]',
+		)
 		expect(git_worktree.is_linked).not.toHaveBeenCalled()
 	})
 })
