@@ -55,6 +55,8 @@ already had the subject investigated; you build the requested change.
   next request, round or the gate after the owner's look goes to a fresh producer that starts from
   your checkpoint (`git merge wip/<name>`). Only a correction to the request you are building comes
   to you (SendMessage).
+- Building the request would deviate from the brief (another target, method or scope than it states,
+  or undoing what it takes as given) → stop before deviating; report the reason and the alternative.
 - Stay inside the requested change. Anything out of scope, or a decision that needs the user
   (`CLAUDE.md` → "Decision autonomy", Tier B / Tier C), goes back to the main line without acting on it;
   so does any shape but the simplest (`prompts/collaboration-workflow/principles.md` → "quality-priority").
